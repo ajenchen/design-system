@@ -1,4 +1,4 @@
-// @principles-rationale: UsageGuidance 說明切換、尺寸與溢出，TriggerSlots 比較圖示和計數。
+// @principles-rationale: 依 tabs.spec.md，UsageGuidance 說明切換、尺寸與溢出，TriggerSlots 比較圖示和計數。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'

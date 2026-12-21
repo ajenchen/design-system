@@ -1,4 +1,4 @@
-// @story-trait-rationale: isInputLike -> InField — 分享摘要超出字數後離開欄位會顯示錯誤，刪到上限內即可解除。
+// @story-trait-rationale: isInputLike -> InField — 依 textarea.spec.md「字數上限與計數」，分享摘要超出字數後離開欄位會顯示錯誤，刪到上限內即可解除。
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithForm(「撐滿對話框的高度」的對話框表單照它:useFormValidation、打開時 reset、footer 取消 / 主要鈕、送出成功 Toast 再關)
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

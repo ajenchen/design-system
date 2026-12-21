@@ -1,4 +1,4 @@
-// @overlay-open-skip: 純閱讀的任務詳情按下才開，初始開啟畫面由展示層 OpenSnapshot 驗證。
+// @overlay-open-skip: 純閱讀的任務詳情按下才開，初始開啟畫面由展示層 sheet.stories.tsx 的 OpenSnapshot 驗證。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody } from './sheet'
 import { Button } from '@/design-system/components/Button/button'

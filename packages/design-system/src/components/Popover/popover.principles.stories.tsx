@@ -1,4 +1,4 @@
-// @overlay-open-skip: 進階篩選與欄位顯示按下才開，展示層 OpenSnapshot 保留開啟狀態。
+// @overlay-open-skip: 進階篩選與欄位顯示按下才開，展示層 popover.stories.tsx 的 OpenSnapshot 保留開啟狀態。
 // @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates — 進階篩選使用 DataTableFilterPanel。欄位顯示沿用 components/Popover/popover.stories.tsx#OpenSnapshot 的勾選列。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

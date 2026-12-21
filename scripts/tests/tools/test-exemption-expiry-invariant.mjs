@@ -7,10 +7,10 @@
  *         而且它的綠燈來自真的掃到東西(標記數 > 0)而不是路徑或掃描器壞掉後的空集合
  *   紅: 把現行 checkbox.tsx 的 `@hover-transition-allow`(有 motion.spec.md 指標)的指標拿掉(突變)必須以 fresh 紅;
  *       把現行 radio-group.tsx 同一個標記的日期改成 now−181 天(突變)必須以「過期」紅;
- *       把現行 sidebar.stories.tsx 檔頭標記的複查續行拿掉(突變)→ 窗格不得撿到下一行 @story-history 的 2026-05-15(必須沒有日期);
+ *       把 Sidebar 舊檔頭案例的複查續行拿掉(突變)→ 不得撿到下一行 @story-history 的日期,應判無主;
  *       全樹任一窗格併進了另一段 `// @名稱` 行 → 紅;閘的 --selftest 正反例全過(含 @story-history 兩面);0 檔必須 INSTRUMENT-FAIL
  *   綠: 現況(套 baseline、now 釘在 baseline.recordedAt)0 筆新增;標記數 > 0;baseline 格式合法(reviewAfterDays 與閘一致);
- *        真正的複查續行(sidebar.stories.tsx 第 2 行)照舊算進窗格;
+ *        真正的複查續行(Sidebar 舊檔頭案例第 2 行)照舊算進窗格;
  *        判定不依賴今天幾號:同一份輸入把 now 往前推,只會讓「過期」變「未過期」,不會多出任何違規
  */
 // meta-test for exemption-expiry-invariant —— 現況必綠 + 對照組必紅(兩面缺一不可,M32「儀器要先有對照組」)。
@@ -91,21 +91,22 @@ check('突變:radio-group.tsx 的 @hover-transition-allow 日期改成 now−181
 // ── 窗格只收自己那段註解(2026-11-21,WP-24):緊接的 `// @story-history: …` 是另一段,它的日期不是這個標記的複查日 ──
 // 修前 sidebar / textarea / button / breadcrumb 的 stories 第 1 行都把第 2 行的 @story-history(2026-05-15 F-migration)當成複查日。
 const SIDEBAR = 'packages/design-system/src/components/Sidebar/sidebar.stories.tsx'
-const sidebarText = readFileSync(join(REPO, SIDEBAR), 'utf8')
-check('兩面:sidebar.stories.tsx 檔頭標記 —— 真正的複查續行照舊認得;拿掉它(突變)後不得撿到下一行 @story-history 的日期', () => {
-  const lines = sidebarText.split('\n')
-  const reviewIdx = lines.findIndex((l, i) => i > 0 && i < 4 && /^\/\/\s+20\d{2}-\d{2}-\d{2} 複查/.test(l))
-  const historyIdx = lines.findIndex((l) => /^\/\/\s*@story-history:.*\b20\d{2}-\d{2}-\d{2}\b/.test(l))
-  assert.ok(lines[0].includes('@benchmark-unverified-blanket') && reviewIdx === 1 && historyIdx === 2,
-    `錨點變了:sidebar.stories.tsx 應為「第 1 行標記 / 第 2 行複查續行 / 第 3 行帶日期的 @story-history」(請更新本突變的錨點)`)
-  const reviewDate = /\b20\d{2}-\d{2}-\d{2}\b/.exec(lines[reviewIdx])[0]
-  const real = scanText(sidebarText, SIDEBAR).find((m) => m.marker === '@benchmark-unverified-blanket')
-  assert.ok(real && real.window.includes(lines[reviewIdx]) && !real.window.includes('@story-history'), `現行窗格應含複查續行、不含 @story-history,實得:${real?.window}`)
-  const realVerdict = evaluate({ now: NOW, files: [{ rel: SIDEBAR, text: sidebarText }], registries: [], baseline }).markers.find((m) => m.line === 1)
-  assert.equal(realVerdict?.newest, reviewDate, '真正的複查續行的日期要被認得')
-  const mutated = lines.filter((_, i) => i !== reviewIdx).join('\n')
-  const m = evaluate({ now: NOW, files: [{ rel: SIDEBAR, text: mutated }], registries: [], baseline }).markers.find((x) => x.line === 1)
-  assert.equal(m?.newest, null, `拿掉複查續行後,窗格不得撿到 @story-history 的日期,實得 newest=${m?.newest}`)
+// 第 51 批(32930c194)已移除這項豁免。保留舊檔頭的相鄰形狀,不要求現行範例為了測試留著豁免。
+check('Sidebar 舊檔頭:複查續行算日期,拿掉後不得借用 @story-history 的日期或指標', () => {
+  const reviewDate = iso(new Date(NOW.getTime() - DAY))
+  const marker = '// @benchmark-unverified-blanket: 尚未逐項核實來源'
+  const review = `//   ${reviewDate} 複查:仍待核實`
+  const history = `// @story-history: sidebar.anatomy.stories.tsx 已接手尺寸展示(${iso(NOW)})`
+  const run = (lines) => evaluate({ now: NOW, files: [{ rel: SIDEBAR, text: lines.join('\n') }], registries: [], baseline })
+  const reviewed = run([marker, review, history])
+  assert.equal(reviewed.markers[0]?.window, [marker, review].join('\n'))
+  assert.equal(reviewed.markers[0]?.newest, reviewDate)
+  assert.equal(verdictOf(reviewed).status, 'PASS')
+  const missing = run([marker, history])
+  assert.equal(missing.markers[0]?.newest, null)
+  assert.deepEqual(missing.markers[0]?.anchors, [])
+  assert.equal(missing.fresh[0]?.kind, 'unanchored')
+  assert.equal(verdictOf(missing).status, 'VIOLATION')
 })
 check('全樹:沒有任何窗格把另一段 `// @名稱` 行併進來(而且真的有標記緊接著這種行,這題不是空轉)', () => {
   // 只看用「標記那一行 + 續行」取窗格的家族;cast 的窗格是上方緊接的註解、allowlist / registry 不是註解,規則不同

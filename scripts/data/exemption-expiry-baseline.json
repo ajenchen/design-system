@@ -2,11 +2,11 @@
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
   "generatedBy": "scripts/tools/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
-  "recordedAt": "2026-12-20",
-  "count": 387,
+  "recordedAt": "2026-12-21",
+  "count": 347,
   "byKind": {
-    "unanchored": 360,
-    "expired": 27
+    "unanchored": 335,
+    "expired": 12
   },
   "entries": [
     {
@@ -130,38 +130,6 @@
       "hint": "// @anatomy-rationale: // ColorMatrix N/A — AspectRatio 是 pure layout primitive,bg / radius 由 // con"
     },
     {
-      "key": "escape|packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx|@principles-rationale|2df989ed859e",
-      "family": "escape",
-      "file": "packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + WhenNotToUse into a single // `UsageGuidance` story (3 "
-    },
-    {
-      "key": "escape|packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx|@layout-space-magic-ok|c64b2bb8ee71",
-      "family": "escape",
-      "file": "packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 圖片格之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx|@layout-space-magic-ok|c036c73883a1",
-      "family": "escape",
-      "file": "packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 判斷準則列之間 20px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx|@layout-space-magic-ok|c89900192311",
-      "family": "escape",
-      "file": "packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 準則列內比例標籤 ↔ 說明 16px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)"
-    },
-    {
       "key": "escape|packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx|@anatomy-exempt|36517af9b649",
       "family": "escape",
       "file": "packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx",
@@ -266,14 +234,6 @@
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
     },
     {
-      "key": "escape|packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx|@anatomy-rationale|1de9cf74480b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // ColorMatrix N/A — BulkActionBar 無 contrast 底色 / 無顏色變體(spec「無底色 contrast」)。"
-    },
-    {
       "key": "cq|packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx|code-quality-allow|a24bb8b2ea79",
       "family": "cq",
       "file": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx",
@@ -290,28 +250,12 @@
       "hint": "// code-quality-allow: dead-export — public API per spec.md(consumer spread + override)"
     },
     {
-      "key": "escape|packages/design-system/src/components/Button/button.principles.stories.tsx|@layout-space-magic-ok|760d2f18950b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Button/button.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 樣本 ↔ 箭頭說明 ↔ 樣本 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
-    },
-    {
       "key": "escape|packages/design-system/src/components/Button/button.principles.stories.tsx|@layout-space-magic-ok|6148ef320c65",
       "family": "escape",
       "file": "packages/design-system/src/components/Button/button.principles.stories.tsx",
       "marker": "@layout-space-magic-ok",
       "kind": "unanchored",
       "hint": "// @layout-space-magic-ok: 卡片列內 名稱 ↔ 行內按鈕 12px(名稱 flex-1 撐滿、按鈕貼右,只在名稱很長時才當最小間隔)—— 規格沒寫這個值、不由 AI 補進規格"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Button/button.stories.tsx|@layout-space-magic-ok|05bc9b7a389b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Button/button.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 行為對照表欄距 24px、列距 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
     },
     {
       "key": "cq|packages/design-system/src/components/Button/button.tsx|code-quality-allow|d0c3061646b2",
@@ -352,22 +296,6 @@
       "marker": "@layout-space-magic-ok",
       "kind": "unanchored",
       "hint": "// @layout-space-magic-ok: 照片樣本卡文字離邊 20px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Carousel/carousel.principles.stories.tsx|@layout-space-magic-ok|71c14cdd37dd",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Carousel/carousel.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 同一列裡「✅/❌ 符號 + 樣本 + 一兩個字」之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Carousel/carousel.principles.stories.tsx|@layout-space-magic-ok|4522b69bdc64",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Carousel/carousel.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 行內 ✅/❌ 標記 ↔ 指示點樣本 ↔ 標籤 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) *"
     },
     {
       "key": "escape|packages/design-system/src/components/Carousel/carousel.principles.stories.tsx|@layout-space-magic-ok|7109c00ab78b",
@@ -466,14 +394,6 @@
       "hint": "// @anatomy-rationale: // Inspector N/A — size 為自由 number prop,互動決策點少(僅 value / size / // affix),由 O"
     },
     {
-      "key": "escape|packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx|@principles-rationale|72b1bf4764e5",
-      "family": "escape",
-      "file": "packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenNotToUse + CircularVsSkeletonRule into a single // `UsageGuidan"
-    },
-    {
       "key": "cq|packages/design-system/src/components/CircularProgress/circular-progress.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/CircularProgress/circular-progress.tsx",
@@ -488,14 +408,6 @@
       "marker": "@principles-rationale",
       "kind": "expired",
       "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse + Vs*Rule into single 使用指引 s"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Coachmark/coachmark.principles.stories.tsx|@anatomy-exempt|09a61c628d23",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Coachmark/coachmark.principles.stories.tsx",
-      "marker": "@anatomy-exempt",
-      "kind": "unanchored",
-      "hint": "// @anatomy-exempt: Dialog footer Cancel/Delete buttons are action cancel (not overlay dismiss); pre"
     },
     {
       "key": "cq|packages/design-system/src/components/Coachmark/coachmark.tsx|code-quality-allow|32ef3df4e312",
@@ -576,14 +488,6 @@
       "marker": "eslint-disable-next-line",
       "kind": "unanchored",
       "hint": "// eslint-disable-next-line react-hooks/exhaustive-deps"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx|@benchmark-unverified|d0bcf51d55bd",
-      "family": "escape",
-      "file": "packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "// @benchmark-unverified: Linear / Notion / Airtable 的 row-density 控件僅為外部近似參照,非 DS 命名依據。 // StateBeh"
     },
     {
       "key": "cast|packages/design-system/src/components/DataTable/data-table.stories.tsx|as any|da39a3ee5e6b",
@@ -1002,14 +906,6 @@
       "hint": "// code-quality-allow: long-function — 13-operator switch dispatch table,table-driven 重構會把 op-specif"
     },
     {
-      "key": "escape|packages/design-system/src/components/DateGrid/date-grid.principles.stories.tsx|@principles-rationale|f3b57fed8d8c",
-      "family": "escape",
-      "file": "packages/design-system/src/components/DateGrid/date-grid.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + CalendarVsDatePickerRule + NotAnEventViewRule // into a"
-    },
-    {
       "key": "escape|packages/design-system/src/components/DateGrid/date-grid.tsx|@benchmark-unverified-blanket|bc74cd52e8c8",
       "family": "escape",
       "file": "packages/design-system/src/components/DateGrid/date-grid.tsx",
@@ -1074,22 +970,6 @@
       "hint": "// @anatomy-rationale: // ColorMatrix N/A — 純 typography 元件,色彩固定為 fg-secondary(label)+ // foreground"
     },
     {
-      "key": "escape|packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx|@anatomy-exempt|e8b9b0528b31",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx",
-      "marker": "@anatomy-exempt",
-      "kind": "unanchored",
-      "hint": "// @anatomy-exempt: spec-reference tables(Props 速查 / Layout token / 視覺 token / 開關方式對照 / Focus manage"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx|@anatomy-rationale|3b9759e54d72",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // Inspector N/A — 設計規格頁不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);可調的 props 列在"
-    },
-    {
       "key": "escape|packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx|@overlay-open-skip|d2e2591a4d43",
       "family": "escape",
       "file": "packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx",
@@ -1106,28 +986,12 @@
       "hint": "// @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
     },
     {
-      "key": "escape|packages/design-system/src/components/Empty/empty.principles.stories.tsx|@principles-rationale|ab5d3f6b6217",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Empty/empty.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + WhenNotToUse + NotLoadingNotErrorRule // into a single "
-    },
-    {
       "key": "escape|packages/design-system/src/components/Field/field.anatomy.stories.tsx|@anatomy-exempt|b64f58104854",
       "family": "escape",
       "file": "packages/design-system/src/components/Field/field.anatomy.stories.tsx",
       "marker": "@anatomy-exempt",
       "kind": "unanchored",
       "hint": "// @anatomy-exempt: anatomy 參考用靜態 props / 責任 / 色彩對照表（純文件,非互動資料表格,不需 DataTable runtime）"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Field/field.principles.stories.tsx|@principles-rationale|3a6ac714e876",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Field/field.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refact"
     },
     {
       "key": "cq|packages/design-system/src/components/Field/field.tsx|code-quality-allow|cd6e62c11ca3",
@@ -1298,14 +1162,6 @@
       "hint": "// @principles-rationale: Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule // into a single"
     },
     {
-      "key": "escape|packages/design-system/src/components/HoverCard/hover-card.principles.stories.tsx|@layout-space-magic-ok|4b48930e30c4",
-      "family": "escape",
-      "file": "packages/design-system/src/components/HoverCard/hover-card.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 頭像 ↔ 姓名 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
-    },
-    {
       "key": "escape|packages/design-system/src/components/HoverCard/hover-card.stories.tsx|@story-trait-allow|cd36123f56e4",
       "family": "escape",
       "file": "packages/design-system/src/components/HoverCard/hover-card.stories.tsx",
@@ -1362,22 +1218,6 @@
       "hint": "// @layout-space-magic-ok: 人員列內 頭像 ↔ 姓名 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))"
     },
     {
-      "key": "escape|packages/design-system/src/components/HoverCard/hover-card.stories.tsx|@layout-space-magic-ok|7ed6459bca45#2",
-      "family": "escape",
-      "file": "packages/design-system/src/components/HoverCard/hover-card.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 句子裡的行內連結左右 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/HoverCard/hover-card.stories.tsx|@layout-space-magic-ok|fa934c441d1e",
-      "family": "escape",
-      "file": "packages/design-system/src/components/HoverCard/hover-card.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: meta 行內三段(語言 · stars · contributors)16px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d"
-    },
-    {
       "key": "cast|packages/design-system/src/components/InlineEdit/inline-edit.tsx|as unknown as|da39a3ee5e6b",
       "family": "cast",
       "file": "packages/design-system/src/components/InlineEdit/inline-edit.tsx",
@@ -1410,14 +1250,6 @@
       "hint": ""
     },
     {
-      "key": "escape|packages/design-system/src/components/Input/input.principles.stories.tsx|@principles-rationale|7bc5e8427bbc",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Input/input.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse into single 使用指引 story per r"
-    },
-    {
       "key": "cq|packages/design-system/src/components/Input/input.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/Input/input.tsx",
@@ -1426,28 +1258,12 @@
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
     },
     {
-      "key": "escape|packages/design-system/src/components/LinkInput/link-input.anatomy.stories.tsx|@anatomy-rationale|a3f0f08bd03a",
-      "family": "escape",
-      "file": "packages/design-system/src/components/LinkInput/link-input.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior covered by Overview「互動流程」段(7 種觸發 → 效果對照) // + ColorMatrix「ed"
-    },
-    {
       "key": "cq|packages/design-system/src/components/LinkInput/link-input.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/LinkInput/link-input.tsx",
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx|@anatomy-rationale|718156b786a2",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「State 色彩對照」段(default / hover / // sel"
     },
     {
       "key": "cq|packages/design-system/src/components/Menu/menu-item.tsx|code-quality-allow|32ef3df4e312",
@@ -1464,22 +1280,6 @@
       "marker": "@anatomy-rationale",
       "kind": "unanchored",
       "hint": "// @anatomy-rationale: // ColorMatrix represented as VariantIconMap — Notice 不擁有底色 / 邊框,只 // 負責 layo"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Notice/notice.principles.stories.tsx|@benchmark-unverified-blanket|80b78a336c7a",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Notice/notice.principles.stories.tsx",
-      "marker": "@benchmark-unverified-blanket",
-      "kind": "expired",
-      "hint": "// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/NumberInput/number-input.principles.stories.tsx|@principles-rationale|7bc5e8427bbc",
-      "family": "escape",
-      "file": "packages/design-system/src/components/NumberInput/number-input.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse into single 使用指引 story per r"
     },
     {
       "key": "cq|packages/design-system/src/components/NumberInput/number-input.tsx|code-quality-allow|32ef3df4e312",
@@ -1642,22 +1442,6 @@
       "hint": "// @anatomy-rationale: // SizeMatrix N/A — Track 高度固定 4px(無 size prop),與 Material / Carbon / // Atla"
     },
     {
-      "key": "escape|packages/design-system/src/components/ProgressBar/progress-bar.principles.stories.tsx|@principles-rationale|92db9d3ea618",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ProgressBar/progress-bar.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + WhenNotToUse + VsCircularProgressRule // + FileItemBoun"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/RadioGroup/radio-group.principles.stories.tsx|@principles-rationale|3a6ac714e876",
-      "family": "escape",
-      "file": "packages/design-system/src/components/RadioGroup/radio-group.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refact"
-    },
-    {
       "key": "cq|packages/design-system/src/components/Rating/rating.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/Rating/rating.tsx",
@@ -1674,38 +1458,6 @@
       "hint": "// @anatomy-rationale: // StateBehavior represented as OrientationBehavior — ScrollArea 是 OS chrome "
     },
     {
-      "key": "escape|packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx|@layout-space-magic-ok|68f1427810f6",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 內層捲動區裡頁名列外圈 8px —— 反例本身的寫法;規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx|@layout-space-magic-ok|d074b09c467a",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 頁名列內距 8 / 4px —— 反例本身的寫法;規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx|@layout-space-magic-ok|eec3b21905c9",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 外層頁名列上下 4px —— 反例本身的寫法;規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/ScrollArea/scroll-area.stories.tsx|@layout-space-magic-ok|bf913a2facdc",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ScrollArea/scroll-area.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 句子裡的行內 code 左右 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
-    },
-    {
       "key": "escape|packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx|@anatomy-rationale|6229d1e60eb7",
       "family": "escape",
       "file": "packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx",
@@ -1720,14 +1472,6 @@
       "marker": "@anatomy-rationale",
       "kind": "unanchored",
       "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「Mode x State 色彩對照」段(3 mode × // 4 sta"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Select/select.principles.stories.tsx|@principles-rationale|bbed9eec8b6c",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Select/select.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + WhenNotToUse(已是 vs 近親 — RadioGroup / // SegmentedContro"
     },
     {
       "key": "cq|packages/design-system/src/components/Select/select.tsx|code-quality-allow|8a5962e5fd93",
@@ -1768,22 +1512,6 @@
       "marker": "as unknown as",
       "kind": "unanchored",
       "hint": "// passthrough(dim-9):consumer onKeyDown 先跑 —— 對齊 native path(<select> 上 // consumer handler 同樣最先收到)"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx|@anatomy-rationale|6180f8732c8b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // ColorMatrix represented as ModeMatrix — SelectMenu 是 Internal composite //"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/SelectMenu/select-menu.principles.stories.tsx|@benchmark-unverified-blanket|bf7843a94a11",
-      "family": "escape",
-      "file": "packages/design-system/src/components/SelectMenu/select-menu.principles.stories.tsx",
-      "marker": "@benchmark-unverified-blanket",
-      "kind": "expired",
-      "hint": "// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually"
     },
     {
       "key": "escape|packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx|@anatomy-rationale|16993dde7048",
@@ -1930,14 +1658,6 @@
       "hint": "// @anatomy-rationale: // ColorMatrix represented as StateBehavior「視覺狀態對照」段 — Switch 不分 // variant 色"
     },
     {
-      "key": "escape|packages/design-system/src/components/Tabs/tabs.principles.stories.tsx|@principles-rationale|83b635b6e936",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Tabs/tabs.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + WhenNotToUse + TabsVsSegmentedControl // into a single "
-    },
-    {
       "key": "cq|packages/design-system/src/components/Tabs/tabs.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/Tabs/tabs.tsx",
@@ -1960,14 +1680,6 @@
       "marker": "@principles-rationale",
       "kind": "expired",
       "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refact"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Textarea/textarea.anatomy.stories.tsx|@anatomy-rationale|b04f2ce268ce",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Textarea/textarea.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「四種 mode / state × 色彩 Token」段 // (5 st"
     },
     {
       "key": "cq|packages/design-system/src/components/Textarea/textarea.tsx|code-quality-allow|84cfbe45245d",
@@ -2008,22 +1720,6 @@
       "marker": "@anatomy-rationale",
       "kind": "unanchored",
       "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「Trigger Field family + Panel item // "
-    },
-    {
-      "key": "escape|packages/design-system/src/components/TimePicker/time-picker.principles.stories.tsx|@benchmark-unverified-blanket|4ad7d567b5cb",
-      "family": "escape",
-      "file": "packages/design-system/src/components/TimePicker/time-picker.principles.stories.tsx",
-      "marker": "@benchmark-unverified-blanket",
-      "kind": "expired",
-      "hint": "// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/TimePicker/time-picker.stories.tsx|@benchmark-unverified-blanket|964cf0dd7bb5",
-      "family": "escape",
-      "file": "packages/design-system/src/components/TimePicker/time-picker.stories.tsx",
-      "marker": "@benchmark-unverified-blanket",
-      "kind": "expired",
-      "hint": "// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually"
     },
     {
       "key": "cq|packages/design-system/src/components/TimePicker/time-picker.tsx|code-quality-allow|bc7951a83b5c",
@@ -2072,14 +1768,6 @@
       "marker": "@principles-rationale",
       "kind": "expired",
       "hint": "// @principles-rationale: Merged WhenToUse + VsHoverCardRule + NotForEssentialInfoRule // into a sin"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx|@layout-space-magic-ok|009294ff9d09",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 反例 tooltip 內 名稱 ↔ 按鈕 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
     },
     {
       "key": "escape|packages/design-system/src/components/Tooltip/tooltip.stories.tsx|@layout-space-magic-ok|2b3a9fd66554",
@@ -2936,14 +2624,6 @@
       "marker": "@layout-space-magic-ok",
       "kind": "unanchored",
       "hint": "// @layout-space-magic-ok: 清單左縮排 20px、列距 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7);沿用已發布值(main 各頁清單 `list-disc"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/color/color.stories.tsx|@anatomy-exempt-next|cc7abebbf85a",
-      "family": "escape",
-      "file": "packages/design-system/src/tokens/color/color.stories.tsx",
-      "marker": "@anatomy-exempt-next",
-      "kind": "unanchored",
-      "hint": "// @anatomy-exempt-next 這一行是 docs 說明裡的程式碼範例字串,不是渲染出來的原生按鈕(R1 A.5 管的是真控件)"
     },
     {
       "key": "escape|packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md|@benchmark-unverified|af172c9ae1c8",

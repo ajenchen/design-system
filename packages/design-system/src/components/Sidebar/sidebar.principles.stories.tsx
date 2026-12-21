@@ -1,4 +1,4 @@
-// @principles-rationale: 收合與選取見 UsageGuidance，導覽層級見 ContentTypeChoice，設定頁分組見 SettingsScenario。
+// @principles-rationale: 依 sidebar.spec.md，收合與選取見 UsageGuidance，導覽層級見 ContentTypeChoice，設定頁分組見 SettingsScenario。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {

@@ -202,7 +202,7 @@ export const ShowTimePopoverOpen: Story = {
     docs: { description: { story: '選日期和時間後按「確定」，也可以按「此刻」。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
   },
   render: ({ minuteStep, clearable }) => (
-    // @layout-space-magic-ok: 畫布預留 480px，讓展開的月曆下緣留在畫面內。
+    // @layout-space-magic-ok: 畫布沿用 ec7466f5 的 480px 留白，讓展開的月曆下緣留在畫面內。
     <div className="pb-[480px]">
       <LiveDatePicker key={minuteStep} showTime minuteStep={minuteStep} value="2026-04-15T14:30:00" clearable={clearable} aria-label="會議開始時間" className="max-w-xs" />
     </div>
