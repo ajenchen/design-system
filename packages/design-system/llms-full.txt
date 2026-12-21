@@ -371,6 +371,23 @@ Source(AI 讀此看官方範例): src/components/Slider/
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/SortableList/
 
+## SplitButton(family 3)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/components/SplitButton/
+
+### Variants
+- **primary**: 頁面或區塊唯一的主要動作,而且它有幾種同類的其他做法(例:清單頁首的「建立任務 ▾」)
+- **secondary**: 正負選項並存時的正面選項(同 Button secondary),而且它有幾種同類的其他做法
+- **tertiary**: **有字的預設**。一般輔助動作(例:「匯出 Excel ▾」,其他格式在選單)
+- **text**: **只有圖示**(`iconOnly`)。工具列裡的格式工具:主鈕套用目前的樣式,箭頭換樣式(螢光筆顏色、清單樣式)
+
+### Sizes
+- **xs**: 跟 Button xs 同:列內的小動作
+- **sm**: 標題列 / 工具列(chrome header 一律 sm)
+- **md**: 預設;表單與內容區
+- **lg**: 跟 Button lg 同
+
 ## Steps(family 2)
 
 Storybook: https://ajenchen-design-system.netlify.app

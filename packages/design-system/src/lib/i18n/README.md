@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 44 個 componentKey、464 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 45 個 componentKey、465 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -126,6 +126,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadingText` · `removalAnnouncement()` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
 | `sheet` | `close` |
 | `sidebar` | `overlayTitle` · `resizeHandle` · `toggleAriaLabel` · `trigger` |
+| `split-button` | `more` |
 | `steps` | `statusCompleted` · `statusCurrent` · `statusError` · `statusReachable` · `statusUpcoming` · `stepPosition()` |
 | `tabs` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
 | `tag` | `remove()` |

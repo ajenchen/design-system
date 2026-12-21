@@ -1,0 +1,238 @@
+/**
+ * SplitButton — 一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成一組
+ *
+ * ── 定位 ──
+ * 主鈕永遠做主動作(點了直接執行);只有箭頭那一半開選單,選單裡是同一件事的其他做法。
+ * 四型:有字的 primary / secondary / tertiary,只有圖示的 text(`iconOnly`)。規則住 `split-button.spec.md`。
+ *
+ * ── 實作基礎 ──
+ * 消費:兩半都是 `Button`(主鈕 = 有字或只有圖示的 Button;箭頭 = 只有圖示的 Button,圖示是 DS 下拉箭頭);
+ *       箭頭外面包 `DropdownMenuTrigger`,選單是 `DropdownMenuContent`(定位、翻轉、鍵盤、焦點歸還都是它的)。
+ * 對應 pattern:Button「Pill Layout」(Family 3)
+ * 自建的只有兩件:接縫(交接處的圓角、間隔或共用框、滑過那一半往上疊)與「選單以整組為基準」的位移 / 最小寬。
+ *
+ * ── 消費的 SSOT ──
+ * - components: [Button, ButtonGroupContext, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent]
+ * - patterns: [action-bar]
+ * - tokens: [DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX, rounded-md(Button 外側), OVERLAY_SIDE_OFFSET(選單內建)]
+ * - spec refs: [split-button.spec.md, button.spec.md「下拉箭頭的尺寸」「iconOnly 的邊界」, dropdown-menu.spec.md 寬度]
+ */
+import * as React from 'react'
+import { ChevronDown, type LucideIcon, type LucideProps } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button, ButtonGroupContext } from '@/design-system/components/Button/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { useResolvedFieldSize } from '@/design-system/components/Field/field-context'
+import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+
+export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg'
+
+/** 兩型共用的參數 */
+interface SplitButtonBaseProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onClick' | 'children' | 'aria-label'> {
+  /** 尺寸;不傳 = 跟所在 Field / 區域,再不然 md(同 Button) */
+  size?: SplitButtonSize
+  /** 主鈕的動作(只有主鈕觸發;箭頭只開選單) */
+  onClick?: React.MouseEventHandler<HTMLButtonElement>
+  /**
+   * 箭頭鈕的名字(讀屏念、滑過的提示)。寫這組選單是什麼,例:「更多建立方式」「清單樣式」。
+   * 不傳 = 字表 `split-button.more`(預設「更多選項」)。
+   */
+  menuLabel?: string
+  /** 選單內容:`DropdownMenuItem` / `DropdownMenuSeparator` 等,跟 `DropdownMenuContent` 的 children 一樣 */
+  menu: React.ReactNode
+  /** 選單開關(受控);不傳 = 元件自己管 */
+  open?: boolean
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** 整組停用(兩半一起);兩半不分開停用 */
+  disabled?: boolean
+  /** 停用的原因(滑過任一半顯示、讀屏念;同 Button `disabledReason`) */
+  disabledReason?: string
+}
+
+/** 有字:primary / secondary / tertiary */
+export interface SplitButtonLabeledProps extends SplitButtonBaseProps {
+  /** 外觀;不傳 = tertiary(同有字的 Button) */
+  variant?: 'primary' | 'secondary' | 'tertiary'
+  iconOnly?: false
+  /** 主鈕左側圖示(描述主動作) */
+  startIcon?: LucideIcon
+  /** 主鈕的字 */
+  children: React.ReactNode
+  'aria-label'?: never
+}
+
+/** 只有圖示:text(工具列) */
+export interface SplitButtonIconOnlyProps extends SplitButtonBaseProps {
+  variant?: 'text'
+  iconOnly: true
+  /** 主鈕的圖示 */
+  startIcon: LucideIcon
+  /** 主鈕的名字(讀屏念、滑過的提示) */
+  'aria-label': string
+  children?: never
+}
+
+export type SplitButtonProps = SplitButtonLabeledProps | SplitButtonIconOnlyProps
+
+// 箭頭 = DS 下拉箭頭(button.spec.md「下拉箭頭的尺寸」):盒 xs / sm / md 10、lg 12,線粗 = 旁邊主圖示的實畫線粗,色跟字。
+// 交給 Button 的 startIcon:Button 傳進來的 size(主圖示 16 / 20)由這裡蓋成箭頭盒。
+const makeDisclosureArrow = (size: SplitButtonSize): LucideIcon => {
+  const Arrow = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => (
+    <ChevronDown {...props} ref={ref} size={DISCLOSURE_INDICATOR_SIZE[size]} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX[size]} absoluteStrokeWidth />
+  ))
+  Arrow.displayName = `SplitButtonArrow(${size})`
+  return Arrow as unknown as LucideIcon
+}
+const DISCLOSURE_ARROW: Record<SplitButtonSize, LucideIcon> = {
+  xs: makeDisclosureArrow('xs'), sm: makeDisclosureArrow('sm'), md: makeDisclosureArrow('md'), lg: makeDisclosureArrow('lg'),
+}
+
+// 滑過 / 聚焦 / 開著的那一半往上疊:共用的框(secondary / tertiary)與焦點框完整露出,不被另一半蓋住
+// (世界級對照與來源住 split-button.spec.md「四型的組成」滑過往上疊那一條)
+const RAISE_ACTIVE_HALF = 'relative hover:z-10 focus-visible:z-10'
+
+/** 選單以整組為基準:箭頭鈕離整組起始邊多遠(選單往回移這麼多)、整組多寬(選單最窄 = 它)。 */
+interface GroupGeometry { alignOffset: number; width: number }
+
+function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger: React.RefObject<HTMLButtonElement | null>) {
+  const [geometry, setGeometry] = React.useState<GroupGeometry | null>(null)
+  React.useLayoutEffect(() => {
+    const root = group.current
+    if (!root) return
+    const read = () => {
+      const arrow = trigger.current
+      if (!arrow) return
+      const g = root.getBoundingClientRect()
+      const a = arrow.getBoundingClientRect()
+      const rtl = getComputedStyle(root).direction === 'rtl'
+      // 起始邊:左到右 = 左緣,右到左 = 右緣。選單 align="start" 先貼箭頭鈕的起始邊,再往回移到整組的起始邊。
+      const inset = rtl ? g.right - a.right : a.left - g.left
+      const next = { alignOffset: -Math.round(inset), width: Math.round(g.width) }
+      setGeometry((prev) => (prev && prev.alignOffset === next.alignOffset && prev.width === next.width ? prev : next))
+    }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [group, trigger])
+  return geometry
+}
+
+const HUG = { width: 'hug' } as const
+
+const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, ref) => {
+  const {
+    variant: variantProp, size, iconOnly = false, startIcon, children, onClick, menuLabel, menu,
+    open, defaultOpen, onOpenChange, disabled, disabledReason, className, 'aria-label': ariaLabel, ...rest
+  } = props
+  const { t } = useI18n()
+  const resolvedSize = useResolvedFieldSize<SplitButtonSize>(size, 'md')
+  const variant = iconOnly ? 'text' : (variantProp ?? 'tertiary')
+  const arrowLabel = menuLabel ?? t('split-button', 'more', '更多選項')
+
+  // 直排 ButtonGroup 注入「撐滿」:整組撐滿、主鈕吃剩下的寬,箭頭照舊;兩半自己不讀這個 context
+  const groupCtx = React.useContext(ButtonGroupContext)
+  const fill = groupCtx.width === 'fill'
+
+  const groupRef = React.useRef<HTMLDivElement | null>(null)
+  const triggerRef = React.useRef<HTMLButtonElement | null>(null)
+  const setGroupRef = React.useCallback((node: HTMLDivElement | null) => {
+    groupRef.current = node
+    if (typeof ref === 'function') ref(node)
+    else if (ref) ref.current = node
+  }, [ref])
+  const geometry = useGroupGeometry(groupRef, triggerRef)
+
+  // 只有圖示的箭頭鈕:寬 = 箭頭寬、高 = 按鈕高、沒有內距(split-button.spec.md「四型的組成」)
+  const textArrowStyle: React.CSSProperties | undefined = variant === 'text'
+    ? { width: DISCLOSURE_INDICATOR_SIZE[resolvedSize], aspectRatio: 'auto' }
+    : undefined
+
+  return (
+    <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+      <ButtonGroupContext.Provider value={HUG}>
+        <div
+          ref={setGroupRef}
+          data-split-button=""
+          data-variant={variant}
+          className={cn(
+            // isolate:往上疊的 z-index 只在組內比,不跟頁面其他東西搶
+            'isolate items-center',
+            fill ? 'flex w-full' : 'inline-flex',
+            // primary:兩半之間空 1px(露出底色當分隔);其餘三型貼齊
+            variant === 'primary' && 'gap-px',
+            className,
+          )}
+          {...rest}
+        >
+          {iconOnly ? (
+            <Button
+              size={resolvedSize}
+              variant="text"
+              iconOnly
+              startIcon={startIcon}
+              aria-label={ariaLabel}
+              onClick={onClick}
+              disabled={disabled}
+              disabledReason={disabledReason}
+              className={cn('rounded-e-none', RAISE_ACTIVE_HALF)}
+            />
+          ) : (
+            <Button
+              size={resolvedSize}
+              variant={variant as 'primary' | 'secondary' | 'tertiary'}
+              startIcon={startIcon}
+              onClick={onClick}
+              disabled={disabled}
+              disabledReason={disabledReason}
+              className={cn('rounded-e-none', RAISE_ACTIVE_HALF, fill && 'flex-1 shrink')}
+            >
+              {children}
+            </Button>
+          )}
+          <DropdownMenuTrigger asChild>
+            <Button
+              ref={triggerRef}
+              size={resolvedSize}
+              variant={variant}
+              iconOnly
+              startIcon={DISCLOSURE_ARROW[resolvedSize]}
+              aria-label={arrowLabel}
+              disabled={disabled}
+              disabledReason={disabledReason}
+              style={textArrowStyle}
+              className={cn(
+                'rounded-s-none',
+                RAISE_ACTIVE_HALF,
+                'data-[state=open]:z-10',
+                // secondary / tertiary:箭頭往回疊 1px,兩半共用交接處那一條框
+                (variant === 'secondary' || variant === 'tertiary') && '-ms-px',
+              )}
+            />
+          </DropdownMenuTrigger>
+        </div>
+      </ButtonGroupContext.Provider>
+      {/* 選單以整組為基準:下方、與整組起始邊對齊(DS 預設 side / align / 間距 8 / 翻轉照 DropdownMenuContent);
+          最窄 = max(180, 整組寬),內容長再變寬(dropdown-menu.spec.md 寬度那條,基準換成整組) */}
+      <DropdownMenuContent align="start" alignOffset={geometry?.alignOffset ?? 0} minWidth={geometry?.width}>
+        {menu}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+})
+SplitButton.displayName = 'SplitButton'
+
+/** Story Auto-Compile meta(keys 對齊 split-button.spec.md frontmatter) */
+// code-quality-allow: dead-export — Story Auto-Compile 讀(同 buttonMeta)
+export const splitButtonMeta = {
+  component: 'SplitButton',
+  family: 3,
+  variants: ['primary', 'secondary', 'tertiary', 'text'],
+  sizes: ['xs', 'sm', 'md', 'lg'],
+  states: ['default', 'hover', 'open', 'focus-visible', 'disabled'],
+} as const
+
+export { SplitButton }

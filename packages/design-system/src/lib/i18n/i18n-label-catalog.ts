@@ -511,6 +511,9 @@ export interface I18nLabelCatalog {
     toggleAriaLabel: string
     trigger: string
   }
+  'split-button': {
+    more: string
+  }
   steps: {
     statusCompleted: string
     statusCurrent: string
