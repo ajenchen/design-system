@@ -362,7 +362,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:7ccaa6871814fbd4a6c03f588107bcde4b389ee9883cecfa037918109c84578d` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:e988eadee0c1791d2a553f697561893f848ab96bf7dc1d6fd4a891e7d8881ce0` |
 | standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:ab6a487d70b6691c88be1cd129b059febfc42776c1e35f543d93dacebe2bd455` |
-| storybook-package-contract | `packages/storybook-config/package.json` | `sha256:5186c159cc7b80e12bfe5442dd1868d448b7f1de70c549d1fe2171e399d421b3` |
+| storybook-package-contract | `packages/storybook-config/package.json` | `sha256:a9a893bc941922c9469bc54df06018ec6d1649dccbaea601e5a0a78297610c0d` |
 | visual-baseline-review-policy | `infra/governance/visual-baseline-review-policy.json` | `sha256:339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334` |
 | visual-baseline-review-policy-schema | `infra/governance/schemas/visual-baseline-review-policy.schema.json` | `sha256:29eb02c844515e6e94a063503c4682e8a1a87a3976b26067e725e5491cc6bc45` |
 | workflow-identity-adversarial-tests | `infra/governance/test/workflow-identity-sync.test.mjs` | `sha256:2936425b0e19c008126740996a0287c3f56fd699d12590d5d51fbce91bb6316a` |

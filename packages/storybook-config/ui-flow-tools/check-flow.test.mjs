@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { existsSync } from 'node:fs'
 import { checkFlow } from './check-flow.mjs'
 import { localPage, storyUrl } from './local-storybook.mjs'
 
@@ -21,6 +22,30 @@ const sample = {
     { from: 'edit', to: 'item', action: '儲存', trigger: button('儲存') },
   ],
 }
+
+// Test the source without a full build on the repository's Node version.
+// Published packages contain compiled JavaScript and no TypeScript sources.
+const source = new URL('../addons/ui-flow/replay.ts', import.meta.url)
+const { warmupSteps, warmupPath } = await import(
+  existsSync(source) ? source.href : '../dist/addons/ui-flow/replay.js'
+)
+
+test('背景預備只接受字串陣列，不能把 editor 當成 edit', () => {
+  for (const value of [undefined, null, false, 'list,item,editor', { list: true }, ['list', 3]]) {
+    assert.equal(warmupSteps(value), undefined)
+  }
+  const allowed = warmupSteps(['list', 'item', 'editor'])
+  assert.deepEqual(warmupPath(sample, 'edit', allowed), ['list', 'item'])
+})
+
+test('背景預備停在第一個未列的步驟，入口和中間步驟都不能跳過', () => {
+  for (const [allow, expected] of [
+    [[], []],
+    [['item', 'edit'], []],
+    [['list', 'edit'], ['list']],
+    [['list', 'item', 'edit'], ['list', 'item', 'edit']],
+  ]) assert.deepEqual(warmupPath(sample, 'edit', warmupSteps(allow)), expected)
+})
 
 test('共用前段只匯出一次，保留不同操作回到同一畫面的連線', () => {
   assert.equal(checkFlow(sample), `flowchart LR

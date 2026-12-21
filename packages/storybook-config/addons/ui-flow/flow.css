@@ -160,9 +160,7 @@
   touch-action: none;
   scrollbar-width: none;
   -webkit-touch-callout: none;
-  /* Keep the reference grid in screen space. Resizing a tiled gradient on
-     the scrollable world forced a full repaint on each zoom step. */
-  background: radial-gradient(var(--uf-rule) 0.78px, transparent 1px) 0 0/18px 18px var(--uf-bg);
+  background: var(--uf-bg);
   cursor: grab;
   outline-offset: -3px;
   user-select: none;
@@ -658,6 +656,13 @@
 .uf-stage[data-ready='false'] iframe {
   opacity: 0;
   pointer-events: none;
+}
+.uf-slot [data-uf-recorded] {
+  position: absolute;
+  visibility: visible;
+  pointer-events: none;
+  outline: 2px solid var(--uf-blue);
+  outline-offset: -1px;
 }
 .uf-loading {
   position: absolute;

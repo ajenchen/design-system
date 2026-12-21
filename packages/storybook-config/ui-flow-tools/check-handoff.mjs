@@ -26,6 +26,10 @@ try {
   const p = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)
   p.setDefaultTimeout(21000)
   p.on('popup', () => errors.push('extra tab'))
+  const specs = []
+  p.on('request', (req) => {
+    if (new URL(req.url()).pathname.endsWith('.spec.bin')) specs.push(req.url())
+  })
   await p.goto(manager.href)
   const preview = p.frameLocator('#storybook-preview-iframe')
   const main = preview.locator('.uf-app')
@@ -48,16 +52,35 @@ try {
   await preview.locator('.uf-scroll').click({ position: { x: 8, y: 8 } })
   await p.keyboard.press('Tab')
   assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
+  let prepared
+  if ((await main.getAttribute('data-uf-warmup')) === 'true') {
+    const target = preview.locator('[data-ready=true] iframe[data-uf-warm="' + graph.start + '"]')
+    await target.waitFor({ state: 'attached' })
+    assert.equal(await preview.locator('[data-uf-warm]').count(), 1)
+    assert.equal(await target.isVisible(), false)
+    assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'background stole focus')
+    prepared = await target.evaluateHandle((el) => el.contentDocument.querySelector('iframe').contentDocument)
+    assert(await prepared.evaluate((doc) => doc.documentElement.inert))
+  }
   await p.keyboard.press('Enter')
   await stage
     .locator('[data-flow-ready="' + graph.start + '"]')
     .first()
     .waitFor()
   await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
+  if (prepared) {
+    assert(await prepared.evaluate((doc) => {
+      const frame = document.querySelector('iframe[data-uf-viewport]')
+      return frame?.contentDocument.querySelector('iframe')?.contentDocument === doc && !doc.documentElement.inert
+    }), 'entry should activate the prepared document')
+    await prepared.dispose()
+    console.log('PASS background → interactive, same document and no focus theft')
+  }
   await btn('回到流程').click()
   await origin.waitFor()
   assert.equal(await preview.locator('iframe[data-uf-viewport]').count(), 0)
   console.log('PASS keyboard → real prototype → canvas')
+  assert.deepEqual(specs, [], '一般瀏覽不應下載檢閱資料')
   await change(true)
   await p.locator('.ds-devmode-root').waitFor()
   const side = p.getByRole('button', { name: 'Move addon panel to right' })
@@ -68,6 +91,7 @@ try {
     window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (value) => window.inspectEvents.push(value))
   })
   const checked = new Set()
+  let early = 0
   for (const edge of data.edges) {
     if (edge.key || checked.has(edge.from)) continue
     // The first explicit pick must recover a hidden inspector. A preview
@@ -100,7 +124,8 @@ try {
         window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] === 'pin',
     )
     await p.waitForTimeout(140)
-    const { last, count } = await top.evaluate(() => ({
+    const { first, last, count } = await top.evaluate(() => ({
+      first: window.inspectEvents[0],
       last: window.inspectEvents.at(-1),
       count: window.inspectEvents.length,
     }))
@@ -116,6 +141,17 @@ try {
     await panel.locator('.dims').first().waitFor()
     await panel.getByText('已釘選', { exact: true }).waitFor()
     const { rect, tag } = last
+    if (first.recorded) {
+      early++
+      assert(!last.recorded, '取景後應能檢閱即時圖層')
+      assert.equal(first.tag, tag, edge.from + ' 初次命中應與即時圖層一致')
+      for (const k of ['width', 'height', 'x', 'y'])
+        assert(Math.abs(first.rect[k] - rect[k]) < 1, edge.from + ' 初次選框 ' + k)
+      for (const t of first.tokenUsage) {
+        assert.equal(t.source, 'author')
+        assert.equal(first.computed[t.property], t.resolved)
+      }
+    }
     const result = await stage.locator('body').evaluate(
       (body, { x, y, rect, tag }) => {
         const win = body.ownerDocument.defaultView
@@ -145,6 +181,10 @@ try {
     console.log('PASS', edge.from, tag, rect.width, rect.height, last.layers?.path.at(-1)?.name, count)
     await preview.locator('.uf-livebar button').first().click()
     await preview.locator('.uf-slot').waitFor({ state: 'detached' })
+  }
+  if (data.specs && checked.size) {
+    console.log('取景規格先於原型顯示', early, '/', checked.size)
+    assert(early > 0, '未驗到首次檢閱，請檢查取景涵蓋範圍及靜態資源')
   }
   await change(false)
   assert.equal(p.context().pages().length, 1)

@@ -41,7 +41,13 @@ export async function localPage(browser, input, options, errors) {
       errors.push('無法讀取本機資源 ' + url.pathname)
       await route.abort().catch(() => {})
     } finally {
-      await response?.dispose()
+      try {
+        await response?.dispose()
+      } catch (error) {
+        // A late preload can finish as Playwright closes the page and
+        // disposes the entire request context, including this response.
+        if (!page.isClosed()) throw error
+      }
     }
   })
   return page

@@ -720,7 +720,7 @@ function ModeMenu({ mode, emit, p }: { mode: DevmodeMode; emit: Emit; p: Inspect
             </button>
           ))}
         </div>
-        {mode === 'pin' && p && (
+        {mode === 'pin' && p && !p.recorded && (
           <>
             <small>模擬狀態</small>
             <div className="segment" role="group" aria-label="Force pseudo-class state">
@@ -747,9 +747,12 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
   const theme = useTheme()
   const root = React.useRef<HTMLDivElement>(null)
   const selection = p?.layers?.path.at(-1)?.key
+  const wasRecorded = React.useRef(false)
   React.useLayoutEffect(() => {
-    if (root.current && mode === 'pin') root.current.scrollTop = 0
-  }, [mode, selection, revision, active])
+    // Keep the reader's place when the same selection gains live controls.
+    if (root.current && mode === 'pin' && !wasRecorded.current) root.current.scrollTop = 0
+    wasRecorded.current = !!p?.recorded
+  }, [mode, selection, revision, active, p?.recorded])
   if (!active) return null
   const entries = Object.entries(p?.computed ?? {}).sort(([a], [b]) => rank(a) - rank(b))
   const typography = (key: string) =>
@@ -789,6 +792,18 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
           </>
         )}
       </div>
+      {p?.recorded && (
+        <div className="layers">
+          <div className="path">
+            <Glyph name={symbolFor(p.tag)} size={17} />
+            <strong>{pickMode === 'dom' ? '<' + p.tag + '>' : p.recorded}</strong>
+            <span className="dims">{size(p.rect)} px</span>
+          </div>
+          <div className="note" role="status">
+            {p.recordedOnly ? '取景時量測，暫無即時圖層。' : '取景時量測，正在讀取即時圖層…'}
+          </div>
+        </div>
+      )}
       {p?.layers && <LayerNav context={p.layers} pickMode={pickMode} emit={emit} pinned={mode === 'pin'} />}
       {status ? (
         <section className="empty" role="status"><strong>{status}</strong></section>
@@ -823,7 +838,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
           ) : (
             <CodeView entries={entries} />
           )}
-          <Diagnostics p={p} emit={emit} />
+          {!p.recorded && <Diagnostics p={p} emit={emit} />}
         </>
       )}
     </div>

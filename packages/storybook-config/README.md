@@ -43,15 +43,56 @@ addons: sharedAddons.map((addon) =>
 
 ## 從產品原型建立流程
 
-在功能的 story 從 `@qijenchen/storybook-config/ui-flow` 匯入 `createUiFlow`，傳入流程資料 `graph`、原型元件 `prototype` 與回傳操作對照表的 `steps(doc)`。預設開啟畫布，網址加上 `&args=node:節點ID` 可直達對應的原型狀態。在 Storybook 裡依目的選擇操作。
+用 `createUiFlow` 建立一則流程 story。首屏先顯示畫布、連線和截圖。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
+
+```tsx
+import { composeStories, type Meta } from '@storybook/react-vite'
+import { createUiFlow } from '@qijenchen/storybook-config/ui-flow'
+import graph from './sections.json'
+import { steps } from './steps'
+
+export default {
+  title: 'Apps/chat/流程',
+  id: 'apps-chat-flow',
+  globals: { theme: 'light', density: 'md' },
+} satisfies Meta
+
+const flow = createUiFlow({
+  graph,
+  steps,
+  warmup: ['home', 'options', 'list', 'new', 'section'],
+  loadPrototype: async () => {
+    const { default: meta, ClientVersion } = await import('./Chat.stories')
+    return composeStories({ default: meta, ClientVersion }).ClientVersion
+  },
+})
+export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play }
+```
+
+### 先看流程，停留後立即操作
+
+`warmup` 預設關閉。從 JSON 或 JavaScript 傳入時要用節點 ID 字串陣列。格式不符時會提示並停用預備，仍可手動進入。只列出可在本機假資料上安全執行、無須焦點的節點，並包含起點。掛載或操作會送出請求、寫入資料、開分頁、執行分析追蹤或需自動聚焦時，請排除該步及後續步驟。掛載本身有副作用時，省略整個選項。背景執行和產品共享來源，無法隔離寫入。
+
+畫布在 Storybook 內閒置時準備一份原型。滑鼠停留或鍵盤移入某張圖，會沿路徑準備到第一個未列入的動作之前。例圖可先開啟「填寫區段名稱」。若選「區段已建立」，等點進去才會填字和按 Create。跳到其他支線、背景準備失敗或尚未開始時，按所點的節點開啟。切換到 Dev Mode、分頁隱藏、開啟省流量或連線提示為 3G 以下時不預備。平移和縮放會中斷尚未完成的背景工作。
+
+用 `check-handoff.mjs` 檢查鍵盤焦點和同一份文件的接手。另測直接點、停留後點、跨圖、重播與返回，以及準備途中開啟 Dev Mode 點一次查規格。驗收要能操作真正的按鈕，並確認點進去的那一下沒有觸發產品動作。分開記錄首圖、點擊到可操作、背景流量與縮放掉幀。
+
+從 `@storybook/react-vite` 匯入 `composeStories`，明確傳入故事與預設設定，以保留原型的裝飾器。網址加上 `&args=node:節點ID` 可直達對應狀態。用全新分頁開啟正式建置，確認產品程式尚未載入時已能看圖、縮放、跳轉。Storybook 可能在首屏之後預取鄰近的故事。
+
+流程嵌在 Storybook 時，從 Accessibility 面板執行檢查，避免每次進入原型或改選都重新掃描。獨立的 `iframe.html` 保留自動檢查。量開啟速度時分開記錄外框、首張可操作的圖片和進入原型的時間。部署時請為 JS、CSS、JSON 與 HTML 啟用壓縮，帶版本雜湊的資源可長期快取，固定檔名的畫面、規格與清單則需重新驗證。
 
 | 目的 | 操作 |
 | --- | --- |
 | 看流程 | 從任務切換起點。點畫面外的線或動作標籤看結果。需要確認取消或返回時再打開返回線。 |
 | 操作原型 | 點畫面或圓點先進入，再按原型裡的按鈕。Esc 留給原型。按「回到流程」或 Shift + Esc 返回原位置。 |
 | 查規格 | 開啟 DS Dev Mode，點畫面中的元件，或點標題放大檢閱。檢閱不執行產品操作。暫時檢閱其他畫面後，關閉 Dev Mode 可接續原本的草稿。 |
-| 移動畫布 | 在縮圖或空白處拖曳，也可以按住空白鍵拖曳、按住中鍵拖曳、滑動觸控板或用單指平移。 |
-| 調整視野 | Ctrl 或 ⌘ 加滾輪對準指標縮放，雙指捏合以兩指中點縮放。工具列和鍵盤加減以可見畫布中央縮放。點百分比或按 0 看中央畫面的原尺寸，中央為空白時優先找可見的已選畫面，再找最近的畫面。按 1 找回目前流程。鍵盤操作前先讓焦點進入畫布。 |
+| 移動 | 拖曳縮圖或空白處、按住空白鍵或中鍵拖曳、滑動觸控板、單指拖曳或滾動滾輪。Shift 加滾輪可左右移動。 |
+| 縮放 | Ctrl 或 ⌘ 加滾輪，以游標為中心。雙指捏合時，畫面跟著兩指中點移動。畫布有焦點時，鍵盤加減跟隨游標。游標在畫布外或按工具列加減時，以可見畫布中央縮放。 |
+| 重新定位 | 點百分比或按 0 檢視中央畫面的原尺寸。中央是留白時，優先選用可見的已選畫面，再找最近的畫面。點「適合視窗」或按 1 找回目前流程。 |
+
+首次檢閱會先顯示取景時量到的外框、尺寸、間距、樣式與 token。原型就緒後即可查看圖層、模擬狀態和原始規則。一般瀏覽不讀取規格檔。開啟 Dev Mode 後，移入或選取畫面才按需載入，最多保留兩張。
+
+更新共用套件後，用 `shots.mjs --write` 重新取景，將同一次產生的 PNG、`anchors.json` 和 `*.spec.bin` 一起放進 Storybook 靜態目錄，重建後執行 `--check` 與 `check-handoff.mjs`。只用可公開的測試資料。舊版畫面、檔案不符或無法判定的邊緣仍會等原型實際量測。
 
 在已安裝 Playwright 的專案執行 `node node_modules/@qijenchen/storybook-config/ui-flow-tools/check-tokens.mjs`，可離線檢查 Dev Mode 的樣式來源。文字可能繼承頁面或浮層的樣式。圖示的 currentColor 沿用目前文字色。只有能追溯到實際宣告的變數才標為使用中，同值僅列在診斷。
 

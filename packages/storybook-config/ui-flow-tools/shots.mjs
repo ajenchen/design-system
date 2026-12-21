@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { checkFlow } from './check-flow.mjs'
 import { localPage, storyUrl } from './local-storybook.mjs'
 const { chromium } = createRequire(resolve('package.json'))('playwright')
@@ -12,6 +14,28 @@ const origin = storyUrl(url)
 const graph = JSON.parse(await readFile(source, 'utf8'))
 checkFlow(graph)
 const viewport = { width: 1440, height: 900 }
+const file = resolve(dest, 'anchors.json')
+const previous = mode === '--check' ? JSON.parse(await readFile(file, 'utf8')) : null
+const record = mode === '--write' || Object.hasOwn(previous, 'specs')
+// 舊版僅有畫面與連線。若已有規格檔，不可因清單遺漏而略過驗證。
+if (!record && (await readdir(dest)).some((name) => name.endsWith('.spec.bin')))
+  throw Error('anchors.json 缺少畫面規格清單')
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const specFile = (id) => resolve(dest, id + '.spec.bin')
+async function capture(page, id) {
+  const { hits, nodes } = JSON.parse(await page.evaluate(() => JSON.stringify(window.__ufCapture())))
+  if (!Array.isArray(hits) || !Array.isArray(nodes) || Boolean(hits.length) !== Boolean(nodes.length))
+    throw Error('畫面規格與命中位置不完整')
+  if (!hits.length) console.warn(id, '沒有可選取的元件，檢閱時將載入原型')
+  const json = JSON.stringify({ v: 1, id, story: origin.searchParams.get('id'), ...viewport, hits, nodes })
+  if (mode === '--write') return gzipSync(json)
+  // 雜湊核對交付檔本身。重播比對解壓後的資料，不依賴壓縮器版本。
+  const bytes = await readFile(specFile(id))
+  if (digest(bytes) !== previous.specs?.[id]) throw Error('畫面規格檔與清單雜湊不符')
+  if (!isDeepStrictEqual(JSON.parse(gunzipSync(bytes)), JSON.parse(json)))
+    throw Error('畫面規格或命中位置已改變，請檢查差異')
+  return bytes
+}
 const edges = [
   ...Object.entries(graph.nodes)
     .filter(([id]) => id !== graph.start)
@@ -124,18 +148,27 @@ let failures = 0
 try {
   for (const id of Object.keys(graph.nodes)) {
     const errors = []
-    const page = await localPage(browser, origin, {
-      viewport,
-      deviceScaleFactor: 1,
-      reducedMotion: 'reduce',
-      locale: 'zh-TW',
-      timezoneId: 'Asia/Taipei',
-    }, errors)
+    const page = await localPage(
+      browser,
+      origin,
+      {
+        viewport,
+        deviceScaleFactor: 1,
+        reducedMotion: 'reduce',
+        locale: 'zh-TW',
+        timezoneId: 'Asia/Taipei',
+      },
+      errors,
+    )
     try {
       const u = new URL(origin)
       u.searchParams.set('viewMode', 'story')
       u.searchParams.set('args', 'node:' + id)
       await page.clock.setFixedTime(new Date('2026-01-15T02:00:00Z'))
+      if (record)
+        await page.addInitScript(() => {
+          window.__ufRecording = true
+        })
       await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 })
       const locator = page.locator('[data-flow-ready="' + id + '"]')
       try {
@@ -177,7 +210,11 @@ try {
       if (!isDeepStrictEqual(anchors, await measure(page, outgoing))) throw Error('觸發位置在截圖期間移動')
       if (graph.nodes[id].keepToast && !(await toast.isVisible())) throw Error('通知在取景期間消失')
       if (!graph.nodes[id].keepToast && (await toast.count())) throw Error('取景期間出現暫時通知')
-      frames.set(id, { bytes, anchors })
+      // 第一次繪製後仍可能完成字型替換或捲到最新一筆。
+      // 先讓瀏覽器完成取景，避免同步量測把尚未穩定的捲動位置寫入規格。
+      const spec = record ? await capture(page, id) : null
+      if (errors.length) throw Error(errors[0])
+      frames.set(id, { bytes, anchors, spec })
       if (mode === '--check' && !(await readFile(resolve(dest, id + '.png'))).equals(bytes))
         throw Error('畫面已改變，請檢查差異')
       console.log(id, 'OK', viewport.width + '×' + viewport.height, '操作數', anchors.length)
@@ -198,16 +235,19 @@ if (frames.size === Object.keys(graph.nodes).length) {
     frames.get(edge.from).anchors.find((a) => a.to === edge.to && a.action === edge.action),
   )
   const manifest = { ...viewport, edges: measured }
-  const file = resolve(dest, 'anchors.json')
+  if (record)
+    manifest.specs = Object.fromEntries(Array.from(frames, ([id, frame]) => [id, digest(frame.spec)]))
   if (mode === '--write' && !failures) {
     await mkdir(dest, { recursive: true })
-    for (const [id, { bytes }] of frames) await writeFile(resolve(dest, id + '.png'), bytes)
+    for (const [id, { bytes, spec }] of frames) {
+      await writeFile(resolve(dest, id + '.png'), bytes)
+      await writeFile(specFile(id), spec)
+    }
     await writeFile(file, JSON.stringify(manifest, null, 2) + '\n')
   } else if (mode === '--check') {
-    const previous = JSON.parse(await readFile(file, 'utf8'))
     if (!isDeepStrictEqual(manifest, previous)) {
       failures++
-      console.error('anchors.json 已改變，請核對畫面尺寸、連線與觸發位置')
+      console.error('anchors.json 已改變，請核對畫面尺寸、連線、觸發位置與規格')
       measured.forEach((edge, i) => {
         if (!isDeepStrictEqual(edge, previous?.edges?.[i]))
           console.error(describe(edge), previous?.edges?.[i], '→', edge)

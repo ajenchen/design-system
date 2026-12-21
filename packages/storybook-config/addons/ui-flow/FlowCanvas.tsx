@@ -1,5 +1,7 @@
 import {
+  useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -22,13 +24,32 @@ import {
   Hand,
 } from 'lucide-react'
 import { Control, LiveFrame } from './LiveFrame'
+import { recordedFrame } from './recorded'
+import { useWarmup } from './warmup'
 import { useViewport } from './viewport'
 import { useCanvasMode, type Visit } from './inspect'
-import type { Flow } from './replay'
+import { pathTo, type Flow } from './replay'
 import { scene, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
-type Props = { graph: Flow; storyId: string; status?: string }
+type Props = {
+  warmup?: readonly string[]
+  graph: Flow
+  storyId: string
+  status?: string
+  initialMap?: Promise<MapData | null>
+}
+
+export async function loadMap(base: string, signal?: AbortSignal): Promise<MapData | null> {
+  try {
+    const response = await fetch(base + 'anchors.json', { signal })
+    if (!response.ok) return null
+    const map: MapData = await response.json()
+    return map.width && map.height && Array.isArray(map.edges) ? map : null
+  } catch {
+    return null
+  }
+}
 type Wire = ReturnType<typeof scene>['lines'][number]
 
 function route(story: string, id: string) {
@@ -44,7 +65,50 @@ const style = (left: number, top: number, width?: number, height?: number): CSSP
   height,
 })
 
-export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
+// Re-render only the zoom controls when the viewport scale changes.
+function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; quiet: () => void }) {
+  const [ratio, setRatio] = useState(0)
+  useImperativeHandle(view.zoomBar, () => setRatio, [])
+  return (
+    <div className="uf-zoom">
+      <Control
+        title="縮小（−）"
+        aria-label="縮小"
+        disabled={ratio <= 0.06001}
+        onClick={() => {
+          quiet()
+          view.zoom(0.8)
+        }}
+      >
+        <Minus size={16} />
+      </Control>
+      <Control
+        title="原尺寸（0）"
+        className="uf-pct"
+        aria-label="原尺寸"
+        onClick={() => {
+          quiet()
+          view.original()
+        }}
+      >
+        {Math.round(ratio * 100)}%
+      </Control>
+      <Control
+        title="放大（＋）"
+        aria-label="放大"
+        disabled={ratio >= 3.9999}
+        onClick={() => {
+          quiet()
+          view.zoom(1.25)
+        }}
+      >
+        <Plus size={16} />
+      </Control>
+    </div>
+  )
+}
+
+export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warmup }: Props) {
   const root = useRef<HTMLElement>(null)
   const lens = useRef<HTMLDivElement>(null)
   const [visit, show] = useState<Visit>()
@@ -57,7 +121,7 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
   function magnify(e: PE<HTMLImageElement>) {
     const el = lens.current
     const pic = e.currentTarget
-    if (!el || !data || !inspect || e.pointerType !== 'mouse' || e.buttons || ratio > 0.74) return
+    if (!el || !data || !inspect || e.pointerType !== 'mouse' || e.buttons || ratio.current > 0.74) return
     const r = pic.getBoundingClientRect()
     const x = ((e.clientX - r.left) * data.width) / r.width
     const y = ((e.clientY - r.top) * data.height) / r.height
@@ -73,19 +137,24 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
     setPeek(undefined)
     setPinned(undefined)
     if (interactive && visit) save(visit)
-    show(next)
+    // An advanced preview cannot go backwards or cross to a sibling branch.
+    const plan = warm && pathTo(graph, next.id).includes(warm.id) ? warm.plan : undefined
+    show({ ...next, plan })
     setInteractive(false)
     expand(!next.point)
   }
-  function resume(full = true) {
-    if (!saved) return
-    show(saved)
-    save(undefined)
-    setInteractive(true)
-    expand(full)
-  }
+  const resume = useCallback(
+    (full = true) => {
+      if (!saved) return
+      show(saved)
+      save(undefined)
+      setInteractive(true)
+      expand(full)
+    },
+    [saved],
+  )
   const focusAfterClose = useRef<Visit | undefined>(undefined)
-  function close() {
+  const close = useCallback(() => {
     focusAfterClose.current = visit
     if (saved) resume(false)
     else {
@@ -93,17 +162,7 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
       expand(false)
       setInteractive(false)
     }
-  }
-  // The nested prototype can request exit outside a React event. Wait for
-  // React to remove inert and for the host iframe to unmount before focusing.
-  useLayoutEffect(() => {
-    const from = focusAfterClose.current
-    if (expanded || !from) return
-    focusAfterClose.current = undefined
-    const origin = from.origin?.isConnected ? from.origin : from.area.closest('a')
-    const target = origin?.isConnected ? origin : scroll.current
-    target?.focus({ preventScroll: true })
-  }, [expanded, visit])
+  }, [visit, saved, resume])
   const tasks = graph.journeys.filter((j) => !j.branchOf)
   const [active, setActive] = useState(tasks[0].id)
   const [data, setData] = useState<MapData>()
@@ -119,8 +178,24 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
   }
   const view = useViewport(active, quiet)
   const { world, scroll, width, ratio } = view
+  // The nested prototype can request exit outside a React event. Wait for
+  // React to remove inert and for the host iframe to unmount before focusing.
+  useLayoutEffect(() => {
+    const from = focusAfterClose.current
+    if (expanded || !from) return
+    focusAfterClose.current = undefined
+    const origin = from.origin?.isConnected ? from.origin : from.area.closest('a')
+    const target = origin?.isConnected ? origin : scroll.current
+    target?.focus({ preventScroll: true })
+  }, [expanded, visit, scroll])
   const mode = useCanvasMode(root, open)
   const inspect = mode !== 'off'
+  const [warm, discard] = useWarmup(
+    scroll,
+    graph,
+    data && width && !inspect && !visit && !problem ? warmup : undefined,
+  )
+  const front = saved ?? visit ?? warm
   useLayoutEffect(() => {
     if (inspect || !visit) return
     // Keep an interactive visit alive across Dev Mode and layout changes.
@@ -129,7 +204,7 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
     else if (expanded) setInteractive(true)
     else if (interactive) expand(true)
     else close()
-  }, [inspect, visit, expanded, interactive, saved])
+  }, [inspect, visit, expanded, interactive, saved, resume, close])
 
   // One logical width for every frame; changing magnification never reflows the graph.
   const narrow = width < 875
@@ -159,20 +234,13 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
   useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
   useEffect(() => {
     const ac = new AbortController()
-    fetch(prefix + 'anchors.json', { signal: ac.signal })
-      .then((r) => {
-        if (!r.ok) throw Error()
-        return r.json()
-      })
-      .then((m) => {
-        if (!m.width || !m.height || !Array.isArray(m.edges)) throw Error()
-        setData(m)
-      })
-      .catch(() => {
-        if (!ac.signal.aborted) setProblem('需重新量測原型的觸發位置。')
-      })
+    void (initialMap ?? loadMap(prefix, ac.signal)).then((map) => {
+      if (ac.signal.aborted) return
+      if (map) setData(map)
+      else setProblem('需重新量測原型的觸發位置。')
+    })
     return () => ac.abort()
-  }, [prefix])
+  }, [prefix, initialMap])
   function go(id: string, step?: string) {
     setPeek(undefined)
     setPinned(undefined)
@@ -208,7 +276,14 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
   const detail = peek ?? pinned
   const loupe = detail && data && !detail.edge.key ? detail.edge : null
   return (
-    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect} data-focus={expanded}>
+    <main
+      className="uf-app"
+      ref={root}
+      lang="zh-Hant"
+      data-uf-warmup={warmup?.includes(graph.start)}
+      data-inspect={inspect}
+      data-focus={expanded}
+    >
       <div
         className="uf-map"
         ref={(el) => {
@@ -248,41 +323,7 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
               返回線
             </Control>
             <span className="uf-separate" />
-            <div className="uf-zoom">
-              <Control
-                title="縮小（−）"
-                aria-label="縮小"
-                onClick={() => {
-                  quiet()
-                  view.zoom(0.8)
-                }}
-                disabled={ratio <= 0.06001}
-              >
-                <Minus size={16} />
-              </Control>
-              <Control
-                title="原尺寸（0）"
-                className="uf-pct"
-                aria-label="原尺寸"
-                onClick={() => {
-                  quiet()
-                  view.original()
-                }}
-              >
-                {Math.round(ratio * 100)}%
-              </Control>
-              <Control
-                title="放大（＋）"
-                aria-label="放大"
-                onClick={() => {
-                  quiet()
-                  view.zoom(1.25)
-                }}
-                disabled={ratio >= 3.9999}
-              >
-                <Plus size={16} />
-              </Control>
-            </div>
+            <ZoomButtons view={view} quiet={quiet} />
             <Control
               aria-label="適合視窗"
               title="將目前流程放入視窗（1）"
@@ -344,7 +385,8 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
                         <p>{t.goal}</p>
                       </div>
                       <div className="uf-plane" style={{ height: g.height, width: g.width }}>
-                        {g.frames.map((f) => {
+                        {g.frames.map((f, index) => {
+                          const opening = ti === 0 && index < columns
                           const state = graph.nodes[f.id]
                           return (
                             <article
@@ -377,11 +419,16 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
                                   <small>{inspect ? '放大檢閱' : '進入原型'}</small>
                                 </h3>
                                 <img
+                                  onPointerEnter={(e) => {
+                                    if (inspect && !e.buttons && e.pointerType === 'mouse')
+                                      void recordedFrame(storyId, f.id, data)
+                                  }}
                                   onPointerMove={magnify}
                                   onPointerLeave={hideLens}
                                   src={img(f.id)}
                                   alt=""
-                                  loading="lazy"
+                                  loading={opening ? 'eager' : 'lazy'}
+                                  fetchPriority={opening ? 'high' : 'low'}
                                   draggable={false}
                                   onError={() => setProblem('有畫面未產生，請重新執行原型取景。')}
                                 />
@@ -397,8 +444,8 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
                                 id={tag + kind}
                                 markerUnits="userSpaceOnUse"
                                 viewBox="0 0 12 12"
-                                markerWidth={ratio && data ? (12 * baseWidth) / data.width / ratio : 12}
-                                markerHeight={ratio && data ? (12 * baseWidth) / data.width / ratio : 12}
+                                markerWidth={12}
+                                markerHeight={12}
                                 refX="10"
                                 refY="6"
                                 orient="auto"
@@ -495,6 +542,7 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
                                   type="button"
                                   aria-label={'觸發位置，' + title}
                                   style={style(l.sx, l.sy)}
+                                  data-uf-from={e.key ? undefined : e.from}
                                   data-source={e.from + '-' + e.to}
                                   {...props}
                                   onClick={() => {
@@ -553,8 +601,8 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
             {inspect ? '點元件查規格，點標題放大檢閱' : '點畫面進入原型，開啟 Dev Mode 查規格'}
           </span>
           <span>
-            <Hand size={14} /> 拖曳平移
-            <kbd>Ctrl / ⌘</kbd> + 滾輪縮放
+            <Hand size={14} /> 拖曳或滾輪平移
+            <kbd>Ctrl / ⌘</kbd> + 滾輪依游標縮放
           </span>
         </footer>
         {detail && data && (
@@ -599,16 +647,19 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
         )}
       </div>
       {inspect && !expanded && <div ref={lens} className="uf-lens" hidden aria-hidden="true" />}
-      {visit && data && (
+      {front && data && (
         <LiveFrame
-          visit={saved ?? visit}
+          key={front.plan?.key ?? 'direct'}
+          visit={front}
+          warming={!visit}
+          discard={() => discard(undefined)}
           storyId={storyId}
           data={data}
-          title={graph.nodes[(saved ?? visit).id].title}
+          title={graph.nodes[front.id].title}
           inspect={inspect}
           interactive={!!saved || interactive}
           expanded={!saved && expanded}
-          paused={!!saved}
+          paused={!!saved || !visit}
           close={close}
           expand={expand}
         />

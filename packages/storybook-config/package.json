@@ -71,7 +71,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:ui-flow": "node --test ui-flow-tools/check-flow.test.mjs"
+    "test:ui-flow": "node --experimental-strip-types --test ui-flow-tools/check-flow.test.mjs"
   },
   "dependencies": {
     "@storybook/addon-a11y": "10.6.9",

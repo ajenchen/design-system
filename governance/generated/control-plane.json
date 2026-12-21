@@ -3224,12 +3224,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5186c159cc7b80e12bfe5442dd1868d448b7f1de70c549d1fe2171e399d421b3",
+      "hash": "sha256:a9a893bc941922c9469bc54df06018ec6d1649dccbaea601e5a0a78297610c0d",
       "id": "storybook-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/storybook-config/package.json",
-      "size": 3123,
+      "size": 3150,
       "type": "file"
     },
     {

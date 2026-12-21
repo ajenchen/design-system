@@ -224,7 +224,8 @@ type Priority = { important: boolean; order: number; choices: Choice[] }
 // sheet contains numeric IDs, never an author value or a visual property.
 // No attributes, CSS rules or pseudo states of the inspected UI are changed.
 let probeId = 0
-function resolveTies(el: Element, entries: Map<string, Priority>) {
+type Probes = { sheet: CSSStyleSheet; names: Map<string, string> }
+function resolveTies(el: Element, entries: Map<string, Priority>, batch?: Probes) {
   const ties = []
   for (const entry of entries.values()) {
     const { choices } = entry
@@ -237,19 +238,26 @@ function resolveTies(el: Element, entries: Map<string, Priority>) {
   }
   const root = el.getRootNode()
   if (!ties.length || !(root instanceof Document || root instanceof ShadowRoot)) return
-  const prefix = '--ds-inspect-' + ++probeId + '-'
   let probe: CSSStyleSheet | undefined
   try {
-    probe = new CSSStyleSheet()
-    for (const [index, group] of ties.entries()) {
-      for (const [id, choice] of group.choices.entries()) {
-        probe.insertRule(choice.fromSelector + '{' + prefix + index + ':' + id + '}', probe.cssRules.length)
+    const sheet = batch?.sheet ?? (probe = new CSSStyleSheet())
+    // Equal selector lists can share the same numeric probe. Always ask
+    // the browser for the winner on this element, even during a recording.
+    const keys = ties.map(({ choices }) => {
+      const list = JSON.stringify(choices.map(choice => choice.fromSelector))
+      const seen = batch?.names.get(list)
+      if (seen) return seen
+      const key = '--ds-inspect-' + ++probeId
+      for (const [id, choice] of choices.entries()) {
+        sheet.insertRule(choice.fromSelector + '{' + key + ':' + id + '}', sheet.cssRules.length)
       }
-    }
-    root.adoptedStyleSheets.push(probe)
+      batch?.names.set(list, key)
+      return key
+    })
+    if (probe) root.adoptedStyleSheets.push(probe)
     const computed = getComputedStyle(el)
     for (const [index, group] of ties.entries()) {
-      const id = computed.getPropertyValue(prefix + index).trim()
+      const id = computed.getPropertyValue(keys[index]).trim()
       if (/^\d+$/.test(id) && group.choices[Number(id)]) group.choices = [group.choices[Number(id)]]
     }
   } catch {
@@ -261,7 +269,7 @@ function resolveTies(el: Element, entries: Map<string, Priority>) {
   }
 }
 
-export function extractAllAuthorDecls(el: Element, rules = activeRules(el)): Map<string, AuthorDecl> {
+export function extractAllAuthorDecls(el: Element, rules = activeRules(el), batch?: Probes): Map<string, AuthorDecl> {
   const map = new Map<string, AuthorDecl>()
   const priority = new Map<string, Priority>()
   const cs = getComputedStyle(el)
@@ -297,7 +305,7 @@ export function extractAllAuthorDecls(el: Element, rules = activeRules(el)): Map
       }
     }
   }
-  resolveTies(el, priority)
+  resolveTies(el, priority, batch)
   for (const [property, { choices, important, order }] of priority) {
     const winner = choices[choices.length - 1]
     const projectedFrom = winner.name === property ? undefined : winner.name
@@ -339,9 +347,29 @@ const inherited = [
 ]
 const inherits = (d?: AuthorDecl) => !d || (!d.ambiguous && /^(?:inherit|unset)$/i.test(d.rawValue))
 
-export function readSources(el: Element) {
-  const rules = activeRules(el)
-  const decls = extractAllAuthorDecls(el, rules)
+// A recording reads many nodes in one synchronous pass. Share the rule list
+// and inherited declarations only within that pass, never between live picks.
+export function recordSources(elements: Element[]) {
+  const rules = activeRules(document.documentElement)
+  const parents = new Map<Element, Map<string, AuthorDecl>>()
+  const batch: Probes = { sheet: new CSSStyleSheet(), names: new Map() }
+  document.adoptedStyleSheets.push(batch.sheet)
+  try {
+    return elements.map(el => readSources(el, rules, parents, batch))
+  } finally {
+    const sheets = document.adoptedStyleSheets
+    const index = sheets.indexOf(batch.sheet)
+    if (index >= 0) sheets.splice(index, 1)
+  }
+}
+
+export function readSources(
+  el: Element,
+  rules = activeRules(el),
+  parents?: Map<Element, Map<string, AuthorDecl>>,
+  batch?: Probes,
+) {
+  const decls = extractAllAuthorDecls(el, rules, batch)
   const vars = extractSourceVars(el, decls)
   const cs = getComputedStyle(el)
   const pending = new Set(
@@ -387,12 +415,14 @@ export function readSources(el: Element) {
     if (!pending.size) break
     here = parent
     levels++
-    parentRules ??= rules.filter(({ style }) =>
+    const cached = parents?.get(here)
+    if (!cached) parentRules ??= rules.filter(({ style }) =>
       /(?:^|;)\s*(?:all|color|font(?:-size|-family|-weight)?|line-height|letter-spacing|fill|stroke(?:-width)?)\s*:/i.test(
         style.cssText,
       ),
     )
-    local = extractAllAuthorDecls(here, parentRules)
+    local = cached ?? extractAllAuthorDecls(here, parentRules, batch)
+    parents?.set(here, local)
     for (const k of pending) {
       const d = local.get(k)
       if (

@@ -10,7 +10,7 @@ export type Anchor = {
   height?: number
   key?: string
 }
-export type MapData = { width: number; height: number; edges: Anchor[] }
+export type MapData = { width: number; height: number; edges: Anchor[]; specs?: Record<string, string> }
 type Journey = Flow['journeys'][number]
 type Frame = {
   id: string
