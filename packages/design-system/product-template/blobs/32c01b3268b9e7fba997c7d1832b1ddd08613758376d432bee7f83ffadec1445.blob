@@ -711,8 +711,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
     const before = mirror ? mirror.requests().length : 0
     const argv = step.npx ? ['npx', ...step.source.split(/\s+/).slice(1)] : ['npm', ...step.args]
     const run = () => cell.consumer(`${label} ${step.label}`, argv, { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
-    const result = step.kind === 'a11y' ? withStarterMenuChecks(ctx, dir, label, run) : run()
-    if (step.kind === 'a11y') cell.a11yCoverage.add(consumerA11yCoverage(result))
+    const result = step.kind === 'a11y' ? measureConsumer(ctx, cell, dir, label, run) : run()
     if (step.kind === 'install') {
       setup = result
       const finished = result.status === 0 && result.output.includes('scope=local-bootstrap')
@@ -767,8 +766,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
     // 同一格「宣告 closedNetwork + 檢查有錯 → 紅」由 controlVerifyConsumerViolation 跑。
     const hostSystemBrowser = findSystemChromium()
     for (const step of ci.plan.filter((item) => item.kind === 'a11y' && item.skip)) {
-      const a11y = withStarterMenuChecks(ctx, dir, label, () => cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE }))
-      cell.a11yCoverage.add(consumerA11yCoverage(a11y))
+      const a11y = measureConsumer(ctx, cell, dir, label, () => cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE }))
       const verdict = judgeClosedCellA11y({ status: a11y.status, output: a11y.output, hostSystemBrowser })
       if (verdict.ok) {
         cell.a11ySummary = verdict.summary
@@ -785,6 +783,15 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   return { setup }
 }
 
+// 一般與封網都從同一次稽核讀取涵蓋範圍，不多開一次瀏覽器。
+function measureConsumer(ctx, cell, dir, label, run) {
+  return withStarterMenuChecks(ctx, dir, label, (states) => {
+    const result = run()
+    cell.a11yCoverage.add(consumerA11yCoverage(result, states))
+    return result
+  })
+}
+
 // Only the DS release fixture owns this demo. Consumers replacing the page
 // must never inherit these clicks. Reuse the existing audit and its restrictions.
 export function withStarterMenuChecks(ctx, dir, label, run) {
@@ -797,7 +804,7 @@ export function withStarterMenuChecks(ctx, dir, label, run) {
     ...['訂單編號', '客戶', '件數', '金額', '下單時間'].map((name, index) => menu('column-' + index, name + ' 欄位選單')),
   ]
   writeFileSync(file, JSON.stringify(states), { flag: 'wx' })
-  try { return run() } finally { rmSync(file) }
+  try { return run(states) } finally { rmSync(file) }
 }
 
 // The shipped DS starter imports DS and enables its notice plugin. Check that

@@ -93,7 +93,10 @@ test('DS release exercises the built starter menus only during its own fresh aud
     const untouched = () => !existsSync(file)
     assert.equal(withStarterMenuChecks(ds, dir, 'upgrade', untouched), true)
     assert.equal(withStarterMenuChecks({ plan: { kind: 'consumer' } }, dir, 'fresh', untouched), true)
-    const cases = withStarterMenuChecks(ds, dir, 'fresh', run)
+    const cases = withStarterMenuChecks(ds, dir, 'fresh', (states) => {
+      assert.deepEqual(states, run())
+      return states
+    })
     assert.equal(cases.length, 6)
     assert.equal(new Set(cases.map(s => s.trigger)).size, cases.length)
     assert.ok(cases.every(s => s.trigger === s.name && s.role === 'menu'))
@@ -179,6 +182,16 @@ test('安裝通過與瀏覽器實測分列，受限的靜態結果不得記成�
   assert.equal(classify(measured), 'browser')
   const pending = measured.replace(/✅ All apps.*/, '⚠️ Browser checks complete, manual review pending (axe: initial viewport + 1440px / 1024px)')
   assert.equal(classify(pending), 'browser')
+  const menus = [{ id: 'a', role: 'menu', name: 'A' }, { id: 'b', role: 'menu', name: 'B' }]
+  const audit = (output) => consumerA11yCoverage({ output, status: 0 }, menus)
+  const first = '  狀態 a (menu A)：axe 與 UI 幾何已量測，0 條違規'
+  const both = [pending, first, '  狀態 b (menu B)：axe 與 UI 幾何已量測，0 條違規'].join('\r\n')
+  assert.equal(audit(both), 'browser')
+  assert.equal(audit(limited), 'static-only')
+  assert.equal(audit(pending), 'unconfirmed')
+  assert.equal(audit([pending, first, first].join('\n')), 'unconfirmed')
+  assert.equal(audit(both.replace('menu B', 'menu A')), 'unconfirmed')
+  assert.equal(audit(both + '\n  提示 入口原視窗有 1 個浮層觸發器未列為第一步'), 'unconfirmed')
   assert.equal(classify(pending, 1), 'unconfirmed')
   assert.equal(classify(pending.replace('UI 幾何量到', 'missing')), 'unconfirmed')
   assert.equal(classify(measured, 1), 'unconfirmed')

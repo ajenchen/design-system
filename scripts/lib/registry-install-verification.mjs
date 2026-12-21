@@ -386,7 +386,7 @@ export const CLOSED_NETWORK_ITEMS = Object.freeze({
 })
 
 // 安裝格的成功只代表按該環境的契約跑完。另報實際量測範圍，不改消費端結束碼或新增發版門檻。
-export function consumerA11yCoverage({ status, output }) {
+export function consumerA11yCoverage({ status, output }, starterMenus = []) {
   const text = String(output ?? '')
   if (status !== 0 || text.includes('INSTRUMENT-FAIL')) return 'unconfirmed'
   const browser = /^  瀏覽器:.+/m.test(text)
@@ -394,6 +394,12 @@ export function consumerA11yCoverage({ status, output }) {
   const staticOnly = /^✅ \d+ static a11y rules pass in /m.test(text)
   if (text.includes(`${DECLARED_UNMEASURED_MARKER}audit:a11y 的瀏覽器量測`)) {
     return staticOnly && !browser && !geometry ? 'static-only' : 'unconfirmed'
+  }
+  // 只核對這次驗收自己放進去的選單。入口頁成功或同一筆印兩次都不能補足缺項。
+  if (starterMenus.length) {
+    const lines = new Set(text.split(/\r?\n/))
+    if (/^  提示 入口原視窗有 [1-9]\d* 個浮層觸發器未列為第一步/m.test(text)
+      || starterMenus.some(({ id, role, name }) => !lines.has(`  狀態 ${id} (${role} ${name})：axe 與 UI 幾何已量測，0 條違規`))) return 'unconfirmed'
   }
   const apps = text.match(/^Apps to audit: (.+)$/m)?.[1].split(', ')
   const completed = /^⚠️ Browser checks complete, manual review pending(?: |$)/m.test(text)
