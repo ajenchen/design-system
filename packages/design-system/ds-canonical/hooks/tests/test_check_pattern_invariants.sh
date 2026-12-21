@@ -387,7 +387,7 @@ expect_exit "C.4.7 line-slot without shrink-0 (stretching cell) → silent" 0 ""
 
 echo ""
 echo ""
-echo "=== C.5 弱化 icon hover 階梯(2026-07-30 user 拍板)==="
+echo "=== C.5 弱化 icon 的滑過與按住色階(inline-action.spec.md「Icon 色彩」)==="
 
 # 負例:rest fg-muted 直接跳 foreground(跳兩階)→ BLOCK
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
@@ -413,6 +413,36 @@ run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
 const x = <button className="text-fg-muted hover:text-foreground" />
 '
 expect_exit "C.5.4 @hover-ramp-allow 豁免 → silent" 0 ""
+
+# 取自 AppShell 的 LaneToggleChevron。滑過整個泳道鈕時，裡面的箭頭也只前進一階。
+C5_PATH="/r/packages/design-system/src/components/AppShell/_board-view.tsx"
+run_hook "$C5_PATH" '<ChevronRight className="text-fg-muted group-hover/lane-toggle:text-fg-secondary" />'
+expect_exit "C.5.5 具名群組的正當滑過色 → silent" 0 ""
+run_hook "$C5_PATH" '<ChevronRight className="text-fg-muted group-hover/lane-toggle:text-foreground" />'
+expect_exit "C.5.6 具名群組滑過跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<ChevronRight className="peer-hover/control:text-foreground size-4 text-fg-muted" />'
+expect_exit "C.5.7 同層具名控制項，文字順序相反 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="text-fg-muted hover:text-fg-secondary active:text-foreground" />'
+expect_exit "C.5.8 滑過合規但按住跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="text-fg-secondary disabled:text-fg-muted hover:text-foreground" />'
+expect_exit "C.5.9 停用色不等於起始色 → silent" 0 ""
+run_hook "$C5_PATH" '/* 舊版寫法 text-fg-muted hover:text-foreground */
+const x = <Icon className={active ? "text-fg-muted" : "text-fg-secondary hover:text-foreground"} />'
+expect_exit "C.5.10 註解和互斥的字串不跨組比對 → silent" 0 ""
+run_hook "$C5_PATH" 'const x = <Icon className="text-fg-muted group-active/lane:!text-foreground" />'
+expect_exit "C.5.11 具名群組強制按下色跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<Icon className="text-fg-muted group-hover/lane:text-fg-secondary active:text-fg-secondary" />'
+expect_exit "C.5.12 滑過和按住各自合規 → silent" 0 ""
+run_hook "$C5_PATH" '<Icon className="md:text-fg-muted md:hover:text-foreground" />'
+expect_exit "C.5.13 同一斷點內跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<Icon className="text-fg-muted hover:text-foreground/100" />'
+expect_exit "C.5.14 明寫不透明仍為 foreground → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="[&_svg]:hover:text-foreground [&_svg]:text-fg-muted" />'
+expect_exit "C.5.15 相同子元素且順序相反 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="[&_svg]:text-fg-muted [&_span]:hover:text-foreground" />'
+expect_exit "C.5.16 不同子元素不能配成一對 → silent" 0 ""
+run_hook "$C5_PATH" '<button className="text-fg-muted md:group-hover/name:text-foreground" />'
+expect_exit "C.5.17 通用起始色加上斷點後的具名滑過色 → BLOCK" 2 "hover 跳階"
 
 echo ""
 echo "=== C.6 選取色與狀態語意(P0 BLOCK)==="

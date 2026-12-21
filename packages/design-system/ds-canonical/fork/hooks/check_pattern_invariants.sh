@@ -7,7 +7,7 @@
 #   C.2 inline-action canonical gap(原 check_inline_action_canonical_gap;2026-11-21 起 P0 BLOCK exit 2)
 #   C.3 primitive wrapper padding(原 check_primitive_wrapper_padding,P0 BLOCK exit 2)
 #   C.4 row slot handcraft(原 check_row_slot_handcraft,P0 BLOCK exit 2)
-#   C.5 弱化 icon hover 階梯(2026-07-30 user 拍板,P0 BLOCK exit 2)
+#   C.5 弱化 icon 滑過與按住色階(P0 BLOCK exit 2)
 #   C.6 selected token 狀態語意(color.spec.md「Selected state family」,P0 BLOCK exit 2)
 #   C.8 Empty 上下手寫(P0 BLOCK exit 2,2026-12-08 BL-357)
 #
@@ -153,30 +153,39 @@ grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
-# ── C.6 selected token 狀態語意(P0 BLOCK exit 2)──────────
-# 可取消切換鈕與選中列的條件見 color.spec.md「Selected state family」與
-# item-anatomy.spec.md「選中 × 互動疊加」。C.6 只檢查能從寫法判定的部分。
-# 兩項檢查只用同一份遮罩。保留行號、引號和括號，不改其他規則的輸入。
-C6_TEXT=""
-if [[ "$NEW_CONTENT" == *bg-neutral-selected* ]]; then
+# C.5 與 C.6 共用註解遮罩。先按路徑和必要字串篩選，無關的編輯不多開子程序。
+CHECK_RAMP=0
+case "$FILE_PATH" in
+  *components/*.tsx|*patterns/*.tsx)
+    if [[ "$NEW_CONTENT" == *text-fg-muted* && "$NEW_CONTENT" == *text-foreground* &&
+          ( "$NEW_CONTENT" == *hover* || "$NEW_CONTENT" == *active* ) ]]; then
+      CHECK_RAMP=1
+    fi
+    ;;
+esac
+COLOR_TEXT=""
+if [[ "$NEW_CONTENT" == *bg-neutral-selected* || "$CHECK_RAMP" == 1 ]]; then
   # CI 三欄是同一份檔案。不同的寫入片段隔一空行,避免前一段末尾的註解授權下一段。
   # 遮罩保留位元組數。讀取失敗或不完整的輸出都不能當成沒有違例。
-  c6_complete_mask() {
+  color_complete_mask() {
     local LC_ALL=C
-    [ "${#C6_TEXT}" -eq "${#C6_SRC}" ]
+    [ "${#COLOR_TEXT}" -eq "${#COLOR_SRC}" ]
   }
-  C6_SRC=$(printf '%s' "$INPUT" | jq -er '
+  COLOR_SRC=$(printf '%s' "$INPUT" | jq -er '
     [.tool_input.content, .tool_input.new_string, .tool_input.edits[]?.new_string]
     | map(select(. != null and . != "")) as $parts
     | if ($parts | all(. == $parts[0])) then $parts[0] else ($parts | join("\n\n")) end
   ') && source "$(dirname "$0")/lib/_comment_mask.sh" && \
-  C6_TEXT=$(printf '%s\n' "$C6_SRC" | governance_mask_comments "" "@token-state-allow" "bg-neutral-selected") && c6_complete_mask || {
-    printf 'GOVERNANCE_INTEGRITY: C.6 scoped comment analysis failed\n' >&2
+  COLOR_TEXT=$(printf '%s\n' "$COLOR_SRC" | governance_mask_comments "" "@token-state-allow" "bg-neutral-selected") && color_complete_mask || {
+    printf 'GOVERNANCE_INTEGRITY: C.5 / C.6 scoped comment analysis failed\n' >&2
     exit 70
   }
 fi
-if [[ "$C6_TEXT" == *bg-neutral-selected-* ]]; then
-  SUSPECT_C6=$(printf '%s' "$C6_TEXT" | grep -oE "[][A-Za-z0-9_=:.-]*bg-neutral-selected-(active|hover)" | while IFS= read -r tok; do
+# ── C.6 selected token 狀態語意(P0 BLOCK exit 2)──────────
+# 可取消切換鈕與選中列的條件見 color.spec.md「Selected state family」與
+# item-anatomy.spec.md「選中 × 互動疊加」。C.6 只檢查能從寫法判定的部分。
+if [[ "$COLOR_TEXT" == *bg-neutral-selected-* ]]; then
+  SUSPECT_C6=$(printf '%s' "$COLOR_TEXT" | grep -oE "[][A-Za-z0-9_=:.-]*bg-neutral-selected-(active|hover)" | while IFS= read -r tok; do
     case "$tok" in
       (*active:*) ;;                                # 修飾鏈含按壓(active:)= 合法按壓用途
       (*hover:*bg-neutral-selected-hover) ;;        # 切換鈕 pressed 上 hover 深一階(neutral-2 → neutral-3,2026-09-07 起)= 誕生語意,合法
@@ -226,7 +235,7 @@ fi
 #   同一個標籤沒有 aria-selected / aria-current / aria-pressed / data-state / data-selected / data-active(狀態由屬性帶)
 # → 紅。data-[selected=true]:bg-neutral-selected、selected && "bg-neutral-selected"、componentMeta 的 token 清單陣列都不算。
 # 條件式但條件不是「被選取」(例:hover 才套)看文字判不出,歸判斷類(BL-714)。例外同上:`// @token-state-allow: <reason>`
-if [[ "$C6_TEXT" == *bg-neutral-selected* ]]; then
+if [[ "$COLOR_TEXT" == *bg-neutral-selected* ]]; then
   C6S_PY='
 import re, sys
 src = sys.stdin.read()
@@ -278,7 +287,7 @@ for a, b in regions:
         hits.append("%d: %s" % (src.count("\n", 0, sm.start()) + 1, val.strip()[:80]))
 print("\n".join(sorted(set(hits), key=lambda h: int(h.split(":")[0]))))
 '
-  SUSPECT_C6S=$(printf '%s' "$C6_TEXT" | python3 -c "$C6S_PY") || {
+  SUSPECT_C6S=$(printf '%s' "$COLOR_TEXT" | python3 -c "$C6S_PY") || {
     printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface analyzer failed\n' >&2
     exit 70
   }
@@ -484,7 +493,7 @@ EOF
 esac
 
 
-# ── C.5 弱化 icon hover 階梯(P0 BLOCK exit 2;2026-07-30 user 拍板)─────────────
+# ── C.5 弱化 icon 滑過與按住色階(P0 BLOCK exit 2)─────────────
 # Root invariant:hover 往前一階,不跳階。rest \`text-fg-muted\`(neutral-7)的弱化 icon
 # hover 必 \`text-fg-secondary\`(neutral-8),不得直接跳 \`text-foreground\`(neutral-9)。
 # rule owner = inline-action.spec.md「Icon 色彩」段 + tokens/color/semantic.css 檔頭註解框「弱化 icon hover 後變 fg-secondary」那一行。
@@ -492,33 +501,48 @@ esac
 # 錨例:2026-04-08 97e62a80 為修「colored Tag 上 fg-muted 不連貫」而 unified 全 variant 繼承文字色,
 # 連中性宿主一起改且未經 user 拍板;primitive 本身也一直跳兩階,四個月無機械防線。
 # rest 已是 fg-secondary 的整列/文字 hover(→ foreground)本身就是一階,不在射程內。
-case "$FILE_PATH" in
-  *components/*.tsx|*patterns/*.tsx|*.css)
-    if ! grep -q '@hover-ramp-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT"; then
-      SKIP_RAMP=$(grep -m 3 -nE 'text-fg-muted[^"'"'"'\`]*hover:text-foreground|hover:text-foreground[^"'"'"'\`]*text-fg-muted' <<<"$NEW_CONTENT" || true)
-      if [ -n "$SKIP_RAMP" ]; then
-        cat >&2 <<EOF
+if [[ "$CHECK_RAMP" == 1 ]] && ! grep -q '@hover-ramp-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT"; then
+  # 同行同一字串才配對。具名 group / peer 和直接操作走相同階梯。
+  SKIP_RAMP=$(perl -ne '
+    for my $classes (split /["\x27\x60]/) {
+      my (%rest, @targets);
+      for my $token (split /\s+/, $classes) {
+        next unless $token =~ m{^((?:\S+:)?)!?text-(fg-muted|foreground)(?:/\S+)?!?$};
+        my ($scope, $color) = ($1, $2);
+        if ($color eq "fg-muted") {
+          $rest{$scope} = 1;
+        } elsif ($scope =~ s{(?:^|(?<=:))(?:(?:group|peer)-)?(?:hover|active)(?:/[\w-]+)?:}{}) {
+          push @targets, $scope;
+        }
+      }
+      # 只去掉這次互動的修飾，保留斷點和子元素選擇器。未加條件的起始色也適用。
+      next unless grep { $rest{""} || $rest{$_} } @targets;
+      print "$.:$_";
+      exit if ++$reported == 3;
+      last;
+    }
+  ' <<<"$COLOR_TEXT") || governance_hook_integrity_fail 'C.5 color analysis failed'
+  if [ -n "$SKIP_RAMP" ]; then
+    cat >&2 <<EOF
 
-┄┄┄ C.5 check_pattern_invariants — 弱化 icon hover 跳階 BLOCK ┄┄┄
+┄┄┄ C.5 check_pattern_invariants — 弱化 icon hover 跳階 / active 跳階 BLOCK ┄┄┄
 
 [P0] ${FILE_PATH}
-rest \`text-fg-muted\` 的弱化 icon 直接 hover 到 \`text-foreground\`(跳兩階):
+rest \`text-fg-muted\` 的弱化 icon 滑過或按住時直接跳到 \`text-foreground\`(跳兩階):
 ${SKIP_RAMP}
 
 ❌ inline-action.spec.md「Icon 色彩」+ tokens/color/semantic.css 檔頭註解框「弱化 icon hover 後變 fg-secondary」:
    弱化 icon hover 後變 \`fg-secondary\`(neutral-8),不是 \`foreground\`(neutral-9)。
    世界級對照:Fluent 2 neutralForeground3Hover = neutralForeground2 / MUI Chip deleteIcon .26→.4。
 
-修法:\`hover:text-foreground\` → \`hover:text-fg-secondary\`(active 同步);
+修法:保留原本的修飾條件，將滑過或按住時的 \`text-foreground\` 改為 \`text-fg-secondary\`。
       優先直接消費 \`ItemInlineActionButton\`(primitive 已內建正確階梯)而非手刻。
       真有理由跳階 → 加 \`// @hover-ramp-allow: <rationale>\` 行豁免。
 
 EOF
-        exit 2
-      fi
-    fi
-    ;;
-esac
+    exit 2
+  fi
+fi
 
 # ── C.3 primitive wrapper padding(P0 BLOCK exit 2)───────────────────────────
 # File-level allowlist:檔頭前 5 行
