@@ -1418,7 +1418,7 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(row(36)), ['sidebar-row-height'], 'md 列誤用 lg 高 36 → 紅')
   assert.deepEqual(ids(row(36, { size: 'lg' })), [], 'lg 列 36 → 綠')
   assert.deepEqual(ids(row(36, { size: null })), [], '手刻列沒有指定尺寸,保留原有三檔判準')
-  assert.equal(judgeUiGeometry(geometryResult(row(36, { size: undefined })), contract).counts['sidebar-row-height-unmarked'], 1)
+  assert.equal(judgeUiGeometry(geometryResult(row(36, { size: null })), contract).counts['sidebar-row-height-unmarked'], 1)
   assert.deepEqual(ids(row(40, { size: null })), ['sidebar-row-height'], '無尺寸記號的舊版列仍然會檢查高度')
   for (const size of ['', 'invalid']) {
     assert.match(judgeUiGeometry(geometryResult(row(36, { size })), contract).instrument.join(), /data-sidebar-size/)
@@ -1453,6 +1453,32 @@ async function runUiGeometryDecisionTable() {
   assert.equal(instrument({ ...geometryResult(), refs: [], radius: [rounded()] }).length, 1, '有圓角卻讀不到參考陰影 = 儀器失效')
   assert.deepEqual(instrument({ ...geometryResult(), refs: [] }), [], '一個有圓角的元素都沒有:沒有東西要分,不是儀器失效')
   assert.match(instrument({ ...geometryResult(), tokens: { '--chrome-header-height': 0 } }).join(), /--chrome-header-height 讀不到值/, 'token 讀到 0 = 儀器失效')
+  // 整列存在也可能缺資料。不能讓 NaN 比較、錯型的「排除」或缺檔位變成通過或產品欠債。
+  for (const [id, result] of [
+    ['tokens', { ...geometryResult(), tokens: undefined }],
+    ['radius-usage', { ...geometryResult(), radius: undefined }],
+    ['radius-usage', { ...geometryResult(), radius: [rounded({ corners: [] })] }],
+    ['radius-usage', { ...geometryResult(), radius: [rounded({ inherit: 'false' })] }],
+    ['chrome-header-height', geometryResult(header48(56, NaN))],
+    ['chrome-header-height', geometryResult(header48(null))],
+    ['chrome-header-height', geometryResult({ 'chrome-header-height': [null] })],
+    ['sidebar-row-height', geometryResult(row(36, { multiLine: 'false' }))],
+    ['sidebar-row-height', geometryResult(row(36, { size: undefined }))],
+    ['sidebar-row-height', geometryResult(row(32, { allowedPx: [tiers[0], tiers[1], tiers[1]] }))],
+    ['sidebar-row-height', geometryResult(row(32, { allowedPx: tiers.map(t => ({ ...t, px: String(t.px) })) }))],
+    ['compressible-action-gap', geometryResult(gap(8, { minPx: undefined }))],
+    ['compressible-action-gap', geometryResult(gap(Infinity))],
+    ['compressible-action-gap', geometryResult(gap(8, { inActionGroup: 'false' }))],
+    ['compressible-action-gap', geometryResult(gap(8, { kind: 'unknown', attached: true }))],
+  ]) {
+    const judged = judgeUiGeometry(result, contract)
+    assert.ok(judged.instrument.some(message => message.includes(id)), id + ' 缺測必須指名量具')
+    assert.deepEqual(judged.violations, [], id + ' 不能記作產品違規')
+  }
+  assert.equal(instrument(geometryResult({ 'chrome-header-height': [null, null] })).length, 1, '同欄缺測只報第一筆')
+  assert.deepEqual(ids(gap(-2)), ['compressible-action-gap'], '重疊的負間距是有效量測，照樣報違規')
+  assert.deepEqual(instrument(geometryResult()), [], '沒有符合條件的元素時可回空陣列')
+  assert.throws(() => uiGeometryAxeViolations({ measurements: geometryAt(gap(8, { minPx: null })), geometry: UI_GEOMETRY }), /量不到.*compressible-action-gap/)
   const missingRow = geometryResult(); delete missingRow.measured['sidebar-row-height']
   assert.match(instrument(missingRow).join(), /沒有回傳「sidebar-row-height」/, '量具少一列 = 儀器失效')
 

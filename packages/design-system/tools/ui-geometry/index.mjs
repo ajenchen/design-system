@@ -472,6 +472,34 @@ export function judgeCompressibleGap(m) {
   return m.gap < m.minPx - TOLERANCE
 }
 
+// 先驗判定用的量值，再套用例外。缺值參與比較會得到 NaN，字串 "false" 也會被當成豁免。
+// 尺寸從對照表取得，不固定欄位高或間距。重疊的負間距仍是有效量測。
+const positivePx = n => Number.isFinite(n) && n > 0
+const radiusFlags = ['surface', 'tooltip', 'clip', 'inherit']
+const gapFlags = ['surface', 'framed', 'attached', 'submits', 'series', 'inActionGroup']
+function measurementProblem(rule, m) {
+  if (!isRecord(m)) return '量測物件'
+  if (rule.kind === 'radius') {
+    if (!Array.isArray(m.corners) || m.corners.length !== 4 || !m.corners.every(nonEmpty)) return 'corners'
+    if (!Number.isFinite(m.w) || !Number.isFinite(m.h)) return 'w / h'
+    for (const flag of radiusFlags) if (typeof m[flag] !== 'boolean') return flag
+  } else if (rule.kind === 'box-height-token') {
+    if (!Number.isFinite(m.height) || !positivePx(m.expectedPx)) return 'height / expectedPx'
+  } else if (rule.kind === 'row-height-tier') {
+    // getAttribute 在無標記的舊元件回 null。整個欄位不見不能把有尺寸的列降為任一檔。
+    if (m.size === undefined) return 'data-sidebar-size'
+    if (typeof m.multiLine !== 'boolean' || !Number.isFinite(m.height)) return 'multiLine / height'
+    if (!Array.isArray(m.allowedPx) || m.allowedPx.length !== rule.tiers.length
+      || !rule.tiers.every(t => m.allowedPx.some(a => a?.size === t.size && positivePx(a.px)))) return 'allowedPx'
+  } else if (rule.kind === 'compressible-action-gap') {
+    if (m.kind !== 'field' && m.kind !== 'title') return 'kind'
+    if (!Number.isFinite(m.gap) || !positivePx(m.minPx)) return 'gap / minPx'
+    if (!isRecord(m.field) || !isRecord(m.group)) return 'field / group'
+    for (const flag of gapFlags) if (flag in m && typeof m[flag] !== 'boolean') return flag
+  }
+  return null
+}
+
 /**
  * @param {{ refs: string[], tokens: object, radius: object[], measured: object }} result  UI_GEOMETRY_PROBE 的回傳
  * @param {object} contract  validateUiGeometryContract 過的對照表
@@ -484,11 +512,26 @@ export function judgeUiGeometry(result, contract) {
   const instrument = []
   const counts = {}
   const radiusRule = contract.rules.find((r) => r.kind === 'radius')
+  const reported = new Set()
+  const usable = (rule, row, i) => {
+    const problem = measurementProblem(rule, row)
+    if (!problem) return true
+    const key = `${rule.id}:${problem}`
+    if (!reported.has(key)) instrument.push(`${rule.id} 第 ${i + 1} 筆量測缺少或無效的 ${problem}`)
+    reported.add(key)
+    return false
+  }
+  const radius = Array.isArray(result?.radius) ? result.radius : []
+  if (!Array.isArray(result?.radius)) instrument.push(`量具沒有回傳「${radiusRule.id}」這一列`)
   // 參考陰影只用來分「浮層外殼 / 一般元素」:頁面上一個有圓角的元素都沒有時沒有東西要分,不是儀器失效;有圓角卻讀不到 = 分不出來 = 儀器失效
-  if ((!Array.isArray(result?.refs) || !result.refs.length) && (result?.radius ?? []).length) instrument.push('量不到 --elevation-200 的參考陰影(DS 的 token CSS 沒載入?)—— 有圓角的元素分不出是不是浮層外殼')
-  for (const [token, px] of Object.entries(result?.tokens ?? {})) if (!(px > 0)) instrument.push(`token ${token} 讀不到值(量到 ${px})—— DS 的 token CSS 沒載入?`)
-  counts[radiusRule.id] = (result?.radius ?? []).length
-  for (const el of result?.radius ?? []) {
+  if ((!Array.isArray(result?.refs) || !result.refs.length) && radius.length) instrument.push('量不到 --elevation-200 的參考陰影(DS 的 token CSS 沒載入?)—— 有圓角的元素分不出是不是浮層外殼')
+  if (!isRecord(result?.tokens)) instrument.push('量具沒有回傳 tokens 對照值')
+  else {
+    for (const [token, px] of Object.entries(result.tokens)) if (!positivePx(px)) instrument.push(`token ${token} 讀不到值(量到 ${px})—— DS 的 token CSS 沒載入?`)
+  }
+  counts[radiusRule.id] = radius.length
+  for (const [i, el] of radius.entries()) {
+    if (!usable(radiusRule, el, i)) continue
     const v = judgeRadius(el, contract.radiusScale)
     if (!v) continue
     violations.push({ rule: radiusRule.id, id: `radius-${v.rule.toLowerCase()}`, radiusRule: v.rule, text: `${radiusRule.text}:${RADIUS_RULE_TEXT[v.rule]}`, spec: radiusRule.spec, element: el, expected: v.expected, got: v.got })
@@ -498,7 +541,8 @@ export function judgeUiGeometry(result, contract) {
     const rows = result?.measured?.[rule.id]
     if (!Array.isArray(rows)) { instrument.push(`量具沒有回傳「${rule.id}」這一列(量具與對照表版本不一致?)`); continue }
     counts[rule.id] = rows.length
-    for (const m of rows) {
+    for (const [i, m] of rows.entries()) {
+      if (!usable(rule, m, i)) continue
       if (rule.kind === 'box-height-token') {
         if (Math.abs(m.height - m.expectedPx) > TOLERANCE) violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: `${fmt(m.expectedPx)}(${rule.token})`, got: fmt(m.height) })
       } else if (rule.kind === 'row-height-tier') {
