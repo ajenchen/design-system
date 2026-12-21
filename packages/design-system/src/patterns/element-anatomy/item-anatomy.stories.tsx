@@ -1124,21 +1124,21 @@ export const ReadingModes = {
     <TutorialPage>
       <TutorialRule
         title="快速找選項，或仔細讀內容"
-        note="選單和指令面板讓人快速掃過選項。表單和對話框常需要讀完說明，行高和說明字級會跟著調整。"
+        note="看第二行的用途。用短資料辨認項目時選「快速找」，需要讀完整句才知道會發生什麼事時選「閱讀」。對話框裡的檔案清單也適用。"
       />
       {/* 並排兩個有標題的區段放在規則之後:規則說明 → 區段小標 = loose × 2(同上方「對齊容器」那則,A42) */}
         {/* Side-by-side at all sizes */}
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           {/* Scanning */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的三列 loose(ExampleSection);列 ↔ 列、列 ↔ 註記維持 tight */}
-          <ExampleSection title="快速找選項" description="選單與下拉選項">
+          <ExampleSection title="快速找" description="從摘要類型辨認通知">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
                 {/* @layout-space-magic-ok: 尺寸標籤 pt 8px 對齊列首文字 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                 <span className="text-caption text-fg-muted w-6 shrink-0 pt-2 font-mono font-semibold">{sz}</span>
                 <MenuFrame width={300}>
-                  <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日寄送摘要信件">
+                  <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要">
                     電子郵件通知
                   </MenuItem>
                 </MenuFrame>
@@ -1154,7 +1154,7 @@ export const ReadingModes = {
           </ExampleSection>
 
           {/* Reading */}
-          <ExampleSection title="仔細讀內容" description="頁面、表單與對話框中的選項">
+          <ExampleSection title="閱讀" description="讀完說明，了解勾選後會收到什麼">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
