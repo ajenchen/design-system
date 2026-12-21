@@ -74,9 +74,8 @@ export function recordedPick(frame: Frame, point: Point) {
   if (spec?.recorded && spec.rect.width > 0 && spec.rect.height > 0) return spec
 }
 
-// Older captures already store the parent rectangle for every hit. Group only
-// matching boxes. Do not guess a peer from overlapping text or another dialog.
-export function recordedSpacing(frame: Frame, spec: InspectPayload, hover?: Point) {
+// Captures predating numeric guides have only the enclosing rectangles.
+function legacyGuides(frame: Frame, spec: InspectPayload) {
   const parent = spec.parentRect
   const peers = frame.nodes
     .filter(({ spec: other }) => {
@@ -92,8 +91,13 @@ export function recordedSpacing(frame: Frame, spec: InspectPayload, hover?: Poin
       )
     })
     .map((n) => n.spec.rect)
+  return spacing(spec.rect, parent, peers)
+}
+
+export function recordedSpacing(frame: Frame, spec: InspectPayload, hover?: Point) {
   const compare = hover && recordedPick(frame, hover)
-  const guides = spacing(spec.rect, parent, peers, compare?.rect)
+  const pair = compare && spacing(spec.rect, null, [], compare.rect)
+  const guides = pair?.length ? pair : (spec.guides ?? legacyGuides(frame, spec))
   const siblingDistance = comparison(guides)
   return { ...spec, guides, siblingDistance, compareRect: siblingDistance ? compare?.rect : undefined }
 }

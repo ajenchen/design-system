@@ -1,3 +1,4 @@
+import { measureSpacing } from '../ds-devmode/utils/spacing'
 import { measureSpec } from '../ds-devmode/utils/spec'
 import { hasLayer, label, pick } from '../ds-devmode/utils/layers'
 import { recordSources } from '../ds-devmode/utils/token-reverse-lookup'
@@ -28,6 +29,9 @@ export function capture() {
   const sources = recordSources(elements)
   const nodes = elements.map((el, i) => {
     const spec = measureSpec(el, sources[i])
+    // Only the live DOM identifies the layout parent and visible neighbours.
+    // Persist numeric guides, never selectors or additional DOM attributes.
+    spec.guides = measureSpacing(el, null).guides
     spec.id = spec.className = ''
     spec.recorded = label(el, spec.tag, true)
     for (const [property, value] of Object.entries(spec.computed))

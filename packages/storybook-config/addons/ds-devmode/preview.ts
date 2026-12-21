@@ -6,7 +6,7 @@
 import { addons } from 'storybook/preview-api'
 import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
-import { comparison, neighbors, spacing } from './utils/spacing'
+import { measureSpacing, neighbors } from './utils/spacing'
 import { drawOverlay, clearOverlay, toggleLabels, getLabelsHidden, drawLayerPreview } from './utils/overlay'
 import {
   EVENTS,
@@ -205,17 +205,6 @@ const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPay
     authorCss,
     siblingDistance: null,
   }
-}
-
-// The same measurements drive the panel, the DOM overlay and the scaled canvas.
-function measureSpacing(el: Element, peer: Element | null) {
-  const { parent, peers } = neighbors(el)
-  const boxes = peers.map(item => item.getBoundingClientRect())
-  const outer = parent?.getBoundingClientRect() ?? null
-  const other = peer?.getBoundingClientRect()
-  const guides = spacing(el.getBoundingClientRect(), outer, boxes, other)
-  const siblingDistance = comparison(guides)
-  return { guides, boxes, outer, other: siblingDistance ? other : undefined, siblingDistance }
 }
 
 let hotmapMatches: Element[] = []

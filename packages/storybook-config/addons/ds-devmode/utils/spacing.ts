@@ -116,3 +116,14 @@ export function neighbors(element: Element) {
   }
   return { parent, peers }
 }
+
+// The same measurements drive the panel, the DOM overlay and the scaled canvas.
+export function measureSpacing(el: Element, peer: Element | null) {
+  const { parent, peers } = neighbors(el)
+  const boxes = peers.map(item => item.getBoundingClientRect())
+  const outer = parent?.getBoundingClientRect() ?? null
+  const other = peer?.getBoundingClientRect()
+  const guides = spacing(el.getBoundingClientRect(), outer, boxes, other)
+  const siblingDistance = comparison(guides)
+  return { guides, boxes, outer, other: siblingDistance ? other : undefined, siblingDistance }
+}
