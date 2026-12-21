@@ -1146,7 +1146,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           { source: 1251118, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', cwe: ['CWE-1284'], cvss: { score: 0, vectorString: null }, range: '>=7.0.0 <7.5.24' },
           { source: 1251319, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           { source: 1251320, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
-          { source: 1251643, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', cwe: ['CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1253684, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', cwe: ['CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           // 2026-12-07T15:34Z 上游新發兩則(BL-212 round14;本機以治理版 npm 11.19.0 全新快取稽核 DS 鎖檔逐字)
           { source: 1251785, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           { source: 1251786, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-343g-5v7x-x325', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
@@ -1299,7 +1299,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     // 擋 (4) 白名單內某則:嚴重度改 / source 換號 / url 換掉
     const at = (tar, id) => tar.via.find((entry) => entry.url.endsWith(id))
     assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-gvrf-jx37-rjv5').severity = 'moderate' })), /drifted:https:\/\/github\.com\/advisories\/GHSA-gvrf-jx37-rjv5\(source=1251103 severity=moderate\)/, '白名單內某則嚴重度被改必擋')
-    assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-gvrf-jx37-rjv5').source = 1259998 })), /drifted:https:\/\/github\.com\/advisories\/GHSA-gvrf-jx37-rjv5\(source=1259998/, '白名單內某則換號必擋')
+    assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-9239-v992-p74f').source = 1251643 })), /drifted:https:\/\/github\.com\/advisories\/GHSA-9239-v992-p74f\(source=1251643/, '同一則公告仍須核對 source，2026-12-21 換號前的舊值必擋')
     assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-gvrf-jx37-rjv5').url = `${ADV}GHSA-xxxx-xxxx-xxxx` })), /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-xxxx-xxxx-xxxx/, '白名單內某則 url 被換必擋')
     // 擋 (5) via 是字串(間接)/ 不是 tar 的通報物件
     assert.throws(() => evaluate(tarDrift((tar) => { tar.via.push('minimatch') })), /indirect-via:minimatch/, 'tar 的 via 出現字串必擋')

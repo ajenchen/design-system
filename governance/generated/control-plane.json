@@ -1062,7 +1062,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5f452e6f42b7a136f88f3d7350e65270153647f398dfb741c6cfcaf88c6915c1",
+      "hash": "sha256:b618dcbc93a91996ac98535d6b4924e31ab4b4c834f2c783d8c7a9602b1882f2",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:f7b56b0c0617a3d5b7589a191078a347db2888a6687b47ad4a8006d638fdec0d",
+      "hash": "sha256:ac8b8aeb315fc65e65425f3130c61b9760c0f53abe41869079405b641b13e4a6",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
