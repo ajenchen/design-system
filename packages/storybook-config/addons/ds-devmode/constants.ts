@@ -10,6 +10,7 @@ export const EVENTS = {
   PICK_POINT: `${ADDON_ID}/pick-point`,
   COMPARE_POINT: `${ADDON_ID}/compare-point`,
   INSPECT: `${ADDON_ID}/inspect`,
+  REQUEST_LIVE: `${ADDON_ID}/request-live`,
   SELECT_ANCESTOR: `${ADDON_ID}/select-ancestor`,
   LAYER: `${ADDON_ID}/layer`,
   PICK_MODE: `${ADDON_ID}/pick-mode`,
@@ -56,9 +57,11 @@ export interface LayerContext {
 export interface InspectPayload {
   /** Name from a recorded flow frame. Live-only controls wait for the DOM. */
   recorded?: string
-  recordedOnly?: boolean
+  /** Request the matching live layer only for advanced prototype tools. */
+  liveState?: 'idle' | 'loading' | 'changed' | 'unavailable'
   guides?: import('./utils/spacing').Guide[]
   labelsHidden?: boolean
+  previewRect?: InspectPayload['rect']
   compareRect?: InspectPayload['rect']
   layers?: LayerContext
   tag: string

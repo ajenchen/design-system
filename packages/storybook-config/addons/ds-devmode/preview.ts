@@ -589,13 +589,43 @@ channel.on(EVENTS.CLEAR, resetSelection)
 // A flow frame has its own document. Resolve a recorded position against
 // that document without dispatching any pointer event into the prototype.
 channel.on(EVENTS.HOVER_SOURCE, hoverSource)
-channel.on(EVENTS.PICK_POINT, (point: { x: number; y: number; deep: boolean; expectedName?: string }) => {
-  const { x, y, deep, expectedName } = point
+type CanvasPick = {
+  x: number
+  y: number
+  deep: boolean
+  repeatFrom?: { x: number; y: number }
+  expectedName?: string
+  ancestor?: { tag: string; rect: InspectPayload['rect'] }
+}
+
+channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
+  const { x, y, deep, expectedName, repeatFrom } = point
   if (mode === 'off' || !Number.isFinite(x) || !Number.isFinite(y)) return
   const hit = document.elementFromPoint(x * window.innerWidth, y * window.innerHeight)
   if (!isLayer(hit) || !hasLayer(hit)) return
   const host = pick(hit, 'component')
-  const target = deep ? hit : host
+  const first = repeatFrom && document.elementFromPoint(repeatFrom.x * innerWidth, repeatFrom.y * innerHeight)
+  const sameHost = first && isLayer(first) && pick(first, 'component') === host
+  // A repeated component tap selects the icon as a unit. Explicit DOM
+  // picking can still address a vector path within that icon.
+  let target = deep ? hit : sameHost ? hit.closest('svg') ?? hit : host
+  // A parent selected in the layer list can be completely covered by a
+  // child. Search only the actual hit path and require the measured box.
+  if (point.ancestor) {
+    const { tag, rect } = point.ancestor
+    const matches = elementPath(hit).filter(el => {
+      if (el.localName !== tag || !hasLayer(el)) return false
+      const box = el.getBoundingClientRect()
+      return (
+        Math.abs(box.x - rect.x) <= 1 &&
+        Math.abs(box.y - rect.y) <= 1 &&
+        Math.abs(box.width - rect.width) < 1 &&
+        Math.abs(box.height - rect.height) < 1
+      )
+    })
+    if (matches.length !== 1) return
+    target = matches[0]
+  }
   // A replacement action can occupy exactly the same rectangle. Check any
   // visible action name captured with the frame, not private field contents.
   if (expectedName?.includes(' · ') && label(target, target.localName, true) !== expectedName) return

@@ -5,8 +5,9 @@ import './sync.test.mjs'
 import './definition.test.mjs'
 import './shots.test.mjs'
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
-import { existsSync } from 'node:fs'
 import { checkFlow, checkRoute } from './check-flow.mjs'
 import { localPage, storyUrl } from './local-storybook.mjs'
 
@@ -314,4 +315,73 @@ test('只在刻意示範鍵盤操作的節點保留焦點提示', () => {
   assert.equal(checkFlow(graph), checkFlow(sample))
   graph.nodes.item.keyboardDemo = 'false'
   assert.throws(() => checkFlow(graph), /keyboardDemo/)
+})
+
+// Source tests run before tsc. In the consumer package use the shipped modules.
+async function recordedModel() {
+  const src = name => new URL('../addons/' + name + '.ts', import.meta.url)
+  if (!existsSync(src('ui-flow/recorded'))) return import('../dist/addons/ui-flow/recorded.js')
+  const strip = name => stripTypeScriptTypes(readFileSync(src(name), 'utf8'))
+  const url = js => 'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
+  const model = strip('ui-flow/recorded').replace(/\.\.\/(ds-devmode\/[\w/]+)\.js/g, (_, name) => url(strip(name)))
+  return import(url(model))
+}
+
+test('檢閱畫面可逐層選取、翻頁、量距，換選後拒收舊圖層的操作', async () => {
+  const { createRecordedLayers, recordedPick } = await recordedModel()
+  const names = ['水平排列', '按鈕 · 封存', '文字', '按鈕 · 還原', '按鈕 · 移除', '按鈕 · 搜尋', '按鈕 · 篩選']
+  const nodes = names.map((recorded, i) => ({
+    host: i === 2 ? 1 : i,
+    parent: i === 0 ? undefined : i === 2 ? 1 : 0,
+    spec: { recorded, tag: 'div', rect: { x: i * 20, y: 2, width: 16, height: 12 }, guides: [] },
+  }))
+  const frame = { width: 200, height: 20, nodes, hits: [[40, 2, 56, 14, 2], [60, 2, 70, 14, 3], [70, 2, 72, 4, 3]] }
+  const point = { x: 0.22, y: 0.2, deep: false }
+  const initial = recordedPick(frame, point)
+  // Touchscreens can count two different controls in one image as a double tap.
+  assert.equal(recordedPick(frame, { ...point, repeatFrom: { x: 0.32, y: 0.2 } }), nodes[1].spec)
+  assert.equal(recordedPick(frame, { ...point, repeatFrom: { x: 0.23, y: 0.2 } }), nodes[2].spec)
+  assert.equal(recordedPick(frame, { ...point, deep: true }), nodes[2].spec)
+  const icon = { ...nodes[2].spec, tag: 'svg', recorded: '圖示' }
+  const withIcon = { ...frame, nodes: nodes.map((node, i) => i === 2 ? { ...node, spec: icon } : node) }
+  assert.equal(recordedPick(withIcon, { ...point, repeatFrom: point }), icon)
+  assert.equal(recordedPick(withIcon, { ...point, deep: true }), undefined)
+  const model = createRecordedLayers(frame, initial)
+  const send = command => model.command({ owner: model.owner, ...command })
+  const layers = () => model.payload().layers
+  const owner = model.owner
+  assert.ok(owner < 0)
+  assert.equal(model.point(point), point)
+  assert.deepEqual(layers().path.map(layer => layer.name), names.slice(0, 2))
+  assert.ok(send({ action: 'navigate', key: 'ArrowDown' }))
+  assert.equal(model.spec, nodes[2].spec)
+  assert.equal(send({ owner, action: 'page', page: 1 }), false)
+  assert.ok(send({ action: 'back' }))
+  assert.equal(model.owner, owner)
+  assert.equal(send({ action: 'back' }), false)
+  assert.ok(send({ action: 'navigate', key: 'ArrowUp' }))
+  assert.deepEqual(model.point(point), { x: 0.24, y: 0.4, deep: true })
+  assert.equal(layers().more, true)
+  assert.equal(send({ action: 'page', page: 2 }), false)
+  assert.ok(send({ action: 'page', page: 1 }))
+  assert.equal(layers().children[0].name, names[6])
+  assert.equal(send({ action: 'select', key: owner }), false)
+  assert.ok(send({ action: 'select', key: layers().children[0].key }))
+  assert.equal(layers().page, 0)
+  assert.ok(send({ action: 'preview', key: layers().peers[0].key }))
+  assert.equal(model.preview, nodes[5].spec)
+  assert.equal(model.payload().siblingDistance.horizontal, 4)
+  assert.equal(model.payload().compareRect, nodes[5].spec.rect)
+  assert.ok(send({ action: 'preview', key: null }))
+  assert.equal(model.payload().compareRect, undefined)
+  assert.equal(model.preview, undefined)
+  model.toggleLabels()
+  assert.equal(model.payload().labelsHidden, true)
+  assert.ok(send({ action: 'navigate', key: 'ArrowLeft' }))
+  assert.ok(send({ action: 'navigate', key: 'ArrowLeft' }))
+  assert.ok(send({ action: 'navigate', key: 'ArrowLeft' }))
+  assert.deepEqual(model.point(point), { x: 0.325, y: 0.4, deep: true })
+  const repick = createRecordedLayers(frame, initial)
+  assert.equal(repick.command({ owner, action: 'navigate', key: 'ArrowUp' }), false)
+  assert.equal(repick.payload().labelsHidden, false)
 })

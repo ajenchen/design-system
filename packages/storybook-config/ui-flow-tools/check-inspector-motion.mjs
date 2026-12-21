@@ -1,4 +1,4 @@
-// Run on the first live selection in the handoff check.
+// Run on both the captured selection and its explicitly requested live counterpart.
 // No timing gates: browser refresh rates and CI scheduling vary.
 export async function testInspectorMotion(img, point) {
   const result = await img.evaluate(async (image, point) => {
@@ -7,7 +7,7 @@ export async function testInspectorMotion(img, point) {
     }
     const pane = image.closest('.uf-scroll')
     const extent = pane.querySelector('.uf-extent')
-    const stage = pane.closest('.uf-app').querySelector('.uf-stage[data-ready=true][data-expanded=false]')
+    const stage = pane.closest('.uf-app').querySelector('.uf-stage[data-expanded=false]')
     const slot = stage?.querySelector('.uf-slot')
     const host = slot?.querySelector('iframe[data-uf-viewport]')
     const frame = host?.contentDocument?.querySelector('iframe[data-uf-node]')
@@ -15,8 +15,11 @@ export async function testInspectorMotion(img, point) {
     const pick = () => window.inspectEvents.at(-1)
     const spec = pick()
     const key = spec?.layers?.path?.at(-1)?.key
-    require(doc && extent && image.closest('[data-step]').dataset.step === host.dataset.ufViewport, '未就緒')
-    require(key && !spec.recorded && Array.isArray(spec.guides), '缺少即時選取或間距資料')
+    const captured = !!point.recorded
+    require((captured ? !frame : !!doc) &&
+      extent &&
+      image.closest('[data-step]').dataset.step === host.dataset.ufViewport, '未就緒')
+    require(key && !!spec.recorded === captured && Array.isArray(spec.guides), '缺少選取或間距資料')
     // Zero gaps and large distances are panel-only. Labels may legitimately
     // change or disappear when they would collide; the lines may not.
     const lines = spec.guides.filter((g) => g.kind === 'compare' || (g.to > g.from && g.to - g.from <= 200))
@@ -52,33 +55,41 @@ export async function testInspectorMotion(img, point) {
     const settled = () => count(observer.takeRecords(), true)
     const gaps = []
     const check = () => {
-      const outline = doc.querySelector('[data-ds-selection]')
-      require(visible(host) &&
-        visible(frame) &&
-        frame.contentDocument === doc &&
-        host.contentDocument === frame.ownerDocument &&
-        host.isConnected &&
-        frame.isConnected &&
-        stage.dataset.ready === 'true', '原型消失或被替換')
-      require(visible(outline) &&
-        !pick()?.recorded &&
+      const r = rect(image)
+      const b = rect(host)
+      const outline = doc?.querySelector('[data-ds-selection]')
+      if (!captured) require(visible(outline), '即時選取框消失')
+      const box = captured ? spec.rect : rect(outline)
+      require(!!pick()?.recorded === captured &&
         pick()?.layers?.path.at(-1)?.key === key &&
         window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] === 'pin', '遺失選取')
-      const edge = stage.querySelector('.uf-frame-border')
-      require(visible(edge), '缺少檢閱外框')
-      const css = getComputedStyle(edge)
-      require(css.outlineStyle === 'solid' &&
-        css.outlineWidth === '2px' &&
-        css.pointerEvents === 'none', '檢閱外框未顯示或攔截操作')
-      const r = rect(image),
-        b = rect(host),
-        box = rect(outline),
-        border = rect(edge)
-      for (const prop of ['x', 'y', 'width', 'height']) {
-        require(Math.abs(box[prop] - spec.rect[prop]) < 1, '選框偏移 ' + prop)
-        require(Math.abs(r[prop] - border[prop]) < 1, '檢閱外框偏移 ' + prop)
-        require(Math.abs(r[prop] - b[prop]) < 1, '原型未對準縮圖 ' + prop)
+      require(!pane.closest('.uf-app').querySelector('.uf-progress'), '檢閱時出現錯誤提示')
+      if (captured) {
+        require(visible(image) &&
+          host.isConnected &&
+          !host.contentDocument.querySelector('iframe[data-uf-node]'), '未要求檢查原型卻啟動重播')
+      } else {
+        require(visible(host) &&
+          visible(frame) &&
+          frame.contentDocument === doc &&
+          host.contentDocument === frame.ownerDocument &&
+          host.isConnected &&
+          frame.isConnected &&
+          stage.dataset.ready === 'true', '原型消失或被替換')
+        const edge = stage.querySelector('.uf-frame-border')
+        require(visible(edge), '缺少檢閱外框')
+        const css = getComputedStyle(edge)
+        require(css.outlineStyle === 'solid' &&
+          css.outlineWidth === '2px' &&
+          css.pointerEvents === 'none', '檢閱外框未顯示或攔截操作')
+        const border = rect(edge)
+        for (const prop of ['x', 'y', 'width', 'height']) {
+          require(Math.abs(box[prop] - spec.rect[prop]) < 1, '選框偏移 ' + prop)
+          require(Math.abs(r[prop] - border[prop]) < 1, '檢閱外框偏移 ' + prop)
+        }
       }
+      for (const prop of ['x', 'y', 'width', 'height'])
+        require(Math.abs(r[prop] - b[prop]) < 1, '原型未對準縮圖 ' + prop)
       const scale = r.width / host.offsetWidth
       const pin = stage.querySelector('[data-uf-measures] [data-mark=selection]')
       require(visible(pin) && getComputedStyle(pin).outlineStyle === 'solid', '選取框未畫出')
@@ -108,7 +119,7 @@ export async function testInspectorMotion(img, point) {
       if (r.width > start.width * 1.05) zoomed = true
     }
     check()
-    for (const el of [extent, slot, host, frame])
+    for (const el of [extent, slot, host, frame].filter(Boolean))
       observer.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['style'] })
     pane.addEventListener('uf-viewchange', moved)
     pane.addEventListener('uf-viewend', settled)
@@ -144,6 +155,7 @@ export async function testInspectorMotion(img, point) {
     require(zoomed && Math.abs(rect(image).width - start.width) < 1, '未完成來回縮放')
     gaps.sort((a, b) => a - b)
     return {
+      recorded: captured,
       frames: gaps.length,
       median: (gaps[29] + gaps[30]) / 2,
       p95: gaps[56],

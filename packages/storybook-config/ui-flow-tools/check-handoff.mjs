@@ -21,12 +21,14 @@ assert.equal(entry.name, graph.title, '請在 story 直接宣告與流程標題�
 assert(entry.tags.includes('play-fn'), '請在 story 直接宣告 play: flow.play')
 const manager = new URL('./', url)
 manager.searchParams.set('path', '/story/' + id)
-// The selected outline lives in the prototype. The comparison outline lives
-// on the canvas, so verify its projection against the actual hit in the child.
-function checkOutlines(image, { key, rect, peer }) {
-  const stage = image.closest('.uf-app').querySelector('.uf-stage[data-ready=true][data-expanded=false]')
+// The canvas draws both outlines. Check their projections and, in live
+// inspection, compare them to the actual hit in the running prototype too.
+function checkOutlines(image, { key, rect, peer, recorded = false }) {
+  const stage = image.closest('.uf-app').querySelector('.uf-stage[data-expanded=false]')
   const host = stage.querySelector('iframe[data-uf-viewport]')
-  const doc = host.contentDocument.querySelector('iframe[data-uf-node]').contentDocument
+  const doc = host.contentDocument.querySelector('iframe[data-uf-node]')?.contentDocument
+  if (recorded && doc) throw Error('讀取畫面規格時不應啟動原型')
+  if (image.closest('.uf-app').querySelector('.uf-progress')) throw Error('檢閱時出現錯誤提示')
   const measured = window.inspectEvents.at(-1)
   const same = (a, b) => ['left', 'top', 'right', 'bottom'].every((k) => Math.abs(a[k] - b[k]) < 1)
   function outline(root, selector, expected) {
@@ -49,7 +51,7 @@ function checkOutlines(image, { key, rect, peer }) {
     if (!same(box.getBoundingClientRect(), expected)) throw Error('外框未對準 ' + selector)
   }
   if (
-    measured.recorded ||
+    !!measured.recorded !== recorded ||
     measured.layers.path.at(-1).key !== key ||
     window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] !== 'pin'
   )
@@ -58,15 +60,17 @@ function checkOutlines(image, { key, rect, peer }) {
   const scale = shot.width / host.offsetWidth
   const projected = (r) =>
     new DOMRect(shot.left + r.x * scale, shot.top + r.y * scale, r.width * scale, r.height * scale)
-  const source = doc.querySelector('[data-ds-selection]')
+  const source = recorded
+    ? stage.querySelector('[data-uf-recorded]')
+    : doc.querySelector('[data-ds-selection]')
   if (
     !source ||
-    !same(source.getBoundingClientRect(), DOMRect.fromRect(rect)) ||
-    doc.defaultView.getComputedStyle(source).outlineStyle !== 'none'
+    !same(source.getBoundingClientRect(), recorded ? projected(rect) : DOMRect.fromRect(rect)) ||
+    source.ownerDocument.defaultView.getComputedStyle(source).outlineStyle !== 'none'
   )
     throw Error('原型選取偏移或重複描邊')
   outline(stage, '[data-uf-measures] [data-mark=selection]', projected(rect))
-  if (doc.querySelector('[data-ds-compare]')) throw Error('原型與畫布重複繪製比較框')
+  if (doc?.querySelector('[data-ds-compare]')) throw Error('原型與畫布重複繪製比較框')
   if (!peer) {
     // At overview scale a full-size end cap can cover the entire selection
     // even though its geometry (and the measured distance) is correct.
@@ -92,6 +96,20 @@ function checkOutlines(image, { key, rect, peer }) {
   }
   if (!measured.compareRect) throw Error('缺少比較位置')
   const comparison = DOMRect.fromRect(measured.compareRect)
+  if (recorded) {
+    // Hit tests use whole viewport pixels, which can cover several source pixels in overview.
+    const x = peer.x + peer.width / 2
+    const y = peer.y + peer.height / 2
+    if (
+      x < comparison.left - 1 / scale ||
+      x > comparison.right + 1 / scale ||
+      y < comparison.top - 1 / scale ||
+      y > comparison.bottom + 1 / scale
+    )
+      throw Error('比較位置未命中畫面元件')
+    outline(stage, '[data-uf-measures] [data-ds-compare]', projected(comparison))
+    return
+  }
   let hit = doc.elementFromPoint(peer.x + peer.width / 2, peer.y + peer.height / 2)
   while (hit && !same(hit.getBoundingClientRect(), comparison)) hit = hit.parentElement
   if (!hit) throw Error('比較位置未命中實際元件')
@@ -258,6 +276,39 @@ try {
   )
   const selected = preview.locator('[data-inspected=true] .uf-open')
   assert(!(await selected.evaluate(cue)), '滑鼠檢閱不顯示鍵盤框')
+  const panel = p.locator('.ds-devmode-root')
+  const initial = await top.evaluate(
+    () => window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/inspect')?.[0],
+  )
+  if (initial?.recorded && initial.layers?.path.length > 1) {
+    const parent = initial.layers.path.at(-2).key
+    await panel.getByRole('button', { name: /^選取父層 / }).click()
+    await top.waitForFunction(
+      (key) =>
+        window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/inspect')?.[0]?.layers?.path.at(-1)?.key === key,
+      parent,
+    )
+    // A request from the previous selection must not replace the new one.
+    await top.evaluate((stale) => {
+      window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/request-live', stale)
+    }, initial.layers.path.at(-1).key)
+    await panel.getByRole('button', { name: '檢查原型', exact: true }).waitFor()
+    await top.evaluate(async (parent) => {
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      const spec = window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/inspect')?.[0]
+      const host = document.querySelector('iframe[data-uf-viewport]')
+      if (
+        !spec?.recorded ||
+        spec.liveState !== 'idle' ||
+        spec.layers.path.at(-1)?.key !== parent ||
+        host.contentDocument.querySelector('iframe[data-uf-node]') ||
+        document.querySelector('.uf-progress')
+      )
+        throw Error('父層選取被先前的檢查請求取代')
+    }, parent)
+    console.log('PASS 畫面可直接選取父層，忽略舊圖層請求')
+  }
   await blank()
   await cleared()
   console.log('PASS 首次點擊直接檢閱，點畫布留白取消選取')
@@ -270,7 +321,79 @@ try {
   })
   const checked = new Set()
   let early = 0,
-    motion
+    motion,
+    recordedMotion
+  async function checkPeer(img, edge, spec) {
+    const { rect } = spec
+    const recorded = !!spec.recorded
+    // When two separate controls are visible in one frame, hovering the
+    // second must compare them without changing selection or entering it.
+    const peer = data.edges.find(
+      (b) =>
+        b.from === edge.from &&
+        !b.key &&
+        b.y < rect.y + rect.height &&
+        b.y + b.height > rect.y &&
+        (b.x > rect.x + rect.width || b.x + b.width < rect.x),
+    )
+    if (peer) {
+      const shot = await img.boundingBox()
+      const tx = shot.x + (shot.width * (peer.x + peer.width / 2)) / data.width
+      const ty = shot.y + (shot.height * (peer.y + peer.height / 2)) / data.height
+      if (
+        await p.evaluate(
+          ({ tx, ty }) => document.elementFromPoint(tx, ty)?.id === 'storybook-preview-iframe',
+          { tx, ty },
+        )
+      ) {
+        await p.mouse.move(tx, ty)
+        await preview.locator('[data-uf-measures] [data-ds-guide="horizontal"]').waitFor()
+        const compare = preview.locator('[data-uf-measures] [data-ds-compare]')
+        await compare.waitFor()
+        const measured = await top.evaluate(() => window.inspectEvents.at(-1))
+        assert(measured.siblingDistance?.horizontal > 0, '移入另一個元件要能比較間距')
+        const key = spec.layers.path.at(-1).key
+        await img.evaluate(checkOutlines, { key, rect, peer, recorded })
+        // While dragging there is no hover target. Neither the last peer
+        // nor a different layer that moves under the cursor should linger.
+        await p.mouse.down()
+        await compare.waitFor({ state: 'detached', timeout: 2500 })
+        await p.mouse.move(tx + 18, ty + 10, { steps: 3 })
+        await p.mouse.move(tx, ty, { steps: 3 })
+        await p.mouse.up()
+        await img.evaluate(checkOutlines, { key, rect, recorded })
+        await p.mouse.move(1, 1)
+        await compare.waitFor({ state: 'detached' })
+        await panel.locator('[data-ds-spacing] .measure').waitFor({ state: 'hidden' })
+        await img.evaluate(checkOutlines, { key, rect, recorded })
+        console.log(
+          'PASS hover and return',
+          edge.from,
+          measured.siblingDistance.horizontal,
+          recorded ? 'captured' : 'live',
+        )
+      }
+    }
+  }
+  async function requestLive(img, point, edge) {
+    await top.waitForFunction(() => window.inspectEvents.at(-1)?.layers?.path.length)
+    const spec = await top.evaluate(() => window.inspectEvents.at(-1))
+    if (!spec.recorded) return // Legacy frames without a recorded hit already use live inspection.
+    const active = spec.layers.path.at(-1)
+    await panel.locator('.layers strong').filter({ hasText: active.name }).first().waitFor()
+    assert.equal(spec.liveState, 'idle', '畫面有規格時只能由讀者啟動原型')
+    const inspect = panel.getByRole('button', { name: '檢查原型', exact: true })
+    await inspect.waitFor()
+    if (
+      point &&
+      (!recordedMotion ||
+        (!recordedMotion.guides && spec.guides?.some((g) => g.to > g.from && g.to - g.from <= 200)))
+    )
+      recordedMotion = await testInspectorMotion(img, { ...point, recorded: true })
+    await img.evaluate(checkOutlines, { key: active.key, rect: spec.rect, recorded: true })
+    if (edge) await checkPeer(img, edge, spec)
+    await inspect.click()
+  }
   for (const edge of data.edges) {
     if (edge.key || checked.has(edge.from)) continue
     // The first explicit pick must recover a hidden inspector. A preview
@@ -298,10 +421,11 @@ try {
       window.inspectEvents = []
     })
     await p.mouse.click(r.x + r.width * x, r.y + r.height * y)
-    await preview.locator('iframe[data-uf-viewport="' + edge.from + '"]').waitFor()
+    await preview.locator('iframe[data-uf-viewport="' + edge.from + '"]').waitFor({ state: 'attached' })
+    await p.mouse.move(1, 1)
+    await requestLive(img, { x, y }, edge)
     await preview.locator('.uf-stage[data-ready=true][data-expanded=false]').waitFor()
     await stage.locator('[data-ds-selection]').waitFor()
-    await p.mouse.move(1, 1)
     await p.locator('.ds-devmode-root .layers strong').first().waitFor()
     await top.waitForFunction(
       () =>
@@ -319,7 +443,6 @@ try {
       'pin',
     )
     assert(count < 20, 'possible repeated messages ' + edge.from)
-    const panel = p.locator('.ds-devmode-root')
     const name = last.layers?.path.at(-1)?.name
     assert(name, '所選元件需有名稱')
     assert(Array.isArray(last.guides), '即時檢閱缺少間距資料')
@@ -381,49 +504,7 @@ try {
     assert.equal(await preview.locator('[data-ds-selection]').count(), 0)
     if (!motion || (!motion.guides && last.guides.some((g) => g.to > g.from && g.to - g.from <= 200)))
       motion = await testInspectorMotion(img, { x, y })
-    // When two separate controls are visible in one frame, hovering the
-    // second must compare them without changing selection or entering it.
-    const peer = data.edges.find(
-      (b) =>
-        b.from === edge.from &&
-        !b.key &&
-        b.y < rect.y + rect.height &&
-        b.y + b.height > rect.y &&
-        (b.x > rect.x + rect.width || b.x + b.width < rect.x),
-    )
-    if (peer) {
-      const shot = await img.boundingBox()
-      const tx = shot.x + (shot.width * (peer.x + peer.width / 2)) / data.width
-      const ty = shot.y + (shot.height * (peer.y + peer.height / 2)) / data.height
-      if (
-        await p.evaluate(
-          ({ tx, ty }) => document.elementFromPoint(tx, ty)?.id === 'storybook-preview-iframe',
-          { tx, ty },
-        )
-      ) {
-        await p.mouse.move(tx, ty)
-        await preview.locator('[data-uf-measures] [data-ds-guide="horizontal"]').waitFor()
-        const compare = preview.locator('[data-uf-measures] [data-ds-compare]')
-        await compare.waitFor()
-        const measured = await top.evaluate(() => window.inspectEvents.at(-1))
-        assert(measured.siblingDistance?.horizontal > 0, '移入另一個元件要能比較間距')
-        const key = last.layers.path.at(-1).key
-        await img.evaluate(checkOutlines, { key, rect, peer })
-        // While dragging there is no hover target. Neither the last peer
-        // nor a different layer that moves under the cursor should linger.
-        await p.mouse.down()
-        await compare.waitFor({ state: 'detached', timeout: 2500 })
-        await p.mouse.move(tx + 18, ty + 10, { steps: 3 })
-        await p.mouse.move(tx, ty, { steps: 3 })
-        await p.mouse.up()
-        await img.evaluate(checkOutlines, { key, rect })
-        await p.mouse.move(1, 1)
-        await compare.waitFor({ state: 'detached' })
-        await panel.locator('[data-ds-spacing] .measure').waitFor({ state: 'hidden' })
-        await img.evaluate(checkOutlines, { key, rect })
-        console.log('PASS hover and return', edge.from, measured.siblingDistance.horizontal)
-      }
-    }
+    await checkPeer(img, edge, last)
     if (!graph.nodes[edge.from].keyboardDemo) {
       const outlined = await stage.locator('body').evaluate((body) =>
         Array.from(body.querySelectorAll(':focus-visible')).some((el) => {
@@ -449,7 +530,11 @@ try {
   await visit(() => origin.click())
   assert.equal(opened, 3)
   assert.equal(await toggle.getAttribute('aria-checked'), 'true')
+  await top.evaluate(() => {
+    window.inspectEvents = []
+  })
   await pick.press('Enter')
+  await requestLive(pick.locator('img'))
   await preview.locator('.uf-stage[data-ready=true][data-expanded=false]').waitFor()
   await stage.locator('[data-flow-ready="' + graph.start + '"]').waitFor()
   await pick.press('Escape')

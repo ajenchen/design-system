@@ -111,6 +111,7 @@ const markStyles = {
   value: LABEL_STYLE,
   extension: EXTENSION_STYLE,
   selection: outlineStyle(SELECTION),
+  preview: outlineStyle(SELECTION) + ';outline-style:dashed;',
   compare: outlineStyle('#00A8B3'),
 }
 
@@ -158,6 +159,7 @@ function dimensions(
   left = 0,
   top = 0,
   hide = false,
+  preview?: DOMRect,
 ) {
   // The canvas owns one stable node per mark across camera frames. In
   // ordinary stories, start after the outline and padding hatches.
@@ -174,6 +176,7 @@ function dimensions(
       el.className = type === 'value' ? '__ds-label' : ''
       el.style.cssText = markStyles[type]
       el.toggleAttribute('data-ds-compare', type === 'compare')
+      el.toggleAttribute('data-ds-preview', type === 'preview')
       delete el.dataset.dsGuide
       delete el.dataset.dsValue
       if (el.firstChild) el.textContent = ''
@@ -197,6 +200,7 @@ function dimensions(
     el.style.boxShadow = tight ? 'none' : HALO_OUTLINE
   }
   if (projected) border('selection', target)
+  if (preview) mark('preview', preview.left, preview.top, preview.width, preview.height)
   // The peer outline belongs to the same surface as its guides, including
   // before the live iframe is ready. Its stroke stays in screen pixels.
   if (other) {
@@ -329,6 +333,7 @@ export function projectMeasures(
     left,
     top,
     spec.labelsHidden,
+    spec.previewRect && project(spec.previewRect),
   )
 }
 

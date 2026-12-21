@@ -46,7 +46,7 @@ Storybook 建索引時只讀取靜態宣告。保持 name 與 graph.title 相同
 
 ## 在專案根目錄執行
 
-依專案既有方式啟動本機 Storybook，將下方值換成實際 story ID、網址與路徑。首次先建置含節點入口的故事，再取景。確認有意更新畫面後才使用 `--write`。靜態版要在取景後重新建置。
+依專案既有方式啟動本機 Storybook，將下方值換成實際 story ID、網址與路徑。首次先建置含節點入口的故事，再取景。確認有意更新畫面後才使用 `--write`。更新共用套件後重新取景，將同一次產生的 PNG、`anchors.json` 和 `*.spec.bin` 一起放入靜態目錄，以保留完整圖層與量距。重建靜態站後再跑 `--check` 與交接測試。
 
 ```sh
 FLOW=node_modules/@qijenchen/storybook-config/ui-flow-tools

@@ -95,8 +95,13 @@ const Band = ({
 )
 
 const directions = {
-  top: '上', right: '右', bottom: '下', left: '左',
-  horizontal: '水平', vertical: '垂直', overlap: '重疊',
+  top: '上',
+  right: '右',
+  bottom: '下',
+  left: '左',
+  horizontal: '水平',
+  vertical: '垂直',
+  overlap: '重疊',
 }
 
 function distance(side: keyof typeof directions, value: number) {
@@ -651,6 +656,34 @@ function LayerNav({
   )
 }
 
+function PrototypeTools({ p, emit }: { p: InspectPayload; emit: Emit }) {
+  const owner = p.layers?.path.at(-1)?.key
+  if (owner === undefined || !p.liveState) return null
+  const message = {
+    idle: '查看原始樣式、模擬滑鼠操作',
+    loading: '正在開啟原型…',
+    changed: '原型裡找不到相符的元件。上方仍顯示畫布規格，點畫面標題可另開原型。',
+    unavailable: '暫時無法開啟原型。上方仍顯示畫布規格，稍後可再試。',
+  }[p.liveState]
+  return (
+    <section className="extras">
+      <div className="row">
+        <button
+          type="button"
+          title="在原型中查看原始 CSS、標示使用相同 Token 的元件，或模擬滑鼠操作"
+          disabled={p.liveState === 'loading'}
+          onClick={() => emit(EVENTS.REQUEST_LIVE, owner)}
+        >
+          檢查原型
+        </button>
+        <span className="note" role="status">
+          {message}
+        </span>
+      </div>
+    </section>
+  )
+}
+
 function Diagnostics({ p, emit }: { p: InspectPayload; emit: (name: string, arg?: unknown) => void }) {
   const [name, setName] = React.useState('')
   const author = p.authorCss ?? []
@@ -818,7 +851,8 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
   const wasRecorded = React.useRef(false)
   React.useLayoutEffect(() => {
     // Keep the reader's place when the same selection gains live controls.
-    if (root.current && mode === 'pin' && !wasRecorded.current) root.current.scrollTop = 0
+    const handover = wasRecorded.current && selection !== undefined && !p?.recorded
+    if (root.current && mode === 'pin' && !handover) root.current.scrollTop = 0
     wasRecorded.current = !!p?.recorded
   }, [mode, selection, revision, active, p?.recorded])
   if (!active) return null
@@ -860,15 +894,12 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
           </>
         )}
       </div>
-      {p?.recorded && (
+      {p?.recorded && !p.layers && (
         <div className="layers">
           <div className="path">
             <Glyph name={symbolFor(p.tag)} size={17} />
             <strong>{pickMode === 'dom' ? '<' + p.tag + '>' : p.recorded}</strong>
             <span className="dims">{size(p.rect)} px</span>
-          </div>
-          <div className="note" role="status">
-            {p.recordedOnly ? '取景時量測，暫無即時圖層。' : '取景時量測，正在讀取即時圖層…'}
           </div>
         </div>
       )}
@@ -909,7 +940,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
           ) : (
             <CodeView entries={entries} />
           )}
-          {!p.recorded && <Diagnostics p={p} emit={emit} />}
+          {p.recorded ? <PrototypeTools p={p} emit={emit} /> : <Diagnostics p={p} emit={emit} />}
         </>
       )}
     </div>
