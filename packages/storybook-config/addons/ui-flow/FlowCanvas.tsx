@@ -9,6 +9,7 @@ import {
   type CSSProperties,
 } from 'react'
 import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
+import { ButtonDivider } from '@qijenchen/design-system'
 import { Magnifier } from './Magnifier'
 import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
@@ -109,8 +110,9 @@ function ZoomButtons({ view }: { view: ReturnType<typeof useViewport> }) {
   )
 }
 
-export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Props) {
+export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
   useFlowFocus()
+  const badge = status?.trim()
   const root = useRef<HTMLElement>(null)
   const [visit, show] = useState<Visit>()
   function open(next: Visit) {
@@ -304,7 +306,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
           <div className="uf-brand">
             <Workflow size={20} aria-hidden />
             <h1>{graph.title}</h1>
-            <span className="uf-badge">{inspect ? '檢閱規格' : status === '原型' ? '流程' : status}</span>
+            {badge && !['原型', '流程', '檢閱規格'].includes(badge) && (
+              <span className="uf-badge">{badge}</span>
+            )}
           </div>
           <nav aria-label="使用者任務">
             <Control type="button" aria-pressed={whole} onClick={all}>
@@ -325,14 +329,15 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
             {hasReturnPaths(graph) && (
               <>
                 <Control
+                  aria-label="返回線"
                   title="顯示取消和返回路徑"
                   aria-pressed={returns}
                   onClick={() => setReturns(!returns)}
                 >
                   <Undo2 size={16} />
-                  返回線
+                  <span className="uf-return-label">返回線</span>
                 </Control>
-                <span className="uf-separate" />
+                <ButtonDivider className="uf-separate" />
               </>
             )}
             {inspect && (

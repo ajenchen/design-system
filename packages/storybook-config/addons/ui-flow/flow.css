@@ -87,6 +87,7 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   padding: 0 var(--uf-gutter);
 }
 .uf-brand {
+  max-width: 100%;
   gap: var(--uf-inset);
 }
 .uf-brand svg {
@@ -94,11 +95,13 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   stroke-width: 2.3;
 }
 .uf-brand h1 {
+  overflow-wrap: anywhere;
   font-size: var(--font-h4-size);
   font-weight: 650;
   letter-spacing: -0.3px;
 }
-.uf-brand span {
+.uf-badge {
+  overflow-wrap: anywhere;
   padding: var(--stack-gap) var(--uf-inset);
   font-size: var(--font-caption-size);
   border-radius: var(--radius-md);
@@ -133,10 +136,11 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 }
 .uf-bar {
   color: var(--uf-dim);
-  gap: var(--stack-gap);
+  gap: var(--uf-inset);
+  margin-inline-start: auto;
 }
 .uf-bar button {
-  padding: var(--uf-compact) var(--uf-inset);
+  padding: var(--uf-icon-gap) var(--uf-inset);
   border-radius: var(--radius-md);
   min-height: var(--field-height-md);
   font-size: var(--font-body-size);
@@ -149,14 +153,19 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   background: color-mix(in srgb, var(--uf-return) 9%, var(--surface));
   color: var(--uf-return);
 }
-.uf-pct {
-  min-width: 47px;
+/* Reserve the widest percentage in the active font. Zooming across
+   100% must not wrap the toolbar and resize the canvas. */
+.uf-bar .uf-pct {
+  display: inline-grid;
   font-variant-numeric: tabular-nums;
 }
-.uf-separate {
-  height: 18px;
-  border-left: 1px solid var(--uf-rule);
-  margin: 0 var(--uf-compact);
+.uf-pct::before,
+.uf-pct span {
+  grid-area: 1 / 1;
+}
+.uf-pct::before {
+  content: '400%';
+  visibility: hidden;
 }
 .uf-scroll {
   z-index: 1;
@@ -210,26 +219,17 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   background: var(--uf-bg);
   border-radius: var(--radius-lg);
 }
-.uf-bar .uf-zoom button {
-  min-height: var(--field-height-sm);
-  padding-block: var(--stack-gap);
-}
-.uf-badge {
-  white-space: nowrap;
-}
-.uf-app[data-inspect='true'] .uf-badge {
-  background: var(--primary-subtle);
-  color: var(--uf-blue);
-}
 .uf-journey {
   position: relative;
   border-bottom: 1px solid var(--uf-rule);
-  padding: var(--uf-gutter) 0 var(--uf-compact);
+  /* Overview titles counter-scale upward. Keep enough space on both
+     sides of the rule without changing the plane during a zoom. */
+  padding: calc(var(--uf-gutter) + var(--layout-space-loose)) 0 var(--layout-space-loose);
   isolation: isolate;
 }
 .uf-summary {
-  transform-origin: top left;
-  padding: 0 calc(var(--layout-space-loose) + var(--uf-gutter)) var(--uf-gutter);
+  transform-origin: left 19px;
+  padding: 0 calc(var(--layout-space-loose) + var(--uf-gutter)) calc(2 * var(--layout-space-loose));
   gap: var(--layout-space-loose);
   flex-wrap: wrap;
 }
@@ -314,9 +314,6 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 .uf-world[data-overview='true'] .uf-frame h3 span {
   display: none;
-}
-.uf-world[data-overview='true'] .uf-summary {
-  transform-origin: left 19px;
 }
 .uf-frame h3 span {
   font-size: var(--font-caption-size);
@@ -442,7 +439,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 @container uf (max-width:874px) {
   .uf-summary {
-    padding: 0 var(--layout-space-loose) var(--layout-space-tight);
+    padding-inline: var(--layout-space-loose);
     gap: var(--uf-compact) var(--layout-space-tight);
   }
   .uf-summary h2 {
@@ -450,9 +447,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   }
   .uf-summary p {
     font-size: var(--font-body-size);
-  }
-  .uf-journey {
-    padding-top: var(--uf-gutter);
   }
   .uf-transition .uf-action {
     max-width: 140px;
@@ -469,18 +463,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   .uf-brand h1 {
     font-size: var(--font-body-lg-size);
   }
-  .uf-brand span,
-  .uf-separate {
-    display: none;
-  }
-  .uf-bar {
-    gap: 0;
-  }
-  .uf-bar button {
-    min-width: 26px;
-    padding: var(--uf-icon-gap);
-    font-size: var(--font-caption-size);
-  }
   .uf-toolbar nav {
     width: 100%;
     overflow-x: auto;
@@ -494,6 +476,9 @@ html:not([data-uf-pointer]) .uf-action:focus {
   .uf-toolbar nav button[aria-pressed='true']:after {
     inset-inline: 4px;
   }
+  .uf-summary {
+    padding-bottom: var(--layout-space-tight);
+  }
   .uf-summary p {
     width: 100%;
   }
@@ -501,19 +486,25 @@ html:not([data-uf-pointer]) .uf-action:focus {
     font-size: var(--font-body-size);
   }
 }
-@container uf (max-width:375px) {
-  .uf-brand svg {
+@container uf (max-width:530px) {
+  .uf-return-label {
     display: none;
   }
-  .uf-bar {
-    margin-left: auto;
+}
+@container uf (max-width:430px) {
+  .uf-bar .uf-pct {
+    padding-inline: var(--uf-icon-gap);
+  }
+  .uf-brand svg {
+    display: none;
   }
   .uf-toolbar {
     padding-inline: var(--uf-inset);
   }
-  .uf-bar > button:first-child {
-    font-size: 0;
-    gap: 0;
+}
+@container uf (max-width:380px) {
+  .uf-bar {
+    margin-inline: auto;
   }
 }
 
@@ -705,21 +696,21 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   display: block;
   pointer-events: none;
 }
-/* Four short ticks leave the pixel being inspected unobscured. */
+/* A hollow target leaves the sampled pixel untouched. White edges
+   separate the primary stroke from dark and primary-coloured surfaces. */
 .uf-lens::after {
   content: '';
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 24px;
-  height: 24px;
-  background:
-    linear-gradient(var(--uf-blue) 0 0) center top / 2px 7px,
-    linear-gradient(var(--uf-blue) 0 0) center bottom / 2px 7px,
-    linear-gradient(var(--uf-blue) 0 0) left center / 7px 2px,
-    linear-gradient(var(--uf-blue) 0 0) right center / 7px 2px;
-  background-repeat: no-repeat;
-  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--uf-blue);
+  border-radius: var(--radius-full, 50%);
+  box-shadow:
+    0 0 0 1px white,
+    inset 0 0 0 1px white;
 }
 
 /* Standalone Storybook preview while replay reaches the requested state. */
