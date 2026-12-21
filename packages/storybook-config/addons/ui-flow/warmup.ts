@@ -72,7 +72,14 @@ export function useWarmup(
       ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
     function prepare() {
       idle = 0
-      if (controller.signal.aborted || restricted() || held.size || !pane?.isConnected || pane.dataset.moving)
+      if (
+        controller.signal.aborted ||
+        restricted() ||
+        held.size ||
+        !pane?.isConnected ||
+        pane.dataset.moving ||
+        pane.dataset.animating
+      )
         return
       // Tab can scroll a card into view after focusin, clearing pointer intent.
       const focused = pane.contains(document.activeElement)
@@ -114,7 +121,7 @@ export function useWarmup(
         set([])
         return
       }
-      if (held.size) return
+      if (held.size || pane?.dataset.animating) return
       timer = window.setTimeout(
         () => {
           if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(prepare)
@@ -143,8 +150,9 @@ export function useWarmup(
     const app = pane.closest('.uf-app')
     function motion() {
       intention = null
-      // Never tear down a ready preview just because the camera moved.
-      const pending = app?.lastElementChild
+      // Reflow, focus and scroll range updates also emit view events. Only
+      // interrupt pending work for a gesture. Keep a ready document alive.
+      const pending = pane?.dataset.animating ? app?.lastElementChild : null
       if (pending?.getAttribute('data-ready') === 'false') {
         const id = pending.querySelector('iframe')?.getAttribute('data-uf-warm')
         if (id) set((visits) => visits.filter((v) => v.id !== id))
@@ -179,6 +187,7 @@ export function useWarmup(
     pane.addEventListener('pointerleave', point, { signal: controller.signal })
     pane.addEventListener('load', schedule, options)
     pane.addEventListener('uf-viewchange', motion, options)
+    pane.addEventListener('uf-viewend', schedule, options)
     pane.addEventListener('scroll', motion, options)
     window.addEventListener('pointerdown', pointer, options)
     window.addEventListener('pointerup', pointer, options)

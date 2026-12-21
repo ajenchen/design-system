@@ -6,7 +6,8 @@
 import { addons } from 'storybook/preview-api'
 import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
-import { drawOverlay, clearOverlay, toggleLabels, drawLayerPreview } from './utils/overlay'
+import { comparison, neighbors, spacing } from './utils/spacing'
+import { drawOverlay, clearOverlay, toggleLabels, getLabelsHidden, drawLayerPreview } from './utils/overlay'
 import {
   EVENTS,
   type DevmodeMode,
@@ -15,7 +16,7 @@ import {
   type LayerCommand,
   type PickMode,
 } from './constants'
-import { adjacent, elementPath, hasLayer, isLayer, layerContext, layerKey, pick } from './utils/layers'
+import { adjacent, elementPath, hasLayer, isLayer, label, layerContext, layerKey, pick } from './utils/layers'
 
 let mode: DevmodeMode = 'off'
 let pinnedEl: Element | null = null
@@ -31,7 +32,7 @@ const PSEUDO_STATE_ATTR = 'data-ds-devmode-force'
 
 // CSSOM 可能傳回逗號分隔的 selector list。未改寫的分支不得跟著複製到
 // 文件末端，否則即使關閉模擬也會改變其他元素的 cascade。
-function forcedSelector(selector: string, state: ForceState) {
+function forcedSelector(selector: string, state: ForceState, attr: string) {
   const branches: string[] = []
   let depth = 0
   let from = 0
@@ -55,7 +56,7 @@ function forcedSelector(selector: string, state: ForceState) {
       if (/:(?:has|is|not|where)\([^)]*:(hover|focus|active)/.test(branch)) continue
       const rewritten = branch.replace(
         /\\.|\[(?:\\.|[^\]\\])*\]|:(hover|focus|active)(?![-_a-zA-Z0-9\u0080-\uFFFF])/g,
-        (token, pseudo) => (pseudo === state ? `[${PSEUDO_STATE_ATTR}~="${state}"]` : token),
+        (token, pseudo) => (pseudo === state ? `[${attr}~="${state}"]` : token),
       )
       if (rewritten !== branch) branches.push(rewritten)
     }
@@ -63,24 +64,57 @@ function forcedSelector(selector: string, state: ForceState) {
   return branches.join(', ')
 }
 
-function forcedRules(rules: CSSRuleList, state: ForceState): string {
+function forcedRules(rules: CSSRuleList, state: ForceState, attr: string): string {
   const out: string[] = []
   for (const rule of Array.from(rules)) {
     if (rule instanceof CSSStyleRule) {
-      const selector = forcedSelector(rule.selectorText, state)
+      const selector = forcedSelector(rule.selectorText, state, attr)
       if (selector) {
         const body = rule.cssText.slice(rule.selectorText.length)
         out.push(selector + body)
       } else if (rule.cssRules?.length) {
-        const nested = forcedRules(rule.cssRules, state)
+        const nested = forcedRules(rule.cssRules, state, attr)
         if (nested) out.push(`${rule.selectorText} { ${nested} }`)
       }
     } else if (rule instanceof CSSGroupingRule && /^@(layer|supports|media|container)\b/.test(rule.cssText)) {
-      const body = forcedRules(rule.cssRules, state)
+      const body = forcedRules(rule.cssRules, state, attr)
       if (body) out.push(`${rule.cssText.split('{', 1)[0]}{ ${body} }`)
     }
   }
   return out.join('\n')
+}
+
+// Restore an explicitly declared hover from the flow capture, without firing
+// pointer events or moving keyboard focus. A real pointer cannot hover a
+// pointer-transparent iframe. Clear the simulation before returning control.
+const captureAttr = 'data-uf-hover'
+let clearHover: (() => void) | undefined
+function hoverSource({ text, x, y }: { text: string; x: number; y: number }) {
+  if (!window.frameElement?.hasAttribute('data-uf-node') || !text) return
+  clearHover?.()
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  let nearest = Infinity
+  let target: Element | null = null
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement
+    if (!el || node.nodeValue?.trim().replace(/\s+/g, ' ') !== text) continue
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height || getComputedStyle(el).visibility !== 'visible') continue
+    const d = Math.hypot(Math.max(0, r.left - x, x - r.right), Math.max(0, r.top - y, y - r.bottom))
+    if (d === nearest) target = null
+    if (d >= nearest) continue
+    nearest = d
+    target = el
+  }
+  if (!target) return
+  const path = elementPath(target)
+  const style = stateStyle('hover', captureAttr)
+  path.forEach(el => el.setAttribute(captureAttr, 'hover'))
+  clearHover = () => {
+    style.remove()
+    path.forEach(el => el.removeAttribute(captureAttr))
+    clearHover = undefined
+  }
 }
 
 function applyForceState(state: ForceState) {
@@ -88,19 +122,23 @@ function applyForceState(state: ForceState) {
   document.getElementById(PSEUDO_STATE_STYLESHEET_ID)?.remove()
   forceState = 'none'
   if (!pinnedEl || state === 'none') return
+  stateStyle(state, PSEUDO_STATE_ATTR).id = PSEUDO_STATE_STYLESHEET_ID
+  forceState = state
+  pinnedEl.setAttribute(PSEUDO_STATE_ATTR, state)
+}
+
+function stateStyle(state: ForceState, attr: string) {
   const style = document.createElement('style')
-  style.id = PSEUDO_STATE_STYLESHEET_ID
   for (const sheet of Array.from(document.styleSheets)) {
     if (sheet.disabled || (sheet.media.length && !matchMedia(sheet.media.mediaText).matches)) continue
     try {
-      style.append(forcedRules(sheet.cssRules, state))
+      style.append(forcedRules(sheet.cssRules, state, attr))
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error
     }
   }
   document.head.append(style)
-  forceState = state
-  pinnedEl.setAttribute(PSEUDO_STATE_ATTR, state)
+  return style
 }
 
 /**
@@ -109,7 +147,9 @@ function applyForceState(state: ForceState) {
  * - 從 hover events 第一次觸發起計次,搭配 navigator 偵測
  */
 const isTouchDevice = (): boolean => {
-  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(hover: none)').matches
+  return (
+    'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(hover: none)').matches
+  )
 }
 
 const channel = addons.getChannel()
@@ -167,26 +207,22 @@ const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPay
   }
 }
 
-/** Sibling distance helper(對齊 overlay.ts drawSiblingDistance 兩軸獨立邏輯) */
-const computeSiblingDistance = (
-  a: DOMRect,
-  b: DOMRect,
-): { horizontal: number | null; vertical: number | null } | null => {
-  if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) return null // overlap
-  let h: number | null = null
-  let v: number | null = null
-  if (b.left >= a.right) h = b.left - a.right
-  else if (b.right <= a.left) h = a.left - b.right
-  if (b.top >= a.bottom) v = b.top - a.bottom
-  else if (b.bottom <= a.top) v = a.top - b.bottom
-  if (h === null && v === null) return null
-  return { horizontal: h, vertical: v }
+// The same measurements drive the panel, the DOM overlay and the scaled canvas.
+function measureSpacing(el: Element, peer: Element | null) {
+  const { parent, peers } = neighbors(el)
+  const boxes = peers.map(item => item.getBoundingClientRect())
+  const outer = parent?.getBoundingClientRect() ?? null
+  const other = peer?.getBoundingClientRect()
+  const guides = spacing(el.getBoundingClientRect(), outer, boxes, other)
+  const siblingDistance = comparison(guides)
+  return { guides, boxes, outer, other: siblingDistance ? other : undefined, siblingDistance }
 }
 
 let hotmapMatches: Element[] = []
 let pendingFrame = 0
 
 let motionFrame = 0
+let adjacentLayers = new Set<Element>()
 const motionEvents = [
   'transitionrun',
   'transitionend',
@@ -219,12 +255,20 @@ function refresh(previous?: ReturnType<typeof readSources>) {
   if (!box) {
     payload.contentRect = undefined
     payload.parentRect = payload.distancesToParent = null
-  } else if (peer) {
-    payload.siblingDistance = computeSiblingDistance(el.getBoundingClientRect(), peer.getBoundingClientRect())
+  }
+  const measures = box ? measureSpacing(el, peer) : null
+  if (measures) {
+    payload.guides = measures.guides
+    payload.labelsHidden = getLabelsHidden()
+    payload.siblingDistance = measures.siblingDistance
+    if (measures.other) {
+      const { x, y, width, height } = measures.other
+      payload.compareRect = { x, y, width, height }
+    }
   }
   channel.emit(EVENTS.INSPECT, payload)
-  if (!box) clearOverlay()
-  else paint(el, peer)
+  if (!measures) clearOverlay()
+  else paint(el, peer, measures)
   drawHotmap()
   drawLayerPreview(previewLayer)
 
@@ -252,7 +296,7 @@ function refresh(previous?: ReturnType<typeof readSources>) {
   motionFrame = requestAnimationFrame(tick)
 }
 
-function paint(el: Element, peer: Element | null) {
+function paint(el: Element, peer: Element | null, measures = measureSpacing(el, peer)) {
   const r = el.getBoundingClientRect()
   drawOverlay({
     element: el,
@@ -260,7 +304,7 @@ function paint(el: Element, peer: Element | null) {
     label: el.id
       ? '#' + el.id
       : el.localName + '  ' + Number(r.width.toFixed(2)) + ' × ' + Number(r.height.toFixed(2)),
-    sibling: peer,
+    measures,
   })
 }
 
@@ -294,6 +338,7 @@ const mutations = new MutationObserver(records => {
   }
   if (
     records.some(record => {
+      if (record.target instanceof Element && record.target.closest('#__ds_devmode_overlay__')) return false
       // Keep the inspector's own overlay mutations out of the refresh loop.
       if (
         record.target === document.body &&
@@ -306,6 +351,7 @@ const mutations = new MutationObserver(records => {
       return (
         record.target.contains(el) ||
         el.contains(record.target) ||
+        (record.target instanceof Element && adjacentLayers.has(record.target)) ||
         (siblingHoverEl && record.target.contains(siblingHoverEl))
       )
     })
@@ -327,10 +373,18 @@ function observe(el: Element) {
   resize.disconnect()
   resize.observe(el)
   if (el.parentElement) resize.observe(el.parentElement)
+  adjacentLayers.clear()
+  if (pinnedEl) {
+    const { peers, parent } = neighbors(el)
+    adjacentLayers = new Set(peers)
+    if (parent) resize.observe(parent)
+    for (const peer of peers) resize.observe(peer)
+  }
   if (siblingHoverEl) resize.observe(siblingHoverEl)
 }
 
 function resetSelection() {
+  adjacentLayers.clear()
   resize.disconnect()
   cancelAnimationFrame(motionFrame)
   motionFrame = 0
@@ -379,13 +433,16 @@ function onMouseOver(e: MouseEvent) {
     hoverEl = target
     observe(target)
     refresh()
-  } else if (pinnedEl) {
-    const sibling = target && !pinnedEl.contains(target) && !target.contains(pinnedEl) ? target : null
-    if (siblingHoverEl === sibling && target !== pinnedEl) return
-    siblingHoverEl = sibling
-    observe(pinnedEl)
-    refresh()
-  }
+  } else compareWith(target)
+}
+
+function compareWith(target: Element | null) {
+  if (mode !== 'pin' || !pinnedEl) return
+  const sibling = target && !pinnedEl.contains(target) && !target.contains(pinnedEl) ? target : null
+  if (siblingHoverEl === sibling) return
+  siblingHoverEl = sibling
+  observe(pinnedEl)
+  refresh()
 }
 
 function onMouseOut(e: MouseEvent) {
@@ -462,9 +519,17 @@ const onKey = (e: KeyboardEvent) => {
   }
   // `H` toggles redline labels(對齊 Chrome `Ctrl+hold` idiom — 暫清 label 看視覺對齊)。
   // 只在 inspect mode active 且 user 不在 input field 才響應(避免打字撞鍵)。
-  if ((e.key === 'h' || e.key === 'H') && mode !== 'off' && !e.altKey && !e.metaKey && !e.ctrlKey && !e.repeat) {
+  if (
+    (e.key === 'h' || e.key === 'H') &&
+    mode !== 'off' &&
+    !e.altKey &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.repeat
+  ) {
     e.preventDefault()
     toggleLabels()
+    requestRefresh()
   }
   // Arrow keys walk DOM tree(when pinned;Chrome DevTools idiom)
   if (mode === 'pin' && pinnedEl && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) {
@@ -484,6 +549,7 @@ function setMode(next: DevmodeMode) {
   mode = next
   channel.emit(EVENTS.TOGGLE, next)
   if (next === 'off') {
+    clearHover?.()
     mutations.disconnect()
     pressed = null
     if (pickMode !== 'component') channel.emit(EVENTS.PICK_MODE, 'component')
@@ -526,12 +592,26 @@ channel.on(EVENTS.TOGGLE, setMode)
 channel.on(EVENTS.CLEAR, resetSelection)
 // A flow frame has its own document. Resolve a recorded position against
 // that document without dispatching any pointer event into the prototype.
-channel.on(EVENTS.PICK_POINT, ({ x, y, deep }: { x: number; y: number; deep: boolean }) => {
+channel.on(EVENTS.HOVER_SOURCE, hoverSource)
+channel.on(EVENTS.PICK_POINT, (point: { x: number; y: number; deep: boolean; expectedName?: string }) => {
+  const { x, y, deep, expectedName } = point
   if (mode === 'off' || !Number.isFinite(x) || !Number.isFinite(y)) return
   const hit = document.elementFromPoint(x * window.innerWidth, y * window.innerHeight)
   if (!isLayer(hit) || !hasLayer(hit)) return
   const host = pick(hit, 'component')
-  pin(deep ? hit : host, host)
+  const target = deep ? hit : host
+  // A replacement action can occupy exactly the same rectangle. Check any
+  // visible action name captured with the frame, not private field contents.
+  if (expectedName?.includes(' · ') && label(target, target.localName, true) !== expectedName) return
+  pin(target, host)
+})
+// The outer canvas retains pointer ownership so a drag cannot click the product.
+channel.on(EVENTS.COMPARE_POINT, (point: { x: number; y: number; deep: boolean } | null) => {
+  if (mode !== 'pin' || !pinnedEl) return
+  const hit = point && document.elementFromPoint(point.x * innerWidth, point.y * innerHeight)
+  if (!isLayer(hit)) return compareWith(null)
+  const host = pick(hit, point?.deep ? 'dom' : pickMode)
+  compareWith(host.contains(pinnedEl) && host !== pinnedEl ? (hit.closest('svg') ?? hit) : host)
 })
 channel.on(EVENTS.PICK_MODE, (next: PickMode) => {
   if (next === 'component' || next === 'dom') pickMode = next

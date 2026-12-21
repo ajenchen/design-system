@@ -30,6 +30,45 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
   // Only a coarse, fixed-point wheel zoom is eased. A new anchor, a change
   // of direction or a direct gesture takes control on the very next paint.
   let easing: { at: Point; direction: number; until: number; painted: boolean } | undefined
+  // Storybook's clipped manager can scroll when focus enters the preview.
+  // A one-pixel shift before the first wheel tick becomes ten pixels after
+  // a 10x zoom. Keep the same screen-space anchor without scrolling the host.
+  const host = window.frameElement
+  const offsets = new Map<Element, Point>()
+  if (host?.id === 'storybook-preview-iframe') {
+    for (let el = host.parentElement; el; el = el.parentElement) {
+      const css = el.ownerDocument.defaultView!.getComputedStyle(el)
+      if (css.overflowX === 'hidden' && css.overflowY === 'hidden')
+        offsets.set(el, { x: el.scrollLeft, y: el.scrollTop })
+    }
+  }
+  function syncOrigin() {
+    let x = 0,
+      y = 0
+    for (const [el, prev] of offsets) {
+      x += el.scrollLeft - prev.x
+      y += el.scrollTop - prev.y
+      prev.x = el.scrollLeft
+      prev.y = el.scrollTop
+    }
+    if (!host || (!x && !y)) return
+    const r = host.getBoundingClientRect()
+    if (!r.width || !r.height) return
+    x *= host.clientWidth / r.width
+    y *= host.clientHeight / r.height
+    const translate = (v: View) => ({ x: v.x - x, y: v.y - y, scale: v.scale })
+    const shift = (pt: Point) => ({ x: pt.x + x, y: pt.y + y })
+    if (wheel) wheel = translate(wheel)
+    if (easing) easing.at = shift(easing.at)
+    if (cursor) cursor = shift(cursor)
+    if (drag) drag.start = shift(drag.start)
+    for (const [key, pt] of points) points.set(key, shift(pt))
+    // A passive host reflow must not start a gesture or cancel a pending
+    // preview. During an actual gesture, keep its projection continuous.
+    camera.apply(translate(camera.view()), !!pane.dataset.animating)
+  }
+  for (const el of offsets.keys())
+    el.addEventListener('scroll', syncOrigin, { passive: true, signal: scope.signal })
   function stop() {
     cancelAnimationFrame(frame)
     frame = 0
@@ -162,6 +201,13 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
   }
   function key(e: KeyboardEvent) {
     if (pane.closest('[inert]') || e.altKey || e.ctrlKey || e.metaKey) return
+    // Tab may focus a previously offscreen node before the idle callback.
+    // Restore the native scroll range before the browser reveals it.
+    if (e.key === 'Tab') {
+      interrupt()
+      camera.settle()
+      return
+    }
     const control = (e.target as Element)?.closest?.('button,input,textarea,select,[contenteditable=true]')
     if (e.code === 'Space') {
       // Preserve button activation for keyboard users. A simultaneous pointer
@@ -252,6 +298,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       const zoom = e.ctrlKey || e.metaKey
       if (zoom ? !dy : !dx && !dy) return
       if (points.size) skipClick = true
+      // A wheel may arrive before the scroll notification.
+      syncOrigin()
       const at = wheelPoint(e)
       const direction = Math.sign(dy)
       if (easing && (!zoom || direction !== easing.direction || distance(at, easing.at) > 0.01)) {

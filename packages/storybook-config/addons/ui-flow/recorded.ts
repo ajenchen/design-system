@@ -1,4 +1,5 @@
 import type { InspectPayload } from '../ds-devmode/constants'
+import { comparison, spacing } from '../ds-devmode/utils/spacing'
 import type { Point } from './inspect'
 import type { MapData } from './scene'
 
@@ -71,4 +72,28 @@ export function recordedPick(frame: Frame, point: Point) {
   if (point.deep && leaf?.spec.tag === 'svg') return
   const spec = (point.deep ? leaf : frame.nodes[leaf?.host])?.spec
   if (spec?.recorded && spec.rect.width > 0 && spec.rect.height > 0) return spec
+}
+
+// Older captures already store the parent rectangle for every hit. Group only
+// matching boxes. Do not guess a peer from overlapping text or another dialog.
+export function recordedSpacing(frame: Frame, spec: InspectPayload, hover?: Point) {
+  const parent = spec.parentRect
+  const peers = frame.nodes
+    .filter(({ spec: other }) => {
+      const p = other.parentRect
+      return (
+        other !== spec &&
+        parent &&
+        p &&
+        p.x === parent.x &&
+        p.y === parent.y &&
+        p.width === parent.width &&
+        p.height === parent.height
+      )
+    })
+    .map((n) => n.spec.rect)
+  const compare = hover && recordedPick(frame, hover)
+  const guides = spacing(spec.rect, parent, peers, compare?.rect)
+  const siblingDistance = comparison(guides)
+  return { ...spec, guides, siblingDistance, compareRect: siblingDistance ? compare?.rect : undefined }
 }

@@ -94,10 +94,53 @@ const Band = ({
   </div>
 )
 
+const directions = { top: '上', right: '右', bottom: '下', left: '左', horizontal: '水平', vertical: '垂直' }
+
+function distance(side: keyof typeof directions, value: number) {
+  const text = fmt(value)
+  return (
+    <span key={side} data-side={side} data-value={text}>
+      {directions[side]} {text} px
+    </span>
+  )
+}
+
+function Spacing({ p }: { p: InspectPayload }) {
+  const { siblingDistance: gap, guides = [] } = p
+  if ((!gap && !guides.length) || p.layers?.path.at(-1)?.box === null) return null
+  const group = (kind: 'peer' | 'parent', label: string, hint: string) => {
+    const items = guides.filter(g => g.kind === kind)
+    if (!items.length) return null
+    return (
+      <div className="edges" title={hint}>
+        <span>{label}</span>
+        <div>{items.map(g => distance(g.side, g.to - g.from))}</div>
+      </div>
+    )
+  }
+  return (
+    <section data-ds-spacing="" aria-label="間距">
+      {gap ? (
+        <div className="edges measure">
+          <span>Sibling distance</span>
+          <div>
+            {gap.horizontal !== null && distance('horizontal', gap.horizontal)}
+            {gap.vertical !== null && distance('vertical', gap.vertical)}
+          </div>
+        </div>
+      ) : (
+        <>
+          {group('peer', '距相鄰元件', '從選取框到該方向最近的元件邊緣')}
+          {group('parent', '距容器外框', '從選取框到容器外緣，包含容器的邊框與內距')}
+        </>
+      )}
+    </section>
+  )
+}
+
 function BoxModel({ p }: { p: InspectPayload }) {
   if (p.layers?.path.at(-1)?.box === null)
     return <section>此層為 display: contents，沒有獨立外框。請點子層查看尺寸。</section>
-  const gap = p.siblingDistance
   const diagram = !['path', 'line', 'polyline'].includes(p.tag)
   return (
     <section>
@@ -126,21 +169,13 @@ function BoxModel({ p }: { p: InspectPayload }) {
           </Band>
         </div>
       )}
-      {gap ? (
-        <div className="edges measure">
-          <span>Sibling distance</span>
-          {gap.horizontal !== null && <span>水平 {fmt(gap.horizontal)} px</span>}
-          {gap.vertical !== null && <span>垂直 {fmt(gap.vertical)} px</span>}
+      {p.distancesToParent && (
+        <div className="edges" title="從選取框到父層內容邊界，扣除父層邊框、內距與捲軸">
+          <span>距父層內容區</span>
+          {edges(p.distancesToParent).map(v => (
+            <span key={v}>{v}</span>
+          ))}
         </div>
-      ) : (
-        p.distancesToParent && (
-          <div className="edges" title="從選取框到父層內容邊界，扣除父層邊框、內距與捲軸">
-            <span>距父層內容區</span>
-            {edges(p.distancesToParent).map(v => (
-              <span key={v}>{v}</span>
-            ))}
-          </div>
-        )
       )}
       {p.position.type !== 'static' && (
         <div className="edges">
@@ -301,14 +336,20 @@ function Properties({
 }) {
   const sources = new Map(
     p.tokenUsage
-      .filter(t => t.source === 'author' && t.tokens.some(token => !/^--(tw|sb|radix|storybook)-/.test(token)))
+      .filter(
+        t => t.source === 'author' && t.tokens.some(token => !/^--(tw|sb|radix|storybook)-/.test(token)),
+      )
       .map(t => [t.property, t]),
   )
   // Some typography and radius utilities compile to literals. Keep the
   // winning class distinct from a CSS variable. Never invent a token name.
   const utilities = new Map(
     p.authorCss
-      ?.filter(d => !d.tokens.length && /^\.(?:rounded|leading|tracking|font|text|bg|border)-[\w-]+$/.test(d.fromSelector))
+      ?.filter(
+        d =>
+          !d.tokens.length &&
+          /^\.(?:rounded|leading|tracking|font|text|bg|border)-[\w-]+$/.test(d.fromSelector),
+      )
       .map(d => [d.property, d.fromSelector]),
   )
   const primary: Entry[] = []
@@ -370,7 +411,11 @@ function Properties({
                   {tokenLabel(source.raw, source.tokens)}
                 </span>
               )}
-              {utility && <small className="inherit" title="套用的樣式類別">類別 {utility}</small>}
+              {utility && (
+                <small className="inherit" title="套用的樣式類別">
+                  類別 {utility}
+                </small>
+              )}
               {source?.inheritedFrom && (
                 <small className="inherit" title={'往上 ' + source.inheritedFrom.levels + ' 層'}>
                   繼承自 &lt;{source.inheritedFrom.tag}&gt;
@@ -626,7 +671,9 @@ function Diagnostics({ p, emit }: { p: InspectPayload; emit: (name: string, arg?
       </details>
       <details>
         <summary>Token 診斷 · 同值候選 {drifts.length}</summary>
-        <p className="note">同值只供核對。標示功能優先檢查選取層及其父層，最多搜尋畫布上 500 個元素的直接引用。</p>
+        <p className="note">
+          同值只供核對。標示功能優先檢查選取層及其父層，最多搜尋畫布上 500 個元素的直接引用。
+        </p>
         <form
           className="row"
           onSubmit={e => {
@@ -685,7 +732,8 @@ function ModeMenu({ mode, emit, p }: { mode: DevmodeMode; emit: Emit; p: Inspect
     }
     emit(channel, value)
   }
-  const text = force !== 'none' ? ':' + force : mode === 'pin' ? '已釘選' : mode === 'live' ? '跟隨' : '已關閉'
+  const text =
+    force !== 'none' ? ':' + force : mode === 'pin' ? '已釘選' : mode === 'live' ? '跟隨' : '已關閉'
   return (
     <details
       className="mode-menu"
@@ -737,11 +785,17 @@ function ModeMenu({ mode, emit, p }: { mode: DevmodeMode; emit: Emit; p: Inspect
   )
 }
 
-export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionState }> = ({ active, session }) => {
-  const { payload: p, mode, pickMode, status, selection: revision } = React.useSyncExternalStore(
-    session.subscribe,
-    session.read,
-  )
+export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionState }> = ({
+  active,
+  session,
+}) => {
+  const {
+    payload: p,
+    mode,
+    pickMode,
+    status,
+    selection: revision,
+  } = React.useSyncExternalStore(session.subscribe, session.read)
   const { emit } = session
   const [view, setView] = React.useState('List')
   const theme = useTheme()
@@ -806,7 +860,9 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
       )}
       {p?.layers && <LayerNav context={p.layers} pickMode={pickMode} emit={emit} pinned={mode === 'pin'} />}
       {status ? (
-        <section className="empty" role="status"><strong>{status}</strong></section>
+        <section className="empty" role="status">
+          <strong>{status}</strong>
+        </section>
       ) : !p ? (
         <section className="empty">
           <Glyph name="cursor" size={40} />
@@ -826,6 +882,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
         </section>
       ) : (
         <>
+          {(mode === 'pin' || p.recorded || p.siblingDistance) && <Spacing p={p} />}
           {view === 'List' ? (
             <div className="grid">
               <BoxModel p={p} />
