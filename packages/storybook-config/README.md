@@ -48,12 +48,12 @@ addons: sharedAddons.map((addon) =>
 ```tsx
 import { composeStories, type Meta } from '@storybook/react-vite'
 import { createUiFlow } from '@qijenchen/storybook-config/ui-flow'
-import graph from './sections.json'
-import { steps } from './steps'
+import { sections } from './sections'
 
 export default {
   title: 'Apps/chat/流程',
   id: 'apps-chat-flow',
+  tags: ['ui-flow'],
   globals: { theme: 'light', density: 'md' },
 } satisfies Meta
 
@@ -63,8 +63,7 @@ async function home() {
 }
 
 const flow = createUiFlow({
-  graph,
-  steps,
+  ...sections,
   loadPrototype: home,
   checkpoint: {
     roots: ['home', 'list'],
@@ -131,27 +130,27 @@ export const orders = defineUiFlow({
 
 ### 直接進入任一畫面
 
-只在本機假資料上啟用背景準備。原型掛載或準備會寫入共用資料、追蹤、發送業務請求、開分頁或需要真實焦點時，省略這項設定。隱藏畫面仍能執行程式。 兩種設定擇一。從 JSON 或 JavaScript 傳入時，`warmup` 與 `checkpoint.roots` 都使用節點 ID 字串陣列。`warmup` 格式不符時會提示並停用預備，仍可手動進入。`checkpoint` 的入口設定無效時會回報錯誤。
+每個功能只建一則 story。預設顯示流程，狀態由 [Storybook args](https://storybook.js.org/docs/10.6/writing-stories/args#setting-args-through-the-url) 指定。畫面和來源圓點使用[原生獨立預覽](https://storybook.js.org/docs/10.6/sharing/embed#embed-a-story-without-the-toolbar)連結。右鍵可複製，Ctrl 或 ⌘ 點擊沿用瀏覽器行為。部署在子目錄時，連結沿用該 Storybook 的路徑。
 
-- 多條支線共用畫面時，用 `checkpoint`。把起點和常用分岔點列入 `roots`。範例以首頁和清單涵蓋全部區段管理流程。由 `load` 載入真正的畫面，`locate` 等資料完整後回傳該畫面已掛載的代表元素。背景只執行這兩步。
-- 使用者點入才執行 `enter`。它要能從任一入口還原目標狀態，回傳同一文件的目標元素。沿用產品的本機操作，核對欄位、選單、錯誤和焦點。找不到狀態就拋錯，畫布會用原本的步驟重播一次。直接網址、取景和手動重播仍走完整步驟。
-- 只需要順著操作路徑準備時，改用 `warmup`。列入可安全執行的連續步驟，包含起點。畫布只準備一份，遇到未列入的動作就停下。兩種設定擇一，預設皆關閉。
+- `?path=/story/apps-chat-flow--manage` 開啟畫布。目錄不會多出各節點的 story。
+- `iframe.html?id=apps-chat-flow--manage&viewMode=story&args=node:invalid&uf=play` 在整個分頁操作輸入驗證畫面。網址指向起始狀態，重整會重新進入該狀態。分頁間的資料隔離由原型負責，避免使用共用儲存區保存示範草稿。
+- `?path=/story/apps-chat-flow--manage&args=node:invalid` 保留 Storybook 工具列，可以用 Dev Mode 檢閱完整畫面。取景和檢查一律走正式重播步驟。
 
-首圖就緒且畫布閒置後，畫布依可見範圍逐一準備共用入口，不需先移入滑鼠。上限兩份，瀏覽器回報記憶體至多 2 GB 時只留一份。平移和縮放會中止準備中的工作。切入 Dev Mode、隱藏分頁、開啟省流量或連線提示為 3G 以下時停止背景準備。點入時若還沒準備好，仍需等待原型載入。
+將要重用的原型傳給 `composeStories` 時，帶入預設設定和對應 story，保留原型裝飾器。每次開啟都會執行產品程式及操作，只能使用隔離的本機測試資料。畫布不再掛載背景原型，舊的 `warmup` 選項已停用。Storybook 仍可能預取鄰近故事的程式碼。
 
-`check-handoff.mjs` 會驗證鍵盤焦點和原型接手。首次選取後會連續縮放和平移 60 幀，核對游標錨點、選取框、距離線和原型位置。移動中若重建原型、改寫原型版面或反覆重設捲動範圍，檢查會失敗。輸出包含幀間隔中位數、第 95 百分位和最長一幀。比較效能時請在同一裝置單獨執行，避免其他建置干擾。
+需要加快進入深層畫面時，可選用 `checkpoint`。在 `roots` 用節點 ID 字串陣列列出起點和常用分岔點。每個 ID 都必須完整對應一個現有節點。新分頁依照 `from` 找到距離目的地最近的入口，用 `load` 載入真實畫面，`locate` 等資料完整後回傳代表元素。目標不在入口時，再由 `enter` 操作產品，回傳能證明結果的元素。找不到目標時拋出錯誤，頁面會用 `uf=replay` 從乾淨的原型重播一次。載入與抵達目標各限時 18 秒。完整重播仍失敗時會顯示「重新開啟」，避免把中途畫面當成結果。舊版依賴隱藏框架的快速入口須一併更新。未提供快速入口時直接走正式重播。
 
-另測不移入就點、準備中點、跨支線、重播、返回和準備中開 Dev Mode 點一次查規格。每個畫面都要確認進入的那一點沒有觸發產品動作，再實際操作下一步。分開記錄首圖、點擊到能操作的時間、背景流量與縮放掉幀。
+### 操作和驗收
 
-從 `@storybook/react-vite` 匯入 `composeStories`，明確傳入故事與預設設定，以保留原型的裝飾器。網址加上 `&args=node:節點ID` 可直達對應狀態。用全新分頁開啟正式建置，確認產品程式尚未載入時已能看圖、縮放、跳轉。Storybook 可能在首屏之後預取鄰近的故事。
+`check-gestures.mjs` 檢查觸控、拖曳、圓點與回到畫布的視野。`check-handoff.mjs` 驗證鍵盤焦點、分頁隔離、原位檢閱、放大及關閉 Dev Mode。首次選取後連續縮放和平移 60 幀，核對游標錨點、選取框、距離線和原型位置。分開量測載入畫布、新分頁首次可操作及縮放幀間隔。首次載入和快取命中都要實測。
 
-流程嵌在 Storybook 時，從 Accessibility 面板執行檢查，避免每次進入原型或改選都重新掃描。獨立的 `iframe.html` 保留自動檢查。量開啟速度時分開記錄外框、首張可操作的圖片和進入原型的時間。部署時請為 JS、CSS、JSON 與 HTML 啟用壓縮，帶版本雜湊的資源可長期快取，固定檔名的畫面、規格與清單則需重新驗證。
+從 Accessibility 面板檢查畫布。獨立原型連結帶 `uf=play` 或 `uf=replay` 時使用手動無障礙檢查。無此參數的獨立預覽保留自動檢查。部署時為 JS、CSS、JSON 與 HTML 啟用壓縮，帶版本雜湊的資源可長期快取，固定檔名的畫面、規格與清單則需重新驗證。
 
 | 目的 | 操作 |
 | --- | --- |
 | 看流程 | 從任務切換起點。點畫面外的線或動作標籤看結果。需要確認取消或返回時再打開返回線。 |
-| 操作原型 | 點畫面或圓點先進入，再按原型裡的按鈕。Esc 留給原型。按「回到流程」或 Shift + Esc 返回原位置。 |
-| 查規格 | 開啟 DS Dev Mode，點畫面中的元件，或點標題放大檢閱。檢閱不執行產品操作。暫時檢閱其他畫面後，關閉 Dev Mode 可接續原本的草稿。 |
+| 操作原型 | 點畫面、標題或來源圓點，在新分頁進入該狀態。按 Esc 由原型處理。切回原分頁保留視野，再回原型可繼續編輯。 |
+| 查規格 | 開啟 DS Dev Mode，點畫面中的元件，或點標題放大檢閱。檢閱不執行產品操作。按 Shift + Esc 離開放大檢閱，關閉 Dev Mode 回到畫布。 |
 | 量距 | 點選後看四周的間距。再移到同一畫面的另一個元件，紫框保留選取，青框標出比較對象，紅線顯示水平或垂直距離。重疊時面板顯示 0 px。移開就回到原選取。縮圖與放大檢閱都能使用。 |
 | 移動 | 拖曳縮圖或空白處、按住空白鍵或中鍵拖曳、滑動觸控板、單指拖曳或滾動滾輪。Shift 加滾輪可左右移動。 |
 | 縮放 | Ctrl 或 ⌘ 加滾輪，以游標為中心。雙指捏合時，畫面跟著兩指中點移動。畫布有焦點時，鍵盤加減跟隨游標。游標在畫布外或按工具列加減時，以可見畫布中央縮放。 |

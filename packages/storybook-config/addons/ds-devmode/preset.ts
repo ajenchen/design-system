@@ -24,3 +24,6 @@ export const previewAnnotations = (entry: string[] = []) => [
   ...entry,
   fileURLToPath(import.meta.resolve('./preview.js')),
 ]
+
+// Only standalone UI Flow links opt in. The manager and inspector remain untouched.
+export { previewHead } from '../ui-flow/loading.js'

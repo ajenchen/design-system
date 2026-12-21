@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { localPage, storyUrl } from './local-storybook.mjs'
+import { localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 import { checkFlow } from './check-flow.mjs'
 
 const { chromium } = createRequire(resolve('package.json'))('playwright')
@@ -19,11 +19,15 @@ const errors = []
 const start = '[data-step="' + graph.start + '"] img'
 const viewport = { width: 1440, height: 840 }
 
-async function test(name, run, { hasTouch = false, initial = false } = {}) {
+async function test(name, run, { hasTouch = false, initial = false, tabs = 0 } = {}) {
   const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch }, errors)
   try {
     page.setDefaultTimeout(24000)
-    page.on('popup', () => errors.push(name + ' extra tab'))
+    let opened = 0
+    page.context().on('page', (child) => {
+      opened++
+      child.on('pageerror', (e) => errors.push(name + ' ' + e.message))
+    })
     await page.goto(url.href)
     const image = page.locator(start).first()
     await image.waitFor()
@@ -53,6 +57,7 @@ async function test(name, run, { hasTouch = false, initial = false } = {}) {
       return image.boundingBox()
     }
     await run({ page, image, box, button, pane: page.locator('.uf-scroll') })
+    assert.equal(opened, tabs, name + ' 開啟分頁數量錯誤')
     console.log('PASS', name)
   } catch (e) {
     errors.push(name + ' ' + e.message)
@@ -588,40 +593,50 @@ try {
     },
     { hasTouch: true },
   )
-  await test('第一次點擊只進入，返回時保留視野', async ({ page, box, button }) => {
-    await page.addInitScript(() => {
-      window.prototypeEvents = []
-      for (const type of ['pointerdown', 'pointerup', 'click']) {
-        window.addEventListener(
-          type,
-          (e) => {
-            if (e.isTrusted) window.prototypeEvents.push(type)
-          },
-          true,
-        )
-      }
-    })
-    const data = await page.evaluate(
-      async (id) => (await fetch('./ui-flow/' + id + '/anchors.json')).json(),
-      id,
+  for (const touch of [false, true]) {
+    await test(
+      (touch ? '輕觸畫面' : '點擊觸發位置') + '只開原型分頁，返回保留視野',
+      async ({ page, image, box }) => {
+        const context = page.context()
+        // The listener must be installed on the new document before it receives input.
+        await context.addInitScript(() => {
+          window.prototypeEvents = []
+          for (const type of ['pointerdown', 'pointerup', 'click']) {
+            window.addEventListener(
+              type,
+              (e) => {
+                if (e.isTrusted) window.prototypeEvents.push(type)
+              },
+              true,
+            )
+          }
+        })
+        const dot = page.locator('.uf-dot[data-uf-from="' + graph.start + '"]').first()
+        const source = !touch && (await dot.count())
+        if (source) await dot.scrollIntoViewIfNeeded()
+        const a = await box()
+        const activate = async () => {
+          if (source) return dot.click()
+          const { x, y } = await onImage(image)
+          return touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)
+        }
+        const [child] = await Promise.all([context.waitForEvent('page', { timeout: 6000 }), activate()])
+        try {
+          await waitForStory(child, '[data-flow-ready="' + graph.start + '"]', 24000)
+          assert.deepEqual(await child.evaluate(() => window.prototypeEvents), [])
+          assert(await child.evaluate(() => window.opener === null))
+          assert.equal(await page.locator('.uf-stage').count(), 0, '畫布不應同時播放原型')
+        } finally {
+          await child.close()
+          await page.bringToFront()
+        }
+        const b = await box()
+        near(a.x - b.x, a.y - b.y, '回到流程')
+        assert.equal(a.width, b.width)
+      },
+      { hasTouch: touch, tabs: 1 },
     )
-    const edge = data.edges.find((e) => e.from === graph.start && !e.key)
-    const a = await box()
-    const x = edge ? (edge.x + edge.width / 2) / data.width : 0.5
-    const y = edge ? (edge.y + edge.height / 2) / data.height : 0.5
-    await page.mouse.click(a.x + x * a.width, a.y + y * a.height)
-    await page.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
-    const live = page.frameLocator('iframe[data-uf-viewport]').frameLocator('iframe[data-uf-node]')
-    await live
-      .locator('[data-flow-ready="' + graph.start + '"]')
-      .first()
-      .waitFor()
-    assert.deepEqual(await live.locator('body').evaluate(() => window.prototypeEvents), [])
-    await button('回到流程').click()
-    const b = await box()
-    near(a.x - b.x, a.y - b.y, '回到流程')
-    assert.equal(a.width, b.width)
-  })
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -34,16 +34,17 @@ export function pathTo(graph: Flow, target: string) {
   return path
 }
 
-// Story inputs can arrive from plain JavaScript or JSON. A string's
-// includes() would treat "editor" as permission to replay "edit".
-export function warmupSteps(value: unknown): readonly string[] | undefined {
-  return Array.isArray(value) && value.every((step) => typeof step === 'string') ? value : undefined
-}
-
-export function warmupPath(graph: Flow, target: string, allowed: readonly string[]) {
-  const path = pathTo(graph, target)
-  const barrier = path.findIndex((step) => !allowed.includes(step))
-  return barrier < 0 ? path : path.slice(0, barrier)
+// A JavaScript caller may pass a string. Its includes() would mistake "editor" for "edit".
+export function checkpointRoots(graph: Flow, ids: unknown): ReadonlySet<string> {
+  if (Array.isArray(ids)) {
+    const roots = new Set<string>(ids)
+    if (
+      roots.has(graph.start) &&
+      [...roots].every((id) => typeof id === 'string' && Object.hasOwn(graph.nodes, id))
+    )
+      return roots
+  }
+  throw Error('無效的流程準備設定')
 }
 
 type Action = () => Promise<HTMLElement>
@@ -53,22 +54,17 @@ export async function replay(
   target: string,
   actions: Record<string, Action>,
   root: HTMLElement,
-  from?: string,
+  signal?: AbortSignal,
 ) {
   const doc = root.ownerDocument
   doc.querySelectorAll('[data-flow-ready]').forEach((el) => el.removeAttribute('data-flow-ready'))
   const path = pathTo(graph, target)
   doc.documentElement.toggleAttribute('data-uf-keyboard-demo', graph.nodes[target].keyboardDemo === true)
-  if (from && !path.includes(from)) throw Error('起點不符')
   for (const id of path) if (!Object.hasOwn(actions, id)) throw Error('無法重播 ' + id)
-  if (from) path.splice(0, path.indexOf(from) + 1)
   for (const id of path) {
-    // Let pending input and canvas cancellation run before the next
-    // synthetic action. Never delay an explicit foreground navigation.
-    if (doc.documentElement.hasAttribute('data-uf-inert'))
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    if (!root.isConnected) return
+    if (signal?.aborted || !root.isConnected) return
     const element = await actions[id]()
+    if (signal?.aborted || !root.isConnected) return
     if (!element?.isConnected || element.ownerDocument !== doc) throw Error('狀態未就緒 ' + id)
     if (id === target) element.dataset.flowReady = target
   }

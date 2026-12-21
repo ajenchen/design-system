@@ -45,7 +45,8 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
   margin: 0;
   line-height: 1.5;
 }
-.uf-app button {
+.uf-app button,
+.uf-app a.uf-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -355,6 +356,7 @@ html:not([data-uf-pointer]) .uf-frame:has(:focus) h3,
   z-index: 3;
 }
 .uf-dot {
+  -webkit-user-drag: none;
   height: 26px;
   width: 22px;
   border-radius: var(--radius-full);
@@ -726,19 +728,6 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 .uf-stage[data-expanded='true'] .uf-slot {
   outline: 1px solid var(--uf-rule);
 }
-.uf-stage[data-floating='true'] .uf-slot {
-  border-radius: var(--uf-overlay-radius);
-  outline: 3px solid white;
-  box-shadow: 0 2px 22px #20242e47;
-}
-.uf-slot .uf-resume {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  width: 100%;
-  pointer-events: auto;
-  cursor: zoom-in;
-}
 .uf-livebar,
 .uf-progress {
   display: flex;
@@ -860,4 +849,23 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   .uf-lens {
     display: none;
   }
+}
+
+/* Standalone Storybook preview while replay reaches the requested state. */
+.uf-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  color: var(--foreground);
+  background: var(--surface);
+  font-size: var(--font-body-size);
+  cursor: progress;
+}
+
+/* The preview head may have painted the capture before React was ready.
+   Keep the live status for screen readers without a second visual layer. */
+html:has(#uf-launch) .uf-opening {
+  clip-path: inset(50%);
 }

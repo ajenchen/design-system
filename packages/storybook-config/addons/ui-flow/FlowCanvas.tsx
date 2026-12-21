@@ -10,7 +10,7 @@ import {
   type PointerEvent as PE,
 } from 'react'
 import {
-  Play,
+  ExternalLink,
   Crosshair,
   Workflow,
   Minus,
@@ -27,15 +27,14 @@ import {
 import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
-import { useWarmup, startFor, type Starts } from './warmup'
+import { storyUrl } from './storyUrl'
 import { useViewport } from './viewport'
 import { useCanvasMode, type Visit } from './inspect'
-import { pathTo, type Flow } from './replay'
+import type { Flow } from './replay'
 import { scene, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
-  warmup?: Starts | readonly string[]
   graph: Flow
   storyId: string
   status?: string
@@ -44,7 +43,10 @@ type Props = {
 
 export async function loadMap(base: string, signal?: AbortSignal): Promise<MapData | null> {
   try {
-    const response = await fetch(base + 'anchors.json', { signal, cache: 'no-cache' })
+    const response = await fetch(base + 'anchors.json', {
+      signal,
+      cache: 'no-cache',
+    })
     if (!response.ok) return null
     const map: MapData = await response.json()
     return map.width && map.height && Array.isArray(map.edges) ? map : null
@@ -54,11 +56,12 @@ export async function loadMap(base: string, signal?: AbortSignal): Promise<MapDa
 }
 type Wire = ReturnType<typeof scene>['lines'][number]
 
-function route(story: string, id: string) {
-  const url = new URL('./', location.href)
-  url.searchParams.set('path', '/story/' + story)
-  url.searchParams.set('args', 'node:' + id)
-  return url.href
+function external(story: string, node: string, image?: string) {
+  return {
+    href: storyUrl(location.href, story, node, true, image),
+    target: '_blank',
+    rel: 'noopener noreferrer',
+  }
 }
 const style = (left: number, top: number, width?: number, height?: number): CSSProperties => ({
   left,
@@ -110,14 +113,12 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
   )
 }
 
-export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warmup }: Props) {
+export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Props) {
   useFlowFocus()
   const root = useRef<HTMLElement>(null)
   const lens = useRef<HTMLDivElement>(null)
   const [visit, show] = useState<Visit>()
-  const [saved, save] = useState<Visit>()
   const [expanded, expand] = useState(false)
-  const [interactive, setInteractive] = useState(false)
   function hideLens() {
     if (lens.current && !lens.current.hidden) lens.current.hidden = true
   }
@@ -155,19 +156,6 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     setPicked('')
     const task = next.area.closest<HTMLElement>('[data-task]')?.dataset.task
     if (task) setActive(task)
-    if (interactive && visit) save(visit)
-    const [first] = warm
-    let plan: Visit['plan']
-    if (warmup && 'roots' in warmup && !inspect) {
-      const start = startFor(graph, warmup.roots, next.id)
-      // Any checkpoint can enter any target. Never wait for a closer root
-      // that is still booting when another one can already accept the click.
-      const ready = warm.filter((v) =>
-        root.current?.querySelector('[data-ready=true] iframe[data-uf-warm="' + CSS.escape(v.id) + '"]'),
-      )
-      const prefer = (entries: Visit[]) => entries.find((v) => v.id === start) ?? entries[0]
-      plan = (prefer(ready) ?? prefer(warm))?.plan ?? { start, key: 0, direct: true }
-    } else if (first && pathTo(graph, next.id).includes(first.id)) plan = first.plan
     // shots.mjs hovers the last declared target before measuring the frame.
     let hoverSource: Visit['hoverSource']
     if (inspect && data) {
@@ -175,36 +163,22 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
         if (edge.from !== next.id) continue
         const text = triggerFor(edge)?.hoverText
         if (text && edge.x != null && edge.y != null)
-          hoverSource = { text, x: edge.x + (edge.width ?? 0) / 2, y: edge.y + (edge.height ?? 0) / 2 }
+          hoverSource = {
+            text,
+            x: edge.x + (edge.width ?? 0) / 2,
+            y: edge.y + (edge.height ?? 0) / 2,
+          }
       }
     }
-    // Transfer the prepared frame by key in this commit. Neither its
-    // activation nor clearing the old pool needs a second diagram render.
-    if (warm.length) discard()
-    show({ ...next, plan, hoverSource })
-    setInteractive(!inspect)
+    show({ ...next, hoverSource })
     expand(!next.point)
   }
-  const resume = useCallback(
-    (full = true) => {
-      if (!saved) return
-      show(saved)
-      save(undefined)
-      setInteractive(true)
-      expand(full)
-    },
-    [saved],
-  )
   const focusAfterClose = useRef<Visit | undefined>(undefined)
   const close = useCallback(() => {
     focusAfterClose.current = visit
-    if (saved) resume(false)
-    else {
-      show(undefined)
-      expand(false)
-      setInteractive(false)
-    }
-  }, [visit, saved, resume])
+    show(undefined)
+    expand(false)
+  }, [visit])
   const tasks = useMemo(() => graph.journeys.filter((j) => !j.branchOf), [graph])
   const [active, setActive] = useState(tasks[0].id)
   const [data, setData] = useState<MapData>()
@@ -241,21 +215,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
       delete frame.dataset.inspected
     }
   }, [visit, inspect, expanded])
-  const [warm, discard] = useWarmup(
-    scroll,
-    graph,
-    data && width && !inspect && !visit && !problem ? warmup : undefined,
-  )
-  const frames = saved ? [saved] : visit ? [visit] : warm
   useLayoutEffect(() => {
-    if (inspect || !visit) return
-    // Keep an interactive visit alive across Dev Mode and layout changes.
-    // A canvas-only selection has no session to resume.
-    if (saved) resume()
-    else if (expanded) setInteractive(true)
-    else if (interactive) expand(true)
-    else close()
-  }, [inspect, visit, expanded, interactive, saved, resume, close])
+    if (!inspect && visit) close()
+  }, [inspect, visit, close])
 
   // One logical width for every frame; changing magnification never reflows the graph.
   const narrow = width < 875
@@ -270,7 +232,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   const baseWidth = Math.floor(
     Math.min(710, Math.max(narrow ? 218 : 214, (width - (narrow ? 38 : 84) - (columns - 1) * 110) / columns)),
   )
-  // Preparing a prototype or hovering a link does not change the diagram.
+  // Looking at a link does not change the diagram.
   const scenes = useMemo(
     () => (data && width ? tasks.map((t) => scene(graph, data, t, baseWidth, narrow, returns)) : []),
     [graph, data, width, tasks, baseWidth, narrow, returns],
@@ -310,7 +272,6 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     if (
       visit &&
       !expanded &&
-      !interactive &&
       (!step || step !== visit.id || visit.area.closest<HTMLElement>('[data-task]')?.dataset.task !== id)
     )
       close()
@@ -368,14 +329,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   const detail = peek ?? pinned
   const loupe = detail && data && !detail.edge.key ? detail.edge : null
   return (
-    <main
-      className="uf-app"
-      ref={root}
-      lang="zh-Hant"
-      data-uf-warmup={warmup && ('roots' in warmup || warmup.includes(graph.start))}
-      data-inspect={inspect}
-      data-focus={expanded}
-    >
+    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect} data-focus={expanded}>
       <div
         className="uf-map"
         ref={(el) => {
@@ -491,24 +445,26 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
                             >
                               <a
                                 className="uf-open"
-                                href={route(storyId, f.id)}
-                                onClick={(e) => {
-                                  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
-                                  e.preventDefault()
-                                  open({
-                                    id: f.id,
-                                    area: e.currentTarget.querySelector('img')!,
-                                    origin: e.currentTarget,
-                                  })
-                                }}
-                                aria-label={state.title + (inspect ? '，放大檢閱' : '，進入互動原型')}
+                                {...(inspect
+                                  ? { role: 'button', tabIndex: 0 }
+                                  : external(storyId, f.id, data?.images?.[f.id]))}
+                                onKeyDown={
+                                  inspect
+                                    ? (event) => {
+                                        if (event.key !== 'Enter' && event.key !== ' ') return
+                                        event.preventDefault()
+                                        if (!event.repeat) event.currentTarget.click()
+                                      }
+                                    : undefined
+                                }
+                                aria-label={state.title + (inspect ? '，放大檢閱' : '，在新分頁開啟原型')}
                                 title={state.detail}
                               >
                                 <h3>
                                   <span>{f.number}</span>
                                   {state.title}
-                                  {inspect ? <Crosshair size={14} /> : <Play size={13} />}
-                                  <small>{inspect ? '放大檢閱' : '進入原型'}</small>
+                                  {inspect ? <Crosshair size={14} /> : <ExternalLink size={13} aria-hidden />}
+                                  <small>{inspect ? '放大檢閱' : '開新分頁'}</small>
                                 </h3>
                                 <img
                                   onPointerEnter={(e) => {
@@ -612,7 +568,6 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
                             onMouseLeave: () => setPeek((prev) => (prev?.edge === e ? undefined : prev)),
                             onFocus: () => setPeek(l),
                             onBlur: () => setPeek(undefined),
-                            onClick: () => follow(t.id, l),
                           }
                           const title =
                             graph.nodes[e.from].title +
@@ -633,39 +588,35 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
                                 } as CSSProperties
                               }
                             >
-                              {!shared && !inspect && (
-                                <Control
-                                  className={'uf-dot' + (e.key ? ' uf-key' : '')}
-                                  type="button"
-                                  aria-label={'觸發位置，' + title}
-                                  style={style(l.sx, l.sy)}
-                                  data-uf-from={e.key ? undefined : e.from}
-                                  data-source={e.from + '-' + e.to}
-                                  {...props}
-                                  onClick={() => {
-                                    const area = scroll.current?.querySelector<HTMLImageElement>(
-                                      '[data-task="' + t.id + '"] [data-step="' + e.from + '"] img',
-                                    )
-                                    if (!e.key && area)
-                                      open({
-                                        area,
-                                        id: e.from,
-                                        origin:
-                                          area
-                                            .closest('section')
-                                            ?.querySelector<HTMLElement>(
-                                              '[data-source="' + e.from + '-' + e.to + '"]',
-                                            ) ?? undefined,
-                                      })
-                                    else follow(t.id, l)
-                                  }}
-                                >
-                                  {e.key ? 'Esc' : null}
-                                </Control>
-                              )}
+                              {!shared &&
+                                !inspect &&
+                                (e.key ? (
+                                  <Control
+                                    className="uf-dot uf-key"
+                                    type="button"
+                                    aria-label={'觸發位置，' + title}
+                                    style={style(l.sx, l.sy)}
+                                    data-source={e.from + '-' + e.to}
+                                    {...props}
+                                    onClick={() => follow(t.id, l)}
+                                  >
+                                    Esc
+                                  </Control>
+                                ) : (
+                                  <a
+                                    className="uf-dot"
+                                    aria-label={'觸發位置，' + title + '，在新分頁開啟起點原型'}
+                                    style={style(l.sx, l.sy)}
+                                    data-uf-from={e.from}
+                                    data-source={e.from + '-' + e.to}
+                                    {...props}
+                                    {...external(storyId, e.from, data?.images?.[e.from])}
+                                  />
+                                ))}
                               <Control
                                 type="button"
                                 className="uf-action"
+                                onClick={() => follow(t.id, l)}
                                 aria-label={title}
                                 style={style(l.lx, l.ly)}
                                 data-route={e.from + '-' + e.to}
@@ -695,7 +646,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
         <footer className="uf-foot">
           <span>
             {inspect ? <Crosshair size={15} /> : <MousePointer2 size={15} />}
-            {inspect ? '點選後移到另一元件量距，點標題放大檢閱' : '點畫面進入原型，開啟 Dev Mode 查規格'}
+            {inspect
+              ? '點選後移到另一元件量距，點標題放大檢閱'
+              : '點畫面在新分頁開啟原型，開 Dev Mode 查規格'}
           </span>
           <span>
             <Hand size={14} /> 拖曳或滾輪平移
@@ -749,36 +702,16 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
         )}
       </div>
       {inspect && !expanded && <div ref={lens} className="uf-lens" hidden aria-hidden="true" />}
-      {data &&
-        frames.map((front) => (
-          <LiveFrame
-            key={front.plan?.key ?? 'direct'}
-            visit={front}
-            warming={!visit}
-            discard={() => discard(front)}
-            storyId={storyId}
-            data={data}
-            title={graph.nodes[front.id].title}
-            inspect={inspect}
-            interactive={!!saved || interactive}
-            expanded={!saved && expanded}
-            paused={!!saved || !visit}
-            close={close}
-            expand={expand}
-          />
-        ))}
-      {saved && visit && data && (
+      {inspect && visit && data && (
         <LiveFrame
+          key={visit.id}
           visit={visit}
           storyId={storyId}
           data={data}
           title={graph.nodes[visit.id].title}
-          inspect={inspect}
-          interactive={false}
           expanded={expanded}
           close={close}
           expand={expand}
-          onResume={() => resume()}
         />
       )}
     </main>

@@ -1,3 +1,4 @@
+import './story-url.test.mjs'
 import './watch.test.mjs'
 import './sync.test.mjs'
 import './definition.test.mjs'
@@ -30,25 +31,45 @@ const sample = {
 // Test the source without a full build on the repository's Node version.
 // Published packages contain compiled JavaScript and no TypeScript sources.
 const source = new URL('../addons/ui-flow/replay.ts', import.meta.url)
-const { warmupSteps, warmupPath } = await import(
+const { checkpointRoots, pathTo, replay } = await import(
   existsSync(source) ? source.href : '../dist/addons/ui-flow/replay.js'
 )
 
-test('背景預備只接受字串陣列，不能把 editor 當成 edit', () => {
-  for (const value of [undefined, null, false, 'list,item,editor', { list: true }, ['list', 3]]) {
-    assert.equal(warmupSteps(value), undefined)
+test('快速入口只接受含起點與已知節點的字串陣列', () => {
+  const graph = { ...sample, nodes: { ...sample.nodes, 3: sample.nodes.item } }
+  for (const roots of [undefined, null, false, 'list,item,editor', { list: true }, ['list', 3],
+    [], ['item'], ['list', 'other'], ['list', 'constructor'], ['list', ...Array(1), 'item']]) {
+    assert.throws(() => checkpointRoots(graph, roots), /無效的流程準備設定/)
   }
-  const allowed = warmupSteps(['list', 'item', 'editor'])
-  assert.deepEqual(warmupPath(sample, 'edit', allowed), ['list', 'item'])
 })
 
-test('背景預備停在第一個未列的步驟，入口和中間步驟都不能跳過', () => {
-  for (const [allow, expected] of [
-    [[], []],
-    [['item', 'edit'], []],
-    [['list', 'edit'], ['list']],
-    [['list', 'item', 'edit'], ['list', 'item', 'edit']],
-  ]) assert.deepEqual(warmupPath(sample, 'edit', warmupSteps(allow)), expected)
+test('完整重播中止後不標記就緒，也不執行下一個操作', async () => {
+  const controller = new AbortController()
+  const doc = { querySelectorAll: () => [], documentElement: { toggleAttribute() {} } }
+  const root = { isConnected: true, ownerDocument: doc }
+  const visited = []
+  const actions = Object.fromEntries(['list', 'item', 'edit'].map(id => [id, async () => {
+    visited.push(id)
+    if (id === 'item') controller.abort()
+    return root
+  }]))
+  await replay(sample, 'edit', actions, root, controller.signal)
+  assert.deepEqual(visited, ['list', 'item'])
+  assert.ok(!root.dataset?.flowReady)
+})
+
+test('快速入口按完整節點 ID 比對，允許跳過未列為入口的中間步驟', () => {
+  const graph = { ...sample, nodes: { ...sample.nodes, editor: sample.nodes.item } }
+  const ids = ['list', 'editor']
+  const roots = checkpointRoots(graph, ids)
+  ids.push('edit')
+  assert.equal(roots.has('edit'), false)
+  assert.equal(roots.has('editor'), true)
+  const nearest = set => pathTo(graph, 'edit').reverse().find(key => set.has(key))
+  assert.equal(nearest(roots), 'list')
+  assert.equal(nearest(checkpointRoots(graph, ['list', 'item'])), 'item')
+  assert.equal(nearest(checkpointRoots(graph, ['list', 'edit'])), 'edit')
+  assert.deepEqual([...checkpointRoots(graph, ['list', 'edit'])], ['list', 'edit'])
 })
 
 test('共用前段只匯出一次，保留不同操作回到同一畫面的連線', () => {
