@@ -66,8 +66,8 @@ const MANAGER_FILES = 'Storybook manager UI (sb-manager/, sb-addons/)'
 const PLUGIN_SOURCES = ['packages/storybook-config/addons/third-party-notices', 'packages/storybook-config/addons-preset.ts', '.storybook/main.ts']
 /** 外掛與本閘共用的授權全文資料(只有資料,沒有程式)。 */
 const LICENSE_DATA_DIR = 'packages/storybook-config/addons/third-party-notices/licenses'
-/** 專案原始碼裡照抄 / 改寫的第三方程式的聲明檔:在的話必須逐字併進聲明檔(DS 的 .storybook/main.ts 經 extraNotices 交給外掛)。 */
-const PROJECT_NOTICES = ['packages/design-system/THIRD_PARTY_NOTICES.md']
+const CONFIG_NOTICE = 'packages/storybook-config/THIRD_PARTY_NOTICES.md'
+const PROJECT_NOTICES = ['packages/design-system/THIRD_PARTY_NOTICES.md', CONFIG_NOTICE]
 /** 管理介面與 Storybook 自己複製的檔(Storybook 另外建、不經 Vite)。 */
 const NON_PREVIEW_DIRS = /^sb-(?:manager|addons|common-assets)\//
 const MANAGER_DIRS = /^sb-(?:manager|addons)\//
@@ -446,7 +446,7 @@ export function judgeFonts(fonts, notices, spdx) {
 }
 
 /**
- * 純函式:專案聲明與整份聲明檔的措辭。
+ * 專案聲明與整份聲明檔的措辭。圖示另比對本機鎖定套件。
  * @param {{ path: string, text: string }[]} projectNotices 存在的專案聲明檔
  * @param {string|null} notices 聲明檔全文
  */
@@ -458,6 +458,21 @@ export function judgeProjectNotices(projectNotices, notices) {
   }
   const text = normalize(notices)
   for (const { path, text: notice } of projectNotices) {
+    if (path === CONFIG_NOTICE) {
+      const { name, version, license, licenseFiles } = installedPackage(ROOT)('node_modules/@storybook/icons')
+      const key = `${name} ${version}`
+      const full = normalize(licenseFiles.find((f) => f.file === 'LICENSE.md')?.text ?? '')
+      const source = normalize(notice)
+      if (!full.trim() || !source.includes(`\n## ${key} (${license})\n`) || !source.endsWith(full)) {
+        problems.push(`${path}:圖示來源或授權全文不符 ${key}`)
+        continue
+      }
+      const section = parseNotices(text).get(key)
+      const underPackage = section?.license === license && hasBlock(section.body, key, 'LICENSE.md', full)
+      const expected = underPackage ? source.slice(0, -full.length) + `See the ${key} LICENSE.md section in this file.\n` : source
+      if (!text.includes(expected) || text.split(full).length !== 2) problems.push(`${path}:圖示聲明缺漏、重複或不完整`)
+      continue
+    }
     if (!text.includes(normalize(notice))) problems.push(`${path}:專案原始碼裡改寫的第三方程式的聲明沒有逐字併進 ${THIRD_PARTY_NOTICES_FILE}(DS 的 .storybook/main.ts 要經 extraNotices 交給外掛)`)
   }
   const claim = OWN_CODE_CLAIM.exec(text)
@@ -971,7 +986,10 @@ function main() {
     const tailwindCss = previewCss.filter((f) => TAILWIND_BANNER.test(readFileSync(f.abs, 'utf8'))).map((f) => f.path)
     const licenseData = loadLicenseData(ROOT)
     const fonts = listFiles(staticDir, FONT_FILE).map(({ path, abs }) => ({ path, names: readFontNames(readFileSync(abs), path) }))
-    const projectNotices = PROJECT_NOTICES.filter((p) => existsSync(join(ROOT, p))).map((path) => ({ path, text: readFileSync(join(ROOT, path), 'utf8') }))
+    const projectNotices = PROJECT_NOTICES.map((path) => {
+      if (!existsSync(join(ROOT, path))) throw new InstrumentError(`缺少專案聲明 ${path}`)
+      return { path, text: readFileSync(join(ROOT, path), 'utf8') }
+    })
     const invDir = join(ROOT, INVENTORY_DIR)
     const candidates = existsSync(invDir) ? readdirSync(invDir).filter((f) => f.endsWith('.json')).map((name) => ({ name, data: JSON.parse(readFileSync(join(invDir, name), 'utf8')) })) : []
     const inventory = pickInventory(candidates, previewFiles.filter((p) => !MANAGER_DIRS.test(p)))?.data ?? null

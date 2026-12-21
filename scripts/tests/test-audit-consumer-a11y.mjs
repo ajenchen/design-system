@@ -1222,14 +1222,25 @@ async function runUiGeometryBrowserProbe() {
       </div>
       <div role="dialog" aria-label="Inspect" tabindex="-1" hidden id="inspect"
         onkeydown="if(event.key==='Escape'){this.hidden=true;document.getElementById('more').focus()}">Document</div>`
-    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details, MENU_DIALOG_STATE]))
-    writeDiv(reveal(true) + menuDialog)
+    // 欄頭內的選單按鈕只在滑入時可按。測到內容才算通過。
+    const column = `
+      <div role="table" aria-label="Orders"><div role="row"><div role="columnheader" style="width:180px"
+        onmouseenter="this.querySelector('button').style.pointerEvents='auto'">
+        Amount <button type="button" aria-haspopup="menu" style="pointer-events:none"
+          onclick="document.getElementById('sort').hidden=false">Column options</button>
+      </div></div></div>
+      <div role="menu" aria-label="Sort" id="sort" hidden><div role="menuitem" tabindex="-1">Ascending</div></div>`
+    const columnMenu = { id: 'column', role: 'menu', trigger: 'Column options', name: 'Sort' }
+    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details, MENU_DIALOG_STATE, columnMenu]))
+    writeDiv(reveal(true) + menuDialog + column)
     const working = runFixture(appsDir)
     assert.equal(working.status, 0, working.stdout + working.stderr)
     assert.match(working.stdout, /狀態 format .*前置 2 步.*Tab、Shift\+Tab、ArrowRight、ArrowLeft.*0 條違規/)
     assert.match(working.stdout, /狀態 details .*前置 2 步.*焦點與 Escape.*0 條違規/)
     assert.match(working.stdout, /狀態 inspect .*前置 1 步.*焦點與 Escape.*0 條違規/)
     assert.match(working.stdout, /狀態 menu--inspect .*0 條違規/)
+    assert.match(working.stdout, /狀態 column .*0 條違規/)
+    writeFileSync(stateFile, JSON.stringify([FORMAT_STATE, details, MENU_DIALOG_STATE]))
     // 反例只出現在開窗前。項目卸載後，dialog 本身仍須合格。
     writeFileSync(stateFile, JSON.stringify([MENU_DIALOG_STATE]))
     writeDiv(menuDialog.replace('id="actions" hidden>', 'id="actions" hidden><button type="button"></button>'))

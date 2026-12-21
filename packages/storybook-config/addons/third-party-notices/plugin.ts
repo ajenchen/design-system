@@ -501,6 +501,15 @@ const substituteLine = (substitute: SubstituteLicense | null, what: string) => {
 
 /** 聲明檔全文。files = 該套件所在的建置檔(相對建置輸出根目錄)或 MANAGER_FILES。 */
 export function renderNotices(entries: NoticeEntry[], fonts: FontNotice[] = [], extras: ExtraNoticeEntry[] = []): string {
+  // 只對本套件圖示聲明去重。已收錄同一版、同一份授權時保留出處，其他網站仍附全文。
+  const siteText = (text: string) => {
+    if (!text.startsWith('# Third-party material in @qijenchen/storybook-config\n')) return text
+    const icons = entries.find(({ notice }) => notice.name === '@storybook/icons' &&
+      text.includes(`\n## @storybook/icons ${notice.version} (${notice.license})\n`))?.notice
+    const full = icons?.licenseFiles.find(({ file }) => file === 'LICENSE.md')?.text
+    if (!icons || !full?.trim() || !text.endsWith(full)) return text
+    return text.slice(0, -full.length) + `See the @storybook/icons ${icons.version} LICENSE.md section in this file.\n`
+  }
   const parts = [
     'THIRD-PARTY SOFTWARE NOTICES',
     '',
@@ -540,7 +549,7 @@ export function renderNotices(entries: NoticeEntry[], fonts: FontNotice[] = [], 
       '',
     )
     for (const { file, text } of [...notice.licenseFiles, ...notice.noticeFiles]) {
-      parts.push(`----- ${notice.name} ${notice.version}: ${file} -----`, withNewline(text))
+      parts.push(`----- ${notice.name} ${notice.version}: ${file} -----`, withNewline(notice.name === '@qijenchen/storybook-config' ? siteText(text) : text))
     }
     if (notice.licenseFiles.length === 0 && notice.substitute) {
       parts.push(`----- ${notice.name} ${notice.version}: ${notice.substitute.label} -----`, withNewline(notice.substitute.text))
@@ -570,7 +579,7 @@ export function renderNotices(entries: NoticeEntry[], fonts: FontNotice[] = [], 
       'Third-party material adapted into the project\'s own source code, as stated by the project.',
       '',
       `----- ${extra.title}: ${basename(extra.path)} -----`,
-      withNewline(extra.text),
+      withNewline(siteText(extra.text)),
     )
   }
   return parts.join('\n')

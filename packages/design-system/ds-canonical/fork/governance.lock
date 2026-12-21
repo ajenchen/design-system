@@ -1503,7 +1503,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "d7a16cfdc66c0f77bd55adc9af118e2d05f01bd432205c83525ba41e2f58998e",
+      "sha256": "ac27e6777ed4f936e620564434c6c9231604aafd1c3ac05ece7984906a724d1e",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1567,7 +1567,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "e6bfd664039b9663d7090b4ee19036accf24b9065ea93caab61568496aaa76d4",
+      "sha256": "0cc295bc84203c353012983666259a7debd48e5e06e6f636b0f03e4f1a6d2f82",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"
@@ -3855,7 +3855,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.json",
-      "sha256": "8ec405ed38286dd7dd5514d92fd5434c925c824909d814023ac96a3901bba00b",
+      "sha256": "8d197aae354c62da44b67a1adcf737c5bb9aed17484bb0ea1366ed0b021d1535",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
       "classification": null,
       "destination": null

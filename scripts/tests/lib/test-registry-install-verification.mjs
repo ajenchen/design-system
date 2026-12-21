@@ -76,12 +76,37 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
-import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+
+test('DS release exercises the built starter menus only during its own fresh audit', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ri-menus-'))
+  const file = join(dir, 'apps/template/audit-states.json')
+  const ds = { plan: { kind: 'design-system' } }
+  const run = () => JSON.parse(readFileSync(file, 'utf8'))
+  try {
+    mkdirSync(dirname(file), { recursive: true })
+    const untouched = () => !existsSync(file)
+    assert.equal(withStarterMenuChecks(ds, dir, 'upgrade', untouched), true)
+    assert.equal(withStarterMenuChecks({ plan: { kind: 'consumer' } }, dir, 'fresh', untouched), true)
+    const cases = withStarterMenuChecks(ds, dir, 'fresh', run)
+    assert.equal(cases.length, 6)
+    assert.equal(new Set(cases.map(s => s.trigger)).size, cases.length)
+    assert.ok(cases.every(s => s.trigger === s.name && s.role === 'menu'))
+    assert.ok(untouched())
+    assert.throws(() => withStarterMenuChecks(ds, dir, 'fresh', () => { throw Error('interrupted') }), /interrupted/)
+    assert.ok(untouched())
+    writeFileSync(file, '[{"id":"own"}]')
+    assert.deepEqual(withStarterMenuChecks(ds, dir, 'fresh', run), [{ id: 'own' }])
+    assert.equal(readFileSync(file, 'utf8'), '[{"id":"own"}]')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
 
 test('DS fresh starter matches installed notices without assuming old Vite settings were migrated', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ri-notices-'))

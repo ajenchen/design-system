@@ -1023,6 +1023,12 @@ async function openAuditState(page, state, timeout, scope = page) {
   const eligible = auditOpener(page, scope, state)
   if (await eligible.count() !== 1) throw new Error('需有唯一、可安全開啟的控制項')
   const original = state.returnFocus && !state.menuDialog ? await eligible.elementHandle({ timeout }) : null
+  // 欄位選單在滑入欄頭時才接收指標事件。只移入已宣告按鈕所在的欄頭，
+  // 再由 Playwright 照常確認按鈕可見、可用且沒有被遮住。
+  if (role === 'menu') {
+    const header = eligible.locator('xpath=ancestor::*[@role="columnheader"][1]')
+    if (await header.count()) await header.hover({ timeout })
+  }
   await eligible.click({ timeout })
   await target.waitFor({ state: 'visible', timeout })
   return { target, original }

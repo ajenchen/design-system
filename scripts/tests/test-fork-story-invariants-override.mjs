@@ -259,7 +259,11 @@ try {
   )
   assertSilent(
     await runHook(eventPayload({ content: accountTrigger.replace(/<button type="button">(.*)<\/button>/, '<SidebarMenuButton>$1</SidebarMenuButton>') })),
-    'R8 account trigger through SidebarMenuButton (footer canonical) → silent',
+    'R8 does not treat every Avatar under SidebarMenuButton as a raw button',
+  )
+  assertSilent(
+    await runHook(eventPayload({ content: '<Sidebar><SidebarMenuButton asChild><DropdownMenuTrigger asChild><button type="button"><ItemAvatar alt="林小美" /><span data-sidebar="menu-label">林小美</span></button></DropdownMenuTrigger></SidebarMenuButton></Sidebar>' })),
+    'R8 account trigger passes its id to the underlying button → silent',
   )
 
   const r9Violation = [

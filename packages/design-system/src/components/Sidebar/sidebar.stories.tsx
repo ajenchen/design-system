@@ -90,7 +90,8 @@ const WorkspaceBrand = () => (
  * 的 label x 位置略有差異是可接受的,每個 prefix 反映自己的視覺重量(詳見 spec)。
  */
 // a11y(2026-07-30 帳號選單 rewrite;取代 2026-04-25 <div role='group'> + Avatar hoverCard 結構):
-// DropdownMenuTrigger asChild → SidebarMenuButton asChild → 單一 <button type="button">
+// SidebarMenuButton asChild → DropdownMenuTrigger asChild → 單一 <button type="button">
+// Trigger 的 DOM id 必須留在按鈕，不能交給 SidebarMenuButton 當成切換頁面的 id。
 // = 整行唯一 interactive element,無 nested-interactive;aria-expanded / keyboard 由 Radix DropdownMenu 提供。
 // @canonical-pattern: sidebar-menu-button-with-avatar
 // Consumer 抄此 pattern 用於 SidebarMenuButton 含 Avatar prefix 時必走 asChild + <button type="button"> wrap
@@ -101,14 +102,14 @@ const UserFooter = () => (
   <SidebarMenu>
     <SidebarMenuItem>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuButton asChild tooltip="Alan Chen">
+        <SidebarMenuButton asChild tooltip="Alan Chen">
+          <DropdownMenuTrigger asChild>
             <button type="button" aria-label="帳號與設定">
               <ItemAvatar src={demoPersonPhoto('Alan Chen', 48)} alt="Alan Chen" color="blue" />
               <span data-sidebar="menu-label" className="min-w-0 flex-1 truncate">Alan Chen</span>
             </button>
-          </SidebarMenuButton>
-        </DropdownMenuTrigger>
+          </DropdownMenuTrigger>
+        </SidebarMenuButton>
         <DropdownMenuContent align="start" minWidth={280}>
           <DropdownMenuGroup>
             <DropdownMenuLabel>

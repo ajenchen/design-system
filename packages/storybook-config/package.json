@@ -14,6 +14,7 @@
     "addons/ui-flow/flow.css",
     "ui-flow-tools/*.mjs",
     "addons/third-party-notices/licenses",
+    "THIRD_PARTY_NOTICES.md",
     "README.md"
   ],
   "exports": {

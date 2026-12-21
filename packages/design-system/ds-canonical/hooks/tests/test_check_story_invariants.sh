@@ -439,15 +439,17 @@ export const AccountFooter = () => (
   <Sidebar>
     <SidebarFooter>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuButton><Avatar name="林小美" /></SidebarMenuButton>
-        </DropdownMenuTrigger>
+        <SidebarMenuButton asChild>
+          <DropdownMenuTrigger asChild>
+            <button type="button"><ItemAvatar alt="林小美" /><span data-sidebar="menu-label">林小美</span></button>
+          </DropdownMenuTrigger>
+        </SidebarMenuButton>
       </DropdownMenu>
     </SidebarFooter>
   </Sidebar>
 );
 '
-expect_pass_silent "14c. R8 對照組:帳號入口照 footer canonical(DropdownMenuTrigger > SidebarMenuButton)→ 不出聲"
+expect_pass_silent "14c. R8 帳號選單的觸發器將 DOM id 交給按鈕 → 不出聲"
 run_hook "PreToolUse" "Write" "$STORIES_R8" '
 // @story-baseline: @qijenchen/design-system/components/DataTable/data-table.stories.tsx#Default
 export const IssueTable = () => (

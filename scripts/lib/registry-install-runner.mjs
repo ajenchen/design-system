@@ -710,7 +710,8 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
     }
     const before = mirror ? mirror.requests().length : 0
     const argv = step.npx ? ['npx', ...step.source.split(/\s+/).slice(1)] : ['npm', ...step.args]
-    const result = cell.consumer(`${label} ${step.label}`, argv, { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+    const run = () => cell.consumer(`${label} ${step.label}`, argv, { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+    const result = step.kind === 'a11y' ? withStarterMenuChecks(ctx, dir, label, run) : run()
     if (step.kind === 'a11y') cell.a11yCoverage.add(consumerA11yCoverage(result))
     if (step.kind === 'install') {
       setup = result
@@ -766,7 +767,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
     // 同一格「宣告 closedNetwork + 檢查有錯 → 紅」由 controlVerifyConsumerViolation 跑。
     const hostSystemBrowser = findSystemChromium()
     for (const step of ci.plan.filter((item) => item.kind === 'a11y' && item.skip)) {
-      const a11y = cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+      const a11y = withStarterMenuChecks(ctx, dir, label, () => cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE }))
       cell.a11yCoverage.add(consumerA11yCoverage(a11y))
       const verdict = judgeClosedCellA11y({ status: a11y.status, output: a11y.output, hostSystemBrowser })
       if (verdict.ok) {
@@ -782,6 +783,21 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   else cell.note(`⑥(${label})這個 repo 自己的 CI(${ci.workflow};這一格跑的步驟)全過,建出 ${built.join('、')}`)
   if (buildRan && built.length) verifyStarterNotices(cell, ctx, dir, label)
   return { setup }
+}
+
+// Only the DS release fixture owns this demo. Consumers replacing the page
+// must never inherit these clicks. Reuse the existing audit and its restrictions.
+export function withStarterMenuChecks(ctx, dir, label, run) {
+  if (label !== 'fresh' || ctx.plan.kind !== 'design-system') return run()
+  const file = join(dir, 'apps/template/audit-states.json')
+  if (existsSync(file)) return run()
+  const menu = (id, name) => ({ id, role: 'menu', trigger: name, name })
+  const states = [
+    menu('account', '帳號與設定'),
+    ...['訂單編號', '客戶', '件數', '金額', '下單時間'].map((name, index) => menu('column-' + index, name + ' 欄位選單')),
+  ]
+  writeFileSync(file, JSON.stringify(states), { flag: 'wx' })
+  try { return run() } finally { rmSync(file) }
 }
 
 // The shipped DS starter imports DS and enables its notice plugin. Check that
