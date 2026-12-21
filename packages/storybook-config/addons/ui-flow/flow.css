@@ -226,7 +226,6 @@
 }
 .uf-summary {
   transform-origin: top left;
-  transform: scale(var(--uf-label-scale, 1));
   padding: 0 calc(var(--layout-space-loose) + var(--uf-gutter)) var(--uf-gutter);
   gap: var(--layout-space-loose);
   flex-wrap: wrap;
@@ -280,7 +279,6 @@
   left: 0;
   right: 0;
   gap: var(--uf-inset);
-  transform: scale(var(--uf-label-scale, 1));
   transform-origin: bottom left;
   white-space: nowrap;
   height: 35px;
@@ -334,7 +332,7 @@
 .uf-dot,
 .uf-action {
   position: absolute;
-  transform: translate(-50%, -50%) scale(var(--uf-label-scale, 1));
+  translate: -50% -50%;
   z-index: 3;
 }
 .uf-dot {
@@ -649,8 +647,17 @@
   position: absolute;
   overflow: clip;
   pointer-events: auto;
-  outline: 2px solid var(--uf-blue);
   background: var(--surface);
+}
+.uf-frame-border {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  outline: 2px solid var(--uf-blue);
+}
+.uf-stage[data-ready='false'] .uf-frame-border {
+  visibility: hidden;
 }
 .uf-slot iframe {
   border: 0;

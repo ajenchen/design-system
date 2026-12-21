@@ -50,7 +50,7 @@ export function useWarmup(
       window.frameElement?.id !== 'storybook-preview-iframe' ||
       !('inert' in document.documentElement)
     ) {
-      set([])
+      set((prev) => (prev.length ? [] : prev))
       return
     }
     const connection = (navigator as Navigator & { connection?: Connection }).connection
@@ -118,7 +118,7 @@ export function useWarmup(
       if (restricted()) {
         if (document.hidden) held.clear()
         intention = null
-        set([])
+        set((prev) => (prev.length ? [] : prev))
         return
       }
       if (held.size || pane?.dataset.animating) return
@@ -148,14 +148,29 @@ export function useWarmup(
       }
     }
     const app = pane.closest('.uf-app')
+    let moving = false
+    function settled(event: Event) {
+      moving = false
+      schedule(event)
+    }
     function motion() {
+      // One cancellation per gesture. Animation frames cannot start work,
+      // so there is nothing else to cancel until the camera settles.
+      if (moving && pane?.dataset.animating) return
+      moving = !!pane?.dataset.animating
       intention = null
       // Reflow, focus and scroll range updates also emit view events. Only
       // interrupt pending work for a gesture. Keep a ready document alive.
-      const pending = pane?.dataset.animating ? app?.lastElementChild : null
-      if (pending?.getAttribute('data-ready') === 'false') {
-        const id = pending.querySelector('iframe')?.getAttribute('data-uf-warm')
-        if (id) set((visits) => visits.filter((v) => v.id !== id))
+      if (moving) {
+        // A queued warmup may not have mounted yet. Filter the state
+        // queue against ready documents, not just the last DOM child.
+        const ready = new Set(
+          Array.from(
+            app?.querySelectorAll<HTMLIFrameElement>('[data-ready=true] iframe[data-uf-warm]') ?? [],
+            (el) => el.dataset.ufWarm,
+          ),
+        )
+        set((prev) => (prev.every((v) => ready.has(v.id)) ? prev : prev.filter((v) => ready.has(v.id))))
       }
       schedule()
     }
@@ -187,7 +202,7 @@ export function useWarmup(
     pane.addEventListener('pointerleave', point, { signal: controller.signal })
     pane.addEventListener('load', schedule, options)
     pane.addEventListener('uf-viewchange', motion, options)
-    pane.addEventListener('uf-viewend', schedule, options)
+    pane.addEventListener('uf-viewend', settled, options)
     pane.addEventListener('scroll', motion, options)
     window.addEventListener('pointerdown', pointer, options)
     window.addEventListener('pointerup', pointer, options)

@@ -1,0 +1,154 @@
+// Run on the first live selection in the handoff check.
+// No timing gates: browser refresh rates and CI scheduling vary.
+export async function testInspectorMotion(img, point) {
+  const result = await img.evaluate(async (image, point) => {
+    const require = (ok, message) => {
+      if (!ok) throw Error('檢閱畫布 ' + message)
+    }
+    const pane = image.closest('.uf-scroll')
+    const extent = pane.querySelector('.uf-extent')
+    const stage = pane.closest('.uf-app').querySelector('.uf-stage[data-ready=true][data-expanded=false]')
+    const slot = stage?.querySelector('.uf-slot')
+    const host = slot?.querySelector('iframe[data-uf-viewport]')
+    const frame = host?.contentDocument?.querySelector('iframe[data-uf-node]')
+    const doc = frame?.contentDocument
+    const pick = () => window.inspectEvents.at(-1)
+    const spec = pick()
+    const key = spec?.layers?.path?.at(-1)?.key
+    require(doc && extent && image.closest('[data-step]').dataset.step === host.dataset.ufViewport, '未就緒')
+    require(key && !spec.recorded && Array.isArray(spec.guides), '缺少即時選取或間距資料')
+    // Zero gaps and large distances are panel-only. Labels may legitimately
+    // change or disappear when they would collide; the lines may not.
+    const lines = spec.guides.filter((g) => g.kind === 'compare' || (g.to > g.from && g.to - g.from <= 200))
+    const rect = (el) => el.getBoundingClientRect()
+    const visible = (el) => el?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    const next = () => new Promise(requestAnimationFrame)
+    await next()
+    const start = rect(image)
+    const manager = window.frameElement
+    const sx = manager.offsetWidth / rect(manager).width
+    const sy = manager.offsetHeight / rect(manager).height
+    const clientX = Math.round(start.x + point.x * start.width)
+    const clientY = Math.round(start.y + point.y * start.height)
+    const fx = (clientX - start.x) / start.width,
+      fy = (clientY - start.y) / start.height
+    let peak = 0,
+      pan = 0,
+      zoomed = false,
+      rangeWrites = 0,
+      layoutWrites = 0
+    const nonTransform = (css) => (css ?? '').replace(/(?:^|;)\s*transform:[^;]*/g, '').trim()
+    const count = (records, ending = false) => {
+      for (const { target, oldValue } of records) {
+        if (target === extent) {
+          if (!ending) rangeWrites++
+        } else if (nonTransform(oldValue) !== nonTransform(target.getAttribute('style'))) layoutWrites++
+      }
+    }
+    const observer = new MutationObserver((records) => count(records))
+    // If the browser stalls long enough to end a gesture, leave the single
+    // settled native rebase out of the count for that gesture.
+    const moved = () => count(observer.takeRecords())
+    const settled = () => count(observer.takeRecords(), true)
+    const gaps = []
+    const check = () => {
+      const outline = doc.querySelector('[data-ds-selection]')
+      require(visible(host) &&
+        visible(frame) &&
+        frame.contentDocument === doc &&
+        host.contentDocument === frame.ownerDocument &&
+        host.isConnected &&
+        frame.isConnected &&
+        stage.dataset.ready === 'true', '原型消失或被替換')
+      require(visible(outline) &&
+        !pick()?.recorded &&
+        pick()?.layers?.path.at(-1)?.key === key &&
+        window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] === 'pin', '遺失選取')
+      const edge = stage.querySelector('.uf-frame-border')
+      require(visible(edge), '缺少檢閱外框')
+      const css = getComputedStyle(edge)
+      require(css.outlineStyle === 'solid' &&
+        css.outlineWidth === '2px' &&
+        css.pointerEvents === 'none', '檢閱外框未顯示或攔截操作')
+      const r = rect(image),
+        b = rect(host),
+        box = rect(outline),
+        border = rect(edge)
+      for (const prop of ['x', 'y', 'width', 'height']) {
+        require(Math.abs(box[prop] - spec.rect[prop]) < 1, '選框偏移 ' + prop)
+        require(Math.abs(r[prop] - border[prop]) < 1, '檢閱外框偏移 ' + prop)
+        require(Math.abs(r[prop] - b[prop]) < 1, '原型未對準縮圖 ' + prop)
+      }
+      const scale = r.width / host.offsetWidth
+      for (const g of lines) {
+        const mark = stage.querySelector('[data-uf-measures] [data-ds-guide="' + g.side + '"]')
+        require(visible(mark), '缺少距離線 ' + g.side)
+        const line = rect(mark)
+        const h = ['left', 'right', 'horizontal'].includes(g.side)
+        const a = h ? line.left - r.left : line.top - r.top
+        const at = h ? line.top + line.height / 2 - r.top : line.left + line.width / 2 - r.left
+        const length = h ? line.width : line.height
+        require(Math.abs(a - g.from * scale) < 1 &&
+          Math.abs(at - g.at * scale) < 1 &&
+          Math.abs(length - ((g.to - g.from) * scale || 1)) < 1, '距離線偏移 ' + g.side)
+      }
+      const drift = Math.hypot(
+        r.x + r.width * fx - clientX + 2 * pan * sx,
+        r.y + r.height * fy - clientY + pan * sy,
+      )
+      require(drift < 1, '游標錨點偏移 ' + drift)
+      peak = Math.max(peak, drift)
+      if (r.width > start.width * 1.05) zoomed = true
+    }
+    check()
+    for (const el of [extent, slot, host, frame])
+      observer.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['style'] })
+    pane.addEventListener('uf-viewchange', moved)
+    pane.addEventListener('uf-viewend', settled)
+    try {
+      let last = await next()
+      for (let i = 0; i < 60; i++) {
+        const ctrlKey = i < 15 || i >= 45
+        const sign = i < 30 ? 1 : -1
+        if (!ctrlKey) pan += sign
+        const wheel = new WheelEvent('wheel', {
+          clientX,
+          clientY,
+          ctrlKey,
+          deltaX: ctrlKey ? 0 : 2 * sign,
+          deltaY: ctrlKey ? -6 * sign : sign,
+          bubbles: true,
+          cancelable: true,
+        })
+        pane.dispatchEvent(wheel)
+        require(wheel.defaultPrevented, '未攔截滾輪')
+        const t = await next()
+        gaps.push(t - last)
+        last = t
+        check()
+      }
+    } finally {
+      observer.disconnect()
+      pane.removeEventListener('uf-viewchange', moved)
+      pane.removeEventListener('uf-viewend', settled)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 160))
+    check()
+    require(zoomed && Math.abs(rect(image).width - start.width) < 1, '未完成來回縮放')
+    gaps.sort((a, b) => a - b)
+    return {
+      frames: gaps.length,
+      median: (gaps[29] + gaps[30]) / 2,
+      p95: gaps[56],
+      max: gaps[59],
+      missed60Hz: gaps.reduce((sum, d) => sum + Math.max(0, Math.round(d * 0.06) - 1), 0),
+      peak,
+      guides: lines.length,
+      rangeWrites,
+      layoutWrites,
+    }
+  }, point)
+  console.log('Inspector motion', JSON.stringify(result))
+  if (result.rangeWrites || result.layoutWrites) throw Error('手勢中改寫捲動範圍或原型版面')
+  return result
+}

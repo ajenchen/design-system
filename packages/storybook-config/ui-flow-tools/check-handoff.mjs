@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { testInspectorMotion } from './check-inspector-motion.mjs'
 import { checkFlow } from './check-flow.mjs'
 import { localPage, storyUrl } from './local-storybook.mjs'
 const { chromium } = createRequire(resolve('package.json'))('playwright')
@@ -97,7 +98,8 @@ try {
     window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (value) => window.inspectEvents.push(value))
   })
   const checked = new Set()
-  let early = 0
+  let early = 0,
+    motion
   for (const edge of data.edges) {
     if (edge.key || checked.has(edge.from)) continue
     // The first explicit pick must recover a hidden inspector. A preview
@@ -192,6 +194,8 @@ try {
     assert.equal(result.selection, tag)
     assert.deepEqual(result.viewport, [data.width, data.height])
     assert.equal(await preview.locator('[data-ds-selection]').count(), 0)
+    if (!motion || (!motion.guides && last.guides.some((g) => g.to > g.from && g.to - g.from <= 200)))
+      motion = await testInspectorMotion(img, { x, y })
     // When two separate controls are visible in one frame, hovering the
     // second must compare them without changing selection or entering it.
     const peer = data.edges.find(
@@ -226,6 +230,8 @@ try {
     await preview.locator('.uf-livebar button').first().click()
     await preview.locator('.uf-slot').waitFor({ state: 'detached' })
   }
+  if (!motion) console.log('沒有可點選的觸發點，未量測檢閱時的畫布移動')
+  else if (!motion.guides) console.log('選取範圍內沒有可見的距離線')
   if (data.specs && checked.size) {
     console.log('取景規格先於原型顯示', early, '/', checked.size)
     assert(early > 0, '未驗到首次檢閱，請檢查取景涵蓋範圍及靜態資源')
