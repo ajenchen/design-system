@@ -273,7 +273,12 @@ export function readingsOf(row, env) {
       else if (typeof row.defense?.costSeconds === 'number') cost = measured(row.defense.costSeconds, '秒(registry 粗估)', `${REGISTRY} defenses[${row.id}].costSeconds`)
       if (prefix === 'hook') {
         if (!env.preToolNames.has(name)) {
-          const reason = unmeasured(`preToolStops 只記寫入前(PreToolUse)，${name} 不在該事件的登記內`)
+          const events = [...env.hookNamesByEvent].filter(([, names]) => names.has(name)).map(([event]) => event)
+          const registration = events.length ? `登記在 ${events.join('、')}` : '沒有事件登記'
+          const stop = events.includes('Stop')
+            ? `。stops 按檢查項記錄擋下，${env.stopHooks.has(name) ? '見對應的 stop-check 列' : '這支沒有對應的 stop-check 列'}`
+            : ''
+          const reason = unmeasured(`preToolStops 只記寫入前(PreToolUse)的擋下，${name} ${registration}，這份紀錄量不到${stop}`)
           return { cost: cost ?? reason, catches: reason, falseBlocks: reason }
         }
         // 寫入前 hook:帳本有擋下帳(preToolStops),判讀(真擋 / 誤擋、去重)由 readers 包接(BL-501)—— 理由照帳本實況寫,不寫「沒有帳」
@@ -416,10 +421,12 @@ export function readInventoryInputs(root) {
   const rows = collectChecks({ gateFiles: gateFilesOf(root), ciDoc, registry, forkHooks: forkHooksOf(parseJson(need(FORK_MANIFEST))), verifySteps: verifyStepsOf(parseJson(need(TEMPLATE_PACKAGE))) })
   const ledgerRead = checkLedger({ ledger, version, stopChecks: registry?.stopChecks ?? null })
   const registrations = parseJson(need(`${DS_HOOKS_DIR}/registrations.json`))
-  const preToolNames = new Set(registeredHookNames(registrations, 'PreToolUse'))
-  if (!preToolNames.size) throw new Error('讀不到任何 PreToolUse 登記')
+  const hookNamesByEvent = new Map(Object.keys(registrations?.hooks ?? {}).map(event => [event, new Set(registeredHookNames(registrations, event))]))
+  const preToolNames = hookNamesByEvent.get('PreToolUse')
+  if (!preToolNames?.size) throw new Error('讀不到任何 PreToolUse 登記')
   const env = {
-    version, preToolNames,
+    version, preToolNames, hookNamesByEvent,
+    stopHooks: new Set(Object.values(registry?.stopChecks ?? {}).map(check => check.hook)),
     skillCosts: skillCostsOf(ledger?.merges),
     ciJobs: ciJobMinutes(ledgerText),
     machineMinutes: ciMachineMinutes(ledger),

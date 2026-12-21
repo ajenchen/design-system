@@ -1361,7 +1361,7 @@ async function runReading(page, sv, sabotage) {
 //       往那一層裡放一個沒寫字級的探針 → 繼承那一級;放一個自帶字級的探針(text-body-lg)→ 照它自己(消費者蓋得過);
 //       那一層直接裝的字(字串 / 數字)= 弱化色(text-fg-muted 的計算值)。第一行行尾有字卻沒有那一層 = 紅(BL-754 修前 MenuItem `tag` 住後綴容器的樣子)。
 // 紅:那一層字級 ≠ 表 / 沒寫字級的探針 ≠ 表 / 自帶字級的探針被蓋掉 / 直接裝的字不是弱化色 / 有字沒有那一層;
-//     快速找 md 的列(期望 12 ≠ 名字 14,分得出「同名字」與「同說明」)、直接裝字的那一層、閱讀的列不到下限 = 儀器失效。
+//     快速找 md 的列(期望 12 ≠ 名字 14,分得出「同名字」與「同說明」)、直接裝字的那一層、閱讀、大尺寸的列或合成行尾不到下限 = 儀器失效。
 // 對照組(--selftest):(t) 那一層的字級改回繼承名字(= 修前「字級同那一行」)→ 期望值 ≠ 名字的每一層紅、其餘照綠;
 //       (u) 那一層往下一律強制繼承(!important)→ 每一層紅在自帶字級被蓋掉;(v) 直接裝的字改成名字的顏色(= R2 修前)→ 直接裝字的每一層紅。
 const F_TARGETS = [
@@ -1373,47 +1373,78 @@ const F_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--row-end-positions', waitFor: ['[data-item-slot]'] },
   { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', scope: '[role="menu"]', waitFor: ['[role="menu"] [data-item-slot]'] },
 ]
-const F_MIN = { smaller: 3, direct: 2, reading: 1, combo: 1 }
-function measureLineEndFont({ sabotage, scope }) {
-  const out = []
-  const errors = []
-  const root = (scope && document.querySelector(scope)) || document.querySelector('#storybook-root') || document.body
-  const fs = (el) => parseFloat(getComputedStyle(el).fontSize)
-  // 參考值:在頁面上量 token 與 class 的計算值(不寫死數字)
-  const ref = (attrs) => { const e = document.createElement('span'); Object.assign(e, attrs); document.body.append(e); const cs = getComputedStyle(e); const v = { fs: parseFloat(cs.fontSize), color: cs.color }; e.remove(); return v }
-  const body = ref({ style: 'font-size: var(--font-body-size)' }).fs
-  const caption = ref({ style: 'font-size: var(--font-caption-size)' }).fs
-  const own = ref({ className: 'text-body-lg' }).fs
-  const muted = ref({ className: 'text-fg-muted' }).color
-  if (!(body > 0) || !(caption > 0) || caption >= body) errors.push(`token 參考值讀不到或不合理(body ${body}、caption ${caption})`)
-  if (!(own > body)) errors.push(`自帶字級探針(text-body-lg)讀到 ${own},不比 body ${body} 大 —— 分不出「照它自己」與「繼承」`)
-  if (sabotage === 'force-inherit') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] * { font-size: inherit !important; }'; document.head.append(st) }
-  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
-  const slots = [...root.querySelectorAll('[data-item-slot="label-line-end"]')].filter((s) => seen(s) && !s.parentElement.closest('[data-item-slot]'))
-  for (const slot of slots) {
-    const content = slot.closest('[data-item-text]') ?? slot.parentElement?.querySelector(':scope > [data-item-text]')
-    if (!content) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到這一列的內容欄 [data-item-text]`); continue }
-    const label = (content.textContent || '').trim().slice(0, 14)
-    const text = slot.textContent.trim()
-    // 一個行尾可以有好幾層:合成的行尾(DropdownMenuItem 的 `tag` + `badge`)字串那一段與元素那一段各一層,逐層量(必修 ①)
-    const layers = [...slot.querySelectorAll('[data-line-end-text]')].filter((l) => !l.parentElement.closest('[data-line-end-text]'))
-    if (!layers.length) { out.push({ label, text: text.slice(0, 12), hasLayer: false, hasText: !!text }); continue }
-    // (x) 打回修前:合成的行尾整段當成元素(字串那一段不弱化,顏色跟著外面)
-    if (sabotage === 'merge-fragment' && layers.length > 1) for (const l of layers) { l.classList.remove('text-fg-muted'); l.style.setProperty('color', 'inherit', 'important') }
-    for (const layer of layers) {
-      if (sabotage === 'no-layer-font') layer.style.setProperty('font-size', 'inherit', 'important')
-      const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
-      if (sabotage === 'plain-fg' && directText) layer.style.setProperty('color', getComputedStyle(content).color, 'important')
-      const labelFs = fs(content)
-      const mode = content.dataset.itemText
-      const lg = labelFs > body + 0.5
-      const expected = lg ? body : mode === 'scanning' ? caption : body
-      const probe = (cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = '字'; layer.append(e); const v = fs(e); e.remove(); return v }
-      const part = layers.length > 1 ? `[${layers.indexOf(layer) + 1}/${layers.length}]` : ''
-      out.push({ label: `${label}${part}`, text: (layer.textContent || text).trim().slice(0, 12), hasLayer: true, hasText: !!text, parts: layers.length, mode, lg, labelFs, expected, layerFs: fs(layer), plainFs: probe(''), ownFs: probe('text-body-lg'), own, directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
+// 尺寸對照表已展示 sm / md / lg 的 MenuItem tag。只納入字級段，不改放大段的範圍。
+const F_SIZE_MATRIX = { id: 'design-system-internal-menu-設計規格--size-matrix', waitFor: ['[data-line-end-text]'] }
+const F_MIN = { smaller: 3, direct: 2, reading: 1, combo: 1, lg: 1 }
+// 最少紅數:t / u / v 照舊 2;x 只在合成行尾(tag + badge)裡直接裝字的那一層動手,量測範例裡這種層的下限就是 F_MIN.combo,
+// 門檻直接引用它、不另寫數字(row 再驗必修:寫死 2 而範例只有 1 處 → --selftest 一定判量具無效)
+const FONT_CONTROLS = [
+  ['t', 'no-layer-font', '那一層的字級改回繼承名字(修前「字級同那一行」)', (b) => b.hasLayer && Math.abs(b.expected - b.labelFs) > 0.5, 2],
+  ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer, 2],
+  ['v', 'plain-fg', '直接裝的字改成名字的顏色(R2 修前)', (b) => b.hasLayer && b.directText && b.muted !== b.labelColor, 2],
+  ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && b.parts > 1 && b.directText && b.muted !== b.labelColor, F_MIN.combo],
+]
+// 每個範例只開一次。所有字級反例在同一個靜止影格同步量完，逐例還原並重測。
+// 量測失敗、樣本消失或還原後讀數變動，都不能拿後面的結果當通過。
+function measureLineEndFont({ controls, scope }) {
+  function measure(sabotage, undo) {
+    const out = []
+    const errors = []
+    const root = (scope && document.querySelector(scope)) || document.querySelector('#storybook-root') || document.body
+    const fs = (el) => parseFloat(getComputedStyle(el).fontSize)
+    // 參考值:在頁面上量 token 與 class 的計算值(不寫死數字)
+    const ref = (attrs) => { const e = document.createElement('span'); Object.assign(e, attrs); document.body.append(e); const cs = getComputedStyle(e); const v = { fs: parseFloat(cs.fontSize), color: cs.color }; e.remove(); return v }
+    const body = ref({ style: 'font-size: var(--font-body-size)' }).fs
+    const caption = ref({ style: 'font-size: var(--font-caption-size)' }).fs
+    const own = ref({ className: 'text-body-lg' }).fs
+    const muted = ref({ className: 'text-fg-muted' }).color
+    if (!(body > 0) || !(caption > 0) || caption >= body) errors.push(`token 參考值讀不到或不合理(body ${body}、caption ${caption})`)
+    if (!(own > body)) errors.push(`自帶字級探針(text-body-lg)讀到 ${own},不比 body ${body} 大 —— 分不出「照它自己」與「繼承」`)
+    if (sabotage === 'force-inherit') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] * { font-size: inherit !important; }'; document.head.append(st); undo.push(() => st.remove()) }
+    const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+    const slots = [...root.querySelectorAll('[data-item-slot="label-line-end"]')].filter((s) => seen(s) && !s.parentElement.closest('[data-item-slot]'))
+    for (const slot of slots) {
+      const content = slot.closest('[data-item-text]') ?? slot.parentElement?.querySelector(':scope > [data-item-text]')
+      if (!content) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到這一列的內容欄 [data-item-text]`); continue }
+      const label = (content.textContent || '').trim().slice(0, 14)
+      const text = slot.textContent.trim()
+      // 一個行尾可以有好幾層:合成的行尾(DropdownMenuItem 的 `tag` + `badge`)字串那一段與元素那一段各一層,逐層量(必修 ①)
+      const layers = [...slot.querySelectorAll('[data-line-end-text]')].filter((l) => !l.parentElement.closest('[data-line-end-text]'))
+      if (!layers.length) { out.push({ label, text: text.slice(0, 12), hasLayer: false, hasText: !!text }); continue }
+      if (sabotage) for (const layer of layers) {
+        for (const key of ['class', 'style']) {
+          const value = layer.getAttribute(key)
+          undo.push(() => { if (value === null) layer.removeAttribute(key); else layer.setAttribute(key, value) })
+        }
+      }
+      // (x) 打回修前:合成的行尾整段當成元素(字串那一段不弱化,顏色跟著外面)
+      if (sabotage === 'merge-fragment' && layers.length > 1) for (const l of layers) { l.classList.remove('text-fg-muted'); l.style.setProperty('color', 'inherit', 'important') }
+      for (const layer of layers) {
+        if (sabotage === 'no-layer-font') layer.style.setProperty('font-size', 'inherit', 'important')
+        const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+        if (sabotage === 'plain-fg' && directText) layer.style.setProperty('color', getComputedStyle(content).color, 'important')
+        const labelFs = fs(content)
+        const mode = content.dataset.itemText
+        const lg = labelFs > body + 0.5
+        const expected = lg ? body : mode === 'scanning' ? caption : body
+        const probe = (cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = '字'; layer.append(e); const v = fs(e); e.remove(); return v }
+        const part = layers.length > 1 ? `[${layers.indexOf(layer) + 1}/${layers.length}]` : ''
+        out.push({ label: `${label}${part}`, text: (layer.textContent || text).trim().slice(0, 12), hasLayer: true, hasText: !!text, parts: layers.length, mode, lg, labelFs, expected, layerFs: fs(layer), plainFs: probe(''), ownFs: probe('text-body-lg'), own, directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
+      }
+    }
+    return { out, errors }
+  }
+  const base = measure(null)
+  const samples = [base]
+  for (const control of controls) {
+    const undo = []
+    try { samples.push(measure(control, undo)) }
+    finally { for (const restore of undo.reverse()) restore() }
+    if (JSON.stringify(measure(null)) !== JSON.stringify(base)) {
+      throw new Error('行尾字級對照組未還原到同一份讀數 ' + control)
     }
   }
-  return { out, errors }
+  return samples
 }
 /** 判定(純函式):一個第一行行尾 */
 export function judgeLineEndFont(p, tol = 0.25) {
@@ -1435,25 +1466,41 @@ const F_JUDGE_TABLE = [
   ['DropdownMenuItem tag + badge 合成,字串那一段沒弱化(必修 ① 修前)', { hasLayer: true, parts: 2, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, directText: true, color: 'rgb(0, 0, 0)', muted: 'rgb(100, 100, 100)' }, false],
   ['DropdownMenuItem tag + badge 合成,字串那一段弱化(修後)', { hasLayer: true, parts: 2, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, directText: true, color: 'rgb(100, 100, 100)', muted: 'rgb(100, 100, 100)' }, true],
 ]
-async function runFont(page, sv, sabotage) {
-  const rows = []
-  const instrument = []
-  for (const t of F_TARGETS) {
+async function runFont(page, sv, selftest) {
+  const controls = selftest ? FONT_CONTROLS.map(([, name]) => name) : []
+  const runs = new Map([null, ...controls].map(name => [name, { rows: [], instrument: [] }]))
+  for (const t of [...F_TARGETS, F_SIZE_MATRIX]) {
     const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent('theme:light;density:md')}`
     let res
     try {
-      res = await openStory(page, url, { settleFrames: 10, notFound: sv.notFound, waitFor: ([sel]) => !!document.querySelector(sel), waitForArg: t.waitFor, probe: measureLineEndFont, probeArg: { sabotage, scope: t.scope ?? null } })
+      res = await openStory(page, url, { settleFrames: 10, notFound: sv.notFound, waitFor: ([sel]) => !!document.querySelector(sel), waitForArg: t.waitFor, probe: measureLineEndFont, probeArg: { controls, scope: t.scope ?? null } })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrument.push(`${t.id}:${error.message}`)
+      runs.get(null).instrument.push(`${t.id}:${error.message}`)
       continue
     }
-    for (const e of res.probe.errors) instrument.push(`${t.id}:${e}`)
-    for (const p of res.probe.out) { const j = judgeLineEndFont(p); rows.push({ ...p, ok: j.ok, why: j.why, label: `行尾字級「${p.label}」@ ${t.id.replace('design-system-', '')}` }) }
+    if (res.probe.length !== runs.size) throw new Error('行尾字級對照組缺少量測結果')
+    let i = 0
+    for (const { rows, instrument } of runs.values()) {
+      const sample = res.probe[i++]
+      for (const e of sample.errors) instrument.push(`${t.id}:${e}`)
+      for (const p of sample.out) { const j = judgeLineEndFont(p); rows.push({ ...p, ok: j.ok, why: j.why, label: `行尾字級「${p.label}」@ ${t.id.replace('design-system-', '')}` }) }
+    }
   }
-  const n = { smaller: rows.filter((r) => r.hasLayer && r.expected < r.labelFs - 0.5).length, direct: rows.filter((r) => r.directText).length, reading: rows.filter((r) => r.mode === 'reading').length, combo: rows.filter((r) => r.parts > 1 && r.directText).length }
-  for (const [k, min] of Object.entries(F_MIN)) if (n[k] < min) instrument.push(`行尾字級段:${{ smaller: '期望值比名字小的列(快速找 md)', direct: '直接裝字的那一層', reading: '閱讀的列', combo: '合成行尾(tag + badge)裡直接裝字的那一層' }[k]}只量到 ${n[k]} 個(下限 ${min})`)
-  return { rows, instrument, n }
+  for (const run of runs.values()) run.instrument.push(...fontCoverage(run.rows))
+  return runs
+}
+function fontCoverage(rows) {
+  const n = {
+    smaller: rows.filter((r) => r.hasLayer && !r.lg && r.expected < r.labelFs - 0.5).length,
+    direct: rows.filter((r) => r.directText).length,
+    reading: rows.filter((r) => r.mode === 'reading').length,
+    combo: rows.filter((r) => r.parts > 1 && r.directText).length,
+    lg: rows.filter((r) => r.lg && r.hasLayer && r.hasText).length,
+  }
+  const names = { smaller: '期望值比名字小的列(快速找 md)', direct: '直接裝字的那一層', reading: '閱讀的列', combo: '合成行尾(tag + badge)裡直接裝字的那一層', lg: '大尺寸(lg)的文字行尾' }
+  return Object.entries(F_MIN).filter(([k, min]) => n[k] < min)
+    .map(([k, min]) => `行尾字級段:${names[k]}只量到 ${n[k]} 個(下限 ${min})`)
 }
 
 // ══ 200% 放大段(2026-12-20,0.1.0-beta.168 BL-754 suggestion「驗 row-suffix-first-line-invariant 與 200% 放大」;row 包核對必修 ②)══
@@ -1615,7 +1662,8 @@ const hBase = await runHorizontal(page, sv, null)
 const pBase = await runPrefix(page, sv, null)
 const sBase = await runSlots(page, sv, null)
 const rBase = await runReading(page, sv, null)
-const fBase = await runFont(page, sv, null)
+const fontRuns = await runFont(page, sv, SELFTEST)
+const fBase = fontRuns.get(null)
 const zBase = await runZoom(page, sv, null)
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows, lineEndFont: fBase.rows, zoom200: zBase.rows }, null, 1))
 if (SELFTEST) {
@@ -1809,18 +1857,15 @@ if (SELFTEST) {
   }
 }
 if (SELFTEST) {
-  // 行尾字級段:前提 = 未破壞的頁面全綠;三個對照組各自讓指定的那幾層紅、其餘照綠
+  // 行尾字級段:前提 = 未破壞的頁面全綠;各對照組讓指定的那幾層紅、其餘照綠
+  // 同一批實測結果拿掉 lg 組，應只報 lg 樣本不足。完整結果的各組下限已由 fBase.instrument 核對。
+  const missingLg = fontCoverage(fBase.rows.filter((r) => !r.lg))
+  if (missingLg.length === 1 && missingLg[0].includes('(lg)')) console.log(`✓ 對照組 (BL-788):拿掉 lg 行尾 → ${missingLg[0]}`)
+  else problems.push(`拿掉 lg 行尾沒有單獨觸發大尺寸下限：${missingLg.join(' / ')}`)
   const fBaseBad = fBase.rows.filter((r) => !r.ok)
   if (fBaseBad.length) problems.push(`前提不成立(行尾字級段):未破壞的頁面就有 ${fBaseBad.length} 處不符(${fBaseBad[0].label}:${fBaseBad[0].why})`)
-  // 最少紅數:t / u / v 照舊 2;x 只在合成行尾(tag + badge)裡直接裝字的那一層動手,量測範例裡這種層的下限就是 F_MIN.combo,
-  // 門檻直接引用它、不另寫數字(row 再驗必修:寫死 2 而範例只有 1 處 → --selftest 一定判量具無效)
-  for (const [tag, sabotage, name, wantRed, minRed] of [
-    ['t', 'no-layer-font', '那一層的字級改回繼承名字(修前「字級同那一行」)', (b) => b.hasLayer && Math.abs(b.expected - b.labelFs) > 0.5, 2],
-    ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer, 2],
-    ['v', 'plain-fg', '直接裝的字改成名字的顏色(R2 修前)', (b) => b.hasLayer && b.directText && b.muted !== b.labelColor, 2],
-    ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && b.parts > 1 && b.directText && b.muted !== b.labelColor, F_MIN.combo],
-  ]) {
-    const run = await runFont(page, sv, sabotage)
+  for (const [tag, sabotage, name, wantRed, minRed] of FONT_CONTROLS) {
+    const run = fontRuns.get(sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
     const sameRows = run.rows.length === fBase.rows.length && run.rows.every((r, i) => r.label === fBase.rows[i].label)
     const off = run.rows.filter((r, i) => (wantRed(fBase.rows[i]) ? r.ok : !r.ok))

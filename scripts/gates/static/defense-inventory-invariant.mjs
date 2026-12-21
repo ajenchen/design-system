@@ -134,8 +134,19 @@ function selftest() {
   check('hook 這一版沒被記到 → 理由寫「沒觀察到擋下 ≠ 量到 0」', ['catches', 'falseBlocks'].every((f) => read12b[f]?.unmeasured?.includes(`preToolStops 沒有 ${hookKey}`) && read12b[f].unmeasured.includes('≠ 量到 0')), JSON.stringify(read12b.catches))
   const read12c = readingsOf(hookRow, { ...env, preToolStops: null })
   check('帳本這一版沒有 preToolStops → 理由照實寫沒有那一欄', ['catches', 'falseBlocks'].every((f) => read12c[f]?.unmeasured?.includes('沒有任何一筆帶 preToolStops')), JSON.stringify(read12c.catches))
-  const post = rows.find(r => r.id.startsWith('hook:') && !env.preToolNames.has(r.id.slice(5)))
-  check('寫入後等其他事件不歸帳到 PreToolUse', readingsOf(post, env).catches.unmeasured.includes('不在該事件'))
+  // 即使帳本殘留同名舊紀錄，也只能按目前的事件歸屬判讀。
+  for (const [event, names] of env.hookNamesByEvent) {
+    if (event === 'PreToolUse') continue
+    const other = [...names].filter(name => !env.preToolNames.has(name))
+    if (!other.length) continue
+    check(`${event} 只指向適用的紀錄，不套用寫入前擋下數`, other.every(name => {
+      const preToolStops = new Map([[name, pts.get(hookKey)]])
+      const read = readingsOf({ kind: 'defense', id: 'hook:' + name }, { ...env, preToolStops })
+      return [read.catches, read.falseBlocks].every(({ unmeasured: reason }) =>
+        reason?.split(/[\s、，]/).includes(event) && reason.includes('量不到') && !reason.includes('記了擋下') &&
+        (event !== 'Stop' || (reason.includes('stops') && reason.includes('stop-check') && reason.includes('見對應') === env.stopHooks.has(name))))
+    }))
+  }
   const run = { skill: 'sample', at: '2026-12-01T00:00:00Z', seconds: 5, fresh: 23 }
   const skillCosts = skillCostsOf([{ skills: [run] }, { skills: [{ ...run, seconds: 10 }, { ...run, at: '2026-12-02T00:00:00Z', seconds: 20 }] }])
   const skill = { kind: 'defense', id: 'skill:sample', defense: { costSeconds: 99 } }

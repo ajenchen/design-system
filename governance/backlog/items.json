@@ -34031,7 +34031,7 @@
       "id": "BL-788",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "rootCause": "row-suffix-font-gate-no-lg-sample-floor",
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7] 核對範例或實作漏測的操作、鍵盤和無障礙情境，補實證缺口。",
@@ -34042,9 +34042,11 @@
       "title": "字級閘 row-suffix-first-line-invariant 的行尾字級段沒有大尺寸(lg)那一種的最少樣本數:F_MIN 只管快速找 / 閱讀與合成行尾,範例拿掉 lg 的列時這一段照樣綠(tag + badge 那一格已在 0.1.0-beta.168 核對必修 ① 補上)",
       "suggestion": "F_MIN 加 lg(大尺寸的列至少 1 處),儀器失效訊息寫明是哪一種沒量到;兩面對照:探針拿掉 lg 那一組 → 紅、還原 → 綠",
       "evidence": [
-        "2026-12-20 0.1.0-beta.168 row 包規格核對(N/row/row-review.md 第五節 BL-788);2026-12-20 6e80c3cba 已補 tag + badge 那一格(F_MIN combo、判定表 w 兩列、對照組 x),這一條只剩 lg 樣本數"
+        "2026-12-20 0.1.0-beta.168 row 包規格核對(N/row/row-review.md 第五節 BL-788);2026-12-20 6e80c3cba 已補 tag + badge 那一格(F_MIN combo、判定表 w 兩列、對照組 x),這一條只剩 lg 樣本數",
+        "2026-12-21 beta.168 本機候選驗證。scripts/gates/browser/row-suffix-first-line-invariant.mjs 字級段實測 5 個範例共 24 處。移除 lg 只報大尺寸缺樣，四組反例分別抓出 17、24、7、1 處。逐例重開與逐例還原的兩輪結果逐欄一致，還原失敗會中止。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "0646a1282",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-789",
@@ -34149,7 +34151,7 @@
       "id": "BL-792",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "defense-inventory-misfamilied-checks",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7] 核對檢查盤點、共用資料與實測成本，補實證缺口。",
@@ -34160,15 +34162,17 @@
       "title": "全部檢查盤點表(scripts/data/defense-inventory.json)有 3 道明顯歸錯族:storybook-third-party-notices-invariant 驗的是散布出去的 Storybook 附第三方授權聲明、卻歸在 ui-render;validate-knowledge-prune-run 驗一輪 /knowledge-prune 有沒有照 SKILL.md 走完、卻歸在 backlog-flow;run-nightly-harness-for-changes 是 ci-job verify-nightly-harness-for-changes(歸 nightly)跑的那支、卻歸在 gov-reach",
       "suggestion": "三道各移到 release-install / prune / nightly;同時改寫 nightly 族的 why「只在排程跑的 workflow 與 PR 上依改動挑夜間 harness 的那一步」(排程 workflow 有幾支歸在別族,兩邊要對上:改寫 why 或改歸族),再判一次 hook:check_storybook_addon_packaging.sh 該不該留在 write-time-design(它管打包,不是設計規則)。BL-279 第二段逐族判時可以在同一個 PR 一併結掉",
       "evidence": [
-        "2026-12-20 checks1 規格核對(notes/b168/checks1/checks1-review.md 第 2 節,抽 22 道):scripts/gates/browser/storybook-third-party-notices-invariant.mjs:2 宣告實作 third-party-licenses.md「打包了哪個第三方套件的程式,就要隨產物附上那個套件的授權聲明」;scripts/gates/static/validate-knowledge-prune-run.mjs:5「一輪 /knowledge-prune 真的照 SKILL.md 走完」;defense-inventory.json 現況 ci-job:verify-nightly-harness-for-changes → nightly、gate:…/run-nightly-harness-for-changes.mjs → gov-reach(checks1 實作者在 e355d12f8 合回後重讀確認)"
+        "2026-12-20 checks1 規格核對(notes/b168/checks1/checks1-review.md 第 2 節,抽 22 道):scripts/gates/browser/storybook-third-party-notices-invariant.mjs:2 宣告實作 third-party-licenses.md「打包了哪個第三方套件的程式,就要隨產物附上那個套件的授權聲明」;scripts/gates/static/validate-knowledge-prune-run.mjs:5「一輪 /knowledge-prune 真的照 SKILL.md 走完」;defense-inventory.json 現況 ci-job:verify-nightly-harness-for-changes → nightly、gate:…/run-nightly-harness-for-changes.mjs → gov-reach(checks1 實作者在 e355d12f8 合回後重讀確認)",
+        "2026-12-21 beta.168 本機候選驗證。fb33dc85b 已修正 scripts/data/defense-inventory.json。逐項核對 Storybook notices 及 addon 打包歸 release-install、知識精簡歸 prune、PR 夜間檢查選取歸 nightly。回填原分類的四個反例都能辨出。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "0646a1282",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-793",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "defense-inventory-cost-reads-estimates-over-records",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7] 核對檢查盤點、共用資料與實測成本，補實證缺口。",
@@ -34179,9 +34183,11 @@
       "title": "全部檢查盤點表的花費讀數沒讀既有的實測紀錄:技能讀的是 registry costSeconds 粗估,帳本 skills 已有實測(合回後讀到 ensure-canonical 6 次、governance-health 2 次、canonical-reviewer 1 次);閘沒讀 check-placement 的本機實測秒數;DS hook 的毫秒數是 eng32c 拿出貨版在產品語料上量的,單位沒寫出這一點",
       "suggestion": "scripts/lib/defense-inventory.mjs readingsOf:技能優先讀合回點帳本 skills(token / 秒),沒有才退回 registry 粗估並寫明;閘接 scripts/lib/check-placement.mjs measurementsOf 的本機秒數(現在 local 0 筆、blind = local,接了也還是量不到,要等本機收據記秒數);hook 毫秒的 unit 寫明「出貨版、產品語料(consumer-uiux-coverage.json costs.hooksMeasured)」;寫入前 hook 的被擋 token(preToolStops.fresh)等 BL-501 讀者與去重落地後再讀",
       "evidence": [
-        "2026-12-20 checks1 規格核對(notes/b168/checks1/checks1-review.md 第 3 節、第 5 節 BL-793):skill:design-system-audit 花費 = registry costSeconds 14400;checks1 實作者在 e355d12f8 合回後重讀:ledger.json merges[].skills 有 ensure-canonical 6 筆、governance-health 2 筆、canonical-reviewer 1 筆;check-placement.mjs measurementsOf(ledger.merges) 回 local 0 筆、blind [\"local\"];consumer-uiux-coverage.json costs.hooksMeasured.how 寫的是對 apps/template/src/App.tsx 寫入一次、產品版語料"
+        "2026-12-20 checks1 規格核對(notes/b168/checks1/checks1-review.md 第 3 節、第 5 節 BL-793):skill:design-system-audit 花費 = registry costSeconds 14400;checks1 實作者在 e355d12f8 合回後重讀:ledger.json merges[].skills 有 ensure-canonical 6 筆、governance-health 2 筆、canonical-reviewer 1 筆;check-placement.mjs measurementsOf(ledger.merges) 回 local 0 筆、blind [\"local\"];consumer-uiux-coverage.json costs.hooksMeasured.how 寫的是對 apps/template/src/App.tsx 寫入一次、產品版語料",
+        "2026-12-21 beta.168 本機候選驗證。fb33dc85b 的 scripts/lib/defense-inventory.mjs 已讀取實測。三種技能 9 筆去重後 8 筆，缺資料才用粗估。實際本機紀錄 0 筆，代入 9 秒的測試紀錄可讀到步驟秒數。21 筆 Hook 花費有產品語料與出貨版來源。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "0646a1282",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-794",
@@ -34206,7 +34212,7 @@
       "id": "BL-795",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "defense-inventory-non-pretool-hooks-read-as-unobserved",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7] 核對檢查盤點、共用資料與實測成本，補實證缺口。",
@@ -34217,9 +34223,11 @@
       "title": "全部檢查盤點表把 registry hook: 53 列全當寫入前 hook:另 24 支不是寫入前 hook(寫入後 16、結束前 4、送出訊息時 3、開場 1),帳本 preToolStops 只記寫入前(PreToolUse)hook 的擋下、看不到它們(agent-token-readback.mjs:304、:343),理由卻和寫入前沒被記到的 26 支同一句「沒觀察到擋下」;結束前 hook(例 stop_self_audit.sh)的擋下其實記在 stops(表上的 stop-check 列),沒指過去;selftest 第 12 格拿寫入後 hook(auto_regen_ds_barrel)當寫入前 hook 的樣本",
       "suggestion": "scripts/lib/defense-inventory.mjs readingsOf 的 hook 分支先判這支有沒有登記在 PreToolUse,直接用 agent-token-readback.mjs 的 preToolHookCatalog(SSOT,不另寫一份):沒登記在 PreToolUse 的寫「preToolStops 只記寫入前(PreToolUse)hook 的擋下,這支登記在 <事件>,這本帳看不到(量不到,不是沒擋)」;結束前 hook 再補一句「擋下記在 stops,看表上的 stop-check 列」。defense-inventory-invariant.mjs selftest 第 12 格的樣本改挑一支 PreToolUse hook,並加一格「非 PreToolUse 的 hook → 寫看不到」",
       "evidence": [
-        "2026-12-20 checks1 修正再驗(tmp/work-2026-11-25-backup/notes/b168/checks1/checks1-b-review.md 第 2、3 節;副本 HEAD 77589c1e6):hooks/registrations.json 逐支對過,registry hook: 53 列裡 PreToolUse 29 支、其餘 24 支(寫入後 16、結束前 4、送出訊息時 3、開場 1);agent-token-readback.mjs:304 PRETOOL_BLOCK_RE 只認 PreToolUse: 開頭的擋下、:343 hook 名單只收 PreToolUse;defense-inventory-invariant.mjs --json 的 hook 53 列裡 3 列「記了擋下」、50 列「沒觀察到擋下」;hook:stop_self_audit.sh 掛 14 條 stopChecks、擋下記在 stops(例 M13 真擋 41 次),該列卻寫 preToolStops 沒有 stop_self_audit;defense-inventory-invariant.mjs:119 selftest 第 12 格的樣本 auto_regen_ds_barrel 是寫入後 hook"
+        "2026-12-20 checks1 修正再驗(tmp/work-2026-11-25-backup/notes/b168/checks1/checks1-b-review.md 第 2、3 節;副本 HEAD 77589c1e6):hooks/registrations.json 逐支對過,registry hook: 53 列裡 PreToolUse 29 支、其餘 24 支(寫入後 16、結束前 4、送出訊息時 3、開場 1);agent-token-readback.mjs:304 PRETOOL_BLOCK_RE 只認 PreToolUse: 開頭的擋下、:343 hook 名單只收 PreToolUse;defense-inventory-invariant.mjs --json 的 hook 53 列裡 3 列「記了擋下」、50 列「沒觀察到擋下」;hook:stop_self_audit.sh 掛 14 條 stopChecks、擋下記在 stops(例 M13 真擋 41 次),該列卻寫 preToolStops 沒有 stop_self_audit;defense-inventory-invariant.mjs:119 selftest 第 12 格的樣本 auto_regen_ds_barrel 是寫入後 hook",
+        "2026-12-21 beta.168 本機候選驗證。scripts/gates/static/defense-inventory-invariant.mjs --selftest 通過 38 格。--json 對照 529 列，24 支未登記在 PreToolUse 的 Hook 註明實際事件，Stop 依登記指向對應紀錄，其餘 505 列相同。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "0646a1282",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-796",
