@@ -671,7 +671,7 @@ BUTTON = re.compile(r"^(?:(?:DS\.|LOCAL_)?(?:[A-Z][A-Za-z0-9]*)?Button(?:Group)?
 WRAPPER = re.compile(r"^(?:DS\.)?(?:Tooltip|InfoTooltip|HoverCard|Popover|DropdownMenu|[A-Za-z]*Trigger)$")
 ACTION_IN = re.compile(r"<(?:(?:DS\.|LOCAL_)?(?:[A-Z][A-Za-z0-9]*)?Button(?:Group)?|button|(?:DS\.)?SegmentedControl)(?![A-Za-z0-9_])")
 FILLER = re.compile(r"(?:\s+|\{/\*.*?\*/\}|\{\s*(?:'\s*'|\"\s*\")\s*\})", re.S)
-MARKER = re.compile(r"@separator-geometry-ok:([^\n]*)")
+MARKER = re.compile(r"@separator-geometry-ok:([^\n]*?)(?=\*/|\n|$)")
 NAME = r"((?:DS\.)?[A-Za-z_][A-Za-z0-9_.]*)"
 
 
@@ -781,7 +781,7 @@ def outer_bounds(start, end):
 
 def covered(start):
     for m in MARKER.finditer(src, 0, start):
-        reason = m.group(1).replace("*/}", "").strip()
+        reason = m.group(1).strip()
         if reason and "<" not in src[m.end():start]:
             return True
     return False

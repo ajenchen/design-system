@@ -423,6 +423,16 @@ run_hook "$PROD_TSX" 'export const T = () => (
 )'
 expect_block "36d. C17 標記與線之間隔了標籤 → BLOCK" "旁邊是按鈕"
 
+# 36e–g. JSX 註解結尾就是理由的邊界，即使整列寫在同一行。
+run_hook "$PROD_TSX" 'export const T = () => <><Button>A</Button>{/* @separator-geometry-ok: 舊工具列 */}<Separator orientation="vertical" /><Button>B</Button><Separator orientation="vertical" /></>'
+expect_block "36e. C17 同行第二條未標記 → BLOCK" "旁邊是按鈕"
+
+run_hook "$PROD_TSX" 'export const T = () => <><Button>A</Button>{/* @separator-geometry-ok: 舊工具列，待改 <ButtonDivider /> */}<Separator orientation="vertical" /><Button>B</Button></>'
+expect_silent "36f. C17 同行標記的理由含標籤範例 → silent"
+
+run_hook "$PROD_TSX" 'export const T = () => <>{/* @separator-geometry-ok: 舊工具列 */}<Button>A</Button><Separator orientation="vertical" /><Button>B</Button></>'
+expect_block "36g. C17 同行中間有按鈕 → BLOCK" "旁邊是按鈕"
+
 # 37. C20 POSITIVE:手刻 underline 連結字 → BLOCK
 run_hook "$PROD_TSX" 'export const D = () => <span className="text-primary underline">upload</span>'
 expect_block "37. C20 裸 underline 連結 → BLOCK"
