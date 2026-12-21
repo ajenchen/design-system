@@ -64,7 +64,7 @@ if [ -L "$FILE_PATH" ] || [ ! -f "$FILE_PATH" ] || [ ! -r "$FILE_PATH" ]; then
 fi
 VIOLATIONS=""
 
-# ── 1. consumer code quality(原範圍 apps/*/src 的 js/ts/jsx/tsx;以下到「1 結束」一格未改)──
+# ── 1. consumer code quality(原範圍 apps/*/src 的 js/ts/jsx/tsx;含登記過的共用層)──
 if [ "$QUALITY" = 1 ]; then
 # Remove comments before structural signatures. Escape markers are checked against the original.
 BODY=$(perl -0777 -pe 's{\{/\*.*?\*/\}}{}gs; s{/\*.*?\*/}{}gs; s{^[ \t]*//.*$}{}gm' "$FILE_PATH" 2>/dev/null) \
@@ -239,9 +239,11 @@ fi
 #   - 多 mode demo 檔(primary-header + primary-sidebar 字面並存)skip → 跨 story 誤攔防護,歸 product-ui-audit;
 #   - BODY 已 strip 註解(WM 修復檔 SidebarHeader 註解即含「帳號入口」字樣);local 同名元件不中和 —
 #     duplicate 語義違規與 primitive 來源無關。
-ACCOUNT_DUP=$(printf '%s' "$BODY" | python3 -c '
-import re, sys
-content = sys.stdin.read()
+# 帳號及雙欄共用一次 Python，仍逐檔驗證執行結果。兩者的註解處理不同，不能共用遮罩。
+# Bash 變數不含 NUL，以它分隔兩份原輸入。保留原本 here-string 給第二份的結尾換行。
+STRUCTURE=$(printf '%s\0%s\n' "$BODY" "$CODE_MASKED" | ORIG_PATH="$FILE_PATH" python3 -c '
+import bisect, os, re, sys
+content, masked = sys.stdin.read().split("\0")
 account = re.compile(r"[Aa]ccount|[Ll]og\s?-?[Oo]ut|LogOut|[Ss]ign\s?-?[Oo]ut|SignOut|登出|個人資料|帳號")
 headers = re.findall(r"<SidebarHeader\b[^>]*>.*?</SidebarHeader>", content, re.DOTALL)
 footers = re.findall(r"<SidebarFooter\b[^>]*>.*?</SidebarFooter>", content, re.DOTALL)
@@ -253,13 +255,7 @@ header_account = any(
     for b in headers)
 footer_user = any(re.search(r"<(Avatar|ItemAvatar|AccountMenu)\b", b) for b in footers)
 multi_mode = ("primary-header" in content) and ("primary-sidebar" in content)
-if header_account and footer_user and not multi_mode:
-    print("DUP")
-' 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer quality account-entry scanner failed'
-if [ "$ACCOUNT_DUP" = "DUP" ] && ! has_rationale '@account-entry-allow'; then
-  add_violation 'duplicate account entry: SidebarHeader account menu + SidebarFooter user area coexist; app-shell.spec.md 帳號入口只能出現一次(primary-sidebar → SidebarFooter / primary-header → globalHeader 右);escape @account-entry-allow: <rationale>'
-fi
+print("DUP:" if header_account and footer_user and not multi_mode else "OK:", end="")
 
 # 寫死各占一半的左右兩塊(2026-12-19 BL-724;columns.spec.md「禁止事項」「機械強制」):兩塊並排用 <Columns>,看那一區自己的寬,
 # 放不下(每塊 < 240)就上下排。擋兩種寫法(遮掉註解後判,豁免標記對原文判):
@@ -270,9 +266,6 @@ fi
 #       父子靠開 / 關標籤配對(不跨 .map 回呼推算執行期的筆數:回呼裡只寫一個 w-1/2 元素不判 —— 認不出會有幾筆)。
 # 豁免:那一行或上一行(B 另認父元素那一行與它上一行)寫 `@columns-allow: <至少 8 個字的理由>`。
 # 零誤判界線:DS apps/template/src 實測 0 筆(2026-12-19);錨例 = 下游通知規則卡片(BL-724 evidence[0])兩個 w-1/2 → 擋。
-HALVES=$(ORIG_PATH="$FILE_PATH" python3 -c '
-import bisect, os, re, sys
-masked = sys.stdin.read()
 with open(os.environ["ORIG_PATH"], encoding="utf-8", errors="replace") as fh:
     orig = fh.read().split("\n")
 allow = re.compile(r"@columns-allow:\s*(?!\*/)\S.{7,}")
@@ -282,6 +275,9 @@ def allowed(lines):
     return any(0 <= j < len(orig) and allow.search(orig[j]) for i in lines for j in (i, i - 1))
 half = re.compile(r"(?<![\w:/\[\]!-])!?(?:w|basis)-1/2(?![\w/-])")
 two = re.compile(r"(?<![\w:/\[\]!-])!?grid-cols-(?:2|\[(?:1fr_1fr|repeat\(2,[^\]\s\"\x27`]*\)|minmax\(0,1fr\)_minmax\(0,1fr\))\])(?![\w\[-])")
+# 先用命中規則本身確認有候選，才建立 JSX 父子關係、回查同區塊與逐行豁免。
+if not half.search(masked) and not two.search(masked):
+    sys.exit(0)
 prefixed = re.compile(r"[\w\]\)]:!?grid-cols-")
 n = len(masked)
 def skip_string(i):
@@ -351,8 +347,15 @@ for m in two.finditer(masked):
     if allowed([line_of(m.start())]): continue
     hits.append("L%d %s 沒有窄寬退路" % (line_of(m.start()) + 1, m.group(0)))
 print(" | ".join(hits[:5]))
-' <<< "$CODE_MASKED" 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer quality side-by-side halves scanner failed'
+' 2>/dev/null) \
+  || governance_hook_integrity_fail 'consumer quality account/columns scanner failed'
+case "$STRUCTURE" in
+  DUP:*|OK:*) ACCOUNT_DUP=${STRUCTURE%%:*}; HALVES=${STRUCTURE#*:} ;;
+  *) governance_hook_integrity_fail 'consumer quality account/columns scanner returned invalid output' ;;
+esac
+if [ "$ACCOUNT_DUP" = "DUP" ] && ! has_rationale '@account-entry-allow'; then
+  add_violation 'duplicate account entry: SidebarHeader account menu + SidebarFooter user area coexist; app-shell.spec.md 帳號入口只能出現一次(primary-sidebar → SidebarFooter / primary-header → globalHeader 右);escape @account-entry-allow: <rationale>'
+fi
 if [ -n "$HALVES" ]; then
   add_violation "hard-coded side-by-side halves (${HALVES}): blocks fixed at w-1/2 / basis-1/2, or grid-cols-2 without a narrow fallback, get squeezed below 240px when their region narrows; use <Columns> — it stacks the two blocks when the region is narrower than 2 × 240 + --layout-space-loose(columns.spec.md「版面規則」;真有理由:那一行或上一行寫 // @columns-allow: <至少 8 個字的理由>)"
 fi

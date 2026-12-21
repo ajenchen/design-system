@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "e339b43a3c74a1517b3afb54971363ba279c7d147d6bb5f2ee226e29c169d6ee",
+      "sha256": "747542fad6c8c2267e2e81a9cac10f59d39d760722927bb3e9bb22023b2b9480",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_ds_removed_names.sh",
-      "sha256": "f117792af0555fcd3679af2162160972b283019aeed32ec9bb1a0d15fb60b179",
+      "sha256": "dbfa133ae11fc5fb83d35237aaba32d0c1b7b405284648bdc23e25358cb02d4e",
       "source": "lib/_ds_removed_names.sh",
       "classification": "HELPER",
       "destination": null

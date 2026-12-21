@@ -62,6 +62,11 @@ printf '.a { border-radius: var(--radius-xs); }\n' > "$PROJECT/packages/design-s
 mkdir -p "$PROJECT/apps/demo/node_modules/x/src"
 printf '.a { border-radius: var(--radius-xs); }\n' > "$PROJECT/apps/demo/node_modules/x/src/y.css"; expect 0 node-modules-excluded "$PROJECT/apps/demo/node_modules/x/src/y.css"
 
+# 無候選也必須驗證整份檔案；同名片段仍按原邊界判定。
+printf '.x { color: var(--radius-xs-extended); }\n' > "$CSS"; expect 0 longer-token "$CSS"
+printf '\377' > "$CSS"; expect 70 unreadable-utf8-without-a-name "$CSS"
+printf '請看 `@qijenchen/design-system/hooks/use-is-narrow-viewport`。\n' > "$DOC"; expect 2 removed-subpath-in-doc "$DOC"
+
 # DS 作者 repo:文件寫歷史是正常的,只查程式
 printf '{}\n' > "$PROJECT/packages/design-system/ds-changes.json"
 printf '選單高度原本是 `--menu-max-height`。\n' > "$DOC"; expect 0 ds-author-docs-skipped "$DOC"
@@ -72,8 +77,18 @@ rm "$PROJECT/packages/design-system/ds-changes.json"
 CORPUS="$TMP/corpus"
 mkdir -p "$CORPUS/packages/design-system/tools/changes"
 cp "$REPO_ROOT/packages/design-system/tools/changes/ledger.mjs" "$CORPUS/packages/design-system/tools/changes/ledger.mjs"
+printf '.a { color: currentColor; }\n' > "$CSS"
 printf '{"releases":' > "$CORPUS/packages/design-system/ds-changes.json"
 GOVERNANCE_CORPUS_ROOT="$CORPUS" expect 70 invalid-ledger "$CSS"
+# 即使清單可解析、原文沒有該字串，未知類別仍是損壞的輸入。
+(
+  source "$(dirname "$HOOK")/lib/_ds_removed_names.sh" || exit 1
+  governance_ds_removed_names_document() { printf '%s' '{"schemaVersion":1,"names":[{"kind":"unknown","name":"unused"}]}'; }
+  PYTHONOPTIMIZE=1 governance_ds_removed_names_scan "$CSS" code "$CORPUS" 2>"$TMP/invalid-list.err"
+  rc=$?
+  [ "$rc" -eq 70 ] && grep -qF 'removed-names list is invalid' "$TMP/invalid-list.err"
+) || { echo 'FAIL invalid name without a literal match'; exit 1; }
+PASS=$((PASS + 1))
 rm "$CORPUS/packages/design-system/ds-changes.json"
 GOVERNANCE_CORPUS_ROOT="$CORPUS" expect 70 missing-ledger "$CSS"
 printf '{' | bash "$HOOK" >/dev/null 2>&1 && { echo 'FAIL malformed-input: expected non-zero'; exit 1; } || true

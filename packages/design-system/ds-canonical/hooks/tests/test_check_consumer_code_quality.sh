@@ -17,7 +17,7 @@ mkdir -p "$(dirname "$FILE")"
 payload() { jq -nc --arg p "$FILE" '{hook_event_name:"PostToolUse",tool_name:"Write",tool_input:{file_path:$p}}'; }
 expect() {
   local want="$1" label="$2"
-  set +e; payload | bash "$HOOK" >/dev/null 2>&1; local got=$?; set -e
+  set +e; payload | bash "$HOOK" >/dev/null 2>"$TMP/last.stderr"; local got=$?; set -e
   [ "$got" -eq "$want" ] || { echo "FAIL $label: expected $want got $got"; exit 1; }
 }
 
@@ -46,6 +46,11 @@ printf 'const onOverlay = useSidebarSurface() === "overlay"\n<AppShell layout="p
 ACCT_HEADER_MENU='<SidebarHeader><DropdownMenu><DropdownMenuTrigger asChild><button aria-label="Open account menu"><Avatar alt="Me" size={24} /></button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Logout</DropdownMenuItem></DropdownMenuContent></DropdownMenu></SidebarHeader>'
 ACCT_FOOTER_USER='<SidebarFooter><SidebarMenu><SidebarMenuItem><ItemAvatar alt="Me" /></SidebarMenuItem></SidebarMenu></SidebarFooter>'
 printf '<Sidebar>%s%s</Sidebar>\n' "$ACCT_HEADER_MENU" "$ACCT_FOOTER_USER" > "$FILE"; expect 2 account-entry-dup
+# 同一份輸入需要同時保留兩項診斷；雙欄按原始行號判，帳號檢查按移除註解後的結構判。
+printf '/*\n */\n<Sidebar>%s<SidebarHeader><AccountMenu /></SidebarHeader></Sidebar>\n<div className="grid-cols-2" />\n' "$ACCT_FOOTER_USER" > "$FILE"
+expect 2 combined-account-and-columns
+grep -qF 'duplicate account entry' "$TMP/last.stderr" && grep -qF 'L4 grid-cols-2' "$TMP/last.stderr" \
+  || { echo "FAIL combined account and columns diagnostics"; exit 1; }
 printf '<Sidebar><SidebarHeader><WorkspaceBrand /></SidebarHeader>%s</Sidebar>\n' "$ACCT_FOOTER_USER" > "$FILE"; expect 0 account-entry-footer-only
 printf '<Sidebar><SidebarHeader><WorkspaceBrand /><div className="flex-1" /><AccountMenu /></SidebarHeader><SidebarContent /></Sidebar>\n' > "$FILE"; expect 0 account-entry-overlay-mirror
 printf '<Sidebar><SidebarHeader><DropdownMenu><DropdownMenuTrigger asChild><button aria-label="Switch workspace"><Avatar alt="Acme" /></button></DropdownMenuTrigger></DropdownMenu></SidebarHeader>%s</Sidebar>\n' "$ACCT_FOOTER_USER" > "$FILE"; expect 0 account-entry-workspace-switcher
@@ -102,7 +107,7 @@ printf 'export const clean = true\n' > "$FILE"
 bad_registry="$TMP/bad/packages/design-system/src/tokens/utility-registry.json"
 mkdir -p "$(dirname "$bad_registry")" "$TMP/bin"
 jq '.shadcn_alias.block.color_alias += ["invalid.*"]' "$REGISTRY" > "$bad_registry"
-expect_alias_failure() {
+expect_quality_failure() {
   local reason="$1" got
   shift
   set +e
@@ -110,16 +115,26 @@ expect_alias_failure() {
   got=$?
   set -e
   [ "$got" -eq 70 ] && [ ! -s "$TMP/failure.out" ] && grep -Fxq "GOVERNANCE_INTEGRITY: consumer quality $reason" "$TMP/failure.err" \
-    || { echo "FAIL alias integrity: $reason"; exit 1; }
+    || { echo "FAIL quality integrity: $reason"; exit 1; }
 }
-expect_alias_failure 'canonical alias registry is unsafe' GOVERNANCE_CORPUS_ROOT="$TMP/bad"
+expect_quality_failure 'canonical alias registry is unsafe' GOVERNANCE_CORPUS_ROOT="$TMP/bad"
+# 沒有命中也必須能執行結構分析，異常退出與空回覆都不能當成功。
+cat > "$TMP/bin/python3" <<'PROBE'
+#!/usr/bin/env bash
+if [ "$1" = -c ]; then exit "$SCAN_RC"; fi
+exec "$REAL_PYTHON" "$@"
+PROBE
+chmod +x "$TMP/bin/python3"
+expect_quality_failure 'account/columns scanner failed' REAL_PYTHON="$(command -v python3)" SCAN_RC=1 PATH="$TMP/bin:$PATH"
+expect_quality_failure 'account/columns scanner returned invalid output' REAL_PYTHON="$(command -v python3)" SCAN_RC=0 PATH="$TMP/bin:$PATH"
+rm "$TMP/bin/python3"
 cat > "$TMP/bin/grep" <<'PROBE'
 #!/usr/bin/env bash
 if [ "$1" = -Fq ] && [ "$2" = -- ]; then exit 2; fi
 exec "$REAL_GREP" "$@"
 PROBE
 chmod +x "$TMP/bin/grep"
-expect_alias_failure 'alias prefilter failed' REAL_GREP="$(command -v grep)" PATH="$TMP/bin:$PATH"
+expect_quality_failure 'alias prefilter failed' REAL_GREP="$(command -v grep)" PATH="$TMP/bin:$PATH"
 
 # A consumer can own and mutate its installed package tree. That tree must never shadow the
 # runner-authenticated registry selected before hook execution.
