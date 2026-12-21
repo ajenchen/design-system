@@ -402,6 +402,15 @@
       "allowedAssumptions": []
     },
     {
+      "name": "ui-flow",
+      "sourceWorkflow": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md",
+      "classification": "provider-neutral",
+      "projection": "provider-copy",
+      "description": "Turn a working prototype into an interactive Storybook flow with inspectable screens and verified transitions.",
+      "declaredIdentifiers": [],
+      "allowedAssumptions": []
+    },
+    {
       "name": "ux-audit",
       "sourceWorkflow": "packages/design-system/ds-canonical/skills/ux-audit/SKILL.md",
       "classification": "provider-neutral",

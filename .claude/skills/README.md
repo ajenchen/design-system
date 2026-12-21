@@ -10,7 +10,7 @@
 
 **核心特徵**:只在相關或 user invoke 時載入(不佔每 session context)；採 Agent Skills 共用形式，並投影到所有已認證 provider surface。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨時才設 user checkpoint；純工程／治理決策依 shared governance 的 Engineering Decision Policy 與 Standing Authorization 自動收斂，純讀、deterministic 的 one-shot 檢查可無 checkpoint。
 
-## 當前居民(28 skills,2026-12-15 update)
+## 當前居民(29 skills,2026-12-20 update)
 
 **Audit / Quality(5)**:
 | Skill | Invoke 時機 | Scope |
@@ -25,9 +25,10 @@
 | `performance-audit/` | 「這元件效能如何」 | render / memo / bundle |
 | `ux-audit/` | 「鍵盤用不了 / focus 跑飛 / 無障礙」 | keyboard / ARIA / animation |
 
-**Build-phase workflow(3)**:
+**Build-phase workflow(4)**:
 | `new-component/` | 「做新元件 X」 | 6-phase 建新元件 |
 | `prototype/` | 「做 prototype / MVP / 原型」 | exploration + Phase 3.5 gate |
+| `ui-flow/` | 「把原型整理成 UI Flow」「做流程交接」 | 在同一則 Storybook 範例看流程、操作原型與檢閱規格 |
 | `delivery-handoff/` | 「要交付 / handoff」 | figma-like 交付包 |
 
 **Product communication(1)**:

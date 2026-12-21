@@ -1,0 +1,146 @@
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { checkFlow } from './check-flow.mjs'
+const { chromium } = createRequire(resolve('package.json'))('playwright')
+const [, , input, file] = process.argv
+assert(input && file, 'node check-handoff.mjs <local iframe.html URL with story id> <graph.json>')
+const url = new URL(input)
+const id = url.searchParams.get('id')
+assert(
+  ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
+    ['http:', 'https:'].includes(url.protocol) &&
+    id &&
+    url.pathname.endsWith('/iframe.html'),
+)
+const graph = JSON.parse(await readFile(file, 'utf8'))
+checkFlow(graph)
+// CSF indexes named exports without evaluating helper calls. Verify reader-facing identity.
+const response = await fetch(new URL('index.json', url), { redirect: 'error' })
+assert(response.ok, '無法讀取本機 Storybook 索引')
+const entry = (await response.json()).entries?.[id]
+assert.equal(entry?.type, 'story', '找不到流程 story')
+assert.equal(entry.name, graph.title, '請在 story 直接宣告與流程標題相同的 name')
+assert(entry.tags.includes('play-fn'), '請在 story 直接宣告 play: flow.play')
+const manager = new URL('./', url)
+manager.searchParams.set('path', '/story/' + id)
+const b = await chromium.launch()
+const errors = []
+try {
+  const p = await b.newPage({ viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' })
+  p.setDefaultTimeout(21000)
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('popup', () => errors.push('extra tab'))
+  await p.goto(manager.href)
+  const preview = p.frameLocator('#storybook-preview-iframe')
+  const main = preview.locator('.uf-app')
+  await main.waitFor()
+  const top = await (await p.locator('#storybook-preview-iframe').elementHandle()).contentFrame()
+  const data = await top.evaluate(
+    async (id) => await (await fetch('./ui-flow/' + id + '/anchors.json')).json(),
+    id,
+  )
+  const btn = (name) => preview.getByRole('button', { name, exact: true })
+  const toggle = p.getByRole('switch', { name: 'DS Devmode' })
+  const stage = preview.frameLocator('iframe[data-uf-viewport]').frameLocator('iframe[data-uf-node]')
+  const change = async (next) => {
+    if ((await toggle.getAttribute('aria-checked')) !== String(next)) await toggle.click()
+    await preview.locator('.uf-app[data-inspect="' + next + '"]').waitFor()
+  }
+  await change(false)
+  // Enter and exit via the keyboard. The flow stays on its own story.
+  const origin = preview.locator('[data-step="' + graph.start + '"] a').first()
+  await preview.locator('.uf-scroll').click({ position: { x: 8, y: 8 } })
+  await p.keyboard.press('Tab')
+  assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
+  await p.keyboard.press('Enter')
+  await stage
+    .locator('[data-flow-ready="' + graph.start + '"]')
+    .first()
+    .waitFor()
+  await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
+  await btn('回到流程').click()
+  await origin.waitFor()
+  assert.equal(await preview.locator('iframe[data-uf-viewport]').count(), 0)
+  console.log('PASS keyboard → real prototype → canvas')
+  await change(true)
+  await p.locator('.ds-devmode-root').waitFor()
+  const side = p.getByRole('button', { name: 'Move addon panel to right' })
+  if (await side.isVisible()) await side.click()
+  await p.getByRole('button', { name: 'Move addon panel to bottom' }).waitFor()
+  await top.evaluate(() => {
+    window.inspectEvents = []
+    window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (value) => window.inspectEvents.push(value))
+  })
+  const checked = new Set()
+  for (const edge of data.edges) {
+    if (edge.key || checked.has(edge.from)) continue
+    checked.add(edge.from)
+    const img = preview.locator('[data-step="' + edge.from + '"] img').first()
+    await img.scrollIntoViewIfNeeded()
+    const r = await img.boundingBox()
+    const x = (edge.x + edge.width / 2) / data.width,
+      y = (edge.y + edge.height / 2) / data.height
+    await top.evaluate(() => {
+      window.inspectEvents = []
+    })
+    await p.mouse.click(r.x + r.width * x, r.y + r.height * y)
+    await preview.locator('iframe[data-uf-viewport="' + edge.from + '"]').waitFor()
+    await preview.locator('.uf-stage[data-ready=true][data-expanded=false]').waitFor()
+    await stage.locator('[data-ds-selection]').waitFor()
+    await p.mouse.move(1, 1)
+    await p.locator('.ds-devmode-root .layers strong').first().waitFor()
+    await top.waitForFunction(
+      () =>
+        window.inspectEvents.length > 0 &&
+        window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] === 'pin',
+    )
+    await p.waitForTimeout(140)
+    const { last, count } = await top.evaluate(() => ({
+      last: window.inspectEvents.at(-1),
+      count: window.inspectEvents.length,
+    }))
+    assert.equal(
+      await top.evaluate(() => window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0]),
+      'pin',
+    )
+    assert(count < 20, 'possible repeated messages ' + edge.from)
+    const { rect, tag } = last
+    const result = await stage.locator('body').evaluate(
+      (body, { x, y, rect, tag }) => {
+        const win = body.ownerDocument.defaultView
+        const el = body.ownerDocument.elementFromPoint(x * win.innerWidth, y * win.innerHeight)
+        let ancestor = el
+        while (ancestor) {
+          const box = ancestor.getBoundingClientRect()
+          if (
+            ancestor.tagName.toLowerCase() === tag &&
+            ['width', 'height', 'x', 'y'].every((k) => Math.abs(box[k] - rect[k]) < 1)
+          )
+            return {
+              hit: el.tagName,
+              selection: ancestor.tagName.toLowerCase(),
+              viewport: [win.innerWidth, win.innerHeight],
+            }
+          ancestor = ancestor.parentElement
+        }
+        return null
+      },
+      { x, y, rect, tag },
+    )
+    assert.ok(result, edge.from + ' selection must contain the real control')
+    assert.equal(result.selection, tag)
+    assert.deepEqual(result.viewport, [data.width, data.height])
+    assert.equal(await preview.locator('[data-ds-selection]').count(), 0)
+    console.log('PASS', edge.from, tag, rect.width, rect.height, last.layers?.path.at(-1)?.name, count)
+    await preview.locator('.uf-livebar button').first().click()
+    await preview.locator('.uf-slot').waitFor({ state: 'detached' })
+  }
+  await change(false)
+  assert.equal(p.context().pages().length, 1)
+  assert.deepEqual(errors, [])
+  console.log('PASS', checked.size, 'states · same Storybook story')
+} finally {
+  await b.close()
+}

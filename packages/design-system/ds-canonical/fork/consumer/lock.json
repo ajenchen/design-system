@@ -42,24 +42,24 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "bdc64d5a18f106a02cee9583347accb46b9c96967ed1145173f80f2a630f4384",
+    "forkCorpusLockSha256": "bcac505582268aca04b5cc1f4eb9a08501ef568c4a6d9b6be30c8d8752993fb7",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
-    "providerInventorySha256": "5a4d62acefe16d7ddad31ed02e9ef43fb6fd0597bf7379af2a494a3c1511f901",
+    "providerInventorySha256": "7e5eca3887fc2b74b65dc7c0211590b5d3994e732103306cadc11cede017de69",
     "executionRuntimeSha256": "c64a78417a5123c364971b7d9f6610f891f71a4d569a032ad145d4ae33e4d6ab",
     "commonInstructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
     "providerArtifactDigests": {
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1",
-        "skillsSha256": "a56dfed7b8f285aa696078f2d431007988757059475558157574bd797453efc6",
+        "skillsSha256": "18197debacdcf11931f74b2cf405875a0f0fd3c051401dc8e5ad43a3fb872bcb",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
-        "hookSha256": "51e3dc1f48fb8673364494c704cdbc6b9881af7d7be393befe56535f3ddc0a13",
-        "skillsSha256": "7459a86c358ddd5fbb65ee02f17e9d5ed5a47bc1ae2db8750c7bae12626f4422",
+        "hookSha256": "4450de4d6b4c12750ffb610972ab04646eed622f5d1461d81b75e5202966d32e",
+        "skillsSha256": "b6e711ebac1e4ed1227078f6355525963182fe75654a069e4e4c698bb09b125a",
         "treeDigests": {}
       },
       "generic": {
@@ -74,8 +74,8 @@
     },
     "governanceCheckSha256": "2a71f9c5bca5af7cb995abc477be5f491d7f790db73511defbafbfeea203921f",
     "utilityRegistrySha256": "5eacf8aea74818e3217713a80a3d737dd641c558475ae38a8516759b5a136d7c",
-    "sharedSkillsSha256": "06cf094011813e3a9fc1d6556d2a5eb6994cdc16c56a1c25c7284fbec88c898d",
-    "sharedSkillCount": 12,
+    "sharedSkillsSha256": "de391d615981c0169412cb19e2e3720d9af8f03abd9a8a828464743213bebed3",
+    "sharedSkillCount": 13,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
       "governance:check": "node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs --repo . --hooks-off",

@@ -1606,6 +1606,7 @@
     "propose-options",
     "prototype",
     "scan-similar-bugs",
+    "ui-flow",
     "ux-audit",
     "visual-audit"
   ],
@@ -1641,6 +1642,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "ui-flow",
         "ux-audit",
         "visual-audit"
       ],
@@ -1746,6 +1748,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "ui-flow",
         "ux-audit",
         "visual-audit"
       ],
@@ -1860,6 +1863,7 @@
       "propose-options",
       "prototype",
       "scan-similar-bugs",
+      "ui-flow",
       "ux-audit",
       "visual-audit"
     ],
@@ -2089,6 +2093,7 @@
         ".agents/skills/propose-options/",
         ".agents/skills/prototype/",
         ".agents/skills/scan-similar-bugs/",
+        ".agents/skills/ui-flow/",
         ".agents/skills/ux-audit/",
         ".agents/skills/visual-audit/",
         ".claude/skills/bug-fix-rhythm/",
@@ -2101,6 +2106,7 @@
         ".claude/skills/propose-options/",
         ".claude/skills/prototype/",
         ".claude/skills/scan-similar-bugs/",
+        ".claude/skills/ui-flow/",
         ".claude/skills/ux-audit/",
         ".claude/skills/visual-audit/"
       ]

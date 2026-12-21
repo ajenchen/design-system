@@ -649,6 +649,20 @@
    "retire": "範例準則全部有確定性閘時退場"
   },
   {
+   "id": "skill:ui-flow",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md",
+     "quote": "把已完成的互動原型整理成一則可操作、可檢閱的 Storybook 流程。"
+    }
+   },
+   "retire": "原型已能直接呈現並驗證完整操作流程時退場"
+  },
+  {
    "id": "skill:ux-audit",
    "trigger": "on-demand",
    "reason": "service",
@@ -3444,6 +3458,11 @@
   "ref": "packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md#When to invoke",
   "sha": "51f13c3c46fe",
   "reason": "invoke 條件由 AI 判(batch 結束、user 明言、不 invoke 的幾類);機械觸發那句描述的到期判定是 scripts/lib/defense-health.mjs 的 isFixCommit / recordsSimilarBugsScan,宣告住 meta-patterns M10(同一件事的正本),這裡只是指向;使用端那句是使用端的 AI 自己數 commit"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#交付",
+  "sha": "f3168d6345d4",
+  "reason": "交付者要依實際原型判斷主要任務、哪些分支會改變決定，以及重播結果是否符合產品規格。套件的 check-flow.mjs 驗證流程結構，check-canvas.mjs 量測畫布，兩者都無法判斷是否漏掉產品情境。"
  },
  {
   "ref": "packages/design-system/ds-canonical/skills/ux-audit/SKILL.md#相關",

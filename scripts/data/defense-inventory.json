@@ -662,6 +662,7 @@
     "skill:standard-release": "service",
     "skill:story-auto-compile-migrate": "service",
     "skill:story-writing": "service",
+    "skill:ui-flow": "service",
     "skill:ux-audit": "service",
     "skill:visual-audit": "ai-audit",
     "stop-check:M1": "turn-end",

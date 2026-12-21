@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { checkFlow } from './check-flow.mjs'
+
+const button = name => ({ role: 'button', name })
+const sample = {
+  title: '檢視與修改',
+  start: 'list',
+  nodes: {
+    list: { title: '清單', detail: '顯示全部項目' },
+    item: { title: '詳情', detail: '顯示所選項目', from: 'list', action: '選取項目', trigger: button('閱讀') },
+    edit: { title: '編輯', detail: '顯示原值', from: 'item', action: '修改', trigger: button('修改') },
+  },
+  journeys: [
+    { id: 'read', title: '檢視', goal: '找到項目', path: ['list', 'item'] },
+    { id: 'edit-1', title: '修改', goal: '調整內容', path: ['list', 'item', 'edit'] },
+  ],
+  links: [
+    { from: 'edit', to: 'item', action: '取消', trigger: { key: 'Escape' } },
+    { from: 'edit', to: 'item', action: '儲存', trigger: button('儲存') },
+  ],
+}
+
+test('共用前段只匯出一次，保留不同操作回到同一畫面的連線', () => {
+  assert.equal(checkFlow(sample), `flowchart LR
+  n0["清單"]
+  n1["詳情"]
+  n2["編輯"]
+  n0 -->|"選取項目"| n1
+  n1 -->|"修改"| n2
+  n2 -.->|"取消"| n1
+  n2 -.->|"儲存"| n1`)
+})
+
+test('支線可以共用起點，也可以跨支線或回到原狀態', () => {
+  const graph = structuredClone(sample)
+  graph.nodes.edit.from = 'list'
+  graph.journeys[1].path = ['list', 'edit']
+  graph.journeys[1].branchOf = 'read'
+  graph.links.push({ from: 'list', to: 'list', action: '重試', trigger: button('重試') })
+  assert.match(checkFlow(graph), /n0 -\.->\|"重試"\| n0/)
+})
+
+test('代號與外部文字不可插入 Mermaid 指令、HTML 或額外連線', () => {
+  const graph = structuredClone(sample)
+  const payload = '"]\n%%{init:{}}%%\nclick x "url"\u2028<script>&#34;`|\\'
+  graph.nodes.list.title = graph.nodes.edit.action = graph.links[0].action = payload
+  const diagram = checkFlow(graph)
+  assert.doesNotMatch(diagram, /%%|<script>|&#34;|`|\\|\u2028/)
+  for (const line of diagram.split('\n').slice(1)) {
+    assert.match(line, /^  n\d+(?:\["[^"]+"\]| (?:-->|-\.->)\|"[^"|]+"\| n\d+)$/)
+  }
+})
+
+test('分支共用主路徑的前段，後接可重播的畫面', () => {
+  const g = structuredClone(sample)
+  g.journeys[1].branchOf = 'read'
+  assert.doesNotThrow(() => checkFlow(g))
+})
+
+test('其他主線已畫出共用前段時，可從分支點開始；匯出仍包括全部連線', () => {
+  const g = structuredClone(sample)
+  g.journeys[1].displayFrom = 'item'
+  g.nodes.item.trigger.scope = { heading: '項目' }
+  g.nodes.edit.trigger.scope = { role: 'region', name: '詳情' }
+  g.nodes.edit.trigger.hoverText = '詳細內容'
+  g.nodes.edit.trigger.visibleText = '修改名稱'
+  g.nodes.error = { ...g.nodes.edit, title: '無法修改', action: '權限不足' }
+  g.journeys.unshift({
+    id: 'denied', title: '權限不足', goal: '返回詳情', branchOf: 'edit-1',
+    path: ['list', 'item', 'error'], displayFrom: 'item',
+  })
+  g.links.push({ from: 'error', to: 'edit', action: '重試', trigger: button('再試一次') })
+  const diagram = checkFlow(g)
+  assert.equal(diagram.match(/-->/g).length, 3)
+  assert.equal(diagram.match(/-\.->/g).length, 3)
+  assert.match(diagram, /n2 -\.->\|"重試"\| n3/)
+})
+
+test('按鍵也可以觸發前進到下一個畫面', () => {
+  const g = structuredClone(sample)
+  g.nodes.item.trigger = { key: 'Escape' }
+  assert.doesNotThrow(() => checkFlow(g))
+})
+
+for (const [name, trigger] of [
+  ['缺少定位', undefined],
+  ['空值', null],
+  ['字串', '修改'],
+  ['陣列', []],
+  ['僅有座標', { x: 20, y: 40 }],
+  ['缺少角色', { name: '修改' }],
+  ['空白角色', { role: ' ', name: '修改' }],
+  ['空白名稱', button('  ')],
+  ['無效範圍', { ...button('修改'), scope: null }],
+  ['無名範圍', { ...button('修改'), scope: { role: 'region' } }],
+  ['空白範圍標題', { ...button('修改'), scope: { heading: ' ' } }],
+  ['兩種範圍混用', { ...button('修改'), scope: { heading: '項目', role: 'region', name: '詳細' } }],
+  ['空白懸停文字', { ...button('修改'), hoverText: ' ' }],
+  ['無效定位文字', { ...button('修改'), visibleText: 3 }],
+  ['拼錯定位欄位', { ...button('修改'), visbleText: '修改' }],
+  ['空白按鍵', { key: ' ' }],
+  ['不支援的按鍵', { key: 'Enter' }],
+  ['按鍵混入控制項', { key: 'Escape', ...button('關閉') }],
+  ['按鍵混入懸停文字', { key: 'Escape', hoverText: '關閉' }],
+]) {
+  test(`節點與回跳均拒絕${name}`, () => {
+    for (const key of ['node', 'link']) {
+      const g = structuredClone(sample)
+      const edge = key === 'node' ? g.nodes.edit : g.links[0]
+      edge.trigger = trigger
+      assert.throws(() => checkFlow(g), key === 'node' ? /節點 edit 的 trigger/ : /links\[0\] 的 trigger/)
+    }
+  })
+}
+
+for (const [name, mutate, error] of [
+  ['與畫布路由同名', g => { g.nodes.overview = g.nodes.item }, /保留/],
+  ['分支指到自己', g => { g.journeys[1].branchOf = 'edit-1' }, /主路徑/],
+  ['分支指到不存在的旅程', g => { g.journeys[1].branchOf = 'unknown' }, /主路徑/],
+  ['分支只有共同前段', g => { g.journeys[0].branchOf = 'edit-1' }, /獨立畫面/],
+  ['缺標題', g => { g.title = ' ' }, /title/],
+  ['起點不存在', g => { g.start = 'constructor' }, /start/],
+  ['節點代號不合法', g => { g.nodes['9-link'] = {} }, /代號/],
+  ['缺少畫面說明', g => { delete g.nodes.item.detail }, /detail/],
+  ['起點有前驅', g => { g.nodes.list.from = null }, /起點/],
+  ['起點有動作', g => { g.nodes.list.action = '' }, /起點/],
+  ['起點有觸發器', g => { g.nodes.list.trigger = button('開啟') }, /起點/],
+  ['第二個根', g => { delete g.nodes.item.from }, /from/],
+  ['前驅不存在', g => { g.nodes.edit.from = 'missing' }, /from/],
+  ['前驅循環', g => { g.nodes.item.from = 'edit' }, /重播/],
+  ['缺少動作', g => { g.nodes.item.action = ' ' }, /action/],
+  ['無旅程', g => { g.journeys = [] }, /至少/],
+  ['缺少目標', g => { g.journeys[0].goal = 1 }, /goal/],
+  ['旅程代號重複', g => { g.journeys[1].id = 'read' }, /id 重複/],
+  ['路徑重複', g => { g.journeys[1].path.pop() }, /path 重複/],
+  ['遺漏節點', g => { g.journeys.pop() }, /未涵蓋/],
+  ['錯誤起點', g => { g.journeys[0].path.shift() }, /開始/],
+  ['路徑缺節點', g => { g.journeys[0].path.push('missing') }, /無效節點/],
+  ['路徑循環', g => { g.journeys[1].path.push('item') }, /循環/],
+  ['跳過前驅', g => { g.journeys[1].path.splice(1, 1) }, /重播/],
+  ['裁切點不在此路徑', g => { g.journeys[0].displayFrom = 'edit' }, /displayFrom.*path/],
+  ['裁切點為空值', g => { g.journeys[1].displayFrom = null }, /displayFrom.*path/],
+  ['所有主線都藏起共同入口', g => {
+    for (const j of g.journeys) j.displayFrom = 'item'
+  }, /隱藏了節點 list/],
+  ['節點都在但沒有重播線', g => { g.journeys[1].displayFrom = 'edit' }, /隱藏了連線 item → edit/],
+  ['回跳兩端只在不同主線', g => {
+    g.journeys[1].displayFrom = 'item'
+    g.links[0].to = 'list'
+  }, /links\[0\].*同一張畫布/],
+  ['主線隱藏錯誤分支起點', g => {
+    g.journeys[0].displayFrom = 'item'
+    g.nodes.edit.from = 'list'
+    g.journeys[1].path = ['list', 'edit']
+    g.journeys[1].branchOf = 'read'
+  }, /分支點 list/],
+  ['支線裁切點越過分支點', g => {
+    g.journeys[1].branchOf = 'read'
+    g.journeys[1].displayFrom = 'edit'
+  }, /分支點 item/],
+  ['連線起點不存在', g => { g.links[0].from = 'missing' }, /links/],
+  ['連線終點不存在', g => { g.links[0].to = 'missing' }, /links/],
+  ['重複回跳', g => { g.links[1].action = ' 取消 ' }, /操作重複/],
+  ['重複重播邊', g => { g.links.push({ from: 'item', to: 'edit', action: '修改', trigger: button('修改') }) }, /操作重複/],
+]) {
+  test(`拒絕${name}`, () => {
+    const graph = structuredClone(sample)
+    mutate(graph)
+    assert.throws(() => checkFlow(graph), error)
+  })
+}
