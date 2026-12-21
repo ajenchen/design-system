@@ -1,22 +1,56 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { warmupPath, type Flow } from './replay'
+import { pathTo, warmupPath, type Flow } from './replay'
 import type { Visit } from './inspect'
 
+export type Starts = { roots: readonly string[] }
+export function startFor(graph: Flow, roots: readonly string[], node: string) {
+  return (
+    pathTo(graph, node)
+      .reverse()
+      .find((id) => roots.includes(id)) ?? graph.start
+  )
+}
+
+// Select a *shared* root for the visible journey without relying on hover.
+// Measure after the camera has stopped. Never read layout in the input handlers.
+function visibleRoots(pane: HTMLElement, graph: Flow, roots: readonly string[]) {
+  const box = pane.getBoundingClientRect()
+
+  const area = new Map<string, number>()
+  for (const item of Array.from(pane.querySelectorAll<HTMLElement>('[data-step]'))) {
+    const r = item.getBoundingClientRect()
+    const px = Math.min(r.right, box.right) - Math.max(r.left, box.left)
+    const py = Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top)
+    if (px <= 0 || py <= 0) continue
+    const id = startFor(graph, roots, item.dataset.step!)
+    const weight = (area.get(id) ?? 0) + px * py
+    area.set(id, weight)
+    // The entry screen is the lightest way to start when it is fully visible.
+    if (item.dataset.step === graph.start && px * py >= r.width * r.height * 0.98) area.set(id, Infinity)
+  }
+  const max = ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 2 ? 1 : 2
+  return [...area.keys()].sort((a, b) => area.get(b)! - area.get(a)!).slice(0, max)
+}
 type Connection = EventTarget & { saveData?: boolean; effectiveType?: string }
 
-// Keep a single speculative visit. The first screen is useful for every
-// journey. Only advance through paths explicitly marked safe by the author.
-export function useWarmup(scroll: RefObject<HTMLElement | null>, graph: Flow, allowed?: readonly string[]) {
-  const [warm, set] = useState<Visit>()
+// Legacy warmup advances one explicitly safe path. Checkpoints prepare at
+// most two independent roots, one at a time, when both are in view.
+export function useWarmup(
+  scroll: RefObject<HTMLElement | null>,
+  graph: Flow,
+  allowed?: Starts | readonly string[],
+) {
+  const [warm, set] = useState<Visit[]>([])
   useEffect(() => {
     const pane = scroll.current
     if (
-      !allowed?.includes(graph.start) ||
+      !allowed ||
+      !('roots' in allowed ? allowed.roots : allowed).includes(graph.start) ||
       !pane ||
       window.frameElement?.id !== 'storybook-preview-iframe' ||
       !('inert' in document.documentElement)
     ) {
-      set(undefined)
+      set([])
       return
     }
     const connection = (navigator as Navigator & { connection?: Connection }).connection
@@ -47,22 +81,35 @@ export function useWarmup(scroll: RefObject<HTMLElement | null>, graph: Flow, al
       const card = intention ?? focused
       const area = (card ?? pane.querySelector('[data-step]'))?.querySelector('img')
       if (!area?.isConnected || !area.complete || !area.naturalWidth || !allowed) return
+      if ('roots' in allowed) {
+        if (app?.querySelector('[data-ready=false] iframe[data-uf-warm]')) return
+        const ids = visibleRoots(pane, graph, allowed.roots)
+        const key = ++sequence
+        set((prev) => {
+          const id = ids.find((id) => !prev.some((v) => v.id === id))
+          if (!id) return prev
+          const keep = prev.filter((v) => ids.includes(v.id))
+          return [...keep, { id, area, plan: { start: id, key, direct: true } }]
+        })
+        return
+      }
       const target = card?.dataset.step
       const safe = warmupPath(graph, target ?? graph.start, allowed)
       const id = safe.at(-1)
       if (!id) return
       const fresh = { start: id, key: ++sequence }
-      set((prev) => {
-        if (prev?.id === id || (!target && prev)) return prev
-        return { id, area, plan: prev && safe.includes(prev.id) ? prev.plan : fresh }
+      set((visits) => {
+        const [prev] = visits
+        if (prev?.id === id || (!target && prev)) return visits
+        return [{ id, area, plan: prev && safe.includes(prev.id) ? prev.plan : fresh }]
       })
     }
-    function schedule() {
+    function schedule(event?: Event) {
       cancel()
       if (restricted()) {
         if (document.hidden) held.clear()
         intention = null
-        set(undefined)
+        set([])
         return
       }
       if (held.size) return
@@ -71,10 +118,11 @@ export function useWarmup(scroll: RefObject<HTMLElement | null>, graph: Flow, al
           if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(prepare)
           else prepare()
         },
-        intention ? 420 : 850,
+        allowed && 'roots' in allowed ? (event?.type === 'uf-prepared' ? 60 : 320) : intention ? 420 : 850,
       )
     }
     function point(e: Event) {
+      if (allowed && 'roots' in allowed) return
       const el = e.type === 'focusout' ? (e as FocusEvent).relatedTarget : e.target
       let card = el instanceof Element ? el.closest<HTMLElement>('[data-step]') : null
       if (!card && el instanceof Element) {
@@ -94,7 +142,11 @@ export function useWarmup(scroll: RefObject<HTMLElement | null>, graph: Flow, al
     function motion() {
       intention = null
       // Never tear down a ready preview just because the camera moved.
-      if (app?.lastElementChild?.getAttribute('data-ready') === 'false') set(undefined)
+      const pending = app?.lastElementChild
+      if (pending?.getAttribute('data-ready') === 'false') {
+        const id = pending.querySelector('iframe')?.getAttribute('data-uf-warm')
+        if (id) set((visits) => visits.filter((v) => v.id !== id))
+      }
       schedule()
     }
     function pointer(e: PointerEvent) {
@@ -102,6 +154,7 @@ export function useWarmup(scroll: RefObject<HTMLElement | null>, graph: Flow, al
       else held.delete(e.pointerId)
       schedule()
     }
+    app?.addEventListener('uf-prepared', schedule, options)
     pane.addEventListener('pointerover', point, options)
     pane.addEventListener('focusin', point, options)
     pane.addEventListener('focusout', point, options)
@@ -136,5 +189,5 @@ export function useWarmup(scroll: RefObject<HTMLElement | null>, graph: Flow, al
       controller.abort()
     }
   }, [scroll, graph, allowed])
-  return [allowed ? warm : undefined, set] as const
+  return [allowed ? warm : [], (entry: Visit) => set((visits) => visits.filter((v) => v !== entry))] as const
 }

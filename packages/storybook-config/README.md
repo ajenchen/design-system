@@ -57,25 +57,40 @@ export default {
   globals: { theme: 'light', density: 'md' },
 } satisfies Meta
 
+async function home() {
+  const { default: meta, ClientVersion } = await import('./Chat.stories')
+  return composeStories({ default: meta, ClientVersion }).ClientVersion
+}
+
 const flow = createUiFlow({
   graph,
   steps,
-  warmup: ['home', 'options', 'list', 'new', 'section'],
-  loadPrototype: async () => {
-    const { default: meta, ClientVersion } = await import('./Chat.stories')
-    return composeStories({ default: meta, ClientVersion }).ClientVersion
+  loadPrototype: home,
+  checkpoint: {
+    roots: ['home', 'list'],
+    load: async (root) => {
+      if (root === 'home') return home()
+      const { default: meta, ManageChatsAndSections } = await import('./ManageChatsDialog.stories')
+      return composeStories({ default: meta, ManageChatsAndSections }).ManageChatsAndSections
+    },
+    locate: async (doc, root) => (await import('./enter')).locate(doc, root),
+    enter: async (doc, target, root) => (await import('./enter')).enter(doc, target, root),
   },
 })
 export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play }
 ```
 
-### 先看流程，停留後立即操作
+### 直接進入任一畫面
 
-`warmup` 預設關閉。從 JSON 或 JavaScript 傳入時要用節點 ID 字串陣列。格式不符時會提示並停用預備，仍可手動進入。只列出可在本機假資料上安全執行、無須焦點的節點，並包含起點。掛載或操作會送出請求、寫入資料、開分頁、執行分析追蹤或需自動聚焦時，請排除該步及後續步驟。掛載本身有副作用時，省略整個選項。背景執行和產品共享來源，無法隔離寫入。
+只在本機假資料上啟用背景準備。原型掛載或準備會寫入共用資料、追蹤、發送業務請求、開分頁或需要真實焦點時，省略這項設定。隱藏畫面仍能執行程式。 兩種設定擇一。從 JSON 或 JavaScript 傳入時，`warmup` 與 `checkpoint.roots` 都使用節點 ID 字串陣列。`warmup` 格式不符時會提示並停用預備，仍可手動進入。`checkpoint` 的入口設定無效時會回報錯誤。
 
-畫布在 Storybook 內閒置時準備一份原型。滑鼠停留或鍵盤移入某張圖，會沿路徑準備到第一個未列入的動作之前。例圖可先開啟「填寫區段名稱」。若選「區段已建立」，等點進去才會填字和按 Create。跳到其他支線、背景準備失敗或尚未開始時，按所點的節點開啟。切換到 Dev Mode、分頁隱藏、開啟省流量或連線提示為 3G 以下時不預備。平移和縮放會中斷尚未完成的背景工作。
+- 多條支線共用畫面時，用 `checkpoint`。把起點和常用分岔點列入 `roots`。範例以首頁和清單涵蓋全部區段管理流程。由 `load` 載入真正的畫面，`locate` 等資料完整後回傳該畫面已掛載的代表元素。背景只執行這兩步。
+- 使用者點入才執行 `enter`。它要能從任一入口還原目標狀態，回傳同一文件的目標元素。沿用產品的本機操作，核對欄位、選單、錯誤和焦點。找不到狀態就拋錯，畫布會用原本的步驟重播一次。直接網址、取景和手動重播仍走完整步驟。
+- 只需要順著操作路徑準備時，改用 `warmup`。列入可安全執行的連續步驟，包含起點。畫布只準備一份，遇到未列入的動作就停下。兩種設定擇一，預設皆關閉。
 
-用 `check-handoff.mjs` 檢查鍵盤焦點和同一份文件的接手。另測直接點、停留後點、跨圖、重播與返回，以及準備途中開啟 Dev Mode 點一次查規格。驗收要能操作真正的按鈕，並確認點進去的那一下沒有觸發產品動作。分開記錄首圖、點擊到可操作、背景流量與縮放掉幀。
+首圖就緒且畫布閒置後，畫布依可見範圍逐一準備共用入口，不需先移入滑鼠。上限兩份，瀏覽器回報記憶體至多 2 GB 時只留一份。平移和縮放會中止準備中的工作。切入 Dev Mode、隱藏分頁、開啟省流量或連線提示為 3G 以下時停止背景準備。點入時若還沒準備好，仍需等待原型載入。
+
+用 `check-handoff.mjs` 驗證鍵盤焦點和同一份文件的接手。另測不移入就點、準備中點、跨支線、重播、返回和準備中開 Dev Mode 點一次查規格。每個畫面都要確認進入的那一點沒有觸發產品動作，再實際操作下一步。分開記錄首圖、點擊到能操作的時間、背景流量與縮放掉幀。
 
 從 `@storybook/react-vite` 匯入 `composeStories`，明確傳入故事與預設設定，以保留原型的裝飾器。網址加上 `&args=node:節點ID` 可直達對應狀態。用全新分頁開啟正式建置，確認產品程式尚未載入時已能看圖、縮放、跳轉。Storybook 可能在首屏之後預取鄰近的故事。
 

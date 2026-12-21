@@ -17,7 +17,7 @@ export type Visit = {
   area: HTMLImageElement
   point?: Point
   origin?: HTMLElement
-  plan?: { start: string; key: number }
+  plan?: { start: string; key: number; direct?: boolean }
 }
 
 export const exitPreview = 'ui-flow:exit'
@@ -149,6 +149,7 @@ export function connectFrame(
   outline: (rect?: InspectPayload['rect']) => void,
   url: string,
   loading: () => void,
+  retryReplay?: () => void,
 ) {
   const outer = addons.getChannel()
   let recorded: InspectPayload | undefined
@@ -275,7 +276,8 @@ export function connectFrame(
   const fail = () => {
     if (!stop.signal.aborted && pending) {
       pending = false
-      fallback(unavailable)
+      if (!paused && retryReplay && mode() === 'off') retryReplay()
+      else fallback(unavailable)
     }
   }
   function start() {
@@ -326,19 +328,23 @@ export function connectFrame(
       )
         return
       try {
-        await doc.fonts.ready
-        for (let i = 0; i < 2; i++) {
-          await new Promise(requestAnimationFrame)
-          if (stop.signal.aborted || !pending || frame.contentDocument !== doc) return
-          const moves = doc
-            .getAnimations()
-            .filter(
-              (a) =>
-                (a.pending || a.playState === 'running') &&
-                typeof a.effect?.getComputedTiming().endTime === 'number' &&
-                Number(a.effect.getComputedTiming().endTime) <= 600,
-            )
-          await Promise.allSettled(moves.map((a) => a.finished))
+        // A direct adapter promises a ready element. It does not need to
+        // wait for unrelated animations elsewhere in the application.
+        if (!retryReplay) {
+          await doc.fonts.ready
+          for (let i = 0; i < 2; i++) {
+            await new Promise(requestAnimationFrame)
+            if (stop.signal.aborted || !pending || frame.contentDocument !== doc) return
+            const moves = doc
+              .getAnimations()
+              .filter(
+                (a) =>
+                  (a.pending || a.playState === 'running') &&
+                  typeof a.effect?.getComputedTiming().endTime === 'number' &&
+                  Number(a.effect.getComputedTiming().endTime) <= 600,
+              )
+            await Promise.allSettled(moves.map((a) => a.finished))
+          }
         }
         if (stop.signal.aborted || !pending || frame.contentDocument !== doc) return
         inner = detail.channel

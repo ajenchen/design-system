@@ -12,6 +12,13 @@ export type UiFlowOptions = {
   status?: string
   /** Only for local, deterministic prototypes whose replays have no external effects. */
   warmup?: readonly string[]
+  /** Local entry points shared by all targets. enter runs only on activation. */
+  checkpoint?: {
+    roots: readonly string[]
+    load: (root: string) => Promise<ComponentType>
+    locate: (doc: Document, root: string) => HTMLElement | Promise<HTMLElement>
+    enter: (doc: Document, target: string, root: string) => Promise<HTMLElement>
+  }
 } & (
   | { prototype: ComponentType; loadPrototype?: never }
   | { prototype?: never; loadPrototype: () => Promise<ComponentType> }
@@ -43,16 +50,25 @@ function Prototype({ App, mount }: { App: ComponentType; mount?: ReturnType<type
 
 /** One CSF story per feature. The app owns the states and the operations that reach them. */
 export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }> {
-  const { graph, prototype, loadPrototype, steps, status } = options
+  const { graph, prototype, loadPrototype, steps, status, checkpoint } = options
   const warmup = warmupSteps(options.warmup)
   if (options.warmup !== undefined && !warmup) {
     console.warn('UI Flow: warmup 必須是節點 ID 字串陣列，已停用背景預備。')
   }
+  if (
+    checkpoint &&
+    (options.warmup !== undefined ||
+      !warmupSteps(checkpoint.roots) ||
+      !checkpoint.roots.includes(graph.start) ||
+      checkpoint.roots.some((id) => !Object.hasOwn(graph.nodes, id)))
+  )
+    throw Error('無效的流程準備設定')
   // Storybook runs loaders again when a toolbar setting changes. Keep both
   // the running app and the map stable until this story is unmounted.
   const maps = new WeakMap<AbortSignal, ReturnType<typeof loadMap>>()
   const apps = new WeakMap<AbortSignal, Promise<ComponentType>>()
   const frame = typeof window === 'undefined' ? null : window.frameElement
+  const direct = frame?.hasAttribute('data-uf-prepared') ? checkpoint : undefined
   const interactive = frame?.id === 'storybook-preview-iframe' || frame?.hasAttribute('data-uf-node')
   return {
     name: graph.title,
@@ -85,9 +101,10 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
           const flowMount = document.documentElement.hasAttribute('data-uf-inert')
             ? deferredMount(abortSignal)
             : undefined
-          if (!loadPrototype) return { flowMount }
+          const load = direct ? () => direct.load(args.node) : loadPrototype
+          if (!load) return { flowMount }
           try {
-            const app = apps.get(abortSignal) ?? loadPrototype()
+            const app = apps.get(abortSignal) ?? load()
             apps.set(abortSignal, app)
             return { flowApp: await app, flowMount }
           } catch (error) {
@@ -109,14 +126,14 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
     render: ({ node }, { id, loaded }) =>
       node === 'overview' ? (
         <FlowCanvas
-          warmup={warmup}
+          warmup={checkpoint ?? warmup}
           graph={graph}
           storyId={id}
           status={status}
           initialMap={loaded?.flowMap}
         />
       ) : (
-        <Prototype key={node} App={prototype ?? loaded.flowApp} mount={loaded.flowMount} />
+        <Prototype key={node} App={loaded.flowApp ?? prototype} mount={loaded.flowMount} />
       ),
     play: async ({ args, canvasElement, loaded, abortSignal }) => {
       const { node } = args
@@ -129,6 +146,22 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
       const recorder = window as Window & { __ufRecording?: boolean; __ufCapture?: () => unknown }
       if (recorder.__ufRecording) recorder.__ufCapture = (await import('./capture')).capture
       try {
+        if (direct) {
+          const enter = async (target: string) => {
+            if (abortSignal.aborted || !canvasElement.isConnected) return
+            const doc = canvasElement.ownerDocument
+            if (!Object.hasOwn(graph.nodes, target)) throw Error('流程節點不存在')
+            doc.querySelector('[data-flow-ready]')?.removeAttribute('data-flow-ready')
+            const element =
+              target === node ? await direct.locate(doc, node) : await direct.enter(doc, target, node)
+            if (abortSignal.aborted || !canvasElement.isConnected) return
+            if (!element?.isConnected || element.ownerDocument !== doc) throw Error('狀態未就緒 ' + target)
+            element.dataset.flowReady = target
+          }
+          await enter(node)
+          if (canvasElement.isConnected) signalReady(node, enter)
+          return
+        }
         const actions = steps(canvasElement.ownerDocument)
         await replay(graph, node, actions, canvasElement)
         if (canvasElement.isConnected)
