@@ -52,12 +52,30 @@ try {
   await preview.locator('.uf-scroll').click({ position: { x: 8, y: 8 } })
   await p.keyboard.press('Tab')
   assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
+  let prepared
+  if ((await main.getAttribute('data-uf-warmup')) === 'true') {
+    const target = preview.locator('[data-ready=true] iframe[data-uf-warm="' + graph.start + '"]')
+    await target.waitFor({ state: 'attached' })
+    assert.equal(await preview.locator('[data-uf-warm]').count(), 1)
+    assert.equal(await target.isVisible(), false)
+    assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'background stole focus')
+    prepared = await target.evaluateHandle((el) => el.contentDocument.querySelector('iframe').contentDocument)
+    assert(await prepared.evaluate((doc) => doc.documentElement.inert))
+  }
   await p.keyboard.press('Enter')
   await stage
     .locator('[data-flow-ready="' + graph.start + '"]')
     .first()
     .waitFor()
   await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
+  if (prepared) {
+    assert(await prepared.evaluate((doc) => {
+      const frame = document.querySelector('iframe[data-uf-viewport]')
+      return frame?.contentDocument.querySelector('iframe')?.contentDocument === doc && !doc.documentElement.inert
+    }), 'entry should activate the prepared document')
+    await prepared.dispose()
+    console.log('PASS background → interactive, same document and no focus theft')
+  }
   await btn('回到流程').click()
   await origin.waitFor()
   assert.equal(await preview.locator('iframe[data-uf-viewport]').count(), 0)

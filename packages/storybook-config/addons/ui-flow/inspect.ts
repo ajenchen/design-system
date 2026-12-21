@@ -10,12 +10,14 @@ const event = (key: string) => 'ds-devmode/' + key
 const toggle = event('toggle')
 const clear = event('clear')
 const ready = 'ui-flow:replayed'
+export const replayFailed = 'ui-flow:failed'
 export type Point = { x: number; y: number; deep: boolean }
 export type Visit = {
   id: string
   area: HTMLImageElement
   point?: Point
   origin?: HTMLElement
+  plan?: { start: string; key: number }
 }
 
 export const exitPreview = 'ui-flow:exit'
@@ -65,10 +67,11 @@ export function usePrototypeGuard() {
 }
 
 // Expose only this mounted story's channel, only to its own same-origin flow canvas.
-export function signalReady(id: string) {
+type Advance = (target: string, from: string) => Promise<void>
+export function signalReady(id: string, advance?: Advance) {
   const host = window.frameElement
   if (host?.getAttribute('data-uf-node') === id) {
-    host.dispatchEvent(new CustomEvent(ready, { detail: { id, channel: addons.getChannel() } }))
+    host.dispatchEvent(new CustomEvent(ready, { detail: { id, advance, channel: addons.getChannel() } }))
   }
 }
 
@@ -145,11 +148,13 @@ export function connectFrame(
   data: MapData,
   outline: (rect?: InspectPayload['rect']) => void,
   url: string,
+  loading: () => void,
 ) {
   const outer = addons.getChannel()
   let recorded: InspectPayload | undefined
   let launch = 0
   let timeout = 0
+  let advance: Advance | undefined
   let inner: Channel | undefined
   let current: Visit | undefined
   let forwarding = false
@@ -278,10 +283,40 @@ export function connectFrame(
     frame.src = url
     timeout = window.setTimeout(fail, 18000)
   }
+  frame.addEventListener(replayFailed, fail, { signal: stop.signal })
+  // A failed speculative navigation must not become an 18-second wait on click.
+  frame.addEventListener(
+    'load',
+    () => {
+      const doc = frame.contentDocument
+      if (!doc || (doc.URL !== 'about:blank' && !doc.getElementById('storybook-root'))) fail()
+    },
+    { signal: stop.signal },
+  )
+  // Continue a prepared path without remounting or repeating earlier actions.
+  function proceed() {
+    if (!current || current.id === id || !inner || !advance) return false
+    const from = id,
+      run = advance,
+      channel = inner
+    advance = inner = undefined
+    pending = true
+    loading()
+    id = frame.dataset.ufNode = current.id
+    clearTimeout(timeout)
+    timeout = window.setTimeout(fail, 18000)
+    void run(id, from).then(() => {
+      if (stop.signal.aborted || !pending) return
+      if (frame.contentDocument?.querySelector<HTMLElement>('[data-flow-ready]')?.dataset.flowReady !== id)
+        return fail()
+      frame.dispatchEvent(new CustomEvent(ready, { detail: { id, channel, advance: run } }))
+    }, fail)
+    return true
+  }
   frame.addEventListener(
     ready,
     async (e) => {
-      const detail = (e as CustomEvent<{ channel: Channel; id: string }>).detail
+      const detail = (e as CustomEvent<{ channel: Channel; id: string; advance?: Advance }>).detail
       const doc = frame.contentDocument
       if (
         !pending ||
@@ -307,7 +342,10 @@ export function connectFrame(
         }
         if (stop.signal.aborted || !pending || frame.contentDocument !== doc) return
         inner = detail.channel
-        attach(inner)
+        advance = detail.advance
+        if (proceed()) return
+        if (paused) done()
+        else attach(inner)
         pending = false
         window.clearTimeout(timeout)
       } catch {
@@ -327,6 +365,7 @@ export function connectFrame(
         else start()
       }
       current = visit
+      proceed()
       if (paused !== suspend) {
         paused = suspend
         if (paused) detach()

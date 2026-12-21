@@ -25,13 +25,20 @@ import {
 } from 'lucide-react'
 import { Control, LiveFrame } from './LiveFrame'
 import { recordedFrame } from './recorded'
+import { useWarmup } from './warmup'
 import { useViewport } from './viewport'
 import { useCanvasMode, type Visit } from './inspect'
-import type { Flow } from './replay'
+import { pathTo, type Flow } from './replay'
 import { scene, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
-type Props = { graph: Flow; storyId: string; status?: string; initialMap?: Promise<MapData | null> }
+type Props = {
+  warmup?: readonly string[]
+  graph: Flow
+  storyId: string
+  status?: string
+  initialMap?: Promise<MapData | null>
+}
 
 export async function loadMap(base: string, signal?: AbortSignal): Promise<MapData | null> {
   try {
@@ -101,7 +108,7 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
   )
 }
 
-export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Props) {
+export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warmup }: Props) {
   const root = useRef<HTMLElement>(null)
   const lens = useRef<HTMLDivElement>(null)
   const [visit, show] = useState<Visit>()
@@ -130,7 +137,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
     setPeek(undefined)
     setPinned(undefined)
     if (interactive && visit) save(visit)
-    show(next)
+    // An advanced preview cannot go backwards or cross to a sibling branch.
+    const plan = warm && pathTo(graph, next.id).includes(warm.id) ? warm.plan : undefined
+    show({ ...next, plan })
     setInteractive(false)
     expand(!next.point)
   }
@@ -181,6 +190,12 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   }, [expanded, visit, scroll])
   const mode = useCanvasMode(root, open)
   const inspect = mode !== 'off'
+  const [warm, discard] = useWarmup(
+    scroll,
+    graph,
+    data && width && !inspect && !visit && !problem ? warmup : undefined,
+  )
+  const front = saved ?? visit ?? warm
   useLayoutEffect(() => {
     if (inspect || !visit) return
     // Keep an interactive visit alive across Dev Mode and layout changes.
@@ -261,7 +276,14 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   const detail = peek ?? pinned
   const loupe = detail && data && !detail.edge.key ? detail.edge : null
   return (
-    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect} data-focus={expanded}>
+    <main
+      className="uf-app"
+      ref={root}
+      lang="zh-Hant"
+      data-uf-warmup={warmup?.includes(graph.start)}
+      data-inspect={inspect}
+      data-focus={expanded}
+    >
       <div
         className="uf-map"
         ref={(el) => {
@@ -520,6 +542,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                                   type="button"
                                   aria-label={'觸發位置，' + title}
                                   style={style(l.sx, l.sy)}
+                                  data-uf-from={e.key ? undefined : e.from}
                                   data-source={e.from + '-' + e.to}
                                   {...props}
                                   onClick={() => {
@@ -624,16 +647,19 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
         )}
       </div>
       {inspect && !expanded && <div ref={lens} className="uf-lens" hidden aria-hidden="true" />}
-      {visit && data && (
+      {front && data && (
         <LiveFrame
-          visit={saved ?? visit}
+          key={front.plan?.key ?? 'direct'}
+          visit={front}
+          warming={!visit}
+          discard={() => discard(undefined)}
           storyId={storyId}
           data={data}
-          title={graph.nodes[(saved ?? visit).id].title}
+          title={graph.nodes[front.id].title}
           inspect={inspect}
           interactive={!!saved || interactive}
           expanded={!saved && expanded}
-          paused={!!saved}
+          paused={!!saved || !visit}
           close={close}
           expand={expand}
         />

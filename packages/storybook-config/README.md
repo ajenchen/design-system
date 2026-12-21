@@ -43,7 +43,7 @@ addons: sharedAddons.map((addon) =>
 
 ## 從產品原型建立流程
 
-用 `createUiFlow` 建立一則流程 story。總覽只載入畫布、連線和截圖。用 `loadPrototype` 在進入原型、直接開啟節點或背景檢閱時才載入產品，避免在 story 與操作檔頂層匯入產品。既有 `prototype` 參數仍可使用，兩者擇一。
+用 `createUiFlow` 建立一則流程 story。首屏先顯示畫布、連線和截圖。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
 
 ```tsx
 import { composeStories, type Meta } from '@storybook/react-vite'
@@ -60,6 +60,7 @@ export default {
 const flow = createUiFlow({
   graph,
   steps,
+  warmup: ['home', 'options', 'list', 'new', 'section'],
   loadPrototype: async () => {
     const { default: meta, ClientVersion } = await import('./Chat.stories')
     return composeStories({ default: meta, ClientVersion }).ClientVersion
@@ -67,6 +68,14 @@ const flow = createUiFlow({
 })
 export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play }
 ```
+
+### 先看流程，停留後立即操作
+
+`warmup` 預設關閉。只列出可在本機假資料上安全執行、無須焦點的節點，並包含起點。掛載或操作會送出請求、寫入資料、開分頁、執行分析追蹤或需自動聚焦時，請排除該步及後續步驟。掛載本身有副作用時，省略整個選項。背景執行和產品共享來源，無法隔離寫入。
+
+畫布在 Storybook 內閒置時準備一份原型。滑鼠停留或鍵盤移入某張圖，會沿路徑準備到第一個未列入的動作之前。例圖可先開啟「填寫區段名稱」。若選「區段已建立」，等點進去才會填字和按 Create。跳到其他支線、背景準備失敗或尚未開始時，按所點的節點開啟。切換到 Dev Mode、分頁隱藏、開啟省流量或連線提示為 3G 以下時不預備。平移和縮放會中斷尚未完成的背景工作。
+
+用 `check-handoff.mjs` 檢查鍵盤焦點和同一份文件的接手。另測直接點、停留後點、跨圖、重播與返回，以及準備途中開啟 Dev Mode 點一次查規格。驗收要能操作真正的按鈕，並確認點進去的那一下沒有觸發產品動作。分開記錄首圖、點擊到可操作、背景流量與縮放掉幀。
 
 從 `@storybook/react-vite` 匯入 `composeStories`，明確傳入故事與預設設定，以保留原型的裝飾器。網址加上 `&args=node:節點ID` 可直達對應狀態。用全新分頁開啟正式建置，確認產品程式尚未載入時已能看圖、縮放、跳轉。Storybook 可能在首屏之後預取鄰近的故事。
 
