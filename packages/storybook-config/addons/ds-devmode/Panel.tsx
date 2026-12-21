@@ -1,7 +1,7 @@
 /** @jsxRuntime classic */
 // Use the manager's React instance across Storybook installations.
 import React from 'react'
-import { useChannel } from 'storybook/manager-api'
+import type { InspectionState } from './panel-state'
 import { useTheme } from 'storybook/theming'
 import {
   EVENTS,
@@ -304,6 +304,13 @@ function Properties({
       .filter(t => t.source === 'author' && t.tokens.some(token => !/^--(tw|sb|radix|storybook)-/.test(token)))
       .map(t => [t.property, t]),
   )
+  // Some typography and radius utilities compile to literals. Keep the
+  // winning class distinct from a CSS variable. Never invent a token name.
+  const utilities = new Map(
+    p.authorCss
+      ?.filter(d => !d.tokens.length && /^\.(?:rounded|leading|tracking|font|text|bg|border)-[\w-]+$/.test(d.fromSelector))
+      .map(d => [d.property, d.fromSelector]),
+  )
   const primary: Entry[] = []
   const secondary: Entry[] = []
   for (const entry of entries) {
@@ -324,6 +331,7 @@ function Properties({
     <div className="props">
       {items.map(([k, v]) => {
         const source = sources.get(k)
+        const utility = !source && utilities.get(k)
         const color = /^(color|fill|stroke|.*-color)$/.test(k) && CSS.supports('color', v)
         const vertical = /^(vertical|sideways)-/.test(p.computed['writing-mode'] ?? '')
         const label =
@@ -362,6 +370,7 @@ function Properties({
                   {tokenLabel(source.raw, source.tokens)}
                 </span>
               )}
+              {utility && <small className="inherit" title="套用的樣式類別">類別 {utility}</small>}
               {source?.inheritedFrom && (
                 <small className="inherit" title={'往上 ' + source.inheritedFrom.levels + ' 層'}>
                   繼承自 &lt;{source.inheritedFrom.tag}&gt;
@@ -728,26 +737,19 @@ function ModeMenu({ mode, emit, p }: { mode: DevmodeMode; emit: Emit; p: Inspect
   )
 }
 
-export const DsDevmodePanel: React.FC<{ active: boolean }> = ({ active }) => {
-  const [p, setPayload] = React.useState<InspectPayload | null>(null)
-  const [mode, setMode] = React.useState<DevmodeMode>('off')
-  const [pickMode, setPickMode] = React.useState<PickMode>('component')
+export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionState }> = ({ active, session }) => {
+  const { payload: p, mode, pickMode, status, selection: revision } = React.useSyncExternalStore(
+    session.subscribe,
+    session.read,
+  )
+  const { emit } = session
   const [view, setView] = React.useState('List')
   const theme = useTheme()
-  const emit = useChannel({
-    [EVENTS.INSPECT]: (payload: InspectPayload) => setPayload(payload),
-    [EVENTS.TOGGLE]: (m: DevmodeMode) => {
-      setMode(m)
-      if (m === 'off') setPickMode('component')
-    },
-    [EVENTS.PICK_MODE]: (m: PickMode) => setPickMode(m),
-    [EVENTS.CLEAR]: () => setPayload(null),
-  })
   const root = React.useRef<HTMLDivElement>(null)
   const selection = p?.layers?.path.at(-1)?.key
   React.useLayoutEffect(() => {
     if (root.current && mode === 'pin') root.current.scrollTop = 0
-  }, [mode, selection])
+  }, [mode, selection, revision, active])
   if (!active) return null
   const entries = Object.entries(p?.computed ?? {}).sort(([a], [b]) => rank(a) - rank(b))
   const typography = (key: string) =>
@@ -788,7 +790,9 @@ export const DsDevmodePanel: React.FC<{ active: boolean }> = ({ active }) => {
         )}
       </div>
       {p?.layers && <LayerNav context={p.layers} pickMode={pickMode} emit={emit} pinned={mode === 'pin'} />}
-      {!p ? (
+      {status ? (
+        <section className="empty" role="status"><strong>{status}</strong></section>
+      ) : !p ? (
         <section className="empty">
           <Glyph name="cursor" size={40} />
           <div>

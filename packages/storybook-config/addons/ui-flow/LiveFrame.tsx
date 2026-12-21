@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { ArrowLeft, RotateCcw, Expand, Shrink, Scan, X } from 'lucide-react'
-import { actions, connectFrame, type Visit } from './inspect'
+import { actions, connectFrame, exitPreview, exitShortcut, type Visit } from './inspect'
 import type { MapData } from './scene'
 
 export function Control({
   onClick,
   ...props
-}: Omit<ComponentProps<'button'>, 'onClick' | 'ref'> & { onClick: () => void }) {
+}: Omit<ComponentProps<'button'>, 'onClick' | 'ref'> & {
+  onClick: () => void
+}) {
   return (
     <button
       type="button"
@@ -26,6 +28,8 @@ type Props = {
   inspect: boolean
   interactive: boolean
   expanded: boolean
+  paused?: boolean
+  onResume?: () => void
   close: () => void
   expand: (value: boolean) => void
 }
@@ -37,6 +41,8 @@ export function LiveFrame({
   inspect,
   interactive,
   expanded,
+  paused = false,
+  onResume,
   close,
   expand,
 }: Props) {
@@ -45,6 +51,9 @@ export function LiveFrame({
   const [actual, full] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
+  const bridge = useRef<ReturnType<typeof connectFrame> | null>(null)
+  const node = visit.id
   // An interactive session can move away from its starting state. Never replace
   // the recorded frame or its trigger positions with the changed product UI.
   const floating = interactive && !expanded
@@ -54,23 +63,48 @@ export function LiveFrame({
     const doc = frame.current!.contentDocument!
     const child = doc.createElement('iframe')
     doc.body.style.margin = '0'
-    child.dataset.ufNode = visit.id
+    child.dataset.ufNode = node
     child.title = title
     child.style.cssText = 'display:block;width:100vw;height:100vh;border:0'
     doc.body.replaceChildren(child)
     setPhase('loading')
-    const detach = connectFrame(child, visit, (error) => setPhase(error ?? 'ready'))
+    const connection = connectFrame(child, node, (error) => setPhase(error ?? 'ready'))
+    bridge.current = connection
     const url = new URL('iframe.html', document.baseURI)
     url.searchParams.set('id', storyId)
     url.searchParams.set('viewMode', 'story')
-    url.searchParams.set('args', 'node:' + visit.id)
+    url.searchParams.set('args', 'node:' + node)
     child.src = url.href
     return () => {
-      detach()
+      bridge.current = null
+      connection.dispose()
       child.remove()
     }
-  }, [rev, storyId, visit, title])
+  }, [rev, storyId, node, title])
+
   useLayoutEffect(() => {
+    bridge.current?.sync(visit, paused)
+  }, [rev, storyId, node, title, visit, paused])
+
+  useLayoutEffect(() => {
+    if (paused || !expanded) return
+    const scope = new AbortController()
+    const options = { capture: true, signal: scope.signal }
+    const shortcut = (e: KeyboardEvent) => {
+      if (exitShortcut(e)) close()
+    }
+    window.addEventListener('keydown', shortcut, options)
+    frame.current?.contentWindow?.addEventListener('keydown', shortcut, options)
+    frame.current?.contentDocument
+      ?.querySelector('iframe')
+      ?.addEventListener(exitPreview, () => close(), options)
+    return () => scope.abort()
+  }, [rev, storyId, node, title, paused, expanded, close])
+  useLayoutEffect(() => {
+    if (expanded && !paused) bar.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [expanded, paused, node])
+  useLayoutEffect(() => {
+    if (paused) return
     const zone = stage.current!,
       child = frame.current!
     const anchor = visit.area
@@ -102,6 +136,8 @@ export function LiveFrame({
         'px'
       child.style.transform = 'scale(' + factor + ')'
     }
+    const pane = anchor.closest('.uf-scroll')
+    pane?.addEventListener('uf-viewchange', layout)
     const ro = new ResizeObserver(layout)
     ro.observe(zone)
     ro.observe(anchor)
@@ -109,6 +145,7 @@ export function LiveFrame({
     layout()
     return () => {
       ro.disconnect()
+      pane?.removeEventListener('uf-viewchange', layout)
       window.removeEventListener('scroll', layout, true)
     }
   })
@@ -118,62 +155,84 @@ export function LiveFrame({
   const failure = !['ready', 'loading'].includes(phase)
   return (
     <>
-      <div className="uf-livebar" data-expanded={expanded}>
-        <Control onClick={close}>
-          {expanded ? (
+      {!paused && (
+        <div ref={bar} className="uf-livebar" data-expanded={expanded}>
+          <Control
+            onClick={close}
+            aria-keyshortcuts={expanded ? 'Shift+Escape' : undefined}
+            title={expanded ? '回到流程（Shift + Esc）' : undefined}
+          >
+            {expanded ? (
+              <>
+                <ArrowLeft size={15} />
+                回到流程
+              </>
+            ) : (
+              <>
+                <X size={15} />
+                {floating ? '結束原型' : '取消選取'}
+              </>
+            )}
+          </Control>
+          {onResume && <Control onClick={onResume}>回到原型</Control>}
+          <strong>{interactive ? '從「' + title + '」開始' : title}</strong>
+          <span>{floating ? '關閉 Dev Mode 繼續操作' : inspect ? '檢閱規格' : '互動原型'}</span>
+          {expanded && (
             <>
-              <ArrowLeft size={15} />
-              回到流程
-            </>
-          ) : (
-            <>
-              <X size={15} />
-              {floating ? '結束原型' : '取消選取'}
+              <Control onClick={() => full(!actual)} aria-label={actual ? '適合視窗' : '原尺寸'}>
+                <Scan size={15} />
+                {actual ? '適合視窗' : '100%'}
+              </Control>
+              <Control onClick={() => reload(rev + 1)} aria-label="重播起始狀態">
+                <RotateCcw size={15} />
+                重播
+              </Control>
             </>
           )}
-        </Control>
-        <strong>{interactive ? '從「' + title + '」開始' : title}</strong>
-        <span>{floating ? '關閉 Dev Mode 繼續操作' : inspect ? '檢閱規格' : '互動原型'}</span>
-        {expanded && (
-          <>
-            <Control onClick={() => full(!actual)} aria-label={actual ? '適合視窗' : '原尺寸'}>
-              <Scan size={15} />
-              {actual ? '適合視窗' : '100%'}
+          {inspect && (
+            <Control onClick={() => expand(!expanded)} aria-label={expanded ? '縮回畫布' : '放大檢閱'}>
+              {expanded ? <Shrink size={15} /> : <Expand size={15} />}
+              {expanded ? '縮回畫布' : '放大檢閱'}
             </Control>
-            <Control onClick={() => reload(rev + 1)} aria-label="重播起始狀態">
-              <RotateCcw size={15} />
-              重播
-            </Control>
-          </>
-        )}
-        {inspect && (
-          <Control onClick={() => expand(!expanded)} aria-label={expanded ? '縮回畫布' : '放大檢閱'}>
-            {expanded ? <Shrink size={15} /> : <Expand size={15} />}
-            {expanded ? '縮回畫布' : '放大檢閱'}
-          </Control>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       <div
         ref={stage}
-        className="uf-stage"
+        className={paused ? undefined : 'uf-stage'}
+        aria-hidden={paused || (!expanded && !floating)}
+        style={
+          paused
+            ? {
+                position: 'absolute',
+                visibility: 'hidden',
+                pointerEvents: 'none',
+                inset: 0,
+                overflow: 'clip',
+              }
+            : undefined
+        }
         data-expanded={expanded}
         data-floating={floating}
         data-ready={phase === 'ready'}
       >
-        <div className="uf-slot">
+        <div className={paused ? undefined : 'uf-slot'}>
           <img className="uf-loading" alt="" hidden={!expanded || phase !== 'loading'} src={visit.area.src} />
+          {floating && !paused && (
+            <Control className="uf-resume" aria-label="放大目前原型以檢閱" onClick={() => expand(true)} />
+          )}
           <iframe
             key={rev}
             ref={frame}
             title={'原型 · ' + title}
-            data-uf-viewport={visit.id}
+            data-uf-viewport={paused ? undefined : node}
             width={data.width}
             height={data.height}
-            tabIndex={expanded ? 0 : -1}
+            tabIndex={expanded && !paused && phase === 'ready' ? 0 : -1}
           />
         </div>
       </div>
-      {phase !== 'ready' && (
+      {!paused && phase !== 'ready' && (
         <div className="uf-progress" role={failure ? 'alert' : 'status'}>
           {failure ? phase : '正在還原「' + title + '」'}
           {failure && <Control onClick={() => reload(rev + 1)}>重試</Control>}

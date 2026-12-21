@@ -26,6 +26,33 @@ function scrollbarInsets(el: Element, border: Edges): Edges {
   return { top, right: horizontal - left, bottom: vertical - top, left }
 }
 
+// DOMRect includes transforms on the element and its ancestors. Computed
+// padding and borders stay in CSS units for handoff. Only project the drawing
+// and content edges. An outer Storybook iframe already scales both together.
+function boxProjection(el: Element) {
+  let x = (el as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1
+  let y = x
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    const cs = getComputedStyle(node)
+    if (cs.transform !== 'none') {
+      const m = new DOMMatrixReadOnly(cs.transform)
+      if (!m.is2D || m.b || m.c || m.a <= 0 || m.d <= 0) continue
+      x *= m.a
+      y *= m.d
+    }
+    if (cs.scale && cs.scale !== 'none') {
+      const [sx, sy = sx] = cs.scale.split(' ').map(Number)
+      if (sx > 0 && sy > 0) {
+        x *= sx
+        y *= sy
+      }
+    }
+  }
+  return (e: Edges) => ({
+    top: e.top * y, right: e.right * x, bottom: e.bottom * y, left: e.left * x,
+  })
+}
+
 // 畫布與面板共用同一份幾何資訊。padding 斜紋從邊框內側開始，
 // 量父層距離時再扣內距。結果會包含 flex/grid 對齊或定位的影響，並非 CSS margin。
 export function measureBox(el: Element) {
@@ -40,12 +67,14 @@ export function measureBox(el: Element) {
     bottom: px(cs.borderBottomWidth), left: px(cs.borderLeftWidth),
   }
   const gutter = scrollbarInsets(el, border)
-  const paddingBox = inset(rect, {
+  const project = boxProjection(el)
+  const projectedPadding = project(padding)
+  const paddingBox = inset(rect, project({
     top: border.top + gutter.top, right: border.right + gutter.right,
     bottom: border.bottom + gutter.bottom, left: border.left + gutter.left,
-  })
-  const contentBox = inset(paddingBox, padding)
-  return { rect, padding, border, paddingBox, contentBox }
+  }))
+  const contentBox = inset(paddingBox, projectedPadding)
+  return { rect, padding, border, projectedPadding, paddingBox, contentBox }
 }
 
 export function measureParent(el: Element) {

@@ -565,12 +565,12 @@
     },
     {
       "path": ".agents/skills/ui-flow/references/build.md",
-      "sha256": "53aeb5f310a9ec5b689966b1e93e5561a8c2ba37b20a90e8601bc5256c6c1125",
+      "sha256": "fa096d2cabe1ea6edbc1af8797831d276e07f6915fbd1eca956ef1e92b2b7210",
       "mode": "644"
     },
     {
       "path": ".agents/skills/ui-flow/references/review.md",
-      "sha256": "a0961726dfb7df94116b5ce71456304218a0f76df4a523227b16e3c1eba6c3a2",
+      "sha256": "c2771d08a275edf34471646bdbcb1c3a15000e27b7ea87c627c9a355c2c65174",
       "mode": "644"
     },
     {
@@ -1170,12 +1170,12 @@
     },
     {
       "path": ".claude/skills/ui-flow/references/build.md",
-      "sha256": "53aeb5f310a9ec5b689966b1e93e5561a8c2ba37b20a90e8601bc5256c6c1125",
+      "sha256": "fa096d2cabe1ea6edbc1af8797831d276e07f6915fbd1eca956ef1e92b2b7210",
       "mode": "644"
     },
     {
       "path": ".claude/skills/ui-flow/references/review.md",
-      "sha256": "a0961726dfb7df94116b5ce71456304218a0f76df4a523227b16e3c1eba6c3a2",
+      "sha256": "c2771d08a275edf34471646bdbcb1c3a15000e27b7ea87c627c9a355c2c65174",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "e335704b99ed3d872fb3aa0cb1b9a7d6362f6a62ad1a55942eb154bdc2e770df",
+      "sha256": "526de2c69498bb9bebfb9c224606abae2b62de9a07bce05177e611454eeeab36",
       "mode": "644"
     },
     {

@@ -32,7 +32,7 @@ export function extractComputed(el: Element, authored?: Map<string, AuthorDecl>)
     const v = value(key)
     // Computed shorthands can be empty or have a serialization that cannot be
     // used as a declaration. Only copy values this browser can parse.
-    if (!v || v === initial || !CSS.supports(key, v)) return false
+    if (!v || (v === initial && !authored?.get(key)?.tokens.length) || !CSS.supports(key, v)) return false
     const group = isLayoutProperty(key) ? groups.layout : groups.style
     group[key] = v
     return true
@@ -45,30 +45,33 @@ export function extractComputed(el: Element, authored?: Map<string, AuthorDecl>)
     groups.sourceKeys[key] = source
   }
   const addPart = (key: string, initial: string | undefined, ...shorthands: string[]) => {
-    const direct = authored?.get(key)
-    if (!add(key, direct?.tokens.length ? undefined : initial)) return
+    let source = authored?.get(key)
     for (const shorthand of shorthands) {
-      const declaration = authored?.get(shorthand)
-      if (!declaration) continue
-      if (direct) {
-        // If declarations of different specificity overlap we cannot prove
-        // which supplied a given side. Keep its value and the source rules.
-        if (
-          direct.fromSelector !== 'inline' &&
-          declaration.fromSelector !== direct.fromSelector &&
-          declaration.rawValue !== direct.rawValue
-        )
-          remember(key, null)
-      } else if (
-        !declaration.ambiguous &&
-        declaration.tokens.length &&
-        isSingleExpression(declaration.rawValue) &&
-        (!declaration.rawValue.startsWith('var(') || CSS.supports(key, value(declaration.tokens[0])))
-      ) {
-        remember(key, shorthand)
+      const other = authored?.get(shorthand)
+      if (!other) continue
+      if (source) {
+        // A reset in @layer base must not suppress a winning axis utility.
+        // Preserve the same layer order (reversed for !important) as the
+        // source resolver. At equal rank don't guess across different selectors.
+        const a = source.priority
+        const b = other.priority
+        if (a && b && (a.important !== b.important || a.order !== b.order)) {
+          if (a.important !== b.important ? a.important : a.order > b.order) continue
+        } else {
+          if (source.fromSelector !== other.fromSelector && source.rawValue !== other.rawValue)
+            remember(key, null)
+          continue
+        }
       }
-      break
+      source = other
     }
+    if (!add(key, source?.tokens.length ? undefined : initial) || !source || source.property === key) return
+    const safe =
+      !source.ambiguous &&
+      source.tokens.length &&
+      isSingleExpression(source.rawValue) &&
+      (!source.rawValue.startsWith('var(') || CSS.supports(key, value(source.tokens[0])))
+    remember(key, safe ? source.property : null)
   }
 
   const parentDisplay = el.parentElement && getComputedStyle(el.parentElement).display
@@ -193,7 +196,14 @@ export function extractComputed(el: Element, authored?: Map<string, AuthorDecl>)
     for (const suffix of ['width', 'style', 'color']) {
       const key = 'border-' + suffix
       const sides = ['top', 'right', 'bottom', 'left'].map(side => 'border-' + side + '-' + suffix)
-      if (sides.some(side => authored?.get(side)?.tokens.length) || !add(key)) {
+      if (suffix === 'color') {
+        // A side shorthand can change a token without changing the value.
+        const split = sides.some(side => {
+          const d = authored?.get(side)
+          return d && d.projectedFrom !== 'border' && d.projectedFrom !== 'border-color'
+        })
+        if (split || !add(key)) for (const side of sides) add(side)
+      } else if (sides.some(side => authored?.get(side)?.tokens.length) || !add(key)) {
         for (const side of sides) addPart(side, undefined, key)
       }
     }
