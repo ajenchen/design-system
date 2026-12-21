@@ -1,5 +1,8 @@
 import { addons } from 'storybook/preview-api'
 import { useLayoutEffect, useState } from 'react'
+import type { InspectPayload } from '../ds-devmode/constants'
+import { recordedFrame, recordedPick } from './recorded'
+import type { MapData } from './scene'
 
 type Channel = ReturnType<typeof addons.getChannel>
 type Mode = 'off' | 'live' | 'pin'
@@ -105,7 +108,8 @@ export function useCanvasMode(root: React.RefObject<HTMLElement | null>, open: (
           ? {
               x: (e.clientX - box.left) / box.width,
               y: (e.clientY - box.top) / box.height,
-              deep: e.ctrlKey || e.metaKey || e.detail > 1,
+              // Freeze the pick policy for this click, even if replay takes longer.
+              deep: e.ctrlKey || e.metaKey || e.detail > 1 || bus.last(event('pick-mode'))?.[0] === 'dom',
             }
           : undefined
       open({ id, area, point, origin: link })
@@ -126,15 +130,26 @@ export function useCanvasMode(root: React.RefObject<HTMLElement | null>, open: (
         signal: scope.signal,
       })
     return () => scope.abort()
-  }, [mode, open, root])
+  }, [bus, mode, open, root])
   return mode
 }
 
 // A suspended prototype may finish replaying while a different frame owns
 // inspection. It must never clear the panel or relay commands until resumed.
 const owners = new WeakMap<Channel, HTMLIFrameElement>()
-export function connectFrame(frame: HTMLIFrameElement, id: string, done: (error?: string) => void) {
+export function connectFrame(
+  frame: HTMLIFrameElement,
+  id: string,
+  done: (error?: string) => void,
+  story: string,
+  data: MapData,
+  outline: (rect?: InspectPayload['rect']) => void,
+  url: string,
+) {
   const outer = addons.getChannel()
+  let recorded: InspectPayload | undefined
+  let launch = 0
+  let timeout = 0
   let inner: Channel | undefined
   let current: Visit | undefined
   let forwarding = false
@@ -160,6 +175,30 @@ export function connectFrame(frame: HTMLIFrameElement, id: string, done: (error?
     if (active() && mode() !== 'off') outer.emit(event('reveal'), message)
   }
   const mode = (): Mode => outer.last(toggle)?.[0] ?? 'off'
+  const unavailable = '無法重現這個畫面。請重試或回到流程。'
+  function fallback(message: string) {
+    if (recorded && active() && mode() !== 'off') {
+      outer.emit(event('inspect'), { ...recorded, recordedOnly: true })
+    } else status(message)
+    done(message)
+  }
+  function prepare(visit: Visit) {
+    recorded = undefined
+    outline()
+    status(!pending && !inner ? unavailable : '正在讀取元件規格…')
+    const point = visit.point
+    if (inner || !point || mode() === 'off') return
+    recordedFrame(story, id, data)?.then((frame) => {
+      // Replay, a later click, another frame or closing Dev Mode can all win.
+      if (!frame || inner || !active() || current !== visit || mode() === 'off') return
+      const spec = recordedPick(frame, point)
+      if (!spec) return
+      if (mode() !== 'pin') relay(outer, toggle, 'pin')
+      recorded = spec
+      outline(spec.rect)
+      outer.emit(event('inspect'), pending ? spec : { ...spec, recordedOnly: true })
+    })
+  }
   function pick(point?: Point) {
     if (!inner || !active() || mode() === 'off') return
     relay(inner, clear)
@@ -170,7 +209,8 @@ export function connectFrame(frame: HTMLIFrameElement, id: string, done: (error?
       if (!inner.listenerCount(event('pick-point'))) throw Error('Dev Mode unavailable')
       if (point) {
         inner.emit(event('pick-point'), point)
-        if (!frame.contentDocument?.querySelector('[data-ds-selection]')) throw Error('No selection')
+        if (recorded || !frame.contentDocument?.querySelector('[data-ds-selection]'))
+          throw Error('No selection')
       } else {
         outer.emit(clear)
         if (mode() === 'pin') relay(outer, toggle, 'live')
@@ -178,9 +218,7 @@ export function connectFrame(frame: HTMLIFrameElement, id: string, done: (error?
       done()
     } catch {
       relay(inner, clear)
-      const message = '無法選取這個位置。請點選其他元素，或重試。'
-      status(message)
-      done(message)
+      fallback(recorded ? '原型與取景不符，保留取景規格。' : '無法選取這個位置。請點選其他元素，或重試。')
     }
   }
   function attach(channel: Channel) {
@@ -203,8 +241,17 @@ export function connectFrame(frame: HTMLIFrameElement, id: string, done: (error?
       if (!forwarding && v !== mode()) relay(outer, toggle, v)
     })
     // Layer navigation can reply synchronously while relay is still running.
-    listen(channel, event('inspect'), (payload) => {
-      if (active() && mode() !== 'off') outer.emit(event('inspect'), payload)
+    listen(channel, event('inspect'), (payload: InspectPayload) => {
+      if (!active() || mode() === 'off') return
+      if (recorded) {
+        // A hover-only action or a changed replay must not silently replace
+        // the user's selection with the container behind it.
+        const { tag, rect } = recorded
+        const axes = ['x', 'y', 'width', 'height'] as const
+        if (payload.tag !== tag || axes.some((k) => Math.abs(payload.rect[k] - rect[k]) >= 1)) return
+        recorded = undefined
+      }
+      outer.emit(event('inspect'), payload)
     })
     listen(channel, event('reveal'), () => {
       if (active()) outer.emit(event('reveal'))
@@ -223,12 +270,14 @@ export function connectFrame(frame: HTMLIFrameElement, id: string, done: (error?
   const fail = () => {
     if (!stop.signal.aborted && pending) {
       pending = false
-      const message = '無法重現這個畫面。請重試或回到流程。'
-      status(message)
-      done(message)
+      fallback(unavailable)
     }
   }
-  const timeout = window.setTimeout(fail, 18000)
+  function start() {
+    launch = 0
+    frame.src = url
+    timeout = window.setTimeout(fail, 18000)
+  }
   frame.addEventListener(
     ready,
     async (e) => {
@@ -270,23 +319,31 @@ export function connectFrame(frame: HTMLIFrameElement, id: string, done: (error?
   return {
     sync(visit: Visit, suspend: boolean) {
       const moved = visit.point && current?.point !== visit.point
+      if (!current || (launch && moved)) {
+        // A replay competes for the same thread as the next selection.
+        // Let rapid picks settle. Normal entry and legacy frames start now.
+        clearTimeout(launch)
+        if (data.specs?.[id] && visit.point && mode() !== 'off') launch = window.setTimeout(start, 200)
+        else start()
+      }
       current = visit
       if (paused !== suspend) {
         paused = suspend
         if (paused) detach()
         else {
           owners.set(outer, frame)
-          if (visit.point && mode() !== 'off') status('正在讀取元件規格…')
+          if (visit.point && mode() !== 'off') prepare(visit)
           else outer.emit(clear)
           if (inner) attach(inner)
         }
-      } else if (moved) {
-        status('正在讀取元件規格…')
+      } else if (moved && !paused) {
+        prepare(visit)
         pick(visit.point)
       }
     },
     dispose() {
       const owned = active()
+      clearTimeout(launch)
       stop.abort()
       clearTimeout(timeout)
       detach()

@@ -99,7 +99,7 @@ const names: Record<string, string> = {
   span: '區塊',
 }
 
-function label(el: Element, tag: string) {
+export function label(el: Element, tag: string, recorded = false) {
   const role = el.getAttribute('role') ?? ''
   const direct = el.firstChild?.nodeType === Node.TEXT_NODE && el.firstChild.nodeValue?.trim()
   const kind = el.hasAttribute('data-tag-root')
@@ -115,13 +115,22 @@ function label(el: Element, tag: string) {
             : Object.hasOwn(names, tag)
               ? names[tag]
               : tag
-  const text =
-    el.getAttribute('aria-label') ||
-    el.getAttribute('alt') ||
-    direct ||
-    el.querySelector(':scope > [data-button-label], :scope > [data-tag-text]')?.textContent ||
-    el.getAttribute('data-slot') ||
-    el.getAttribute('placeholder')
+  // A published frame may identify a visible action. Do not serialize
+  // field values, arbitrary text, hidden labels or accessibility metadata.
+  const action = (recorded && el.querySelector(':scope > [data-button-label]')) || el
+  const text = recorded
+    ? el.matches('button,[role=button],a[href]') &&
+      action.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+      action.getBoundingClientRect().width > 1
+      ? Array.from(action.childNodes).filter(node => node.nodeType === Node.TEXT_NODE)
+          .map(node => node.nodeValue).join(' ')
+      : ''
+    : el.getAttribute('aria-label') ||
+      el.getAttribute('alt') ||
+      direct ||
+      el.querySelector(':scope > [data-button-label], :scope > [data-tag-text]')?.textContent ||
+      el.getAttribute('data-slot') ||
+      el.getAttribute('placeholder')
   const name = text?.trim().replace(/\s+/g, ' ')
   if (!name && kind === '容器') {
     const style = getComputedStyle(el)

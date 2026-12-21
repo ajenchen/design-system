@@ -47,6 +47,9 @@ export interface LayerContext {
 }
 
 export interface InspectPayload {
+  /** Name from a recorded flow frame. Live-only controls wait for the DOM. */
+  recorded?: string
+  recordedOnly?: boolean
   layers?: LayerContext
   tag: string
   className: string

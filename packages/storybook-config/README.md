@@ -54,6 +54,10 @@ addons: sharedAddons.map((addon) =>
 | 縮放 | Ctrl 或 ⌘ 加滾輪，以游標為中心。雙指捏合時，畫面跟著兩指中點移動。畫布有焦點時，鍵盤加減跟隨游標。游標在畫布外或按工具列加減時，以可見畫布中央縮放。 |
 | 重新定位 | 點百分比或按 0 檢視中央畫面的原尺寸。中央是留白時，優先選用可見的已選畫面，再找最近的畫面。點「適合視窗」或按 1 找回目前流程。 |
 
+首次檢閱會先顯示取景時量到的外框、尺寸、間距、樣式與 token。原型就緒後即可查看圖層、模擬狀態和原始規則。一般瀏覽不讀取規格檔。開啟 Dev Mode 後，移入或選取畫面才按需載入，最多保留兩張。
+
+更新共用套件後，用 `shots.mjs --write` 重新取景，將同一次產生的 PNG、`anchors.json` 和 `*.spec.bin` 一起放進 Storybook 靜態目錄，重建後執行 `--check` 與 `check-handoff.mjs`。只用可公開的測試資料。舊版畫面、檔案不符或無法判定的邊緣仍會等原型實際量測。
+
 在已安裝 Playwright 的專案執行 `node node_modules/@qijenchen/storybook-config/ui-flow-tools/check-tokens.mjs`，可離線檢查 Dev Mode 的樣式來源。文字可能繼承頁面或浮層的樣式。圖示的 currentColor 沿用目前文字色。只有能追溯到實際宣告的變數才標為使用中，同值僅列在診斷。
 
 取景、畫布、手勢與交接檢查請使用本機的靜態 Storybook，網址直接指向含有 story ID 的 `iframe.html`。這些檢查只允許同來源的 GET 和 HEAD。請使用直接回應資源的網址，重新導向、讀取失敗、寫入及 WebSocket 都會使驗證失敗。

@@ -20,12 +20,7 @@ function Prototype({ App }: { App: ComponentType }) {
 }
 
 /** One CSF story per feature. The app owns the states and the operations that reach them. */
-export function createUiFlow({
-  graph,
-  prototype,
-  steps,
-  status,
-}: UiFlowOptions): StoryObj<{ node: string }> {
+export function createUiFlow({ graph, prototype, steps, status }: UiFlowOptions): StoryObj<{ node: string }> {
   return {
     name: graph.title,
     parameters: { layout: 'fullscreen' },
@@ -40,6 +35,9 @@ export function createUiFlow({
     play: async ({ args, canvasElement }) => {
       const { node } = args
       if (node === 'overview') return
+      // Only the local capture tool requests this chunk.
+      const recorder = window as Window & { __ufRecording?: boolean; __ufCapture?: () => unknown }
+      if (recorder.__ufRecording) recorder.__ufCapture = (await import('./capture')).capture
       await replay(graph, node, steps(canvasElement.ownerDocument), canvasElement)
       if (canvasElement.isConnected) signalReady(node)
     },

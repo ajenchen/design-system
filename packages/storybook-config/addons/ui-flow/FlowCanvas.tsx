@@ -24,6 +24,7 @@ import {
   Hand,
 } from 'lucide-react'
 import { Control, LiveFrame } from './LiveFrame'
+import { recordedFrame } from './recorded'
 import { useViewport } from './viewport'
 import { useCanvasMode, type Visit } from './inspect'
 import type { Flow } from './replay'
@@ -391,6 +392,10 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
                                   <small>{inspect ? '放大檢閱' : '進入原型'}</small>
                                 </h3>
                                 <img
+                                  onPointerEnter={(e) => {
+                                    if (inspect && !e.buttons && e.pointerType === 'mouse')
+                                      void recordedFrame(storyId, f.id, data)
+                                  }}
                                   onPointerMove={magnify}
                                   onPointerLeave={hideLens}
                                   src={img(f.id)}

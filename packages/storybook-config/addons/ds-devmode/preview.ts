@@ -4,8 +4,7 @@
  * renders redline overlay.
  */
 import { addons } from 'storybook/preview-api'
-import { measureElement } from './utils/dom-geometry'
-import { extractComputed } from './utils/computed-style'
+import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
 import { drawOverlay, clearOverlay, toggleLabels, drawLayerPreview } from './utils/overlay'
 import {
@@ -122,26 +121,8 @@ let entry: Element | null = null
 const targets = new Map<number, Element>()
 
 const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPayload => {
-  const geom = measureElement(el)
-  const { decls: allAuthorDecls, vars: sourceVars } = sources
-  const computed = extractComputed(el, allAuthorDecls)
-  const merged: Record<string, string> = { ...computed.layout, ...computed.style }
-  // 同值只能當成候選，不能作為元件真的有用到某個 token 的證據。
-  const tokenUsage: InspectPayload['tokenUsage'] = []
-  for (const property of Object.keys(merged)) {
-    const key = computed.sourceKeys?.[property]
-    const src = key === null ? undefined : sourceVars.get(key ?? property)
-    if (!src) continue
-    tokenUsage.push({
-      property,
-      raw: src.rawValue,
-      tokens: src.tokens,
-      resolved: merged[property],
-      source: 'author',
-      inheritedFrom: src.inheritedFrom,
-    })
-  }
-
+  const { decls: allAuthorDecls } = sources
+  const spec = measureSpec(el, sources)
   const rawDeclarations = new Map(
     Array.from(allAuthorDecls)
       .filter(([, decl]) => !decl.ambiguous && !decl.projectedFrom)
@@ -166,34 +147,6 @@ const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPay
     return a.property.localeCompare(b.property)
   })
 
-  // Auto-layout context(2026-04-25):flex / grid container 才填
-  const csForLayout = getComputedStyle(el)
-  const display = csForLayout.display
-  let autoLayout: InspectPayload['autoLayout'] = null
-  if (display === 'flex' || display === 'inline-flex') {
-    autoLayout = {
-      display: 'flex',
-      flexDirection: csForLayout.flexDirection,
-      gap: csForLayout.gap,
-      rowGap: csForLayout.rowGap,
-      columnGap: csForLayout.columnGap,
-      justifyContent: csForLayout.justifyContent,
-      alignItems: csForLayout.alignItems,
-      flexWrap: csForLayout.flexWrap,
-    }
-  } else if (display === 'grid' || display === 'inline-grid') {
-    autoLayout = {
-      display: 'grid',
-      gap: csForLayout.gap,
-      rowGap: csForLayout.rowGap,
-      columnGap: csForLayout.columnGap,
-      justifyContent: csForLayout.justifyContent,
-      alignItems: csForLayout.alignItems,
-      gridTemplateColumns: csForLayout.gridTemplateColumns,
-      gridTemplateRows: csForLayout.gridTemplateRows,
-    }
-  }
-
   const path = elementPath(el)
   const layers = layerContext(el, page, path, targets)
   page = layers.page
@@ -204,14 +157,11 @@ const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPay
   }))
 
   return {
-    ...geom,
+    ...spec,
     forceState,
     drift: detectDrift(el, rawDeclarations),
-    computed: merged,
-    tokenUsage,
     breadcrumb,
     layers,
-    autoLayout,
     authorCss,
     siblingDistance: null,
   }
@@ -536,6 +486,7 @@ function setMode(next: DevmodeMode) {
   if (next === 'off') {
     mutations.disconnect()
     pressed = null
+    if (pickMode !== 'component') channel.emit(EVENTS.PICK_MODE, 'component')
     pickMode = 'component'
     for (const name of guardEvents) document.removeEventListener(name, guard, true)
     for (const name of motionEvents) document.removeEventListener(name, onMotion, true)
@@ -579,7 +530,8 @@ channel.on(EVENTS.PICK_POINT, ({ x, y, deep }: { x: number; y: number; deep: boo
   if (mode === 'off' || !Number.isFinite(x) || !Number.isFinite(y)) return
   const hit = document.elementFromPoint(x * window.innerWidth, y * window.innerHeight)
   if (!isLayer(hit) || !hasLayer(hit)) return
-  pin(deep ? hit : pick(hit, pickMode), pick(hit, 'component'))
+  const host = pick(hit, 'component')
+  pin(deep ? hit : host, host)
 })
 channel.on(EVENTS.PICK_MODE, (next: PickMode) => {
   if (next === 'component' || next === 'dom') pickMode = next

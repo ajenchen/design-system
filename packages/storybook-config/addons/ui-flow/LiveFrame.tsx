@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { ArrowLeft, RotateCcw, Expand, Shrink, Scan, X } from 'lucide-react'
 import { actions, connectFrame, exitPreview, exitShortcut, type Visit } from './inspect'
+import type { InspectPayload } from '../ds-devmode/constants'
 import type { MapData } from './scene'
 
 export function Control({
@@ -48,6 +49,7 @@ export function LiveFrame({
 }: Props) {
   const [rev, reload] = useState(0)
   const [phase, setPhase] = useState('loading')
+  const [recorded, outline] = useState<InspectPayload['rect']>()
   const [actual, full] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -68,23 +70,33 @@ export function LiveFrame({
     child.style.cssText = 'display:block;width:100vw;height:100vh;border:0'
     doc.body.replaceChildren(child)
     setPhase('loading')
-    const connection = connectFrame(child, node, (error) => setPhase(error ?? 'ready'))
-    bridge.current = connection
     const url = new URL('iframe.html', document.baseURI)
     url.searchParams.set('id', storyId)
     url.searchParams.set('viewMode', 'story')
     url.searchParams.set('args', 'node:' + node)
-    child.src = url.href
+    const connection = connectFrame(
+      child,
+      node,
+      (error) => {
+        if (!error) outline(undefined)
+        setPhase(error ?? 'ready')
+      },
+      storyId,
+      data,
+      outline,
+      url.href,
+    )
+    bridge.current = connection
     return () => {
       bridge.current = null
       connection.dispose()
       child.remove()
     }
-  }, [rev, storyId, node, title])
+  }, [rev, storyId, node, title, data])
 
   useLayoutEffect(() => {
     bridge.current?.sync(visit, paused)
-  }, [rev, storyId, node, title, visit, paused])
+  }, [rev, storyId, node, title, data, visit, paused])
 
   useLayoutEffect(() => {
     if (paused || !expanded) return
@@ -218,6 +230,17 @@ export function LiveFrame({
       >
         <div className={paused ? undefined : 'uf-slot'}>
           <img className="uf-loading" alt="" hidden={!expanded || phase !== 'loading'} src={visit.area.src} />
+          {recorded && !paused && inspect && (
+            <div
+              data-uf-recorded=""
+              style={{
+                left: (recorded.x / data.width) * 100 + '%',
+                top: (recorded.y / data.height) * 100 + '%',
+                width: (recorded.width / data.width) * 100 + '%',
+                height: (recorded.height / data.height) * 100 + '%',
+              }}
+            />
+          )}
           {floating && !paused && (
             <Control className="uf-resume" aria-label="放大目前原型以檢閱" onClick={() => expand(true)} />
           )}
@@ -232,7 +255,7 @@ export function LiveFrame({
           />
         </div>
       </div>
-      {!paused && phase !== 'ready' && (
+      {!paused && (failure || (expanded && !recorded && phase === 'loading')) && (
         <div className="uf-progress" role={failure ? 'alert' : 'status'}>
           {failure ? phase : '正在還原「' + title + '」'}
           {failure && <Control onClick={() => reload(rev + 1)}>重試</Control>}
