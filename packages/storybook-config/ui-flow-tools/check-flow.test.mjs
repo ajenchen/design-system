@@ -1,3 +1,4 @@
+import './scene.test.mjs'
 import './story-url.test.mjs'
 import './watch.test.mjs'
 import './sync.test.mjs'

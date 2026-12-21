@@ -311,7 +311,9 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
         <div className="uf-slot">
           {/* A failed replay still has a valid capture. Keep the backdrop
               under its outline during inspection and until retry succeeds. */}
-          {expanded && phase !== 'ready' && <img className="uf-loading" alt="" src={visit.area.src} />}
+          {expanded && phase !== 'ready' && (
+            <img className="uf-loading" alt="" src={visit.area.dataset.full || visit.area.src} />
+          )}
           {recorded && (
             <div
               data-uf-recorded=""

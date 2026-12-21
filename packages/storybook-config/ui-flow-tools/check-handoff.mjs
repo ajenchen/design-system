@@ -68,6 +68,20 @@ function checkOutlines(image, { key, rect, peer }) {
   outline(stage, '[data-uf-measures] [data-mark=selection]', projected(rect))
   if (doc.querySelector('[data-ds-compare]')) throw Error('原型與畫布重複繪製比較框')
   if (!peer) {
+    // At overview scale a full-size end cap can cover the entire selection
+    // even though its geometry (and the measured distance) is correct.
+    const box = projected(rect)
+    for (const line of stage.querySelectorAll('[data-uf-measures] [data-ds-guide]')) {
+      const vertical = ['top', 'bottom'].includes(line.dataset.dsGuide)
+      const edge = vertical ? box.width : box.height
+      const first = line.nextElementSibling
+      for (const tick of [first, first?.nextElementSibling]) {
+        if (tick?.dataset.mark !== 'cap') throw Error('量距線缺少端點')
+        const r = tick.getBoundingClientRect()
+        if ((vertical ? r.width : r.height) > Math.max(1, edge / 2) + 0.1)
+          throw Error('量距線端點遮住了選取框')
+      }
+    }
     if (
       stage.querySelector('[data-ds-compare],[data-ds-guide=horizontal],[data-ds-guide=vertical]') ||
       measured.compareRect ||
@@ -183,6 +197,12 @@ try {
     checked.add(edge.from)
     const img = preview.locator('[data-step="' + edge.from + '"] img').first()
     await img.scrollIntoViewIfNeeded()
+    // Closing or re-docking the manager changes the iframe before ResizeObserver
+    // refits the plane. Use the coordinates on the painted layout for this click.
+    await img.evaluate(async () => {
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+    })
     const r = await img.boundingBox()
     const x = (edge.x + edge.width / 2) / data.width,
       y = (edge.y + edge.height / 2) / data.height

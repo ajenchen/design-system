@@ -3,7 +3,7 @@ import { bindGestures, distance, type Point } from './gestures'
 
 export type View = Point & { scale: number }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
-const maxLabelScale = 1.25
+const maxLabelScale = 2.35
 const arrowSize = 12
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -43,7 +43,12 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
  * shares one scale. Retain native scrolling for tab focus and accessibility. */
-function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) => void, busy: () => boolean) {
+function camera(
+  pane: HTMLElement,
+  world: HTMLElement,
+  change: (ratio: number, minimum: number) => void,
+  busy: () => boolean,
+) {
   const extent = world.parentElement!
   let scale = 1,
     base = 1
@@ -68,6 +73,24 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   // A script or keyboard focus can scroll before the corresponding event.
   const view = () => (endFrame ? stable : nativeView())
   let framing: 'initial' | 'fit' | 'manual' = 'initial'
+  // Decode a full-size image only when a settled view needs that resolution.
+  // During a gesture the entire plane keeps its existing texture.
+  function sharpen() {
+    if (endFrame || scale * base * window.devicePixelRatio <= 1 / 3) return
+    for (const [el, point] of frames) {
+      if (
+        Math.abs(point.x * scale - stable.x - lastCenter.x) > lastCenter.x + (el.offsetWidth * scale) / 2 ||
+        Math.abs(point.y * scale - stable.y - lastCenter.y) > lastCenter.y + (el.offsetHeight * scale) / 2
+      )
+        continue
+      const img = el.querySelector<HTMLImageElement>('img[data-full]')
+      const src = img?.dataset.full
+      if (img && src && img.getAttribute('src')?.includes('.thumb.webp') && !img.dataset.failedFull) {
+        img.fetchPriority = 'auto'
+        img.src = src
+      }
+    }
+  }
   function remember() {
     // Resizing can clamp scroll offsets before ResizeObserver sees the old view.
     const mid = center()
@@ -99,16 +122,16 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   function decorate() {
     if (!items) return
     const ratio = Math.min(1 / scale, maxLabelScale)
-    const size = arrowSize / scale
+    const size = Math.min(28, arrowSize / scale)
     const overview = String(scale < 0.62)
     if (world.dataset.overview !== overview) world.dataset.overview = overview
     // Refresh approaching controls before panning them into view, even
     // without another zoom. Settle synchronizes the rest for native focus.
     const near = (r: Bounds, pad = 0) =>
-      r.right * scale >= stable.x - lastCenter.x - pad &&
-      r.left * scale <= stable.x + 3 * lastCenter.x + pad &&
-      r.bottom * scale >= stable.y - lastCenter.y - pad &&
-      r.top * scale <= stable.y + 3 * lastCenter.y + pad
+      r.right * scale >= stable.x - 32 - pad &&
+      r.left * scale <= stable.x + 2 * lastCenter.x + 32 + pad &&
+      r.bottom * scale >= stable.y - 32 - pad &&
+      r.top * scale <= stable.y + 2 * lastCenter.y + 32 + pad
     for (const label of items.labels) {
       if (label.ratio === ratio || (endFrame && !near(label.area))) continue
       label.el.style.scale = String(ratio)
@@ -123,9 +146,13 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       arrow.size = size
     }
   }
+  const overviewScale = () => Math.min(1, (2 * lastCenter.x) / modelWidth, (2 * lastCenter.y) / modelHeight)
+  // A whole flow on a narrow display can be smaller than the usual 6%.
+  // Reversing a gesture must still reach the original overview.
+  const minimum = () => Math.min(0.06 / base, overviewScale())
   function draw(next: number) {
     scale = next
-    change(scale * base)
+    change(scale * base, minimum() * base)
   }
   function transform(x: number, y: number, left: number, top: number) {
     translation = { x: left - x, y: top - y }
@@ -210,7 +237,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     if (!moving) pane.dispatchEvent(new Event('uf-viewend'))
   }
   function project(start: View, at: Point, to: Point, multiple: number): View {
-    const value = clamp(start.scale * multiple, Math.min(start.scale, 1, 0.06 / base), Math.max(1, 4 / base))
+    const value = clamp(start.scale * multiple, Math.min(start.scale, minimum()), Math.max(1, 4 / base))
     if (value === start.scale && at.x === to.x && at.y === to.y) return start
     const k = value / start.scale
     return { scale: value, x: (start.x + at.x) * k - to.x, y: (start.y + at.y) * k - to.y }
@@ -282,7 +309,9 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
         y: (r.top - worldBox.top + r.height / 2) / unit,
       })
     }
-    const width = Math.max(world.offsetWidth, world.scrollWidth)
+    // Transformed captions add overflow to scrollWidth. That overflow is
+    // zoom-dependent and must never feed back into the next fit on resize.
+    const width = Number(world.dataset.planeWidth)
     const height = world.offsetHeight
     // A resized manager can re-rasterize the entire layer at the old zoom
     // before the new camera settles. Never pin a layer under an outer zoom.
@@ -301,9 +330,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     lastCenter = mid
     if (mode === 'fit') return fit(active)
     if (first || mode === 'initial') {
-      draw(1)
-      jump(active)
-      framing = 'initial'
+      all()
     } else {
       draw((prior.scale * previousBase) / base)
       const at = { x: prior.x + oldCenter.x, y: prior.y + oldCenter.y }
@@ -322,6 +349,14 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       pan(next.x - mid.x, next.y - mid.y)
     }
   }
+  function all() {
+    const mid = center()
+    if (!mid.x || !mid.y || !modelWidth || !modelHeight) return
+    const value = overviewScale()
+    draw(value)
+    pan((modelWidth * value) / 2 - mid.x, (modelHeight * value) / 2 - mid.y)
+    framing = 'initial'
+  }
   function fit(section: HTMLElement, moving = false) {
     const value = Math.min(
       1,
@@ -337,8 +372,12 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   }
   return {
     layout,
+    all,
+    isFitted: () => framing === 'fit',
+    isAll: () => framing === 'initial',
     remember,
     refreshLabels,
+    sharpen,
     settle,
     cancel,
     project,
@@ -363,20 +402,23 @@ export function useViewport(active: string, quiet: () => void) {
   latest.current = { active, quiet }
   const [width, setWidth] = useState(0)
   const ratio = useRef(0)
-  const zoomBar = useRef<((value: number) => void) | null>(null)
+  const zoomBar = useRef<((value: number, min: boolean) => void) | null>(null)
+  const atMin = useRef(true)
   // A zoom changes only these three controls and scene projection. Keep
   // the graph, hit targets and the running prototype mounted between paints.
-  function setRatio(value: number) {
+  function setRatio(value: number, minimum: number) {
     const last = ratio.current
+    const wasMin = atMin.current
+    atMin.current = value <= minimum + 1e-8
     ratio.current = value
     // The lens needs full precision. The toolbar only shows a rounded
     // percentage and two endpoint states.
     if (
       Math.round(value * 100) !== Math.round(last * 100) ||
-      value <= 0.06001 !== last <= 0.06001 ||
+      atMin.current !== wasMin ||
       value >= 3.9999 !== last >= 3.9999
     )
-      zoomBar.current?.(value)
+      zoomBar.current?.(value, atMin.current)
   }
   const activeSection = useCallback(() => {
     return world.current?.querySelector<HTMLElement>('[data-task="' + latest.current.active + '"]')
@@ -394,7 +436,7 @@ export function useViewport(active: string, quiet: () => void) {
     function update() {
       gestures.interrupt()
       setWidth(pane.clientWidth)
-      const img = canvas.querySelector('img')
+      const img = canvas.querySelector('[data-step]')
       const section = activeSection()
       if (img && section && canvas.offsetWidth === pane.clientWidth)
         lens.layout(Number(canvas.dataset.base), section)
@@ -403,6 +445,7 @@ export function useViewport(active: string, quiet: () => void) {
     const controls = new MutationObserver(lens.refreshLabels)
     controls.observe(canvas, { childList: true, subtree: true })
     pane.addEventListener('scroll', lens.remember)
+    pane.addEventListener('uf-viewend', lens.sharpen)
     observer.observe(pane)
     observer.observe(canvas)
     update()
@@ -410,6 +453,7 @@ export function useViewport(active: string, quiet: () => void) {
       gestures.dispose()
       lens.cancel()
       pane.removeEventListener('scroll', lens.remember)
+      pane.removeEventListener('uf-viewend', lens.sharpen)
       observer.disconnect()
       controls.disconnect()
       cameraRef.current = undefined
@@ -421,13 +465,16 @@ export function useViewport(active: string, quiet: () => void) {
     width,
     ratio,
     zoomBar,
+    all: () => cameraRef.current?.all(),
+    isFitted: () => cameraRef.current?.isFitted() ?? false,
+    isAll: () => cameraRef.current?.isAll() ?? true,
     fit,
     zoom: (factor: number) => cameraRef.current?.zoom(factor),
     original: () => cameraRef.current?.original(),
     jump: (section: HTMLElement, frame?: HTMLElement | null) => {
       const lens = cameraRef.current
       if (!lens) return
-      if (!frame && lens.view().scale > 1.6) lens.fit(section)
+      if (!frame && (lens.isAll() || lens.view().scale < 0.9 || lens.view().scale > 1.6)) lens.fit(section)
       else lens.jump(section, frame)
     },
   }

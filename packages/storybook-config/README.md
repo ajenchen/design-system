@@ -43,7 +43,7 @@ addons: sharedAddons.map((addon) =>
 
 ## 從產品原型建立流程
 
-用 `createUiFlow` 建立一則流程 story。首屏先顯示畫布、連線和截圖。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
+用 `createUiFlow` 建立一則流程 story。開啟時先看全圖，按任務名稱聚焦該段，再按「全圖」回到完整流程。點畫面或標題就能在新分頁操作原型。開啟 Dev Mode 後點元件看規格，用方向鍵切換圖層，按 H 隱藏或顯示標示。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
 
 ```tsx
 import { composeStories, type Meta } from '@storybook/react-vite'
@@ -119,6 +119,7 @@ export const orders = defineUiFlow({
 
 - **交付**　讓 CI 只發布建置成功的整站。工具從當次 Storybook 索引找出已標記的故事，重播每個狀態，核對操作集合、畫面與連線起點，再一起產生 `ui-flow/<story id>/` 下的流程圖、Mermaid、圖片、連線與檢閱規格。取景失敗會讓建置失敗。不要把舊取景或手寫檔案複製進該輸出目錄。
 - **驗收**　`npm run flow:check` 唯讀比對當次靜態站。驗證剛修改的原始碼前要先重新編譯。逐條走過返回、取消、驗證失敗及快速入口，確認操作真的抵達預期畫面。只量到觸發位置不足以證明結果。
+- **預覽**　取景同時產生原圖和 `*.thumb.webp`，共用一份連線座標與規格。畫布先讀縮圖，放大停穩後才替可見畫面換原圖。舊版取景和缺少縮圖的站點會用原圖。部署時讓伺服器以 `image/webp` 回傳縮圖，並保留圖片網址的版本參數。連線缺漏時仍可用畫面標題開啟原型，重新同步後再按「重新載入」。
 - **開發**　`npm run flow:watch` 第一次與來源變更後都會重建。等建置成功再重新整理 Storybook。使用開發伺服器時，只在 dev 環境把 `../storybook-static/ui-flow` 掛到 `/ui-flow`。勿監看輸出目錄。
 - **舊專案**　可繼續傳入 `graph` 和 `steps`。啟用自動同步前，先移除建置時會複製到 `/ui-flow` 的舊 staticDirs。完全沒有啟用標記的乾淨站點會報錯，請檢查標記或在移除最後一則流程時移除建置步驟。
 

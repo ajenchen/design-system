@@ -163,6 +163,7 @@ export function connectFrame(
   measure: (spec?: InspectPayload) => void,
 ) {
   const outer = addons.getChannel()
+  const viewport = frame.ownerDocument.defaultView?.frameElement
   let recorded: InspectPayload | undefined
   let snapshot: NonNullable<Awaited<ReturnType<typeof recordedFrame>>> | undefined
   let lastHit: InspectPayload | undefined
@@ -170,6 +171,7 @@ export function connectFrame(
   let launch = 0
   let timeout = 0
   let inner: Channel | undefined
+  let owner: number | undefined
   let current: Visit | undefined
   let forwarding = false
   let pending = true
@@ -193,6 +195,20 @@ export function connectFrame(
     if (active() && mode() !== 'off') outer.emit(event('reveal'), message)
   }
   const mode = (): Mode => outer.last(toggle)?.[0] ?? 'off'
+  function restoreCanvasFocus() {
+    // Dialogs and replayed keyboard steps can move focus into the read-only
+    // thumbnail. Wait for replay to finish, and never override a later focus
+    // change to the manager, another control or an expanded prototype.
+    if (
+      current?.point &&
+      current.origin?.isConnected &&
+      mode() !== 'off' &&
+      document.hasFocus() &&
+      document.activeElement === viewport &&
+      viewport?.closest('.uf-stage[data-expanded=false]')
+    )
+      current.origin.focus({ preventScroll: true })
+  }
   const unavailable = '無法重現這個畫面。請重試或回到流程。'
   function fallback(message: string) {
     if (recorded && active() && mode() !== 'off') {
@@ -221,6 +237,7 @@ export function connectFrame(
     }
   }
   function prepare(visit: Visit) {
+    owner = undefined
     const previous = snapshot
     snapshot = lastHit = hover = undefined
     measure()
@@ -291,6 +308,39 @@ export function connectFrame(
   }
   function attach(channel: Channel) {
     if (!active()) return
+    // Keep focus on the canvas. Send an inspector command, never a keyboard
+    // event to the prototype (which may still have a focused form or menu).
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        const labels = e.key === 'h' || e.key === 'H'
+        if (
+          (!labels && !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) ||
+          !e.isTrusted ||
+          e.defaultPrevented ||
+          e.isComposing ||
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.shiftKey ||
+          !current ||
+          pending ||
+          recorded ||
+          owner === undefined ||
+          mode() !== 'pin' ||
+          channel.last(toggle)?.[0] !== 'pin' ||
+          (e.target !== current.origin && e.target !== current.area.closest('.uf-scroll')) ||
+          !viewport?.closest('.uf-stage[data-expanded=false][data-ready=true]')
+        )
+          return
+        e.preventDefault()
+        e.stopPropagation()
+        if (labels) {
+          if (!e.repeat) relay(channel, event('toggle-labels'), owner)
+        } else relay(channel, event('layer'), { owner, action: 'navigate', key: e.key })
+      },
+      { capture: true, signal: stop.signal },
+    )
     for (const key of [
       'layer',
       'pick-mode',
@@ -329,6 +379,7 @@ export function connectFrame(
         recorded = undefined
         snapshot = lastHit = undefined
       }
+      owner = payload.layers?.path.at(-1)?.key
       measure(payload)
       outer.emit(event('inspect'), payload)
     })
@@ -336,6 +387,7 @@ export function connectFrame(
       if (active()) outer.emit(event('reveal'))
     })
     listen(channel, clear, () => {
+      owner = undefined
       if (active() && !forwarding) {
         measure()
         outer.emit(clear)
@@ -355,6 +407,7 @@ export function connectFrame(
     if (!stop.signal.aborted && pending) {
       pending = false
       fallback(unavailable)
+      restoreCanvasFocus()
     }
   }
   function start() {
@@ -407,6 +460,7 @@ export function connectFrame(
         attach(inner)
         pending = false
         window.clearTimeout(timeout)
+        restoreCanvasFocus()
       } catch {
         fail()
       }

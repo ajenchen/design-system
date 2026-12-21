@@ -31,7 +31,7 @@ import { storyUrl } from './storyUrl'
 import { useViewport } from './viewport'
 import { useCanvasMode, type Visit } from './inspect'
 import type { Flow } from './replay'
-import { scene, type MapData } from './scene'
+import { scene, validMap, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
@@ -43,8 +43,9 @@ type Props = {
 
 export async function loadMap(base: string, signal?: AbortSignal): Promise<MapData | null> {
   try {
+    const timeout = AbortSignal.timeout(8000)
     const response = await fetch(base + 'anchors.json', {
-      signal,
+      signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
       cache: 'no-cache',
     })
     if (!response.ok) return null
@@ -54,6 +55,9 @@ export async function loadMap(base: string, signal?: AbortSignal): Promise<MapDa
     return null
   }
 }
+// The graph is already in the CSF module. Preserve every native destination
+// even if the capture service is slow, stale or offline.
+const pending: MapData = { width: 1440, height: 900, edges: [] }
 type Wire = ReturnType<typeof scene>['lines'][number]
 
 function external(story: string, node: string, image?: string) {
@@ -72,14 +76,23 @@ const style = (left: number, top: number, width?: number, height?: number): CSSP
 
 // Re-render only the zoom controls when the viewport scale changes.
 function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; quiet: () => void }) {
-  const [ratio, setRatio] = useState(0)
-  useImperativeHandle(view.zoomBar, () => setRatio, [])
+  const output = useRef<HTMLSpanElement>(null)
+  const [limits, setLimits] = useState({ min: true, max: false })
+  useImperativeHandle(
+    view.zoomBar,
+    () => (value: number, min: boolean) => {
+      if (output.current) output.current.textContent = Math.round(value * 100) + '%'
+      const max = value >= 3.9999
+      if (min !== limits.min || max !== limits.max) setLimits({ min, max })
+    },
+    [limits],
+  )
   return (
     <div className="uf-zoom">
       <Control
         title="縮小（−）"
         aria-label="縮小"
-        disabled={ratio <= 0.06001}
+        disabled={limits.min}
         onClick={() => {
           quiet()
           view.zoom(0.8)
@@ -96,12 +109,12 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
           view.original()
         }}
       >
-        {Math.round(ratio * 100)}%
+        <span ref={output} />
       </Control>
       <Control
         title="放大（＋）"
         aria-label="放大"
-        disabled={ratio >= 3.9999}
+        disabled={limits.max}
         onClick={() => {
           quiet()
           view.zoom(1.25)
@@ -139,7 +152,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
     const r = pic.getBoundingClientRect()
     const x = ((e.clientX - r.left) * data.width) / r.width
     const y = ((e.clientY - r.top) * data.height) / r.height
-    el.style.backgroundImage = 'url("' + pic.src + '")'
+    el.style.backgroundImage = 'url("' + (pic.dataset.full || pic.src) + '")'
     el.style.backgroundSize = data.width + 'px ' + data.height + 'px'
     el.style.backgroundPosition =
       'calc(50% - ' + (x - data.width / 2) + 'px) calc(50% - ' + (y - data.height / 2) + 'px)'
@@ -170,7 +183,8 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
           }
       }
     }
-    show({ ...next, hoverSource })
+    if (!next.point && visit?.area === next.area && visit.point) show(visit)
+    else show({ ...next, hoverSource })
     expand(!next.point)
   }
   const focusAfterClose = useRef<Visit | undefined>(undefined)
@@ -182,6 +196,10 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   const tasks = useMemo(() => graph.journeys.filter((j) => !j.branchOf), [graph])
   const [active, setActive] = useState(tasks[0].id)
   const [data, setData] = useState<MapData>()
+  const layout = data ?? pending
+  const [attempt, retry] = useState(0)
+  const [fallback, showFallback] = useState(false)
+  const [whole, setWhole] = useState(true)
   const [problem, setProblem] = useState('')
   const [returns, setReturns] = useState(false)
   const [pinned, setPinned] = useState<Wire>()
@@ -220,7 +238,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   }, [inspect, visit, close])
 
   // One logical width for every frame; changing magnification never reflows the graph.
-  const narrow = width < 875
+  const narrow = width < 875 && tasks.length === 1
   const columns = narrow
     ? 1
     : Math.min(
@@ -230,13 +248,17 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
         ),
       )
   const baseWidth = Math.floor(
-    Math.min(710, Math.max(narrow ? 218 : 214, (width - (narrow ? 38 : 84) - (columns - 1) * 110) / columns)),
+    Math.min(710, Math.max(narrow ? 218 : 260, (width - (narrow ? 38 : 84) - (columns - 1) * 110) / columns)),
   )
   // Looking at a link does not change the diagram.
   const scenes = useMemo(
-    () => (data && width ? tasks.map((t) => scene(graph, data, t, baseWidth, narrow, returns)) : []),
-    [graph, data, width, tasks, baseWidth, narrow, returns],
+    () => (width ? tasks.map((t) => scene(graph, layout, t, baseWidth, narrow, returns)) : []),
+    [graph, layout, width, tasks, baseWidth, narrow, returns],
   )
+  // A single plane, shared by the overview, focused journeys and inspection.
+  // Keep the order of journeys in the DOM identical to the toolbar order.
+  const lanes = width >= 1050 && tasks.length >= 4 ? Math.max(2, Math.round(Math.sqrt(tasks.length / 2))) : 1
+  const track = Math.max(width, ...scenes.map((g) => g.width))
   function triggerFor(edge: Wire['edge']) {
     const destination = graph.nodes[edge.to]
     const trigger =
@@ -259,13 +281,36 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
   useEffect(() => {
     const ac = new AbortController()
-    void (initialMap ?? loadMap(prefix, ac.signal)).then((map) => {
+    const grace = window.setTimeout(() => showFallback(true), 350)
+    void (attempt === 0 && initialMap ? initialMap : loadMap(prefix, ac.signal)).then((map) => {
+      window.clearTimeout(grace)
       if (ac.signal.aborted) return
-      if (map) setData(map)
-      else setProblem('需重新量測原型的觸發位置。')
+      if (validMap(graph, map)) {
+        setData(map)
+        setProblem('')
+      } else {
+        showFallback(true)
+        setProblem('連線資料無法使用，仍可點選畫面。')
+      }
     })
-    return () => ac.abort()
-  }, [prefix, initialMap])
+    return () => {
+      ac.abort()
+      window.clearTimeout(grace)
+    }
+  }, [prefix, initialMap, graph, attempt])
+  function retryAssets() {
+    if (visit) close()
+    quiet()
+    setProblem('')
+    retry((n) => n + 1)
+  }
+  function all() {
+    if (visit) close()
+    quiet()
+    setPicked('')
+    view.all()
+    setWhole(true)
+  }
   function go(id: string, step?: string) {
     setPeek(undefined)
     setPinned(undefined)
@@ -275,6 +320,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
       (!step || step !== visit.id || visit.area.closest<HTMLElement>('[data-task]')?.dataset.task !== id)
     )
       close()
+    setWhole(false)
     setActive(id)
     setPicked(step ? id + '/' + step : '')
     hideLens()
@@ -287,9 +333,14 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
     hideLens()
     setPeek(undefined)
     const el = scroll.current!
+    setWhole(view.isAll())
     clearTimeout(scrollTimer.current)
     scrollTimer.current = window.setTimeout(() => {
       if (!el.isConnected || el.dataset.animating) return
+      setWhole(view.isAll())
+      // On narrow screens the entire focused task may be shorter than
+      // the scroll probe. Preserve its explicit selection until manual motion.
+      if (view.isAll() || view.isFitted()) return
       let current = tasks[0].id
       const pane = el.getBoundingClientRect()
       // Following a wire centers the destination, often leaving part of
@@ -302,8 +353,18 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
           return setActive(task)
       }
       const cutoff = pane.top + Math.min(90, el.clientHeight * 0.18)
+      let nearest = Infinity
       for (const section of Array.from(el.querySelectorAll<HTMLElement>('[data-task]'))) {
-        if (section.getBoundingClientRect().top <= cutoff) current = section.dataset.task!
+        const r = section.getBoundingClientRect()
+        const x = pane.left + pane.width / 2
+        const dist = Math.hypot(
+          Math.max(0, r.left - x, x - r.right),
+          Math.max(0, r.top - cutoff, cutoff - r.bottom),
+        )
+        if (dist < nearest) {
+          current = section.dataset.task!
+          nearest = dist
+        }
       }
       setActive(current)
     }, 70)
@@ -343,12 +404,14 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
             <span className="uf-badge">{inspect ? '檢閱規格' : status === '原型' ? '流程' : status}</span>
           </div>
           <nav aria-label="使用者任務">
+            <Control type="button" aria-pressed={whole} onClick={all}>
+              全圖
+            </Control>
             {tasks.map((t) => (
               <Control
                 key={t.id}
                 type="button"
-                aria-pressed={active === t.id}
-                disabled={!data}
+                aria-pressed={!whole && active === t.id}
                 onClick={() => go(t.id)}
               >
                 {t.title}
@@ -382,6 +445,12 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
             </Control>
           </div>
         </header>
+        {problem && (
+          <div className="uf-alert" role="alert">
+            {problem}
+            <Control onClick={retryAssets}>重新載入</Control>
+          </div>
+        )}
         <div
           ref={scroll}
           className="uf-scroll"
@@ -397,20 +466,20 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
             }
           }}
         >
-          {problem && (
-            <div className="uf-alert" role="alert">
-              {problem}
-            </div>
-          )}
           <div className="uf-extent">
             <div
               ref={world}
               className="uf-world"
-              data-base={data ? baseWidth / data.width : 1}
-              style={{ width }}
+              data-plane-width={track * lanes}
+              data-base={baseWidth / layout.width}
+              style={{
+                width,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(' + lanes + ', ' + track + 'px)',
+                alignItems: 'start',
+              }}
             >
-              {data &&
-                !!width &&
+              {!!width &&
                 tasks.map((t, ti) => {
                   const g = scenes[ti]
                   const { w, h } = g
@@ -421,9 +490,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                       key={t.id}
                       aria-label={t.title}
                       data-task={t.id}
-                      style={{ width: Math.max(g.width, width) }}
+                      style={{ width: track }}
                     >
-                      <div className="uf-summary" style={{ width }}>
+                      <div className="uf-summary" style={{ width: track }}>
                         <h2>
                           <span>{String(ti + 1).padStart(2, '0')}</span>
                           {t.title}
@@ -433,6 +502,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                       <div className="uf-plane" style={{ height: g.height, width: g.width }}>
                         {g.frames.map((f, index) => {
                           const opening = ti === 0 && index < columns
+                          const hash = data?.thumbs?.[f.id]
+                          const full = img(f.id)
+                          const thumb = hash ? prefix + f.id + '.thumb.webp?v=' + hash : undefined
                           const state = graph.nodes[f.id]
                           return (
                             <article
@@ -451,9 +523,22 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                                 onKeyDown={
                                   inspect
                                     ? (event) => {
-                                        if (event.key !== 'Enter' && event.key !== ' ') return
+                                        if (event.key !== 'Enter') return
                                         event.preventDefault()
                                         if (!event.repeat) event.currentTarget.click()
+                                      }
+                                    : undefined
+                                }
+                                onKeyUp={
+                                  inspect
+                                    ? (event) => {
+                                        if (
+                                          event.key === ' ' &&
+                                          document.activeElement === event.currentTarget
+                                        ) {
+                                          event.preventDefault()
+                                          event.currentTarget.click()
+                                        }
                                       }
                                     : undefined
                                 }
@@ -466,25 +551,45 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                                   {inspect ? <Crosshair size={14} /> : <ExternalLink size={13} aria-hidden />}
                                   <small>{inspect ? '放大檢閱' : '開新分頁'}</small>
                                 </h3>
-                                <img
-                                  onPointerEnter={(e) => {
-                                    if (
-                                      inspect &&
-                                      !scroll.current?.dataset.animating &&
-                                      !e.buttons &&
-                                      e.pointerType === 'mouse'
-                                    )
-                                      void recordedFrame(storyId, f.id, data)
-                                  }}
-                                  onPointerMove={magnify}
-                                  onPointerLeave={hideLens}
-                                  src={img(f.id)}
-                                  alt=""
-                                  loading={opening ? 'eager' : 'lazy'}
-                                  fetchPriority={opening ? 'high' : 'low'}
-                                  draggable={false}
-                                  onError={() => setProblem('有畫面未產生，請重新執行原型取景。')}
-                                />
+                                {(data || fallback) && (
+                                  <img
+                                    onPointerEnter={(e) => {
+                                      if (
+                                        inspect &&
+                                        !scroll.current?.dataset.animating &&
+                                        !e.buttons &&
+                                        e.pointerType === 'mouse'
+                                      )
+                                        void recordedFrame(storyId, f.id, layout)
+                                    }}
+                                    onPointerMove={magnify}
+                                    onPointerLeave={hideLens}
+                                    key={attempt}
+                                    data-full={full}
+                                    width={layout.width}
+                                    height={layout.height}
+                                    src={thumb ?? (data || fallback ? full : undefined)}
+                                    data-thumb={thumb}
+                                    alt=""
+                                    loading={thumb || opening ? 'eager' : 'lazy'}
+                                    decoding="async"
+                                    fetchPriority={opening ? 'high' : thumb ? 'auto' : 'low'}
+                                    draggable={false}
+                                    onError={(event) => {
+                                      const el = event.currentTarget
+                                      if (el.getAttribute('src') !== full && !el.dataset.failedFull) {
+                                        el.removeAttribute('data-thumb')
+                                        el.src = full
+                                        return
+                                      }
+                                      if (el.dataset.thumb && !el.dataset.failedFull) {
+                                        el.dataset.failedFull = 'true'
+                                        el.src = el.dataset.thumb
+                                      }
+                                      setProblem('部分預覽無法載入，可點標題開啟原型。')
+                                    }}
+                                  />
+                                )}
                               </a>
                             </article>
                           )
@@ -702,12 +807,12 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
         )}
       </div>
       {inspect && !expanded && <div ref={lens} className="uf-lens" hidden aria-hidden="true" />}
-      {inspect && visit && data && (
+      {inspect && visit && (
         <LiveFrame
           key={visit.id}
           visit={visit}
           storyId={storyId}
-          data={data}
+          data={layout}
           title={graph.nodes[visit.id].title}
           expanded={expanded}
           close={close}

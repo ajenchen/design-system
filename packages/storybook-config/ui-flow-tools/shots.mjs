@@ -91,7 +91,7 @@ async function inventory(dest, story, ids, checking = false) {
   const slug = /^[a-z][a-z0-9-]*$/
   const listed = new Set()
   if (manifest) {
-    for (const hashes of [previous?.specs, previous?.images]) {
+    for (const hashes of [previous?.specs, previous?.images, previous?.thumbs]) {
       if (hashes === undefined) continue
       if (!hashes || typeof hashes !== 'object' || Array.isArray(hashes)) reject('anchors.json')
       for (const [id, hash] of Object.entries(hashes)) {
@@ -100,6 +100,12 @@ async function inventory(dest, story, ids, checking = false) {
         listed.add(id)
       }
     }
+    // 縮圖必須有對應的原始取景。舊清單只列 PNG，不能認領同名 WebP。
+    if (
+      previous?.thumbs &&
+      !isDeepStrictEqual(Object.keys(previous.thumbs).sort(), Object.keys(previous.images ?? {}).sort())
+    )
+      reject('anchors.json')
     if (
       previous?.width !== viewport.width ||
       previous.height !== viewport.height ||
@@ -132,7 +138,14 @@ async function inventory(dest, story, ids, checking = false) {
     if (!checking && entries.has(id + '.png') && !owned.has(id)) reject(id + '.png')
     owned.add(id)
   }
-  for (const id of owned) await read(id + '.png')
+  for (const id of owned) {
+    await read(id + '.png')
+    const name = id + '.thumb.webp'
+    if (!entries.has(name)) continue
+    const hash = previous?.thumbs?.[id]
+    if (!hash) reject(name)
+    if (digest(await read(name)) !== hash) throw Error(name + ' 與清單雜湊不符，請核對縮圖')
+  }
   return files
 }
 
@@ -193,6 +206,7 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
     const expected = new Set(['anchors.json'])
     for (const id of ids) {
       expected.add(id + '.png')
+      if (prior.thumbs) expected.add(id + '.thumb.webp')
       if (record) expected.add(id + '.spec.bin')
     }
     const extra = [...previous.keys()].filter((name) => !expected.has(name))
@@ -219,6 +233,13 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
       outgoing.forEach((edge, index) => anchors.set(edge, frame.anchors[index]))
       if (checking && !previous.get(id + '.png').equals(frame.bytes)) throw Error('畫面已改變，請檢查差異')
       output.set(id + '.png', frame.bytes)
+      // 早期清單和舊版重播工具只提供原圖。已含縮圖的批次不得無聲降級。
+      if (prior?.thumbs || (!checking && frame.thumb !== undefined)) {
+        const name = id + '.thumb.webp'
+        if (!Buffer.isBuffer(frame.thumb) || !frame.thumb.length) throw Error('缺少縮圖')
+        if (checking && !previous.get(name).equals(frame.thumb)) throw Error('縮圖已改變，請檢查差異')
+        output.set(name, frame.thumb)
+      }
       if (record) {
         const name = id + '.spec.bin'
         const data = recording(id, story, frame.spec)
@@ -244,6 +265,10 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
   // A title or an illustration can change without moving a single trigger.
   if (!checking || Object.hasOwn(prior, 'images'))
     manifest.images = Object.fromEntries(ids.map((id) => [id, digest(output.get(id + '.png'))]))
+  if (ids.some((id) => output.has(id + '.thumb.webp'))) {
+    if (ids.some((id) => !output.has(id + '.thumb.webp'))) throw Error('縮圖不完整')
+    manifest.thumbs = Object.fromEntries(ids.map((id) => [id, digest(output.get(id + '.thumb.webp'))]))
+  }
   if (record) manifest.specs = Object.fromEntries(ids.map((id) => [id, digest(output.get(id + '.spec.bin'))]))
   if (checking && !isDeepStrictEqual(manifest, prior)) {
     measured.forEach((edge, i) => {
@@ -353,6 +378,29 @@ async function measure(page, outgoing) {
   return result
 }
 
+// 從通過穩定性檢查的同一份 PNG 取樣，避免縮小原型視窗造成重排或多拍一幀。
+async function thumbnail(page, bytes) {
+  const data = await page.evaluate(async (encoded) => {
+    const png = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
+    const image = await createImageBitmap(new Blob([png], { type: 'image/png' }))
+    try {
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width / 3
+      canvas.height = image.height / 3
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      context.imageSmoothingEnabled = true
+      context.imageSmoothingQuality = 'high'
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/webp', 0.86)
+    } finally {
+      image.close()
+    }
+  }, bytes.toString('base64'))
+  const prefix = 'data:image/webp;base64,'
+  if (!data?.startsWith(prefix)) throw Error('瀏覽器無法產生 WebP 縮圖')
+  return Buffer.from(data.slice(prefix.length), 'base64')
+}
+
 export async function capture(browser, origin, graph, id, outgoing, record, strict = false) {
   const errors = []
   const page = await localPage(
@@ -448,7 +496,7 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
       if (errors.length) throw Error(errors[0])
       if (graph.nodes[id].keepToast && !(await toast.isVisible())) throw Error('通知在取景期間消失')
       if (!graph.nodes[id].keepToast && (await toast.count())) throw Error('取景期間出現暫時通知')
-      if (same) return { bytes, anchors, spec }
+      if (same) return { bytes, anchors, spec, thumb: await thumbnail(page, bytes) }
       await settle(page)
     }
     throw Error('畫面或觸發位置在量測期間持續改變')

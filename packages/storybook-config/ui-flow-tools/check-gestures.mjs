@@ -57,6 +57,14 @@ async function test(name, run, { hasTouch = false, initial = false, tabs = 0 } =
       return image.boundingBox()
     }
     await run({ page, image, box, button, pane: page.locator('.uf-scroll') })
+    // The last paint of a gesture may request sharper images. Keep the
+    // local-only route and its failure checks alive until those reads finish.
+    await page.locator('.uf-scroll[data-animating]').waitFor({ state: 'detached' })
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll('[data-step] img[data-thumb]')).every(
+        (img) => img.complete && img.naturalWidth > 0,
+      ),
+    )
     assert.equal(opened, tabs, name + ' 開啟分頁數量錯誤')
     console.log('PASS', name)
   } catch (e) {
@@ -108,6 +116,62 @@ async function pan(page, x, y, button, key) {
 }
 
 try {
+  await test(
+    '跨全圖和細節的縮放只移動畫布，來回保持錨點',
+    async ({ page, image, button }) => {
+      for (const width of [1440, 320]) {
+        await page.setViewportSize({ width, height: 860 })
+        await page.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+        await button('全圖').click()
+        const probe = await image.evaluate(async (img) => {
+          const pane = img.closest('.uf-scroll'),
+            world = pane.querySelector('.uf-world')
+          const frame = () => new Promise(requestAnimationFrame)
+          await frame()
+          const v = pane.getBoundingClientRect()
+          const initial = img.getBoundingClientRect(),
+            height = world.offsetHeight
+          let worst = 0
+          const anchors = [
+            [0.18, 0.34],
+            [0.73, 0.61],
+          ]
+          for (let i = 0; i < 24; i++) {
+            const grow = i < 12
+            const [a, b] = anchors[(grow ? i : 23 - i) % 2]
+            const x = Math.round(v.left + a * v.width),
+              y = Math.round(v.top + b * v.height)
+            const r = img.getBoundingClientRect()
+            pane.dispatchEvent(
+              new WheelEvent('wheel', {
+                clientX: x,
+                clientY: y,
+                deltaY: grow ? -25 : 25,
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+              }),
+            )
+            await frame()
+            const next = img.getBoundingClientRect()
+            const k = next.width / r.width
+            worst = Math.max(
+              worst,
+              Math.abs(world.offsetHeight - height),
+              Math.hypot(next.left - x - (r.left - x) * k, next.top - y - (r.top - y) * k),
+            )
+          }
+          await frame()
+          const last = img.getBoundingClientRect()
+          return { width: initial.width, end: last.width, worst }
+        })
+        console.log('跨倍率', width, probe)
+        assert.ok(probe.worst < 0.1, '切換標示造成位移')
+        assert.ok(Math.abs(probe.width - probe.end) < 0.1, '無法縮回全圖')
+      }
+    },
+    { initial: true },
+  )
   await test('繪製延遲期間，捲動範圍與手勢保持連續', async ({ image, box, pane }) => {
     const before = await box()
     const { x, y } = await onImage(image)
@@ -453,7 +517,9 @@ try {
     // First subtract the pan before zoom, then undo the final pan in screen pixels.
     anchor({ ...a, x: a.x - 3, y: a.y + 5 }, { ...b, x: b.x + 11, y: b.y + 7 }, x, y)
   })
-  await test('縮放時不重寫畫面外的控制項，平移進入的第一幀就要對齊', async ({ pane, box }) => {
+  await test('縮放時不重寫畫面外的控制項，平移進入的第一幀就要對齊', async ({ pane, box, button }) => {
+    // Exercise the full-size caption/arrow range even on a very long overview.
+    await button('原尺寸').click()
     await box()
     const result = await pane.evaluate(async (el) => {
       const world = el.querySelector('.uf-world')

@@ -168,3 +168,27 @@ test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤
   await release('Error')
   assert.deepEqual(errors, ['本機資源釋放失敗 /preload.js'])
 })
+
+test('整站清單核對縮圖，保留變更檔，移除 story 才回收其產物', async (t) => {
+  const { write, check, out, index } = await fixture(t, a)
+  const name = 'list.thumb.webp'
+  await write(async (id, dir) => {
+    await render(id, dir)
+    await writeFile(join(dir, name), 'thumb')
+  })
+  await check()
+  const files = JSON.parse(await readFile(out('flows.json'))).files
+  assert.ok(files.some(([path]) => path === a + '/' + name))
+  await writeFile(out(a, name), 'edited')
+  await assert.rejects(check(), /已變更/)
+  await assert.rejects(write(), /已變更/)
+  assert.equal(await readFile(out(a, name), 'utf8'), 'edited')
+  await writeFile(out(a, name), 'thumb')
+  await writeFile(out(a, 'logo.thumb.webp'), 'unrelated')
+  await assert.rejects(write(), /已變更/)
+  await rm(out(a, 'logo.thumb.webp'))
+  await index(b)
+  await write()
+  await check()
+  assert.deepEqual(await readdir(out()), ['flows.json', b].sort())
+})

@@ -16,7 +16,70 @@ export type MapData = {
   edges: Anchor[]
   images?: Record<string, string>
   specs?: Record<string, string>
+  thumbs?: Record<string, string>
 }
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+function positive(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
+// A cached manifest can predate the current graph. Verify every transition,
+// including hidden return paths, before using its positions or recorded specs.
+export function validMap(graph: Flow, value: unknown): value is MapData {
+  if (!record(value)) return false
+  const { width, height, edges } = value
+  if (!positive(width) || !positive(height) || !Number.isSafeInteger(width) || !Number.isSafeInteger(height))
+    return false
+  const ids = Object.keys(graph.nodes)
+  if (!Array.isArray(edges) || edges.length !== ids.length - 1 + graph.links.length) return false
+  for (const hashes of [value.images, value.specs, value.thumbs]) {
+    // Older captures may omit either index. When present it covers the whole graph.
+    if (hashes === undefined) continue
+    if (!record(hashes) || Object.keys(hashes).length !== ids.length) return false
+    for (const id of ids) {
+      const hash = hashes[id]
+      if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) return false
+    }
+  }
+  // The same endpoints can have multiple actions. Don't depend on array order.
+  const key = (from: string, to: string, action: string) => JSON.stringify([from, to, action])
+  const expected = new Map<string, string | undefined>()
+  for (const to of ids) {
+    if (to === graph.start) continue
+    const { from, action, trigger } = graph.nodes[to]
+    if (!from || !action) return false
+    expected.set(key(from, to, action), trigger?.key)
+  }
+  for (const { from, to, action, trigger } of graph.links) expected.set(key(from, to, action), trigger?.key)
+  for (const edge of edges) {
+    if (!record(edge)) return false
+    const { from, to, action, x, y } = edge
+    if (typeof from !== 'string' || typeof to !== 'string' || typeof action !== 'string') return false
+    const id = key(from, to, action)
+    if (edge.key !== expected.get(id) || !expected.delete(id)) return false
+    if (edge.key !== undefined) {
+      if (edge.key !== 'Escape' || ['x', 'y', 'width', 'height'].some((k) => k in edge)) return false
+    } else if (
+      typeof x !== 'number' ||
+      typeof y !== 'number' ||
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      x < 0 ||
+      y < 0 ||
+      !positive(edge.width) ||
+      !positive(edge.height) ||
+      x + edge.width > width ||
+      y + edge.height > height
+    )
+      return false
+  }
+  return expected.size === 0
+}
+
 type Journey = Flow['journeys'][number]
 type Frame = {
   id: string
@@ -108,7 +171,8 @@ export function scene(
     const dst = frames.find((f) => f.id === p.to)!
     const action = 'action' in p ? p.action : graph.nodes[p.to].action
     const edge = data.edges.find((e) => e.from === p.from && e.to === p.to && e.action === action)
-    if (!edge) throw Error('觸發點待重新量測 ' + p.from + ' → ' + p.to)
+    // Keep the frames and their links available while anchors are loading.
+    if (!edge) continue
     const sx = edge.key ? src.x + w - 30 : src.x + (edge.x! + edge.width! / 2) * scale
     const sy = edge.key ? src.y - 20 : src.y + ((edge.y! + edge.height! / 2) * h) / data.height
     let path = '',

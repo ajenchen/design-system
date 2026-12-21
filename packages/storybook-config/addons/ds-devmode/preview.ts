@@ -9,6 +9,7 @@ import { readSources } from './utils/token-reverse-lookup'
 import { measureSpacing, neighbors } from './utils/spacing'
 import { drawOverlay, clearOverlay, toggleLabels, getLabelsHidden, drawLayerPreview } from './utils/overlay'
 import {
+  ADDON_ID,
   EVENTS,
   type DevmodeMode,
   type ForceState,
@@ -109,10 +110,10 @@ function hoverSource({ text, x, y }: { text: string; x: number; y: number }) {
   if (!target) return
   const path = elementPath(target)
   const style = stateStyle('hover', captureAttr)
-  path.forEach(el => el.setAttribute(captureAttr, 'hover'))
+  path.forEach((el) => el.setAttribute(captureAttr, 'hover'))
   clearHover = () => {
     style.remove()
-    path.forEach(el => el.removeAttribute(captureAttr))
+    path.forEach((el) => el.removeAttribute(captureAttr))
     clearHover = undefined
   }
 }
@@ -190,7 +191,7 @@ const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPay
   const path = elementPath(el)
   const layers = layerContext(el, page, path, targets)
   page = layers.page
-  const breadcrumb = path.map(cur => ({
+  const breadcrumb = path.map((cur) => ({
     tag: cur.tagName.toLowerCase(),
     id: cur.id,
     className: cur.getAttribute('class') ?? '',
@@ -267,9 +268,9 @@ function refresh(previous?: ReturnType<typeof readSources>) {
   // layer or an ancestor without pausing or changing the story. Limit traffic
   // to the manager and reuse the matched rules until a normal invalidation.
   const moving = elementPath(el)
-    .flatMap(node => node.getAnimations())
+    .flatMap((node) => node.getAnimations())
     .filter(
-      a =>
+      (a) =>
         a.playState === 'running' &&
         (!(a instanceof CSSTransition) ||
           /^(transform|translate|rotate|scale|offset-)/.test(a.transitionProperty)),
@@ -279,7 +280,7 @@ function refresh(previous?: ReturnType<typeof readSources>) {
   const tick = (now: number) => {
     motionFrame = 0
     if (pendingFrame || (pinnedEl ?? hoverEl) !== el) return
-    if (!el.isConnected || !moving.some(a => a.playState === 'running')) return refresh()
+    if (!el.isConnected || !moving.some((a) => a.playState === 'running')) return refresh()
     if (now - start >= 100) return refresh(sources)
     if (box) paint(el, peer)
     motionFrame = requestAnimationFrame(tick)
@@ -320,7 +321,7 @@ function requestRefresh() {
 
 // 釘選後換頁、卸載、切換主題或調整內容不一定會觸發 window resize。
 const resize = new ResizeObserver(requestRefresh)
-const mutations = new MutationObserver(records => {
+const mutations = new MutationObserver((records) => {
   const el = pinnedEl ?? hoverEl
   if (!el) return
   if (!el.isConnected || (siblingHoverEl && !siblingHoverEl.isConnected)) {
@@ -328,14 +329,14 @@ const mutations = new MutationObserver(records => {
     return
   }
   if (
-    records.some(record => {
+    records.some((record) => {
       if (record.target instanceof Element && record.target.closest('#__ds_devmode_overlay__')) return false
       // Keep the inspector's own overlay mutations out of the refresh loop.
       if (
         (record.target === document.documentElement || record.target === document.body) &&
         record.type === 'childList' &&
         [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].every(
-          node => node instanceof Element && node.id === '__ds_devmode_overlay__',
+          (node) => node instanceof Element && node.id === '__ds_devmode_overlay__',
         )
       )
         return false
@@ -493,6 +494,11 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
   return false
 }
 
+function toggleMeasurementLabels() {
+  toggleLabels()
+  requestRefresh()
+}
+
 const onKey = (e: KeyboardEvent) => {
   if (e.defaultPrevented || isTypingTarget(e.target)) return
   // Alt+I toggles inspect
@@ -519,8 +525,7 @@ const onKey = (e: KeyboardEvent) => {
     !e.repeat
   ) {
     e.preventDefault()
-    toggleLabels()
-    requestRefresh()
+    toggleMeasurementLabels()
   }
   // Arrow keys walk DOM tree(when pinned;Chrome DevTools idiom)
   if (mode === 'pin' && pinnedEl && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) {
@@ -607,6 +612,10 @@ channel.on(EVENTS.COMPARE_POINT, (point: { x: number; y: number; deep: boolean }
 channel.on(EVENTS.PICK_MODE, (next: PickMode) => {
   if (next === 'component' || next === 'dom') pickMode = next
 })
+channel.on(`${ADDON_ID}/toggle-labels`, (owner: number) => {
+  if (mode !== 'pin' || !pinnedEl || layerKey(pinnedEl) !== owner || !hasLayer(pinnedEl)) return
+  if (window.frameElement?.hasAttribute('data-uf-node')) toggleMeasurementLabels()
+})
 channel.on(EVENTS.LAYER, (command: LayerCommand) => {
   const el = pinnedEl ?? hoverEl
   if (!el || layerKey(el) !== command.owner || !hasLayer(el)) return
@@ -660,7 +669,7 @@ const HOTMAP_OUTLINE_CLASS = '__ds_devmode_hotmap_outline'
 function drawHotmap() {
   const root = document.getElementById('__ds_devmode_overlay__')
   if (!root) return
-  root.querySelectorAll(`.${HOTMAP_OUTLINE_CLASS}`).forEach(el => el.remove())
+  root.querySelectorAll(`.${HOTMAP_OUTLINE_CLASS}`).forEach((el) => el.remove())
   for (const el of hotmapMatches) {
     if (!el.isConnected || !el.getClientRects().length) continue
     const rect = el.getBoundingClientRect()

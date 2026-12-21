@@ -1,3 +1,4 @@
+import { setDocumentTheme } from '@qijenchen/design-system'
 import type { ComponentType } from 'react'
 import type { StoryObj } from '@storybook/react-vite'
 import { useFlowFocus } from './focus'
@@ -88,6 +89,7 @@ function entryFailed(signal: AbortSignal) {
   document.getElementById('uf-launch')?.remove()
   const dialog = document.createElement('dialog')
   const label = '無法開啟指定畫面'
+  dialog.style.pointerEvents = 'auto'
   dialog.setAttribute('aria-label', label)
   dialog.textContent = label + '。'
   const link = document.createElement('a')
@@ -139,7 +141,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
     // runs them from the Accessibility panel, outside interaction timing.
     globals: interactive ? { a11y: { manual: true } } : {},
     loaders: [
-      async ({ args, id, abortSignal }) => {
+      async ({ args, id, abortSignal, globals, parameters }) => {
         // Read the story's actual graph before it has any generated assets.
         // The build probe never mounts the canvas or starts speculative replays.
         if (args.node === 'overview' && (window as Window & { __ufReadGraph?: boolean }).__ufReadGraph)
@@ -150,6 +152,10 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
             throw Error('流程節點不存在')
           }
           const title = graph.nodes[args.node].title
+          if (standalone) {
+            if (!parameters.themes?.disable) setDocumentTheme(globals.theme ?? 'light')
+            document.documentElement.setAttribute('data-density', globals.density ?? 'md')
+          }
           if (standalone) document.title = title + ' · ' + graph.title
           const direct = destination === 'play' ? checkpoint : undefined
           const start =
