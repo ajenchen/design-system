@@ -136,7 +136,8 @@ if [ "$TOOL" != "Write" ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1
 fi
 # Per-line escape(2026-07-07 方向 2 升 P0 配套):行內含 `@token-registry-ok: <rationale>` 豁免該行(對原文判)。
 # 註解不是程式(2026-11-27 上游判定 E16 + E14 (1)):其餘行掃遮罩後的內容(註解換成等長空白、行號不變)。
-NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments '@token-registry-ok:') \
+TOKEN_MARKER='@token-registry-ok:'
+NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments "$TOKEN_MARKER") \
   || governance_hook_integrity_fail 'token registry comment mask failed'
 NEW_CONTENT="$NEW_CONTENT_FILTERED"
 # .css 的原生宣告(2026-12-19,BL-713):border-radius / font-size 寫死的值換成同義 utility(rounded-[6px] / text-[14px])接在同一行,
@@ -145,8 +146,22 @@ NEW_CONTENT="$NEW_CONTENT_FILTERED"
 case "$FILE_PATH" in
   *.css)
     if ! printf '%s' "$NEW_CONTENT" | governance_css_theme_entry "$TOOL" "$FILE_PATH"; then
-      NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_css_utility_view) \
-        || governance_hook_integrity_fail 'token registry css utility view failed'
+      if [[ "$HOOK_CONTENT" = *"$TOKEN_MARKER"* ]]; then
+        # 逐行豁免不能先刪掉分隔宣告的分號或大括號。保留語法做換算，再依原文行號略過豁免行。
+        NEW_CONTENT_FILTERED=$(printf '%s' "$HOOK_CONTENT" | governance_mask_comments | governance_css_utility_view |
+          perl -e '
+            open my $raw, "<&=5" or die;
+            while (defined(my $line = <STDIN>)) {
+              my $original = <$raw>;
+              die unless defined $original;
+              print index($original, $ARGV[0]) < 0 ? $line : "\n";
+            }
+          ' "$TOKEN_MARKER" 5<<<"$HOOK_CONTENT") \
+          || governance_hook_integrity_fail 'token registry css line exemption failed'
+      else
+        NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_css_utility_view) \
+          || governance_hook_integrity_fail 'token registry css utility view failed'
+      fi
       NEW_CONTENT="$NEW_CONTENT_FILTERED"
     fi
     ;;

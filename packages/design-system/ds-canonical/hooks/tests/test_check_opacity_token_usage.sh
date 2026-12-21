@@ -248,6 +248,22 @@ run_hook "/repo/apps/web/src/doc.css" '@import "tailwindcss";
 @theme { --radius-card: 6px; }
 .doc-chip { border-radius: var(--radius-md); font-size: var(--text-body); }'
 expect_pass_silent ".css theme 入口 / var() → silent"
+# BL-713：逐行豁免不得影響下一個宣告，也不能略過下一行未豁免的固定值。
+run_hook "/repo/apps/web/src/doc.css" '.a { color:
+  red; /* @token-registry-ok: existing color */
+  border-radius: 6px; }'
+expect_warn "豁免行含分號，下一行圓角仍擋" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a
+{ color: red; /* @token-registry-ok: existing color */
+  border-radius: 6px; }'
+expect_warn "豁免行含左大括號，下一行圓角仍擋" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: /* @token-registry-ok: label only */
+  6px; }'
+expect_warn "宣告分行，值所在行沒有豁免" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius:
+  6px; /* @token-registry-ok: allow only this radius */
+  @apply shadow-md; /* @token-registry-ok: preserve existing shadow */ }'
+expect_pass_silent "固定值和 @apply 所在行均豁免"
 # eng32h 修正輪(BL-713「主題入口檔不紅」;產品 apps/chat、apps/platform 的 globals.css 實例):入口檔裡的一般規則不換算 → 不紅;
 # 同一行放在一般 .css 照紅;入口檔裡 @apply 寫死值是這支原本就判的範圍,照紅(既有範圍不縮)
 run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';

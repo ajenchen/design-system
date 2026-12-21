@@ -1671,7 +1671,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_opacity_token_usage.sh",
-      "sha256": "74afe0e3c1ba18c524bde0dbd1dc2aecb2e0b49db79d3135b1acc84fb00ea4cd",
+      "sha256": "d6d4f2658ad880a99f824173b75eaba53681b89a369f16b7221e168c56bf5365",
       "source": "check_opacity_token_usage.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
