@@ -1194,6 +1194,28 @@ hits = []
 
 # ── C26 頁尾的取消 / 返回鈕 ──
 CANCEL = re.compile(r"^(?:取消|返回|關閉|cancel|back|close)$", re.I)
+
+
+# BL-712。只讀完整的顯示值，不把條件、回呼或部分字串當作按鈕文字。
+def footer_values(raw, label=False):
+    if label and not raw.startswith("{"):
+        return [raw]
+    expr = raw[1:-1].strip() if raw.startswith("{") else raw
+    if label:
+        key = re.fullmatch(r"tx(?:\.[a-zA-Z_$][\w$]*)*\.(cancel|back|close)", expr)
+        if key:
+            return [key.group(1)]
+        translated = re.fullmatch(r"""L\(\s*(['"])([^'"\\]+)\1\s*,\s*(['"])([^'"\\]+)\3\s*\)""", expr)
+        if translated and all(CANCEL.fullmatch(s.strip()) for s in translated.group(2, 4)):
+            return [translated.group(2)]
+    # 只拆單層的字串選擇。未知值、巢狀條件和運算交給產品檢查。
+    branch = re.fullmatch(r"""(?!true\b|false\b)[\w$.!<>=&| \t]+\?\s*(['"])([^'"\\]*)\1\s*:\s*(['"])([^'"\\]*)\3""", expr)
+    if branch:
+        return list(branch.group(2, 4))
+    literal = re.fullmatch(r"""(['"])([^'"\\]*)\1""", expr)
+    return [literal.group(2)] if literal else []
+
+
 for raw, start, end in elements(src):
     if not re.fullmatch(r"(?:Dialog|Sheet|Surface|Popover)Footer", base(raw)):
         continue
@@ -1206,14 +1228,18 @@ for raw, start, end in elements(src):
         if src[be - 1] == "/":
             continue
         close = src.find("</" + bm.group(1), be)
-        if close < 0 or not CANCEL.match(src[be + 1:close].strip()):
+        if close < 0 or close >= stop:
             continue
-        v = attr_value(src[bs:be + 1], "variant")
-        if v is None:
+        labels = footer_values(src[be + 1:close].strip(), label=True)
+        cancel = next((s.strip() for s in labels if CANCEL.fullmatch(s.strip())), None)
+        if not cancel:
             continue
-        lit = re.fullmatch(r"[\"'](.*)[\"']|\{\s*[\"'](.*)[\"']\s*\}", v)
-        if lit and (lit.group(1) or lit.group(2)) != "tertiary":
-            hits.append("C26:%d:%s" % (line_of(bs), src[be + 1:close].strip()))
+        variants = footer_values(attr_value(src[bs:be + 1], "variant") or "")
+        # 兩邊都條件化時可能互斥，不能把不同分支拼成違規。
+        if len(set(labels)) == len(set(variants)) == 2:
+            continue
+        if any(v != "tertiary" for v in variants):
+            hits.append("C26:%d:%s" % (line_of(bs), cancel))
 
 # ── C27 用 className 改元件自己有參數管的尺寸 ──
 PROPS = {}

@@ -765,6 +765,33 @@ expect_block "82a. C26 DialogFooter 取消鈕寫 variant=secondary → BLOCK" '�
 run_hook "$PROD_TSX" "import { DialogFooter, Button } from '@qijenchen/design-system'
 export const F = () => <DialogFooter><Button>Cancel</Button><Button variant=\"primary\">Save</Button></DialogFooter>"
 expect_silent "82b. C26 取消鈕沒寫 variant(預設 tertiary)→ 不報"
+# BL-712。與產品的取消鈕反例對照，不能把取消訂單、條件本身或相斥分支當成取消鈕。
+footer_case() {
+  run_hook "$PROD_TSX" "import { SheetFooter as Foot, Button } from '@qijenchen/design-system'
+export const F = () => <Foot><Button $1</Button></Foot>"
+}
+footer_case "variant=\"secondary\">{L('Cancel', '取消')}"
+expect_block "C26 兩個語系都是取消" '對話框 / 側板頁尾的取消'
+footer_case 'variant="text">{tx.cancel}'
+expect_block "C26 字表的取消" '對話框 / 側板頁尾的取消'
+footer_case "variant=\"text\">{n > 0 ? 'Keep role' : 'Cancel'}"
+expect_block "C26 文字分支是取消" '對話框 / 側板頁尾的取消'
+footer_case "variant={busy ? 'tertiary' : 'text'}>Cancel"
+expect_block "C26 取消鈕的 variant 有錯誤分支" '對話框 / 側板頁尾的取消'
+footer_case 'variant="secondary">{tx.cancelOrder}'
+expect_silent "C26 取消訂單不是取消"
+footer_case "variant=\"secondary\">{action === 'Cancel' ? 'Keep' : 'Save'}"
+expect_silent "C26 條件不顯示"
+footer_case "variant={busy ? 'tertiary' : 'primary'}>{busy ? 'Cancel' : 'Save'}"
+expect_silent "C26 不組合互斥分支"
+footer_case "variant={busy ? 'tertiary' : 'tertiary'}>{tx.cancel}"
+expect_silent "C26 所有分支都是 tertiary"
+footer_case 'variant="primary">{tx.common.close}'
+expect_block "C26 分層字表的關閉" '對話框 / 側板頁尾的取消'
+footer_case "variant=\"secondary\">{L('Cancel sending', '取消傳送')}"
+expect_silent "C26 取消傳送是業務動作"
+footer_case 'variant="primary">{tx.common.closeAccount}'
+expect_silent "C26 關閉帳號不是關閉視窗"
 # 82c. 同一批有改名匯入、跨行、同名元件。原文、遮罩攤平與保留行號三條路都要中和本地標籤。
 LOCAL_VIEWS='import { Choice as RadioGroupItem,
   DropdownMenuCheckboxItem, DialogFooter } from "./local"
