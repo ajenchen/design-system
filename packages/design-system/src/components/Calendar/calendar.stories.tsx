@@ -4,7 +4,9 @@
 import * as React from 'react'
 import { addDays, format } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { CALENDAR_NARROW_COLUMN_MAX_PX } from './calendar-geometry'
 import { CalendarDays, CalendarPlus, ChevronDown, Download, Filter, Layers, Link2, ListTodo, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
@@ -1709,7 +1711,17 @@ export const EnglishLabelsOverride: Story = {
     // 事件名稱也用 consumer 的字;開始時間照 eventTimeFormat(24 小時制,不是 en-US 預設的「10:00 AM」),畫面與名稱同一個格式
     await expect(canvas.getByRole('button', { name: 'Design review, 10:00' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Offsite, July 8 – July 9, all day' })).toBeInTheDocument()
-    await expect(canvas.getByText('10:00')).toBeInTheDocument()
+    // 窄欄只隱藏可見的時間，讀屏名稱仍保留時間。等欄寬量測和重排完成再核對同一筆事件。
+    await waitFor(() => {
+      const cell = canvasElement.querySelector('[role="gridcell"]')
+      const width = cell && layoutBorderBox(cell).width
+      if (!width) throw new Error('日曆欄寬尚未就緒')
+      const review = canvas.getByRole('button', { name: 'Design review, 10:00' })
+      const time = review.querySelector('[data-calendar-time]')
+      return width <= CALENDAR_NARROW_COLUMN_MAX_PX
+        ? expect(time).not.toBeInTheDocument()
+        : expect(time).toHaveTextContent(/^10:00$/)
+    })
     // 預設的繁中一句都不出現(格陣名稱、日期名稱、今天前綴、事件名稱)
     await expect(canvas.queryAllByRole('grid', { name: /月行事曆/ })).toHaveLength(0)
     await expect(canvas.queryAllByRole('button', { name: /今天,|個事件|星期|全天|上午|下午/ })).toHaveLength(0)

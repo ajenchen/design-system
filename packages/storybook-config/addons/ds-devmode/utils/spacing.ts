@@ -101,11 +101,32 @@ export function neighbors(element: Element) {
   let parent = element.parentElement
   const box = element.getBoundingClientRect()
   for (let node = element; parent && budget > 0; node = parent, parent = parent.parentElement) {
+    const cs = getComputedStyle(parent)
+    const grid = cs.display.includes('grid')
+    const wrap = cs.display.includes('flex') && cs.flexWrap !== 'nowrap'
     for (const key of ['previousElementSibling', 'nextElementSibling'] as const) {
       let peer = node[key]
       for (let i = 0; peer && i < 24 && budget > 0; i++, peer = peer[key]) add(peer)
+      // A wrapped neighbor can be an entire row or column away in DOM order.
+      // Seek the first facing cell across tracks without subscribing every
+      // cell of a large calendar/grid to the resize observer.
+      if (!peer || (!grid && !wrap)) continue
+      const columns = grid ? cs.gridAutoFlow.startsWith('column') : cs.flexDirection.startsWith('column')
+      const vertical = columns !== cs.writingMode.startsWith('horizontal')
+      for (; peer && budget > 0; peer = peer[key]) {
+        const r = peer.getBoundingClientRect()
+        if (
+          vertical
+            ? r.left >= box.right || r.right <= box.left || (r.bottom > box.top && r.top < box.bottom)
+            : r.top >= box.bottom || r.bottom <= box.top || (r.right > box.left && r.left < box.right)
+        )
+          continue
+        const before = peers.length
+        add(peer)
+        if (peers.length > before) break
+      }
     }
-    if (getComputedStyle(parent).display === 'contents') continue
+    if (cs.display === 'contents') continue
     const r = parent.getBoundingClientRect()
     if (
       parent.id === 'storybook-root' ||
@@ -118,4 +139,14 @@ export function neighbors(element: Element) {
       break
   }
   return { parent, peers }
+}
+
+// The same measurements drive the panel, the DOM overlay and the scaled canvas.
+export function measureSpacing(el: Element, peer: Element | null) {
+  const { parent, peers } = neighbors(el)
+  const boxes = peers.map((item) => item.getBoundingClientRect())
+  const outer = parent?.getBoundingClientRect() ?? null
+  const other = peer?.getBoundingClientRect()
+  const guides = spacing(el.getBoundingClientRect(), outer, boxes, other)
+  return { guides, boxes, outer, other, siblingDistance: comparison(guides, other) }
 }

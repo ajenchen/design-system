@@ -133,6 +133,14 @@ function activeRules(el: Element): MatchedStyle[] {
           out.push({ fromSelector: selector, style: rule.style, layer: layer ? layerOrder(layer) : Infinity })
         }
         if (rule.cssRules.length) walk(rule.cssRules, selector, layer)
+      } else if (
+        parent &&
+        typeof CSSNestedDeclarations !== 'undefined' &&
+        rule instanceof CSSNestedDeclarations
+      ) {
+        // Declarations after a nested selector or @media keep the parent
+        // selector and their position relative to surrounding rules.
+        out.push({ fromSelector: parent, style: rule.style, layer: layer ? layerOrder(layer) : Infinity })
       } else if (rule instanceof CSSMediaRule) {
         if (mediaMatches(rule.media)) walk(rule.cssRules, parent, layer)
       } else if (rule instanceof CSSSupportsRule) {
@@ -194,25 +202,53 @@ const presentation = [
 
 // Compete shorthands against the longhands they reset, before attributing
 // any token. A universal border-color cannot survive a winning border: ... .
+const edgeWidths = ['border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width']
 const edgeColors = ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color']
 function paintKeys(name: string) {
   if (name === 'background') return [name, 'background-color']
-  if (name === 'border') return [name, 'border-color', ...edgeColors]
+  if (name === 'border') return [name, 'border-color', ...edgeColors, 'border-width', ...edgeWidths]
+  if (name === 'border-width') return [name, ...edgeWidths]
   if (name === 'border-color') return [name, ...edgeColors]
-  if (/^border-(top|right|bottom|left)$/.test(name)) return [name, name + '-color']
+  if (/^border-(top|right|bottom|left)$/.test(name)) return [name, name + '-color', name + '-width']
+  if (name === 'outline') return [name, 'outline-color', 'outline-width']
   return [name]
 }
 
-// Only project a standalone color expression. A border width, a gradient
-// stop or an image variable is not the color of the whole surface.
-function paintExpression(raw: string, cs: CSSStyleDeclaration) {
+// Follow a single var() expression, including nested fallbacks. Never
+// project a gradient stop or another subexpression as a surface color.
+function standaloneToken(raw: string, cs: CSSStyleDeclaration): string | undefined {
+  if (!/^var\(/i.test(raw)) return
+  let depth = 0
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === '(') depth++
+    if (raw[i] === ')' && --depth === 0 && i !== raw.length - 1) return
+  }
+  while (raw) {
+    const ref = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.*))?\)$/i.exec(raw)
+    if (!ref) return
+    if (cs.getPropertyValue(ref[1]).trim()) return ref[1]
+    raw = ref[2]?.trim()
+  }
+}
+
+function paintExpression(property: string, raw: string, cs: CSSStyleDeclaration) {
   if (!raw.includes('var(')) return ''
-  const words = stripStrings(raw).trim().split(/\s+(?![^(]*\))/)
-  const colors = words.filter(word => {
-    const ref = /^var\(\s*(--[\w-]+)\s*\)$/.exec(word)
-    return ref && CSS.supports('color', cs.getPropertyValue(ref[1]))
+  const slot = property.endsWith('-width') ? 'border-top-width' : 'color'
+  const words = stripStrings(raw).trim().replace(/,\s+var\(/gi, ',var(').split(/\s+(?![^(]*\))/)
+  const matching = words.filter(word => {
+    const name = standaloneToken(word, cs)
+    return name && CSS.supports(slot, cs.getPropertyValue(name))
   })
-  return colors.length === 1 ? colors[0] : ''
+  return matching.length === 1 ? matching[0] : ''
+}
+
+// A defined variable can still be invalid for the consuming property.
+// The browser then falls back to the inherited/initial value, even when
+// var() contains a fallback. Do not badge that value with the invalid token.
+function sourceTokens(property: string, raw: string, cs: CSSStyleDeclaration) {
+  const name = standaloneToken(raw, cs)
+  if (!name) return boundTokens(raw, cs)
+  return CSS.supports(property, cs.getPropertyValue(name)) ? [name] : []
 }
 
 type Choice = { fromSelector: string; rawValue: string; name: string }
@@ -289,6 +325,15 @@ export function extractAllAuthorDecls(el: Element, rules = activeRules(el), batc
   }
   const selected = rules.filter(rule => matches(el, rule.fromSelector))
   if ('style' in el) selected.push({ fromSelector: 'inline', style: (el as HTMLElement).style, layer: Infinity })
+  // Compete all against actual declarations in normal cascade order. It
+  // does not apply to custom properties, direction or unicode-bidi.
+  const reset = selected.some(({ style }) => style.getPropertyValue('all'))
+    ? new Set([
+        ...map.keys(),
+        ...selected.flatMap(({ style }) => propertyNames(style).flatMap(paintKeys))
+          .filter(name => !name.startsWith('--') && name !== 'direction' && name !== 'unicode-bidi'),
+      ])
+    : null
   for (const { fromSelector, style, layer } of selected) {
     for (const name of propertyNames(style)) {
       const rawValue = style.getPropertyValue(name).trim()
@@ -296,7 +341,7 @@ export function extractAllAuthorDecls(el: Element, rules = activeRules(el), batc
       const important = style.getPropertyPriority(name) === 'important'
       const order = fromSelector === 'inline' ? Infinity : important ? -layer : layer
       const choice = { fromSelector, rawValue, name }
-      for (const property of paintKeys(name)) {
+      for (const property of name === 'all' && reset ? reset : paintKeys(name)) {
         const prev = priority.get(property)
         if (prev && (prev.important !== important ? prev.important : prev.order > order)) continue
         if (prev && prev.important === important && prev.order === order && fromSelector !== 'inline')
@@ -310,8 +355,10 @@ export function extractAllAuthorDecls(el: Element, rules = activeRules(el), batc
     const winner = choices[choices.length - 1]
     const projectedFrom = winner.name === property ? undefined : winner.name
     const ambiguous = choices.some(c => c.rawValue !== winner.rawValue)
-    const rawValue = projectedFrom ? paintExpression(winner.rawValue, cs) : winner.rawValue
-    const tokens = !ambiguous && /var\(/i.test(rawValue) ? boundTokens(rawValue, cs) : []
+    const rawValue = projectedFrom && projectedFrom !== 'all'
+      ? paintExpression(property, winner.rawValue, cs)
+      : winner.rawValue
+    const tokens = !ambiguous && /var\(/i.test(rawValue) ? sourceTokens(property, rawValue, cs) : []
     map.set(property, {
       property, rawValue, fromSelector: winner.fromSelector, tokens, ambiguous, projectedFrom,
       priority: { important, order },
@@ -405,7 +452,7 @@ export function readSources(
       const selfColor = k === 'color' && direct && !direct.ambiguous && /^currentcolor$/i.test(direct.rawValue)
       if (
         (!inherits(direct) && !selfColor) ||
-        !inherits(all) ||
+        (!direct && !inherits(all)) ||
         !inherits(font) ||
         (native && !direct && !all && !font) ||
         cs.getPropertyValue(k) !== pc.getPropertyValue(k)
@@ -429,7 +476,6 @@ export function readSources(
         !d ||
         !d.tokens.length ||
         d.ambiguous ||
-        !inherits(local.get('all')) ||
         ((k.startsWith('font-') || k === 'line-height') && !inherits(local.get('font')))
       )
         continue
@@ -485,7 +531,9 @@ export function directTokenReferences(root: Element, candidates: Element[], name
   // Keep competitors for the same declarations, without checking every unrelated
   // selector for every row of a large table.
   const keys = [...properties]
-  const relevant = rules.filter(rule => keys.some(key => rule.style.getPropertyValue(key)))
+  const relevant = rules.filter(
+    rule => rule.style.getPropertyValue('all') || keys.some(key => rule.style.getPropertyValue(key)),
+  )
   return targets.filter(el => {
     for (const decl of extractAllAuthorDecls(el, relevant).values()) {
       if (!decl.projectedFrom && !decl.property.startsWith('--') && decl.tokens.includes(name)) return true

@@ -59,8 +59,9 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
 .uf-app button:disabled {
   opacity: var(--opacity-disabled);
 }
-.uf-app button:focus-visible,
-.uf-app a:focus-visible {
+/* A real key may have been pressed inside the prototype iframe, so
+   :focus-visible in the outer document alone cannot identify a return. */
+html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   outline: 3px solid var(--uf-blue);
   outline-offset: 2px;
 }
@@ -198,12 +199,18 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
   top: 0;
   transform-origin: top left;
 }
-.uf-world[data-overview='true'] .uf-action:not(:focus-visible),
 .uf-world[data-overview='true'] .uf-summary p {
   visibility: hidden;
 }
+/* Keep the transition keyboard-reachable even when the map hides dense labels. */
+.uf-world[data-overview='true'] .uf-action:not(:focus),
+html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
+  opacity: 0;
+  pointer-events: none;
+}
 .uf-scroll:not([data-animating]) .uf-world[data-overview='true'] .uf-transition:hover .uf-action {
-  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 .uf-zoom {
   display: flex;
@@ -312,7 +319,7 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
   opacity: 0;
 }
 .uf-open:hover h3 small,
-html:not([data-uf-pointer]) .uf-open:focus-visible h3 small {
+html:not([data-uf-pointer]) .uf-open:focus h3 small {
   opacity: 1;
 }
 .uf-scroll:is([data-moving], [data-animating]) .uf-open h3 small {
@@ -325,12 +332,12 @@ html:not([data-uf-pointer]) .uf-open:focus-visible h3 small {
   object-fit: fill;
   display: block;
 }
-html:not([data-uf-pointer]) .uf-frame:has(:focus-visible),
+html:not([data-uf-pointer]) .uf-frame:has(:focus),
 .uf-scroll:not([data-animating]) .uf-frame:hover,
 .uf-frame[data-picked='true'] {
   outline: 2px solid var(--uf-blue);
 }
-html:not([data-uf-pointer]) .uf-frame:has(:focus-visible) h3,
+html:not([data-uf-pointer]) .uf-frame:has(:focus) h3,
 .uf-scroll:not([data-animating]) .uf-frame:hover h3,
 .uf-frame[data-picked='true'] h3 {
   color: var(--uf-blue);
@@ -364,7 +371,7 @@ html:not([data-uf-pointer]) .uf-frame:has(:focus-visible) h3,
     0 2px 5px #15234233;
 }
 .uf-scroll:not([data-animating]) .uf-dot:hover:before,
-html:not([data-uf-pointer]) .uf-transition:has(:focus-visible) .uf-dot:before {
+html:not([data-uf-pointer]) .uf-transition:has(:focus) .uf-dot:before {
   background: var(--surface);
   box-shadow:
     0 0 0 3px var(--uf-color),
@@ -393,7 +400,7 @@ html:not([data-uf-pointer]) .uf-transition:has(:focus-visible) .uf-dot:before {
   min-height: 22px;
 }
 .uf-scroll:not([data-animating]) .uf-transition:hover .uf-action,
-html:not([data-uf-pointer]) .uf-action:focus-visible {
+html:not([data-uf-pointer]) .uf-action:focus {
   background: var(--uf-color);
   color: var(--on-emphasis);
 }

@@ -36,20 +36,26 @@ function boxProjection(el: Element) {
     const cs = getComputedStyle(node)
     if (cs.transform !== 'none') {
       const m = new DOMMatrixReadOnly(cs.transform)
-      if (!m.is2D || m.b || m.c || m.a <= 0 || m.d <= 0) continue
+      // Keep axis-aligned 3D translations and reflections. Skip rotations,
+      // shear and perspective where a bounding rectangle loses the axes.
+      if (m.b || m.c || m.m13 || m.m23 || m.m31 || m.m32 || !m.a || !m.d) continue
+      if (m.m14 || m.m24 || m.m34 || m.m44 !== 1) continue
       x *= m.a
       y *= m.d
     }
     if (cs.scale && cs.scale !== 'none') {
       const [sx, sy = sx] = cs.scale.split(' ').map(Number)
-      if (sx > 0 && sy > 0) {
+      if (sx && sy) {
         x *= sx
         y *= sy
       }
     }
   }
   return (e: Edges) => ({
-    top: e.top * y, right: e.right * x, bottom: e.bottom * y, left: e.left * x,
+    top: y < 0 ? -y * e.bottom : y * e.top,
+    right: x < 0 ? -x * e.left : x * e.right,
+    bottom: y < 0 ? -y * e.top : y * e.bottom,
+    left: x < 0 ? -x * e.right : x * e.left,
   })
 }
 

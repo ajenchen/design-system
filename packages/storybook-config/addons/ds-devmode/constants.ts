@@ -31,7 +31,12 @@ export const LAYER_PAGE_SIZE = 4
 export type PickMode = 'component' | 'dom'
 export type LayerCommand = {
   owner: number
-} & ({ action: 'select' | 'preview'; key: number | null } | { action: 'page'; page: number } | { action: 'back' })
+} & (
+  | { action: 'select' | 'preview'; key: number | null }
+  | { action: 'page'; page: number }
+  | { action: 'navigate'; key: string }
+  | { action: 'back' }
+)
 
 export interface Layer {
   key: number

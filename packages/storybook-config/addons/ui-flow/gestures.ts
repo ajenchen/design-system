@@ -15,6 +15,29 @@ function zoomFactor(delta: number) {
   return Math.exp(-Math.sign(delta) * Math.min(amount * 0.003, 0.1 + amount * 0.001, 0.4))
 }
 
+const zoomKeys = ['+', '=', '-', '0', '1']
+const mapKey = 'uf-map-key'
+
+// An inline replay can own DOM focus (e.g. a dialog's input) even though
+// its iframe is outside the tab order. Keep navigation on the visible map
+// while zooming, and let Tab leave the embedded dialog's focus trap.
+export function forwardMapKey(e: KeyboardEvent) {
+  if (!e.isTrusted || e.isComposing) return false
+  if (e.type === 'keyup' ? e.code !== 'Space' : e.ctrlKey || e.metaKey || e.altKey) return false
+  if (e.key !== 'Tab' && e.code !== 'Space' && !zoomKeys.includes(e.key)) return false
+  const host = window.frameElement
+  if (!host?.hasAttribute('data-uf-node')) return false
+  const stage = host.ownerDocument.defaultView?.frameElement?.closest('.uf-stage[data-expanded=false]')
+  const app = stage?.closest('.uf-app[data-inspect=true]')
+  const pane = app?.querySelector<HTMLElement>('.uf-scroll')
+  if (!pane) return false
+  if (e.key === 'Tab') {
+    const next = e.shiftKey ? pane : (app?.querySelector<HTMLElement>('.uf-livebar button') ?? pane)
+    next.focus({ preventScroll: true })
+  } else pane.dispatchEvent(new CustomEvent(mapKey, { detail: e }))
+  return true
+}
+
 export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => void, fit: () => void) {
   const scope = new AbortController()
   const opt = { capture: true, passive: false, signal: scope.signal }
@@ -199,8 +222,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
     e.preventDefault()
     e.stopImmediatePropagation()
   }
-  function key(e: KeyboardEvent) {
-    if (pane.closest('[inert]') || e.altKey || e.ctrlKey || e.metaKey) return
+  function key(e: KeyboardEvent, forwarded = false) {
+    if (pane.closest('[inert]') || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
     // Tab may focus a previously offscreen node before the idle callback.
     // Restore the native scroll range before the browser reveals it.
     if (e.key === 'Tab') {
@@ -208,7 +231,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       camera.settle()
       return
     }
-    const control = (e.target as Element)?.closest?.('button,input,textarea,select,[contenteditable=true]')
+    const control =
+      !forwarded && (e.target as Element)?.closest?.('button,input,textarea,select,[contenteditable=true]')
     if (e.code === 'Space') {
       // Preserve button activation for keyboard users. A simultaneous pointer
       // press transfers focus to the pan tool instead.
@@ -221,8 +245,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       pane.dataset.hand = 'true'
       return
     }
-    if (!inside(e) && !(e.target instanceof Node && pane.closest('.uf-map')?.contains(e.target))) return
-    if (!['+', '=', '-', '0', '1'].includes(e.key)) return
+    if (!zoomKeys.includes(e.key)) return
+    if (!forwarded && !(e.target instanceof Node && pane.closest('.uf-app')?.contains(e.target))) return
     interrupt()
     if (e.key === '0') camera.original()
     else if (e.key === '1') fit()
@@ -254,14 +278,20 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
   }
   for (const name of ['gesturestart', 'gesturechange']) pane.addEventListener(name, gesture, opt)
   window.addEventListener('gestureend', gesture, opt)
+  function release(e: KeyboardEvent) {
+    if (e.code === 'Space') {
+      space = false
+      delete pane.dataset.hand
+    }
+  }
   window.addEventListener('keydown', key, opt)
-  window.addEventListener(
-    'keyup',
-    (e) => {
-      if (e.code === 'Space') {
-        space = false
-        delete pane.dataset.hand
-      }
+  window.addEventListener('keyup', release, opt)
+  pane.addEventListener(
+    mapKey,
+    (event) => {
+      const e = (event as CustomEvent<KeyboardEvent>).detail
+      if (e.type === 'keyup') release(e)
+      else key(e, true)
     },
     opt,
   )

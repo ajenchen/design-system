@@ -6,7 +6,7 @@
 import { addons } from 'storybook/preview-api'
 import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
-import { comparison, neighbors, spacing } from './utils/spacing'
+import { measureSpacing, neighbors } from './utils/spacing'
 import { drawOverlay, clearOverlay, toggleLabels, getLabelsHidden, drawLayerPreview } from './utils/overlay'
 import {
   EVENTS,
@@ -207,16 +207,6 @@ const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPay
   }
 }
 
-// The same measurements drive the panel, the DOM overlay and the scaled canvas.
-function measureSpacing(el: Element, peer: Element | null) {
-  const { parent, peers } = neighbors(el)
-  const boxes = peers.map(item => item.getBoundingClientRect())
-  const outer = parent?.getBoundingClientRect() ?? null
-  const other = peer?.getBoundingClientRect()
-  const guides = spacing(el.getBoundingClientRect(), outer, boxes, other)
-  return { guides, boxes, outer, other, siblingDistance: comparison(guides, other) }
-}
-
 let hotmapMatches: Element[] = []
 let pendingFrame = 0
 
@@ -342,7 +332,7 @@ const mutations = new MutationObserver(records => {
       if (record.target instanceof Element && record.target.closest('#__ds_devmode_overlay__')) return false
       // Keep the inspector's own overlay mutations out of the refresh loop.
       if (
-        record.target === document.body &&
+        (record.target === document.documentElement || record.target === document.body) &&
         record.type === 'childList' &&
         [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].every(
           node => node instanceof Element && node.id === '__ds_devmode_overlay__',
@@ -625,6 +615,13 @@ channel.on(EVENTS.LAYER, (command: LayerCommand) => {
     previewLayer = null
     page = command.page
     refresh()
+    return
+  }
+  if (command.action === 'navigate') {
+    if (pinnedEl && /^Arrow(Up|Down|Left|Right)$/.test(command.key)) {
+      const next = adjacent(pinnedEl, command.key)
+      if (next) pin(next)
+    }
     return
   }
   if (command.action === 'back') {

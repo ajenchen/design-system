@@ -377,7 +377,9 @@ export function LiveFrame({
         data-ready={phase === 'ready'}
       >
         <div className={paused ? undefined : 'uf-slot'}>
-          {!paused && expanded && phase === 'loading' && (
+          {/* A failed replay still has a valid capture. Keep the backdrop
+              under its outline during inspection and until retry succeeds. */}
+          {!paused && (expanded || floating) && phase !== 'ready' && (
             <img className="uf-loading" alt="" src={visit.area.src} />
           )}
           {recorded && !paused && inspect && (

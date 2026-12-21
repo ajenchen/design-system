@@ -104,7 +104,12 @@ export function recordedPeer(frame: Frame, spec: InspectPayload, point: Point) {
 }
 
 export function recordedSpacing(frame: Frame, spec: InspectPayload, compare?: InspectPayload) {
-  // Use matching parent boxes for automatic spacing, including legacy captures.
+  if (spec.guides || compare) {
+    // Comparing two rectangles doesn't require rebuilding the neighborhood.
+    const guides = compare ? spacing(spec.rect, null, [], compare.rect) : spec.guides!
+    return { ...spec, guides, siblingDistance: comparison(guides, compare?.rect), compareRect: compare?.rect }
+  }
+  // Legacy captures only recorded the immediate parent box.
   const parent = spec.parentRect
   const peers = frame.nodes
     .filter(({ spec: other }) => {
@@ -120,7 +125,5 @@ export function recordedSpacing(frame: Frame, spec: InspectPayload, compare?: In
       )
     })
     .map((n) => n.spec.rect)
-  const guides = spacing(spec.rect, parent, peers, compare?.rect)
-  const siblingDistance = comparison(guides, compare?.rect)
-  return { ...spec, guides, siblingDistance, compareRect: siblingDistance ? compare?.rect : undefined }
+  return { ...spec, guides: spacing(spec.rect, parent, peers), siblingDistance: null, compareRect: undefined }
 }

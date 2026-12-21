@@ -26,6 +26,21 @@ async function capture(page, id) {
   const { hits, nodes } = JSON.parse(await page.evaluate(() => JSON.stringify(window.__ufCapture())))
   if (!Array.isArray(hits) || !Array.isArray(nodes) || Boolean(hits.length) !== Boolean(nodes.length))
     throw Error('畫面規格與命中位置不完整')
+  for (const { spec } of nodes) {
+    const guides = spec.guides
+    if (
+      !Array.isArray(guides) ||
+      new Set(guides.map((g) => g.side)).size !== guides.length ||
+      guides.some(
+        (g) =>
+          !['left', 'top', 'right', 'bottom'].includes(g.side) ||
+          !['peer', 'parent'].includes(g.kind) ||
+          ![g.from, g.to, g.at].every(Number.isFinite) ||
+          g.from > g.to,
+      )
+    )
+      throw Error(id + ' 的取景缺少有效的四周量距')
+  }
   if (!hits.length) console.warn(id, '沒有可選取的元件，檢閱時將載入原型')
   const json = JSON.stringify({ v: 1, id, story: origin.searchParams.get('id'), ...viewport, hits, nodes })
   if (mode === '--write') return gzipSync(json)

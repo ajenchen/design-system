@@ -25,10 +25,14 @@ export function useFlowFocus() {
       options,
     )
     const host = window.frameElement
-    const canvas = host?.hasAttribute('data-uf-node') ? frames[2]?.documentElement : null
+    const viewport = host?.hasAttribute('data-uf-node') ? frames[1]?.defaultView?.frameElement : null
+    const canvas = viewport?.ownerDocument.documentElement
+    const inline = () => !!viewport?.closest('.uf-stage[data-expanded=false]')
     const indicate = (pointer: boolean) => {
       if (host && !host.isConnected) return scope.abort()
-      html.toggleAttribute('data-uf-pointer', pointer)
+      // A keyboard gesture on the canvas must not light up the last
+      // focused control in the non-interactive thumbnail under the cursor.
+      html.toggleAttribute('data-uf-pointer', pointer || inline())
       // A shortcut from inside the prototype can return to a canvas control.
       canvas?.toggleAttribute('data-uf-pointer', pointer)
     }
@@ -49,7 +53,7 @@ export function useFlowFocus() {
       indicate(true)
     }
     if (new URLSearchParams(location.search).get('demoFocus') !== 'off') {
-      html.toggleAttribute('data-uf-pointer', !canvas || canvas.hasAttribute('data-uf-pointer'))
+      html.toggleAttribute('data-uf-pointer', !canvas || inline() || canvas.hasAttribute('data-uf-pointer'))
       for (const doc of frames) {
         // Observe before shortcut handlers consume Shift+Escape.
         doc.defaultView?.addEventListener('keydown', onKey, options)

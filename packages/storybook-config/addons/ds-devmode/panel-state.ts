@@ -46,7 +46,23 @@ export function inspectionState(api: API) {
   })
   api.on(EVENTS.PICK_MODE, (pickMode: PickMode) => update({ pickMode }))
   api.on(EVENTS.CLEAR, () => update(empty))
-  api.on('storyChanged', () => update(empty))
+  // A pin belongs to one preview document. An iframe reload replaces both
+  // the nodes and its channel listeners while leaving the toolbar mounted.
+  // Replay the inspection settings only after that preview is ready.
+  function resetPreview() {
+    if (state.mode === 'off') return
+    // Also release the previous pin on a story switch within the same document.
+    api.emit(EVENTS.CLEAR)
+    if (api.getUrlState().viewMode !== 'story') {
+      // Docs have no inspection toolbar. Never intercept their links.
+      api.emit(EVENTS.TOGGLE, 'off')
+      return
+    }
+    api.emit(EVENTS.TOGGLE, 'live')
+    api.emit(EVENTS.PICK_MODE, state.pickMode)
+  }
+  api.on('storyChanged', resetPreview)
+  api.on('previewInitialized', resetPreview)
   return {
     subscribe(fn: () => void) {
       listeners.add(fn)
