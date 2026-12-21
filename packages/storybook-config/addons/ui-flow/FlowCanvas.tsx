@@ -31,7 +31,18 @@ import type { Flow } from './replay'
 import { scene, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
-type Props = { graph: Flow; storyId: string; status?: string }
+type Props = { graph: Flow; storyId: string; status?: string; initialMap?: Promise<MapData | null> }
+
+export async function loadMap(base: string, signal?: AbortSignal): Promise<MapData | null> {
+  try {
+    const response = await fetch(base + 'anchors.json', { signal })
+    if (!response.ok) return null
+    const map: MapData = await response.json()
+    return map.width && map.height && Array.isArray(map.edges) ? map : null
+  } catch {
+    return null
+  }
+}
 type Wire = ReturnType<typeof scene>['lines'][number]
 
 function route(story: string, id: string) {
@@ -90,7 +101,7 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
   )
 }
 
-export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
+export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Props) {
   const root = useRef<HTMLElement>(null)
   const lens = useRef<HTMLDivElement>(null)
   const [visit, show] = useState<Visit>()
@@ -208,20 +219,13 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
   useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
   useEffect(() => {
     const ac = new AbortController()
-    fetch(prefix + 'anchors.json', { signal: ac.signal })
-      .then((r) => {
-        if (!r.ok) throw Error()
-        return r.json()
-      })
-      .then((m) => {
-        if (!m.width || !m.height || !Array.isArray(m.edges)) throw Error()
-        setData(m)
-      })
-      .catch(() => {
-        if (!ac.signal.aborted) setProblem('需重新量測原型的觸發位置。')
-      })
+    void (initialMap ?? loadMap(prefix, ac.signal)).then((map) => {
+      if (ac.signal.aborted) return
+      if (map) setData(map)
+      else setProblem('需重新量測原型的觸發位置。')
+    })
     return () => ac.abort()
-  }, [prefix])
+  }, [prefix, initialMap])
   function go(id: string, step?: string) {
     setPeek(undefined)
     setPinned(undefined)
@@ -359,7 +363,8 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
                         <p>{t.goal}</p>
                       </div>
                       <div className="uf-plane" style={{ height: g.height, width: g.width }}>
-                        {g.frames.map((f) => {
+                        {g.frames.map((f, index) => {
+                          const opening = ti === 0 && index < columns
                           const state = graph.nodes[f.id]
                           return (
                             <article
@@ -400,7 +405,8 @@ export function FlowCanvas({ graph, storyId, status = '原型' }: Props) {
                                   onPointerLeave={hideLens}
                                   src={img(f.id)}
                                   alt=""
-                                  loading="lazy"
+                                  loading={opening ? 'eager' : 'lazy'}
+                                  fetchPriority={opening ? 'high' : 'low'}
                                   draggable={false}
                                   onError={() => setProblem('有畫面未產生，請重新執行原型取景。')}
                                 />

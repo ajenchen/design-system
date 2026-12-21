@@ -43,7 +43,34 @@ addons: sharedAddons.map((addon) =>
 
 ## 從產品原型建立流程
 
-在功能的 story 從 `@qijenchen/storybook-config/ui-flow` 匯入 `createUiFlow`，傳入流程資料 `graph`、原型元件 `prototype` 與回傳操作對照表的 `steps(doc)`。預設開啟畫布，網址加上 `&args=node:節點ID` 可直達對應的原型狀態。在 Storybook 裡依目的選擇操作。
+用 `createUiFlow` 建立一則流程 story。總覽只載入畫布、連線和截圖。用 `loadPrototype` 在進入原型、直接開啟節點或背景檢閱時才載入產品，避免在 story 與操作檔頂層匯入產品。既有 `prototype` 參數仍可使用，兩者擇一。
+
+```tsx
+import { composeStories, type Meta } from '@storybook/react-vite'
+import { createUiFlow } from '@qijenchen/storybook-config/ui-flow'
+import graph from './sections.json'
+import { steps } from './steps'
+
+export default {
+  title: 'Apps/chat/流程',
+  id: 'apps-chat-flow',
+  globals: { theme: 'light', density: 'md' },
+} satisfies Meta
+
+const flow = createUiFlow({
+  graph,
+  steps,
+  loadPrototype: async () => {
+    const { default: meta, ClientVersion } = await import('./Chat.stories')
+    return composeStories({ default: meta, ClientVersion }).ClientVersion
+  },
+})
+export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play }
+```
+
+從 `@storybook/react-vite` 匯入 `composeStories`，明確傳入故事與預設設定，以保留原型的裝飾器。網址加上 `&args=node:節點ID` 可直達對應狀態。用全新分頁開啟正式建置，確認產品程式尚未載入時已能看圖、縮放、跳轉。Storybook 可能在首屏之後預取鄰近的故事。
+
+流程嵌在 Storybook 時，從 Accessibility 面板執行檢查，避免每次進入原型或改選都重新掃描。獨立的 `iframe.html` 保留自動檢查。量開啟速度時分開記錄外框、首張可操作的圖片和進入原型的時間。部署時請為 JS、CSS、JSON 與 HTML 啟用壓縮，帶版本雜湊的資源可長期快取，固定檔名的畫面、規格與清單則需重新驗證。
 
 | 目的 | 操作 |
 | --- | --- |
