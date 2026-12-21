@@ -7539,12 +7539,33 @@ function DataTableInner<TData extends RowData>(
     // 祖先都是它,一律略過。不改成讓它 pointer-events: none 不擋 —— 那樣游標會改由底下的元素決定(經過連結、輸入框會變)。
     const ghost = dragGhostRef.current
     const isGhost = (el: Element) => !!ghost && (ghost.contains(el) || (el.contains(ghost) && !el.contains(table)))
-    const topmost = table.ownerDocument.elementsFromPoint(cursor.x, cursor.y).find((el) => !isGhost(el))
-    // 最上面那個元素不在這張表裡(表格外、蓋在表上的浮層)→ 沒有落點;在表裡 → 它所屬的列,而且要是這張表自己的列
-    // (格子裡的表格也開了列拖曳時,往上找到外層自己的列為止)。表頭、捲軸凹槽之類不屬於任何列 → 沒有落點。
-    let row = topmost && table.contains(topmost) ? topmost.closest<HTMLElement>('[role="row"][data-sortable-row-id]') : null
-    while (row && row.closest('[data-data-table-outer]') !== table) {
-      row = row.parentElement?.closest<HTMLElement>('[role="row"][data-sortable-row-id]') ?? null
+    const hits = table.ownerDocument.elementsFromPoint(cursor.x, cursor.y)
+    const topmost = hits.find((el) => !isGhost(el))
+    // 只從最上層命中開始。表頭、表格外或蓋在表上的浮層沒有這張表的列，不能穿過它找下一層。
+    const ownRow = (el: Element) => {
+      let r = table.contains(el) ? el.closest<HTMLElement>('[role="row"][data-sortable-row-id]') : null
+      while (r && r.closest('[data-data-table-outer]') !== table) {
+        r = r.parentElement?.closest<HTMLElement>('[role="row"][data-sortable-row-id]') ?? null
+      }
+      return r
+    }
+    if (!topmost) return []
+    let row = ownRow(topmost)
+    if (!row) return []
+    // 兩列的交界落在小數像素時，瀏覽器可能同時回傳兩列。只在真的命中不同列時，
+    // 用當下含 transform 的列框分辨上緣含、下緣不含。不讀 dnd-kit 的矩形，也不掃整張表。
+    for (let i = hits.indexOf(topmost) + 1; i < hits.length; i++) {
+      const el = hits[i]
+      if (row.contains(el) || el.contains(row) || isGhost(el)) continue
+      const other = ownRow(el)
+      if (!other) break
+      if (other.dataset.sortableRowId === row.dataset.sortableRowId) continue
+      const first = row.getBoundingClientRect()
+      if (cursor.y >= first.top && cursor.y < first.bottom) break
+      const second = other.getBoundingClientRect()
+      if (cursor.y >= second.top && cursor.y < second.bottom) row = other
+      else return []
+      break
     }
     const rowId = row?.dataset.sortableRowId
     if (!row || !rowId || rowId === activeId) return [] // 被拖的那一列(還在原位)→ 不重排

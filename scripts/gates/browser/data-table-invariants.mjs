@@ -7071,11 +7071,36 @@ function i61Measure(scope) {
     const diag = ok ? '' : `;scrollTop ${d.scrollTop}、指標 y ${Math.round(ptr.y * 100) / 100}、${under.map(rectText).join('、')}${d.lines[0] && String(d.lines[0].row) !== under[0] ? `、${rectText(String(d.lines[0].row))}` : ''}、掛上 ${Math.min(...Object.keys(d.ids).map(Number))}–${Math.max(...Object.keys(d.ids).map(Number))}`
     return { instrument, ok, detail: `指標底下 = 列 ${under[0]}(${target});${lineText(d)};放下後 ${src} 在列 ${idxOf(a.ids, src)}、${target} 在列 ${idxOf(a.ids, target)}${diag}` }
   })
+  // 穩定重現 G7 的列界情形，不依賴自動捲動剛好停在特定像素。原本的自動捲動案例仍獨立量。
+  for (const offset of [-0.5, 0]) {
+    await gRun('G7', `列界 ${offset}px:指標所在的列決定落點線和放下後的位置(含上緣、不含下緣)`, async () => {
+      const initial = await gFresh(640)
+      const visible = gVisible(initial)
+      if (visible.length < 8) return { instrument: '可見列不足' }
+      const source = visible[1]
+      const boundary = visible[6]
+      const src = initial.ids[source]
+      const ptr = { x: initial.body.left + 301, y: initial.rects[boundary].top + offset }
+      await gGrab(source)
+      await page.mouse.move(ptr.x - 1, ptr.y - 1)
+      await page.mouse.move(ptr.x, ptr.y)
+      const before = await settleAfterInteraction(page)
+      const d = await gState()
+      const under = Object.keys(d.rects).filter((i) => inBox(ptr, d.rects[i]))
+      const expected = offset < 0 ? visible[5] : boundary
+      const instrument = gInstrument(d, !before.ok || d.scrollTop !== initial.scrollTop ? '指標定位後捲動區不穩定'
+        : under.length !== 1 || under[0] !== expected || ptr.y !== d.rects[boundary]?.top + offset ? '沒有量到指定列界' : '')
+      await page.mouse.up()
+      const after = await settleAfterInteraction(page)
+      const a = await gState()
+      const target = initial.ids[expected]
+      const gap = Number(idxOf(a.ids, src)) - Number(idxOf(a.ids, target))
+      const ok = d.lines.length === 1 && d.lines[0].id === target && gap === (d.lines[0].side === 'after' ? 1 : -1)
+      return { instrument: instrument || (!after.ok ? '放下後不穩定' : ''), ok, detail: `指標在列 ${expected};${lineText(d)};放下後差 ${gap} 列` }
+    })
+  }
   {
-    // 原始碼規則式:rowDropCollisionDetection(2026-12-04 BL-084 前叫 sameParentCollisionDetection)有指標座標那條路(`if (!cursor) { … }` 之後)
-    // 只問瀏覽器指標底下是什麼、略過拖影,不讀 dnd-kit 的任何矩形(不出現 pointerWithin( / rectIntersection( / rect.current / getBoundingClientRect();
-    // 拖影節點接上 dragGhostRef。樹狀搬移的「指標在列的哪一段」量的是已選定那一列自己的框,住在切片外的 rowDropOnRow,不用來找列。
-    // 對照組:加回原位判定、加回 pointerWithin 優先、改回只比列的外框(不看遮擋)—— 三種寫法規則式都必須不成立。
+    // 指標路徑先尊重遮擋。僅在同時命中兩列時用兩列自己的實際外框解歧，不讀 dnd-kit 的舊矩形。
     const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
     const pointerPath = (t) => {
       const s = t.indexOf('const rowDropCollisionDetection: CollisionDetection = React.useCallback(')
@@ -7087,15 +7112,30 @@ function i61Measure(scope) {
     }
     const holds = (t) => {
       const p = pointerPath(t)
-      return p.length > 0 && /\.elementsFromPoint\(cursor\.x, cursor\.y\)\.find\(\(el\) => !isGhost\(el\)\)/.test(p) && !/pointerWithin\(|rectIntersection\(|rect\.current|getBoundingClientRect\(/.test(p)
-        && /ref=\{dragGhostRef\}/.test(t)
+      const start = p.indexOf('const hits = table.ownerDocument.elementsFromPoint(cursor.x, cursor.y)')
+      const top = p.indexOf('const topmost = hits.find((el) => !isGhost(el))')
+      const own = p.indexOf('let row = ownRow(topmost)')
+      const reject = p.indexOf('if (!row) return []', own)
+      const other = p.indexOf('const other = ownRow(el)')
+      const distinct = p.indexOf('if (other.dataset.sortableRowId === row.dataset.sortableRowId) continue')
+      const firstBox = p.indexOf('const first = row.getBoundingClientRect()')
+      const secondBox = p.indexOf('const second = other.getBoundingClientRect()')
+      // 只有兩個都來自當下命中清單、分屬不同列的實際節點可以量。仍禁止掃全表或讀舊矩形。
+      return start >= 0 && top > start && own > top && reject > own && other > reject && distinct > other && firstBox > distinct && secondBox > firstBox
+        && p.includes('if (!topmost) return []') && p.includes('table.contains(el)') && p.includes('if (!other) break')
+        && p.includes('const el = hits[i]') && p.includes('if (row.contains(el) || el.contains(row) || isGhost(el)) continue')
+        && p.includes('cursor.y >= first.top && cursor.y < first.bottom') && p.includes('cursor.y >= second.top && cursor.y < second.bottom')
+        && !/pointerWithin\(|rectIntersection\(|rect\.current|querySelectorAll\(/.test(p)
+        && (p.match(/getBoundingClientRect\(/g) ?? []).length === 2 && /ref=\{dragGhostRef\}/.test(t)
     }
-    record('G', '原始碼|rowDropCollisionDetection 有指標那條路只用 elementsFromPoint(略過拖影)找落點,不讀 dnd-kit 矩形;拖影節點接上 dragGhostRef', holds(src))
+    record('G', '原始碼|rowDropCollisionDetection 先查 elementsFromPoint(略過拖影)，只在兩列交界比對當下列框，不讀 dnd-kit 矩形;拖影節點接上 dragGhostRef', holds(src))
     const ANCHOR = '    if (!table) return []\n'
     for (const [name, broken] of [
       ['加回原位判定(指標 y 在 active.rect.current.initial 範圍內 = 原位)', src.replace(ANCHOR, `${ANCHOR}    const activeRect = args.active?.rect.current.initial\n    if (activeRect && cursor.y >= activeRect.top && cursor.y <= activeRect.bottom) return []\n`)],
       ['加回 pointerWithin 優先', src.replace(ANCHOR, `${ANCHOR}    const hit = pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter((c) => String(c.id) !== activeId) })\n    if (hit.length > 0) return hit\n`)],
-      ['改回只比列的外框、不看遮擋', src.replace('table.ownerDocument.elementsFromPoint(cursor.x, cursor.y).find((el) => !isGhost(el))', 'Array.from(table.querySelectorAll<HTMLElement>(\'[role="row"][data-sortable-row-id]\')).find((el) => { const r = el.getBoundingClientRect(); return cursor.y >= r.top && cursor.y <= r.bottom && cursor.x >= r.left && cursor.x <= r.right })')],
+      ['讓指標恰在下緣時仍選到上一列', src.replace('cursor.y < first.bottom', 'cursor.y <= first.bottom')],
+      ['穿過外層遮擋', src.replace('const topmost = hits.find((el) => !isGhost(el))', 'const topmost = hits.find((el) => table.contains(el))')],
+      ['改回只比列的外框、不看遮擋', src.replace('table.ownerDocument.elementsFromPoint(cursor.x, cursor.y)', 'Array.from(table.querySelectorAll<HTMLElement>(\'[role="row"][data-sortable-row-id]\')).find((el) => { const r = el.getBoundingClientRect(); return cursor.y >= r.top && cursor.y <= r.bottom && cursor.x >= r.left && cursor.x <= r.right })')],
     ]) record('G', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
     // 2026-12-04(BL-084):釘選區(mirror)的列不向 dnd-kit 註冊任何節點。同 id 的 droppable 註冊兩份 → 後掛的釘選區那份蓋掉 center,
     // dnd-kit 拿它的可捲動祖先(釘選面板 overflow hidden)決定自動捲動誰 → 拖到頂邊不往上捲。瀏覽器面由 G2 量(列拖曳 × 虛擬捲動 story
