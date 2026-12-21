@@ -211,7 +211,7 @@ Track 色鎖 `var(--secondary)`(= neutral-3,與 ProgressBar track 一致)。
 - 全頁 loading 且有文字解釋 → `<Empty icon={<CircularProgress size={48}/>} description="…" />`,不手刻 overlay;spinner-only 不得用 Empty(`empty.spec.md`「禁止事項」),選單載入列走 `CommandLoading`
 
 ❌ **Don't**
-- 不要 inline `<Loader2 className="animate-spin" />` — 用 CircularProgress
+- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。
 - 不要加 `color` / `variant` / `speed` / `thickness` prop — 單一職責
 - 不要在本元件外包 `absolute inset-0 flex items-center justify-center` — 有文字解釋用 Empty compose,選單內用 `CommandLoading`
 - 不要用 CircularProgress 表達裝飾效果 — 語意鎖「進度」,不轉其他

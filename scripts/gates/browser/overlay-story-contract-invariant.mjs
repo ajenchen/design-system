@@ -700,12 +700,20 @@ async function runRuntime({ mutateRow = null } = {}) {
       if (tops.some((t) => t == null)) fail('HoverCard 原則頁找不到「判斷法」的兩則說明')
       rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `HoverCard 原則「判斷法」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
     }
-    // 同族(說明在下的並排):CircularProgress 原則「達 100% 不 swap」那一列
+    // 同族(說明在下的並排):CircularProgress 原則「完成後換成結果」那一列
     for (const density of ['md', 'lg']) {
       await open('design-system-components-circularprogress-設計原則--usage-guidance', { density })
-      const tops = await page.evaluate(() => [...document.querySelectorAll('#storybook-root p')].filter((p) => /穩態停留 100%|Swap 為 Check icon/.test(p.textContent)).map((p) => p.getBoundingClientRect().top))
-      if (tops.length !== 2) fail(`CircularProgress 原則頁「達 100% 不 swap」說明數 ${tops.length}(應為 2)`)
-      rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `CircularProgress 原則「達 100% 不 swap」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
+      // 用完成範例的語意標記定位，說明改寫後仍要量到兩組各自的一則說明。
+      const tops = await page.evaluate(() => {
+        const rows = document.querySelectorAll('#storybook-root [data-example-completion]')
+        if (rows.length !== 1 || rows[0].children.length !== 2) return null
+        return [...rows[0].children].map((group) => {
+          const captions = group.querySelectorAll(':scope > p')
+          return captions.length === 1 && captions[0].textContent.trim() && captions[0].getClientRects().length ? captions[0].getBoundingClientRect().top : null
+        })
+      })
+      if (!tops || tops.some((top) => top == null)) fail('CircularProgress 原則頁「完成後換成結果」需要一對範例，各有一則可見的說明')
+      rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `CircularProgress 原則「完成後換成結果」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
     }
     await open('design-system-internal-hovercard-設計原則--usage-guidance')
     for (const [sel, what] of [

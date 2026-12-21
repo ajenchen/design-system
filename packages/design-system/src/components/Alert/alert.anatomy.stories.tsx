@@ -205,13 +205,13 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <ExampleStack>
-      <H3>通知的朗讀順序</H3>
+    <div>
+      <H3 paragraph>通知的朗讀順序</H3>
       <TutorialList>
         <li>neutral、info、success 使用 <code>role="status"</code> 和 <code>aria-live="polite"</code>，等目前的內容讀完再通知。</li>
         <li>warning、error 使用 <code>role="alert"</code> 和 <code>aria-live="assertive"</code>，要求立即朗讀。</li>
         <li>按 Tab 依序移到句中連結、右側動作及「關閉通知」。用 Enter 或空白鍵執行。純圖示按鈕要用 aria-label 說明動作。</li>
       </TutorialList>
-    </ExampleStack>
+    </div>
   ),
 }

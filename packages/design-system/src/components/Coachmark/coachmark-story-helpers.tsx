@@ -1,4 +1,12 @@
 import type { LucideIcon } from 'lucide-react'
+import { CAT_SOLID_TOKENS } from '@/design-system/tokens/categorical-color'
+
+/** 展示和設計原則使用同一張工作區示意圖。 */
+export const WORKSPACE_MEDIA = {
+  from: CAT_SOLID_TOKENS.blue.bg,
+  to: CAT_SOLID_TOKENS.turquoise.bg,
+  label: '工作區',
+} as const
 
 /**
  * Shared media-illustration helper for all Coachmark story files

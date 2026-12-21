@@ -257,7 +257,9 @@ run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: packages/design-system/s
 import * as DS from "@qijenchen/design-system";
 export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
 expect_pass_silent "T5b. 標記後接括號 / 逗號說明 → silent"
-# 同行多筆引用，不能只核對第一個。色碼和下個標記仍是不同資料。
+# @cite-fixture T5c 故意引用不存在的 Retired，驗證同行第二筆也會被攔下。
+# 兩種寫法分別是同檔簡寫與完整路徑。
+# 色碼和下個標記仍是不同資料。
 for suffix in ' + #Retired' '，另見 components/Tabs/tabs.stories.tsx#Retired。'; do
   run_hook "Write" "$CONSUMER_STORY" "// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowScroll${suffix}
 import * as DS from \"@qijenchen/design-system\";

@@ -12,6 +12,7 @@
       { "dim": 9, "ruleId": "DS-DIM-009" },
       { "dim": 10, "ruleId": "DS-DIM-010" },
       { "dim": 12, "ruleId": "DS-DIM-012" },
+      { "dim": 13, "ruleId": "DS-DIM-013" },
       { "dim": 17, "ruleId": "DS-DIM-017" },
       { "dim": 19, "ruleId": "DS-DIM-019" },
       { "dim": 20, "ruleId": "DS-DIM-020" },

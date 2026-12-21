@@ -184,7 +184,7 @@ SubContent 使用相同規格，包括 sideOffset,以及高度上限與捲動(20
 
 ## Size
 
-透過 `DropdownMenuContent` 的 `size` prop 設定，經 SizeContext 向下傳遞，所有子項目自動套用。
+在 `DropdownMenuContent` 設定 `size`（預設 `md`）。選單列和子選單透過共用的 `RowSizeProvider` 沿用這個尺寸。
 
 | Size | Label | Icon | Checkbox 控件 | 開關控件(`indicator="switch"`,列尾) |
 |---|---|---|---|---|

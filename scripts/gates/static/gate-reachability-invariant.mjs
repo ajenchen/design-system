@@ -45,7 +45,7 @@
  * lib/workflow-invocation-surface.mjs 的 execShapedText):腳本原文遞移展開、hook 的 .sh / .mjs、infra 的 .mjs 都先濾成
  * 「spawn / exec / fork / import 的引數(跨行)、流進這些引數的常數、shell 的 node / npm 指令行與它用到的變數」再比對。
  * 註解、assert、夾具資料、訊息裡出現的檔名一律不算有人跑。改這條之前,PR 一輪只剔註解 ——
- * test-run-deterministic-deep-audit.mjs:77 一行 `assert.deepEqual(… ['node', 'scripts/gates/static/repository-hygiene-invariant.mjs', …])`
+ * test-run-deterministic-deep-audit.mjs:80 一行 `assert.deepEqual(… ['node', 'scripts/gates/static/repository-hygiene-invariant.mjs', …])`
  * 就讓那支只在夜間跑的閘被算成 PR 可達、不在棘輪裡;同形的漏網 2026-11-18 量到 10 支(逐支見 commit)。
  * workflow 與 npm script 是指令面,原文提到即算(PR workflow 每一行提到腳本的都帶 `node`,2026-11-18 實查)。
  * 另外,`test-<stem>.mjs` 可達且原文提到 `<stem>.mjs` 時,`<stem>.mjs` 算被它跑到(gate-meta 配對的定義;
@@ -300,7 +300,7 @@ if (SELFTEST) {
   pairGateOf.set(SYNTHETIC_PAIR_TEST, SYNTHETIC_PAIR_GATE)
   pairGateOf.set(SYNTHETIC_EXEC_PAIR_TEST, SYNTHETIC_EXEC_PAIR_GATE)
   // PR caller:前四行只「提到」(assert 期望值 / 夾具 package.json / 訊息 / 讀原文,形狀照抄真實的
-  // test-run-deterministic-deep-audit.mjs:77 與 check-provider-neutral-ssot-residue.mjs:319),後面才真的跑探索者 B
+  // test-run-deterministic-deep-audit.mjs:80 與 check-provider-neutral-ssot-residue.mjs#metaRunner),後面才真的跑探索者 B
   source[SYNTHETIC_PR_CALLER] = [
     `assert.deepEqual(plan.argv, ['node', 'scripts/${SYNTHETIC_ASSERT_ONLY}', '--check'])`,
     `const fixture = { scripts: { 'x:check': 'node scripts/${SYNTHETIC_ASSERT_ONLY}' } }`,

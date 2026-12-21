@@ -26,6 +26,7 @@
 #   R5: @story-name-canonical-allow:(與 R4 同一個標記、同一句 SSOT;逐行,該行或上一行)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't 「不要在本元件外包 `absolute inset-0 flex items-center justify-center`」 sha:0c5bc9c77f57
 # @implements packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法 「命中 `antiPatterns` 一律攔下。」 sha:5e5101d49dae
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Hook `check_story_invariants.sh R8` write-time enforce(antiPattern 命中 = P0 BLOCKER,2026-06-02 升級;2026-12-20 BL-760 起 registry 只收 severity block,原本只出聲的 warn 兩條升擋),本 dim batch verify。」 sha:929f7d403403
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」 sha:2392c7369504

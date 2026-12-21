@@ -294,14 +294,20 @@ function runCli(args) {
 const temporaryRoot = mkdtempSync(resolve(tmpdir(), 'hook-evidence-plan-check-'))
 try {
   const evidenceRoot = resolve(temporaryRoot, 'must-not-be-created')
+  // Use the published coverage matrix as an independent check of the CLI's source-derived plan.
+  const matrix = JSON.parse(readFileSync(resolve(ROOT, 'generated/governance/audit-coverage-matrix.json'), 'utf8'))
+  const hookDimensions = Object.entries(matrix.coverage_by_dim)
+    .filter(([, entry]) => entry.tier === 'HOOK-ENFORCED')
+    .map(([dim]) => Number(dim))
+  assert.equal(hookDimensions.length, matrix.tier_counts['HOOK-ENFORCED'])
   for (const mode of ['--plan', '--check']) {
     const result = runCli([mode, '--json', '--repo-root', ROOT, '--evidence-root', evidenceRoot])
     assert.equal(result.status, 0, result.stderr)
     const output = JSON.parse(result.stdout)
-    assert.equal(output.dimensionCount, 37)
+    assert.equal(output.dimensionCount, hookDimensions.length)
     assert.equal(output.writes, false)
     assert.equal(output.executes, false)
-    assert.deepEqual(output.dimensions, [1, 4, 11, 13, 18, 21, 29, 30, 31, 34, 35, 37, 39, 47, 52, 53, 54, 56, 57, 59, 60, 61, 63, 65, 67, 69, 70, 71, 73, 74, 76, 78, 79, 80, 81, 82, 89])
+    assert.deepEqual(output.dimensions, hookDimensions)
     assert.equal(readFileSync(PRODUCER, 'utf8').includes('writeDeepAuditEvidenceEnvelopeBatch'), true)
     assert.equal(result.stderr, '')
     assert.equal(await import('node:fs').then(({ existsSync }) => existsSync(evidenceRoot)), false)

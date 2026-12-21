@@ -3,7 +3,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Sparkles, Bot, Users, FolderPlus, Keyboard, MousePointer2, Command, Save } from 'lucide-react'
 import { Coachmark } from './coachmark'
-import { MediaGradient } from './coachmark-story-helpers'
+import { MediaGradient, WORKSPACE_MEDIA } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -53,7 +53,7 @@ const tourSteps = [
     icon: FolderPlus,
     // 2026-07-14 audit Dim 55:原 `--color-cyan-6` 不存在(primitive 12 hue 無 cyan)→ 漸層
     // 靜默斷掉。改用既有 turquoise(oklch hue 196,最接近 cyan 的 primitive)。
-    media: { from: 'var(--color-blue-6)', to: 'var(--color-turquoise-6)', label: '工作區' },
+    media: WORKSPACE_MEDIA,
     title: '建立你的第一個工作區',
     description: '為團隊建立工作區，集中管理專案和文件。',
   },

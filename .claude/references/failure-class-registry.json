@@ -2177,6 +2177,9 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't","sha":"0c5bc9c77f57","quote":"- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。","reason":"範例審查時，先看是否需要獨立的載入指示，再核對元件與 value 的用法。A.3 會攔截手寫的全版載入遮罩，未檢查任意圖示上的旋轉動畫或進度值。"},
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size","sha":"c8ec97a70b74","quote":"在 `DropdownMenuContent` 設定 `size`（預設 `md`）。選單列和子選單透過共用的 `RowSizeProvider` 沿用這個尺寸。","reason":"選單列和子選單的尺寸要對照 DropdownMenuContent 與 RowSizeProvider 的傳值。現有 menu-switch 量測列尾開關與第一行文字是否對齊，未驗證預設尺寸與子選單繼承。"},
+  {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"3d79be6659bc","quote":"如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `\"md\"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。","reason":"審查時分別核對選單按鈕、群組標題和骨架列是否沿用側欄尺寸，並保留個別列覆寫。R8 量測收合寬度與圖示位置，未驗證三種列的預設值與繼承順序。"},
   {
    "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#與 Storybook 交叉檢閱",
    "sha": "fbce94df3cc7",

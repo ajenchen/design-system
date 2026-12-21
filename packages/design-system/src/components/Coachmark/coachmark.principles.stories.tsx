@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Bot, Sparkles, Users, FolderPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Coachmark } from './coachmark'
-import { MediaGradient } from './coachmark-story-helpers'
+import { MediaGradient, WORKSPACE_MEDIA } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -57,7 +57,7 @@ const TOUR: { anchor: string; icon: LucideIcon; media: { from: string; to: strin
     anchor: '建立工作區',
     icon: FolderPlus,
     // 2026-07-14 Dim 55:--color-cyan-6 不存在(12 hue 無 cyan)→ 改既有 turquoise
-    media: { from: 'var(--color-blue-6)', to: 'var(--color-turquoise-6)', label: '工作區' },
+    media: WORKSPACE_MEDIA,
     title: '建立你的第一個工作區',
     description: '先替團隊命名，再把共用文件放進工作區。',
   },

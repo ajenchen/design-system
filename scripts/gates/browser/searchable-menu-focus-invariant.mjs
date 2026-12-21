@@ -141,7 +141,7 @@ const RULE_SOURCES = [
 export const REQUIRED_KINDS = Object.freeze(['inline-single', 'inline-multi', 'popover-single', 'popover-multi'])
 /** 組字 Esc 的兩種形狀(頁面端 op imeEscape 的 shape;plain = 同一條派發路徑、不帶組字旗標的對照)。 */
 export const IME_SHAPE_LABEL = Object.freeze({ composing: 'isComposing', keyCode229: 'keyCode 229 —— Safari 選字的最後一顆', plain: '一般 Esc(對照)' })
-/** 「比整列還長的字」:比任何一個 1280px 視窗裡的欄位都寬(實際寬度仍逐次量、沒比整列寬 = 儀器失效,不靠這個長度當代理)。 */
+/** 長字測試的第一段。欄位寬度與字型會變，是否比整列寬一律看實測。 */
 export const LONG_KEYWORD = 'quarterly-report-2026-draft-for-finance-review-and-legal-signoff-v3-final-approved-by-procurement-and-security-teams'
 export const KIND_LABEL = Object.freeze({
   'inline-single': '欄位內搜尋・單選',
@@ -1600,10 +1600,15 @@ async function reopenWithQuery(page, k, query) {
  * 回傳量測(判定見 longTypedProblem)或字串(儀器失效原因)。
  */
 async function measureLongKeyword(page, k, query) {
-  await page.keyboard.type(LONG_KEYWORD)
-  await settle(page, '打比整列還長的字')
-  await waitIdle(page, k, '打比整列還長的字')
-  const v = await probe(page, { op: 'inlineVisible', k })
+  const typeAndMeasure = async () => {
+    await page.keyboard.type(LONG_KEYWORD)
+    await settle(page, '打比整列還長的字')
+    await waitIdle(page, k, '打比整列還長的字')
+    return probe(page, { op: 'inlineVisible', k })
+  }
+  let v = await typeAndMeasure()
+  // 滿寬範例可能放得下整段。只在尚未超過列寬時補打一段，仍放得下就由 longTypedProblem 判儀器失效。
+  if (v && v.scrollWidth <= v.rowWidth) v = await typeAndMeasure()
   if (!v) return '打比整列還長的字之後找不到欄位內搜尋框'
   await clearSearch(page, k)
   const typed = await typeQuery(page, k, [query])

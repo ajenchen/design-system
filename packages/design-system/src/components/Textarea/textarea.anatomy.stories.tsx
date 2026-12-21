@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Textarea/設計規格',
@@ -86,7 +86,10 @@ export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack className="max-w-md">
-      <Desc>固定三行，對照實際內距。左右都用 <code>--field-px</code>，上下依尺寸調整。小和標準尺寸共用字級，輸入高度仍有差異。</Desc>
+      <ExampleSection
+        title="固定三行，對照實際內距。"
+        description={<>左右都用 <code>--field-px</code>，上下依尺寸調整。小和標準尺寸共用字級，輸入高度仍有差異。</>}
+      />
       {(['sm', 'md', 'lg'] as const).map((size) => (
         <div key={size}>
           <H3>{size} · {size === 'lg' ? 'text-body-lg（16 px）' : 'text-body（14 px）'}</H3>

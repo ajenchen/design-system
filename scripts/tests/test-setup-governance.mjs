@@ -3554,7 +3554,7 @@ test('BL-576 pre-push gate: setup writes it once, keeps a foreign hook, follows 
       ['https://github.com:443@internal.example/acme/product.git', false],
       ['/srv/github.com/acme/product.git', false],
     ]) {
-      const result = spawnSync('sh', ['.git/hooks/pre-push', 'origin', url], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, input: `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`, encoding: 'utf8' })
+      const result = spawnSync('sh', ['--', '.git/hooks/pre-push', 'origin', url], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, input: `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`, encoding: 'utf8' })
       assert.equal(result.status, github ? 0 : 1, url)
       if (!github) assert.match(result.stderr, /verify:consumer failed, push blocked/)
       assert.equal(isGitHubRemoteUrl(url), github, url)

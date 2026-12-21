@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 232,
-      "hash": "sha256:1d33338f2ed6ecd45deed182da7660099c1619b0ed9d78a8f05531e8eb82c044",
+      "hash": "sha256:e49133d1e4a600b2a3cfb5dd3a990eb3820a0f94de875ee18f62c387b271e441",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:9dec35b116971d44c1edc90a7cef6309920a2e9bd0d79760ff918d0c68da9659",
+      "hash": "sha256:729e2b2f5da6301f2d11c9d11b760f2cb3a598d72336557fdd2f3449666033bd",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -617,12 +617,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a59e3fe0b9c4e3d91c960de898b606a84cf2b6190a4603f8c764cadf4f022e5f",
+      "hash": "sha256:7fd33d8f339f710571d43121527ec7c6ea08ceed8976a6e81df2160495a480c3",
       "id": "deep-audit-hook-evidence-producer-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/tools/test-produce-hook-enforced-evidence.mjs",
-      "size": 17366,
+      "size": 17697,
       "type": "file"
     },
     {
@@ -635,12 +635,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a4513e4c1f3246720bc69414394018805692d2dadd9f2cea16ffab81ce30690e",
+      "hash": "sha256:ac4ab67d750bba387f7dee518f8cc5046e53633e4e0043bb3ca3909caba5dd3a",
       "id": "deep-audit-model-evidence-plan",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/model-evidence-plan.json",
-      "size": 2355,
+      "size": 2400,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:ac8b8aeb315fc65e65425f3130c61b9760c0f53abe41869079405b641b13e4a6",
+      "hash": "sha256:624228ddf9733f89c4f1c03b5952e270f8869987e3956ed16a0b82229f98b922",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

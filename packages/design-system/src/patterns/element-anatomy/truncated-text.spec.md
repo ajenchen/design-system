@@ -78,6 +78,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - `agent-panel.spec.md`
 - `breadcrumb.spec.md`
 - `calendar.spec.md`
+- `data-table.spec.md`
 - `date-picker.spec.md`
 - `dialog.spec.md`
 - `inline-edit.spec.md`

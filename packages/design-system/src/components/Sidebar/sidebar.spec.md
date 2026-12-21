@@ -92,7 +92,7 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 
 ## Size（sm / md / lg）— 透過 SidebarProvider 一次設定
 
-`SidebarProvider` 接受 `size` prop（預設 `"md"`），透過 context 傳給所有 row 元件（`SidebarMenuButton` / `SidebarGroupLabel` / `SidebarMenuSkeleton`）。這對齊 `DropdownMenu` 的 `SizeContext` 架構——**consumer 設一次，整個 sidebar 的 row 都跟著變**。
+如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `"md"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。
 
 ```tsx
 <SidebarProvider size="lg">

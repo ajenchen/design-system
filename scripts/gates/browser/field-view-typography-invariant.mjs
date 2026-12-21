@@ -56,6 +56,8 @@ const INVENTORY = path.join(REPO, 'scripts/data/field-view-typography-inventory.
 // 對照組 D:清單排序後取前幾則;網址帶 BREAK_PARAM 時初始化腳本把 view 段標題改字(只在那個網址生效)
 const COVERAGE_CONTROL_SAMPLES = 2
 const BREAK_PARAM = 'g13break=1'
+// Combobox 的 view 直接輸出標籤，沒有欄位外框或 data-field-mode。以四模式範例的段標題辨識，測量和反例共用同一份對照。
+const MODE_HEADINGS = { view: ['view', '清單顯示'], edit: ['edit', '編輯分類'] }
 const root = path.resolve(REPO, arg('static', 'storybook-static'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
@@ -78,14 +80,14 @@ const DECLARED = new Map([
 
 // 瀏覽器端唯一實作:「等什麼」與「量什麼」共用這一支,不准等 A、量 B。
 // wait=true 時只回「被量的元素是否已出現」(給 waitForFunction);否則回完整結果。
-const PROBE = ({ kind, wait = false, sabotage = false }) => {
+const PROBE = ({ kind, headings, wait = false, sabotage = false }) => {
   const heads = [...document.querySelectorAll('#storybook-root h3')]
   // 段落 = <h3>edit|view</h3> 之後、下一個 <h3> 之前的兄弟節點;直接一層的 <p> 是 story 的說明文字,不是控件,不量。
   // 2026-10-28:四模式 story 改用共用 ExampleSection(`[data-example-section]` = 標題區〔h3 + 說明〕+ 內容,FL-a4)後,
   // h3 的兄弟只剩說明 → 舊寫法找到 0 個節點、整支「量不到」。段落改認結構:h3 在 ExampleSection 裡 → 那一格除了標題區以外的子節點;
   // 不在 → 照舊的兄弟節點。認的是 DS 共用元件自己掛的記號,不是 class 字串。
   const section = (label) => {
-    const h = heads.find((x) => x.textContent.trim().toLowerCase() === label); if (!h) return null
+    const h = heads.find((x) => headings[label].includes(x.textContent.trim().toLowerCase())); if (!h) return null
     const box = h.closest('[data-example-section]')
     if (box) return [...box.children].filter((n) => !n.contains(h) && n.tagName !== 'P')
     const nodes = []; for (let n = h.nextElementSibling; n && n.tagName !== 'H3'; n = n.nextElementSibling) if (n.tagName !== 'P') nodes.push(n)
@@ -126,12 +128,12 @@ const PROBE = ({ kind, wait = false, sabotage = false }) => {
 }
 
 const browser = await launchBrowser(); const ctx = await browser.newContext({ viewport: { width: 1200, height: 1400 }, deviceScaleFactor: 1 }); const page = await ctx.newPage()
-// 對照組 D 用:只在網址帶 BREAK_PARAM 時,把 <h3>view</h3> 一出現就改字(PROBE 以段標題找 view 段 → 找不到)
-await page.addInitScript((param) => {
+// 對照組 D 用:只在網址帶 BREAK_PARAM 時,把 view 段標題一出現就改字(PROBE 以段標題找 view 段 → 找不到)
+await page.addInitScript(({ param, view }) => {
   if (!location.search.includes(param)) return
-  const rename = () => { for (const h of document.querySelectorAll('#storybook-root h3')) if (h.textContent.trim().toLowerCase() === 'view') h.textContent = 'view(對照組)' }
+  const rename = () => { for (const h of document.querySelectorAll('#storybook-root h3')) if (view.includes(h.textContent.trim().toLowerCase())) h.textContent = 'view(對照組)' }
   new MutationObserver(rename).observe(document, { subtree: true, childList: true, characterData: true })
-}, BREAK_PARAM)
+}, { param: BREAK_PARAM, view: MODE_HEADINGS.view })
 
 /** 讀覆蓋清單:{ ok, stories, why } —— 缺檔、格式不對、空清單都不是 ok */
 function readInventory() {
@@ -175,18 +177,18 @@ async function inspectStory(id, { sabotage = false, appearTimeout = APPEAR_MS, u
   try {
     // 渲染完成(含 play)+ render-health + 被量的元素本身(值文字 / 圖示 / 段標題)—— 等的與量的是同一支 PROBE。
     await openStory(page, storyUrl(id, urlExtra), {
-      waitFor: PROBE, waitForArg: { kind, wait: true }, waitForPolling: 100,
+      waitFor: PROBE, waitForArg: { headings: MODE_HEADINGS, kind, wait: true }, waitForPolling: 100,
       timeoutMs: appearTimeout, navigationTimeoutMs: 90000, notFound: server.notFound,
     })
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     if (error.kind !== 'wait-for-timeout') return { status: 'not-rendered', name, detail: error.detail }
     // story 已渲染完成,但被量的元素沒出現
-    const r = await page.evaluate(PROBE, { kind })
+    const r = await page.evaluate(PROBE, { headings: MODE_HEADINGS, kind })
     const extra = error.failedRequests.length ? `;404 / 載入失敗的請求:${error.failedRequests.join(', ')}` : ''
     return { status: 'unmeasurable', name, detail: `story 已渲染,但 ${appearTimeout / 1000} 秒內沒等到 ${r.missing}${extra}` }
   }
-  const r = await page.evaluate(PROBE, { kind, sabotage })
+  const r = await page.evaluate(PROBE, { headings: MODE_HEADINGS, kind, sabotage })
   if (kind === 'no-field-modes') {
     return r.sections.length
       ? { status: 'stale-declaration', name, detail: `宣告為「沒有 edit / view 段」,但出現了 ${r.sections.join(' / ')} 段 —— 豁免已不成立,移出 DECLARED 改量字級` }
@@ -260,7 +262,7 @@ try {
       const b1 = await withChunkRoute(target, 'delay', async () => {
         await page.goto(storyUrl(target.id), { waitUntil: 'load', timeout: 90000 })
         await page.waitForTimeout(600)
-        return page.evaluate(PROBE, { kind: 'measure', wait: true })
+        return page.evaluate(PROBE, { headings: MODE_HEADINGS, kind: 'measure', wait: true })
       })
       // B-2 本閘在同樣的延遲下必須等到、量到、而且綠。
       const b2 = await withChunkRoute(target, 'delay', () => inspectStory(target.id))

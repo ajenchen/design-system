@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:84098ea41cd7
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:672ef5a91cc5
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Layout 「- **Body 垂直 padding**:由容器自己給,本規格不寫值 —— DialogBody 宣告 `data-layout-body="fill"`(對話框擋住頁面 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 1 列那種容器):上 = `tight`;底依最後一個東西,值只住規則 4 表(本規格不重述;有沒有 footer 都是第 1 列 —— 沒有 footer 的對話框維持 48 = user 2026-11-27 T7 甲,出處在規則 4 表後;有完整外框的表格靠邊緣標記 `data-layout-region="bounded"`,DataTable 已帶;最後是撐滿剩下高度的欄位(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)時底給 `loose`、不收尾,Field 根自己帶記號 `data-field-fill`(0.1.0-beta.168 BL-775);實作 `layoutSpace.css`)。」 sha:be1d07a49312
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「其餘的底照 ③ 不收尾:表格區(有框的表格與它的控件列 —— 整頁尺度、沒有 footer 也 `tight`)、清單、條目串、垂直置中的狀態、撐滿剩下高度的欄位(`loose`,③ 第 2 條),以及貼內容的小容器沒有 footer 的那一邊。」 sha:e486f9a4e260
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「**撐滿剩下高度的欄位**是唯一一格只看底的:它是最後一個時,框(含框下的說明 / 錯誤 / 字數)本身就撐到底,底那一邊跟左右一樣 `loose`(④ 不收尾);頂與欄位間距照舊(它仍是控件,在最前面時頂照第 1 條)。」 sha:e486f9a4e260
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 — 拆兩個 distinct 概念 「撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。」 sha:84098ea41cd7
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 — 拆兩個 distinct 概念 「撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。」 sha:672ef5a91cc5
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative) 「**撐滿剩下高度的欄位的記號**(0.1.0-beta.168 BL-775)【AI 推導,工程落地】:同一個理由(欄位是控件、不是 region)不寫 `data-layout-region`,改由 Field 的根在控件登記撐滿時自己帶 `data-field-fill`(`../../components/Field/field.tsx`;登記入口只有一個 —— 公開的 `useFieldFillHeight`,`../../components/Field/field-context.ts`),登記同時讓 Field 長高與帶記號,不會只做一半。」 sha:dd8d421d8007
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#範例 5:Dialog body 最後 field → body 底 「DialogBody 是「擋住頁面」的容器(`data-layout-body="fill"`),最後是一般元素時容器自己給 48 —— 是此規則的實作,非 Dialog 例外;最後換成有框的表格時同一個容器給 `loose`(第 2 列);最後的欄位撐滿剩下高度時(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)也給 `loose`(總原則 ④ 不收尾,BL-775)」 sha:fc1b9824ac53
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:84098ea41cd7
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:84098ea41cd7
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:84098ea41cd7
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:84098ea41cd7
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:672ef5a91cc5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:672ef5a91cc5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:672ef5a91cc5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:672ef5a91cc5
+ * @implements-reviewed 2026-12-21: 「pb-0` 已無(Dialog 展示三則 2026-11-27、Popover 篩選浮層 `stories-helpers/scene/status-filter-popover.tsx` 2026-11-29 起改由容器自判);目前仍手寫的只有:整頁示範把表格外距當底的 `mb-[var(--layout-space-loose)]`(app-shell.stories.tsx:185、agent-panel.stories.tsx#TaskListView、data-table.stories.tsx#WithBulkActions / #RoadmapAllInOne / #RoadmapPerfBudget;是外距、不是容器內距)、示範面板分頁內容的 `pb-[var(--layout-space-tight)]`(header-canonical.stories.tsx:179 / :186 / :194 / :253;右側面板分頁範例的附件清單 app-shell.stories.tsx:368 同理 —— 撐滿的容器最後是一串條目,容器認不出一串,底照 ③ 第 3 條手寫,2026-12-11 BL-427)、Steps 步與步之間(steps.tsx:452,不是容器底)、AgentPanel 規格例外(agent-panel.tsx:1099)。」只將 AgentPanel 的行號換成 TaskListView。核對表格外層仍用 mb 設外距，容器如何依最後一個元素判定底部內距不變。
  * @implements-reviewed 2026-12-20: 「pb-0` 已無(Dialog 展示三則 2026-11-27、Popover 篩選浮層 `stories-helpers/scene/status-filter-popover.tsx` 2026-11-29 起改由容器自判);目前仍手寫的只有:整頁示範把表格外距當底的 `mb-[var(--layout-space-loose)]`(app-shell.stories.tsx:185、agent-panel.stories.tsx:1020、data-table.stories.tsx#WithBulkActions / #RoadmapAllInOne / #RoadmapPerfBudget;是外距、不是容器內距)、示範面板分頁內容的 `pb-[var(--layout-space-tight)]`(header-canonical.stories.tsx:179 / :186 / :194 / :253;右側面板分頁範例的附件清單 app-shell.stories.tsx:368 同理 —— 撐滿的容器最後是一串條目,容器認不出一串,底照 ③ 第 3 條手寫,2026-12-11 BL-427)、Steps 步與步之間(steps.tsx:452,不是容器底)、AgentPanel 規格例外(agent-panel.tsx:1099)。」只有 AgentPanel 例外所指的來源行號更新，底部留白的條件與量測維持原判。
  * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,引用改成「app-shell.stories.tsx:368」(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
@@ -283,6 +284,7 @@ const FRESH_SOURCES = ['packages/design-system/src', 'apps/template/src', 'packa
 export const CONTROL_STORY = 'design-system-components-dialog-展示--large-with-table'
 const CONTROL_TRIGGER = '預覽匯入的任務'
 const HUG_STORY = 'design-system-internal-patterns-overlay-surface--three-part-structure'
+const HORIZONTAL_FIELD_STORY = 'design-system-components-field-展示--horizontal'
 const SIDEBAR_STORY = 'design-system-components-sidebar-展示--mixed-content'
 /** --selftest ε:一般按鈕 / 選單項目才打得開的對話框(審查 MF1 點名的入口) */
 const CLICK_STORIES = [
@@ -489,7 +491,17 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   const bottomOf = (t) => { const r = t.el.getBoundingClientRect(); return t.boxed ? r.bottom : r.bottom - edge(t.el, 'bottom') }
   const topOf = (t) => (t.row ? t.el.getBoundingClientRect().top : t.top)
   let last = bThings[0]
-  for (const t of bThings) if (bottomOf(t) > bottomOf(last) + 0.5) last = t
+  // 水平欄位的標籤與控件常上下對齊。底邊相同時，開頭仍是標籤，結尾是同一欄位的控件。
+  // 有沒有框仍由下方的 T4 判斷。標籤換行而更低、控件隱藏或下方另有說明時仍量實際最下緣。
+  const followsLabel = (a, b) => {
+    if (!a.el.closest('[data-field-slot="label"]') || !b.el.closest('[data-field-slot="control"]')) return false
+    const field = a.el.closest('[data-field-orientation]')
+    return field?.getAttribute('data-field-orientation') === 'horizontal' && field === b.el.closest('[data-field-orientation]')
+  }
+  for (const t of bThings) {
+    const delta = bottomOf(t) - bottomOf(last)
+    if (delta > 0.5 || (Math.abs(delta) <= 0.5 && followsLabel(last, t))) last = t
+  }
   const tThings = things.map((t) => { const row = rowOf(t) ?? frameOf(t); return row ? { ...row, row: true } : t })
   let first = tThings[0]
   for (const t of tThings) if (topOf(t) < topOf(first) - 0.5) first = t
@@ -2208,6 +2220,26 @@ async function selftestBrowser(browser, server, ex) {
         && bRed.some((s) => s.includes(`應 ${loose}`) && s.includes('T4') && s.includes('缺標記')) && bRed.some((s) => s.includes(`應 loose ${loose}`) && s.includes('缺標記'))
       if (!ok) problems.push(`ξ @${density}:hug 容器沒有標頭 / footer、頭尾是 DS 的有框按鈕 → 容器自判頂底 loose 應綠;拿掉 framed-control 應頂底都紅「應 loose…缺標記」;實得 ${JSON.stringify(now.map((r) => ({ top: r.padTop, bottom: r.bottom, footer: r.footer, mark: r.framedMark, firstMark: r.firstFramedMark })))} ${JSON.stringify(nRed)} / ${JSON.stringify(broken.map((r) => ({ top: r.padTop, bottom: r.bottom, mark: r.framedMark })))} ${JSON.stringify(bRed)}`)
       else out(`  ✓ ξ @${density}:hug 容器頭尾是 DS 的有框按鈕、沒有標頭與 footer → 容器自判頂 ${now[0].padTop} / 底 ${now[0].bottom}、綠;拿掉 framed-control → 頂 ${broken[0].padTop} / 底 ${broken[0].bottom} 紅「應 loose…缺標記」(T4)`)
+    }
+    // T4：水平欄位的標籤與輸入框同底。保留同一個畫面，縮短底距後必須抓到有框控件離容器底太近。
+    for (const density of DENSITIES) {
+      const { rows } = await measureStory(page, server.origin, server.notFound, HORIZONTAL_FIELD_STORY, density, { exSel, triggers: false })
+      const [now] = rows.filter((r) => r.declared === 'hug')
+      const base = now && judgeRow(now, ex)
+      if (!now?.framedControl || !now.framedMark || base.skipped || base.instrument.length || base.failures.length || Math.abs(now.bottom - now.loose) > TOL) {
+        problems.push(`水平欄位 @${density}：最後一列的有框控件應採 loose，實測 ${now?.lastDesc} 底 ${now?.bottom}`)
+        continue
+      }
+      const body = page.locator('[data-layout-body="hug"]')
+      const k = await body.evaluate((el) => {
+        el.style.setProperty('padding-bottom', 'var(--layout-space-tight)', 'important')
+        return el.getAttribute('data-lbe-c')
+      })
+      const broken = await page.evaluate(probeContainer, { k, followStep: FOLLOW_STEP, exSel })
+      const red = judgeRow({ id: now.id, density, via: now.via, src: now.src, ...broken }, ex)
+      if (red.instrument.length || Math.abs(broken.bottom - now.tight) > TOL || !red.failures.some((s) => s.includes('T4') && s.includes(`應 ${now.loose}`))) {
+        problems.push(`水平欄位 @${density}：縮成 tight 沒有抓到底距錯誤`)
+      } else out(`  ✓ 水平欄位 @${density}：標籤與控件同底採 ${now.bottom}，縮成 ${broken.bottom} 會攔下`)
     }
     for (const density of DENSITIES) {
       const pick = (got) => got.rows.filter((r) => r.declared === 'hug' && r.firstMark === 'unbounded')

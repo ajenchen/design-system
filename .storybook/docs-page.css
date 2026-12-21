@@ -67,9 +67,16 @@
       margin: 0;
     }
 
-    & ul { @apply list-disc ps-5; }
-    & ol { @apply list-decimal ps-5; }
-    & li + li { @apply mt-1; }
+    /* 內文沿用 agent-panel.spec.md「代理回覆的內文」與 Workspace RichTextContent。
+       清單縮排、相鄰項目間距及引言縮排不隨版面密度改變。 */
+    --document-list-indent: calc(var(--spacing, 0.25rem) * 5);
+    --document-list-gap: var(--spacing, 0.25rem);
+    --document-quote-indent: calc(var(--spacing, 0.25rem) * 3);
+
+    & ul { list-style-type: disc; }
+    & ol { list-style-type: decimal; }
+    & :is(ul, ol) { padding-inline-start: var(--document-list-indent); }
+    & li + li { margin-top: var(--document-list-gap); }
     & a {
       color: var(--primary);
       text-decoration: underline;
@@ -85,7 +92,7 @@
       border-color: var(--divider);
     }
     & blockquote {
-      @apply ps-3;
+      padding-inline-start: var(--document-quote-indent);
       border-inline-start: 2px solid var(--border);
       color: var(--fg-secondary);
     }

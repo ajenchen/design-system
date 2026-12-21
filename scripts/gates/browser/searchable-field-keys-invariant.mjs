@@ -92,6 +92,7 @@ export const STORIES = Object.freeze({
   docSelectMenu: 'design-system-components-selectmenu-設計規格--accessibility',
   docPeople: 'design-system-components-peoplepicker-設計規格--accessibility',
 })
+const DOC_CONTENT = '#storybook-root p, #storybook-root li'
 const DOC_STORIES = ['docCombobox', 'docSelect', 'docSelectMenu', 'docPeople']
 // 欄位的身分:aria-label、Field 標籤(aria-labelledby 指到的字)或該 story 裡第幾個觸發欄位(Select「搜尋」範例只有一個、沒有標籤)
 export const FIELDS = Object.freeze({
@@ -1136,13 +1137,14 @@ const SEGMENTS = [
       await s.type('a', '欄位本身打 a')
       return { 'K3-people-name': { after: await s.read(f), ...(await s.axNames(f)) } }
     } },
-  { id: 'docs', story: STORIES.docCombobox, waitFor: 'p', rows: ['D-K1-doc'],
+  { id: 'docs', story: STORIES.docCombobox, waitFor: DOC_CONTENT, rows: ['D-K1-doc'],
     run: async (s) => {
       const pages = []
       for (const key of DOC_STORIES) {
-        if (key !== 'docCombobox') await s.open(STORIES[key], 'p')
+        if (key !== 'docCombobox') await s.open(STORIES[key], DOC_CONTENT)
         const text = await s.pageText()
-        if (!/鍵盤|Keyboard/.test(text)) throw new ProbeError(`${key}:頁面上找不到鍵盤段(不是設計規格的無障礙頁?)`)
+        // 四頁都教 Tab 移動與 Enter 操作，清單版不再重複頁名「無障礙與鍵盤」。
+        if (!/\bTab\b/.test(text) || !/\bEnter\b/.test(text)) throw new ProbeError(`${key}:頁面上找不到鍵盤段(不是設計規格的無障礙頁?)`)
         pages.push({ story: key, backspace: text.includes('Backspace') })
       }
       return { 'D-K1-doc': { pages } }
