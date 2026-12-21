@@ -492,6 +492,7 @@
         {
           "kind": "step",
           "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
           "note": "浮層內容直接指定固定 data-density",
           "covers": [
@@ -563,6 +564,7 @@
         {
           "kind": "step",
           "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
           "note": "欄位輔助函式中直接截斷的自訂 cell 與 InlineEdit 檢視態的日期格式化",
           "covers": [
@@ -823,6 +825,7 @@
         {
           "kind": "step",
           "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
           "note": "同一 DS 動作區直接並列兩顆明寫 primary 的 Button",
           "covers": [
@@ -1185,6 +1188,7 @@
         {
           "kind": "step",
           "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
           "note": "SidebarMenuButton / TreeItem asChild 以數字或 size-N 指定圖示尺寸",
           "covers": [

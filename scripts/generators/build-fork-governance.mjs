@@ -2311,6 +2311,14 @@ export function buildCorpus({
     mkdirSync(dirname(output), { recursive: true })
     writeFileSync(output, body, { mode: statSync(source).mode & 0o777 })
     lockEntries.push({ file: artifact, sha256: digest, source: relative(ROOT, source), destination })
+    // The native TSX analyzer imports only authenticated modules at their DS
+    // paths. Keep their bytes identical to the managed, hooks-off CLI.
+    if (destination === 'scripts/lint-ds-internal-imports.mjs' || destination === 'scripts/lib/consumer-output-roots.mjs') {
+      const file = join(outDir, destination)
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, body, { mode: 0o444 })
+      lockEntries.push({ file: destination, sha256: digest, source: relative(ROOT, source) })
+    }
     managedFiles[destination] = digest
     managedFileArtifacts[destination] = artifact
   }

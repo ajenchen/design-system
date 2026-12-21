@@ -240,8 +240,8 @@ export function defenseCost(defense, triggers, env, costs = {}) {
   if (defense.kind === 'ds-api') return RENDER_COST
   if (defense.kind === 'registry') return '不算防線(兜底紀錄)'
   const parts = []
-  if (defense.kind === 'hook' && triggers.includes('write-time')) {
-    const record = costs.hooks?.[splitHookRef(defense.ref).file]
+  if (triggers.includes('write-time')) {
+    const record = costs.hooks?.[splitHookRef(defense.writeHook ?? defense.ref).file]
     if (!record || typeof record.ms !== 'number') return null
     parts.push(`寫入當下每次約 ${record.ms} 毫秒`)
   }
@@ -300,10 +300,21 @@ export function resolveDefense(defense, env) {
     return { triggers: ['pr-ci'], judge: 'text', problem: null }
   }
   if (kind === 'step') {
-    if (!env.verifySteps.has(defense.ref)) return { triggers: [], judge: defense.judge ?? null, problem: `${TEMPLATE_PACKAGE} 的 verify:consumer 沒有串 npm run ${defense.ref}` }
-    if (!['text', 'measure'].includes(defense.judge)) return { triggers: ['pr-ci'], judge: null, problem: `step ${defense.ref} 要寫 judge(text / measure)` }
-    if (!env.ciRunsVerify) return { triggers: [], judge: defense.judge, problem: noCi }
-    return { triggers: ['pr-ci'], judge: defense.judge, problem: null }
+    // One rule can share a batch CLI and a native single-file check. A CI
+    // replay of the shell wrapper never substitutes for the actual batch step.
+    const triggers = []
+    const judge = defense.judge ?? null
+    if (defense.writeHook !== undefined) {
+      const native = resolveDefense({ kind: 'hook', ref: defense.writeHook }, env)
+      if (!native.triggers.includes('write-time')) {
+        return { triggers, judge, problem: native.problem ?? `hook ${defense.writeHook} 未接到寫入事件` }
+      }
+      triggers.push('write-time')
+    }
+    if (!env.verifySteps.has(defense.ref)) return { triggers, judge, problem: `${TEMPLATE_PACKAGE} 的 verify:consumer 沒有串 npm run ${defense.ref}` }
+    if (!['text', 'measure'].includes(judge)) return { triggers, judge: null, problem: `step ${defense.ref} 要寫 judge(text / measure)` }
+    if (!env.ciRunsVerify) return { triggers, judge, problem: noCi }
+    return { triggers: [...triggers, 'pr-ci'], judge, problem: null }
   }
   if (kind === 'devwarn') {
     if (!env.devWarnings.has(defense.ref)) return { triggers: [], judge: 'runtime', problem: `開發提醒代號 ${defense.ref} 不在 ${DEV_WARNINGS} DS_DEV_WARNINGS` }

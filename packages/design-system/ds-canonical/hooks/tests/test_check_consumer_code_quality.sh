@@ -21,6 +21,37 @@ expect() {
   [ "$got" -eq "$want" ] || { echo "FAIL $label: expected $want got $got"; exit 1; }
 }
 
+# BL-733: native and batch entry points use the same decision. A replay of
+# the broad quality hook must not pay the parser cost on each file in CI.
+(
+  set -eu
+  mkdir -p "$TMP/scripts" "$TMP/node_modules" "$TMP/.git"
+  printf 'throw new Error("mutable consumer script must not run")\n' > "$TMP/scripts/lint-ds-internal-imports.mjs"
+  cat > "$FILE" <<'JS'
+import { Button, DialogFooter, PopoverContent, InlineEdit, SidebarMenuButton, createDataTableColumnHelper } from '@qijenchen/design-system'
+import { Check } from 'lucide-react'
+const col = createDataTableColumnHelper()
+const label = col.display({cell: r=><span className="truncate">{r.label}</span>})
+const footer = <DialogFooter><Button variant="primary"/><Button variant={"primary" as const}/></DialogFooter>
+const item = <SidebarMenuButton asChild><a><Check size={16}/></a></SidebarMenuButton>
+const layer = <PopoverContent data-density="lg"/>
+const date = <InlineEdit renderRead={value=>value.toLocaleDateString()} />
+JS
+  GOVERNANCE_STATIC_REPLAY=1 expect 0 batch-uses-lint
+  expect 70 missing-project-parser
+  ln -s "$REPO_ROOT/node_modules/typescript" "$TMP/node_modules/typescript"
+  expect 2 consumer-ui
+  for key in primary-per-action truncated-label row-icon inline-date overlay-density; do
+    grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL missing $key"; exit 1; }
+  done
+  cp "$FILE" "$TMP/apps/demo/src/App.stories.tsx"
+  FILE="$TMP/apps/demo/src/App.stories.tsx" expect 0 story-excluded
+  printf '%s\n' 'import { PopoverContent } from "@qijenchen/design-system"' '<PopoverContent data-ui-size="lg" className="z-20"/>' > "$FILE"
+  expect 0 single-axis-and-advisory
+  rm "$TMP/node_modules/typescript" "$TMP/scripts/lint-ds-internal-imports.mjs"
+  rmdir "$TMP/.git"
+)
+
 printf 'export const clean: string = "ok"\n' > "$FILE"; expect 0 clean
 printf 'export const bad: any = 1\n' > "$FILE"; expect 2 any
 # E16 + E14 (1)(2026-11-27):`any` 對遮罩後的行判 —— 行尾 // 與 {/* … */} 裡的字不算;程式裡的 any 照擋;any-allow 仍對原文判

@@ -3119,7 +3119,38 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(rules(`col.display({ meta: {wrap: true}, cell: row => ${cell} })`), [])
   assert.deepEqual(rules(`other.display({ cell: row => ${cell} })`), [])
   assert.deepEqual(rules('<DialogTitle className="truncate">{label}</DialogTitle>'), [])
+  // A homonym in a sibling function cannot hide DS use or turn the
+  // sibling's own component into a DS control. Check both source orders.
+  for (const [binding, jsx, rule] of [
+    ['B', `<DialogFooter>${primary}${primary}</DialogFooter>`, 'primary-per-action'],
+    ['col', `col.display({ cell: row => ${cell} })`, 'truncated-label'],
+    ['InlineEdit', '<InlineEdit renderRead={v => v.toLocaleDateString()} />', 'inline-date'],
+    ['Mark', '<SidebarMenuButton asChild><a><Mark size={16}/></a></SidebarMenuButton>', 'row-icon'],
+    ['PopoverContent', '<PopoverContent data-density="lg"/>', 'overlay-density'],
+  ]) {
+    const local = `function Other({ ${binding} }) { return ${jsx} }`
+    assert.deepEqual(rules(local), [])
+    assert.deepEqual(rules(`${local}; const view = ${jsx}`), [rule])
+    assert.deepEqual(rules(`const view = ${jsx}; ${local}`), [rule])
+  }
+  const overlay = '<PopoverContent data-density="lg"/>'
+  assert.deepEqual(rules(`function Example() { { const PopoverContent = Custom; return ${overlay} } }`), [])
+  assert.deepEqual(rules(`function Example() { if (ok) { var PopoverContent = Custom } return ${overlay} }`), [])
+  assert.deepEqual(rules(`function Example() { if (ok) { let PopoverContent = Custom } return ${overlay} }`), ['overlay-density'])
+  assert.deepEqual(rules(`function Example(x = ${overlay}) { var PopoverContent = Custom; return x }`), ['overlay-density'])
+  assert.deepEqual(rules(`const views = { PopoverContent: Custom, col() { return ${overlay} } }`), ['overlay-density'])
+  assert.deepEqual(rules(`for (const PopoverContent of views) { render(${overlay}) } render(${overlay})`), ['overlay-density'])
+  assert.deepEqual(rules(`try { draw() } catch (PopoverContent) { render(${overlay}) } render(${overlay})`), ['overlay-density'])
+  assert.deepEqual(rules(`function Local(createDataTableColumnHelper) {
+    const own = createDataTableColumnHelper(); return own.display({cell: r => ${cell}})
+  }`), [])
   // BL-733: parentheses and type-only syntax preserve the literal at runtime.
+  assert.deepEqual(rules(`<DialogFooter>{(<> {${primary}} ${primary} </>)}</DialogFooter>`), ['primary-per-action'])
+  assert.deepEqual(rules(`<DialogFooter>{/* optional */}{ok ? ${primary} : ${primary}}</DialogFooter>`), [])
+  assert.deepEqual(rules(`col.display({ meta: { wrap: false as const }, cell: (row => ${cell}) })`), ['truncated-label'])
+  assert.deepEqual(rules(`col.display({ meta: { wrap: value as false }, cell: (row => ${cell}) })`), [])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark className="size-[16px]"/></a></SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark className="size-[var(--item-icon-size)]"/></a></SidebarMenuButton>'), [])
   assert.deepEqual(rules(`<DialogFooter>${primary}<B variant={("primary" as const)} /></DialogFooter>`), ['primary-per-action'])
   assert.deepEqual(rules('<PopoverContent data-density={("lg" satisfies string)} />'), ['overlay-density'])
   assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark size={(24)} /></a></SidebarMenuButton>'), ['row-icon'])
@@ -3162,9 +3193,18 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(rules(ns + '<DS.DialogFooter><DS.Button variant="primary"/><DS.Button variant="primary"/></DS.DialogFooter>'), ['primary-per-action'])
   assert.deepEqual(rules(ns + '<DS.SidebarMenuButton asChild><a><Icons.Check size={16}/></a></DS.SidebarMenuButton>'), ['row-icon'])
   assert.deepEqual(rules(ns + 'function Demo(DS) { return <DS.PopoverContent data-density="lg" /> }'), [])
+  assert.deepEqual(rules(ns + `function Demo(DS) { return <DS.PopoverContent data-density="lg" /> }
+    const view = <DS.PopoverContent data-density="lg" />`), ['overlay-density'])
+  assert.deepEqual(rules(ns + '<Other.PopoverContent data-density="lg" />'), [])
   assert.deepEqual(rules(ns + `const columns = DS.createDataTableColumnHelper(); columns.display({cell: row => ${cell}})`), ['truncated-label'])
   assert.deepEqual(rules(`// useTruncated is not called here\ncol.display({cell: row => ${cell}})`), ['truncated-label'])
   assert.deepEqual(rules(`const {ref} = useTruncated(); col.display({cell: row => <div ref={ref}>${cell}</div>})`), [])
+  assert.deepEqual(rules(`import {useTruncated} from '@qijenchen/design-system';col.display({cell:r=>${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules(`const {ref} = useTruncated(); col.display({cell:r=><div ref={ref}>${cell}</div>}); col.display({cell:r=>${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules('<InlineEdit renderRead={v=>new Date(v).toLocaleString()} />'), ['inline-date'])
+  assert.deepEqual(rules('<InlineEdit renderRead={v=>new Date(v).toLocaleString("en",{hour:"numeric"})} />'), [])
+  assert.deepEqual(rules('function Local(Date){ return <InlineEdit renderRead={v=>new Date(v).toLocaleString()} /> }'), [])
+  assert.deepEqual(rules('import {Date} from "other"; const view=<InlineEdit renderRead={v=>new Date(v).toLocaleString()} />'), [])
   assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().resolvedOptions().timeZone} />'), [])
   assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().format(v)} />'), ['inline-date'])
   // Date checks apply to the visible read value in each branch, not to the entire callback.

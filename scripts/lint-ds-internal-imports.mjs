@@ -60,14 +60,14 @@ const actions = new Set(['DialogFooter', 'PopoverFooter', 'SheetFooter', 'Surfac
 const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
 
-export function findConsumerUiIssues(file, content) {
-  if (!/\.[jt]sx$/.test(file)) return []
+export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript')) {
+  if (!/\.[jt]sx$/.test(file) || /\.(?:spec|test|stories)\.[jt]sx$/.test(file)) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
   const standalone = /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
   if (!standalone && (!/primary|truncate|data-density|renderRead|asChild/.test(content) ||
       !(content.includes('@qijenchen/design-system') || content.includes('\\')))) return []
-  const ts = requireTool('typescript')
+  const ts = loadParser()
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   if (source.parseDiagnostics.length) return [] // compilation reports syntax errors
   const imports = new Map()
@@ -85,44 +85,70 @@ export function findConsumerUiIssues(file, content) {
   }
   function imported(tag) {
     if (!tag) return
-    if (ts.isIdentifier(tag)) return imports.get(tag.text)
-    if (!ts.isPropertyAccessExpression(tag) || !ts.isIdentifier(tag.expression)) return
-    const ns = imports.get(tag.expression.text)
+    const id = ts.isPropertyAccessExpression(tag) ? tag.expression : tag
+    if (!ts.isIdentifier(id)) return
+    const ns = imports.get(id.text)
+    if (!ns || bindingOf(id) !== undefined) return
+    if (id === tag) return ns
     if (ns === '$ds') return tag.name.text
     if (ns === '$icons') return '$icon'
   }
-  // Only follow unambiguous imported bindings. A local binding wins even in an inner block.
-  const helpers = new Set()
-  const locals = new Set()
+  // Index declarations before checking uses. Shadowing is lexical, including
+  // declarations later in a block. Method and property names do not bind locals.
+  const scopes = new WeakMap()
   let hasTruncationHook = false
-  function bindings(n) {
-    if (ts.isIdentifier(n) && n.text === 'useTruncated') hasTruncationHook = true
-    if (ts.isVariableDeclaration(n) || ts.isParameter(n) || ts.isBindingElement(n) ||
-        ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n) || ts.isFunctionExpression(n)) {
-      const id = n.name && ts.isIdentifier(n.name) && n.name.text
-      if (id) {
-        imports.delete(id)
-        const init = n.initializer
-        if (!locals.has(id) && init && ts.isCallExpression(init) &&
-            imported(init.expression) === 'createDataTableColumnHelper') helpers.add(id)
-        else helpers.delete(id)
-        locals.add(id)
-      }
+  function bind(scope, id, declaration = null) {
+    if (!id) return
+    if (ts.isObjectBindingPattern(id) || ts.isArrayBindingPattern(id)) {
+      for (const part of id.elements) bind(scope, part.name)
+    } else if (ts.isIdentifier(id)) {
+      if (!scopes.has(scope)) scopes.set(scope, new Map())
+      const names = scopes.get(scope)
+      names.set(id.text, names.has(id.text) ? null : declaration)
     }
-    ts.forEachChild(n, bindings)
   }
-  if (imports.size) bindings(source)
+  function bindings(n, scope, vars) {
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'useTruncated') hasTruncationHook = true
+    if (ts.isImportSpecifier(n) || ts.isImportClause(n) || ts.isNamespaceImport(n)) {
+      if (['Intl', 'Date'].includes(n.name?.text)) bind(scope, n.name)
+    }
+    if (ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n) || ts.isEnumDeclaration(n) || ts.isModuleDeclaration(n)) bind(scope, n.name)
+    if (ts.isFunctionExpression(n) || ts.isClassExpression(n)) bind(n, n.name)
+    // A body var is visible throughout the function body, but not in default parameters.
+    if (ts.isModuleBlock(n) || ts.isClassStaticBlockDeclaration(n) || (ts.isBlock(n) && ts.isFunctionLike(n.parent))) scope = vars = n
+    else if (ts.isFunctionLike(n) || ts.isBlock(n) || ts.isCatchClause(n) || ts.isCaseBlock(n) || ts.isIterationStatement(n, false)) scope = n
+    if (ts.isParameter(n)) bind(scope, n.name)
+    if (ts.isVariableDeclaration(n)) {
+      const lexical = ts.isCatchClause(n.parent) || (n.parent.flags & ts.NodeFlags.BlockScoped)
+      bind(lexical ? scope : vars, n.name, n)
+    }
+    ts.forEachChild(n, child => bindings(child, scope, vars))
+  }
+  if (imports.size) bindings(source, source, source)
+  // undefined = no local declaration, null = local with no unambiguous initializer.
+  function bindingOf(id, key = id.text) {
+    for (let scope = id.parent; scope; scope = scope.parent) {
+      const names = scopes.get(scope)
+      if (names?.has(key)) return names.get(key)
+    }
+  }
   function cell(n) {
-    if (!ts.isMethodDeclaration(n) && !(ts.isPropertyAssignment(n) &&
-        (ts.isArrowFunction(n.initializer) || ts.isFunctionExpression(n.initializer)))) return false
+    if (!ts.isMethodDeclaration(n)) {
+      if (!ts.isPropertyAssignment(n)) return false
+      const render = unwrapValue(n.initializer)
+      if (!render || !(ts.isArrowFunction(render) || ts.isFunctionExpression(render))) return false
+    }
     if (n.name.text !== 'cell' || !ts.isObjectLiteralExpression(n.parent)) return false
     const call = n.parent.parent
     if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression) ||
-        !helpers.has(call.expression.expression.text) || !['display', 'accessor'].includes(call.expression.name.text)) return false
+        !ts.isIdentifier(call.expression.expression) || !['display', 'accessor'].includes(call.expression.name.text)) return false
+    const init = unwrapValue(bindingOf(call.expression.expression)?.initializer)
+    if (!init || !ts.isCallExpression(init) || imported(init.expression) !== 'createDataTableColumnHelper') return false
     const meta = n.parent.properties.find(p => p.name?.text === 'meta')
-    if (meta && (!meta.initializer || !ts.isObjectLiteralExpression(meta.initializer) ||
-        meta.initializer.properties.some(p => !p.name || ts.isComputedPropertyName(p.name) || p.name.text === 'type' ||
-          (p.name.text === 'wrap' && p.initializer?.kind !== ts.SyntaxKind.FalseKeyword)))) return false
+    const settings = unwrapValue(meta?.initializer)
+    if (meta && (!settings || !ts.isObjectLiteralExpression(settings) ||
+        settings.properties.some(p => !p.name || ts.isComputedPropertyName(p.name) || p.name.text === 'type' ||
+          (p.name.text === 'wrap' && unwrapValue(p.initializer)?.kind !== ts.SyntaxKind.FalseKeyword)))) return false
     return !n.parent.properties.some(p => ts.isSpreadAssignment(p) || ts.isComputedPropertyName(p.name))
   }
   const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
@@ -170,7 +196,13 @@ export function findConsumerUiIssues(file, content) {
     if (imported(callee) === 'formatDate') return true
     if (!ts.isPropertyAccessExpression(callee)) return false
     if (callee.name.text === 'toLocaleDateString') return true
-    if (locals.has('Intl') || !['format', 'formatRange'].includes(callee.name.text)) return false
+    // Only the built-in Date with default formatting guarantees a date here.
+    if (callee.name.text === 'toLocaleString' && x.arguments.length === 0) {
+      const value = unwrapValue(callee.expression)
+      return ts.isNewExpression(value) && ts.isIdentifier(value.expression) &&
+        value.expression.text === 'Date' && bindingOf(value.expression) === undefined
+    }
+    if (bindingOf(callee, 'Intl') !== undefined || !['format', 'formatRange'].includes(callee.name.text)) return false
     const fmt = localReadValue(callee.expression)
     if (!(ts.isNewExpression(fmt) || ts.isCallExpression(fmt)) || fmt.expression.getText(source) !== 'Intl.DateTimeFormat') return false
     const options = fmt.arguments?.[1]
@@ -217,7 +249,9 @@ export function findConsumerUiIssues(file, content) {
   }
   function primaryButtons(n) {
     // Shorthand fragments are transparent. Never merge conditional branches.
-    return n.children.flatMap(c => {
+    return n.children.flatMap(child => {
+      const c = unwrapValue(child)
+      if (!c) return []
       if (ts.isJsxFragment(c)) return primaryButtons(c)
       return name(c) === 'Button' && str(prop(c, 'variant')) === 'primary' ? [c] : []
     })
@@ -253,12 +287,14 @@ export function findConsumerUiIssues(file, content) {
         add(n, 'motion-review', '檢視動效結束後能否立即操作，並測試減少動態效果偏好。', true)
       }
       const size = prop(n, 'size')
-      if (inRow && tag === '$icon' && ((size && (ts.isNumericLiteral(size) || /^\d+$/.test(str(size) ?? ''))) || /(?:^|\s)size-\d+(?:\s|$)/.test(cls))) {
+      if (inRow && tag === '$icon' && ((size && (ts.isNumericLiteral(size) || /^\d+$/.test(str(size) ?? ''))) || /(?:^|\s)size-(?:\d+(?:\.\d+)?|\[\d+(?:\.\d+)?(?:px|rem|em)\])(?:\s|$)/.test(cls))) {
         add(n, 'row-icon', '自組列的前綴圖示用 ItemIcon，讓列尺寸決定圖示大小。')
       }
-      if (tag === 'TruncatedText' || tag === 'Tooltip' || tag === 'TooltipTrigger') inCell = false
+      // A measurement in one cell must not exempt its siblings.
+      if (inCell && (tag === 'TruncatedText' || tag === 'Tooltip' || tag === 'TooltipTrigger' ||
+          (hasTruncationHook && prop(n, 'ref')))) inCell = false
       if (inCell && ['span', 'div', 'p'].includes(opening(n).tagName.text) &&
-          /(?:^|\s)truncate(?:\s|$)/.test(cls) && !prop(n, 'ref') && !hasTruncationHook) {
+          /(?:^|\s)truncate(?:\s|$)/.test(cls) && !prop(n, 'ref')) {
         add(n, 'truncated-label', '自訂儲存格截斷時要能讀到全文。純文字直接回傳值，或用 TruncatedText。')
       }
       if (tag === 'InlineEdit') {
@@ -284,7 +320,7 @@ export function findDsInternalImportViolations(repoRoot = DEFAULT_REPO_ROOT, uiI
     try { statSync(root) } catch { continue }
     for (const file of workspaceFiles(root, nestedOutputs)) {
       const content = readFileSync(file, 'utf8')
-      if (uiIssues && !/\.(?:spec|test|stories)\.[jt]sx$/.test(file)) {
+      if (uiIssues) {
         uiIssues.push(...findConsumerUiIssues(relative(repoRoot, file).replaceAll('\\', '/'), content))
       }
       for (const pattern of FORBIDDEN_PATTERNS) {

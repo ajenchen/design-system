@@ -132,6 +132,14 @@ function selftest() {
   const r9a = judgeTable({ table, clauses, env: envNoCi })
   check('範本 audit.yml 不跑 verify:consumer → 紅並指名 audit.yml', r9a.problems.some((p) => p.includes(TEMPLATE_AUDIT)), r9a.problems[0])
   check('範本 audit.yml 不跑 verify:consumer → 重播的 hook 不再算 PR CI', !resolveDefense({ kind: 'hook', ref: 'check_consumer_app_invariants.sh## C24' }, envNoCi).triggers.includes('pr-ci') && resolveDefense({ kind: 'hook', ref: 'check_consumer_app_invariants.sh## C24' }, env).triggers.includes('pr-ci'))
+  const uiStep = table.families.flatMap(f => f.defenses).find(d => d.ref === 'lint:imports')
+  const native = 'check_consumer_code_quality.sh'
+  const hookEnv = (changes) => envWith({ hooks: new Map(env.hooks).set(native, { ...env.hooks.get(native), ...changes }) })
+  check('單檔與整批各自接線', resolveDefense(uiStep, env).triggers.join() === 'write-time,pr-ci')
+  check('只留重播不算寫入', Boolean(resolveDefense(uiStep, hookEnv({ native: false })).problem))
+  check('刪除實際呼叫時不能靠同名 hook 通過', Boolean(resolveDefense(uiStep, hookEnv({ text: '' })).problem))
+  const noBatch = resolveDefense(uiStep, envWith({ verifySteps: new Set(['governance:check']) }))
+  check('重播品質 hook 不能代替 lint:imports', noBatch.problem && noBatch.triggers.join() === 'write-time')
   // 只讀合成 workflow，不重切規格或重掃整個 repo。條件限定在執行 verify 的 job 和 step。
   const audit = (yaml) => readEnvironment((path) => path === TEMPLATE_AUDIT ? yaml : null).ciRunsVerify
   const action = 'run: npm run verify:consumer'

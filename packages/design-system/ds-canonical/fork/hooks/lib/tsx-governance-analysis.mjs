@@ -3,9 +3,10 @@
 // The helper resolves TypeScript from the governed project so consumers use
 // their pinned parser dependency instead of a provider-specific installation.
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const [mode, ...extra] = process.argv.slice(2)
 const modes = new Set([
@@ -14,8 +15,9 @@ const modes = new Set([
   'chrome-header-handcraft',
   'item-list-gap',
   'page-block-header-mask',
+  'consumer-ui',
 ])
-if (extra.length !== 0 || !modes.has(mode)) process.exit(2)
+if (extra.length !== (mode === 'consumer-ui' ? 1 : 0) || !modes.has(mode)) process.exit(2)
 
 // 被管專案的 TypeScript:從專案資料夾往上找 node_modules/typescript,只找到專案所在的 repository 根為止(最近一層有 .git 的資料夾,
 // 含專案自己;一路都沒有 .git 就只看專案自己)。monorepo 把 TypeScript 提升到 repo 根、在子資料夾開 session 的使用端照樣找得到;
@@ -34,14 +36,35 @@ function projectTypescriptBase(start) {
     if (dir === stop || dirname(dir) === dir) return null
   }
 }
-const typescriptBase = projectTypescriptBase(process.cwd())
-if (!typescriptBase) {
-  process.stderr.write('tsx-governance-analysis: 專案(到它的 repository 根為止)的 node_modules 裡沒有 typescript\n')
-  process.exit(1)
+function loadProjectParser() {
+  const typescriptBase = projectTypescriptBase(process.cwd())
+  if (!typescriptBase) {
+    process.stderr.write('tsx-governance-analysis: 專案(到它的 repository 根為止)的 node_modules 裡沒有 typescript\n')
+    process.exit(1)
+  }
+  const requireFromProject = createRequire(join(typescriptBase, 'package.json'))
+  if (mode === 'consumer-ui') {
+    const entry = realpathSync(join(typescriptBase, 'node_modules/typescript/lib/typescript.js'))
+    if (requireFromProject.resolve('typescript') !== entry) throw new Error('unexpected TypeScript entry')
+  }
+  return requireFromProject('typescript')
 }
-const requireFromProject = createRequire(join(typescriptBase, 'package.json'))
-const ts = requireFromProject('typescript')
+
 const source = readFileSync(0, 'utf8')
+if (mode === 'consumer-ui') {
+  // Only the runner's authenticated corpus supplies executable policy. The
+  // product supplies its installed TypeScript as for the other modes above.
+  const script = join(process.env.GOVERNANCE_CORPUS_ROOT, 'scripts/lint-ds-internal-imports.mjs')
+  const { findConsumerUiIssues } = await import(pathToFileURL(script).href)
+  const issues = findConsumerUiIssues(extra[0], source, loadProjectParser)
+  for (const issue of issues) {
+    if (!issue.advisory) console.log(`[${issue.rule}] L${issue.line} ${issue.fix}`)
+  }
+  // Flush diagnostics before exiting without running a second analyzer.
+  await new Promise(resolve => process.stdout.write('', resolve))
+  process.exit(0)
+}
+const ts = loadProjectParser()
 
 const hasLeadingLineEscape = (marker) => {
   let offset = source.charCodeAt(0) === 0xfeff ? 1 : 0

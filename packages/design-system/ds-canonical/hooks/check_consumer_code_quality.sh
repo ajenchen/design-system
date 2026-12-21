@@ -82,6 +82,17 @@ CORPUS_ROOT=$(governance_corpus_root 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality corpus root could not be resolved'
 PROJECT_ROOT=$(governance_project_root 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality project root could not be resolved'
+# BL-733: only the edited file. Full lint already shares the consumer source walk
+# during verify:consumer. The review-only findings stay in that batch report.
+case "$FILE_PATH" in
+  *.[jt]sx)
+    if [ "${GOVERNANCE_STATIC_REPLAY:-0}" != 1 ] && grep -qF -e '@qijenchen/design-system' -e '\' "$FILE_PATH"; then
+      UI_ANALYZER="$(cd "$(dirname "$0")" && pwd -P)/lib/tsx-governance-analysis.mjs"
+      UI_REPORT=$(cd "$PROJECT_ROOT" && GOVERNANCE_CORPUS_ROOT="$CORPUS_ROOT" node -- "$UI_ANALYZER" consumer-ui "$FILE_PATH" < "$FILE_PATH") \
+        || governance_hook_integrity_fail 'consumer UI analysis failed'
+      [ -z "$UI_REPORT" ] || add_violation "$UI_REPORT"
+    fi ;;
+esac
 REGISTRY="$CORPUS_ROOT/packages/design-system/src/tokens/utility-registry.json"
 if [ -L "$REGISTRY" ] || [ ! -f "$REGISTRY" ] || [ ! -r "$REGISTRY" ]; then
   governance_hook_integrity_fail "consumer quality canonical utility registry is unavailable or unsafe:${REGISTRY}"

@@ -30641,7 +30641,8 @@
         "2026-12-19 hook 包(BL-714 關項,規格核對必修 2,commit dc355df8f):覆蓋表兩塊判斷半邊改由本項接(本項 suggestion (3)「要判斷的類別改成機械條件觸發(接 BL-714),不留「user 叫才跑」」)—— color-semantics:產品端結束前收據的逐類判(product-ui-audit references/audit-checks.md「判斷類逐類判」)只看 color.spec.md 的選取色與 bg-muted,其他規格的語意色規則(danger 只給破壞性動作、各元件自己的狀態色)沒有判斷者,族內 54 份規格沒有自動防線管;component-selection:逐類判只含 handcraft-header-tabs 與 toast-usage-misuse,其他元件規格「何時用 / 何時不用 / 禁止事項」選錯元件(近親互換)不在逐類範圍,族內 75 份規格沒有自動防線管。",
         "2026-12-19 hook 包記追蹤(價值閘:不是 user 看得到的錯、CI 不紅、user 沒要求 → 不另開項,記在本項):覆蓋表引的 Stop 收據防線只綁出貨 hook 的收據那一行,逐類判表的每一列(audit-checks.md「判斷類逐類判」)沒有機器對齊 —— 表裡拿掉一列、或 failure-class-registry.json 的 skill:product-ui-audit catches 與表的列不一致,覆蓋表與失效類別表都不會紅;字級層級那一列在 registry 沒有類別(表上寫成「(字級層級)」),連失效類別表的判斷者規則都管不到它。",
         "check_sidebar_avatar_canonical.sh:231 註解與 consumer-uiux-coverage-invariant.mjs:115 selftest 標題仍寫 product-judgment 缺口 / product-ui-audit 只在 user 叫,BL-714 (a) 後不實,下次動這兩檔時順手改",
-        "2026-12-21 beta.168 本機候選。consumer-uiux-coverage-invariant.mjs --selftest 39 格通過。PR workflow 的工作或步驟停用，以及僅印出指令、忽略失敗的情境都不得當成有驗到。寫入時的原防線另計。這只確認範本靜態接線，實際執行看當次 CI 收據。"
+        "2026-12-21 beta.168 本機候選。consumer-uiux-coverage-invariant.mjs --selftest 39 格通過。PR workflow 的工作或步驟停用，以及僅印出指令、忽略失敗的情境都不得當成有驗到。寫入時的原防線另計。這只確認範本靜態接線，實際執行看當次 CI 收據。",
+        "2026-12-21 beta.168 本機驗收。覆蓋表由 writeHook 對到同一檢查在產品寫入時的來源，批次跑 lint:imports 另外核對。單獨移除寫入登記、實作標記或 CI 步驟時均須報缺，不能把品質 Hook 的靜態重播算成批次檢查。"
       ],
       "source": [
         {
@@ -30651,7 +30652,7 @@
           "goal": "G4"
         }
       ],
-      "verifiedAt": "8beecd0ec",
+      "verifiedAt": "d9facfa5e",
       "quoteCoverage": [
         {
           "source": 0,
@@ -31504,9 +31505,10 @@
         "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)variant-emphasis(多個 primary)、content-format(TruncatedText、InlineEdit 日期)、icon-media(asChild icon)、container-size(浮層 data-density)五塊缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),初版各開一個佔號併進 BL-712;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。",
         "2026-12-19 0.1.0-beta.168 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md 3(a)):BL-712 由包 eng32h 照原範圍結案(eng32h 草稿 BL-712 done,pkg/b168-eng32h head 4f7d63a2f:C26 取消鈕 tertiary、C27 className 改尺寸、C28 空值、C30 地標塗 bg-muted),這五種一條都沒做;協調者定 BL-712 照原範圍結、這五種另開本項 —— 同族已被別包修掉而那次修正沒涵蓋這一處,本項就是這一族唯一的未結項(merge-point.mjs familyProblems 註解)。覆蓋表五塊在 eng32c commit 1ef95be40 改寫成指本項佔號的 reason,合回取號後改成 item。",
         "2026-12-19 規格依據逐條核過(eng32c-review2.md 一、#4):button.spec.md:171、truncated-text.spec.md:25、date-picker.spec.md:280、inline-edit.spec.md:36(view 列寫 renderRead)、item-anatomy.spec.md:748–749(Avatar 那條已有 check_sidebar_avatar_canonical.sh)、density.spec.md:153、action-bar.spec.md:383;每一條都已寫明、看文字判得出,範圍各收窄到規格點名的位置。",
-        "2026-12-21 beta.168 本機候選。scripts/lint-ds-internal-imports.mjs 共用透明語法拆解。主動作、截字、圖示與浮層密度 33 例含 20 個漏判已補、4 個直接值仍擋、9 個合理例外維持放行。Workspace 96f8f9a62 掃描前後一致。此為消費端 lint 證據，未宣稱寫入時 Hook 皆已覆蓋。"
+        "2026-12-21 beta.168 本機候選。scripts/lint-ds-internal-imports.mjs 共用透明語法拆解。主動作、截字、圖示與浮層密度 33 例含 20 個漏判已補、4 個直接值仍擋、9 個合理例外維持放行。Workspace 96f8f9a62 掃描前後一致。此為消費端 lint 證據，未宣稱寫入時 Hook 皆已覆蓋。",
+        "2026-12-21 beta.168 本機驗收。產品寫入與 lint:imports 共用 findConsumerUiIssues，批次重播無須逐檔重啟 TypeScript。Claude Write 及 Codex apply_patch 合成事件經產品派發器實跑，五類固定寫法都攔，互斥按鈕與合法檔案通過。另驗同名作用域、透明包裝與欄位截字的合理例外。尚未宣稱自訂標題列、跨檔與動態寫法都已涵蓋。"
       ],
-      "verifiedAt": "8beecd0ec"
+      "verifiedAt": "d9facfa5e"
     },
     {
       "id": "BL-734",
