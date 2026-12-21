@@ -2049,12 +2049,11 @@ if (singleHookMode
 // 不認得 `--group-id`,所以 0.1.0-beta.151 先讓入口(這裡)與驗證器認得 id、產出不帶;main 認得之後才打開輸出。
 const {
   providerHookGroupId,
+  providerPatchWrites,
   resolveLegacyProviderHookGroup,
   resolveLegacyProviderHookDispatch,
   legacyUnreachableProviderHookGroups,
-} = batchMode
-  ? await import('./lib/provider-hook-output-transport.mjs')
-  : {}
+} = await import('./lib/provider-hook-output-transport.mjs')
 function readLegacyViewHooks() {
   try {
     if (typeof provider?.hookConfig !== 'string' || !provider.hookConfig || isAbsolute(provider.hookConfig)) return null
@@ -2341,7 +2340,13 @@ const shapeAliasesFor = (token) => (provider?.adapter?.hookView?.matcherAliases?
 const matchesShape = (token) => shapeAliasesFor(token).some((pattern) => {
   try { return new RegExp(pattern).test(tool) } catch { return false }
 })
-const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool) || matcher.split('|').some(matchesShape)
+const patchWrites = providerPatchWrites({
+  event, tool, mutation: hookInput.mutation, matcherAliases: provider?.adapter?.hookView?.matcherAliases,
+})
+const readsConversation = (item) => typeof item.descriptor.transcript === 'string' && item.descriptor.transcript !== 'none'
+const matchesWrite = (matcher) => Boolean(matcher?.split('|').includes('Write'))
+const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool)
+  || (patchWrites !== null && matchesWrite(matcher)) || matcher.split('|').some(matchesShape)
 let selectedRegistrations
 if (singleHookMode) {
   selectedRegistrations = registeredDescriptors.filter((item) => (
@@ -2359,6 +2364,7 @@ if (singleHookMode) {
       event: requestedEvent,
       groupIndex: Number(requestedGroupText),
       tool,
+      patchWrite: patchWrites !== null,
       viewGroups: legacyViewHooks?.[requestedEvent] || [],
       registrationGroups: registrations.hooks?.[requestedEvent] || [],
       matcherAliases: provider?.adapter?.hookView?.matcherAliases || {},
@@ -2394,7 +2400,6 @@ if (singleHookMode) {
   // DS 改動卡死;所以這兩道閘在副本的覆蓋維持改前(沒有),判準一個字都沒動,session 專案裡照常擋。
   // 不是靜默:同一 session、同一群告訴模型一次(firstAdapterNotice)。授權證據帶得進來之後拿掉這段即可。
   let siblingDeferredHooks = []
-  const readsConversation = (item) => typeof item.descriptor.transcript === 'string' && item.descriptor.transcript !== 'none'
   if (siblingCheckoutActive) {
     siblingDeferredHooks = selectedRegistrations.filter(readsConversation).map((item) => item.descriptor.hook)
     selectedRegistrations = selectedRegistrations.filter((item) => !readsConversation(item))
@@ -2754,20 +2759,26 @@ const invocationCount = preparedDescriptors.length * invocationFiles.length
 if (!Number.isSafeInteger(invocationCount) || invocationCount > MAX_PROVIDER_HOOK_INVOCATION_COUNT) {
   fail(`provider hook adapter blocked:invocation count exceeds ${MAX_PROVIDER_HOOK_INVOCATION_COUNT}`)
 }
-const needsProposedState = preparedDescriptors.some((item) =>
-  item.inputContract === 'proposed-text-v1')
+// Write-only 入口也可能收到混合補丁。只還原新增檔涉及的操作，無關的修改
+// 不得讓路徑檢查失效。原本就要驗整批 after-image 的組仍只還原一次。
+const proposedDescriptor = preparedDescriptors.find((item) => item.inputContract === 'proposed-text-v1')
+const patchDescriptor = patchWrites?.size && preparedDescriptors.find((item) =>
+  (item.registered.matcher === 'Write' || (singleHookMode && matchesWrite(item.registered.matcher)))
+  && item.inputContract === 'event-v1' && !readsConversation(item))
 let proposedStates = new Map()
-if (needsProposedState) {
-  const proposedDescriptor = preparedDescriptors.find((item) =>
-    item.inputContract === 'proposed-text-v1')
+if (proposedDescriptor || patchDescriptor) {
+  const owner = proposedDescriptor ?? patchDescriptor
   if (!hookInput.mutation || invocationFiles.some((changedFile) => !changedFile)) {
-    fail(`provider hook adapter blocked:${proposedDescriptor.hookName}:PROPOSED_TEXT_MUTATION_UNAVAILABLE`)
+    fail(`provider hook adapter blocked:${owner.hookName}:PROPOSED_TEXT_MUTATION_UNAVAILABLE`)
   }
   try {
     const materialized = materializeProviderWriteStates({
       repoRoot: PROJECT_ROOT,
-      mutation: hookInput.mutation,
-      paths: invocationFiles.map((changedFile) => changedFile.path),
+      mutation: proposedDescriptor ? hookInput.mutation : {
+        ...hookInput.mutation,
+        operations: hookInput.mutation.operations.filter(({ path }) => patchWrites.has(path)),
+      },
+      paths: proposedDescriptor ? invocationFiles.map((changedFile) => changedFile.path) : [...patchWrites],
       limits: providerHookNormalizationLimits,
       checkpoint: (label) => remainingProviderHookBatchMs(`materialize:${label}`),
     })
@@ -2787,7 +2798,7 @@ if (needsProposedState) {
     if (error?.code === 'AGGREGATE_TEXT_TOO_LARGE') {
       fail(`provider hook adapter blocked:proposed after-image bytes exceed ${MAX_PROVIDER_HOOK_PROPOSED_AFTER_IMAGE_BYTES}`)
     }
-    fail(`provider hook adapter blocked:${proposedDescriptor.hookName}:PROPOSED_TEXT_MATERIALIZATION_FAILED:${error?.code || 'UNKNOWN'}`)
+    fail(`provider hook adapter blocked:${owner.hookName}:PROPOSED_TEXT_MATERIALIZATION_FAILED:${error?.code || 'UNKNOWN'}`)
   }
 }
 
@@ -3126,13 +3137,20 @@ for (const prepared of preparedDescriptors) {
     if (prepared.inputContract === 'proposed-text-v1' && !governanceWriteState) {
       fail(`provider hook adapter blocked:${prepared.hookName}:PROPOSED_TEXT_STATE_MISSING`)
     }
+    // 同一批內的修改、刪除及僅有 changed_paths 的檔案都不是 Write。新增又刪除也不算。
+    const patchAddition = patchWrites?.has(changedFile?.path) && governanceWriteState?.kind === 'text'
+    if (patchWrites && prepared.registered.matcher === 'Write' && !patchAddition) continue
+    const pathWrite = patchAddition && prepared.inputContract === 'event-v1'
+      && matchesWrite(prepared.registered.matcher) && !descriptorHasTranscript
     const normalized = changedFile
       ? {
           ...descriptorBase,
+          ...(pathWrite ? { tool: 'Write', tool_name: 'Write' } : {}),
           tool_input: {
             ...invocationToolInput,
             ...materializedFile,
-            ...(governanceWriteState ? { governance_write_state: governanceWriteState } : {}),
+            ...(pathWrite ? { content: governanceWriteState.content } : {}),
+            ...(proposedDescriptor && !pathWrite && governanceWriteState ? { governance_write_state: governanceWriteState } : {}),
           },
           changed_paths: [absolutePath],
         }

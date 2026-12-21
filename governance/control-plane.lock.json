@@ -10,7 +10,7 @@
   "contractDigest": "sha256:66fad38db347318f60af9478e1d268e4e1803fbe4e283863c72d5b655f3cbce4",
   "files": [
     {
-      "hash": "sha256:c169de90c1d624ebdee3c942e29df6da71db4187fe0edd9c623246864869f2bd",
+      "hash": "sha256:5fa90d6135f86bd9b8de99aa06724628f1db4bd49a146d4f971d0b53b31790a4",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:723963002192bcaed6fe9d382b5d0b2bf9c7767375a3b5b881a128148a4280e0",
+      "hash": "sha256:0ac0707913e6c2696775a107725d2298beea0db273f48653b6ba6a0efe467214",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144641,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b77087dcfc4faab063c6824b0f3ec55b420b5e718ec258046556e12cb7eae81c",
+  "inputDigest": "sha256:53751fb47462beb56fde8f4d5688f11566ffe0ba3f971c98b36517192165c936",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:d957d27bc40c400b5c4b0ea2cae2f41bac2e021c38563c55f494fc45ff859dab",
+  "snapshotDigest": "sha256:35772e926f776639800600d8fc388ea737337d8531f6f2d4e2d799607a65e3b1",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -2579,7 +2579,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:9cb2c984263399eb77ea481431e51f46a44ad018c0964b0fc93168b816b8281d",
+      "hash": "sha256:2545d74480725ac501a70d614e20f88ad6751e0dbab90421aebb819efdf23f5c",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3189,12 +3189,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:eeda99ff10e8d84864cc1561a9540d7fd224b6b546b48ac97e0f0a6fcdcb51bb",
+      "hash": "sha256:003bb45201cb3ac8ef260119ec668463e6a75a745d0de6606899a11c00768dc3",
       "id": "provider-hook-output-transport",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/provider-hook-output-transport.mjs",
-      "size": 53551,
+      "size": 54318,
       "type": "file"
     },
     {
@@ -3225,12 +3225,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ea02896cdb5c411333c17a2093d93c0a1957da6495e4ddf87ec01c734ef5a802",
+      "hash": "sha256:27085868b63d099780a9269db5ba1e7d5fa8d3aec2f3156416f0efc4262104a0",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 164368,
+      "size": 165922,
       "type": "file"
     },
     {
@@ -3683,7 +3683,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:5220a856ef4284b4e084fc5f5ba5b5a0d7883fd78a9c4a0a23de960e86b75cc4",
+      "hash": "sha256:f7b56b0c0617a3d5b7589a191078a347db2888a6687b47ad4a8006d638fdec0d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

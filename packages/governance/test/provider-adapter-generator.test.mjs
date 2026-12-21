@@ -2922,3 +2922,50 @@ test('contract policy and schema files cannot be symbolic or hard links', async 
     /repository root must be a real directory/,
   )
 })
+
+test('Codex patch additions reach Write gates per path without treating updates as new files', async () => {
+  const { providerHookGroupId } = await import('../../../scripts/lib/provider-hook-output-transport.mjs')
+  const event = 'PreToolUse'
+  const groups = hookRegistrations.hooks[event]
+  const index = groups.findIndex((group) => group.hooks.some(({ hook }) => hook === 'enforce_home_charter.sh'))
+  assert.ok(index >= 0)
+  const home = ['--event', event, '--group', String(index), '--group-id', providerHookGroupId(event, groups[index])]
+  const view = buildProviderHookView({ providerId: 'codex' }).config.hooks[event]
+  assert.ok(view.some((group) => group.matcher?.split('|').includes('apply_patch')
+    && group.hooks.some(({ command }) => command.endsWith(home.join(' ')))))
+  // Isolate the header rule from unrelated branch and transcript checks in its group.
+  const header = ['--hook', 'check_ssot_header_declaration.sh']
+  const check = (args, lines, status, diagnostic, tool = 'apply_patch') => {
+    const command = ['*** Begin Patch', ...lines, '*** End Patch', ''].join('\n')
+    const result = spawnSync(process.execPath, ['--', 'scripts/run-provider-hook.mjs', '--provider', 'codex', ...args], {
+      cwd: repoRoot,
+      env: { ...process.env, GOVERNANCE_READ_ONLY: '1', GOVERNANCE_TELEMETRY_OPT_IN: '0' },
+      input: JSON.stringify({ hook_event_name: event, tool_name: tool, tool_input: { command } }),
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, status, `${command}\n${result.stderr || result.stdout}`)
+    assert.equal(result.stdout, '')
+    if (diagnostic) assert.match(result.stderr, diagnostic)
+    else assert.equal(result.stderr, '')
+  }
+  const dir = 'packages/design-system/src/components/Badge'
+  const existing = `${dir}/badge.tsx`
+  const first = readFileSync(resolve(repoRoot, existing), 'utf8').split(/\r?\n/)[0]
+  const update = [`*** Update File: ${existing}`, '@@', `-${first}`, `+${first} // fixture`]
+  const good = [`*** Add File: ${dir}/ProbeA.tsx`, '+// ── 消費的 SSOT ──', '+// Badge', '+const a = 1']
+  const bad = [`*** Add File: ${dir}/ProbeB.tsx`, '+const b = 1']
+  const missing = /新建 production tsx 缺.*消費的 SSOT/
+  check(header, bad, 2, missing)
+  check(header, good, 0)
+  check(header, [...update, ...good, ...bad], 2, missing)
+  const stale = [update[0], '@@', '-stale line not in Badge', '+change']
+  const todo = ['*** Add File: docs/probe-todo.md', '+fixture']
+  check(home, update, 0)
+  check(home, [...stale, ...todo], 2, /governance\/backlog\/items\.json.*docs\/probe-todo\.md/)
+  check(['--hook', 'governance_control_plane.sh'],
+    [...stale, '*** Add File: governance/generated/probe.json', '+{}'], 2, /GOV-GENERATED-001/)
+  check(header, [...bad, '*** Update File: ' + dir + '/ProbeB.tsx', '@@', '-const b = 1', '+// ── 消費的 SSOT ──', '+const b = 1'], 0)
+  check(header, [...bad, '*** Delete File: ' + dir + '/ProbeB.tsx'], 0)
+  check(home, [...update, ...todo], 2, /governance\/backlog\/items\.json.*docs\/probe-todo\.md/)
+  check(home, bad, 70, /event\/group payload mismatch/, 'MultiEdit')
+})

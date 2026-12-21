@@ -316,6 +316,17 @@ export function projectProviderHookMatcher(matcher, aliases = {}) {
   return [...values].join('|')
 }
 
+// 同一個 patch 可能同時新增和修改。只接受已由登記的 transport 解析、且設定檔確實會派給
+// Write 的原始工具。不能從 changed_paths、工具名或磁碟上「還沒有」猜測這是新檔。
+export function providerPatchWrites({ event, tool, mutation, matcherAliases = {} }) {
+  if (event !== 'PreToolUse' || tool !== 'MultiEdit' || !mutation?.rawTool
+    || !['codex-apply-patch-v1', 'unified-diff-v1'].includes(mutation.engine)
+    || !matcherAliases.Write?.includes(mutation.rawTool)) return null
+  return new Set(mutation.operations
+    .filter(({ kind }) => kind === 'add' || kind === 'add-unified')
+    .map(({ path }) => path))
+}
+
 const LEGACY_GROUP_ARGUMENT = /(?:^|\s)--group\s+(0|[1-9][0-9]*)(?=\s|$)/
 const LEGACY_EVENT_ARGUMENT = /(?:^|\s)--event\s+([A-Za-z][A-Za-z0-9]*)(?=\s|$)/
 
@@ -394,10 +405,11 @@ export function resolveLegacyProviderHookGroup({ event, groupIndex, viewGroups, 
  *   owner      = 這個入口是不是 F 裡位置最前面的那一個;resolution = resolveLegacyProviderHookGroup 的結果(通知文字用)
  * 工具命中:設定檔 matcher 空 = 全部;否則 `|` 切開後含工具名(與入口的 matcherMatches 同一個判法)。
  */
-export function resolveLegacyProviderHookDispatch({ event, groupIndex, tool, viewGroups, registrationGroups, matcherAliases = {} } = {}) {
+export function resolveLegacyProviderHookDispatch({ event, groupIndex, tool, patchWrite = false, viewGroups, registrationGroups, matcherAliases = {} } = {}) {
   const views = Array.isArray(viewGroups) ? viewGroups : []
   const registrations = Array.isArray(registrationGroups) ? registrationGroups : []
   const fires = (matcher) => !matcher || String(matcher).split('|').includes(tool)
+    || (patchWrite && String(matcher).split('|').includes('Write'))
   const groupOf = (group) => {
     for (const hook of Array.isArray(group?.hooks) ? group.hooks : []) {
       const command = typeof hook?.command === 'string' ? hook.command : ''
