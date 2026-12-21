@@ -287,11 +287,11 @@ export function quoteCoverageProblems(doc, files) {
 //       抄本 = 那則原話(去空白後至少 8 字)逐字等於、或是 goal-coverage.json 某一列目標句(text 或 alsoFrom 的 text)的一段,而那一列的
 //       from / alsoFrom 沒有指到這一則;
 //   (b) 或(只限 engineering / consumer-report)別項的逐句覆蓋表有一列(或 split 的一段)在理由 / planned / 去處點名本項,而那一列的原話
-//       不是收進 goals 的長期目標(source 的 goal 判成 G<n> = 對每一項都成立,撐不起單一項的 ③)。
+//       不是收進 goals 的長期目標。轉交其他項時以 to 為準，理由中提到的相關項不等於接手。
 //   只在 orderReason / evidence 引別項的目標句(例:「請務必確保任務完成後，我原話的所有目標都會達標」)= 兩種都不是 → 紅。
 // 分兩段生效:編號大於 OWN_QUOTE_AFTER_ID 的(規則上線後才登記的)照擋;COVERAGE_SOURCED_FROM_VERSION 起全擋 —— 上線時既有 37 項
 // 由協調者在後續合回點照分診重判(BL-782 evidence)。merge-point 套草稿時傳 all(只擋套用後才冒出的,草稿把舊項改成 ③ 卻沒原話也擋)。
-// 抓不到(照實寫):登記進 source 的原話是不是真的在講這一項、覆蓋表理由點名本項對不對,由規格核對看;(b) 只看編號有沒有出現。
+// 抓不到(照實寫):登記進 source 的原話是不是真的在講這一項、覆蓋表理由點名本項對不對,由規格核對看;(b) 未指定去處的自由文字仍須逐句核對。
 // 起始號 = 規則上線時正本最大號(同 GOAL_LINK_AFTER 的寫法)。
 // @value-source: governance/backlog/README.md 「編號大於 BL-796 的」
 export const OWN_QUOTE_AFTER_ID = 796
@@ -305,17 +305,21 @@ export function ownQuoteProblems({ doc, coverage, version = null, all = false })
     refs: new Set([goal.from, ...(goal.alsoFrom || []).map(also => also.from)]),
     texts: [goal.text, ...(goal.alsoFrom || []).map(also => also.text)].filter(Boolean).map(squash),
   }))
-  const goalCopy = (quote, ref) => {
+  // 只有原話的持有項可用自己的目標出處。轉交工作要有針對該工作的原話。
+  const matchesGoal = (quote, ownerRef) => {
     const said = squash(quote)
-    return said.length >= OWN_QUOTE_MIN_CHARS && goalRows.some(row => !row.refs.has(ref) && row.texts.some(text => text.includes(said)))
+    return said.length >= OWN_QUOTE_MIN_CHARS && goalRows.some(row => (!ownerRef || !row.refs.has(ownerRef)) && row.texts.some(text => text.includes(said)))
   }
   const specificTakers = new Set()
   for (const holder of doc.items) {
     for (const row of holder.quoteCoverage || []) {
-      if (isGoalTagged(holder.source?.[row.source])) continue
+      const source = holder.source?.[row.source]
+      if (!source?.quote || isGoalTagged(source)) continue
       for (const unit of row.state === 'split' ? row.parts : [row]) {
-        const text = [unit.reason ?? '', ...(unit.planned || []), unit.to ?? ''].join('\n')
-        for (const id of text.match(BL_REF_RE) ?? []) if (id !== holder.id) specificTakers.add(id)
+        const text = unit.to ?? [unit.reason ?? '', ...(unit.planned || [])].join('\n')
+        const ids = text.match(BL_REF_RE)
+        if (!ids || matchesGoal(unit.text ?? row.sentence ?? source.quote)) continue
+        for (const id of ids) if (id !== holder.id) specificTakers.add(id)
       }
     }
   }
@@ -325,7 +329,7 @@ export function ownQuoteProblems({ doc, coverage, version = null, all = false })
     const userKind = USER_KINDS.has(item.kind)
     if (!userKind && item.valueGate !== '③') continue
     if (!all && !allFrom && !(idNumber(item.id) > OWN_QUOTE_AFTER_ID)) continue
-    const own = (item.source || []).filter((source, index) => !goalCopy(source.quote, `${item.id} source[${index}]`))
+    const own = (item.source || []).filter((source, index) => !matchesGoal(source.quote, `${item.id} source[${index}]`))
     if (own.length) continue
     if (!userKind && specificTakers.has(item.id)) continue
     const what = userKind ? `${item.kind} 的 source 每一則都是別項登記的目標句抄本` : '標 ③(user 明確要求)卻沒有這一項自己的 user 原話(source 沒有、也沒有別項的逐句覆蓋表點名本項接手一句不是目標句的原話)'
@@ -1867,6 +1871,23 @@ function selftest(root = ROOT) {
     expect('對照:目標句的出處那一項自己(from 指到它)不算抄本', own([], { all: true }).filter((e) => e.startsWith(`${fakeId('940')}: `)), false)
     expect('對照:③ 沒有 source,但 user 項的逐句覆蓋表點名本項接手一句不是目標句的原話', own([eng('950')]), false)
     expect('弄壞:③ 沒有 source,點名本項的那一列原話是收進 goals 的長期目標(G<n>)', own([eng('951')]), true)
+    // 直接測原話、轉交及分段，避免把只在理由中提及的編號當成目的地。
+    const assigned = (quote, row = {}, id = '952') => {
+      const holder = { ...specific, id: fakeId('949'), source: [{ quote }], quoteCoverage: [
+        { source: 0, sentence: quote, state: 'open', reason: '接手 ' + fakeId('952'), ...row },
+      ] }
+      return own([holder, eng(id)]).filter(error => error.startsWith(fakeId(id) + ':'))
+    }
+    const request = '請先驗證鍵盤移動後焦點的位置'
+    expect('弄壞:未標記的目標原句不能授權另一項', assigned(goalText), true)
+    expect('弄壞:未標記的同義來源仍是目標', assigned(cov.goals[0].alsoFrom[0].text), true)
+    const parts = [{ text: goalText, reason: '接手 ' + fakeId('952') }, { text: request, reason: '接手 ' + fakeId('953') }]
+    const split = { state: 'split', parts }
+    expect('弄壞:混合交辦中的目標段不能充當個別要求', assigned(goalText + request, split), true)
+    expect('對照:混合交辦中的特定要求仍能轉交', assigned(goalText + request, split, '953'), false)
+    const transfer = { state: 'out-of-scope', to: fakeId('953'), reason: '參照 ' + fakeId('952') }
+    expect('弄壞:理由提及其他待辦也只轉交給指定項', assigned(request, transfer), true)
+    expect('對照:保留明確指定的接手項', assigned(request, transfer, '953'), false)
     expect('弄壞:user 類的 source 每一則都是別項登記的目標句抄本', own([{ ...goalHolder, id: fakeId('945'), rootCause: 'selftest-root-945', source: [{ date: '2026-12-20', quote: goalText, ref: 'selftest' }] }]), true)
     expect('對照:recordOnly 沒有 source 不判', own([eng('943', { valueGate: 'recordOnly', orderReason: '排 0.1.0-beta.169' })]), false)
     expect('對照:已結的 ③ 不判', own([eng('943', { status: 'done', doneRef: '0.1.0-beta.168' })]), false)
