@@ -56,9 +56,9 @@ if (mode === 'consumer-ui') {
   // product supplies its installed TypeScript as for the other modes above.
   const script = join(process.env.GOVERNANCE_CORPUS_ROOT, 'scripts/lint-ds-internal-imports.mjs')
   const { findConsumerUiIssues } = await import(pathToFileURL(script).href)
-  const issues = findConsumerUiIssues(extra[0], source, loadProjectParser)
+  const issues = findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false })
   for (const issue of issues) {
-    if (!issue.advisory) console.log(`[${issue.rule}] L${issue.line} ${issue.fix}`)
+    console.log(`[${issue.rule}] L${issue.line} ${issue.fix}`)
   }
   // Flush diagnostics before exiting without running a second analyzer.
   await new Promise(resolve => process.stdout.write('', resolve))

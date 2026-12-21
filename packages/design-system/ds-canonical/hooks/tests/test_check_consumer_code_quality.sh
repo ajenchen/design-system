@@ -37,9 +37,13 @@ const item = <SidebarMenuButton asChild><a><Check size={16}/></a></SidebarMenuBu
 const layer = <PopoverContent data-density="lg"/>
 const date = <InlineEdit renderRead={value=>value.toLocaleDateString()} />
 JS
-  GOVERNANCE_STATIC_REPLAY=1 expect 0 batch-uses-lint
+  GOVERNANCE_PROVIDER=ci-replay GOVERNANCE_STATIC_REPLAY=1 expect 0 batch-uses-lint
   expect 70 missing-project-parser
   ln -s "$REPO_ROOT/node_modules/typescript" "$TMP/node_modules/typescript"
+  for provider in claude codex; do
+    GOVERNANCE_PROVIDER=$provider GOVERNANCE_STATIC_REPLAY=1 expect 2 native-with-stale-replay
+    grep -Fq '[primary-per-action]' "$TMP/last.stderr" || exit 1
+  done
   expect 2 consumer-ui
   for key in primary-per-action truncated-label row-icon inline-date overlay-density; do
     grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL missing $key"; exit 1; }
@@ -48,7 +52,9 @@ JS
   FILE="$TMP/apps/demo/src/App.stories.tsx" expect 0 story-excluded
   printf '%s\n' 'import { PopoverContent } from "@qijenchen/design-system"' '<PopoverContent data-ui-size="lg" className="z-20"/>' > "$FILE"
   expect 0 single-axis-and-advisory
-  rm "$TMP/node_modules/typescript" "$TMP/scripts/lint-ds-internal-imports.mjs"
+  rm "$TMP/node_modules/typescript"
+  expect 0 advisory-needs-no-parser
+  rm "$TMP/scripts/lint-ds-internal-imports.mjs"
   rmdir "$TMP/.git"
 )
 

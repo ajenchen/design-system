@@ -93,7 +93,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "e95dea6c056c41a870e930b7014ae14a63324f82784992d52ce67529cbd5e0c6",
+        "sha256": "c510002a5fe8f71ab6579ab7120d074408dd47c3bac7554ca04360c0caadba1e",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
           "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",

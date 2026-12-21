@@ -60,13 +60,13 @@ const actions = new Set(['DialogFooter', 'PopoverFooter', 'SheetFooter', 'Surfac
 const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
 
-export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript')) {
+export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true } = {}) {
   if (!/\.[jt]sx$/.test(file) || /\.(?:spec|test|stories)\.[jt]sx$/.test(file)) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
-  const standalone = /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
-  if (!standalone && (!/primary|truncate|data-density|renderRead|asChild/.test(content) ||
-      !(content.includes('@qijenchen/design-system') || content.includes('\\')))) return []
+  const standalone = includeAdvisories && /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
+  if (!standalone && !content.includes('\\') &&
+      (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   if (source.parseDiagnostics.length) return [] // compilation reports syntax errors
@@ -168,6 +168,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   const str = n => n && ts.isStringLiteralLike(n) ? n.text : null
   const findings = []
   function add(node, rule, fix, advisory = false) {
+    if (advisory && !includeAdvisories) return
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
     findings.push({ file, line, rule, fix, advisory })
   }

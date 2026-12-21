@@ -3102,6 +3102,12 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(direct("import { InlineEdit } from '@qijenchen/design-system/components/InlineEdit'; const p = <InlineEdit renderRead={v => v.toLocaleDateString()} />"), ['inline-date'])
   const rules = body => issues(body).map(x => x.rule)
   const primary = '<B variant="primary" />'
+  const blocking = body => findConsumerUiIssues('src/demo.tsx', head + body, undefined, { includeAdvisories: false }).map(i => i.rule)
+  const escaped = '<DialogFooter><B variant={"pri\\x6dary"} /><B variant={"pri\\x6dary"} /></DialogFooter>'
+  assert.deepEqual(rules(escaped), ['primary-per-action'])
+  assert.deepEqual(blocking(escaped), ['primary-per-action'])
+  assert.deepEqual(blocking('<PopoverContent data-density="lg" className="transition z-20" />'), ['overlay-density'])
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', head + '<div className="transition z-20" />', () => assert.fail('review only'), { includeAdvisories: false }), [])
   assert.deepEqual(rules(`<DialogFooter>${primary}${primary}</DialogFooter>`), ['primary-per-action'])
   assert.deepEqual(rules(`<DialogFooter>{ok ? ${primary} : ${primary}}</DialogFooter>`), [])
   assert.deepEqual(rules(`function Demo({ B }) { return <DialogFooter>${primary}${primary}</DialogFooter> }`), [])
