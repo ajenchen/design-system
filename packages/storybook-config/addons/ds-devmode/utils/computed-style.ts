@@ -196,11 +196,12 @@ export function extractComputed(el: Element, authored?: Map<string, AuthorDecl>)
     for (const suffix of ['width', 'style', 'color']) {
       const key = 'border-' + suffix
       const sides = ['top', 'right', 'bottom', 'left'].map(side => 'border-' + side + '-' + suffix)
-      if (suffix === 'color') {
+      if (suffix === 'color' || suffix === 'width') {
         // A side shorthand can change a token without changing the value.
         const split = sides.some(side => {
           const d = authored?.get(side)
-          return d && d.projectedFrom !== 'border' && d.projectedFrom !== 'border-color'
+          if (!d || d.projectedFrom === 'border' || d.projectedFrom === key) return false
+          return suffix === 'color' || d.tokens.length || authored?.get(key)?.tokens.length
         })
         if (split || !add(key)) for (const side of sides) add(side)
       } else if (sides.some(side => authored?.get(side)?.tokens.length) || !add(key)) {
@@ -210,9 +211,25 @@ export function extractComputed(el: Element, authored?: Map<string, AuthorDecl>)
   } else if (form) {
     groups.style.border = 'none'
   }
-  add('border-radius', form ? undefined : '0px')
+  const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map(
+    side => 'border-' + side + '-radius',
+  )
+  const splitCorners = corners.some(corner => {
+    const d = authored?.get(corner)
+    return d && (d.tokens.length || authored?.get('border-radius')?.tokens.length)
+  })
+  if (splitCorners) {
+    for (const corner of corners) addPart(corner, undefined, 'border-radius')
+  } else add('border-radius', form ? undefined : '0px')
   if (cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px') {
-    add('outline')
+    const parts = ['outline-color', 'outline-width', 'outline-style']
+    const splitOutline = parts.some(key => {
+      const d = authored?.get(key)
+      return d && !d.projectedFrom && (d.tokens.length || authored?.get('outline')?.tokens.length)
+    })
+    if (splitOutline) {
+      for (const key of parts) add(key)
+    } else add('outline')
     add('outline-offset', '0px')
   }
   add('box-shadow', 'none')

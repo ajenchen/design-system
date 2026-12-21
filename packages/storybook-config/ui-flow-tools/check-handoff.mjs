@@ -238,6 +238,14 @@ try {
       assert.equal(first.tag, tag, edge.from + ' 初次命中應與即時圖層一致')
       for (const k of ['width', 'height', 'x', 'y'])
         assert(Math.abs(first.rect[k] - rect[k]) < 1, edge.from + ' 初次選框 ' + k)
+      // Count the same neighbors on both sides of the handoff. When
+      // the selection moves slightly on load allow the same 1px tolerance.
+      assert.equal(first.guides.length, last.guides.length, edge.from + ' 量距方向改變')
+      for (const g of first.guides) {
+        const other = last.guides.find((item) => item.side === g.side && item.kind === g.kind)
+        assert(other, edge.from + ' 量距對象改變 ' + g.side)
+        assert(Math.abs(g.to - g.from - (other.to - other.from)) <= 1, edge.from + ' 間距改變 ' + g.side)
+      }
       for (const t of first.tokenUsage) {
         assert.equal(t.source, 'author')
         assert.equal(first.computed[t.property], t.resolved)

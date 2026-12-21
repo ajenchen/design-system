@@ -332,7 +332,7 @@ const mutations = new MutationObserver(records => {
       if (record.target instanceof Element && record.target.closest('#__ds_devmode_overlay__')) return false
       // Keep the inspector's own overlay mutations out of the refresh loop.
       if (
-        record.target === document.body &&
+        (record.target === document.documentElement || record.target === document.body) &&
         record.type === 'childList' &&
         [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].every(
           node => node instanceof Element && node.id === '__ds_devmode_overlay__',
@@ -615,6 +615,13 @@ channel.on(EVENTS.LAYER, (command: LayerCommand) => {
     previewLayer = null
     page = command.page
     refresh()
+    return
+  }
+  if (command.action === 'navigate') {
+    if (pinnedEl && /^Arrow(Up|Down|Left|Right)$/.test(command.key)) {
+      const next = adjacent(pinnedEl, command.key)
+      if (next) pin(next)
+    }
     return
   }
   if (command.action === 'back') {

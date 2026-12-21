@@ -180,7 +180,9 @@ export function layerContext(
   page = Math.min(page, Math.max(0, Math.ceil(nodes.length / pageSize) - 1))
   const end = (page + 1) * pageSize
   const peers: Layer[] = []
-  if (!nodes.length && path.length > 1) {
+  // Story roots aren't inspectable, but their direct children can be peers.
+  // Keep independent portals mounted on document.body out of the list.
+  if (!nodes.length && (path.length > 1 || el.parentElement?.id === 'storybook-root')) {
     for (const key of ['ArrowLeft', 'ArrowRight']) {
       const node = adjacent(el, key)
       if (node) peers.push(remember(node))

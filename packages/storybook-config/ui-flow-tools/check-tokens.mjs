@@ -39,6 +39,10 @@ try {
       .accent { border:1px solid var(--one); background:var(--hot); }
       .accent.stronger { border-color:var(--two); }
       .priority { border-color:var(--hot) !important; }
+      .nested { color:var(--one); @media (min-width:1px) { color:var(--ink); } color:var(--two); }
+      .reset { color:var(--hot); font-size:var(--size); }
+      .scope .reset { all:unset; }
+      .restore { all:initial; color:var(--two); }
     </style>
     <div id="storybook-root" class="scope">
       <div><span id="text">Text</span></div>
@@ -61,6 +65,10 @@ try {
       <i id="dash" style="border:1px dashed var(--hot)"></i>
       <i id="red" style="border:1px solid red; background:white"></i>
       <i id="side" class="accent" style="border-left:2px solid var(--two)"></i>
+      <i class="nested"></i><i class="reset"></i><i class="restore"><span>Restored</span></i>
+      <i id="invalid" style="color:var(--size, var(--one))"></i>
+      <i id="fallback" style="border:var(--size) solid var(--ink);background:var(--missing, var(--one))"></i>
+      <i id="gradient" style="background:var(--missing,linear-gradient(var(--hot),white))"></i>
     </div>
     <section><span id="portal">Portal</span></section>`)
   const failures = []
@@ -68,11 +76,12 @@ try {
   async function expect(selector, property, token, ancestor, levels) {
     const result = await frame.locator(selector).evaluate(
       async (el, { moduleURL, property }) => {
-        const { readSources } = await import(moduleURL)
+        const { readSources, recordSources } = await import(moduleURL)
         const source = readSources(el).vars.get(property)
         const actual = getComputedStyle(el).getPropertyValue(property).trim()
         return {
           tokens: source?.tokens ?? [],
+          recorded: recordSources([el])[0].vars.get(property)?.tokens ?? [],
           resolved: source?.resolved,
           inherited: source?.inheritedFrom,
           actual,
@@ -85,6 +94,7 @@ try {
     checked++
     try {
       assert.deepEqual(result.tokens, expected)
+      assert.deepEqual(result.recorded, expected)
       if (token) assert.equal(result.resolved, result.actual)
       if (inherited) assert.deepEqual(result.inherited, inherited)
     } catch {
@@ -119,6 +129,15 @@ try {
   await expect('#red', 'background-color', null)
   await expect('#side', 'border-left-color', '--two')
   await expect('#side', 'border-right-color', '--one')
+  await expect('.nested', 'color', '--two')
+  await expect('.reset', 'color', '--ink', 'body', 2)
+  await expect('.reset', 'font-size', '--size', 'div', 1)
+  await expect('.restore span', 'color', '--two', 'i', 1)
+  await expect('#invalid', 'color', null)
+  await expect('#fallback', 'border-width', '--size')
+  await expect('#fallback', 'border-color', '--ink')
+  await expect('#fallback', 'background-color', '--one')
+  await expect('#gradient', 'background-color', null)
   if (failures.length) {
     for (const failure of failures) console.error(JSON.stringify(failure))
     assert.fail(failures.length + ' of ' + checked + ' token checks failed')

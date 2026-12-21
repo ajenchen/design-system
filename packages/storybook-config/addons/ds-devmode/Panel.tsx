@@ -545,6 +545,16 @@ function LayerNav({
       aria-label="圖層"
       className="layers"
       onKeyDown={e => {
+        // Focus moves to the layer name after a panel selection. Continue
+        // walking the same DOM, including nodes beyond this page of children.
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (pinned && !expanded && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) {
+          e.preventDefault()
+          e.stopPropagation()
+          focusAfter.current = true
+          send({ owner, action: 'navigate', key: e.key })
+          return
+        }
         if (e.key !== 'Escape') return
         e.preventDefault()
         e.stopPropagation()

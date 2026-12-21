@@ -64,7 +64,9 @@ const ensureRoot = (): HTMLElement => {
     font: 11px -apple-system, 'SF Pro Text', system-ui, sans-serif;
   `
   if (labelsHidden) root.setAttribute('data-labels-hidden', 'true')
-  document.body.appendChild(root)
+  // DOMRect already includes transforms and zoom on the story body.
+  // Mount beside it so those transforms are not applied to the overlay again.
+  document.documentElement.appendChild(root)
   // CSS rule:`H` 鍵切到 hidden 時 fade 全 redline 數字 label(class `__ds-label`),保留
   //   line + outline + hatch。inject 一次即可,後續 ensureRoot 不重複插。
   const STYLE_ID = '__ds_devmode_overlay_style__'
@@ -218,7 +220,16 @@ function dimensions(
     const h = horizontal(g.side)
     const start = (h ? left : top) + g.from * scale
     const end = start + length
-    const at = (h ? top : left) + g.at * scale
+    let at = (h ? top : left) + g.at * scale
+    // Panning can push the shared midpoint offscreen while both facing
+    // edges remain visible. Move only the stroke within that shared span.
+    if (other) {
+      const low = h ? Math.max(0, target.top, other.top) : Math.max(0, target.left, other.left)
+      const high = h
+        ? Math.min(height, target.bottom, other.bottom)
+        : Math.min(width, target.right, other.right)
+      if (low < high) at = (low + high) / 2
+    }
     const x = h ? (start + end) / 2 : at
     const y = h ? at : (start + end) / 2
     const line = h

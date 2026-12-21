@@ -141,7 +141,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     if (!moving) pane.dispatchEvent(new Event('uf-viewend'))
   }
   function project(start: View, at: Point, to: Point, multiple: number): View {
-    const value = clamp(start.scale * multiple, Math.min(1, 0.06 / base), Math.max(1, 4 / base))
+    const value = clamp(start.scale * multiple, Math.min(start.scale, 1, 0.06 / base), Math.max(1, 4 / base))
     const k = value / start.scale
     return { scale: value, x: (start.x + at.x) * k - to.x, y: (start.y + at.y) * k - to.y }
   }
@@ -179,7 +179,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       const visible = r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom
       const score = inside
         ? -2
-        : visible && el.dataset.picked === 'true'
+        : visible && (el.dataset.picked === 'true' || el.dataset.inspected === 'true')
           ? -1
           : distance(at, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
       if (score < nearest) {
@@ -268,7 +268,10 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       pane.clientWidth / section.offsetWidth,
       pane.clientHeight / section.offsetHeight,
     )
-    draw(Math.max(value, Math.min(1, 0.06 / base)))
+    // A long journey in a short viewport can require less than the
+    // manual 6% limit. A subsequent pan must not snap it back to 6%.
+    if (!(value > 0)) return
+    draw(value)
     jump(section, null, moving)
     framing = 'fit'
   }
@@ -304,8 +307,16 @@ export function useViewport(active: string, quiet: () => void) {
   // A zoom changes only these three controls and scene projection. Keep
   // the graph, hit targets and the running prototype mounted between paints.
   function setRatio(value: number) {
+    const last = ratio.current
     ratio.current = value
-    zoomBar.current?.(value)
+    // The lens needs full precision. The toolbar only shows a rounded
+    // percentage and two endpoint states.
+    if (
+      Math.round(value * 100) !== Math.round(last * 100) ||
+      value <= 0.06001 !== last <= 0.06001 ||
+      value >= 3.9999 !== last >= 3.9999
+    )
+      zoomBar.current?.(value)
   }
   const activeSection = useCallback(() => {
     return world.current?.querySelector<HTMLElement>('[data-task="' + latest.current.active + '"]')

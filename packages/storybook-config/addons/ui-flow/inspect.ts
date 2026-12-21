@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from 'react'
 import type { InspectPayload } from '../ds-devmode/constants'
 import { recordedFrame, recordedPeer, recordedPick, recordedSpacing } from './recorded'
 import type { MapData } from './scene'
+import { forwardMapKey } from './gestures'
 
 type Channel = ReturnType<typeof addons.getChannel>
 type Mode = 'off' | 'live' | 'pin'
@@ -36,6 +37,11 @@ export function usePrototypeGuard() {
   useLayoutEffect(() => {
     const scope = new AbortController()
     const guard = (e: Event) => {
+      if (e instanceof KeyboardEvent && (e.type === 'keydown' || e.type === 'keyup') && forwardMapKey(e)) {
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
       // The nested document does not bubble key events to the canvas.
       if (e instanceof KeyboardEvent && e.type === 'keydown') {
         const host = window.frameElement
@@ -58,6 +64,16 @@ export function usePrototypeGuard() {
       e.preventDefault()
       e.stopPropagation()
     }
+    // Moving focus to an inspector control blurs the nested window. Menus
+    // treat that as dismissal. Keep element blur and normal replay intact.
+    if (window.frameElement?.hasAttribute('data-uf-node'))
+      window.addEventListener(
+        'blur',
+        (e) => {
+          if (e.target === window && (bus.last(toggle)?.[0] ?? 'off') !== 'off') e.stopImmediatePropagation()
+        },
+        { capture: true, signal: scope.signal },
+      )
     for (const name of ['beforeinput', 'submit', 'keydown', 'keyup', 'keypress'])
       window.addEventListener(name, guard, {
         capture: true,
@@ -337,7 +353,9 @@ export function connectFrame(
   const fail = () => {
     if (!stop.signal.aborted && pending) {
       pending = false
-      if (!paused && retryReplay && mode() === 'off') retryReplay()
+      // An activated checkpoint still needs the canonical replay if the
+      // reader switched to inspection before activation finished.
+      if (!paused && retryReplay) retryReplay()
       else fallback(unavailable)
     }
   }

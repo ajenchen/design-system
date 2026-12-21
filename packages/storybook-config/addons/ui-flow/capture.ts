@@ -1,7 +1,7 @@
-import { measureSpacing } from '../ds-devmode/utils/spacing'
 import { measureSpec } from '../ds-devmode/utils/spec'
 import { hasLayer, label, pick } from '../ds-devmode/utils/layers'
 import { recordSources } from '../ds-devmode/utils/token-reverse-lookup'
+import { measureSpacing } from '../ds-devmode/utils/spacing'
 import { hitRegions } from './hits'
 
 // Never ship selectors, author rules, CSS resource URLs or arbitrary attributes.
@@ -29,8 +29,8 @@ export function capture() {
   const sources = recordSources(elements)
   const nodes = elements.map((el, i) => {
     const spec = measureSpec(el, sources[i])
-    // Only the live DOM identifies the layout parent and visible neighbours.
-    // Persist numeric guides, never selectors or additional DOM attributes.
+    // Only the live DOM knows which wrappers have layout and which
+    // adjacent controls are visible. Save those four distances at capture.
     spec.guides = measureSpacing(el, null).guides
     spec.id = spec.className = ''
     spec.recorded = label(el, spec.tag, true)

@@ -47,6 +47,40 @@ try {
     await checkGeometry(width)
   }
 
+  // Centering a destination can leave the previous task visible above
+  // it. Wait for the scroll handler and then exercise Fit on that route.
+  await p.setViewportSize({ width: 1440, height: 935 })
+  await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 1440)
+  for (const t of tasks) {
+    const tab = p.getByRole('navigation').getByRole('button', { name: t.title, exact: true })
+    await tab.click()
+    const section = p.locator('[data-task="' + t.id + '"]')
+    const route = section.locator('[data-route]').first()
+    if (!(await route.count())) continue
+    // Returning from a narrow viewport preserves the prototype scale.
+    // In overview the label is intentionally hidden and the wire gets the hit.
+    if (await p.locator('.uf-world[data-overview="true"]').count()) {
+      await get('適合視窗').click()
+      if (await p.locator('.uf-world[data-overview="true"]').count()) await get('原尺寸').click()
+    }
+    await route.click()
+    await p.waitForTimeout(150)
+    assert.equal(await tab.getAttribute('aria-pressed'), 'true', '連線切換了任務 ' + t.title)
+  }
+  for (const t of tasks) {
+    await p.setViewportSize({ width: 320, height: 480 })
+    await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 320)
+    await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
+    await get('適合視窗').click()
+    await p.waitForTimeout(225)
+    const overflow = await p.locator('[data-task="' + t.id + '"]').evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const v = el.closest('.uf-scroll').getBoundingClientRect()
+      return Math.max(v.left - r.left, v.top - r.top, r.right - v.right, r.bottom - v.bottom)
+    })
+    assert.ok(overflow <= 1, '適合視窗仍裁到流程 ' + t.title)
+  }
+
   // Zoom reveals errors hidden by a small preview. Measure every path after
   // panning on a landscape, fractional-height and single-column layout.
   for (const width of [1440, 1180, 390]) {

@@ -103,8 +103,13 @@ export function recordedPeer(frame: Frame, spec: InspectPayload, point: Point) {
   if (other?.recorded && other.rect.width > 0 && other.rect.height > 0) return other
 }
 
-// Captures predating numeric guides have only the enclosing rectangles.
-function legacyGuides(frame: Frame, spec: InspectPayload) {
+export function recordedSpacing(frame: Frame, spec: InspectPayload, compare?: InspectPayload) {
+  if (spec.guides || compare) {
+    // Comparing two rectangles doesn't require rebuilding the neighborhood.
+    const guides = compare ? spacing(spec.rect, null, [], compare.rect) : spec.guides!
+    return { ...spec, guides, siblingDistance: comparison(guides, compare?.rect), compareRect: compare?.rect }
+  }
+  // Legacy captures only recorded the immediate parent box.
   const parent = spec.parentRect
   const peers = frame.nodes
     .filter(({ spec: other }) => {
@@ -120,13 +125,5 @@ function legacyGuides(frame: Frame, spec: InspectPayload) {
       )
     })
     .map((n) => n.spec.rect)
-  return spacing(spec.rect, parent, peers)
-}
-
-export function recordedSpacing(frame: Frame, spec: InspectPayload, compare?: InspectPayload) {
-  // Overlap is a valid comparison with no guide lines. Only an absent peer
-  // should restore the captured guides or reconstruct an older recording.
-  const guides = compare ? spacing(spec.rect, null, [], compare.rect) : (spec.guides ?? legacyGuides(frame, spec))
-  const siblingDistance = comparison(guides, compare?.rect)
-  return { ...spec, guides, siblingDistance, compareRect: siblingDistance ? compare?.rect : undefined }
+  return { ...spec, guides: spacing(spec.rect, parent, peers), siblingDistance: null, compareRect: undefined }
 }

@@ -148,6 +148,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     hideLens()
     setPeek(undefined)
     setPinned(undefined)
+    setPicked('')
+    const task = next.area.closest<HTMLElement>('[data-task]')?.dataset.task
+    if (task) setActive(task)
     if (interactive && visit) save(visit)
     const [first] = warm
     let plan: Visit['plan']
@@ -216,6 +219,15 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   }, [expanded, visit, scroll])
   const mode = useCanvasMode(root, open)
   const inspect = mode !== 'off'
+  useLayoutEffect(() => {
+    if (!inspect || expanded) return
+    const frame = visit?.area.closest<HTMLElement>('[data-step]')
+    if (!frame) return
+    frame.dataset.inspected = 'true'
+    return () => {
+      delete frame.dataset.inspected
+    }
+  }, [visit, inspect, expanded])
   const [warm, discard] = useWarmup(
     scroll,
     graph,
@@ -274,7 +286,13 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   function go(id: string, step?: string) {
     setPeek(undefined)
     setPinned(undefined)
-    if (visit && !expanded && !interactive && (step !== visit.id || !step)) close()
+    if (
+      visit &&
+      !expanded &&
+      !interactive &&
+      (!step || step !== visit.id || visit.area.closest<HTMLElement>('[data-task]')?.dataset.task !== id)
+    )
+      close()
     setActive(id)
     setPicked(step ? id + '/' + step : '')
     hideLens()
@@ -290,7 +308,17 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     clearTimeout(scrollTimer.current)
     scrollTimer.current = window.setTimeout(() => {
       let current = tasks[0].id
-      const top = el.getBoundingClientRect().top
+      const pane = el.getBoundingClientRect()
+      // Following a wire centers the destination, often leaving part of
+      // the previous task above it. Keep Fit scoped to the visible target.
+      const target = el.querySelector<HTMLElement>('[data-step][data-picked="true"],[data-inspected="true"]')
+      if (target) {
+        const r = target.getBoundingClientRect()
+        const task = target.closest<HTMLElement>('[data-task]')?.dataset.task
+        if (task && r.bottom > pane.top && r.top < pane.bottom && r.right > pane.left && r.left < pane.right)
+          return setActive(task)
+      }
+      const top = pane.top
       for (const section of Array.from(el.querySelectorAll<HTMLElement>('[data-task]'))) {
         if (section.getBoundingClientRect().top <= top + Math.min(90, el.clientHeight * 0.18))
           current = section.dataset.task!
