@@ -56,7 +56,7 @@ try {
   if ((await main.getAttribute('data-uf-warmup')) === 'true') {
     const target = preview.locator('[data-ready=true] iframe[data-uf-warm="' + graph.start + '"]')
     await target.waitFor({ state: 'attached' })
-    assert.equal(await preview.locator('[data-uf-warm]').count(), 1)
+    assert((await preview.locator('[data-uf-warm]').count()) <= 2)
     assert.equal(await target.isVisible(), false)
     assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'background stole focus')
     prepared = await target.evaluateHandle((el) => el.contentDocument.querySelector('iframe').contentDocument)
@@ -69,10 +69,16 @@ try {
     .waitFor()
   await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
   if (prepared) {
-    assert(await prepared.evaluate((doc) => {
-      const frame = document.querySelector('iframe[data-uf-viewport]')
-      return frame?.contentDocument.querySelector('iframe')?.contentDocument === doc && !doc.documentElement.inert
-    }), 'entry should activate the prepared document')
+    assert(
+      await prepared.evaluate((doc) => {
+        const frame = document.querySelector('iframe[data-uf-viewport]')
+        return (
+          frame?.contentDocument.querySelector('iframe')?.contentDocument === doc &&
+          !doc.documentElement.inert
+        )
+      }),
+      'entry should activate the prepared document',
+    )
     await prepared.dispose()
     console.log('PASS background → interactive, same document and no focus theft')
   }

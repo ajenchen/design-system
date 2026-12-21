@@ -62,10 +62,15 @@ export function LiveFrame({
   const node = visit.id
   const seed = rev ? undefined : visit.plan?.start
   const initial = seed ?? node
+  const direct = !!visit.plan?.direct && !!seed
   const failed = !['ready', 'loading'].includes(phase)
   useLayoutEffect(() => {
     if (warming && failed) discard?.()
   }, [warming, failed, discard])
+  useLayoutEffect(() => {
+    if (warming && direct && phase === 'ready')
+      stage.current?.dispatchEvent(new Event('uf-prepared', { bubbles: true }))
+  }, [warming, direct, phase])
   // An interactive session can move away from its starting state. Never replace
   // the recorded frame or its trigger positions with the changed product UI.
   const floating = interactive && !expanded
@@ -96,6 +101,7 @@ export function LiveFrame({
       outline,
       url.href,
       () => setPhase('loading'),
+      direct ? () => reload((count) => count + 1) : undefined,
     )
     bridge.current = connection
     return () => {
@@ -103,7 +109,7 @@ export function LiveFrame({
       connection.dispose()
       child.remove()
     }
-  }, [rev, storyId, initial, data, seed])
+  }, [rev, storyId, initial, data, seed, direct])
 
   // Transfer focus before continuing a prepared keyboard sequence. Doing
   // this after sync would redirect the next Enter to the return button.
@@ -249,7 +255,9 @@ export function LiveFrame({
         data-ready={phase === 'ready'}
       >
         <div className={paused ? undefined : 'uf-slot'}>
-          <img className="uf-loading" alt="" hidden={!expanded || phase !== 'loading'} src={visit.area.src} />
+          {!paused && expanded && phase === 'loading' && (
+            <img className="uf-loading" alt="" src={visit.area.src} />
+          )}
           {recorded && !paused && inspect && (
             <div
               data-uf-recorded=""

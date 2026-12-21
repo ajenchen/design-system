@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { Control, LiveFrame } from './LiveFrame'
 import { recordedFrame } from './recorded'
-import { useWarmup } from './warmup'
+import { useWarmup, startFor, type Starts } from './warmup'
 import { useViewport } from './viewport'
 import { useCanvasMode, type Visit } from './inspect'
 import { pathTo, type Flow } from './replay'
@@ -33,7 +33,7 @@ import { scene, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
-  warmup?: readonly string[]
+  warmup?: Starts | readonly string[]
   graph: Flow
   storyId: string
   status?: string
@@ -137,8 +137,12 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     setPeek(undefined)
     setPinned(undefined)
     if (interactive && visit) save(visit)
-    // An advanced preview cannot go backwards or cross to a sibling branch.
-    const plan = warm && pathTo(graph, next.id).includes(warm.id) ? warm.plan : undefined
+    const [first] = warm
+    let plan: Visit['plan']
+    if (warmup && 'roots' in warmup && !inspect) {
+      const start = startFor(graph, warmup.roots, next.id)
+      plan = warm.find((v) => v.id === start)?.plan ?? first?.plan ?? { start, key: 0, direct: true }
+    } else if (first && pathTo(graph, next.id).includes(first.id)) plan = first.plan
     show({ ...next, plan })
     setInteractive(false)
     expand(!next.point)
@@ -195,7 +199,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     graph,
     data && width && !inspect && !visit && !problem ? warmup : undefined,
   )
-  const front = saved ?? visit ?? warm
+  const frames = saved ? [saved] : visit ? [visit] : warm
   useLayoutEffect(() => {
     if (inspect || !visit) return
     // Keep an interactive visit alive across Dev Mode and layout changes.
@@ -280,7 +284,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
       className="uf-app"
       ref={root}
       lang="zh-Hant"
-      data-uf-warmup={warmup?.includes(graph.start)}
+      data-uf-warmup={warmup && ('roots' in warmup || warmup.includes(graph.start))}
       data-inspect={inspect}
       data-focus={expanded}
     >
@@ -647,23 +651,24 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
         )}
       </div>
       {inspect && !expanded && <div ref={lens} className="uf-lens" hidden aria-hidden="true" />}
-      {front && data && (
-        <LiveFrame
-          key={front.plan?.key ?? 'direct'}
-          visit={front}
-          warming={!visit}
-          discard={() => discard(undefined)}
-          storyId={storyId}
-          data={data}
-          title={graph.nodes[front.id].title}
-          inspect={inspect}
-          interactive={!!saved || interactive}
-          expanded={!saved && expanded}
-          paused={!!saved || !visit}
-          close={close}
-          expand={expand}
-        />
-      )}
+      {data &&
+        frames.map((front) => (
+          <LiveFrame
+            key={front.plan?.key ?? 'direct'}
+            visit={front}
+            warming={!visit}
+            discard={() => discard(front)}
+            storyId={storyId}
+            data={data}
+            title={graph.nodes[front.id].title}
+            inspect={inspect}
+            interactive={!!saved || interactive}
+            expanded={!saved && expanded}
+            paused={!!saved || !visit}
+            close={close}
+            expand={expand}
+          />
+        ))}
       {saved && visit && data && (
         <LiveFrame
           visit={visit}
