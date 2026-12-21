@@ -117,7 +117,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
   const apps = new WeakMap<AbortSignal, Promise<ComponentType>>()
   const frame = typeof window === 'undefined' ? null : window.frameElement
   const destination =
-    typeof window !== 'undefined' && window === window.top
+    typeof window !== 'undefined' && (window === window.top || frame?.id === 'storybook-preview-iframe')
       ? new URLSearchParams(location.search).get('uf')
       : null
   const standalone = destination === 'play' || destination === 'replay'
@@ -126,9 +126,10 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
   function retry() {
     // An opt-in shortcut may fail after mutating the app. Start the normal
     // replay in a clean document once, with no duplicate history entry.
-    const url = new URL(location.href)
+    const owner = frame?.id === 'storybook-preview-iframe' ? window.parent : window
+    const url = new URL(owner.location.href)
     url.searchParams.set('uf', 'replay')
-    location.replace(url.href)
+    owner.location.replace(url.href)
   }
   return {
     name: graph.title,
@@ -144,6 +145,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
       async ({ args, id, abortSignal, globals, parameters }) => {
         // Read the story's actual graph before it has any generated assets.
         // The build probe never mounts the canvas or starts speculative replays.
+        if (args.node === 'overview' && standalone) document.getElementById('uf-launch')?.remove()
         if (args.node === 'overview' && (window as Window & { __ufReadGraph?: boolean }).__ufReadGraph)
           return { definition: JSON.stringify({ id, graph }) }
         if (args.node !== 'overview') {

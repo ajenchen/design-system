@@ -16,14 +16,24 @@ export type Point = { x: number; y: number; deep: boolean }
 export type Visit = {
   id: string
   area: HTMLImageElement
-  point?: Point
+  point: Point
   hoverSource?: { text: string; x: number; y: number }
-  origin?: HTMLElement
+  origin: HTMLElement
 }
 
 export const exitPreview = 'ui-flow:exit'
-export function exitShortcut(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || !e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return false
+function exitShortcut(e: KeyboardEvent) {
+  // Programmatic Escape may be a step of the product's replay.
+  if (
+    !e.isTrusted ||
+    e.key !== 'Escape' ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.altKey ||
+    e.isComposing ||
+    e.defaultPrevented
+  )
+    return false
   e.preventDefault()
   e.stopImmediatePropagation()
   return !e.repeat
@@ -91,7 +101,11 @@ export function signalReady(id: string) {
 }
 
 export const actions = new WeakMap<Element, () => void>()
-export function useCanvasMode(root: React.RefObject<HTMLElement | null>, open: (visit: Visit) => void) {
+export function useCanvasMode(
+  root: React.RefObject<HTMLElement | null>,
+  open: (visit: Visit) => void,
+  close: () => void,
+) {
   const bus = addons.getChannel()
   const [mode, set] = useState<Mode>(() => bus.last(toggle)?.[0] ?? 'off')
   useLayoutEffect(() => {
@@ -100,37 +114,52 @@ export function useCanvasMode(root: React.RefObject<HTMLElement | null>, open: (
       bus.off(toggle, set)
     }
   }, [bus])
-  // The host inspector guards clicks at document capture. Keep canvas navigation local.
+  // The preview inspector listens on document. Handle the canvas first,
+  // after the gesture guard has suppressed clicks at the end of a drag.
   useLayoutEffect(() => {
-    if (mode === 'off') return
     const scope = new AbortController()
+    const options = { capture: true, signal: scope.signal }
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && root.current?.querySelector('.uf-stage') && exitShortcut(e)) close()
+      },
+      options,
+    )
     const capture = (e: Event) => {
       const el = e.target
       if (!(el instanceof Element) || !root.current?.contains(el)) return
+      const picking = e.type === 'click' && el.closest<HTMLElement>('.uf-open')
+      if (!picking && mode === 'off') return
       e.stopPropagation()
+      // Leave native activation, modifier clicks and middle clicks intact.
+      if (el.closest('a.uf-play[href]')) return
       if (e.type === 'auxclick') e.preventDefault()
-      if (e.type !== 'click' || !(e instanceof MouseEvent)) return
+      if (e.type !== 'click' || !(e instanceof MouseEvent) || e.defaultPrevented) return
       e.preventDefault()
+      if (picking) {
+        const area = picking.querySelector('img')
+        const id = picking.closest<HTMLElement>('[data-step]')?.dataset.step
+        if (!area || !id || picking.matches(':disabled')) return
+        // Freeze the normalized position before opening the inspector panel.
+        // The new panel can resize the canvas and move the original target.
+        const box = area.getBoundingClientRect()
+        if (!box.width || !box.height) return
+        const point = {
+          x: e.detail ? (e.clientX - box.left) / box.width : 0.5,
+          y: e.detail ? (e.clientY - box.top) / box.height : 0.5,
+          deep: e.ctrlKey || e.metaKey || e.detail > 1 || bus.last(event('pick-mode'))?.[0] === 'dom',
+        }
+        if (mode === 'off') bus.emit(toggle, 'live')
+        open({ id, area, point, origin: picking })
+        return
+      }
       const action = el.closest('button')
       if (action) {
         if (!action.disabled) actions.get(action)?.()
         return
       }
-      const link = el.closest<HTMLElement>('.uf-open')
-      const area = link?.querySelector('img')
-      const id = link?.closest<HTMLElement>('[data-step]')?.dataset.step
-      if (!area || !id || !link) return
-      const box = area.getBoundingClientRect()
-      const point =
-        el === area && e.detail > 0
-          ? {
-              x: (e.clientX - box.left) / box.width,
-              y: (e.clientY - box.top) / box.height,
-              // Freeze the pick policy for this click, even if replay takes longer.
-              deep: e.ctrlKey || e.metaKey || e.detail > 1 || bus.last(event('pick-mode'))?.[0] === 'dom',
-            }
-          : undefined
-      open({ id, area, point, origin: link })
+      if (el.closest('.uf-scroll')) close()
     }
     for (const name of [
       'pointerdown',
@@ -143,12 +172,9 @@ export function useCanvasMode(root: React.RefObject<HTMLElement | null>, open: (
       'dblclick',
       'auxclick',
     ])
-      window.addEventListener(name, capture, {
-        capture: true,
-        signal: scope.signal,
-      })
+      window.addEventListener(name, capture, options)
     return () => scope.abort()
-  }, [bus, mode, open, root])
+  }, [bus, mode, open, close, root])
   return mode
 }
 
@@ -198,10 +224,9 @@ export function connectFrame(
   function restoreCanvasFocus() {
     // Dialogs and replayed keyboard steps can move focus into the read-only
     // thumbnail. Wait for replay to finish, and never override a later focus
-    // change to the manager, another control or an expanded prototype.
+    // change to the manager or another control.
     if (
-      current?.point &&
-      current.origin?.isConnected &&
+      current?.origin.isConnected &&
       mode() !== 'off' &&
       document.hasFocus() &&
       document.activeElement === viewport &&
@@ -245,7 +270,7 @@ export function connectFrame(
     outline()
     status(!pending && !inner ? unavailable : '正在讀取元件規格…')
     const point = visit.point
-    if (!point || mode() === 'off') return
+    if (mode() === 'off') return
     // A genuine discrepancy leaves the screenshot on top. Subsequent picks
     // must still target what the reader sees, not the control behind it.
     if (inner) {
@@ -281,7 +306,9 @@ export function connectFrame(
       outer.emit(event('inspect'), pending ? info : { ...info, recordedOnly: true })
     })
   }
-  function pick(point?: Point) {
+  let settle = 0
+  function pick(point: Point, attempt = 0) {
+    clearTimeout(settle)
     if (!inner || !active() || mode() === 'off') return
     relay(inner, clear)
     relay(inner, toggle, 'live')
@@ -289,16 +316,37 @@ export function connectFrame(
     if (pickMode) inner.emit(event('pick-mode'), pickMode)
     try {
       if (!inner.listenerCount(event('pick-point'))) throw Error('Dev Mode unavailable')
-      if (point) {
-        inner.emit(event('pick-point'), {
-          ...point,
-          expectedName: recorded?.recorded,
-        })
-        if (recorded || !frame.contentDocument?.querySelector('[data-ds-selection]'))
-          throw Error('No selection')
-      } else {
-        outer.emit(clear)
-        if (mode() === 'pin') relay(outer, toggle, 'live')
+      inner.emit(event('pick-point'), {
+        ...point,
+        expectedName: recorded?.recorded,
+      })
+      const doc = frame.contentDocument
+      // Native smooth scrolling can outlast fonts and CSS transitions.
+      // Keep the recorded answer visible and recheck *only* mismatches.
+      // Never promote the transient layer under the pointer, or a stale pick.
+      if (recorded && doc && attempt < 3) {
+        relay(inner, clear)
+        settle = window.setTimeout(
+          () => {
+            if (current?.point === point && frame.contentDocument === doc && recorded) {
+              pick(point, attempt + 1)
+              if (!recorded && hover) compare(hover)
+            }
+          },
+          80 * (attempt + 1),
+        )
+        return
+      }
+      if (recorded || !doc) throw Error('No selection')
+      if (!doc.querySelector('[data-ds-selection]')) {
+        // A sparse story may leave part of its viewport empty. Clicking the
+        // page background should act like clicking the space around the card.
+        const hit = doc.elementFromPoint(point.x * frame.clientWidth, point.y * frame.clientHeight)
+        if (hit === doc.body || hit === doc.documentElement || hit?.id === 'storybook-root') {
+          frame.dispatchEvent(new CustomEvent(exitPreview))
+          return
+        }
+        throw Error('No selection')
       }
       done()
     } catch {
@@ -393,9 +441,9 @@ export function connectFrame(
         outer.emit(clear)
       }
     })
-    if (mode() !== 'off') {
-      if (current?.hoverSource) channel.emit(event('hover-source'), current.hoverSource)
-      pick(current?.point)
+    if (mode() !== 'off' && current) {
+      if (current.hoverSource) channel.emit(event('hover-source'), current.hoverSource)
+      pick(current.point)
       if (hover) compare(hover)
     } else done()
   }
@@ -411,6 +459,15 @@ export function connectFrame(
     }
   }
   function start() {
+    // The recorded spec and guides already work. Starting Storybook here
+    // would mount a second application on the same thread as the gesture.
+    // Recheck only while this pick is current. A reflow can cancel a
+    // gesture without emitting viewend, so don't rely on an event alone.
+    const pane = current?.area.closest<HTMLElement>('.uf-scroll')
+    if (recorded && (pane?.dataset.animating || pane?.dataset.moving)) {
+      launch = window.setTimeout(start, 80)
+      return
+    }
     launch = 0
     frame.src = url
     // Only allocate the nested browsing context when replay really starts.
@@ -471,27 +528,29 @@ export function connectFrame(
     frame,
     compare,
     sync(visit: Visit) {
-      const moved = visit.point && current?.point !== visit.point
+      const moved = current?.point !== visit.point
       if (!current || (launch && moved)) {
         // A replay competes for the same thread as the next selection.
         // Let rapid picks settle. Normal entry and legacy frames start now.
         clearTimeout(launch)
-        if (data.specs?.[id] && visit.point && mode() !== 'off') launch = window.setTimeout(start, 200)
+        if (data.specs?.[id] && mode() !== 'off') launch = window.setTimeout(start, 200)
         else start()
       }
-      const first = !current
       current = visit
       if (moved) {
         prepare(visit)
         pick(visit.point)
-      } else if (first) outer.emit(clear)
+      }
     },
     dispose() {
+      clearTimeout(settle)
       clearTimeout(launch)
       stop.abort()
       clearTimeout(timeout)
       detach()
       outer.emit(clear)
+      // A released pin leaves Dev Mode on, without the old slot's payload.
+      if (mode() === 'pin') outer.emit(toggle, 'live')
     },
   }
 }

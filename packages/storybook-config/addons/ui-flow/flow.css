@@ -46,7 +46,7 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
   line-height: 1.5;
 }
 .uf-app button,
-.uf-app a.uf-dot {
+.uf-app a.uf-play {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -70,11 +70,8 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 .uf-brand,
 .uf-toolbar nav,
 .uf-bar,
-.uf-foot,
 .uf-summary,
 .uf-frame h3,
-.uf-foot span,
-.uf-detail > div:first-child,
 .uf-summary h2 {
   display: flex;
   align-items: center;
@@ -138,16 +135,14 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   color: var(--uf-dim);
   gap: var(--stack-gap);
 }
-.uf-bar button,
-.uf-detail button {
+.uf-bar button {
   padding: var(--uf-compact) var(--uf-inset);
   border-radius: var(--radius-md);
   min-height: var(--field-height-md);
   font-size: var(--font-body-size);
   font-weight: 500;
 }
-.uf-bar button:hover,
-.uf-detail button:hover {
+.uf-bar button:hover {
   background: var(--neutral-hover);
 }
 .uf-bar button[aria-pressed='true'] {
@@ -209,10 +204,6 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   opacity: 0;
   pointer-events: none;
 }
-.uf-scroll:not([data-animating]) .uf-world[data-overview='true'] .uf-transition:hover .uf-action {
-  opacity: 1;
-  pointer-events: auto;
-}
 .uf-zoom {
   display: flex;
   align-items: center;
@@ -229,13 +220,6 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 .uf-app[data-inspect='true'] .uf-badge {
   background: var(--primary-subtle);
   color: var(--uf-blue);
-}
-.uf-foot kbd {
-  font: inherit;
-  padding-inline: var(--uf-icon-gap);
-  border: 1px solid var(--uf-rule);
-  border-radius: var(--radius-sm);
-  margin-left: var(--uf-inset);
 }
 .uf-journey {
   position: relative;
@@ -283,16 +267,32 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
     0 2px 5px #1728430e,
     0 6px 16px #1728430c;
 }
-.uf-open {
+.uf-app .uf-open {
   display: block;
   width: 100%;
   height: 100%;
+  padding: 0;
+  cursor: crosshair;
+}
+.uf-app a.uf-play {
+  gap: var(--uf-compact);
   color: var(--uf-dim);
   text-decoration: none;
-  cursor: pointer;
+  max-width: 100%;
+  height: 100%;
   -webkit-user-drag: none;
 }
+.uf-play b {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: inherit;
+}
+.uf-play:hover b {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .uf-frame h3 {
+  max-width: 62%;
   position: absolute;
   bottom: 100%;
   left: 0;
@@ -308,11 +308,9 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 /* A counter-scaled title must not cover the next link in the row. */
 .uf-world[data-overview='true'] .uf-frame h3 {
   height: 21px;
-  max-width: 48%;
+  max-width: 42.5%;
+  font-size: var(--font-caption-size);
   overflow: hidden;
-}
-.uf-world[data-overview='true'] .uf-frame h3 small {
-  display: none;
 }
 .uf-world[data-overview='true'] .uf-frame h3 span {
   display: none;
@@ -330,17 +328,6 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   color: currentColor;
   flex-shrink: 0;
 }
-.uf-frame h3 small {
-  font-size: var(--font-caption-size);
-  opacity: 0;
-}
-.uf-open:hover h3 small,
-html:not([data-uf-pointer]) .uf-open:focus h3 small {
-  opacity: 1;
-}
-.uf-scroll:is([data-moving], [data-animating]) .uf-open h3 small {
-  opacity: 0;
-}
 .uf-frame img {
   width: 100%;
   height: 100%;
@@ -353,9 +340,9 @@ html:not([data-uf-pointer]) .uf-frame:has(:focus),
 .uf-frame[data-picked='true'] {
   outline: 2px solid var(--uf-blue);
 }
-html:not([data-uf-pointer]) .uf-frame:has(:focus) h3,
-.uf-scroll:not([data-animating]) .uf-frame:hover h3,
-.uf-frame[data-picked='true'] h3 {
+html:not([data-uf-pointer]) .uf-play:focus,
+.uf-scroll:not([data-animating]) .uf-frame:hover .uf-play,
+.uf-frame[data-picked='true'] .uf-play {
   color: var(--uf-blue);
 }
 .uf-wires {
@@ -371,9 +358,15 @@ html:not([data-uf-pointer]) .uf-frame:has(:focus) h3,
   z-index: 3;
 }
 .uf-dot {
+  /* The trigger often sits directly over a small button in the product.
+     Its marker must never steal the first inspection click. */
+  pointer-events: none;
+  display: grid;
+  place-items: center;
   -webkit-user-drag: none;
-  height: 26px;
-  width: 22px;
+  height: 18px;
+  width: 18px;
+  padding: 0;
   border-radius: var(--radius-full);
 }
 .uf-dot:not(.uf-key):before {
@@ -387,7 +380,6 @@ html:not([data-uf-pointer]) .uf-frame:has(:focus) h3,
     0 0 0 3px var(--uf-color),
     0 2px 5px #15234233;
 }
-.uf-scroll:not([data-animating]) .uf-dot:hover:before,
 html:not([data-uf-pointer]) .uf-transition:has(:focus) .uf-dot:before {
   background: var(--surface);
   box-shadow:
@@ -423,65 +415,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-transition .uf-action svg {
   flex: none;
-}
-.uf-foot {
-  justify-content: space-between;
-  min-height: var(--field-height-md);
-  gap: var(--layout-space-tight);
-  padding: var(--uf-compact) var(--uf-gutter);
-  color: var(--uf-dim);
-  background: var(--surface);
-  border-top: 1px solid var(--uf-rule);
-  font-size: var(--font-caption-size);
-}
-.uf-foot span {
-  gap: var(--uf-compact);
-}
-.uf-detail[data-pinned='false'] {
-  pointer-events: none;
-}
-.uf-detail {
-  z-index: 6;
-  position: absolute;
-  right: 20px;
-  bottom: 48px;
-  width: min(344px, calc(100% - 32px));
-  background: var(--surface);
-  padding: var(--uf-inset) var(--layout-space-tight) var(--layout-space-tight);
-  border-radius: var(--uf-overlay-radius);
-  box-shadow: 0 8px 28px #0b193828;
-  border: 1px solid var(--uf-rule);
-}
-.uf-detail > div:first-child {
-  gap: var(--uf-inset);
-  font-size: var(--font-body-size);
-  line-height: 1.4;
-}
-.uf-detail button {
-  margin-left: auto;
-}
-.uf-zoomshot {
-  margin: var(--uf-inset) 0;
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  height: 102px;
-  outline: 1px solid var(--uf-rule);
-  border-radius: var(--radius-md);
-  background-repeat: no-repeat;
-  background-color: var(--uf-bg);
-}
-.uf-zoomshot i {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  outline: 2px solid var(--uf-blue);
-  border-radius: var(--radius-md);
-}
-.uf-detail p {
-  font-size: var(--font-body-size);
-  color: var(--uf-dim);
 }
 .uf-alert button {
   text-decoration: underline;
@@ -520,12 +453,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   }
   .uf-journey {
     padding-top: var(--uf-gutter);
-  }
-  .uf-foot span + span {
-    display: none;
-  }
-  .uf-foot {
-    padding-inline: var(--layout-space-loose);
   }
   .uf-transition .uf-action {
     max-width: 140px;
@@ -567,17 +494,11 @@ html:not([data-uf-pointer]) .uf-action:focus {
   .uf-toolbar nav button[aria-pressed='true']:after {
     inset-inline: 4px;
   }
-  .uf-detail {
-    right: 16px;
-  }
   .uf-summary p {
     width: 100%;
   }
   .uf-frame h3 {
     font-size: var(--font-body-size);
-  }
-  .uf-detail .uf-zoomshot {
-    height: 82px;
   }
 }
 @container uf (max-width:375px) {
@@ -611,15 +532,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   height: 25px;
   padding: var(--stack-gap) var(--uf-inset);
 }
-.uf-app .uf-detail {
-  bottom: 50px;
-}
-.uf-detail strong {
-  margin-right: var(--uf-icon-gap);
-}
-.uf-detail p {
-  line-height: 1.55;
-}
 .uf-toolbar nav {
   overflow-x: auto;
 }
@@ -628,20 +540,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   white-space: nowrap;
 }
 
-.uf-source {
-  margin: 0 0 var(--uf-inset);
-  font-size: var(--font-body-size);
-  color: var(--uf-dim);
-}
-.uf-source b {
-  color: var(--uf-ink);
-}
-@container uf (min-width:875px) {
-  .uf-detail[data-side='left'] {
-    left: 20px;
-    right: auto;
-  }
-}
 .uf-transition[data-kind='resume'] .uf-action {
   max-width: 136px;
 }
@@ -656,9 +554,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   flex-direction: column;
   min-height: 0;
   height: 100%;
-}
-.uf-app[data-focus='true'] .uf-map {
-  visibility: hidden;
 }
 .uf-app[data-inspect='true'] .uf-open img {
   cursor: crosshair;
@@ -686,7 +581,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-slot {
   position: absolute;
   overflow: clip;
-  pointer-events: auto;
+  pointer-events: none;
   background: var(--surface);
 }
 .uf-frame-border {
@@ -725,29 +620,12 @@ html:not([data-uf-pointer]) .uf-action:focus {
   outline-offset: -1px;
 }
 /* The outer, unscaled surface paints the pin when it owns the guides.
-   Retain the inner rectangles for hit testing and switching to full size. */
+   Retain the inner rectangles for hit testing and measuring distances. */
 html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 .uf-stage:has([data-uf-measures] [data-mark='selection']) [data-uf-recorded] {
   outline-style: none !important;
   box-shadow: none !important;
 }
-.uf-loading {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.76;
-}
-.uf-stage[data-expanded='true'] {
-  top: 48px;
-  overflow: auto;
-  pointer-events: auto;
-  background: var(--uf-bg);
-}
-.uf-stage[data-expanded='true'] .uf-slot {
-  outline: 1px solid var(--uf-rule);
-}
-.uf-livebar,
 .uf-progress {
   display: flex;
   align-items: center;
@@ -763,13 +641,6 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   border-top: 1px solid var(--uf-rule);
   white-space: nowrap;
 }
-.uf-livebar[data-expanded='true'] {
-  top: 0;
-  height: 48px;
-  border-top: 0;
-  border-bottom: 1px solid var(--uf-rule);
-}
-.uf-livebar button,
 .uf-progress button {
   padding: var(--uf-compact) var(--uf-inset);
   font-size: var(--font-body-size);
@@ -778,23 +649,12 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   font-weight: 550;
   border-radius: var(--radius-md);
 }
-.uf-livebar button:hover,
 .uf-progress button:hover {
   background: var(--primary-subtle);
 }
-.uf-livebar strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 550;
-}
-.uf-livebar span {
-  margin-right: auto;
-  font-size: var(--font-caption-size);
-  color: var(--uf-dim);
-}
 .uf-progress {
   box-shadow: 0 4px 18px #1224441c;
-  bottom: 55px;
+  bottom: var(--uf-gutter);
   border-radius: var(--uf-overlay-radius);
   left: 50%;
   right: auto;
@@ -806,67 +666,14 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   border: 1px solid var(--uf-rule);
   font-size: var(--font-body-size);
 }
-.uf-app[data-inspect='true'] .uf-toolbar,
-.uf-app[data-inspect='true'] .uf-foot {
+.uf-app[data-inspect='true'] .uf-toolbar {
   position: relative;
   z-index: 4;
 }
 @container uf (max-width:640px) {
-  .uf-livebar {
-    padding: 0 var(--uf-compact);
-    gap: var(--uf-icon-gap);
-    justify-content: space-between;
-  }
-  .uf-livebar button {
-    padding: var(--uf-icon-gap);
-    font-size: var(--font-caption-size);
-  }
-  .uf-livebar strong,
-  .uf-livebar span {
-    display: none;
-  }
   .uf-progress {
     width: max-content;
     gap: var(--uf-icon-gap);
-  }
-}
-
-.uf-lens {
-  position: absolute;
-  bottom: 58px;
-  right: 18px;
-  width: 224px;
-  height: 128px;
-  z-index: 7;
-  pointer-events: none;
-  background-color: var(--surface);
-  background-repeat: no-repeat;
-  border: 3px solid white;
-  border-radius: var(--uf-overlay-radius);
-  box-shadow:
-    0 0 0 1px #20242e23,
-    0 6px 24px #20242e25;
-}
-.uf-lens[data-side='left'] {
-  left: 18px;
-  right: auto;
-}
-.uf-lens::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  transform: translate(-50%, -50%);
-  outline: 2px solid var(--uf-blue);
-  border: 1px solid white;
-  border-radius: var(--radius-full);
-  box-shadow: 0 0 0 3px white;
-}
-@container uf (max-width:540px) {
-  .uf-lens {
-    display: none;
   }
 }
 

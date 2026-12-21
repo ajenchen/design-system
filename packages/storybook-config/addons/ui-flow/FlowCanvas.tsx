@@ -7,31 +7,16 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent as PE,
 } from 'react'
-import {
-  ExternalLink,
-  Crosshair,
-  Workflow,
-  Minus,
-  Plus,
-  Scan,
-  Undo2,
-  MousePointer2,
-  X,
-  ArrowRight,
-  ArrowDown,
-  ArrowUp,
-  Hand,
-} from 'lucide-react'
+import { Play, Workflow, Minus, Plus, Scan, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
 import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
-import { storyUrl } from './storyUrl'
+import { playUrl } from './storyUrl'
 import { useViewport } from './viewport'
 import { useCanvasMode, type Visit } from './inspect'
 import type { Flow } from './replay'
-import { scene, validMap, type MapData } from './scene'
+import { hasReturnPaths, scene, validMap, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
@@ -62,7 +47,7 @@ type Wire = ReturnType<typeof scene>['lines'][number]
 
 function external(story: string, node: string, image?: string) {
   return {
-    href: storyUrl(location.href, story, node, true, image),
+    href: playUrl(location.href, story, node, image),
     target: '_blank',
     rel: 'noopener noreferrer',
   }
@@ -75,7 +60,7 @@ const style = (left: number, top: number, width?: number, height?: number): CSSP
 })
 
 // Re-render only the zoom controls when the viewport scale changes.
-function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; quiet: () => void }) {
+function ZoomButtons({ view }: { view: ReturnType<typeof useViewport> }) {
   const output = useRef<HTMLSpanElement>(null)
   const [limits, setLimits] = useState({ min: true, max: false })
   useImperativeHandle(
@@ -94,7 +79,6 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
         aria-label="縮小"
         disabled={limits.min}
         onClick={() => {
-          quiet()
           view.zoom(0.8)
         }}
       >
@@ -105,7 +89,6 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
         className="uf-pct"
         aria-label="原尺寸"
         onClick={() => {
-          quiet()
           view.original()
         }}
       >
@@ -116,7 +99,6 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
         aria-label="放大"
         disabled={limits.max}
         onClick={() => {
-          quiet()
           view.zoom(1.25)
         }}
       >
@@ -129,49 +111,17 @@ function ZoomButtons({ view, quiet }: { view: ReturnType<typeof useViewport>; qu
 export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Props) {
   useFlowFocus()
   const root = useRef<HTMLElement>(null)
-  const lens = useRef<HTMLDivElement>(null)
   const [visit, show] = useState<Visit>()
-  const [expanded, expand] = useState(false)
-  function hideLens() {
-    if (lens.current && !lens.current.hidden) lens.current.hidden = true
-  }
-  function magnify(e: PE<HTMLImageElement>) {
-    const el = lens.current
-    const pic = e.currentTarget
-    if (
-      !el ||
-      !data ||
-      !inspect ||
-      scroll.current?.dataset.animating ||
-      visit?.area === e.currentTarget ||
-      e.pointerType !== 'mouse' ||
-      e.buttons ||
-      ratio.current > 0.74
-    )
-      return
-    const r = pic.getBoundingClientRect()
-    const x = ((e.clientX - r.left) * data.width) / r.width
-    const y = ((e.clientY - r.top) * data.height) / r.height
-    el.style.backgroundImage = 'url("' + (pic.dataset.full || pic.src) + '")'
-    el.style.backgroundSize = data.width + 'px ' + data.height + 'px'
-    el.style.backgroundPosition =
-      'calc(50% - ' + (x - data.width / 2) + 'px) calc(50% - ' + (y - data.height / 2) + 'px)'
-    el.dataset.side = e.clientX > width / 2 ? 'left' : 'right'
-    el.hidden = false
-  }
   function open(next: Visit) {
-    hideLens()
     // Touch and a pointer already over the image can skip pointerenter.
     // Start the same verified request before committing the replay surface.
-    if (inspect && next.point && data) void recordedFrame(storyId, next.id, data)
-    setPeek(undefined)
-    setPinned(undefined)
+    if (data) void recordedFrame(storyId, next.id, data)
     setPicked('')
     const task = next.area.closest<HTMLElement>('[data-task]')?.dataset.task
     if (task) setActive(task)
     // shots.mjs hovers the last declared target before measuring the frame.
     let hoverSource: Visit['hoverSource']
-    if (inspect && data) {
+    if (data) {
       for (const edge of data.edges) {
         if (edge.from !== next.id) continue
         const text = triggerFor(edge)?.hoverText
@@ -183,16 +133,12 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
           }
       }
     }
-    if (!next.point && visit?.area === next.area && visit.point) show(visit)
-    else show({ ...next, hoverSource })
-    expand(!next.point)
+    show({ ...next, hoverSource })
   }
-  const focusAfterClose = useRef<Visit | undefined>(undefined)
   const close = useCallback(() => {
-    focusAfterClose.current = visit
     show(undefined)
-    expand(false)
-  }, [visit])
+    setPicked('')
+  }, [])
   const tasks = useMemo(() => graph.journeys.filter((j) => !j.branchOf), [graph])
   const [active, setActive] = useState(tasks[0].id)
   const [data, setData] = useState<MapData>()
@@ -202,37 +148,20 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   const [whole, setWhole] = useState(true)
   const [problem, setProblem] = useState('')
   const [returns, setReturns] = useState(false)
-  const [pinned, setPinned] = useState<Wire>()
-  const [peek, setPeek] = useState<Wire>()
   const [picked, setPicked] = useState('')
-  function quiet() {
-    hideLens()
-    if (peek) setPeek(undefined)
-    if (pinned) setPinned(undefined)
-  }
-  const view = useViewport(active, quiet)
-  const { world, scroll, width, ratio } = view
-  // The nested prototype can request exit outside a React event. Wait for
-  // React to remove inert and for the host iframe to unmount before focusing.
-  useLayoutEffect(() => {
-    const from = focusAfterClose.current
-    if (expanded || !from) return
-    focusAfterClose.current = undefined
-    const origin = from.origin?.isConnected ? from.origin : from.area.closest('a')
-    const target = origin?.isConnected ? origin : scroll.current
-    target?.focus({ preventScroll: true })
-  }, [expanded, visit, scroll])
-  const mode = useCanvasMode(root, open)
+  const view = useViewport(active)
+  const { world, scroll, width } = view
+  const mode = useCanvasMode(root, open, close)
   const inspect = mode !== 'off'
   useLayoutEffect(() => {
-    if (!inspect || expanded) return
+    if (!inspect) return
     const frame = visit?.area.closest<HTMLElement>('[data-step]')
     if (!frame) return
     frame.dataset.inspected = 'true'
     return () => {
       delete frame.dataset.inspected
     }
-  }, [visit, inspect, expanded])
+  }, [visit, inspect])
   useLayoutEffect(() => {
     if (!inspect && visit) close()
   }, [inspect, visit, close])
@@ -290,7 +219,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
         setProblem('')
       } else {
         showFallback(true)
-        setProblem('連線資料無法使用，仍可點選畫面。')
+        setProblem('連線資料無法使用，仍可點標題開啟原型。')
       }
     })
     return () => {
@@ -300,38 +229,30 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   }, [prefix, initialMap, graph, attempt])
   function retryAssets() {
     if (visit) close()
-    quiet()
     setProblem('')
     retry((n) => n + 1)
   }
   function all() {
     if (visit) close()
-    quiet()
     setPicked('')
     view.all()
     setWhole(true)
   }
   function go(id: string, step?: string) {
-    setPeek(undefined)
-    setPinned(undefined)
     if (
       visit &&
-      !expanded &&
       (!step || step !== visit.id || visit.area.closest<HTMLElement>('[data-task]')?.dataset.task !== id)
     )
       close()
     setWhole(false)
     setActive(id)
     setPicked(step ? id + '/' + step : '')
-    hideLens()
     const pane = scroll.current!
     const section = pane.querySelector<HTMLElement>('[data-task="' + id + '"]')!
     const frame = step ? section.querySelector<HTMLElement>('[data-step="' + step + '"]') : null
     view.jump(section, frame)
   }
   function onScroll() {
-    hideLens()
-    setPeek(undefined)
     const el = scroll.current!
     setWhole(view.isAll())
     clearTimeout(scrollTimer.current)
@@ -374,29 +295,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
     pane.addEventListener('uf-viewend', onScroll)
     return () => pane.removeEventListener('uf-viewend', onScroll)
   })
-  const [side, setSide] = useState<'left' | 'right'>('right')
-  function preview(line: Wire, clientX: number) {
-    const pane = scroll.current!
-    if (pane.dataset.animating || pane.dataset.moving) return
-    const box = pane.getBoundingClientRect()
-    setSide(clientX > box.left + box.width / 2 ? 'left' : 'right')
-    setPeek(line)
-  }
-  function follow(id: string, line: Wire) {
-    go(id, line.edge.to)
-    setPinned(line)
-    setPeek(line)
-  }
-  const detail = peek ?? pinned
-  const loupe = detail && data && !detail.edge.key ? detail.edge : null
   return (
-    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect} data-focus={expanded}>
-      <div
-        className="uf-map"
-        ref={(el) => {
-          if (el) el.inert = expanded
-        }}
-      >
+    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect}>
+      <div className="uf-map">
         <header className="uf-toolbar">
           <div className="uf-brand">
             <Workflow size={20} aria-hidden />
@@ -419,25 +320,24 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
             ))}
           </nav>
           <div className="uf-bar">
-            <Control
-              title="顯示取消和返回路徑"
-              aria-pressed={returns}
-              onClick={() => {
-                setPeek(undefined)
-                setPinned(undefined)
-                setReturns(!returns)
-              }}
-            >
-              <Undo2 size={16} />
-              返回線
-            </Control>
-            <span className="uf-separate" />
-            <ZoomButtons view={view} quiet={quiet} />
+            {hasReturnPaths(graph) && (
+              <>
+                <Control
+                  title="顯示取消和返回路徑"
+                  aria-pressed={returns}
+                  onClick={() => setReturns(!returns)}
+                >
+                  <Undo2 size={16} />
+                  返回線
+                </Control>
+                <span className="uf-separate" />
+              </>
+            )}
+            <ZoomButtons view={view} />
             <Control
               aria-label="適合視窗"
               title="將目前流程放入視窗（1）"
               onClick={() => {
-                quiet()
                 view.fit()
               }}
             >
@@ -459,11 +359,10 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
           aria-label="功能流程畫布"
           onScroll={onScroll}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              setPeek(undefined)
-              setPinned(undefined)
-              setPicked('')
-            }
+            if (e.key === 'Escape') setPicked('')
+          }}
+          onClick={(e) => {
+            if (!(e.target as Element).closest('button, a')) setPicked('')
           }}
         >
           <div className="uf-extent">
@@ -515,55 +414,37 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                               data-picked={picked === t.id + '/' + f.id}
                               style={style(f.x, f.y, w, h)}
                             >
-                              <a
-                                className="uf-open"
-                                {...(inspect
-                                  ? { role: 'button', tabIndex: 0 }
-                                  : external(storyId, f.id, data?.images?.[f.id]))}
-                                onKeyDown={
-                                  inspect
-                                    ? (event) => {
-                                        if (event.key !== 'Enter') return
-                                        event.preventDefault()
-                                        if (!event.repeat) event.currentTarget.click()
-                                      }
-                                    : undefined
-                                }
-                                onKeyUp={
-                                  inspect
-                                    ? (event) => {
-                                        if (
-                                          event.key === ' ' &&
-                                          document.activeElement === event.currentTarget
-                                        ) {
-                                          event.preventDefault()
-                                          event.currentTarget.click()
-                                        }
-                                      }
-                                    : undefined
-                                }
-                                aria-label={state.title + (inspect ? '，放大檢閱' : '，在新分頁開啟原型')}
-                                title={state.detail}
-                              >
-                                <h3>
+                              <h3>
+                                <a
+                                  className="uf-play"
+                                  {...external(storyId, f.id, data?.images?.[f.id])}
+                                  draggable={false}
+                                  aria-label={state.title + '，在新分頁開啟原型'}
+                                  title={state.title + ' · 在新分頁開啟原型'}
+                                >
                                   <span>{f.number}</span>
-                                  {state.title}
-                                  {inspect ? <Crosshair size={14} /> : <ExternalLink size={13} aria-hidden />}
-                                  <small>{inspect ? '放大檢閱' : '開新分頁'}</small>
-                                </h3>
+                                  <Play size={13} fill="currentColor" aria-hidden />
+                                  <b>{state.title}</b>
+                                </a>
+                              </h3>
+                              <button
+                                className="uf-open"
+                                type="button"
+                                disabled={!data && !fallback}
+                                aria-label={'檢閱規格，' + state.title}
+                                aria-description={state.detail}
+                              >
                                 {(data || fallback) && (
                                   <img
                                     onPointerEnter={(e) => {
                                       if (
-                                        inspect &&
+                                        data &&
                                         !scroll.current?.dataset.animating &&
                                         !e.buttons &&
                                         e.pointerType === 'mouse'
                                       )
                                         void recordedFrame(storyId, f.id, layout)
                                     }}
-                                    onPointerMove={magnify}
-                                    onPointerLeave={hideLens}
                                     key={attempt}
                                     data-full={full}
                                     width={layout.width}
@@ -590,7 +471,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                                     }}
                                   />
                                 )}
-                              </a>
+                              </button>
                             </article>
                           )
                         })}
@@ -639,26 +520,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                                 stroke={'var(--uf-' + l.kind + ')'}
                                 vectorEffect="non-scaling-stroke"
                                 strokeDasharray={l.kind === 'return' ? '5 4' : undefined}
-                                strokeWidth={detail?.edge === l.edge ? 3.5 : 2.2}
+                                strokeWidth={2.2}
                                 markerEnd={'url(#' + tag + l.kind + ')'}
                                 data-label={l.edge.action}
-                                style={{
-                                  pointerEvents: 'stroke',
-                                  cursor: 'pointer',
-                                }}
-                                onMouseEnter={(event) => preview(l, event.clientX)}
-                                onMouseLeave={() =>
-                                  setPeek((prev) => (prev?.edge === l.edge ? undefined : prev))
-                                }
-                                onClick={(event) => {
-                                  // The wire is drawn over the recorded screen. That portion
-                                  // shares the same entry action as the rest of the screen.
-                                  const screen = document
-                                    .elementsFromPoint(event.clientX, event.clientY)
-                                    .find((el) => el instanceof HTMLImageElement && el.closest('.uf-frame'))
-                                  if (screen) screen.closest('a')?.click()
-                                  else follow(t.id, l)
-                                }}
                                 data-wire={l.edge.from + '-' + l.edge.to}
                               />
                             </g>
@@ -668,12 +532,6 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                           const e = l.edge
                           const shared =
                             g.lines.findIndex((other) => other.sx === l.sx && other.sy === l.sy) !== i
-                          const props = {
-                            onMouseEnter: (event: { clientX: number }) => preview(l, event.clientX),
-                            onMouseLeave: () => setPeek((prev) => (prev?.edge === e ? undefined : prev)),
-                            onFocus: () => setPeek(l),
-                            onBlur: () => setPeek(undefined),
-                          }
                           const title =
                             graph.nodes[e.from].title +
                             '，' +
@@ -693,39 +551,24 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                                 } as CSSProperties
                               }
                             >
-                              {!shared &&
-                                !inspect &&
-                                (e.key ? (
-                                  <Control
-                                    className="uf-dot uf-key"
-                                    type="button"
-                                    aria-label={'觸發位置，' + title}
-                                    style={style(l.sx, l.sy)}
-                                    data-source={e.from + '-' + e.to}
-                                    {...props}
-                                    onClick={() => follow(t.id, l)}
-                                  >
-                                    Esc
-                                  </Control>
-                                ) : (
-                                  <a
-                                    className="uf-dot"
-                                    aria-label={'觸發位置，' + title + '，在新分頁開啟起點原型'}
-                                    style={style(l.sx, l.sy)}
-                                    data-uf-from={e.from}
-                                    data-source={e.from + '-' + e.to}
-                                    {...props}
-                                    {...external(storyId, e.from, data?.images?.[e.from])}
-                                  />
-                                ))}
+                              {!shared && !inspect && (
+                                <span
+                                  className={'uf-dot' + (e.key ? ' uf-key' : '')}
+                                  aria-hidden="true"
+                                  style={style(l.sx, l.sy)}
+                                  data-source={e.from + '-' + e.to}
+                                  data-uf-from={e.from}
+                                >
+                                  {e.key ? source(e) : null}
+                                </span>
+                              )}
                               <Control
                                 type="button"
                                 className="uf-action"
-                                onClick={() => follow(t.id, l)}
+                                onClick={() => go(t.id, e.to)}
                                 aria-label={title}
                                 style={style(l.lx, l.ly)}
                                 data-route={e.from + '-' + e.to}
-                                {...props}
                               >
                                 {e.action}
                                 {narrow ? (
@@ -748,65 +591,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
             </div>
           </div>
         </div>
-        <footer className="uf-foot">
-          <span>
-            {inspect ? <Crosshair size={15} /> : <MousePointer2 size={15} />}
-            {inspect
-              ? '點選後移到另一元件量距，點標題放大檢閱'
-              : '點畫面在新分頁開啟原型，開 Dev Mode 查規格'}
-          </span>
-          <span>
-            <Hand size={14} /> 拖曳或滾輪平移
-            <kbd>Ctrl / ⌘</kbd> + 滾輪依游標縮放
-          </span>
-        </footer>
-        {detail && data && (
-          <aside
-            className="uf-detail"
-            role="status"
-            data-side={peek ? side : detail.sx > width * 0.42 ? 'left' : 'right'}
-            data-pinned={!!pinned}
-          >
-            <div>
-              <strong>{detail.edge.action}</strong>
-              <ArrowRight size={14} />
-              {graph.nodes[detail.edge.to].title}
-              <Control
-                type="button"
-                aria-label="關閉操作說明"
-                onClick={() => {
-                  setPinned(undefined)
-                  setPeek(undefined)
-                }}
-              >
-                <X size={16} />
-              </Control>
-            </div>
-            <div className="uf-source">
-              {graph.nodes[detail.edge.from].title} · <b>{source(detail.edge)}</b>
-            </div>
-            {loupe && (
-              <div
-                className="uf-zoomshot"
-                style={{
-                  backgroundImage: 'url("' + img(loupe.from) + '")',
-                  backgroundSize: data.width + 'px ' + data.height + 'px',
-                  backgroundPosition:
-                    'calc(50% - ' +
-                    (loupe.x! + loupe.width! / 2 - data.width / 2) +
-                    'px) calc(50% - ' +
-                    (loupe.y! + loupe.height! / 2 - data.height / 2) +
-                    'px)',
-                }}
-              >
-                <i style={{ width: loupe.width! + 6, height: loupe.height! + 6 }} />
-              </div>
-            )}
-            <p>{graph.nodes[detail.edge.to].detail}</p>
-          </aside>
-        )}
       </div>
-      {inspect && !expanded && <div ref={lens} className="uf-lens" hidden aria-hidden="true" />}
       {inspect && visit && (
         <LiveFrame
           key={visit.id}
@@ -814,9 +599,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
           storyId={storyId}
           data={layout}
           title={graph.nodes[visit.id].title}
-          expanded={expanded}
           close={close}
-          expand={expand}
         />
       )}
     </main>

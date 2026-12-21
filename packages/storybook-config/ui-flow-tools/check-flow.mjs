@@ -127,11 +127,11 @@ export function checkFlow(graph) {
 
   const lines = ['flowchart LR']
   const edges = new Set()
-  function edge(from, to, action, arrow) {
+  function edge(from, to, action, arrow, visible = true) {
     const key = [from, to, action.trim()].join('/')
     requireThat(!edges.has(key), `操作重複「${from} → ${to}，${action}」`)
     edges.add(key)
-    lines.push(`  ${ids.get(from)} ${arrow}|"${label(action)}"| ${ids.get(to)}`)
+    if (visible) lines.push(`  ${ids.get(from)} ${arrow}|"${label(action)}"| ${ids.get(to)}`)
   }
   for (const [key, id] of ids) lines.push(`  ${id}["${label(nodes[key].title)}"]`)
   for (const key of ids.keys()) {
@@ -141,8 +141,9 @@ export function checkFlow(graph) {
   for (const [i, link] of links.entries()) {
     requireThat(record(link) && exists(link.from) && exists(link.to) && text(link.action),
       `links[${i}] 需要有效的 from、to 與 action`)
-    edge(link.from, link.to, link.action, '-.->')
     checkTrigger(link.trigger, `links[${i}]`)
+    // Keep the same optional keyboard paths as the canvas while validating every link.
+    edge(link.from, link.to, link.action, '-.->', !link.trigger.key || nodes[link.from].keyboardDemo === true)
   }
   checkScenes(graph)
   return lines.join('\n')

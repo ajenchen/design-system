@@ -8,3 +8,14 @@ export function storyUrl(base: string, story: string, node: string, standalone =
   if (standalone && image && /^[a-f0-9]{64}$/.test(image)) url.searchParams.set('v', image)
   return url.href
 }
+
+/** Open the owning Storybook with its toolbar, even from a composed or nested preview. */
+export function playUrl(base: string, story: string, node: string, image?: string) {
+  const url = new URL('./', base)
+  url.searchParams.set('path', '/story/' + story)
+  url.searchParams.set('args', 'node:' + node)
+  url.searchParams.set('uf', 'play')
+  url.searchParams.set('panel', 'false')
+  if (image && /^[a-f0-9]{64}$/.test(image)) url.searchParams.set('v', image)
+  return url.href
+}

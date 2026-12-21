@@ -659,12 +659,26 @@ try {
     },
     { hasTouch: true },
   )
+  await test('點連線標示只沿線移動，不開啟原型', async ({ page, button }) => {
+    if (Object.keys(graph.nodes).length < 2) return
+    await button('適合視窗').click()
+    if (await page.locator('.uf-world[data-overview=true]').count()) await button('原尺寸').click()
+    const action = page.locator('button.uf-action').first()
+    const route = await action.getAttribute('data-route')
+    const task = action.locator('xpath=ancestor::section[@data-task]')
+    await action.click()
+    const destination = task.locator('[data-picked=true]')
+    await destination.waitFor()
+    assert.ok(route.endsWith('-' + (await destination.getAttribute('data-step'))))
+    assert.equal(await page.locator('.uf-stage,.uf-detail,.uf-zoomshot').count(), 0)
+    assert.equal(await page.locator('.uf-app').getAttribute('data-inspect'), 'false')
+  })
   for (const touch of [false, true]) {
     await test(
-      (touch ? '輕觸畫面' : '點擊觸發位置') + '只開原型分頁，返回保留視野',
-      async ({ page, image, box }) => {
+      (touch ? '輕觸' : '點擊') + '標題只開一個 Storybook 分頁，返回保留視野',
+      async ({ page, box }) => {
         const context = page.context()
-        // The listener must be installed on the new document before it receives input.
+        // Catch input leaking through the opening click into the product.
         await context.addInitScript(() => {
           window.prototypeEvents = []
           for (const type of ['pointerdown', 'pointerup', 'click']) {
@@ -677,19 +691,18 @@ try {
             )
           }
         })
-        const dot = page.locator('.uf-dot[data-uf-from="' + graph.start + '"]').first()
-        const source = !touch && (await dot.count())
-        if (source) await dot.scrollIntoViewIfNeeded()
+        const title = page.locator('[data-step="' + graph.start + '"] a.uf-play').first()
+        await title.scrollIntoViewIfNeeded()
         const a = await box()
-        const activate = async () => {
-          if (source) return dot.click()
-          const { x, y } = await onImage(image)
-          return touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)
-        }
-        const [child] = await Promise.all([context.waitForEvent('page', { timeout: 6000 }), activate()])
+        const [child] = await Promise.all([
+          context.waitForEvent('page', { timeout: 6000 }),
+          touch ? title.tap() : title.click(),
+        ])
         try {
-          await waitForStory(child, '[data-flow-ready="' + graph.start + '"]', 24000)
+          const frame = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
+          await waitForStory(frame, '[data-flow-ready="' + graph.start + '"]', 24000)
           assert.deepEqual(await child.evaluate(() => window.prototypeEvents), [])
+          assert.deepEqual(await frame.evaluate(() => window.prototypeEvents), [])
           assert(await child.evaluate(() => window.opener === null))
           assert.equal(await page.locator('.uf-stage').count(), 0, '畫布不應同時播放原型')
         } finally {

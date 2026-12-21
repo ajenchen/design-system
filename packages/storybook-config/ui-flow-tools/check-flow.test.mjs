@@ -23,7 +23,7 @@ const sample = {
     { id: 'edit-1', title: '修改', goal: '調整內容', path: ['list', 'item', 'edit'] },
   ],
   links: [
-    { from: 'edit', to: 'item', action: '取消', trigger: { key: 'Escape' } },
+    { from: 'edit', to: 'item', action: '取消', trigger: button('取消') },
     { from: 'edit', to: 'item', action: '儲存', trigger: button('儲存') },
   ],
 }
@@ -82,6 +82,15 @@ test('其他主線已畫出共用前段時，可從分支點開始；匯出仍�
   assert.equal(diagram.match(/-->/g).length, 3)
   assert.equal(diagram.match(/-\.->/g).length, 3)
   assert.match(diagram, /n2 -\.->\|"重試"\| n3/)
+})
+
+test('匯出只列出可點擊的回跳，來源畫面要求鍵盤示範才列出按鍵', () => {
+  const graph = structuredClone(sample)
+  graph.links[0].trigger = { key: 'Escape' }
+  assert.doesNotMatch(checkFlow(graph), /取消/)
+  assert.match(checkFlow(graph), /儲存/)
+  graph.nodes.edit.keyboardDemo = true
+  assert.match(checkFlow(graph), /取消/)
 })
 
 test('按鍵也可以觸發前進到下一個畫面', () => {

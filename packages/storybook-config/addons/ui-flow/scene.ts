@@ -100,6 +100,31 @@ type Line = {
   dst: Frame
 }
 
+// Only optional links depend on the keyboard demo. A declared primary
+// transition is part of the path required to reach its destination.
+function routes(graph: Flow, task: Journey) {
+  const keys = task.path.slice(Math.max(0, task.path.indexOf(task.displayFrom ?? graph.start)))
+  const branches = graph.journeys
+    .filter((j) => j.branchOf === task.id)
+    .map((j) => j.path.slice(j.path.findIndex((id, i) => task.path[i] !== id)))
+  const visible = new Set([...keys, ...branches.flat()])
+  const links = []
+  for (const link of graph.links) {
+    const { from, to, trigger } = link
+    if (!visible.has(from) || !visible.has(to)) continue
+    if (trigger?.key && graph.nodes[from].keyboardDemo !== true) continue
+    const resume = !keys.includes(from) && keys.indexOf(to) > keys.indexOf(graph.nodes[from].from ?? '')
+    links.push({ link, resume })
+  }
+  return { keys, branches, links }
+}
+
+export function hasReturnPaths(graph: Flow) {
+  return graph.journeys.some(
+    (task) => !task.branchOf && routes(graph, task).links.some(({ resume }) => !resume),
+  )
+}
+
 export function scene(
   graph: Flow,
   data: MapData,
@@ -110,7 +135,7 @@ export function scene(
 ) {
   const pad = narrow ? 19 : 42
   const gap = narrow ? 156 : 110
-  const keys = task.path.slice(Math.max(0, task.path.indexOf(task.displayFrom ?? graph.start)))
+  const { keys, branches, links } = routes(graph, task)
   const main = keys.length
   // Every wire is anchored to the same unrounded image as the live preview.
   // A fixed gap in scene space becomes a large visible miss at 400%.
@@ -133,8 +158,7 @@ export function scene(
   }
   let row = 1
   let rows = main
-  for (const j of graph.journeys.filter((j) => j.branchOf === task.id)) {
-    const tail = j.path.slice(j.path.findIndex((id, i) => task.path[i] !== id))
+  for (const tail of branches) {
     if (!tail.length) continue
     const from = graph.nodes[tail[0]].from!
     const root = frames.find((f) => f.id === from)
@@ -156,13 +180,8 @@ export function scene(
     }
     row++
   }
-  for (const e of graph.links) {
-    const src = frames.find((f) => f.id === e.from)
-    const dst = frames.find((f) => f.id === e.to)
-    if (!src || !dst) continue
-    const resume =
-      src.alternate && !dst.alternate && keys.indexOf(dst.id) > keys.indexOf(graph.nodes[src.id].from ?? '')
-    if (resume || returns) paths.push({ ...e, kind: resume ? 'resume' : 'return' })
+  for (const { link, resume } of links) {
+    if (resume || returns) paths.push({ ...link, kind: resume ? 'resume' : 'return' })
   }
   const width = Math.max(...frames.map((f) => f.x + w)) + pad
   const lines: Line[] = []
@@ -179,58 +198,37 @@ export function scene(
       lx = 0,
       ly = 0
     const start = 'M ' + sx + ' ' + sy + ' '
-    const mid = dst.x + w / 2
-    if (narrow) {
-      if (p.kind === 'go') {
-        const ty = dst.y
-        lx = mid
-        ly = dst.y - 66
-        path =
-          start +
-          'C ' +
-          sx +
-          ' ' +
-          (src.y + h + 44) +
-          ' ' +
-          mid +
-          ' ' +
-          (src.y + h - 14) +
-          ' ' +
-          mid +
-          ' ' +
-          ly +
-          ' L ' +
-          mid +
-          ' ' +
-          ty
+    if ((narrow && p.kind === 'go') || (!narrow && p.kind === 'branch')) {
+      // The entire strip above a frame belongs to its independently scaled
+      // Play link. Use the existing gutter and enter the side of the image.
+      const lane = dst.x - Math.min(pad - 1, 34)
+      const ty = dst.y + h * 0.44
+      lx = dst.x + w / 2
+      ly = dst.y - 84
+      if (dst.y > src.y + dy + 1) {
+        // Another branch already occupies the row below this source.
+        // Bypass it on the right before crossing in the destination row gap.
+        const bypass = src.x + w + 30
+        path = start + `V ${src.y + h + 32} H ${bypass} V ${ly} `
       } else {
-        const right = p.kind !== 'return',
-          rx = right ? src.x + w + 12 : src.x - 12
-        const ex = right ? dst.x + w : dst.x,
-          ey = dst.y + h * 0.58
-        lx = src.x + (right ? 0.74 : 0.26) * w
-        ly = src.y + h + 31
+        const bottom = src.y + h
         path =
           start +
-          'L ' +
-          sx +
-          ' ' +
-          (ly - 14) +
-          ' Q ' +
-          sx +
-          ' ' +
-          ly +
-          ' ' +
-          (sx + (right ? 12 : -12)) +
-          ' ' +
-          ly +
-          ' H ' +
-          rx +
-          ' V ' +
-          ey +
-          ' H ' +
-          ex
+          `V ${bottom + 4} C ${sx} ${bottom + 30} ${lx} ${bottom + 30} ${lx} ${ly - 12} ` +
+          `Q ${lx} ${ly} ${lx - 12} ${ly} `
       }
+      path += `H ${lane + 12} Q ${lane} ${ly} ${lane} ${ly + 12} V ${ty} H ${dst.x}`
+    } else if (narrow) {
+      const right = p.kind !== 'return',
+        rx = right ? src.x + w + 12 : src.x - 12
+      const ex = right ? dst.x + w : dst.x,
+        ey = dst.y + h * 0.58
+      lx = src.x + (right ? 0.74 : 0.26) * w
+      ly = src.y + h + 31
+      path =
+        start +
+        `L ${sx} ${ly - 14} Q ${sx} ${ly} ${sx + (right ? 12 : -12)} ${ly} ` +
+        `H ${rx} V ${ey} H ${ex}`
     } else if (p.kind === 'go') {
       const tx = dst.x,
         ty = dst.y + h * 0.47
@@ -252,11 +250,6 @@ export function scene(
         ty +
         ' H ' +
         tx
-    } else if (p.kind === 'branch') {
-      const ty = dst.y
-      lx = dst.x + w * 0.74
-      ly = dst.y - 88
-      path = start + ' V ' + (ly - 55) + ' Q ' + sx + ' ' + ly + ' ' + lx + ' ' + ly + ' V ' + ty
     } else if (p.kind === 'resume') {
       const tx = dst.x + w * 0.5,
         ty = dst.y + h

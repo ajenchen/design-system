@@ -32,13 +32,13 @@ export function forwardMapKey(e: KeyboardEvent) {
   const pane = app?.querySelector<HTMLElement>('.uf-scroll')
   if (!pane) return false
   if (e.key === 'Tab') {
-    const next = e.shiftKey ? pane : (app?.querySelector<HTMLElement>('.uf-livebar button') ?? pane)
+    const next = e.shiftKey ? pane : (app?.querySelector<HTMLElement>('[data-inspected] .uf-open') ?? pane)
     next.focus({ preventScroll: true })
   } else pane.dispatchEvent(new CustomEvent(mapKey, { detail: e }))
   return true
 }
 
-export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => void, fit: () => void) {
+export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void) {
   const scope = new AbortController()
   const opt = { capture: true, passive: false, signal: scope.signal }
   const points = new Map<number, Point>()
@@ -121,9 +121,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       }
     }
     if (!frame) wheel = easing = undefined
-    // Read the native scroll position before hiding an open magnifier.
     camera.apply(next)
-    quiet()
   }
   function interrupt() {
     // Commit direct samples that arrived earlier in this frame, never the
@@ -155,7 +153,6 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
   function lock() {
     moving = skipClick = true
     pane.dataset.moving = 'true'
-    quiet()
     for (const id of points.keys()) {
       if (!pane.hasPointerCapture(id)) pane.setPointerCapture(id)
     }
@@ -203,7 +200,6 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       const end = point(e)
       if (moving || distance(drag.start, end) >= threshold(e)) {
         moving = skipClick = true
-        quiet()
         camera.move(camera.view(), drag.start, end, 1)
       }
     }
@@ -265,7 +261,6 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
         e.key === '-' ? 0.8 : 1.25,
         cursor && pane.matches(':hover') ? camera.localizer()(cursor) : undefined,
       )
-    quiet()
     e.preventDefault()
   }
   // WebKit trackpads report native gesture scale instead of Ctrl+wheel.
@@ -282,7 +277,6 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
     const at = point(e)
     if (e.type === 'gesturestart') {
       interrupt()
-      quiet()
     } else if (pinch) camera.move(camera.view(), pinch.at, at, e.scale / pinch.scale)
     pinch = { scale: e.scale, at }
   }

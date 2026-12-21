@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ui-flow/scene.ts', import.meta.url)
-const { validMap, scene } = existsSync(source)
+const { validMap, scene, hasReturnPaths } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
         Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
@@ -25,7 +25,8 @@ const hashes = { list: 'a'.repeat(64), form: 'b'.repeat(64) }
 
 test('等待定位資料時保留所有畫面及順序，資料抵達才畫線', () => {
   for (const narrow of [true, false]) {
-    const draw = (edges) => scene(graph, { ...legacy, edges }, journey, 288, narrow, true)
+    const demo = { ...graph, nodes: { ...graph.nodes, form: { ...graph.nodes.form, keyboardDemo: true } } }
+    const draw = (edges) => scene(demo, { ...legacy, edges }, journey, 288, narrow, true)
     const pending = draw([])
     const ready = draw(legacy.edges)
     assert.equal(pending.lines.length, 0)
@@ -105,5 +106,103 @@ test('任一索引只要有殘留、遺漏或格式錯誤就不採用', () => {
       { ...hashes, list: '0'.repeat(63) },
     ])
       assert.equal(validMap(graph, { ...legacy, [field]: value }), false)
+  }
+})
+
+test('返回線只畫能點擊的控制項，指定鍵盤示範才補上按鍵', () => {
+  const draw = (graph, data = legacy) =>
+    scene(graph, data, journey, 288, false, true).lines.map((l) => l.edge)
+  const demo = structuredClone(graph)
+  assert.equal(hasReturnPaths(demo), false)
+  assert.deepEqual(draw(demo), [edit])
+  demo.nodes.list.keyboardDemo = true
+  assert.equal(hasReturnPaths(demo), false)
+  demo.nodes.form.keyboardDemo = true
+  assert.equal(hasReturnPaths(demo), true)
+  assert.deepEqual(draw(demo), [edit, cancel])
+  const save = { ...edit, from: 'form', to: 'list', action: '儲存' }
+  const both = { ...graph, links: [...graph.links, { ...save, trigger: { name: '儲存' } }] }
+  assert.equal(hasReturnPaths(both), true)
+  assert.deepEqual(draw(both, { ...legacy, edges: [...legacy.edges, save] }), [edit, save])
+})
+
+test('分支接回主線的操作原本就顯示，不提供空的返回線開關', () => {
+  const path = { id: 'save', path: ['list', 'form', 'saved'] }
+  const alternate = { id: 'retry', branchOf: 'save', path: ['list', 'form', 'invalid'] }
+  const retry = { from: 'invalid', to: 'saved', action: '儲存', trigger: { name: '儲存' } }
+  const flow = {
+    ...graph,
+    journeys: [path, alternate],
+    nodes: {
+      ...graph.nodes,
+      invalid: { from: 'form', action: '留白' },
+      saved: { from: 'form', action: '儲存' },
+    },
+    links: [retry],
+  }
+  assert.equal(hasReturnPaths(flow), false)
+  const data = { ...legacy, edges: [...legacy.edges, { ...edit, ...retry }] }
+  assert.ok(scene(flow, data, path, 288, false, false).lines.some((l) => l.kind === 'resume'))
+})
+
+// A Bézier segment stays within the bounds of its endpoints and controls.
+// Check the entire title strip at its maximum counter-scale, not just its text.
+function clearTitles({ path, dst }, { frames, w }) {
+  const commands = path.trim().split(/\s+/)
+  assert.equal(commands.shift(), 'M')
+  let x = Number(commands.shift()),
+    y = Number(commands.shift())
+  const height = Math.max(35 / 0.62, 21 * 2.35)
+  while (commands.length) {
+    const op = commands.shift()
+    const xs = [x],
+      ys = [y]
+    assert.ok(['C', 'Q', 'L', 'H', 'V'].includes(op))
+    const n = op === 'C' ? 3 : op === 'Q' ? 2 : 1
+    for (let i = 0; i < n; i++) {
+      if (op !== 'V') xs.push((x = Number(commands.shift())))
+      if (op !== 'H') ys.push((y = Number(commands.shift())))
+    }
+    for (const frame of frames) {
+      assert.ok(
+        Math.max(...xs) < frame.x ||
+          Math.min(...xs) > frame.x + w ||
+          Math.max(...ys) < frame.y - height ||
+          Math.min(...ys) >= frame.y,
+        '連線遮住標題 ' + frame.id + ' ' + path,
+      )
+    }
+  }
+  assert.ok(x === dst.x || x === dst.x + w)
+  assert.ok(y > dst.y)
+}
+
+test('分支及單欄垂直路線沿畫面側邊進入，不穿過任何播放標題', () => {
+  const flow = {
+    ...graph,
+    nodes: {
+      ...graph.nodes,
+      invalid: { from: 'list', action: '無權限' },
+      expired: { from: 'list', action: '已過期' },
+    },
+    journeys: [
+      journey,
+      { id: 'restricted', branchOf: journey.id, path: ['list', 'invalid'] },
+      { id: 'late', branchOf: journey.id, path: ['list', 'expired'] },
+    ],
+    links: [],
+  }
+  const edges = [
+    edit,
+    { ...edit, to: 'invalid', action: '無權限', x: 1320 },
+    { ...edit, to: 'expired', action: '已過期', x: 800 },
+  ]
+  for (const narrow of [false, true]) {
+    for (const width of [218, 260, 710]) {
+      const layout = scene(flow, { ...legacy, edges }, journey, width, narrow, false)
+      const vertical = layout.lines.filter((l) => l.dst.y > l.src.y)
+      assert.equal(vertical.length, narrow ? 3 : 2)
+      for (const line of vertical) clearTitles(line, layout)
+    }
   }
 })

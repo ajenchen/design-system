@@ -131,20 +131,61 @@ try {
   await change(false)
   const embedded = preview.locator('iframe[data-uf-viewport], iframe[data-uf-warm]')
   assert.equal(await embedded.count(), 0, '一般模式不應在畫布上預載原型')
-  async function visit(activate) {
+  const pane = preview.locator('.uf-scroll')
+  async function blank() {
+    const point = await pane.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      for (let y = 8; y < el.clientHeight; y += 16)
+        for (let x = 8; x < el.clientWidth; x += 16) {
+          // The manager's resize handle overlaps the edge of the preview.
+          const frame = window.frameElement
+          const box = frame.getBoundingClientRect()
+          const px = box.left + ((r.left + x) * box.width) / frame.offsetWidth
+          const py = box.top + ((r.top + y) * box.height) / frame.offsetHeight
+          if (frame.ownerDocument.elementFromPoint(px, py) !== frame) continue
+          const hit = document.elementFromPoint(r.left + x, r.top + y)
+          if (hit && el.contains(hit) && !hit.closest('a,button,[data-step],[data-wire],.uf-summary'))
+            return { x, y }
+        }
+      throw Error('沒有可按的畫布留白')
+    })
+    await pane.click({ position: point })
+  }
+  async function cleared() {
+    await preview.locator('.uf-stage').waitFor({ state: 'detached' })
+    await p.locator('.ds-devmode-root .layers strong').first().waitFor({ state: 'hidden' })
+    await preview.locator('.uf-app[data-inspect=true]').waitFor()
+    assert.equal(await toggle.getAttribute('aria-checked'), 'true', '取消選取不應關閉檢閱')
+    assert.equal(
+      await preview.locator('[data-ds-compare],[data-uf-measures]').count(),
+      0,
+      '取消選取後不應殘留量距標示',
+    )
+  }
+  async function visit(activate, tryInspect = false) {
     const before = await origin.boundingBox()
     const [child] = await Promise.all([p.context().waitForEvent('page', { timeout: 6000 }), activate()])
     try {
-      await waitForStory(child, '[data-flow-ready="' + graph.start + '"]', 21000)
-      const link = storyUrl(child.url())
+      const frame = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
+      await waitForStory(frame, '[data-flow-ready="' + graph.start + '"]', 21000)
+      const link = new URL(child.url())
       assert.equal(link.origin, url.origin)
-      assert.equal(link.pathname, url.pathname)
-      assert.equal(link.searchParams.get('id'), id)
-      assert.equal(link.searchParams.get('viewMode'), 'story')
+      assert.equal(link.pathname, manager.pathname)
+      assert.equal(link.searchParams.get('path'), '/story/' + id)
       assert.equal(link.searchParams.get('args'), 'node:' + graph.start)
+      assert.equal(link.searchParams.get('uf'), 'play')
       assert(await child.evaluate(() => window.opener === null && window.top === window))
-      assert.equal(await child.locator('.uf-app, .uf-stage').count(), 0)
+      assert.equal(await frame.locator('.uf-app, .uf-stage').count(), 0)
       assert.equal(await embedded.count(), 0, '進入原型不應在畫布內另開檢視器')
+      const childToggle = child.getByRole('switch', { name: 'DS Devmode' })
+      assert.equal(await childToggle.getAttribute('aria-checked'), 'false', '分頁預設可操作原型')
+      if (tryInspect) {
+        await childToggle.click()
+        await child.locator('.ds-devmode-root').waitFor()
+        assert.equal(await childToggle.getAttribute('aria-checked'), 'true')
+        assert.equal(await toggle.getAttribute('aria-checked'), 'false', '原型分頁不得切換畫布的檢閱模式')
+        await childToggle.click()
+      }
     } finally {
       await child.close()
       await p.bringToFront()
@@ -154,8 +195,10 @@ try {
     assert.equal(p.context().pages().length, 1)
   }
   // Enter and exit via the keyboard. The flow stays on its own story.
-  const origin = preview.locator('[data-step="' + graph.start + '"] .uf-open').first()
-  await preview.locator('.uf-scroll').click({ position: { x: 8, y: 8 } })
+  const card = preview.locator('[data-step="' + graph.start + '"]').first()
+  const origin = card.locator('a.uf-play')
+  const pick = card.locator('button.uf-open')
+  await blank()
   await p.keyboard.press('Tab')
   assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
   const cue = (el) =>
@@ -165,14 +208,59 @@ try {
   assert(await origin.evaluate(cue), 'Tab 到流程入口要看得到鍵盤焦點')
   await visit(() => p.keyboard.press('Enter'))
   assert(await origin.evaluate(cue), '鍵盤返回後應看得到原入口焦點')
-  await visit(() => origin.locator('h3').click())
+  await visit(() => origin.click(), true)
   assert(await origin.evaluate((el) => el.ownerDocument.activeElement === el), '滑鼠返回保留入口位置')
   assert(!(await origin.evaluate(cue)), '滑鼠返回不顯示鍵盤框')
   assert.equal(opened, 2)
   console.log('PASS 鍵盤與滑鼠各開一個原型分頁，返回保留視野與焦點')
   assert.deepEqual(specs, [], '一般瀏覽不應下載檢閱資料')
-  await change(true)
-  await p.locator('.ds-devmode-root').waitFor()
+  // Hit the visible centre of a trigger without enabling Dev Mode first.
+  // The dot and wire must pass the click through to the source image.
+  const marker = pane.locator('.uf-dot:not(.uf-key)').first()
+  const hasMarker = (await marker.count()) > 0
+  const source = hasMarker ? await marker.getAttribute('data-uf-from') : graph.start
+  const target = hasMarker ? marker : pick.locator('img')
+  await target.scrollIntoViewIfNeeded()
+  const point = await target.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const x = Math.round(r.left + r.width / 2)
+    const y = Math.round(r.top + r.height / 2)
+    const hit = document.elementFromPoint(x, y)
+    return { x, y, node: hit?.closest('button.uf-open')?.closest('[data-step]')?.dataset.step }
+  })
+  assert.equal(point.node, source, '連線或觸發點遮住來源元件')
+  const outer = await p.locator('#storybook-preview-iframe').boundingBox()
+  await p.mouse.click(outer.x + point.x, outer.y + point.y)
+  await preview.locator('iframe[data-uf-viewport="' + source + '"]').waitFor({ state: 'attached' })
+  await preview.locator('.uf-app[data-inspect=true]').waitFor()
+  // Starting the product in a gesture can monopolize the same JS thread.
+  // A verified snapshot should keep answering until the camera settles.
+  const deferred = await pane.evaluate(async (el) => {
+    const host = document.querySelector('iframe[data-uf-viewport]')
+    const started = () => host.contentDocument.querySelector('iframe[data-uf-node]')
+    if (started()) return false
+    const next = () => new Promise(requestAnimationFrame)
+    for (let i = 0; i < 26; i++) {
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: i % 2 ? -2 : 2, bubbles: true, cancelable: true }))
+      await next()
+    }
+    if (!document.querySelector('[data-uf-recorded]') || !el.dataset.animating) return false
+    if (started()) throw Error('有取景規格時，平移途中不應啟動背景重播')
+    return true
+  })
+  if (deferred) console.log('PASS 檢閱後立即平移，先顯示取景並保留手勢')
+  await p.locator('.ds-devmode-root .dims').first().waitFor()
+  assert.equal(await toggle.getAttribute('aria-checked'), 'true')
+  assert.equal(opened, 2, '點擊畫面只能原位檢閱')
+  assert.equal(
+    await main.locator('.uf-foot,.uf-livebar,.uf-lens,.uf-detail,.uf-zoomshot,[data-expanded=true]').count(),
+    0,
+  )
+  const selected = preview.locator('[data-inspected=true] .uf-open')
+  assert(!(await selected.evaluate(cue)), '滑鼠檢閱不顯示鍵盤框')
+  await blank()
+  await cleared()
+  console.log('PASS 首次點擊直接檢閱，點畫布留白取消選取')
   const side = p.getByRole('button', { name: 'Move addon panel to right' })
   if (await side.isVisible()) await side.click()
   await p.getByRole('button', { name: 'Move addon panel to bottom' }).waitFor()
@@ -336,10 +424,18 @@ try {
         console.log('PASS hover and return', edge.from, measured.siblingDistance.horizontal)
       }
     }
+    if (!graph.nodes[edge.from].keyboardDemo) {
+      const outlined = await stage.locator('body').evaluate((body) =>
+        Array.from(body.querySelectorAll(':focus-visible')).some((el) => {
+          const css = el.ownerDocument.defaultView.getComputedStyle(el)
+          return css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) > 0
+        }),
+      )
+      assert(!outlined, edge.from + ' 以滑鼠檢閱時不應出現鍵盤框')
+    }
     console.log('PASS', edge.from, tag, rect.width, rect.height, last.layers?.path.at(-1)?.name, count)
-    await preview.locator('.uf-livebar button').first().click()
-    await preview.locator('.uf-slot').waitFor({ state: 'detached' })
-    assert.equal(await preview.locator('[data-ds-compare]').count(), 0, '取消選取後不應殘留比較框')
+    await blank()
+    await cleared()
   }
   if (!motion) console.log('沒有可點選的觸發點，未量測檢閱時的畫布移動')
   else if (!motion.guides) console.log('選取範圍內沒有可見的距離線')
@@ -347,14 +443,22 @@ try {
     console.log('取景規格先於原型顯示', early, '/', checked.size)
     assert(early > 0, '未驗到首次檢閱，請檢查取景涵蓋範圍及靜態資源')
   }
-  // The same title expands for inspection, with no tab or local playback
-  // leaking through when the inspector is turned off.
-  await origin.press('Enter')
-  await preview.locator('.uf-stage[data-ready=true][data-expanded=true]').waitFor()
+  // Panning and docking can clip the first title. Bring the link into view
+  // before measuring it so the click helper cannot scroll after the baseline.
+  await origin.scrollIntoViewIfNeeded()
+  await visit(() => origin.click())
+  assert.equal(opened, 3)
+  assert.equal(await toggle.getAttribute('aria-checked'), 'true')
+  await pick.press('Enter')
+  await preview.locator('.uf-stage[data-ready=true][data-expanded=false]').waitFor()
   await stage.locator('[data-flow-ready="' + graph.start + '"]').waitFor()
+  await pick.press('Escape')
+  await cleared()
+  await pick.press('Enter')
+  await preview.locator('.uf-stage').waitFor({ state: 'attached' })
   await change(false)
   await embedded.first().waitFor({ state: 'detached' })
-  assert.equal(opened, 2, '檢閱模式不應另開分頁')
+  assert.equal(opened, 3, '檢閱模式不應另開分頁')
   assert.equal(p.context().pages().length, 1)
   assert.deepEqual(errors, [])
   console.log('PASS', checked.size, 'states · same Storybook story')

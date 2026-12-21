@@ -27,14 +27,15 @@ export function useFlowFocus() {
     const host = window.frameElement
     const viewport = host?.hasAttribute('data-uf-node') ? frames[1]?.defaultView?.frameElement : null
     const canvas = viewport?.ownerDocument.documentElement
-    const inline = () => !!viewport?.closest('.uf-stage[data-expanded=false]')
+    const map = !!canvas || !!html.querySelector('.uf-app')
     const indicate = (pointer: boolean) => {
       if (host && !host.isConnected) return scope.abort()
       // A keyboard gesture on the canvas must not light up the last
       // focused control in the non-interactive thumbnail under the cursor.
-      html.toggleAttribute('data-uf-pointer', pointer || inline())
-      // A shortcut from inside the prototype can return to a canvas control.
-      canvas?.toggleAttribute('data-uf-pointer', pointer)
+      html.toggleAttribute('data-uf-pointer', pointer || !!canvas)
+      // Tab can leave the inner dialog for a canvas control. The outer
+      // document handles its own events without help from each replay.
+      if (canvas) canvas.toggleAttribute('data-uf-pointer', pointer)
     }
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -42,6 +43,10 @@ export function useFlowFocus() {
         e.ctrlKey ||
         e.altKey ||
         e.metaKey ||
+        e.isComposing ||
+        // Only Tab can move keyboard focus from the manager into the story.
+        // Typing in its search field must not highlight a button on the map.
+        ((e.currentTarget !== window || map) && e.key !== 'Tab') ||
         ['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)
       )
         return
@@ -53,9 +58,8 @@ export function useFlowFocus() {
       indicate(true)
     }
     if (new URLSearchParams(location.search).get('demoFocus') !== 'off') {
-      html.toggleAttribute('data-uf-pointer', !canvas || inline() || canvas.hasAttribute('data-uf-pointer'))
-      for (const doc of frames) {
-        // Observe before shortcut handlers consume Shift+Escape.
+      html.setAttribute('data-uf-pointer', '')
+      for (const doc of canvas ? [document] : frames) {
         doc.defaultView?.addEventListener('keydown', onKey, options)
         doc.defaultView?.addEventListener('pointerdown', onPointer, options)
       }

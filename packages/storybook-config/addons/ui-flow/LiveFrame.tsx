@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
-import { ArrowLeft, RotateCcw, Expand, Shrink, Scan, X } from 'lucide-react'
-import { actions, connectFrame, exitPreview, exitShortcut, type Visit } from './inspect'
+import { X } from 'lucide-react'
+import { actions, connectFrame, exitPreview, type Visit } from './inspect'
 import type { InspectPayload } from '../ds-devmode/constants'
 import { projectMeasures } from '../ds-devmode/utils/overlay'
 import type { MapData } from './scene'
@@ -29,22 +29,18 @@ type Props = {
   storyId: string
   data: MapData
   title: string
-  expanded: boolean
   close: () => void
-  expand: (value: boolean) => void
 }
-export function LiveFrame({ visit, storyId, data, title, expanded, close, expand }: Props) {
+export function LiveFrame({ visit, storyId, data, title, close }: Props) {
   const [rev, reload] = useState(0)
   const [phase, setPhase] = useState('loading')
   const [recorded, outline] = useState<InspectPayload['rect']>()
-  const [actual, full] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const border = useRef<HTMLDivElement>(null)
   const redlines = useRef<HTMLDivElement>(null)
   const spec = useRef<InspectPayload | undefined>(undefined)
   const refresh = useRef<(() => void) | undefined>(undefined)
-  const bar = useRef<HTMLDivElement>(null)
   const bridge = useRef<ReturnType<typeof connectFrame> | null>(null)
   const node = visit.id
   const failed = !['ready', 'loading'].includes(phase)
@@ -82,26 +78,20 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
     }
   }, [rev, storyId, node, data])
   useLayoutEffect(() => {
-    if (expanded) bar.current?.querySelector('button')?.focus({ preventScroll: true })
-  }, [expanded, node])
-  useLayoutEffect(() => {
     const child = bridge.current!.frame
     child.title = title
     bridge.current?.sync(visit)
   }, [rev, storyId, node, title, data, visit])
 
   useLayoutEffect(() => {
-    if (!expanded) return
-    const scope = new AbortController()
-    const options = { capture: true, signal: scope.signal }
-    const shortcut = (e: KeyboardEvent) => {
-      if (exitShortcut(e)) close()
+    const child = bridge.current!.frame
+    const exit = () => {
+      visit.origin.focus({ preventScroll: true })
+      close()
     }
-    window.addEventListener('keydown', shortcut, options)
-    frame.current?.contentWindow?.addEventListener('keydown', shortcut, options)
-    bridge.current?.frame.addEventListener(exitPreview, () => close(), options)
-    return () => scope.abort()
-  }, [rev, storyId, node, title, expanded, close])
+    child.addEventListener(exitPreview, exit)
+    return () => child.removeEventListener(exitPreview, exit)
+  }, [rev, storyId, node, data, visit.origin, close])
   useLayoutEffect(() => {
     const zone = stage.current!,
       child = frame.current!
@@ -122,7 +112,7 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
       else {
         box = anchor.getBoundingClientRect()
         base = zone.getBoundingClientRect()
-        if (world && pane && !expanded) {
+        if (world && pane) {
           const port = pane.getBoundingClientRect()
           const origin = world.getBoundingClientRect()
           const k = world.offsetWidth / origin.width
@@ -139,14 +129,9 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
             )
         }
       }
-      let factor = box.width / data.width
-      let left = box.left - base.left
-      let top = box.top - base.top
-      if (expanded) {
-        factor = actual ? 1 : Math.min(1, base.width / data.width, base.height / data.height)
-        left = Math.max(0, (base.width - data.width * factor) / 2)
-        top = Math.max(0, (base.height - data.height * factor) / 2)
-      }
+      const factor = box.width / data.width
+      const left = box.left - base.left
+      const top = box.top - base.top
       // Keep the current comparison while zooming about that same pixel.
       // When panning, hit-test the new location once the gesture settles.
       if (
@@ -161,30 +146,24 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
       previous = key
       // Scale one stable surface. Never resize the running document or change
       // its layout box during a wheel gesture.
-      if (expanded) {
-        slot.style.cssText = `left:${left}px;top:${top}px;width:${data.width * factor}px;height:${data.height * factor}px`
-        child.style.transform = `scale(${factor})`
-      } else {
-        if (child.style.transform) child.style.transform = ''
-        if (!slot.style.transform)
-          slot.style.cssText = `top:0;left:0;width:${data.width}px;height:${data.height}px;transform-origin:0 0`
-        slot.style.transform = `translate(${left}px,${top}px) scale(${factor})`
-        // Keep the two-pixel border off the scaled document. Repainting
-        // an outline on the slot invalidates the live preview at each zoom.
-        const edge = border.current
-        if (edge) {
-          edge.style.transform = `translate(${left}px,${top}px)`
-          edge.style.width = data.width * factor + 'px'
-          edge.style.height = data.height * factor + 'px'
-        }
+      if (!slot.style.transform)
+        slot.style.cssText = `top:0;left:0;width:${data.width}px;height:${data.height}px;transform-origin:0 0`
+      slot.style.transform = `translate(${left}px,${top}px) scale(${factor})`
+      // Keep the two-pixel border off the scaled document. Repainting
+      // an outline on the slot invalidates the live preview at each zoom.
+      const edge = border.current
+      if (edge) {
+        edge.style.transform = `translate(${left}px,${top}px)`
+        edge.style.width = data.width * factor + 'px'
+        edge.style.height = data.height * factor + 'px'
       }
       showGuides = () => {
         const surface = redlines.current
         if (!surface) return
         const doc = bridge.current?.frame.contentDocument
-        const project = !expanded && !!spec.current
+        const project = !!spec.current
         doc?.documentElement?.toggleAttribute('data-uf-projected', project)
-        if (!project || !spec.current) surface.replaceChildren()
+        if (!spec.current) surface.replaceChildren()
         else projectMeasures(surface, spec.current, factor, left, top, base.width, base.height)
       }
       showGuides()
@@ -227,15 +206,13 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
       pointer = e
       if (!pane.dataset.animating) resumeHover()
     }
-    if (!expanded) {
-      pane?.addEventListener('uf-viewend', resumeHover)
-      pane?.addEventListener('pointermove', hover)
-      pane?.addEventListener('pointerleave', leave)
-      // The canvas guards presses at window capture. A pane listener
-      // never sees that down and keeps comparing at stale drag coordinates.
-      window.addEventListener('pointerdown', leave, true)
-      window.addEventListener('pointercancel', leave, true)
-    }
+    pane?.addEventListener('uf-viewend', resumeHover)
+    pane?.addEventListener('pointermove', hover)
+    pane?.addEventListener('pointerleave', leave)
+    // The canvas guards presses at window capture. A pane listener
+    // never sees that down and keeps comparing at stale drag coordinates.
+    window.addEventListener('pointerdown', leave, true)
+    window.addEventListener('pointercancel', leave, true)
     const reflow = () => layout()
     const move = (e: Event) => layout((e as CustomEvent<View>).detail)
     pane?.addEventListener('uf-viewchange', move)
@@ -257,63 +234,18 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
       refresh.current = undefined
       leave()
     }
-  }, [expanded, actual, visit.area, data, rev])
-  useLayoutEffect(() => {
-    if (phase === 'loading' && expanded) stage.current?.scrollTo(0, 0)
-  }, [phase, expanded])
+  }, [visit.area, data, rev])
 
   return (
     <>
-      <div ref={bar} className="uf-livebar" data-expanded={expanded}>
-        <Control
-          onClick={close}
-          aria-keyshortcuts={expanded ? 'Shift+Escape' : undefined}
-          title={expanded ? '回到流程（Shift + Esc）' : undefined}
-        >
-          {expanded ? (
-            <>
-              <ArrowLeft size={15} />
-              回到流程
-            </>
-          ) : (
-            <>
-              <X size={15} />
-              取消選取
-            </>
-          )}
-        </Control>
-        <strong>{title}</strong>
-        <span>檢閱規格</span>
-        {expanded && (
-          <>
-            <Control onClick={() => full(!actual)} aria-label={actual ? '適合視窗' : '原尺寸'}>
-              <Scan size={15} />
-              {actual ? '適合視窗' : '100%'}
-            </Control>
-            <Control onClick={() => reload(rev + 1)} aria-label="重播起始狀態">
-              <RotateCcw size={15} />
-              重播
-            </Control>
-          </>
-        )}
-        <Control onClick={() => expand(!expanded)} aria-label={expanded ? '縮回畫布' : '放大檢閱'}>
-          {expanded ? <Shrink size={15} /> : <Expand size={15} />}
-          {expanded ? '縮回畫布' : '放大檢閱'}
-        </Control>
-      </div>
       <div
         ref={stage}
         className="uf-stage"
-        aria-hidden={!expanded}
-        data-expanded={expanded}
+        aria-hidden="true"
+        data-expanded="false"
         data-ready={phase === 'ready'}
       >
         <div className="uf-slot">
-          {/* A failed replay still has a valid capture. Keep the backdrop
-              under its outline during inspection and until retry succeeds. */}
-          {expanded && phase !== 'ready' && (
-            <img className="uf-loading" alt="" src={visit.area.dataset.full || visit.area.src} />
-          )}
           {recorded && (
             <div
               data-uf-recorded=""
@@ -332,17 +264,17 @@ export function LiveFrame({ visit, storyId, data, title, expanded, close, expand
             data-uf-viewport={node}
             width={data.width}
             height={data.height}
-            tabIndex={expanded && phase === 'ready' ? 0 : -1}
+            tabIndex={-1}
           />
         </div>
-        {!expanded && <div ref={border} className="uf-frame-border" aria-hidden="true" />}
+        <div ref={border} className="uf-frame-border" aria-hidden="true" />
         <div ref={redlines} data-uf-measures="" aria-hidden="true" />
       </div>
-      {(failed || (expanded && !recorded && phase === 'loading')) && (
-        <div className="uf-progress" role={failed ? 'alert' : 'status'}>
-          {failed ? phase : '正在還原「' + title + '」'}
-          {failed && <Control onClick={() => reload(rev + 1)}>重試</Control>}
-          <Control aria-label="取消開啟" onClick={close}>
+      {failed && (
+        <div className="uf-progress" role="alert">
+          {phase}
+          <Control onClick={() => reload(rev + 1)}>重試</Control>
+          <Control aria-label="關閉提示" onClick={close}>
             <X size={16} />
           </Control>
         </div>
