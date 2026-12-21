@@ -44,7 +44,7 @@ type Props = {
 
 export async function loadMap(base: string, signal?: AbortSignal): Promise<MapData | null> {
   try {
-    const response = await fetch(base + 'anchors.json', { signal })
+    const response = await fetch(base + 'anchors.json', { signal, cache: 'no-cache' })
     if (!response.ok) return null
     const map: MapData = await response.json()
     return map.width && map.height && Array.isArray(map.edges) ? map : null
@@ -147,6 +147,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   }
   function open(next: Visit) {
     hideLens()
+    // Touch and a pointer already over the image can skip pointerenter.
+    // Start the same verified request before committing the replay surface.
+    if (inspect && next.point && data) void recordedFrame(storyId, next.id, data)
     setPeek(undefined)
     setPinned(undefined)
     setPicked('')
@@ -175,8 +178,11 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
           hoverSource = { text, x: edge.x + (edge.width ?? 0) / 2, y: edge.y + (edge.height ?? 0) / 2 }
       }
     }
+    // Transfer the prepared frame by key in this commit. Neither its
+    // activation nor clearing the old pool needs a second diagram render.
+    if (warm.length) discard()
     show({ ...next, plan, hoverSource })
-    setInteractive(false)
+    setInteractive(!inspect)
     expand(!next.point)
   }
   const resume = useCallback(
@@ -283,7 +289,10 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     return trigger?.name ?? trigger?.key ?? edge.action
   }
   const prefix = './ui-flow/' + storyId + '/'
-  const img = (id: string) => prefix + id + '.png'
+  const img = (id: string) => {
+    const hash = data?.images?.[id]
+    return prefix + id + '.png' + (hash && /^[a-f0-9]{64}$/.test(hash) ? '?v=' + hash : '')
+  }
   const scrollTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
   useEffect(() => {

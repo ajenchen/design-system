@@ -80,6 +80,49 @@ const flow = createUiFlow({
 export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play }
 ```
 
+### 讓流程跟著產品更新
+
+沿用產品的狀態、操作與測試資料。在功能 story 的預設匯出加上 `tags: ['ui-flow']`，再把產品已定義的轉移交給 `defineUiFlow`。每個狀態的 `from` 指向前一個狀態，`run(doc)` 操作真實原型，回傳證明結果已出現的元素。所有操作只用本機測試資料。建置會真的執行這些步驟。
+
+```tsx
+import { defineUiFlow } from '@qijenchen/storybook-config/ui-flow'
+
+// openList、openOrder 和 viewOrderLabel 取自產品的測試步驟和文字。
+export const orders = defineUiFlow({
+  title: '查看訂單',
+  start: 'list',
+  nodes: {
+    list: { title: '訂單清單', detail: '列出可查看的訂單。', run: openList },
+    order: {
+      from: 'list',
+      action: '查看明細',
+      trigger: { role: 'button', name: viewOrderLabel },
+      title: '訂單明細',
+      detail: '核對這筆訂單的收件地址。',
+      run: openOrder,
+      links: [{ action: '關閉', trigger: { key: 'Escape' }, to: 'list' }],
+    },
+  },
+})
+```
+
+在 story 傳入 `createUiFlow({ ...orders, loadPrototype })`。未另行命名的終點會自動成為任務。需要主線和分支時，在對應狀態指定 `journey` 的 `id`、`title`、`goal` 和可選的 `displayFrom`、`branchOf`。路徑由來源關係推導。移除狀態時也要處理指向它的回跳。新增 JSX 按鈕本身無法說明使用者的目的，請從產品的轉移表產生節點，或在產品增加任務時補上對應的操作。
+
+在已安裝 Playwright 與相符 Chromium 的產品加入以下 npm scripts。目錄請換成專案實際使用的路徑。保留既有建置參數。
+
+```json
+{
+  "build-storybook": "storybook build -o storybook-static && node node_modules/@qijenchen/storybook-config/ui-flow-tools/sync.mjs storybook-static --write",
+  "flow:check": "node node_modules/@qijenchen/storybook-config/ui-flow-tools/sync.mjs storybook-static --check",
+  "flow:watch": "node node_modules/@qijenchen/storybook-config/ui-flow-tools/watch.mjs build-storybook apps/chat/src packages/platform-ui/src .storybook"
+}
+```
+
+- **交付**　讓 CI 只發布建置成功的整站。工具從當次 Storybook 索引找出已標記的故事，重播每個狀態，核對操作集合、畫面與連線起點，再一起產生 `ui-flow/<story id>/` 下的流程圖、Mermaid、圖片、連線與檢閱規格。取景失敗會讓建置失敗。不要把舊取景或手寫檔案複製進該輸出目錄。
+- **驗收**　`npm run flow:check` 唯讀比對當次靜態站。驗證剛修改的原始碼前要先重新編譯。逐條走過返回、取消、驗證失敗及快速入口，確認操作真的抵達預期畫面。只量到觸發位置不足以證明結果。
+- **開發**　`npm run flow:watch` 第一次與來源變更後都會重建。等建置成功再重新整理 Storybook。使用開發伺服器時，只在 dev 環境把 `../storybook-static/ui-flow` 掛到 `/ui-flow`。勿監看輸出目錄。
+- **舊專案**　可繼續傳入 `graph` 和 `steps`。啟用自動同步前，先移除建置時會複製到 `/ui-flow` 的舊 staticDirs。完全沒有啟用標記的乾淨站點會報錯，請檢查標記或在移除最後一則流程時移除建置步驟。
+
 ### 焦點提示
 
 畫布、取景與原型預設呈現滑鼠操作。重播時保留真實焦點，讓輸入欄和對話框能直接操作。使用者按 Tab 或方向鍵會顯示鍵盤提示，點滑鼠或觸控時收起。
@@ -120,7 +163,7 @@ export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play 
 
 取景時若有指定 `trigger.hoverText`，檢閱會用樣式重現該文字所在列的滑入狀態。需要 JavaScript 才能顯示的互動請在重播步驟明確還原。若實際目標已經不同，保留取景規格與量距，請檢查取景檔及原型是否來自同一版。
 
-更新共用套件後，用 `shots.mjs --write` 重新取景，將同一次產生的 PNG、`anchors.json` 和 `*.spec.bin` 一起放進 Storybook 靜態目錄，重建後執行 `--check` 與 `check-handoff.mjs`。只用可公開的測試資料。舊版畫面、檔案不符或無法判定的邊緣仍會等原型實際量測。
+仍要手動取景的舊專案更新共用套件後，用 `shots.mjs --write` 重新取景，將同一次產生的 PNG、`anchors.json` 和 `*.spec.bin` 一起放進 Storybook 靜態目錄，重建後執行 `--check` 與 `check-handoff.mjs`。只用可公開的測試資料。舊版畫面、檔案不符或無法判定的邊緣仍會等原型實際量測。
 
 在已安裝 Playwright 的專案執行 `node node_modules/@qijenchen/storybook-config/ui-flow-tools/check-tokens.mjs`，可離線檢查 Dev Mode 的樣式來源。文字可能繼承頁面或浮層的樣式。圖示的 currentColor 沿用目前文字色。只有能追溯到實際宣告的變數才標為使用中，同值僅列在診斷。
 

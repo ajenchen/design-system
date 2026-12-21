@@ -89,7 +89,6 @@ export function LiveFrame({
     child.dataset.ufNode = initial
     if (seed) child.dataset.ufPrepared = ''
     child.style.cssText = 'display:block;width:100vw;height:100vh;border:0'
-    doc.body.replaceChildren(child)
     spec.current = undefined
     setPhase('loading')
     const url = new URL('iframe.html', document.baseURI)
@@ -128,7 +127,7 @@ export function LiveFrame({
     if (expanded && !paused) bar.current?.querySelector('button')?.focus({ preventScroll: true })
   }, [expanded, paused, node])
   useLayoutEffect(() => {
-    const child = frame.current!.contentDocument!.querySelector('iframe')!
+    const child = bridge.current!.frame
     child.title = title
     const html = child.contentDocument?.documentElement
     if (!warming && html?.hasAttribute('data-uf-inert')) {
@@ -147,9 +146,7 @@ export function LiveFrame({
     }
     window.addEventListener('keydown', shortcut, options)
     frame.current?.contentWindow?.addEventListener('keydown', shortcut, options)
-    frame.current?.contentDocument
-      ?.querySelector('iframe')
-      ?.addEventListener(exitPreview, () => close(), options)
+    bridge.current?.frame.addEventListener(exitPreview, () => close(), options)
     return () => scope.abort()
   }, [rev, storyId, node, title, paused, expanded, close])
   useLayoutEffect(() => {
@@ -236,7 +233,7 @@ export function LiveFrame({
       showGuides = () => {
         const surface = redlines.current
         if (!surface) return
-        const doc = child.contentDocument?.querySelector('iframe')?.contentDocument
+        const doc = bridge.current?.frame.contentDocument
         const project = !expanded && !floating && inspect && !!spec.current
         doc?.documentElement?.toggleAttribute('data-uf-projected', project)
         if (!project || !spec.current) surface.replaceChildren()

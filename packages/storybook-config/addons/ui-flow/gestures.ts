@@ -48,6 +48,9 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
     skipClick = false
   let cursor: Point | undefined
   let wheel: View | undefined
+  // Coalesced wheel samples still have distinct anchors and deltas, but
+  // share one input coordinate system until paint or interruption.
+  let batch: { local?: ReturnType<Camera['localizer']>; pixel?: Point } = {}
   let frame = 0
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   // Only a coarse, fixed-point wheel zoom is eased. A new anchor, a change
@@ -56,7 +59,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
   // Storybook's clipped manager can scroll when focus enters the preview.
   // A one-pixel shift before the first wheel tick becomes ten pixels after
   // a 10x zoom. Keep the same screen-space anchor without scrolling the host.
-  const host = window.frameElement
+  const host = window.frameElement as HTMLElement | null
   const offsets = new Map<Element, Point>()
   if (host?.id === 'storybook-preview-iframe') {
     for (let el = host.parentElement; el; el = el.parentElement) {
@@ -77,6 +80,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       prev.y = top
     }
     if (!host || (!x && !y)) return
+    batch = {}
     const r = host.getBoundingClientRect()
     if (!r.width || !r.height) return
     x *= host.clientWidth / r.width
@@ -97,26 +101,29 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
   function stop() {
     cancelAnimationFrame(frame)
     frame = 0
+    batch = {}
     wheel = easing = undefined
   }
   function paint(time: number) {
     frame = 0
+    batch = {}
     const target = wheel
     if (!target) return
-    quiet()
+    let next = target
     if (easing && time < easing.until && !reduced.matches) {
       const now = camera.view()
       // Interpolate in log space around the same point on every frame.
       const k = Math.pow(target.scale / now.scale, Math.max(0.4, 16 / (easing.until - time)))
       if (k !== 1 && easing.until - time > 16) {
         easing.painted = true
-        camera.move(now, easing.at, easing.at, k)
+        next = camera.project(now, easing.at, easing.at, k)
         frame = requestAnimationFrame(paint)
-        return
       }
     }
-    wheel = easing = undefined
-    camera.apply(target)
+    if (!frame) wheel = easing = undefined
+    // Read the native scroll position before hiding an open magnifier.
+    camera.apply(next)
+    quiet()
   }
   function interrupt() {
     // Commit direct samples that arrived earlier in this frame, never the
@@ -127,13 +134,14 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
   const inside = (e: Event) => e.target instanceof Node && pane.contains(e.target)
   const threshold = (e: PointerEvent) => (e.pointerType === 'touch' ? 8 : 5)
   const client = (e: MouseEvent) => ({ x: e.clientX, y: e.clientY })
-  const point = (e: MouseEvent) => camera.local(client(e))
+  const point = (e: MouseEvent) => camera.localizer()(client(e))
   function wheelPoint(e: WheelEvent) {
+    const local = (batch.local ??= camera.localizer())
     // Chromium truncates WheelEvent coordinates in scaled Storybook iframes.
     // Only refine the very same CSS pixel; a trackpad may move without a pointermove.
     if (cursor && Math.floor(cursor.x) === e.clientX && Math.floor(cursor.y) === e.clientY)
-      return camera.local(cursor)
-    return point(e)
+      return local(cursor)
+    return local(client(e))
   }
   function base() {
     const [a, b] = points.values()
@@ -255,7 +263,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
     else
       camera.zoom(
         e.key === '-' ? 0.8 : 1.25,
-        cursor && pane.matches(':hover') ? camera.local(cursor) : undefined,
+        cursor && pane.matches(':hover') ? camera.localizer()(cursor) : undefined,
       )
     quiet()
     e.preventDefault()
@@ -346,10 +354,19 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       } else {
         // The manager scales its preview iframe. Pixel wheel deltas arrive
         // in screen units, whereas pointer positions are already frame local.
-        const host = window.frameElement as HTMLElement | null
-        const box = e.deltaMode === 0 ? host?.getBoundingClientRect() : undefined
-        const sx = host && box?.width ? host.offsetWidth / box.width : 1
-        const sy = host && box?.height ? host.offsetHeight / box.height : 1
+        let sx = 1,
+          sy = 1
+        if (e.deltaMode === 0 && host) {
+          if (!batch.pixel) {
+            const box = host.getBoundingClientRect()
+            batch.pixel = {
+              x: box.width ? host.offsetWidth / box.width : 1,
+              y: box.height ? host.offsetHeight / box.height : 1,
+            }
+          }
+          sx = batch.pixel.x
+          sy = batch.pixel.y
+        }
         const sideways = e.shiftKey && !dx
         wheel = {
           scale: from.scale,

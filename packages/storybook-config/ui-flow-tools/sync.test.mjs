@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { discover, syncBuild } from './sync.mjs'
+
+const entry = (id) => ({ id, type: 'story', tags: ['ui-flow'] })
+const a = 'order--list'
+const b = '商品--edit'
+const render = async (id, dir) => {
+  await mkdir(dir)
+  await writeFile(join(dir, 'graph.json'), id)
+}
+async function fixture(t, ...ids) {
+  const root = await mkdtemp(join(tmpdir(), 'ui-flow-'))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  const index = (...ids) =>
+    writeFile(
+      join(root, 'index.json'),
+      JSON.stringify({
+        entries: Object.fromEntries(ids.map((id) => [id, entry(id)])),
+      }),
+    )
+  await index(...ids)
+  await writeFile(join(root, 'iframe.html'), 'v1')
+  const out = (...args) => join(root, 'ui-flow', ...args)
+  const write = (fn = render) => syncBuild(root, '--write', fn)
+  const check = () =>
+    syncBuild(root, '--check', async (id, dir) => {
+      assert.equal(await readFile(join(dir, 'graph.json'), 'utf8'), id)
+    })
+  return { root, index, out, write, check }
+}
+
+test('只重播有明確標記的 story，略過文件和其他元件', () => {
+  assert.deepEqual(
+    discover({
+      entries: {
+        [a]: entry(a),
+        [b]: entry(b),
+        doc: { ...entry('doc'), type: 'docs' },
+        other: { ...entry('other'), tags: ['test'] },
+      },
+    }),
+    [a, b],
+  )
+  for (const id of ['../a--b', '/a--b', '%2e%2e--a', 'a--b\\c', '']) {
+    assert.throws(() => discover({ entries: { [id]: entry(id) } }), /story id/)
+  }
+  assert.throws(() => discover({ entries: { [a]: entry(b) } }), /story id/)
+})
+
+test('首次建置缺少標記不會誤報成功', async (t) => {
+  const { write } = await fixture(t)
+  await assert.rejects(write(), /未找到/)
+})
+
+test('增刪整則 story 會連帶清理產物，唯讀檢查不替使用者更新', async (t) => {
+  const { index, out, write, check } = await fixture(t, a)
+  await write()
+  await check()
+  await index(b, a)
+  await assert.rejects(check(), /清單已改變/)
+  assert.deepEqual(await readdir(out()), ['flows.json', a].sort())
+  await write()
+  await check()
+  await index(b)
+  await write()
+  assert.deepEqual(await readdir(out()), ['flows.json', b].sort())
+  await index()
+  await write()
+  await check()
+  assert.deepEqual(await readdir(out()), ['flows.json'])
+})
+
+test('後續流程失敗或來源在取景期間變更時，不發布前面已取好的部分', async (t) => {
+  const { index, out, write, check } = await fixture(t, a, b)
+  await write()
+  await assert.rejects(
+    write(async (id, dir) => {
+      if (id === b) throw Error('失效的觸發點')
+      await render('changed', dir)
+    }),
+    /失效/,
+  )
+  await check()
+  await assert.rejects(
+    write(async (id, dir) => {
+      await render('changed', dir)
+      await index(a)
+    }),
+    /來源或輸出/,
+  )
+  assert.equal(await readFile(out(a, 'graph.json'), 'utf8'), a)
+})
+
+test('不刪除未知檔、不跟隨連結，不覆蓋其他人變更的檔案', async (t) => {
+  const { index, out, write, check } = await fixture(t, a)
+  await write()
+  await index(b)
+  await writeFile(out(a, 'note.txt'), '私有附註')
+  await assert.rejects(write(), /非取景檔/)
+  assert.equal(await readFile(out(a, 'note.txt'), 'utf8'), '私有附註')
+  await rm(out(a, 'note.txt'))
+  await symlink(out(a, 'graph.json'), out(a, 'test.png'))
+  await assert.rejects(write(), /非取景檔/)
+  await rm(out(a, 'test.png'))
+  await writeFile(out(a, 'graph.json'), 'edited')
+  await assert.rejects(check(), /已變更/)
+  await assert.rejects(write(), /已變更/)
+  assert.equal(await readFile(out(a, 'graph.json'), 'utf8'), 'edited')
+})
+
+test('拒絕同時取景與途中換版，舊站不變，釋放後仍能繼續', async (t) => {
+  const { root, write, check } = await fixture(t, a)
+  await write()
+  await assert.rejects(
+    write(async (id, dir) => {
+      await assert.rejects(write(), { code: 'EEXIST' })
+      await writeFile(join(root, 'iframe.html'), 'v2')
+      await render('changed', dir)
+    }),
+    /來源或輸出/,
+  )
+  await check()
+  await write()
+})
+
+test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤', async () => {
+  const { waitForStory, localPage } = await import('./local-storybook.mjs')
+  let handle
+  const errors = []
+  const context = {
+    route: (_, fn) => {
+      handle = fn
+    },
+    routeWebSocket: () => {},
+  }
+  const page = await localPage(
+    {
+      newPage: async () => ({
+        on: () => {},
+        context: () => context,
+        isClosed: () => false,
+        locator: () => ({ waitFor: () => {} }),
+        evaluate: () => 'Missing prototype',
+      }),
+    },
+    'http://localhost/iframe.html?id=a--b',
+    {},
+    errors,
+  )
+  await assert.rejects(waitForStory(page, '[data-ready]', 1), /Missing prototype/)
+  const release = async (name) =>
+    handle({
+      request: () => ({ url: () => 'http://localhost/preload.js', method: () => 'GET' }),
+      fetch: async () => ({
+        ok: () => true,
+        dispose: async () => {
+          throw Object.assign(new Error(), { name })
+        },
+      }),
+      fulfill: async () => {},
+    })
+  await release('TargetClosedError')
+  assert.deepEqual(errors, [])
+  await release('Error')
+  assert.deepEqual(errors, ['本機資源釋放失敗 /preload.js'])
+})
