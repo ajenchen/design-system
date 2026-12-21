@@ -194,7 +194,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:cc18b93394befc3f521192aa7aa7de76053b2d56b1342f5a7bc7a4caa37d3907` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:a0f9cf362ff12bf4b0f1ccda99ce98d642a82033ff5f4bf5458e306c064fe05a` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e9a7a2abe1a33cf910f74861897d85358a81c3a88af0eb9bbea97e33c60e1be8` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:d40ddfc8dd014d5ee67aa76bbfea5e29dc89cff3986b488bf55aa2bb83e33ac5` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:18ff4736561ddd9df753202e3d04ba130a462388eaea0429cf0cfc10547cc374` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:22d268bc8ac0423bf7f8b7b08ecd261a7fb2cfe070d741dea3874a762c2ac44a` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:b1b8651481b14e8430e3f64db4b94129735f95f9980fed54c17ea890c3b592b4` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:3c48bf6cdeaa28dbdebc1d1c9e85093f5263e863b9a83deb07d16f1d75136598` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7` |
-| repository-automation-corpus | `scripts` | `sha256:c25723e0a98676fb94ed24b8634008e74c6c2d648f44edbdda8b55ccf3fc3a1d` |
+| repository-automation-corpus | `scripts` | `sha256:ca6f097b32a544ba5cc5dd5aea64e5af5ab62c73a32e9392d4aa15a0fa3c0102` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

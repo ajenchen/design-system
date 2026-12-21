@@ -515,6 +515,7 @@ N/A(action trigger,無資料層)。
 - `overlay-chrome-sizing.spec.md`
 - `pagination.spec.md`
 - `segmented-control.spec.md`
+- `split-button.spec.md`
 - `switch.spec.md`
 - `tabs.spec.md`
 - `tag.spec.md`

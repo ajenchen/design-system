@@ -1,6 +1,6 @@
 // @anatomy-rationale:(依據 split-button.spec.md)
 //   ColorMatrix N/A —— 兩半的顏色就是 Button 各 variant 的顏色(button.anatomy.stories.tsx「色彩對照表」),本元件不另定色;
-//     本頁「元件總覽」並排四型的靜止樣子,「狀態行為」列出滑過 / 開著 / 停用時哪一半變、誰往上疊。
+//     本頁「元件總覽」並排四型的靜止樣子,「狀態行為」列出滑過 / 開著 / 停用 / 直排 ButtonGroup 裡時哪一半變、誰往上疊。
 //   Inspector:「元件檢閱器」切換型別與尺寸,看同一顆 SplitButton 量到的箭頭鈕寬高與交接處。
 //   SizeMatrix:四個尺寸 × 有字 / 只有圖示,箭頭鈕的寬高都是頁面上量到的。
 //   StateBehavior:見「狀態行為」。
@@ -8,7 +8,9 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileSpreadsheet, Highlighter, Plus, UserPlus } from 'lucide-react'
 import { SplitButton, type SplitButtonSize } from './split-button'
-import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Button } from '@/design-system/components/Button/button'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -57,12 +59,48 @@ function useMeasured(ref: React.RefObject<HTMLDivElement | null>) {
 
 const seamText = (seam: number) => (seam > 0 ? `間隔 ${seam}` : seam < 0 ? `疊 ${-seam}(共用框)` : '貼齊')
 
+// 每顆按鈕配它自己那件事的其他做法:建立任務 → 其他建立方式、匯出報表 → 其他格式、螢光筆 → 換顏色、送出申請 → 其他送出方式
 const CREATE_MENU = (
   <>
     <DropdownMenuItem>從範本建立</DropdownMenuItem>
     <DropdownMenuItem>從 CSV 匯入</DropdownMenuItem>
   </>
 )
+
+const EXPORT_MENU = (
+  <>
+    <DropdownMenuItem>匯出 PDF</DropdownMenuItem>
+    <DropdownMenuItem>匯出 CSV</DropdownMenuItem>
+  </>
+)
+
+const SUBMIT_MENU = (
+  <>
+    <DropdownMenuItem>送出並通知代理人</DropdownMenuItem>
+    <DropdownMenuItem>排程明天上午送出</DropdownMenuItem>
+  </>
+)
+
+const MARK_COLORS = ['黃色', '綠色', '粉紅色']
+
+/** 螢光筆(只有圖示):主鈕套用目前的顏色,箭頭換顏色 */
+function HighlighterSplit({ size }: { size?: SplitButtonSize }) {
+  const [mark, setMark] = React.useState(MARK_COLORS[0])
+  return (
+    <SplitButton
+      iconOnly
+      size={size}
+      startIcon={Highlighter}
+      aria-label={`螢光筆(${mark})`}
+      menuLabel="螢光筆顏色"
+      menu={
+        <DropdownMenuRadioGroup value={mark} onValueChange={setMark}>
+          {MARK_COLORS.map((c) => <DropdownMenuRadioItem key={c} value={c}>{c}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      }
+    />
+  )
+}
 
 type Kind = 'primary' | 'secondary' | 'tertiary' | 'text'
 
@@ -73,7 +111,7 @@ function KindCell({ kind, size = 'md' }: { kind: Kind; size?: SplitButtonSize })
   return (
     <div ref={ref} className="flex flex-col items-start gap-2">
       {kind === 'text'
-        ? <SplitButton iconOnly size={size} startIcon={Highlighter} aria-label="螢光筆" menuLabel="螢光筆顏色" menu={CREATE_MENU} />
+        ? <HighlighterSplit size={size} />
         : <SplitButton variant={kind} size={size} startIcon={Plus} menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>}
       <span className="text-caption text-fg-secondary">
         {g ? `箭頭鈕 ${g.arrowW} × ${g.arrowH} · 箭頭 ${g.arrowIcon} · ${seamText(g.seam)}` : '量測中'}
@@ -152,9 +190,9 @@ function SizeRow({ size }: { size: SplitButtonSize }) {
   return (
     <tr>
       <Td mono>{size}{size === 'md' ? '(預設)' : ''}</Td>
-      <Td><div ref={labeledRef}><SplitButton size={size} startIcon={FileSpreadsheet} menuLabel="其他匯出格式" menu={CREATE_MENU}>匯出 Excel</SplitButton></div></Td>
+      <Td><div ref={labeledRef}><SplitButton size={size} startIcon={FileSpreadsheet} menuLabel="其他匯出格式" menu={EXPORT_MENU}>匯出 Excel</SplitButton></div></Td>
       <Td mono>{labeled ? `${labeled.arrowW} × ${labeled.arrowH}` : '…'}</Td>
-      <Td><div ref={iconRef}><SplitButton iconOnly size={size} startIcon={Highlighter} aria-label="螢光筆" menuLabel="螢光筆顏色" menu={CREATE_MENU} /></div></Td>
+      <Td><div ref={iconRef}><HighlighterSplit size={size} /></div></Td>
       <Td mono>{icon ? `${icon.arrowW} × ${icon.arrowH}` : '…'}</Td>
       <Td mono>{icon ? icon.arrowIcon : '…'}</Td>
     </tr>
@@ -215,6 +253,23 @@ export const MenuAnchor: Story = {
   ),
 }
 
+/** 直排 ButtonGroup 裡(請假申請的送出區):整組撐滿、主鈕吃剩下的寬,箭頭鈕照舊 */
+function VerticalGroupDemo() {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const g = useMeasured(ref)
+  return (
+    <div ref={ref} className="flex flex-col items-start gap-2">
+      <ButtonGroup orientation="vertical" className="w-full max-w-xs">
+        <SplitButton variant="primary" menuLabel="其他送出方式" menu={SUBMIT_MENU}>送出申請</SplitButton>
+        <Button variant="tertiary">儲存草稿</Button>
+      </ButtonGroup>
+      <span className="text-caption text-fg-secondary">
+        {g ? `整組 ${g.group} · 主鈕 ${g.mainW} · 箭頭鈕 ${g.arrowW} × ${g.arrowH}` : '量測中'}
+      </span>
+    </div>
+  )
+}
+
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
@@ -227,7 +282,8 @@ export const StateBehavior: Story = {
             <tr><Td>滑過主鈕</Td><Td>Button 的滑過,往上疊</Td><Td>不變</Td><Td>把滑鼠移到下方範例的左半</Td></tr>
             <tr><Td>滑過箭頭</Td><Td>不變</Td><Td>Button 的滑過,往上疊</Td><Td>把滑鼠移到箭頭</Td></tr>
             <tr><Td>選單開著</Td><Td>不變</Td><Td>維持滑過樣子,往上疊</Td><Td>點箭頭</Td></tr>
-            <tr><Td>停用</Td><Td>停用(兩半一起)</Td><Td>停用(兩半一起;不提供只停一半)</Td><Td><SplitButton variant="tertiary" size="sm" disabled disabledReason="報表還在產生中" menuLabel="其他匯出格式" menu={CREATE_MENU}>匯出 Excel</SplitButton></Td></tr>
+            <tr><Td>直排 ButtonGroup 裡</Td><Td>整組撐滿,主鈕吃剩下的寬</Td><Td>照舊(寬高不變)</Td><Td>看下方直排的「送出申請」</Td></tr>
+            <tr><Td>停用</Td><Td>停用(兩半一起)</Td><Td>停用(兩半一起;不提供只停一半)</Td><Td><SplitButton variant="tertiary" size="sm" disabled disabledReason="報表還在產生中" menuLabel="其他匯出格式" menu={EXPORT_MENU}>匯出 Excel</SplitButton></Td></tr>
           </tbody>
         </table>
       </div>
@@ -235,6 +291,7 @@ export const StateBehavior: Story = {
         <SplitButton variant="secondary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>
         <SplitButton variant="tertiary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>
       </div>
+      <VerticalGroupDemo />
     </ExampleStack>
   ),
 }

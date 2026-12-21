@@ -135,3 +135,4 @@ Phase 3-4 原訂「需獨立 RFC + user 拍板」(2026-05-21 AI 提的施工順�
 
 - `app-shell.spec.md`
 - `data-table-known-defects.spec.md`
+- `split-button.spec.md`

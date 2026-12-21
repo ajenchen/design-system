@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-20T16:13:18.875Z"
+    "generatedAt": "2026-12-21T16:41:19.841Z"
   },
   "components": {
     "accordion": {
@@ -1751,6 +1751,31 @@
       "openSnapshotIds": [],
       "exception": null
     },
+    "splitbutton": {
+      "tiers": {
+        "展示": [
+          "design-system-components-splitbutton-展示--create-task",
+          "design-system-components-splitbutton-展示--open-snapshot",
+          "design-system-components-splitbutton-展示--export-report",
+          "design-system-components-splitbutton-展示--editor-toolbar"
+        ],
+        "設計規格": [
+          "design-system-components-splitbutton-設計規格--overview",
+          "design-system-components-splitbutton-設計規格--inspector",
+          "design-system-components-splitbutton-設計規格--size-matrix",
+          "design-system-components-splitbutton-設計規格--menu-anchor",
+          "design-system-components-splitbutton-設計規格--state-behavior",
+          "design-system-components-splitbutton-設計規格--accessibility"
+        ],
+        "設計原則": [
+          "design-system-components-splitbutton-設計原則--usage-guidance"
+        ]
+      },
+      "openSnapshotIds": [
+        "design-system-components-splitbutton-展示--open-snapshot"
+      ],
+      "exception": null
+    },
     "steps": {
       "tiers": {
         "展示": [
@@ -2019,6 +2044,6 @@
       "exception": null
     }
   },
-  "totalComponents": 71,
-  "totalStories": 1097
+  "totalComponents": 72,
+  "totalStories": 1108
 }

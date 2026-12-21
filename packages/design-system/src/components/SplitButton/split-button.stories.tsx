@@ -117,6 +117,7 @@ export const ExportReport: Story = {
 }
 
 type ListStyle = 'disc' | 'circle' | 'square'
+const LIST_STYLE_LABEL: Record<ListStyle, string> = { disc: '實心圓點', circle: '空心圓點', square: '方塊' }
 type Mark = 'yellow' | 'green' | 'pink'
 const MARK_LABEL: Record<Mark, string> = { yellow: '黃色', green: '綠色', pink: '粉紅色' }
 
@@ -151,13 +152,11 @@ function EditorToolbarDemo() {
             size="sm"
             startIcon={List}
             aria-label="項目符號清單"
-            onClick={() => setApplied(`項目符號清單:${listStyle}`)}
+            onClick={() => setApplied(`項目符號清單:${LIST_STYLE_LABEL[listStyle]}`)}
             menuLabel="清單樣式"
             menu={
-              <DropdownMenuRadioGroup value={listStyle} onValueChange={(v) => { setListStyle(v as ListStyle); setApplied(`項目符號清單:${v}`) }}>
-                <DropdownMenuRadioItem value="disc">實心圓點</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="circle">空心圓點</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="square">方塊</DropdownMenuRadioItem>
+              <DropdownMenuRadioGroup value={listStyle} onValueChange={(v) => { setListStyle(v as ListStyle); setApplied(`項目符號清單:${LIST_STYLE_LABEL[v as ListStyle]}`) }}>
+                {(Object.keys(LIST_STYLE_LABEL) as ListStyle[]).map((k) => <DropdownMenuRadioItem key={k} value={k}>{LIST_STYLE_LABEL[k]}</DropdownMenuRadioItem>)}
               </DropdownMenuRadioGroup>
             }
           />

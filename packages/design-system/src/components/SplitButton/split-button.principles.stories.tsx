@@ -93,7 +93,7 @@ export const UsageGuidance: Story = {
           </DropdownMenu>
           <ExampleCaption>只有圖示、整顆開選單的 ⋯ 不畫箭頭。</ExampleCaption>
         </div>
-        <StoryLink kind="Design System/Components/SplitButton/設計規格" name="總覽">查看四型的接縫與箭頭鈕的寬</StoryLink>
+        <StoryLink kind="Design System/Components/SplitButton/設計規格" name="元件總覽">查看四型的接縫與箭頭鈕的寬</StoryLink>
       </UsageSection>
     </TutorialPage>
   ),

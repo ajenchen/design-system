@@ -849,7 +849,7 @@
           "互動|[Ii]nteraction|行為|[Bb]ehavio|鍵盤|[Kk]eyboard|焦點|[Ff]ocus|驗證|[Vv]alidation|[Ss]ubmit|送出|錯誤|[Ee]rror|[Ll]oading|載入|開關|關閉|[Dd]ismiss|拖曳|[Dd]rag|選取|[Ss]election|狀態|[Ss]tate|點擊|全選|清除|[Cc]lear|取消|[Aa]ctions?\\b|操作"
         ],
         "sentences": [
-          "disabled|loading|載入|錯誤|\\berror\\b|驗證|validation|validate|submit|送出|鍵盤|keyboard|\\bfocus|焦點|Esc|Enter|點擊|\\bclick|\\bhover|滑過|拖曳|\\bdrag|關閉|dismiss|取消|[Cc]ancel|readonly|唯讀|\\bmode=\"|停用|成功|跳過|toast|Toast|確認|\\bundo\\b|復原|onChange|onOpenChange|受控|controlled|開啟|展開|收合|選取|互動|行為|狀態"
+          "disabled|loading|載入|錯誤|\\berror\\b|驗證|validation|validate|submit|送出|鍵盤|keyboard|\\bfocus|焦點|Esc|Enter|點擊|\\bclick|\\bhover|滑過|拖曳|\\bdrag|關閉|dismiss|取消|[Cc]ancel|readonly|唯讀|\\bmode=\"|停用|成功|跳過|toast|Toast|確認|\\bundo\\b|復原|onChange|onOpenChange|受控|controlled|開啟|開選單|展開|收合|選取|互動|行為|狀態"
         ]
       },
       "defenses": [
@@ -1317,6 +1317,12 @@
         "variant-emphasis"
       ],
       "why": "標題的 \"invariant\" 不是 variant,只因標題命中不得歸強調族(必修 1:24 條只靠 invariant 標題進 variant-emphasis)"
+    },
+    {
+      "file": "packages/design-system/src/components/SplitButton/split-button.spec.md",
+      "includes": "**只有箭頭那一半開選單**",
+      "in": "interaction-state",
+      "why": "哪一半開選單是互動與開關的規則(元件內建:DropdownMenuTrigger 只包箭頭鈕);句子沒有「開啟 / 展開」,要靠「開選單」收(0.1.0-beta.168 split 規格核對必修 3)"
     }
   ],
   "costs": {
