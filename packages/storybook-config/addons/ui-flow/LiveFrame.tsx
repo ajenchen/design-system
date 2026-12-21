@@ -59,6 +59,7 @@ export function LiveFrame({
   const [actual, full] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const border = useRef<HTMLDivElement>(null)
   const redlines = useRef<HTMLDivElement>(null)
   const spec = useRef<InspectPayload | undefined>(undefined)
   const refresh = useRef<(() => void) | undefined>(undefined)
@@ -223,7 +224,14 @@ export function LiveFrame({
         if (!slot.style.transform)
           slot.style.cssText = `top:0;left:0;width:${data.width}px;height:${data.height}px;transform-origin:0 0`
         slot.style.transform = `translate(${left}px,${top}px) scale(${factor})`
-        slot.style.outlineWidth = 2 / factor + 'px'
+        // Keep the two-pixel border off the scaled document. Repainting
+        // an outline on the slot invalidates the live preview at each zoom.
+        const edge = border.current
+        if (edge) {
+          edge.style.transform = `translate(${left}px,${top}px)`
+          edge.style.width = data.width * factor + 'px'
+          edge.style.height = data.height * factor + 'px'
+        }
       }
       showGuides = () => {
         const surface = redlines.current
@@ -393,6 +401,9 @@ export function LiveFrame({
             tabIndex={expanded && !paused && phase === 'ready' ? 0 : -1}
           />
         </div>
+        {!paused && !expanded && !floating && (
+          <div ref={border} className="uf-frame-border" aria-hidden="true" />
+        )}
         {!paused && inspect && <div ref={redlines} data-uf-measures="" aria-hidden="true" />}
       </div>
       {!paused && (failed || (expanded && !recorded && phase === 'loading')) && (

@@ -19,6 +19,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   let frames = new Map<HTMLElement, Point>()
   let bands: {
     el: HTMLElement
+    labels: NodeListOf<HTMLElement>
     top: number
     bottom: number
     markers: NodeListOf<SVGMarkerElement>
@@ -52,6 +53,17 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       y: ((pt.y - box.top) * pane.clientHeight) / box.height,
     }
   }
+  const labels = (el: HTMLElement) =>
+    el.querySelectorAll<HTMLElement>('.uf-summary, .uf-frame h3, .uf-dot, .uf-action')
+  function refreshLabels() {
+    // Showing return paths or leaving inspection inserts new controls
+    // without necessarily resizing the journey. Keep the same camera.
+    for (const band of bands) {
+      band.labels = labels(band.el)
+      band.scale = 0
+    }
+    decorate()
+  }
   // Compensate labels and arrowheads continuously, but only invalidate
   // nearby journeys while moving. No DOM queries on the animation path.
   function decorate() {
@@ -60,15 +72,16 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     const overview = String(scale < 0.62)
     if (world.dataset.overview !== overview) world.dataset.overview = overview
     for (const band of bands) {
-      if (band.scale === scale) continue
-      if (
-        timer &&
-        (band.bottom * scale < stable.y - lastCenter.y || band.top * scale > stable.y + 3 * lastCenter.y)
-      )
-        continue
+      const near =
+        band.bottom * scale >= stable.y - lastCenter.y && band.top * scale <= stable.y + 3 * lastCenter.y
+      if (band.scale === scale || (timer && !near)) continue
+      // Localize the counter-scale. Inheriting it from the whole journey
+      // invalidates every thumbnail and SVG descendant for every frame.
+      if (band.scale > 0.8 || scale > 0.8 || !band.scale)
+        band.labels.forEach((el) => {
+          el.style.scale = label
+        })
       band.scale = scale
-      if (band.el.style.getPropertyValue('--uf-label-scale') !== label)
-        band.el.style.setProperty('--uf-label-scale', label)
       band.markers.forEach((marker) => {
         marker.setAttribute('markerWidth', size)
         marker.setAttribute('markerHeight', size)
@@ -193,6 +206,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
       const rect = el.getBoundingClientRect()
       return {
         el,
+        labels: labels(el),
         top: (rect.top - worldBox.top) / unit,
         bottom: (rect.bottom - worldBox.top) / unit,
         markers: el.querySelectorAll('marker'),
@@ -210,6 +224,17 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
     }
     const width = Math.max(world.offsetWidth, world.scrollWidth)
     const height = world.offsetHeight
+    // A resized manager can re-rasterize the entire layer at the old zoom
+    // before the new camera settles. Never pin a layer under an outer zoom.
+    // Budget for both sides of a reflow, including the backing pixel density.
+    const host = window.frameElement
+    const rect = host?.getBoundingClientRect()
+    const natural = !host || (rect?.width === host.clientWidth && rect.height === host.clientHeight)
+    const nextScale = mode === 'manual' ? (prior.scale * previousBase) / ratio : 1
+    const resolution = Math.max(1, unit, nextScale) * Math.max(1, window.devicePixelRatio)
+    const compact =
+      Math.max(width, height) * resolution <= 4096 && width * height * resolution ** 2 <= 4194304
+    world.style.willChange = natural && compact ? 'transform' : ''
     modelWidth = width
     modelHeight = height
     base = ratio
@@ -250,6 +275,7 @@ function camera(pane: HTMLElement, world: HTMLElement, change: (ratio: number) =
   return {
     layout,
     remember,
+    refreshLabels,
     settle,
     cancel,
     project,
@@ -303,6 +329,8 @@ export function useViewport(active: string, quiet: () => void) {
         lens.layout(Number(canvas.dataset.base), section)
     }
     const observer = new ResizeObserver(update)
+    const controls = new MutationObserver(lens.refreshLabels)
+    controls.observe(canvas, { childList: true, subtree: true })
     pane.addEventListener('scroll', lens.remember)
     observer.observe(pane)
     observer.observe(canvas)
@@ -312,6 +340,7 @@ export function useViewport(active: string, quiet: () => void) {
       lens.cancel()
       pane.removeEventListener('scroll', lens.remember)
       observer.disconnect()
+      controls.disconnect()
       cameraRef.current = undefined
     }
   }, [activeSection, fit])
