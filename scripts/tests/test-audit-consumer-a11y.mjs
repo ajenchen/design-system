@@ -1108,7 +1108,12 @@ async function runUiGeometryBrowserProbe() {
     // 同一次兩寬量測。只有自己的、唯一的 DS 列內距可補未標尺寸。不能用高度 class 或相鄰元素猜。
     const tier = size => UI_GEOMETRY.contract.rules.find(r => r.id === 'sidebar-row-height').tiers.find(t => t.size === size).paddingClass
     const button = (id, cls, px) => `<button data-sidebar="menu-button" id="${id}" class="${cls}" style="height:${px}px" aria-label="#${id}">Projects</button>`
+    // BL-710：同一個只有圖示的列尾按鈕，表格的篩選鈕須留 loose，逐筆移除仍可貼近欄位。
+    const searchRow = `<div style="display:flex;gap:8px"><input aria-label="Find" type="search"><button type="button" aria-label="Filter"><svg width="16" height="16" aria-hidden="true"></svg></button></div>`
+    const searchToolbar = `<section>${searchRow}<div style="border:1px solid"><div role="table" aria-label="Results"><div role="row"><div role="cell">Results</div></div></div></div></section>`
+    const entries = `<section><div style="display:flex;gap:8px"><input aria-label="Name" type="text"><button type="button" aria-label="Remove"><svg width="16" height="16" aria-hidden="true"></svg></button></div><button type="button">Add</button></section>`
     writeDiv(legacy('56px', '36px') + button('wrong-tier', tier('md'), 36) + button('right-tier', tier('md'), 32)
+      + searchToolbar + entries
       + button('conflicting', tier('md') + ' ' + tier('sm'), 36) + button('unrelated', 'h-[var(--field-height-md)]', 36)
       + `<div data-sidebar="menu-item"><button id="custom" aria-label="#custom" class="${tier('md')}" style="height:36px">Archive</button></div>`)
     const checked = runFixture(appsDir)
@@ -1116,6 +1121,9 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(checked.status, 1, log)
     assert.match(log, /ui-geometry-sidebar-row-height:2 node/)
     assert.match(log, /量到 36px,應為 md 32px.*#wrong-tier/)
+    assert.match(log, /ui-geometry-compressible-action-gap:2 node/)
+    assert.match(log, /量到 8px,應為 ≥ 16px.*「Filter」/)
+    assert.doesNotMatch(log, /量到 8px,應為 ≥ 16px.*「Remove」/)
     assert.doesNotMatch(log, /#(?:right-tier|conflicting|unrelated|custom)\b/)
     writeDiv(dialog(36, '', gaps(4, 8)) + legacy('56px', '36px'))
     const stateFile = join(appsDir, 'roadmap', 'audit-states.json')

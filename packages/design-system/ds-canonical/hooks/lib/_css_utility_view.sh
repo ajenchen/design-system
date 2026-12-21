@@ -16,7 +16,7 @@
 #     padding* → p-…;margin* → m-…;gap / row-gap / column-gap / grid-gap → gap-…(每個值各一個)
 #       rem:值 × 4 是整數或 .5 → 間距級數 p-N(Tailwind v4 間距一格 = 0.25rem;p-4 = 1rem);其他單位 → p-[值]
 #     --colors 供 r3 Pattern 8 整檔判讀，將明文 hex / rgb(a) 單色轉成對應 utility。
-#     font-size → text-[值];border-radius / border-*-radius → rounded-[值](每個值各一個)
+#     font-size 或 font 簡寫裡的字級 → text-[值];border-radius / border-*-radius → rounded-[值](每個值各一個)
 #
 # governance_css_theme_entry <tool> <file_path> < text(2026-12-19 eng32h 修正輪,BL-713「Tailwind 主題入口檔 … 不擋」「主題入口檔不紅」)
 #   回 0 = 這份 .css 是 Tailwind 主題入口檔:有 @import 'tailwindcss'、@theme、或 @import DS 的 tokens(styles/tokens / tokens.css)。
@@ -39,7 +39,7 @@ governance_css_utility_view() {
   python3 -c '
 import re, sys
 text = sys.stdin.read()
-DECL = re.compile(r"\s*(padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|gap|row-gap|column-gap|grid-gap|font-size|border-radius|border-(?:top|bottom)-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius)\s*:", re.I | re.ASCII)
+DECL = re.compile(r"\s*(padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|gap|row-gap|column-gap|grid-gap|font(?:-size)?|border-radius|border-(?:top|bottom)-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius)\s*:", re.I | re.ASCII)
 NUM = re.compile(r"^-?(\d*\.?\d+)(px|rem|em|%|vh|vw|pt)?$")
 
 
@@ -61,6 +61,24 @@ def literal(value):
     if not m or float(m.group(1)) == 0:
         return None
     return "%g%s" % (float(m.group(1)), m.group(2) or "")
+
+
+def shorthand_size(raw):
+    # font: [樣式、字重等] 字級 [/行高] 字族。只取斜線前帶單位的尺寸，沿用 font-size 的判準。
+    head, slash, rest = raw.partition("/")
+    if slash and ("/" in rest or len(rest.split(None, 1)) < 2):
+        return ""
+    for word in re.finditer(r"\S+", head):
+        size = NUM.fullmatch(word[0].lower())
+        if not size or not size[2]:
+            continue
+        family = head[word.end():].strip()
+        if word[0].startswith("-") or (slash and family):
+            break
+        if not slash and (not family or family[0] in ",0123456789"):
+            break
+        return "\n" * head.count("\n", 0, word.start()) + word[0]
+    return ""
 
 
 def geometry(prop, value):
@@ -116,8 +134,13 @@ def declaration_tokens(text, colors):
                         for i in range(max(a, offset), b):
                             if chars[i - offset] != "\n":
                                 chars[i - offset] = "_"
+                        # 加引號的字族可緊貼字級或行高，遮掉內容後仍須保留邊界。
+                        if name == "font" and text[a] in ("\x22", "\x27"):
+                            chars[a - offset] = " "
                     raw = "".join(chars)
                 raw = re.sub(r"!\s*important\s*$", "", raw, flags=re.I)
+                if name == "font":
+                    name, raw = "font-size", shorthand_size(raw)
                 # 橢圓圓角可緊貼斜線。字串、函式內部已遮罩，這裡只拆簡寫的兩軸。
                 if name == "border-radius" and raw.count("/") == 1:
                     raw = raw.replace("/", " ")

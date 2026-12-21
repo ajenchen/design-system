@@ -394,6 +394,9 @@ export const UI_GEOMETRY_PROBE = (contract) => {
         return others.every((k) => {
           const kr = k.getBoundingClientRect()
           if (!(kr.top >= er.bottom - 0.5 || kr.bottom <= er.top + 0.5)) return false // 不是直排
+          // 同層有可見的結果表格時，工具列末端的圖示鈕不是逐筆移除。表格即使有框或含按鈕也不算下一筆。
+          const table = 'table, [role="table"], [role="grid"], [role="treegrid"]'
+          if (k.matches(table) || [...k.querySelectorAll(table)].some((t) => shown(t) && inFlow(t))) return false
           if (framedEntry(k)) return true // 有框的一筆
           const kActs = actionsIn(k)
           if (!kActs.length) return false

@@ -979,6 +979,20 @@ run_hook "$PROD_CSS" '.doc-title { font-size:
 expect_block "88e. 跨行 font-size → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_CSS" '.doc-title { font-size: var(--font, 13px); content: "sample; font-size: 13px;"; }'
 expect_silent "88f. 字級 fallback 和字串不是固定字級"
+run_hook "$PROD_CSS" '.spec-h3 { font: 600 15px/22px var(--spec-font); margin: 0; }'
+expect_block "88g. font 簡寫與長寫應同樣擋固定字級" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" $'.title { FONT: italic 600\r\n  /* size */ .9EM / 1.3 "UI"; }'
+expect_block "88h. 簡寫跨行、註解、大小寫與分開的斜線" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.title { font: 15px"UI"; }'
+expect_block "88i. 字族可緊貼字級" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.doc { font: 600 var(--font-body-size, 15px)/22px "UI 14px"; }
+  .lead { font: italic calc(1em / 2) / 24px var(--body); } .system { font: caption; }'
+expect_silent "88j. 重量、行高、函式與字族不是固定字級"
+run_hook "$PROD_CSS" '.doc { --font: 600 15px/22px serif; content: "font: 15px Arial;"; }
+  /* font: 15px serif; */ @supports (font: 15px serif) { .doc { font: inherit; } }'
+expect_silent "88k. 自訂屬性、字串、註解與支援度條件"
+run_hook "$PROD_CSS" '@theme { --font-ui: serif; } .doc { font: 600 15px/22px serif; }'
+expect_silent "88l. 既有主題入口範圍不變"
 
 echo ""
 # 同一個 r3 Pattern 8，原生色彩只接完整 CSS 的單值宣告。
