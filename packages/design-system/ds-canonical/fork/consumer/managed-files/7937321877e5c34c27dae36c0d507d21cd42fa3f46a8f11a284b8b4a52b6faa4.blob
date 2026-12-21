@@ -91,8 +91,8 @@ function uiExemptions(ts, source) {
   return markers
 }
 
-export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true, onFooterExemption, onMenuExemption, shadowedMenuTags } = {}) {
-  if (!/\.[jt]sx$/.test(file)) return []
+export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true, onFooterExemption, onMenuExemption, shadowedMenuTags, separatorsOnly = false } = {}) {
+  if (!separatorsOnly && !/\.[jt]sx$/.test(file)) return []
   const menuOnly = /\.(?:spec|test|stories)\.[jt]sx$/.test(file)
   const markerPresent = content.includes('@footer-cancel-variant-ok')
   const footerUsage = markerPresent || content.includes('\\') ||
@@ -102,19 +102,33 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   const menuChecks = localMenuReasons || ((content.includes('\\') ||
     (content.includes('@qijenchen/design-system') && content.includes('DropdownMenu'))) &&
     (/\bas\b/.test(content) || content.includes('Switch') || content.includes('\\')))
-  if (menuOnly && !menuChecks && !footerUsage) return []
+  if (!separatorsOnly && menuOnly && !menuChecks && !footerUsage) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
   const standalone = includeAdvisories && /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
-  if (!standalone && !menuChecks && !footerUsage && !content.includes('\\') &&
+  if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') &&
       (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
-  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  if (source.parseDiagnostics.length) return [] // compilation reports syntax errors
+  const parse = text => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  let source = parse(content)
+  if (source.parseDiagnostics.length) {
+    if (!separatorsOnly) return [] // compilation reports syntax errors
+    // Edit and MultiEdit can supply adjacent children without their enclosing element.
+    const fragment = parse('<>' + content + '</>')
+    if (!fragment.parseDiagnostics.length) source = fragment
+  }
+  const foreign = new Set()
   const imports = new Map()
   for (const statement of source.statements) {
     if (!ts.isImportDeclaration(statement) || statement.importClause?.isTypeOnly) continue
     const pkg = statement.moduleSpecifier.text
+    if (separatorsOnly && !/^@qijenchen\/design-system(?:\/|$)/.test(pkg)) {
+      const clause = statement.importClause
+      if (clause?.name) foreign.add(clause.name.text)
+      if (clause?.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const spec of clause.namedBindings.elements) foreign.add(spec.name.text)
+      }
+    }
     if (pkg !== 'lucide-react' && !/^@qijenchen\/design-system(?:\/(?:components|patterns)\/[^/]+)?$/.test(pkg)) continue
     const names = statement.importClause?.namedBindings
     if (names && ts.isNamespaceImport(names)) imports.set(names.name.text, pkg === 'lucide-react' ? '$icons' : '$ds')
@@ -153,7 +167,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     if (ts.isImportSpecifier(n) || ts.isImportClause(n) || ts.isNamespaceImport(n)) {
       if (['Intl', 'Date'].includes(n.name?.text)) bind(scope, n.name)
     }
-    if (ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n) || ts.isEnumDeclaration(n) || ts.isModuleDeclaration(n)) bind(scope, n.name)
+    if (ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n) || ts.isEnumDeclaration(n) || ts.isModuleDeclaration(n)) bind(scope, n.name, separatorsOnly && ts.isFunctionDeclaration(n) ? n : null)
     if (ts.isFunctionExpression(n) || ts.isClassExpression(n)) bind(n, n.name)
     // A body var is visible throughout the function body, but not in default parameters.
     if (ts.isModuleBlock(n) || ts.isClassStaticBlockDeclaration(n) || (ts.isBlock(n) && ts.isFunctionLike(n.parent))) scope = vars = n
@@ -165,7 +179,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     }
     ts.forEachChild(n, child => bindings(child, scope, vars))
   }
-  if (imports.size) bindings(source, source, source)
+  if (imports.size || separatorsOnly) bindings(source, source, source)
   // undefined = no local declaration, null = local with no unambiguous initializer.
   function bindingOf(id, key = id.text) {
     for (let scope = id.parent; scope; scope = scope.parent) {
@@ -212,6 +226,165 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     if (advisory && !includeAdvisories) return
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
     findings.push({ file, line, rule, fix, advisory })
+  }
+  // C17 (BL-628 / BL-654). Follow rendered siblings, not button names in callbacks or overlay contents.
+  if (separatorsOnly) {
+    const tagName = n => {
+      const tag = opening(n)?.tagName
+      if (!tag) return ''
+      return imported(tag) ?? tag.getText(source).replace(/^DS\./, '')
+    }
+    function literal(test) {
+      const x = unwrapValue(test)
+      if (!x) return
+      if (x.kind === ts.SyntaxKind.TrueKeyword) return true
+      if (x.kind === ts.SyntaxKind.FalseKeyword || x.kind === ts.SyntaxKind.NullKeyword) return false
+      if (ts.isPrefixUnaryExpression(x) && x.operator === ts.SyntaxKind.ExclamationToken) {
+        const base = literal(x.operand)
+        if (base !== undefined) return !base
+      }
+      if (ts.isIdentifier(x)) {
+        const decl = bindingOf(x)
+        if (decl && ts.isVariableDeclaration(decl) && (decl.parent.flags & ts.NodeFlags.Const)) {
+          const value = unwrapValue(decl.initializer)
+          if (value?.kind === ts.SyntaxKind.TrueKeyword || value?.kind === ts.SyntaxKind.FalseKeyword) return value.kind === ts.SyntaxKind.TrueKeyword
+        }
+      }
+    }
+    const inactive = n => ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && literal(n.left) === false
+    function keyOf(x) {
+      if (ts.isIdentifier(x)) return x.text
+      if (ts.isPropertyAccessExpression(x) && !x.questionDotToken) {
+        const parent = keyOf(x.expression)
+        if (parent) return parent + '.' + x.name.text
+      }
+    }
+    function roots(n) {
+      const expr = unwrapValue(n)
+      if (!expr || inactive(expr) || (ts.isJsxText(expr) && !expr.text.trim()) || (ts.isStringLiteralLike(expr) && !expr.text.trim())) return []
+      if (ts.isJsxFragment(expr)) return expr.children.flatMap(roots)
+      if (ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return roots(expr.right)
+      return [expr]
+    }
+    function action(n, local = true, permit = () => true) {
+      if (!n) return false
+      if (ts.isConditionalExpression(n)) return action(unwrapValue(n.whenTrue), local) && action(unwrapValue(n.whenFalse), local)
+      const tag = opening(n)?.tagName
+      if (!tag) return false
+      if (ts.isIdentifier(tag) && tag.text === 'button') return true
+      const id = tagName(n)
+      const bound = ts.isIdentifier(tag) && bindingOf(tag)
+      if (bound && local) {
+        let fn = ts.isFunctionDeclaration(bound) ? bound : unwrapValue(bound.initializer)
+        if (fn && ts.isCallExpression(fn) && /^(?:React\.)?memo$/.test(fn.expression.getText(source))) {
+          const id = ts.isIdentifier(fn.expression) ? fn.expression : fn.expression.expression
+          if (bindingOf(id) !== undefined) return false
+          fn = unwrapValue(fn.arguments[0])
+        }
+        if (fn && ts.isIdentifier(fn)) return /^(?:Button|ButtonGroup|SegmentedControl)$/.test(imported(fn) ?? '')
+        if (!fn || !(ts.isFunctionDeclaration(fn) || ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) || !fn.body) return false
+        let body = fn.body
+        if (ts.isBlock(body)) {
+          const last = body.statements.at(-1)
+          if (!last || !ts.isReturnStatement(last) || !body.statements.slice(0, -1).every(s =>
+            ts.isVariableStatement(s) || ts.isExpressionStatement(s) ||
+            (ts.isIfStatement(s) && !s.elseStatement && ts.isReturnStatement(s.thenStatement) && s.thenStatement.expression?.kind === ts.SyntaxKind.NullKeyword))) return false
+          for (const statement of body.statements) {
+            if (ts.isIfStatement(statement) && !permit(statement.expression, false)) return false
+          }
+          body = last.expression
+        }
+        const value = unwrapValue(body)
+        return action(value, false)
+      }
+      if (ts.isIdentifier(tag) && (bound !== undefined || (!local && foreign.has(id)))) return false
+      if (/^(?:button|(?:[A-Z][\w$]*)?Button(?:Group)?|SegmentedControl)$/.test(id)) return true
+      if (!ts.isJsxElement(n)) return false
+      const kids = n.children.flatMap(roots)
+      if (/^[A-Za-z]*Trigger$/.test(id)) {
+        const asChild = prop(n, 'asChild')
+        if (asChild?.kind === ts.SyntaxKind.FalseKeyword || (!local && !asChild)) return false
+        return kids.length === 1 && action(kids[0], local)
+      }
+      if (!/^(?:Tooltip|InfoTooltip|HoverCard|Popover|DropdownMenu)$/.test(id)) return false
+      const triggers = kids.filter(k => /Trigger$/.test(tagName(k)))
+      if (triggers.length) return triggers.length === 1 && action(triggers[0], local)
+      return kids.length === 1 && action(kids[0], local)
+    }
+    // Adjacent JSX branches may be mutually exclusive. Compare simple predicates
+    // inside this one sibling list only. Never equate two calls by source text.
+    function compatible(left, right, parent) {
+      const predicates = new Map()
+      function allow(test, yes) {
+        const x = unwrapValue(test)
+        if (ts.isPrefixUnaryExpression(x) && x.operator === ts.SyntaxKind.ExclamationToken) return allow(x.operand, !yes)
+        if (yes && ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return allow(x.left, true) && allow(x.right, true)
+        const value = literal(x)
+        if (value !== undefined) return value === yes
+        const key = keyOf(x)
+        if (!key) return true
+        if (predicates.has(key)) return predicates.get(key) === yes
+        predicates.set(key, yes)
+        return true
+      }
+      for (let child of [left, right]) {
+        while (child && child !== parent) {
+          const p = child.parent
+          if (ts.isBinaryExpression(p) && child === p.right && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && !allow(p.left, true)) return false
+          if (ts.isConditionalExpression(p) && !allow(p.condition, child === p.whenTrue)) return false
+          child = p
+        }
+      }
+      return action(left, true, allow)
+    }
+    function adjacent(n, sep, parent) {
+      if (!n) return false
+      if (ts.isConditionalExpression(n)) return adjacent(unwrapValue(n.whenTrue), sep, parent) || adjacent(unwrapValue(n.whenFalse), sep, parent)
+      return compatible(n, sep, parent)
+    }
+    function marked(sep) {
+      let child = sep
+      while (child.parent && !ts.isJsxElement(child.parent) && !ts.isJsxFragment(child.parent)) child = child.parent
+      const siblings = child.parent?.children
+      if (!siblings) return false
+      for (let i = siblings.indexOf(child) - 1; i >= 0; i--) {
+        const prev = siblings[i]
+        if ((ts.isJsxText(prev) && !prev.text.trim()) || (ts.isJsxExpression(prev) && str(unwrapValue(prev))?.trim() === '')) continue
+        if (!ts.isJsxExpression(prev) || prev.expression) break
+        if (/^\{\s*\/\*\s*@separator-geometry-ok:[ \t]*(?!\*\/)[^\s*](?:(?!\*\/)[^\n])*\*\/\s*\}$/.test(prev.getText(source))) return true
+      }
+      return false
+    }
+    const seen = new WeakSet()
+    function inspect(n) {
+      if (inactive(n)) return
+      if (ts.isJsxElement(n)) {
+        const tag = n.openingElement.tagName
+        const decl = ts.isIdentifier(tag) && bindingOf(tag)
+        const target = decl && (ts.isFunctionDeclaration(decl) ? decl : unwrapValue(decl.initializer))
+        if (target && (ts.isFunctionLike(target) && !target.parameters.length)) return
+      }
+      if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
+        const siblings = n.children.flatMap(roots)
+        for (const [i, item] of siblings.entries()) {
+          const options = ts.isConditionalExpression(item) ? [item.whenTrue, item.whenFalse].flatMap(roots) : [item]
+          for (const sep of options) {
+            if (tagName(sep) !== 'Separator') continue
+            const tag = opening(sep).tagName
+            if (ts.isIdentifier(tag) && (foreign.has(tag.text) || bindingOf(tag) !== undefined)) continue
+            const attr = opening(sep).attributes.properties.findLast(a => ts.isJsxAttribute(a) && a.name.text === 'orientation')
+            if (!attr || str(unwrapValue(attr.initializer)) === 'horizontal') continue
+            if (seen.has(sep) || marked(sep)) continue
+            if (!adjacent(siblings[i - 1], sep, n) && !adjacent(siblings[i + 1], sep, n)) continue
+            seen.add(sep)
+            add(sep, 'C17', 'ButtonDivider')
+          }
+        }
+      }
+      ts.forEachChild(n, inspect)
+    }
+    inspect(source)
+    return findings
   }
   // Inspect only the value rendered in read mode. A valid DatePicker in one
   // branch says nothing about another branch, or about its event handlers.

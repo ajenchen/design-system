@@ -15,10 +15,11 @@ const modes = new Set([
   'chrome-header-handcraft',
   'item-list-gap',
   'page-block-header-mask',
+  'consumer-separator',
   'consumer-ui',
   'consumer-menu-shadow',
 ])
-const consumer = mode === 'consumer-ui' || mode === 'consumer-menu-shadow'
+const consumer = mode.startsWith('consumer-')
 if (extra.length !== (consumer ? 1 : 0) || !modes.has(mode)) process.exit(2)
 
 // 被管專案的 TypeScript:從專案資料夾往上找 node_modules/typescript,只找到專案所在的 repository 根為止(最近一層有 .git 的資料夾,
@@ -58,6 +59,11 @@ if (consumer) {
   // product supplies its installed TypeScript as for the other modes above.
   const script = join(process.env.GOVERNANCE_CORPUS_ROOT, 'scripts/lint-ds-internal-imports.mjs')
   const { findConsumerUiIssues } = await import(pathToFileURL(script).href)
+  if (mode === 'consumer-separator') {
+    const [hit] = findConsumerUiIssues(extra[0], source, loadProjectParser, { separatorsOnly: true })
+    await new Promise(resolve => process.stdout.write(hit ? 'violation:' + hit.line : 'clean', resolve))
+    process.exit(0)
+  }
   if (mode === 'consumer-menu-shadow') {
     const shadowedMenuTags = []
     findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false, shadowedMenuTags })

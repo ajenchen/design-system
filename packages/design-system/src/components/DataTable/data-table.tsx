@@ -94,7 +94,7 @@ const SELECT_CELL_OWN_CLICK = '[role="checkbox"], [role="radio"]'
 const CELL_OWN_CLICK = '[data-dt-expander], [data-link-edit]'
 import { FIXED_ORIGIN_PROBE_INNER_STYLE, FIXED_ORIGIN_PROBE_STYLE, originFromProbe, toLocal, VIEWPORT_ORIGIN, type FixedLayerOrigin } from '@/design-system/lib/fixed-layer-origin'
 import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
-import { pointerFocusGuard, POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
+import { pointerFocusGuard, pointerPressActive, POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
 import { Button } from '@/design-system/components/Button/button'
 
 // ── 版面尺寸一律用不受 transform 影響的值(2026-10-13,待辦總帳 Q2c)────────────────────
@@ -6756,6 +6756,8 @@ function DataTableInner<TData extends RowData>(
   const revealFocusedCenterCell = (e: React.FocusEvent<HTMLDivElement>) => {
     const t = e.target
     if (!(t instanceof HTMLElement) || !t.closest('[data-datatable-panel="center"]') || maxScrollXRef.current <= 0) return
+    // 指標按下時，聚焦不能把正在點的格子移出指標下方。觸控的相容滑鼠事件也由同一份追蹤處理。
+    if (pointerPressActive(t.ownerDocument)) return
     const body = e.currentTarget
     const b = body.getBoundingClientRect()
     const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1

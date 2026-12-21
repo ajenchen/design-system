@@ -39,6 +39,8 @@ TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 export GOVERNANCE_PROJECT_DIR="$TMP_DIR"
 mkdir -p "$TMP_DIR/.claude/logs"
+mkdir -p "$TMP_DIR/node_modules"
+ln -s "$(cd "$SCRIPT_DIR/../../../../.." && pwd -P)/node_modules/typescript" "$TMP_DIR/node_modules/typescript"
 
 # 真實契約:Claude Code 傳 absolute path。Consumer app prod tsx / story tsx 各一條 base。
 PROD_TSX="/Users/x/proj/apps/web/src/App.tsx"
@@ -377,6 +379,43 @@ expect_silent "35l. C17 文字結尾 : 後的 Separator 右鄰文字 → silent"
 run_hook "$PROD_TSX" 'export const B = () => <><Button>A</Button><Separator orientation="horizontal" /><Button>B</Button></>'
 expect_silent "35f. C17 horizontal → silent"
 
+# C17 同一個分隔位置，只換回傳值。宣告、事件內的按鈕與浮層內容不會變成操作列的按鈕。
+c17_check() {
+  run_hook "$PROD_TSX" "$1
+export const Tools = () => <div role=\"toolbar\" aria-label=\"Tools\"><Glyph />{/* 插入 */}<Separator orientation = \"vertical\" /><span>Owner</span></div>"
+}
+c17_check 'function Glyph(){return <Tooltip><TooltipTrigger asChild><Button onClick={() => { if (!ready) return; run() }} /></TooltipTrigger><TooltipContent>Open</TooltipContent></Tooltip>}'
+expect_block "C17 同檔元件的觸發器是按鈕 → BLOCK" "旁邊是按鈕"
+c17_check 'function Glyph(){const render = () => <Button />; return <span>Author</span>}'
+expect_silent "C17 回呼裡有按鈕，回傳文字 → silent"
+c17_check 'function Glyph(){return <Tooltip><TooltipTrigger asChild><span>Author</span></TooltipTrigger><TooltipContent><Button /></TooltipContent></Tooltip>}'
+expect_silent "C17 按鈕只在提示內容裡 → silent"
+run_hook "$PROD_TSX" 'const Glyph = () => <Button />
+export const Tools = () => <div><span>Date</span><Separator orientation="vertical" />{ready && <Glyph/>}</div>'
+expect_block "C17 同檔元件在右方條件式 → BLOCK" "旁邊是按鈕"
+run_hook "$PROD_TSX" '<Button /><Separator orientation="vertical" />' Edit
+expect_block "C17 編輯片段相鄰的按鈕 → BLOCK" "旁邊是按鈕"
+
+run_hook "$PROD_TSX" 'export const Tools = () => <div>
+  {leading && <><span>Title</span><Separator orientation="vertical" /></>}
+  {!leading && !listOpen && <><Button/></>}
+</div>'
+expect_silent "C17 互斥分支不會相鄰 → silent"
+run_hook "$PROD_TSX" 'const button = "name"
+export const Tools = () => <div><button>Save</button><Separator orientation="vertical" {...{className:"h-6"}} /></div>'
+expect_block "C17 原生按鈕與同名變數無關 → BLOCK" "旁邊是按鈕"
+run_hook "$PROD_TSX" 'export const Tools = () => <div><Button/>{/* @separator-geometry-ok: legend */}{show && <Separator orientation="vertical" />}Title</div>'
+expect_silent "C17 註解只放行緊接的條件分隔線 → silent"
+run_hook "$PROD_TSX" 'export const Tools = () => <div>{ready && <Button/>}{ready && <Separator orientation="vertical"/>}</div>'
+expect_block "C17 同時出現的條件分支 → BLOCK" "旁邊是按鈕"
+run_hook "$PROD_TSX" 'export const Tools = () => <div>{state.show && <><span>Name</span><Separator orientation="vertical"/></>}{!state.show && <Button/>}</div>'
+expect_silent "C17 互斥的同一個狀態屬性 → silent"
+run_hook "$PROD_TSX" 'export const Tools = () => <div><Button/>{false && <span/>}<Separator orientation="vertical"/></div>'
+expect_block "C17 不會顯示的節點不能隔開按鈕與線 → BLOCK" "旁邊是按鈕"
+run_hook "$PROD_TSX" 'function memo(v){return () => <span>Name</span>}
+const Glyph=memo(()=> <Button/>)
+export const Tools = () => <div><Glyph/><Separator orientation="vertical"/></div>'
+expect_silent "C17 與 memo 同名的本機函式 → silent"
 # 36. 豁免標記只管緊接的下一個 Separator:同檔第二條黏按鈕的線仍 BLOCK,而且指名第 7 行(舊判準整檔放行)
 run_hook "$PROD_TSX" 'export const T = () => (
   <>
@@ -739,7 +778,7 @@ fi
 # 每條兩面:違規那一筆紅、合法寫法不紅(M34 broad-vs-narrow)。
 # C17 擴:Tooltip 包著的按鈕、Separator 別名、orientation 寫成變數都算按鈕旁的直線;非按鈕(meta 列)與水平不算
 run_hook "$PROD_TSX" "import { Button, Separator, Tooltip } from '@qijenchen/design-system'
-export const T = () => <div className=\"flex items-center\"><Tooltip content=\"複製連結\"><Button iconOnly startIcon={Link} aria-label=\"複製連結\" /></Tooltip><Separator orientation=\"vertical\" /><Button>分享</Button></div>"
+export const T = () => <div className=\"flex items-center\"><Tooltip content=\"複製連結\"><Button iconOnly startIcon={Link} aria-label=\"複製連結\" /></Tooltip><Separator orientation=\"vertical\" /><span>作者</span></div>"
 expect_block "79a. C17 Tooltip 包著的按鈕旁 vertical Separator → BLOCK" 'ButtonDivider'
 run_hook "$PROD_TSX" "import { Button, Separator as Divider } from '@qijenchen/design-system'
 export const T = () => <div className=\"flex items-center\"><Button>編輯</Button><Divider orientation=\"vertical\" /><Button>刪除</Button></div>"
@@ -777,8 +816,6 @@ run_hook "$PROD_TSX" "import { DropdownMenu, DropdownMenuContent, DropdownMenuCh
 export const M = () => <><DropdownMenu><DropdownMenuContent><DropdownMenuCheckboxItem indicator=\"switch\" checked={on}>通知</DropdownMenuCheckboxItem></DropdownMenuContent></DropdownMenu><MenuItem label=\"深色模式\" end={<Switch tabIndex={-1} aria-hidden checked={dark} />} /></>"
 expect_silent "81d. C25 CheckboxItem indicator=switch、MenuItem 尾端 Switch tabIndex=-1 aria-hidden → 不報"
 # A parameter can shadow either import. Only its own lexical uses are local.
-mkdir -p "$TMP_DIR/node_modules"
-ln -s "$(cd "$SCRIPT_DIR/../../../../.." && pwd -P)/node_modules/typescript" "$TMP_DIR/node_modules/typescript"
 C25_IMPORT="import { DropdownMenuRadioItem, Switch } from '@qijenchen/design-system'"
 C25_LOCAL='function Demo(Switch){return <DropdownMenuRadioItem><Switch/></DropdownMenuRadioItem>}'
 run_hook "$PROD_TSX" "$C25_IMPORT

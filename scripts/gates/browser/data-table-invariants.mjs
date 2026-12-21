@@ -5411,6 +5411,40 @@ async function assertScrollStopKeys() {
     await page.setViewportSize(prevViewport)
   }
 
+  // 被左釘選欄遮住一部分的連結。按下取得焦點到放開之間不能移動標的，鍵盤則要捲回整格。
+  {
+    await loadStory(firstLineUrl({ size: 'md', hug: false, width: 520, cols: ['c_link', 't_string', 't_number', 't_select', 't_bool'],
+      rows: 'single', rowCount: 8, maxHeight: 200, selectable: 'multi' }), '[data-datatable-panel="center"] a[href]')
+    const probe = await page.evaluateHandle(() => {
+      const link = document.querySelector('[data-datatable-panel="center"] a[href]')
+      const box = link?.closest('[data-datatable-hscroll]')
+      if (!box) return null
+      const probe = { box, link, clicked: false }
+      link.addEventListener('click', e => { e.preventDefault(); probe.clicked = e.isTrusted }, { once: true })
+      box.scrollLeft = 36
+      return probe
+    })
+    await settled()
+    const pos = await probe.evaluate(p => {
+      if (!p) return null
+      const { link, box } = p
+      const edge = box.querySelector('[data-datatable-panel="left"]')?.getBoundingClientRect().right
+      const r = link.getBoundingClientRect()
+      const x = edge + 5, y = r.top + r.height / 2
+      if (!(r.left < edge && edge < r.right && link.contains(document.elementFromPoint(x, y)))) return null
+      return { x, y, before: box.scrollLeft }
+    })
+    if (!pos) record('I32', '釘選欄旁只露出一部分的連結能命中', false, '樣本沒有跨過釘選區邊緣')
+    else {
+      await page.mouse.click(pos.x, pos.y)
+      await settled()
+      const hit = await probe.evaluate(p => ({ clicked: p.clicked, after: p.box.scrollLeft, focused: document.activeElement === p.link }))
+      record('I32', '左釘選欄旁按下連結不搬動點擊位置', hit.clicked && hit.after === pos.before,
+        `收到 click ${hit.clicked}，水平捲動 ${pos.before} → ${hit.after}，連結取得焦點 ${hit.focused}`)
+    }
+    await probe.dispose()
+  }
+
   // 步驟 10 (BL-360) 對話框末端的表格。步驟 8 只量進表，步驟 9 直接聚焦停點，兩者都不會經過最後勾選框 → 停點這次 Tab。
   // 單盒停點位在 DOM 最後。修前同鍵先到停點，再被 Dialog 送回首站。保留冒泡，下一鍵才進中央欄。
   {
