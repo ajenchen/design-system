@@ -1,5 +1,5 @@
 import { addons } from 'storybook/preview-api'
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { InspectPayload, LayerCommand } from '../ds-devmode/constants'
 import { recordedFrame, recordedPeer, recordedPick, createRecordedLayers } from './recorded'
 import type { MapData } from './scene'
@@ -115,6 +115,7 @@ export function useCanvasMode(
       bus.off(toggle, set)
     }
   }, [bus])
+  const release = useRef<PointerEvent | null>(null)
   // The preview inspector listens on document. Handle the canvas first,
   // after the gesture guard has suppressed clicks at the end of a drag.
   useLayoutEffect(() => {
@@ -129,7 +130,11 @@ export function useCanvasMode(
     )
     const capture = (e: Event) => {
       const el = e.target
+      const up = release.current
+      if (e.type === 'pointerdown' || e.type === 'pointercancel' || e.type === 'click') release.current = null
       if (!(el instanceof Element) || !root.current?.contains(el)) return
+      if (e instanceof PointerEvent && e.type === 'pointerup' && e.isPrimary && e.button === 0)
+        release.current = e
       const picking = e.type === 'click' && el.closest<HTMLElement>('.uf-open')
       if (!picking && mode === 'off') return
       e.stopPropagation()
@@ -146,9 +151,23 @@ export function useCanvasMode(
         // The new panel can resize the canvas and move the original target.
         const box = area.getBoundingClientRect()
         if (!box.width || !box.height) return
+        // A click can truncate the fractional pointer position. At 5% zoom
+        // that can move the pick by 20 design pixels relative to the lens.
+        // Keep native click activation and refine only its own release.
+        const hit =
+          up &&
+          up.target instanceof Element &&
+          up.target.closest('.uf-open') === picking &&
+          (!(e instanceof PointerEvent) || e.pointerId === up.pointerId) &&
+          e.timeStamp >= up.timeStamp &&
+          e.timeStamp - up.timeStamp < 600 &&
+          Math.abs(up.clientX - e.clientX) < 1 &&
+          Math.abs(up.clientY - e.clientY) < 1
+            ? up
+            : e
         const point = {
-          x: e.detail ? (e.clientX - box.left) / box.width : 0.5,
-          y: e.detail ? (e.clientY - box.top) / box.height : 0.5,
+          x: e.detail ? (hit.clientX - box.left) / box.width : 0.5,
+          y: e.detail ? (hit.clientY - box.top) / box.height : 0.5,
           deep: e.ctrlKey || e.metaKey || bus.last(event('pick-mode'))?.[0] === 'dom',
         }
         if (mode === 'off') bus.emit(toggle, 'live')
@@ -165,6 +184,7 @@ export function useCanvasMode(
     for (const name of [
       'pointerdown',
       'pointerup',
+      'pointercancel',
       'mousedown',
       'mouseup',
       'mouseover',

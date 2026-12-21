@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { localPage, storyUrl, waitForStory } from './local-storybook.mjs'
+import { finishReads, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 import { checkFlow } from './check-flow.mjs'
 
 const { chromium } = createRequire(resolve('package.json'))('playwright')
@@ -54,7 +54,11 @@ async function test(name, run, { hasTouch = false, initial = false, tabs = 0 } =
       })
       assert.equal(await page.locator('iframe[data-uf-viewport]').count(), 0, '誤進入原型')
       assert.equal(await page.evaluate(() => window.visualViewport.scale), 1, '整個頁面跟著縮放')
-      return image.boundingBox()
+      return image.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        const { a, b, c, d } = new DOMMatrixReadOnly(el.closest('.uf-world').style.transform)
+        return { x, y, width, height, basis: [a, b, c, d] }
+      })
     }
     await run({ page, image, box, button, pane: page.locator('.uf-scroll') })
     // The last paint of a gesture may request sharper images. Keep the
@@ -70,6 +74,7 @@ async function test(name, run, { hasTouch = false, initial = false, tabs = 0 } =
   } catch (e) {
     errors.push(name + ' ' + e.message)
   } finally {
+    await finishReads(page)
     await page.close()
   }
 }
@@ -78,6 +83,15 @@ function near(x, y, reason) {
   const delta = Math.hypot(x, y)
   console.log(reason, delta.toFixed(3), 'px')
   assert.ok(delta <= 2, reason + ' 偏移 ' + delta.toFixed(2) + ' px')
+}
+
+// Translation alone can change the rounded edge difference in DOMRect
+// by a float ULP. Check the camera transform exactly, plus the painted size.
+function sameScale(before, after) {
+  assert.deepEqual(after.basis, before.basis, '平移時倍率或方向改變')
+  const drift = Math.max(Math.abs(before.width - after.width), Math.abs(before.height - after.height))
+  assert(drift < 0.001, '平移時畫面尺寸偏移 ' + drift + ' px')
+  if (drift) console.log('倍率不變', before.basis, '尺寸差', drift, 'px')
 }
 
 function anchor(a, b, x, y) {
@@ -327,7 +341,7 @@ try {
       await pan(page, x, y, mouse, key)
       const b = await box()
       near(b.x - a.x + 90, b.y - a.y + 110, '拖曳')
-      assert.equal(a.width, b.width)
+      sameScale(a, b)
     })
   }
   for (const [mouse, key] of [['left', 'Space'], ['middle']]) {
@@ -374,7 +388,7 @@ try {
     await page.mouse.wheel(0, 90)
     const b = await box()
     near(b.x - a.x, b.y - a.y + 90, '滾輪')
-    assert.equal(a.width, b.width)
+    sameScale(a, b)
   })
   await test(
     '工具列以視窗中心放大',
@@ -430,7 +444,7 @@ try {
       await page.mouse.up()
       await page.keyboard.up('Space')
       for (const end of [moved, await box()]) {
-        assert.equal(end.width, b.width, '拖曳或放開時倍率被重設')
+        sameScale(b, end)
         near(end.x - b.x - 38, end.y - b.y + 25, '縮放後繼續拖曳')
       }
     })
@@ -655,7 +669,7 @@ try {
       await touch('End', [])
       const c = await box()
       near(c.x - b.x + 60, c.y - b.y + 60, '單指拖曳')
-      assert.equal(b.width, c.width)
+      sameScale(b, c)
     },
     { hasTouch: true },
   )
@@ -711,7 +725,7 @@ try {
         }
         const b = await box()
         near(a.x - b.x, a.y - b.y, '回到流程')
-        assert.equal(a.width, b.width)
+        sameScale(a, b)
       },
       { hasTouch: touch, tabs: 1 },
     )

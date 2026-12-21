@@ -8,7 +8,8 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { Play, Workflow, Minus, Plus, Scan, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
+import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
+import { Magnifier } from './Magnifier'
 import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
@@ -148,6 +149,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
   const [whole, setWhole] = useState(true)
   const [problem, setProblem] = useState('')
   const [returns, setReturns] = useState(false)
+  const [magnify, setMagnify] = useState(true)
   const [picked, setPicked] = useState('')
   const view = useViewport(active)
   const { world, scroll, width } = view
@@ -332,6 +334,17 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
                 </Control>
                 <span className="uf-separate" />
               </>
+            )}
+            {inspect && (
+              <Control
+                className="uf-magnify"
+                aria-label="放大鏡"
+                aria-pressed={magnify}
+                title="放大鏡 · 在縮小的畫面上移動游標或按住手指，右下角會顯示原尺寸"
+                onClick={() => setMagnify((on) => !on)}
+              >
+                <ScanSearch size={16} aria-hidden />
+              </Control>
             )}
             <ZoomButtons view={view} />
             <Control
@@ -592,6 +605,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap }: Pr
           </div>
         </div>
       </div>
+      {inspect && magnify && <Magnifier scroll={scroll} data={layout} />}
       {inspect && visit && (
         <LiveFrame
           key={visit.id}

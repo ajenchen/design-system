@@ -243,8 +243,12 @@ function camera(
     return { scale: value, x: (start.x + at.x) * k - to.x, y: (start.y + at.y) * k - to.y }
   }
   function apply(next: View, moving = true) {
-    if (next.scale !== scale) draw(next.scale)
+    // Read the native pan offsets before writing a new percentage to the
+    // toolbar. A wheel event may be the first input after a quiet period.
+    const changed = next.scale !== scale
+    scale = next.scale
     pan(next.x, next.y, moving)
+    if (changed) change(scale * base, minimum() * base)
   }
   function move(start: View, at: Point, to: Point, multiple: number) {
     apply(project(start, at, to, multiple))
