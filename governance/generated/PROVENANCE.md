@@ -88,8 +88,8 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-importer | `scripts/tools/import-waived-self-review.mjs` | `sha256:78919808512103c852bc011ef7606b51d6b5f4da01a99fce415041de857c28eb` |
 | deep-audit-waived-self-review-library | `scripts/lib/waived-self-review.mjs` | `sha256:5edd45339a8b6e42aff5c188ff4eaa04148b9ee3181ba35aed0a2367eb11e39a` |
 | deep-audit-waived-self-review-tests | `scripts/tests/tools/test-import-waived-self-review.mjs` | `sha256:1640bb6634f171f1a0c6e024cc949482d141c436103c6da4265ee73d17d0f55b` |
-| design-system-migration-tools | `packages/design-system/tools` | `sha256:1f81348353def2c5c3eb710b0fed621c856af849febb7e7ed6bf074787fab62d` |
-| design-system-package-contract | `packages/design-system/package.json` | `sha256:dd9162b06c6701f2cf52ea58558de8bcae9d17657050de7c1958c7c766c22e7b` |
+| design-system-migration-tools | `packages/design-system/tools` | `sha256:2ef022b64fbd7fb90881cbb46cd050ac5586c8c6c003d6fe82ceba18759c67e0` |
+| design-system-package-contract | `packages/design-system/package.json` | `sha256:b575764f61e7d3c5a2c0c1cc8e176a120184c13834af1447d1ed4a83f3c8efff` |
 | design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:5eacf8aea74818e3217713a80a3d737dd641c558475ae38a8516759b5a136d7c` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:f43e3772db098c46211b04329c63408f01c47e6a3cf7a06bcdab98f600f5d54c` |
 | development-container-contract | `.devcontainer/` | `sha256:c9036a6f222838d3c7aa0a6d6a051fd0444ea0d60cf7db3e01b80265d272e586` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7` |
-| repository-automation-corpus | `scripts` | `sha256:5f290f3366889140fe06391d286011b113061c6e1af5261e894fa6401a36151d` |
+| repository-automation-corpus | `scripts` | `sha256:4ac28171159705b8dbab6b7499c649454b68c9ed73b4cb22b1cc2aa8ee40d54f` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

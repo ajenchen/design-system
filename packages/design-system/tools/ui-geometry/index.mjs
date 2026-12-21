@@ -496,6 +496,22 @@ export const UI_GEOMETRY_PROBE = (contract) => {
 
 // ── 判定(純函式)───────────────────────────────────────────────────────────────────────────
 const TOLERANCE = 0.5
+const matchesHeight = (actual, expected) => Math.abs(actual - expected) <= TOLERANCE
+const belowMinimum = (actual, expected) => actual < expected - TOLERANCE
+
+// 額外的定向量測只收緊判準。產品仍要交出原始 token 值、完整的量測對象並獨立執行一般量測。
+export function matchesGeometryTarget(contract, id, measurement) {
+  const rule = contract.rules.find(r => r.id === id)
+  if (!isRecord(measurement) || !Number.isFinite(measurement.actual) || !positivePx(measurement.expected)) {
+    throw new Error(`${id} 定向量測或 token 無效`)
+  }
+  const { actual, expected, size } = measurement
+  if (rule?.kind === 'compressible-action-gap') return !belowMinimum(actual, expected)
+  if (rule?.kind === 'row-height-tier') {
+    if (!rule.tiers.some(t => t.size === size)) throw new Error(`${id} 定向列高缺少尺寸`)
+  } else if (rule?.kind !== 'box-height-token') throw new Error(`${id} 未支援的定向量測`)
+  return matchesHeight(actual, expected)
+}
 const fmt = (n) => `${n}px`
 
 /**
@@ -512,7 +528,7 @@ const fmt = (n) => `${n}px`
 export function judgeCompressibleGap(m) {
   if (m.inActionGroup) return false
   if (m.kind === 'field' && (m.framed || m.attached || m.submits || m.series)) return false
-  return m.gap < m.minPx - TOLERANCE
+  return belowMinimum(m.gap, m.minPx)
 }
 
 // 先驗判定用的量值，再套用例外。缺值參與比較會得到 NaN，字串 "false" 也會被當成豁免。
@@ -587,7 +603,7 @@ export function judgeUiGeometry(result, contract) {
     for (const [i, m] of rows.entries()) {
       if (!usable(rule, m, i)) continue
       if (rule.kind === 'box-height-token') {
-        if (Math.abs(m.height - m.expectedPx) > TOLERANCE) violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: `${fmt(m.expectedPx)}(${rule.token})`, got: fmt(m.height) })
+        if (!matchesHeight(m.height, m.expectedPx)) violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: `${fmt(m.expectedPx)}(${rule.token})`, got: fmt(m.height) })
       } else if (rule.kind === 'row-height-tier') {
         if (m.multiLine) continue
         if (m.size == null) counts[`${rule.id}-unmarked`] = (counts[`${rule.id}-unmarked`] ?? 0) + 1
@@ -595,7 +611,7 @@ export function judgeUiGeometry(result, contract) {
         const tiers = size == null ? m.allowedPx : m.allowedPx.filter((t) => t.size === size)
         if (tiers.length === 0) {
           instrument.push(`${rule.id} 讀不到列尺寸 data-sidebar-size (${m.size || '缺少記號'})`)
-        } else if (!tiers.some((t) => Math.abs(m.height - t.px) <= TOLERANCE)) {
+        } else if (!tiers.some((t) => matchesHeight(m.height, t.px))) {
           violations.push({ rule: rule.id, id: rule.id, text: rule.text, spec: rule.spec, element: m, expected: tiers.map((t) => `${t.size} ${fmt(t.px)}`).join(' / '), got: fmt(m.height) })
         }
       } else if (rule.kind === 'compressible-action-gap') {
@@ -618,4 +634,109 @@ export function describeUiGeometryViolation(v) {
   const who = `<${el.tag}${el.role ? ` role=${el.role}` : ''}> ${el.w}×${el.h}${el.label ? ` 「${el.label}」` : ''}${el.cls ? ` class「${el.cls.slice(0, 100)}」` : ''}`
   const next = v.group ? ` → 後面那一組 <${v.group.tag}>${v.group.label ? ` 「${v.group.label}」` : ''}` : ''
   return `${v.id}:${v.text}:量到 ${v.got},應為 ${v.expected} —— ${who}${next}(規格 ${v.spec})`
+}
+
+// 定向量測只加嚴。產品決定哪些畫面必須有哪些對象，DS 決定 token、容差與量法。
+// 交給 Playwright evaluate 的函式必須自足，不能依賴模組作用域。
+export function sampleTargets({ contract, targets }) {
+  const rules = {
+    headers: 'chrome-header-height',
+    controls: 'chrome-header-control-height',
+    rows: 'sidebar-row-height',
+    toolbars: 'compressible-action-gap',
+  }
+  const shape = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
+    && Reflect.ownKeys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k))
+  if (!shape(targets, Object.keys(rules))) throw new Error('定向量測需要四組 DOM 對象')
+  const shown = el => {
+    const r = el.getBoundingClientRect()
+    return r.width >= 1 && r.height >= 1 && !el.closest('[aria-hidden="true"], [inert], [hidden]')
+      && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+  }
+  const identify = el => {
+    if (!(el instanceof Element) || !el.isConnected || el.getRootNode() !== document || !shown(el)) {
+      throw new Error('定向量測對象不可見、已移除或來自其他文件')
+    }
+    const path = []
+    for (let e = el; e; e = e.parentElement) {
+      const index = e.parentElement ? [...e.parentElement.children].indexOf(e) : 0
+      path.push(e.localName + '[' + index + ']')
+    }
+    return path.reverse().join('/')
+  }
+  const tokenPx = (scope, token) => {
+    if (!/^--[a-z0-9-]+$/.test(token)) throw new Error('定向量測的 token 名稱無效')
+    const probe = document.createElement('div')
+    probe.setAttribute('aria-hidden', 'true')
+    probe.style.cssText = 'position:absolute;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding:0;border:0;min-height:0;max-height:none'
+    probe.style.setProperty('height', 'var(' + token + ')', 'important')
+    scope.appendChild(probe)
+    try { return probe.getBoundingClientRect().height } finally { probe.remove() }
+  }
+  const headers = new Map()
+  const seen = new Set()
+  return Object.fromEntries(Object.entries(rules).map(([key, id]) => {
+    const rule = contract.rules.find(r => r.id === id)
+    if (!rule || !Array.isArray(targets[key])) throw new Error(id + ' 缺少量測規則或對象清單')
+    const samples = Array.from(targets[key], t => {
+      if (!shape(t, key === 'toolbars' ? ['node', 'scope', 'after'] : ['node', 'scope'])) {
+        throw new Error(id + ' 只能傳入規定的 DOM 參照')
+      }
+      const { node, scope, after } = t
+      const path = identify(node)
+      const host = identify(scope)
+      if (!scope.contains(node) || seen.has(node)) throw new Error(id + ' 重複對象或範圍錯誤')
+      seen.add(node)
+      let token = rule.token
+      let size, next
+      let actual = node.getBoundingClientRect().height
+      if (key === 'headers') {
+        if (headers.has(scope) || scope.matches('body, html') || (node !== scope
+          && (!scope.matches('header, [data-slot="chrome-header"]') || node.parentElement !== scope))) {
+          throw new Error(id + ' 頁首範圍錯誤')
+        }
+        headers.set(scope, node)
+      } else if (key === 'controls') {
+        const row = headers.get(scope)
+        if (!row || row === node || !row.contains(node) || !node.matches(rule.select)) throw new Error(id + ' 控件不在指定的頁首列')
+      } else if (key === 'rows') {
+        if (scope !== node) throw new Error(id + ' 應在該列讀取 token')
+        const names = String(node.getAttribute('class') ?? '').match(/--[a-z0-9-]+/g) ?? []
+        const tiers = rule.tiers.filter(tier => names.includes(tier.token))
+        const declared = node.getAttribute('data-sidebar-size')
+        const tier = tiers.length === 1 && (!declared || declared === tiers[0].size) ? tiers[0] : null
+        size = tier?.size ?? null
+        token = tier?.token
+      } else {
+        if (node.parentElement !== scope || !Array.isArray(after) || !after.length) throw new Error(id + ' 需要後續同層元素')
+        next = Array.from(after, identify)
+        const siblings = [...scope.children]
+        const visible = siblings.slice(siblings.indexOf(node) + 1).filter(shown)
+        if (visible.length !== after.length || visible.some((n, i) => n !== after[i])) {
+          throw new Error(id + ' 後續同層元素不完整、重複或順序錯誤')
+        }
+        actual = Math.min(...after.map(el => el.getBoundingClientRect().left)) - node.getBoundingClientRect().right
+      }
+      return { path, host, next, token, size, actual, expected: token ? tokenPx(scope, token) : 0, id }
+    })
+    return [key, samples]
+  }))
+}
+
+/** 用安裝包的對照表量取 DOM 參照。invalid 是儀器失效，不能套用產品例外。 */
+export async function measureUiGeometryTargets(page, targets) {
+  if (arguments.length !== 2) throw new Error('定向量測只接受頁面與 DOM 參照')
+  const contract = loadUiGeometryContract()
+  const samples = await page.evaluate(sampleTargets, { contract, targets })
+  for (const group of Object.values(samples)) {
+    for (const m of group) {
+      if (!m.token || !positivePx(m.expected) || !Number.isFinite(m.actual)) {
+        m.invalid = m.id + ' 缺少尺寸或量測值及 token 無效'
+        m.ok = false
+      } else {
+        m.ok = matchesGeometryTarget(contract, m.id, m)
+      }
+    }
+  }
+  return samples
 }

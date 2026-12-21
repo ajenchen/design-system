@@ -709,8 +709,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 9,
-      "hash": "sha256:1f81348353def2c5c3eb710b0fed621c856af849febb7e7ed6bf074787fab62d",
+      "files": 11,
+      "hash": "sha256:2ef022b64fbd7fb90881cbb46cd050ac5586c8c6c003d6fe82ceba18759c67e0",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -718,12 +718,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:dd9162b06c6701f2cf52ea58558de8bcae9d17657050de7c1958c7c766c22e7b",
+      "hash": "sha256:b575764f61e7d3c5a2c0c1cc8e176a120184c13834af1447d1ed4a83f3c8efff",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/package.json",
-      "size": 4085,
+      "size": 4147,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:5f290f3366889140fe06391d286011b113061c6e1af5261e894fa6401a36151d",
+      "hash": "sha256:4ac28171159705b8dbab6b7499c649454b68c9ed73b4cb22b1cc2aa8ee40d54f",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

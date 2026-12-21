@@ -49,7 +49,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
+import { chromium } from 'playwright'
+import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
@@ -1056,7 +1057,85 @@ const FORMAT_STATE = {
   via: [{ trigger: 'Tools', role: 'dialog', name: 'Tools' }, { trigger: 'Advanced', role: 'tabpanel', name: 'Advanced' }],
 }
 
+// 核對出貨入口。隔離測試的 node_modules 可能指向另一個工作樹，沿用待測 package.json 的匯出路徑。
+async function geometryTargetsEntry() {
+  const pkg = new URL('../../packages/design-system/package.json', import.meta.url)
+  const path = JSON.parse(readFileSync(pkg, 'utf8')).exports['./tools/ui-geometry']
+  assert.equal(path, './tools/ui-geometry/targets.mjs')
+  const api = await import(new URL(path, pkg))
+  assert.deepEqual(Object.keys(api), ['measureUiGeometryTargets'])
+  assert.equal(typeof api.measureUiGeometryTargets, 'function')
+  return api.measureUiGeometryTargets
+}
+
+// 只有完整自測才開瀏覽器。四個目標在同一個頁面量測，異常亦須移除量具。
+async function checkGeometryTargets() {
+  const measure = await geometryTargetsEntry()
+  const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions())
+  try {
+    const page = await browser.newPage({ offline: true })
+    const fixture = GEOMETRY_PAGE('48px')
+      .replace('</style>', 'button {height:28px} #row {height:32px} #bar {display:flex;gap:16px}</style>')
+      .replace('</header>', '<button id="btn">Edit</button></header>')
+      .replace('</main>', `<button data-sidebar="menu-button" data-sidebar-size="md" class="h-[var(--field-height-md)]" id="row">Inbox</button>
+        <div id="bar"><div id="field">Search</div><button id="filter">Filter</button><button id="action">Add</button></div></main>`)
+    const run = async (name) => {
+      await page.setContent(fixture)
+      const targets = await page.evaluateHandle((op) => {
+        const q = s => document.querySelector(s)
+        const scope = q('header'), btn = q('#btn'), row = q('#row'), bar = q('#bar')
+        const after = [q('#filter'), q('#action')]
+        const batch = {
+          headers: [{ node: scope, scope }], controls: [{ node: btn, scope }],
+          rows: [{ node: row, scope: row }], toolbars: [{ node: q('#field'), scope: bar, after }],
+        }
+        if (op === 'values') batch.controls[0].expected = 28
+        if (op === 'missing') delete batch.rows
+        if (op === 'missingScope') delete batch.controls[0].scope
+        if (op === 'duplicate') batch.controls.push(batch.controls[0])
+        if (op === 'scope') batch.headers[0].scope = document.body
+        if (op === 'unrelated') batch.controls[0].scope = bar
+        if (op === 'hidden') row.hidden = true
+        if (op === 'detached') row.remove()
+        if (op === 'omit') after.shift()
+        if (op === 'repeat') after[1] = after[0]
+        if (op === 'order') after.reverse()
+        if (op === 'badToken') row.style.setProperty('--field-height-md', 'oops')
+        if (op === 'ambiguous') row.classList.add('h-[var(--field-height-sm)]')
+        if (op === 'host') scope.style.setProperty('--field-height-sm', '30px')
+        if (op === 'local') btn.style.setProperty('--field-height-sm', '30px')
+        if (op === 'wrong') {
+          scope.style.height = '52px'
+          btn.style.height = '32px'
+          row.style.height = '36px'
+          bar.style.gap = '8px'
+        }
+        return batch
+      }, name)
+      const before = await page.content()
+      try { return await measure(page, targets) } finally {
+        await targets.dispose()
+        assert.equal(await page.content(), before, name)
+      }
+    }
+    const bits = result => ['headers', 'controls', 'rows', 'toolbars'].map(k => result[k][0].ok)
+    for (const mode of ['clean', 'local']) assert.deepEqual(bits(await run(mode)), [true, true, true, true])
+    assert.deepEqual(bits(await run('wrong')), [false, false, false, false])
+    assert.deepEqual(bits(await run('host')), [true, false, true, true])
+    for (const mode of ['badToken', 'ambiguous']) {
+      const r = await run(mode)
+      assert.deepEqual(bits(r), [true, true, false, true])
+      assert.ok(r.rows[0].invalid)
+    }
+    for (const mode of ['values', 'missing', 'missingScope', 'duplicate', 'scope', 'unrelated', 'hidden', 'detached', 'omit', 'repeat', 'order']) {
+      await assert.rejects(run(mode), /DOM 對象|DOM 參照|重複|不可見|範圍錯誤|後續同層/, mode)
+    }
+    console.log('✅ consumer UI geometry targets: 17 DOM controls')
+  } finally { await browser.close() }
+}
+
 async function runUiGeometryBrowserProbe() {
+  await checkGeometryTargets()
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-geometry-browser-'))
   const appsDir = join(fixtureRoot, 'apps')
   try {
@@ -1465,6 +1544,8 @@ async function runDeclaredRestrictedDecisionTable() {
 }
 
 async function runUiGeometryDecisionTable() {
+  const measureTargets = await geometryTargetsEntry()
+  await assert.rejects(measureTargets(null, {}, { expected: 0 }), /只接受頁面與 DOM 參照/)
   // ── 對照表:與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check 同一支)+ 產生器兩面 ──
   assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/tools/ui-geometry-contract.mjs')
   const header = UI_GEOMETRY_SOURCES.find((source) => source.id === 'chrome-header-height')
