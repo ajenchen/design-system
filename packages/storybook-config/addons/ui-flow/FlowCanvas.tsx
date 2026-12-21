@@ -3,6 +3,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -156,7 +157,13 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     let plan: Visit['plan']
     if (warmup && 'roots' in warmup && !inspect) {
       const start = startFor(graph, warmup.roots, next.id)
-      plan = warm.find((v) => v.id === start)?.plan ?? first?.plan ?? { start, key: 0, direct: true }
+      // Any checkpoint can enter any target. Never wait for a closer root
+      // that is still booting when another one can already accept the click.
+      const ready = warm.filter((v) =>
+        root.current?.querySelector('[data-ready=true] iframe[data-uf-warm="' + CSS.escape(v.id) + '"]'),
+      )
+      const prefer = (entries: Visit[]) => entries.find((v) => v.id === start) ?? entries[0]
+      plan = (prefer(ready) ?? prefer(warm))?.plan ?? { start, key: 0, direct: true }
     } else if (first && pathTo(graph, next.id).includes(first.id)) plan = first.plan
     // shots.mjs hovers the last declared target before measuring the frame.
     let hoverSource: Visit['hoverSource']
@@ -192,7 +199,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
       setInteractive(false)
     }
   }, [visit, saved, resume])
-  const tasks = graph.journeys.filter((j) => !j.branchOf)
+  const tasks = useMemo(() => graph.journeys.filter((j) => !j.branchOf), [graph])
   const [active, setActive] = useState(tasks[0].id)
   const [data, setData] = useState<MapData>()
   const [problem, setProblem] = useState('')
@@ -257,6 +264,11 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
   const baseWidth = Math.floor(
     Math.min(710, Math.max(narrow ? 218 : 214, (width - (narrow ? 38 : 84) - (columns - 1) * 110) / columns)),
   )
+  // Preparing a prototype or hovering a link does not change the diagram.
+  const scenes = useMemo(
+    () => (data && width ? tasks.map((t) => scene(graph, data, t, baseWidth, narrow, returns)) : []),
+    [graph, data, width, tasks, baseWidth, narrow, returns],
+  )
   function triggerFor(edge: Wire['edge']) {
     const destination = graph.nodes[edge.to]
     const trigger =
@@ -307,6 +319,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
     const el = scroll.current!
     clearTimeout(scrollTimer.current)
     scrollTimer.current = window.setTimeout(() => {
+      if (!el.isConnected || el.dataset.animating) return
       let current = tasks[0].id
       const pane = el.getBoundingClientRect()
       // Following a wire centers the destination, often leaving part of
@@ -318,10 +331,9 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
         if (task && r.bottom > pane.top && r.top < pane.bottom && r.right > pane.left && r.left < pane.right)
           return setActive(task)
       }
-      const top = pane.top
+      const cutoff = pane.top + Math.min(90, el.clientHeight * 0.18)
       for (const section of Array.from(el.querySelectorAll<HTMLElement>('[data-task]'))) {
-        if (section.getBoundingClientRect().top <= top + Math.min(90, el.clientHeight * 0.18))
-          current = section.dataset.task!
+        if (section.getBoundingClientRect().top <= cutoff) current = section.dataset.task!
       }
       setActive(current)
     }, 70)
@@ -437,7 +449,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
               {data &&
                 !!width &&
                 tasks.map((t, ti) => {
-                  const g = scene(graph, data, t, baseWidth, narrow, returns)
+                  const g = scenes[ti]
                   const { w, h } = g
                   const tag = 'uf-end-' + ti
                   return (
@@ -514,7 +526,7 @@ export function FlowCanvas({ graph, storyId, status = '原型', initialMap, warm
                         })}
                         <svg className="uf-wires" width={g.width} height={g.height} aria-hidden>
                           <defs>
-                            {['go', 'return', 'branch', 'resume'].map((kind) => (
+                            {Array.from(new Set(g.lines.map((l) => l.kind))).map((kind) => (
                               <marker
                                 key={kind}
                                 id={tag + kind}

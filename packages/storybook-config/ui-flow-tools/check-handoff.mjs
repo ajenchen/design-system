@@ -110,6 +110,26 @@ try {
     await preview.locator('.uf-app[data-inspect="' + next + '"]').waitFor()
   }
   await change(false)
+  if ((await main.getAttribute('data-uf-warmup')) === 'true') {
+    // Restart preparation so even a cached prototype has an observable launch.
+    await change(true)
+    await preview.locator('[data-uf-warm]').first().waitFor({ state: 'detached' })
+    await change(false)
+    const stopped = await top.waitForFunction(() => {
+      const pending = document.querySelector('[data-ready=false] iframe[data-uf-warm]')
+      if (!pending) return
+      const pane = document.querySelector('.uf-scroll')
+      const pan = (deltaY) =>
+        pane.dispatchEvent(new WheelEvent('wheel', { deltaY, cancelable: true, bubbles: true }))
+      pan(4)
+      const cancelled = !pending.isConnected
+      pan(-4)
+      return { cancelled }
+    })
+    assert((await stopped.jsonValue()).cancelled, '背景載入應在第一個手勢繪製前讓出資源')
+    await preview.locator('[data-ready=true] iframe[data-uf-warm]').first().waitFor({ state: 'attached' })
+    console.log('PASS 滾輪開始時中止背景載入，相反移動抵銷後自行恢復')
+  }
   // Enter and exit via the keyboard. The flow stays on its own story.
   const origin = preview.locator('[data-step="' + graph.start + '"] a').first()
   await preview.locator('.uf-scroll').click({ position: { x: 8, y: 8 } })

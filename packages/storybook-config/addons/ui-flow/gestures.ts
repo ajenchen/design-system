@@ -69,10 +69,12 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
     let x = 0,
       y = 0
     for (const [el, prev] of offsets) {
-      x += el.scrollLeft - prev.x
-      y += el.scrollTop - prev.y
-      prev.x = el.scrollLeft
-      prev.y = el.scrollTop
+      const left = el.scrollLeft
+      const top = el.scrollTop
+      x += left - prev.x
+      y += top - prev.y
+      prev.x = left
+      prev.y = top
     }
     if (!host || (!x && !y)) return
     const r = host.getBoundingClientRect()
@@ -330,14 +332,14 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
       if (points.size) skipClick = true
       // A wheel may arrive before the scroll notification.
       syncOrigin()
-      const at = wheelPoint(e)
+      const at = zoom ? wheelPoint(e) : null
       const direction = Math.sign(dy)
-      if (easing && (!zoom || direction !== easing.direction || distance(at, easing.at) > 0.01)) {
+      if (easing && (!at || direction !== easing.direction || distance(at, easing.at) > 0.01)) {
         if (easing.painted) stop()
         else easing = undefined
       }
       const from = wheel ?? camera.view()
-      if (zoom) {
+      if (at) {
         if ((!wheel || easing) && !drag && Math.abs(dy) >= 80 && !reduced.matches)
           easing = { at, direction, until: performance.now() + 64, painted: easing?.painted ?? false }
         wheel = camera.project(from, at, at, zoomFactor(dy))
@@ -355,12 +357,19 @@ export function bindGestures(pane: HTMLElement, camera: Camera, quiet: () => voi
           y: from.y + (sideways ? 0 : dy) * sy,
         }
       }
-      if (!frame) frame = requestAnimationFrame(paint)
+      if (!frame) {
+        // A tick against a zoom limit must not hide a subsequent pan
+        // in the same frame or discard a prototype that is still loading.
+        if (wheel.scale === from.scale && wheel.x === from.x && wheel.y === from.y) return stop()
+        if (!pane.dataset.animating) pane.dispatchEvent(new Event('uf-viewstart'))
+        frame = requestAnimationFrame(paint)
+      }
     },
     opt,
   )
   return {
     interrupt,
+    busy: () => !!wheel || moving || !!pinch,
     dispose() {
       cancel()
       scope.abort()

@@ -103,6 +103,148 @@ async function pan(page, x, y, button, key) {
 }
 
 try {
+  await test('繪製延遲期間，捲動範圍與手勢保持連續', async ({ image, box, pane }) => {
+    const before = await box()
+    const { x, y } = await onImage(image)
+    const result = await pane.evaluate(
+      async (el, { x, y }) => {
+        const raf = window.requestAnimationFrame
+        const extent = el.querySelector('.uf-extent')
+        const metrics = { changes: 0, ends: 0, writes: 0 }
+        const scope = new AbortController()
+        const options = { signal: scope.signal }
+        el.addEventListener('uf-viewchange', () => metrics.changes++, options)
+        el.addEventListener('uf-viewend', () => metrics.ends++, options)
+        const observer = new MutationObserver((rows) => (metrics.writes += rows.length))
+        observer.observe(extent, { attributes: true, attributeFilter: ['style'] })
+        const zoom = (deltaY) =>
+          el.dispatchEvent(
+            new WheelEvent('wheel', {
+              clientX: x,
+              clientY: y,
+              ctrlKey: true,
+              deltaY,
+              cancelable: true,
+              bubbles: true,
+            }),
+          )
+        // Delay the next paint without blocking timers. The reverse input is
+        // already queued when the previous sample's idle deadline arrives.
+        let release
+        const gate = new Promise((resolve) => (release = resolve))
+        try {
+          zoom(-12)
+          await new Promise(raf)
+          window.requestAnimationFrame = (cb) => raf((t) => gate.then(() => cb(t)))
+          zoom(12)
+          await new Promise((resolve) => setTimeout(resolve, 240))
+          const paused = { ...metrics }
+          window.requestAnimationFrame = raf
+          release()
+          for (let i = 0; i < 90 && (!metrics.ends || metrics.changes < 2); i++) await new Promise(raf)
+          await new Promise(raf)
+          return { paused, done: { ...metrics } }
+        } finally {
+          window.requestAnimationFrame = raf
+          release()
+          observer.disconnect()
+          scope.abort()
+        }
+      },
+      { x, y },
+    )
+    console.log('延遲繪製', JSON.stringify(result))
+    assert.deepEqual(result.paused, { changes: 1, ends: 0, writes: 0 })
+    assert.equal(result.done.changes, 2)
+    assert.equal(result.done.ends, 1)
+    assert.equal(result.done.writes, 0, '回到原範圍不應重寫捲動邊界')
+    const after = await box()
+    near(before.x - after.x, before.y - after.y, '延遲縮放後回到原點')
+    assert.ok(Math.abs(before.width - after.width) < 1)
+  })
+
+  await test('下一筆輸入還沒送達時，單次長幀不能結束手勢', async ({ pane }) => {
+    const ends = await pane.evaluate(async (el) => {
+      const raf = window.requestAnimationFrame
+      let release
+      const gate = new Promise((resolve) => (release = resolve))
+      let count = 0
+      el.addEventListener('uf-viewend', () => count++)
+      const pan = (deltaY) =>
+        el.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }))
+      try {
+        pan(8)
+        // Hold callbacks scheduled by the first paint, without queuing
+        // the reverse input until the browser has painted again.
+        window.requestAnimationFrame = (cb) => raf((t) => gate.then(() => cb(t)))
+        await new Promise(raf)
+        await new Promise((resolve) => setTimeout(resolve, 240))
+        window.requestAnimationFrame = raf
+        release()
+        await new Promise(raf)
+        const paused = count
+        pan(-8)
+        for (let i = 0; i < 90 && el.dataset.animating; i++) await new Promise(raf)
+        return [paused, count]
+      } finally {
+        window.requestAnimationFrame = raf
+        release()
+      }
+    })
+    assert.deepEqual(ends, [0, 1])
+  })
+
+  await test('倍率到頂後仍能在同一幀開始平移', async ({ image, pane, page, box }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const pos = await onImage(image)
+    const result = await pane.evaluate(async (el, { x, y }) => {
+      const send = (ctrlKey) =>
+        el.dispatchEvent(
+          new WheelEvent('wheel', {
+            clientX: x,
+            clientY: y,
+            ctrlKey,
+            deltaY: ctrlKey ? -500 : 8,
+            cancelable: true,
+            bubbles: true,
+          }),
+        )
+      for (let i = 0; i < 24; i++) send(true)
+      await new Promise(requestAnimationFrame)
+      for (let i = 0; i < 90 && el.dataset.animating; i++) await new Promise(requestAnimationFrame)
+      const rect = () => el.querySelector('.uf-world').getBoundingClientRect()
+      const before = rect()
+      let starts = 0
+      el.addEventListener('uf-viewstart', () => starts++)
+      send(true)
+      const limit = starts
+      send(false)
+      await new Promise(requestAnimationFrame)
+      const after = rect()
+      return { limit, starts, dy: after.top - before.top, dw: after.width - before.width }
+    }, pos)
+    assert.equal(result.limit, 0, '倍率不變時不該中斷背景準備')
+    assert.equal(result.starts, 1, '同一幀內的平移仍要中止背景載入')
+    assert.ok(Math.abs(result.dy + 8) < 0.1 && Math.abs(result.dw) < 0.1)
+    await box()
+  })
+
+  await test('按住拖曳時停頓，放開才結束', async ({ page, pane, image, box }) => {
+    const before = await box()
+    const { x, y } = await onImage(image)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 25, y + 20)
+    await page.waitForTimeout(240)
+    const held = await pane.getAttribute('data-animating')
+    await page.mouse.move(x + 40, y + 35)
+    await page.mouse.up()
+    await page.waitForFunction(() => !document.querySelector('.uf-scroll').dataset.animating)
+    assert.equal(held, 'true', '尚未放開拖曳就提早結束')
+    const after = await box()
+    near(after.x - before.x - 40, after.y - before.y - 35, '停頓後續拖')
+  })
+
   for (const [name, mouse, key] of [
     ['縮圖拖曳', 'left'],
     ['空白鍵拖曳', 'left', 'Space'],

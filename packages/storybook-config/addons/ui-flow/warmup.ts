@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { pathTo, warmupPath, type Flow } from './replay'
 import type { Visit } from './inspect'
 
@@ -25,8 +26,14 @@ function visibleRoots(pane: HTMLElement, graph: Flow, roots: readonly string[]) 
     const id = startFor(graph, roots, item.dataset.step!)
     const weight = (area.get(id) ?? 0) + px * py
     area.set(id, weight)
-    // The entry screen is the lightest way to start when it is fully visible.
-    if (item.dataset.step === graph.start && px * py >= r.width * r.height * 0.98) area.set(id, Infinity)
+    // Prefer the entry only while the opening journey is in view from
+    // its heading. Once past it, rank shared roots by visible screen area.
+    if (
+      item.dataset.step === graph.start &&
+      px * py >= r.width * r.height * 0.98 &&
+      (item.closest('[data-task]')?.getBoundingClientRect().top ?? r.top) >= box.top - 1
+    )
+      area.set(id, Infinity)
   }
   const max = ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 2 ? 1 : 2
   return [...area.keys()].sort((a, b) => area.get(b)! - area.get(a)!).slice(0, max)
@@ -151,25 +158,30 @@ export function useWarmup(
       moving = false
       schedule(event)
     }
+    function keepReady() {
+      // Include work in the React queue, even if its iframe isn't mounted yet.
+      const ready = new Set(
+        Array.from(
+          app?.querySelectorAll<HTMLIFrameElement>('[data-ready=true] iframe[data-uf-warm]') ?? [],
+          (el) => el.dataset.ufWarm,
+        ),
+      )
+      set((prev) => (prev.every((v) => ready.has(v.id)) ? prev : prev.filter((v) => ready.has(v.id))))
+    }
+    function beforePaint() {
+      // The speculative iframe may execute a full bundle between a wheel event
+      // and rAF. Unmount only unfinished documents before returning control.
+      // A click or a reversed wheel may also cancel the projected motion.
+      schedule()
+      if (app?.querySelector('[data-ready=false] iframe[data-uf-warm]')) flushSync(keepReady)
+    }
     function motion() {
-      // One cancellation per gesture. Animation frames cannot start work,
-      // so there is nothing else to cancel until the camera settles.
       if (moving && pane?.dataset.animating) return
       moving = !!pane?.dataset.animating
       intention = null
-      // Reflow, focus and scroll range updates also emit view events. Only
-      // interrupt pending work for a gesture. Keep a ready document alive.
-      if (moving) {
-        // A queued warmup may not have mounted yet. Filter the state
-        // queue against ready documents, not just the last DOM child.
-        const ready = new Set(
-          Array.from(
-            app?.querySelectorAll<HTMLIFrameElement>('[data-ready=true] iframe[data-uf-warm]') ?? [],
-            (el) => el.dataset.ufWarm,
-          ),
-        )
-        set((prev) => (prev.every((v) => ready.has(v.id)) ? prev : prev.filter((v) => ready.has(v.id))))
-      }
+      // Reflow and focus also emit view events. Only interrupt pending work
+      // for a gesture, including pointer drags, pinch and keyboard zoom.
+      if (moving) keepReady()
       schedule()
     }
     function pointer(e: PointerEvent) {
@@ -199,6 +211,7 @@ export function useWarmup(
     )
     pane.addEventListener('pointerleave', point, { signal: controller.signal })
     pane.addEventListener('load', schedule, options)
+    pane.addEventListener('uf-viewstart', beforePaint, options)
     pane.addEventListener('uf-viewchange', motion, options)
     pane.addEventListener('uf-viewend', settled, options)
     pane.addEventListener('scroll', motion, options)
