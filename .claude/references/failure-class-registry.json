@@ -1330,6 +1330,12 @@
    "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
   },
   {
+   "id": "hook:check_user_question.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "宿主在送出每題前已使用同一份 ask-route 判準時移除。"
+  },
+  {
    "id": "hook:check_wrapper_primitive_schema_drift.sh",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -1793,6 +1799,10 @@
   "check_substantive_edit_approval_preflight.sh": {
    "kind": "action",
    "boundary": "判的是這次寫入 / Bash 寫檔有沒有 user 對 exact target + choice 的核准(對話紀錄裡的同意句),核准是對話裡的事實、不進 commit,CI 無從重判;寫入內容只用來分「工程 remediation / 產品 UI 真取捨」。沒有伺服器端邊界;合併前最接近的是發版同意(user 看過預覽說「發版」,本機收據 .git/governance-runtime/release-consent,不是伺服器端)"
+  },
+  "check_user_question.sh": {
+   "kind": "action",
+   "boundary": "只在宿主提供提問前事件時，按 Stop M13 共用來源核對題目與選項。提問不進 commit，CI 無法在送出前攔截。"
   },
   "stop_self_audit.sh": {
    "kind": "action",

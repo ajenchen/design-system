@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "counts": {
-    "hooks": 53,
+    "hooks": 54,
     "mRules": 31,
     "auditDims": 91,
     "auditDimMin": 1,
@@ -82,6 +82,7 @@
     "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
     "packages/design-system/ds-canonical/hooks/check_tabs_content_chrome_body_double_gap.sh",
     "packages/design-system/ds-canonical/hooks/check_tailwind_wildcard_in_docs.sh",
+    "packages/design-system/ds-canonical/hooks/check_user_question.sh",
     "packages/design-system/ds-canonical/hooks/check_wrapper_primitive_schema_drift.sh",
     "packages/design-system/ds-canonical/hooks/chrome_header_dispatcher.sh",
     "packages/design-system/ds-canonical/hooks/enforce_home_charter.sh",

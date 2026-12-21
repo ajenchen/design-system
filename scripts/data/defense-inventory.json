@@ -613,6 +613,7 @@
     "hook:check_substantive_edit_approval_preflight.sh": "ai-discipline",
     "hook:check_tabs_content_chrome_body_double_gap.sh": "write-time-design",
     "hook:check_tailwind_wildcard_in_docs.sh": "write-time-design",
+    "hook:check_user_question.sh": "ai-discipline",
     "hook:check_wrapper_primitive_schema_drift.sh": "write-time-design",
     "hook:chrome_header_dispatcher.sh": "write-time-design",
     "hook:enforce_home_charter.sh": "gov-ssot",

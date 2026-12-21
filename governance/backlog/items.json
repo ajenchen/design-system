@@ -24883,8 +24883,8 @@
               "anchor": "\"playwrightBrowserMirror\": \"<url>\""
             },
             {
-              "at": "scripts/lib/npm-registry-mirror.mjs:287",
-              "anchor": "a11y 的瀏覽器量測只能靠每台機器自己裝好的 Chrome / Edge"
+              "at": "scripts/lib/npm-registry-mirror.mjs:281",
+              "anchor": "優先使用鎖定版 Chromium，其次為通過對照頁的 Chrome 或 Edge。"
             }
           ],
           "review": {

@@ -533,14 +533,17 @@ function scopeTokens(text, ssot) {
 export function draftProblems(draft, ssot, options = {}) {
   const problems = []
   const paragraphs = (draft || '').split(/\n\s*\n/).filter((paragraph) => paragraph.trim())
+  const requests = paragraphs.map(paragraph => askSpans(paragraph, ssot, options))
+  const implicit = options.explicitQuestion && !requests.some(spans => spans.length)
   paragraphs.forEach((paragraph, paragraphIndex) => {
-    const spansAll = askSpans(paragraph, ssot, options)
+    const spansAll = requests[paragraphIndex]
     for (const [a, b] of sentences(paragraph)) {
       const sentence = paragraph.slice(a, b)
       if (!sentence.trim()) continue
       const spans = spansAll.filter((span) => a <= span.start && span.start < b)
       const marks = markers(sentence)
-      if (!spans.length && !marks.length) continue
+      // Structured prompts also ask for a decision when phrased as a short label.
+      if (!spans.length && !marks.length && !(implicit && paragraphIndex === paragraphs.length - 1)) continue
       let ok = false
       let dsWhy = null
       const why = []
@@ -580,6 +583,30 @@ export function draftProblems(draft, ssot, options = {}) {
   return problems
 }
 
+// Evaluate prompts separately. A different question or a suggested reply
+// must never supply the authority for the decision in this question.
+function checkQuestions(input, ssot) {
+  const questions = input?.tool_input?.questions
+  if (!Array.isArray(questions) || !questions.length) return '缺少 questions，無法核對提問'
+  const text = value => typeof value === 'string' ? value.trim() : ''
+  for (const [i, item] of questions.entries()) {
+    const id = '第 ' + (i + 1) + ' 題'
+    const prompt = text(item?.question ?? item?.title)
+    if (!prompt) return id + ' 缺少題目'
+    const [problem] = draftProblems(prompt, ssot, { explicitQuestion: true })
+    if (problem) return id + ' ' + problem.why
+    const options = item.options ?? []
+    if (!Array.isArray(options)) return id + ' 選項格式有誤'
+    const related = [item.header, ...options.flatMap(o =>
+      typeof o === 'string' ? [o] : [o?.label, o?.description])]
+    for (const part of related) {
+      const [extra] = draftProblems(text(part), ssot)
+      if (extra) return id + ' ' + extra.why
+    }
+  }
+  return null
+}
+
 function argument(name) {
   const index = process.argv.indexOf(name)
   return index >= 0 ? process.argv[index + 1] : null
@@ -613,6 +640,18 @@ if (invokedAsCli()) {
     process.exit(0)
   }
   const draft = readFileSync(0, 'utf8')
+  if (process.argv.includes('--questions')) {
+    let input
+    try {
+      input = JSON.parse(draft)
+    } catch {
+      console.error('無法讀取提問工具輸入')
+      process.exit(2)
+    }
+    const failure = checkQuestions(input, ssot)
+    if (failure) console.error(failure)
+    process.exit(failure ? 2 : 0)
+  }
   // --user-text-env <變數名>:本回合 user 原話(stop_self_audit.sh 從對話紀錄讀出、經環境變數交進來;不用檔案描述子,因為 Harness 守門擋 node 後面的 < 轉向),給小標題複述判定用;沒給 = 不放行任何小標題
   const userEnv = argument('--user-text-env')
   const userText = userEnv !== null ? (process.env[userEnv] ?? '') : ''

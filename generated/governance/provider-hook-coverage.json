@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:8bc12072eb9a09a26283698123a65aaad76575a696647c6ce0c00418049e0874",
+      "hookRegistrations": "sha256:668a8dd15de446885fc0b4284ded3afe0fe0372840a359ce185df92e8afa962c",
       "providerRegistry": "sha256:9c7fc48daf138213604e6fea0ec7373b5aa48f3361b4c83da18149abf02c3b8d",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
@@ -24,8 +24,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "complete-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 55,
-      "projectedCount": 55,
+      "canonicalRegistrationCount": 56,
+      "projectedCount": 56,
       "excludedCount": 0,
       "projected": [
         {
@@ -468,6 +468,21 @@
           "certificationImpact": "runtime-certification-required"
         },
         {
+          "event": "PreToolUse",
+          "canonicalMatcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
+          "hook": "check_user_question.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "PreToolUse",
+          "projectedMatcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
           "event": "PostToolUse",
           "canonicalMatcher": "Agent|Task|Workflow",
           "hook": "check_audit_sample_escape.sh",
@@ -868,8 +883,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "partial-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 55,
-      "projectedCount": 52,
+      "canonicalRegistrationCount": 56,
+      "projectedCount": 53,
       "excludedCount": 3,
       "projected": [
         {
@@ -1278,6 +1293,21 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "Edit|edit_file|apply_patch|Write|write_file|MultiEdit",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
+          "hook": "check_user_question.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "PreToolUse",
+          "projectedMatcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -1734,9 +1764,9 @@
       "hookEnforcement": "ci-only",
       "projectionStatus": "unavailable",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 55,
+      "canonicalRegistrationCount": 56,
       "projectedCount": 0,
-      "excludedCount": 55,
+      "excludedCount": 56,
       "projected": [],
       "excluded": [
         {
@@ -2275,6 +2305,24 @@
             ],
             "evidence": "scripts/tests/test-authority-decision-evidence.mjs",
             "detail": "The existing provider-neutral hook runner prepares and verifies one content-addressed authority receipt with the canonical classifier; native projection remains feedback-only and every untested runtime remains not-certified."
+          }
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
+          "hook": "check_user_question.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeCoverage": "gap",
+          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
+          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
+          "certificationImpact": "not-certified",
+          "authoritativeFallback": {
+            "status": "none"
           }
         },
         {

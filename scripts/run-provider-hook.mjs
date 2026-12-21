@@ -2463,6 +2463,10 @@ if (operation !== 'write') {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
   }
 }
+// Keep question details only for the dedicated PreToolUse registration.
+if (event === 'PreToolUse' && selectedRegistrations.some(({ descriptor }) => descriptor.hook === 'check_user_question.sh')) {
+  compactToolInput.questions = rawToolInput.questions
+}
 // BL-450:發布工具的參數(見上方 publishToolKind 的說明;形狀由閘自己判,形狀不認得閘會擋並指名)
 if (publishToolKind === 'docs') {
   Object.assign(compactToolInput, rawToolInput)
