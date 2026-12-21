@@ -66,7 +66,6 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   outline: 3px solid var(--uf-blue);
   outline-offset: 2px;
 }
-.uf-toolbar,
 .uf-brand,
 .uf-toolbar nav,
 .uf-bar,
@@ -79,29 +78,36 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 .uf-toolbar {
   background: var(--surface);
   z-index: 5;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  /* The tools own their width. Only the task tabs move to a second row. */
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--uf-inset) var(--uf-gutter);
   min-height: 54px;
   border-bottom: 1px solid var(--uf-rule);
   padding: 0 var(--uf-gutter);
 }
 .uf-brand {
-  max-width: 100%;
+  min-width: 0;
   gap: var(--uf-inset);
 }
 .uf-brand svg {
+  flex: none;
   color: var(--uf-blue);
   stroke-width: 2.3;
 }
 .uf-brand h1 {
-  overflow-wrap: anywhere;
+  min-width: 0;
   font-size: var(--font-h4-size);
   font-weight: 650;
   letter-spacing: -0.3px;
 }
 .uf-badge {
-  overflow-wrap: anywhere;
+  display: inline-block;
+  margin-inline-start: var(--uf-inset);
+  vertical-align: middle;
+  font-weight: 400;
+  letter-spacing: normal;
   padding: var(--stack-gap) var(--uf-inset);
   font-size: var(--font-caption-size);
   border-radius: var(--radius-md);
@@ -137,7 +143,6 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 .uf-bar {
   color: var(--uf-dim);
   gap: var(--uf-inset);
-  margin-inline-start: auto;
 }
 .uf-bar button {
   padding: var(--uf-icon-gap) var(--uf-inset);
@@ -425,11 +430,11 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 @container uf (max-width:1090px) {
   .uf-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: var(--uf-inset) var(--layout-space-loose) 0;
   }
   .uf-toolbar nav {
-    order: 3;
-    width: 100%;
+    grid-area: 2 / 1 / 3 / -1;
     justify-content: space-evenly;
   }
   .uf-toolbar nav button {
@@ -454,7 +459,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 @container uf (max-width:620px) {
   .uf-toolbar {
-    gap: var(--uf-icon-gap);
+    gap: var(--uf-icon-gap) var(--layout-space-tight);
     padding: var(--uf-inset) var(--layout-space-tight) 0;
   }
   .uf-brand {
@@ -464,8 +469,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
     font-size: var(--font-body-lg-size);
   }
   .uf-toolbar nav {
-    width: 100%;
-    overflow-x: auto;
     justify-content: flex-start;
     gap: var(--stack-gap);
   }
@@ -500,11 +503,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   }
   .uf-toolbar {
     padding-inline: var(--uf-inset);
-  }
-}
-@container uf (max-width:380px) {
-  .uf-bar {
-    margin-inline: auto;
   }
 }
 

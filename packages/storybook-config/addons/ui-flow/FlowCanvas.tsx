@@ -9,7 +9,7 @@ import {
   type CSSProperties,
 } from 'react'
 import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
-import { ButtonDivider } from '@qijenchen/design-system'
+import { ButtonDivider, TruncatedText } from '@qijenchen/design-system'
 import { Magnifier } from './Magnifier'
 import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
@@ -112,7 +112,8 @@ function ZoomButtons({ view }: { view: ReturnType<typeof useViewport> }) {
 
 export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
   useFlowFocus()
-  const badge = status?.trim()
+  const label = status?.trim()
+  const badge = label && !['原型', '流程', '檢閱規格'].includes(label) ? label : undefined
   const root = useRef<HTMLElement>(null)
   const [visit, show] = useState<Visit>()
   function open(next: Visit) {
@@ -305,10 +306,12 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
         <header className="uf-toolbar">
           <div className="uf-brand">
             <Workflow size={20} aria-hidden />
-            <h1>{graph.title}</h1>
-            {badge && !['原型', '流程', '檢閱規格'].includes(badge) && (
-              <span className="uf-badge">{badge}</span>
-            )}
+            <h1>
+              <TruncatedText display="block" tooltip={badge ? `${graph.title} · ${badge}` : graph.title}>
+                {graph.title}
+                {badge && <span className="uf-badge">{badge}</span>}
+              </TruncatedText>
+            </h1>
           </div>
           <nav aria-label="使用者任務">
             <Control type="button" aria-pressed={whole} onClick={all}>
