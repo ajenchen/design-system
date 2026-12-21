@@ -1428,7 +1428,7 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(row(40, { allowedPx: tiers.map((tier) => ({ ...tier, px: Math.max(tier.px, 40) })) })), [], '大頭像把列撐到 40(--item-row-min-h)→ 綠')
   // 可壓縮的項目 ↔ 後面第一個操作(量具量的是「項目行尾 → 第一顆看得見的按鈕 / 連結行首」;按鈕有沒有包一層由真瀏覽器那一份判定表驗,
   // scripts/gates/browser/radius-usage-invariant.mjs --selftest ④)
-  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, framed: false, attached: false, ...over }] })
+  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, surface: false, framed: false, attached: false, submits: false, series: false, inActionGroup: false, ...over }] })
   assert.deepEqual(ids(gap(16)), [], '搜尋框到「新增任務」16 = loose → 綠')
   assert.deepEqual(ids(gap(15.6)), [], '容差 0.5 內 → 綠')
   assert.deepEqual(ids(gap(4)), ['compressible-action-gap'], '搜尋框到單一顆「新增任務」gap-1(4px)< loose → 紅(user 2026-09-16 原話那一型)')
@@ -1453,6 +1453,15 @@ async function runUiGeometryDecisionTable() {
   assert.equal(instrument({ ...geometryResult(), refs: [], radius: [rounded()] }).length, 1, '有圓角卻讀不到參考陰影 = 儀器失效')
   assert.deepEqual(instrument({ ...geometryResult(), refs: [] }), [], '一個有圓角的元素都沒有:沒有東西要分,不是儀器失效')
   assert.match(instrument({ ...geometryResult(), tokens: { '--chrome-header-height': 0 } }).join(), /--chrome-header-height 讀不到值/, 'token 讀到 0 = 儀器失效')
+  // 真量具每次都回傳這些布林值。漏欄不可把操作群組誤判為產品間距違規，也不可讓寬間距遮住量測故障。
+  for (const flag of ['inActionGroup', 'framed', 'attached', 'submits', 'series', 'surface']) {
+    const result = geometryResult(gap(flag === 'inActionGroup' ? 8 : 16, { inActionGroup: true }))
+    assert.deepEqual(instrument(result), [])
+    delete result.measured['compressible-action-gap'][0][flag]
+    const judged = judgeUiGeometry(result, contract)
+    assert.ok(judged.instrument.some(message => message.includes(flag)), flag + ' 缺測必須指名欄位')
+    assert.deepEqual(judged.violations, [])
+  }
   // 整列存在也可能缺資料。不能讓 NaN 比較、錯型的「排除」或缺檔位變成通過或產品欠債。
   for (const [id, result] of [
     ['tokens', { ...geometryResult(), tokens: undefined }],

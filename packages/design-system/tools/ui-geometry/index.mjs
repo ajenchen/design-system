@@ -495,7 +495,7 @@ function measurementProblem(rule, m) {
     if (m.kind !== 'field' && m.kind !== 'title') return 'kind'
     if (!Number.isFinite(m.gap) || !positivePx(m.minPx)) return 'gap / minPx'
     if (!isRecord(m.field) || !isRecord(m.group)) return 'field / group'
-    for (const flag of gapFlags) if (flag in m && typeof m[flag] !== 'boolean') return flag
+    for (const flag of gapFlags) if (typeof m[flag] !== 'boolean') return flag
   }
   return null
 }
