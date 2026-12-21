@@ -79,6 +79,8 @@ try {
   //   ⑦ 五個狀態都在的那份選單(篩選值清單)把「受阻」的 role 拿掉 = 篩選被換成某一列的清單、少了值。
   //   優先級選單(I40 的儀器對照)不含這些字,不受影響 —— 對照組紅在產品斷言上,不是儀器失效。
   const BREAK = '<script>'
+    // 對話框內按 Tab 到表格停點又被送回首站。只動既有 Dialog 夾具，I32 要抓到焦點移動兩次。
+    + `document.addEventListener("focusin",function(e){if(e.target.matches("[data-first-line-dialog] [data-datatable-scroll-stop]")){var d=e.target.closest('[role="dialog"]');queueMicrotask(function(){d.querySelector("button").focus()})}},true);`
     + 'document.addEventListener("click",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-column-id")==="__select__")e.stopImmediatePropagation()},true);'
     + 'document.addEventListener("keydown",function(e){var t=e.target&&e.target.tagName;if((e.shiftKey&&/^Arrow/.test(e.key))||(e.key==="F2"&&(t==="INPUT"||t==="TEXTAREA")))e.stopImmediatePropagation()},true);'
     // 第八個違規(2026-11-27,I44):目標在 role=switch 裡的 click 一律吞掉 = 開關格不接點擊(滑鼠與空白鍵都經 click);勾選框不受影響
@@ -372,6 +374,7 @@ try {
   else if (!/✗ I44 \| 一般模式 勾選格:點格裡空白處/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I44「一般模式 勾選格 點空白處」那條沒有紅 —— 不能證明整格切換會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 一般模式 勾選格:滑過格裡空白處/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I44「滑過空白處」那條沒有紅 —— 不能證明滑過回饋 ≡ 點擊範圍會被量到\n' + text.slice(-1500)); ok = false }
   else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | Esc 之後根節點的框沿四邊逐點 2px'))) { console.error('✗ 拿掉根節點焦點框的疊畫層後 I32「Esc 之後根節點的框沿四邊逐點」那條沒有紅 —— 不能證明表頭蓋掉內側 1px 會被抓(㉝)\n' + text.slice(-1500)); ok = false }
+  else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | Dialog 表格末端從最後勾選框按 Tab 只到捲動區') && l.includes('"events":["stop","BUTTON"]'))) { console.error('✗ Dialog 已把焦點從停點搬回按鈕，I32 未抓到同一鍵兩次移動\n' + text.slice(-1500)); ok = false }
   else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | 捲動區停點的框沿四邊逐點 2px'))) { console.error('✗ 停點框出現時把列容器抬到框上面後 I32「捲動區停點的框沿四邊逐點」那條沒有紅 —— 不能證明格內容蓋過停點框會被抓(㉞)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I33 \| 開關格已選的格再點空白處 → 切換值/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I33「已選再點切換」那條沒有紅 —— 不能證明 I33 續會紅\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 試算表 勾選格:點空白處第一下只選格/.test(text)) { console.error('✗ 沒選中的格也鋪延伸區後 I44「第一下只選格」那條沒有紅 —— 不能證明試算表第一下切換會被抓\n' + text.slice(-1500)); ok = false }

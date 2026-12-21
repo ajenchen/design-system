@@ -5411,6 +5411,52 @@ async function assertScrollStopKeys() {
     await page.setViewportSize(prevViewport)
   }
 
+  // 步驟 10 (BL-360) 對話框末端的表格。步驟 8 只量進表，步驟 9 直接聚焦停點，兩者都不會經過最後勾選框 → 停點這次 Tab。
+  // 單盒停點位在 DOM 最後。修前同鍵先到停點，再被 Dialog 送回首站。保留冒泡，下一鍵才進中央欄。
+  {
+    const label = 'Dialog 表格末端從最後勾選框按 Tab 只到捲動區'
+    await loadStory(firstLineUrl({ size: 'md', hug: false, cols: ['c_link', 't_string'], rows: 'single', rowCount: 8,
+      maxHeight: 200, selectable: 'multi', inDialog: true }), '[data-first-line-dialog] [role="row"][data-row-index]')
+    const probe = await page.evaluateHandle(() => {
+      const host = document.querySelector('[data-first-line-dialog]')
+      if (!host) return null
+      const dialog = host.closest('[role="dialog"]')
+      const from = [...host.querySelectorAll('[data-datatable-panel="left"] [data-row-index] [role="checkbox"]')].at(-1)
+      const link = host.querySelector('[data-datatable-panel="center"] a[href]')
+      const stop = host.querySelector('[data-datatable-scroll-stop], [data-datatable-panel="center"][tabindex="0"]')
+      const box = host.querySelector('[data-datatable-hscroll]') ?? stop
+      if (!dialog || !from || !link || !stop || stop.tabIndex !== 0 || box.scrollHeight <= box.clientHeight) return null
+      const last = [...dialog.querySelectorAll('button, input, a[href], [tabindex], select, textarea')]
+        .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden').at(-1)
+      if (stop.hasAttribute('data-datatable-scroll-stop') && last !== stop) return null
+      from.focus()
+      if (document.activeElement !== from) return null
+      const probe = { stop, link, events: [], checked: from.getAttribute('aria-checked'), from }
+      window.addEventListener('keydown', e => { probe.bubbled = e.isTrusted && e.key === 'Tab' && e.target === from }, { once: true })
+      const observe = e => probe.events.push(e.target === stop ? 'stop' : e.target.tagName)
+      window.addEventListener('focusin', observe, true)
+      probe.finish = () => window.removeEventListener('focusin', observe, true)
+      return probe
+    })
+    if (!(await probe.evaluate(p => !!p)) || !(await settled())) {
+      record('I32', label, false, 'INSTRUMENT-FAIL 未取得可捲動的 Dialog 末端表格、中心連結或最後勾選框')
+    } else {
+      await page.keyboard.press('Tab')
+      const stable = await settled()
+      const r = await probe.evaluate(({ stop, bubbled, events, from, checked }) => ({
+        bubbled, events, focused: document.activeElement === stop && stop.matches(':focus-visible'), unchanged: from.getAttribute('aria-checked') === checked,
+      }))
+      record('I32', label, stable && r.bubbled && r.focused && r.unchanged && r.events.length === 1 && r.events[0] === 'stop',
+        stable ? JSON.stringify(r) : 'INSTRUMENT-FAIL Tab 後版面沒有靜止')
+      await page.keyboard.press('Tab')
+      const nextStable = await settled()
+      record('I32', 'Dialog 捲動區下一鍵進中央欄', nextStable && await probe.evaluate(({ link }) => document.activeElement === link),
+        nextStable ? '未落在第一個連結' : 'INSTRUMENT-FAIL 第二次 Tab 後版面沒有靜止')
+    }
+    await probe.evaluate(p => p?.finish())
+    await probe.dispose()
+  }
+
   /* 步驟 4、5(2026-09-26,M37「有游標」要量的是「游標格此刻畫得出來」,不是「id 還有值」):
    *   4. 游標所在的列被篩掉 → 游標清掉;Tab 進表從第一列重新起算,仍恰好一個框。
    *      修前:id 留著、格不在列模型裡 → 格上沒框、根節點也不畫(`hasCellCursor` 讀 id 非空)= 鍵盤聚焦零指示。

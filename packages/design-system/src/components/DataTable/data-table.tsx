@@ -6591,7 +6591,22 @@ function DataTableInner<TData extends RowData>(
     const next = order[i + (e.shiftKey ? -1 : 1)]
     // 捲動區停點是黏在盒底的 0×0 元素,聚焦時瀏覽器會照它在文件流裡的位置去捲盒子(實測捲 251px)—— 停點不捲(同 main 停點聚焦不捲);
     // 格內控件照瀏覽器原生的「捲進可視範圍」(同 main)
-    if (next) { e.preventDefault(); next.focus(next === scrollStopRef.current ? { preventScroll: true } : undefined); return }
+    if (next) {
+      e.preventDefault()
+      // 對話框會在同一次 Tab 冒泡時根據當時的焦點判斷是否要繞回首站。
+      // 停點位在 DOM 末端時等它判斷完，並保留外層已接走的焦點。
+      if (!e.shiftKey && next === scrollStopRef.current && next === dom[dom.length - 1] && box.closest('[role="dialog"],[role="alertdialog"]')) {
+        const from = order[i]
+        queueMicrotask(() => {
+          if (scrollStopRef.current === next && next.isConnected && box.contains(next) && box.ownerDocument.activeElement === from) {
+            next.focus({ preventScroll: true })
+          }
+        })
+      } else {
+        next.focus(next === scrollStopRef.current ? { preventScroll: true } : undefined)
+      }
+      return
+    }
     const edge = e.shiftKey ? dom[0] : dom[dom.length - 1]
     if (edge && edge !== document.activeElement) edge.focus({ preventScroll: true })
   }, [bodyTabOrder])
