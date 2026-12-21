@@ -58,16 +58,12 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
 }
 
 set -uo pipefail
-governance_hook_load_input
+governance_hook_load_input content
 governance_hook_require_commands python3
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'sidebar-avatar tool extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'sidebar-avatar path extraction failed'
-EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'sidebar-avatar event extraction failed'
-NEW=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_string // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'sidebar-avatar content extraction failed'
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
+EVENT=$HOOK_EVENT
+NEW=$HOOK_CONTENT
 
 [ "$EVENT" != "PreToolUse" ] && exit 0
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac

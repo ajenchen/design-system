@@ -50,15 +50,12 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input metadata
 governance_hook_require_commands jq python3 node
 
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""') \
-  || governance_hook_integrity_fail 'item-list-gap tool extraction failed'
-EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""') \
-  || governance_hook_integrity_fail 'item-list-gap event extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""') \
-  || governance_hook_integrity_fail 'item-list-gap file path extraction failed'
+TOOL=$HOOK_KEY
+EVENT=$HOOK_EVENT
+FILE_PATH=$HOOK_FILE
 
 [ -n "$EVENT" ] && [ "$EVENT" != "PreToolUse" ] && exit 0
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac

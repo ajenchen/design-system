@@ -51,18 +51,16 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input metadata-notebook
 governance_hook_require_commands awk cat grep head python3 sed
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'tabs-body tool extraction failed'
+TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
   Edit|Write|MultiEdit) ;;
   *) exit 0 ;;
 esac
 
-FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'tabs-body path extraction failed'
+FILE=$HOOK_FILE
 
 # Scope:DS source + apps,.tsx only(INVERSE of check_layout_space_magic_numbers.sh 的 DS-src skip)
 # 副檔名那一道也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)

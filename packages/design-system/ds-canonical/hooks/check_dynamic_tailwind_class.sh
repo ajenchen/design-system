@@ -26,12 +26,10 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   exit 70
 }
 set -euo pipefail
-governance_hook_load_input
+governance_hook_load_input content
 governance_hook_require_commands grep sed
-fp=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""') \
-  || governance_hook_integrity_fail 'dynamic Tailwind path extraction failed'
-content=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_string // ""') \
-  || governance_hook_integrity_fail 'dynamic Tailwind content extraction failed'
+fp=$HOOK_FILE
+content=$HOOK_CONTENT
 [ -z "$fp" ] && exit 0
 # 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面的範圍只看 .tsx / .ts
 # @replay-path-suffixes: .tsx .ts

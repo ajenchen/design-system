@@ -415,7 +415,7 @@ const x = <button className="text-fg-muted hover:text-foreground" />
 expect_exit "C.5.4 @hover-ramp-allow 豁免 → silent" 0 ""
 
 echo ""
-echo "=== C.6 selected token 狀態語意(2026-08-11 user 拍板;P0 BLOCK)==="
+echo "=== C.6 選取色與狀態語意(P0 BLOCK)==="
 
 # 負例:按壓專屬 -active 借到 hover 鏈(2026-07-05 D4 借 -active 裝反白的錨例形狀)→ BLOCK
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
@@ -531,6 +531,52 @@ run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
 export function RuleCard() { return <div className="bg-neutral-selected rounded-md">x</div> } // @token-state-allow: 示意選中色票
 '
 expect_exit "C.6.11 @token-state-allow: 理由 → silent" 0 ""
+# C.6 兩條規則共用豁免邊界。行尾只管當行,獨立註解只管緊接的下一行。
+C6_PATH=/x/proj/apps/web/src/RuleCard.tsx
+C6_BAD='const a = <div className="hover:bg-neutral-selected-active" />'
+C6_BG='const b = <div className="bg-neutral-selected" />'
+C6_ALLOW='// @token-state-allow: 示意選中色票'
+run_hook "$C6_PATH" "$C6_BAD $C6_ALLOW
+$C6_BG"
+expect_exit "C.6.11a 行尾不能放過下一行的一般底" 2 "2: bg-neutral-selected"
+run_hook "$C6_PATH" "$C6_ALLOW
+$C6_BG
+$C6_BAD"
+expect_exit "C.6.11b 前一行只豁免第一筆,後面的修飾鏈照擋" 2 "selected token 狀態語意"
+run_hook "$C6_PATH" "$C6_ALLOW
+$C6_BG"
+expect_exit "C.6.11c 獨立理由可豁免緊接的一般底" 0 ""
+run_hook "$C6_PATH" "$C6_BAD $C6_ALLOW"
+expect_exit "C.6.11d 行尾理由可豁免該行修飾鏈" 0 ""
+run_hook "$C6_PATH" "const doc = \"$C6_ALLOW\"
+$C6_BG"
+expect_exit "C.6.11e 字串不是豁免註解" 2 "2: bg-neutral-selected"
+run_hook "$C6_PATH" "$C6_ALLOW
+
+$C6_BAD"
+expect_exit "C.6.11f 與違例隔行的理由已失效" 2 "selected token 狀態語意"
+run_hook "$C6_PATH" 'const c = cn("bg-neutral-selected", // @token-state-allow: 示意選中色票
+  "bg-neutral-selected")'
+expect_exit "C.6.11g 豁免不能遮掉 cn 的後續參數" 2 "2: bg-neutral-selected"
+run_raw "$(jq -n --arg p "$C6_PATH" --arg a "$C6_ALLOW" --arg b "$C6_BAD" \
+  '{tool_name:"MultiEdit",tool_input:{file_path:$p,edits:[{new_string:$a},{new_string:$b}]}}')"
+expect_exit "C.6.11h 不同編輯片段之間不傳遞豁免" 2 "selected token 狀態語意"
+run_raw "$(jq -n --arg p "$C6_PATH" --arg c "$C6_BG $C6_ALLOW
+$C6_BG" '{tool_name:"Write",tool_input:{file_path:$p, content:$c,new_string:$c,edits:[{new_string:$c}]}}')"
+expect_exit "C.6.11i 重播只報未豁免行" 2 "2: bg-neutral-selected"
+if [ "$(printf '%s\n' "$STDERR_TEXT" | grep -E '^[0-9]+: bg-neutral-selected')" != '2: bg-neutral-selected' ]; then
+  echo "  FAIL  C.6.11i 重播重複報告或錯誤行號"; FAIL=$((FAIL+1)); FAILED_TESTS="$FAILED_TESTS\n  - C.6.11i 重播行號"
+fi
+run_hook "$C6_PATH" "/* 範例
+$C6_ALLOW
+*/ $C6_BAD"
+expect_exit "C.6.11j 區塊註解內提到豁免不能授權" 2 "selected token 狀態語意"
+run_hook "$C6_PATH" "// @token-state-allow:　"$'\n'"$C6_BG"
+expect_exit "C.6.11k 全形空格不是理由" 2 "2: bg-neutral-selected"
+run_hook "$C6_PATH" "/* 套件 */ $C6_BG $C6_ALLOW"
+expect_exit "C.6.11l 行首另有註解不影響真正的行尾理由" 0 ""
+run_hook "$C6_PATH" "const example = \"$C6_ALLOW\"; $C6_BG $C6_ALLOW"
+expect_exit "C.6.11m 字串內的範例不干擾行尾的真正理由" 0 ""
 # eng32h 修正輪:產品 CI 重播的 payload 把同一份整檔放在 content、new_string、edits 三欄(fork/consumer/governance-check.mjs),
 # 行號要照檔案算 —— 5 行的檔只能報第 3 行,不能報 8 / 13(接起來之後的位置,在檔尾之後;修正前實報 3 8 13)
 C6_CI_FILE='import { cn } from "@qijenchen/design-system"
@@ -805,6 +851,15 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - O.1 block aggregation"
 fi
 
+run_raw '{"tool_name":"Edit","tool_input":{"file_path":"apps/a/x.tsx","edits":[{"new_string":42}]}}'
+expect_exit "O.2a 損壞的編輯欄位不能被當成沒有改寫" 70 "GOVERNANCE_INTEGRITY:"
+run_raw $'{}\n{}'
+expect_exit "O.2b 只接受單一事件" 70 "GOVERNANCE_INTEGRITY:"
+run_hook "$C6_PATH" "// $C6_BAD"
+expect_exit "C.6 註解內解說錯誤用法不等於使用" 0 ""
+run_raw "$(jq -n --arg p "$C6_PATH" --arg c 'const x = 0' --arg b "$C6_BG" \
+  '{tool_name:"Edit",tool_input:{file_path:$p,content:$c,new_string:$b}}')"
+expect_exit "C.6 內容不同不能只檢第一個欄位" 2 "bg-neutral-selected"
 run_raw '{'
 expect_exit "O.2 malformed input → stderr-only integrity failure" 70 "GOVERNANCE_INTEGRITY:"
 

@@ -45,16 +45,12 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 }
 
 set -uo pipefail
-governance_hook_load_input
+governance_hook_load_input content
 governance_hook_require_commands find grep paste sed sort tail
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'DS anchor tool extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'DS anchor path extraction failed'
-TRANSCRIPT_PATH=$(printf '%s' "$INPUT" | jq -r '.transcript_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'DS anchor transcript extraction failed'
-EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'DS anchor event extraction failed'
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
+TRANSCRIPT_PATH=$HOOK_TRANSCRIPT
+EVENT=$HOOK_EVENT
 
 [ "$EVENT" != "PreToolUse" ] && exit 0
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
@@ -75,8 +71,7 @@ case "$FILE_PATH" in
 esac
 
 # Extract content being written/edited
-NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_string // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'DS anchor content extraction failed'
+NEW_CONTENT=$HOOK_CONTENT
 
 # DS primitive 名單(wrap 這些就觸發 anchor preflight)
 # 2026-07-16 dim 57 修 stale hardcode(含已改名 NameCard→ProfileCard、缺 InlineEdit 等 34 現役元件):

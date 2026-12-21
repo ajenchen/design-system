@@ -10,7 +10,7 @@
   "contractDigest": "sha256:66fad38db347318f60af9478e1d268e4e1803fbe4e283863c72d5b655f3cbce4",
   "files": [
     {
-      "hash": "sha256:426b8ebb262f7f7c5ef32143e0ecf48fc44647293908781eca833f3638bfcee6",
+      "hash": "sha256:cb6e54beef7b88072a88f609ff17cc8393e5ea6568d1f1deaad164f564213bf5",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:22088e670eeb8d77b2adea70ed46e2f4524b6def82a1c0d80e5a1941bb0c85a6",
+      "hash": "sha256:26716fa6a69bbeb16614faa1eed0cfff81c1965fb1c490755f5b8ca9098dfaf7",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144641,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:7340088c4b82981008dd7b0a6b9ffd3eaa0322707cf6c7e056d94493d1dd3fc1",
+  "inputDigest": "sha256:142ffb4f8028c46b9593f0781d75e09481fa8fd569706a60164787c69e50e276",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:5d0c61e200396afb4a9cfcdcb239c374ccaa04ca47ec4673807c88ac6ff3be1f",
+  "snapshotDigest": "sha256:fbb63d164b548e81de1ac6269b4360d726cf82ca5417c3393b54660805675ff1",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -718,7 +718,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 232,
-      "hash": "sha256:7488483fa1173d36e7f2d17ff6e2b3912d9842bb92999e9ea712ea6de2af4891",
+      "hash": "sha256:1d33338f2ed6ecd45deed182da7660099c1619b0ed9d78a8f05531e8eb82c044",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -740,7 +740,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:65fa5b0a1919b17103163f7225eb379cdf6d9ea54088f48211c2cbd7e7fcacca",
+      "hash": "sha256:9dec35b116971d44c1edc90a7cef6309920a2e9bd0d79760ff918d0c68da9659",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1998,12 +1998,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ba5b97e2fd77c8efc63c0a679202fc79969547b836f1a5f03a2b0dceaa6e97e0",
+      "hash": "sha256:1a9d58f26fd8a0a5979c994bc269343017b2a46e4b509df671e0ceb1e8a505d7",
       "id": "exact-story-invariants-fork-override",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-hook-overrides/check_story_invariants.sh",
-      "size": 19396,
+      "size": 18997,
       "type": "file"
     },
     {
@@ -3683,7 +3683,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:0dc46585afeae57c4974ce0f25a5509a818eea441363f434dc0c93efcb108045",
+      "hash": "sha256:7fb485663605b67690c536bdd69a5e12b16b8b05976f39ebea112a6fc542be24",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

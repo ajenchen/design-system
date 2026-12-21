@@ -1599,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "71cb061f73c1026a7675f7aebe2674e5f3c73387414a7790b87523a106baea12",
+      "sha256": "8172b670eeeed712be9be15a3eef7280b9f7299469ec5189181e098ebdb9d16b",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "30a851e31400fcf9a8070281c93804f215e141d2643f03e27336ce2b0193a1c7",
+      "sha256": "c5d334447d4c54f8e93a91e17f2f31251b6c42e81421da71e6992a146c47d167",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_dynamic_tailwind_class.sh",
-      "sha256": "a0ebc72bc048431be3527aecbd803564e41dc87e13cce9c2a69da004907327fc",
+      "sha256": "bf08955898a1afad0325dfb1c9761ac4ec6e5a60562f8337ba2fe20ae93ee6d4",
       "source": "check_dynamic_tailwind_class.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "663bda7c964a98ad5e29c7643019524d57a57f0114902e9a11a153dfc28f4474",
+      "sha256": "609bb3776dd0c5a96bb0a32eb46b0239a5f25036c2e3121d7f4a52ba4be98721",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_item_list_gap.sh",
-      "sha256": "14a7dce487c6392ac41564943f20e739337a9184e8f903bffb15b59ec2aeb4c2",
+      "sha256": "4c5d836fc380d7cb450451ba53f07fc7357d7227b12c73c7fb2303d1664382ea",
       "source": "check_item_list_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1671,7 +1671,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_opacity_token_usage.sh",
-      "sha256": "ed828ec5610eee15d21d469689ea57fd79603e962ddd116cf235e2b5fe2eb82b",
+      "sha256": "74afe0e3c1ba18c524bde0dbd1dc2aecb2e0b49db79d3135b1acc84fb00ea4cd",
       "source": "check_opacity_token_usage.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1679,7 +1679,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "c5f9b5c1651c65ee6c19591ff25ffba8e0a310528797f7824385b6277cff678b",
+      "sha256": "0a70f11d11314fc3b7232790e61d2e2291d89144680981dd52cac70c8778f3ea",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1687,7 +1687,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "fd95b4ca8db1013ecf3a4e0421c65acbb6e2e81f821e2b5532de36fce0a9fbff",
+      "sha256": "f4a26542185f60f960c829e3704b672237a3e1307c01510e5d1050e95a177dd8",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1703,7 +1703,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_invariants.sh",
-      "sha256": "ba5b97e2fd77c8efc63c0a679202fc79969547b836f1a5f03a2b0dceaa6e97e0",
+      "sha256": "1a9d58f26fd8a0a5979c994bc269343017b2a46e4b509df671e0ceb1e8a505d7",
       "source": "check_story_invariants.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1711,7 +1711,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "8508fca3d28bf4d9c792f4a04579a85b0681443519bd5f8ebb66cf9716803c04",
+      "sha256": "e99b47c4063fb212a7669e061cbb8c9b4545d4eab68cfdae3fc48ec7dc8de14a",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1735,7 +1735,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_comment_mask.sh",
-      "sha256": "1040f6ae6d2ef4f550c778f8f59146c007eef7032b12c28938fd9bdc1620b782",
+      "sha256": "ff5065552ec4a89a174c91d5dff2af774f52925649f4ac20a60f991477cf9351",
       "source": "lib/_comment_mask.sh",
       "classification": "HELPER",
       "destination": null
@@ -1759,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_hook_integrity.sh",
-      "sha256": "425e8f397bb01a6325fb0aa74ee517b489ea8ece30dc43c4932d1456c3d544cd",
+      "sha256": "9378b66e978ab03e64ebd753dff2b844ea4a416beb61af5eadea585b717b77d6",
       "source": "lib/_hook_integrity.sh",
       "classification": "HELPER",
       "destination": null

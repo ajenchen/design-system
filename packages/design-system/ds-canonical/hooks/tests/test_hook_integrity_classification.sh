@@ -113,7 +113,26 @@ expect_silent 'a present empty path wins over notebook_path' \
 expect_silent 'ordinary write still ignores notebook-only paths' \
   '{"tool_name":"Write","tool_input":{"notebook_path":"ignored","content":"gap-4"}}' \
   bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" write Write '' gap-4
-for mode in write write-notebook event-path; do
+# The shared projection must not reinterpret provider-specific aliases or reorder edits.
+metadata_check='
+  source "$1" || exit 1
+  governance_hook_load_input "$2"
+  [[ "$HOOK_KEY" == "$3" && "$HOOK_FILE" == "$4" && "$HOOK_CONTENT" == "$5" &&
+     "$HOOK_EVENT" == "$6" && "$HOOK_TRANSCRIPT" == "$7" ]]
+'
+expect_silent 'metadata preserves raw event and transcript with jq trailing-LF semantics' \
+  '{"tool_name":"Edit\n","hook_event_name":"PreToolUse\n","transcript_path":" 名 稱\t\n","tool_input":{"file_path":" a\nb.tsx\n","content":"ignored"}}' \
+  bash -c "$metadata_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" metadata Edit $' a\nb.tsx' '' PreToolUse $' 名 稱\t'
+expect_silent 'metadata-notebook resolves notebook only, not event/path aliases or content' \
+  '{"event":"PostToolUse","path":"wrong","tool_name":"Write","tool_input":{"notebook_path":"x.ipynb","content":"unused"}}' \
+  bash -c "$metadata_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" metadata-notebook Write x.ipynb '' '' ''
+expect_silent 'content preserves present empty content even if new_string is set' \
+  '{"tool_name":"Write","tool_input":{"notebook_path":"wrong","content":"","new_string":"wrong"}}' \
+  bash -c "$metadata_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" content Write '' '' '' ''
+expect_silent 'content falls back to new_string, preserves spaces and ignores edits' \
+  '{"tool_name":"Edit","tool_input":{"file_path":"file.tsx","new_string":"  123\n  \n","edits":[{"new_string":"other"}]}}' \
+  bash -c "$metadata_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" content Edit file.tsx $'  123\n  ' '' ''
+for mode in write write-notebook event-path metadata metadata-notebook content; do
   expect_integrity "$mode projection rejects malformed nested alias" \
     '{"tool_input":{"file_path":"x.ts","edits":[{"new_string":7}]}}' \
     bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" "$mode" '' '' ''

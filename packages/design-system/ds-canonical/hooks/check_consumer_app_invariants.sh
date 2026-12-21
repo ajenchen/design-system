@@ -61,20 +61,36 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
 # namespace <DS.X>(capture 到 "DS" token → skip)/ raw 小寫 HTML tag 不受影響。
 neutralize_local_tags() {
   local content="$1"
+  # 只有 named import 與標籤同時出現才有東西可替換。沒匯入 DS 的檔仍須跑其餘規則。
+  if [[ "$content" != *import* || "$content" != *'<'* ]]; then printf '%s' "$content"; return; fi
   # LOCAL_NAMED extraction 用 flattened 副本(抓跨行 import block);但**回傳保留原換行**
   # (r2 的空 @story-baseline: marker 偵測是逐行的,flatten 會讓下一行內容誤填空 marker → P4)。
-  local local_named
+  local local_named rc
   local_named=$(printf '%s' "$content" | tr '\n' ' ' \
     | grep -oE "import[[:space:]]*\{[^}]*\}[[:space:]]*from[[:space:]]*['\"][^'\"]+['\"]" \
     | grep -vE "from[[:space:]]*['\"]@qijenchen/design-system" \
     | grep -oE '\{[^}]*\}' | tr -d '{}' | tr ',' '\n' \
     | sed -E 's/.*[[:space:]]as[[:space:]]+([A-Za-z0-9_]+).*/\1/; s/[[:space:]]//g' \
-    | grep -E '^[A-Z]' | sort -u)
-  local T
-  for T in $local_named; do
-    [ "$T" = "DS" ] && continue
-    content=$(printf '%s' "$content" | sed -E "s#<(/?)$T([[:space:]/>])#<\\1LOCAL_$T\\2#g")
-  done
+    | grep -E '^[A-Z]' | sort -u) || {
+    rc=$?
+    [ "$rc" -eq 1 ] || return 70
+  }
+  # 原本每個名稱重送一次整份 TSX。讓同一個 sed 依舊按 sort -u 的順序套用各條替換，
+  # 不合成 alternation，保留 A 與 LOCAL_A 同時匯入時的連續替換。分批限制命令長度。
+  local T rules='' command
+  # 名稱來源是程式碼，不做 shell 檔名展開。只讓識別字進入替換式。
+  while IFS= read -r T; do
+    case "$T" in ''|DS|*[![:alnum:]_\$]*) continue ;; esac
+    command="s#<(/?)$T([[:space:]/>])#<\\1LOCAL_$T\\2#g"
+    rules+="$command"$'\n'
+    if [ "${#rules}" -ge 16384 ]; then
+      content=$(printf '%s' "$content" | sed -E "$rules") || return 70
+      rules=''
+    fi
+  done <<< "$local_named"
+  if [ -n "$rules" ]; then
+    content=$(printf '%s' "$content" | sed -E "$rules") || return 70
+  fi
   printf '%s' "$content"
 }
 
@@ -188,7 +204,7 @@ fi
 if grep -qE '@story-baseline-allow:|@consumer-catalog-allow:' <<<"$CONTENT"; then exit 0; fi
 
 # 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT)
-CONTENT=$(neutralize_local_tags "$CONTENT")
+CONTENT=$(neutralize_local_tags "$CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
 
 # High-risk DS primitives requiring baseline marker
 HIGH_RISK_PRIMITIVES='DataTable|Dialog|Sheet|Popover|DropdownMenu|Tooltip|HoverCard|LinkInput|RadioGroup|CircularProgress|AppShell|Sidebar'
@@ -262,11 +278,10 @@ fi
 # 2026-11-27 r72(workspace 151 實測:apps/agent/src/TAgentPage.tsx 的 JSX 註解裡引用一段範例按鈕碼,被 C24 當成 header 裡
 # 沒寫 size="sm" 的控件):C24 / C25 改對 CODE_CONTENT 判 = 先用 lib/_comment_mask.sh 把 //…、/*…*/、{/*…*/} 換成等長空白
 #(必須在攤平換行之前遮,否則行尾 // 會吃掉後面整份內容),再攤平。豁免標記(@header-control-size-ok 等)照舊對原文 CONTENT 判。
-CODE_CONTENT=$(printf '%s' "$CONTENT" | governance_mask_comments) || {
+JSX_RULE_MASKED=$(printf '%s' "$CONTENT" | governance_mask_comments) || {
   printf '🚨 GOVERNANCE_INTEGRITY: consumer misuse comment mask failed\n' >&2
   exit 70
 }
-CODE_CONTENT=$(printf '%s' "$CODE_CONTENT" | tr '\n' ' ')
 # 攤平前的原文留一份給要看「行」的判定(C17:豁免標記只管緊接的那一個標籤、違規指名第幾行;BL-628)。
 LINE_CONTENT="$CONTENT"
 CONTENT=$(echo "$CONTENT" | tr '\n' ' ')
@@ -299,10 +314,6 @@ fi
 exit 0
 }
 
-# 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT,對齊 r2_story_baseline)
-CONTENT=$(neutralize_local_tags "$CONTENT")
-CODE_CONTENT=$(neutralize_local_tags "$CODE_CONTENT")
-
 VIOLATIONS=""
 
 # Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,不改字)
@@ -329,6 +340,12 @@ if [ "$R3_CSS" = 1 ]; then
   fi
   _r3_emit_and_exit
 fi
+
+# C24 / C25 需攤平後才處理本機標籤，C26–C31 保留原行號。共用遮罩，不共用攤平結果。
+CODE_CONTENT=$(printf '%s' "$JSX_RULE_MASKED" | tr '\n' ' ')
+# 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT,對齊 r2_story_baseline)
+CONTENT=$(neutralize_local_tags "$CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
+CODE_CONTENT=$(neutralize_local_tags "$CODE_CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
 
 # CircularProgress intentionally accepts numeric sizes. The component spec names 16/20 for
 # field-height hosts and 32/48 for standalone compositions, so a literal-number regex cannot
@@ -380,6 +397,9 @@ fi
 # onChange emission bound to the sanitized value. Raw JSX tables are classified before serialized
 # document strings, so an unrelated app table cannot borrow editor evidence. Missing any condition
 # stays blocked. This is not a filename allowlist.
+# JSX 與字串兩條路都要有 <table。先看含原檔的 TABLE_CONTEXT，保留大小寫混寫與 Edit 片段。
+TABLE_CLASSIFICATION=clean
+if [[ "$TABLE_CONTEXT" == *'<t'* || "$TABLE_CONTEXT" == *'<T'* ]]; then
 TABLE_CLASSIFICATION=$(python3 - 3<<<"$TABLE_CONTEXT" <<'PY'
 import os
 import re
@@ -562,6 +582,7 @@ PY
   printf '🚨 GOVERNANCE_INTEGRITY: native-table classifier failed for:%s\n' "$FILE" >&2
   exit 70
 }
+fi
 if [ "$TABLE_CLASSIFICATION" = "violation" ]; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 raw <table><thead>/<tbody> 資料表 → 必用 <DataTable columns={...} data={...} />(build-ui-canonicals.md:18 ❌→✅ SSOT;這是「優先消費既有元件」大原則,無理由不得手刻)\n"
 elif [ "$TABLE_CLASSIFICATION" != "clean" ]; then
@@ -872,7 +893,8 @@ done
 # SidebarHeader 內容、DialogPaneHeader actions、標題區控件原本都漏)。名單從 DS 原始碼的 export 現讀;讀不到時退回 Chrome / Surface 兩支 primitive
 #(兩個家族的根,header-canonical.spec.md「4. Dismiss icon button」A / B 家族)。
 R3_HEADER_NAMES=""
-if [ -n "$R3_DS_SRC" ]; then
+# 寫入時沒有 Header 就不必掃 DS 匯出名單。AppShellAside 另由下方判定，重播提供紀錄時仍檢查完整性。
+if [ -n "$R3_DS_SRC" ] && [[ "$CODE_CONTENT" == *Header* || -n "${GOVERNANCE_REPLAY_MEMO_DIR:-}" ]]; then
   # 名單只跟已安裝的 DS 原始碼有關:CI 重播時同一次執行共用(lib/_provider_paths.sh GOVERNANCE_REPLAY_MEMO_PY;BL-626),
   # 寫入當下照舊每次讀。暫存紀錄不合規格(結束碼 3)= 儀器失效,不退回兩支 primitive 的名單。
   R3_HEADER_PY=""
@@ -1066,10 +1088,6 @@ esac
 #       toast.spec.md「何時不用」欄位級驗證錯誤 → Field error;form-validation.spec.md「需要填的欄位只有一個」行為「不用 Toast」。
 # 豁免(整檔,理由必填):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
 #   @form-validation-ok:(C31 與 handcraft-form-validation 共用)
-JSX_RULE_MASKED=$(printf '%s' "$LINE_CONTENT" | governance_mask_comments) || {
-  printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule comment mask failed\n' >&2
-  exit 70
-}
 # 分析器原始碼先讀進變數再交給 python3(不寫成 $( … <<'PY' ):macOS 內建 bash 3.2 掃 $( ) 時會把 heredoc 內容裡落單的
 # 引號 / 括號當成 shell 語法,整支 hook 語法錯誤(實測 2026-12-19)。
 JSX_RULE_PY=""
@@ -1518,11 +1536,12 @@ if not re.search(r"\buseFormValidation\b", src):
 import sys
 sys.stdout.buffer.write(("\n".join(hits)).encode("utf-8"))
 PY
-JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED")
+JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED") || governance_hook_integrity_fail 'local component mapping failed'
 JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
   printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule analyzer failed for:%s\n' "$FILE" >&2
   exit 70
 }
+if [ -n "$JSX_RULE_HITS" ]; then
 if grep -q '^C27-UNMEASURED:' <<<"$JSX_RULE_HITS"; then
   printf '🚨 GOVERNANCE_INTEGRITY: C27 量不到 —— 找不到已安裝的 DS 原始碼(node_modules/@qijenchen/design-system/src),元件尺寸參數讀不到;先 npm install 再寫:%s\n' "$FILE" >&2
   exit 70
@@ -1545,6 +1564,7 @@ if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$
 fi
 if grep -q '^C29:' <<<"$JSX_RULE_HITS" && ! grep -q '@submit-disabled-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 表單送出鈕手寫停用條件 disabled={…trim()…}($(_JSX_LIST C29))→ useFormValidation({ soleRequiredField: '<那一欄>' }) 後接 disabled={form.submitDisabled}(form-validation.spec.md「需要填的欄位只有一個」寫法)。特例 → @submit-disabled-ok: <rationale>\n"
+fi
 fi
 
 # Pattern 6: Overlay trigger without defaultOpen state for visual demo

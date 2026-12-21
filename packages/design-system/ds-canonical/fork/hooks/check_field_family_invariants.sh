@@ -109,11 +109,9 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
   exit 70
 }
-governance_hook_load_input
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'field family tool extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'field family path extraction failed'
+governance_hook_load_input metadata
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
 
 # Tool filter — 只 Edit/Write/MultiEdit 跑
 case "$TOOL" in

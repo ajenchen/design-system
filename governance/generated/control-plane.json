@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 232,
-      "hash": "sha256:7488483fa1173d36e7f2d17ff6e2b3912d9842bb92999e9ea712ea6de2af4891",
+      "hash": "sha256:1d33338f2ed6ecd45deed182da7660099c1619b0ed9d78a8f05531e8eb82c044",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:65fa5b0a1919b17103163f7225eb379cdf6d9ea54088f48211c2cbd7e7fcacca",
+      "hash": "sha256:9dec35b116971d44c1edc90a7cef6309920a2e9bd0d79760ff918d0c68da9659",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1422,12 +1422,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ba5b97e2fd77c8efc63c0a679202fc79969547b836f1a5f03a2b0dceaa6e97e0",
+      "hash": "sha256:1a9d58f26fd8a0a5979c994bc269343017b2a46e4b509df671e0ceb1e8a505d7",
       "id": "exact-story-invariants-fork-override",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-hook-overrides/check_story_invariants.sh",
-      "size": 19396,
+      "size": 18997,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:0dc46585afeae57c4974ce0f25a5509a818eea441363f434dc0c93efcb108045",
+      "hash": "sha256:7fb485663605b67690c536bdd69a5e12b16b8b05976f39ebea112a6fc542be24",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

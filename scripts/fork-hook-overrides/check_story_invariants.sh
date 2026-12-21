@@ -92,14 +92,11 @@ _finalize_hook_output() {
 }
 trap _finalize_hook_output EXIT
 
-governance_hook_load_input
+governance_hook_load_input metadata
 governance_hook_require_commands awk grep jq python3 sed
-TOOL=$(jq -r '.tool_name // ""' <<< "$INPUT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer story invariant tool extraction failed'
-FILE_PATH=$(jq -r '.tool_input.file_path // ""' <<< "$INPUT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer story invariant path extraction failed'
-EVENT=$(jq -r '.hook_event_name // ""' <<< "$INPUT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer story invariant event extraction failed'
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
+EVENT=$HOOK_EVENT
 
 case "$EVENT" in
   PostToolUse) _HOOK_CONTEXT_EVENT="PostToolUse" ;;

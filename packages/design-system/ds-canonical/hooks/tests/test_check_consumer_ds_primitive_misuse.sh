@@ -586,6 +586,11 @@ expect_block "60. P10 Write uses complete payload rather than stale disk file �
 run_hook "$WRITE_EXISTING_PATH" 'export const Grid = () => <table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Ada</td></tr></tbody></table>' "Edit"
 expect_block "61. P10 Edit retains proposed fragment when disk is stale → BLOCK" "手刻 raw <table>"
 
+# 61b. Edit 片段本身不含表格。原檔裡的字串仍要進 P10，大小寫混用也要判。
+printf '%s\n' 'export const markup = "<TaBLE><THEAD>title</THEAD></TaBLE>"' > "$WRITE_EXISTING_PATH"
+run_hook "$WRITE_EXISTING_PATH" 'const title = "改標題"' Edit
+expect_block "61b. P10 片段以外的序列化表格仍攔截" "手刻 raw <table>"
+
 # 62. A tag allowlist is closed, not merely table-complete. Unsafe extras cannot borrow the
 # document-table exemption even when all required table tags and sanitizer wiring are present.
 RICH_TEXT_UNSAFE_TAGS=${RICH_TEXT_DOCUMENT_TABLE/'"TD"]'/'"TD", "SCRIPT"]'}
@@ -760,6 +765,21 @@ expect_block "82a. C26 DialogFooter 取消鈕寫 variant=secondary → BLOCK" '�
 run_hook "$PROD_TSX" "import { DialogFooter, Button } from '@qijenchen/design-system'
 export const F = () => <DialogFooter><Button>Cancel</Button><Button variant=\"primary\">Save</Button></DialogFooter>"
 expect_silent "82b. C26 取消鈕沒寫 variant(預設 tertiary)→ 不報"
+# 82c. 同一批有改名匯入、跨行、同名元件。原文、遮罩攤平與保留行號三條路都要中和本地標籤。
+LOCAL_VIEWS='import { Choice as RadioGroupItem,
+  DropdownMenuCheckboxItem, DialogFooter } from "./local"
+import { Button, Switch } from "@qijenchen/design-system"
+export const Example = () => <>
+  <RadioGroupItem value="local" />
+  <DropdownMenuCheckboxItem><Switch /></DropdownMenuCheckboxItem>
+  <DialogFooter><Button variant="text">Cancel</Button></DialogFooter>
+  {/* <DS.DropdownMenuCheckboxItem><Switch /></DS.DropdownMenuCheckboxItem> */}
+</>'
+run_hook "$PROD_TSX" "$LOCAL_VIEWS"
+expect_silent "82c. 批次處理保留本地標籤與註解例外"
+run_hook "$PROD_TSX" "$LOCAL_VIEWS
+export const Bad = () => <DS.DialogFooter><DS.Button variant=\"text\">Cancel</DS.Button></DS.DialogFooter>"
+expect_block "82d. 本地同名不掩蓋 DS 違規，保留第 10 行" '第 10 行 Cancel'
 # C27 用 className 改元件有參數管的尺寸(參數清單從 DS 原始碼現讀)
 run_hook "$PROD_TSX" "import { Avatar } from '@qijenchen/design-system'
 export const A = () => <Avatar className=\"size-9\" />"

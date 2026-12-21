@@ -101,12 +101,10 @@ _finalize_hook_output() {
 }
 trap _finalize_hook_output EXIT
 
-governance_hook_load_input
+governance_hook_load_input content
 governance_hook_require_commands grep python3 sed
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'token registry tool extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'token registry path extraction failed'
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
 
 case "$TOOL" in
   Edit|Write|MultiEdit) ;;
@@ -124,8 +122,7 @@ case "$FILE_PATH" in
   *tokens/opacity/*|*tokens/typography/*|*tokens/radius/*|*tokens/elevation/*|*tokens/color/*) exit 0 ;;
 esac
 
-NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_string // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'token registry content extraction failed'
+NEW_CONTENT=$HOOK_CONTENT
 [ -z "$NEW_CONTENT" ] && exit 0
 # 2026-12-11(BL-318 O11):Storybook manager 端的程式(import manager-api;例 packages/storybook-config/addons/ds-devmode/Panel.tsx)
 # 跑在 Storybook 自己的 manager 頁,那裡不載 DS 的 CSS / Tailwind / token —— DS utility 在那裡不存在,本規則管不到。

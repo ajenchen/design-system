@@ -177,7 +177,7 @@
    "id": "color-semantic-misuse",
    "name": "顏色 / 字重語意用錯(合法 token 用在錯的語意,例:選取色當一般底)",
    "status": "judgment",
-   "note": "workspace ENG-32 回報 ⑤「顏色與字重用對地方」:<div className=\"bg-neutral-selected rounded-md\">(選取色當卡片底)在 0.1.0-beta.167 / 168 出貨的 hook 都 0 支出聲(分流紀錄 E32-2-5 探針);產品自述另漂過表頭粗體、灰底語意色(DS 這側無法驗證)。token 是合法的,文字判不出元素是不是「被選取」= 判斷類(BL-714「顏色語意(選取色當一般底)…的判斷半邊同由這一層接」)",
+   "note": "workspace ENG-32 的 E32-2-5 探針在 BL-654 修正前未攔到選取色當一般底。修正後可由寫法判定的案例交給 C.6，實際狀態與用色是否相符由產品稽核判斷（BL-714）。兩者的範圍見 scripts/data/consumer-uiux-coverage.json 的 color-semantics。產品另報表頭粗體、灰底語意色偏移，當時未在 DS 端驗證。",
    "auditDim": "product-ui-audit Dim 1(Token 紀律)+ color.spec.md「active vs selected」(--neutral-selected = 持續選中狀態,語意獨立、不可互用)"
   },
   {

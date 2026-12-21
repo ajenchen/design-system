@@ -76,33 +76,43 @@ governance_hook_load_input() {
   '
   # BL-626: extract common fields during the same full validation pass. INPUT is unchanged.
   # The projection is fixed by the calling hook, never supplied by the input.
-  local projection
+  local key='.tool_name' file_path='.tool_input.file_path' body_expr='""'
   case "${1-}" in
     '')
       printf '%s' "$INPUT" | jq -s -e "$valid" >/dev/null 2>&1 \
         || governance_hook_integrity_fail 'invalid input envelope'
       return 0 ;;
     event-path)
-      projection='(.hook_event_name // .event // ""), "\u0000", (.tool_input.file_path // .file_path // .path // ""), "\u0000", ""' ;;
-    write|write-notebook)
-      # Only callers that previously read notebook_path request this fallback.
-      local file_path='.tool_input.file_path'
-      if [ "$1" = write-notebook ]; then file_path+=' // .tool_input.notebook_path'; fi
-      projection='(.tool_name // ""), "\u0000", ('"$file_path"' // ""), "\u0000", (.tool_input.new_string // .tool_input.content // "")' ;;
+      key='.hook_event_name // .event'
+      file_path+=' // .file_path // .path' ;;
+    metadata|metadata-notebook) ;;
+    # Empty strings are intentional. Edit-aware checks prefer new_string, while
+    # content checks preserve the opposite precedence. Neither flattens edits.
+    write|write-notebook) body_expr='.tool_input.new_string // .tool_input.content' ;;
+    content) body_expr='.tool_input.content // .tool_input.new_string' ;;
     *) governance_hook_integrity_fail 'invalid input projection' ;;
   esac
-  # The validator rejects embedded NUL. Only successful jq completion supplies the final
-  # delimiter, so truncated output or a failing parser cannot look like an empty field.
-  local first path body
+  case "$1" in
+    write-notebook|metadata-notebook) file_path+=' // .tool_input.notebook_path' ;;
+  esac
+
+  # Keep raw event and transcript separate from the fallback aliases. Validation
+  # rejects embedded NUL, and only a successful jq supplies the final delimiter.
+  local projection="($key // \"\"), \"\\u0000\", ($file_path // \"\"), \"\\u0000\",
+    (.hook_event_name // \"\"), \"\\u0000\", (.transcript_path // \"\"), \"\\u0000\", ($body_expr // \"\")"
   if ! {
-    IFS= read -r -d '' first && IFS= read -r -d '' path && IFS= read -r -d '' body
+    IFS= read -r -d '' HOOK_KEY && IFS= read -r -d '' HOOK_FILE &&
+      IFS= read -r -d '' HOOK_EVENT && IFS= read -r -d '' HOOK_TRANSCRIPT &&
+      IFS= read -r -d '' HOOK_CONTENT
   } < <(printf '%s' "$INPUT" | jq -sej "if ($valid) then .[0] | ($projection) else empty end" 2>/dev/null && printf '\0'); then
     governance_hook_integrity_fail 'invalid input envelope'
   fi
-  # Match the trailing LF handling of the previous individual $(jq -r ...) calls.
-  HOOK_KEY=$(printf '%s' "$first")
-  HOOK_FILE=$(printf '%s' "$path")
-  HOOK_CONTENT=$(printf '%s' "$body")
+  # Match $(jq -r ...) trailing LF handling without forking for ordinary paths.
+  if [[ "$HOOK_KEY" == *$'\n' ]]; then HOOK_KEY=$(printf '%s' "$HOOK_KEY"); fi
+  if [[ "$HOOK_FILE" == *$'\n' ]]; then HOOK_FILE=$(printf '%s' "$HOOK_FILE"); fi
+  if [[ "$HOOK_EVENT" == *$'\n' ]]; then HOOK_EVENT=$(printf '%s' "$HOOK_EVENT"); fi
+  if [[ "$HOOK_TRANSCRIPT" == *$'\n' ]]; then HOOK_TRANSCRIPT=$(printf '%s' "$HOOK_TRANSCRIPT"); fi
+  if [[ "$HOOK_CONTENT" == *$'\n' ]]; then HOOK_CONTENT=$(printf '%s' "$HOOK_CONTENT"); fi
 }
 
 governance_hook_project_file_path() {

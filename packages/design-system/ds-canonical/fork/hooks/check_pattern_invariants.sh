@@ -8,7 +8,7 @@
 #   C.3 primitive wrapper padding(原 check_primitive_wrapper_padding,P0 BLOCK exit 2)
 #   C.4 row slot handcraft(原 check_row_slot_handcraft,P0 BLOCK exit 2)
 #   C.5 弱化 icon hover 階梯(2026-07-30 user 拍板,P0 BLOCK exit 2)
-#   C.6 selected token 狀態語意(2026-08-11 user 拍板,P0 BLOCK exit 2)
+#   C.6 selected token 狀態語意(color.spec.md「Selected state family」,P0 BLOCK exit 2)
 #   C.8 Empty 上下手寫(P0 BLOCK exit 2,2026-12-08 BL-357)
 #
 # Why merge:皆 element-anatomy / overlay-surface SSOT 消費紀律 invariant,共用 INPUT
@@ -29,7 +29,7 @@
 #   C.3: `// @primitive-padding-allow: <reason>`(檔案前 5 行)
 #   C.4: `// @row-slot-handcraft-allow: <reason>`(any line)
 #   C.5: `// @hover-ramp-allow: <reason>`(any line)
-#   C.6: `// @token-state-allow: <reason>`(any line)
+#   C.6: `// @token-state-allow: <reason>`(行尾或緊接前一行的獨立註解)
 #   C.8: `@empty-placement-ok: <reason>`(Empty 標籤或只包著它的那一層標籤所在的行、或上一行;JSX 裡寫成 {/* … */})
 #   (2026-11-27 r72:C.1 / C.2 / C.4 / C.5 / C.6 / C.7 的豁免一律要「冒號 + 理由」才算 —— 以前檔內只要出現標記字串就放行,
 #    空理由、只在說明文字裡提到標記名也過;C.3 本來就要冒號。理由必填、空理由照擋)
@@ -125,13 +125,13 @@ _finalize_hook_output() {
 }
 trap _finalize_hook_output EXIT
 
-INPUT=$(cat)
-if ! printf '%s' "$INPUT" | jq -e 'type == "object"' >/dev/null 2>&1; then
-  printf 'GOVERNANCE_INTEGRITY: pattern invariants invalid input envelope\n' >&2
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
   exit 70
-fi
-TOOL=$(echo "$INPUT" | jq -r '.tool_name // ""')
-FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""')
+}
+governance_hook_load_input metadata
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
 
 case "$TOOL" in
   Edit|Write|MultiEdit) ;;
@@ -142,26 +142,41 @@ esac
 # @replay-path-suffixes: .tsx
 case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 
-NEW_CONTENT=$(echo "$INPUT" | jq -r '
+NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.content // "") + "\n" +
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
-' 2>/dev/null || echo "")
+' 2>/dev/null) || governance_hook_integrity_fail 'pattern edit payload extraction failed'
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
-# ── C.6 selected token 狀態語意(P0 BLOCK exit 2;2026-08-11 user 拍板)──────────
-# 教義(semantic.css + color.spec.md「Selected state family」):
-#   -active = 按壓專屬 / -hover = 可取消切換鈕專屬(已按下的下一階:2026-09-07 由「變淺」改為「變深」neutral-3)。
-#   -focus 已於 2026-09-07 退役:鍵盤焦點一律畫框(focus-ring-inset),不改底色(user 2026-09-09 拍板)。
-#   (2026-09-25 更正本段過期說法;SSOT = color.spec.md「Selected state family」+ semantic.css 選中家族註解)
-# 兩年偏移錨:2026-07-05 D4 借 -active 裝反白、滑鼠搭便車,選單 vs sidebar 因此不一致。
-# 本規則攔「-active/-hover 出現在 hover/焦點/反白修飾鏈」的借用寫法(零誤判:合法用途已窮舉排除)。
-if ! grep -q '@token-state-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT"; then
-  SUSPECT_C6=$(printf '%s' "$NEW_CONTENT" | grep -oE "[][A-Za-z0-9_=:.-]*bg-neutral-selected-(active|hover)" | while IFS= read -r tok; do
+# ── C.6 selected token 狀態語意(P0 BLOCK exit 2)──────────
+# 可取消切換鈕與選中列的條件見 color.spec.md「Selected state family」與
+# item-anatomy.spec.md「選中 × 互動疊加」。C.6 只檢查能從寫法判定的部分。
+# 兩項檢查只用同一份遮罩。保留行號、引號和括號，不改其他規則的輸入。
+C6_TEXT=""
+if [[ "$NEW_CONTENT" == *bg-neutral-selected* ]]; then
+  # CI 三欄是同一份檔案。不同的寫入片段隔一空行,避免前一段末尾的註解授權下一段。
+  # 遮罩保留位元組數。讀取失敗或不完整的輸出都不能當成沒有違例。
+  c6_complete_mask() {
+    local LC_ALL=C
+    [ "${#C6_TEXT}" -eq "${#C6_SRC}" ]
+  }
+  C6_SRC=$(printf '%s' "$INPUT" | jq -er '
+    [.tool_input.content, .tool_input.new_string, .tool_input.edits[]?.new_string]
+    | map(select(. != null and . != "")) as $parts
+    | if ($parts | all(. == $parts[0])) then $parts[0] else ($parts | join("\n\n")) end
+  ') && source "$(dirname "$0")/lib/_comment_mask.sh" && \
+  C6_TEXT=$(printf '%s\n' "$C6_SRC" | governance_mask_comments "" "@token-state-allow" "bg-neutral-selected") && c6_complete_mask || {
+    printf 'GOVERNANCE_INTEGRITY: C.6 scoped comment analysis failed\n' >&2
+    exit 70
+  }
+fi
+if [[ "$C6_TEXT" == *bg-neutral-selected-* ]]; then
+  SUSPECT_C6=$(printf '%s' "$C6_TEXT" | grep -oE "[][A-Za-z0-9_=:.-]*bg-neutral-selected-(active|hover)" | while IFS= read -r tok; do
     case "$tok" in
       (*active:*) ;;                                # 修飾鏈含按壓(active:)= 合法按壓用途
       (*hover:*bg-neutral-selected-hover) ;;        # 切換鈕 pressed 上 hover 深一階(neutral-2 → neutral-3,2026-09-07 起)= 誕生語意,合法
@@ -211,21 +226,7 @@ fi
 #   同一個標籤沒有 aria-selected / aria-current / aria-pressed / data-state / data-selected / data-active(狀態由屬性帶)
 # → 紅。data-[selected=true]:bg-neutral-selected、selected && "bg-neutral-selected"、componentMeta 的 token 清單陣列都不算。
 # 條件式但條件不是「被選取」(例:hover 才套)看文字判不出,歸判斷類(BL-714)。例外同上:`// @token-state-allow: <reason>`
-if ! grep -q '@token-state-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT" && grep -q 'bg-neutral-selected' <<<"$NEW_CONTENT"; then
-  # 行號要對得上檔案(eng32h 修正輪):NEW_CONTENT 把 content、new_string、edits 接在一起,產品 CI 重播的 payload 三欄是同一份整檔
-  #(fork/consumer/governance-check.mjs),照接起來的位置算會報 3 個行號、2 個在檔尾之後。這裡只取一份:有 content 用 content,
-  # 否則 new_string,否則 edits 的 new_string。
-  C6S_SRC=$(printf '%s' "$INPUT" | jq -r '
-    if ((.tool_input.content // "") | length) > 0 then .tool_input.content
-    elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
-    else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end' 2>/dev/null) || {
-    printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface content extraction failed\n' >&2
-    exit 70
-  }
-  C6S_TEXT="$C6S_SRC"
-  if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
-    C6S_TEXT=$(printf '%s' "$C6S_SRC" | governance_mask_comments) || C6S_TEXT="$C6S_SRC"
-  fi
+if [[ "$C6_TEXT" == *bg-neutral-selected* ]]; then
   C6S_PY='
 import re, sys
 src = sys.stdin.read()
@@ -277,7 +278,7 @@ for a, b in regions:
         hits.append("%d: %s" % (src.count("\n", 0, sm.start()) + 1, val.strip()[:80]))
 print("\n".join(sorted(set(hits), key=lambda h: int(h.split(":")[0]))))
 '
-  SUSPECT_C6S=$(printf '%s' "$C6S_TEXT" | python3 -c "$C6S_PY") || {
+  SUSPECT_C6S=$(printf '%s' "$C6_TEXT" | python3 -c "$C6S_PY") || {
     printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface analyzer failed\n' >&2
     exit 70
   }
