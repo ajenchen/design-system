@@ -1144,6 +1144,30 @@ async function checkToolbar(page, state, target, timeout, frames) {
   return { focus: findings, arrowLeft }
 }
 
+// 保留呼叫端 Map 的讀法。JSON 預設把 Map 寫成 {}，重播就會遺失待確認的規則與視窗。
+class ManualReview extends Map {
+  toJSON() { return [...this] }
+}
+
+function reviewEntries(value, label) {
+  // 舊的測試替身可省略此欄。實測回傳 Map，從 JSON 重播時只接受相同內容的配對陣列。
+  if (value === undefined) return []
+  const entries = value instanceof Map ? [...value] : value
+  const invalid = () => { throw new Error(`${label} 的人工確認紀錄無法判讀`) }
+  if (!Array.isArray(entries)) invalid()
+  const seen = new Set()
+  const views = new Set(['原視窗', ...UI_GEOMETRY_VIEWPORTS.map(({ width }) => `${width}px`)])
+  for (const pair of entries) {
+    if (!Array.isArray(pair) || pair.length !== 2) invalid()
+    const [reason, widths] = pair
+    if (typeof reason !== 'string' || !/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)?$/i.test(reason) || seen.has(reason)) invalid()
+    seen.add(reason)
+    if (!Array.isArray(widths) || !widths.length || widths.length !== new Set(widths).size) invalid()
+    for (const width of widths) if (!views.has(width)) invalid()
+  }
+  return entries
+}
+
 export async function auditUrlWithAxe({
   url,
   app = url,
@@ -1242,7 +1266,7 @@ export async function auditUrlWithAxe({
           return { violations, review: [...review] }
         }
       })
-      const review = new Map()
+      const review = new ManualReview()
       const scan = async (width) => {
         const result = await probe.evaluate((run) => run())
         for (const reason of result.review) {
@@ -1555,9 +1579,10 @@ export async function runConsumerA11yAudit({
       const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations])
       if (!auditStates.length) logger.log('  本次只量入口頁，未宣告互動情境 (audit-states.json)')
       const reportReview = (sample, label) => {
-        if (!sample.review?.size) return
+        const review = reviewEntries(sample.review, label)
+        if (!review.length) return
         manualReview = true
-        const reasons = [...sample.review].map(([reason, widths]) => `${reason} (${widths.join(' / ')})`)
+        const reasons = review.map(([reason, widths]) => `${reason} (${widths.join(' / ')})`)
         logger.log(`  待人工確認 ${label}：${reasons.join('、')}`)
       }
       reportReview(measured, '入口頁')

@@ -447,7 +447,7 @@ export async function runDebtDecisionTable() {
     // 已有登記時，未決項目仍需清楚說明。某些文字從違規轉成無法判讀，不能直接建議移除紀錄。
     const original = readFileSync(debtFile, 'utf8')
     const review = new Map([['color-contrast/bgOverlap', ['原視窗', '1024px']]])
-    for (const detail of [{ review }, { loading: ['入口頁'] }]) {
+    for (const detail of [{ review }, { review: [...review] }, { loading: ['入口頁'] }]) {
       const pending = await runDebtProbe(appsDir, { chat: { ...auditResult([violation('color-contrast', 4)]), ...detail } })
       assert.equal(pending.status, 0, pending.text)
       assert.match(pending.text, /manual review pending.*recordedA11yDebt=4/)
@@ -458,6 +458,25 @@ export async function runDebtDecisionTable() {
       assert.match(over.text, /22 node/)
       assert.equal(readFileSync(debtFile, 'utf8'), original)
     }
+    // 舊 JSON 把 Map 變成 {}，不得把遺失的量測當成沒有待確認。
+    const pair = [...review][0]
+    for (const invalid of [
+      {}, [null], [pair.slice(0, 1)], [[...pair, 1]], [pair, pair], [['', pair[1]]],
+      [['color-contrast/invalid reason', pair[1]]], [[pair[0], []]], [[pair[0], '1440px']],
+      [[pair[0], ['unknown']]], [[pair[0], ['原視窗', '原視窗']]],
+    ]) {
+      const lost = await runDebtProbe(appsDir, { chat: { ...auditResult([]), review: invalid } })
+      assert.equal(lost.status, 1, lost.text)
+      assert.match(lost.text, /INSTRUMENT-FAIL[\s\S]*人工確認紀錄無法判讀/)
+      assert.doesNotMatch(lost.text, /shrink the list with|All apps pass/)
+    }
+    const refused = await runDebtProbe(appsDir, { chat: { ...auditResult([]), review: {} } }, { mode: 'prune' })
+    assert.equal(refused.status, 1, refused.text)
+    assert.match(refused.text, /--prune refused/)
+    assert.equal(readFileSync(debtFile, 'utf8'), original)
+    const empty = await runDebtProbe(appsDir, { chat: { ...auditResult([]), review: [] } })
+    assert.equal(empty.status, 0, empty.text)
+    assert.doesNotMatch(empty.text, /manual review pending/)
     const fewer = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })
     assert.equal(fewer.status, 0, fewer.text)
     assert.match(fewer.text, /npm run audit:a11y -- --prune[^\n]*\n\s+- chat › color-contrast:21 recorded → 18 now/)
@@ -752,7 +771,17 @@ export async function runBrowserLaunchDecisionTable() {
 
 // 子行程用真的登記表讀取(loadDsDevWarningRegistry 讀合成模組檔,同 DS dist 的形狀)
 async function runFixtureChild(appsDir, registryModulePath) {
-  return runConsumerA11yAuditWithRegistry({ appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }), buildDevApp: copyDevBuild })
+  return runConsumerA11yAuditWithRegistry({
+    appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }), buildDevApp: copyDevBuild,
+    auditUrl: async (options) => {
+      const result = await auditUrlWithAxe(options)
+      for (const sample of [result, ...result.states]) {
+        assert.ok(sample.review instanceof Map)
+        assert.deepEqual(JSON.parse(JSON.stringify(sample.review)), [...sample.review])
+      }
+      return result
+    },
+  })
 }
 
 function runFixture(appsDir) {

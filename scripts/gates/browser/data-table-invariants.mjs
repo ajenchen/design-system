@@ -5,6 +5,7 @@
 // @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
 // @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
 // @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級」 sha:4fb26fc981db
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」 sha:4fb26fc981db
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**(同 main 滑鼠點出來的焦點;停點是程式聚焦,掛 `data-pointer-focus`,`lib/pointer-focus-guard.ts`;閘 I32 步驟 7)。」 sha:4fb26fc981db
 // @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「**Enter 確認後維持原格不下移**(2026-07-05 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;10 家實查:試算表系 7 家下移、AG Grid 預設維持原格 — 採 AG Grid 派,數據 → `.claude/logs/deep-audit-2026-07-03/enter-commit-navigation-benchmark.json`;未來連續輸入需求可重議 opt-in);**edit 退出(commit / Esc)後 selection 還原至該 cell、焦點還給 table root**(editor unmount 後焦點掉到 body 才收回,不搶 user 點擊的新焦點 — 對齊 spreadsheet RFC Contract 11 + AG Grid,2026-07-05 D4 補);**一般模式(非 spreadsheet)編輯結束後焦點回到打開編輯的那個東西**(2026-10-13,待辦總帳 Q3d I):連結格回 Pencil(同 `../LinkInput/link-input.spec.md`」「驗證」「3、4 焦點給鉛筆)、其他格回那一格(可編輯格本來就是 Tab 停靠點);只在結算當下焦點還在編輯器裡(鍵盤 Enter / Esc / F2、在浮層清單裡選值)才接手,失焦結算(點了別處、Tab 走了)不搶 —— 修前焦點掉到 `<body>`(`ds-canonical/references/keyboard-model-canonical.md`」「焦點不可因 DOM unmount 掉到 body」「2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在黏住的左面板,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。」「**格內控件的 Tab 順序同 main**:DOM 是每一側一整塊(2026-12-18 BL-673 起:左面板各列 → 中面板各列 → 右面板各列;2026-12-14 到那之前是每列一個列元素、逐列穿插),停點在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件照 main 的順序找下一站 —— 表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60」「按下 Space 後焦點離開」「那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。」「讀屏的瀏覽順序照 DOM:每一側一整塊(左面板全部的列、中面板、右面板;2026-12-18 BL-673 起,與改成單一捲動盒之前的三容器相同),同一列的三段帶同一個 `aria-rowindex`;AG 37 是逐列,差異登記在」「與標竿的差異」「捲動機制 (5)。」
@@ -695,6 +696,8 @@ if (!widthReport) {
     )
   }
 }
+
+await assertScrollStopKeys()
 
 // I11 續:header 與 body 的水平捲動範圍相等(2026-10-13 搬過來):原本量在上面的 virtual-scroll @2600 寬 ——
 // 那則 story 在這個寬度**根本沒有水平溢出**,0 比 0 是空轉(待辦總帳 Q2a 調查抓到),而且它沒開欄寬調整,
@@ -5100,6 +5103,61 @@ const sheetCellBox = (id) => page.evaluate((id) => {
 }, id)
 /** 互動後等版面靜止;等不到 = 儀器失效(呼叫端記紅,不當成產品裁決) */
 const settled = async () => (await settleAfterInteraction(page, { frames: 10 })).ok
+
+/* I32 步驟 9(BL-674):沿用 I11 的大量資料範例。每次從中段起步,不讓前一個鍵失效或捲到頂底造成假綠。
+ * 頁距照實際表身可視高度判量級(至多留兩列重疊),不抄元件算式。單盒停點必須接手按鍵,否則瀏覽器
+ * 可能替它捲動祖先、掩蓋代捲遺失。舊版直接聚焦捲動盒,保留原生行為。 */
+async function assertScrollStopKeys() {
+  for (const [key, dir] of [['PageDown', 1], ['PageUp', -1], ['Space', 1], ['Shift+Space', -1], ['End', 1], ['Home', -1]]) {
+    const label = `捲動區停點 ${key}`
+    const start = await page.evaluate(() => {
+      const box = document.querySelector('[data-datatable-hscroll]')
+      const stop = box?.querySelector('[data-datatable-rows]') ? box.querySelector('[data-datatable-scroll-stop]') : box
+      const row = box?.querySelector('[role="row"][data-row-index]')
+      if (!row || stop?.tabIndex !== 0) return null
+      const header = box.querySelector('.dtHeaderBand')?.getBoundingClientRect().height ?? 0
+      const height = box.clientHeight - header
+      const step = row.getBoundingClientRect().height
+      const max = box.scrollHeight - box.clientHeight
+      if (height <= 4 * step || step <= 0 || max < 4 * height) return null
+      stop.focus({ preventScroll: true })
+      box.scrollTop = Math.floor(max / 2)
+      if (document.activeElement !== stop) return null
+      return { top: box.scrollTop, max, height, step, left: box.scrollLeft, delegated: stop !== box }
+    })
+    if (!start || !(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) {
+      record('I32', label, false, 'INSTRUMENT-FAIL 無法在可翻頁的表格聚焦捲動區並穩定起步')
+      return
+    }
+    const handled = await page.evaluateHandle(() => {
+      const probe = { target: document.activeElement }
+      const listen = (event) => {
+        if (event.key === 'Shift') return
+        window.removeEventListener('keydown', listen, true)
+        probe.event = event
+      }
+      window.addEventListener('keydown', listen, true)
+      return probe
+    })
+    await page.keyboard.press(key)
+    const stable = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
+    const end = await handled.evaluate(({ target, event }) => {
+      const box = document.querySelector('[data-datatable-hscroll]')
+      return box && { top: box.scrollTop, left: box.scrollLeft, keydown: !!event?.defaultPrevented,
+        focused: event?.target === target && document.activeElement === target }
+    })
+    await handled.dispose()
+    if (!stable.ok || !end) {
+      record('I32', label, false, 'INSTRUMENT-FAIL 按鍵後表格消失或版面未靜止')
+      return
+    }
+    const distance = dir * (end.top - start.top)
+    const moved = key === 'Home' ? end.top <= 1 : key === 'End' ? Math.abs(start.max - end.top) <= 1
+      : distance >= start.height - 2 * start.step && distance <= start.height + 1
+    record('I32', label, moved && end.focused && end.left === start.left && (!start.delegated || end.keydown),
+      `起點 ${JSON.stringify(start)},終點 ${JSON.stringify(end)}`)
+  }
+}
 
 /* ── I32:試算表模式一次只有一個焦點框(2026-09-26,user 同意 R21 第 5 題 (b))─────────────────
  * 要保證的性質(逐字):焦點在表格根節點上時,表格上**恰好一個**焦點指示(根節點的框與格游標框不同時出現)——
