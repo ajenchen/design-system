@@ -41,6 +41,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 - 四型與接縫(逐字):「支援 primary, secondary, tertiary 和 icon only 的 text 按鈕 / primary 是由label btn和icon only btn(下拉icon) 組成，之間間隔1px / 且交接處沒有圓角 / secondary 和 tertiary則是label btn & icon only btn(下拉icon)組成，之間視覺上看其來是共用粘接處的邊框 / icon only的text的split按鈕則是由兩個 icon only btn 組成，且不需要有間隔，因為有無間隔在肉眼上都看不出實際視覺上的分割意義，且比較特別的是icon only text按鈕下拉箭頭 icon only btn 的寬度直接取決於 icon 寬度，不會再有多餘內距，確保這種沒有邊框類的東西看起來的群組感可以更強」
 - 箭頭(逐字):「圖示型的感覺要用小的，我不確定怎樣定義比較符合我們一致的ds設計語言，查證一下」;查證後的提案「四型都用 DS 下拉箭頭」user 回「可以」。
 - 選單(逐字):先問「誰說最窄跟觸發按鈕一樣寬？有一個最小寬度在吧？你有查證過？ / carbon真的跟我們情境類似且真的這樣定義觸發按鈕的話就參考他的」,查證 Carbon([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L120-L131))後定「這種分開型按鈕主鈕永遠做主動作，箭頭會打開下拉選單 / 選單可以與整組為定為基準 / 寬度就是按照ds規則」。
+- 開工與範圍(逐字):問「我的ds待辦是否有一個 split button 的設計？」(有,即 BL-008),並說「目前有其他人正在本機修改ds,」「我目前想要開啟這個設計，但應該很獨立不影響本機才對」→ 只新增 `components/SplitButton/` 一個資料夾與字表一個鍵、不改任何既有元件,在分支 `pkg/b168-split` 做;「以上是 ds 的範疇不是workspace」→ 落在 DS,workspace 不改;「以上是我預期的結果，你可以研究查證」「所以目前的定義都合理嗎」→ 下方各節每一條附一手來源,沒有 user 原話的標【AI 推導】。
 - 分類與命名交給 DS 定(逐字):「讓他在版本168安排這個元件,同時請他確認一下這個元件的分類和命名看要怎麼定義」;同日「你可以啊我已經給你repo了，而且我早就封存ds了」= 由 TT session 在 DS repo 落地。
 
 ### 為什麼是獨立元件、名字叫 SplitButton(分類與命名;AI 推導 2026-12-21)
