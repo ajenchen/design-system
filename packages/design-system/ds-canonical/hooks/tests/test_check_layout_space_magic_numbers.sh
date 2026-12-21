@@ -230,6 +230,24 @@ run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
   ".scroll-hover { padding: 8px; }"
 expect_block "N6d. 一般 .css 同一行 padding: 8px → BLOCK"
 
+# BL-713：宣告可跨行，變數或函式僅佔一個值。保留原始行號，不把函式內部當成間距。
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  '.row { padding:
+  var(--inset, 12px)
+  8px; }'
+expect_block "N6e. 換行混用 token 與固定值 → 擋固定值那一行" '3:  8px; }'
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  '.row { gap: 8px calc(var(--extra) + 2px); }'
+expect_block "N6f. 寫在函式前的固定值仍擋"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  '.row { gap: var(--a, 8px) calc(2px + var(--b)); }
+   .row::after { content: "sample; padding: 8px;"; }
+   @supports (gap: 8px) { .row { margin: auto; } }'
+expect_silent "N6g. 函式內部、字串及條件不當宣告"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  $'.row {\r\n  margin: 8px;\r\n}'
+expect_block "N6h. CRLF 仍是內容阻擋，不能變成分類器故障" '2:  margin: 8px;'
+
 # N7. Wrong tool (Read) → silent
 run_hook "Read" "$APP_TSX" "content" \
   'const Card = () => <div className="p-4">x</div>;'

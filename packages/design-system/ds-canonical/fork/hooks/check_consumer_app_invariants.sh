@@ -1198,9 +1198,24 @@ CANCEL = re.compile(r"^(?:取消|返回|關閉|cancel|back|close)$", re.I)
 
 # BL-712。只讀完整的顯示值，不把條件、回呼或部分字串當作按鈕文字。
 def footer_values(raw, label=False):
-    if label and not raw.startswith("{"):
-        return [raw]
+    # 只剝完整、沒有屬性的行內文字包裝。例如 <b>取消</b>，但不取
+    # <b>取消</b>訂單的局部文字，也不猜自訂元件或隱藏內容的顯示結果。
+    if label:
+        while raw.startswith("<"):
+            wrapper = re.match(r"<(b|i|em|strong|span|)>", raw)
+            if not wrapper:
+                return []
+            end_tag = "</" + wrapper.group(1) + ">"
+            if not raw.endswith(end_tag):
+                return []
+            raw = raw[wrapper.end():-len(end_tag)].strip()
+        if not raw.startswith("{"):
+            return [raw]
     expr = raw[1:-1].strip() if raw.startswith("{") else raw
+    # TypeScript 的 const 斷言不影響字面值。仍要求整段匹配，不擷取函式參數或條件。
+    if raw.startswith("{"):
+        while expr.startswith("(") and expr.endswith(")"):
+            expr = expr[1:-1].strip()
     if label:
         key = re.fullmatch(r"tx(?:\.[a-zA-Z_$][\w$]*)*\.(cancel|back|close)", expr)
         if key:
@@ -1212,7 +1227,7 @@ def footer_values(raw, label=False):
     branch = re.fullmatch(r"""(?!true\b|false\b)[\w$.!<>=&| \t]+\?\s*(['"])([^'"\\]*)\1\s*:\s*(['"])([^'"\\]*)\3""", expr)
     if branch:
         return list(branch.group(2, 4))
-    literal = re.fullmatch(r"""(['"])([^'"\\]*)\1""", expr)
+    literal = re.fullmatch(r"""(['"])([^'"\\]*)\1(?:\s+as\s+const)?""", expr)
     return [literal.group(2)] if literal else []
 
 

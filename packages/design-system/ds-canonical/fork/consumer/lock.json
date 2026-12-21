@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "666ff4aae1532b779ce8af674f59f8524630f62c6c72e895ea46aeed0f820211",
+    "forkCorpusLockSha256": "a7e1e06f0a9926eaa38b42b691cba23779a6cf02e2b83c4e4442a0d55981130d",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -131,12 +131,12 @@
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
       "scripts/lib/storybook-static-snapshot.mjs": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",
       "scripts/lib/tailwind-utility-worker.cjs": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
-      "scripts/lib/tailwind-utility.cjs": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
+      "scripts/lib/tailwind-utility.cjs": "c23a133d35dc394c5fe546b0e439a82938dca45c4ddd86fa65849f7c1293e34d",
       "scripts/lib/verified-exact-npm-runtime.mjs": "e6c88064af2259129094b3143678587a3391cbf87da0d102bf60434580f158fc",
       "scripts/lib/verify-consumer-gate.mjs": "16a1768361d4a0a22d9dd91ee15249aee107e65be55f378f3f6dc3332f5d9504",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
-      "scripts/lint-ds-internal-imports.mjs": "b25b1f2e8209e87e486893d67d0ee0eb760e3f074c3b1d52b95b18b582d20281",
+      "scripts/lint-ds-internal-imports.mjs": "4b285ac98ebc270aae3507fe5b320e233b31f462d6b5d2d3f60e661de827be94",
       "scripts/product-template-scaffold-lock.mjs": "550fa159c4bb8e5d7133ed2231a111459391efb9f596d00f3f4e38fcdbc7c69a",
       "scripts/refresh-fork-launchers.mjs": "1a85f2d14ded036df6f9b1f719234feb91fa5866a883c477154b0d547ddb8128",
       "scripts/release-bom-contract.mjs": "75d736f86c7f695dc88a1982d547998d510e8050c4847abe387227b6662b87c2",

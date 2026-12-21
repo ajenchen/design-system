@@ -1039,10 +1039,13 @@ async function runUiGeometryBrowserProbe() {
     const divClean = runFixture(appsDir)
     assert.equal(divClean.status, 0, `<div> 頁首 = token → 綠\nstdout:\n${divClean.stdout}\nstderr:\n${divClean.stderr}`)
     assert.match(divClean.stdout, /chrome-header-height 1440px 1 \/ 1024px 1/, '量到 <div> 頁首(不是 0 個 = 沒量到)')
-    writeDiv(DIV_HEADER('56px'))
+    assert.match(divClean.stdout, /chrome-header-control-height 1440px 1 \/ 1024px 1/)
+    writeDiv(DIV_HEADER('56px', '32px'))
     const divRed = runFixture(appsDir)
     assert.equal(divRed.status, 1, `<div> 頁首 56px → 紅\nstdout:\n${divRed.stdout}\nstderr:\n${divRed.stderr}`)
     assert.match(`${divRed.stdout}${divRed.stderr}`, /roadmap › ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
+    assert.match(`${divRed.stdout}${divRed.stderr}`, /roadmap › ui-geometry-chrome-header-control-height:2 node\(s\), not recorded/)
+    assert.match(divRed.stdout, /量到 32px,應為 28px\(--field-height-sm\)/)
     assert.match(divRed.stdout, /量到 56px,應為 48px\(--chrome-header-height\)/)
     writeDiv(`<div class="page">${DIV_HEADER('56px')}</div>`)
     const wrappedRed = runFixture(appsDir)
@@ -1314,7 +1317,7 @@ const GEOMETRY_PAGE_MAIN = (body) => {
   assert.ok(page.includes('id="app-shell-main"') && page.includes('.bar {'), '夾具頁的替換沒成功(GEOMETRY_PAGE 改了,這裡要跟著改)')
   return page
 }
-const DIV_HEADER = (height) => `<div class="bar" style="height: ${height}"><h1>Q3 roadmap</h1><button type="button">Share</button></div>`
+const DIV_HEADER = (height, control = 'var(--field-height-sm)') => `<div class="bar" style="height: ${height}"><h1>Q3 roadmap</h1><button type="button" style="height: ${control}">Share</button></div>`
 
 /**
  * 對照頁的真瀏覽器兩面(BL-738;只在完整 meta-test 跑,不在 --decision-table):拿 setup 裝的 chromium-headless-shell 當「這台的瀏覽器」,
@@ -1437,6 +1440,7 @@ async function runUiGeometryDecisionTable() {
   const contract = UI_GEOMETRY.contract
   const broken = (mutate) => { const copy = structuredClone(contract); mutate(copy); return () => validateUiGeometryContract(copy) }
   assert.throws(broken((c) => { c.version = 99 }), /version/)
+  assert.throws(broken((c) => { c.rules.find(r => r.controlsOf).controlsOf = 'missing' }), /controlsOf/)
   assert.throws(broken((c) => {
     const [a, b] = c.rules.find(r => r.kind === 'row-height-tier').tiers
     const first = a.paddingClass
@@ -1459,6 +1463,9 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(header48(48.4)), [], '容差 0.5 內 → 綠')
   assert.deepEqual(ids(header48(56)), ['chrome-header-height'], '頁首 56(h-14)≠ 48 → 紅')
   assert.deepEqual(ids(header48(56, 56)), [], 'lg 密度 token 56 → 56 綠(token 在元素脈絡裡讀)')
+  const control = (height, expectedPx) => ({ 'chrome-header-control-height': [{ ...el({ tag: 'button', h: height }), height, expectedPx }] })
+  assert.deepEqual(ids(control(32, 28)), ['chrome-header-control-height'], '標頭內的 sm 按鈕被另外的樣式撐高')
+  assert.deepEqual(ids(control(32, 32)), [], '寬鬆密度同樣 32px 合法')
   const tiers = [{ size: 'sm', px: 28 }, { size: 'md', px: 32 }, { size: 'lg', px: 36 }]
   const row = (height, over = {}) => ({ 'sidebar-row-height': [{ ...el({ tag: 'button', h: height }), height, multiLine: false, size: 'md', allowedPx: tiers, ...over }] })
   assert.deepEqual(ids(row(32)), [], '側欄列 32 = md 欄位高 → 綠')

@@ -39,7 +39,7 @@ governance_css_utility_view() {
   python3 -c '
 import re, sys
 text = sys.stdin.read()
-DECL = re.compile(r"(?<![\w-])(padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|gap|row-gap|column-gap|grid-gap|font-size|border-radius|border-(?:top|bottom)-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius)\s*:\s*([^;{}]*)")
+DECL = re.compile(r"\s*(padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|gap|row-gap|column-gap|grid-gap|font-size|border-radius|border-(?:top|bottom)-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius)\s*:", re.I | re.ASCII)
 NUM = re.compile(r"^-?(\d*\.?\d+)(px|rem|em|%|vh|vw|pt)?$")
 
 
@@ -63,7 +63,18 @@ def literal(value):
     return "%g%s" % (float(m.group(1)), m.group(2) or "")
 
 
-def color_tokens(text):
+def geometry(prop, value):
+    if prop.startswith("padding"):
+        return spacing("p", value)
+    if prop.startswith("margin"):
+        return spacing("m", value)
+    if prop.endswith("gap"):
+        return spacing("gap", value)
+    lit = literal(value)
+    return (("text" if prop == "font-size" else "rounded") + "-[" + lit + "]") if lit else None
+
+
+def declaration_tokens(text, colors):
     # 僅整個值為一個固定色才轉。保留相對色、變數、混色與複合背景。
     prefixes = {"color": "text", "background": "bg", "background-color": "bg",
                 "border-color": "border", "fill": "fill", "stroke": "stroke"}
@@ -74,49 +85,60 @@ def color_tokens(text):
     # 只在宣告邊界分段。字串、函式、屬性選擇器及自訂屬性內的區塊不另起宣告。
     delimiters = re.compile(r"\"(?:[^\"\\]|\\.)*(?:\"|$)|\x27(?:[^\x27\\]|\\.)*(?:\x27|$)|\\.|[()\[\]{};]|\Z", re.S)
     stack = []
-    tokens = {}
+    tokens, nested = {}, []
     start = line = 0
     for match in delimiters.finditer(text):
         mark = match[0]
         if mark in ("(", "[") or (mark == "{" and (stack or re.match(r"\s*--", text[start:match.start()]))):
+            if not stack:
+                inner = match.start()
             stack.append({"(": ")", "[": "]", "{": "}"}[mark])
         elif stack and mark == stack[-1]:
             stack.pop()
+            if not stack:
+                nested.append((inner, match.end()))
         elif not stack and mark in ("{", "}", ";", ""):
-            d = decl.fullmatch(text, start, match.start()) if mark != "{" else None
+            d = decl.fullmatch(text, start, match.start()) if colors and mark != "{" else None
             if d and d[1].lower() in prefixes:
                 index = line + text.count("\n", start, d.start(1))
                 value = re.sub(r"\s+", "_", d[2].lower())
                 tokens.setdefault(index, []).append("%s-[%s]" % (prefixes[d[1].lower()], value))
+            field = DECL.match(text, start, match.start()) if mark != "{" else None
+            if field:
+                # BL-713:跨行宣告與同一宣告的多個值也要判。略過函式內部(含變數 fallback)，
+                # 不讓 var() / calc() 順便略過旁邊的固定值。行號指向值，保留逐行理由和原文。
+                name = field[1].lower()
+                offset = field.end()
+                raw = text[offset:match.start()]
+                if nested:
+                    chars = list(raw)
+                    for a, b in nested:
+                        for i in range(max(a, offset), b):
+                            if chars[i - offset] != "\n":
+                                chars[i - offset] = "_"
+                    raw = "".join(chars)
+                raw = re.sub(r"!\s*important\s*$", "", raw, flags=re.I)
+                first = line + text.count("\n", start, offset)
+                for index, row in enumerate(raw.split("\n"), first):
+                    for word in row.split():
+                        token = geometry(name, word.lower())
+                        if token:
+                            tokens.setdefault(index, []).append(token)
+            nested.clear()
             line += text.count("\n", start, match.end())
             start = match.end()
+        elif not stack:
+            nested.append((match.start(), match.end()))
     return tokens
 
 
-colors = color_tokens(text) if "--colors" in sys.argv else {}
+by_line = declaration_tokens(text, "--colors" in sys.argv)
 out = []
 for index, line in enumerate(text.split("\n")):
-    tokens = colors.get(index, [])
-    for d in DECL.finditer(line):
-        prop, raw = d.group(1), re.sub(r"\s*!important\s*$", "", d.group(2).strip())
-        if re.search(r"\b(?:var|theme|calc|env|min|max|clamp)\(", raw):
-            continue
-        for v in raw.split():
-            if prop.startswith("padding"):
-                t = spacing("p", v)
-            elif prop.startswith("margin"):
-                t = spacing("m", v)
-            elif prop.endswith("gap"):
-                t = spacing("gap", v)
-            elif prop == "font-size":
-                lit = literal(v)
-                t = "text-[%s]" % lit if lit else None
-            else:
-                lit = literal(v)
-                t = "rounded-[%s]" % lit if lit else None
-            if t:
-                tokens.append(t)
-    out.append(line + ("  " + " ".join(tokens) if tokens else ""))
+    tokens = by_line.get(index, [])
+    # 工具產生的字串要放在 CR 之前，否則 splitlines() 會切出一行無行號的工具字串。
+    cr = "\r" if line.endswith("\r") else ""
+    out.append((line[:-1] if cr else line) + ("  " + " ".join(tokens) if tokens else "") + cr)
 sys.stdout.write("\n".join(out))
 ' "$@"
 }

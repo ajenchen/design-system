@@ -77,6 +77,21 @@ export const SOURCES = [
     ],
   },
   {
+    id: 'chrome-header-control-height',
+    kind: 'box-height-token',
+    text: '常駐頁首標題列的按鈕與下拉觸發鈕高度 = sm 欄位高',
+    spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md',
+    section: 'Layer 1 — Token shared',
+    quote: '`--field-height-sm`(button sm 透過 button family 連動)',
+    controlsOf: 'chrome-header-height',
+    select: 'button, [role="combobox"]',
+    see: [
+      { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '4. Dismiss icon button', quote: 'header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`' },
+      { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '4.5 Chrome header avatar SSOT', quote: 'Chrome header avatar = **24px,density-fixed,row-size-fixed**' },
+    ],
+    markers: [{ file: 'packages/design-system/src/components/Avatar/avatar.tsx', text: 'data-avatar-size=' }],
+  },
+  {
     id: 'sidebar-row-height',
     kind: 'row-height-tier',
     text: '側欄單行的列高 = 該尺寸的欄位高(大頭像的列與頭像取大的)',
@@ -190,6 +205,7 @@ export function buildUiGeometryContract() {
     if (src.kind === 'box-height-token') {
       const token = oneToken(src.quote, where)
       requireTokenDefined(token, where)
+      if (src.controlsOf) return { ...base, token, controlsOf: src.controlsOf, select: src.select }
       return { ...base, token, targets: src.targets.map(({ select, part, bar }) => ({ select, ...(part ? { part } : {}), ...(bar ? { bar: true } : {}) })) }
     }
     if (src.kind === 'row-height-tier') {

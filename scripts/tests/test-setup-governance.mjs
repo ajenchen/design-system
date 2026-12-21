@@ -3103,6 +3103,36 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   const rules = body => issues(body).map(x => x.rule)
   const primary = '<B variant="primary" />'
   const blocking = body => findConsumerUiIssues('src/demo.tsx', head + body, undefined, { includeAdvisories: false }).map(i => i.rule)
+  // BL-654. Same import resolution in native edits and the consumer batch.
+  const choice = "import { DropdownMenuCheckboxItem as Choice, Switch as Toggle } from '@qijenchen/design-system'; "
+  const ui = "import * as UI from '@qijenchen/design-system'; "
+  const menuIssue = ['dropdown-item-control']
+  const nested = '<Choice><Toggle onCheckedChange={save}/></Choice>'
+  assert.deepEqual(blocking(choice + nested), menuIssue)
+  assert.deepEqual(direct(choice + nested), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice indicator="switch">Dark</Choice>'), [])
+  assert.deepEqual(blocking(choice + '<Choice description={<Toggle/>}>Details</Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice>{xs.map(x => <Toggle {...x} />)}</Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + 'function Demo(Toggle){return ' + nested + '}'), [])
+  assert.deepEqual(blocking(choice + 'function Demo(Choice){return ' + nested + '}'), [])
+  assert.deepEqual(blocking(choice + nested + ' // @dropdown-item-control-ok: approved exception'), [])
+  assert.deepEqual(blocking(choice + '<Choice onSelect={() => preview(<Toggle/>)}/>'), [])
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuRadioItem><UI.Switch/></UI.DropdownMenuRadioItem>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuSubTrigger><UI.Checkbox/></UI.DropdownMenuSubTrigger>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuItem tag={<button/>}/>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuItem><B/></UI.DropdownMenuItem>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.MenuItem endContent={<UI.Switch/>}/>'), [])
+  assert.deepEqual(blocking(ui + '<UI.SidebarMenuItem><UI.Switch/></UI.SidebarMenuItem>'), [])
+  assert.deepEqual(blocking(ui.replace('UI', 'DS') + '<DS.DropdownMenuItem><DS.Switch/></DS.DropdownMenuItem>'), []) // C25
+  assert.deepEqual(direct(choice.replace('@qijenchen/design-system', './other') + nested), [])
+  assert.deepEqual(findConsumerUiIssues('demo.stories.tsx', choice + nested).map(i => i.rule), menuIssue)
+  assert.deepEqual(findConsumerUiIssues('demo.test.tsx', choice + '<div className="transition z-20"/>'), [])
+  assert.deepEqual(blocking(choice + '<Choice>{xs.filter(x => <Toggle/>).length}</Choice>'), [])
+  assert.deepEqual(blocking(choice + 'const s = "<Choice><Toggle/></Choice>"'), [])
+  assert.deepEqual(blocking(choice + 'const s = <Choice>{/* <Toggle/> */}</Choice>'), [])
+  assert.deepEqual(blocking(choice + 'const s = <Choice>{enabled && <Toggle/>}</Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice.replace("Switch as Toggle", "Switch") + '<Choice><Switch/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice.replace("DropdownMenuCheckboxItem as Choice", "DropdownMenuCheckboxItem") + '<DropdownMenuCheckboxItem><Toggle/></DropdownMenuCheckboxItem>'), menuIssue)
   const escaped = '<DialogFooter><B variant={"pri\\x6dary"} /><B variant={"pri\\x6dary"} /></DialogFooter>'
   assert.deepEqual(rules(escaped), ['primary-per-action'])
   assert.deepEqual(blocking(escaped), ['primary-per-action'])

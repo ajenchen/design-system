@@ -253,3 +253,23 @@ test('預設入口(不帶 cssEntry)從專案根解析 DS 的兩行入口;專案�
     fs.rmSync(empty, { recursive: true, force: true });
   }
 });
+
+test('同檔候選依首次出現排序、每批至多 256 個，保留重複診斷及跨主題失效', () => {
+  const ts = require('typescript');
+  const { combineJudges, scanSourceText } = require('../lib/ds-tailwind-utility');
+  const words = Array.from({ length: 512 }, (_, i) => 'w-' + i);
+  const text = '<><i className="text-fg-link" /><i className="' + words.join(' ') + ' text-fg-link" /></>';
+  const scan = (judge) => scanSourceText({ ts, text, fileName: 'Probe.tsx', judge });
+  const calls = [];
+  const makeJudge = (known) => (tokens) => new Map(tokens.map((t) => [
+    t, { generates: known || t !== 'text-fg-link', looksLikeUtility: true, isMarker: false, hasValue: true },
+  ]));
+  const absent = makeJudge(false);
+  const findings = scan((tokens) => { calls.push(tokens); return absent(tokens); });
+  assert.deepEqual(calls.map((c) => c.length), [256, 256, 1]);
+  assert.deepEqual(calls.flat(), ['text-fg-link', ...words]);
+  assert.deepEqual(findings.map((v) => v.column), [text.indexOf('text-fg-link'), text.lastIndexOf('text-fg-link')]);
+  assert.deepEqual(scan(combineJudges([absent, makeJudge(true)])), []);
+  assert.equal(scan(combineJudges([absent, (tokens) => tokens.includes('w-300') ? null : absent(tokens)])), null);
+  assert.equal(scan(() => null), null);
+});

@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "da6ddd8e9b4971b71264518d8c400f1eb4e11683e53090aeff67a089f1c97e39",
+      "sha256": "e316ecc20d545fd298107d2cbd6dccf900cb2b10e87f197500da2fe9bff735ca",
       "mode": "644"
     },
     {
@@ -1685,7 +1685,7 @@
     },
     {
       "path": "scripts/lib/tailwind-utility.cjs",
-      "sha256": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
+      "sha256": "c23a133d35dc394c5fe546b0e439a82938dca45c4ddd86fa65849f7c1293e34d",
       "mode": "644"
     },
     {
@@ -1710,7 +1710,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "b25b1f2e8209e87e486893d67d0ee0eb760e3f074c3b1d52b95b18b582d20281",
+      "sha256": "4b285ac98ebc270aae3507fe5b320e233b31f462d6b5d2d3f60e661de827be94",
       "mode": "644"
     },
     {

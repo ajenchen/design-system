@@ -57,15 +57,21 @@ function workspaceFiles(top, nestedOutputs) {
 // Skip computed props, mutually exclusive branches and components from other libraries.
 const overlays = new Set(['DialogContent', 'SheetContent', 'PopoverContent', 'TooltipContent', 'DropdownMenuContent', 'DropdownMenuSubContent', 'ContextMenuContent'])
 const actions = new Set(['DialogFooter', 'PopoverFooter', 'SheetFooter', 'SurfaceFooter', 'BulkActionBar'])
+const dropdownItem = /^DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)$/
 const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
 
 export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true } = {}) {
-  if (!/\.[jt]sx$/.test(file) || /\.(?:spec|test|stories)\.[jt]sx$/.test(file)) return []
+  if (!/\.[jt]sx$/.test(file)) return []
+  const menuOnly = /\.(?:spec|test|stories)\.[jt]sx$/.test(file)
+  const menuAliases = /\bas\b/.test(content) && (content.includes('\\') || (content.includes('@qijenchen/design-system') &&
+    content.includes('DropdownMenu'))) &&
+    !content.includes('@ds-misuse-allow:') && !content.includes('@dropdown-item-control-ok:')
+  if (menuOnly && !menuAliases) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
   const standalone = includeAdvisories && /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
-  if (!standalone && !content.includes('\\') &&
+  if (!standalone && !menuAliases && !content.includes('\\') &&
       (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -257,6 +263,33 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       return name(c) === 'Button' && str(prop(c, 'variant')) === 'primary' ? [c] : []
     })
   }
+  // BL-654. C25 sees the literal tags in both stories and production. Resolve
+  // renamed DS tags here, on the same tree as the other consumer checks.
+  function checkMenuControl(node, tag) {
+    const id = opening(node).tagName
+    if (ts.isIdentifier(id) && /^[a-z]/.test(id.text)) {
+      if (id.text !== 'button') return
+    } else if (tag !== 'Switch' && tag !== 'Checkbox' && !tag?.endsWith('Button')) return
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      // Values in handlers are not necessarily rendered by this item.
+      if (ts.isJsxAttribute(parent) && /^on[A-Z]/.test(parent.name.text)) return
+      if (ts.isFunctionLike(parent)) {
+        const call = parent.parent
+        if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression) ||
+            !['map', 'flatMap'].includes(call.expression.name.text)) return
+      }
+      const owner = name(parent)
+      if (owner === 'MenuItem') return
+      if (!owner || !dropdownItem.test(owner)) continue
+      const row = opening(parent).tagName
+      if (ts.isIdentifier(row) && /^[a-z]/.test(row.text)) return
+      // Keep the existing text hook's diagnostic and product debt fingerprint.
+      if (dropdownItem.test(row.getText(source).replace(/^DS\./, '')) &&
+          /^(?:button|(?:DS\.)?(?:Switch|Checkbox|[a-zA-Z0-9]*Button))$/.test(id.getText(source))) return
+      add(node, 'dropdown-item-control', '下拉選單每列只保留一個互動單位。開關外觀用 DropdownMenuCheckboxItem indicator="switch"。')
+      return
+    }
+  }
   function visit(n, inRow = false, inCell = false) {
     // JSX passed as props (e.g. startIcon) has its own contract, not that of the host.
     if (ts.isJsxAttribute(n)) {
@@ -267,6 +300,8 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     if (cell(n)) inCell = true
     if (opening(n)) {
       const tag = name(n)
+      if (menuAliases) checkMenuControl(n, tag)
+      if (menuOnly) return ts.forEachChild(n, child => visit(child))
       if (ts.isJsxElement(n) && actions.has(tag)) {
         const primary = primaryButtons(n)
         if (primary.length > 1) add(primary[1], 'primary-per-action', '同一操作區只保留一個主要動作，其他按鈕使用次要樣式。')

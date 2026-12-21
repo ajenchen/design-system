@@ -521,19 +521,39 @@ function convertSource(ts, sourceFile, text) {
  */
 function scanSourceText({ ts, text, fileName, judge }) {
   const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, scriptKindOf(ts, fileName));
+  const nodes = convertSource(ts, sourceFile, text);
+  const rawOf = node => node.type === 'Literal' ? node.raw : node.value.raw;
+  // 同檔先按首次出現順序問編譯器。只留各個字的結果，避免整檔所有出現位置同時佔記憶體。
+  const verdicts = new Map();
+  const batch = [];
+  function flush() {
+    const results = judge(batch.slice());
+    if (!results) return false;
+    for (const token of batch) {
+      const verdict = results.get(token);
+      if (!verdict) return false;
+      verdicts.set(token, verdict);
+    }
+    batch.length = 0;
+    return true;
+  }
+  for (const node of nodes) {
+    for (const { token } of classTokens(rawOf(node), node)) {
+      if (verdicts.has(token)) continue;
+      verdicts.set(token, null);
+      batch.push(token);
+      if (batch.length === 256 && !flush()) return null;
+    }
+  }
+  if (batch.length && !flush()) return null;
+  // 仍由 ESLint 共用的判定逐字串檢查情境，保留原位置、順序與重複診斷。
   const findings = [];
-  let unavailable = false;
-  const guardedJudge = (tokens) => {
-    const result = judge(tokens);
-    if (!result) unavailable = true;
-    return result;
-  };
-  for (const node of convertSource(ts, sourceFile, text)) {
-    const rawText = node.type === 'Literal' ? node.raw : node.value.raw;
-    for (const { index, length, data } of findUndefinedUtilities(rawText, node, guardedJudge)) {
+  const lookup = () => verdicts;
+  for (const node of nodes) {
+    const rawText = rawOf(node);
+    for (const { index, length, data } of findUndefinedUtilities(rawText, node, lookup)) {
       findings.push({ ...locOfIndex(node.loc.start, rawText, index), length, cls: data.cls });
     }
-    if (unavailable) return null;
   }
   return findings;
 }

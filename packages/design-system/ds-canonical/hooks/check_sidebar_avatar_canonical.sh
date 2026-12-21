@@ -1,5 +1,5 @@
 #!/bin/bash
-# check_sidebar_avatar_canonical.sh — PreToolUse Edit/Write 攔 Sidebar 裡頭像的兩種擺錯(P0 BLOCKER ×2)
+# check_sidebar_avatar_canonical.sh — PreToolUse Edit/Write 攔 Sidebar 裡頭像的三種擺錯(P0 BLOCKER ×3)
 #
 # 2026-11-18 prune merge(knowledge-prune H-M3;hook 58→57):兩支姐妹 hook 合成一支,仍然出貨給 consumer
 #   (fork 分類 SHIP_AS_IS —— 不併進 chrome_header_dispatcher.sh,那支是 DROP,併進去 consumer 就沒人擋)。
@@ -84,37 +84,123 @@ log_bypass() {
 
 BLOCKED=0
 
+# BL-626:同一份原文只讀一次。三個函式各自判定，r1 / r3 分開處理註解與豁免，r2 仍讀原文。
+# 不因第一處違規中斷後兩條規則。DS 內部實作仍只跑前兩條，範例三條都跑。
+scan_row=1
+case "$REL" in
+  packages/design-system/src/*.stories.tsx|*/packages/design-system/src/*.stories.tsx) ;;
+  packages/design-system/src/*|*/packages/design-system/src/*) scan_row=0 ;;
+esac
+avatar_hits=$(printf '%s' "$NEW" | python3 -c '
+import re
+import sys
+
+ROW = ("SidebarMenuButton", "TreeItem", "MenuItem", "DropdownMenuItem", "DropdownMenuCheckboxItem",
+       "DropdownMenuRadioItem", "CommandItem", "ContextMenuItem", "ItemPrefix")
+
+def chrome_header(content):
+    # 逐處豁免(2026-11-27 r72):該 SidebarHeader 區塊內、或它開頭那一行的上一行,寫 `@chrome-header-avatar-ok: <理由>`
+    #(冒號後要有理由;空理由不算)。含豁免的註解先換成記號再剝註解,記號留在原位置判斷屬於哪一個區塊。
+    exempt = re.compile(r"@chrome-header-avatar-ok:[ \t]*(?!\*/|-->)\S")
+    SENTINEL = "\x00EXEMPT\x00"
+    def strip(match):
+        return SENTINEL if exempt.search(match.group(0)) else ""
+    # Strip comments(citation 註解含 <ItemAvatar> 字樣不是 drift)
+    content = re.sub(r"\{/\*.*?\*/\}", strip, content, flags=re.DOTALL)
+    content = re.sub(r"/\*.*?\*/", strip, content, flags=re.DOTALL)
+    content = re.sub(r"(?m)^[ \t]*//.*$", strip, content)
+    # Find SidebarHeader blocks(opening tag → closing tag,non-greedy)
+    for found in re.finditer(r"<SidebarHeader[^>]*>.*?</SidebarHeader>", content, re.DOTALL):
+        block = found.group(0)
+        if not re.search(r"<ItemAvatar\b", block):
+            continue
+        opening_line = content.rfind("\n", 0, found.start())
+        previous_line = content.rfind("\n", 0, opening_line) if opening_line > 0 else -1
+        scope = content[previous_line + 1:found.end()]
+        if SENTINEL in scope or exempt.search(scope):
+            continue
+        return True
+
+def menu_button(content):
+    # 逐處豁免(2026-11-27 r72):該 SidebarMenuButton 區塊內、或它開頭那一行的上一行,寫
+    # `@sidebar-menu-button-wrap-ok: <理由>`(冒號後要有理由;空理由不算)。
+    exempt = re.compile(r"@sidebar-menu-button-wrap-ok:[ \t]*(?!\*/|-->)\S")
+    # Find SidebarMenuButton blocks(opening tag → closing tag,non-greedy multiline)
+    # match opening `<SidebarMenuButton ...>` capture full open tag
+    for m in re.finditer(r"<SidebarMenuButton\b([^>]*)>(.*?)</SidebarMenuButton>", content, re.DOTALL):
+        open_tag, body = m.group(1), m.group(2)
+        # Skip if asChild present
+        if re.search(r"\basChild\b", open_tag):
+            continue
+        # Drift = body 含 <ItemAvatar 或 <Avatar(both = avatar prefix)
+        if re.search(r"<(ItemAvatar|Avatar)\b", body):
+            opening_line = content.rfind("\n", 0, m.start())
+            previous_line = content.rfind("\n", 0, opening_line) if opening_line > 0 else -1
+            if exempt.search(content[previous_line + 1:m.end()]):
+                continue
+            return True
+
+def raw_row(content):
+    exempt = re.compile(r"@row-avatar-ok:[ \t]*(?!\*/|-->)\S")
+    SENTINEL = "\x00EXEMPT\x00"
+    def strip(match):
+        return SENTINEL if exempt.search(match.group(0)) else ""
+    content = re.sub(r"\{/\*.*?\*/\}", strip, content, flags=re.DOTALL)
+    content = re.sub(r"/\*.*?\*/", strip, content, flags=re.DOTALL)
+    content = re.sub(r"(?m)^[ \t]*//.*$", strip, content)
+    RAW = re.compile(r"<Avatar\b")
+    headers = [(m.start(), m.end()) for m in re.finditer(r"<SidebarHeader\b.*?</SidebarHeader>", content, re.DOTALL)]
+    def open_tag_end(start):
+        depth, i = 0, start
+        while i < len(content):
+            ch = content[i]
+            if ch == "{": depth += 1
+            elif ch == "}": depth -= 1
+            elif ch == ">" and depth == 0: return i
+            i += 1
+        return -1
+    for m in re.finditer(r"<(" + "|".join(ROW) + r")\b", content):
+        name, start = m.group(1), m.start()
+        if any(a <= start < b for a, b in headers):
+            continue
+        end = open_tag_end(m.end())
+        if end < 0:
+            continue
+        attrs = content[m.end():end]
+        self_closing = attrs.rstrip().endswith("/")
+        if name == "SidebarMenuButton" and not re.search(r"\basChild\b", attrs):
+            continue
+        hit = RAW.search(attrs)
+        block_end = end
+        if not hit and not self_closing:
+            close = content.find("</" + name + ">", end)
+            if close > 0:
+                hit = RAW.search(content, end, close)
+                block_end = close
+        if not hit:
+            continue
+        opening_line = content.rfind("\n", 0, start)
+        previous_line = content.rfind("\n", 0, opening_line) if opening_line > 0 else -1
+        if SENTINEL in content[previous_line + 1:block_end] or exempt.search(content[previous_line + 1:block_end]):
+            continue
+        return name
+
+source = sys.stdin.buffer.read().decode("utf-8", "replace")
+header_hit = chrome_header(source)
+wrap_hit = menu_button(source)
+row_hit = raw_row(source) if sys.argv[1] == "1" else None
+print(int(bool(header_hit)), int(bool(wrap_hit)), row_hit or "-")
+' "$scan_row" 2>/dev/null) || governance_hook_integrity_fail 'sidebar avatar parser failed'
+# 輸出缺欄或失敗不得當成零命中。
+avatar_result='^([01]) ([01]) (-|[A-Za-z][A-Za-z0-9]*)$'
+[[ "$avatar_hits" =~ $avatar_result ]] || governance_hook_integrity_fail 'invalid sidebar avatar parser output'
+header_hit=${BASH_REMATCH[1]}
+wrap_hit=${BASH_REMATCH[2]}
+row_hit=${BASH_REMATCH[3]}
+
 # ── r1_chrome_header_avatar ──
 r1_chrome_header_avatar() {
-  local has_drift
-  has_drift=$(printf '%s' "$NEW" | python3 -c '
-import sys, re
-content = sys.stdin.buffer.read().decode("utf-8", "replace")
-# 逐處豁免(2026-11-27 r72):該 SidebarHeader 區塊內、或它開頭那一行的上一行,寫 `@chrome-header-avatar-ok: <理由>`
-#(冒號後要有理由;空理由不算)。含豁免的註解先換成記號再剝註解,記號留在原位置判斷屬於哪一個區塊。
-exempt = re.compile(r"@chrome-header-avatar-ok:[ \t]*(?!\*/|-->)\S")
-SENTINEL = "\x00EXEMPT\x00"
-def strip(match):
-    return SENTINEL if exempt.search(match.group(0)) else ""
-# Strip comments(citation 註解含 <ItemAvatar> 字樣不是 drift)
-content = re.sub(r"\{/\*.*?\*/\}", strip, content, flags=re.DOTALL)
-content = re.sub(r"/\*.*?\*/", strip, content, flags=re.DOTALL)
-content = re.sub(r"(?m)^[ \t]*//.*$", strip, content)
-# Find SidebarHeader blocks(opening tag → closing tag,non-greedy)
-for found in re.finditer(r"<SidebarHeader[^>]*>.*?</SidebarHeader>", content, re.DOTALL):
-    block = found.group(0)
-    if not re.search(r"<ItemAvatar\b", block):
-        continue
-    opening_line = content.rfind("\n", 0, found.start())
-    previous_line = content.rfind("\n", 0, opening_line) if opening_line > 0 else -1
-    scope = content[previous_line + 1:found.end()]
-    if SENTINEL in scope or exempt.search(scope):
-        continue
-    print("DRIFT")
-    sys.exit(0)
-' 2>/dev/null) || governance_hook_integrity_fail 'chrome-header parser failed'
-
-  [ "$has_drift" != "DRIFT" ] && return 0
+  [ "$header_hit" = 1 ] || return 0
 
   # Override env var
   if [ "${GOVERNANCE_BYPASS_CHROME_HEADER_AVATAR:-0}" = "1" ]; then
@@ -158,32 +244,7 @@ EOF
 
 # ── r2_menu_button_wrap ──
 r2_menu_button_wrap() {
-  local has_drift
-  # Python multiline regex:`<SidebarMenuButton` 不含 `asChild` 的 block + 內含 Avatar/ItemAvatar prefix
-  has_drift=$(printf '%s' "$NEW" | python3 -c '
-import sys, re
-content = sys.stdin.buffer.read().decode("utf-8", "replace")
-# 逐處豁免(2026-11-27 r72):該 SidebarMenuButton 區塊內、或它開頭那一行的上一行,寫
-# `@sidebar-menu-button-wrap-ok: <理由>`(冒號後要有理由;空理由不算)。
-exempt = re.compile(r"@sidebar-menu-button-wrap-ok:[ \t]*(?!\*/|-->)\S")
-# Find SidebarMenuButton blocks(opening tag → closing tag,non-greedy multiline)
-# match opening `<SidebarMenuButton ...>` capture full open tag
-for m in re.finditer(r"<SidebarMenuButton\b([^>]*)>(.*?)</SidebarMenuButton>", content, re.DOTALL):
-    open_tag, body = m.group(1), m.group(2)
-    # Skip if asChild present
-    if re.search(r"\basChild\b", open_tag):
-        continue
-    # Drift = body 含 <ItemAvatar 或 <Avatar(both = avatar prefix)
-    if re.search(r"<(ItemAvatar|Avatar)\b", body):
-        opening_line = content.rfind("\n", 0, m.start())
-        previous_line = content.rfind("\n", 0, opening_line) if opening_line > 0 else -1
-        if exempt.search(content[previous_line + 1:m.end()]):
-            continue
-        print("DRIFT")
-        sys.exit(0)
-' 2>/dev/null) || governance_hook_integrity_fail 'sidebar-wrap parser failed'
-
-  [ "$has_drift" != "DRIFT" ] && return 0
+  [ "$wrap_hit" = 1 ] || return 0
 
   # Override env(audit-logged)
   if [ "${GOVERNANCE_BYPASS_SIDEBAR_MENU_BUTTON_WRAP:-0}" = "1" ]; then
@@ -234,63 +295,8 @@ EOF
 # 實測(2026-12-19,repo 全部 git 追蹤的 *.tsx):命中只有 3 處,全在 DS 實作 / 刻意對照組(item-anatomy.tsx、person-display.tsx、
 # DataTable/_first-line-fixture.tsx 的 @item-gap-exempt 對照組)→ 上面那條範圍排除;範例(*.stories.tsx)與 apps/** 0 處。
 r3_row_raw_avatar() {
-  case "$REL" in
-    packages/design-system/src/*.stories.tsx|*/packages/design-system/src/*.stories.tsx) ;;
-    packages/design-system/src/*|*/packages/design-system/src/*) return 0 ;;
-  esac
-  local found
-  found=$(printf '%s' "$NEW" | python3 -c '
-import sys, re
-content = sys.stdin.buffer.read().decode("utf-8", "replace")
-exempt = re.compile(r"@row-avatar-ok:[ \t]*(?!\*/|-->)\S")
-SENTINEL = "\x00EXEMPT\x00"
-def strip(match):
-    return SENTINEL if exempt.search(match.group(0)) else ""
-content = re.sub(r"\{/\*.*?\*/\}", strip, content, flags=re.DOTALL)
-content = re.sub(r"/\*.*?\*/", strip, content, flags=re.DOTALL)
-content = re.sub(r"(?m)^[ \t]*//.*$", strip, content)
-ROW = ("SidebarMenuButton", "TreeItem", "MenuItem", "DropdownMenuItem", "DropdownMenuCheckboxItem",
-       "DropdownMenuRadioItem", "CommandItem", "ContextMenuItem", "ItemPrefix")
-RAW = re.compile(r"<Avatar\b")
-headers = [(m.start(), m.end()) for m in re.finditer(r"<SidebarHeader\b.*?</SidebarHeader>", content, re.DOTALL)]
-def open_tag_end(start):
-    depth, i = 0, start
-    while i < len(content):
-        ch = content[i]
-        if ch == "{": depth += 1
-        elif ch == "}": depth -= 1
-        elif ch == ">" and depth == 0: return i
-        i += 1
-    return -1
-for m in re.finditer(r"<(" + "|".join(ROW) + r")\b", content):
-    name, start = m.group(1), m.start()
-    if any(a <= start < b for a, b in headers):
-        continue
-    end = open_tag_end(m.end())
-    if end < 0:
-        continue
-    attrs = content[m.end():end]
-    self_closing = attrs.rstrip().endswith("/")
-    if name == "SidebarMenuButton" and not re.search(r"\basChild\b", attrs):
-        continue
-    hit = RAW.search(attrs)
-    block_end = end
-    if not hit and not self_closing:
-        close = content.find("</" + name + ">", end)
-        if close > 0:
-            hit = RAW.search(content, end, close)
-            block_end = close
-    if not hit:
-        continue
-    opening_line = content.rfind("\n", 0, start)
-    previous_line = content.rfind("\n", 0, opening_line) if opening_line > 0 else -1
-    if SENTINEL in content[previous_line + 1:block_end] or exempt.search(content[previous_line + 1:block_end]):
-        continue
-    print(name)
-    sys.exit(0)
-' 2>/dev/null) || governance_hook_integrity_fail 'row-avatar parser failed'
-
-  [ -z "$found" ] && return 0
+  local found="$row_hit"
+  [ "$found" = "-" ] && return 0
   if [ "${GOVERNANCE_BYPASS_ROW_RAW_AVATAR:-0}" = "1" ]; then
     log_bypass row-raw-avatar-bypass
     return 0

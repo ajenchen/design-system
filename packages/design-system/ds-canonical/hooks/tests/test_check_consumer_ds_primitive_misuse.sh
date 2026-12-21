@@ -802,6 +802,26 @@ footer_case "variant=\"secondary\">{L('Cancel sending', '取消傳送')}"
 expect_silent "C26 取消傳送是業務動作"
 footer_case 'variant="primary">{tx.common.closeAccount}'
 expect_silent "C26 關閉帳號不是關閉視窗"
+footer_case 'variant="primary"><b>Cancel</b>'
+expect_block "C26 取消鈕文字有粗體" '對話框 / 側板頁尾的取消'
+footer_case "variant={'secondary' as const}>取消"
+expect_block "C26 取消鈕的 variant 為 const 斷言" '對話框 / 側板頁尾的取消'
+footer_case "variant={('secondary' as const)}><><strong><span>{tx.common.back}</span></strong></>"
+expect_block "C26 多層純文字包裝與括號" '對話框 / 側板頁尾的取消'
+footer_case "variant='primary'><em>{'Close' as const}</em>"
+expect_block "C26 關閉文字為 const 斷言" '對話框 / 側板頁尾的取消'
+footer_case "variant={'tertiary' as const}><b>取消</b>"
+expect_silent "C26 取消按鈕仍用 tertiary"
+footer_case 'variant="primary"><b>取消</b>訂單'
+expect_silent "C26 不取業務動作的局部文字"
+footer_case 'variant="primary"><b>Cancel</b><b> order</b>'
+expect_silent "C26 不取兄弟節點的局部文字"
+footer_case 'variant="primary"><span hidden>Close</span>'
+expect_silent "C26 不從隱藏文字推定按鈕用途"
+footer_case "variant={select('secondary' as const)}>取消"
+expect_silent "C26 不猜函式傳回的 variant"
+footer_case "variant={'secondary' as const}><span>{action === 'Cancel' ? 'Keep' : 'Save'}</span>"
+expect_silent "C26 包裝內的條件不是顯示值"
 # 82c. 同一批有改名匯入、跨行、同名元件。原文、遮罩攤平與保留行號三條路都要中和本地標籤。
 LOCAL_VIEWS='import { Choice as RadioGroupItem,
   DropdownMenuCheckboxItem, DialogFooter } from "./local"
@@ -940,6 +960,12 @@ run_hook "/Users/x/proj/apps/web/src/globals.css" "@import 'tailwindcss';
 expect_silent "88c. 主題入口檔裡一般規則 font-size: 13px → 不報"
 run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
 expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
+
+run_hook "$PROD_CSS" '.doc-title { font-size:
+  13px; }'
+expect_block "88e. 跨行 font-size → BLOCK" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '.doc-title { font-size: var(--font, 13px); content: "sample; font-size: 13px;"; }'
+expect_silent "88f. 字級 fallback 和字串不是固定字級"
 
 echo ""
 # 同一個 r3 Pattern 8，原生色彩只接完整 CSS 的單值宣告。

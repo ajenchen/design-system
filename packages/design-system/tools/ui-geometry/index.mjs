@@ -94,6 +94,13 @@ export function validateUiGeometryContract(contract) {
     for (const key of ['text', 'spec', 'quote']) if (!nonEmpty(rule[key])) fail(`${rule.id} 缺 ${key}`)
     if (rule.kind === 'box-height-token') {
       if (!TOKEN.test(rule.token ?? '')) fail(`${rule.id} 的 token 不對`)
+      if ('controlsOf' in rule) {
+        const host = contract.rules.find(r => r?.id === rule.controlsOf)
+        if (!ids.has(rule.controlsOf) || host?.kind !== rule.kind || 'controlsOf' in host || !nonEmpty(rule.select) || 'targets' in rule) {
+          fail(`${rule.id} 的 controlsOf 需要前面的外框高度規則與控件 select`)
+        }
+        continue
+      }
       if (!Array.isArray(rule.targets) || !rule.targets.length || rule.targets.some((t) => !isRecord(t) || !nonEmpty(t.select))) fail(`${rule.id} 缺 targets[].select`)
       if (rule.targets.some((t) => 'bar' in t && t.bar !== true)) fail(`${rule.id} 的 targets[].bar 只能是 true(不收就不要寫)`)
     }
@@ -228,8 +235,9 @@ export const UI_GEOMETRY_PROBE = (contract) => {
       role: el.getAttribute('role'),
       cls,
       corners,
-      w: round(r.w),
-      h: round(r.h),
+      // R1 比對實際短邊，先捨入會把剛超過門檻的尺寸當作符合。
+      w: r.w,
+      h: r.h,
       surface: isSurface,
       tooltip: isSurface && (el.getAttribute('role') === 'tooltip' || !!el.querySelector('[role="tooltip"]')),
       clip,
@@ -259,6 +267,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
     return true
   }
   const measured = {}
+  const hosts = new Map()
   for (const rule of contract.rules) {
     if (rule.kind === 'radius') continue
     const out = []
@@ -266,6 +275,25 @@ export const UI_GEOMETRY_PROBE = (contract) => {
     if (rule.kind === 'box-height-token') {
       // 元素(或它指定的那一列)的外框高 = token 的值
       const seen = new Set()
+      if (rule.controlsOf) {
+        // 標題列沿用頁首量具選中的同一個節點（含 tabsSlot 第一列及產品明列的手刻頁首）。
+        // 排除分頁、帳號頭像和另開的浮層。下拉觸發鈕若包住內層按鈕，只量外層一次。
+        for (const row of hosts.get(rule.controlsOf)) {
+          for (const el of row.querySelectorAll(rule.select)) {
+            if (seen.has(el) || el.parentElement?.closest(rule.select)) continue
+            if (el.closest('[role="tab"], [role="tablist"], [aria-hidden="true"], [inert], [hidden]') || el.querySelector('[data-avatar-size]')) continue
+            const popup = el.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-radix-popper-content-wrapper]')
+            if (popup && row.contains(popup)) continue
+            const r = shown(el)
+            if (!r || !el.checkVisibility({ opacityProperty: true })) continue
+            seen.add(el)
+            out.push({ ...describe(el, r), height: r.height, expectedPx: tokenPx(el, rule.token), target: rule.select })
+          }
+        }
+        continue
+      }
+      const boxes = []
+      hosts.set(rule.id, boxes)
       for (const target of rule.targets) {
         for (const el of document.querySelectorAll(target.select)) {
           if (chrome(el)) continue
@@ -282,6 +310,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
             // 頁面裡有框區塊的標頭也不是頁首(header-canonical.spec.md「何時不用」:頁面內不可關閉的有框區塊,標題由消費者自組):不量
             if (pageBlockHeader(box)) continue
           }
+          boxes.push(box)
           out.push({ ...describe(box, r), height: r.height, expectedPx: tokenPx(box, rule.token), target: target.select })
         }
       }

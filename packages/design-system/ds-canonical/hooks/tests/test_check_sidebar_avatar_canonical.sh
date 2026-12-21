@@ -427,6 +427,40 @@ run_hook "$APP_FILE" $'<DropdownMenuItem>\n  <Avatar size={20} alt="Alan" />\n</
 expect_silent "R3-14. GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1 → 放行(audit-logged)"
 run_hook "$USER_FOOTER" "$DRIFT_AVATAR" "content" "Write" "PreToolUse" "GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1"
 expect_block "R3-15. r3 的 bypass 不放行 r2" "$R2_NEEDLE"
+# 同一份來源，三條同時命中，按原順序逐一回報。只啟動一次判讀，不得因第一條違規就停。
+TRIPLE_DRIFT="$BOTH_DRIFT"$'\n'"$R3_ASCHILD_RAW"
+TRACE_BIN="$TMP_DIR/trace-bin"
+mkdir -p "$TRACE_BIN"
+cat >"$TRACE_BIN/python3" <<'TRACE'
+#!/bin/sh
+printf 'scan\n' >>"$SCANS"
+exec "$REAL_PYTHON" "$@"
+TRACE
+chmod +x "$TRACE_BIN/python3"
+run_hook "$APP_FILE" "$TRIPLE_DRIFT" "content" "Write" "PreToolUse" \
+  PATH="$TRACE_BIN:$PATH" REAL_PYTHON="$(command -v python3)" SCANS="$TMP_DIR/scans"
+if [ "$EXIT" = 2 ] && [ "$(cat "$TMP_DIR/scans")" = scan ] && \
+   [[ "$STDERR_TEXT" == *"$R1_NEEDLE"*"$R2_NEEDLE"*"$R3_NEEDLE"* ]]; then
+  echo "  PASS  C-8. 三條同中，單次判讀，依序回報"
+  PASS=$((PASS+1))
+else
+  echo "  FAIL  C-8. 單次判讀或回報順序不符"
+  record_fail "C-8. 單次判讀或回報順序不符"
+fi
+# r1/r3 擦去註解，r2 讀原文。共用程序不能混用它們的判斷依據。
+run_hook "$APP_FILE" "/* $TRIPLE_DRIFT */"
+if [ "$EXIT" = 2 ] && ! has_needle "$R1_NEEDLE" && has_needle "$R2_NEEDLE" && ! has_needle "$R3_NEEDLE"; then
+  echo "  PASS  C-9. 三條的註解處理彼此獨立"
+  PASS=$((PASS+1))
+else
+  echo "  FAIL  C-9. 註解處理不符"
+  record_fail "C-9. 註解處理不符"
+fi
+# 就算判讀程序退出碼為 0，缺少任一欄也不能放行。
+printf '#!/bin/sh\ncat >/dev/null\nprintf "0 0\\n"\n' >"$POISON_BIN/python3"
+run_hook "$APP_FILE" "$TRIPLE_DRIFT" "content" "Write" "PreToolUse" PATH="$POISON_BIN:$PATH"
+expect_integrity "C-10. 判讀結果少一欄 → GOVERNANCE_INTEGRITY exit 70"
+
 # 對照組(M32):弄壞 r3 的列清單 → R3-1 的寫法要放行(證明 R3-1 會紅)。副本放在暫存目錄、帶上 lib,不寫進 repo。
 BROKEN_R3="$TMP_DIR/broken-r3/hooks"; mkdir -p "$BROKEN_R3/lib"
 cp "$SCRIPT_DIR/../lib/"* "$BROKEN_R3/lib/" 2>/dev/null; cp "$SCRIPT_DIR/../_log-fire.sh" "$BROKEN_R3/" 2>/dev/null

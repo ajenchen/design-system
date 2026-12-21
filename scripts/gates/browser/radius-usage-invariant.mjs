@@ -9,7 +9,7 @@
  *   判定改了一處:PROBE 認外殼時跳過帶記號 lifted-item 的元素(規格「機器判定」欄的意思 → 浮層外殼 新寫的定義),selftest ② 加兩面對照;
  *   judgeRadius 對 0px 外殼不判的那一行(本來就有)現在有規格句可指(「貼齊視窗邊的外殼不圓角」)
  * @implements-reviewed 2026-12-19: BL-710 —— 量具與判定搬進隨 npm 出貨的 packages/design-system/tools/ui-geometry/index.mjs(產品端 audit:a11y 量同一份),
- *   本檔改量整張 UI 幾何對照表(tools/ui-geometry/contract.json,圓角是其中一列;另外三列:頁首高、側欄單行列高、可壓縮的項目 ↔ 後面第一個操作的間距):
+ *   本檔改量整張 UI 幾何對照表(tools/ui-geometry/contract.json,圓角是其中一列;另量頁首高、頁首按鈕高、側欄單行列高、可壓縮的項目 ↔ 後面第一個操作的間距):
  *   DS 自己的每一則 story 都量,「對照表新加一列,DS 範例 0 誤擋」由這支在 CI 持續證明;圓角的判法、例外清單、--selftest 原有六格一字未改
  * @implements-reviewed 2026-12-19: BL-710 修正輪 —— 間距那一列改量「欄位行尾 → 後面第一個看得見的操作行首」(同 action-bar-toolbar T3 的量法),
  *   按鈕包不包一層、單一顆或一組判定相同;共用外框 / 拼成一條 / 送出自己表單的鈕三種量得到的性質不判;頁首高那一列加手刻 <header>(橫排帶底線)
@@ -42,7 +42,7 @@
  *       ② 真建置三種破法各自指名紅、注入前同一則不紅:Button 展示頁把按鈕改 8px → R3;Popover 開著的那一則把外殼改 4px → R2;
  *       塞一個 40×40 的 2px 方塊 → R1;記號 lifted-item 兩面(2026-12-11 BL-380 L-03):塞一個帶浮層陰影、記號 lifted-item、8px 的拖影 → R3,
  *       同樣的元素拿掉記號、改 4px → R2(沒記號照外殼判),帶記號、4px → 這一格不紅。
- *       ③ 對照表其他三列的真建置破法(BL-710):AppShell 頁首改 56px → chrome-header-height;側欄列改 40px → sidebar-row-height;
+ *       ③ 對照表的真建置破法(BL-710):AppShell 頁首改 56px → chrome-header-height;側欄列改 40px → sidebar-row-height;
  *       DataTable 工具列欄距改 4px → compressible-action-gap;每格注入前先證明量具量到那一列(計數 > 0)而且不紅。
  *       ④ 真瀏覽器形狀判定表(BL-710 修正輪,SHAPE_TABLE / HEADER_TABLE):同一個距離換幾種寫法(單鈕 / 兩顆並排 / 包一層群組 / 連結),
  *       判定只跟距離走;共用外框、拼成一條、送出自己表單的鈕、一串、不縮的操作群五種量得到的性質各一格綠,一串 / 操作群 / 沒包表單各有同距離的紅格;
@@ -286,9 +286,9 @@ async function realBuildControls(server, contract, entries) {
 //         篩選條件列最後一欄到刪除鈕、頁首標題到按鈕(gap-2、沒補外距);每一格要指名這一列,量到的距離 = 造的距離
 //   綠格:同樣寫法間距 16、共用一個畫出來的外框(對話輸入列)、拼成一條的相連組、頁首標題補了外距、不在 B 家族頁首的標題(不量)
 // 欄位外框照 DS 的 Input:[data-field-mode] 帶框線與 4px 圓角,input 本身無框。
-export const SHAPE_CSS = ':root{--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
+export const SHAPE_CSS = ':root{--field-height-sm:28px;--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
   + 'body{font:14px sans-serif;margin:0}.row{display:flex;align-items:center;width:900px;margin:8px 0}'
-  + '[data-field-mode]{display:flex;border:1px solid #888;border-radius:4px;height:32px}[data-field-mode] input{border:0;outline:0;width:200px}button{height:32px}'
+  + '[data-field-mode]{display:flex;border:1px solid #888;border-radius:4px;height:32px}[data-field-mode] input{border:0;outline:0;width:200px}button{height:32px}header button{height:var(--field-height-sm)}'
 const FIELD = '<div data-field-mode="edit"><input type="search" placeholder="搜尋任務"></div>'
 const SERIES_ICON = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2h4v2M5 4l1 10h4l1-10" stroke="currentColor" fill="none"/></svg>'
 const SERIES_ROW = `<div class="row" style="gap:8px;margin:0"><div data-field-mode="edit"><input placeholder="狀態"></div><button aria-label="移除這個條件">${SERIES_ICON}</button></div>`
@@ -332,14 +332,34 @@ const PRECISION_TABLE = [
 ]
 export async function shapeTable(contract) {
   const bad = []
+  const small = contract.radiusScale.find(r => r.rule.maxShortSide !== undefined)
+  const limit = small.rule.maxShortSide
+  const markers = [-0.03125, 0, 0.03125].flatMap(d => [[limit + d, limit * 2], [limit * 2, limit + d]])
   const browser = await launchBrowser()
   try {
     const page = await browser.newPage({ viewport: VIEWPORT })
+    // 同一頁驗 R1 的寬、高兩個方向。門檻內、剛好與超出都要看見元素。
+    await page.setContent(`<!doctype html><style>${SHAPE_CSS}</style>${markers.map(([w, h]) =>
+      `<div style="width:${w}px;height:${h}px;border-radius:${small.px}px"></div>`).join('')}`)
+    const probe = await page.evaluate(PROBE, contract)
+    const result = judgeUiGeometry(probe, contract)
+    if (result.instrument.length || probe.radius.length !== markers.length)
+      bad.push(`[④ R1] 儀器失效或指示數量錯誤：${result.instrument.join('、')}，量到 ${probe.radius.length} 筆`)
+    for (const [i, [w, h]] of markers.entries()) {
+      const el = probe.radius[i]
+      const hits = result.violations.filter(v => v.element === el)
+      const expected = Math.min(w, h) > limit ? 'radius-r1' : undefined
+      if (el?.w !== w || el?.h !== h || hits.length > 1 || hits[0]?.id !== expected)
+        bad.push(`[④ R1] ${w}×${h} 應${expected ? '擋下' : '放行'}，量到 ${el?.w}×${el?.h}，違規 ${hits.map(v => v.id).join('、')}`)
+    }
     for (const [header, row, gap, shift, red] of PRECISION_TABLE) {
       await page.setContent(`<!doctype html><style>${SHAPE_CSS}
         :root { --chrome-header-height:${48 + shift}px; --field-height-sm:28px; --field-height-md:${32 + shift}px;
           --field-height-lg:36px; --layout-space-loose:${16 + shift}px }
-        </style><header data-slot="chrome-header" style="height:${header}px">專案</header>
+        </style><header data-slot="chrome-header" style="height:${header}px">
+          <button style="height:${red ? 32 : 28}px">新增任務</button>
+          <button role="tab">清單</button><button><span data-avatar-size="24">帳號</span></button>
+        </header>
         <button data-sidebar="menu-button" data-sidebar-size="md" style="height:${row}px">收件匣</button>
         <div class="row" style="gap:${gap}px">${FIELD}<button>新增</button></div>`)
       const r = await page.evaluate(PROBE, contract)
@@ -347,6 +367,7 @@ export async function shapeTable(contract) {
       if (j.instrument.length) bad.push(`[④ 子像素] 儀器失效：${j.instrument.join('、')}`)
       for (const [id, value, token] of [
         ['chrome-header-height', header, 48 + shift],
+        ['chrome-header-control-height', red ? 32 : 28, 28],
         ['sidebar-row-height', row, 32 + shift],
         ['compressible-action-gap', gap, 16 + shift],
       ]) {
@@ -388,7 +409,7 @@ export async function shapeTable(contract) {
       }
     }
   } finally { try { await browser.close() } catch {} }
-  return { bad, n: SHAPE_TABLE.length + HEADER_TABLE.length + PRECISION_TABLE.length }
+  return { bad, n: SHAPE_TABLE.length + HEADER_TABLE.length + PRECISION_TABLE.length + markers.length }
 }
 
 const BAR = 'display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #ddd;box-sizing:border-box'
