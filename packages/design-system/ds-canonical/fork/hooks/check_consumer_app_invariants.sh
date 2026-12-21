@@ -327,11 +327,12 @@ if [ "$R3_CSS" = 1 ]; then
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view unavailable\n' >&2
     exit 70
   }
-  if printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_theme_entry "$TOOL" "$FILE"; then exit 0; fi
+  # 前面已對同一份原文完成註解遮罩，主題判讀和字級色值判讀直接讀這一份。
+  if printf '%s' "$JSX_RULE_MASKED" | governance_css_theme_entry "$TOOL" "$FILE"; then exit 0; fi
   # 整檔才有完整的註解、字串、豁免與主題上下文。片段留待整檔重播判原生色值。
   R3_CSS_MODE=""
   if [ "$TOOL" = Write ] || [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = runner-v1 ]; then R3_CSS_MODE=--colors; fi
-  R3_CSS_VIEW=$(printf '%s' "$LINE_CONTENT" | governance_mask_comments | governance_css_utility_view "$R3_CSS_MODE") || {
+  R3_CSS_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_css_utility_view "$R3_CSS_MODE") || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view failed:%s\n' "$FILE" >&2
     exit 70
   }
@@ -399,7 +400,12 @@ fi
 # stays blocked. This is not a filename allowlist.
 # JSX 與字串兩條路都要有 <table。先看含原檔的 TABLE_CONTEXT，保留大小寫混寫與 Edit 片段。
 TABLE_CLASSIFICATION=clean
-if [[ "$TABLE_CONTEXT" == *'<t'* || "$TABLE_CONTEXT" == *'<T'* ]]; then
+# Write 的 JSX 和字串兩條路都必須同時有 <table 和 <th 或 <tb 開頭的字樣。
+# 只排除連這些字樣都沒有的輸入，保留混合大小寫與所有邊界判斷給原分類器。
+# Edit / MultiEdit 另外讀了原檔，維持舊入口，讓讀取或編碼失敗照舊被攔下。
+if [[ "$TABLE_CONTEXT" == *'<'[tT]* ]] && {
+  [[ "$TOOL" != Write ]] || [[ "$TABLE_CONTEXT" == *'<'[tT][aA][bB][lL][eE]* && "$TABLE_CONTEXT" == *'<'[tT][hHbB]* ]]
+}; then
 TABLE_CLASSIFICATION=$(python3 - 3<<<"$TABLE_CONTEXT" <<'PY'
 import os
 import re

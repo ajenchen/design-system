@@ -601,6 +601,14 @@ printf '%s\n' 'export const markup = "<TaBLE><THEAD>title</THEAD></TaBLE>"' > "$
 run_hook "$WRITE_EXISTING_PATH" 'const title = "改標題"' Edit
 expect_block "61b. P10 片段以外的序列化表格仍攔截" "手刻 raw <table>"
 
+# 同一份 Write 同時涵蓋大小寫混用的字串、只有 th 的表頭，與非表格的其他違規。
+run_hook "$PROD_TSX" 'const q="<tAbLe><tBoDy>"'
+expect_block "61c. P10 Write 混合大小寫 tbody" "手刻 raw <table>"
+run_hook "$PROD_TSX" 'const q="<TABLE><TH>"'
+expect_block "61d. P10 Write 只有 th 也要判" "手刻 raw <table>"
+run_hook "$PROD_TSX" 'const q=<Tag className="text-[13px]">A</Tag>'
+expect_block "61e. 非表格仍判字級" '硬寫色值/字級/shadow'
+
 # 62. A tag allowlist is closed, not merely table-complete. Unsafe extras cannot borrow the
 # document-table exemption even when all required table tags and sanitizer wiring are present.
 RICH_TEXT_UNSAFE_TAGS=${RICH_TEXT_DOCUMENT_TABLE/'"TD"]'/'"TD", "SCRIPT"]'}
@@ -993,6 +1001,12 @@ run_hook "$PROD_CSS" '.doc { --font: 600 15px/22px serif; content: "font: 15px A
 expect_silent "88k. 自訂屬性、字串、註解與支援度條件"
 run_hook "$PROD_CSS" '@theme { --font-ui: serif; } .doc { font: 600 15px/22px serif; }'
 expect_silent "88l. 既有主題入口範圍不變"
+run_hook "$PROD_CSS" '/* @theme */
+.b { font: 600 15px/22px serif; }'
+expect_block "88m. 主題宣告只在註解裡，正文簡寫字級仍要判" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" '/* .a { font: 600 15px/22px serif; }
+.b { color:#afa; } */'
+expect_silent "88n. 多行註解裡的字級和色值不誤判"
 
 echo ""
 # 同一個 r3 Pattern 8，原生色彩只接完整 CSS 的單值宣告。
