@@ -106,37 +106,45 @@ SHADCN_ALIASES=$(jq -er --arg owner "$CANONICAL_REGISTRY_OWNER" '
 # 逐行豁免(2026-11-27 r72;以前這條沒有任何出口):用到別名的每一行,同一行或上一行寫
 # `@shadcn-alias-ok: <理由>`(冒號後至少 8 個字,與本檔 has_rationale 同一個門檻)。判定照舊用去註解後的 BODY;
 # 豁免要「每一個用到該別名的程式行」都有標記才算,一行沒有就照擋(只出現在行尾註解、沒有程式行 = 不算豁免,照舊擋)。
-ALIAS_MASKED=$(governance_mask_comments < "$FILE_PATH") \
+CODE_MASKED=$(governance_mask_comments < "$FILE_PATH") \
   || governance_hook_integrity_fail 'consumer quality alias comment mask failed'
-while IFS= read -r ALIAS; do
-  printf '%s' "$ALIAS" | grep -Eq '^[a-z][a-z0-9-]*$' || {
-    governance_hook_integrity_fail 'consumer quality canonical alias registry is unsafe'
-  }
-  if grep -Eq "(^|[^A-Za-z0-9_-])${ALIAS}([^A-Za-z0-9_-]|$)" <<<"$BODY"; then
-    ALIAS_EXEMPT=$(ORIG_PATH="$FILE_PATH" ALIAS_NAME="$ALIAS" perl -e '
-      open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
-      my @orig = <$fh>; close $fh;
-      my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
-      my $alias = quotemeta $ENV{ALIAS_NAME};
-      my $ok = qr/\@shadcn-alias-ok:\s*(?!\*\/)\S.{7,}/;
-      my ($seen, $all) = (0, 1);
-      for my $i (0 .. $#orig) {
-        my $code = defined $masked[$i] ? $masked[$i] : "";
-        next unless $code =~ /(^|[^A-Za-z0-9_-])$alias([^A-Za-z0-9_-]|$)/;
-        $seen = 1;
-        $all = 0 unless $orig[$i] =~ $ok || ($i > 0 && $orig[$i - 1] =~ $ok);
-      }
-      print(($seen && $all) ? "exempt" : "");
-    ' <<< "$ALIAS_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality alias exemption parser failed'
-    [ "$ALIAS_EXEMPT" = exempt ] \
-      || add_violation "shadcn compatibility alias ${ALIAS}; consume the direct design-system semantic token(真有理由:那一行或上一行寫 // @shadcn-alias-ok: <至少 8 個字的理由>)"
-  fi
-done <<< "$SHADCN_ALIASES"
+# BL-626:整份名單逐行驗證。grep -F 將換行分隔的字串逐項搜尋,只省去全文沒有任何別名時的逐項掃描。
+# 命中後仍照 registry 順序檢查邊界與逐行豁免。只有 grep 回 1 代表沒找到。
+if grep -Evq '^[a-z][a-z0-9-]*$' <<< "$SHADCN_ALIASES"; then
+  governance_hook_integrity_fail 'consumer quality canonical alias registry is unsafe'
+elif [ "$?" -ne 1 ]; then
+  governance_hook_integrity_fail 'consumer quality canonical alias validation failed'
+fi
+if grep -Fq -- "$SHADCN_ALIASES" <<< "$BODY"; then
+  while IFS= read -r ALIAS; do
+    if grep -Eq "(^|[^A-Za-z0-9_-])${ALIAS}([^A-Za-z0-9_-]|$)" <<<"$BODY"; then
+      ALIAS_EXEMPT=$(ORIG_PATH="$FILE_PATH" ALIAS_NAME="$ALIAS" perl -e '
+        open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
+        my @orig = <$fh>; close $fh;
+        my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
+        my $alias = quotemeta $ENV{ALIAS_NAME};
+        my $ok = qr/\@shadcn-alias-ok:\s*(?!\*\/)\S.{7,}/;
+        my ($seen, $all) = (0, 1);
+        for my $i (0 .. $#orig) {
+          my $code = defined $masked[$i] ? $masked[$i] : "";
+          next unless $code =~ /(^|[^A-Za-z0-9_-])$alias([^A-Za-z0-9_-]|$)/;
+          $seen = 1;
+          $all = 0 unless $orig[$i] =~ $ok || ($i > 0 && $orig[$i - 1] =~ $ok);
+        }
+        print(($seen && $all) ? "exempt" : "");
+      ' <<< "$CODE_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality alias exemption parser failed'
+      [ "$ALIAS_EXEMPT" = exempt ] \
+        || add_violation "shadcn compatibility alias ${ALIAS}; consume the direct design-system semantic token(真有理由:那一行或上一行寫 // @shadcn-alias-ok: <至少 8 個字的理由>)"
+    elif [ "$?" -ne 1 ]; then
+      governance_hook_integrity_fail 'consumer quality alias matcher failed'
+    fi
+  done <<< "$SHADCN_ALIASES"
+elif [ "$?" -ne 1 ]; then
+  governance_hook_integrity_fail 'consumer quality alias prefilter failed'
+fi
 
 # TypeScript escape hatch requires a concrete rationale on the same or immediately preceding line.
 # 2026-11-27(上游判定 E16 + E14 (1)):`any` 對遮罩後的行判(行尾 //、{/* … */} 裡的字不算),any-allow 豁免仍對原文判。
-ANY_MASKED=$(governance_mask_comments < "$FILE_PATH") \
-  || governance_hook_integrity_fail 'consumer quality comment mask failed'
 ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
   open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
   my @orig = <$fh>; close $fh;
@@ -153,7 +161,7 @@ ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
     }
     $prev = $allow;
   }
-' <<< "$ANY_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality any parser failed'
+' <<< "$CODE_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality any parser failed'
 [ -n "$ANY_HITS" ] && add_violation "TypeScript any without // any-allow: <specific rationale>: ${ANY_HITS//$'\n'/ | }"
 
 if printf '%s' "$FILE_PATH" | grep -qE '\.tsx$'; then
@@ -343,7 +351,7 @@ for m in two.finditer(masked):
     if allowed([line_of(m.start())]): continue
     hits.append("L%d %s 沒有窄寬退路" % (line_of(m.start()) + 1, m.group(0)))
 print(" | ".join(hits[:5]))
-' <<< "$ANY_MASKED" 2>/dev/null) \
+' <<< "$CODE_MASKED" 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality side-by-side halves scanner failed'
 if [ -n "$HALVES" ]; then
   add_violation "hard-coded side-by-side halves (${HALVES}): blocks fixed at w-1/2 / basis-1/2, or grid-cols-2 without a narrow fallback, get squeezed below 240px when their region narrows; use <Columns> — it stacks the two blocks when the region is narrower than 2 × 240 + --layout-space-loose(columns.spec.md「版面規則」;真有理由:那一行或上一行寫 // @columns-allow: <至少 8 個字的理由>)"

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { checkFlow } from './check-flow.mjs'
+import { localPage, storyUrl } from './local-storybook.mjs'
 
 const button = name => ({ role: 'button', name })
 const sample = {
@@ -170,3 +171,58 @@ for (const [name, mutate, error] of [
     assert.throws(() => checkFlow(graph), error)
   })
 }
+
+test('三個瀏覽器入口僅接受本機的 story 位址', () => {
+  for (const host of ['127.0.0.1', '[::1]', 'localhost'])
+    assert.equal(storyUrl('http://' + host + ':6006/iframe.html?id=a').hostname, host)
+  for (const input of [
+    'https://example.com/iframe.html?id=a', 'file://localhost/iframe.html?id=a',
+    'http://localhost/iframe.html', 'http://localhost/?id=a', 'http://user@localhost/iframe.html?id=a',
+  ]) assert.throws(() => storyUrl(input))
+})
+
+test('同源靜態讀取才可交付，阻止轉址、跨站、寫入與即時連線，失敗仍有紀錄', async () => {
+  const root = 'http://localhost:6006'
+  let http, ws
+  const context = {
+    route: (_, fn) => { http = fn },
+    routeWebSocket: (_, fn) => { ws = fn },
+  }
+  const errors = []
+  const browser = {
+    newPage(options) {
+      assert.deepEqual(options, { locale: 'zh-TW', serviceWorkers: 'block' })
+      return { context: () => context, on: () => {} }
+    },
+  }
+  await localPage(browser, root + '/iframe.html?id=a', { locale: 'zh-TW' }, errors)
+  let closed = false
+  await ws({ close() { closed = true } })
+  assert.ok(closed)
+  assert.match(errors.pop(), /WebSocket/)
+  for (const [method, origin, status, expected] of [
+    ['GET', root, 200, ['read', 'serve', 'release']],
+    ['HEAD', root, 200, ['read', 'serve', 'release']],
+    ['POST', root, 200, ['abort']],
+    ['GET', root + '0', 200, ['abort']],
+    ['GET', root, 302, ['read', 'abort', 'release']],
+    ['GET', root, 404, ['read', 'abort', 'release']],
+    ['GET', root, 0, ['read', 'abort']],
+  ]) {
+    const actions = []
+    await http({
+      request: () => ({ url: () => origin + '/asset', method: () => method }),
+      async fetch({ maxRedirects }) {
+        assert.equal(maxRedirects, 0)
+        actions.push('read')
+        if (status === 0) throw Error('offline')
+        return { status: () => status, ok: () => status === 200, dispose: () => actions.push('release') }
+      },
+      async abort() { actions.push('abort') },
+      async fulfill({ response }) { assert.equal(response.status(), 200); actions.push('serve') },
+    })
+    assert.deepEqual(actions, expected)
+    assert.equal(errors.length, expected.includes('abort') ? 1 : 0)
+    errors.length = 0
+  }
+})

@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "3cd46739c8f74dec1c84d81fb6e9bec0f6a94970ff4ad04246eb98bef98069f1",
+      "sha256": "e339b43a3c74a1517b3afb54971363ba279c7d147d6bb5f2ee226e29c169d6ee",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null

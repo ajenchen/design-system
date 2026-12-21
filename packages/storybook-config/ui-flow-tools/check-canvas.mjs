@@ -1,19 +1,14 @@
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { checkFlow } from './check-flow.mjs'
+import { localPage, storyUrl } from './local-storybook.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const { chromium } = createRequire(resolve('package.json'))('playwright')
 const [, , input, file] = process.argv
 assert.ok(input && file, 'node check-canvas.mjs <本機 iframe.html 含 id> <graph.json>')
-const url = new URL(input)
+const url = storyUrl(input)
 const id = url.searchParams.get('id')
-assert.ok(
-  ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
-    ['http:', 'https:'].includes(url.protocol) &&
-    id &&
-    url.pathname.endsWith('/iframe.html'),
-)
 url.searchParams.delete('args')
 url.searchParams.set('viewMode', 'story')
 const graph = JSON.parse(await readFile(file, 'utf8'))
@@ -21,15 +16,8 @@ checkFlow(graph)
 const browser = await chromium.launch()
 const errors = []
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 935 }, locale: 'zh-TW' })
-  const p = await context.newPage()
+  const p = await localPage(browser, url, { viewport: { width: 1440, height: 935 }, locale: 'zh-TW' }, errors)
   p.setDefaultTimeout(15000)
-  p.on('pageerror', (e) => errors.push(e.message))
-  await context.route('**/*', (r) =>
-    new URL(r.request().url()).origin === url.origin && ['GET', 'HEAD'].includes(r.request().method())
-      ? r.continue()
-      : r.abort(),
-  )
   await p.goto(url.href)
 
   await p

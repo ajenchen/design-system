@@ -45,4 +45,6 @@ addons: sharedAddons.map((addon) =>
 
 在功能的 story 從 `@qijenchen/storybook-config/ui-flow` 匯入 `createUiFlow`，傳入流程資料 `graph`、原型元件 `prototype` 與回傳操作對照表的 `steps(doc)`。預設開啟畫布，網址加上 `&args=node:節點ID` 可直達對應的原型狀態。一般模式點畫面進入原型，DS Dev Mode 開啟時點同一位置查規格。兩者都使用原有 Storybook。
 
+取景、畫布與交接檢查請使用本機的靜態 Storybook，網址直接指向含有 story ID 的 `iframe.html`。三者只允許同來源的 GET 和 HEAD。請使用直接回應資源的網址，重新導向、讀取失敗、寫入及 WebSocket 都會使驗證失敗。
+
 在 DS 與已同步的消費端專案使用 `ui-flow` 技能取得接入範例。流程連線與畫面由 `node_modules/@qijenchen/storybook-config/ui-flow-tools/` 提供的指令量測與比對。瀏覽器檢查使用產品專案的 Playwright。只在流程 story 引用這個入口，其他 story 不需載入畫布。

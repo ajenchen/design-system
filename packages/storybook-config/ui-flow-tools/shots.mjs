@@ -3,18 +3,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { checkFlow } from './check-flow.mjs'
+import { localPage, storyUrl } from './local-storybook.mjs'
 const { chromium } = createRequire(resolve('package.json'))('playwright')
 const [url, source, dest, mode, extra] = process.argv.slice(2)
 if (!dest || extra || (mode !== '--write' && mode !== '--check'))
   throw Error('node shots.mjs <iframe.html URL 含 id> <graph.json> <輸出目錄> --write 或 --check')
-const origin = new URL(url)
-if (
-  !['http:', 'https:'].includes(origin.protocol) ||
-  !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
-  !origin.searchParams.get('id') ||
-  !origin.pathname.endsWith('/iframe.html')
-)
-  throw Error('請使用本機測試站的 iframe.html 與 story id')
+const origin = storyUrl(url)
 const graph = JSON.parse(await readFile(source, 'utf8'))
 checkFlow(graph)
 const viewport = { width: 1440, height: 900 }
@@ -129,28 +123,15 @@ const frames = new Map()
 let failures = 0
 try {
   for (const id of Object.keys(graph.nodes)) {
-    const page = await browser.newPage({
+    const errors = []
+    const page = await localPage(browser, origin, {
       viewport,
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
-      serviceWorkers: 'block',
       locale: 'zh-TW',
       timezoneId: 'Asia/Taipei',
-    })
+    }, errors)
     try {
-      const errors = []
-      page.on('pageerror', (e) => errors.push(e.message))
-      await page.context().routeWebSocket('**/*', (socket) => {
-        errors.push('未預期的 WebSocket')
-        return socket.close()
-      })
-      await page.context().route('**/*', (route) => {
-        const req = route.request()
-        if (new URL(req.url()).origin === origin.origin && ['GET', 'HEAD'].includes(req.method()))
-          return route.continue()
-        errors.push('未預期的資源或寫入 ' + new URL(req.url()).origin)
-        return route.abort()
-      })
       const u = new URL(origin)
       u.searchParams.set('viewMode', 'story')
       u.searchParams.set('args', 'node:' + id)

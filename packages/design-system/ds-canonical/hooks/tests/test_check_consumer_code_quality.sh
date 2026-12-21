@@ -84,6 +84,43 @@ while IFS= read -r ALIAS; do
   expect 2 "registry-alias-$ALIAS"
 done < <(jq -r '.shadcn_alias.block.color_alias[]' "$REGISTRY")
 
+# BL-626:預篩只看字面,判定仍守住邊界、逐行豁免、原本的註解判法與名單順序。
+printf '<div className="bg-card-extra xbg-card bg-card_1" />\n' > "$FILE"; expect 0 alias-word-boundaries
+printf 'const n = 1 // bg-card\n' > "$FILE"; expect 2 alias-trailing-comment-only
+expected=$(jq -r '.shadcn_alias.block.color_alias[]' "$REGISTRY")
+printf '<div className="%s" />\n' "$(jq -r '.shadcn_alias.block.color_alias | reverse | join(":")' "$REGISTRY")" > "$FILE"
+set +e
+payload | bash "$HOOK" >"$TMP/multi.out" 2>"$TMP/multi.err"
+got=$?
+set -e
+names=$(sed -n 's/^- shadcn compatibility alias \([^;]*\);.*/\1/p' "$TMP/multi.err")
+[ "$got" -eq 2 ] && [ ! -s "$TMP/multi.out" ] && [ "$names" = "$expected" ] \
+  || { echo "FAIL alias order or shared delimiter: $names"; exit 1; }
+
+# 沒有命中也要驗整份名單。只在隔離的測試語料及工具中注入錯誤。
+printf 'export const clean = true\n' > "$FILE"
+bad_registry="$TMP/bad/packages/design-system/src/tokens/utility-registry.json"
+mkdir -p "$(dirname "$bad_registry")" "$TMP/bin"
+jq '.shadcn_alias.block.color_alias += ["invalid.*"]' "$REGISTRY" > "$bad_registry"
+expect_alias_failure() {
+  local reason="$1" got
+  shift
+  set +e
+  payload | env "$@" bash "$HOOK" >"$TMP/failure.out" 2>"$TMP/failure.err"
+  got=$?
+  set -e
+  [ "$got" -eq 70 ] && [ ! -s "$TMP/failure.out" ] && grep -Fxq "GOVERNANCE_INTEGRITY: consumer quality $reason" "$TMP/failure.err" \
+    || { echo "FAIL alias integrity: $reason"; exit 1; }
+}
+expect_alias_failure 'canonical alias registry is unsafe' GOVERNANCE_CORPUS_ROOT="$TMP/bad"
+cat > "$TMP/bin/grep" <<'PROBE'
+#!/usr/bin/env bash
+if [ "$1" = -Fq ] && [ "$2" = -- ]; then exit 2; fi
+exec "$REAL_GREP" "$@"
+PROBE
+chmod +x "$TMP/bin/grep"
+expect_alias_failure 'alias prefilter failed' REAL_GREP="$(command -v grep)" PATH="$TMP/bin:$PATH"
+
 # A consumer can own and mutate its installed package tree. That tree must never shadow the
 # runner-authenticated registry selected before hook execution.
 SHADOW_REGISTRY="$TMP/node_modules/@qijenchen/design-system/src/tokens/utility-registry.json"

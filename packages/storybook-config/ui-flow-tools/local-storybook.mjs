@@ -1,0 +1,48 @@
+// 取景、畫布和交接都只讀本機靜態站。頁面、子框和彈出視窗共用同一條網路規則。
+export function storyUrl(input) {
+  const url = new URL(input)
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
+    url.username || url.password ||
+    !url.searchParams.get('id') ||
+    !url.pathname.endsWith('/iframe.html')
+  ) throw Error('請使用本機測試站的 iframe.html 與 story id')
+  return url
+}
+
+// 頁面載入前裝好攔截。即使原型自行吞掉讀取錯誤，量測結果仍要列出缺測。
+export async function localPage(browser, input, options, errors) {
+  const { origin } = storyUrl(input)
+  const page = await browser.newPage({ ...options, serviceWorkers: 'block' })
+  const context = page.context()
+  page.on('pageerror', (e) => errors.push(e.message))
+  await context.routeWebSocket('**/*', (socket) => {
+    errors.push('未預期的 WebSocket')
+    return socket.close()
+  })
+  await context.route('**/*', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.origin !== origin || url.username || url.password || !['GET', 'HEAD'].includes(req.method())) {
+      errors.push('未預期的資源或寫入 ' + url.origin)
+      return route.abort()
+    }
+    // route.continue() 可能直接跟隨轉址，不再逐跳回到攔截器。靜態資源必須直接取得。
+    let response
+    try {
+      response = await route.fetch({ maxRedirects: 0, timeout: 15000 })
+      if (!response.ok()) {
+        errors.push('本機資源讀取失敗 ' + response.status() + ' ' + url.pathname)
+        return await route.abort()
+      }
+      await route.fulfill({ response })
+    } catch {
+      errors.push('無法讀取本機資源 ' + url.pathname)
+      await route.abort().catch(() => {})
+    } finally {
+      await response?.dispose()
+    }
+  })
+  return page
+}

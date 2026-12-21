@@ -3,17 +3,12 @@ import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { checkFlow } from './check-flow.mjs'
+import { localPage, storyUrl } from './local-storybook.mjs'
 const { chromium } = createRequire(resolve('package.json'))('playwright')
 const [, , input, file] = process.argv
 assert(input && file, 'node check-handoff.mjs <local iframe.html URL with story id> <graph.json>')
-const url = new URL(input)
+const url = storyUrl(input)
 const id = url.searchParams.get('id')
-assert(
-  ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
-    ['http:', 'https:'].includes(url.protocol) &&
-    id &&
-    url.pathname.endsWith('/iframe.html'),
-)
 const graph = JSON.parse(await readFile(file, 'utf8'))
 checkFlow(graph)
 // CSF indexes named exports without evaluating helper calls. Verify reader-facing identity.
@@ -28,9 +23,8 @@ manager.searchParams.set('path', '/story/' + id)
 const b = await chromium.launch()
 const errors = []
 try {
-  const p = await b.newPage({ viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' })
+  const p = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)
   p.setDefaultTimeout(21000)
-  p.on('pageerror', (e) => errors.push(e.message))
   p.on('popup', () => errors.push('extra tab'))
   await p.goto(manager.href)
   const preview = p.frameLocator('#storybook-preview-iframe')
