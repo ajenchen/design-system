@@ -110,14 +110,15 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 
 | `arrowPlacement` | 投影片 | 箭頭 | 指示點 |
 |---|---|---|---|
-| `inside`(預設) | 照片、影片 | 固定白底深圖示:白 65%(`bg-surface-on-photo`)、沒有邊框,滑過變不透明 | 固定白色:現張 100%、滑過 85%、其他 65% |
+| `inside`(預設) | 照片、影片 | 固定深色底白圖示:深色主題的浮層底 85%(`bg-surface-raised/85`)、沒有邊框 | 固定白色:現張 100%、滑過 85%、其他 65% |
 | `outside` | 文字卡 | 一般的 Button tertiary | 頁面的字色:`foreground`、`fg-secondary`、`fg-muted` |
 
 - **照片上固定,不跟頁面的深淺色變**,因為照片不會跟著變。兩種擺法的形狀、大小、間距、命中區都相同,指示點都沒有墊底。
-- **指示點兩邊是同一套三階字色**:照片上只是整排標 `data-theme="dark"`,`foreground` / `fg-secondary` / `fg-muted` 就換成白色的那一套,不另外寫白色或透明度。點當成圖示畫(`text-*` 給色、`bg-current` 填滿,`../../tokens/color/color.spec.md`「跨 family 借用是 smell」)。
+- **箭頭跟現張的指示點同一個顏色**(都是 `foreground`)。照片上永遠是白色,滑過、按住由底疊一層表示;放外側的滑過照一般的 tertiary。
+- **照片上只是標 `data-theme="dark"`**(整排指示點、兩顆箭頭各一次),`foreground` / `fg-secondary` / `fg-muted` 就換成白色的那一套,不另外寫白色或透明度。點當成圖示畫(`text-*` 給色、`bg-current` 填滿,`../../tokens/color/color.spec.md`「跨 family 借用是 smell」)。
 - **照片由產品挑**:指示點與箭頭不判斷照片明暗,也不替照片加遮罩。底部中央(垂直輪播 = 右側中央)不要太亮,左右兩側不放臉、商品重點或字;照片上要疊字,投影片自己在下緣加由透明到深色的漸層(同範例「首頁主視覺橫幅」)。
 
-來源:user 2026-12-22「都沒有墊底」「照片上的圓點一律用白色，且是有透明度的ds 白色token，其實非照片上的也是可以SSOT 有透明度的foreground, secondary,muted token」「照片上的按鈕就用現在定義的那個白色按鈕，所以照片上不會在有設定主題模式的設計，反正操盤手自己調整素材去確保畫面不會被UI吃掉就好」。
+來源:user 2026-12-22「都沒有墊底」「照片上的圓點一律用白色，且是有透明度的ds 白色token，其實非照片上的也是可以SSOT 有透明度的foreground, secondary,muted token」「所以照片上不會在有設定主題模式的設計，反正操盤手自己調整素材去確保畫面不會被UI吃掉就好」;按鈕的底與箭頭顏色的原話在 `../../tokens/color/color.spec.md`「Surface 分層」。
 
 ---
 
@@ -151,8 +152,8 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 - **形狀 documented 例外**:override `rounded-md` → **`rounded-full`**(圓形)。理由:media carousel 的 overlay control 需要與矩形媒體 frame 清楚分層，圓形也讓 icon 在各方向保持相同 inset。本 DS 內 Button default 是 `rounded-md`,這裡是唯一文明 override,documented 例外記錄即為本段(同步 `carousel.tsx` Button `className="rounded-full"` 旁 inline 註解)。**不傳染**:其他元件的 Button 仍走 rounded-md。
 - 尺寸:`size="md"` 對應 `--field-height-md`(default/md 32px / lg 36px),iconOnly 正方形
 - 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
-- **疊在照片上的底色與邊框**:`bg-surface-on-photo`、`border-0`,整顆標 `data-theme="light"`。值、滑過配對與對比住 `../../tokens/color/color.spec.md`「照片上的底」。底已經跟照片分開,不再加一圈邊框。產品換了 `variant` 就照那個 variant 自己的底與框
-- hover / focus-visible:全部繼承 Button tertiary variant 的 token,不自訂
+- **疊在照片上的底色與邊框**:`bg-surface-raised/85`、`border-0`,整顆標 `data-theme="dark"`。為什麼可以半透明、滑過怎麼變、對比多少住 `../../tokens/color/color.spec.md`「Surface 分層」。底已經跟照片分開,不再加一圈邊框。產品換了 `variant` 就照那個 variant 自己的底與框
+- hover / focus-visible:繼承 Button tertiary variant 的 token,不自訂;疊在照片上的滑過見「配色」
 - 圖標:`startIcon={ChevronLeft}` / `startIcon={ChevronRight}`,尺寸由 Button 內部程式化決定
 - **絕對定位 wrapper**:Button 外層 `<div>` 負責 `absolute` 定位 + hover-only opacity(`group-hover/carousel:opacity-100` / `has-[:focus-visible]:opacity-100`);Button 本身不做任何定位或可見性邏輯(職責分離)
 
