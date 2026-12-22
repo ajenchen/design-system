@@ -65,6 +65,7 @@
 // human-only scope id 不在這裡另列:唯一正本 = AGENTS.md#canonical-decision-authority 落成的 approval-evidence.mjs humanOnlyAuthorityScopes()
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。
 import { humanOnlyAuthorityScopes } from '../../packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs'
+import { QUOTE_MIN_CHARS } from './user-prompt-quotes.mjs'
 
 export const HUMAN_ONLY_SCOPES = Object.freeze(humanOnlyAuthorityScopes())
 
@@ -112,7 +113,6 @@ export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依
 const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)
 const VERSION_IN_TEXT_RE = /0\.1\.0-beta\.(\d+)/
 
-const OWN_QUOTE_MIN_CHARS = 8
 const isGoalTagged = (source) => typeof source?.goal === 'string' || Array.isArray(source?.goal)
 /** 同一份正本只建一次接手索引。③ 的來源與「分診不符」必須依同一份原話判斷。 */
 export function ownQuoteCheck(doc, coverage) {
@@ -124,7 +124,7 @@ export function ownQuoteCheck(doc, coverage) {
   // 只有原話的持有項可用自己的目標出處。轉交工作要有針對該工作的原話。
   const matchesGoal = (quote, ownerRef) => {
     const said = squash(quote)
-    return said.length >= OWN_QUOTE_MIN_CHARS && goalRows.some(row => (!ownerRef || !row.refs.has(ownerRef)) && row.texts.some(text => text.includes(said)))
+    return said.length >= QUOTE_MIN_CHARS && goalRows.some(row => (!ownerRef || !row.refs.has(ownerRef)) && row.texts.some(text => text.includes(said)))
   }
   const specificTakers = new Set()
   for (const holder of doc.items) {

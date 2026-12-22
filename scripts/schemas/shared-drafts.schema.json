@@ -50,14 +50,18 @@
       "items": { "$ref": "#/$defs/ledgerEntry" }
     },
     "dsChangesRemove": {
-      "description": "BL-590:拿掉變更帳本最後一節(這一版,還沒發布)changes / added / updated 裡的條目(例:某一包退出這一版,它已登記的條目沒出貨)。只准最後一節;id 在已發布的節、最後一節與帳本歷史都找不到、或同一次合回有草稿正要加同一個 id → merge-point 紅並指名。已發布的改寫 errata。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗",
+      "description": "BL-590:拿掉變更帳本最後一節(這一版,還沒發布)changes / added / updated / noVisibleChange 裡的條目(例:某一包退出這一版,它已登記的條目沒出貨)。只准最後一節;id 在已發布的節、最後一節與帳本歷史都找不到、或同一次合回有草稿正要加同一個 id → merge-point 紅並指名。已發布的改寫 errata。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗",
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["section", "id", "reason"],
+        "required": ["section", "reason"],
+        "if": { "properties": { "section": { "const": "noVisibleChange" } } },
+        "then": { "required": ["was"], "properties": { "id": false } },
+        "else": { "required": ["id"], "properties": { "was": false } },
         "properties": {
-          "section": { "enum": ["changes", "added", "updated"] },
+          "section": { "enum": ["changes", "added", "updated", "noVisibleChange"] },
+          "was": { "type": "string", "minLength": 4, "description": "BL-797:noVisibleChange 沒有 id,寫那一條現在的 reason 逐字;要改寫就同一份草稿 dsChanges 再加新的一條" },
           "id": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+[^/]*/.+$" },
           "reason": { "type": "string", "minLength": 4, "description": "為什麼這一版不出貨(印在合回紀錄)" }
         }
@@ -211,6 +215,7 @@
         "skipped": { "type": "integer", "minimum": 0 },
         "exitCode": { "type": "integer" },
         "failed": { "type": "array", "items": { "type": "string" } },
+        "baseRed": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "BL-745:便宜全庫行在這一包的基底跑也紅、而且這一包沒有多出失敗行的步驟;不算進 fails,協調者在整合分支修" },
         "skippedSteps": { "type": "array", "items": { "type": "string" } },
         "unmeasured": { "type": "integer", "minimum": 0, "description": "0.1.0-beta.167:沒量到的步數(儀器失效:缺前置、沙箱、高負載逾時 —— 不算過、不算紅;work-process.md「本機檢查」「量不到 ≠ 通過」)。舊收據沒有這一欄 = 0" },
         "unmeasuredSteps": { "type": "array", "items": { "type": "string" }, "description": "沒量到的每一步與理由(<步驟>【<理由>】);merge-point 依 placement.ciReadable 判交 CI 量或要人看" },

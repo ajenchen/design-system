@@ -116,9 +116,10 @@
  *   node scripts/gates/static/gate-reachability-invariant.mjs --update-baseline   接好線之後重記
  *   node scripts/gates/static/gate-reachability-invariant.mjs --selftest    對照組(注入合成腳本,逐支驗它落在哪一類)
  */
-import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, dirname, resolve, relative } from 'node:path'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { parseWorkflowSemantics } from '../../../infra/governance/lib/workflow-trust.mjs'
 import { discoverGateMetaTestPairs, gateBaselineCommands } from '../../lib/gate-meta-test-inventory.mjs'
@@ -1972,6 +1973,16 @@ if (SELFTEST) {
     rowJudge(`${rowHead}\n@implements-reviewed 2026-12-07: 改指同段「並列出同一段的所有實作」那半句,清單列本來就列全部`) === 0
   if (!rowPass) ok = false
   console.log(`  ${rowPass ? '✓' : '✗'} selftest 宣告動了(d)清單列:沒 reviewed / 理由沒有引文 → 紅、理由引得出該段原句 → 綠`)
+  const checkFilesOf = (...files) => spawnSync(process.execPath, [join(ROOT, 'scripts/lib/implements-trace.mjs'), `--check-files=${files.join(',')}`], { encoding: 'utf8' })
+  const quoted = mkdtempSync(join(tmpdir(), 'implements-check-'))
+  const wrongRef = '@implements 指的檔#那一段 「引文」 sha:000000000000'
+  writeFileSync(join(quoted, 'items.json'), JSON.stringify({ evidence: [wrongRef] }, null, 2))
+  writeFileSync(join(quoted, 'tool.mjs'), `// ${wrongRef}\n`)
+  const dataFile = checkFilesOf(relative(ROOT, join(quoted, 'items.json')))
+  const program = checkFilesOf(relative(ROOT, join(quoted, 'items.json')), relative(ROOT, join(quoted, 'tool.mjs')))
+  const checkPass = dataFile.status === 0 && dataFile.stdout.includes('資料檔') && program.status === 1 && program.stdout.includes('不是 canonical 檔')
+  if (!checkPass) ok = false
+  console.log(`  ${checkPass ? '✓' : '✗'} selftest --check-files:資料檔裡引到的宣告字樣 → 綠,同一句寫在程式註解 → 紅(實得 ${dataFile.status} / ${program.status})`)
   if (ok && red > 0) { console.log(`\n✓ selftest:${SYNTHETICS.length} 支合成腳本各自落在該在的類、${defenseExpected.length} 列觸發模型對照組兩面都對,該紅的都讓判定變紅,量具會紅也會放行`); process.exit(0) }
   console.log('\n✗ selftest:有合成腳本落錯類(或判定沒變紅)—— 這支是假綠,不能當證據'); process.exit(1)
 }
