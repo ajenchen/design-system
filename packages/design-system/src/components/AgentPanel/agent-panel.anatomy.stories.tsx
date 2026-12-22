@@ -250,7 +250,7 @@ function StateBehaviorView() {
     <>
     <Toaster />
     <ExampleStack className="p-8">
-      <div className="flex gap-12">
+      <div className="flex gap-12 max-md:flex-wrap">
         <ExampleGroup className="w-72">
           <SpecLabel as="div">處理中，自動展開</SpecLabel>
           <AgentThinking thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} currentStep={<span>正在標記衝突項目…</span>} />
@@ -264,7 +264,7 @@ function StateBehaviorView() {
           spec.md「常駐判定 = 本元件」明文寫著 **consumer 不設 `pinned`**(由容器判定哪一則是
           最後的代理訊息,各 agent 才會一致)。規格層 story 是讀者照抄的樣板,示範被規格禁止的
           寫法等於教錯用法 —— 改成讓真實機制自己產生差異,順便把「憑什麼是這一則」也講清楚。 */}
-      <ExampleGroup className="w-[34rem]">
+      <ExampleGroup className="w-[34rem] max-w-full">
         <DocText>最後一則回覆保留工具列。將滑鼠移到較早的回覆或按 Tab 聚焦，就能顯示另一組工具。</DocText>
         <div className="h-64 border border-divider rounded-md">
           <AgentConversation>
@@ -278,7 +278,7 @@ function StateBehaviorView() {
           </AgentConversation>
         </div>
       </ExampleGroup>
-      <div className="flex gap-12">
+      <div className="flex gap-12 max-md:flex-wrap">
         <ExampleGroup className="w-80">
           <SpecLabel as="div">有內容時可送出</SpecLabel>
           <AgentPromptInput {...sendDemo.prompt} />
@@ -298,16 +298,16 @@ export const FabPlacements: Story = {
   name: '入口鈕:位置與狀態',
   render: () => (
     <ExampleStack className="p-8">
-      <div className="flex gap-8">
+      <div className="flex gap-8 max-md:flex-wrap">
       <ExampleGroup>
         <SpecLabel as="div">右下角，直徑 40 px</SpecLabel>
-        <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
+        <div className="relative h-64 w-96 max-w-full overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} logoState="attract">{() => null}</AgentPanelDock>
         </div>
       </ExampleGroup>
       <ExampleGroup>
         <SpecLabel as="div">貼齊右緣，高 28 px</SpecLabel>
-        <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
+        <div className="relative h-64 w-96 max-w-full overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} defaultPlacement={{ kind: 'dock', y: 96 }}>{() => null}</AgentPanelDock>
         </div>
       </ExampleGroup>

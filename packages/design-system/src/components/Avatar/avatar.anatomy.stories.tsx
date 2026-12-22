@@ -91,7 +91,7 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy - Three Modes */}
       <ExampleSection title="三種內容模式" description="同時提供多種內容時，依序採用圖片、圖示、姓名首字。">
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {([
             { mode: 'Image', desc: '有 src → 圖片填滿容器', el: <Avatar size={48} src={demoPersonPhoto('Alice Chen', 96)} alt={alice.name} hoverCard={samplePersonCard(alice)} /> },
             { mode: 'Icon', desc: '有 icon → Icon 在底色背景', el: <Avatar size={48} icon={Building2} color="blue" alt="Acme Inc" shape="square" /> },
@@ -112,7 +112,7 @@ export const Overview = {
 
       {/* Two Shapes */}
       <ExampleSection title="形狀" description="人員用 circle，專案、組織和應用程式用 square。">
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           <div className="flex flex-col items-center gap-2">
             {/* circle = 人物 → 真實人像(2026-07-08 demo 人像真實化);square = 實體 → icon */}
             <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} shape="circle" hoverCard={samplePersonCard(alice)} />
@@ -229,7 +229,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[280px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">

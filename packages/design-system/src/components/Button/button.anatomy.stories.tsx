@@ -4,6 +4,7 @@ import { Plus, ChevronDown, Download, Trash2, Settings, Grid3x3, ListFilter, Arr
 import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
@@ -138,7 +139,7 @@ export const Overview = {
     <ExampleStack>
       {/* A4:標題 ↔ 說明 2px、標題區 → 內容 loose(ExampleSection);三段之間維持原本的 32 */}
       <ExampleSection title="結構（Anatomy）" description="依序放置動作圖示、文字、計數及展開箭頭。純圖示按鈕呈正方形，以 aria-label 提供提示。">
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* Standard layout */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>標準</SpecLabel>
@@ -256,45 +257,47 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Variant</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Variant" value={variant} onValueChange={(v) => setVariant(v as VariantKey)}>
-            {VARIANTS.map((v) => <SegmentedControlItem key={v} value={v}>{v}</SegmentedControlItem>)}
-          </SegmentedControl>
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Variant</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Variant" value={variant} onValueChange={(v) => setVariant(v as VariantKey)}>
+              {VARIANTS.map((v) => <SegmentedControlItem key={v} value={v}>{v}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
+            {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
+            <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
+            </SegmentedControl>
+            {!canDanger && <SpecLabel>此 variant 不支援</SpecLabel>}
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">State</SpecLabel>
+            <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
+              {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {(['xs', 'sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">iconOnly</SpecLabel>
+            <SegmentedControl size="sm" aria-label="iconOnly" value={iconOnly ? 'on' : 'off'} onValueChange={(v) => setIconOnly(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on">on</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
-          {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
-          <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
-          </SegmentedControl>
-          {!canDanger && <SpecLabel>此 variant 不支援</SpecLabel>}
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
-          <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
-            {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {(['xs', 'sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">iconOnly</SpecLabel>
-          <SegmentedControl size="sm" aria-label="iconOnly" value={iconOnly ? 'on' : 'off'} onValueChange={(v) => setIconOnly(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on">on</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -575,7 +578,7 @@ export const StateBehavior = {
         { label: 'iconOnly', before: <Button iconOnly startIcon={Download} aria-label="下載" />, after: <Button iconOnly startIcon={Download} loading aria-label="下載" />, desc: 'CircularProgress 替換 icon' },
         { label: '有 endIcon', before: <Button variant="primary" startIcon={Download} endIcon={ChevronDown}>匯出</Button>, after: <Button variant="primary" startIcon={Download} loading endIcon={ChevronDown}>匯出</Button>, desc: 'endIcon 維持顯示' },
       ].map(({ label, before, after, desc }) => (
-        <div key={label} className="flex items-center gap-3">
+        <div key={label} className="flex items-center gap-3 max-md:flex-wrap">
           <SpecLabel className="w-20 shrink-0">{label}</SpecLabel>
           {before}<SpecLabel>→</SpecLabel>{after}
           <SpecLabel>{desc}</SpecLabel>
@@ -605,7 +608,7 @@ export const StateBehavior = {
     <ExampleSection title="Pressed prop — binary toggle（on / off）" description="pressed 會同步設定 aria-pressed 與 data-state。只有 secondary、tertiary 與 text 提供按下樣式。">
       <div className="flex flex-col gap-2">
         {PRESSED_VARIANTS.map((v) => (
-          <div key={v} className="flex items-center gap-3">
+          <div key={v} className="flex items-center gap-3 max-md:flex-wrap">
             <SpecLabel mono className="w-20">{v}</SpecLabel>
             <Button variant={v} iconOnly startIcon={Settings} aria-label={`${v}（關）`} />
             <span className="text-fg-muted">⇄</span>

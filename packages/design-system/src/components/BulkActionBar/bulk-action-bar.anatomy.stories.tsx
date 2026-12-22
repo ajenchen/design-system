@@ -92,7 +92,7 @@ function InspectorInner() {
   const [selectionCount, setSelectionCount] = useState(3)
 
   return (
-    <div className="grid grid-cols-[280px_1fr] gap-6 max-w-4xl">
+    <div className="grid grid-cols-[280px_1fr] gap-6 max-md:grid-cols-1 max-w-4xl">
       <div className="flex flex-col gap-4">
         {/* 多選一的控制列消費 SegmentedControl(button.spec.md「何時不用」多選一 → SegmentedControl;同 item-anatomy.stories.tsx Inspector)——
             2026-10-21 前畫成一排 Button、選中那顆換成 primary:選中不是 variant(action-bar.spec.md「業務操作」、pagination.spec.md「vs Button secondary」) */}
