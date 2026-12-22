@@ -109,9 +109,12 @@ export const Overview: Story = {
 
 // ── Inspector ────────────────────────────────────────────────────────────────
 
+const THRESHOLD_WIDTH = 'calc(480px + 2 * var(--layout-space-loose) + 2px)' // +2 = 虛線框左右各 1px 框線
+const PANEL_WIDTH = '360px'
+
 const REGION_PRESETS = [
-  { key: 'panel', label: '右側面板 360', width: '360px' },
-  { key: 'threshold', label: '剛好門檻', width: 'calc(480px + 2 * var(--layout-space-loose) + 2px)' }, // +2 = 虛線框左右各 1px 框線
+  { key: 'panel', label: '右側面板 360', width: PANEL_WIDTH },
+  { key: 'threshold', label: '剛好門檻', width: THRESHOLD_WIDTH },
   { key: 'main', label: '主區 800', width: '800px' },
 ]
 
@@ -149,6 +152,12 @@ export const WidthStates: Story = {
     <ExampleStack>
       <ExampleSection title="設定上限" description="表單最多寬 480px。容器更寬時，額外空間平均分到左右兩側。">
         <Region width="800px" maxWidth={480}>限制寬度</Region>
+      </ExampleSection>
+      <ExampleSection title="剛好等於門檻" description="容器寬等於上限加兩側內距時，表單仍是 480px，兩側只剩內距。">
+        <Region width={THRESHOLD_WIDTH} maxWidth={480}>剛好門檻</Region>
+      </ExampleSection>
+      <ExampleSection title="窄於門檻" description="容器再窄，表單跟著縮，兩側內距不變。">
+        <Region width={PANEL_WIDTH} maxWidth={480}>右側面板</Region>
       </ExampleSection>
       <ExampleSection title="填滿容器" description="移除 WidthContainer 後，表單用滿兩側內距之間的空間。">
         <Region width="800px" maxWidth={null}>由外層提供左右內距</Region>

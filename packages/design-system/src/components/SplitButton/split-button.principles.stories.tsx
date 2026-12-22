@@ -20,7 +20,7 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-const TutorialRule = createTutorialRule({ examples: true })
+const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
 /** 建立任務的其他做法(同一件事) */
 const CreateMenu = () => (
@@ -35,7 +35,7 @@ const RowActions = () => (
   <>
     <DropdownMenuItem startIcon={Pencil}>重新命名</DropdownMenuItem>
     <DropdownMenuItem startIcon={Copy}>建立副本</DropdownMenuItem>
-    <DropdownMenuItem startIcon={Trash2}>刪除</DropdownMenuItem>
+    <DropdownMenuItem startIcon={Trash2} className="text-error">刪除</DropdownMenuItem>
   </>
 )
 
@@ -74,6 +74,10 @@ export const UsageGuidance: Story = {
           title="❌ 兩個動作份量差不多"
           note="「建立任務」和「匯入」一樣常用時，藏進選單的那個每次都要多點一次。"
         >
+          <SplitButton variant="primary" startIcon={Plus} menuLabel="更多建立方式" menu={<DropdownMenuItem startIcon={Upload}>匯入</DropdownMenuItem>}>
+            建立任務
+          </SplitButton>
+          <ExampleCaption warn>每次匯入都要先打開箭頭，多點一次。</ExampleCaption>
           <ButtonGroup>
             <Button variant="primary" startIcon={Plus}>建立任務</Button>
             <Button variant="tertiary" startIcon={Upload}>匯入</Button>

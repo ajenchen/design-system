@@ -820,11 +820,11 @@
           "landed": [
             {
               "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:60",
-              "anchor": "箭頭往回疊 1px、兩半共用交接處那一條框"
+              "anchor": "兩半共用交接處那一條框(1px),交接處直角"
             },
             {
-              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:212",
-              "anchor": "(variant === 'secondary' || variant === 'tertiary') && '-ms-px'"
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:112",
+              "anchor": "交接處那一條框兩半共用、只畫一次"
             }
           ],
           "reason": "「之間視覺上看其來是共用粘接處的邊框」:箭頭鈕 -ms-px 往回疊 1px,兩半共用交接處那一條框(瀏覽器實測接縫 −1)",
