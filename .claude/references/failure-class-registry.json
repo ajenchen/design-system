@@ -2067,7 +2067,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併(formatRange)","sha":"4b975009c5cf","rest":true,"reason":"2026-12-22 user「停用一律畫橫線」:多了「停用時只填一端,空的那一端畫」那一句,由 test-slot-content-false.mjs 的停用空值 DatePicker.Range(只有開始、只有結束)四格判(修前紅);test-date-range-format.mjs 只切檢視那一段與 range-format.ts 的文字來量、不碰停用畫法,看過不用改"},
+  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併(formatRange)","sha":"11b6bb9cc848","rest":true,"reason":"2026-12-22 user「停用一律畫橫線」:多了「停用時只填一端,空的那一端畫」那一句,由 test-slot-content-false.mjs 的停用空值 DatePicker.Range(只有開始、只有結束)四格判(修前紅);test-date-range-format.mjs 只切檢視那一段與 range-format.ts 的文字來量、不碰停用畫法,看過不用改;同日把這一句移到「只管 view」那一條的最後,讓「所以」接回原本的前因,字沒有改"},
   {"ref":"packages/design-system/src/components/Textarea/textarea.spec.md#邊界案例","sha":"da84c1b39228","reason":"2026-12-22 user「停用一律畫橫線」:空值那一條改成「view / readonly / 停用時 value 為空」都畫「-」,停用由 test-slot-content-false.mjs 的「停用空值 Textarea」判(修前紅);其餘是截斷、換行與尺寸的說明,沒有改"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical)","sha":"8366a56995d6","reason":"2026-12-22:只把範例名稱改成 Storybook 現在的「只有名稱顯示不全時才補全文」(拿掉「沒被截斷就不該顯示 tooltip」),規則與各支檢查的判定不變;名稱在不在由 code-pointer-liveness-invariant 第四條查"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#格內滑過才出現的鈕:浮在字上、被蓋住的字淡出(2026-12-06)","sha":"b3643734abf0","rest":true,"reason":"2026-12-22:只把範例名稱改成 Storybook 現在的「滑過或聚焦時顯示操作」(拿掉「自訂儲存格 × 滑過才出現的鈕」),規則與各支檢查的判定不變;名稱在不在由 code-pointer-liveness-invariant 第四條查。浮在字上、不預留空間仍由 hover-reveal-no-reserve-invariant.mjs 量"},
@@ -3360,7 +3360,7 @@
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Chrome header / footer 高度：density-responsive shared token","sha":"8bfa232d45ce","reason":"文字收斂:改後「*不是寫死**，也不隨內容變(頁尾才隨內容,見上方)。」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#內容形態選擇（核心設計決策）","sha":"0872babfd2c3","reason":"文字收斂:改後「意 | ❌ 整區隱藏(產品加 class,見」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#何時不用","sha":"c4f900bda28d","reason":"文字收斂:改後「etail pane；與主區並用 → `AppShellAside`）| `Sheet` | S」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#邊界案例","sha":"b3d31c662d32","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況 / 2026-12-22 user「停用一律畫橫線」:空值那一條補「停用時畫「-」」並指向 field-controls 的空值表,由 test-slot-content-false.mjs 的「停用空值 DatePicker」判;其餘句子沒有改"},
+  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#邊界案例","sha":"0522f43f9b15","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況 / 2026-12-22 user「停用一律畫橫線」:空值那一條補「停用時畫「-」」並指向 field-controls 的空值表,由 test-slot-content-false.mjs 的「停用空值 DatePicker」判;其餘句子沒有改;同日再改一次標點:空值那一條的兩個括號拆成兩句,意思不變"},
   {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#禁止事項","sha":"7f6cd164ab0b","reason":"文字收斂:改後「rary 平行實作(區間與日期加時間都用本元件)」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#Clearable","sha":"dda189af68be","reason":"文字收斂:改後「`;Range `[null, null]`),否則 `needConf」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#週起始日","sha":"a390f8a71fda","reason":"文字收斂:改後「是)一週從哪天開始:都收 `weekStartsOn」;沒有新增可機器判的數值,行為照程式現況 / 2026-12-22:只把範例名稱改成 Storybook 現在的「語系與每週第一天」(拿掉「週首日不可在元件內硬寫」),規則與各支檢查的判定不變;名稱在不在由 code-pointer-liveness-invariant 第四條查"},
