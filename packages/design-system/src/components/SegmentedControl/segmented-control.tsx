@@ -3,7 +3,7 @@ import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useResolvedFieldSize, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
@@ -112,6 +112,9 @@ const SegmentedControl = React.forwardRef<
     // Field 內自動讀 size + disabled,跟 Button 同機制(SSOT resolver hook)
     const resolvedSize = useResolvedFieldSize<SegmentedControlSize>(sizeProp, 'md')  // SSOT:統一 size resolution(原散落 ?? fieldCtx?.size ?? 'md')
     const resolvedDisabled = useResolvedFieldDisabled(disabled)
+    // radiogroup 不能用 <label for> 命名 → 接 Field 的標籤;使用端自己給了名稱就不接(field-context.ts `labelId`,同 RadioGroup)
+    const fieldLabelId = useFieldContext()?.labelId
+    const labelledBy = props['aria-labelledby'] ?? (props['aria-label'] ? undefined : fieldLabelId)
 
     // 2026-07-04:恆 controlled mirror(見下方 onValueChange 註解)— uncontrolled consumer 的
     // defaultValue 收進 internal state,Radix 永遠拿 controlled value → deselect 空值可攔。
@@ -149,6 +152,7 @@ const SegmentedControl = React.forwardRef<
           data-toolbar-radios={inToolbar ? '' : undefined}
           className={cn(segmentedControlVariants({ width }), className)}
           {...props}
+          aria-labelledby={labelledBy}
         >
           {children}
         </ToggleGroupPrimitive.Root>

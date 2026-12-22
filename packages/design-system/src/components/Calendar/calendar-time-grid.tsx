@@ -34,7 +34,7 @@ import {
 } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
 import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
+import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -64,6 +64,8 @@ export const alwaysShown = () => true
 
 interface TimeGridViewProps {
   gridRef: React.MutableRefObject<HTMLDivElement | null>
+  /** 進格那一格的鍵(Esc / F2 回這裡;詳情關閉時事件已不在也回這裡,./calendar-detail-state.ts);滑鼠按在方塊上 = 指標底下那一格 */
+  entrySlotRef: React.MutableRefObject<string | null>
   view: 'week' | 'day'
   /** 這一段看得見的日子(週檢視隱藏週末時已拿掉) */
   days: readonly Date[]
@@ -119,7 +121,7 @@ function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
 }
 
 export function TimeGridView({
-  gridRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
+  gridRef, entrySlotRef: entryRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
   isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
   moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn,
 }: TimeGridViewProps) {
@@ -231,8 +233,6 @@ export function TimeGridView({
     pendingFocus.current = null
     gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${key}"]`)?.focus()
   })
-  /** 進格那一格(Esc / F2 回這裡);滑鼠按在方塊上 = 指標底下那一格 */
-  const entryRef = React.useRef<string | null>(null)
   const moveTo = (iso: string, row: TimeRow) => {
     setFocusState({ iso, row })
     pendingFocus.current = `${iso}|${row}`
@@ -276,7 +276,7 @@ export function TimeGridView({
       const entry = entryRef.current ?? (() => {
         const iso = widget.getAttribute('data-calendar-covers')?.split(' ')[0] ?? widget.getAttribute('data-calendar-more-day') ?? widget.getAttribute('data-calendar-more')
         const start = widget.dataset.calendarStart
-        return iso ? `${iso}|${start === undefined ? 'allday' : Math.floor(Number(start) / CALENDAR_SLOT_MINUTES)}` : null
+        return iso ? calendarSlotKey(iso, start === undefined ? undefined : Number(start)) : null
       })()
       if (entry === null) return
       const [iso, rowText] = entry.split('|')

@@ -2249,12 +2249,36 @@ export function treeFingerprint(root = ROOT, { exclude = [] } = {}) {
 /** --package 才本機跑的便宜全庫行(plan 的 part 以「全庫行 」起頭):讀整個 repo,紅不一定是這一包弄的 */
 export const isWholeRepoLine = (unit) => String(unit.part ?? '').startsWith('全庫行 ')
 
-/** 這一包的失敗行裡、基底那一趟沒有的(數字當同一個:筆數與行號會跟著別處的改動動;暫存路徑拿掉) */
+/**
+ * 這一包的失敗行裡、基底那一趟沒有的。數字當同一個(筆數與行號會跟著別處的改動動;暫存路徑拿掉),兩個例外:
+ * 待辦編號(BL-700)是身分不是數量,照原號比;同形狀的行比數量(基底一處、這一包兩處 → 多一處)。
+ * 一模一樣的行先配對,留下來的才是真的新的那一行。
+ * 失敗行底下縮排的明細也算:很多閘只有標題帶 ✗,逐筆違規是縮排、不帶記號(owner-claims、code-quality-audit),只比標題就看不到多出的那一筆。
+ */
 export function addedFailureLines(headLog, baseLog) {
-  const lines = (log) => String(log).split('\n').filter(isFailureLine).map((line) => plainLine(line).trim())
-  const shape = (line) => line.replace(/(?:\/[^\s/:]+)+\/(?=(?:scripts|packages|governance|infra|apps|template|\.github)\/)/g, '').replace(/\d+/g, '#')
-  const known = new Set(lines(baseLog).map(shape))
-  return lines(headLog).filter((line) => !known.has(shape(line)))
+  const indent = (line) => line.length - line.trimStart().length
+  const lines = (log) => {
+    const out = []
+    let head = -1
+    for (const raw of String(log).split('\n')) {
+      const line = plainLine(raw)
+      if (isFailureLine(raw)) {
+        if (head < 0 || indent(line) <= head) head = indent(line)
+        out.push(line.trim())
+      } else if (head >= 0 && line.trim() && indent(line) > head) out.push(line.trim())
+      else head = -1
+    }
+    return out
+  }
+  const shape = (line) => line.replace(/(?:\/[^\s/:]+)+\/(?=(?:scripts|packages|governance|infra|apps|template|\.github)\/)/g, '').replace(/(?<!BL-\d*)\d+/g, '#')
+  const unmatched = (head, base, key) => {
+    const left = new Map()
+    for (const line of base) left.set(key(line), [...(left.get(key(line)) ?? []), line])
+    const rest = head.filter((line) => !left.get(key(line))?.pop())
+    return { head: rest, base: [...left.values()].flat() }
+  }
+  const exact = unmatched(lines(headLog), lines(baseLog), (line) => line)
+  return unmatched(exact.head, exact.base, shape).head
 }
 
 /** 基底 worktree 的 node_modules:第三方連回這一份,workspace 自己的套件連到基底那一份(否則量的是這一包改過的套件) */

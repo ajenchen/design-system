@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到降級為值自己帶的資料或純名字 string(initials fallback),不報錯(`people-picker-helpers.ts#indexPeople`)。選單選項即時跟隨 props 重渲。」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。閘:`scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 原始碼段。」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。」
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
  *         (people-picker.spec.md §C「互動」列、§E「互動」列;BL-098。user 2026-11-30 逐字:「為何這個 people picker 明明只有顯示一個人，
@@ -24,7 +27,12 @@
  *   --selftest: 判定表(純函式,不開瀏覽器):正確形狀必綠;修前形狀(有移除鈕 / × 位置是按鈕 / 像素不同 / 頭像位置不同)各自必紅;
  *         缺量測、儀器對照沒看到 × 必判儀器失效;對照組判定(controlRedEnough)缺任何一族必判沒紅。
  * 用法:node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs [--static=<storybook-static dir>] [--selftest]
+ *   原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置;`--source` 只跑這段):
+ *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
+ *         (people-picker.spec.md「邊界案例」)。--selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
+import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
@@ -247,9 +255,109 @@ async function measure() {
   } finally { await browser.close(); await server.stop() }
 }
 
+// ── 原始碼段:同名的人選到誰就是誰、頭像堆疊放得下幾顆(people-picker.spec.md「邊界案例」)──────────────
+const SOURCE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+
+const w = window as any
+const person = (id: string, name: string) => ({ id, name })
+const SAME = [person('p-01', 'Alice Chen'), person('p-02', 'Alice Chen'), person('p-03', 'Bob Lin')]
+const TEAM = ['Alice Chen', 'Bob Lin', 'Charlie Wu', 'Diana Hsu', 'Evan Lee', 'Fiona Ho', 'George Su', 'Helen Yu'].map((n, i) => person('t-0' + i, n))
+function Picker({ initial, people, ...rest }: any) {
+  const [value, setValue] = React.useState(initial)
+  return <PeoplePicker aria-label="負責人" people={people} value={value} onChange={(next: any) => { w.__emitted.push(next.map((p: any) => (typeof p === 'string' ? p : p.id))); setValue(rest.multiple ? next : next[0] ?? null) }} {...rest} />
+}
+const box = (style: React.CSSProperties, node: React.ReactNode) => <div style={{ boxSizing: 'border-box', ...style }} data-t="box">{node}</div>
+const stack = (props: any = {}) => <Picker multiple people={TEAM} initial={TEAM} {...props} />
+const CASES: Record<string, () => React.ReactNode> = {
+  'same-single': () => <Picker people={SAME} initial={null} />,
+  'same-stack': () => <Picker multiple people={SAME} initial={[]} />,
+  'same-pill': () => <Picker multiple multiDisplay="pill" people={SAME} initial={[]} />,
+  'plain-names': () => <Picker multiple people={['Alice Chen', 'Bob Lin']} initial={[]} />,
+  'padded-edit': () => box({ width: 200, padding: 24 }, stack()),
+  'padded-readonly': () => box({ width: 200, padding: 24 }, stack({ mode: 'readonly' })),
+  'labelled-row': () => box({ width: 260, display: 'flex', gap: 8 }, <><span style={{ width: 100, flex: 'none' }}>負責人</span>{stack()}</>),
+  'fixed-width': () => box({ width: 600 }, stack({ width: 160 })),
+  'hug-padded': () => box({ width: 200, padding: 24 }, stack({ width: 'hug' })),
+  'hug-roomy': () => box({ width: 600 }, stack({ width: 'hug' })),
+  'fill-roomy': () => box({ width: 600 }, stack()),
+}
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; w.__emitted = []; root.render(<TooltipProvider key={w.__n}><div data-case={id} style={{ width: 600, padding: 20 }}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+
+/** 開選單、點第 n 個選項,回傳產品收到的 id 與打勾的列數 */
+const pickNth = async (page, d, n) => {
+  await page.locator('[data-case] [data-field-mode] [role="combobox"], [data-case] [role="combobox"]').first().click()
+  await page.waitForSelector('[role="option"]', { timeout: 5000 }).catch(() => { throw new InstrumentError('人員選單沒有打開') })
+  await d.settle()
+  const options = page.locator('[role="option"]')
+  await options.nth(n).click(); await d.settle()
+  if (!await page.locator('[role="option"]').count()) { await page.locator('[data-case] [role="combobox"]').first().click(); await page.waitForSelector('[role="option"]'); await d.settle() }
+  return page.evaluate(() => ({ emitted: window.__emitted.at(-1) ?? [], checked: [...document.querySelectorAll('[role="option"]')].map((o, i) => (o.getAttribute('aria-selected') === 'true' ? i : -1)).filter((i) => i >= 0) }))
+}
+const sameNameRow = (id, what) => ({ id, group: 'same-name', show: id, what, run: async ({ page, d }) => {
+  const r = await pickNth(page, d, 1)
+  return [r.emitted.length === 1 && r.emitted[0] === 'p-02' && r.checked.length === 1 && r.checked[0] === 1, `產品收到 ${JSON.stringify(r.emitted)}、打勾的列 ${JSON.stringify(r.checked)}`]
+} })
+/** 看得見的頭像數、「+N」、最右緣有沒有超出外框 */
+const stackState = (page) => page.evaluate(() => {
+  const wrapper = document.querySelector('[data-case] [data-field-mode]')
+  const visible = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+  const avatars = [...wrapper.querySelectorAll('[data-avatar-size]')].filter(visible)
+  const plus = [...wrapper.querySelectorAll('*')].find((e) => !e.children.length && /^\+\d+$/.test(e.textContent.trim()) && visible(e))
+  const right = Math.max(...[...avatars, ...(plus ? [plus] : [])].map((e) => e.getBoundingClientRect().right))
+  const cs = getComputedStyle(wrapper), wr = wrapper.getBoundingClientRect()
+  const box = document.querySelector('[data-t="box"]'), bs = getComputedStyle(box)
+  return { shown: avatars.length, plus: plus?.textContent.trim() ?? '', over: Math.round((right - (wr.right - parseFloat(cs.paddingRight))) * 10) / 10,
+    wrapperOver: Math.round((wr.right - (box.getBoundingClientRect().right - parseFloat(bs.paddingRight))) * 10) / 10 }
+})
+const fitRow = (id, what, control = false) => ({ id, group: 'fit', show: id, what, control, run: async ({ page }) => {
+  const s = await stackState(page)
+  return [s.plus !== '' && s.shown >= 1 && s.shown + Number(s.plus.slice(1)) === 8 && s.over <= 0.5 && s.wrapperOver <= 0.5, `${s.shown} 顆 + 「${s.plus}」,右緣超出內容區 ${s.over}px、外框超出容器 ${s.wrapperOver}px`]
+} })
+const allRow = (id, what) => ({ id, group: 'fit', show: id, what, control: true, run: async ({ page }) => {
+  const s = await stackState(page); return [s.shown === 8 && s.plus === '' && s.over <= 0.5, `${s.shown} 顆、「${s.plus}」`]
+} })
+
+const SOURCE_ROWS = [
+  sameNameRow('same-single', '單選:點第二位同名的人 → 產品收到第二位、只有那一列打勾'),
+  sameNameRow('same-stack', '多選(頭像堆疊):同上'),
+  sameNameRow('same-pill', '多選(標籤):同上'),
+  { id: 'plain-names', group: 'same-name', show: 'plain-names', control: true, what: '對照:名單是純字串時照名字選', run: async ({ page, d }) => {
+    const r = await pickNth(page, d, 1); return [r.emitted.length === 1 && r.emitted[0] === 'Bob Lin' && r.checked.length === 1, `產品收到 ${JSON.stringify(r.emitted)}`]
+  } },
+  fitRow('padded-edit', '填滿寬、容器有 24 內距(編輯):「+N」在欄位內'),
+  fitRow('padded-readonly', '填滿寬、容器有 24 內距(唯讀):同上'),
+  fitRow('labelled-row', '同排有 100 寬的標籤:同上'),
+  fitRow('fixed-width', '固定寬 160、容器 600:同上'),
+  fitRow('hug-padded', '依內容寬、容器有 24 內距:外框不超出容器'),
+  allRow('hug-roomy', '對照:依內容寬、容器夠寬 → 8 顆全出'),
+  allRow('fill-roomy', '對照:填滿寬、容器夠寬 → 8 顆全出'),
+]
+const HELPERS = 'components/PeoplePicker/people-picker-helpers.ts'
+const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
+const byContainerWidth = (s) => replaceOnce(s, /containerRoomPx\(container, wrapper\) - cache/, 'container.clientWidth - cache')
+const SOURCE_MUTANTS = [
+  { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
+    apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
+  { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
+    apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
+  { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
+]
+const runSource = (selftestMode) => runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: selftestMode })
+
 const isMain = isDirectRun(import.meta.url)
 if (isMain) {
-  if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
+  const selftestMode = process.argv.includes('--selftest')
+  const sourceOnly = process.argv.includes('--source') // 只跑原始碼段(不需要 storybook 建置)
+  const tableOk = !selftestMode || sourceOnly || selftest()
+  const sourceExit = await runSource(selftestMode)
+  if (selftestMode || sourceOnly || sourceExit) process.exit(tableOk && !sourceExit ? 0 : 1)
   try {
     const m = await measure()
     if (m === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定

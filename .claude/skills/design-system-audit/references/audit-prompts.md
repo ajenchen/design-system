@@ -62,7 +62,7 @@ Every dimension header below has three lines:
 ## 1. cva defaultVariants 三方漂移
 
 **Type**: Absolute
-**Canonical source**: component .tsx `cva(...)` is the source of truth; spec.md prop table + anatomy SIZE_SPECS must mirror exactly
+**Canonical source**: for mechanical size / variant values, component .tsx `cva(...)` is the source of truth (behaviour and meaning stay with spec.md); spec.md prop table + anatomy SIZE_SPECS must mirror exactly
 **Rationale home**: N/A — three-way drift is always a bug (SegmentedControl precedent)
 
 ```

@@ -36,6 +36,7 @@ import {
   type PanelDisplay,
   type PanelWidthRange,
 } from "@/design-system/components/AppShell/app-shell-context"
+import { isBehindModal } from "@/design-system/components/AppShell/modal-background"
 import {
   Tooltip,
   TooltipContent,
@@ -328,12 +329,12 @@ const SidebarProvider = React.forwardRef<
           // (4b) 沒有任何 <Sidebar> 登記:Provider 只給頁內子頁選單的列 context(sidebar.spec.md「路徑 A」程式給法;BL-002),沒有側欄可切 ——
           //      同 (4) 不攔。修前照攔照寫 cookie:頁內子頁選單放在 modal 對話框裡,在裡面按 ⌘B 會寫掉 app 側欄的收合紀錄(C13 同族)。
           if (collapsibleRef.current === null) return
-          // (5) 被 modal 浮層藏在背景:Dialog / Sheet(modal)開著時,浮層以外整頁被 Radix 標成 aria-hidden(並存面是 inert),
+          // (5) 被 modal 浮層擋在背景(判斷與 AppShell ⌘. 共用,../AppShell/modal-background.ts):
           //     使用者在浮層裡按的 ⌘B 不是要切背景頁的側欄。修前頁面的 Provider 比浮層裡的先註冊監聽,在對話框裡按 ⌘B
           //     切到背景頁側欄、寫了 cookie(2026-11-26 產品 canary 回報 C13)。例外:浮層就是本 Provider 自己的 Menu 浮層
           //     (id = menuId)—— 在 Menu 浮層裡按 ⌘B 收回它是既有行為(app-shell.spec.md「版面規則」§9)。
           if (
-            wrapperRef.current?.closest('[aria-hidden="true"], [inert]') &&
+            isBehindModal(wrapperRef.current) &&
             !(target instanceof Element && target.closest(`[id="${menuId}"]`))
           ) {
             return

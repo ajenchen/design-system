@@ -222,6 +222,7 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 - Tab — focus
 - 字母鍵 — 輸入
 - 一般文字編輯鍵(方向鍵 / Backspace / Delete / 全選)由瀏覽器原生提供
+- `endAction` 按下後那顆消失(例:有值才顯示的「清除搜尋」)— 焦點回輸入框,不掉到 `body`(`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」;實作 `../Field/field-end-actions.tsx`)。按鈕還在(含只換名字的「顯示密碼 ↔ 隱藏密碼」)、或使用端已把焦點移走就不動
 
 **Focus**:原生 input outline 已關閉（`outline-none`）；focus 視覺提示由 Field wrapper 的 `focus-within:!border-primary` 提供。
 

@@ -125,7 +125,7 @@ export const Primitives: Story = {
         {/* @layout-space-magic-ok: primitive 色階表同質列距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
         <div className="space-y-1">
           {/* @layout-space-magic-ok: 色階表表頭列幾何 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-          <div className="grid pb-2 border-b border-border mb-2" style={{ gridTemplateColumns: '160px repeat(9, 1fr)' }}>
+          <div className="grid pb-2 border-b border-border mb-2" style={{ gridTemplateColumns: '192px repeat(9, 1fr)' }}>
             <span className="text-caption text-fg-muted">色相</span>
             {[1,2,3,4,5,6,7,8,9].map(n => (
               <span key={n} className="text-caption text-fg-muted text-center">{n}</span>
@@ -135,7 +135,7 @@ export const Primitives: Story = {
             const semantic = SEMANTIC_MAP[name]
             return (
               // @layout-space-magic-ok: 色階表同質列(欄距 / 列內距) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
-              <div key={name} className="grid items-center gap-x-1 py-0.5" style={{ gridTemplateColumns: '160px repeat(9, 1fr)' }}>
+              <div key={name} className="grid items-center gap-x-1 py-0.5" style={{ gridTemplateColumns: '192px repeat(9, 1fr)' }}>
                 {/* @layout-space-magic-ok: 色階名 ↔ 「→ 語義 token」行內註記 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
                 <div className="flex items-center gap-1.5 truncate">
                   <span className="text-caption text-fg-muted">{name}</span>

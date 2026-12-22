@@ -11,7 +11,7 @@
 // dist-tag 或 SessionStart install 取代 lock/PR 邊界。
 //
 // 四桶處理(per classification SSOT):
-//   SHIP_AS_IS     → verbatim copy
+//   SHIP_AS_IS     → 照抄(只有訊息裡的 DS repo 路徑改指已安裝的套件,見 rewriteForkHookMessagePaths)
 //   SHIP_REWRITTEN → override 檔優先(scripts/fork-hook-overrides/<name>),否則套 path transform
 //   REPLACE        → 用 override(scripts/fork-hook-overrides/<replaceWith>)
 //   DROP           → 不生成、不註冊
@@ -767,6 +767,21 @@ function applyTransform(content) {
     .replace(/packages\/design-system\/src/g, 'node_modules/@qijenchen/design-system/src')
     .replace(/\.\.\/\.\.\/packages\/design-system\/src/g, 'node_modules/@qijenchen/design-system/src')
 }
+
+/**
+ * 出貨 hook 印給使用端看的檔案路徑:`packages/design-system/…` 在產品 repo 不存在,改指已安裝的套件(所有 bucket 都套)。
+ * 只動訊息裡的路徑 —— 整行註解不動(產品端看不到),前面接著引號 / 斜線 / 變數的是程式在比對或組路徑,也不動。
+ * 指到套件沒出貨的檔 → 丟錯擋建置(BL-562 同一條「使用端讀得到」,延伸到 hook 訊息)。
+ */
+const HOOK_MESSAGE_PATH = /(?<![\w./"'$@*-])packages\/design-system\/([\w./-]+\.(?:md|json|tsx|ts|css))(?![\w*])/g
+export function rewriteForkHookMessagePaths(content, { file = 'hook', ships = designSystemShips } = {}) {
+  return content.split('\n').map((line, index) => (/^\s*#/.test(line) ? line : line.replace(HOOK_MESSAGE_PATH, (_, path) => {
+    if (!ships(path)) throw new Error(`${file}:${index + 1} 訊息指到 packages/design-system/${path},套件沒有出貨這個檔 —— 使用端讀不到`)
+    return `node_modules/@qijenchen/design-system/${path}`
+  }))).join('\n')
+}
+const designSystemShips = (path) => packageFilesShip(JSON.parse(readFileSync(DS_PACKAGE_PATH, 'utf8')).files || [], path)
+  && existsSync(join(ROOT, 'packages/design-system', path))
 
 // fork skill 自動加註(2026-06-18 beta.74 adversarial-audit 補):fork-shipped skill 若引用 DS-author 機械工具
 // (`scripts/*.mjs` 或非 fork-template 的 `npm run <audit>`),fork 套件未隨附那些 executor(Claude Code 不掃
@@ -1599,6 +1614,7 @@ export function buildCorpus({
     // 在 fork 永不命中 → 顯示絕對路徑。改 `$GOVERNANCE_PROJECT_DIR`(provider-neutral,strip 出 repo-relative)。
     // 純 display(soft warn message),不動 exit code / BLOCKER 邏輯。
     content = content.replace(/#\*\/my-project\//g, '#"$$GOVERNANCE_PROJECT_DIR"/')
+    content = rewriteForkHookMessagePaths(content, { file: sourceHook })
     const outPath = join(outDir, 'hooks', outName)
     writeFileSync(outPath, content)
     const sha = createHash('sha256').update(content).digest('hex')

@@ -16,6 +16,7 @@ import { PersonDisplay, MultiPersonDisplay, PersonAvatarTag, buildPersonProfileC
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
+  stackObserveTarget,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -34,7 +35,8 @@ const Combobox = ComboboxPublic as WithFieldVariantInternal<typeof ComboboxPubli
 import {
   getPeoplePickerTagWrapperClass,
   personToSelectOption,
-  findPerson,
+  indexPeople,
+  isSamePerson,
 } from './people-picker-helpers'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -236,29 +238,37 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const personKey = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
   const findKnownPerson = useKnownOptions([people, suggestions], personKey)
   const directory = React.useMemo(() => {
+    if (resolvedMode !== 'edit') return indexPeople([]) // 只有編輯態要對照名單,檢視 / 唯讀直接畫值
     const base = suggestions?.length ? [...people, ...suggestions] : people
-    // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉)從「看過的人」補回,名稱與頭像才不會退成純字串
-    const names = (Array.isArray(value) ? value : value ? [value] : []).map(personKey)
-    const missing = names.map((n) => (base.some((p) => personKey(p) === n) ? undefined : findKnownPerson(n))).filter((p): p is PersonValue => !!p)
-    return missing.length ? [...base, ...missing] : base
-  }, [people, suggestions, value, findKnownPerson])
+    // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉)從「看過的人」補回,名稱與頭像才不會退成純字串;
+    // 記得的是另一位同名的人時用值自己帶的資料
+    const missing = (Array.isArray(value) ? value : value ? [value] : [])
+      .filter((v) => !base.some((p) => isSamePerson(p, v)))
+      .map((v) => {
+        const known = findKnownPerson(personKey(v))
+        return known && isSamePerson(known, v) ? known : resolvePerson(v).id ? v : undefined
+      })
+      .filter((p): p is PersonValue => !!p)
+    return indexPeople(base, missing)
+  }, [resolvedMode, people, suggestions, value, findKnownPerson])
+  const toOption = (p: PersonValue) => personToSelectOption(p, directory.keyOf(p))
 
   // 2026-07-05 D3 P0 修:以下派生 + 4 hooks 原宣告在 view/readonly/single/pill 四個 early return
   // 之後 — 同一 mounted instance 的 resolvedMode 於 edit↔view/disabled 切換(<Field mode>/<Field
   // disabled> cascade 正是 runtime 翻轉機制)時 hook 數 7→11 變動 → React #310 crash(與 Combobox
   // beta.76 / LinkInput 2026-07-04 同家族)。全部 hoist 到任何 early return 之前(對齊 select.tsx
   // 「所有 hooks 必在 early return 前 call」canonical);effect 加 mode/stack guard,邏輯不變。
-  const selectedNames: string[] = !value
+  const selectedKeys: string[] = !value
     ? []
     : Array.isArray(value)
-      ? value.map(v => resolvePerson(v).name)
-      : [resolvePerson(value).name]
+      ? value.map(directory.keyOfValue)
+      : [directory.keyOfValue(value)]
 
   // SSOT visible count compute via formula primitive + ResizeObserver(multi stack mode 專用)
   const stackContainerRef = React.useRef<HTMLDivElement | null>(null)
   const [stackVisibleCount, setStackVisibleCount] = React.useState<number | undefined>(undefined)
   React.useLayoutEffect(() => {
-    if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedNames.length <= 1) {
+    if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedKeys.length <= 1) {
       setStackVisibleCount(undefined); return
     }
     const root = stackContainerRef.current
@@ -301,7 +311,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       const available = slotW - (mirror ? layoutBorderBox(mirror).width : 0)
       const visible = getAvatarStackVisibleCount({
         availablePx: available,
-        total: selectedNames.length,
+        total: selectedKeys.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
       setStackVisibleCount(visible)
@@ -309,11 +319,13 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     calc()
     const ro = new ResizeObserver(calc)
     ro.observe(root)
+    // 依內容寬時外框跟著內容縮,容器變寬它收不到 → 另外看容器
+    ro.observe(stackObserveTarget(root))
     // 欄位內搜尋框的量尺:打字變寬就重算(外框尺寸不變,只觀察外框收不到)
     const mirror = findInlineSearchMirror(root)
     if (mirror) ro.observe(mirror)
     return () => ro.disconnect()
-  }, [resolvedMode, isMulti, multiDisplay, selectedNames.length, size, searchIn])
+  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
 
@@ -406,13 +418,13 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   }
 
   // ── edit mode ─────────────────────────────────────────────────────────────
-  // (selectedNames 派生已 hoist 至檔上方 hooks 區,見 D3 P0 修註解)
+  // (selectedKeys 派生已 hoist 至檔上方 hooks 區,見 D3 P0 修註解)
 
   // ── single mode → wraps Select ────────────────────────────────────────────
   if (!isMulti) {
     // clearable X 清空時 Select emit onChange('') — 空字串必映射為空陣列,
     // 不可進 findPerson(fallback 會回 '' 字串 = 假人員)。清除後回 placeholder 態(select.spec.md「Clearable」)。
-    const handleSingleChange = (name: string) => onChange?.(name ? [findPerson(directory, name)] : [])
+    const handleSingleChange = (key: string) => onChange?.(key ? [directory.personOf(key)] : [])
     return (
       <Select
         ref={ref as React.Ref<HTMLDivElement>}
@@ -421,8 +433,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         width={width}
         size={size}
         variant={resolvedVariant}
-        options={people.map(personToSelectOption)}
-        value={selectedNames[0] ?? null}
+        options={people.map(toOption)}
+        value={selectedKeys[0] ?? null}
         onChange={handleSingleChange}
         searchable
         clearable={clearable}
@@ -439,14 +451,14 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         optionsLoading={optionsLoading}
         filterOption={filterOption}
         onSearchChange={onSearchChange}
-        suggestions={suggestions?.map(personToSelectOption)}
+        suggestions={suggestions?.map(toOption)}
         suggestionsLabel={suggestionsLabel}
         searchHintText={searchHintText}
         defaultOpen={defaultOpen}
         onOpenChange={onOpenChange}
         className={className}
         aria-label={ariaLabel}
-        selectedItemRenderer={(opt) => <PersonDisplay value={findPerson(directory, opt.value)} size={size} />}
+        selectedItemRenderer={(opt) => <PersonDisplay value={directory.personOf(opt.value)} size={size} />}
         // **codex P2 forward**:Select 原生屬性走 allowlist(`Pick<SelectHTMLAttributes>`,
         // 2026-07-14 API 策展 D,見 select.tsx SelectProps docblock),event handler element
         // 型別跟 PeoplePicker `HTMLAttributes<HTMLDivElement>` 不一致(`onCopy` / `onChange` 等)。
@@ -461,7 +473,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   // ── multi 'pill' → wraps Combobox ────
   if (multiDisplay === 'pill') {
     const handleMultiChange = (next: string[]) => {
-      onChange?.(next.map(name => findPerson(directory, name)))
+      onChange?.(next.map(directory.personOf))
     }
     return (
       <Combobox
@@ -469,15 +481,15 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         optionsLoading={optionsLoading}
         filterOption={filterOption}
         onSearchChange={onSearchChange}
-        suggestions={suggestions?.map(personToSelectOption)}
+        suggestions={suggestions?.map(toOption)}
         suggestionsLabel={suggestionsLabel}
         searchHintText={searchHintText}
         width={width}
         ref={ref as React.Ref<HTMLDivElement>}
         size={size}
         variant={resolvedVariant}
-        options={people.map(personToSelectOption)}
-        value={selectedNames}
+        options={people.map(toOption)}
+        value={selectedKeys}
         onChange={handleMultiChange}
         searchable
         // 2026-07-14 deep-audit fix:searchIn 補 forward(原漏傳 → pill 模式永遠 Combobox default 'menu',
@@ -505,7 +517,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         // **Tag SSOT canonical**:用 `avatar` prop(不塞 children),Tag 內部統一
         // wrap 進 16×16 圓形 mask container(per Tag tsx line 175)。
         tagRenderer={(item, onRemove) => {
-          const p = resolvePerson(findPerson(directory, item.value))
+          const p = resolvePerson(directory.personOf(item.value))
           return (
             <Tag
               key={item.value}
@@ -536,13 +548,13 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   // measurement。`MultiPersonDisplay`(view path)同 primitive,view + edit 結果一致。
   // 對齊 user 要求的 SSOT:同 cell width 同 overflow 判斷 + codex Q3 consensus shared primitive。
   const handleMultiChange = (next: string[]) => {
-    onChange?.(next.map(name => findPerson(directory, name)))
+    onChange?.(next.map(directory.personOf))
   }
   // ── edit mode ─────────────────────────────────────────────────────────────
-  // (selectedNames 派生已 hoist 至檔上方 hooks 區,見 D3 P0 修註解)
+  // (selectedKeys 派生已 hoist 至檔上方 hooks 區,見 D3 P0 修註解)
   // 多人只選 1 位 = 頭像 + 名字(spec.md §C);欄位內搜尋框開著時名字讓位。「這一格是頭像 + 名字」只判一次,
   // 下方 tagRenderer(畫不畫名字)與 Combobox `yieldedTagText`(讓位後留下名字的寬)用同一個判斷式 —— 兩件事不會各說各話
-  const soleName = selectedNames.length === 1 ? resolvePerson(findPerson(directory, selectedNames[0])).name : undefined
+  const soleName = selectedKeys.length === 1 ? resolvePerson(directory.personOf(selectedKeys[0])).name : undefined
 
   return (
     <Combobox
@@ -550,15 +562,15 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       optionsLoading={optionsLoading}
       filterOption={filterOption}
       onSearchChange={onSearchChange}
-      suggestions={suggestions?.map(personToSelectOption)}
+      suggestions={suggestions?.map(toOption)}
       suggestionsLabel={suggestionsLabel}
       searchHintText={searchHintText}
       width={width}
       ref={mergedStackRef}
       size={size}
       variant={resolvedVariant}
-      options={people.map(personToSelectOption)}
-      value={selectedNames}
+      options={people.map(toOption)}
+      value={selectedKeys}
       onChange={handleMultiChange}
       searchable
       searchIn={searchIn}
@@ -595,7 +607,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 修法:length=1 wrapper 改 `flex-1 min-w-0 overflow-hidden` 提供 width constraint 給 PersonDisplay。
       // SSOT helper `getPeoplePickerTagWrapperClass(count)` 集中,future 改 wrapper 行為改一處。
       // 搜尋框在欄位內時,多人 1 位那一格只拿自己要的寬(不跟搜尋框那一格平分空間;helper 註解)
-      tagWrapperClassName={getPeoplePickerTagWrapperClass(selectedNames.length, searchIn === 'trigger')}
+      tagWrapperClassName={getPeoplePickerTagWrapperClass(selectedKeys.length, searchIn === 'trigger')}
       // 名字讓位之後留下它的寬(搜尋框那一格的量尺;依內容寬的欄位打開前後欄寬不變 —— spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4)
       yieldedTagText={soleName}
       // 2026-05-16 真 root cause fix:overflow chip wrapper 套同 `-ml-0.5` 讓 chip 物理上
@@ -619,7 +631,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 移除走 Combobox 給的 onRemove(與欄位上的頭像同一條:焦點接力 → onChange;2026-09-30 前這裡自己呼叫 onChange,
       // 跳過焦點接力,焦點在被移除的 × 上時掉到 body —— 實測)
       renderHiddenTag={(item, onRemove) => {
-        const p = resolvePerson(findPerson(directory, item.value))
+        const p = resolvePerson(directory.personOf(item.value))
         return (
           <Tag
             key={item.value}
@@ -642,9 +654,9 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // any-allow: rest 含 `onChange: FormEventHandler` 跟 Combobox onChange signature 衝突 — DOM runtime spread 安全(per codex P2 forward)
       {...(rest as any)}
       tagRenderer={(item, onRemove, state) => {
-        const p = resolvePerson(findPerson(directory, item.value))
+        const p = resolvePerson(directory.personOf(item.value))
         // 2026-05-12 Q2 fix(user 拍板:multi 只選 1 人時 trigger = avatar + name,跟 single mode 同):
-        // selectedNames.length === 1 → PersonDisplay(avatar + name)代替 PersonAvatarTag(avatar only)。
+        // selectedKeys.length === 1 → PersonDisplay(avatar + name)代替 PersonAvatarTag(avatar only)。
         // SSOT 對齊 PeoplePicker single mode line 201 selectedItemRenderer。多選 1 人時視覺等同單選,
         // 只在 length > 1 才走 stack(各 avatar 純 chip)。
         // 欄位內搜尋框開著(state.searchActive)時名字讓位給插入點、頭像留著(spec.md §C open + inline-search 列)——

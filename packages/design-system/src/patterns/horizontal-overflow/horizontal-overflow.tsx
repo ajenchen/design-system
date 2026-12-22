@@ -3,6 +3,7 @@
  * end-user app 直接 import 無 functioning UI;由 Tabs / ChipGroup 等 DS 元件 wrap 消費 hook + helper components。
  */
 import * as React from 'react'
+import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -130,7 +131,7 @@ export function buildFadeMask({
 
 /**
  * Scroll by page helper。接收 scrollRef 回傳一個 `scrollByPage(direction)` 函式,
- * 呼叫後以 smooth 動畫橫向滑動 `clientWidth × SCROLL_PAGE_RATIO`。
+ * 呼叫後以 smooth 動畫(減少動態時直接到位)橫向滑動 `clientWidth × SCROLL_PAGE_RATIO`。
  *
  * 使用 useCallback 並以 scrollRef 為 dependency,確保消費者可以安全把回傳函式
  * 傳給 `<OverflowScrollArrow onClick>`。
@@ -149,7 +150,7 @@ export function useScrollByPage<T extends HTMLElement>(
       el.dispatchEvent(new Event(OVERFLOW_USER_SCROLL_EVENT))
       el.scrollBy({
         left: el.clientWidth * SCROLL_PAGE_RATIO * (direction === 'left' ? -1 : 1),
-        behavior: 'smooth',
+        behavior: smoothUnlessReduced(),
       })
     },
     [scrollRef],
@@ -261,9 +262,8 @@ export function useRevealSelected<T extends HTMLElement>(
         scrollWidth: scroller.scrollWidth,
         obstruction: resolveOverflowReservePx(scroller, reserveArrowWidth) + FADE_WIDTH,
       })
-      const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
       // 一律呼叫(即使已在目標):同時取消進行中的 smooth 捲動,免得它把畫面帶到舊目標
-      scroller.scrollTo({ left, behavior: animate && !reduce ? 'smooth' : 'auto' })
+      scroller.scrollTo({ left, behavior: animate ? smoothUnlessReduced() : 'auto' })
     }
     const markUserScroll = () => { userScrolledSinceReveal = true }
     // 在捲軸 / 容器空白處按下(拖捲軸);按在項目上是點選,由選中狀態那條處理

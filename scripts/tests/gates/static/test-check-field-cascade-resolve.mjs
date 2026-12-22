@@ -20,7 +20,8 @@
 //         region:boundaryProbe;(6) dialog.tsx 拿掉內容根的 <FieldSurfaceSizeBoundary>,閘必須 exit 1 且指名 Dialog/dialog.tsx;
 //         (7) 2026-12-20:chrome-header.tsx 的 HeaderSizeRegion 只回 children,閘必須 exit 1 且指名 header:surfaceProbe;
 //         (8) hover-card.tsx 內容根不再給區域,閘必須 exit 1 且指名 HoverCard/hover-card.tsx;
-//         (9) BL-413:checkbox.tsx 的唯讀改回「readOnly || 解析結果」,閘必須 exit 1 且指名 Checkbox:fieldDisabledReadOnly
+//         (9) BL-413:checkbox.tsx 的唯讀改回「readOnly || 解析結果」,閘必須 exit 1 且指名 Checkbox:fieldDisabledReadOnly;
+//         (10) 2026-12-22:FileUpload 改回只看自己的 disabled / 觸發元件不接 Field,閘必須 exit 1 且指名 FileUpload 那幾格
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
@@ -107,6 +108,9 @@ if (run() !== 0) { console.error('✗ Slider 突變還原後應 PASS'); process.
 const sizeMutants = [
   // BL-413:布林控件的唯讀不看解析結果 → 停用的 Field 裡寫 readOnly 又畫成唯讀
   { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly'", replace: "const effectiveReadOnly = readOnly || resolvedMode === 'readonly'", named: 'Checkbox:fieldDisabledReadOnly', what: 'Checkbox 唯讀不看解析順序' },
+  // FileUpload 只看自己的 disabled / 觸發元件不接 Field 的 id 與名稱
+  { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const disabled = useResolvedFieldDisabled(disabledProp)', replace: 'const disabled = disabledProp ?? false', named: 'FileUpload:dropzone:fieldDisabled: 期望 disabled', what: 'FileUpload 不跟 Field 停用' },
+  { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const fieldTriggerProps = fieldCtx ? {', replace: 'const fieldTriggerProps = false && fieldCtx ? {', named: 'FileUpload:button:fieldDefault: 觸發元件沒接到 Field 的', what: 'FileUpload 觸發元件不接 Field 的 id / 名稱' },
   { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind === 'region') value = value.outer", replace: '', named: 'region:boundaryProbe', what: 'FieldSurfaceSizeBoundary 不跳過區域' },
   { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
   // 2026-12-20(BL-689 / BL-688):標頭不再給區域 → 判定表的標頭格紅;HoverCard 內容根不再是區域 → 區域處數紅

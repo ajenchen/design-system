@@ -305,8 +305,8 @@ Or use startIcon prop(自動 layout,不 wrap):
 Bypass(只在本機寫入當下有效,CI 重播不認):GOVERNANCE_BYPASS_SIDEBAR_MENU_BUTTON_WRAP=1 env var(audit-logged)。
 
 Citation:
-  - packages/design-system/src/components/Sidebar/sidebar.tsx#SidebarMenuButton(asChild docblock)
-  - packages/design-system/src/components/Sidebar/sidebar.stories.tsx UserFooter(canonical;帳號選單觸發行)
+  - node_modules/@qijenchen/design-system/src/components/Sidebar/sidebar.tsx#SidebarMenuButton(asChild docblock)
+  - node_modules/@qijenchen/design-system/src/components/Sidebar/sidebar.stories.tsx UserFooter(canonical;帳號選單觸發行)
 EOF
   # 2026-05-31:exit 0 → exit 2(folded-hook-audit:原宣稱 BLOCKER 但 exit 0 = 假 enforcement;
   # SidebarMenuButton implicit-wrap 是 SSOT canonical,verified clean on 現有 sidebar code + 有 env escape)。

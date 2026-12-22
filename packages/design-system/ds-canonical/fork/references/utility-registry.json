@@ -177,6 +177,16 @@
         "id": "phantom-state-suffix",
         "label": "phantom state suffix(silent no-op)",
         "pattern": "(?<![A-Za-z0-9_-])(?:(?:hover|active|focus):)?(?:bg|text|border|ring)-[a-z][a-z-]*-(?:hovered|actived|focussed|pressed)(?![A-Za-z0-9_-])"
+      },
+      {
+        "id": "css-var-shorthand",
+        "label": "css variable without var()(silent no-op; write name-[var(--token)])",
+        "pattern": "(?<![A-Za-z0-9_-])(?:[a-z][a-z0-9-]*)-\\[--[a-z][a-z0-9-]*\\]"
+      },
+      {
+        "id": "layer-above-tooltip",
+        "label": "z-index above the tooltip layer(elevation.spec.md layer table; use isolate + a local z-10)",
+        "pattern": "(?<![A-Za-z0-9_-])z-\\[(?:7[1-9]|[89][0-9]|[0-9]{3,})\\](?![A-Za-z0-9_-])"
       }
     ],
     "warn": [
@@ -392,6 +402,38 @@
         "rationale": "一排 Tag:Tag 與 Tag 之間 4px。帶 gap-1 的元素本身橫排(flex、不是 flex-col),直屬畫出來的東西全部是 Tag(或只包一顆 Tag 的 Tooltip),至少兩顆、或由 .map( 產生;欄位裡的 Tag 區可以另有打字的那一格(typing_cells 裡裝著 <input>)。寫成變數或同檔函式時順著宣告看它真正畫什麼(含 push / unshift / splice 加進去的)。文字、{children}、別的元件、看不出畫什麼的運算式一律照擋。",
         "rationale_path": "packages/design-system/src/components/Tag/tag.spec.md「圓角與間距」; packages/design-system/src/components/DescriptionList/description-list.spec.md「一組 = dd 底下直接裝 Tag 的容器」; packages/design-system/src/components/Combobox/combobox.spec.md「邊界案例」Empty(搜尋框是 Tag 區的最後一格)"
       },
+      "inline_label": {
+        "gap_utilities": [
+          "gap-1",
+          "gap-2"
+        ],
+        "icon_modules": [
+          "lucide-react"
+        ],
+        "glyph_components": [
+          "PresenceDot"
+        ],
+        "dot_size_utilities": [
+          "size-1",
+          "size-1.5",
+          "size-2",
+          "size-2.5",
+          "size-3"
+        ],
+        "text_elements": [
+          "span",
+          "strong",
+          "em",
+          "b",
+          "time",
+          "a",
+          "code",
+          "abbr",
+          "small"
+        ],
+        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點元件或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與 text_elements。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的內容、沒有對齊或直排,一律照擋。",
+        "rationale_path": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(gap-2); packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro / icon / 控件內部"
+      },
       "chain": {
         "seam_utilities": ["gap-2"],
         "remove_button_components": ["Button", "ItemInlineActionButton"],
@@ -485,6 +527,38 @@
           "magic_tokens_exact": ["gap-4"],
           "field_children_min": 2,
           "source": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「規則 5:橫排 Input Gap」非緊密(不同組值並列)gap-4(16,固定不隨 density;證據與 gap-2 那一格同一個判法:帶 gap-4 的元素本身是 fieldset 或 role=group、橫排 flex(flex-wrap 也算),直屬子元素裡至少兩個是欄位或包著欄位;看 JSX 結構、不看行數,field_group_elements / field_group_roles / field_control_elements 同上)"
+        },
+        {
+          "id": "button-row",
+          "utilities": [
+            "flex"
+          ],
+          "utilities_none": [
+            "flex-col"
+          ],
+          "magic_tokens_exact": [
+            "gap-2"
+          ],
+          "direct_children_all": [
+            "Button"
+          ],
+          "direct_children_min": 2,
+          "source": "packages/design-system/src/patterns/action-bar/action-bar.spec.md「搜尋框 / 標題 ↔ 操作群間距」列「操作群內部鈕與鈕仍是 gap-2」、第五節「水平間距」(直屬子元素全是 Button、至少兩顆;混了搜尋框 / 標題 / 別的元件 = 那個縫是 loose,照擋。首選仍是 ButtonGroup / Toolbar,值同為 8)"
+        },
+        {
+          "id": "skeleton-lines",
+          "utilities": [
+            "flex",
+            "flex-col"
+          ],
+          "magic_tokens_exact": [
+            "gap-2"
+          ],
+          "direct_children_all": [
+            "Skeleton"
+          ],
+          "direct_children_min": 1,
+          "source": "packages/design-system/src/components/Skeleton/skeleton.stories.tsx 一段文字骨架(flex flex-col gap-2 直接裝 Skeleton);packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro(占位灰條模仿一段字的行,不是並列的內容塊;直屬子元素全是 Skeleton,混了別的元素照擋)"
         },
         {
           "id": "item-slot-row",

@@ -90,6 +90,11 @@ const BUDGET = SELFTEST
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
   : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET }
 const STORIES = ['design-system-components-datatable-展示--roadmap-all-in-one', 'design-system-components-datatable-展示--virtual-scroll']
+// R6 三項單列操作:單獨一則沒有可操作的對象可以略過(那一則沒有勾選欄 / 沒有可編輯格),但兩則加起來每一項至少要量到一次 ——
+// 對象是用選擇器找的,欄名或屬性一改就全部對不到,那是儀器失效,不是「不適用」。
+const ROW_OPS = [['toggle', '勾一列'], ['edit', '點一格進編輯'], ['commit', '送出一格編輯(最上層、沒有子列的列)']]
+/** 純函式:每則 story 的 rowOp → 一次都沒量到的項目名稱 */
+const unmeasuredRowOps = (list) => ROW_OPS.filter(([key]) => !list.some((op) => op?.[key] != null)).map(([, label]) => label)
 // 開 story 後要求版面連續靜止幾個影格才開始量(新列的掛載副作用鏈 —— Radix ref-state → 格內量測 → 標籤摺疊 —— 是一格一格推進的)
 const SETTLE_FRAMES = 10
 
@@ -372,6 +377,7 @@ try {
   await cdp.send('Performance.enable')
   const metrics = async () => { const { metrics } = await cdp.send('Performance.getMetrics'); const m = Object.fromEntries(metrics.map((x) => [x.name, x.value])); return { script: m.ScriptDuration, layout: m.LayoutCount, style: m.RecalcStyleCount } }
 
+  const rowOps = []
   for (const id of STORIES) {
     try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
@@ -469,7 +475,7 @@ try {
     }, BUDGET.gbcrFine)
     // R6 單列操作只重畫那一列(2026-12-17,BL-011;效能規格六之三「單列操作只重畫那一列」):在可視範圍中段真的用滑鼠勾一列、點一格進編輯,
     // 各數「列元素快取沒命中、真的重算」的次數(data-table.tsx `__dtRowRenderStats.fresh`,每一段算一次)。先量這個再跑下面的全選對照組(那個會改選取)。
-    // 那一則沒有逐列選取框 / 沒有標題可編輯格 = 不適用(印出來);按下去卻 0 = 沒按到(儀器失效,不當成通過)。
+    // 那一則沒有逐列選取框 / 沒有標題可編輯格 = 那一則略過(印出來),兩則都沒有 = 儀器失效(迴圈後面的下限);按下去卻 0 = 沒按到(儀器失效,不當成通過)。
     let rowOp = null
     if (r && !r.crashed) {
       const point = (sel, nth) => page.evaluate(([q, n]) => {
@@ -543,8 +549,10 @@ try {
         + (r.gbcrCallers?.length ? `;最兇呼叫點 ${JSON.stringify(r.gbcrCallers)}`
           : (r.gbcrFine > 0 ? ';⚠️ 有呼叫卻抓不到呼叫點 —— 追蹤本身壞了' : ''))],
     ]
-    for (const [label, v, did] of [['勾一列', rowOp?.toggle, true], ['點一格進編輯', rowOp?.edit, rowOp?.editing], ['送出一格編輯(最上層、沒有子列的列)', rowOp?.commit, rowOp?.committed]]) {
-      if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象,不適用`); continue }
+    rowOps.push(rowOp)
+    for (const [key, label] of ROW_OPS) {
+      const v = rowOp?.[key], did = { toggle: true, edit: rowOp?.editing, commit: rowOp?.committed }[key]
+      if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象(兩則都沒有 = 儀器失效,見下)`); continue }
       if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— ${INSTRUMENT_FAIL_MARKER} 沒按到(儀器失效),不當成通過`); failed++; continue }
       checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`])
     }
@@ -574,6 +582,15 @@ try {
         if (!ctrlOk) { failed++; controlBad++ }
       }
     }
+  }
+  // R6 三項的下限(每一趟都驗)+ 對照組:選擇器全部對不到 → 三項都要被指名;有一則量到就不報
+  {
+    for (const label of unmeasuredRowOps(rowOps)) instrument(STORIES.join('、'), `:R6 ${label}在每一則都找不到可操作的對象 —— 選擇器對不到(欄名或屬性改了),不是「不適用」`)
+    const none = { toggle: null, edit: null, commit: null }
+    const ctrlOk = unmeasuredRowOps([none, none]).length === ROW_OPS.length && unmeasuredRowOps([]).length === ROW_OPS.length
+      && unmeasuredRowOps([none, { toggle: 3, edit: 1, commit: 1 }]).length === 0 && unmeasuredRowOps([{ ...none, toggle: 3 }, { ...none, edit: 0 }]).join() === ROW_OPS[2][1]
+    console.log(`${ctrlOk ? '✓' : '✗'} R6 對照組(選擇器全部對不到):三項都判儀器失效、至少一則量到就不報`)
+    if (!ctrlOk) { failed++; controlBad++ }
   }
   // ── R6 試算表三步(2026-12-18,BL-678 (1)):方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格 ──
   // 每一步量「真的重算的列元素」:上限 = 答案變了的那幾列 × 段數(答案 = 這一列哪幾格在範圍裡、格游標在不在這一列,前後各從畫面讀一次);

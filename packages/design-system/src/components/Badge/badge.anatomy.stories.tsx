@@ -7,7 +7,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Badge } from './badge'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -66,9 +66,9 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:   { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  label: { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  dim:   { text: '#d04040' },
+  pad:   ZONE_COLORS.lime,
+  label: ZONE_COLORS.purple,
+  dim:   ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -92,18 +92,18 @@ export const Overview = {
               <div className="flex flex-col items-center gap-1">
                 <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2">
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>count</span>
+                    style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>count</span>
                 </div>
                 <span className="text-[10px] text-fg-muted font-mono">個位數 → 正圓</span>
               </div>
               <div className="flex flex-col items-center gap-1">
                 <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2 gap-1">
                   <span className="rounded px-1 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>px</span>
+                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>px</span>
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>count</span>
+                    style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>count</span>
                   <span className="rounded px-1 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>px</span>
+                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>px</span>
                 </div>
                 <span className="text-[10px] text-fg-muted font-mono">多位數 → 膠囊</span>
               </div>
@@ -114,7 +114,7 @@ export const Overview = {
             <span className="text-[11px] text-fg-muted font-medium">Dot 模式</span>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full p-3">
               <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--warning)', backgroundColor: 'var(--warning-subtle)', color: 'var(--warning)' }}>dot</span>
+                style={{ borderColor: 'var(--warning)', backgroundColor: 'var(--warning-subtle)', color: 'var(--warning-text)' }}>dot</span>
             </div>
             <span className="text-[10px] text-fg-muted font-mono">6×6px · 無文字</span>
           </div>
@@ -217,7 +217,7 @@ const InspectorInner = () => {
               /* Dot blueprint */
               <div className="flex items-center">
                 <div className="flex items-center justify-center rounded-full overflow-hidden"
-                  style={{ width: 40, height: 40, background: Z.dim.text + '15', border: `2px solid ${Z.dim.text}22` }}>
+                  style={{ width: 40, height: 40, background: Z.dim.bg, border: `2px solid ${Z.dim.outline}` }}>
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-[11px] font-mono font-bold" style={{ color: Z.dim.text }}>6px</span>
                     {/* 淡化的次要標註 = 色彩 token(不用數字透明度;opacity.spec.md 只有 disabled 一個 role) */}
@@ -241,7 +241,7 @@ const InspectorInner = () => {
                   ))}
                 </div>
                 <div className="flex items-center">
-                  <div className="flex items-center rounded-full overflow-hidden" style={{ height: 40, outline: `2px solid ${Z.dim.text}22` }}>
+                  <div className="flex items-center rounded-full overflow-hidden" style={{ height: 40, outline: `2px solid ${Z.dim.outline}` }}>
                     {isMultiDigit && <BpZone w={32} color={Z.pad} label="px-1" sub="4px" />}
                     <BpZone w={isMultiDigit ? 44 : 40} color={Z.label} label={String(count > 99 ? '99+' : count)} sub="text-[10px]" />
                     {isMultiDigit && <BpZone w={32} color={Z.pad} label="px-1" sub="4px" />}

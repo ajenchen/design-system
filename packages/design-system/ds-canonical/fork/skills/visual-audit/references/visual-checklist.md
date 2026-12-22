@@ -214,7 +214,7 @@
 - 單次滾輪 / 單次 button tick 的 ratio 在 1.1×–1.25× 區間 → PASS(對標 Figma ≈ 1.1×,Photoshop ≈ 1.2×)
 - 跳大步(如 1.5× / 2×)→ FAIL(user 會感覺「跳過想看的中間值」)
 - 跳太小(如 1.02×)→ FAIL(user 要滑很久才有感)
-- **元件 spec 有定 step 的以 spec 為準**(M23 DS canonical 優先):FileViewer 滾輪 = `components/FileViewer/file-viewer.spec.md`「Wheel step canonical 為 `0.03`」,單 tick ~3% 依 spec 不判 FAIL;±button 等 spec 沒另定的才套上列區間
+- **元件 spec 有定 step 的以 spec 為準**(M23 DS canonical 優先):FileViewer 滾輪 = `components/FileViewer/file-viewer.spec.md`「滑鼠滾一格約 3%」,單 tick ~3% 依 spec 不判 FAIL;±button 等 spec 沒另定的才套上列區間
 
 **FAIL 範例**:ImageViewer 單次滾輪從 100% 跳到 200% → ratio 2.0,違反世界級習慣
 

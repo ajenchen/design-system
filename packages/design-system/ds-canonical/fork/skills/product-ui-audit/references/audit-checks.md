@@ -43,7 +43,7 @@ grep -nE '#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(|hsl\(|hsla\(' {target}
 ### Check 1.5: 硬寫 px 當應用 token
 
 ```
-grep -nE '\b(w|h|text|gap|p)-\[[0-9]+px\]' {target}
+grep -nE 'w-\[[0-9]+px\]|h-\[[0-9]+px\]|text-\[[0-9]+px\]|gap-\[[0-9]+px\]|p-\[[0-9]+px\]' {target}
 ```
 
 **Severity**: P1(需 case-by-case 判斷)。**Rule**: 若有對應 field-height / layout-space / icon-size token,應改 token;若是 genuinely unique 尺寸則保留 + spec 解釋。

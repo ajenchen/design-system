@@ -9,7 +9,7 @@ import {
 } from './dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -110,7 +110,7 @@ export const Overview = {
             <div className="flex items-center gap-3">
               <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2">
                 <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>Trigger</span>
+                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>Trigger</span>
               </div>
               <span className="text-fg-muted text-caption">→</span>
               <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2 flex flex-col gap-1">
@@ -126,7 +126,7 @@ export const Overview = {
                     style={{
                       borderColor: s.color === 'neutral' ? 'var(--border)' : `var(--${s.color})`,
                       backgroundColor: s.color === 'neutral' ? 'var(--neutral-hover)' : `var(--${s.color}-subtle)`,
-                      color: s.color === 'neutral' ? 'var(--fg-muted)' : `var(--${s.color})`,
+                      color: s.color === 'neutral' ? 'var(--fg-muted)' : `var(--${s.color}-text)`,
                     }}>{s.name}</span>
                 ))}
               </div>
@@ -142,7 +142,7 @@ export const Overview = {
                 { name: 'suffix', color: 'warning' },
               ].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             <div className="text-[10px] text-fg-muted font-mono flex flex-col gap-0.5">
@@ -216,12 +216,12 @@ export const Overview = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:    { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon:   { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap:    { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  label:  { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  suffix: { bg: 'rgba(230,178,199,0.6)', border: 'rgba(190,103,138,0.9)', text: '#a83560' },
-  dim:    { text: '#d04040' },
+  pad:    ZONE_COLORS.lime,
+  icon:   ZONE_COLORS.blue,
+  gap:    ZONE_COLORS.amber,
+  label:  ZONE_COLORS.purple,
+  suffix: ZONE_COLORS.magenta,
+  dim:    ZONE_COLORS.dim,
 }
 
 type ItemMode = 'item' | 'checkbox' | 'subTrigger'
@@ -334,7 +334,7 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
                 <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub={itemMode === 'checkbox' ? 'checkbox' : 'icon'} />
                 <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
@@ -735,7 +735,7 @@ const AnimationFrame = ({
       <div className="w-[180px] h-[140px] relative bg-canvas rounded-md border border-divider">
         {/* 觸發鈕用元件總覽「觸發流程」同一種虛線標籤畫(這是示意圖,不是可以按的按鈕) */}
         <span className="absolute top-3 left-3 rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-          style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>Trigger</span>
+          style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>Trigger</span>
         <div
           className="absolute bg-surface-raised border border-border rounded-lg shadow-[var(--elevation-200)] text-caption"
           style={{

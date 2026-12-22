@@ -400,6 +400,13 @@ Horizontal 需 `gap-4` 因 row 的 py 不擴散到左右。
 
 **ARIA / Pattern**:繼承 Radix `checkbox` primitive a11y 預設(role / aria-* / 鍵盤導覽)。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/checkbox#accessibility)。
 
+**Field 內**:說明、錯誤、必填自動接(`../Field/field.spec.md`「驗證與 aria 屬性」;閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)):
+
+- 單一 Checkbox:`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required`,唯讀灰框同樣接。
+- CheckboxGroup:群組帶名稱、說明與 `aria-invalid`;`aria-errormessage` 由每個方框各自帶(`role="group"` 不在它的適用角色)。必填不接:`group` 不支援 `aria-required`,每格各帶會變成「每一項都要勾」。
+- 唯讀灰框的半選輸出 `aria-checked="mixed"`。
+- `view` 的名稱 = 欄位標籤 + 是 / 否,例「已同意條款 是」;自帶 `aria-label` 時照自帶的。
+
 **Focus**:單一 toggle 控件,無 focus trap / restoration(那是 Dialog / Sheet 等浮層容器的行為);聚焦中被切 disabled 時由瀏覽器原生 drop focus(native disabled button 行為),不另行管理。焦點指示分兩路,對應兩個真 tab stop:**edit 控件**(Radix `<button role="checkbox">`;`checkbox.tsx` 不寫任何焦點 class)吃 `styles/base.css` 的全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px);**Field 內的 readonly 灰框**(`checkbox.tsx` `effectiveReadOnly && insideField && effectiveLabel == null` 分支的 `<div role="checkbox" tabIndex={0}>`,消費 `fieldWrapperStyles({ mode: 'readonly' })`)走 Field 家族統一的「欄位邊框轉主色 1px」——靜止的 1px 透明邊框**鍵盤**聚焦時轉成主色、**滑鼠點不變**(2026-11-11,`../Field/field-controls.spec.md`「Focus 行為」readonly 段),同一行的 `focus-visible:outline-none` 把全域外描邊壓掉,長相與可編輯欄位一致(長相 user 2026-09-10 拍板,見 `../Field/field-wrapper.tsx` 檔頭 JSDoc)。standalone 的 readOnly 走 `tabIndex={-1}`(`checkbox.tsx` `CheckboxPrimitive.Root` 的 `tabIndex`),不是 tab stop。SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。

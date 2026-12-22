@@ -20,7 +20,7 @@ import {
 import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { H3, Desc, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { H3, Desc, Swatch as BaseSwatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SectionDescription, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { MAIN_NAV, navLabel } from '@/design-system/stories-helpers/data/sidebar-nav'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -36,7 +36,7 @@ type Story = StoryObj
 // ── Shared UI ─────────────────────────────────────────────────────────────
 // H3 / Desc 用共用版(anatomy-utils:小標 ↔ 說明 2px、標題區 → 並列內容 loose,2026-10-21 A4 甲;SB-a4)——
 // 間距由這兩個元件的下方 margin 給,所以包它們的區塊不再用 flex gap。
-// 仍留本地的:Th / Td(`p-2 border-b divider`,與共用版的格線表不同)、Swatch(沒有 `size`、帶 `mr-1.5`)、Label。
+// 仍留本地的:Th / Td(`p-2 border-b divider`,與共用版的格線表不同)、Swatch(共用版外加 `mr-1.5`)、Label。
 const Label = ({ children }: { children: React.ReactNode }) => (
   <span className="text-footnote font-medium text-fg-muted">{children}</span>
 )
@@ -47,12 +47,7 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
   <td className={`p-2 border-b border-divider align-top text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
 )
 
-const Swatch = ({ value }: { value: string }) => (
-  <span
-    className="inline-block w-3 h-3 rounded-md shrink-0 border border-black/10 align-middle mr-1.5"
-    style={{ backgroundColor: `var(${value})` }}
-  />
-)
+const Swatch = ({ value }: { value: string }) => <span className="mr-1.5"><BaseSwatch value={value} /></span>
 
 /** 縮小的 demo sidebar preview (inside padded story)。`withGroups`:多畫兩個帶標題的群組(列尾 + 與收合箭頭),尺寸對照表用 */
 const SidebarPreview = ({
@@ -169,7 +164,7 @@ export const Overview: Story = {
             <Label>展開狀態</Label>
             <SidebarPreview />
           </div>
-          <div className="flex flex-col gap-2 max-w-md">
+          <div className="flex flex-col gap-2">
             <Label>結構樹</Label>
             <pre className="text-caption font-mono text-fg-secondary bg-canvas p-4 rounded-md border border-divider">{`SidebarProvider
   Sidebar
@@ -434,7 +429,7 @@ export const ColorMatrix: Story = {
           <tbody>
             <tr>
               <Td>default</Td>
-              <Td><Swatch value="--background" />transparent</Td>
+              <Td><Swatch value="transparent" />transparent</Td>
               <Td><Swatch value="--fg-secondary" />text-fg-secondary (neutral-8)</Td>
               <Td mono>500</Td>
             </tr>
@@ -452,7 +447,7 @@ export const ColorMatrix: Story = {
             </tr>
             <tr>
               <Td>disabled</Td>
-              <Td><Swatch value="--background" />transparent</Td>
+              <Td><Swatch value="transparent" />transparent</Td>
               <Td><Swatch value="--fg-disabled" />text-fg-disabled</Td>
               <Td mono>500</Td>
             </tr>

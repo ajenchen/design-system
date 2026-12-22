@@ -1,11 +1,14 @@
 import * as React from 'react'
 import { X } from 'lucide-react'
+import { Slot } from '@radix-ui/react-slot'
 import { cn } from '@/lib/utils'
-import { Button } from '@/design-system/components/Button/button'
+import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps, type ToolbarItemRenderState } from '@/design-system/patterns/action-bar/toolbar'
+import { composeRefs } from '@/design-system/lib/compose-refs'
+import { flattenFragments } from '@/design-system/lib/flatten-fragments'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
-import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 
 // ── 消費的 SSOT ───────────────────────────────────────────────────────────────
 // - bulk-action-bar.spec.md(本元件 SSOT)
@@ -15,6 +18,8 @@ import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 // - inline-action.spec.md「Same-row consistency rule(防混用)」(close X 同尺寸 md)
 // - tokens/layoutSpace/layoutSpace.spec.md(footer 用 px-loose py-tight)
 // - patterns/overlay-surface/overlay-surface.spec.md SurfaceFooter canonical
+// - patterns/action-bar/toolbar.tsx `Toolbar`(size="md"):本列就是一條 Toolbar —— 整條一個 Tab 停點 + 方向鍵、
+//   放不下時把動作收進末端「⋯」都由它做,規則住 action-bar.spec.md 第六、七節,本檔不新訂
 // - 擴選提示列(元件外、consumer 黏在上方):bulk-action-bar.spec.md「擴選提示列」—— Alert neutral + icon={Info} + title 內 Button variant="link" inline
 
 // ── i18n labels ─────────────────────────────────────────────────────────────
@@ -41,7 +46,12 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
   selection: readonly string[]
   /** Clear 觸發,user 點 X icon 或 Esc(consumer 在 page-level 監聽) */
   onClearSelection?: () => void
-  /** 批次 actions(consumer 提供 md Button,一律 variant=tertiary；不用 primary/danger) */
+  /**
+   * 批次 actions(consumer 提供 md Button,一律 variant=tertiary；不用 primary/danger)。
+   * 直接給 `<Button>`(可包 Fragment)就會自動收合:放不下時從最後一顆起收進末端「⋯」,選單項的圖示 / 字 / 停用照那顆按鈕。
+   * 要自己決定誰先收、或那一顆不是單純的 `<Button>`(包了一層元件、會開選單)→ 用 `<ToolbarItem priority menuItem>` 包它;
+   * 沒包的非 Button 內容照原樣畫、不收(bulk-action-bar.spec.md「寬度邊界」)。
+   */
   actions?: React.ReactNode
   /**
    * 「擴選整個 dataset」狀態(2026-05-13 ship,per user 抓 Alert「已選 5370」但 BulkActionBar
@@ -72,13 +82,56 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
 //
 // 浮起 / fixed positioning 由 consumer wrap 決定(BulkActionBar 不限定 placement)。
 
+/** 看得出字、不是切換鈕、不是 asChild 的 `<Button>` = 收起時的選單項推得出來 */
+function isPlainButton(node: React.ReactNode): node is React.ReactElement<ButtonProps> {
+  if (!React.isValidElement<ButtonProps>(node) || node.type !== Button) return false
+  const { asChild, pressed, children, 'aria-label': ariaLabel } = node.props
+  return !asChild && pressed === undefined && Boolean(children || ariaLabel)
+}
+
+/**
+ * 產品直接給的一顆 `<Button>` → 會收的一顆。選單項按下 = 代按收起的那一顆(它還在,只是 `hidden`):
+ * 產品的 onClick 照樣拿到按鈕自己的 click 事件,載入中 / 停用的擋法也還是按鈕自己那一份。
+ * priority:沒宣告的一律在 0 以下、越後面越小 = 從最後一顆起收(同 `useOverflowCollapse`「同值從最後面先收」),
+ * 不靠掛載先後,所以動作隨選取增減時順序也對;產品用 ToolbarItem 宣告(0 以上)的比它們晚收。
+ */
+function PlainAction({ button, order }: { button: React.ReactElement<ButtonProps>; order: number }) {
+  const elRef = React.useRef<HTMLElement | null>(null)
+  const { children, 'aria-label': ariaLabel, startIcon, badge, disabled, disabledReason, loading } = button.props
+  return (
+    <ToolbarItem
+      priority={-order / 1000}
+      menuItem={
+        <DropdownMenuItem
+          startIcon={startIcon}
+          badge={badge}
+          disabled={Boolean(disabled || loading)}
+          disabledReason={disabled ? disabledReason : undefined}
+          onSelect={() => elRef.current?.click()}
+        >
+          {children || ariaLabel}
+        </DropdownMenuItem>
+      }
+    >
+      {({ itemProps }) => <PlainActionButton itemProps={itemProps} elRef={elRef}>{button}</PlainActionButton>}
+    </ToolbarItem>
+  )
+}
+
+function PlainActionButton({ itemProps: { ref, ...itemProps }, elRef, children }: {
+  itemProps: ToolbarItemRenderState['itemProps']; elRef: React.MutableRefObject<HTMLElement | null>; children: React.ReactElement
+}) {
+  // 同一支 ref 才交給 React:每次重畫都換新的,hook 會以為那一顆重新註冊而重量
+  const setRef = React.useMemo(() => composeRefs<HTMLElement>(elRef, ref), [elRef, ref])
+  return <Slot {...itemProps} ref={setRef}>{children}</Slot>
+}
+
 const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
   function BulkActionBar(
     { selection, onClearSelection, actions, totalSelected, labels: labelsOverride, className, ...props },
     ref
   ) {
-    const { onFocus: _onFocus, onBlur: _onBlur, onKeyDownCapture, onFocusCapture, ...propsWithoutFocusHandlers } = props
-    void _onFocus; void _onBlur
+    const { onFocusCapture, onBlur, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, ...rest } = props
     // 逐鍵:labels prop → I18nProvider `bulk-action-bar.<鍵>` → BULK_ACTION_BAR_DEFAULT_LABELS
     const labels: BulkActionBarLabels = useI18nLabels('bulk-action-bar', BULK_ACTION_BAR_DEFAULT_LABELS, labelsOverride)
 
@@ -90,15 +143,9 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     // 選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤使用者若正停在列內(清除 × 或某個動作鈕),焦點會掉到 body、
     // 下一次 Tab 從文件開頭重來。卸載時把焦點還給「進入本列之前」的元素(通常是列的勾選框或表格),同 Dialog 的
     // return-focus 契約;它已不在文件裡就不動。沒有新 prop:進入前的元素由 focus 事件的 relatedTarget 記下(內建 fallback,M23(f))。
-    // 工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」):整條一個 Tab 停點,← → / Home / End 換鈕;
-    // 判定與執行 = lib/roving-list-keyboard.ts(Toolbar 同一份)。根元素同時交給外面的 ref 與這裡
-    const keyboard = useToolbarKeyboard<HTMLDivElement>()
-    const keyboardRef = keyboard.ref
-    const setRoot = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
-      keyboardRef(el)
-    }, [keyboardRef]), ref)
     const focusWithinRef = React.useRef(false)
     const returnFocusToRef = React.useRef<HTMLElement | null>(null)
+    const lastFocusRef = React.useRef<EventTarget | null>(null)
     React.useLayoutEffect(() => {
       if (visible || !focusWithinRef.current) return
       focusWithinRef.current = false
@@ -111,35 +158,38 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
 
     if (!visible) return null
 
+    // 群組溢出(某一組給了自己的收合鈕)時整列沒有末端「⋯」:組外的按鈕收了就沒地方找,所以不收
+    const flat = flattenFragments(actions)
+    const collapsesToEnd = !flat.some((c) => React.isValidElement<ToolbarGroupProps>(c) && c.type === ToolbarGroup && c.props.overflow != null)
+
     return (
-      <div
-        ref={setRoot}
-        onKeyDownCapture={(e) => { onKeyDownCapture?.(e); keyboard.onKeyDownCapture(e) }}
-        onFocusCapture={(e) => { onFocusCapture?.(e); keyboard.onFocusCapture(e) }}
-        onFocus={(e) => {
-          props.onFocus?.(e)
+      <Toolbar
+        ref={ref}
+        size="md"
+        {...(ariaLabelledby ? { 'aria-labelledby': ariaLabelledby } : { 'aria-label': ariaLabel ?? labels.ariaLabel })}
+        // 捕獲階段記:選單打開時 Radix 在選單自己的 onFocus 裡再把焦點移到第一項,冒泡階段收到的先後會顛倒
+        onFocusCapture={(e) => {
+          onFocusCapture?.(e)
           focusWithinRef.current = true
           const from = e.relatedTarget as HTMLElement | null
-          if (from && !e.currentTarget.contains(from)) returnFocusToRef.current = from
+          // 「⋯」的選單在 portal:DOM 不在本列裡,React 的焦點事件照樣到這裡。從本列(含它的選單)自己上一個焦點來的不是「進入本列」
+          if (from && from !== lastFocusRef.current && !e.currentTarget.contains(from)) returnFocusToRef.current = from
+          lastFocusRef.current = e.target
         }}
         onBlur={(e) => {
-          props.onBlur?.(e)
+          onBlur?.(e)
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusWithinRef.current = false
         }}
-        // 2026-12-19 BL-633:role "group" → "toolbar"(控件 ≥ 3 顆時)—— user 2026-12-19(BL-633 source[8])對「工具列要不要一律整條只停一次 Tab,再用方向鍵切換」回「…就照你建議」
-        //(原話與條件核對見 keyboard-model-canonical.md「工具列:整條一站 + ← →」);方向鍵由上方 useToolbarKeyboard 實作,所以不再是 2026-07-06 降級時的「空承諾」
-        //(APG toolbar「Left Arrow: Moves focus to the previous control.」https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。
-        // 只有「清除」與一個動作(2 顆)時照 APG「only if the group contains 3 or more controls」維持 group、每顆一站(lib/roving-list-keyboard.ts TOOLBAR_MIN_CONTROLS)
-        role={keyboard.role}
-        aria-label={labels.ariaLabel}
+        // role(≥ 3 顆 toolbar、否則 group)、整條一個 Tab 停點與方向鍵 = Toolbar(spec「a11y 預設」;keyboard-model-canonical.md「工具列:整條一站 + ← →」)
         className={cn(
-          'flex items-center gap-2',
+          // 本列是獨立的一條(block / 直排 flex 裡的一格),不搶剩餘空間、不折行:蓋掉 Toolbar 給橫排用的 flex-1 與 ButtonGroup 的 flex-wrap
+          'flex-initial flex-nowrap',
           'px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]',
           // 上分隔線:bottom toolbar canonical — 視覺從上方內容收尾,跟上方清單分開
           'border-t border-divider',
           className
         )}
-        {...propsWithoutFocusHandlers}
+        {...rest}
       >
         {/* X close — md dismiss(2026-05-04 spec update:default placement = footer variant,
             visual weight 對齊 Dialog footer commitment buttons md;same-row consistency 維持)
@@ -163,7 +213,7 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
             count 一律是選取總數:DataTable preserveSelectionOnFilter 開著時,篩選後看不到的已選列也算在內,
             不另標被篩選隱藏幾個(0.1.0-beta.162 拿掉 hiddenByFilter / labels.hiddenSuffix,spec「API」升版對照) */}
         {/* 2026-05-31 #3:aria-live 通知 SR 選取數變更;#20:補 font-medium 對齊 spec「Count text color canonical」表 + 上方 comment(state-bearing 主資訊) */}
-        <span className="text-body text-foreground font-medium tabular-nums" aria-live="polite" aria-atomic="true">
+        <span className="shrink-0 whitespace-nowrap text-body text-foreground font-medium tabular-nums" aria-live="polite" aria-atomic="true">
           {/* 2026-05-13:totalSelected override 走 dataset 擴選後真總數,否則 fallback page-level selection.length */}
           {labels.count(typeof totalSelected === 'number' ? totalSelected : selection.length)}
         </span>
@@ -171,11 +221,11 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
         {/* divider */}
         {actions && <ButtonDivider />}
 
-        {/* batch actions slot(consumer 提供 md Buttons) */}
-        {actions && (
-          <div className="flex items-center gap-2 flex-1 min-w-0">{actions}</div>
-        )}
-      </div>
+        {/* batch actions slot(consumer 提供 md Buttons):放不下時由 Toolbar 收進末端「⋯」,放得下時一顆都不收、也沒有「⋯」 */}
+        {flat.map((child, i) => (
+          collapsesToEnd && isPlainButton(child) ? <PlainAction key={child.key} button={child} order={i} /> : child
+        ))}
+      </Toolbar>
     )
   }
 )

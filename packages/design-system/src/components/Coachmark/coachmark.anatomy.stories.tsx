@@ -58,7 +58,10 @@ export const Overview: Story = {
       <div>
         <H3>導覽卡片</H3>
         <Desc>標題列和圖片可省略。內容超過可用高度時，只有圖片和內文捲動，標題列與頁腳保持可見。</Desc>
-        <OverviewCoachmark />
+        {/* 卡片預設打開、往下長(最高約 330px):留高,不蓋住下面的表 */}
+        <div className="min-h-[22rem]">
+          <OverviewCoachmark />
+        </div>
       </div>
 
       <div>

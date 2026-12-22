@@ -3,7 +3,7 @@ import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-reac
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
-import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
+import { isTextEntryElement, nestedCompositeOf } from '@/design-system/lib/roving-list-keyboard'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
@@ -63,6 +63,10 @@ function useCarousel() {
 
 // ── Root ────────────────────────────────────────────────────────────────────
 
+/** 焦點所在的東西自己要用方向鍵 → 根容器不接手。組合元件用全 DS 那一份判斷;原生單選 / 滑桿與下拉的觸發欄位不是組合元件的角色,另列。 */
+const ownsArrowKeys = (root: Element, el: Element) =>
+  !root.contains(el) || nestedCompositeOf(root, el) !== null || el.matches('input[type="radio"], input[type="range"], [role="combobox"], [role="menu"], [role="menu"] *')
+
 const Carousel = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & CarouselProps
@@ -80,7 +84,8 @@ const Carousel = React.forwardRef<
     ref,
   ) => {
     const [carouselRef, api] = useEmblaCarousel(
-      { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y' },
+      // 減少動態:換張直接到位、不滑(motion.spec.md);使用端自己的斷點照留
+      { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
       plugins,
     )
     const [canScrollPrev, setCanScrollPrev] = React.useState(false)
@@ -130,6 +135,10 @@ const Carousel = React.forwardRef<
       // 根容器在捕獲階段搶走等於讓表單打不了字(carousel.spec.md「A11y 預設」鍵盤條;判斷式 = 全 DS 唯一那份
       // isTextEntryElement,與「列上有小按鈕的一串」的「項目裡的輸入框保留自己的方向鍵」同一條)。
       if (isTextEntryElement(e.target as Element)) return
+      // 其他本來就用方向鍵的控件(單選鈕、滑桿、分頁列、清單…)與投影片開出來的浮層(React 事件會穿過 portal 冒上來)也一樣
+      if (ownsArrowKeys(e.currentTarget, e.target as Element)) return
+      // 帶修飾鍵的組合留給瀏覽器(例:Alt+← 上一頁)
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       // 鍵盤方向對齊內容捲動方向:horizontal → ←/→;vertical → ↑/↓
       const prevKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
       const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown'
@@ -187,15 +196,25 @@ Carousel.displayName = 'Carousel'
 
 // ── Content / Item ──────────────────────────────────────────────────────────
 
+/** 攤平成一張一個:條件渲染的 `false` / `null` 由 toArray 丟掉、Fragment 展開(同 steps.tsx `flattenSteps`),位置與總數只數真的會畫出來的圖。 */
+function flattenSlides(children: React.ReactNode): React.ReactNode[] {
+  return React.Children.toArray(children).flatMap((child) =>
+    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
+      ? flattenSlides(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
+      : [child])
+}
+
 const CarouselContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, children, ...props }, ref) => {
   const { carouselRef, orientation } = useCarousel()
   // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張,共 M 張」a11y 位置名
-  //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。count 取
-  //   React.Children.count(可靠,不依賴 embla init 後的 scrollSnaps)。
-  const total = React.Children.count(children)
+  //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。total 數
+  //   children(可靠,不依賴 embla init 後的 scrollSnaps),不數條件渲染的空位。
+  const slides = flattenSlides(children)
+  const total = slides.filter((child) => React.isValidElement(child)).length
+  let slideIndex = 0
   return (
     <div ref={carouselRef} className="overflow-hidden">
       <div
@@ -207,9 +226,9 @@ const CarouselContent = React.forwardRef<
         )}
         {...props}
       >
-        {React.Children.map(children, (child, index) =>
+        {slides.map((child) =>
           React.isValidElement(child)
-            ? React.cloneElement(child as React.ReactElement<CarouselItemInternalProps>, { _slideIndex: index, _slideTotal: total })
+            ? React.cloneElement(child as React.ReactElement<CarouselItemInternalProps>, { _slideIndex: slideIndex++, _slideTotal: total })
             : child,
         )}
       </div>

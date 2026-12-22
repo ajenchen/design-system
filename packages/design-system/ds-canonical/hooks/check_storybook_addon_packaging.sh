@@ -57,8 +57,8 @@ CONTENT=$(governance_real_markers "$CONTENT")
 # Escape clause
 if grep -qE '@addon-subdir-skip:' <<<"$CONTENT"; then exit 0; fi
 
-# Find relative subdir imports `./<dir>/*`
-RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "from[[:space:]]+['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^from[[:space:]]+['\"]\./([^/]+)/.*['\"]\$|\\1|" | sort -u)
+# Find relative subdir imports `./<dir>/*`:`… from './x/y'`、只求副作用的 `import './x/y'`、動態 `import('./x/y')` 三種寫法
+RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "(from[[:space:]]*|import[[:space:]]*\(?[[:space:]]*)['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^[^'\"]*['\"]\./([^/]+)/.*\$|\\1|" | sort -u)
 
 [ -z "$RELATIVE_IMPORTS" ] && exit 0
 

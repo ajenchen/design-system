@@ -132,7 +132,7 @@ export const Inspector: Story = {
               <div>&nbsp;&nbsp;gaps: mb-4 / --item-gap-label-desc-reading-lg (via Empty)</div>
               <hr className="my-2 border-divider" />
               <div className="flex items-center gap-1.5">
-                bg: <TokenCell token={state === 'disabled' ? '--disabled' : '--surface'} />
+                bg: <TokenCell token={state === 'disabled' ? '--bg-disabled' : '--surface'} />
                 <span className="text-fg-muted">(hover/drag-over 底維持 surface,不變)</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -216,12 +216,12 @@ export const ColorMatrix: Story = {
                   <TokenCell token="--border" />
                 </Td>
                 <Td>
-                  <TokenCell token="--disabled" />
+                  <TokenCell token="--bg-disabled" />
                 </Td>
                 <Td>
                   <TokenCell token="--fg-disabled" />
                 </Td>
-                <Td>語意 token(非 opacity):bg→<code>--disabled</code>、邊框不變色、文字 + icon glyph → <code>--fg-disabled</code>(icon-circle 維持 muted)+ <code>cursor-not-allowed</code></Td>
+                <Td>語意 token(非 opacity):bg→<code>--bg-disabled</code>、邊框不變色、文字 + icon glyph → <code>--fg-disabled</code>(icon-circle 維持 muted)+ <code>cursor-not-allowed</code></Td>
               </tr>
             </tbody>
           </table>

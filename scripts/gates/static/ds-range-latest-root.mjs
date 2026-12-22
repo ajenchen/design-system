@@ -80,6 +80,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'overlay-placement-invariant.mjs', args: [], strict: true },
   { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'], strict: true },
   { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true },
+  { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
   { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
   { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true },
   { gate: 'form-validation-contract-invariant.mjs', args: [], strict: true },

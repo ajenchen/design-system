@@ -16,7 +16,7 @@ import { fn } from 'storybook/test'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, SectionDescription } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -42,11 +42,11 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
 
 /* Zone colors for blueprint */
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  content: { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  trigger: { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  dim:     { text: '#d04040' },
+  pad:     ZONE_COLORS.lime,
+  content: ZONE_COLORS.purple,
+  gap:     ZONE_COLORS.amber,
+  trigger: ZONE_COLORS.blue,
+  dim:     ZONE_COLORS.dim,
 }
 
 const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typeof Z.pad; label: string; sub?: string }) => (
@@ -76,7 +76,7 @@ export const Overview = {
                 { name: 'Content', color: 'info' },
               ].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             {/* sideOffset */}
@@ -88,7 +88,7 @@ export const Overview = {
             <div className="inline-flex items-center border-2 border-dashed rounded-md px-3 py-2"
               style={{ borderColor: 'var(--success)' }}>
               <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>Trigger</span>
+                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>Trigger</span>
             </div>
             <span className="text-[10px] text-fg-muted font-mono mt-1">asChild — 套用至子元件</span>
           </div>
@@ -101,7 +101,8 @@ export const Overview = {
               <TooltipTrigger asChild>
                 <Button variant="tertiary" startIcon={Download} size="sm" onClick={fn().mockName('下載對帳單')}>下載對帳單</Button>
               </TooltipTrigger>
-              <TooltipContent side="top">PDF 格式，含本月全部撥款紀錄</TooltipContent>
+              {/* 預設打開:放右側,不蓋住上方的「即時預覽」標籤與說明 */}
+              <TooltipContent side="right">PDF 格式，含本月全部撥款紀錄</TooltipContent>
             </Tooltip>
           </div>
         </div>
@@ -202,7 +203,7 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 44, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 44, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
                 <BpZone w={80} color={Z.content} label="text-body" sub="14px" />
                 <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />

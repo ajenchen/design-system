@@ -1213,7 +1213,7 @@ const consumerDocResults = []
 {
   const {
     DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers, packageFilesShip,
-    GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf, markedSpans, pathGlobRegExp, managedMarkdownSurfaces,
+    rewriteForkHookMessagePaths, GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf, markedSpans, pathGlobRegExp, managedMarkdownSurfaces,
   } = await import('../generators/build-fork-governance.mjs')
   const { markdownRange } = await import('../lib/implements-trace.mjs')
   const record = (label, ok, detail = '') => {
@@ -1427,6 +1427,18 @@ const consumerDocResults = []
   const managedRed = checkShippedDsDocuments(surfaces.map((surface) => (surface === consumerDoc ? { ...surface, body: `${surface.body}\n跑 \`node scripts/gates/static/merge-point.mjs\`\n` } : surface)))
   record('真實接線:受管檔(governance/consumer-governance.md)寫了使用端沒有的 DS 腳本 → 紅並指名;它的 `apps/*/package.json` 是使用端 create-app 的版面 → 不紅',
     Boolean(consumerDoc) && consumerDoc.body.includes('apps/*/package.json') && managedRed.length === 1 && managedRed[0].startsWith('governance/consumer-governance.md:') && managedRed[0].includes('merge-point.mjs'), managedRed.join(' | '))
+  // 出貨 hook 印給使用端看的路徑(2026-12-22):DS repo 路徑改指已安裝的套件;註解、程式在比對的字串不動;指到沒出貨的檔 → 丟錯
+  const messagePaths = (content, options) => rewriteForkHookMessagePaths(content, { file: 'demo.sh', ...options })
+  const hookMessage = '  詳 packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」\n  - \\`packages/design-system/ds-story-manifest.json\\`'
+  const hookCode = '# 註解 packages/design-system/ds-canonical/rules/story-rules.md\nowner "packages/design-system/ds-canonical/references/story-baseline-registry.json"\n[ -f "$ROOT/packages/design-system/ds-changes.json" ]\n  packages/design-system/*.json) exit 0 ;;\n  packages/design-system/src/*.stories.tsx) ;;'
+  record('hook 訊息裡的 DS repo 路徑 → 改指 node_modules;註解與程式比對用的字串 → 不動',
+    messagePaths(hookMessage) === hookMessage.replaceAll('packages/design-system/', 'node_modules/@qijenchen/design-system/') && messagePaths(hookCode) === hookCode, messagePaths(hookCode) === hookCode ? messagePaths(hookMessage) : '程式被改到')
+  let unshipped = ''
+  try { messagePaths('  見 packages/design-system/scripts/not-shipped.md') } catch (error) { unshipped = error.message }
+  record('hook 訊息指到套件沒出貨的檔 → 擋建置並指名 檔:行', unshipped.startsWith('demo.sh:1 ') && unshipped.includes('scripts/not-shipped.md'), unshipped)
+  const staleMessages = readdirSync(FORK_HOOKS).filter((name) => /\.(?:sh|py)$/.test(name))
+    .flatMap((name) => { const body = readFileSync(join(FORK_HOOKS, name), 'utf8'); return rewriteForkHookMessagePaths(body, { file: name }) === body ? [] : [name] })
+  record('真實接線:出貨的每支 hook 訊息都不帶 DS repo 路徑', staleMessages.length === 0, staleMessages.join('、'))
   const futureGreen = asFuture(true)
   const futureRed = asFuture(false)
   record(`真實接線:performance-audit 放在入口檔叫 WORKFLOW.md 的 provider 路徑,待別包修的名單照技能身分仍認得(只比路徑結尾 → ${futureRed.length} 行紅)`,

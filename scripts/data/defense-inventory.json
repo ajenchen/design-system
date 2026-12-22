@@ -313,6 +313,7 @@
     "gate:scripts/gates/browser/avatar-anchor-box-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/avatar-presence-dot-position-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/board-scroll-edge-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/button-variant-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/calendar-detail-viewport-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/calendar-month-invariant.mjs": "ui-render",

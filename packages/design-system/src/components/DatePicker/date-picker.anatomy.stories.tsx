@@ -142,7 +142,7 @@ export const Overview = {
                 { name: 'Calendar icon', color: 'info' },
               ].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             <span className="text-[10px] text-fg-muted font-mono">可點擊觸發列（Input 外觀）→ 點任意位置展開日期面板</span>
@@ -157,7 +157,7 @@ export const Overview = {
                 { name: 'Calendar icon', color: 'info' },
               ].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             <span className="text-[10px] text-fg-muted font-mono">clearable && value → X 在 Calendar 左側</span>
@@ -167,7 +167,7 @@ export const Overview = {
             <span className="text-[11px] text-fg-muted font-medium">readonly / disabled</span>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5">
               <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>formatted text (flex-1)</span>
+                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>formatted text (flex-1)</span>
             </div>
             <span className="text-[10px] text-fg-muted font-mono">Intl.DateTimeFormat · null 顯示 - (hyphen)</span>
           </div>
@@ -319,8 +319,8 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
-                <BpZone w={44} color={Z.pad} label={s.pxToken} sub={`${s.px}px`} />
+              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
                 <BpZone w={80} color={Z.input} label="flex-1" sub={isEdit ? 'trigger text' : 'text'} />
                 {showClear && (
                   <>
@@ -334,7 +334,7 @@ const InspectorInner = () => {
                     <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="Calendar" />
                   </>
                 )}
-                <BpZone w={44} color={Z.pad} label={s.pxToken} sub={`${s.px}px`} />
+                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
               </div>
               <div className="ml-3 flex items-center" style={{ height: 52 }}>
                 <svg width="10" height="52" className="shrink-0">
@@ -811,7 +811,7 @@ export const CalendarTokens = {
                       <Td>range 預覽框(停留 / 焦點,只在 DatePicker.Range)</Td>
                       <Td>藍色細框框出「點下去會變成」的區間,停留日是框的半圓端點</Td>
                       <ClassTd entries={Object.entries(RANGE_PREVIEW_CLASSNAMES)} />
-                      <Td>與單日 hover 圈同色同粗;停留日不再畫單格圈(2026-09-23 user 拍板);不用 border,1.5px 會被取整</Td>
+                      <Td>與單日 hover 圈同色同粗;停留日只畫預覽框、不另畫單格圈;不用 border,1.5px 會被取整</Td>
                     </tr>
                     <tr>
                       <Td>focus-visible(鍵盤焦點)</Td>

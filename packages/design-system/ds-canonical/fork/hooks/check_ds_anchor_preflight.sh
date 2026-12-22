@@ -264,9 +264,9 @@ cat >&2 <<EOF
       僅當你**真的**已 Read canonical 但 transcript scan miss 時用,not 規則繞道。
 
 對應 canonical:
-  - \`packages/design-system/ds-canonical/rules/meta-patterns.md\` M29
-  - \`packages/design-system/ds-canonical/rules/self-verify.md\` Pre-edit phase
-  - \`packages/design-system/ds-canonical/references/ssot-index.md\` Step 0.1 high-risk interface owner mapping
+  - \`node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md\` M29
+  - \`node_modules/@qijenchen/design-system/ds-canonical/rules/self-verify.md\` Pre-edit phase
+  - \`node_modules/@qijenchen/design-system/ds-canonical/references/ssot-index.md\` Step 0.1 high-risk interface owner mapping
 EOF
 
 # P0 BLOCKER(2026-07-07 治理進化方向 2:對齊 user 2026-05-27「SSOT canonical 必 P0 禁 soft」

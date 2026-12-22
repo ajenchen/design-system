@@ -20,6 +20,8 @@ type Story = StoryObj
 
 // 並列的獨立範例之間 loose、說明貼著它說的範例 tight(CaptionedExamples);同一組動作的鈕用 ButtonGroup(鈕距由群組擁有); items-center 維持本頁原本的垂直置中(不同尺寸的鈕並排時對齊中線)
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap', examplesClassName: 'items-center' })
+// 並排兩段內文、只差下面的按鈕:頂端對齊,內文才在同一條線上
+const TopAlignedRule = createTutorialRule({ examples: true, layout: 'wrap', examplesClassName: 'items-start' })
 
 // 2026-10-28 BA-specimen:範例裡的按鈕接上按鈕本來的行為(stories-helpers/examples/demo-actions.tsx):結果本來就不在畫面上的
 // 一次性動作(送出 / 儲存 / 匯出…)跳 Toast、開關切 pressed、帶下拉 / 溢出的打開選單、後面還有確認的危險動作先開確認框
@@ -156,7 +158,7 @@ export const LinkShapeRule: Story = {
         </p>
       </TutorialRule>
 
-      <TutorialRule
+      <TopAlignedRule
         title="單獨一行時加上 standalone"
         note="拿掉左右內距，讓連結和上一段的文字靠齊。"
       >
@@ -164,7 +166,7 @@ export const LinkShapeRule: Story = {
         <ExampleCaption>✅ 審核意見下方的「查看全部」跟內文對齊</ExampleCaption>
         <CommentExcerpt><Button variant="link">查看全部</Button></CommentExcerpt>
         <ExampleCaption warn>❌ 按鈕型連結多了左右內距，文字會往內縮。</ExampleCaption>
-      </TutorialRule>
+      </TopAlignedRule>
 
       <TutorialRule
         title="展開內容用按鈕，前往別頁用連結"
