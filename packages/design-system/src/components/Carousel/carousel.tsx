@@ -284,8 +284,8 @@ CarouselItem.displayName = 'CarouselItem'
 // 使用 DS Button (tertiary + iconOnly size md);hover-only 顯示由 wrapper 的
 // opacity 控制(Button 本身不負責),**瞬間出現、不淡入**(滑過造成的變化一律不做過渡,
 // tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 待辦總帳 L9「全部瞬間」延伸,
-// user:「確定這樣才是一致設計語言就做」)。此 wrapper 存在僅為絕對定位 +
-// hover/focus 可見性,不再覆寫 Button 的視覺 token。
+// user:「確定這樣才是一致設計語言就做」)。此 wrapper 管絕對定位、
+// hover/focus 可見性與照片上的深色主題;按鈕只換形狀與照片上的配色(見 arrowButtonClass)。
 
 // 2026-07-18 決策14(user 授權 B 案:開放完整 Button props + wrapperClassName):
 // `className` 指**箭頭按鈕本身**(非定位 wrapper),
