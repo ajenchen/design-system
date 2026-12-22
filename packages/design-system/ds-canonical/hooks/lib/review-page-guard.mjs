@@ -138,6 +138,15 @@ export const pageItemIds = (html) => [...String(html).matchAll(/data-review-item
  * manifest = { head, skeletonDigest, ids: [...] }(產生器寫的);currentHead = 產生頁面的那個 repo 現在的 HEAD(null = 讀不到)。
  * readImage(src) → Buffer | null:讀頁面旁的圖檔(img/<sha256>.png,相對頁面);沒給 → 頁上有圖檔就紅(驗不到圖不當成有圖)。
  */
+/** 產生器在還沒填的說明區塊裡放的提示,都用這幾個字開頭;留著就是沒填(user 會原樣看到)。 */
+export const AI_NOTE_PLACEHOLDER = '請寫:'
+/** 純函式:說明區塊沒填(空的,或還留著產生器的提示)。 */
+export function unfilledNoteProblems(html) {
+  return [...String(html).matchAll(NOTE_BODY)].flatMap(([, id, body]) => {
+    const text = textOf(body).trim()
+    return !text || text.startsWith(AI_NOTE_PLACEHOLDER) ? [`「${id}」的說明還沒填(${text ? `還留著「${text.slice(0, 12)}…」` : '空的'})—— user 會原樣看到,填好再發`] : []
+  })
+}
 export function pageProblems(html, manifest, { currentHead = null, readImage = null } = {}) {
   const marker = parseMarker(html)
   if (!marker) return ['頁面沒有 ds-review-page 機器標記 —— 檢視頁要由 scripts/gates/static/user-review-page.mjs 產生,不手寫']
@@ -156,7 +165,7 @@ export function pageProblems(html, manifest, { currentHead = null, readImage = n
     const hit = AI_NOTE_MEDIA.exec(body)
     if (hit) problems.push(`ai-note:${id} 區塊裡有圖或連結(「${hit[0]}」)—— 說明區塊只准放字;圖與連結由產生器放進骨架(--images / --preview)`)
   }
-  problems.push(...themeProblems(html), ...layoutProblems(html), ...decisionAskProblems(html), ...jargonProblems(html), ...figureProblems(html, manifest), ...imageProblems(html, readImage), ...sizeProblems(html))
+  problems.push(...unfilledNoteProblems(html), ...themeProblems(html), ...layoutProblems(html), ...decisionAskProblems(html), ...jargonProblems(html), ...figureProblems(html, manifest), ...imageProblems(html, readImage), ...sizeProblems(html))
   return problems
 }
 
@@ -307,7 +316,7 @@ export function figureProblems(html, manifest) {
       if (!hit.length) out.push(`「${id}」同機量測有 ${f.measured.length} 張場景超過門檻(${f.measured.slice(0, 3).join('、')}${f.measured.length > 3 ? ' …' : ''}),頁上沒有它的前後圖`)
       const lost = [...(f.shown ?? []).filter((file) => !onPage.has(file)), ...(f.refs ?? []).filter((file) => !refs.has(file))]
       if (hit.length && lost.length) out.push(`「${id}」產生器放的前後圖被拿掉:${lost.join('、')}`)
-    } else if (!/<[^>]+\bdata-no-figure\b[^>]*>\s*沒有圖:[^<]+/.test(section) || typeof f.none !== 'string' || !f.none.startsWith('沒有圖:')) {
+    } else if (!/<[^>]+\bdata-no-figure\b[^>]*>\s*沒有圖[:：][^<]+/.test(section) || typeof f.none !== 'string' || !f.none.startsWith('沒有圖:')) {
       out.push(`「${id}」沒有前後圖,也沒寫機器理由「沒有圖:…」`)
     }
   }
