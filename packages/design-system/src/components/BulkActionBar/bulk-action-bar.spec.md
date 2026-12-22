@@ -80,7 +80,7 @@ benchmark:
   - **不用改寫法**:直接給 `<Button>`(可包 Fragment)就會收,選單項的圖示、字、角標、停用與停用原因照那顆按鈕;按選單項 = 按那顆按鈕,`onClick` 照樣執行。重要的動作放前面(最後收)。
   - **要自己決定先後**:用 `<ToolbarItem priority menuItem>` 包那一顆(0 以上都比沒包的晚收)。
   - **推不出選單項的不收、照原樣畫**:包了一層的自訂元件、會開選單的按鈕、切換鈕(`pressed`)、`asChild` 連結 → 要收就用 `<ToolbarItem>` 給 `menuItem`。
-  - 閘:`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs`(390 / 768 / 1280 × 4 / 6 顆)。修前 390 寬、4–6 顆時有 2–4 顆整顆在畫面外。
+  - 閘:`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs`(390 / 768 / 1280 × 4 / 6 顆)。修前 390 寬、4–6 顆時有 2–4 顆按不到。
 
 ### Slot
 
@@ -140,11 +140,15 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
 ```tsx
 <div className="flex flex-col">
   <Toolbar />                                    {/* 永遠保留,selection 期間可用 */}
-  <DataTable selection={...} ... />
+  <div className="mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
+    <DataTable selection={...} ... />
+  </div>
   {showHint && <Alert variant="neutral" icon={Info} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />}
   {selection.length > 0 && <BulkActionBar selection={...} actions={...} />}
 </div>
 ```
+
+表格到底部這一帶(提示列 + 本列)留 `loose`,表格左右也各留 `loose`,本列自己橫跨整寬:值與理由住 `../../tokens/layoutSpace/layoutSpace.spec.md`「Page 情境」與規則 4,這裡只放指向。
 
 **為什麼撤 top-replace**:selection 期間若替換原 toolbar，filter / sort / search 會消失，像「先選 50 個、再 filter 出 status=error 子集」的 workflow 會斷裂。本 DS 採 additive composition，原 toolbar 永遠保留。
 

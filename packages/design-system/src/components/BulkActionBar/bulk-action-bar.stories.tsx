@@ -77,7 +77,10 @@ export const CollapsesWhenNarrow: Story = {
     }
     return (
       <div className="flex flex-col w-full max-w-[400px]">
-        <DataTable data={ISSUES} columns={ISSUE_COLUMNS} getRowId={(row) => row.id} selectable selection={{ mode: 'include', ids: selection }} onSelectionChange={(next) => setSelection(next.mode === 'include' ? next.ids : ISSUES.map((issue) => issue.id).filter((id) => !next.excluded.includes(id)))} maxHeight="none" />
+        {/* 表格左右與底部各留 loose,操作列橫跨整寬(layoutSpace.spec.md「Page 情境」) */}
+        <div className="mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
+          <DataTable data={ISSUES} columns={ISSUE_COLUMNS} getRowId={(row) => row.id} selectable selection={{ mode: 'include', ids: selection }} onSelectionChange={(next) => setSelection(next.mode === 'include' ? next.ids : ISSUES.map((issue) => issue.id).filter((id) => !next.excluded.includes(id)))} maxHeight="none" />
+        </div>
         <BulkActionBar
           selection={selection}
           onClearSelection={() => setSelection([])}
