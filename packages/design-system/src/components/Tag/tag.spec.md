@@ -303,5 +303,6 @@ Tag 用 Canvas `measureText` 判截斷(flex 內 `scrollWidth` 不可靠)。一�
 - `calendar.spec.md`
 - `color.spec.md`
 - `inline-action.spec.md`
+- `layoutSpace.spec.md`
 - `overflow-indicator.spec.md`
 - `uiSize.spec.md`
