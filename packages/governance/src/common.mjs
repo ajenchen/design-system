@@ -122,8 +122,11 @@ export async function assertRegularFileWithin(root, target, label = 'file') {
   return targetPath
 }
 
+// 只認 git 記錄得到的那一種差別(可不可執行)。本機 umask 造成的 600 / 700 不進指紋,否則同一個 commit 換一台機器
+// 重算就對不上(2026-12-22:工作目錄是 600,產生的快照在 CI 的 644 底下必紅)。
 export function modeString(mode) {
-  return (mode & 0o777).toString(8).padStart(4, '0')
+  if ((mode & 0o170000) === 0o120000) return '0777'
+  return mode & 0o111 ? '0755' : '0644'
 }
 
 export function diagnostic({ ruleId, severity = 'major', kind, path = '', expected, actual, outcome = 'FAIL', message }) {

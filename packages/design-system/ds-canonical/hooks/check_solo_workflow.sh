@@ -10,7 +10,7 @@ set -uo pipefail
 # PreToolUse hook: enforce protected-main solo-work canonical (M28)
 # SSOT: governance/memory/feedback_solo_dev_workflow.md + AGENTS.md # Git / release canonical
 #
-# Blocks 2 violations:
+# Blocks 3 violations:
 #   R1. A second working branch in this project's repo in the same session(checkout -b or switch -c).
 #       The session→branch record is enforcement state, not telemetry(_log-fire.sh
 #       governance_enforcement_state_dir):遙測開不開都一樣有作用。2026-11-18 之前它住在遙測目錄裡,
@@ -35,6 +35,10 @@ set -uo pipefail
 #       --git-dir / GIT_DIR=)照改前的逐字比對。仍看不到的(照實列):( … ) 子 shell 裡的 cd 會被當成延續到括號外;
 #       `cd <不存在的目錄>; git checkout -b x`(cd 失敗、git 其實在原目錄跑)會被當成不在本專案。
 #   R2. Any direct push to main. PR is the only merge path.(同一份正規化:`git -C . push origin main` 也算)
+#   R3. 沒查禁用字就用 `gh api` 把文字貼到公開 repo(PR / issue / 留言 / 發布說明的標題或內文)。
+#       @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「PR 標題與內文、留言、發布說明貼出去之前,先存成檔跑 `node scripts/tools/public-push-check.mjs --text=<檔>`;沒查就貼的 `gh api` 由 `check_solo_workflow.sh` R3 擋下」 sha:55fde770b24e
+#       同一則指令先跑 public-push-check.mjs --text 就放行;沒有那支程式的 repo(產品端)不管。
+#       看不到的(照實列):指令寫在別的檔裡再執行、從網頁貼。那些由私有 repo 的定時掃描找。
 # Tag/release lifecycle belongs to `release:auto` + protected workflows; the retired
 # local release-preflight R4 branch must not insert a sixth standard release gate.
 #
@@ -274,6 +278,26 @@ detect_push_main() { detect_git_action r2; }
 
 if [ "$TOOL_NAME" = "Bash" ]; then
   COMMAND=$(jq -r '.tool_input.command // empty' <<<"$INPUT" 2>/dev/null)
+  # === Rule 3: 貼到公開 repo 的文字先查禁用字 ===
+  case "$COMMAND" in
+    *public-push-check.mjs*--text*) ;;
+    *gh*api*repos/ajenchen/design-system/*|*gh*api*repos/ajenchen/ds-product-template/*)
+      if [ -f "${GOVERNANCE_PROJECT_DIR:-${CLAUDE_PROJECT_DIR:-.}}/scripts/tools/public-push-check.mjs" ] \
+        && grep -Eq 'repos/ajenchen/(design-system|ds-product-template)/(issues|pulls|releases)' <<<"$COMMAND" \
+        && grep -Eq "(-f|-F|--field|--raw-field)[ =]?[\"']?(body|title|name)=|--input" <<<"$COMMAND"; then
+        cat >&2 <<EOF
+
+┄┄┄ check_solo_workflow — R3 BLOCKER ┄┄┄
+
+[P0 BLOCKER] 要貼到公開 repo 的文字還沒查禁用字
+
+修法:把標題和內文存成檔,同一則指令先查再貼:
+  node scripts/tools/public-push-check.mjs --text=<檔> && gh api … -F body=@<檔>
+EOF
+        exit 2
+      fi ;;
+  esac
+
   # R1 / R2 都只看 git 指令。不含 git 的指令(絕大多數 Bash 呼叫)直接放行,不再每次叫兩次 python3 ——
   # 缺 python3 時也不會因此把 `ls`、`brew install python3` 一起卡住(G4 複核二,2026-10-07)。
   case "$COMMAND" in *git*) ;; *) exit 0 ;; esac

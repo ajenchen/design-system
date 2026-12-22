@@ -52,6 +52,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
+import * as uiGeometryTargets from '../../packages/design-system/tools/ui-geometry/targets.mjs'
 import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
@@ -1057,20 +1058,19 @@ const FORMAT_STATE = {
   via: [{ trigger: 'Tools', role: 'dialog', name: 'Tools' }, { trigger: 'Advanced', role: 'tabpanel', name: 'Advanced' }],
 }
 
-// 核對出貨入口。隔離測試的 node_modules 可能指向另一個工作樹，沿用待測 package.json 的匯出路徑。
-async function geometryTargetsEntry() {
+// 核對出貨入口。隔離測試的 node_modules 可能指向另一個工作樹，所以用相對路徑引入，再驗 package.json 的匯出就是同一個檔。
+function geometryTargetsEntry() {
   const pkg = new URL('../../packages/design-system/package.json', import.meta.url)
   const path = JSON.parse(readFileSync(pkg, 'utf8')).exports['./tools/ui-geometry']
   assert.equal(path, './tools/ui-geometry/targets.mjs')
-  const api = await import(new URL(path, pkg))
-  assert.deepEqual(Object.keys(api), ['measureUiGeometryTargets'])
-  assert.equal(typeof api.measureUiGeometryTargets, 'function')
-  return api.measureUiGeometryTargets
+  assert.deepEqual(Object.keys(uiGeometryTargets), ['measureUiGeometryTargets'])
+  assert.equal(typeof uiGeometryTargets.measureUiGeometryTargets, 'function')
+  return uiGeometryTargets.measureUiGeometryTargets
 }
 
 // 只有完整自測才開瀏覽器。四個目標在同一個頁面量測，異常亦須移除量具。
 async function checkGeometryTargets() {
-  const measure = await geometryTargetsEntry()
+  const measure = geometryTargetsEntry()
   const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions())
   try {
     const page = await browser.newPage({ offline: true })
@@ -1544,7 +1544,7 @@ async function runDeclaredRestrictedDecisionTable() {
 }
 
 async function runUiGeometryDecisionTable() {
-  const measureTargets = await geometryTargetsEntry()
+  const measureTargets = geometryTargetsEntry()
   await assert.rejects(measureTargets(null, {}, { expected: 0 }), /只接受頁面與 DOM 參照/)
   // ── 對照表:與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check 同一支)+ 產生器兩面 ──
   assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/tools/ui-geometry-contract.mjs')

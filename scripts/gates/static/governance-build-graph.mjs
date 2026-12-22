@@ -59,6 +59,7 @@ const PROTECTED_ROOT_INVENTORY = 'infra/governance/protected-root-classification
 const PROTECTED_ROOT_SCHEMA = 'infra/governance/schemas/protected-root-classification.schema.json'
 const GLOBAL_INPUTS = [
   '.husky/pre-commit',
+  '.husky/pre-push',
   'scripts/data/governance-build-graph.json',
   'scripts/gates/static/governance-build-graph.mjs',
   'scripts/schemas/governance-build-graph.schema.json',

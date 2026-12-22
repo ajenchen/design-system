@@ -1450,6 +1450,15 @@
    ]
   },
   {
+    "id": "husky:pre-push",
+    "trigger": "pr-ci",
+    "reason": "T4",
+    "retire": "推送前擋(推上去就公開,CI 才紅來不及);判定對不對由 PR CI 的配對測試守。這個 repo 不再公開,或 GitHub 端能在公開前掃私密清單時退",
+    "implementedBy": [
+      "scripts/tests/tools/test-public-push-check.mjs"
+    ]
+  },
+  {
    "id": "husky:pre-commit",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -2188,6 +2197,8 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"清單是私密的,只在私有 repo 的 Actions secret;本 repo 不放清單、不寫出是哪些字,結果只看第幾條與位置,命中就直接改掉。","reason":"改掉命中的地方由寫的人做,推送前的檢查只指出位置。本 repo 沒有清單,所以也沒有東西能驗有沒有把字寫出來。"},
+  {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"- 範本、npm 套件、Storybook 都由 main 的同一個 commit 產生,不另掃;跳過檢查或從網頁貼上去的,由私有 repo 的定時掃描找出來。","reason":"定時掃描在私有 repo,本 repo 看不到它的結果,由擁有者收通知。"},
   {"ref":"packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't","sha":"0c5bc9c77f57","quote":"- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。","reason":"範例審查時，先看是否需要獨立的載入指示，再核對元件與 value 的用法。A.3 會攔截手寫的全版載入遮罩，未檢查任意圖示上的旋轉動畫或進度值。"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size","sha":"c8ec97a70b74","quote":"在 `DropdownMenuContent` 設定 `size`（預設 `md`）。選單列和子選單透過共用的 `RowSizeProvider` 沿用這個尺寸。","reason":"選單列和子選單的尺寸要對照 DropdownMenuContent 與 RowSizeProvider 的傳值。現有 menu-switch 量測列尾開關與第一行文字是否對齊，未驗證預設尺寸與子選單繼承。"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"3d79be6659bc","quote":"如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `\"md\"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。","reason":"審查時分別核對選單按鈕、群組標題和骨架列是否沿用側欄尺寸，並保留個別列覆寫。R8 量測收合寬度與圖示位置，未驗證三種列的預設值與繼承順序。"},
@@ -4265,15 +4276,6 @@
    "kind": "record",
    "why": "同一份量測擷取的視窗設定,紀錄,不是名單"
   },
-  "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED": {
-   "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "還沒逐支判定靠不靠中文字寬的瀏覽器閘(2026-12-06 凍結,BL-276;「只准縮」),改呼叫 probeCjkFont 或寫 @font-independent 才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
-   }
-  },
   "infra/governance/visual-baseline-review-policy.json#human": {
    "kind": "record",
    "why": "視覺基準圖審查政策的設定(誰能核准),不是欠債名單"
@@ -4836,11 +4838,6 @@
    "lists": [
     "scripts/data/layout-body-edges-exceptions.json#pending",
     "scripts/data/layout-body-edges-exceptions.json#triggers"
-   ]
-  },
-  "scripts/lib/cjk-font-probe.mjs": {
-   "lists": [
-    "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED"
    ]
   },
   "scripts/lib/deep-audit-ci-attestation.mjs": {
