@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「- ReactNode 插槽判「有沒有東西要畫」(要不要包容器 / 分隔線 / 預留空間 / 換版面模式)一律 `hasSlotContent`(`packages/design-system/src/lib/slot-content.ts`):`null` / `undefined` / `false` 都算沒有,`badge={n > 0 && <Badge/>}` 傳 false 的 DOM = 沒傳;不另寫只跟 `null` 或 `undefined` 比的判斷(閘 `scripts/tests/test-slot-content-false.mjs`(DS repo 專用;消費端寫自己的元件時同樣用 `hasSlotContent` 判);BL-766)」 sha:11f7f84fe58c
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「- ReactNode 插槽判「有沒有東西要畫」(要不要包容器 / 分隔線 / 預留空間 / 換版面模式)一律 `hasSlotContent`(`packages/design-system/src/lib/slot-content.ts`):`null` / `undefined` / `false` 都算沒有,`badge={n > 0 && <Badge/>}` 傳 false 的 DOM = 沒傳;不另寫只跟 `null` 或 `undefined` 比的判斷(閘 `scripts/tests/test-slot-content-false.mjs`(DS repo 專用;消費端寫自己的元件時同樣用 `hasSlotContent` 判);BL-766)」
  * @gate-contract
  *   保證: DS 元件判「這個位置有沒有東西要畫」時,傳 `false` 跟沒傳一樣(`packages/design-system/src/lib/slot-content.ts` hasSlotContent;
  *         BL-766,0.1.0-beta.168;同一個判準 BL-370 規格核對必修 2 在 menu-item.tsx 先立)。

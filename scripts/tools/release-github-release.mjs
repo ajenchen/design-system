@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」 sha:df23858d45ae
-// @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
+// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」
 // @takes-over packages/design-system/ds-canonical/references/props-naming.md#release-notes
-// @implements packages/design-system/ds-canonical/references/props-naming.md#release-notes 「**發布說明與消費端**(2026-11-16 接上;2026-11-24 擴成三段):GitHub Release 說明依序「新增 / 行為與畫面變更 / 破壞性變更」三段(沒有條目的段寫「帳本這一節沒有登記」,不省略),由 `scripts/tools/release-github-release.mjs` 從帳本那一節產生(renderer 與讀回驗收 = `../../tools/changes/ledger.mjs`),讀回的說明少任何一個段名、順序不對,或少任何一條 id 就不發布。」 sha:e7720311d120
+// @implements packages/design-system/ds-canonical/references/props-naming.md#release-notes 「**發布說明與消費端**(2026-11-16 接上;2026-11-24 擴成三段):GitHub Release 說明依序「新增 / 行為與畫面變更 / 破壞性變更」三段(沒有條目的段寫「帳本這一節沒有登記」,不省略),由 `scripts/tools/release-github-release.mjs` 從帳本那一節產生(renderer 與讀回驗收 = `../../tools/changes/ledger.mjs`),讀回的說明少任何一個段名、順序不對,或少任何一條 id 就不發布。」
 // 接手不取代(meta-patterns M7 子規則,BL-328 / G-29):GitHub Release 說明原本由人照 props-naming.md「相容政策」那一段寫,現在由本檔從帳本那一節產生(renderReleaseNotes)
 // 並讀回驗收(releaseNotesMissingFromText);那一段用 release-notes 標記圈起來,逐句由上面的 @implements 與既有實作的引文蓋到。
 // Create or resume the exact GitHub Release, then require published asset readback.

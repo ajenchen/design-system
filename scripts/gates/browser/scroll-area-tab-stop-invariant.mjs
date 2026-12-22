@@ -28,14 +28,12 @@
 //
 // Run: `node scripts/gates/browser/scroll-area-tab-stop-invariant.mjs`(要 storybook-static);`--selftest`
 //
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**內容真的放不下(任一軸捲得動,差 1px 以內當放得下)才**在 Viewport 加 `tabIndex={0}`」 sha:d87af057b373
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛」 sha:d87af057b373
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」 sha:d87af057b373
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」 sha:d87af057b373
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」 sha:d87af057b373
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。」 sha:bd12fd1aa928
-// @implements-reviewed 2026-12-17: 「A11y 預設」Pointer 支援那一條之後加一條「捲軸疊在捲動內容上面」(「捲軸浮出時畫在所有捲動內容上面」與「Root 自己不自成疊放脈絡:捲軸的 z 值要能跟 Root 外面的鄰居比」兩句)(BL-510 的連帶結果;Root 拿掉 isolate、Viewport 的照舊);本檔守的停點、Focus 可見、框圖層四句一字未改,(C) 框畫出來的判定不用改
-// @implements-reviewed 2026-12-22: 「外層只畫框」那一句接著補副作用(BL-802),「使用端傳 `hidden` 時外層一起不佔位(用 class 隱藏不會,要收起整個 body 用 `hidden` 或不渲染);外層把 flex 鏈接下去(`flex-1 min-h-0 flex-col`)。」不是本檔量的框;(C) 四邊的框判定不用改
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**內容真的放不下(任一軸捲得動,差 1px 以內當放得下)才**在 Viewport 加 `tabIndex={0}`」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。」
 // @gate-contract
 //   保證: (C)捲動區鍵盤聚焦時焦點框四邊每一點都畫在畫面上(量畫面,不讀 class);
 //   保證: ScrollArea 的捲動區只有內容放不下(任一軸真的捲得動,scroll distance > 1px)時才是 Tab 停點 —— 放得下的對話框 / 側邊面板 /

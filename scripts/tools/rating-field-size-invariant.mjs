@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「**元件只有內容高,列高交給所在的列**(同裸 Switch / 裸 Checkbox)」 sha:2c0b38376fdb
- * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「都不吃 `--field-height-*` 容器」 sha:2c0b38376fdb
- * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「可以點的評分根元素靠行頂(`align-top`)」 sha:2c0b38376fdb
- * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「唯讀精簡版有字,照字的基線放,不加」 sha:2c0b38376fdb
- * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-609 規格核對必修 1 在「放進一段文字的行框裡」那一段末尾補兩句(比一行字高的星列由那一行的主人收、星列寫著 data-rating-stars 與 --rating-star-size,由 description-item-first-line-invariant 守);本檔宣告引的四句一字未改,根節點 class 的判定不用改
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「**元件只有內容高,列高交給所在的列**(同裸 Switch / 裸 Checkbox)」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「都不吃 `--field-height-*` 容器」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「可以點的評分根元素靠行頂(`align-top`)」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「唯讀精簡版有字,照字的基線放,不加」
  * @gate-contract
  *   保證: Rating 的尺寸模型逐字符合 rating.spec.md「Size」——(1) 元件只有內容高:根節點**沒有** `h-field-*` / `min-h-field-*` 容器 class,
  *         列高交給所在的列(Field 槽 / 表格 / 列);(2) 尺寸解析序:consumer 明傳 size 最優先 → Field 明確指定的 size → 表格 surface size →

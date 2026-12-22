@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」 sha:5343a066d2c9
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」 sha:5343a066d2c9
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用 「**焦點留在那顆按鈕上,不掉到 `<body>`**」 sha:67ccd793d799
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「**預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」 sha:d940e46b16a7
- * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」 sha:14b5fad83147
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」 sha:c84648e93993
- * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」 sha:cd48dc22e1d1
- * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」 sha:6818fd1422c5
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」 sha:0f4c3e423fee
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用 「**焦點留在那顆按鈕上,不掉到 `<body>`**」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「**預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
+ * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上

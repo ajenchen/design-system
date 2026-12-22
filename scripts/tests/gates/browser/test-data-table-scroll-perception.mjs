@@ -286,8 +286,8 @@ assert.equal(
 //   放行面:(甲)兩段手勢之間量具在等主執行緒清完,等待結束時先到的是同位置的補畫幀 → 有效;舊定義(一律牆鐘)會把它作廢。
 //   擋下面:(甲2)(乙)(丙)(丁)(戊)(己)都是「畫面有動卻沒有幀」→ 無效;其中(丁)(戊)(己)各自是某一種寬鬆算法會放過的形狀,
 //           每一案同時斷言那種寬鬆算法「會判有效」—— 證明這幾案真的分得出來,lib 被改回任何一種都會紅。
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「連續捲動中真的掉幀(缺口兩端位置不同)照牆鐘時間算,照舊作廢。」 sha:f7f8992c4bee
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「不用位移除以前後的速率去換算時間,也不留位移容許值。」 sha:f7f8992c4bee
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「連續捲動中真的掉幀(缺口兩端位置不同)照牆鐘時間算,照舊作廢。」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「不用位移除以前後的速率去換算時間,也不留位移容許值。」
 {
   const STEP_MS = 1000 / 60, STEP_PX = 75, LIMIT = captureGapLimitMs(1, {})
   // 連續 n 格:時間每格 +STEP_MS、位置每格 +STEP_PX

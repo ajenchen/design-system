@@ -20,9 +20,8 @@
  *        (b) 把 line-bleed 改成少除 2 的式子,兩組都必須讓對應那一格紅,沒紅 = 量具沒在比 → exit 1。
  *   綠: 全部相符時綠;純運算(固定輸入的 esbuild + Tailwind 編譯),無網路、無時鐘、無亂數、無瀏覽器,重複跑結果恆等。
  *
- * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-slot` —— 一行高格子:高 = 錨線,裡面的東西置中,比錨線高的溢出」 sha:b58bfe96a97f
- * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-bleed-[<子層高>]` —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2」 sha:b58bfe96a97f
- * @implements-reviewed 2026-12-22: 補「不在本條範圍」:夾在一句話裡的轉圈對小寫字母高的中線(BL-652);兩個 utility 的算式沒變
+ * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-slot` —— 一行高格子:高 = 錨線,裡面的東西置中,比錨線高的溢出」
+ * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-bleed-[<子層高>]` —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2」
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'

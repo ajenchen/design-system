@@ -10,10 +10,7 @@
 //
 // 用法:node scripts/tests/test-fork-governance.mjs   (CI / preflight 跑;非 0 = fail)
 //
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「fork 後 fork user 在自己獨立環境下仍能如預期運行」 sha:929f7d403403
-// @implements-reviewed 2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，獨立使用端的啟動條件不變。
-// @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-// @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「fork 後 fork user 在自己獨立環境下仍能如預期運行」
 // @gate-contract
 //   保證: 生成給 fork 的 hook 在合成 fork(沒有 packages/design-system、DS 從 node_modules 讀)裡真的有作用:該擋的對違規樣本有反應、
 //         對乾淨樣本放行,REPLACE 的 fork-quality hook 不 brick apps/**,全部不 crash;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)

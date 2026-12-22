@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @gate-contract
-//   保證: 在暫存目錄驗證跨頁更名、隱藏與刪除。測試不會改寫工作中的範例。
-//   紅: 斷鏈未被攔下、未指出來源或一般連結被誤擋時退出 1。
+//   保證: 在暫存目錄驗證跨頁更名、隱藏與刪除,以及 LinkTo / StoryLink 只認 Storybook 實際收錄的顯示名。測試不會改寫工作中的範例。
+//   紅: 斷鏈未被攔下、未指出來源或一般連結被誤擋、錯收資料名稱 / 隱藏目標 / 漏掉換行或順序不同的連結時退出 1。
 //   綠: 原名、改名後同步連結、還原後都能通過，退出 0。
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -92,4 +92,63 @@ export const Case = { name: '搜尋範例' }`)
 } finally {
   rmSync(cwd, { recursive: true, force: true })
 }
-console.log('✓ 跨頁連結能偵測更名、隱藏與移除')
+
+// 兩種連結(StoryLink / LinkTo)只接受可見範例的顯示名;每個錯誤連結各報一處來源與原因。
+const namesCwd = mkdtempSync(join(tmpdir(), 'story-links-'))
+const namesDir = join(namesCwd, 'packages/design-system/src/components/Example')
+function checkDisplayNames(cases) {
+  const links = ['StoryLink', 'LinkTo'].flatMap(tag => cases.map(([props]) => `<${tag}
+  ${props} />`))
+  writeFileSync(join(namesDir, 'example.principles.stories.tsx'), `export default { title: 'Design System/Example/設計原則' }
+const page = 'Design System/Example/展示'
+export const UsageGuidance = {
+  render: () => <>
+    {/* <StoryLink kind="不存在" name="註解" /> */}
+    ${links.join('\n')}
+  </>,
+}`)
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['--', gate, '--check'], { cwd: namesCwd, encoding: 'utf8' })
+  const diagnostics = cases.map(([, reason]) => reason).filter(Boolean)
+  assert.equal(status, diagnostics.length ? 1 : 0, stderr + stdout)
+  assert.ok(stdout.includes(`links: ${links.length} | 斷鏈: ${2 * diagnostics.length}`), stdout)
+  const errors = stdout.trim().split('\n').filter(line => line.includes('example.principles.stories.tsx:'))
+  assert.equal(errors.length, 2 * diagnostics.length, stdout)
+  errors.forEach((line, index) => assert.match(line, diagnostics[index % diagnostics.length]))
+}
+
+try {
+  mkdirSync(namesDir, { recursive: true })
+  writeFileSync(join(namesDir, 'example.stories.tsx'), `export default { title: 'Design System/Example/展示', excludeStories: ['Helper'] }
+export const Save = { name: '儲存變更', args: {
+  name: '只是資料',
+} }
+export const ResetForm = {}
+export const Probe = { name: '測試', tags: ['test-only'] }
+export const Hidden = { tags: ['!dev'] }
+export const Helper = {}
+export const First = { name: '同名' }
+export const Second = { name: '同名', tags: ['test-only'] }
+`)
+  const valid = [
+    ['name={"儲存變更"} kind={page}'],
+    ['kind="Design System/Example/展示" name={`Reset Form`}'],
+  ]
+  checkDisplayNames(valid)
+  checkDisplayNames([
+    ...valid,
+    ['name="儲存變更" kind="已移除頁面"', /已移除頁面.*找不到頁面/],
+    ['name="規格已變" kind={page}', /規格已變.*找不到範例/],
+    ['kind={page} name="Save"', /Save.*找不到範例/],
+    ['kind={page} name="只是資料"', /只是資料.*找不到範例/],
+    ['kind={page} name="Helper"', /Helper.*找不到範例/],
+    ['kind={page} name="測試"', /測試.*讀者看不到/],
+    ['kind={page} name="Hidden"', /Hidden.*讀者看不到/],
+    ['kind={page} name="同名"', /存在同名範例/],
+    ['kind={page}', /請明寫/],
+    ['name={getStory()} kind={page}', /請明寫/],
+  ])
+  checkDisplayNames(valid)
+} finally {
+  rmSync(namesCwd, { recursive: true, force: true })
+}
+console.log('✓ 跨頁連結能偵測更名、隱藏與移除;兩種連結都只接受可見範例的顯示名')

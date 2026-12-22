@@ -19,7 +19,7 @@
  * - `data-table-scroll-performance.spec.md`「六之三、Runtime perf budget canonical」那張表(2026-09-27 自 data-table.spec.md 拆出)標了 hard gate 門檻,
  *   但本檔從來沒有比對那些門檻,也沒有人跑它 —— 那張表目前**沒有機械強制**。要讓它成為閘,
  *   得先決定在哪種環境量(見下一段)與門檻是否重校(spec 已註明 4x 門檻是 user 決策);本檔不自行發明門檻。
- * - 本工具用 headless(`lib/launch-browser.mjs`)。M32(g)(`ds-canonical/rules/meta-patterns.md`)逐字:
+ * - 本工具用 headless(`lib/launch-browser.mjs`)。M32 儀器錨例 (g)(`ds-canonical/skills/design-system-audit/references/historical-bugs.md`)逐字:
  *   `任何「每幀時間」類量具在 headless 一律無效,綠燈是零證據`(錨例:`連故意把每列加上 box-shadow+blur 都不動`)。
  *   觀察(非規則):主執行緒的 JS 工作仍會拉長這裡的幀距 —— 2026-09-08 拿掉舊列重繪後 RoadmapAllInOne
  *   57.3 → 17.7ms(spec 六之三)—— 但這些數字**不是「使用者看起來順不順」的證據**。

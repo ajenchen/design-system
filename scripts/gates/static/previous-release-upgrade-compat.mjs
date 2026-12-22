@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * previous-release-upgrade-compat.mjs —— 上一個已發布版本的升級程式,實跑這一版的套件(升級路徑相容)
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」 sha:9b2e8a1a6b26
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」
  *   (要保證的性質 =「裝著上一版的消費端升得上這一版」;DS 自己的升級演練拿「候選版自己的交易跑得過」當代理,兩者在舊程式讀不下新資料時分開 —— 本支直接量那個性質。)
  *
  * 為什麼要有這支:消費端升級時跑的是**它已安裝的那一版**的程式,不是目標版的。

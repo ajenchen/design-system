@@ -35,8 +35,8 @@
  * 用法:node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" install <套件…>
  *       node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
  *
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「代替要保證的性質(identity substitution)」 sha:9b2e8a1a6b26
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「代替要保證的性質(identity substitution)」
  * @gate-contract
  *   保證: CI 裡的 apt(包含 Playwright --with-deps 內部叫的)只讀 Ubuntu 套件庫金鑰簽章的來源 —— 我們用不到的來源壞掉(403 / 連不到)
  *         不會讓工具裝不上;apt 沒採用、沒有 Ubuntu 簽章來源,都不會被讀成「裝好了」。

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fresh-install-and-setup 「Installed governance runs from an exact lockfile-bound npm runtime instead of an ambient package copy.」 sha:6210ab1990f1
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fresh-install-and-setup 「Installed governance runs from an exact lockfile-bound npm runtime instead of an ambient package copy.」
 
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -773,7 +773,7 @@ test('canonical downloads hand the bundled+system anchors to Node HTTPS', async 
 test('every verified-npm spawn and the Playwright browser download in the setup, sync and candidate chain carry the shared trust flag', () => {
   // 同族全修(M10):鎖定 npm 的每個呼叫點。只剩 probeCli 的 `--version`(不連網)直接帶 cli。
   // 不在此列(交 release.yml 在 GitHub-hosted runner 跑、直接以 shebang 執行 npm):release-npm-publish(含它發布後
-  // 補 beta 標籤用的 dist-tag npm,release-npm-lib.mjs followReleaseChannelTags)/ release-npm-readback / release-npm-finalize-verify。
+  // 補 beta 標籤用的 dist-tag npm,release-npm-lib.mjs followReleaseChannelTags)/ release-npm-readback。
   const callers = [
     'scripts/lib/governance-dependency-bootstrap.mjs',
     'scripts/setup-provider-cli-toolchain.mjs',

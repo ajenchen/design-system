@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過。」 sha:c1bed065ce5e
-// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496);本宣告引的那一句仍留在 AGENTS.md、一字未改,判定不用改
+// @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過。」
 /**
  * Read-only GitHub branch-policy observer. `--check` fails closed on transport,
  * authority, schema, integration-resolution, or exact desired-state drift.

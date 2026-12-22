@@ -1,18 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:84f10accd37a
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:32b99c05b0a0
- * @implements-reviewed 2026-12-22: 同段加一句「**剛打開就按在外面也算**」(BL-305),由 overlay-nested-dismiss-invariant.mjs 的 D-*-blank-at-open 列量;PopoverContent 補弄丟的那一支多認「剛打開」一種,本檔量的「延後判的那一下」條件沒變,突變照舊只紅該紅的列
- * @implements-reviewed 2026-12-22: overlay-surface.spec.md「A11y 預設」只改 Esc 的機制說明(新字「新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它」,BL-300),由 overlay-nested-dismiss-invariant.mjs 的 E-*-esc-at-open 列量;本檔量的點外關閉沒變,判定不用改
- * @implements-reviewed 2026-12-12: 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的「延後判的那一下不准弄丟」沒變,判定不用改
- * @implements-reviewed 2026-12-09: 「結構:四個獨立 slot」段只改對齊的說法(四個 slot 的對齊改指「列後面的東西:三個位置」;「suffix 可以塞什麼」表拿掉對齊欄、control 與 prefix 同一條線),
- * @implements-reviewed 2026-12-13: 「延後判的那一下不准弄丟」的例子從改名鈕改成刪除鈕(現行原始碼只有刪除那一下還有洞);本檔同 PR 把突變 popover-dropped-press-unguarded 的預期改成只紅 A-delete,二分證據寫在檔頭 2026-12-13
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-12: 「結構:四個獨立 slot」只改「互動 control 在 suffix」視覺對齊那句的括號(列尾對兩行字中間的條件加「或大列尾」,BL-449),「列的 click 略過落在它上面的點擊」一字未改,本閘量的點擊判定不用改
- * @implements-reviewed 2026-12-09: 同段「互動 control 在 suffix」的「視覺對齊」一句改成「放哪、對哪裡都照『列後面的東西:三個位置』(一般是列尾)」,
- * @implements-reviewed 2026-12-16: overlay-surface.spec.md「A11y 預設」只在「Esc / 點外面關閉」那一條末尾加一句「modal 另多認一種(2026-12-16,BL-481)」:按在畫在 modal 遮罩上面、不屬於這一層的東西(Toast、使用端疊在遮罩上的元素)不算點外面;本檔負責的「延後判的那一下不准弄丟」沒變(Popover 讀的是自己那一層的 style.pointerEvents,不是 body),判定不用改
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「變體列、尺寸列」 sha:1f0a2cde1edf
-// @implements-reviewed 2026-12-20: 第 45 項「變體列、尺寸列」的規格與 componentMeta 鍵集，以及已宣告能力的空列都有斷言，未檢查呈現後的行為。
-// @implements packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md#Story Auto-Compile 「`compile-stories.mjs` 只在 stdout 編譯 canonical rows並驗 drift」 sha:dad08de70a68
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「變體列、尺寸列」
+// @implements packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md#Story Auto-Compile 「`compile-stories.mjs` 只在 stdout 編譯 canonical rows並驗 drift」
 /**
  * Story Auto-Compile — Phase 4(2026-04-24)
  *

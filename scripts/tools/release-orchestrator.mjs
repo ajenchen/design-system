@@ -1,23 +1,17 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「`release:auto` 只合併掃過而且過了的 head,缺就停在 `PUBLIC_TEXT_UNSCANNED`」 sha:55fde770b24e
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:798549344510
-// @implements infra/governance/release-workflow.json#steps.id=readback.completion 「session-project-folder-synced」 sha:f76eff0b071b
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布」 sha:798549344510
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由」 sha:798549344510
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「發布後 session 專案資料夾以兩樹更新同步到發布的 commit(`session-project-folder-synced`);同步不了 `release:status` 紅,也不算完成」 sha:798549344510
-// @implements infra/governance/release-workflow.json#productCandidateVerification 「ledger-product-awaiting」 sha:10be23bf1d06
-// @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」 sha:721e1eb07ce0
-// @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證(本檔同一個 commit 改了判定:buildFiveStepStatus merge 的 awaiting-product-verification、合併前印 AWAITING_PRODUCT_CANDIDATE_VERIFICATION、release:candidate 寫收據;配對測試在 infra/governance/test/release-workflow.test.mjs「BL-545」)、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(本檔 sessionFolderSyncVerdict 早已在判)、公開入口改成「公開入口只有四支」;發版同意那幾句引文一字未改、同意的判定不用改
-// @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的四句(缺 receipt 停在預覽、候選驗證沒過就停、沒寫明 productAwaiting 就停、session 專案資料夾同步)一字未改;手動落地的來源核對判定在本檔 provenanceDecision / numberedConsentChecks,同一個 PR 已改並由 test-release-consent.mjs 第 15 段量,這四句的判定不用改
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:cb2492b9eccb
-// @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句「合併前 exact head 要過」合併前全套「與發版同意」的發版同意,由本檔合併前檢查發版同意收據擋(缺收據停在 AWAITING_USER_RELEASE_CONSENT,不合併),補宣告;判定沒改。同日再合回 quotes(v19):「合回點」加搬段落例外「例外只有一種」、包 × 目標表「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」,覆蓋核對改成「從同檔 goals[] 的全部目標句往下重拆」,都不碰發版同意;本檔引的那一句一字未改、發版同意收據的判定不用改
-// @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「與發版同意」那句沒變,判定不用改
-// @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔判的合併前全套與發版同意那一句字沒變,判定不用改
-// @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
-// @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
-// @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔宣告的「與發版同意」字沒變、意思沒變,判定不用改
-// @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
-// @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「合回點」只在每版目標覆蓋核對那一句加「用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出」(BL-523 (3));本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+// @takes-over packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「帳本 `packages/design-system/ds-changes.json` 這一版的節寫了 `productAwaiting`(誰在等、依據)→ 合併前把這個 head 的 PR CI 打包的候選(artifact `release-candidate`)給那個產品,產品照它發版要跑的檢查跑過、回報每一格結果,以 `npm run release:candidate` 記成收據(`.git/governance-runtime/product-candidate/`;綁候選 commit 的出貨內容指紋,sha512 照記不當綁定鍵);缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布。這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由。擁有者明確要求的附加驗證,不是第六步:沒有產品在等的版本不擋任何事(分界、綁定理由與擁有者原話見 `infra/governance/release-workflow.json` 的 `productCandidateVerification`)。」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「帳本 `packages/design-system/ds-changes.json` 這一版的節寫了 `productAwaiting`(誰在等、依據)」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「以 `npm run release:candidate` 記成收據(`.git/governance-runtime/product-candidate/`;綁候選 commit 的出貨內容指紋,sha512 照記不當綁定鍵);缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布。這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由。擁有者明確要求的附加驗證,不是第六步:沒有產品在等的版本不擋任何事(分界、綁定理由與擁有者原話見 `infra/governance/release-workflow.json` 的 `productCandidateVerification`)。」
+// @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「`release:auto` 只合併掃過而且過了的 head,缺就停在 `PUBLIC_TEXT_UNSCANNED`」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」
+// @implements infra/governance/release-workflow.json#steps.id=readback.completion 「session-project-folder-synced」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「發布後 session 專案資料夾以兩樹更新同步到發布的 commit(`session-project-folder-synced`);同步不了 `release:status` 紅,也不算完成」
+// @implements infra/governance/release-workflow.json#productCandidateVerification 「ledger-product-awaiting」
+// @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」
+// @implements infra/governance/release-workflow.json#steps.id=merge 「public-text-unscanned」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
@@ -34,6 +28,7 @@ import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { observeBranchProtectionPolicy } from './check-branch-protection.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 import { spawnGitRunner } from '../lib/git-path-at-rev.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
@@ -2113,12 +2108,15 @@ function flagValue(args, flag) {
  */
 export const GITHUB_SQUASH_DEFAULT_COMMIT_CAP = 250
 
-export function squashMessageFor(pull, headSha, readCommitMessages, repository = null) {
+export function squashMessageFor(pull, headSha, readCommitMessages, repository = null, setting = undefined) {
   const total = Number(pull?.commits)
   if (!Number.isInteger(total) || total < 0) return { ok: false, reason: `讀不到 PR 的 commit 數(pull.commits = ${pull?.commits}),不知道 GitHub 的 squash 說明收不收得齊 —— 不合併` }
-  if (total <= GITHUB_SQUASH_DEFAULT_COMMIT_CAP) return { ok: true, fields: {} }
+  // 沒超過上限也只有 repo 設定是 COMMIT_MESSAGES 時 GitHub 才會串;設定被改成別的(BLANK / PR_BODY)就自己串(BL-476)。設定讀不到(沒有權限)= 照 GitHub 預設
+  const overCap = total > GITHUB_SQUASH_DEFAULT_COMMIT_CAP
+  if (!overCap && (!setting || setting === 'COMMIT_MESSAGES')) return { ok: true, fields: {} }
   const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha, repository })
-  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限,要用本機 git 串出完整說明,但讀不到:${read.reason} —— 不合併` }
+  const why = overCap ? `超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限` : `repo 的 squash 說明設定是 ${setting}、不是 COMMIT_MESSAGES`
+  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,${why},要用本機 git 串出完整說明,但讀不到:${read.reason} —— 不合併` }
   if (read.messages.length !== total) return { ok: false, reason: `本機串出 ${read.messages.length} 則 commit 說明,PR 有 ${total} 個 commit,對不上 —— 不合併` }
   return { ok: true, fields: {
     commit_title: `${pull.title} (#${pull.number})`,
@@ -2323,7 +2321,11 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     const pull = JSON.parse(prResponse.text)
     // BL-471:超過 GitHub 預設 squash 說明收得下的 commit 數 → 用本機 git 串出每一個 commit 的說明明寫;串不齊就不合併。
     // 排在任何改動 PR 的動作(草稿轉正式)之前:串不齊時 PR 原封不動(2026-12-13 PR 192 規格核對非必修 ⑤)。
-    const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages, repository)
+    // PR 的讀回不帶 repo 的 squash 說明設定,要另讀 repo(BL-476);超過上限本來就自己串,不用讀
+    const repo = Number(pull.commits) <= GITHUB_SQUASH_DEFAULT_COMMIT_CAP ? transport('GET', `repos/${repository}`) : null
+    const setting = repo?.ok ? JSON.parse(repo.text).squash_merge_commit_message : undefined
+    if (repo && !setting) process.stderr.write(`讀不到 ${repository} 的合併說明設定,當成 GitHub 預設(帶全部 commit 說明)合併;合併後讀回說明有沒有齊\n`)
+    const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages, repository, setting)
     if (!squash.ok) throw new Error(`${label}: ${squash.reason}`)
     // 草稿 PR 是 pr-checks 步驟的常態(canonical:建立／更新唯一 PR **draft**,user 看過預覽說「發版」才合併),
     // 所以合併前先轉正式。REST 沒有這個端點,只有 GraphQL mutation(gh pr ready 走的也是它)。
@@ -5311,6 +5313,40 @@ export function skillRunGitDirectories(absoluteGitDir, { env = process.env, git 
   return ours && repositoryOf(other) === ours ? [absoluteGitDir, other] : [absoluteGitDir]
 }
 
+/**
+ * GitHub 端保護設定的唯讀讀回:每個受管 repo 跟 infra/governance/desired/github.json 比(判定 = check-branch-protection.mjs observeBranchProtectionPolicy)。
+ * 這裡只換傳輸:走本檔的 GET 與本機既有的憑證,不另建憑證。先兩批平行讀(固定的端點 → 每條 ruleset 的內容),判定逐支再問時從讀回的那份答。
+ * 任何一支讀不到(沒有權限、代理擋、形狀不符)→ ok: null + 理由,防線健康列「量不到」。
+ */
+export function readBranchProtections({
+  repositories = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/inventory/managed-repos.json'), 'utf8')).repositories.map(repo => repo.github),
+  integrations = Object.values(JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8')).integrations).map(item => item.slug),
+  batch = paths => curlGitHubParallel(paths),
+  observe = observeBranchProtectionPolicy,
+} = {}) {
+  const got = new Map()
+  const load = paths => { const missing = [...new Set(paths)].filter(path => !got.has(path)); if (missing.length) batch(missing).forEach((response, index) => got.set(missing[index], response)) }
+  const rulesetPage = repo => `/repos/${repo}/rulesets?includes_parents=true&per_page=100&page=1`
+  load([...integrations.map(slug => `/apps/${encodeURIComponent(slug)}`), ...repositories.flatMap(repo => [`/repos/${repo}`, `/repos/${repo}/actions/permissions/workflow`, rulesetPage(repo)])])
+  load(repositories.flatMap(repo => {
+    const page = got.get(rulesetPage(repo))
+    try { return page?.ok ? JSON.parse(page.text).map(item => `/repos/${repo}/rulesets/${item.id}`) : [] } catch { return [] }
+  }))
+  const ghJson = args => {
+    const path = args.at(-1)
+    load([path])
+    const response = got.get(path)
+    if (!response?.ok) throw new Error(`${path} HTTP ${response?.code ?? 0}`)
+    return JSON.parse(response.text)
+  }
+  return repositories.map(repository => {
+    try {
+      const verdict = observe({ repository, ghJson })
+      return { repository, ok: verdict.ok, failures: verdict.failures }
+    } catch (error) { return { repository, ok: null, reason: error instanceof Error ? error.message : String(error) } }
+  })
+}
+
 export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now(), ciHeadroom, version = null } = {}) {
   if (defenseHealthCache && defenseHealthCache.repository === repository && nowMs - defenseHealthCache.at < MONITOR_CACHE_TTL_MS) {
     return defenseHealthCache.readout
@@ -5341,6 +5377,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       readMergeLedger: () => readMergePointLedger(ROOT),
       readFrozenList: file => JSON.parse(readFileSync(resolve(ROOT, file), 'utf8')),
       ciHeadroom,
+      // GitHub 端保護設定(ruleset、必過檢查、Actions 權限)跟登記的比;不經 commit 也會被改,合併前讀一次
+      readProtections: () => readBranchProtections(),
       // 每個合回點都要有一筆:這一版的版號 + 這條分支上的合回 merge commit(defense-health classifyMergePoints)
       version,
       // 門檻名單摘要(含 @value-role 標記數;gate-reachability baseline)
@@ -6300,4 +6338,3 @@ function main() {
 }
 
 if (isDirectRun(import.meta.url)) main()
-// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改

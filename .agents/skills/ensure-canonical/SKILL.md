@@ -4,7 +4,7 @@ description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensur
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md; provider: codex; do not edit this adapter view. -->
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M19 「「確保 / 一定 / 永不漂移 / ensure / always」trigger → 自動 5-layer ≥ 3 層落地 + M8 + M17 + M10」 sha:3aec56dd8dbd -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M19 「「確保 / 一定 / 永不漂移 / ensure / always」trigger → 自動 5-layer ≥ 3 層落地 + M8 + M17 + M10」 -->
 
 # Ensure Canonical — User Trigger Phrase → Auto Defense-in-Depth
 

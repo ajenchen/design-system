@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題一之二 「**共同前提**:四類都要指得出**承擔者是誰**(file:line)。指不出來就是要畫,沒有第五類。」 sha:4be18e167b3c
-// @implements-reviewed 2026-12-09: dptype 只把該段兩處引用行號改成「`combobox.tsx:691`、`time-picker.tsx:430`」(原 :684 / :425,dptype 改 combobox.tsx / time-picker.tsx 後檔內行號移動;同 BL-352 2026-12-08 那一次),規則意思沒變,本閘判定不用改
-// @implements-reviewed 2026-12-22: 該段兩處引用行號改成「`combobox.tsx:698` 那種自己畫的情況沒問題」與「`combobox.tsx:698`、`time-picker.tsx:428` 這兩行」(ref 轉交收成一支,那幾支檔少了幾行),規則文字與本檔判定不變
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題一之二 「**共同前提**:四類都要指得出**承擔者是誰**(file:line)。指不出來就是要畫,沒有第五類。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點抑制必須表態 —— 每一處 `outline-none` 都要說清楚「誰來畫」
 // ═══════════════════════════════════════════════════════════════════════════

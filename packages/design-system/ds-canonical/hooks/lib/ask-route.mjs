@@ -175,10 +175,8 @@ function citesSsot(text, ssot) {
 }
 
 // ───────────── 產品取捨題要先查 DS 既有正本 ─────────────
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:a0e3b522f6a1
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述」 sha:be59fe444d87
-// @implements-reviewed 2026-12-22: 「給 user 的決策頁」段落第 4 點加三句 —— 傳檔工具送頁也擋、派代理做頁時派工單直接寫產生器指令、發布後在網址用手機寬度看(BL-725);本檔引的「每題先寫出它改的規格」沒變,判定不用改
-// @implements-reviewed 2026-12-17: 這段只把「機械面」那句指向本檔的路徑寫法從 `hooks/lib/ask-route.mjs` 改成「同目錄 `lib/ask-route.mjs`」(925e8edd7,懸空引用修正;技能會出貨到使用端、不能留 canonical hook 前綴),「DS 查過:<spec 檔>:<行>」的要求與 dsCheckProblem 的判法(列了、檔與行指得到)沒變,判定不用改
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述」
 const DS_CHECK_RE = /DS\s*查過\s*[:：]([^\n]*)/g
 const SPEC_REF_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*(?:[:：]\s*L?|\s+L)(\d+)/g
 const SPEC_SEARCH_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical']
@@ -262,7 +260,7 @@ export function changedSpecProblem(text, root) {
   return bad.length ? `「它改的規格:」列的規格指不到:${bad.join(';')} —— ${AI_SELF_CHECK}` : null
 }
 
-// @implements AGENTS.md#canonical-decision-authority 「**Human-only boundaries**:僅 login/MFA/OAuth/owner/billing、缺 credential reference(只問 vault/Secret Manager 的 reference,禁 secret)、plan 外付費、法律／帳號／組織權限／商業承諾,以及上述產品決策。」 sha:36610fbebfe3
+// @implements AGENTS.md#canonical-decision-authority 「**Human-only boundaries**:僅 login/MFA/OAuth/owner/billing、缺 credential reference(只問 vault/Secret Manager 的 reference,禁 secret)、plan 外付費、法律／帳號／組織權限／商業承諾,以及上述產品決策。」
 /** 問的是不是發版:「發版 / 發布 / 要不要發(出去)/ 可以發 / 要不要上線」都算,不限「發版」兩個字(真實回覆寫過「請你決定要不要發」)。
  *  「上線」只認問句形(要不要 / 能不能 … 上線):「這個元件上線前要不要重構」問的是重構,不是發版。 */
 const RELEASE_SAID_RE = /發版|發布|發行|發出去|(?:要不要|能不能|可不可以|可以)發(?!現|生)|(?:要不要|能不能|可不可以|可以|是否)[^\n。;；,，]{0,4}上線(?!前|後)|\brelease\b|\bpublish\b/i
