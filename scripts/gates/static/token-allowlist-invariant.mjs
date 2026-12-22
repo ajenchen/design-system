@@ -64,7 +64,7 @@ class InstrumentError extends Error {}
 
 // ── 引擎:hook 裡那一段 Python ─────────────────────────────────────────────────────────────
 export function extractEngine(hookText) {
-  const m = hookText.match(/python3 - "\$REGISTRY" "\$CANONICAL_REGISTRY_OWNER" 3<<<"\$NEW_CONTENT" <<'PY'\n([\s\S]*?)\nPY\n/)
+  const m = hookText.match(/python3 (?:-S )?- "\$REGISTRY" "\$CANONICAL_REGISTRY_OWNER" 3<<<"\$NEW_CONTENT" <<'PY'\n([\s\S]*?)\nPY\n/)
   if (!m) throw new InstrumentError(`${PATHS.hook}:抽不出 <<'PY' … PY 的比對引擎(hook 改了寫法 → 這支要跟著改,不是放行)`)
   return m[1]
 }

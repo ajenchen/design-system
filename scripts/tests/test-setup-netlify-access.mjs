@@ -84,10 +84,12 @@ test('template production build stops when the Netlify Node.js version differs f
   const root = fixture(t)
   write(join(root, 'scripts/.node-version'), '24.14.0\n')
   mkdirSync(join(root, 'bin'))
+  const step = join(root, 'production-build.sh')
+  writeFileSync(step, production)
   const run = (version) => {
     writeFileSync(join(root, 'bin/node'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
     writeFileSync(join(root, 'bin/npm'), '#!/bin/sh\necho "npm $*"\n', { mode: 0o755 })
-    return spawnSync('/bin/bash', ['-c', production], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: `${join(root, 'bin')}:/usr/bin:/bin` } })
+    return spawnSync('/bin/bash', ['--', step], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: `${join(root, 'bin')}:/usr/bin:/bin` } })
   }
   const same = run('v24.14.0')
   assert.equal(same.status, 0, same.stderr)
