@@ -2179,7 +2179,8 @@
         {"backlog":["BL-656"],"reason":"只改設計系統自己的範例頁與停點檢查;產品裝到的元件不變。"},
         {"backlog":["BL-790"],"reason":"使用端要知道的部分登記在同一節 0.1.0-beta.168/Command.row-actions-grid。"},
         {"backlog":["BL-178"],"reason":"使用端看得到的部分登記在同一節 0.1.0-beta.168/tree-drag-drop-target。"},
-        {"backlog":["BL-725"],"reason":"只改設計系統 repo 發檢視頁前的檢查與決策頁規範;元件、樣式與產品範本都沒有動。"}
+        {"backlog":["BL-725"],"reason":"只改設計系統 repo 發檢視頁前的檢查與決策頁規範;元件、樣式與產品範本都沒有動。"},
+        {"backlog":["BL-509"],"reason":"DS 自己的交件檢查(state-compare、merge-point):改到看得見的元件要附改前改後逐狀態對照;元件畫面與 API 不變。"}
       ],
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者依各項 source 判,可改成 none 加理由):workspace 2026-12-16 / 2026-12-18 回報的 BL-596(使用端 setup 卡住)、BL-669(Breadcrumb 自訂連結被硬切)、BL-682(Popover 內欄位尺寸)與 TT 轉述擁有者對產品的要求 BL-703(尋找列放進框內)都在這一版做完,workspace 等這一版升級;BL-751(Pagination 每頁筆數選單換長字被截斷,workspace Message Center 因此不能改用 DS Pagination;2026-12-20 TT 回報、已回覆排 168)也在這一版做完,協調者在合回點 mp-bl751 加進 waitsFor","waitsFor":["BL-596","BL-669","BL-682","BL-703","BL-751"]}

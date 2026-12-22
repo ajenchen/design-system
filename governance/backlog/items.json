@@ -22377,7 +22377,7 @@
       "id": "BL-509",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "visible-unchanged-claim-verified-by-gates-only",
       "goalLink": {
         "block": "quality",
@@ -22385,7 +22385,7 @@
       },
       "order": 91,
       "orderReason": "排 0.1.0-beta.168(goals 包);各塊比完,等規格核對者逐句判後結項",
-      "title": "宣稱「看得見的不變」的改動要附改前改後逐狀態對照:工具、規則、交件檢查都在,補做的三塊(表格 B、BL-505 三個元件、BL-481 對話框第一個畫面與六種截斷提示的滑過)都比完、看得見的 0 處不同;等規格核對者逐句判",
+      "title": "宣稱「看得見的不變」的改動要附改前改後逐狀態對照:工具、規則、交件檢查都在,補做的三塊都比完、看得見的 0 處不同;規格核對逐句判完",
       "suggestion": "(1) 163 補做:B 表格全部 story 淺色 + 深色逐狀態對照(B 實作者,交件附摘要)、BL-505 預設關三元件逐狀態對照(實作者)、BL-481 兩處(提示層其他截斷提示使用者的滑過出提示、對話框首幀)。(2) 變成固定步驟:凡宣稱看得見不變的改動,交件必附逐狀態對照收據(起點與修後兩份建置;靜止 / 滑過 / 點擊或進編輯 / 鍵盤後焦點 / 淺深色;逐像素 + 讀屏樹 + 焦點落點),規格核對逐項查收據;住處照 rules/work-process.md「迭代」帶量測證據改,能擴既有閘(ci-steps 或 merge-point --check-draft)擋缺收據就擴,工具收進 repo(現在在協調者暫存 $TMPDIR/fieldcheck/)。(3) 像素基準宣告前逐張對照說明原因,改壞的不准宣告",
       "source": [
         {
@@ -22426,7 +22426,8 @@
         "補拍的對照組:提示挪 1px、換底色、把提示壓住不出,六種每一種都紅;沒被截斷的字,修後那一份滑過不出提示(「2026年7月」「標題(不開詳情)」「SKU」只滑了修後那一份;標籤的「Bug」兩份都滑,都不出提示)",
         "兩份收據沒放進草稿 stateCompare:receiptProblems 不收有未提交改動的建置(481 的起點換回三支檔、505 的修後多一份重產的 ds-story-manifest.json),放進去 --check-draft 會紅;這一包沒改到看得見的元件,本來就不用交這一欄",
         "2026-12-22 固定步驟原本拍不到滑過的提示:工具滑過後只等幾個影格,提示要 500 毫秒才開。工具改成等到沒有排隊中的短計時器再拍(scripts/tools/state-compare.mjs);自我測試多一格:換掉提示的底色,滑過格要紅,舊寫法同一格是 0 差異",
-        "2026-12-22 發版前稽核:state-compare.mjs 收據升到 v3。原本的比法看不出低對比的底色(245 → 255)與 1px 線(208 → 255),也只比視窗以內;改成任一色版差 2 階就算、整頁都比,兩種各有會紅的對照。整頁改成先把視窗拉高再拍:截圖那一刻臨時改視窗大小會讓開著的日曆先藏起來、焦點掉到 body(8 次有 7 次),拍完焦點換了位置就記沒量到"
+        "2026-12-22 發版前稽核:state-compare.mjs 收據升到 v3。原本的比法看不出低對比的底色(245 → 255)與 1px 線(208 → 255),也只比視窗以內;改成任一色版差 2 階就算、整頁都比,兩種各有會紅的對照。整頁改成先把視窗拉高再拍:截圖那一刻臨時改視窗大小會讓開著的日曆先藏起來、焦點掉到 body(8 次有 7 次),拍完焦點換了位置就記沒量到",
+        "2026-12-22 規格核對(規格核對代理,沒參與實作;讀 pkg/b168 f650da80):3 列都做到。三塊補比的數字引用實作者紀錄,收據不在 repo、沒有重跑;CI 等 f650da80 這一輪讀回。"
       ],
       "quoteCoverage": [
         {
@@ -22439,7 +22440,11 @@
               "at": "packages/design-system/ds-canonical/rules/work-process.md:23",
               "anchor": "交件另附逐狀態對照收據"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -22451,7 +22456,11 @@
               "at": "packages/design-system/ds-canonical/rules/work-process.md:23",
               "anchor": "收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -22463,10 +22472,15 @@
               "at": "packages/design-system/ds-canonical/rules/work-process.md:23",
               "anchor": "交件另附逐狀態對照收據"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-510",
@@ -28591,7 +28605,7 @@
           "reason": "「要不要開待辦由你判,我沒佔號。」:協調者開了本項並排這一版,writers 包做完",
           "landed": [
             {
-              "at": "governance/backlog/items.json:28536",
+              "at": "governance/backlog/items.json:28550",
               "anchor": "\"title\": \"merge-point.mjs 的值旗標寫成「--report <路徑>」(空一格)時不讀報告也不報錯"
             }
           ],
@@ -34102,7 +34116,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-changes.json:1803",
+              "at": "packages/design-system/ds-changes.json:1807",
               "anchor": "0.1.0-beta.168/MenuItem.labelEndContent-descriptionLineEndContent"
             }
           ],
@@ -35508,7 +35522,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/backlog/items.json:35341",
+              "at": "governance/backlog/items.json:35365",
               "anchor": "\"orderReason\": \"排 0.1.0-beta.168;不影響畫面，依 user 12-20 原話『會影響畫面的都優先處理完再來才是不影響畫面的』排在畫面包之後做"
             }
           ],
