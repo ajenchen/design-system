@@ -3165,6 +3165,14 @@ test('consumer UI rules catch hand-made controls and leave composed ones alone (
   for (const [body, rule] of [
     ['<div className="text-body" onClick={() => setOpen(!open)}>展開{open ? "(開)" : ""}</div>', 'click-without-button'],
     ['<img src="/a.png" alt="圖" onClick={show} />', 'click-without-button'],
+    ['<Button variant="tertiary" tabIndex={5}>匯出</Button>', 'positive-tab-index'],
+    ['<h2 tabIndex="2">收件資料</h2>', 'positive-tab-index'],
+    ['<DialogContent>{open ? <p>取消後無法復原。</p> : null}</DialogContent>', 'dialog-title'],
+    ['<DialogContent>{rows.map(row => <p key={row.id}>{row.name}</p>)}</DialogContent>', 'dialog-title'],
+    ['<input className="sr-only" autoComplete="username" />', 'raw-input'],
+    ['<span onClick={(e: React.MouseEvent) => { e.stopPropagation(); show() }}>展開</span>', 'click-without-button'],
+    ['<button type="button" className="outline-none text-body">重新整理</button>', 'focus-ring-removed'],
+    ['<a href="/orders" className="focus-visible:outline-none">訂單</a>', 'focus-ring-removed'],
     ['<span onClick={show}><Truck />{row.name}</span>', 'click-without-button'],
     ['<DialogContent><DialogBody><p>取消後無法復原。</p></DialogBody></DialogContent>', 'dialog-title'],
     ['<div className="fixed inset-0 bg-overlay"><div role="dialog" aria-modal="true" aria-label="x">a</div></div>', 'raw-dialog'],
@@ -3176,6 +3184,19 @@ test('consumer UI rules catch hand-made controls and leave composed ones alone (
   ]) assert.deepEqual(rules(body), [rule], body)
   for (const body of [
     '<div onClick={(e) => e.stopPropagation()}>說明</div>',
+    '<h2 tabIndex={-1}>收件資料</h2>',
+    '<DialogContent>{open && children}</DialogContent>',
+    '<DialogContent>{open ? view : null}</DialogContent>',
+    '<DialogContent>{rows.map(renderRow)}</DialogContent>',
+    '<input className="hidden" autoComplete="username" />',
+    '<input hidden type="text" autoComplete="username" />',
+    '<input type="text" className="sr-only" aria-hidden autoComplete="username" />',
+    '<div onClick={(e: React.MouseEvent<HTMLDivElement>) => e.stopPropagation()}>說明</div>',
+    '<div role="button" tabIndex={active ? 0 : -1} onKeyDown={k}>展開</div>',
+    '<button type="button" className="outline-none focus-visible:focus-ring-inset">重新整理</button>',
+    '<button type="button" className="focus-visible:outline-none focus-visible:after:outline-2">重新整理</button>',
+    '<button type="button" tabIndex={-1} className="outline-none">重新整理</button>',
+    '<div className="border [&:has(button:focus-visible)]:border-primary"><button type="button" className="focus-visible:outline-none">編輯</button></div>',
     '<div onClick={focus}><Input aria-label="搜尋" /></div>',
     '<div onClick={edit}>{view}</div>',
     '<div onClick={edit}>{children}</div>',
@@ -3203,12 +3224,29 @@ test('lint:imports runs the CSS entry check that ships with the product (2026-12
   const css = "@import 'tailwindcss';\n@import '@qijenchen/design-system/styles/tokens';\n"
   const run = () => spawnSync(process.execPath, ['scripts/lint-ds-internal-imports.mjs', '--repo', repo], { encoding: 'utf8' })
   writeFileSync(join(repo, 'apps/x/src/globals.css'), css)
+  // Tokens only: the app renders no DS component, so there is nothing for @source to scan.
+  writeFileSync(join(repo, 'apps/x/src/main.ts'), "import '@qijenchen/design-system/styles/tokens'\n")
+  assert.equal(run().status, 0)
+  // Reached through the product's own package still counts as rendering DS components.
+  mkdirSync(join(repo, 'packages/ui'), { recursive: true })
+  writeFileSync(join(repo, 'packages/ui/package.json'), '{"name":"@product/ui"}')
+  writeFileSync(join(repo, 'packages/ui/index.ts'), "export { Button } from '@qijenchen/design-system'\n")
+  writeFileSync(join(repo, 'apps/x/src/main.ts'), "import { Button } from '@product/ui'\n")
+  assert.equal(run().status, 1)
+  mkdirSync(join(repo, 'apps/x/src/pages'))
+  writeFileSync(join(repo, 'apps/x/src/main.ts'), '')
+  writeFileSync(join(repo, 'apps/x/src/pages/home.tsx'), "import { Button } from '@qijenchen/design-system'\n")
   const missing = run()
   assert.equal(missing.status, 1)
   assert.match(missing.stderr, /apps\/x\/src\/globals\.css[\s\S]*@source/)
   writeFileSync(join(repo, 'apps/x/src/globals.css'), css + "@source '../../../node_modules/@qijenchen/design-system/src/**/*.{ts,tsx}';\n")
   const complete = run()
   assert.equal(complete.status, 0, complete.stderr)
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css + "@source '../../../node_modules/@qijenchen/design-system/dist/**/*.js';\n")
+  assert.equal(run().status, 0)
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css.split('\n')[0] + '\n')
+  writeFileSync(join(repo, 'apps/x/src/pages/home.tsx'), '')
+  assert.equal(run().status, 1, 'tokens are still required')
 })
 
 test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {

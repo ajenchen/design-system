@@ -72,7 +72,7 @@ const candidates = allCss.filter((p) => {
 const REQUIRED = [
   { name: "@import 'tailwindcss'", re: /@import\s+['"]tailwindcss['"]/ },
   { name: "@import '@qijenchen/design-system/styles/tokens'", re: /@import\s+['"]@qijenchen\/design-system\/styles\/tokens['"]/ },
-  { name: "@source '...design-system...src...'", re: /@source\s+['"][^'"]*@qijenchen\/design-system\/src/ },
+  { name: "@source '...design-system/src'(或套件附的 dist)", re: /@source\s+['"][^'"]*@qijenchen\/design-system\/(?:src|dist)/ },
 ]
 
 // 只用 tokens 的入口:不渲染 DS 元件 → 不需要第 3 片段(@source 掃 DS 原始碼)。每筆寫理由;root 不存在的 repo(fork / 產品 repo)整筆跳過。
@@ -118,13 +118,49 @@ function dsComponentImports(relDir) {
   return hits
 }
 
+// 產品 app 沒有登記表:直接量整個 app(不只入口那一層,CSS 常放在 styles/)有沒有渲染 DS 元件。
+// 經由產品自己的共用套件(packages/*)間接用到也算;.storybook 與其他位置看不出渲染了什麼,照樣要三片段。
+function workspacePackages() {
+  const found = new Map()
+  const dir = join(ROOT, 'packages')
+  for (const e of existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
+    const manifest = join(dir, e.name, 'package.json')
+    if (e.isDirectory() && existsSync(manifest)) found.set(JSON.parse(readFileSync(manifest, 'utf8')).name, `packages/${e.name}`)
+  }
+  return found
+}
+const shared = workspacePackages()
+const rendersMemo = new Map()
+function rendersDsComponents(relDir) {
+  if (rendersMemo.has(relDir)) return rendersMemo.get(relDir)
+  rendersMemo.set(relDir, false) // 互相依賴的套件不繞圈
+  const uses = dsComponentImports(relDir).length > 0 ||
+    [...shared].some(([name, dir]) => name && dir !== relDir && mentionsPackage(relDir, name) && rendersDsComponents(dir))
+  rendersMemo.set(relDir, uses)
+  return uses
+}
+function mentionsPackage(relDir, name) {
+  return readdirSync(join(ROOT, relDir), { withFileTypes: true }).some((e) => {
+    if (SKIP_DIR.has(e.name)) return false
+    if (e.isDirectory()) return mentionsPackage(`${relDir}/${e.name}`, name)
+    if (!CODE_FILE.test(e.name)) return false
+    const code = readFileSync(join(ROOT, relDir, e.name), 'utf8')
+    return ["'", '"'].some((quote) => code.includes(`${quote}${name}${quote}`) || code.includes(`${quote}${name}/`))
+  })
+}
+const appWithoutDsComponents = (rel) => {
+  const app = /^apps\/[^/]+(?=\/)/.exec(rel)?.[0]
+  return app && !rendersDsComponents(app) ? '這個 app 沒有匯入 DS 元件' : undefined
+}
+
 let failed = false
 for (const rel of candidates) {
   const css = readFileSync(join(ROOT, rel), 'utf8')
-  const why = tokensOnly.get(rel)
+  const registered = tokensOnly.has(rel)
+  const why = tokensOnly.get(rel) ?? appWithoutDsComponents(rel)
   const required = why ? REQUIRED.slice(0, 2) : REQUIRED
   const missing = required.filter((r) => !r.re.test(css))
-  const dsImports = why ? dsComponentImports(dirname(rel)) : []
+  const dsImports = registered ? dsComponentImports(dirname(rel)) : []
   if (missing.length || dsImports.length) {
     failed = true
     if (missing.length) {

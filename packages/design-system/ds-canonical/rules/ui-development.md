@@ -65,7 +65,7 @@ paths:
 
 ## 消費端 CSS 入口三片段(2026-05-29)
 
-- **規則**:每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`;只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。
+- **規則**:每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`(`src`,或套件附的 `dist`);只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。
 - **為什麼**:三片段各缺過一次 —— 缺 tailwindcss 沒有任何 utility、缺 tokens 字型底色間距退回預設、缺 `@source` DS 元件沒有樣式,三種都不會報錯。
 - **閘**:`node scripts/verify-consumer-css-entry.mjs`(DS repo 與產品範本都有這支)。
 

@@ -1314,9 +1314,20 @@ for raw, start, end in ELEMENTS:
 EMPTY = re.compile(r"(?i)^\s*(?:n/a|—|–)\s*$")
 
 
-def empty_literal(text):
-    return any(EMPTY.match(sm.group(1) or sm.group(2) or sm.group(3) or "") for sm in STRLIT.finditer(text))
+def literal_values(text):
+    return [sm.group(1) or sm.group(2) or sm.group(3) or "" for sm in STRLIT.finditer(text)]
 
+
+def empty_literal(text):
+    return any(EMPTY.match(value) for value in literal_values(text))
+
+
+# 選項的 value 是識別值、不是畫面上的值(<SelectItem value="n/a">不適用</SelectItem>);同一份檔裡的欄位寫同一個識別值 = 選中那一項。
+CHOICE = re.compile(r"(?:Item|Option|Radio|Checkbox|Trigger|Content)$|^option$")
+choice_values = set()
+for raw, start, end in ELEMENTS:
+    if base(raw) != "DescriptionItem" and CHOICE.search(base(raw)):
+        choice_values.update(literal_values(attr_value(src[start:end + 1], "value") or ""))
 
 for raw, start, end in ELEMENTS:
     b = base(raw)
@@ -1328,8 +1339,10 @@ for raw, start, end in ELEMENTS:
             hits.append("C28:%d:<DescriptionItem> 的值" % line_of(start))
             continue
     for attr in ("value", "defaultValue", "displayValue"):
+        if attr == "value" and b != "DescriptionItem" and CHOICE.search(b):
+            continue
         v = attr_value(open_tag, attr)
-        if v and empty_literal(v):
+        if v and any(EMPTY.match(text) and (attr == "displayValue" or text not in choice_values) for text in literal_values(v)):
             hits.append("C28:%d:<%s %s>" % (line_of(start), b, attr))
 if re.search(r"DataTable|ColumnDef", src):
     for cm in re.finditer(r"\b(cell|accessorFn)\s*:\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_]\w*)\s*(?::\s*[^=]+?)?=>\s*", src):

@@ -53,7 +53,7 @@ import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import * as uiGeometryTargets from '../../packages/design-system/tools/ui-geometry/targets.mjs'
-import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
+import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadAcceptedContrast, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
@@ -104,7 +104,7 @@ const copyDevBuild = async ({ appDir, outDir }) => {
   cpSync(source, outDir, { recursive: true })
 }
 // UI 幾何:真的量具 / 判定 / 對照表(DS 這側的出貨檔);假 axe 那幾面回一份「量到了、什麼都沒有」的結果
-const UI_GEOMETRY = { probe: UI_GEOMETRY_PROBE, judge: judgeUiGeometry, describe: describeUiGeometryViolation, contract: loadUiGeometryContract() }
+const UI_GEOMETRY = { probe: UI_GEOMETRY_PROBE, judge: judgeUiGeometry, describe: describeUiGeometryViolation, contract: loadUiGeometryContract(), acceptedContrast: loadAcceptedContrast() }
 const fixtureUiGeometry = async () => UI_GEOMETRY
 const geometryResult = (measured = {}) => ({
   refs: ['rgba(0, 0, 0, 0.2) 0px 1px 3px 0px'],
@@ -807,7 +807,19 @@ function runFixture(appsDir) {
   })
 }
 
+// 已接受對比的清單只能照規格原話:標題、原話、那顆 token 與對比值都要還在 color.spec 那一節裡。
+function runAcceptedContrastCitation() {
+  const root = new URL('../../packages/design-system/', import.meta.url)
+  const list = JSON.parse(readFileSync(new URL('tools/ui-geometry/accepted-contrast.json', root), 'utf8'))
+  const spec = readFileSync(new URL(list.basis.spec, root), 'utf8')
+  const start = spec.indexOf(list.basis.heading)
+  assert.ok(start > 0, 'accepted-contrast.json 引的標題不在規格裡')
+  const section = spec.slice(start, spec.indexOf('\n#', start))
+  for (const words of [list.basis.quote, list.token, `${list.minContrast}:1`]) assert.ok(section.includes(words), `規格那一節沒有「${words}」`)
+}
+
 async function runMetaTest() {
+  runAcceptedContrastCitation()
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-a11y-meta-'))
   const appsDir = join(fixtureRoot, 'apps')
   const pagePath = join(appsDir, 'workspace', 'dist', 'index.html')
@@ -1419,6 +1431,44 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(menuOnly.status, 1, menuOnly.stdout + menuOnly.stderr)
     assert.match(menuOnly.stdout + menuOnly.stderr, /state-menu--inspect--button-name/)
     assert.match(menuOnly.stdout, /狀態 inspect .*0 條違規/)
+    // 對話框打開時,背後 aria-hidden 的字色不判;對話框裡的、與背後的其他規則照判。
+    const contrastDialog = (inside, behind = '') => `
+      <div id="behind"><p style="color:#777;background:#eee" id="dim" hidden>Behind</p>${behind}</div>
+      <button type="button" aria-haspopup="dialog" id="archive"
+        onclick="document.getElementById('behind').setAttribute('aria-hidden','true');document.getElementById('dim').hidden=false;const d=document.getElementById('confirm');d.hidden=false;d.focus()">Archive</button>
+      <div role="dialog" aria-label="Confirm" tabindex="-1" hidden id="confirm"
+        onkeydown="if(event.key==='Escape'){this.hidden=true;document.getElementById('archive').focus()}">${inside}</div>`
+    writeFileSync(stateFile, JSON.stringify([{ id: 'confirm', role: 'dialog', trigger: 'Archive', name: 'Confirm' }]))
+    writeDiv(contrastDialog('<p>Archive this order?</p>'))
+    const dimmed = runFixture(appsDir)
+    assert.equal(dimmed.status, 0, dimmed.stdout + dimmed.stderr)
+    for (const inside of ['<p style="color:#777;background:#eee">Archive</p>', '<p aria-hidden="true" style="color:#777;background:#eee">Archive</p>']) {
+      writeDiv(contrastDialog(inside))
+      const low = runFixture(appsDir)
+      assert.equal(low.status, 1, low.stdout + low.stderr)
+      assert.match(low.stdout + low.stderr, /state-confirm--color-contrast/)
+    }
+    writeDiv(contrastDialog('<p>Archive this order?</p>', '<button type="button">Focusable behind</button>'))
+    const focusable = runFixture(appsDir)
+    assert.match(focusable.stdout + focusable.stderr, /state-confirm--aria-hidden-focus/)
+
+    // 規格已接受對比的 DS 元素不判;同色的產品文字、改了顏色的同一個元素照判。
+    writeFileSync(stateFile, '[]')
+    const muted = '<style>:root{--fg-muted:rgb(140,140,140)}.text-fg-muted{color:var(--fg-muted)}</style>'
+    writeDiv(`${muted}<div data-empty=""><span class="text-fg-muted">No orders</span></div>
+      <div data-sidebar="group-label" class="text-fg-muted">Orders</div><span data-line-end-text="" class="text-fg-muted">Ctrl K</span>`)
+    const accepted = runFixture(appsDir)
+    assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr)
+    for (const own of [
+      '<p class="text-fg-muted">Own caption</p>',
+      '<div data-empty=""><span class="text-fg-muted" style="color:rgb(141,141,141)">No orders</span></div>',
+      '<div data-empty="" style="background:#ddd"><span class="text-fg-muted">No orders</span></div>',
+    ]) {
+      writeDiv(muted + own)
+      const denied = runFixture(appsDir)
+      assert.equal(denied.status, 1, denied.stdout + denied.stderr)
+      assert.match(denied.stdout + denied.stderr, /roadmap › color-contrast:1 node/)
+    }
     // 最後一項是另一條工具列，方向鍵歸它。第一條可以進去，不能要求從裡面按 ← 回到外層。
     writeFileSync(stateFile, JSON.stringify([{ ...FORMAT_STATE, via: undefined }]))
     writeDiv(`<button type="button">Back</button>
@@ -1936,6 +1986,7 @@ async function runUiGeometryDecisionTable() {
 if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
 } else if (process.argv[2] === '--decision-table') {
+  runAcceptedContrastCitation()
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
