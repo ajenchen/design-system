@@ -77,6 +77,7 @@ export interface I18nLabelCatalog {
   }
   'boolean-value': {
     false: string
+    mixed: string
     true: string
   }
   breadcrumb: {

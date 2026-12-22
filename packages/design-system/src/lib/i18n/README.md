@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 46 個 componentKey、470 個鍵(其中 76 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 46 個 componentKey、471 個鍵(其中 76 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -93,7 +93,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `agent-panel` | `addAttachment` · `attachment()` · `cancel` · `closePanel` · `copy` · `decisionCancel` · `decisionClearSelection` · `decisionErrorMulti` · `decisionErrorOther` · `decisionErrorSingle` · `decisionNext` · `decisionOptionalSuffix` · `decisionOther` · `decisionOtherAriaLabel` · `decisionOtherPlaceholder` · `decisionPrevious` · `decisionRecommendedSuffix` · `decisionSubmit` · `delete` · `deleteConfirm()` · `deleteDialogTitle` · `dislike` · `fabDock` · `fabHome` · `fabOpen` · `fabTooltip` · `fabTooltipDock` · `historyEmptyText` · `historyLabel` · `historyListLabel` · `historySearchPlaceholder` · `like` · `messageInputLabel` · `newConversation` · `panelLabel` · `placeholder` · `rename` · `renameDialogTitle` · `renameErrorEmpty` · `renameNameLabel` · `resizePanel` · `responding` · `save` · `send` · `stopGenerating` · `titleDone` · `titleThinking` |
 | `app-shell` | `closePanel` · `resizePanel()` · `skipLinks` · `skipToMain` |
 | `avatar` | `badgeAriaLabel()` · `hoverTriggerLabel` · `nameWithBadge()` |
-| `boolean-value` | `false` · `true` |
+| `boolean-value` | `false` · `mixed` · `true` |
 | `breadcrumb` | `navigation` · `showCollapsed` |
 | `bulk-action-bar` | `ariaLabel` · `clear` · `count()` |
 | `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailEnd` · `detailErrorEndBeforeStart` · `detailLocation` · `detailLocationPlaceholder` · `detailStart` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbar` · `toolbarMore` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
