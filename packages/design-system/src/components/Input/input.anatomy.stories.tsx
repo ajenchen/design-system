@@ -5,7 +5,7 @@ import { Search, Mail, X } from 'lucide-react'
 import { Input } from './input'
 import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -52,19 +52,8 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { heightToken: 'h-field-lg', height: '36px', pxToken: 'px-[var(--field-px)]', px: 12, gapToken: 'gap-2', gap: 8, fontToken: 'text-body-lg', font: '16px', icon: 20, actionHover: 22 },
 }
 
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', '背景'], ['text', '文字'], ['border', '邊框'], ['placeholder', '提示']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-caption">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="inline-flex items-baseline gap-1">
-          <span className="text-fg-muted w-8 shrink-0">{label}</span>
-          <span className="font-mono text-fg-secondary">{colors[key]}</span>
-        </span>
-      </span>
-    ))}
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['bg', '背景'], ['text', '文字'], ['border', '邊框'], ['placeholder', '提示']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -86,7 +75,7 @@ export const Overview = {
     <ExampleStack>
       <ExampleSection title="欄位結構" description="輸入搜尋詞後，按右側的清除鈕。文字區會自動填滿剩餘寬度。">
         <ClearableInput width={280} defaultValue="無線耳機" startIcon={Search} aria-label="搜尋商品" />
-        <div className="flex w-[280px] max-w-full items-center justify-between text-caption">
+        <SpecLabel as="div" className="flex w-[280px] max-w-full items-center justify-between">
           {[
             { name: '前置圖示', prop: 'startIcon', color: 'info' },
             { name: '輸入文字', prop: 'value', color: 'success' },
@@ -97,7 +86,7 @@ export const Overview = {
               <code className="text-fg-secondary">{part.prop}</code>
             </div>
           ))}
-        </div>
+        </SpecLabel>
       </ExampleSection>
       <ExampleSection title="純文字結果" description="只列出商品名稱時用 view，省去輸入框、圖示和操作。">
         <Input mode="view" value="無線耳機" aria-label="商品名稱" />
@@ -218,7 +207,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[
                 { c: Z.pad, l: '左右內距' },
                 ...(hasStartIcon ? [{ c: Z.icon, l: 'startIcon' }] : []),
@@ -231,7 +220,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
@@ -284,12 +273,12 @@ const InspectorInner = () => {
             {hasEndAction && isEdit && (
               <PropRow label="endAction">
                 <span className="flex flex-col gap-0.5">
-                  <span className="inline-flex items-center gap-1 text-caption">
+                  <SpecLabel className="inline-flex items-center gap-1">
                     <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span className="text-fg-muted">default</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-caption">
+                  </SpecLabel>
+                  <SpecLabel className="inline-flex items-center gap-1">
                     <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span className="text-fg-muted">hover</span>
-                  </span>
+                  </SpecLabel>
                 </span>
               </PropRow>
             )}
@@ -370,7 +359,7 @@ export const ColorMatrix = {
                       />
                     </Td>
                     <Td>
-                      <TokenAnnotation colors={colors} />
+                      <TokenAnnotation colors={colors} rows={TOKEN_ROWS} />
                     </Td>
                   </tr>
                 )
@@ -396,7 +385,7 @@ export const ColorMatrix = {
                     />
                   </Td>
                   <Td>
-                    <TokenAnnotation colors={COLOR_MAP[m].default!} />
+                    <TokenAnnotation colors={COLOR_MAP[m].default!} rows={TOKEN_ROWS} />
                   </Td>
                 </tr>
               ))}

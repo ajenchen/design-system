@@ -28,6 +28,22 @@ export function DocList({ ordered, children }: DocListProps) {
   return <Tag className="document-list">{children}</Tag>
 }
 
+export interface DocDetailsProps {
+  /** 開關上的字。 */
+  summary: React.ReactNode
+  children: React.ReactNode
+}
+
+/** 收合的補充內容(完整屬性表、實際 class 之類),點開才看得到。 */
+export function DocDetails({ summary, children }: DocDetailsProps) {
+  return (
+    <details>
+      <summary className="document-summary">{summary}</summary>
+      <div className="document-flow document-gap">{children}</div>
+    </details>
+  )
+}
+
 export interface DocTableProps {
   /** 表格的名稱(捲得動時念給讀屏聽);同一頁有兩張以上的表時給。 */
   'aria-label'?: string

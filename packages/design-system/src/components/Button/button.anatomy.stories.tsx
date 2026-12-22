@@ -4,7 +4,7 @@ import { Plus, ChevronDown, Download, Trash2, Settings, Grid3x3, ListFilter, Arr
 import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
 
 const meta: Meta = {
@@ -177,7 +177,7 @@ export const Overview = {
             <div key={v} className="flex items-center gap-4">
               <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
               <div className="w-28 shrink-0"><Button variant={v} size="sm" startIcon={Plus}>{VARIANT_LABEL[v]}</Button></div>
-              <span className="text-caption text-fg-secondary">{VARIANT_DESC[v]}</span>
+              <SpecLabel tone="secondary">{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
           <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
@@ -186,9 +186,9 @@ export const Overview = {
               <div key={v} className="flex items-center gap-4">
                 <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
                 <div className="w-28 shrink-0"><Button variant={v} danger size="sm" startIcon={Trash2}>{DANGER_LABEL[v]}</Button></div>
-                <span className="text-caption text-fg-secondary">
+                <SpecLabel tone="secondary">
                   {v === 'primary' ? '立即不可逆——點下去就執行' : v === 'secondary' ? '有警示意圖，後面還有確認' : '低強調的危險操作'}
-                </span>
+                </SpecLabel>
               </div>
             ))}
           </div>
@@ -309,14 +309,14 @@ const InspectorInner = () => {
           <div className="flex flex-col gap-2">
             {!iconOnly ? (
               <>
-                <div className="flex items-center gap-4 text-caption">
+                <SpecLabel as="div" className="flex items-center gap-4">
                   {[{ c: Z.pad, l: '左右內距' }, { c: Z.icon, l: 'Icon' }, { c: Z.gap, l: '元素間距' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                       <span className="font-medium" style={{ color: c.text }}>{l}</span>
                     </span>
                   ))}
-                </div>
+                </SpecLabel>
                 <div className="flex items-center">
                   <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                     <BpZone w={44} color={Z.pad} label={s.pxToken} sub={`${s.px}px`} />
@@ -434,23 +434,24 @@ export const ColorMatrix = {
   render: () => (
     // 標題區 → 兩張表 = loose(A4);兩張表之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="Variant × State 色彩對照" description="橫向比較各狀態，縱向比較強調等級。" />
-    <DocTable>
-        <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-        <tbody>
-          {VARIANTS.map((v) => (
-            <tr key={v}>
-              <Td mono>{v}</Td>
-              {STATES.map((st) => (
-                <Td key={st} className="min-w-[160px]">
-                  <Button variant={v} size="sm" startIcon={Plus} disabled={st === 'disabled'}>{VARIANT_LABEL[v]}</Button>
-                  <TokenAnnotation colors={TOKEN_MAP[v][st]} />
-                </Td>
+      <ExampleSection title="Variant × State 色彩對照" description="橫向比較各狀態，縱向比較強調等級。">
+        <DocTable>
+            <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
+            <tbody>
+              {VARIANTS.map((v) => (
+                <tr key={v}>
+                  <Td mono>{v}</Td>
+                  {STATES.map((st) => (
+                    <Td key={st} className="min-w-[160px]">
+                      <Button variant={v} size="sm" startIcon={Plus} disabled={st === 'disabled'}>{VARIANT_LABEL[v]}</Button>
+                      <TokenAnnotation colors={TOKEN_MAP[v][st]} />
+                    </Td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </DocTable>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
     <ExampleSection title="danger = true">
       <DocTable>
           <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -484,51 +485,52 @@ export const SizeMatrix = {
   render: () => (
     // 標題區 → 兩塊對照 = loose(A4);兩塊之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="xs 尺寸固定。切換密度時，sm、md 與 lg 會一起調整。" />
-    {/* Token comparison table */}
-    <DocTable>
-        <thead><tr>
-          <Th>屬性</Th>
-          {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-        </tr></thead>
-        <tbody>
-          {([
-            { label: '高度', key: 'heightToken', sub: 'height', subFn: undefined as ((s: SizeSpec) => string) | undefined },
-            { label: '左右內距', key: 'pxToken', sub: undefined, subFn: (s: SizeSpec) => `${s.px}px` },
-            { label: '元素間距', key: 'gapToken', sub: undefined, subFn: (s: SizeSpec) => `${s.gap}px` },
-            { label: '字體', key: 'fontToken', sub: undefined, subFn: (s: SizeSpec) => s.font },
-            { label: 'Icon', key: undefined as string | undefined, sub: undefined, subFn: (s: SizeSpec) => `${s.icon}px` },
-            { label: 'Min Width', key: 'minWToken', sub: undefined, subFn: undefined as ((s: SizeSpec) => string) | undefined },
-          ] as const).map((row) => (
-            <tr key={row.label}>
-              <Td>{row.label}</Td>
-              {SIZES.map((sz) => {
-                const spec = SIZE_SPECS[sz]
-                const token = row.key ? spec[row.key as keyof SizeSpec] as string : undefined
-                const sub = row.sub ? spec[row.sub as keyof SizeSpec] as string : row.subFn?.(spec)
-                return (
+      <ExampleSection title="Size Token 對照" description="xs 尺寸固定。切換密度時，sm、md 與 lg 會一起調整。">
+        {/* Token comparison table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {([
+                { label: '高度', key: 'heightToken', sub: 'height', subFn: undefined as ((s: SizeSpec) => string) | undefined },
+                { label: '左右內距', key: 'pxToken', sub: undefined, subFn: (s: SizeSpec) => `${s.px}px` },
+                { label: '元素間距', key: 'gapToken', sub: undefined, subFn: (s: SizeSpec) => `${s.gap}px` },
+                { label: '字體', key: 'fontToken', sub: undefined, subFn: (s: SizeSpec) => s.font },
+                { label: 'Icon', key: undefined as string | undefined, sub: undefined, subFn: (s: SizeSpec) => `${s.icon}px` },
+                { label: 'Min Width', key: 'minWToken', sub: undefined, subFn: undefined as ((s: SizeSpec) => string) | undefined },
+              ] as const).map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const spec = SIZE_SPECS[sz]
+                    const token = row.key ? spec[row.key as keyof SizeSpec] as string : undefined
+                    const sub = row.sub ? spec[row.sub as keyof SizeSpec] as string : row.subFn?.(spec)
+                    return (
+                      <Td key={sz} mono>
+                        {token && <div className="text-fg-secondary">{token}</div>}
+                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+              {/* iconOnly overrides */}
+              <tr>
+                <Td>iconOnly 覆寫</Td>
+                {SIZES.map((sz) => (
                   <Td key={sz} mono>
-                    {token && <div className="text-fg-secondary">{token}</div>}
-                    {sub && <SpecLabel as="div">{sub}</SpecLabel>}
+                    <div className="text-fg-secondary">p-0 + aspect-square</div>
+                    <SpecLabel as="div">自然正方形 · min-w-0</SpecLabel>
                   </Td>
-                )
-              })}
-            </tr>
-          ))}
-          {/* iconOnly overrides */}
-          <tr>
-            <Td>iconOnly 覆寫</Td>
-            {SIZES.map((sz) => (
-              <Td key={sz} mono>
-                <div className="text-fg-secondary">p-0 + aspect-square</div>
-                <SpecLabel as="div">自然正方形 · min-w-0</SpecLabel>
-              </Td>
-            ))}
-          </tr>
-        </tbody>
-      </DocTable>
+                ))}
+              </tr>
+            </tbody>
+          </DocTable>
 
-    {/* Visual preview */}
+        {/* Visual preview */}
+      </ExampleSection>
     <ExampleSection title="預覽">
       <DocTable align="middle">
           <thead><tr>
@@ -574,7 +576,7 @@ export const StateBehavior = {
       ].map(({ label, before, after, desc }) => (
         <div key={label} className="flex items-center gap-3">
           <SpecLabel className="w-20 shrink-0">{label}</SpecLabel>
-          {before}<span className="text-fg-muted text-caption">→</span>{after}
+          {before}<SpecLabel>→</SpecLabel>{after}
           <SpecLabel>{desc}</SpecLabel>
         </div>
       ))}
@@ -599,8 +601,7 @@ export const StateBehavior = {
       </div>
     </ExampleSection>
 
-    <ExampleSection title="Pressed prop — binary toggle（on / off）">
-      <SpecLabel as="p">pressed 會同步設定 aria-pressed 與 data-state。只有 secondary、tertiary 與 text 提供按下樣式。</SpecLabel>
+    <ExampleSection title="Pressed prop — binary toggle（on / off）" description="pressed 會同步設定 aria-pressed 與 data-state。只有 secondary、tertiary 與 text 提供按下樣式。">
       <div className="flex flex-col gap-2">
         {PRESSED_VARIANTS.map((v) => (
           <div key={v} className="flex items-center gap-3">
@@ -776,16 +777,16 @@ function StateStackingSnapshot() {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
+    <ExampleSection title="無障礙設計" paragraph>
       {/* 標題 → 一段文字 = tight(純文字的內容之間是 tight,A4;原本寫死 mb-2 = 8、不跟密度) */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="list-disc pl-5">
+      
+      <TutorialList>
         <li>原生按鈕用 Tab 聚焦，按 Enter 或空白鍵執行。鍵盤聚焦時顯示焦點框。</li>
         <li>純圖示按鈕用 <code>aria-label</code> 說明動作。切換鈕以 <code>aria-pressed</code> 表達開關狀態。</li>
         <li>原生 <code>disabled</code> 會跳過 Tab 順序。加上 <code>disabledReason</code> 後改用 <code>aria-disabled</code>，保留焦點以便讀取原因。</li>
         <li>載入時同時設定 <code>aria-disabled</code>、<code>data-disabled-focusable</code> 和 <code>aria-busy</code>，保留焦點且不重複執行。</li>
         <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

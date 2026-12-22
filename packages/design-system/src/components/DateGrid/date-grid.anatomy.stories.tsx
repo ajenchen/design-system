@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
-import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/DateGrid/設計規格',
@@ -100,11 +100,8 @@ function SelectableMonth({ initialDay }: { initialDay: number }) {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>月曆結構</H3>
-        <Desc>年月與換月按鈕共用一列，下方依序是星期和日期。單月的兩顆按鈕靠右，多月時分居最外側。</Desc>
-
+    <ExampleStack>
+      <ExampleSection title="月曆結構" description="年月與換月按鈕共用一列，下方依序是星期和日期。單月的兩顆按鈕靠右，多月時分居最外側。">
         <div className="inline-flex flex-col gap-2 border-2 border-dashed border-primary/30 rounded-md p-4 bg-surface">
           {/* 單月標頭(D16):caption 靠左、‹ › 相鄰靠右 —— 與下方「視覺一覽」實際渲染的同一排法 */}
           <div className="flex items-center justify-between gap-2">
@@ -124,18 +121,15 @@ export const Overview = {
             ))}
           </div>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>視覺一覽</H3>
-        <Desc>底色標示選取的日期，底線標示今天。</Desc>
+      <ExampleSection title="視覺一覽" description="底色標示選取的日期，底線標示今天。">
         <div className="inline-flex bg-surface-raised border border-border rounded-md w-fit">
           <SelectableMonth initialDay={STORY_TODAY.getDate() - 1} />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>屬性速查</H3>
+      <ExampleSection title="屬性速查">
         <DocTable align="middle">
             <thead>
               <tr>
@@ -168,8 +162,8 @@ export const Overview = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -185,10 +179,10 @@ const Z = {
 }
 
 const Legend = ({ c, label }: { c: typeof Z.pad; label: string }) => (
-  <span className="inline-flex items-center gap-1 text-caption">
+  <SpecLabel className="inline-flex items-center gap-1">
     <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
     <span className="font-medium" style={{ color: c.text }}>{label}</span>
-  </span>
+  </SpecLabel>
 )
 
 export const Inspector = {
@@ -215,14 +209,14 @@ export const Inspector = {
               <div className="flex h-field-xs items-center justify-center text-caption" style={{ background: Z.head.bg, color: Z.head.text }}>
                 2026 年 7 月
               </div>
-              <div className="grid grid-cols-7 gap-1 text-caption">
+              <SpecLabel as="div" className="grid grid-cols-7 gap-1">
                 {['日', '一', '二', '三', '四', '五', '六'].map((d) => (
                   <div key={d} className="grid size-[var(--field-height-sm)] place-items-center" style={{ background: Z.cell.bg, color: Z.cell.text }}>{d}</div>
                 ))}
                 {Array.from({ length: 7 }, (_, i) => (
                   <div key={i} className="grid size-[var(--field-height-sm)] place-items-center" style={{ background: Z.grid.bg, color: Z.grid.text }}>{12 + i}</div>
                 ))}
-              </div>
+              </SpecLabel>
             </div>
           </div>
 
@@ -278,42 +272,39 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>日格狀態 × Token 對照</H3>
-        <Desc>選中今天時，實心底色保留，底線改用 on-emphasis。</Desc>
-      </div>
-      <DocTable>
-          <thead>
-            <tr>
-              <Th>狀態</Th>
-              <Th>背景</Th>
-              <Th>文字</Th>
-              <Th>邊框 / 其他</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {PART_ORDER.map((k) => {
-              const p = PARTS[k]
-              return (
-                <tr key={k}>
-                  <Td mono>{p.label}</Td>
-                  <Td><TokenCell token={p.bg} /></Td>
-                  <Td><TokenCell token={p.text} /></Td>
-                  <Td mono>
-                    <div className="flex flex-col gap-0.5">
-                      <TokenCell token={p.border} />
-                      {p.extra && <SpecLabel>{p.extra}</SpecLabel>}
-                    </div>
-                  </Td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </DocTable>
+    <ExampleStack>
+      <ExampleSection title="日格狀態 × Token 對照" description="選中今天時，實心底色保留，底線改用 on-emphasis。">
+        <DocTable>
+            <thead>
+              <tr>
+                <Th>狀態</Th>
+                <Th>背景</Th>
+                <Th>文字</Th>
+                <Th>邊框 / 其他</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {PART_ORDER.map((k) => {
+                const p = PARTS[k]
+                return (
+                  <tr key={k}>
+                    <Td mono>{p.label}</Td>
+                    <Td><TokenCell token={p.bg} /></Td>
+                    <Td><TokenCell token={p.text} /></Td>
+                    <Td mono>
+                      <div className="flex flex-col gap-0.5">
+                        <TokenCell token={p.border} />
+                        {p.extra && <SpecLabel>{p.extra}</SpecLabel>}
+                      </div>
+                    </Td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>其他區塊 Token</H3>
+      <ExampleSection title="其他區塊 Token">
         <DocTable>
             <thead>
               <tr>
@@ -337,8 +328,8 @@ export const ColorMatrix = {
               })}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -349,78 +340,73 @@ export const ColorMatrix = {
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>月曆與日期格尺寸</H3>
-        <Desc>
-          星期欄與日期欄靠表格對齊。多月並排時，每張月曆保留自身內距，不另加間隔。
-        </Desc>
-      </div>
+    <ExampleStack>
+      <ExampleSection title="月曆與日期格尺寸" description="星期欄與日期欄靠表格對齊。多月並排時，每張月曆保留自身內距，不另加間隔。">
+        <DocTable>
+            <thead>
+              <tr>
+                <Th>區塊</Th>
+                <Th>尺寸</Th>
+                <Th>Token / class</Th>
+                <Th>備註</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <Td mono>每張月曆(month)</Td>
+                <Td mono>左右 --item-px、上下 --field-px(md 12)</Td>
+                <Td mono>{DATE_GRID_CLASSNAMES.month.split(' ').filter((c) => /^p[xy]-/.test(c)).join(' ')}</Td>
+                <Td>每張月曆自己四周留白;單張時就是面板邊到第一格的距離</Td>
+              </tr>
+              <tr>
+                <Td mono>月份 caption</Td>
+                <Td mono>h 24px</Td>
+                <Td mono>h-field-xs</Td>
+                <Td>單行。單月:年月靠左、‹ › 兩顆相鄰一起靠右;多月並排:年月置中、‹ 在第一張左、› 在最後一張右(date-grid.spec.md「Nav button canonical」)</Td>
+              </tr>
+              <tr>
+                <Td mono>Nav 按鈕</Td>
+                <Td mono>24×24</Td>
+                <Td mono>size=xs iconOnly</Td>
+                <Td>Button variant=text,視覺次要</Td>
+              </tr>
+              <tr>
+                <Td mono>星期標頭</Td>
+                <Td mono>md 28 / lg 32(寬 table-native 自動)</Td>
+                <Td mono>{DATE_GRID_CLASSNAMES.weekday.split(' ').filter((c) => c.startsWith('h-')).join(' ')}</Td>
+                <Td>寬度由 table 自動對齊日格</Td>
+              </tr>
+              <tr>
+                <Td mono>日格</Td>
+                <Td mono>28×28 (md) / 32×32 (lg)</Td>
+                <Td mono>h-field-sm w-[var(--field-height-sm)]</Td>
+                <Td><span className="text-fg-secondary font-medium">隨 density 縮放</span></Td>
+              </tr>
+              <tr>
+                <Td mono>月份之間</Td>
+                <Td mono>不設 gap(兩份內距,md 24)</Td>
+                <Td mono>{DATE_GRID_CLASSNAMES.months}</Td>
+                <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距(date-grid.spec.md「Spacing canonical」)</Td>
+              </tr>
+            </tbody>
+          </DocTable>
 
-      <DocTable>
-          <thead>
-            <tr>
-              <Th>區塊</Th>
-              <Th>尺寸</Th>
-              <Th>Token / class</Th>
-              <Th>備註</Th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <Td mono>每張月曆(month)</Td>
-              <Td mono>左右 --item-px、上下 --field-px(md 12)</Td>
-              <Td mono>{DATE_GRID_CLASSNAMES.month.split(' ').filter((c) => /^p[xy]-/.test(c)).join(' ')}</Td>
-              <Td>每張月曆自己四周留白;單張時就是面板邊到第一格的距離</Td>
-            </tr>
-            <tr>
-              <Td mono>月份 caption</Td>
-              <Td mono>h 24px</Td>
-              <Td mono>h-field-xs</Td>
-              <Td>單行。單月:年月靠左、‹ › 兩顆相鄰一起靠右;多月並排:年月置中、‹ 在第一張左、› 在最後一張右(date-grid.spec.md「Nav button canonical」)</Td>
-            </tr>
-            <tr>
-              <Td mono>Nav 按鈕</Td>
-              <Td mono>24×24</Td>
-              <Td mono>size=xs iconOnly</Td>
-              <Td>Button variant=text,視覺次要</Td>
-            </tr>
-            <tr>
-              <Td mono>星期標頭</Td>
-              <Td mono>md 28 / lg 32(寬 table-native 自動)</Td>
-              <Td mono>{DATE_GRID_CLASSNAMES.weekday.split(' ').filter((c) => c.startsWith('h-')).join(' ')}</Td>
-              <Td>寬度由 table 自動對齊日格</Td>
-            </tr>
-            <tr>
-              <Td mono>日格</Td>
-              <Td mono>28×28 (md) / 32×32 (lg)</Td>
-              <Td mono>h-field-sm w-[var(--field-height-sm)]</Td>
-              <Td><span className="text-fg-secondary font-medium">隨 density 縮放</span></Td>
-            </tr>
-            <tr>
-              <Td mono>月份之間</Td>
-              <Td mono>不設 gap(兩份內距,md 24)</Td>
-              <Td mono>{DATE_GRID_CLASSNAMES.months}</Td>
-              <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距(date-grid.spec.md「Spacing canonical」)</Td>
-            </tr>
-          </tbody>
-        </DocTable>
-
-      <div className="flex flex-wrap gap-6 items-start">
-        <div className="flex flex-col gap-2">
-          <span className="text-caption font-medium text-fg-secondary">單月(預設)</span>
-          <div className="bg-surface-raised border border-border rounded-md">
-            <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} />
+        <div className="flex flex-wrap gap-6 items-start">
+          <div className="flex flex-col gap-2">
+            <SpecLabel tone="secondary" className="font-medium">單月(預設)</SpecLabel>
+            <div className="bg-surface-raised border border-border rounded-md">
+              <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <SpecLabel tone="secondary" className="font-medium">雙月並排(range 常用)</SpecLabel>
+            <div className="bg-surface-raised border border-border rounded-md">
+              <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} numberOfMonths={2} />
+            </div>
           </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-caption font-medium text-fg-secondary">雙月並排(range 常用)</span>
-          <div className="bg-surface-raised border border-border rounded-md">
-            <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} numberOfMonths={2} />
-          </div>
-        </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -445,7 +431,7 @@ const ModeDemo = () => {
   return (
     <div className="flex flex-wrap gap-6 items-start">
       <div className="flex flex-col gap-2 min-w-0">
-        <span className="text-caption font-medium text-fg-secondary">mode="single"</span>
+        <SpecLabel tone="secondary" className="font-medium">mode="single"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="single"
@@ -456,13 +442,11 @@ const ModeDemo = () => {
             locale={zhTW}
           />
         </div>
-        <p className="text-caption text-fg-muted max-w-[260px]">
-          選一天回傳 Date。未設 required 時，再按同一天會清空選取。
-        </p>
+        <SpecLabel as="p" className="max-w-[260px]">選一天回傳 Date。未設 required 時，再按同一天會清空選取。</SpecLabel>
       </div>
 
       <div className="flex flex-col gap-2 min-w-0">
-        <span className="text-caption font-medium text-fg-secondary">mode="multiple"</span>
+        <SpecLabel tone="secondary" className="font-medium">mode="multiple"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="multiple"
@@ -473,13 +457,11 @@ const ModeDemo = () => {
             locale={zhTW}
           />
         </div>
-        <p className="text-caption text-fg-muted max-w-[260px]">
-          每次加入或移除一天，更新 Date[]。
-        </p>
+        <SpecLabel as="p" className="max-w-[260px]">每次加入或移除一天，更新 Date[]。</SpecLabel>
       </div>
 
       <div className="flex flex-col gap-2 min-w-0">
-        <span className="text-caption font-medium text-fg-secondary">mode="range"</span>
+        <SpecLabel tone="secondary" className="font-medium">mode="range"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="range"
@@ -490,9 +472,7 @@ const ModeDemo = () => {
             locale={zhTW}
           />
         </div>
-        <p className="text-caption text-fg-muted max-w-[260px]">
-          DateRange 的 from 是起日，to 是迄日。選取尚未完成時可缺少迄日。
-        </p>
+        <SpecLabel as="p" className="max-w-[260px]">DateRange 的 from 是起日，to 是迄日。選取尚未完成時可缺少迄日。</SpecLabel>
       </div>
     </div>
   )
@@ -502,13 +482,9 @@ export const StateBehavior = {
   name: '狀態行為',
   render: () => {
     return (
-      <div className="flex flex-col gap-6">
-        <div>
-          <H3>選取值與回呼</H3>
-          <Desc>用 selected 傳入目前選取，onSelect 收到的值取決於 mode。</Desc>
-        </div>
+      <ExampleSection title="選取值與回呼" description="用 selected 傳入目前選取，onSelect 收到的值取決於 mode。">
         <ModeDemo />
-      </div>
+      </ExampleSection>
     )
   },
 }
@@ -520,20 +496,18 @@ export const StateBehavior = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <ExampleStack className="max-w-3xl text-body">
-      <section>
-        <H3>讀屏標記</H3>
-        <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
+    <ExampleStack>
+      <ExampleSection title="讀屏標記" paragraph>
+        <TutorialList>
           <li><code>role="grid"</code> 標示日期表格</li>
           <li><code>role="gridcell"</code> + <code>aria-selected</code> 標示日期格和選取狀態</li>
           <li>今天以 <code>data-today</code> 標示，讀屏名稱另有「今天」前綴。</li>
           <li>停用日的按鈕使用 <code>disabled</code>（focused 時改 <code>aria-disabled="true"</code>）+ cell <code>data-disabled</code></li>
           <li>相鄰月份使用 <code>data-outside</code>（單月 showOutsideDays 時仍 render 可互動 button，非 aria-hidden 隱藏；兩月以上不渲染 button，格帶 <code>data-hidden</code> 留空）</li>
-        </ul>
-      </section>
-      <section>
-        <H3>鍵盤導覽</H3>
-        <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
+        </TutorialList>
+      </ExampleSection>
+      <ExampleSection title="鍵盤導覽" paragraph>
+        <TutorialList>
           <li><kbd>←</kbd> <kbd>→</kbd> 移動一天，焦點移動時不會選取</li>
           <li><kbd>↑</kbd> <kbd>↓</kbd> 切週</li>
           <li><kbd>Shift+←</kbd> <kbd>Shift+→</kbd> 切月</li>
@@ -542,8 +516,8 @@ export const Accessibility = {
           <li><kbd>Shift+PgUp</kbd> <kbd>Shift+PgDn</kbd> 切年</li>
           <li><kbd>Home</kbd> <kbd>End</kbd> 行首 / 行尾</li>
           <li><kbd>Space</kbd> / <kbd>Enter</kbd> 選取日期並觸發 onSelect</li>
-        </ul>
-      </section>
+        </TutorialList>
+      </ExampleSection>
     </ExampleStack>
   ),
 }

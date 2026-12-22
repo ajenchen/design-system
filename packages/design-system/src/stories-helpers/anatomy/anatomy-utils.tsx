@@ -2,7 +2,7 @@ import React from 'react'
 import { cn } from '@/lib/utils'
 import { SectionTitle, SectionDescription } from '../examples/section-heading'
 
-export { DocText, DocTable, Td, Th } from '../examples/document'
+export { DocDetails, DocText, DocTable, Td, Th } from '../examples/document'
 
 /**
  * Shared helper components for all `*.anatomy.stories.tsx` files.
@@ -176,7 +176,7 @@ export const INPUT_ZONES = {
 export const BpZone = ({ w, color, label, sub }: { w: number; color: ZoneColor; label: string; sub?: string }) => (
   <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
     style={{ minWidth: w, height: '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="document-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    <SpecLabel className="font-mono font-bold" style={{ color: color.text }}>{label}</SpecLabel>
     {sub && <SpecLabel className="font-mono">{sub}</SpecLabel>}
   </div>
 )
@@ -192,24 +192,24 @@ export interface FieldSizeSpec {
 }
 
 /**
- * 色彩對照表格子底下的 token 註記:bg / text / border(+ 有 `icon` 時多一列 icon)。
- * 兩種抄本的差別只在有沒有 icon 那一列(Combobox / DatePicker 的 ColorSpec 有 icon;Button / DropdownMenu / LinkInput 沒有),
- * 由傳入的物件有沒有 `icon` 決定,不另開參數。
+ * 色彩對照表格子底下的 token 註記,一列一個顏色。預設 bg / text / border(傳入的物件有 `icon` 時多一列 icon);
+ * 元件的顏色不是這幾個(例:核取方塊的 indicator、輸入框的 placeholder)→ 用 `rows` 給「鍵, 標籤」。
  * 標籤與 token 名是兩種字體,同字級也要對基線;置中對齊會因字體量度不同差 1px。
  */
-export const TokenAnnotation = ({ colors }: { colors: { bg: string; text: string; border: string; icon?: string } }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {(colors.icon === undefined
-      ? ([['bg', 'bg'], ['text', 'text'], ['border', 'bdr']] as const)
-      : ([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['icon', 'icon']] as const)
-    ).map(([key, label]) => (
-      <span key={key} className="document-caption inline-flex items-center gap-1">
-        <Swatch value={colors[key] ?? ''} size="sm" />
-        <span className="inline-flex items-baseline gap-1">
-          <span className="w-7 shrink-0">{label}</span>
-          <span className="font-mono text-fg-secondary">{colors[key]}</span>
-        </span>
-      </span>
-    ))}
-  </div>
-)
+export function TokenAnnotation<K extends string>({ colors, rows }: { colors: Partial<Record<K, string>>; rows?: ReadonlyArray<readonly [K, string]> }) {
+  const byKey = colors as Partial<Record<string, string>>
+  const list = rows ?? ([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['icon', 'icon']] as const).filter(([key]) => key !== 'icon' || byKey.icon !== undefined)
+  return (
+    <div className="flex flex-col gap-0.5 mt-2">
+      {list.map(([key, label]) => (
+        <SpecLabel key={key} className="inline-flex items-center gap-1">
+          <Swatch value={byKey[key] ?? ''} size="sm" />
+          <span className="inline-flex items-baseline gap-1">
+            <span className="min-w-7 shrink-0">{label}</span>
+            <span className="font-mono text-fg-secondary">{byKey[key]}</span>
+          </span>
+        </SpecLabel>
+      ))}
+    </div>
+  )
+}
