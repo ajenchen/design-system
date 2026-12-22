@@ -392,6 +392,7 @@ expect_stdout_contains "16. sample wording → reminder reaches the model" "NO-S
 REPO_ROOT="$(cd "$(dirname "$HOOK")/../../../.." && pwd -P)"
 mkdir -p "$REPO_ROOT/tmp"
 DISPATCH_DIR=$(mktemp -d "$REPO_ROOT/tmp/ht.XXXXXXXX")
+[ -n "${DISPATCH_DIR:-}" ] && [ -d "$DISPATCH_DIR" ] || { echo "❌ mktemp -d failed(DISPATCH_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 printf '# Audit\nsampled components only\n' > "$DISPATCH_DIR/C1-final-report.md"
 STDOUT_TEXT=$(cd "$REPO_ROOT" && jq -nc --arg f "$DISPATCH_DIR/C1-final-report.md" \
     '{hook_event_name:"PostToolUse",tool_name:"Write",session_id:"dispatch",tool_input:{file_path:$f,content:"x"}}' \

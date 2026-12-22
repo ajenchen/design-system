@@ -3006,7 +3006,7 @@
   {"ref":"packages/design-system/src/components/Input/input.spec.md#何時不用","sha":"127f7f78b407","reason":"文字收斂:改後「cker` | 需要月曆選取與日期格式顯示 |」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Input/input.spec.md#何時用","sha":"cb19ab09f471","reason":"文字收斂:改後「tartIcon`）；網址只是貼一次、之後不需要點開（例：行事曆訂閱網址）才用 `type=\"url\"`」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Input/input.spec.md#定位","sha":"f1e4528d3322","reason":"文字收斂:改後「out）** 消費者,結構見該檔。」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/InlineEdit/inline-edit.spec.md#A11y 預設","sha":"346c504f0ed6","reason":"文字收斂:改後「回 view 按鈕);多行 `Enter` 換行、`Cmd/Ctrl+Enter` commit |」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/InlineEdit/inline-edit.spec.md#A11y 預設","sha":"6312a0aa0c0b","reason":"只把例子改成現況「例:Select 沒有這個 prop」;焦點交給編輯容器裡第一個可 Tab 到的元素這條規則沒動,實際行為由 InlineEdit 的瀏覽器契約守,這段其餘是按鍵與讀屏的說明"},
   {"ref":"packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md#禁止事項","sha":"17ba705179ca","reason":"文字收斂:改後「連結:改用欄位說明或頁面文字(見」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md#何時不用","sha":"4990b1804d04","reason":"文字收斂:改後「ion`)、頁面文字;只是圖文預覽才用 `HoverCard` |」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設","sha":"d49450139ade","reason":"文字收斂:改後「Tab order（鍵盤只能聚焦觸發點開卡、Esc 關卡，進不了卡片），但不代表已把渲染內容從 a」;沒有新增可機器判的數值,行為照程式現況"},

@@ -252,7 +252,7 @@ fi
 #   討論辯論出來的共識與解法有研究過世界級的設計且符合我們需求與一致設計語言和設計原則並確保 SSOT?
 #   現在跟未來都應該要確保這件事永遠成立」;SSOT = deep-audit SKILL C.1「🔒 決策品質四要件」。
 #   命名注:SKILL 2026-07-13 初稿寫「Validator I」,但 I 已被 D3/D4/D5 chain(2026-07-04)佔用 → 定 K)─
-#   那句話裡「你和 codex 來回討論辯論出來的共識」這一件,後來由 AGENTS.md:66(「Independent second opinion」)
+#   那句話裡「你和 codex 來回討論辯論出來的共識」這一件,後來由 AGENTS.md「# Independent second opinion」
 #   「**只有 task／deliverable 明確要求時才啟動**」收窄:沒要求審查時,不要求每題附另一家的結論。其他三件照擋。
 #   報告含「待你拍板」/「拍板清單」section 時:section 內每個決策 block(切分同 Validator H heading regex)
 #   必含三個 marker:(1) SSOT-check(SSOT/既有拍板)(2) ≥3 世界級 cite(世界級/URL)

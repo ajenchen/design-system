@@ -71,13 +71,14 @@
 // 2026-09-25 實測 0 個把手),所以它的 0 個把手是**確定的**,照舊不驗,但會印出理由(不是「沒量到」)。
 //
 // Run: `node scripts/gates/browser/drag-runtime-contract.mjs`
-//      `--sortable-only`:只跑 (C3b),不需要 storybook 建置(本機改 SortableList / lib/drag-sortable-list.ts 時用;CI 跑完整的)
+//      `--sortable-only [--root=<dir>]`:只跑 (C3b),不需要 storybook 建置(本機改 SortableList / lib/drag-sortable-list.ts 時用;
+//      範圍內最新依賴的 lane 用 `--root` 量那棵樹;CI 另跑完整的)
 
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 // ── (C3b) 小型可排序清單:按一下 = 移一格(見檔頭)──
 const SORTABLE_HARNESS = `
@@ -133,19 +134,21 @@ const SORTABLE_ROWS = [
   { id: 'table-panel', scene: 'table', open: 'button[aria-label="欄位顯示"]', what: 'DataTable 欄位顯示面板 ↓×3', from: 0, keys: ['ArrowDown', 'ArrowDown', 'ArrowDown'], want: [1, 2, 3] },
 ]
 const SORTABLE_LIB = 'lib/drag-sortable-list.ts'
+/** 鍵盤段量哪一棵樹(`--root=<dir>`,預設本 repo;範圍內最新依賴那條 lane 用) */
+const SORTABLE_ROOT = resolveSourceRoot()
 const SORTABLE_MUTANTS = [
   { id: 'no-getter', what: '感測器不給座標函式(修前:dnd-kit 一下 25px)', rows: ['list-down', 'list-up', 'tabs-panel', 'table-panel'],
-    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /useSensor\(KeyboardSensor, SORTABLE_KEYBOARD_OPTIONS\)/, 'useSensor(KeyboardSensor)')) },
+    make: () => mutantFor(SORTABLE_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /useSensor\(KeyboardSensor, SORTABLE_KEYBOARD_OPTIONS\)/, 'useSensor(KeyboardSensor)')) },
   { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(清單自己又捲 40px)', rows: ['scroll'],
-    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /if \(event\.code\.startsWith\('Arrow'\)\) event\.preventDefault\(\)/, '')) },
+    make: () => mutantFor(SORTABLE_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /if \(event\.code\.startsWith\('Arrow'\)\) event\.preventDefault\(\)/, '')) },
   { id: 'no-origin', what: '原位不算一格(按 ↓ 再按 ↑ 會越過原位)', rows: ['list-back'],
-    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /active: COUNT_ORIGIN_AS_STEP/, 'active: args.active')) },
+    make: () => mutantFor(SORTABLE_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /active: COUNT_ORIGIN_AS_STEP/, 'active: args.active')) },
   { id: 'locked-counts', what: '鎖定的列也當落點', rows: ['locked'],
-    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /\(sortable\?\.index \?\? -1\) >= 0/, 'true')) },
+    make: () => mutantFor(SORTABLE_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /\(sortable\?\.index \?\? -1\) >= 0/, 'true')) },
 ]
 /** 跑指定的格,回 [{ id, what, got, want, pass, dropped }] */
 async function runSortable(page, css, mutate, only) {
-  const code = await bundleDsHarness({ root: REPO_ROOT, harness: SORTABLE_HARNESS, harnessName: 'sortable-keyboard-harness.tsx', mutate })
+  const code = await bundleDsHarness({ root: SORTABLE_ROOT, harness: SORTABLE_HARNESS, harnessName: 'sortable-keyboard-harness.tsx', mutate })
   mutate?.assertApplied()
   const { dispose } = await mountHarness(page, code, '#ready')
   const drive = makeDriver(page)
@@ -193,13 +196,16 @@ async function runSortable(page, css, mutate, only) {
   return results
 }
 /** @returns {Promise<{ lines: string[], failed: number, instrument: string|null }>} */
-async function sortableKeyboardChecks(browser) {
+async function sortableKeyboardChecks() {
   const lines = []
   let failed = 0
-  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' })
+  // 自己開、自己關一個瀏覽器:`--single-process`(launch-browser.mjs SANDBOX_ARGS)下一個瀏覽器只開得起一個 context,
+  // 主段再向同一個瀏覽器要 newPage 就會「Target page, context or browser has been closed」(CI run 50999554373)
+  const browser = await launchBrowserOrSkip()
+  if (!browser) return { lines, failed, instrument: null } // launchBrowserOrSkip 已印判定
   try {
-    const page = await context.newPage()
-    const css = await compileDsCss({ root: REPO_ROOT, extraSources: [SORTABLE_HARNESS] })
+    const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' })).newPage()
+    const css = await compileDsCss({ root: SORTABLE_ROOT, extraSources: [SORTABLE_HARNESS] })
     for (const r of await runSortable(page, css, undefined)) {
       if (!r.pass) failed++
       lines.push(`${r.pass ? '✓' : '✗'} C3b ${r.what}:按一下移一格 | 每按一下落在第 ${JSON.stringify(r.got)} 列(應 ${JSON.stringify(r.want)}),放下後第 ${r.dropped}`)
@@ -213,12 +219,10 @@ async function sortableKeyboardChecks(browser) {
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     return { lines, failed, instrument: error.message }
-  } finally { await context.close() }
+  } finally { await browser.close() }
 }
 if (process.argv.includes('--sortable-only')) {
-  const browser = await launchBrowserOrSkip()
-  const { lines, failed, instrument } = await sortableKeyboardChecks(browser)
-  await browser.close()
+  const { lines, failed, instrument } = await sortableKeyboardChecks()
   console.log(lines.join('\n'))
   if (instrument) console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER} C3b:${instrument}`)
   console.log(failed || instrument ? `\n✗ C3b ${failed} 項未通過` : '\n✓ C3b 全部通過(--sortable-only:其餘各項沒有量)')
@@ -248,7 +252,7 @@ const SETTLE_FRAMES = 10
 let instrumentFailure = null
 try {
   {
-    const sortable = await sortableKeyboardChecks(br)
+    const sortable = await sortableKeyboardChecks()
     out.push(...sortable.lines)
     fail += sortable.failed
     if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b:${sortable.instrument}`) }
