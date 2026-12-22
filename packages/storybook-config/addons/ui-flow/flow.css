@@ -564,7 +564,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   display: none;
 }
 .uf-bar .uf-notes[aria-pressed='true'] {
-  color: var(--uf-blue);
+  color: var(--primary-text);
   background: color-mix(in srgb, var(--uf-blue) 10%, var(--surface));
 }
 
