@@ -90,6 +90,7 @@ benchmark:
 
 - **A 家族**:`py-[var(--layout-space-tight)]`(md=12px / lg=16px)+ `data-unbounded` slot trick → 實際高度對齊 `--chrome-header-height`
 - **B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)。不抵回時置中格是奇數(47 / 55),28px 的鈕落在 9.5,瀏覽器把字與圖示往不同方向吸附,帶字的鈕跟圖示鈕差約 1px。
+- **固定高、底線含在高度裡的容器有兩種置中基準,看裡面裝什麼**(0.1.0-beta.168 BL-657):頁首裝控制項、帶字的鈕跟圖示鈕並排 → 含線的整框置中(上一條);表格的列裝一行字加純圖示鈕 → 看得到的區域置中(`../../components/DataTable/data-table.spec.md`「四、行高模式」,實量數字也在那裡)。
 
 ### 4. Dismiss icon button(close X)
 

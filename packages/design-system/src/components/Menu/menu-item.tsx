@@ -280,13 +280,19 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled text-fg-disabled">{node}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
     // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級、顏色 = 弱化色,
-    // 都靠繼承給(不成盒,格子的一行高不變)—— 直接傳的字、沒寫字級 / 顏色的元素跟著它,自帶字級 / 顏色的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR);陣列與合成的行尾
-    //(DropdownMenuItem 的 `<>{tag}{badge}</>`)裡的字一樣弱化。排進 ItemContent 的那一條由 ItemContent 自己包,結果相同(同一份 descriptionTextClass)。
-    // 停用的列不套弱化色:照列的停用字色(M24 停用 > 弱化)
+    // 都靠繼承給 —— 沒寫字級 / 顏色的元素跟著它,自帶的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR)。停用的列照列的停用字色(M24 停用 > 弱化)。
+    // 直接傳的字自己成一個盒(字高 = 自己的行高,對格子置中),元素包 contents 不成盒;字若也不成盒,會改對名字那一級的基線、往下掉 1px。
+    // 排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
     const lineEndTextClass = cn(!disabled && LINE_END_ICON_COLOR, descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md'))
-    const lineEndText = (node: React.ReactNode): React.ReactNode => hasSlotContent(node)
-      ? <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn('contents', !disabled && 'text-fg-muted', lineEndTextClass)}>{node}</span>
-      : node
+    const lineEndText = (node: React.ReactNode): React.ReactNode => {
+      if (!hasSlotContent(node)) return node
+      // 合成的行尾(DropdownMenuItem 把 `tag` 與 `badge` 合成 `<>{tag}{badge}</>`)逐一判:字那一段成盒、元素那一段不成盒
+      if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment) {
+        return React.Children.toArray(node.props.children).map((part, index) => <React.Fragment key={index}>{lineEndText(part)}</React.Fragment>)
+      }
+      const plain = typeof node === 'string' || typeof node === 'number'
+      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(!plain && 'contents', !disabled && 'text-fg-muted', lineEndTextClass)}>{node}</span>
+    }
 
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)

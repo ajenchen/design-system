@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`」 sha:3d46765c6f94
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`」 sha:dfdcb5ff7884
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「**量測記號(不帶樣式;2026-12-19,BL-710)**:ChromeHeader 三種模式的 `<header>` 都帶 `data-slot="chrome-header"`,帶 `tabsSlot` 時固定高的第一列另帶 `data-slot="chrome-header-row"`;AppShell 的頁首欄 / 全域頁首欄外層帶 `data-app-shell-header="page"` / `"global"`」 sha:682e9d2d4184
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「記號改名或拿掉 → 對照表產生器 `scripts/tools/ui-geometry-contract.mjs` 紅」 sha:682e9d2d4184
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#Size 「單行高度對齊 field-height token」 sha:effea385ef97
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)」 sha:6e3b2cbfe697
+// @implements-reviewed 2026-12-22: 加一條「固定高、底線含在高度裡的容器有兩種置中基準,看裡面裝什麼」(BL-657);頁首高度那一句一字未改
 /**
  * UI 幾何對照表產生器(2026-12-19,BL-710)。
  * 輸出 packages/design-system/tools/ui-geometry/contract.json(隨 npm 出貨;量具與判定在同資料夾 index.mjs)。
