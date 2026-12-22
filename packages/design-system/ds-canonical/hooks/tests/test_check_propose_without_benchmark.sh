@@ -235,7 +235,7 @@ TR_NOFETCH="$TMP_DIR/no-fetch-transcript.jsonl"
 printf '%s\n' '{"type":"user","message":{"role":"user","content":"hello"}}' >"$TR_NOFETCH"
 m26_hit() { jq -e '.governanceContext.message | contains("M26 Propose-without-benchmark")' <<<"$STDOUT" >/dev/null 2>&1; }
 voice_case() { # $1 = 期望 hit / silent,$2 = 判哪一段(ask / quota / m26),$3 = prompt,$4 = transcript(預設沒有),$5 = hook(預設本檔的 HOOK)
-  STDOUT=$(jq -n --arg p "$3" --arg t "${4:-/tmp/missing-transcript}" '{hook_event_name:"UserPromptSubmit",prompt:$p,transcript_path:$t}' | bash "${5:-$HOOK}")
+  STDOUT=$(printf '%s' "$3" | jq -Rs --arg t "${4:-/tmp/missing-transcript}" '{hook_event_name:"UserPromptSubmit",prompt:.,transcript_path:$t}' | bash "${5:-$HOOK}")
   case "$2" in ask) ask_first && got=hit || got=silent ;; quota) quota_hit && got=hit || got=silent ;; m26) m26_hit && got=hit || got=silent ;; esac
   if [ "$got" = "$1" ]; then echo "  PASS($got)"; PASS=$((PASS+1)); else echo "  FAIL: 期望 $1、實際 $got($2):$(printf '%s' "$3" | head -c 120)"; FAIL=$((FAIL+1)); fi
 }
@@ -267,6 +267,12 @@ echo "Test 49b: CronCreate 的 prompt 只差頭尾空白 → 仍算排程;差一
 voice_case silent ask "  ${SCHEDULED_PROMPT}
 " "$TR_CRON"
 voice_case hit ask "${SCHEDULED_PROMPT}!" "$TR_CRON"
+echo "Test 49c: 排程提示後面還有 5 萬多字(超過 128 KiB)→ 仍認得是排程;紀錄裡沒有那筆 → 照舊注入"
+LONG_SCHEDULED="$(printf '%s\n' "$SCHEDULED_PROMPT"; awk 'BEGIN { for (i = 1; i <= 1650; i++) print "這一列是貼上來的其他內容,跟這次要判的事沒有關係,第 " i " 列" }')"
+TR_CRON_LONG="$TMP_DIR/cron-long-transcript.jsonl"
+printf '%s' "$LONG_SCHEDULED" | jq -Rsc '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_fixture",name:"CronCreate",input:{cron:"7 * * * *",prompt:.,recurring:true}}]}}' >"$TR_CRON_LONG"
+voice_case silent quota "$LONG_SCHEDULED" "$TR_CRON_LONG"
+voice_case hit quota "$LONG_SCHEDULED" "$TR_NOFETCH"
 # Test 50(對照組,M32):弄壞判斷,上面的格子要能紅 —— hook 副本只改一處。副本放在暫存目錄裡同樣深度的 hooks/ 底下,
 # scripts 連回 repo,CLI 的相對路徑(../../../../scripts/lib)才找得到判準;不寫進 repo。
 MIRROR="$TMP_DIR/mirror"; mkdir -p "$MIRROR/packages/design-system/ds-canonical/hooks"

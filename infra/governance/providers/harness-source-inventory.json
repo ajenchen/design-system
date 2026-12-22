@@ -38,7 +38,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "f8fb99f738ea83ccb68342c0e46230a2a08951d5411546a1272126e11ae58939",
+        "sha256": "fc674e388f5bcbfeae7a9c9bbf4aaf8f659d37c8bfc60129485a1b8d3dfde702",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",

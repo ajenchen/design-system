@@ -6208,13 +6208,19 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
   }
 }
 
+/** user 那一句原話:`--quote "<原話>"`,或 `--quote-stdin` 從標準輸入讀(hook 用:一則貼了長內容的訊息放參數會超過單一字串上限 128 KiB,整支起不來) */
+function quoteOption(flags) {
+  if (flags.includes('--quote-stdin')) return readFileSync(0, 'utf8')
+  const at = flags.indexOf('--quote')
+  return at >= 0 ? flags[at + 1] : undefined
+}
 function parseCli(argv) {
   const [command, ...flags] = argv
   invariant(['auto', 'status', 'consent', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
   if (command === 'candidate') return parseCandidateFlags(flags)
   if (command === 'consent') {
-    const index = flags.indexOf('--quote')
-    invariant(index >= 0 && flags[index + 1], 'consent needs --quote "<user verbatim>"')
+    const quote = quoteOption(flags)
+    invariant(quote, 'consent needs --quote "<user verbatim>"')
     const branchIndex = flags.indexOf('--branch')
     const sourceIndex = flags.indexOf('--source')
     // 2026-12-18:--prompt-id / --session-id = 這一則在對話紀錄裡的編號(hook 從 stdin 轉交);--transcript = 當下可讀的紀錄(hook 的快照)
@@ -6223,7 +6229,7 @@ function parseCli(argv) {
     const sessionId = valueOf('--session-id')
     return {
       command,
-      quote: flags[index + 1],
+      quote,
       branch: branchIndex >= 0 ? flags[branchIndex + 1] : undefined,
       source: sourceIndex >= 0 ? flags[sourceIndex + 1] : undefined,
       prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null,
@@ -6235,7 +6241,7 @@ function parseCli(argv) {
     const valueOf = (flag) => { const at = flags.indexOf(flag); return at >= 0 && flags[at + 1] && !flags[at + 1].startsWith('--') ? flags[at + 1] : undefined }
     const promptId = valueOf('--prompt-id')
     const sessionId = valueOf('--session-id')
-    return { command, quote: valueOf('--quote') ?? null, prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null }
+    return { command, quote: (flags.includes('--quote-stdin') ? quoteOption(flags) : valueOf('--quote')) ?? null, prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null }
   }
   invariant(flags.every(flag => flag === '--json' || flag === '--no-wait' || flag === '--full'), 'unsupported release orchestrator option')
   invariant(command === 'auto' || !flags.includes('--no-wait'), '--no-wait is only valid with auto')
