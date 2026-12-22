@@ -2763,8 +2763,8 @@ test('每個 workflow 的 run 步驟都在 pipefail 下跑:管線不准接會提
 })
 
 test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著靜態 import 走到底,不得碰到任何套件', () => {
-  // 0.1.0-beta.162(2026-12-07 排程 packaging-canary run 47904799887):「Rule-provenance debt due dates」job 沒有安裝步驟,
-  // 跑 scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import 'playwright' → 起不來。
+  // 0.1.0-beta.162(2026-12-07 排程 packaging-canary run 47904799887):一個沒有安裝步驟的 job(168 已退場)
+  // 跑 scripts/lib/implements-trace.mjs → direct-run.mjs → launch-browser.mjs → import 'playwright' → 起不來。
   // PR CI 每個 job 都先裝套件,所以 161 的 CI 全綠、第一次排程才紅。標記值搬到 browser-gate-markers.mjs(不 import 任何東西)。
   const INSTALLS = /\bnpm\s+(?:ci|install|i)\b|setup:dependencies|setup:all/
   const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^'"`;]*?from\s+['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g

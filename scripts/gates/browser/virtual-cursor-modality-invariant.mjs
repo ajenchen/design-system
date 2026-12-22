@@ -52,17 +52,14 @@
  * 各段以「前提」紅(讀起來像產品壞了),而 TreeView 段連前提都沒有 —— 找不到列就**整段靜靜跳過**,全綠(M37:沒量到被當成沒這回事)。
  * 現在任何一則開不起來 = 儀器失效:點名 story、附同源 404、exit 2 —— 不是產品裁決,`--selftest` 下也不算「對照組如預期紅」。
  * TreeView 段原本用 id 前綴挑到的是 `…-展示--docs`(docs 項目不是 story,沒有 story 的渲染完成訊號),改挑 type = story 的第一則。
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色」 sha:c1d36a85cfca
- * @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**會搶反白的浮層選單(cmdk / Radix Menu)裡,反白就是唯一的游標:滑鼠與鍵盤搶的是同一個東西,誰最後搬動它就用誰的畫法」 sha:158f2ecf146c
- * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「游標長什麼樣 —— 一律畫框,不上底色」 sha:9e16c5f7d9ca
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**滑鼠移到停用項上:清掉反白**(0.1.0-beta.168,BL-134):指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**:上一項的滑過底色消失、搜尋框與清單(以及觸發欄位內的搜尋框)的 `aria-activedescendant` 移除,這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到),」 sha:6c753b28a677
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標移回可選項就跟到那一項。」 sha:6c753b28a677
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「停用項本身照上一條:滑過不移游標、不畫底色。」 sha:6c753b28a677
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項)」 sha:6c753b28a677
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例 「滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選」 sha:43d98954c8c3
- * @implements-reviewed 2026-12-22: select-menu.spec.md「邊界案例」只改「大量選項」那一條(新字「真的上千個、開得慢」才開 `virtualScroll`,BL-505),本檔量的反白與鍵盤框沒變,判定不用改
- * @implements-reviewed 2026-12-20: 合進整合分支 4b5b1e7c6 後重蓋 sha:command.spec.md#邊界案例 相對整合分支只多了 BL-269 的出處標示(Loading 那一條改成「核准查無 —— 2026-12-19 改標 AI 推導」;其餘改到的字引在 disabled-reason-invariant.mjs 同段 2026-12-19 那行 reviewed),本檔引的字沒變,判定不用改
- * @implements-reviewed 2026-12-22: 只改出處標示(BL-057:查無原話的改標 AI 推導、找得到原話的補逐字),command.spec.md#邊界案例 規範字沒變,判定不用改;改到的字:「async option fetch 由 consumer(SelectMenu / Cmd+K palette)在外層處理,指示**只有一處**(2026-09-09 原記 user 拍板,核准查無、2026-12-19 改標 AI 推導(BL-269);最接近的一句是 user 問句提案」「那乾脆選單的讀取狀態就只會出現在選單內，field control 右側的circular progress留給該field control 的value讀取與驗證，這樣不是更乾淨嗎？」「(對話紀錄 b1e3fe19 第 105815 行);2026-09-08 的 `<CommandInput loading>` 搜尋列轉圈已退役、prop 已移除):在 `<CommandEmpty>` slot 內放 `<CommandLoading label="載入選項中" />`(`command.tsx` `CommandLoading`)= 與」「沒有結果」「同一種 `MenuItem message` 訊息列,前綴槽放列圖示尺寸轉圈(`ICON_SIZE[size]`:sm/md 16、lg 20)+ 可見文字,`role="status"` 直接播報,**不經 Empty**;只在清單裡沒有任何可顯示的選項時才看得到。」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色」
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**會搶反白的浮層選單(cmdk / Radix Menu)裡,反白就是唯一的游標:滑鼠與鍵盤搶的是同一個東西,誰最後搬動它就用誰的畫法」
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「游標長什麼樣 —— 一律畫框,不上底色」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**滑鼠移到停用項上:清掉反白**(0.1.0-beta.168,BL-134):指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**:上一項的滑過底色消失、搜尋框與清單(以及觸發欄位內的搜尋框)的 `aria-activedescendant` 移除,這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到),」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標移回可選項就跟到那一項。」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「停用項本身照上一條:滑過不移游標、不畫底色。」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項)」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例 「滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選」
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'

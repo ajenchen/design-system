@@ -15,9 +15,9 @@
 # 缺任一 → exit 2 BLOCKER(stop peer 啟動)。Escape:brief 含 `// @peer-brief-invariant-skip: <rationale>`(極罕見)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「(1)兩方各自在隔離 context 熟讀相同完整 inventory/spec/canonical/source，NO-SAMPLE」 sha:93d0c754eb00
-# @implements AGENTS.md#Independent second opinion 「判準 = 同一份 rubric(`audit-prompts.md`);author ≠ reviewer」 sha:892c341a1cd9
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每抓 1 個 violation,sub-agent 必 verify 3 layer 才能列進 report」 sha:7c53d307c3b7
+# @implements packages/design-system/ds-canonical/skills/deep-audit-cross-codex/references/phase-a-workflow.md#M31 五步 「(1)兩方各自在隔離 context 熟讀相同完整 inventory/spec/canonical/source，NO-SAMPLE」
+# @implements AGENTS.md#Independent second opinion 「判準 = 同一份 rubric(`audit-prompts.md`);author ≠ reviewer」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每抓 1 個 violation,sub-agent 必 verify 3 layer 才能列進 report」
 
 fail_integrity() {
   printf 'GOVERNANCE_INTEGRITY: peer brief enforcement %s\n' "$1" >&2

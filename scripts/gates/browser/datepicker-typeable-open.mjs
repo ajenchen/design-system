@@ -1,9 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:6c38b28117d3
-// @implements-reviewed 2026-12-12: 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-// @implements-reviewed 2026-12-12: 同段清除那一列的「AI 推導,維持現狀」換成出處(select-menu.spec.md 鍵盤 Backspace 那一列 + MUI / react-select / React Aria / Headless UI 原始碼;BL-454(6)),規則本身與「滑鼠那條好用」一字未改,判定不用改
-// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」 sha:60e64983c179
-// @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔 F 早已量這一句(區間開始端、結束端各點一次已選的那天:值不變、日曆關),只補宣告;同句「點 / 按 `Enter`」裡區間按 Enter 本檔不量(E1 按 Enter 量的是單日),F 也只量兩端都有值那一種(前進後隨即關閉),由 AI 照做、列 textOnlyRules rest;判定與測試不用改
+// @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
 // ═══════════════════════════════════════════════════════════════════════════
 // 可輸入 DatePicker 的開啟行為 —— 滑鼠留在輸入框、鍵盤進日曆
 // ═══════════════════════════════════════════════════════════════════════════

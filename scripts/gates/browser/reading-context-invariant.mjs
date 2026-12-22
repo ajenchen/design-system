@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 // @font-independent: Range 與字寬只用來找一格內容的左緣(離格子左緣的距離)與右緣(靠右的欄離格子右緣的距離);靠左排的左緣、靠右排的右緣都不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」 sha:6b9176b292db
- * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」 sha:96cc386a4c57
- * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),inline-edit.spec.md#editable 閘 規範字沒變,判定不用改;改到的字:「**滑過不出鎖頭**(user 2026-12-08 原話(逐字)」「第一題可以照你建議，但我覺得不要禁用readonly,然後不可編輯的就地編輯滑上去先不用出現鎖頭，但如果消費者要自己加可以自己客製化看要怎麼提醒使用者？」「,對話紀錄 d8a54547-859b-4499-9062-5168de3e96eb.jsonl:11803):`editable={false}` 的值滑過、聚焦都沒有任何提示 —— 不內建鎖頭、不內建說明(上面」「無 hover 入口」「照舊)。」
- * @implements-reviewed 2026-12-10: 「editable 閘」段只改了 readonly 那一句的括號(BL-364 起 Field 裡寫原生 readOnly 也會變唯讀);本檔量的 editable={false} 對齊與 readonly 列都用 mode="readonly",判定不用改
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical 「**列高**:名字與說明之間 = `--item-gap-label-desc-scanning`(2px)」 sha:d18a94d04eca
- * @implements-reviewed 2026-12-14: 這段改了自訂格截不截斷的判斷依據「看的是回傳值,不是 TanStack `flexRender` 的結果」(BL-512:cell 函式回傳字串 / 數字照純文字單行截斷),本檔量的是格內名字與說明之間的 2px 列高,與截斷無關,判定不用改
+ * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical 「**列高**:名字與說明之間 = `--item-gap-label-desc-scanning`(2px)」
  * @gate-contract
  *   保證: 閱讀情境(field.spec.md「閱讀情境」)畫出來照規格 —— 量像素、讀瀏覽器算好的值,不看 class(M32)。期望值一律從同一份建置讀
  *         (表單欄距 = 頁面上 calc(var(--spacing) * 3)、框內字線 = 頁面上解出來的 --field-bleed、三種標籤色 = 頁面上解出來的語意色),不寫死。

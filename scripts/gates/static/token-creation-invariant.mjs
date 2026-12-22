@@ -88,13 +88,11 @@
  *   node scripts/gates/static/token-creation-invariant.mjs --selftest   對照組:每一條各自注入違規、確認紅的是它而且指名;每條也有一筆該綠的
  *   node scripts/gates/static/token-creation-invariant.mjs --inventory  列出需要登記的名字、它對到的列、宣告處與讀者資料夾(搬家時用)
  * 純讀檔比對,不開瀏覽器、不量時間;機器快慢不影響結果。
- * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**主人決定三件事:住處、名字開頭、說明它的規格。**」 sha:599719e64484
- * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「新名字先登記才放行(閘 C1、C2)。」 sha:599719e64484
- * @implements packages/design-system/src/tokens/token-system.spec.md#擺放 「**原料、共用刻度**:`tokens/<類別>/`。」 sha:f7ba7833ff27
- * @implements packages/design-system/src/tokens/token-system.spec.md#判斷流程(新增或檢查一個值時,照順序問三題) 「寫不出來就還不是共用(分類表該列的 `secondReader` / `scale`,閘 C2 強制)」 sha:9f357eee6754
- * @implements-reviewed 2026-12-19: BL-724 在第 0 題 (a) 下補一句名字住哪一種(AI 推導):「(a) 成立、但每個讀者都在 JS 裡用、沒有任何 CSS 讀者時,那個全系統看得到的名字是 `src/lib/` 裡一個 TS 常數,不另開 CSS custom property」—— 只講不開 CSS 名字時常數住哪,不動答 (a) 要寫得出第二個讀者或刻度那句;本閘只判分類表的 CSS 名字,C2 判定不用改。本段先前沒有任何宣告,C2 第 537 行守的就是上面引的那句,這次一起補上
- * @implements packages/design-system/src/tokens/orphan-tokens.spec.md#Orphan Token 分類設計原則(retire vs structural-keep SSOT) 「本檔每類標題裡的反引號字 = 分類表 `retention` 的鍵」 sha:90d5fe82315c
- * @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(C1),只補宣告;判定與測試不用改
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**主人決定三件事:住處、名字開頭、說明它的規格。**」
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「新名字先登記才放行(閘 C1、C2)。」
+ * @implements packages/design-system/src/tokens/token-system.spec.md#擺放 「**原料、共用刻度**:`tokens/<類別>/`。」
+ * @implements packages/design-system/src/tokens/token-system.spec.md#判斷流程(新增或檢查一個值時,照順序問三題) 「寫不出來就還不是共用(分類表該列的 `secondReader` / `scale`,閘 C2 強制)」
+ * @implements packages/design-system/src/tokens/orphan-tokens.spec.md#Orphan Token 分類設計原則(retire vs structural-keep SSOT) 「本檔每類標題裡的反引號字 = 分類表 `retention` 的鍵」
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, posix } from 'node:path'

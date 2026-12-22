@@ -20,7 +20,7 @@
 //   沒有這個檔 = 官方 registry,行為逐位元不變。
 //
 // ── 不從環境變數讀來源 ──
-//   鎖定安裝鏈把 NPM_CONFIG_* / npm_config_* 整族剝除(governance-dependency-bootstrap.mjs HOSTILE_NAME),防的就是
+//   鎖定安裝鏈把 NPM_CONFIG_* / npm_config_* 整族剝除(governance-dependency-bootstrap.mjs NPM_CONFIG_NAME),防的就是
 //   「環境改寫下載來源」。鏡像網址只認 repo 裡提交的那一份;環境變數只能提供**憑證**,而且變數名要寫在設定檔裡(見 auth)。
 //
 // ── 完整性邊界不變 ──

@@ -1553,48 +1553,6 @@
       "required": true
     },
     {
-      "id": "release-npm-approver",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-approve.mjs",
-      "required": true
-    },
-    {
-      "id": "release-npm-promoter",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-promote.mjs",
-      "required": true
-    },
-    {
-      "id": "release-npm-rejector",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-reject.mjs",
-      "required": true
-    },
-    {
-      "id": "release-npm-recovery",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-stage-recover.mjs",
-      "required": true
-    },
-    {
-      "id": "release-stage-run-identity",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-stage-run-identity.mjs",
-      "required": true
-    },
-    {
-      "id": "release-finalization-receipt-writer",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-finalization-receipt.mjs",
-      "required": true
-    },
-    {
-      "id": "release-finalization-verifier",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-finalize-verify.mjs",
-      "required": true
-    },
-    {
       "id": "release-github-release-writer",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-github-release.mjs",
@@ -1610,18 +1568,6 @@
       "id": "release-remote-tag-guard",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-remote-tag.mjs",
-      "required": true
-    },
-    {
-      "id": "release-stage-receipt-schema",
-      "ownerRepo": "design-system",
-      "path": "scripts/schemas/npm-stage-receipt.schema.json",
-      "required": true
-    },
-    {
-      "id": "release-finalization-receipt-schema",
-      "ownerRepo": "design-system",
-      "path": "scripts/schemas/npm-finalization-receipt.schema.json",
       "required": true
     },
     {
@@ -1991,12 +1937,6 @@
       "required": true
     },
     {
-      "id": "exact-github-actions-artifact-identity-library",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/github-actions-artifact-identity.mjs",
-      "required": true
-    },
-    {
       "id": "exact-governance-dependency-bootstrap-library",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
@@ -2051,12 +1991,6 @@
       "required": true
     },
     {
-      "id": "exact-mirror-run-artifact-identity",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/mirror-run-artifact-identity.mjs",
-      "required": true
-    },
-    {
       "id": "exact-product-template-scaffold-lock",
       "ownerRepo": "design-system",
       "path": "scripts/product-template-scaffold-lock.mjs",
@@ -2078,12 +2012,6 @@
       "id": "exact-fork-launcher-refresher",
       "ownerRepo": "design-system",
       "path": "scripts/refresh-fork-launchers.mjs",
-      "required": true
-    },
-    {
-      "id": "exact-release-finalizer-mirror-handoff",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-finalizer-mirror-handoff.mjs",
       "required": true
     },
     {
@@ -2150,12 +2078,6 @@
       "id": "exact-mirror-evidence-verifier",
       "ownerRepo": "design-system",
       "path": "scripts/tools/verify-mirror-evidence.mjs",
-      "required": true
-    },
-    {
-      "id": "exact-mirror-release-verifier",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/verify-mirror-release.mjs",
       "required": true
     },
     {

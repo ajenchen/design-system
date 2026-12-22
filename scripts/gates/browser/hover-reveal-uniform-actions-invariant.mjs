@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現。」 sha:fd79fa0965da
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**停用列例外**:停用的列滑過不出那組操作,不算違反」 sha:fd79fa0965da
-// @implements-reviewed 2026-12-12: 「**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現。」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現。」
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**停用列例外**:停用的列滑過不出那組操作,不算違反」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的操作:同一區塊每個選項滑過時出現的操作都一樣(BL-272,2026-12-06)
 // ═══════════════════════════════════════════════════════════════════════════

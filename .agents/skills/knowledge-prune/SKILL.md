@@ -13,11 +13,9 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 - `provider-identity`: Treat historical provider names as provenance labels, never as the current runtime identity.
 - `provider-surface-path`: Resolve legacy repository paths through generated views while treating ds-canonical as the semantic owner.
-<!-- @implements AGENTS.md#治理 canonical 「**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)」 sha:5b250d674330 -->
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「**Governance auto-trigger**:`session_start_governance_check.sh` 檢查 hook / memory / AGENTS.md / 上次 prune 達標 → 自動 inject /knowledge-prune directive」 sha:025e5ffdc52f -->
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:a2e73f262aad -->
-<!-- @implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改 -->
-<!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
+<!-- @implements AGENTS.md#治理 canonical 「**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)」 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「**Governance auto-trigger**:`session_start_governance_check.sh` 檢查 hook / memory / AGENTS.md / 上次 prune 達標 → 自動 inject /knowledge-prune directive」 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 -->
 
 # Knowledge Prune — 治理反膨脹 skill
 
@@ -91,7 +89,7 @@ memory files      N              per-file ≤100
 先讓程式列候選(計數、重複、孤兒、大檔),AI 只判候選;各維共用 Phase 0 那一份清單,不各自重讀。要平行時才分 sub-agent(D5–D10 細節在 references/prune-dimensions-d5-d10.md);**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
 
 #### D1 — Duplicate across homes(Rule-of-3)
-<!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 sha:5b250d674330 -->
+<!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 -->
 
 Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完整 rule?
 
@@ -100,11 +98,8 @@ Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完
 **Output**:duplicate cluster 清單 + 建議 SSOT home。
 
 #### D2 — Dead & stale(fire / edit recency)
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:a2e73f262aad -->
-<!-- @implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改 -->
-<!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26 -->
-<!-- @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 -->
 
 - **Dead hooks**:跑 `npm run audit:hook-quality`(= `scripts/tools/audit-hook-quality.mjs`,讀 Git-owned provider telemetry `${GOVERNANCE_STATE_DIR}/hook-fires-per-hook.jsonl`,產 report → `<absolute-git-dir>/governance-runtime/evidence/audit/hook-quality-report.json`:每支 hook 的 `fires6mo` / `firePerDay` / `classification`(hot / warm / cool / dead / not-instrumented / dispatched / orphan / unknown)/ `retireCandidate`)。6 月 0 fire 的 hook 名 → retire 提名(report 已標 `dead`)
   - **寫入前 hook 先讀 `release:status` 防線健康「寫入前 hook 擋下帳」那一行**(DS repo 專用;從合回點紀錄算,不靠遙測):全都只回文字的 → 判改判或降成提醒;過半是同一件事再送的 → 逐次讀是修好重送還是誤擋;沒有擋下紀錄的不等於沒擋過,其中沒有 CI 那一份的動作守門不得據以退場
@@ -120,8 +115,8 @@ Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完
 **Output**:retire 候選 + rationale(`fire=0 / last_edit=2025-10 / 被 M14 吸收`)
 
 #### D3 — Over-concrete case studies
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#判斷 meta-principle 是否漏寫的 test 「**先評估 meta-merge 既有 M-rule(velocity ≤ 3/quarter,單 M-rule 必吸收 ≥ 3 prior bugs)**」 sha:124491dcee50 -->
-<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「同類 bug 反覆糾正 = meta 層沒抓住」 sha:bf5d58ccf74c -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#判斷 meta-principle 是否漏寫的 test 「**先評估 meta-merge 既有 M-rule(velocity ≤ 3/quarter,單 M-rule 必吸收 ≥ 3 prior bugs)**」 -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「同類 bug 反覆糾正 = meta 層沒抓住」 -->
 
 Scan:Meta-Pattern / spec / memory 條目是「單次 bug 敘述」而非「meta 抽象」?
 
@@ -130,8 +125,8 @@ Scan:Meta-Pattern / spec / memory 條目是「單次 bug 敘述」而非「meta 
 帶 `@watch` 的 M-rule 去留(升 sharp keep / 降級)用 references/prune-dimensions-d5-d10.md「D3 補充 — @watch 判法」數證據。
 
 #### D4 — Cross-home contradiction
-<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「編輯 spec 必交叉比對相關 spec + Storybook,確認無矛盾 / 術語一致 / 無重複」 sha:6901b638ceaa -->
-<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「與既有 spec 有邏輯衝突 / 概念混淆 → 主動提出討論,不默默改 / 不迴避」 sha:6901b638ceaa -->
+<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「編輯 spec 必交叉比對相關 spec + Storybook,確認無矛盾 / 術語一致 / 無重複」 -->
+<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「與既有 spec 有邏輯衝突 / 概念混淆 → 主動提出討論,不默默改 / 不迴避」 -->
 
 Scan:`AGENTS.md` canonical vs spec.md vs skill reference 描述同概念時**語義衝突**(非表達差異)?
 

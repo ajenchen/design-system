@@ -25,7 +25,7 @@
 #     記在 git 目錄的 governance-runtime/product-ui-audit-asked/<指紋>,之後同一份改動再停就放行 —— 改動再變(指紋變)就再擋一次。
 # 已知看不到:沒有 git / 不在工作樹裡(放行);只改 .ts(邏輯檔,不在畫面檔範圍);base 退回 HEAD 時已 commit 的改動;
 #   收據是 AI 自己寫的(與 DS 端 defense-health --record-run 同一種記一筆的做法,rule-placement.md T1;稽核內容由報告本身負責)。
-# @implements packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Checkpoint 1 — Triage evidence receipt 「**產品端結束前收據**(2026-12-19 BL-714 (a)):產品 repo 改到畫面檔時,出貨的 `check_fork_product_quality.sh` 在結束前擋一次、要綁這次改動的收據(本技能在產品端的機械觸發);範圍、逐類判的判斷類與收據格式 → `references/audit-checks.md`「判斷類逐類判」。」 sha:dcb76eb180ed
+# @implements packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Checkpoint 1 — Triage evidence receipt 「**產品端結束前收據**(2026-12-19 BL-714 (a)):產品 repo 改到畫面檔時,出貨的 `check_fork_product_quality.sh` 在結束前擋一次、要綁這次改動的收據(本技能在產品端的機械觸發);範圍、逐類判的判斷類與收據格式 → `references/audit-checks.md`「判斷類逐類判」。」
 
 set -uo pipefail
 INPUT=$(cat 2>/dev/null || echo "{}")

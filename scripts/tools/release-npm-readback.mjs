@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-readback」 sha:df23858d45ae
-// @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
+// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-readback」
 // Read back the exact three-package release train and Trusted Publishing provenance.
 
 import { resolve } from 'node:path'

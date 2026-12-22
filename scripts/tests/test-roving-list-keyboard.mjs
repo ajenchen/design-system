@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」 sha:281451021782
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」 sha:281451021782
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」 sha:5f32dad6a618
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」 sha:5f32dad6a618
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:5f32dad6a618
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」 sha:5f32dad6a618
- * @implements-reviewed 2026-12-19: 「工具列」節「工具列裡不放自己用 ← → 的控件」一條改成實話(避不開只放一個、放最後、整個算一顆、Tab 從它裡面一下離開;規格核對必修 1),一手依據補 APG 範圍句與 Radix 逐列原文;本檔同一個 commit 加巢狀組合元件的原始碼檢查,DOM 兩面對照是瀏覽器實測(交件夾 tbar-h/)
- * @implements-reviewed 2026-12-19: 「工具列」節改了單選分段那條(第一版「收成下拉鈕」→ APG 範例的 radio group:每一項是工具列的控件、↑ ↓ 在組裡繞)、適用加行事曆工具列;本檔工具列段同一個 commit 加了單選分段的判定格與對照組(分段當巢狀組合元件要被抓到)
- * @implements-reviewed 2026-12-19: 「列上有小按鈕的一串」只在「適用範圍」把工具列改指向新的「工具列」節(工具列不是本節這張表),本節按鍵表一字未改、判定表不用改;工具列的判定另在本檔「工具列」段
- * @implements-reviewed 2026-12-20: 「工具列」節只改「實作只有一份」那條的住處 —— 宿主 hook 與 context 在「`../../src/lib/toolbar-keyboard.ts`」、「判定檔不 import React」;按鍵表一字未改、判定格不用改。本檔同一個 commit 把宿主 import 與 hook 本體改讀那一支,加「判定檔不 import React」一格(對照組 = 改前那一版判定檔有 React import,實跑判紅)
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」
  * @gate-contract
  *   保證: 「列上有小按鈕的一串」的共用鍵盤判定(lib/roving-list-keyboard.ts `resolveRovingKey` / `pickRovingTarget` /
  *        `pickRovingTabStop` / `applyRovingAction`)對四個宿主(側欄、檔案清單、樹、Command)的每一種狀態都回

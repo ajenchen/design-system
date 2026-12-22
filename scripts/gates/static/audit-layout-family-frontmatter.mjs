@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#4-Family Layout Model 「**每元件 spec 第一段必聲明 Layout Family**(1/2/3/4 或「self-contained」)」 sha:71c327058bb5
+// @implements AGENTS.md#4-Family Layout Model 「**每元件 spec 第一段必聲明 Layout Family**(1/2/3/4 或「self-contained」)」
 /**
  * audit-layout-family-frontmatter.mjs — Dim 16 deterministic backstop(2026-05-30)
  *

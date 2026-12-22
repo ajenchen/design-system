@@ -55,3 +55,7 @@ Route only genuine unresolved product／UI／UX SSOT choices for user decision. 
 ## Phase A output
 
 Return the frozen-input digests, coverage ledger, verified findings by severity, genuine product／UI／UX decisions requiring user direction, standing-delegated engineering corrections within scope, verification artifacts, and remaining uncertainty. Finish this output before exposing the primary context to peer conclusions.
+
+## M31 五步(明確要求獨立審查時才走;2026-12-22 從 meta-patterns M31 逐字搬來)
+
+**Step 0 入口 gate**:啟動後 primary author 先完成獨立 Phase A，再由 resolver 選出不同 provider、不同 context、read-only、已認證的 peer；無可用 peer/transport/certification/evidence = required-review claim `REVIEW-BLOCKED`，禁止同模型或同 context 假扮 second opinion。**Step 1-5**(啟動後每題必過):(1)兩方各自在隔離 context 熟讀相同完整 inventory/spec/canonical/source，NO-SAMPLE；(2)兩方各自驗證 deterministic gates + applicable runtime/visual evidence，不可只一方 verify；(3)需要視覺判斷時兩方各自執行 target-bound browser/DOM/pixel 稽核；(4)每個 finding 都附 owner path/精確證據/reasoning，未證實即撤回；(5)closed synthesis 比較兩份 content-addressed artifact，agree 時補齊缺漏，disagree 時以 canonical evidence 較強者勝，保留 unresolved，不得 pass-through。

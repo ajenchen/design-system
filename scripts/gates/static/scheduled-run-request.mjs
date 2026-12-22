@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」 sha:9b2e8a1a6b26
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」
  * @gate-contract
  *   保證: 排程監看(SCHEDULED_RUN_WORKFLOWS 每一支)的 push 觸發只在「這支 workflow 自己的請求檔還在、形狀合格、而且 branch 欄就是
  *        這次被推上去的分支」時才跑;請求檔已刪、或寫的是別條分支 → 閘輸出 run=false、結束碼 0(略過,不紅);形狀不合格、在 main、

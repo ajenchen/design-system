@@ -1,15 +1,23 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目」 sha:f45a30c88880
- * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);「done 的待辦要有帳本條目」那條沒變,本程式判定不用改
- * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」),是條目上給升版指令讀的欄位;本程式守「done 的待辦要有帳本條目」,判定不用改
- * @implements-reviewed 2026-12-20: 相容政策段只在「發布說明與消費端」第一句前後加段落標記「<!-- release-notes:start -->」「<!-- release-notes:end -->」並在那一句後換行(BL-328 / G-29:讓 release-github-release.mjs 的 @takes-over 只圈那一句),規則文字一字未改,本檔判定不用改
- * @implements AGENTS.md#自主執行 canonical 「③ user 明確要求(附原話 檔:行)」 sha:ca7e5f2b251f
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」 sha:a605cdb47e58
- * @implements-reviewed 2026-12-22: 「每一包」v27 只在第 1 點逐狀態對照的觸發範圍加「新元件不算」;本檔引的寫回 review 那句一字未改,判定不用改
- * @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
- * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代:第 2 點那一句因句尾加「同時逐列判草稿的」三欄而整句算改到;本檔 quoteCoverageProblems 對已結的 user 類項(coverageRequirement 為 closed)逐列要 review.verdict 為做到,沒寫回 → --check 紅,這是寫回 review 的下限。未結項的判定、核對報告第一張表的樣子、逐列判草稿三欄本檔量不到,登 textOnlyRules
- * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「每一包」第 1 點把逐狀態對照那一句的範圍移到句首(「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼」,句尾的「(DS repo 專用)」拿掉,BL-676),句末加「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」(BL-744);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @takes-over governance/backlog/README.md#規則 「**決策頁只從正本出題**:給 user 拍板的題目一律取自 `node scripts/generators/backlog.mjs --decisions`(未結、沒卡住、沒有 `userHold` 的 `user-decision` 與 `askUser`)。研究中冒出的新題先登記成 `askUser`(或 user 有原話時 `user-decision`)再出題;做完、不做、暫緩的進不了這份清單。」
+ * @takes-over governance/backlog/README.md#規則 「加新項、補一則原話:`node scripts/generators/backlog.mjs --scaffold BL-xxx` 印出逐字句子(已有的列保留狀態)。派工單只寫 BL 編號並附 `node scripts/generators/backlog.mjs --brief BL-xxx` 的輸出**全文**(任何一類都印得出;每一類都印該項的 user 原話 —— 工程 / 下游回報項有 `source` 也印 —— 最後印 `goal-coverage.json` `goals[]` 裡合理 / 部分合理、沒被取代的每一句目標原話,user 2026-12-15「此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話」),不另寫規格摘要、不指定只看其中幾列 —— 這包只負責其中幾列時另寫一行「負責第 N 列」,規格仍是全文(錨:BL-502,派工單只給第 20–21 列,實作者看不到 source[6])。」
+ * @takes-over packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md#Phase 0 「**user 原話逐字**(引出處:對話日期 / 待辦 `source`);規則以原話為準。原話已在待辦正本 → 直接用該項的逐句覆蓋表(`node scripts/generators/backlog.mjs --brief BL-xxx`);還沒進正本 → 先照 `governance/backlog/README.md` 第 11 條登記,再往下走。」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「**重複 → 併成一列**:兩列意思相同(一列的逐字片段包含另一列,或只差語氣詞)→ 留一列,另一列的出處掛進 `alsoFrom`(`same` 寫兩句為什麼是同一件事)。」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「**推翻或收窄 → 取代**:新的一句推翻或收窄舊的一句 → 舊的那一列加 `supersededBy: { goal, date, how: 推翻 | 收窄 }`(date = 新那一句的原話日期),出處留著;還有塊引它就紅。」
+ * @implements governance/backlog/README.md#規則 「**決策頁只從正本出題**:給 user 拍板的題目一律取自 `node scripts/generators/backlog.mjs --decisions`(未結、沒卡住、沒有 `userHold` 的 `user-decision` 與 `askUser`)。」
+ * @implements governance/backlog/README.md#規則 「做完、不做、暫緩的進不了這份清單」
+ * @implements governance/backlog/README.md#規則 「加新項、補一則原話:`node scripts/generators/backlog.mjs --scaffold BL-xxx` 印出逐字句子(已有的列保留狀態)。」
+ * @implements governance/backlog/README.md#規則 「(任何一類都印得出;每一類都印該項的 user 原話 —— 工程 / 下游回報項有 `source` 也印 —— 最後印 `goal-coverage.json` `goals[]` 裡合理 / 部分合理、沒被取代的每一句目標原話,user 2026-12-15「此外，如果我的原話合理，確保所有任務的目標都有涵括我的原話」),」
+ * @implements packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md#Phase 0 「原話已在待辦正本 → 直接用該項的逐句覆蓋表(`node scripts/generators/backlog.mjs --brief BL-xxx`)」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目」
+ * @implements AGENTS.md#自主執行 canonical 「③ user 明確要求(附原話 檔:行)」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」
+ * @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 看的待辦視圖
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 看的待辦視圖 「給 user 看的待辦視圖只列 user 交代過要做的與要 user 拍板的,照建議順序排;AI 自己處理的只印一行總數,user 說先不用管的不列進表格、只在最後一行列編號。」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 看的待辦視圖 「不用術語;檔名、指令、查證版本只放最後的出處摺疊段,待辦編號只當每一項的名字,放在「編號」欄與「先不用管」那一行。」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 看的待辦視圖 「表格裡「這件事」「為什麼排這裡」「暫停理由」照抄待辦正本裡 AI 寫的欄位」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 看的待辦視圖 「DS repo 專用:這一頁(`governance/backlog/user-view.md`)由 `scripts/generators/backlog.mjs --generate` 從待辦正本產生、不手改,寫死的字由 `--check` 擋」
  * @gate-contract
  *   保證: 待辦正本 governance/backlog/items.json 欄位合 schema、同一根因 / 同一句原話只有一項、user 的時機保留寫成 userHold、
  *         待辦只住這裡(單一住處)、做完的對到變更帳本、給 user 的視圖是最新的;user 類待辦的原話每一句逐字、照順序列在逐句覆蓋表,

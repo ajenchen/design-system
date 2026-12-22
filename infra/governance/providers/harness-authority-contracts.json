@@ -1447,27 +1447,15 @@
         "exact-mirror-workflow",
         "exact-published-template-mirror-builder",
         "exact-template-package-lock-generator",
-        "exact-github-actions-artifact-identity-library",
-        "exact-mirror-run-artifact-identity",
         "exact-published-template-mirror-policy",
         "exact-product-template-scaffold-lock",
-        "exact-release-finalizer-mirror-handoff",
         "exact-mirror-evidence-verifier",
-        "exact-mirror-release-verifier",
         "exact-upgrade-provenance-verifier"
       ],
       "executedTestOwners": [
         {
           "kind": "test-path",
           "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-verify-mirror-release.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-mirror-run-artifact-identity.mjs"
         },
         {
           "kind": "test-path",
@@ -1485,27 +1473,15 @@
             "exact-mirror-workflow",
             "exact-published-template-mirror-builder",
             "exact-template-package-lock-generator",
-            "exact-github-actions-artifact-identity-library",
-            "exact-mirror-run-artifact-identity",
             "exact-published-template-mirror-policy",
             "exact-product-template-scaffold-lock",
-            "exact-release-finalizer-mirror-handoff",
             "exact-mirror-evidence-verifier",
-            "exact-mirror-release-verifier",
             "exact-upgrade-provenance-verifier"
           ],
           "executionOwners": [
             {
               "kind": "test-path",
               "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-verify-mirror-release.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-mirror-run-artifact-identity.mjs"
             },
             {
               "kind": "test-path",
@@ -1518,23 +1494,15 @@
           "entryId": "published-template-mirror",
           "domain": "mirror",
           "kind": "proves",
-          "text": "The fresh writer re-resolves the finalizer handoff and same-run artifact ID/digest before credentials; unregistered provider siblings, forged artifacts and stale release identities fail closed.",
+          "text": "Unregistered provider siblings, forged evidence and stale release identities fail closed.",
           "sourceIds": [
             "exact-mirror-workflow",
-            "exact-github-actions-artifact-identity-library",
-            "exact-mirror-run-artifact-identity",
-            "exact-release-finalizer-mirror-handoff",
-            "exact-mirror-evidence-verifier",
-            "exact-mirror-release-verifier"
+            "exact-mirror-evidence-verifier"
           ],
           "executionOwners": [
             {
               "kind": "test-path",
               "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-mirror-run-artifact-identity.mjs"
             }
           ]
         },
@@ -1563,13 +1531,12 @@
           "kind": "does-not-prove",
           "text": "A local mirror fixture is an immutable GitHub Release.",
           "sourceIds": [
-            "exact-mirror-release-verifier",
             "exact-upgrade-provenance-verifier"
           ],
           "executionOwners": [
             {
               "kind": "test-path",
-              "path": "scripts/tests/tools/test-verify-mirror-release.mjs"
+              "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
             }
           ]
         }
@@ -1580,11 +1547,8 @@
       "domain": "release",
       "authoritySourceIds": [
         "release-workflow",
-        "exact-github-actions-artifact-identity-library",
         "release-bom-contract",
         "release-sbom-normalizer",
-        "exact-release-finalizer-mirror-handoff",
-        "release-stage-run-identity",
         "exact-upgrade-provenance-verifier",
         "exact-candidate-dependency-installer"
       ],
@@ -1592,10 +1556,6 @@
         {
           "kind": "test-path",
           "path": "scripts/tests/test-release-bom.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs"
         },
         {
           "kind": "test-path",
@@ -1620,14 +1580,11 @@
           "entryId": "release-supply-chain",
           "domain": "release",
           "kind": "proves",
-          "text": "Release BOM, workflow identity and finalization receipts are closed and digest-bound.",
+          "text": "Release BOM and workflow identity are closed and digest-bound.",
           "sourceIds": [
             "release-workflow",
-            "exact-github-actions-artifact-identity-library",
             "release-bom-contract",
             "release-sbom-normalizer",
-            "exact-release-finalizer-mirror-handoff",
-            "release-stage-run-identity",
             "exact-upgrade-provenance-verifier",
             "exact-candidate-dependency-installer"
           ],
@@ -1635,10 +1592,6 @@
             {
               "kind": "test-path",
               "path": "scripts/tests/test-release-bom.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs"
             },
             {
               "kind": "test-path",
@@ -1688,14 +1641,9 @@
           "text": "npm packages, GitHub tags or immutable releases exist before live provider readback.",
           "sourceIds": [
             "release-workflow",
-            "exact-release-finalizer-mirror-handoff",
             "exact-upgrade-provenance-verifier"
           ],
           "executionOwners": [
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs"
-            },
             {
               "kind": "test-path",
               "path": "infra/governance/test/signed-release-tag.test.mjs"

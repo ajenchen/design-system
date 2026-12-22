@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「實作 `./lib/column-sorting.ts`,data-table.tsx 欄位前處理對每個有 `meta.type`、沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」 sha:70bafa2c6258
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「`null`、空字串、空陣列在各型比法裡當最小」 sha:70bafa2c6258
- * @implements-reviewed 2026-12-13: 七段在 v8 自動判斷的說明後補「升到 TanStack v9.3.1 後自動判斷改取」前 10 列那一句(沒寫 meta.type 的字串欄不再隨列數變);排序表與規則句沒動,判定不用改 —— 判定表對照組在 9 版 'auto' 下仍 17 格不符(需 ≥ 6)
- * @implements-reviewed 2026-12-13: 七這版(BL-011 第 1 步)只把 TanStack v8 的 `sortingFn` 改寫成 v9 名(新句「沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」);各欄型照什麼排、空值放哪的規則一字未動,本檔判定不用改
- * @implements-reviewed 2026-12-22: 只改出處標示(BL-057:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#七、Column Type 規範字沒變,判定不用改;「**本 DS 刻意偏離**這兩家」那句的「(上引原話)」改成直接引「header 的規格就是要一致,只有內容會置右」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「實作 `./lib/column-sorting.ts`,data-table.tsx 欄位前處理對每個有 `meta.type`、沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「`null`、空字串、空陣列在各型比法裡當最小」
  * @gate-contract
  *   保證: DataTable 每個欄型都有自己的排序比法(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表),
  *        而且**不靠 TanStack 的自動判斷**:

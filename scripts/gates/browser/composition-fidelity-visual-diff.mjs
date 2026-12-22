@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/composition-fidelity.md#機制三層 「僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity」 sha:66b163f84cc9
-// @implements-reviewed 2026-12-22: 機制三層只改了層 1 marker 那一列(「其他 primitive 不要求 marker」與高風險名單共用同一份),本處引的層 3 那句字沒變;這支只比標了 @composition-fidelity-mode 的 mapping,判定不用改
-// @implements-reviewed 2026-12-19: 機制三層只改了層 1 marker 那一列(加「引用的範例必須存在」、目標存在由寫入當下的 hook 驗),本處引的層 3 那句字沒變;這支只比標了 @composition-fidelity-mode 的 mapping,判定不用改
+// @implements packages/design-system/ds-canonical/references/composition-fidelity.md#機制三層 「僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity」
 /**
  * composition-fidelity-visual-diff.mjs
  *

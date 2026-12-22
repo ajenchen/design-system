@@ -4,8 +4,7 @@
 # SSOT: AGENTS.md # Git / release canonical + governance/memory/feedback_solo_dev_workflow.md
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過」 sha:c1bed065ce5e
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496);本宣告引的那一句仍留在 AGENTS.md、一字未改,判定不用改
+# @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 set -uo pipefail

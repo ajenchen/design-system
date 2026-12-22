@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#readonly / disabled 「**值不是網址時(readonly / view,含 DataTable 連結格)畫成一般文字、不給連結**」 sha:76b4ef261c15
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#readonly / disabled 「**顯示的字與 readonly 同一份**(合法網址顯示主機名、其他值顯示原字串;停用只換顏色,有值不能畫成「-」—— M24)」 sha:76b4ef261c15
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但看起來就是網址的字自動補 `https://`**」 sha:7914dc61ae8d
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「圖示畫在 `<a>` 裡,顏色跟字一樣(`text-primary`,滑過一起變 `text-primary-hover`)」 sha:0a170e5df0a4
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「**打字狀態**(按 Pencil 後、空值、網址不合法):不畫」 sha:0a170e5df0a4
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「圖示 `aria-hidden`,連結的名字仍是顯示的字(`label` 或主機名)加下方「新分頁預告」,不因加圖示改變」 sha:0a170e5df0a4
- * @implements-reviewed 2026-12-21: 「底線只畫在字上、不含圖示【AI 推導:user 原話沒提底線;有圖示時連結是 flex,瀏覽器只在字下畫底線、不畫在 svg 上;DS 前例 `../AgentPanel/agent-panel.stories.tsx#UrlRegistryScene` 代理回覆裡那個帶外部連結圖示的客服單連結,同樣是圖示在連結裡、底線不含圖示】」只將範例行號換成 UrlRegistryScene。核對客服單連結的 ExternalLink 仍在 a 裡，值圖示的顏色、打字時隱藏及讀屏名稱判定不變。
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#新分頁預告 「連結的名字 = 顯示的字 + 空格 +「(在新分頁開啟)」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)」 sha:96530351e9de
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#禁止事項 「❌ 不放行別的協定(`javascript:` / `data:` / `mailto:` …)——只有網頁網址(含補上 `https://` 的網址樣字)才是合法值」 sha:ee55d2594c8d
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#readonly / disabled 「**值不是網址時(readonly / view,含 DataTable 連結格)畫成一般文字、不給連結**」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#readonly / disabled 「**顯示的字與 readonly 同一份**(合法網址顯示主機名、其他值顯示原字串;停用只換顏色,有值不能畫成「-」—— M24)」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但看起來就是網址的字自動補 `https://`**」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「圖示畫在 `<a>` 裡,顏色跟字一樣(`text-primary`,滑過一起變 `text-primary-hover`)」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「**打字狀態**(按 Pencil 後、空值、網址不合法):不畫」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「圖示 `aria-hidden`,連結的名字仍是顯示的字(`label` 或主機名)加下方「新分頁預告」,不因加圖示改變」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#新分頁預告 「連結的名字 = 顯示的字 + 空格 +「(在新分頁開啟)」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#禁止事項 「❌ 不放行別的協定(`javascript:` / `data:` / `mailto:` …)——只有網頁網址(含補上 `https://` 的網址樣字)才是合法值」
  * @gate-contract
  *   保證: LinkInput 的 view / readonly / disabled / edit 與 DataTable 連結格,只有網頁網址(http(s) 開頭,或看起來像網址而補上 https://)與檢視時的站內路徑畫成連結,其他值是一般文字,所有 href 只能是 http(s) 或同一個網站
  *   紅: 判定表對「不合法的值畫成連結」「javascript: href」「合法網址沒畫成連結」「//host 畫成連結」「站內路徑沒畫成連結」「停用時字與唯讀不同」「網址樣字沒補 https://」各一個合成輸出必紅;

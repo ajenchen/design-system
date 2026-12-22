@@ -28,10 +28,9 @@
 # 「M29 3-column owner table」。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M29 「**DS Anchor Preflight invariant — 視覺 / 結構 propose 前必 grep `*.spec.md` 找 owner SSOT**」 sha:de8eddb42b44
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M29 「Hook `check_ds_anchor_preflight.sh` P0 BLOCKER」 sha:f2cb2acdfeaf
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements AGENTS.md#每次任務前的 6 條 mindset 「**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**」 sha:bf5d58ccf74c
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M29 「**DS Anchor Preflight invariant — 視覺 / 結構 propose 前必 grep `*.spec.md` 找 owner SSOT**」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M29 「Hook `check_ds_anchor_preflight.sh` P0 BLOCKER」
+# @implements AGENTS.md#每次任務前的 6 條 mindset 「**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {

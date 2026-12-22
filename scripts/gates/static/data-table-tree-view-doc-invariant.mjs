@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「story/anatomy/a11y/spec 的**文字宣稱 ≠ code 真實**」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
- * @implements AGENTS.md#命名與語言一致性 「**語言一致性**:spec.md 繁中(技術術語保留英)/ code identifier 英 / 單一檔案不中英夾雜」 sha:f71db62955c0
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「story/anatomy/a11y/spec 的**文字宣稱 ≠ code 真實**」
+ * @implements AGENTS.md#命名與語言一致性 「**語言一致性**:spec.md 繁中(技術術語保留英)/ code identifier 英 / 單一檔案不中英夾雜」
  * @gate-contract
  *   保證: DataTable / TreeView 的規格、程式註解與 story 不再出現 r1b(2026-10-21)抓到的八種「文件說的跟程式不一樣」:
  *         P1(指向 data-table.tsx / tree-view.tsx 的行號指標)2026-11-04 收進 owner-claims C6(d)(`scripts/gates/static/owner-claims-invariant.mjs`

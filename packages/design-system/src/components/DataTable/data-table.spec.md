@@ -13,7 +13,6 @@ benchmark:
   - Carbon DataTable: github.com/carbon-design-system/carbon/tree/main/packages/react/src/components/DataTable
 ---
 
-
 # DataTable 設計原則
 
 ## 定位

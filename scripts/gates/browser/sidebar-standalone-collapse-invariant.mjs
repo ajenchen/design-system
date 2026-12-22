@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定 「細列寬 = 2 × `--layout-space-loose`(跟 density)+ 這個 size 畫出來的圖示寬」 sha:a3659281218a
- * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Collapsible 「**收起後的寬(單獨使用與在 AppShell 裡同一條)**:`offcanvas` 收起 = 0、`icon` 收起 = `--sidebar-width-icon`、展開 = `--sidebar-width`」 sha:7c27223b87af
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定 「細列寬 = 2 × `--layout-space-loose`(跟 density)+ 這個 size 畫出來的圖示寬」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Collapsible 「**收起後的寬(單獨使用與在 AppShell 裡同一條)**:`offcanvas` 收起 = 0、`icon` 收起 = `--sidebar-width-icon`、展開 = `--sidebar-width`」
  * @gate-contract
  *   保證: 不在 AppShell 裡、單獨使用的 Sidebar,按開關(SidebarTrigger)真的收起來 —— `collapsible="icon"` 收起後外框寬 = `--sidebar-width-icon`、
  *         細列上第一個選單項點得到(不 inert、不 aria-hidden、命中測試打得到它);`collapsible="offcanvas"` 收起後外框寬 0、裡面的選單項 inert +

@@ -1,20 +1,13 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:e486f9a4e260
-// @implements-reviewed 2026-12-09: 「總原則」只在第 6 條(不歸這段、照各自規則的清單)把「整頁狀態」補成「整頁狀態與靠上的空狀態」,第 2 條一字未改,判定不用改
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層」 sha:0cd94c7ed731
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界」 sha:0cd94c7ed731
-// @implements-reviewed 2026-12-18: 「捲動區撐到邊界」的「怎麼判」補一句(BL-651,user 選維持原狀)「畫得出來的線若停在容器內距(不貼邊的放法,例:分頁列單獨放在有內距的容器裡,灰線停在內距那一條),邊界是那條線的端點,不是容器框線 —— 線外的容器內距不算放錯層的留白(2026-12-18 BL-651;`../Tabs/tabs.spec.md`」…「)。」:D 段的目標不含單獨放在有內距容器裡的分頁列;E 段 Tabs 單獨使用的起始邊界本來就是 Tabs 外框(= 灰線端點),與新句一致,判定不用改
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#禁止事項 「**不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容」 sha:ef64107e90d4
-// @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「縮圖列左右的 loose 放在捲動內容裡(內層群組)」 sha:b3ce107f0664
-// @implements-reviewed 2026-12-19: 「Filmstrip 規則」只補一條上下方向的「縮圖列高 96(`h-24`)含上框線,補 `pt-px`」(BL-647;置中基準指向 BL-657);本檔量的是左右兩端(loose 放在捲動內容裡),引用的那一句一字未改,判定不用改
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical 「Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上」 sha:6bf823d5f626
-// @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#常數 「`ARROW_BUTTON_SIZE` / `ARROW_BUTTON_WIDTH_CSS` | `'sm'` / `var(--field-height-sm)`(md 28px / lg 32px) | 箭頭的按鈕尺寸與它的寬同一個來源;遮罩與「選到就露出來」的預留寬都傳 `ARROW_BUTTON_WIDTH_CSS`,箭頭底下全透明、淡出從箭頭內緣開始,跟著密度走」 sha:e3c6768c36e5
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「遮罩兩端的全透明段只留捲動容器推到容器外的那一段」 sha:d5fcbc3d5b11
-// @implements-reviewed 2026-12-18: 「溢出模式的捲動區撐到邊」補一句(BL-651)「不貼邊的放法(分頁列單獨放在有內距的容器裡;TabsList 不自加水平內距、灰線停在容器內距那一條,見上方」…「)邊界是灰線兩端,不是容器框線:捲動區撐到灰線端點、字在灰線端點淡出,容器內距在灰線外面不算放錯層(2026-12-18 BL-651,user 選維持原狀,原話在 `governance/backlog/items.json` BL-651 的 evidence)。」:本閘 E 段 Tabs 單獨使用的起始邊界 = Tabs 外框 = 灰線端點,本來就照這句量;宣告的遮罩全透明段那一句一字未改,判定不用改
-// @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 「⌄ 緊接捲動區,捲動中的 chip 一路捲到 ⌄ 左緣才被切;最後一顆 chip 到 ⌄ 的距離 = chip 之間的 `gap-2`(8px),放在捲動內容尾端(通用規則 `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」)」 sha:04fb7531dfc3
-// @implements-reviewed 2026-12-20: layoutSpace.spec.md「總原則」③ 第 2 條末尾補「撐滿剩下高度的欄位」只看底的那一格、④ 不收尾清單與「為什麼」補撐滿欄位(0.1.0-beta.168 BL-775);本支量看板捲動區的邊緣,不涉欄位,引用句一字未改,判定不用改
-// @implements-reviewed 2026-12-22: 「捲動元素自己帶」那一列把尾端內距的適用範圍寫窄成「**水平尾端(inline-end)或捲動元素自己是 flex 容器時**」(BL-652);本檔量的「第一個邊界貼著捲動區」沒變
-// @implements-reviewed 2026-12-22: 「縮圖列跟表格的列一樣以看得到的區域置中,只多補 1px 讓置中格是偶數」取代指向未結項的那一句(BL-657);本檔量左右兩端,引的句子一字未改
+// @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#禁止事項 「**不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容」
+// @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「縮圖列左右的 loose 放在捲動內容裡(內層群組)」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical 「Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上」
+// @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#常數 「`ARROW_BUTTON_SIZE` / `ARROW_BUTTON_WIDTH_CSS` | `'sm'` / `var(--field-height-sm)`(md 28px / lg 32px) | 箭頭的按鈕尺寸與它的寬同一個來源;遮罩與「選到就露出來」的預留寬都傳 `ARROW_BUTTON_WIDTH_CSS`,箭頭底下全透明、淡出從箭頭內緣開始,跟著密度走」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「遮罩兩端的全透明段只留捲動容器推到容器外的那一段」
+// @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 「⌄ 緊接捲動區,捲動中的 chip 一路捲到 ⌄ 左緣才被切;最後一顆 chip 到 ⌄ 的距離 = chip 之間的 `gap-2`(8px),放在捲動內容尾端(通用規則 `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」)」
 // ═══════════════════════════════════════════════════════════════════════════
 // 看板範例的捲動區到主區底、橫向捲軸貼主區底、欄底離主區底 loose(BL-354,2026-12-08)
 // ═══════════════════════════════════════════════════════════════════════════

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`」 sha:2ad1a5379728
- * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「**切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復」 sha:2ad1a5379728
- * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「管理介面工具列的「主題」在這則範例上也不出現(「介面密度」照常)」 sha:2ad1a5379728
+ * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`」
+ * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「**切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復」
+ * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「管理介面工具列的「主題」在這則範例上也不出現(「介面密度」照常)」
  * @gate-contract
  *   保證: 整頁主題(`<html data-theme>`)切換只有一個寫入者、切換當下不做顏色過場(color.spec.md「主題」;BL-358):
  *        (a) 經 Storybook 工具列「主題」切一次(共用 decorator → setDocumentTheme,同管理介面工具列送的 updateGlobals),

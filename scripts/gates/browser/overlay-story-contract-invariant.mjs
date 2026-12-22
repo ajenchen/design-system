@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: R13 / R14 先把英文探針寫進欄位(長 email、「Engineering / Platform」「Senior Product Designer」)再量換行與溢出,沒換行就報失敗;截斷的標籤那一格也是英文長標籤,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」 sha:334a668e52c4
- * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」 sha:9c32448765e3
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」
  * @gate-contract
  *   保證: 浮層家族(Toast / Tooltip / Popover / Dialog / Sheet / FileViewer / Coachmark / HoverCard / DropdownMenu)的
  *         元件與範例遵守 2026-10-20 獨立驗證(r1b overlays)抓到的 22 條裡、沒有別的閘看得到的那幾條 ——

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/failure-class-registry.json#_meta.invariant 「每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線」 sha:e8109ba3f448
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級:每一道防線什麼時候跑、誰叫它跑(T1–T6,本節是唯一住處) 「是 user 要的產出,不是防線」 sha:a2e73f262aad
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「每一塊對應手段,最大的沒手段的塊排第一」 sha:4b340ec1b3f7
+ * @implements packages/design-system/ds-canonical/references/failure-class-registry.json#_meta.invariant 「每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線」
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級:每一道防線什麼時候跑、誰叫它跑(T1–T6,本節是唯一住處) 「是 user 要的產出,不是防線」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「每一塊對應手段,最大的沒手段的塊排第一」
  * @gate-contract
  *   保證: packages/design-system/src/**\/*.spec.md 每一條規格條文(標題段裡有規範字眼的句子)都歸到 scripts/data/consumer-uiux-coverage.json 的一族
  *         (一族 = 一條根不變式);每一族的產品端防線引用都真的存在(出貨 hook 與規則標記、governance:check 規則 id、範本 verify:consumer 步驟、

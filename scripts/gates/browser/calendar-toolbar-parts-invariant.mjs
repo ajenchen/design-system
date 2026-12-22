@@ -1,12 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **預設排法 = 拆零件前的長相,不另訂排法**」 sha:cefe1e2739c6
-// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose」 sha:cefe1e2739c6
-// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **鍵盤 = 工具列的**(2026-12-19 BL-633):工具列容器是 `role="toolbar"`(名稱 `labels.toolbar`,預設「行事曆工具列」),整條一個 Tab 停點、`←` `→` / `Home` / `End` 換控件、不繞回 —— 產品放進來的按鈕、`CalendarToolbarItem` 包的按鈕一樣自動接上,不必另寫;檢視切換的分段每一項是控件、`↑` `↓` 在分段裡繞。」 sha:cefe1e2739c6
-// @implements-reviewed 2026-12-19: calendar-parts 那一條後兩句是指引與指標,本閘不另判:「別放自己用 `←` `→` 的控件(搜尋框放工具列外面)。」「規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`」「工具列:整條一站 + ← →」「;閘 `scripts/gates/browser/calendar-toolbar-parts-invariant.mjs` TB 段。」
-// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」 sha:5f32dad6a618
-// @implements-reviewed 2026-12-19: 「工具列」節改的是巢狀組合元件那一條與一手依據(規格核對必修 1、2),行事曆工具列裡沒有巢狀組合元件(分段交給工具列管),TB1–TB4 判定不變;同一個 commit 修好「改前的每顆一站」對照組(會被 roving 蓋回去)
-// @implements-reviewed 2026-12-19: calendar-parts「工具列」節加了「鍵盤 = 工具列的」一條(BL-633),本閘同一個 commit 加 TB1–TB4 與三個對照組、NW11 改從「下一週」按 → 走到分段;節裡其他條一字未改
-// @implements-reviewed 2026-12-20: keyboard-model-canonical「工具列」節只改「實作只有一份」那條的住處:宿主 hook 與 context 搬到「`../../src/lib/toolbar-keyboard.ts`」、「判定檔不 import React」(0.1.0-beta.168 size-limit Dialog 超限);鍵盤行為一字未改,本閘在瀏覽器按鍵量行為,TB1–TB4 判定不用改
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **預設排法 = 拆零件前的長相,不另訂排法**」
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose」
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **鍵盤 = 工具列的**(2026-12-19 BL-633):工具列容器是 `role="toolbar"`(名稱 `labels.toolbar`,預設「行事曆工具列」),整條一個 Tab 停點、`←` `→` / `Home` / `End` 換控件、不繞回 —— 產品放進來的按鈕、`CalendarToolbarItem` 包的按鈕一樣自動接上,不必另寫;檢視切換的分段每一項是控件、`↑` `↓` 在分段裡繞。」
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
 /**
  * @gate-contract
  *   保證: Calendar 工具列拆成標準零件之後(BL-137,0.1.0-beta.158;calendar-parts.spec.md「工具列」),不傳 `toolbar` 的預設排法 = 拆之前的長相:

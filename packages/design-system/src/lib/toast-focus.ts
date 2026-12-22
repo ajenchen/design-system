@@ -14,7 +14,8 @@
  * ── 做法 ─────────────────────────────────────────────────────────────
  * 在別人要拿焦點**之前**先請清單把焦點還回去(`handBackToastFocus`:讓清單裡握著焦點的那一顆失焦,sonner 照自己的規則還給進來之前的元素、
  * 把紀錄清掉),之後的焦點移動就與清單無關。不改寫 sonner 的 `onBlur`(攔掉它,清單會一直以為焦點還在裡面,卸載時再搶一次)。
- * 三個時機:按動作鈕 / × 的那一刻(`components/Toast/toast.tsx`)、指標按在清單外面(同檔 `Toaster`)、DS 浮層開啟前記開啟者
+ * 三個時機:按動作鈕 / × 的那一刻(`components/Toast/toast.tsx`)、指標按在清單外面(同檔 `Toaster`)、
+ * 經 `captureFocusOrigin` 的浮層(Dialog、Sheet、FileViewer、Popover 等;選單與下拉不經它)開啟前記開啟者
  * (`lib/overlay-focus-return.ts` `captureFocusOrigin` —— 記到的因此是頁面上的元素,不是等一下就消失的通知按鈕,關閉後才還得回去)。
  *
  * 「通知不算點外面」:modal 由遮罩判(`lib/overlay-modal-mask.ts`);沒有遮罩的非 modal Dialog / Sheet / FileViewer 用 `withToastInteraction`

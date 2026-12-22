@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:df23858d45ae
-// @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
+// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」
 // 共用安裝驗證的入口(BL-514,0.1.0-beta.164):產品發版流程在 npm publish 之前跑這一行 ——
 //
 //   node scripts/verify-registry-install.mjs --candidate=<要發的 .tgz,逗號分隔> [--previous=<上一版 .tgz>]

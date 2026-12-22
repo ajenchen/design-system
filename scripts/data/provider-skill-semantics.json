@@ -229,8 +229,8 @@
         "provider-surface-path",
         "provider-transport"
       ],
-      "assumptionFindingCount": 78,
-      "assumptionFingerprint": "sha256:f4d800b6e01cd63d16823761ce3f81a24e9b46b1f1c796d819995390e444689b"
+      "assumptionFindingCount": 85,
+      "assumptionFingerprint": "sha256:8c0e6b2cb9c4293d45ab93b5834cd3a77ad22d079847253a476f15a70092b1b2"
     },
     {
       "name": "ensure-canonical",

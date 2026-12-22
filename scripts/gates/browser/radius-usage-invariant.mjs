@@ -1,19 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」 sha:a5cc6cdc4e07
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」 sha:a5cc6cdc4e07
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素」 sha:b3cac07f9eef
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「貼齊視窗邊的外殼不圓角」 sha:191b121cd5ba
- * @implements-reviewed 2026-12-10: 表裡 rounded-md 那一列「用途」欄拿掉「列的 hover 底」(列不圓,程式本來就不圓;BL-383 M-19),「值 / 機器判定」兩欄一字未改,本檔只讀那兩欄,判定不用改
- * @implements-reviewed 2026-12-11: BL-380 —— 表裡「用途」欄 rounded-lg 拿掉 Sheet(貼邊不圓)、rounded-md 加「浮起來的單一元素」;「值 / 機器判定」兩欄一字未改。
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素」
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「貼齊視窗邊的外殼不圓角」
  *   判定改了一處:PROBE 認外殼時跳過帶記號 lifted-item 的元素(規格「機器判定」欄的意思 → 浮層外殼 新寫的定義),selftest ② 加兩面對照;
  *   judgeRadius 對 0px 外殼不判的那一行(本來就有)現在有規格句可指(「貼齊視窗邊的外殼不圓角」)
- * @implements-reviewed 2026-12-19: BL-710 —— 量具與判定搬進隨 npm 出貨的 packages/design-system/tools/ui-geometry/index.mjs(產品端 audit:a11y 量同一份),
  *   本檔改量整張 UI 幾何對照表(tools/ui-geometry/contract.json,圓角是其中一列;另量頁首高、頁首按鈕高、側欄單行列高、可壓縮的項目 ↔ 後面第一個操作的間距):
  *   DS 自己的每一則 story 都量,「對照表新加一列,DS 範例 0 誤擋」由這支在 CI 持續證明;圓角的判法、例外清單、--selftest 原有六格一字未改
- * @implements-reviewed 2026-12-19: BL-710 修正輪 —— 間距那一列改量「欄位行尾 → 後面第一個看得見的操作行首」(同 action-bar-toolbar T3 的量法),
  *   按鈕包不包一層、單一顆或一組判定相同;共用外框 / 拼成一條 / 送出自己表單的鈕三種量得到的性質不判;頁首高那一列加手刻 <header>(橫排帶底線)
- * @implements-reviewed 2026-12-19: BL-710 第二輪 —— 間距那一列補上標題那一半(B 家族頁首裡的標題,header-canonical.spec.md「5. Title typography」指到
  *   action-bar.spec.md「搜尋框 / 標題」),形狀判定表改用出貨的對照表;不在那一列範圍的兩型改用量得到的性質排除、不登記 pending:
  *   一串裡以只有圖示的移除鈕結尾的一筆(layoutSpace.spec.md 總原則 ③ 第 3 條)、不縮且寬度由內容決定的操作群裡(action-bar.spec.md「操作群」列);
  *   單欄位 + 送出它的鈕由範例改成表單(form-validation.spec.md「需要填的欄位只有一個」),既有的「送出自己表單」性質排除。

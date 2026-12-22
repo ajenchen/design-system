@@ -516,7 +516,7 @@
     },
     "user_question": {
       "dims": [],
-      "note": "2026-12-21 ship(governance-only,非元件):PreToolUse 問使用者的事件 —— 只有產品 / UI / UX 真取捨才准問,工程判斷自己做(AGENTS.md mindset 5「不得用問 user 代替工程判斷」);判定住 hooks/lib/ask-route.mjs"
+      "note": "2026-12-21 ship(governance-only,非元件):PreToolUse 問使用者的事件 —— 只有產品 / UI / UX 真取捨才准問,工程判斷自己做(AGENTS.md mindset 5「不得用問 user 代替工程判斷」);判定住 packages/design-system/ds-canonical/hooks/lib/ask-route.mjs"
     },
     "session_message_route": {
       "dims": [],

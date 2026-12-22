@@ -1,25 +1,15 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:54b90076bc8e
-// @implements-reviewed 2026-12-17: 只把頁首注入給 menu 模式捲動容器的 CSS 變數名 `--tabs-inset` 改成 `--tab-inset`(token 分類表登記、開頭照主人 Tabs 的 --tab-;BL-632 合回後 token-creation-invariant C1 / C2 紅),注入對象、值與幾何都不變,本檔判定不用改
-// @implements-reviewed 2026-12-17: Rule W2「溢出模式的幾何 = 獨立使用的幾何」加了 v6「捲動區撐到邊、兩端內距放進捲動內容」(BL-632):本檔同一個 PR 改判定 —— W2-溢出 menu 那一則加「捲動區外框左緣 = header 左緣」「⌄ 左緣 = 捲動區外框右緣」、拿掉「⌄ 左緣 − 捲動區內容框右緣 = loose」,W4 menu 格改量「鈕左緣 = 捲動區外框右緣、外框左內距 = 焦點框位置」,對照組 G(捲動區退回修前)必紅;本檔引用的那一句一字未改
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:54b90076bc8e
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:d5fcbc3d5b11
-// @implements-reviewed 2026-12-17: 「焦點框不壓字」補兩句(BL-632 同族):表格「溢出模式的捲動容器」列改寫 scroll 模式預留寬 = 箭頭實際寬 + 4、淡出從箭頭內緣開始;「溢出模式的捲動區撐到邊」段尾加 menu 模式遮罩兩端全透明段只留推到容器外的那一段。本檔判的是捲動區外框到頁首邊 / ⌄ 的幾何與底線像素,不看遮罩看得見的邊,判定不用改(那兩句由 board-scroll-edge-invariant E 段判)
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:d5fcbc3d5b11
-// @implements-reviewed 2026-12-18: 「溢出模式的捲動區撐到邊」補一句管不貼邊的放法(分頁列單獨放在有內距的容器裡,BL-651)「不貼邊的放法(分頁列單獨放在有內距的容器裡;TabsList 不自加水平內距、灰線停在容器內距那一條,見上方」…「)邊界是灰線兩端,不是容器框線:捲動區撐到灰線端點、字在灰線端點淡出,容器內距在灰線外面不算放錯層(2026-12-18 BL-651,user 選維持原狀,原話在 `governance/backlog/items.json` BL-651 的 evidence)。」:本閘量的是頁首裡(貼邊)的分頁列,宣告的「撐到容器邊 / ⌄ 左緣」兩句一字未改,判定不用改
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」 sha:a4c914f4d7d1
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」 sha:a4c914f4d7d1
-// @implements-reviewed 2026-12-12: 「tabsSlot 連動」Rule W2 的範例(DialogBody 裡的 TabsContent)補 `className="mt-0"` 與一行註解(分頁列抬進標頭後 TabsContent 預設上外距會跟 DialogBody 上內距疊兩層;BL-382 稽核 M-16),範例改成照規則寫;本檔引用的那一句一字未改,判定不用改
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」 sha:dfdcb5ff7884
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」 sha:a5a4c851f8a8
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「展開時線一樣是整條」 sha:a5a4c851f8a8
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」 sha:a5a4c851f8a8
-// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」 sha:8c93ede5fc49
-// @implements-reviewed 2026-12-20: 「標題下限」前提外那一句改寫(BL-633 第十八條 evidence):原「× 仍會擠進右內距」改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」;本閘 X 段只量前提內那一句(同句 @implements,一字未改)、前提外交消費端不量;同段「右側操作不收合」另加一句三個容器的 actions 跟預設會收合的 Toolbar 一起看過、維持不收(本閘不量收合),判定不用改
-// @implements-reviewed 2026-12-19: Layer 3 的 contentRowRef 那一段加一句(預設用 Toolbar,BL-633);本閘量 tabsSlot 與左格,不量收合,判定不用改:「標題列要收合按鈕時,預設把 `<Toolbar>`(`../action-bar/toolbar.tsx`,2026-12-19 BL-633:產品只給按鈕、分群與 priority,收合鈕、選單、分隔線、工具列鍵盤由它做)放進 children,它自己量自己的寬,不需要這個 ref;`Toolbar` 包不住、要自己接 hook 時,才把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七」「量法」「:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。」
-// @implements-reviewed 2026-12-22: 只改出處標示(BL-269、BL-057):補上 user 逐字原話,新字「分隔線寬度填滿整個 dialog;user 要求,原話(逐字)」「然後那條分隔線寬度應該要填滿整個dialog吧?」「,轉錄在 2ae42d136 的 commit 訊息)」;W2 的幾何一字未改
-// @implements-reviewed 2026-12-22: 只改出處標示,新字「2026-07-17 原記 user 拍板,查無原話」(BL-269);本檔引的句子一字未改
-// @implements-reviewed 2026-12-22: 加一條「固定高、底線含在高度裡的容器有兩種置中基準,看裡面裝什麼」(BL-657);頁首照舊以含線的整框置中,H 段判定不用改
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「展開時線一樣是整條」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
 //  + tabs.tsx 在要吃內距的那一層標 data-tabs-inset(TABS_INSET_ATTR;2026-11-29 v5,之前注入在 data-slot="tabs-list")):

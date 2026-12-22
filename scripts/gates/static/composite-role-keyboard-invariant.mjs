@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤 「**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**」 sha:8bb940eec698
-// @implements-reviewed 2026-12-19: 鐵律那句的角色清單加了 role="toolbar"(BL-633「工具列:整條一站 + ← →」),本檔 COMPOSITE_ROLES 同步加 toolbar、證據多認 useToolbarKeyboard,selftest 加「只寫 toolbar 必紅 / 接了必綠」兩格
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤 「**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**」
 /**
  * @gate-contract
  *   保證: 任何宣告 composite 角色(grid/listbox/tree/tablist/menu/menubar/radiogroup/treegrid)的檔案,同檔案裡拿得出方向鍵或焦點管理的證據;拿不出來就是對輔助科技的空頭承諾

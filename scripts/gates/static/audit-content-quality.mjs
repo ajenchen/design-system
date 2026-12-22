@@ -1,36 +1,28 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「| 只供截圖、量測或自動測試 | 標為測試專用，保留直接網址。 |」 sha:98de739f1fe9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「檢閱器的值須與所選條件及實際顯示的部位一致。」 sha:fa386ca790bf
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」 sha:fa386ca790bf
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」 sha:98de739f1fe9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「至少一例，不指定 `Default`。」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「總覽必備，其餘依適用性逐章檢閱。」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「一則完整的 `UsageGuidance` 即可。既有分篇須回答至少兩種不同的判斷問題。」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「初始狀態由範例明確傳入。」 sha:c0754e7953a1
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「若父層已透過原生選單處理，`role="option"` 不重複綁定。」 sha:e5c3ada96c1b
-// @implements-reviewed 2026-12-20: 「鍵盤事件由實際負責導覽的元件處理。」靜態檢查只判定明確的原生 select 祖先，獨立 listbox 的鍵盤處理依互動路徑審查。
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 公開元件與內部零件 | `Design System/{Components 或 Internal}/{Name}/{展示、設計規格或設計原則}` |」 sha:a5be2a4f78e9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 設計代碼與模式 | `Design System/{Tokens、Patterns 或 Internal Patterns}/{Name}` |」 sha:a5be2a4f78e9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「元件用 PascalCase，子頁不重複元件名。」 sha:a5be2a4f78e9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「模式的英文單字以空格分開，如 `Action Bar`。」 sha:a5be2a4f78e9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「設計代碼沿用資料夾的構詞，如 `LayoutSpace`。」 sha:a5be2a4f78e9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「保留英文 PascalCase 匯出名稱」 sha:a5be2a4f78e9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「在單一測試範例標 `tags: ['test-only']`。」 sha:a5be2a4f78e9
-// @implements-reviewed 2026-12-20: 「| 來源 | `title` |」是欄名。「公開與內部的界線見 `ui-development.md`。」列的是分類依據，檢查核對格式，是否應公開由對外 API 規則決定。
-// @implements-reviewed 2026-12-20: 「`name` 用簡短的繁體中文寫出任務或章名，不加序號。」「必要的專有名詞可保留原文。」既有檢查核對名稱缺漏、重複及序號，作者仍需判斷是否清楚表達任務與專有名詞是否必要。
-// @implements-reviewed 2026-12-20: 「說明只補畫面看不出的原因、操作或限制。」需比對畫面與導讀判讀重複資訊，句數檢查不代替此判斷。
-// @implements-reviewed 2026-12-20: 「測試範例的可見性」「Technical probe visibility」標明下列檢查主題。
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「版本跟隨根目錄 `package.json` 的 `storybook`，相關套件統一精確版號。」 sha:5f08a2cc1ce9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「主設定與附加套件預設檔使用 ESM，初值用 `initialGlobals`，收尾用 `afterEach`。」 sha:5f08a2cc1ce9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「型別從 `@storybook/react-vite` 匯入。」 sha:5f08a2cc1ce9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「測試工具在檔頭從 `storybook/test` 靜態匯入，動態匯入可能讓 `play` 失敗。」 sha:5f08a2cc1ce9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「每個 `title` 只屬於一個檔案。」 sha:a5be2a4f78e9
-// @implements-reviewed 2026-12-20: 「每個 `title` 只屬於一個檔案。」由 filesByTitle 核對。「至少一例，不指定 `Default`。」沿用 readerExports，並核對總覽和分篇面向。名稱與匯出結構不足以證實讀者理解，仍由範例檢閱判斷。
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「除設計規格頁外，啟用 `autodocs` 的頁面須在 `parameters.docs.description.component` 用一至三句說明用途與選用條件。」 sha:a5be2a4f78e9
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「公開範例不可用 `!dev` 或 `test-only` 隱藏。」 sha:a5be2a4f78e9
-// @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」與它的出處句(BL-153 r4);本檔實作的是同段 Autodocs 導讀與 test-only 兩句,不讀 story title 的命名空間,判定不用改
-// @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「側欄用中文 `name:` 顯示章名，不加序號。」 sha:e3f4ce9884c8
-// @implements-reviewed 2026-12-22: 「禁止自製控制項」加「可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。」(BL-780);本檔守的那一句沒變,判定不用改
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「| 只供截圖、量測或自動測試 | 標為測試專用，保留直接網址。 |」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「檢閱器的值須與所選條件及實際顯示的部位一致。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「至少一例，不指定 `Default`。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「總覽必備，其餘依適用性逐章檢閱。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「一則完整的 `UsageGuidance` 即可。既有分篇須回答至少兩種不同的判斷問題。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「初始狀態由範例明確傳入。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「若父層已透過原生選單處理，`role="option"` 不重複綁定。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 公開元件與內部零件 | `Design System/{Components 或 Internal}/{Name}/{展示、設計規格或設計原則}` |」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 設計代碼與模式 | `Design System/{Tokens、Patterns 或 Internal Patterns}/{Name}` |」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「元件用 PascalCase，子頁不重複元件名。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「模式的英文單字以空格分開，如 `Action Bar`。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「設計代碼沿用資料夾的構詞，如 `LayoutSpace`。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「保留英文 PascalCase 匯出名稱」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「在單一測試範例標 `tags: ['test-only']`。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「版本跟隨根目錄 `package.json` 的 `storybook`，相關套件統一精確版號。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「主設定與附加套件預設檔使用 ESM，初值用 `initialGlobals`，收尾用 `afterEach`。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「型別從 `@storybook/react-vite` 匯入。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「測試工具在檔頭從 `storybook/test` 靜態匯入，動態匯入可能讓 `play` 失敗。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「每個 `title` 只屬於一個檔案。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「除設計規格頁外，啟用 `autodocs` 的頁面須在 `parameters.docs.description.component` 用一至三句說明用途與選用條件。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「公開範例不可用 `!dev` 或 `test-only` 隱藏。」
+// @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「側欄用中文 `name:` 顯示章名，不加序號。」
 // Periodic content-quality audit for Storybook stories.
 /**
  * @gate-contract
@@ -296,8 +288,7 @@ function* walkTsx(dir) {
   }
 }
 
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority) 「核對章節、顯示名、略過理由」 sha:936ea98426d1
-// @implements-reviewed 2026-12-20: 「核對章節、顯示名、略過理由」由 anatomyCanonicalDisplayNames、逐章理由與公開匯出判定，檢閱器與畫面是否一致仍需實測。
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority) 「核對章節、顯示名、略過理由」
 const anatomyCanonicalDisplayNames = Object.freeze({
   Overview: '元件總覽',
   Inspector: '元件檢閱器',

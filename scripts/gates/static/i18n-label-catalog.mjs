@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @takes-over packages/design-system/src/lib/i18n/README.md#全部可換的鍵 「**鍵清單與型別由原始碼機械產生**(`scripts/gates/static/i18n-label-catalog.mjs --write`;CI 跑 `--check` 比對):型別 `I18nLabelCatalog`(root 出口,`./i18n-label-catalog.ts`)列出每個 componentKey 的每個鍵與型別(字串或函式簽名)。下游整份字表寫成 `const labels = { … } satisfies I18nLabelCatalog`,少一個鍵、多一個不存在的鍵、型別不對在型別層就報 —— DS 新版多了鍵,沒補的字表編不過(= 缺鍵的訊號)。只換一部分照舊用 `I18nLabels`。」
+ * @implements packages/design-system/src/lib/i18n/README.md#全部可換的鍵 「**鍵清單與型別由原始碼機械產生**(`scripts/gates/static/i18n-label-catalog.mjs --write`;CI 跑 `--check` 比對):型別 `I18nLabelCatalog`(root 出口,`./i18n-label-catalog.ts`)列出每個 componentKey 的每個鍵與型別(字串或函式簽名)。下游整份字表寫成 `const labels = { … } satisfies I18nLabelCatalog`,少一個鍵、多一個不存在的鍵、型別不對在型別層就報 —— DS 新版多了鍵,沒補的字表編不過(= 缺鍵的訊號)。只換一部分照舊用 `I18nLabels`。」
  * @gate-contract
  *   保證: I18nProvider「全部可換的鍵」只有一份來源 —— 原始碼裡的 t('<componentKey>', '<鍵>', 預設) / resolveI18nLabels / useI18nLabels 呼叫
  *         (BL-087 (a),0.1.0-beta.158)。由它機械產生兩樣東西,而且都跟原始碼一致:

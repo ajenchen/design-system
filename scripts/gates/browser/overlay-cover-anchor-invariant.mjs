@@ -1,19 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」 sha:29e666c91394
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:0576a5110e7f
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形」 sha:0576a5110e7f
- * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣」 sha:29e666c91394
- * @implements-reviewed 2026-12-18: 合回點 mp43 修正 —— 本閘早就量的兩句補宣告(P-context 量右鍵選單判整個觸發區、M 列量換錨點浮層跟過去,判定不用改);「邊界案例」段另外改的是 ③ 的例子多「浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫」與「並存」例外照 popper 分版(「popper 1.5.1 起(popover 1.4.1)」),都由 overlay-placement-invariant.mjs A 列量,本閘的 P / V / D / M 列判定不用改
- * @implements-reviewed 2026-12-18: 合回 ovsize 時「定位」段的 Content size canonical 多一句「`PopoverBody` / `PopoverFooter` 裡沒寫 size 的會自動拿到那一檔、明寫的優先」—— 管的是浮層裡控件的尺寸,蓋在錨點上的位置、碰邊推回與錨點換人時跟過去一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-18: 「邊界案例」段在合回時只把佔號 BL-NEW-1 / BL-NEW-3 換成正式號 BL-665 / BL-667,其餘一字未改,判定不受影響
- * @implements-reviewed 2026-12-19: 「邊界案例」段只改「PopoverAnchor 與 PopoverTrigger 並存」那一條(BL-667:刪掉「元素錨點寫在 Trigger 前面」的例外,改成兩種 popper 都貼元素錨點,由 overlay-placement-invariant.mjs A 列量);本閘宣告的「錨點只露一小條」兩關與右鍵選單判整個觸發區一字未改,判定不用改
- * @implements-reviewed 2026-12-08: BL-352 把「定位」段的「左右兩側都放不下」與「Align 對齊 canonical」兩塊搬到 elevation.spec.md「擺放」、留一句指標;「不套的兩條」與「Viewport 邊緣」改指那裡;蓋在錨點上與錨點看不看得到的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-08: 兩段多了「左右兩側都放不下」(BL-351,左右側浮層兩側都放不下改到上下 / 推回)與「Viewport 邊緣」那條的指標;同日那一條的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」);蓋在錨點上(coverAnchor 不介入那條)與錨點看不看得到的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-11: BL-380 M-11 / L-20 ——「定位」段的「Content size canonical」改成指向 overlay-chrome-sizing.spec.md、「觸發距離 canonical」改成指向 elevation.spec.md「浮層間距」(不再重述 8px 與理由);coverAnchor 例外那一句保留,蓋在錨點上的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-18: BL-665 ——「定位」段「實作」那一條只把 Radix 出處從 react-popper 1.2.8 的行號換成鎖檔 1.4.3 的實際行號、加一句指向「PopoverAnchor 與 PopoverTrigger 並存」;「邊界案例」段多了那一條(Anchor 與 Trigger 並存時浮層貼 Anchor,由 overlay-placement-invariant.mjs A 列量),「錨點只露一小條」多了 ③(Radix 外殼上的錨點寬高都是 0、DS 判的有大小 → 不蓋回可見,同由 A 列量;① 視窗與 ② 裁切祖先兩關一字未改,本閘 P 列照舊量);規格核對必修 1 再把「並存」那條收窄並寫出元素錨點寫在 Trigger 前面的例外、AI 推導註記的鎖檔版本 1.4.1 → 1.4.3,兩關規則照舊;蓋在錨點上與錨點看不看得到(兩關)的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-11: overlay 包規格核對必修 1 ——「不套的兩條」裡懸空的舊段名改指 elevation.spec.md「浮層間距（sideOffset）」(段名照該檔標題的全形括號);蓋在錨點上的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-08: BL-352 規格核對 N3:「定位」段的指標刪掉括號裡重述的第 3 條順序「先對側、再下方、再上方,四側都放不下取空間最大再推回」,只留指向 elevation.spec.md「擺放」;蓋在錨點上的規則一字未改,本閘判定不用改
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣」
  * @gate-contract
  *   保證: `PopoverContent coverAnchor`(蓋在錨點上 / 展開型;`packages/design-system/src/components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)
  *         的浮層,畫面上:

@@ -18,7 +18,7 @@ npm run setup:all
 npm run setup:dependencies
 ```
 
-這個子入口只做上述 exact npm、locked install、signature 與 vulnerability 四階段；它不是治理合規或 cloud certification。需要瀏覽器的 DS-author workflow 再共用 `npm run setup:playwright -- --with-deps`。受保護 base 驗證器使用這個 exact bootstrap；candidate checkout 與已生成 product mirror 則維持無憑證、角色隔離的 consumer 安裝路徑，不能反過來執行 DS-author authority。
+這個子入口只做上述 exact npm、locked install、signature 與 vulnerability 四階段，每一階段的牆鐘上限 15 分鐘（不能再短：連線閒置時 npm 要等 5 分鐘以上才回報錯誤碼，先砍掉就沒有錯誤碼可判、重試失效）；它不是治理合規或 cloud certification。需要瀏覽器的 DS-author workflow 再共用 `npm run setup:playwright -- --with-deps`。受保護 base 驗證器使用這個 exact bootstrap；candidate checkout 與已生成 product mirror 則維持無憑證、角色隔離的 consumer 安裝路徑，不能反過來執行 DS-author authority。
 
 Product template／consumer 對外也只需記 `npm run setup:all`；其內部 role-bound `setup:governance` primitive 安裝 exact package、驗證 fork/package lock 並執行 consumer hard gate，之後同樣 provision canonical peer CLI，但不取得 DS 發布、fleet mutation 或 DS-author All-Harness 權限。「各環境不打折」是同一 canonical meaning 與該角色的完整 blocking outcome，不是把 authority 權限複製給 consumer。
 
