@@ -130,7 +130,8 @@ function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> 
         if (pressRef.current !== press) return
         pressRef.current = null
         const target = press.event.target
-        if (press.handled || press.insideTree || !press.enabled || press.event.button !== 0) return
+        // 剛掛上的那一刻這一層還沒登記進 Radix 的層疊,在 Dialog / Sheet 裡它自己也暫時是 none(不是上面有蓋全頁的層)→ 不看
+        if (press.handled || press.insideTree || (!press.enabled && !press.early) || press.event.button !== 0) return
         if (!node.isConnected || node.getAttribute("data-state") !== "open" || (!press.early && node.style.pointerEvents !== "none")) return
         if (!(target instanceof Node) || node.contains(target) || latest.current.triggerRef?.current?.contains(target)) return
         latest.current.onDropped(press.event)
