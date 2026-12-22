@@ -1074,18 +1074,6 @@
    "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
   },
   {
-   "id": "hook:check_codex_brief_invariants.sh",
-   "trigger": "ai-mechanical",
-   "reason": "T5",
-   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
-  },
-  {
-   "id": "hook:check_codex_collab_5step.sh",
-   "trigger": "ai-mechanical",
-   "reason": "T5",
-   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
-  },
-  {
    "id": "hook:check_consumer_app_invariants.sh",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -1721,14 +1709,6 @@
    "kind": "action",
    "boundary": "判的是將要執行的 Bash 指令形狀,不進 commit;沒有伺服器端邊界(會改到 repo 的結果仍由 PR CI 判)"
   },
-  "check_codex_brief_invariants.sh": {
-   "kind": "action",
-   "boundary": "判的是送給 peer CLI 的 brief(Bash 呼叫),不進 commit;沒有伺服器端邊界,independent review 只在明確要求時由收據驗"
-  },
-  "check_codex_collab_5step.sh": {
-   "kind": "action",
-   "boundary": "判的是 commit / 開 PR / 合併當下訊息裡的 peer 審查宣稱有沒有附必備標記(動作當下的文字),不是 repo 內容;independent review 的真偽只由 provider-review-binding 收據驗(只在明確要求時),合併由 GitHub ruleset + required checks 擋"
-  },
   "check_main_branch_workbench.sh": {
    "kind": "edit-context",
    "boundary": "判的是「在 protected main 上直接編輯」這個寫入當下的分支狀態,不是內容;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR)"
@@ -2006,24 +1986,6 @@
    "judges": "deliverable",
    "reads": "這一回合的工具呼叫紀錄裡有沒有驗證指令(回覆的完成字樣只決定要不要查)"
   },
-  "M4-design": {
-   "hook": "stop_self_audit.sh",
-   "what": "讀了對方模型的回覆就改產品畫面,卻沒有對應這個改動目標的決定紀錄",
-   "judges": "deliverable",
-   "reads": "這一回合改到的檔與 approval-evidence 的決定紀錄"
-  },
-  "M4-verify": {
-   "hook": "stop_self_audit.sh",
-   "what": "讀了對方模型的回覆,卻沒核對它引用的出處或跑回歸",
-   "judges": "deliverable",
-   "reads": "這一回合的工具呼叫紀錄(grep / 測試 / 讀原始碼)"
-  },
-  "M5": {
-   "hook": "stop_self_audit.sh",
-   "what": "要找對方模型協作,卻沒先查登記的呼叫方式",
-   "judges": "deliverable",
-   "reads": "這一回合的工具呼叫紀錄裡有沒有 discovery 指令"
-  },
   "M6": {
    "hook": "stop_self_audit.sh",
    "what": "有實質產出的回合結尾沒有推播",
@@ -2133,6 +2095,8 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement","sha":"287bb7b61508","rest":true,"reason":"拿掉從沒執行的 Mechanism 4,寫明「spec.md / canonical 的改動沒有寫入前的機器檢查,自己先核對授權」;產品碼那一道仍由 check_substantive_edit_approval_preflight.sh 擋"},
+  {"ref":"packages/design-system/ds-canonical/rules/self-verify.md#4 階段強制(每階段 fail 任一 → STOP)","sha":"34d10f222e5d","rest":true,"reason":"(3) 改成「Stop hook BLOCKER 紅燈通過(claim-verify-gap 等)」、(4) 改成「commit message 指到審查收據」;claim 要有證據那句沒變,由 stop_self_audit.sh Mechanism 1 守;收據由 provider-review-binding 驗"},
   {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Retire rules(執行規則)","sha":"0fafb4af3dcc","rest":true,"reason":"memory 那列改成「現況已不符,或已被規則完整吸收」;讀者改完才動由 validate-knowledge-prune-run 的 (k) 守,其餘退場條件要讀內容才判得出"},
   {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 5 — Final report + **quantified retire rate** + baseline update","sha":"8c8ffcee53b5","rest":true,"reason":"完成條件加「它同時驗原話還在、刪掉的檔沒有讀者」,由 validate-knowledge-prune-run 守;其餘是報告怎麼寫與公式"},
   {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Non-goals","sha":"ed91ee7ca0f3","reason":"「不動產品 code」說清楚:hook 與檢查腳本在範圍內;不做什麼的範圍說明,沒有確定性條件"},

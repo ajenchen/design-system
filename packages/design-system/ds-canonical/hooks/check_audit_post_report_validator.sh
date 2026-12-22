@@ -4,15 +4,15 @@
 #
 # Triggers: 任何 Write/Edit 到 `audit-report-*.json` report artifact OR `governance/memory/project_audit_progress.md`
 #           OR `*/C1-final-report*.md`(2026-07-14 加:C.1 決策清單真實載體,原 scope 漏 = Validator H/K 永不 fire)
-# Runtime diagnostics 只寫 `governance_runtime_state_dir` 解析的 `$GOVERNANCE_STATE_DIR`
-# (Git-owned `<git-dir>/governance-runtime/`,trusted telemetry opt-in only)。Generated provider homes 不是 authority。
 #
 # 驗證:
 #   (a) NO-SAMPLE invariant — report 不含「sample top N / subset / pick top X」keyword
 #   (b) matrix-derived full dispatch — report 應列齊當前 dim coverage 紀錄(或明示 N/A 跳過理由)
-#   (c) audit-prompts.md coverage — 若 missing dim prompt → flag prune-chain-trigger
+#   (c) audit-prompts.md coverage — 若 missing dim prompt → 擋
 #   (d) deep final report 必須記錄 same-run knowledge-prune + governance-coverage receipt;
-#       progress artifact 缺 receipt 才 emit recovery context 進下一 turn
+#       progress artifact 缺 receipt 時不擋,當場把提醒交給模型(governanceContext)
+# peer 是誰:只看進行中那一輪的 immutable manifest(verify-deep-audit-coverage.mjs 的 providers.peer);
+# 沒有明確要求獨立審查就不需要 peer(AGENTS.md「Independent second opinion」)。
 #
 # 對應 SKILL.md `/design-system-audit` Phase 4.5 機械化 trigger(2026-05-17 加)。
 #
@@ -75,11 +75,13 @@ PEER_DISPLAY_NAME="${GOVERNANCE_PEER_DISPLAY_NAME:-$PEER_PROVIDER}"
 WARNINGS=""
 TRIGGER_PRUNE=0
 CRITICAL_FAIL=0
+SAMPLE_HIT=0
 AUDIT_MATRIX="$PROJECT_DIR/generated/governance/audit-coverage-matrix.json"
 
 # Independent review is an explicit task/deliverable requirement,not a universal
-# audit tax. A real UI/UX SSOT decision still requires the four-element review
-# unless the user explicitly waived second opinion for this run.
+# audit tax (AGENTS.md「Independent second opinion」). A report that lists UI/UX SSOT
+# decisions must state its review status explicitly: a completed peer review, a user
+# waiver bound to the active run, or "not required by task". Silence blocks.
 _HAS_DECISION_ITEMS=0
 if grep -qE '待你拍板|拍板清單' "$FILE_PATH" 2>/dev/null; then
   _DECISION_SEG=$(awk '/待你拍板|拍板清單/{found=1} found' "$FILE_PATH" 2>/dev/null)
@@ -97,10 +99,12 @@ grep -qiE 'second[ -]opinion[[:space:]]*[:：][[:space:]]*(required|complete|com
 
 if [ "$REVIEW_WAIVED" -eq 1 ]; then
   REVIEW_MODE=waived
-elif [ "$_HAS_DECISION_ITEMS" -eq 1 ] || [ "$REVIEW_CLAIMED" -eq 1 ]; then
+elif [ "$REVIEW_CLAIMED" -eq 1 ]; then
   REVIEW_MODE=required
 elif [ "$REVIEW_NOT_REQUIRED" -eq 1 ]; then
   REVIEW_MODE=not-required
+elif [ "$_HAS_DECISION_ITEMS" -eq 1 ]; then
+  REVIEW_MODE=required
 else
   REVIEW_MODE=unspecified
 fi
@@ -127,8 +131,14 @@ if [ "$REVIEW_MODE" = waived ]; then
 fi
 
 if [ "$REVIEW_MODE" = required ]; then
+  # 派送端不選 peer(選定只寫在那一輪的 manifest),所以從 manifest 讀;讀不到 = 這一輪沒有綁 peer
+  if [ -z "$PEER_PROVIDER" ] && [ -f "$PROJECT_DIR/scripts/tools/verify-deep-audit-coverage.mjs" ]; then
+    PEER_PROVIDER=$(node "$PROJECT_DIR/scripts/tools/verify-deep-audit-coverage.mjs" --repo-root "$PROJECT_DIR" --json 2>/dev/null \
+      | jq -r 'select(.evidenceKind == "deep-audit-coverage-verification") | .providers.peer // ""' 2>/dev/null || true)
+    PEER_DISPLAY_NAME="${PEER_DISPLAY_NAME:-$PEER_PROVIDER}"
+  fi
   if ! printf '%s' "$PEER_PROVIDER" | grep -qE '^[a-z][a-z0-9-]*$'; then
-    WARNINGS="${WARNINGS}\n  🔴 [R] Independent review 已被 report 要求／使用，但無 registry-resolved peer provider context。補齊可驗證的 peer 執行與回執，或記錄 user 明確豁免。"
+    WARNINGS="${WARNINGS}\n  🔴 [R] Independent review 已被 report 要求／使用，但進行中的稽核 run 沒有綁 registry-resolved peer provider。任務沒要求獨立審查就明記『second opinion: not required by task』;有要求就補齊可驗證的 peer 執行與回執,或記錄 user 明確豁免。"
     CRITICAL_FAIL=1
   fi
 fi
@@ -136,6 +146,7 @@ fi
 # ─ Validator A: NO-SAMPLE ─────────────────────────────────────────────────
 # 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan;與 stop_self_audit.sh SAMPLE_RE 同一組(2026-12-07 BL-311 對齊,原本少後三項)
 if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components|sample evidence allowed|heavy agent needed|full sweep deferred|too many to scan' "$FILE_PATH" 2>/dev/null; then
+  SAMPLE_HIT=1
   WARNINGS="${WARNINGS}\n  ❌ [A] NO-SAMPLE violation:report 含 sample subset keyword,違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)"
 fi
 
@@ -273,7 +284,7 @@ if [ "$_HAS_DECISION_ITEMS" -eq 1 ]; then
     if [ "$REVIEW_MODE" = required ]; then
       _K_REVIEW_TEXT="(3)${PEER_DISPLAY_NAME:-independent peer} 辯論 verdict(4)"
     else
-      _K_REVIEW_TEXT="(3)second opinion 已依 user 豁免並明示記錄(4)"
+      _K_REVIEW_TEXT="(3)second opinion 狀態已明示記錄(user 豁免或任務未要求)(4)"
     fi
     WARNINGS="${WARNINGS}\n  🔴 [K] 決策品質要件不全:${_K_MISSING} — 每個送 user 拍板的決策必含 (1)SSOT-check(先 grep 既有 canonical/已拍板)(2)≥3 世界級 cite(真 source + URL)${_K_REVIEW_TEXT}設計語言/原則 fit。缺 = 該題不成熟,退回研究/辯論(deep-audit SKILL C.1),禁送 user。"
   fi
@@ -359,28 +370,15 @@ if [ "${CRITICAL_FAIL:-0}" -eq 1 ]; then
   exit 2
 fi
 
-# ─ Validator E: prune-chain-trigger emit ──────────────────────────────────
-# Validator L enforces deep-final closure. This trigger is only recovery for a
-# progress artifact or another non-critical debt signal; it is never proof that
-# the final report already ran knowledge prune.
-if [ "$TRIGGER_PRUNE" -eq 1 ] || [ -n "$WARNINGS" ]; then
-  if RUNTIME_STATE_DIR="$(governance_runtime_state_dir 2>/dev/null)"; then
-    mkdir -p "$RUNTIME_STATE_DIR" 2>/dev/null
-    printf '{"ts":"%s","file":"%s","trigger_prune":%d,"warnings":%s}\n' \
-      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-      "$FILE_PATH" \
-      "$TRIGGER_PRUNE" \
-      "$(printf '%b' "$WARNINGS" | jq -Rs .)" \
-      >> "$RUNTIME_STATE_DIR/audit-post-report-validator.jsonl" 2>/dev/null || true
-  fi
-
-  if [ "$TRIGGER_PRUNE" -eq 1 ]; then
-    CTX=$(printf '🚨 audit post-report validator: prune-chain-trigger fire。AI 必 AUTO-RUN /knowledge-prune(禁問 user;品質優先前提 per design-system-audit SKILL「Phase 4.5」Deep mode；P2E 工程治理自主收斂，只有產品／UI／UX SSOT 真取捨的 P2H 才列拍板清單)。\n%b' "$WARNINGS")
-    CONTEXT=$(jq -nc --arg ctx "$CTX" '{
-      governanceContext: { hookEventName: "PostToolUse", message: $ctx }
-    }') || governance_hook_integrity_fail 'audit validator governance context could not be encoded'
-    printf '%s\n' "$CONTEXT"
-  fi
+# ─ 不到擋的提醒:當場交給模型 ──────────────────────────────────
+# final report 的收尾由 Validator L 擋;這裡只給 progress artifact 的補救提醒,
+# 以及 NO-SAMPLE 字樣([A] 本身不擋,其他條件沒擋時也要讓模型看到)。
+if [ "$TRIGGER_PRUNE" -eq 1 ] || [ "$SAMPLE_HIT" -eq 1 ]; then
+  CTX=$(printf '⚠️ 稽核報告檢查(現在就處理,不留到下一輪):%b' "$WARNINGS")
+  CONTEXT=$(jq -nc --arg ctx "$CTX" '{
+    governanceContext: { hookEventName: "PostToolUse", message: $ctx }
+  }') || governance_hook_integrity_fail 'audit validator governance context could not be encoded'
+  printf '%s\n' "$CONTEXT"
 fi
 
 exit 0

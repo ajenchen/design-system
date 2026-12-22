@@ -30,7 +30,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 - **User verbatim(2026-05-10)**:「你跟 codex 都要各自驗證過…最後你整合出完美完整的版本」「避免你完全被 codex 的錯誤解法牽著走」「我就是要有 2nd opinion 的機制來監督…以 SSOT 為前提,**不以省工為前提**」。
 - **三層缺一違反**:Layer A(Claude own)+ B(codex own)+ C(比稿 synthesize);禁 pass-through / single-track /「codex 已查所以我不查」。錨:Issue 8 pass-through ship vs Issue 11 cite battle。
 - **Phase-A-first**(2026-05-29):啟 codex 前必先完成自己的完整 Phase A(跑 deterministic script ≠ Phase A)。
-- **Brief 三 invariant**(hook `check_codex_brief_invariants.sh`):全盤閱讀禁憑記憶 / per-finding triple-verify / NO-SAMPLE。
+- **Brief 三 invariant**(範本:deep-audit-cross-codex `references/phase-b-codex-brief.md`):全盤閱讀禁憑記憶 / per-finding triple-verify / NO-SAMPLE。
 - **Root-cause-elusive bug → 建議 second opinion**:自查窮盡仍無根因(CSS quirk/browser/async)→ 回報裡建議 user 要求 second opinion,不苦撐;不自行啟動(AGENTS.md「Independent second opinion」:明確要求才啟動)。錨:scrollbar-color Chrome 121+。
 - **Triple-verify before bothering user**(user:「到底是不是真的問題還是只是無病呻吟」):照 `propose-options` SKILL Q0(M18)。錨:2026-05-18 三題全誤報。
 - **Auto-mode 禁為 non-SSOT ASK**:governance/sync/命名/test 策略/跑不跑 prune → 自己 pick best execute 禁列 A/B/C;deep-audit 收尾 /knowledge-prune 必 AUTO-RUN 禁問。錨:2026-05-29 + 2026-06-11 兩度被怒糾。
@@ -40,7 +40,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 
 ❌ pass-through / single-track / 省工跳 verify ❌ `which codex` 失敗即斷言 unreachable / `sudo npm i -g` ❌ Explore 替身 ❌ 大 brief + 任何降檔 ❌ 空輸出當 clean ❌ brief 缺三 invariant ❌ ASK non-SSOT ❌ bypass 下允許 codex 改 source
 
-**Mechanical**:`check_codex_collab_5step.sh` / `check_codex_brief_invariants.sh` / `check_audit_sample_escape.sh` / `stop_self_audit.sh`(Phase-A-first + codex trace)/ `codex-run-guarded.mjs`。
+**Mechanical**:`check_audit_sample_escape.sh`(派工不得抽樣)/ `check_audit_post_report_validator.sh`(報告宣稱審查時要有綁定的 peer)/ `codex-run-guarded.mjs`。
 **Trigger**:user 明確說「比稿 / 2nd opinion / dual-track / codex」→ AGENTS.md「Independent second opinion」路由(`/independent-review`、`/deep-audit-cross-codex`;明確要求才啟動)。
 
 **規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):何時啟動、peer 怎麼選、缺 peer 怎麼標 = `AGENTS.md`「Independent second opinion」+ meta-patterns.md M31 + `independent-review` / `deep-audit-cross-codex` SKILL;C 節的禁問 = `AGENTS.md`「自主執行 canonical」;Q0 = `propose-options` SKILL。A 節是 user 授權紀錄(Level 6 決策紀錄),B 節是 provider 專屬操作紀錄(本檔自己標了不是 SSOT)。

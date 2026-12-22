@@ -26,7 +26,7 @@ set -uo pipefail
 #    9. provider 分支 > 1(本機、遠端各算)、本機 main 與 origin/main 分叉 → PRUNE_TRIGGERS
 #   10. sync-governance-counters 抓到寫死數字漂移 → PRUNE_TRIGGERS
 #   12. provider 檢視有 hook 群組沒有派工入口 → PRUNE_TRIGGERS
-#   11. 環境健檢(plugin 完整性 / node / peer CLI / consumer 安裝 / 長駐 bypass env / 雲端 session 的 Node 沒釘上)→ PRUNE_TRIGGERS;
+#   11. 環境健檢(plugin 完整性 / node / consumer 安裝 / 長駐 bypass env / 雲端 session 的 Node 沒釘上)→ PRUNE_TRIGGERS;
 #       雲端 session 另有一個動作:把 scripts/.node-version 那版 Node 的 bin 前插進 session 環境檔(見 Check 11 (f))
 #   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:由 AI 自己用兩樹更新
 #       同步(reference_auto_mode_sandbox_boundaries.md 第一節);有未提交改動 → 不丟棄、先停下列出;不把指令交給 user
@@ -59,9 +59,6 @@ INSTRUCTION_ENTRY="${GOVERNANCE_INSTRUCTION_ENTRY:-AGENTS.md}"
 SHARED_INSTRUCTION_ENTRY="${GOVERNANCE_SHARED_INSTRUCTION_ENTRY:-AGENTS.md}"
 MEMORY_SYNC_SCRIPT="${GOVERNANCE_MEMORY_SYNC_SCRIPT:-}"
 CANONICAL_HOOK_ROOT="${GOVERNANCE_CANONICAL_HOOK_ROOT:-packages/design-system/ds-canonical/hooks}"
-PEER_DISPLAY_NAME="${GOVERNANCE_PEER_DISPLAY_NAME:-independent peer}"
-PEER_CLI="${GOVERNANCE_PEER_CLI:-}"
-PEER_LOCAL_EXECUTABLE="${GOVERNANCE_PEER_LOCAL_EXECUTABLE:-}"
 
 # Runtime feedback is shared across providers and is never read from a provider discovery tree.
 # The main adapter has already validated these paths; direct invocations still have to prove the
@@ -113,8 +110,16 @@ if [ "$LINES" -gt 0 ]; then
   fi
 fi
 
-# Check 2: Last /knowledge-prune commit(> 180 天 → BLOCKER)
-LAST_PRUNE=$(git log --format='%ct' --grep='knowledge-prune\|prune:\|governance.*prune' -1 2>/dev/null || echo "")
+# Check 2: 上一次真的跑過 /knowledge-prune(> 180 天 → BLOCKER)
+# 認執行紀錄、不認字樣:要同時有 (a) prune commit 的標題行(type 是 prune 或 scope 含 knowledge-prune;squash 合回時是內文的「* 」行,
+# 判法同 validate-knowledge-prune-run.mjs isPruneSubject)與 (b) 量過的 `Phase0-After: <數字>`。只是提到 prune、
+# 或一般 commit 照抄一行 Phase0-After(2026-12-20 有十筆 docs(stories))都不會把時鐘歸零。Check 7 / 8 用同一支。
+last_prune_commit() {  # $1 = git log 的 --format
+  git -C "$PROJECT_DIR" log -1 -E --all-match --format="$1" \
+    --grep='^([*] )?(prune(\([^)]*\))?!?:|[A-Za-z]+\([^)]*knowledge-prune[^)]*\)!?:)' \
+    --grep='^Phase0-After:[[:space:]]*[0-9]' 2>/dev/null
+}
+LAST_PRUNE=$(last_prune_commit '%ct' || echo "")
 if [ -n "$LAST_PRUNE" ]; then
   NOW=$(date +%s)
   DAYS=$(( (NOW - LAST_PRUNE) / 86400 ))
@@ -150,11 +155,10 @@ fi
 PRUNE_TRIGGERS=""
 # 「最近一個 prune commit」的最後一行 Phase0-After(Check 7 讀第二格 hook 數、Check 8 讀第四格 memory 索引條數;
 # 兩個 Check 共用這一份讀法)。設 PHASE0_LINE(空 = 完整歷史裡沒有 prune commit)與 PHASE0_PROBLEM(非空 = 量不到)。
-PRUNE_COMMIT_GREP='^Phase0-After:[[:space:]]*[0-9]'
 read_last_phase0() {
   PHASE0_LINE=""; PHASE0_PROBLEM=""
   local msg
-  if msg=$(git -C "$PROJECT_DIR" log -1 --format=%B --grep="$PRUNE_COMMIT_GREP" 2>/dev/null); then
+  if msg=$(last_prune_commit '%B'); then
     if [ -n "$msg" ]; then
       PHASE0_LINE=$(printf '%s\n' "$msg" | grep -E '^Phase0-After:' | tail -n 1)
     elif [ "$(git -C "$PROJECT_DIR" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
@@ -413,10 +417,6 @@ fi
 # (b) node 在 PATH — audit scripts 依賴
 if ! command -v node >/dev/null 2>&1; then
   ENV_SMOKE="${ENV_SMOKE}\n    - node 不在 PATH → audit scripts(dispatch-audit-dims / content-quality)在此環境跑不動。"
-fi
-# (c) independent peer transport(informational;missing = review track unavailable)
-if [ -n "$PEER_CLI" ] && [ ! -x "$PEER_LOCAL_EXECUTABLE" ] && ! command -v "$PEER_CLI" >/dev/null 2>&1; then
-  ENV_SMOKE="${ENV_SMOKE}\n    - ${PEER_DISPLAY_NAME} CLI 缺 → independent review track unavailable(local:${PEER_LOCAL_EXECUTABLE};command:${PEER_CLI})。"
 fi
 # (d) consumer-mode DS resolution — fork repo 引 npm DS 但未安裝
 if [ -f package.json ] && grep -q '"@qijenchen/design-system"' package.json 2>/dev/null && [ ! -d node_modules/@qijenchen/design-system ]; then

@@ -2852,15 +2852,6 @@ function descriptorEnvironment(prepared) {
       : 'unavailable',
     GOVERNANCE_PEER_PROVIDER: peer?.id || '',
     GOVERNANCE_PEER_DISPLAY_NAME: peer?.displayName || '',
-    GOVERNANCE_PEER_CLI: peer?.runtime?.cli?.executable || '',
-    GOVERNANCE_PEER_LOCAL_EXECUTABLE: peer?.runtime?.cli?.localExecutable || '',
-    GOVERNANCE_PEER_BRIEF_MARKERS_JSON: JSON.stringify(
-      peer?.runtime?.cli?.briefInvocationMarkers || [],
-    ),
-    GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON: JSON.stringify(
-      peer?.runtime?.cli?.discoveryMarkers || [],
-    ),
-    GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX: peer?.runtime?.cli?.replyArtifactPrefix || '',
   }
 }
 
@@ -3108,7 +3099,6 @@ async function handleMissingHookTools(prepared, labels) {
     missingTools: hookToolProfile.missingTools || [],
     scope: {
       governedTargets: context.governedTargets,
-      peerCli: prepared.peer?.runtime?.cli?.executable || '',
     },
   })
   if (!verdict.block) {

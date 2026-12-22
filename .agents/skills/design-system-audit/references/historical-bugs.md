@@ -1865,12 +1865,11 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 
 ### 常駐規則搬出:M31
 
-- legacy-named compatibility hook `check_codex_collab_5step.sh` 只檢查流程證據，不是 provider 或 transport authority。
 - 2026-05-10 的 pass-through 事故證明「拿 peer 結論代替 primary 驗證」會造成 drift；後續 cite battle 以 `field-controls.spec.md` + `item-anatomy.spec.md` 找回雙 owner，現已抽象成 provider-neutral second-opinion invariant。
 
 ### 常駐規則搬出:M32 儀器錨例
 
-- 流程住處 = `deep-audit-cross-codex/references/phase-a-workflow.md`「Triage and verify」的 adversarial source verification;機械面只有 `check_audit_post_report_validator.sh` Validator F 的關鍵字檢查,而且只在有 peer-review-binding 的 run 才執行。錨:2026-05-30 adversarial 抓 202 FALSE_CLAIM;deterministic detector 會 over-flag,此類必須讀 source。
+- 流程住處 = `deep-audit-cross-codex/references/phase-a-workflow.md`「Triage and verify」的 adversarial source verification;機械面只有 `check_audit_post_report_validator.sh` Validator F 的關鍵字檢查(寫報告當下跑)。錨:2026-05-30 adversarial 抓 202 FALSE_CLAIM;deterministic detector 會 over-flag,此類必須讀 source。
 - 錨(一案一行,經過詳 historical-bugs.md):(a) 缺沙箱參數 → 瀏覽器腳本永遠 `SKIPPED-ENV`;(b) C5/G2 測試假綠;(c) `transition-colors` 含 `outline-color`,聚焦後立刻量 = 過渡中間值;(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫;(e) headless 預設 `--hide-scrollbars`,量捲軸厚度恆 0 → `ignoreDefaultArgs` 拿掉 + `::-webkit-scrollbar{width:17px}` 造 Windows 幾何;(f) 逐一 `scrollIntoView` 後拿舊座標截圖全白 → 截圖前一刻重算;(g) headless rAF 釘在 16.7ms,「每幀時間」量具一律無效 → 真瀏覽器可見分頁,或 CDP `Tracing` / `LayerTree.profileSnapshot`。
 - 第四題錨(2026-09-20):`action-bar-toolbar` 閘以固定睡 900ms 當「已渲染」,前三題全過,仍在沒動 `.tsx` 的 commit 上假紅、指控不存在的問題 —— **指控一個不存在的問題,比沉默更貴**。
 - (現行唯一實作 = `scripts/lib/launch-browser.mjs` 的 `openStory`;晚到元素的兩面對照組在 `scripts/tests/test-open-story.mjs` 第 4 題;同族修補經過 → historical-bugs.md「核心規則與記憶搬出的經過原文」)。

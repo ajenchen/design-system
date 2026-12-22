@@ -1879,7 +1879,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/provider-hook-output-transport.mjs",
-      "sha256": "003bb45201cb3ac8ef260119ec668463e6a75a745d0de6606899a11c00768dc3",
+      "sha256": "c4e34afb6c1e6cdd23f8d740db28c61332799d2d06013097b6b5885d12b7552e",
       "source": "scripts/lib/provider-hook-output-transport.mjs",
       "classification": null,
       "destination": null

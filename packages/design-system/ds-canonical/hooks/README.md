@@ -29,7 +29,6 @@ Claude 每個 prompt（包含 `Hi`）都在送出前顯示 `TRANSCRIPT_SIZE_OR_T
 | File | 用途 |
 |------|------|
 | `_log-fire.sh` | 各 hook source 的 fire-logging helper |
-| `lib/provider-marker-regex.mjs` | 驗證 provider registry marker array 並輸出 escaped ERE |
 | `lib/audit-report-validator.mjs` | audit report matrix / prompt / 決策證據的固定資料運算 |
 | `lib/tsx-governance-analysis.mjs` | 從 consumer project 解析 pinned TypeScript，執行三個 TSX AST governance analyzer |
 | `lib/benchmark-citation.mjs` | M22 世界級對照來源判定的唯一實作(關鍵字 / 網域 / 逐家比對 / 段落切法 / tsx 只看註解與 note= / md 跳過程式碼框);`check_benchmark_citation.sh` 與 `scripts/gates/static/benchmark-citation-invariant.mjs` 共用 |

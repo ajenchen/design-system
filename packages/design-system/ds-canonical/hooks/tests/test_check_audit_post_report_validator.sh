@@ -406,6 +406,47 @@ EOF
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
 expect_silent "13. deep final with all same-run receipts → pass"
 
+# 14. 有決策題、任務沒要求獨立審查 → 明記一行就好,不強迫找 peer(AGENTS「Independent second opinion」)。
+#     對照 = 9e:同一份報告沒寫那一行仍擋。
+DECISION_REPORT='# Deep Audit 報告
+Dim 1: pass
+RECEIPT_LINE
+
+### 待你拍板
+1. 決策一:Popover 內距是否改 12px
+   - SSOT 理由:改跨元件 canonical 視覺結構
+   - SSOT-check:grep spec + memory,無既有拍板
+   - 世界級:Polaris https://polaris.shopify.com/tokens/space / Material / Ant(3 家)
+   - 設計語言 fit:符合 density canonical'
+printf 'tampered\n' > "$TMPDIR_TEST/.fixture-review-mode"
+printf '%s\n' "${DECISION_REPORT/RECEIPT_LINE/second opinion: not required by task}" > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+expect_silent "14. decision items + 『not required by task』 → no peer required"
+
+# 15. 派送端不給 peer 環境變數:從這一輪的 manifest 讀到 beta → 有 beta verdict 就過;manifest 讀不到 → 擋(11)。
+printf 'selected\n' > "$TMPDIR_TEST/.fixture-review-mode"
+printf '%s\n   - beta verdict:agree(辯論共識)\n' "${DECISION_REPORT/RECEIPT_LINE/second opinion: completed}" > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+expect_silent "15. peer resolved from the active run manifest"
+
+# 16. 抽樣字樣:不擋,但當場把提醒交給模型(改前只寫進一份檔,別的條件沒中就沒有人看得到)。
+printf '# Audit\nsampled components only\nsecond opinion: not required by task\n' > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+expect_stdout_contains "16. sample wording → reminder reaches the model" "NO-SAMPLE violation"
+
+# 17. 真的有人派送:經真實入口寫一份報告,提醒要出現。改前登記綁 peer-review-binding,正式環境恆不派送、這格紅。
+#     入口只收 repo 裡的路徑,所以放在 git 忽略的 tmp/。
+REPO_ROOT="$(cd "$(dirname "$HOOK")/../../../.." && pwd -P)"
+mkdir -p "$REPO_ROOT/tmp"
+DISPATCH_DIR=$(mktemp -d "$REPO_ROOT/tmp/ht.XXXXXXXX")
+printf '# Audit\nsampled components only\n' > "$DISPATCH_DIR/C1-final-report.md"
+STDOUT_TEXT=$(cd "$REPO_ROOT" && jq -nc --arg f "$DISPATCH_DIR/C1-final-report.md" \
+    '{hook_event_name:"PostToolUse",tool_name:"Write",session_id:"dispatch",tool_input:{file_path:$f,content:"x"}}' \
+  | env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+    node scripts/run-provider-hook.mjs --provider claude --hook check_audit_post_report_validator.sh 2>&1); EXIT=$?
+rm -rf "$DISPATCH_DIR"
+expect_stdout_contains "17. dispatched by the real runner" "NO-SAMPLE violation"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

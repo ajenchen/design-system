@@ -13,7 +13,7 @@
     "block": 26,
     "block-and-warn": 7,
     "warn": 2,
-    "prevents_landing": 15
+    "prevents_landing": 14
   },
   "gaps": [],
   "coverage_by_dim": {
@@ -79,7 +79,7 @@
     },
     "9": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 無關的 check_codex_collab_5step.sh(codex hook+soft-warn),實際是 audit-time grep)",
+      "mechanism": "shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 一支無關的 hook,實際是 audit-time grep)",
       "id": "DS-DIM-009",
       "critical": false
     },
@@ -657,13 +657,13 @@
     },
     "78": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_codex_brief_invariants.sh 4th invariant(禁列檔)",
+      "mechanism": "check_audit_post_report_validator.sh(宣稱獨立審查時要有這一輪綁定的 peer 與 dim 覆蓋對帳;沒要求就明記)",
       "enforcement": "block",
-      "enforcement_source": "registrations.outputMode",
+      "enforcement_source": "rule:check_audit_post_report_validator.sh Validator R / K / J:宣稱獨立審查卻沒有這一輪綁定的 peer、缺 peer verdict 或 dim 覆蓋對帳 → CRITICAL_FAIL → exit 2",
       "hook_events": [
-        "PreToolUse"
+        "PostToolUse"
       ],
-      "prevents_landing": true,
+      "prevents_landing": false,
       "id": "DS-DIM-078",
       "critical": true
     },

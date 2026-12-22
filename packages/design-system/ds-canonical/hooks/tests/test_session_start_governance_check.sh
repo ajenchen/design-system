@@ -185,6 +185,8 @@ teardown_proj
 setup_proj
 fixture_commit "squash 合回:同一則訊息有多行 Phase0-After,以最後一行為準
 
+* prune(knowledge-prune D2-04): fixture
+
 Phase0-After: 5/40/100
 Phase0-After: 5/1,027/100"
 fake_hooks 28
@@ -194,6 +196,8 @@ teardown_proj
 
 setup_proj
 fixture_commit "squash 合回:最後一行比前面小
+
+* prune(knowledge-prune D2-05): fixture
 
 Phase0-After: 5/40/100
 Phase0-After: 5/27/100"
@@ -209,7 +213,7 @@ expect_hook_soft "Test 6d 完整歷史裡沒有任何 prune commit → soft 不�
 teardown_proj
 
 setup_proj
-fixture_commit "prune(knowledge-prune D2-02)
+fixture_commit "prune(knowledge-prune D2-02): fixture
 
 Phase0-After: 5/27/100"
 fixture_commit "淺層邊界(之後把這個 commit 標成 shallow,上面那個 prune commit 就看不到)"
@@ -220,7 +224,7 @@ expect_hook_soft "Test 6e shallow clone 看不到基準 → 印「量不到」(�
 teardown_proj
 
 setup_proj
-fixture_commit "prune(knowledge-prune D2-03)
+fixture_commit "prune(knowledge-prune D2-03): fixture
 
 Phase0-After: 5/待量/100"
 fake_hooks 27
@@ -402,7 +406,10 @@ prune_commit_days_ago() {
   local ts=$(( $(date +%s) - $1 * 86400 - 60 ))
   ( cd "$TMP_PROJ" && GIT_AUTHOR_DATE="$ts +0000" GIT_COMMITTER_DATE="$ts +0000" \
       git -c commit.gpgsign=false -c user.name=test -c user.email=t@t.com \
-      commit --allow-empty -q -m "prune(knowledge-prune fixture): days-ago prune" )
+      commit --allow-empty -q -m "${2:-prune(knowledge-prune fixture): days-ago prune
+
+Prune-Items: D1-01
+Phase0-After: 5/0/100}" )
 }
 setup_proj
 prune_commit_days_ago 181
@@ -412,12 +419,24 @@ teardown_proj
 setup_proj
 prune_commit_days_ago 100
 run_hook
+SILENT_14="$EXIT|$STDOUT_TEXT"
+teardown_proj
+# 真的跑過是 181 天前;之後只是提到 prune、或一般 commit 照抄 trailer → 時鐘不得歸零(改前兩種都會)
+setup_proj
+prune_commit_days_ago 181
+prune_commit_days_ago 9 "docs: 調整 /knowledge-prune 的說明;prune: 這個字也出現了"
+prune_commit_days_ago 8 "docs(stories): 補依據
+
+Prune-Items: D1-2
+Phase0-After: 5/0/100"
+run_hook
 if [ "$OVER_EXIT_14" = "0" ] && echo "$OVER_OUT_14" | grep -q "BLOCKER" \
   && echo "$OVER_OUT_14" | grep -qF "Last /knowledge-prune was 181 days ago(HARD THRESHOLD 180 breached)" \
-  && [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; then
-  echo "  PASS  Test 14 prune 181d BLOCKER / 100d silent"; PASS=$((PASS+1))
+  && [ "$SILENT_14" = "0|" ] \
+  && echo "$STDOUT_TEXT" | grep -qF "Last /knowledge-prune was 181 days ago"; then
+  echo "  PASS  Test 14 prune 181d BLOCKER / 100d silent / 只提到 prune 的 commit 不歸零"; PASS=$((PASS+1))
 else
-  echo "  FAIL  Test 14 (181d: '${OVER_OUT_14:0:200}'; 100d: '${STDOUT_TEXT:0:200}')"
+  echo "  FAIL  Test 14 (181d: '${OVER_OUT_14:0:200}'; 100d: '${SILENT_14:0:200}'; 只提到: '${STDOUT_TEXT:0:200}')"
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 14"
 fi
 teardown_proj
@@ -892,7 +911,7 @@ fi
 
 # Test 22(2026-12-14,BL-497 兩面對照):開場輸出只給協調者 session。
 #   子代理(輸入帶 agent_id)→ 三條通道都不輸出;壓縮後重跑(source = compact)→ 只留 BLOCKERS。
-#   同一個專案狀態(AGENTS.md 801 行 = BLOCKER、peer CLI 不在 = env-smoke 進 PRUNE_TRIGGERS),只差 hook 輸入。
+#   同一個專案狀態(AGENTS.md 801 行 = BLOCKER、hook 數比上次整理多 = 進 PRUNE_TRIGGERS),只差 hook 輸入。
 run_hook_input() {  # $1 = hook 輸入 JSON
   STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
@@ -901,7 +920,6 @@ run_hook_input() {  # $1 = hook 輸入 JSON
     GOVERNANCE_STATE_DIR="$GOVERNANCE_TEST_STATE" \
     GOVERNANCE_CANONICAL_HOOK_ROOT=".governance-hooks" \
     GOVERNANCE_TELEMETRY_OPT_IN=0 \
-    GOVERNANCE_PEER_CLI=definitely-missing-peer-cli GOVERNANCE_PEER_LOCAL_EXECUTABLE=/nonexistent/peer \
     bash "$HOOK" > "$STDOUT" 2>&1
   EXIT=$?
   set -e
@@ -909,15 +927,20 @@ run_hook_input() {  # $1 = hook 輸入 JSON
 }
 CHECK_22=""
 setup_proj
+fixture_commit "prune(knowledge-prune D9-01): fixture
+
+Prune-Items: D9-01
+Phase0-After: 5/2/100"
+fake_hooks 3
 yes '.' | head -801 > "$TMP_PROJ/AGENTS.md"
 run_hook_input '{"hook_event_name":"SessionStart","source":"startup"}'
 printf '%s' "$STDOUT_TEXT" | grep -qF 'total 801 lines' || CHECK_22="${CHECK_22} startup-no-blocker"
-printf '%s' "$STDOUT_TEXT" | grep -qF 'definitely-missing-peer-cli' || CHECK_22="${CHECK_22} startup-no-prune-trigger"
+printf '%s' "$STDOUT_TEXT" | grep -qF 'Hook count 3 > 上次 prune 收尾時的 2' || CHECK_22="${CHECK_22} startup-no-prune-trigger"
 run_hook_input '{"hook_event_name":"SessionStart","source":"startup","agent_id":"a1b2c3d4"}'
 { [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; } || CHECK_22="${CHECK_22} subagent-not-silent"
 run_hook_input '{"hook_event_name":"SessionStart","source":"compact"}'
 printf '%s' "$STDOUT_TEXT" | grep -qF 'total 801 lines' || CHECK_22="${CHECK_22} compact-dropped-blocker"
-printf '%s' "$STDOUT_TEXT" | grep -qF 'definitely-missing-peer-cli' && CHECK_22="${CHECK_22} compact-repeated-prune-trigger"
+printf '%s' "$STDOUT_TEXT" | grep -qF 'Hook count 3 > 上次 prune 收尾時的 2' && CHECK_22="${CHECK_22} compact-repeated-prune-trigger"
 printf '\n' > "$TMP_PROJ/AGENTS.md"
 run_hook_input '{"hook_event_name":"SessionStart","source":"compact"}'
 { [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; } || CHECK_22="${CHECK_22} compact-without-blocker-not-silent"

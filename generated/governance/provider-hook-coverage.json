@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:624d43a4f511c55bc631d4cc7ac2aa943b7affc040e23ccd377407b9410fdcc6",
+      "hookRegistrations": "sha256:c850ba1cc3cff670daa68e36d69e044b7ee7bd785a907a6d45f53e2ec9201e90",
       "providerRegistry": "sha256:9c7fc48daf138213604e6fea0ec7373b5aa48f3361b4c83da18149abf02c3b8d",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
@@ -24,8 +24,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "complete-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 56,
-      "projectedCount": 56,
+      "canonicalRegistrationCount": 54,
+      "projectedCount": 54,
       "excludedCount": 0,
       "projected": [
         {
@@ -53,23 +53,6 @@
           "inputContract": "event-v1",
           "transcriptRequirement": "stable-required",
           "requirements": [],
-          "nativeEvent": "PreToolUse",
-          "projectedMatcher": "Bash|mcp__github__create_pull_request|mcp__github__merge_pull_request",
-          "nativeCoverage": "projected",
-          "certificationImpact": "runtime-certification-required"
-        },
-        {
-          "event": "PreToolUse",
-          "canonicalMatcher": "Bash|mcp__github__create_pull_request|mcp__github__merge_pull_request",
-          "hook": "check_codex_collab_5step.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "governance-context-or-block",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "none",
-          "requirements": [
-            "peer-review-binding"
-          ],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "Bash|mcp__github__create_pull_request|mcp__github__merge_pull_request",
           "nativeCoverage": "projected",
@@ -117,23 +100,6 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "mcp__claude-code-remote__send_message",
-          "nativeCoverage": "projected",
-          "certificationImpact": "runtime-certification-required"
-        },
-        {
-          "event": "PreToolUse",
-          "canonicalMatcher": "Bash",
-          "hook": "check_codex_brief_invariants.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "blocking",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "none",
-          "requirements": [
-            "peer-cli"
-          ],
-          "nativeEvent": "PreToolUse",
-          "projectedMatcher": "Bash",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -716,9 +682,7 @@
           "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
-          "requirements": [
-            "peer-review-binding"
-          ],
+          "requirements": [],
           "nativeEvent": "PostToolUse",
           "projectedMatcher": "Write|Edit|MultiEdit",
           "nativeCoverage": "projected",
@@ -883,8 +847,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "partial-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 56,
-      "projectedCount": 53,
+      "canonicalRegistrationCount": 54,
+      "projectedCount": 51,
       "excludedCount": 3,
       "projected": [
         {
@@ -899,23 +863,6 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "Edit|edit_file|apply_patch|Write|write_file|MultiEdit",
-          "nativeCoverage": "projected",
-          "certificationImpact": "runtime-certification-required"
-        },
-        {
-          "event": "PreToolUse",
-          "canonicalMatcher": "Bash|mcp__github__create_pull_request|mcp__github__merge_pull_request",
-          "hook": "check_codex_collab_5step.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "governance-context-or-block",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "none",
-          "requirements": [
-            "peer-review-binding"
-          ],
-          "nativeEvent": "PreToolUse",
-          "projectedMatcher": "Bash|exec_command|shell_command|mcp__github__create_pull_request|mcp__github__merge_pull_request",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -961,23 +908,6 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "mcp__claude-code-remote__send_message",
-          "nativeCoverage": "projected",
-          "certificationImpact": "runtime-certification-required"
-        },
-        {
-          "event": "PreToolUse",
-          "canonicalMatcher": "Bash",
-          "hook": "check_codex_brief_invariants.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "blocking",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "none",
-          "requirements": [
-            "peer-cli"
-          ],
-          "nativeEvent": "PreToolUse",
-          "projectedMatcher": "Bash|exec_command|shell_command",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -1545,9 +1475,7 @@
           "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
-          "requirements": [
-            "peer-review-binding"
-          ],
+          "requirements": [],
           "nativeEvent": "PostToolUse",
           "projectedMatcher": "Write|write_file|apply_patch|Edit|edit_file|MultiEdit",
           "nativeCoverage": "projected",
@@ -1764,9 +1692,9 @@
       "hookEnforcement": "ci-only",
       "projectionStatus": "unavailable",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 56,
+      "canonicalRegistrationCount": 54,
       "projectedCount": 0,
-      "excludedCount": 56,
+      "excludedCount": 54,
       "projected": [],
       "excluded": [
         {
@@ -1797,26 +1725,6 @@
           "inputContract": "event-v1",
           "transcriptRequirement": "stable-required",
           "requirements": [],
-          "nativeCoverage": "gap",
-          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
-          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
-          "certificationImpact": "not-certified",
-          "authoritativeFallback": {
-            "status": "none"
-          }
-        },
-        {
-          "event": "PreToolUse",
-          "canonicalMatcher": "Bash|mcp__github__create_pull_request|mcp__github__merge_pull_request",
-          "hook": "check_codex_collab_5step.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "governance-context-or-block",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "none",
-          "requirements": [
-            "peer-review-binding"
-          ],
           "nativeCoverage": "gap",
           "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
           "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
@@ -1871,26 +1779,6 @@
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "requirements": [],
-          "nativeCoverage": "gap",
-          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
-          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
-          "certificationImpact": "not-certified",
-          "authoritativeFallback": {
-            "status": "none"
-          }
-        },
-        {
-          "event": "PreToolUse",
-          "canonicalMatcher": "Bash",
-          "hook": "check_codex_brief_invariants.sh",
-          "kind": "hook",
-          "runtime": "bash",
-          "outputMode": "blocking",
-          "inputContract": "event-v1",
-          "transcriptRequirement": "none",
-          "requirements": [
-            "peer-cli"
-          ],
           "nativeCoverage": "gap",
           "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
           "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
@@ -2604,9 +2492,7 @@
           "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
-          "requirements": [
-            "peer-review-binding"
-          ],
+          "requirements": [],
           "nativeCoverage": "gap",
           "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
           "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",

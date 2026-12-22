@@ -348,7 +348,7 @@ import glob, re
 NAME = re.compile(r"[a-z][a-z0-9-]*-(?:allow|ok|skip):")
 NOT_CODE = re.compile(r"^\s*(?:#|//|\*|-|\d+\.)|echo|printf|VIOLATIONS\+=|豁免|Escape|Allow:|逃生")
 FILTER = re.compile(r"governance_real_markers|governance_marker_view|governance_drop_escaped_hits|has_marker\(|HOOK_CONTENT|GOVERNANCE_REAL_MARKER")
-CHAT = {"check_audit_sample_escape.sh", "check_codex_brief_invariants.sh", "check_codex_collab_5step.sh", "check_propose_discipline.sh"}
+CHAT = {"check_audit_sample_escape.sh", "check_propose_discipline.sh"}
 # 自己寫了等價判法的:檔頭逐行錨定(benchmark-citation.mjs)、呼叫端先過濾再餵(tsx-governance-analysis.mjs ← check_item_list_gap.sh)
 OWN = {"lib/benchmark-citation.mjs", "lib/tsx-governance-analysis.mjs"}
 for path in sorted(glob.glob("*.sh") + glob.glob("lib/*.sh") + glob.glob("lib/*.mjs")):

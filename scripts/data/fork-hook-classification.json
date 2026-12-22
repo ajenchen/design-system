@@ -151,14 +151,6 @@
       "reason": "DS-author canonical 傳播(scope packages/design-system/src)。"
     },
     {
-      "hook": "check_codex_brief_invariants.sh",
-      "reason": "DS-author codex collab brief 紀律。"
-    },
-    {
-      "hook": "check_codex_collab_5step.sh",
-      "reason": "DS-author codex 5-step collab 紀律。"
-    },
-    {
       "hook": "check_datatable_invariants.sh",
       "reason": "DS-author DataTable 元件內部 invariant(scope DS src)。"
     },
