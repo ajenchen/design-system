@@ -10,7 +10,7 @@
   "contractDigest": "sha256:66fad38db347318f60af9478e1d268e4e1803fbe4e283863c72d5b655f3cbce4",
   "files": [
     {
-      "hash": "sha256:1ae300ef349400cd4331a18679e0e96c3f47e73069f9ffdea42f95ad37c367f4",
+      "hash": "sha256:36c5b822fff90075d0f661be7496f2dfebcaa9f5dd863a0899d360ed560fbe33",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d3392f49083d2a38a49d74502186ac631d7fe06adb48bb5093075a4d13816b9d",
+      "hash": "sha256:0ef4eb395b85bee81b1a7c446c1700b830f86a05bee4a34dbe2fb9b4b2294af6",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144642,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:87b46fb3b0dec19562673b2e06c4482b2b8a2a800eef1e10110ae7a9a0631a85",
+  "inputDigest": "sha256:75bda7d032e67ddf284bd5aec6c02f4efcdca324efbdc5ae2789ac9fb57be6da",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -192,10 +192,10 @@
           "targetDigest": "sha256:89c1df7446c7ae98e1df00cfb92e0bc41a7e7251923f8f1523bdde4563ba57cf"
         },
         {
-          "expectedTargetDigest": "sha256:ada06d6056d68670fb2b7be5472792e589a433a49e9e93a2b2341fbf10b07726",
+          "expectedTargetDigest": "sha256:28d83cde9e9cc79c732f60b09e7c911fb052c11b885d21b2a5eb0d7c9289e1e8",
           "name": "product-story-film",
-          "sourceDigest": "sha256:296af647adc7cfe8df0f3143b787242583cfb9f284e1beca72574dcd50391686",
-          "targetDigest": "sha256:ada06d6056d68670fb2b7be5472792e589a433a49e9e93a2b2341fbf10b07726"
+          "sourceDigest": "sha256:d8060a053813c9a1393dddea9de4b78ea93507375424de575b3326882c468a22",
+          "targetDigest": "sha256:28d83cde9e9cc79c732f60b09e7c911fb052c11b885d21b2a5eb0d7c9289e1e8"
         },
         {
           "expectedTargetDigest": "sha256:494039b9d50bff6e4ea8f335b4282f827b144e9bfa708743bcce2f4518643ce3",
@@ -447,10 +447,10 @@
           "targetDigest": "sha256:59299353546d243417a9751d065cb8ef1a79f616b2769302fe24c169b1defbf0"
         },
         {
-          "expectedTargetDigest": "sha256:8b2aba757e770149f9ee71d39fb35b1f6a73f40f16d9c726ddfeedb19af65d8b",
+          "expectedTargetDigest": "sha256:2322a48eb4afffcd30d0128ed0fcdffcee9af40cf8d075485804e8f540f0a38c",
           "name": "product-story-film",
-          "sourceDigest": "sha256:296af647adc7cfe8df0f3143b787242583cfb9f284e1beca72574dcd50391686",
-          "targetDigest": "sha256:8b2aba757e770149f9ee71d39fb35b1f6a73f40f16d9c726ddfeedb19af65d8b"
+          "sourceDigest": "sha256:d8060a053813c9a1393dddea9de4b78ea93507375424de575b3326882c468a22",
+          "targetDigest": "sha256:2322a48eb4afffcd30d0128ed0fcdffcee9af40cf8d075485804e8f540f0a38c"
         },
         {
           "expectedTargetDigest": "sha256:0eee044999766f5f8e3669dd99ce9981d71e2785506b744bfa7dd69fe68b6825",
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:4cad314f6933950741eff2aff5d7d5c35258baa1bb55ba7e0f03f41b01262fa5",
+  "snapshotDigest": "sha256:187a38504b526cbba7ba62eb40da5fd49eea5923f685230f58490a6491490942",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -718,7 +718,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 234,
-      "hash": "sha256:8c27b38e859f2a69c387e0d58eb3902daa55deddf4df7bb7f16b8013e07cf992",
+      "hash": "sha256:9c021b22b3db488bd4814d8b53f3a0d5ecdb04da251969f38f1b399c910a5645",
       "id": "canonical-hooks",
       "mode": "0700",
       "ownerRepo": "design-system",
@@ -740,7 +740,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:5d6c50e4b6795f8ed685a8bd1f08e2ee99e89abf24503f4532339f2bdeed94c9",
+      "hash": "sha256:5b190bc5b5a0a57668f30eb42d0eb0d54afbc0e4086aa9a3371d58ad87afc224",
       "id": "canonical-references",
       "mode": "0700",
       "ownerRepo": "design-system",
@@ -762,7 +762,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 160,
-      "hash": "sha256:04e7594f98a02a3425ac77c49ba8ebb3526031695972e712745d33d34ba75cf3",
+      "hash": "sha256:85c604ab4d29fdba57e814fc035d205af1dc980c0b2d4f688ea4e0cc4a8ae186",
       "id": "canonical-skills",
       "mode": "0700",
       "ownerRepo": "design-system",
@@ -3286,7 +3286,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 22,
-      "hash": "sha256:a7882cedb26e6788790a6df7c2aa9e29c494802aec52d5bd4950ab68bbb91471",
+      "hash": "sha256:0db2c599f3198491dde68c9e3ae4f8dfff485fb1a440784945465913e1a23e41",
       "id": "provider-neutral-memory",
       "mode": "0700",
       "ownerRepo": "design-system",
@@ -3297,7 +3297,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:8698422be047f61ecb000b3e2924a2cfce79ba701026119c2612c978af456aee",
+      "hash": "sha256:05395b13a2d18c5a1abbf33981318c7603659690f5289d04a3c4563c100c49f6",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0700",
       "ownerRepo": "design-system",
@@ -3308,7 +3308,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 100,
-      "hash": "sha256:25bde089fefaeac900d970d8f75465d7cfa75775db0c3f671d297af5fc0a728f",
+      "hash": "sha256:430125f5b560600f6470968fd6bc48ca68dca502ccb27d6d297d3961bf504d75",
       "id": "provider-neutral-planning-ledger",
       "mode": "0700",
       "ownerRepo": "design-system",
@@ -3683,7 +3683,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:d7830f9432453bed5c666edf03f9b02c8414c8e83b1ff0f6983a24bc6139a216",
+      "hash": "sha256:499341232809cc3a73e3e3f40eddff3532683f82b4c98d0358f391f898503e20",
       "id": "repository-automation-corpus",
       "mode": "0700",
       "ownerRepo": "design-system",
