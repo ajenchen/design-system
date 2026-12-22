@@ -54501,6 +54501,66 @@
           "at": "2026-12-20T04:04:16.787Z"
         },
         {
+          "pkg": "anatomy-type",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "部分",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "滿足",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {
+            "G3": "BL-828"
+          },
+          "basis": {
+            "a": 0,
+            "b": 3,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 33,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare-anatomy.json",
+                "diffs": 207,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 4000000,
+            "metric": "fresh",
+            "wallMinutes": 360,
+            "governanceSharePercent": 45,
+            "source": "派工單沒有寫預算數字;照同一輪其他包的量級填(實作 1 + 核對 1),AI 推導"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:交件報告在交接夾;獨立核對排在這一輪,判定由下一批寫回)"
+          },
+          "at": "2026-12-22T13:44:28.393Z"
+        },
+        {
           "pkg": "audit",
           "goals": {
             "G1": "滿足",
@@ -60269,6 +60329,39 @@
           ]
         },
         {
+          "goal": "G3",
+          "packages": [
+            {
+              "pkg": "anatomy-type",
+              "item": "BL-828"
+            },
+            {
+              "pkg": "checks1",
+              "item": "BL-279"
+            },
+            {
+              "pkg": "compare",
+              "item": "BL-804"
+            },
+            {
+              "pkg": "consumer",
+              "item": "BL-525"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-626"
+            },
+            {
+              "pkg": "prune",
+              "item": "BL-808"
+            },
+            {
+              "pkg": "tb2",
+              "item": "BL-006"
+            }
+          ]
+        },
+        {
           "goal": "G5",
           "packages": [
             {
@@ -60425,35 +60518,6 @@
             {
               "pkg": "goals",
               "item": "BL-804"
-            }
-          ]
-        },
-        {
-          "goal": "G3",
-          "packages": [
-            {
-              "pkg": "checks1",
-              "item": "BL-279"
-            },
-            {
-              "pkg": "compare",
-              "item": "BL-804"
-            },
-            {
-              "pkg": "consumer",
-              "item": "BL-525"
-            },
-            {
-              "pkg": "prod",
-              "item": "BL-626"
-            },
-            {
-              "pkg": "prune",
-              "item": "BL-808"
-            },
-            {
-              "pkg": "tb2",
-              "item": "BL-006"
             }
           ]
         },
