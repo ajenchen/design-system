@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
-import { MultiPersonDisplay, PersonDisplay, type PersonValue } from './person-display'
+import { MultiPersonDisplay, PersonDisplay, buildPersonProfileCard, type PersonValue } from './person-display'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -448,3 +448,19 @@ export const RemoteSearch: Story = {
 // 多人只選 1 位畫的也是它,型別若再放回 onRemove,下一行的 @ts-expect-error 變成沒用到而編不過(對照組)。
 // @ts-expect-error 2026-12-01(BL-098)PersonDisplay 不收 onRemove:單人欄位沒有移除 ×,多人降階成單人樣子也沒有
 void ({ value: 'Alice Chen', onRemove: () => {} } satisfies React.ComponentProps<typeof PersonDisplay>)
+
+// 沒傳 onViewProfile 時名片不畫「查看更多」,不留一顆按了沒反應的鈕(profile-card.spec.md「View More」)
+export const ViewMoreOnlyWhenWired: Story = {
+  name: '名片的查看更多要有去處(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+      <div data-card="wired">{buildPersonProfileCard({ ...samplePeople[0], onViewProfile: () => {} })}</div>
+      <div data-card="unwired">{buildPersonProfileCard(samplePeople[1])}</div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const more = (card: string) => within(canvasElement.querySelector<HTMLElement>(`[data-card="${card}"]`)!).queryAllByRole('button', { name: '查看更多' }).length
+    await expect({ wired: more('wired'), unwired: more('unwired') }).toEqual({ wired: 1, unwired: 0 })
+  },
+}

@@ -89,10 +89,9 @@ function buildPersonProfileCard(person: PersonData): React.ReactNode {
       }}
       fields={person.fields}
       actions={<ProfileCardDefaultActions onChat={person.onChat} onCall={person.onCall} actionStates={person.actionStates} />}
-      // onViewMore hover context 必含(avatar.spec.md canonical)。consumer 傳
-      // `onViewProfile` 則用真 handler,否則 noop placeholder(UI 仍渲染 View more
-      // footer,避免 preview 變死路)。
-      onViewMore={person.onViewProfile ?? (() => {})}
+      // 沒傳 `onViewProfile` 就不畫「查看更多」(profile-card.spec.md「View More」:只在傳入 callback 時顯示)——
+      // 塞空函式會畫出一顆按了沒反應的鈕。滑過頭像的名片必含這條路(avatar.spec.md),由產品傳。
+      onViewMore={person.onViewProfile}
       viewMoreState={person.actionStates?.viewMore}
     />
   )

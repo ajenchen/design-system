@@ -68,6 +68,7 @@ Avatar 是視覺身份標識——代表一個人、一個實體（專案、組�
 
 **`onViewMore` 為 hover context 必含**(2026-04-23 canonical):
 hover ProfileCard 是 preview,所有 preview 必提供「看完整資料」的路徑。
+經 `PersonData` 浮出的名片由 `onViewProfile` 傳入(= 名片的 `onViewMore`);沒傳就不畫這顆鈕,不會畫一顆按了沒反應的。
 缺 `onViewMore` 使用者點不到完整 profile → hover 成單向死路。詳 `../ProfileCard/profile-card.spec.md`「View more」canonical；該 action 是從 preview 進入完整資料的必要路徑。
 
 **適用範圍(ALL person avatars,無例外)**:PeoplePicker tag / table cell 頭像 / sidebar user / comment author / avatar 堆疊 / Dialog·Sheet member list / FileItem rich author / Menu·Dropdown assignee·owner / chat·thread·notification 頭像。
