@@ -48,6 +48,7 @@ import {
   X as XIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
@@ -327,6 +328,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 讀屏字:I18nProvider `agent-panel.panelLabel` / `agent-panel.resizePanel` → DS 預設(面板的 aria-label 另可由 props 展開覆寫)
     const { t } = useI18n()
     const rootRef = React.useRef<HTMLDivElement | null>(null)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composerRef = React.useRef<HTMLTextAreaElement | null>(null)
     const composerPendingFocus = React.useRef(false)
     const composer = React.useMemo<AgentComposerHandle>(() => ({ input: composerRef, pendingFocus: composerPendingFocus }), [])
@@ -522,11 +524,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
           />
         )}
         <div
-          ref={(node) => {
-            rootRef.current = node
-            if (typeof ref === 'function') ref(node)
-            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-          }}
+          ref={composedRootRef}
           id={panelId}
           role="complementary"
           aria-label={t('agent-panel', 'panelLabel', '智慧代理')}
@@ -1769,7 +1767,7 @@ function decisionError(q: AgentDecisionQuestion, answer: string, other: string):
  * 所以用 DS 既有的「外層具名群組帶動內層」寫法(item-anatomy.tsx 的 `hoverGroup`):卡片掛 `group/agent-option`,
  * 控件把**它自己的** `hover:` 配對原樣接到群組滑過上。下面兩串逐條鏡射 owner,不新增任何顏色:
  *   Radio    ← radio-group.tsx `radioItemVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
- *   Checkbox ← checkbox.tsx `checkboxVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
+ *   Checkbox ← checkbox-box.tsx `checkboxVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
  *              (indeterminate 那行不鏡射:選項卡不會半選)
  * owner 的 hover 配對一改,這裡必須同一次改動跟著改。
  * 不帶 owner 的停用 / 唯讀守衛:決策卡的選項沒有停用或唯讀(AgentDecisionOption 無此欄);日後要加,守衛必一起鏡射。
@@ -1896,6 +1894,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // consumer 送出後不卸載卡片(例如換成讀取中)就不會跑,焦點照舊留在原處。2026-11-11 前送出 / × 之後焦點落在 body(r3 實測)。
     // 輸入框比卡片晚出現(consumer 卡片顯示時不畫輸入框)→ 記下欠一次,輸入框一登記就接手(handOffFocusToComposer;2026-11-15 前這條掉到 body)。
     const rootRef = React.useRef<HTMLDivElement | null>(null)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composer = React.useContext(AgentComposerContext)
     React.useLayoutEffect(
       () => () => handOffFocusToComposer(rootRef.current, composer),
@@ -2010,11 +2009,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     const cardClass = 'group/agent-option cursor-pointer rounded-md bg-secondary px-3 py-2'
     return (
       <div
-        ref={(node) => {
-          rootRef.current = node
-          if (typeof ref === 'function') ref(node)
-          else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-        }}
+        ref={composedRootRef}
         role="group"
         aria-labelledby={titleId}
         // 卡片本身是一層 Esc(焦點在卡片裡才算;見上方 onCardKeyDown)

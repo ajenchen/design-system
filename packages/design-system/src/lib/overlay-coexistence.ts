@@ -24,6 +24,7 @@
  * - **不認識 agent**。它只知道「保留這些節點」,誰是 agent 由呼叫端決定 —— DS 元件不被產品概念汙染。
  */
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { createPortal } from 'react-dom'
 import { hideOthers } from 'aria-hidden'
 import { cn } from '@/lib/utils'
@@ -211,14 +212,11 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
 export const CoexistenceMask = React.forwardRef<HTMLDivElement, { keep: CoexistenceTargets; maskContainer?: HTMLElement | null } & React.HTMLAttributes<HTMLDivElement>>(
 function CoexistenceMask({ keep, maskContainer, className, ...rest }, forwardedRef) {
   const selfRef = React.useRef<HTMLDivElement | null>(null)
+  const composedRef = useComposedRefs<HTMLDivElement>(selfRef, forwardedRef)
   const { shape } = useMaskShape(selfRef, keep)
   // 本檔是 .ts(不是 .tsx),用 createElement 而不是 JSX
   const stage = React.createElement('div', {
-    ref: (node: HTMLDivElement | null): void => {
-      selfRef.current = node
-      if (typeof forwardedRef === 'function') forwardedRef(node)
-      else if (forwardedRef) (forwardedRef as React.MutableRefObject<HTMLDivElement | null>).current = node
-    },
+    ref: composedRef,
     'aria-hidden': true,
     'data-coexistence-mask': '',
     className: cn('fixed inset-0 z-30 bg-overlay', className),

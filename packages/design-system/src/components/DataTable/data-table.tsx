@@ -15,6 +15,7 @@
 // M21 retract:filter-value-picker.tsx 1 consumer → 2026-05-03 inline 回 panel(上列 2026-07-14
 //   @internal 拆檔非 M21 迴轉:非 public 抽象,file-size hard cap 驅動,consumer 仍只見 panel)。
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { createPortal, flushSync } from 'react-dom'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -2746,6 +2747,7 @@ function DataTableInner<TData extends RowData>(
 
   // Refs
   const tableRef = React.useRef<HTMLDivElement | null>(null)
+  const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
   const bodyRef = React.useRef<HTMLDivElement>(null)
   const centerHeaderRef = React.useRef<HTMLDivElement>(null)
   const centerBodyRef = React.useRef<HTMLDivElement>(null)
@@ -6887,7 +6889,7 @@ function DataTableInner<TData extends RowData>(
   // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
   const tableContent = (
     <div
-      ref={(el) => { tableRef.current = el; if (typeof ref === 'function') ref(el); else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el }}
+      ref={composedTableRef}
       data-table-size={size}
       data-data-table-outer  // anchor for RowDragHandle Portal getBoundingClientRect (M25 invariant: outer 一定存在)
       // 邊緣標記(2026-11-17 A102):表格外框完整 = bounded region 的邊緣(layoutSpace.spec.md「region 子分類」bounded、規則 4 第 2 列)。

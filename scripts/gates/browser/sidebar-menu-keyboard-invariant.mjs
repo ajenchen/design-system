@@ -294,7 +294,7 @@ export async function runSidebarKeyboardChecks(page, story) {
       if (!settledAfterDown.ok) rec(false, 'S8', `mixed:帳號列上 ↓ 之後版面 ${settledAfterDown.framesWaited} 格內沒有靜止(變動 ${settledAfterDown.lateChanges} 次)—— 儀器失效,不是通過`)
       else rec(menusAfterDown === 0 && d.label === '帳號與設定', 'S8', `mixed:帳號列上 ↓ 不開選單、焦點不動(版面靜止後開著的選單 ${menusAfterDown} 個,焦點「${d.label}」)`)
       await page.keyboard.press('Enter')
-      const opened = await page.waitForSelector('[role="menu"]', { state: 'visible', timeout: 3000 }).then(() => true, () => false)
+      const opened = await page.waitForSelector('[role="menu"][data-state="open"]', { state: 'visible', timeout: 3000 }).then(() => true, () => false)
       rec(opened, 'S8', 'mixed:帳號列上 Enter 開得了選單(同一個觀測器看得到選單)')
       await page.keyboard.press('Escape')
       await page.waitForSelector('[role="menu"]', { state: 'detached', timeout: 3000 }).catch(() => {})

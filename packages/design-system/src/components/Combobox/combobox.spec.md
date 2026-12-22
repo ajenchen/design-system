@@ -171,6 +171,7 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 ## 邊界案例
 
 - **清單的高度上限(`maxHeight`,2026-11-24)**:預設半列原則(最後一列切在半列),傳 `maxHeight`(數字 px 或字串)取代預設、不超出可用高;轉給 SelectMenu(`../SelectMenu/select-menu.spec.md`「清單的高度上限」),理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」。
+- **選項上千個、開得慢(`virtualScroll`,2026-12-22)**:預設關;開了只把看得到的選項放進 DOM,取捨住 `../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列」。
 - **分組(`groups`)與浮層最小寬度(`minWidth`),2026-11-26 產品 canary 回報 C1 / C24**:兩者都原樣轉給 SelectMenu。`groups` 與選項的 `group` 欄位配對(`ComboboxOption` 繼承 `SelectMenuOption`,之前有 `group` 卻沒有 `groups`,填了等於沒用);何時分組、標題與分隔線照 `../SelectMenu/select-menu.spec.md`「分組(group)」。`minWidth` 只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),照 select-menu.spec.md「視覺 vs 語意」。範例:`combobox.stories.tsx`「分組與浮層寬度」。
 - **Disabled**:Field SSOT own(`Field/field-controls.spec.md`)。trigger / tag dismiss / 搜尋 input 全部 disabled,token 走 M24 state precedence(`text-fg-disabled`);已選 Tag 的 dismiss X 自動隱藏(見「readonly / disabled 的 Tag」段)。
 - **Loading**:已 codify(見「Loading」段):`loading` = 值處理中(觸發點轉圈)/ `optionsLoading` = 選項在抓(只在選單內)。

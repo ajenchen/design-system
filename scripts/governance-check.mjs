@@ -4968,6 +4968,18 @@ evidence.contentDebt.blockedByCheck = Object.fromEntries(Object.entries(evidence
 // 若所有特例都要經過 ds拍板決策同意 那ds的事情不是永遠做不完嗎？」,交接資料夾 notes/decisions/morning-151-answers.md)。
 // 只讀、不擋、不進 attestationDigest:產品程式碼裡每個「標記: 理由」形狀的豁免,依標記名計數,讓 DS 定期回看哪些規則常被豁免、
 // 回頭補規格沒想到的情境。evidence.exemptions 有逐筆清單(檔:行 + 理由);文字模式印一行各規則被豁免幾次。
+// 只認註解記號後面緊接的標記(BL-289):正規式與 hook 的放行端逐字相同(ds-canonical/hooks/lib/_hook_integrity.sh GOVERNANCE_REAL_MARKER_RE),
+// 說明文字、字串裡提到的標記兩邊都不算 —— 不會有「放行了卻沒計數」或反過來。
+const REAL_MARKER = new RegExp(String.raw`(?:[^"\x27\x60\\]|\\.|"(?:[^"\\]|\\.)*"|(?!(?<=[A-Za-z])\x27[A-Za-z])\x27(?:[^\x27\\]|\\.)*\x27|\x60(?:[^\x60\\]|\\.)*\x60|(?<=[A-Za-z])\x27(?=[A-Za-z])|"(?![^"]*")|\x27(?![^\x27]*\x27)|\x60(?![^\x60]*\x60)|\\$)*?(?:(?:(?<![^\s{}\[\];,()>0-9])(?:/\*+|//+|<!--|#)|(?<![^\n])[ \t]*\**)[ \t]*((?:@[a-z][a-z0-9-]*[ \t]+)*@[a-z][a-z0-9-]*))`, 'y')
+const realMarkerStarts = (line) => {
+  const starts = new Set()
+  REAL_MARKER.lastIndex = 0
+  for (let match; (match = REAL_MARKER.exec(line)); ) {
+    const at = match.index + match[0].length - match[1].length
+    for (const mark of match[1].matchAll(/@/g)) starts.add(at + mark.index)
+  }
+  return starts
+}
 const EXEMPTION_MARKER_PATTERN = /(?:@((?:[a-z][a-z0-9]*-)+(?:ok|allow|skip))|(?<![\w@-])(any-allow|code-quality-allow|overlay-handcraft-allow|menu-item-handcraft-allow)):/g
 const exemptionEntries = []
 for (const file of sourceFiles) {
@@ -4980,7 +4992,9 @@ for (const file of sourceFiles) {
     continue
   }
   text.split(/\r?\n/).forEach((line, index) => {
+    const real = realMarkerStarts(line)
     for (const match of line.matchAll(EXEMPTION_MARKER_PATTERN)) {
+      if (match[1] && !real.has(match.index)) continue
       const reason = line.slice(match.index + match[0].length).split(/\*\/|-->/)[0].trim().replace(/\}+$/, '').trim()
       exemptionEntries.push({ file: rel, line: index + 1, marker: match[1] || match[2], reason })
     }
@@ -5009,19 +5023,11 @@ const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'w
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
 const DS_BACKLOG_ID = /^BL-\d{3}$/
 const DS_WORKAROUND_SOURCE = /\.(?:[cm]?[jt]sx?|mdx|css|html|sh|py)$/
-// 標記只認註解記號後面緊接的 @ds-workaround(BL-202):// /* {/* # <!-- 或區塊註解續行開頭的 *。記號在行首,或前一個字是
-// 空白 { ; , ) >(程式後面接的註解),而且記號前面同一行的引號都成對(不在字串裡)。註解說明文字提到標記名稱
+// 標記只認註解記號後面緊接的 @ds-workaround(BL-202;判法 = 上面 REAL_MARKER,與豁免標記同一條)。註解說明文字提到標記名稱
 // (「這裡不標 @ds-workaround」)、字串與正則裡的字樣都不是標記;寫成標記形狀但格式不對的照樣是 GOV-DS-WORKAROUND-002。
-const DS_WORKAROUND_CONTINUATION = /^\s*\*+[ \t]*@ds-workaround(?![\w-])(.*)$/
-const DS_WORKAROUND_AFTER_OPENER = /(?:^|[\s{;,)>])(?:\/\/+|\/\*+|<!--|#)[ \t]*@ds-workaround(?![\w-])/g
 const dsWorkaroundMarkerRest = (line) => {
-  const continuation = DS_WORKAROUND_CONTINUATION.exec(line)
-  if (continuation) return continuation[1]
-  for (const opener of line.matchAll(DS_WORKAROUND_AFTER_OPENER)) {
-    const before = line.slice(0, opener.index + 1)
-    // 單引號夾在兩個字母中間是撇號(don't),不是字串的開頭或結尾
-    const unpaired = [/"/g, /`/g, /(?<!\p{L})'|'(?!\p{L})/gu].some((quote) => (before.match(quote) || []).length % 2 === 1)
-    if (!unpaired) return line.slice(opener.index + opener[0].length)
+  for (const start of realMarkerStarts(line)) {
+    if (/^@ds-workaround(?![\w-])/.test(line.slice(start))) return line.slice(start + '@ds-workaround'.length)
   }
   return null
 }

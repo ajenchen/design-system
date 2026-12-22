@@ -25,6 +25,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/patterns/header-canonical/chrome-header'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
@@ -672,14 +673,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
       [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
 
-    const setRootRef = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        rootRef.current = node
-        if (typeof ref === 'function') ref(node)
-        else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-      },
-      [ref, rootRef]
-    )
+    const setRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
 
     // 水平捲動(§8):Main 與並排面板的最小寬(+ 細列)合計超過版面寬 → 各自維持最小寬、整個殼水平捲。
     // 列的最小寬 = 那個合計(模型的 horizontalOverflow + 版面寬);不超過時不設,Main 照常填滿。

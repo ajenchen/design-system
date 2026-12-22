@@ -105,7 +105,7 @@ if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 # 但 @consumer-catalog-allow marker 在檔頭(不在每次 edit 的片段裡)→ 編輯有 marker 的 portal 檔
 # 任一非 marker 行就被誤擋。本 hook 是 PostToolUse(檔已落 disk)→ 補查整檔 marker。
 if grep -q '@consumer-catalog-allow:' <<<"$CONTENT"; then exit 0; fi
-if [ -f "$FILE" ] && grep -q '@consumer-catalog-allow:' "$FILE" 2>/dev/null; then exit 0; fi
+if [ -f "$FILE" ] && grep -q '@consumer-catalog-allow:' <<<"$(governance_real_markers "$(cat "$FILE" 2>/dev/null)")"; then exit 0; fi
 
 VIOLATIONS=""
 

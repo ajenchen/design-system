@@ -565,17 +565,19 @@ export const nakedCellEditableDisplayHover = 'hover:outline hover:outline-1 hove
  * 唯讀觸發器 / 唯讀值框的 tab stop。規則住 field-controls.spec.md「Focus 行為」readonly 那段
  *(「可聚焦但不可編輯的 input / textarea / 唯讀三兄弟 / 唯讀觸發器」);修前 Select / Combobox / DatePicker /
  * TimePicker / NumberInput 的唯讀外框是沒有 tabIndex 的 div,按 Tab 停不到(PR 與 beta.147 實測相同)。
- * 只在 mode === 'readonly' 回傳屬性:view 是純展示(不是表單欄位)、disabled 不可聚焦,兩者回空物件。
+ * tab stop 只在 mode === 'readonly' 才有:view 是純展示(不是表單欄位)、disabled 不可聚焦。`id` 三種都掛 ——
+ * FieldLabel 的 `<label for>`、錯誤摘要的 `#id` 連結與 consumer 自己傳的 id,換成非編輯外殼之後照樣指得到這一格(BL-414;修前只有編輯態的 input / 觸發欄位有 id)。
  * 角色沿用該控件編輯態的角色 + aria-readonly(同 checkbox.tsx「mode='readonly' in Field」分支的先例);
  * 焦點長相由 fieldWrapperStyles 的 readonly compound 承擔(邊框轉主色 1px,與編輯態同一種長相;只在鍵盤聚焦時畫,滑鼠點不變)。
  */
 export function readonlyTabStopProps(
   mode: string | undefined,
   role: 'combobox' | 'textbox',
-  name: { ariaLabel?: string; labelledBy?: string },
+  name: { ariaLabel?: string; labelledBy?: string; id?: string },
 ): HTMLAttributes<HTMLElement> {
-  if (mode !== 'readonly') return {}
+  if (mode !== 'readonly') return name.id ? { id: name.id } : {}
   return {
+    id: name.id,
     tabIndex: 0,
     role,
     'aria-readonly': true,

@@ -13,6 +13,8 @@
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
  *             x 的型別同時可以是 `false` 與 ReactElement(= ReactNode 位置)的,只准三種:同一串 && / || 裡同一個 x 也排掉了 false / boolean;
  *             呼叫 hasSlotContent;或列在本檔 ALLOW 表(每格寫為什麼不是「要不要畫這個位置」)。新寫一個沒排掉 false 的 → 紅並指名 檔:行。
+ *         (C) DS 轉交 consumer 的 ref 只有一份寫法(`lib/compose-refs.ts`,BL-295):consumer 的 callback ref 回傳清理函式(React 19)時,拿掉元素
+ *             呼叫清理函式、不再給 null,DS 自己那份 ref 照樣收 null;沒有清理函式時照舊收 null。手寫轉交由 eslint.config.mjs 擋(check:react-hooks)。
  *   紅: 對照組 —— 把 hasSlotContent 改回 `node != null`(突變 SELFTEST_MUTANT)時 (A) 的 badge / label / 插槽格逐一紅;
  *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server、TypeScript 型別檢查),不開瀏覽器、不讀時間。
@@ -293,6 +295,23 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
     assert.deepEqual(bad.map((h) => `${h.file}:${h.line} ${h.expr}`), [], '這些位置用 != null / === undefined 判 ReactNode,沒排掉 false:改用 lib/slot-content.ts hasSlotContent,或(不是畫不畫位置的判斷)列進 ALLOW 寫理由')
     const stale = staleAllow(hits)
     assert.deepEqual(stale.map((a) => `${a.file} ${a.expr}`), [], 'ALLOW 表有過期的格(原始碼已找不到那一句)')
+  })
+
+  test('(C) ref 合流:清理函式只在 consumer 有回傳時才回傳,收回時各得其所', async () => {
+    const { composeRefs } = await import('../../packages/design-system/src/lib/compose-refs.ts')
+    const el = { tag: 'header' }
+    const seen = []
+    const own = { current: null }
+    const cleanup = composeRefs(own, (node) => { seen.push(['consumer', node]); return () => seen.push(['清理']) }, undefined)(el)
+    assert.equal(own.current, el)
+    assert.equal(typeof cleanup, 'function', 'consumer 回傳了清理函式,合流後卻沒交回給 React')
+    cleanup()
+    assert.equal(own.current, null, 'DS 自己那份 ref 沒有收回')
+    assert.deepEqual(seen, [['consumer', el], ['清理']], '有清理函式時不得再給 consumer null')
+    const plain = composeRefs(own, (node) => { seen.push(['沒有清理', node]) })
+    assert.equal(plain(el), undefined, '沒有人回傳清理函式就不得回傳(React 18 會警告)')
+    plain(null)
+    assert.deepEqual(seen.slice(2), [['沒有清理', el], ['沒有清理', null]])
   })
 
   test('(B) 對照組:多塞一行沒排掉 false 的 badge 判斷必紅', () => {

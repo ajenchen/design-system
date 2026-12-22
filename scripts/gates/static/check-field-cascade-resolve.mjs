@@ -41,12 +41,12 @@
 //         有 'view' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b;2026-12-10 前正規式還寫舊名 'display');
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
-//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
+//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput / Checkbox / Switch 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
 //         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02);
 //         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
 //         kind="region" 的 FieldSurfaceSizeProvider 裡掛 useResolvedFieldSize 的探針 —— 沒寫 = sm、排在控件 fallback 之前、prop / Field 明寫優先、
 //         表格格子最近一層勝、FieldSurfaceSizeBoundary 擋得住 region 但放行 cell);各浮層內容根真的掛了邊界(BOUNDARY_SITES:
-//         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 2 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>);
+//         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 1 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>);
 //         2026-12-20 標頭區域(REGION_SIZE_TABLE 的 header: 9 格,真的 ChromeHeader 三種排法與 SurfaceHeader 標題欄 / 動作位 / 分頁列裡的探針:
 //         沒寫 = sm、明寫 md 優先、從標頭打開的浮層不繼承)與給區域的地方都在(REGION_SITES:Popover 2 / HoverCard 1 / ChromeHeader 3 / SurfaceHeader 3;
 //         HoverCard 內容根 2026-12-20 起是區域,用 Portal 靜態渲染量不到,像素由 overlay-density-follows-trigger-invariant.mjs 的自組人員卡兩種量)
@@ -55,6 +55,7 @@
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
 //       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm;
 //       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx;
+//       Checkbox 改回「readOnly || 解析結果」(BL-413 前)→ 指名 Checkbox:fieldDisabledReadOnly;
 //       HeaderSizeRegion 只回 children → 指名 header:surfaceProbe;HoverCard 內容根不給區域 → 指名 HoverCard/hover-card.tsx
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
@@ -154,6 +155,12 @@ for (const control of ['Input', 'Textarea', 'NumberInput', 'LinkInput']) {
   MODE_TABLE[`${control}:fieldDefaultReadOnly`] = 'readonly'
   MODE_TABLE[`${control}:fieldEditReadOnly`] = 'readonly'
 }
+// 布林控件(BL-413):沒有 data-field-mode 的時候由按鈕自己的 disabled / aria-readonly 讀出;修前「readOnly || 解析結果」讓下面後兩格恆唯讀
+for (const control of ['Checkbox', 'Switch']) {
+  MODE_TABLE[`${control}:fieldDefaultReadOnly`] = 'readonly'
+  MODE_TABLE[`${control}:fieldDisabledReadOnly`] = 'disabled'
+  MODE_TABLE[`${control}:fieldReadOnlyExplicitEdit`] = 'edit'
+}
 /** 唯讀時保留原生 readonly(可選取 / 複製;field-controls.spec.md「null / undefined 值」readonly native input 兩派統一)的控件 */
 const NATIVE_READONLY_CONTROLS = new Set(['Input', 'Textarea'])
 
@@ -205,7 +212,7 @@ export const BOUNDARY_SITES = {
   'Popover/popover.tsx': 2,            // PopoverContent + PopoverSurface(Coachmark)
   'Dialog/dialog.tsx': 1,
   'Sheet/sheet.tsx': 1,
-  'DropdownMenu/dropdown-menu.tsx': 2, // Content + SubContent
+  'DropdownMenu/dropdown-menu-rows.tsx': 1, // MenuBody:Content 與 SubContent 共用的內容根
   'FileViewer/file-viewer.tsx': 1,
 }
 
@@ -286,6 +293,8 @@ import { NumberInput } from '@/design-system/components/NumberInput/number-input
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Slider } from '@/design-system/components/Slider/slider'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
 
 function ModeProbe(props: { mode?: 'edit' | 'view' | 'readonly' | 'disabled'; disabled?: boolean; readOnly?: boolean }) {
   return <span data-field-slot="control"><span data-field-mode={useResolvedFieldMode(props)} /></span>
@@ -362,11 +371,21 @@ for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefaultReadOnly'] = field({}, C({ readOnly: true }))
   cases[name + ':fieldEditReadOnly'] = field({ mode: 'edit' }, C({ readOnly: true }))
 }
+for (const [name, C] of Object.entries({ Checkbox, Switch })) {
+  cases[name + ':fieldDefaultReadOnly'] = field({}, <C checked readOnly />)
+  cases[name + ':fieldDisabledReadOnly'] = field({ disabled: true }, <C checked readOnly />)
+  cases[name + ':fieldReadOnlyExplicitEdit'] = field({}, <C checked readOnly mode="edit" />)
+}
+// 布林控件的按鈕自己說的狀態
+const toggleMode = (html: string) => {
+  const tag = html.match(/<button[^>]*role="(?:checkbox|switch)"[^>]*>/)?.[0]
+  return !tag ? null : /\\sdisabled=""/.test(tag) ? 'disabled' : /aria-readonly="true"/.test(tag) ? 'readonly' : 'edit'
+}
 const out: Record<string, { mode: string | null; nativeReadonly: boolean; size?: string | null }> = {}
 for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
-  const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? null)
+  const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? toggleMode(html))
   out[key] = { mode, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
 for (const [key, el] of Object.entries(sizeCases)) {

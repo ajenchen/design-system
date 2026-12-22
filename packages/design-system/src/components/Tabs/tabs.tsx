@@ -31,6 +31,7 @@ import {
   type TabsOverflowMenuRenderProps,
 } from './tabs-trailing'
 import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
@@ -761,15 +762,10 @@ const TabsTriggerBase = React.forwardRef<
   const triggerElRef = React.useRef<HTMLButtonElement | null>(null)
   // 拖曳排序開著時,分頁本身就是被拖的那一項(dnd-kit 的節點 = 這個 trigger)
   const setSortableNodeRef = sortable?.setNodeRef
-  const setTriggerRef = React.useCallback(
-    (el: HTMLButtonElement | null) => {
+  const setTriggerRef = useComposedRefs<HTMLButtonElement>(React.useCallback((el: HTMLButtonElement | null) => {
       triggerElRef.current = el
       setSortableNodeRef?.(el)
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = el
-    },
-    [ref, setSortableNodeRef],
-  )
+    }, [setSortableNodeRef]), ref)
   // 拖曳中分頁以 transform 移動(ResizeObserver / scroll 都量不到)→ 位移一變就重算 inlineAction 位置,action 跟著分頁走
   const sortableTransform = sortable?.style.transform
   const [actionPos, setActionPos] = React.useState<{ left: number; top: number; height: number } | null>(null)

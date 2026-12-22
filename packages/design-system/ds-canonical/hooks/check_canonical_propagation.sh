@@ -28,6 +28,10 @@
 # @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。」 sha:bf5d58ccf74c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
 
 set -uo pipefail
 
@@ -106,6 +110,7 @@ NEW_CONTENT=$(jq -r '
 ' <<<"$INPUT" 2>/dev/null || echo "")
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 # 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
 # 下一行 = E.1(*.principles.stories.tsx)/ E.2(*.ts / *.tsx)/ E.3(*.spec.md)三段範圍的聯集,不改行為

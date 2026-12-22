@@ -558,7 +558,7 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
     { file: 'packages/design-system/src/components/ProgressBar/progress-bar.tsx', base: 'transition-all',
       why: '進度條填色寬度不在 2026-12-01 Q1 選項甲的清單裡,沒有判、維持現狀(BL-164 協調者 2026-12-11 判乙:畫面不變、只補閘的盲點)',
       basis: { file: MOTION_SPEC, quote: '進度條填色寬度(`ProgressBar` 的 `transition-all duration-300`)這一題沒有判,維持現狀' } },
-    { file: 'packages/design-system/src/components/Switch/switch.tsx', base: 'transition-all',
+    { file: 'packages/design-system/src/components/Switch/switch-track.tsx', base: 'transition-all',
       why: '開關的圓寬高是尺寸檔位的固定值(style 的 spec.thumb),切換時只有 translate 位移;transition-all 帶到寬高只是寫法寬,不是尺寸變化',
       basis: { file: MOTION_SPEC, quote: '開關的圓(`Switch` 圓的 `transition-all duration-150`)寬高是尺寸檔位的固定值,切換時只有位移,不是尺寸變化' } },
     ...SELFTEST_EXEMPT,

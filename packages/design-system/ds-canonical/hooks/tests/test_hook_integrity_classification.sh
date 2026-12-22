@@ -265,6 +265,69 @@ ESCAPE_PAYLOAD=$(jq -nc \
 expect_integrity 'escape-marker unavailable repository scan root → 70' "$ESCAPE_PAYLOAD" \
   env GOVERNANCE_PROJECT_DIR="$NO_APPS_PROJECT" bash "$HOOK_DIR/check_escape_marker_abuse.sh"
 
+# ── 豁免標記只認註解記號後面緊接的那一個(BL-289)────────────────────────────────
+# 一張判定表給放行端(governance_real_markers)與計數端(_micro_geometry.sh countable_markers)各跑一次,兩面都要對;
+# scripts/governance-check.mjs 的豁免清單用的正規式必須與放行端逐字相同。1 = 算標記,0 = 只是提到。
+REAL_MARKER_CASES=$(cat <<'CASES'
+1|// @x-ok: 理由
+1|  {/* @x-ok: 理由 */}
+1|/* @x-allow: 理由 */
+1| * @x-skip: 理由
+1|@x-ok: 區塊註解續行
+1|<!-- @x-allow: 理由 -->
+1|foo() // @x-ok: 理由
+1|foo()// @x-ok: 理由
+1|}// @x-ok: 理由
+1|const a = 12// @x-ok: 理由
+1|const s = 'it\'s'; // @x-ok: 理由
+1|<p>Don't</p> {/* @x-ok: 理由 */}
+1|`; // @x-ok: 理由
+1|{/* @anatomy-exempt-next  @x-ok: 理由 */}
+1|const u = 'https://a.b/c' // @x-ok: 理由
+1|<A a="b" /> {/* @x-ok: it's "fine" */}
+1|# @x-allow: 理由
+0|// 這裡不標 @x-ok: 理由
+0|const m = '加上 // @x-ok: 理由'
+0|const m = "@x-ok: 理由"
+0|const m = `// @x-ok: 理由`
+0|const re = /@x-ok:/
+0|<p>寫 @x-ok: 理由 就放行</p>
+0| * 請在該行加 `@x-ok: 理由`
+0|說明:`<!-- @x-ok: 理由 -->` 這樣寫
+1|<B /> {/* @x-ok: 甲 */} <C /> {/* @x-ok: 乙 */}
+CASES
+)
+marker_table() { # <名稱> <判定函式:印出還算標記的 @x-* 個數,全部都算才回 0>
+  local name="$1" judge="$2" wrong='' line want text
+  while IFS= read -r line; do
+    want=${line%%|*}; text=${line#*|}
+    if "$judge" "$text"; then [ "$want" = 1 ] || wrong="$wrong
+    不該算:$text"
+    else [ "$want" = 0 ] || wrong="$wrong
+    該算:$text"; fi
+  done <<< "$REAL_MARKER_CASES"
+  if [ -z "$wrong" ]; then printf '  PASS  %s\n' "$name"; PASS=$((PASS + 1))
+  else printf '  FAIL  %s%s\n' "$name" "$wrong"; FAIL=$((FAIL + 1)); fi
+}
+marker_count() { grep -oE '@x-(ok|allow|skip)' <<< "$1" | wc -l; }
+release_side() { [ "$(marker_count "$(source "$HOOK_DIR/lib/_hook_integrity.sh"; governance_real_markers "$1")")" -eq "$(marker_count "$1")" ]; }
+# 計數端認的家族是 `-allow`,把表裡的三種字尾都換成它再數
+count_side() {
+  local text; text=$(sed -E 's/@x-(ok|allow|skip)/@x-allow/g' <<< "$1")
+  [ "$(source "$HOOK_DIR/lib/_provider_paths.sh"; source "$HOOK_DIR/lib/_hook_integrity.sh"; source "$HOOK_DIR/lib/_micro_geometry.sh"
+       governance_countable_escape_markers "$text" | grep -c '^@x-allow$')" -eq "$(marker_count "$text")" ]
+}
+# 對照:原本的放行寫法(整行找得到就算)一定有列會錯 —— 表分得出好壞
+old_side() { [ "$(marker_count "$1")" -gt 0 ]; }
+marker_table '放行端:只認註解記號後面的標記' release_side
+marker_table '計數端:同一張表、同一個答案' count_side
+if marker_table '對照' old_side | grep -q FAIL; then printf '  PASS  對照:整行找字的舊寫法過不了這張表\n'; PASS=$((PASS + 1))
+else printf '  FAIL  對照:整行找字的舊寫法也全過,這張表分不出好壞\n'; FAIL=$((FAIL + 1)); fi
+SHELL_MARKER_RE=$(sed -n "s/^GOVERNANCE_REAL_MARKER_RE='\(.*\)'\$/\1/p" "$HOOK_DIR/lib/_hook_integrity.sh")
+if [ -n "$SHELL_MARKER_RE" ] && grep -qF "const REAL_MARKER = new RegExp(String.raw\`${SHELL_MARKER_RE}\`, 'y')" "$REPO_ROOT/scripts/governance-check.mjs"; then
+  printf '  PASS  governance-check 的豁免清單用同一條正規式\n'; PASS=$((PASS + 1))
+else printf '  FAIL  governance-check 的 REAL_MARKER 與 _hook_integrity.sh GOVERNANCE_REAL_MARKER_RE 不同字\n'; FAIL=$((FAIL + 1)); fi
+
 echo
 printf 'Results: %s PASS, %s FAIL\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

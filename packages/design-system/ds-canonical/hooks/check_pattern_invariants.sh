@@ -147,6 +147,7 @@ NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
 ' 2>/dev/null) || governance_hook_integrity_fail 'pattern edit payload extraction failed'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 
