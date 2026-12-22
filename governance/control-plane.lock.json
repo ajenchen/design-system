@@ -10,7 +10,7 @@
   "contractDigest": "sha256:91a0c87bddab2f5d8d7e5fdaeb505a2d666c4e1a3178f1fb74d2d98c83154016",
   "files": [
     {
-      "hash": "sha256:fdf4bd01995277e0ff09159a9d079f88c8839785d3b3245ae7491515090e4738",
+      "hash": "sha256:4ce49cf82401648baa602b8763ed45d6d0cb599307e0f72aafbe8203c926d2b7",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57961,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1148e5e31ef9f59f83595b4bfad765b08db004ab50edb53cf4c180cf9f27eda8",
+      "hash": "sha256:b58acbe6b054b3489560222ba526c6063996a7d41f502354eee0f106d69d5d53",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 140607,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:4d8eeb45a88e739eda067d0bc1e9e636b673999355a52a881ff2b8a0ed27ae88",
+  "inputDigest": "sha256:a9082b11c6b423b92e40e5851f5bc81c937a2e1a785eca9a6f4d6bebc7177ec6",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -144,10 +144,10 @@
           "targetDigest": "sha256:f2ff883ea568afb100f4b7cd6f7bd00e5f0d977260132df34ee768012c111efe"
         },
         {
-          "expectedTargetDigest": "sha256:b7880e38e4acb4d1ed22d6bac6a69dbe4c6a6bf70dba99a543001e795f0b6125",
+          "expectedTargetDigest": "sha256:89bdfd0ebf333ba5efce1acfbae547062501aec25122ab4aa87af72007853198",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:f0df9d45d2fedc317632cc30d00fd399aed70d212a923150c609fedb14d33e53",
-          "targetDigest": "sha256:b7880e38e4acb4d1ed22d6bac6a69dbe4c6a6bf70dba99a543001e795f0b6125"
+          "sourceDigest": "sha256:6ccb3911ceff6c0c9de595ee22ebc1c37ad1fe5509c664245005a61ef11a6e40",
+          "targetDigest": "sha256:89bdfd0ebf333ba5efce1acfbae547062501aec25122ab4aa87af72007853198"
         },
         {
           "expectedTargetDigest": "sha256:8aece2aeda23375255e30f461b12d7200a8ea3a838e0f1ba4668ed8c91961add",
@@ -192,10 +192,10 @@
           "targetDigest": "sha256:a4989f15e3af343e53504095085591563b2a9fc4c008b8a1ca0096eebc0f2055"
         },
         {
-          "expectedTargetDigest": "sha256:0f5f1dbdf64d2b69bb16193a4249918dc3814d76b46353c7ac0cf10c118e6198",
+          "expectedTargetDigest": "sha256:8caeb2be7d084e22f465ab5a4cfe40097d212ca2ab6e8bcd80fea32a6ec052fd",
           "name": "product-story-film",
-          "sourceDigest": "sha256:3ee278bd8916aba13e6e0554a0fe00a682bb5f31ee541ad10edffe0ed436a23b",
-          "targetDigest": "sha256:0f5f1dbdf64d2b69bb16193a4249918dc3814d76b46353c7ac0cf10c118e6198"
+          "sourceDigest": "sha256:2cc5e0050c96c6c59a8b5f26b375875b94ce0b4b28a6f069c95afd29f23332fe",
+          "targetDigest": "sha256:8caeb2be7d084e22f465ab5a4cfe40097d212ca2ab6e8bcd80fea32a6ec052fd"
         },
         {
           "expectedTargetDigest": "sha256:a1f0b1ca8382a2ec288d9a89a68341dfc0a5d7d3fd207bc5b196a5d9f5d70be6",
@@ -399,10 +399,10 @@
           "targetDigest": "sha256:5e7478917db82f20e760fbda65684f75cd2856039245312fa66bc8afa2345e59"
         },
         {
-          "expectedTargetDigest": "sha256:311899175ecd01853b3d997ce8b041d9f796fc06c02954ddc1768cb05d96a1a2",
+          "expectedTargetDigest": "sha256:20fbca0c3f7da92fb2c1bfad9cc808d4f8b190db4f1ce0cfea3755c52a886a94",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:f0df9d45d2fedc317632cc30d00fd399aed70d212a923150c609fedb14d33e53",
-          "targetDigest": "sha256:311899175ecd01853b3d997ce8b041d9f796fc06c02954ddc1768cb05d96a1a2"
+          "sourceDigest": "sha256:6ccb3911ceff6c0c9de595ee22ebc1c37ad1fe5509c664245005a61ef11a6e40",
+          "targetDigest": "sha256:20fbca0c3f7da92fb2c1bfad9cc808d4f8b190db4f1ce0cfea3755c52a886a94"
         },
         {
           "expectedTargetDigest": "sha256:4d262756e619e9185629f771f484de61498ee99cf76a954c7b2ae12f6563b694",
@@ -447,10 +447,10 @@
           "targetDigest": "sha256:5ee90ca7844906630985f34de18ceffe100ed7ba64ee30fd6d189d1814556b82"
         },
         {
-          "expectedTargetDigest": "sha256:c35cc0f1b9413e2f6e666cc72f72d03eeb288ea4e80aac0624000c5fc9a3086e",
+          "expectedTargetDigest": "sha256:96bda7f141e0941272c00f19b7e402bd2710d8a398476062092dfe233e3b85c1",
           "name": "product-story-film",
-          "sourceDigest": "sha256:3ee278bd8916aba13e6e0554a0fe00a682bb5f31ee541ad10edffe0ed436a23b",
-          "targetDigest": "sha256:c35cc0f1b9413e2f6e666cc72f72d03eeb288ea4e80aac0624000c5fc9a3086e"
+          "sourceDigest": "sha256:2cc5e0050c96c6c59a8b5f26b375875b94ce0b4b28a6f069c95afd29f23332fe",
+          "targetDigest": "sha256:96bda7f141e0941272c00f19b7e402bd2710d8a398476062092dfe233e3b85c1"
         },
         {
           "expectedTargetDigest": "sha256:ab67be11d7f7f36903cea6846d63eaf7b2efe023cb684a8945d4f948c012793e",
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:957a3e2d44b85aaf3b475e59e8611ca5fb2d7932a1e9af1524110a69afd43a2f",
+  "snapshotDigest": "sha256:41ca41d21a1f3d9a1cae5f10d9cbb4effd37d28acd592dc5bc049b921f7905db",
   "sources": [
     {
       "hash": "sha256:4102bee2fe33d235d20c3d3b8ad5144c580a90080031d93a0fc92127b32f0aac",
@@ -718,7 +718,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 235,
-      "hash": "sha256:2742a90b7e0a368d40bddcaacf27134bee1d8e021127ee31be719b11892d1269",
+      "hash": "sha256:635c8b58a2bb9441aba32a644d04d20bab8cc003ed72c91d5a7ac5face002f73",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -729,7 +729,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:c7e398d15b43c95162e3ad2276cb6dfde548c6f66d5d4136142b3a0735a716e7",
+      "hash": "sha256:0fe2498e105624cc82a552593937138fef757ce6a975ed3085dd64547b70a612",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -740,7 +740,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:09e6be41a09ce9820dccf47c433996600df03f091e7a53c8efa6a626920e41c3",
+      "hash": "sha256:47f0983e597fa85eaaa9d638965238b0979555a777d27a961b2f3a56d3221c8d",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -762,7 +762,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 162,
-      "hash": "sha256:a62d6a7dc26cd4db18fc33b9664bf65f03e60c57b819717d036459d823cbfdcb",
+      "hash": "sha256:5a5552a546169444bc10554925505792006b8cf540bd8dba4226b60f49ffe92a",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2201,7 +2201,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 246,
-      "hash": "sha256:a1200c9838d844a67b9512ba4bf55407df1da1c3f55d440055c3a2db679ea0d8",
+      "hash": "sha256:b3c22559781b6084a1ef1d2512a74914ec4d58e453163d30decd83c11ac6c0e2",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3219,7 +3219,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 3,
-      "hash": "sha256:62fb2134c963c90c092d23479d043bfa16a8bf29203be138b43b6972ff95ad6a",
+      "hash": "sha256:60687ee4256209ffc58339137c24f6adb2c80f1924de81984c38cb1bb2a760ad",
       "id": "provider-neutral-benchmark-policy",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3252,7 +3252,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:8f711aaec7ead5175a451036b11002369d808af40ce90906137a2e4fd58ad6a3",
+      "hash": "sha256:a39dfb0a46c48f8fc9513626035fd70158a82c8ee4037f1f23429aabb14cb324",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3566,7 +3566,7 @@
         "scripts/generated/"
       ],
       "files": 1009,
-      "hash": "sha256:bbdd286e61f1ebb7a4bef96fc3b3a30cfca6c32ff2f040848a0bd6e17d46f6ed",
+      "hash": "sha256:83dc326148bc5a5b00d5daa4452daa1016a597c616cc2c8f31b36c9451edbc6b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

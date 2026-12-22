@@ -345,7 +345,7 @@ export const Accessibility: Story = {
     <table className="w-full text-body">
       <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
       <tbody>
-        <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>並排時不移動焦點，Esc 不會收起面板。浮層開啟時焦點移入，有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
+        <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>開啟時焦點移入輸入框，並排與浮層相同；頁面載入時就開著的不會搶焦點。並排時 Esc 不會收起面板。浮層有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
         <tr><Td>調寬把手</Td><Td>role=separator，aria-controls</Td><Td>← / → 每次 16 px，Home 調到最窄，End 調到最寬。</Td></tr>
         <tr><Td>AgentPanelHeader</Td><Td>aria-haspopup=dialog，aria-expanded</Td><Td>Enter 或空白鍵開啟歷史。↑ / ↓ 選對話，游標在字尾時按 → 進入改名或刪除，← 返回。這兩個操作不在 Tab 順序內。</Td></tr>
         <tr><Td>AgentConversation</Td><Td>role=log，aria-live=polite</Td><Td>—</Td></tr>

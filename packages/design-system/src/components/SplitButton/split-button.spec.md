@@ -224,3 +224,9 @@ ref 指向整組的外層 `div`。外層 `className` 給整組(例:放進標題�
 - `../Button/button.spec.md` —— 兩半的 Pill Layout、variant、尺寸、「下拉箭頭的尺寸」、「iconOnly 的邊界」(BL-043 甲)
 - `../DropdownMenu/dropdown-menu.spec.md` —— 選單的擺放、最小寬、鍵盤
 - `../../patterns/action-bar/action-bar.spec.md` —— 放進操作列 / 工具列時的排序、分隔線、收合
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `button.spec.md`

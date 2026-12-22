@@ -213,7 +213,7 @@ const MUTANTS = [
   { id: 'agent-row-no-skip', what: 'AgentPanel 歷史列選取不略過落在改名 / 刪除上的點擊', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
     apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
   { id: 'sortable-end-no-skip', what: 'SortableList 可點的列不略過落在列尾後綴上的點擊', file: 'components/SortableList/sortable-list.tsx', expectRed: ['S-sortable-end', 'S-sortable-hover'],
-    apply: (src) => replaceOnce(src, /, \[data-item-slot="row-end"\]'/, "'") },
+    apply: (src) => replaceOnce(src, /, button, a\[href\], input, textarea, select, label, [^']*'/, "'") },
   { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
     // 只有延到 click 才判點外的 Radix + React 19 分得出來:popover 1.1.15 在按下那一刻就判完、React 18 上 1.3.2 也不丟那一下,同一個突變一列都不紅;
     // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測);

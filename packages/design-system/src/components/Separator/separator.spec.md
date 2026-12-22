@@ -31,7 +31,7 @@ Separator 是語意分隔元件，用於標示內容群組之間的邊界。
 Consumer 在 JSX 裡明確放置分隔線的場景：
 - `<SidebarSeparator />` 在 sidebar 群組間（消費 DS Separator）
 - `<DropdownMenuSeparator />` 在操作選單項目間（Radix Menu 自有 separator primitive，非 DS Separator）
-- `<ButtonDivider />` 在按鈕群組內（raw div + `role="separator"`，非 DS Separator）
+- `<ButtonDivider />` 在按鈕群組內（raw div，預設裝飾 `role="none"`，非 DS Separator）
 - 同一列內容資訊之間的 vertical `<Separator>`(例:文件頁首「作者與更新時間 | 頁數 | 檔案大小」,範例「垂直」),維持預設 decorative;旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`(見「邊界案例」)(BL-628)
 
 為什麼：Consumer 控制的分隔點由放置者宣告語意——DS Separator 預設 decorative（`role="none"`，SR 靜默），真實切分內容區段時 `decorative={false}` 才輸出 `role="separator"`（詳「A11y 預設」段）。
@@ -58,9 +58,9 @@ Consumer 在 JSX 裡明確放置分隔線的場景：
 
 視覺裝飾性邊框，不分隔內容：
 - Input / Checkbox / Radio 外框
-- Card / Dialog / Sheet 容器邊線
-- DataTable 格線
-- Tabs 底線基準
+- Card / Dialog 容器邊線
+
+長在元件上但用 `border-divider` 的:DataTable 格線、Tabs 底線、Sheet 貼著頁面那一側的線。
 
 ## Token 規則
 
@@ -101,8 +101,8 @@ Separator 是**視覺分隔 primitive**(一條 1px 線),結構極薄:
 Separator 是**純視覺 divider**,預設 ARIA 行為(對齊 Radix Separator primitive):
 
 - **預設 `role="none"`(decorative)**:純視覺分隔,SR 不朗讀(避免「separator」/「horizontal rule」雜訊干擾 list 朗讀)
-- **語意分隔場景(`decorative=false`)**:當 Separator 真實切分內容區段(`<nav>` 內分 navigation group / Menu 分群),Radix 自動 render `<div role="separator">`,SR 讀「separator」幫助理解結構。`aria-orientation` 僅在 `orientation="vertical"` 時輸出(`aria-orientation="vertical"`);`horizontal`(WAI-ARIA separator 預設方向)時 Radix 刻意省略冗餘屬性,故 DOM 不出現 `aria-orientation="horizontal"`
-- **判斷**:同 list 內 item 之間的視覺隔線 = decorative(預設);跨 region 的結構分隔(sidebar group / menu group)= semantic(`decorative={false}`)
+- **語意分隔場景(`decorative=false`)**:當 Separator 真實切分內容區段(沒有標題、只靠線分開的兩區),Radix 自動 render `<div role="separator">`,SR 讀「separator」幫助理解結構。`aria-orientation` 僅在 `orientation="vertical"` 時輸出(`aria-orientation="vertical"`);`horizontal`(WAI-ARIA separator 預設方向)時 Radix 刻意省略冗餘屬性,故 DOM 不出現 `aria-orientation="horizontal"`
+- **判斷**:同 list 內 item 之間的視覺隔線 = decorative(預設);沒有標題、只靠線分開的兩區 = semantic(`decorative={false}`)
 - **不取得 focus**:Separator 永遠 non-interactive,無鍵盤行為
 - **驗證**:Storybook a11y addon panel 0 critical violation;對齊 [Radix Separator a11y](https://www.radix-ui.com/primitives/docs/components/separator#accessibility)
 
@@ -110,7 +110,7 @@ Separator 是**純視覺 divider**,預設 ARIA 行為(對齊 Radix Separator pri
 
 - `../../tokens/color/color.spec.md` — `--divider` / `--border` token 定義（「邊框 / 分隔」節）
 - `../Button/button-group.tsx` — ButtonDivider 實作
-- `../Sidebar/sidebar.tsx` — SidebarSeparator（Radix Separator 消費者）
+- `../Sidebar/sidebar.tsx` — SidebarSeparator（DS Separator 消費者）
 - `../DropdownMenu/dropdown-menu.tsx` — DropdownMenuSeparator（Radix Menu Separator）
 - `../Menu/menu-item.tsx` — MenuGroup 自動分隔 CSS pattern（`[&+&]:border-t`）
 - `../Sidebar/sidebar.tsx` — SidebarGroup 自動分隔 pseudo-element pattern

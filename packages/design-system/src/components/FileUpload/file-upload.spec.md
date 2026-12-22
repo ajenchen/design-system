@@ -83,17 +83,30 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 | `dropzone`(預設)| 大型 dashed 拖放區(上述 4 狀態)| 「拖放有價值」+ 主要上傳區 | ✓ drag + click |
 | `button` | 緊湊 `<Button variant="tertiary" startIcon={Upload}>` | form 內單欄、空間省、與其他 field 並列 | click-only |
 
-**兩 variant 共用** `onUpload` / `onReject` / `accept` / `maxSize` / `files` 清單渲染;**都可放進 `<Field>` control slot**。對齊 Ant `Upload`(button list)vs `Upload.Dragger`(dropzone)(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/index.en-US.md#L29、#L68)。M21 prop-variant test 過(同上傳行為、不同觸發外觀、value 結構同 `File[]`)。
+**兩 variant 共用** `onUpload` / `onReject` / `accept` / `maxSize` / `files` 清單渲染;**都可放進 `<Field>` control slot**。對齊 Ant `Upload`(button list)vs `Upload.Dragger`(dropzone)(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/index.en-US.md#L29、#L68)。**沒開 `multiple` 時再選一次 = 新檔換掉舊檔**,拖放區 / 按鈕照樣留著(元件只回呼 `onUpload`,換掉由使用端在回呼裡做)。M21 prop-variant test 過(同上傳行為、不同觸發外觀、value 結構同 `File[]`)。
 
 **vs 直接用 `<Button>`**:Button 只有觸發外觀、無上傳邏輯(hidden input / accept / maxSize / onReject);任何檔案上傳一律 FileUpload,空間緊湊才選 `variant="button"`。
 
 > **FileUpload 常出現在 form**(`*試算表檔案` 欄位等)—— `variant` 只決定「觸發外觀大小」,**非「form vs 非 form」**;兩者都常在 form 裡。
 
+## 放進 Field
+
+放進 `<Field>` 就跟著它,不用另外傳(解析順序 `../Field/field-controls.spec.md`「Field context cascade」):
+
+| Field | FileUpload |
+|---|---|
+| 停用 | 同自己的 `disabled`;自己寫了 `disabled` 時以自己的為準 |
+| 唯讀 / 純顯示 | 只留檔案清單:不畫拖放區或按鈕、沒有移除鈕,`fileActions`(下載、預覽)照舊;沒有檔案顯示「-」(`../Field/field-controls.spec.md`「null / undefined 值」)【AI 推導 2026-12-22】 |
+| 出錯 | 拖放區邊框 `border-error`(滑過 / 拖進來 `border-error-hover`);`variant="button"` 的按鈕不變色,靠 `<FieldError>` |
+| 名稱與說明 | 觸發外觀帶 Field 的 `id`;讀屏名稱 = 欄位標籤 + 觸發外觀自己的字(拖放區自己給了 `id` / `aria-label` 就以它為準);說明接 `<FieldDescription>`,出錯時加 `aria-invalid`、再接錯誤訊息。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性 |
+
 ## dropzone children 插槽 vs 預設結構
 
 **預設**:直接渲染 `<Empty icon={Upload} title description />`——**重用 Empty 元件擁有的「icon + title + description 垂直居中」SSOT**(`../Empty/empty.spec.md`)。FileUpload 自己不重畫這套 layout,避免字體 / gap / icon 尺寸未來雙邊漂移。
 
-**覆寫**:`variant="dropzone"` 傳 children 時整個替換(不渲染 Empty)。`variant="button"` 固定渲染以 `buttonLabel` 命名的原生 DS Button，忽略 `children`、`title`、`description`。dropzone 典型客製場景:
+**只換文字**(例:加檔案大小提示)→ 傳 `title` / `description`,原本的結構與拖曳狀態都保留。
+
+**覆寫**(要換結構時):`variant="dropzone"` 傳 children 時整個替換(不渲染 Empty)。`variant="button"` 固定渲染以 `buttonLabel` 命名的原生 DS Button，忽略 `children`、`title`、`description`。dropzone 典型客製場景:
 - 加檔案大小提示(「最大 10 MB」)
 - 加範例圖(「拖拉一張 JPG 進來」)
 - 加機構 branding(CompanyLogo + 客製文案)
@@ -115,7 +128,7 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 - `onRemove(id)`: 清單移除 callback;有值 → 每項右側顯示 X 移除鈕(ARIA label 由 `removeAriaLabel` 模板客製,預設「移除 {name}」),無 → view-only
 - `fileActions(file)`: 清單每一列的產品動作(預覽 / 下載 / 複製連結…),排在移除鈕前面;回傳 `null` = 這一列沒有。見「檔案列的產品動作」段
 - `openRef`: 產品自己的按鈕打開同一個選檔視窗(`openRef.current?.()`);停用 / 載入中不開。見「從產品自己的按鈕開檔」段
-- 移除焦點:在 callback 前把 focus 交給下一項 remove button；沒有下一項則前一項；清單清空則回 FileUpload owner trigger（dropzone 或 button）。**只在焦點會跟著被移除的東西一起消失時才動**(焦點在那顆 × 上、或在清單裡別的東西上;焦點在清單外 → 不搶),基準是**被點到的那顆 ×**(焦點在列上時照樣接到下一顆)。實作全 DS 一支 `../../lib/collection-removal-focus.ts` `focusAfterCollectionRemoval`(2026-10-01 由本元件、Combobox、AgentPanel 輸入盒三份收成;規則同 `../Combobox/combobox.spec.md`「Tag 操作 › 個別移除」)。禁止 item unmount 後讓 focus 掉到 `body`。移除鈕不在 Tab 路上(見「A11y 預設」檔案清單鍵盤),但仍可由程式聚焦;焦點接力到哪一列,清單的 Tab 停靠點就跟到哪一列(2026-09-25 待辦總帳 B9)。
+- 移除焦點:照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」;本元件的退路 = 上傳鈕或拖放區。移除鈕不在 Tab 路上(見「A11y 預設」檔案清單鍵盤),但仍可由程式聚焦;焦點接力到哪一列,清單的 Tab 停靠點就跟到哪一列(2026-09-25 待辦總帳 B9)。
 - `variant` / `buttonLabel`: 見「兩種觸發外觀」段
 
 ### 從產品自己的按鈕開檔(`openRef`)
@@ -211,7 +224,6 @@ const openRef = React.useRef<(() => void) | null>(null)
 
 - **dropzone**:`role="button"` + `tabIndex=0`(disabled 或 loading 時 `-1`)，Enter / Space 開啟檔案選取浮窗，disabled 時帶 `aria-disabled=true`。
 - **button**:使用原生 DS `<Button>`，鍵盤與 disabled 語意由 button 元素提供；accessible name 來自 `buttonLabel`，不使用 dropzone 的 children/name-from-content 規則。
-- **放在 `<Field>` 裡**:兩種外觀的觸發元件都帶 Field 的 `id`,讀屏名稱 = 欄位標籤 + 觸發元件自己的字(dropzone 自己給了 `aria-label` 就以它為準),接上說明(`aria-describedby`)與 `aria-invalid`;`<Field disabled>` / `<Field mode="disabled">` 時跟著停用,自己寫的 `disabled` 優先(`../Field/field-context.ts` `useResolvedFieldDisabled`)。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性。
 - **產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。
 - `<input type="file">` 以 `className="hidden"`(`display:none`)隱藏，移出無障礙樹且不可聚焦；互動由當前 variant 的可見觸發元件承載。
 - **dropzone accessible name(name-from-content + custom children 例外)**:預設(未傳 children)時 name 來自 wrapper 內 `<Empty>` 的 title + description 文字,非 input 本身。若 consumer 傳入**只有 icon / branding 圖像、無可見文字**的 children，`role="button"` wrapper 會失去 accessible name；此時必須在 `<FileUpload>` root 傳 `aria-label`，或確保 children 含可見文字。

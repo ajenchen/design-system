@@ -102,7 +102,7 @@ export const NotionGallery: Story = {
 
     return (
       <>
-        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:269 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:268 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 w-full max-w-md">
           {notionInlinePics.map((f, i) => (
             <FileItem
@@ -510,5 +510,31 @@ export const PressContentKeepsOpen: Story = {
       await userEvent.pointer([{ keys: '[MouseLeft]', target: text.closest('.h-full') ?? text, coords: outside }])
       await waitFor(() => expect(dialog(), `${file.name}:點內容外的暗色處關閉`).toBeNull())
     }
+  },
+}
+
+// 用鍵盤按到最後一個:箭頭留著、焦點還在它身上,不掉到頁面(file-viewer.spec.md「Prev/Next 檔案切換」);
+// 沒有下載鈕時,打不開的檔案不叫人下載(同檔「Unknown file type」)
+const auditFiles: FileInfo[] = [
+  { id: 'audit-1', url: 'about:blank', name: '盤點紀錄.dat', mimeType: 'application/x-unknown' },
+  { id: 'audit-2', url: 'about:blank', name: '差異明細.dat', mimeType: 'application/x-unknown' },
+]
+export const KeyboardStaysAtLastFile: Story = {
+  name: '鍵盤按到最後一個焦點不掉(回歸鎖)',
+  parameters: { demoFocus: 'keep' },
+  tags: ['test-only'],
+  render: () => <FileViewer files={auditFiles} open onOpenChange={() => {}} readOnly allowDownload={false} />,
+  play: async () => {
+    const viewer = within(await within(document.body).findByRole('dialog'))
+    await expect(viewer.getByText(/無法在瀏覽器中預覽/)).toHaveTextContent('無法在瀏覽器中預覽此檔案類型（application/x-unknown）。')
+    await expect(viewer.queryByText(/請下載/), '沒有下載鈕就不叫人下載').toBeNull()
+    const next = viewer.getByRole('button', { name: '下一個檔案' })
+    next.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(viewer.getByRole('heading', { name: /差異明細/ })).toBeInTheDocument())
+    await expect(viewer.getByRole('button', { name: '下一個檔案' }), '焦點留在按到底的那一顆').toHaveFocus()
+    await expect(document.activeElement).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.tab({ shift: true })
+    await waitFor(() => expect(getComputedStyle(viewer.getByLabelText('下一個檔案').parentElement!).opacity, '焦點離開才收起').toBe('0'))
   },
 }

@@ -68,29 +68,29 @@ Avatar 是視覺身份標識——代表一個人、一個實體（專案、組�
 
 **`onViewMore` 為 hover context 必含**(2026-04-23 canonical):
 hover ProfileCard 是 preview,所有 preview 必提供「看完整資料」的路徑。
+經 `PersonData` 浮出的名片由 `onViewProfile` 傳入(= 名片的 `onViewMore`);沒傳就不畫這顆鈕,不會畫一顆按了沒反應的。
 缺 `onViewMore` 使用者點不到完整 profile → hover 成單向死路。詳 `../ProfileCard/profile-card.spec.md`「View more」canonical；該 action 是從 preview 進入完整資料的必要路徑。
 
-**適用範圍(ALL person avatars,無例外)**:PeoplePicker tag / table cell 頭像 / sidebar user / comment author / avatar 堆疊 / Dialog·Sheet member list / FileItem rich author / Menu·Dropdown assignee·owner / chat·thread·notification 頭像。
+**適用範圍(所有代表別人的頭像;例外見下)**:PeoplePicker tag / table cell 頭像 / comment author / avatar 堆疊 / Dialog·Sheet member list / FileItem rich author / Menu·Dropdown assignee·owner / chat·thread·notification 頭像。
 
 **為何 hover → profile 是 default,不是 opt-in**:人員頭像(或 username)是確認「這是誰」最常見的入口,滑過就看得到人員卡、不必離開當前畫面;改成 consumer 逐處開啟,同一個人會在有的畫面看得到、有的看不到。
 
 **例外(ProfileCard 不適用,但 hoverCard 通用行為仍可用)**:
 - Entity avatar(專案 / 組織 logo / app icon)— 不代表人員,**不自動套 ProfileCard**(ProfileCard 是人專用內容模板:64px 圓形 + presence 狀態 + Chat/通話 動作,實體沒有)。但 `hoverCard` prop 本身是**通用行為**(型別 `React.ReactNode`,avatar.tsx `AvatarProps.hoverCard`),entity / square avatar **仍可配 hoverCard 顯示其他內容**(如實體資訊卡);此時 focus ring 自動跟隨 square 形狀(rounded-md)。未來若需實體資訊卡,做成**平行的內容元件**(對齊 Atlassian `ProfileCard` / `TeamProfileCard` 分離([@atlaskit/profilecard@27.6.0 index.d.ts](https://unpkg.com/@atlaskit/profilecard@27.6.0/dist/types/index.d.ts) 兩者各自 export)+ GitHub `data-hovercard-type` 各 type 獨立內容(github.com 實際 DOM 2026-11-05 讀回:`data-hovercard-type="user"` 指向 `/users/<id>/hovercard`、`"issue"` 指向 `/<repo>/issues/<n>/hovercard`,例 https://github.com/shadcn-ui/ui/pull/1)),**不泛化 ProfileCard**。
+- 自己的帳號入口(側欄底部 / 頁首)— 點了開帳號選單,不掛名片(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」);名片裡的那顆頭像也不再掛一層
 - Bot / automated account avatar(Atlas / Octocat 等)— 本 DS 後續視需求決
 
 **為什麼必 default**:Person avatar 單獨無 context(只有照片 + 首字),user 不知是誰;opt-in 模式會讓一半 consumer 忘記加,DS 品質不可控。**違規檢測(M10 proactive scan)**:`grep '<Avatar.*alt=\{'` 全 src,檢查 person name(非 entity)alt 且沒 `hoverCard` prop 者;目前無專用 hook,靠 grep 掃描。
 
 **Keyboard 可達 canonical(2026-04-22 D4 UX audit 補齊)**:
-當 Avatar 有 `hoverCard` prop,Avatar wrapper **必 keyboard focusable**,讓 keyboard-only user 也能 reach ProfileCard popover。Avatar 元件內部自動套:
+當 Avatar 有 `hoverCard` prop,Avatar wrapper **必 keyboard focusable**,讓 keyboard-only user 也能看到名片(只能看:裡面的按鈕鍵盤到不了,這些動作要另有鍵盤可達的入口,`../HoverCard/hover-card.spec.md`「A11y 預設」)。Avatar 元件內部自動套:
 - `tabIndex=0`(可 Tab 到;focus 時 Radix hover-card 自動開卡)
 - `role="img"` + `aria-label`(取 `alt`)——2026-07-07 CI axe 補修:aria-label 掛在無 role 的 generic `<div>` 是 ARIA 禁用組合(axe `aria-prohibited-attr`,serious);Avatar 語義本質 = 身份圖像,`role="img"` 讓命名合法、子孫自動 presentational、不對 AT 承諾任何互動行為
-- 全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px;元件不寫任何 focus class,wrapper 只依 `shape` 帶 `rounded-full` / `rounded-md` 讓外描邊圓角跟隨形狀)(keyboard focus 視覺 indicator)
+- 全域 `:focus-visible` 外描邊(往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」;元件不寫任何 focus class,wrapper 只依 `shape` 帶 `rounded-full` / `rounded-md` 讓外描邊圓角跟隨形狀)(keyboard focus 視覺 indicator)
 - **不掛 `role="button"` / `aria-haspopup`**(2026-07-06 拆除;登記簿查無這一條 user 原話,來源不明):原本宣告了卻無 Enter/Space 行為、無 `aria-expanded` = 對 AT 的空承諾(D4 finding);對齊 Radix hover-card 官方(刻意零 popup ARIA,定位 sighted-user 輔助)+ GitHub hovercard(trigger 無 popup ARIA:github.com 實際 DOM 2026-11-05 讀回,觸發連結只有 `role="link"` + `data-hovercard-type` / `data-hovercard-url`,無 `aria-haspopup` / `aria-expanded`,例 https://github.com/shadcn-ui/ui/pull/1)
 - 若無 `hoverCard` → 純展示 `<div>` 不 focusable(避免 tabTrap 噪音)
 
 Rationale:Radix `HoverCardTrigger asChild` 不自動加 tabIndex 給 non-focusable child。若 Avatar wrapper 是 `<div>` 沒 tabIndex,keyboard user 無法 reach ProfileCard content,違反 WCAG 2.1.1(Keyboard)。此 canonical 確保 DS-wide「person avatar → ProfileCard」keyboard 可達,且 ARIA 只宣告真的有的行為。
-
-**Status dot a11y(2026-04-22 D4 UX audit 調整)**:Avatar status dot 內部 span 從原 `role="status"` + `aria-label="presence: online"` 改為 `aria-hidden`。Rationale:`role="status"` 是 live region,多 Avatars(member list / mention picker)會造成 SR 洪水噪音;presence 資訊應整合進 parent avatar 的 `aria-label`(Fluent 2 Avatar 同做法:presence badge 併進頭像自己的名稱 —— [useAvatar.tsx#L142-L150](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatar.tsx#L142-L150)「Resolve aria-label and/or aria-labelledby, including the badge」)— consumer 傳 `alt` 時自帶語意(e.g. `alt="Alan Chen (online)"`)。
 
 ### 溢出人員列表（+N）
 
@@ -153,7 +153,7 @@ Avatar 堆疊的「+N」hover 也出 **HoverCard**（不是 Tooltip）——列�
 | 選單 / 名單 / 表單選項的前綴 | `<ItemAvatar>`(自動查 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」;MenuItem / SelectionItem 用 `avatar` prop) |
 | 獨立使用（獨立頁面 hero / profile header 的大 avatar） | `<Avatar size={40} />`（顯式指定 px） |
 
-> **勿混**：上表「page header 40px」指**獨立頁面 hero / profile header** 的大 avatar。**App chrome / global header 內的 avatar（品牌 + 帳號入口）≠ 此處**——走 `../../patterns/header-canonical/header-canonical.spec.md` 4.5 = **24px density-fixed**（chrome header avatar canonical），兩者 scope 不同。
+> **勿混**：上表「獨立使用」那一列指**獨立頁面 hero / profile header** 的大 avatar。**App chrome / global header 內的 avatar（品牌 + 帳號入口）≠ 此處**——走 `../../patterns/header-canonical/header-canonical.spec.md` 4.5 = **24px density-fixed**（chrome header avatar canonical），兩者 scope 不同。
 
 ### 放進一行字裡(2026-12-19,BL-609)
 
@@ -204,7 +204,7 @@ Avatar 包在 disabled Field wrapper context 內時，會經 `useResolvedFieldDi
 
 ## Overlay:Status dot + Count badge(可並存,不同角)
 
-Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 count),**可同時並存** — 兩者是不同角、不同語義的 slot,對齊 `badge.spec.md`「**Avatar 可以疊兩個 badge**(status + count)」canonical;presence 跟著臉看、count 落在掃未讀的位置,兩個訊號各有自己的角。
+Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 count),**可同時並存**(理由見下方「為什麼可並存」)。
 
 > **2026-06-01 修正**:原「擇一不並存」(AR22)決策與 `badge.spec.md`(明文「Avatar 可疊兩個 badge」)+ `avatar.tsx`(兩個 prop 各自獨立 render,從未 type-level 互斥)三方衝突。依兩者語義不同(presence = 此人狀態、count = 此對話未讀量,分屬不同角)+ user 拍板,統一為「**可並存(視覺照舊,code 不變)**」。
 
@@ -215,7 +215,7 @@ Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 c
 | Status dot(presence)| `status="online"/"busy"/"do-not-disturb"/"away"/"offline"` | **Avatar 內部 SVG**(`avatar-presence.tsx` `PresenceDotShape`;非 Badge;五種形狀見「Status 形狀(五態)」;字前面那一格用公開零件 `PresenceDot`,見「PresenceDot(公開零件)」) | **右下角**(circle avatar 圓周 45°) | 此人現在線上狀態 | Fluent 2 Avatar `badge` slot 右下([useAvatarStyles.styles.ts#L181-L186](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatarStyles.styles.ts#L181-L186)) |
 | Count badge(通知)| `badgeCount={N}` | **`<Badge variant="critical">`**(此 anchor 唯一 Badge) | **右上角** | 此對話 / 此使用者有 N 條新事件 | 無一手來源(位置依據是上方「為什麼可並存」) |
 
-**為什麼 status 做 Avatar 內部 SVG 而不是 `<Badge dot>`**:兩者語義完全不同——presence 是「這個人的狀態」,Badge 是「計數 / 通知緊急度」。若用 Badge 承載 presence,color token 會混用(Badge 有 low/medium/high/critical 對應緊急度,presence 有 online/busy/away/offline 對應狀態;強行映射會失真);brand 也無法獨立調 presence 色而不動 Badge 色。(Fluent 2 是另一種切法:presence 用 badge 套件裡專用的 `PresenceBadge`,掛在 Avatar 的 `badge` slot —— [Avatar.types.ts#L1](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L1)、[#L49](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L49);它同樣不拿計數用的 Badge 承載 presence,但元件住在 badge 套件,不是 avatar 自有 primitive。)
+**為什麼 status 做 Avatar 內部 SVG 而不是 `<Badge dot>`**:兩者語義完全不同——presence 是「這個人的狀態」,Badge 是「計數 / 通知緊急度」。若用 Badge 承載 presence,color token 會混用(Badge 有 low/medium/high/critical 對應緊急度,presence 有五種狀態,見「Status 形狀(五態)」;強行映射會失真);brand 也無法獨立調 presence 色而不動 Badge 色。(Fluent 2 是另一種切法:presence 用 badge 套件裡專用的 `PresenceBadge`,掛在 Avatar 的 `badge` slot —— [Avatar.types.ts#L1](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L1)、[#L49](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L49);它同樣不拿計數用的 Badge 承載 presence,但元件住在 badge 套件,不是 avatar 自有 primitive。)
 
 ### Status dot 尺寸與比例
 
@@ -274,7 +274,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 **編輯態人員標籤的移除 ×**(`PeoplePicker` 堆疊模式,`person-display.tsx` AvatarDismissOverlay)也疊在頭像右上,同樣挖空:Avatar `dismissCutout`(`@internal`)在標籤被滑過 / 焦點在標籤內時(與 × 顯示的條件相同)才打開那個洞,平常頭像完整;× 的位置與大小只有一個住所 `AVATAR_DISMISS_OVERLAY_PX`。
 
-**為什麼預設 `critical`(紅)**:計數 on avatar 在世界級 chat app 的慣例就是「待處理未讀」,紅色是約定俗成的 attention 色;需要其他 variant 的少見情境,consumer 自己 compose `<Avatar>` + `<Badge>` top-right 手刻(不開 prop 避免多選擇認知負擔)。
+**為什麼預設 `critical`(紅)**:計數 on avatar 在世界級 chat app 的慣例就是「待處理未讀」,紅色是約定俗成的 attention 色;目前只有紅色:縫要從圓上挖,只有元件內建的計數做得到,自己疊一顆 `<Badge>` 沒有縫,不要這樣做(不開 prop 避免多選擇認知負擔)。
 
 ---
 
@@ -329,12 +329,12 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 ## A11y 預設
 
-- **`alt` 必傳**:即使有 `src`,`alt` 是 image fallback / SR 訊號雙重來源。Person avatar `alt` 應含 name + presence(例 `"Alan Chen (online)"`),entity avatar 用品牌 / 專案名,純裝飾(極罕見)用空字串 `alt=""`(`aria-hidden`)。
-- **無 `alt` 時 fallback**:image 模式自動降級 initials / icon;一律不靜默渲染無 SR 標的元素。
-- **Status dot SR 處理**:status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`(presence 訊號整合進 parent `alt`),避免 `role="status"` live region 在 member list 造成 SR 洪水(詳「Status dot a11y」段)。
+- **`alt` 必傳**:即使有 `src`,`alt` 是 image fallback / SR 訊號雙重來源。Person avatar `alt` 應含名字,有傳 `status` 時加上狀態(例 `"陳怡君(線上)"`,字照「Status 形狀(五態)」表),entity avatar 用品牌 / 專案名,旁邊已經寫出同一個名字、不想重複讀時用空字串 `alt=""`(`aria-hidden`)。
+- **無 `alt` 時 fallback**:image 模式自動降級 initials / icon;**看得到、讀不到** —— 元件不會補名稱,所以必傳。
+- **Status dot SR 處理**:status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`(presence 訊號整合進 parent `alt`),避免 `role="status"` live region 在 member list 造成 SR 洪水(Fluent 2 同做法:presence badge 併進頭像自己的名稱 —— [useAvatar.tsx#L142-L150](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatar.tsx#L142-L150))。
 - **`badgeCount` 語意**:內部消費 `<Badge variant="critical">`,由 Avatar 傳入 `aria-label="N 則未讀"` 提供計數語義(DS 預設文案 = 中文〔UD-U1021-20〕,consumer 經 `badgeAriaLabel` 或 I18nProvider `avatar.badgeAriaLabel`(函式,帶 count)換語言)(Badge 本身只有 `role="status"`,不自產 aria-label);`badgeCount <= 0` 不渲染避免空 announce。
-- **HoverCard 整合**:Avatar 帶 `hoverCard` prop 時自動 `tabIndex=0` + `role="img"` + `aria-label`(取 `alt`;**與 `badgeCount` 並用時 count 併入同一 aria-label** — `role="img"` 使子孫 presentational、內層 Badge 計數語義被壓平,故外層 label = `${alt},${badgeAriaLabel ?? 'N 則未讀'}`(沒給 `alt` 時名字是「查看個人資訊」,I18nProvider `avatar.hoverTriggerLabel` 可換;兩段之間的接字 = I18nProvider `avatar.nameWithBadge(name, badge)`,中文預設「,」不加空白、同 DS 其他讀屏句,BL-087),讓讀屏一次念完「誰 + 幾則未讀」、不必再往子孫找第二個名稱,2026-07-14 補修)+ 全域 `:focus-visible` 外描邊(元件不寫任何 focus class),確保 keyboard user 能 Tab 進入觸發 ProfileCard popover;**不掛 `role="button"` / `aria-haspopup`**(2026-07-06 拆除;role="img" 為 2026-07-07 axe 補修,詳「Keyboard 可達 canonical」段)。
-- **Image alt 語意**:meaningful image(person photo / brand logo)用實質 `alt`;decorative-only(極少)走 `alt=""`,但 Avatar 本質是身份識別,decorative 用法應改用 Icon 元件。
+- **HoverCard 整合**:可聚焦、角色與焦點框見「Keyboard 可達 canonical」。**與 `badgeCount` 並用時 count 併入同一 aria-label** — `role="img"` 使子孫 presentational、內層 Badge 計數語義被壓平,外層 label = `${alt},${badgeAriaLabel ?? 'N 則未讀'}`(沒給 `alt` 時名字是「查看個人資訊」,I18nProvider `avatar.hoverTriggerLabel` 可換;兩段之間的接字 = I18nProvider `avatar.nameWithBadge(name, badge)`,中文預設「,」不加空白、同 DS 其他讀屏句,BL-087),讓讀屏一次念完「誰 + 幾則未讀」、不必再往子孫找第二個名稱(2026-07-14 補修)。
+
 
 ---
 
@@ -342,7 +342,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 Avatar 是**身份視覺 primitive**(顯示人 / 組織 / 物件的代表視覺),本身無自有的 hover / active / selected 互動 state。但有兩個由 context 委派 / 自管的視覺 state,故 anatomy 仍有 `StateBehavior` story(內容降級 fallback chain + status presence dot 五態):
 
-- **focus-visible**:Avatar 帶 `hoverCard` prop 時 wrapper 變 focusable,委派 keyboard focus 給該 wrapper,焦點框走全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px;wrapper 不寫任何 focus class)(見「Keyboard 可達 canonical」段);無 `hoverCard` 則純展示不 focusable。
+- **focus-visible**:帶 `hoverCard` 時才可聚焦,見「Keyboard 可達 canonical」段。
 - **disabled**:Avatar 在 disabled Field wrapper context 內經 `fieldCtx` 自套 `opacity-disabled` self-dim(見「Disabled」段),非互動 state 而是視覺 context state。
 - hover 行為(彈 ProfileCard)由 `hoverCard` prop 委託給 HoverCard primitive,屬 HoverCard 的 state 不屬 Avatar。
 

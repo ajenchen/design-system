@@ -528,7 +528,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
               只從 avatar-presence.tsx presenceDotInsetOnAvatar 來;2026-12-20 前一律 bottom-0 right-0 貼外框角,BL-758);
               五種形狀畫在 `./avatar-presence.tsx`(avatar.spec.md「Status 形狀(五態)」)。
               與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈 —— 離線的空心圈中間因此露出真正的頁面底。
-              a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「Status dot a11y」),
+              a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「A11y 預設」),
               避免多 `role="status"` 造成 screen reader 洪水 */}
           {status && (
             <PresenceDotShape status={status} sizePx={dotSize} className="absolute" style={{ right: dotInset, bottom: dotInset }} />

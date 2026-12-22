@@ -7,12 +7,12 @@
  *       字級集合讀成空的)selftest 必須自己回 false;在重建後的 Rating 原文裡把送出鈕改回「給分前停用」必須在那一行紅;
  *       突變:在真檔的示範容器加入固定間距，拿掉 `@story-counter-example` → 那一行紅;同一段連標記搬進展示層 → 仍紅;
  *       description-list 展示的 h3 標題改回 div → (c) 在那一行紅(規格層真檔 time-picker.anatomy 照樣 0 筆);
- *       spec 出處行(typography.spec.md:49、sidebar.spec.md:265、story-rules.md「三層定位」與測試範例可見性等)被改掉、
+ *       spec 出處行(typography.spec.md:49、sidebar.spec.md:267、story-rules.md「三層定位」與測試範例可見性等)被改掉、
  *       ci.yml 出現 --write-baseline、CI 不再呼叫 test:story-layer-drift → 紅;
  *       「基準不得比 base 寬」以 HEAD 那棵樹的真資料走:多記一筆 / 替新檔預留 → 紅,反例標記多 → 只列 review;--base 打錯 → 儀器失效;
  *       基準裡出現「還沒輪到的九個資料夾」以外的漂移數字(反例標記 / 逃生口放行除外)→ 紅;任一個 story 標記引用的 `*.spec.md:N` 指到不存在的檔或
  *       超出檔尾、或 2026-10-01 掃除標記最常引用的那幾行(layoutSpace.spec.md :166 :246 :271–:274 :282、tag.spec.md:234、
- *       file-item.spec.md:265、category-templates.md 正反例分工)內容被改掉 → 紅。
+ *       file-item.spec.md:264、category-templates.md 正反例分工)內容被改掉 → 紅。
  *       CLI 接線端到端(2026-10-06 審查:13 個突變只碰純函式,把「有新增就紅」改成 if (false) 沒有任何檢查發現):在臨時 git repo
  *       (閘 + 分類器 + 字級 token + 出處原文 + 三層各一支夾具 story,基準由閘自己寫、提交成 base)裡跑 runCli 與真的 `node 閘`:
  *       乾淨 → 0;三層各注入一筆 → 1(展示層那筆同時驗 gap-x / inline style margin / cn() 參數都被點名);數字一致的手改基準

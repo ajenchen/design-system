@@ -50,7 +50,7 @@ sizes:
   md:
     when: "default general UI"
   lg:
-    when: "prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
+    when: "放在 field lg 裡(與 md 同值);不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
 traits:
   - hasVariants
   - hasSizes
@@ -66,7 +66,7 @@ benchmark:
 
 Tag 是 inline label，用於分類標籤、狀態標記、多選已選值。不是 overlay 通知圓點（那是 Badge / Notification indicator）。
 
-**實作基礎**：純視覺 atom——styled span + 可選 dismiss button，無 external primitive base。
+**實作基礎**：純視覺 atom——styled div + 可選 dismiss button，無 external primitive base。
 
 **Layout Family**：本元件是 `components/Button/button.spec.md`「Pill Layout」所擁有的 **Family 3（Pill Layout）data indicator sub-profile** 消費者；Tag 是 indicator variant（見下「與 Button 的差異」）。
 
@@ -88,7 +88,7 @@ Tag 是 inline label，用於分類標籤、狀態標記、多選已選值。不
 ## 何時用
 
 - **分類標籤**：產品類別（Electronics / Food / Furniture）、文章 tag（React / Design / Tutorial）
-- **狀態標記**：訂單狀態（In stock / Shipped / Delivered）——用 variant 色彩加速掃視
+- **狀態標記**：訂單狀態（In stock / Shipped / Delivered）——意思由文字說，`color` 只輔助掃視
 - **多選已選值**：Combobox / searchable 選擇後顯示的 tag 陣列
 - **user-generated label**：使用者自己建立的標籤（例:專案裡自訂的分類標籤）
 
@@ -214,7 +214,7 @@ Inline Action 的其他規則（尺寸、hover 背景 pattern）不變。
 - tag-px：外層呼吸空間
 - text-px：文字自身 padding（固定 4px），同時作為與 icon/avatar 和 dismiss 的間距
 - 不用 gap——text padding 自然拉開
-- icon / dismiss 顏色繼承文字色
+- icon 顏色繼承文字色;× 的顏色看上方每種樣式的表
 
 ### Props
 

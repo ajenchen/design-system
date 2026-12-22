@@ -67,7 +67,7 @@ function Fixture() {
   const [shortCode, setShortCode] = React.useState('ACME-2026-Q4-07')
   const [tagline, setTagline] = React.useState('')
   return (
-    <div data-eti-log={log.join('|')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 24, width: 360, padding: 24 }}>
+    <div data-eti-log={log.join('|')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 24, width: 360, padding: 24 /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ }}>
       {/* 單獨用的兩個欄位各放在有 gap 的 flex 直欄裡(展示頁的範例區就是這樣):容器的 gap 不得疊進框與說明之間 */}
       <div data-eti="typed" style={STACK}>
         <LinkInput value={typed} onChange={setTyped} aria-label="公司網站" onInvalidChange={(invalid, draft) => setLog((prev) => [...prev, `${invalid}:${draft}`])} />

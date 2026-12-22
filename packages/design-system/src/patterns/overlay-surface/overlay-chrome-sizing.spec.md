@@ -3,7 +3,7 @@ internal: true
 # 同 overlay-surface.spec.md:DS-internal pattern 的分節,不是另一個 pattern;sub-spec 不另立 family(Dim 16 豁免)
 ---
 
-<!-- @benchmark-cited: D5 retrofit 2026-05-18 — body claims marked per-claim @benchmark-unverified inline; canonical source URLs in frontmatter benchmark list.(2026-09-27 自 overlay-surface.spec.md 抽出,標記沿用) -->
+<!-- @benchmark-cited: D5 retrofit 2026-05-18 — body claims marked per-claim @benchmark-unverified inline; 本檔未附出處清單。(2026-09-27 自 overlay-surface.spec.md 抽出,標記沿用) -->
 
 # Overlay chrome 分級尺寸設計原則(overlay-surface 的分節;獨立 SSOT)
 
@@ -61,7 +61,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 - **會** → padding-based(SurfaceHeader 或自刻 py-tight)
 - **不會** → fixed-h(`h-[var(--chrome-header-height)]`)
 
-**完整 canonical + 世界級對照**:`tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」節(含「2 種 pattern 對照」)
+**完整 canonical + 世界級對照**:`../header-canonical/header-canonical.spec.md`「Chrome header 選型 canonical」節(含「2 種 pattern 對照」)
 
 ---
 
@@ -118,7 +118,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 | Button 類型 | 判定(button.tsx `unboundedAttr`)| Trick 套用 | Layout 佔位 | Dialog/Sheet header (slot 24)| Popover header (slot 21)|
 |--|--|--|--|--|--|
-| **Unbounded** | `variant === 'text'` OR `dismiss` → `data-unbounded="true"` | ✓ 套負 my | = `var(--surface-chrome-slot-h)` | max(24, 24) + py-tight = **48** | max(21, 21) + py-tight = **45** |
+| **Unbounded** | `variant === 'text'` OR `dismiss` → `data-unbounded="true"` | ✓ 套負 my | = `var(--surface-chrome-slot-h)` | max(24, 24) + py-tight = **48**(寬鬆 56) | max(21, 21) + py-tight = **45** |
 | **Bounded** | `primary` / `tertiary` / `outline` 等(有 bg/border) | ✗ 不套 | = native sm (28 md / 32 lg) | max(24, 28) + py-tight = **52**(自然長)| max(21, 28) + py-tight = **52**(自然長)|
 
 **為什麼差別**:Unbounded 沒視覺邊界 → native 28 是純 hit-target padding,縮 layout 不損視覺;Bounded 的 bg/border 就是內容,縮會切掉 → 必須讓 chrome 自然長高,**這是設計宣告「此 chrome 有重要 action,視覺重量該配得上」**。
@@ -148,11 +148,11 @@ const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header
 - **例外:SurfaceHeader 右側操作區(`[data-slot="surface-header-actions"]`)裡的按鈕不各自縮,改由整個操作區縮位**(`ACTIONS_GROUP_SLOT`,同一個公式;區裡有 Bounded 按鈕時不縮)。區內按鈕保持原生高,分隔線才量得到「最高元件」(`../action-bar/action-bar.spec.md`「分隔線幾何」前提:要住在自動高度的 cluster 內);× 與操作的位置、header 高度不變(2026-11-10 前每顆各自縮的線長問題 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 **為什麼用負 margin 而非 fixed wrapper / size="xs"**:
-- `size="xs"` 會縮小 button 本身,**命中區也跟著縮到 24**,與 overlay chrome 的比例不協調(chrome 的 dismiss 是 `sm` = 28)。**問題在比例,不在 a11y** —— 24 正好等於 `tokens/uiSize/uiSize.spec.md`「元件高度地板」訂的最小值,沒有低於任何我們採用的門檻(2026-09-24 更正前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段;同 `uiSize.spec.md`「選錯的後果(驗證 decision tree 的重要性)」)
+- `size="xs"` 會縮小 button 本身,**命中區也跟著縮到 24**,與 overlay chrome 的比例不協調(chrome 的 dismiss 是 `sm` = 28)。**問題在比例,不在 a11y** —— 24 正好等於 `tokens/uiSize/uiSize.spec.md`「元件高度地板」訂的最小值,沒有低於任何我們採用的門檻(2026-09-24 更正前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);我們做的是 web component,尺寸以滑鼠指標的精度為前提(user 2026-09-24 裁示,原話(逐字)「此外我們在做的是web component ，你他媽不要一直拿觸控裝置的設計原則來規範吧？滑鼠的指標是可以比手指頭精細很多的欸」,對話紀錄 b1e3fe19 第 195769 行〔UD-J47〕),不以觸控尺寸建議作依據
 - `min-h-chrome-header-height` fixed wrapper 會鎖死高度,**bounded button 失去自然長高能力**(違反上一條的意圖 —— AI 推導,引不出 user 原話)
 - 負 margin:button render / 命中區不變,僅影響 parent flex layout 計算 → 剛好是這裡要的「layout 24,視覺 / 命中 28」(AI 推導的設計目標,引不出 user 原話)
 
-**Consumer 使用方式**:
+**DS 元件內部怎麼寫**(用 DialogHeader / SheetHeader / PopoverHeader 的人不用放):
 
 ```tsx
 // Dialog / Sheet / Popover / Coachmark(透過 SurfaceHeader)
@@ -213,6 +213,7 @@ const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `density.spec.md`
+- `dialog.spec.md`
 - `field-controls.spec.md`
 - `field.spec.md`
 - `header-canonical.spec.md`

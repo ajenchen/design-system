@@ -13,7 +13,7 @@ import { Notice, useInverseTheme, SUBTLE_ICON_COLOR, type NoticeVariant } from '
  *
  * ── Appearance ──
  * subtle: 淺底色 + 四邊 1px border(色相 text 色 = icon 同色,見下方 SUBTLE_CONTAINER 註)。不設 data-theme,跟隨頁面。
- * solid: 跟 Toast 對齊:
+ * solid: neutral / info / error / warning 跟 Toast 對齊;success 的底色見 alert.spec.md:
  *   neutral → data-theme={inverse} + bg-surface-raised（同層翻轉）
  *   info/success/error → bg on outer, data-theme="dark" on inner
  *   warning → bg on outer, data-theme="light" on inner

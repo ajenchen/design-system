@@ -109,6 +109,7 @@ export const EN_US_LABELS = {
   },
   'boolean-value': {
     false: 'No',
+    mixed: 'Partially selected',
     true: 'Yes',
   },
   breadcrumb: {
@@ -488,6 +489,7 @@ export const EN_US_LABELS = {
     infoToggleExpand: 'Expand details panel',
     nextFile: 'Next file',
     previewUnavailable: (mimeType) => `This file type (${mimeType}) can’t be previewed in the browser. Download it to view.`,
+    previewUnavailableNoDownload: (mimeType) => `This file type (${mimeType}) can’t be previewed in the browser.`,
     previousFile: 'Previous file',
     scrollLeft: 'Scroll left',
     scrollRight: 'Scroll right',

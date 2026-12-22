@@ -73,7 +73,7 @@ Columns 是**左右兩塊內容並排、放不下就改上下排**的那一層:�
 | `../WidthContainer/width-container.spec.md`「版面規則」 | 原句「要不要另外處理窄螢幕是產品的事」 | 2026-12-19 改成指向本檔(BL-724):窄了兩塊並排放不下的處理由 DS 定,其餘照舊沒有下限 |
 | `../AppShell/app-shell.spec.md`「版面規則」§8 | 「Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**」 | 不衝突:§8 管四區,本檔管四區**裡面**的兩塊;同一個主區寬會因側欄、右側面板開關而變,所以判斷只能看那一區,不能看視窗 |
 | `../../tokens/layoutSpace/layoutSpace.spec.md`「總原則」 | 「並列、互不依賴(欄位 ↔ 欄位、卡片 ↔ 卡片)→ `loose`」 | 一致:兩塊是並列、互不依賴的兩塊,間距 = loose;上下排時仍是同一對,間距不變 |
-| `../Sidebar/sidebar.spec.md`「尺寸規範」 | 「產品沒設時 Menu 與 Right panel 的最小寬也是 240」 | 每塊下限取這個值;值的住處 = `../../lib/content-block-width.ts`。`../../tokens/token-system.spec.md` 第 0 題 (a) 成立,所以要一個全系統看得到的名字;兩個讀者都在 JS、沒有 CSS 讀者,名字就是 src/lib 這一個 TS 常數,不另開 CSS custom property(開了 = CSS 與 JS 兩個住所,先例 `../../tokens/uiSize/uiSize.css` AgentPanel 面板寬段、`../Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」)【AI 推導 2026-12-19】 |
+| `../Sidebar/sidebar.spec.md`「尺寸規範」 | 「產品沒設時 Menu 與 Right panel 的最小寬也是 240」 | 每塊下限取這個值;值的住處 = `../../lib/content-block-width.ts`,為什麼只有一個住處見 `../AppShell/app-shell.spec.md`【AI 推導 2026-12-19】 |
 
 ### 為什麼是獨立元件、名字叫 Columns(M21 三題、命名三重 test;AI 推導 2026-12-19)
 
@@ -105,7 +105,7 @@ M21 新元件三題:
 | 三塊以上的卡片格 | 目前沒有定義(見「為什麼只收兩塊」) | 換排法沒人決定過 |
 | 表單的「標籤在左、欄位在右」 | `Field orientation="horizontal"`(`../Field/field.spec.md`「Orientation」) | 那是一個欄位的兩部分,不是兩塊並列的內容 |
 | key / value 清單排兩欄 | `DescriptionList cols={2}`(`../DescriptionList/description-list.spec.md`) | 那是一串同性質的資料對 |
-| 並排的輸入框(起訖日期、姓 / 名) | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 5 的橫排輸入框 | 一組相關的輸入,間距固定、不換排 |
+| 並排的輸入框(起訖日期、姓 / 名) | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 5 的橫排輸入框 | 一組相關的輸入,間距固定、不換排。互不相干的兩個欄位各占一半(例:名稱 / 電子郵件)→ 用 `Columns`【AI 推導】 |
 | 操作列的按鈕放不下 | `../../patterns/action-bar/action-bar.spec.md` 的末端溢出(收進「⋯」選單) | 按鈕列收進選單,不是改上下排 |
 | 想寫兩個 `w-1/2` 或 `grid-cols-2` 排兩塊 | 改用 `Columns` | 寫死各占一半,窄了每塊被擠到 240 以下、字被擠斷(本元件要收掉的寫法) |
 
@@ -202,3 +202,9 @@ import { Columns } from '@qijenchen/design-system'
 - `../../tokens/layoutSpace/layoutSpace.spec.md` —— 總原則(並列 → loose)
 - `../Sidebar/sidebar.spec.md` —— 尺寸規範(240 的出處)
 - `../../lib/content-block-width.ts` —— 240 的住處
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `layoutSpace.spec.md`

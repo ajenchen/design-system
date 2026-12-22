@@ -68,7 +68,7 @@ type Story = StoryObj
  */
 // @canonical-pattern: chrome-header-brand
 // Consumer 抄此 pattern 用於 SidebarHeader 內 brand。raw <Avatar size={24}>(chrome header 非 row context)。
-// Per header-canonical.spec.md:81-97 + sidebar.spec.md:242-248。
+// Per header-canonical.spec.md「跨家族共同視覺契約」與 sidebar.spec.md「Chrome 內容的約束」。
 const WorkspaceBrand = () => (
   // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
   <div className="flex items-center gap-2 min-w-0 group-data-[collapsible=icon]:justify-center">
@@ -467,6 +467,52 @@ export const GroupAction: Story = {
         </Sidebar>
         <PageContent title={projects.find((p) => p.id === activeId)?.label ?? navLabel(activeId)}>
           {currentProject ? <ProjectIssuesView project={currentProject.label} /> : <PendingIssuesView />}
+        </PageContent>
+      </SidebarProvider>
+    )
+  },
+}
+
+export const LongGroupTitles: Story = {
+  name: '群組標題過長',
+  parameters: { docs: { description: { story: '兩個群組的標題都比側欄寬，會截成一行。滑鼠移到標題上可以看全文，能不能收合都一樣。' } } },
+  render: function LongGroupTitlesStory() {
+    const [activeId, setActiveId] = React.useState<string>('checkout')
+    const groups = [
+      { title: '第四季付款流程改版與退款整合專案', props: { collapsible: true, value: 'payments', defaultOpen: true } as const, items: PROJECTS_SEED.slice(0, 2) },
+      { title: '跨部門共用的對帳與通知設定專案', props: {}, items: PROJECTS_SEED.slice(2) },
+    ]
+    const current = PROJECTS_SEED.find((p) => p.id === activeId)
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <Sidebar collapsible="icon">
+          <SidebarHeader>
+            <WorkspaceBrand />
+          </SidebarHeader>
+          <SidebarContent>
+            {groups.map((group) => (
+              <SidebarGroup key={group.title} {...group.props}>
+                <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {group.items.map((p) => (
+                      <SidebarMenuItem key={p.id}>
+                        <SidebarMenuButton id={p.id} startIcon={Folder} tooltip={p.label}>
+                          {p.label}
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
+          </SidebarContent>
+          <SidebarFooter>
+            <UserFooter />
+          </SidebarFooter>
+        </Sidebar>
+        <PageContent title={current?.label ?? navLabel(activeId)}>
+          <ProjectIssuesView project={current?.label ?? ''} />
         </PageContent>
       </SidebarProvider>
     )

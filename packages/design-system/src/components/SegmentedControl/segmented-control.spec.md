@@ -5,7 +5,7 @@ variants: {}
 sizes:
   xs:
     px: 24
-    when: "row-embedded inline action(DataTable row inline action / Toolbar 內塞 segmented filter);text-caption"
+    when: "row-embedded inline action(DataTable row inline action / Toolbar 內的純圖示切換);text-caption"
     world-class: ["Ant Segmented size=small(24)"]  # ([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/segmented/style/index.ts#L91-L94)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/theme/themes/shared/genControlHeight.ts#L7)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/theme/themes/seed.ts#L69)、[來源](https://unpkg.com/@atlaskit/toggle@17.3.5/dist/types/types.d.ts))
   sm:
     px: 28
@@ -46,13 +46,13 @@ SegmentedControl 是**互斥多選一的 compact control**——從 2–5 個選
 - **表單內的互斥選項**：對齊（左 / 中 / 右）
 - **Filter / toolbar 的分段切換**：全部 / 進行中 / 已完成、日 / 週 / 月、檢視模式（清單 / 看板 / 行事曆）—— 限工具列尺度（跟其他控件並排）；頁面層級、使用者自建的檢視分頁（尾端「+」新增一個檢視）用 `Tabs`，見下「與 Tabs 的分界」
 - **Chart 的資料維度切換**：本週 / 本月 / 本季
-- **「選了之後下方欄位跟著變」的 form section**：付款方式、配送方式
+- **「選了之後下方欄位跟著變」的 form section**：只有名稱的付款方式、配送方式（要讀描述 / 價格才能選 → `RadioGroup`，分界見 `../RadioGroup/radio-group.spec.md`「何時不用」）
 
 ## 何時不用
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 選項 > 5 個 | `Select` / `RadioGroup` | 視覺會過窄、label 被截斷 |
+| 選項太多(上限見「規模限制與邊界案例」) | `Select` | 視覺會過窄、label 被截斷 |
 | 只有 1 個 | `Button pressed` | 沒有選擇語意 |
 | 切換的是 container 結構（整塊 view 有自己的 header / toolbar / filters）| `Tabs` | 見下「與 Tabs 的分界」 |
 | 選項需要描述文字 / 複雜排版 | `RadioGroup` | compact control 不支援多行內容 |
@@ -141,7 +141,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 - **不配對 Field**（Field 家族用 sm/md/lg）
 - 有 label 的 compact SegmentedControl 建議直接用 `sm`（28px）
 
-詳見 `button.spec.md`「xs 的專屬用途：icon-only toolbar utility」（兩者共用 Family 3 action trigger 規格）。
+詳見 `button.spec.md`「xs 的用途：icon-only 的工具列與列內操作」（兩者共用 Family 3 action trigger 規格）。
 
 ---
 
@@ -196,7 +196,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 混搭（部分 item 帶 label、部分 icon-only）禁止——見「禁止事項」。
 
 `iconOnly` 為 true 時：
-- 每個 item 變正方形（`aspect-square p-0`）
+- 寬度跟著內容時每個 item 是正方形（`aspect-square p-0`）；`width="fill"` 時照等分變成長條，純圖示建議不撐滿
 - 每個 item 必須設定 `aria-label`（語意契約；TS 層做不到 conditional 強制，改以 dev-mode runtime `console.warn` 提醒）
 - 每個 item 自動以 `aria-label` 渲染 tooltip（與 Button icon-only 一致）
 - 包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary。Tooltip 觸發點經 Slot 合併進來的 `data-state`(closed / delayed-open)由 `../../lib/toggle-under-tooltip.tsx` 丟掉,選中記號只認 Toggle 自己那一份(2026-12-01;修前選中那顆是 `closed`、字色同未選 —— 0.1.0-beta.157 實測如此,寫法自 0.1.0-beta.1 就在;閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs` F)
@@ -226,14 +226,14 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 ### focus-visible
 
-由底層 ToggleGroup 處理——左右箭頭在 items 間移動 focus，空白/Enter 選取。焦點框對齊 Button：全域 `:focus-visible` 外描邊（`styles/base.css` 的 `outline: 2px solid var(--ring)`，往外 `outline-offset: 2px`；item 不寫任何 ring / outline class，只加 `focus-visible:z-20` 把聚焦 item 提到相鄰 item 之上，讓外描邊浮在 `-ml-px` 重疊的鄰居 border 之上——與選中態 `z-10` 同一種手法；幾何 SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」）。
+由底層 ToggleGroup 處理——左右箭頭在 items 間移動 focus，空白/Enter 選取。焦點框對齊 Button：全域 `:focus-visible` 外描邊（`styles/base.css`，往外；item 不寫任何 ring / outline class，只加 `focus-visible:z-20` 把聚焦 item 提到相鄰 item 之上，讓外描邊浮在 `-ml-px` 重疊的鄰居 border 之上——與選中態 `z-10` 同一種手法；幾何 SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」）。
 
 ---
 
 ## 規模限制與邊界案例
 
 - **最少 2 個 item**——只有 1 個沒有選擇語意，應直接用 `Button pressed`
-- **最多 5 個 item**——超過 5 個視覺會過窄、label 被截斷，改用 `Select` / `RadioGroup`
+- **最多 5 個 item**——超過 5 個視覺會過窄、label 被截斷，改用 `Select`（`RadioGroup` 自己的上限也是 5 個）
 - **不支援 overflow / scroll**——若選項可能超出容器寬度，代表選錯元件了
 - **未傳 `value` / `defaultValue`**：初始無選中 item——違反 radio 語意（見禁止事項），consumer 必提供 default value
 - **點擊已選中 item**：不取消選取——wrapper 忽略 Radix single ToggleGroup 的 deselect（空字串），維持「恆有一值」的 radio 語意
@@ -247,7 +247,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 ## 禁止事項
 
 - ❌ 只有 1 個 item——用 Button pressed
-- ❌ 超過 5 個 item——用 Select / RadioGroup
+- ❌ 超過上限的 item 數——見「規模限制與邊界案例」
 - ❌ `iconOnly` 與帶 label 的 item 混搭——必須全組一致
 - ❌ 使用 `endIcon` 或 `danger` / `loading` prop——不在支援範圍
 - ❌ 用 SegmentedControl 切換含自身 header、toolbar 或多個 section 的整塊 container——應用 Tabs；單一 chart、list 或 form section 的局部內容變體仍可使用 SegmentedControl
@@ -271,7 +271,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - `../Button/button.spec.md` — item 內部結構與 size 系統的來源
 - `../Tabs/tabs.spec.md` — container 切換 vs control 切換的判斷（完整分界 SSOT 在 Tabs spec「Tabs 與 SegmentedControl 的分界」段落）
 - `../Field/field-controls.spec.md` — SegmentedControl 作為 Field control 時的 `size` / `disabled` 繼承機制（透過 `useResolvedFieldSize` / `useResolvedFieldDisabled`）；**不**繼承 `invalid` 驗證軸——表單驗證契約見上「規模限制與邊界案例 › 表單驗證 / invalid」（恆有一值，required / invalid 為 N/A 或 consumer-owned）
-- `../Checkbox/checkbox.spec.md` — RadioGroup 共用規則（選項數量多或需要描述文字時的替代）
+- `../RadioGroup/radio-group.spec.md` — 需要描述文字才能選時的替代
 
 ## A11y 預設
 
@@ -285,7 +285,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - Enter / Space — 選取目前 focus 的 item(停在有原因的停用項上時不選、值不變;見「狀態 › disabled」)
 - **放在工具列裡**(`role="toolbar"` 的 `Toolbar`、行事曆工具列;2026-12-19 BL-633):上面四條換成工具列的 —— 每一項是工具列的控件,整條工具列只有一個 Tab 停點;`←` `→` / `Home` / `End` 照工具列走(最後一項按 `→` 到組外下一顆)、`↑` `↓` 在本組裡移、到頭繞回(只移焦點)、`Enter` / `Space` 照舊選取。照 W3C APG 工具列範例裡的 radio group:「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/>)。實作:工具列宿主給 `ToolbarRadiosContext` = true,本元件關掉 Radix roving(`rovingFocus={false}`)、根標 `data-toolbar-radios`、每一項先 `tabIndex=-1`,停點由工具列挑(跨元件規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」)【AI 推導】
 
-**Focus**:Radix primitive 採 roving tabindex（整組共用單一 tab 停留點，方向鍵在 item 間移動焦點，不切換選取），非 Dialog 式 focus trap / restoration。焦點框對齊 Button focus-visible canonical（全域 `:focus-visible` 外描邊 `outline: 2px solid var(--ring)`，往外 2px——CSS outline，非 box-shadow ring；item 不寫任何 ring class）。
+**Focus**:Radix primitive 採 roving tabindex（整組共用單一 tab 停留點，方向鍵在 item 間移動焦點，不切換選取），非 Dialog 式 focus trap / restoration。焦點框見「focus-visible」段。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

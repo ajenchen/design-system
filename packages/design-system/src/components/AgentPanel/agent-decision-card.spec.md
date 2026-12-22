@@ -8,7 +8,7 @@
 
 - 僅代理被阻擋、需人決策時出現;完全覆蓋輸入區、貼面板底。
 - 繼承 Popover surface(rounded-lg、border、elevation-200、compact header:題目行高 21 + 上下 `--layout-space-tight`,沒有小標時標準密度 45 / 寬鬆密度 53(2026-11-13 量到後寫準;之前只寫 45)—— 決策卡不在 Popover 裡,間距跟頁面密度走【AI 推導 2026-11-13:這個原因是讀程式得到的 —— 把間距鎖在標準密度的是 Popover 的外殼(`../Popover/popover.tsx`),決策卡只借外觀、沒有用那個外殼】)+SurfaceFooter;
-  改寫:無下圓角;header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。【AI 推導 2026-11-13,下面兩句粗體的間距都是;畫面沒有改,只把原本沒寫的這兩段寫下來;間距規則的 SSOT = `../../tokens/layoutSpace/layoutSpace.spec.md`】**題目 → 第一張選項卡 = `--layout-space-tight`**(標準密度 12 / 寬鬆密度 16):照該檔規則 2(標頭 → element = tight;選項組是一組輸入控件 = element)。不套該檔「元件角色」那段 user 2026-11-14 在 A5 成品頁的留言 ① 的原則(標頭底下第一個東西有完整外框 → `loose`)【AI 推導 2026-11-14】:選項卡雖然有框,整組是一組輸入控件(RadioGroup / CheckboxGroup)—— 就是前一句的「選項組 = element」,也是「元件角色」那段寫明「表上明列 element 的欄位 / 按鈕 / Alert 有框也照 element」的那一類;user 2026-11-11 規則 3「標題區 → 內容」那一條(完完全全在描述下方的東西 → 親近)管的是內容區裡的小標題、不是 chrome 標頭,這裡只當旁證;理由全文住該檔規則 2「適用範圍與量法三點」(2) 段末。標題列沒有分隔線,標題列的下內距與 body 之間沒有東西隔開,眼睛只看到一段距離 → 這一段只由標題列的下內距給、body 頂部不再給(同檔規則 2「適用範圍與量法三點」(2):從「標頭內容的底」量到第一張卡頂 ——「標頭內容的底」= 標頭裡最低的那個內容的外框底(正常情況下 = 標頭外框底扣掉它自己的下內距);「內容」只算畫面上看得見的東西【AI 推導 2026-11-13】—— 有自己的字的元素、圖示 / 圖片、有看得見的框線 / 跟外層不同的底色 / 陰影的塊;外框看不見的包層(含框線與底色都透明的圖示按鈕)不算它自己的外框,往裡找看得見的東西;只有字、沒有框的元素取內容框的底(它自己的下內距是空白,不是內容);絕對定位的裝飾不算;量的時候指標移開(滑過時按鈕有底色,外框就看得見了);逐項判法住 `scripts/gates/browser/header-first-gap-invariant.mjs` 的頁面量具(決策卡那支閘用的是同一份);例:沒有小標的 AgentDecisionCard,× 鈕的外框是透明的、比題目那一行低 3.5 / 5.5px(標準 / 寬鬆密度),看不到、不算 —— 最低的內容是題目那一行,量到 12 / 16;把 × 的外框算進去會量成 8.5 / 10.5(這幾個數字是量到的現況))。**最後一張選項卡(有錯誤時是錯誤訊息 —— 這一項是讀程式推的,閘沒有開到錯誤狀態)→ 按鈕 = footer 自己的上內距 `--layout-space-tight`**:body 底部與頂部同值 = 0(同檔規則 4 表第 4 列:容器不擋頁面、高度貼著內容 —— 決策卡只蓋住面板的輸入區、不是 modal;本卡說的「阻擋」照本節第一條讀,是代理被擋住、等人決策,擋的不是整頁)。「header 下、footer 上無分隔線;body 上下無內距」是 2026-09-02 隨規格入庫的寫法,有沒有 user 逐字說過查無。這一段由 `scripts/gates/browser/agent-decision-card-validation-invariant.mjs` 的 G 系列機械檢查(有 / 沒有小標 × 標準 / 寬鬆密度量像素)。
+  改寫:無下圓角;header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。【AI 推導 2026-11-13,下面兩句粗體的間距都是;畫面沒有改,只把原本沒寫的這兩段寫下來;間距規則的 SSOT = `../../tokens/layoutSpace/layoutSpace.spec.md`】**題目 → 第一張選項卡 = `--layout-space-tight`**(標準密度 12 / 寬鬆密度 16):照該檔規則 2(標頭 → element = tight;選項組是一組輸入控件 = element)。不套該檔「元件角色」那段 user 2026-11-14 在 A5 成品頁的留言 ① 的原則(標頭底下第一個東西有完整外框 → `loose`)【AI 推導 2026-11-14】:選項卡雖然有框,整組是一組輸入控件(RadioGroup / CheckboxGroup)—— 就是前一句的「選項組 = element」,也是「元件角色」那段寫明「表上明列 element 的欄位 / 按鈕 / Alert 有框也照 element」的那一類;user 2026-11-11 規則 3「標題區 → 內容」那一條(完完全全在描述下方的東西 → 親近)管的是內容區裡的小標題、不是 chrome 標頭,這裡只當旁證;理由全文住該檔規則 2「適用範圍與量法三點」(2) 段末。標題列沒有分隔線,標題列的下內距與 body 之間沒有東西隔開,眼睛只看到一段距離 → 這一段只由標題列的下內距給、body 頂部不再給(同檔規則 2「適用範圍與量法三點」(2):從「標頭內容的底」量到第一張卡頂;量法全文住那裡,逐項判法住 `scripts/gates/browser/header-first-gap-invariant.mjs` 的頁面量具(決策卡那支閘用的是同一份)。例:沒有小標的 AgentDecisionCard,× 鈕的外框是透明的、比題目那一行低 3.5 / 5.5px(標準 / 寬鬆密度),看不到、不算 —— 最低的內容是題目那一行,量到 12 / 16;把 × 的外框算進去會量成 8.5 / 10.5(這幾個數字是量到的現況))。**最後一張選項卡(有錯誤時是錯誤訊息 —— 這一項是讀程式推的,閘沒有開到錯誤狀態)→ 按鈕 = footer 自己的上內距 `--layout-space-tight`**:body 底部與頂部同值 = 0(同檔規則 4 表第 4 列:容器不擋頁面、高度貼著內容 —— 決策卡只蓋住面板的輸入區、不是 modal;本卡說的「阻擋」照本節第一條讀,是代理被擋住、等人決策,擋的不是整頁)。「header 下、footer 上無分隔線;body 上下無內距」是 2026-09-02 隨規格入庫的寫法,有沒有 user 逐字說過查無。這一段由 `scripts/gates/browser/agent-decision-card-validation-invariant.mjs` 的 G 系列機械檢查(有 / 沒有小標 × 標準 / 寬鬆密度量像素)。
 - Header:`[小標「n / N」(僅 N>1)][題目 text-body font-medium][×=取消]`;× 的名字(aria-label;icon-only Button 自動帶出同字 tooltip)=「取消」(`labels.cancel`,見「關閉」條);小標字樣、距題目與 × 的位置照 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題區(`SurfaceEyebrow`)。
   **選填題題目後加「(選填)」,必答題不變**(依據:user 2026-11-10 在決策頁選「標示:甲」,甲的原文:「選填題題目後加「(選填)」,必答題不變。」):
   字由元件加(`labels.optionalSuffix`,DS 預設「(選填)」,consumer 可換英文),接在題目文字後、同一行同字級同色 —— 照 DS 既有寫法
@@ -90,7 +90,7 @@
   第二題按「上一題」回第一題:第一題沒有上一題,那顆鈕跟著卸載 —— 焦點在它身上時交給第一題的選項入口(單選 = 已選的圓、沒選 = 第一個圓;複選 = 第一個方框),不掉到 body
   (`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 body」;落點【AI 推導】:按上一題 = 要改上一題的答案,同「清除選取」後的落點;
   焦點不在它身上不動,同 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`;第三題回第二題時上一題還在,焦點留在原處)。
-  「下一題」/「送出」恆可按(新建表單,`../Field/form-validation.spec.md`「Submit Button 狀態」),只在按下時驗這一題(「其他」要不要填看「其他」選了沒 = 跨欄位,規則 9):
+  「下一題」/「送出」恆可按,只有一題時也是(不走 `../Field/form-validation.spec.md`「Submit Button 狀態」的「只有一個」那一列),只在按下時驗這一題(「其他」要不要填看「其他」選了沒 = 跨欄位,規則 9):
   沒選(選填題 `optional` 除外 —— 題目後有「(選填)」,見 Header 條:照常前進,值為空字串)或「其他」空白 → 不前進,`FieldError` 放在最後一張選項卡之後,**距離 = 卡間距 8**
   (依據:user 2026-10-29 原話(逐字;與 10-29 對話第十一輪的逐字彙整一字不差,本機紀錄不進版控)「此外決策卡是否next/submit按鈕都不應該disable?然後點擊這些按鈕若有出錯 應該用跟 field 的 error msg 一樣的字放在最後一個選項的後面跟最後一個選項距離=選項跟選項之間的距離？你覺得如何？」—— 問句,照提案落地;
   8 這個數是 AI 依既有規則定:世界級一致的只有「錯誤不比選項之間更靠近最後一個選項」—— Polaris ChoiceList 選項間 16 時錯誤也離 16、選項貼齊時錯誤 4
@@ -123,14 +123,14 @@
 2. ⚙ **一題一步**:一次只顯示一題;N≥2 才顯示小標「n / N」;第二題起可「上一題」回頭改答(答案保留),不可跳題。
    ([GOV.UK 需要才加簡單「Question 3 of 9」](https://design-system.service.gov.uk/patterns/question-pages/);
    [NN/g wizards 標出目前步、強制順序](https://www.nngroup.com/articles/wizards/))
-3. ⚙ **題目=一句完整問句、以「?」結尾、句內點名決策對象**(「公告要用哪種語氣?」);禁「確定嗎?」「注意!」。
+3. ⚙ **題目=一句完整問句、以「?」結尾**;靠出題者自查(元件不警告):句內點名決策對象(「公告要用哪種語氣?」),禁「確定嗎?」「注意!」。
    選填題標 `optional`,「(選填)」由元件接在題目後(Header 條),代理不寫該字樣(DEV 警告)。
    ([Material 第 1 版(2014)對話框標題=問句或陳述、禁 Are you sure?](https://m1.material.io/components/dialogs.html):「Use a clear question or statement with an explanation in the content area」「Avoid apologies, ambiguity, or questions, such as “Warning!” or “Are you sure?”」;
    該頁自標「Material 1 is no longer maintained.」,Material 3 的對話框頁是單頁應用、2026-11-21 讀不到內文,未比對)
 4. ⚙ **具名選項 2–4 個**(不含「其他」);>4 → 拆題。
    ([SDK 2–4 options](https://code.claude.com/docs/en/agent-sdk/user-input);
    [NN/g ≤5 用 radio](https://www.nngroup.com/articles/listbox-dropdown/);`../RadioGroup/radio-group.spec.md`「2-5 個選項且全部可見」)
-5. ⚙ **選項標籤單行、≤10 字、無句尾標點、同題平行結構**;標籤說「選了會怎樣」,禁 A/B/C、「方案一」。
+5. ⚙ **選項標籤單行、≤10 字、無句尾標點**;靠出題者自查(元件不警告):同題平行結構、標籤說「選了會怎樣」,禁 A/B/C、「方案一」。
    ([Polaris ChoiceList:label based on what the option will do、無句尾標點](https://github.com/Shopify/polaris/blob/main/polaris.shopify.com/content/components/selection-and-input/choice-list.mdx))
 6. ⚙ **每個具名選項附一行差異描述**:單句、無句號、不重複標籤、同題各選項比同一個維度(後果/取捨)。
    ([GOV.UK hint 單句無句號](https://design-system.service.gov.uk/components/radios/))

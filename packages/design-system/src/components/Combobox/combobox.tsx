@@ -718,7 +718,7 @@ function CustomCombobox({
       {...fieldOpenProps(open)}
       // 搜尋框握著焦點時按欄位上的零件,焦點不離開搜尋框(見上方 keepSearchFocus)
       onMouseDown={keepSearchFocus}
-      // WAI-ARIA APG combobox 鍵盤開啟語意 — 對齊 sibling Select(select.tsx#CustomSelect 的 onKeyDown)。
+      // WAI-ARIA APG combobox 鍵盤開啟語意 — 對齊 sibling Select(select.tsx#Select 的 onKeyDown)。
       // <div role=combobox> 不像 native <button> 自動 synthesize Enter/Space click,故顯式補:
       //   Enter/Space → 開(searchable 時不攔,讓 inline search input 自行處理打字);
       //   Escape → 關;ArrowDown → 開(APG required combobox 展開鍵,僅在 closed 時攔,

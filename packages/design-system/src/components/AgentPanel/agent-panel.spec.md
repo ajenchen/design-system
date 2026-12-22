@@ -12,7 +12,7 @@ traits:
 # AgentPanel 家族(智慧代理面板)
 
 > 來源:提案規格 v4(2026-09-01 核心互動全數定案 + 2026-09-02 各單項拍板;設計稿「Task-Desktop」
-> 智慧代理頁 30:306094 六畫面 + 54:174061 附件,間距皆節點實測)。本檔為入庫後唯一 SSOT。
+> 智慧代理頁 30:306094 六畫面 + 54:174061 附件,間距皆節點實測)。本檔是面板本體的正本;決策卡 / 標誌 / 入口鈕見 `agent-decision-card.spec.md` / `agent-panel-logo.spec.md` / `agent-panel-fab.spec.md`。
 
 ## 定位
 
@@ -25,7 +25,7 @@ traits:
   OverflowIndicator、CircularProgress、Dialog、Empty、Button 家族。無自建 primitive;
   唯一自建=AgentLogo/AgentFab 的品牌 SVG 資產(無既有 primitive 可對應)。
 - **Layout Family**:self-contained 容器家族(面板=容器;各子元件按其節聲明消費對應 anatomy)。
-- **版面**:右欄固定寬 + chrome header + 卷軸訊息區 + 底部複合輸入(定案出處:上方提案規格 v4 六畫面)。
+- **版面**:右欄(可調寬)+ chrome header + 卷軸訊息區 + 底部複合輸入(定案出處:上方提案規格 v4 六畫面)。
 
 ## 動畫的值(本家族自己的值;2026-09-02 立時是 3 個共用 token,2026-11-15 收回元件)
 
@@ -256,13 +256,13 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 - 標題的字可換(2026-11-26 起,E11;之前寫死):`labels?: Partial<AgentThinkingLabels>` —— `titleThinking`(進行中)/ `titleDone`(完成);
   取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」(`../../lib/i18n/README.md`「Fallback chain」)。
   同家族的 AgentDecisionCard 同一套三層(`./agent-decision-card.spec.md`「字」條);閘 `scripts/tools/i18n-labels-override-invariant.mjs`(T 列)。
-- Chevron=accordion 慣例(Suffix 位、rotate-180、減少動態下不轉);旋轉跟下方思考內容同一份時長與曲線 —— `disclosureIndicatorMotion`,`--motion-duration-disclosure` 200ms、`ease-out`(本檔「動畫總表」;owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`);色=`text-fg-muted`
+- Chevron=accordion 慣例(Suffix 位、rotate-180、減少動態下不轉);旋轉跟下方思考內容同一份時長與曲線 —— `disclosureIndicatorMotion`(owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`);色=`text-fg-muted`
   恆定(同 Select/Combobox 觸發器 chevron:select.tsx `text-fg-muted`),**不吃微光、不隨懸停變色**
   (Accordion 亦僅 chevron 靜色;改成 accordion 慣例是 user 2026-09-02 原話(逐字)「我覺得“思考 chevron“還是改為accordion的慣例確保一致好了」,對話紀錄 b1e3fe19 第 50965 行;顏色與不吃微光那半,最接近的一句是 user 同日問句「若你這樣說,那是否shimmer 動畫要延伸到 chevron?仔細研究查查,若不應該延伸,其預設顏色也應該跟 select 內最右邊的那個chevron是相同color?」(第 55337 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269)。
 - 微光:**僅文字**(標題字+正在寫入的最新一行);shadcn shimmer 參數(帶寬 3ch+40px、斜 20°([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/utils/shimmer.mdx#L93)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/utils/shimmer.mdx#L109)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/utils/shimmer.mdx#L29))、
   一輪 2s linear,值住 `agent-panel.css`);色階=基 fg-muted、亮帶 neutral-6(同一條中性階梯);
   reduced-motion 自停。**完成步驟靜態、色 `text-fg-secondary`**(次要層級,非 muted)。
-- 開合=Radix Collapsible + `disclosureMotion`(`tokens/motion/disclosure-motion.ts`,與 TreeView / Accordion 同一份):`--motion-duration-disclosure` 200ms、ease-out;收起後保持高度 0 直到卸載;減少動態不播。
+- 開合=Radix Collapsible + `disclosureMotion`(`tokens/motion/disclosure-motion.ts`,與 TreeView / Accordion 同一份);收起後保持高度 0 直到卸載;減少動態不播。
 - A11y:標題=button + `aria-expanded`;內文不另設 aria-live(容器已是 live region)。
 
 ### 6. AgentToolbar(訊息工具列)
@@ -321,7 +321,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   (select-menu.tsx 同源:選中列 `bg-neutral-selected`;標題單行截斷 `labelMaxLines={1}`,SelectMenu 列同款;
   後綴=MenuItem endContent slot 內 ItemSuffix hoverReveal + ItemInlineAction 16/18、gap 8、距列右緣 12,
   逐項對齊 inline-action.spec.md);組標=CommandGroup `heading`(MenuItem header,
-  今天/昨天/更早)+ CommandSeparator;無結果=`<Empty>`(CommandEmpty);搜尋列 `h-8 py-0`(列高 40 守 SelectMenu)。
+  今天/昨天/更早)+ CommandSeparator;無結果=`CommandEmpty` 的一列訊息(`../Empty/empty.spec.md`「何時不用」);搜尋列 `h-8 py-0`(列高 40 守 SelectMenu)。
 - 懸停/聚焦浮出「改名/刪除」(ItemSuffix `hoverReveal` + ItemInlineAction 16/18,**瞬間出現、不淡入** —— 2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,規則住 ItemSuffix);**鍵盤(2026-09-25 待辦總帳 B9 路線乙,user 逐字「確定建議符合我們一致的設計語言且不違背世界級的設計就照建議」;規則住 `ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」)**:改名/刪除**不在 Tab 路上**;搜尋框 ↑↓ 移反白,插入點在字尾時 `→` 進反白列的「改名」、再 `→`「刪除」(停住),`←` 退一顆、第一顆 `←` 回搜尋框;鈕上 ↑↓ / Home / End = 回搜尋框並移反白;鈕上 Tab / Shift+Tab 一下離開這一串(浮層照舊在面板裡繞圈);鍵盤反白的那一列浮出改名/刪除,焦點進到鈕上時反白列的框讓給那顆鈕(一個項目一個指示器)——「插入點在字尾」條件(搜尋框的 `→` 仍要能移插入點)與「鍵盤反白列浮出」是 AI 推導;Esc 不規定(照舊關浮層)。
   **Enter / Space 在行內動作上 = 啟動該動作**,不是選列——cmdk 的 Enter=選列由 Command 根統一擋掉(`../Command/command.spec.md`「A11y」);思考中列首圖示原地換 **CircularProgress 16**,等寬等高不動版面。
 - 改名=Dialog(`height="hug"` 隨內容、`width="sm"`(只有一件事 = 一個改名輸入框,`../Dialog/dialog.spec.md`「寬度檔位」);Field「名稱」+Input 預填全選、`required`;
@@ -362,17 +362,13 @@ story 檔頭):本家族沒有可切換的視覺 variant/size prop —— 面板�
 | 浮層遮罩(AI agent 為浮層時)| 淡入,與面板同相 | `--motion-duration-surface` 250ms;減動作停 |
 | 訊息/決策卡/送出↔停止 進場 | 淡入(+ 8px 位移,值由元件的 tw-animate-css 幾何 class 帶) | `--motion-duration-overlay` 150ms |
 | 非最後一則的工具列(懸停/聚焦才出現) | 瞬間出現(滑過造成的變化不做過渡) | 0 |
-| 思考塊開合 | Radix Collapsible + disclosureMotion | `--motion-duration-disclosure` 200ms ease-out |
+| 思考塊開合 | Radix Collapsible + disclosureMotion | `--motion-duration-disclosure` 200ms standard |
 | 歷史浮層 | 照選單元件 | — |
 | 歷史 chevron | 旋轉,與歷史浮層一起開始、一起停(`overlayIndicatorMotion`) | `--motion-duration-overlay` 150ms;打開 enter、收起 exit 曲線 |
-| 標誌招喚呼吸(本體/疊層/單波/FAB 光圈) | 一息 3s;35% 吸頂 / 85% 到底 / 90% 波散盡 / 靜止空拍 | swell → settle → 停 |
-| 標誌思考旋轉 | 起步 0.25s(=半圈,exit)→ 0.5s/圈 linear | 一息/12、一息/6 |
-| 標誌思考洞形變 | 起步 0.25s 橢圓→圓(exit)/ 減速段圓→橢圓(0,0,0.7,1) | 與轉速同拍;等速持圓 |
-| 標誌思考吸氣微亮 | 6s = 2 息 | swell → settle → 停 |
-| 標誌思考減速停止 | 從當下角度以 exit 鏡像曲線續轉至正位 | 0.50–1.21s(Δ/(720°/s·0.7)) |
+| 標誌的呼吸 / 旋轉 / 洞形變 / 吸氣微亮 / 減速停止 | 見 `agent-panel-logo.spec.md` | 同左 |
 | 標誌狀態切換 | 新狀態淡入 | `--motion-duration-overlay` 150ms |
 | 入口鈕吸邊 / 放回 | top / inset 位移 | `--motion-duration-surface` 250ms + enter |
-| 思考 chevron | 旋轉,與思考內容一起開始、一起停(`disclosureIndicatorMotion`) | `--motion-duration-disclosure` 200ms ease-out |
+| 思考 chevron | 旋轉,與思考內容一起開始、一起停(`disclosureIndicatorMotion`) | `--motion-duration-disclosure` 200ms standard |
 | 輸入框邊框 | transition | `--motion-duration-overlay` 150ms |
 | 減動作 | 互動觸發必可停;常駐 loop 全停、淡入停 | 見 AgentLogo 節 |
 
@@ -418,7 +414,7 @@ story 檔頭):本家族沒有可切換的視覺 variant/size prop —— 面板�
 | 任一 | 焦點在面板裡改過、還沒存的欄位 | 欄位自己那一層先(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」;宣告了卻沒認領的那一下照常往下關,不困住使用者) | 照上列 |
 | 任一 | 焦點在面板外(Menu / Main / Dialog)且那裡開著浮層 | 關該區自己的浮層,不跨區碰面板(作用域封閉在焦點所在區) | — |
 
-**焦點**(AI 推導,WCAG 2.4.3):浮層形態**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒);並排形態不移焦(維持現行)。**用鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆(`AgentPanelDock`);用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(2026-10-14 實作時量到,機械閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
+**焦點**(AI 推導,WCAG 2.4.3):**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body。並排只認**從關到開**那一次:掛上時就開著(例:頁面載入)、或版面讓它重新露出來,不搶焦點。【AI 推導:本段浮層形態的同一條;[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點】**用鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆(`AgentPanelDock`);用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(2026-10-14 實作時量到,機械閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
 
 **機制只有一個判定點**(2026-10-01):原本 `agent-panel.tsx` 自己掛一支 window 捕獲監聽(Radix 在 document 捕獲階段收 Esc、只送給疊最上層而不看焦點在哪一區;
 window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 收成 `../../lib/overlay-escape.ts` 一支:面板的分區判定 = `useEscapeRegion(rootRef)`(行為逐條保留,

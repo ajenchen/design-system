@@ -107,6 +107,15 @@ export const NOT_IN_LANE = {
   'ds-harness-theme-vars-invariant.mjs': '判的是 ds-source-harness 自己產 CSS 時收不收原始碼 var(--x) 讀到的主題變數(compileDsCss 的候選字),跟依賴版本無關;瀏覽器層拿量測頁對 storybook-static 的同一顆頭像,要先 build-storybook,不認 --root',
   // 2026-12-20(0.1.0-beta.168 avdot 包,BL-758):新閘歸類
   'avatar-presence-dot-position-invariant.mjs': '判的是 Avatar 狀態點的定位算式(avatar-presence.tsx presenceDotInsetOnAvatar)與點 / 挖空遮罩在頁面上的落點;絕對定位與遮罩是 DS 自己的 CSS,量的路徑不經任何第三方依賴(Avatar 本體不用 Radix、不開 HoverCard),依賴版本不同量到的一樣',
+  // 2026-12-22(0.1.0-beta.168 b168-ci2 包):七支閘開始借 ds-source-harness(原始碼段)卻沒歸類 → CI run 50999554373 在造樹前就紅
+  'agent-panel-reopen-state.mjs': '主段要 storybook 建置(從 ds-source-harness 只借 replaceOnce 與 InstrumentError);原始碼段(W 列)量的是 AgentPanel 自己的拖曳調寬與寬度過渡,不經任何第三方依賴',
+  'overflow-reveal-selected-invariant.mjs': '主段要 storybook 建置;原始碼段量的是 DS 自己呼叫 scrollTo 時選哪一種 behavior(減少動態),不經任何第三方依賴',
+  'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',
+  // 下面四支的原始碼段會經過第三方依賴(Radix、react-day-picker、@dnd-kit、embla、recharts),該進 lane;進 lane 前要先在這棵樹上連同 --react19-strict 跑綠
+  'datepicker-typeable-open.mjs': '主段要 storybook 建置;H 段(--source)還沒在這棵樹上跑過,跑綠就移進 lane',
+  'drag-runtime-contract.mjs': '主段要 storybook 建置;鍵盤段(--sortable-only)還沒在這棵樹上跑過,跑綠就移進 lane',
+  'overlay-shortcut-scope-invariant.mjs': '主段要 storybook 建置;原始碼段(--source)還沒在這棵樹上跑過,跑綠就移進 lane',
+  'people-picker-sole-person-parity-invariant.mjs': '主段要 storybook 建置;原始碼段(--source)還沒在這棵樹上跑過,跑綠就移進 lane',
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */

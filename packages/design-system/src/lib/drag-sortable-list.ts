@@ -60,13 +60,16 @@ export interface UseSortableListSensorsOptions {
 const stepToSortableNeighbor = createStepToNeighborCoordinateGetter((targetId, _activeId, context) => {
   const sortable = context.droppableContainers.get(targetId)?.data?.current?.sortable as { index?: number } | undefined
   return (sortable?.index ?? -1) >= 0
-}, { includeOrigin: true })
+})
+
+/** 對不到任何落點的 id:被拖那一項原本的位置也算一格 —— 不算的話,按 ↓ 再按 ↑ 會越過原位、跳到上一項去。 */
+const COUNT_ORIGIN_AS_STEP = ''
 
 const SORTABLE_KEYBOARD_OPTIONS: KeyboardSensorOptions = {
   coordinateGetter: (event, args) => {
     // 清單要捲動才到得了下一格時,KeyboardSensor 自己捲、不擋瀏覽器預設 → 方向鍵再捲 40px,列就停在兩格中間(同 dnd-kit sortableKeyboardCoordinates 自己擋)
     if (event.code.startsWith('Arrow')) event.preventDefault()
-    return stepToSortableNeighbor(event, args)
+    return stepToSortableNeighbor(event, { ...args, active: COUNT_ORIGIN_AS_STEP })
   },
 }
 

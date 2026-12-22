@@ -37,8 +37,8 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 不需要搜尋的短選項清單（< 6 項）| `DropdownMenu` | DropdownMenu 是操作選單，不含搜尋 |
-| 表單內的單選下拉 | `Select` | Select 自動判斷是否切到 SelectMenu 模式 |
+| 不需要搜尋的短選項清單（幾項算短 → `../SelectMenu/select-menu.spec.md`「何時開搜尋」）| `DropdownMenu` | DropdownMenu 是操作選單，不含搜尋 |
+| 表單內的單選下拉 | `Select` | 桌機的清單就是 SelectMenu |
 | 表單內的多選下拉 | `Combobox` | 同上 |
 | 人員選擇 | `PeoplePicker` | 專用人員選擇器（內部會消費 Command）|
 
@@ -52,15 +52,7 @@ Command 通常由 `SelectMenu` 或自訂 Command Palette 元件消費——直�
 
 ## 與 DropdownMenu 的分界
 
-**本節是 SSOT**——DropdownMenu / SelectMenu spec 反向引用此節。
-
-- **DropdownMenu**：**操作選單**——選完觸發動作（複製 / 刪除 / 匯出），選單關閉，選項通常 < 10 項
-- **Command**：**搜尋選值**——有 search input + 大量選項導覽，適合超過 10 項或需要鍵盤搜尋過濾的場景
-
-**判斷法**：問「選項數量 > 10 且使用者需要搜尋嗎？」
-
-- 是 → **Command / SelectMenu**
-- 否（少量、固定清單） → **DropdownMenu**
+按鈕彈出的清單用 DropdownMenu、SelectMenu 還是面板:`../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」。
 
 ## 與 SelectMenu 的分界
 
@@ -73,8 +65,8 @@ Command 通常由 `SelectMenu` 或自訂 Command Palette 元件消費——直�
 
 ## 禁止事項
 
-- ❌ **不在短選單（< 6 項）用 Command**：多此一舉增加認知負擔,改用 DropdownMenu 或 RadioGroup
-- ❌ **Command 不當 form input**：它是選值浮層而非輸入框——表單內選值請用 Select / Combobox,它們會自動決定是否啟用 Command 模式
+- ❌ **不在不需要搜尋的短選單用 Command**（門檻同上）：多此一舉增加認知負擔,改用 DropdownMenu 或 RadioGroup
+- ❌ **Command 不當 form input**：它是選值浮層而非輸入框——表單內選值請用 Select / Combobox,它們的浮層已經是 SelectMenu
 - ❌ **搜尋列不得另寫一份樣式**:CommandDialog、SelectMenu、inline 三種形態都用同一個 `CommandInput`;它的高度吃 Field 的 `--field-height-*` token(+8px 內距)、字級與 placeholder 同 Field 控件,不是獨立規格。(2026-09-08 撤回原「Command 搜尋框不是 Field Control,走自身尺寸規格」—— 那句就是兩份樣式漂移的許可證)
 - ⚠️ **Inline 嵌頁面 = 次要用法,必須自帶邊框容器**(2026-06-12 原記 user 拍板放寬〔UD-J38〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;原為全面禁止):主用法仍是浮層(SelectMenu 內部 / CommandDialog Cmd+K)——實際產品幾乎都走浮層形態。Inline 嵌頁面是原廠 documented 用法(cmdk README「Render this to show the command menu inline」;shadcn 預設範例即 inline 且包 `rounded-lg border shadow-md`),允許但**必須自己包有邊框的容器**(rounded + border,對齊 shadcn 同款),圓角值照 `../../tokens/radius/radius.spec.md`(不浮起來的容器 = `rounded-md`)【AI 推導 2026-11-18】,且不可拿來替代 SelectMenu / Select(表單選值仍走它們)([來源](https://github.com/pacocoursey/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/README.md#L88)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/examples/command-demo.tsx#L23))
 
@@ -102,7 +94,7 @@ cmdk 自動處理(`aria-activedescendant`、指標、收起還焦點三條由本
   | `←` | 照舊(搜尋框移插入點) | 上一個;第一個 → 回 home |
   | `↑` `↓` `Home` `End` | cmdk 照舊移反白 | 回 home,cmdk 照常移反白 |
   | `Tab` / `Shift+Tab` | 照舊 | 回 home 再往下 / 往上走一站 = 一下離開這一串 |
-  | `Enter` / `Space` | cmdk 照舊選反白列 | 屬於那個東西(按鈕照常啟動),**不**選這一列 |
+  | `Enter` / `Space` | `Enter` 選反白列;`Space` 在搜尋框是打字(不可打字的清單見 `../SelectMenu/select-menu.spec.md`「A11y 預設」) | 屬於那個東西(按鈕照常啟動),**不**選這一列 |
 
   焦點在列裡的東西上時,反白列的鍵盤框讓給那個東西(一個項目一個指示器,`focus-canonical.md`)。`Esc` 不規定、照舊交給外殼。實作 = `command.tsx` `routeCommandRowKeys`(Command 根的 keydown,consumer 的 `onKeyDown` 先跑、擋了預設就不接)+ `command-row-roles.ts` `syncCommandRows`(MutationObserver);**判定**與 Sidebar / TreeView / FileUpload 同一份 = `../../lib/roving-list-keyboard.ts` `resolveRovingKey`(2026-09-26 四份合一,待辦總帳〇節「按鍵規則合併」;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只負責執行(反白由 cmdk 自己搬,所以換項類與 Tab 是「回 home、不擋預設」)。列裡東西上的 `Enter` / `Space` 全 DS 只在這裡處理一次(AgentPanel 歷史列原本另寫一份同樣的 onKeyDown,2026-09-26 收回);列裡的輸入框保留自己的方向鍵與打字。
 - **分隔線**:群組之間的線由 `<CommandGroup>` 自己畫(前面還有另一個看得見的群組才畫上邊線;cmdk 隱藏群組留在 DOM 加 `hidden`,已排除),consumer **不手插** `<CommandSeparator>`(cmdk 在搜尋字非空時不渲 Separator,手插版會讓搜尋時可見群組之間沒線,2026-09-08 修)。`<CommandSeparator>` 只留給非群組內容之間的純視覺分線,固定 `role="presentation"`;不冒充 listbox 選項或其他可導覽項目
@@ -149,7 +141,7 @@ Command 是 **internal primitive**(SelectMenu 底層消費,app 不直接使用,�
 
 ## 結構與分層
 
-「禁短選單用 Command」+「禁直接 app 使用」是本 spec 的兩條硬規則;本節與下方「設計哲學」寫的是 DS 內部理由(產品內嵌場景、一致性),不是逐家外部對照。
+「禁短選單用 Command」+「app 預設不直接用(例外:inline 嵌頁面,見「禁止事項」)」是本 spec 的兩條硬規則;本節與下方「設計哲學」寫的是 DS 內部理由(產品內嵌場景、一致性),不是逐家外部對照。
 
 ### Cmd-K palette 結構哲學
 
@@ -157,7 +149,7 @@ Command 是 **internal primitive**(SelectMenu 底層消費,app 不直接使用,�
 
 ### Primitive vs Consumer 分層
 
-本 DS 內部 primitive 叫 **Command**,app 不直接用;consumer 一律透過 **SelectMenu**(表單選值)或 **CommandDialog**(全域 Cmd+K)兩個 wrapper。理由見「設計哲學」(4)。
+本 DS 內部 primitive 叫 **Command**,app 不直接用(例外:inline 嵌頁面,見「禁止事項」);其餘 consumer 一律透過 **SelectMenu**(表單選值)或 **CommandDialog**(全域 Cmd+K)兩個 wrapper。理由見「設計哲學」(4)。
 
 ## 設計哲學
 

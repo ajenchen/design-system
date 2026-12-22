@@ -50,7 +50,7 @@ function Case() {
           <PopoverTrigger style={triggerStyle}>篩選條件</PopoverTrigger>
           <PopoverContent id="oh-content" maxHeight={cap} align="start">
             <PopoverHeader><PopoverTitle>篩選條件</PopoverTitle></PopoverHeader>
-            <PopoverBody>{ISSUES.map((t) => <p key={t} style={{ margin: '4px 0' }}>{t}</p>)}</PopoverBody>
+            <PopoverBody>{ISSUES.map((t) => <p key={t} style={{ margin: '4px 0' /* @layout-space-magic-ok: 夾具:只要內容夠高,量的是浮層高度上限 */ }}>{t}</p>)}</PopoverBody>
           </PopoverContent>
         </Popover>
       )
@@ -59,7 +59,7 @@ function Case() {
         <HoverCard open>
           <HoverCardTrigger style={triggerStyle} href="#">PLAT-1200</HoverCardTrigger>
           <HoverCardContent id="oh-content" maxHeight={cap} align="start" className={HOVER_CARD_SURFACE_CLASS} style={{ width: 320 }}>
-            <div style={{ overflowY: 'auto', padding: 12 }}>{ISSUES.map((t) => <p key={t} style={{ margin: '4px 0' }}>{t}</p>)}</div>
+            <div style={{ overflowY: 'auto', padding: 12 /* @layout-space-magic-ok: 夾具:只要內容夠高,量的是浮層高度上限 */ }}>{ISSUES.map((t) => <p key={t} style={{ margin: '4px 0' /* @layout-space-magic-ok: 夾具:只要內容夠高,量的是浮層高度上限 */ }}>{t}</p>)}</div>
           </HoverCardContent>
         </HoverCard>
       )

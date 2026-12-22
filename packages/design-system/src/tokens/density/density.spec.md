@@ -7,7 +7,7 @@ Density 由**兩個獨立維度**構成,並配合一個 convenience attribute �
 | 維度 | 管的是 | attribute | 範例 |
 |------|--------|-----------|------|
 | **UI Size** | 元件**高度 / 內距**(Button / Input / SelectionItem / field-height / table-row) | `data-ui-size` | `md`(32px field-height-md)/ `lg`(36px field-height-md) |
-| **Layout Space** | 版面**間距 / 外框 padding**(section gutter / dialog body padding / form gap) | `data-layout-space` | `md`(tight gap)/ `lg`(loose gap) |
+| **Layout Space** | 版面**間距 / 外框 padding**(section gutter / dialog body padding / form gap) | `data-layout-space` | `md`(標準:tight 12 / loose 16)/ `lg`(寬鬆:tight 16 / loose 24) |
 | **Density**(convenience)| 一鍵同時切兩者 | `data-density` | `md` / `lg` |
 
 ## 兩維度為何解耦(世界級對照)
@@ -18,7 +18,7 @@ Density 由**兩個獨立維度**構成,並配合一個 convenience attribute �
 
 **反例**(耦合):若 density 一個開關同時綁 control size + spacing,就無法做到「寬鬆版面 + 標準尺寸控件」這種常見組合,所以本 DS 把兩者拆成兩個 dial。
 
-**我們走 decouple 流派**:解決 Dialog / overlay chrome 的痛點 — header 想要版面間距寬鬆(layout-space=lg),但不要被 button chrome 撐高(ui-size 跟 page 走 md)。
+**我們走 decouple 流派**:例:Popover 的版面間距鎖標準,控制項大小仍跟觸發點那一區。
 
 ## 預設同步(density convenience)
 
@@ -134,16 +134,7 @@ document.documentElement.setAttribute('data-layout-space', 'md')
 
 ## 消費者清單
 
-| 元件 | attribute 設置 | 用法理由 |
-|------|---------------|---------|
-| Dialog | **無(跟整頁,2026-06-16)** | 不鎖的理由見情境 1 表 Dialog 列;header 隨 page md=48 / lg=56 |
-| Sheet | 無(跟整頁) | 側板;responsive 會跟常駐側板互換,不能跳 mode |
-| Popover / Coachmark | `data-layout-space="md"`(2026-06-15)+ 觸發點那一區的 `data-ui-size`(2026-11-11) | 輕量;header py-tight 精簡;控制項大小跟觸發點 → 內部控件對齊觸發點。Coachmark 建在 Popover 上自動繼承 |
-| DropdownMenu | 觸發點那一區的兩軸(2026-11-11) | 不消費 layout-space token;鎖 ui-size 會讓 menu item(field-height-{size})對不上觸發點 |
-| HoverCard | 觸發點那一區的兩軸(2026-11-11) | 不鎖(R7-04 甲) |
-| Tooltip | 觸發點那一區的兩軸(2026-11-11) | 目前不消費任何 density/layout-space token |
-| FileViewer | 無(跟整頁,2026-06-15) | 全螢幕 chrome 殼;移除鎖的理由見情境 1 表 FileViewer 列 |
-| Sidebar | 無(繼承所在位置) | inline chrome(非 Portal 逃逸),跟隨所在那一區;size="md" 在 density="lg" 下自動變 36px row(見 sidebar.spec.md)|
+各浮層鎖不鎖、為什麼:見情境 1 表。不是浮層的消費者:Sidebar 不寫任何屬性,跟著所在那一區(size="md" 在 density="lg" 下自動變 36px row,見 sidebar.spec.md)。
 
 **邊界:Portal overlay 在任意密度組合下**——小浮層的檔位來自觸發點那一區(整頁 lg、區塊 md 時就是 md,反之亦然);Popover / Coachmark 再把 layout-space 鎖回 md(header 精簡),控制項大小照觸發點。Dialog / Sheet / FileViewer 跟整頁(不鎖)→ md 16 / lg 24 padding 隨 page。皆透過 `layoutSpace.css` / `uiSize.css`「鎖回標準密度」段的 `[data-layout-space="md"]` / `[data-ui-size="md"]` 選擇器與寬鬆密度段在任意 page density 上正確解析(行號會位移,一律寫宣告名)。
 
@@ -153,7 +144,7 @@ document.documentElement.setAttribute('data-layout-space', 'md')
 - ❌ **用 `data-density` master switch 鎖浮層**(連 ui-size 一起鎖 → 內部控件 / 選單 item 對不上觸發點)。只鎖該元件真正消費的 dial(見情境 1 表)
 - ❌ **把 density/layout-space lock 設在 header primitive(ChromeHeader / SurfaceHeader)而非 surface 根**——header 鎖、body 沒鎖 → 左緣不對齊(FileViewer 圖二 bug)。lock 一律放 surface 根容器(頁面上的一塊見情境 3;浮層要不要鎖、鎖在哪見情境 1)。ChromeHeader 原本專做這件事的 `lockDensity` 參數 2026-11-14 移除(AI 建議;user 沒說過要拿掉);閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L3 擋標題列元件(含把屬性轉交給它的 DialogHeader / SidebarHeader 等)上直接寫 `data-density` / `data-ui-size` / `data-layout-space`
 - ❌ 為了追求表面一致性硬把 Dialog button 綁 lg ui-size(犧牲 header 高度 / strapline 彈性)
-- ❌ **鎖 Dialog 的 layout-space**(2026-06-16 定論;【出處更正 2026-11-27,R87】「定論」沒有附 user 原話,查無 = AI 推導)—— 理由見情境 1 表 Dialog 列(layout-space 就管「dialog body padding」,鎖它 = 自相矛盾;寬鬆需求在 lg 階自然滿足)。Popover/Coachmark 鎖 md 是另一回事(空間效率、消費 layout-space token、且為非阻斷錨定浮層)
+- ❌ **鎖 Dialog 的 layout-space**(2026-06-16 定論;【出處更正 2026-11-27,R87】「定論」沒有附 user 原話,查無 = AI 推導)—— 理由見情境 1 表 Dialog 列。Popover/Coachmark 鎖 md 是另一回事(空間效率、消費 layout-space token、且為非阻斷錨定浮層)
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

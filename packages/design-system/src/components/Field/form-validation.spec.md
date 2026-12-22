@@ -18,7 +18,7 @@
 
 新建不看填了沒、填對沒,一律 enabled——不讓使用者猜「為什麼按不了」。更新用 disabled 明確表達「沒改就不用存」,有變更才亮起來。
 
-**需要填的欄位只有一個**(2026-11-17,上表第三列):
+**需要填的欄位只有一個**(2026-11-17,上表第三列;例外:AI 決策卡恆可按,見 `../AgentPanel/agent-decision-card.spec.md`「步進」):
 - **判準(兩條都要成立)**:① 需要填的欄位只有一個 —— 任何欄位控件都算(Field 家族,`field-controls.spec.md`);Switch / Slider 永遠有值,不會成為擋住送出的原因,不算;附件鈕、格式工具列不是在填資料,不算。② 唯一擋住送出的原因是它沒有值。判準看性質、不看名稱(留言、回覆、對話輸入盒都只是例子)。
 - **行為**:空白時停用;格式、長度等其他條件一律可按,按下時在欄位下方顯示錯誤(Field `error`,同下方「Submit 驗證」),不用 Toast。送出後欄位變空、送出鈕因此停用的那一刻,焦點照樣留在送出鈕(下方「送出鈕的焦點」)。
 - **寫法**:`useFormValidation({ soleRequiredField: '<那一欄>' })`,送出鈕照常接 `disabled={form.submitDisabled}` —— 停用條件由 hook 算,不在各處手寫 `!value.trim()`(下方「可執行層」)。「沒有值」= null / undefined / 只有空白的字串 / 空陣列(或每一項都沒有值);控件的沒有值若是值域內的某個值(Rating 的 0 = 未評分,`../Rating/rating.spec.md`「邊界案例」),寫 `soleRequiredField: { name: 'rating', emptyValue: 0 }`。只收一個值、不收判斷式 —— 停用條件只限空白,判斷式會讓格式檢查混進來。可與 `intent: 'update'` 並用(沒改或空白都停用)。
@@ -55,7 +55,7 @@
 
 1. **Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error
 2. **Blur 時驗證**——使用者離開 field 後才顯示 error(可執行層 bug fix,2026-10-01,待辦總帳 N67:因滑鼠按下 / 觸控點一下別的東西而離開時,這一格的驗證延到這一下按壓完成、click 已送出之後才跑;按住連結 / 圖片拖一段(原生拖曳,不會有 click)則在瀏覽器取消這一下按壓或拖曳結束時就補驗,「按著」不會卡住 —— 當場驗的話錯誤訊息在按下與放開之間長出來、把下方的按鈕推走,這一下點擊落空,送出 / 取消都沒發生(實測 CreateProjectForm 送出鈕被推 25px、對話框 footer 271.6 → 321.6);按到的是送出或重設就由它們接手,焦點回到這一格就不驗,鍵盤離開照舊立刻驗)
-3. **Enter 等同 blur**——觸發驗證並離開編輯(適用於單行 field)
+3. **單行欄位在 `<form>` 裡按 Enter = 送出表單**,驗證全部欄位;多行是換行。就地編輯(InlineEdit / LinkInput / 表格格子)的 Enter 結算那一格,見各自規格
 4. **Escape 取消**——回復原值，不觸發驗證。**放在 Dialog / Sheet / Popover 裡時,改過的欄位是「最內層」**(2026-10-01,待辦總帳 N68;規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」,AI 推導):第一下 Escape 回復欄位、浮層不關,第二下才關;乾淨的欄位按 Escape 直接關浮層。控件自己的彈出層(可搜尋的 Select 清單、DatePicker 日曆)開著時,彈出層才是最內層 —— 那一下只關彈出層、**不**回復欄位。機制:`getInputProps` 在欄位改過時掛 `data-escape-layer`,浮層守門 `../../lib/overlay-escape.ts` 看到就把那一下留給欄位;欄位的 Escape 先問 `isEscapeForControl`。**沒有接 `useFormValidation` 的 `<Input>` 沒有「原值」可回復,Escape 直接關浮層**(DS 內自己的對話框 / 側板表單範例因此一律接 hook,預覽看到的就是裁示的行為;結構示範與 test-only 夾具除外 —— 清單見 canonical 該節)
 
 **為什麼 focus 中不報錯**:使用者可能才打到一半(例如 email 打了 `user@` 還沒打完),此時報錯是「提前判決」,打斷使用者思路。
@@ -79,7 +79,7 @@
 
 | 層級 | 負責者 | 時機 | 範例 |
 |---|---|---|---|
-| **格式驗證** | Field 元件自身 | blur | email 格式、URL 格式、必填檢查 |
+| **格式驗證** | 表單的 `validate`(`useFormValidation` 或自己的表單層);元件自己驗的只有 LinkInput 的網址格式、Input / Textarea 超過字數上限 | blur | email 格式、URL 格式、必填檢查 |
 | **業務驗證** | Form 層 / 應用層 | submit | 名稱不可重複(API)、跨欄位邏輯 |
 
 兩者都透過 `error` prop / Field context 的 `invalid` 呈現,視覺上一致(紅框 + error message)。
@@ -120,26 +120,6 @@ const form = useFormValidation({
 
 ---
 
-## 世界級對照
-
-對齊 M8(binary strict rule 必 ≥3 家對照),「禁 focus 中報錯」+「禁邊打邊重驗」是本 spec 的 binary strict rule,以下為支撐 rationale。
-
-### 驗證 timing 哲學
-
-| 情境 | 本 DS |
-|----|-------|
-| 預設 timing | **blur + submit**(無 onChange) |
-| 已出錯後 | edit 立即清 error / blur 重驗 |
-| Submit 失敗 | scroll + focus first error |
-
-### Submit button 狀態哲學
-
-| 情境 | 本 DS |
-|----|-------|
-| 新建(Create)| **always enabled** |
-| 更新(Update)| **disabled-until-dirty** |
-| 需要填的欄位只有一個、唯一擋住的是空白 | **disabled-while-empty**(只限空白;見「Submit Button 狀態」第三列) |
-
 ## 設計哲學
 
 四個關鍵決策,各自有世界級先例支撐:
@@ -171,7 +151,7 @@ Email 格式 / URL 格式 / 必填等「single-field 純 syntax」blur 即可判
 ## 禁止事項
 
 - ❌ 在 onChange 即時 re-validate(已出錯後)— 違反「edit 清 error + blur 重驗」哲學,給使用者壓力
-- ❌ 對 Create form 用 disabled-until-dirty Submit button — 第一次進 form 看到 disabled CTA 困惑,改為 always-enabled + submit 後 scroll-to-error
+- ❌ 對 Create form 用 disabled-until-dirty Submit button — 第一次進 form 看到 disabled CTA 困惑,改為 always-enabled + submit 後 scroll-to-error(只有一個必填欄位時例外,見「Submit Button 狀態」第三列)
 - ❌ Update form 用 always-enabled Submit — 沒改的 Update 沒提交意義,違反「intent 才 commit」
 - ❌ 對 single-field syntax(email / URL / required)用 submit-time API validation — 浪費 round-trip,blur 即可判
 - ❌ 對 business / async / cross-field 用 blur-time validation — 每換 field 觸 API call 體驗差,submit 才判
@@ -181,7 +161,7 @@ Email 格式 / URL 格式 / 必填等「single-field 純 syntax」blur 即可判
 
 Form validation 的 ARIA / 鍵盤行為(對齊 WCAG 3.3.1 Error Identification + 3.3.3 Error Suggestion):
 
-- **Error message ARIA**:`<FieldError>` 容器 id = `{fieldId}-error`(fieldId 為 Field 的 `id` prop / `useId`,`field.tsx` `Field` 的 `errorId`),控件經 Field context 自動接 `aria-errormessage`(有 error 時指向 errorId)+ `aria-invalid="true"`;`aria-describedby` 保留給 FieldDescription(descriptionId;例外:LinkInput 自己驗出網址不合法時,框下那行說明的 id 也放進 `aria-describedby`,聚焦就念得到 —— `../LinkInput/link-input.spec.md`「錯誤說明」讀屏)。SR 在 focus field 時可得 label + error 完整資訊;接線 SSOT 見 `field.spec.md`「驗證與 aria 屬性」段(`input.tsx` 的 `aria-errormessage` / `aria-invalid`)
+- **Error message ARIA**:`<FieldError>` 容器 id = `{fieldId}-error`(fieldId 為 Field 的 `id` prop / `useId`,`field.tsx` `Field` 的 `errorId`),控件經 Field context 自動接 `aria-errormessage`(有 error 時指向 errorId)+ `aria-invalid="true"`;`aria-describedby` 保留給 FieldDescription(descriptionId;例外:LinkInput 自己驗出網址不合法時,框下那行說明的 id 也放進 `aria-describedby`,聚焦就念得到 —— `../LinkInput/link-input.spec.md`「錯誤說明」讀屏;Input / Textarea 超過字數上限那行同)。SR 在 focus field 時可得 label + error 完整資訊;接線 SSOT 見 `field.spec.md`「驗證與 aria 屬性」段(`input.tsx` 的 `aria-errormessage` / `aria-invalid`)
 - **Submit error scroll**:submit 失敗後,focus 自動 jump 到被送出那張表單的第一個 invalid field(`field.focus()` + `scrollIntoView({block: 'center'})`;定位得到哪些控件見「v1 邊界」(b))
 - **Error 宣告**:`<FieldError>` 為 `role="alert"`(隱含 `aria-live="assertive"`,`field.tsx` `FieldError`)——error 文字一出現即由 SR 宣讀;children 有值才渲染(children-gated,非讀 Field.invalid)。錯誤**不**另設 `aria-live="polite"` 容器(送出成功的 polite 宣告由 `<Toaster />` 的朗讀區承擔,見下一條),跨欄位 / async error 亦透過對應 field 的 `<FieldError>` 呈現
 - **Submit 成功宣告**(WCAG 4.1.3 Status Messages):**送出成功 → Toast**(user 2026-10-01 逐字:「以上噎一律處理到完美，然後送出成功跳提示」;待辦總帳 N64 已決)。在 onSubmit 的成功路徑呼叫 `toast({ variant, title })`(`../Toast/toast.spec.md`「何時用」:操作結果短暫回饋;`variant` 依 `../Toast/toast.spec.md` 檔頭 `variants` 各項的 `when` 選 —— Toast variant 怎麼選只住那裡,本段不重述、不寫死;不帶 `action` → 預設 4000ms(toast.spec.md「API」`duration`),不另傳 duration;業務驗證回傳錯誤或 onSubmit 拋錯時不跳),讀屏由 `<Toaster />` 的 polite 朗讀區宣讀(toast.spec.md「DS 自帶完整 announcer」:consumer 不應另建 live region),表單內**不**自建 `role="status"`。文案用 toast.spec 範例的「名詞 + 已 + 動詞」句型(「專案設定已儲存」「專案已建立」「評分已送出」;Polaris "noun + verb",<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L81-L88>;Carbon success notification "Confirm a task was completed as expected",<https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/notification/usage.mdx#L169>)。範例 `field.stories.tsx` UpdateProjectSettingsForm / CreateProjectForm、`../Rating/rating.stories.tsx`「包在 Field 內」,以及放在浮層裡、送出成功就關閉的四則:`../Dialog/dialog.stories.tsx`「表單」(「專案已建立」)、`../Sheet/sheet.stories.tsx`「建立新專案」(「專案已建立」)/「編輯成員詳情」(「成員資料已儲存」)、`../AgentPanel/agent-panel.stories.tsx` 網址註冊表的任務對話框(「任務已儲存」/「任務已建立」)(每個 story root 掛一個 `<Toaster />`,toast.spec.md 允許)。**送出成功就關閉的浮層表單**:先 `toast()` 再關;建立表單每次**打開**那一刻 `reset()` 回到空白、更新表單打開時 `reset()` 回到最後存下的值(AI 推導:關閉當下不清,收起動畫期間欄位不會先閃掉;修前送出後再打開,上一次打的字還在)。hook 本身不加 toast 選項:表單層對回饋零耦合,文案屬於 consumer。

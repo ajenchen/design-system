@@ -54,7 +54,7 @@ Steps 只解決「有順序、有進度、步數有限且明確」的場景。�
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 跳頁面 / 切 view | `Tabs` / `Breadcrumb` | Tabs 平行切換、Breadcrumb 表達位置,Steps 表達進度 |
+| 切平行內容 / 回上層 | `Tabs` / `Breadcrumb` | Tabs 平行切換、Breadcrumb 表達位置,Steps 表達進度 |
 | 選一個值 | `RadioGroup` / `SegmentedControl` / `Select` | Steps 不是選擇器,是進度指示 |
 | 時間軸歷史事件 | `Timeline`(未來獨立元件)| Steps 表達「任務進度」,Timeline 表達「時序紀錄」,語意不同 |
 | 分段表單佈局(不需進度感)| Form layout pattern + heading | 純分段不等於有進度順序 |
@@ -167,7 +167,7 @@ indicator 圓形 flex items-center 居中
 
 **`lg`**
 - ✅ 重要主流程,使用者需要清楚感受到「現在在做什麼」(onboarding、KYC 驗證、重要申請表單)
-- ❌ 容器寬度 < 480px(垂直模式)或步驟 > 6(水平模式)時,lg 太霸佔空間 → 降到 md
+- ❌ 容器寬度 < 480px(垂直模式)時,lg 太霸佔空間 → 降到 md
 
 ### Size 對齊 Avatar tier 的依據
 
@@ -284,6 +284,7 @@ hit-area-canonical 找例外理由,但根本沒有外擴這回事。
 - **線寬 1px,x = 指示欄中心**(垂直)/ y = label 第一行中線(水平)。水平版由一行高格子 `line-slot` 把線放在第一行中線;原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」。
 - **圓到線的縫兩端各 8px**,兩端對稱。一手區間:MUI `StepLabel` vertical `padding: '8px 0'`(每側 8;[StepLabel.js#L65-L68](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/StepLabel/StepLabel.js#L65-L68))、Ant `marginXXS × 1.5` = 6([steps/style/vertical.ts#L25-L29](https://github.com/ant-design/ant-design/blob/5.27.4/components/steps/style/vertical.ts#L25-L29))、Chakra `--steps-gutter = spacing.3` = 12([recipes/steps.ts#L15](https://github.com/chakra-ui/chakra-ui/blob/5e9b866b65be58c2da1b087758fd2396f50bb001/packages/react/src/theme/recipes/steps.ts#L15));DS 取 8 = 區間正中,與列內 prefix / suffix 的 `gap-2` 同一個數。
 - **線最短 = 一個步間距(「線至少一個步間距」),長度不隨說明文字有無變動**。兩個方向是同一條規則,只是步間距本來就不同:**垂直 24**(步與步之間的 `pb-6`,`steps.tsx#CONNECTOR_MIN_VERTICAL_PX`)、**水平 12**(水平版的步間距 `gap-3`:字 → 線、線 → 下一步的圓都是 12,`steps.tsx#CONNECTOR_MIN_HORIZONTAL_PX`)。
+- **展開內容的那一步例外**(不是最後一步):底距是 `--layout-space-bottom`(內容的收尾),步驟名到內容是 `--layout-space-loose`(user 2026-10-21 A3「照你建議」= 甲;`../../tokens/layoutSpace/layoutSpace.spec.md`)。
 - **垂直的外部依據**:唯一一手明文地板是 MUI `StepConnector` vertical `minHeight: 24`([StepConnector.js#L90-L96](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/StepConnector/StepConnector.js#L90-L96)),只寫在垂直那一組;Ant / Chakra 沒有地板(線是列高的餘數,無說明時 Ant 32px 圓只剩 ≈ 4px)。
 - **水平沒有外部數字可依**:世界級的水平線都沒有最短寬,空間不夠時線可縮到 0 —— MUI 水平那一組只有 `borderTopWidth: 1`([StepConnector.js#L84-L96](https://github.com/mui/material-ui/blob/9f8fe586afb3d81f4108a96f3b943a0990ee3f08/packages/mui-material/src/StepConnector/StepConnector.js#L84-L96) 原文:「props: { orientation: 'horizontal' }, style: { borderTopStyle: 'solid', borderTopWidth: 1 }」);Ant Design 6 水平線明寫 `minWidth: 0`([horizontal.ts#L16-L25](https://github.com/ant-design/ant-design/blob/6a3a64141af825983b418f81f2ed1ce97f015c5c/components/steps/style/horizontal.ts#L16-L25));Chakra 分隔線 `width: "100%"` 加左右 margin、沒有最短寬([recipes/steps.ts#L101-L105](https://github.com/chakra-ui/chakra-ui/blob/f8694afccec28694c1940c55f06d6f56d30987eb/packages/react/src/theme/recipes/steps.ts#L101-L105))。所以水平以 DS 既有規則為準(meta-patterns M23)。DS 裡的 8 是「縫」(上一條圓到線的縫、列內的 `gap-2`),不是線長。
 - **落地**:非末項垂直 `li` 的最小高度 = 圓 + 兩端縫 + 垂直線地板(sm 48 / md 64 / lg 72;`steps.tsx` `verticalItemMinHeight`);有說明時列自然更高、不受影響。水平線外層的最短寬 = 12;寬度夠時線照舊撐滿,只有步驟名放不下(下一節)時線才停在 12。
@@ -356,7 +357,7 @@ hit-area-canonical 找例外理由,但根本沒有外擴這回事。
 - 水平模式用在步驟 ≤ 5、不需要 per-step content 的場景
 
 ❌ **Don't**
-- 用 Steps 切換沒有進度的頁面或分頁(用 Tabs / Breadcrumb)
+- 用 Steps 切換沒有進度的平行內容(用 Tabs)
 - 用 Steps 做 selection(用 Radio / SegmentedControl / SelectMenu)
 - 水平模式塞 `<StepContent>`(會被忽略)
 - 每個 StepItem 手動傳 state 管理狀態(用 parent `completedValues` / `errorValues`)
@@ -380,7 +381,7 @@ Item-level **內容狀態色彩**(completed / current / upcoming / error indicat
 
 ## 邊界案例
 
-- **Disabled step**:`disabled` step 視覺繼承 SelectionItem disabled token(`text-fg-disabled`,M24),click 不觸發 navigate;`linear` mode 下 upcoming steps 預設不可點(non-clickable:無 `role="button"` / 不進 Tab 順序 / cursor-not-allowed,SR 念 sr-only「未開始」;與 `disabled` prop 不同,**不**設 `aria-disabled` / `data-disabled`)直到前面 completed 解鎖。
+- **Disabled step**:`disabled` step 的長相見 `./steps-state-visuals.spec.md`,點了不換步;`linear` mode 下 upcoming steps 預設不可點(non-clickable:無 `role="button"` / 不進 Tab 順序 / cursor-not-allowed,SR 念 sr-only「未開始」;與 `disabled` prop 不同,**不**設 `aria-disabled` / `data-disabled`)直到前面 completed 解鎖。
 - **Loading(async step state fetch)**:Steps primitive 為 sync render,async data fetch 應由 consumer 在外層 Skeleton 取代整個 Steps;Steps 內部不獨立 own loading prop,**也無 per-step loading state**(content state 集合不含 loading)— 單一步驟 async 進行中即 current,進度細節由 consumer 在 `StepContent` 內呈現。
 - **Empty(0 steps)**:無任何 `<StepItem>` children 時無進度可呈現;consumer 應條件性不渲 Steps 或渲 `<Empty>` 替代,不渲空 Steps container。
 - **條件渲染的步驟**(`{cond && <StepItem>}`):沒畫出來的不佔序號、不算進總數,最後一個畫出來的步驟後面沒有連接線;用 Fragment 包起來的步驟逐一算(同 Tabs、Toolbar 攤平子項)。

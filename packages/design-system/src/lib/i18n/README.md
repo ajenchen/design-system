@@ -70,7 +70,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 ```
 
 - 涵蓋「全部可換的鍵」的每一個鍵(`satisfies I18nLabelCatalog`,少鍵 / 多鍵在 build 就紅)。用字原則(研究建議,user 2026-12-01「其他的部分照你建議」採用):句首大寫、拖曳讀屏念名稱 + 位置(永不念 id)、「AI agent」、錯誤訊息不加 Please;每個字的依據在 `en-us.ts` 註解。
-- **篩選運算子**:整套逐字照 AG Grid release-36.3.0 advancedFilter(user 2026-12-01「篩選條件用字照你建議」;四家一手查證都不涵蓋 DS 全部運算子,AG Grid 缺口最少),AG Grid 沒有的兩個鍵(has_all_of「is all of」、相對日期「is within」)由 DS 照同一種小寫片語自補、逐個標明;覆蓋表 `./en-us-filter-operators.json`(規格 `../../components/DataTable/filter-operators.spec.md`「9. Phase B 進度」英文那條)。
+- **篩選運算子**:整套逐字照 AG Grid release-36.3.0 advancedFilter(user 2026-12-01「篩選條件用字照你建議」;四家一手查證都不涵蓋 DS 全部運算子,AG Grid 缺口最少),AG Grid 沒有的兩個鍵(has_all_of「is all of」、相對日期「is within」)由 DS 照同一種小寫片語自補、逐個標明;覆蓋表 `./en-us-filter-operators.json`(規格 `../../components/DataTable/filter-operators.spec.md`「9. 換字與英文用字」英文那條)。
 - 只換一部分、或在它上面改幾個字:`{ ...EN_US_LABELS, dialog: { ...EN_US_LABELS.dialog, close: 'Dismiss' } }`(巢狀 provider 以 componentKey 整組取代,見上方「巢狀 provider 會合併」)。
 - 閘:`scripts/gates/browser/i18n-en-us-labels-invariant.mjs`(每個鍵都有英文、篩選運算子逐列對照上面的 AG Grid 覆蓋表(OP-AG)、值與函式樣本呼叫沒有中文、包 provider SSR 一批元件畫面沒有中文 + 不包的對照組)。
 
@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 46 個 componentKey、469 個鍵(其中 75 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 46 個 componentKey、471 個鍵(其中 76 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -93,7 +93,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `agent-panel` | `addAttachment` · `attachment()` · `cancel` · `closePanel` · `copy` · `decisionCancel` · `decisionClearSelection` · `decisionErrorMulti` · `decisionErrorOther` · `decisionErrorSingle` · `decisionNext` · `decisionOptionalSuffix` · `decisionOther` · `decisionOtherAriaLabel` · `decisionOtherPlaceholder` · `decisionPrevious` · `decisionRecommendedSuffix` · `decisionSubmit` · `delete` · `deleteConfirm()` · `deleteDialogTitle` · `dislike` · `fabDock` · `fabHome` · `fabOpen` · `fabTooltip` · `fabTooltipDock` · `historyEmptyText` · `historyLabel` · `historyListLabel` · `historySearchPlaceholder` · `like` · `messageInputLabel` · `newConversation` · `panelLabel` · `placeholder` · `rename` · `renameDialogTitle` · `renameErrorEmpty` · `renameNameLabel` · `resizePanel` · `responding` · `save` · `send` · `stopGenerating` · `titleDone` · `titleThinking` |
 | `app-shell` | `closePanel` · `resizePanel()` · `skipLinks` · `skipToMain` |
 | `avatar` | `badgeAriaLabel()` · `hoverTriggerLabel` · `nameWithBadge()` |
-| `boolean-value` | `false` · `true` |
+| `boolean-value` | `false` · `mixed` · `true` |
 | `breadcrumb` | `navigation` · `showCollapsed` |
 | `bulk-action-bar` | `ariaLabel` · `clear` · `count()` |
 | `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailEnd` · `detailErrorEndBeforeStart` · `detailLocation` · `detailLocationPlaceholder` · `detailStart` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbar` · `toolbarMore` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
@@ -113,7 +113,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `field` | `characterCount()` · `characterCountOverLimit()` · `characterCountWithMax()` · `overLimitError()` |
 | `file-item` | `actionAriaLabel()` · `download()` · `retry()` · `uploadProgress()` |
 | `file-upload` | `buttonLabel` · `descriptionMultiple` · `descriptionSingle` · `fileListLabel` · `loadingTitle` · `removeAriaLabel()` · `title` |
-| `file-viewer` | `close` · `descriptionLabel` · `descriptionPlaceholderEdit` · `descriptionPlaceholderReadOnly` · `detailPanel` · `detailPanelClose` · `detailsHeading` · `dialogTitle()` · `download` · `extensionFallback` · `fileInfoHeading` · `fileNameLabel` · `fileSizeLabel` · `fileTypeLabel` · `filmstripLabel` · `fitPage` · `fitWidth` · `infoToggleCollapse` · `infoToggleExpand` · `nextFile` · `previewUnavailable()` · `previousFile` · `scrollLeft` · `scrollRight` · `zoomIn` · `zoomInput` · `zoomMenu` · `zoomOut` |
+| `file-viewer` | `close` · `descriptionLabel` · `descriptionPlaceholderEdit` · `descriptionPlaceholderReadOnly` · `detailPanel` · `detailPanelClose` · `detailsHeading` · `dialogTitle()` · `download` · `extensionFallback` · `fileInfoHeading` · `fileNameLabel` · `fileSizeLabel` · `fileTypeLabel` · `filmstripLabel` · `fitPage` · `fitWidth` · `infoToggleCollapse` · `infoToggleExpand` · `nextFile` · `previewUnavailable()` · `previewUnavailableNoDownload()` · `previousFile` · `scrollLeft` · `scrollRight` · `zoomIn` · `zoomInput` · `zoomMenu` · `zoomOut` |
 | `inline-edit` | `edit()` |
 | `link-input` | `clear` · `editLink` · `errorText` · `opensInNewTab` |
 | `notice` | `dismissAriaLabel` |
