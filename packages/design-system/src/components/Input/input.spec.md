@@ -109,7 +109,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 - 有值：原樣輸出
 - null / undefined / 空字串：半形 `-`（hyphen），`text-foreground`（view/readonly 供檢視值同色;disabled → fg-disabled）
 
-純顯示、唯讀、停用的值放不下時單行截斷，滑過看全文（`../Tooltip/tooltip.spec.md`「何時用」；怎麼量住 `../../patterns/element-anatomy/truncated-text.spec.md`「消費者變異點」）。可編輯時不出提示：點進去就能捲著看。密碼（`type="password"`）不出。
+純顯示、唯讀、停用的值放不下時單行截斷，滑過看全文（`../Tooltip/tooltip.spec.md`「何時用」；怎麼量住 `../../patterns/element-anatomy/truncated-text.spec.md`「消費者變異點」）。可編輯時不出提示：點進去就能捲著看。密碼例外，見「密碼不外露」。
 
 ---
 
@@ -223,6 +223,7 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 - Tab — focus
 - 字母鍵 — 輸入
 - 一般文字編輯鍵(方向鍵 / Backspace / Delete / 全選)由瀏覽器原生提供
+- **密碼不外露**(2026-12-22,AI 推導):`type="password"` 的值不出「滑過看全文」的提示,純顯示固定畫八個點、不照字數;要看明文由產品切 `type`。原生密碼欄本來就遮住,提示或純顯示把它印出來等於洩漏
 - `endAction` 按下後那顆消失(例:有值才顯示的「清除搜尋」)— 焦點回輸入框,不掉到 `body`(`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」;實作 `../Field/field-end-actions.tsx`)。按鈕還在(含只換名字的「顯示密碼 ↔ 隱藏密碼」)、或使用端已把焦點移走就不動
 
 **Focus**:原生 input outline 已關閉（`outline-none`）；focus 視覺提示由 Field wrapper 的 `focus-within:!border-primary` 提供。

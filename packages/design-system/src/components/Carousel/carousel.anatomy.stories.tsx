@@ -170,7 +170,7 @@ export const Inspector: Story = {
 const DotSwatches = ({ dot }: { dot: string }) => (
   <div className="flex gap-2">
     {(['dark', 'light'] as const).map((theme) => (
-      // @theme-boundary-ok: 色樣沒有文字,只看點的顏色
+      // @theme-boundary-ok: 色樣沒有文字,只看點的顏色(複查 2026-12-22)
       <div key={theme} data-theme={theme} className="bg-surface-raised p-4 rounded-md">
         <span className={`block ${dot}`} />
       </div>

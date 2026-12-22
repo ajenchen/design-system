@@ -201,9 +201,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       return () => form.removeEventListener('reset', handleReset)
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
     // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
-    // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出,
-    // 密碼不出(全文就是密碼)。輸入框的字不在 textContent 裡,換值靠 deps 重量
-    const isLockedValue = !isEditable && displayValue != null && props.type !== 'password'
+    // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出提示。
+    // 輸入框的字不在 textContent 裡,換值靠 deps 重量
+    // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
+    const isMasked = props.type === 'password'
+    const isLockedValue = !isEditable && displayValue != null && !isMasked
     const { ref: truncationRef, isTruncated } = useTruncated<HTMLInputElement>({
       measure: (el) => isLockedValue && el.scrollWidth > el.clientWidth,
       deps: [isLockedValue ? displayValue : null, showDisplaySpan],
@@ -267,7 +269,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 長值被裁掉就再也讀不到。改消費 truncated-text primitive(截斷才顯,未截斷靜默)。 */}
             {displayValue == null
               ? emptyDisplay
-              : <TruncatedText>{displayValue}</TruncatedText>}
+              : <TruncatedText>{isMasked ? '••••••••' : displayValue}</TruncatedText>}
           </span>
         </div>
       )

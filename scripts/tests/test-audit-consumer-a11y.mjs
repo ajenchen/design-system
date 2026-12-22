@@ -1314,7 +1314,9 @@ async function runUiGeometryBrowserProbe() {
     // BL-710：同一個只有圖示的列尾按鈕，表格的篩選鈕須留 loose，逐筆移除仍可貼近欄位。
     const searchRow = `<div style="display:flex;gap:8px"><input aria-label="Find" type="search"><button type="button" aria-label="Filter"><svg width="16" height="16" aria-hidden="true"></svg></button></div>`
     const searchToolbar = `<section>${searchRow}<div style="border:1px solid"><div role="table" aria-label="Results"><div role="row"><div role="cell">Results</div></div></div></div></section>`
-    const entries = `<section><div style="display:flex;gap:8px"><input aria-label="Name" type="text"><button type="button" aria-label="Remove"><svg width="16" height="16" aria-hidden="true"></svg></button></div><button type="button">Add</button></section>`
+    // 只開搜尋對話框的搜尋框(aria-haspopup=dialog、值空)是按鈕 → 8 放行;同一個寫法裝了字 = 在原地打字 → 照量
+    const opener = (label, value) => `<div style="display:flex;gap:8px"><input aria-label="${label}" type="search" aria-haspopup="dialog" value="${value}"><button type="button">${label} AI</button></div>`
+    const entries = `${opener('Opener', '')}${opener('Typed', 'abc')}<section><div style="display:flex;gap:8px"><input aria-label="Name" type="text"><button type="button" aria-label="Remove"><svg width="16" height="16" aria-hidden="true"></svg></button></div><button type="button">Add</button></section>`
     writeDiv(legacy('56px', '36px') + button('wrong-tier', tier('md'), 36) + button('right-tier', tier('md'), 32)
       + searchToolbar + entries
       + button('conflicting', tier('md') + ' ' + tier('sm'), 36) + button('unrelated', 'h-[var(--field-height-md)]', 36)
@@ -1324,8 +1326,10 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(checked.status, 1, log)
     assert.match(log, /ui-geometry-sidebar-row-height:2 node/)
     assert.match(log, /量到 36px,應為 md 32px.*#wrong-tier/)
-    assert.match(log, /ui-geometry-compressible-action-gap:2 node/)
+    assert.match(log, /ui-geometry-compressible-action-gap:4 node/)
     assert.match(log, /量到 8px,應為 ≥ 16px.*「Filter」/)
+    assert.match(log, /量到 8px,應為 ≥ 16px.*「Typed AI」/)
+    assert.doesNotMatch(log, /「Opener AI」/)
     assert.doesNotMatch(log, /量到 8px,應為 ≥ 16px.*「Remove」/)
     assert.doesNotMatch(log, /#(?:right-tier|conflicting|unrelated|custom)\b/)
     writeDiv(dialog(36, '', gaps(4, 8)) + legacy('56px', '36px'))

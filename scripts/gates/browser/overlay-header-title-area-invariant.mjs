@@ -217,7 +217,7 @@ const JUDGE_TABLE = [
 // ── (3) 放不下的字:省略號 + 滑過看全文(tooltip.spec.md「何時用」截斷文字那條)──
 // 夾具都是真元件、不 inert(滑鼠要進得去):浮層標題與欄位的值(`[data-tooltip-case]` + `data-expect`,同一則範例)、
 // DataTable「第一行對齊夾具」的文字類欄鎖在使用者拖得到的最窄寬(讀原始碼的 MIN_COLUMN_WIDTH,不抄數字;每一欄都必須放不下)。
-// 前提(不成立 = 儀器失效):寫了 tooltip 的那一格字真的放不下、寫了 none 的真的放得下;寫了 quiet 的(密碼、編輯中)真的放不下,但不得出提示。
+// 前提(不成立 = 儀器失效):寫了 tooltip 的那一格字真的放不下、寫了 none 的真的放得下;編輯中的輸入框與密碼例外:字放不下也不出提示。
 const NARROW = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
 const TABLE_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_person', 't_url', 't_title']
 const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, longValues: true, width: 1400 })
@@ -236,6 +236,12 @@ function readTexts({ cols }) {
   return hosts.filter(([, host]) => host).map(([name, host, expect]) => {
     const mode = host.dataset.expect
     const reason = host.querySelector('[data-reason]')?.dataset.reason
+    // 原生輸入框的字不是文字節點:看輸入框自己放不放得下。編輯中與密碼放不下也不出提示(quiet)
+    const input = host.querySelector('input:not([type="hidden"])')
+    if (input?.value) {
+      const b = input.getBoundingClientRect(); const cs = getComputedStyle(input)
+      return { name, expect, mode, reason, full: input.value, fits: input.scrollWidth <= input.clientWidth, quiet: (!input.readOnly && !input.disabled) || input.type === 'password', ellipsis: cs.textOverflow === 'ellipsis', x: b.left + Math.min(8, b.width / 2), y: b.top + b.height / 2 }
+    }
     const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
     for (let t = walker.nextNode(); t; t = walker.nextNode()) {
       const range = document.createRange(); range.selectNodeContents(t)
@@ -254,14 +260,7 @@ function readTexts({ cols }) {
         x: left + Math.min(8, (right - left) / 2), y: r.top + r.height / 2,
       }
     }
-    // 唯讀 / 停用的單行輸入框是原生 <input>:值不是文字節點,量輸入框自己
-    const input = host.querySelector('input')
-    if (!input?.value) return { name, expect, full: null }
-    const r = input.getBoundingClientRect()
-    return {
-      name, expect, mode, reason, full: input.value, fits: input.scrollWidth <= input.clientWidth,
-      ellipsis: getComputedStyle(input).textOverflow === 'ellipsis', x: r.left + Math.min(8, r.width / 2), y: r.top + r.height / 2,
-    }
+    return { name, expect, full: null }
   })
 }
 /** 停用原因出來之後再看一個開啟延遲那麼久(兩個計時器在同一次滑過排下,慢機器上可能前後腳到):期間出過的提示全部記下(瀏覽器內執行) */
@@ -303,7 +302,7 @@ async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
       await page.evaluate(([n, cols]) => (cols ? null : document.querySelector(`[data-tooltip-case="${n}"]`)?.scrollIntoView({ block: 'center' })), [name, target.cols])
       const c = (await page.evaluate(readTexts, { cols: target.cols })).find((x) => x.name === name)
       if (c?.full == null) { instrument.push(`${story} / ${name}:找不到看得到的字`); continue }
-      if ((c.expect || c.mode === 'quiet') === c.fits) { instrument.push(`${story} / ${name}:字${c.fits ? '放得下' : '放不下'},夾具前提不成立`); continue }
+      if (c.quiet ? c.fits || c.expect : c.expect === c.fits) { instrument.push(`${story} / ${name}:字${c.fits ? '放得下' : '放不下'},夾具前提不成立`); continue }
       await page.mouse.move(c.x - 1, c.y)
       await page.mouse.move(c.x, c.y, { steps: 2 })
       const oneOnly = c.mode === 'reason' ? await page.evaluate(watchTooltips, c.reason) : null
@@ -315,7 +314,7 @@ async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
       await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: 4000 }).catch(() => {})
       const p = oneOnly
         ? { kind: 'one-tooltip', case: name, expect: true, ...oneOnly }
-        : { kind: 'text-tooltip', case: name, expect: c.expect, quiet: c.mode === 'quiet', ellipsis: c.ellipsis, got }
+        : { kind: 'text-tooltip', case: name, expect: c.expect, quiet: c.quiet, ellipsis: c.ellipsis, got }
       const j = judgeProbe(p)
       rows.push({ ...p, story: target.id, density: 'md', ok: j.ok, why: j.why, label: `${story} / ${name} / ${KIND_NAME[p.kind]}` })
     }
