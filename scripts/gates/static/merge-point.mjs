@@ -223,7 +223,7 @@
 //         --check-draft 與 --apply 同一套),agent-token-readback --record 讀它判超預算(packages[].budget.from = 'draft'),不再從派工 prompt 文字猜。
 //       usage(G-04 / G-14)= 草稿 usage 原樣:這一包實際花的 token、牆鐘、實作與核對各幾支(agent-token-readback --usage-for 自動寫;讀不到 = { unmeasured: 理由 });沒帶只提醒。
 //       basis.derived[].shown / derivedShown(BL-862)= 草稿 basis c 的 shown,與草稿 derivedShown 原樣(佔號換成取到的號):AI 推的、看得到、還沒給使用者看過的清單
-//         由讀者從這兩欄算(defense-health derivedShownList),--apply 印出整張;不是 0 就不能發版。
+//         由讀者從這兩欄算(defense-health derivedShownList),--apply 印出整張;不是 0 就不能發版。同一包重套沒寫到的件留著、各帶自己的 at(carriedShown)。
 //       review(G-33 前半,overreachRecord)= { reports: 份數, overreach: 規格核對判「做多」幾處 | null, reason? } —— 從 manifest 指的規格核對報告
 //         讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、`…` 裡的不算);沒寫 / 寫兩行 / 沒有報告 → null(量不到,不擋)。
 //     同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
@@ -1242,15 +1242,18 @@ export function basisProblems(basis, { itemIds = new Set(), newIds = new Set(), 
  * 草稿 derivedShown 的問題(純函式;空 = 符合;BL-862):補登以前漏寫的推導,或把清單上的一件改寫成看過 / 看不到。形狀由 schema 判,這裡判三件:
  *   改寫別包的 → 包名 + 決定要對得上清單上那一件(listed = derivedShownList 那一套鍵;對不上 = 那一件其實沒清掉);
  *   看過 → 要帶使用者原話 quote 與出處 ref(原話另走 newQuotes 對話紀錄比對),而且每一件寫自己那張圖 —— 兩件寫同一句 = 整批蓋章;
- *   還沒 → 要指到追蹤它的項。
+ *   還沒 → 要指到追蹤它的項;
+ *   清單上是「還沒」的改成「看不到」→ 要帶 ref(改回去的 commit,或正本的錨點句),也一件一句 —— 前一次才登記成看得到,不帶證據就改口 = 不給他看也能清掉。
+ * basis = 同一份草稿的 basis:同一包重交時把 shown 直接改掉也是同一條路,一律改寫在 derivedShown。
  */
-export function derivedShownProblems(rows, { pkg, listed = new Set(), itemIds = new Set(), newIds = new Set() } = {}) {
-  const problems = []
+export function derivedShownProblems(rows, { pkg, listed = new Map(), itemIds = new Set(), newIds = new Set(), basis = [], refProblem = () => null } = {}) {
+  const problems = (Array.isArray(basis) ? basis : []).filter((row) => row?.kind === 'c' && /^(?:看不到|看過)/.test(row.shown ?? '') && listed.get(derivedKey(pkg, row)))
+    .map((row) => `basis「${row.decision.slice(0, 30)}」:清單上這一件還沒給使用者看過 —— shown 照原樣寫「還沒」,看過 / 看不到改寫在 derivedShown(帶原話或證據)`)
   const keys = new Set()
   const pictures = new Set()
   ;(rows ?? []).forEach((row, i) => {
     const where = `derivedShown[${i}]「${String(row?.decision ?? '').slice(0, 30)}」`
-    const key = JSON.stringify([row?.pkg ?? pkg, row?.decision])
+    const key = derivedKey(pkg, row)
     if (keys.has(key)) problems.push(`${where}:同一件寫了兩次`)
     keys.add(key)
     if (row?.pkg !== undefined && row.pkg !== pkg && !listed.has(key)) problems.push(`${where}:清單上沒有「${row.pkg}」的這一個決定 —— 包名與決定要照抄 release:status 那一行,差一個字就沒清到`)
@@ -1259,13 +1262,36 @@ export function derivedShownProblems(rows, { pkg, listed = new Set(), itemIds = 
       if (pictures.has(row.shown)) problems.push(`${where}:跟另一件寫同一句「看過」—— 一件一件寫自己那張圖,不整批蓋章`)
       pictures.add(row.shown)
     }
+    if (/^看不到/.test(row?.shown ?? '') && listed.get(key)) {
+      const problem = row.ref ? refProblem(row.ref) : '沒有 ref'
+      if (problem) problems.push(`${where}:清單上是「還沒」,改成「看不到」要帶 ref = 改回去的 commit,或正本的錨點(檔 「逐字句」)—— ${problem}`)
+      if (pictures.has(row.shown)) problems.push(`${where}:跟另一件寫同一句「看不到」—— 一件一件寫為什麼,不整批蓋章`)
+      pictures.add(row.shown)
+    }
     if (/^還沒/.test(row?.shown ?? '') && !(row.item?.startsWith('BL-NEW-') ? newIds.has(row.item) : itemIds.has(row?.item))) problems.push(`${where}:寫「還沒」要用 item 指到追蹤它的項(正本的 BL-### 或這份草稿的 BL-NEW-n)`)
   })
   return problems
 }
-/** 帳本這一版已有的包 + 這一次一起套的包,清單上有哪幾件(derivedShownProblems 的 listed)。 */
-const listedDerivedKeys = (ledgerText, version, drafts) => new Set([...(priorAlignmentOf(JSON.parse(ledgerText), version)?.packages ?? []), ...alignmentTable(drafts).packages]
-  .flatMap((row) => [...(row.basis?.derived ?? []), ...(row.derivedShown ?? [])].map((one) => JSON.stringify([one.pkg ?? row.pkg, one.decision]))))
+/** 清單上同一件 = 包名 + 決定逐字(defense-health derivedShownList 同一套鍵)。 */
+const derivedKey = (pkg, one) => JSON.stringify([one?.pkg ?? pkg, one?.decision])
+/**
+ * 帳本這一版已有的包 + 這一次一起套的包,清單上有哪幾件(derivedShownProblems 的 listed):鍵 → 此刻是不是「還沒」。
+ * 改寫別包的那幾列不算「有這一件」—— 算進去的話,決定寫錯一個字也會對得上自己。
+ */
+const listedDerivedKeys = (ledgerText, version, drafts) => {
+  const prior = priorAlignmentOf(JSON.parse(ledgerText), version)?.packages ?? []
+  const ownRows = (packages) => packages.flatMap((row) => [...(row.basis?.derived ?? []), ...(row.derivedShown ?? []).filter((one) => !one.pkg || one.pkg === row.pkg)].map((one) => [derivedKey(row.pkg, one), one]))
+  const now = ownRows(alignmentTable(drafts).packages)
+  const waiting = new Set([...derivedShownList(prior).notYet.map((row) => derivedKey(row.pkg, row)), ...now.filter(([, one]) => /^還沒/.test(one.shown ?? '')).map(([key]) => key)])
+  return new Map([...ownRows(prior), ...now].map(([key]) => [key, waiting.has(key)]))
+}
+/** 改成「看不到」的證據:正本的錨點逐字對得上,或 HEAD 裡真的有的 commit。回問題或 null。 */
+const hiddenRefProblem = (repo, anchorProblem) => (ref) => {
+  if (isAnchorRef(ref)) return anchorsProblem(ref, anchorProblem)
+  const sha = /\b[0-9a-f]{7,40}\b/.exec(ref)?.[0]
+  if (!sha) return '讀不到 commit 或錨點'
+  return spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { cwd: repo }).status === 0 ? null : `${sha} 不在這條分支上`
+}
 
 /**
  * 回寫(0.1.0-beta.167 item 3):<base>..HEAD 的 commit 提到的未結項,在 doc(套上草稿的待辦正本)裡要跟 base 不同 —— backlog-reconcile R1 那一套
@@ -2001,7 +2027,7 @@ export function budgetProblems(budget) {
 }
 
 /** 一份草稿的三欄、新項同族與計畫檔待填字樣(交件與合回同一套)。回問題字串陣列(已帶包名)與紀錄。 */
-async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText = null, itemsDoc, others = [], waived = false, apply = false, ledgerSection = {}, listed = new Set() }) {
+async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText = null, itemsDoc, others = [], waived = false, apply = false, ledgerSection = {}, listed = new Map() }) {
   if (!coverage) return { problems: [`${pkg} goalAlignment:讀不到 ${GOAL_COVERAGE_PATH} —— 量不到,不是不用對齊`], logs: [] }
   const problems = []
   const logs = []
@@ -2010,7 +2036,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText =
   const anchorProblem = anchorChecker(repo, { coverageText })
   problems.push(...goalAlignmentProblems(raw.goalAlignment, coverage, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
   problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem, needShown: !apply }).map((p) => `${pkg} ${p}`))
-  problems.push(...derivedShownProblems(raw.derivedShown, { pkg, listed, itemIds, newIds }).map((p) => `${pkg} ${p}`))
+  problems.push(...derivedShownProblems(raw.derivedShown, { pkg, listed, itemIds, newIds, basis: raw.basis, refProblem: hiddenRefProblem(repo, anchorProblem) }).map((p) => `${pkg} ${p}`))
   problems.push(...budgetProblems(raw.budget).map((p) => `${pkg} ${p}`))
   const tracked = new Set(trackedFileReaders(repo).keys())
   const family = familyProblems(raw.newItems, { openItems: itemsDoc.items.filter((item) => OPEN.has(item.status)), others, tracked })
@@ -2096,16 +2122,31 @@ export function alignmentConflicts(packages) {
   return [...byGoal].filter(([, list]) => new Set(list.map((x) => x.item)).size > 1).map(([goal, list]) => ({ goal, packages: list }))
 }
 /**
+ * 同一包重套:上一次寫過的「AI 推的畫面決定」這一次沒寫到 → 照留(BL-862;純函式)。留著的每列帶它那一次的 at:之後別包改寫成看過的,重套不會蓋回去;
+ * 一字不差重寫的也沿用原本的 at。不留 = 用同一個包名再交一份短的草稿,沒寫到的件就從清單上消失(0.1.0-beta.168 核對 batch44:53 件 → 少 44 件)。
+ */
+function carriedShown(prev, next) {
+  const before = (prev?.derivedShown ?? []).map((one) => ({ ...one, at: one.at ?? prev.at }))
+  const same = (a, b) => derivedKey(next.pkg, a) === derivedKey(next.pkg, b) && ['shown', 'item', 'quote', 'ref'].every((field) => a[field] === b[field])
+  const rows = (next.derivedShown ?? []).map((one) => before.find((old) => same(old, one)) ?? one)
+  const has = (one) => rows.some((row) => derivedKey(next.pkg, row) === derivedKey(next.pkg, one))
+  rows.push(...before.filter((one) => !has(one)))
+  const derived = new Set((next.basis?.derived ?? []).map((one) => derivedKey(next.pkg, one)))
+  for (const { decision, item, shown } of prev?.basis?.derived ?? []) if (!derived.has(derivedKey(next.pkg, { decision })) && !has({ decision })) rows.push({ decision, ...(item ? { item } : {}), ...(shown ? { shown } : {}), at: prev.at })
+  return rows.length ? { derivedShown: rows } : {}
+}
+/**
  * 包 × 目標表同一版逐包累加(BL-707;純函式;--apply 每一次都走這裡,不只 --only)。性質(逐字):這一版每一包套過的草稿都留一列,
  * 同一包重套取最新。prior = 帳本 alignments 裡同一版那一筆(沒有 = null);table = 這一次套的那幾包(alignmentTable);at = 這一次套的時間。
  * 同一包重套 → 換成這一次的列;別包的列原樣留著;列照包名排序、每列帶它自己那一次的 at(舊列沒有 at = 讀者記量不到,不補)。
  * 回 { at, packages, conflicts }:at = 整筆第一次寫的時間(prior 有就沿用 —— 兩條分支各套一次再合併時,兩邊只在自己那一包的位置加一列、
  * 整筆其他行不動,git 能自動合;兩邊在同一個空隙加列才衝突,解法 = 兩邊的列都留、同一包取 at 晚的那列);conflicts 對累加後的全部列重判。
+ * 例外(BL-862):AI 推的畫面決定換掉列也不能不見 —— 同一包上一次寫過、這一次沒寫到的,留進這一列的 derivedShown(carriedShown)。
  * 錨:0.1.0-beta.168 套了 59 次、106 包次,舊寫法每次把這一版整筆換成那一次的包,帳本只剩最後 1 包(coord54);168-mp45 與 mp44 修正輪各自整筆換掉,合併必衝突。
  */
 export function accumulateAlignment(prior, table, at) {
   const rows = new Map((prior?.packages ?? []).map((entry) => [entry.pkg, entry]))
-  for (const entry of table.packages) rows.set(entry.pkg, { ...entry, at })
+  for (const entry of table.packages) rows.set(entry.pkg, { ...entry, ...carriedShown(rows.get(entry.pkg), entry), at })
   const packages = [...rows.values()].sort((a, b) => (a.pkg < b.pkg ? -1 : a.pkg > b.pkg ? 1 : 0))
   return { at: prior?.at ?? at, packages, conflicts: alignmentConflicts(packages) }
 }
@@ -2322,7 +2363,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   const coverageText = res.coverageText ?? inputs.coverageText
   const appliedCoverage = coverageText ? JSON.parse(coverageText) : null
   if (res.doc) for (const p of scheduleProblems({ before: inputs.itemsDoc, after: res.doc, coverage: appliedCoverage, version, files: inputs.files, transcripts, transcriptRoots })) res.problems.push(`${pkg ?? file} 排程:${p}`)
-  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {}, listed: listedDerivedKeys(readText(repo, MERGE_POINT_LEDGER_PATH), version, otherDrafts) })
+  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {}, listed: listedDerivedKeys(readText(repo, MERGE_POINT_LEDGER_PATH), version, [...otherDrafts, { pkg: pkg ?? file, raw }]) })
   res.problems.push(...aligned.problems)
   if (res.doc) res.problems.push(...alignmentOpenItemProblems([{ pkg: pkg ?? file, raw }], res.doc, res.idMaps))
   res.logs.push(...aligned.logs)
@@ -4143,8 +4184,23 @@ async function selftest() {
       const again = accumulateAlignment(cleared, alignmentTable([own]), T(3))
       const read = (table) => { const list = derivedShownList(table.packages); return [list.notYet, list.unstated].map((rows) => rows.map((row) => row.decision).join()).join('|') }
       expect(read(first) === '分隔線撐滿|舊草稿的決定' && read(cleared) === '補登的決定|舊草稿的決定' && read(again) === read(cleared) && cleared.packages[1].derivedShown[1].item === fid(902), `AI 推的畫面清單:合回存 shown、之後的包改寫就少一件、原包重套不變回還沒(實得 ${[first, cleared, again].map(read).join(' / ')})`)
-      const listed = new Set([JSON.stringify(['a', '分隔線撐滿']), JSON.stringify(['a', '舊草稿的決定'])])
-      const bad = (rows) => derivedShownProblems(rows, { pkg: 'b', listed, itemIds: new Set([fid(901)]) })
+      // 同一個包名再交一份短的:沒寫到的件照留;別包清掉的不會被重套蓋回去;基底的推導拿掉也照留(核對 batch44 必修 1)
+      const short = (from, pkg, raw, n) => accumulateAlignment(from, alignmentTable([{ pkg, raw }]), T(n))
+      const more = short(first, 'b', { derivedShown: [{ decision: '補登甲', shown: '還沒:字變小', item: fid(901) }, { decision: '補登乙', shown: '還沒:按鈕變矮', item: fid(901) }] }, 2)
+      const clearedOne = short(more, 'b', { derivedShown: [{ ...seenRow, pkg: 'b', decision: '補登甲' }] }, 3)
+      expect(read(more) === '分隔線撐滿,補登甲,補登乙|舊草稿的決定' && read(clearedOne) === '分隔線撐滿,補登乙|舊草稿的決定', `AI 推的畫面清單:同一個包名再交一份只清一件的 → 只少那一件(實得 ${[more, clearedOne].map(read).join(' / ')})`)
+      const other = short(more, 'c', { derivedShown: [{ ...seenRow, pkg: 'b', decision: '補登甲' }] }, 3)
+      const resent = [short(other, 'b', { derivedShown: [{ decision: '補登乙', shown: '還沒:按鈕變矮', item: fid(901) }] }, 4), short(other, 'b', { derivedShown: more.packages[1].derivedShown }, 4), short(other, 'a', { basis: [] }, 4)]
+      expect(resent.every((table) => read(table).split(/[,|]/).sort().join() === ['分隔線撐滿', '舊草稿的決定', '補登乙'].sort().join()), `AI 推的畫面清單:原包重套,別包清掉的不回來、basis 拿掉的推導照留(實得 ${resent.map(read).join(' / ')})`)
+      const listed = new Map([[JSON.stringify(['a', '分隔線撐滿']), true], [JSON.stringify(['a', '舊草稿的決定']), false], [JSON.stringify(['b', '自己的決定']), true]])
+      const bad = (rows, basis = []) => derivedShownProblems(rows, { pkg: 'b', listed, itemIds: new Set([fid(901)]), basis, refProblem: (ref) => (ref === '壞的' ? '不在這條分支上' : null) })
+      const hiddenRow = { pkg: 'a', decision: '分隔線撐滿', shown: '看不到:已改回短線', ref: 'abc1234' }
+      expect(bad([hiddenRow]).length === 0 && bad([{ pkg: 'a', decision: '舊草稿的決定', shown: '看不到:只改內部格式' }]).length === 0, 'derivedShown:還沒 → 看不到帶證據 → 收;本來就沒寫的補寫看不到 → 不用證據')
+      expect(bad([{ ...hiddenRow, ref: undefined }])[0]?.includes('要帶 ref') && bad([{ ...hiddenRow, ref: '壞的' }])[0]?.includes('不在這條分支上'), 'derivedShown:還沒 → 看不到沒帶證據、或證據對不上 → 紅')
+      expect(bad([hiddenRow, { ...hiddenRow, pkg: 'b', decision: '自己的決定' }])[0]?.includes('不整批蓋章'), 'derivedShown:兩件還沒的寫同一句看不到 → 紅')
+      expect(bad([], [{ decision: '自己的決定', kind: 'c', shown: '看不到:只是小地方' }])[0]?.includes('改寫在 derivedShown') && bad([], [{ decision: '自己的決定', kind: 'c', shown: '還沒:字變小' }]).length === 0, '重交的草稿把 basis 的「還沒」直接改成看不到 → 紅')
+      const known = listedDerivedKeys(JSON.stringify({ alignments: [{ version: 'v', packages: first.packages }] }), 'v', [{ pkg: 'b', raw: { derivedShown: [{ ...seenRow, decision: '分隔線撐滿了' }, { decision: '補登甲', shown: '還沒:字變小' }] } }])
+      expect(known.get(JSON.stringify(['a', '分隔線撐滿'])) === true && known.get(JSON.stringify(['a', '存檔的格式'])) === false && known.get(JSON.stringify(['b', '補登甲'])) === true && !known.has(JSON.stringify(['a', '分隔線撐滿了'])), '合回時的清單:改寫別包的列不算「有這一件」,決定差一個字照樣對不上')
       expect(bad([seenRow]).length === 0, 'derivedShown:對得上清單、帶原話 → 收')
       expect(bad([{ ...seenRow, decision: '分隔線撐滿了' }])[0]?.includes('差一個字就沒清到'), 'derivedShown:決定跟清單差一個字 → 紅')
       expect(bad([{ ...seenRow, quote: undefined }])[0]?.includes('原話'), 'derivedShown:寫看過沒帶原話 → 紅')

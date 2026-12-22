@@ -115,7 +115,7 @@
       }
     },
     "derivedShown": {
-      "description": "AI 推的畫面決定,給使用者看過沒有的更新(BL-862):補登以前沒寫 shown 的推導,或把 release:status「AI 推的畫面」清單上的一件改寫成看過 / 看不到。一件一列,不整批寫。pkg = 清單上那一件的包名(不寫 = 這一包自己補登的),decision 照抄清單上那一句;看過要帶使用者回的原話 quote(逐字)與出處 ref,還沒要用 item 指到追蹤它的項",
+      "description": "AI 推的畫面決定,給使用者看過沒有的更新(BL-862):補登以前沒寫 shown 的推導,或把 release:status「AI 推的畫面」清單上的一件改寫成看過 / 看不到。一件一列,不整批寫。pkg = 清單上那一件的包名(不寫 = 這一包自己補登的),decision 照抄清單上那一句;看過要帶使用者回的原話 quote(逐字)與出處 ref,還沒要用 item 指到追蹤它的項;清單上是「還沒」的改成看不到,ref = 改回去的 commit 或正本的錨點(檔 「逐字句」)",
       "type": "array",
       "minItems": 1,
       "items": {

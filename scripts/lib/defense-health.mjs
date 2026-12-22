@@ -698,19 +698,19 @@ const alignmentRows = (packages, byId) => {
 /**
  * AI 推的、使用者看得到、還沒給他看過的畫面決定(純函式;BL-862)。寫入者 merge-point.mjs --apply;讀者:release:status 與下面的合併前停點。
  * 來源只有合回點帳本這一版每包那一列:basis.derived(那一包交件時自己寫的,含 shown)+ derivedShown(之後的包補登或改寫)。不讀回覆文字。
- * 同一件 = 包名 + 決定逐字相同;改寫一律蓋過原本那一句(原包重套不會把看過的變回還沒),多次改寫取合回時間晚的。
+ * 同一件 = 包名 + 決定逐字相同;改寫一律蓋過原本那一句(原包重套不會把看過的變回還沒),多次改寫取合回時間晚的(同一包重套時留下來的列各帶自己的 at,merge-point carriedShown)。
  * M37 三問:(1) 要保證「改到畫面的推導,使用者都看過」;(2) 實際判的是 shown 開頭那幾個字;(3) 兩者會分開:把看得到的寫成「看不到」、
- * 推的決定沒列進 basis —— 兩種都靠獨立核對逐列判 basis(work-process.md「每一包」第 2 點),機器看不出。
+ * 推的決定沒列進 basis —— 兩種都靠獨立核對逐列判 basis 與 derivedShown(work-process.md「每一包」第 2 點),機器看不出;
+ * 看過之後那個畫面又改了,清單不會自己變回還沒 —— 改的那一包要在 derivedShown 再寫一列「還沒」。
  * 回 { notYet: 還沒, unstated: 沒寫或寫法不認得(不當成看不到), seen, hidden(件數), unnamed: 只存個數、認不出是哪一個的舊包 }。
  */
 export function derivedShownList(packages) {
   const rows = new Map()
   const set = (pkg, one) => { const key = JSON.stringify([pkg, one.decision]); rows.set(key, { ...rows.get(key), pkg, ...one }) }
   for (const row of packages) for (const { decision, item = null, shown = null } of row.basis?.derived ?? []) set(row.pkg, { decision, item, shown })
-  for (const row of [...packages].sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')))) {
-    // 改寫成「看過」要帶使用者原話;沒帶 = 沒寫,不算清掉
-    for (const { pkg = row.pkg, decision, shown, item, quote } of row.derivedShown ?? []) set(pkg, { decision, shown: /^看過/.test(shown ?? '') && !quote ? null : shown, ...(item ? { item } : {}) })
-  }
+  const updates = packages.flatMap((row) => (row.derivedShown ?? []).map((one) => ({ pkg: row.pkg, at: row.at ?? '', ...one })))
+  // 改寫成「看過」要帶使用者原話;沒帶 = 沒寫,不算清掉
+  for (const { pkg, decision, shown = null, item, quote } of updates.sort((a, b) => a.at.localeCompare(b.at))) set(pkg, { decision, shown: /^看過/.test(shown ?? '') && !quote ? null : shown, ...(item ? { item } : {}) })
   const all = [...rows.values()].map((row) => { const [, state = null, why = null] = /^(看不到|看過|還沒)[:\uFF1A]\s*(\S.*)$/su.exec(row.shown ?? '') ?? []; return { ...row, state, why } })
   const of = (state) => all.filter((row) => row.state === state)
   return { notYet: of('還沒'), unstated: of(null), seen: of('看過').length, hidden: of('看不到').length, unnamed: packages.filter((row) => row.basis?.c > 0 && !row.basis.derived).map((row) => row.pkg) }
@@ -727,7 +727,7 @@ export function derivedShownLines({ notYet, unstated, seen, hidden, unnamed }) {
     ...notYet.map((row, i) => line(row, i, row.why)),
     ...unstated.map((row, i) => line(row, notYet.length + i, '沒寫使用者看不看得到')),
     '      停在哪:合併前。release:auto 不會合併,也就不會發版;寫待辦點名不算數。',
-    '      怎麼清:把那一件改前改後的圖放進檢視頁「要你看」,給使用者看。他回了,在下一份交件草稿的 derivedShown 照抄那一件的包名與決定,寫「看過:哪一次、哪張圖」和他的原話,合回後就少一件。已經改回上一版、或畫面真的看不出來的,寫「看不到:為什麼」。',
+    '      怎麼清:把那一件改前改後的圖放進檢視頁「要你看」,給使用者看。他回了,在下一份交件草稿的 derivedShown 照抄那一件的包名與決定,寫「看過:哪一次、哪張圖」和他的原話,合回後就少一件。已經改回上一版、或畫面真的看不出來的,寫「看不到:為什麼」,ref 帶改回去的 commit 或正本的錨點句,一件寫一句。',
   ]
 }
 /** 沒清完那一項發現的結尾:停下時印的處理方式是「修好或點名」,這一項點名不算。 */
