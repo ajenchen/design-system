@@ -111,7 +111,7 @@ const contentUse = 'hit = any(word in content for word in REPLAY_CONTENT_ANY)'
 expect(bashReplayContentGate('C', ['<Avatar', '${']) === `case "$C" in *'<Avatar'*|*'\${'*) ;; *) exit 0 ;; esac`, 'bash content gate text')
 for (const [content, code] of [[`x ?? '—'`, 7], ['x ?? "—"', 7], ['// 說明 — 一般內文', 0]]) {
   const gate = bashReplayContentGate('C', [`—'`, '—"'])
-  expect(spawnSync('bash', ['-c', `${gate}\nexit 7`], { env: { ...process.env, LC_ALL: 'C', C: content } }).status === code, `單引號與全形破折號的字面在 LC_ALL=C 的 bash 照樣判得準:${content}`)
+  expect(spawnSync('bash', ['-s'], { input: `${gate}\nexit 7\n`, env: { ...process.env, LC_ALL: 'C', C: content } }).status === code, `單引號與全形破折號的字面在 LC_ALL=C 的 bash 照樣判得準:${content}`)
 }
 expect(pythonReplayContentConstant(['explorations/']) === 'REPLAY_CONTENT_ANY = ("explorations/",)', 'python content constant text')
 expect(JSON.stringify(parseReplayPathScope(bash([...suffixLines, '# @replay-content-any: A B', `case "$C" in *'A'*|*'B'*) ;; *) exit 0 ;; esac`]), { file: 'c.sh', kind: 'bash' }).contentAny) === '["A","B"]', 'bash content happy path')

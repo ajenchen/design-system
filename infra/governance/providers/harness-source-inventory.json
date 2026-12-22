@@ -38,7 +38,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "f8fb99f738ea83ccb68342c0e46230a2a08951d5411546a1272126e11ae58939",
+        "sha256": "fc674e388f5bcbfeae7a9c9bbf4aaf8f659d37c8bfc60129485a1b8d3dfde702",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
@@ -70,7 +70,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "41e2a1bb5572db9fba4e7f08ea797ba5d4106e9f4d3ff7366f60ae950fcc9559",
+        "sha256": "f41630500f29e59e8bfb7d359974c11d4a0dfb137a0211ce14090a37a223d467",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -78,7 +78,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
-        "sha256": "b638bbf74f273d0dfd71d15c27c87fd52659b770e2d2bd159d3ea387532c221e",
+        "sha256": "e2bdf2cab536821d807405111a141679b060203305168a1436da91f884343cac",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh"
@@ -86,7 +86,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "463f1d83329a84e9c3692b014e20f5f1a538ee5119a0f1b85f9ff38582e56d18",
+        "sha256": "0eb195e4f92a12a60815d968f6777c83b386c264294033494161b51daa2540a3",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
@@ -360,6 +360,7 @@
       },
       "members": [
         "scripts/tests/lib/test-browser-build-artifact.mjs",
+        "scripts/tests/lib/test-browser-lanes.mjs",
         "scripts/tests/lib/test-canonical-path-containment.mjs",
         "scripts/tests/lib/test-cdp-trace-summary.mjs",
         "scripts/tests/lib/test-claude-permission-policy.mjs",
@@ -386,6 +387,7 @@
         "scripts/tests/lib/test-replay-path-scope.mjs",
         "scripts/tests/lib/test-repo-scratch.mjs",
         "scripts/tests/lib/test-scroll-benchmark-target.mjs",
+        "scripts/tests/lib/test-source-comments.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",

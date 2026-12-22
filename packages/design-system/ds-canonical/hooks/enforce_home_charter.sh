@@ -38,8 +38,8 @@ if [ -f "$PROJECT_DIR/governance/backlog/items.json" ]; then
   case "$REL" in
     governance/backlog/*) ;;
     *)
-      if printf '%s' "$BASE" | grep -Eiq '\.(md|json|jsonl|txt|csv|ya?ml|html)$' \
-        && printf '%s' "${BASE%.*}" | grep -Eiq '(^|[-_. ])(todos?|tracker|open-items|backlog)([-_. ]|$)|待辦'; then
+      if grep -Eiq '\.(md|json|jsonl|txt|csv|ya?ml|html)$' <<<"$BASE" \
+        && grep -Eiq '(^|[-_. ])(todos?|tracker|open-items|backlog)([-_. ]|$)|待辦' <<<"${BASE%.*}"; then
         echo "❌ 待辦只住 governance/backlog/items.json(規則 governance/backlog/README.md)。不要另開清單檔:$REL —— 在正本加一項,交接資料夾只寫 BL 編號。" >&2
         exit 2
       fi

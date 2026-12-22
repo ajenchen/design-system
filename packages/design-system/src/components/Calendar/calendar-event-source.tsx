@@ -110,7 +110,7 @@ export const CalendarEventSourceItem = React.forwardRef<HTMLDivElement, Calendar
 CalendarEventSourceItem.displayName = 'CalendarEventSourceItem'
 
 export interface CalendarAddEventSourceButtonProps {
-  /** 按了開產品的「新增來源」流程(選種類 → 選專案 / 填網址 / 選篩選…;內容由產品定)。必填:元件沒有內建的新增流程(M23(f)) */
+  /** 按了開產品的「新增來源」流程(基本 = 一個對話框填名稱、選顏色;要接網址、專案的產品自己加欄位)。必填:元件沒有內建的新增流程(M23(f)) */
   onClick: () => void
   /** 字;不傳 = I18nProvider `calendar.addEventSource` → 預設「新增來源」 */
   label?: string
@@ -118,7 +118,7 @@ export interface CalendarAddEventSourceButtonProps {
 
 /**
  * 新增來源的入口:`Button tertiary sm` + Plus —— 面板裡「加一筆」的既有寫法(DataTableSortManager「加排序」、DataTableFilterPanel「加篩選」同一顆)。
- * 放在來源清單的最後(或分組標題旁),位置由產品定。
+ * 放在浮層來源清單的底部。常駐側欄不用這顆:群組標題列尾放 `SidebarGroupAction`(Plus,讀屏名稱同字),兩個入口開同一個流程(calendar-parts.spec.md「來源」新增入口)。
  */
 export const CalendarAddEventSourceButton = React.forwardRef<HTMLButtonElement, CalendarAddEventSourceButtonProps>(
   ({ onClick, label }, ref) => {

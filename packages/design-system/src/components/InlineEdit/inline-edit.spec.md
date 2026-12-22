@@ -106,7 +106,7 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 
 | Prop | 作用 | 預設 | SSOT 鐵律 |
 |---|---|---|---|
-| `renderRead?(value)` | view 態格式化顯示 | `String(value)`（空 → placeholder） | 要顯 **Tag / 日期 / option label**,**渲染對應控件的 `mode="view"`**（如 `<Select mode="view" display="tag">`），**禁自刻**——格式化 SSOT 住在該控件的 view mode |
+| `renderRead?(value)` | view 態格式化顯示 | `String(value)`（空 → placeholder） | 要顯 **Tag / 日期 / option label**,**渲染對應控件的 `mode="view"`**（如 `<Select mode="view" display="tag">`），**禁自刻**——格式化 SSOT 住在該控件的 view mode。編輯是密碼欄時必傳 `<Input type="password" mode="view" value={v} />`：預設印原值,平常與滑過都會露出明文(遮法見 `../Input/input.spec.md`「A11y 預設」)【AI 推導 2026-12-22】 |
 | `renderEdit?(props)` | edit 態控件 | `multiline`→`<Textarea>` / 否則 `<Input>` | 非 string 值必傳（預設路徑僅 string） |
 | `multiline?` | 多行(工作項目描述這類長文欄位) | false | view `items-start` + 同尺寸 `--field-control-py-*` 換行(= Textarea edit 上下內距,見「幾何典範」)、edit Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交) |
 

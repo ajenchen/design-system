@@ -1,7 +1,7 @@
 {
   "note": "story 漂移棘輪(scripts/gates/static/story-layer-drift-invariant.mjs)的基準。每檔每條規則的 count 只准往下:高於這裡 = 新增漂移 → 紅;新檔 = 0。hits 是每筆命中的指紋,只用來指出「哪一行是新的」。數字變少後由人在本機跑 --write-baseline 收緊;CI 永遠不跑 --write-baseline。2026-09-30 首次建閘只收展示層;2026-10-01 全 DS 掃除後範圍擴到設計原則層(四條)與設計規格層((a)(c)(d)),同時收緊到掃除後的現況 —— 剩下的數字全在當時另有工作進行、留待下一輪的 Field / Rating / TreeView / Steps / AgentPanel / Dialog / Sheet / Toast / Button 九個資料夾,逐條清單用 --list 看,修法排在待辦總帳。",
   "generatedBy": "node scripts/gates/static/story-layer-drift-invariant.mjs --write-baseline",
-  "scope": "packages/design-system/src/**/*.stories.tsx(展示層 / 設計原則層:每一條;設計規格層 *.anatomy.stories.tsx:不收 (b);標 test-only 的 story 不收)",
+  "scope": "packages/design-system/src/**/*.stories.tsx(展示層 / 設計原則層:每一條;設計規格層 *.anatomy.stories.tsx:(b) 只收上下疊的大距離;標 test-only 的 story 不收)",
   "rules": [
     "primary-submit-disabled",
     "hardcoded-spacing",
@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 177,
+    "layout-space-magic-ok": 172,
     "story-product-text": 1
   },
   "files": {
@@ -79,8 +79,8 @@
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
-          "e7035f58379d",
-          "f87840f11db2"
+          "477845bc4648",
+          "e7035f58379d"
         ]
       }
     },
@@ -88,9 +88,9 @@
       "layout-space-magic-ok": {
         "count": 3,
         "hits": [
+          "2a3d2a7e2791",
           "473afdb386ed",
-          "8683ee03168a",
-          "dc068a236f84"
+          "8683ee03168a"
         ]
       }
     },
@@ -316,7 +316,7 @@
     },
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 58,
+        "count": 53,
         "hits": [
           "00542e754507",
           "087d8635074b",
@@ -333,9 +333,7 @@
           "35d599658d43",
           "38736cc147ab",
           "432a61945206",
-          "46ac55d9736d",
           "48cca825e893",
-          "4b9945dc6c9c",
           "50779c05bbdd",
           "533833d06087",
           "5b29948ac710",
@@ -344,23 +342,23 @@
           "646da066736a",
           "6d656e3e3e43",
           "807e7d3bb026",
+          "84d89bbaa64e",
           "87d3fc7f3287",
           "8a0296678df5",
           "8a0296678df5",
+          "8aa5999a0b81",
+          "8aa5999a0b81",
           "9fc991968666",
-          "a91780231b3f",
-          "a91780231b3f",
           "b0c50982df04",
           "b0c50982df04",
           "b2473fd3df70",
-          "b56f4660de8c",
           "b7e78e4373a5",
           "be9d42a4668a",
-          "c996f07c5cb9",
-          "d5739a167f5c",
-          "d5739a167f5c",
           "dd5cdcb7d800",
+          "df2a8e7fd7a1",
+          "df2a8e7fd7a1",
           "e233c7271af4",
+          "ecbb35390494",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
@@ -371,11 +369,8 @@
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ef9846d9e11e",
-          "efa2d6882816",
-          "efa2d6882816",
           "f51af80636ad",
-          "f76fc5930b6b",
-          "fd4dc7a0a503"
+          "f76fc5930b6b"
         ]
       }
     },

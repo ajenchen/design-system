@@ -67,21 +67,23 @@ export const Overview = {
             </div>
             {/* sideOffset */}
             <div className="flex flex-col items-center py-1">
-              <SpecLabel className="font-mono">sideOffset 8px</SpecLabel>
+              <SpecLabel mono>sideOffset 8px</SpecLabel>
               <div className="w-px h-3 bg-divider" />
             </div>
             {/* Trigger */}
-            <div className="inline-flex items-center border-2 border-dashed rounded-md px-3 py-2"
-              style={{ borderColor: 'var(--success)' }}>
-              <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
-                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>Trigger</span>
-            </div>
-            <SpecLabel className="font-mono mt-1">asChild — 套用至子元件</SpecLabel>
+            <ExampleGroup align="center">
+              <div className="inline-flex items-center border-2 border-dashed rounded-md px-3 py-2"
+                style={{ borderColor: 'var(--success)' }}>
+                <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
+                  style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>Trigger</span>
+              </div>
+              <SpecLabel mono>asChild — 套用至子元件</SpecLabel>
+            </ExampleGroup>
           </div>
 
           {/* Live example */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">即時預覽</SpecLabel>
+            <SpecLabel strong>即時預覽</SpecLabel>
             {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「使用指引」) */}
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
@@ -146,7 +148,7 @@ const InspectorInner = () => {
   const [side, setSide] = useState<SideKey>('top')
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -159,9 +161,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-8 items-start">
+      <div className="flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: live preview */}
-        <div className="flex flex-col gap-5 min-w-[340px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-16 py-16 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
@@ -173,12 +175,12 @@ const InspectorInner = () => {
 
           {/* Blueprint: Content internal structure */}
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-medium">Content 內部結構</SpecLabel>
+            <SpecLabel strong>Content 內部結構</SpecLabel>
             <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.pad, l: '水平內距' }, { c: Z.content, l: '文字' }, { c: Z.gap, l: '垂直內距' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -203,7 +205,7 @@ const InspectorInner = () => {
         {/* Right: token panel */}
         <div className="flex flex-col gap-0 min-w-[260px] border border-divider rounded-md overflow-hidden">
           <div className="px-3 py-2 bg-surface-raised border-b border-divider">
-            <SpecLabel className="font-medium">Token Details</SpecLabel>
+            <SpecLabel strong>Token Details</SpecLabel>
           </div>
 
           <div className="px-3 py-1">
@@ -212,7 +214,7 @@ const InspectorInner = () => {
                 <Swatch value="--tooltip" size="md" />
                 <span>--tooltip</span>
               </span>
-              <SpecLabel as="div" className="mt-0.5">light: --color-neutral-9-opaque</SpecLabel>
+              <SpecLabel as="div">light: --color-neutral-9-opaque</SpecLabel>
               <SpecLabel as="div">dark: --color-neutral-5-opaque</SpecLabel>
             </PropRow>
             <PropRow label="text">
@@ -281,7 +283,7 @@ export const PlacementReference = {
       <div className="grid grid-cols-2 gap-6 max-w-[600px]">
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
           <div key={s} className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-mono font-medium">side="{s}"</SpecLabel>
+            <SpecLabel strong mono>side="{s}"</SpecLabel>
             <div className="px-8 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
               <Tooltip defaultOpen>
                 <TooltipTrigger asChild>

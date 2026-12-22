@@ -24,7 +24,7 @@
           "間距|[Gg]ap|[Pp]adding|留白|breathing|垂直定位|親疏"
         ],
         "sentences": [
-          "layout-space|layoutSpace|間距|間隔|留白|breathing|\\bgap\\b|gap-|padding|\\bp[xytblr]?-\\[|\\bm[xytblr]?-\\[|margin|親疏|貼邊|雙重 ?gap|距離|內距|外距|盒對盒"
+          "layout-space|layoutSpace|間距|間隔|留白|breathing|\\bgap\\b|gap-|padding|\\bp[xytblr]?-\\[|\\bm[xytblr]?-\\[|margin|親疏|貼邊|雙重 ?gap|距離|內距|外距|盒對盒|修前固定 ?\\d"
         ]
       },
       "defenses": [
@@ -574,12 +574,12 @@
           "ref": "lint:imports",
           "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
-          "note": "欄位輔助函式中直接截斷的自訂 cell、DS 標題列裡直接截斷的標題與 InlineEdit 檢視態的日期格式化",
+          "note": "欄位輔助函式中直接截斷的自訂 cell、DS 標題列裡直接截斷的標題與 InlineEdit 檢視態的日期格式化;範例裡的 Option A / B / C 佔位字(placeholder-example)",
           "covers": [
-            "truncated-text",
             "data-table",
+            "date-picker",
             "inline-edit",
-            "date-picker"
+            "truncated-text"
           ]
         }
       ],
@@ -608,7 +608,7 @@
           "消費範例|使用範例|何時用|何時不用|禁止|常見誤解|近親|分界|選用|替代|Consumer 紀律|消費端|產品端|邊界案例|vs\\.?\\s|不要用|用哪個|決策樹|與 .{1,24}(?:的)?(?:分界|差別|區別|關係)|Do\\b|Don't|正確做法|錯誤|快速判斷|判斷|出現條件|不設|不做|不採|Case"
         ],
         "sentences": [
-          "改用|→ ?用|何時開|不用它|不要把.+放進|放進 ?\\x60?<?[A-Z]|(?:改|改成|換成) ?\\x60?<?[A-Z][a-z]+[A-Z]|不另畫|另畫|自己畫|何時不用|禁止事項|常見誤解|手刻|hand-?craft|自刻|自己刻|自己做|raw HTML|原生 ?<|<(?:table|button|input|select|hr|ul|div)\\b|不用 ?\\x60?<?[A-Z]|不混用|不混放|混用|自己發明|escape hatch|禁[^。,,]{0,10}用 ?\\x60?<?[A-Z]|別用|代替|取代|選 ?<|消費端|consumer|Consumer"
+          "改用|→ ?用|何時開|不用它|不要把.+放進|放進 ?\\x60?<?[A-Z]|(?:改|改成|換成) ?\\x60?<?[A-Z][a-z]+[A-Z]|不另畫|另畫|自己畫|何時不用|禁止事項|常見誤解|手刻|hand-?craft|自刻|自己刻|自己做|raw HTML|原生 ?<|<(?:table|button|input|select|hr|ul|div)\\b|不用 ?\\x60?<?[A-Z]|不混用|不混放|混用|自己發明|escape hatch|禁[^。,,]{0,10}用 ?\\x60?<?[A-Z]|別用|代替|取代|選 ?<|照片一律用|消費端|consumer|Consumer"
         ]
       },
       "defenses": [
@@ -771,6 +771,17 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh#lib/_story_baseline_target.sh",
           "note": "核對已標記的 Storybook 檔案和匯出名稱"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "滑過變色、頭像在最前面的手刻清單列(hand-made-row)",
+          "covers": [
+            "item-anatomy",
+            "menu-item"
+          ]
         }
       ],
       "gaps": [
@@ -990,6 +1001,17 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## C5 類別色",
           "note": "類別色實心底寫死字色(對比)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "只有色點、旁邊沒有字也沒有讀屏名稱(color-dot-only)",
+          "covers": [
+            "badge",
+            "avatar"
+          ]
         }
       ],
       "gaps": [
@@ -1003,6 +1025,12 @@
           "what": "入口頁以外的頁面與網址沒有逐頁打開,axe 與 UI 幾何都沒量。產品目前沒有一份頁面清單可照著開;audit:a11y 每次都印出這塊沒量到,建出來的其他 html 會點名。",
           "item": "BL-734",
           "defended": "none"
+        },
+        {
+          "what": "顏色來自變數、style 或包裝元件的狀態點,旁邊有沒有字不判。",
+          "reason": "文字檢查只認固定寫法的色點;顏色在執行期才算出來的,看不出它是狀態還是裝飾。產品改到畫面檔時由結束前收據逐類判「(只有顏色)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "\\brounded-full\\b"
         }
       ],
       "screenProbe": "\\baria-[a-z]+=|<(?:Button|IconButton|Input|Select|Checkbox|Switch|Link)\\b"
@@ -1090,6 +1118,19 @@
           "ref": "audit:a11y",
           "judge": "measure",
           "note": "UI 幾何(同上):頁首總高 = --chrome-header-height(ChromeHeader、AppShell 頁首欄、<header>,與 AppShell 主內容區最上面帶標題的 <div> 頁首,BL-740)、側欄單行列高按 data-sidebar-size 讀對應欄位高 (BL-710、BL-739)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "長名字不縮、把同列的動作擠出去(name-pushes-row);表格載入中只放一個轉圈,資料回來整塊會跳(table-loading)",
+          "covers": [
+            "truncated-text",
+            "data-table",
+            "skeleton",
+            "circular-progress"
+          ]
         }
       ],
       "gaps": [
@@ -1237,7 +1278,7 @@
       "id": "ds-builtin",
       "dimension": "元件內建",
       "fallback": true,
-      "invariant": "元件自己的結構、內部幾何與行為由元件做對,產品用元件就拿到(破壞它的寫法歸 param-size-bypass 與 component-selection 兩族)",
+      "invariant": "元件自己的結構、內部幾何與行為由元件做對,產品用元件就拿到(產品改尺寸歸 param-size-bypass、手刻替代歸 component-selection;用選擇器改元件裡面的元素,寫入當下會提醒)",
       "claim": {
         "headings": [
           "結構|API|[Pp]rops|實作|幾何|[Aa]natomy|定位|設計哲學|架構|模式|[Rr]untime|[Pp]erf|效能|預掛|虛擬|[Vv]ariant|[Ss]ize|[Ss]tate|狀態|元件|[Ss]lot|欄位|列|格|頁尾|頁首|工具列|容器|外殼|子元件|組合|內容|決定|user 決定|規則|原則|總則|[Cc]anonical|視覺|呈現|樣式|圖|表|項|區|面板|模型|定義|概念|用途|情境|場景|設定|資料|分類|類型|型別|值|範圍|選項|入口|觸發|浮層|標記|單位|檢視|層|段|架|典範|約束|守則|已知|缺陷|來源|範例|機制|[Rr]egistry|[Rr]enderer|[Mm]ode|議程|週|日|月|解剖|參數|擴展點|[Nn]ode|[Ss]ortable|Agent|[Ff]ilterable|[Cc]olumn|[Pp]rogress|[Aa]ffix|分組|[Gg]roup|primitive|[Tt]oken|目的|這一節|結果|推論|[Cc]onsisten|[Cc]hip|為什麼|v\\d|20\\d\\d|方塊|\\bops\\b|落點|連點保護"
@@ -1251,6 +1292,14 @@
       },
       "defenses": [
         {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C34",
+          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 寫入當下提醒,不擋;寫了理由就不提醒(BL-844,要不要擋等使用者回覆)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
           "kind": "ds-api",
           "ref": "用元件就拿到;產品端只能經 className 覆寫或手刻破壞(那兩條另有族)",
           "covers": [
@@ -1258,7 +1307,14 @@
           ]
         }
       ],
-      "gaps": []
+      "gaps": [
+        {
+          "what": "從外面用標籤名選(.card td)、元件裡放了自己的元素又用標籤名選、你的程式也寫了同一個 data-* / role 的,不判",
+          "reason": "光看選擇器分不出選到的是產品自己的元素還是 DS 的,猜就會誤擋",
+          "defended": "partial",
+          "screenProbe": "\\[&(?:>|_)[a-z]+"
+        }
+      ]
     },
     {
       "id": "not-product",

@@ -304,6 +304,8 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
     pane.addEventListener('uf-viewend', onScroll)
     return () => pane.removeEventListener('uf-viewend', onScroll)
   })
+  // The camera is ready as soon as the screens exist, not a paint later.
+  useLayoutEffect(() => view.measure(), [width])
   return (
     <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect}>
       <div className="uf-map">

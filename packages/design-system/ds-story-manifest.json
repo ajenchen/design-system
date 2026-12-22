@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T12:13:49.857Z"
+    "generatedAt": "2026-12-22T15:46:26.964Z"
   },
   "components": {
     "accordion": {
@@ -384,10 +384,9 @@
         "展示": [
           "design-system-components-carousel-展示--homepage-hero-banner",
           "design-system-components-carousel-展示--product-image-gallery",
-          "design-system-components-carousel-展示--bright-photos",
           "design-system-components-carousel-展示--customer-reviews",
           "design-system-components-carousel-展示--vertical-dots-clear-arrows",
-          "design-system-components-carousel-展示--theme-covers-whole-carousel"
+          "design-system-components-carousel-展示--photo-colors-stay-fixed"
         ],
         "設計規格": [
           "design-system-components-carousel-設計規格--overview",
@@ -2026,6 +2025,7 @@
           "design-system-components-treeview-展示--row-actions-keyboard-contract",
           "design-system-components-treeview-展示--row-actions",
           "design-system-components-treeview-展示--delete-handoff",
+          "design-system-components-treeview-展示--rows-arrive-late",
           "design-system-components-treeview-展示--empty-folder-accepts-items",
           "design-system-components-treeview-展示--drag-and-drop",
           "design-system-components-treeview-展示--move-from-row-menu",

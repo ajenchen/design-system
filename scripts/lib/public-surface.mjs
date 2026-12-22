@@ -757,6 +757,15 @@ export function diffSurfaces(before, after) {
       push(surfaceOf(n.key), n.key, 'required', `既有的 ${anchor} 新增必填成員(型別 ${n.text})`, after.members.get(n.key)?.at ?? '')
     }
   }
+  // 巢狀的必填成員(字表 I18nLabelCatalog.<元件>.<鍵>):父層本來就在、消費端要自己寫那個物件,少了新鍵一樣編不過。
+  // 父層要是消費端給的錨點成員而且本身就是物件;回呼參數、回傳值裡的物件是 DS 給消費端讀的,新增不是破壞
+  const inputParents = new Set()
+  for (const nowMembers of after.anchorMembers.values()) for (const n of nowMembers.values()) if (n.input !== false && /^\{.*\}$/s.test(n.text) && before.members.has(n.key)) inputParents.add(n.key)
+  for (const [key, m] of after.members) {
+    if (m.optional || reported.has(key) || before.members.has(key) || !inputParents.has(key.slice(0, key.lastIndexOf('.')))) continue
+    reported.add(key)
+    push(surfaceOf(key), key, 'required', `既有的 ${key.slice(0, key.lastIndexOf('.'))} 新增必填成員(型別 ${m.text})`, m.at)
+  }
   // 出口的簽名(函式的參數列與回傳)、非物件型別(聯集 / 字面值 / 函式型別)的展開全文
   for (const [key, text] of before.signatures) {
     const now = after.signatures.get(key)

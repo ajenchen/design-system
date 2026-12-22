@@ -9,7 +9,7 @@ import {
   dateGridHeaderClassNames,
 } from '@/design-system/components/DateGrid/date-grid'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -118,7 +118,7 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Edit layout */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">edit</SpecLabel>
+            <SpecLabel strong>edit</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {[
                 { name: '日期文字 （flex-1）', color: 'success' },
@@ -128,11 +128,11 @@ export const Overview = {
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel className="font-mono">可點擊觸發列（Input 外觀）→ 點任意位置展開日期面板</SpecLabel>
+            <SpecLabel mono>可點擊觸發列（Input 外觀）→ 點任意位置展開日期面板</SpecLabel>
           </div>
           {/* Edit + clearable layout */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">edit + clearable（有值）</SpecLabel>
+            <SpecLabel strong>edit + clearable（有值）</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {[
                 { name: '日期文字 （flex-1）', color: 'success' },
@@ -143,16 +143,16 @@ export const Overview = {
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel className="font-mono">clearable && value → X 在 Calendar 左側</SpecLabel>
+            <SpecLabel mono>clearable && value → X 在 Calendar 左側</SpecLabel>
           </div>
           {/* Readonly/Disabled layout */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">readonly / disabled</SpecLabel>
+            <SpecLabel strong>readonly / disabled</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5">
               <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                 style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>formatted text (flex-1)</span>
             </div>
-            <SpecLabel className="font-mono">Intl.DateTimeFormat · null 顯示 - (hyphen)</SpecLabel>
+            <SpecLabel mono>Intl.DateTimeFormat · null 顯示 - (hyphen)</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -171,7 +171,7 @@ export const Overview = {
             ))}
           </div>
           <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
-            <SpecLabel className="font-medium">+ error prop（僅 edit 模式生效）</SpecLabel>
+            <SpecLabel strong>+ error prop（僅 edit 模式生效）</SpecLabel>
             <div className="flex items-center gap-4">
               <div className="w-64 shrink-0">
                 <LiveDatePicker error value="2026-04-02" />
@@ -232,7 +232,7 @@ const InspectorInner = () => {
   const showClear = clearable && !!value && isEdit
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -268,9 +268,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[380px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <DatePicker
               mode={mode}
@@ -294,7 +294,7 @@ const InspectorInner = () => {
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -332,7 +332,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -350,10 +350,10 @@ const InspectorInner = () => {
               <PropRow label="X clear">
                 <span className="flex flex-col gap-0.5">
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span>default</span>
+                    <Swatch value="--fg-muted" size="sm" /><SpecLabel mono>--fg-muted</SpecLabel><span>default</span>
                   </SpecLabel>
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span>hover</span>
+                    <Swatch value="--fg-secondary" size="sm" /><SpecLabel mono>--fg-secondary</SpecLabel><span>hover</span>
                   </SpecLabel>
                 </span>
               </PropRow>
@@ -482,15 +482,15 @@ export const ColorMatrix = {
               <tr>
                 <Td mono>Calendar</Td>
                 <Td>指示用途（開啟 picker）</Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
                 <Td><span className="text-fg-muted">不變</span></Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-disabled" size="sm" /><span className="font-mono">--fg-disabled</span></span></Td>
+                <Td><TokenCell token="--fg-disabled" /></Td>
               </tr>
               <tr>
                 <Td mono>X clear</Td>
                 <Td>清除已選日期</Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
                 <Td><span className="text-fg-muted">不渲染</span></Td>
               </tr>
             </tbody>
@@ -587,7 +587,7 @@ export const StateBehavior = {
         <ExampleSection title="Clearable — 有值時顯示 X，清除後消失">
           <div className="flex flex-col gap-3 max-w-sm">
             <DatePicker value={clearVal} onChange={setClearVal} clearable />
-            <SpecLabel className="font-mono">value: {clearVal ? `"${clearVal}"` : 'empty'}</SpecLabel>
+            <SpecLabel mono>value: {clearVal ? `"${clearVal}"` : 'empty'}</SpecLabel>
           </div>
         </ExampleSection>
 
@@ -710,7 +710,7 @@ export const CalendarTokens = {
                 下方留出浮層落點的畫布空間 */}
             {/* @layout-space-magic-ok: 展開快照在欄位下方保留 360px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距;layoutSpace.spec.md「判準一句話」) */}
             <div className="flex flex-col gap-2 w-[300px] pb-[360px]">
-              <SpecLabel className="font-medium">實際渲染</SpecLabel>
+              <SpecLabel strong>實際渲染</SpecLabel>
               <DatePicker value={deadline} onChange={setDeadline} aria-label="專案截止日" />
             </div>
 

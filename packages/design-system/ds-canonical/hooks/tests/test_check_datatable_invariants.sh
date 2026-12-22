@@ -360,6 +360,24 @@ STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$ST
 expect_silent "H3B-DT10. CI 靜態重播沒有「這次編輯」→ B.3 連動提醒不出(寫入當下照提醒,見 B.3.2)"
 run_raw "$B3_PAYLOAD"
 expect_context "H3B-DT10b. 對照:同一份寫入、不是靜態重播 → B.3 照提醒" "data-table-filter-panel"
+# BL-836:操作欄 / 勾選欄不接資料,只有 id 加 cell 或 header
+for col in "{ id: 'actions', header: '', size: 48, cell: ActionsCell }" "{ id: 'select', size: 40, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} /> }" "{ header: '操作', id: 'actions', size: 96 }"; do
+  run_hook "/Users/x/proj/apps/web/src/orders.tsx" "const columns: ColumnDef<Order>[] = [
+  $col,
+]"
+  expect_block "H3B-DT11. $col → 擋" "L2:"
+done
+for col in "{ id: 'actions', header: '', meta: { width: 48 }, cell: ActionsCell }" "{ id: 'avatar', size: 40 }" "{ header: '人數', size: 40 }"; do
+  run_hook "/Users/x/proj/apps/web/src/orders.tsx" "const columns = [
+  $col,
+]"
+  expect_silent "H3B-DT12. $col → 不擋"
+done
+run_hook "/Users/x/proj/apps/web/src/orders.tsx" "const columns = [
+  // @datatable-column-size-skip: 圖示欄固定
+  { id: 'icon', header: '', size: 48, cell: IconCell },
+]"
+expect_silent "H3B-DT13. 有理由的豁免 → 不擋"
 rm -rf -- "$H3B_DT_DIR"
 
 echo ""

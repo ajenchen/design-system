@@ -95,7 +95,7 @@ const InspectorView = () => {
     <>
     {/* Toast 區放在版面外(它是 fixed 的播報區,不佔版面;放進 flex gap 容器會多吃一格 gap) */}
     <Toaster />
-    <div className="grid gap-6 p-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid gap-[calc(var(--layout-space-loose)*2)] p-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <ExampleSection title="即時預覽" description="標題列高度固定，輸入盒隨內容增高。中間的對話填滿剩餘空間，訊息過多時可在這一區捲動。" className="min-w-0">
         <div className="border border-divider rounded-md overflow-hidden" style={{ height: 420 }}>
           <div className="relative flex h-full justify-end bg-canvas">
@@ -113,7 +113,7 @@ const InspectorView = () => {
         </div>
         {/* 寬度滑桿 = DS Slider(原本是原生 <input type="range">;範例依據 native-control) */}
         <div className="flex items-center gap-3">
-          <SpecLabel className="font-mono">width</SpecLabel>
+          <SpecLabel mono>width</SpecLabel>
           <Slider
             min={320}
             max={700}
@@ -122,7 +122,7 @@ const InspectorView = () => {
             className="flex-1"
             aria-label="面板寬度"
           />
-          <SpecLabel className="font-mono">
+          <SpecLabel mono>
             設定 {width} px → 傳入 {clamped} px
             {width !== clamped ? '（已達預設界限）' : ''}
           </SpecLabel>
@@ -249,7 +249,7 @@ function StateBehaviorView() {
   return (
     <>
     <Toaster />
-    <ExampleStack className="p-8 text-body">
+    <ExampleStack className="p-8">
       <div className="flex gap-12">
         <ExampleGroup className="w-72">
           <SpecLabel as="div">處理中，自動展開</SpecLabel>
@@ -297,7 +297,7 @@ function StateBehaviorView() {
 export const FabPlacements: Story = {
   name: '入口鈕:位置與狀態',
   render: () => (
-    <ExampleStack className="p-8 text-body">
+    <ExampleStack className="p-8">
       <div className="flex gap-8">
       <ExampleGroup>
         <SpecLabel as="div">右下角，直徑 40 px</SpecLabel>

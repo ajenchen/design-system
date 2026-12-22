@@ -5,7 +5,7 @@ import { Search, Mail, X } from 'lucide-react'
 import { Input } from './input'
 import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -145,7 +145,7 @@ const InspectorInner = () => {
     : COLOR_MAP[mode][colorState]!
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -189,9 +189,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex flex-wrap gap-6 items-start">
+      <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[380px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Input
               mode={mode}
@@ -218,7 +218,7 @@ const InspectorInner = () => {
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -256,7 +256,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">檢閱</SpecLabel>
+            <SpecLabel tone="foreground" strong>檢閱</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -275,10 +275,10 @@ const InspectorInner = () => {
               <PropRow label="endAction">
                 <span className="flex flex-col gap-0.5">
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span>default</span>
+                    <Swatch value="--fg-muted" size="sm" /><SpecLabel mono>--fg-muted</SpecLabel><span>default</span>
                   </SpecLabel>
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span>hover</span>
+                    <Swatch value="--fg-secondary" size="sm" /><SpecLabel mono>--fg-secondary</SpecLabel><span>hover</span>
                   </SpecLabel>
                 </span>
               </PropRow>
@@ -402,15 +402,15 @@ export const ColorMatrix = {
               <tr>
                 <Td mono>startIcon</Td>
                 <Td>指示用途（如 Search）</Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
                 <Td><span className="text-fg-muted">不變</span></Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-disabled" size="sm" /><span className="font-mono">--fg-disabled</span></span></Td>
+                <Td><TokenCell token="--fg-disabled" /></Td>
               </tr>
               <tr>
                 <Td mono>endAction</Td>
                 <Td>操作（如清除）</Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
                 <Td><span className="text-fg-muted">隱藏</span></Td>
               </tr>
             </tbody>

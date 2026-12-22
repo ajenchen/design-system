@@ -16,7 +16,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { DocTable, DocText, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -188,7 +188,7 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>BreadcrumbEllipsis</Td>
                 <Td><TokenCell token="--fg-muted" /></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span> + neutral hover bg</span></Td>
+                <Td><TokenCell token="--fg-secondary" /> + neutral hover bg</Td>
                 <Td mono>:focus-visible(全域規則,無 class)</Td>
                 <Td mono>aria-label="顯示折疊路徑"</Td>
               </tr>
@@ -257,7 +257,7 @@ export const SizeMatrix: Story = {
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
               <Breadcrumb>
                 <BreadcrumbList size={size}>
                   <BreadcrumbItem><BreadcrumbLink href="#">專案</BreadcrumbLink></BreadcrumbItem>

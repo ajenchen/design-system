@@ -143,6 +143,7 @@ const openCase = async (page, id, waitSel) => {
       waitFor: waitSel || null,
       beforeSettle: SELFTEST ? async (p) => { await p.addStyleTag({ content: OLD_BEHAVIOUR_CSS }); await p.addScriptTag({ content: OLD_BEHAVIOUR_TREE_JS }) } : null,
       settleFrames: 10,
+      pendingTimers: true,
       notFound: sv.notFound,
     })
   } catch (error) {
@@ -158,11 +159,12 @@ const openCase = async (page, id, waitSel) => {
 
 /**
  * 互動之後等「版面真的停了」(lib/launch-browser.mjs 的 settleAfterInteraction,與 openStory 同一份靜止判定:
- * 連續 10 影格沒有 DOM 變動、沒有進行中的有限長度動畫 / 過渡 —— outline-color 的過渡也算在內)。
+ * 連續 10 影格沒有 DOM 變動、沒有進行中的有限長度動畫 / 過渡 —— outline-color 的過渡也算在內 ——
+ * 也沒有排隊中的短計時器(子選單、提示的延遲開啟)。2026-12-22(BL-821)前這支固定睡 60–700 毫秒:機器忙時會提早量,平常則白等。
  * 等不到 = 儀器失效:印出已量到的條目、exit 2,不是產品裁決(與 openCase 開不起來同一條路)。
  */
 const settle = async (label) => {
-  const r = await settleAfterInteraction(page, { frames: 10 })
+  const r = await settleAfterInteraction(page, { frames: 10, pendingTimers: true })
   if (r.ok) return
   console.log(out.join('\n'))
   console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${label}:互動之後 ${r.framesWaited} 格內版面沒有靜止(變動 ${r.lateChanges} 次)—— 儀器失效,不是產品裁決`)
@@ -246,8 +248,9 @@ const unselectedItemBox = (page, t) => page.evaluate(({ items, cursorAttr, truly
 // 這條用 grep 就能守,不必等瀏覽器;瀏覽器段負責「畫出來真的是那樣」。
 const stealsHighlight = (source, path) => maskComments(source, { path }).split('\n').flatMap((code, i) => (/\bhover:bg-/.test(code) && !/hover:!bg-transparent/.test(code) ? [{ line: i + 1, text: code.trim().slice(0, 100) }] : []))
 // 對照組(BL-817 同族):同一行網址後面、字串裡有註解記號的後面 → 照抓;只在註解裡提到 → 不算
+// 不標 'new':'new' 的列是 --selftest 注入 CSS 後必須變紅的畫面斷言,這一條量的是字串判法、注入改不到它(標了 → 對照組 121/122,run 51069486243)
 ck('靜態對照組:註解記號在字串裡、hover:bg-* 在後面也抓得到;註解裡提到不算',
-  stealsHighlight(`<a href="https://x.co/a" className="hover:bg-a" />`, 'a.tsx').length === 1 && stealsHighlight("const accept = 'image/*'\ncn('hover:bg-a')\n/* 說明 */", 'a.tsx').length === 1 && stealsHighlight('{/* 說明\n hover:bg-a */}', 'a.tsx').length === 0, '', 'new')
+  stealsHighlight(`<a href="https://x.co/a" className="hover:bg-a" />`, 'a.tsx').length === 1 && stealsHighlight("const accept = 'image/*'\ncn('hover:bg-a')\n/* 說明 */", 'a.tsx').length === 1 && stealsHighlight('{/* 說明\n hover:bg-a */}', 'a.tsx').length === 0)
 for (const f of ['packages/design-system/src/components/Command/command.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx']) {
   if (!existsSync(f)) continue
   for (const hit of stealsHighlight(readFileSync(f, 'utf8'), f)) ck(`靜態 ${f}:${hit.line} 會搶反白的項目不得有 hover:bg-*`, false, hit.text, 'new')
@@ -261,7 +264,7 @@ for (const t of TARGETS) {
   await openCase(page, t.id, t.trigger)
   const box = await centerOf(page, t.trigger)
   if (!box) { ck(`${t.name} 前提:找得到觸發器`, false, t.trigger); continue }
-  await page.mouse.click(box.x, box.y); await page.waitForTimeout(700)
+  await page.mouse.click(box.x, box.y); await settle('滑鼠點下去')
   const a = await ringOf(page, t.selectedItem)
   if (a.missing) { ck(`${t.name} 前提:滑鼠點開後找得到已選項`, false, t.selectedItem); continue }
   ck(`${t.name} A 滑鼠點開:已選項**不得**有框(還沒碰鍵盤)`, !drawn(a), `「${a.text}」outline=${a.style} ${a.w}px`)
@@ -270,7 +273,7 @@ for (const t of TARGETS) {
   const hoverBox = await unselectedItemBox(page, t)
   if (!hoverBox) ck(`${t.name} A2 前提:找得到可 hover 的未選中列`, false)
   else {
-    await page.mouse.move(hoverBox.x, hoverBox.y); await page.waitForTimeout(700)
+    await page.mouse.move(hoverBox.x, hoverBox.y); await settle('滑鼠移過去')
     const h = await cursorVsOthers(page, t)
     if (h.error) ck(`${t.name} A2 前提:hover 後找得到游標列與對照列`, false, h.error)
     else {
@@ -278,7 +281,7 @@ for (const t of TARGETS) {
       ck(`${t.name} A2 指標模態 hover:**無框**`, !h.ring, `「${h.text}」outline=${h.ringDesc}`)
     }
     // 滑鼠移回觸發器上(不在清單上),後面的鍵盤段才量得到「沒有 hover」的游標列
-    await page.mouse.move(box.x, box.y); await page.waitForTimeout(100)
+    await page.mouse.move(box.x, box.y); await settle('滑鼠移過去')
   }
 
   // ── (B) 鍵盤把游標移開再移回已選項 → 該有框 ─────────────────────────────
@@ -286,18 +289,18 @@ for (const t of TARGETS) {
   for (let i = 0; i < 12; i++) {
     const onSel = await page.evaluate((s) => { const el = document.querySelector(s); return !!el && el.matches('[data-selected="true"],[data-highlighted]') }, t.selectedItem)
     if (onSel) break
-    await page.keyboard.press('ArrowDown'); await page.waitForTimeout(60)
+    await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown')
   }
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80)
-  await page.keyboard.press('ArrowUp'); await page.waitForTimeout(700)
+  await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown')
+  await page.keyboard.press('ArrowUp'); await settle('按 ArrowUp')
   const b = await ringOf(page, t.selectedItem)
   ck(`${t.name} B 對照組:鍵盤把游標移回已選項 → **必須**有框(沒把框整個殺掉)`, drawn(b), `「${b.text}」outline=${b.style} ${b.w}px ${b.color}`, 'new')
 
   // ── (B2) 鍵盤模態:游標停在未選中列 → 有框、底色 = 其他未選中列 ─────────
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80)
+  await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown')
   let b2 = await cursorVsOthers(page, t)
-  if (!b2.error && b2.cursorTruly) { await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(80); b2 = await cursorVsOthers(page, t) }
-  await page.waitForTimeout(700); b2 = b2.error ? b2 : await cursorVsOthers(page, t)
+  if (!b2.error && b2.cursorTruly) { await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await settle('按 ArrowUp'); b2 = await cursorVsOthers(page, t) }
+  await settle('上一步互動'); b2 = b2.error ? b2 : await cursorVsOthers(page, t)
   if (b2.error) ck(`${t.name} B2 前提:方向鍵能把游標停在未選中列`, false, b2.error)
   else {
     ck(`${t.name} B2 鍵盤模態游標停在未選中列:**有框**`, !b2.cursorTruly && b2.ring, `「${b2.text}」truly=${b2.cursorTruly} outline=${b2.ringDesc}`, 'new')
@@ -312,17 +315,17 @@ for (const t of TARGETS) {
     onTrigger = await page.evaluate((s) => document.activeElement?.matches(s) ?? false, t.trigger)
   }
   if (!onTrigger) { ck(`${t.name} C 前提:Tab 走得到觸發器`, false); continue }
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(400)
-  if ((await ringOf(page, t.selectedItem)).missing) { await page.keyboard.press('Enter'); await page.waitForTimeout(400) }
+  await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown')
+  if ((await ringOf(page, t.selectedItem)).missing) { await page.keyboard.press('Enter'); await settle('按 Enter') }
   // 游標開啟時落在哪一項是各套件自己的規則:cmdk 用 defaultValue 落在已選項;
   // Radix Menu 依 APG 落在**第一項**。所以這裡不假設落點 —— 用方向鍵把游標走到已選項上再驗
   //(最多走一輪),驗的不變式是「鍵盤模態 + 已選 + 游標 → 必有框」。
   let onSelected = false
   for (let i = 0; i < 12 && !onSelected; i++) {
     onSelected = await page.evaluate((s) => { const el = document.querySelector(s); return !!el && (el.matches('[data-selected="true"],[data-highlighted]')) }, t.selectedItem)
-    if (!onSelected) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(60) }
+    if (!onSelected) { await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown') }
   }
-  await page.waitForTimeout(700)
+  await settle('上一步互動')
   const c2 = await ringOf(page, t.selectedItem)
   ck(`${t.name} C 純鍵盤開啟並走到已選項:**必須**有框`, onSelected && drawn(c2), c2.missing ? '鍵盤開不了' : `游標在已選項=${onSelected}「${c2.text}」outline=${c2.style} ${c2.w}px`, 'new')
 }
@@ -360,13 +363,13 @@ const openGrabTarget = async (t) => {
     await page.mouse.click(box.x, box.y)
     // 點開後等選項出現、再等浮層開啟動畫走完(選項沒出現時 pickRun 會以「前提」紅,不是被吞掉)
     await page.waitForSelector(t.items, { timeout: 5000 }).catch(() => {})
-    await page.waitForTimeout(500)
+    await settle('上一步互動')
   }
   if (t.focusFirst) {
     const box = await centerOf(page, t.focusFirst)
     if (!box) { ck(`${t.name} D 前提:找得到搜尋列`, false, t.focusFirst); return false }
     // 等點擊後焦點與輸入模態落定
-    await page.mouse.click(box.x, box.y); await page.waitForTimeout(300)
+    await page.mouse.click(box.x, box.y); await settle('滑鼠點下去')
   }
   return true
 }
@@ -380,11 +383,11 @@ for (const t of GRAB_TARGETS) {
   const cIdx = three ? 2 : 0                       // 兩列時 C 由 A 代打
   const idle = (s, notIdx) => three ? s[[0, 1, 2].find((k) => k !== notIdx && k !== 1)].bg : IDLE_BG  // 閒置參考:三列時取當下沒被碰的那列
   // 1. 滑鼠移到 A → A 是反白、有底色、無框(指標搶)
-  let s = await st(); await page.mouse.move(s[0].x, s[0].y); await page.waitForTimeout(700); s = await st()
+  let s = await st(); await page.mouse.move(s[0].x, s[0].y); await settle('滑鼠移過去'); s = await st()
   if (!s[0].cursor) { ck(`${n} D1 前提:滑鼠移到 A 後反白跟到 A`, false, `A「${s[0].text}」cursor=false`); continue }
   ck(`${n} D1 滑鼠搶到 A:有底色、無框`, s[0].bg !== idle(s, 0) && !s[0].ring, `A「${s[0].text}」bg=${s[0].bg} vs 閒置=${idle(s, 0)}${three ? '' : '(兩列 story)'}`)
   // 2. 按 ↓ → 反白到 B:B 框、B 無底色、A 的 hover 底色消失(鍵盤搶回去,滑鼠仍停在 A)
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(700); s = await st()
+  await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown'); s = await st()
   if (!s[1].cursor) { ck(`${n} D2 前提:↓ 把反白搬到 B`, false, `B「${s[1].text}」cursor=false`); continue }
   ck(`${n} D2 鍵盤搶回:B(反白)**有框**`, s[1].ring, `B「${s[1].text}」`, 'new')
   ck(`${n} D2 鍵盤搶回:B **不上底色**(= 閒置)`, s[1].bg === idle(s, 0), `B=${s[1].bg} vs 閒置=${idle(s, 0)}`, 'new')
@@ -393,13 +396,13 @@ for (const t of GRAB_TARGETS) {
   // 3. 滑鼠移到 C → 反白到 C:B 的框消失、C 有底色無框(滑鼠連鍵盤焦點一起搶)
   //    兩列 story 的 C 就是 A、滑鼠本來就停在那裡 —— 要真的「動」才是搶(座標不變的 pointermove 不算,那是捲動後瀏覽器補發的那種),
   //    所以往右挪 12px(仍在同一列上)。
-  await page.mouse.move(s[cIdx].x + (three ? 0 : 12), s[cIdx].y); await page.waitForTimeout(700); s = await st()
+  await page.mouse.move(s[cIdx].x + (three ? 0 : 12), s[cIdx].y); await settle('滑鼠移過去'); s = await st()
   if (!s[cIdx].cursor) { ck(`${n} D3 前提:滑鼠移到 C 後反白跟到 C`, false, `C「${s[cIdx].text}」cursor=false`); continue }
   ck(`${n} D3 滑鼠再搶:B 的框**消失**`, !s[1].ring, `B「${s[1].text}」`, 'new')
   ck(`${n} D3 滑鼠再搶:B 無底色(= 閒置)`, s[1].bg === idle(s, cIdx), `B=${s[1].bg} vs 閒置=${idle(s, cIdx)}`)
   ck(`${n} D3 滑鼠再搶:C 有底色、無框`, s[cIdx].bg !== idle(s, cIdx) && !s[cIdx].ring, `C=${s[cIdx].bg} vs 閒置=${idle(s, cIdx)} ring=${s[cIdx].ring}`)
   // 4. 滑鼠停在 C 不動,按方向鍵把反白搬回 B(三列:↑;兩列 C=A:↓)→ C 底色消失(停著不算搶)、B 框
-  await page.keyboard.press(three ? 'ArrowUp' : 'ArrowDown'); await page.waitForTimeout(700); s = await st()
+  await page.keyboard.press(three ? 'ArrowUp' : 'ArrowDown'); await settle('上一步互動'); s = await st()
   if (!s[1].cursor) { ck(`${n} D4 前提:方向鍵把反白搬回 B`, false, `B「${s[1].text}」cursor=false`); continue }
   ck(`${n} D4 滑鼠停著不算搶:C 的底色**消失**(= 閒置)`, s[cIdx].bg === idle(s, cIdx), `C=${s[cIdx].bg} vs 閒置=${idle(s, cIdx)}`, 'new')
   ck(`${n} D4 C 無框`, !s[cIdx].ring)
@@ -409,10 +412,10 @@ for (const t of GRAB_TARGETS) {
     const sub = await page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, t.subTrigger)
     if (!sub) ck(`${n} D5 前提:找得到 SubTrigger`, false, t.subTrigger)
     else {
-      await page.mouse.move(sub.x, sub.y); await page.waitForTimeout(700)
+      await page.mouse.move(sub.x, sub.y); await settle('滑鼠移過去')
       const st1 = await page.evaluate((sel) => { const e = document.querySelector(sel); const cs = getComputedStyle(e); return { cursor: e.matches('[data-highlighted]'), ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, bg: cs.backgroundColor, idle: getComputedStyle(document.querySelector('[role="menuitem"]:not([aria-haspopup]):not([data-highlighted])')).backgroundColor } }, t.subTrigger)
       ck(`${n} D5 滑鼠搶到 SubTrigger:有底色、無框`, st1.cursor && st1.bg !== st1.idle && !st1.ring, `bg=${st1.bg} idle=${st1.idle} ring=${st1.ring}`)
-      await page.keyboard.press('ArrowUp'); await page.waitForTimeout(700)
+      await page.keyboard.press('ArrowUp'); await settle('按 ArrowUp')
       const st2 = await page.evaluate((sel) => { const e = document.querySelector(sel); const cs = getComputedStyle(e); const cur = document.querySelector('[role="menu"][data-state="open"] [data-highlighted]'); const cc = cur && getComputedStyle(cur); return { ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, cursorRing: !!cc && cc.outlineStyle !== 'none' && parseFloat(cc.outlineWidth) > 0, cursorIsSub: cur === e } }, t.subTrigger)
       ck(`${n} D5 ↑ 後:反白在上一列且有框、SubTrigger **無框**`, !st2.cursorIsSub && st2.cursorRing && !st2.ring, `cursorIsSub=${st2.cursorIsSub} cursorRing=${st2.cursorRing} subRing=${st2.ring}`, 'new')
     }
@@ -520,14 +523,14 @@ for (const t of TYPING_TARGETS) {
   const firstChar = await page.evaluate(({ items }) => { const el = [...document.querySelectorAll(items)].find((e) => !e.matches('[aria-disabled="true"],[data-disabled="true"],[data-disabled=""]')); return (el?.textContent || '').trim().charAt(0) }, t)
   // 搜尋列若就是觸發器(Select / SelectMenu 的搜尋列在觸發器裡、PeoplePicker 的輸入框就是觸發器),開啟時已聚焦,再點一次會把浮層收起 → 已聚焦就不再點
   const alreadyFocused = await page.evaluate(() => !!document.activeElement?.matches('[data-f-input]'))
-  if (!alreadyFocused) { await page.mouse.click(inputBox.x, inputBox.y); await page.waitForTimeout(300) }
+  if (!alreadyFocused) { await page.mouse.click(inputBox.x, inputBox.y); await settle('滑鼠點下去') }
   if (firstChar) await page.keyboard.type(firstChar)
-  await page.waitForTimeout(700)
-  await page.keyboard.press('Backspace'); await page.waitForTimeout(700)
+  await settle('上一步互動')
+  await page.keyboard.press('Backspace'); await settle('按 Backspace')
   const f = await cursorVsOthers(page, t)
   if (f.error) { ck(`${n} F 前提:打字 + Backspace 後找得到自動落點的反白`, false, f.error); continue }
   ck(`${n} F 滑鼠點進搜尋列、打字、Backspace → 自動落點的反白**無框**(打字不是鍵盤搬游標)`, !f.ring, `「${f.text}」ring=${f.ringDesc} bg=${f.bg}`, 'new')
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(700)
+  await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown')
   const g = await cursorVsOthers(page, t)
   ck(`${n} F 接著 ↓ → 反白**有框**(對照:儀器看得到框)`, !g.error && g.ring, g.error || `「${g.text}」ring=${g.ringDesc}`)
 }
@@ -544,17 +547,17 @@ for (const t of TYPING_TARGETS.filter((x) => /^(Select|SelectMenu|PeoplePicker)$
   // 鍵盤路徑:滑鼠點開 → ↓ Enter → 焦點回關閉的觸發器,鍵盤模態 → 外框 + 邊框主色
   if (!(await openGrabTarget(t))) continue
   if (SELFTEST) await page.addStyleTag({ content: OLD_BEHAVIOUR_TRIGGER_CSS })
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200); await page.keyboard.press('Enter'); await page.waitForTimeout(700)
+  await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown'); await page.keyboard.press('Enter'); await settle('按 Enter')
   const k = await triggerFocus(); const prim = await primaryColor()
   ck(`${n} G1 滑鼠點開 → ↓ Enter 選完:焦點回關閉的觸發器、鍵盤模態 → **無外框**(Field 家族只用邊框轉色;舊行為疊全域外框)`, k.role === 'combobox' && !k.ring, `${k.tag}[${k.role}] ring=${k.ringDesc}`, 'new')
   ck(`${n} G1 觸發器邊框轉主色(Field wrapper focus-within)`, k.role === 'combobox' && k.border === prim, `border=${k.border} vs primary=${prim}`)
   // 滑鼠路徑:重新點開 → 滑鼠點選項 → 焦點回觸發器但指標模態 → 無外框
-  await page.mouse.move(2, 2); await page.waitForTimeout(100)
+  await page.mouse.move(2, 2); await settle('滑鼠移過去')
   const trig = await centerOf(page, t.trigger); if (!trig) continue
-  await page.mouse.click(trig.x, trig.y); await page.waitForSelector(t.items, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(500)
+  await page.mouse.click(trig.x, trig.y); await page.waitForSelector(t.items, { timeout: 5000 }).catch(() => {}); await settle('選項出現之後')
   const item = await unselectedItemBox(page, t)
   if (!item) { ck(`${n} G2 前提:找得到可點的未選中列`, false, ''); continue }
-  await page.mouse.click(item.x, item.y); await page.waitForTimeout(700)
+  await page.mouse.click(item.x, item.y); await settle('滑鼠點下去')
   const m = await triggerFocus()
   ck(`${n} G2 滑鼠點選項選完:焦點回觸發器、指標模態 → **無外框**(邊框仍主色)`, m.role === 'combobox' && !m.ring && m.border === prim, `${m.tag}[${m.role}] ring=${m.ringDesc} border=${m.border}`)
 }
@@ -571,11 +574,11 @@ for (const t of [
   await page.mouse.move(2, 2)
   let hit = null
   for (let i = 0; i < 8 && !hit; i++) {
-    await page.keyboard.press('Tab'); await page.waitForTimeout(250)
+    await page.keyboard.press('Tab'); await settle('按 Tab')
     hit = await page.evaluate(() => { const a = document.activeElement; return a && a.matches('#storybook-root [role="combobox"]:not(input)') ? true : null })
   }
   if (!hit) { ck(`${t.name} H 前提:Tab 進得了 div 觸發器`, false, 'activeElement 不是 [role=combobox] div'); continue }
-  await page.waitForTimeout(500)
+  await settle('上一步互動')
   const h = await triggerFocus(); const prim = await primaryColor()
   ck(`${t.name} H Tab 進關閉的觸發器(鍵盤模態)→ **無外框**、邊框轉主色(Field 家族一致)`, !h.ring && h.border === prim, `${h.tag}[${h.role}] ring=${h.ringDesc} border=${h.border}`, 'new')
 }
@@ -640,14 +643,14 @@ for (const p of PERSISTENT) {
   const hit = await tabTo('[role="row"][data-row-index] [role="checkbox"], [role="row"][data-row-index] input[type="checkbox"]')
   if (!hit) ck('DataTable E 前提:Tab 走得到資料列的核取方塊', false)
   else {
-    await page.waitForTimeout(700)
+    await settle('上一步互動')
     const before = await probeState()
     const rowBox = await page.evaluate(() => { const row = document.querySelector('[data-vc-probe]')?.closest('[role="row"]'); if (!row) return null; const r = row.getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top + r.height / 2, bg: getComputedStyle(row).backgroundColor } })
     ck('DataTable E 前提:核取方塊聚焦後有框', before?.ring === true)
     if (rowBox) {
       // DataTable 的 hover 是表格層 onMouseOver 委派寫 data-hovered,要真的「移進來」(先在列外,再分段移入)才會觸發
-      await page.mouse.move(rowBox.x - 40, rowBox.y - 60); await page.waitForTimeout(100)
-      await page.mouse.move(rowBox.x, rowBox.y, { steps: 4 }); await page.waitForTimeout(700)
+      await page.mouse.move(rowBox.x - 40, rowBox.y - 60); await settle('滑鼠移過去')
+      await page.mouse.move(rowBox.x, rowBox.y, { steps: 4 }); await settle('滑鼠移過去')
       const after = await probeState()
       const rowAfter = await page.evaluate(() => { const row = document.querySelector('[data-vc-probe]')?.closest('[role="row"]'); return row ? getComputedStyle(row).backgroundColor : null })
       ck('DataTable E 常駐清單:滑鼠 hover 同一列 → 核取方塊的框**仍在**', after?.ring === true, `ring=${after?.ring}`, 'new')
@@ -662,7 +665,7 @@ for (const p of PERSISTENT) {
   const box = await centerOf(page, COMBOBOX_TRIGGER)
   if (!box) ck('TimePicker E 前提:找得到觸發器', false)
   else {
-    await page.mouse.click(box.x, box.y); await page.waitForSelector('[role="listbox"] [role="option"]', { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(500)
+    await page.mouse.click(box.x, box.y); await page.waitForSelector('[role="listbox"] [role="option"]', { timeout: 5000 }).catch(() => {}); await settle('選項出現之後')
     // 第一欄裡一個看得見、未選中、與選中格不相鄰的 option
     const pick = await page.evaluate(() => {
       const lb = document.querySelector('[role="listbox"]'); if (!lb) return null
@@ -676,13 +679,13 @@ for (const p of PERSISTENT) {
     })
     if (!pick) ck('TimePicker E 前提:找得到可 hover 的未選中格', false)
     else {
-      await page.mouse.move(pick.x, pick.y); await page.waitForTimeout(700)
+      await page.mouse.move(pick.x, pick.y); await settle('滑鼠移過去')
       const h = await probeState()
       ck('TimePicker E 滑鼠 hover 未選中格:有底色、無框', h && h.bg !== pick.idleBg && !h.ring, `bg=${h?.bg} idle=${pick.idleBg}`)
       // ↓ 之後選中格會 scrollIntoView(center),整欄捲動、滑鼠底下換成另一格 —— 所以量「此刻滑鼠底下那一格」而不是原本那一格,
       // 並把滑鼠挪 1px 讓 :hover 重算(捲動後瀏覽器是否補發 mousemove 不能靠賭)。
-      await page.keyboard.press('ArrowDown'); await page.waitForTimeout(700)
-      await page.mouse.move(pick.x + 1, pick.y); await page.waitForTimeout(300)
+      await page.keyboard.press('ArrowDown'); await settle('按 ArrowDown')
+      await page.mouse.move(pick.x + 1, pick.y); await settle('滑鼠移過去')
       const selRing = await page.evaluate(() => { const lb = document.querySelector('[role="listbox"]'); const id = lb?.getAttribute('aria-activedescendant'); const e = id && document.getElementById(id); if (!e) return null; const c = getComputedStyle(e); return { ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0, isProbe: e.hasAttribute('data-vc-probe') } })
       const under = await page.evaluate(({ x, y }) => { const o = document.elementFromPoint(x, y)?.closest('[role="option"]'); if (!o) return null; const c = getComputedStyle(o); return { text: o.textContent, bg: c.backgroundColor, selected: o.getAttribute('aria-selected') === 'true', ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0 } }, { x: pick.x + 1, y: pick.y })
       ck('TimePicker E 前提:↓ 後選中格(aria-activedescendant)有框且不是滑鼠停留格', selRing?.ring === true && selRing?.isProbe === false, JSON.stringify(selRing))
@@ -779,16 +782,16 @@ for (const t of DISABLED_TARGETS) {
   if (t.openedByPlay) {
     const opened = await page.waitForSelector(t.disabled, { timeout: 8000 }).then(() => true).catch(() => false)
     if (!opened) { ck(`${n} 前提:範例的 play 打開了選單(看得到 ${t.disabled})`, false); continue }
-    await page.waitForTimeout(300)
+    await settle('上一步互動')
   } else if (t.trigger) {
     const box = await centerOf(page, t.trigger)
     if (!box) { ck(`${n} 前提:找得到觸發器`, false, t.trigger); continue }
-    await page.mouse.click(box.x, box.y); await page.waitForSelector(t.items, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(500)
+    await page.mouse.click(box.x, box.y); await page.waitForSelector(t.items, { timeout: 5000 }).catch(() => {}); await settle('選項出現之後')
   }
   if (t.focusFirst) {
     const box = await centerOf(page, t.focusFirst)
     if (!box) { ck(`${n} 前提:找得到搜尋列`, false, t.focusFirst); continue }
-    await page.mouse.click(box.x, box.y); await page.waitForTimeout(300)
+    await page.mouse.click(box.x, box.y); await settle('滑鼠點下去')
   }
   const pair = await pickDisabledPair(t)
   if (pair.error) { ck(`${n} 前提:${pair.error}`, false); continue }
@@ -830,7 +833,7 @@ for (const t of DISABLED_TARGETS) {
   // 4. 再滑過 A → 停用列,Enter → 不選任何一項(放最後:修前會選到 A、浮層收起)
   await releaseOnto(t, pair)
   const fp = (await disabledState(t)).fingerprint
-  await page.keyboard.press('Enter'); await page.waitForTimeout(500); s = await disabledState(t)
+  await page.keyboard.press('Enter'); await settle('按 Enter'); s = await disabledState(t)
   ck(`${n}4 反白清掉後按 Enter:**不選任何一項**(觸發欄位的字 / 勾選 / 最近執行都不變)`, s.fingerprint === fp, `前=${fp} 後=${s.fingerprint}`, tag)
   await page.keyboard.press('Escape').catch(() => {})
 }

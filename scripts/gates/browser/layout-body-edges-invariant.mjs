@@ -136,6 +136,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PNG } from 'pngjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
@@ -299,6 +300,7 @@ const DECISION_HEADER = '公告要用哪種語氣'
 const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dialog-open'
 /** --selftest π:右側面板標頭分頁(分頁內容包在 TabsContent 裡,放在面板的 ScrollArea 裡;app-shell.spec.md「Aside 標頭」接法) */
 const ASIDE_TABS_STORY = 'design-system-components-appshell-展示--aside-header-tabs'
+const LATE_IMAGE_STORY = 'design-system-components-fileviewer-展示--jira-attachments'
 /** --selftest τ (2):同一個頁面、一開頁沒有開對話框(「篩選」照常點得到) */
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
 /** --selftest α:同一層疊著兩列 chrome 標頭(action-bar「溢出機制」的「標題列空間不足」:同一寬度上下兩列標題列,BL-183) */
@@ -979,6 +981,14 @@ export function compareJudgments(rows, ex) {
   return diffs
 }
 
+/** `--dump` 的內容。幾個分頁同時量、誰先量完誰先進來,所以照 story × 密度排(同一則裡的先後不動),同一份建置兩次寫出來才逐字相同(BL-262)。 */
+export function dumpText(scan) {
+  const key = (r) => `${r.id}|${r.density}`
+  const ordered = (list) => [...list].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+  const rows = ordered(scan.rows).map(({ lastF, regionF, ...r }) => ({ ...r, role: r.regionMark ?? (lastF ? classifyFirst(lastF) : null), box: r.err || r.wrapper || r.empty ? null : classifyBox(r) }))
+  return `${JSON.stringify({ gate: GATE_NAME, rows, regions: ordered(scan.regions), triggerMisses: ordered(scan.triggerMisses) }, null, 1)}\n`
+}
+
 /** 守門列判定。rows = 量測列;scanned = 這一趟掃過的 story id(分片 / --only 時只判掃到的)。 */
 export function judgeGuards(rows, scanned, guards = GUARDS) {
   const failures = []
@@ -1196,10 +1206,10 @@ const openedImagesArrived = () => [...document.querySelectorAll('[role=dialog] i
   const r = img.getBoundingClientRect()
   return img.complete || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth
 })
-async function settleOpened(page, id, density, trigger) {
+async function settleOpened(page, id, density, trigger, waitImages = true) {
   const fail = (kind, what) => new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind, reason: `點「${trigger}」之後 10 秒內${what}` })
   try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { throw fail('animation', '動畫沒跑完') }
-  try { await page.waitForFunction(openedImagesArrived, null, { timeout: 10_000 }) } catch { throw fail('images', '圖沒到齊') }
+  if (waitImages) try { await page.waitForFunction(openedImagesArrived, null, { timeout: 10_000 }) } catch { throw fail('images', '圖沒到齊') }
   if (!(await settleAfterInteraction(page, { frames: 3 })).ok) throw fail('not-stable', '版面沒停下來')
 }
 
@@ -1231,9 +1241,10 @@ async function measureRound(page, extra, exSel) {
  * dialog 觸發點、一開頁就開著的浮層還在(expandedSiblingInPage),點了之後展開移到被點的這一個、那個浮層仍在、沒有新的 role=dialog
  *(triggerOutcomeInPage 'shared')→ 記進 triggerShared(印出來)、不算點不開 —— 那個浮層初始那一輪已經量過;前提或結果任一不成立照舊紅。
  * clickAt: 'center' 與 explore: false 只給 --selftest ζ(對照組:按正中央就打不開;不跑一般按鈕那一輪)。
+ * waitImages: false 只給 --selftest「圖晚到」(對照組:不等圖就量到圖還沒到的位置)。
  * beforeTrigger(page) 只給 --selftest τ:每個觸發點重開之後、判定蓋住之前注入(普通 div 蓋住 / 拿掉遮罩)。
  */
-export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true } = {}) {
+export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true, waitImages = true } = {}) {
   const rows = [], regions = [], triggerMisses = [], triggerCovered = [], triggerShared = []
   await openAt(page, origin, notFound, id, density)
   if (beforeMeasure) await beforeMeasure(page)
@@ -1275,7 +1286,7 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     if (settled === 'shared') { triggerShared.push({ id, density, trigger: label, with: sibling.label }); continue }
     if (settled !== 'dialog') { triggerMisses.push({ id, density, trigger: label }); continue }
     await page.mouse.move(0, 0)
-    await settleOpened(page, id, density, label)
+    await settleOpened(page, id, density, label, waitImages)
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via: `trigger#${i}`, trigger: label }, exSel)
@@ -1283,7 +1294,7 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
   }
   // 一般按鈕 / 選單項目打開的浮層(2026-11-17 A102 審查 MF1:Empty「建立任務」、TreeView「重新命名」、DataTable 列動作 —— 只點 aria-haspopup="dialog" 時量不到、也不報)
   if (!explore) return { rows, regions, triggerMisses, triggerCovered, triggerShared }
-  const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0 })
+  const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0, waitImages })
   rows.push(...opened.rows); regions.push(...opened.regions); triggerMisses.push(...opened.triggerMisses)
   return { rows, regions, triggerMisses, triggerCovered, triggerShared }
 }
@@ -1416,7 +1427,7 @@ export const clickRun = async ({ initial, tried, budgetMs, sigs = [] }) => {
  * 點了沒打開東西 = 這個按鈕本來就不開浮層,不報;打開了 → 量新出現的容器(與 aria-haspopup 那一輪同一套量法)。
  * 上限 CLICK_CAP:超過 → 儀器失效(不默默只點前面幾個)。
  */
-async function exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine = false }) {
+async function exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine = false, waitImages = true }) {
   const rows = [], regions = [], triggerMisses = []
   // pristine:上面沒點過任何觸發點,頁面還是剛開的樣子(量測只打標記、暫改的樣式都還原)→ 第一次不必重開
   const fresh = async (reuse = false) => {
@@ -1427,7 +1438,7 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
   }
   const measureOpened = async (via, trigger) => {
     await page.mouse.move(0, 0)
-    await settleOpened(page, id, density, trigger)
+    await settleOpened(page, id, density, trigger, waitImages)
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via, trigger }, exSel)
@@ -1743,6 +1754,12 @@ function selftestTable() {
   expect(red(row({ declared: 'tall', bottom: 48 })).some((s) => s.includes('只能是 fill')), '宣告值不是 fill / hug 應紅')
   // ① 標記實不實
   const reg = (over) => ({ id: 's', density: 'md', desc: '<div>', items: 3, firstOffset: 8, lastOffset: 8, ...over })
+  {
+    const a = row({ id: 'a--x', density: 'md' }), a2 = row({ id: 'a--x', density: 'md', bottom: 7 }), b = row({ id: 'b--x', density: 'lg' })
+    const text = (rows) => dumpText({ rows, regions: rows.map((x) => ({ id: x.id, density: x.density })), triggerMisses: [] })
+    expect(text([a, a2, b]) === text([b, a, a2]), '--dump:兩則量完的先後不同,寫出來的內容要逐字相同(BL-262)')
+    expect(text([a, a2, b]) !== text([a2, a, b]), '--dump:同一則裡的先後是量到的順序,不得一起排掉')
+  }
   expect(judgeRegions([reg({ mark: 'bounded', f: F.bounded }), reg({ mark: 'unbounded', f: { tag: 'div' } })]).length === 0, '標記實(有框標 bounded、無框自帶 py 標 unbounded)應綠')
   expect(judgeRegions([reg({ mark: 'bounded', f: { tag: 'div' } })]).some((s) => s.includes('量不到完整外框')), '無框卻標 bounded 應紅')
   expect(judgeRegions([reg({ mark: 'bounded', f: { tag: 'div' }, grid: 3 })]).length === 0, '自己沒外框、裡面 3 格並排的有框格子(看板)標 bounded → 綠(總原則 ③ 第 2 條 (a) 格子)')
@@ -2476,6 +2493,33 @@ async function selftestBrowser(browser, server, ex) {
       if (!(bare.length >= 1 && bRed.some((s) => s.includes('宣告 data-layout-body="fill"')))) problems.push(`π @${density} 對照組:拿掉 tabpanel 的 role 應量成貼內容、紅「宣告 fill」;實得 ${JSON.stringify(bRed).slice(0, 300)}`)
       else out(`  ✓ π @${density} 對照組:拿掉 tabpanel 的 role(= 一般包層)→ 量成貼內容、紅「宣告 fill」`)
     }
+    // 圖晚到(BL-262):圖比開場動畫晚 1.5 秒才到 → 量到的位置要跟圖早就到齊時一樣;對照組不等圖 → 量到的位置不同(證明等圖那一步必要)
+    {
+      const at = (got) => got.rows.filter((r) => r.via !== 'initial').map((r) => [r.trigger, r.top, r.bottom, r.free])
+      // 示範圖在 CDP 那一層就地換成本機圖(launch-browser.mjs「示範圖主機」),page.route 延不到它 → 把 <img> 導到同源網址,1.5 秒後才回同尺寸的圖
+      const png = (w, h) => PNG.sync.write(new PNG({ width: w, height: h }))
+      const LATE = '**/__late-image/**'
+      await page.addInitScript(() => {
+        // React 掛 <img> 時走屬性也走 property,兩條都導
+        const late = (v) => { const m = document.cookie.includes('late-image=1') && /picsum\.photos\/.*\/(\d+)\/(\d+)$/.exec(String(v)); return m ? `/__late-image/${m[1]}/${m[2]}` : v }
+        const attr = Element.prototype.setAttribute, prop = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')
+        Element.prototype.setAttribute = function (name, value) { return attr.call(this, name, this instanceof HTMLImageElement && name === 'src' ? late(value) : value) }
+        Object.defineProperty(HTMLImageElement.prototype, 'src', { ...prop, set(value) { prop.set.call(this, late(value)) } })
+      })
+      const run = async (late, waitImages) => {
+        if (late) await page.context().addCookies([{ name: 'late-image', value: '1', url: server.origin }])
+        if (late) await page.route(LATE, async (route) => {
+          const [w, h] = new URL(route.request().url()).pathname.split('/').slice(-2).map(Number)
+          await new Promise((res) => setTimeout(res, 1_500)) // 固定等待:對照組:刻意讓圖片晚 1.5 秒到
+          await route.fulfill({ contentType: 'image/png', body: png(w, h) }).catch(() => {})
+        })
+        try { return at(await measureStory(page, server.origin, server.notFound, LATE_IMAGE_STORY, 'md', { exSel, waitImages })) } finally { await page.unroute(LATE); await page.context().clearCookies() }
+      }
+      const early = await run(false, true), late = await run(true, true), blind = await run(true, false)
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+      if (!(early.length && same(early, late) && !same(early, blind))) problems.push(`圖晚到:等圖時應與圖早到時同值、不等圖時應不同值;實得 早到 ${JSON.stringify(early)} / 晚到 ${JSON.stringify(late)} / 不等圖 ${JSON.stringify(blind)}`)
+      else out(`  ✓ 圖晚到 1.5 秒:量到的位置跟早到時一樣 ${JSON.stringify(late[0])};不等圖 → ${JSON.stringify(blind[0])}`)
+    }
     // τ(2026-11-29):被一開頁就開著的浮層蓋住的觸發點 —— 三面對照(取代例外檔 triggers 的 *-covered 整則略過)
     {
       const T_LABEL = '篩選'
@@ -2609,7 +2653,7 @@ if (isDirectRun(import.meta.url)) {
             writeFileSync(path.resolve(COMPARE), `${JSON.stringify({ gate: GATE_NAME, stories: scan.total, rows: scan.rows.length, diffs }, null, 1)}\n`)
             console.log(`  · 新舊判法比對(同一次量測):${scan.rows.length} 筆量測裡 ${diffs.length} 筆判得不同 → ${COMPARE}`)
           }
-          if (DUMP) writeFileSync(path.resolve(DUMP), `${JSON.stringify({ gate: GATE_NAME, rows: scan.rows.map(({ lastF, regionF, ...r }) => ({ ...r, role: r.regionMark ?? (lastF ? classifyFirst(lastF) : null), box: r.err || r.wrapper || r.empty ? null : classifyBox(r) })), regions: scan.regions, triggerMisses: scan.triggerMisses }, null, 1)}\n`)
+          if (DUMP) writeFileSync(path.resolve(DUMP), dumpText(scan))
           printResult(result)
           const seconds = Math.round((Date.now() - t0) / 1000)
           if (result.instrument.length) { console.log(`✗ ${GATE_NAME}:儀器失效 —— 這次沒有量完(exit 2;不是產品裁決,也不算通過;${seconds} 秒)`); exitCode = 2 }

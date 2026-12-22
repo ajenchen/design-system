@@ -729,8 +729,8 @@ export function eventsWithVisibleSources<E extends { eventSourceId?: string }>(
   return shown.length === events.length ? events : shown
 }
 
-/** 顏色:事件自己指定的(含類別帶來的 `color`)> 來源的顏色 > 都沒有(呼叫端再落到預設 blue)。MUI X / FullCalendar 同一個順序。 */
-export function calendarEventColor<C>(eventColor: C | undefined, source: { color?: C } | undefined): C | undefined {
+/** 顏色:事件自己指定的(含類別帶來的 `color`;`null` = 沒有,清空類別後就是)> 來源的顏色 > 都沒有(呼叫端再落到預設 blue)。MUI X / FullCalendar 同一個順序。 */
+export function calendarEventColor<C>(eventColor: C | null | undefined, source: { color?: C } | undefined): C | undefined {
   return eventColor ?? source?.color
 }
 
@@ -742,8 +742,8 @@ export function calendarEventColor<C>(eventColor: C | undefined, source: { color
  *   沒有底色的長相(有時段的透明列)一律畫,顏色照 `color`。
  * 底色另由 `calendarEventColor` 決定(類別色 → 來源色 → blue),兩者分開:有類別時底色與色條不同色系,沒類別時同色系。判定表 scripts/tests/test-calendar-layout.mjs S6。
  */
-export function calendarEventBar<C>(eventColor: C | undefined, source: { color?: C } | undefined): { color: C | undefined; onFill: boolean } {
-  return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }
+export function calendarEventBar<C>(eventColor: C | null | undefined, source: { color?: C } | undefined): { color: C | undefined; onFill: boolean } {
+  return source ? { color: source.color, onFill: true } : { color: eventColor ?? undefined, onFill: false }
 }
 
 /** 週 / 日 / 議程的工具列標題要寫什麼(`calendarPeriodTitle` 的回傳;字由呼叫端用 locale 的 Intl 排) */

@@ -59,7 +59,10 @@
  *   (R7) 「loose × 2」(calc(var(--layout-space-loose) * 2))在 story 檔與 stories-helpers 都不寫:說明頁的標題與段落距離由文件樣式給(2026-12-22;
  *        之前這是教學頁段落 / 規則之間的距離,唯一住所是 tutorial-page.tsx),寫了 = 手寫段落 / 規則 / 範例堆疊間距。
  *        元件 / pattern 原始碼(非 story、非 stories-helpers)不在 R7 範圍:產品畫面的區塊 ↔ 區塊本來就是這一級(layoutSpace 規則 3「組 ↔ 組」,user 2026-11-06 #18)。
- *        唯一放行(2026-11-11):範例裡的**表單按鈕列** —— `<ButtonGroup>`,或子層只有 `<Button>` 的容器 —— 自己 className(字面字串)上的
+ *        放行兩種,其餘照紅。(一)(2026-12-22,BL-826)**檢視頁的左右兩欄**:className(字面字串)同時有 `grid`、一個
+ *        「彈性欄 + 固定寬檢視欄」的兩欄樣板(例:`grid-cols-[1fr_320px]`,可帶斷點前綴)與 `gap-[calc(var(--layout-space-loose)*2)]`。兩欄各有小標、
+ *        是兩組內容(layoutSpace.spec.md 規則 3「組 ↔ 組」= loose × 2),不是上下段落的距離。
+ *        (二)(2026-11-11)範例裡的**表單按鈕列** —— `<ButtonGroup>`,或子層只有 `<Button>` 的容器 —— 自己 className(字面字串)上的
  *        `mt-[calc(var(--layout-space-loose)*2)]`。依據 layoutSpace.spec.md 規則 3「表單欄位 → 跟在後面的表單按鈕列 = loose × 2」(user 2026-11-10
  *        PR #172 決策頁留言);那是範例畫面本身(consumer 照抄的產品寫法),不是教學頁的段落間距,值由 section-gap-invariant 表單 8 列量像素在守。
  *        其他形狀(gap / 帶前綴 / 容器混了非按鈕 / className 不是字面字串 / 包的是 ButtonGroup 而非按鈕)照紅。
@@ -86,7 +89,7 @@
  *        · 自動「文件」頁(.storybook/docs-page.css)只寫「哪個節點套哪個樣式名」:`@apply` 只接 document-*,其餘宣告只准把 Storybook 預設歸零
  *          (0 / none / normal / inherit / contents)與頁面底色 var(--canvas);
  *        · 共用小工具(tutorial-page / section-heading / document)不寫字級、粗細、行高、字距、字色、間距 —— 唯一例外是範例彼此的 loose(範例的排法,
- *          不是文件文字);example-captions 與 anatomy-utils 還排範例與標註,只看字級、行高、字距;
+ *          不是文件文字);example-captions 與 anatomy-utils 還排範例與標註,間距不看,其餘照看;
  *        · typography.spec.md「文件樣式」對照表的標題 1–4(字級、粗細、上方倍數)與最寬跟 document.css 是同一組值(規格寫的 = 畫面用的);
  *        · 小工具與自動文件頁用到的每一個 document-* 樣式名都真的存在(打錯字的 class 不會報錯,只會沒樣式)。
  *        畫出來的像素(自動文件頁與三種單頁同一份樣子)由 doc-heading-inventory-invariant 逐則 story 量。
@@ -804,17 +807,24 @@ function isFormActionRow(sf, el) {
   const kids = el.children.filter((c) => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression))
   return kids.length > 0 && kids.every((c) => isJsx(c) && tagName(sf, c) === 'Button')
 }
+/** (R7) 檢視頁左右兩欄的欄距 —— 放行的只有這一個 class 本體,不帶 variant 前綴 */
+const INSPECTOR_COLUMNS_GAP = 'gap-[calc(var(--layout-space-loose)*2)]'
+/** 剛好兩欄:前一欄彈性(1fr / minmax(0,1fr))、後一欄固定 px */
+const INSPECTOR_COLUMNS_RE = /^(?:[a-z0-9]+:)?grid-cols-\[(?:1fr|minmax\(0,1fr\))_\d+px\]$/
+const isInspectorColumns = (words) => words.includes('grid') && words.some((w) => INSPECTOR_COLUMNS_RE.test(w))
 /** 放行範圍:表單按鈕列的 className 是字面字串,且裡面每個含 loose × 2 的 class 都正好是 FORM_ACTION_TOP */
-function formActionRanges(file, text) {
+function looseTimesTwoAllowedRanges(file, text) {
   if (!file.endsWith('.tsx')) return []
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const ranges = []
   const walk = (n) => {
-    if (isJsx(n) && isFormActionRow(sf, n)) {
+    if (isJsx(n)) {
       const a = attrs(n).find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'className')
       if (a?.initializer && ts.isStringLiteral(a.initializer)) {
-        const hot = a.initializer.text.split(/\s+/).filter((t) => LOOSE_TIMES_TWO.test(t))
-        if (hot.length && hot.every((t) => t === FORM_ACTION_TOP)) ranges.push([a.initializer.getStart(sf), a.initializer.end])
+        const words = a.initializer.text.split(/\s+/)
+        const hot = words.filter((t) => LOOSE_TIMES_TWO.test(t))
+        const only = hot.length && isFormActionRow(sf, n) ? FORM_ACTION_TOP : isInspectorColumns(words) ? INSPECTOR_COLUMNS_GAP : null
+        if (hot.length && hot.every((t) => t === only)) ranges.push([a.initializer.getStart(sf), a.initializer.end])
       }
     }
     ts.forEachChild(n, walk)
@@ -823,11 +833,11 @@ function formActionRanges(file, text) {
   return ranges
 }
 
-/** (R7) story 與 stories-helpers 不寫 loose × 2(唯一放行:表單按鈕列的上外距,見檔頭 R7) */
+/** (R7) story 與 stories-helpers 不寫 loose × 2(放行兩種:表單按鈕列的上外距、檢視頁左右兩欄的欄距,見檔頭 R7) */
 export function checkLooseTimesTwo(file, text) {
   if (!/\.stories\.tsx$/.test(file) && !file.includes('/stories-helpers/')) return [] // 產品原始碼:區塊 ↔ 區塊(section-gap-invariant 量)
   if (!LOOSE_TIMES_TWO.test(text)) return []
-  const allowed = formActionRanges(file, text)
+  const allowed = looseTimesTwoAllowedRanges(file, text)
   const lineStarts = [0]
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1)
   const lineAt = (pos) => { let lo = 0; let hi = lineStarts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lineStarts[mid] <= pos) lo = mid; else hi = mid - 1 } return lo + 1 }
@@ -839,7 +849,7 @@ export function checkLooseTimesTwo(file, text) {
     const line = lineAt(m.index)
     if (seen.has(line)) continue
     seen.add(line)
-    out.push({ rule: 'R7', file, line, message: '手寫「loose × 2」= 手寫段落 / 規則 / 範例堆疊間距 —— 改用 TutorialPage / TutorialSection / ExampleStack(stories-helpers/examples/tutorial-page.tsx),標題與段落的距離由文件樣式給;唯一放行的是範例裡表單按鈕列(<ButtonGroup> 或只包 <Button> 的容器)字面 className 上的 mt-[calc(var(--layout-space-loose)*2)](layoutSpace.spec.md 規則 3,user 2026-11-10)' })
+    out.push({ rule: 'R7', file, line, message: '手寫「loose × 2」= 手寫段落 / 規則 / 範例堆疊間距 —— 改用 TutorialPage / TutorialSection / ExampleStack(stories-helpers/examples/tutorial-page.tsx),標題與段落的距離由文件樣式給;放行的只有檢視頁左右兩欄的欄距(grid + grid-cols-[1fr_320px] 這種兩欄樣板)與範例裡表單按鈕列(<ButtonGroup> 或只包 <Button> 的容器)字面 className 上的 mt-[calc(var(--layout-space-loose)*2)](layoutSpace.spec.md 規則 3,user 2026-11-10)' })
   }
   return out
 }
@@ -936,9 +946,6 @@ export function checkDocumentStyle({ documentCss, docsPageCss, specText, helpers
     if (m[0] === '1px' || /^\s*--document-measure:\s*760px;/.test(lineText)) continue
     r14(DOCUMENT_CSS, lineAtOffset(css, m.index), `寫死 ${m[0]} —— 文件樣式的長度由 DS 的字級 / 間距 token 推出,字面長度只有說明最寬 760px 與格線 1px`)
   }
-  // 塊距寫在兩個樣式名(自己上方 / 自己下方),兩邊要同一個值
-  const gapValue = (name, side) => css.match(new RegExp(`^@utility ${name} \\{[\\s\\S]*?margin-block-${side}: ([^;]+);`, 'm'))?.[1]
-  if (gapValue('document-gap', 'start') !== gapValue('document-gap-next', 'end')) r14(DOCUMENT_CSS, 1, `document-gap 是「${gapValue('document-gap', 'start')}」、document-gap-next 是「${gapValue('document-gap-next', 'end')}」—— 同一個塊距,兩邊要一樣`)
   // 規格的對照表 = 正本的值
   const bodyOf = (name) => css.match(new RegExp(`^@utility ${name} \\{([\\s\\S]*?)^\\}`, 'm'))?.[1] ?? ''
   const specLines = (specText ?? '').split('\n')
@@ -972,7 +979,7 @@ export function checkDocumentStyle({ documentCss, docsPageCss, specText, helpers
   for (const [file, text] of helpers) {
     const strict = STYLE_HELPERS.includes(file)
     for (const { word, base, line } of classTokens(file, text)) {
-      const look = TEXT_SIZE.test(base) || TEXT_SETTING.test(base) ? '字級 / 行高 / 字距' : !strict ? null : TEXT_LOOK.test(base) ? '粗細 / 顏色' : OWN_GAP.test(base) && base !== EXAMPLE_GAP ? '間距' : null
+      const look = TEXT_SIZE.test(base) || TEXT_SETTING.test(base) ? '字級 / 行高 / 字距' : TEXT_LOOK.test(base) ? '粗細 / 顏色' : strict && OWN_GAP.test(base) && base !== EXAMPLE_GAP ? '間距' : null
       if (look) r14(file, line, `共用小工具自己寫了${look}「${word}」—— 只套 document-* 樣式名,值寫進 stories-helpers/document.css`)
       if (/^document-[a-z][\w-]*$/.test(base)) used.push([file, line, base])
     }
@@ -1435,7 +1442,19 @@ export function runSelftest(root = SCRIPT_ROOT) {
   expect(checkLooseTimesTwo(`${SRC}/components/FileViewer/file-viewer.stories.tsx`, LT2).length === 1, 'story 檔手寫 loose × 2 → R7 仍紅')
   expect(checkLooseTimesTwo(`${SRC}/stories-helpers/examples/other-helper.tsx`, LT2).length === 1, 'stories-helpers 其他檔手寫 loose × 2 → R7 仍紅')
   expect(checkLooseTimesTwo(HELPER, helper).length === 0 && checkLooseTimesTwo(HELPER, LT2).length === 1, 'tutorial-page.tsx 現況 0 筆;寫回 loose × 2 → R7(2026-12-22 起它不再是例外)')
-  // R7 唯一放行:表單按鈕列的上外距(layoutSpace 規則 3「表單欄位 → 表單按鈕列 = loose × 2」,user 2026-11-10)—— 兩面都要成立
+  // R7 放行:檢視頁左右兩欄的欄距(layoutSpace 規則 3「組 ↔ 組」)—— 兩面都要成立
+  {
+    const at = `${SRC}/components/Accordion/accordion.anatomy.stories.tsx`
+    const G2 = 'gap-[calc(var(--layout-space-loose)*2)]'
+    const n = (cls) => checkLooseTimesTwo(at, `const V = () => <div className="${cls}"><p>左</p><p>右</p></div>\n`).length
+    expect(n(`grid grid-cols-[1fr_320px] ${G2}`) === 0, 'R7 放行:彈性欄 + 固定寬檢視欄的欄距')
+    expect(n(`grid ${G2} p-8 xl:grid-cols-[minmax(0,1fr)_340px]`) === 0, 'R7 放行:帶斷點的同一種兩欄')
+    for (const [cls, why] of [[`grid ${G2}`, '單欄直排'], [`flex flex-col ${G2}`, '上下疊的段落'], [`grid grid-cols-2 ${G2}`, '等寬兩欄(不是檢視頁版型)'],
+      [`grid grid-cols-[1fr_1fr_320px] ${G2}`, '三欄'], [`grid grid-cols-[1fr_320px] mt-[calc(var(--layout-space-loose)*2)]`, '兩欄上的上外距'], [`grid-cols-[1fr_320px] flex ${G2}`, '沒有 grid']]) {
+      expect(n(cls) === 1, `R7 紅:${why}`)
+    }
+  }
+  // R7 放行:表單按鈕列的上外距(layoutSpace 規則 3「表單欄位 → 表單按鈕列 = loose × 2」,user 2026-11-10)—— 兩面都要成立
   const STORY = `${SRC}/components/Demo/demo.stories.tsx`
   const MT2 = 'mt-[calc(var(--layout-space-loose)*2)]'
   const r7 = (t) => checkLooseTimesTwo(STORY, t).map((h) => h.line)
@@ -1502,9 +1521,11 @@ export function runSelftest(root = SCRIPT_ROOT) {
     ['段落自己寫間距', HELPER, '<section data-tutorial-section="" data-document-level={level} className="document-flow">', '<section data-tutorial-section="" data-document-level={level} className="document-flow gap-[var(--layout-space-loose)]">', '間距'],
     ['圖說小工具自己寫 10px', CAPTION_HELPER, "cn('document-caption'", "cn('text-footnote'", '字級'],
     ['標註小工具自己寫行高', ANATOMY_HELPER, "cn('document-label'", "cn('document-label leading-compact'", '字級'],
+    ['標註小工具自己加粗', ANATOMY_HELPER, "'document-label-strong'", "'font-medium'", '粗細'],
+    ['圖說小工具自己配錯誤色', CAPTION_HELPER, "'document-caption-warn'", "'text-error'", '顏色'],
     ['小工具打錯樣式名', DOCUMENT_HELPER, '<p className="document-text">', '<p className="document-txt">', '不存在的樣式名'],
   ]) expect(withHelper(file, from, to).some((m) => m.includes(want)), `${why} → R14「${want}」(實得 ${JSON.stringify(withHelper(file, from, to))})`)
-  expect(withHelper(ANATOMY_HELPER, "cn('document-label'", "cn('document-label font-medium'").length === 0, '標註小工具的字重(標籤粗一點)→ 0 筆')
+  expect(withHelper(ANATOMY_HELPER, "cn('document-label'", "cn('document-label document-label-strong'").length === 0, '標註小工具套正本的小標樣式 → 0 筆')
   const baseR14 = r14({ helpers: now.helpers.map(([f, t]) => (f === HELPER ? [f, baseHelper.toString('utf8')] : [f, t])) })
   for (const k of ['「text-h3」', '「font-semibold」', '間距']) expect(baseR14.some((m) => m.includes(k)), `be2f1324 的 tutorial-page.tsx(自己寫字級、粗細、間距)→ R14${k}(實得 ${baseR14.length} 筆)`)
 
@@ -1512,14 +1533,14 @@ export function runSelftest(root = SCRIPT_ROOT) {
   const sheets = styleSheets(now)
   const r15 = (cssFiles, sources = []) => checkEveryNodeSelectors(cssFiles, sources).map((h) => `${h.file.split('/').pop()}:${h.line} ${h.message}`)
   expect(r15(sheets, classSources(root, all)).length === 0, `現況 R15 0 筆(實得 ${JSON.stringify(r15(sheets, classSources(root, all)))})`)
-  const oldGapNext = swap(css, '  &:not(:last-child) {\n    margin-block-end: calc(var(--spacing) * 3);', '  & + * {\n    margin-block-end: calc(var(--spacing) * 3);')
-  const gapLine = oldGapNext.slice(0, oldGapNext.indexOf('  & + * {')).split('\n').length
-  expect(r15([[DOCUMENT_CSS, oldGapNext]]).some((m) => m.startsWith(`document.css:${gapLine} `) && m.includes('.document-gap-next + *')), `document-gap-next 改回「& + *」→ R15 document.css:${gapLine}`)
+  // 真的發生過的那一條(2026-12-22 拿掉:用它的兩個小工具沒有頁面在用)
+  const withOldGap = `${css}\n@utility document-gap-next {\n  & + * {\n    @apply document-gap;\n  }\n}\n`
+  const gapLine = withOldGap.slice(0, withOldGap.indexOf('  & + * {')).split('\n').length
+  expect(r15([[DOCUMENT_CSS, withOldGap]]).some((m) => m.startsWith(`document.css:${gapLine} `) && m.includes('.document-gap-next + *')), `把「& + *」的距離樣式名加回 document.css → R15 document.css:${gapLine}`)
   for (const sel of ['.x + *', '.x ~ *', ':where(.x + *)', '.x + div', '.x + :not(.y)', ':nth-child(2)', '.a, .x + *']) expect(comparesEveryNode(sel), `「${sel}」→ 紅`)
   for (const sel of ['.x', '.x + .y', '.x > *', '.x *', '.x:not(:last-child)', '.flow > * + *', '.flow > :where(* + *)', '.flow > :where(:nth-child(n + 3))', '.x + [data-y]', '.x + p', ':where(.space > :not(:last-child))', '[data-a="b + *"] .x']) expect(!comparesEveryNode(sel), `「${sel}」→ 綠`)
   expect(r15(sheets, [['a.tsx', '<div className="flex [&+*]:mt-2" />']]).some((m) => m.startsWith('a.tsx:1 ')) && r15(sheets, [['a.tsx', '<div className="[&+&]:border-t" />']]).length === 0, 'class 寫 [&+*]: → R15;[&+&]: → 0 筆')
   expect(r15([]).some((m) => m.includes('沒量到')), '一條規則都讀不到 → R15(不讀成通過)')
-  expect(r14({ documentCss: swap(css, 'margin-block-end: calc(var(--spacing) * 3);', 'margin-block-end: calc(var(--spacing) * 4);') }).some((m) => m.includes('同一個塊距')), '兩個塊距樣式名的值不一樣 → R14')
   return { ok, fails }
 }
 

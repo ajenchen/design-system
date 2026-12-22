@@ -30,6 +30,9 @@ type ColorSpec = { bg: string; text: string; border: string }
 
 const STATES: StateKey[] = ['default', 'hover', 'active/selected', 'disabled']
 
+/** 已勾選的那一格多一列勾選框的顏色 */
+const CHECKED_ROWS = [['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['checkbox', 'checkbox']] as const
+
 const ITEM_TOKEN_MAP: Record<'item' | 'checkbox', Record<StateKey, ColorSpec>> = {
   item: {
     default:          { bg: '--surface-raised', text: '--foreground', border: 'transparent' },
@@ -92,7 +95,7 @@ export const Overview = {
         <div className="flex gap-8 items-start">
           {/* Trigger -> Content flow */}
           <div className="flex flex-col gap-3">
-            <SpecLabel className="font-medium">觸發流程</SpecLabel>
+            <SpecLabel strong>觸發流程</SpecLabel>
             <div className="flex items-center gap-3">
               <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2">
                 <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
@@ -100,7 +103,7 @@ export const Overview = {
               </div>
               <SpecLabel>→</SpecLabel>
               <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2 flex flex-col gap-1">
-                <SpecLabel className="font-mono mb-1">Content (size={'{sm|md|lg}'})</SpecLabel>
+                <SpecLabel mono>Content (size={'{sm|md|lg}'})</SpecLabel>
                 {[
                   { name: 'Item', color: 'success' },
                   { name: 'CheckboxItem', color: 'warning' },
@@ -120,7 +123,7 @@ export const Overview = {
           </div>
           {/* Item layout */}
           <div className="flex flex-col gap-3">
-            <SpecLabel className="font-medium">Item 佈局（via MenuItem）</SpecLabel>
+            <SpecLabel strong>Item 佈局（via MenuItem）</SpecLabel>
             <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2 flex items-center gap-2">
               {[
                 { name: 'prefix', color: 'info' },
@@ -131,7 +134,7 @@ export const Overview = {
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel as="div" className="font-mono flex flex-col gap-0.5">
+            <SpecLabel as="div" mono className="flex flex-col gap-0.5">
               <span>prefix: startIcon (一行文字高度) or Checkbox</span>
               <span>label: flex-1, text content + description</span>
               <span>suffix: tag / badge / endIcon / shortcut (一行文字高度 ml-auto)</span>
@@ -145,7 +148,7 @@ export const Overview = {
         <div className="flex flex-col gap-2">
           {(Object.keys(ITEM_TYPE_DESC) as ItemTypeKey[]).map((t) => (
             <div key={t} className="flex items-center gap-4">
-              <SpecLabel className="w-28 shrink-0 font-mono font-medium">{t}</SpecLabel>
+              <SpecLabel strong mono className="w-28 shrink-0">{t}</SpecLabel>
               <SpecLabel>{ITEM_TYPE_DESC[t]}</SpecLabel>
             </div>
           ))}
@@ -236,7 +239,7 @@ const InspectorInner = () => {
   const suffixContent = itemMode === 'subTrigger' ? 'value + ChevronRight' : 'badge + endIcon'
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -270,9 +273,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[380px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           {/* Live preview (static rendering — no Radix context needed) */}
           <div className="px-10 py-6 rounded-md bg-canvas border border-divider">
             <div className="rounded-lg border border-border bg-surface-raised py-2" style={{ boxShadow: 'var(--elevation-200)', minWidth: 220 }}>
@@ -312,7 +315,7 @@ const InspectorInner = () => {
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -348,7 +351,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -357,8 +360,8 @@ const InspectorInner = () => {
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
-            {hasDanger && <PropRow label="Danger"><SpecLabel className="text-error">prefix icon + label both --error</SpecLabel></PropRow>}
-            {isCheckboxChecked && <PropRow label="Checkbox"><SpecLabel className="text-primary">checked — bg-primary border-primary</SpecLabel></PropRow>}
+            {hasDanger && <PropRow label="Danger"><SpecLabel>prefix icon + label both --error</SpecLabel></PropRow>}
+            {isCheckboxChecked && <PropRow label="Checkbox"><SpecLabel>checked — bg-primary border-primary</SpecLabel></PropRow>}
           </div>
 
           {/* LAYOUT */}
@@ -514,13 +517,9 @@ export const ColorMatrix = {
                       )}
                       {st === 'active/selected' ? (type === 'checkbox' ? 'checked' : 'selected') : type}
                     </div>
-                    <TokenAnnotation colors={ITEM_TOKEN_MAP[type][st]} />
-                    {isCheckboxSelected && (
-                      <SpecLabel as="div" className="flex items-center gap-1 mt-1">
-                        <span className="w-3 h-3 rounded-md shrink-0 bg-primary border border-black/10" />
-                        <span>checkbox: bg-primary</span>
-                      </SpecLabel>
-                    )}
+                    {isCheckboxSelected
+                      ? <TokenAnnotation colors={{ ...ITEM_TOKEN_MAP[type][st], checkbox: '--primary' }} rows={CHECKED_ROWS} />
+                      : <TokenAnnotation colors={ITEM_TOKEN_MAP[type][st]} />}
                   </Td>
                 )
               })}
@@ -656,7 +655,7 @@ export const SizeMatrix = {
       <div className="flex gap-6 items-start">
         {SIZES.map((sz) => (
           <div key={sz} className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium font-mono">{sz}</SpecLabel>
+            <SpecLabel strong mono>{sz}</SpecLabel>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="tertiary" size={sz} endIcon={ChevronDown}>操作</Button>
@@ -701,7 +700,7 @@ const AnimationFrame = ({
   const translate = state === 'closed' ? -8 : state === 'open' ? 0 : state === 'opening' ? -3 : -5
   return (
     <div className="flex flex-col gap-1.5 items-start">
-      <SpecLabel className="font-mono">{label}</SpecLabel>
+      <SpecLabel mono>{label}</SpecLabel>
       <div className="w-[180px] h-[140px] relative bg-canvas rounded-md border border-divider">
         {/* 觸發鈕用元件總覽「觸發流程」同一種虛線標籤畫(這是示意圖,不是可以按的按鈕) */}
         <span className="absolute top-3 left-3 rounded px-2 py-1 text-caption font-mono border border-dashed"

@@ -129,7 +129,7 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Text only */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">純文字</SpecLabel>
+            <SpecLabel strong>純文字</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
               {[{ name: 'label', color: 'success' }].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
@@ -139,7 +139,7 @@ export const Overview = {
           </div>
           {/* With icon + dismiss */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">icon + dismiss</SpecLabel>
+            <SpecLabel strong>icon + dismiss</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
               {[{ name: 'icon', color: 'info' }, { name: 'label', color: 'success' }, { name: 'dismiss', color: 'error' }].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
@@ -149,7 +149,7 @@ export const Overview = {
           </div>
           {/* With avatar */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">avatar</SpecLabel>
+            <SpecLabel strong>avatar</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
               {[{ name: 'avatar', color: 'warning' }, { name: 'label', color: 'success' }].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
@@ -210,7 +210,7 @@ const InspectorInner = () => {
   const s = SIZE_SPECS[size]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -252,9 +252,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[340px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Tag
               color={variant}
@@ -279,7 +279,7 @@ const InspectorInner = () => {
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -309,7 +309,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -393,13 +393,13 @@ export const ColorMatrix = {
                     <Td>
                       <SpecLabel className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
-                        <span className="font-mono text-fg-secondary">{c.bg}</span>
+                        <SpecLabel mono>{c.bg}</SpecLabel>
                       </SpecLabel>
                     </Td>
                     <Td>
                       <SpecLabel className="inline-flex items-center gap-1.5">
                         <Swatch value={c.text} size="md" />
-                        <span className="font-mono text-fg-secondary">{c.text}</span>
+                        <SpecLabel mono>{c.text}</SpecLabel>
                       </SpecLabel>
                     </Td>
                   </tr>
@@ -432,12 +432,12 @@ export const ColorMatrix = {
                     <Td>
                       <SpecLabel className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
-                        <span className="font-mono text-fg-secondary">{c.bg}</span>
+                        <SpecLabel mono>{c.bg}</SpecLabel>
                       </SpecLabel>
                     </Td>
                     <Td>
                       <SpecLabel className="inline-flex items-center gap-1.5">
-                        <span className="font-mono text-fg-secondary">{c.text}</span>
+                        <SpecLabel mono>{c.text}</SpecLabel>
                       </SpecLabel>
                     </Td>
                   </tr>
@@ -467,10 +467,10 @@ export const ColorMatrix = {
                   {mode ? <Td rowSpan={3} mono>{mode}</Td> : null}
                   <Td mono>{state}</Td>
                   <Td>
-                    <SpecLabel className="font-mono">{iconColor}</SpecLabel>
+                    <SpecLabel mono>{iconColor}</SpecLabel>
                   </Td>
                   <Td>
-                    <SpecLabel className="font-mono">{hoverBg}</SpecLabel>
+                    <SpecLabel mono>{hoverBg}</SpecLabel>
                   </Td>
                 </tr>
               ))}

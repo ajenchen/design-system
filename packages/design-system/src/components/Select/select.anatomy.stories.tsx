@@ -158,7 +158,7 @@ export const Overview = {
                 <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} defaultValue="active" size="md" />
               </div>
               <SpecLabel>
-                <span className="font-mono font-medium">display="{display}"</span> — {desc}
+                <SpecLabel strong mono>display="{display}"</SpecLabel> — {desc}
               </SpecLabel>
             </div>
           ))}
@@ -231,7 +231,7 @@ const InspectorInner = () => {
   const isTag = display === 'tag'
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -280,9 +280,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[340px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Select aria-label="狀態(元件檢閱器)"
               mode={mode}
@@ -315,7 +315,7 @@ const InspectorInner = () => {
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
                 </SpecLabel>
@@ -353,7 +353,7 @@ const InspectorInner = () => {
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
                 </SpecLabel>
@@ -385,7 +385,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}

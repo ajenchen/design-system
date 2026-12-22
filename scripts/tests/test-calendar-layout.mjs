@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Calendar/calendar.spec.md#CalendarEvent 「沒傳 `color`(或 `null`)時用所屬來源的顏色」
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#資料語意 「有時段、未滿 24 小時(含過夜,例 22:00 – 01:00)→ 只畫在開始那天,詳情顯示完整區間」
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#跨日長條 「每一週列各自分配」
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#跨日長條 「同一個事件在同一週每一天保持同一條車道」
@@ -52,6 +53,7 @@
  *        檢視的順序與預設檢視(V1–V4,2026-12-11,BL-435;calendar-views.spec.md「API」VIEWS-ORDER / DEFAULT-MONTH):calendarViewsOrderProblem
  *        (日 → 週 → 月、議程最後,停用的也算;排錯回該怎麼排)V1、calendarDefaultView(有月而且月沒停用 → 月,否則第一個沒停用的)V2;
  *        V4 靜態:calendar.tsx 起始與退回只問 calendarDefaultView、順序只在開發判斷底下問 calendarViewsOrderProblem(全部的項目)經 dsDevWarn;
+ *        S9 四種檢視讀到 null(COLOR-CLEAR(定)):真的 Calendar 各畫一次,color / categoryId 是 null 的事件跟沒寫的逐字相同;
  *        V3 開發模式建置兩面:esbuild 打包真的 Calendar(development / production 各一)、react-dom/server 渲染 6 種 views,讀收集器 ——
  *        開發排錯的各一則 calendar/views-order、排對 0 則,正式全部 0 則,打開的檢視兩份一樣;開發一則都沒記到 = 儀器失效(紅)。
  *        `--selftest` 另 6 個突變 + V4 的 3 個靜態突變。
@@ -588,6 +590,8 @@ const ROWS = [
     const b = []
     expectEq(b, '事件自己指定', lib.calendarEventColor('red', { color: 'green' }), 'red')
     expectEq(b, '事件沒指定 → 來源', lib.calendarEventColor(undefined, { color: 'green' }), 'green')
+    expectEq(b, '事件的顏色是 null(清空類別後交回的值)→ 來源', lib.calendarEventColor(null, { color: 'green' }), 'green')
+    expectEq(b, '事件的顏色是 null、也沒有來源 → undefined(不是 null)', lib.calendarEventColor(null, undefined), undefined)
     expectEq(b, '來源也沒有', lib.calendarEventColor(undefined, { }) ?? null, null)
     expectEq(b, '沒有來源', lib.calendarEventColor(undefined, undefined) ?? null, null)
     return b
@@ -978,6 +982,57 @@ async function viewsDevBuildFindings() {
   return bad
 }
 
+/**
+ * S9 四種檢視讀到 null(2026-12-22 COLOR-CLEAR(定)):詳情清空類別後交回 `color: null`、`categoryId: null`,產品照原樣存回事件。
+ * 真的 Calendar 用 react-dom/server 各畫一次月 / 週 / 日 / 議程:兩個欄位是 null 的事件,要跟沒寫這兩個欄位的逐字相同(= 用來源色;沒來源 = 預設色)。
+ * 詳情由瀏覽器閘 calendar-month-invariant DT-clear 量(清空後的事件就是 null)。`mutant` = 把 null 當成「事件自己指定了顏色」。
+ */
+const NULL_VIEWS = ['month', 'week', 'day', 'agenda']
+async function nullColorFindings(mutant) {
+  const { build } = await import('esbuild')
+  const { mkdirSync } = await import('node:fs')
+  const probe = `import { renderToStaticMarkup } from 'react-dom/server'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+const base = [
+  { id: 'a', title: '設計審查', start: '2026-07-15T10:00', end: '2026-07-15T11:00', eventSourceId: 'tasks' },
+  { id: 'b', title: '結帳頁改版', start: '2026-07-15', end: '2026-07-17', allDay: true, eventSourceId: 'tasks' },
+  { id: 'c', title: '供應商拜訪', start: '2026-07-15T14:00', end: '2026-07-15T15:00' },
+]
+const draw = (view, events) => renderToStaticMarkup(<TooltipProvider><Calendar view={view} referenceDate={new Date(2026, 6, 15)} today={new Date(2026, 6, 15)} events={events} eventSources={[{ id: 'tasks', name: 'Orion 專案任務', color: 'green' }]} locale="zh-TW" onEventClick={() => {}} /></TooltipProvider>)
+export const run = () => ${JSON.stringify(NULL_VIEWS)}.map((view) => ({ view, omitted: draw(view, base), cleared: draw(view, base.map((e) => ({ ...e, color: null, categoryId: null }))) }))
+`
+  mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+  const nullAsColor = {
+    name: 'null-as-color',
+    setup(b) {
+      b.onLoad({ filter: /[\\/]Calendar[\\/]calendar-layout\.ts$/ }, () => ({
+        contents: replaceOnce(source, 'return eventColor ?? source?.color', 'return eventColor !== undefined ? (eventColor as C) : source?.color', 'S9 null 算有指定'), loader: 'ts',
+      }))
+    },
+  }
+  try {
+    await build({
+      stdin: { contents: probe, resolveDir: ROOT, loader: 'tsx', sourcefile: 'calendar-null-probe.tsx' },
+      bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+      tsconfig: join(ROOT, 'tsconfig.app.json'), loader: { '.css': 'empty' }, plugins: mutant ? [nullAsColor] : [],
+      define: { 'process.env.NODE_ENV': '"production"' }, minifyWhitespace: true, legalComments: 'none',
+      banner: { js: "import { createRequire as __nullProbeRequire } from 'node:module'; const require = __nullProbeRequire(import.meta.url);" },
+      outfile: join(ROOT, 'scripts/.gate-bundles', mutant ? 'calendar-null-mutant.mjs' : 'calendar-null.mjs'),
+    })
+  } catch (e) {
+    instrumentFail(`S9 esbuild 打包失敗:${String(e?.message ?? e).slice(0, 800)}`)
+  }
+  const mod = mutant ? await import('../.gate-bundles/calendar-null-mutant.mjs') : await import('../.gate-bundles/calendar-null.mjs')
+  const bad = []
+  for (const { view, omitted, cleared } of mod.run()) {
+    // 儀器看得到:那三筆真的畫出來、任務那兩筆是來源的綠
+    if (!omitted.includes('設計審查') || !omitted.includes('data-calendar-source-bar="green"')) instrumentFail(`S9 ${view}:沒寫顏色的事件沒畫出來或不是來源色,比不出 null 對不對`)
+    if (cleared !== omitted) bad.push(`[S9] ${view}:color / categoryId 是 null 的事件跟沒寫的畫得不一樣`)
+  }
+  return bad
+}
+
 if (!SELFTEST) {
   await bundle('calendar-layout.mjs', [source])
   const { m0: lib } = await import('../.gate-bundles/calendar-layout.mjs')
@@ -1022,6 +1077,9 @@ if (!SELFTEST) {
   const viewsDevBad = await viewsDevBuildFindings()
   if (viewsDevBad.length === 0) console.log(`✓ V3 開發模式建置兩面:${VIEWS_CASES.length} 種 views 在開發建置排錯的各記一則 calendar/views-order、排對 0 則;正式建置全部 0 則;打開的檢視兩邊一樣(有月開月,沒有月開第一個沒停用的)`)
   else { console.log('✗ V3 開發模式建置兩面'); for (const x of viewsDevBad) console.log(`   - ${x}`); fail += viewsDevBad.length }
+  const nullBad = await nullColorFindings(false)
+  if (nullBad.length === 0) console.log(`✓ S9 月 / 週 / 日 / 議程:color、categoryId 是 null(詳情清空類別後)的事件,跟沒寫這兩個欄位的逐字相同`)
+  else { console.log('✗ S9 讀到 null'); for (const x of nullBad) console.log(`   - ${x}`); fail += nullBad.length }
   if (fail) { console.log(`\n✗ ${fail} 處不符`); process.exit(1) }
   console.log(`\n✓ Calendar 事件版面:${ROWS.length} 格判定表、k 的算式與接線、靜態檢查全部相符`)
   process.exit(0)
@@ -1112,10 +1170,11 @@ MUTANTS.push(
   ['點事件的去向:不看 shouldOpenDetail(一律內建詳情,2026-11-29 前的形狀)', (s) => replaceOnce(s, 'return shouldOpenDetail ? shouldOpenDetail(event) : true', 'return true', '不看 shouldOpenDetail'), ['R4', 'R5']],
   ['來源:沒寫在 visibility 裡也藏(只有明寫 true 才顯示)', (s) => replaceOnce(s, 'visibility[event.eventSourceId] !== false', 'visibility[event.eventSourceId] === true', '沒寫也藏'), ['S1']],
   ['來源:顏色改成來源優先', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return source?.color ?? eventColor', '來源優先'), ['S2']],
+  ['來源:null 當成事件自己指定的顏色(清空類別後不回到來源)', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return eventColor !== undefined ? eventColor : source?.color', 'null 算有指定'), ['S2']],
   ['來源:整本唯讀不算', (s) => replaceOnce(s, ' || source?.readOnly === true', '', '來源唯讀'), ['S3']],
-  ['色條:類別色蓋過來源色(CLICKUP-BAR 以前的有時段色條)', (s) => replaceOnce(s, "return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }", "return source ? { color: eventColor ?? source.color, onFill: true } : { color: eventColor, onFill: false }", '類別蓋過'), ['S6']],
-  ['色條:來源沒設色時事件色補位', (s) => replaceOnce(s, "return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }", "return source ? { color: source.color ?? eventColor, onFill: true } : { color: eventColor, onFill: false }", '補位'), ['S6']],
-  ['色條:沒有來源也在有底色的長相畫', (s) => replaceOnce(s, "{ color: eventColor, onFill: false }", "{ color: eventColor, onFill: true }", '沒來源也畫'), ['S6']],
+  ['色條:類別色蓋過來源色(CLICKUP-BAR 以前的有時段色條)', (s) => replaceOnce(s, "return source ? { color: source.color, onFill: true } : { color: eventColor ?? undefined, onFill: false }", "return source ? { color: eventColor ?? source.color, onFill: true } : { color: eventColor ?? undefined, onFill: false }", '類別蓋過'), ['S6']],
+  ['色條:來源沒設色時事件色補位', (s) => replaceOnce(s, "return source ? { color: source.color, onFill: true } : { color: eventColor ?? undefined, onFill: false }", "return source ? { color: source.color ?? eventColor, onFill: true } : { color: eventColor ?? undefined, onFill: false }", '補位'), ['S6']],
+  ['色條:沒有來源也在有底色的長相畫', (s) => replaceOnce(s, "{ color: eventColor ?? undefined, onFill: false }", "{ color: eventColor, onFill: true }", '沒來源也畫'), ['S6']],
   ['標題:跨月也只寫第一天的月份', (s) => replaceOnce(s, "start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()\n    ? { kind: 'month', date: start }", "true\n    ? { kind: 'month', date: start }", '跨月'), ['S7']],
   ['標題:只比月份不比年(跨年同月份當成同月)', (s) => replaceOnce(s, "start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()", "start.getMonth() === end.getMonth()", '跨年'), ['S7']],
   ['月份區間:一律照 formatRange(zh-TW 變數字式)', (s) => replaceOnce(s, "return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`", "return parts.map((part) => part.value).join('')", '照 formatRange'), ['S8']],
@@ -1257,5 +1316,11 @@ for (const [name, mutate] of VIEWS_WIRING_MUTANTS) {
   console.log(`${caught ? '✓' : '✗'} 靜態對照組「${name}」${caught ? '被抓到' : `沒被抓到(實得:${bad.join(' / ') || '0 筆'})`}`)
   if (!caught) missed++
 }
+{
+  const bad = await nullColorFindings(true)
+  const caught = NULL_VIEWS.every((view) => bad.some((b) => b.startsWith(`[S9] ${view}:`)))
+  console.log(`${caught ? '✓' : '✗'} 對照組「null 當成事件自己指定的顏色」${caught ? '四種檢視都被 S9 抓到' : `沒有四種檢視都被抓到(實得:${bad.join(' / ') || '0 筆'})`}`)
+  if (!caught) missed++
+}
 if (missed) { console.log(`\n✗ selftest:${missed} 個對照組沒被抓到 —— 判定表沒在驗那一條`); process.exit(1) }
-console.log(`\n✓ selftest:${MUTANTS.length + STATIC_MUTANTS.length + 1 + K_MUTANTS.length + K_WIRING_MUTANTS.length + TIME_WIRING_MUTANTS.length + ROUTE_WIRING_MUTANTS.length + VIEWS_WIRING_MUTANTS.length} 個對照組都被指定的格抓到`)
+console.log(`\n✓ selftest:${MUTANTS.length + STATIC_MUTANTS.length + 1 + K_MUTANTS.length + K_WIRING_MUTANTS.length + TIME_WIRING_MUTANTS.length + ROUTE_WIRING_MUTANTS.length + VIEWS_WIRING_MUTANTS.length + 1} 個對照組都被指定的格抓到`)

@@ -241,7 +241,7 @@ export const SizeMatrix: Story = {
         <div className="flex flex-col gap-4">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
               <Steps aria-label="訂單流程進度" readOnly size={size} value="b" completedValues={['a']}>
                 <StepItem value="a"><StepLabel>填寫資料</StepLabel></StepItem>
                 <StepItem value="b"><StepLabel>確認訂單</StepLabel></StepItem>

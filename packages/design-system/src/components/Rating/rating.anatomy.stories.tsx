@@ -104,7 +104,7 @@ const InspectorInner = () => {
   const compact = COMPACT[size]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -123,8 +123,8 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start flex-wrap">
-        <div className="flex flex-col gap-5 min-w-[300px]">
+      <div className="flex gap-[var(--layout-space-loose)] items-start flex-wrap">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[300px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Rating
               value={value}
@@ -138,7 +138,7 @@ const InspectorInner = () => {
                 : `為這次體驗評分，目前 ${value} 星，共 5 星`}
             />
           </div>
-          <SpecLabel as="div" className="font-mono">
+          <SpecLabel as="div" mono>
             當前值：{value} / 5
           </SpecLabel>
         </div>
@@ -146,7 +146,7 @@ const InspectorInner = () => {
         {/* Right panel */}
         <div className="w-[320px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           <div className="px-4 py-1">

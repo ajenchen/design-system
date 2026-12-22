@@ -9,7 +9,7 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto, photoUnderText } from './_carousel-demo'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -28,13 +28,12 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 // 「gradient 抽象 block 教不到真實裁切」改用真實照片,原則頁沒跟上。文字下方疊同一層由透明到半透明黑的漸層,讓白字壓在照片上讀得到。
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址、註解寫「同一組」:展示頁換了照片,這裡沒跟上(京都配海鷗照,PV2 反駁 #2)→ 改成 import。
 const cityPhotos = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 960, 360) }))
-const photoBackground = (image: string) => `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${image})`
 
 const PhotoSlide = ({ label, image, height = 160 }: { label: string; image: string; height?: number }) => (
   <div
     // @layout-space-magic-ok: 照片樣本卡文字離邊 20px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-    className="rounded-md overflow-hidden flex items-end p-5 bg-cover bg-center"
-    style={{ backgroundImage: photoBackground(image), height }}
+    className="rounded-md overflow-hidden flex items-end p-5 text-on-emphasis bg-cover bg-center"
+    style={{ backgroundImage: photoUnderText(image), height }}
   >
     <div className="text-body-lg font-bold">{label}</div>
   </div>
@@ -55,11 +54,11 @@ const DotsSample = ({ label, dotsClassName }: { label: string; dotsClassName?: s
   </Carousel>
 )
 
-/** 亮底照片樣本:同一組海邊照片,只差主題 */
-const SeasideSample = ({ label, theme }: { label: string; theme?: 'light' }) => (
-  <Carousel aria-label={label} theme={theme} className="w-60">
+/** 照片下緣的亮暗對照:兩組只差照片,箭頭固定顯示方便一起看 */
+const PhotoSample = ({ label, photos }: { label: string; photos: readonly { label: string; seed: string }[] }) => (
+  <Carousel aria-label={label} className="w-60">
     <CarouselContent>
-      {SEASIDE_PHOTOS.map((photo) => (
+      {photos.map((photo) => (
         <CarouselItem key={photo.label}>
           <div role="img" aria-label={photo.label} className="h-40 rounded-md bg-cover bg-center" style={{ backgroundImage: `url(${demoPhoto(photo.seed, 480, 480)})` }} />
         </CarouselItem>
@@ -118,6 +117,7 @@ export const ArrowHoverOnly: Story = {
         note="箭頭只疊在照片或背景上。把標題放在下緣，切換圖片時就能讀完城市名稱。"
       >
         <ExampleGroup className="w-[480px] max-w-full">
+          <DocText>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</DocText>
           <Carousel opts={{ loop: true }}>
             <CarouselContent>
               {cityPhotos.map((c) => (
@@ -130,20 +130,6 @@ export const ArrowHoverOnly: Story = {
             <CarouselNext />
             <CarouselDots />
           </Carousel>
-          <ExampleCaption>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</ExampleCaption>
-        </ExampleGroup>
-      </TutorialRule>
-      <TutorialRule
-        title="整個輪播固定一個主題"
-        note="照片輪播預設固定深色主題，頁面切換深淺色時也不變。整組都是亮底照片時，改成固定淺色主題。疊在照片上的箭頭和指示點有不透明的底，放在頁面或文字卡片上的就用一般配色。同一組照片的明暗要一致，底部中央和左右兩側會被指示點和箭頭蓋住，不放重要內容。"
-      >
-        <ExampleGroup>
-          <SeasideSample label="海景民宿，淺色主題" theme="light" />
-          <ExampleCaption>照片偏亮，固定淺色主題，箭頭和指示點融入畫面。</ExampleCaption>
-        </ExampleGroup>
-        <ExampleGroup>
-          <SeasideSample label="海景民宿，沿用預設" />
-          <ExampleCaption warn>同一組照片沿用預設的深色主題，箭頭和指示點比照片還搶眼。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
       <TutorialRule title="以寬度標示目前位置" note="即使照片底色使色差不明顯，仍然能從指示點的形狀辨認目前是哪張。">
@@ -154,6 +140,19 @@ export const ArrowHoverOnly: Story = {
         <ExampleGroup>
           <DotsSample label="僅以顏色標示位置" dotsClassName="[&>[aria-current=true]]:w-1.5 [&>[aria-current=true]]:bg-info" />
           <ExampleCaption warn>若只改顏色，相同寬度的點就難以辨認。</ExampleCaption>
+        </ExampleGroup>
+      </TutorialRule>
+      <TutorialRule
+        title="照片下緣不要太亮"
+        note="照片上的指示點與箭頭固定是白色，不會跟著照片或深淺色模式變。挑照片時讓底部中央暗一點，左右兩側不放重要內容。"
+      >
+        <ExampleGroup>
+          <PhotoSample label="輕薄筆電" photos={LAPTOP_PHOTOS.slice(0, 3)} />
+          <ExampleCaption>照片下緣偏暗，白色指示點清楚。</ExampleCaption>
+        </ExampleGroup>
+        <ExampleGroup>
+          <PhotoSample label="海景民宿" photos={SEASIDE_PHOTOS} />
+          <ExampleCaption warn>下緣是白色浪花，指示點融進照片。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
     </TutorialPage>

@@ -410,6 +410,7 @@ export function useViewport(active: string) {
   const scroll = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<Camera | undefined>(undefined)
+  const measureRef = useRef<() => void>(undefined)
   const latest = useRef({ active })
   latest.current = { active }
   const [width, setWidth] = useState(0)
@@ -445,7 +446,15 @@ export function useViewport(active: string) {
     const lens: Camera = camera(pane, canvas, setRatio, () => gestures.busy())
     cameraRef.current = lens
     const gestures = bindGestures(pane, lens, fit)
+    let measured = ''
     function update() {
+      // An observer always reports once after mounting, with the first paint.
+      // On a slow display that can be well after the first wheel. Measuring
+      // the same canvas again would end a gesture already in progress.
+      const { base: shown, planeWidth } = canvas.dataset
+      const size = [pane.clientWidth, pane.clientHeight, canvas.offsetWidth, canvas.offsetHeight, shown, planeWidth]
+      if (size.join() === measured) return
+      measured = size.join()
       gestures.interrupt()
       setWidth(pane.clientWidth)
       const img = canvas.querySelector('[data-step]')
@@ -460,8 +469,10 @@ export function useViewport(active: string) {
     pane.addEventListener('uf-viewend', lens.sharpen)
     observer.observe(pane)
     observer.observe(canvas)
+    measureRef.current = update
     update()
     return () => {
+      measureRef.current = undefined
       gestures.dispose()
       lens.cancel()
       pane.removeEventListener('scroll', lens.remember)
@@ -477,6 +488,7 @@ export function useViewport(active: string) {
     width,
     ratio,
     zoomBar,
+    measure: () => measureRef.current?.(),
     all: () => cameraRef.current?.all(),
     isFitted: () => cameraRef.current?.isFitted() ?? false,
     isAll: () => cameraRef.current?.isAll() ?? true,

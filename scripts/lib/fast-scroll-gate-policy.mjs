@@ -717,6 +717,52 @@ export function stillPictureStats(shots, windowEndTs = null) {
   return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - shots[0].ts) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
 }
 
+/** 連續至少幾個像素列號不同才算對不上(1–2px 是兩層各自取整的誤差) */
+export const PINNED_MISMATCH_PX = 3 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「連續 3 個像素以上的列號不同才算對不上」
+/** 一張畫面至少要有幾個像素兩邊都讀得到列號才算量到(= 2 列高) */
+export const PINNED_MIN_VALID_PX = 80 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「一張畫面讀得到列號的不到 80 個像素(兩列高)就不算量到」
+
+/**
+ * **同一個高度上,釘選欄畫的那一列是不是中央區的那一列**(2026-12-22,BL-709)。一張畫面一個答案,每個陣列一格 = 一個像素高:
+ * - `pinned`:釘選欄那一格讀到的列號(讀不到 = -1:骨架底、分隔線、還沒畫)
+ * - `scroll`:中央區捲動內容裡那把尺讀到的列號 —— 尺跟中央區一起捲,每一列都畫得到,所以中央區只剩骨架底時也知道這裡該是第幾列
+ * - `cell`:中央區那一格自己讀到的列號
+ *
+ * 為什麼要尺:原本只拿 `pinned` 比 `cell`,而且列號只看個位數。中央區只剩骨架底時 `cell` 全讀不到,整張畫面被當成「量不到」丟掉 ——
+ * 「釘選欄還停在捲動前的舊列、中央區已經捲走」正好只在那時候發生;剛好錯開 10 列的倍數也看不出來。
+ *
+ * 錯開 = 連續 ≥ `PINNED_MISMATCH_PX` 個像素的 `pinned` 與 `scroll` 不同,或 `pinned` 與 `cell` 不同的像素合計 ≥ 同一個數(兩格同一種畫法,差 1px 也看得到,照舊)。
+ * `ruler` = 尺與中央區自己的格對不上的最長一段(> 0 就是尺放錯,呼叫端以儀器失效紅,不指控釘選欄)。
+ * @returns {{ valid: number, usable: boolean, misaligned: boolean, mismatch: number, rowsOff: number, bare: boolean, ruler: number }}
+ *   `rowsOff` = 錯開的那些像素差幾列(中位,釘選 − 中央);`bare` = 錯開的那一段中央區沒有列、只剩骨架底
+ */
+export function pinnedRowStats({ pinned, scroll, cell }) {
+  let valid = 0, run = 0, mismatch = 0, cells = 0, rRun = 0, ruler = 0, bareN = 0
+  const off = []
+  for (let y = 0; y < pinned.length; y++) {
+    const p = pinned[y], k = scroll[y], c = cell[y]
+    if (c >= 0 && k >= 0 && c !== k) ruler = Math.max(ruler, ++rRun); else rRun = 0
+    if (p >= 0 && c >= 0 && p !== c) cells++
+    if (p < 0 || k < 0) { run = 0; continue }
+    valid++
+    if (p === k) { run = 0; continue }
+    mismatch = Math.max(mismatch, ++run); off.push(p - k); if (c < 0) bareN++
+  }
+  return {
+    valid, usable: valid >= PINNED_MIN_VALID_PX, misaligned: mismatch >= PINNED_MISMATCH_PX || cells >= PINNED_MISMATCH_PX,
+    mismatch: Math.max(mismatch, cells), rowsOff: off.length ? median(off) : 0, bare: bareN * 2 > off.length, ruler,
+  }
+}
+
+/**
+ * 跟參考建置比的幾項都只看中央區 —— 兩份建置量的那一塊要一樣大,比值才有意義。寬或高差超過 1px → 回那句原因(呼叫端以儀器失效紅)。
+ * 量不到大小(舊資料、滾輪模式沒有畫面)→ null,不判。
+ */
+export function centerBoxDiffers(mine, ref) {
+  if (![mine?.w, mine?.h, ref?.w, ref?.h].every(Number.isFinite)) return null
+  return Math.abs(mine.w - ref.w) > 1 || Math.abs(mine.h - ref.h) > 1 ? `受測 ${mine.w} × ${mine.h}px、參考 ${ref.w} × ${ref.h}px` : null
+}
+
 /**
  * 一趟量測「能不能當證據」。**量不到 ≠ 量到壞東西** —— 兩者的修法完全相反。
  *

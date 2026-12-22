@@ -216,7 +216,7 @@ function SelectionInspector() {
   const useBlock = prefix === 'avatar' && hasDesc
 
   return (
-    <div className="grid gap-8 max-w-5xl lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-[calc(var(--layout-space-loose)*2)] max-w-5xl lg:grid-cols-[minmax(0,1fr)_320px]">
       <ExampleStack>
         <ExampleSection title="即時預覽">
           <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
@@ -366,7 +366,7 @@ export const PrefixAlignment: Story = {
       <ExampleSection title="同一人的兩種顯示方式（md）">
         <div className="grid grid-cols-2 gap-6 max-w-4xl">
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">
+            <SpecLabel mono>
               姓名 · {AVATAR_SIZE.inline.md}px
             </SpecLabel>
             <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
@@ -378,7 +378,7 @@ export const PrefixAlignment: Story = {
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">
+            <SpecLabel mono>
               姓名和職稱 · {blockAvatarSize('reading', 'md')}px
             </SpecLabel>
             <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
@@ -461,7 +461,7 @@ export const SizeMatrix: Story = {
         <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-lg">
           {SIZES.map((s) => (
             <div key={s} className="flex flex-col gap-2">
-              <SpecLabel className="font-mono">{s}</SpecLabel>
+              <SpecLabel mono>{s}</SpecLabel>
               <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
                 <CheckboxGroup aria-label={`通知偏好（${s}）`}>
                   <Checkbox

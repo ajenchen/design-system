@@ -1657,6 +1657,25 @@ suite: try {
     writeFileSync(debtBaselinePath, withLine('Per-bug fix paths → a line no release reworded'))
     expectFailure('GOV-CONTENT-DEBT-002')
     writeFileSync(debtBaselinePath, current)
+    // 說明裡的規格路徑改了(BL-837;錨例 = 產品 18 個登記過的檔升 0.1.0-beta.168 會重新被擋):上一版登記的那一行換成新字,違規還在 → 不擋、--prune 寫成新字;
+    // 對照:換成別的路徑 → 照擋。
+    const swapGuidance = (text) => {
+      const baseline = JSON.parse(current.toString('utf8'))
+      const entry = baseline.entries.find((item) => item.file.endsWith('LegacyRefundBanner.tsx') && item.hook === 'check_layout_space_magic_numbers.sh')
+      const index = entry?.items.findIndex((item) => item.text === '完整 # 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md') ?? -1
+      if (index < 0) throw new Error('the fixture needs a recorded check_layout_space_magic_numbers.sh cell with the current guidance line')
+      entry.items[index] = { ...entry.items[index], fingerprint: createHash('sha256').update(text).digest('hex').slice(0, 16), text }
+      entry.items.sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
+      baseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries })).digest('hex')
+      return JSON.stringify(baseline, null, 2) + '\n'
+    }
+    writeFileSync(debtBaselinePath, swapGuidance('完整 # 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md'))
+    const movedPath = runCheck()
+    if (movedPath.status !== 0) throw new Error(`debt recorded with the previous spec path must not block the upgrade:${movedPath.stdout}\n${movedPath.stderr}`)
+    if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(current)) throw new Error('--prune must rewrite the previous spec path to the current one')
+    writeFileSync(debtBaselinePath, swapGuidance('完整 # 條規則 → packages/design-system/src/tokens/spacing.md'))
+    expectFailure('GOV-CONTENT-001')
+    writeFileSync(debtBaselinePath, current)
     console.log('✅ positive/negative: debt recorded with the previous wording of a check stays recorded after the wording changes; any other line that is gone still blocks')
   }
 

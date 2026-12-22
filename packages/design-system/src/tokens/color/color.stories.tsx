@@ -49,7 +49,7 @@ function SwatchBg({
         style={{ background: bg }}
       />
       {state && <SpecLabel as="div" tone="foreground">{state}</SpecLabel>}
-      <SpecLabel as="div" className="font-mono">{token}</SpecLabel>
+      <SpecLabel as="div" mono>{token}</SpecLabel>
       {desc && <SpecLabel as="div">{desc}</SpecLabel>}
     </ExampleGroup>
   )
@@ -73,7 +73,7 @@ function SwatchText({
       </p>
       {/* @layout-space-magic-ok: 列內 token 名 ↔ 說明 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
       <SpecLabel as="div" className="flex gap-3">
-        <SpecLabel className="font-mono whitespace-nowrap">{label}</SpecLabel>
+        <SpecLabel mono className="whitespace-nowrap">{label}</SpecLabel>
         {desc}
       </SpecLabel>
     </ExampleGroup>
@@ -194,7 +194,7 @@ export const Surface: Story = {
           <div className="h-14 w-full rounded-md flex items-center justify-center" style={{ background: 'var(--tooltip)' }}>
             <span className="text-caption text-on-emphasis">提示文字</span>
           </div>
-          <SpecLabel as="div" className="font-mono">bg-tooltip</SpecLabel>
+          <SpecLabel as="div" mono>bg-tooltip</SpecLabel>
           <SpecLabel as="div">提示框的不透明底色</SpecLabel>
         </ExampleGroup>
       </div>
@@ -288,7 +288,7 @@ export const Semantic: Story = {
             <div key={label} className="flex items-center gap-4">
               <div className="h-10 w-24 rounded-md bg-surface" style={style} />
               <div>
-                <SpecLabel className="font-mono">{label}</SpecLabel>
+                <SpecLabel mono>{label}</SpecLabel>
                 {/* @layout-space-magic-ok: 行內 token 名 ↔ 說明 8px,與 radius.stories 各段標頭同值 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
                 <SpecLabel className="ml-2">{desc}</SpecLabel>
               </div>
@@ -357,7 +357,7 @@ export const Interactive: Story = {
             >
               <span className="h-4 w-4 shrink-0 rounded-md bg-[var(--fg-disabled)]" />
               <span className="flex-1"><SpecLabel tone="foreground">{label}</SpecLabel></span>
-              {token && <SpecLabel className="font-mono">{token}</SpecLabel>}
+              {token && <SpecLabel mono>{token}</SpecLabel>}
             </div>
           ))}
         </div>
@@ -381,7 +381,7 @@ export const Interactive: Story = {
                   className={`${base} ${layer} flex flex-col items-start gap-[var(--item-gap-label-desc-scanning)] rounded-md border border-border px-3 py-2 text-body`}
                 >
                   <span><SpecLabel tone="foreground">{state}</SpecLabel></span>
-                  <SpecLabel className="font-mono">{layer || base}</SpecLabel>
+                  <SpecLabel mono>{layer || base}</SpecLabel>
                 </div>
               ))}
             </div>

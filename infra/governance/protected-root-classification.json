@@ -1329,6 +1329,13 @@
         "rejects": "手寫的檔案;build graph 步驟產生的計數 / 矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
       },
       {
+        "path": "governance/consumer-receipts",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "產品回傳的 governance:check 收據(只留數字與檢查名;只由 node scripts/lib/consumer-exemptions.mjs --pack 寫)與判過漏擋的分流紀錄 triage-<日期>.json;讀者 = scripts/lib/consumer-exemptions.mjs",
+        "rejects": "產品附的原檔(有產品的路徑、原始碼與理由原文)、待辦(只住 governance/backlog)、規則正文"
+      },
+      {
         "path": "governance/defense-verdicts",
         "kind": "directory",
         "category": "governance",

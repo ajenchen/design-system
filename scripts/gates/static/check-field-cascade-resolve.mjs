@@ -407,7 +407,8 @@ const uploadTrigger = (html: string) => {
   const names = (attr('aria-labelledby') ?? '').split(' ')
   const missing = [
     !(id && html.includes(' for="' + id + '"')) && 'id',
-    !(names.length === 2 && names[1] === id && html.includes(' id="' + names[0] + '"')) && 'aria-labelledby',
+    // 名稱 = 欄位標籤 + 觸發外觀自己的字(包著字的那一層;念出來對不對由 field-label-binding-invariant 保證(六)量)
+    !(names.length === 2 && names[0] === html.match(/<label[^>]*\\sid="([^"]*)"/)?.[1] && html.includes(' id="' + names[1] + '"')) && 'aria-labelledby',
     attr('aria-invalid') !== 'true' && 'aria-invalid',
   ].filter(Boolean)
   return { mode: /\\sdisabled=""/.test(tag) || attr('aria-disabled') === 'true' ? 'disabled' : 'edit', wired: missing.join(' / ') }

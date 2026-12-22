@@ -181,7 +181,7 @@ const Z = {
 const Legend = ({ c, label }: { c: typeof Z.pad; label: string }) => (
   <SpecLabel className="inline-flex items-center gap-1">
     <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-    <span className="font-medium" style={{ color: c.text }}>{label}</span>
+    <SpecLabel strong style={{ color: c.text }}>{label}</SpecLabel>
   </SpecLabel>
 )
 
@@ -190,8 +190,8 @@ export const Inspector = {
   render: () => {
     return (
       <ExampleSection title="元件檢閱器" description="選另一個日期，比較今天的底線與選取底色。切換密度時，日格與星期標頭一起縮放。">
-        <div className="flex flex-wrap items-start gap-6">
-          <div className="flex flex-col items-start gap-5">
+        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+          <div className="flex flex-col items-start gap-[var(--layout-space-loose)]">
             <div className="bg-surface-raised border border-border rounded-md">
               <SelectableMonth initialDay={15} />
             </div>
@@ -223,7 +223,7 @@ export const Inspector = {
           {/* Right: Inspect panel */}
           <div className="w-[340px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
             <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-              <SpecLabel tone="foreground" className="font-medium">日期格規格</SpecLabel>
+              <SpecLabel tone="foreground" strong>日期格規格</SpecLabel>
             </div>
 
             <div className="px-4 py-1">
@@ -380,7 +380,7 @@ export const SizeMatrix = {
                 <Td mono>日格</Td>
                 <Td mono>28×28 (md) / 32×32 (lg)</Td>
                 <Td mono>h-field-sm w-[var(--field-height-sm)]</Td>
-                <Td><span className="text-fg-secondary font-medium">隨 density 縮放</span></Td>
+                <Td>隨 density 縮放</Td>
               </tr>
               <tr>
                 <Td mono>月份之間</Td>
@@ -393,13 +393,13 @@ export const SizeMatrix = {
 
         <div className="flex flex-wrap gap-6 items-start">
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-medium">單月(預設)</SpecLabel>
+            <SpecLabel strong>單月(預設)</SpecLabel>
             <div className="bg-surface-raised border border-border rounded-md">
               <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} />
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-medium">雙月並排(range 常用)</SpecLabel>
+            <SpecLabel strong>雙月並排(range 常用)</SpecLabel>
             <div className="bg-surface-raised border border-border rounded-md">
               <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} numberOfMonths={2} />
             </div>
@@ -431,7 +431,7 @@ const ModeDemo = () => {
   return (
     <div className="flex flex-wrap gap-6 items-start">
       <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel className="font-medium">mode="single"</SpecLabel>
+        <SpecLabel strong>mode="single"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="single"
@@ -446,7 +446,7 @@ const ModeDemo = () => {
       </div>
 
       <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel className="font-medium">mode="multiple"</SpecLabel>
+        <SpecLabel strong>mode="multiple"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="multiple"
@@ -461,7 +461,7 @@ const ModeDemo = () => {
       </div>
 
       <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel className="font-medium">mode="range"</SpecLabel>
+        <SpecLabel strong>mode="range"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="range"

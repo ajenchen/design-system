@@ -11,6 +11,7 @@
  *             icon-only `<Button>` 或原生 `<button>`(inline-action.spec.md「Real case 表(所有 DS 用法一覽)」、「Inline action 共用元件」段「Host 走宣告式 API … 不自刻 button JSX」);
  *         (E) 寫在宿主 slot(Input / NumberInput 的 `endSlot`、TreeItem / SidebarMenuButton 的 `inlineActionsSlot`)裡的 icon-only `<Button>`
  *             (inline-action.spec.md「Escape hatch」;2026-12-22 BL-704。同名 slot 掛在別的元件上不算 —— 產品自己的區段標題列 `endSlot` 放 Button 是對的)。
+ *         (F) 看字面就能確定的手刻錯(只有色點沒有字、長名字擠掉同列動作、圖示奇數尺寸、範例佔位字;與產品端同一支 `findPlainMistakes`)。
  *         合法例外只准寫在 ALLOWLIST,每筆帶理由與 spec 出處;清單裡對不到任何命中的條目 = 過期豁免 → 紅。
  *   紅: --selftest 把合成的「TreeItem 裡的 <button><Trash2/></button>」「MenuItem 裡的 <Button iconOnly>」
  *       「Tag 裡 DropdownMenuTrigger asChild 包的 <Button iconOnly>」「TreeItem inlineActionsSlot / Input endSlot 裡的 <Button iconOnly>」「抄 primitive 形狀(span 底色層 + 圖示)的原生鈕」
@@ -53,6 +54,8 @@
 //   (E) icon-only 的 `<Button>` 往上第一個碰到的 JSX 屬性是 ROW_SLOTS 列的宿主 slot。選單觸發這類也不例外(spec 範例用 ItemInlineActionButton overlayTrigger)。
 //       實測 2026-12-22:DS 0 筆;workspace 1 處 2 顆(共用編輯器的尋找列,已回報過,改用 endAction 陣列),另 2 處是產品自己的 SectionHeader.endSlot(不算)。
 //   (C) ALLOWLIST 每筆 `file#icon` 必須對得到至少一筆命中;對不到 = 豁免對象已經不存在 → 紅(過期豁免比沉默貴,M37)。
+//   (F) 元件與範例裡看字面就能確定的手刻錯(2026-12-22 BL-842;判法住 scripts/lint-ds-internal-imports.mjs `findPlainMistakes`,產品端同一支):
+//       只有色點沒有字、長名字把同列的動作擠出去、圖示奇數尺寸。範例的 Option A/B/C 佔位字也在同一支。實測 2026-12-22:DS 633 個檔 0 筆。
 //   (D) 掃到 0 個檔 / 0 顆按鈕 → 儀器失效紅(M37:沒量到 ≠ 沒發生)。
 //
 // 不判(超出本閘、由別的 owner 管):
@@ -66,6 +69,7 @@
 //   node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest     對照組(見 @gate-contract)
 //   node scripts/gates/static/inline-action-hand-craft-invariant.mjs --root <dir>   改掃別的 design-system 根目錄(只給對照組 / 測試用)
 import ts from 'typescript'
+import { findPlainMistakes } from '../../lint-ds-internal-imports.mjs'
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, globSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -240,13 +244,15 @@ export function analyzeSource(rel, text, { includePrimitive = false } = {}) {
 export function scan(dsRoot, options = {}) {
   const files = globSync('src/**/*.tsx', { cwd: dsRoot }).filter((f) => !f.includes('node_modules')).sort()
   let buttonsSeen = 0
-  const findings = []
+  const findings = [], plain = []
   for (const rel of files) {
-    const r = analyzeSource(rel, readFileSync(join(dsRoot, rel), 'utf8'), options)
+    const text = readFileSync(join(dsRoot, rel), 'utf8')
+    const r = analyzeSource(rel, text, options)
+    plain.push(...findPlainMistakes(rel, text, () => ts, { ds: true }))
     buttonsSeen += r.buttonsSeen
     findings.push(...r.findings)
   }
-  return { files: files.length, buttonsSeen, findings }
+  return { files: files.length, buttonsSeen, findings, plain }
 }
 
 /** (C) 把命中對上允許清單(純函式)。 */
@@ -293,6 +299,14 @@ function selftest() {
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'inline-action-hand-craft-'))
   const write = (rel, body) => { mkdirSync(dirname(join(fixtureRoot, rel)), { recursive: true }); writeFileSync(join(fixtureRoot, rel), body) }
   const head = "import { X, Trash2, MoreVertical, Pencil } from 'lucide-react'\nimport { Button } from '../components/Button/button'\n"
+  write('src/bad/dot.tsx', 'export const F1 = () => <td><span className="size-2 rounded-full bg-error" /></td>\n')
+  write('src/good/dot.tsx', 'export const F1 = () => <td><span aria-hidden className="size-2 rounded-full bg-error" />付款失敗</td>\n')
+  write('src/bad/name.tsx', 'export const F2 = ({ name, action }: P) => <div className="flex items-center gap-2"><span className="whitespace-nowrap">{name}</span>{action}</div>\n')
+  write('src/good/name.tsx', 'export const F2 = ({ name, action }: P) => <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate whitespace-nowrap">{name}</span>{action}</div>\n')
+  write('src/bad/icon.tsx', "import { ChevronDown } from 'lucide-react'\nexport const F3 = () => <ChevronDown size={15} aria-hidden />\n")
+  write('src/good/icon.tsx', "import { ChevronDown } from 'lucide-react'\nexport const F3 = () => <ChevronDown size={14} aria-hidden />\n")
+  write('src/bad/names.stories.tsx', 'export const F4 = () => <ul><li>Option A</li><li>Option B</li></ul>\n')
+  write('src/good/names.stories.tsx', 'export const F4 = () => <ul><li>A 棟倉庫</li><li>B 棟倉庫</li></ul>\n')
   write('src/bad/tree-native.tsx', `${head}export const A = () => (<TreeView><TreeItem id="a" label="a">\n  <button type="button" aria-label="刪除"><Trash2 size={16} /></button>\n</TreeItem></TreeView>)\n`)
   write('src/bad/menu-button.tsx', `${head}export const B = () => (<Menu><MenuItem>\n  <span>標題</span><Button iconOnly variant="text" size="xs" startIcon={X} aria-label="關閉" />\n</MenuItem></Menu>)\n`)
   write('src/bad/tag-trigger.tsx', `${head}export const C = () => (<Tag>\n  藍色\n  <DropdownMenuTrigger asChild><Button iconOnly startIcon={MoreVertical} aria-label="更多" /></DropdownMenuTrigger>\n</Tag>)\n`)
@@ -323,6 +337,11 @@ function selftest() {
       expect(byFile(good).length === 0, `${good} 應 0 筆,實得 ${JSON.stringify(byFile(good).map(describe))}`)
     }
     expect(r.findings.length === 7, `合成夾具應恰好 7 筆違規,實得 ${r.findings.length}`)
+    // 3b. (F):四種各一筆錯的、一筆對的
+    const plainOf = (name) => r.plain.filter((i) => i.file === `src/${name}`).map((i) => i.rule).join('|')
+    for (const [name, want] of [['bad/dot.tsx', 'color-dot-only'], ['bad/name.tsx', 'name-pushes-row'], ['bad/icon.tsx', 'icon-odd-size'], ['bad/names.stories.tsx', 'placeholder-example'], ['good/dot.tsx', ''], ['good/name.tsx', ''], ['good/icon.tsx', ''], ['good/names.stories.tsx', '']]) {
+      expect(plainOf(name) === want, `${name} 應「${want}」,實得「${plainOf(name)}」`)
+    }
     // 4. 允許清單的兩面:對得到 → 不算違規;對不到 → 過期紅;缺理由 → 拒收
     const ev = evaluate(r.findings, [{ key: 'src/bad/tree-native.tsx#Trash2', reason: 'r', spec: 's' }, { key: 'src/nowhere.tsx#X', reason: 'r', spec: 's' }])
     expect(ev.violations.length === 6 && ev.allowedHits === 1 && JSON.stringify(ev.stale) === JSON.stringify(['src/nowhere.tsx#X']), `evaluate 應 6 違規 / 1 豁免 / 1 過期,實得 ${JSON.stringify({ v: ev.violations.length, a: ev.allowedHits, s: ev.stale })}`)
@@ -355,7 +374,8 @@ if (SELFTEST) {
     process.exit(1)
   }
   const { violations, stale, allowedHits } = evaluate(r.findings, ALLOWLIST)
-  if (violations.length || stale.length) {
+  for (const i of r.plain) console.error(`✗ ${i.file}:${i.line} [${i.rule}] ${i.fix}`)
+  if (violations.length || stale.length || r.plain.length) {
     if (violations.length) {
       console.error(`✗ 手刻的行內動作鈕 ${violations.length} 筆(${SPEC}「Inline action 共用元件」「Dismiss canonical › ❌ 禁止」):`)
       for (const f of violations) console.error(`  · ${describe(f)}`)

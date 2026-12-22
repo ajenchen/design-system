@@ -117,6 +117,8 @@ cmdk 的 `defaultFilter` 是公開匯出(`node_modules/cmdk` 的 `exports`),直�
   (把判斷式改回舊寫法,它會指名這一格說「量到 4px,應為 13px」)。
 - 三條路徑都要一致:可編輯 / 唯讀 / 檢視(Combobox 的原生觸控路徑 2026-09-18 已移除,`../Combobox/combobox.spec.md`「單一路徑(不分裝置)」)
 - 欄位上的文字與選單那一列**同一個來源**(`unrestrictedLabel`),不會兩邊各寫各的
+- 名稱放不下時**單行截斷、滑過看全文**,可編輯 / 唯讀 / 停用 / 檢視都一樣(`../Tooltip/tooltip.spec.md`「何時用」;跟單選欄位同一種做法,
+  怎麼量住 `../../patterns/element-anatomy/truncated-text.spec.md`「消費者變異點」);清單開著時不出
 - 有一鍵清空的欄位,只選「不限」時照常有;清單開著按它,反白回第一列 —— 第一列就是「不限」本身,接著按 `Enter` 會選回「不限」
   (跟打開一個空欄位一致,照實記錄;要跳過它是一條新的產品規則,不在這裡訂。`./select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)
 - **欄位內有搜尋框時**(Combobox `searchable` + `searchIn='trigger'`;2026-10-07 待辦總帳 K4):「不限」照**單選欄位的讓位做法**顯示 ——

@@ -76,7 +76,7 @@ governance_canonical_root() {
 governance_provider_string_field() {
   local field="$1" registry provider value
   provider="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
-  printf '%s' "$provider" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$provider" || return 1
   registry="$(governance_provider_registry_file)" || return 1
   case "$field" in
     instructionEntry|sharedInstructionEntry|skillDirectory|hookConfig) ;;
@@ -92,7 +92,7 @@ governance_provider_string_field() {
 governance_provider_managed_roots() {
   local registry provider values value count index=0
   provider="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
-  printf '%s' "$provider" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$provider" || return 1
   registry="$(governance_provider_registry_file)" || return 1
   values=$(jq -cer --arg id "$provider" '
     first(.providers[] | select(.id == $id)) as $provider
@@ -115,7 +115,7 @@ governance_provider_managed_roots() {
 governance_provider_skill_entry_file() {
   local registry provider
   provider="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
-  printf '%s' "$provider" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$provider" || return 1
   registry="$(governance_provider_registry_file)" || return 1
   jq -er --arg id "$provider" '
     first(.providers[] | select(.id == $id)) as $provider

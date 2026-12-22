@@ -204,7 +204,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // standalone 有給 aria-label 的照 consumer 的({...props} 在後)
     const staticId = props.id ?? valueTextId
     const nameProps = isInteractive
-      ? { 'aria-labelledby': fieldCtx?.labelId }
+      ? { 'aria-labelledby': props['aria-label'] ? undefined : fieldCtx?.labelId } // 使用端自己給名稱時不接欄位標籤
       : {
           id: staticId,
           'aria-label': valueText(wholeValue, max),
@@ -222,7 +222,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         // a11y(#30):role=slider 必有 accessible name(WAI-ARIA APG slider pattern,https://www.w3.org/WAI/ARIA/apg/patterns/slider/)。
         //   Field 內 → 自動 aria-labelledby 指向 FieldLabel 的 id(fieldCtx.labelId,免填);
         //   Standalone → 仍需 consumer 傳 aria-label。對齊 TimePicker / DatePicker 同 canonical
-        //   (time-picker.tsx#TimePicker / date-picker.tsx#DatePicker:aria-labelledby={fieldCtx?.labelId})。
+        //   (field-context.ts useFieldControlIdentity 的 labelledBy)。
         //   置於 {...props} 前,consumer 顯式傳的 aria-labelledby 仍可覆寫。
         {...nameProps}
         aria-describedby={fieldCtx?.descriptionId}
@@ -257,6 +257,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           className,
         )}
         {...props}
+        // Field 內名稱一律「欄位標籤 + 分數」(名稱指回自己,自己的 aria-label 就得是分數);又傳了 aria-label 的,不讓它把分數蓋成標籤念兩次
+        {...(!isInteractive && fieldCtx?.labelId ? { 'aria-label': valueText(wholeValue, max) } : {})}
         // 星高寫在 consumer 的 style 前面(consumer 同名的仍可覆寫);列在 {...props} 之後,consumer 傳 style 時不會整個蓋掉
         style={{ ['--rating-star-size' as string]: `${iconPx}px`, ...props.style }}
         // 元件自己的三個 handler 必列在 {...props} 之後,consumer 傳同名 handler 時先跑 consumer 的、再跑元件的

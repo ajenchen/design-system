@@ -207,19 +207,19 @@ export const ColorMatrix: Story = {
       <ExampleSection title="實際外觀">
         <div className="grid grid-cols-1 gap-4 max-w-md">
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">edit default</SpecLabel>
+            <SpecLabel as="div" mono>edit default</SpecLabel>
             <Textarea rows={2} placeholder="開始輸入..." aria-label="意見（預設狀態）" />
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">readonly</SpecLabel>
+            <SpecLabel as="div" mono>readonly</SpecLabel>
             <Textarea mode="readonly" rows={2} defaultValue="已送出的意見 — 謝謝您的回饋" aria-label="意見（唯讀狀態）" />
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">disabled</SpecLabel>
+            <SpecLabel as="div" mono>disabled</SpecLabel>
             <Textarea mode="disabled" rows={2} defaultValue="建議在第一次登入時，示範如何建立專案。" aria-label="意見（停用狀態）" />
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">error</SpecLabel>
+            <SpecLabel as="div" mono>error</SpecLabel>
             <Textarea error rows={2} defaultValue="資料不全" aria-label="退件原因（錯誤狀態）" />
           </ExampleGroup>
         </div>
@@ -235,11 +235,11 @@ export const RowsResizeMatrix: Story = {
       <ExampleSection title="初始行數" description={<><code>rows</code> 決定一開始能看到幾行。一般表單可從右下角垂直調整高度，<code>min-height</code> 可限制最小高度。</>}>
         <div className="flex flex-col gap-3">
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">rows=2</SpecLabel>
+            <SpecLabel as="div" mono>rows=2</SpecLabel>
             <Textarea rows={2} placeholder="短留言..." aria-label="短留言（兩行）" />
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">rows=3(預設)</SpecLabel>
+            <SpecLabel as="div" mono>rows=3(預設)</SpecLabel>
             <Textarea rows={3} placeholder="詳細描述..." aria-label="詳細描述（三行）" />
           </ExampleGroup>
         </div>

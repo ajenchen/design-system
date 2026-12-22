@@ -10,6 +10,7 @@ import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/compone
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
+import { columnAllowsFilter } from './lib/column-menu'
 import { getColumnId, getColumnLabel, getColumnMeta } from './lib/column-meta'
 import {
   canPickColumn,
@@ -86,7 +87,7 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
     const meta = getColumnMeta(col)
     const type: ColumnType | undefined = meta?.type
     if (!type) continue
-    if (meta?.filterable === false) continue
+    if (!columnAllowsFilter(col)) continue
     out.push({
       id,
       label: getColumnLabel(col, id),

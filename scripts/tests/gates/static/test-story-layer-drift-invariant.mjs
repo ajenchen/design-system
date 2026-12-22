@@ -62,9 +62,10 @@ import {
 let passed = 0
 const check = (label, fn) => { fn(); passed++; console.log(`✓ ${label}`) }
 // 掃描量下限取 2026-10-01 實測(213 檔:展示 81 / 原則 66 / 規格 66)往下留餘裕;glob 或分層壞掉時會掉到遠低於這裡。
+// class 字串 2026-12-22 起 2895 段(說明的粗細、字體收進共用小工具的選項),下限跟著降到 2000。
 // 「0 筆漂移」只有在這一關過了之後才是事實 —— 否則是儀器把東西漏光了(M37 第八種形狀:沒量到 ≠ 沒有)。
 const assertRealScan = (stats, where) => {
-  assert.ok(stats.files >= 150 && stats.buttons >= 300 && stats.classStrings >= 3000, `${where}掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
+  assert.ok(stats.files >= 150 && stats.buttons >= 300 && stats.classStrings >= 2000, `${where}掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
 }
 const instruments = loadInstruments()
 const quiet = []
@@ -90,7 +91,7 @@ check('已提交的基準格式合法,全樹對它沒有新增漂移,而且真�
   assert.deepEqual(validateBaseline(baseline, { scope: listScope() }), [])
   const { perFile, counterPerFile, escapePerFile, stats } = scanTree({ instruments })
   // 下限取 2026-10-01 實測(213 檔:展示 81 / 原則 66 / 規格 66)往下留餘裕;glob 或分層壞掉時會掉到遠低於這裡
-  assert.ok(stats.files >= 180 && stats.buttons >= 300 && stats.classStrings >= 3000, `掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
+  assert.ok(stats.files >= 180 && stats.buttons >= 300 && stats.classStrings >= 2000, `掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
   for (const [layer, n] of Object.entries(stats.layers)) assert.ok(n >= 50, `${LAYERS[layer].label}只掃到 ${n} 檔,範圍可能壞了:${JSON.stringify(stats.layers)}`)
   for (const [rel, hits] of perFile) for (const h of hits) assert.ok(LAYERS[layerOf(rel)].rules.includes(h.rule), `${rel}:${h.line} ${h.rule} 不在 ${LAYERS[layerOf(rel)].label}的範圍,卻被算成命中`)
   const { increases, decreases } = compareWithBaseline(perFile, baseline, counterPerFile, escapePerFile)
@@ -201,7 +202,7 @@ check('同一個反例只有在原則頁加上標記才可使用固定間距', (
 const TIME_PICKER_ANATOMY = 'packages/design-system/src/components/TimePicker/time-picker.anatomy.stories.tsx'
 // 錨點(2026-11-05 整合改):原本在 time-picker.anatomy 找單行 h4 標題 —— fields 44a1c83f 把那些標題收進共用 ExampleSection,
 // 全庫設計規格檔已沒有「字級 + 字重」的單行標題可突變(git grep 0 筆)。突變改用展示層真檔 description-list.stories.tsx 的
-// h3「訂單摘要」;「規格層真檔的寫死間距照樣 0 筆」仍量 time-picker.anatomy(55 處寫死間距類 class,判定 0 筆 = 規格層不收)。
+// h3「訂單摘要」;「規格層真檔的寫死間距照樣 0 筆」仍量 time-picker.anatomy(寫死間距類 class 都是並排或小距離,判定 0 筆 = 規格層只收上下疊的大距離)。
 const HEADING_REAL = 'packages/design-system/src/components/DescriptionList/description-list.stories.tsx'
 check('突變:真檔 description-list 展示的 h3 標題改回 div → (c) 在那一行紅;規格層真檔 time-picker.anatomy 的寫死間距照樣 0 筆', () => {
   // 這裡只問間距;那一檔的說明文字還沒換文件樣式之前有 (f) 的命中,由棘輪記帳
@@ -311,6 +312,7 @@ const FIXTURE_FILES = [
   ...globSync('packages/design-system/ds-canonical/hooks/lib/*.sh', { cwd: REPO }),
   'packages/design-system/src/tokens/utility-registry.json',
   'packages/design-system/src/tokens/typography/typography.css',
+  'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
   // (d) 2026-10-20 擴充:DS 顏色集合從 tokens 的 @theme --color-* 讀
   ...globSync('packages/design-system/src/tokens/**/*.css', { cwd: REPO }).filter((f) => /@theme/.test(readFileSync(join(REPO, f), 'utf8'))),
   ...new Set([...Object.values(SUBMIT_INTENTS).map((d) => d.spec), ...COUNTER_EXAMPLE_SOURCES.map((d) => d.spec)]),
@@ -444,15 +446,19 @@ try {
     fxReset(fixture)
   })
 
-  check('真檔突變:把任一處 SpecLabel 換回手寫 text-[11px](Button 設計規格頁、anatomy-utils)→ 只多那一筆', () => {
+  check('真檔突變:把任一處 SpecLabel 換回手寫 text-[11px](Button 設計規格頁、anatomy-utils)、或自己加粗 / 寫上方距離 → 只多那一筆', () => {
     const story = 'packages/design-system/src/components/Button/button.anatomy.stories.tsx'
     const text = readFileSync(join(REPO, story), 'utf8')
-    const from = '<SpecLabel className="font-medium">標準</SpecLabel>'
+    const from = '<SpecLabel strong>標準</SpecLabel>'
     assert.ok(text.includes(from), `${story} 找不到錨點 ${from}`)
     const typographyHits = (src) => analyzeSource(story, src, instruments).hits.filter((h) => h.rule === 'unknown-typography').map((h) => `${h.line}:${h.token}`)
     assert.deepEqual(typographyHits(text), [])
     const line = text.slice(0, text.indexOf(from)).split('\n').length
     assert.deepEqual(typographyHits(text.replace(from, '<span className="text-[11px] text-fg-muted font-medium">標準</span>')), [`${line}:text-[11px]`])
+    // 2026-12-22:小標的粗細只由 strong 給 —— 換回頁面自己加粗、自己寫上方距離,各只多那一行。
+    const documentHits = (src) => analyzeSource(story, src, instruments).hits.filter((h) => h.rule === 'document-text').map((h) => h.line)
+    assert.deepEqual(documentHits(text), [])
+    for (const own of ['className="font-medium"', 'strong className="mt-1"']) assert.deepEqual(documentHits(text.replace(from, `<SpecLabel ${own}>標準</SpecLabel>`)), [line], own)
     const helper = 'packages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx'
     const helperText = readFileSync(join(REPO, helper), 'utf8')
     const helperHits = (src) => helperTypography(helper, src, instruments.typography).map((h) => h.token)

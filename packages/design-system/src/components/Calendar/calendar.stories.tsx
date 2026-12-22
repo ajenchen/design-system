@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { CALENDAR_NARROW_COLUMN_MAX_PX } from './calendar-geometry'
-import { CalendarDays, CalendarPlus, ChevronDown, Download, Filter, Layers, Link2, ListTodo, Plus, Settings } from 'lucide-react'
+import { CalendarPlus, ChevronDown, Download, Filter, Layers, ListTodo, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
   CalendarAddEventSourceButton,
@@ -28,21 +28,21 @@ import {
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
-import { Command, CommandGroup, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { CalendarDemo, TASK_STATUSES } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
 import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/AppShell/_demo-helpers'
-import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+import { SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { DatePicker, type DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
-import { Select } from '@/design-system/components/Select/select'
+import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { CAT_ACCENT, CATEGORICAL_HUES, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
@@ -94,7 +94,7 @@ export const TeamCalendar: Story = {
     docs: {
       description: {
         story:
-          '比較 7 月 5 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。',
+          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。',
       },
     },
   },
@@ -122,8 +122,8 @@ const teamEvents: CalendarEvent[] = [
   { id: '1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: '2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue', categoryId: 'meeting', location: 'Google Meet' },
   // 截止是一個時刻(有時段的零長度:畫在那一天,不警告)
-  { id: '3', title: 'Orion 專案截止', start: `${thisMonth}-12T18:00`, end: `${thisMonth}-12T18:00`, color: 'red', categoryId: 'deadline' },
-  { id: '4', title: '與 Sarah 一對一', start: `${thisMonth}-12T10:00`, end: `${thisMonth}-12T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
+  { id: '3', title: 'Orion 專案截止', start: `${thisMonth}-13T18:00`, end: `${thisMonth}-13T18:00`, color: 'red', categoryId: 'deadline' },
+  { id: '4', title: '與 Sarah 一對一', start: `${thisMonth}-13T10:00`, end: `${thisMonth}-13T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
   { id: '5', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T09:45`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
   { id: '6', title: 'Q2 OKR 檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室', description: '各組回顧 Q2 關鍵結果的達成率,並提出 Q3 的調整。' },
   // 休假 7/20–7/22 三天:end 不含 → 23(一條橫跨三格的長條)
@@ -861,40 +861,21 @@ const workspaceSourceEvents: CalendarEvent[] = [
   { id: 'ws11', title: '上線演練', start: `${thisMonth}-27T10:00`, end: `${thisMonth}-27T11:30`, eventSourceId: 'tasks', color: 'red', categoryId: 'launch', metadata: { assignee: '我', status: 'todo' } },
 ]
 
-// 「新增來源」對話框能加進來的東西(範例資料;DS 不內建新增流程,內容由產品定 —— calendar-parts.spec.md「來源」產品定)
-const ADD_SOURCE_KINDS = [
-  { id: 'team', label: '團隊行事曆', description: '工作區裡其他團隊共享的行事曆', icon: CalendarDays },
-  { id: 'project', label: '專案任務', description: '把專案任務依截止日排進行事曆', icon: ListTodo },
-  { id: 'url', label: '訂閱網址', description: '貼上 iCal(.ics)網址,定期同步', icon: Link2 },
-] as const
-type AddSourceKind = (typeof ADD_SOURCE_KINDS)[number]['id']
-const ADD_SOURCE_CANDIDATES: { team: CalendarEventSource[]; project: CalendarEventSource[] } = {
-  team: [
-    { id: 'sales', name: '業務部行事曆', color: 'orange', readOnly: true },
-    { id: 'design-team', name: '設計團隊', color: 'magenta' },
-  ],
-  project: [
-    { id: 'atlas', name: 'Atlas 專案任務', color: 'turquoise' },
-    { id: 'nova', name: 'Nova 專案任務', color: 'amber' },
-  ],
+// 來源可選的 12 個顏色(= 來源色的全部選項,calendar-parts.spec.md「來源色只有 12 色相」);順序照 CATEGORICAL_HUES。選顏色 = 前綴色票 + 名稱(select.spec.md「選顏色的選單」)
+const SOURCE_COLOR_NAMES: Record<CategoricalHue, string> = {
+  blue: '藍色', green: '綠色', 'deep-orange': '深橘色', yellow: '黃色', red: '紅色', orange: '橘色',
+  amber: '琥珀色', lime: '萊姆色', turquoise: '青色', indigo: '靛色', purple: '紫色', magenta: '洋紅色',
 }
-
-// 訂閱網址:解析得了、開頭是 https / http / webcal 才收(webcal 當 https 解析,取主機名當來源名稱);其餘回 null
-function parseSubscriptionUrl(raw: string): URL | null {
-  const text = raw.trim()
-  if (!/^(https?|webcal):\/\//i.test(text)) return null
-  try {
-    const url = new URL(text.replace(/^webcal:/i, 'https:'))
-    return url.hostname ? url : null
-  } catch {
-    return null
-  }
+/** 色票:外框 = 圖示格 16、圓 = 圖示格 − 2(同狀態點的選項,avatar.spec.md「PresenceDot(公開零件)」);顏色 = 這個來源的色條與勾選框那一階。顏色名稱在旁邊,色票不念 */
+function SourceColorSwatch({ hue }: { hue: CategoricalHue }) {
+  return <span aria-hidden className="flex size-4 shrink-0 p-px"><span className={cn('flex-1 rounded-full', CAT_ACCENT[hue])} /></span>
 }
+const SOURCE_COLOR_OPTIONS: SelectOption[] = CATEGORICAL_HUES.map((hue) => ({ value: hue, label: SOURCE_COLOR_NAMES[hue], startContent: <SourceColorSwatch hue={hue} /> }))
 
 /**
- * 「新增來源」對話框(module 層元件,story-rules.md「元件一律定義在 module 層」;BL-199):先選種類,再選要加進來的那一本或貼網址。
- * 全由 DS 既有零件組成 —— 對話框 + 選單列(寫法同 dialog.stories.tsx「選擇標籤」:Command gutter="surface"、主體只撤左右內距)、
- * 網址那一步是一般表單欄位(送出才驗證,同本檔「英文介面、平台統一日期寫法」的新增對話框)。
+ * 「新增來源」對話框(module 層元件,story-rules.md「元件一律定義在 module 層」):只有名稱、顏色兩個欄位 —— user 2026-12-22「新增來源那個 modal,應該只要兩個欄位即可吧？
+ * 一個是名稱，一個是選顏色」,取代 BL-199 的「先選種類、再選那一本或貼網址」。一般表單:送出才驗證、打開時焦點在名稱(Dialog 預設落點 = 內文第一個欄位)。
+ * 工具列「來源」選單與側欄「我的行事曆」都開這一個(useWorkspaceSources)。
  */
 function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
   open: boolean
@@ -902,79 +883,60 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
   sources: CalendarEventSource[]
   onAdd: (source: CalendarEventSource) => void
 }) {
-  const [kind, setKind] = React.useState<AddSourceKind | null>(null)
   const form = useFormValidation({
-    initialValues: { url: '' },
-    // 驗證跟送出用同一種解析(new URL):解析得了、開頭是 https / http / webcal 才算數 —— 只用字串比對,會放過送出時才解析失敗的網址
-    validate: { url: (v) => (parseSubscriptionUrl(String(v)) ? undefined : '請貼上以 https:// 或 webcal:// 開頭的行事曆網址') },
+    // 顏色預設 = 第一個還沒被用掉的(全用過就回第一個):新來源一加進來就跟現有的分得開
+    initialValues: { name: '', color: CATEGORICAL_HUES.find((hue) => !sources.some((s) => (s.color ?? 'blue') === hue)) ?? CATEGORICAL_HUES[0] },
+    validate: { name: (v) => (String(v).trim() ? undefined : '來源名稱必填') },
     onSubmit: (values) => {
-      const url = parseSubscriptionUrl(String(values.url))
-      if (url) add({ id: `subscription-${sources.length + 1}`, name: url.hostname, color: 'indigo', readOnly: true })
+      const name = String(values.name).trim()
+      onAdd({ id: `source-${sources.length + 1}`, name, color: values.color as CategoricalHue })
+      toast({ variant: 'success', title: `已新增「${name}」` })
+      onOpenChange(false)
     },
   })
-  const add = (source: CalendarEventSource) => {
-    onAdd(source)
-    toast({ variant: 'success', title: `已新增「${source.name}」` })
-    onOpenChange(false)
-  }
-  const kindInfo = ADD_SOURCE_KINDS.find((k) => k.id === kind)
   return (
-    // 每次打開從第一步開始:由外面的「新增來源」開(受控 open,Radix 不會呼叫 onOpenChange(true)),
-    // 所以不在這裡重設 —— 外層每次打開換一個 key 重掛本元件(WorkspaceSourcesCalendar 的 addKey)
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* 一份選單 / 一個欄位 = 一個控制項 → sm(dialog.spec.md「寬度檔位」) */}
-      <DialogContent height="hug" width="sm">
-        <DialogHeader>
-          <DialogTitle>{kindInfo ? `新增${kindInfo.label}` : '新增來源'}</DialogTitle>
-        </DialogHeader>
-        {kind === 'url' ? (
-          <DialogBody>
-            <Field required invalid={!!form.errors.url}>
-              <FieldLabel>行事曆網址</FieldLabel>
-              <Input type="url" placeholder="https://calendar.example.com/team.ics" {...form.getInputProps('url')} />
-              <FieldError>{form.errors.url}</FieldError>
+      {/* 兩個欄位的短表單,開著時高度不變 → hug;寬度 = 預設 md(同 _calendar-demo.tsx 新增事件) */}
+      <DialogContent height="hug">
+        <DialogHeader><DialogTitle>新增來源</DialogTitle></DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-[var(--layout-space-loose)]">
+            <Field required invalid={!!form.errors.name}>
+              <FieldLabel>名稱</FieldLabel>
+              <Input placeholder="例:業務部行事曆" {...form.getInputProps('name')} />
+              <FieldError>{form.errors.name}</FieldError>
             </Field>
-          </DialogBody>
-        ) : (
-          <DialogBody className="!px-0">
-            {/* 選單列(列距與左右內距同 dialog.stories.tsx「選擇標籤」;選了直接前進 / 加入,不另放「下一步」) */}
-            <Command label={kindInfo ? `可加入的${kindInfo.label}` : '來源種類'} gutter="surface">
-              <CommandList>
-                <CommandGroup>
-                  {kind == null
-                    ? ADD_SOURCE_KINDS.map((k) => (
-                        <CommandItem key={k.id} value={k.label} startIcon={k.icon} description={k.description} onSelect={() => setKind(k.id)}>
-                          {k.label}
-                        </CommandItem>
-                      ))
-                    : ADD_SOURCE_CANDIDATES[kind].map((candidate) => {
-                        const added = sources.some((s) => s.id === candidate.id)
-                        return (
-                          <CommandItem
-                            key={candidate.id}
-                            value={candidate.name}
-                            disabled={added}
-                            disabledReason={added ? '已經在來源清單裡' : undefined}
-                            onSelect={() => add(candidate)}
-                          >
-                            {candidate.name}
-                          </CommandItem>
-                        )
-                      })}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </DialogBody>
-        )}
-        {kind != null && (
-          <DialogFooter>
-            <Button variant="tertiary" onClick={() => setKind(null)}>上一步</Button>
-            {kind === 'url' && <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>訂閱</Button>}
-          </DialogFooter>
-        )}
+            <Field>
+              <FieldLabel>顏色</FieldLabel>
+              <Select options={SOURCE_COLOR_OPTIONS} {...form.getInputProps('color')} />
+            </Field>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
+          <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>新增</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * 工作區的來源(產品存的 state)與「新增來源」流程:工具列「來源」選單與側欄「我的行事曆」兩則範例共用這一份。
+ * 新增的排在最後、預設顯示(visibility 沒寫 = 顯示)。每次打開換一個 key:對話框重掛,上一次填一半的不留。
+ */
+function useWorkspaceSources() {
+  const [sources, setSources] = React.useState<CalendarEventSource[]>(WORKSPACE_SOURCES)
+  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
+  const [addOpen, setAddOpen] = React.useState(false)
+  const [addKey, setAddKey] = React.useState(0)
+  return {
+    sources,
+    visibility,
+    setVisibility,
+    openAddSource: () => { setAddKey((k) => k + 1); setAddOpen(true) },
+    addSourceDialog: <AddEventSourceDialog key={addKey} open={addOpen} onOpenChange={setAddOpen} sources={sources} onAdd={(source) => setSources((prev) => [...prev, source])} />,
+  }
 }
 
 /**
@@ -982,16 +944,12 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
  * 「新增 ▾」選單先選種類;任務點了開產品自己的任務對話框(標準 DS Dialog)、會議開內建詳情、公司活動整本唯讀。
  */
 function WorkspaceSourcesCalendar() {
-  // 來源清單與顯示 / 隱藏都是產品存的(這裡放 state),選單與月曆讀同一份
-  const [sources, setSources] = React.useState<CalendarEventSource[]>(WORKSPACE_SOURCES)
-  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
+  // 來源清單與顯示 / 隱藏都是產品存的,選單與月曆讀同一份
+  const { sources, visibility, setVisibility, openAddSource, addSourceDialog } = useWorkspaceSources()
   const [sourcesOpen, setSourcesOpen] = React.useState(false)
-  const [addOpen, setAddOpen] = React.useState(false)
-  // 每次打開換一個 key:對話框重掛、從第一步開始(上一次停在第二步或填了一半的網址都不留)
-  const [addKey, setAddKey] = React.useState(0)
   return (
     <>
-    <AddEventSourceDialog key={addKey} open={addOpen} onOpenChange={setAddOpen} sources={sources} onAdd={(source) => setSources((prev) => [...prev, source])} />
+    {addSourceDialog}
     <CalendarDemo
       defaultReferenceDate={now}
       today={now}
@@ -1027,8 +985,8 @@ function WorkspaceSourcesCalendar() {
             options={sources.map((source) => ({ value: source.id, label: source.name, checkboxColor: source.color }))}
             value={sources.filter((source) => visibility[source.id] !== false).map((source) => source.id)}
             onValueChange={(next) => setVisibility(Object.fromEntries(sources.map((source) => [source.id, (next as string[]).includes(source.id)])))}
-            // 開「新增來源」對話框(先選種類,再選要加進來的那一本或貼網址);開對話框前先收起選單
-            footer={<CalendarAddEventSourceButton onClick={() => { setSourcesOpen(false); setAddKey((k) => k + 1); setAddOpen(true) }} />}
+            // 開「新增來源」對話框前先收起選單
+            footer={<CalendarAddEventSourceButton onClick={() => { setSourcesOpen(false); openAddSource() }} />}
           >
             {/* 帶字的來源選單觸發鈕:tertiary(Button 預設)、不帶 pressed(哪些來源被藏起來,看選單裡的勾就知道)——
                 AI 建議、user 2026-12-02 採納「按鈕問題照你建議」(BL-191 / BL-198)。工具列帶字下拉鈕的通用規則見 action-bar.spec.md(BL-191) */}
@@ -1088,9 +1046,10 @@ const SIDE_COLUMN_TOP_INSET = 'pt-[calc(var(--layout-space-tight)_+_var(--field-
 
 function SidebarNavigatorCalendar() {
   const [referenceDate, setReferenceDate] = React.useState(now)
-  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
+  const { sources, visibility, setVisibility, openAddSource, addSourceDialog } = useWorkspaceSources()
   return (
     <div className="flex h-full min-h-0">
+      {addSourceDialog}
       {/* 欄寬至少 Sidebar 寬、由小月曆撐開(自然寬標準 252 / 寬鬆 296,左右內距 loose、格子固定不縮;calendar-parts.spec.md「導覽小月曆」放哪、多寬)。
           分隔線從頁首底線開始(主區上方不給內距,見 CalendarPage `columns`);上方內距讓小月曆的年月列與右邊工具列同一條中線 */}
       <div data-calendar-side-column="" className={`flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider ${SIDE_COLUMN_TOP_INSET}`}>
@@ -1100,9 +1059,11 @@ function SidebarNavigatorCalendar() {
         <SidebarProvider className="min-h-0 w-0 min-w-full flex-col">
           <SidebarGroup>
             <SidebarGroupLabel>我的行事曆</SidebarGroupLabel>
+            {/* 新增入口 = 群組標題列尾的＋(sidebar.stories.tsx「建立專案」同款);開的是工具列「來源」選單底部那顆同一個對話框 */}
+            <SidebarGroupAction icon={Plus} aria-label="新增來源" onClick={openAddSource} />
             {/* 一組來源 = role="group" + 名稱(CalendarEventSourceItem 說明);列自帶左右內距,這一層不再給 */}
             <SidebarGroupContent role="group" aria-label="我的行事曆">
-              {WORKSPACE_SOURCES.map((source) => (
+              {sources.map((source) => (
                 <CalendarEventSourceItem
                   key={source.id}
                   source={source}
@@ -1128,7 +1089,7 @@ function SidebarNavigatorCalendar() {
           //(calendar-views.spec.md「API」預設檢視【DEFAULT-MONTH(定)】)→ 明寫,畫面維持原樣。
           // 貼邊時間格的例外登記(scripts/data/layout-body-edges-exceptions.json calendar-flush-time-grid-sidebar-sources)量的就是開頁這一格
           defaultView="day"
-          eventSources={WORKSPACE_SOURCES}
+          eventSources={sources}
           eventSourceVisibility={visibility}
           categories={WORKSPACE_CATEGORIES}
           productDetailFor={(event) => event.eventSourceId === 'tasks'}
@@ -1158,16 +1119,19 @@ export const SidebarDateNavigatorAndSources: Story = {
   ),
 }
 
-// ── 量測夾具(test-only,不進文件頁):「新增來源」對話框第一步開著(BL-205;M15)──
-// 「多個來源」範例裡的對話框只由選單最後的「新增來源」點開,CI 的 a11y 掃描(verify-browser-a11y,含 test-only)與視覺稽核
-// 看不到它;這一則直接把第一步(選種類)開著。只服務自動掃描(story-rules.md「Technical probe visibility」)。
+// ── 量測夾具(test-only,不進文件頁):「新增來源」對話框開著(BL-205;M15)──
+// 兩則範例裡的對話框都要點「新增來源」才開,CI 的 a11y 掃描(verify-browser-a11y,含 test-only)與視覺稽核
+// 看不到它;這一則直接開著。只服務自動掃描(story-rules.md「Technical probe visibility」)。
 export const AddEventSourceDialogOpenProbe: Story = {
-  name: '量測夾具:新增來源對話框(第一步開著)',
+  name: '量測夾具:新增來源對話框',
   tags: ['test-only'],
   render: () => <AddEventSourceDialog open onOpenChange={() => {}} sources={WORKSPACE_SOURCES} onAdd={() => {}} />,
   play: async () => {
     await expect(await within(document.body).findByRole('dialog', { name: '新增來源' })).toBeInTheDocument()
-    await expect(within(document.body).getByRole('option', { name: /訂閱網址/ })).toBeInTheDocument()
+    // 只有兩欄;打開時焦點在名稱;顏色預設 = 還沒被用掉的第一個(藍、綠、紫已用 → 深橘色)
+    const name = within(document.body).getByRole('textbox', { name: /名稱/ })
+    await waitFor(() => expect(document.activeElement).toBe(name))
+    await expect(within(document.body).getByRole('combobox', { name: /顏色/ })).toHaveTextContent('深橘色')
   },
 }
 
@@ -1601,7 +1565,7 @@ function DetailChangeLogDemo() {
           defaultReferenceDate={now}
           today={now}
           locale={LOCALE}
-          events={[{ id: 'mv1', title: '設計審查:結帳頁改版第二輪(信用卡分期顯示)', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue' }]}
+          events={[{ id: 'mv1', title: '設計審查:結帳頁改版第二輪(信用卡分期顯示)', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' }]}
           onEventChange={(event, patch) => setLog((prev) => [...prev, { id: event.id, patch }])}
           extraActions={(event, update) => (
             <>

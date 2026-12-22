@@ -59,6 +59,15 @@
     },
     {
       "kind": "export",
+      "name": "DropPosition",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DropPosition",
+      "to": "TreeDropPosition",
+      "do": "型別 DropPosition 拿掉了,改用 TreeDropPosition(值一樣:'before'、'after'、'inside')。沒有匯入過這個型別的不用改。",
+      "spec": "src/components/TreeView/tree-view.tsx「TreeDropPosition」"
+    },
+    {
+      "kind": "export",
       "name": "focusFromTrigger",
       "since": "0.1.0-beta.148",
       "id": "0.1.0-beta.148/focusFromTrigger",

@@ -74,7 +74,7 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-> ⚠️ iconOnly Button 內建自動 tooltip,缺 `<TooltipProvider>` 會 warn + 部分元件 crash。
+> 圖示鈕、放不下的文字、唯讀欄位都內建滑過看得到的提示。漏包 `<TooltipProvider>` 時畫面照常,但每個提示各算各的時間:滑過一排圖示鈕,每一顆都要重新等 0.5 秒。0.1.0-beta.167 以前的版本漏包會整頁壞掉。
 
 ### 3. Sidebar context(僅用 Sidebar 時)
 
@@ -180,7 +180,7 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 |---|---|
 | 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條;路徑依 CSS 檔位置調整) |
 | `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug(beta.7 起已修);改裝 beta.7 以後的確切版本(`npm install -E @qijenchen/design-system@<確切版本>`),不要用 `@beta` / `latest` 這類會移動的標籤 |
-| iconOnly Button 卡死 / warn | App root 缺 `<TooltipProvider>` |
+| 滑過一排圖示鈕,每一顆的提示都要重新等 | App root 缺 `<TooltipProvider>`(0.1.0-beta.167 以前的版本會直接丟錯、整頁空白) |
 | Sidebar selection 行為怪 | 不用 `isActive={true}`,改用 `<SidebarProvider activeId={...}>` |
 | Dark mode 不切換 | 確認 `<html data-theme="dark">`(attribute,非 class)|
 | TypeScript `FieldMode` type 找不到 | beta.6 以前 .d.ts 有 `@/` alias leak,升 beta.7+(建置時把 `@/` 別名改寫成相對路徑,改寫不了就直接建置失敗)|

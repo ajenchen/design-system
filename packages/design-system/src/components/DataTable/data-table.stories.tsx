@@ -39,7 +39,7 @@ import { UNFREEZE_MIN_SCROLL_AREA_PX } from './lib/pinned-fit'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 // Issue 3 cleanup(2026-05-10):ScrollArea / ButtonDivider / ItemPrefix / ItemLabel /
 // ItemInlineActionButton / ROW_PADDING_BY_SIZE / cn / DnD / dragSourceStyle imports retired —
@@ -382,9 +382,9 @@ export const ColumnReorder: Story = {
     }
     return (
       <ExampleGroup className="max-w-5xl">
-        <ExampleCaption>
+        <DocText>
           拖曳欄名，等指示線出現在目標欄左側或右側再放開。<strong>SKU 鎖定</strong>在第一欄，無法移動，也不能當作落點。
-        </ExampleCaption>
+        </DocText>
         <DataTable
           columns={lockedCols}
           data={sampleData}
@@ -1250,10 +1250,10 @@ export const InlineEdit: Story = {
     }
     return (
       <ExampleGroup>
-        <ExampleCaption>
+        <DocText>
           點品名或單價開始修改，按 Enter 儲存，按 Esc 取消。SKU 唯讀。
           點 Available 切換供貨狀態。點 Supplier 會開啟連結，按鉛筆才會修改網址。PRD-004 的網址由採購部維護，只能開啟。
-        </ExampleCaption>
+        </DocText>
         <DataTable
           columns={editableColumns}
           data={data}
@@ -1645,11 +1645,11 @@ export const InlineEditWithSpreadsheetOverlay: Story = {
     }
     return (
       <ExampleGroup>
-        <ExampleCaption>
+        <DocText>
           點品名選取儲存格，再點一次編輯。用方向鍵移動，按住 Shift 點另一格選取範圍。
           直接點勾選框或連結會立即操作，點格內空白處則先選格。按鉛筆修改網址，PRD-004 的網址唯讀。
           選到連結或勾選框時，按 Enter 或 F2 移入，按 F2 或 Esc 回到儲存格。
-        </ExampleCaption>
+        </DocText>
         <DataTable
           columns={editableColumns}
           data={data}
@@ -1775,9 +1775,9 @@ export const CellErrors: Story = {
   name: '欄位錯誤訊息',
   render: () => (
     <CellErrorsDemo>
-      <ExampleCaption>
+      <DocText>
         只有出錯的列會加高。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。
-      </ExampleCaption>
+      </DocText>
     </CellErrorsDemo>
   ),
 }
@@ -1788,10 +1788,10 @@ export const CellErrorsFixedRowOverride: Story = {
   tags: ['test-only'],
   render: () => (
     <CellErrorsDemo singleLine>
-      <ExampleCaption>
+      <DocText>
         每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,
         列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
-      </ExampleCaption>
+      </DocText>
     </CellErrorsDemo>
   ),
 }
@@ -1858,9 +1858,9 @@ export const NestedRows: Story = {
       <ExampleGroup>
         {/* 實作:forward TanStack getSubRows;縮排共用 --tree-indent-{sm,md,lg} token(跨 TreeView
             設計語言);chevron click stopPropagation 不觸發 row select。 */}
-        <ExampleCaption>
+        <DocText>
           點列首的三角形展開或收合子任務。要選取整列，請勾選左側方框。
-        </ExampleCaption>
+        </DocText>
         <DataTable
           columns={NESTED_COLUMNS}
           data={NESTED_DATA}
@@ -2576,14 +2576,14 @@ function ProductSelection({ mode }: { mode: 'single' | 'multi' }) {
   const data = React.useMemo(() => mode === 'single' ? sampleData : generateLargeData(15), [mode])
   return (
     <ExampleGroup className="max-w-4xl">
-      <ExampleCaption>
+      <DocText>
         {mode === 'single' ? '點另一列的單選鈕，原先的選取會自動取消。' : (
           <>
             勾選第一列，按住 <kbd>Shift</kbd> 勾選第五列，或移到第五列勾選框後按 <kbd>Shift</kbd> 加空白鍵，即可選取前五列。
             按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。
           </>
         )}
-      </ExampleCaption>
+      </DocText>
       <DataTable
         columns={baseColumns}
         data={data}
@@ -2636,9 +2636,9 @@ export const SelectionWithoutSelectAll: Story = {
     const rows = category === 'all' ? APPROVAL_REQUESTS : APPROVAL_REQUESTS.filter((r) => r.category === category)
     return (
       <ExampleGroup className="max-w-4xl">
-        <ExampleCaption>
+        <DocText>
           不同類別的單據有不同簽核流程。選「全部」時，可逐列勾選或按住 <kbd>Shift</kbd> 選一段。先選定類別，才能用表頭或快捷鍵全選。
-        </ExampleCaption>
+        </DocText>
         <SegmentedControl
           size="sm"
           aria-label="單據類別"
@@ -2674,9 +2674,9 @@ export const SelectionDisabledRows: Story = {
     const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
     return (
       <ExampleGroup className="max-w-4xl">
-        <ExampleCaption>
+        <DocText>
           缺貨商品（Out of stock）的勾選框會停用。試著全選，這些列仍會保留在清單中，但不會被選取。
-        </ExampleCaption>
+        </DocText>
         <DataTable
           columns={baseColumns}
           data={sampleData}
@@ -3184,21 +3184,23 @@ const FilterPanelLabelsAndLimitHarness = () => {
       </ExampleSection>
 
       <ExampleSection data-testid="filter-limit-prefill" title="Prefill at capacity">
-        <SpecLabel as="p" data-testid="prefill-consumed" className="mb-[var(--layout-space-tight)]">
-          Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
-        </SpecLabel>
-        <Popover><DataTableFilterPanel
-          columns={[...FILTER_COLUMNS_ENGLISH]}
-          value={prefillValue}
-          onChange={setPrefillValue}
-          prefilledColumnId={prefilledColumnId}
-          onPrefillConsumed={() => {
-            setPrefilledColumnId(undefined)
-            setPrefillConsumed(true)
-          }}
-          maxConditions={1}
-          labels={FILTER_PANEL_ENGLISH_LABELS}
-        /></Popover>
+        <ExampleGroup>
+          <SpecLabel as="p" data-testid="prefill-consumed">
+            Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
+          </SpecLabel>
+          <Popover><DataTableFilterPanel
+            columns={[...FILTER_COLUMNS_ENGLISH]}
+            value={prefillValue}
+            onChange={setPrefillValue}
+            prefilledColumnId={prefilledColumnId}
+            onPrefillConsumed={() => {
+              setPrefilledColumnId(undefined)
+              setPrefillConsumed(true)
+            }}
+            maxConditions={1}
+            labels={FILTER_PANEL_ENGLISH_LABELS}
+          /></Popover>
+        </ExampleGroup>
       </ExampleSection>
     </ExampleStack>
   )
@@ -3299,9 +3301,9 @@ export const RowDragInteractive: Story = {
     }
     return (
       <ExampleGroup className="max-w-3xl">
-        <ExampleCaption>
+        <DocText>
           拖曳列左側的把手。指示線會橫跨 SKU 到 Updated，標出這一列的新位置。放開後，其他列才會移動。
-        </ExampleCaption>
+        </DocText>
         <DataTable
           columns={columnsWithPrice}
           data={list}
@@ -3485,12 +3487,20 @@ export const RowActionsVaryingWidth: Story = {
 // 第一張照 workspace 回報的設定:關掉欄位隱藏(tableOptions.enableHiding: false)、SKU 不可排序 —— 修前 SKU 滑過仍出現 ⌄、點開是空選單,
 // 可排序欄的選單底部多一條分隔線;第二張同一份欄、開著隱藏(對照:分隔線在排序與「隱藏欄位」之間);
 // 第三張是英文介面,經 `labels` 換字(含帶參數的讀屏名與播報句);第四張只包 I18nProvider(字串鍵);
-// 第五張整張表 `enableColumnMenu={false}`(workspace 2026-11-27 追加:產品表頭一律不要 ⌄,排序只靠點表頭)。
+// 第五張整張表 `enableColumnMenu={false}`(workspace 2026-11-27 追加:產品表頭一律不要 ⌄,排序只靠點表頭);
+// 第六張逐欄關掉篩選或調整寬度。
 const COLUMN_MENU_COLUMNS = [
   col.accessor('sku', { header: 'SKU', enableSorting: false, meta: { type: 'string', width: 110, minWidth: 80 } }),
   col.accessor('name', { header: 'Product', meta: { type: 'string', width: 280, minWidth: 120 } }),
   col.accessor('category', { header: 'Category', meta: { type: 'select', width: 140 } }),
   col.accessor('stock', { header: 'Stock', meta: { type: 'select', width: 130 } }),
+]
+// 逐欄關掉能力(2026-12-22):每一欄各關一種,那一欄的 ⌄ 選單少那一項,其他欄不受影響。
+const COLUMN_SWITCH_COLUMNS = [
+  col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200, minWidth: 120 } }),
+  col.accessor('sku', { header: 'SKU', enableColumnFilter: false, meta: { type: 'string', width: 140, minWidth: 80 } }),
+  col.accessor('category', { header: 'Category', meta: { type: 'select', width: 160, filterable: false } }),
+  col.accessor('stock', { header: 'Stock', meta: { type: 'select', width: 130, resizable: false } }),
 ]
 const COLUMN_MENU_ENGLISH_LABELS: Partial<DataTableLabels> = {
   columnMenu: (column) => `${column} column menu`,
@@ -3531,7 +3541,7 @@ export const ColumnMenuItems: Story = {
           </div>
         </ExampleSection>
         <ExampleSection title="English labels" description="labels prop: menu items, the ⌄ accessible name, priority description and sort announcements">
-          <div data-case="labels" style={{ maxWidth: 760 }}>
+          <ExampleGroup data-case="labels" style={{ maxWidth: 760 }}>
             <DataTable
               columns={COLUMN_MENU_COLUMNS}
               data={rows}
@@ -3541,8 +3551,8 @@ export const ColumnMenuItems: Story = {
               enableColumnResize
               onColumnFilterTrigger={setFilterColumn}
             />
-            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''} className="mt-[var(--layout-space-tight)]">{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
-          </div>
+            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''}>{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
+          </ExampleGroup>
         </ExampleSection>
         <ExampleSection title="I18nProvider" description="只包 I18nProvider:字串鍵(升冪 / 降冪 / 隱藏欄位)換掉,其餘照 DS 預設">
           <div data-case="i18n" style={{ maxWidth: 760 }}>
@@ -3554,6 +3564,11 @@ export const ColumnMenuItems: Story = {
         <ExampleSection title="整張表關掉欄位選單" description="enableColumnMenu={false}:每一欄都沒有 ⌄,點表頭照常排序(只在升冪 / 降冪之間切)">
           <div data-case="menu-off" style={{ maxWidth: 760 }}>
             <DataTable columns={COLUMN_MENU_COLUMNS} data={rows} maxHeight="none" getRowId={(row) => row.sku} enableColumnMenu={false} enableColumnResize onColumnFilterTrigger={setFilterColumn} />
+          </div>
+        </ExampleSection>
+        <ExampleSection title="逐欄關掉" description="SKU 與 Category 不能篩選,Stock 不能調整寬度:各自的選單少那一項">
+          <div data-case="switches" style={{ maxWidth: 760 }}>
+            <DataTable columns={COLUMN_SWITCH_COLUMNS} data={rows} maxHeight="none" getRowId={(row) => row.sku} enableColumnResize onColumnFilterTrigger={setFilterColumn} />
           </div>
         </ExampleSection>
       </ExampleStack>
@@ -3593,9 +3608,9 @@ export const RowDragWithVirtualization: Story = {
       <ExampleGroup className="max-w-3xl">
         {/* 實作:enableRowDrag 自動拉高 overscan ≥ 5;被拖的那一列不量列高、其他列拖曳中照常量(2026-12-02 BL-175 撤掉 v3 的
             「drag 期間 freeze measureElement」);snapToCursorModifier 讓 ghost 對齊游標(不鎖軸)。 */}
-        <ExampleCaption>
+        <DocText>
           這裡有 200 筆商品。拖住一列移到表格下緣，等清單捲到目標位置，看到指示線後放開。
-        </ExampleCaption>
+        </DocText>
         <DataTable
           columns={baseColumns}
           data={list}

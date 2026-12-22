@@ -87,10 +87,10 @@ r1_no_ds_catalog() {
 set -uo pipefail
 
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+if ! grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' <<<"$FILE" \
   && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 # Skip DS source
-if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
+if grep -qE 'packages/design-system/src/' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
@@ -106,7 +106,7 @@ VIOLATIONS=""
 basename=$(basename "$FILE" .stories.tsx)
 # 2026-11-27(上游判定 E18):範本的 import smoke 改名 DsImportSmoke.stories.tsx(不再是 catalog 檔名),
 # AllDsComponents 的 portal 專屬例外一併拿掉 —— catalog 檔名一律擋,真有需要走上方 @consumer-catalog-allow。
-if echo "$basename" | grep -qE '^(EveryDsComponent|AllDsComponents|AllComponents|DsCatalog|EveryComponent)$'; then
+if grep -qE '^(EveryDsComponent|AllDsComponents|AllComponents|DsCatalog|EveryComponent)$' <<<"$basename"; then
   VIOLATIONS="${VIOLATIONS}  - File basename '$basename' = catalog pattern. PW 不該重寫 DS catalog.\n"
 fi
 
@@ -122,7 +122,7 @@ if grep -qE 'Object\.keys\(DS\)\.(map|forEach)' <<<"$CONTENT" || \
 fi
 
 # Pattern 4: mass hand-mock(≥5 different <DS.X> tags in same file)
-DS_TAG_COUNT=$(echo "$CONTENT" | grep -oE '<DS\.[A-Z][a-zA-Z]+' | sort -u | wc -l | tr -d ' ')
+DS_TAG_COUNT=$(printf '%s' "$CONTENT" | governance_mask_comments | grep -oE '<DS\.[A-Z][a-zA-Z]+' | sort -u | wc -l | tr -d ' ')
 if [ "$DS_TAG_COUNT" -ge 5 ]; then
   VIOLATIONS="${VIOLATIONS}  - Detected ${DS_TAG_COUNT} distinct <DS.X> renders in single file. 大量 hand-mock = drift risk(per 2026-05-27 7-bug 錨例). 重構成 single composition demo.\n"
 fi
@@ -156,25 +156,44 @@ r2_story_baseline() {
 set -uo pipefail
 
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+if ! grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' <<<"$FILE" \
   && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
-if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
+if grep -qE 'packages/design-system/src/' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
-# 標記的目標要存在(2026-12-19,BL-715):檔裡只要有 @story-baseline:,不論有沒有用到高風險元件、有沒有豁免,
-# 指到的 story 檔與 export 都要在已安裝的 DS 套件裡找得到(lib/_story_baseline_target.sh;check_ds_anchor_preflight.sh 共用同一份)。
+# 理由不可空白。註解結尾不算理由。
+if grep -qE '@story-baseline-allow:[[:space:]]*(\*/\}?)?[[:space:]]*$' <<<"$CONTENT"; then
+  BLANK_ALLOW=1
+else
+  BLANK_ALLOW=0
+fi
+
+# High-risk DS primitives requiring baseline marker(名單 = lib/_story_baseline_target.sh,check_ds_anchor_preflight.sh 同一份)
+source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
+  || governance_hook_integrity_fail 'story-baseline target resolver unavailable'
+HIGH_RISK_PRIMITIVES=$GOVERNANCE_STORY_BASELINE_HIGH_RISK
+
+# Detect usage(named-import 除鏽:namespace <DS.X> + DS-named-import 的裸 <X> 皆計入;
+# consumer 自有 local 元件已由 neutralize_local_tags 中和成 <LOCAL_X 不會誤匹配;N6 over-broad guard;shared helper SSOT)
+# USED 空 = 這個檔不必寫標記:沒有用到高風險元件,或寫了有理由的豁免。
+USED=''
+if ! grep -qE '@story-baseline-allow:|@consumer-catalog-allow:' <<<"$CONTENT"; then
+  LOCALIZED=$(neutralize_local_tags "$CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
+  # 註解裡提到 <Dialog> 不是用了它(BL-836)
+  USED=$(printf '%s' "$LOCALIZED" | governance_mask_comments | grep -oE "<(DS\.)?($HIGH_RISK_PRIMITIVES)\\b" | sort -u | awk 'NR <= 10')
+fi
+
+# 標記的目標要存在(2026-12-19,BL-715):寫法認得出的標記,不論這個檔必不必寫,指到的 story 檔與 export 都要在已安裝的 DS 套件裡
+# 找得到(lib/_story_baseline_target.sh;check_ds_anchor_preflight.sh 共用同一份)。寫法認不出的,只在必寫標記的檔擋(2026-12-22,BL-837)。
 if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then
-  source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null || {
-    printf '🚨 GOVERNANCE_INTEGRITY: story-baseline target resolver unavailable\n' >&2
-    exit 70
-  }
   BAD_BASELINE=$(printf '%s' "$CONTENT" | governance_story_baseline_bad_targets "$(dirname "$0")")
   case $? in
     0) ;;
     70) printf '🚨 GOVERNANCE_INTEGRITY: story-baseline 標記量不到 —— 找不到已安裝的 DS 套件(node_modules/@qijenchen/design-system):%s\n' "$FILE" >&2; exit 70 ;;
     *) printf '🚨 GOVERNANCE_INTEGRITY: story-baseline target resolver failed:%s\n' "$FILE" >&2; exit 70 ;;
   esac
+  BAD_BASELINE=$(printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_blocking "$([ -n "$USED" ] && echo 1 || echo 0)")
   if [ -n "$BAD_BASELINE" ]; then
     # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
     {
@@ -185,24 +204,10 @@ if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then
   fi
 fi
 
-# 理由不可空白。註解結尾不算理由。
-if grep -qE '@story-baseline-allow:[[:space:]]*(\*/\}?)?[[:space:]]*$' <<<"$CONTENT"; then
+if [ "$BLANK_ALLOW" = "1" ]; then
   printf 'CONSUMER-STORY-BASELINE BLOCKER: @story-baseline-allow 請說明無適用範例的原因，%s\n' "$FILE" >&2
   exit 2
 fi
-if grep -qE '@story-baseline-allow:|@consumer-catalog-allow:' <<<"$CONTENT"; then exit 0; fi
-
-# 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT)
-CONTENT=$(neutralize_local_tags "$CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
-
-# High-risk DS primitives requiring baseline marker(名單 = lib/_story_baseline_target.sh,check_ds_anchor_preflight.sh 同一份)
-source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
-  || governance_hook_integrity_fail 'story-baseline high-risk list unavailable'
-HIGH_RISK_PRIMITIVES=$GOVERNANCE_STORY_BASELINE_HIGH_RISK
-
-# Detect usage(named-import 除鏽:namespace <DS.X> + DS-named-import 的裸 <X> 皆計入;
-# consumer 自有 local 元件已由 neutralize_local_tags 中和成 <LOCAL_X 不會誤匹配)
-USED=$(grep -oE "<(DS\.)?($HIGH_RISK_PRIMITIVES)\\b" <<<"$CONTENT" | sort -u | awk 'NR <= 10')
 
 if [ -z "$USED" ]; then exit 0; fi
 
@@ -238,17 +243,17 @@ r3_ds_primitive_misuse() {
 set -uo pipefail
 
 # Cover BOTH stories AND production .tsx in consumer apps;.css 只跑 Pattern 8(字級 / 色值 / shadow,BL-713,下方 R3_CSS 段)
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts|css)$' \
+if ! grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts|css)$' <<<"$FILE" \
   && ! { case "$FILE" in *.tsx|*.ts|*.css) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 case "$FILE" in *.css) R3_CSS=1 ;; *) R3_CSS=0 ;; esac
-if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
+if grep -qE 'packages/design-system/src/|node_modules/' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
 # PostToolUse Edit payloads contain only the changed fragment. Native table classification needs
 # the complete, now-written file to prove that a table belongs to one bounded contentEditable
 # document pipeline rather than an app data grid. Keep all other checks fragment-based; only P10
-# and Pattern 6 (is any overlay already open elsewhere in the file) consume this full-file view. A symlink is never accepted as classification evidence.
+# consumes this full-file view; every rule's fragment verdict is re-judged on the whole file at the end of this script. A symlink is never accepted as classification evidence.
 TABLE_CONTEXT="$CONTENT"
 if { [ "$TOOL" = "Edit" ] || [ "$TOOL" = "MultiEdit" ]; } \
   && [ -f "$FILE" ] && [ ! -L "$FILE" ]; then
@@ -314,13 +319,18 @@ R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
 # C32 疊放層級:只擋「自己排到整頁那一層」(2026-12-22,BL-732;user 原話「第四題可以照你建議，但消費者要有足夠的客製化空間」)。
 # C33 動畫時間:只擋「DS 沒有的時長」(同一天、同一則原話;跟 C32 走同一支函式、同一次啟動)。
-# 局部疊放、浮層裡面的疊放、DS 出貨的時長都放行。判法住 lint-ds-internal-imports.mjs 的
+# C34 改到 DS 元件裡面:選擇器選到的那個元素是 DS 畫的、不是產品寫的(BL-844)。目前只提醒:「要寫一句理由才放行」使用者還沒回覆。
+R3_REACH_BLOCKS=0 # 0 = 寫入當下提醒、結束碼 0,整庫重播不出聲(重播把任何訊息都算違規);1 = 兩邊都擋。使用者同意後只改這個數字。
+# 局部疊放、浮層裡面的疊放、DS 出貨的時長、產品自己的元素與放進元件裡的內容都放行。判法住 lint-ds-internal-imports.mjs 的
 # findLayerMotionIssues(.tsx / .ts / .css 同一支);時長的允許值從已安裝的 DS 現讀。片段看不到外層容器,留給整檔重播判。
 R3_LM_RE='z-\[?(2[1-9]|[3-9][0-9]|[0-9]{3,})|z-?[iI]ndex|duration-\[?[0-9.]|(^|[^a-zA-Z0-9-])[0-9.]*[0-9]m?s([^a-zA-Z0-9]|$)'
+# C34 只有這幾種寫法要看:樣式檔裡用 role / data-* / cmdk-* 選,或 class 裡的 [&…]: 與 *:。
+R3_REACH_RE='\[[^] ]*&[^ ]*\]:|\*:'
+[ "$R3_CSS" = 1 ] && R3_REACH_RE='\[ *(role|data-|cmdk)'
 _r3_layer_motion() {
   if [ "$TOOL" != Write ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != runner-v1 ]; then return; fi
-  grep -qE "$R3_LM_RE" <<<"$JSX_RULE_MASKED" || return 0
-  local corpus project result src="" cand kind line detail text page="" own="" motion=""
+  grep -qE "$R3_LM_RE|$R3_REACH_RE" <<<"$JSX_RULE_MASKED" || return 0
+  local corpus project result src="" cand kind line detail text page="" own="" motion="" reach=""
   corpus=$(governance_corpus_root) || governance_hook_integrity_fail 'C32 corpus unavailable'
   project=$(governance_project_root) || governance_hook_integrity_fail 'C32 project unavailable'
   for cand in "$project/node_modules/@qijenchen/design-system/src" "$project/packages/design-system/src" "$(cd "$(dirname "$0")/../../src" 2>/dev/null && pwd -P)"; do
@@ -339,6 +349,7 @@ _r3_layer_motion() {
       layer:page) page="${page:+$page;}第 $line 行 $text" ;;
       layer:own:*) own="${own:+$own;}第 $line 行 <${detail#own:}> 的 $text" ;;
       motion:*) motion="${motion:+$motion;}第 $line 行 $text(${detail})" ;;
+      ds-inside:*) reach="${reach:+$reach;}第 $line 行 $text"; [ "$detail" = - ] || reach="$reach(${detail})" ;;
       *) governance_hook_integrity_fail 'C32 classifier returned an invalid row' ;;
     esac
   done <<<"$result"
@@ -350,6 +361,11 @@ _r3_layer_motion() {
   fi
   if [ -n "$motion" ]; then
     VIOLATIONS="${VIOLATIONS}  - 動畫時間不是 DS 的值($motion)→ 改成 duration-[var(--motion-duration-overlay)](小東西出現 / 換樣子)、--motion-duration-disclosure(原地展開收合)或 --motion-duration-surface(大面板);CSS 與 style 直接寫 var(--motion-duration-…)。三個都不合用 → 在那一行或上一行寫註解 @motion-allow: <為什麼要這個時間>(motion.spec.md「產品怎麼寫動效」)\n"
+  fi
+  if [ -n "$reach" ]; then
+    reach="  - 選到 DS 元件裡面、不是你寫的元素($reach)→ DS 升級換了結構,這條會不聲不響失效。自由改的是:你自己寫的元素、放進元件裡的東西、掛 className 的那一層。三選一:(a) 元件有對應的參數就用參數;(b) 把 class 掛到上面那三種之一;(c) 沒有參數又真的需要 → 在那一行或上一行照抄這句再填:@ds-inside-allow: 要把<哪裡>改成<什麼>,DS 沒有這個參數(token-system.spec.md「產品可以改到 DS 元件的哪裡」)\n"
+    if [ "$R3_REACH_BLOCKS" = 1 ]; then VIOLATIONS="${VIOLATIONS}$reach"
+    elif [ "${GOVERNANCE_STATIC_REPLAY:-0}" != 1 ]; then printf '提醒(這次寫入不擋):\n%b' "$reach" >"$_CAPTURE_DIR/notice"; fi
   fi
 }
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
@@ -376,6 +392,8 @@ if [ "$R3_CSS" = 1 ]; then
 fi
 
 # C24 / C25 需攤平後才處理本機標籤，C26–C31 保留原行號。共用遮罩，不共用攤平結果。
+# 2026-12-22(BL-836):判寫法一律看 CODE_CONTENT(遮掉註解),找豁免標記才看原文 CONTENT。原本 C24 / C25 以外都對原文判,
+# 註解寫「不要用 shadow-md,改 elevation token」被 Pattern 8 擋;反過來註解提到 SelectionItem / useFormValidation 也被當成已經用了。
 CODE_CONTENT=$(printf '%s' "$JSX_RULE_MASKED" | tr '\n' ' ')
 # 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT,對齊 r2_story_baseline)
 CONTENT=$(neutralize_local_tags "$CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
@@ -387,13 +405,13 @@ CODE_CONTENT=$(neutralize_local_tags "$CODE_CONTENT") || governance_hook_integri
 # this hook must not reject the public API's canonical examples.
 
 # Pattern 1: <RadioGroupItem> NOT wrapped in <SelectionItem control={...}>
-# Approximation: file uses RadioGroupItem but doesn't reference SelectionItem
-if _r3_has RadioGroupItem && grep -qE '<(DS\.)?RadioGroupItem\b' <<<"$CONTENT" && ! grep -qE 'SelectionItem|<(DS\.)?RadioGroupItem[^>]+label=' <<<"$CONTENT"; then
+# Approximation: file uses RadioGroupItem but renders no <SelectionItem>(只匯入、沒畫出來不算:整檔幾乎都有匯入)
+if _r3_has RadioGroupItem && grep -qE '<(DS\.)?RadioGroupItem\b' <<<"$CODE_CONTENT" && ! grep -qE '<(DS\.|LOCAL_)?SelectionItem\b|<(DS\.)?RadioGroupItem[^>]+label=' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - <RadioGroupItem> 沒 wrap <SelectionItem control={<RadioGroupItem>}> (per selection-item.spec.md:23 SSOT spacing/padding)\n"
 fi
 
 # Pattern 2: <LinkInput placeholder=...> without value prop
-if _r3_has LinkInput && grep -qE '<(DS\.)?LinkInput[^>]+placeholder=' <<<"$CONTENT" && ! grep -qE '<(DS\.)?LinkInput[^>]+(value|defaultValue)=' <<<"$CONTENT"; then
+if _r3_has LinkInput && grep -qE '<(DS\.)?LinkInput[^>]+placeholder=' <<<"$CODE_CONTENT" && ! grep -qE '<(DS\.)?LinkInput[^>]+(value|defaultValue)=' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - <LinkInput placeholder=...> 沒 value prop = placeholder-only mode 抹平 link/edit canonical (per link-input.spec.md:18,48-58)\n"
 fi
 
@@ -402,7 +420,7 @@ fi
 # conformance 防線保證,對齊 Polaris stylelint-polaris / Atlassian eslint-plugin / Carbon stylelint。
 # 既有 check_layout_space_magic_numbers 守「間距」;此 pattern 補「色值/字級/shadow」缺口。
 # 零誤判優先:只抓 hardcoded(`-[var(--...)]` token 用法不匹配)。
-if _r3_has '-[' shadow- && grep -qE "$R3_P8_RE" <<<"$CONTENT"; then
+if _r3_has '-[' shadow- && grep -qE "$R3_P8_RE" <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}${R3_P8_MSG}"
 fi
 # 同一條判準的 style={{ … }} 寫法(2026-12-22;考題 q11:color: '#d32f2f' 寫在 style 沒人擋)。值換成同義 utility 再判,列出行號。
@@ -417,6 +435,14 @@ if _r3_has 'style'; then
         printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx style view failed:%s\n' "$FILE" >&2
         exit 70
       }
+      R3_SHADOW_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_jsx_style_view --shadow) || {
+        printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx shadow view failed:%s\n' "$FILE" >&2
+        exit 70
+      }
+      if [ "$R3_SHADOW_VIEW" != "$JSX_RULE_MASKED" ]; then
+        R3_STYLE_HITS=$(diff <(printf '%s\n' "$JSX_RULE_MASKED") <(printf '%s\n' "$R3_SHADOW_VIEW") | grep -oE '^[0-9,]+c' | tr -d c | tr '\n' ' ')
+        VIOLATIONS="${VIOLATIONS}  - style={{ … }} 寫死陰影(第 ${R3_STYLE_HITS% } 行)→ 陰影改 shadow-[var(--elevation-N)] 或 boxShadow: 'var(--elevation-N)';當描邊用的,顏色改 var(--token)(per ui-development.md「Tailwind 5 條核心」rule 3)\n"
+      fi
       if [ "$R3_STYLE_VIEW" != "$JSX_RULE_MASKED" ]; then
         R3_STYLE_HITS=$(diff <(printf '%s\n' "$JSX_RULE_MASKED") <(printf '%s\n' "$R3_STYLE_VIEW") | grep -oE '^[0-9,]+c' | tr -d c | tr '\n' ' ')
         VIOLATIONS="${VIOLATIONS}  - style={{ … }} 寫死色值(第 ${R3_STYLE_HITS% } 行)→ 顏色改 semantic color class(text-error-text / bg-surface)或 var(--token)(per ui-development.md「Tailwind 5 條核心」rule 3)\n"
@@ -429,8 +455,8 @@ fi
 # app-shell.spec.md「Consumer 紀律」段明文禁 sidebar={<div>}/header={<header>},原註「靠 audit 把關」
 # 無機械閘 → 兌現成 P0(per memory feedback_ssot_mechanical_p0_not_p1_warn)。
 # 零誤判:雙條件 = 同檔有 <DS.AppShell> + slot 屬性直接餵 raw tag(div/header/nav/aside/section)。
-if _r3_has AppShell && grep -qE '<(DS\.)?AppShell\b' <<<"$CONTENT" && \
-   grep -qE '\b(header|sidebar|aside)=\{ *<(div|header|nav|aside|section)\b' <<<"$CONTENT"; then
+if _r3_has AppShell && grep -qE '<(DS\.)?AppShell\b' <<<"$CODE_CONTENT" && \
+   grep -qE '\b(header|sidebar|aside)=\{ *<(div|header|nav|aside|section)\b' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - <AppShell header/sidebar/aside={<raw element>}> — slot 必餵 DS 元件(ChromeHeader / Sidebar / AppShellAside),raw div/header 漏接 border/scroll/responsive canonical(per app-shell.spec.md「Consumer 紀律」段)\n"
 fi
 
@@ -662,22 +688,22 @@ fi
 # MINI_TABLE grid-cols + header bg + row 常數重複宣告實證,spec broad / hook narrow M34 gap)。
 # 簽名 = 同段 content 有 grid-cols-[ 且(bg-muted|bg-neutral-selected 當 header 底 或 自創
 # ROW_PAD 類常數)。escape:@handcraft-table-ok:(真非表格的 grid 佈局)。
-if _r3_has 'grid-cols-[' && grep -qE 'grid-cols-\[' <<<"$CONTENT" && grep -qE '(bg-muted|bg-neutral-selected)[^a-z-]' <<<"$CONTENT" && grep -qiE 'ROW_PAD|MINI_TABLE|<div[^>]*grid[^>]*font-medium' <<<"$CONTENT" && ! grep -q '@handcraft-table-ok:' <<<"$CONTENT"; then
+if _r3_has 'grid-cols-[' && grep -qE 'grid-cols-\[' <<<"$CODE_CONTENT" && grep -qE '(bg-muted|bg-neutral-selected)[^a-z-]' <<<"$CODE_CONTENT" && grep -qiE 'ROW_PAD|MINI_TABLE|<div[^>]*grid[^>]*font-medium' <<<"$CODE_CONTENT" && ! grep -q '@handcraft-table-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 偽表格簽名(div grid-cols + header bg + row 常數):div-grid 手刻資料表 → 必用 <DataTable size=\"sm\" maxHeight=\"none\">(舊寫法 height=\"auto\" 已移除;data-table.spec「嵌入式表格」canonical;WM MembersTab 等 5 檔錨例)。真非表格 grid 佈局 → 行內 @handcraft-table-ok: <rationale>\n"
 fi
-if _r3_has '<img' && grep -qE '<img\b[^>]*rounded-full' <<<"$CONTENT"; then
+if _r3_has '<img' && grep -qE '<img\b[^>]*rounded-full' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 <img ... rounded-full> 頭像 → 必用 <Avatar>(build-ui-canonicals.md:25)\n"
 fi
-if _r3_has '<select' && grep -qE '<select\b' <<<"$CONTENT"; then
+if _r3_has '<select' && grep -qE '<select\b' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:15)\n"
 fi
 # 2026-07-08 WM 戰役 R4:手刻表單 validation 簽名(WM CreateWorkItemDialog 註解引 canonical
 # 卻手刻 showErrors state = M23(d)「cite 存在 ≠ consume」;useFormValidation hook 零消費偵測缺口)。
 # 簽名 = 檔內有 showErrors/submitAttempt 類 state + FieldError 渲染,但無 useFormValidation import。
-if _r3_has useState && _r3_has FieldError && grep -qE '\b(showErrors|showError|submitAttempt|attemptedSubmit)\b' <<<"$CONTENT" && grep -q 'FieldError' <<<"$CONTENT" && ! grep -q 'useFormValidation' <<<"$CONTENT" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
+if _r3_has useState && _r3_has FieldError && grep -qE '\b(showErrors|showError|submitAttempt|attemptedSubmit)\b' <<<"$CODE_CONTENT" && grep -q 'FieldError' <<<"$CODE_CONTENT" && ! grep -q 'useFormValidation' <<<"$CODE_CONTENT" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻表單 validation state(showErrors/submitAttempt + FieldError)→ 必消費 useFormValidation hook(form-validation.spec 規則 1 blur/7 全驗/8 DOM 序 anchor 隨 hook 自帶;root barrel 有 export)。特殊表單 → 行內 @form-validation-ok: <rationale>\n"
 fi
-if _r3_has '<hr' && grep -qE '<hr\b' <<<"$CONTENT"; then
+if _r3_has '<hr' && grep -qE '<hr\b' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md:23)\n"
 fi
 # 2026-07-10 WM 戰役收官:手刻 menu-item 可點列簽名(WM TypeSettingsDialog 左 rail 錨例 —
@@ -692,11 +718,11 @@ fi
 # 它是可取消切換鈕專屬、列元件禁用(color.spec.md「Selected state family」),出現它代表切換鈕而不是 menu-item 列。
 # 先收進變數再判斷:管線末端若用 `grep -q` 會提早關管線,上游收到 SIGPIPE,pipefail 讓條件整條變假(本檔 :692 同一個坑)。
 ROW_HOVER_TOKENS=''
-_r3_has 'hover:' && ROW_HOVER_TOKENS=$(grep -oE 'hover:!?bg-(\[var\(--)?[a-z0-9-]+-hover' <<<"$CONTENT" | grep -vE 'neutral-selected-hover$' || true)
+_r3_has 'hover:' && ROW_HOVER_TOKENS=$(grep -oE 'hover:!?bg-(\[var\(--)?[a-z0-9-]+-hover' <<<"$CODE_CONTENT" | grep -vE 'neutral-selected-hover$' || true)
 if [ -n "$ROW_HOVER_TOKENS" ] && \
-   grep -q 'bg-neutral-selected' <<<"$CONTENT" && \
-   grep -qE '<button\b|<a\b|onClick=' <<<"$CONTENT" && \
-   ! grep -q '<MenuItem' <<<"$CONTENT" && \
+   grep -q 'bg-neutral-selected' <<<"$CODE_CONTENT" && \
+   grep -qE '<button\b|<a\b|onClick=' <<<"$CODE_CONTENT" && \
+   ! grep -q '<MenuItem' <<<"$CODE_CONTENT" && \
    ! grep -q '@nav-row-handcraft-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 menu-item 可點列(滑過底色 token(如 hover:bg-neutral-hover)+ bg-neutral-selected 成對)→ 必包 <MenuItem>(subpath @qijenchen/design-system/components/Menu;selected prop + startIcon/avatar/startContent slot;menu-item.spec.md「結構」)。非 menu-item 語義 → 行內 @nav-row-handcraft-ok: <rationale>\n"
 fi
@@ -706,16 +732,20 @@ fi
 # 2026-11-26 改:原本只認「深字桶 yellow/amber/orange/lime + text-white」,桶的名單寫死在這裡,原則一改就說錯話
 # (orange 那天改成白字)。字色由 tokens/categorical-color.ts「實心底字色原則」決定(user 2026-11-26),
 # 消費端只准拿 CAT_SOLID / CAT_SOLID_TOKENS 的配對;DS repo 內同一條規則的 CI 閘 = scripts/gates/static/categorical-color-invariants.mjs I6。
-if _r3_has text-white text-black && grep -qE '(^|[^A-Za-z0-9_-])text-(white|black)([^A-Za-z0-9_-]|$)' <<<"$CONTENT" && \
-   grep -qE 'bg-\[var\(--color-(blue|green|deep-orange|yellow|red|orange|amber|lime|turquoise|indigo|purple|magenta)-6\)\]' <<<"$CONTENT" && \
+if _r3_has text-white text-black && grep -qE '(^|[^A-Za-z0-9_-])text-(white|black)([^A-Za-z0-9_-]|$)' <<<"$CODE_CONTENT" && \
+   grep -qE 'bg-\[var\(--color-(blue|green|deep-orange|yellow|red|orange|amber|lime|turquoise|indigo|purple|magenta)-6\)\]' <<<"$CODE_CONTENT" && \
    ! grep -q '@cat-solid-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 類別色實心底(--color-<hue>-6)配寫死的 text-white / text-black → 消費 CAT_SOLID / CAT_SOLID_TOKENS pair(字色由 tokens/categorical-color.ts「實心底字色原則」決定,白字對比不低於綠色才是白字)。特例 → @cat-solid-ok: <rationale>\n"
 fi
 # C18 計數串接:element children 出現 {label} ({count/length/total})。attr(aria-label)字串層合法
 # — regex 錨 children 的 > 前綴,attribute 不中(item-anatomy.spec.md「Row primitives 必須共用的規格」的「Row header 計數 suffix」條禁括號串接)。
-if _r3_has '({' && grep -qE '>[^<]*\{[a-zA-Z0-9_.]+\} *\(\{[a-zA-Z0-9_.]*(count|Count|length|total)[a-zA-Z0-9_.]*\}\)' <<<"$CONTENT" && \
+# 同一串寫成一個樣板字串({`${title} (${count})`})由下方 JSX_RULE_PY 的 C18 判(BL-836);aria-label={`…`} 這種屬性不算。
+C18_MSG="  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md「Row header 計數 suffix」條);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
+C18_HIT=0
+if _r3_has '({' && grep -qE '>[^<]*\{[a-zA-Z0-9_.]+\} *\(\{[a-zA-Z0-9_.]*(count|Count|length|total)[a-zA-Z0-9_.]*\}\)' <<<"$CODE_CONTENT" && \
    ! grep -q '@count-in-label-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md「Row header 計數 suffix」條);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
+  C18_HIT=1
+  VIOLATIONS="${VIOLATIONS}${C18_MSG}"
 fi
 # C17 分隔線用錯元件(BL-628、BL-654)。只把可能有方向設定的 Separator 交給共用 TSX 分析器。
 # 依據 separator.spec.md「Consumer 手動放」。緊鄰操作控件用 ButtonDivider，文字之間保留 Separator。
@@ -737,65 +767,43 @@ if [[ "$CONTENT" == *Separator* && "$CONTENT" == *'<'* && "$CONTENT" =~ orientat
   esac
 fi
 # C20 連結字手刻 underline:color.spec.md「Action — Primary」= hover 換色不用底線;
-# dropzone 連結走 FileUpload children slot。no-underline / hover:underline 皆不中此 regex 形。
-if _r3_has underline && grep -qE '<(span|a|button|div)[^>]*className="([^"]* )?underline( [^"]*)?"' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → Action—Primary canonical = text-primary + hover 換色(text-primary-hover),不用底線(color.spec.md「Action — Primary」);dropzone 連結走 <FileUpload> children slot\n"
-fi
+# dropzone 連結走 FileUpload children slot。no-underline / hover:underline 不算。判法 = 下方 JSX_RULE_PY 的 C20
+# (2026-12-22 BL-836:原本只認 className="…",包一層 cn(…) 或寫成樣板字串就沒擋)。
 # C10 業務 search 被推最右:spacer(flex-1 自閉合 / ml-auto)緊接 Search Input。
 # 過濾當前檢視的 search = 業務層,與其他操作同區(action-bar.spec.md「Search 的角色判斷」);無標題 toolbar 靠左(同檔「二、標準結構」)。
-if _r3_has 'placeholder="Search' 'placeholder="搜尋' && grep -qE '(flex-1[^>]*/>|ml-auto)[^<]{0,80}<(DS\.)?Input[^>]{0,200}placeholder="(Search|搜尋)' <<<"$CONTENT" && \
+if _r3_has 'placeholder="Search' 'placeholder="搜尋' && grep -qE '(flex-1[^>]*/>|ml-auto)[^<]{0,80}<(DS\.)?Input[^>]{0,200}placeholder="(Search|搜尋)' <<<"$CODE_CONTENT" && \
    ! grep -q '@search-right-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md:65/76;無標題 toolbar 業務層靠左 :109)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
 fi
 # C11 dialog chrome 雙 X:DialogHeader 之後 250 字窗內手放 startIcon={X} 且窗內無 actions=
 # (DialogHeader 自帶 Close;header 操作走 actions slot — action-bar.spec.md「五、分隔線規則」誤觸保護)。
 DH_WIN=''
-_r3_has DialogHeader && DH_WIN=$(echo "$CONTENT" | grep -oE '<(DS\.)?DialogHeader.{0,250}' || true)  # BSD grep bound 上限 255
+_r3_has DialogHeader && DH_WIN=$(echo "$CODE_CONTENT" | grep -oE '<(DS\.)?DialogHeader.{0,250}' || true)  # BSD grep bound 上限 255
 if [ -n "$DH_WIN" ] && grep -qE 'startIcon=\{X\}' <<<"$DH_WIN" && ! grep -q 'actions=' <<<"$DH_WIN" && \
    ! grep -q '@dialog-chrome-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - DialogHeader 內手放 X 關閉鈕(DialogHeader 已自帶 Close = 雙 X)→ header 操作走 actions slot(自動 ButtonDivider 分隔,action-bar.spec.md「五、分隔線規則」誤觸保護)。特例 → @dialog-chrome-ok: <rationale>\n"
 fi
 # C7 SelectMenu 直用:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>;觸發點是按鈕 → 可直接用
 # (2026-12-03 BL-213 起公開;select-menu.spec.md「何時用」,判準 popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」)。
-# 之前是 internal、一律擋。判法:每個 <SelectMenu …>…</SelectMenu> 區塊在 </SelectMenu> 前的最後一個元素(= children = 觸發點)
-# 必須是 Button / IconButton;自閉合(沒有觸發點)或觸發點是別的(Input 等欄位)→ 擋。
-C7_BAD=0
-_r3_has SelectMenu && C7_BAD=$(printf '%s' "$CONTENT" | awk '
-  { buf = buf $0 "\n" }
-  END {
-    bad = 0
-    while (match(buf, /<(DS\.)?SelectMenu[ \t\n>]/)) {
-      rest = substr(buf, RSTART)
-      close_at = index(rest, "</SelectMenu>")
-      if (close_at == 0) close_at = index(rest, "</DS.SelectMenu>")
-      if (close_at == 0) { bad++; break }
-      block = substr(rest, 1, close_at - 1)
-      sub(/[ \t\n]+$/, "", block)
-      if (block !~ /<\/(DS\.)?(Button|IconButton)>$/ && block !~ /<(DS\.)?(Button|IconButton)[^<]*\/>$/) bad++
-      buf = substr(rest, close_at + 13)
-    }
-    print bad
-  }')
-if [ "${C7_BAD:-0}" -gt 0 ] && ! grep -q '@selectmenu-direct-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - <SelectMenu> 直用但觸發點不是按鈕(select-menu.spec.md「何時用」:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>,欄位的標籤、錯誤、清除鈕都在它們身上;按鈕觸發才直接用,children = <Button>)。極特例 → @selectmenu-direct-ok: <rationale>\n"
-fi
+# 之前是 internal、一律擋。判法(下方 JSX_RULE_PY 的 C7):每個 <SelectMenu> 的最後一個子元素(= children = 觸發點)
+# 必須是 Button / IconButton,或三元運算式而且每一支都是(BL-836);自閉合(沒有觸發點)或觸發點是別的(Input 等欄位)→ 擋。
 # C13 手刻可收合 section header(2026-07-10 收官:R3-7 拍板 SectionHeader 留產品客製、但 layout
 # 全消費 canonical — 組合鐵律 codify 於 item-anatomy.spec.md「可收合 section header」;簽名 =
 # Chevron toggle + justify-between + 可點,且檔內無 SectionHeader 共用元件)。
-if _r3_has Chevron && grep -qE 'Chevron(Down|Right|Up)' <<<"$CONTENT" && \
-   grep -q 'justify-between' <<<"$CONTENT" && \
-   grep -qE '<button\b|onClick=' <<<"$CONTENT" && \
-   ! grep -q 'SectionHeader' <<<"$CONTENT" && \
+if _r3_has Chevron && grep -qE 'Chevron(Down|Right|Up)' <<<"$CODE_CONTENT" && \
+   grep -q 'justify-between' <<<"$CODE_CONTENT" && \
+   grep -qE '<button\b|onClick=' <<<"$CODE_CONTENT" && \
+   ! grep -q 'SectionHeader' <<<"$CODE_CONTENT" && \
    ! grep -q '@section-header-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻可收合 section 標題列(Chevron + justify-between + 可點)→ 抽共用 SectionHeader 元件並照 item-anatomy.spec.md「可收合 section header 組合 canonical」(chevron = title 後 suffix inline action / desc 用 item-gap token / endSlot 垂直置中;WM SectionHeader 錨例)。非 section 標題語義 → @section-header-ok: <rationale>\n"
 fi
 # C19 兩欄 dialog 共用捲軸(2026-07-10 user 拍板:兩欄是組合非元件;組合鐵律 = 各欄自帶
 # ScrollArea,overlay-surface.spec.md「兩欄 dialog 組合 canonical」)。簽名 = Dialog body +
 # 欄分隔 border-l + ScrollArea 少於 2 = 兩欄共用單一捲軸。
-if _r3_has DialogBody DialogContent && grep -qE '<(DS\.)?Dialog(Body|Content)\b' <<<"$CONTENT" && \
-   grep -q 'border-l' <<<"$CONTENT" && \
-   grep -qE 'className="[^"]*flex[^"]*"' <<<"$CONTENT" && \
-   [ "$(echo "$CONTENT" | grep -o '<ScrollArea' | wc -l | tr -d ' ')" -lt 2 ] && \
+if _r3_has DialogBody DialogContent && grep -qE '<(DS\.)?Dialog(Body|Content)\b' <<<"$CODE_CONTENT" && \
+   grep -q 'border-l' <<<"$CODE_CONTENT" && \
+   grep -qE 'className=("[^"]*|\{[^}]*)flex' <<<"$CODE_CONTENT" && \
+   [ "$(echo "$CODE_CONTENT" | grep -o '<ScrollArea' | wc -l | tr -d ' ')" -lt 2 ] && \
    ! grep -q '@two-pane-dialog-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 兩欄 dialog(border-l 欄分隔)但 ScrollArea < 2 = 共用單一捲軸 → 各欄自帶 <ScrollArea> 獨立捲(overlay-surface.spec.md「兩欄 dialog 組合 canonical」;archetype = WM WorkItemDetailDialog / FileViewer InfoPanel)。非兩欄語義 → @two-pane-dialog-ok: <rationale>\n"
 fi
@@ -803,10 +811,7 @@ fi
 # → width="hug"/"fill" 語義軸(field-controls.spec.md「寬度」)。
 # 2026-11-28(GOV154,workspace 回報):`w-` 必須是 class 的開頭(前一個字不是英數 / _ / -;變體前綴 md:w-40、!w-40 照擋)。
 # 原本的 \bw- 在 `-` 與 `w` 之間也算字界,`min-w-0`(讓 hug 的 Select 在一排裡可縮)與 `max-w-[240px]`(上限,不是硬寬)被當成硬寬擋下。
-if _r3_has w- && grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="([^"]*[^A-Za-z0-9_"-])?w-([0-9]+|\[[0-9]+(px|rem)\])' <<<"$CONTENT" && \
-   ! grep -q '@field-width-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
-fi
+# 判法 = 下方 JSX_RULE_PY 的 C12(BL-836:className={cn("w-40")} 照擋)。
 # 已安裝的 DS 原始碼(C24 的標頭名單、C27 的尺寸參數都從這裡現讀,不手寫清單):使用端 node_modules → DS repo 自己 → hook 所在的套件。
 # 認 components/Button/button.tsx 才算(產品自己的 src/components 不能冒充)。
 R3_DS_SRC=""
@@ -1134,7 +1139,129 @@ def attr_value(open_tag, name):
 STRLIT = re.compile(r"\"([^\"\n]*)\"|'([^'\n]*)'|`([^`]*)`")
 hits = []
 
+
+def class_words(value):
+    """className 值裡寫得出來的每個 class:"…"、cn(…) / 三元式裡的字串、樣板字串(${…} 裡的字串另外收)。拿來比較的字串(x === "w-4")不是 class。"""
+    for sm in STRLIT.finditer(value):
+        if re.search(r"[=!]==?\s*$", value[:sm.start()]) and value[:sm.start()].strip():
+            continue
+        text = next(g for g in sm.groups() if g is not None)
+        if sm.group(3) is None:
+            yield from text.split()
+            continue
+        yield from re.sub(r"\$\{[^{}]*\}", " ", text).split()
+        for inner in re.finditer(r"\$\{([^{}]*)\}", text):
+            yield from class_words(inner.group(1))
+
+
+def bare_class(word):
+    """去掉變體前綴(md:、[&>svg]:)與 !。"""
+    return re.sub(r"^(?:[a-z0-9-]+(?:\[[^\]]*\])?:|\[[^\]]*\]:)+", "", word.strip("!")).strip("!")
+
+
 ELEMENTS = list(elements(src))
+
+# ── C7 SelectMenu 的觸發點(最後一個子元素)要是按鈕 ──
+def node_end(s, i):
+    """s[i] 起那個 JSX 元素結束後的位置;不是元素 → None。"""
+    m = TAG.match(s, i)
+    if not m:
+        return None
+    e = tag_end(s, i)
+    if s[e - 1] == "/":
+        return e + 1
+    close = s.find(">", subtree_end(s, m.group(1), e))
+    return len(s) if close < 0 else close + 1
+
+
+def brace_end(s, i):
+    d = 0
+    for k in range(i, len(s)):
+        d += (s[k] in "({") - (s[k] in ")}")
+        if d == 0:
+            return k
+    return len(s) - 1
+
+
+def last_child(kids):
+    i, last = 0, ""
+    while i < len(kids):
+        stop = i + 1
+        if kids[i] == "<":
+            stop = node_end(kids, i)
+            if stop is None:
+                return ""
+            last = kids[i:stop]
+        elif kids[i] == "{":
+            stop = brace_end(kids, i) + 1
+            if kids[i + 1:stop - 1].strip():
+                last = kids[i:stop]
+        elif not kids[i].isspace():
+            last = ""
+        i = stop
+    return last
+
+
+def only_button(s):
+    """一個 <Button> / <IconButton>,或三元運算式而且每一支都是。"""
+    s = s.strip()
+    while s[:1] and s[0] in "({" and brace_end(s, 0) == len(s) - 1:
+        s = s[1:-1].strip()
+    if s.startswith("<"):
+        m = TAG.match(s)
+        return bool(m) and base(m.group(1)) in ("Button", "IconButton") and node_end(s, 0) == len(s)
+    ask, depth, i = None, 0, 0
+    while i < len(s):
+        c = s[i]
+        quoted = STRLIT.match(s, i) if c in "\"'`" else None
+        if quoted:
+            i = quoted.end()
+            continue
+        if c == "<" and s[:i].rstrip()[-1:] in ("?", ":", "(", "&", "|"):
+            stop = node_end(s, i)
+            if stop:
+                i = stop
+                continue
+        if c in "({[":
+            i = brace_end(s, i) + 1 if c != "[" else i + 1
+            continue
+        if s.startswith(("?.", "??"), i):
+            i += 2
+            continue
+        if c == "?":
+            if ask is None:
+                ask = i
+            else:
+                depth += 1
+        elif c == ":" and ask is not None:
+            if depth == 0:
+                return only_button(s[ask + 1:i]) and only_button(s[i + 1:])
+            depth -= 1
+        i += 1
+    return False
+
+
+for raw, start, end in ELEMENTS:
+    if base(raw) != "SelectMenu":
+        continue
+    if src[end - 1] == "/" or not only_button(last_child(src[end + 1:subtree_end(src, raw, end)])):
+        hits.append("C7:%d:<SelectMenu>" % line_of(start))
+
+# ── C12 Field 家族硬寬 / C20 手刻底線 ──
+for raw, start, end in ELEMENTS:
+    if base(raw) in ("Select", "Combobox", "DatePicker", "PeoplePicker"):
+        cls = attr_value(src[start:end + 1], "className")
+        if cls and any(re.match(r"w-(?:[0-9]+|\[[0-9]+(?:px|rem)\])", bare_class(w)) for w in class_words(cls)):
+            hits.append("C12:%d:<%s>" % (line_of(start), base(raw)))
+for m in re.finditer(r"<(?:span|a|button|div)(?![A-Za-z0-9_.-])", src):
+    cls = attr_value(src[m.start():tag_end(src, m.start()) + 1], "className")
+    if cls and "underline" in class_words(cls):
+        hits.append("C20:%d:%s" % (line_of(m.start()), m.group(0)))
+
+# ── C18 標題與計數寫成一個樣板字串(子元素 {`${title} (${count})`};屬性 aria-label={`…`} 不算)──
+for m in re.finditer(r"\{\s*`([^`]*)`\s*\}", src):
+    if src[:m.start()].rstrip()[-1:] != "=" and re.search(r"\$\{[^{}`]+\} *\(\$\{[^{}`]*(?:count|Count|length|total)[^{}`]*\}\)", m.group(1)):
+        hits.append("C18:%d:%s" % (line_of(m.start()), "`"))
 
 # ── C26 頁尾的取消 / 返回鈕 ──
 CANCEL = re.compile(r"^(?:取消|返回|關閉|cancel|back|close)$", re.I)
@@ -1343,15 +1470,14 @@ for raw, start, end in ELEMENTS:
     if not owns:
         continue
     found = []
-    for sm in STRLIT.finditer(cls if cls[0] == "{" else "{" + cls + "}"):
-        for tok in (sm.group(1) or sm.group(2) or sm.group(3) or "").split():
-            util = re.sub(r"^(?:[a-z0-9-]+(?:\[[^\]]*\])?:)+", "", tok.strip("!"))
-            got = conflicts(util, owns, open_tag)
-            # Field 家族的寫死寬(w-N / w-[Npx])由上面 C12 報(訊息帶 hug / fill 修法),這裡不重報同一處
-            if got and base(raw) in ("Select", "Combobox", "DatePicker", "PeoplePicker") and re.fullmatch(r"w-(?:[0-9]+|\[[0-9]+(?:px|rem)\])", util):
-                continue
-            if got:
-                found.append("%s → %s" % (util, got))
+    for tok in class_words(cls):
+        util = bare_class(tok)
+        got = conflicts(util, owns, open_tag)
+        # Field 家族的寫死寬(w-N / w-[Npx])由上面 C12 報(訊息帶 hug / fill 修法),這裡不重報同一處
+        if got and base(raw) in ("Select", "Combobox", "DatePicker", "PeoplePicker") and re.fullmatch(r"w-(?:[0-9]+|\[[0-9]+(?:px|rem)\])", util):
+            continue
+        if got:
+            found.append("%s → %s" % (util, got))
     if found:
         hits.append("C27:%d:<%s className> %s" % (line_of(start), base(raw), "; ".join(sorted(set(found)))))
 
@@ -1395,12 +1521,22 @@ def array_after(at):
 
 
 def option_values(open_tag):
-    found = set()
-    for attr in ("options", "groups"):
-        text = (attr_value(open_tag, attr) or "")[1:-1].strip()
+    """這個元件列出來的識別值;選項來自別的檔、參數或函式(這裡讀不到)回傳 None = 不判。"""
+    found, seen = set(), set()
+    todo = [text for attr in ("options", "groups") if (text := (attr_value(open_tag, attr) or "")[1:-1].strip())]
+    for text in todo:
         if re.fullmatch(r"[A-Za-z_$][\w$]*", text):
+            if text in seen:
+                continue
+            seen.add(text)
             made = re.search(r"\bconst\s+" + re.escape(text) + r"(?![\w$])[^=]*=(?![=>])", src)
             text = array_after(made.end()) if made else ""
+        if not text or text[0] != "[":
+            return None
+        for spread in re.finditer(r"\.\.\.\s*(?:([A-Za-z_$][\w$]*)(?=\s*[,\]]))?", text):
+            if not spread[1]:
+                return None
+            todo.append(spread[1])
         found.update(m[1] or m[2] or m[3] or "" for m in OPTION_VALUE.finditer(text))
     return found
 
@@ -1424,7 +1560,7 @@ for raw, start, end in ELEMENTS:
             continue
         v = attr_value(open_tag, attr)
         picked = () if attr == "displayValue" else choice_values if b in CHOOSER else option_values(open_tag) if b in OPTIONS_CHOOSER else ()
-        if v and any(EMPTY.match(text) and text not in picked for text in literal_values(v)):
+        if v and picked is not None and any(EMPTY.match(text) and text not in picked for text in literal_values(v)):
             hits.append("C28:%d:<%s %s>" % (line_of(start), b, attr))
 if re.search(r"DataTable|ColumnDef", src):
     for cm in re.finditer(r"\b(cell|accessorFn)\s*:\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_]\w*)\s*(?::\s*[^=]+?)?=>\s*", src):
@@ -1571,9 +1707,9 @@ if not re.search(r"\buseFormValidation\b", src):
 import sys
 sys.stdout.buffer.write(("\n".join(hits)).encode("utf-8"))
 PY
-# 六條各自一定要有的字:C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast;一個都沒有就不開分析器。
+# 每條各自一定要有的字:C7 SelectMenu / C12 w- / C18 }` / C20 underline / C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast;一個都沒有就不開分析器。
 JSX_RULE_HITS=''
-if _r3_has Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast; then
+if _r3_has SelectMenu ')`}' underline Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast; then
 JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED") || governance_hook_integrity_fail 'local component mapping failed'
 JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -S -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
   printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule analyzer failed for:%s\n' "$FILE" >&2
@@ -1586,6 +1722,18 @@ if grep -q '^C27-UNMEASURED:' <<<"$JSX_RULE_HITS"; then
   exit 70
 fi
 _JSX_LIST() { grep "^$1:" <<<"$JSX_RULE_HITS" | cut -d: -f2- | sed -E 's/^([0-9]+):/第 \1 行 /' | paste -sd';' - ; }
+if grep -q '^C7:' <<<"$JSX_RULE_HITS" && ! grep -q '@selectmenu-direct-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - <SelectMenu> 直用但觸發點不是按鈕(select-menu.spec.md「何時用」:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>,欄位的標籤、錯誤、清除鈕都在它們身上;按鈕觸發才直接用,children = <Button>)。極特例 → @selectmenu-direct-ok: <rationale>\n"
+fi
+if grep -q '^C12:' <<<"$JSX_RULE_HITS" && ! grep -q '@field-width-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
+fi
+if [ "$C18_HIT" = 0 ] && grep -q '^C18:' <<<"$JSX_RULE_HITS" && ! grep -q '@count-in-label-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}${C18_MSG}"
+fi
+if grep -q '^C20:' <<<"$JSX_RULE_HITS"; then
+  VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → Action—Primary canonical = text-primary + hover 換色(text-primary-hover),不用底線(color.spec.md「Action — Primary」);dropzone 連結走 <FileUpload> children slot\n"
+fi
 if grep -q '^C26:' <<<"$JSX_RULE_HITS" && ! grep -q '@footer-cancel-variant-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\"(button.spec.md Variant 表 tertiary 列「取消、關閉、一般輔助操作都用這個」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
 fi
@@ -1609,17 +1757,11 @@ fi
 # Pattern 6: Overlay trigger without defaultOpen state for visual demo
 # (Skip in production .tsx; only enforce in .stories.tsx where visual snapshot matters)
 # 只管非模態浮層。Dialog / Sheet 是模態:規格要讀者操作後才開,開啟快照集中在 test-only 的 OpenSnapshot(BL-818;本檔頭 @implements)。
-# 寫入後的 Edit / MultiEdit 只收到改到的片段,開啟狀態常寫在別行:片段沒有時再看磁碟上寫完的整檔(註解裡提到的不算)。
-if echo "$FILE" | grep -qE '\.stories\.tsx$'; then
+# 寫入後的 Edit / MultiEdit 只收到改到的片段,開啟狀態常寫在別行:由檔尾的整檔複判處理(所有規則共用);註解裡提到的不算。
+if grep -qE '\.stories\.tsx$' <<<"$FILE"; then
   P6_OPEN_RE='(defaultOpen|open=\{(true|isOpen)\})'
-  P6_DISK=''
   for overlay in Tooltip Popover DropdownMenu; do
-    if grep -qE "<(DS\.)?${overlay}\b" <<<"$CONTENT" && ! grep -qE "$P6_OPEN_RE" <<<"$CONTENT"; then
-      if [ "$HOOK_EVENT" = PostToolUse ] && [ -n "${TABLE_FILE_CONTEXT:-}" ]; then
-        [ -n "$P6_DISK" ] || P6_DISK=$(printf '%s' "$TABLE_FILE_CONTEXT" | governance_mask_comments) \
-          || governance_hook_integrity_fail 'consumer overlay story comment mask failed'
-        if grep -qE "$P6_OPEN_RE" <<<"$P6_DISK"; then continue; fi
-      fi
+    if grep -qE "<(DS\.)?${overlay}\b" <<<"$CODE_CONTENT" && ! grep -qE "$P6_OPEN_RE" <<<"$CODE_CONTENT"; then
       VIOLATIONS="${VIOLATIONS}  - Story uses <${overlay}> without defaultOpen — visual audit can't see overlay content\n"
     fi
   done
@@ -1638,7 +1780,7 @@ r4_app_story_title() {
 set -uo pipefail
 
 # Scope:apps/<name>/**/*.stories.(tsx|ts|mdx);以及登記過的共用層 packages/<name>/**/*.stories.(tsx|ts|mdx)(BL-153,下方判定)
-if ! echo "$FILE" | grep -qE '(^|/)(apps|packages)/[^/]+/.+\.stories\.(tsx|ts|mdx)$'; then exit 0; fi
+if ! grep -qE '(^|/)(apps|packages)/[^/]+/.+\.stories\.(tsx|ts|mdx)$' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
@@ -1743,6 +1885,34 @@ trap 'rm -rf -- "$_CAPTURE_DIR"' EXIT
 # 禁用管線傳輸大檔，避免不讀 stdin 的規則提早結束造成 SIGPIPE。
 _RULE_INDEX=0
 
+# 寫入後(PostToolUse)的 Edit / MultiEdit 只帶改到的片段;檔頭的標記與豁免、外層的 SelectionItem、SelectMenu 的觸發鈕、註解的開頭都可能在片段以外,
+# 光看片段會擋下整檔其實合規的寫法(BL-836)。所以片段判違規時,拿磁碟上寫完的整檔用同一條規則再判:整檔也違規的那幾條才算數。
+# 片段不在磁碟檔裡(還沒寫進去的預演)、讀不到或是符號連結 → 沒有整檔可看,照片段判。整檔別處的既有問題不會因此冒出來;CI 照舊送整檔。
+WHOLE_CONTENT=''
+_load_whole_file() {
+  [ -z "$WHOLE_CONTENT" ] || return 0
+  [ "$HOOK_EVENT" = PostToolUse ] && [ "$TOOL" != Write ] && [ -f "$FILE" ] && [ ! -L "$FILE" ] || return 1
+  local disk
+  disk=$(cat -- "$FILE" 2>/dev/null) || return 1
+  FRAGMENT="$CONTENT" perl -0777 -ne '
+    for my $line (split /\n/, $ENV{FRAGMENT}) { $line =~ s/\A\s+|\s+\z//g; exit 1 if length $line && index($_, $line) < 0 }
+  ' <<<"$disk" || return 1
+  WHOLE_CONTENT=$(governance_real_markers "$disk")
+}
+# 逐條違規的名字(「  - 名字(細節)→ 修法」的名字)兩邊都有才留;不是逐條列的規則(r2 / r4)直接用整檔那份訊息。
+_confirmed_violations() {
+  perl -e '
+    use strict; use warnings;
+    my ($part, $whole) = map { local (@ARGV, $/) = $_; scalar <> } @ARGV;
+    my $name = sub { my ($n) = $_[0] =~ /\A  - (.*?)(?:\(|\xEF\xBC\x88|\xE2\x86\x92|\z)/s; $n };
+    if ($part !~ /^  - /m) { print $whole; exit 0 }
+    my %real = map { $name->($_) => 1 } grep { /\A  - / } split /\n/, $whole;
+    my @kept = grep { !/\A  - / || $real{$name->($_)} } split /\n/, $part, -1;
+    exit 1 unless grep { /\A  - / } @kept;
+    print join "\n", @kept;
+  ' -- "$1" "$2"
+}
+
 for _rule in r1_no_ds_catalog r2_story_baseline r3_ds_primitive_misuse r4_app_story_title; do
   _RULE_INDEX=$((_RULE_INDEX + 1))
   _stdout="$_CAPTURE_DIR/$_RULE_INDEX.stdout"
@@ -1760,6 +1930,15 @@ for _rule in r1_no_ds_catalog r2_story_baseline r3_ds_primitive_misuse r4_app_st
     2)
       if [ ! -s "$_stdout" ] && [ -s "$_stderr" ] \
         && ! grep -qF 'GOVERNANCE_INTEGRITY:' "$_stderr"; then
+        if _load_whole_file; then
+          ( CONTENT="$WHOLE_CONTENT"; "$_rule" ) </dev/null >"$_stdout.whole" 2>"$_stderr.whole"
+          case $? in
+            0) continue ;;
+            2) _confirmed_violations "$_stderr" "$_stderr.whole" >"$_stderr.kept" || continue
+               cat "$_stderr.kept" >&2; exit 2 ;;
+            *) cat "$_stderr.whole" >&2; exit 70 ;;
+          esac
+        fi
         cat "$_stderr" >&2
         exit 2
       fi
@@ -1784,4 +1963,11 @@ for _rule in r1_no_ds_catalog r2_story_baseline r3_ds_primitive_misuse r4_app_st
       ;;
   esac
 done
+# 只提醒的規則(C34)把話留在 notice;沒有別的違規擋下這次寫入才送出,包成 context 模型才讀得到。
+[ -s "$_CAPTURE_DIR/notice" ] || exit 0
+jq -cn --arg event "${HOOK_EVENT:-PostToolUse}" --rawfile message "$_CAPTURE_DIR/notice" \
+  '{governanceContext:{hookEventName:$event,message:$message}}' || {
+  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: notice encoding failed\n' >&2
+  exit 70
+}
 exit 0

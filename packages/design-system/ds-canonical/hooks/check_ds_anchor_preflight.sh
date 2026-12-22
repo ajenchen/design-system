@@ -130,12 +130,29 @@ if governance_hook_grep_q 'DS story-baseline marker matcher failed' "$NEW_CONTEN
     *) governance_hook_integrity_fail 'story-baseline target resolver failed' ;;
   esac
   [ -z "$BAD_BASELINE" ] && exit 0
-  # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
-  {
-    printf '🚨 M29 DS Anchor Preflight — @story-baseline 標記對不到 DS 範例 / 規格:\n'
-    printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_report spec-ok
-  } >&2
-  exit 2
+  # 產品檔沒用到高風險元件、或寫了有理由的豁免 = 不必寫標記:寫法認不出不擋,但也不算證據 —— 接著照沒有標記判(2026-12-22,BL-837)。
+  # DS 自己的原始碼每個用到 DS 元件的檔都要標記,照舊全擋。
+  BASELINE_REQUIRED=1
+  case "$FILE_PATH" in
+    */packages/design-system/src/*|*/node_modules/@qijenchen/design-system/*) ;;
+    *)
+      if ! governance_hook_grep_q 'high-risk primitive matcher failed' "$NEW_CONTENT" \
+          -qE "<(DS\.)?(${GOVERNANCE_STORY_BASELINE_HIGH_RISK})\b" \
+        || governance_hook_grep_q 'DS story-baseline allow matcher failed' "$NEW_CONTENT" \
+          -qE '@story-baseline-allow:[[:space:]]*[^[:space:]*]'; then
+        BASELINE_REQUIRED=0
+      fi
+      ;;
+  esac
+  BAD_BASELINE=$(printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_blocking "$BASELINE_REQUIRED")
+  if [ -n "$BAD_BASELINE" ]; then
+    # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
+    {
+      printf '🚨 M29 DS Anchor Preflight — @story-baseline 標記對不到 DS 範例 / 規格:\n'
+      printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_report spec-ok
+    } >&2
+    exit 2
+  fi
 fi
 # 有理由的豁免(2026-11-27 r72;以前 CI 重播這條只有 env 出口、CI 不帶 env = 產品在 CI 沒有出口):
 # DS 沒有可對照的範例、或這段刻意偏離範例時,寫 `@story-baseline-allow: <理由>`(與 check_consumer_app_invariants r2、

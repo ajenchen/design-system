@@ -215,7 +215,7 @@ function SelectMenuInspector() {
   }
 
   return (
-    <div className="grid grid-cols-[1fr_320px] gap-8 max-w-5xl">
+    <div className="grid grid-cols-[1fr_320px] gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
       <ExampleStack>
         <ExampleSection title="即時預覽">
           <div className="flex items-start gap-4">
@@ -324,7 +324,7 @@ export const ModeMatrix: Story = {
       <ExampleSection title="單選與多選的功能組合" description="單選回傳一個字串，多選回傳陣列。各例列出啟用的參數，其餘沿用預設值。">
         <div className="grid grid-cols-2 gap-x-6 gap-y-4 max-w-4xl">
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">單選（預設）</SpecLabel>
+            <SpecLabel mono>單選（預設）</SpecLabel>
             <SelectMenu options={statusOptions} value={single} onValueChange={(v) => setSingle(v as string)}>
               <Button className="self-start" variant="tertiary" size="md">
                 {statusOptions.find((o) => o.value === single)?.label}
@@ -333,7 +333,7 @@ export const ModeMatrix: Story = {
           </div>
 
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">單選搜尋 · searchable</SpecLabel>
+            <SpecLabel mono>單選搜尋 · searchable</SpecLabel>
             <SelectMenu
               options={projectOptions}
               value={search}
@@ -347,7 +347,7 @@ export const ModeMatrix: Story = {
           </div>
 
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">多選 · multiple</SpecLabel>
+            <SpecLabel mono>多選 · multiple</SpecLabel>
             <SelectMenu
               options={labelOptions.filter((o) => o.group === 'type')}
               value={multi}
@@ -361,7 +361,7 @@ export const ModeMatrix: Story = {
           </div>
 
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">多選搜尋 · multiple, searchable</SpecLabel>
+            <SpecLabel mono>多選搜尋 · multiple, searchable</SpecLabel>
             <SelectMenu
               options={projectOptions}
               value={multiSearch}
@@ -376,7 +376,7 @@ export const ModeMatrix: Story = {
           </div>
 
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">建立標籤 · multiple, searchable, creatable</SpecLabel>
+            <SpecLabel mono>建立標籤 · multiple, searchable, creatable</SpecLabel>
             <SelectMenu
               options={[
                 { value: 'bug', label: 'bug' },
@@ -400,7 +400,7 @@ export const ModeMatrix: Story = {
           </div>
 
           <div className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">分組 · multiple, searchable, groups</SpecLabel>
+            <SpecLabel mono>分組 · multiple, searchable, groups</SpecLabel>
             <SelectMenu
               options={labelOptions}
               groups={labelGroups}
@@ -481,7 +481,7 @@ export const SizeMatrix: Story = {
               const [v, setV] = byKey[s]
               return (
                 <div key={s} className="flex items-center gap-3">
-                  <SpecLabel className="font-mono w-8">{s}</SpecLabel>
+                  <SpecLabel mono className="w-8">{s}</SpecLabel>
                   <SelectMenu
                     options={statusOptions}
                     value={v}

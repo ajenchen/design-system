@@ -141,7 +141,7 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Standard layout */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">標準</SpecLabel>
+            <SpecLabel strong>標準</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {/* endIcon 色塊:語意色沒有 magenta(--magenta / --magenta-subtle 不存在,畫出來是透明底 + 繼承字色)→ 用 categorical 色相
                   (tokens/categorical-color.ts,同 combobox.anatomy 結構圖「搜尋框」那一格的做法) */}
@@ -162,12 +162,12 @@ export const Overview = {
           </div>
           {/* Icon-only layout */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">iconOnly</SpecLabel>
+            <SpecLabel strong>iconOnly</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5">
               <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                 style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>startIcon</span>
             </div>
-            <SpecLabel className="font-mono">p-0 + aspect-square · 自然正方形 · 自動 tooltip</SpecLabel>
+            <SpecLabel mono>p-0 + aspect-square · 自然正方形 · 自動 tooltip</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -176,16 +176,16 @@ export const Overview = {
         <div className="flex flex-col gap-2">
           {VARIANTS.map((v) => (
             <div key={v} className="flex items-center gap-4">
-              <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
+              <SpecLabel mono className="w-16 shrink-0">{v}</SpecLabel>
               <div className="w-28 shrink-0"><Button variant={v} size="sm" startIcon={Plus}>{VARIANT_LABEL[v]}</Button></div>
               <SpecLabel>{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
           <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
-            <SpecLabel className="font-medium">+ danger prop</SpecLabel>
+            <SpecLabel strong>+ danger prop</SpecLabel>
             {DANGER_VARIANTS.map((v) => (
               <div key={v} className="flex items-center gap-4">
-                <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
+                <SpecLabel mono className="w-16 shrink-0">{v}</SpecLabel>
                 <div className="w-28 shrink-0"><Button variant={v} danger size="sm" startIcon={Trash2}>{DANGER_LABEL[v]}</Button></div>
                 <SpecLabel>
                   {v === 'primary' ? '立即不可逆——點下去就執行' : v === 'secondary' ? '有警示意圖，後面還有確認' : '低強調的危險操作'}
@@ -253,7 +253,7 @@ const InspectorInner = () => {
   const s = SIZE_SPECS[size]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -294,9 +294,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[340px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             {iconOnly
               ? <Button variant={variant} danger={hasDanger} size={size} iconOnly
@@ -314,7 +314,7 @@ const InspectorInner = () => {
                   {[{ c: Z.pad, l: '左右內距' }, { c: Z.icon, l: 'Icon' }, { c: Z.gap, l: '元素間距' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
                 </SpecLabel>
@@ -346,12 +346,12 @@ const InspectorInner = () => {
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-caption font-mono font-bold" style={{ color: Z.icon.text }}>{s.icon}px</span>
                     {/* 淡化的次要標註 = 色彩 token(不用數字透明度;opacity.spec.md 只有 disabled 一個 role) */}
-                    <SpecLabel className="font-mono">icon</SpecLabel>
+                    <SpecLabel mono>icon</SpecLabel>
                   </div>
                 </div>
                 <div className="ml-3 flex flex-col gap-0.5">
                   <TkVal token={s.heightToken} value={s.height} />
-                  <SpecLabel className="font-mono">p-0 + aspect-square · min-w-0</SpecLabel>
+                  <SpecLabel mono>p-0 + aspect-square · min-w-0</SpecLabel>
                 </div>
               </div>
             )}
@@ -362,7 +362,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -606,7 +606,7 @@ export const StateBehavior = {
       <div className="flex flex-col gap-2">
         {PRESSED_VARIANTS.map((v) => (
           <div key={v} className="flex items-center gap-3">
-            <SpecLabel className="w-20 font-mono">{v}</SpecLabel>
+            <SpecLabel mono className="w-20">{v}</SpecLabel>
             <Button variant={v} iconOnly startIcon={Settings} aria-label={`${v}（關）`} />
             <span className="text-fg-muted">⇄</span>
             <Button variant={v} pressed iconOnly startIcon={Settings} aria-label={`${v}（開）`} />

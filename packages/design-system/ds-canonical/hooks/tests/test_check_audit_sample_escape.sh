@@ -594,6 +594,10 @@ expect_pass_silent "DR3. 共用規則一行只寫在 prompt 指到的派工檔�
 dr_hook Agent "先讀 tmp/dr/old-common.md 再開工"
 expect_block "DR4. 指到的派工檔把規則抄在交接檔、沒有共用規則一行 → 擋(DR3 的另一面)" "派工單沒帶共用規則(BL-782 (4)"
 expect_block "DR4b. 同一格:訊息列出讀過的派工檔" "tmp/dr/old-common.md"
+# DR10:那一行在最前面、後面還有 20 萬字。改前用 `printf | grep -q` 找,grep 找到就關管線,pipefail 把它讀成「沒有那一行」,有寫也被擋。
+{ printf '%s\n' "$RULES_LINE"; awk 'BEGIN { for (i = 1; i <= 10000; i++) print "- 這一列是派工單的其他說明,第 " i " 列" }'; } >"$BUDGET_TMP/tmp/dr/long.md"
+dr_hook Agent "先讀 tmp/dr/long.md 再開工"
+expect_pass_silent "DR10. 共用規則一行在最前面、後面還有 20 萬字 → 放行"
 dr_hook Workflow "agent('讀 Tag 的 spec')" script
 expect_block "DR5. Workflow 的 script 沒有共用規則一行 → 擋(不分代理種類)" "派工單沒帶共用規則(BL-782 (4)"
 dr_hook Workflow "// $RULES_LINE

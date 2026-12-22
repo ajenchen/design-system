@@ -367,7 +367,7 @@ async function fixtureCheck(expect) {
           <button id="current" data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">報表</span></button>
           <button id="account" aria-haspopup="menu">帳號與設定</button>
         </div><header><h1>報表</h1></header></div>
-        <div role="menu" tabindex="-1" hidden aria-labelledby="account"><div role="menuitem">設定</div></div>`)
+        <div role="menu" data-state="closed" tabindex="-1" hidden aria-labelledby="account"><div role="menuitem">設定</div></div>`)
       await page.evaluate((broken) => {
         const account = document.getElementById('account')
         const menu = document.querySelector('[role="menu"]')
@@ -378,17 +378,28 @@ async function fixtureCheck(expect) {
             document.querySelector('h1').textContent = '首頁'
           }
           menu.hidden = false
+          menu.dataset.state = 'open'
           menu.focus()
         }
         menu.onkeydown = (e) => {
           if (e.key !== 'Escape') return
           menu.hidden = true
+          menu.dataset.state = 'closed'
           document.getElementById(broken === '還焦' ? 'current' : 'account').focus()
         }
       }, fault)
       const issues = await accountIssues(page, '報表')
       expect(fault ? issues.length === 1 && issues[0].includes(fault) : !issues.length, `帳號選單夾具「${fault || '正常'}」實得 ${JSON.stringify(issues)}`)
     }
+    // 點了沒打開、畫面上只剩收起中的那一份:不得當成打開(BL-443)
+    await page.evaluate(() => {
+      document.getElementById('account').onclick = null
+      const menu = document.querySelector('[role="menu"]')
+      menu.hidden = false
+      document.addEventListener('keydown', () => { menu.hidden = true }) // 收起動畫照樣會跑完 → 等不到的只會是「打開」那一步
+    })
+    const stale = await accountIssues(page, '報表').then((issues) => `讀成打開 ${JSON.stringify(issues)}`, (error) => error.name)
+    expect(stale === 'TimeoutError', `只有收起中的選單時應等不到打開,實得 ${stale}`)
   } finally { await browser.close() }
   return true
 }
@@ -469,7 +480,7 @@ async function accountIssues(page, expected) {
   const original = await trigger.elementHandle({ timeout: 3000 })
   const menu = page.getByRole('menu')
   await trigger.click({ timeout: 3000 })
-  await menu.waitFor({ state: 'visible', timeout: 3000 })
+  await menu.and(page.locator('[data-state="open"]')).waitFor({ state: 'visible', timeout: 3000 })
   const opened = await readStable(page)
   const named = await page.getByRole('menu', { name, exact: true }).count() === 1
   await page.keyboard.press('Escape')

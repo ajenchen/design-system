@@ -13,7 +13,7 @@
 # @implements node_modules/@qijenchen/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」
 # @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」
 # @implements node_modules/@qijenchen/design-system/src/components/Columns/columns.spec.md#禁止事項 「**兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下」
-# @implements node_modules/@qijenchen/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」
+# @implements node_modules/@qijenchen/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(自己定位的元素不算:帶 `absolute` / `fixed`,或帶 `left-*` 這類位移而不是 `relative` —— 例如示意圖裡兩個錯開交疊的小視窗;`Skeleton` 的佔位寬不算)→ 擋」
 
 set -uo pipefail
 QUALITY_HOOK_DIR=$(dirname "$0") || exit 70
@@ -49,7 +49,7 @@ case "$FILE_PATH" in *.js|*.jsx|*.ts|*.tsx|*.cjs|*.cjsx|*.cts|*.ctsx|*.mjs|*.mjs
 quality_path_matches() {
   local path="$1" pattern="$2"
   if [[ "$path" == *$'\n'* ]] || shopt -q nocasematch; then
-    printf '%s' "$path" | grep -Eq "$pattern"
+    grep -Eq "$pattern" <<<"$path"
   else
     [[ "$path" =~ $pattern ]]
   fi
@@ -96,11 +96,18 @@ PROJECT_ROOT=$(governance_project_root 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality project root could not be resolved'
 # BL-733: only the edited file. Full lint already shares the consumer source walk
 # during verify:consumer. The review-only findings stay in that batch report.
+# BL-842: the same run also reports mistakes the text settles alone (a status dot with no words, a GPL notice, Option A/B/C).
+UI_WORDS=''
 case "$FILE_PATH" in
-  *.[jt]sx)
+  *.stories.[jt]sx) UI_WORDS=. ;;
+  *.[jt]sx) UI_WORDS='@qijenchen/design-system|\\|rounded-full|A?GPL-|General Public License' ;;
+  *.[jt]s|*.[cm][jt]s) UI_WORDS='A?GPL-|General Public License' ;;
+esac
+case "$UI_WORDS" in
+  ?*)
     # Only the product CI runner identifies itself as ci-replay. A shell
     # may pass a stale replay flag through to a native write event.
-    if [ "${GOVERNANCE_PROVIDER:-}:${GOVERNANCE_STATIC_REPLAY:-0}" != ci-replay:1 ] && grep -qF -e '@qijenchen/design-system' -e '\' "$FILE_PATH"; then
+    if [ "${GOVERNANCE_PROVIDER:-}:${GOVERNANCE_STATIC_REPLAY:-0}" != ci-replay:1 ] && grep -qE "$UI_WORDS" "$FILE_PATH"; then
       UI_ANALYZER="$(cd "$QUALITY_HOOK_DIR" && pwd -P)/lib/tsx-governance-analysis.mjs"
       UI_REPORT=$(cd "$PROJECT_ROOT" && (GOVERNANCE_CORPUS_ROOT="$CORPUS_ROOT" node -- "$UI_ANALYZER" consumer-ui "$FILE_PATH") < "$FILE_PATH") \
         || governance_hook_integrity_fail 'consumer UI analysis failed'
@@ -307,6 +314,8 @@ print("DUP:" if header_account and footer_user and not multi_mode else "OK:", en
 #       而同一個 className 沒有任何帶前綴的 grid-cols-*(`md:grid-cols-1`、`@lg:grid-cols-2`…)退路。「同一個 className」=
 #       JSX 開標籤的整段屬性;不在標籤裡(cn / cva / 常數)= 包住那個字串的那一對括號裡,沒有括號 = 那個字串本身。
 #   (B) 同一個父元素底下兩個以上的子元素 className 帶沒有前綴的 w-1/2 或 basis-1/2(<Skeleton> 的佔位寬不算)。
+#       自己定位的元素(absolute / fixed,或帶 left-* / right-* / top-* / bottom-* / inset-* 這類位移而不是 relative / sticky)不算:
+#       它不佔並排的位置,換成 <Columns> 會把畫面拆開(2026-12-22,BL-837;錨例 = 產品縮放設定的示意圖,兩個小視窗錯開交疊)。
 #       父子靠開 / 關標籤配對(不跨 .map 回呼推算執行期的筆數:回呼裡只寫一個 w-1/2 元素不判 —— 認不出會有幾筆)。
 # 豁免:那一行或上一行(B 另認父元素那一行與它上一行)寫 `@columns-allow: <至少 8 個字的理由>`。
 # 零誤判界線:DS apps/template/src 實測 0 筆(2026-12-19);錨例 = 下游通知規則卡片(BL-724 evidence[0])兩個 w-1/2 → 擋。
@@ -314,6 +323,11 @@ with os.fdopen(5, encoding="utf-8", errors="replace") as fh:
     original = fh.read()
 half = re.compile(r"(?<![\w:/\[\]!-])!?(?:w|basis)-1/2(?![\w/-])")
 two = re.compile(r"(?<![\w:/\[\]!-])!?grid-cols-(?:2|\[(?:1fr_1fr|repeat\(2,[^\]\s\"\x27`]*\)|minmax\(0,1fr\)_minmax\(0,1fr\))\])(?![\w\[-])")
+placed = re.compile(r"(?<![\w:/\[\]!-])!?(?:absolute|fixed)(?![\w:=-])")
+offset = re.compile(r"(?<![\w:/\[\]!-])!?-?(?:left|right|top|bottom|start|end|inset(?:-[xy])?)-[\d\[(p]")
+in_flow = re.compile(r"(?<![\w:/\[\]!-])!?(?:relative|sticky)(?![\w:=-])")
+def positioned(attrs):
+    return bool(placed.search(attrs) or (offset.search(attrs) and not in_flow.search(attrs)))
 # 先用命中規則本身確認有候選，才建立 JSX 父子關係、回查同區塊與逐行豁免。
 if not half.search(masked) and not two.search(masked):
     sys.exit(0)
@@ -355,7 +369,7 @@ while True:
         pos = end + 1; continue
     node = {"name": name, "line": line_of(m.start()), "start": m.end(), "end": end, "parent": stack[-1] if stack else None}
     tags.append(node)
-    if half.search(attrs) and name.split(".")[-1] != "Skeleton":
+    if half.search(attrs) and name.split(".")[-1] != "Skeleton" and not positioned(attrs):
         key = id(node["parent"]) if node["parent"] else 0
         members.setdefault(key, (node["parent"], []))[1].append(node)
     if not attrs.rstrip().endswith("/"): stack.append(node)

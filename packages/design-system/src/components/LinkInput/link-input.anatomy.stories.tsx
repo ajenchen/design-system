@@ -227,9 +227,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex flex-wrap gap-6 items-start">
+      <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-0 max-w-full">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-0 max-w-full">
           {/* Live preview */}
           <div className="px-4 sm:px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <div className="w-64 max-w-full">
@@ -260,7 +260,7 @@ const InspectorInner = () => {
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -294,7 +294,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] max-w-full shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">選取的規格</SpecLabel>
+            <SpecLabel tone="foreground" strong>選取的規格</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -389,7 +389,7 @@ export const ColorMatrix = {
                     <Td>
                       <SpecLabel className="inline-flex items-center gap-1">
                         <Swatch value={c.value} size="sm" />
-                        <span className="font-mono text-fg-secondary">{c.value}</span>
+                        <SpecLabel mono>{c.value}</SpecLabel>
                       </SpecLabel>
                     </Td>
                     <Td>
@@ -397,12 +397,12 @@ export const ColorMatrix = {
                         <div className="flex flex-col gap-0.5">
                           <SpecLabel className="inline-flex items-center gap-1">
                             <Swatch value={c.pencil} size="sm" />
-                            <span className="font-mono text-fg-secondary">{c.pencil}</span>
+                            <SpecLabel mono>{c.pencil}</SpecLabel>
                             <span>預設</span>
                           </SpecLabel>
                           <SpecLabel className="inline-flex items-center gap-1">
                             <Swatch value={c.pencilHover} size="sm" />
-                            <span className="font-mono text-fg-secondary">{c.pencilHover}</span>
+                            <SpecLabel mono>{c.pencilHover}</SpecLabel>
                             <span>移入</span>
                           </SpecLabel>
                         </div>
@@ -444,7 +444,7 @@ export const ColorMatrix = {
                     <Td>
                       <SpecLabel className="inline-flex items-center gap-1">
                         <Swatch value={c.value} size="sm" />
-                        <span className="font-mono text-fg-secondary">{c.value}</span>
+                        <SpecLabel mono>{c.value}</SpecLabel>
                       </SpecLabel>
                     </Td>
                     <Td>
@@ -552,7 +552,7 @@ export const SizeMatrix = {
         <div className="flex flex-col gap-3">
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-4">
-              <SpecLabel className="w-8 shrink-0 font-mono">{sz}</SpecLabel>
+              <SpecLabel mono className="w-8 shrink-0">{sz}</SpecLabel>
               <LiveLinkInput mode="edit" size={sz} value="https://github.com" className="max-w-xs" />
             </div>
           ))}
@@ -563,7 +563,7 @@ export const SizeMatrix = {
         <div className="flex flex-col gap-3">
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-4">
-              <SpecLabel className="w-8 shrink-0 font-mono">{sz}</SpecLabel>
+              <SpecLabel mono className="w-8 shrink-0">{sz}</SpecLabel>
               <LiveLinkInput mode="edit" size={sz} value="" className="max-w-xs" />
             </div>
           ))}
@@ -574,7 +574,7 @@ export const SizeMatrix = {
         <div className="flex flex-col gap-3">
           {(['readonly', 'disabled'] as const).map((m) => (
             <div key={m} className="flex items-center gap-4">
-              <SpecLabel className="w-16 shrink-0 font-mono">{m}</SpecLabel>
+              <SpecLabel mono className="w-16 shrink-0">{m}</SpecLabel>
               <LinkInput mode={m} value="https://github.com" className="max-w-xs" />
             </div>
           ))}

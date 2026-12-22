@@ -155,7 +155,7 @@ governance_prepare_enforcement_state_dir() {
 governance_runtime_file_path() {
   local _name="${1:-}" _state_dir="${2:-}" _candidate
   case "$_name" in ""|.|..) return 1 ;; esac
-  printf '%s' "$_name" | grep -qE '^[A-Za-z0-9.][A-Za-z0-9._-]*$' || return 1
+  grep -qE '^[A-Za-z0-9.][A-Za-z0-9._-]*$' <<<"$_name" || return 1
   [ -n "$_state_dir" ] || _state_dir="$(governance_runtime_state_dir 2>/dev/null)" || return 1
   _candidate="$(_governance_safe_runtime_path "$_state_dir" "$_state_dir/$_name" 2>/dev/null)" || return 1
   # Reject pre-existing aliases, devices, FIFOs, sockets, and hard-linked files.
