@@ -1418,7 +1418,7 @@ const FONT_CONTROLS = [
   ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer, 2],
   ['v', 'plain-fg', '那一層的顏色改成名字的顏色(R2 / BL-787 修前)', (b) => b.hasLayer && !b.disabled && b.muted !== b.labelColor, 2],
   ['vc', 'force-inherit-color', '裡面一律強制繼承顏色(自帶顏色被蓋掉)', (b) => b.hasLayer && !b.disabled && b.muted !== b.ownColorRef, 2],
-  ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && b.parts > 1 && b.directText && b.muted !== b.labelColor, F_MIN.combo],
+  ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && !b.disabled && b.parts > 1 && b.directText && b.muted !== b.labelColor, F_MIN.combo],
 ]
 // 每個範例只開一次。所有字級反例在同一個靜止影格同步量完，逐例還原並重測。
 // 量測失敗、樣本消失或還原後讀數變動，都不能拿後面的結果當通過。
@@ -1458,10 +1458,11 @@ function measureLineEndFont({ controls, scope }) {
       }
       for (const layer of layers) {
         const parts = [...layer.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())).length
-        // (x) 打回修前:合成的行尾整段當成元素(字串那一段不弱化,顏色跟著名字)
-        if (sabotage === 'merge-fragment' && parts > 1) layer.style.setProperty('color', getComputedStyle(content).color, 'important')
-        if (sabotage === 'no-layer-font') layer.style.setProperty('font-size', 'inherit', 'important')
         const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+        // (x) 打回修前:合成的行尾整段當成元素(字串那一段不弱化,顏色跟著名字)。只動直接裝字的合成行尾 —— 修前弄丟弱化色的就是那段字串;
+        // 裝的全是元素的合成行尾(ItemContent 傳時間 + Badge)修前修後一樣,動它會紅在另一條(沒寫顏色的元素;BL-787 起才判),那條由 (v) 證明
+        if (sabotage === 'merge-fragment' && parts > 1 && directText) layer.style.setProperty('color', getComputedStyle(content).color, 'important')
+        if (sabotage === 'no-layer-font') layer.style.setProperty('font-size', 'inherit', 'important')
         if (sabotage === 'plain-fg') layer.style.setProperty('color', getComputedStyle(content).color, 'important')
         const labelFs = fs(content)
         const mode = content.dataset.itemText
