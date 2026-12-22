@@ -7,7 +7,8 @@
  * 回傳的路(不需要 DS 拿憑證讀產品 repo;用 DS 的 GitHub 憑證讀產品 repo PR 那條路 2026-12-19 實測被代理分類器擋下,不走):
  *   產品在 CI 或本機跑 `npm run governance:check -- --json > governance-check-receipt.json`(範本 docs/04-ds-upgrade.md
  *   「Report the checks back to the design system」),隨升級 PR 的回報或下游回報附上原檔;DS 收件分流(consumer-feedback-triage Step 8)
- *   把它包一層來源(RECEIPT_KIND)存成 RECEIPTS_DIR/<產品>/<DS 版號>.json,分流紀錄有 escapedDrift 的另存 RECEIPTS_DIR/<產品>/triage-<日期>.json。
+ *   用 --pack 只留數字、包一層來源(RECEIPT_KIND)存成 RECEIPTS_DIR/<產品>/<DS 版號>.json(這個 repo 是公開的;原檔有產品的路徑、
+ *   原始碼、理由原文,不進來),分流紀錄有 escapedDrift 的另存 RECEIPTS_DIR/<產品>/triage-<日期>.json。
  * 三種讀數各自的來源(都由收據原文現算,不手抄):
  *   擋了幾次 = report.evidence.contentDebt.blockedByCheck(這次重播每支檢查擋到幾格幾行,登記過的欠債也算 —— 登記 ≠ 合規);
  *              重播被跳過(evidence.staticReplay.skippedForPreexistingBlocker)或收據的 DS 版還沒有這一欄 → null + 理由(沒量到,不是 0)。
@@ -21,10 +22,11 @@
  *   沒附的收據 release:status 印「產品自己的執行紀錄:沒收到」(scripts/tools/release-orchestrator.mjs formatProductCandidateLines)。
  *
  * CLI:node scripts/lib/consumer-exemptions.mjs [--json] [--dir=<收據資料夾>] [--receipt=<檔>]… [--triage=<檔>]…
+ *   收件:… --pack=<產品附的原檔> --product=<產品> --via=<哪一份回報> --received=<YYYY-MM-DD> [--candidate=<候選 commit>] [--dir=…]
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RESULT_MARKER } from './registry-install-runner.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS, ROUNDS } from './registry-install-verification.mjs'
@@ -41,7 +43,44 @@ const countOf = (value) => Number.isInteger(value) && value >= 0
 /** governance:check 自己那道(規則 GOV-UNDEFINED-UTILITY-001)在 blockedByCheck 的鍵:「事件:hook」= UNDEFINED_UTILITY_DEBT_EVENT:UNDEFINED_UTILITY_DEBT_HOOK。 */
 export const UNDEFINED_UTILITY_CHECK = 'governance:check:undefined-tailwind-utility'
 
-/** 收據(外層來源 + 產品 governance:check --json 原文)形狀不對的地方;空陣列 = 可讀。 */
+const pick = (value, keys) => (isObject(value) ? Object.fromEntries(keys.filter((key) => value[key] !== undefined).map((key) => [key, value[key]])) : value)
+/**
+ * 收件時只留帳要用的數字與檢查名(純函式):逐欄白名單,產品的檔名、原始碼、豁免理由、登記人都不留;originalSha256 對得回原檔。
+ * 白名單以外的欄位一律丟掉(不是逐一刪已知的敏感欄),產品的報告日後加新欄也不會漏進來。
+ */
+export function packReceipt(text, { product, receivedVia, receivedAt, candidateCommit } = {}) {
+  const parsed = JSON.parse(text)
+  const report = isObject(parsed?.output) ? parsed.output : parsed
+  const evidence = isObject(report?.evidence) ? report.evidence : {}
+  const blocked = evidence.contentDebt?.blockedByCheck
+  return {
+    schemaVersion: 1,
+    kind: RECEIPT_KIND,
+    product,
+    dsVersion: evidence.release?.designSystem,
+    ...(candidateCommit ? { candidateCommit } : {}),
+    receivedVia,
+    receivedAt,
+    originalSha256: createHash('sha256').update(text).digest('hex'),
+    report: {
+      ...pick(report, ['schemaVersion', 'ok']),
+      evidence: {
+        release: pick(evidence.release, ['designSystem', 'storybookConfig']),
+        staticReplay: pick(evidence.staticReplay, ['hookExecutions', 'skippedForPreexistingBlocker', 'hooks']),
+        exemptions: pick(evidence.exemptions, ['total', 'files', 'byMarker']),
+        contentDebt: {
+          ...pick(evidence.contentDebt ?? {}, ['recordedFindings', 'unrecordedViolations', 'staleEntries']),
+          ...(blocked === undefined ? {} : { blockedByCheck: isObject(blocked) ? Object.fromEntries(Object.entries(blocked).map(([name, row]) => [name, pick(row, ['cells', 'lines'])])) : blocked }),
+        },
+        ...(isObject(evidence.undefinedUtilities) ? { undefinedUtilities: pick(evidence.undefinedUtilities, ['files', 'findings', 'alreadyRecorded', 'unavailable']) } : {}),
+      },
+      diagnostics: Array.isArray(report?.diagnostics) ? report.diagnostics.map((item) => pick(item, ['ruleId', 'severity'])) : report?.diagnostics,
+      ...(isObject(report?.timing) ? { timing: { ...pick(report.timing, ['schemaVersion', 'totalMs']), replay: { ...pick(report.timing.replay ?? {}, ['wallMs', 'concurrency']), hooks: report.timing.replay?.hooks?.map?.((item) => pick(item, ['hook', 'executions', 'totalMs', 'maxMs'])) } } } : {}),
+    },
+  }
+}
+
+/** 收據(外層來源 + 產品 governance:check --json 的數字)形狀不對的地方;空陣列 = 可讀。 */
 export function receiptProblems(envelope) {
   const problems = []
   if (!isObject(envelope)) return ['收據不是 JSON 物件']
@@ -57,6 +96,11 @@ export function receiptProblems(envelope) {
     problems.push('report 不是 governance:check --json 的形狀(schemaVersion / ok / evidence / diagnostics)')
     return problems
   }
+  // 公開 repo 只收數字:產品的原文(路徑、原始碼、理由、登記人)沒拿掉 = 整份不收
+  const raw = [['report.evidence.exemptions.entries', report.evidence.exemptions?.entries], ['report.evidence.contentDebt.registrations', report.evidence.contentDebt?.registrations], ['report.diagnostics', report.diagnostics.filter((item) => Object.keys(item ?? {}).some((key) => !['ruleId', 'severity'].includes(key)))]]
+    .filter(([, value]) => Array.isArray(value) && value.length).map(([field]) => field)
+  if (raw.length) problems.push(`${raw.join('、')} 還有產品的原文,這個 repo 是公開的;用 --pack 重存`)
+  if (envelope.candidateCommit !== undefined && !/^[0-9a-f]{40}$/.test(envelope.candidateCommit)) problems.push('candidateCommit 要是 40 碼 commit')
   // 每一欄各自指名(JSON.stringify(undefined) = undefined,印成「沒有這一欄」)
   const needCount = (value, field) => { if (!countOf(value)) problems.push(`${field} 要是非負整數,實得 ${value === undefined ? '沒有這一欄' : JSON.stringify(value)}`) }
   const ranVersion = report.evidence.release?.designSystem
@@ -173,6 +217,7 @@ export function summarizeReceipt(envelope, owners) {
   return {
     product: envelope.product,
     dsVersion: envelope.dsVersion,
+    ...(envelope.candidateCommit ? { candidateCommit: envelope.candidateCommit } : {}),
     receivedVia: envelope.receivedVia,
     receivedAt: envelope.receivedAt,
     ok: report.ok,
@@ -270,7 +315,7 @@ export function formatLedger(ledger, timeout) {
     lines.push(`出貨檢查在產品端的帳:${NOT_RECEIVED}產品回傳的 governance:check 收據(${RECEIPTS_DIR}/<產品>/<DS 版號>.json)—— 擋了幾次、誤擋幾次都量不到`)
   } else {
     for (const summary of ledger.receipts) {
-      lines.push(`收據:${summary.product} @ ${summary.dsVersion}(${summary.receivedAt},${summary.receivedVia});豁免 ${summary.exemptionsTotal} 處${summary.blockedWhy ? `;${summary.blockedWhy}` : ''}`)
+      lines.push(`收據:${summary.product} @ ${summary.dsVersion}${summary.candidateCommit ? ` 候選 ${summary.candidateCommit.slice(0, 9)}(不是正式版)` : ''}(${summary.receivedAt},${summary.receivedVia});豁免 ${summary.exemptionsTotal} 處${summary.blockedWhy ? `;${summary.blockedWhy}` : ''}`)
       const unmapped = Object.entries(summary.unmappedExemptions)
       if (unmapped.length) lines.push(`  對不到出貨檢查的標記(產品自己的檢查,或沒有任何檢查認它):${unmapped.map(([marker, count]) => `${marker} ×${count}`).join('、')}`)
     }
@@ -409,7 +454,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = process.argv.slice(2)
   const values = (name) => args.filter((arg) => arg.startsWith(`--${name}=`)).map((arg) => arg.slice(name.length + 3))
   const root = process.cwd()
-  const read = readConsumerReturns({ root, dir: values('dir')[0] || RECEIPTS_DIR, receiptFiles: values('receipt'), triageFiles: values('triage') })
+  const dir = values('dir')[0] || RECEIPTS_DIR
+  if (values('pack')[0]) {
+    const packed = packReceipt(readFileSync(resolve(root, values('pack')[0]), 'utf8'), { product: values('product')[0], receivedVia: values('via')[0], receivedAt: values('received')[0], candidateCommit: values('candidate')[0] })
+    const problems = receiptProblems(packed)
+    if (!/^[A-Za-z0-9._-]+$/.test(packed.product ?? '') || !/^[A-Za-z0-9.-]+$/.test(packed.dsVersion ?? '')) problems.push('product 與 DS 版號會當成資料夾與檔名,只收英數、點、底線、連字號')
+    if (problems.length) { for (const problem of problems) console.error(`❌ ${problem}`); process.exit(1) }
+    const target = resolve(root, dir, packed.product, `${packed.dsVersion}.json`)
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, `${JSON.stringify(packed, null, 2)}\n`)
+    console.log(`✓ 收據存進 ${dir}/${packed.product}/${packed.dsVersion}.json(只留數字)`)
+  }
+  const read = readConsumerReturns({ root, dir, receiptFiles: values('receipt'), triageFiles: values('triage') })
   const ledger = defenseLedger({ receipts: read.receipts, triage: read.triage, owners: markerOwners(join(root, FORK_DIR)) })
   const auditPath = join(root, TEMPLATE_AUDIT)
   const limit = existsSync(auditPath) ? templateJobTimeoutMinutes(readFileSync(auditPath, 'utf8')) : null

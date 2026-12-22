@@ -22,6 +22,7 @@ import {
   formatConsumerLedgerLines,
   formatLedger,
   markerOwners,
+  packReceipt,
   parseCandidateRecord,
   readConsumerLedger,
   readConsumerReturns,
@@ -181,6 +182,29 @@ test('收據形狀:缺來源 / 不是 governance:check 原文 → 指名;資料�
   assert.equal(read.triage.length, 1)
   assert.equal(read.problems.length, 1)
   assert.match(read.problems[0], /0\.1\.0-beta\.167\.json:receivedAt/)
+})
+
+test('收件只留數字(兩面):--pack 之後產品的路徑、原始碼、理由、登記人都不在,帳的數字一樣;沒拿掉原文的整份不收', () => {
+  const secret = '北區名單.tsx'
+  const original = { ...report(), extra: secret, diagnostics: [{ ruleId: 'GOV-CONTENT-001', severity: 'BLOCKER', message: secret, evidence: secret }] }
+  original.evidence.exemptions.entries = [{ file: secret, line: 3, marker: 'layout-space-magic-ok', reason: secret }]
+  original.evidence.contentDebt.registrations = [{ by: secret, reason: secret }]
+  original.evidence.git = { head: secret }
+  const meta = { product: 'acme-notes', receivedVia: '升級回報', receivedAt: '2026-12-22', candidateCommit: 'a'.repeat(40) }
+  const packed = packReceipt(JSON.stringify(original), meta)
+  assert.deepEqual(receiptProblems(packed), [])
+  assert.ok(!JSON.stringify(packed).includes(secret))
+  assert.deepEqual(packed.report.diagnostics, [{ ruleId: 'GOV-CONTENT-001', severity: 'BLOCKER' }])
+  // 產品把報告包在 output 底下也認
+  assert.deepEqual(packReceipt(JSON.stringify({ exitCode: 1, output: original }), meta).report, packed.report)
+  const owners = markerOwners(fakeFork())
+  const [a, b] = [packed, envelope({ product: 'acme-notes' })].map((receipt) => defenseLedger({ receipts: [receipt], owners }))
+  assert.deepEqual(a.checks, b.checks)
+  assert.match(formatLedger(a).join('\n'), /候選 aaaaaaaaa\(不是正式版\)/)
+  assert.doesNotMatch(formatLedger(b).join('\n'), /候選/)
+  const problems = receiptProblems({ ...packed, report: original }).join('\n')
+  for (const field of ['exemptions.entries', 'contentDebt.registrations', 'report.diagnostics']) assert.ok(problems.includes(field), field)
+  assert.ok(receiptProblems({ ...packed, candidateCommit: 'abc' }).some((p) => p.includes('candidateCommit')))
 })
 
 // 收據 → 覆蓋表「抓到真問題 / 漏擋」兩欄(BL-711;scripts/lib/consumer-uiux-coverage.mjs)。假產品 acme-notes,只寫在暫存資料夾。
