@@ -115,6 +115,15 @@ rm -rf "$ADDON/utils"
 run_hook "$PREVIEW" "import { drift } from './utils/token-drift-detector';" "Edit" "new_string"
 expect_block "P3. Edit tool via new_string, missing subdir → BLOCK" "$NEEDLE"
 
+# P4. 擋下訊息的修法第 1 步要印得出指令(反引號不可被 shell 當成指令執行)
+run_hook "$PREVIEW" "import { y } from './nowhere/thing';"
+expect_block "P4. 修法第 1 步印得出 cp -r 指令" "cp -r <source>/<dir> $ADDON/<dir>"
+if grep -q 'syntax error' <<<"$STDERR_TEXT"; then
+  echo "  FAIL  P4b. 擋下訊息夾帶 shell 錯誤"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - P4b"
+else
+  echo "  PASS  P4b. 擋下訊息沒有 shell 錯誤"; PASS=$((PASS+1))
+fi
+
 # ─────────────────────────────────────────────────────────────────────
 # NEGATIVE cases — SHOULD stay silent (exit 0)
 # ─────────────────────────────────────────────────────────────────────

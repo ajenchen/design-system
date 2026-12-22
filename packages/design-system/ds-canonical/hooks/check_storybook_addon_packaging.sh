@@ -84,7 +84,7 @@ $(printf '%b' "$MISSING")
     才抓到 ds-devmode 搬家漏帶 utils/ 6 files(燒 6 prior iterations debug)。
 
   修方向:
-    1. Copy 缺漏 dir 過來:`cp -r <source>/<dir> $ADDON_DIR/<dir>`
+    1. Copy 缺漏 dir 過來:\`cp -r <source>/<dir> $ADDON_DIR/<dir>\`
     2. 跑 npm run build-storybook local 過再 commit
     3. 或:改 import 路徑 to existing location
 
