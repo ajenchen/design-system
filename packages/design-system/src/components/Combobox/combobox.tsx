@@ -18,6 +18,8 @@ import { OverflowTagList, TAG_ROW_CONTAINER_CLASS, TAG_ROW_GAP_PX } from '@/desi
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, removalValueKey, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { applyListboxRelation, type CommandActiveOption } from '@/design-system/components/Command/command'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -562,7 +564,15 @@ function CustomCombobox({
   const overflowCardId = React.useId()
   // a11y:searchIn='trigger' 搜尋框的 aria-activedescendant = 反白列 id(Command 根讀、SelectMenu 轉交,直接寫進 inputRef;
   // 機制詳 select-menu-keyboard.ts useActiveDescendant;必在 early return 前呼叫 — React #310 hook 順序)。
-  const onActiveOptionChange = useActiveDescendant(inputRef)
+  const onInputActiveOptionChange = useActiveDescendant(inputRef)
+  // `searchIn='trigger'` 但沒開搜尋:沒有搜尋框,焦點留在欄位本身 → 同一份關係寫在欄位上(combobox.spec.md「A11y 預設」)。
+  // 清單收起時 aria-controls 還給浮層 id:那是 JSX 寫的固定值,拿掉之後 React 不會補回來。
+  const fieldRef = React.useRef<HTMLDivElement>(null)
+  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, __triggerRef)
+  const onFieldActiveOptionChange = React.useCallback((active: CommandActiveOption | undefined) => {
+    applyListboxRelation(fieldRef.current, active)
+    if (!active) fieldRef.current?.setAttribute('aria-controls', listboxId)
+  }, [listboxId])
   // Backspace 刪掉最後一個值時的讀屏播報(SelectMenu/select-menu-removal-status.tsx;必在 early return 前)。
   // 值又變了 / 焦點離開欄位就退場(同檔 (a)(b);下方 onBlur 呼叫 clearRemoval)
   const { said: removalSaid, announce: announceRemoval, clear: clearRemoval } = useRemovalAnnouncement(removalValueKey(value))
@@ -667,7 +677,7 @@ function CustomCombobox({
       // 表單接線(見 ComboboxProps 檔頭):consumer 的 data-* 與 name 先 spread,元件自己的屬性 / handler 在後(handler 內先呼叫 consumer 的)
       // 轉型:div 的型別沒有 name,而 form-validation.spec.md 規則 8 以 DOM name 定位可聚焦的觸發欄位(68d7860d 加,2026-10-14 複查)
       {...(({ ...dataAttrs, name }) as unknown as React.HTMLAttributes<HTMLDivElement>)}
-      ref={__triggerRef}
+      ref={setFieldRef}
       id={idProp ?? fieldCtx?.id}
       role="combobox" aria-expanded={open} aria-controls={listboxId} tabIndex={0}
       // 2026-09-25 待辦總帳 B11「多選下拉(有全選)行為不變、只改宣告」:宣告的彈出型別 = 焦點實際去哪。
@@ -937,8 +947,8 @@ function CustomCombobox({
       value={value}
       // 欄位內搜尋 × 多選「每挑一項就清空關鍵字」由 SelectMenu 做(經下方 onSearchChange = setSearch;select-menu-keyboard.ts useTriggerSearch)
       onValueChange={onChange as (value: string | string[]) => void}
-      // 只有搜尋框在欄位內時才需要(浮層內搜尋框由 Command 自己寫好);不需要就不接
-      onActiveOptionChange={inlineSearch ? onActiveOptionChange : undefined}
+      // 焦點留在欄位時才需要(搜尋框,沒開搜尋 = 欄位本身);焦點進浮層的由 Command 自己寫好
+      onActiveOptionChange={searchIn !== 'trigger' ? undefined : searchable ? onInputActiveOptionChange : onFieldActiveOptionChange}
       multiple
       creatable={creatable}
       onCreate={onCreate}

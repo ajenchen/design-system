@@ -15,6 +15,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 import { RowAvatarScope, RowSizeProvider, useRowSize, type RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -37,14 +38,6 @@ type RowElement = React.ReactElement<{
   disabledReason?: string
 }>
 type Part = { rows: RowElement[] } | { other: React.ReactNode }
-
-/** Fragment 攤平(`<>{rows}</>`、`cond && <>…</>`),其餘照 React.Children 的順序與 key。 */
-function flatten(children: React.ReactNode): React.ReactNode[] {
-  return React.Children.toArray(children).flatMap((child) =>
-    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
-      ? flatten(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
-      : [child])
-}
 
 /** Radix Menu 拿來比對的字(dist/index.mjs MenuItemImpl:`textValue`,沒給就讀 DOM 的字);自訂元件讀不到 → 空字串 */
 const textOf = (row: RowElement) => row.props.textValue ?? (typeof row.props.children === 'string' ? row.props.children : '')
@@ -77,7 +70,7 @@ const isSkipped = (row: RowElement) => Boolean(row.props.disabled && !row.props.
 function MenuRows({ children }: { children: React.ReactNode }) {
   const parts: Part[] = []
   let total = 0
-  for (const child of flatten(children)) {
+  for (const child of flattenChildren(children)) {
     const name = React.isValidElement(child) ? nameOf(child.type) : ''
     if (React.isValidElement(child) && isContainer(child.type)) {
       const group = child as RowElement

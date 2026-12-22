@@ -1,0 +1,86 @@
+import type { Meta } from '@storybook/react-vite'
+import { userEvent, waitFor, within } from 'storybook/test'
+import { createUiFlow, defineUiFlow } from '@qijenchen/storybook-config/ui-flow'
+import { OrderFlow } from './order-flow'
+
+const button = (name: string) => ({ role: 'button', name })
+const list = { role: 'list', name: '訂單清單' }
+const see = (doc: Document, role: string, name: string) => within(doc.body).findByRole(role, { name })
+const press = async (doc: Document, name: string) => userEvent.click(await see(doc, 'button', name))
+
+const flow = defineUiFlow({
+  title: '管理訂單',
+  start: 'list',
+  nodes: {
+    list: { title: '訂單清單', detail: '查看處理中的訂單', run: (doc) => see(doc, 'heading', '訂單') },
+    form: {
+      title: '新增訂單',
+      detail: '輸入訂單名稱',
+      from: 'list',
+      action: '新增訂單',
+      trigger: button('新增訂單'),
+      run: async (doc) => {
+        await press(doc, '新增訂單')
+        const input = await see(doc, 'textbox', '訂單名稱')
+        await waitFor(() => {
+          if (doc.activeElement !== input) input.focus()
+          if (doc.activeElement !== input) throw Error('等待焦點')
+        })
+        return see(doc, 'dialog', '新增訂單')
+      },
+      links: [{ to: 'list', action: '取消', trigger: button('取消') }],
+    },
+    saved: {
+      title: '儲存完成',
+      detail: '通知說明結果',
+      from: 'form',
+      action: '儲存',
+      trigger: button('儲存'),
+      keepToast: true,
+      journey: { id: 'add', title: '新增訂單', goal: '建立一筆訂單' },
+      run: async (doc) => {
+        await userEvent.type(await see(doc, 'textbox', '訂單名稱'), 'A-1026')
+        await press(doc, '儲存')
+        const [message] = await within(doc.body).findAllByText('已儲存訂單')
+        return message
+      },
+    },
+    first: {
+      title: '封存第一筆',
+      detail: '確認要封存的訂單',
+      from: 'list',
+      action: '封存第一筆',
+      trigger: { ...button('封存 A-1024'), scope: list, hoverText: 'A-1024' },
+      journey: { id: 'first', title: '封存第一筆', goal: '移出處理中的清單', branchOf: 'add' },
+      run: async (doc) => {
+        await press(doc, '封存 A-1024')
+        return see(doc, 'dialog', '封存 A-1024')
+      },
+    },
+    second: {
+      title: '封存第二筆',
+      detail: '確認要封存的訂單',
+      from: 'list',
+      action: '封存第二筆',
+      trigger: { ...button('封存 A-1025'), scope: list, hoverText: 'A-1025' },
+      journey: { id: 'second', title: '封存第二筆', goal: '移出處理中的清單', branchOf: 'add' },
+      run: async (doc) => {
+        await press(doc, '封存 A-1025')
+        return see(doc, 'dialog', '封存 A-1025')
+      },
+    },
+  },
+})
+const story = createUiFlow({ ...flow, prototype: OrderFlow })
+
+export default {
+  title: 'Design System/Internal/UiFlow/展示',
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta
+
+export const ManageOrders = {
+  ...story,
+  name: '管理訂單',
+  tags: ['ui-flow', 'test-only'],
+  play: story.play,
+}

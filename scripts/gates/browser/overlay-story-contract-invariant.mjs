@@ -73,6 +73,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 /** 量哪一棵原始碼(預設本 repo;`--root=<修改前的整棵樹>` = 靜態的天然對照組) */
@@ -224,7 +225,7 @@ function runStatic(files, { quiet = false } = {}) {
           themeBoundaries++
           const tagText = src.slice(opening.getStart(), opening.getEnd())
           const near = `${lines[line - 2] ?? ''}\n${tagText}`
-          if (!classNameHasTextColor(attrs.get('className')) && !THEME_OK.test(near)) {
+          if (!classNameHasTextColor(attrs.get('className')) && !THEME_OK.test(realMarkers(near))) {
             add('S1', `${where} <${tag} data-theme=…> 沒有宣告字色(text-foreground 等)—— color 從外面繼承的是已解析的值,換了主題的子樹文字仍是外層主題的顏色;沒有文字的元素在上一行寫 @theme-boundary-ok: 理由`)
           }
         }

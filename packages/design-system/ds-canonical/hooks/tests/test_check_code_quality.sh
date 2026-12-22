@@ -116,6 +116,12 @@ mv "$FILE.next" "$FILE"
 run_payload "$(edit_payload 'export const v1 = 1' "$(printf 'export const v1 = 1\nexport const w = 2')")"
 expect_block 'header file-size exemption without a rationale does not exempt' 'file-size P0'
 
+# 標記寫在字串裡(BL-289)→ 不算豁免,照擋
+{ echo 'export const HOWTO = "檔頭寫 code-quality-allow: file-size 理由 就放行"'; tail -n +2 "$FILE"; } > "$FILE.next"
+mv "$FILE.next" "$FILE"
+run_payload "$(edit_payload 'export const v1 = 1' "$(printf 'export const v1 = 1\nexport const w = 2')")"
+expect_block 'file-size exemption text inside a string does not exempt' 'file-size P0'
+
 # ── file-size 走正式入口的形狀(WP-15a 審查必修 2)──
 # Edit:content 就是那一筆的 new_string → 照逐筆算;MultiEdit(content 是接起來的、old_string 只有第一筆)與純刪除
 # → 改比寫完的行數與 git HEAD 版本,訊息照實寫是哪一種比法。

@@ -109,13 +109,26 @@ export function isFilterTreeActive(tree: FilterTree): boolean {
   return tree.children.some((g) => g.children.some((c) => isConditionComplete(c)))
 }
 
+/**
+ * 空值(格的值與條件的值同一個判法):null / undefined / 空字串 / 空陣列。
+ * 多選與多人清空後的值是 `[]`,跟從沒填過一樣是空(filter-operators.spec.md 第 8 節;排序同一條,data-table.spec.md「七、Column Type」空值句)。
+ */
+function isEmptyValue(value: unknown): boolean {
+  return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
+}
+
+/** 數字格的值;空白格 = NaN(跟任何數字比都不成立,同日期欄 `toDateMs`)。直接 `Number(null)` / `Number('')` 會得到 0,空白格就被當成 0 */
+function toCellNumber(value: unknown): number {
+  return isEmptyValue(value) || (typeof value === 'string' && value.trim() === '') ? NaN : Number(value)
+}
+
 /** Condition 是否「已填齊」可參與 filter 求值 */
 function isConditionComplete(c: FilterCondition): boolean {
   if (!c.field || !c.op) return false
   const spec = getOperatorSpecLoose(c.op)
   if (!spec) return false
   if (spec.valueShape === 'none') return true
-  return c.value !== '' && c.value !== null && c.value !== undefined
+  return !isEmptyValue(c.value)
 }
 
 /** loose lookup — 我們不知 columnType,試所有 type。
@@ -325,15 +338,14 @@ function localDayKey(d: Date): number {
 function matchOperator(op: string, cellValue: unknown, filterValue: unknown, datePrecision?: 'day' | 'ms', prepared?: PreparedCondition, weekStartsOn?: WeekStartsOn): boolean {
   // 不需 value 的 op
   switch (op) {
-    case 'is_set':     return cellValue !== null && cellValue !== undefined && cellValue !== ''
-    case 'is_not_set': return cellValue === null || cellValue === undefined || cellValue === ''
+    case 'is_set':     return !isEmptyValue(cellValue)
+    case 'is_not_set': return isEmptyValue(cellValue)
     case 'is_true':    return cellValue === true
     case 'is_false':   return cellValue === false
   }
 
   // 需 value 但 value 空 → 視為 incomplete,pass-through
-  if (filterValue === null || filterValue === undefined || filterValue === '') return true
-  if (Array.isArray(filterValue) && filterValue.length === 0) return true
+  if (isEmptyValue(filterValue)) return true
 
   // Person-aware specialization(person_single / person_multi)— 物件透過 name 比對。
   // 偵測:cellValue 或 filterValue 任一是 Person object(或包 Person 的陣列)→ 走 personId path。
@@ -396,12 +408,12 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     case 'starts_with':      return String(cellValue ?? '').toLowerCase().startsWith(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
     case 'ends_with':        return String(cellValue ?? '').toLowerCase().endsWith(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
 
-    case 'equals':     return Number(cellValue) === Number(filterValue)
-    case 'not_equals': return Number(cellValue) !== Number(filterValue)
-    case 'gt':         return Number(cellValue) > Number(filterValue)
-    case 'gte':        return Number(cellValue) >= Number(filterValue)
-    case 'lt':         return Number(cellValue) < Number(filterValue)
-    case 'lte':        return Number(cellValue) <= Number(filterValue)
+    case 'equals':     return toCellNumber(cellValue) === Number(filterValue)
+    case 'not_equals': return toCellNumber(cellValue) !== Number(filterValue)
+    case 'gt':         return toCellNumber(cellValue) > Number(filterValue)
+    case 'gte':        return toCellNumber(cellValue) >= Number(filterValue)
+    case 'lt':         return toCellNumber(cellValue) < Number(filterValue)
+    case 'lte':        return toCellNumber(cellValue) <= Number(filterValue)
 
     case 'is_before':       return toDateMs(cellValue, datePrecision) < (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))
     case 'is_after':        return toDateMs(cellValue, datePrecision) > (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))

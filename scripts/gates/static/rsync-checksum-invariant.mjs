@@ -31,6 +31,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -84,8 +85,7 @@ for (const file of targets) {
     // Node 寫法的旗標可能在下一行,合併往後看兩行一起判
     const window = [line, lines[i + 1] || '', lines[i + 2] || ''].filter((l) => !isComment(l)).join(' ')
     if (!HAS_ARCHIVE.test(window)) continue
-    const context = [lines[i - 1] || '', line].join(' ')
-    if (ALLOW.test(context)) { allowed.push(`${relative(ROOT, file)}:${i + 1}`); continue }
+    if (ALLOW.test(realMarkers(`${lines[i - 1] || ''}\n${line}`))) { allowed.push(`${relative(ROOT, file)}:${i + 1}`); continue }
     if (!HAS_CHECKSUM.test(window)) violations.push({ file: file === SYNTHETIC ? SYNTHETIC : relative(ROOT, file), line: i + 1, text: line.trim().slice(0, 120) })
   }
 }

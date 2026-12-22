@@ -80,7 +80,7 @@ fi
 # ── Check 2: tsx file size ──────────────────────────────────────────────────
 if grep -qE '\.tsx$' <<<"$FILE_PATH"; then
   LINES=$(wc -l < "$FILE_PATH" | tr -d ' ') || integrity 'line counter failed'
-  EXEMPT=$(head -20 "$FILE_PATH" | grep -cE 'code-quality-allow:[[:space:]]*file-size[[:space:]]*[^[:space:]]' || true)
+  EXEMPT=$(grep -cE '@code-quality-allow:[[:space:]]*file-size[[:space:]]*[^[:space:]]' <<<"$(governance_marker_view "$(head -20 "$FILE_PATH")" code-quality-allow)" || true)
   if [ "$LINES" -gt 800 ] && [ "${EXEMPT:-0}" -eq 0 ]; then
     governance_line_growth "$INPUT" "$FILE_PATH" "$WORK/growth" || integrity 'growth measurement failed'
     read -r GROWTH BASIS <"$WORK/growth" || integrity 'growth measurement unreadable'

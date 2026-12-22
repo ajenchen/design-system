@@ -36,7 +36,7 @@ type FitMode = 'fit-width' | 'fit-page'
 export const ImageRenderer: React.FC<FileRendererProps> = ({
   file,
   zoom,
-  onZoomChange,
+  onZoomChange: onZoomChangeProp,
   fitRequest,
   onCapabilitiesChange,
 }) => {
@@ -54,6 +54,23 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
   // 區分「user wheel/pinch」vs「programmatic centerView」— lib onTransform 兩者都觸發,
   // 用 flag 防 programmatic 的 onTransform 誤標 mode = manual。
   const programmaticZoomRef = React.useRef(false)
+
+  // 分辨「zoom 是誰改的」:自己回報的(fit / 雙擊 / wheel / 容器變大小)先記下,之後 zoom 變成沒記過的值 = 工具列 ± / 打字 / 選單比例 / `0` `+` `-` 鍵,
+  // 那是使用者親手選的比例,跟 wheel 一樣算 manual。沒這一段時模式留在 fit,一開資訊面板比例就被重算掉(file-viewer.spec.md「Mode 追蹤」)。
+  const reportedZoomsRef = React.useRef<number[]>([])
+  const onZoomChange = React.useCallback((next: number) => {
+    reportedZoomsRef.current.push(next)
+    onZoomChangeProp(next)
+  }, [onZoomChangeProp])
+  const seenZoomRef = React.useRef(zoom)
+  React.useEffect(() => {
+    if (seenZoomRef.current === zoom) return
+    seenZoomRef.current = zoom
+    const reported = reportedZoomsRef.current.indexOf(zoom)
+    if (reported < 0) lastFitModeRef.current = 'manual'
+    // 收到第幾個就清到第幾個(容器連續變大小時一次回報好幾個,後面的還沒畫到);沒對上 = 全部作廢
+    reportedZoomsRef.current = reported < 0 ? [] : reportedZoomsRef.current.slice(reported + 1)
+  }, [zoom])
 
   // 宣告 capability — shell 用此決定 toolbar 內容。
   React.useEffect(() => {
@@ -261,6 +278,8 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
             alt={file.name}
             onLoad={handleImageLoad}
             draggable={false}
+            // 內容範圍:點在圖片上不關檢視器、點圖片外的暗色處才關(file-viewer.spec.md「內容範圍」)
+            data-file-content=""
             // natural size(**不走 object-contain**)— transform scale 管實際顯示大小
             className="max-w-none max-h-none select-none"
             style={{ pointerEvents: 'none' }}

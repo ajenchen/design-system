@@ -486,6 +486,23 @@ function CodeView({ entries }: { entries: Entry[] }) {
 }
 
 type Emit = (name: string, arg?: unknown) => void
+// The public name an engineer would import, in the existing code chip. A layer
+// inside a component says so instead of borrowing that component's name.
+function ComponentName({ node }: { node: Pick<Layer, 'component' | 'within'> }) {
+  const name = node.component ?? node.within
+  if (!name) return null
+  return (
+    <span
+      className="token component"
+      data-ds-component={node.component}
+      data-ds-within={node.component ? undefined : name}
+      title={node.component ? '設計系統元件 ' + name : '位於設計系統元件 ' + name + ' 內'}
+    >
+      {node.component ?? name + ' 內'}
+    </span>
+  )
+}
+
 function LayerNav({
   context,
   pickMode,
@@ -524,7 +541,8 @@ function LayerNav({
   )
   const item = (node: Layer, label: string, body: React.ReactNode) => {
     const preview = (key: number | null) => send({ owner, action: 'preview', key })
-    const name = node.name + ' <' + node.tag + '> · ' + (node.box ? size(node.box) + ' px' : '無獨立外框')
+    const identity = node.component ? ' · ' + node.component : node.within ? ' · ' + node.within + ' 內' : ''
+    const name = node.name + ' <' + node.tag + '>' + identity + ' · ' + (node.box ? size(node.box) + ' px' : '無獨立外框')
     return (
       <button
         type="button"
@@ -577,6 +595,7 @@ function LayerNav({
         <strong ref={heading} tabIndex={-1} title={current.name + ' <' + current.tag + '>'}>
           {display(current)}
         </strong>
+        <ComponentName node={current} />
         <span className="dims">{current.box ? size(current.box) + ' px' : '無獨立外框'}</span>
         {parent && <span className="push" />}
         {parent &&
@@ -603,6 +622,7 @@ function LayerNav({
               <>
                 <Glyph name={symbolFor(node.tag)} />
                 {node.name} <code>&lt;{node.tag}&gt;</code>
+                <ComponentName node={node} />
                 <small>{node.box ? size(node.box) : '無外框'}</small>
               </>,
             ),
@@ -611,6 +631,7 @@ function LayerNav({
             <Glyph name={symbolFor(current.tag)} />
             {current.name}
             <code>&lt;{current.tag}&gt;</code>
+            <ComponentName node={current} />
             <small>目前選取</small>
           </div>
         </div>
@@ -626,6 +647,7 @@ function LayerNav({
                 <>
                   <Glyph name={symbolFor(node.tag)} />
                   <span>{display(node)}</span>
+                  {node.component && <ComponentName node={node} />}
                   <small>{node.box ? size(node.box) : '無外框'}</small>
                 </>,
               ),
@@ -899,6 +921,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
           <div className="path">
             <Glyph name={symbolFor(p.tag)} size={17} />
             <strong>{pickMode === 'dom' ? '<' + p.tag + '>' : p.recorded}</strong>
+            <ComponentName node={p} />
             <span className="dims">{size(p.rect)} px</span>
           </div>
         </div>

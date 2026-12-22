@@ -17,6 +17,10 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M1 「強制跑 `# SSOT 消費 canonical` 清單,沒列出 = 自創」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: canonical hook integrity helper is unavailable\n' >&2
+  exit 70
+}
 
 set -euo pipefail
 
@@ -40,7 +44,7 @@ esac
 # Ratchet:磁碟已存在 = 存量覆寫,豁免(存量清理另走 audit)
 [ -f "$FILE_PATH" ] && exit 0
 
-CONTENT=$(echo "$INPUT" | jq -r '.tool_input.content // ""')
+CONTENT=$(governance_real_markers "$(echo "$INPUT" | jq -r '.tool_input.content // ""')")
 grep -q '[^[:space:]]' <<<"$CONTENT" || exit 0
 
 # 宣告段或 escape 任一存在 → 過
