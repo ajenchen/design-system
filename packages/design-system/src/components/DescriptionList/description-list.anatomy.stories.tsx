@@ -9,7 +9,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DescriptionList, DescriptionItem } from './description-list'
 import { ExampleStack, ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/DescriptionList/設計規格',
@@ -25,14 +25,13 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>標籤與值</H3>
-        <Desc>一份清單使用 <code>dl</code>，每個 DescriptionItem 產生一組標籤與值。直式預設一欄，只有直式使用 <code>cols</code>。橫式每組占一列，可用 <code>divided</code> 加分隔線。</Desc>
-      </div>
+      <ExampleSection
+        title="標籤與值"
+        description={<>一份清單使用 <code>dl</code>，每個 DescriptionItem 產生一組標籤與值。直式預設一欄，只有直式使用 <code>cols</code>。橫式每組占一列，可用 <code>divided</code> 加分隔線。</>}
+      >
+      </ExampleSection>
 
-      <div>
-        <H3>文字樣式</H3>
-        <Desc>標籤與值都用 14px 字級、1.5 倍行高，以顏色區分層級。</Desc>
+      <ExampleSection title="文字樣式" description="標籤與值都用 14px 字級、1.5 倍行高，以顏色區分層級。">
         <DocTable>
             <thead><tr><Th>Part</Th><Th>HTML</Th><Th>Typography</Th></tr></thead>
             <tbody>
@@ -40,11 +39,9 @@ export const Overview: Story = {
               <tr><Td mono>value</Td><Td mono>&lt;dd&gt;</Td><Td mono>text-body(14px)+ text-foreground(neutral-9)</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>間距</H3>
-        <Desc>同一組標籤和值的距離比兩組之間更近。切換密度時，列距會跟著改變。</Desc>
+      <ExampleSection title="間距" description="同一組標籤和值的距離比兩組之間更近。切換密度時，列距會跟著改變。">
         <DocTable>
             <thead><tr><Th>Orientation</Th><Th>位置</Th><Th>Value</Th><Th>Rationale</Th></tr></thead>
             <tbody>
@@ -55,7 +52,7 @@ export const Overview: Story = {
               <tr><Td>橫式加分隔線</Td><Td>每列上下內距</Td><Td mono>py-[var(--layout-space-tight)]</Td><Td>最後一列移除下內距與底線</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -113,9 +110,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>空值與數字零</H3>
-        <Desc>未定義的值、null、false、空字串與純空白都顯示半形連字號 <code>-</code>。數字 0 會保留。</Desc>
+      <ExampleSection title="空值與數字零" description={<>未定義的值、null、false、空字串與純空白都顯示半形連字號 <code>-</code>。數字 0 會保留。</>}>
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <DescriptionList cols={2}>
             <DescriptionItem label="姓名">Ada Chen</DescriptionItem>
@@ -126,11 +121,12 @@ export const StateBehavior: Story = {
             <DescriptionItem label="直屬主管">{EMPTY_PROFILE.manager}</DescriptionItem>
           </DescriptionList>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>長文字換行</H3>
-        <Desc>同列標籤靠上對齊，長文字會撐高整列。直式中沒有空格的長信箱可加 <code>min-w-0 break-all</code>，避免超出欄寬。</Desc>
+      <ExampleSection
+        title="長文字換行"
+        description={<>同列標籤靠上對齊，長文字會撐高整列。直式中沒有空格的長信箱可加 <code>min-w-0 break-all</code>，避免超出欄寬。</>}
+      >
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <DescriptionList cols={2}>
             <DescriptionItem label="姓名">Ada Chen</DescriptionItem>
@@ -139,7 +135,7 @@ export const StateBehavior: Story = {
             <DescriptionItem label="Email" className="min-w-0 break-all">ada.chen@design-systems.example.com</DescriptionItem>
           </DescriptionList>
         </div>
-      </div>
+      </ExampleSection>
 
     </ExampleStack>
   ),
@@ -147,13 +143,12 @@ export const StateBehavior: Story = {
 
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+// 出處(不給讀者看):description-list.spec.md「無障礙」段
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(A4 甲,寫死 mb-2 改 token、跟著密度)。完整條文在 description-list.spec.md「無障礙」段(不給讀者看檔名) */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>每個標籤 <code>dt</code> 都對應一個值 <code>dd</code>。螢幕閱讀器依原始碼順序逐組讀取。清單本身不會取得鍵盤焦點，需編輯時改用有標籤的表單欄位。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>每個標籤 <code>dt</code> 都對應一個值 <code>dd</code>。螢幕閱讀器依原始碼順序逐組讀取。清單本身不會取得鍵盤焦點，需編輯時改用有標籤的表單欄位。</DocText>
+    </ExampleSection>
   ),
 }

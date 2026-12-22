@@ -15,6 +15,7 @@ import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/展示',
@@ -105,7 +106,7 @@ export const LinkPreview: Story = {
                 <ExternalLink size={12} />
                 <span>wiki.example.com / platform-team</span>
               </div>
-              <div className="flex flex-col gap-[var(--item-gap-label-desc-scanning)]">
+              <div>
                 <h3 className="text-h6 font-medium text-foreground">第二季目標與時程</h3>
                 <p className="text-caption text-fg-secondary">
                   各小組預計在六月底前完成多工作區、單一登入及稽核紀錄三項功能。
@@ -160,10 +161,10 @@ export const OverflowList: Story = {
         statusMessage: '本週在台北辦公室',
       })
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-md">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup className="max-w-md">
+        <ExampleCaption>
           參與審查的成員
-        </p>
+        </ExampleCaption>
         {/* 消費元件本身(OverflowIndicator 的深色清單外殼、+N 觸發點)與 Avatar 的堆疊 SSOT
             (avatar.spec.md「頭像堆疊(疊在一起時)」),同 OverflowIndicator 展示頁「人員頭像 疊合 +N」,不手刻外殼 */}
         <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
@@ -187,7 +188,7 @@ export const OverflowList: Story = {
             </OverflowIndicator>
           </span>
         </div>
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -201,10 +202,10 @@ export const OverflowList: Story = {
 export const TriggerShowcase: Story = {
   name: '觸發延遲',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
-      <p className="text-caption text-fg-muted">
+    <ExampleGroup className="max-w-xl">
+      <ExampleCaption>
         先快速移過頭像，再停留片刻。名片在 0.7 秒後展開，移開後有 0.2 秒能移進卡片。
-      </p>
+      </ExampleCaption>
       <div>
         <Avatar
           src={SAMPLE_PEOPLE.ada.avatarSrc}
@@ -214,6 +215,6 @@ export const TriggerShowcase: Story = {
           hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
         />
       </div>
-    </div>
+    </ExampleGroup>
   ),
 }

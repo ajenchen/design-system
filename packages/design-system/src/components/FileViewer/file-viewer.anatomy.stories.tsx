@@ -3,7 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/FileViewer/設計規格',
@@ -25,7 +27,7 @@ const sampleFiles: FileInfo[] = [
 // 定義在模組層:元件函式定義在 render() 裡會每次 setState 都換身分、整棵樹卸載重掛(2026-09-17 全 DS 掃描抓到的同一類)。
 const InspectorControl = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-2">
-    <span className="font-mono text-caption w-28 shrink-0">{label}</span>
+    <SpecLabel tone="foreground" className="font-mono w-28 shrink-0">{label}</SpecLabel>
     {children}
   </div>
 )
@@ -41,10 +43,8 @@ const OnOff = ({ label, value, onChange }: { label: string; value: boolean; onCh
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>檢視器的四個區域</H3>
-        <Desc>開啟後，工具列固定在上方，檔案填滿剩餘空間。按 I 展開右側資訊面板，多檔瀏覽時可在下方加上縮圖列。</Desc>
+    <ExampleStack>
+      <ExampleSection title="檢視器的四個區域" description="開啟後，工具列固定在上方，檔案填滿剩餘空間。按 I 展開右側資訊面板，多檔瀏覽時可在下方加上縮圖列。">
         <DocTable>
             <thead>
               <tr>
@@ -81,10 +81,9 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>FileViewer 屬性</H3>
+      <ExampleSection title="FileViewer 屬性">
         <DocTable>
             <thead>
               <tr>
@@ -122,10 +121,9 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>FileInfo 檔案資料</H3>
+      <ExampleSection title="FileInfo 檔案資料">
         <DocTable>
             <thead>
               <tr>
@@ -154,8 +152,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -174,11 +172,9 @@ export const Inspector: Story = {
     const files = photos.slice(0, filesCount)
 
     return (
-      <div className="grid grid-cols-1 gap-8 max-w-[1080px]">
-        <div>
-          <H3>互動預覽</H3>
-          <Desc>開啟縮圖列，分別以一個和三個檔案預覽。再切換唯讀與下載設定，檢查說明欄和工具列的變化。</Desc>
-          <div className="flex flex-wrap gap-4 p-3 bg-muted rounded-md text-caption mb-3">
+      <ExampleStack className="max-w-[1080px]">
+        <ExampleSection title="互動預覽" description="開啟縮圖列，分別以一個和三個檔案預覽。再切換唯讀與下載設定，檢查說明欄和工具列的變化。">
+          <div className="flex flex-wrap gap-4 p-3 bg-muted rounded-md">
             <OnOff label="showFilmstrip" value={showFilmstrip} onChange={setShowFilmstrip} />
             <OnOff label="readOnly" value={readOnly} onChange={setReadOnly} />
             <OnOff label="allowDownload" value={allowDownload} onChange={setAllowDownload} />
@@ -188,34 +184,34 @@ export const Inspector: Story = {
               </SegmentedControl>
             </InspectorControl>
           </div>
-          {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;之前是 primary) */}
-          <Button variant="tertiary" onClick={() => setOpen(true)}>
-            開啟檢視器
-          </Button>
-          <FileViewer
-            files={files}
-            onDescriptionChange={(id, description) =>
-              setPhotos(prev => prev.map(file => file.id === id ? { ...file, description } : file))
-            }
-            open={open}
-            onOpenChange={setOpen}
-            showFilmstrip={showFilmstrip}
-            readOnly={readOnly}
-            allowDownload={allowDownload}
-          />
-          <p className="text-footnote text-fg-muted mt-2 leading-normal">
-            只有一個檔案時，縮圖與換檔箭頭都會隱藏。按 I 讀取或編輯說明，修改只保留在這個頁面。
-          </p>
-        </div>
+          <ExampleGroup align="start">
+            {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;之前是 primary) */}
+            <Button variant="tertiary" onClick={() => setOpen(true)}>
+              開啟檢視器
+            </Button>
+            <FileViewer
+              files={files}
+              onDescriptionChange={(id, description) =>
+                setPhotos(prev => prev.map(file => file.id === id ? { ...file, description } : file))
+              }
+              open={open}
+              onOpenChange={setOpen}
+              showFilmstrip={showFilmstrip}
+              readOnly={readOnly}
+              allowDownload={allowDownload}
+            />
+            <SpecLabel as="p">
+              只有一個檔案時，縮圖與換檔箭頭都會隱藏。按 I 讀取或編輯說明，修改只保留在這個頁面。
+            </SpecLabel>
+          </ExampleGroup>
+        </ExampleSection>
 
-        <div>
-          <H3>設定結果</H3>
-          <Desc>
-            {files.length} 個檔案，{showFilmstrip && files.length > 1 ? '顯示縮圖列' : '隱藏縮圖列'}，
-            {readOnly ? '說明唯讀' : '可編輯說明'}，{allowDownload ? '顯示下載按鈕' : '隱藏下載按鈕'}。
-          </Desc>
-        </div>
-      </div>
+        <ExampleSection
+          title="設定結果"
+          description={<>{files.length} 個檔案，{showFilmstrip && files.length > 1 ? '顯示縮圖列' : '隱藏縮圖列'}，
+            {readOnly ? '說明唯讀' : '可編輯說明'}，{allowDownload ? '顯示下載按鈕' : '隱藏下載按鈕'}。</>}
+        />
+      </ExampleStack>
     )
   },
 }
@@ -225,10 +221,11 @@ export const Inspector: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>檢視器固定使用深色</H3>
-        <Desc>遮罩和檢視器使用 <code>data-theme="dark"</code>，頁面保留自己的主題。工具列、資訊面板與縮圖列都有不透明底色，讓文字與按鈕保持清楚。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="檢視器固定使用深色"
+        description={<>遮罩和檢視器使用 <code>data-theme="dark"</code>，頁面保留自己的主題。工具列、資訊面板與縮圖列都有不透明底色，讓文字與按鈕保持清楚。</>}
+      >
         <DocTable>
             <thead>
               <tr>
@@ -310,8 +307,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -320,10 +317,11 @@ export const ColorMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>框架尺寸</H3>
-        <Desc>檢視器填滿可用空間，沒有尺寸選項。工具列高度、按鈕和間距隨密度調整。資訊面板固定寬 320 px，縮圖列固定高 96 px，剩餘區域留給檔案。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="框架尺寸"
+        description="檢視器填滿可用空間，沒有尺寸選項。工具列高度、按鈕和間距隨密度調整。資訊面板固定寬 320 px，縮圖列固定高 96 px，剩餘區域留給檔案。"
+      >
         <DocTable>
             <thead>
               <tr>
@@ -380,10 +378,9 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>資訊面板尺寸</H3>
+      <ExampleSection title="資訊面板尺寸">
         <DocTable>
             <thead>
               <tr>
@@ -425,8 +422,8 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -435,9 +432,8 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>圖片縮放與平移</H3>
+    <ExampleStack>
+      <ExampleSection title="圖片縮放與平移">
         <DocTable>
             <thead>
               <tr>
@@ -494,10 +490,9 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>控制項的顯示條件</H3>
+      <ExampleSection title="控制項的顯示條件">
         <DocTable>
             <thead>
               <tr>
@@ -534,11 +529,9 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>快捷鍵與畫面操作</H3>
-        <Desc>在說明欄、縮放輸入框或其他可編輯區域打字時，不會換檔、縮放或切換資訊面板。按 Esc 仍可關閉檢視器。</Desc>
+      <ExampleSection title="快捷鍵與畫面操作" description="在說明欄、縮放輸入框或其他可編輯區域打字時，不會換檔、縮放或切換資訊面板。按 Esc 仍可關閉檢視器。">
         <DocTable>
             <thead>
               <tr>
@@ -599,10 +592,9 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>載入、空清單與錯誤</H3>
+      <ExampleSection title="載入、空清單與錯誤">
         <DocTable>
             <thead>
               <tr>
@@ -634,8 +626,8 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -644,10 +636,11 @@ export const StateBehavior: Story = {
 export const RendererRegistry: Story = {
   name: '延伸機制（registerFileRenderer）',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>預覽方式的選擇順序</H3>
-        <Desc>要支援 PDF 等其他格式，可用 <code>registerFileRenderer</code> 註冊預覽元件。檢視器依序測試 <code>canRender</code>，採用第一個符合條件的元件。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="預覽方式的選擇順序"
+        description={<>要支援 PDF 等其他格式，可用 <code>registerFileRenderer</code> 註冊預覽元件。檢視器依序測試 <code>canRender</code>，採用第一個符合條件的元件。</>}
+      >
         <DocTable>
             <thead>
               <tr>
@@ -674,11 +667,11 @@ export const RendererRegistry: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>註冊 PDF 預覽元件</H3>
-        <pre className="text-caption bg-muted p-4 rounded-md overflow-x-auto">
+      <ExampleSection title="註冊 PDF 預覽元件">
+        <ExampleGroup>
+          <pre className="document-pre">
           <code>{`import { registerFileRenderer } from '@/design-system/components/FileViewer/file-viewer'
 import { PDFRenderer } from './pdf-renderer'
 
@@ -688,25 +681,25 @@ registerFileRenderer({
   component: PDFRenderer,
 })`}</code>
         </pre>
-        <p className="text-footnote text-fg-muted mt-2 leading-normal">
-          預覽元件透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 回報能否縮放。支援時才顯示縮放控制項，並啟用 +、−、0 和 F 鍵。內容最外層加上 <code>data-file-content</code>，點內容或選取文字時就不會關閉檢視器。
-        </p>
-      </div>
-    </div>
+          <SpecLabel as="p">
+            預覽元件透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 回報能否縮放。支援時才顯示縮放控制項，並啟用 +、−、0 和 F 鍵。內容最外層加上 <code>data-file-content</code>，點內容或選取文字時就不會關閉檢視器。
+          </SpecLabel>
+        </ExampleGroup>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+// 出處(不給讀者看):file-viewer.spec.md「A11y 預設」
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度)。出處(不給讀者看):file-viewer.spec.md「A11y 預設」 */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>開啟時，焦點預設落在檢視器本身。螢幕閱讀器會讀出對話框標題和檔名。一般模式下焦點留在檢視器內，按 Esc 關閉後回到開啟位置。</p>
-      <p>縮圖列用 <code>role="group"</code> 標示，每個按鈕都有位置與檔名，目前檔案以 <code>aria-current</code> 標記。資訊面板是有名稱的側欄，圖示按鈕也各有可讀名稱。</p>
-      <p>指定常駐區域後，焦點可移到該區域。在那裡按方向鍵不會切換檔案。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>開啟時，焦點預設落在檢視器本身。螢幕閱讀器會讀出對話框標題和檔名。一般模式下焦點留在檢視器內，按 Esc 關閉後回到開啟位置。</DocText>
+      <DocText>縮圖列用 <code>role="group"</code> 標示，每個按鈕都有位置與檔名，目前檔案以 <code>aria-current</code> 標記。資訊面板是有名稱的側欄，圖示按鈕也各有可讀名稱。</DocText>
+      <DocText>指定常駐區域後，焦點可移到該區域。在那裡按方向鍵不會切換檔案。</DocText>
+    </ExampleSection>
   ),
 }
