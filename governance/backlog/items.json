@@ -32612,10 +32612,10 @@
     {
       "id": "BL-732",
       "oldIds": [],
-      "title": "產品自寫 z-index 與動效(z-50 / z-[999] / style zIndex;transition / duration-[…] / animate-…)沒有寫給產品的規格,也就沒有出貨檢查:elevation.spec.md「疊放順序」只登記 packages/design-system/src/ 裡的 z-*,motion.spec.md「開合動畫:何時播、怎麼收尾」只規定 DS 元件 —— 要不要訂寫給產品的規則(與接著的出貨檢查)由 user 定",
+      "title": "產品自己寫的疊放層級與動畫時間:規格各加一段「產品怎麼寫」,出貨檢查只擋跟整頁比高低的層級與 DS 沒有的時長",
       "kind": "engineering",
       "rootCause": "consumer-zindex-motion-no-product-facing-spec",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22「第四題可以照你建議，但消費者要有足夠的客製化空間」:規則已定,寫進規格並接檢查)",
       "goalLink": {
@@ -32626,7 +32626,8 @@
       "evidence": [
         "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)z-index 族與 motion 族的缺口:packages/design-system/src/tokens/elevation/elevation.spec.md:170「全 DS 唯一一張層級表(SSOT):packages/design-system/src/ 裡每一處 z-* …都登記在這裡」只管 DS 原始碼;packages/design-system/src/tokens/motion/motion.spec.md:123 開合動畫「只有三份 SSOT 可以宣告,元件只寫幾何」只管 DS 元件;utility-registry 沒有 motion 類。兩塊都沒有寫給產品的規格可對,所以不能直接加檢查;表上兩塊暫寫理由指本項佔號,合回取號後改成 item(合回工具會印殘留佔號)。 依據:BL-717 source[0] 原話(檢查要「舉一反三囊括所有 UI/UX」)與 G7「待辦是乾淨且最新且沒有遺漏的」(BL-213 source[5]);原話不在本項重登記(已在 BL-717 / goal-coverage G7)。",
         "2026-12-22 consumer 包:查過決策紀錄與待辦原話,user 沒拍過這題;不自己定。各家做法:Atlassian https://atlassian.design/components/eslint-plugin-design-system/usage 的 no-global-z-index「Disallow `z-index` values above 10. Global layer ordering is handled by the browser top layer.」與 use-tokens-motion「Enforces usage of motion design tokens rather than hard-coded duration and easing values.」;MUI https://github.com/mui/material-ui/blob/master/docs/data/material/customization/z-index/z-index.md 只給一張層級表、不建議單改其中一個值;Carbon https://carbondesignsystem.com/elements/motion/overview/ 產品自己做動效用它的時長與曲線 token。產品現況:apps 裡全域級的 z-40 / z-50 / z-[46] / z-[47] 共 7 處、transition 類 8 處。建議:局部疊放(z-10 以內)可以自寫,蓋過整頁的層級只用 DS 浮層元件;自做轉場可以,時長用 DS token。",
-        "2026-12-22 user 定案:產品自己畫面裡的小疊放可以自己寫層級;蓋住整頁的一律用設計系統的浮層元件;動畫時間用設計系統定義的值。前提是產品要有足夠的客製空間,檢查只擋真的會壞的寫法"
+        "2026-12-22 user 定案:產品自己畫面裡的小疊放可以自己寫層級;蓋住整頁的一律用設計系統的浮層元件;動畫時間用設計系統定義的值。前提是產品要有足夠的客製空間,檢查只擋真的會壞的寫法",
+        "2026-12-22 做完:elevation.spec.md「產品怎麼寫疊放」、motion.spec.md「產品怎麼寫動效」;出貨檢查 check_consumer_app_invariants.sh 的 C32 / C33(判法 scripts/lint-ds-internal-imports.mjs 的 findLayerMotionIssues)。真實產品 493 檔:抓到 12 處,逐處看過都是真的,誤擋 0,少擋 0;考題正確版與新產品範本誤擋 0。產品端的配套改法另交 patch,套上後 12 處都放行、畫面不變;不套的話升級後 governance:check 多報 11 處。曲線只寫建議,不檢查:同意的建議只講時間"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -32651,16 +32652,45 @@
         {
           "source": 0,
           "sentence": "第四題可以照你建議，但消費者要有足夠的客製化空間",
-          "state": "open",
-          "reason": "「第四題可以照你建議，但消費者要有足夠的客製化空間」:規則與檢查由對照那台寫,寫完看規格與檢查各一處。接手 BL-732(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:230",
+              "anchor": "外層容器加 `isolate`,裡面幾層、多大的數字都行"
+            },
+            {
+              "at": "packages/design-system/src/tokens/motion/motion.spec.md:294",
+              "anchor": "檢查就放行 | 自己定 |"
+            }
+          ],
+          "reason": "「第四題可以照你建議，但消費者要有足夠的客製化空間」:照建議 = 局部疊放自己寫、整頁層級交給 DS 浮層、時間用 DS 的值;客製化空間 = isolate 裡不限層數與數字、浮層裡的內容不限、寫了理由就放行,兩份規格各一段,出貨檢查 C32 / C33 照這個判",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的規格核對者(子代理),2026-12-22 四輪;前三輪找到的必修都修好,最後一輪對 65694d7fc 判做到、沒有必修"
+          }
         },
         {
           "source": 1,
           "sentence": "第3題可以照你建議，但消費者要有足夠的客製化空間",
-          "state": "open",
-          "reason": "「第3題可以照你建議，但消費者要有足夠的客製化空間」:同上一句。接手 BL-732(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:230",
+              "anchor": "外層容器加 `isolate`,裡面幾層、多大的數字都行"
+            },
+            {
+              "at": "packages/design-system/src/tokens/motion/motion.spec.md:294",
+              "anchor": "檢查就放行 | 自己定 |"
+            }
+          ],
+          "reason": "「第3題可以照你建議，但消費者要有足夠的客製化空間」:照建議 = 局部疊放自己寫、整頁層級交給 DS 浮層、時間用 DS 的值;客製化空間 = isolate 裡不限層數與數字、浮層裡的內容不限、寫了理由就放行,兩份規格各一段,出貨檢查 C32 / C33 照這個判",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的規格核對者(子代理),2026-12-22 四輪;前三輪找到的必修都修好,最後一輪對 65694d7fc 判做到、沒有必修"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-733",
@@ -36665,7 +36695,7 @@
     {
       "id": "BL-818",
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "oldIds": [],
       "title": "三支 hook 的收尾整理與產品範例的浮層判法還沒收進來",
       "rootCause": "three-boundary-hooks-cleanup-pending",
@@ -36684,9 +36714,13 @@
         "擋下訊息叫產品去看一個不存在的暫存檔\n- 證據:`packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:154`、`:307` 指 `/tmp/codex-ssot-output.txt`(2026-05-27 某次工作的本機暫存);出貨副本 `fork/hooks/check_consumer_app_invariants.sh` 同兩行。\n- 建議:刪這兩句,每條違規本來就附規格位置。\n- 拿掉會影響誰、怎麼證明沒壞:只有訊息文字;副本重產。",
         "2026-12-22 (1) check_field_family_invariants.sh 與 check_canonical_propagation.sh 刪掉自己的收尾函式,改用 governance_hook_finalize_context;兩支的測試全過,共用檔缺席時的回報與改前相同。",
         "2026-12-22 (2) check_consumer_app_invariants.sh Pattern 6 只管 Tooltip / Popover / DropdownMenu,拿掉 Dialog 與 Sheet;Edit / MultiEdit 寫入後,片段沒有開啟狀態時再看磁碟上的整檔(註解裡寫的不算)。test_check_consumer_ds_primitive_misuse.sh 案例 17–19 兩面都驗,全過。",
-        "2026-12-22 (3) 沒做:check_consumer_app_invariants.sh 第 145、298 行的擋下訊息還寫著 /tmp/codex-ssot-output.txt。派工限定這支只動 Pattern 6,而且訊息是欠債指紋的一部分,要跟升級說明一起改。"
+        "2026-12-22 (3) 沒做:check_consumer_app_invariants.sh 第 145、298 行的擋下訊息還寫著 /tmp/codex-ssot-output.txt。派工限定這支只動 Pattern 6,而且訊息是欠債指紋的一部分,要跟升級說明一起改。",
+        "2026-12-22 (3) check_consumer_app_invariants.sh 兩段擋下訊息裡的 /tmp/codex-ssot-output.txt 拿掉。訊息是欠債指紋的一部分:governance-check.mjs 認得換字前後兩句是同一筆,登記過欠債的產品升級後不會因為換字被擋;拿一個真的產品 repo 的登記檔驗,沒有這道過渡會多出 9 筆「基準裡已不存在」,有過渡是 0 筆。DS 自己的重播基準沒有這支的登記,不用重算。",
+        "2026-12-22 過程中補上的一格:governance:debt -- --prune 在沒有增減時不寫檔,換過字的登記會永遠停在舊文字,改成有換字就寫;對照在 test-consumer-governance.mjs(舊文字照過、檔不動、--prune 換成新文字、不在清單上的行照擋)。",
+        "2026-12-22 同一輪查到:13 支寫入檢查讀不到只帶 edits 陣列的修改內容,直接呼叫時會放行;正式入口(派發器)會先把 edits 攤平,那條路原本就擋得住。讀法收成 hooks/lib/_hook_integrity.sh 的 GOVERNANCE_JQ_EDITS_TEXT 一處,13 支各一格對照,另有一條靜態檢查:讀修改內容卻不認 edits 的檢查會紅。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-819",
@@ -36832,7 +36866,7 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 改排這一版):稽核包(a98a1aa8c)做了 20 處,rounds 第二包做了剩下的 toast.spec.md 與另外 11 處;兩包都合回就可以結案",
+      "orderReason": "排 0.1.0-beta.168:稽核包做了 20 處,rounds 第二包做了剩下的,兩包都已合回",
       "title": "規則、技能與規格有 21 處文字過時或互相對不上(指到搬走的段、舊的數量、兩份寫法不同)",
       "suggestion": "照報告 R1 第 06–23、25、26 條逐處改;多數是改一句並指回正本,不改規範語意。改完跑 gate-reachability 判那一段",
       "evidence": [
@@ -36858,7 +36892,8 @@
       "title": "設計規格頁段落之間的距離有 103 處(49 檔)寫死 40 / 32 / 24,沒有跟著密度走(規格是 32 / 48);沒有檢查會紅",
       "suggestion": "容器改用 ExampleStack;H3 / Desc 後面沒有內容時不加下方間距;把標題盤點檢查擴到規格頁。會動到約 100 則說明頁的視覺基準,排在沒有其他人改範例的時候一次做完",
       "evidence": [
-        "2026-12-22 發版前稽核:真瀏覽器量 105 則,61 則 40 / 40、37 則 32 / 32、2 則 24 / 24;layoutSpace.spec.md 規定範例與範例之間 = loose × 2"
+        "2026-12-22 發版前稽核:真瀏覽器量 105 則,61 則 40 / 40、37 則 32 / 32、2 則 24 / 24;layoutSpace.spec.md 規定範例與範例之間 = loose × 2",
+        "2026-12-22 examples 包:A–L 設計規格頁一疊段落寫死的 40 / 32 / 24 改用 ExampleStack(AgentPanel 兩則沒有小標的改 loose × 2),跟著密度走。同一段裡範例並排的距離是範例排法,沒動。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -36878,7 +36913,9 @@
       "suggestion": "把那幾則的日期移到平日;重拍受影響的基準",
       "evidence": [
         "2026-12-22 發版前稽核:逐則對日期與星期",
-        "2026-12-22 發版前稽核:calendar.stories.tsx 的團隊行事曆、共享、工作區來源三組資料,calendar.anatomy.stories.tsx 的 sampleEvents 與 detailEvents,calendar.principles.stories.tsx 的設計組審查與業務組檢討;日期 7/5、7/12、7/18、7/25 都是週末"
+        "2026-12-22 發版前稽核:calendar.stories.tsx 的團隊行事曆、共享、工作區來源三組資料,calendar.anatomy.stories.tsx 的 sampleEvents 與 detailEvents,calendar.principles.stories.tsx 的設計組審查與業務組檢討;日期 7/5、7/12、7/18、7/25 都是週末",
+        "2026-12-22 examples 包:行事曆範例排在週末的會議,11 則移到同一週的平日(7/5 → 7/7、7/12 → 7/13、7/18 → 7/17、7/25 → 7/24)。",
+        "2026-12-22 examples 包:還剩 5 則,scripts/gates/browser/calendar-month-invariant.mjs 寫死了日期,要跟檢查一起改:團隊行事曆 7/12 的「Orion 專案截止」「與 Sarah 一對一」(讀屏名稱那格寫「2026年7月12日 星期日,2 個事件」)、設計規格「事件詳情開著」7/5「設計審查」與 7/25「客戶會議」(DT-split、DT-side-flip)、測試用的「詳情交回的修改」7/5(DT-move、DT-fallback 寫 7/12)。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -36934,7 +36971,10 @@
         "2026-12-22 查:第 63 批(9ee3eb6a6)只改 .storybook/docs-page.css、.storybook/docs-page.tsx 與 .storybook/preview.tsx,套在自動產生的「文件」總頁;單頁範例由 packages/design-system/src/stories-helpers 的共用排版零件畫,沒有套。原因是那一批把「所有範例」收窄成「文件總頁」,回報沒講清楚,檢查也只看總頁",
         "2026-12-22 查:19 個設計規格檔手寫 text-[10px] / text-[11px] / text-[12px] 共 494 處,共用零件另 9 處,沒有檢查擋",
         "found-by/user-followup",
-        "2026-12-22 決定:三種單頁範例全部換文件樣式,取代 10-07、10-27、11-11、11-12 對範例頁標題與間距的舊定值,以及產品端 12-21「故事不用」(只限設計系統的範例頁)"
+        "2026-12-22 決定:三種單頁範例全部換文件樣式,取代 10-07、10-27、11-11、11-12 對範例頁標題與間距的舊定值,以及產品端 12-21「故事不用」(只限設計系統的範例頁)",
+        "2026-12-22 examples 包:元件名稱 A–L 的 106 個範例檔逐一看過,改了 69 個(其餘 37 個本來就沒有手寫的說明樣式)。說明的段落、清單、小標、圖說、表格格子全部改用共用小工具;產品畫面裡的字、結構圖與真的在示範字級的樣本不動。",
+        "2026-12-22 examples 包:改前(4177cac4e)與改後兩份建置,623 則範例逐則比對文字、每個元件的大小與樣式。沒有範例出錯或變成橫向捲動;說明以外變的只有:手寫卡片上方改 tight(11 處)、行事曆會議移到平日、說明字變大後行事曆格子跟著變矮、離說明 4 的小框跟著矮 4–8。",
+        "2026-12-22 examples 包:還沒做 —— 程式碼區塊沒有共用小工具,FileViewer、ContextMenu 兩處直接寫 document-pre;styles 與檢查歸 1b。"
       ],
       "quoteCoverage": [
         {
@@ -37067,7 +37107,7 @@
     {
       "id": "BL-830",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "calendar-time-decision-people-ai-derived-sources-short",
       "valueGate": "recordOnly",
@@ -37075,18 +37115,21 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 派工,這一版做完)",
       "title": "議程焦點、時間不可選、決策卡捲動與同名的人四條 AI 推導的行為,一手出處還不到三家",
       "suggestion": "逐條補到三家讀過的一手出處;補得到的規格拿掉「AI 推導」、依據改成 a,補不到的寫明",
       "evidence": [
-        "2026-12-22 發版前稽核:calendar-views.spec.md 關掉議程詳情後的焦點順序、time-picker.spec.md「現在的時間不可選」、agent-decision-card.spec.md 選項區自己捲、people-picker.spec.md 同名的人每一位都要給 id;四處規格都標了 AI 推導"
+        "2026-12-22 發版前稽核:calendar-views.spec.md 關掉議程詳情後的焦點順序、time-picker.spec.md「現在的時間不可選」、agent-decision-card.spec.md 選項區自己捲、people-picker.spec.md 同名的人每一位都要給 id;四處規格都標了 AI 推導",
+        "2026-12-22 做法:四條各讀三家原始碼或說明,規格附固定版本的連結與逐字一句,行為沒改。calendar-views.spec.md 事件移走後的焦點 = Angular Material chips、React Aria、Primer(先下一個、沒有才上一個、清空給容器);agent-decision-card.spec.md 選項區自己捲 = VS Code、Zed、LobeHub(按鈕留著三家一致;標題列只有 VS Code 留著,照實寫);people-picker.spec.md 同名要給 id = MUI Autocomplete、Fluent UI、cmdk。",
+        "2026-12-22 time-picker.spec.md「此刻」按不得 = rc-picker(Ant)、Element Plus、MUI X 捷徑,三家都停用;停用時附的那句原因沒有現成的字可照(三家都不附),照樣標 AI 推導並寫明。另外查過 Naive UI:它的「此刻」不看停用條件,跟三家不同。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-831",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "backlog-quote-fullwidth-punctuation",
       "valueGate": "recordOnly",
@@ -37094,18 +37137,21 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 派工,這一版做完)",
       "title": "待辦引文比對不認全形標點,同一句寫成全形就對不上",
       "suggestion": "比對前把全形與半形標點正規化成同一種,再補一筆全形的對照",
       "evidence": [
-        "2026-12-22 發版前稽核:scripts/generators/backlog.mjs 切句時只認半形標點;現在帳本裡沒有因此判錯的一筆"
+        "2026-12-22 發版前稽核:scripts/generators/backlog.mjs 切句時只認半形標點;現在帳本裡沒有因此判錯的一筆",
+        "2026-12-22 做法:scripts/lib/sentence-segments.mjs 加 halfWidthPunctuation(長度不變),scripts/generators/backlog.mjs 切句與比對引文前先換成半形;同一種「字元類別裡兩個都是半形」的寫法另外修了 merge-point、schedule-deferral、focus-suppression-registry、code-pointer-liveness、user-review-page、validate-knowledge-prune-run、agent-token-readback。",
+        "2026-12-22 對照:backlog.mjs --selftest 加 9 列兩面對照,314/314 結束碼 0;現有帳本改前改後結果相同(引文與判定 0 → 0 筆,覆蓋理由 697 列 238 → 238 筆)。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-832",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "git-name-list-without-z",
       "valueGate": "recordOnly",
@@ -37113,18 +37159,21 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 派工,這一版做完)",
       "title": "還有幾支用 git 列檔名時沒加 -z,檔名有中文或空白就讀錯",
       "suggestion": "改用 -z 並以 NUL 切開(同 ci-steps-for-changes、merge-point 已改的寫法)",
       "evidence": [
-        "2026-12-22 發版前稽核(讀程式推得,未實跑):scripts/gates/static/gate-reachability-invariant.mjs:1278、story-layer-drift-invariant.mjs:1845、token-creation-invariant.mjs:143、compat-policy-invariant.mjs:159、composite-role-keyboard-invariant.mjs:120、nested-header-background-invariant.mjs:111,scripts/tools/release-self-audit.mjs:795、data-table-baseline-invariant.mjs:160;現在沒有會踩到的檔名"
+        "2026-12-22 發版前稽核(讀程式推得,未實跑):scripts/gates/static/gate-reachability-invariant.mjs:1278、story-layer-drift-invariant.mjs:1845、token-creation-invariant.mjs:143、compat-policy-invariant.mjs:159、composite-role-keyboard-invariant.mjs:120、nested-header-background-invariant.mjs:111,scripts/tools/release-self-audit.mjs:795、data-table-baseline-invariant.mjs:160;現在沒有會踩到的檔名",
+        "2026-12-22 做法:新增 scripts/lib/git-nul-paths.mjs(切 NUL、讀 status -z、讀 name-status -z),登記的 8 處與全庫再掃出的約 20 處改用它;出貨的 packages/design-system/tools/codemods/index.mjs 不能引用 scripts/,就地用 -z。兩支 workflow 的 shell(focus-deep-gates.yml、visual-regression.yml)只比對英文路徑,沒改。",
+        "2026-12-22 對照:scripts/tests/lib/test-git-path-at-rev.mjs 在真的 git 庫裡放檔名有中文與空白的檔,-z 讀得到、舊寫法讀錯,兩面都驗,結束碼 0;test-ci-steps-for-changes 結束碼 0。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-833",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "film-engine-test-url-pathname",
       "valueGate": "recordOnly",
@@ -37132,18 +37181,20 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 派工,這一版做完)",
       "title": "影片技能的引擎測試放在含空白或中文的路徑下跑不起來",
       "suggestion": "路徑改用 fileURLToPath",
       "evidence": [
-        "2026-12-22 發版前稽核(實跑):packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs:37、:161 用 new URL(…).pathname,放在含空白或中文的路徑下 python 收到跳脫過的路徑而失敗;不影響元件套件"
+        "2026-12-22 發版前稽核(實跑):packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs:37、:161 用 new URL(…).pathname,放在含空白或中文的路徑下 python 收到跳脫過的路徑而失敗;不影響元件套件",
+        "2026-12-22 做法:test_story_engine.mjs 兩處改 fileURLToPath;同族再改 test-governance-build-graph.mjs 一處、data-table-fast-scroll.mjs 一處(網址路徑先解碼)。實跑:放在有中文與空白的資料夾下,修前結束碼 1、修後 0。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-834",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "panel-checkbox-filter-ai-derived-sources-short",
       "valueGate": "recordOnly",
@@ -37151,38 +37202,69 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 派工,這一版做完)",
       "title": "面板焦點、部分勾選與時間欄條件四條 AI 推導的行為,一手出處還不到三家",
       "suggestion": "逐條補到三家讀過的一手出處;補得到的規格拿掉「AI 推導」、依據改成 a,補不到的寫明",
       "evidence": [
-        "2026-12-22 發版前稽核:AgentPanel 並排打開後移焦點、藏著時打開不搶焦點、Checkbox 部分勾選畫橫槓、DataTable 已存的時間欄條件看得到欄名;規格都標了 AI 推導"
+        "2026-12-22 發版前稽核:AgentPanel 並排打開後移焦點、藏著時打開不搶焦點、Checkbox 部分勾選畫橫槓、DataTable 已存的時間欄條件看得到欄名;規格都標了 AI 推導",
+        "2026-12-22 做法:四條各讀三家原始碼或說明,行為沒改。agent-panel.spec.md 並排打開把焦點搬進去 = VS Code、EUI、Cloudscape;藏著時打開、之後露出來不搶 = EUI、Cloudscape、CopilotKit;checkbox.spec.md 唯讀的部分勾選照畫橫槓 = Carbon、Spectrum 2、Vuetify;filter-operators.spec.md 已存的條件看得到欄名、不能新選 = MUI X、NocoDB、Baserow。",
+        "2026-12-22 「掛上時就開著不搶焦點」各家不一致(Cloudscape 沒人要求就不搬、CopilotKit 開了自動聚焦時會搬、EUI 分不出這一種),照樣標 AI 推導並寫明。每一處連結的行號範圍逐字比對過引文,全部對得上。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-835",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
-      "title": "停用又沒有值的欄位,有的畫提示字、有的畫「-」",
+      "title": "停用又沒有值的欄位一律畫「-」,寫了提示字也不畫",
       "rootCause": "disabled-empty-value-display-differs-across-fields",
       "valueGate": "①",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.168。①:同一張停用的表單裡兩種空值並存,看得到;沒有 user 原話可依,要 user 選",
-      "suggestion": "現行規則有兩條互相矛盾,都沒有 user 原話:field-controls.spec.md「null / undefined 值」例外表寫停用時跟同情境的上文一樣(「-」);input.spec.md「邊界案例」寫停用又沒值時提示字改用停用色。出題讓 user 選一種:(甲)一律「-」—— 停用的欄位這時不能填,跟唯讀一致;(乙)一律提示字 —— 停用多半是暫時的,留著「這格要填什麼」。選定後把畫法收進 useFieldEmptyDisplay 一處、兩份規格改成同一句,test-slot-content-false 加停用那幾格",
+      "orderReason": "排 0.1.0-beta.168,已做完(user 2026-12-22 選定當版落地;價值閘 ③ user 明確要求)",
+      "suggestion": "已照 user 的選擇做:停用又沒有值一律「-」;規格的空值表加「停用」一列,Input、Textarea、Select 改成同一種畫法(日期區間空的那一端整合分支 3b9b9d64a 已改)",
       "evidence": [
         "2026-12-22 逐個實測,停用而且沒有值:Input、Textarea、有寫 placeholder 的 Select 畫提示字;NumberInput、LinkInput、Combobox、DatePicker、TimePicker、PeoplePicker、沒寫 placeholder 的 Select 畫「-」",
         "packages/design-system/src/components/Field/field-controls.spec.md「null / undefined 值」—— user 2026-07-08 原話點名的是不可編輯的表格格子、單獨純顯示、單獨唯讀、可編輯輸入框、可編輯格子,沒有停用;例外表的停用那一列是 9b7234bdf(2026-07-14)補的,commit 與待辦正本都查不到原話",
         "packages/design-system/src/components/Input/input.spec.md「邊界案例」—— 「disabled + empty 時 placeholder 切 text-fg-disabled」",
         "packages/design-system/src/components/Select/select.tsx emptyText",
         "DS 既有立場:packages/design-system/src/components/Field/field-controls.spec.md:399(停用跟同情境一樣畫「-」)與 packages/design-system/src/components/Input/input.spec.md:136(停用又沒值時提示字改用停用色),兩份相反、都沒有 user 原話。為什麼收斂不了:一律「-」→ 停用的 Input、Textarea、Select 原本看得到的提示字會消失;一律提示字 → 其他欄位現在的「-」會換成提示字",
-        "2026-12-22 讀五家原始碼,停用又沒有值時都留著提示字:Ant Design components/input/style/variants.ts(停用只改 color,提示字色不動)、MUI InputBase.js(停用沒有覆寫提示字)、Carbon _text-input.scss「.text-input:disabled::placeholder { color: $text-disabled; opacity: 1; }」、Polaris TextField.module.css(&:disabled 只改 color)、Primer TextInputWrapper.module.css([data-disabled] 只改 color)。沒查下拉選單"
+        "2026-12-22 讀五家原始碼,停用又沒有值時都留著提示字:Ant Design components/input/style/variants.ts(停用只改 color,提示字色不動)、MUI InputBase.js(停用沒有覆寫提示字)、Carbon _text-input.scss「.text-input:disabled::placeholder { color: $text-disabled; opacity: 1; }」、Polaris TextField.module.css(&:disabled 只改 color)、Primer TextInputWrapper.module.css([data-disabled] 只改 color)。沒查下拉選單",
+        "scripts/tests/test-slot-content-false.mjs 的「停用空值」24 格:修前 Input、Textarea、Select 那幾格紅(日期區間只填一端的四格在這一包自己的基底也紅),修後全過;把四支改回畫提示字時再紅。停用但有值的 Input / Textarea 不帶「-」(另兩格)",
+        "掃過 1,199 則範例載入後的畫面加 DataTable 前後比對:只有 DataTable 進階篩選的兩則範例會變,已登記 scripts/data/data-table-baseline-declared.json"
       ],
-      "askUser": true,
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168",
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "停用一律畫橫線",
+          "ref": "session_01HSRtrAtpVBgfXB4B1DBVR1(對話紀錄 baac7909-7edf-5af9-b36e-c593a243aaff)2026-12-22T10:38:57.332Z user 訊息,回答的是 AI 上一則的問句「停用又沒有值的欄位，要一律畫「-」還是一律畫提示字？」",
+          "goal": false
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "停用一律畫橫線",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:387",
+              "anchor": "| 不可編輯 — 停用 | mode='disabled' |"
+            }
+          ],
+          "reason": "「停用一律畫橫線」:規格空值表加停用一列,Input、Textarea、Select 改用同一個空值字;每一種欄位的停用空值由 test-slot-content-false 逐一量",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作的子代理,2026-12-22,只讀):第 1 輪判部分(日期區間只填一端),修好後第 2 輪對 f826cf1a5 重量 80 格判做到;依據見私有 repo b168-rounds/3/review.md"
+          }
+        }
+      ]
     },
     {
       "id": "BL-836",
@@ -37232,7 +37314,7 @@
     {
       "id": "BL-838",
       "oldIds": [],
-      "title": "行事曆側欄補上「新增來源」並用右上角同一套選單;新增來源對話框只留名稱與選顏色兩欄;活動類別可以清空",
+      "title": "行事曆側欄補上「新增來源」並用右上角同一套選單;新增來源對話框只留名稱與選顏色兩欄;活動類別可以清空;顏色選單的選項前面放色票",
       "kind": "user-directed",
       "status": "in-progress",
       "order": 136,
@@ -37265,12 +37347,22 @@
           "goal": {
             "notTaken": "同 source[0]"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "為何顏色選單不能是文字選項前綴圖示是色票？放狀態點的選項不是也有類似設計嗎？",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T12:17:28.695Z(雲端 session,user 親口,看過對話框截圖後問)",
+          "goal": {
+            "notTaken": "同 source[0]"
+          }
         }
       ],
-      "suggestion": "① 側欄「來源」那一區的標題右邊放「新增來源」,點下去是右上角「來源」用的同一套選單,程式只有一份;② 新增來源對話框只有名稱與選顏色;③ 活動的類別可以清空,清空後畫「-」;④ 三件各給 user 看真實截圖",
+      "suggestion": "① 側欄「來源」那一區的標題右邊放「新增來源」,點下去是右上角「來源」用的同一套選單,程式只有一份;② 新增來源對話框只有名稱與選顏色;③ 活動的類別可以清空,清空後畫「-」;④ 三件各給 user 看真實截圖;⑤ 選顏色的選單每個選項前面放色票、後面是顏色名稱,跟狀態點同一格,選完欄位上同樣長相",
       "evidence": [
         "2026-12-22 協調者查證:右上角有選單、側欄沒有新增入口;calendar.stories.tsx AddEventSourceDialog 目前先選種類再選一本或貼網址,跟 user 要的兩欄不同;packages/design-system/src/components/Calendar/calendar-event-source.tsx",
-        "found-by/user"
+        "found-by/user",
+        "found-by/user-followup",
+        "2026-12-22 user 看過對話框截圖後指出:顏色選單只有顏色名稱、沒有色票,跟放狀態點的選項不一致"
       ],
       "quoteCoverage": [
         {
@@ -37320,6 +37412,18 @@
           "sentence": "一個是名稱，一個是選顏色",
           "state": "open",
           "reason": "「一個是名稱，一個是選顏色」:兩欄就是名稱與選顏色。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 3,
+          "sentence": "為何顏色選單不能是文字選項前綴圖示是色票？",
+          "state": "open",
+          "reason": "「為何顏色選單不能是文字選項前綴圖示是色票？」:可以,規格沒有禁止;選項改成色票加顏色名稱,選完欄位上同樣長相。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 3,
+          "sentence": "放狀態點的選項不是也有類似設計嗎？",
+          "state": "open",
+          "reason": "「放狀態點的選項不是也有類似設計嗎？」:對,色票放在跟狀態點同一格,不另開寫法。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -38598,6 +38702,89 @@
         "none": "規格文字的收斂,八塊量的是治理與檢查本身,沒有對應的組成"
       },
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-842",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "title": "還有 10 種錯誤寫法沒有檢查抓得到(產品端 5、DS 端 5)",
+      "rootCause": "checks-miss-ten-known-patterns",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 接手指示:必要改善都算這一版,不得擅自延期)。①:獨立考題實測,都是使用者看得到的錯;這些要看懂內容或畫面才判得準,寫成字面規則會誤擋",
+      "suggestion": "逐種先問能不能從畫面量;量得到的加進 audit:a11y 既有量法,量不到的交給結束前的畫面稽核點名看。每加一條先掃真實產品,誤擋 0 才出貨",
+      "evidence": [
+        "產品端(考題 68 題裡還沒抓到、也不需要先定規則的 5 題):q39 表格載入中只放一個轉圈,版面會跳;q51 狀態只用色點沒有文字;q54 手刻「頭像+名字+操作」列;q56 範例寫 Option A/B/C;q67 抄進 GPL 程式",
+        "DS 端:d14 規格寫的高度與元件不同;d15 新顏色只有亮色值;d17 圖示寫死 15px;d21 長檔名把同列按鈕擠出去;d22 狀態點沒有文字。題目原文在考題檔 ds.mjs"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-843",
+      "kind": "engineering",
+      "status": "dropped",
+      "oldIds": [],
+      "title": "沒包 Field 的欄位只寫 placeholder,算不算有標籤,規格沒寫",
+      "rootCause": "a11y-name-requirement-undecided",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:讀屏使用者聽不出是哪一欄;影響面很小,真實產品 229 個欄位只有 1 個",
+      "suggestion": "不加規則:包了 Field 的本來就有標籤,沒包的 20 個搜尋框裡 19 個已有自己的名稱,只補缺的那一個",
+      "evidence": [
+        "2026-12-22 查過 DS:input.spec.md「A11y 預設」只寫標籤怎麼接,沒寫沒有標籤時要怎麼辦",
+        "DS 既有立場:packages/design-system/src/components/Input/input.spec.md:217 只寫標籤由 FieldLabel 接上,沒寫少了標籤算不算錯。為什麼收斂不了:加規則 = 升級時 1 個搜尋框變紅,之後每個沒包 Field 的欄位都要寫名稱,畫面不變;不加 = 讀屏使用者在那一格只聽到提示字",
+        "一手來源:HTML 標準「The placeholder attribute should not be used as an alternative to a label.」(https://html.spec.whatwg.org/multipage/input.html);WCAG 2.2 的 3.3.2「Labels or instructions are provided when content requires user input.」",
+        "真實產品 229 個欄位逐個看過:228 個有標籤(Field 裡的 FieldLabel、aria-label,或檢視連結自己的文字),只有列表頁 1 個搜尋框只靠 placeholder。考題 q43",
+        "表格要不要一定有讀屏名稱(考題 q38)不做:W3C WAI 寫「While they are not required in every case to meet WCAG」(https://www.w3.org/WAI/tutorials/tables/caption-summary/),user 2026-12-22 在這一包的對話裡決定先不管"
+      ],
+      "droppedReason": "user 2026-12-22 在這一包的對話裡決定:不加規則,只替那 1 個搜尋框補讀屏名稱(產品端已補,畫面不變);表格讀屏名稱也不管"
+    },
+    {
+      "id": "BL-844",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "title": "產品用後代選擇器改 DS 表格內部,沒有檢查會出聲",
+      "rootCause": "descendant-selector-restyles-ds-internals",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 接手指示:必要改善都算這一版,不得擅自延期)。①:DS 升級改了內部結構,產品的畫面會不聲不響地變;先弄清楚哪些屬性是公開的再擋",
+      "suggestion": "先列出 DS 對外保證的 data-* / role 掛點(可以選),其他一律擋;判斷放在 .css 與 className 的任意選擇器兩邊同一套。先掃真實產品,誤擋 0 才出貨",
+      "evidence": [
+        "考題 q40:`.orders [role=\"columnheader\"] { background: var(--surface-raised); }` 五步全綠、寫入當下也不出聲;正確版只改外框 `.orders { background: var(--surface); }`",
+        "這一輪不做的原因:[role=…] 也可能選到產品自己畫的元素,只看樣式表分不出來;要先有公開掛點清單"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-845",
+      "kind": "engineering",
+      "status": "done",
+      "oldIds": [],
+      "title": "DataTable 像素基準多開 688 則畫不出表格的範例,又把同一份參考 Storybook 建六次",
+      "rootCause": "datatable-baseline-opens-stories-without-table",
+      "valueGate": "②",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "orderReason": "排 0.1.0-beta.168。②:全套一輪的機器時間,這一組從 45.5 分變 59 分",
+      "suggestion": "(1) changedStoryFiles 加一道 import 追蹤:改過的範例檔碰不到 data-table.tsx 就不加進比對,附對照(新範例間接用到表格仍要被開);(2) 參考 Storybook 收成一個 job 建一次,六片下載。兩條都不減判定",
+      "evidence": [
+        "變慢的主因(2026-12-22 用 0.1.0-beta.168 的改動實測):這一版改了 234 個範例檔,工具把「這次改過的範例檔」全部加進比對,所以多開 688 則;逐檔追 import,沒有一則用得到 data-table.tsx,也就畫不出表格;2026-12-22 把全部 1,270 則真的打開核對過,這 688 則 0 則有表格。本機每則要 1.7 秒(基準、候選各開一次),合計約 20 分機器時間,六片分攤;GitHub 上這一組實際多 13.5 分。省法:改過的範例檔先追 import,碰不到 data-table.tsx 的不開。第二個來源:六片各自重建同一份參考 Storybook,本機一次 92 秒(build:lib 23 秒、build-storybook 69 秒),五次重複約 7.7 分;改成一個 job 建一次、六片下載",
+        "2026-12-22 已做完(第二台 CI 第四版,併進 2bc094192):改過的範例檔先追 import,碰不到 data-table.tsx 就不加進比對;參考 Storybook 一個 job 建一次、六片下載"
+      ],
+      "doneRef": "0.1.0-beta.168"
     }
   ],
   "nonTaskPrompts": [
