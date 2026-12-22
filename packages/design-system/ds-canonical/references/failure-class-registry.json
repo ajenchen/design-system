@@ -371,7 +371,7 @@
     "parent": "skill:component-quality-gate",
     "source": {
      "file": "packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md",
-     "quote": "`/component-quality-gate` Ship phase + `/new-component` Phase 4.5"
+     "quote": "`/component-quality-gate` Ship phase"
     }
    },
    "retire": "確定性部分已在 PR CI(check:deep-audit/code-quality);技能只剩細看報告,一季沒人叫就退場"
@@ -396,20 +396,6 @@
    "reason": "T5",
    "costSeconds": 1800,
    "retire": "糾正紀錄改成即時落地、session_start 門檻一季未觸發時退場"
-  },
-  {
-   "id": "skill:codify-principle",
-   "trigger": "on-demand",
-   "reason": "service",
-   "costSeconds": 1800,
-   "humanDue": {
-    "when": "requested",
-    "source": {
-     "file": "packages/design-system/ds-canonical/skills/codify-principle/SKILL.md",
-     "quote": "Invoke when user says「我想加一條設計原則 X」「新原則 Y」(user 主動叫"
-    }
-   },
-   "retire": "新設計原則的落地全由 ensure-canonical 承擔時併入"
   },
   {
    "id": "skill:component-quality-gate",
@@ -627,21 +613,6 @@
    "reason": "T5",
    "costSeconds": 1200,
    "retire": "同族全修改由確定性閘承擔、一季零發現時退場"
-  },
-  {
-   "id": "skill:story-auto-compile-migrate",
-   "trigger": "on-demand",
-   "reason": "service",
-   "costSeconds": 1800,
-   "humanDue": {
-    "when": "chained",
-    "parent": "skill:design-system-audit",
-    "source": {
-     "file": "packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md",
-     "quote": "auto-chained by /design-system-audit Dim 23 when un-migrated components found"
-    }
-   },
-   "retire": "全部元件完成 componentMeta 遷移(compile-stories 0 略過)後退場"
   },
   {
    "id": "skill:story-writing",
@@ -2272,7 +2243,6 @@
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"a3659281218a","quote":"footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。","reason":"2026-12-22:這版只統一員工編號的用字,規則沒變;頁尾單行由 sidebar-footer-two-line 的登記檢查擋,選單裡放哪些身份資訊由審查看"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"a3659281218a","quote":"如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `\"md\"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。","reason":"審查時分別核對選單按鈕、群組標題和骨架列是否沿用側欄尺寸，並保留個別列覆寫。R8 量測收合寬度與圖示位置，未驗證三種列的預設值與繼承順序。"},
   {"ref":"packages/design-system/ds-canonical/rules/spec-rules.md#與 Storybook 交叉檢閱","sha":"fbce94df3cc7","quote":"規格保留判斷條件與結果，指向可操作的範例。不要把示範資料、全部排列或即時計算值複製回規格。","reason":"交件時以一組新輸入和一組條件翻轉驗證判斷。區分可推論的規則與示範資料，逐項確認連到能操作的情境。"},
-  {"ref":"packages/design-system/ds-canonical/skills/codify-principle/SKILL.md#Phase 4 — Auto-generate scaffold update","sha":"c952a0d07f6c","reason":"流程編輯時由作者沿新元件第五階段走到範例編寫，判斷此次是否改到操作順序。改條件但步驟不變時保留單一指向。"},
   {"ref":"packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md#Phase 2 — Code 審查","sha":"1e604021addc","reason":"審查者比較預設值變更前後的程式、註解、主規格及畫面。公開面差異檢查只能指出預設值變動，無法證明說明及畫面符合預期。"},
   {"ref":"packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md#Phase 3 — Stories 審查","sha":"34059e3c1f32","reason":"審查者依 checklist 第三階段選取適用頁面，實際使用後決定是否深入複核。檔案存在與命名另由三層檢查及內容稽核處理。"},
   {"ref":"packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md#Phase 4 — 5-Layer enforcement plan(必跑)","sha":"fa5316af0218","reason":"此段要求決定對當前案例適用的治理層與落地理由。以編寫、合併及移除情境走一次工作流程，不能用提到三個名稱代替實際執行。"},

@@ -88,7 +88,7 @@
     "M14": {
       "name": "對話結論 AUTO integrate 5-layer",
       "dims": [],
-      "note": "governance pipeline;由 ensure-canonical / codify-principle skill cover"
+      "note": "governance pipeline;由 ensure-canonical skill cover"
     },
     "M15": {
       "name": "Product UI flow visual-audit coverable",
@@ -243,7 +243,7 @@
     },
     "isStructural": {
       "dims": [],
-      "note": "考慮加 dim 50 structural-element scan"
+      "note": "考慮加一維(編號待定)structural-element scan"
     },
     "isInputLike": {
       "dims": [
@@ -394,7 +394,7 @@
     },
     "wrapper_primitive_schema_drift": {
       "dims": [],
-      "note": "考慮加 dim 52 wrapper-extends scan"
+      "note": "考慮加一維(編號待定)wrapper-extends scan"
     },
     "audit_post_report_validator": {
       "dims": [],
