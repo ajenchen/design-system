@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — Breadcrumb 含 BreadcrumbList(主)+ BreadcrumbItem + BreadcrumbEllipsis + items-collapse logic,split 會破壞 collapse/overflow Tooltip subtree
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Slot } from '@radix-ui/react-slot'
 import { ChevronRight, MoreHorizontal, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -279,7 +280,8 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
     // > maxItems 自動 collapse 中段成 ellipsis(對齊 declarative path canonical SSOT)。
     const compositionalContent = React.useMemo(() => {
       if (items) return null
-      const childArr = React.Children.toArray(children)
+      // 用 Fragment 包的項目也算(map 出「項目 + 分隔」成對的 Fragment 是常見寫法);2026-12-22 前整段消失
+      const childArr = flattenChildren(children)
       // 抓 BreadcrumbItem children(skip BreadcrumbSeparator — auto re-interleave)
       // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):type-identity primary path + displayName fallback。
       // 純 `displayName` check 在 HOC / React.memo / consumer alias 場景脆弱(production build / wrap
@@ -335,7 +337,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
                   const innerChildren = (item.props as { children?: React.ReactNode }).children
                   let menuChild: React.ReactNode | undefined  // 接進 menuitem(asChild)的實際 link 元素
                   let label: React.ReactNode = innerChildren   // fallback:無 link 時的純內容
-                  React.Children.forEach(innerChildren, (c) => {
+                  flattenChildren(innerChildren).forEach((c) => {
                     if (!React.isValidElement<{ href?: string; asChild?: boolean; children?: React.ReactNode }>(c)) return
                     if (c.props.asChild && React.isValidElement(c.props.children)) {
                       // BreadcrumbLink asChild → 實際 link = 其 child(RouterLink / <Link to> / <a>),整個保留

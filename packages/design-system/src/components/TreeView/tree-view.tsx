@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
@@ -671,8 +672,9 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         return
       }
 
-      const rowEl = document.querySelector(`[data-tree-row="${over.id}"]`) as HTMLElement | null
-      const targetEl = document.querySelector(`[data-tree-id="${over.id}"]`) as HTMLElement | null
+      // 只在自己這棵樹裡找:同一頁可以有兩棵 id 相同的樹(搬移頁的來源 / 目的)
+      const rowEl = treeRef.current?.querySelector<HTMLElement>(rowSelector(String(over.id)))
+      const targetEl = rowEl?.closest<HTMLElement>('[data-tree-id]')
       if (!rowEl || !targetEl) { setDropTarget(null); return }
 
       // 實際指標位置
@@ -1562,7 +1564,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       unregisterNode,
     } = ctx
 
-    const hasChildren = React.Children.count(children) > 0
+    // 條件渲染沒成立的子項(false / null / 只包著它們的 Fragment)不算有子項 = 葉節點
+    const hasChildren = flattenChildren(children).length > 0
     const isExpanded = expandedIds.has(id)
     // 沒有自己頁面的大步驟(selectable={false})永遠不是「選中的列」—— consumer 誤把它放進 selectedIds 也不算
     const isSelected = selectable && selectedIds.has(id)

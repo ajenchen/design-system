@@ -48,6 +48,7 @@
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Slot } from '@radix-ui/react-slot'
 import { MoreVertical, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -92,16 +93,6 @@ function useToolbarContext(part: string): ToolbarContextValue {
   const ctx = React.useContext(ToolbarContext)
   if (!ctx) throw new Error(`<${part}> must be rendered inside <Toolbar>`)
   return ctx
-}
-
-/** 把 Fragment 攤平(Toolbar 要看到直屬的 ToolbarGroup / ToolbarOverflowMenu 才能放線、判模式) */
-function flattenChildren(children: React.ReactNode): React.ReactNode[] {
-  const out: React.ReactNode[] = []
-  for (const child of React.Children.toArray(children)) {
-    if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) out.push(...flattenChildren(child.props.children))
-    else out.push(child)
-  }
-  return out
 }
 
 /** 選單項依它在工具列上的先後排(DOM 順序;量不到元素的排最後)—— 同 calendar-toolbar-overflow.tsx byToolbarOrder */

@@ -16,7 +16,9 @@
  *         P8 進版控的檔案指向不進版控的東西(「交付報告」、`tmp/work-…`、invention-audit 的 decisions.json、只存在那裡的「待決題 D12」編號、
  *            工作資料夾的 `ssot-consolidated/` 與 `user-answers-<日期>.md` 原話檔 —— 不寫 tmp/ 前綴也是同一個死指標,2026-11-03 n4 兩支閘漏網;
  *            只抓「資料夾 /」與「檔名 .md」,不抓不帶 .md 的字串(t5 provenance 測試裡的 `/user-answers-2026-10-21/` 是比對用的正規式,不是指標))。
- *   紅: 任一條命中 → 指名 file:line 與修法,exit 1;`--selftest` 用修前逐字原文做成的合成檔證明七條(P2–P8)各在指定行紅,
+ *         P9 TreeView 設計規格頁「焦點在列上的按鈕」的按鍵表與規格不同(選單鈕的 ↓ 讓給按鈕開選單、Shift+Tab 先回這一列;規格 2026-09-26 起兩格都不是);
+ *         P10 全 DS 的 .tsx / .ts / .md 裡,帶垃圾桶圖示的選單項沒寫 `text-error`(刪除是不可逆動作,圖示與字都用錯誤色)。
+ *   紅: 任一條命中 → 指名 file:line 與修法,exit 1;`--selftest` 用修前逐字原文做成的合成檔證明九條(P2–P10)各在指定行紅,
  *       同時證明修後的寫法 0 筆(兩面對照,M32)。
  *   綠: 現況 0 筆時綠。純靜態(讀檔 + 正規表示式)、不讀時間、不開瀏覽器,同一份工作樹重複跑結果相同;
  *       掃到 0 個檔、讀不到 VIRTUAL_THRESHOLD、讀不到「無障礙與鍵盤」那則 story、讀不到規格「Keyboard 行為」段 = 儀器失效(exit 2),不讀成通過。
@@ -37,6 +39,8 @@
  *      (BulkActionBar 原則頁)清掉後,範圍由這兩個元件擴到 packages/design-system/src 底下每一個 *.stories.tsx(p7Scope)。
  *   P8 `.gitignore`「tmp/」(整個 tmp/ 不進版控,clone 下來沒有):進版控的程式 / 規格 / 閘指向它 = 死指標,與 DT-08「見 Vs*Rule stories」同一種病
  *      (2026-10-21 r1b 複驗缺陷 3:四處指向「交付報告」與只存在 tmp/ 的待決題編號)。轉交 / 待決改指待辦總帳(進版控)的列,或直接寫出題目本身。
+ *   P9 `tree-view.spec.md`「鍵盤導覽」焦點在列上的按鈕那張表。
+ *   P10 `components/DropdownMenu/dropdown-menu.spec.md`「刪除等不可逆動作的 prefix icon 和 label 都使用 `text-error`」。紅字靠使用端自己加 class,範例與註解漏寫就會被照抄。
  *
  * 用法:node scripts/gates/static/data-table-tree-view-doc-invariant.mjs [--selftest]
  */
@@ -59,6 +63,7 @@ const FILES = {
   dataTableAnatomy: `${DT}/data-table.anatomy.stories.tsx`,
   treeViewTsx: `${TV}/tree-view.tsx`,
   treeViewSpec: `${TV}/tree-view.spec.md`,
+  treeViewAnatomy: `${TV}/tree-view.anatomy.stories.tsx`,
 }
 
 // ── P2:虛擬捲動門檻 ───────────────────────────────────────────────────────────────────────────
@@ -191,6 +196,22 @@ export function unversionedPointerHits(path, text) {
   return hits
 }
 
+// ── P9:TreeView 設計規格頁「焦點在列上的按鈕」按鍵表 ─────────────────────────────────────────────
+const RETIRED_BUTTON_KEYS = [/讓給它自己開選單/, /<Td mono>Shift\+Tab<\/Td><Td>回到這一列/]
+export function treeButtonKeyHits(path, text) {
+  return text.split('\n').flatMap((line, i) => (RETIRED_BUTTON_KEYS.some((re) => re.test(line))
+    ? [{ rule: 'P9', path, line: i + 1, found: line.trim().slice(0, 60), fix: '照 tree-view.spec.md「鍵盤導覽」:選單鈕上 ↑ ↓ 一樣換列(開選單用 Enter / Space);Tab / Shift+Tab 都一下離開整棵樹' }] : []))
+}
+
+// ── P10:刪除選單項的紅字 ──────────────────────────────────────────────────────────────
+/** 開頭標籤可以跨行;`>` 前允許一層箭頭函式的 `=>` */
+const TRASH_MENU_ITEM = /<(?:DropdownMenuItem|ContextMenuItem|MenuItem)\b(?:=>|[^>])*?=\{Trash2?\}(?:=>|[^>])*>/g
+export function destructiveMenuItemHits(path, text) {
+  return [...text.matchAll(TRASH_MENU_ITEM)].filter((m) => !m[0].includes('text-error'))
+    .map((m) => ({ rule: 'P10', path, line: text.slice(0, m.index).split('\n').length, found: m[0].replace(/\s+/g, ' ').slice(0, 60), fix: '加 className="text-error"(dropdown-menu.spec.md:不可逆動作的圖示與字都用 text-error)' }))
+}
+export const p10Scope = (f) => f.startsWith('packages/design-system/src/') && /\.(tsx|ts|md)$/.test(f)
+
 // ── 掃描 ───────────────────────────────────────────────────────────────────────────────────────
 const SCAN_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical', 'scripts']
 const SCAN_EXT = /\.(md|ts|tsx|mjs|css|json)$/
@@ -244,6 +265,12 @@ export function analyze(files, read) {
   for (const f of named) hits.push(...storyNameHits(f, read(f)))
   // P8
   for (const f of scanned) hits.push(...unversionedPointerHits(f, read(f)))
+  // P9
+  hits.push(...treeButtonKeyHits(FILES.treeViewAnatomy, read(FILES.treeViewAnatomy)))
+  // P10:掃到 0 個帶垃圾桶的選單項 = 正規表示式認不得現在的寫法,不讀成通過
+  const p10files = files.filter(p10Scope)
+  if (!p10files.some((f) => new RegExp(TRASH_MENU_ITEM.source).test(read(f)))) instrument.push('P10 掃到 0 個帶垃圾桶圖示的選單項')
+  for (const f of p10files) hits.push(...destructiveMenuItemHits(f, read(f)))
   return { hits, instrument, scanned: scanned.length, threshold }
 }
 
@@ -348,6 +375,14 @@ function selftest() {
     ' * 決策出處住 governance/decisions/user-decisions.json(進版控)。',
   ].join('\n')
   expect(unversionedPointerHits('x', p8After).length === 0, `P8 修後寫法應 0 筆,實得 ${JSON.stringify(unversionedPointerHits('x', p8After))}`)
+  // P9(6d5bff68d 修前的兩列)
+  const p9Before = ['<tr><Td mono>↑ / ↓</Td><Td>回到上 / 下一列(選單鈕的 ↓ 讓給它自己開選單)</Td></tr>', '<tr><Td mono>Tab</Td><Td>一下就離開整棵樹</Td></tr>', '<tr><Td mono>Shift+Tab</Td><Td>回到這一列</Td></tr>'].join('\n')
+  expect(treeButtonKeyHits('x', p9Before).map((h) => h.line).join() === '1,3', 'P9 修前兩列(:1 :3)應各紅一次')
+  expect(treeButtonKeyHits('x', '<tr><Td mono>↑ / ↓</Td><Td>回到上 / 下一列(選單鈕也一樣;開選單用 Enter / Space)</Td></tr>\n<tr><Td mono>Tab / Shift+Tab</Td><Td>一下就離開整棵樹</Td></tr>\n<tr><Td mono>←</Td><Td>已是第一顆 → 回到這一列</Td></tr>').length === 0, 'P9 修後寫法應 0 筆')
+  // P10(修前的範例原文;跨行與箭頭函式都要認得)
+  const p10Before = ['<DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>', '<DropdownMenuItem', '  startIcon={Trash2}', '  onSelect={() => remove()}', '>刪除</DropdownMenuItem>', '<DropdownMenuItem startIcon={Pencil}>編輯</DropdownMenuItem>'].join('\n')
+  expect(destructiveMenuItemHits('x', p10Before).map((h) => h.line).join() === '1,2', `P10 修前兩種寫法(:1 :2)應各紅一次,實得 ${JSON.stringify(destructiveMenuItemHits('x', p10Before))}`)
+  expect(destructiveMenuItemHits('x', '<DropdownMenuItem startIcon={Trash2} className="text-error" onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>\n<DropdownMenuItem onSelect={() => remove()} startIcon={Trash2} className="text-error">刪除</DropdownMenuItem>\n<Button startIcon={Trash2} danger>刪除</Button>').length === 0, 'P10 修後寫法(與不是選單項的按鈕)應 0 筆')
   return problems
 }
 
@@ -357,7 +392,7 @@ if (SELFTEST) {
     console.log(`✗ data-table-tree-view-doc selftest:\n  ${problems.join('\n  ')}`)
     process.exit(1)
   }
-  console.log('✓ data-table-tree-view-doc selftest:P2–P8 各自在修前原文紅、修後寫法 0 筆(兩面對照;P1 在 owner-claims C6(d))')
+  console.log('✓ data-table-tree-view-doc selftest:P2–P10 各自在修前原文紅、修後寫法 0 筆(兩面對照;P1 在 owner-claims C6(d))')
   process.exit(0)
 }
 
@@ -374,4 +409,4 @@ if (hits.length) {
   console.log(`\n✗ data-table-tree-view-doc:${hits.length} 筆(掃 ${scanned} 檔;VIRTUAL_THRESHOLD = ${threshold})`)
   process.exit(1)
 }
-console.log(`✓ data-table-tree-view-doc:P2–P8 0 筆(掃 ${scanned} 檔;VIRTUAL_THRESHOLD = ${threshold})`)
+console.log(`✓ data-table-tree-view-doc:P2–P10 0 筆(掃 ${scanned} 檔;VIRTUAL_THRESHOLD = ${threshold})`)

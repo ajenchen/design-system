@@ -22,8 +22,20 @@
  * 「doesn’t dismiss overlays when clicking on it, even though it is outside」)。點了就關的輕量浮層(Popover、選單、下拉)不在這條裡,照舊收起;
  * Popover 只問 `isHandingBackToastFocus`(打開它的那一刻通知把焦點還給頁面,不算使用者離開)。
  *
+ * ── modal 開著時鍵盤也到得了通知(2026-12-22)────────────────────────────
+ * Radix 的焦點鎖在 document 冒泡階段聽 `focusin` / `focusout`,目標不在對話框裡就搬回去(`@radix-ui/react-focus-scope` 1.3.4
+ * `dist/index.mjs` `handleFocusIn` / `handleFocusOut`)→ 按 Alt+T 進通知清單當場被拉回,指標點得到的動作鈕鍵盤按不到。
+ * `letKeyboardReachToastOverModal` 在 `<html>`(document 的前一站,React 的監聽都已跑完)把「焦點進通知」這兩種事件停住,焦點鎖看不到,
+ * 就不搶;離開通知時 sonner 把焦點還給進清單之前的那一格 = 對話框裡。只在有 modal 遮罩時做,而且只管鍵盤:指標按在通知上焦點照舊留在對話框。
+ * 從對話框裡的輕量浮層(選單、下拉)進通知不停:它們照舊收起。
+ * 這時按 `Esc` 只離開通知、不關對話框(`ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層」:焦點所在的通知清單
+ * 自己有一層 —— 展開的清單,sonner 用同一下收合);下一下才輪到對話框。
+ *
  * 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-*。
  */
+
+import { claimEscape } from '@/design-system/lib/overlay-escape'
+import { MODAL_MASK_ATTR } from '@/design-system/lib/overlay-modal-mask'
 
 /** sonner 的通知清單(`<ol>`;2.0.8 `dist/index.mjs`) */
 const TOAST_LIST_SELECTOR = '[data-sonner-toaster]'
@@ -47,6 +59,51 @@ export function handBackToastFocusOnOutsidePress(doc: Document = document): () =
   const onPointerDown = (event: PointerEvent) => { if (!inToastList(event.target)) handBackToastFocus(doc) }
   doc.addEventListener('pointerdown', onPointerDown, { capture: true })
   return () => doc.removeEventListener('pointerdown', onPointerDown, { capture: true })
+}
+
+/** modal 開著時讓鍵盤進得了通知清單、`Esc` 只離開清單(檔頭「modal 開著時鍵盤也到得了通知」)。回傳解除函式。 */
+export function letKeyboardReachToastOverModal(doc: Document = document): () => void {
+  const root = doc.documentElement
+  const view = doc.defaultView ?? window
+  const modalOpen = () => doc.querySelector(`[${MODAL_MASK_ATTR}]`) !== null
+  let pressing = false
+  const hideFromFocusTrap = (event: FocusEvent, from: EventTarget | null, to: EventTarget | null) => {
+    if (pressing || !inToastList(to) || !modalOpen()) return
+    if (from instanceof Element && from.closest('[data-radix-popper-content-wrapper]')) return
+    event.stopPropagation()
+  }
+  const onFocusIn = (event: FocusEvent) => hideFromFocusTrap(event, event.relatedTarget, event.target)
+  const onFocusOut = (event: FocusEvent) => hideFromFocusTrap(event, event.target, event.relatedTarget)
+  const onPressStart = (event: PointerEvent) => { pressing = inToastList(event.target) }
+  const onPressEnd = () => { pressing = false }
+  // Esc:window 捕獲階段先認領(早於 Radix 在 document 捕獲的監聽)→ sonner 在 document 冒泡時收合清單 → window 冒泡時把焦點還給對話框
+  let leaving: KeyboardEvent | null = null
+  const onEscapeCapture = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !inToastList(doc.activeElement) || !modalOpen()) return
+    claimEscape(event)
+    leaving = event
+  }
+  const onEscapeBubble = (event: KeyboardEvent) => {
+    if (event !== leaving) return
+    leaving = null
+    handBackToastFocus(doc)
+  }
+  root.addEventListener('focusin', onFocusIn)
+  root.addEventListener('focusout', onFocusOut)
+  doc.addEventListener('pointerdown', onPressStart, { capture: true })
+  doc.addEventListener('pointerup', onPressEnd, { capture: true })
+  doc.addEventListener('pointercancel', onPressEnd, { capture: true })
+  view.addEventListener('keydown', onEscapeCapture, { capture: true })
+  view.addEventListener('keydown', onEscapeBubble)
+  return () => {
+    root.removeEventListener('focusin', onFocusIn)
+    root.removeEventListener('focusout', onFocusOut)
+    doc.removeEventListener('pointerdown', onPressStart, { capture: true })
+    doc.removeEventListener('pointerup', onPressEnd, { capture: true })
+    doc.removeEventListener('pointercancel', onPressEnd, { capture: true })
+    view.removeEventListener('keydown', onEscapeCapture, { capture: true })
+    view.removeEventListener('keydown', onEscapeBubble)
+  }
 }
 
 /** Radix `onInteractOutside` 的兩種框外事件(指標按下 / 焦點移出;同它的 PointerDownOutsideEvent | FocusOutsideEvent) */
