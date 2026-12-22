@@ -1411,7 +1411,7 @@ export const IconColorsAndPresets = {
    5. Icon Action Primitive 決策樹（設計準則 2026-04-22）
    ═══════════════════════════════════════════════════════════════════════════ */
 
-// 只給量測閘用(test-only):同一顆行內小鈕當四種觸發鈕 —— 選單、浮層、懸浮卡片(要自己宣告 overlayTrigger)開著時維持滑過的樣子;
+// 只給量測閘用(test-only):同一顆行內小鈕當五種觸發鈕 —— 選單、浮層、對話框、懸浮卡片(要自己宣告 overlayTrigger)開著時維持滑過的樣子;
 // 就地展開的不套(inline-action.spec.md「Overlay trigger canonical」;scripts/gates/browser/hover-reveal-open-menu-invariant.mjs)
 export const InlineActionOpenTriggers = {
   name: '行內動作當觸發鈕',
@@ -1431,6 +1431,16 @@ export const InlineActionOpenTriggers = {
           <PopoverTrigger asChild><ItemInlineActionButton icon={Bell} size="md" aria-label="通知對象" data-probe="popover" /></PopoverTrigger>
           <PopoverContent align="start" aria-label="通知對象"><PopoverBody>部署完成後通知平台組與值班人員。</PopoverBody></PopoverContent>
         </Popover>
+      </div>
+      <div className="flex items-center gap-2">
+        部署設定
+        <Dialog>
+          <DialogTrigger asChild><ItemInlineActionButton icon={Settings} size="md" aria-label="編輯部署設定" data-probe="dialog" /></DialogTrigger>
+          <DialogContent height="hug" width="sm" aria-describedby={undefined}>
+            <DialogHeader><DialogTitle>部署設定</DialogTitle></DialogHeader>
+            <DialogBody>每次合併到主線後自動部署到正式環境。</DialogBody>
+          </DialogContent>
+        </Dialog>
       </div>
       <div className="flex items-center gap-2">
         執行環境
