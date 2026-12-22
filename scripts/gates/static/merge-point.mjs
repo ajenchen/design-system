@@ -128,6 +128,7 @@
 //       manifest.sessions(必填)= 這一版 user 說過話的 session:["<編號 8 碼起頭>" | { "session": "<編號>", "quotesUnverified": "<理由>" }]。
 //       逐則取 user 本人的訊息,沒登記進正本任何 source / userHold、也沒標非任務的 → 紅並列全句(BL-314 第 3 列,不判不收);
 //       跟任務有關 → 草稿 sourceAdd / newItems 登記;無關 → 草稿 nonTaskPrompts: [{ session, quote(逐字,至少 8 字或整則), reason }]。
+//       新登記的原話剛好 60 字又沒停在句尾 = 被清單切斷 → 紅(G-28;cutQuoteProblem,--check-draft 也擋;正本既有的不追溯)。
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
 //       governance/backlog/goal-coverage.json(佔號換正式號;草稿每個寫進共用檔的欄位都換,nonTaskPrompts 只換 reason、原話不動),再跑 scripts/generators/backlog.mjs --generate。
 //       套完逐包印「包內 repo 檔殘留佔號」:changedRange 新增的行(共用檔、tmp/、生成檔除外)還寫著 BL-NEW-<n> 的位置與要換成的號(只印、不擋;
@@ -241,7 +242,7 @@ import { saveReceiptTiming } from '../../lib/check-placement.mjs'
 import { askSpans, readAskRouteSsot } from '../../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
 import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } from '../../lib/schedule-deferral.mjs'
-import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
+import { QUOTE_MIN_CHARS, cutQuoteProblem, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -628,9 +629,13 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       if (doc.nonTaskPrompts.some((x) => x.session === mark.session && x.quote === mark.quote)) continue
       const landing = nonTaskLandingProblem(mark, files)
       if (landing) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${landing}`)
+      const cut = cutQuoteProblem(mark.quote, mark.reason)
+      if (cut) problems.push(`${d.pkg} nonTaskPrompts[${i}]「${String(mark.quote).slice(0, 30)}…」:${cut}`)
       doc.nonTaskPrompts.push(mark)
     }
   }
+  // 新登記的原話被切斷(G-28):登記進某一項的與標非任務的同一條;標非任務的在上面判過正本沒有同一句才進來
+  for (const q of newQuotes) { const cut = cutQuoteProblem(q.quote, q.ref); if (cut) problems.push(`${q.label}:${cut}`) }
   // 非任務標記改登記成某一項的 source(BL-753 ③):先在那一項 sourceAdd 同一句,再移掉標記;其後標記的號碼跟著改,
   // 正本裡指名它們的 nonTaskPrompts[N](unnamedFollowupMarks 的確認)一起改號,指名被移走那則的改成 <項> source[n]。
   moveNonTaskPrompts({ drafts, doc, byId, problems, logs, markTouch })
@@ -3006,6 +3011,16 @@ async function selftest() {
     expect(!nt({ quote: 'selftest:還要多久才能發版?' }).length, '對照組:原話沒問根因 → 不要求 landing')
     for (const quote of ['selftest:為何要做那麼久?', 'selftest:為什麼會這樣?', 'selftest:為何又漏掉,每次都要我講?']) expect(nt({ quote }).some((p) => p.includes('landing')), `非任務標記(BL-772):換說法追問原因「${quote}」→ 照樣要 landing`)
     for (const quote of ['selftest:這要幹嘛?', 'selftest:為何要用兩個套件?', 'selftest:主要原因是按鈕沒有外框']) expect(!nt({ quote }).length, `對照組(BL-772):問用途或說明「${quote}」→ 不要求 landing`)
+    // 原話被切斷(G-28):剛好 60 字沒停在句尾 → 紅;停在句尾、59 / 61 字、寫明整則、正本既有的 → 收;登記進某一項的同一條
+    {
+      const cut60 = `selftest:${'甲'.repeat(51)}`
+      const cutOf = (raw, itemsDoc = inputs.itemsDoc) => applyDrafts({ ...base, itemsDoc, drafts: [{ pkg: 'cut', raw }] }).problems.filter((p) => p.includes('被切斷')).length
+      const mark = (quote, reason = '夾具:當場回答,未另開工作') => ({ nonTaskPrompts: [{ session: 'fedcba98', quote, reason, goal: false }] })
+      const withOldCut = structuredClone(inputs.itemsDoc); withOldCut.nonTaskPrompts.push(mark(cut60).nonTaskPrompts[0])
+      const intoItem = (quote) => ({ backlog: [{ id: inputs.itemsDoc.items.find((x) => x.source?.length && OPEN.has(x.status)).id, sourceAdd: [{ date: '2026-12-22', quote, ref: 'session fedcba98 selftest', goal: false }] }] })
+      expect(cut60.length === 60 && cutOf(mark(cut60)) === 1 && cutOf(mark(`${cut60}…`)) === 1 && cutOf(intoItem(cut60)) === 1, '原話剛好 60 字沒停在句尾(標非任務、接刪節號、登記進某一項)→ 紅')
+      expect([mark(`${cut60.slice(0, -1)}。`), mark(cut60.slice(0, -1)), mark(`${cut60}乙`), mark(cut60, '夾具:當場回答;整則 60 字'), intoItem(`${cut60}乙`)].every((raw) => cutOf(raw) === 0) && cutOf(mark(cut60), withOldCut) === 0, '對照組:停在句尾、59 / 61 字、寫明整則 60 字、正本既有的 → 收')
+    }
     // 只判這次新加的(規格核對必修 6):正本已有同 session 同原句、沒寫 landing 的舊標記重交 → 不追溯;同一句換 session(新標記)→ 照擋
     const oldMark = { session: 'fedcba98', quote: 'selftest:早一輪合回的,確保知道 root cause', reason: '夾具:當場回答,未另開工作', goal: false }
     const withOld = structuredClone(inputs.itemsDoc); withOld.nonTaskPrompts.push(oldMark)
