@@ -619,11 +619,13 @@ const MUTANTS = [
   },
   {
     id: 'link-input-stale-focus-return',
-    what: 'LinkInput 無效的 Enter 也記「要還焦點」、離開欄位時不作廢(改好後點下一欄,焦點被搶回鉛筆;2026-12-22 前)',
+    what: 'LinkInput 無效的 Enter 也記「要還焦點」、離開欄位時不作廢、失焦當下就卸載輸入框(改好後點下一欄,焦點被搶回鉛筆;2026-12-22 前三件同時成立)',
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['F-link-enter-next'],
-    apply: (src) => replaceOnce(replaceOnce(src, /returnFocusRef\.current = settleDraft\(\)/, 'returnFocusRef.current = true; settleDraft()'),
+    // 三件要一起改回去:只改前兩件時,等焦點落定才卸載(lib/focus-landing.ts)已經擋住搶焦點,畫面沒有錯
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /returnFocusRef\.current = settleDraft\(\)/, 'returnFocusRef.current = true; settleDraft()'),
       /\n      returnFocusRef\.current = false\n      settleDraft\(e\.relatedTarget\)\n/, '\n      settleDraft(e.relatedTarget)\n'),
+    /setEditing\(!!next\)\n(\s*)onChange\?\.\(webUrl\)\n\s*afterFocusLands\(next, \(\) => setEditing\(false\)\)/, 'setEditing(false)\n$1onChange?.(webUrl)'),
   },
   {
     id: 'edit-unmount-before-landing',
@@ -974,7 +976,8 @@ const MUTANTS = [
     what: '開著的錨定浮層也當成 modal(Popover 開著時快捷鍵失效)',
     file: 'components/AppShell/modal-background.ts',
     expectRed: ['K-cmddot-popover'],
-    apply: (src) => replaceOnce(src, /!el\.closest\('\[data-radix-popper-content-wrapper\]'\) && /, ''),
+    // 兩道一起拿掉:錨定浮層的排除,以及「沒有東西擋住背景就不算 modal」那一行(留著它,非 modal 的 Popover 本來就不會被當成 modal)
+    apply: (src) => replaceOnce(replaceOnce(src, /!el\.closest\('\[data-radix-popper-content-wrapper\]'\) && /, ''), /\n  if \(body\.style\.pointerEvents.*return false\n/, '\n'),
   },
   {
     id: 'app-shell-cmddot-ignores-modal',
@@ -1071,7 +1074,7 @@ const MUTANTS = [
     id: 'toast-counts-as-outside',
     what: '非 modal 浮層把通知當成點外面(2026-12-22 前:並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知就關)',
     file: 'lib/toast-focus.ts',
-    expectRed: ['F-toast-outside', 'F-toast-shortcut'],
+    expectRed: ['F-toast-outside', 'F-toast-shortcut', 'F-toast-coexist-esc'],
     apply: (src) => replaceOnce(src, /if \(!event\.defaultPrevented && \(handingBack \|\| /, 'if (false && !event.defaultPrevented && (handingBack || '),
   },
   {
