@@ -699,6 +699,22 @@ export function goalsHealth({ head, base = null, baseState = 'read' }) {
 }
 
 /**
+ * 推的決定只存了個數的包(basis.c > 0 而沒有 basis.derived),分兩種(純函式;G-33,下面兩個讀者共用):
+ *   unmeasured = 查過、補不回來,理由寫在 basis.derivedUnmeasured;unnamed = 還沒記的(空白理由也算沒記)。兩種都是量不到是哪幾個,不當成 0。
+ */
+const countOnlyPackages = (packages) => {
+  const rows = packages.filter((row) => row.basis?.c > 0 && !row.basis.derived)
+    .map((row) => ({ pkg: row.pkg, count: row.basis.c, reason: String(row.basis.derivedUnmeasured ?? '').trim() }))
+  return { unnamed: rows.filter((row) => !row.reason).map((row) => row.pkg), unmeasured: rows.filter((row) => row.reason) }
+}
+/** 查過補不回來的那幾包 → 一段字(純函式;沒有 = 空字串):幾包幾個、理由各幾包。 */
+const lostText = (unmeasured) => {
+  if (!unmeasured.length) return ''
+  const reasons = Object.entries(Object.groupBy(unmeasured, (row) => row.reason)).map(([reason, rows]) => `${reason}:${rows.map((row) => row.pkg).join('、')}`)
+  return `${unmeasured.length} 包共 ${unmeasured.reduce((sum, row) => sum + row.count, 0)} 個查過、補不回來是哪幾個(${reasons.join(';')})`
+}
+
+/**
  * 包 × 目標表每包一列的讀數(純函式;寫入者 merge-point.mjs --apply;只印、不進 findings —— 交件與合回已經擋,這裡是合回後看得到):
  *   goals(BL-707):判部分 / 違反的列,接手項還沒結的逐目標列出;指到正本沒有的號 = 對不回;undated = 逐包累加之前寫的舊列,時間量不到;
  *   stateCompare(BL-708):改到預覽看得見的檔卻沒交收據的包;要不要交、或差異幾處讀不到的包;
@@ -711,7 +727,7 @@ const alignmentRows = (packages, byId) => {
   return {
     undated: names((row) => !row.at),
     // AI 自己推導的設計決定是哪幾個(G-33;basis.derived;只有個數的舊列 = 量不到是哪幾個)
-    derived: { decisions: packages.flatMap((row) => (row.basis?.derived ?? []).map((one) => ({ pkg: row.pkg, ...one, status: byId?.get(one.item)?.status ?? null }))), unnamed: names((row) => row.basis?.c > 0 && !row.basis.derived) },
+    derived: { decisions: packages.flatMap((row) => (row.basis?.derived ?? []).map((one) => ({ pkg: row.pkg, ...one, status: byId?.get(one.item)?.status ?? null }))), ...countOnlyPackages(packages) },
     goalGaps: { total: gaps.length, open: gaps.filter((gap) => gap.status && gap.status !== 'done' && gap.status !== 'dropped'), unresolved: byId ? gaps.filter((gap) => gap.status === null) : null },
     stateCompare: {
       missing: names(({ stateCompare: x }) => x?.required === true && !x.submitted),
@@ -733,7 +749,7 @@ const alignmentRows = (packages, byId) => {
  * M37 三問:(1) 要保證「改到畫面的推導,使用者都看過」;(2) 實際判的是 shown 開頭那幾個字;(3) 兩者會分開:把看得到的寫成「看不到」、
  * 推的決定沒列進 basis —— 兩種都靠獨立核對逐列判 basis 與 derivedShown(work-process.md「每一包」第 2 點),機器看不出;
  * 看過之後那個畫面又改了,清單不會自己變回還沒 —— 改的那一包要在 derivedShown 再寫一列「還沒」。
- * 回 { notYet: 還沒, unstated: 沒寫或寫法不認得(不當成看不到), seen, hidden(件數), unnamed: 只存個數、認不出是哪一個的舊包 }。
+ * 回 { notYet: 還沒, unstated: 沒寫或寫法不認得(不當成看不到), seen, hidden(件數), unnamed / unmeasured: 只存個數、認不出是哪一個的舊包(countOnlyPackages:沒記的 / 查過補不回來的) }。
  */
 export function derivedShownList(packages) {
   const rows = new Map()
@@ -744,13 +760,14 @@ export function derivedShownList(packages) {
   for (const { pkg, decision, shown = null, item, quote } of updates.sort((a, b) => a.at.localeCompare(b.at))) set(pkg, { decision, shown: /^看過/.test(shown ?? '') && !quote ? null : shown, ...(item ? { item } : {}) })
   const all = [...rows.values()].map((row) => { const [, state = null, why = null] = /^(看不到|看過|還沒)[:\uFF1A]\s*(\S.*)$/su.exec(row.shown ?? '') ?? []; return { ...row, state, why } })
   const of = (state) => all.filter((row) => row.state === state)
-  return { notYet: of('還沒'), unstated: of(null), seen: of('看過').length, hidden: of('看不到').length, unnamed: packages.filter((row) => row.basis?.c > 0 && !row.basis.derived).map((row) => row.pkg) }
+  return { notYet: of('還沒'), unstated: of(null), seen: of('看過').length, hidden: of('看不到').length, ...countOnlyPackages(packages) }
 }
 
 /** derivedShownList → release:status 與合回時印的行(純函式):幾件、哪幾件、停在哪、怎麼清。 */
-export function derivedShownLines({ notYet, unstated, seen, hidden, unnamed }) {
+export function derivedShownLines({ notYet, unstated, seen, hidden, unnamed, unmeasured = [] }) {
   const old = unnamed.length ? `;另有 ${unnamed.length} 個舊包只存了個數,認不出是哪幾個` : ''
-  const cleared = `看過 ${seen} 件、畫面看不出來 ${hidden} 件${old}`
+  const lost = unmeasured.length ? `;另有 ${lostText(unmeasured)},裡面有沒有還沒看過的畫面量不到` : ''
+  const cleared = `看過 ${seen} 件、畫面看不出來 ${hidden} 件${old}${lost}`
   if (!notYet.length && !unstated.length) return [`   ⓘ AI 推的畫面,還沒給使用者看過:0 件(${cleared})`]
   const line = (row, i, text) => `      ${i + 1}. ${row.decision} —— ${text}(包 ${row.pkg}${row.item ? `,${row.item}` : ''})`
   return [
@@ -792,7 +809,7 @@ export function alignmentReadings({ ledger, version, backlogItems }) {
 }
 
 /** alignmentRows → release:status 的行(純函式):有要看的才印 ⚠️;量不到的包照列,不說成沒有。 */
-export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, derived = { decisions: [], unnamed: [] } }) {
+export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, derived = { decisions: [], unnamed: [], unmeasured: [] } }) {
   const list = (pkgs) => (pkgs.length ? `${pkgs.length} 包(${pkgs.join('、')})` : '0 包')
   const byGoal = Object.entries(Object.groupBy(goalGaps.open, (gap) => gap.goal)).sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))
     .map(([goal, gaps]) => `${goal}:${[...new Set(gaps.map((gap) => gap.item))].join('、')}`)
@@ -802,7 +819,7 @@ export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, 
     `   ${goalGaps.unresolved?.length ? '⚠️' : 'ⓘ'} 包 × 目標表:判部分 / 違反 ${goalGaps.total} 列,${open}${undated.length ? `;沒記時間(舊列)${list(undated)}` : ''}`,
     `   ${needsLook ? '⚠️' : 'ⓘ'} 逐狀態對照收據:改到畫面卻沒交 ${list(stateCompare.missing)}${stateCompare.unexplained.length ? `、有差異沒說明 ${list(stateCompare.unexplained)}` : ''}、量不到 ${list(stateCompare.unmeasured)}`,
     `   ${overreach.found.length ? '⚠️' : 'ⓘ'} 規格核對判做多:${overreach.found.length ? overreach.found.map((row) => `${row.pkg} ${row.count} 處${row.where ? `(${row.where.join('、')})` : '(帳本沒記報告檔名)'}`).join('、') : '沒有讀到'}、量不到 ${list(overreach.unmeasured)}、沒有核對報告 ${overreach.noReport.length} 包`,
-    `   ⓘ AI 推導的設計決定 ${derived.decisions.length} 個有記是哪一個${derived.decisions.length ? `(${derived.decisions.map((one) => `${one.pkg}「${one.decision.slice(0, 30)}」→${one.item ?? '沒指項'}${one.status ? ` ${one.status}` : ''}`).join('、')})` : ''}、只存個數的舊列 ${list(derived.unnamed)}`,
+    `   ⓘ AI 推導的設計決定 ${derived.decisions.length} 個有記是哪一個${derived.decisions.length ? `(${derived.decisions.map((one) => `${one.pkg}「${one.decision.slice(0, 30)}」→${one.item ?? '沒指項'}${one.status ? ` ${one.status}` : ''}`).join('、')})` : ''}、只存個數的舊列 ${list(derived.unnamed)}${derived.unmeasured?.length ? `、${lostText(derived.unmeasured)}` : ''}`,
   ]
 }
 

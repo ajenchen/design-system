@@ -224,6 +224,7 @@
 //       usage(G-04 / G-14)= 草稿 usage 原樣:這一包實際花的 token、牆鐘、實作與核對各幾支(agent-token-readback --usage-for 自動寫;讀不到 = { unmeasured: 理由 });沒帶只提醒。
 //       basis.derived[].shown / derivedShown(BL-862)= 草稿 basis c 的 shown,與草稿 derivedShown 原樣(佔號換成取到的號):AI 推的、看得到、還沒給使用者看過的清單
 //         由讀者從這兩欄算(defense-health derivedShownList),--apply 印出整張;不是 0 就不能發版。同一包重套沒寫到的件留著、各帶自己的 at(carriedShown)。
+//       basis.derivedUnmeasured(G-33)= 只存了個數的舊列查過、補不回來是哪幾個決定的理由(補登舊列時寫,--apply 不寫);讀者跟沒記的分開印,不當成 0。
 //       returns(G-22)= 草稿 returns 原樣:規格核對判必修 > 0、退回實作者重做、再交一次的次數 { count } 或 { unmeasured: 理由 };沒寫只提醒(讀者記量不到)。
 //       review(G-33 前半,overreachRecord)= { reports: 份數, overreach: 規格核對判「做多」幾處 | null, reason? } —— 從 manifest 指的規格核對報告
 //         讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、`…` 裡的不算);沒寫 / 寫兩行 / 沒有報告 → null(量不到,不擋)。
