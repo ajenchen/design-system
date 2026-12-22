@@ -14,7 +14,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -157,7 +157,7 @@ export interface MenuItemProps
   /**
    * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
    * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
-   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,沒寫顏色的元素與圖示跟著弱化色(row-suffix.spec.md「怎麼寫」)。
+   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色;沒寫顏色的元素跟著弱化色(row-suffix.spec.md「怎麼寫」)。
    */
   tag?: React.ReactNode
   /**
@@ -280,10 +280,10 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled text-fg-disabled">{node}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
     // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級、顏色 = 弱化色,
-    // 都靠繼承給(不成盒,格子的一行高不變)—— 直接傳的字、沒寫字級 / 顏色的元素與圖示跟著它,自帶字級 / 顏色的照它自己;陣列與合成的行尾
+    // 都靠繼承給(不成盒,格子的一行高不變)—— 直接傳的字、沒寫字級 / 顏色的元素跟著它,自帶字級 / 顏色的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR);陣列與合成的行尾
     //(DropdownMenuItem 的 `<>{tag}{badge}</>`)裡的字一樣弱化。排進 ItemContent 的那一條由 ItemContent 自己包,結果相同(同一份 descriptionTextClass)。
     // 停用的列不套弱化色:照列的停用字色(M24 停用 > 弱化)
-    const lineEndTextClass = descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md')
+    const lineEndTextClass = cn(!disabled && LINE_END_ICON_COLOR, descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md'))
     const lineEndText = (node: React.ReactNode): React.ReactNode => hasSlotContent(node)
       ? <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn('contents', !disabled && 'text-fg-muted', lineEndTextClass)}>{node}</span>
       : node

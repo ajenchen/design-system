@@ -2,13 +2,13 @@
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size 「對齊第一行字」 sha:c8ec97a70b74
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:2d723f139bbc
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己」 sha:3bd50b8f5667
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:c07d8b2f1944
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己」 sha:fb28deeb8904
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Suffix block formula 的 `2px` 也 tokenize(2026-04-23) 「第一行行尾的純文字跟說明同一級字級」 sha:d35f8bb7f634
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「行尾的純文字(時間、人數、狀態這類)預設弱化色(`text-fg-muted`)」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級掛在裝字的那一層、不掛那一格(格子的一行高仍是名字那一行,對中線不變)」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:2d723f139bbc
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:2d723f139bbc
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「行尾的純文字(時間、人數、狀態這類)預設弱化色(`text-fg-muted`)」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級掛在裝字的那一層、不掛那一格(格子的一行高仍是名字那一行,對中線不變)」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:c07d8b2f1944
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:c07d8b2f1944
  * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
@@ -22,24 +22,24 @@
  *   (`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列走成組切換)、「一條限制」倒數第二列拿掉「尚未提供」;menu-item.spec.md
  *   「後綴的位置與對齊」第一條末尾加同一句例外、「仍未提供」改成成組切換的寫法;本檔宣告實作的句子一字未改,
  *   本檔量的範例沒有滑過才出現的列尾,判定不用改。成組切換本身由 hover-reveal-no-reserve-invariant 的 swap 表面量(滑過 / 鍵盤,對照組 --control-swap)
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級跟這一列的說明同一級:快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表」 sha:b4e835348d1a
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「沒寫顏色的元素與圖示跟著弱化色(同一格裡圖示跟字同色)」 sha:b4e835348d1a
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「沒寫顏色的元素與圖示跟著弱化色(停用的列照停用字色)」 sha:3bd50b8f5667
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這是預設,傳入的元素自帶字級 / 顏色時照它自己」 sha:b4e835348d1a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級跟這一列的說明同一級:快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「圖示不改顏色:直接傳進來的圖示照名字的顏色,不跟著變弱化色。沒寫顏色的元素跟著弱化色」 sha:a902d79c9ef2
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「圖示不改顏色(直接傳的圖示照名字的顏色);沒寫顏色的元素跟著弱化色」 sha:fb28deeb8904
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這是預設,傳入的元素自帶字級 / 顏色時照它自己」 sha:a902d79c9ef2
  * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-754 改「怎麼寫」行尾的純文字那一條(字級由「同那一行」改成同這一列的說明,user 2026-12-19 核准);
  *   判定跟著加:行尾字級段(measureLineEndFont / judgeLineEndFont,對照組 t / u / v 與判定表 w)。本檔其餘宣告的「怎麼寫」句子一字未改;位置段的 pieces 攤平 display:contents
  *   (行尾的字現在包在一層 contents 裡,不攤平就量不到行尾裡的每一樣東西),量的東西不變
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」 sha:3bd50b8f5667
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」 sha:3bd50b8f5667
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」 sha:3bd50b8f5667
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」 sha:3bd50b8f5667
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」 sha:fb28deeb8904
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」 sha:fb28deeb8904
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」 sha:fb28deeb8904
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」 sha:fb28deeb8904
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 是第一行行尾的東西(未讀數要上下比較),跟 `tag` 同一個位置」 sha:4bfcd60c0387
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「大頭像 + 說明的列 `badge` 留在第一行行尾」 sha:a03bdaf24d9a
  * @implements-reviewed 2026-12-17: 0.1.0-beta.168 在「三個位置」多一段指向直式 DescriptionList:「直式 DescriptionList 的值沒有列的上內距」——
@@ -85,8 +85,8 @@
  * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-770 只改 row-suffix.spec.md「列後面的東西:三個位置」列尾表下那一句的說法(縮圖靠上的歸屬照 item-anatomy BL-620 的新說法,畫面規則不變),舊句「唯一的例外在前綴、不在列尾:FileItem 大縮圖版的縮圖靠上,不置中在兩行字中間」改成「FileItem 大縮圖版的縮圖靠上不是例外:48 縮圖比兩行字高,前綴照 `item-anatomy.spec.md`」「前綴比兩行字高:字對前綴置中」「(列 `items-start`、縮圖靠上,文字欄對縮圖置中),有進度條時文字欄改兩端對齊才是那一節的例外(2026-04-23 user 校準,見 `../../components/FileItem/file-item.spec.md`」「Rich Avatar 對齊的明文例外」;後半「它的列尾照上表」一字未改,位置段量 FileItem 大縮圖列的列尾對兩行字中間,判定不用改
  * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-770 只改 file-item.spec.md「Suffix 24px 閾值」表下那一句的前半(縮圖靠上的歸屬照 BL-620 新說法,畫面規則不變),舊句「rich 的縮圖靠上是**前綴**的例外」改成「rich 的縮圖靠上是 `../../patterns/element-anatomy/item-anatomy.spec.md`」「前綴比兩行字高:字對前綴置中」「的寫法(48 縮圖比兩行字高:列 `items-start`、縮圖靠上),有進度條時文字欄改兩端對齊才是那一節的例外(上方」「Rich Avatar 對齊的明文例外」「,2026-04-23 user 校準);列尾不跟著靠上」;本檔引用的「列尾不跟著靠上」一字未改,位置段量的 FileItem 三則與判定不用改
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中 「文字欄 minHeight = 頭像直徑 + 置中,前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)」 sha:56603df81582
- * @implements-reviewed 2026-12-22: 0.1.0-beta.168 BL-787 改兩段的行尾那一條:「圖示不改顏色」改成「沒寫顏色的元素與圖示跟著弱化色」(與 ItemContent 同一種寫法);
- *   判定跟著加:行尾字級段的顏色探針(沒寫顏色 → 弱化色、自帶顏色 → 照它自己,對照組 v / vc)。本檔其餘宣告的句子一字未改,判定不用改。
+ * @implements-reviewed 2026-12-22: 0.1.0-beta.168 BL-787 改兩段的行尾那一條:「圖示不改顏色」補一句「直接傳進來的圖示照名字的顏色」、加「沒寫顏色的元素跟著弱化色」(兩條寫法相同);
+ *   判定跟著加:行尾字級段的顏色探針(沒寫顏色 → 弱化色、自帶顏色 → 照它自己、圖示 → 照名字,對照組 v / vc / vi)。本檔其餘宣告的句子一字未改,判定不用改。
  * @gate-contract
  *   保證(行尾字級段,2026-12-20 BL-754): 第一行行尾裝字的那一層([data-line-end-text])字級 = 這一列說明的字級(期望值由名字字級與字的種類推)、
  *         裡面沒寫字級的元素繼承那一級、自帶字級的元素照它自己、直接裝的字是弱化色;有字卻沒有那一層 = 紅。對照組 t / u / v 各自必紅。
@@ -1393,12 +1393,12 @@ async function runReading(page, sv, sabotage) {
 //       —— 快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表;期望值由名字的字級(內容欄 [data-item-text] 的計算字級)與字的種類推,不讀 class(M37)。
 //       往那一層裡放一個沒寫字級的探針 → 繼承那一級;放一個自帶字級的探針(text-body-lg)→ 照它自己(消費者蓋得過);
 //       那一層直接裝的字(字串 / 數字)= 弱化色(text-fg-muted 的計算值);顏色同一個道理(BL-787):沒寫顏色的元素探針 → 繼承弱化色,
-//       自帶顏色的探針(text-foreground)→ 照它自己。停用的列照停用字色,顏色不判。第一行行尾有字卻沒有那一層 = 紅(BL-754 修前 MenuItem `tag` 住後綴容器的樣子)。
-// 紅:那一層字級 ≠ 表 / 沒寫字級的探針 ≠ 表 / 自帶字級的探針被蓋掉 / 直接裝的字或沒寫顏色的探針不是弱化色 / 自帶顏色的探針被蓋掉 / 有字沒有那一層;
+//       自帶顏色的探針(text-foreground)→ 照它自己;直接放一個圖示(svg)→ 照名字的顏色(圖示不改顏色),圖示自帶顏色 → 照它自己。停用的列照停用字色,顏色不判。第一行行尾有字卻沒有那一層 = 紅(BL-754 修前 MenuItem `tag` 住後綴容器的樣子)。
+// 紅:那一層字級 ≠ 表 / 沒寫字級的探針 ≠ 表 / 自帶字級的探針被蓋掉 / 直接裝的字或沒寫顏色的探針不是弱化色 / 自帶顏色的探針被蓋掉 / 圖示的探針不是名字的顏色 / 有字沒有那一層;
 //     快速找 md 的列(期望 12 ≠ 名字 14,分得出「同名字」與「同說明」)、直接裝字的那一層、閱讀、大尺寸的列或合成行尾不到下限 = 儀器失效。
 // 對照組(--selftest):(t) 那一層的字級改回繼承名字(= 修前「字級同那一行」)→ 期望值 ≠ 名字的每一層紅、其餘照綠;
 //       (u) 那一層往下一律強制繼承(!important)→ 每一層紅在自帶字級被蓋掉;(v) 那一層的顏色改成名字的顏色(= R2 / BL-787 修前)→ 每一層紅;
-//       (vc) 裡面一律強制繼承顏色 → 每一層紅在自帶顏色被蓋掉。
+//       (vc) 裡面一律強制繼承顏色 → 每一層紅在自帶顏色被蓋掉;(vi) 直接放的圖示強制繼承弱化色(BL-787 第一次改反的樣子)→ 每一層紅在圖示變色。
 const F_TARGETS = [
   // MenuItem(快速找):大頭像列的 Tag、第二行行尾那幾列排進內容欄的行尾;最後一組是純文字 `tag`(「9 人」有說明、「24 人」沒有說明)
   { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', waitFor: ['[data-line-end-text]'] },
@@ -1418,6 +1418,7 @@ const FONT_CONTROLS = [
   ['u', 'force-inherit', '那一層往下一律強制繼承(自帶字級被蓋掉)', (b) => b.hasLayer, 2],
   ['v', 'plain-fg', '那一層的顏色改成名字的顏色(R2 / BL-787 修前)', (b) => b.hasLayer && !b.disabled && b.muted !== b.labelColor, 2],
   ['vc', 'force-inherit-color', '裡面一律強制繼承顏色(自帶顏色被蓋掉)', (b) => b.hasLayer && !b.disabled && b.muted !== b.ownColorRef, 2],
+  ['vi', 'icon-muted', '直接放的圖示跟著變弱化色(BL-787 第一次改反)', (b) => b.hasLayer && !b.disabled && b.muted !== b.labelColor, 2],
   ['x', 'merge-fragment', '合成行尾(tag + badge)整段當成元素(必修 ① 修前)', (b) => b.hasLayer && b.parts > 1 && b.directText && b.muted !== b.labelColor, F_MIN.combo],
 ]
 // 每個範例只開一次。所有字級反例在同一個靜止影格同步量完，逐例還原並重測。
@@ -1440,6 +1441,7 @@ function measureLineEndFont({ controls, scope }) {
     if (!(own > body)) errors.push(`自帶字級探針(text-body-lg)讀到 ${own},不比 body ${body} 大 —— 分不出「照它自己」與「繼承」`)
     if (sabotage === 'force-inherit') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] * { font-size: inherit !important; }'; document.head.append(st); undo.push(() => st.remove()) }
     if (sabotage === 'force-inherit-color') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] * { color: inherit !important; }'; document.head.append(st); undo.push(() => st.remove()) }
+    if (sabotage === 'icon-muted') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] > svg { color: inherit !important; }'; document.head.append(st); undo.push(() => st.remove()) }
     const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
     const slots = [...root.querySelectorAll('[data-item-slot="label-line-end"]')].filter((s) => seen(s) && !s.parentElement.closest('[data-item-slot]'))
     for (const slot of slots) {
@@ -1468,9 +1470,10 @@ function measureLineEndFont({ controls, scope }) {
         const lg = labelFs > body + 0.5
         const expected = lg ? body : mode === 'scanning' ? caption : body
         const probe = (cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = '字'; layer.append(e); const cs = getComputedStyle(e); const v = { fs: parseFloat(cs.fontSize), color: cs.color }; e.remove(); return v }
+        const iconProbe = (cls) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); if (cls) e.setAttribute('class', cls); layer.append(e); const color = getComputedStyle(e).color; e.remove(); return color }
         const plainProbe = probe('')
         const part = layers.length > 1 ? `[${layers.indexOf(layer) + 1}/${layers.length}]` : ''
-        out.push({ label: `${label}${part}`, text: (layer.textContent || text).trim().slice(0, 12), hasLayer: true, hasText: !!text, parts, disabled: !!slot.closest('[aria-disabled="true"], [data-disabled]'), mode, lg, labelFs, expected, layerFs: fs(layer), plainFs: plainProbe.fs, plainColor: plainProbe.color, ownFs: probe('text-body-lg').fs, own, ownColor: probe('text-foreground').color, ownColorRef, directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
+        out.push({ label: `${label}${part}`, text: (layer.textContent || text).trim().slice(0, 12), hasLayer: true, hasText: !!text, parts, disabled: !!slot.closest('[aria-disabled="true"], [data-disabled]'), mode, lg, labelFs, expected, layerFs: fs(layer), plainFs: plainProbe.fs, plainColor: plainProbe.color, ownFs: probe('text-body-lg').fs, own, ownColor: probe('text-foreground').color, ownColorRef, iconColor: iconProbe(''), iconOwnColor: iconProbe('text-fg-muted'), directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
       }
     }
     return { out, errors }
@@ -1496,10 +1499,12 @@ export function judgeLineEndFont(p, tol = 0.25) {
   if (Math.abs(p.ownFs - p.own) > tol) return { ok: false, why: `行尾裡自帶字級的元素被蓋成 ${p.ownFs},應照它自己 ${p.own}(這是預設,消費者蓋得過)` }
   if (!p.disabled && p.directText && p.color !== p.muted) return { ok: false, why: `行尾直接裝的字顏色 ${p.color},應弱化色 ${p.muted}` }
   if (!p.disabled && p.plainColor !== p.muted) return { ok: false, why: `行尾裡沒寫顏色的元素 ${p.plainColor},應繼承弱化色 ${p.muted}(兩條寫法相同)` }
+  if (!p.disabled && p.iconColor !== p.labelColor) return { ok: false, why: `行尾直接放的圖示 ${p.iconColor},應照名字的顏色 ${p.labelColor}(圖示不改顏色)` }
+  if (!p.disabled && p.iconOwnColor !== p.muted) return { ok: false, why: `行尾裡自帶顏色的圖示被蓋成 ${p.iconOwnColor},應照它自己 ${p.muted}` }
   if (!p.disabled && p.ownColor !== p.ownColorRef) return { ok: false, why: `行尾裡自帶顏色的元素被蓋成 ${p.ownColor},應照它自己 ${p.ownColorRef}` }
   return { ok: true, why: `行尾字級 ${p.layerFs}(${want})、沒寫字級的元素 ${p.plainFs}、自帶字級的元素 ${p.ownFs}${p.directText ? '、直接裝的字弱化色' : ''}` }
 }
-const F_COLORS = { muted: 'rgb(100, 100, 100)', plainColor: 'rgb(100, 100, 100)', ownColor: 'rgb(0, 0, 0)', ownColorRef: 'rgb(0, 0, 0)' }
+const F_COLORS = { muted: 'rgb(100, 100, 100)', plainColor: 'rgb(100, 100, 100)', ownColor: 'rgb(0, 0, 0)', ownColorRef: 'rgb(0, 0, 0)', labelColor: 'rgb(0, 0, 0)', iconColor: 'rgb(0, 0, 0)', iconOwnColor: 'rgb(100, 100, 100)' }
 const F_JUDGE_TABLE = [
   ['快速找的列,行尾跟名字一樣大(修前)', { ...F_COLORS, hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 14, plainFs: 14, ownFs: 16, own: 16 }, false],
   ['快速找的列,行尾同說明 12(修後)', { ...F_COLORS, hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16 }, true],
@@ -1512,6 +1517,8 @@ const F_JUDGE_TABLE = [
   ['沒寫顏色的元素照名字的顏色(BL-787 修前的 MenuItem tag)', { ...F_COLORS, hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, plainColor: 'rgb(0, 0, 0)' }, false],
   ['沒寫顏色的元素繼承弱化色(修後)', { ...F_COLORS, hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16 }, true],
   ['自帶顏色的元素被蓋成弱化色', { ...F_COLORS, hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, ownColor: 'rgb(100, 100, 100)' }, false],
+  ['圖示跟著變弱化色(BL-787 第一次改反)', { ...F_COLORS, hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, iconColor: 'rgb(100, 100, 100)' }, false],
+  ['圖示自帶的顏色被蓋成名字的顏色', { ...F_COLORS, hasLayer: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, iconOwnColor: 'rgb(0, 0, 0)' }, false],
   ['停用的列照停用字色,顏色不判', { ...F_COLORS, hasLayer: true, disabled: true, mode: 'scanning', lg: false, labelFs: 14, expected: 12, layerFs: 12, plainFs: 12, ownFs: 16, own: 16, plainColor: 'rgb(180, 180, 180)' }, true],
 ]
 async function runFont(page, sv, selftest) {

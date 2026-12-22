@@ -32423,11 +32423,11 @@
               "anchor": "這是預設,傳入的元素自帶字級 / 顏色時照它自己"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:769",
-              "anchor": "className={cn(\"contents\", modeClass)}"
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:768",
+              "anchor": "className={cn(\"contents\", LINE_END_ICON_COLOR, modeClass)}"
             },
             {
-              "at": "packages/design-system/src/components/Menu/menu-item.tsx:288",
+              "at": "packages/design-system/src/components/Menu/menu-item.tsx:287",
               "anchor": "cn('contents', !disabled && 'text-fg-muted', lineEndTextClass)"
             }
           ],
