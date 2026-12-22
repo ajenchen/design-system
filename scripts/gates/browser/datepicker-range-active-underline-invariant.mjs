@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取起訖兩端字的左緣,定出盒子左側取像素的位置與字離欄左的距離;字靠左排,左緣不隨字寬變。長日期截斷那一格的字是日期時間(數字與標點),不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」 sha:a53fa6451c2f
  * @implements-reviewed 2026-12-08: date-picker.spec.md「Active-end 機制」只把閘說明的量測列舉拿掉「Calendar 詳情時間欄」(BL-353 起訖拆兩欄後 Calendar 詳情不再用 DatePicker.Range,閘的 Calendar 那段已拿掉);作用端盒子與焦點框的規則一字未改,本閘判定不用改

@@ -18,7 +18,7 @@ import { buildCorpus } from '../generators/build-fork-governance.mjs'
 import { buildPublishedTemplateMirror } from '../tools/build-published-template-mirror.mjs'
 import { collectProviderMutationPaths, validateInstalledForkCorpus } from '../refresh-fork-launchers.mjs'
 import { buildDeterministicNpmRuntimeArchive } from '../test-fixtures/verified-npm-runtime-archive.mjs'
-import { npmRuntimeBundledPreimage } from '../lib/verified-exact-npm-runtime.mjs'
+import { NPM_RUNTIME_OVERLAY_VERSION, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, npmRuntimeBundledPreimage } from '../lib/verified-exact-npm-runtime.mjs'
 import {
   PROVIDER_CLI_SYNC_FIXTURE_RECEIPT_KIND,
   PROVIDER_CLI_SYNC_FIXTURE_SHIM_MARKER,
@@ -403,8 +403,8 @@ fs.writeFileSync(path.join(installedMinimatch, 'package.json'), JSON.stringify({
 fs.writeFileSync(path.join(installedMinimatch, 'index.js'), "const { expand } = require('brace-expansion')\\nexports.minimatch = (value, pattern) => expand(pattern).includes(value)\\n")
 fs.writeFileSync(path.join(installedTar, 'package.json'), JSON.stringify({ name: 'tar', version: fixture.FAKE_NPM_BUNDLED_PREIMAGE.secondaryReplacedVersion }) + '\\n')
 for (const [directory, manifest] of [
-  ['npm-runtime-brace-expansion-patch', { name: 'brace-expansion', version: '5.0.12' }],
-  ['npm-runtime-tar-patch', { name: 'tar', version: '7.5.24' }],
+  ['npm-runtime-brace-expansion-patch', { name: 'brace-expansion', version: fixture.FAKE_NPM_OVERLAY_VERSIONS.brace }],
+  ['npm-runtime-tar-patch', { name: 'tar', version: fixture.FAKE_NPM_OVERLAY_VERSIONS.tar }],
 ]) {
   const target = path.join(process.cwd(), 'node_modules', directory)
   fs.mkdirSync(target, { recursive: true })
@@ -900,6 +900,7 @@ try {
     FAKE_NPM_VERSION: exactNpmVersion,
     // 內建原裝版本跟著這一版 npm 走(npmRuntimeBundledPreimage 是唯一住處;BL-582 換 11.21.3 後寫死 11.19.0 的版本會讓 sync 判原裝版本不符)
     FAKE_NPM_BUNDLED_PREIMAGE: npmRuntimeBundledPreimage(exactNpmVersion),
+    FAKE_NPM_OVERLAY_VERSIONS: { brace: NPM_RUNTIME_OVERLAY_VERSION, tar: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION },
     FAKE_NPM_RUNTIME_ARTIFACT: Buffer.from(JSON.stringify(verifiedNpmRuntime.artifact)).toString('base64'),
     FAKE_NPM_RUNTIME_TARBALL: verifiedNpmRuntime.tarballBytes.toString('base64'),
     FAKE_NPM_RUNTIME_SECURITY_OVERLAY_ARTIFACT: Buffer.from(JSON.stringify(verifiedNpmRuntime.securityOverlayArtifact)).toString('base64'),

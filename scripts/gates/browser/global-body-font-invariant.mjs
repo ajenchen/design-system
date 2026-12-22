@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只用來略過看不見的字(寬或高 < 2px),判的是每段字算出來的 font-size / line-height,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**整頁預設字級 = `text-body`**:`../../styles/base.css` 的 `body` 規則寫 `font-size: var(--font-body-size)` 與 `line-height: 1.5`」 sha:1a0071b6db61
  * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**唯一住處就是那條規則**:DS 的元件外殼與浮層不另設「這一區的預設字級」」 sha:1a0071b6db61

@@ -4259,15 +4259,6 @@
    "kind": "record",
    "why": "同一份量測擷取的視窗設定,紀錄,不是名單"
   },
-  "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED": {
-   "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "還沒逐支判定靠不靠中文字寬的瀏覽器閘(2026-12-06 凍結,BL-276;「只准縮」),改呼叫 probeCjkFont 或寫 @font-independent 才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
-   }
-  },
   "infra/governance/visual-baseline-review-policy.json#human": {
    "kind": "record",
    "why": "視覺基準圖審查政策的設定(誰能核准),不是欠債名單"
@@ -4830,11 +4821,6 @@
    "lists": [
     "scripts/data/layout-body-edges-exceptions.json#pending",
     "scripts/data/layout-body-edges-exceptions.json#triggers"
-   ]
-  },
-  "scripts/lib/cjk-font-probe.mjs": {
-   "lists": [
-    "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED"
    ]
   },
   "scripts/lib/deep-audit-ci-attestation.mjs": {

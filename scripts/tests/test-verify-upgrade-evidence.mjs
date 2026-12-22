@@ -578,6 +578,7 @@ test('BL-197: base and candidate are audited on the same basis — a stale commi
 
 // BL-194:範本管的安全釘版三方對照(B = base 已裝 DS 的範本、C = 目標版範本、X = consumer)。錨例 = workspace 2026-12-02:
 // main 的 overrides glob 14.0.3 / minimatch 11.0.4 = 157 範本給的值,158 範本改成 14.0.6 / 11.0.9,原本的交易不動它們。
+// 刻意寫死(BL-646):這一段重演「下游還釘 7.5.22、範本升 7.5.24」那一次升級,是歷史收據,不隨現行修補層版本走。
 const RUNTIME_PINS = Object.freeze({ 'npm-runtime-brace-expansion-patch': 'npm:brace-expansion@5.0.12', 'npm-runtime-tar-patch': 'npm:tar@7.5.22' })
 const templateManifest = (overrides, runtimePins = RUNTIME_PINS) => ({ name: 'ds-product-template', devDependencies: { vite: '6.4.5', ...runtimePins }, overrides })
 test('BL-194: template-managed security pins follow the target template unless this repository owns the value', () => {

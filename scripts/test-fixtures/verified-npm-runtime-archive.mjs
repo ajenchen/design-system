@@ -12,7 +12,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import { Readable } from 'node:stream'
 import { gzipSync } from 'node:zlib'
-import { npmRuntimeBundledPreimage } from '../lib/verified-exact-npm-runtime.mjs'
+import { NPM_RUNTIME_OVERLAY_VERSION, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, npmRuntimeBundledPreimage } from '../lib/verified-exact-npm-runtime.mjs'
 
 const VERSION = /^\d+\.\d+\.\d+$/
 
@@ -101,7 +101,7 @@ export function buildDeterministicNpmRuntimeArchive({
   const securityOverlayTarballBytes = deterministicArchive([
     ['package/package.json', `${JSON.stringify({
       name: 'brace-expansion',
-      version: '5.0.12',
+      version: NPM_RUNTIME_OVERLAY_VERSION,
       main: './dist/commonjs/index.js',
       exports: { '.': { require: './dist/commonjs/index.js' } },
     })}\n`, 0o644],
@@ -109,17 +109,17 @@ export function buildDeterministicNpmRuntimeArchive({
   ])
   const securityOverlayArtifact = Object.freeze({
     name: 'brace-expansion',
-    version: '5.0.12',
-    resolved: 'https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz',
+    version: NPM_RUNTIME_OVERLAY_VERSION,
+    resolved: `https://registry.npmjs.org/brace-expansion/-/brace-expansion-${NPM_RUNTIME_OVERLAY_VERSION}.tgz`,
     integrity: `sha512-${createHash('sha512').update(securityOverlayTarballBytes).digest('base64')}`,
   })
   const secondarySecurityOverlayTarballBytes = deterministicArchive([
-    ['package/package.json', `${JSON.stringify({ name: 'tar', version: '7.5.24' })}\n`, 0o644],
+    ['package/package.json', `${JSON.stringify({ name: 'tar', version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION })}\n`, 0o644],
   ])
   const secondarySecurityOverlayArtifact = Object.freeze({
     name: 'tar',
-    version: '7.5.24',
-    resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
+    version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
+    resolved: `https://registry.npmjs.org/tar/-/tar-${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}.tgz`,
     integrity: `sha512-${createHash('sha512').update(secondarySecurityOverlayTarballBytes).digest('base64')}`,
   })
   return Object.freeze({
@@ -158,8 +158,8 @@ export function installCanonicalNpmHttpsFixture({
       },
       {
         name: 'brace-expansion',
-        version: '5.0.12',
-        resolved: 'https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz',
+        version: NPM_RUNTIME_OVERLAY_VERSION,
+        resolved: `https://registry.npmjs.org/brace-expansion/-/brace-expansion-${NPM_RUNTIME_OVERLAY_VERSION}.tgz`,
       },
     )
     assert.ok(Buffer.isBuffer(securityOverlayTarballBytes) && securityOverlayTarballBytes.length > 0)
@@ -179,8 +179,8 @@ export function installCanonicalNpmHttpsFixture({
       },
       {
         name: 'tar',
-        version: '7.5.24',
-        resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
+        version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
+        resolved: `https://registry.npmjs.org/tar/-/tar-${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}.tgz`,
       },
     )
     assert.ok(Buffer.isBuffer(secondarySecurityOverlayTarballBytes) && secondarySecurityOverlayTarballBytes.length > 0)
