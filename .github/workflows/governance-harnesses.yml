@@ -98,7 +98,7 @@ jobs:
           # 2026-12-19(0.1.0-beta.168 sched 包修正輪必修 2):⏱ 的幾支與用到單支預算八成以上的幾支,單支預算照分支請求 run 50465234538 實測 × 1.5 重訂
           #(harness-source-inventory.json;browser-1 的表格基準閘在分支請求要比完整一份參考建置,先給 60 分量),lane 與這裡跟著改。
           - { part: browser-1, timeout: 233 }
-          - { part: browser-2, timeout: 172 }
+          - { part: browser-2, timeout: 173 }
           - { part: browser-3, timeout: 183 }
           - { part: browser-4, timeout: 198 }
           - { part: browser-5, timeout: 181 }

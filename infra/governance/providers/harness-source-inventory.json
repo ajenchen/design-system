@@ -531,7 +531,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-avatar-anchor-box-invariant.mjs",
-            "timeoutMs": 360000
+            "timeoutMs": 420000
           },
           {
             "path": "scripts/tests/gates/browser/test-calendar-month-invariant.mjs",
@@ -546,7 +546,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 9360000,
+        "totalTimeoutMs": 9420000,
         "members": [
           "scripts/tests/gates/browser/test-agent-fab-drag-click-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-url-registry-demo-invariant.mjs",
@@ -587,7 +587,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs",
-            "timeoutMs": 540000
+            "timeoutMs": 660000
           },
           {
             "path": "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
@@ -607,7 +607,6 @@
           "scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs",
           "scripts/tests/gates/browser/test-combobox-single-path-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-header-scroll-sync.mjs",
-          "scripts/tests/gates/browser/test-description-item-first-line-invariant.mjs",
           "scripts/tests/gates/browser/test-field-view-typography-invariant.mjs",
           "scripts/tests/gates/browser/test-link-input-clear-invariant.mjs",
           "scripts/tests/gates/browser/test-link-input-error-text-invariant.mjs",
@@ -633,6 +632,10 @@
           {
             "path": "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
             "timeoutMs": 840000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
+            "timeoutMs": 420000
           },
           {
             "path": "scripts/tests/gates/browser/test-data-table-invariants.mjs",
@@ -668,7 +671,6 @@
           "scripts/tests/gates/browser/test-sidebar-main-follows-selection-invariant.mjs",
           "scripts/tests/gates/browser/test-sidebar-menu-keyboard-invariant.mjs",
           "scripts/tests/gates/browser/test-sidebar-standalone-collapse-invariant.mjs",
-          "scripts/tests/gates/browser/test-split-button-invariant.mjs",
           "scripts/tests/gates/browser/test-tabs-reorder-invariant.mjs",
           "scripts/tests/gates/browser/test-tree-view-keyboard-route-invariant.mjs",
           "scripts/tests/gates/browser/test-tree-view-move-menu-invariant.mjs",
@@ -848,8 +850,6 @@
         "totalTimeoutMs": 5640000,
         "members": [
           "scripts/tests/gates/browser/test-audit-a11y.mjs",
-          "scripts/tests/gates/browser/test-avatar-presence-dot-position-invariant.mjs",
-          "scripts/tests/gates/browser/test-bulk-action-bar-overflow-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
           "scripts/tests/gates/browser/test-datepicker-range-active-underline-invariant.mjs",
@@ -905,10 +905,8 @@
           "scripts/tests/gates/static/test-code-pointer-liveness-invariant.mjs",
           "scripts/tests/gates/static/test-compat-policy-invariant.mjs",
           "scripts/tests/gates/static/test-composite-role-keyboard-invariant.mjs",
-          "scripts/tests/gates/static/test-consumer-uiux-coverage-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-row-cache-deps-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-tree-view-doc-invariant.mjs",
-          "scripts/tests/gates/static/test-defense-inventory-invariant.mjs",
           "scripts/tests/gates/static/test-demo-people-roster-invariant.mjs",
           "scripts/tests/gates/static/test-ds-dev-warning-invariant.mjs",
           "scripts/tests/gates/static/test-field-label-binding-invariant.mjs",

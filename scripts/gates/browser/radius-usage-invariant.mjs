@@ -229,6 +229,8 @@ async function realBuildControls(server, contract, entries) {
     { what: '塞一個帶浮層陰影、記號 lifted-item、8px 的拖影', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '8px' }, rule: 'R3', tag: 'div' },
     { what: '同一個元素拿掉記號、改 4px(沒記號照外殼判)', id: 'design-system-components-button-展示--default', inject: { cls: '', radius: '4px' }, rule: 'R2', tag: 'div' },
     { what: '帶記號 lifted-item、4px(照「其餘」判 → 綠)', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '4px' }, rule: null, tag: 'div' },
+    // 表單裡單選鈕的隱形同步欄位(原生 input,瀏覽器自己的圓角 50%):看不見 → 不判(注入前 0 個);變成看得見 → R0
+    { what: '表單裡單選鈕的隱形同步欄位變成看得見', id: 'design-system-components-radiogroup-展示--state-contract', css: 'form input[type="radio"][aria-hidden="true"] { opacity: 1 !important; border-radius: 50% !important; }', rule: 'R0', tag: 'input' },
     // ③ 對照表其他三列(BL-710):注入前先證明量具量到那一列(measured 計數 > 0)而且不紅,注入後指名紅
     { what: 'AppShell 頁首改 56px(h-14)', id: 'design-system-components-appshell-展示--primary-sidebar', css: '[data-slot="chrome-header"] { height: 56px !important; }', rule: 'chrome-header-height', measured: 'chrome-header-height' },
     { what: '側欄列改 40px(h-10)', id: 'design-system-components-appshell-展示--primary-sidebar', css: '[data-sidebar="menu-button"] { height: 40px !important; }', rule: 'sidebar-row-height', measured: 'sidebar-row-height' },

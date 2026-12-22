@@ -6,3 +6,7 @@
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
 
 runGateSelftestMeta('scripts/gates/browser/row-suffix-first-line-invariant.mjs')
+
+// 同一族(一列裡的東西對齊第一行字):description-item-first-line-invariant。不需要 storybook,只需要 Chromium。
+// 出處:2026-12-16 下游回報水平 DescriptionItem 值以頭像開頭時標籤比人名低約 6px(BL-597),與值是 Tag / 多人頭像疊時撐高那一行(BL-598)。
+runGateSelftestMeta('scripts/gates/browser/description-item-first-line-invariant.mjs')

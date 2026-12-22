@@ -47,6 +47,7 @@ import {
   gateMetaLaneMemberBudgets,
   validateGateMetaLanes,
 } from '../lib/gate-meta-test-inventory.mjs'
+import { ANNOTATION_LIMIT } from '../lib/visual-audit-annotations.mjs'
 
 export { createDisposableRepositorySnapshot, fingerprintCallerRepository }
 
@@ -687,9 +688,6 @@ export async function runGateMetaTests({
   return { ...result, callerDrift, cleaned: snapshot ? !existsSync(snapshot.parent) : true }
 }
 
-// @value-role: output-cap — GitHub runner 每一步每種註解最多存 10 則(ci-tail-keep-annotations 檔頭「長度與則數」);超過的併成最後一則「另有 N 項」,結束碼不看它
-const GATE_META_ANNOTATION_LIMIT = 10
-
 /**
  * 讓這條 lane 結束碼變 1 的每一項 → 各一行 `::error title=gate-meta <lane> …`(2026-12-19,0.1.0-beta.168 sched 包;BL-055)。
  * 為什麼:夜間 harness 一個 job 跑一條 lane,紅了 check-run 註解只剩 harness 摘要 JSON 的最後 40 行(ci-tail-keep-annotations 代印),
@@ -712,7 +710,7 @@ export function gateMetaFailureAnnotations(result) {
   if (result.notRun.length) items.push({ title: `gate-meta ${lane} 沒跑到 ${result.notRun.length} 支`, head: result.notRun.join('、'), tail: [] })
   if (result.callerDrift.length) items.push({ title: `gate-meta ${lane} 呼叫端被改`, head: `${result.callerDrift.length} 個路徑`, tail: result.callerDrift.slice(0, 20) })
   if (!result.cleaned) items.push({ title: `gate-meta ${lane} 快照沒清`, head: 'disposable repository cleanup failed', tail: [] })
-  const shown = items.length > GATE_META_ANNOTATION_LIMIT ? items.slice(0, GATE_META_ANNOTATION_LIMIT - 1) : items
+  const shown = items.length > ANNOTATION_LIMIT ? items.slice(0, ANNOTATION_LIMIT - 1) : items
   const lines = shown.map(item => workflowCommand('error', item.title, fitAnnotationMessage(item.head, item.tail)))
   if (shown.length < items.length) {
     const rest = items.slice(shown.length)
