@@ -99,7 +99,8 @@ export const ProductImageGallery = {
         <CarouselNext />
         <CarouselDots />
       </Carousel>
-      <div className="mt-[var(--layout-space-tight)] flex items-baseline justify-between">
+      {/* 按鈕比一行字高,對「品名 + 價格」兩行的中間,不對第一行(row-suffix.spec.md「三個位置」的列尾表) */}
+      <div className="mt-[var(--layout-space-tight)] flex items-center justify-between">
         <div>
           <div className="text-body font-medium">{PRODUCT_NAME}</div>
           <div className="text-caption text-fg-muted">NT$ 32,900</div>
@@ -114,7 +115,7 @@ export const ProductImageGallery = {
 export const BrightPhotos = {
   name: '民宿照片輪播',
   parameters: {
-    docs: { description: { story: '這組照片都是明亮的海邊，整個輪播固定淺色主題，箭頭是白底、指示點是深色。頁面切到深色模式時也不變。' } },
+    docs: { description: { story: '這組照片都是明亮的海邊，整個輪播固定淺色主題，箭頭與指示點都是白底深色。頁面切到深色模式時也不變。' } },
   },
   render: () => (
     <div className="max-w-[480px]">
@@ -282,6 +283,7 @@ export const ThemeCoversWholeCarousel = {
       probe.remove()
       await expect(getComputedStyle(root).color, `「${c.label}」疊在照片上的字`).toBe(color)
       await expect(getComputedStyle(dot).backgroundColor, `「${c.label}」的指示點`).toBe(color)
+      await expect(getComputedStyle(dot.parentElement!).backgroundColor, `「${c.label}」指示點的底`).toBe(backgroundColor)
       await expect(getComputedStyle(root.querySelector('[aria-label="下一張"]')!).backgroundColor, `「${c.label}」的箭頭底色`).toBe(backgroundColor)
     }
   },

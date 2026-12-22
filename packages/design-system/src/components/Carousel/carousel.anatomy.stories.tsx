@@ -23,7 +23,7 @@ type Story = StoryObj
 // 展示 / 設計原則 / 設計規格三層用同一組真實照片,資料只住 ./_carousel-demo.ts(為什麼用真實照片、seed 怎麼找的都寫在那裡)。
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址:展示頁因稽核 A113 換了照片,這裡沒跟上(「推薦目的地 京都」配海鷗照,PV2 反駁 #2);
 // 這段註解原本還寫「設計原則層刻意用輕量 gradient placeholder、media 來源與此二層不同」—— 原則頁早已改用同一組照片,一併刪。
-// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色模式的 bg-canvas)——那是 token 色票
+// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色主題的 bg-surface-raised = 指示點自己的底)——那是 token 色票
 // 非 slide 內容,用純色才能精準標 dot 的 bg-foreground/60 · /80 · 全。外框固定 data-theme="dark",跟照片輪播的預設主題相同。
 
 const slides = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 720, 360) }))
@@ -142,7 +142,7 @@ const InspectorInner = () => {
         <thead><tr><Th>部位</Th><Th>位置與顯示條件</Th></tr></thead>
         <tbody>
           <tr><Td>切換箭頭</Td><Td>左右各內縮 12px，垂直置中。{simulateHover ? '目前固定顯示。' : '指標移入或鍵盤聚焦時顯示。'}</Td></tr>
-          <tr><Td>指示點</Td><Td>底部內縮 12px，水平置中，選中時寬度增加至 24px。</Td></tr>
+          <tr><Td>指示點</Td><Td>自帶底色，底部內縮 12px，水平置中，選中時寬度增加至 24px。</Td></tr>
         </tbody>
       </DocTable>
     </div>
@@ -217,7 +217,7 @@ export const ColorMatrix: Story = {
 
       <div>
         <H3>照片上的指示點</H3>
-        <Desc>照片輪播固定深色主題。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
+        <Desc>指示點的底跟箭頭同色，用 --surface-raised。照片輪播固定深色主題。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
         <DocTable>
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
@@ -227,7 +227,7 @@ export const ColorMatrix: Story = {
                 <Td mono>bg-foreground/60</Td>
                 <Td>
                   {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
-                  <div data-theme="dark" className="bg-canvas p-4 rounded-md inline-block">
+                  <div data-theme="dark" className="bg-surface-raised p-4 rounded-md inline-block">
                     <span className="inline-block w-1.5 h-1.5 rounded-full bg-foreground/60" />
                   </div>
                 </Td>
@@ -238,7 +238,7 @@ export const ColorMatrix: Story = {
                 <Td mono>bg-foreground/80</Td>
                 <Td>
                   {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
-                  <div data-theme="dark" className="bg-canvas p-4 rounded-md inline-block">
+                  <div data-theme="dark" className="bg-surface-raised p-4 rounded-md inline-block">
                     <span className="inline-block w-1.5 h-1.5 rounded-full bg-foreground/80" />
                   </div>
                 </Td>
@@ -249,7 +249,7 @@ export const ColorMatrix: Story = {
                 <Td mono>bg-foreground</Td>
                 <Td>
                   {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
-                  <div data-theme="dark" className="bg-canvas p-4 rounded-md inline-block">
+                  <div data-theme="dark" className="bg-surface-raised p-4 rounded-md inline-block">
                     <span className="inline-block w-6 h-1.5 rounded-full bg-foreground" />
                   </div>
                 </Td>
@@ -305,6 +305,11 @@ export const SizeMatrix: Story = {
                 <Td mono>Dot gap</Td>
                 <Td mono>gap-1.5(6px)</Td>
                 <Td>dot 間距與 dot 尺寸同值,視覺節奏平均</Td>
+              </tr>
+              <tr>
+                <Td mono>Dots 底</Td>
+                <Td mono>p-1.5(四邊 6px)</Td>
+                <Td>跟點、點距同值，頭尾的點到邊緣每個方向等距</Td>
               </tr>
               <tr>
                 <Td mono>Dots offset</Td>
