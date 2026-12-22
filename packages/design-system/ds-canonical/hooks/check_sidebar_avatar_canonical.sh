@@ -7,7 +7,7 @@
 #   r2_menu_button_wrap     = 原 check_sidebar_menu_button_implicit_wrap.sh(規則、escape、exit 2、訊息逐字搬入)
 #   逐處豁免(2026-11-27 r72;以前兩條只有 env 出口,CI 重播不帶 env = 產品在 CI 完全沒有出口):
 #     r1 `@chrome-header-avatar-ok: <理由>`、r2 `@sidebar-menu-button-wrap-ok: <理由>`,寫在該區塊內或它開頭的上一行;
-#     冒號後要有理由,空理由照擋。依據:user 2026-11-27 model2 留言(交接資料夾 notes/decisions/morning-151-answers.md)。
+#     冒號後要有理由,空理由照擋。依據:user 2026-11-27 model2 留言(交接資料夾、不在 repo:notes/decisions/morning-151-answers.md)。
 #   兩條共用同一份事件 / matcher / *.tsx 篩選(原兩支本來就相同);各自的 bypass 只放行自己那條。
 #   兩條都中 → 兩則訊息都印、exit 2;任一條的 parser 失敗 → GOVERNANCE_INTEGRITY exit 70(與原兩支相同)。
 #
