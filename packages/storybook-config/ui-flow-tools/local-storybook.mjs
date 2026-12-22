@@ -64,7 +64,9 @@ export async function localPage(browser, input, options, errors) {
     // route.continue() 可能直接跟隨轉址，不再逐跳回到攔截器。靜態資源必須直接取得。
     let response
     try {
-      response = await route.fetch({ maxRedirects: 0, timeout: 15000 })
+      // 伺服器會收掉閒置的連線。工具剛好重用那一條時會收到 ECONNRESET，換一條重送就好。
+      // 只有這種錯誤會重送。404、逾時和連不上照樣失敗。
+      response = await route.fetch({ maxRedirects: 0, maxRetries: 3, timeout: 15000 })
       // 瀏覽器帶著條件重新確認快取時，304 代表原本那份仍可用。
       const fresh = () =>
         response.status() === 304 && /if-(none-match|modified-since)/i.test(Object.keys(req.headers()).join())
@@ -75,6 +77,8 @@ export async function localPage(browser, input, options, errors) {
       await route.fulfill({ response })
       files.add(decodeURIComponent(url.pathname.slice(base.length)))
     } catch (error) {
+      // 頁面關閉時還在路上的請求沒有人要用，不算讀取失敗。
+      if (error?.name === 'TargetClosedError' || page.isClosed()) return
       errors.push('無法讀取本機資源 ' + url.pathname + '，' + String(error?.message).split('\n')[0].slice(0, 160))
       await route.abort().catch(() => {})
     } finally {

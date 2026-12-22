@@ -7,8 +7,8 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Badge } from './badge'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Badge/設計規格',
@@ -111,8 +111,8 @@ export const Overview = {
           {VARIANTS.map((v) => (
             <div key={v} className="flex items-center gap-4">
               <div className="w-16 shrink-0 flex justify-center"><Badge count={3} variant={v} /></div>
-              <span className="font-mono text-caption text-fg-secondary w-14 shrink-0">{v}</span>
-              <span className="text-caption text-fg-secondary">{VARIANT_DESC[v]}</span>
+              <SpecLabel tone="secondary" className="font-mono w-14 shrink-0">{v}</SpecLabel>
+              <SpecLabel tone="secondary">{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
         </div>
@@ -213,14 +213,14 @@ const InspectorInner = () => {
             ) : (
               /* Count blueprint */
               <>
-                <div className="flex items-center gap-4 text-caption">
+                <SpecLabel as="div" className="flex items-center gap-4">
                   {[{ c: Z.pad, l: '左右內距' }, { c: Z.label, l: 'Count 文字' }].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                       <span className="font-medium" style={{ color: c.text }}>{l}</span>
                     </span>
                   ))}
-                </div>
+                </SpecLabel>
                 <div className="flex items-center">
                   <div className="flex items-center rounded-full overflow-hidden" style={{ height: 40, outline: `2px solid ${Z.dim.outline}` }}>
                     {isMultiDigit && <BpZone w={32} color={Z.pad} label="px-1" sub="4px" />}
@@ -315,8 +315,9 @@ export const ColorMatrix = {
   render: () => (
     // 標題區 → 三塊對照 = loose(A4);三塊之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="Variant 色彩對照" description="數字有四種強度，圓點只提供 high 和 critical。" />
-    {/* Count mode */}
+      <ExampleSection title="Variant 色彩對照" description="數字有四種強度，圓點只提供 high 和 critical。">
+        {/* Count mode */}
+      </ExampleSection>
     <ExampleSection title="Count 模式">
       <DocTable align="middle">
           <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th><Th>Text</Th></tr></thead>
@@ -363,7 +364,7 @@ export const ColorMatrix = {
                 <tr key={v}>
                   <Td mono>{v}</Td>
                   <Td>
-                    {(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}
+                    {(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <SpecLabel>—</SpecLabel>}
                   </Td>
                   <Td>
                     {(v === 'critical' || v === 'high') ? (
@@ -371,7 +372,7 @@ export const ColorMatrix = {
                         <Swatch value={c.bg} size="md" />
                         <SpecLabel tone="secondary" className="font-mono">{c.bg}</SpecLabel>
                       </span>
-                    ) : <span className="text-fg-muted text-caption">—</span>}
+                    ) : <SpecLabel>—</SpecLabel>}
                   </Td>
                 </tr>
               )
@@ -410,52 +411,53 @@ export const SizeMatrix = {
   render: () => (
     // 標題區 → 兩塊對照 = loose(A4);兩塊之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="尺寸 Token 對照" description="Badge 只有兩種固定尺寸模式，不隨 density 變化。Count 模式高 16px，Dot 模式 6×6px。" />
-    {/* Token comparison */}
-    <DocTable>
-        <thead><tr>
-          <Th>屬性</Th>
-          <Th>Count 模式</Th>
-          <Th>Dot 模式</Th>
-        </tr></thead>
-        <tbody>
-          {[
-            { label: '高度', count: { token: 'h-4', value: '16px' }, dot: { token: 'h-1.5', value: '6px' } },
-            { label: '寬度', count: { token: 'min-w-4', value: '16px（個位數正圓）' }, dot: { token: 'w-1.5', value: '6px' } },
-            { label: '左右內距', count: { token: 'px-1', value: '4px' }, dot: { token: '—', value: '' } },
-            { label: '字體', count: { token: 'text-[10px]', value: '10px' }, dot: { token: '—', value: '無文字' } },
-            { label: 'Font Weight', count: { token: 'font-medium', value: '500' }, dot: { token: '—', value: '' } },
-            { label: 'Line Height', count: { token: 'leading-none', value: '1' }, dot: { token: '—', value: '' } },
-            { label: 'Radius', count: { token: 'rounded-full', value: '9999px' }, dot: { token: 'rounded-full', value: '9999px（base rounded-full）' } },
-          ].map((row) => (
-            <tr key={row.label}>
-              <Td>{row.label}</Td>
-              <Td mono>
-                {row.count.token !== '—' ? (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-fg-secondary">{row.count.token}</span>
-                    {row.count.value && <SpecLabel>{row.count.value}</SpecLabel>}
-                  </div>
-                ) : (
-                  <span className="text-fg-muted">—</span>
-                )}
-              </Td>
-              <Td mono>
-                {row.dot.token !== '—' ? (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-fg-secondary">{row.dot.token}</span>
-                    {row.dot.value && <SpecLabel>{row.dot.value}</SpecLabel>}
-                  </div>
-                ) : (
-                  <span className="text-fg-muted">{row.dot.value || '—'}</span>
-                )}
-              </Td>
-            </tr>
-          ))}
-        </tbody>
-      </DocTable>
+      <ExampleSection title="尺寸 Token 對照" description="Badge 只有兩種固定尺寸模式，不隨 density 變化。Count 模式高 16px，Dot 模式 6×6px。">
+        {/* Token comparison */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              <Th>Count 模式</Th>
+              <Th>Dot 模式</Th>
+            </tr></thead>
+            <tbody>
+              {[
+                { label: '高度', count: { token: 'h-4', value: '16px' }, dot: { token: 'h-1.5', value: '6px' } },
+                { label: '寬度', count: { token: 'min-w-4', value: '16px（個位數正圓）' }, dot: { token: 'w-1.5', value: '6px' } },
+                { label: '左右內距', count: { token: 'px-1', value: '4px' }, dot: { token: '—', value: '' } },
+                { label: '字體', count: { token: 'text-[10px]', value: '10px' }, dot: { token: '—', value: '無文字' } },
+                { label: 'Font Weight', count: { token: 'font-medium', value: '500' }, dot: { token: '—', value: '' } },
+                { label: 'Line Height', count: { token: 'leading-none', value: '1' }, dot: { token: '—', value: '' } },
+                { label: 'Radius', count: { token: 'rounded-full', value: '9999px' }, dot: { token: 'rounded-full', value: '9999px（base rounded-full）' } },
+              ].map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  <Td mono>
+                    {row.count.token !== '—' ? (
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-fg-secondary">{row.count.token}</span>
+                        {row.count.value && <SpecLabel>{row.count.value}</SpecLabel>}
+                      </div>
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    )}
+                  </Td>
+                  <Td mono>
+                    {row.dot.token !== '—' ? (
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-fg-secondary">{row.dot.token}</span>
+                        {row.dot.value && <SpecLabel>{row.dot.value}</SpecLabel>}
+                      </div>
+                    ) : (
+                      <span className="text-fg-muted">{row.dot.value || '—'}</span>
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </DocTable>
 
-    {/* Visual preview */}
+        {/* Visual preview */}
+      </ExampleSection>
     <ExampleSection title="預覽">
       <DocTable align="middle">
           <thead><tr>
@@ -472,7 +474,7 @@ export const SizeMatrix = {
                 <Td><Badge count={3} variant={v} /></Td>
                 <Td><Badge count={42} variant={v} /></Td>
                 <Td><Badge count={150} variant={v} max={99} /></Td>
-                <Td>{(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}</Td>
+                <Td>{(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <SpecLabel>—</SpecLabel>}</Td>
               </tr>
             ))}
           </tbody>
@@ -488,14 +490,13 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     // 標題 → 一段文字 = tight、文字之間 = tight(純文字的內容之間是 tight,A4;原本 mb-1 + gap-3 = 16 / 12 寫死、不跟密度)
-    <div className="max-w-3xl text-body text-fg-secondary flex flex-col gap-[var(--layout-space-tight)]">
-      <h3 className="text-h5 text-foreground">無障礙設計</h3>
-      <p>徽章預設使用 <code>role="status"</code>，數量更新時讀屏可播報變化。焦點及鍵盤操作由外層按鈕或連結負責。</p>
-      <ul className="list-disc pl-5 space-y-1 text-caption text-fg-muted">
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>徽章預設使用 <code>role="status"</code>，數量更新時讀屏可播報變化。焦點及鍵盤操作由外層按鈕或連結負責。</DocText>
+      <TutorialList>
         <li>純圖示按鈕的 <code>aria-label</code> 需包含數量及用途，例如「通知，3 則未讀」。</li>
         <li>圓點必須提供 <code>aria-label</code>，並搭配可見文字說明狀態。</li>
-      </ul>
-      <p className="text-caption text-fg-muted"><StoryLink kind="Design System/Components/Badge/設計原則" name="無障礙必備">查看讀屏名稱範例</StoryLink></p>
-    </div>
+      </TutorialList>
+      <DocText><StoryLink kind="Design System/Components/Badge/設計原則" name="無障礙必備">查看讀屏名稱範例</StoryLink></DocText>
+    </ExampleSection>
   ),
 }

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -56,31 +56,11 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { controlSize: 'h-5 w-5', controlPx: 20, iconPx: 16, label: 'lg（20px 控件）' },
 }
 
-const Swatch = ({ value, size = 'md' }: { value: string; size?: 'sm' | 'md' }) => {
-  const s = size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'
-  if (value === 'transparent' || value === 'none') {
-    return <span className={`${s} rounded-md shrink-0 border border-border`}
-      style={{ backgroundImage: 'linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%)', backgroundSize: '6px 6px', backgroundPosition: '0 0,3px 3px' }} />
-  }
-  return <span className={`${s} rounded-md shrink-0 border border-black/10`} style={{ backgroundColor: value === 'white' ? '#fff' : `var(${value})` }} />
-}
-
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', 'bg'], ['border', 'bdr'], ['indicator', 'icon']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-caption">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="inline-flex items-baseline gap-1">
-          <span className="text-fg-muted w-7 shrink-0">{label}</span>
-          <span className="font-mono text-fg-secondary">{colors[key]}</span>
-        </span>
-      </span>
-    ))}
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['bg', 'bg'], ['border', 'bdr'], ['indicator', 'icon']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
-  <span className="inline-flex items-center gap-2"><Swatch value={value} /><span>{value}</span></span>
+  <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -139,7 +119,7 @@ export const Overview = {
               <div className="w-12 shrink-0 flex justify-center">
                 <Checkbox size={sz} defaultChecked aria-label={`${sz} 尺寸已勾選 Checkbox`} />
               </div>
-              <span className="text-caption text-fg-secondary">{SIZE_SPECS[sz].label}</span>
+              <SpecLabel tone="secondary">{SIZE_SPECS[sz].label}</SpecLabel>
             </div>
           ))}
         </div>
@@ -252,14 +232,14 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.control, l: '控件' }, { c: Z.icon, l: 'Check Icon' }, ...(withLabel ? [{ c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={spec.controlPx * 2.5} color={Z.control} label={spec.controlSize.split(' ')[0]} sub={`${spec.controlPx}px`} />
@@ -356,7 +336,7 @@ export const ColorMatrix = {
                       disabled={st === 'disabled'}
                       aria-label={`${cs} ${st} Checkbox`}
                     />
-                    <TokenAnnotation colors={TOKEN_MAP[cs][st]} />
+                    <TokenAnnotation colors={TOKEN_MAP[cs][st]} rows={TOKEN_ROWS} />
                   </Td>
                 ))}
               </tr>
@@ -375,36 +355,36 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="方框、圖示與列高" />
+      <ExampleSection title="方框、圖示與列高">
+        {/* Token comparison table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {[
+                { label: '控件尺寸', key: 'controlSize' as const, sub: (s: SizeSpec) => `${s.controlPx}px` },
+                { label: 'Check Icon', key: undefined, sub: (s: SizeSpec) => `${s.iconPx}px` },
+              ].map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const s = SIZE_SPECS[sz]
+                    return (
+                      <Td key={sz} mono>
+                        {row.key && <div className="text-fg-secondary">{s[row.key]}</div>}
+                        <SpecLabel as="div">{row.sub(s)}</SpecLabel>
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </DocTable>
 
-      {/* Token comparison table */}
-      <DocTable>
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            {[
-              { label: '控件尺寸', key: 'controlSize' as const, sub: (s: SizeSpec) => `${s.controlPx}px` },
-              { label: 'Check Icon', key: undefined, sub: (s: SizeSpec) => `${s.iconPx}px` },
-            ].map((row) => (
-              <tr key={row.label}>
-                <Td>{row.label}</Td>
-                {SIZES.map((sz) => {
-                  const s = SIZE_SPECS[sz]
-                  return (
-                    <Td key={sz} mono>
-                      {row.key && <div className="text-fg-secondary">{s[row.key]}</div>}
-                      <SpecLabel as="div">{row.sub(s)}</SpecLabel>
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </DocTable>
-
-      {/* Visual preview: unchecked + checked per size */}
+        {/* Visual preview: unchecked + checked per size */}
+      </ExampleSection>
       <ExampleSection title="預覽">
         <DocTable align="middle">
             <thead><tr>

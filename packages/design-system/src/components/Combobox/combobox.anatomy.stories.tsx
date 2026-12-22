@@ -3,7 +3,7 @@ import { useState, useEffect, type ComponentProps } from 'react'
 import { Combobox } from './combobox'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -140,7 +140,7 @@ export const Overview = {
           width={320}
           aria-label="商品分類（欄位內搜尋）"
         />
-        <p className="text-caption text-fg-secondary">欄位內搜尋框在空值時仍能輸入。唯讀與停用都隱藏移除和清除按鈕，只有停用時保留灰色箭頭。</p>
+        <DocText>欄位內搜尋框在空值時仍能輸入。唯讀與停用都隱藏移除和清除按鈕，只有停用時保留灰色箭頭。</DocText>
       </ExampleSection>
 
       {/* Props table */}
@@ -269,7 +269,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[
                 { c: Z.pad, l: 'tagPadding' },
                 { c: Z.tag, l: 'Tag (dismiss)' },
@@ -281,7 +281,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
                 <BpZone w={36} color={Z.pad} label="tagPad" sub="calc()" />
@@ -378,9 +378,9 @@ export const ColorMatrix = {
     const editStates: StateKey[] = ['default', 'hover', 'focus', 'disabled']
     return (
       <ExampleStack>
-        <ExampleSection title="各模式的欄位色彩" description="橫向比較預設、滑入與聚焦時的顏色。切換主題時色票同步更新。" />
-
-        {/* edit mode */}
+        <ExampleSection title="各模式的欄位色彩" description="橫向比較預設、滑入與聚焦時的顏色。切換主題時色票同步更新。">
+          {/* edit mode */}
+        </ExampleSection>
         <ExampleSection title="edit 模式">
           <DocTable>
               <thead><tr><Th>State</Th>{editStates.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -450,7 +450,7 @@ export const ColorMatrix = {
               <SpecLabel tone="secondary">正常 Tag</SpecLabel>
               <Tag size="sm">Electronics</Tag>
             </div>
-            <span className="text-fg-muted text-caption">vs</span>
+            <SpecLabel>vs</SpecLabel>
             <div className="flex flex-col gap-1 items-start">
               <SpecLabel tone="secondary">disabled Tag</SpecLabel>
               {/* aria-disabled:這顆畫的是「停用中的 Tag」,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
@@ -471,97 +471,97 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。tagPadding 用 calc() 計算確保 Tag 四邊等距——公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。" />
+      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。tagPadding 用 calc() 計算確保 Tag 四邊等距——公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。">
+        {/* Token comparison table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              <tr>
+                <Td>高度</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">{SIZE_SPECS[sz].heightToken}</div>
+                    <SpecLabel as="div">{SIZE_SPECS[sz].height}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+              <tr>
+                <Td>Tag 尺寸</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">{SIZE_SPECS[sz].tagSize}</div>
+                    <SpecLabel as="div">{SIZE_SPECS[sz].tagHeight}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+              <tr>
+                <Td>tagPadding (x)</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">calc()</div>
+                    <SpecLabel as="div">{SIZE_SPECS[sz].tagPaddingCalc}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+              <tr>
+                <Td>右側內距</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">paddingRight</div>
+                    <SpecLabel as="div">var(--field-px) (12px)</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+              <tr>
+                <Td>Tag 間距</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">GAP</div>
+                    <SpecLabel as="div">{SIZE_SPECS[sz].tagGap}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+              <tr>
+                <Td>字體</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">{SIZE_SPECS[sz].fontToken}</div>
+                    <SpecLabel as="div">{SIZE_SPECS[sz].font}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+              <tr>
+                <Td>Icon 尺寸</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <SpecLabel as="div">{SIZE_SPECS[sz].icon}px</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+              <tr>
+                <Td>wrap 上下內距</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">{SIZE_SPECS[sz].tagInset}</div>
+                    <SpecLabel as="div">(field − 2 − tag) / 2</SpecLabel>
+                    <SpecLabel as="div">height: auto</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+            </tbody>
+          </DocTable>
 
-      {/* Token comparison table */}
-      <DocTable>
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            <tr>
-              <Td>高度</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">{SIZE_SPECS[sz].heightToken}</div>
-                  <SpecLabel as="div">{SIZE_SPECS[sz].height}</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-            <tr>
-              <Td>Tag 尺寸</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">{SIZE_SPECS[sz].tagSize}</div>
-                  <SpecLabel as="div">{SIZE_SPECS[sz].tagHeight}</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-            <tr>
-              <Td>tagPadding (x)</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">calc()</div>
-                  <SpecLabel as="div">{SIZE_SPECS[sz].tagPaddingCalc}</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-            <tr>
-              <Td>右側內距</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">paddingRight</div>
-                  <SpecLabel as="div">var(--field-px) (12px)</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-            <tr>
-              <Td>Tag 間距</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">GAP</div>
-                  <SpecLabel as="div">{SIZE_SPECS[sz].tagGap}</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-            <tr>
-              <Td>字體</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">{SIZE_SPECS[sz].fontToken}</div>
-                  <SpecLabel as="div">{SIZE_SPECS[sz].font}</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-            <tr>
-              <Td>Icon 尺寸</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <SpecLabel as="div">{SIZE_SPECS[sz].icon}px</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-            <tr>
-              <Td>wrap 上下內距</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">{SIZE_SPECS[sz].tagInset}</div>
-                  <SpecLabel as="div">(field − 2 − tag) / 2</SpecLabel>
-                  <SpecLabel as="div">height: auto</SpecLabel>
-                </Td>
-              ))}
-            </tr>
-          </tbody>
-        </DocTable>
-
-      {/* Visual preview — edit */}
+        {/* Visual preview — edit */}
+      </ExampleSection>
       <ExampleSection title="預覽 — 各尺寸 edit">
         <div className="flex flex-col gap-3">
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
               <LiveCombobox size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`產品分類(size=${sz})`} />
-              <span className="text-caption text-fg-secondary font-mono">size=&quot;{sz}&quot;</span>
+              <SpecLabel tone="secondary" className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
             </div>
           ))}
         </div>
@@ -573,7 +573,7 @@ export const SizeMatrix = {
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
               <Combobox mode="readonly" size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`商品分類(readonly ${sz} 範例)`} />
-              <span className="text-caption text-fg-secondary font-mono">size=&quot;{sz}&quot;</span>
+              <SpecLabel tone="secondary" className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
             </div>
           ))}
         </div>
@@ -684,15 +684,12 @@ export const StateBehavior = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>鍵盤操作</b>　Tab 聚焦欄位，↑ / ↓ 移動反白，Enter 切換勾選，Esc 關閉清單。可搜尋時直接打字會展開清單。</p>
-        <p><b>選單內搜尋</b>　預設 searchIn="menu"，觸發區標記 aria-haspopup="dialog"。展開後 Tab 和 Shift+Tab 在搜尋框、清單與全選按鈕之間循環。關閉搜尋功能時略過搜尋框。</p>
-        <p><b>欄位內搜尋</b>　searchIn="trigger" 時，觸發區標記 aria-haspopup="listbox"。焦點留在欄位，Tab 依文件順序移動。欄位是最後一個可聚焦元素時，Tab 可進入浮層。</p>
-        <p><b>選取</b>　按 Enter 或點選後，焦點留在搜尋框。aria-activedescendant 指向反白的選項，欄位內搜尋框與欄位共用讀屏名稱。</p>
-        <p><b>移除</b>　欄位內沒有搜尋字時，按 Backspace 移除最後一個值，讀屏會朗讀移除訊息。其他模式要先關閉清單並聚焦欄位。浮層搜尋框中的 Backspace 只刪文字。</p>
-      </div>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText><b>鍵盤操作</b>　Tab 聚焦欄位，↑ / ↓ 移動反白，Enter 切換勾選，Esc 關閉清單。可搜尋時直接打字會展開清單。</DocText>
+      <DocText><b>選單內搜尋</b>　預設 searchIn="menu"，觸發區標記 aria-haspopup="dialog"。展開後 Tab 和 Shift+Tab 在搜尋框、清單與全選按鈕之間循環。關閉搜尋功能時略過搜尋框。</DocText>
+      <DocText><b>欄位內搜尋</b>　searchIn="trigger" 時，觸發區標記 aria-haspopup="listbox"。焦點留在欄位，Tab 依文件順序移動。欄位是最後一個可聚焦元素時，Tab 可進入浮層。</DocText>
+      <DocText><b>選取</b>　按 Enter 或點選後，焦點留在搜尋框。aria-activedescendant 指向反白的選項，欄位內搜尋框與欄位共用讀屏名稱。</DocText>
+      <DocText><b>移除</b>　欄位內沒有搜尋字時，按 Backspace 移除最後一個值，讀屏會朗讀移除訊息。其他模式要先關閉清單並聚焦欄位。浮層搜尋框中的 Backspace 只刪文字。</DocText>
+    </ExampleSection>
   ),
 }

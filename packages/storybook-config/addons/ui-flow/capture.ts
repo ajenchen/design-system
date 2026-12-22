@@ -1,6 +1,6 @@
 import { measureSpec } from '../ds-devmode/utils/spec'
 import { hasLayer, label, pick } from '../ds-devmode/utils/layers'
-import { componentOf, loadComponents } from '../ds-devmode/utils/component'
+import { componentOf, componentsFailed, loadComponents } from '../ds-devmode/utils/component'
 import { recordSources } from '../ds-devmode/utils/token-reverse-lookup'
 import { measureSpacing } from '../ds-devmode/utils/spacing'
 import { hitRegions } from './hits'
@@ -13,6 +13,8 @@ function safe(value: string) {
 
 export async function capture() {
   await loadComponents()
+  // A saved frame outlives this page. Do not store it without its names.
+  if (componentsFailed()) throw Error('設計系統元件名稱讀取失敗，未能取景')
   const ids = new Map<Element, number>()
   const elements: Element[] = []
   const index = (el: Element) => {
