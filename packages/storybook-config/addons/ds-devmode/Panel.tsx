@@ -2,6 +2,7 @@
 // Use the manager's React instance across Storybook installations.
 import React from 'react'
 import type { InspectionState } from './panel-state'
+import { NoteText } from './NoteText'
 import { useTheme } from 'storybook/theming'
 import {
   EVENTS,
@@ -110,6 +111,24 @@ function distance(side: keyof typeof directions, value: number) {
     <span key={side} data-side={side} data-value={text}>
       {directions[side]} {text} px
     </span>
+  )
+}
+
+function Notes({ p, emit }: { p: InspectPayload; emit: Emit }) {
+  if (!p.notes?.length) return null
+  return (
+    <section className="notes" aria-label="這張畫面的備註">
+      {p.notes.map(({ number, text, on }) => (
+        <div key={number} data-on={on}>
+          <button aria-label={'選取備註 ' + number + ' 說明的元素'} aria-pressed={on} onClick={() => emit(EVENTS.NOTE, number)}>
+            <b>{number}</b>
+          </button>
+          <div>
+            <NoteText text={text} />
+          </div>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -972,6 +991,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
         </section>
       ) : (
         <>
+          <Notes p={p} emit={emit} />
           {(mode === 'pin' || p.recorded || p.siblingDistance) && <Spacing p={p} />}
           {view === 'List' ? (
             <div className="grid">

@@ -1,9 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { bindGestures, distance, type Point } from './gestures'
 import { maxLabelScale } from './scene'
 
 export type View = Point & { scale: number }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
+/** For what keeps its size while the plane grows. `left` and `top` snap to whole
+ * plane pixels first, which is far off the wire once the plane is enlarged. */
+export const pinned = (x: number, y: number) => ({ '--x': x + 'px', '--y': y + 'px' }) as CSSProperties
 const arrowSize = 12
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -20,7 +23,7 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
     }
   }
   const labels = Array.from(
-    world.querySelectorAll<HTMLElement>('.uf-summary, .uf-frame h3, .uf-dot, .uf-action'),
+    world.querySelectorAll<HTMLElement>('.uf-summary, .uf-frame h3, .uf-dot, .uf-action, .uf-pin, .uf-card'),
     (el) => {
       // Cover both the old and new scale about any label origin, including
       // titles that extend beyond the frame. No style reads during motion.
@@ -34,7 +37,7 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
         area.left = bounds(el).left
         area.right = area.left + text * maxLabelScale
       }
-      return { el, area, ratio: Number(el.style.scale) }
+      return { el, area, card: el.matches('.uf-card'), ratio: Number(el.style.scale) }
     },
   )
   const arrows = Array.from(world.querySelectorAll('marker'), (el) => ({
@@ -46,7 +49,14 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
       (path) => bounds(path),
     ),
   }))
-  return { labels, arrows }
+  // Magnifying is for reading the screens. Lines keep their width instead of
+  // growing over the text. From afar they shrink with the plane.
+  const lines = Array.from(world.querySelectorAll<SVGElement>('.uf-wires > g, .uf-note > svg'), (el) => ({
+    el,
+    area: bounds(el),
+    pen: Number(el.style.getPropertyValue('--uf-pen')) || 1,
+  }))
+  return { labels, arrows, lines }
 }
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
@@ -68,6 +78,7 @@ function camera(
   let lastCenter = { x: 0, y: 0 }
   let frames = new Map<HTMLElement, Point>()
   let items: ReturnType<typeof controls> | undefined
+  const noteScale = () => Number(world.dataset.noteScale) || Infinity
   let endFrame = 0
   let rangeWidth = 0
   let rangeHeight = 0
@@ -133,6 +144,8 @@ function camera(
     const size = Math.min(28, arrowSize / scale)
     const overview = String(scale < 0.62)
     if (world.dataset.overview !== overview) world.dataset.overview = overview
+    const notes = scale >= noteScale() - 0.001 ? 'text' : 'number'
+    if (world.dataset.notes !== notes) world.dataset.notes = notes
     // Refresh approaching controls before panning them into view, even
     // without another zoom. Settle synchronizes the rest for native focus.
     const near = (r: Bounds, pad = 0) =>
@@ -142,8 +155,18 @@ function camera(
       r.top * scale <= stable.y + 2 * lastCenter.y + 32 + pad
     for (const label of items.labels) {
       if (label.ratio === ratio || (endFrame && !near(label.area))) continue
+      if (label.card && notes !== 'text') continue
       label.el.style.scale = String(ratio)
       label.ratio = ratio
+    }
+    const pen = Math.min(1, 1 / scale)
+    for (const one of items.lines) {
+      // Every change lays the line out again. While moving, wait for a visible
+      // difference and skip what nobody can see. Settle makes the width exact.
+      if (one.pen === pen) continue
+      if (endFrame && (Math.max(one.pen / pen, pen / one.pen) < 1.35 || !near(one.area, 8))) continue
+      one.el.style.setProperty('--uf-pen', String(pen))
+      one.pen = pen
     }
     for (const arrow of items.arrows) {
       if (arrow.size === size) continue
