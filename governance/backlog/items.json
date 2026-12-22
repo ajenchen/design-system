@@ -41990,6 +41990,476 @@
         "2026-12-22 做法照 DS 自己的規則:兩張月曆在同一個寬度(640)本來就改上下排(date-grid.spec.md「Spacing canonical」),放不下時內容自己捲、頁首頁尾固定(popover.spec.md「邊界案例」)。外部出處不補:選哪一種排法 DS 已有同元件的先例,不是新的設計選擇",
         "2026-12-22 修後 390 寬三種面板都離視窗邊 8 以上,每一欄時間與「確定」都按得到;overlay-placement-invariant 的 D 列守(面板不超出、點一個時面板不跳、捲到底都按得到),拿掉窄畫面排法與改回連外層一起捲兩種弄壞各自紅。改前改後圖在交件的 visual/8-date-time-narrow.png"
       ]
+    },
+    {
+      "id": "BL-878",
+      "oldIds": [],
+      "title": "FileUpload 清單裡傳完的檔案改成「已上傳」的樣式(元件自己收掉傳送完成的狀態)",
+      "kind": "user-directed",
+      "status": "done",
+      "order": 143,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 在確認頁上的留言:「為何不是放已上傳那個樣式？」)",
+      "rootCause": "file-upload-list-keeps-finished-status",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "為何不是放已上傳那個樣式？",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:32:21Z(「不能改的欄位，只留下內容」的附件圖;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "這個有色upload是什麼意思？如果只能讀且沒資料的話不就跟補充資料那裡長得一樣？",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:33:31Z(同一張圖;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "清單裡 status = completed 的檔案由 FileUpload 自己收成已上傳的靜態樣式(file-item.spec.md 本來就這樣寫,之前要產品自己把 status 清掉);傳送中與失敗不變",
+      "evidence": [
+        "found-by/user-followup:user 在確認頁看到附件圖後問的",
+        "規格 file-item.spec.md 本來就寫表單裡傳完變已上傳的靜態樣式;範例資料標 completed、FileUpload 照畫,所以多了完成的樣子",
+        "第二則留言問的是同一張圖下面那格:可編輯的必填欄位沒放檔案時虛線框變紅,不是唯讀;圖放錯卡,已在該串回覆,元件不用改"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "為何不是放已上傳那個樣式？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/FileUpload/file-upload.tsx:163",
+              "anchor": "status === 'completed' ? undefined : status"
+            }
+          ],
+          "reason": "「為何不是放已上傳那個樣式？」:對;傳完的列由元件自己收成已上傳的樣式",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 1 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "這個有色upload是什麼意思？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/FileUpload/file-upload.spec.md:100",
+              "anchor": "| 出錯 | 拖放區邊框 `border-error`"
+            }
+          ],
+          "reason": "「這個有色upload是什麼意思？」:那一格是可編輯的必填欄位出錯,虛線框變紅;圖放錯卡,已在該串說明",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 2 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "如果只能讀且沒資料的話不就跟補充資料那裡長得一樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/FileUpload/file-upload.spec.md:99",
+              "anchor": "沒有檔案顯示「-」"
+            }
+          ],
+          "reason": "「如果只能讀且沒資料的話不就跟補充資料那裡長得一樣？」:對;唯讀且沒有檔案就是一槓,跟「補充資料」那格一樣,規格與元件本來就是這樣",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 3 列"
+          }
+        }
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-879",
+      "oldIds": [],
+      "title": "滑過頭像的名片一律有「查看更多」,產品還沒接也不藏",
+      "kind": "user-directed",
+      "status": "done",
+      "order": 144,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 在確認頁上的留言:「通常名片都要接」)",
+      "rootCause": "hover-profile-card-hides-view-more",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "通常名片都要接",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:40:44Z(「名片沒有接「查看更多」時，不顯示那顆連結」上一版那張圖;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "經 PersonData 浮出的名片恆畫「查看更多」;沒傳 onViewProfile 時按了不做事、開發模式印提醒",
+      "evidence": [
+        "a5116f231(這一版的稽核第二批)把沒接的改成不畫,跟 avatar.spec.md「onViewMore 為 hover context 必含」不合,也跟 user 2026-11-28 原話「我當初是說可以不用改成 disable 狀態反正沒反應就先沒反應」(BL-155 evidence)不合;改回 beta.167 的樣子",
+        "產品 2026-12-22 全部都還沒傳 onViewProfile,照原本的改法出貨,每張名片的「查看更多」都會消失"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "通常名片都要接",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:71",
+              "anchor": "這顆鈕恆在(user 2026-12-22「通常名片都要接」)"
+            },
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:107",
+              "anchor": "onViewMore={person.onViewProfile ?? (() => warnViewProfileMissing(person.name))}"
+            }
+          ],
+          "reason": "「通常名片都要接」:名片一律有「查看更多」;產品忘了接時開發模式印提醒",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 4 列"
+          }
+        }
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-880",
+      "oldIds": [],
+      "title": "選單與清單的右邊:沒有第二行的列,字跟名字一樣大;右邊只有 badge 時放列尾;整份選單先定骨架再照做",
+      "kind": "user-directed",
+      "status": "done",
+      "order": 145,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 在確認頁上的留言:「要看這一個選單到底是不是充斥著 key value的設計吧？」)",
+      "rootCause": "line-end-small-text-and-badge-default",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "要看這一個選單到底是不是充斥著 key value的設計吧？還是其實右側比較像是時間戳記用來輔助選項感覺？\n\n通常會在右邊用到小字的情況應該都是左邊有第二行的場景吧？\n\n查證我所說",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:27:38Z(「人數、狀態、時間」那張圖;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "我覺得badge放在列尾這個位置好像更常見？查證",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:30:16Z(「兩行的選單」那張圖;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "選一，但是選單內的選項本來就要自行統一該統一的部分吧？這邊通常不會有呼大呼小的情況吧？\n\n消費者會評估到底這個選單的骨架該長怎樣？定義好之後就會一律套用類似的邏輯吧？",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:45:25Z(同「人數、狀態、時間」那一串,選項 1 = 只有一行的列跟名字一樣大;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "照你建議",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:46:12Z(同「兩行的選單」那一串,建議 = 右邊只有 badge 就放列尾;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "① 行尾的純文字:有第二行的列照說明那一級,沒有第二行的列跟名字一樣大、只弱化顏色;② DropdownMenu 的 badge:右邊只有它 → 列尾,同列還有 tag 或第二行行尾 → 第一行行尾、tag 右邊;③ 規格寫「先定好每一列的骨架,再整份照同一種做」",
+      "evidence": [
+        "字級:DS 與產品裡右邊放時間、人數的真實列左邊都有第二行;一行 + 小字的只有快捷鍵。選項 1 / 2 與代價寫在該串,user 選 1",
+        "badge:MUI、Material Web、Ant、Polaris 對整列置中,Primer 放第一行,Telegram 第一行有時間時未讀數在第二行;選項 1 / 2 與代價寫在該串,user「照你建議」= 1",
+        "DS 正式範例與產品選單都沒有「大頭像 + 說明 + 只有 badge」或「沒有說明 + 行尾文字」的列,現有畫面不變"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "要看這一個選單到底是不是充斥著 key value的設計吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "照舊跟名字一樣大(它在列尾、不在行尾)"
+            }
+          ],
+          "reason": "「要看這一個選單到底是不是充斥著 key value的設計吧？」:key value 的選單(目前的值跟箭頭)右邊本來就跟名字一樣大,照舊",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 5 列"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "還是其實右側比較像是時間戳記用來輔助選項感覺？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "行尾的純文字(時間、人數、狀態這類)"
+            }
+          ],
+          "reason": "「還是其實右側比較像是時間戳記用來輔助選項感覺？」:時間、人數這類是輔助資訊,有第二行時才用小字",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 6 列"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "通常會在右邊用到小字的情況應該都是左邊有第二行的場景吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "沒有說明的列跟名字一樣大、只弱化顏色"
+            }
+          ],
+          "reason": "「通常會在右邊用到小字的情況應該都是左邊有第二行的場景吧？」:查證屬實,改成有第二行的列才用小字",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 7 列"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "查證我所說",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "沒有說明的列跟名字一樣大、只弱化顏色"
+            }
+          ],
+          "reason": "「查證我所說」:查證結果寫在該串與 evidence",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 8 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "我覺得badge放在列尾這個位置好像更常見？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "→ **列尾**(這時沒有第二個基準"
+            }
+          ],
+          "reason": "「我覺得badge放在列尾這個位置好像更常見？」:查證屬實,右邊只有 badge 就放列尾",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 9 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "→ **列尾**(這時沒有第二個基準"
+            }
+          ],
+          "reason": "「查證」:查證結果寫在該串與 evidence",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 10 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "選一，但是選單內的選項本來就要自行統一該統一的部分吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "沒有說明的列跟名字一樣大、只弱化顏色"
+            },
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "**有沒有第二行也一樣**"
+            }
+          ],
+          "reason": "「選一，但是選單內的選項本來就要自行統一該統一的部分吧？」:選項 1;整份選單要統一寫進規格",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 11 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "這邊通常不會有呼大呼小的情況吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "骨架一致就不會忽大忽小、高低不一"
+            }
+          ],
+          "reason": "「這邊通常不會有呼大呼小的情況吧？」:對;同一份選單照同一種骨架,字級就一致",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 12 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "消費者會評估到底這個選單的骨架該長怎樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "先定好這份選單每一列的骨架"
+            }
+          ],
+          "reason": "「消費者會評估到底這個選單的骨架該長怎樣？」:對;寫進規格",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 13 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "定義好之後就會一律套用類似的邏輯吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "再整份照同一種做"
+            }
+          ],
+          "reason": "「定義好之後就會一律套用類似的邏輯吧？」:對;寫進規格",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 14 列"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:458",
+              "anchor": "const badgeAtRowEnd = !hasSlotContent(tag) && !hasSlotContent(descriptionLineEndContent)"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "→ **列尾**(這時沒有第二個基準"
+            }
+          ],
+          "reason": "「照你建議」:建議 = 右邊只有 badge 放列尾、同列還有別的行尾才一起放第一行",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 15 列"
+          }
+        }
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-881",
+      "oldIds": [],
+      "title": "頭像上的狀態點上限從 16 放寬到 28,大頭像的點跟著頭像等比長大",
+      "kind": "user-directed",
+      "status": "done",
+      "order": 146,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 在確認頁上的留言:「這個狀態點不是會按照比例長尺寸？」)",
+      "rootCause": "avatar-status-dot-capped-too-small",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "這個狀態點不是會按照比例長尺寸？ds有規範吧？",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:38:40Z(四種大小頭像的狀態點那張圖;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "照你建議",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 的留言 2026-12-22T17:48:21Z(同一串,建議 = 上限放寬到 28;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "點 = 頭像 × 0.28,最小 8、最大 28:64 → 18、80 → 22、96 → 27、100 以上 28;56 以下不變。公式只有一處(avatar-presence.tsx presenceDotSizeOnAvatar),名片與 fill 頭像自動跟著",
+      "evidence": [
+        "2026-12-19 的決策頁寫過「頭像上 × 0.28,夾 8–16(不變)」,當時 user 回「共用零件 可以」;這次 user 看到大頭像的圖後重新問,選了放寬",
+        "Fluent 2:頭像 64 以上配 20、96 以上配 28(@fluentui/react-avatar 9.11.8 useAvatar.js、@fluentui/react-badge 9.5.9 usePresenceBadgeStyles.styles.js);選項 1 / 2 與代價寫在該串"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這個狀態點不是會按照比例長尺寸？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar-presence.tsx:59",
+              "anchor": "Math.max(8, Math.min(28, Math.round(avatarPx * 0.28)))"
+            }
+          ],
+          "reason": "「這個狀態點不是會按照比例長尺寸？」:會;一路等比長到 28 才停",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 16 列"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "ds有規範吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:222",
+              "anchor": "- `dotSize = clamp(8, round(avatarSize × 0.28), 28)`"
+            }
+          ],
+          "reason": "「ds有規範吧？」:有;規格原本就寫 28%,只是上限 16 讓大頭像停住",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 17 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar.spec.md:224",
+              "anchor": "- Ceiling 28:點跟著頭像等比長大"
+            },
+            {
+              "at": "packages/design-system/src/components/Avatar/avatar-presence.tsx:59",
+              "anchor": "Math.max(8, Math.min(28, Math.round(avatarPx * 0.28)))"
+            }
+          ],
+          "reason": "「照你建議」:建議 = 上限放寬到 28",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 18 列"
+          }
+        }
+      ],
+      "doneRef": "0.1.0-beta.168"
     }
   ],
   "nonTaskPrompts": [

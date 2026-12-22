@@ -58875,6 +58875,67 @@
           "at": "2026-12-20T12:36:57.716Z"
         },
         {
+          "pkg": "coord-page",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "滿足",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 3,
+            "b": 2,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 6,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare.json",
+                "diffs": 438,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 300000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 30,
+            "source": "協調者自己做 + 一位核對代理;照同型小包估"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:24:33.091Z"
+        },
+        {
           "pkg": "coord-pc",
           "goals": {
             "G1": "不適用",
