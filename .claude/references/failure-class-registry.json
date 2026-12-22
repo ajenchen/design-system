@@ -1686,7 +1686,7 @@
   },
   "check_review_page_publish.sh": {
    "kind": "action",
-   "boundary": "判的是發布 artifact 當下的頁面內容(claude-artifacts 工具參數),不進 commit;沒有伺服器端邊界。候選與排除理由的確定性部分由 PR CI 的 node scripts/gates/static/user-review-page.mjs --check(帳本 reviewPage 形狀)與 --selftest 守"
+   "boundary": "判的是發布 artifact 當下的頁面內容(claude-artifacts 與內建 Artifact 的工具參數),不進 commit;沒有伺服器端邊界。候選與排除理由的確定性部分由 PR CI 的 node scripts/gates/static/user-review-page.mjs --check(帳本 reviewPage 形狀)與 --selftest 守"
   },
   "check_session_message_route.sh": {
    "kind": "action",
