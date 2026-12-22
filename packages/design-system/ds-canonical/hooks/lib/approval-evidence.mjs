@@ -879,8 +879,8 @@ export function humanOnlyAuthorityScopes() {
 // 產品取捨那一類不在這裡:它要的是「DS 查過」與「它改的規格」(lib/ask-route.mjs dsCheckProblem)。讀的人只有 ask-route.mjs。
 const HUMAN_ONLY_SCOPE_CONTENTS = Object.freeze({
   'account-holder-platform-action': {
-    shows: /登入|登出|log[\s-]?in|sign[\s-]?in|\bMFA\b|\b2FA\b|OAuth|\bSSO\b|passkey|驗證碼|兩步驟驗證|雙重驗證|帳單|billing|付款|付費|刷卡|信用卡|(?:組織|帳號|管理員|擁有者|owner)\s*的?權限|信任的?裝置|trusted[\s-]device|(?:帳號|組織|GitHub|npm|Netlify|Claude)[^\n。;；]{0,12}設定/iu,
-    needs: '一個只有帳號本人做得到的動作(登入 / MFA / OAuth / 帳單 / 組織權限 / 付費)',
+    shows: /登入|登出|log[\s-]?in|sign[\s-]?in|\bMFA\b|\b2FA\b|OAuth|\bSSO\b|passkey|驗證碼|兩步驟驗證|雙重驗證|帳單|billing|付款|付費|刷卡|信用卡|(?:組織|帳號|管理員|擁有者|owner)\s*的?權限|信任的?裝置|trusted[\s-]device|(?:帳號|組織|GitHub|npm|Netlify|Claude)[^\n。;；]{0,12}設定|重新授權(?!\s*(?:我|代理|派))|(?:按|點|click)[^\n。;；]{0,12}\bAuthorize\b|(?:輸入|打|重設|更改)[^\n。;；]{0,8}(?:密碼|password)|(?:安裝|裝(?:到|上|進))[^\n。;；]{0,16}(?:組織|帳號)|(?:組織|帳號)[^\n。;；]{0,12}(?:安裝|裝上)[^\n。;；]{0,8}\bApp\b/iu,
+    needs: '一個只有帳號本人做得到的動作(登入 / MFA / OAuth 授權 / 輸入密碼 / 把 App 裝到組織 / 帳單 / 組織權限 / 付費)',
     otherwise: '派工、改檔、跑指令、合併、重試都不是這一類:照 AGENTS.md「Decision／Engineering Authority」自己做、不問;被擋住的話,自家的閘與設定自己解(M36 (b\')),分類器擋的就停下寫明擋在哪一步,都不包成問句請 user 核准',
   },
   'credential-reference-required': {
@@ -889,12 +889,12 @@ const HUMAN_ONLY_SCOPE_CONTENTS = Object.freeze({
     otherwise: '憑證其實在、只是工具讀錯地方 → 工程問題自己修(M36 (b\') 第 1 問)',
   },
   'legal-account-organization-business-decision': {
-    shows: /法律|法務|合約|條款|licen[sc]e|隱私|個資|帳號|帳戶|組織|權限|所有權|商業|對外承諾|客戶|報價|合作/iu,
+    shows: /法律|法務|合約|條款|licen[sc]e|隱私|個資|帳號|帳戶|組織|權限|所有權|商業|對外承諾|客戶|報價|合作|公司(?:的)?名義|代表公司/iu,
     needs: '是哪一件法律 / 帳號 / 組織權限 / 商業承諾的決定',
     otherwise: '一般工程取捨(套件、架構、流程)照 AGENTS.md「Decision／Engineering Authority」自己定、不問',
   },
   'plan-external-spend': {
-    shows: /付費|付款|費用|加購|加值|儲值|升級方案|訂閱|帳單|刷卡|超額|美元|\bUSD\b|NT\$|\$\s?\d|\d\s*元/iu,
+    shows: /付費|付款|費用|加購|加值|儲值|升級方案|訂閱|帳單|刷卡|超額|美元|美金|\bUSD\b|NT\$|\$\s?\d|\d\s*(?:元|鎂|歐元|台幣)|購買|加買|續訂|(?:要不要|能不能|可不可以|是否)買(?!單)/iu,
     needs: '要付的是哪一筆錢(方案外的付費項目與金額)',
     otherwise: '方案內的用量不用問,照 AGENTS.md「分診與預算」自己排',
   },
