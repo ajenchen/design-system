@@ -40,7 +40,7 @@
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
- *   T-chevron / T-row              TreeView 展開箭頭 → 展開、不選列;點列 → 選那一列 1 次
+ *   T-chevron / T-row              TreeView 展開箭頭 → 展開(callback 1 次)、不選列;點列 → 選那一列 1 次(--react19-strict 那一趟抓得到「callback 寫在 updater 裡、叫兩次」)
  *   D-check / D-cell / D-header / D-radio   DataTable 勾選框 / 選取格空白處 / 表頭全選框 / 單選鈕 → 選取剛好變一次
  *   D-expander-edit / D-expander-sheet      巢狀列展開箭頭 → 展開;點格即編輯的表不進編輯、試算表不放格游標
  *   A-rename / A-delete            AgentPanel 歷史列的改名 / 刪除 → 開對應對話框、不選那一段對話
@@ -126,7 +126,7 @@ const ROWS = {
   'U-remove': { scene: 'upload', target: { sel: '[data-gate="upload"] [data-collection-remove]' },
     title: 'FileUpload:點清單的移除 × → onRemove 1 次', ok: (s) => calls(s, 'remove') === 1 },
   'T-chevron': { scene: 'tree', target: { sel: '[data-gate="tree"] [data-tree-chevron]' },
-    title: 'TreeView:點展開箭頭 → 展開、不選列', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeSel') === 0 },
+    title: 'TreeView:點展開箭頭 → 展開(onExpandedChange 1 次)、不選列', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeExp') === 1 && calls(s, 'treeSel') === 0 },
   'T-row': { scene: 'tree', target: { text: '品牌素材', within: '[data-gate="tree"]' },
     title: 'TreeView:點列 → 選那一列 1 次', ok: (s) => calls(s, 'treeSel') === 1 && same(last(s, 'treeSel'), ['brand']) },
   'D-check': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"] [role="checkbox"]' },
@@ -300,7 +300,7 @@ const SCENES = {
   upload: () => <Upload />,
   tree: () => (
     <div data-gate="tree" style={{ width: 320 }}>
-      <TreeView aria-label="專案檔案" onSelectedChange={(s) => log('treeSel', [...s])}>
+      <TreeView aria-label="專案檔案" onSelectedChange={(s) => log('treeSel', [...s])} onExpandedChange={(s) => log('treeExp', [...s])}>
         <TreeItem id="roadmap" label="產品路線圖"><TreeItem id="q3" label="Q3-plan.pdf" /></TreeItem>
         <TreeItem id="brand" label="品牌素材" />
       </TreeView>

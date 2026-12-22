@@ -32,6 +32,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 // 步驟結果的圖示與顏色和 FileItem 同一份(user 2026-10-06 第 4 點照 AI 建議採用,原話全文見待辦總帳 T4;tree-view.spec.md「步驟結果」)
 import { RESULT_STATUS_ICON } from '@/design-system/components/FileItem/file-item-status'
 import { STEP_STATUS_TEXT } from '@/design-system/components/Steps/step-status-text'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 // 步驟導覽樹的判定(點大步驟的文字、Enter / 空白鍵、連點保護、列尾結果、灰底)—— 純函式,判定表 scripts/tests/test-tree-step-navigation.mjs
 import {
@@ -500,47 +501,13 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
     }, [ariaLabel, ariaLabelledby])
 
-    // ── Expand state(受控 / 非受控) ──
-    const [internalExpanded, setInternalExpanded] = React.useState(
-      () => new Set(defaultExpandedIds)
-    )
-    const expandedIds = controlledExpanded ?? internalExpanded
-    const setExpandedIds = React.useCallback(
-      (updater: (prev: Set<string>) => Set<string>) => {
-        const update = (prev: Set<string>) => {
-          const next = updater(prev)
-          onExpandedChange?.(next)
-          return next
-        }
-        if (controlledExpanded) {
-          update(controlledExpanded)
-        } else {
-          setInternalExpanded(update)
-        }
-      },
-      [controlledExpanded, onExpandedChange]
-    )
-
-    // ── Selection state(受控 / 非受控) ──
-    const [internalSelected, setInternalSelected] = React.useState(
-      () => new Set(defaultSelectedIds)
-    )
-    const selectedIds = controlledSelected ?? internalSelected
-    const setSelectedIds = React.useCallback(
-      (updater: (prev: Set<string>) => Set<string>) => {
-        const update = (prev: Set<string>) => {
-          const next = updater(prev)
-          onSelectedChange?.(next)
-          return next
-        }
-        if (controlledSelected) {
-          update(controlledSelected)
-        } else {
-          setInternalSelected(update)
-        }
-      },
-      [controlledSelected, onSelectedChange]
-    )
+    // ── Expand / Selection state(受控 / 非受控) ──
+    // 走 useControllable:callback 在事件當下叫一次。2026-12-22 前寫在 setState 的 updater 裡 —— updater 必須是純函式,
+    // React 開發模式的 StrictMode 會把它跑兩次,非受控時 onSelectedChange / onExpandedChange 每次都多叫一次。
+    const [initialExpanded] = React.useState(() => new Set(defaultExpandedIds))
+    const [expandedIds, setExpandedIds] = useControllable({ value: controlledExpanded, defaultValue: initialExpanded, onChange: onExpandedChange })
+    const [initialSelected] = React.useState(() => new Set(defaultSelectedIds))
+    const [selectedIds, setSelectedIds] = useControllable({ value: controlledSelected, defaultValue: initialSelected, onChange: onSelectedChange })
 
     // ── Focus state(2026-09-25 總帳 B9:虛擬焦點 → 列上的 roving tabindex)──
     // 真 DOM 焦點落在列(role="row")或列裡的按鈕上;focusedId 由容器 onFocus 同步。
