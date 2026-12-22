@@ -4454,6 +4454,11 @@ const CONTENT_DEBT_REWORDED_LINES = [
   },
   {
     hook: 'check_opacity_token_usage.sh',
+    from: '（另有 soft flag,非 block 原因）:',
+    to: null,
+  },
+  {
+    hook: 'check_opacity_token_usage.sh',
     from: '<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。',
     to: null,
   },

@@ -57,6 +57,10 @@ export function wordingOf(source) {
     }
     const echo = line.match(/^\s*echo\s+(["'])(.*)\1\s*(?:>&2)?\s*$/)
     if (echo) { if (echo[1] === "'") { const text = normalizeWording(echo[2]); if (text) fixed.add(text) } else add(echo[2]); continue }
+    // 寫在同一行中間的 echo(例 `[ -n "$X" ] && { echo "字" >&2; … }`):要有 >&2 才是印給人看的
+    for (const m of line.matchAll(/(?:[;{&|]|\bthen|\bdo|\belse)\s*echo\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')\s*>&2/g)) {
+      if (m[2] !== undefined) { const text = normalizeWording(m[2]); if (text) fixed.add(text) } else add(m[1])
+    }
     // printf '固定字\n…' 變數:%s 那一行帶變數,其餘照固定字看
     const printed = line.match(/^\s*printf\s+'([^']*)'/)
     if (printed && !/"governanceContext"/.test(printed[1])) {
@@ -130,6 +134,7 @@ function selftest() {
     ['單引號 echo 拿掉、登記 null → 綠', old, old.replace("echo '固定字'", ''), [{ hook: 'a.sh', from: '固定字', to: null }], 0],
     ['登記在別支 hook → 紅', old, old.replace("echo '固定字'", ''), [{ hook: 'b.sh', from: '固定字', to: null }], 1],
     ['整支 hook 拿掉 → 每一行都要登記', old, null, [], 3],
+    ['同一行中間的 echo 拿掉沒登記 → 紅', hook(['[ -n "$X" ] && { echo "" >&2; echo "  另有提醒" >&2; }']), hook([]), [], 1],
     ['printf 拿掉一行沒登記 → 紅', hook(["printf '固定字一\\n%s 帶變數\\n' \"$X\" >&2"]), hook([]), [], 1],
     ['開頭改成變數、代進去同一句 → 綠', hook(["echo 'DS primitive 要寫出處標記才放行'"]), hook(["printf '%s 要寫出處標記才放行\\n' \"$X\" >&2"]), [], 0],
     ['開頭改成變數、後半也改字 → 紅', hook(["echo 'DS primitive 要寫出處標記才放行'"]), hook(["printf '%s 要寫出處標記才能過\\n' \"$X\" >&2"]), [], 1],

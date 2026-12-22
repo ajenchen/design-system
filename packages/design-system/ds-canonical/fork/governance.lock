@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "5897aa4d29f0b05919b42f47d363a475bc8a49b23049967400f866951a72afa0",
+      "sha256": "7a5d449a52c9c5eba239bc2f5419814dd4bd8f2e9723de8bc2f6a41164e41589",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
