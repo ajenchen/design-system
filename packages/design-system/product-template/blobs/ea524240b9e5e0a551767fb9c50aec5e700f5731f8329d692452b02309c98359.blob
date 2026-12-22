@@ -78,10 +78,10 @@ const handmade = [
 ]
 const textInputs = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number', 'date', 'time', 'datetime-local', 'month', 'week'])
 
-/** `@layer-allow: why` / `@motion-allow: why` at the start of any comment line (`//`, block, JSDoc). An empty reason is no reason. */
+/** `@layer-allow: why` / `@motion-allow: why` / `@ds-inside-allow: why` at the start of any comment line (`//`, block, JSDoc). An empty reason is no reason. */
 function layerMotionReasons(comment) {
   return comment.replace(/\*\/$/, '').split('\n').flatMap((text, i) => {
-    const m = /^\s*(?:\/\/|\/\*+|\*+)?\s*@(layer|motion)-allow:\s*(\S.*)$/.exec(text)
+    const m = /^\s*(?:\/\/|\/\*+|\*+)?\s*@(layer|motion|ds-inside)-allow:\s*(\S.*)$/.exec(text)
     return m ? [{ kind: m[1], line: i + 1, reason: m[2].trim() }] : []
   })
 }
@@ -90,7 +90,7 @@ function layerMotionReasons(comment) {
 // Only the matched reasons are reported to consumers.
 function uiExemptions(ts, source) {
   const markers = []
-  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow|layer-allow|motion-allow)/.test(source.text)) return markers
+  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow|layer-allow|motion-allow|ds-inside-allow)/.test(source.text)) return markers
   const seen = new Set()
   function read(start, end) {
     if (seen.has(start)) return
@@ -836,6 +836,104 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   return findings
 }
 
+// Lines whose real comments match. Strings and JSX text never count.
+function commentLines(ts, source, pattern) {
+  const lines = []
+  ;(function comments(n) {
+    if (n.kind > ts.SyntaxKind.LastToken) { for (const child of n.getChildren(source)) comments(child); return }
+    if (ts.isJsxText(n)) return
+    const start = n.getStart(source), collect = (pos, end) => { if (end <= start && pattern.test(source.text.slice(pos, end))) lines.push(source.getLineAndCharacterOfPosition(end).line + 1) }
+    ts.forEachLeadingCommentRange(source.text, n.pos, collect)
+    ts.forEachTrailingCommentRange(source.text, n.pos, collect)
+  })(source)
+  return lines
+}
+
+// BL-842. Mistakes that can be read from the text for certain. Every rule was run over the DS and a real product first and kept only with no wrong hit.
+// The same rule in a form the text cannot settle (a hidden loading branch, a dot from another file) stays with the screen review.
+const dotTone = /(?:^|\s)bg-(?:success|error|warning|info|status-[a-z-]+)(?:-(?:emphasis|text))?(?=\s|$)/
+const dotSize = /(?:^|\s)(?:size-(?:1|1\.5|2|2\.5|3)|h-(?:1|1\.5|2|2\.5|3)\s+w-(?:1|1\.5|2|2\.5|3)|w-(?:1|1\.5|2|2\.5|3)\s+h-(?:1|1\.5|2|2\.5|3))(?=\s|$)/
+const shownName = /^(?:label|title|name|text|children|header|content)$/ // what a reader sees when an example is written as data
+const placeholder = /^(?:Option|Item|Label|Choice|選項|項目)\s?[A-Z1-9]$/
+export function findPlainMistakes(file, content, loadParser = () => requireTool('typescript'), { ds = false } = {}) {
+  const issues = [], story = /\.stories\.[jt]sx$/.test(file)
+  if (!ds) {
+    // Only the notice at the top of a file. `MIT OR GPL-3.0` lets the product take the MIT side.
+    const head = (/^(?:\s*(?:\/\*[\s\S]*?\*\/|\/\/[^\n]*\n))+/.exec(content)?.[0] ?? '').slice(0, 4000)
+    const spdx = /SPDX-License-Identifier:\s*([^\n*]+)/.exec(head)?.[1]
+    if ((spdx && /\bA?GPL-/.test(spdx) && !/\bOR\b/.test(spdx)) || (!spdx && /GNU (?:Affero )?General Public License/i.test(head) && !/dual[- ]licensed/i.test(head))) {
+      issues.push({ file, line: head.slice(0, head.search(/\bA?GPL-|GNU (?:Affero )?General Public License/i)).split('\n').length, rule: 'copied-license', fix: '這個檔標了 GPL,放進產品會要求整個產品公開原始碼。換成 MIT、Apache、BSD 的套件,或自己重寫。' })
+    }
+  }
+  if (!/\.[jt]sx$/.test(file)) return issues
+  if (!/rounded-full|whitespace-nowrap|size=\{\d+\}|CircularProgress|<Avatar/.test(content) && !story) return issues
+  const ts = loadParser(), source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  if (source.parseDiagnostics.length) return issues
+  const allowed = new Set(content.includes('@ds-misuse-allow') ? commentLines(ts, source, /@ds-misuse-allow:\s*\S.{7,}/) : [])
+  const icons = new Set(source.statements.filter(n => ts.isImportDeclaration(n) && n.moduleSpecifier.text === 'lucide-react' && n.importClause?.namedBindings && ts.isNamedImports(n.importClause.namedBindings)).flatMap(n => n.importClause.namedBindings.elements.map(e => e.name.text)))
+  const avatar = source.statements.filter(n => ts.isImportDeclaration(n) && /^@qijenchen\/design-system(?:\/|$)/.test(n.moduleSpecifier.text) && n.importClause?.namedBindings && ts.isNamedImports(n.importClause.namedBindings)).flatMap(n => [...n.importClause.namedBindings.elements]).find(e => (e.propertyName ?? e.name).text === 'Avatar')?.name.text
+  const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
+  const attr = (o, name) => o.attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.getText(source) === name)
+  const words = n => { const out = []; (function look(c) { if (c && (ts.isStringLiteralLike(c) || ts.isTemplateHead(c) || ts.isTemplateMiddle(c) || ts.isTemplateTail(c))) out.push(c.text); if (c) ts.forEachChild(c, look) })(n); return out.join(' ') }
+  const cls = o => words(attr(o, 'className')?.initializer)
+  const tag = o => o.tagName.getText(source)
+  const kids = n => (ts.isJsxElement(n) || ts.isJsxFragment(n) ? n.children : []).filter(c => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression))
+  const add = (n, rule, fix) => {
+    const line = source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
+    if (!allowed.has(line) && !allowed.has(line - 1)) issues.push({ file, line, rule, fix: `${fix}(有理由保留:上一行寫 @ds-misuse-allow: <理由>)` })
+  }
+  const holds = (n, name) => { let hit = false; (function look(c) { if (hit) return; const o = opening(c); if (o && tag(o) === name) hit = true; else ts.forEachChild(c, look) })(n); return hit }
+  const plain = n => n && (ts.isParenthesizedExpression(n) || ts.isJsxExpression(n) || ts.isAsExpression(n)) ? plain(n.expression) : n
+  /** A spinner with nothing else to read: no words, no other component. */
+  const onlySpinner = n => {
+    n = plain(n)
+    const o = n && opening(n)
+    if (!o) return false
+    if (tag(o) === 'CircularProgress') return !attr(o, 'label')
+    return /^(?:div|span|section|p)$/.test(tag(o)) && kids(n).length === 1 && onlySpinner(kids(n)[0])
+  }
+  const names = []
+  ;(function visit(n) {
+    const o = opening(n)
+    if (o) {
+      const c = cls(o)
+      if (/^(?:span|div|i|b)$/.test(tag(o)) && !kids(n).length && /(?:^|\s)rounded-full(?=\s|$)/.test(c) && dotSize.test(c) && dotTone.test(c) &&
+          !o.attributes.properties.some(p => ts.isJsxSpreadAttribute(p) || /^(?:aria-hidden|aria-label|aria-labelledby|title|role|children)$/.test(p.name.getText(source)))) {
+        add(n, 'color-dot-only', '色點自己說不出狀態,看不出顏色的人和讀屏都讀不到。旁邊已經有狀態的字 → 在色點加 aria-hidden 就好;沒有 → 補上字再加;真的放不下字,在色點加 role="img" 與 aria-label。')
+      }
+      if (!ds && avatar && /^(?:li|div)$/.test(tag(o)) && kids(n).length > 1 && opening(kids(n)[0]) && tag(opening(kids(n)[0])) === avatar && /(?:^|\s)flex(?=\s|$)/.test(c) && /(?:^|\s)hover:!?bg-\S+/.test(c)) {
+        add(n, 'hand-made-row', '自己拼的清單列(頭像、名字、滑過變色)在不同列高會對不齊。整列可點用 <MenuItem avatar={{ alt }}>;列尾有按鈕就用 <ItemAvatar>、<ItemLabel>、<ItemSuffix> 組(item-anatomy.spec.md)。')
+      }
+      if (ds && icons.has(tag(o))) {
+        const size = plain(attr(o, 'size')?.initializer)
+        if (size && ts.isNumericLiteral(size) && Number(size.text) % 2) add(n, 'icon-odd-size', `圖示 ${size.text}px 不在 DS 的尺寸上(12 / 14 / 16 / 20 / 24…都是偶數),放進偶數高的列會差半個像素。改成最近的那一檔。`)
+      }
+      if (/(?:^|\s)whitespace-nowrap(?=\s|$)/.test(c) && !/(?:^|[\s:])(?:shrink-0|min-w-0|truncate|overflow-(?:hidden|x-auto|auto|clip)|absolute|invisible|sr-only|tabular-nums|w-\S+|max-w-\S+)(?=\s|$)/.test(c) && !attr(o, 'aria-hidden') && !attr(o, 'style') && kids(n).length === 1 && ts.isJsxExpression(kids(n)[0])) {
+        const text = plain(kids(n)[0]), row = ts.isJsxElement(n.parent) ? n.parent : null
+        if (row && (ts.isIdentifier(text) || ts.isPropertyAccessExpression(text)) && /^(?:name|title|fileName|filename|displayName|subject)$/.test(text.name?.text ?? text.text) &&
+            /(?:^|\s)(?:inline-)?flex(?=\s|$)/.test(cls(row.openingElement)) && !/(?:^|\s)flex-(?:wrap|col)(?=\s|$)/.test(cls(row.openingElement)) && kids(row).length > 1) {
+          add(n, 'name-pushes-row', '名字一長就把同一列後面的東西擠出去。這一格改成 min-w-0 flex-1,名字用 <TruncatedText> 包起來。')
+        }
+      }
+    }
+    if (story) {
+      const shown = ts.isJsxElement(n) && kids(n).length === 1 ? plain(kids(n)[0])
+        : (ts.isPropertyAssignment(n) || ts.isJsxAttribute(n)) && shownName.test(n.name.text ?? n.name.getText(source)) ? plain(n.initializer)
+        : n.parent && ts.isArrayLiteralExpression(n.parent) ? n : null
+      if (shown && (ts.isJsxText(shown) || ts.isStringLiteralLike(shown)) && placeholder.test(shown.text.trim())) names.push({ n, text: shown.text.trim() })
+    }
+    if (ts.isConditionalExpression(n) && [[n.whenTrue, n.whenFalse], [n.whenFalse, n.whenTrue]].some(([a, b]) => onlySpinner(a) && holds(b, 'DataTable'))) add(n, 'table-loading', '表格載入中只放一個轉圈,資料回來時整塊會跳。拿掉這個條件,直接把 loading 傳給 <DataTable loading={…}>,它會先畫好表頭與骨架列。')
+    if (ts.isFunctionLike(n) && n.body && ts.isBlock(n.body)) {
+      const early = n.body.statements.find(s => ts.isIfStatement(s) && !s.elseStatement && (ts.isReturnStatement(s.thenStatement) ? [s.thenStatement] : ts.isBlock(s.thenStatement) ? s.thenStatement.statements.filter(ts.isReturnStatement) : []).some(r => onlySpinner(r.expression)))
+      const last = n.body.statements.findLast(ts.isReturnStatement)
+      if (early && last?.expression && holds(last.expression, 'DataTable')) add(early, 'table-loading', '表格載入中只放一個轉圈,資料回來時整塊會跳。拿掉這段提早回傳,直接把 loading 傳給 <DataTable loading={…}>,它會先畫好表頭與骨架列。')
+    }
+    ts.forEachChild(n, visit)
+  })(source)
+  if (names.length > 1) add(names[0].n, 'placeholder-example', `範例用了佔位字(${names.slice(0, 3).map(name => name.text).join('、')})。換成這個產品真的會出現的內容,才看得出長度、斷行與對齊對不對。`)
+  return issues
+}
+
 // BL-732. Products stack freely inside one block and animate freely. Two things belong to the design system:
 // which layer covers the whole page (elevation.spec.md 「產品怎麼寫疊放」) and how long a transition lasts
 // (motion.spec.md 「產品怎麼寫動效」). `durations` = the values shipped in tokens/motion/motion.css, never a copy.
@@ -883,11 +981,14 @@ function selectorList(text) {
   }
   return out.map(part => part.trim()).filter(Boolean)
 }
+const nested = String.raw`\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)` // `:is(:has([data-x]), .b)`: brackets inside brackets
+const compoundText = new RegExp(String.raw`((?:${nested}|\[[^\]]*\]|[^\s>+~([])+)([\s>+~]?)`, 'g')
+const simpleText = new RegExp(String.raw`::?[\w-]+(?:${nested})?|\[[^\]]*\]|[.#]?[\w-]+|\*`, 'g')
 /** One selector as elements, outermost first. `next` is the combinator that follows: only a space or `>` makes the element an ancestor. */
 function compounds(path) {
   const out = []
-  for (const [, text, next] of path.replace(/\s*([>+~])\s*/g, '$1').matchAll(/((?:\([^)]*\)|\[[^\]]*\]|[^\s>+~([])+)([\s>+~]?)/g)) {
-    const simple = text.match(/::?[\w-]+(?:\([^)]*\))?|\[[^\]]*\]|[.#]?[\w-]+|\*/g) ?? []
+  for (const [, text, next] of path.replace(/\s*([>+~])\s*/g, '$1').matchAll(compoundText)) {
+    const simple = text.match(simpleText) ?? []
     // A pseudo-element is painted inside the element that owns it.
     const pseudo = simple.findIndex(part => /^(?:::|:(?:before|after|first-letter|first-line)$)/.test(part))
     if (pseudo > 0) out.push({ simple: simple.slice(0, pseudo), next: ' ' }, { simple: simple.slice(pseudo), next })
@@ -913,7 +1014,38 @@ function classTimes(token) {
   const free = /^(?:animate-\[|\[(?:transition|animation)(?:-duration)?:|\[--tw-duration:)(.+)\]$/.exec(token)
   return free ? shorthandTimes(free[1]) : []
 }
-export function findLayerMotionIssues(file, content, loadParser, { durations }) {
+// BL-844. A style rule that lands on an element a DS component drew, not on one the product wrote (token-system.spec.md「產品可以改到 DS 元件的哪裡」).
+// Only the last element of a selector is styled. Everything before it, and every state or `:has()` on it, is a condition and is free.
+// `owner.drawn(hook)` = the installed DS writes this attribute. `owner.written(hook)` = the product writes it. `owner.known(name)` = the class exists in the product.
+const stateHook = /^data-(?:state|theme|disabled|highlighted|selected|active|side|align|orientation|open|loading|mode)$/
+/** The attributes that say whose element this is. `null` = a class or an id, so the product named it itself. */
+function hooksOf(compound) {
+  const out = []
+  for (const part of compound?.simple ?? []) {
+    if (/^:(?:is|where)\(/.test(part)) {
+      for (const choice of selectorList(part.slice(part.indexOf('(') + 1, -1))) {
+        const inner = hooksOf(compounds(choice).at(-1))
+        if (!inner) return null
+        out.push(...inner)
+      }
+    } else if (/^[.#]/.test(part)) return null
+    else if (part[0] === '[') {
+      const [, name, value] = /^\[\s*([\w-]+)\s*(?:[~|^$*]?=\s*["']?([^"'\]]*?)["']?\s*[is]?\s*)?\]$/.exec(part) ?? []
+      if (name === 'role' || /^(?:data|cmdk)-/.test(name ?? '')) out.push({ name, value })
+    }
+  }
+  return out
+}
+/** The attribute that shows this path ends on something only the DS draws, or nothing. `host` = the class sits on a DS component, so even a state attribute below it is the DS's.
+ *  `alone` = that component was given no element, so it does not matter that the product writes the same attribute elsewhere. */
+function reachesInside(path, owner, host = false, alone = false) {
+  const chain = compounds(path)
+  const classes = chain.slice(0, -1).flatMap(c => c.simple.join('').match(/\.[\w-]+/g) ?? [])
+  // Every class on the way is unknown to the product: this is another library's area.
+  if (classes.length && !classes.some(name => owner.known(name.slice(1)))) return undefined
+  return hooksOf(chain.at(-1))?.find(hook => (host || !stateHook.test(hook.name)) && owner.drawn(hook) && (alone || !owner.written(hook)))
+}
+export function findLayerMotionIssues(file, content, loadParser, { durations, owner }) {
   const issues = [], seen = new Set()
   const lines = content.split('\n')
   // The reason sits on the same line, in the comment right above, or right above the element or the CSS rule. Only a real comment with a reason counts.
@@ -962,6 +1094,8 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
     }
     const roots = rules.filter(rule => rule.decls.some(d => d.apply ? d.apply.some(w => stacks.test(w)) : stacksInCss(d.name, d.value))).flatMap(rule => rule.paths.map(compounds)).filter(root => root.length && root.every(c => c.simple.length))
     for (const rule of rules) {
+      const reach = owner && rule.decls.length > 0 && !rule.selector.startsWith('@') && rule.paths.map(path => ({ path, hook: reachesInside(path, owner) })).find(r => r.hook)
+      if (reach) report('ds-inside', lineAt(rule.at), reach.path.slice(0, 90), owner.partOf?.(reach.hook) ?? '')
       let keyframes = false
       for (let up = rule; up; up = up.parent) keyframes ||= /^@(?:-\w+-)?keyframes/.test(up.selector)
       if (keyframes) continue
@@ -1087,6 +1221,55 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
     }
     return false
   }
+  const fromDs = new Map(source.statements.filter(n => ts.isImportDeclaration(n) && n.moduleSpecifier.text.startsWith('@qijenchen/design-system') && n.importClause?.namedBindings && ts.isNamedImports(n.importClause.namedBindings))
+    .flatMap(n => n.importClause.namedBindings.elements.map(e => [e.name.text, (e.propertyName ?? e.name).text])))
+  /** Certain to be words only: written text, or a lookup in a dictionary of texts. Anything else may be an element. */
+  const wordsOnly = n => {
+    n = plain(n)
+    if (!n) return true
+    if (ts.isStringLiteralLike(n) || ts.isTemplateExpression(n) || ts.isNumericLiteral(n) || [ts.SyntaxKind.NullKeyword, ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword].includes(n.kind)) return true
+    if (ts.isConditionalExpression(n)) return wordsOnly(n.whenTrue) && wordsOnly(n.whenFalse)
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return wordsOnly(n.right)
+    if (ts.isBinaryExpression(n)) return wordsOnly(n.left) && wordsOnly(n.right)
+    if (ts.isPropertyAccessExpression(n) && n.name.text === 'length') return true
+    const root = ts.isCallExpression(n) ? n.expression : n
+    return (root !== n || ts.isPropertyAccessExpression(n)) && /^(?:t|tx|L|i18n|copy|texts?|strings|messages|labels)(?:\.|$)/.test(root.getText(source))
+  }
+  /** Nothing the product hands to this component can be an element, so whatever is below it was drawn by the DS. */
+  const givesNoElement = (o, n) => o.attributes.properties.every(p => {
+    if (!ts.isJsxAttribute(p)) return false // a spread can carry children
+    let jsx = false
+    ;(function look(c) { if (opening(c) || ts.isJsxFragment(c)) jsx = true; else ts.forEachChild(c, look) })(p)
+    return !jsx && !(p.name.getText(source) === 'children' && !wordsOnly(p.initializer?.expression ?? p.initializer))
+  }) && (!ts.isJsxElement(n) || n.children.every(c => ts.isJsxText(c) || (ts.isJsxExpression(c) && wordsOnly(c.expression))))
+  /** `[&>span]:px-0`, `[&_[data-row-index]]:flex`, `**:data-[slot=x]:flex`: which DS component drew the element this class styles?
+   *  '' = the DS did, but the source does not say which component. */
+  function classReachesInside(token, o, n) {
+    if (!owner) return undefined
+    const { variants } = splitVariants(token), ds = o && fromDs.get(o.tagName.getText(source).split('.')[0])
+    let part
+    variants.some((variant, i) => {
+      let hooks, path
+      if (/^\*{1,2}$/.test(variant)) {
+        hooks = variants.slice(i + 1).flatMap(v => { const m = /^data-(?:\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]|([\w-]+))$/.exec(v); return m ? [{ name: `data-${m[1] ?? m[3]}`, value: m[2] }] : [] })
+        path = `& ${hooks.map(h => `[${h.name}${h.value === undefined ? '' : `=${h.value}`}]`).join('') || '*'}`
+      } else if (variant[0] === '[' && variant.includes('&')) path = variant.slice(1, -1).replace(/\\_|_/g, c => c === '_' ? ' ' : '_')
+      else return false
+      return selectorList(path).some(one => {
+        const flat = one.replace(/\[[^\]]*\]/g, '').replace(/\([^()]*\)/g, '')
+        if (!/&[^\s>]*[\s>]/.test(flat) || /[+~]/.test(flat) || /&[^\s>]*$/.test(flat)) return false // the element itself, or a neighbour
+        const alone = ds && givesNoElement(o, n)
+        const hook = reachesInside(one, owner, ds, alone)
+        if (hook) { part = ds || (owner.partOf?.(hook) ?? ''); return true }
+        const last = compounds(one).at(-1)
+        // An icon is something the product passed in.
+        if (!alone || hooksOf(last)?.length !== 0 || /^(?:svg|path|img|circle|use)$/.test(last.simple[0])) return false
+        part = ds
+        return true
+      })
+    })
+    return part
+  }
   const near = o => { const at = [lineOf(o)]; for (const name of ['className', 'style', 'zIndex']) { const a = attr(o, name); if (a) at.push(lineOf(a)) } return at }
   ;(function visit(n) {
     const o = opening(n)
@@ -1104,6 +1287,10 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
         if (own) report('layer', lineOf(node), text, `own:${tagText(o)}`, ...near(o))
         else if (!overlayPart.test(tagText(o)) && !(paintsInside(text) && read(o).makes) && !contained(n)) report('layer', lineOf(node), text, 'page', ...near(o))
       }
+      for (const w of words) {
+        const part = classReachesInside(w.raw, o, n)
+        if (part !== undefined) report('ds-inside', lineOf(w.node) + w.node.getText(source).split(w.raw)[0].split('\n').length - 1, w.raw, part, ...near(o))
+      }
       const loop = words.some(w => /^(?:animate-(?:spin|pulse|bounce|ping)|(?:animate-\[|\[animation).*(?<![\w-])_?infinite\b.*)$/.test(bare(w.raw).replaceAll('_', ' '))) || loops(style)
       for (const w of words) if (!loop || !bare(w.raw).startsWith('duration-')) motion(classTimes(bare(w.raw)), lineOf(w.node) + w.node.getText(source).split(w.raw)[0].split('\n').length - 1, w.raw, ...near(o))
     }
@@ -1114,6 +1301,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
         const words = n.text.split(/\s+/)
         // `duration-30` alone can be any id. Next to a transition or inside cva() / cn() it is a class.
         if (classCall(n) || (words.length > 1 && words.some(w => /^(?:transition|animate|ease)/.test(bare(w))))) for (const w of words) motion(classTimes(bare(w)), lineOf(n), w)
+        for (const w of words) if (classReachesInside(w) !== undefined) report('ds-inside', lineOf(n), w, classReachesInside(w))
         if (words.includes('fixed')) for (const w of words) if (layerOf(bare(w)) > LOCAL_LAYER_MAX) report('layer', lineOf(n), w, 'page')
       })
     }
@@ -1141,7 +1329,8 @@ export function findDsInternalImportViolations(repoRoot = DEFAULT_REPO_ROOT, uiI
     for (const file of workspaceFiles(root, nestedOutputs)) {
       const content = readFileSync(file, 'utf8')
       if (uiIssues) {
-        uiIssues.push(...findConsumerUiIssues(relative(repoRoot, file).replaceAll('\\', '/'), content))
+        const path = relative(repoRoot, file).replaceAll('\\', '/')
+        uiIssues.push(...findConsumerUiIssues(path, content), ...findPlainMistakes(path, content))
       }
       for (const pattern of FORBIDDEN_PATTERNS) {
         if (pattern.test(content)) {

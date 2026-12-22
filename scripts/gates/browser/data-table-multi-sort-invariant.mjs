@@ -859,6 +859,16 @@ for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separat
     const still = await page.locator(caseHead('hiding', 'category')).count()
     check('C', 'C4「隱藏欄位」→ 那一欄從表頭消失', picked && still === 0, `按到=${picked} / 還在的表頭 ${still} 個`, { control: true })
   } else instrument('C4 hiding Category', '找不到 ⌄')
+  // ── C6:逐欄關掉篩選 / 調整寬度(2026-12-22;修前選單只看整張表,關掉的那一項照樣列)──
+  for (const [column, off] of [['name', []], ['sku', ['依此欄篩選…']], ['category', ['依此欄篩選…']], ['stock', ['自動調整寬度']]]) {
+    const opened = await openCaseMenu('switches', column)
+    if (!opened) { instrument(`C6 switches ${column}`, '找不到 ⌄'); continue }
+    const want = ['升冪排序', '降冪排序', '依此欄篩選…', '隱藏欄位', '自動調整寬度'].filter((item) => !off.includes(item))
+    check('C', `C6 ${column}:選單${off.length ? `少了「${off[0]}」、其餘照列` : '五項都在'}`, JSON.stringify(itemsOnly(opened.menu)) === JSON.stringify(want), `實得 ${JSON.stringify(opened.menu)}`, { control: !labelBreak })
+    await closeMenu()
+  }
+  const grips = await page.evaluate(() => [...document.querySelectorAll('[data-case="switches"] [role="columnheader"][data-column-id]')].filter((h) => h.querySelector('[role="separator"]')).map((h) => h.getAttribute('data-column-id')))
+  check('C', 'C6 欄寬把手:關掉調整寬度的欄(Stock)沒有,其餘三欄都有', JSON.stringify(grips) === JSON.stringify(['name', 'sku', 'category']), JSON.stringify(grips), { control: true })
   // ── C5:整張表 enableColumnMenu={false}(workspace 2026-11-27 追加)—— 每一欄都沒有 ⌄、點表頭 / 鍵盤照常排序 ──
   const OFF = '[data-case="menu-off"]'
   const off = await page.evaluate((scope) => [...document.querySelectorAll(`${scope} [role="columnheader"][data-column-id]`)].map((h) => ({ id: h.getAttribute('data-column-id'), menu: !!h.querySelector('[data-col-menu]'), buttons: h.querySelectorAll('button').length })), OFF)

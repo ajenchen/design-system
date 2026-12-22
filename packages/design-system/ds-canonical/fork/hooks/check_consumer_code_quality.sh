@@ -96,11 +96,18 @@ PROJECT_ROOT=$(governance_project_root 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality project root could not be resolved'
 # BL-733: only the edited file. Full lint already shares the consumer source walk
 # during verify:consumer. The review-only findings stay in that batch report.
+# BL-842: the same run also reports mistakes the text settles alone (a status dot with no words, a GPL notice, Option A/B/C).
+UI_WORDS=''
 case "$FILE_PATH" in
-  *.[jt]sx)
+  *.stories.[jt]sx) UI_WORDS=. ;;
+  *.[jt]sx) UI_WORDS='@qijenchen/design-system|\\|rounded-full|A?GPL-|General Public License' ;;
+  *.[jt]s|*.[cm][jt]s) UI_WORDS='A?GPL-|General Public License' ;;
+esac
+case "$UI_WORDS" in
+  ?*)
     # Only the product CI runner identifies itself as ci-replay. A shell
     # may pass a stale replay flag through to a native write event.
-    if [ "${GOVERNANCE_PROVIDER:-}:${GOVERNANCE_STATIC_REPLAY:-0}" != ci-replay:1 ] && grep -qF -e '@qijenchen/design-system' -e '\' "$FILE_PATH"; then
+    if [ "${GOVERNANCE_PROVIDER:-}:${GOVERNANCE_STATIC_REPLAY:-0}" != ci-replay:1 ] && grep -qE "$UI_WORDS" "$FILE_PATH"; then
       UI_ANALYZER="$(cd "$QUALITY_HOOK_DIR" && pwd -P)/lib/tsx-governance-analysis.mjs"
       UI_REPORT=$(cd "$PROJECT_ROOT" && (GOVERNANCE_CORPUS_ROOT="$CORPUS_ROOT" node -- "$UI_ANALYZER" consumer-ui "$FILE_PATH") < "$FILE_PATH") \
         || governance_hook_integrity_fail 'consumer UI analysis failed'

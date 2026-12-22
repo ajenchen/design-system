@@ -62,6 +62,19 @@ JS
   FILE="$TMP/apps/demo/src/App.stories.tsx" expect 0 story-excluded
   printf '%s\n' 'import { PopoverContent } from "@qijenchen/design-system"' '<PopoverContent data-ui-size="lg" className="z-20"/>' > "$FILE"
   expect 0 single-axis-and-advisory
+  # BL-842: settled by the text alone, so a file without a DS import counts too. One bad and one right each.
+  plain() {
+    local want="$1" key="$2" target="$TMP/apps/demo/src/$3"
+    mkdir -p "$(dirname "$target")"; printf '%s\n' "$4" > "$target"
+    FILE="$target" expect "$want" "plain-$key-$want"
+    [ "$want" = 0 ] || grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL missing $key"; exit 1; }
+  }
+  plain 2 color-dot-only Dot.tsx 'export const Dot = () => <td><span className="size-2 rounded-full bg-error" /></td>'
+  plain 0 color-dot-only Dot.tsx 'export const Dot = () => <td><span aria-hidden className="size-2 rounded-full bg-error" />付款失敗</td>'
+  plain 2 copied-license vendor/pad.ts '/* SPDX-License-Identifier: GPL-3.0-or-later */ export const pad = 1'
+  plain 0 copied-license vendor/pad.ts '/* SPDX-License-Identifier: MIT */ export const pad = 1'
+  plain 2 placeholder-example Order.stories.tsx 'export const Order = () => <ul><li>Option A</li><li>Option B</li></ul>'
+  plain 0 placeholder-example Order.stories.tsx 'export const Order = () => <ul><li>A 棟倉庫</li><li>B 棟倉庫</li></ul>'
   rm "$TMP/node_modules/typescript"
   expect 0 advisory-needs-no-parser
   rm "$TMP/scripts/lint-ds-internal-imports.mjs"
