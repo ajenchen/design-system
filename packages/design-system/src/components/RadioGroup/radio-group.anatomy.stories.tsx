@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -71,7 +71,7 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
 const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
   <div className="flex flex-col gap-0.5 mt-2">
     {([['border', 'bdr'], ['bg', 'bg'], ['dot', 'dot']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
+      <span key={key} className="inline-flex items-center gap-1 text-caption">
         <Swatch value={colors[key]} size="sm" />
         <span className="text-fg-muted w-5 shrink-0">{label}</span>
         <span className="font-mono text-fg-secondary">{colors[key]}</span>
@@ -109,18 +109,18 @@ export const Overview = {
         <div className="flex gap-8">
           {/* RadioGroupItem standalone */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">RadioGroupItem（控件）</span>
+            <SpecLabel className="font-medium">RadioGroupItem（控件）</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2.5 gap-2">
               {[{ name: 'border', color: 'info' }, { name: 'dot (indicator)', color: 'warning' }].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <span className="text-[10px] text-fg-muted font-mono">rounded-full · grid place-content-center</span>
+            <SpecLabel className="font-mono">rounded-full · grid place-content-center</SpecLabel>
           </div>
           {/* With SelectionItem */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">搭配 SelectionItem</span>
+            <SpecLabel className="font-medium">搭配 SelectionItem</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {/* magenta 為 primitive(無 --magenta semantic token)→ 顯式 --color-magenta-{6,1,7}(ProgressBar 同款修法) */}
               {[
@@ -128,11 +128,11 @@ export const Overview = {
                 { name: 'label', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success-text)' },
                 { name: 'description', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' }, // @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22)
               ].map((s, i) => (
-                <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={i} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
               ))}
             </div>
-            <span className="text-[10px] text-fg-muted font-mono">flex items-start gap-2 · control 在一行文字高度的容器內置中</span>
+            <SpecLabel className="font-mono">flex items-start gap-2 · control 在一行文字高度的容器內置中</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -188,10 +188,10 @@ export const Overview = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const BpZone = ({ w, h, color, label, sub, round }: { w: number; h?: number; color: typeof Z.control; label: string; sub?: string; round?: boolean }) => (
-  <div className={`flex flex-col items-center justify-center shrink-0 gap-0.5 ${round ? 'rounded-full' : ''}`}
-    style={{ width: w, height: h ?? '100%', background: color.bg, border: `1.5px dashed ${color.border}` }}>
-    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none text-fg-muted">{sub}</span>}
+  <div className={`flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap ${round ? 'rounded-full' : ''}`}
+    style={{ minWidth: w, height: h ?? '100%', background: color.bg, border: `1.5px dashed ${color.border}` }}>
+    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    {sub && <SpecLabel className="font-mono">{sub}</SpecLabel>}
   </div>
 )
 
@@ -210,30 +210,30 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Checked</span>
+          <SpecLabel className="w-16 shrink-0">Checked</SpecLabel>
           <SegmentedControl size="sm" aria-label="Checked" value={checked} onValueChange={(v) => setChecked(v as CheckedKey)}>
             {CHECKED_STATES.map((c) => <SegmentedControlItem key={c} value={c}>{c}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">State</span>
+          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
           <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
             {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Description</span>
+          <SpecLabel className="w-16 shrink-0">Description</SpecLabel>
           <SegmentedControl size="sm" aria-label="Description" value={withDescription ? 'on' : 'off'} onValueChange={(v) => setWithDescription(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
-          <span className="text-[11px] text-fg-muted">label 下方的次要說明</span>
+          <SpecLabel>label 下方的次要說明</SpecLabel>
         </div>
       </div>
 
@@ -268,7 +268,7 @@ const InspectorInner = () => {
 
           {/* Blueprint — control with label */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -277,17 +277,15 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
+              <div className="flex items-center overflow-hidden" style={{ height: 56, outline: `2px solid ${Z.dim.outline}` }}>
                 {/* Control zone */}
                 <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 48, height: 48, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>
+                  style={{ width: 56, height: 56, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>
                   <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: Z.control.text }}>{s.controlToken.split(' ')[0]}</span>
-                    <span className="text-[9px] font-mono leading-none text-fg-muted">{s.controlPx}px</span>
+                    <span className="text-caption font-mono font-bold" style={{ color: Z.control.text }}>{s.controlToken.split(' ')[0]}</span>
+                    <SpecLabel className="font-mono">{s.controlPx}px</SpecLabel>
                     {checked === 'checked' && (
-                      <div className="mt-0.5 rounded-full" style={{ width: 10, height: 10, background: Z.dot.bg, border: `1px dashed ${Z.dot.border}` }}>
-                        <span className="text-[7px] font-mono font-bold flex items-center justify-center h-full" style={{ color: Z.dot.text }}></span>
-                      </div>
+                      <div className="mt-0.5 rounded-full" style={{ width: 10, height: 10, background: Z.dot.bg, border: `1px dashed ${Z.dot.border}` }} />
                     )}
                   </div>
                 </div>
@@ -297,28 +295,28 @@ const InspectorInner = () => {
                 <BpZone w={80} color={Z.label} label="Label" sub={size === 'lg' ? 'text-body-lg' : 'text-body'} />
               </div>
               {/* Height annotation */}
-              <div className="ml-3 flex items-center" style={{ height: 48 }}>
-                <svg width="10" height="48" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="46" stroke={Z.dim.text} strokeWidth="1" />
+              <div className="ml-3 flex items-center" style={{ height: 56 }}>
+                <svg width="10" height="56" className="shrink-0">
+                  <line x1="5" y1="2" x2="5" y2="54" stroke={Z.dim.text} strokeWidth="1" />
                   <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="46" x2="9" y2="46" stroke={Z.dim.text} strokeWidth="1.5" />
+                  <line x1="1" y1="54" x2="9" y2="54" stroke={Z.dim.text} strokeWidth="1.5" />
                 </svg>
                 <div className="ml-1.5"><TkVal token="一行文字高度" value="控件容器高度" /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</p>
+            <SpecLabel as="p">控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Dot"><TokenValue value={colors.dot} /></PropRow>
@@ -326,7 +324,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="控件尺寸" dot={Z.control.text}><TkVal token={s.controlToken} value={`${s.controlPx}px`} /></PropRow>
             <PropRow label="Dot 尺寸" dot={Z.dot.text}><TkVal token={`${s.dotPx}px`} value={checked === 'unchecked' ? '(hidden)' : 'fill-current'} /></PropRow>
             <PropRow label="Item Gap" dot={Z.gap.text}><TkVal token="gap-2" value="8px" /></PropRow>
@@ -334,7 +332,7 @@ const InspectorInner = () => {
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
+            <PropGroupTitle>Style</PropGroupTitle>
             <PropRow label="Radius"><TkVal token="rounded-full" value="9999px" /></PropRow>
             <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="Focus"><TkVal token=":focus-visible(全域規則,無 class)" value="outline: 2px solid var(--ring) / outline-offset: 2px" /></PropRow>
@@ -454,7 +452,7 @@ export const SizeMatrix = {
                   return (
                     <Td key={sz} mono>
                       <div className="text-fg-secondary">{token}</div>
-                      <div className="text-fg-muted text-[10px]">{sub}</div>
+                      <SpecLabel as="div">{sub}</SpecLabel>
                     </Td>
                   )
                 })}
@@ -466,7 +464,7 @@ export const SizeMatrix = {
               {SIZES.map((sz) => (
                 <Td key={sz} mono>
                   <div className="text-fg-secondary">py = (field-height − 一行文字高度) / 2</div>
-                  <div className="text-fg-muted text-[10px]">單行 = field-height-{sz}</div>
+                  <SpecLabel as="div">單行 = field-height-{sz}</SpecLabel>
                 </Td>
               ))}
             </tr>
@@ -480,7 +478,7 @@ export const SizeMatrix = {
         <div className="flex gap-8">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-2">
-              <span className="text-[11px] text-fg-muted font-mono">size="{sz}" ({SIZE_SPECS[sz].controlPx}px)</span>
+              <SpecLabel className="font-mono">size="{sz}" ({SIZE_SPECS[sz].controlPx}px)</SpecLabel>
               <RadioGroup aria-label="摘要頻率" defaultValue="a">
                 <RadioGroupItem size={sz} value="a" label="即時" />
                 <RadioGroupItem size={sz} value="b" label="每日摘要" description="每天晚上 9 點寄一次" />

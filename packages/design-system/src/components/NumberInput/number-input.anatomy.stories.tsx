@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { NumberInput, type NumberInputProps } from './number-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import type { FieldMode } from '@/design-system/components/Field/field-types'
-import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS, type FieldSizeSpec as SizeSpec } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -188,27 +188,27 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">模式</span>
+          <SpecLabel className="w-16 shrink-0">模式</SpecLabel>
           <SegmentedControl size="sm" aria-label="模式" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">尺寸</span>
+          <SpecLabel className="w-16 shrink-0">尺寸</SpecLabel>
           <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">錯誤</span>
+          <SpecLabel className="w-16 shrink-0">錯誤</SpecLabel>
           <SegmentedControl size="sm" aria-label="錯誤" value={resolvedError ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!isEdit && <span className="text-[11px] text-fg-muted">僅編輯時顯示</span>}
+          {!isEdit && <SpecLabel>僅編輯時顯示</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">前綴</span>
+          <SpecLabel className="w-16 shrink-0">前綴</SpecLabel>
           <SegmentedControl size="sm" aria-label="前綴" value={hasPrefix ? 'on' : 'off'} onValueChange={(v) => setHasPrefix(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">$</SegmentedControlItem>
@@ -216,12 +216,12 @@ const InspectorInner = () => {
           {isEdit && <span className="text-caption text-fg-muted">切換到檢視或唯讀模式可查看前綴</span>}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">endAction</span>
+          <SpecLabel className="w-16 shrink-0">endAction</SpecLabel>
           <SegmentedControl size="sm" aria-label="endAction" value={isEdit && hasEndAction ? 'on' : 'off'} onValueChange={(v) => setHasEndAction(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!isEdit && <span className="text-[11px] text-fg-muted">僅編輯時顯示</span>}
+          {!isEdit && <SpecLabel>僅編輯時顯示</SpecLabel>}
         </div>
       </div>
 
@@ -245,7 +245,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[{ c: Z.pad, l: '左右內距' }, { c: Z.input, l: 'Input' }, ...(isEdit && hasEndAction ? [{ c: Z.gap, l: 'gap' }, { c: Z.action, l: 'endAction' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -274,19 +274,19 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">圖中寬度為示意，預覽欄位寬 240px。</p>
+            <SpecLabel as="p">圖中寬度為示意，預覽欄位寬 240px。</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">檢閱</span>
+            <SpecLabel tone="foreground" className="font-semibold">檢閱</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">色彩</span></div>
+            <PropGroupTitle>色彩</PropGroupTitle>
             <PropRow label="背景"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="文字"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="邊框"><TokenValue value={colors.border} /></PropRow>
@@ -300,7 +300,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸</span></div>
+            <PropGroupTitle>尺寸</PropGroupTitle>
             <PropRow label="高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={s.height} /></PropRow>
             <PropRow label="寬度">240px</PropRow>
             <PropRow label="左右內距" dot={Z.pad.text}><TkVal token={s.pxToken} value={`${s.px}px`} /></PropRow>
@@ -312,14 +312,14 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">文字</span></div>
+            <PropGroupTitle>文字</PropGroupTitle>
             <PropRow label="字級"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="字重"><TkVal token="font-normal" value="400" /></PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">外觀</span></div>
+            <PropGroupTitle>外觀</PropGroupTitle>
             <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="邊框"><TkVal token={isEdit ? 'border' : 'border-transparent'} value={isEdit ? '1px solid' : 'none'} /></PropRow>
             {isEdit && <PropRow label="聚焦"><TkVal token="border-primary" value="1px solid (no ring)" /></PropRow>}
@@ -373,9 +373,9 @@ export const ColorMatrix = {
                         />
                       </div>
                     </Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.bg} size="sm" /><span className="font-mono text-[11px]">{c.bg}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.text} size="sm" /><span className="font-mono text-[11px]">{c.text}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.border} size="sm" /><span className="font-mono text-[11px]">{c.border}</span></span></Td>
+                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.bg} size="sm" /><span className="font-mono">{c.bg}</span></span></Td>
+                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.text} size="sm" /><span className="font-mono">{c.text}</span></span></Td>
+                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.border} size="sm" /><span className="font-mono">{c.border}</span></span></Td>
                   </tr>
                 )
               })}
@@ -409,9 +409,9 @@ export const ColorMatrix = {
                         <NumberInput mode={m} value={2490} prefix="$" aria-label={`價格（${m} 模式）`} />
                       </div>
                     </Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.bg} size="sm" /><span className="font-mono text-[11px]">{c.bg}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.text} size="sm" /><span className="font-mono text-[11px]">{c.text}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.border} size="sm" /><span className="font-mono text-[11px]">{c.border}</span></span></Td>
+                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.bg} size="sm" /><span className="font-mono">{c.bg}</span></span></Td>
+                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.text} size="sm" /><span className="font-mono">{c.text}</span></span></Td>
+                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.border} size="sm" /><span className="font-mono">{c.border}</span></span></Td>
                   </tr>
                 )
               })}
@@ -429,18 +429,18 @@ export const ColorMatrix = {
             <tbody>
               <tr>
                 <Td mono>default</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-muted" size="sm" /><span className="font-mono text-[11px]">--fg-muted</span></span></Td>
-                <Td><span className="font-mono text-[11px]">transparent</span></Td>
+                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
+                <Td><span className="font-mono">transparent</span></Td>
               </tr>
               <tr>
                 <Td mono>hover</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-[11px]">--fg-secondary</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--neutral-hover" size="sm" /><span className="font-mono text-[11px]">--neutral-hover</span></span></Td>
+                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
+                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--neutral-hover" size="sm" /><span className="font-mono">--neutral-hover</span></span></Td>
               </tr>
               <tr>
                 <Td mono>active</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-[11px]">--fg-secondary</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--neutral-active" size="sm" /><span className="font-mono text-[11px]">--neutral-active</span></span></Td>
+                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
+                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--neutral-active" size="sm" /><span className="font-mono">--neutral-active</span></span></Td>
               </tr>
             </tbody>
           </table>
@@ -484,7 +484,7 @@ export const SizeMatrix = {
                     return (
                       <Td key={sz} mono>
                         {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <div className="text-fg-muted text-[10px]">{sub}</div>}
+                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
                       </Td>
                     )
                   })}

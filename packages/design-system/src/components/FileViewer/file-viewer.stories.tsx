@@ -469,7 +469,7 @@ registerFileRenderer({
     React.useEffect(() => { onCapabilitiesChange({ zoom: false }) }, [onCapabilitiesChange])
     return (
       <div className="flex h-full items-center justify-center">
-        <article data-file-content="" className="w-[320px] bg-surface p-6 text-body text-foreground">第一條 甲方應於簽約後七日內付款。</article>
+        <article data-file-content="" className="w-[320px] bg-surface p-[var(--layout-space-loose)] text-body text-foreground">第一條 甲方應於簽約後七日內付款。</article>
       </div>
     )
   },

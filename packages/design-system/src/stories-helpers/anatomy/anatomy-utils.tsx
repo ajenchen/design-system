@@ -109,11 +109,34 @@ export const TokenCell = ({ token, display }: { token: string; display?: string 
    改用後逐則像素 0 差(預設值與各抄本相同;抄本之間本來就不同的地方用參數保留,寫在各支的說明)。
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/** 說明小字的字色(color.spec.md「文字 / Icon 層級」):附註、標籤 = muted;token 名這類次要資訊 = secondary;面板標題 = foreground。 */
+const SPEC_LABEL_TONE = { muted: 'text-fg-muted', secondary: 'text-fg-secondary', foreground: 'text-foreground' } as const
+
+export interface SpecLabelProps extends React.HTMLAttributes<HTMLElement> {
+  as?: 'span' | 'p' | 'div'
+  tone?: keyof typeof SPEC_LABEL_TONE
+}
+
+/**
+ * 設計規格頁的說明小字:列名、小標、附註、token 名與解析值都用這一個。
+ * 字級只寫在這裡 = `text-caption`(typography.spec.md「Token 表」:圖表附註、標籤文字、元件內次要說明)。
+ * 之前各頁手寫 9 / 10 / 11 / 12px 四種任意值共四百多處,同一種標籤在同一頁就有兩種大小。
+ * `className` 只放寬度、排版與字重,不放字級(scripts/gates/static/story-layer-drift-invariant.mjs (d) 擋)。
+ */
+export const SpecLabel = ({ as: Tag = 'span', tone = 'muted', className, ...rest }: SpecLabelProps) => (
+  <Tag className={cn('text-caption', SPEC_LABEL_TONE[tone], className)} {...rest} />
+)
+
+/** 檢閱器面板裡一組屬性的小標(色彩 / 尺寸 / 文字 …)。 */
+export const PropGroupTitle = ({ children }: { children: React.ReactNode }) => (
+  <div className="py-2 border-b border-divider"><SpecLabel className="font-semibold">{children}</SpecLabel></div>
+)
+
 /** token 名(主)+ 解析值(次):檢閱器的值欄。 */
 export const TkVal = ({ token, value }: { token: string; value?: string }) => (
   <div className="flex flex-col gap-0.5">
-    <span className="font-mono text-[12px] text-fg-secondary">{token}</span>
-    {value && <span className="font-mono text-[10px] text-fg-muted">{value}</span>}
+    <SpecLabel tone="secondary" className="font-mono">{token}</SpecLabel>
+    {value && <SpecLabel className="font-mono">{value}</SpecLabel>}
   </div>
 )
 
@@ -134,13 +157,12 @@ export const PropRow = ({
   children: React.ReactNode
 }) => (
   <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
-    <span
-      className={`text-[11px] ${labelTone === 'secondary' ? 'text-fg-secondary' : 'text-fg-muted'} font-medium w-[72px] shrink-0 pt-0.5 flex items-center gap-1.5`}
-    >
+    {/* 標籤與值同字級,第一行自然對齊(以前標籤 11px、值 12px,靠 pt-0.5 補) */}
+    <SpecLabel tone={labelTone} className="font-medium w-20 shrink-0 flex items-center gap-1.5">
       {dot && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
       {label}
-    </span>
-    <div className="flex-1 text-[12px] font-mono text-fg-secondary">{children}</div>
+    </SpecLabel>
+    <SpecLabel as="div" tone="secondary" className="flex-1 min-w-0 font-mono">{children}</SpecLabel>
   </div>
 )
 
@@ -182,14 +204,15 @@ export const INPUT_ZONES = {
 }
 
 /**
- * 結構圖的一個區塊(寬度固定、虛線左右框、置中標籤 + 小字註記)。
+ * 結構圖的一個區塊(虛線左右框、置中標籤 + 小字註記)。`w` 是最小寬度:字放不下時區塊跟著字變寬,不裁字、不撐出框
+ * (圖本來就是示意比例)。
  * 小字註記淡化 = 色彩 token `text-fg-muted`(2026-10-28 BA-opacity:原本區塊色 + `opacity-70`;opacity.spec.md 的 opacity 只給 disabled 一個 role)。
  */
 export const BpZone = ({ w, color, label, sub }: { w: number; color: ZoneColor; label: string; sub?: string }) => (
-  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5"
-    style={{ width: w, height: '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none text-fg-muted">{sub}</span>}
+  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
+    style={{ minWidth: w, height: '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
+    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    {sub && <SpecLabel className="font-mono">{sub}</SpecLabel>}
   </div>
 )
 
@@ -214,9 +237,9 @@ export const TokenAnnotation = ({ colors }: { colors: { bg: string; text: string
       ? ([['bg', 'bg'], ['text', 'text'], ['border', 'bdr']] as const)
       : ([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['icon', 'icon']] as const)
     ).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
+      <span key={key} className="inline-flex items-center gap-1 text-caption">
         <Swatch value={colors[key] ?? ''} size="sm" />
-        <span className="text-fg-muted w-5 shrink-0">{label}</span>
+        <span className="text-fg-muted w-7 shrink-0">{label}</span>
         <span className="font-mono text-fg-secondary">{colors[key]}</span>
       </span>
     ))}

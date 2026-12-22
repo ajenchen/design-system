@@ -18,7 +18,7 @@
  *       乾淨 → 0;三層各注入一筆 → 1(展示層那筆同時驗 gap-x / inline style margin / cn() 參數都被點名);數字一致的手改基準
  *       (+1、合法指紋、totals 跟著加)對 base → 1;格式不合的基準 → 1;CI 沒有 base → 2;掃到 0 個 story → 2;
  *       本機沒有 origin/main → 2(只有本地 main 分支也是 2,不退回 HEAD 跟自己比)、補上 origin/main → 0;
- *       @submit-intent 出處原文被拿掉 → 2;CI 裡數字變少卻沒收緊基準 → 1(本機 → 0);新增一個逃生口放行 → 1、--write-baseline 後 → 0。
+ *       規格層範例或 stories-helpers 手寫字級 / 行高 / 字距 → 1 並點名、小工具 0 檔 → 2(2026-12-22);@submit-intent 出處原文被拿掉 → 2;CI 裡數字變少卻沒收緊基準 → 1(本機 → 0);新增一個逃生口放行 → 1、--write-baseline 後 → 0。
  *   綠: selftest 全過;全樹對已提交的基準沒有新增、基準格式合法;全樹一次判與逐檔判的結果逐筆相同;
  *        送出鈕用 useFormValidation 自己的 submitDisabled 時 0 筆。判定函式直接 import 呼叫;子行程只有被測閘自己叫的分類器、
  *        臨時 repo 的 git,以及兩次真的 `node scripts/gates/static/story-layer-drift-invariant.mjs`(驗進入點那一行)。不讀時間、不開瀏覽器,重複跑結果相同。
@@ -44,6 +44,7 @@ import {
   analyzeSource,
   auditBaselineAgainstBase,
   compareWithBaseline,
+  helperTypography,
   listScope,
   loadInstruments,
   readBaseline,
@@ -234,9 +235,9 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 385, '元素間 gap 硬寫'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 265, '刻意固定'],
     ['packages/design-system/src/components/Field/form-validation.spec.md', 15, '不看填了沒、填對沒,一律 enabled'],
-    ['packages/design-system/src/components/Field/form-validation.spec.md', 140, 'disabled-until-dirty'],
+    ['packages/design-system/src/components/Field/form-validation.spec.md', 139, 'disabled-until-dirty'],
     // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 span + text-body-lg font-medium
-    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 265, 'text-body-lg font-medium'],
+    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 267, 'text-body-lg font-medium'],
     // 2026-10-01 掃除留下的 @layout-space-magic-ok 標記最常引用的幾行(右欄「刻意固定」的各類 + 判準一句話)
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 166, '同範疇 / bundled'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 246, '緊密相關(同一組值的起迄)'],
@@ -246,7 +247,7 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 274, '元件自身刻意固定'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 278, '判準一句話'],
     ['packages/design-system/src/components/Tag/tag.spec.md', 234, 'Tag 與 Tag 之間：`gap-1`'],
-    ['packages/design-system/src/components/FileItem/file-item.spec.md', 268, 'compact form `gap-1`'],
+    ['packages/design-system/src/components/FileItem/file-item.spec.md', 264, 'compact form `gap-1`'],
   ]
   // 範例規則會重新編排。直接核對決定分層和可見性的原句，換行號不影響判定。
   const rule = readFileSync(join(REPO, 'packages/design-system/ds-canonical/rules/story-rules.md'), 'utf8')
@@ -309,6 +310,8 @@ const FIXTURE_FILES = [
   'packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh',
   // 分類器建 JSX 樹前用它遮註解(_micro_geometry.sh 找不到就失敗);2026-12-01 前夾具漏了這一支
   'packages/design-system/ds-canonical/hooks/lib/_comment_mask.sh',
+  // _micro_geometry.sh 開頭載入它;夾具漏了這一支,分類器一啟動就失敗
+  'packages/design-system/ds-canonical/hooks/lib/_hook_integrity.sh',
   'packages/design-system/src/tokens/utility-registry.json',
   'packages/design-system/src/tokens/typography/typography.css',
   // (d) 2026-10-20 擴充:DS 顏色集合從 tokens 的 @theme --color-* 讀
@@ -320,6 +323,8 @@ const FX = {
   principles: 'packages/design-system/src/components/Demo/demo.principles.stories.tsx',
   anatomy: 'packages/design-system/src/components/Demo/demo.anatomy.stories.tsx',
 }
+/** 範例共用小工具(2026-12-22:本閘的 (d) 也看 stories-helpers) */
+const FX_HELPER = 'packages/design-system/src/stories-helpers/anatomy/demo-utils.tsx'
 const FX_SOURCE = {
   [FX.showcase]: [
     "import { Button } from '@/design-system/components/Button/button'",
@@ -350,6 +355,7 @@ const FX_SOURCE = {
     ')',
     '',
   ].join('\n'),
+  [FX_HELPER]: "export const Label = ({ children }) => <span className=\"text-caption text-fg-muted\">{children}</span>\n",
 }
 const fxGit = (dir, ...args) => {
   const r = spawnSync('git', ['-c', 'user.email=fixture@example.invalid', '-c', 'user.name=fixture', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' })
@@ -415,6 +421,38 @@ try {
     const anat = fxRun(fixture, ['--base=HEAD'])
     assert.ok(anat.code === 1 && anat.text.includes('用 div / p 做標題'), `規格層 div 標題應紅並點名:\n${anat.text}`)
     fxReset(fixture)
+  })
+
+  // 2026-12-22:設計規格層與 stories-helpers 原本都看不到手寫字級(前者明文不收、後者不在掃描範圍),四百多處就是這樣留下來的
+  check('CLI 接線:規格層範例或共用小工具手寫字級 / 行高 / 字距 → 1 並點名那一行;小工具一檔都掃不到 → 2', () => {
+    fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <span className="text-[11px] leading-none text-fg-muted">尺寸</span>\n    <span className="text-caption uppercase tracking-wider">色彩</span>')
+    const anat = fxRun(fixture, ['--base=HEAD'])
+    for (const token of [`${FX.anatomy}:4  [設計規格層] (d)`, 'text-[11px]', 'leading-none', `${FX.anatomy}:5  [設計規格層] (d)`, 'tracking-wider']) assert.ok(anat.code === 1 && anat.text.includes(token), `規格層的 ${token} 應紅並點名:\n${anat.text}`)
+    fxReset(fixture)
+    fxEdit(fixture, FX_HELPER, 'text-caption', 'text-[9px]')
+    const helper = fxRun(fixture, ['--base=HEAD'])
+    assert.ok(helper.code === 1 && helper.text.includes(`${FX_HELPER}:1  [範例共用小工具]`) && helper.text.includes('text-[9px]'), `共用小工具手寫字級應紅並點名:\n${helper.text}`)
+    fxReset(fixture)
+    unlinkSync(join(fixture, FX_HELPER))
+    const none = fxRun(fixture, ['--base=HEAD'])
+    assert.ok(none.code === 2 && none.text.includes('範例共用小工具'), `小工具 0 檔應儀器失效:\n${none.text}`)
+    fxReset(fixture)
+  })
+
+  check('真檔突變:把任一處 SpecLabel 換回手寫 text-[11px](Button 設計規格頁、anatomy-utils)→ 只多那一筆', () => {
+    const story = 'packages/design-system/src/components/Button/button.anatomy.stories.tsx'
+    const text = readFileSync(join(REPO, story), 'utf8')
+    const from = '<SpecLabel className="font-medium">標準</SpecLabel>'
+    assert.ok(text.includes(from), `${story} 找不到錨點 ${from}`)
+    const typographyHits = (src) => analyzeSource(story, src, instruments).hits.filter((h) => h.rule === 'unknown-typography').map((h) => `${h.line}:${h.token}`)
+    assert.deepEqual(typographyHits(text), [])
+    const line = text.slice(0, text.indexOf(from)).split('\n').length
+    assert.deepEqual(typographyHits(text.replace(from, '<span className="text-[11px] text-fg-muted font-medium">標準</span>')), [`${line}:text-[11px]`])
+    const helper = 'packages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx'
+    const helperText = readFileSync(join(REPO, helper), 'utf8')
+    const helperHits = (src) => helperTypography(helper, src, instruments.typography).map((h) => h.token)
+    assert.deepEqual(helperHits(helperText), [])
+    assert.deepEqual(helperHits(helperText.replace("cn('text-caption', SPEC_LABEL_TONE", "cn('text-[12px]', SPEC_LABEL_TONE")), ['text-[12px]'])
   })
 
   check('CLI 接線:數字一致的手改基準(+1、合法指紋、totals 跟著加)對 base → 1;格式不合 → 1', () => {

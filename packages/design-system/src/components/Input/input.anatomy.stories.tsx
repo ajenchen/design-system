@@ -5,7 +5,7 @@ import { Search, Mail, X } from 'lucide-react'
 import { Input } from './input'
 import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, INPUT_ZONES as Z } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, INPUT_ZONES as Z, type FieldSizeSpec as SizeSpec } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -73,7 +73,7 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
 const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
   <div className="flex flex-col gap-0.5 mt-2">
     {([['bg', '背景'], ['text', '文字'], ['border', '邊框'], ['placeholder', '提示']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
+      <span key={key} className="inline-flex items-center gap-1 text-caption">
         <Swatch value={colors[key]} size="sm" />
         <span className="text-fg-muted w-8 shrink-0">{label}</span>
         <span className="font-mono text-fg-secondary">{colors[key]}</span>
@@ -179,41 +179,41 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">模式</span>
+          <SpecLabel className="w-16 shrink-0">模式</SpecLabel>
           <SegmentedControl size="sm" aria-label="模式" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">尺寸</span>
+          <SpecLabel className="w-16 shrink-0">尺寸</SpecLabel>
           <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">錯誤</span>
+          <SpecLabel className="w-16 shrink-0">錯誤</SpecLabel>
           {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取實際生效值 */}
           <SegmentedControl size="sm" aria-label="錯誤" value={error && isEdit ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!isEdit && <span className="text-[11px] text-fg-muted">僅 edit 模式</span>}
+          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">startIcon</span>
+          <SpecLabel className="w-16 shrink-0">startIcon</SpecLabel>
           <SegmentedControl size="sm" aria-label="startIcon" value={hasStartIcon ? 'on' : 'off'} onValueChange={(v) => setHasStartIcon(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">endAction</span>
+          <SpecLabel className="w-16 shrink-0">endAction</SpecLabel>
           {/* 同上:停用項不得是當前值 → value 取實際生效值(預覽也是 hasEndAction && isEdit) */}
           <SegmentedControl size="sm" aria-label="endAction" value={hasEndAction && isEdit ? 'on' : 'off'} onValueChange={(v) => setHasEndAction(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!isEdit && <span className="text-[11px] text-fg-muted">僅 edit 模式</span>}
+          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
         </div>
       </div>
 
@@ -237,7 +237,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[
                 { c: Z.pad, l: '左右內距' },
                 ...(hasStartIcon ? [{ c: Z.icon, l: 'startIcon' }] : []),
@@ -278,19 +278,19 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">寬度為示意比例，input 實際 flex-1 填滿剩餘空間</p>
+            <SpecLabel as="p">寬度為示意比例，input 實際 flex-1 填滿剩餘空間</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">檢閱</span>
+            <SpecLabel tone="foreground" className="font-semibold">檢閱</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">色彩</span></div>
+            <PropGroupTitle>色彩</PropGroupTitle>
             <PropRow label="背景"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="文字"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="邊框"><TokenValue value={colors.border} /></PropRow>
@@ -303,10 +303,10 @@ const InspectorInner = () => {
             {hasEndAction && isEdit && (
               <PropRow label="endAction">
                 <span className="flex flex-col gap-0.5">
-                  <span className="inline-flex items-center gap-1 text-[10px]">
+                  <span className="inline-flex items-center gap-1 text-caption">
                     <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span className="text-fg-muted">default</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px]">
+                  <span className="inline-flex items-center gap-1 text-caption">
                     <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span className="text-fg-muted">hover</span>
                   </span>
                 </span>
@@ -316,7 +316,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸</span></div>
+            <PropGroupTitle>尺寸</PropGroupTitle>
             <PropRow label="高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={s.height} /></PropRow>
             <PropRow label="左右內距" dot={Z.pad.text}><TkVal token={s.pxToken} value={`${s.px}px（view 只留右側,左側 0）`} /></PropRow>
             <PropRow label="元素間距" dot={Z.gap.text}><TkVal token={s.gapToken} value={`${s.gap}px`} /></PropRow>
@@ -334,14 +334,14 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">文字</span></div>
+            <PropGroupTitle>文字</PropGroupTitle>
             <PropRow label="字級"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="Inherit">text-[inherit] font-[inherit]</PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">外觀</span></div>
+            <PropGroupTitle>外觀</PropGroupTitle>
             <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="邊框"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="聚焦"><TkVal token="border-primary" value="1px — 無外框（readonly 同樣是 1px 邊框轉主色,WCAG 2.4.7）" /></PropRow>
@@ -491,7 +491,7 @@ export const SizeMatrix = {
                     return (
                       <Td key={sz} mono>
                         {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <div className="text-fg-muted text-[10px]">{sub}</div>}
+                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
                       </Td>
                     )
                   })}

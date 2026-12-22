@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropGroupTitle, PropRow, SpecLabel, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -86,7 +86,7 @@ const Swatch = ({ value, size = 'md' }: { value: string; size?: 'sm' | 'md' }) =
 const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
   <div className="flex flex-col gap-0.5 mt-2">
     {([['bg', 'bg'], ['border', 'bdr'], ['indicator', 'icon']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
+      <span key={key} className="inline-flex items-center gap-1 text-caption">
         <Swatch value={colors[key]} size="sm" />
         <span className="text-fg-muted w-5 shrink-0">{label}</span>
         <span className="font-mono text-fg-secondary">{colors[key]}</span>
@@ -100,7 +100,7 @@ const TokenValue = ({ value }: { value: string }) => (
 )
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Blueprint Components
+   Blueprint Zone Colors
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
@@ -110,14 +110,6 @@ const Z = {
   label:   ZONE_COLORS.lime,
   dim:     ZONE_COLORS.dim,
 }
-
-const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typeof Z.control; label: string; sub?: string }) => (
-  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5"
-    style={{ width: w, height: h ?? '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none text-fg-muted">{sub}</span>}
-  </div>
-)
 
 /* ═══════════════════════════════════════════════════════════════════════════
    1. 元件總覽
@@ -132,25 +124,25 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Standalone checkbox */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">單獨使用</span>
+            <SpecLabel className="font-medium">單獨使用</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               <div className="flex flex-col items-center gap-1">
-                <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>indicator</span>
-                <span className="text-[9px] text-fg-muted font-mono">border + bg + check icon</span>
+                <SpecLabel className="font-mono">border + bg + check icon</SpecLabel>
               </div>
             </div>
           </div>
           {/* With label prop */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">傳 label prop</span>
+            <SpecLabel className="font-medium">傳 label prop</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               {[{ name: 'control （Checkbox）', color: 'info' }, { name: 'label / content', color: 'success' }].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <span className="text-[10px] text-fg-muted font-mono">內部 SelectionItem 處理 label 對齊與 padding</span>
+            <SpecLabel className="font-mono">內部 SelectionItem 處理 label 對齊與 padding</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -216,39 +208,39 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Checked</span>
+          <SpecLabel className="w-16 shrink-0">Checked</SpecLabel>
           <SegmentedControl size="sm" aria-label="Checked" value={checkedState} onValueChange={(v) => setCheckedState(v as CheckedState)}>
             {CHECKED_STATES.map((cs) => <SegmentedControlItem key={cs} value={cs}>{cs}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">State</span>
+          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
           <SegmentedControl size="sm" aria-label="State" value={interaction} onValueChange={(v) => setInteraction(v as InteractionState)}>
             {INTERACTION_STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Label</span>
+          <SpecLabel className="w-16 shrink-0">Label</SpecLabel>
           <SegmentedControl size="sm" aria-label="Label" value={withLabel ? 'on' : 'off'} onValueChange={(v) => setWithLabel(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
-          <span className="text-[11px] text-fg-muted">label prop（內部 SelectionItem 組合）</span>
+          <SpecLabel>label prop（內部 SelectionItem 組合）</SpecLabel>
         </div>
         {withLabel && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-fg-muted w-16 shrink-0">Description</span>
+            <SpecLabel className="w-16 shrink-0">Description</SpecLabel>
             <SegmentedControl size="sm" aria-label="Description" value={withDescription ? 'on' : 'off'} onValueChange={(v) => setWithDescription(v === 'on')}>
               <SegmentedControlItem value="off">off</SegmentedControlItem>
               <SegmentedControlItem value="on">on</SegmentedControlItem>
             </SegmentedControl>
-            <span className="text-[11px] text-fg-muted">label 下方的次要說明</span>
+            <SpecLabel>label 下方的次要說明</SpecLabel>
           </div>
         )}
       </div>
@@ -279,7 +271,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[{ c: Z.control, l: '控件' }, { c: Z.icon, l: 'Check Icon' }, ...(withLabel ? [{ c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -307,19 +299,19 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${spec.controlPx}px`} value={size === 'lg' ? 'w-5 h-5' : 'w-4 h-4'} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">控件為正方形，寬高相同</p>
+            <SpecLabel as="p">控件為正方形，寬高相同</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
             <PropRow label="Indicator">{colors.indicator === 'none' ? <span className="text-fg-muted">none</span> : <TokenValue value={colors.indicator} />}</PropRow>
@@ -327,7 +319,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="控件尺寸" dot={Z.control.text}><TkVal token={spec.controlSize} value={`${spec.controlPx}px`} /></PropRow>
             <PropRow label="Icon 尺寸" dot={Z.icon.text}>{spec.iconPx}px</PropRow>
             {withLabel && (
@@ -340,7 +332,7 @@ const InspectorInner = () => {
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
+            <PropGroupTitle>Style</PropGroupTitle>
             <PropRow label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="Focus"><TkVal token=":focus-visible(全域規則,無 class)" value="outline: 2px solid var(--ring) / outline-offset: 2px" /></PropRow>
@@ -426,7 +418,7 @@ export const SizeMatrix = {
                   return (
                     <Td key={sz} mono>
                       {row.key && <div className="text-fg-secondary">{s[row.key]}</div>}
-                      <div className="text-fg-muted text-[10px]">{row.sub(s)}</div>
+                      <SpecLabel as="div">{row.sub(s)}</SpecLabel>
                     </Td>
                   )
                 })}
@@ -489,7 +481,7 @@ export const StateBehavior = {
         <div className="flex gap-8">
           {(['md', 'lg'] as const).map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
-              <span className="text-[11px] text-fg-muted font-medium">size="{sz}"</span>
+              <SpecLabel className="font-medium">size="{sz}"</SpecLabel>
               <CheckboxGroup className="border border-dashed border-divider rounded-md p-2">
                 <Checkbox size={sz} label="Email 通知" />
                 <Checkbox size={sz} label="SMS 通知" description="每則訊息可能有費用" />

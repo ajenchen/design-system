@@ -29,7 +29,7 @@ import { ItemInlineActionButton, ItemSuffix } from '@/design-system/patterns/ele
 import { cn } from '@/lib/utils'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { Swatch, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { PropGroupTitle, Swatch, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
@@ -834,8 +834,8 @@ const InspectorInner = () => {
           {/* LAYOUT */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-1">
-            {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            {/* 小標的內距與字級在共用的 PropGroupTitle */}
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="padding-y" dot={Z.pad.text}>
               <TkVal token={preset.py} value={preset.pyDesc} />
             </PropRow>
@@ -861,8 +861,8 @@ const InspectorInner = () => {
           {/* TYPOGRAPHY */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-1">
-            {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
+            {/* 小標的內距與字級在共用的 PropGroupTitle */}
+            <PropGroupTitle>Typography</PropGroupTitle>
             <PropRow label="Label"><TkVal token={spec.labelFont} value={spec.labelSize} /></PropRow>
             <PropRow label="Label lh"><TkVal token={preset.mode === 'scanning' ? 'leading-compact' : 'default'} value={spec.labelLh} /></PropRow>
             <PropRow label="Label content">
@@ -896,8 +896,8 @@ const InspectorInner = () => {
           {/* ALIGNMENT */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-1 pb-3">
-            {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">Alignment</span></div>
+            {/* 小標的內距與字級在共用的 PropGroupTitle */}
+            <PropGroupTitle>Alignment</PropGroupTitle>
             <PropRow label="outer"><TkVal token="flex items-start" /></PropRow>
             <PropRow label="prefix align"><TkVal token={alignContainer} value={alignDesc} /></PropRow>
             <PropRow label="prefix threshold"><TkVal token="24px" value="prefix > 24px triggers block align" /></PropRow>

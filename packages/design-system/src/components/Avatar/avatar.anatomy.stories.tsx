@@ -18,7 +18,7 @@ import {
 } from '@/design-system/tokens/categorical-color'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { TkVal, PropRow, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { PropGroupTitle, PropRow, SpecLabel, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
@@ -122,8 +122,8 @@ export const Overview = {
                 {el}
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <span className="text-[12px] font-mono font-semibold text-fg-secondary">{mode}</span>
-                <span className="text-[10px] text-fg-muted text-center max-w-[140px]">{desc}</span>
+                <SpecLabel tone="secondary" className="font-mono font-semibold">{mode}</SpecLabel>
+                <SpecLabel className="text-center max-w-[140px]">{desc}</SpecLabel>
               </div>
             </div>
           ))}
@@ -136,13 +136,13 @@ export const Overview = {
           <div className="flex flex-col items-center gap-2">
             {/* circle = 人物 → 真實人像(2026-07-08 demo 人像真實化);square = 實體 → icon */}
             <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} shape="circle" hoverCard={samplePersonCard(alice)} />
-            <span className="text-[11px] font-mono text-fg-muted">circle（預設）</span>
-            <span className="text-[10px] text-fg-muted">rounded-full</span>
+            <SpecLabel className="font-mono">circle（預設）</SpecLabel>
+            <SpecLabel>rounded-full</SpecLabel>
           </div>
           <div className="flex flex-col items-center gap-2">
             <Avatar size={40} icon={Building2} color="purple" shape="square" alt="Acme Inc" />
-            <span className="text-[11px] font-mono text-fg-muted">square</span>
-            <span className="text-[10px] text-fg-muted">rounded-md (4px)</span>
+            <SpecLabel className="font-mono">square</SpecLabel>
+            <SpecLabel>rounded-md (4px)</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -213,26 +213,26 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Mode</span>
+          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
           <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {(['image', 'icon', 'text'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Shape</span>
+          <SpecLabel className="w-16 shrink-0">Shape</SpecLabel>
           <SegmentedControl size="sm" aria-label="Shape" value={shape} onValueChange={(v) => setShape(v as ShapeKey)}>
             {(['circle', 'square'] as const).map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={String(size)} onValueChange={(v) => setSize(Number(v))}>
             {PRESET_SIZES.map((s) => <SegmentedControlItem key={s} value={String(s)}>{s}px</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         {mode !== 'image' && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-fg-muted w-16 shrink-0">Color</span>
+            <SpecLabel className="w-16 shrink-0">Color</SpecLabel>
             {/* > 5 個選項不用 SegmentedControl(segmented-control.spec.md 禁止事項「超過 5 個 item」)→ ChipGroup 單選
                 (chip.spec.md「與 SegmentedControl 的差異」:規模可多、wrap 換行)。Radix 單選再點已選項回傳空字串 → 忽略,維持恆有一值 */}
             <ChipGroup type="single" aria-label="Color" value={color} onValueChange={(v) => { if (v) setColor(v as ColorKey) }}>
@@ -242,7 +242,7 @@ const InspectorInner = () => {
         )}
         {mode !== 'image' && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-fg-muted w-16 shrink-0">Solid</span>
+            <SpecLabel className="w-16 shrink-0">Solid</SpecLabel>
             <SegmentedControl size="sm" aria-label="Solid" value={solid ? 'on' : 'off'} onValueChange={(v) => setSolid(v === 'on')}>
               <SegmentedControlItem value="off">off</SegmentedControlItem>
               <SegmentedControlItem value="on">on</SegmentedControlItem>
@@ -261,7 +261,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[{ c: Z.container, l: '容器' }, { c: Z.content, l: '內容' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -286,11 +286,11 @@ const InspectorInner = () => {
                     background: Z.content.bg,
                     border: `1.5px dashed ${Z.content.border}`,
                   }}>
-                  <span className="text-[11px] font-mono font-bold leading-none" style={{ color: Z.content.text }}>
+                  <span className="text-caption font-mono font-bold" style={{ color: Z.content.text }}>
                     {mode === 'text' ? `${textPx}px` : `${iconPx}px`}
                   </span>
-                  {/* 次標籤靠字級(9px vs 11px 粗體)分層,不另加數字透明度(DS 沒有 opacity token;登記簿 B10,OV-opacity) */}
-                  <span className="text-[9px] font-mono leading-none" style={{ color: Z.content.text }}>
+                  {/* 次標籤靠字重(主標粗體)分層,不另加數字透明度(DS 沒有 opacity token;登記簿 B10,OV-opacity) */}
+                  <span className="text-caption font-mono" style={{ color: Z.content.text }}>
                     {mode === 'text' ? 'font' : 'icon'}
                   </span>
                 </div>
@@ -304,26 +304,26 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${size}px`} value="width = height" /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">容器為示意比例，實際尺寸由 size prop 決定</p>
+            <SpecLabel as="p">容器為示意比例，實際尺寸由 size prop 決定</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="Size" dot={Z.dim.text}><TkVal token={`${size}px`} value="width = height" /></PropRow>
             <PropRow label="Border Radius"><TkVal token={radius} /></PropRow>
           </div>
 
           {/* CONTENT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Content</span></div>
+            <PropGroupTitle>Content</PropGroupTitle>
             {mode === 'image' ? (
               <PropRow label="Content">圖片填滿（object-cover）</PropRow>
             ) : mode === 'icon' ? (
@@ -343,7 +343,7 @@ const InspectorInner = () => {
           {/* COLOR */}
           {mode !== 'image' && (
             <div className="px-4 py-1 pb-3">
-              <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+              <PropGroupTitle>Color</PropGroupTitle>
               <PropRow label="Background"><TokenValue value={colors.bg} /></PropRow>
               <PropRow label="Foreground"><TokenValue value={colors.text} /></PropRow>
             </div>
@@ -401,13 +401,13 @@ export const ColorMatrix = {
                   <td className="p-2 border-b border-divider">
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} />
-                      <span className="font-mono text-[12px] text-fg-secondary">{tokens.bg}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </td>
                   <td className="p-2 border-b border-divider">
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.text} />
-                      <span className="font-mono text-[12px] text-fg-secondary">{tokens.text}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
                     </span>
                   </td>
                 </tr>
@@ -447,11 +447,11 @@ export const ColorMatrix = {
                   <td className="p-2 border-b border-divider">
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} />
-                      <span className="font-mono text-[12px] text-fg-secondary">{tokens.bg}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </td>
                   <td className="p-2 border-b border-divider">
-                    <span className="font-mono text-[12px] text-fg-secondary">{tokens.text}</span>
+                    <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
                   </td>
                 </tr>
               )
@@ -491,10 +491,10 @@ export const SizeMatrix = {
             {PRESET_SIZES.map((s) => (
               <Td key={s} mono>
                 <div className="text-fg-secondary">{s}px</div>
-                <div className="text-fg-muted text-[10px]">width = height</div>
+                <SpecLabel as="div">width = height</SpecLabel>
               </Td>
             ))}
-            <Td mono><span className="text-fg-muted text-[10px]">= size</span></Td>
+            <Td mono><SpecLabel>= size</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Icon 尺寸</Td>
@@ -503,11 +503,11 @@ export const SizeMatrix = {
               return (
                 <Td key={s} mono>
                   <div className="text-fg-secondary">{iPx}px</div>
-                  <div className="text-fg-muted text-[10px]">{Math.round(iPx / s * 100)}%</div>
+                  <SpecLabel as="div">{Math.round(iPx / s * 100)}%</SpecLabel>
                 </Td>
               )
             })}
-            <Td mono><span className="text-fg-muted text-[10px]">round_even(size x 0.6)</span></Td>
+            <Td mono><SpecLabel>round_even(size x 0.6)</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Text 字體</Td>
@@ -516,25 +516,25 @@ export const SizeMatrix = {
               return (
                 <Td key={s} mono>
                   <div className="text-fg-secondary">{textPx}px</div>
-                  <div className="text-fg-muted text-[10px]">{Math.round(textPx / s * 100)}%</div>
+                  <SpecLabel as="div">{Math.round(textPx / s * 100)}%</SpecLabel>
                 </Td>
               )
             })}
-            <Td mono><span className="text-fg-muted text-[10px]">round(size x 0.5)</span></Td>
+            <Td mono><SpecLabel>round(size x 0.5)</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Border Radius (circle)</Td>
             {PRESET_SIZES.map((s) => (
               <Td key={s} mono><div className="text-fg-secondary">9999px</div></Td>
             ))}
-            <Td mono><span className="text-fg-muted text-[10px]">rounded-full</span></Td>
+            <Td mono><SpecLabel>rounded-full</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Border Radius (square)</Td>
             {PRESET_SIZES.map((s) => (
               <Td key={s} mono><div className="text-fg-secondary">4px</div></Td>
             ))}
-            <Td mono><span className="text-fg-muted text-[10px]">rounded-md</span></Td>
+            <Td mono><SpecLabel>rounded-md</SpecLabel></Td>
           </tr>
         </tbody>
       </table>
@@ -668,7 +668,7 @@ export const StateBehavior = {
             {/* 名片的狀態跟頭像右下角的點同一個值,狀態訊息跟著狀態換(線上不寫休假);alt 帶狀態 = 讀屏念得到(avatar.spec.md「A11y 預設」) */}
             <Avatar size={40} src={demoPersonPhoto('Ada Chen', 80)} alt={`${ada.name}(${PRESENCE_LABEL[s]})`} status={s} hoverCard={samplePersonCard({ ...ada, status: s, statusMessage: PRESENCE_MESSAGE[s] })} />
             <span className="text-caption text-fg-muted">{PRESENCE_LABEL[s]}</span>
-            <span className="text-[11px] font-mono text-fg-muted">{s}</span>
+            <SpecLabel className="font-mono">{s}</SpecLabel>
           </div>
         ))}
       </div>

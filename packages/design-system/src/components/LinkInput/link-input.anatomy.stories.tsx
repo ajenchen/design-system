@@ -5,7 +5,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect, type ComponentProps } from 'react'
 import { LinkInput } from './link-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, TokenAnnotation, Td, Th, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS, type FieldSizeSpec as SizeSpec } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -259,7 +259,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-footnote">
+            <div className="flex items-center gap-4 text-caption">
               {[
                 { c: Z.pad, l: '左右內距' },
                 ...(showPencil ? [{ c: Z.label, l: '連結' }, { c: Z.gap, l: '間距' }, { c: Z.action, l: '鉛筆' }] : [{ c: Z.label, l: editState === 'link' ? '網址' : '輸入區' }]),
@@ -293,7 +293,7 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <p className="text-footnote text-fg-muted">示意圖依選取的狀態繪製，數值以密度 md 為準。</p>
+            <SpecLabel as="p">示意圖依選取的狀態繪製，數值以密度 md 為準。</SpecLabel>
           </div>
         </div>
 
@@ -306,7 +306,7 @@ const InspectorInner = () => {
           {/* COLOR */}
           {colors && (
             <div className="px-4 py-1">
-              <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">色彩</span></div>
+              <PropGroupTitle>色彩</PropGroupTitle>
               <PropRow label="底色"><TokenValue value={colors.wrapper.bg} /></PropRow>
               <PropRow label="文字"><TokenValue value={colors.value} /></PropRow>
               <PropRow label="邊框"><TokenValue value={colors.wrapper.border} /></PropRow>
@@ -322,7 +322,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">尺寸</span></div>
+            <PropGroupTitle>尺寸</PropGroupTitle>
             <PropRow label="高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={s.height} /></PropRow>
             <PropRow label="左右內距" dot={Z.pad.text}><TkVal token={s.pxToken} value={`${s.px}px`} /></PropRow>
             {showPencil && <PropRow label="元素間距" dot={Z.gap.text}><TkVal token={s.gapToken} value={`${s.gap}px`} /></PropRow>}
@@ -332,14 +332,14 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">文字</span></div>
+            <PropGroupTitle>文字</PropGroupTitle>
             <PropRow label="字級"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="字重"><TkVal token="font-normal" value="400" /></PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">外框</span></div>
+            <PropGroupTitle>外框</PropGroupTitle>
             <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="框寬"><TkVal token="--field-border-width" value="1px" /></PropRow>
             {mode === 'edit' && <PropRow label="聚焦邊框"><TkVal token={editState === 'error' ? 'border-error' : 'border-primary'} value="1px" /></PropRow>}
@@ -394,7 +394,7 @@ export const ColorMatrix = {
                       <TokenAnnotation colors={c.wrapper} />
                     </td>
                     <td className="p-3 border-b border-divider align-top">
-                      <span className="inline-flex items-center gap-1 text-footnote">
+                      <span className="inline-flex items-center gap-1 text-caption">
                         <Swatch value={c.value} size="sm" />
                         <span className="font-mono text-fg-secondary">{c.value}</span>
                       </span>
@@ -402,19 +402,19 @@ export const ColorMatrix = {
                     <td className="p-3 border-b border-divider align-top">
                       {c.pencil !== '—' ? (
                         <div className="flex flex-col gap-0.5">
-                          <span className="inline-flex items-center gap-1 text-footnote">
+                          <span className="inline-flex items-center gap-1 text-caption">
                             <Swatch value={c.pencil} size="sm" />
                             <span className="font-mono text-fg-secondary">{c.pencil}</span>
                             <span className="text-fg-muted">預設</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 text-footnote">
+                          <span className="inline-flex items-center gap-1 text-caption">
                             <Swatch value={c.pencilHover} size="sm" />
                             <span className="font-mono text-fg-secondary">{c.pencilHover}</span>
                             <span className="text-fg-muted">移入</span>
                           </span>
                         </div>
                       ) : (
-                        <span className="text-footnote text-fg-muted">—</span>
+                        <SpecLabel>—</SpecLabel>
                       )}
                     </td>
                   </tr>
@@ -452,7 +452,7 @@ export const ColorMatrix = {
                       <TokenAnnotation colors={c.wrapper} />
                     </td>
                     <td className="p-3 border-b border-divider align-top">
-                      <span className="inline-flex items-center gap-1 text-footnote">
+                      <span className="inline-flex items-center gap-1 text-caption">
                         <Swatch value={c.value} size="sm" />
                         <span className="font-mono text-fg-secondary">{c.value}</span>
                       </span>
@@ -487,7 +487,7 @@ export const ColorMatrix = {
                 <Td>
                   <span className="inline-flex items-center gap-2">
                     <TokenValue value="--primary-hover" />
-                    <span className="text-footnote text-fg-muted">加底線</span>
+                    <SpecLabel>加底線</SpecLabel>
                   </span>
                 </Td>
                 <Td>—</Td>
@@ -554,7 +554,7 @@ export const SizeMatrix = {
                   return (
                     <Td key={sz} mono>
                       {token && <div className="text-fg-secondary">{token}</div>}
-                      {sub && <div className="text-fg-muted text-footnote">{sub}</div>}
+                      {sub && <SpecLabel as="div">{sub}</SpecLabel>}
                     </Td>
                   )
                 })}

@@ -9,7 +9,7 @@ import {
 } from './dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -106,15 +106,15 @@ export const Overview = {
         <div className="flex gap-8 items-start">
           {/* Trigger -> Content flow */}
           <div className="flex flex-col gap-3">
-            <span className="text-[11px] text-fg-muted font-medium">觸發流程</span>
+            <SpecLabel className="font-medium">觸發流程</SpecLabel>
             <div className="flex items-center gap-3">
               <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2">
-                <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>Trigger</span>
               </div>
               <span className="text-fg-muted text-caption">→</span>
               <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2 flex flex-col gap-1">
-                <span className="text-[10px] font-mono text-fg-muted mb-1">Content (size={'{sm|md|lg}'})</span>
+                <SpecLabel className="font-mono mb-1">Content (size={'{sm|md|lg}'})</SpecLabel>
                 {[
                   { name: 'Item', color: 'success' },
                   { name: 'CheckboxItem', color: 'warning' },
@@ -122,7 +122,7 @@ export const Overview = {
                   { name: 'Label', color: 'neutral' as const },
                   { name: 'Separator', color: 'neutral' as const },
                 ].map((s) => (
-                  <span key={s.name} className="rounded px-2 py-0.5 text-[11px] font-mono border border-dashed"
+                  <span key={s.name} className="rounded px-2 py-0.5 text-caption font-mono border border-dashed"
                     style={{
                       borderColor: s.color === 'neutral' ? 'var(--border)' : `var(--${s.color})`,
                       backgroundColor: s.color === 'neutral' ? 'var(--neutral-hover)' : `var(--${s.color}-subtle)`,
@@ -134,22 +134,22 @@ export const Overview = {
           </div>
           {/* Item layout */}
           <div className="flex flex-col gap-3">
-            <span className="text-[11px] text-fg-muted font-medium">Item 佈局（via MenuItem）</span>
+            <SpecLabel className="font-medium">Item 佈局（via MenuItem）</SpecLabel>
             <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2 flex items-center gap-2">
               {[
                 { name: 'prefix', color: 'info' },
                 { name: 'label', color: 'success' },
                 { name: 'suffix', color: 'warning' },
               ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <div className="text-[10px] text-fg-muted font-mono flex flex-col gap-0.5">
+            <SpecLabel as="div" className="font-mono flex flex-col gap-0.5">
               <span>prefix: startIcon (一行文字高度) or Checkbox</span>
               <span>label: flex-1, text content + description</span>
               <span>suffix: tag / badge / endIcon / shortcut (一行文字高度 ml-auto)</span>
-            </div>
+            </SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -258,28 +258,28 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {(['sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Item</span>
+          <SpecLabel className="w-16 shrink-0">Item</SpecLabel>
           <SegmentedControl size="sm" aria-label="Item" value={itemMode} onValueChange={(v) => setItemMode(v as ItemMode)}>
             {(['item', 'checkbox', 'subTrigger'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Danger</span>
+          <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
           {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
           <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!canDanger && <span className="text-[11px] text-fg-muted">僅限 Item</span>}
+          {!canDanger && <SpecLabel>僅限 Item</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">State</span>
+          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
           <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
             {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
           </SegmentedControl>
@@ -319,7 +319,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[
                 { c: Z.pad, l: '左右內距' },
                 ...(itemMode === 'checkbox' ? [{ c: Z.icon, l: 'Checkbox' }] : [{ c: Z.icon, l: 'Icon' }]),
@@ -356,31 +356,31 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">
+            <SpecLabel as="p">
               py = (field-height − 一行文字高度) / 2 — 單行時總高度等於同 size 的 Button / Input
-            </p>
+            </SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
-            {hasDanger && <PropRow label="Danger"><span className="text-[11px] text-error">prefix icon + label both --error</span></PropRow>}
-            {isCheckboxChecked && <PropRow label="Checkbox"><span className="text-[11px] text-primary">checked — bg-primary border-primary</span></PropRow>}
+            {hasDanger && <PropRow label="Danger"><span className="text-caption text-error">prefix icon + label both --error</span></PropRow>}
+            {isCheckboxChecked && <PropRow label="Checkbox"><span className="text-caption text-primary">checked — bg-primary border-primary</span></PropRow>}
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="Item 高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={`${s.height} (single-line)`} /></PropRow>
             <PropRow label="Padding-y"><TkVal token={`calc((${s.heightToken} − 一行文字高度) / 2)`} /></PropRow>
             <PropRow label="Padding-x" dot={Z.pad.text}><TkVal token="px-3" value="12px" /></PropRow>
@@ -394,7 +394,7 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
+            <PropGroupTitle>Typography</PropGroupTitle>
             <PropRow label="Font"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="Line-h"><TkVal token="leading-compact" value="1.3" /></PropRow>
             <PropRow label="Shortcut"><TkVal token="text-caption" value="12px" /></PropRow>
@@ -402,7 +402,7 @@ const InspectorInner = () => {
 
           {/* STYLE — floating layer */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Floating Layer</span></div>
+            <PropGroupTitle>Floating Layer</PropGroupTitle>
             <PropRow label="Background"><TokenValue value="--surface-raised" /></PropRow>
             <PropRow label="Shadow"><TkVal token="--elevation-200" /></PropRow>
             <PropRow label="Radius"><TkVal token="rounded-lg" value="8px" /></PropRow>
@@ -534,7 +534,7 @@ export const ColorMatrix = {
                     </div>
                     <TokenAnnotation colors={ITEM_TOKEN_MAP[type][st]} />
                     {isCheckboxSelected && (
-                      <div className="flex items-center gap-1 mt-1 text-[10px]">
+                      <div className="flex items-center gap-1 mt-1 text-caption">
                         <span className="w-3 h-3 rounded-md shrink-0 bg-primary border border-black/10" />
                         <span className="text-fg-muted">checkbox: bg-primary</span>
                       </div>
@@ -646,7 +646,7 @@ export const SizeMatrix = {
                 return (
                   <Td key={sz} mono>
                     {token && <div className="text-fg-secondary">{token}</div>}
-                    {sub && <div className="text-fg-muted text-[10px]">{sub}</div>}
+                    {sub && <SpecLabel as="div">{sub}</SpecLabel>}
                   </Td>
                 )
               })}
@@ -686,7 +686,7 @@ export const SizeMatrix = {
       <div className="flex gap-6 items-start">
         {SIZES.map((sz) => (
           <div key={sz} className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium font-mono">{sz}</span>
+            <SpecLabel className="font-medium font-mono">{sz}</SpecLabel>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="tertiary" size={sz} endIcon={ChevronDown}>操作</Button>
@@ -731,10 +731,10 @@ const AnimationFrame = ({
   const translate = state === 'closed' ? -8 : state === 'open' ? 0 : state === 'opening' ? -3 : -5
   return (
     <div className="flex flex-col gap-1.5 items-start">
-      <span className="text-[10px] text-fg-muted font-mono">{label}</span>
+      <SpecLabel className="font-mono">{label}</SpecLabel>
       <div className="w-[180px] h-[140px] relative bg-canvas rounded-md border border-divider">
         {/* 觸發鈕用元件總覽「觸發流程」同一種虛線標籤畫(這是示意圖,不是可以按的按鈕) */}
-        <span className="absolute top-3 left-3 rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+        <span className="absolute top-3 left-3 rounded px-2 py-1 text-caption font-mono border border-dashed"
           style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>Trigger</span>
         <div
           className="absolute bg-surface-raised border border-border rounded-lg shadow-[var(--elevation-200)] text-caption"
@@ -754,7 +754,7 @@ const AnimationFrame = ({
           <div className="px-3 py-1.5 text-error">刪除</div>
         </div>
       </div>
-      <span className="text-[10px] text-fg-secondary">{desc}</span>
+      <SpecLabel tone="secondary">{desc}</SpecLabel>
     </div>
   )
 }
@@ -805,10 +805,10 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="flex flex-col gap-2 text-[11px] text-fg-muted max-w-[280px]">
+        <SpecLabel as="div" className="flex flex-col gap-2 max-w-[280px]">
           <div>打開「檔案操作」，滑過「匯出為」。</div>
           <div>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</div>
-        </div>
+        </SpecLabel>
       </div>
     </ExampleSection>
 
@@ -844,9 +844,9 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="flex flex-col gap-2 text-[11px] text-fg-muted max-w-[280px]">
+        <SpecLabel as="div" className="flex flex-col gap-2 max-w-[280px]">
           <div>連續勾選兩項，觀察「欄位」按鈕上的數字。</div>
-        </div>
+        </SpecLabel>
       </div>
     </ExampleSection>
 

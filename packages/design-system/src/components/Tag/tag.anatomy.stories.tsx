@@ -16,7 +16,7 @@ import {
   type CategoricalColor,
   type CategoricalHue,
 } from '@/design-system/tokens/categorical-color'
-import { BpZone, PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -144,38 +144,38 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Text only */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-secondary font-medium">純文字</span>
+            <SpecLabel tone="secondary" className="font-medium">純文字</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
               {[{ name: 'label', color: 'success' }].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
           </div>
           {/* With icon + dismiss */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-secondary font-medium">icon + dismiss</span>
+            <SpecLabel tone="secondary" className="font-medium">icon + dismiss</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
               {[{ name: 'icon', color: 'info' }, { name: 'label', color: 'success' }, { name: 'dismiss', color: 'error' }].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
           </div>
           {/* With avatar */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-secondary font-medium">avatar</span>
+            <SpecLabel tone="secondary" className="font-medium">avatar</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-1">
               {[{ name: 'avatar', color: 'warning' }, { name: 'label', color: 'success' }].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
           </div>
         </div>
-        <div className="text-[10px] text-fg-muted">
+        <SpecLabel as="div">
           內部由左右 tag padding 包住內容；prefix 可放 icon 或 avatar，中間是具水平文字內距的 label，最後可放 dismiss action。
-        </div>
+        </SpecLabel>
       </ExampleSection>
 
       {/* Variant catalog */}
@@ -235,7 +235,7 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-secondary w-16 shrink-0">Variant</span>
+          <SpecLabel tone="secondary" className="w-16 shrink-0">Variant</SpecLabel>
           {/* > 5 個選項不用 SegmentedControl(segmented-control.spec.md 禁止事項「超過 5 個 item」)→ ChipGroup 單選
               (chip.spec.md「與 SegmentedControl 的差異」:規模可多、wrap 換行)。Radix 單選再點已選項回傳空字串 → 忽略,維持恆有一值 */}
           <ChipGroup type="single" aria-label="Variant" value={variant} onValueChange={(v) => { if (v) setVariant(v as VariantKey) }}>
@@ -243,27 +243,27 @@ const InspectorInner = () => {
           </ChipGroup>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-secondary w-16 shrink-0">Size</span>
+          <SpecLabel tone="secondary" className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-secondary w-16 shrink-0">Icon</span>
+          <SpecLabel tone="secondary" className="w-16 shrink-0">Icon</SpecLabel>
           <SegmentedControl size="sm" aria-label="Icon" value={withIcon ? 'on' : 'off'} onValueChange={(v) => setWithIcon(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-secondary w-16 shrink-0">Dismiss</span>
+          <SpecLabel tone="secondary" className="w-16 shrink-0">Dismiss</SpecLabel>
           <SegmentedControl size="sm" aria-label="Dismiss" value={withDismiss ? 'on' : 'off'} onValueChange={(v) => setWithDismiss(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-secondary w-16 shrink-0">Solid</span>
+          <SpecLabel tone="secondary" className="w-16 shrink-0">Solid</SpecLabel>
           <SegmentedControl size="sm" aria-label="Solid" value={solid ? 'on' : 'off'} onValueChange={(v) => setSolid(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
@@ -289,7 +289,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[
                 { c: Z.pad, l: 'Tag 內距' },
                 ...(withIcon ? [{ c: Z.icon, l: 'Icon' }] : []),
@@ -322,19 +322,19 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={size === 'sm' ? 'h-5' : 'h-6'} value={s.height} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">寬度依內容決定。文字兩側內距隔開圖示與移除鈕。</p>
+            <SpecLabel as="p">寬度依內容決定。文字兩側內距隔開圖示與移除鈕。</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow labelTone="secondary" label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow labelTone="secondary" label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow labelTone="secondary" label="Border"><TokenValue value={colors.border} /></PropRow>
@@ -342,7 +342,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow labelTone="secondary" label="高度" dot={Z.dim.text}><TkVal token={size === 'sm' ? 'h-5' : 'h-6'} value={s.height} /></PropRow>
             <PropRow labelTone="secondary" label="Tag 內距" dot={Z.pad.text}><TkVal token={s.tagPx} value={`${s.tagPxVal}px`} /></PropRow>
             <PropRow labelTone="secondary" label="Text 內距" dot={Z.textPx.text}><TkVal token={s.textPx} value={`${s.textPxVal}px`} /></PropRow>
@@ -353,14 +353,14 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
+            <PropGroupTitle>Typography</PropGroupTitle>
             <PropRow labelTone="secondary" label="Font"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow labelTone="secondary" label="Weight"><TkVal token={s.weightToken} value={s.weight} /></PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
+            <PropGroupTitle>Style</PropGroupTitle>
             <PropRow labelTone="secondary" label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow labelTone="secondary" label="Border"><TkVal token="border-transparent" value="1px solid transparent" /></PropRow>
             <PropRow labelTone="secondary" label="Truncate"><TkVal token="truncate" value="超過寬度上限（預設 160px）截斷 + tooltip" /></PropRow>
@@ -412,13 +412,13 @@ export const ColorMatrix = {
                       <Tag color={v} icon={Hash}>Frontend</Tag>
                     </td>
                     <td className="p-3 border-b border-divider align-middle">
-                      <span className="inline-flex items-center gap-1.5 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-caption">
                         <Swatch value={c.bg} size="md" />
                         <span className="font-mono text-fg-secondary">{c.bg}</span>
                       </span>
                     </td>
                     <td className="p-3 border-b border-divider align-middle">
-                      <span className="inline-flex items-center gap-1.5 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-caption">
                         <Swatch value={c.text} size="md" />
                         <span className="font-mono text-fg-secondary">{c.text}</span>
                       </span>
@@ -454,13 +454,13 @@ export const ColorMatrix = {
                       <Tag color={v} icon={Hash} solid>Bug</Tag>
                     </td>
                     <td className="p-3 border-b border-divider align-middle">
-                      <span className="inline-flex items-center gap-1.5 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-caption">
                         <Swatch value={c.bg} size="md" />
                         <span className="font-mono text-fg-secondary">{c.bg}</span>
                       </span>
                     </td>
                     <td className="p-3 border-b border-divider align-middle">
-                      <span className="inline-flex items-center gap-1.5 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-caption">
                         <span className="font-mono text-fg-secondary">{c.text}</span>
                       </span>
                     </td>
@@ -494,10 +494,10 @@ export const ColorMatrix = {
                   {mode ? <td className="p-2 border-b border-divider align-top text-caption font-mono font-medium" rowSpan={3}>{mode}</td> : null}
                   <Td mono>{state}</Td>
                   <Td>
-                    <span className="font-mono text-fg-secondary text-[11px]">{iconColor}</span>
+                    <SpecLabel tone="secondary" className="font-mono">{iconColor}</SpecLabel>
                   </Td>
                   <Td>
-                    <span className="font-mono text-fg-secondary text-[11px]">{hoverBg}</span>
+                    <SpecLabel tone="secondary" className="font-mono">{hoverBg}</SpecLabel>
                   </Td>
                 </tr>
               ))}
@@ -544,7 +544,7 @@ export const SizeMatrix = {
                   return (
                     <Td key={sz} mono>
                       <div className="text-fg-secondary">{token}</div>
-                      {value && <div className="text-fg-muted text-[10px]">{value}</div>}
+                      {value && <SpecLabel as="div">{value}</SpecLabel>}
                     </Td>
                   )
                 })}
@@ -556,7 +556,7 @@ export const SizeMatrix = {
               {SIZES.map((sz) => (
                 <Td key={sz} mono>
                   <div className="text-fg-secondary">18px</div>
-                  <div className="text-fg-muted text-[10px]">呼吸空間 {sz === 'sm' ? '1px' : '3px'}</div>
+                  <SpecLabel as="div">呼吸空間 {sz === 'sm' ? '1px' : '3px'}</SpecLabel>
                 </Td>
               ))}
             </tr>

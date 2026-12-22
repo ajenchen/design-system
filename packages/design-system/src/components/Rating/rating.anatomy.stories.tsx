@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Rating } from './rating'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -94,13 +94,6 @@ export const Overview = {
    2. 元件檢閱器
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const PropRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
-    <span className="text-[11px] text-fg-muted font-medium w-[80px] shrink-0 pt-0.5">{label}</span>
-    <div className="flex-1 text-[12px] font-mono text-fg-secondary">{children}</div>
-  </div>
-)
-
 // 唯讀示範的評論數(檢閱器切到 readOnly 時接在數值後)
 const INSPECTOR_REVIEW_COUNT = 128
 
@@ -119,13 +112,13 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">Size</span>
+          <SpecLabel className="w-20 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">Mode</span>
+          <SpecLabel className="w-20 shrink-0">Mode</SpecLabel>
           <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {(['interactive', 'readOnly', 'disabled'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
@@ -156,13 +149,11 @@ const InspectorInner = () => {
         {/* Right panel */}
         <div className="w-[320px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span>
-            </div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Filled"><TokenCell token="--warning" /></PropRow>
             {readOnly ? (
               <>
@@ -178,9 +169,7 @@ const InspectorInner = () => {
           </div>
 
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span>
-            </div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             {readOnly ? (
               <>
                 <PropRow label="Star">{compact.star}px(icon tier,一顆)</PropRow>
@@ -199,9 +188,7 @@ const InspectorInner = () => {
           </div>
 
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Behavior</span>
-            </div>
+            <PropGroupTitle>Behavior</PropGroupTitle>
             <PropRow label="Role">{readOnly || disabled ? 'img' : 'slider'}</PropRow>
             <PropRow label="tabIndex">{readOnly || disabled ? '—' : '0'}</PropRow>
             <PropRow label="Hover">{readOnly || disabled ? '—' : '填色預覽至游標所在星（只有整顆，不改尺寸）'}</PropRow>
@@ -210,9 +197,7 @@ const InspectorInner = () => {
           </div>
 
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">A11y</span>
-            </div>
+            <PropGroupTitle>A11y</PropGroupTitle>
             <PropRow label="aria-valuenow">{readOnly || disabled ? '—' : value}</PropRow>
             <PropRow label="aria-valuemin">{readOnly || disabled ? '—' : '0'}</PropRow>
             <PropRow label="aria-valuemax">{readOnly || disabled ? '—' : '5'}</PropRow>
@@ -277,28 +262,28 @@ export const ColorMatrix = {
             <Td><Rating value={4.7} count={12843} readOnly size="md" aria-label="平均評分 4.7 星，共 5 星，12,843 則評論" /></Td>
             <Td><TokenCell token="--warning" /></Td>
             <Td>—</Td>
-            <Td className="text-[11px]">數值 text-foreground · 評論數 text-fg-secondary</Td>
+            <Td>數值 text-foreground · 評論數 text-fg-secondary</Td>
           </tr>
           <tr>
             <Td mono>hover (interactive)</Td>
             <Td><Rating defaultValue={3} size="md" aria-label="hover 範例" /></Td>
             <Td><TokenCell token="--warning" /></Td>
             <Td><TokenCell token="--divider" /></Td>
-            <Td className="text-[11px]">填色預覽至游標所在星</Td>
+            <Td>填色預覽至游標所在星</Td>
           </tr>
           <tr>
             <Td mono>focus (keyboard)</Td>
             <Td><Rating defaultValue={3} size="md" aria-label="focus 範例" /></Td>
             <Td><TokenCell token="--warning" /></Td>
             <Td><TokenCell token="--divider" /></Td>
-            <Td className="text-[11px]">outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
+            <Td>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
           </tr>
           <tr>
             <Td mono>disabled</Td>
             <Td><Rating value={3} disabled size="md" aria-label="disabled 範例" /></Td>
             <Td><TokenCell token="--warning" /></Td>
             <Td><TokenCell token="--divider" /></Td>
-            <Td className="text-[11px]">opacity-disabled · pointer-events-none</Td>
+            <Td>opacity-disabled · pointer-events-none</Td>
           </tr>
         </tbody>
       </table>

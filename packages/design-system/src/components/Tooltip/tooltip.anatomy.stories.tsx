@@ -16,7 +16,7 @@ import { fn } from 'storybook/test'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, SectionDescription } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -50,10 +50,10 @@ const Z = {
 }
 
 const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typeof Z.pad; label: string; sub?: string }) => (
-  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5"
-    style={{ width: w, height: h ?? '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none" style={{ color: color.text }}>{sub}</span>}
+  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
+    style={{ minWidth: w, height: h ?? '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
+    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    {sub && <span className="text-caption font-mono" style={{ color: color.text }}>{sub}</span>}
   </div>
 )
 
@@ -75,27 +75,27 @@ export const Overview = {
               {[
                 { name: 'Content', color: 'info' },
               ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             {/* sideOffset */}
             <div className="flex flex-col items-center py-1">
-              <span className="text-[10px] font-mono text-fg-muted">sideOffset 8px</span>
+              <SpecLabel className="font-mono">sideOffset 8px</SpecLabel>
               <div className="w-px h-3 bg-divider" />
             </div>
             {/* Trigger */}
             <div className="inline-flex items-center border-2 border-dashed rounded-md px-3 py-2"
               style={{ borderColor: 'var(--success)' }}>
-              <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+              <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                 style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>Trigger</span>
             </div>
-            <span className="text-[10px] text-fg-muted font-mono mt-1">asChild — 套用至子元件</span>
+            <SpecLabel className="font-mono mt-1">asChild — 套用至子元件</SpecLabel>
           </div>
 
           {/* Live example */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">即時預覽</span>
+            <SpecLabel className="font-medium">即時預覽</SpecLabel>
             {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「Tooltip — 純文字」那則) */}
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
@@ -171,7 +171,7 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Side</span>
+          <SpecLabel className="w-16 shrink-0">Side</SpecLabel>
           <SegmentedControl size="sm" aria-label="Side" value={side} onValueChange={(v) => setSide(v as SideKey)}>
             {(['top', 'right', 'bottom', 'left'] as const).map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
@@ -193,8 +193,8 @@ const InspectorInner = () => {
 
           {/* Blueprint: Content internal structure */}
           <div className="flex flex-col gap-2">
-            <span className="text-[11px] text-fg-muted font-medium">Content 內部結構</span>
-            <div className="flex items-center gap-4 text-[10px]">
+            <SpecLabel className="font-medium">Content 內部結構</SpecLabel>
+            <div className="flex items-center gap-4 text-caption">
               {[{ c: Z.pad, l: '水平內距' }, { c: Z.content, l: '文字' }, { c: Z.gap, l: '垂直內距' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -223,7 +223,7 @@ const InspectorInner = () => {
         {/* Right: token panel */}
         <div className="flex flex-col gap-0 min-w-[260px] border border-divider rounded-md overflow-hidden">
           <div className="px-3 py-2 bg-surface-raised border-b border-divider">
-            <span className="text-[12px] font-semibold text-fg-secondary">Token Details</span>
+            <SpecLabel tone="secondary" className="font-semibold">Token Details</SpecLabel>
           </div>
 
           <div className="px-3 py-1">
@@ -232,8 +232,8 @@ const InspectorInner = () => {
                 <Swatch value="--tooltip" size="md" />
                 <span>--tooltip</span>
               </span>
-              <div className="text-[10px] text-fg-muted mt-0.5">light: --color-neutral-9-opaque</div>
-              <div className="text-[10px] text-fg-muted">dark: --color-neutral-5-opaque</div>
+              <SpecLabel as="div" className="mt-0.5">light: --color-neutral-9-opaque</SpecLabel>
+              <SpecLabel as="div">dark: --color-neutral-5-opaque</SpecLabel>
             </PropRow>
             <PropRow label="text">
               <TkVal token="text-on-emphasis" value="白色（深底反白文字）" />
@@ -301,7 +301,7 @@ export const PlacementReference = {
       <div className="grid grid-cols-2 gap-6 max-w-[600px]">
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
           <div key={s} className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] font-mono text-fg-muted font-medium">side="{s}"</span>
+            <SpecLabel className="font-mono font-medium">side="{s}"</SpecLabel>
             <div className="px-8 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
               <Tooltip defaultOpen>
                 <TooltipTrigger asChild>
