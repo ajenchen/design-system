@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_dynamic_tailwind_class.sh",
-      "sha256": "a17593a07bc80a6de67ec27b1134c5ba2d03984545e98421a4c5a710c04b5bdb",
+      "sha256": "b50098b3f004fae66c8c0f391474601a9f56ba2e1c22c367f05cfe2cefea150f",
       "source": "check_dynamic_tailwind_class.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
