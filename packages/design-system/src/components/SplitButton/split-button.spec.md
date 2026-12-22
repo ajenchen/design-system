@@ -57,13 +57,15 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 | 型 | 主鈕 | 箭頭鈕 | 交接處 |
 |---|---|---|---|
 | primary | 有字的 Button primary | 只有圖示的 Button primary(正方形,圖示 = 下拉箭頭) | 兩半之間空 1px,交接處直角 |
-| secondary | 有字的 Button secondary | 只有圖示的 Button secondary | 箭頭往回疊 1px、兩半共用交接處那一條框,交接處直角 |
+| secondary | 有字的 Button secondary | 只有圖示的 Button secondary | 兩半共用交接處那一條框(1px),交接處直角 |
 | tertiary(有字的預設) | 有字的 Button tertiary | 只有圖示的 Button tertiary | 同 secondary |
 | text(`iconOnly`) | 只有圖示的 Button text | 只有圖示的 Button text,**寬 = 箭頭寬**(10;lg 12)、高 = 按鈕高、沒有內距 | 沒有間隔,交接處直角 |
 
 - **外側維持 Button 的圓角**(`rounded-md`),只有交接處兩邊是直角。
 - **字、主圖示、內距、高度都是 Button 的**:本元件不改任何一半的字級、主圖示尺寸、左右內距(text 型箭頭鈕的寬是唯一例外,見表)。
-- **滑過 / 選單開著的那一半往上疊**:secondary / tertiary 滑過時框變色,疊在上面那一半的框才完整露出。Ant compact(疊層:滑過 > 聚焦 > 平常,[來源](https://github.com/ant-design/ant-design/blob/master/components/style/compact-item.ts#L34-L47))、Primer ButtonGroup([來源](https://github.com/primer/react/blob/main/packages/react/src/ButtonGroup/ButtonGroup.module.css#L36))、shadcn button-group([來源](https://ui.shadcn.com/r/styles/new-york-v4/button-group.json),`focus-visible:z-10`)都這樣做。【AI 推導:user 沒有逐字定這一條,是讓「共用一條框」在滑過時成立的必要條件】
+- **共用的那一條框只畫一次**:它是箭頭鈕的左框,主鈕不畫右框;滑過主鈕時由主鈕用自己的框色補畫在同一條上。深色的框是半透明,兩半各畫一條疊在一起會比外框亮。【AI 推導:讓「共用粘接處的邊框」在兩個主題都看起來是一條;Fluent v9 也只讓其中一半畫(箭頭鈕 `border-left-width: 0`,[來源](https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-button/library/src/components/SplitButton/useSplitButtonStyles.styles.ts#L20-L60))】
+- **往上疊的先後:滑過 < 聚焦 = 選單開著**。滑過時框變色,那一半疊在另一半上面,四邊才完整露出:Ant compact([來源](https://github.com/ant-design/ant-design/blob/master/components/style/compact-item.ts#L34-L47))、Primer ButtonGroup([來源](https://github.com/primer/react/blob/main/packages/react/src/ButtonGroup/ButtonGroup.module.css#L36))都這樣做。鍵盤聚焦與選單開著再高一層,同 `../FieldControlGroup/field-control-group.spec.md`「聚焦 / 開著壓過滑過(已定,2026-11-13)」—— 滑鼠停在另一半時,焦點框仍是四邊都 2px;shadcn button-group 也讓聚焦的那一顆往上疊([來源](https://ui.shadcn.com/r/styles/new-york-v4/button-group.json),`focus-visible:z-10`)。停用的不往上疊。【AI 推導:user 沒有逐字定這一條,是讓「共用一條框」在滑過與聚焦時成立的必要條件】
+- **整組的寬 = 兩半的寬**:放進直向排列的容器也不撐開(選單最窄跟著整組寬,撐開會連選單一起變寬);只有直排 ButtonGroup 裡才撐滿(「狀態」)。shadcn button-group 同([來源](https://ui.shadcn.com/r/styles/new-york-v4/button-group.json),`w-fit`)。【AI 推導】
 - **鍵盤焦點框往內畫**:另一半緊貼著(淨空 0),往外畫會壓在它上面 —— 照 `../../../ds-canonical/references/focus-canonical.md`「問題二」(四周淨空 < 4px 才往內);primary 的底色就是主色,藍線看不見,用同檔「填色元素上的內描邊」那條白線。【AI 推導:套用既有的焦點框規則;2026-12-22 前寫的是往外畫、靠往上疊露出,`focus-geometry-browser-audit.mjs` 量到壓到另一半】
 - **箭頭鈕的寬不另開 token**:text 型 = `DISCLOSURE_INDICATOR_SIZE`(與箭頭盒同一個值);primary / secondary / tertiary = Button `iconOnly` 的正方形(寬 = 欄位高)。
 
@@ -78,7 +80,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 - **只有箭頭那一半開選單**;主鈕永遠做主動作,不開選單、也不因為「上次選了哪一項」改成開選單。開關狀態(`aria-haspopup` / `aria-expanded` / `data-state`)只在箭頭鈕上。
 - **以整組為基準**:DS 動作選單的預設方向(下方、起始邊對齊,`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。
 - **寬度照 DS 動作選單的規則、基準換成整組**:最窄 = max(180, 整組寬),內容長再變寬(180 = `DROPDOWN_MENU_MIN_WIDTH_PX`,規則住 `../DropdownMenu/dropdown-menu.spec.md`「浮層規格」最小寬度那一列)。【AI 推導:「寬度就是按照ds規則」+「與整組為定為基準」合起來的讀法;Carbon 同一型的做法是選單寬 = 整組寬、整組最窄 160([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L120-L131)、[來源](https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/combo-button/_combo-button.scss#L30-L35))】
-- **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,用 DS 動作選單的預設對齊(`start`),再傳 `alignOffset` = −(箭頭鈕離整組起始邊的距離;`../../tokens/elevation/overlay-geometry.ts` `groupAlignOffset`)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。右到左排版量的是右緣。
+- **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,用 DS 動作選單的預設對齊(`start`),再傳 `alignOffset` = −(箭頭鈕離整組起始邊的距離;`../../tokens/elevation/overlay-geometry.ts` `groupAlignOffset`)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。
 - 選單裡放 `DropdownMenuItem` / `DropdownMenuRadioGroup` 等,規則照 DropdownMenu。工具列「換樣式」那一型用 `DropdownMenuRadioGroup`,勾選目前的樣式。
 
 ---
@@ -97,7 +99,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 | 只有一個動作 | Button | 沒有其他做法就沒有箭頭 |
 | 危險動作(刪除、停用) | Button `danger`(要確認的走確認框) | 本元件不收 `danger`;危險動作不和一般做法放同一組 |
 | 選一個值(排序方式、檢視) | Select / SegmentedControl | 選值的控件要看得到目前的值;SplitButton 的主鈕是動作,不是值 |
-| 工具列要自動收合 | Toolbar(`../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」) | 收合由 Toolbar 管;SplitButton 放在 Toolbar 裡照它的規則 |
+| 整條工具列要自動收合 | `Toolbar`,SplitButton 當它的一項 | 收合由 Toolbar 管;收起時選單裡放什麼、鍵盤怎麼走 → 「A11y 預設」放進 Toolbar 那一條 |
 
 ## 近親元件分界
 
@@ -150,12 +152,24 @@ ref 指向整組的外層 `div`。外層 `className` 給整組(例:放進標題�
 
 | 狀態 | 長相 |
 |---|---|
-| 平常 | 兩半各自是 Button 的靜止樣子 |
+| 平常 | 兩半各自是 Button 的靜止樣子;secondary / tertiary 交接處那一條與外框同色 |
 | 滑過 | 只有滑過的那一半是 Button 的滑過樣子,並往上疊 |
 | 選單開著 | 箭頭鈕維持滑過樣子(Button「開啟中 = 自己的 hover」)並往上疊;主鈕照常 |
-| 鍵盤聚焦 | 該半邊的焦點框,往內畫(「四型的組成」焦點框那一條) |
+| 鍵盤聚焦 | 該半邊的焦點框,往內畫,並往上疊、比滑過高一層(「四型的組成」焦點框與往上疊兩條) |
 | 停用 | 兩半一起停用(Button `disabled`);不提供只停一半 |
 | 直排 ButtonGroup 裡 | 整組撐滿、主鈕吃剩下的寬,箭頭照舊 |
+
+**疊加、深色、密度**:
+
+| 組合 | 結果 |
+|---|---|
+| 停用 + 滑過 | 兩半都不變色、不往上疊 |
+| 停用 + 有原因 | 兩半都停得到、滑過或聚焦時說原因;點擊、Enter、空白鍵、↓ 都不執行也不開選單 |
+| 選單開著 + 滑過主鈕 | 主鈕照常變滑過樣子,箭頭鈕維持;點主鈕 = 執行主動作並收起選單 |
+| 一半聚焦 + 滑過另一半 | 聚焦的那一半在上,焦點框四邊完整;另一半照常是滑過樣子 |
+| 橫向放不下 | 整組不縮、字不截(同 Button「橫排裡不被擠」);選單由 DropdownMenu 推回視窗內 |
+| 深色 | 兩半的顏色由 Button 的 token 自動切換;交接處那一條仍與外框同色 |
+| 密度 | 高度跟 Button 的 `--field-height-*`(md 標準 32、寬鬆 36),箭頭鈕跟著是正方形;primary 的 1px 間隔、共用的那一條框、箭頭盒不隨密度變 |
 
 - **不提供只停一半**:Atlassian([來源](https://cdn.jsdelivr.net/npm/@atlaskit/button@25.8.6/dist/es2019/new-button/containers/split-button/split-button.js))、Carbon([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L62-L64))的同一型都只有整組停用;只停一半時使用者分不出哪一半能按。要停一半的情境(例:沒有改動時「儲存」不能按、「另存新版本」可以)改用兩顆 Button。【AI 推導】
 - **不提供載入中**:主鈕執行中要擋重複點時,目前用 `disabled` 整組停用,等有產品情境再加。【AI 推導,待辦 BL-008 記為已知缺口】
@@ -200,6 +214,10 @@ ref 指向整組的外層 `div`。外層 `className` 給整組(例:放進標題�
 | 選單裡 Esc | — | 關選單、焦點回箭頭鈕 |
 
 選單裡的鍵盤(↑↓、Home / End、字首跳選、Tab 收起)照 `../DropdownMenu/dropdown-menu.spec.md`「鍵盤操作」。
+
+- **放進 `Toolbar` 時**(範例:展示「編輯器工具列」):
+  - 鍵盤照工具列(`../../../ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」):整條只有一個 Tab 停點,主鈕與箭頭鈕各是 ← → 的一格;Enter / 空白鍵 / ↓ 照上表。單獨使用時才是兩個 Tab 停點。
+  - 收合:整組一起收,不拆成兩半。`ToolbarItem` 的 `menuItem` 給 `DropdownMenuSub` —— 標題是主鈕的圖示與名字,裡面是同一份選單;主動作要在裡面點得到:選單有勾選目前樣式的,點已勾選的那一項就等於主動作;沒有的,第一項放主動作。【AI 推導:會開選單的項目收起時給 `DropdownMenuSub` 是 `Toolbar` 的既有規則;主動作不能因為收起就消失】
 
 ## 相關
 

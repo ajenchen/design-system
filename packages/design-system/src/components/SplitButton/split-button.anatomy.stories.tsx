@@ -27,8 +27,8 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// ── 量測:整組寬、兩半寬高、交接處(正 = 間隔、負 = 疊)───────────────────
-type Geometry = { group: number; mainW: number; arrowW: number; arrowH: number; seam: number; arrowIcon: number }
+// ── 量測:整組寬、兩半寬高、交接處(間隔幾 px、共用的那一條框幾 px)───────────────────
+type Geometry = { group: number; mainW: number; arrowW: number; arrowH: number; seam: number; edge: number; arrowIcon: number }
 
 const round = (v: number) => Math.round(v * 10) / 10
 
@@ -36,11 +36,12 @@ function measure(root: HTMLElement | null): Geometry | null {
   const group = root?.querySelector<HTMLElement>('[data-split-button]')
   if (!group) return null
   const [main, arrow] = [...group.querySelectorAll('button')].map((b) => b.getBoundingClientRect())
-  const icon = group.querySelectorAll('button')[1]?.querySelector('svg')?.getBoundingClientRect()
-  if (!main || !arrow) return null
+  const arrowButton = group.querySelectorAll('button')[1]
+  if (!main || !arrow || !arrowButton) return null
+  const icon = arrowButton.querySelector('svg')?.getBoundingClientRect()
   return {
     group: round(group.getBoundingClientRect().width), mainW: round(main.width), arrowW: round(arrow.width), arrowH: round(arrow.height),
-    seam: round(arrow.left - main.right), arrowIcon: round(icon?.width ?? 0),
+    seam: round(arrow.left - main.right), edge: parseFloat(getComputedStyle(arrowButton).borderLeftWidth) || 0, arrowIcon: round(icon?.width ?? 0),
   }
 }
 
@@ -58,7 +59,7 @@ function useMeasured(ref: React.RefObject<HTMLDivElement | null>) {
   return g
 }
 
-const seamText = (seam: number) => (seam > 0 ? `間隔 ${seam}` : seam < 0 ? `疊 ${-seam}(共用框)` : '貼齊')
+const seamText = ({ seam, edge }: Geometry) => (seam > 0 ? `間隔 ${seam}` : edge > 0 ? `共用 ${edge} 的框` : '貼齊')
 
 // 每顆按鈕配它自己那件事的其他做法:建立任務 → 其他建立方式、匯出報表 → 其他格式、螢光筆 → 換顏色、送出申請 → 其他送出方式
 const CREATE_MENU = (
@@ -115,7 +116,7 @@ function KindCell({ kind, size = 'md' }: { kind: Kind; size?: SplitButtonSize })
         ? <HighlighterSplit size={size} />
         : <SplitButton variant={kind} size={size} startIcon={Plus} menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>}
       <span className="text-caption text-fg-secondary">
-        {g ? `箭頭鈕 ${g.arrowW} × ${g.arrowH} · 箭頭 ${g.arrowIcon} · ${seamText(g.seam)}` : '量測中'}
+        {g ? `箭頭鈕 ${g.arrowW} × ${g.arrowH} · 箭頭 ${g.arrowIcon} · ${seamText(g)}` : '量測中'}
       </span>
     </div>
   )
@@ -134,7 +135,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="四型的組成"
-        description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 疊 1、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
+        description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 貼齊、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
       >
         <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
           {KINDS.map(({ kind, label }) => (
@@ -176,7 +177,7 @@ export const Inspector: Story = {
   render: () => (
     <div>
       <H3>切換型別與尺寸</H3>
-      <Desc>切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處疊成一條框。按箭頭鈕打開選單，選單從整組的起點對齊。</Desc>
+      <Desc>切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。</Desc>
       <InspectorDemo />
     </div>
   ),
@@ -276,14 +277,15 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過、選單開著的那一半往上疊，共用的框才完整露出；鍵盤焦點框畫在那一半裡面，不壓到另一半。" />
+      <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過的那一半往上疊，四邊的框才完整；鍵盤聚焦和選單開著再高一層，焦點框畫在那一半裡面、不會被另一半蓋住。" />
       <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr><Th>狀態</Th><Th>主鈕</Th><Th>箭頭鈕</Th><Th>範例</Th></tr></thead>
           <tbody>
             <tr><Td>滑過主鈕</Td><Td>Button 的滑過,往上疊</Td><Td>不變</Td><Td>把滑鼠移到下方範例的左半</Td></tr>
             <tr><Td>滑過箭頭</Td><Td>不變</Td><Td>Button 的滑過,往上疊</Td><Td>把滑鼠移到箭頭</Td></tr>
-            <tr><Td>選單開著</Td><Td>不變</Td><Td>維持滑過樣子,往上疊</Td><Td>點箭頭</Td></tr>
+            <tr><Td>選單開著</Td><Td>不變</Td><Td>維持滑過樣子,疊在滑過之上</Td><Td>點箭頭</Td></tr>
+            <tr><Td>鍵盤聚焦其中一半</Td><Td>焦點框四邊完整,疊在滑過之上</Td><Td>同左</Td><Td>用 Tab 停到主鈕,再把滑鼠移到箭頭</Td></tr>
             <tr><Td>直排 ButtonGroup 裡</Td><Td>整組撐滿,主鈕吃剩下的寬</Td><Td>照舊(寬高不變)</Td><Td>看下方直排的「送出申請」</Td></tr>
             <tr><Td>停用</Td><Td>停用(兩半一起)</Td><Td>停用(兩半一起;不提供只停一半)</Td><Td><SplitButton variant="tertiary" size="sm" disabled disabledReason="報表還在產生中" menuLabel="其他匯出格式" menu={EXPORT_MENU}>匯出 Excel</SplitButton></Td></tr>
           </tbody>
@@ -304,7 +306,7 @@ export const Accessibility: Story = {
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <ul className="list-disc pl-5">
-        <li>兩個 Tab 停點：先主鈕、再箭頭鈕。兩半都是原生按鈕，Enter 或空白鍵觸發。</li>
+        <li>兩個 Tab 停點：先主鈕、再箭頭鈕。兩半都是原生按鈕，Enter 或空白鍵觸發。放進 <code>Toolbar</code> 時整條工具列只有一個 Tab 停點，主鈕與箭頭鈕用 ← → 走到。</li>
         <li>箭頭鈕有 <code>aria-haspopup="menu"</code> 與 <code>aria-expanded</code>；主鈕沒有。</li>
         <li>只有圖示的主鈕念 <code>aria-label</code>，箭頭鈕念 <code>menuLabel</code>；滑過時顯示同一句提示。</li>
         <li>在箭頭鈕按 Enter、空白鍵或 ↓ 開選單，焦點到第一項；Esc 關選單，焦點回箭頭鈕。</li>

@@ -934,7 +934,7 @@
     {
       "id": "design-system-components-widthcontainer-設計規格--width-states",
       "file": "widthcontainer-width-states.png",
-      "rationale": "WidthContainer(BL-757):容器寬、窄兩態對照(寬 = 夾在最大寬,窄 = 撐滿、左右留白不變)。"
+      "rationale": "WidthContainer(BL-757):四態對照 —— 寬於門檻(停在最大寬、置中)、剛好等於門檻、窄於門檻(跟著縮、兩側內距不變)、沒有最大寬(撐滿)。"
     },
     {
       "id": "design-system-components-widthcontainer-展示--popover-body-open",
@@ -950,6 +950,50 @@
       "id": "design-system-components-columns-設計規格--width-states",
       "file": "columns-width-states.png",
       "rationale": "Columns(BL-757):欄數隨容器寬變的對照。"
+    },
+    {
+      "id": "design-system-components-splitbutton-展示--open-snapshot",
+      "file": "splitbutton-open-snapshot.png",
+      "rationale": "SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(左緣對齊整組、最窄同整組寬)。"
+    },
+    {
+      "id": "design-system-components-splitbutton-展示--open-snapshot",
+      "file": "splitbutton-open-snapshot--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(左緣對齊整組、最窄同整組寬)。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--overview",
+      "file": "splitbutton-overview.png",
+      "rationale": "SplitButton(BL-757):四型的接縫(primary 空 1、secondary / tertiary 共用一條與外框同色的框、text 貼齊)與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--overview",
+      "file": "splitbutton-overview--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):四型的接縫(primary 空 1、secondary / tertiary 共用一條與外框同色的框、text 貼齊)與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--size-matrix",
+      "file": "splitbutton-size-matrix.png",
+      "rationale": "SplitButton(BL-757):四個尺寸 × 有字 / 只有圖示的高度、箭頭盒與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--size-matrix",
+      "file": "splitbutton-size-matrix--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):四個尺寸 × 有字 / 只有圖示的高度、箭頭盒與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--state-behavior",
+      "file": "splitbutton-state-behavior.png",
+      "rationale": "SplitButton(BL-757):整組停用(接縫與外框同色)、直排 ButtonGroup 裡撐滿。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--state-behavior",
+      "file": "splitbutton-state-behavior--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):整組停用(接縫與外框同色)、直排 ButtonGroup 裡撐滿。"
     },
     {
       "id": "design-system-components-agentpanel-展示--history-open",
