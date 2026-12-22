@@ -3784,7 +3784,13 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   // (1) 名字展開:對真的 ci.yml 展開,比對 2026-12-08 全套 run 48017343495 讀回的 87 個 job 名(GET jobs;本次新增的 ci-scope 是第 88 個;2026-12-13 Verify static 拆 a / b 兩格,多一個)
   const expected = expectedCiJobNames(ciDoc)
   assert.equal(expected.why, null)
-  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', 'Verify browser(DataTable pixel baseline gate) (5/6)', 'Hook CI replay(0/6)', 'Nightly harness tests touched by this change(2/3)', 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
+  // 分片的 job:片數照 ci.yml 當下寫的取最後一片(寫死「(2/3)」時,2026-12-22 夜間測試拆成 5 片就紅在這裡,跟展開對不對無關)
+  const lastShard = (name) => {
+    const { strategy } = Object.values(ciDoc.jobs).find((job) => job.name?.startsWith(name)) ?? {}
+    assert.ok(strategy?.matrix?.shard?.length > 1, `ci.yml 找不到分片的「${name}」`)
+    return `(${strategy.matrix.shard.at(-1)})`
+  }
+  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', `Verify browser(DataTable pixel baseline gate) ${lastShard('Verify browser(DataTable pixel baseline gate)')}`, `Hook CI replay${lastShard('Hook CI replay')}`, `Nightly harness tests touched by this change${lastShard('Nightly harness tests touched by this change')}`, 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
     assert.ok(expected.names.includes(name), `展開的 job 名要有「${name}」`)
   }
   assert.equal(new Set(expected.names).size, expected.names.length, 'job 名不得重複')
