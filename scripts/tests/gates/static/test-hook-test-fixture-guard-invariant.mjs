@@ -90,8 +90,28 @@ const cleanEnv = (extra = {}) => {
 // ── (B) 真實失敗兩面 ────────────────────────────────────────────────────────
 if (typeof process.getuid === 'function' && process.getuid() === 0) {
   // B3 讓一支沒有防護的 suite 帶著空字串往下跑,它之後的 `"$TMP/x"` 會變成 `/x`;非 root 寫不進根目錄,root 寫得進去。
-  check(false, 'B 以 root 執行 —— 拒跑(B3 會讓空字串路徑寫進 / );請用一般使用者跑')
-  process.exit(1)
+  // 所以以 root 跑時(雲端工作階段就是),(B) 整段交給一般帳號:把本檔、靜態閘與 hooks 樹複製進暫存目錄、換擁有者,用那個帳號跑同一支檔。
+  // 不直接用那個帳號跑 repo 裡這一份:repo 的上層目錄可能是 0700,一般帳號進不去。
+  const ORDINARY = 65534 // nobody / nogroup
+  const box = mkdtempSync(join(tmpdir(), 'hook-fixture-guard-ordinary-'))
+  try {
+    const self = 'scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs'
+    for (const path of [self, GATE, HOOKS, 'scripts/lib']) cpSync(join(ROOT, path), join(box, path), { recursive: true })
+    for (const dir of ['home', 'tmp']) mkdirSync(join(box, dir))
+    const owned = spawnSync('chown', ['-R', `${ORDINARY}:${ORDINARY}`, box], { encoding: 'utf8' })
+    const child = owned.status === 0
+      ? spawnSync(process.execPath, [join(box, self)], {
+        cwd: box, uid: ORDINARY, gid: ORDINARY, encoding: 'utf8', maxBuffer: 1 << 28,
+        env: cleanEnv({ HOME: join(box, 'home'), TMPDIR: join(box, 'tmp') }),
+      })
+      : { status: null, stdout: '', stderr: `chown 失敗:${owned.error?.message ?? owned.stderr}` }
+    console.log(child.stdout.trimEnd())
+    check(child.status === 0 && /✓ B0 /.test(child.stdout), `B 以 root 執行 → 改用一般帳號(uid ${ORDINARY})跑同一支檔,全部通過`,
+      `    結束碼 ${child.status}${child.error ? ` / ${child.error.message}` : ''}\n${tail(child.stderr)}`)
+  } finally {
+    rmSync(box, { recursive: true, force: true })
+  }
+  process.exit(failures ? 1 : 0)
 }
 
 const work = mkdtempSync(join(tmpdir(), 'hook-fixture-guard-meta-'))

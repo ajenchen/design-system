@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:2aad29342c76
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:54b90076bc8e
 // @implements-reviewed 2026-12-17: 只把頁首注入給 menu 模式捲動容器的 CSS 變數名 `--tabs-inset` 改成 `--tab-inset`(token 分類表登記、開頭照主人 Tabs 的 --tab-;BL-632 合回後 token-creation-invariant C1 / C2 紅),注入對象、值與幾何都不變,本檔判定不用改
 // @implements-reviewed 2026-12-17: Rule W2「溢出模式的幾何 = 獨立使用的幾何」加了 v6「捲動區撐到邊、兩端內距放進捲動內容」(BL-632):本檔同一個 PR 改判定 —— W2-溢出 menu 那一則加「捲動區外框左緣 = header 左緣」「⌄ 左緣 = 捲動區外框右緣」、拿掉「⌄ 左緣 − 捲動區內容框右緣 = loose」,W4 menu 格改量「鈕左緣 = 捲動區外框右緣、外框左內距 = 焦點框位置」,對照組 G(捲動區退回修前)必紅;本檔引用的那一句一字未改
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:2aad29342c76
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:54b90076bc8e
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:d5fcbc3d5b11
 // @implements-reviewed 2026-12-17: 「焦點框不壓字」補兩句(BL-632 同族):表格「溢出模式的捲動容器」列改寫 scroll 模式預留寬 = 箭頭實際寬 + 4、淡出從箭頭內緣開始;「溢出模式的捲動區撐到邊」段尾加 menu 模式遮罩兩端全透明段只留推到容器外的那一段。本檔判的是捲動區外框到頁首邊 / ⌄ 的幾何與底線像素,不看遮罩看得見的邊,判定不用改(那兩句由 board-scroll-edge-invariant E 段判)
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:d5fcbc3d5b11
@@ -17,7 +17,7 @@
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」 sha:8c93ede5fc49
 // @implements-reviewed 2026-12-20: 「標題下限」前提外那一句改寫(BL-633 第十八條 evidence):原「× 仍會擠進右內距」改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」;本閘 X 段只量前提內那一句(同句 @implements,一字未改)、前提外交消費端不量;同段「右側操作不收合」另加一句三個容器的 actions 跟預設會收合的 Toolbar 一起看過、維持不收(本閘不量收合),判定不用改
 // @implements-reviewed 2026-12-19: Layer 3 的 contentRowRef 那一段加一句(預設用 Toolbar,BL-633);本閘量 tabsSlot 與左格,不量收合,判定不用改:「標題列要收合按鈕時,預設把 `<Toolbar>`(`../action-bar/toolbar.tsx`,2026-12-19 BL-633:產品只給按鈕、分群與 priority,收合鈕、選單、分隔線、工具列鍵盤由它做)放進 children,它自己量自己的寬,不需要這個 ref;`Toolbar` 包不住、要自己接 hook 時,才把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七」「量法」「:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。」
-// @implements-reviewed 2026-12-22: 只改出處標示,新字「分隔線寬度填滿整個 dialog;原記 user 要求,查無原話」(BL-269);W2 的幾何一字未改
+// @implements-reviewed 2026-12-22: 只改出處標示(BL-269、BL-057):補上 user 逐字原話,新字「分隔線寬度填滿整個 dialog;user 要求,原話(逐字)」「然後那條分隔線寬度應該要填滿整個dialog吧?」「,轉錄在 2ae42d136 的 commit 訊息)」;W2 的幾何一字未改
 // @implements-reviewed 2026-12-22: 只改出處標示,新字「2026-07-17 原記 user 拍板,查無原話」(BL-269);本檔引的句子一字未改
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
