@@ -874,7 +874,8 @@ const SOURCE_COLOR_OPTIONS: SelectOption[] = CATEGORICAL_HUES.map((hue) => ({ va
 
 /**
  * 「新增來源」對話框(module 層元件,story-rules.md「元件一律定義在 module 層」):只有名稱、顏色兩個欄位 —— user 2026-12-22「新增來源那個 modal,應該只要兩個欄位即可吧？
- * 一個是名稱，一個是選顏色」,取代 BL-199 的「先選種類、再選那一本或貼網址」。一般表單:送出才驗證、打開時焦點在名稱(Dialog 預設落點 = 內文第一個欄位)。
+ * 一個是名稱，一個是選顏色」,取代 BL-199 的「先選種類、再選那一本或貼網址」。需要填的只有名稱(顏色永遠有值)→ 空白時「新增」停用
+ * (form-validation.spec.md「Submit Button 狀態」第三列,hook 的 soleRequiredField 算);打開時焦點在名稱(Dialog 預設落點 = 內文第一個欄位)。
  * 工具列「來源」選單與側欄「我的行事曆」都開這一個(useWorkspaceSources)。
  */
 function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
@@ -886,6 +887,7 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
   const form = useFormValidation({
     // 顏色預設 = 第一個還沒被用掉的(全用過就回第一個):新來源一加進來就跟現有的分得開
     initialValues: { name: '', color: CATEGORICAL_HUES.find((hue) => !sources.some((s) => (s.color ?? 'blue') === hue)) ?? CATEGORICAL_HUES[0] },
+    soleRequiredField: 'name',
     validate: { name: (v) => (String(v).trim() ? undefined : '來源名稱必填') },
     onSubmit: (values) => {
       const name = String(values.name).trim()
@@ -914,7 +916,7 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
-          <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>新增</Button>
+          <Button variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled} onClick={() => void form.handleSubmit()}>新增</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

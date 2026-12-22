@@ -448,7 +448,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 - **flush full-width**:item 貼父容器邊、無 per-item radius、bg 透明或繼承父層。分隔靠 border-b / progress bar / separator(分隔線型 affordance)
 - **permanent transparent**:item 靜態完全透明,底色只在 hover / selected / focus state 出現(M3 Nav drawer idiom 的狀態底是圓的;本 DS 的列狀態底也不圓,見上方「Row primitives 必須共用的規格」無 rounded)
 
-**為什麼 state 不獨立列規則**:state 視覺(hover / focus / active / selected)跟隨 permanent layer 分類,不獨立觸發。瞬時 state(hover/focus/active)單一 item 啟用不會創造相鄰衝突;selected 的連續 bg 在 permanent flush / transparent item 上是 **multi-select feature**(連續選取的列連成一塊,一眼看出選了哪一段),在 permanent standalone card 上依然必 gap(card identity 保留)。
+**為什麼 state 不獨立列規則**:state 視覺(hover / focus / active / selected)跟隨 permanent layer 分類,不獨立觸發。瞬時 state(hover/focus/active)單一 item 啟用不會創造相鄰衝突;selected 的底色在 permanent flush / transparent item 上同一時間只有一列(單選;多選靠勾選框、不上底色,見「規則 B」),不會創造相鄰衝突;在 permanent standalone card 上依然必 gap(card identity 保留)。
 
 ### 世界級 benchmark(2026-04-22 掃 6 家)
 
@@ -491,7 +491,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 ### 邊界案例
 
 - **多行 item(文字換行)**:不改變分類 — gap 判定只看永久視覺層,與 item 高度 / 行數無關
-- **Selected 連續多 item**:見上「為什麼 state 不獨立列規則」— flush / transparent 的連續 selected bg 是 multi-select feature;standalone card 依然必 gap
+- **Selected 連續多 item**:見上「為什麼 state 不獨立列規則」— flush / transparent 的多選不上底色;standalone card 依然必 gap
 - **Dark mode**:分隔 affordance(`border-divider` / bg token)走 semantic token 自動 adapt,分類與 gap 判定不變
 
 ### 跟 Group auto-separation 的關係
@@ -973,7 +973,7 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 
 ## Icon 色彩原則
 
-一條統一規則，跨所有元件（詳見 `color.spec.md`）：
+一條統一規則，跨所有元件（本段是正本；顏色的值見 `../../tokens/color/color.spec.md`「文字 / Icon 層級」）：
 
 | 判斷 | 顏色 | 範例 |
 |---|---|---|
@@ -1095,7 +1095,7 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 <ChevronDown className={cn(overlayIndicatorMotion(open), open && 'rotate-180')} />
 ```
 
-本節只管**轉多少度**(位置決定)。**轉多快、什麼曲線**不在這裡寫:箭頭跟它打開的東西同一個時長與曲線,原地展開吃 `disclosureIndicatorMotion`(200ms、ease-out)、打開浮層吃 `overlayIndicatorMotion(open)`(150ms、打開進場曲線 / 收起出場曲線)—— owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`(2026-10-13;原本範例寫裸的 `transition-transform`,實際各元件 150 / 200ms 各寫各的)。旋轉寫在會轉的圖示本身,不從父層用 `[&…>svg]:rotate-*` 去轉子元素;角度看**自己那顆觸發鈕**的狀態(直接父層 `[[data-state=open]>&]` 或命名 group),不寫 `[[data-state=open]_&]` —— 那是「任一層祖先打開」,側欄放進 Sheet(本身 `data-state="open"`)時收合的箭頭也會轉。
+本節只管**轉多少度**(位置決定)。**轉多快、什麼曲線**不在這裡寫:箭頭跟它打開的東西同一個時長與曲線,原地展開吃 `disclosureIndicatorMotion`、打開浮層吃 `overlayIndicatorMotion(open)` —— owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`(2026-10-13;原本範例寫裸的 `transition-transform`,實際各元件 150 / 200ms 各寫各的)。旋轉寫在會轉的圖示本身,不從父層用 `[&…>svg]:rotate-*` 去轉子元素;角度看**自己那顆觸發鈕**的狀態(直接父層 `[[data-state=open]>&]` 或命名 group),不寫 `[[data-state=open]_&]` —— 那是「任一層祖先打開」,側欄放進 Sheet(本身 `data-state="open"`)時收合的箭頭也會轉。
 
 ---
 

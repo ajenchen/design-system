@@ -131,11 +131,10 @@ FileViewer Toolbar 消費 `patterns/action-bar/action-bar.spec.md` 的**左中�
 
 **順序:zoom → info → download → close**。
 
-這個順序是三份 DS canonical 交叉驗證的結果:
+這個順序是兩份 DS canonical 交叉驗證的結果:
 
 1. **`patterns/action-bar/action-bar.spec.md`「三、Variant 與排序」全局排序那一列(primary 在業務層最右)**——影響力遞增(低→高)
-2. **`components/Notice/notice.spec.md` dismiss X 永遠在最右**——關閉動作 always rightmost
-3. **`components/Dialog/dialog.spec.md` close 靠右是跨平台慣例**——macOS / Windows / Web 一致
+2. **`patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」**——× 永遠最右
 
 遞增邏輯:
 - **zoom** — 同一張檔案的微調(影響範圍:當前 renderer 的 transform state),影響最小
@@ -145,11 +144,7 @@ FileViewer Toolbar 消費 `patterns/action-bar/action-bar.spec.md` 的**左中�
 
 ### Dismiss canonical(Close X)
 
-Toolbar 右側 `X` + InfoPanel header `X` **都走 `<Button iconOnly dismiss size="sm" />`**(dismiss canonical,見 `components/Button/button.spec.md`「Dismiss 視覺類」+ `patterns/element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」)。理由:
-
-- **Canonical scope**:FileViewer 是 overlay chrome(Dialog 類),chrome corner close X 歸 Button dismiss 分支(button.spec.md「dismiss prop 規則」典型 case 段:「Dialog / Sheet / Popover / Alert **chrome corner close X** → `<Button iconOnly dismiss />`」);Inline Action dismiss 分支保留給 host chrome padding 內的 Tag / Input clear / Notice 等場景
-- **視覺一致**:用 Button `dismiss`(外觀照 `../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」,這裡不轉述),跟 Inline Action dismiss 外觀一致(cross-implementation dimming canonical),無視覺差異
-- **語義區隔**:跟其他 `<Button iconOnly>`(info / download)屬同一元件家族(都是 chrome button),以 `dismiss` prop 明示「結束 session」語意,比 Button vs Inline Action 兩元件混用更清晰
+Toolbar 右側與 InfoPanel 標頭的 × **都走 `<Button iconOnly dismiss size="sm" />`**。為什麼用 Button 不用 Inline Action → `../../patterns/element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」;外觀與什麼才算關閉 → `../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」。
 
 ### Prev/Next 檔案切換(idle-fade)
 

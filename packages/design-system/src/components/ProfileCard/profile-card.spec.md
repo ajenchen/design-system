@@ -31,7 +31,7 @@ benchmark:
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 點擊進入人員 profile 頁 | `<a>` 或 Link | 點擊是導覽;帶連結的文字人名滑過仍可觸發名片(誰可以觸發見 `../Avatar/avatar.spec.md`「何時用」) |
-| 人員清單 row | `Avatar`(照樣帶名片,見 `../Avatar/avatar.spec.md`「Avatar HoverCard 原則」)+ inline text | ProfileCard 是滑過才展開的內容，不是 list row 樣式 |
+| 人員清單 row | `<ItemAvatar>`(照樣帶名片,見 `../Avatar/avatar.spec.md`「Avatar HoverCard 原則」;大小照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」)+ `<ItemContent>` | ProfileCard 是滑過才展開的內容，不是 list row 樣式 |
 | 單純顯示一個名字 | `Avatar` + `Text` | ProfileCard 是完整資訊卡，單名字用更輕量元件 |
 | 複雜人員表單（編輯角色 / 權限）| `Dialog` 或專用頁面 | ProfileCard 是快速預覽，不承載複雜互動 |
 
@@ -69,7 +69,7 @@ ProfileCard 是**三層 chrome 結構**(2026-04-23 canonical):
 
 **DS-wide PersonData 預設展示一致 canonical**:任何 PersonData 來源展示 ProfileCard 時,`description` / `fields` 預設都應提供;`status` / `statusMessage` opt-in(僅 loading transient 或 consumer mock data 才會缺,production data 必有)。
 
-Section 之間用 `border-t border-divider` 分隔(見 `separator.spec.md`「元件固定結構 → CSS border-t/b」)。詳細 class / padding token 見 `profile-card.tsx`。
+Section 之間用 `border-t border-divider` 分隔(見 `separator.spec.md`「元件固定結構 → CSS `border-t/b border-divider`」)。詳細 class / padding token 見 `profile-card.tsx`。
 
 <!-- 2026-05-18 寬度去重經過 → ds-canonical/skills/design-system-audit/references/historical-bugs.md「規格搬出的經過原文」段 -->
 

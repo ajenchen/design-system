@@ -138,7 +138,7 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 | Pattern | padding 寫哪 | 適用場景 |
 |---------|------------|---------|
 | **A. 元件自帶**(`px-loose` on root) | 元件 root | 有視覺邊界(border / bg / shadow / chrome):Sidebar / SurfaceHeader / Card / Panel |
-| **B. 父層管**(consumer 或 wrapper) | 父層 div | 純 layout primitive 無邊界:Table / DescriptionList / DataTable(naked structure)/ `Toolbar`|
+| **B. 父層管**(consumer 或 wrapper) | 父層 div | 自己不留左右內距的:DescriptionList / DataTable(預設有外框;外框到容器邊這一段由父層給)/ `Toolbar`|
 | **C. Item 自帶**(每一列自帶左右內距,清單本身 0)| 每個 item | List with hover row,hover bg 需 flush 容器邊界:Command `gutter="surface"`(Cmd+K 這類浮層清單)/ SortableList / Calendar 日期導覽 / Sidebar nav —— 列吃 `--item-px`(預設 `--field-px` 12 = 裸選單,例 DropdownMenu),這幾個容器把它設成 `loose`(Sidebar 的列直接寫 `loose`);值與客製方式只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」 |
 
 **左右內距由哪一層給，取決於哪一層要貼邊。** 讓內容對齊 `loose`，同一側只給一次。先看上表選擇元件、父層或每列。**內容要最大寬時**(表單、設定頁放在主區或右側面板等情境)，用 `WidthContainer` 置中，寬度公式和窄區塊的行為見 `../../components/WidthContainer/width-container.spec.md`「版面規則」。主區或右側面板原本由父層給左右內距時，改由 `WidthContainer` 給（BL-586，user 2026-12-16 採納甲 / A / 一，原話「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」）。浮層中較窄的一頁若需限寬，`DialogBody`、`SheetBody` 或 `SurfaceBody` 已給左右內距，裡面的 `WidthContainer` 不再加一層（BL-630）。不在 FieldGroup 或外層 div 寫 `max-w-*`。
@@ -364,7 +364,7 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 
 ## 常見誤解
 
-- ❌ **元素間 gap 硬寫 `gap-4`**:容器級 gap 走規則 3 token(`tight` / `loose`);固定 `gap-2` / `gap-4` 只限規則 5 橫排 input 與 bundled family 自帶 canonical
+- ❌ **元素間 gap 硬寫 `gap-4`**:容器級 gap 走規則 3 token(`tight` / `loose`);固定 `gap-2` / `gap-4` 只限:規則 5 橫排 input、bundled family 自帶 canonical、標題塊的「上面是字 → 8」、總原則 ③ 第 3 條「一串」的預設 8
 - ❌ **Pattern C 場景把 padding 寫在 list 容器**:hover bg 需 flush 貼邊,padding 必須 item 自帶(規則 1C);寫在容器 = hover bg 縮一圈
 - ❌ **unbounded list 漏自帶 py**:規則 2 / 4 的「0」前提是 list 自帶 py 撐 spacing;漏 py = 內容貼 chrome 邊
 

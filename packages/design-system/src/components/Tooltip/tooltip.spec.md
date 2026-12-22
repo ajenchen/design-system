@@ -153,7 +153,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 - `../HoverCard/hover-card.spec.md` — hover 觸發的可互動浮層（**Tooltip vs HoverCard 的分界 SSOT 在 HoverCard spec**「與 Tooltip 的分界」段落）
 - `../Button/button.spec.md` — `iconOnly` 模式自動產生 tooltip（由 aria-label 驅動）
-- `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」— Tooltip 離觸發點的間距見該節(唯一出過的實例:Sidebar 細列,已修);「疊放順序」— Tooltip `z-[70]`,蓋在 Toast(`z-[60]`)與所有 modal / 浮層之上;唯一可能在它上面的是頁面層的拖曳影像(拖曳元件放在 modal / 浮層裡時,影像被那一層封頂、在提示之下)(AI 建議、user 2026-10-13 採納,原話「確保符合世界級的設計且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」;理由、世界級對照與閘都在該節)
+- `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」— Tooltip 離觸發點的間距見該節(唯一出過的實例:Sidebar 細列,已修);「疊放順序」— Tooltip `z-[70]`,蓋在 Toast(`z-[60]`)與所有 modal / 浮層之上;在它上面的只有拖曳影像(2026-12-20 起經 portal 掛到 `body`,拖曳元件放在 modal / 浮層裡也成立)(AI 建議、user 2026-10-13 採納,原話「確保符合世界級的設計且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」;理由、世界級對照與閘都在該節)
 
 ## A11y 預設
 

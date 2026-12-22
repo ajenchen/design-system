@@ -190,4 +190,5 @@
 
 - `agent-panel.spec.md`
 - `calendar.spec.md`
+- `color.spec.md`
 - `layoutSpace.spec.md`

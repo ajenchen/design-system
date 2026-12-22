@@ -157,7 +157,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 
 ### 檔案列的產品動作(`fileActions`)
 
-內建清單(`files`)每一列可放產品自己的動作 —— 預覽、下載、複製連結。`fileActions(file)` 回傳的東西**原樣放進該列 `FileItem` 的 `actions` 插槽**(`../FileItem/file-item.spec.md`「Actions(suffix,row dedicated region canonical)」),FileUpload 不另畫一份列尾。
+內建清單(`files`)每一列可放產品自己的動作 —— 預覽、下載、複製連結。`fileActions(file)` 回傳的東西**原樣放進該列 `FileItem` 的 `actions` 插槽**(`../FileItem/file-item.spec.md`「Actions（suffix,row dedicated region canonical）」),FileUpload 不另畫一份列尾。
 
 ```tsx
 <FileUpload

@@ -27,7 +27,7 @@ benchmark:
 
 **為什麼公開**:user 2026-11-27 決策頁(0.1.0-beta.152)第 8 題選「甲 公開說明圖示元件」。之前的寫法是「不另做公開元件,在既有圖示槽位換成 info 圖示、掛 Tooltip」,出處是 user 2026-11-26 第五輪決策卡 C8 留言(逐字,問句):「不用特別抽出來吧？可以放 icon的地方都有 slot, 然後想要放info的地方就把 icon變成info icon再使其hover會有 tooltip就可以了吧？」—— 但公開零件做不出來:能聚焦的 Button 滑過上底色、手形,圖示本身不能聚焦(決策頁第 8 題的現況說明)。本元件就是 C8 要的「換成 info 圖示、滑過出說明」,只是把「要能聚焦」包進元件裡,沒有新長相。
 
-**設計定位**:**給資訊的觸發處**(`../../../ds-canonical/references/hit-area-canonical.md` 三-1),**不是**行內動作 —— 只借行內動作「顏色退後、滑過深一階」的長相,不套 `../../patterns/element-anatomy/inline-action.spec.md` 的「必須手形」(那條給清除、顯示密碼這類按下去會做事的鈕)。
+**設計定位**:**給資訊的觸發處**(`../../../ds-canonical/references/hit-area-canonical.md` 三-1),**不是**行內動作 —— 只借行內動作「顏色退後、滑過深一階」的長相,不套 `../../patterns/element-anatomy/inline-action.spec.md`「實作要求」的「必須有 `cursor-pointer`」(那條給清除、顯示密碼這類按下去會做事的鈕)。
 
 **世界級**:都有獨立的說明元件 —— Wix「The `<InfoIcon/>` provides additional information when hovering over the icon. It's used in multiple components, and sometimes by itself, next to various actions or features.」(<https://dev.wix.com/docs/wix-design-system/components/form/info-icon-component>);Fluent「An InfoLabel is a Label with an InfoButton at the end, properly handling layout and accessibility properties.」(<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-infolabel/stories/src/InfoLabel/InfoLabelDescription.md>);Adobe Spectrum「Contextual help shows a user extra information about the state of an adjacent component, or a total view.」(<https://react-spectrum.adobe.com/react-spectrum/ContextualHelp.html>);Carbon Toggletip「can be used on various part of the UI including, but not limited to, headers」(<https://carbondesignsystem.com/components/toggletip/usage/>)。差別:Fluent / Spectrum / Carbon 是點了才開的浮層,本 DS 照既有的「滑過 / 聚焦出 Tooltip」;Wix 同本 DS(同一頁 `content`:「Sets the content of the tooltip that's shown when the icon is hovered or focused.」,<https://dev.wix.com/docs/wix-design-system/components/form/info-icon-component>)。
 
@@ -69,7 +69,7 @@ benchmark:
 
 - **顏色**:平常 `fg-muted`、滑過 `fg-secondary`(深一階 = 告訴你「這裡有說明可看」);**不上底色**(hit-area-canonical.md 三-1)。
 - **游標一般箭頭**(`cursor-default`):點下去不做事(Radix Tooltip 點擊只會收起說明),手形會讓人以為點了有作用。全域 `base.css` 讓所有 `<button>` 預設手形,所以要明寫 `cursor-default`,只刪 `cursor-pointer` 蓋不掉。〔2026-09-26 由手形改箭頭;user 條件式同意「I 可以從手形改掉，若改掉更合理的話」,AI 研究後提出、user 選「同意,照清單寫入」〕
-- **命中區 = 圖示本身**(16 / 20),不另外撐大(hit-area-canonical.md「命中區 = 可視形狀」)。
+- **命中區 = 圖示本身**(16 / 20),不另外撐大(hit-area-canonical.md「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」)。
 - **停用**:不要傳 `disabled`(停用的按鈕滑過、聚焦都打不開說明);宿主停用時不渲染它(同 `FieldLabel`:停用欄位不出 ⓘ,`../Field/field.spec.md`「FieldLabel `info` icon」)。
 - **`info` 為空字串時不要放這顆**:沒有說明可看的 ⓘ 只會讓人白滑一次(`FieldLabel` 沒給 `info` 時也不渲染)。
 - **不支援 `asChild`**:本元件自己就是那顆按鈕;要別的觸發點就用 `Tooltip`。

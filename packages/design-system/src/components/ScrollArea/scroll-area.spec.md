@@ -37,7 +37,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 ## 何時用
 
-- **寬內容橫向捲動**——內容寬於容器的一般場景(寬表格類 demo、程式碼區塊等)。**例外:DataTable 表身捲動盒不用 ScrollArea**——走 native `overflow: auto` 單一捲動盒(表頭與每列三條 lane 都在盒裡)+ 兩條原生代理捲軸(2026-12-14 BL-011 起;結構對照的標竿與一手原始碼出處只住 `../DataTable/data-table.spec.md`「標竿」節,本檔不重述;2026-12-13 第 2 步是單一直向捲動盒 + 原生代理水平捲軸,更早是 native `overflow-x-auto` + JS scrollLeft 同步)(pinned column 結構需求,理由與 post-v1 重構計畫見 `data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」節;2026-06-12 收斂跨 spec 張力,以已實作且有 rationale 的 DataTable 側為準)。分頁列不捲動、不用 ScrollArea(`pagination.spec.md`「為什麼不捲」;2026-09-10 撤銷的「例外二」原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+- **寬內容橫向捲動**——內容寬於容器的一般場景(寬表格類 demo、程式碼區塊等)。**例外:DataTable 表身捲動盒不用 ScrollArea**——走 native `overflow: auto` 單一捲動盒(表頭與每列三條 lane 都在盒裡)+ 兩條原生代理捲軸(2026-12-14 BL-011 起;結構對照的標竿與一手原始碼出處只住 `../DataTable/data-table.spec.md`「標竿」節,本檔不重述;2026-12-13 第 2 步是單一直向捲動盒 + 原生代理水平捲軸,更早是 native `overflow-x-auto` + JS scrollLeft 同步)(pinned column 結構需求,理由見 `data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」節;2026-06-12 收斂跨 spec 張力,以已實作且有 rationale 的 DataTable 側為準)。分頁列不捲動、不用 ScrollArea(`pagination.spec.md`「為什麼不捲」;2026-09-10 撤銷的「例外二」原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **Sheet / Dialog body 垂直捲動**——內容可能超出容器高度
 - **Sidebar nav 長列表**——導覽項目多於可見高度
 - **任何「內容可能溢出容器」且「跨 OS 視覺必須一致」的 sub-region**
@@ -46,7 +46,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 全頁捲動 | 瀏覽器 document scroll(native) | ScrollArea 是 sub-region 元件,document 層級保持 native 更符合 OS 慣例 |
+| 全頁捲動 | 瀏覽器原生捲動:有 AppShell 的頁面 = Main 自帶的原生捲動、不捲 body(`../AppShell/app-shell.spec.md`「Scroll ownership」);沒有 AppShell 的頁面 = document scroll | ScrollArea 是 sub-region 元件,document 層級保持 native 更符合 OS 慣例 |
 | 單行 truncate | `text-overflow: ellipsis` | 不需要實際捲動,純截斷視覺處理 |
 | 極短內容 | 不包任何 wrapper | 內容不會溢出 → ScrollArea 是視覺噪音 |
 | 固定高度但內容永遠不溢出的容器 | 一般 `<div>` | ScrollArea 額外 overhead 無收益 |
@@ -105,7 +105,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 ## 禁止事項
 
-- ❌ **不用於全頁捲動**——document scroll 保持 native,ScrollArea 是 sub-region 工具。強行包整頁會遮掉瀏覽器 reader mode 等 OS 能力
+- ❌ **不用於全頁捲動**——由瀏覽器原生捲動(哪一層捲見「何時不用」第一列),ScrollArea 是 sub-region 工具。強行包整頁會遮掉瀏覽器 reader mode 等 OS 能力
 - ❌ **不用於單行 truncate**——`text-overflow: ellipsis` 就夠,用 ScrollArea 等於讓使用者水平捲動看一行字,UX 扭曲
 - ❌ **同一方向不巢狀 ScrollArea**(直向捲動區裡的寬表格、程式碼區塊,外包一層只橫向捲的 ScrollArea 可以;【AI 推導】)——使用者捲動時分不清是哪個 scope 捲動(外層還是內層?),焦點管理混亂。需要巢狀結構時重新設計 layout(如拆成 Tabs / Accordion)
 - ❌ **不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容(見「捲動區撐到邊界」)

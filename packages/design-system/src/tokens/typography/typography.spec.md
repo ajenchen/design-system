@@ -38,7 +38,7 @@ Typography 由三個獨立維度組成，分開疊加：
 | `text-h2`      | 32px      | 1.3         | 區塊標題 |
 | `text-h3`      | 24px      | 1.3         | 子區塊標題 |
 | `text-h4`      | 20px      | 1.3         | 小節標題 |
-| `text-h5`      | 16px      | 1.3         | 元件層級標題 |
+| `text-h5`      | 16px      | 1.3         | 內容裡的 16px 標題 |
 | `text-h6`      | 14px      | 1.3         | 最小層級標題 |
 | `text-body-lg` | 16px      | 1.5         | 16px 為主版面的段落內文 |
 | `text-body`    | 14px      | 1.5         | ★ 主要內文基準 |
@@ -46,7 +46,7 @@ Typography 由三個獨立維度組成，分開疊加：
 | `text-footnote`| 10px      | 1.3         | 法律文字、來源標注（極少用）|
 <!-- typography-allow-size:end -->
 
-> **10px a11y 用途限制**（2026-07-17）：`text-footnote` 僅限**非必要的附帶資訊**（法律細字、來源標注）——正式元件目前只有 FileViewer 膠卷縮圖的副檔名字樣（`file-viewer.tsx`，2026-12-05 grep）；說明頁的標籤與附註用 `text-caption`（下方「文件樣式」），不用 10px。**使用者需理解才能操作的資訊禁止只靠 10px**；任何 ≤12px 用途上線前須驗 200% 放大（WCAG 1.4.4）不裁切。視覺標題 ≠ 語義標題（一律用 `h1–h6`，WCAG 1.3.1）。
+> **10px a11y 用途限制**（2026-07-17）：`text-footnote` 僅限**非必要的附帶資訊**（法律細字、來源標注）——正式元件目前只有 FileViewer 膠卷縮圖的副檔名字樣（`file-viewer.tsx`，2026-12-05 grep）；另有兩處登記過的例外不走 `text-footnote`、直接寫 `text-[10px]`:數字徽章（`../../components/Badge/badge.spec.md`「字體例外」）與小尺寸「+N」圓（`../../components/OverflowIndicator/overflow-indicator.spec.md`「尺寸」）；說明頁的標籤與附註用 `text-caption`（下方「文件樣式」），不用 10px。**使用者需理解才能操作的資訊禁止只靠 10px**；任何 ≤12px 用途上線前須驗 200% 放大（WCAG 1.4.4）不裁切。視覺標題 ≠ 語義標題（一律用 `h1–h6`，WCAG 1.3.1）。
 
 **h5（16px）vs body-lg（16px）/ h6（14px）vs body（14px）**：同尺寸配對的統一判別法——line-height 區分角色（標題 1.3 / 段落 1.5），使用端再疊 font-weight / color 強化標題層級，需有意識地選擇（詳「同尺寸但不同角色的選法」）。
 
@@ -103,14 +103,11 @@ Typography 由三個獨立維度組成，分開疊加：
 - `text-caption`（12px）/ `text-footnote`（10px）：全部 lh 1.3 固定（小字不適合 1.5）
 - `text-body` / `text-body-lg`：**唯二**可覆蓋（預設 lh 1.5 閱讀段落，可 `leading-compact` 覆蓋為 1.3）
 
-兩種合理覆蓋情境(只限 `text-body` / `text-body-lg`)。第一種是**單行固定高度容器**（Button / Tabs trigger / Chip / Notice banner / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移。第二種是快速找的清單列(可換行),行高照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」：
+兩種合理覆蓋情境(只限 `text-body` / `text-body-lg`)。第一種是**單行固定高度容器**（Button / Tabs trigger / Chip / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移。第二種是快速找的清單列(可換行),行高照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」：
 
 ```tsx
 {/* ✅ Button 文字（單行 28/32/36px chrome height）*/}
 <button className="h-field-sm text-body leading-compact">確認</button>
-
-{/* ✅ Notice banner 單行 alert text */}
-<span className="text-body leading-compact">已儲存</span>
 ```
 
 單行保證由容器自身承擔（Button / SegmentedControl item 等套 `whitespace-nowrap`）——除了快速找的清單列,`leading-compact` 不處理 2 行以上的 label；多行截斷是 `line-clamp-*` + 預設行高的職責（見下方反 pattern）。
@@ -139,6 +136,8 @@ Typography 由三個獨立維度組成，分開疊加：
 |---|---|---|
 | 16px | `text-body-lg`（lh 1.5） | `text-h5`（lh 1.3，加 `font-medium`） |
 | 14px | `text-body`（lh 1.5） | `text-h6`（lh 1.3，加 `font-medium`） |
+
+這張表只給內容裡的標題。**元件外殼的標題(頁首、對話框、側板、浮出卡片、空狀態)不查這張表**:16 = `text-body-lg font-medium`、14 = `text-body font-medium`,哪一種用哪個 → `../../patterns/header-canonical/header-canonical.spec.md`「5. Title typography」。
 
 **結論**：90% 情境用 token 預設就對；覆寫只有兩種:body/body-lg 進單行固定高度容器、快速找的清單列,都套 `leading-compact`。
 

@@ -105,7 +105,7 @@ benchmark:
    - 頭像直接放(`Avatar` 本身當值,沒包在一行高盒子裡)、評分星列直接放(`Rating` 本身當值):兩者都是沒有字的行內盒,外框自己靠行頂(`../Avatar/avatar.spec.md`「放進一行字裡」、`../Rating/rating.spec.md`「Size」),本元件再照第 3 點同一條式子上下各收 (1lh − 盒高)/2 —— 置中在值的第一行、列高等於純文字列,任何直徑 / 星高都收:比一行矮的結果為正、比一行高的為負,都不撐高那一行(`description-list.tsx` `VALUE_AVATAR_LINE`、`VALUE_RATING_LINE`)。盒高讀元件自己寫在外框上的值:頭像 `--avatar-size`(直徑;`size` 是任意數字,本元件不列直徑)、星列 `--rating-star-size`(星高)。修前(0.1.0-beta.168 BL-642 / BL-609 實量):24 的頭像照基線放,列比純文字列高 8px、頭像中線比標籤那一行低 1.5px;只收 20 / 24 時,預設 32 的頭像列高多 11px、中線低 5.5px,40 的多 19px、低 9.5px;星高 24 的評分星列列高多 3px、中線低 1.5px。只認元件自己的標記:頭像的 `data-avatar-size`、星列的 `data-rating-stars`(唯讀精簡版有字、照字的基線放,不帶);只在 horizontal 的值裡生效。
 3. 值是 Tag(一個,或一組):照上面第五條的第一排錨點規則,錨高換成文字一行(本元件沒有欄位框,不減框)—— Tag 靠行頂、上下各收 (1lh − Tag 高)/2:第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列,換行時群組上緣外凸、下緣同樣收回。Tag 比一行高,結果為負,所以收的是外距(`description-list.tsx` `VALUE_TAG_LINE`)。字的值套同一條式子得 0(錨高 = 一行字高),就是第 1 點。
    - 一個 Tag = dd 底下直接放的 Tag(行內盒,靠行頂 = Field 的 `items-start`);一組 = dd 底下直接裝 Tag 的容器(consumer 寫的 `flex flex-wrap gap-1`;DS 沒有 TagGroup 元件),收在容器上,排與排之間照 `../Tag/tag.spec.md`「圓角與間距」:「Tag 與 Tag 之間：`gap-1`（4px）」,換行後仍是 4px。不收在每個 Tag 身上 —— 那樣換行後上下排只剩 1px,違反 Tag 的 4px。
-   - Tag 高取 md:值是 text-body,`../Tag/tag.spec.md`「Tag md pair Field md(text-body 14px)」。Tag 元件本身與 consumer API 不變;只認 Tag 自己的標記 `data-tag-root`;只在 horizontal 的值裡生效,vertical、DataTable、item 列裡的 Tag 不受影響。
+   - Tag 高取 md:值是 text-body,`../Tag/tag.spec.md`「尺寸」md 那一列。Tag 元件本身與 consumer API 不變;只認 Tag 自己的標記 `data-tag-root`;只在 horizontal 的值裡生效,vertical、DataTable、item 列裡的 Tag 不受影響。
 
 **不用 `items-baseline` 的理由**:flex 容器沒有子項參與基線對齊時,取第一個子項的基線;第一個子項裡沒有字(頭像、圖示),基線就以它的盒底合成。`PersonDisplay`(頭像 + 名字)當值時,列的基線變成頭像底,標籤被拉到比人名低 6.5px(2026-12-16 實測,下游回報「約 6px」)。
 

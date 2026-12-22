@@ -56,7 +56,7 @@ Inline action icon 色彩規則 **依 host 是否有自帶色彩分兩支**。�
 **例外（colored host）**:**繼承 host 文字色**（非 `fg-muted`）
 - 適用:**Tag dismiss** / 未來任何 **宿主自帶 branded / categorical 色彩** 的 inline action
 - 語意:宿主 bg 有色（Tag subtle blue 底 + blue-text 文字）,inline action icon 用 `fg-muted` 會視覺不連貫（視覺斷裂 / 顏色不連貫）;繼承 host 文字色維持「一個整體視覺單元」
-- Hover / active 背景**依 host 深淺分支**(2026-07-07 補措辭缺口,對齊 tag.spec + code 既有行為):**solid** colored host → 同色系 hover / active token(Tag solid blue dismiss → `--blue-hover`;solid neutral → `--inverse-neutral-hover/active`);**subtle** colored host(categorical step-1 淺底)→ 維持預設 `--neutral-hover/active`——淺底上中性遮罩對比即足,同色系 step-1 遮罩幾乎不可辨。逐 variant 對照表 SSOT 見 `tag.spec.md`「Dismiss 行為(Inline Action 客製)」段
+- Hover / active 背景**依 host 深淺分支**(2026-07-07 補措辭缺口,對齊 tag.spec + code 既有行為):**solid** colored host → 同色系 hover / active token(Tag solid blue dismiss → `--blue-hover`;solid neutral → `--inverse-neutral-hover/active`);**subtle** colored host(categorical step-1 淺底)→ 維持預設 `--neutral-hover/active`——淺底上中性遮罩對比即足,同色系 step-1 遮罩幾乎不可辨。逐 variant 對照表 SSOT 見 `tag.spec.md`「Dismiss 行為（Inline Action 客製）」段
 
 **判斷法**:宿主 bg 是 surface / transparent（neutral）→ 走預設;宿主有 branded / categorical 色彩 → 走 colored host 例外。
 
