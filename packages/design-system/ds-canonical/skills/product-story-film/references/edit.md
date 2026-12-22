@@ -158,7 +158,7 @@ live animation 規則的門檻（1.4 倍、3 格、6 格、30 ± 4 格）還沒�
   - AI 0.12 秒：跳過一格（這時還沒有轉圈圖示）。
   - （pbf-v8 時還有 AI 4.15 秒：t=4.01–4.31 之間跳過 408、417 兩格。camlint 抓到之後，「最佳實務」查出轉圈標誌其實轉到原始格 459，所以在 pbf-v9 修正：加了一個只帶 `src` 的關鍵影格，並設定 `scrollFx.chrome`。這個舊版本存成 `known-bad.json` 的 `AI_V8_NO_CHROME`，camlint 會報出「0.18 倍」和跳格）
   - （pbf-v7 時還有 Task 2.85–3.65 秒、6.13–6.37 秒「插值途中被推出邊界」。camlint 抓到後，「最佳實務」在 pbf-v8 修正：縮到全景 1.0 倍的地方讓鏡頭停 0.08 秒，靠邊的目標往內移 3–5px。現在推擠是 0。這條保留在 `known-bad.json` 的 `TASK_BEFORE_V8`）
-- 已知有問題的鏡頭（`test/known-bad.json`）每一支都會被報出來：7 支是 error（擋下），`AI_V25_SPED_UP` 和 `AI_V8_NO_CHROME` 只是警告。哪一支該報什麼，由 `test_camlint_live.mjs` 逐支驗。例如：
+- 已知有問題的鏡頭（`test/known-bad.json`）每一支都會被報出來：7 支是 error（擋下），`AI_V25_SPED_UP` 和 `AI_V8_NO_CHROME` 只是警告。哪一支該報什麼，由 `packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs` 逐支驗。例如：
   - `AI_BEFORE_24`：卡頓加上殘影。
   - `AI_V25_SPED_UP`：思考時快轉 5.5 倍，以警告的形式出現。
   - `SCROLLFX_THEN_STOP`：捲動結束，停了 7 格，鏡頭才接著動。
