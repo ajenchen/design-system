@@ -139,6 +139,8 @@ import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governan
 import {
   PRODUCT_CANDIDATE_MERGE_STOP,
   formatProductCandidateLines,
+  formatReleaseNotesLengthLine,
+  releaseNotesLengthState,
   normalizeSha512,
   parseCandidateFlags,
   productAwaitingForVersion,
@@ -4339,6 +4341,26 @@ test('BL-578 合併後不等 main CI:只有「main 的樹 = PR head 的樹、hea
   assert.equal(releaseMainCiRedVerdict([]).kind, 'incident', '紅卻一列紅都讀不出 → 照紅處理(不當成沒有裁決)')
   assert.match(ORCHESTRATOR_SOURCE, /const releaseMainCiRows = release && releaseCommitSha \? protectedMainCiRows\(workflow, repository, releaseCommitSha\) : undefined/, 'collectLiveObservation 已發布就讀發布那個 commit 的 main CI')
   assert.match(ORCHESTRATOR_SOURCE, /readFullSuiteState\(repository, headSha, workflow\.automation\.ciWorkflow\.file, \{ mainSha: main\?\.sha \?\? null \}\)/, 'pr-checks 的合併前判定照相對 main 的選法')
+})
+
+// ── BL-837(2026-12-22):發版說明太長,release:status 要先講(建 Release 失敗時 npm 已經發布)
+test('BL-837:發版說明放不放得進 GitHub Release —— 放得下印字數,縮到底還太長印 🔴,帳本讀不到不當成放得下', () => {
+  const V = '9.9.10'
+  const ledgerOf = (count, note) => ({ releases: { [V]: {
+    changes: [], updated: Array.from({ length: count }, (_, i) => ({ id: `${V}/u${i}`, target: 'Bar', note, spec: 'src/x.spec.md「a」', paths: ['packages/design-system/src/components/Bar/bar.css'] })),
+  } } })
+  const fits = releaseNotesLengthState({ ledger: ledgerOf(3, '底色改了。'), version: V })
+  assert.equal(fits.state, 'fits')
+  assert.match(formatReleaseNotesLengthLine(fits)[0], /ⓘ 發版說明:\d+ 字元\(上限 \d+\)/)
+  const long = releaseNotesLengthState({ ledger: ledgerOf(900, `${'畫面說明'.repeat(40)}。`), version: V })
+  assert.equal(long.state, 'too-long')
+  assert.match(formatReleaseNotesLengthLine(long)[0], /🔴 發版說明:發版說明太長/)
+  const unreadable = releaseNotesLengthState({ ledger: null, version: V })
+  assert.equal(unreadable.state, 'unreadable')
+  assert.match(formatReleaseNotesLengthLine(unreadable)[0], /🔴 發版說明:讀不到/)
+  assert.deepEqual(formatReleaseNotesLengthLine(null), [])
+  const src = readFileSync(join(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  assert.match(src.slice(src.indexOf('function printReport(')), /formatReleaseNotesLengthLine\(report\.releaseNotesLength\)/, 'release:status 要印出來')
 })
 
 // ── BL-545(2026-12-16):產品在等的版本,發布前先給候選版、產品跑過才發 ───────────────────────────────────────────────

@@ -165,6 +165,24 @@ anchor_case "Test 8t2: marker 檔不存在 → block" "@qijenchen/design-system/
 anchor_case "Test 8t3: 規格錨點段落不存在 → block" "overlay-surface.spec.md「不存在的段落」" block "這一段"
 # eng32h 修正輪(BL-715 (1) 訊息照實):產品 packages/platform-ui/src/ClassicTitleBar.tsx 的寫法 → 照擋,訊息講寫法(含規格錨點寫法)
 anchor_case "Test 8t3b: 寫法認不出 → block 並給正確寫法" "node_modules/@qijenchen/design-system — patterns/header-canonical \`SingleRow\`(單列:標題 + 動作列)" block "寫法認不出指到哪一個 DS 範例"
+# 8t3c–8t3f(2026-12-22,BL-837):不必寫標記的產品檔,寫法認不出不擋、也不算證據;指到從來沒有的範例照擋;DS 改過名的舊名不擋
+LOW_RISK='import { Button } from "@qijenchen/design-system"
+export const Save = () => <Button>儲存</Button>'
+low_case() {
+  echo "$1"
+  run_hook "/some/apps/product/src/Save.tsx" "// @story-baseline: $2
+$LOW_RISK" "${4:-}" 1
+  if [ "$3" = pass ] && [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] || { [ "$3" = block ] && [ "$EXIT" = "2" ]; }; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1 (exit=$EXIT)"; echo "$STDERR_TEXT" | head -8 | sed 's/^/    /'
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
+  fi
+}
+low_case "Test 8t3c: 沒用高風險元件,寫法認不出 → pass" "node_modules/@qijenchen/design-system — Button/展示" pass
+low_case "Test 8t3d: 沒用高風險元件,指到從來沒有的範例 → block" "@qijenchen/design-system/components/Button/button.stories.tsx#NeverExisted" block  # @cite-fixture
+low_case "Test 8t3e: DS 改過名的舊名 → pass" "@qijenchen/design-system/components/Accordion/accordion.stories.tsx#SettingsSections" pass  # @cite-fixture
+anchor_case "Test 8t3f: 用了高風險元件,DS 改過名的舊名 → pass" "@qijenchen/design-system/components/Accordion/accordion.stories.tsx#SettingsSections" pass  # @cite-fixture
 anchor_case "Test 8t4: 規格錨點存在 → pass" "overlay-surface.spec.md「Viewport-aware scroll chain invariant」" pass
 anchor_case "Test 8t5: 完整路徑的 story export / demo helper export → pass" "packages/design-system/src/components/AppShell/_demo-helpers.tsx#GlobalHeader" pass
 

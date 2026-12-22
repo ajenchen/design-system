@@ -27,6 +27,7 @@ import {
   managedWorkflowChanges, releaseNotesMissing, renderManagedWorkflowNotes, withManagedWorkflowNotes,
   ARGV_SINGLE_ARG_LIMIT_BYTES, ghFailureMessage, releaseCreateArgs, releaseLedgerNotes, releaseNotesInputArgs,
 } from '../../tools/release-github-release.mjs'
+import { RELEASE_BODY_HARD_MAX } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { formatCoverageVerdict, missingWorkflowFiles, parseWorkflowTree } from '../../tools/release-source-coverage.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 
@@ -145,7 +146,9 @@ for (const version of ['0.1.0-beta.157', '0.1.0-beta.158', '0.1.0-beta.159']) {
 const EXPECTED = { tag: 'v0.1.0-beta.999', repository: 'o/r', gitHead: HEAD }
 const longestArg = (args) => Math.max(...args.map((arg) => Buffer.byteLength(arg)))
 check('建 Release:說明超過單一參數上限也不進 argv,改經標準輸入', () => {
-  const big = '## 破壞性變更\n' + '中'.repeat(ARGV_SINGLE_ARG_LIMIT_BYTES)
+  // 位元組數超過單一參數上限、字元數不超過 GitHub 的上限(一個中文字 3 位元組)
+  const big = '## 破壞性變更\n' + '中'.repeat(ARGV_SINGLE_ARG_LIMIT_BYTES / 2)
+  assert.ok(Buffer.byteLength(big) > ARGV_SINGLE_ARG_LIMIT_BYTES)
   const create = releaseCreateArgs(EXPECTED, big)
   assert.ok(longestArg(create.args) < 1024, `最長的參數 ${longestArg(create.args)} 位元組`)
   assert.deepEqual(create.args.slice(-2), ['--notes-file', '-'])
@@ -153,6 +156,22 @@ check('建 Release:說明超過單一參數上限也不進 argv,改經標準輸�
   assert.equal(create.input, big)
   assert.throws(() => releaseCreateArgs(EXPECTED, '  '), /ledger sections are required/)
   assert.throws(() => releaseNotesInputArgs(''), /ledger sections are required/)
+})
+check('BL-837:說明超過 GitHub Release 的 125,000 字元 → 先講明原因、不送出去;剛好等於上限照送', () => {
+  assert.throws(() => releaseCreateArgs(EXPECTED, '中'.repeat(RELEASE_BODY_HARD_MAX + 1)), /125001 字元,超過 GitHub Release 的上限 125000/)
+  assert.equal(releaseCreateArgs(EXPECTED, '中'.repeat(RELEASE_BODY_HARD_MAX)).input.length, RELEASE_BODY_HARD_MAX)
+})
+check('BL-837:範例舊名對照寫進說明、讀回要在;那個 head 沒有這個檔 = 沒登記;其他讀不到一律丟錯', () => {
+  const ledger = JSON.stringify({ releases: { '9.9.9': { changes: [] } } })
+  const moves = JSON.stringify({ releases: { '9.9.9': { 'components/Foo/foo.stories.tsx#Old': 'components/Foo/foo.stories.tsx#New' } } })
+  const gitWith = (movesResult) => (args) => (args[1].endsWith('ds-changes.json') ? { status: 0, stdout: ledger, stderr: '' } : movesResult)
+  const notes = releaseLedgerNotes(HEAD, 'v9.9.9', gitWith({ status: 0, stdout: moves, stderr: '' }))
+  assert.match(notes.section, /## 範例改名或併掉\(1 則\)[\s\S]*`components\/Foo\/foo\.stories\.tsx`:`Old` → `New`/)
+  assert.deepEqual(releaseNotesMissing(notes, notes.section), [])
+  assert.deepEqual(releaseNotesMissing(notes, notes.section.replace('## 範例改名或併掉(1 則)', '')), ['## 範例改名或併掉(1 則)'])
+  const none = releaseLedgerNotes(HEAD, 'v9.9.9', gitWith({ status: 128, stdout: '', stderr: "fatal: path 'packages/design-system/ds-story-moves.json' does not exist in 'abc'" }))
+  assert.equal(none.section.includes('範例改名或併掉'), false)
+  assert.throws(() => releaseLedgerNotes(HEAD, 'v9.9.9', gitWith({ status: 128, stdout: '', stderr: 'fatal: bad object' })), /cannot read .*ds-story-moves\.json/)
 })
 check('接線:寫入器原始碼沒有任何 --notes argv,建立與補說明都把說明當標準輸入傳', () => {
   const source = readFileSync(join(ROOT, 'scripts/tools/release-github-release.mjs'), 'utf8')

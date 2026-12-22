@@ -162,19 +162,37 @@ if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
-# 標記的目標要存在(2026-12-19,BL-715):檔裡只要有 @story-baseline:,不論有沒有用到高風險元件、有沒有豁免,
-# 指到的 story 檔與 export 都要在已安裝的 DS 套件裡找得到(lib/_story_baseline_target.sh;check_ds_anchor_preflight.sh 共用同一份)。
+# 理由不可空白。註解結尾不算理由。
+if grep -qE '@story-baseline-allow:[[:space:]]*(\*/\}?)?[[:space:]]*$' <<<"$CONTENT"; then
+  BLANK_ALLOW=1
+else
+  BLANK_ALLOW=0
+fi
+
+# High-risk DS primitives requiring baseline marker(名單 = lib/_story_baseline_target.sh,check_ds_anchor_preflight.sh 同一份)
+source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
+  || governance_hook_integrity_fail 'story-baseline target resolver unavailable'
+HIGH_RISK_PRIMITIVES=$GOVERNANCE_STORY_BASELINE_HIGH_RISK
+
+# Detect usage(named-import 除鏽:namespace <DS.X> + DS-named-import 的裸 <X> 皆計入;
+# consumer 自有 local 元件已由 neutralize_local_tags 中和成 <LOCAL_X 不會誤匹配;N6 over-broad guard;shared helper SSOT)
+# USED 空 = 這個檔不必寫標記:沒有用到高風險元件,或寫了有理由的豁免。
+USED=''
+if ! grep -qE '@story-baseline-allow:|@consumer-catalog-allow:' <<<"$CONTENT"; then
+  LOCALIZED=$(neutralize_local_tags "$CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
+  USED=$(grep -oE "<(DS\.)?($HIGH_RISK_PRIMITIVES)\\b" <<<"$LOCALIZED" | sort -u | awk 'NR <= 10')
+fi
+
+# 標記的目標要存在(2026-12-19,BL-715):寫法認得出的標記,不論這個檔必不必寫,指到的 story 檔與 export 都要在已安裝的 DS 套件裡
+# 找得到(lib/_story_baseline_target.sh;check_ds_anchor_preflight.sh 共用同一份)。寫法認不出的,只在必寫標記的檔擋(2026-12-22,BL-837)。
 if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then
-  source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null || {
-    printf '🚨 GOVERNANCE_INTEGRITY: story-baseline target resolver unavailable\n' >&2
-    exit 70
-  }
   BAD_BASELINE=$(printf '%s' "$CONTENT" | governance_story_baseline_bad_targets "$(dirname "$0")")
   case $? in
     0) ;;
     70) printf '🚨 GOVERNANCE_INTEGRITY: story-baseline 標記量不到 —— 找不到已安裝的 DS 套件(node_modules/@qijenchen/design-system):%s\n' "$FILE" >&2; exit 70 ;;
     *) printf '🚨 GOVERNANCE_INTEGRITY: story-baseline target resolver failed:%s\n' "$FILE" >&2; exit 70 ;;
   esac
+  BAD_BASELINE=$(printf '%s\n' "$BAD_BASELINE" | governance_story_baseline_blocking "$([ -n "$USED" ] && echo 1 || echo 0)")
   if [ -n "$BAD_BASELINE" ]; then
     # 訊息本體共用 lib 的 governance_story_baseline_report:寫法認不出與範例不存在分開講(eng32h 修正輪,BL-715 (1) 訊息照實)
     {
@@ -185,24 +203,10 @@ if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then
   fi
 fi
 
-# 理由不可空白。註解結尾不算理由。
-if grep -qE '@story-baseline-allow:[[:space:]]*(\*/\}?)?[[:space:]]*$' <<<"$CONTENT"; then
+if [ "$BLANK_ALLOW" = "1" ]; then
   printf 'CONSUMER-STORY-BASELINE BLOCKER: @story-baseline-allow 請說明無適用範例的原因，%s\n' "$FILE" >&2
   exit 2
 fi
-if grep -qE '@story-baseline-allow:|@consumer-catalog-allow:' <<<"$CONTENT"; then exit 0; fi
-
-# 中和 consumer 自有 local 元件的裸 tag(N6 over-broad guard;shared helper SSOT)
-CONTENT=$(neutralize_local_tags "$CONTENT") || governance_hook_integrity_fail 'local component mapping failed'
-
-# High-risk DS primitives requiring baseline marker(名單 = lib/_story_baseline_target.sh,check_ds_anchor_preflight.sh 同一份)
-source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
-  || governance_hook_integrity_fail 'story-baseline high-risk list unavailable'
-HIGH_RISK_PRIMITIVES=$GOVERNANCE_STORY_BASELINE_HIGH_RISK
-
-# Detect usage(named-import 除鏽:namespace <DS.X> + DS-named-import 的裸 <X> 皆計入;
-# consumer 自有 local 元件已由 neutralize_local_tags 中和成 <LOCAL_X 不會誤匹配)
-USED=$(grep -oE "<(DS\.)?($HIGH_RISK_PRIMITIVES)\\b" <<<"$CONTENT" | sort -u | awk 'NR <= 10')
 
 if [ -z "$USED" ]; then exit 0; fi
 

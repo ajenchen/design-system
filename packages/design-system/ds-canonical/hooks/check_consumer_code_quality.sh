@@ -307,6 +307,8 @@ print("DUP:" if header_account and footer_user and not multi_mode else "OK:", en
 #       而同一個 className 沒有任何帶前綴的 grid-cols-*(`md:grid-cols-1`、`@lg:grid-cols-2`…)退路。「同一個 className」=
 #       JSX 開標籤的整段屬性;不在標籤裡(cn / cva / 常數)= 包住那個字串的那一對括號裡,沒有括號 = 那個字串本身。
 #   (B) 同一個父元素底下兩個以上的子元素 className 帶沒有前綴的 w-1/2 或 basis-1/2(<Skeleton> 的佔位寬不算)。
+#       自己定位的元素(absolute / fixed,或帶 left-* / right-* / top-* / bottom-* / inset-* 這類位移而不是 relative / sticky)不算:
+#       它不佔並排的位置,換成 <Columns> 會把畫面拆開(2026-12-22,BL-837;錨例 = 產品縮放設定的示意圖,兩個小視窗錯開交疊)。
 #       父子靠開 / 關標籤配對(不跨 .map 回呼推算執行期的筆數:回呼裡只寫一個 w-1/2 元素不判 —— 認不出會有幾筆)。
 # 豁免:那一行或上一行(B 另認父元素那一行與它上一行)寫 `@columns-allow: <至少 8 個字的理由>`。
 # 零誤判界線:DS apps/template/src 實測 0 筆(2026-12-19);錨例 = 下游通知規則卡片(BL-724 evidence[0])兩個 w-1/2 → 擋。
@@ -314,6 +316,11 @@ with os.fdopen(5, encoding="utf-8", errors="replace") as fh:
     original = fh.read()
 half = re.compile(r"(?<![\w:/\[\]!-])!?(?:w|basis)-1/2(?![\w/-])")
 two = re.compile(r"(?<![\w:/\[\]!-])!?grid-cols-(?:2|\[(?:1fr_1fr|repeat\(2,[^\]\s\"\x27`]*\)|minmax\(0,1fr\)_minmax\(0,1fr\))\])(?![\w\[-])")
+placed = re.compile(r"(?<![\w:/\[\]!-])!?(?:absolute|fixed)(?![\w:=-])")
+offset = re.compile(r"(?<![\w:/\[\]!-])!?-?(?:left|right|top|bottom|start|end|inset(?:-[xy])?)-[\d\[(p]")
+in_flow = re.compile(r"(?<![\w:/\[\]!-])!?(?:relative|sticky)(?![\w:=-])")
+def positioned(attrs):
+    return bool(placed.search(attrs) or (offset.search(attrs) and not in_flow.search(attrs)))
 # 先用命中規則本身確認有候選，才建立 JSX 父子關係、回查同區塊與逐行豁免。
 if not half.search(masked) and not two.search(masked):
     sys.exit(0)
@@ -355,7 +362,7 @@ while True:
         pos = end + 1; continue
     node = {"name": name, "line": line_of(m.start()), "start": m.end(), "end": end, "parent": stack[-1] if stack else None}
     tags.append(node)
-    if half.search(attrs) and name.split(".")[-1] != "Skeleton":
+    if half.search(attrs) and name.split(".")[-1] != "Skeleton" and not positioned(attrs):
         key = id(node["parent"]) if node["parent"] else 0
         members.setdefault(key, (node["parent"], []))[1].append(node)
     if not attrs.rstrip().endswith("/"): stack.append(node)
