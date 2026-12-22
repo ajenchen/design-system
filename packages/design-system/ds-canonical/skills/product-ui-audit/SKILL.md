@@ -73,16 +73,19 @@ canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫
 
 「該用 primitive 卻整段手刻」只在本維判讀(2026-12-20 BL-760:`check_ds_anchor_preflight.sh` 原本數 className 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉):逐段對下表,寫出「對應哪個 primitive、為什麼沒用」;真的沒有 primitive 可用 → 記成 pattern 缺口,不算違規。
 
-| 視覺 pattern | 應消費 | 違規 signal |
-|------|---------|---------|
-| icon+title+desc 垂直居中 | `<Empty>` | 自己寫 flex flex-col items-center 3-layer text |
-| row prefix+content+suffix | `item-anatomy`(`patterns/element-anatomy/`) | 自己寫 flex items-center gap-2 3-slot |
-| overlay Header/Body/Footer | `overlay-surface` | 自己寫 border-b/border-t padding loose/tight |
-| 橫向按鈕列 | `action-bar` pattern | 自己 flex gap-2 按鈕組 |
-| 水平溢出 + fade mask | `horizontal-overflow` | 自己 overflow-x-auto + mask |
-| 跨 OS 一致捲軸 | `ScrollArea` | native `overflow-(auto\|scroll)` |
-| 圖像 / media 容器 | `AspectRatio` | 硬寫 `aspect-video` / `aspect-square` class |
-| Field wrapper | `Field` + `fieldWrapperStyles` | 自己 border + padding + startIcon + endAction |
+下表只列手刻長什麼樣;每一種該換成哪個 primitive,看標題指的那份清單。
+
+| 視覺 pattern | 手刻的樣子 |
+|------|---------|
+| icon+title+desc 垂直居中 | 自己寫 flex flex-col items-center 3-layer text |
+| row prefix+content+suffix | 自己寫 flex items-center gap-2 3-slot |
+| overlay Header/Body/Footer | 自己寫 border-b/border-t padding loose/tight |
+| 固定高度的標題列(chrome header) | 自己寫 flex h-12 items-center border-b |
+| 橫向按鈕列 | 自己 flex gap-2 按鈕組 |
+| 水平溢出 + fade mask | 自己 overflow-x-auto + mask |
+| 跨 OS 一致捲軸 | native `overflow-(auto\|scroll)` |
+| 圖像 / media 容器 | 硬寫 `aspect-video` / `aspect-square` class |
+| Field wrapper | 自己 border + padding + startIcon + endAction |
 
 ### Dim 3 — 元件使用正確性
 
