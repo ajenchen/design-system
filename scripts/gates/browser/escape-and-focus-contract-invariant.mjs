@@ -1147,7 +1147,7 @@ const MUTANTS = [
     what: '原生選單沒傳 placeholder 就沒有空的那一列(2026-12-22 前:沒選值卻顯示第一項)',
     file: 'components/Select/select.tsx',
     expectRed: ['S-select-touch-empty'],
-    apply: (src) => replaceOnce(src, /<option value="" disabled>\{placeholder \?\? t\('select', 'placeholder', '選擇…'\)\}<\/option>/, '{placeholder && <option value="" disabled>{placeholder}</option>}'),
+    apply: (src) => replaceOnce(src, /<option value="" disabled>\{nativePlaceholder\}<\/option>/, '{placeholder && <option value="" disabled>{placeholder}</option>}'),
   },
 ]
 
