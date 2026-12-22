@@ -416,17 +416,39 @@ test('compile-stories 棘輪:計畫指令(= PR CI 那一行)結束碼 0 ⇒ 計�
       ? `export const ${kebab}Meta = {\n  component: '${name}',\n  family: 'self-contained',\n  variants: {},\n  sizes: {},\n  states: ['default'],\n  tokens: { bg: [] },\n} as const\n`
       : `export function ${name}() { return null }\n`)
   }
+  // 根出口與視覺場景(BL-757:公開元件至少一個場景):names = 根出口的公開元件,scenarioIds = 場景清單
+  const publish = (names, scenarioIds) => {
+    mkdirSync(resolve(root, 'packages/design-system/src'), { recursive: true })
+    mkdirSync(resolve(root, 'scripts/data'), { recursive: true })
+    writeFileSync(resolve(root, 'packages/design-system/src/index.ts'), names.map((name) => `export {\n  ${name},\n} from './components/${name}/index'\n`).join(''))
+    writeFileSync(resolve(root, 'scripts/data/visual-assertions.json'), JSON.stringify({ scenarios: scenarioIds.map((id) => ({ id, file: `${id}.png` })) }))
+  }
   // 子行程 argv 寫成字面陣列(harness-source-inventory 只收看得出來的 argv);下一行斷言它就是計畫那一條,兩邊不得各寫各的
   const compileStories = resolve(ROOT, 'scripts/gates/static/compile-stories.mjs')
   const settle = (result) => ({ exitCode: result.status, signal: result.signal, error: result.error ?? null, stdout: result.stdout, stderr: result.stderr })
   const runPlanned = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check', '--migration-debt-ratchet'], { cwd: root, encoding: 'utf8' }))
+  const runOne = () => settle(spawnSync(process.execPath, ['--', compileStories, 'Alpha', '--check'], { cwd: root, encoding: 'utf8' }))
   const runWithoutRatchet = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check'], { cwd: root, encoding: 'utf8' }))
   try {
     assert.deepEqual(plan.argv, ['node', 'scripts/gates/static/compile-stories.mjs', '--all', '--check', '--migration-debt-ratchet'], '計畫指令變了:這題實跑的字面 argv 要跟著改')
     component('Alpha', true)
+    publish(['Alpha'], ['design-system-components-alpha-展示--default'])
     const clean = runPlanned()
     assert.equal(clean.exitCode, 0, `全部已遷移卻非零結束:${clean.stderr}`)
     assert.equal(validateDeterministicCommandCompletion(plan, clean), true, '結束碼 0 但計畫完成條件不成立 = 出處表那一列是錯的')
+    assert.equal(runOne().exitCode, 0, '單一元件 --check:有場景卻非零結束')
+    // 公開元件沒有場景 → 紅並指名;別的元件的範例名裡剛好有這個字不算;編輯時的 hook(--all --check)不判;兩邊讀不到內容 = 儀器失效
+    publish(['Alpha'], ['design-system-components-gamma-展示--with-alpha-column'])
+    for (const [label, result] of [['計畫那一行', runPlanned()], ['單一元件', runOne()]]) {
+      assert.notEqual(result.exitCode, 0, `${label}:公開元件沒有場景卻結束碼 0`)
+      assert.match(result.stderr, /Alpha:沒有視覺場景/, `${label}:沒有指名缺場景的元件`)
+    }
+    assert.equal(runWithoutRatchet().exitCode, 0, '編輯時的 hook 不判場景')
+    publish([], ['design-system-components-alpha-展示--default'])
+    assert.match(runPlanned().stderr, /INSTRUMENT-FAIL.*0 個公開元件/, '根出口讀出 0 個 = 儀器失效')
+    publish(['Alpha'], [])
+    assert.match(runPlanned().stderr, /INSTRUMENT-FAIL.*0 個場景/, '場景清單讀出 0 個 = 儀器失效')
+    publish(['Alpha'], ['design-system-components-alpha-展示--default'])
     component('Beta', false)
     const debt = runPlanned()
     assert.notEqual(debt.exitCode, 0, '有一支沒遷移、棘輪卻結束碼 0 —— 結束碼 0 不再蘊含 0 略過')
