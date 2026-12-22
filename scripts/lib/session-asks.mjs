@@ -9,6 +9,7 @@
  *     沒給 --session / --transcript:取這台最近有動靜的那一份。印出還沒對到待辦的是第幾則;人只補這幾則。
  *   node scripts/lib/session-asks.mjs --before-asking=<BL-###,…> <清點檔…>
  *     把題目交給使用者之前跑:題目對到的待辦,清點裡使用者已經說過話(不是純問句)→ 指名那幾則並停(exit 1)。
+ *     清點不完整也停:有一則沒對到待辦(短句與「可以」也算)、紀錄在這台而檔案少一則。別台的檔印出清點到幾點,出題前先請它重跑。
  *     那一句真的沒答到這一題,才在那一則寫 stillAsk(為什麼)。決策頁由 user-review-page.mjs --page --asks= 走同一支判定。
  *   node scripts/lib/session-asks.mjs --ledger=<總帳.md> <名稱>=<清點檔> …
  *     收尾總帳:每一則 → 待辦 → 做完 / 誰在做 / 等使用者 / 已回答 → 證據;對不上的列在最前面,也印出來(exit 1)。含原話,只放私人資料夾。
@@ -29,7 +30,7 @@
  * 「誰說的」的判定只有一份:scripts/lib/user-prompt-quotes.mjs(排除通知、別台轉來的、代理、壓縮摘要)。這裡只多讀排隊紀錄
  *(queue-operation 的 enqueue):送出的時間,以及送出後有沒有進到對話。
  */
-import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -103,8 +104,11 @@ export function carryOver(rows, old) {
 }
 
 /** 整則只是要它接著做的詞:沒有新要求,不用對待辦。謝謝那一類照 isAcknowledgementOnly。 */
-const GO_ON = new Set(['繼續', '請繼續', '好', '好的', '可以', 'ok', '收到', '了解', '嗯', '對'])
-const asksNothing = (quote) => isAcknowledgementOnly(quote) || GO_ON.has(quoteKey(quote).toLowerCase().replace(/[\p{P}\p{S}]/gu, ''))
+const GO_ON = new Set(['繼續', '請繼續', '收到', '了解', '嗯'])
+/** 同意的詞:沒有新要求,但可能正是某一題的答覆 —— 出題前要看它答的是哪一題。 */
+const ASSENT = new Set(['好', '好的', '可以', 'ok', '對', '是', '同意'])
+const bare = (quote) => quoteKey(quote).toLowerCase().replace(/[\p{P}\p{S}]/gu, '')
+const asksNothing = (quote) => isAcknowledgementOnly(quote) || GO_ON.has(bare(quote)) || ASSENT.has(bare(quote))
 /** 還沒對到的那幾則(從 1 起)。只有純確認詞不用對;「改成 8px」這種短句有內容,照樣要對。 */
 const unmapped = (asks) => asks.map((a, i) => [a, i + 1]).filter(([a]) => !a.backlog?.length && a.answered !== true && !asksNothing(a.quote)).map(([, n]) => n)
 
@@ -158,8 +162,7 @@ export function sessionAsksProblems(sessions, { manifestDir, statusOf, transcrip
     const found = askFileProblems(raw, { session: id, statusOf })
     // 紀錄也在這台:檔案要跟紀錄一樣多,漏產的那幾則不能靠檔案蓋過去
     if (files.length && Array.isArray(raw.asks)) {
-      const listed = new Set(raw.asks.map((a) => quoteKey(a?.quote)))
-      for (const a of files.flatMap((f) => asksOfTranscript(readFileSync(f, 'utf8')))) if (!listed.has(quoteKey(a.quote))) found.push(`清點檔少了使用者 ${a.sentAt} 那一則 —— 重跑清點`)
+      for (const at of missingFromFile(raw, files)) found.push(`清點檔少了使用者 ${at} 那一則 —— 重跑清點`)
     }
     problems.push(...found.map((p) => `session ${id}:${p}`))
     if (Array.isArray(raw.asks)) {
@@ -181,6 +184,24 @@ export function alreadyAnswered(ids, files) {
       ? [`${id}:使用者已經對「${name}」說過(第 ${i + 1} 則,${a.sentAt}${a.at === null ? ',還沒進到對話' : ''})—— 照那一句做,不再問;那一句真的沒答到這一題,在那一則寫 stillAsk(為什麼)`] : []))))
 }
 
+/** 紀錄就在這台的:清點檔少了哪幾則(檔案產生之後又說的、漏產的)→ 各台送出時間。紀錄不在這台 → 空(比不到,由 generatedAt 給人看)。 */
+function missingFromFile(raw, files) {
+  const listed = new Set(raw.asks.map((a) => quoteKey(a?.quote)))
+  return files.flatMap((f) => asksOfTranscript(readFileSync(f, 'utf8'))).filter((a) => !listed.has(quoteKey(a.quote))).map((a) => a.sentAt)
+}
+
+/**
+ * 可不可以把這幾題拿去問(空 = 可以)。除了「已經答過」,清點本身不完整也停:有一則沒對到待辦又沒標已回答
+ *(「可以」「改成 8px」都可能就是答覆),或紀錄在這台、檔案卻少一則(過期)。
+ */
+export function beforeAskingProblems(ids, files, { roots = transcriptRoots() } = {}) {
+  return [...alreadyAnswered(ids, files), ...files.flatMap(({ name, session, asks }) => [
+    ...asks.flatMap((a, i) => (!a.backlog?.length && a.answered !== true && (!asksNothing(a.quote) || ASSENT.has(bare(a.quote)))
+      ? [`「${name}」第 ${i + 1} 則(${a.sentAt})還不知道答的是哪一題 —— 補 backlog 或 answered: true 再出題`] : [])),
+    ...missingFromFile({ asks }, findSessionTranscripts([session.slice(0, 8)], roots)).map((at) => `「${name}」的清點檔過期:少了使用者 ${at} 那一則 —— 重跑清點再出題`),
+  ])]
+}
+
 /** 讀清點檔;讀不到或形狀不對就丟錯(沒讀到不是沒說過)。 */
 export function readAskFiles(paths) {
   return paths.map((arg) => {
@@ -188,7 +209,7 @@ export function readAskFiles(paths) {
     const raw = JSON.parse(readFileSync(path, 'utf8'))
     const shape = askFileShapeProblems(raw)
     if (shape.length) throw new Error(`${path}:${shape[0]}`)
-    return { name: label ?? raw.session.slice(0, 8), asks: raw.asks }
+    return { name: label ?? raw.session.slice(0, 8), session: raw.session, generatedAt: raw.generatedAt, asks: raw.asks }
   })
 }
 
@@ -197,7 +218,7 @@ const cell = (text) => String(text ?? '').replace(/\s+/g, ' ').replace(/\|/g, '\
 export function ledgerOf(files, statusOf) {
   const problems = []
   const wide = new Map()
-  const count = { 做完: 0, 進行中: 0, 等使用者: 0, 已回答: 0, 對不上: 0 }
+  const count = { 做完: 0, 進行中: 0, 等使用者: 0, 已回答: 0, 確認詞: 0, 對不上: 0 }
   const sections = files.map(({ name, asks }) => {
     const rows = asks.map((a, i) => {
       const at = `${name} 第 ${i + 1} 則(${a.sentAt})`
@@ -212,7 +233,7 @@ export function ledgerOf(files, statusOf) {
         : a.state === 'waiting-owner' ? '等使用者'
           : a.state === 'done' || (!a.state && ids.length && ids.length === local.length && !open.length) ? '做完'
             : a.state === 'doing' || open.length ? '進行中'
-              : needsNothing ? '已回答' : '對不上'
+              : needsNothing ? '確認詞' : '對不上'
       if (kind === '對不上') problems.push(`${at}:沒有狀態`)
       if (kind === '做完' && !a.evidence && (open.length || !local.length)) problems.push(`${at}:寫做完,沒有證據`)
       if (kind === '做完') for (const id of open) wide.set(id, (wide.get(id) ?? 0) + 1)
@@ -269,13 +290,13 @@ function selftest() {
   expect(kept.length === 1 && kept[0].unread === true && kept[0].backlog[0] === 'BL-101', '清點:舊檔多一則、這次讀不到 → 還在,標成要人確認')
   expect(carryOver([], [{ ...kept[0], unread: '翻過畫面確認' }])[0].unread === '翻過畫面確認' && !('unread' in carryOver(rows, kept)[0]), '清點:確認過的保留那一句;之後又讀得到 → 標記拿掉')
 
-  const good = { version: 1, session: 'aaaaaaaa', asks: carried.map((r) => (r.at === null ? { ...r, backlog: ['ui:BL-NEW-1'], caughtUp: '2026-01-01 07:00 重跑清點時看到' } : r)) }
+  const good = { version: 1, session: 'aaaaaaaa', generatedAt: '2026-01-01T08:00:00Z', asks: carried.map((r) => (r.at === null ? { ...r, backlog: ['ui:BL-NEW-1'], caughtUp: '2026-01-01 07:00 重跑清點時看到' } : r)) }
   const statusOf = (id) => ({ 'BL-101': 'done', 'ui:BL-NEW-1': 'open' })[id] ?? null
   const judge = (file, sessions = null) => {
     if (file) writeFileSync(join(dir, 'a.json'), JSON.stringify(file))
     return sessionAsksProblems(sessions ?? [{ session: 'aaaaaaaa', quotesUnverified: '紀錄在另一台', asks: 'a.json' }, { session: 'bbbbbbbb', quotesUnverified: '紀錄在另一台', asks: 'b.json' }], { manifestDir: dir, statusOf, roots: [join(dir, 'roots')] })
   }
-  writeFileSync(join(dir, 'b.json'), JSON.stringify({ version: 1, session: 'bbbbbbbb-0000', asks: [] }))
+  writeFileSync(join(dir, 'b.json'), JSON.stringify({ version: 1, session: 'bbbbbbbb-0000', generatedAt: '2026-01-01T08:00:00Z', asks: [] }))
   const alter = (n, change) => ({ ...good, asks: good.asks.map((a, i) => (i === n ? change({ ...a }) : a)) })
   const without = (key) => (a) => { delete a[key]; return a }
   const ok = judge(good)
@@ -309,14 +330,22 @@ function selftest() {
   expect(hits.length === 1 && hits[0].includes('甲') && hits[0].includes('第 1 則') && !hits[0].includes(SAID), '出題前:已有答覆(還沒進到對話的也算)→ 指名那一則,不印原話')
   expect([alreadyAnswered(['BL-102'], said({})), alreadyAnswered(['BL-101'], said({ quote: ASKED })), alreadyAnswered(['BL-101'], said({ stillAsk: '那一句說的是別的情境' }))].every((r) => r.length === 0), '出題前:別題的話、只反問過、寫了 stillAsk → 放行')
   expect(alreadyAnswered(['BL-101'], said({ quote: '都照你建議，這樣對嗎？' })).length === 1, '出題前:前半答了、後半反問 → 照算有答覆')
+  const ready = (row, session = '12345678') => beforeAskingProblems(['BL-102'], said(row).map((f) => ({ ...f, session })), { roots: [join(dir, 'roots')] })
+  expect(ready({}).length === 0 && ['按鈕改成藍色', '可以'].every((quote) => { const p = ready({ quote, backlog: undefined }); return p.length === 1 && p[0].includes('第 1 則') && !p[0].includes(quote) }) && ready({ quote: '謝謝', backlog: undefined }).length === 0, '出題前:有一則沒對到待辦(含短句與「可以」)→ 停並指名;都對到、只有道謝 → 放行')
+  mkdirSync(join(dir, 'roots', 'p'), { recursive: true }); writeFileSync(join(dir, 'roots', 'p', '12345678-0000.jsonl'), user('2026-01-01T09:00:00Z', LOST))
+  const late = ready({})
+  writeFileSync(join(dir, 'roots', 'p', '12345678-0000.jsonl'), user('2026-01-01T02:00:00Z', SAID))
+  expect(late.length === 1 && late[0].includes('過期') && late[0].includes('09:00') && ready({}).length === 0, '出題前:紀錄在這台、檔案少一則 → 停;一樣多 → 放行')
   // 總帳
   const book = ledgerOf([{ name: '甲', asks: [
     { sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: SAID, backlog: ['BL-101'] }, { sentAt: '2026-01-01T03:00:00Z', at: 'x', quote: LOST, backlog: ['ui:BL-NEW-1'] },
     { sentAt: '2026-01-01T04:00:00Z', at: 'x', quote: ASKED, answered: true }, { sentAt: '2026-01-01T05:00:00Z', at: 'x', quote: LOST, backlog: ['UP-7'], state: 'waiting-owner' },
   ] }], statusOf)
-  expect(book.problems.length === 0 && book.md.includes('做完 1、進行中 1、等使用者 1、已回答 1、對不上 0') && book.md.includes('進行中:甲'), `總帳:每一則有待辦與狀態 → 沒有對不上的(實得 ${book.problems.join(';') || '0 項'})`)
+  expect(book.problems.length === 0 && book.md.includes('做完 1、進行中 1、等使用者 1、已回答 1、確認詞 0、對不上 0') && book.md.includes('進行中:甲'), `總帳:每一則有待辦與狀態 → 沒有對不上的(實得 ${book.problems.join(';') || '0 項'})`)
   const gaps = ledgerOf([{ name: '乙', asks: [{ sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: SAID }, { sentAt: '2026-01-01T03:00:00Z', at: 'x', quote: LOST, backlog: ['UP-7'], state: 'done' }] }], statusOf).problems
   expect(['沒對到待辦', '沒有狀態', '沒有證據'].every((w) => gaps.some((p) => p.includes(w))) && gaps.length === 3, `總帳:沒對到、沒狀態、沒證據各列一筆(實得 ${gaps.length})`)
+  const short = ledgerOf([{ name: '丙', asks: [{ sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: '按鈕改成藍色' }, { sentAt: '2026-01-01T03:00:00Z', at: 'x', quote: '可以' }] }], statusOf)
+  expect(short.problems.some((p) => p.includes('沒對到待辦')) && short.md.includes('已回答 0、確認詞 1、對不上 1'), '總帳:短句沒對到 → 對不上;「可以」另列確認詞,不寫已回答')
   console.log(bad ? `\n✗ session-asks selftest:${bad} 項不符` : '\n✅ session-asks selftest PASS')
   return bad ? 1 : 0
 }
@@ -331,7 +360,10 @@ if (isDirectRun(import.meta.url)) {
     let problems
     try {
       const files = readAskFiles(rest)
-      if (value('before-asking')) problems = alreadyAnswered(value('before-asking').split(','), files)
+      if (value('before-asking')) {
+        for (const f of files) console.log(`· 「${f.name}」清點到 ${f.generatedAt}`)
+        problems = beforeAskingProblems(value('before-asking').split(','), files)
+      }
       else {
         const items = new Map(JSON.parse(readFileSync(join(ROOT, 'governance/backlog/items.json'), 'utf8')).items.map((i) => [i.id, i.status]))
         const book = ledgerOf(files, (id) => items.get(id) ?? null)
@@ -351,7 +383,7 @@ if (isDirectRun(import.meta.url)) {
   if (!file || !existsSync(file)) { console.error('✗ 找不到對話紀錄 —— 沒清點過不是沒說過'); process.exit(1) }
   const old = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null
   const asks = carryOver(asksOfTranscript(readFileSync(file, 'utf8')), old)
-  writeFileSync(out, `${JSON.stringify({ version: 1, session: basename(file, '.jsonl'), asks }, null, 2)}\n`)
+  writeFileSync(out, `${JSON.stringify({ version: 1, session: basename(file, '.jsonl'), generatedAt: new Date().toISOString(), asks }, null, 2)}\n`)
   const todo = unmapped(asks)
   const lost = asks.map((a, i) => (a.at === null && !a.caughtUp ? i + 1 : 0)).filter(Boolean)
   console.log(`使用者 ${asks.length} 則 → ${out}(含原話,只放私人交接資料夾)`)

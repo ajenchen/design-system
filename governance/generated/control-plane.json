@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:b1f8bb4da557a5d81b9c76eb99522f50863a71b0ad4613f50d1a4f7244dbf202",
+      "hash": "sha256:45c5270fb4df1c9c27b9d079b48d6270d77756a5c18ff19ad08508093533f875",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 158,
-      "hash": "sha256:81e42f0cc53090460e265a9934a20fd2cb15549eddaa0c75d5014539a966b601",
+      "hash": "sha256:a10260bab809d211ff8cb89054d09b5ab7e98fb78bc39ed744e8e9564a43b503",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1017,
-      "hash": "sha256:33eb5abdb41e953f060202c21aff0b9311b5c99847ef41d0a63468710a2351e0",
+      "hash": "sha256:e43a1a0d61285e6b24a0d20d021d3d9ae6c8cabcf2a897248ad06b9f06020708",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3421,10 +3421,10 @@
           "targetDigest": "sha256:f0e2e6da57312c277cf42ef03e6461c8804d95b2435ef037dd01142968d76a58"
         },
         {
-          "expectedTargetDigest": "sha256:3764ea188b5890959df7fab34b92b030e5f8a9a74fdf297af021c777bbbf475a",
+          "expectedTargetDigest": "sha256:143b53917e1f953fca10c71ecb1232f7e0b814453c6073525e5bc2ebc9e5b790",
           "name": "propose-options",
-          "sourceDigest": "sha256:e31c05caeac192fa782c2c83c6bde5be0321c27083d4708fe9c5793a1ea782e8",
-          "targetDigest": "sha256:3764ea188b5890959df7fab34b92b030e5f8a9a74fdf297af021c777bbbf475a"
+          "sourceDigest": "sha256:19e0f0a44d0667690d9d04a82025b2f7fc9c685d21512911e55a0a942b1657d6",
+          "targetDigest": "sha256:143b53917e1f953fca10c71ecb1232f7e0b814453c6073525e5bc2ebc9e5b790"
         },
         {
           "expectedTargetDigest": "sha256:f17e8b0d8c0d165e8a70170a13a73ae8b644b5a794e31d421c6c6b9168eb25a0",
@@ -3660,10 +3660,10 @@
           "targetDigest": "sha256:071d214209561c3532307ff0e201e373017e109ce5da15997c987f1c46faf889"
         },
         {
-          "expectedTargetDigest": "sha256:216f22777dce8f7cbc1bea8bbfcf238f6b71e2649bb7477d67342732d6f90ba6",
+          "expectedTargetDigest": "sha256:08a3f72bc63c84426721ed8510e5e18d3e6de4e0a9483d3949c251c2a03789cb",
           "name": "propose-options",
-          "sourceDigest": "sha256:e31c05caeac192fa782c2c83c6bde5be0321c27083d4708fe9c5793a1ea782e8",
-          "targetDigest": "sha256:216f22777dce8f7cbc1bea8bbfcf238f6b71e2649bb7477d67342732d6f90ba6"
+          "sourceDigest": "sha256:19e0f0a44d0667690d9d04a82025b2f7fc9c685d21512911e55a0a942b1657d6",
+          "targetDigest": "sha256:08a3f72bc63c84426721ed8510e5e18d3e6de4e0a9483d3949c251c2a03789cb"
         },
         {
           "expectedTargetDigest": "sha256:2b30e3cad104dd51d8333f4353c1c23940ff682bb8ab6ad38e4e44f611a3b1b1",
