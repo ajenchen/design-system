@@ -308,7 +308,7 @@ type ArrowProps = Omit<React.ComponentPropsWithoutRef<typeof Button>, 'iconOnly'
 
 // 放在內容外側:不蓋內容 → 一直看得到,到端點顯示停用、不消失(user 2026-12-22「我認為輪播元件可以照你建議」)
 const arrowOutsideWrapperClass = 'absolute z-10'
-// 深色模式的 --surface 是半透明白,疊在淺色照片上看不見 → 箭頭自己鋪不透明底(淺色同色,長相不變)
+// 深色模式的 --surface 是半透明白,疊在淺色照片上看不見 → 箭頭自己鋪不透明底(淺色同色,長相不變);指示點的底同一個 token
 const arrowButtonClass = 'rounded-full bg-surface-raised'
 const arrowWrapperClass = cn(
   'absolute z-10',
@@ -433,7 +433,8 @@ const CarouselDots = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        'absolute z-10 flex items-center gap-1.5',
+        // 自己帶一塊不透明的底,跟箭頭同一個底色;內距 6 = 點 = 點距,頭尾那顆點跟圓角同圓心(carousel.spec.md「視覺規格(photo overlay convention)」)
+        'absolute z-10 flex items-center gap-1.5 rounded-full bg-surface-raised p-1.5',
         // 垂直:底部中央是「下一張」箭頭的位置(CarouselNext bottom-3),疊著會互相遮住、按不到 → 改到右側中央、直排(carousel.spec.md「Orientation」)
         orientation === 'horizontal' ? 'bottom-3 left-1/2 -translate-x-1/2' : 'right-3 top-1/2 -translate-y-1/2 flex-col',
         className,
@@ -473,7 +474,7 @@ const CarouselDots = React.forwardRef<
             // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
             'relative before:absolute before:content-[""]',
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
-            // 只有一種顏色;照片上的白由根容器的主題給,不另外指定白色
+            // 只有一種顏色,是白是深由根容器的主題給
             'bg-foreground/60 hover:bg-foreground/80',
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。

@@ -135,15 +135,15 @@ export const ArrowHoverOnly: Story = {
       </TutorialRule>
       <TutorialRule
         title="整個輪播固定一個主題"
-        note="照片輪播預設固定深色主題，頁面切換深淺色時也不變。整組都是亮底照片時，改成固定淺色主題。同一組照片的明暗要一致，底部中央和左右兩側留給單純的畫面，不放重要內容。"
+        note="照片輪播預設固定深色主題，頁面切換深淺色時也不變。整組都是亮底照片時，改成固定淺色主題。同一組照片的明暗要一致，底部中央和左右兩側會被指示點和箭頭蓋住，不放重要內容。"
       >
         <ExampleGroup>
           <SeasideSample label="海景民宿，淺色主題" theme="light" />
-          <ExampleCaption>照片偏亮，固定淺色主題，指示點清楚。</ExampleCaption>
+          <ExampleCaption>照片偏亮，固定淺色主題，箭頭和指示點融入畫面。</ExampleCaption>
         </ExampleGroup>
         <ExampleGroup>
           <SeasideSample label="海景民宿，沿用預設" />
-          <ExampleCaption warn>同一組照片沿用預設的深色主題，白色指示點和背景混在一起。</ExampleCaption>
+          <ExampleCaption warn>同一組照片沿用預設的深色主題，箭頭和指示點比照片還搶眼。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
       <TutorialRule title="以寬度標示目前位置" note="即使照片底色使色差不明顯，仍然能從指示點的形狀辨認目前是哪張。">
