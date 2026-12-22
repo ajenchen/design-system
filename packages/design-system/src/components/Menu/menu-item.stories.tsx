@@ -1,6 +1,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+import { expect } from 'storybook/test'
 import { Mail, Bell, Settings, FileText, Bug, Rocket, ChevronDown } from 'lucide-react'
 import { MenuItem, MenuGroup } from './menu-item'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
@@ -180,4 +181,29 @@ function MemberSelection() {
 export const FullExample: Story = {
   name: '多選成員',
   render: () => <MemberSelection />,
+}
+
+// 停用的列:列尾、行尾、自訂前綴只變淡一次(整盒降透明),字色跟啟用時一樣(menu-item.spec.md disabled 那一段)
+export const DisabledRowDimsOnce: Story = {
+  name: '停用時只變淡一次(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <MenuContainer><MenuGroup>
+      {[false, true].map((disabled) => (
+        <MenuItem key={String(disabled)} disabled={disabled} startIcon={FileText} description="第三季"
+          tag={<span data-dim="tag">草稿</span>} endContent={<span data-dim="end">3 份</span>}>
+          採購合約
+        </MenuItem>
+      ))}
+    </MenuGroup></MenuContainer>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const slot of ['tag', 'end']) {
+      const [enabled, disabled] = Array.from(canvasElement.querySelectorAll<HTMLElement>(`[data-dim="${slot}"]`))
+      await expect(getComputedStyle(disabled).color, `${slot} 停用時字色不換`).toBe(getComputedStyle(enabled).color)
+      let faded = 0
+      for (let el: HTMLElement | null = disabled; el && el !== canvasElement; el = el.parentElement) if (Number(getComputedStyle(el).opacity) < 1) faded += 1
+      await expect(faded, `${slot} 只有一層降透明`).toBe(1)
+    }
+  },
 }
