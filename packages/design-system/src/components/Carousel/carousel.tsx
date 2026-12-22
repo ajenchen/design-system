@@ -485,7 +485,7 @@ const CarouselDots = React.forwardRef<
             'relative before:absolute before:content-[""]',
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
             // 只有一種顏色,是白是深由主題給
-            'bg-foreground/60 hover:bg-foreground/80', // @token-registry-ok: 指示點三種狀態同一組濃度(60 / 80 / 100),carousel.spec.md「視覺規格」;user 2026-12-22「我認為輪播元件可以照你建議」(複查 2026-12-22)
+            'bg-foreground/60 hover:bg-foreground/80', // @token-registry-ok: 指示點三種狀態同一組濃度(60 / 80 / 100),點墊在自己那塊不透明的底上,不是滑過換底色,carousel.spec.md「視覺規格(photo overlay convention)」;user 2026-12-22「我認為輪播元件可以照你建議」(複查 2026-12-22)
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
             i === selectedIndex && 'bg-foreground hover:bg-foreground',

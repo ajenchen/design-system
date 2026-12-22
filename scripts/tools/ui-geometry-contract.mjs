@@ -132,6 +132,8 @@ export const SOURCES = [
     // 標題 = B 家族頁首(ChromeHeader、AppShell 的頁首欄 / 全域頁首欄)裡的標題元素;浮層的 A 家族標題列照 overlay-surface.spec.md,不在這一列
     titleSelect: ':is([data-slot="chrome-header"], [data-app-shell-header]) :is(h1, h2, h3, h4, h5, h6, [role="heading"])',
     actionSelect: 'button, [role="button"], a[href]',
+    // 只開對話框的搜尋框是按鈕(同一列「例外」那一句):值永遠空才算,打得進字的照量;日期 / 下拉的觸發器是 role=combobox 或 div,不在內
+    openerSelect: 'input[aria-haspopup="dialog"]:not([role="combobox"])',
     markers: [
       { file: 'packages/design-system/src/components/Input/input.tsx', text: 'data-field-mode=' },
       { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx', text: 'data-slot="surface-header"' },
@@ -235,7 +237,7 @@ export function buildUiGeometryContract() {
       const surface = { spec: citeOf(src.surface), quote: src.surface.quote, units }
       const token = oneToken(src.quote, where)
       requireTokenDefined(token, where)
-      return { ...base, token, surface, fieldSelect: src.fieldSelect, fieldRootSelect: src.fieldRootSelect, ...(src.titleSelect ? { titleSelect: src.titleSelect } : {}), actionSelect: src.actionSelect }
+      return { ...base, token, surface, fieldSelect: src.fieldSelect, fieldRootSelect: src.fieldRootSelect, ...(src.titleSelect ? { titleSelect: src.titleSelect } : {}), actionSelect: src.actionSelect, ...(src.openerSelect ? { openerSelect: src.openerSelect } : {}) }
     }
     throw new ContractSourceError(`${where}:kind ${src.kind} 不認得`)
   })
