@@ -2,6 +2,8 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「判定唯一住所 `lib/sort-cycle.ts` `nextSorting`(表頭點擊、Enter / Space、Shift 版、⌄ 選單三項全部呼叫這一支)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**逐欄關掉的能力,選單就不列那一項**」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Filterable column 判定 「| Accessor + `meta.filterable: false`(或 `enableColumnFilter: false`)| ❌ opt-out,⌄ 選單的「依此欄篩選」一起收起 |」
  * @gate-contract
  *   保證: DataTable 表頭排序的判定(components/DataTable/lib/sort-cycle.ts `nextSorting`)對每一種狀態轉移都回
  *        data-table.spec.md「Multi-sort header」列寫的那個結果(user 2026-11-11 R16 定案):
