@@ -223,7 +223,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 
 ## 狀態
 
-### Checkbox
+### Checkbox 各狀態的顏色
 
 | 狀態 | 邊框 | 底色 | 指示器 |
 |------|------|------|--------|
@@ -238,7 +238,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 | disabled checked | transparent | bg-disabled | fg-disabled check |
 | disabled indeterminate | transparent | bg-disabled | fg-disabled minus |
 
-(token 名對齊 `checkbox.tsx` cva 真值;表內一律 semantic token,不寫視覺色名。**readonly × hover 列**:`pointer-events-none` 只擋指標直接在框上,指標停在 SelectionItem 的 `<label for>` 時 HTML 讓控件一起進入 `:hover`,所以每個勾選狀態都另以 `data-[readonly=true]:enabled:data-[state=…]:hover:` 釘回自己的靜止值 —— 與 `switch.tsx` 的 disabled hover 守衛同理;`enabled:` 讓 readonly + disabled 同時成立時交給 disabled 列。Radio 同一套。)
+(token 名對齊 `checkbox-box.tsx` cva 真值;表內一律 semantic token,不寫視覺色名。**readonly × hover 列**:`pointer-events-none` 只擋指標直接在框上,指標停在 SelectionItem 的 `<label for>` 時 HTML 讓控件一起進入 `:hover`,所以每個勾選狀態都另以 `data-[readonly=true]:enabled:data-[state=…]:hover:` 釘回自己的靜止值 —— 與 `switch.tsx` 的 disabled hover 守衛同理;`enabled:` 讓 readonly + disabled 同時成立時交給 disabled 列。Radio 同一套。)
 
 ### 類別色
 

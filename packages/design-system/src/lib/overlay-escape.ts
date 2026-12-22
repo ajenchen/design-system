@@ -45,7 +45,9 @@
  */
 
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { hasOpenChildLayer } from '@/design-system/lib/overlay-nesting'
 
 /** 控件在 render 時宣告「這一下 `Esc` 我會用掉」的屬性名(只有真的有東西可撤銷時才掛)。 */
 export const ESCAPE_LAYER_ATTR = 'data-escape-layer'
@@ -75,6 +77,9 @@ const claimedExclusively = new WeakSet<Event>()
 const claimedByControl = new WeakSet<Event>()
 /** 守門重新派的那一下:不再留,直接照 consumer / Radix 原樣(否則同一個宣告會把它再留一次)。 */
 const unclaimedRedispatch = new WeakSet<Event>()
+
+/** 已經轉給上面那一層的 `Esc`:再回到同一層就照常處理,不再轉(只轉一次)。 */
+const handedUp = new WeakSet<Event>()
 
 /** 控件自己已經用掉這一下(非經守門;例:AgentPanel 分區判定留住的那一下)。 */
 export function markEscapeHandled(event: KeyEventLike): void {
@@ -145,13 +150,33 @@ function redispatchIfUnclaimed(native: KeyboardEvent, content: Element): void {
 }
 
 /**
+ * 這一層收到 `Esc`、但從它開出來的另一層還開著 → 這一下屬於上面那一層(BL-300)。
+ * 什麼時候會發生:`@radix-ui/react-dismissable-layer` 1.2 起,每一層在自己重繪時才判斷「我是不是最上層」、只有最上層在 document 掛監聽
+ * (dist/index.mjs `isHighestLayer`);新的一層剛掛上、下面幾層還沒重繪的那一小段(打開後馬上按 Esc、主執行緒忙時連按)收到的仍是下面那一層。
+ * 做法:請 Radix 每一層現在就重判(它自己的 `dismissableLayer.update` 事件,包在 flushSync 裡同步畫完),再把同一個 `Esc` 重新派一次 ——
+ * 這次由真正的最上層接手,照它自己的規則處理。DropdownMenu 自己知道整棵選單的每一層,直接轉交(`dropdown-menu-keyboard.ts` `routeEscapeToTopLayer`)。
+ */
+function handUpToChildLayer(event: KeyboardEvent, content: Element): void {
+  event.preventDefault()
+  const doc = content.ownerDocument
+  const target = event.target instanceof Node && event.target.isConnected ? event.target : doc.body
+  flushSync(() => { doc.dispatchEvent(new CustomEvent('dismissableLayer.update')) })
+  setTimeout(() => {
+    const again = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true })
+    handedUp.add(again)
+    ;(target.isConnected ? target : doc.body).dispatchEvent(again)
+  }, 0)
+}
+
+/**
  * 掛在 Radix 浮層的 `onEscapeKeyDown`(PopoverContent / DialogContent / SheetContent / FileViewer 的 Dialog Content)。
  * 順序:
  *   1. 輸入法組字中 → `preventDefault`、不轉呼叫(那一下是在取消選字,不是要關這一層);
  *   2. 焦點所在控件宣告了自己還有一層、而且那個控件**在這一層裡面**(`getContent()`)→ `preventDefault` + 記「已交給控件」、不轉呼叫 consumer(這一下不是關閉);
  *      派送完沒有控件認領 → 重新派一次、照常關(`redispatchIfUnclaimed`);
  *      控件在這一層外面(可打字的 DatePicker 欄位 + 它自己的日曆浮層:焦點在欄位、浮層是最內層)→ 不留,照舊關浮層;
- *   3. 其餘(含重新派的那一下)照舊轉呼叫 consumer 的 `onEscapeKeyDown`。
+ *   3. 從這一層開出來的另一層還開著 → 這一下交給它(`handUpToChildLayer`);
+ *   4. 其餘(含重新派的那一下)照舊轉呼叫 consumer 的 `onEscapeKeyDown`。
  * `getContent` 回 null(內容還沒掛上)→ 當成沒有控件在裡面。
  */
 export function withOverlayEscape<E extends KeyboardEvent>(
@@ -172,6 +197,10 @@ export function withOverlayEscape<E extends KeyboardEvent>(
     if (layer && content && content.contains(layer)) {
       markEscapeHandled(event)
       redispatchIfUnclaimed(event, content)
+      return
+    }
+    if (content && !handedUp.has(event) && hasOpenChildLayer(content)) {
+      handUpToChildLayer(event, content)
       return
     }
     handler?.(event)

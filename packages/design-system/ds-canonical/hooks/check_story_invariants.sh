@@ -212,6 +212,8 @@ if [ "$EVENT" != "PostToolUse" ]; then
   esac
 fi
 
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
+
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
@@ -931,7 +933,7 @@ rule_story_baseline_reference() {
     local HAS_BASELINE=0
     if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
       local DISK_HEAD
-      DISK_HEAD=$(head -10 "$FILE_PATH" 2>/dev/null || true)
+      DISK_HEAD=$(governance_real_markers "$(head -10 "$FILE_PATH" 2>/dev/null || true)")
       if grep -qE '@story-baseline(-allow)?:' <<< "$DISK_HEAD"; then
         HAS_BASELINE=1
       fi
@@ -1155,7 +1157,7 @@ rule_handcraft_overlay_header() {
   if grep -qE '@story-baseline-allow:' <<< "$CONTENT_HEAD"; then return 0; fi
   if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
     local DISK_HEAD
-    DISK_HEAD=$(head -10 "$FILE_PATH" 2>/dev/null || true)
+    DISK_HEAD=$(governance_real_markers "$(head -10 "$FILE_PATH" 2>/dev/null || true)")
     if grep -qE '@story-baseline-allow:' <<< "$DISK_HEAD"; then return 0; fi
   fi
   # 頁面內不可關閉的有框區塊,標頭由消費者自組(header-canonical.spec.md「何時不用」;user 2026-11-26 E6),

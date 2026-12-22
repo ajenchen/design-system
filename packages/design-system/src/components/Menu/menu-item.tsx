@@ -8,9 +8,9 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 // 「這個位置有沒有東西要畫」:null / undefined / false 都算沒有(全 DS 一份,lib/slot-content.ts;BL-370 規格核對必修 2 在本檔先立、BL-766 收成共用)
 import { hasSlotContent } from '@/design-system/lib/slot-content'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
-import { Switch } from '@/design-system/components/Switch/switch'
+import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -43,12 +43,6 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemCont
  */
 
 const CHECKBOX_SIZE: Record<string, 'sm' | 'md' | 'lg'> = { sm: 'sm', md: 'md', lg: 'lg' }
-
-// inert 傳法依 React 主版本(peer range >=18):React 18 視 inert 為 unknown attr——boolean true
-// 會被丟棄(non-boolean attribute warning,attr 不落 DOM),必須傳空字串;React 19 起 inert 是
-// 內建 boolean prop——空字串反觸發 runtime warning 且視為 false(a11y 靜默失效)。runtime 判定
-// 一次,兩版皆真正落 inert attr(WM patch-package 吸收 2026-07-30;WM React 19 實證空字串失效)。
-const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: '' }) as object
 
 // 列的水平內距運算式 —— 與下方 cva 的 `px-[var(--item-px,var(--field-px))]` 是同一個(Tailwind 的 class 必須是字面值,
 // 所以這裡另寫一次;兩處改一處要同改)。右端後綴讀它(rowEndSuffixStyle),與內容的最小距離 = 本列右內距。
@@ -365,20 +359,10 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 的底色蓋成透明;cmdk 的選項游標原本就由這裡給,`[[cmdk-item]_&]` 保留),後者點了沒反應就不該變色、不該出手指。
     const interactive = !isPresentation || !!props.onClick
 
-    // 開關外觀的狀態指示(2026-11-27 H41):純視覺,理由同下方 prefix 的 checkbox —— checked 由外層 row 單一 owner
-    // 宣告(Radix menuitemcheckbox),Radix Switch 渲染的是可聚焦的 <button role="switch">,巢狀在互動 row 內 = axe nested-interactive;
-    // aria-hidden 移出無障礙樹 + inert 移出焦點順序(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節)。
-    // 停用不傳給 Switch:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
-    const switchNode = (
-      <Switch
-        size={sizeKey}
-        checked={checked === true}
-        tabIndex={-1}
-        aria-hidden
-        {...INERT_SPREAD}
-        className="pointer-events-none"
-      />
-    )
+    // 開關外觀的狀態指示(2026-11-27 H41):純視覺 —— checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox),
+    // 這一格 aria-hidden + inert(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節;長相與真的開關同一份 `Switch/switch-track.tsx`)。
+    // 停用不傳:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
+    const switchNode = <SwitchIndicatorTrack size={sizeKey} checked={checked === true} />
 
     return (
       <div
@@ -415,25 +399,10 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // data-prefix-align:同一列的列尾(下方後綴容器、或直接當列尾的 `<ItemSuffix hoverReveal>`)跟前綴對同一條線
           <div data-prefix-align={isBlockAlign ? 'block' : undefined} className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
             {checkbox && (
-              // 2026-07-14 a11y(axe nested-interactive):此 checkbox 是純視覺 indicator —— checked
-              // ARIA state 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
-              // select-all row role="checkbox",見上方「ARIA 單一 owner gate」)。Radix Checkbox 渲
-              // focusable <button role="checkbox">,巢狀在互動 row 內 = axe nested-interactive
-              // violation;tabIndex=-1 不夠(axe-core no-focusable-content 對 tabindex<0 仍回
-              // violation,僅 messageKey 換 notHidden)。aria-hidden 移出 AT tree(消 SR 內外雙重
-              // checkbox 宣告)+ inert 移除 focusability(axe focusDisabled 認 inert → clean pass)。
-              // inert:React 18/19 傳法不同(18 要空字串、19 要 boolean)→ 消費 module scope
-              // INERT_SPREAD 的 runtime 版本判定,見該處註解。
-              <Checkbox
-                size={CHECKBOX_SIZE[sizeKey]}
-                checked={checked === true ? true : checked === 'indeterminate' ? 'indeterminate' : false}
-                color={checkboxColor}
-                disabled={disabled}
-                tabIndex={-1}
-                aria-hidden
-                {...INERT_SPREAD}
-                className="pointer-events-none"
-              />
+              // 純視覺的狀態指示:checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
+              // select-all row role="checkbox",見上方「ARIA 單一 owner gate」)。aria-hidden 移出無障礙樹、inert 移出焦點順序
+              //(可聚焦的勾選框巢在互動列裡 = axe nested-interactive,tabIndex=-1 不夠);長相與真的勾選框同一份 `Checkbox/checkbox-box.tsx`。
+              <CheckboxIndicatorBox size={CHECKBOX_SIZE[sizeKey]} checked={checked ?? false} color={checkboxColor} disabled={disabled} />
             )}
             {StartIcon && (
               <StartIcon

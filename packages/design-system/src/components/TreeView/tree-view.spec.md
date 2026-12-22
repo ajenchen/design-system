@@ -429,10 +429,11 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 
 ## Drag and Drop
 
-`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor distance: 5` 區分 click / drag。
+`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。
 
 **互動模型**:
 - **X+Y 雙軸偵測**:Y 軸定位置(上 25% = before / 中 50% = inside / 下 25% = after);X 軸定 nesting 深度(滑鼠 X 相對 tree 左邊界 / `indentStep` = level)
+- **落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見。位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)
 - **Drop position 三種**:`before` / `after`(同層上下)、`inside`(成為子 node)
 - **X 軸邏輯**:指標 ≤ folder 深度 → `after`;> folder 深度 → `inside`;leaf `after` 若指標較淺自動升到 parent 的 `after`
 - **Auto-expand**:拖曳停留收合 folder 500ms → 自動展開(拖到深層不必先放手去展開);離開或結束取消計時

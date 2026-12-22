@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 import * as React from "react"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import type { LucideIcon } from "lucide-react"
 import { cva } from "class-variance-authority"
 import { cn, lineClampClass } from "@/lib/utils"
@@ -463,6 +464,7 @@ export const ItemLabel = React.forwardRef<
     measure: measureSingleLineClipped,
     deps: [children],
   })
+  const labelRef = useComposedRefs<HTMLSpanElement>(truncationRef, forwardedRef)
   return (
     // 永遠 wrap + `open` 控制(truncated-text.spec.md canonical:條件 wrap 會 remount span、
     // ref 對不上真 DOM)。hover-only:trigger = 不可聚焦 span,不加 tabIndex —— menu row 的
@@ -472,11 +474,7 @@ export const ItemLabel = React.forwardRef<
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
         <span
-          ref={(el) => {
-            truncationRef.current = el
-            if (typeof forwardedRef === "function") forwardedRef(el)
-            else if (forwardedRef) forwardedRef.current = el
-          }}
+          ref={labelRef}
           data-sidebar="menu-label"
           className={cn("min-w-0 flex-1 truncate", className)}
           {...props}
@@ -1423,11 +1421,7 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
   ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, forwardedRef) => {
     const localRef = React.useRef<HTMLSpanElement | null>(null)
-    const setRef = React.useCallback((el: HTMLSpanElement | null) => {
-      localRef.current = el
-      if (typeof forwardedRef === "function") forwardedRef(el)
-      else if (forwardedRef) forwardedRef.current = el
-    }, [forwardedRef])
+    const setRef = useComposedRefs<HTMLSpanElement>(localRef, forwardedRef)
     // 列尾裡有 > 24px 的東西 → 有說明時對兩行字中間(useRowEndTall 上方說明);格內浮在字上的鈕不是列尾、不量
     const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
     // 成組切換:滑過才出現的列尾(格內浮在字上的鈕除外)出現時標 data-row-end-shown(上方 observeRowEndShown)

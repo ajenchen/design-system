@@ -750,7 +750,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
-          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: accessibleName, labelledBy: ariaLabelledByProp ?? fieldCtx?.labelId })}
+          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: accessibleName, labelledBy: ariaLabelledByProp ?? fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           style={fieldWidthStyle(width, props.style)}
         >
@@ -1474,7 +1474,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
-          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId })}
+          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
           {...props}
           style={fieldWidthStyle(width, props.style)}
         >

@@ -87,6 +87,7 @@ _integrity_fail() {
   exit 70
 }
 
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || _integrity_fail 'shared hook library unavailable'
 INPUT=$(cat) || _integrity_fail 'input read failed'
 TOOL=$(jq -r '.tool_name // ""' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'tool extraction failed'
 EVENT=$(jq -r '.hook_event_name // ""' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'event extraction failed'
@@ -110,6 +111,7 @@ NEW_CONTENT=$(jq -r '
   elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
   else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end
 ' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'written-text extraction failed'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 # 2026-11-17 /knowledge-prune 收窄(D6-3):引號裡的字串(文件表格寫 'new Date()' 當說明,例
 # date-grid.anatomy.stories.tsx)不是呼叫,先從該行拿掉再判;同一行另有裸用法照樣擋。

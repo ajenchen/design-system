@@ -26,6 +26,7 @@ import { Slot } from '@radix-ui/react-slot'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { MenuOpenerOverrideContext } from '@/design-system/components/DropdownMenu/dropdown-menu-keyboard'
 import { OVERLAY_POINTER_OFFSET, OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overlay-focus-return'
 import { useRegisterOverlayNode } from '@/design-system/lib/overlay-density'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
@@ -361,12 +362,10 @@ const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenu
     const ctx = useContextMenu('ContextMenuContent')
     const contentRef = React.useRef<HTMLDivElement | null>(null)
     const { contentNodeRef } = ctx
-    const setRef = React.useCallback((node: HTMLDivElement | null) => {
+    const setRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
       contentNodeRef.current = node
-      if (typeof forwardedRef === 'function') forwardedRef(node)
-      else if (forwardedRef) forwardedRef.current = node
-    }, [forwardedRef, contentNodeRef])
+    }, [contentNodeRef]), forwardedRef)
 
     // 在選單外面捲動(滾輪 / 手指拖)= 收起(Fluent 右鍵選單同一條:「only close on scroll for context」,
     // https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L375-L376;

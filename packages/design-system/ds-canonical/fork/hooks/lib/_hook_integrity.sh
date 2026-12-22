@@ -113,6 +113,27 @@ governance_hook_load_input() {
   if [[ "$HOOK_EVENT" == *$'\n' ]]; then HOOK_EVENT=$(printf '%s' "$HOOK_EVENT"); fi
   if [[ "$HOOK_TRANSCRIPT" == *$'\n' ]]; then HOOK_TRANSCRIPT=$(printf '%s' "$HOOK_TRANSCRIPT"); fi
   if [[ "$HOOK_CONTENT" == *$'\n' ]]; then HOOK_CONTENT=$(printf '%s' "$HOOK_CONTENT"); fi
+  if [[ "$HOOK_CONTENT" =~ @[a-z][a-z0-9-]*-(ok|allow|skip) ]]; then HOOK_CONTENT=$(governance_real_markers "$HOOK_CONTENT"); fi
+}
+
+# ── 豁免標記只認註解記號後面緊接的那一個(BL-289;與 BL-202 @ds-workaround 同一個判法)──────────────
+# 放行(「有標記就跳過」)與計數(每檔額度、整個 app 額度、scripts/governance-check.mjs 的豁免清單)讀同一條正規式,兩邊不會不同步:
+#   算標記:// /* {/* <!-- # 後面緊接的 @x-ok: / @x-allow: / @x-skip:、區塊註解續行(行首可有 *),以及同一處連著寫的第二個標記;
+#   不算:說明文字、字串、正則裡提到的標記名稱 —— 以前整句寫進字串或說明就會放行,只提到名稱也會被計進額度。
+# governance_real_markers <text>:原樣印回,只把不算的標記的 @ 換成空白(行號、欄位都不變)→ 各 hook 原本的比對式不用改。
+# 逐行判(寫入時常只有改到的片段,看不到整份檔的註解範圍):多行字串裡以 // 開頭的一行仍會算,寧可多放行、不誤擋。
+# 正規式同一份給 perl(這裡)、python(_micro_geometry.sh 掃整個 app)、scripts/governance-check.mjs(逐字相同由 test_hook_integrity_classification.sh 守)。
+GOVERNANCE_REAL_MARKER_RE='(?:[^"\x27\x60\\]|\\.|"(?:[^"\\]|\\.)*"|(?!(?<=[A-Za-z])\x27[A-Za-z])\x27(?:[^\x27\\]|\\.)*\x27|\x60(?:[^\x60\\]|\\.)*\x60|(?<=[A-Za-z])\x27(?=[A-Za-z])|"(?![^"]*")|\x27(?![^\x27]*\x27)|\x60(?![^\x60]*\x60)|\\$)*?(?:(?:(?<![^\s{}\[\];,()>0-9])(?:/\*+|//+|<!--|#)|(?<![^\n])[ \t]*\**)[ \t]*((?:@[a-z][a-z0-9-]*[ \t]+)*@[a-z][a-z0-9-]*))'
+export GOVERNANCE_REAL_MARKER_RE
+governance_real_markers() {
+  [[ "$1" =~ @[a-z][a-z0-9-]*-(ok|allow|skip) ]] || { printf '%s' "$1"; return 0; }
+  printf '%s' "$1" | perl -ne '
+    BEGIN { $real = qr/$ENV{GOVERNANCE_REAL_MARKER_RE}/ }
+    my %keep;
+    while (/\G$real/gc) { my ($at, $marks) = ($-[1], $1); $keep{$at + $-[0]} = 1 while $marks =~ /@/g }
+    s{@(?=(?:[a-z][a-z0-9]*-)+(?:ok|allow|skip)(?![\w-]))}{ $keep{$-[0]} ? "@" : " " }ge;
+    print;
+  ' || governance_hook_integrity_fail 'exemption marker scan failed'
 }
 
 # 一般路徑的捷徑(BL-626:寫入檢查幾乎每次都是這種路徑,不必為它開一支 python):root 是絕對路徑的真資料夾、

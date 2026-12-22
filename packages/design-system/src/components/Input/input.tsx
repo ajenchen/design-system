@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -196,12 +197,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       form.addEventListener('reset', handleReset)
       return () => form.removeEventListener('reset', handleReset)
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
-    // Merge refs(LinkInput setRef idiom,link-input.tsx#setRef)
-    const setRef = React.useCallback((el: HTMLInputElement | null) => {
-      innerRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = el
-    }, [ref])
+    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
+    const setRef = useComposedRefs<HTMLInputElement>(innerRef, ref)
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
@@ -241,6 +238,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className,
           )}
           style={fieldWidthStyle(width)}
+          id={inputId}
           data-field-mode={spanMode}
         >
           {startSlot}

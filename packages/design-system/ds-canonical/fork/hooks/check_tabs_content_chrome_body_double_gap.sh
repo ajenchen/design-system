@@ -77,6 +77,7 @@ if [ -L "$FILE" ] || [ ! -f "$FILE" ] || [ ! -r "$FILE" ]; then
   governance_hook_integrity_fail 'tabs-body target is unavailable or unsafe'
 fi
 CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'tabs-body target read failed'
+CONTENT=$(governance_real_markers "$CONTENT")
 [ -z "$CONTENT" ] && exit 0
 # 每一條都要有 chrome body 元件才成立(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
 # @replay-content-any: DialogBody SheetBody SurfaceBody PopoverBody

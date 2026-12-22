@@ -27,6 +27,7 @@
 //   (如 `<Select mode="view" display="tag">`),不可自刻 —— 格式化 SSOT 住在該控件的 view mode。
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
@@ -164,14 +165,7 @@ function InlineEditImpl<T = string>(
   // edit 態容器 ref(pointerdown-outside 用);與 forwarded ref merge。
   // 顯式 `| null` → mutable overload(手動賦值 .current;`useRef<T>(null)` 會匹配 readonly RefObject overload)。
   const editContainerRef = React.useRef<HTMLDivElement | null>(null)
-  const setEditContainerRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      editContainerRef.current = node
-      if (typeof ref === 'function') ref(node)
-      else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-    },
-    [ref],
-  )
+  const setEditContainerRef = useComposedRefs<HTMLDivElement>(editContainerRef, ref)
   // 編輯容器的元件樹(含 edit 控件 portal 出去的選單 / 日曆)經過哪些事件 —— 點外結算用它認「本 edit 開的浮層」(lib/composite-field-focus.ts useOwnTreeEvents)
   const ownTree = useOwnTreeEvents()
 

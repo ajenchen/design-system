@@ -26,6 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design
 import { useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { groupAlignOffset } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg'
@@ -145,11 +146,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
 
   const groupRef = React.useRef<HTMLDivElement | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
-  const setGroupRef = React.useCallback((node: HTMLDivElement | null) => {
-    groupRef.current = node
-    if (typeof ref === 'function') ref(node)
-    else if (ref) ref.current = node
-  }, [ref])
+  const setGroupRef = useComposedRefs<HTMLDivElement>(groupRef, ref)
   const geometry = useGroupGeometry(groupRef, triggerRef)
 
   // 只有圖示的箭頭鈕:寬 = 箭頭寬、高 = 按鈕高、沒有內距(split-button.spec.md「四型的組成」);

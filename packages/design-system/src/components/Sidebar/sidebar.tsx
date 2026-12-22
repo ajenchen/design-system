@@ -21,7 +21,9 @@ import {
 } from "@/design-system/components/Sheet/sheet"
 import { Skeleton } from "@/design-system/components/Skeleton/skeleton"
 import { ChromeHeader } from "@/design-system/patterns/header-canonical/chrome-header"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
+import { INERT_SPREAD } from "@/design-system/lib/inert"
 import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layout-box"
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
@@ -268,14 +270,7 @@ const SidebarProvider = React.forwardRef<
     }, [])
     // 外層 div:⌘B 判斷「這個 Provider 是不是被 modal 浮層藏在背景」用(見下方快捷鍵第 (5) 道)
     const wrapperRef = React.useRef<HTMLDivElement | null>(null)
-    const setWrapperRef = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        wrapperRef.current = node
-        if (typeof ref === "function") ref(node)
-        else if (ref) ref.current = node
-      },
-      [ref]
-    )
+    const setWrapperRef = useComposedRefs<HTMLDivElement>(wrapperRef, ref)
 
     const [_open, _setOpen] = React.useState(defaultOpen)
     const open = openProp ?? _open
@@ -448,10 +443,6 @@ SidebarProvider.displayName = "SidebarProvider"
 
 /** 一次調整 Menu 寬度的鍵盤步距(與 AgentPanel / Right panel 同一個值;resize-handle 預設)。 */
 const SIDEBAR_RESIZE_KEY_STEP = 16
-
-// inert 傳法依 React 主版本(peer range >=18):React 18 要空字串才落到 DOM、React 19 要 boolean true。
-// 理由與 WM 實證同 `../Menu/menu-item.tsx` 的 `INERT_SPREAD`(兩個使用者,未到 Rule-of-3 抽 lib 的門檻)。
-const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: "" }) as object
 
 type SidebarProps = React.ComponentProps<"div"> & {
   side?: "left" | "right"
@@ -1431,14 +1422,7 @@ const SidebarMenu = React.forwardRef<
   const sidebarState = surface?.state ?? sidebarContext?.state
   const sidebarSurface = surface?.surface
 
-  const setRefs = React.useCallback(
-    (el: HTMLUListElement | null) => {
-      menuRef.current = el
-      if (typeof ref === "function") ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLUListElement | null>).current = el
-    },
-    [ref]
-  )
+  const setRefs = useComposedRefs<HTMLUListElement>(menuRef, ref)
 
   // 掛上時、以及收合 / 展開後同步一次;本串 DOM 的其他變化交給下方 MutationObserver
   React.useLayoutEffect(() => {
@@ -2012,11 +1996,9 @@ const SidebarMenuBadge = React.forwardRef<
   const reportWidth = React.useContext(SidebarMenuBadgeWidthContext)
   const observer = React.useRef<ResizeObserver | null>(null)
   // 掛上 / 拿掉都經 ref(不用 effect):Badge 沒有內容時不畫(例:count 0),之後才出現的徽章也要量得到
-  const setRef = React.useCallback((el: HTMLSpanElement | null) => {
+  const setRef = useComposedRefs<HTMLSpanElement>(React.useCallback((el: HTMLSpanElement | null) => {
     observer.current?.disconnect()
     observer.current = null
-    if (typeof ref === "function") ref(el)
-    else if (ref) ref.current = el
     if (!reportWidth) return
     if (!el) { reportWidth(null); return }
     const measure = () => {
@@ -2027,7 +2009,7 @@ const SidebarMenuBadge = React.forwardRef<
     if (typeof ResizeObserver === "undefined") return
     observer.current = new ResizeObserver(measure)
     observer.current.observe(el)
-  }, [ref, reportWidth])
+  }, [reportWidth]), ref)
   return (
     <Badge
       ref={setRef}

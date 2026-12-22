@@ -139,9 +139,13 @@ expect_exit "D.3.3 Tag scope skip → silent" 0 ""
 
 # 11. allowlist (line-level) → silent
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
-const cls = "border-[var(--color-neutral-5)] // @primitive-color-allow: legacy migration"
+const cls = "border-[var(--color-neutral-5)]" // @primitive-color-allow: legacy migration
 ' Write
 expect_exit "D.3.4 allowlist line → silent" 0 ""
+
+# 對照(BL-289):標記整句寫在字串裡、不是註解 → 不算豁免,照擋
+run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" 'const cls = "border-[var(--color-neutral-5)]"; const hint = "加 // @primitive-color-allow: legacy migration"' Write
+expect_exit "D.3.4b 標記寫在字串裡 → 照擋" 2 "neutral-5"
 
 # 12. 舊的檔頭整檔記號不再放行(2026-12-20 BL-760 rule2:同 R4 / R10 改逐行;全樹 0 個檔用它)→ 照擋
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '// primitive-color-allow-blanket
@@ -199,6 +203,7 @@ D3_MUT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${D3_MUT_DIR:-}" ] && [ -d "$D3_MUT_DIR" ] || { echo "❌ mktemp -d failed(D3_MUT_DIR)" >&2; exit 1; }
 cp "$HOOK" "$D3_MUT_DIR/check_naming_and_abstraction.sh"
 cp "$SCRIPT_DIR/../_log-fire.sh" "$D3_MUT_DIR/" 2>/dev/null || true
+mkdir -p "$D3_MUT_DIR/lib" && cp "$SCRIPT_DIR/../lib/_hook_integrity.sh" "$D3_MUT_DIR/lib/"
 sed -i.bak 's/^seen = set(line.strip() for line in before.split("\\n")) if before is not None else set()$/seen = set()/' "$D3_MUT_DIR/check_naming_and_abstraction.sh"
 if grep -q '^seen = set()$' "$D3_MUT_DIR/check_naming_and_abstraction.sh"; then
   REAL_HOOK="$HOOK"; HOOK="$D3_MUT_DIR/check_naming_and_abstraction.sh"

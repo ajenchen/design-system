@@ -7504,17 +7504,17 @@ function i61Measure(scope) {
   const tOpenMenu = async (id) => {
     const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
     await btn.hover(); await btn.click()
-    await page.waitForSelector('[role="menu"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
+    await page.waitForSelector('[role="menu"][data-state="open"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
     // 看得到 ≠ 開好了:項目一出現就按 Esc,選單偶爾還沒接上 Esc(探針 2026-12-05:這樣按 6 / 20 沒關、合回點建置 7 / 20;
     // 等影格穩定後再按 0 / 20)。等穩態(影格計,與機器快慢無關),不睡固定時間
     await settleAfterInteraction(page)
   }
-  const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"] [data-row-move-item]')].map((el) => ({
+  const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"][data-state="open"] [data-row-move-item]')].map((el) => ({
     kind: el.getAttribute('data-row-move-item'), text: el.textContent.trim(),
     disabled: el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('data-disabled'),
     reason: (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)?.textContent?.trim()).filter(Boolean).join(' '),
   })))
-  const tClickItem = async (kind) => { await page.click(`[role="menu"] [data-row-move-item="${kind}"]`); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }) }
+  const tClickItem = async (kind) => { await page.click(`[role="menu"][data-state="open"] [data-row-move-item="${kind}"]`); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }) }
   // 對話框「上層」下拉:打開、讀每個選項的第一段字(名字;說明行在後面)
   const tParentOptions = async () => {
     const combo = await page.waitForSelector('[data-row-move-dialog] [role="combobox"]', { state: 'visible', timeout: 5000 })
@@ -8052,7 +8052,7 @@ function i61Measure(scope) {
   const t15Items = async (id) => {
     const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
     await btn.hover(); await btn.click()
-    await page.waitForSelector('[role="menu"]', { state: 'visible', timeout: 5000 })
+    await page.waitForSelector('[role="menu"][data-state="open"]', { state: 'visible', timeout: 5000 })
     await settleAfterInteraction(page)
     const kinds = (await tMenuItems()).map((i) => i.kind)
     await page.keyboard.press('Escape'); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }).catch(() => null)

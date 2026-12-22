@@ -786,7 +786,7 @@ async function openCaseMenu(caseId, col) {
   const name = await trigger.first().getAttribute('aria-label')
   await trigger.first().click(); await settle()
   const menu = await page.evaluate(() => {
-    const m = [...document.querySelectorAll('[role="menu"]')].at(-1)
+    const m = [...document.querySelectorAll('[role="menu"][data-state="open"]')].at(-1)
     return m ? [...m.querySelectorAll('[role="menuitem"], [role="separator"]')].map((el) => (el.getAttribute('role') === 'separator' ? '|' : (el.textContent || '').trim())) : null
   })
   return { name, menu }

@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
@@ -12,7 +13,10 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
+  rectIntersection,
+  type CollisionDetection,
   type DragStartEvent,
+  type DragMoveEvent,
   type DragEndEvent,
   type DragOverEvent,
 } from '@dnd-kit/core'
@@ -613,6 +617,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     const [draggingId, setDraggingId] = React.useState<string | null>(null)
     const [dropTarget, setDropTarget] = React.useState<{ id: string; position: TreeDropPosition; depth: number } | null>(null)
     const autoExpandTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+    const autoExpandIdRef = React.useRef<string | null>(null)
     // 2026-05-16 audit codex Round 6:unmount cleanup(原 cleanup 只在 dragEnd/dragCancel,unmount-during-drag 漏 cancel)
     React.useEffect(() => () => { if (autoExpandTimerRef.current) clearTimeout(autoExpandTimerRef.current) }, [])
     // Ref for toggleExpand — handleDragOver 定義在 toggleExpand 之前(hook 順序限制),
@@ -649,6 +654,32 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       setDraggingId(String(event.active.id))
     }, [])
 
+    // 落點 = 畫面上指標底下那一列(BL-178,同 DataTable 列重排 BL-177 的做法)。dnd-kit 預設只比矩形相交、不看裁切:
+    // 樹放在會捲動的容器裡、拖出容器下緣時,指示線與落點會落在被裁掉、看不到的那一列。
+    // 指標不在任何一列上(樹的空白處、樹外緣)時照舊看拖影蓋到哪一列,但那一列要真的看得到。
+    const dragGhostRef = React.useRef<HTMLDivElement | null>(null)
+    // 指標此刻在畫面上的座標。事件帶的 delta 另加了容器捲動的距離,拖到邊緣自動捲動後拿它算位置會差掉捲動量
+    const dragPointerRef = React.useRef<{ x: number; y: number } | null>(null)
+    const dropCollisionDetection: CollisionDetection = React.useCallback((args) => {
+      const tree = treeRef.current
+      const pointer = args.pointerCoordinates
+      dragPointerRef.current = pointer
+      if (!tree || !pointer) return rectIntersection(args)
+      const ghost = dragGhostRef.current
+      const rowIdAt = (x: number, y: number) => {
+        // 拖影 = 複製品 + dnd-kit 包在外面的定位層(不擋指標事件的只有裡面那層)
+        const top = tree.ownerDocument.elementsFromPoint(x, y).find((el) => !ghost || !(ghost.contains(el) || (el.contains(ghost) && !el.contains(tree))))
+        return top && tree.contains(top) ? top.closest<HTMLElement>('[data-tree-row]')?.dataset.treeRow : undefined
+      }
+      const id = rowIdAt(pointer.x, pointer.y)
+      const row = id === undefined ? undefined : args.droppableContainers.find((c) => String(c.id) === id)
+      if (row) return [{ id: row.id, data: { droppableContainer: row, value: 1 } }]
+      return rectIntersection(args).filter((hit) => {
+        const box = tree.querySelector(rowSelector(String(hit.id)))?.getBoundingClientRect()
+        return !!box && rowIdAt((box.left + box.right) / 2, (box.top + box.bottom) / 2) === String(hit.id)
+      })
+    }, [])
+
     // ── Drop detection(X + Y 雙軸:Y 決定前 / 中 / 後,X 決定層級）──
     //
     // Y 軸:決定在哪個 item 附近
@@ -661,7 +692,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     //   - 滑鼠越右 = 越深層(放進 folder)
     //   - 用 pointer X 相對於 tree 左邊界計算 indent level
     //
-    const handleDragOver = React.useCallback((event: DragOverEvent) => {
+    // 每一步移動都算(onDragMove),不只換列那一刻(onDragOver):同一列裡從上段移到中段,位置要跟著從「之前」變成「放進去」。
+    const handleDragOver = React.useCallback((event: DragOverEvent | DragMoveEvent) => {
       const { over, active } = event
       // 2026-07-14 R6 descendant guard:over 是 active 自己「或其子樹內節點」→ 無效目標,
       // 不設 dropTarget(拖 folder 進自己子樹會發出非法 TreeDragEndEvent;guard SSOT = isInSubtree,
@@ -677,10 +709,9 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (!rowEl || !targetEl) { setDropTarget(null); return }
 
       // 實際指標位置
-      const startX = (event.activatorEvent as PointerEvent)?.clientX ?? 0
-      const startY = (event.activatorEvent as PointerEvent)?.clientY ?? 0
-      const currentX = startX + (event.delta?.x ?? 0)
-      const currentY = startY + (event.delta?.y ?? 0)
+      const pointer = dragPointerRef.current
+      if (!pointer) { setDropTarget(null); return }
+      const { x: currentX, y: currentY } = pointer
 
       const rect = rowEl.getBoundingClientRect()
       const offsetY = currentY - rect.top
@@ -742,8 +773,12 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
 
       // Auto-expand collapsed folder after 500ms hover (lets users drop into deep levels without releasing first)
       if (position === 'inside' && hasChildren && !expandedIds.has(String(over.id))) {
+        // 已經在等同一個資料夾 → 不重新計時(每一步移動都會走到這裡,手微微抖動不該讓它永遠不展開)
+        if (autoExpandTimerRef.current && autoExpandIdRef.current === String(over.id)) return
         if (autoExpandTimerRef.current) clearTimeout(autoExpandTimerRef.current)
+        autoExpandIdRef.current = String(over.id)
         autoExpandTimerRef.current = setTimeout(() => {
+          autoExpandTimerRef.current = null
           toggleExpandRef.current(String(over.id))
         }, 500)
       } else {
@@ -815,7 +850,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, destination: treeDropDestination(String(active.id), dt), ...treeDropPlacement(String(active.id), dt) }
         onDragEndProp?.({
           sourceId: String(active.id),
-          targetId: String(over.id),
+          // 跟指示線與播報同一個目標:指標往左收到上一層時,目標是那個資料夾(X 軸),不是指標底下的那一列
+          targetId: dt.id,
           position: dt.position,
         })
       }
@@ -1342,8 +1378,10 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         {/* 永遠包 DndContext(hooks 不能 conditional call)。不 draggable 時無 sensors = 不可拖 */}
         <DndContext
           sensors={draggable ? sensors : undefined}
+          collisionDetection={dropCollisionDetection}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
+          onDragMove={handleDragOver}
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
           accessibility={drag.accessibility}
@@ -1376,7 +1414,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
                 const info = getNodeInfo(draggingId)
                 const IconComp = info?.icon
                 return (
-                  <div className={cn(
+                  <div ref={dragGhostRef} className={cn(
                     // 外殼(底色 / 邊框 / 圓角 / 陰影)只住 lib/drag-visual.ts dragGhostClass;這裡只排裡面
                     dragGhostClass,
                     'flex items-center gap-2 pointer-events-none',
@@ -1659,8 +1697,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     React.useEffect(() => () => onRowUnmount(id), [id, onRowUnmount])
 
     // ── Refs ──
-    const itemRef = React.useRef<HTMLDivElement>(null)
-    React.useImperativeHandle(ref, () => itemRef.current!)
+    const itemRef = React.useRef<HTMLDivElement | null>(null)
+    const composedItemRef = useComposedRefs<HTMLDivElement>(itemRef, ref)
     const rowRef = React.useRef<HTMLDivElement | null>(null)
     const actionsRef = React.useRef<HTMLSpanElement | null>(null)
 
@@ -1846,11 +1884,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     return (
       <ParentIdContext.Provider value={id}>
         <div
-          ref={(node) => {
-            (itemRef as React.MutableRefObject<HTMLDivElement | null>).current = node
-            if (typeof ref === 'function') ref(node)
-            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-          }}
+          ref={composedItemRef}
           // node wrapper(2026-09-25 總帳 B9):無角色 —— 樹狀表格的列不得包住子列,角色與 aria-* 都搬到下面的 row。
           // data-tree-* 留在這裡給內部查詢 / 拖曳 / 閘使用。
           data-tree-id={id}

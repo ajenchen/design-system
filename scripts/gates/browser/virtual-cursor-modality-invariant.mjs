@@ -59,7 +59,8 @@
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標移回可選項就跟到那一項。」 sha:0aca9e75886d
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「停用項本身照上一條:滑過不移游標、不畫底色。」 sha:0aca9e75886d
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項)」 sha:0aca9e75886d
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例 「滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選」 sha:6fd24bb4fedb
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例 「滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選」 sha:43d98954c8c3
+ * @implements-reviewed 2026-12-22: select-menu.spec.md「邊界案例」只改「大量選項」那一條(新字「真的上千個、開得慢」才開 `virtualScroll`,BL-505),本檔量的反白與鍵盤框沒變,判定不用改
  * @implements-reviewed 2026-12-20: 合進整合分支 4b5b1e7c6 後重蓋 sha:command.spec.md#邊界案例 相對整合分支只多了 BL-269 的出處標示(Loading 那一條改成「核准查無 —— 2026-12-19 改標 AI 推導」;其餘改到的字引在 disabled-reason-invariant.mjs 同段 2026-12-19 那行 reviewed),本檔引的字沒變,判定不用改
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -413,7 +414,7 @@ for (const t of GRAB_TARGETS) {
       const st1 = await page.evaluate((sel) => { const e = document.querySelector(sel); const cs = getComputedStyle(e); return { cursor: e.matches('[data-highlighted]'), ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, bg: cs.backgroundColor, idle: getComputedStyle(document.querySelector('[role="menuitem"]:not([aria-haspopup]):not([data-highlighted])')).backgroundColor } }, t.subTrigger)
       ck(`${n} D5 滑鼠搶到 SubTrigger:有底色、無框`, st1.cursor && st1.bg !== st1.idle && !st1.ring, `bg=${st1.bg} idle=${st1.idle} ring=${st1.ring}`)
       await page.keyboard.press('ArrowUp'); await page.waitForTimeout(700)
-      const st2 = await page.evaluate((sel) => { const e = document.querySelector(sel); const cs = getComputedStyle(e); const cur = document.querySelector('[role="menu"] [data-highlighted]'); const cc = cur && getComputedStyle(cur); return { ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, cursorRing: !!cc && cc.outlineStyle !== 'none' && parseFloat(cc.outlineWidth) > 0, cursorIsSub: cur === e } }, t.subTrigger)
+      const st2 = await page.evaluate((sel) => { const e = document.querySelector(sel); const cs = getComputedStyle(e); const cur = document.querySelector('[role="menu"][data-state="open"] [data-highlighted]'); const cc = cur && getComputedStyle(cur); return { ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, cursorRing: !!cc && cc.outlineStyle !== 'none' && parseFloat(cc.outlineWidth) > 0, cursorIsSub: cur === e } }, t.subTrigger)
       ck(`${n} D5 ↑ 後:反白在上一列且有框、SubTrigger **無框**`, !st2.cursorIsSub && st2.cursorRing && !st2.ring, `cursorIsSub=${st2.cursorIsSub} cursorRing=${st2.cursorRing} subRing=${st2.ring}`, 'new')
     }
   }

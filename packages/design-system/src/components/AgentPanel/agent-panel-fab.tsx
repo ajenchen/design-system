@@ -39,6 +39,7 @@ import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdo
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -882,6 +883,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 版面造成的關閉(AppShell §4 連帶關閉)走 `link.setOpen`,不搬焦點 —— 那由 AppShell 的後備處理(焦點回 Main,K7)。
     const focusFabAfterCloseRef = React.useRef(false)
     const fabShellRef = React.useRef<HTMLDivElement | null>(null)
+    const composedShellRef = useComposedRefs<HTMLDivElement>(fabShellRef, ref)
     const panelWrapRef = React.useRef<HTMLDivElement | null>(null)
     const close = React.useCallback(() => {
       // 「這次是不是鍵盤關的」讀最近一次使用者輸入。浮層時的 Esc 由 `useEscapeRegion`(window 捕獲)當場呼叫這裡,
@@ -938,11 +940,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
         </div>
         {!open && (
           <AgentFabDock
-            ref={(node) => {
-              fabShellRef.current = node
-              if (typeof ref === 'function') ref(node)
-              else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-            }}
+            ref={composedShellRef}
             logoState={logoState}
             placement={placement}
             onPlacementChange={handlePlacementChange}

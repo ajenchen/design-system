@@ -55,6 +55,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
@@ -141,12 +142,10 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
   const keyboard = useToolbarKeyboard<HTMLDivElement>()
   const keyboardRef = keyboard.ref
   const { containerRef } = collapse
-  const setRoot = React.useCallback((el: HTMLDivElement | null) => {
+  const setRoot = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
     ;(containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el
     keyboardRef(el)
-    if (typeof ref === 'function') ref(el)
-    else if (ref) ref.current = el
-  }, [ref, containerRef, keyboardRef])
+  }, [containerRef, keyboardRef]), ref)
 
   let ordinal = 0
   const content = flat.map((child, i) => {

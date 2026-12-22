@@ -1384,11 +1384,28 @@ def is_canonical_micro_line(lines, index):
     )
 
 
+def real_marker_starts(line):
+    """寫在註解記號後面的才算標記(-ok / -allow / -skip 家族;正規式 = _hook_integrity.sh 給放行端用的同一條,沒載入那一支 = 量不到,照錯誤退出)"""
+    real_marker_re = re.compile(os.environ["GOVERNANCE_REAL_MARKER_RE"])
+    starts, at = set(), 0
+    while True:
+        match = real_marker_re.match(line, at)
+        if not match:
+            return starts
+        starts.update(match.start(1) + mark.start() for mark in re.finditer("@", match.group(1)))
+        at = match.end()
+
+
 def countable_markers(content):
     lines = content.splitlines()
     result = []
     for index, line in enumerate(lines):
-        for marker in marker_re.findall(line):
+        found = list(marker_re.finditer(line))
+        real = real_marker_starts(line) if found else set()
+        for match in found:
+            marker = match.group(0)
+            if re.search(r"-(?:ok|allow|skip)$", marker) and match.start() not in real:
+                continue
             if marker == "@layout-space-magic-ok" and (
                 is_canonical_micro_line(lines, index)
                 or is_canonical_micro_line(lines, index + 1)

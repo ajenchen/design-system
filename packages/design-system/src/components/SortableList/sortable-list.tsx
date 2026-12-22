@@ -38,6 +38,7 @@ import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
@@ -227,11 +228,9 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
     const sortable = useSortableListItem(id, { disabled: locked })
     // ref callback 只依賴 setNodeRef(dnd-kit 給的穩定函式)與 forwardedRef —— 先解構,依賴才寫得出來(react-hooks/exhaustive-deps)
     const { setNodeRef } = sortable
-    const ref = React.useCallback((el: HTMLDivElement | null) => {
+    const ref = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
       setNodeRef(el)
-      if (typeof forwardedRef === 'function') forwardedRef(el)
-      else if (forwardedRef) forwardedRef.current = el
-    }, [setNodeRef, forwardedRef])
+    }, [setNodeRef]), forwardedRef)
     const selectable = onSelect !== undefined
     return (
       <MenuItem

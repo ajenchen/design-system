@@ -161,6 +161,25 @@ Popover（浮動容器，handle 展開 / 定位）
 
 ---
 
+## 長清單只畫看得到的列(`virtualScroll`)
+
+(BL-505;2026-12-14 user 選「做成選用、預設關,由產品自己開」。`DropdownMenuContent` / `DropdownMenuSubContent`、`Select`、`Combobox` 同名同義,規則只寫在這裡。)
+
+- **預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。
+- **什麼時候開**:選項上千個、而且清單打開或打字篩選時感覺得到卡。幾百個以下不必開;選項來自伺服器時,先用遠端搜尋(下一節)讓清單變短。
+- **開了之後不變的**:方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過);打字篩選的結果與排序;選單打字跳到項目;群組標題與分隔線;浮層寬度不隨捲動變(最寬的那一列一直留著)。
+- **開了之後要付的代價**:瀏覽器的頁內搜尋(`⌘F` / `Ctrl+F`)找不到還沒畫出來的列,也不能一次選取整份清單的文字。自動測試要點某一列時,先捲到那裡或打字篩選。
+- **讀屏照樣念得出「第幾項、共幾項」**:每一列都標 `aria-posinset` / `aria-setsize`。沒畫的列不在 DOM,瀏覽器自己算會念成「共 20 項」(WAI-ARIA 1.2:全部都在 DOM 時才可以不標,<https://www.w3.org/TR/wai-aria-1.2/#aria-setsize>)。選單以一個 `DropdownMenuGroup` 為一份。
+- **列要用本元件的列**:選單的列可以包一層自己的元件,裡面仍要是 `DropdownMenuItem` 這一族;同一種列(有沒有說明文字算兩種)當作一樣高,先估、畫出來再量。打字跳到項目靠 `children` 是字串或 `textValue`,包了自己的元件就把 `textValue` 一起傳出來。
+
+**為什麼是選用而不是一律開**:頁內搜尋找不到、測試要先捲動,是每一份清單都要付的代價,一般長度的清單換不到東西。三家同樣預設不開、由產品決定:Cloudscape Select 的 `virtualScroll`(文件寫 500 個以下不建議開,<https://raw.githubusercontent.com/cloudscape-design/components/main/src/dropdown/interfaces.ts>)、React Aria 要自己包 `Virtualizer`(<https://react-aria.adobe.com/Virtualizer>)、MUI Autocomplete 由產品自己接(<https://raw.githubusercontent.com/mui/material-ui/master/docs/data/material/components/autocomplete/autocomplete.md>);反方是 Ant Design Select 預設就開(`virtual: true`,<https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md>)。參數名照 Cloudscape 的 `virtualScroll`。
+
+開與不開的實測時間 → `governance/planning/2026-12-13-bl481-component-performance.md`「長清單虛擬化」。
+
+閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` V-virtual 四列(對照:不開 → 每一列都在 DOM)。
+
+---
+
 ## 遠端搜尋(`filterOption` / `onSearchChange`,2026-09-08 user 拍板「併」(原話開頭逐字「併，然後把所有 select menu 相關問題全部追根究底按著我們的結論處理完」,對話紀錄 b1e3fe19 第 103374 行;題目見 `governance/planning/2026-09-06-focus-and-drag-remediation.md`「AD36 第二批」);2026-09-09 抓資料中清舊清單 = user 原話「遠端搜尋時清掉舊選項，我覺得可以」,登記簿 UD-H14)
 
 預設 `filterOption = true`:有搜尋列時在本機用搜尋字過濾 —— 浮層內搜尋框交給 cmdk(`shouldFilter`);搜尋字在觸發欄位(受控 `search`、本元件不畫搜尋框)時 cmdk 看不到那個字,由本元件自己過濾,**只有一條規則** `labelMatchesSearch`:選項 label 含關鍵字(去頭尾空白、不分大小寫,與建立列的同名判定同樣 trim);規則只住本元件,consumer 只傳完整 `options`(曾在兩處各寫一份而漂移的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。已知落差(未處理;登記在待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` OE28,狀態以那一列為準,本檔不另記):浮層內搜尋框的 cmdk 比對是模糊比對、而且連 `description` 一起比,觸發欄位內是 label 子字串 —— 同一個字在兩種位置可能得到不同結果。**遠端搜尋**(每打一個字向伺服器抓、伺服器已經過濾好)傳 `filterOption={false}`:對應 cmdk `shouldFilter={false}`(README「Filter/sort items manually? Yes. Pass `shouldFilter={false}`」),伺服器回什麼列什麼,不再被新的字二次過濾(本機過濾會把伺服器用別名命中的結果藏掉)。搜尋字由 `onSearchChange` 回呼(含清空),consumer 據此抓資料並切 `optionsLoading`。Select / Combobox / PeoplePicker 三個消費者都轉發(`select.tsx` / `combobox.tsx` / `people-picker.tsx`;Select 與 Combobox `searchIn='trigger'` 另把觸發點的搜尋字以受控 `search` 交給 SelectMenu,清單狀態機才分得出「關鍵字空」與「抓資料中」)。
@@ -277,7 +296,7 @@ user 原話(2026-09-09):「只有實際上真的沒有任何選項可以選的�
 - **Creatable + search 與既有選項完全同名**(忽略大小寫):create row 隱藏(防重複建立,`select-menu.tsx#showCreate`);選取既有選項為唯一路徑。
 - **Dark mode**:走 Popover / MenuItem semantic token 自動 adapt。
 - **Density**:row height 由 `MenuItem` SSOT 控(sm/md/lg);SelectMenu 不獨立 own density。
-- **大量選項(> 100)**:建議上游分頁 / 搜尋收斂或考慮 windowing;本元件無虛擬化(Ant Select 預設就虛擬捲動 `virtual: true`,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/select/index.en-US.md#L118;本元件沒有,所以要靠上游收斂)。
+- **大量選項(> 100)**:先靠搜尋或遠端搜尋收斂;真的上千個、開得慢 → `virtualScroll`(見「長清單只畫看得到的列」)。
 
 ---
 

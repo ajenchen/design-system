@@ -151,7 +151,7 @@ import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, StoryRenderInstrumentError,
+  INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
 import { bottomWant, classifyBox, FOLLOW_STEP } from './header-content-sides-invariant.mjs'
@@ -1198,6 +1198,21 @@ async function openAt(page, origin, notFound, id, density) {
   await installPageKit(page)
 }
 
+/**
+ * 點開一層之後、量之前:動畫跑完、對話框裡看得到的圖到齊(載入成功或失敗都算到)、版面連續 3 格沒有變動,才量(BL-262)。
+ * 檢視器依圖的原尺寸置中縮放 —— 只等動畫時量在縮放之前,同一份建置兩次 `--dump` 的 top 最多差 88px(底不受影響,所以閘一直是綠的)。
+ */
+const openedImagesArrived = () => [...document.querySelectorAll('[role=dialog] img, [role=alertdialog] img')].every((img) => {
+  const r = img.getBoundingClientRect()
+  return img.complete || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth
+})
+async function settleOpened(page, id, density, trigger) {
+  const fail = (kind, what) => new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind, reason: `點「${trigger}」之後 10 秒內${what}` })
+  try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { throw fail('animation', '動畫沒跑完') }
+  try { await page.waitForFunction(openedImagesArrived, null, { timeout: 10_000 }) } catch { throw fail('images', '圖沒到齊') }
+  if (!(await settleAfterInteraction(page, { frames: 3 })).ok) throw fail('not-stable', '版面沒停下來')
+}
+
 async function measureRound(page, extra, exSel) {
   const found = await page.evaluate(discoverContainers)
   const rows = []
@@ -1270,7 +1285,7 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     if (settled === 'shared') { triggerShared.push({ id, density, trigger: label, with: sibling.label }); continue }
     if (settled !== 'dialog') { triggerMisses.push({ id, density, trigger: label }); continue }
     await page.mouse.move(0, 0)
-    try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'animation', reason: `點「${label}」之後 10 秒內動畫沒跑完` }) }
+    await settleOpened(page, id, density, label)
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via: `trigger#${i}`, trigger: label }, exSel)
@@ -1330,7 +1345,7 @@ export const clickAndSee = async ({ sel, menuItem }) => {
     // 選單:先開選單(Radix 在 pointerdown 開),再點第 menuItem 個項目(子選單觸發點、停用的不算)
     if (!el || !el.isConnected) return { detached: true }
     // 選單還開著(上一個項目點了不關,例:勾選項)就不再按 —— Radix 的觸發點按一下是切換,會把它關掉
-    const openMenu = () => [...document.querySelectorAll('[role=menu]')].find((m) => m.getBoundingClientRect().height > 2)
+    const openMenu = () => [...document.querySelectorAll('[role=menu][data-state=open]')].find((m) => m.getBoundingClientRect().height > 2)
     if (!openMenu()) { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' })); await frames() }
     // 左鍵不開、右鍵才開的選單(AgentPanel 入口鈕:左鍵開面板,右鍵 / Shift+F10 開選單)
     if (!openMenu()) { el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })); await frames() }
@@ -1422,7 +1437,7 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
   }
   const measureOpened = async (via, trigger) => {
     await page.mouse.move(0, 0)
-    try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'animation', reason: `點「${trigger}」之後 10 秒內動畫沒跑完` }) }
+    await settleOpened(page, id, density, trigger)
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via, trigger }, exSel)
