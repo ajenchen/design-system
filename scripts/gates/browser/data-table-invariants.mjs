@@ -59,6 +59,7 @@ import { StorybookBuildNotStableError } from '../../lib/storybook-static-snapsho
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { openStory, StoryRenderInstrumentError, isBrowserRequired, launchBrowserOrSkip, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
 import { measureRangeHoverPin, rangeHoverPinVerdict, rangeHoverVerdictCases, formatPixel } from '../../lib/data-table-range-hover.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { ringEdgeGaps as ringEdgeProbe } from '../../lib/ring-edge-probe.mjs'
 // I40:select 欄依列可選項的純函式(DataTable 內部 lib;判定表直接拿真的那支跑,不抄一份)
 import { rowSelectOptions } from '../../../packages/design-system/src/components/DataTable/lib/row-select-options.ts'
@@ -161,9 +162,22 @@ function recordUnverified(invariant, label, reason) {
 // 以影格計,慢的機器只會等久一點,不會提早量)。
 // 等不到 = 儀器失效:點名 story、附 Storybook 錯誤原文與 404,exit 1 —— 不是產品裁決,已記的結果也不算數。
 const SETTLE_FRAMES = 10
+// 中文字型前提(BL-276):換行、截斷、撐高那幾格靠中文字寬,第一則 story 開好就確認一次;不成立 = 儀器失效 exit 1,不在這支閘裡補字寬
+let cjkFont = null
 async function loadStory(url, waitFor, notFound = server.notFound) {
   try {
-    return await openStory(page, url, { waitFor, settleFrames: SETTLE_FRAMES, notFound })
+    const opened = await openStory(page, url, { waitFor, settleFrames: SETTLE_FRAMES, notFound })
+    if (!cjkFont) {
+      cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
+      console.log(describeCjkFont(cjkFont))
+      if (!cjkFont.ok) {
+        console.error(`\n✗ 儀器失效:${describeCjkFont(cjkFont)}`)
+        await browser.close().catch(() => {})
+        await server.stop()
+        process.exit(1)
+      }
+    }
+    return opened
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`\n✗ ${error.message}`)

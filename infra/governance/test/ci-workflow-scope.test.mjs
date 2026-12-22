@@ -887,12 +887,12 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
   const attributeIdx = source.indexOf('name: Attribute recaptured baselines')
   assert.ok(recaptureIdx > 0 && stabilityIdx > recaptureIdx && attributeIdx > stabilityIdx, '順序必須是 重拍 → 穩定性再比 → 歸因')
   const stability = source.slice(stabilityIdx, attributeIdx)
-  assert.match(stability, /visual-audit -- --scope=all\s*2>&1/, '穩定性步驟必須用**不帶** --update-baseline 的比對')
+  assert.match(stability, /visual-audit -- --scope=all --judge=stability 2>&1/, '穩定性步驟必須用**不帶** --update-baseline 的比對')
   assert.doesNotMatch(stability, /--update-baseline/, '穩定性步驟不得再寫 baseline')
   assert.doesNotMatch(stability, /continue-on-error|\|\| true/, '穩定性步驟失敗必須讓 job 紅(不穩的儀器不得產生 baseline)')
   // 2026-12-07(0.1.0-beta.161):第 17 步紅兩次、check-run 註解只有「exit code 1」—— 指名行(::error)被 `| tail -12` 截掉。
   // 四處 visual-audit 一律接 ci-tail-keep-annotations.mjs(結束碼仍由 pipefail 帶出上游的),不得退回裸 tail。
-  assert.match(stability, /visual-audit -- --scope=all 2>&1 \| node scripts\/gates\/static\/ci-tail-keep-annotations\.mjs \d+/, '穩定性步驟的輸出要接保住指名行的 tail')
+  assert.match(stability, /visual-audit -- --scope=all --judge=stability 2>&1 \| node scripts\/gates\/static\/ci-tail-keep-annotations\.mjs \d+/, '穩定性步驟的輸出要接保住指名行的 tail')
   assert.doesNotMatch(source, /visual-audit[^\n]*\|\s*tail\b/, 'visual-audit 的輸出不得再接裸 tail(會吃掉 ::error 指名行)')
   assert.equal((source.match(/visual-audit[^\n]*2>&1 \| node [^\n]*ci-tail-keep-annotations\.mjs"? \d+/g) ?? []).length, 4, '週跑、參考樹重拍、重拍、穩定性四處都接 ci-tail-keep-annotations.mjs')
   const attribute = source.slice(attributeIdx, source.indexOf('name: Upload recaptured baselines'))
@@ -2287,6 +2287,14 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
   const order = [packageStep, tableStep, upload, approvedStep, approvedUpload].map((step) => steps.indexOf(step))
   assert.deepEqual([...order].sort((a, b) => a - b), order, '順序:建包 → 變動表 → 上傳審核包 → 套用核准清單 → 上傳已核准基準')
 
+  // BL-308:內容斷言(幾何 / 對比)獨立一步,排在審核包之後、紅了照樣讓 job 紅;穩定性那一步只要跑過(紅或綠)就要判,不得跳過
+  const contentStep = steps.find((step) => step.run === 'node scripts/gates/browser/visual-audit.mjs --judge=content')
+  assert.ok(contentStep, '必須有判內容的步驟(--judge=content)')
+  assert.ok(steps.indexOf(contentStep) > steps.indexOf(approvedUpload), '內容斷言排在審核包與已核准基準之後')
+  assert.equal(contentStep.if, "${{ !cancelled() && env.UPDATE_BASELINE == 'true' && (steps.stability.outcome == 'success' || steps.stability.outcome == 'failure') }}")
+  assert.ok(!('continue-on-error' in contentStep), '內容斷言紅了要讓 job 紅')
+  assert.match(steps.find((step) => step.id === 'stability')?.run ?? '', /--judge=stability/, 'id: stability 就是那一步')
+
   // (7) BL-309 寫回(2026-12-08 user 授權 bl309-impl.md 第 4 段的 (A)):權限範圍封閉 —— 只有這個 job 有 contents: write(上面 (1));
   // 不讀 secret(上面 (1) 的 secrets. 斷言);github.token 只在推送那一步的 env;只在 push 且 approved == 'true';
   // 不裝依賴;只寫驗過的那幾張;只准快轉、不 force、不寫 main
@@ -2519,26 +2527,6 @@ const FONT_PROBE_GATES = Object.freeze([
 const RETIRED_FONT_WORKAROUNDS = Object.freeze([
   /\bforceOverflow\b/, /\bstarve\b/, /__hrEnsureCover|__hrCoverSelfCheck/, /simulate-ci-glyphs|SIMULATE_CI_GLYPHS/, /\bnarrowGlyphCss\b|\bTARGET_GLYPH_PX\b/,
 ])
-/**
- * 2026-12-06 凍結:這幾支在瀏覽器 job 量字幾何,還沒逐支判定靠不靠中文字寬(要讀每支的情境才寫得出真的理由,寫不出就是編 —— M36)。
- * 已看出可能靠字寬的:focus-indicator-invariants 的「Tabs 溢出捲動」、datepicker 的長日期截斷、tag-overflow-room 的「+N」空位。
- * 只准縮:改成呼叫 probeCjkFont 或寫上 @font-independent 之後從這裡拿掉(留著會紅);不准加新的(新閘一律二選一)。追蹤 = 待辦 BL-276。
- */
-const FONT_PREMISE_UNCLASSIFIED = Object.freeze([
-  'scripts/gates/browser/calendar-month-invariant.mjs',
-  'scripts/gates/browser/data-table-invariants.mjs',
-  'scripts/gates/browser/data-table-link-cell-invariant.mjs',
-  'scripts/gates/browser/data-table-multi-sort-invariant.mjs',
-  'scripts/gates/browser/datepicker-range-active-underline-invariant.mjs',
-  'scripts/gates/browser/focus-indicator-invariants.mjs',
-  'scripts/gates/browser/global-body-font-invariant.mjs',
-  'scripts/gates/browser/overlay-footer-gutter-invariant.mjs',
-  'scripts/gates/browser/overlay-story-contract-invariant.mjs',
-  'scripts/gates/browser/reading-context-invariant.mjs',
-  'scripts/gates/browser/searchable-field-keys-invariant.mjs',
-  'scripts/gates/browser/tag-overflow-room-invariant.mjs',
-])
-const FONT_PREMISE_UNCLASSIFIED_MAX = 12
 /** 量字幾何的訊號(只看程式碼行,註解不算):量文字範圍、量字寬、單字字形、處理中文字型 */
 const TEXT_GEOMETRY_SIGNAL = /createRange\(|measureText\(|字寬|glyph|中文字型/i
 const codeOnlyLines = (src) => src.split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).map((line) => line.replace(/\s\/\/.*$/, '')).join('\n')
@@ -2546,8 +2534,8 @@ const codeOnlyLines = (src) => src.split('\n').filter((line) => !/^\s*(\*|\/\/|\
 const callsCjkProbe = (src, file) => [...src.matchAll(/(?:from|import\()\s*'(\.{1,2}\/[^']*cjk-font-probe\.mjs)'/g)].some((m) => join(dirname(file), m[1]) === join('scripts', 'lib', 'cjk-font-probe.mjs')) && /\bprobeCjkFont\(/.test(codeOnlyLines(src))
 const declaresFontIndependent = (src) => /@font-independent:\s*\S.{11,}/.test(src)
 
-/** 純函式:哪些量字幾何的瀏覽器閘沒有前提(呼叫共用確認 / 宣告理由),凍結名單有沒有過期 */
-function fontPremiseProblems({ browserGates, read, pinned = FONT_PROBE_GATES, unclassified = FONT_PREMISE_UNCLASSIFIED }) {
+/** 純函式:哪些量字幾何的瀏覽器閘沒有前提(呼叫共用確認 / 宣告理由)。2026-12-06 的凍結名單 12 支已逐支判定完、名單拿掉(BL-276) */
+function fontPremiseProblems({ browserGates, read, pinned = FONT_PROBE_GATES }) {
   const problems = []
   for (const file of pinned) {
     const src = read(file)
@@ -2561,16 +2549,9 @@ function fontPremiseProblems({ browserGates, read, pinned = FONT_PROBE_GATES, un
     if (pinned.includes(file)) continue
     const src = read(file)
     if (src == null || !TEXT_GEOMETRY_SIGNAL.test(codeOnlyLines(src))) continue
-    const ok = callsCjkProbe(src, file) || declaresFontIndependent(src)
-    if (ok && unclassified.includes(file)) problems.push(`${file}:已呼叫 probeCjkFont / 已宣告 @font-independent,從凍結名單拿掉`)
-    if (!ok && !unclassified.includes(file)) {
-      const hit = codeOnlyLines(src).match(TEXT_GEOMETRY_SIGNAL)[0]
-      problems.push(`${file}:量字幾何(${hit})卻沒有呼叫 scripts/lib/cjk-font-probe.mjs 的 probeCjkFont,也沒有在檔內宣告 \`@font-independent: <理由>\``)
-    }
-  }
-  for (const file of unclassified) {
-    const src = read(file)
-    if (src == null || !browserGates.has(file) || !TEXT_GEOMETRY_SIGNAL.test(codeOnlyLines(src))) problems.push(`${file}:凍結名單過期(檔案不見 / 不在瀏覽器 job / 不再量字),拿掉`)
+    if (callsCjkProbe(src, file) || declaresFontIndependent(src)) continue
+    const hit = codeOnlyLines(src).match(TEXT_GEOMETRY_SIGNAL)[0]
+    problems.push(`${file}:量字幾何(${hit})卻沒有呼叫 scripts/lib/cjk-font-probe.mjs 的 probeCjkFont,也沒有在檔內宣告 \`@font-independent: <理由>\``)
   }
   return problems
 }
@@ -2620,8 +2601,8 @@ test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-ind
   const gate = 'scripts/x-invariant.mjs'
   const probe = "import { probeCjkFont } from './lib/cjk-font-probe.mjs'\nconst r = await probeCjkFont(page)\n"
   const measuring = 'const g = document.createRange()\n'
-  const run = (files, { pinned = [], unclassified = [] } = {}) => fontPremiseProblems({
-    browserGates: new Set(Object.keys(files)), read: (f) => files[f] ?? null, pinned, unclassified,
+  const run = (files, { pinned = [] } = {}) => fontPremiseProblems({
+    browserGates: new Set(Object.keys(files)), read: (f) => files[f] ?? null, pinned,
   })
   assert.equal(run({ [gate]: measuring }).length, 1, '量字幾何、沒呼叫也沒宣告 → 紅')
   assert.match(run({ [gate]: measuring })[0], /createRange\(/, '紅的訊息指名哪一個訊號')
@@ -2635,18 +2616,12 @@ test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-ind
   assert.equal(run({ [gate]: `${probe}const s = { starve: 'fit' }\n` }, { pinned: [gate] }).length, 1, '五支之一退回撐寬(starve)→ 紅')
   assert.equal(run({ [gate]: `${probe}// @font-independent: 這支其實靠中文字寬,不得宣告\n` }, { pinned: [gate] }).length, 1, '五支之一宣告不靠字型 → 紅')
   assert.equal(run({}, { pinned: [gate] }).length, 1, '五支之一檔案不見 → 紅')
-  assert.deepEqual(run({ [gate]: measuring }, { unclassified: [gate] }), [], '凍結名單裡、還沒判定 → 綠')
-  assert.equal(run({ [gate]: `${probe}${measuring}` }, { unclassified: [gate] }).length, 1, '凍結名單裡已經呼叫 → 紅(要從名單拿掉)')
-  assert.equal(run({ [gate]: 'const a = 1\n' }, { unclassified: [gate] }).length, 1, '凍結名單裡已經不量字 → 紅(過期)')
-  assert.equal(run({}, { unclassified: [gate] }).length, 1, '凍結名單裡的檔不見 → 紅(過期)')
 
   // 真的 repo
   const browserGates = browserJobScripts()
   assert.ok(browserGates.size > 100, `從 ci.yml 推出的瀏覽器 job 腳本只有 ${browserGates.size} 支 —— 推導壞了(2026-12-06 實得 165 支上下)`)
   const read = (file) => { try { return readFileSync(resolve(ROOT, file), 'utf8') } catch { return null } }
   assert.deepEqual(fontPremiseProblems({ browserGates, read }), [])
-  assert.ok(FONT_PREMISE_UNCLASSIFIED.length <= FONT_PREMISE_UNCLASSIFIED_MAX, `凍結名單只准縮(上限 ${FONT_PREMISE_UNCLASSIFIED_MAX})`)
-  assert.equal(new Set(FONT_PREMISE_UNCLASSIFIED).size, FONT_PREMISE_UNCLASSIFIED.length)
 })
 
 // 2026-12-07(0.1.0-beta.161 annot):CI run 47726911462 的 DataTable fast-scroll 那步紅,check-run 只有「Process completed with

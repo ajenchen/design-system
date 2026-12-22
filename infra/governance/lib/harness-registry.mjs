@@ -1025,7 +1025,11 @@ export function deriveHarnessCheckerMutationCoverage({
   }
 }
 
-export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT } = {}) {
+/**
+ * sourceScan: false = 只驗 registry 自己的欄位、執行拓撲與推導值,不逐支解析測試原始碼(那一段吃 10 秒以上的 CPU,
+ * 由 test:governance-evidence-control-plane 在每個 PR 跑)。只給 governance:check 的產生器 --check 用。
+ */
+export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT, sourceScan = true } = {}) {
   const root = canonicalRepoRoot(repoRoot)
   exactKeys(registry, ['$schema', 'schemaVersion', 'kind', 'requiredDomains', 'domainTaxonomy', 'authorityContract', 'sharedAuthorityPolicy', 'sourceInventory', 'runner', 'entries', 'metaTestCoverage'], 'Harness registry')
   invariant(registry.$schema === '../schemas/harness-registry.schema.json', 'Harness registry schema binding is invalid')
@@ -1117,7 +1121,7 @@ export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT
     'Harness registry entries do not preserve the mandatory core taxonomy in canonical order',
   )
 
-  validateHarnessSourceInventory(inventory, { repoRoot: root, registry })
+  if (sourceScan) validateHarnessSourceInventory(inventory, { repoRoot: root, registry })
   const { ownerCommandByPath, allowedCommands } = executionTopology(inventory)
   validateHarnessAuthorityContracts(registry, {
     repoRoot: root,

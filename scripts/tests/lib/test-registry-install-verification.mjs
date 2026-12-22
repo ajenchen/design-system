@@ -79,6 +79,7 @@ import {
 } from '../../lib/registry-install-verification.mjs'
 import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
+import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
@@ -999,7 +1000,7 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
   // vite 那一則照本機實跑的形狀(package.json 只有 devDependencies.vite = "6.4.5",npm audit --json --package-lock-only)
   const vite = { name: "vite", severity: "critical", isDirect: true, via: [{ source: 1, url: "https://github.com/advisories/GHSA-p4f5-76q4-ffq7", severity: "critical", range: ">=4.0.0 <6.4.6" }], effects: [], range: "4.0.0 - 6.4.5", nodes: ["node_modules/vite"], fixAvailable: { name: "vite", version: "6.4.6", isSemVerMajor: false } }
   const report = (vulnerabilities) => ({ auditReportVersion: 2, vulnerabilities, metadata: { vulnerabilities: {} } })
-  const manifest = { "": { dependencies: { "@qijenchen/design-system": "0.1.0-beta.167", react: "^19.0.0", left: "1.0.0" }, devDependencies: { vite: "6.4.5", npm: "11.21.3", tsx: "^4.0.0", "npm-runtime-tar-patch": "npm:tar@7.5.24", big: "1.0.0" } } }
+  const manifest = { "": { dependencies: { "@qijenchen/design-system": "0.1.0-beta.167", react: "^19.0.0", left: "1.0.0" }, devDependencies: { vite: "6.4.5", npm: "11.21.3", tsx: "^4.0.0", "npm-runtime-tar-patch": `npm:tar@${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}`, big: "1.0.0" } } }
   assert.deepEqual(ownCriticalRemediations(report({ vite }), manifest), { fixes: [{ name: "vite", version: "6.4.6", targets: [{ location: "", dev: true }] }], left: [] })
   // 上一版範本是 workspace(本機實跑 0.1.0-beta.167:根目錄與 apps/template 都釘 vite 6.4.5):每個宣告處都要升,只升根目錄會留下 apps/template/node_modules/vite 6.4.5
   const workspace = { ...manifest, "apps/template": { devDependencies: { vite: "6.4.5" } } }

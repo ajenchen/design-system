@@ -51,9 +51,10 @@ const MAX_ARCHIVE_ENTRIES = 5_000
 const MAX_ARCHIVE_PATH_BYTES = 256
 const textDecoder = new TextDecoder('utf-8', { fatal: true })
 const NPM_RUNTIME_OVERLAY_ALIAS = 'npm-runtime-brace-expansion-patch'
-const NPM_RUNTIME_OVERLAY_SPEC = 'npm:brace-expansion@5.0.12'
 const NPM_RUNTIME_OVERLAY_PACKAGE = 'brace-expansion'
-const NPM_RUNTIME_OVERLAY_VERSION = '5.0.12'
+// 兩個修補層的現行版本只寫在這裡(與下面的 NPM_RUNTIME_SECONDARY_OVERLAY_VERSION);測試與夾具一律 import,不抄字面(BL-646)。
+export const NPM_RUNTIME_OVERLAY_VERSION = '5.0.12'
+const NPM_RUNTIME_OVERLAY_SPEC = `npm:${NPM_RUNTIME_OVERLAY_PACKAGE}@${NPM_RUNTIME_OVERLAY_VERSION}`
 const NPM_RUNTIME_OVERLAY_TARGET = 'node_modules/brace-expansion'
 const NPM_RUNTIME_OVERLAY_CONSUMER = 'node_modules/minimatch'
 const NPM_RUNTIME_OVERLAY_CONSUMER_VERSION = '10.2.5'

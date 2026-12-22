@@ -756,6 +756,49 @@ test('published mirror has no dependency on unprovisioned App credentials', () =
   assert.match(source, /secrets\.CROSS_REPO_TOKEN/)
 })
 
+test('template mirror push and pull request survive transient failures but still fail closed (BL-211)', () => {
+  const source = base['.github/workflows/mirror-to-published-template.yml']
+  const step = source.slice(source.indexOf('- name: Push mirror branch and open or update pull request'))
+  const script = step.slice(step.indexOf('run: |\n') + 'run: |\n'.length).split('\n').map((line) => line.replace(/^ {10}/, '')).join('\n')
+  const root = mkdtempSync(join(tmpdir(), 'template-mirror-'))
+  try {
+    // 假的 git / gh:remote 檔 = 遠端分支的 commit,pr 檔 = 遠端的 PR;fail-* 檔 = 前幾次要失敗的動作(applied = 遠端其實做成了才回錯誤)
+    const tool = (name, body) => writeFileSync(join(root, name), `#!/usr/bin/env bash\nset -u\ncd "${root}"\necho "${name} $*" >> log\nnext() { local mode; mode="$(head -n 1 "fail-$1" 2>/dev/null)"; sed -i 1d "fail-$1" 2>/dev/null; echo "$mode"; }\n${body}`, { mode: 0o755 })
+    tool('git', `case "$*" in
+  *rev-parse*) echo newhead ;;
+  *ls-remote*) [ ! -s remote ] || printf '%s\\trefs/heads/x\\n' "$(cat remote)" ;;
+  *" push "*) mode="$(next push)"; [ "$mode" = refused ] || echo newhead > remote; [ -z "$mode" ] || { echo 'HTTP 504' >&2; exit 1; } ;;
+esac`)
+    tool('gh', `case "$*" in
+  "pr list"*) cat pr 2>/dev/null || true ;;
+  "pr create"*) mode="$(next create)"; [ "$mode" = refused ] || echo 80 > pr; [ -z "$mode" ] || { echo 'GraphQL error' >&2; exit 1; } ;;
+esac`)
+    tool('sleep', '')
+    writeFileSync(join(root, 'step.sh'), script.replaceAll('/usr/bin/git', join(root, 'git')))
+    const run = ({ remote = '', push = [], create = [] } = {}) => {
+      for (const [file, text] of [['log', ''], ['remote', remote], ['fail-push', push.join('\n')], ['fail-create', create.join('\n')]]) writeFileSync(join(root, file), text && `${text}\n`)
+      rmSync(join(root, 'pr'), { force: true })
+      const result = spawnSync('bash', ['--', join(root, 'step.sh')], {
+        encoding: 'utf8', env: { PATH: `${root}:${process.env.PATH}`, TARGET: root, BRANCH: 'automation/release-v1', RELEASE_TAG: 'v1', SOURCE_SHA: 'a' },
+      })
+      const log = readFileSync(join(root, 'log'), 'utf8')
+      return { status: result.status, stdout: result.stdout, log, pushes: log.split(' push ').length - 1, creates: log.split('pr create').length - 1 }
+    }
+    const count = ({ status, pushes, creates }) => ({ status, pushes, creates })
+    assert.deepEqual(count(run()), { status: 0, pushes: 1, creates: 1 }, '一次就成')
+    assert.deepEqual(count(run({ push: ['refused'] })), { status: 0, pushes: 2, creates: 1 }, '推送 504 → 重試')
+    assert.deepEqual(count(run({ push: ['applied'] })), { status: 0, pushes: 1, creates: 1 }, '推送回錯誤但遠端已是這個 commit → 不再推')
+    assert.deepEqual(count(run({ create: ['applied'] })), { status: 0, pushes: 1, creates: 1 }, '建 PR 回錯誤但 PR 已存在 → 算成功')
+    assert.match(run({ remote: 'oldhead' }).log, /push --force-with-lease=refs\/heads\/automation\/release-v1:oldhead origin/, '遠端有舊的 → 以當下讀到的 commit 當租約')
+    const dead = run({ push: ['refused', 'refused', 'refused', 'refused'] })
+    assert.deepEqual(count(dead), { status: 1, pushes: 3, creates: 0 }, '三次都不成 → 紅,不往下建 PR')
+    assert.match(dead.stdout, /::error title=template-mirror::push_mirror 重試 3 次仍失敗/)
+    assert.deepEqual(count(run({ create: ['refused', 'refused', 'refused'] })), { status: 1, pushes: 1, creates: 3 }, '建 PR 三次都不成 → 紅')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('rejects reintroduction of the retired consumer governance anchor', () => {
   const path = 'template/ds-product-template/.github/workflows/governance-anchor.yml'
   const sources = {

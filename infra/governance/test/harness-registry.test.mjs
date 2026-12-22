@@ -942,6 +942,23 @@ test('outer deadlines are generated from the inventory: a stale suite / lane row
   assert.throws(() => validateHarnessRegistry(drifted), new RegExp(`lane outer process-group deadline must equal its source-inventory lane budget plus 60 seconds:${lane.id}$`))
 })
 
+test('governance:check names a hand-edited registry row that a merge silently dropped (BL-231)', () => {
+  // 0.1.0-beta.160 合回把 registry 整份取一邊、丟掉兩處手改,governance:check 仍 0,要到 test:governance-evidence-control-plane 才紅。
+  // 產生器 --check(governance:check 的一個階段)現在也跑 validateHarnessRegistry;每個 entry 丟掉第一列與最後一列,都要紅(2026-12-22 逐列全試過一次:296 / 298 紅,另 2 列是別的 entry 也登記的同一條指令,沒有東西少跑)。
+  assert.doesNotThrow(() => validateHarnessRegistry(registry, { sourceScan: false }))
+  for (const field of ['testPaths', 'authorityPaths']) {
+    for (const { id, [field]: rows } of registry.entries) {
+      for (const index of new Set([0, rows.length - 1])) {
+        const dropped = structuredClone(registry)
+        dropped.entries.find(entry => entry.id === id)[field].splice(index, 1)
+        assert.throws(() => validateHarnessRegistry(dropped, { sourceScan: false }), undefined, `${id} 少了 ${field} ${rows[index]} 必紅`)
+      }
+    }
+  }
+  const generator = readFileSync(resolve(DEFAULT_REPO_ROOT, 'scripts/generators/sync-harness-authority-bindings.mjs'), 'utf8')
+  assert.ok(generator.split('if (check) {')[1].split('} else {')[0].includes('validateHarnessRegistry(registry, { repoRoot: ROOT, sourceScan: false })'), '產生器 --check 沒有跑 registry 驗證')
+})
+
 // 夜間 workflow 的 matrix 對照段清單(BL-055)。回傳問題清單,空 = 綠。setup 保留 15 分:checkout + 安裝 + build:lib +
 // Playwright + provider CLI(09-28 實測 setup 約 2 分;build:lib 與瀏覽器安裝另計),不含在任何 harness 指令的外層上限裡。
 const NIGHTLY_SETUP_RESERVE_MINUTES = 15

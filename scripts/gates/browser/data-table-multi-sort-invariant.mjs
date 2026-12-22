@@ -388,21 +388,15 @@ const geo = (col, hover = false) => page.evaluate(([col]) => {
   const btn = h?.querySelector('[role="button"]')
   if (!btn) return null
   const rect = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, cy: b.top + b.height / 2 } }
-  // label = 排序區裡第一個帶字的子元素(TruncatedText);量「畫出來的字」的右緣(文字節點範圍),不量盒子
+  // label = 排序區裡第一個帶字的子元素(TruncatedText)
   const label = btn.firstElementChild
-  let textRight = null
-  if (label) {
-    const w = document.createTreeWalker(label, NodeFilter.SHOW_TEXT); let rr = -Infinity
-    for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const range = document.createRange(); range.selectNodeContents(n); rr = Math.max(rr, range.getBoundingClientRect().right) }
-    if (Number.isFinite(rr)) textRight = rr
-  }
   const svg = btn.querySelector('svg')
   const indicator = svg?.parentElement !== btn ? svg?.parentElement : svg
   const num = btn.querySelector('[data-sort-priority]')
   const cs = (e) => (e ? getComputedStyle(e) : null)
   const n = cs(num); const s = cs(svg); const lb = cs(label)
   return {
-    label: rect(label), textRight, indicator: rect(indicator), arrow: rect(svg), num: num && num.getBoundingClientRect().width > 0 ? rect(num) : null,
+    label: rect(label), indicator: rect(indicator), arrow: rect(svg), num: num && num.getBoundingClientRect().width > 0 ? rect(num) : null,
     numFont: n && { size: n.fontSize, line: n.lineHeight, weight: n.fontWeight, family: n.fontFamily, color: n.color },
     labelFont: lb && { size: lb.fontSize, line: lb.lineHeight, weight: lb.fontWeight, family: lb.fontFamily, color: lb.color },
     arrowColor: s?.color ?? null,
