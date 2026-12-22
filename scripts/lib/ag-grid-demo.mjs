@@ -6,6 +6,8 @@
  *   same-content 「專案排程全功能整合」那一則範例原封不動,只把裡面的 DataTable 換成 AG Grid:同一份資料、同一組欄、
  *               每一格用 DS 自己的格子元件畫。比的只剩兩邊的表格怎麼捲,不是格子的內容誰重。
  *               AG Grid 社群版沒有樹狀列,展開的子項目攤平成一般列;選取欄用它自己的勾選框。
+ *               文字欄點一下就能編輯(AG Grid 內建的文字編輯器),送出走範例自己的 handleCommit —— 跟我們那一邊同一份資料流
+ *               (AG Grid 的 readOnlyEdit:它不改列資料,由外面換新的 rowData 進來),「點一格進編輯」「送出編輯」才比得起來。
  *   ds          同一則範例、同一份打包,用我們自己的 DataTable 畫 —— 跟 same-content 比時兩邊只差表格。
  *               `root` 換成另一棵原始碼樹(例:上一版)就是上一版的 DataTable。
  *
@@ -44,7 +46,7 @@ const ActionsOf = ({ data, context }: any) => context.rowActions(data)
 /** 範例裡的 <DataTable> 換成這一個:網址 scene=ds 用我們自己的表格,其餘用 AG Grid。 */
 export const tableFor = (own: any): any => (new URLSearchParams(location.search).get('scene') === 'ds' ? own : AgGridTable)
 
-function AgGridTable({ columns, data, tableOptions, pinnedLeftColumns = [], rowActions }: any) {
+function AgGridTable({ columns, data, tableOptions, pinnedLeftColumns = [], rowActions, onCellCommit }: any) {
   const expanded = tableOptions?.state?.expanded ?? {}
   const rows = React.useMemo(() => {
     const flat = (list: any[]): any[] => list.flatMap((row) => (row.children && expanded[row.id] ? [row, ...flat(row.children)] : [row]))
@@ -53,10 +55,11 @@ function AgGridTable({ columns, data, tableOptions, pinnedLeftColumns = [], rowA
   const metaOf = React.useMemo(() => Object.fromEntries(columns.map((c: any) => [c.accessorKey, c.meta])), [columns])
   const context = React.useMemo(() => ({ metaOf, rowActions }), [metaOf, rowActions])
   const columnDefs = React.useMemo(() => [
-    ...columns.map((c: any) => ({ field: c.accessorKey, headerName: c.header, width: c.meta.width, cellRenderer: CellOf, ...(pinnedLeftColumns.includes(c.accessorKey) ? { pinned: 'left' } : {}) })),
+    ...columns.map((c: any) => ({ field: c.accessorKey, headerName: c.header, width: c.meta.width, cellRenderer: CellOf, editable: Boolean(c.meta.editable) && c.meta.type === 'string', ...(pinnedLeftColumns.includes(c.accessorKey) ? { pinned: 'left' } : {}) })),
     { colId: '__actions', headerName: '', width: 56, pinned: 'right', cellRenderer: ActionsOf },
   ], [columns, pinnedLeftColumns.join()])
   return <div style={{ flex: '1 1 0', minHeight: 0 }}><AgGridReact rowData={rows} columnDefs={columnDefs as any} context={context} getRowId={(p: any) => p.data.id}
+    singleClickEdit readOnlyEdit onCellEditRequest={(e: any) => onCellCommit?.(e.data.id, e.colDef.field, e.newValue)}
     rowSelection={{ mode: 'multiRow' }} selectionColumnDef={{ pinned: 'left' }} /></div>
 }
 `

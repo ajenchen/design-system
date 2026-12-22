@@ -64,6 +64,10 @@ printf '%s\n' 'const value = raw as any // any-allow:' > "$FILE"
 run_payload "$(write_payload)"
 expect_block 'any-allow without rationale still blocks' 'TypeScript `any`'
 
+printf '%s\n' "const value = pick(raw as any, 'any-allow: third-party payload')" > "$FILE"
+run_payload "$(write_payload)"
+expect_block 'any-allow written inside a string still blocks' 'TypeScript `any`'
+
 printf '%s\n' 'const label = "many"' 'const kind = "any"' > "$FILE"
 run_payload "$(write_payload)"
 expect_clean 'the word any inside a string literal is not a type'

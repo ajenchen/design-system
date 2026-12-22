@@ -317,10 +317,50 @@ count_side() {
   [ "$(source "$HOOK_DIR/lib/_provider_paths.sh"; source "$HOOK_DIR/lib/_hook_integrity.sh"; source "$HOOK_DIR/lib/_micro_geometry.sh"
        governance_countable_escape_markers "$text" | grep -c '^@x-allow$')" -eq "$(marker_count "$text")" ]
 }
+# 不直接呼叫 governance_real_markers 的放行端也過同一張表(2026-12-22):
+#   逐行放行 helper(lib/_added_lines.sh;token / overlay / 程式品質 / 欄位契約 / 全選 / 像素量測 / 選人器各支都走它),
+#   內嵌 python 的 has_marker(datatable / wrapper schema / 掃整個 app 的計數),標記名沒有 @ 的家族(any-allow、overlay-handcraft-allow)。
+drop_side() { # <一行> [標記 ERE]:命中被放行才回 0
+  local file="$TMP/marker-line.tsx" left
+  printf '%s\n' "$1" > "$file"
+  left=$(source "$HOOK_DIR/lib/_added_lines.sh"; governance_drop_escaped_hits "1:$1" "$file" "${2:-@x-(ok|allow|skip):[ \t]*[^ \t]}" same) || return 2
+  [ -z "$left" ]
+}
+bare_drop_side() { drop_side "$(sed -E 's/@x-(ok|allow|skip)/x-allow/g' <<< "$1")" 'x-allow:[ \t]*[^ \t]'; }
+python_side() {
+  (source "$HOOK_DIR/lib/_hook_integrity.sh"; printf '%s' "$1" | python3 -c '
+import os, re, sys
+exec(os.environ["GOVERNANCE_REAL_MARKER_PY"])
+line = sys.stdin.read()
+sys.exit(0 if any(has_marker(line, f"@x-{kind}:") for kind in ("ok", "allow", "skip")) else 1)')
+}
 # 對照:原本的放行寫法(整行找得到就算)一定有列會錯 —— 表分得出好壞
 old_side() { [ "$(marker_count "$1")" -gt 0 ]; }
 marker_table '放行端:只認註解記號後面的標記' release_side
 marker_table '計數端:同一張表、同一個答案' count_side
+marker_table '逐行放行 helper:同一張表' drop_side
+marker_table '標記名沒有 @ 的家族:同一張表' bare_drop_side
+marker_table '內嵌 python 的 has_marker:同一張表' python_side
+# 每支讀豁免標記的 hook 都要經過上面其中一種判法(放行寫法是直接找字的檔案在這裡點名);
+# 讀對話或派工文字的四支與整檔找禁用字的不是程式碼註解,不在內
+UNFILTERED=$(cd "$HOOK_DIR" && python3 - <<'PY'
+import glob, re
+NAME = re.compile(r"[a-z][a-z0-9-]*-(?:allow|ok|skip):")
+NOT_CODE = re.compile(r"^\s*(?:#|//|\*|-|\d+\.)|echo|printf|VIOLATIONS\+=|豁免|Escape|Allow:|逃生")
+FILTER = re.compile(r"governance_real_markers|governance_marker_view|governance_drop_escaped_hits|has_marker\(|HOOK_CONTENT|GOVERNANCE_REAL_MARKER")
+CHAT = {"check_audit_sample_escape.sh", "check_codex_brief_invariants.sh", "check_codex_collab_5step.sh", "check_propose_discipline.sh"}
+# 自己寫了等價判法的:檔頭逐行錨定(benchmark-citation.mjs)、呼叫端先過濾再餵(tsx-governance-analysis.mjs ← check_item_list_gap.sh)
+OWN = {"lib/benchmark-citation.mjs", "lib/tsx-governance-analysis.mjs"}
+for path in sorted(glob.glob("*.sh") + glob.glob("lib/*.sh") + glob.glob("lib/*.mjs")):
+    text = open(path, encoding="utf-8").read()
+    if path in CHAT or path in OWN or FILTER.search(text):
+        continue
+    if any(NAME.search(line) and not NOT_CODE.search(line) for line in text.split("\n")):
+        print(path)
+PY
+)
+if [ -z "$UNFILTERED" ]; then printf '  PASS  讀豁免標記的 hook 都經過共用判法\n'; PASS=$((PASS + 1))
+else printf '  FAIL  這幾支直接找標記文字,沒經過共用判法:\n%s\n' "$UNFILTERED"; FAIL=$((FAIL + 1)); fi
 if marker_table '對照' old_side | grep -q FAIL; then printf '  PASS  對照:整行找字的舊寫法過不了這張表\n'; PASS=$((PASS + 1))
 else printf '  FAIL  對照:整行找字的舊寫法也全過,這張表分不出好壞\n'; FAIL=$((FAIL + 1)); fi
 SHELL_MARKER_RE=$(sed -n "s/^GOVERNANCE_REAL_MARKER_RE='\(.*\)'\$/\1/p" "$HOOK_DIR/lib/_hook_integrity.sh")

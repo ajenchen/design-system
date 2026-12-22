@@ -181,6 +181,15 @@ run "$P" Write 'export const L = ({ files }) => (
   </section>
 )'
 expect_block "豁免沒寫理由 → 照擋" 'gap-2(8px)'
+run "$P" Write 'export const L = ({ files }) => (
+  <section>
+    {/* 這裡不放 @item-list-gap-allow: 因為它不是示範 */}
+    <div className="flex flex-col">
+      {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+    </div>
+  </section>
+)'
+expect_block "說明文字裡提到標記 → 不是豁免,照擋" 'gap-2(8px)'
 run "$P" Write 'export const L = ({ a, b }) => (
   <section>
     {/* @item-list-gap-allow: 只放行下一個外層 */}

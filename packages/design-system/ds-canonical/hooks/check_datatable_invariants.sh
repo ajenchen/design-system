@@ -28,6 +28,11 @@
 #   CI 那一份 = scripts/gates/static/hook-ci-replay-invariant.mjs(failure-class-registry.json hookCiCopies)。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+# 豁免標記只認註解記號後面緊接的(GOVERNANCE_REAL_MARKER_PY 給下面內嵌的 python,BL-289)
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: DATATABLE INVARIANTS FAILURE: hook integrity helper unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 
@@ -106,6 +111,7 @@ fi
 read -r -d '' _DATATABLE_SCAN_PY <<'DATATABLE_SCAN_PY'
 import os, re, sys
 from collections import Counter
+exec(os.environ["GOVERNANCE_REAL_MARKER_PY"])
 scan_dir, tool, static_replay, skip_b1, skip_b2, file_path = sys.argv[1:7]
 def rd(name):
     with open(os.path.join(scan_dir, name), encoding="utf-8", errors="surrogateescape") as fh:
@@ -183,7 +189,7 @@ def size_hits(masked):
 def lines(text):
     return text.split("\n")
 def escaped(orig_lines, ln, marker):
-    return any(marker in orig_lines[j] for j in (ln - 1, ln - 2) if 0 <= j < len(orig_lines))
+    return any(has_marker(orig_lines[j], marker) for j in (ln - 1, ln - 2) if 0 <= j < len(orig_lines))
 def new_hits(after, before, finder, marker):
     al, bl = lines(after), lines(before)
     found = [ln for ln in finder(mask(after)) if not escaped(al, ln, marker)]

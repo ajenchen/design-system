@@ -1712,16 +1712,8 @@ def is_canonical_micro_line(lines, index):
     )
 
 
-def real_marker_starts(line):
-    """寫在註解記號後面的才算標記(-ok / -allow / -skip 家族;正規式 = _hook_integrity.sh 給放行端用的同一條,沒載入那一支 = 量不到,照錯誤退出)"""
-    real_marker_re = re.compile(os.environ["GOVERNANCE_REAL_MARKER_RE"])
-    starts, at = set(), 0
-    while True:
-        match = real_marker_re.match(line, at)
-        if not match:
-            return starts
-        starts.update(match.start(1) + mark.start() for mark in re.finditer("@", match.group(1)))
-        at = match.end()
+# real_marker_starts:寫在註解記號後面的才算標記(-ok / -allow / -skip 家族);唯一一份住 _hook_integrity.sh
+exec(os.environ["GOVERNANCE_REAL_MARKER_PY"])
 
 
 def countable_markers(content):

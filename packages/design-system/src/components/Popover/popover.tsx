@@ -17,6 +17,7 @@ import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
+import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/design-system/lib/overlay-early-press"
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
@@ -98,9 +99,12 @@ Popover.displayName = "Popover"
  * 這一下的 click 走到 window(沒被擋下)而且 Radix 自己的 setTimeout 0 也跑完時,Radix 沒為這一下呼叫過 onInteractOutside、
  * 這一層還開著、而且已經變成不接受外面的指標事件(= 那個 effect 重跑的條件)→ 交給 `onDropped` 照 Radix 本來的順序處理。
  * Radix 有判(不論 consumer 擋不擋)、或那個 effect 沒重跑,一律不動。
+ *
+ * 第二種弄丟(BL-305):浮層剛掛上、Radix 還沒開始聽時就按在外面(原因與範圍住 lib/overlay-early-press.ts)→ 同樣在 click 時補,
+ * 不看「變成不接受指標事件」那一條。
  */
 function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> | null, onDropped: (press: PointerEvent) => void) {
-  const pressRef = React.useRef<{ event: PointerEvent; enabled: boolean; insideTree: boolean; handled: boolean } | null>(null)
+  const pressRef = React.useRef<{ event: PointerEvent; enabled: boolean; early: boolean; insideTree: boolean; handled: boolean } | null>(null)
   const latest = React.useRef({ triggerRef, onDropped })
   latest.current = { triggerRef, onDropped }
   const release = React.useRef<(() => void) | null>(null)
@@ -112,10 +116,11 @@ function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> 
     const doc = node.ownerDocument
     const win = doc.defaultView
     if (!win) return
+    noteOverlayMounted(node)
     const timers = new Set<number>()
     const onPointerDown = (event: PointerEvent) => {
       // 按下那一刻這一層接不接受外面的指標事件:Radix 寫在這一層的 style.pointerEvents(上面有蓋全頁的層 = none)
-      pressRef.current = { event, enabled: node.style.pointerEvents !== "none", insideTree: false, handled: false }
+      pressRef.current = { event, enabled: node.style.pointerEvents !== "none", early: isOverlayDeaf(node), insideTree: false, handled: false }
     }
     const onClick = () => {
       const press = pressRef.current
@@ -127,7 +132,7 @@ function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> 
         pressRef.current = null
         const target = press.event.target
         if (press.handled || press.insideTree || !press.enabled || press.event.button !== 0) return
-        if (!node.isConnected || node.getAttribute("data-state") !== "open" || node.style.pointerEvents !== "none") return
+        if (!node.isConnected || node.getAttribute("data-state") !== "open" || (!press.early && node.style.pointerEvents !== "none")) return
         if (!(target instanceof Node) || node.contains(target) || latest.current.triggerRef?.current?.contains(target)) return
         latest.current.onDropped(press.event)
       }, 0)
@@ -412,7 +417,7 @@ const PopoverContent = React.forwardRef<
   // 新版 Radix 弄丟的點外關閉(見 useDroppedOutsidePress):照 dismissable-layer 本來的順序 —— onPointerDownOutside → onInteractOutside → 沒被擋就關
   const dismiss = React.useContext(PopoverDismissContext)
   const droppedPress = useDroppedOutsidePress(triggerNodeRef, (press) => {
-    const event = new CustomEvent<{ originalEvent: PointerEvent }>("dismissableLayer.pointerDownOutside", { cancelable: true, detail: { originalEvent: press } })
+    const event = pointerDownOutsideEvent(press)
     onPointerDownOutside?.(event)
     handleInteractOutside(event)
     if (!event.defaultPrevented) dismiss?.()

@@ -125,6 +125,23 @@ governance_hook_load_input() {
 # 正規式同一份給 perl(這裡)、python(_micro_geometry.sh 掃整個 app)、scripts/governance-check.mjs(逐字相同由 test_hook_integrity_classification.sh 守)。
 GOVERNANCE_REAL_MARKER_RE='(?:[^"\x27\x60\\]|\\.|"(?:[^"\\]|\\.)*"|(?!(?<=[A-Za-z])\x27[A-Za-z])\x27(?:[^\x27\\]|\\.)*\x27|\x60(?:[^\x60\\]|\\.)*\x60|(?<=[A-Za-z])\x27(?=[A-Za-z])|"(?![^"]*")|\x27(?![^\x27]*\x27)|\x60(?![^\x60]*\x60)|\\$)*?(?:(?:(?<![^\s{}\[\];,()>0-9])(?:/\*+|//+|<!--|#)|(?<![^\n])[ \t]*\**)[ \t]*((?:@[a-z][a-z0-9-]*[ \t]+)*@[a-z][a-z0-9-]*))'
 export GOVERNANCE_REAL_MARKER_RE
+# 上面那條正規式的 python 讀法,唯一一份:hook 內嵌的 python 用 exec(os.environ["GOVERNANCE_REAL_MARKER_PY"]) 取用
+#(自己 import os、re;沒載入本檔 = 量不到,照錯誤退出)。
+#   real_marker_starts(line) → 這一行真標記的 @ 位置集合;has_marker(line, marker) → 這一行有沒有真的寫了 marker(例 "@x-allow:")。
+GOVERNANCE_REAL_MARKER_PY='
+_real_marker_re = re.compile(os.environ["GOVERNANCE_REAL_MARKER_RE"])
+def real_marker_starts(line):
+    starts, at = set(), 0
+    while True:
+        match = _real_marker_re.match(line, at)
+        if not match:
+            return starts
+        starts.update(match.start(1) + mark.start() for mark in re.finditer("@", match.group(1)))
+        at = match.end()
+def has_marker(line, marker):
+    return marker in line and any(line.startswith(marker, at) for at in real_marker_starts(line))
+'
+export GOVERNANCE_REAL_MARKER_PY
 governance_real_markers() {
   [[ "$1" =~ @[a-z][a-z0-9-]*-(ok|allow|skip) ]] || { printf '%s' "$1"; return 0; }
   printf '%s' "$1" | perl -ne '
@@ -134,6 +151,17 @@ governance_real_markers() {
     s{@(?=(?:[a-z][a-z0-9]*-)+(?:ok|allow|skip)(?![\w-]))}{ $keep{$-[0]} ? "@" : " " }ge;
     print;
   ' || governance_hook_integrity_fail 'exemption marker scan failed'
+}
+
+# governance_marker_view <text> [沒有 @ 的標記名…]:同 governance_real_markers;給了名字(`any-allow` 這種沒有 @ 的家族)就先在它前面補 @ 再判,
+# 比對端一律找 `@<名字>:`。只供「這一行有沒有真標記」用,欄位會位移、行號不變。
+governance_marker_view() {
+  local text="$1" name; shift
+  for name in "$@"; do
+    [[ "$text" != *"$name:"* ]] || text=$(printf '%s' "$text" | MARKER_NAME="$name" perl -pe 's/(?<![\w@-])(?=\Q$ENV{MARKER_NAME}\E:)/@/g') \
+      || governance_hook_integrity_fail 'bare exemption marker scan failed'
+  done
+  governance_real_markers "$text"
 }
 
 # 一般路徑的捷徑(BL-626:寫入檢查幾乎每次都是這種路徑,不必為它開一支 python):root 是絕對路徑的真資料夾、
