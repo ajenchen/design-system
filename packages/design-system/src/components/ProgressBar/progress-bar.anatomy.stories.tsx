@@ -13,8 +13,7 @@ import { ProgressBar } from './progress-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Slider } from '@/design-system/components/Slider/slider'
-import { H3, Desc, Th, Td, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/ProgressBar/設計規格',
@@ -67,8 +66,7 @@ export const Overview = {
       {/* Props 速查 */}
       <div>
         <H3>Props</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -91,9 +89,7 @@ export const Overview = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -102,13 +98,6 @@ export const Overview = {
 /* ═══════════════════════════════════════════════════════════════════════════
    2. 元件檢閱器
    ═══════════════════════════════════════════════════════════════════════════ */
-
-const PropRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
-    <span className="text-[11px] text-fg-muted font-medium w-[72px] shrink-0 pt-0.5">{label}</span>
-    <div className="flex-1 text-[12px] font-mono text-fg-secondary">{children}</div>
-  </div>
-)
 
 const InspectorInner = () => {
   const [status, setStatus] = useState<StatusKey>('inProgress')
@@ -130,13 +119,13 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">狀態</span>
+          <SpecLabel className="w-16 shrink-0">狀態</SpecLabel>
           <SegmentedControl size="sm" aria-label="狀態" value={status} onValueChange={(v) => setStatus(v as StatusKey)}>
             {STATUSES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">右側內容</span>
+          <SpecLabel className="w-16 shrink-0">右側內容</SpecLabel>
           <SegmentedControl size="sm" aria-label="右側內容" value={affix} onValueChange={(v) => setAffix(v as AffixKey)}>
             <SegmentedControlItem value="none">none</SegmentedControlItem>
             <SegmentedControlItem value="value">value</SegmentedControlItem>
@@ -144,10 +133,10 @@ const InspectorInner = () => {
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">進度</span>
+          <SpecLabel className="w-16 shrink-0">進度</SpecLabel>
           {/* 原生 range 換 DS Slider(稽核 E1 native-control:story 不用原生控件) */}
           <Slider min={0} max={100} value={[value]} onValueChange={([v]) => setValue(v ?? 0)} className="w-[240px] min-w-0" aria-label="調整進度值" />
-          <span className="text-[11px] font-mono text-fg-secondary tabular-nums w-10">{value}%</span>
+          <SpecLabel tone="secondary" className="font-mono tabular-nums w-10">{value}%</SpecLabel>
         </div>
       </div>
 
@@ -171,13 +160,11 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">目前規格</span>
+            <SpecLabel tone="foreground" className="font-semibold">目前規格</SpecLabel>
           </div>
 
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">色彩</span>
-            </div>
+            <PropGroupTitle>色彩</PropGroupTitle>
             <PropRow label="填色"><TokenCell token={sTok.fill} /></PropRow>
             <PropRow label="軌道"><TokenCell token="--secondary" /></PropRow>
             {hasIcon && (
@@ -186,9 +173,7 @@ const InspectorInner = () => {
           </div>
 
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸與間距</span>
-            </div>
+            <PropGroupTitle>尺寸與間距</PropGroupTitle>
             <PropRow label="軌道高度">{trackHeightPx}px（固定）</PropRow>
             <PropRow label="填色寬度">{`${value}%`}</PropRow>
             {hasAffix && (
@@ -200,9 +185,7 @@ const InspectorInner = () => {
           </div>
 
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider">
-              <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">樣式與朗讀</span>
-            </div>
+            <PropGroupTitle>樣式與朗讀</PropGroupTitle>
             <PropRow label="圓角">rounded-full（軌道與填色）</PropRow>
             <PropRow label="過渡動畫">寬度與顏色 300ms，偏好減少動態效果時取消</PropRow>
             <PropRow label="朗讀">role=progressbar · aria-valuenow={value}</PropRow>
@@ -245,8 +228,7 @@ export const ColorMatrix = {
       <div>
       <H3>Status × Token 對照</H3>
       <Desc>軌道顏色固定，成功和失敗時可在右側顯示同色圖示。</Desc>
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>Status</Th>
@@ -275,9 +257,7 @@ export const ColorMatrix = {
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
       </div>
 
     </div>

@@ -929,27 +929,83 @@
     {
       "id": "design-system-components-widthcontainer-展示--settings-page-and-panel",
       "file": "widthcontainer-settings-page-and-panel.png",
-      "rationale": "WidthContainer(BL-757):同一份設定頁放在主內容區(最大寬生效)與右側面板(容器比最大寬窄 → 撐滿)。"
+      "rationale": "WidthContainer(BL-757):同一份設定頁放在主內容區(最大寬生效)與右側面板(容器比最大寬窄 → 撐滿)。",
+      "assertions": [
+        {
+          "name": "主區與面板的兩側留白都由 WidthContainer 給一個 loose(16)",
+          "type": "padding4Sided",
+          "selector": "[data-width-container]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "width-container.spec.md「版面規則」:窄於門檻兩側固定 loose。主區 672、面板 360 兩個實例同一條。"
+        }
+      ]
     },
     {
       "id": "design-system-components-widthcontainer-設計規格--width-states",
       "file": "widthcontainer-width-states.png",
-      "rationale": "WidthContainer(BL-757):四態對照 —— 寬於門檻(停在最大寬、置中)、剛好等於門檻、窄於門檻(跟著縮、兩側內距不變)、沒有最大寬(撐滿)。"
+      "rationale": "WidthContainer(BL-757):四態對照 —— 寬於門檻(停在最大寬、置中)、剛好等於門檻、窄於門檻(跟著縮、兩側內距不變)、沒有最大寬(撐滿)。",
+      "assertions": [
+        {
+          "name": "寬於、等於、窄於門檻時兩側內距都是 loose(16)",
+          "type": "padding4Sided",
+          "selector": "[data-width-container]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "width-container.spec.md「版面規則」:多出來的留白是置中的外距,不是內距。"
+        }
+      ]
     },
     {
       "id": "design-system-components-widthcontainer-展示--popover-body-open",
       "file": "widthcontainer-popover-body-open.png",
-      "rationale": "WidthContainer(BL-757):浮層主體裡的最大寬(開啟狀態;test-only)。"
+      "rationale": "WidthContainer(BL-757):浮層主體裡的最大寬(開啟狀態;test-only)。",
+      "assertions": [
+        {
+          "name": "浮層主體已給 loose,WidthContainer 不再多加一層",
+          "type": "padding4Sided",
+          "selector": "[data-width-container]",
+          "symmetric": "horizontal",
+          "expected": 0,
+          "rationale": "width-container.spec.md「版面規則」浮層 body 那一條(BL-630);浮層主體漏設 --width-container-px 時這裡會變 16。"
+        }
+      ]
     },
     {
       "id": "design-system-components-columns-展示--settings-page-and-panel",
       "file": "columns-settings-page-and-panel.png",
-      "rationale": "Columns(BL-757):同一組欄位在主內容區排多欄、在右側面板收成單欄。"
+      "rationale": "Columns(BL-757):同一組欄位在主內容區排多欄、在右側面板收成單欄。",
+      "assertions": [
+        {
+          "name": "兩組之間與換列後的間距都是 loose(16)",
+          "type": "gap",
+          "selector": "[data-columns]",
+          "expected": 16,
+          "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
+        },
+        {
+          "name": "主區放得下時兩組並排",
+          "type": "sharesRow",
+          "selector": "main [data-columns] > :first-child",
+          "peers": "main [data-columns] > :last-child",
+          "scope": "[data-columns]",
+          "rationale": "主區的 Columns 寬 606,大於並排門檻 496;沒有並排 = 換欄規則壞了。面板裡收成單欄由基準圖看。"
+        }
+      ]
     },
     {
       "id": "design-system-components-columns-設計規格--width-states",
       "file": "columns-width-states.png",
-      "rationale": "Columns(BL-757):欄數隨容器寬變的對照。"
+      "rationale": "Columns(BL-757):欄數隨容器寬變的對照。",
+      "assertions": [
+        {
+          "name": "兩組之間與換列後的間距都是 loose(16)",
+          "type": "gap",
+          "selector": "[data-columns]",
+          "expected": 16,
+          "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
+        }
+      ]
     },
     {
       "id": "design-system-components-splitbutton-展示--open-snapshot",
@@ -1003,12 +1059,101 @@
     {
       "id": "design-system-components-agentpanel-展示--decision-card-open",
       "file": "agentpanel-decision-card-open.png",
-      "rationale": "AgentPanel(BL-757):決策卡開啟(題目、選項、送出列)。"
+      "rationale": "AgentPanel(BL-757):決策卡開啟(題目、選項、送出列)。",
+      "assertions": [
+        {
+          "name": "選項卡之間 = 8",
+          "type": "gap",
+          "selector": "[role=\"radiogroup\"]",
+          "expected": 8,
+          "rationale": "agent-panel.tsx 決策卡:選項是灰底卡,間距 8。"
+        },
+        {
+          "name": "選項卡左右內距 = 12",
+          "type": "padding4Sided",
+          "selector": "[role=\"radiogroup\"] > [data-state]",
+          "symmetric": "horizontal",
+          "expected": 12,
+          "rationale": "agent-panel.tsx 決策卡 cardClass px-3。"
+        }
+      ]
     },
     {
       "id": "design-system-components-agentpanel-設計規格--size-matrix",
       "file": "agentpanel-size-matrix.png",
       "rationale": "AgentPanel(BL-757):尺寸對照。"
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--task-assistant",
+      "file": "agentpanel-task-assistant.png",
+      "rationale": "AgentPanel(BL-757):一般對話 —— 標題列、我方氣泡、思考過程展開、回覆與工具列、回覆中的停止鈕。其他場景看不到訊息區。",
+      "assertions": [
+        {
+          "name": "對話區左右內距 = loose(16)",
+          "type": "padding4Sided",
+          "selector": "[role=\"log\"]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "agent-panel.tsx AgentConversation:左右 = --layout-space-loose,第一則有底色的氣泡才會上下左右對稱。"
+        },
+        {
+          "name": "訊息輪距 = 40",
+          "type": "gap",
+          "selector": "[role=\"log\"]",
+          "expected": 40,
+          "rationale": "agent-panel.tsx AgentConversation:8 + 工具列 24 + 8。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--task-assistant",
+      "file": "agentpanel-task-assistant-dark.png",
+      "globals": {
+        "theme": "dark"
+      },
+      "rationale": "同一段對話的深色主題:面板、氣泡、思考過程與輸入盒各用不同的面色,深色要分得開。",
+      "assertions": [
+        {
+          "name": "對話區左右內距 = loose(16)",
+          "type": "padding4Sided",
+          "selector": "[role=\"log\"]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "agent-panel.tsx AgentConversation:左右 = --layout-space-loose,第一則有底色的氣泡才會上下左右對稱。"
+        },
+        {
+          "name": "訊息輪距 = 40",
+          "type": "gap",
+          "selector": "[role=\"log\"]",
+          "expected": 40,
+          "rationale": "agent-panel.tsx AgentConversation:8 + 工具列 24 + 8。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--decision-card-open",
+      "file": "agentpanel-decision-card-open-dark.png",
+      "globals": {
+        "theme": "dark"
+      },
+      "rationale": "決策卡的深色主題:浮起的卡、灰底選項、選項裡的輸入框三層面色疊在一起。",
+      "assertions": [
+        {
+          "name": "選項卡之間 = 8",
+          "type": "gap",
+          "selector": "[role=\"radiogroup\"]",
+          "expected": 8,
+          "rationale": "agent-panel.tsx 決策卡:選項是灰底卡,間距 8。"
+        },
+        {
+          "name": "選項卡左右內距 = 12",
+          "type": "padding4Sided",
+          "selector": "[role=\"radiogroup\"] > [data-state]",
+          "symmetric": "horizontal",
+          "expected": 12,
+          "rationale": "agent-panel.tsx 決策卡 cardClass px-3。"
+        }
+      ]
     }
   ]
 }

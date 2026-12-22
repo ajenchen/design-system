@@ -15,6 +15,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Dialog, DialogHeader, DialogTitle, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
+import { ValueTruncationTooltipProbe } from '@/design-system/components/Field/_field-contract-probes'
 import { Popover, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
 
 const meta: Meta = {
@@ -283,6 +284,7 @@ export const HeaderActions: Story = {
 // ── 標題截斷 tooltip(測試;閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 第 (3) 層)──
 // 規則住 overlay-surface.spec.md「SurfaceHeader」標題:單行截斷 + 截斷才顯的 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。
 // Dialog / Sheet / Popover 的真標題元件各一格(不 inert:閘要真的滑過)+ 一格沒截斷的對照(不該出 tooltip)。
+// 同一條規則的欄位值(純顯示 / 唯讀 / 停用)與 TruncatedText 直接用,接在後面一起量(BL-816;格子住 Field 的 probe 檔)。
 const LONG_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
 function TooltipCase({ name, expect, children }: { name: string; expect: 'tooltip' | 'none'; children: ReactNode }) {
   return (
@@ -292,7 +294,7 @@ function TooltipCase({ name, expect, children }: { name: string; expect: 'toolti
   )
 }
 export const HeaderTitleTooltip: Story = {
-  name: '標題截斷時滑過看全文',
+  name: '標題與欄位的值截斷時滑過看全文',
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
@@ -300,6 +302,7 @@ export const HeaderTitleTooltip: Story = {
       <TooltipCase name="sheet" expect="tooltip"><Sheet><SheetHeader><SheetTitle>{LONG_TITLE}</SheetTitle></SheetHeader></Sheet></TooltipCase>
       <TooltipCase name="popover" expect="tooltip"><Popover><PopoverHeader><PopoverTitle>{LONG_TITLE}</PopoverTitle></PopoverHeader></Popover></TooltipCase>
       <TooltipCase name="sheet-short" expect="none"><Sheet><SheetHeader><SheetTitle>邀請成員</SheetTitle></SheetHeader></Sheet></TooltipCase>
+      <ValueTruncationTooltipProbe />
     </div>
   ),
 }

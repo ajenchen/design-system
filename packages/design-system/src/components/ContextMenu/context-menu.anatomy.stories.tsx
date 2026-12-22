@@ -6,9 +6,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, FolderInput, Link } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './context-menu'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/ContextMenu/設計規格',
@@ -35,8 +34,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>零件</Th><Th>Prop</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td mono>ContextMenu</Td><Td mono>onOpenChange</Td><Td mono>—</Td><Td>開關變化時通知。開啟位置由操作決定，不提供 open 或 defaultOpen。</Td></tr>
@@ -45,9 +43,7 @@ export const Overview: Story = {
               <tr><Td mono>ContextMenuTrigger</Td><Td mono>disabled</Td><Td mono>false</Td><Td>停用自訂選單，保留瀏覽器原有的右鍵選單。</Td></tr>
               <tr><Td mono>ContextMenuContent</Td><Td mono>size / minWidth / maxHeight</Td><Td mono>同 DropdownMenuContent</Td><Td>位置由元件決定，無法指定 side、align 或 sideOffset。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -60,17 +56,14 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>打開方式與位置</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>打開方式</Th><Th>錨點</Th><Th>選單位置</Th><Th>焦點</Th></tr></thead>
             <tbody>
               <tr><Td>右鍵</Td><Td>指標位置</Td><Td mono>side=right · sideOffset=2 · align=start</Td><Td>選單本身，未選取任何項目</Td></tr>
               <tr><Td>觸控 / 筆長按 700ms</Td><Td>按下位置</Td><Td>同右鍵</Td><Td>同右鍵。放開時不觸發點擊。</Td></tr>
               <tr><Td>Shift+F10 / 選單鍵</Td><Td>焦點元素的起始邊</Td><Td mono>side=bottom · sideOffset=8 · align=start</Td><Td>第一項</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
@@ -107,8 +100,7 @@ export const StateBehavior: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <ScrollArea>
-      <table className="text-caption border-collapse">
+    <DocTable>
         <thead><tr><Th>項目</Th><Th>行為</Th></tr></thead>
         <tbody>
           <tr><Td>選單</Td><Td>沿用 DropdownMenu 的 <code>role="menu"</code> 和各類選項角色。用方向鍵或首字移動，Enter 或空白鍵選取。</Td></tr>
@@ -120,8 +112,6 @@ export const Accessibility: Story = {
           <tr><Td>在外面捲動</Td><Td>收起選單。焦點回到開啟者，頁面維持捲動後的位置。</Td></tr>
           <tr><Td>可見入口</Td><Td>同一組動作也要能從列尾或工具列按鈕開啟。</Td></tr>
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
   ),
 }

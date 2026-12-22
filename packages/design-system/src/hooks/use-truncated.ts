@@ -45,7 +45,8 @@ function observeShared(el: Element, cb: RoCallback): () => void {
 export interface UseTruncatedOptions {
   /**
    * 偵測策略:回傳 `true` = 截斷、`false` = 未截斷、`undefined` = 本次無法量測(保留前一狀態)。
-   * 預設 = `el.scrollWidth > el.clientWidth`(觀察元素自身)。
+   * 預設 = `el.scrollWidth > el.clientWidth`(觀察元素自身)。元素要有自己的寬(區塊、行內方塊或 flex 子項):
+   * 純行內元素這兩個值恆為 0、ResizeObserver 也不通知,永遠判成沒截斷(BL-816)。
    * Tag 傳自訂 fn:observe root、內部 `querySelector('[data-tag-text]')` + Canvas measureText。
    */
   measure?: (observedEl: HTMLElement) => boolean | undefined

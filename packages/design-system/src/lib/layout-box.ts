@@ -43,3 +43,15 @@ export function layoutContentInlineSize(el: Element): number {
   const cs = getComputedStyle(el)
   return layoutBorderBox(el).width - px(cs.paddingLeft) - px(cs.paddingRight) - px(cs.borderLeftWidth) - px(cs.borderRightWidth)
 }
+
+/** 元素連上下外距的版面高(小數 px):`layoutOuterInlineSize` 的直向版 */
+export function layoutOuterBlockSize(el: Element): number {
+  const cs = getComputedStyle(el)
+  return layoutBorderBox(el).height + px(cs.marginTop) + px(cs.marginBottom)
+}
+
+/** 容器的版面內容高(小數 px):外框高扣掉上下內距與邊框 */
+export function layoutContentBlockSize(el: Element): number {
+  const cs = getComputedStyle(el)
+  return layoutBorderBox(el).height - px(cs.paddingTop) - px(cs.paddingBottom) - px(cs.borderTopWidth) - px(cs.borderBottomWidth)
+}

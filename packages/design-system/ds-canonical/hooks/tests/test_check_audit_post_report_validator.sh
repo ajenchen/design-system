@@ -382,6 +382,18 @@ printf '%s\n' "${DECISION_REPORT/RECEIPT_LINE/second opinion: not required by ta
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
 expect_silent "14. decision items + 『not required by task』 → no peer required"
 
+# 15. 照實寫「沒做完」不是宣稱做過(改前三句都被擋);真的宣稱照擋。
+for honest in 'second opinion: REVIEW-BLOCKED|獨立審查尚未完成' 'second opinion: REVIEW-BLOCKED|Phase B 沒跑完成' 'second opinion: not required by task|Phase B 沒有完成' 'second opinion: REVIEW-BLOCKED|Phase B was not completed'; do
+  printf '# Audit\n%s\n%s\n' "${honest%%|*}" "${honest#*|}" > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+  run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+  expect_silent "15. 照實寫沒做完(${honest#*|})→ pass"
+done
+for claim in '獨立審查已完成,沒有問題' 'Phase B 已跑' '獨立審查沒有問題,已通過'; do
+  printf '# Audit\nsecond opinion: REVIEW-BLOCKED\n%s\n' "$claim" > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+  run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+  expect_block_stderr "15b. 宣稱做完($claim)→ block" "目前沒有可驗證的審查路線"
+done
+
 # 16. 抽樣字樣:不擋,但當場把提醒交給模型(改前只寫進一份檔,別的條件沒中就沒有人看得到)。
 printf '# Audit\nsampled components only\nsecond opinion: not required by task\n' > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"

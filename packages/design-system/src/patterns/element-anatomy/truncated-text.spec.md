@@ -29,7 +29,7 @@ benchmark:
 <div className="flex-1 min-w-40">
   <TruncatedText display="block">{issue.title}</TruncatedText>
 </div>
-// DataTable 自訂 cell 的單行文字(預設 inline,保 baseline)
+// DataTable 自訂 cell 的單行文字(預設 inline,跟同一行的字同一條基線)
 cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 ```
 
@@ -50,12 +50,14 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 | option | 預設 | 用途 |
 |--------|------|------|
-| `measure` | `scrollWidth > clientWidth`(觀察元素自身)| Tag 傳 Canvas `measureText`(observe root、量測內層 span);item-anatomy(`ItemLabel` / `ItemContent`)傳單行截斷量法 `measureSingleLineClipped`(scrollWidth 溢出 ∨「可視高度 ≈ 1 行」+ scrollHeight 溢出)把 `line-clamp-1` 納入單行 scope、≥2 行 clamp 機械排除;回 `undefined` = 保留前狀態 |
+| `measure` | `scrollWidth > clientWidth`(觀察元素自身;元素要有自己的寬 —— 純行內元素這兩個值恆為 0,永遠判成沒截斷)| Tag 傳 Canvas `measureText`(observe root、量測內層 span);item-anatomy(`ItemLabel` / `ItemContent`)傳單行截斷量法 `measureSingleLineClipped`(scrollWidth 溢出 ∨「可視高度 ≈ 1 行」+ scrollHeight 溢出)把 `line-clamp-1` 納入單行 scope、≥2 行 clamp 機械排除;回 `undefined` = 保留前狀態 |
 | `deps` | `[]`(只訂閱一次)| 重新訂閱並重量的時機,Tag 傳 `[children]`。**換字不必靠它**:hook 每次重畫比一次元素裡的文字(不觸發版面計算),字換了才在下一幀重量,DOM 節點不換 |
 | `recheckAfterPaint` | `true`(rAF + `setTimeout(100)` 二次量,抓字型 async 假陰性)| Tag 傳 `false`(原無二次量)|
 | `timing` | `'effect'`(首次量測 = 共用 ResizeObserver 的首次回呼與 paint 後的 rAF,**不在掛載當下同步讀版面**:浮層開啟時同步讀會把一次整頁樣式重算拆成兩次,2000 列背景頁開 Dialog 點擊處理 114.8 → 70.5ms;`../../components/Dialog/dialog.spec.md`「效能」,2026-12-13 BL-481)| Tag 傳 `'layoutEffect'`(掛載當下同步量,paint 前定案、避免 paint flash)|
 
-`<TruncatedText>` props:`children` / `className`(align passthrough)/ `tooltip`(預設 = children;Breadcrumb 傳 `fullText`)/ `display`（`'inline'` 預設保 baseline;`'block'` Breadcrumb 用)。
+`<TruncatedText>` props:`children` / `className`(align passthrough)/ `tooltip`(預設 = children;Breadcrumb 傳 `fullText`)/ `display`(`'inline'` 預設 / `'block'` 自己佔一整行寬,Breadcrumb 與浮層標題用)。
+
+**放在哪裡都截得斷、量得到**(2026-12-22 BL-816):`'inline'` 是**行內方塊**(寬 = 字寬、最寬到父層,只裁左右所以基線不變),不是純行內。父層是 flex、一般區塊、或外層自己已經截斷都一樣:放得下時長相與純行內逐像素相同,放不下時由這段字自己出省略號、滑過看全文。修前是純行內,只有父層是 flex 才量得到;單行輸入框的純顯示與唯讀(外層已截斷)滑過永遠沒有全文。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs` 第 (3) 層。
 
 ## A11y 預設
 
