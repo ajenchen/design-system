@@ -60,7 +60,6 @@
 //   沒讀到:PMBOK —— https://www.pmi.org/pmbok-guide-standards/lexicon 與 https://www.pmi.org/pmbok-guide-standards/foundational/pmbok 都回 403;
 //     PRINCE2 官方 —— https://publications.axelos.com/PRINCE2Agile2016/content.aspx?page=pra_89&showNav=true&expandNav=true 與同站 page=pra_91
 //     都解析不到網域(ENOTFOUND);搜尋結果裡的第三方抄本與 PDF 不是一手來源,沒讀。2026-12-15 讀過的 Wikipedia / Scrum.org 頁不是一手來源,不當依據。
-//   待辦:BL-556 繼續追 PMBOK / PRINCE2 官方原文(上面兩項沒讀到)。
 
 // human-only scope id 不在這裡另列:唯一正本 = AGENTS.md#canonical-decision-authority 落成的 approval-evidence.mjs humanOnlyAuthorityScopes()
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。

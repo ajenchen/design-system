@@ -22,7 +22,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { CONSENT_QUEUED_WINDOW_MS, SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
+import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -666,19 +666,20 @@ function provenanceDecision(receipt, { transcripts, provenanceLookup, sessionLoo
 const verifiedUserProvenance = ({ reason, at }) => ({ status: 'user', reason, ...(at ? { at } : {}), verifiedAt: new Date().toISOString() })
 
 /**
- * ③ 那一則是看過這份內容之後說的嗎(BL-698,2026-12-22)。收據綁的是落地當下的產品內容;agent 手動落地可以拿很久以前那一句「發版」,
- * 改前只擋「之後撤回過」,於是舊話綁到 user 沒看過的新內容。判法直接比內容,不比時間長短:那一則說話當下(這條線上時間不晚於它的最後一個
- * commit)的產品內容指紋 = 現在要綁的 → 說話之後畫面沒變,照收;不同 → stale;算不出來 → unmeasured(不放行)。
- * hook 當場記的(記下時間與那一則相差在排隊窗內)不套:同意綁的就是說話當下,之後的改動由 consentCoversHead 判。只看出處標籤會被
- * `--source hook-user-prompt` 繞過(BL-466),所以兩個條件都要成立才不套。
+ * ③ 那一則是看過這份內容之後說的嗎(BL-698,2026-12-22)。收據綁的是落地當下的產品內容,那一句話可能更早:agent 手動落地拿很久以前那一句
+ * 「發版」,或 AI 忙時 user 送來「發版」、輪到 hook 記下時 AI 已經又改了產品 —— 兩種都會把舊話綁到 user 沒看過的新內容。
+ * 判法只比內容,不看出處標籤,也不看「記下的時間離說話多近」(兩個都是代理:標籤誰都能填,幾分鐘內照樣可以改完畫面,M37):
+ *   說話當下(這條線上時間不晚於那一則的最後一個 commit)就是要綁的那個 commit → 收;不是 → 兩邊算產品內容指紋,相同照收(之後只動了
+ *   預覽看不見的東西),不同 → stale;有一邊算不出來 → unmeasured(不放行)。
+ * 沒有要綁的 commit(main 上的待綁定沒記到 mainHeadSha)→ 這裡沒有東西可比,由 bindPendingReleaseConsent 綁說話當下那條預覽,沒有預覽就不綁。
  */
 export function consentSaidBeforeContent(receipt, saidAt, { digestFor = productContentDigest, commitAt = lastCommitBefore } = {}) {
   const headSha = receipt?.consentedHeadSha || receipt?.mainHeadSha
   if (!headSha) return null
   const said = Date.parse(String(saidAt ?? ''))
   if (!Number.isFinite(said)) return { status: 'unmeasured', reason: '對到的那一則沒有時間,排不出說話之後畫面有沒有變' }
-  if (consentSource(receipt.source) === 'hook-user-prompt' && Date.parse(receipt.recordedAt) - said <= CONSENT_QUEUED_WINDOW_MS) return null
   const seen = commitAt(headSha, new Date(said).toISOString())
+  if (seen === headSha) return null
   const [before, now] = [seen ? digestFor(seen) : null, digestFor(headSha)]
   if (!before || !now) return { status: 'unmeasured', reason: `算不出 ${new Date(said).toISOString()} 說話當下的產品內容` }
   return before === now ? null : {
@@ -710,7 +711,7 @@ const SETTLED_REFUSED = Object.freeze([...SETTLED_NOT_USER, 'withdrawn', 'stale'
  *   ② 那之後 user 沒有再說撤回(取捨 4 同族;與只帶 session 那條路同一支 laterUserWithdrawal,經 consentWithdrawnAfter):
  *      改前帶 --prompt-id 指向 user 早先那一則「發版」,之後 user 說過「不要發版」也照記。撤回在後 → withdrawn(不記、暫存丟掉);
  *      量不到(那一則沒有時間、讀不到紀錄)→ unmeasured(不記;落地當下寫暫存,release:auto 再對)。排程 / 代理送的撤回不算。
- *   ③ 那一則說完之後產品內容沒有再變(BL-698,consentSaidBeforeContent)。
+ *   ③ 那一則說完之後產品內容沒有再變(BL-698,consentSaidBeforeContent)—— hook 當場記的也套:AI 忙時送來的話,輪到 hook 時產品可能已經又改了。
  */
 function numberedConsentChecks(receipt, provenance, { transcripts = [], withdrawalLookup = consentWithdrawnAfter, contentLookup = consentSaidBeforeContent } = {}) {
   if (provenance?.status !== 'user') return provenance
@@ -824,14 +825,17 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
     try { receipt = JSON.parse(readFileSync(file, 'utf8')) } catch { continue }
     if (!isLegacyHookReceipt(receipt)) continue
     if (classifyConsentPrompt(userVoiceOfPrompt(String(receipt.quote || ''))).verdict !== 'consent') continue
-    const provenance = legacyFor(receipt)
+    const matched = legacyFor(receipt)
+    // 對到 user 打的那一則,還要說話之後內容沒再變(③;BL-698 同族:改前只憑「記下時間離那一則 15 分鐘內」就補上對過)
+    const problem = matched.status === 'user' ? contentFor(receipt, matched.at) : null
+    const provenance = problem ? { ...matched, status: problem.status, reason: `${matched.reason};但${problem.reason}` } : matched
     if (provenance.status === 'user') {
       const promptProvenance = { status: 'user', reason: provenance.reason, verifiedAt: new Date(now).toISOString(), matchedBy: 'quote-and-time',
         ...(provenance.sessionId ? { sessionId: provenance.sessionId } : {}), ...(provenance.promptId ? { promptId: provenance.promptId } : {}), ...(provenance.at ? { at: provenance.at } : {}) }
       const upgraded = { ...receipt, promptProvenance }
       if (!dryRun) writeFileSync(file, `${JSON.stringify(upgraded, null, 2)}\n`)
       outcome.promoted.push({ target, receipt: upgraded, reason: provenance.reason, legacy: true })
-    } else if (SETTLED_NOT_USER.includes(provenance.status)) {
+    } else if (SETTLED_REFUSED.includes(provenance.status)) {
       remove(file)
       outcome.dropped.push({ target, receipt, reason: provenance.reason, legacy: true })
     } else {

@@ -17,8 +17,8 @@
 # @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」 sha:2462ec4c026c
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2
-# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:2685c3807569
-# @implements-reviewed 2026-12-22: BL-522 (2) Step 7「傳輸」只加一句「工具名照登記這兩支 hook 的那個 provider 寫;別的 provider 用自己對等的工具」,先試哪條、兩條都不通才轉傳的要求一字未改;判定不變
+# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:48640d74f7d9
+# @implements-reviewed 2026-12-22: BL-522 (2) Step 7「傳輸」只加一句「工具名只有一家 provider 有,別家也登記了但不會觸發,用自己對等的工具」,先試哪條、兩條都不通才轉傳的要求一字未改;判定不變
 # @implements-reviewed 2026-12-19: Step 7 傳輸那句前面加了「本機桌面 session 第一步就走」(由 check_session_message_route.sh 寫入前守);被拒後依序試兩條、兩條都不通才轉傳那段字沒變,Mechanism 10 判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:92ada94b52ab
 # @implements-reviewed 2026-12-20: M20 Sub-rule M33 的 Rule 句改成「寫的當下自查」+ Mechanism 11b(BL-760 hook3b 讓只提醒的 Mechanism 11 退場);本檔宣告實作的「要「發版」前…自我稽核紀錄」那一句沒變,Mechanism 12 判定不變

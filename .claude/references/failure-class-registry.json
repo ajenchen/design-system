@@ -2902,10 +2902,16 @@
    "reason": "AI 仍要做:寫大表的範例與產品頁時 rowActions 用 useCallback 傳穩定的函式。機器分不出一個行內函式是不是故意每次重畫(閉包抓了會變的產品狀態時,行內才是對的);DS 端保證的是換身分只重跑操作格、列的其他格不動(列快取閘另有宣告)"
   },
   {
+   "ref": "packages/design-system/src/tokens/color/color.spec.md#系統架構",
+   "sha": "593af82c81bb",
+   "quote": "| 說明圖的標註框（規格頁結構圖裡標出各區塊的虛線框,不是元件本身）| 先用 **Semantic** 四色（`--info` / `--success` / `--warning` / `--error`）;要第 5 種以上、或剩下的語意色會被讀成狀態時,用 **Primitive**（現行:說明文字那一格 `--color-magenta-*`）| 標註框的顏色只用來分辨哪一塊是哪一塊,沒有語意可表達;元件本身的顏色照其他列,不適用這一列。**【AI 推導】**(2026-12-22,BL-317:規格原本沒寫這種情況;畫面沒有改) |",
+   "reason": "check_naming_and_abstraction.sh D.3 只擋沒寫 @primitive-color-allow 理由的原料色;這一框是不是說明圖的標註框、語意四色夠不夠用,由寫範例的人在那一行的理由判"
+  },
+  {
    "ref": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7",
-   "sha": "2685c3807569",
+   "sha": "48640d74f7d9",
    "rest": true,
-   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做;2026-12-22 重判:只加「工具名照登記這兩支 hook 的 provider 寫」的說明、「往回看幾輪」改指 stop_self_audit.sh 的常數,要做的事沒變"
+   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做;2026-12-22 重判:只加「工具名只有一家 provider 有、別家登記了也不會觸發」的說明、「往回看幾輪」改指 stop_self_audit.sh 的常數,要做的事沒變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type",
