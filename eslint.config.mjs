@@ -5,7 +5,7 @@
 // 沒有任何像素閘量得到。stale-closure 的修法要逐處判斷(補相依 / 改成 ref / 真的刻意只跑一次要寫理由),不准整批 disable。
 // no-undefined-tailwind-utility(packages/design-system/tools/eslint-plugin,同一份外掛 recommended 裡的那條):class 裡看起來是 utility、
 // 但 Tailwind 用這份 DS 主題產生不出樣式的字(text-fg-link 這類幻覺顏色)—— 畫面靜默變繼承色,tsc / build / 其他閘全綠。
-// 判定 = Tailwind 編譯器實測(入口 src/globals.css = Storybook 建置的同一份),範圍含 stories;首掃抓到 2 處真錯並已修。
+// 判定 = Tailwind 編譯器實測(入口 .storybook/storybook.css = Storybook 建置的同一份),範圍含 stories;首掃抓到 2 處真錯並已修。
 // 外掛用相對路徑載入:node_modules 裡的 workspace 連結可能指到別的工作樹,相對路徑永遠是這份原始碼。
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -34,7 +34,7 @@ export default [
     ignores: ['**/dist/**', '**/storybook-static/**'],
     languageOptions,
     plugins: { 'design-system': designSystem },
-    rules: { 'design-system/no-undefined-tailwind-utility': ['error', { cssEntry: 'src/globals.css' }] },
+    rules: { 'design-system/no-undefined-tailwind-utility': ['error', { cssEntry: '.storybook/storybook.css' }] },
   },
   {
     files: ['packages/design-system/src/**/*.{ts,tsx}'],

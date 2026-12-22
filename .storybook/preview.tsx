@@ -1,7 +1,7 @@
 // 2026-05-22 Phase 2 team-distribution-roadmap:dogfood `@qijenchen/storybook-config`
 // 共用設定沿用套件，只有這個 repo 的設計系統文件換版面。
 // 2026-05-26 改 npm package import path(`@qijenchen/storybook-config/preview`),同 consumer code path
-import '../src/globals.css'
+import './storybook.css'
 import preview, { sharedParameters } from '@qijenchen/storybook-config/preview'
 import { DocumentLevelProvider } from '@/design-system/stories-helpers/examples/section-heading'
 import { addComponentSource } from '@qijenchen/storybook-config/dist/addons/ds-devmode/utils/component.js'

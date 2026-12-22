@@ -9,7 +9,7 @@
 
    字級、顏色一律取 token。間距不跟密度變:Workspace 的文件把密度鎖在 md,這裡直接用不隨密度變的格線,
    不在節點上掛密度屬性 —— 範例裡的元件要照自己的密度。
-   檔案住 stories-helpers/:只給說明頁用,產品執行時不載入,所以不進消費端的彙總檔 styles/tokens.css;由 repo 根的 src/globals.css 匯入。
+   檔案住 stories-helpers/:只給說明頁用,產品執行時不載入,所以不進消費端的彙總檔 styles/tokens.css;由 repo 的 .storybook/storybook.css 匯入。
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── 寬度:說明文字一行最寬 760(DS 沒有對應的 token,這是文件樣式自己的常數)── */
