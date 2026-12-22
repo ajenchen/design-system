@@ -25,9 +25,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-benchmark-citation-helper | `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` | `sha256:e5523873972561c0e65344c4b74ec07c9d28a3db01b1311625dd6c91410980ae` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:e81a5824085a1ed77ba63989585d2284e838507df036ff730c18c75d4dfb1cc4` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:0bbed9d35f4d25ba05ad4654ba1113c286b524e9efc936d5b96a9e1832dc1166` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:588d36e0eb3aa15e5c434493361a65ce0c89aad57094e4b1674d476559e1434c` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:44439f8cd42e156136404dcfbdc1e33e3e190f0ef21b888d36c7399407a46e5f` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:2640ec803b201ce9a0bdb921a8bdc18dd8bf3cf1509f3d13d564f8d5cf5af9f1` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:777277e6e5275196a8c01586107849a9a7bd198f41e76829357d776a44c2f552` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:d92e2b2762097b02f191eca1ed6475e22c7bcb6b9e7a729bdefefc7159313636` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:fa45ab4a17bba259bc8a81e524772f022e5346df012f994654b09d7f193cac5b` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -84,8 +84,8 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-tests | `scripts/tests/tools/test-import-waived-self-review.mjs` | `sha256:1640bb6634f171f1a0c6e024cc949482d141c436103c6da4265ee73d17d0f55b` |
 | design-system-migration-tools | `packages/design-system/tools` | `sha256:5d5be2946ae64bc158ad027e34710f274fa9a14b9ac101e80efaed54278de553` |
 | design-system-package-contract | `packages/design-system/package.json` | `sha256:e1dbedf2322cd2db057c920b931cce6f38db26c07481b25def95349e023ed7a8` |
-| design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:ce4eb3918c69bcbe7ccef40cbaee7d4d3a2705798d312fdaeb18281c3a6fb67e` |
-| design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:4c09cfdeab025d2ccbbbf2d3dd2d2349776e200d4cef69ce3580c945b0a6186d` |
+| design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:ff0466ed371c661391e33b5c122eb82d8aade7347c4f58f89767302e4f901931` |
+| design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:eed218d5fad817f203c73233565afd3767ade2179d736dc92ce6d5a9d563f519` |
 | development-container-contract | `.devcontainer/` | `sha256:c9036a6f222838d3c7aa0a6d6a051fd0444ea0d60cf7db3e01b80265d272e586` |
 | exact-artifact-attestation-schema | `packages/governance/canonical/schemas/attestation.schema.json` | `sha256:44b9b9deb24ae3dc041903e6bfeba4be2ed72500ba0e63322464cadce3bcc6ba` |
 | exact-artifact-diagnostic-schema | `packages/governance/canonical/schemas/diagnostic.schema.json` | `sha256:2170e298677c6895447cf3524188028883633c15096645d59f26dc465d189ae5` |
