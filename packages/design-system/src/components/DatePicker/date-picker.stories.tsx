@@ -200,7 +200,7 @@ export const ShowTimePopoverOpen: Story = {
   argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
   parameters: {
     controls: { include: ['minuteStep', 'clearable'] },
-    docs: { description: { story: '選日期和時間後按「確定」，也可以按「此刻」。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
+    docs: { description: { story: '選日期和時間後按「確定」，也可以按「此刻」。手機寬度下，時間欄排在月曆下面。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
   },
   render: ({ minuteStep, clearable }) => (
     // @layout-space-magic-ok: 畫布沿用 ec7466f5 的 480px 留白，讓展開的月曆下緣留在畫面內。
@@ -318,7 +318,7 @@ export const ShowTimeRangePopoverOpen: Story = {
   argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
   parameters: {
     controls: { include: ['minuteStep', 'clearable'] },
-    docs: { description: { story: '依序選擇活動開始和結束時間，按「確定」套用。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
+    docs: { description: { story: '依序選擇活動開始和結束時間，按「確定」套用。手機寬度下，時間欄排在月曆下面。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
   },
   render: ({ minuteStep, clearable }) => {
     const [range, setRange] = React.useState<[string | null, string | null]>([
