@@ -2534,6 +2534,27 @@ test('G-33 AI 推導的設計決定印得出是哪一個;只有個數的舊列 =
   assert.match(rows({ a: 0, b: 0, c: 1 }), /0 個有記是哪一個、只存個數的舊列 1 包\(p\)/)
 })
 
+test('BL-862 AI 推的畫面還沒給使用者看過:逐件列、說停在哪與怎麼清;不是 0 → 合併前停,點名也不放行;清到 0 才放行', () => {
+  const derived = (...rows) => ({ pkg: 'p', at: '2026-01-01', basis: { c: rows.length, derived: rows.map(([decision, shown]) => ({ decision, item: `${NO}901`, ...(shown ? { shown } : {}) })) } })
+  const seen = (row, at = '2026-01-02') => ({ pkg: 'q', at, basis: { c: 0 }, derivedShown: [{ pkg: 'p', ...row }] })
+  const healthOf = (packages) => fullHealth({ alignment: alignmentReadings({ version: 'v', backlogItems: [], ledger: { alignments: [{ version: 'v', packages }] } }) })
+  const linesOf = (packages) => { const health = healthOf(packages); return formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n') }
+  const key = 'defense-health/derived-shown/v'
+  const waiting = derived(['分隔線撐滿', '還沒:頁首的線變長'], ['存檔的格式', '看不到:只改內部格式'], ['按鈕變矮', '看過:第 2 張圖'])
+  assert.match(linesOf([waiting]), /🚫 AI 推的畫面,還沒給使用者看過:1 件 —— 現在不能發版\(看過 1 件、畫面看不出來 1 件\)\n +1\. 分隔線撐滿 —— 頁首的線變長\(包 p,.*901\)\n +停在哪:合併前.*\n +怎麼清:.*derivedShown/)
+  for (const named of [items, [...items, { id: 'BL-9', status: 'open', evidence: [key] }]]) assert.deepEqual(stopOf(healthOf([waiting]), named).findings.map((item) => item.key), [key], '還有一件沒看過 → 停;未結待辦點名也照停')
+  // 沒寫 shown 的不當成看不到
+  assert.match(linesOf([derived(['舊草稿的決定'])]), /:0 件,另有 1 件沒寫看不看得到 —— 現在不能發版/)
+  assert.equal(stopOf(healthOf([derived(['舊草稿的決定'])])).stop, true)
+  // 看過要帶原話才算清掉
+  const row = { decision: '分隔線撐滿', shown: '看過:頁首那張圖' }
+  assert.equal(stopOf(healthOf([waiting, seen(row)])).stop, true, '改寫成看過沒帶原話 → 照停')
+  assert.equal(stopOf(healthOf([waiting, seen({ ...row, quote: '可以' })])).stop, false, '帶原話 → 放行')
+  assert.match(linesOf([waiting, seen({ ...row, quote: '可以' })]), /ⓘ AI 推的畫面,還沒給使用者看過:0 件\(看過 2 件、畫面看不出來 1 件\)/)
+  // 只存個數的舊包照印,不說成 0 件都看過
+  assert.match(linesOf([{ pkg: 'old', basis: { c: 2 } }]), /0 件\(.*另有 1 個舊包只存了個數,認不出是哪幾個\)/)
+})
+
 test('凍結名單同一個長度第二次出現要重新點名(G-26):main 上早就有的點名不算', () => {
   const key = 'defense-health/list-growth/gaps/24'
   const named = (...evidence) => [{ id: 'BL-9', status: 'open', evidence }]

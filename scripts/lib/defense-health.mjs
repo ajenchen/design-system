@@ -12,6 +12,7 @@
 // 例外(BL-719):每版目標覆蓋核對那一段(目標缺口表讀不到、這一版沒核對、合回點紀錄對不到核對那一包、基準不是最終 head、逐句判定沒達標、缺口接手項沒做完)
 // 出的每一項發現點名不能放行(untrackable)—— work-process.md「合回點」寫的是「… → `release:auto` 合併前停,點名不放行」,
 // 而未結待辦是 AI 寫得出來的,點名就放行等於 AI 自己替「目標沒達標」背書;只有重做核對、把接手項做完、或寫上 user 原話同意延後才解。
+// 例外(BL-862):AI 推的、看得到、還沒給使用者看過的畫面決定(derivedShownList)不是 0 → 同樣點名不能放行,鍵 defense-health/derived-shown/<版號>。
 //
 // 合回點紀錄的 M37 三問(classifyMergePoints / mergePointCovers;2026-12-07 再驗 B):
 // (1) 要保證的性質(work-process.md「合回點」逐字):「每個合回點記一次實測」。一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次:
@@ -68,6 +69,7 @@
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「還沒給使用者看過的不是 0 → `release:auto` 合併前停,點名不放行」
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -694,6 +696,44 @@ const alignmentRows = (packages, byId) => {
 }
 
 /**
+ * AI 推的、使用者看得到、還沒給他看過的畫面決定(純函式;BL-862)。寫入者 merge-point.mjs --apply;讀者:release:status 與下面的合併前停點。
+ * 來源只有合回點帳本這一版每包那一列:basis.derived(那一包交件時自己寫的,含 shown)+ derivedShown(之後的包補登或改寫)。不讀回覆文字。
+ * 同一件 = 包名 + 決定逐字相同;改寫一律蓋過原本那一句(原包重套不會把看過的變回還沒),多次改寫取合回時間晚的。
+ * M37 三問:(1) 要保證「改到畫面的推導,使用者都看過」;(2) 實際判的是 shown 開頭那幾個字;(3) 兩者會分開:把看得到的寫成「看不到」、
+ * 推的決定沒列進 basis —— 兩種都靠獨立核對逐列判 basis(work-process.md「每一包」第 2 點),機器看不出。
+ * 回 { notYet: 還沒, unstated: 沒寫或寫法不認得(不當成看不到), seen, hidden(件數), unnamed: 只存個數、認不出是哪一個的舊包 }。
+ */
+export function derivedShownList(packages) {
+  const rows = new Map()
+  const set = (pkg, one) => { const key = JSON.stringify([pkg, one.decision]); rows.set(key, { ...rows.get(key), pkg, ...one }) }
+  for (const row of packages) for (const { decision, item = null, shown = null } of row.basis?.derived ?? []) set(row.pkg, { decision, item, shown })
+  for (const row of [...packages].sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')))) {
+    // 改寫成「看過」要帶使用者原話;沒帶 = 沒寫,不算清掉
+    for (const { pkg = row.pkg, decision, shown, item, quote } of row.derivedShown ?? []) set(pkg, { decision, shown: /^看過/.test(shown ?? '') && !quote ? null : shown, ...(item ? { item } : {}) })
+  }
+  const all = [...rows.values()].map((row) => { const [, state = null, why = null] = /^(看不到|看過|還沒)[:\uFF1A]\s*(\S.*)$/su.exec(row.shown ?? '') ?? []; return { ...row, state, why } })
+  const of = (state) => all.filter((row) => row.state === state)
+  return { notYet: of('還沒'), unstated: of(null), seen: of('看過').length, hidden: of('看不到').length, unnamed: packages.filter((row) => row.basis?.c > 0 && !row.basis.derived).map((row) => row.pkg) }
+}
+
+/** derivedShownList → release:status 與合回時印的行(純函式):幾件、哪幾件、停在哪、怎麼清。 */
+export function derivedShownLines({ notYet, unstated, seen, hidden, unnamed }) {
+  const old = unnamed.length ? `;另有 ${unnamed.length} 個舊包只存了個數,認不出是哪幾個` : ''
+  const cleared = `看過 ${seen} 件、畫面看不出來 ${hidden} 件${old}`
+  if (!notYet.length && !unstated.length) return [`   ⓘ AI 推的畫面,還沒給使用者看過:0 件(${cleared})`]
+  const line = (row, i, text) => `      ${i + 1}. ${row.decision} —— ${text}(包 ${row.pkg}${row.item ? `,${row.item}` : ''})`
+  return [
+    `   🚫 AI 推的畫面,還沒給使用者看過:${notYet.length} 件${unstated.length ? `,另有 ${unstated.length} 件沒寫看不看得到` : ''} —— 現在不能發版(${cleared})`,
+    ...notYet.map((row, i) => line(row, i, row.why)),
+    ...unstated.map((row, i) => line(row, notYet.length + i, '沒寫使用者看不看得到')),
+    '      停在哪:合併前。release:auto 不會合併,也就不會發版;寫待辦點名不算數。',
+    '      怎麼清:把那一件改前改後的圖放進檢視頁「要你看」,給使用者看。他回了,在下一份交件草稿的 derivedShown 照抄那一件的包名與決定,寫「看過:哪一次、哪張圖」和他的原話,合回後就少一件。已經改回上一版、或畫面真的看不出來的,寫「看不到:為什麼」。',
+  ]
+}
+/** 沒清完那一項發現的結尾:停下時印的處理方式是「修好或點名」,這一項點名不算。 */
+export const DERIVED_SHOWN_LOCKED = '(點名不能放行,BL-862:只有給使用者看過、或把畫面改回去才解)'
+
+/**
  * 每版目標覆蓋核對(C)題的讀數(純函式;holistic §5「防線健康」):goalLink 判 none 的比例與最常見的理由(待辦正本)、
  * 這一版合回點的包 × 目標表(合回點紀錄 alignments,merge-point --apply 寫)裡 basis 判 c 的數量、consumerImpact 量不到的包。
  * backlogItems 讀不到 = goalLink 量不到;ledger 讀不到 / 這一版沒有表 = 表量不到(版上有合回點才算缺)。
@@ -713,6 +753,7 @@ export function alignmentReadings({ ledger, version, backlogItems }) {
       basisC: (table.packages ?? []).reduce((sum, pkg) => sum + (pkg?.basis?.c ?? 0), 0),
       consumerUnmeasured: (table.packages ?? []).filter((pkg) => pkg?.consumerImpact?.unmeasured).map((pkg) => pkg.pkg),
       conflicts: table.conflicts?.length ?? 0,
+      shown: derivedShownList(table.packages ?? []),
       rows: alignmentRows(table.packages ?? [], Array.isArray(backlogItems) ? new Map(backlogItems.map((item) => [item.id, item])) : null),
     } : null,
     tableMissing: !table && (ledger === null || ledger === undefined ? null : mergedThisVersion),
@@ -1318,6 +1359,9 @@ export function defenseFindings(health, backlogItems) {
       if (align.tableMissing === null) push('unmeasured', U(`alignments/${version ?? 'unknown'}`), `包 × 目標表:讀不到 ${MERGE_POINT_LEDGER}`)
       else if (align.tableMissing) push('unmeasured', U(`alignments/${version}`), `包 × 目標表:這一版有合回點,${MERGE_POINT_LEDGER} 卻沒有 alignments(merge-point --apply 寫)`)
       if (align.table?.consumerUnmeasured?.length) push('consumer-impact-unmeasured', `${FINDING_KEY_PREFIX}consumer-impact-unmeasured/${version}`, `使用端欄量不到 ${align.table.consumerUnmeasured.length} 包(${align.table.consumerUnmeasured.join('、')};收據豁免,改到哪些檔量不到)`)
+      // BL-862:鍵不帶件數 —— 點名本來就不算,件數變了也不用換鍵
+      const waiting = align.table ? align.table.shown.notYet.length + align.table.shown.unstated.length : 0
+      if (waiting) push('derived-shown', `${FINDING_KEY_PREFIX}derived-shown/${version}`, `AI 推的畫面還沒給使用者看過 ${waiting} 件(逐件與怎麼清見上面「AI 推的畫面」那幾行)${DERIVED_SHOWN_LOCKED}`, null, true)
     }
     // 檢查的帳(BL-338;C2):三種發現 + 量不到
     if (health.checkLedger !== undefined) for (const item of health.checkLedger?.findings || [{ kind: 'unmeasured', key: U('check-ledger'), detail: '檢查的帳沒有讀回' }]) push(item.kind, item.key, item.detail)
@@ -1776,7 +1820,7 @@ export function formatDefenseHealthLines(health) {
     const link = align.goalLink ? `goalLink 判 none ${align.goalLink.none}/${align.goalLink.total}${align.goalLink.topReasons.length ? `(最常見:${align.goalLink.topReasons.map(([reason, count]) => `「${reason.slice(0, 24)}」×${count}`).join('、')})` : ''}` : 'goalLink 量不到'
     const tbl = align.table ? `包 × 目標表 ${align.table.packages} 包:basis 判 c ${align.table.basisC} 個、使用端欄量不到 ${align.table.consumerUnmeasured.length} 包、同目標不同項 ${align.table.conflicts} 個` : align.tableMissing ? '包 × 目標表:這一版有合回點卻沒有' : align.tableMissing === null ? '包 × 目標表量不到' : '包 × 目標表:這一版還沒有合回點'
     lines.push(`   ${align.tableMissing !== false || align.table?.consumerUnmeasured?.length ? '⚠️' : 'ⓘ'} 每版目標覆蓋核對(C)讀數:${link};${tbl}`)
-    if (align.table) lines.push(...alignmentRowLines(align.table.rows))
+    if (align.table) lines.push(...alignmentRowLines(align.table.rows), ...derivedShownLines(align.table.shown))
   }
   if (health && 'preToolStops' in health) lines.push(formatPreToolStopLine(health.preToolStops), ...(health.hookLoadLines ?? []))
   const merges = health?.mergePoints
@@ -1805,8 +1849,9 @@ export function formatDefenseHealthLines(health) {
   else {
     const untracked = findings.filter((item) => !(Array.isArray(item.trackedBy) && item.trackedBy.length))
     const tracked = findings.length - untracked.length
-    const locked = untracked.filter((item) => item.untrackable).length
-    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}${locked ? `;其中 ${locked} 項是每版目標覆蓋核對,點名不能放行,只能修好(BL-719)` : ''}`)
+    const unseen = untracked.some((item) => item.kind === 'derived-shown')
+    const locked = untracked.filter((item) => item.untrackable && item.kind !== 'derived-shown').length
+    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}${locked ? `;其中 ${locked} 項是每版目標覆蓋核對,點名不能放行,只能修好(BL-719)` : ''}${unseen ? ';AI 推的畫面還沒給使用者看過那一項,點名也不能放行(BL-862)' : ''}`)
     for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
 

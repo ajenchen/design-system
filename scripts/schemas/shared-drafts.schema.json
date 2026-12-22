@@ -110,7 +110,25 @@
           "decision": { "type": "string", "minLength": 4 },
           "kind": { "enum": ["a", "b", "c"] },
           "ref": { "type": "string", "minLength": 4 },
-          "shown": { "type": "string", "pattern": "^(看不到|看過|還沒)[:\uFF1A].{4,}", "description": "只有 kind c 填,三種擇一(user 2026-12-22 在頁上發現分隔線變長、是 AI 推的而沒列給他看):「看不到:<為什麼畫面不變>」/「看過:<哪一次、哪張圖>」/「還沒:<畫面上哪裡變了>」。還沒的要放進檢視頁「要你看」" }
+          "shown": { "type": "string", "pattern": "^(看不到|看過|還沒)[:\uFF1A].{4,}", "description": "只有 kind c 填,三種擇一(user 2026-12-22 在頁上發現分隔線變長、是 AI 推的而沒列給他看):「看不到:<為什麼畫面不變>」/「看過:<哪一次、哪張圖>」/「還沒:<畫面上哪裡變了>」。還沒的要放進檢視頁「要你看」;合回時存進合回點帳本,還沒的件數不是 0 不能發版(BL-862,release:status 逐件列)" }
+        }
+      }
+    },
+    "derivedShown": {
+      "description": "AI 推的畫面決定,給使用者看過沒有的更新(BL-862):補登以前沒寫 shown 的推導,或把 release:status「AI 推的畫面」清單上的一件改寫成看過 / 看不到。一件一列,不整批寫。pkg = 清單上那一件的包名(不寫 = 這一包自己補登的),decision 照抄清單上那一句;看過要帶使用者回的原話 quote(逐字)與出處 ref,還沒要用 item 指到追蹤它的項",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision", "shown"],
+        "properties": {
+          "pkg": { "type": "string", "minLength": 1 },
+          "decision": { "type": "string", "minLength": 4 },
+          "shown": { "type": "string", "pattern": "^(看不到|看過|還沒)[:\uFF1A].{4,}" },
+          "item": { "type": "string", "pattern": "^BL-(NEW-\\d+|\\d{3,})$" },
+          "quote": { "type": "string", "minLength": 1 },
+          "ref": { "type": "string", "minLength": 4 }
         }
       }
     },

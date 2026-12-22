@@ -23,6 +23,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「AI 推的、使用者看得到的決定(草稿 `basis` c 的 `shown`)合回時彙成一張清單」
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -221,6 +222,8 @@
 //       budget(BL-338 G-04)= 草稿 budget 原樣 { agents, tokens, metric?, wallMinutes, governanceSharePercent, source? };草稿必填(budgetProblems,
 //         --check-draft 與 --apply 同一套),agent-token-readback --record 讀它判超預算(packages[].budget.from = 'draft'),不再從派工 prompt 文字猜。
 //       usage(G-04 / G-14)= 草稿 usage 原樣:這一包實際花的 token、牆鐘、實作與核對各幾支(agent-token-readback --usage-for 自動寫;讀不到 = { unmeasured: 理由 });沒帶只提醒。
+//       basis.derived[].shown / derivedShown(BL-862)= 草稿 basis c 的 shown,與草稿 derivedShown 原樣(佔號換成取到的號):AI 推的、看得到、還沒給使用者看過的清單
+//         由讀者從這兩欄算(defense-health derivedShownList),--apply 印出整張;不是 0 就不能發版。
 //       review(G-33 前半,overreachRecord)= { reports: 份數, overreach: 規格核對判「做多」幾處 | null, reason? } —— 從 manifest 指的規格核對報告
 //         讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、`…` 裡的不算);沒寫 / 寫兩行 / 沒有報告 → null(量不到,不擋)。
 //     同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
@@ -245,6 +248,7 @@ import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anch
 import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } from '../../lib/schedule-deferral.mjs'
 import { QUOTE_MIN_CHARS, cutQuoteProblem, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 import { sessionAsksProblems } from '../../lib/session-asks.mjs'
+import { derivedShownLines, derivedShownList } from '../../lib/defense-health.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -657,6 +661,8 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     }
     markTouch(target.id, d.pkg)
   }
+  // 「看過」帶的使用者原話(BL-862)跟待辦的原話走同一套對話紀錄比對
+  for (const d of drafts) (d.raw.derivedShown ?? []).forEach((row, i) => { if (row.quote) newQuotes.push({ pkg: d.pkg, label: `${d.pkg} derivedShown[${i}]`, quote: row.quote, ref: row.ref }) })
   // 新登記的原話被切斷(G-28):要在同族併入之後判(併進來的原話也在 newQuotes);標非任務的在上面判過正本沒有同一句才進來
   for (const q of newQuotes) { const cut = cutQuoteProblem(q.quote, q.ref); if (cut) problems.push(`${q.label}:${cut}`) }
   // 這次動到的覆蓋表列,理由要逐字引一段對應的原話(BL-314 規格核對 M2;正本那一半只管 2026-12-15 之後登記的原話,見 backlog.mjs coverageReasonProblems)
@@ -1231,6 +1237,35 @@ export function basisProblems(basis, { itemIds = new Set(), newIds = new Set(), 
   })
   return problems
 }
+
+/**
+ * 草稿 derivedShown 的問題(純函式;空 = 符合;BL-862):補登以前漏寫的推導,或把清單上的一件改寫成看過 / 看不到。形狀由 schema 判,這裡判三件:
+ *   改寫別包的 → 包名 + 決定要對得上清單上那一件(listed = derivedShownList 那一套鍵;對不上 = 那一件其實沒清掉);
+ *   看過 → 要帶使用者原話 quote 與出處 ref(原話另走 newQuotes 對話紀錄比對),而且每一件寫自己那張圖 —— 兩件寫同一句 = 整批蓋章;
+ *   還沒 → 要指到追蹤它的項。
+ */
+export function derivedShownProblems(rows, { pkg, listed = new Set(), itemIds = new Set(), newIds = new Set() } = {}) {
+  const problems = []
+  const keys = new Set()
+  const pictures = new Set()
+  ;(rows ?? []).forEach((row, i) => {
+    const where = `derivedShown[${i}]「${String(row?.decision ?? '').slice(0, 30)}」`
+    const key = JSON.stringify([row?.pkg ?? pkg, row?.decision])
+    if (keys.has(key)) problems.push(`${where}:同一件寫了兩次`)
+    keys.add(key)
+    if (row?.pkg !== undefined && row.pkg !== pkg && !listed.has(key)) problems.push(`${where}:清單上沒有「${row.pkg}」的這一個決定 —— 包名與決定要照抄 release:status 那一行,差一個字就沒清到`)
+    if (/^看過/.test(row?.shown ?? '')) {
+      if (!row.quote || !row.ref) problems.push(`${where}:寫「看過」要帶使用者回的原話 quote 與出處 ref`)
+      if (pictures.has(row.shown)) problems.push(`${where}:跟另一件寫同一句「看過」—— 一件一件寫自己那張圖,不整批蓋章`)
+      pictures.add(row.shown)
+    }
+    if (/^還沒/.test(row?.shown ?? '') && !(row.item?.startsWith('BL-NEW-') ? newIds.has(row.item) : itemIds.has(row?.item))) problems.push(`${where}:寫「還沒」要用 item 指到追蹤它的項(正本的 BL-### 或這份草稿的 BL-NEW-n)`)
+  })
+  return problems
+}
+/** 帳本這一版已有的包 + 這一次一起套的包,清單上有哪幾件(derivedShownProblems 的 listed)。 */
+const listedDerivedKeys = (ledgerText, version, drafts) => new Set([...(priorAlignmentOf(JSON.parse(ledgerText), version)?.packages ?? []), ...alignmentTable(drafts).packages]
+  .flatMap((row) => [...(row.basis?.derived ?? []), ...(row.derivedShown ?? [])].map((one) => JSON.stringify([one.pkg ?? row.pkg, one.decision]))))
 
 /**
  * 回寫(0.1.0-beta.167 item 3):<base>..HEAD 的 commit 提到的未結項,在 doc(套上草稿的待辦正本)裡要跟 base 不同 —— backlog-reconcile R1 那一套
@@ -1966,7 +2001,7 @@ export function budgetProblems(budget) {
 }
 
 /** 一份草稿的三欄、新項同族與計畫檔待填字樣(交件與合回同一套)。回問題字串陣列(已帶包名)與紀錄。 */
-async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText = null, itemsDoc, others = [], waived = false, apply = false, ledgerSection = {} }) {
+async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText = null, itemsDoc, others = [], waived = false, apply = false, ledgerSection = {}, listed = new Set() }) {
   if (!coverage) return { problems: [`${pkg} goalAlignment:讀不到 ${GOAL_COVERAGE_PATH} —— 量不到,不是不用對齊`], logs: [] }
   const problems = []
   const logs = []
@@ -1975,6 +2010,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText =
   const anchorProblem = anchorChecker(repo, { coverageText })
   problems.push(...goalAlignmentProblems(raw.goalAlignment, coverage, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
   problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem, needShown: !apply }).map((p) => `${pkg} ${p}`))
+  problems.push(...derivedShownProblems(raw.derivedShown, { pkg, listed, itemIds, newIds }).map((p) => `${pkg} ${p}`))
   problems.push(...budgetProblems(raw.budget).map((p) => `${pkg} ${p}`))
   const tracked = new Set(trackedFileReaders(repo).keys())
   const family = familyProblems(raw.newItems, { openItems: itemsDoc.items.filter((item) => OPEN.has(item.status)), others, tracked })
@@ -2023,7 +2059,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText =
 const publishedFilesField = (repo) => JSON.parse(readText(repo, `${PUBLISHED_PACKAGE_DIR}/package.json`)).files
 
 /**
- * 合回點的包 × 目標表(純函式;holistic §5「合回點」第 4 點)。drafts = [{ pkg, raw, waived }];回 { packages: [{ pkg, goals: { G1: verdict… }, items, basis: { a, b, c, derived: [{ decision, item }] },
+ * 合回點的包 × 目標表(純函式;holistic §5「合回點」第 4 點)。drafts = [{ pkg, raw, waived }];回 { packages: [{ pkg, goals: { G1: verdict… }, items, basis: { a, b, c, derived: [{ decision, item, shown }] },
  * consumerImpact: { files(寫了幾檔), unmeasured(收據豁免、量不到改到哪些檔) } }], conflicts: [同一個目標判部分 / 違反、指到不同項的包;只在表上標出、不擋] }。
  * 寫進 governance/merge-points/ledger.json 的 alignments(一版一筆;防線健康讀)。idMaps(applyDrafts 回傳)把草稿佔號換成取到的號 ——
  * 佔號只在那份草稿裡有意義,寫進帳本就對不回正本(BL-707;0.1.0-beta.168 有 14 包的列是佔號,已照合回 commit 改正)。
@@ -2035,7 +2071,9 @@ export function alignmentTable(drafts, idMaps = new Map()) {
     items: Object.fromEntries((raw.goalAlignment ?? []).filter((row) => row.item).map((row) => [row.goal, idMaps.get(pkg)?.get(row.item) ?? row.item])),
     basis: { a: 0, b: 0, c: 0, ...Object.fromEntries(['a', 'b', 'c'].map((kind) => [kind, (raw.basis ?? []).filter((row) => row.kind === kind).length])),
       // AI 自己推導的是哪幾個決定、指到哪一項(G-33;讀者 defense-health alignmentRows);舊列只有個數
-      derived: (raw.basis ?? []).filter((row) => row.kind === 'c').map((row) => { const id = /BL-(?:\d{3,}|NEW-\d+)/.exec(row.ref ?? '')?.[0] ?? null; return { decision: row.decision, item: idMaps.get(pkg)?.get(id) ?? id } }) },
+      derived: (raw.basis ?? []).filter((row) => row.kind === 'c').map((row) => { const id = /BL-(?:\d{3,}|NEW-\d+)/.exec(row.ref ?? '')?.[0] ?? null; return { decision: row.decision, item: idMaps.get(pkg)?.get(id) ?? id, ...(row.shown ? { shown: row.shown } : {}) } }) },
+    // 補登以前的推導、或把清單上的一件改寫成看過 / 看不到(BL-862;讀者 defense-health derivedShownList)
+    ...(raw.derivedShown ? { derivedShown: raw.derivedShown.map((row) => ({ ...row, ...(row.item ? { item: idMaps.get(pkg)?.get(row.item) ?? row.item } : {}) })) } : {}),
     consumerImpact: { files: (raw.consumerImpact ?? []).length, unmeasured: Boolean(waived) && !raw.changedRange },
     // 逐狀態對照摘要(BL-708;stateCompareSummary 的結果,呼叫端算好傳進來;沒傳 = 不寫這一欄,讀者記量不到)
     ...(stateCompare !== undefined ? { stateCompare } : {}),
@@ -2284,7 +2322,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   const coverageText = res.coverageText ?? inputs.coverageText
   const appliedCoverage = coverageText ? JSON.parse(coverageText) : null
   if (res.doc) for (const p of scheduleProblems({ before: inputs.itemsDoc, after: res.doc, coverage: appliedCoverage, version, files: inputs.files, transcripts, transcriptRoots })) res.problems.push(`${pkg ?? file} 排程:${p}`)
-  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {} })
+  const aligned = await draftAlignmentProblems({ repo, pkg: pkg ?? file, raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: otherDrafts, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[version] ?? {}, listed: listedDerivedKeys(readText(repo, MERGE_POINT_LEDGER_PATH), version, otherDrafts) })
   res.problems.push(...aligned.problems)
   if (res.doc) res.problems.push(...alignmentOpenItemProblems([{ pkg: pkg ?? file, raw }], res.doc, res.idMaps))
   res.logs.push(...aligned.logs)
@@ -2407,8 +2445,9 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   for (const d of manifest.drafts.filter((x) => x.pending && (!only || x.pkg === only))) out(`待補 ${d.pkg}:${d.pending}(這一列沒有套)`)
   const appliedCoverage = res.coverageText ? JSON.parse(res.coverageText) : null
   let reportInstrument = false
+  const listed = listedDerivedKeys(readText(repo, MERGE_POINT_LEDGER_PATH), manifest.version, drafts)
   for (const d of drafts) {
-    const aligned = await draftAlignmentProblems({ repo, pkg: d.pkg, raw: d.raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: drafts.filter((x) => x !== d), waived: Boolean(d.waiver), apply: true, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[manifest.version] ?? {} })
+    const aligned = await draftAlignmentProblems({ repo, pkg: d.pkg, raw: d.raw, coverage: appliedCoverage, coverageText: res.coverageText ?? null, itemsDoc: inputs.itemsDoc, others: drafts.filter((x) => x !== d), waived: Boolean(d.waiver), apply: true, ledgerSection: JSON.parse(inputs.ledgerText).releases?.[manifest.version] ?? {}, listed })
     res.problems.push(...aligned.problems)
     res.logs.push(...aligned.logs)
     // 報告「記追蹤」逐行對草稿的強制點(work-process.md「每一包」第 6 點;交件時核對報告還不存在)
@@ -2464,7 +2503,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   const table = accumulateAlignment(priorAlignment, alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver), stateCompare: d.stateCompare, review: d.review })), res.idMaps), new Date().toISOString())
   for (const d of drafts) out(`逐狀態對照 ${d.pkg}:${d.stateCompare.required === null ? `要不要交量不到(${d.stateCompare.reason})` : d.stateCompare.required ? (d.stateCompare.submitted ? `交了 ${d.stateCompare.receipts.length} 份,差異 ${d.stateCompare.receipts.map((row) => row.diffs ?? '量不到').join('、')} 處` : '改到預覽看得見的檔卻沒交收據') : (d.stateCompare.submitted ? `沒改到看得見的檔,仍交了 ${d.stateCompare.receipts.length} 份` : '沒改到看得見的檔,不用交')}`)
   if (priorAlignment) out(`包 × 目標表:同一版帳本已有 ${priorAlignment.packages?.length ?? 0} 包的列(${(priorAlignment.packages ?? []).map((x) => x.pkg).join('、') || '無'}),逐包累加(這一次套的包取這一次的列,其餘留著一起判)`)
-  for (const line of formatAlignmentTable(table, goalIds)) out(line)
+  for (const line of [...formatAlignmentTable(table, goalIds), ...derivedShownLines(derivedShownList(table.packages))]) out(line)
   // 同一個目標指到不同項只在表上標 ⚠、不擋(work-process.md v20);判部分 / 違反的列要指到未結項(套上草稿之後的正本、佔號取號後)
   if (res.doc) res.problems.push(...alignmentOpenItemProblems(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw })), res.doc, res.idMaps))
   // 包內 repo 檔殘留佔號:合回只換共用檔,實作者寫進其他檔的佔號逐包列出要換成的號(只印、不擋;0.1.0-beta.168 包 placeholder)
@@ -4094,6 +4133,24 @@ async function selftest() {
     // G-33 / G-04:推導的是哪一個決定、草稿帶的花費,都要留在表上
     const kept = alignmentTable([{ pkg: 'a', raw: { basis: [{ decision: '間距取 8', kind: 'c', ref: `AI 推導;補來源 BL-NEW-1` }, { decision: '沿用正本', kind: 'b', ref: '檔 「句」' }], usage: { unmeasured: '紀錄讀不到' } } }, { pkg: 'b', raw: {} }], new Map([['a', new Map([['BL-NEW-1', fid(901)]])]])).packages
     expect(isDeepStrictEqual(kept[0].basis, { a: 0, b: 1, c: 1, derived: [{ decision: '間距取 8', item: fid(901) }] }) && kept[0].usage?.unmeasured === '紀錄讀不到' && !('usage' in kept[1]), `包 × 目標表:AI 推導的決定存是哪一個(佔號換成取到的號)、花費原樣存;沒帶 = 不寫(實得 ${JSON.stringify(kept)})`)
+    // BL-862:shown 與 derivedShown 進帳本;清單 = 還沒 + 沒寫;改寫蓋過原本那一句,原包重套不會變回還沒
+    {
+      const own = { pkg: 'a', raw: { basis: [{ decision: '分隔線撐滿', kind: 'c', ref: `AI 推導;${fid(901)}`, shown: '還沒:頁首的線變長' }, { decision: '存檔的格式', kind: 'c', ref: `AI 推導;${fid(901)}`, shown: '看不到:只改內部格式' }, { decision: '舊草稿的決定', kind: 'c', ref: `AI 推導;${fid(901)}` }] } }
+      const seenRow = { pkg: 'a', decision: '分隔線撐滿', shown: '看過:頁首那張圖', quote: '可以', ref: '檢視頁留言' }
+      const T = (n) => `2026-01-0${n}T00:00:00.000Z`
+      const first = accumulateAlignment(null, alignmentTable([own]), T(1))
+      const cleared = accumulateAlignment(first, alignmentTable([{ pkg: 'b', raw: { derivedShown: [seenRow, { decision: '補登的決定', shown: '還沒:按鈕變矮', item: 'BL-NEW-1' }] } }], new Map([['b', new Map([['BL-NEW-1', fid(902)]])]])), T(2))
+      const again = accumulateAlignment(cleared, alignmentTable([own]), T(3))
+      const read = (table) => { const list = derivedShownList(table.packages); return [list.notYet, list.unstated].map((rows) => rows.map((row) => row.decision).join()).join('|') }
+      expect(read(first) === '分隔線撐滿|舊草稿的決定' && read(cleared) === '補登的決定|舊草稿的決定' && read(again) === read(cleared) && cleared.packages[1].derivedShown[1].item === fid(902), `AI 推的畫面清單:合回存 shown、之後的包改寫就少一件、原包重套不變回還沒(實得 ${[first, cleared, again].map(read).join(' / ')})`)
+      const listed = new Set([JSON.stringify(['a', '分隔線撐滿']), JSON.stringify(['a', '舊草稿的決定'])])
+      const bad = (rows) => derivedShownProblems(rows, { pkg: 'b', listed, itemIds: new Set([fid(901)]) })
+      expect(bad([seenRow]).length === 0, 'derivedShown:對得上清單、帶原話 → 收')
+      expect(bad([{ ...seenRow, decision: '分隔線撐滿了' }])[0]?.includes('差一個字就沒清到'), 'derivedShown:決定跟清單差一個字 → 紅')
+      expect(bad([{ ...seenRow, quote: undefined }])[0]?.includes('原話'), 'derivedShown:寫看過沒帶原話 → 紅')
+      expect(bad([seenRow, { ...seenRow, decision: '舊草稿的決定' }])[0]?.includes('不整批蓋章'), 'derivedShown:兩件寫同一張圖 → 紅')
+      expect(bad([{ decision: '補登的決定', shown: '還沒:按鈕變矮' }])[0]?.includes('item'), 'derivedShown:還沒的沒指到項 → 紅')
+    }
     const tblSame = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '違反', ref: '還差', item: fid(901) }] } }])
     expect(tbl.conflicts.length === 1 && tbl.conflicts[0].goal === 'G2' && tblSame.conflicts.length === 0 && tbl.packages[0].basis.c === 1 && tbl.packages[0].consumerImpact.files === 1 && tbl.packages[1].consumerImpact.unmeasured, '包 × 目標:同一個目標兩包指到不同項 → 標出;同一項 → 不標;basis / 使用端讀數照實')
     expect(formatAlignmentTable(tbl, ['G2']).some((line) => line.includes('⚠ G2') && line.includes('只標出、不擋')), '包 × 目標:印出的表點名同目標不同項,寫明只標出、不擋(work-process.md v20)')
