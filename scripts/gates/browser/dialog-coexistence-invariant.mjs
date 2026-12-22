@@ -126,6 +126,7 @@ const CENTER_TRANSLATE = /(?:^|[\s"'`])-translate-[xy]-1\/2\b|translate-[xy]-\[-
 const CENTER_SLIDE = /slide-(?:in-from|out-to)-(?:left|right|top|bottom)-(?:1\/2|\[\d+(?:\.\d+)?%\])/
 // 只看 code,不看註解:記錄這個陷阱的註解(dialog.tsx 檔內就有一段)不該把閘弄紅。
 export function centerSlideConflict(src, path) {
+  if (!CENTER_SLIDE.test(src)) return false // 連註解裡都沒有,不必判讀註解
   const code = maskComments(src, { path })
   return CENTER_TRANSLATE.test(code) && CENTER_SLIDE.test(code)
 }
