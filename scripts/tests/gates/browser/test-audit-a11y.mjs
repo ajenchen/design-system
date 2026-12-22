@@ -14,6 +14,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   a11yShardIndex,
+  applyA11yBaselineDelta,
+  A11Y_SETTLED_MUTED_ALPHA,
   applyA11yLinuxOnlyBaseline,
   buildA11yBaselineDocument,
   createA11yStoryCorpus,
@@ -21,7 +23,9 @@ import {
   evaluateA11yScanIntegrity,
   evaluateA11ySeverityGate,
   findUnnamedFormControls,
+  isSettledMutedText,
   parseA11yAuditArgs,
+  planA11yBaselineDelta,
   UNNAMED_CONTROL_RULE,
 } from '../../../lib/a11y-gate.mjs'
 import { resolveA11yStaticFile } from '../../../lib/a11y-static-server.mjs'
@@ -212,8 +216,9 @@ assert.throws(
 
 assert.deepEqual(
   parseA11yAuditArgs(['--verbose', '--story=2', '--tag=button']),
-  { limit: 2, tag: 'button', verbose: true, gate: false, writeBaseline: false, shard: null },
+  { limit: 2, tag: 'button', verbose: true, gate: false, writeBaseline: false, newOnly: false, shard: null },
 )
+assert.equal(parseA11yAuditArgs(['--baseline-write', '--new-only']).newOnly, true)
 // 分片(2026-12-01 BL-046):只准跟 --gate 一起用;k / n 寫法封閉
 assert.deepEqual(parseA11yAuditArgs(['--gate', '--shard=1/2']).shard, { k: 1, n: 2 })
 for (const unsafeArgs of [
@@ -221,6 +226,9 @@ for (const unsafeArgs of [
   ['--gate', '--tag=button'],
   ['--baseline-write', '--story=1'],
   ['--gate', '--baseline-write'],
+  ['--new-only'],
+  ['--gate', '--new-only'],
+  ['--baseline-write', '--new-only', '--tag=button'],
   ['--gate', '--gate'],
   ['--unknown'],
   ['--story=0'],
@@ -423,6 +431,52 @@ assert.match(productionSource, /cdp\.send\('Accessibility\.getFullAXTree'\)/, 'p
   assert.match(productionSource, /JSON\.stringify\(buildA11yBaselineDocument\(\{/, 'production --baseline-write must write the tested document builder output')
   assert.doesNotMatch(productionSource, /_meta:\s*\{/, 'production must not assemble a second, untested baseline document')
   console.log(`   macOS 連寫兩次基線:${registered.map((key) => `${key.split('|')[0]} = ${second.fingerprints[key]}`).join('、')}(登記仍在)`)
+}
+
+// ── --baseline-write --new-only:用現行基線走一次「改名一則 + 刪一則」,兩面都測 ──
+{
+  const previousText = readFileSync(new URL('../../../../infra/governance/baseline/a11y-baseline.json', import.meta.url), 'utf8')
+  const previousDocument = JSON.parse(previousText)
+  const withFingerprint = Object.keys(previousDocument.fingerprints)[0].split('|')[0]
+  const registered = Object.keys(previousDocument._meta.linuxOnly ?? {})[0]?.split('|')[0]
+  const renamed = previousDocument._meta.storyIds.find((id) => id !== withFingerprint && id !== registered)
+  const fresh = `${renamed}-renamed`
+  const gone = new Set([renamed, withFingerprint, ...(registered ? [registered] : [])])
+  const builtStoryIds = [...previousDocument._meta.storyIds.filter((id) => !gone.has(id)), fresh]
+  const write = (violationsByStory, scannedStoryIds = [fresh]) => applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds, violationsByStory })
+
+  assert.deepEqual(planA11yBaselineDelta({ previousDocument, builtStoryIds }), { added: [fresh], removed: [...gone].sort() }, 'only the corpus difference may be scanned')
+  const { document } = write({})
+  // 其他列逐位元組相同:舊檔拿掉「該動的那幾列」,跟新檔拿掉「該動的那幾列」要一字不差
+  const touched = (line) => [...gone, fresh].some((id) => line.includes(`"${id}"`) || line.includes(`"${id}|`)) || /^    "(stories|storyIdsSha256|fingerprints)": /.test(line)
+  const rest = (text) => text.split('\n').filter((line) => !touched(line)).map((line) => line.replace(/,$/, ''))
+  assert.deepEqual(rest(JSON.stringify(document, null, 2)), rest(previousText), 'every untouched baseline line must stay byte-identical')
+  assert.ok(document._meta.storyIds.includes(fresh) && !Object.keys(document.fingerprints).some((key) => gone.has(key.split('|')[0])), 'the new story is registered and removed stories leave no fingerprint')
+  assert.equal(document._meta.generatedAt, previousDocument._meta.generatedAt, 'numbers that were not re-measured must keep their measurement date')
+  const violationsByStory = {}
+  for (const [key, nodes] of Object.entries(document.fingerprints)) (violationsByStory[key.split('|')[0]] ||= []).push({ id: key.split('|')[1], nodes })
+  const gate = (extra = {}) => evaluateA11yRegressionGate({ violationsByStory: { ...violationsByStory, ...extra }, baselineDocument: document, scannedStoryIds: builtStoryIds })
+  assert.equal(gate().ok, true, 'the full-scan gate accepts the written baseline')
+  assert.equal(gate({ [fresh]: [{ id: ruleId, nodes: 1 }] }).ok, false, 'a later violation in the new story is still a regression')
+
+  assert.throws(() => write({ [fresh]: [{ id: ruleId, nodes: 1 }] }), /new stories have violations/, 'a new story with one violation must not be registered')
+  // 唯一例外:整則只有已定案的淡灰字 → 照數登記;混一個別的違規、或別的規則 → 整份拒寫
+  const contrast = `${fresh}|color-contrast`
+  const settled = (nodes, settledNodes, extra = []) => applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds: [fresh], violationsByStory: { [fresh]: [{ id: 'color-contrast', nodes }, ...extra] }, settledNodes: { [contrast]: settledNodes } })
+  assert.equal(settled(2, 2).document.fingerprints[contrast], 2, 'a new story whose only violations are the settled muted text is registered with its count')
+  assert.deepEqual(rest(JSON.stringify(settled(2, 2).document, null, 2)), rest(previousText), 'registering the settled count must not move any other line')
+  assert.throws(() => settled(3, 2), /new stories have violations/, 'settled muted text plus one other contrast violation must be refused')
+  assert.throws(() => settled(2, 2, [{ id: 'button-name', nodes: 1 }]), /button-name = 1/, 'settled muted text plus another rule must be refused')
+  const muted = (fg, bg, rule = 'color-contrast') => isSettledMutedText({ ruleId: rule, fg, bg })
+  assert.ok(muted('#8c8c8c', '#ffffff') && muted('#878787', '#f5f5f5'), '--fg-muted on white and on a light grey surface is the settled exception')
+  for (const [fg, bg] of [['#bfbfbf', '#ffffff'], ['#767676', '#f5f5f5'], ['#2f85fe', '#ffffff'], ['#8c8c8c', '#f5f5f5'], [undefined, '#ffffff']]) assert.equal(muted(fg, bg), false, `${fg} on ${bg} is not the settled exception`)
+  assert.equal(muted('#8c8c8c', '#ffffff', 'link-in-text-block'), false, 'only the contrast rule has the settled exception')
+  const primitives = readFileSync(new URL('../../../../packages/design-system/src/tokens/color/primitives.css', import.meta.url), 'utf8')
+  assert.equal(Number(/--_na7:\s*(\d+)%/.exec(primitives)?.[1]) / 100, A11Y_SETTLED_MUTED_ALPHA, 'the settled exception must follow the light --fg-muted token')
+
+  assert.throws(() => write({ [fresh]: [{ id: 'audit-error', nodes: 1 }] }), /story scan failed/, 'a new story that was not measured must not be registered')
+  assert.throws(() => write({}, []), /must scan exactly/, 'an unscanned new story must not be registered')
+  assert.throws(() => applyA11yBaselineDelta({ previousDocument: { ...previousDocument, _meta: { ...previousDocument._meta, storyIdsSha256: '0' } }, builtStoryIds, scannedStoryIds: [fresh], violationsByStory: {} }), /storyIdsSha256/, 'a baseline that no longer matches its own digest must not be extended')
 }
 
 console.log('✅ a11y paired mutation: regression + scan-integrity + argv + static containment fail closed(no browser/external network)')

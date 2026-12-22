@@ -105,6 +105,9 @@ printf '/* <div className="px-[var(--layout-space-loose)] border-b border-divide
 # 頁面內有框區塊的標頭(header-canonical.spec.md「何時不用」;user 2026-11-26 E6)→ 不擋;同一塊放進浮層 → 照擋。
 printf 'export const S = () => (\n  <div className="rounded-md border border-border bg-surface">\n    <div className="flex items-center px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] border-b border-divider"><h2 className="text-h6">帳單資訊</h2></div>\n    <p>下次扣款日 12/01</p>\n  </div>\n)\n' > "$FILE"; expect 0 overlay-page-block-header
 printf 'export const S = () => (\n  <PopoverContent>\n    <div className="rounded-md border border-border bg-surface">\n      <div className="flex items-center px-[var(--layout-space-loose)] py-2 border-b border-divider"><span>帳單資訊</span></div>\n    </div>\n  </PopoverContent>\n)\n' > "$FILE"; expect 2 overlay-page-block-in-popover
+# 頁首下面的直排搜尋區(2026-12-22 考題實測的誤擋)→ 不擋;前面沒有頁首 → 照擋
+printf 'export const S = () => (\n  <div>\n    <ChromeHeader><h1>客服案件</h1></ChromeHeader>\n    <div className="flex flex-col px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] border-b border-divider"><Input aria-label="搜尋案件" /></div>\n  </div>\n)\n' > "$FILE"; expect 0 overlay-below-chrome-header
+printf 'export const S = () => (\n  <div>\n    <div className="flex flex-col px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] border-b border-divider"><span>上傳檔案</span></div>\n  </div>\n)\n' > "$FILE"; expect 2 overlay-column-without-chrome-header
 printf '<AppShell layout="primary-header"><SidebarFooter /></AppShell>\n' > "$FILE"; expect 2 primary-header
 # Menu 浮層補品牌的豁免(2026-10-15):只認「這一份畫在浮層裡」useSidebarSurface();整個 Menu 的 display.menu 兩份同時成立、細列也長出標頭 → 不豁免
 printf 'const { display } = useAppShell()\n<AppShell layout="primary-header" globalHeader={<GH />}>{display.menu === "overlay" && <SidebarHeader>brand</SidebarHeader>}</AppShell>\n' > "$FILE"; expect 2 primary-header-display-menu-not-exempt

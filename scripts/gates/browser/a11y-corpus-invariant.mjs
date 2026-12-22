@@ -4,7 +4,7 @@
 /**
  * @gate-contract
  *   保證: a11y 基線(infra/governance/baseline/a11y-baseline.json)的 story 清單 = 這次建置的 story 清單 ——
- *         加 / 刪 / 改名 story 卻沒跑 `npm run a11y:check -- --baseline-write`,在 PR 就紅(總帳 SM4),不用等隔天夜間的
+ *         加 / 刪 / 改名 story 卻沒跑 `npm run a11y:check -- --baseline-write --new-only`,在 PR 就紅(總帳 SM4),不用等隔天夜間的
  *         a11y 全掃(a11y-and-size.yml)才在「Storybook corpus differs from the governed a11y baseline」紅。
  *         2026-11-26 起全掃也在 PR(ci.yml verify-browser-a11y):全掃遇到清單不同只拒絕判定(它的前提);這條規則仍只由本閘守,
  *         在 verify-static 一秒就紅,不用等全掃十多分鐘。
@@ -91,7 +91,7 @@ function main() {
       console.error(`✗ a11y 基線的 story 清單(${baseline.storyIds.length} 則)≠ 這次建置(${built.storyIds.length} 則):`)
       for (const id of r.missing) console.error(`  − 基線有、建置沒有:${id}`)
       for (const id of r.unexpected) console.error(`  + 建置有、基線沒有:${id}`)
-      console.error('修:加 / 刪 / 改名 story 後跑 `npm run build-storybook && npm run a11y:check -- --baseline-write`,把新基線跟這次改動一起 commit(commit 訊息寫為什麼)。')
+      console.error('修:加 / 刪 / 改名 story 後跑 `npm run build-storybook && npm run a11y:check -- --baseline-write --new-only`(只掃新的那幾則),把新基線跟這次改動一起 commit(commit 訊息寫為什麼)。')
       process.exit(1)
     }
     console.log(`✓ a11y-corpus:基線與建置的 story 清單相同(${built.storyIds.length} 則)`)

@@ -605,6 +605,10 @@ function analyzeChromeHeaderHandcraft() {
 //   (e) 區塊寫在具名的元件 / 變數 / 函式裡(例 `const BillingBlock = () => <div …>`)時,同一檔裡任何一處引用這個名字
 //       (`<BillingBlock />`、`{block}`、`renderBlock()`)落在浮層底下(祖先照 (d) 判;或引用處本身又在另一個被浮層引用的
 //       名字裡,一路往上推到不再增加)→ 不遮 = 照擋。外層每一層具名宣告都要查,任一層被浮層引用就算。
+// 另有兩種也不是標頭,(a) 成立、再符合下面任一種就遮(2026-12-22 考題實測:產品頁這兩種被當成浮層標頭擋下,AI 只好把底線拆成分隔線):
+//   (f) 重複的列:元素是 `.map` / `.flatMap` / `Array.from` 的 callback 回傳的那一個(同 spec「何時不用」:列表 row 不是 header)。
+//   (g) 頁首下面的直排內容區(搜尋框疊篩選列、會跟著捲動的摘要):元素有 flex-col,而且同一層前面已經有 `<ChromeHeader>`
+//       (中間只穿過 Fragment、`{…}`、條件式與 `<ScrollArea>`),也不在浮層裡(照 (d)(e))。單列的工具列不算:同 spec 要它用 ChromeHeader。
 // 認不出(className 不是純字串、父元素是元件)一律不遮 = 照擋;解析失敗 exit 3,呼叫端改用原文 = 照擋。
 // 已知限制:只看得到同一檔。區塊元件 export 出去、在別的檔放進浮層,這支判法看不到,會被放行。
 function maskPageBlockHeaders() {
@@ -715,6 +719,31 @@ function maskPageBlockHeaders() {
     }
   }
 
+  // 往上穿過不產生外框的節點(括號、條件式、`&&`、`{…}`、Fragment)
+  const transparent = (node) => ts.isParenthesizedExpression(node) || ts.isConditionalExpression(node) || ts.isJsxExpression(node)
+    || ts.isJsxFragment(node) || (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+  // (f):往上只穿過透明節點與 return,就到重複用的 callback
+  const isRepeatedRow = (node) => {
+    let up = node.parent
+    while (up && (transparent(up) || ts.isReturnStatement(up) || ts.isBlock(up))) up = up.parent
+    if (!up || !(ts.isArrowFunction(up) || ts.isFunctionExpression(up)) || !ts.isCallExpression(up.parent)) return false
+    const called = up.parent.expression
+    return ts.isPropertyAccessExpression(called) && (called.name.text === 'map' || called.name.text === 'flatMap'
+      || (called.name.text === 'from' && called.expression.getText(sourceFile) === 'Array'))
+  }
+  // (g):同一層前面有沒有 <ChromeHeader>
+  const followsChromeHeader = (node) => {
+    for (let at = node; at.parent; at = at.parent) {
+      const up = at.parent
+      if (ts.isJsxElement(up) || ts.isJsxFragment(up)) {
+        const before = up.children.slice(0, up.children.indexOf(at))
+        if (before.some((child) => (ts.isJsxElement(child) ? child.openingElement : ts.isJsxSelfClosingElement(child) ? child : null)?.tagName.getText(sourceFile) === 'ChromeHeader')) return true
+      }
+      if (!transparent(up) && !(ts.isJsxElement(up) && up.openingElement.tagName.getText(sourceFile) === 'ScrollArea')) return false
+    }
+    return false
+  }
+
   const masks = []
   const visit = (node) => {
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -725,7 +754,10 @@ function maskPageBlockHeaders() {
         && own.tokens.has('border-divider')
         && (own.tokens.has('border-b') || own.tokens.has('border-t'))
       const parent = node.parent
-      if (signature && ts.isJsxElement(parent) && firstElementChild(parent) === node) {
+      const notHeader = signature && (isRepeatedRow(node) || (own.tokens.has('flex-col') && followsChromeHeader(node)
+        && !hasOverlayAncestor(node.parent) && !enclosingNames(node).some((name) => usedInOverlay.has(name))))
+      if (notHeader) masks.push(own.literal)
+      else if (signature && ts.isJsxElement(parent) && firstElementChild(parent) === node) {
         const block = plainClass(parent.openingElement)
         const pageBlock = isIntrinsic(parent.openingElement)
           && block
