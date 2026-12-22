@@ -284,7 +284,7 @@ case "$FILE_PATH" in
           end
         | .[]
       ' <<<"$INPUT") || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.3 changed lines could not be decoded\n' >&2; exit 70; }
-      if grep -qE '預設|[Dd]efault' <<<"$CHANGED_E3"; then
+      if grep -qE '預設|[Dd]efault|(固定|一律|恆為|永遠).{0,6}[0-9]px' <<<"$CHANGED_E3"; then
         E3_HELPER="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)/lib/spec-default-alignment.mjs"
         E3_ROOT="${GOVERNANCE_PROJECT_DIR:-}"
         [ -n "$E3_ROOT" ] || E3_ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null) \
@@ -293,7 +293,7 @@ case "$FILE_PATH" in
         E3_MISMATCH=$(cd "$E3_ROOT" && printf '%s\n' "$CHANGED_E3" | node -- "$E3_HELPER" "$E3_SPEC") \
           || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.3 TypeScript analyzer unavailable or tsx malformed\n' >&2; exit 70; }
         if [ -n "$E3_MISMATCH" ]; then
-          E3_LIST=$(awk -F '\t' '{ printf "  • `%s`:spec 寫預設 `%s`,tsx 的預設是 `%s`(%s)\n    > %s\n", $1, $2, $3, $4, $5 }' <<<"$E3_MISMATCH")
+          E3_LIST=$(awk -F '\t' '$1 == "固定尺寸" { printf "  • 規格寫「%s」,同資料夾的程式與樣式裡沒有這個數字(%s)\n    > %s\n", $2, $4, $5; next } { printf "  • `%s`:spec 寫預設 `%s`,tsx 的預設是 `%s`(%s)\n    > %s\n", $1, $2, $3, $4, $5 }' <<<"$E3_MISMATCH")
           cat >&2 <<EOF
 
 ┄┄┄ E.3 check_canonical_propagation — spec 預設 ≠ 實作預設 BLOCKER ┄┄┄

@@ -275,6 +275,30 @@ try {
     assert.deepEqual(ends, [0, 1])
   })
 
+  // 繪圖慢的電腦上，畫布放進頁面後很久才第一次更新畫面。畫布要在那之前就量好版面，
+  // 之後尺寸沒變的通知不能重量一次，否則會中斷已經開始的捲動。
+  await test('第一次更新畫面前就開始捲動，不會被重新量測打斷', async ({ page }) => {
+    await page.addInitScript(() => {
+      const ends = (window.__ends = [])
+      window.addEventListener('uf-viewend', () => ends.push(1), true)
+      const watch = new MutationObserver(() => {
+        const pane = document.querySelector('.uf-scroll')
+        if (!pane?.querySelector('[data-step]')) return
+        watch.disconnect()
+        // Still in the task that inserted the screens: nothing is painted yet.
+        ends.length = 0
+        pane.dispatchEvent(new WheelEvent('wheel', { deltaY: 8, bubbles: true, cancelable: true }))
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => (window.__early = [ends.length, pane.dataset.animating ?? ''])),
+        )
+      })
+      watch.observe(document, { childList: true, subtree: true })
+    })
+    await page.reload()
+    await page.waitForFunction(() => window.__early)
+    assert.deepEqual(await page.evaluate(() => window.__early), [0, 'true'])
+  })
+
   await test('倍率到頂後仍能在同一幀開始平移', async ({ image, pane, page, box }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const pos = await onImage(image)

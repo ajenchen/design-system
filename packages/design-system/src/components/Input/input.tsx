@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -215,7 +215,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
-    const inputId = idProp ?? fieldCtx?.id
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: inputId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
     // 超過字數上限(field-controls.spec.md「字數計數」超過上限;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現。
     // 可以超打(allowOverLimit)與外部給的值本來就超過,是同一個狀態、同一種樣子。
     const overLimit = useControlOverLimit({
@@ -303,6 +304,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               type="text"
               // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
               id={charCount.controlId}
+              aria-labelledby={inputLabelledBy}
               value={resolved}
               // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
               maxLength={allowOverLimit ? undefined : maxLength}

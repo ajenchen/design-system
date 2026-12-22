@@ -27,7 +27,7 @@ expect_integrity() {
   set -e
   stderr_text=$(cat "$stderr_file")
   if [ "$rc" -eq 70 ] && [ ! -s "$stdout_file" ] \
-    && printf '%s' "$stderr_text" | grep -qF 'GOVERNANCE_INTEGRITY:'; then
+    && grep -qF 'GOVERNANCE_INTEGRITY:' <<<"$stderr_text"; then
     printf '  PASS  %s\n' "$name"
     PASS=$((PASS + 1))
   else
@@ -446,6 +446,55 @@ SHELL_MARKER_RE=$(sed -n "s/^GOVERNANCE_REAL_MARKER_RE='\(.*\)'\$/\1/p" "$HOOK_D
 if [ -n "$SHELL_MARKER_RE" ] && grep -qF "const REAL_MARKER = new RegExp(String.raw\`${SHELL_MARKER_RE}\`, 'y')" "$REPO_ROOT/scripts/governance-check.mjs"; then
   printf '  PASS  governance-check 的豁免清單用同一條正規式\n'; PASS=$((PASS + 1))
 else printf '  FAIL  governance-check 的 REAL_MARKER 與 _hook_integrity.sh GOVERNANCE_REAL_MARKER_RE 不同字\n'; FAIL=$((FAIL + 1)); fi
+
+# ── 開了 pipefail 就不准把東西接給 `grep -q` ─────────────────────────────────────
+# grep -q 一找到就關管線,前面還沒寫完就收到 SIGPIPE;pipefail 讓整條變成失敗,「有」被讀成「沒有」。文字短時幾乎不發作,
+# 長過管線緩衝區(64 KiB)時每次都發作。這個坑各支修過好幾次又長回來,所以在這裡一次掃完:
+#   範圍 = 有開 pipefail 的 .sh(hook、它們的測試、scripts/、.github/、技能與範本附的腳本)+ lib/*.sh 與 _*.sh(自己不開,但由開了的 hook 載入)
+#         + .github 的 .yml(CI 的步驟一律用 -eo pipefail 跑)。不含 retired/(不執行)與產生出來的副本。
+#   改法 = `grep -q … <<<"$變數"`(沒有寫入端)。先存成變數再比也可以。
+pipe_quiet_sites() { # <根目錄>
+  python3 -I - "$1" <<'PY'
+import os, re, sys
+root = sys.argv[1]
+SKIP = {"node_modules", ".git", ".claude", ".agents", ".codex", "tmp", "retired", "fork", "storybook-static", "dist"}
+PIPE = re.compile(r"(?<!\|)\|&?\s*(?:\w+=\S*\s+|command\s+)*[ef]?grep\s+(?:-\S+\s+)*(?:-[A-Za-z]*q[A-Za-z]*|--quiet|--silent)\b")
+seen = 0
+for base, dirs, names in os.walk(root):
+    dirs[:] = sorted(d for d in dirs if d not in SKIP)
+    for name in sorted(names):
+        path = os.path.join(base, name); rel = os.path.relpath(path, root).replace(os.sep, "/")
+        workflow = rel.startswith(".github/") and name.endswith((".yml", ".yaml"))
+        if not (name.endswith(".sh") or workflow): continue
+        lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
+        if not (workflow or "/hooks/lib/" in rel or name.startswith("_") or any("pipefail" in l and not l.lstrip().startswith("#") for l in lines)): continue
+        seen += 1; i = 0
+        while i < len(lines):
+            start, line = i, lines[i]
+            while line.rstrip().endswith(("\\", "|")) and i + 1 < len(lines):
+                i += 1; line = line.rstrip().rstrip("\\") + " " + lines[i].strip()
+            if not line.lstrip().startswith("#") and PIPE.search(line): print(f"{rel}:{start + 1}")
+            i += 1
+print(seen)
+PY
+}
+PQ=$(pipe_quiet_sites "$REPO_ROOT"); PQ_BAD=$(sed '$d' <<< "$PQ"); PQ_N=$(tail -n 1 <<< "$PQ" | tr -dc '0-9')
+if [ -z "$PQ_BAD" ] && [ "${PQ_N:-0}" -ge 60 ]; then printf '  PASS  開了 pipefail 的 %s 支都沒有把東西接給 grep -q\n' "$PQ_N"; PASS=$((PASS + 1))
+else printf '  FAIL  開了 pipefail 又接給 grep -q(找到了會被讀成沒找到),改成 grep -q … <<<"$變數"(掃到 %s 支):\n%s\n' "${PQ_N:-讀不到}" "$PQ_BAD"; FAIL=$((FAIL + 1)); fi
+# 對照:五種寫法放進假目錄 → 剛好指名該抓的;同一段 20 萬字、要找的在最前面,舊寫法真的找不到、新寫法找得到
+# (假檔與舊寫法裡的 grep 用變數 $G 拼,免得這支測試自己被掃成違規)
+G=grep; PQ_DIR="$TMP_ROOT/pipe-quiet"; mkdir -p "$PQ_DIR/a/hooks/lib" "$PQ_DIR/.github/workflows"
+printf '%s\n' 'set -uo pipefail' "printf '%s' \"\$X\" | $G -qF hit" "printf '%s' \"\$X\" \\" "  | LC_ALL=C $G -E -q hit" \
+  "$G -q hit <<<\"\$X\" || $G -q hit \"\$F\"" "# printf | $G -q" "printf '%s' \"\$X\" | $G -c hit" > "$PQ_DIR/a/on.sh"
+printf '%s\n' "echo \"\$X\" | $G -q hit" | tee "$PQ_DIR/a/off.sh" "$PQ_DIR/a/_s.sh" > "$PQ_DIR/a/hooks/lib/l.sh"
+printf '%s\n' "run: echo \"\$X\" | $G -q hit" > "$PQ_DIR/.github/workflows/c.yml"
+PQ_GOT=$(pipe_quiet_sites "$PQ_DIR" | LC_ALL=C sort | tr '\n' ' ')
+LONG_TEXT="hit
+$(awk 'BEGIN { for (i = 1; i <= 10000; i++) print "這一列跟判定無關,第 " i " 列" }')"
+OLD_WAY=0; (set -o pipefail; printf '%s\n' "$LONG_TEXT" | "$G" -qxF hit) 2>/dev/null || OLD_WAY=1
+if [ "$PQ_GOT" = '.github/workflows/c.yml:1 4 a/_s.sh:1 a/hooks/lib/l.sh:1 a/on.sh:2 a/on.sh:3 ' ] && [ "$OLD_WAY" = 1 ] && grep -qxF hit <<<"$LONG_TEXT"; then
+  printf '  PASS  對照:該抓的 5 處剛好指名;20 萬字時舊寫法找不到、新寫法找得到\n'; PASS=$((PASS + 1))
+else printf '  FAIL  對照:掃到「%s」,舊寫法找不到=%s\n' "$PQ_GOT" "$OLD_WAY"; FAIL=$((FAIL + 1)); fi
 
 echo
 printf 'Results: %s PASS, %s FAIL\n' "$PASS" "$FAIL"

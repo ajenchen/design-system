@@ -4,7 +4,7 @@ import type { VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
-import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
+import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { useControllable } from "@/design-system/hooks/use-controllable"
 import { fieldWrapperStyles } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
@@ -146,9 +146,8 @@ const Checkbox = React.forwardRef<
     // **點任何 label 都只開關第一個 checkbox(real bug)**。
     //
     // 修法:group 內的 checkbox 強制用 generatedId(唯一),不沿用 Field id;
-    //      solo in Field(binary toggle)才沿用 fieldCtx.id 讓 FieldLabel htmlFor 生效。
+    //      solo in Field(binary toggle)才沿用 Field 的 id 讓 FieldLabel htmlFor 生效(同一格的第二個控件用自己的,見下方 inputId)。
     const generatedId = React.useId()
-    const inputId = idProp ?? (insideGroup ? generatedId : (fieldCtx?.id ?? generatedId))
 
     // Field 的錯誤與必填(field.spec.md「驗證與 aria 屬性」)。只在成立時帶 key:明寫 undefined 會蓋掉 Radix 由 required 算出的 aria-required。
     // 群組裡的選項不帶必填 —— 必填是整組的,每格各帶會變成「每一項都要勾」(同 agent-panel.tsx 複選題)
@@ -160,6 +159,9 @@ const Checkbox = React.forwardRef<
     // 2026-06-08 SSOT cascade:disabled + mode 經 resolver hook(原 raw prop → <Field disabled>/<Field mode="view"> 漏 cascade)
     const resolvedDisabled = useResolvedFieldDisabled(disabled)
     const resolvedMode = useResolvedFieldMode({ mode, disabled, readOnly })
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const identity = useFieldControlIdentity({ id: idProp ?? (insideGroup ? generatedId : undefined), ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
+    const inputId = identity.id ?? generatedId
     const effectiveReadOnly = resolvedMode === 'readonly'
     // mode='disabled'(如 DataTable disabled cell 直傳)必須落到真 disabled chrome —
     // 2026-06-12 修:原本只看 resolvedDisabled(prop/fieldCtx),mode='disabled' 無人消費
@@ -257,7 +259,7 @@ const Checkbox = React.forwardRef<
           role="checkbox"
           aria-checked={resolvedChecked === 'indeterminate' ? 'mixed' : resolvedChecked}
           aria-readonly="true"
-          aria-labelledby={fieldCtx?.labelId}
+          aria-labelledby={identity.labelledBy}
           data-readonly="true"
           // Field 家族控件宿主標記(同 Input / Select 等 wrapper):唯讀焦點只認鍵盤的判斷靠它認出「這是唯讀欄位」(lib/pointer-focus-guard.ts isInReadonlyField)
           data-field-mode="readonly"
@@ -289,6 +291,8 @@ const Checkbox = React.forwardRef<
         aria-readonly={effectiveReadOnly || undefined}
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}
+        // 群組裡的選項不接欄位標籤:它是整組的名字,已由群組帶
+        aria-labelledby={insideGroup ? undefined : identity.inputLabelledBy}
         aria-describedby={fieldCtx?.descriptionId}
         {...fieldStateAria}
         className={cn(checkboxBoxClass(sizeKey, color), className)}

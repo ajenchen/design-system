@@ -56,8 +56,8 @@ N=0
 run_as() {
   N=$((N+1)); PID="prompt-$N-fixture"; SNAP="$TMP/snap-$N.jsonl"
   case "$1" in
-    human) jq -cn --arg id "$PID" --arg t "$2" \
-      '{type:"user",timestamp:(now|todate),promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:$t}}' > "$SNAP" ;;
+    human) printf '%s' "$2" | jq -Rsc --arg id "$PID" \
+      '. as $t | {type:"user",timestamp:(now|todate),promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:$t}}' > "$SNAP" ;;
     scheduled) jq -cn --arg id "$PID" --arg t "$2" \
       '{type:"user",timestamp:(now|todate),isMeta:true,promptId:$id,turnPromptId:$id,promptSource:"system",turnOrigin:"scheduled",wakeupSource:"schedule_wakeup",message:{role:"user",content:$t}}' > "$SNAP" ;;
     *) : > "$SNAP" ;;
@@ -65,7 +65,7 @@ run_as() {
   if [ "$1" = noref ]; then
     printf '{"prompt":%s}' "$(printf '%s' "$2" | jq -Rs .)" | bash "$HOOK"
   else
-    jq -cn --arg p "$2" --arg id "$PID" --arg s "$SESSION" --arg tx "$SNAP" '{prompt:$p,prompt_id:$id,session_id:$s,transcript_path:$tx}' | bash "$HOOK"
+    printf '%s' "$2" | jq -Rsc --arg id "$PID" --arg s "$SESSION" --arg tx "$SNAP" '{prompt:.,prompt_id:$id,session_id:$s,transcript_path:$tx}' | bash "$HOOK"
   fi
 }
 run() { run_as human "$1"; }
@@ -85,6 +85,18 @@ grep -q '"schemaVersion": 3' "$FILE" 2>/dev/null && grep -q '"productDigest"' "$
 assert "4. receipt 綁預覽內容指紋(schemaVersion 3 + productDigest)" $?
 # 5. 否定 → 撤回
 run "先不要發版,我再看看" >/dev/null; check "5. 「先不要發版」→ 撤回" no "$FILE"
+# 5b–5d. 同一則後面還貼了 5 萬多字(超過 128 KiB = 單一參數上限):改前原話放參數、整支起不來 —— 同意記不下;
+#   撤回沒做成,卻回「本來就沒有有效同意」(同意其實還在)。5d = 撤回那一步起不來時,不得再說成「沒有同意」。
+LONG_PASTE="$(awk 'BEGIN { for (i = 1; i <= 1650; i++) print "這一列是貼上來的其他內容,跟這次要判的事沒有關係,第 " i " 列" }')"
+run "$(printf '可以發版了\n\n%s' "$LONG_PASTE")" >/dev/null; check "5b. 「可以發版了」後面貼了 5 萬多字 → 落地" yes "$FILE"
+run "可以發版了" >/dev/null  # 5c 的前提自己備好(5b 沒落地時,「沒有檔」會變成空證據)
+OUT5=$(run "$(printf '先不要發版,我再看看\n\n%s' "$LONG_PASTE")")
+check "5c. 「先不要發版」後面貼了 5 萬多字 → 撤回" no "$FILE"
+grep -q "已撤回發版同意" <<<"$OUT5"; assert "5c-2. 而且說的是已撤回,不是「本來就沒有有效同意」" $?
+printf 'process.exit(1)\n' > "$TMP/broken-orch.mjs"
+sed -e "s#^REPO_ROOT=.*#REPO_ROOT=\"$REPO_ROOT\"#" -e "s#^ORCH=.*#ORCH=\"$TMP/broken-orch.mjs\"#" "$HOOK" > "$TMP/broken-hook.sh"
+OUT5=$(HOOK="$TMP/broken-hook.sh"; run "先不要發版")
+grep -q "撤回沒有做成" <<<"$OUT5" && ! grep -q "本來就沒有有效同意" <<<"$OUT5"; assert "5d. 撤回那一步起不來 → 說撤回沒有做成,不說「本來就沒有有效同意」" $?
 # 6. 否定詞必須帶發版受詞:「不要發生問題」不是撤回
 run "發版吧,但不要發生問題" >/dev/null; check "6. 「不要發生問題」不得被當成撤回" yes "$FILE"
 # 7. A-不-A 問句不得撤回既有同意(字面內嵌「不要發版」)

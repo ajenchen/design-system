@@ -296,6 +296,18 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // 沒有 control 宣告時 controlHeight 一直是 null,畫面不變。
     const [controlHeight, registerControlHeight] = React.useState<'fill' | null>(null)
     const fillsHeight = controlHeight === 'fill'
+    // Field 的 id 只給一個控件(field-context.ts useFieldControlIdentity):排隊領,第一個領到;它卸載時由下一個接手。
+    // layout effect 由前往後跑 → 第一個 = 畫面上的第一個控件
+    const controlIdQueue = React.useRef<Array<(taken: boolean) => void>>([])
+    const claimControlId = React.useCallback((setTaken: (taken: boolean) => void) => {
+      controlIdQueue.current.push(setTaken)
+      setTaken(controlIdQueue.current[0] !== setTaken)
+      return () => {
+        const wasFirst = controlIdQueue.current[0] === setTaken
+        controlIdQueue.current = controlIdQueue.current.filter((queued) => queued !== setTaken)
+        if (wasFirst) controlIdQueue.current[0]?.(false)
+      }
+    }, [])
     const registerFillToGroup = groupCtx.registerFill
     React.useLayoutEffect(() => {
       if (!registerFillToGroup) return undefined
@@ -346,11 +358,12 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         countId,
         registerControlCount,
         registerControlHeight,
+        claimControlId,
         orientation,
         controlLayout,
         hasFieldWrapper: true,
       }),
-      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, orientation, controlLayout]
+      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, orientation, controlLayout]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,

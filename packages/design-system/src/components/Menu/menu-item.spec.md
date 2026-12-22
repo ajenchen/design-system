@@ -68,7 +68,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 | | `startIcon` | `avatar` | `startContent` |
 |---|---|---|---|
 | 型別 | `LucideIcon` | `AvatarData` | `ReactNode` |
-| 角色 | **描述**性質（形容詞） | **代表**身份（名詞） | 圖示/頭像表達不了的視覺(類型徽章、狀態組合點;在線狀態點用 `PresenceDot`,外框自帶圖示格大小 —— `../Avatar/avatar.spec.md`「PresenceDot(公開零件)」) |
+| 角色 | **描述**性質（形容詞） | **代表**身份（名詞） | 圖示/頭像表達不了的視覺(類型徽章、狀態組合點、色票 —— `../Select/select.spec.md`「選顏色的選單」;在線狀態點用 `PresenceDot`,外框自帶圖示格大小 —— `../Avatar/avatar.spec.md`「PresenceDot(公開零件)」) |
 | 尺寸 | 16/20px（**元件自動控**） | 由 description 決定(**元件自動推導**):沒有說明 → 小頭像;有說明 → 大頭像,而且同一份選單只用一種(下方「avatar 尺寸推導」) | consumer 自理,對齊 `ICON_SIZE[size]` |
 | disabled | 自動 `fg-disabled` 換色 | 不變暗（自有 fieldCtx self-dim 體系） | 容器自動 `opacity-disabled` |
 | 對齊 | 永遠 inline（≤ 24px） | 無 desc → inline；有 desc → block | inline(同 startIcon 容器) |

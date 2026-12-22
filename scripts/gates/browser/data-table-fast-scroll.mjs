@@ -14,6 +14,11 @@
  *            要兩份參考都紅才紅。歷史資料重算(CI 338 組 = 每輪 × 每種跑法):同結構比較 179 組 0 組紅,參考是三容器、受測是單一捲動盒的
  *            159 組裡 3 組紅(滑鼠滾輪 1.31 / 1.67 倍、釘選欄 1.38 倍),那 3 組的平均幀距全部判過。
  *            `scripts/gates/browser/data-table-scroll-perception.mjs` 印的同名數字由這一項判。
+ *            跟 main 比的每一項都只看中央區,兩份建置量的那一塊不一樣大 = 儀器失效紅(lib `centerBoxDiffers`)。釘選欄不拿來比:兩容器的建置
+ *            釘選欄在另一個捲動盒,捲得快時停在舊的列號,畫面上有字但字是錯的,算進來會被讀成「有內容」;列號對不對由
+ *            `scripts/gates/browser/data-table-pinned-alignment.mjs` 判,不跟 main 比。
+ *            一趟的雜訊(CI 338 組裡參考自己跑兩份,每份 3 趟交錯):單獨一趟跟同組中位差到 1.6–1.9 倍、一趟對一趟有 2–8% 超過 1.25 倍;
+ *            三趟取中位再比,九成在 1.06–1.19 倍內。所以判的是交錯三趟的中位,單獨一趟跳高不會紅(判定表 = `scripts/tests/lib/test-fast-scroll-gate-policy.mjs`)。
  *            「只剩骨架底多久」只印不判:捲得比重畫快時先不畫、露出骨架底是規格寫的做法(data-table-scroll-performance.spec.md
  *            「重畫落地時整批在畫面外就先不畫」),它最久可以多久沒有人定過;main 整段都有列內容、這一項是 0,比值沒有分母。
  *        (b) 兩邊沒有任何會進 bundle 的原始碼差異時,**明確跳過比值判定**並印出理由
@@ -146,7 +151,7 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, stillPictureStats, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, stillPictureStats, centerBoxDiffers, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
@@ -1730,6 +1735,15 @@ if (ASSERTING) {
         console.log(`✗ ${k}:**目的地**呈現幀不得有空白,實測最差一趟 ${worst} 幀是空的(${rs.length} 趟 ${all};該趟最嚴重 ${bad.g.blankMaxBands}/${bad.g.bandsPerFrame} 帶、最長連續 ${bad.g.blankLongestMs.toFixed(0)}ms)`)
         failed++
       } else console.log(`✓ ${k}:**目的地**呈現幀零空白(${rs.length} 趟 ${all},上限 ${limit})`)
+    }
+  }
+  // 跟參考比的幾項只看中央區:兩份建置量的那一塊要一樣大(lib centerBoxDiffers;2026-12-22,BL-709)
+  if (REF_LABEL) {
+    const box = (label, mode) => { const r = usableResults.find((x) => x.build === label && x.mode === mode && x.g?.bodyUsable); return r ? { w: r.g.bodyUsable.widths[1], h: Math.round(r.setup?.H) } : null }
+    for (const k of groups.keys()) {
+      const [label, mode] = k.split('/')
+      const why = isTested(label) ? centerBoxDiffers(box(label, mode), box(REF_LABEL, mode)) : null
+      if (why) { console.log(`✗ ${k}:跟「${REF_LABEL}」比的那一塊(中央區)不一樣大(${why})——**儀器失效**:比值沒有意義,不是這個 build 變慢(${INSTRUMENT_FAIL_MARKER})`); failed++ }
     }
   }
   // 空白:有參考時比值(參考那項是 0 → 參考為 0 的判準 + 絕對門檻);沒有參考時直接判絕對門檻。

@@ -36,7 +36,7 @@ import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.m
 import { SCHEDULED_RUN_WORKFLOWS } from '../gates/static/scheduled-run-request.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
 import { PUBLIC_REPOSITORY, SCAN_RUNS_API, headVerdict } from './public-push-check.mjs'
-import { productAwaitingProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
+import { RELEASE_NOTES_MAX_CHARS, STORY_MOVES_REPO_PATH, productAwaitingProblems, releaseNotesLengthProblem, renderReleaseNotes } from '../../packages/design-system/tools/changes/ledger.mjs'
 // npm `files` 的出貨判定住 scripts/lib/npm-shipped-paths.mjs(純函式;夾具那一支也用,不必 import 本主程式),這裡原名轉出
 import { npmFilesPatternRegExp, npmShippedPathMatcher } from '../lib/npm-shipped-paths.mjs'
 export { npmFilesPatternRegExp, npmShippedPathMatcher }
@@ -1485,6 +1485,32 @@ export function readProductCandidateState(workflow, { version, headSha }) {
   const awaiting = productAwaitingForVersion({ ledger, version, items })
   const currentDigest = awaiting.state === 'awaited' ? releaseContentDigest(ref) : null
   return { ...productCandidateCoverage({ awaiting, receipts: awaiting.state === 'awaited' ? readProductCandidateReceipts(workflow) : [], currentDigest }), version, ref }
+}
+
+/**
+ * 發版說明放不放得進 GitHub Release(純函式;2026-12-22,BL-837:0.1.0-beta.168 的說明一度 132,026 字元,建 Release 要到 npm 發布之後才失敗)。
+ * 判定 = 帳本 lib 的 releaseNotesLengthProblem,PR CI 的 release-notes-coverage 用同一支。ledger 讀不到 = unreadable,不當成放得下。
+ */
+export function releaseNotesLengthState({ ledger, storyMoves = null, version } = {}) {
+  if (!ledger?.releases) return { state: 'unreadable', length: null, max: RELEASE_NOTES_MAX_CHARS, reason: `讀不到 ${LEDGER_FILE}` }
+  try {
+    const text = renderReleaseNotes(ledger, version, { storyMoves })
+    const reason = releaseNotesLengthProblem(text)
+    return { state: reason ? 'too-long' : 'fits', length: text.length, max: RELEASE_NOTES_MAX_CHARS, reason }
+  } catch (error) {
+    return { state: 'unreadable', length: null, max: RELEASE_NOTES_MAX_CHARS, reason: String(error?.message || error).slice(0, 200) }
+  }
+}
+export function readReleaseNotesLengthState({ version, headSha }) {
+  let ref = HEX40.test(headSha || '') ? headSha : 'HEAD'
+  let ledger = gitShowJson(ref, LEDGER_FILE)
+  if (!ledger && ref !== 'HEAD') { ref = 'HEAD'; ledger = gitShowJson(ref, LEDGER_FILE) }
+  return { ...releaseNotesLengthState({ ledger, storyMoves: gitShowJson(ref, STORY_MOVES_REPO_PATH), version }), version, ref }
+}
+export function formatReleaseNotesLengthLine(state) {
+  if (!state) return []
+  if (state.state === 'fits') return [`   ⓘ 發版說明:${state.length} 字元(上限 ${state.max})`]
+  return [`   🔴 發版說明:${state.reason}`]
 }
 
 /** release:status / AWAITING_PRODUCT_CANDIDATE_VERIFICATION 印的那幾行(純函式)。 */
@@ -5190,6 +5216,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     productCandidate: onProtectedMain || headContentOnMain || prHeadMerged({ pullRequest, headSha })
       ? null
       : readProductCandidateState(workflow, { version, headSha: pullRequest?.headRefOid || headSha }),
+    releaseNotesLength: readReleaseNotesLengthState({ version, headSha: pullRequest?.headRefOid || headSha }),
     tagCommitSha,
     tagReadState: tagRead.state,
     mainReleaseContent,
@@ -5425,6 +5452,8 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
   report.publishedBaselineRef = baselineRef
   // BL-545:產品候選驗證(要附的證據、缺什麼;合併前由 release:auto 停在 AWAITING_PRODUCT_CANDIDATE_VERIFICATION)
   report.productCandidate = observation.productCandidate ?? null
+  // 發版說明太長要在合併前就看得到(PR CI 的 release-notes-coverage 同一個判定);已經建好 Release 的版本不用再講
+  report.releaseNotesLength = observation.release ? null : observation.releaseNotesLength ?? null
   report.productChange = productChangeSinceBaseline(baselineRef, observation.headSha)
   // `merge: consumer-owned` 的 consumer(產品 canary):不在上面五步的狀態裡,但要講出來 —— 只講不擋。
   report.consumerOwnedUpgrades = observation.release ? summarizeConsumerOwnedUpgrades(observation) : []
@@ -5451,6 +5480,7 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     // BL-530:分支的 PR 已合併、HEAD 又多了 commit → release:status 就講出來(release:auto 在這裡停下、不推不開)
     if (report.steps[0]?.status === 'merged-new-commits') print(`   🔴 ${mergedBranchNewCommitsMessage(observation)}`)
     for (const line of formatProductCandidateLines(observation.productCandidate)) print(line)
+    for (const line of formatReleaseNotesLengthLine(report.releaseNotesLength)) print(line)
     // BL-542 第 1 點:session 專案資料夾沒同步到發布的 commit → 紅(behind 由 release:auto 同步;其餘要先處理)
     const readbackStatus = report.steps.find(step => step.id === 'readback')?.status || ''
     if (readbackStatus.startsWith('session-folder-')) {
@@ -6208,13 +6238,19 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
   }
 }
 
+/** user 那一句原話:`--quote "<原話>"`,或 `--quote-stdin` 從標準輸入讀(hook 用:一則貼了長內容的訊息放參數會超過單一字串上限 128 KiB,整支起不來) */
+function quoteOption(flags) {
+  if (flags.includes('--quote-stdin')) return readFileSync(0, 'utf8')
+  const at = flags.indexOf('--quote')
+  return at >= 0 ? flags[at + 1] : undefined
+}
 function parseCli(argv) {
   const [command, ...flags] = argv
   invariant(['auto', 'status', 'consent', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
   if (command === 'candidate') return parseCandidateFlags(flags)
   if (command === 'consent') {
-    const index = flags.indexOf('--quote')
-    invariant(index >= 0 && flags[index + 1], 'consent needs --quote "<user verbatim>"')
+    const quote = quoteOption(flags)
+    invariant(quote, 'consent needs --quote "<user verbatim>"')
     const branchIndex = flags.indexOf('--branch')
     const sourceIndex = flags.indexOf('--source')
     // 2026-12-18:--prompt-id / --session-id = 這一則在對話紀錄裡的編號(hook 從 stdin 轉交);--transcript = 當下可讀的紀錄(hook 的快照)
@@ -6223,7 +6259,7 @@ function parseCli(argv) {
     const sessionId = valueOf('--session-id')
     return {
       command,
-      quote: flags[index + 1],
+      quote,
       branch: branchIndex >= 0 ? flags[branchIndex + 1] : undefined,
       source: sourceIndex >= 0 ? flags[sourceIndex + 1] : undefined,
       prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null,
@@ -6235,7 +6271,7 @@ function parseCli(argv) {
     const valueOf = (flag) => { const at = flags.indexOf(flag); return at >= 0 && flags[at + 1] && !flags[at + 1].startsWith('--') ? flags[at + 1] : undefined }
     const promptId = valueOf('--prompt-id')
     const sessionId = valueOf('--session-id')
-    return { command, quote: valueOf('--quote') ?? null, prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null }
+    return { command, quote: (flags.includes('--quote-stdin') ? quoteOption(flags) : valueOf('--quote')) ?? null, prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null }
   }
   invariant(flags.every(flag => flag === '--json' || flag === '--no-wait' || flag === '--full'), 'unsupported release orchestrator option')
   invariant(command === 'auto' || !flags.includes('--no-wait'), '--no-wait is only valid with auto')

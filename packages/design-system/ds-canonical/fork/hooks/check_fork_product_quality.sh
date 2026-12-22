@@ -108,8 +108,8 @@ case "${TOOL:-}" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # 只在 fork 產品 code 提示;DS 內部 / node_modules / 非 product 不管
-echo "$FILE" | grep -qE '(^|/)apps/.+\.(tsx|ts|css)$' || exit 0
-echo "$FILE" | grep -qE 'node_modules/|packages/design-system/' && exit 0
+grep -qE '(^|/)apps/.+\.(tsx|ts|css)$' <<<"$FILE" || exit 0
+grep -qE 'node_modules/|packages/design-system/' <<<"$FILE" && exit 0
 
 MESSAGE=$(cat << 'EOF'
 💡 DS 產品開發提示(soft,不阻擋):你正在編輯產品 code(apps/**)。

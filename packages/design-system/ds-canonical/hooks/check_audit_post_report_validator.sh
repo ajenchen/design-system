@@ -85,7 +85,7 @@ AUDIT_MATRIX="$PROJECT_DIR/generated/governance/audit-coverage-matrix.json"
 _HAS_DECISION_ITEMS=0
 if grep -qE '待你拍板|拍板清單' "$FILE_PATH" 2>/dev/null; then
   _DECISION_SEG=$(awk '/待你拍板|拍板清單/{found=1} found' "$FILE_PATH" 2>/dev/null)
-  if printf '%s\n' "$_DECISION_SEG" | grep -qE '^[[:space:]]*([0-9]+[.、)]|##+ *決策)'; then
+  if grep -qE '^[[:space:]]*([0-9]+[.、)]|##+ *決策)' <<<"$_DECISION_SEG"; then
     _HAS_DECISION_ITEMS=1
   fi
 fi

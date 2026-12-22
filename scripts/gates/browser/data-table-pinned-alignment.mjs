@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#釘選欄畫的列號要跟中央區同一列 「捲動中送出的每一張畫面,同一個高度上釘選欄(左、右)畫的列號必須跟中央區捲到的那一列相同」
  * @gate-contract
- *   保證: 捲動中**合成器真正送出的每一幀**,釘選欄的列與中央區的同一列上下對齊(錯位幀數 = 0)
- *   紅: 任何一幀裡,左釘選欄的列與中央區的同一列上下錯開(含三個獨立容器 + JS 同步 scrollTop 時,
- *       合成器先捲中央區、主執行緒下一幀才同步釘選欄的那種落後)
+ *   保證: 捲動中**合成器真正送出的每一幀**,同一個高度上釘選欄(左、右)畫的列號 = 中央區捲到的那一列(錯位幀數 = 0)
+ *   紅: 任何一幀裡,釘選欄的列號跟中央區對不上(含三個獨立容器 + JS 同步 scrollTop 時,合成器先捲中央區、主執行緒下一幀才同步
+ *       釘選欄的那種落後;也含中央區只剩骨架底、釘選欄還停在捲動前的舊列 —— 有字,但字是錯的)
  *   綠: 釘選欄與中央區由同一個捲動盒一起捲(瀏覽器在同一幀位移),或由任何機制做到每一幀都對齊
  *   現況(2026-12-13 BL-011 第 2 步落地後):CI 對分支斷言 0(`--assert-zero=branch`,三種手勢);main 只量不判(三容器結構下本來就會錯位,
  *       留作「儀器看得到錯位」的動態對照)。只量不判的那一份仍會紅的只有儀器失效(對照組不成立、手勢沒捲動、可量的幀不夠)。
@@ -18,17 +19,21 @@
  * 就是這個延遲:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/upgrading-to-ag-grid-36/index.mdoc#L92)。
  *
  * 量法:
- *   - 注入一段 CSS:每一格的底色依它那一列 `data-row-index` 的個位數取 10 色之一(同一列在釘選欄與中央區同色;要錯 10 列整數倍才躲得過)。
- *   - 取樣兩條直線:左釘選最後一欄的格內左內距(格左緣 + 4px)、中央第一欄的格內左內距 —— 內距裡沒有字,只有格的底色。
- *   - CDP `Page.startScreencast`(PNG)收合成器送出的每一幀;每一幀逐列像素把兩條線的顏色歸到 10 色之一(歸不到 = 這一點不計:
- *     還沒畫出來的骨架帶、分隔線、滑過層)。兩邊都歸得到而顏色不同的像素列 ≥ `MISMATCH_PX`(3)= 這一幀錯位;同時估錯位量(讓兩條線
- *     最吻合的上下位移)印出來。兩邊都歸得到的像素列 < `MIN_VALID_PX`(2 列高)的幀 = 這一幀量不到(不計入分母,另印張數)。
+ *   - 注入一段 CSS:每一格的底色就是它那一列的列號(`data-row-index` 用 CSS `attr()` 換成顏色:紅 = 列號除以 32 的餘數、綠 = 商、藍 = 檢查碼,
+ *     檢查碼對不上就當讀不到)。2026-12-22 前只編個位數,錯開 10 列的倍數看不出來。
+ *   - 中央區的捲動內容裡放一把 4px 寬的尺(每一列一格、同一套編色),跟中央區一起捲。中央區只剩骨架底時,尺照樣說得出這個高度該是第幾列。
+ *     2026-12-22 前拿釘選欄比中央區自己的格:中央區沒有列的那一幀整張當成「量不到」,而「釘選欄停在舊列號」正好只在那時候發生。
+ *   - 取樣直線:左釘選最後一欄、右釘選第一欄、中央第一欄的格內左內距(內距裡沒有字,只有格的底色),加上尺。
+ *   - CDP `Page.startScreencast`(PNG)收合成器送出的每一幀,逐像素讀四條線的列號;錯不錯位 = `scripts/lib/fast-scroll-gate-policy.mjs`
+ *     `pinnedRowStats`(判定表在 `scripts/tests/lib/test-fast-scroll-gate-policy.mjs`)。讀得到列號的不到兩列高 = 這一幀量不到(不計入分母,另印張數)。
  *   - 手勢:滾輪停在中央區 / 停在左釘選欄(CDP `Input.dispatchMouseEvent mouseWheel`,trusted,不等回應,16ms 一下)、合成捲動手勢
  *     (`Input.synthesizeScrollGesture`)。三種都走瀏覽器原生輸入管線。
  *
  * 對照組(每次都跑,M32「儀器要先有對照組」四問):
- *   (1) 弄壞會紅:靜止時截一張 → 必須 0 錯位且量得到(負對照,證明歸色與取樣點對);再注入 `translate: 0 13px`
- *       截一張 → 必須判錯位、估出的錯位量 = 13 ± 1(正對照)。任一不成立 = 儀器失效(exit 2),不是產品裁決。
+ *   (1) 弄壞會紅:最上面、中間、最下面各靜止截一張 → 必須 0 錯位、量得到,而且尺跟中央區自己的格同一列(負對照,證明編色、尺與取樣點對);
+ *       再注入 `translate: 0 13px` 截一張 → 必須判錯位、估出的錯位量 = 13 ± 1(正對照);
+ *       再把釘選區整塊往下移 10 列、中央區的格藏起來(= 中央區只剩骨架底、釘選欄停在舊列)截一張 → 必須判錯位、差 10 列(正對照二:
+ *       2026-12-22 前的算法在這一張量不到、會放過)。任一不成立 = 儀器失效(exit 2),不是產品裁決。
  *       位移的對象 = 真的錯位時會一起錯開的那一塊:釘選區是整欄面板(三容器 / 兩容器)→ 位移左取樣那一欄的格;
  *       釘選區是每列一條 lane(2026-12-14 起照 37.0.0)→ 位移每列的左 lane。只位移格在 lane 結構下量不到:格往下 13px 後,
  *       上緣露出的是 lane 的不透明底(歸不到色、不計),超出 lane 下緣那 13px 被下一列的 lane 蓋掉 —— 2026-12-14 在單盒建置上
@@ -41,12 +46,13 @@
  *
  * 用法:node scripts/gates/browser/data-table-pinned-alignment.mjs [--builds=label=dir,...](預設 branch=storybook-static)
  *   [--modes=wheel-center,wheel-pinned,gesture] [--runs=2] [--tick-ms=16] [--viewport=1400x800] [--assert-zero=<label,...>](預設 = 第一個 build;
- *   這幾份建置錯位幀數 > 0 → 紅)[--json=<path>] [--story=<id>]
+ *   這幾份建置錯位幀數 > 0 → 紅)[--json=<path>] [--story=<id>] [--cpu-throttle=4](主執行緒放慢幾倍,在快的機器上重現慢機器;預設不放慢)
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { PINNED_MIN_VALID_PX, pinnedRowStats } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const arg = (name, dflt) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? dflt
 const BUILDS = arg('builds', 'branch=storybook-static').split(',').map((s) => { const [label, dir] = s.split('='); return { label, dir: resolve(dir) } })
@@ -58,20 +64,17 @@ const JSON_OUT = arg('json', null)
 const STORY = arg('story', 'design-system-components-datatable-展示--roadmap-all-in-one')
 // 滾輪刻度:預設 16ms(本機);CI 的截圖串流約 6 幀/秒,照 data-table-fast-scroll.mjs pinned 那一步放慢到 64ms(同一段距離、取樣窗變長)
 const TICKS = 40, TICK_MS = Number(arg('tick-ms', '16')), DELTAS = [300, 400, 500, 600]
-const MISMATCH_PX = 3
 const MIN_USABLE_FRAMES = 8
+const CPU_THROTTLE = Number(arg('cpu-throttle', '1'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// 10 色(色相每 36° 一個、飽和、中明度):相鄰兩色 RGB 距離 > 100,歸色門檻 48
-const PALETTE = Array.from({ length: 10 }, (_, i) => {
-  const h = i * 36, s = 0.85, l = 0.5
-  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l)
-  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))))
-  return [f(0), f(8), f(4)]
-})
-const STRIPE_CSS = PALETTE.map(([r, g, b], d) => `[data-row-index$="${d}"] :is([role="cell"],[role="gridcell"]){background:rgb(${r},${g},${b}) !important}`).join('\n')
+// 列號 → 顏色:紅 = 列號 % 32、綠 = 列號 / 32、藍 = 檢查碼,每一級差 8(PNG 無損,讀回來逐級準)。可編 0–1023 列
+const CODE = (i) => `rgb(calc(4 + 8 * mod(${i}, 32)) calc(4 + 8 * round(down, ${i} / 32, 1)) calc(4 + 8 * mod(${i} * 11 + 5, 32)))`
+const CELL = ':is([role="cell"],[role="gridcell"])'
+const STRIPE_CSS = `[data-row-index]{--pa-i:attr(data-row-index type(<number>), -1)} [data-row-index] ${CELL}{background:${CODE('var(--pa-i)')} !important}
+[data-pa-ruler]>i{display:block;background:${CODE('var(--pa-i)')}}`
 
-/** 頁內:找兩條取樣線(左釘選最後一欄、中央第一欄,各取格左緣 + 4px)與列帶的上下緣。結構無關:只認 cell 與它所在的釘選側 */
+/** 頁內:找取樣線(左釘選最後一欄、右釘選第一欄、中央第一欄)與列帶的上下緣,並在中央區的捲動內容裡放尺。結構無關:只認 cell 與它所在的釘選側 */
 const SETUP = () => {
   const sc = document.querySelector('[data-datatable-hscroll]')
   if (!sc) return { error: '找不到 [data-datatable-hscroll]' }
@@ -87,13 +90,24 @@ const SETUP = () => {
   const isLeft = (c) => !!c.closest('[data-datatable-panel="left"], [data-dt-lane="left"], [data-dt-pinned="left"]')
   const isRight = (c) => !!c.closest('[data-datatable-panel="right"], [data-dt-lane="right"], [data-dt-pinned="right"]')
   const left = cells.filter(isLeft).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-  const center = cells.filter((c) => !isLeft(c) && !isRight(c)).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+  const byX = (a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left
+  const center = cells.filter((c) => !isLeft(c) && !isRight(c)).sort(byX), right = cells.filter(isRight).sort(byX)
   if (!left.length || !center.length) return { error: `第 ${rowIdx} 列找不到左釘選格或中央格(左 ${left.length} / 中 ${center.length})` }
   const L = left[left.length - 1], C = center[0]
   const lb = L.getBoundingClientRect(), cb = C.getBoundingClientRect()
+  // 尺:掛在中央區的列所在、跟整份內容一樣高的那一層(跟著捲,不跟著虛擬捲動換位置)。列高由相鄰兩列的座標量,放得對不對由靜止那三張驗
+  const row = C.closest('[data-row-index]'), rowTop = row.getBoundingClientRect().top, rowH = row.getBoundingClientRect().height
+  let host = row.parentElement
+  while (host && host !== sc && (getComputedStyle(host).position === 'static' || host.offsetHeight < sc.scrollHeight - sc.clientHeight)) host = host.parentElement
+  if (!host || host === sc) return { error: '中央區找不到跟內容一樣高的定位層,尺沒有地方放' }
+  const hb = host.getBoundingClientRect(), ruler = document.createElement('div')
+  ruler.setAttribute('data-pa-ruler', ''); ruler.setAttribute('aria-hidden', 'true')
+  ruler.style.cssText = `position:absolute;top:${rowTop - hb.top - Number(rowIdx) * rowH}px;left:${cb.left - hb.left}px;width:4px;z-index:2;pointer-events:none`
+  for (let i = 0; i < Math.floor(host.offsetHeight / rowH); i++) { const n = document.createElement('i'); n.style.cssText = `height:${rowH}px;--pa-i:${i}`; ruler.appendChild(n) }
+  host.appendChild(ruler)
   return {
-    top: Math.ceil(top) + 1, bottom: Math.floor(bottom) - 1,
-    lx: Math.round(lb.left + 4), cx: Math.round(cb.left + 4), leftCol: L.getAttribute('data-column-id'), centerCol: C.getAttribute('data-column-id'),
+    top: Math.ceil(top) + 1, bottom: Math.floor(bottom) - 1, rowH,
+    lx: Math.round(lb.left + 4), rx: right.length ? Math.round(right[0].getBoundingClientRect().left + 4) : null, kx: Math.round(cb.left + 1), cx: Math.round(cb.left + 6), leftCol: L.getAttribute('data-column-id'), centerCol: C.getAttribute('data-column-id'),
     // 指標落點:中央 = 中央區看得見那一塊的中心;釘選 = 左釘選取樣那一格的中心(同一列帶裡)
     pc: { x: Math.round((cb.left + Math.min(scR.right, cb.left + 400)) / 2), y: Math.round((top + bottom) / 2) },
     pp: { x: Math.round((lb.left + lb.right) / 2), y: Math.round((top + bottom) / 2) },
@@ -101,16 +115,9 @@ const SETUP = () => {
   }
 }
 
-/** 頁內:解一批 PNG(base64),讀兩條線,逐幀判定。函式自足(序列化進頁面) */
-const ANALYZE = async ({ frames, s, palette, mismatchPx }) => {
-  const classify = (d, i) => {
-    let best = -1, bd = Infinity, second = Infinity
-    for (let k = 0; k < palette.length; k++) {
-      const [r, g, b] = palette[k]; const dist = Math.hypot(d[i] - r, d[i + 1] - g, d[i + 2] - b)
-      if (dist < bd) { second = bd; bd = dist; best = k } else if (dist < second) second = dist
-    }
-    return bd < 48 && second - bd > 30 ? best : -1
-  }
+/** 頁內:解一批 PNG(base64),逐像素讀每條線的列號(讀不到 = -1)。函式自足(序列化進頁面);判定在 node 端 `judge` */
+const READ_ROWS = async ({ frames, s }) => {
+  const level = (v) => { const n = Math.round((v - 4) / 8); return n >= 0 && n < 32 && Math.abs(4 + 8 * n - v) <= 1 ? n : NaN }
   const out = []
   for (const b64 of frames) {
     const img = new Image(); img.src = 'data:image/png;base64,' + b64
@@ -118,20 +125,41 @@ const ANALYZE = async ({ frames, s, palette, mismatchPx }) => {
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height
     const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0)
     const h = s.bottom - s.top
-    const col = (x) => { const d = ctx.getImageData(x, s.top, 1, h).data; const o = []; for (let y = 0; y < h; y++) o.push(classify(d, y * 4)); return o }
-    const L = col(s.lx), C = col(s.cx)
-    let valid = 0, mismatch = 0
-    for (let y = 0; y < h; y++) if (L[y] >= 0 && C[y] >= 0) { valid++; if (L[y] !== C[y]) mismatch++ }
-    // 錯位量:讓兩條線最吻合的上下位移(±60px 內;兩條線都有色的列數至少 40 才算)
-    let bestShift = 0, bestScore = -1
-    for (let d = -60; d <= 60; d++) {
-      let ok = 0, n = 0
-      for (let y = 0; y < h; y++) { const yc = y + d; if (yc < 0 || yc >= h) continue; if (L[y] >= 0 && C[yc] >= 0) { n++; if (L[y] === C[yc]) ok++ } }
-      if (n >= 40 && ok / n > bestScore) { bestScore = ok / n; bestShift = d }
+    const col = (x) => {
+      const d = ctx.getImageData(x, s.top, 1, h).data, o = []
+      for (let y = 0; y < h; y++) { const n = level(d[y * 4]) + 32 * level(d[y * 4 + 1]); o.push(level(d[y * 4 + 2]) === (n * 11 + 5) % 32 ? n : -1) }
+      return o
     }
-    out.push({ valid, mismatch, shift: bestShift, misaligned: mismatch >= mismatchPx })
+    out.push({ left: col(s.lx), right: s.rx == null ? null : col(s.rx), scroll: col(s.kx), cell: col(s.cx) })
   }
   return out
+}
+/** 上下錯開幾 px:讓釘選欄與尺最吻合的位移(±60px 內,至少 40px 讀得到) */
+const shiftPx = (pinned, scroll) => {
+  let best = 0, score = -1
+  for (let d = -60; d <= 60; d++) {
+    let ok = 0, n = 0
+    for (let y = Math.max(0, -d); y < scroll.length && y + d < scroll.length; y++) if (pinned[y] >= 0 && scroll[y + d] >= 0) { n++; if (pinned[y] === scroll[y + d]) ok++ }
+    if (n >= 40 && ok / n > score) { score = ok / n; best = d }
+  }
+  return best
+}
+/** 一張畫面:左右釘選欄各判一次,任一邊錯開就是錯位 */
+const judge = (f) => {
+  const sides = ['left', 'right'].filter((k) => f[k]).map((side) => ({ side, ...pinnedRowStats({ pinned: f[side], scroll: f.scroll, cell: f.cell }) }))
+  const bad = sides.find((x) => x.usable && x.misaligned) ?? null
+  return {
+    sides, bad, usable: sides.some((x) => x.usable), misaligned: !!bad, ruler: Math.max(...sides.map((x) => x.ruler)),
+    cellPx: f.cell.filter((c) => c >= 0).length, shift: bad ? shiftPx(f[bad.side], f.scroll) : 0,
+  }
+}
+const readRows = async (page, frames, s) => { const o = []; for (let i = 0; i < frames.length; i += 10) o.push(...(await page.evaluate(READ_ROWS, { frames: frames.slice(i, i + 10), s })).map(judge)); return o }
+/** 捲到某個位置、等中央區的列補滿再截一張 */
+const stillAt = async (page, cdp, s, where) => {
+  await page.evaluate((w) => { const sc = document.querySelector('[data-datatable-hscroll]'); sc.scrollTop = w * (sc.scrollHeight - sc.clientHeight) }, where)
+  await page.waitForFunction(({ top, bottom, cx }) => [top + 4, (top + bottom) / 2, bottom - 4].every((y) => document.elementsFromPoint(cx, y).some((n) => n.closest('[data-row-index]'))), s, { timeout: 10000 })
+  await page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 200)))
+  return (await cdp.send('Page.captureScreenshot', { format: 'png' })).data
 }
 
 const report = []
@@ -158,28 +186,40 @@ try {
           if (s.error) { instrumentFail = `${build.label}:${s.error}`; break }
           if (s.scrollMax < 2000) { instrumentFail = `${build.label}:表格捲動距離只有 ${s.scrollMax}px,量不到快速捲動`; break }
           const cdp = await page.context().newCDPSession(page)
-          // 對照組(每一趟第一次開頁都跑一次,只在第一趟做):負 = 靜止 0 錯位且量得到;正 = 左取樣欄位移 13px 必判錯位、錯位量 13 ± 1
+          // 對照組(每份建置 × 手勢的第一趟做;檔頭「對照組」(1))
           if (run === 1) {
-            const still = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data
+            const shot = async (css) => {
+              const tag = await page.addStyleTag({ content: css })
+              await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+              const data = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data
+              await tag.evaluate((n) => n.remove())
+              await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+              return data
+            }
+            const stills = []
+            for (const where of [0.5, 1, 0]) stills.push(await stillAt(page, cdp, s, where))
             const cellSel = `[data-column-id="${s.leftCol}"]:is([role="cell"],[role="gridcell"])`
             // 左取樣格所在的釘選容器只裝一列 = 每列一條 lane → 位移 lane;裝多列 = 整欄面板 → 位移格(理由見檔頭對照組 (1))
             const perRowLane = await page.evaluate((sel) => {
               const lane = document.querySelector(sel)?.closest('[data-datatable-panel="left"], [data-dt-lane="left"]')
               return !!lane && lane.querySelectorAll('[role="row"], [data-row-index]').length <= 1
             }, cellSel)
-            const sel = perRowLane ? '[data-datatable-panel="left"], [data-dt-lane="left"]' : cellSel
-            const tag = await page.addStyleTag({ content: `${sel}{translate:0 13px !important}` })
-            await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-            const moved = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data
-            await tag.evaluate((n) => n.remove())
-            await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-            const [neg, pos] = await page.evaluate(ANALYZE, { frames: [still, moved], s, palette: PALETTE, mismatchPx: MISMATCH_PX })
-            const minValid = 80
-            const negOk = neg.valid >= minValid && !neg.misaligned
+            const LANE = '[data-datatable-panel="left"], [data-dt-lane="left"]'
+            const moved = await shot(`${perRowLane ? LANE : cellSel}{translate:0 13px !important}`)
+            const stale = await shot(`:is(${LANE}){translate:0 ${10 * s.rowH}px !important} [data-row-index] ${CELL}:not(:is([data-datatable-panel="left"],[data-dt-lane="left"],[data-datatable-panel="right"],[data-dt-lane="right"]) *){visibility:hidden !important}`)
+            const [mid, end, top, pos, old] = await readRows(page, [...stills, moved, stale], s)
+            const neg = [top, mid, end], negOk = neg.every((n) => n.usable && !n.misaligned && n.ruler === 0 && n.cellPx >= PINNED_MIN_VALID_PX)
             const posOk = pos.misaligned && Math.abs(Math.abs(pos.shift) - 13) <= 1
-            console.log(`  對照 ${build.label}/${mode}:靜止 量得到 ${neg.valid}px、錯位 ${neg.mismatch}px → ${negOk ? '✓' : '✗'};左欄位移 13px → 錯位 ${pos.mismatch}px、估 ${pos.shift}px → ${posOk ? '✓' : '✗'}`)
-            if (!negOk || !posOk) { instrumentFail = `${build.label}/${mode}:對照組不成立(靜止 ${JSON.stringify(neg)};位移 ${JSON.stringify(pos)})`; await cdp.detach(); break }
+            const oldOk = old.misaligned && old.bad.rowsOff === -10 && old.bad.bare
+            const px = (n) => n.sides.map((x) => x.valid).join('/')
+            console.log(`  對照 ${build.label}/${mode}:靜止 上 / 中 / 下 量得到 ${neg.map(px).join('、')}px、錯位 ${neg.filter((n) => n.misaligned).length} 張、尺差 ${Math.max(...neg.map((n) => n.ruler))}px → ${negOk ? '✓' : '✗'};`
+              + `左欄位移 13px → 估 ${pos.shift}px → ${posOk ? '✓' : '✗'};中央區沒有列、釘選欄差 10 列 → ${old.misaligned ? `差 ${old.bad.rowsOff} 列` : '沒看到'} → ${oldOk ? '✓' : '✗'}`)
+            if (!negOk || !posOk || !oldOk) {
+              instrumentFail = `${build.label}/${mode}:對照組不成立(靜止 ${JSON.stringify(neg)};位移 ${JSON.stringify(pos)};停在舊列 ${JSON.stringify(old)})`
+              await cdp.detach(); break
+            }
           }
+          if (CPU_THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE })
           const cast = []
           cdp.on('Page.screencastFrame', ({ data, sessionId }) => { cast.push(data); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
           await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VW, maxHeight: VH, everyNthFrame: 1 })
@@ -201,20 +241,20 @@ try {
           await cdp.send('Page.stopScreencast').catch(() => {})
           const scrolled = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
           await cdp.detach().catch(() => {})
-          const res = []
-          for (let i = 0; i < cast.length; i += 20) res.push(...await page.evaluate(ANALYZE, { frames: cast.slice(i, i + 20), s, palette: PALETTE, mismatchPx: MISMATCH_PX }))
+          const res = await readRows(page, cast, s)
           if (scrolled < 1000 && mode === 'gesture' && !retried.has(`${build.label}/${run}`)) {
             retried.add(`${build.label}/${run}`)
             console.log(`  ${build.label} gesture #${run}:合成手勢沒有捲動(scrollTop ${scrolled}、收到 ${cast.length} 幀),重開頁再試一次`)
             run--
             continue
           }
-          const usable = res.filter((r) => r.valid >= 80)
+          const usable = res.filter((r) => r.usable)
           const bad = usable.filter((r) => r.misaligned)
           const shifts = bad.map((r) => r.shift)
-          const row = { build: build.label, mode, run, frames: res.length, usable: usable.length, misaligned: bad.length, maxMismatchPx: Math.max(0, ...bad.map((r) => r.mismatch)), shifts: [...new Set(shifts)].sort((a, b) => a - b), scrolled, ms: Date.now() - t0 }
+          const row = { build: build.label, mode, run, frames: res.length, usable: usable.length, misaligned: bad.length, maxMismatchPx: Math.max(0, ...bad.map((r) => r.bad.mismatch)), staleBare: bad.filter((r) => r.bad.bare).length, rowsOff: bad.map((r) => r.bad.rowsOff), rulerOff: res.filter((r) => r.ruler >= 3).length, shifts: [...new Set(shifts)].sort((a, b) => a - b), scrolled, ms: Date.now() - t0 }
           report.push(row)
-          console.log(`  ${build.label} ${mode} #${run}:幀 ${row.frames}(可量 ${row.usable})/ 錯位幀 ${row.misaligned} / 錯位量 ${JSON.stringify(row.shifts)} / 捲了 ${scrolled}px`)
+          console.log(`  ${build.label} ${mode} #${run}:幀 ${row.frames}(可量 ${row.usable})/ 錯位幀 ${row.misaligned}${row.misaligned ? `(其中 ${row.staleBare} 張中央區只剩骨架底;差幾列 ${JSON.stringify(row.rowsOff)})` : ''} / 捲了 ${scrolled}px`)
+          if (row.rulerOff) { instrumentFail = `${build.label}/${mode} #${run}:${row.rulerOff} 張畫面裡尺跟中央區自己的格對不上,尺不能當基準`; break }
           if (scrolled < 1000) { instrumentFail = `${build.label}/${mode} #${run}:手勢沒把表格捲動(scrollTop ${scrolled})`; break }
         }
         if (instrumentFail) break
@@ -235,5 +275,5 @@ for (const [k, t] of totals) console.log(`  ${k.replace('|', ' / ')}:${t.mis} / 
 if (instrumentFail) { console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFail}`); process.exit(2) }
 if (!ASSERT_ZERO.size) { console.log('· data-table-pinned-alignment:只量不判(--assert-zero 沒指定任何建置)'); process.exit(0) }
 const failing = report.filter((r) => ASSERT_ZERO.has(r.build) && r.misaligned > 0)
-if (failing.length) { console.log(`✗ data-table-pinned-alignment:${[...ASSERT_ZERO].join(',')} 有錯位幀(${failing.map((r) => `${r.mode}#${r.run} ${r.misaligned} 幀`).join(';')})`); process.exit(1) }
-console.log(`✓ data-table-pinned-alignment:${[...ASSERT_ZERO].join(',')} 每一幀釘選欄與中央區都對齊`)
+if (failing.length) { console.log(`✗ data-table-pinned-alignment:${[...ASSERT_ZERO].join(',')} 釘選欄的列號跟中央區對不上(${failing.map((r) => `${r.mode}#${r.run} ${r.misaligned} 幀、最多差 ${Math.max(...r.rowsOff.map(Math.abs))} 列`).join(';')})`); process.exit(1) }
+console.log(`✓ data-table-pinned-alignment:${[...ASSERT_ZERO].join(',')} 每一幀釘選欄的列號都跟中央區同一列`)

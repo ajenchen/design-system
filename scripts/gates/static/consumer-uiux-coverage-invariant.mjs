@@ -10,9 +10,8 @@
  *         缺口指的待辦仍未結 —— 判的是規格、出貨清單與待辦正本,不是回覆文字
  *   紅:   --selftest 對真實 repo 與合成輸入各造一次:新規格條文沒有族收、出貨 hook 的規則標記被拿掉、hook 不在出貨清單、開發提醒代號不存在、範本 PR CI 不跑 verify:consumer、
  *         缺口指到已結的待辦、族沒有自動防線也沒寫缺口、有規格沒防線管也沒寫缺口、只在 user 叫的防線冒充自動、
- *         兜底族的正規式改回去把判過的產品規則吸走(錨點)、明寫給產品的句子只有兜底族收、寫入當下的 hook 沒有花費紀錄、BL-711 結了「抓到真問題」還沒接讀數
- *         —— 每一種都必須紅並指名;還原後綠
- *   綠:   每條條文有族、錨點都歸對族、每族的防線引用都在、每道防線有花費與抓到真問題兩欄、缺口都有交代
+ *         兜底族的正規式改回去把判過的產品規則吸走(錨點)、明寫給產品的句子只有兜底族收、寫入當下的 hook 沒有花費紀錄、BL-711 結了還沒收到收據、收據壞 —— 每一種都必須紅並指名;還原後綠
+ *   綠:   每條條文有族、錨點都歸對族、每族的防線引用都在、每道防線有花費、抓到真問題、漏擋三欄、缺口都有交代
  * 用法: node scripts/gates/static/consumer-uiux-coverage-invariant.mjs [--table | --json | --gaps[=N]] | --selftest
  *   預設 = 判定(結束碼 0 綠 / 1 紅 / 2 讀不到輸入)。--table 印覆蓋表(markdown)、--json 印整份計算結果、--gaps 印缺口排序前 N 名(預設 10);
  *   這三個是產生器出口,同一份計算、不另存檔(表的算出來那一半每次由 repo 現算)。
@@ -27,8 +26,9 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun, runViaSymlink } from '../../lib/direct-run.mjs'
+import { defenseLedger } from '../../lib/consumer-exemptions.mjs'
 import {
-  CATCH_PENDING, CATCH_SOURCE_ITEM, DATA_PATH, TEMPLATE_AUDIT, verifyStepsOf, ciJobMinutes, classify, countMatches, extractClauses, formatGaps, formatTable, judgeTable, rankGaps, readEnvironment, repoReader, resolveDefense, screenCorpus, specFilesOf,
+  CATCH_PENDING, CATCH_SOURCE_ITEM, DATA_PATH, ESCAPE_PENDING, TEMPLATE_AUDIT, verifyStepsOf, ciJobMinutes, classify, countMatches, extractClauses, formatGaps, formatTable, judgeTable, rankGaps, readEnvironment, repoReader, resolveDefense, screenCorpus, specFilesOf,
 } from '../../lib/consumer-uiux-coverage.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -44,7 +44,7 @@ export function computeAll(root = ROOT) {
   const specFiles = specFilesOf(root)
   if (!specFiles.length) return { error: '找不到任何 packages/design-system/src/**/*.spec.md(量不到,不是通過)' }
   const clauses = extractClauses(read, specFiles)
-  const env = readEnvironment(read)
+  const env = readEnvironment(read, root)
   if (!env.hooks.size) return { error: '出貨清單(fork/manifest.json)讀不到任何 hook(量不到,不是通過)' }
   return { table, clauses, env, result: judgeTable({ table, clauses, env }), read }
 }
@@ -186,17 +186,21 @@ function selftest() {
   delete famOf(t9f, 'ds-builtin').claim.exclude
   const r9f2 = judgeTable({ table: t9f, clauses: [...clauses, productSentence], env })
   check('明寫給產品、沒有主族收的句子 → 紅並指名;拿掉 ds-builtin 的 exclude → 被兜底族吞掉不紅', r9f.problems.some((p) => p.includes('沒有族收') && p.includes('haptic.spec.md#結構')) && !r9f2.problems.some((p) => p.includes('haptic.spec.md#結構')), `${r9f.problems.length} / ${r9f2.problems.length}`)
-  // 9g. 每道防線兩欄(必修 2):表與計算結果每列都有花費與抓到真問題,不留白、不寫 0;寫入當下的 hook 沒有花費紀錄 → 紅
-  const own = base.result.families.flatMap((f) => f.defensesResolved.filter((d) => d.kind !== 'registry').map((d) => ({ f: f.id, d })))
-  const badCost = own.filter(({ d }) => !d.cost || /^0(?:\D|$)/.test(String(d.cost)) || d.catches !== CATCH_PENDING)
-  check('每道產品端防線都有花費與抓到真問題(BL-711 前 = 量不到),沒有空白或 0', own.length > 0 && badCost.length === 0, badCost.slice(0, 2).map(({ f, d }) => `${f}:${d.ref}=${d.cost}/${d.catches}`).join(' '))
-  const tableText = formatTable(base.result, new Map())
+  // 9g. 每道防線三欄(必修 2):表與計算結果每列都有花費、抓到真問題、漏擋,不留白、不寫 0;寫入當下的 hook 沒有花費紀錄 → 紅。
+  //     「沒收到」那一面用空帳(owners 不影響),不靠 repo 現況,第一份真收據進來後照樣成立
+  const noReceipt = { ledger: defenseLedger({ owners: new Map() }), problems: [] }
+  const bare = judgeTable({ table, clauses, env: envWith({ consumer: noReceipt }) })
+  const own = bare.families.flatMap((f) => f.defensesResolved.filter((d) => d.kind !== 'registry').map((d) => ({ f: f.id, d })))
+  const badCost = own.filter(({ d }) => !d.cost || /^0(?:\D|$)/.test(String(d.cost)) || d.catches !== CATCH_PENDING || d.escapes !== ESCAPE_PENDING)
+  check('沒收據時每道產品端防線的抓到真問題與漏擋都印「沒收到」,沒有空白或 0', own.length > 0 && badCost.length === 0, badCost.slice(0, 2).map(({ f, d }) => `${f}:${d.ref}=${d.cost}/${d.catches}/${d.escapes}`).join(' '))
+  const tableText = formatTable(bare, new Map())
   const tableRows = tableText.split('\n').filter((l) => /^\| [a-z0-9-]+ \|/.test(l))
   const head = tableText.split('\n').find((l) => l.startsWith('| 族 |')).split(' | ')
   const costCol = head.indexOf('花費(逐道)')
   const catchCol = head.indexOf('抓到真問題(逐道)')
-  const emptyRows = tableRows.filter((l) => { const c = l.split(' | '); return !c[costCol]?.trim() || !c[catchCol]?.trim() || c[costCol].trim() === '0' || c[catchCol].trim() === '0' })
-  check('--table 每一列都有花費與抓到真問題兩欄', costCol > 0 && catchCol > 0 && tableRows.length === base.result.families.length && emptyRows.length === 0, `${costCol}/${catchCol}/${tableRows.length}/${emptyRows.length}`)
+  const escapeCol = head.indexOf('漏擋(逐道)')
+  const emptyRows = tableRows.filter((l) => { const c = l.split(' | '); return [costCol, catchCol, escapeCol].some((col) => !c[col]?.trim() || c[col].trim() === '0') })
+  check('--table 每一列都有花費、抓到真問題、漏擋三欄', costCol > 0 && catchCol > 0 && escapeCol > 0 && tableRows.length === base.result.families.length && emptyRows.length === 0, `${costCol}/${catchCol}/${tableRows.length}/${emptyRows.length}`)
   const t9g = clone(table)
   delete t9g.costs.hooks['check_item_list_gap.sh']
   const r9g = judgeTable({ table: t9g, clauses, env })
@@ -206,8 +210,21 @@ function selftest() {
   check('帳本沒有那個 job → PR CI 花費印量不到(不是 0、不是空白),不紅', prCiCosts.length > 0 && prCiCosts.every((c) => c.includes('量不到')) && noLedger.problems.length === 0, prCiCosts[0])
   const backlog711 = new Map(env.backlog)
   backlog711.set(CATCH_SOURCE_ITEM, 'done')
-  const r9h = judgeTable({ table, clauses, env: envWith({ backlog: backlog711 }) })
-  check(`${CATCH_SOURCE_ITEM} 結了「抓到真問題」還標量不到 → 紅`, r9h.problems.some((p) => p.includes(CATCH_SOURCE_ITEM) && p.includes('抓到真問題')), r9h.problems[0])
+  const r9h = judgeTable({ table, clauses, env: envWith({ backlog: backlog711, consumer: noReceipt }) })
+  check(`${CATCH_SOURCE_ITEM} 結了「抓到真問題」還沒收到收據 → 紅`, r9h.problems.some((p) => p.includes(CATCH_SOURCE_ITEM) && p.includes('抓到真問題')), r9h.problems[0])
+  // 9i. 有收據(假產品;形狀照出貨的 governance-check.mjs --json)→ 數字進表;漏擋照分流紀錄;壞紀錄 → 紅並指名檔
+  const receipt = { product: 'acme-notes', dsVersion: '0.1.0-beta.168', receivedVia: 'selftest', receivedAt: '2026-12-22', report: { ok: false, evidence: {
+    staticReplay: { hookExecutions: 9, skippedForPreexistingBlocker: false, hooks: ['PostToolUse:check_item_list_gap.sh'] },
+    contentDebt: { blockedByCheck: { 'PostToolUse:check_item_list_gap.sh': { cells: 2, lines: 7 } } },
+    exemptions: { total: 0, byMarker: {} } } } }
+  const triage = [{ id: 'T1', escapedDrift: { drift: 'apps/a.tsx:1', shouldHaveBlocked: 'check_item_list_gap.sh', why: 'x' } }, { id: 'T2', escapedDrift: { drift: 'apps/b.tsx:2', shouldHaveBlocked: 'none', why: 'x' } }]
+  const got = { ledger: defenseLedger({ receipts: [receipt], triage: [triage], owners: new Map() }), problems: [] }
+  const r9i = judgeTable({ table, clauses, env: envWith({ backlog: backlog711, consumer: got }) })
+  const gapHook = r9i.families.flatMap((f) => f.defensesResolved).find((d) => d.kind === 'hook' && d.ref.startsWith('check_item_list_gap.sh'))
+  check('有收據 → 擋的數字與漏擋進那一道', gapHook?.catches.startsWith('擋 2 格 7 行') && gapHook.escapes === '漏 1 次', `${gapHook?.catches} / ${gapHook?.escapes}`)
+  check('有收據 → BL-711 結了不再紅;沒有任何檢查管的漏擋也印在表上', !r9i.problems.some((p) => p.includes('抓到真問題')) && formatTable(r9i, new Map()).includes('none ×1'))
+  const r9j = judgeTable({ table, clauses, env: envWith({ consumer: { ...got, problems: ['acme-notes/x.json:缺 product'] } }) })
+  check('收據壞 → 紅並指名檔與欄', r9j.problems.some((p) => p.includes('acme-notes/x.json:缺 product')))
   const medians = ciJobMinutes(JSON.stringify({ merges: [{ ciCost: { after: { jobs: { a: 3, b: 1 } } } }, { ciCost: { after: { jobs: { a: 1, b: 'x' } } } }, { ciCost: { after: { jobs: { a: 2 } } } }, {}] }))
   check('帳本中位:奇數取中間、非數字略過、讀不到 = 空', medians.get('a')?.median === 2 && medians.get('a')?.n === 3 && medians.get('b')?.n === 1 && ciJobMinutes('not json').size === 0, JSON.stringify([...medians]))
   // 10. 還原 = 基準(上面每格都是在複本上改,真實表與環境沒動)
@@ -236,7 +253,7 @@ function main(argv) {
         families: result.families.map((f) => ({
           id: f.id, dimension: f.dimension, invariant: f.invariant, status: f.status, clauseCount: f.clauseCount, members: f.members, undefended: f.undefended,
           occurrences: occurrences.get(f.id) ?? 0,
-          defenses: f.defensesResolved.map((d) => ({ kind: d.kind, ref: d.ref, triggers: d.triggers, judge: d.judge, covers: d.covers, problem: d.problem ?? null, cost: d.cost, catches: d.catches, ...(d.registryStatus ? { registryStatus: d.registryStatus, catchers: d.catchers } : {}) })),
+          defenses: f.defensesResolved.map((d) => ({ kind: d.kind, ref: d.ref, triggers: d.triggers, judge: d.judge, covers: d.covers, problem: d.problem ?? null, cost: d.cost, catches: d.catches, escapes: d.escapes, ...(d.registryStatus ? { registryStatus: d.registryStatus, catchers: d.catchers } : {}) })),
           gaps: f.gaps ?? [], ...(f.notProduct !== undefined ? { notProduct: f.notProduct } : {}),
         })),
         ranking: ranked.map((row) => ({ family: row.family, what: row.gap.what, items: row.items, defended: row.gap.defended, occurrences: row.occurrences, weight: row.weight, score: row.score, inProgress: row.items.filter((id) => ENG32_ITEMS.has(id)) })),

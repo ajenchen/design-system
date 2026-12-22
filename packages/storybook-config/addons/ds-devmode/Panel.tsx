@@ -503,6 +503,27 @@ function ComponentName({ node }: { node: Pick<Layer, 'component' | 'within'> }) 
   )
 }
 
+/** Names arrive after the first answer. Until then a missing name says nothing,
+ * so explain it, but only when the wait is long enough to notice. */
+function NamesNote({ names }: { names: NonNullable<LayerContext['names']> }) {
+  const [waited, setWaited] = React.useState(0)
+  React.useEffect(() => {
+    if (names !== 'loading') return
+    const timers = [400, 10000].map((ms) => window.setTimeout(() => setWaited(ms), ms))
+    return () => timers.forEach(clearTimeout)
+  }, [names])
+  if (names === 'loading' && !waited) return null
+  return (
+    <div className="note" role="status">
+      {names === 'failed'
+        ? '設計系統元件名稱讀取失敗，請關閉再開啟 Dev Mode 重試。'
+        : waited > 400
+          ? '元件名稱載入較久，其他規格仍可使用。可重新整理頁面再試。'
+          : '正在載入設計系統元件名稱…'}
+    </div>
+  )
+}
+
 function LayerNav({
   context,
   pickMode,
@@ -613,11 +634,7 @@ function LayerNav({
           </button>
         )}
       </div>
-      {names === 'failed' && (
-        <div className="note" role="status">
-          設計系統元件名稱讀取失敗，請關閉再開啟 Dev Mode 重試。
-        </div>
-      )}
+      {names && <NamesNote key={names} names={names} />}
       {expanded && (
         <div ref={trail} className="trail" aria-label="圖層路徑">
           {path.slice(0, -1).map((node, index) =>

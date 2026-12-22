@@ -169,7 +169,7 @@ export const SizeMatrix: Story = {
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size}>
-              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
               <div className="border border-border rounded-md p-4">
                 <Tabs defaultValue="a">
                   <TabsList size={size}>

@@ -296,6 +296,27 @@ run_hook "$E3_SPEC" '## Size
 expect_exit "E.3.8 Write 整檔、「預設」那行原檔就有 → silent" 0 ""
 rm -f "$E3_SPEC"
 
+# 16b. 「固定 Npx」在同資料夾的程式裡找不到這個數字 → 擋;找得到(Npx 或 Tailwind 的 N/4)、講別家、講歷史 → 不出聲(2026-12-22,BL-842)
+printf '.dense { height: 28px }\n' > "$(dirname "$E3_SPEC")/dense.css"
+run_hook "$E3_SPEC" '
+## Size
+- 圖示與文字之間固定 52px。
+' Write
+expect_exit "E.3.9 規格寫固定 52px、程式沒有 → BLOCK" 2 "規格寫「固定 52px」"
+printf '/* 2026-06-13 改過,原本 52px */\n.dense { height: 28px }\n' > "$(dirname "$E3_SPEC")/dense.css"
+run_hook "$E3_SPEC" '
+## Size
+- 圖示與文字之間固定 52px。
+' Write
+expect_exit "E.3.9a 只有註解裡的日期與舊值對得上 → 照擋" 2 "規格寫「固定 52px」"
+run_hook "$E3_SPEC" '
+## Size
+- 密集列高固定 28px。
+- VS Code 固定 52px;原本固定 52px;固定 52px → 28px。
+' Write
+expect_exit "E.3.9b 樣式檔有這個數字 / 別家 / 歷史 → silent" 0 ""
+rm -f "$(dirname "$E3_SPEC")/dense.css"
+
 # 17. 量具失效不得讀成「一致」:tsx 解析不了 → integrity 70
 mkdir -p "$E3_DIR/components/Broken"
 printf 'export const x = (\n' > "$E3_DIR/components/Broken/broken.tsx"

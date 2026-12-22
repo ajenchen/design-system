@@ -380,6 +380,8 @@ jobs:
           # --resolutions auto:這個 PR 的 merge commit 用 git merge-tree 重算衝突,非生成檔(build graph 宣告的 outputs 以外)整份取一邊、
           # 蓋掉另一邊沒衝突的改動 → 紅並指名 commit 與檔。同一條 resolveBase,本 job 已 fetch-depth: 0。約 5 秒。
           node scripts/gates/static/merge-point.mjs --selftest
+          # 使用者對每一台說的話都對到待辦(BL-839):清點檔每一種壞法各紅一次、正常的綠。約 1 秒,用合成的對話紀錄。
+          node scripts/lib/session-asks.mjs --selftest
           node scripts/gates/static/merge-point.mjs --resolutions auto
           # 排程不得往後移(2026-12-15,目標缺口 G5;scripts/lib/schedule-deferral.mjs):待辦正本相對 origin/main,某一項預定版本往後移或從這一版拿掉,
           # orderReason 必須帶「延後理由(user 原話|依賴|human-only):…」且是真的(原話逐字在正本 source / 記憶檔 / 逐字稿,依賴未完成,scope 在集合)。

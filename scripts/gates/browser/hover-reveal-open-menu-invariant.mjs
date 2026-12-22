@@ -24,12 +24,19 @@
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:H1 = 0 必紅;一直亮:H2 = 1 必紅;Esc 後焦點沒回 ⋯ / 回了卻藏起來必紅;量不到必紅)。
 // 天然對照組:830ff4b6 的建置(修前)跑主判定 H1 兩格紅(實跑紀錄見 BL-173 修正 commit 訊息)。
 //
+// 第二題(2026-12-22):觸發鈕自己維持滑過的樣子(同 spec「Overlay trigger canonical」)。修前要使用端寫 `overlayTrigger`,產品漏寫就看不出浮層是哪一顆開的;
+// 現在元件認自己身上的 aria-haspopup + aria-expanded="true"。每一顆量四次底色與字色:靜止、滑過、開著而且指標離開、關掉 ——
+//   浮層類(選單、浮層、懸浮卡片)開著 = 滑過的樣子;就地展開(Collapsible)開著 = 靜止的樣子(對照:不可誤套)。
+//   「該是什麼顏色」用同一顆真的滑過去量,不寫死 token。
+//
 // Run: `node scripts/gates/browser/hover-reveal-open-menu-invariant.mjs [--selftest]`(要 storybook-static)
 //
 // @gate-contract
 //   保證: ItemSuffix hoverReveal 的列尾動作(側欄最愛、樹的列上動作)在它自己開的選單開著時,指標離開列仍看得見(opacity 1);
 //         選單被指標關掉、指標不在列上時照舊藏起來(opacity 0);被 Esc 關掉時焦點回 ⋯、是鍵盤焦點、⋯ 看得見(opacity 1)。
+//         行內小鈕開著自己的選單 / 浮層 / 懸浮卡片時維持滑過的底色與字色,關掉就恢復;就地展開(Collapsible)的不套。
 //   紅: --selftest 判定表:修前形狀(選單開著、指標離開 → 0)、一直亮(指標關掉後仍 1)、Esc 後焦點沒回 ⋯、Esc 後焦點在 ⋯ 卻藏起來、量不到,各必紅;
+//       第二題:開著沒維持(拿掉 item-anatomy.tsx 那兩條 class 的形狀)、就地展開誤套、關掉後沒恢復、滑過看不出差別、沒打開、少一顆,各必紅;
 //       天然對照組 = 830ff4b6 的建置(SUFFIX_HOVER_REVEAL_BY_GROUP 還沒有開著那一條)主判定 H1 兩格紅;
 //       meta-test scripts/tests/gates/browser/test-hover-reveal-open-menu-invariant.mjs 兩面都跑。
 //   綠: 修後建置必綠;先等 story 裡的 ⋯ 本身(openStory waitFor)、選單 data-state=open 且位置連續 3 格不變再量;
@@ -67,8 +74,42 @@ const TABLE = [
   ['點了沒開選單', [ROW('側欄', { menuOpened: false }), ROW('樹')], false],
   ['少一個情境', [ROW('側欄')], false],
 ]
+
+const same = (a, b) => a?.bg === b?.bg && a?.fg === b?.fg
+/** 第二題:觸發鈕開著時的樣子。@returns {string[]} */
+export function judgeHeld(rows, expected) {
+  const bad = []
+  if (!Array.isArray(rows) || rows.length !== expected) return [`量到 ${rows?.length ?? 0} 顆觸發鈕(應 ${expected})`]
+  const show = (v) => `底 ${v?.bg}、字 ${v?.fg}`
+  for (const r of rows) {
+    if (!r.rest?.bg || r.rest.bg === r.hover?.bg) { bad.push(`${r.name} 前提:滑過的底色跟靜止一樣(${show(r.rest)}),量不出差別`); continue }
+    if (!r.opened) { bad.push(`${r.name} 前提:沒打開`); continue }
+    if (r.hold && !same(r.open, r.hover)) bad.push(`${r.name} 開著、指標離開:${show(r.open)} ≠ 滑過的樣子(${show(r.hover)})—— 看不出浮層是哪一顆開的`)
+    if (!r.hold && !same(r.open, r.rest)) bad.push(`${r.name} 就地展開、指標離開:${show(r.open)} ≠ 靜止的樣子(${show(r.rest)})—— 不是浮層,不該維持滑過的底色`)
+    if (!same(r.closed, r.rest)) bad.push(`${r.name} 關掉後:${show(r.closed)} ≠ 靜止的樣子(${show(r.rest)})`)
+  }
+  return bad
+}
+const REST = { bg: 'rest', fg: 'muted' }, HOV = { bg: 'hover', fg: 'secondary' }
+const HELD = (o = {}) => ({ name: '選單', hold: true, rest: REST, hover: HOV, opened: true, open: HOV, closed: REST, ...o })
+const FLAT = (o = {}) => HELD({ name: '就地展開', hold: false, open: REST, ...o })
+const HELD_TABLE = [
+  ['觸發鈕:正確形狀', [HELD(), FLAT()], true],
+  ['觸發鈕:選單開著沒維持(使用端漏寫宣告的舊形狀)', [HELD({ open: REST }), FLAT()], false],
+  ['觸發鈕:只維持底色、字色掉回去', [HELD({ open: { bg: 'hover', fg: 'muted' } }), FLAT()], false],
+  ['觸發鈕:就地展開也套上了', [HELD(), FLAT({ open: HOV })], false],
+  ['觸發鈕:關掉後沒恢復', [HELD({ closed: HOV }), FLAT()], false],
+  ['觸發鈕:滑過看不出差別', [HELD({ hover: REST }), FLAT()], false],
+  ['觸發鈕:沒打開', [HELD({ opened: false }), FLAT()], false],
+  ['觸發鈕:少一顆', [HELD()], false],
+]
 function selftest() {
   let f = 0
+  for (const [name, rows, want] of HELD_TABLE) {
+    const pass = judgeHeld(rows, 2).length === 0
+    if (pass !== want) f++
+    console.log(`${pass === want ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`)
+  }
   for (const [name, rows, want] of TABLE) {
     const pass = judge(rows).length === 0
     if (pass !== want) f++
@@ -109,8 +150,52 @@ const settle = () => pg.evaluate(() => { window.__hrSettle = { k: '', n: 0 } }).
 }, OPEN_MENU, { timeout: 3000, polling: 'raf' })).then(() => true, () => false)
 const frames = () => pg.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))))
 
+// 第二題的觸發鈕。how:click = 點開、Esc 關;focus = 鍵盤焦點打開、移走焦點關(懸浮卡片);toggle = 點開、再點收起(就地展開)
+const ACTION_STORY = 'design-system-patterns-item-anatomy--inline-action-open-triggers'
+const SIDEBAR_STORY = 'design-system-components-sidebar-展示--action-hover-state'
+const HELD_CASES = [
+  { name: '選單觸發鈕', id: ACTION_STORY, trigger: '[data-probe="menu"]', how: 'click', hold: true },
+  { name: '浮層觸發鈕', id: ACTION_STORY, trigger: '[data-probe="popover"]', how: 'click', hold: true },
+  { name: '懸浮卡片觸發鈕(宣告 overlayTrigger)', id: ACTION_STORY, trigger: '[data-probe="hovercard"]', how: 'focus', hold: true },
+  { name: '就地展開的觸發鈕', id: ACTION_STORY, trigger: '[data-probe="collapsible"]', how: 'toggle', hold: false },
+  { name: '側欄列的動作鈕', id: SIDEBAR_STORY, trigger: 'button[aria-label="更多產品路線圖操作"]', how: 'click', hold: true },
+  { name: '側欄當前項旁、滑過才出現的動作鈕(字色釘住)', id: SIDEBAR_STORY, prepare: '#storybook-root [data-sidebar="menu-button"]:has(+ button[aria-label="更多發布前檢查清單操作"])', trigger: 'button[aria-label="更多發布前檢查清單操作"]', how: 'click', hold: true },
+  { name: '分頁上的小鈕', id: 'design-system-components-tabs-展示--with-suffix', trigger: '#storybook-root button[aria-label="更多選項"]', how: 'click', hold: true },
+  { name: '側欄收藏列的 ⋯(外包提示)', id: CASES[0].id, trigger: CASES[0].trigger, how: 'click', hold: true },
+]
+const lookOf = (sel) => pg.evaluate((s) => {
+  const el = document.querySelector(s)
+  return el ? { bg: getComputedStyle(el.querySelector(':scope > span')).backgroundColor, fg: getComputedStyle(el).color } : null
+}, sel)
+const expanded = (sel, how) => pg.evaluate(([s, h]) => { const el = document.querySelector(s); return h === 'click' ? el?.getAttribute('aria-expanded') === 'true' : el?.getAttribute('data-state') === 'open' }, [sel, how])
+
 const rows = []
+const heldRows = []
 try {
+  for (const c of HELD_CASES) {
+    await openStory(pg, `${sv.origin}/iframe.html?id=${c.id}&viewMode=story`, { waitFor: c.trigger, settleFrames: 6, notFound: sv.notFound })
+    const away = async () => { await pg.mouse.move(1270, 790); await frames() }
+    const waitState = (want) => pg.waitForFunction(([s, h, w]) => { const el = document.querySelector(s); return (h === 'click' ? el?.getAttribute('aria-expanded') === 'true' : el?.getAttribute('data-state') === 'open') === w }, [c.trigger, c.how, want], { timeout: 3000 }).catch(() => {})
+    if (c.prepare) await pg.click(c.prepare)
+    await away()
+    const rest = await lookOf(c.trigger)
+    // 滑過才出現的那一顆收起時寬 0:先滑到列上再量位置
+    const place = async () => { const b = await pg.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, c.trigger); await pg.mouse.move(b.x, b.y); await frames() }
+    const over = async () => { const b = await pg.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left - 40, y: r.top + r.height / 2 } }, c.trigger); await pg.mouse.move(b.x, b.y); await frames(); await place() }
+    await over()
+    const hover = await lookOf(c.trigger)
+    if (c.how === 'focus') { await away(); await waitState(false); await pg.focus(c.trigger) } else { await pg.mouse.down(); await pg.mouse.up() }
+    await waitState(true)
+    const opened = await expanded(c.trigger, c.how)
+    await away()
+    const open = await lookOf(c.trigger)
+    if (c.how === 'click') await pg.keyboard.press('Escape')
+    else if (c.how === 'focus') await pg.evaluate((s) => document.querySelector(s).blur(), c.trigger)
+    else { await over(); await pg.mouse.down(); await pg.mouse.up() }
+    await waitState(false)
+    await away()
+    heldRows.push({ name: c.name, hold: c.hold, rest, hover, opened, open, closed: await lookOf(c.trigger) })
+  }
   for (const c of CASES) {
     await openStory(pg, `${sv.origin}/iframe.html?id=${c.id}&viewMode=story`, { waitFor: c.trigger, settleFrames: 6, notFound: sv.notFound })
     const away = { x: 1270, y: 790 }
@@ -161,8 +246,9 @@ try {
   await br.close(); await sv.stop(); process.exit(1)
 }
 await br.close(); await sv.stop()
-const bad = judge(rows)
+const bad = [...judge(rows), ...judgeHeld(heldRows, HELD_CASES.length)]
 console.log(JSON.stringify(rows))
+for (const r of heldRows) console.log(JSON.stringify(r))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(選單開著時列尾 ⋯ 不消失;指標關掉後照舊藏起來;Esc 關掉後焦點回 ⋯、看得見)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(選單開著時列尾 ⋯ 不消失;指標關掉後照舊藏起來;Esc 關掉後焦點回 ⋯、看得見;觸發鈕開著時維持滑過的樣子,就地展開的不套)')
 process.exit(bad.length ? 1 : 0)

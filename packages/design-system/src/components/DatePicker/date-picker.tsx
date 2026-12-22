@@ -36,7 +36,7 @@ import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIO
 import { dateSegmentSlotOptions, formatWithDateSegment } from './range-format'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { NowButton } from '@/design-system/components/TimePicker/now-button'
 import {
   TimeColumns,
@@ -607,6 +607,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: ariaLabelProp, ariaLabelledBy: ariaLabelledByProp }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay()
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const isEditable = resolvedMode === 'edit'
@@ -633,7 +635,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // (時間段沿用改前不寫秒的寫法)
     const resolvedPlaceholder = placeholder ?? (showTime ? `YYYY/MM/DD ${timePlaceholder(timePanelFormat, false, getDateTimeFormatter)}` : 'YYYY/MM/DD')
     // a11y:role="combobox" 必須有 accessible name(aria-label / labelledby / fieldCtx label)
-    const accessibleName = ariaLabelProp ?? (ariaLabelledByProp ? undefined : (fieldCtx?.id ? undefined : resolvedPlaceholder))
+    const accessibleName = ariaLabelProp ?? (labelledBy ? undefined : resolvedPlaceholder)
 
     // Sync draft from value:closed 期間恆跟隨 + open false→true 同步(避免 popover 開啟期間
     // value 改變 clobber user 的編輯)。
@@ -769,7 +771,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
-          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: accessibleName, labelledBy: ariaLabelledByProp ?? fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
+          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: accessibleName, labelledBy, id: controlId })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           style={fieldWidthStyle(width, props.style)}
         >
@@ -844,12 +846,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 // 集中在內層 <input>;外層 div 移除 role / tabIndex
                 // / aria-*,否則形成「關掉鍵盤 handler 的假 combobox tab stop」+ 內層 input 變成
                 // 第二個未命名 tab stop(雙重焦點站)。非 typeable 維持原 div-as-combobox canonical。
-                id={typeable ? undefined : (idProp ?? fieldCtx?.id)}
+                id={typeable ? undefined : controlId}
                 role={typeable ? undefined : 'combobox'}
                 tabIndex={typeable ? undefined : (disabled ? -1 : 0)}
                 aria-disabled={typeable ? undefined : (disabled || undefined)}
                 aria-label={typeable ? undefined : accessibleName}
-                aria-labelledby={typeable ? undefined : (ariaLabelledByProp ?? fieldCtx?.labelId)}
+                aria-labelledby={typeable ? undefined : labelledBy}
                 aria-invalid={typeable ? undefined : (error || undefined)}
                 aria-required={typeable ? undefined : (fieldCtx?.required || undefined)}
                 aria-describedby={typeable ? undefined : (ariaDescribedByProp ?? fieldCtx?.descriptionId)}
@@ -906,14 +908,14 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   <input
                     ref={typedInputRef}
                     type="text"
-                    id={idProp ?? fieldCtx?.id}
+                    id={controlId}
                     name={name}
                     role="combobox"
                     aria-haspopup="dialog"
                     aria-expanded={open}
                     aria-controls={open ? popupId : undefined}
                     aria-label={accessibleName}
-                    aria-labelledby={ariaLabelledByProp ?? fieldCtx?.labelId}
+                    aria-labelledby={labelledBy}
                     aria-required={fieldCtx?.required || undefined}
                     aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}
                     aria-errormessage={ariaErrorMessageProp ?? ((inputInvalid || error) ? fieldCtx?.errorId : undefined)}
@@ -1235,6 +1237,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay()
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const isEditable = resolvedMode === 'edit'
@@ -1497,7 +1501,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
-          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
+          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId })}
           {...props}
           style={fieldWidthStyle(width, props.style)}
         >
@@ -1534,7 +1538,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
         <PopoverAnchor asChild {...rangeTree.capture}>
           <div
             ref={ref}
-            id={idProp ?? fieldCtx?.id}
+            id={controlId}
             aria-invalid={error || undefined}
             aria-required={fieldCtx?.required || undefined}
             aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}

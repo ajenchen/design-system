@@ -179,7 +179,7 @@ rule_capture_metrics() {
   fi
 
   local hooks_total=0 hooks_dir="$CANONICAL_HOOK_ROOT"
-  if printf '%s' "${GOVERNANCE_REGISTERED_HOOK_COUNT:-}" | grep -qE '^[0-9]+$'; then
+  if grep -qE '^[0-9]+$' <<<"${GOVERNANCE_REGISTERED_HOOK_COUNT:-}"; then
     hooks_total="$GOVERNANCE_REGISTERED_HOOK_COUNT"
   elif [ -d "$hooks_dir" ]; then
     hooks_total=$(find "$hooks_dir" -maxdepth 1 -type f \( -name '*.sh' -o -name '*.py' \) 2>/dev/null \

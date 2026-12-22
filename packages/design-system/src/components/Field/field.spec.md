@@ -115,9 +115,7 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 | Horizontal 模式 label 與 control 的 gap | `gap-x-3`（12px）;**固定 12、是 Field 自己的值,不隨密度與 size 變**(2026-11-25 定)。不借別的刻度:不用 `--field-px`(那顆是控件框裡的左右內距,`../../tokens/uiSize/uiSize.spec.md`「Field Horizontal Padding」;只是剛好也是 12,改它不該連帶改欄距);不用 `--layout-space-tight`(版面間距管元件與元件之間,標籤 ↔ 控件是 Field 一個元件裡面怎麼排 —— `../../tokens/layoutSpace/layoutSpace.spec.md`「親疏 3 級」表「同範疇 / bundled component family」列:元件 spec own、layout rule 跳過)。**出處**(M36):12 最早在 9917993e(2026-04-10)建立 Field 時寫入,當時沒有寫理由、也沒有 user 原話;2026-11-25 user 問(問句,逐字)「另外我好奇水平排的 label和control的間距到底要是 field-px, tight 還是固定的12px或是8px?怎樣比較符合我們ds一致的設計語言且不違背世界級的設計？當初定義12px的理由是？」,查證後 user 在決策卡選「固定 12 (Recommended)」(選項與建議是 AI 擬的);畫面不變(值本來就是 12)。**世界級**:Fluent 2(Fluent UI React v9 `Field`)水平排的標籤也是一個固定值、不跟密度走 —— 標籤的 `horizontal` 樣式寫 `marginRight: tokens.spacingHorizontalM,`(<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-field/library/src/components/Field/useFieldStyles.styles.ts>),`spacingHorizontalM: spacings.m,`、`m: '12px',`(<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/global/spacings.ts>);兩檔 2026-11-26 讀取 |
 | Control area（任何 size） | `min-h-field-{size}` + `flex items-center` |
 
-**Label / Description / Error 字體固定 `text-body`（14px），不隨 field size 變**——Field size 只影響 input 高度，不影響表單佈局元素的 typography。
-
-**為什麼固定**：label / helper 是跨 Field family 的結構文字；若跟 control size 一起縮放，同一表單會失去一致的 label hierarchy。
+**Label / Description / Error 字體固定 `text-body`（14px），不隨 field size 變**——Field size 只影響 input 高度，不影響表單佈局元素的 typography。**為什麼固定**：label / helper 是跨 Field family 的結構文字；若跟 control size 一起縮放，同一表單會失去一致的 label hierarchy。
 
 ---
 
@@ -146,9 +144,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
           [Error]
 ```
 
-適用：寬螢幕 form、設定頁裡跟其他欄位並列的控件(一列一個開關的設定列不用 Field,用自帶標題的 Switch,見 `../Switch/switch.spec.md`「設定列 vs 水平 Field」)。
-
-Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也收任何 CSS length 字串,比例寬如 `"30%"` 只能用字串),預設 `auto` 由 label 內容撐開。值直接寫進 grid 的第一欄。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
+適用：寬螢幕 form、設定頁裡跟其他欄位並列的控件(一列一個開關的設定列不用 Field,用自帶標題的 Switch,見 `../Switch/switch.spec.md`「設定列 vs 水平 Field」)。Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也收任何 CSS length 字串,比例寬如 `"30%"` 只能用字串),預設 `auto` 由 label 內容撐開。值直接寫進 grid 的第一欄。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
 
 **硬規則(2026-06-10 codify,原記 user 確認,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:同一表單的多個 horizontal Field **必經 `FieldGroup labelWidth` 統一 label 寬**(單行 `labelWidth` 覆寫)——禁各自 `auto` 造成控件起點不對齊(錨例:field.principles 原違反自家 idiom,圖示控件參差)。機制詳 `./field-group.spec.md`「FieldGroup `labelWidth` cascade」段。
 
@@ -226,13 +222,9 @@ block / inline 是**元件固有性質**(RadioGroup 永遠 block,Input 永遠 in
 
 Field render 時迭代**全部** control child 的 `type.fieldLayout`,**任一**宣告為 `'block'` 即整個 area 切 block(first-block-wins);全部缺宣告則 `'inline'`。同一個元件依 variant 排法不同時,`fieldLayout` 寫成函式 `(props) => 'block' | 'inline'`,Field 拿該 child 的 props 求值(FileUpload:拖放區 block、按鈕 inline)。Consumer 完全無感(`<Field><RadioGroup>...</RadioGroup></Field>` 自動切 block)。
 
-**為什麼這機制**:Consumer 傳 prop 易忘 → 歪;Field 內寫死白名單 → 跟 primitive 名稱耦合。Primitive 自宣告 = Field 0 耦合,新增 block primitive 只在自己檔案加 1 行。
+**為什麼這機制**:Consumer 傳 prop 易忘 → 歪;Field 內寫死白名單 → 跟 primitive 名稱耦合。Primitive 自宣告 = Field 0 耦合,新增 block primitive 只在自己檔案加 1 行。**逃生艙**:`Field controlLayout="inline"|"block"` prop 覆寫(consumer 手寫 JSX 當 control 無法偵測時用)。
 
-**逃生艙**:`Field controlLayout="inline"|"block"` prop 覆寫(consumer 手寫 JSX 當 control 無法偵測時用)。
-
-**第一行對齊責任**:Field 的 block control area **不加 paddingTop**(避免跟 RadioGroup 自帶 `py = calc((field-height - 1lh) / 2)` double)。需 label 對齊的 block primitive 自行保證第一行位置(RadioGroup/CheckboxGroup 自帶 ✓;FileUpload 拖放區 / RichTextEditor 自管)。
-
-**已宣告 block**:`RadioGroup`、`CheckboxGroup`、`DataTable`(各自檔尾的 `fieldLayout = 'block'` 宣告);`FileUpload` 的 `variant="dropzone"`(預設)(檔尾以函式依 variant 宣告:拖放區 block,`variant="button"` 是行內觸發鈕、維持 inline,見下方「Button 是 control 時通常 inline」)。新增區塊類控件照同模式加 `fieldLayout = 'block'`。
+**第一行對齊責任**:Field 的 block control area **不加 paddingTop**(避免跟 RadioGroup 自帶 `py = calc((field-height - 1lh) / 2)` double)。需 label 對齊的 block primitive 自行保證第一行位置(RadioGroup/CheckboxGroup 自帶 ✓;FileUpload 拖放區 / RichTextEditor 自管)。**已宣告 block**:`RadioGroup`、`CheckboxGroup`、`DataTable`(各自檔尾的 `fieldLayout = 'block'` 宣告);`FileUpload` 的 `variant="dropzone"`(預設)(檔尾以函式依 variant 宣告:拖放區 block,`variant="button"` 是行內觸發鈕、維持 inline,見下方「Button 是 control 時通常 inline」)。新增區塊類控件照同模式加 `fieldLayout = 'block'`。
 
 ---
 
@@ -242,7 +234,7 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 
 | 欄位 | 用途 |
 |---|---|
-| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |
+| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id`;一格放一組控件時只給第一個(見「一個 Field 放一組控件」) |
 | `descriptionId` | FieldDescription 的 id，Input 自動 `aria-describedby` |
 | `errorId` | FieldError 的 id，Input 自動 `aria-errormessage` |
 | `mode` | `edit` / `view` / `readonly` / `disabled`，Control 決定自己的視覺形態 |
@@ -254,6 +246,15 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 | `hasFieldWrapper` | Primitive 讀到此旗標時應忽略自己的 label / description prop，由 FieldLabel / FieldDescription 接管 |
 | `registerControlError` | Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(畫法同 `<FieldError>`);使用端的 `<FieldError>` 有字時以使用端為準、只出一行。2026-11-22 起 LinkInput 用(`../LinkInput/link-input.spec.md`「錯誤說明」),2026-12-01 起 Input / Textarea 的「超過上限 N 字」也用(`./field-controls.spec.md`「字數計數」超過上限,BL-139);沒有 control 宣告時 Field 畫面不變。`registerControlCount` / `countId` 同一種做法:Input / Textarea 開 `showCount` 時把字數交給 Field 畫在說明那一行的右端,`countId` = 計數那一格的 id(2026-11-26,`./field-controls.spec.md`「字數計數」) |
 | `registerControlHeight` | 控件宣告撐滿(`'fill'`;2026-12-01 起 Textarea `height="fill"`,`../Textarea/textarea.spec.md`「Rows / 高度控制」,BL-154;2026-12-20 起登記一律經公開的 `useFieldFillHeight`,產品自己做的控件同一份,BL-775 —— 見「產品自己寫的控件怎麼撐滿剩下的高度」):Field 的根在所在的 flex 直欄裡長高(`grow`),控件那一層也長高、改成直欄讓控件撐滿;水平排時右欄撐高、標籤仍靠上。Field 包在 FieldGroup 裡時向那一組登記,那一組(與外層的組)跟著長高。根同時帶 `data-field-fill`:它是容器主體最後一個東西時主體底給 `loose`、不收尾(`../../tokens/layoutSpace/layoutSpace.spec.md` 總原則 ④)。同 `registerControlCount` 的做法;沒有 control 宣告時 Field 畫面不變 |
+
+### 一個 Field 放一組控件
+
+國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間這類「同一個欄位、好幾個控件」(接合成一框 = `../FieldControlGroup/field-control-group.spec.md`)。DS 控件自動處理,規則如下【AI 推導 2026-12-22:依本檔「FieldContext」表的 `id` 列與 `./field-controls.spec.md`「Focus 行為」的「`id` 照帶」】。做法:DS 控件一律走 `field-context.ts` `useFieldControlIdentity`。閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`(G- 四列)、`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
+
+- Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。點標籤、錯誤摘要連結都到第一個。第一個卸載時由下一個接手。
+- 使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先。同一格的控件只接欄位標籤會同名(兩個都念「營業時段」)→ 每個給自己的 `aria-label`(「開店時間」「打烊時間」)。
+- 表格放在 Field 裡時,格子裡的控件不算這個 Field 的控件:不拿它的 `id` 與標籤,名稱由表格給。
+- 產品自己寫的控件讀 `useFieldState()` 時拿到的是 Field 的 `id`:它是第一個控件才掛;不是第一個就用自己的 id、`aria-labelledby` 接 `labelId`。
 
 ### Control 偏好尺寸（`fieldPreferredSize`）SSOT
 
@@ -365,9 +366,7 @@ Field 的 control 是「**承載這個欄位 value 的輸入介面**」。Button
 </Field>
 ```
 
-Button 的 height 與 `field-height` 共用同一組 token,放進 inline control area 自然對齊 Input 中線,horizontal 模式的 label 公式也自然對到——不需要任何特例。
-
-**判斷標準**:點擊這顆 Button 是否產生 / 修改此欄位的 value?
+Button 的 height 與 `field-height` 共用同一組 token,放進 inline control area 自然對齊 Input 中線,horizontal 模式的 label 公式也自然對到——不需要任何特例。**判斷標準**:點擊這顆 Button 是否產生 / 修改此欄位的 value?
 
 | 是 | 否 |
 |---|---|

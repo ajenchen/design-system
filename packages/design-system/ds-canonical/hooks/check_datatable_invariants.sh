@@ -167,7 +167,8 @@ def drag_hits(masked):
     code = blank_strings(masked)
     return [code.count("\n", 0, m.start()) + 1 for m in DRAG.finditer(code)]
 def size_hits(masked):
-    # 每個 { … } 物件:第一層 key 有 accessorKey / accessorFn,或它是 helper.accessor / display / group 呼叫的參數 → 欄定義;
+    # 每個 { … } 物件:第一層 key 有 accessorKey / accessorFn,或有 id 加 cell / header(操作欄、勾選欄不接資料;BL-836),
+    # 或它是 helper.accessor / display / group 呼叫的參數 → 欄定義;
     # 欄定義第一層的 `size: <數字>` = 命中(行號)。
     hits, stack, i, n, quote = [], [], 0, len(masked), ""
     while i < n:
@@ -187,7 +188,8 @@ def size_hits(masked):
         if c == "}":
             if stack:
                 obj = stack.pop()
-                if obj["helper"] or obj["keys"] & {"accessorKey", "accessorFn"}:
+                keys = obj["keys"]
+                if obj["helper"] or keys & {"accessorKey", "accessorFn"} or ("id" in keys and keys & {"cell", "header"}):
                     hits.extend(obj["sizes"])
             i += 1; continue
         if stack:

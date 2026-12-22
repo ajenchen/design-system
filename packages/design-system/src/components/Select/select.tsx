@@ -15,7 +15,7 @@ import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -449,19 +449,20 @@ CustomSelectTriggerContent.displayName = 'CustomSelectTriggerContent'
 
 // ── Shared readonly/disabled/view render ─────────────────────────────────
 function ReadonlyDisplay({
-  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, id: idProp,
+  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id,
 }: Pick<SelectProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'display' | 'startIcon' | 'className' | 'showDisplayEndIcon' | 'selectedItemRenderer'> & {
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
   variant?: FieldVariantInternal
   /** consumer 的 aria-label(唯讀 tab stop 的名稱;沒傳時接 Field 標籤) */
   ariaLabel?: string
-  /** consumer 的 id(沒傳時接 Field 的 id,與編輯態的觸發欄位同一個) */
+  /** 名字接到哪(Select 本體算好:沒有 aria-label 時接 Field 標籤) */
+  labelledBy?: string
+  /** 與編輯態的觸發欄位同一個 id(Select 本體算好) */
   id?: string
 }) {
   const resolvedMode = mode ?? 'readonly'
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
-  const fieldCtx = useFieldContext()
-  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })
+  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id })
   // 檢視 / 唯讀 / 停用沒有值時一律「-」(可編輯的表格格子空白),不收 placeholder —— 提示字是給填寫的人看的(field-controls.spec.md「null / undefined 值」)
   const emptyDisplay = useFieldEmptyDisplay()
   const variant = variantProp ?? 'default'
@@ -617,6 +618,8 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel }, resolvedMode !== 'view')
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const iconSize = getIconSize(size)
     // 2026-05-21 D3 audit:Controlled / Uncontrolled dual-mode via 既有 SSOT hook(M17 對齊,取代自刻 isControlled pattern)。
@@ -718,7 +721,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 
     // Early return AFTER all hooks(disabled / readonly / view mode 走 ReadonlyDisplay)
     if (resolvedMode !== 'edit') {
-      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} id={idProp} />
+      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} />
     }
 
     // 2026-05-21 D3 Phase B codex 抓:Custom clear 用 setValue 不直接 onChange,uncontrolled clear 才能真清 internal state。
@@ -812,7 +815,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         setSearch={setSearch}
         inputRef={inputRef}
         ariaLabel={ariaLabel}
-        labelId={fieldCtx?.labelId}
+        labelId={labelledBy}
         selectedItemRenderer={selectedItemRenderer}
         truncationRef={triggerTruncationRef}
       />
@@ -829,7 +832,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         // onKeyDownProp 在 handler 內先跑(見下)。型別轉換複查 2026-12-22。
         {...(rest as unknown as React.HTMLAttributes<HTMLDivElement>)}
         ref={ref}
-        id={idProp ?? fieldCtx?.id}
+        id={controlId}
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -837,7 +840,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         aria-label={ariaLabel}
         // a11y(2026-07-04):div-based role=combobox 的 <label for> 無效,接 FieldLabel labelId
         // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:189 guard canonical)。
-        aria-labelledby={ariaLabel ? undefined : fieldCtx?.labelId}
+        aria-labelledby={labelledBy}
         aria-invalid={error || undefined}
         // 值處理中(Field 家族 loading):跟 Input wrapper 同樣標 aria-busy(field-controls.spec.md「Loading state」)
         aria-busy={loading || undefined}

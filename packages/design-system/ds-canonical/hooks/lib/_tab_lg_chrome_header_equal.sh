@@ -290,7 +290,7 @@ CHROME_OUT=$(extract_values "$CHROME_CODE" 'chrome-header-height') || exit $?
 # (它會以「extraction 不完整」fail closed,或在字面值不等時擋)。
 TAB_DECL_COUNT=$(printf '%s\n' "$TAB_CODE" | grep -cE -e '--tab-height-lg[[:space:]]*:' || true)
 if [ "$TAB_DECL_COUNT" = '1' ] \
-  && printf '%s\n' "$TAB_CODE" | grep -qE -e '^[[:space:]]*--tab-height-lg[[:space:]]*:[[:space:]]*var\(--chrome-header-height\)[[:space:]]*;'; then
+  && grep -qE -e '^[[:space:]]*--tab-height-lg[[:space:]]*:[[:space:]]*var\(--chrome-header-height\)[[:space:]]*;' <<<"$TAB_CODE"; then
   exit 0
 fi
 TAB_OUT=$(extract_values "$TAB_CODE" 'tab-height-lg') || exit $?

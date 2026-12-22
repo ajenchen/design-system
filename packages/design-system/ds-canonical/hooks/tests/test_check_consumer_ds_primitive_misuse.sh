@@ -62,7 +62,7 @@ run_hook() {
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
   set -e
-  STDERR_TEXT=$(cat "$STDERR" 2>/dev/null)
+  STDERR_TEXT=$(cat "$STDERR" 2>/dev/null); STDOUT_TEXT=$(cat "$STDOUT" 2>/dev/null)
   rm -f "$STDOUT" "$STDERR"
 }
 
@@ -79,7 +79,7 @@ expect_block() {
 
 expect_silent() {
   local name="$1"
-  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ]; then
+  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT$STDOUT_TEXT" ]; then
     echo "  PASS  $name"; PASS=$((PASS+1))
   else
     echo "  FAIL  $name (expected silent exit=0, got exit=$EXIT, stderr=$([ -n "$STDERR_TEXT" ] && echo non-empty || echo empty))"
@@ -99,7 +99,7 @@ set +e
 printf '%s' "$payload_read" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
 set -e
-STDERR_TEXT=$(cat "$STDERR" 2>/dev/null); rm -f "$STDOUT" "$STDERR"
+STDERR_TEXT=$(cat "$STDERR" 2>/dev/null); STDOUT_TEXT=$(cat "$STDOUT" 2>/dev/null); rm -f "$STDOUT" "$STDERR"
 expect_silent "1. tool=Read → skip"
 
 # 2. Out-of-scope path(DS internal src)→ silent,即使含 anti-pattern
@@ -1022,12 +1022,20 @@ for picked in "<Select defaultValue=\"n/a\" options={[{ value: 'n/a', label: '�
   "<Select value={kind ?? 'n/a'} options={KINDS} />" \
   "<Select value={kind ?? 'n/a'} groups={[{ label: '其他', options: [{ value: 'n/a', label: '不適用' }] }]} />" \
   "<Combobox value={kinds ?? ['n/a']} options={KINDS} onChange={setKinds} />" \
+  "<Select value={kind ?? 'n/a'} options={[...KINDS, { value: 'other', label: '其他' }]} />" \
   "<SelectMenu value={kind ?? 'n/a'} options={KINDS}><Button>類別</Button></SelectMenu>" \
   "<ChipGroup defaultValue=\"n/a\"><Chip value=\"n/a\">不適用</Chip></ChipGroup>"; do
   run_hook "$PROD_TSX" "import { Button, Select, Combobox, SelectMenu, Chip, ChipGroup, type SelectOption } from '@qijenchen/design-system'
 $KIND_OPTIONS
 export const D = () => $picked"
   expect_silent "84d. C28 選項的識別值 n/a $picked → 不報"
+done
+# 選項不在這個檔(匯入、參數、函式)= 讀不到有沒有這個識別值 → 不判(2026-12-22,BL-842)
+for elsewhere in "<Select value={kind ?? 'n/a'} options={KINDS} />" "<Select value={kind ?? 'n/a'} options={kindOptions(locale)} />" "<Combobox value={kinds ?? ['n/a']} groups={props.groups} onChange={setKinds} />" "<Select value={kind ?? 'n/a'} options={[...KINDS, { value: 'other', label: '其他' }]} />" "<Select value={kind ?? 'n/a'} options={[...kindOptions(locale)]} />"; do
+  run_hook "$PROD_TSX" "import { Select, Combobox } from '@qijenchen/design-system'
+import { KINDS, kindOptions } from './kinds'
+export const D = (props) => $elsewhere"
+  expect_silent "84d0. C28 選項來自別的檔 $elsewhere → 不報"
 done
 for shown in "<Select value={owner ?? 'N/A'} options={PEOPLE} />" "<Select value={owner ?? 'N/A'} options={KINDS} />" "<Combobox value={owners ?? ['—']} options={[{ value: 'a', label: '—' }]} />"; do
   run_hook "$PROD_TSX" "import { Select, Combobox, type SelectOption } from '@qijenchen/design-system'
@@ -1227,6 +1235,190 @@ run_hook "$PROD_TSX" 'export const A = () => (
   <div className="fixed inset-0 z-[46]">x</div>
 )'
 expect_silent "91n. JSDoc 形式的理由 → 放行"
+
+# C34 改到 DS 元件裡面(2026-12-22,BL-844)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡守接線、快篩與訊息。
+# 出貨的是「只提醒」還是「擋」看 hook 裡的 R3_REACH_BLOCKS;兩種都在這裡量,改那個數字不用改測試。
+SHIPPED_HOOK="$HOOK"
+FLIPPED="$TMP_DIR/ds/ds-canonical/hooks"
+mkdir -p "$FLIPPED"
+ln -s "$(cd "$SCRIPT_DIR/../../../src" && pwd -P)" "$TMP_DIR/ds/src"
+for part in lib _log-fire.sh; do ln -s "$SCRIPT_DIR/../$part" "$FLIPPED/$part"; done
+reach_mode() { sed "s/^R3_REACH_BLOCKS=[01]/R3_REACH_BLOCKS=$1/" "$SHIPPED_HOOK" > "$FLIPPED/reach-$1.sh"; HOOK="$FLIPPED/reach-$1.sh"; }
+expect_notice() {
+  if [ "$EXIT" = 0 ] && [ -z "$STDERR_TEXT" ] && jq -e --arg want "$2" '.governanceContext | .hookEventName == "PostToolUse" and (.message | contains($want))' >/dev/null 2>&1 <<<"$STDOUT_TEXT"; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1 (expected exit=0 + context '$2', got exit=$EXIT, stdout=$STDOUT_TEXT, stderr=$STDERR_TEXT)"
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
+  fi
+}
+for reach in 0 1; do
+reach_mode "$reach"
+if [ "$reach" = 1 ]; then expect_reach() { expect_block "$1(擋)" "$2"; }; else expect_reach() { expect_notice "$1(只提醒)" "$2"; }; fi
+mkdir -p "$TMP_DIR/apps/web/src"
+printf '%s' 'export const Orders = () => <div className="orders" />' > "$TMP_DIR/apps/web/src/Orders.tsx"
+run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_reach "96a. .css 改 DataTable 的表頭格 → 指出選擇器與放行寫法" '@ds-inside-allow:'
+run_hook "$PROD_CSS" '.orders { border: 1px solid var(--border); }
+.orders:has([data-state="open"]) { background: var(--surface-raised); }
+[data-theme="dark"] .orders { color: var(--foreground); }'
+expect_silent "96b. 改自己的外框、選擇器只當條件 → 放行"
+run_hook "$PROD_CSS" '/* @ds-inside-allow: 表頭要分兩段看;DataTable 沒有表頭底色的參數 */
+.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_silent "96c. 上一行寫了理由 → 放行"
+run_hook "$PROD_TSX" "import { Avatar } from '@qijenchen/design-system'
+export const A = () => <Avatar alt=\"王小明\" className=\"[&>div]:!rounded-none\" />"
+expect_reach "96d. class 往 DS 元件裡面選 → 指出行號" '第 2 行 [&>div]:!rounded-none(Avatar 畫的,參數有 size、shape'
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = () => <div className=\"[&_svg]:rotate-90 [&>p]:mt-2\"><p>訂單</p><Button startIcon={ChevronRight} className=\"[&_svg]:rotate-90\">展開</Button></div>"
+expect_silent "96e. 自己的元素、傳進去的圖示 → 放行"
+done
+# 只提醒時:同一次寫入有別的違規 → 照擋,提醒不混進 stdout;整庫重播不出聲(重播把任何訊息都算違規)。
+reach_mode 0
+run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: #ff0000; }'
+expect_block "96f. 只提醒 + 寫死色值 → 照擋" '硬寫色值'
+GOVERNANCE_STATIC_REPLAY=1 run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_silent "96g. 只提醒 + 整庫重播 → 不出聲"
+if grep -qE '^R3_REACH_BLOCKS=[01] #' "$SHIPPED_HOOK"; then echo "  PASS  96h. 開關只有一處"; PASS=$((PASS+1)); else echo "  FAIL  96h. hook 裡找不到 R3_REACH_BLOCKS 開關"; FAIL=$((FAIL+1)); fi
+HOOK="$SHIPPED_HOOK"
+
+# 95. 寫入後的 Edit / MultiEdit 只帶片段(BL-836):整檔合規就不擋,整檔也違規照擋
+WHOLE_TSX="$TMP_DIR/apps/web/src/Whole.tsx"
+run_whole_edit() { # $1 = 磁碟上寫完的整檔 $2 = 片段 $3 = 事件 $4 = 工具
+  printf '%s\n' "$1" > "$WHOLE_TSX"
+  STDERR_TEXT=$(jq -n --arg fp "$WHOLE_TSX" --arg c "$2" --arg e "${3:-PostToolUse}" --arg t "${4:-Edit}" \
+    '{hook_event_name:$e,tool_name:$t,tool_input:{file_path:$fp,new_string:$c}}' | bash "$HOOK" 2>&1 >/dev/null) && EXIT=0 || EXIT=$?
+}
+WHOLE_RADIO='export const R = () => (
+  <SelectionItem
+    control={
+      <RadioGroupItem value="mail" />
+    }
+    label="寄信通知"
+  />
+)'
+run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />'
+expect_silent "95a. 片段只有 RadioGroupItem,整檔已包在 SelectionItem → silent"
+run_whole_edit "${WHOLE_RADIO//SelectionItem/Row}" '      <RadioGroupItem value="mail" />'
+expect_block "95b. 整檔也沒有 SelectionItem → BLOCK" '沒 wrap <SelectionItem'
+run_whole_edit "import { SelectionItem, RadioGroupItem } from '@qijenchen/design-system'
+${WHOLE_RADIO//<SelectionItem/<Row}" '      <RadioGroupItem value="mail" />'
+expect_block "95m. 整檔只匯入 SelectionItem、沒包 → BLOCK" '沒 wrap <SelectionItem'
+run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />' PreToolUse
+expect_block "95c. 寫入前磁碟還是舊檔,不拿來放行 → BLOCK" '沒 wrap <SelectionItem'
+run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="sms" />'
+expect_block "95d. 片段不在磁碟檔裡(還沒寫進去)→ 照片段判" '沒 wrap <SelectionItem'
+WHOLE_MENU='export const M = () => (
+  <SelectMenu
+    options={STATUS}
+    value={status}
+  >
+    <Button variant="secondary">狀態</Button>
+  </SelectMenu>
+)'
+run_whole_edit "$WHOLE_MENU" '  <SelectMenu
+    options={STATUS}'
+expect_silent "95e. 片段只有 SelectMenu 的開頭,整檔的觸發點是 Button → silent"
+run_whole_edit "${WHOLE_MENU//Button/Input}" '  <SelectMenu
+    options={STATUS}'
+expect_block "95f. 整檔的觸發點是欄位 → BLOCK" '直用但觸發點不是按鈕'
+run_whole_edit "$WHOLE_MENU
+$WHOLE_RADIO" '  <SelectMenu
+    options={STATUS}
+      <RadioGroupItem value="mail" />' PostToolUse MultiEdit
+expect_silent "95g. MultiEdit 兩段接起來,整檔都合規 → silent"
+run_whole_edit "// @ds-misuse-allow: 對外報價單的列印色票
+export const P = () => <p className=\"text-[#111]\">報價</p>" '<p className="text-[#111]">報價</p>'
+expect_silent "95h. 豁免寫在檔頭、不在片段裡 → silent"
+run_whole_edit "export const P = () => <p className=\"text-[#111]\">報價</p>" '<p className="text-[#111]">報價</p>'
+expect_block "95i. 整檔沒有豁免 → BLOCK" '硬寫色值/字級/shadow'
+run_whole_edit "/*
+ * 陰影不要用 shadow-md,改 elevation token
+ */
+export const P = () => <p className=\"text-body\">報價</p>" ' * 陰影不要用 shadow-md,改 elevation token'
+expect_silent "95j. 片段是區塊註解的中間一行 → silent"
+run_whole_edit "$WHOLE_RADIO
+export const P = () => <p className=\"text-[#111]\">報價</p>" '      <RadioGroupItem value="mail" />'
+expect_silent "95k. 檔案別處的既有問題不算到這次編輯頭上 → silent"
+run_whole_edit "$WHOLE_RADIO
+export const P = () => <p className=\"text-[#111]\">報價</p>" '      <RadioGroupItem value="mail" />
+export const P = () => <p className="text-[#111]">報價</p>'
+if [ "$EXIT" = 2 ] && grep -qF '硬寫色值/字級/shadow' <<<"$STDERR_TEXT" && ! grep -qF '沒 wrap' <<<"$STDERR_TEXT"; then
+  echo "  PASS  95l. 兩條裡只有一條成立 → 只列成立的那條"; PASS=$((PASS+1))
+else
+  echo "  FAIL  95l. 兩條裡只有一條成立(exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 95l"
+fi
+
+# 92. 註解不是程式(BL-836)
+for note in '// 不要用 shadow-md,改 elevation token' '{/* 舊寫法:text-[14px] */}' '/* <select> 改成 Select;<hr> 改成 Separator */' '// <a className="underline"> 已拿掉'; do
+  run_hook "$PROD_TSX" "$note
+export const A = () => <p className=\"text-body\">訂單</p>"
+  expect_silent "92a. 註解提到違規寫法 → silent:$note"
+done
+run_hook "$PROD_TSX" '// 不要用 shadow-md,改 elevation token
+export const A = () => <div className="shadow-md">訂單</div>'
+expect_block "92b. 註解之外真的用了 → BLOCK" '硬寫色值/字級/shadow'
+run_hook "$PROD_TSX" '// 之後要包 SelectionItem
+export const R = () => <RadioGroupItem value="a" />'
+expect_block "92c. 只在註解裡提到 SelectionItem 不算包了 → BLOCK" '沒 wrap <SelectionItem'
+run_hook "$PROD_TSX" "export const A = () => <a href=\"https://example.com/a\" className=\"shadow-md\">說明</a>"
+expect_block "92d. 網址裡的 // 不是註解,後面照判 → BLOCK" '硬寫色值/字級/shadow'
+
+# 93. C7 觸發點寫成三元運算式(BL-836)
+for trigger in '{compact ? <Button iconOnly startIcon={Filter} aria-label="篩選" /> : <Button>篩選</Button>}' \
+  '{compact ? (<IconButton aria-label="篩選:全部" />) : isAdmin ? <Button>管理</Button> : <Button onClick={() => open()}>篩選</Button>}' \
+  '<DS.Button>篩選</DS.Button>{/* 觸發點 */}'; do
+  run_hook "$PROD_TSX" "export const M = () => <SelectMenu options={STATUS}>$trigger</SelectMenu>"
+  expect_silent "93a. 每一支都是按鈕 → silent:${trigger:0:40}"
+done
+for trigger in '{compact ? <Button>篩選</Button> : <Input value={x} />}' '{compact ? <Input value={x} /> : <Button>篩選</Button>}' \
+  '{compact ? <Button>篩選</Button> : null}' '{trigger}' '<Input value={a ? 1 : 2} />' '<Button>篩選</Button><Input value={x} />'; do
+  run_hook "$PROD_TSX" "export const M = () => <SelectMenu options={STATUS}>$trigger</SelectMenu>"
+  expect_block "93b. 有一支不是按鈕 → BLOCK:${trigger:0:40}" '直用但觸發點不是按鈕'
+done
+
+# 94. 同一個值換一種寫法(BL-836)
+for cls in 'className={cn("underline text-primary")}' 'className={cn("text-primary", active && "underline")}' 'className={`${base} underline`}' 'className={`text-primary ${on ? "underline" : ""}`}' "className={'underline'}"; do
+  run_hook "$PROD_TSX" "export const A = () => <a onClick={() => go()} $cls>檢視全部</a>"
+  expect_block "94a. 手刻底線 $cls → BLOCK" '手刻 underline 連結字'
+done
+for cls in 'className={cn("no-underline text-primary")}' 'className={cn("hover:underline")}' 'className={cn(mark === "underline" && "text-primary")}' 'className="text-primary" data-mark={cn("underline")}'; do
+  run_hook "$PROD_TSX" "export const A = () => <a $cls>檢視全部</a>"
+  expect_silent "94b. 不是底線 class $cls → silent"
+done
+for cls in 'className={cn("w-40")}' 'className={`md:w-[180px] ${x}`}' 'className={wide ? "w-80" : "w-40"}' 'className={cn("!w-40", x)}'; do
+  run_hook "$PROD_TSX" "export const A = () => <Select options={ROLES} $cls />"
+  expect_block "94c. 欄位硬寬 $cls → BLOCK" 'Field 家族控件 className 硬寬'
+done
+for cls in 'className={cn("min-w-0 max-w-[240px]")}' 'className={cn("flex-1", x)}' 'className={cn(size === "w-40" && "shrink-0")}'; do
+  run_hook "$PROD_TSX" "export const A = () => <DatePicker value={d} $cls />"
+  expect_silent "94d. 不是硬寬 $cls → silent"
+done
+run_hook "$PROD_TSX" 'export const A = () => <h3>{`${title} (${items.length})`}</h3>'
+expect_block "94e. 標題與計數寫成樣板字串 → BLOCK" '計數括號串接'
+run_hook "$PROD_TSX" 'export const A = () => <section aria-label={`${title} (${items.length})`} onClick={() => go()}><h3>{title}</h3><p>{`${name} (${unit})`}</p></section>'
+expect_silent "94f. 讀屏名稱、括號裡不是計數 → silent"
+run_hook "$PROD_TSX" 'export const F = () => <Chip value={f}>{`${labels[f]} (${count(f)})`}</Chip>'
+expect_block "94m. 標題用索引、計數用呼叫 → BLOCK" '計數括號串接'
+run_hook "$PROD_TSX" '// @count-in-label-ok: 匯出成純文字
+export const A = () => <h3>{`${title} (${items.length})`}</h3>'
+expect_silent "94g. 有理由的豁免 → silent"
+run_hook "$PROD_TSX" 'export const A = () => <Dialog open={open}><DialogBody className={cn("flex gap-4")}><div className="border-l"><ScrollArea>x</ScrollArea></div></DialogBody></Dialog>'
+expect_block "94h. 兩欄對話框的 flex 寫在 cn(…) → BLOCK" '兩欄 dialog'
+for style in "border: '1px solid #ccc'" "borderBottom: \`2px dashed rgb(1, 2, 3)\`" "outline: on ? '2px solid #1677ff' : 'none'"; do
+  run_hook "$PROD_TSX" "export const A = () => (
+  <div style={{ display: 'flex', $style }}>x</div>
+)"
+  expect_block "94i. style 框線簡寫裡寫死色值 $style → BLOCK,指出行號" 'style={{ … }} 寫死色值(第 2 行)'
+done
+for style in "boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)'" "boxShadow: up ? '0 4px 12px #0002' : 'none'"; do
+  run_hook "$PROD_TSX" "export const A = () => (
+  <div style={{ display: 'flex', $style }}>x</div>
+)"
+  expect_block "94j. style 寫死陰影 $style → BLOCK,指出行號" 'style={{ … }} 寫死陰影(第 2 行)'
+done
+run_hook "$PROD_TSX" "export const A = ({ tag }: P) => <div style={{ border: '1px solid var(--border)', borderTop: 0, outline: 'none', boxShadow: 'var(--elevation-100)' }}><i style={{ border: \`1px solid \${tag.color}\`, boxShadow: 'none', borderBottom: '1px solid var(--line, #ccc)' }}>#ccc</i></div>"
+expect_silent "94k. token、資料帶進來的顏色、none → silent"
 
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

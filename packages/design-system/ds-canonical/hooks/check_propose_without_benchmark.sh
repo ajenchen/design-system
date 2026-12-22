@@ -233,10 +233,11 @@ prompt_from_schedule() {
   [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] || return 1
   local candidates hits
   candidates=$(LC_ALL=C grep -F '"name":"CronCreate"' "$TRANSCRIPT_PATH" 2>/dev/null) || return 1
-  hits=$(jq -r --arg p "$PROMPT" '
-    select(.type == "assistant") | .message.content[]?
+  # prompt 當第一筆從標準輸入進(放參數會超過單一字串上限 128 KiB,就認不出這是排程送的)
+  hits=$({ printf '%s' "$PROMPT" | jq -Rs .; printf '%s\n' "$candidates"; } | jq -nr 'input as $p | inputs
+    | select(.type == "assistant") | .message.content[]?
     | select(.type == "tool_use" and .name == "CronCreate") | (.input.prompt // empty)
-    | select(type == "string" and (gsub("^\\s+|\\s+$"; "")) == ($p | gsub("^\\s+|\\s+$"; ""))) | "hit"' <<<"$candidates" 2>/dev/null)
+    | select(type == "string" and (gsub("^\\s+|\\s+$"; "")) == ($p | gsub("^\\s+|\\s+$"; ""))) | "hit"' 2>/dev/null)
   [ -n "$hits" ]
 }
 if [ -n "$QUESTION_CONTEXT$QUOTA_CONTEXT$M26_CONTEXT" ] && prompt_from_schedule; then
