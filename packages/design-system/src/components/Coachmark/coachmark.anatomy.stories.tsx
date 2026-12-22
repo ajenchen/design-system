@@ -6,7 +6,8 @@ import { MediaGradient } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/設計規格',
@@ -53,18 +54,15 @@ const OverviewCoachmark = () => {
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>導覽卡片</H3>
-        <Desc>標題列和圖片可省略。內容超過可用高度時，只有圖片和內文捲動，標題列與頁腳保持可見。</Desc>
+    <ExampleStack>
+      <ExampleSection title="導覽卡片" description="標題列和圖片可省略。內容超過可用高度時，只有圖片和內文捲動，標題列與頁腳保持可見。">
         {/* 卡片預設打開、往下長(最高約 330px):留高,不蓋住下面的表 */}
         <div className="min-h-[22rem]">
           <OverviewCoachmark />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>各區顯示條件</H3>
+      <ExampleSection title="各區顯示條件">
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>條件渲染</Th><Th>Padding</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -73,10 +71,9 @@ export const Overview: Story = {
               <tr><Td>Footer</Td><Td mono>step || onSkip || onNext || onPrev</Td><Td mono>PopoverFooter(px-loose py-tight)</Td><Td>justify-between(不是 justify-end);上方不畫分隔線(PopoverFooter 預設有,這裡用 !border-t-0 拿掉)</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -101,8 +98,8 @@ export const Overview: Story = {
               <tr><Td mono>className</Td><Td mono>string</Td><Td mono>'w-80 p-0 overflow-hidden'</Td><Td>預設寬 320px(比 Popover 的 w-72 寬,因放 media + 多行文字)</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -122,8 +119,7 @@ export const Inspector: Story = {
 
     return (
       <div className="grid grid-cols-2 gap-8">
-        <div>
-          <H3>預覽</H3>
+        <ExampleSection title="預覽">
           <div className="flex flex-col gap-4 items-start">
             {/* 五個開關是同一組選項 → <CheckboxGroup orientation="horizontal">,水平間距由它自帶(checkbox.spec.md「Orientation」),不手刻 flex-wrap gap */}
             <CheckboxGroup orientation="horizontal" aria-label="檢閱器開關" className="p-3 bg-muted rounded-md text-caption">
@@ -150,10 +146,9 @@ export const Inspector: Story = {
               <Button variant="tertiary" size="sm" startIcon={Sparkles}>AI 續寫</Button>
             </Coachmark>
           </div>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>檢閱設定</H3>
+        <ExampleSection title="檢閱設定">
           <DocTable>
               <thead><tr><Th>類別</Th><Th>Token / 值</Th></tr></thead>
               <tbody>
@@ -179,7 +174,7 @@ export const Inspector: Story = {
                 <tr><Td>Layout-space</Td><Td mono>繼承 Popover(鎖 layout-space md;ui-size 跟觸發點那一區)</Td></tr>
               </tbody>
             </DocTable>
-        </div>
+        </ExampleSection>
       </div>
     )
   },
@@ -190,12 +185,8 @@ export const Inspector: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>區塊色彩對照</H3>
-        <Desc>
-          背景、邊框與陰影沿用 Popover。圖片區另有底色，步驟計數採次要文字色。
-        </Desc>
+    <ExampleStack>
+      <ExampleSection title="區塊色彩對照" description="背景、邊框與陰影沿用 Popover。圖片區另有底色，步驟計數採次要文字色。">
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>Token</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -207,8 +198,8 @@ export const ColorMatrix: Story = {
               <tr><Td>Step 計數</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>footer 左側數字(tabular-nums)</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -217,10 +208,11 @@ export const ColorMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>卡片寬度與圖片高度</H3>
-        <Desc>預設寬度為 <code>w-80</code>（320px）。圖片高度等於可用寬度除以 <code>mediaRatio</code>，超出範圍的部分會裁掉。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="卡片寬度與圖片高度"
+        description={<>預設寬度為 <code>w-80</code>（320px）。圖片高度等於可用寬度除以 <code>mediaRatio</code>，超出範圍的部分會裁掉。</>}
+      >
         <DocTable>
             <thead><tr><Th>用途</Th><Th>mediaRatio</Th><Th>圖片寬 320px 時的高度</Th></tr></thead>
             <tbody>
@@ -229,8 +221,8 @@ export const SizeMatrix: Story = {
               <tr><Td>方形插圖</Td><Td mono>1</Td><Td>320px</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -248,12 +240,11 @@ export const StateBehavior: Story = {
     const isLast = tourStep === tourTotal - 1
 
     return (
-      <div className="flex flex-col gap-10">
-        <div>
-          <H3>單步介紹</H3>
-          <Desc>
-            設定 <code>isLastStep</code> 並省略 <code>onPrev</code>，只顯示「知道了」。
-          </Desc>
+      <ExampleStack>
+        <ExampleSection
+          title="單步介紹"
+          description={<>設定 <code>isLastStep</code> 並省略 <code>onPrev</code>，只顯示「知道了」。</>}
+        >
           <div className="flex items-start">
             <Coachmark
               open={singleOpen}
@@ -269,13 +260,12 @@ export const StateBehavior: Story = {
               <Button variant="tertiary" size="sm" startIcon={Bot}>AI 助理</Button>
             </Coachmark>
           </div>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>多步導覽</H3>
-          <Desc>
-            外層更新 <code>step.current</code>。提供 <code>onPrev</code> 時，「上一步」取代「略過」。
-          </Desc>
+        <ExampleSection
+          title="多步導覽"
+          description={<>外層更新 <code>step.current</code>。提供 <code>onPrev</code> 時，「上一步」取代「略過」。</>}
+        >
           <div className="flex items-start">
             <Coachmark
               open={tourOpen}
@@ -294,13 +284,9 @@ export const StateBehavior: Story = {
               <Button variant="tertiary" size="sm" startIcon={Users}>步驟 {tourStep + 1}</Button>
             </Coachmark>
           </div>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>頁腳按鈕</H3>
-          <Desc>
-            計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。
-          </Desc>
+        <ExampleSection title="頁腳按鈕" description="計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。">
           <DocTable>
               <thead><tr><Th>情境</Th><Th>Footer 渲染</Th></tr></thead>
               <tbody>
@@ -311,9 +297,9 @@ export const StateBehavior: Story = {
                 <tr><Td>isLastStep + onNext + onPrev</Td><Td>「上一步」與「完成」</Td></tr>
               </tbody>
             </DocTable>
-        </div>
+        </ExampleSection>
 
-      </div>
+      </ExampleStack>
     )
   },
 }
@@ -323,14 +309,13 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計">
       {/* 原本一整段 whitespace-pre-line 字串(反引號原樣顯示、開頭「詳 coachmark.spec.md」是內部代號)→ 改成真的清單 */}
-      <ul className="list-disc pl-5">
+      <TutorialList>
         <li>靠近按鈕的卡片開啟時，焦點先移到卡片本身。按 Tab 依序移到關閉按鈕、可捲動的內容和頁腳操作。按 Esc 關閉並返回觸發點，不會呼叫 <code>onSkip</code>。</li>
         <li>右下角卡片不會自動移動焦點。按 Alt+T（Mac 用 Option+T）進入卡片，再按 Esc 關閉。點擊頁面其他位置時卡片仍保留。</li>
         <li>卡片使用 <code>role="dialog"</code>，觸發點提供 <code>aria-expanded</code> 和 <code>aria-controls</code>。步驟計數會讀出目前進度與總步數。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

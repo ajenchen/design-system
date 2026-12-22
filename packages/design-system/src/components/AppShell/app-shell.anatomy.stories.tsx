@@ -31,8 +31,10 @@ import {
 } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
+import { DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/設計規格',
@@ -95,12 +97,10 @@ export const LayoutModeDiagram: Story = {
     // 同教學頁 TutorialSection「段落標題 → 第一則」;2026-11-17 A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推 —— 原本 loose,
     // 第一個區段的小標離段落標題 16 / 24、離自己的圖 12 / 16,看不出屬於下面);每個 h3 底下只有一塊(一張對照圖 + 它的說明)= tight(2026-11-11);
     // 兩個有標題的區段上下疊 = loose × 2(ExampleStack,Q2 ①);對照圖 ↔ 它下面那句說明 = tight(說明替緊鄰的圖命名,規則 3「labeling」)。
-    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-body">
-        <ExampleStack>
-        <h2 className="text-h4">頁首與導覽的位置</h2>
-        <section className="flex flex-col gap-[var(--layout-space-tight)]">
-          <h3 className="text-h5">主側欄（primary-sidebar）</h3>
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+        <TutorialSection title="頁首與導覽的位置">
+        <ExampleSection title="主側欄（primary-sidebar）">
+          <ExampleGroup>
             {/* 示意方塊的底 = bg-muted(2026-12-04 由 bg-surface-strong 改 —— 那顆是 PeoplePicker 頭像移除鈕專用的填色;
                 user 2026-12-04 原話「可以」,核准的是協調者提的「說明圖改用一般中性灰、不借移除鈕的色」,提案文字不是 user 原話):
                 color.spec.md「Static Subtle Background」核心問句「這個元素是『還沒準備好 / 不可操作 / placeholder』嗎?」—— 示意圖的區塊
@@ -116,12 +116,11 @@ export const LayoutModeDiagram: Story = {
               <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted border-l border-divider">詳情</div>
               <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted border-l border-divider">任務助理</div>
             </div>
-            <p className="text-fg-secondary">頁面工具列只在主內容上方，側欄從畫面頂部開始。</p>
-          </div>
-        </section>
-        <section className="flex flex-col gap-[var(--layout-space-tight)]">
-          <h3 className="text-h5">主標頭（primary-header）</h3>
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
+            <ExampleCaption>頁面工具列只在主內容上方，側欄從畫面頂部開始。</ExampleCaption>
+          </ExampleGroup>
+        </ExampleSection>
+        <ExampleSection title="主標頭（primary-header）">
+          <ExampleGroup>
             {/* 底色與分隔線的畫法同上一張圖 */}
             <div className="flex flex-col border border-divider rounded overflow-hidden text-caption">
               <div className="bg-muted px-2 py-1 text-center">全站標頭</div>
@@ -135,10 +134,10 @@ export const LayoutModeDiagram: Story = {
                 <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted">任務助理</div>
               </div>
             </div>
-            <p className="text-fg-secondary">全站標頭橫跨整個畫面，頁面工具列仍在主內容上方。</p>
-          </div>
-        </section>
-        </ExampleStack>
+            <ExampleCaption>全站標頭橫跨整個畫面，頁面工具列仍在主內容上方。</ExampleCaption>
+          </ExampleGroup>
+        </ExampleSection>
+        </TutorialSection>
     </div>
   ),
 }
@@ -380,17 +379,17 @@ export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
     <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
-      {/* 標題 → 一段清單 = tight(純文字 / 清單的內容之間是 tight,A4;原本寫死 mb-3 = 12、不跟密度) */}
-      <h2 className="text-h4 mb-[var(--layout-space-tight)]">鍵盤操作與讀屏順序</h2>
-      <ul className="text-body space-y-2 list-disc pl-5">
-        <li>按 <kbd>Tab</kbd> 先到「跳到主要內容」。啟用後，焦點移到 <code>#app-shell-main</code>。目前的面板被版面收起時，焦點也回到這裡。</li>
-        <li>按 <kbd>⌘B</kbd> 或 <kbd>Ctrl+B</kbd> 切換側欄，按 <kbd>⌘.</kbd> 或 <kbd>Ctrl+.</kbd> 切換詳情。</li>
-        <li>按 <kbd>Esc</kbd> 收起側欄浮層。在助理浮層內會先關最內層選單，再關助理。並排的助理不受影響。</li>
-        <li>調整寬度時，左右鍵每次移動 16px，<kbd>Home</kbd> 和 <kbd>End</kbd> 分別到最窄和最寬。把手使用 <code>role="separator"</code>，以區域命名，<code>aria-valuemax</code> 反映當下上限。</li>
-        <li>側欄開關和把手用 <code>aria-controls</code> 指向操作區域。只剩細列或收起時，開關的 <code>aria-expanded</code> 為 false。</li>
-        <li>全頁只有頂部標頭是 <code>banner</code>。側欄標頭、全站標頭下的頁首使用 <code>role="none"</code>。</li>
-        <li>用 <code>&lt;nav aria-label="主要導覽"&gt;</code> 包住側欄導覽群組。詳情面板用必填的 <code>title</code> 為 <code>aside</code> 命名。</li>
-      </ul>
+      <ExampleSection title="鍵盤操作與讀屏順序" paragraph>
+        <TutorialList>
+          <li>按 <kbd>Tab</kbd> 先到「跳到主要內容」。啟用後，焦點移到 <code>#app-shell-main</code>。目前的面板被版面收起時，焦點也回到這裡。</li>
+          <li>按 <kbd>⌘B</kbd> 或 <kbd>Ctrl+B</kbd> 切換側欄，按 <kbd>⌘.</kbd> 或 <kbd>Ctrl+.</kbd> 切換詳情。</li>
+          <li>按 <kbd>Esc</kbd> 收起側欄浮層。在助理浮層內會先關最內層選單，再關助理。並排的助理不受影響。</li>
+          <li>調整寬度時，左右鍵每次移動 16px，<kbd>Home</kbd> 和 <kbd>End</kbd> 分別到最窄和最寬。把手使用 <code>role="separator"</code>，以區域命名，<code>aria-valuemax</code> 反映當下上限。</li>
+          <li>側欄開關和把手用 <code>aria-controls</code> 指向操作區域。只剩細列或收起時，開關的 <code>aria-expanded</code> 為 false。</li>
+          <li>全頁只有頂部標頭是 <code>banner</code>。側欄標頭、全站標頭下的頁首使用 <code>role="none"</code>。</li>
+          <li>用 <code>&lt;nav aria-label="主要導覽"&gt;</code> 包住側欄導覽群組。詳情面板用必填的 <code>title</code> 為 <code>aside</code> 命名。</li>
+        </TutorialList>
+      </ExampleSection>
     </div>
   ),
 }
@@ -401,27 +400,25 @@ export const Accessibility: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-body">
+    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
         <ExampleStack>
-        <section className="flex flex-col gap-[var(--layout-space-tight)]">
-          <h2 className="text-h4">各區寬度（最小、初始、最大，單位 px）</h2>
-          <ul className="space-y-2 list-disc pl-5">
+        <ExampleSection title="各區寬度（最小、初始、最大，單位 px）" paragraph>
+          <TutorialList>
             <li>主內容只指定最小寬 <code>mainMinWidth</code>，其餘空間自動填滿。</li>
             <li>側欄最小與初始寬預設為 240，初始值取自 <code>--sidebar-width</code>。最大寬由產品指定。</li>
             <li>詳情面板的 <code>widthRange</code> 預設為 240、320、640。</li>
             <li>任務助理預設為 360、400、640，依序對應 <code>AGENT_PANEL_WIDTH_MIN</code>、<code>AGENT_PANEL_WIDTH_DEFAULT</code>、<code>AGENT_PANEL_WIDTH_MAX</code>。</li>
             <li>細列寬度由 <code>--sidebar-width-icon</code> 決定，標準密度 48、寬鬆密度 64。側欄使用 <code>size="lg"</code> 時各加 4。細列無法拖寬。</li>
-          </ul>
-        </section>
-        <section className="flex flex-col gap-[var(--layout-space-tight)]">
-          <h2 className="text-h4">拖曳時最多能拉多寬？</h2>
-          <p>假設主內容至少 600，側欄 200 至 240、詳情 250 至 500、助理 350 至 700。剩餘寬度由還能拉寬的面板均分，上限保留小數。</p>
-          <ul className="space-y-2 list-disc pl-5">
+          </TutorialList>
+        </ExampleSection>
+        <ExampleSection title="拖曳時最多能拉多寬？" paragraph>
+          <DocText>假設主內容至少 600，側欄 200 至 240、詳情 250 至 500、助理 350 至 700。剩餘寬度由還能拉寬的面板均分，上限保留小數。</DocText>
+          <TutorialList>
             <li>視窗寬 1,600 時，剩下的 200 先分 40 給側欄到上限，其餘各分 80 給詳情與助理。三區最多可拉到 240、330、430。</li>
             <li>視窗寬 2,200 時，三區都能拉到上限，主內容還有 760。</li>
             <li>浮層要在另一側留出至少 48。視窗寬 320 時，即使最小寬是 300，也只會暫時顯示 272，保留先前記住的寬度。</li>
-          </ul>
-        </section>
+          </TutorialList>
+        </ExampleSection>
         </ExampleStack>
     </div>
   ),

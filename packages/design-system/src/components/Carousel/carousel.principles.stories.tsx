@@ -12,7 +12,7 @@ import {
 import { CITY_PHOTOS, LAPTOP_PHOTOS, demoPhoto } from './_carousel-demo'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Carousel/設計原則',
@@ -74,7 +74,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>先想像使用者會說「再看下一張」，還是「我要找成員名單」。前者適合輪播，例如<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">同一商品的不同角度</StoryLink>。</p>
+        <DocText>先想像使用者會說「再看下一張」，還是「我要找成員名單」。前者適合輪播，例如<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">同一商品的不同角度</StoryLink>。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
@@ -83,7 +83,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</p>
+        <DocText>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</DocText>
         <TutorialRule title="分類篩選列用水平捲動" note="使用者需要掃視並勾選多個分類，可讓標籤列在任意位置停下。">
           <div className="w-[480px] max-w-full">
             <CategoryChipScroll />

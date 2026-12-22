@@ -13,9 +13,10 @@ import { AgentFab, AgentPanelDock } from './agent-panel-fab'
 import { AgentThinking } from './agent-panel'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { Desc, DocTable, H3, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { useAgentDemo, toolbarActions, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof AgentPanel> = {
   title: 'Design System/Components/AgentPanel/設計規格',
@@ -95,9 +96,7 @@ const InspectorView = () => {
     {/* Toast 區放在版面外(它是 fixed 的播報區,不佔版面;放進 flex gap 容器會多吃一格 gap) */}
     <Toaster />
     <div className="grid gap-6 p-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0">
-        <H3>即時預覽</H3>
-        <Desc>標題列高度固定，輸入盒隨內容增高。中間的對話填滿剩餘空間，訊息過多時可在這一區捲動。</Desc>
+      <ExampleSection title="即時預覽" description="標題列高度固定，輸入盒隨內容增高。中間的對話填滿剩餘空間，訊息過多時可在這一區捲動。" className="min-w-0">
         <div className="border border-divider rounded-md overflow-hidden" style={{ height: 420 }}>
           <div className="relative flex h-full justify-end bg-canvas">
             {/* × 關面板 → 右下角入口鈕接手,點一下開回來(同展示頁);面板上的按鈕都接上真的行為(共用對話模型) */}
@@ -113,8 +112,8 @@ const InspectorView = () => {
           </div>
         </div>
         {/* 寬度滑桿 = DS Slider(原本是原生 <input type="range">;範例依據 native-control) */}
-        <div className="mt-3 flex items-center gap-3 text-footnote text-fg-muted">
-          <span className="font-mono">width</span>
+        <div className="flex items-center gap-3">
+          <SpecLabel className="font-mono">width</SpecLabel>
           <Slider
             min={320}
             max={700}
@@ -123,16 +122,17 @@ const InspectorView = () => {
             className="flex-1"
             aria-label="面板寬度"
           />
-          <span className="font-mono">
+          <SpecLabel className="font-mono">
             設定 {width} px → 傳入 {clamped} px
             {width !== clamped ? '（已達預設界限）' : ''}
-          </span>
+          </SpecLabel>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>寬度設定</H3>
-        <Desc>滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。並排放不下就改用浮層，左側至少留 48 px。</Desc>
+      <ExampleSection
+        title="寬度設定"
+        description="滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。並排放不下就改用浮層，左側至少留 48 px。"
+      >
         <DocTable>
           <thead><tr><Th>屬性</Th><Th>用途</Th></tr></thead>
           <tbody>
@@ -144,7 +144,7 @@ const InspectorView = () => {
             <tr><Td mono>resizable</Td><Td>預設可調寬，設為 false 可隱藏把手</Td></tr>
           </tbody>
         </DocTable>
-      </div>
+      </ExampleSection>
     </div>
     </>
   )
@@ -157,19 +157,17 @@ export const SizeMatrix: Story = {
     // 兩段有標題的對照上下疊:段之間 loose × 2(ExampleStack,Q2 ①);原本寫死 space-y-6(24,不跟密度)
     <div className="p-12">
       <ExampleStack>
-        <section>
-          <H3>標誌</H3>
-          <div className="mt-2 flex items-end gap-8">
+        <ExampleSection title="標誌">
+          <div className="flex items-end gap-8">
             {[16, 24, 32, 48].map((size) => (
-              <div key={size} className="flex flex-col items-center gap-2">
+              <ExampleGroup key={size} align="center">
                 <AgentLogo state="still" size={size} label={`標誌 ${size}px`} />
-                <span className="text-caption text-fg-muted">{size}</span>
-              </div>
+                <SpecLabel>{size}</SpecLabel>
+              </ExampleGroup>
             ))}
           </div>
-        </section>
-        <section>
-          <H3>尺寸來源</H3>
+        </ExampleSection>
+        <ExampleSection title="尺寸來源">
           <DocTable>
             <thead>
               <tr><Th>用途</Th><Th>尺寸（px）</Th><Th>來源或計算方式</Th></tr>
@@ -186,7 +184,7 @@ export const SizeMatrix: Story = {
               <tr><Td>最後一則 → 輸入盒</Td><Td mono>48</Td><Td mono>--layout-space-bottom</Td></tr>
             </tbody>
           </DocTable>
-        </section>
+        </ExampleSection>
       </ExampleStack>
     </div>
   ),
@@ -199,9 +197,7 @@ export const ColorMatrix: Story = {
     // 兩段有標題的對照上下疊:段之間 loose × 2(ExampleStack,Q2 ①);原本寫死 space-y-6(24,不跟密度)
     <div className="p-12">
       <ExampleStack>
-        <section>
-          <H3>入口鈕外框與光圈</H3>
-          <Desc>外框和光圈共用這兩種顏色，切換深淺主題時維持不變。</Desc>
+        <ExampleSection title="入口鈕外框與光圈" description="外框和光圈共用這兩種顏色，切換深淺主題時維持不變。">
           <DocTable>
             <thead><tr><Th /><Th>值</Th><Th>色階</Th></tr></thead>
             <tbody>
@@ -209,9 +205,8 @@ export const ColorMatrix: Story = {
               <tr><Td><Swatch value={AGENT_BRAND.purple} /> 紫</Td><Td mono>{AGENT_BRAND.purple}</Td><Td><TokenCell token="--color-purple-4" /></Td></tr>
             </tbody>
           </DocTable>
-        </section>
-        <section>
-          <H3>面與訊息</H3>
+        </ExampleSection>
+        <ExampleSection title="面與訊息">
           <DocTable>
             <thead><tr><Th>用途</Th><Th>Token</Th></tr></thead>
             <tbody>
@@ -223,7 +218,7 @@ export const ColorMatrix: Story = {
               <tr><Td>停靠帶底 / 邊框</Td><Td><TokenCell token="--drop-target" display="--drop-target / --drop-target-border" /></Td></tr>
             </tbody>
           </DocTable>
-        </section>
+        </ExampleSection>
       </ExampleStack>
     </div>
   ),
@@ -254,25 +249,25 @@ function StateBehaviorView() {
   return (
     <>
     <Toaster />
-    <div className="flex flex-col gap-8 p-8 text-body">
+    <div className="flex flex-col gap-[calc(var(--layout-space-loose)*2)] p-8 text-body">
       <div className="flex gap-12">
-        <div className="w-72">
-          <div className="mb-2 text-caption text-fg-muted">處理中，自動展開</div>
+        <ExampleGroup className="w-72">
+          <SpecLabel as="div">處理中，自動展開</SpecLabel>
           <AgentThinking thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} currentStep={<span>正在標記衝突項目…</span>} />
-        </div>
-        <div className="w-72">
-          <div className="mb-2 text-caption text-fg-muted">完成後，自動收合</div>
+        </ExampleGroup>
+        <ExampleGroup className="w-72">
+          <SpecLabel as="div">完成後，自動收合</SpecLabel>
           <AgentThinking steps={[<span key="1">已讀取 48 筆待辦</span>, <span key="2">比對排程規則 12 條</span>]} />
-        </div>
+        </ExampleGroup>
       </div>
       {/* 常駐 vs 懸停必須放進 `AgentConversation` 裡示範,不能用 `pinned` 覆寫單獨一則:
           spec.md「常駐判定 = 本元件」明文寫著 **consumer 不設 `pinned`**(由容器判定哪一則是
           最後的代理訊息,各 agent 才會一致)。規格層 story 是讀者照抄的樣板,示範被規格禁止的
           寫法等於教錯用法 —— 改成讓真實機制自己產生差異,順便把「憑什麼是這一則」也講清楚。 */}
-      <div className="w-[34rem]">
-        <div className="mb-2 text-caption text-fg-muted">
+      <ExampleGroup className="w-[34rem]">
+        <SpecLabel as="div">
           最後一則回覆保留工具列。將滑鼠移到較早的回覆或按 Tab 聚焦，就能顯示另一組工具。
-        </div>
+        </SpecLabel>
         <div className="h-64 border border-divider rounded-md">
           <AgentConversation>
             <AgentMessage role="agent" toolbar={<AgentToolbar {...toolbarActions(EARLIER_REPLY)} />}>
@@ -284,16 +279,16 @@ function StateBehaviorView() {
             </AgentMessage>
           </AgentConversation>
         </div>
-      </div>
+      </ExampleGroup>
       <div className="flex gap-12">
-        <div className="w-80">
-          <div className="mb-2 text-caption text-fg-muted">有內容時可送出</div>
+        <ExampleGroup className="w-80">
+          <SpecLabel as="div">有內容時可送出</SpecLabel>
           <AgentPromptInput {...sendDemo.prompt} />
-        </div>
-        <div className="w-80">
-          <div className="mb-2 text-caption text-fg-muted">回覆中可停止</div>
+        </ExampleGroup>
+        <ExampleGroup className="w-80">
+          <SpecLabel as="div">回覆中可停止</SpecLabel>
           <AgentPromptInput {...busyDemo.prompt} busy={busy} onStop={() => setBusy(false)} />
-        </div>
+        </ExampleGroup>
       </div>
     </div>
     </>
@@ -304,20 +299,20 @@ function StateBehaviorView() {
 export const FabPlacements: Story = {
   name: '入口鈕:位置與狀態',
   render: () => (
-    <div className="flex flex-col gap-8 p-8 text-body">
+    <div className="flex flex-col gap-[calc(var(--layout-space-loose)*2)] p-8 text-body">
       <div className="flex gap-8">
-      <div className="flex flex-col gap-2">
-        <div className="text-caption text-fg-muted">右下角，直徑 40 px</div>
+      <ExampleGroup>
+        <SpecLabel as="div">右下角，直徑 40 px</SpecLabel>
         <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} logoState="attract">{() => null}</AgentPanelDock>
         </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <div className="text-caption text-fg-muted">貼齊右緣，高 28 px</div>
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">貼齊右緣，高 28 px</SpecLabel>
         <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} defaultPlacement={{ kind: 'dock', y: 96 }}>{() => null}</AgentPanelDock>
         </div>
-      </div>
+      </ExampleGroup>
       </div>
       <div className="flex items-start gap-12">
         {(
@@ -327,10 +322,10 @@ export const FabPlacements: Story = {
             ['think', '思考中'],
           ] as const
         ).map(([state, label]) => (
-          <div key={state} className="flex flex-col items-center gap-2">
+          <ExampleGroup key={state} align="center">
             <AgentFab logoState={state} />
-            <span className="text-caption text-fg-muted">{label}</span>
-          </div>
+            <SpecLabel>{label}</SpecLabel>
+          </ExampleGroup>
         ))}
       </div>
     </div>

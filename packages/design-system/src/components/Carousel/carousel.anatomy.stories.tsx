@@ -10,7 +10,8 @@ import {
 } from './carousel'
 import { CITY_PHOTOS, demoPhoto } from './_carousel-demo'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Carousel/設計規格',
@@ -48,10 +49,8 @@ const SampleSlide = ({ label, image, height = 240 }: { label: string; image: str
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>輪播結構</H3>
-        <Desc>圖片在可視區內滑動，箭頭與指示點固定在可視區上方。這組照片會循環播放，最後一張仍可往後切換。</Desc>
+    <ExampleStack>
+      <ExampleSection title="輪播結構" description="圖片在可視區內滑動，箭頭與指示點固定在可視區上方。這組照片會循環播放，最後一張仍可往後切換。">
         <div className="max-w-[640px]">
           <Carousel opts={{ loop: true }}>
             <CarouselContent>
@@ -66,10 +65,9 @@ export const Overview: Story = {
             <CarouselDots />
           </Carousel>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>結構說明</H3>
+      <ExampleSection title="結構說明">
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>角色</Th><Th>關鍵 CSS</Th></tr></thead>
             <tbody>
@@ -81,10 +79,9 @@ export const Overview: Story = {
               <tr><Td mono>CarouselDots</Td><Td>底部中央指示器(scrollSnaps &gt; 1 才渲染)</Td><Td mono>absolute bottom-3 left-1/2</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>屬性速查</H3>
+      <ExampleSection title="屬性速查">
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -100,8 +97,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -115,7 +112,7 @@ const InspectorInner = () => {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-[560px]">
       <div className="flex items-center gap-3">
-        <span className="text-caption text-fg-muted">箭頭顯示:</span>
+        <SpecLabel>箭頭顯示:</SpecLabel>
         <SegmentedControl
           size="sm"
           aria-label="箭頭顯示"
@@ -153,13 +150,9 @@ const InspectorInner = () => {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <div className="flex flex-col gap-4">
-      <div>
-        <H3>檢查箭頭位置</H3>
-        <Desc>切到「固定顯示」後逐張檢查，確認兩側的箭頭沒有遮住照片上的標題。</Desc>
-      </div>
+    <ExampleSection title="檢查箭頭位置" description="切到「固定顯示」後逐張檢查，確認兩側的箭頭沒有遮住照片上的標題。">
       <InspectorInner />
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -170,10 +163,8 @@ export const Inspector: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>切換箭頭</H3>
-        <Desc>預設使用圓形 tertiary 按鈕，底色和邊框沿用 Button，沒有額外陰影。</Desc>
+    <ExampleStack>
+      <ExampleSection title="切換箭頭" description="預設使用圓形 tertiary 按鈕，底色和邊框沿用 Button，沒有額外陰影。">
         <DocTable>
             <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Shadow</Th><Th>Opacity</Th></tr></thead>
             <tbody>
@@ -214,11 +205,9 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>照片上的指示點</H3>
-        <Desc>目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
+      <ExampleSection title="照片上的指示點" description="目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。">
         <DocTable>
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
@@ -254,8 +243,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -266,10 +255,8 @@ export const ColorMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>固定尺寸</H3>
-        <Desc>箭頭沿用按鈕尺寸，指示點維持固定大小。圖片高度由外層版面或長寬比決定。</Desc>
+    <ExampleStack>
+      <ExampleSection title="固定尺寸" description="箭頭沿用按鈕尺寸，指示點維持固定大小。圖片高度由外層版面或長寬比決定。">
         <DocTable>
             <thead><tr><Th>元素</Th><Th>Size</Th><Th>理由</Th></tr></thead>
             <tbody>
@@ -311,8 +298,8 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -323,10 +310,8 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>切換到第一張與最後一張</H3>
-        <Desc>點指示點直接換圖。非循環模式下，到達端點時會隱藏不能再前進的箭頭。若用鍵盤按到端點，該箭頭會保留至焦點離開。</Desc>
+    <ExampleStack>
+      <ExampleSection title="切換到第一張與最後一張" description="點指示點直接換圖。非循環模式下，到達端點時會隱藏不能再前進的箭頭。若用鍵盤按到端點，該箭頭會保留至焦點離開。">
         <div className="max-w-[560px]">
           <Carousel>
             <CarouselContent>
@@ -341,10 +326,8 @@ export const StateBehavior: Story = {
             <CarouselDots />
           </Carousel>
         </div>
-      </div>
-      <div>
-        <H3>只有一張照片</H3>
-        <Desc>只有一個停靠位置時，指示點會自動省略，兩側箭頭也無法操作。</Desc>
+      </ExampleSection>
+      <ExampleSection title="只有一張照片" description="只有一個停靠位置時，指示點會自動省略，兩側箭頭也無法操作。">
         <div className="max-w-[560px]">
           <Carousel>
             <CarouselContent>
@@ -357,21 +340,20 @@ export const StateBehavior: Story = {
             <CarouselDots />
           </Carousel>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+// 出處(不給讀者看):carousel.spec.md「A11y 預設」
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度)。出處(不給讀者看):carousel.spec.md「A11y 預設」 */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>輪播是具名的 <code>region</code>，每張投影片是 <code>group</code>。自訂 <code>aria-label</code> 時請保留可辨識的名稱與位置。指示點是一組按鈕，<code>aria-current="true"</code> 表示目前位置。</p>
-      <p>按 Tab 依序移到可用的箭頭和各個指示點，按 Enter 或空白鍵啟動。焦點在輪播裡時，用左右方向鍵換圖，垂直輪播則用上下方向鍵。鍵盤聚焦時箭頭會顯示，即使到了端點也會保留到焦點離開。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>輪播是具名的 <code>region</code>，每張投影片是 <code>group</code>。自訂 <code>aria-label</code> 時請保留可辨識的名稱與位置。指示點是一組按鈕，<code>aria-current="true"</code> 表示目前位置。</DocText>
+      <DocText>按 Tab 依序移到可用的箭頭和各個指示點，按 Enter 或空白鍵啟動。焦點在輪播裡時，用左右方向鍵換圖，垂直輪播則用上下方向鍵。鍵盤聚焦時箭頭會顯示，即使到了端點也會保留到焦點離開。</DocText>
+    </ExampleSection>
   ),
 }

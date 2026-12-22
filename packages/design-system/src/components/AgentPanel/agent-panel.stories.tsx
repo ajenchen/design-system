@@ -28,7 +28,7 @@ import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDock } from './agent-panel-fab'
 import { FabClickProbe } from './_fab-click-probe'
 import { Button } from '@/design-system/components/Button/button'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { ExternalLink, Plus, Search, Trash2 } from 'lucide-react'
@@ -752,7 +752,7 @@ export const LogoStates: Story = {
       ).map(([state, label]) => (
         <ExampleGroup key={state} align="center">
           <AgentLogo state={state} size={72} label={label} />
-          <span className="text-caption text-fg-muted">{label}</span>
+          <ExampleCaption>{label}</ExampleCaption>
         </ExampleGroup>
       ))}
     </div>

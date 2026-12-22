@@ -6,7 +6,8 @@ import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
 import { CheckboxGroup } from './checkbox-group'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta<typeof Checkbox> = {
   title: 'Design System/Components/Checkbox/展示',
@@ -143,7 +144,7 @@ export const CategoricalSolidParity: Story = {
     <div className="flex gap-[var(--layout-space-loose)]">
       {SOLID_PARITY_THEMES.map(({ theme, label }) => (
         <ExampleGroup key={theme}>
-          <span className="text-caption text-fg-secondary font-medium">{label}</span>
+          <ExampleCaption>{label}</ExampleCaption>
           <div
             data-theme={theme}
             data-solid-parity={theme}
@@ -151,7 +152,7 @@ export const CategoricalSolidParity: Story = {
           >
             {CATEGORICAL_HUES.map((hue) => (
               <React.Fragment key={hue}>
-                <span className="text-caption text-fg-secondary">{hue}</span>
+                <SpecLabel tone="secondary">{hue}</SpecLabel>
                 <Tag solid color={hue} onRemove={() => {}} removeAriaLabel={`移除 ${hue}`}>團隊會議</Tag>
                 <Checkbox color={hue} checked aria-label={`${hue} 已勾`} />
                 <Checkbox color={hue} checked="indeterminate" aria-label={`${hue} 半選`} />

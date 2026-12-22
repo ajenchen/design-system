@@ -11,8 +11,9 @@ import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 /**
  * Columns 設計規格 —— 左右兩塊內容並排、放不下就改上下排。
@@ -60,7 +61,7 @@ function Region({ width, children }: { width: string; children?: React.ReactNode
   const ref = React.useRef<HTMLDivElement>(null)
   const g = useGeometry(ref)
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <ExampleGroup>
       {/* 虛線框畫在外面一層(box-content + 1px 框線),裡面那一層的寬 = 容器寬度,Columns 量到的就是它 */}
       <div ref={ref} className="box-content rounded-md border border-dashed border-border" style={{ width }}>
         <Columns>
@@ -80,11 +81,11 @@ function Region({ width, children }: { width: string; children?: React.ReactNode
           </Field>
         </Columns>
       </div>
-      <p className="text-caption text-fg-muted font-mono">
+      <SpecLabel as="p" className="font-mono">
         {children}
         {g && ` · 可用 ${g.region}px，${g.stacked ? "上下排" : "並排"}，兩組各寬 ${g.first}px、${g.second}px，間距 ${g.gap}px，並排門檻 ${2 * MIN + g.loose}px`}
-      </p>
-    </div>
+      </SpecLabel>
+    </ExampleGroup>
   )
 }
 
@@ -94,13 +95,13 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>結構</H3>
-        <Desc>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。空間不足時，每組各占一行，垂直間距與原本的欄距相同。</Desc>
+      <ExampleSection
+        title="結構"
+        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。空間不足時，每組各占一行，垂直間距與原本的欄距相同。</>}
+      >
         <Region width="720px">通知設定</Region>
-      </div>
-      <div>
-        <H3>屬性速查</H3>
+      </ExampleSection>
+      <ExampleSection title="屬性速查">
         <DocTable>
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
           <tbody>
@@ -108,7 +109,7 @@ export const Overview: Story = {
             <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>套用到外層容器，例如 <code>aria-label</code></Td></tr>
           </tbody>
         </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -140,11 +141,9 @@ function InspectorDemo() {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <div>
-      <H3>切換容器寬度</H3>
-      <Desc>從「剛好門檻」切到「門檻 − 1」，看少了 1px 如何改變欄數。切換密度時，間距和門檻會一起改變。</Desc>
+    <ExampleSection title="切換容器寬度" description="從「剛好門檻」切到「門檻 − 1」，看少了 1px 如何改變欄數。切換密度時，間距和門檻會一起改變。">
       <InspectorDemo />
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -170,9 +169,8 @@ export const WidthStates: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>容器不新增角色或鍵盤停留點。螢幕閱讀器與 Tab 鍵依原始碼順序移動，並排時從左到右，換行後從上到下。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>容器不新增角色或鍵盤停留點。螢幕閱讀器與 Tab 鍵依原始碼順序移動，並排時從左到右，換行後從上到下。</DocText>
+    </ExampleSection>
   ),
 }

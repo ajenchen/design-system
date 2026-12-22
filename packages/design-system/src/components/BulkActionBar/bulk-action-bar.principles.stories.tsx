@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Info } from 'lucide-react'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/BulkActionBar/設計原則',
@@ -19,7 +19,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>清除選取後就不再適用的動作，才放進批次操作列。</p>
+        <DocText>清除選取後就不再適用的動作，才放進批次操作列。</DocText>
         <TutorialList>
           <li>在<StoryLink kind="Design System/Components/BulkActionBar/展示" name="選取與清除郵件">收件匣</StoryLink>勾選郵件，一次封存多封信。成功後用 Toast 回報並清除選取，失敗時保留選取供重試。</li>
           <li>各項動作用同等強調的按鈕。刪除先開啟確認視窗，最後確認刪除的按鈕才用紅色。</li>
@@ -27,11 +27,11 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <p>編輯單一項目的入口放在該列。儲存整頁的按鈕要一直可用，避免清除選取後找不到。</p>
+        <DocText>編輯單一項目的入口放在該列。儲存整頁的按鈕要一直可用，避免清除選取後找不到。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <p>搜尋、篩選和排序放在常駐工具列。使用者選取資料後，仍能用這些工具找下一筆。</p>
+        <DocText>搜尋、篩選和排序放在常駐工具列。使用者選取資料後，仍能用這些工具找下一筆。</DocText>
       </UsageSection>
 
     </TutorialPage>
