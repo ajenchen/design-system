@@ -1321,9 +1321,16 @@ test('G-04 / G-14 / G-31 草稿帶進來的花費與預算:這台沒有紀錄時
   assert.deepEqual(fillDraftBudgets({ ...ledger, merges: ledger.merges.map((m) => ({ ...m, at: '2026-12-21T23:00:00Z' })) }, 'v').filled, [], '更早記的不追補')
 })
 
-test('G-22 讀過紅燈後被下一次推送取消的那一輪照算一輪(兩面)', () => {
+test('G-22 被取消的那一輪單獨列(兩面):不算輪數、不算紅、不算量到;範圍還沒收 = pending', () => {
   const run = (id, conclusion, at) => ({ id, event: 'pull_request', status: 'completed', conclusion, created_at: at, run_attempt: 1, head_sha: 'a' })
-  const runs = [run(1, 'cancelled', '2026-12-22T00:00:00Z'), run(2, 'success', '2026-12-22T01:00:00Z')]
-  assert.equal(countCiRounds(runs, { event: 'pull_request' }).rounds, 1)
-  assert.equal(countCiRounds(runs, { event: 'pull_request', readId: '1' }).rounds, 2)
+  const cut = run(1, 'cancelled', '2026-12-22T00:00:00Z')
+  const event = 'pull_request'
+  const only = countCiRounds([cut], { event, closed: true })
+  assert.deepEqual([only.state, only.rounds, only.cancelled], ['cancelled', null, ['1']])
+  assert.deepEqual(roundsReadProblems(only, null, 'x'), [])
+  assert.equal(countCiRounds([cut], { event }).state, 'pending')
+  const both = countCiRounds([cut, run(2, 'success', '2026-12-22T01:00:00Z')], { event })
+  assert.deepEqual([both.state, both.rounds, both.cancelled], ['measured', 1, ['1']])
+  assert.equal(countCiRounds([], { event, closed: true }).state, 'unmeasured')
+  assert.ok(!('cancelled' in countCiRounds([run(2, 'success', '2026-12-22T01:00:00Z')], { event })))
 })

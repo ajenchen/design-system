@@ -105,7 +105,7 @@
 //   依時間數到第一個 success。記成 ci.roundsRead = { state, rounds, green, runs[{ id, sha, attempts, conclusion }], reason?, shas, closed },
 //   measured 時 ci.rounds = 它的 rounds(讀者 lib/defense-health.mjs 照舊讀 ci.rounds)。還沒綠、後面還可能再推 = pending(ci.rounds null),
 //   下一次 --record 或 node scripts/tools/agent-token-readback.mjs --fill-rounds [--ledger=<檔>] [--dry-run] 重讀(碰 pending 與沒讀到輪數的筆;
-//   沒有 roundsRead 的舊筆不動)。讀不到 = unmeasured(不當成 1 輪);只有這時才用 --ci-rounds 手填的數。
+//   沒有 roundsRead 的舊筆不動)。範圍收了、只有被取消的那幾輪 = cancelled(不算紅、不算量到)。讀不到 = unmeasured(不當成 1 輪);只有這時才用 --ci-rounds 手填的數。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
 //   不經 merge commit 的合回(G-31,0.1.0-beta.168 起):直接帶入、套補丁、cherry-pick 的合回 commit 訊息寫獨立一行
@@ -1714,27 +1714,30 @@ export function roundRangeOf(git, { head, ciHead = null, tip = 'HEAD', viaMerge 
 /**
  * 輪數(純函式;判定表在 scripts/tests/tools/test-agent-token-readback.mjs「G-22」)。runs = 範圍裡每個 commit 的 ci.yml workflow runs
  *(GitHub 的 workflow_runs 形狀:id、head_sha、event、status、conclusion、run_attempt、created_at);event = 記帳那一輪(ci.runId)的 event,
- * 只算同一種觸發(PR 那一條路,不把 push 到別處的混進來)。取消 / 略過的不算(被新的一次推送取代、沒有讀回),只有 readId(帳上寫明讀回過紅燈的
- * 那一輪,後來才被下一次推送取消)照算一輪、不算綠;依 created_at 由舊到新,
+ * 只算同一種觸發(PR 那一條路,不把 push 到別處的混進來)。取消 / 略過的不算輪數;被取消的另列在 cancelled(通常是下一次推送取代),
+ * 不算紅、也不算量到;依 created_at 由舊到新,
  * 每一個 run 算 run_attempt 輪(只重跑紅的那一次 = 多一輪),到第一個 success 為止。
  * 回 { state, rounds, green, runs, reason? }:到綠了 → measured;還有沒跑完的(排在綠的之前)→ pending;範圍收了還沒綠 → measured、green false;
- * 範圍沒收、也還沒綠 → pending(後面還可能再推);一個都沒有 → unmeasured。
+ * 範圍沒收、也還沒綠 → pending(後面還可能再推);只有被取消的 → 範圍收了是 cancelled、沒收是 pending;一個都沒有 → unmeasured。
  */
-export function countCiRounds(runs, { event = null, closed = false, readId = null } = {}) {
-  const usable = [...new Map((runs || []).filter((run) => run && /^\d+$/.test(String(run.id)) && (event === null || run.event === event)).map((run) => [String(run.id), run])).values()]
-    .filter((run) => !(run.status === 'completed' && ['cancelled', 'skipped'].includes(String(run.conclusion)) && String(run.id) !== String(readId)))
+export function countCiRounds(runs, { event = null, closed = false } = {}) {
+  const same = [...new Map((runs || []).filter((run) => run && /^\d+$/.test(String(run.id)) && (event === null || run.event === event)).map((run) => [String(run.id), run])).values()]
+  const cancelled = same.filter((run) => run.status === 'completed' && run.conclusion === 'cancelled').map((run) => String(run.id)).sort()
+  const extra = cancelled.length ? { cancelled } : {}
+  const usable = same.filter((run) => !(run.status === 'completed' && ['cancelled', 'skipped'].includes(String(run.conclusion))))
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || Number(a.id) - Number(b.id))
+  if (!usable.length && cancelled.length) return { state: closed ? 'cancelled' : 'pending', rounds: null, green: false, runs: [], reason: `run ${cancelled.join('、')} 被取消(通常是下一次推送取代),沒有結論`, ...extra }
   if (!usable.length) return { state: 'unmeasured', rounds: null, green: false, runs: [], reason: '範圍裡的 commit 沒有一輪 ci.yml(同一種觸發)' }
   let rounds = 0
   const counted = []
   for (const run of usable) {
-    if (run.status !== 'completed') return { state: 'pending', rounds: null, green: false, runs: counted, reason: `run ${run.id} 還沒跑完` }
+    if (run.status !== 'completed') return { state: 'pending', rounds: null, green: false, runs: counted, reason: `run ${run.id} 還沒跑完`, ...extra }
     const attempts = Number.isInteger(run.run_attempt) && run.run_attempt >= 1 ? run.run_attempt : 1
     rounds += attempts
     counted.push({ id: String(run.id), sha: String(run.head_sha ?? ''), attempts, conclusion: String(run.conclusion ?? '') })
-    if (run.conclusion === 'success') return { state: 'measured', rounds, green: true, runs: counted }
+    if (run.conclusion === 'success') return { state: 'measured', rounds, green: true, runs: counted, ...extra }
   }
-  return closed ? { state: 'measured', rounds, green: false, runs: counted } : { state: 'pending', rounds: null, green: false, runs: counted, reason: '還沒綠,這個合回點之後還可能再推' }
+  return closed ? { state: 'measured', rounds, green: false, runs: counted, ...extra } : { state: 'pending', rounds: null, green: false, runs: counted, reason: '還沒綠,這個合回點之後還可能再推', ...extra }
 }
 
 /**
@@ -1761,16 +1764,16 @@ export function readCiRounds({ repository, runId, range, githubBatch, ciWorkflow
     if (Number.isInteger(body.total_count) && body.total_count > body.workflow_runs.length) return fail(`${range.shas[index].slice(0, 8)} 的 ci.yml runs 超過一頁(${body.total_count} 筆),清單不完整`)
     runs.push(...body.workflow_runs.filter((item) => String(item?.head_sha) === range.shas[index]))
   }
-  return { ...countCiRounds(runs, { event: typeof run.event === 'string' ? run.event : null, closed: range.closed, readId: runId }), shas: [...range.shas], closed: range.closed }
+  return { ...countCiRounds(runs, { event: typeof run.event === 'string' ? run.event : null, closed: range.closed }), shas: [...range.shas], closed: range.closed }
 }
 
 /** ci.roundsRead 的形狀(唯一住處;validateLedger 驗)。measured 時 ci.rounds 要等於它的 rounds。 */
 export function roundsReadProblems(value, rounds, where) {
   if (value === undefined) return []
-  const ok = value && typeof value === 'object' && ['measured', 'pending', 'unmeasured'].includes(value.state) && Array.isArray(value.runs)
+  const ok = value && typeof value === 'object' && ['measured', 'pending', 'cancelled', 'unmeasured'].includes(value.state) && Array.isArray(value.runs)
     && value.runs.every((run) => /^\d+$/.test(String(run?.id)) && Number.isInteger(run?.attempts) && run.attempts >= 1 && typeof run?.conclusion === 'string')
     && (value.state === 'measured' ? Number.isInteger(value.rounds) && value.rounds >= 1 && typeof value.green === 'boolean' && rounds === value.rounds : value.rounds === null && typeof value.reason === 'string' && value.reason.length > 0)
-  return ok ? [] : [`${where} 要是 { state: measured | pending | unmeasured, rounds, green, runs[{ id, sha, attempts, conclusion }], reason? }(measured 時 ci.rounds 要等於 rounds;readCiRounds)`]
+  return ok ? [] : [`${where} 要是 { state: measured | pending | cancelled | unmeasured, rounds, green, runs[{ id, sha, attempts, conclusion }], reason? }(measured 時 ci.rounds 要等於 rounds;readCiRounds)`]
 }
 
 /**
@@ -1813,7 +1816,7 @@ async function fillRoundsCli(args) {
 export function formatRounds(value) {
   if (!value) return '量不到(沒有讀)'
   if (value.state === 'measured') return `${value.rounds} 輪${value.green ? '到綠' : '(範圍收了還沒綠)'}(${value.runs.map((run) => `${run.id}×${run.attempts} ${run.conclusion}`).join('、')})`
-  return `${value.state === 'pending' ? '還沒收' : '量不到'}(${value.reason})`
+  return `${{ pending: '還沒收', cancelled: '被取消' }[value.state] ?? '量不到'}(${value.reason})`
 }
 
 /** --backfill-first-failures(檔頭「首輪紅的步驟」):帳本裡有 ci.runId、首輪紅的步驟還沒量到的每一筆,用 readFirstFailures 補。 */

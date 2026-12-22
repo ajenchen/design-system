@@ -1708,7 +1708,7 @@ export function formatDefenseHealthLines(health) {
   const merges = health?.mergePoints
   if (!merges?.ok) lines.push(`   ⚠️ 合回點趨勢:量不到(${merges?.reason || '沒有讀回'})`)
   if (merges?.ok || merges?.trend?.length) {
-    const rounds = (p) => p.ciRounds === null ? (p.ciRoundsState === 'pending' ? '(尚未結束)' : '(輪數量不到)')
+    const rounds = (p) => p.ciRounds === null ? (p.ciRoundsState === 'pending' ? '(尚未結束)' : p.ciRoundsState === 'cancelled' ? '(被下一次推送取消)' : '(輪數量不到)')
       : `(${p.ciRounds} 輪${p.ciRoundsState === 'measured' ? p.ciGreen ? '到綠' : '仍未綠' : '，未核實終態'})`
     if (!merges.ok) lines.push(`   ⚠️ 僅列已記錄的合回點，區間不完整${merges.partialFindings?.length ? '。觀察到 ' + merges.partialFindings.map((f) => f.key).join('、') : ''}`)
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
@@ -3258,7 +3258,7 @@ export function versionProgress({ version, backlogItems, ledger, releasedAt, han
     ok: true, version, days, open: open.length, done, stages, at: ['implement', 'review', 'ci', 'user'].find((key) => stages[key]) ?? null, userItems: user.map((item) => item.id),
     asked: { medianDays: median(asked.map((item) => item.days)), oldest: asked[0] ?? null, undated: open.length - asked.length },
     slowest: timed.slice(0, 3).map((pkg) => ({ name: pkg.name, hours: round(pkg.wall / 60) })), untimed: packages.length - timed.length,
-    ci: { merges: merges.length, firstGreen: merges.filter((merge) => merge.ci?.firstReadback === 'success').length, waitHours: ciRows.length ? round(ciRows.reduce((sum, merge) => sum + merge.ci.rounds * merge.ciCost.after.wallMinutes, 0) / 60) : null, unmeasured: merges.length - ciRows.length },
+    ci: { merges: merges.length, firstGreen: merges.filter((merge) => merge.ci?.firstReadback === 'success').length, waitHours: ciRows.length ? round(ciRows.reduce((sum, merge) => sum + merge.ci.rounds * merge.ciCost.after.wallMinutes, 0) / 60) : null, cancelled: merges.filter((merge) => merge.ci?.roundsRead?.state === 'cancelled').length, unmeasured: merges.filter((merge) => !ciRows.includes(merge) && merge.ci?.roundsRead?.state !== 'cancelled').length },
     etaDays: perDay && open.length ? round(open.length / perDay) : null,
   }
 }
@@ -3271,7 +3271,7 @@ export function formatVersionProgressLines(progress) {
   return [
     `   ⓘ 這一版走到哪(${progress.version}):上一版發布後第 ${n(progress.days)} 天,做完 ${progress.done} 項、還有 ${progress.open} 項;現在卡在${progress.at ? label[progress.at] : '沒有未結的,可以收尾'}(等實作 ${stages.implement} 項、等核對 ${stages.review} 包、等 CI ${stages.ci} 輪、等使用者 ${stages.user} 項${progress.userItems.length ? `:${progress.userItems.join('、')}` : ''})`,
     `      未結的從提出到現在:中位 ${n(asked.medianDays, ' 天')}${asked.oldest ? `、最久 ${asked.oldest.id} ${asked.oldest.days} 天` : ''}${asked.undated ? `、提出日期量不到 ${asked.undated} 項` : ''};最久的三包(含暫停):${progress.slowest.length ? progress.slowest.map((pkg) => `${pkg.name} ${pkg.hours} 小時`).join('、') : '量不到'}${progress.untimed ? `(另 ${progress.untimed} 包沒有時間,可能更久)` : ''}`,
-    `      為什麼久:合回 ${ci.merges} 次、CI 首輪綠 ${ci.firstGreen} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}${ci.unmeasured ? `(${ci.unmeasured} 次量不到沒加)` : ''};照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
+    `      為什麼久:合回 ${ci.merges} 次、CI 首輪綠 ${ci.firstGreen} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}、被下一次推送取消 ${ci.cancelled} 次${ci.unmeasured ? `(另 ${ci.unmeasured} 次量不到沒加)` : ''};照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
   ]
 }
 /** 每個工作樹的 tmp/merge<版>/<包>/ 底下有哪些檔(只看一層;沒有 tmp/merge* = 空清單)。 */

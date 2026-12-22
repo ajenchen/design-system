@@ -2336,7 +2336,9 @@ test('G-09 這一版走到哪(兩面):各段數量、卡在哪、最久三包、
   assert.deepEqual([progress.days, progress.open, progress.done, progress.etaDays], [5, 2, 10, 1])
   assert.deepEqual(progress.asked, { medianDays: 14.5, oldest: { id: `${NO}902`, on: '2026-12-01', days: 19 }, undated: 0 })
   assert.deepEqual([progress.slowest.map((x) => x.name), progress.untimed], [['a', 'b'], 1], '後一筆沒量到時間 → 沿用前一筆,不丟掉')
-  assert.deepEqual(progress.ci, { merges: 2, firstGreen: 1, waitHours: 1, unmeasured: 1 })
+  assert.deepEqual(progress.ci, { merges: 2, firstGreen: 1, waitHours: 1, cancelled: 0, unmeasured: 1 })
+  const cut = read({ ledger: { merges: [ledger.merges[0], { ...ledger.merges[1], ci: { rounds: null, firstReadback: 'failure', roundsRead: { state: 'cancelled' } } }] } })
+  assert.deepEqual([cut.ci.cancelled, cut.ci.unmeasured, cut.stages.ci], [1, 0, 0], '被取消的單獨一欄,不混進量不到')
   // 對照:實作做完就往後一段;全結了 = 可以收尾
   assert.equal(read({ backlogItems: [items[1], ...done] }).at, 'review')
   assert.equal(read({ backlogItems: [items[1], ...done], ledger: { merges: [ledger.merges[0]].map((m) => ({ ...m, packages: [pkg('a', 1, 0)] })) } }).at, 'user')
