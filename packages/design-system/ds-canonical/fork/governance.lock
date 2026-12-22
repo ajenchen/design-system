@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "96628b818fe92656257588fd50ddc1cdd7c1119dca9f3dd75b5e45517428edba",
+      "sha256": "846e6adb69a5cea966bc02c6fe1fdc220f64025b6a6be7afd9a3e2a44fa6525c",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null

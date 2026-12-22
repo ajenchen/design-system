@@ -1940,6 +1940,7 @@ test('Claude hooks validate and materialize a bounded tail from large transcript
   // transcript 都合法。改法:Read 之後再墊 700 筆完整記錄,任何靜止切面的尾 600 行都不含它,兩條合法
   // 路徑都必然 exit 2(靜態路徑 / 掃描路徑都印「M29 DS Anchor Preflight」);寫入器照舊持續追加,
   // 仍然在驗「成長中的 transcript 不會讓 runner 崩潰或退化成 70」。
+  // 2026-12-22(BL-715 (3)):沒有 transcript 時產品檔只要求高風險元件帶標記,所以這裡用 Sidebar,兩條合法路徑才都必然 exit 2。
   const postReadFiller = `${JSON.stringify({ type: 'system', sequence: -1 })}\n`.repeat(700)
   await writeFile(optionalAppendTranscript, `${record.repeat(2600)}${canonicalReadEvidence}${postReadFiller}`, { mode: 0o600 })
   const optionalAppendHandle = await open(optionalAppendTranscript, 'a')
@@ -1965,7 +1966,7 @@ test('Claude hooks validate and materialize a bounded tail from large transcript
         tool_input: {
           file_path: 'apps/template/src/App.tsx',
           old_string: 'export const changed = false',
-          new_string: 'export const changed = <Button>Save</Button>',
+          new_string: 'export const changed = <Sidebar>工作區</Sidebar>',
         },
       },
       { NODE_ENV: 'test' },
