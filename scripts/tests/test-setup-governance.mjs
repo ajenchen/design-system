@@ -879,7 +879,7 @@ test('critical finding on the product\'s own dependency names every declaring pa
   const lines = result.stderr.trim().split('\n')
   const at = lines.findIndex((line) => line.endsWith('npm audit contains an unremediated critical finding:vite'))
   assert.ok(at >= 0, result.stderr)
-  assert.match(lines[at + 1], /^vite 要升到 6\.4\.6\(宣告在 package\.json、apps\/template\/package\.json\)。/)
+  assert.match(lines[at + 1], /^vite 要升到 6\.4\.6\(宣告在 package\.json、apps\/template\/package\.json\)。.*不要照 npm 印的 npm audit fix --force 做/)
   assert.equal(lines[at + 2], '  npm install --save-exact --save-dev --workspace=apps/template --include-workspace-root vite@6.4.6')
   assert.match(lines.at(-1), /新裝的 node_modules 已移除/, '還原訊息仍是最後一行')
 })

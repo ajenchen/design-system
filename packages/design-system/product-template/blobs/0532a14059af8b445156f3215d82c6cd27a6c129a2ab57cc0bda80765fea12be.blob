@@ -435,7 +435,7 @@ async function withCriticalRemediation(error, root) {
     const { fixes } = ownCriticalRemediations(error.auditReport, manifests, { lock })
     if (fixes.length) {
       error.message += `\n${fixes.map((fix) => fix.version ? `${fix.name} 要升到 ${fix.version}(宣告在 ${fix.targets.map((target) => join(target.location, 'package.json')).join('、')})` : `${fix.name} 要更新`).join(';')}。`
-        + `在 repo 根目錄跑下面的指令並提交 package.json 與 package-lock.json:\n${remediationCommands(fixes).map((argv) => `  ${argv.join(' ')}`).join('\n')}`
+        + `在 repo 根目錄跑下面的指令並提交 package.json 與 package-lock.json(不要照 npm 印的 npm audit fix --force 做,它會改掉設計系統鎖定的版本):\n${remediationCommands(fixes).map((argv) => `  ${argv.join(' ')}`).join('\n')}`
     }
   } catch { /* 提示算不出來:照丟原本的錯誤 */ }
   return error
