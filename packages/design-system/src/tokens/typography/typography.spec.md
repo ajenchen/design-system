@@ -76,7 +76,7 @@ Typography 由三個獨立維度組成，分開疊加：
 - `text-caption`（12px）/ `text-footnote`（10px）：全部 lh 1.3 固定（小字不適合 1.5）
 - `text-body` / `text-body-lg`：**唯二**可覆蓋（預設 lh 1.5 閱讀段落，可 `leading-compact` 覆蓋為 1.3）
 
-唯一合理覆蓋情境：`text-body` / `text-body-lg` 用於**單行固定高度容器**（Button / Tabs trigger / Chip / Notice banner / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移。另一種是快速找的清單列(可換行),行高照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」：
+兩種合理覆蓋情境(只限 `text-body` / `text-body-lg`)。第一種是**單行固定高度容器**（Button / Tabs trigger / Chip / Notice banner / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移。第二種是快速找的清單列(可換行),行高照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」：
 
 ```tsx
 {/* ✅ Button 文字（單行 28/32/36px chrome height）*/}

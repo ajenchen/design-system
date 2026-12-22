@@ -420,7 +420,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 ## 禁止事項
 
 - ❌ Header 內同時有 header `border-b` 和 TabsList `border-b`(雙線)— per W1
-- ❌ 選中底線的畫法照 `tabs.spec.md`「禁止事項」,不在 trigger 上另畫
+- ❌ 在分頁鈕上另畫選中底線(畫法見 `tabs.spec.md`「禁止事項」)
 - ❌ Negative margin 接 header 與 tabs row(脆弱 chain)— per W4
 - ❌ Hardcode `h-16` / `h-14` / `h-12` 自寫 chrome header 高度 — 必 `--chrome-header-height`
 - ❌ Header 內 close X 用 `size="md"` 或 `size="lg"`(real grep 100% sm)

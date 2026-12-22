@@ -184,7 +184,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
           ) : (
             <>
               {/* Default 選單集合 = app-shell.spec.md「入口開什麼」canonical(個人資料 / 設定 / 登出,
-                  登出獨立 group —— 登出會結束整個工作階段,屬破壞性動作,跟個人資料 / 設定這類一般導覽項分區,避免順手誤點 */}
+                  登出獨立 group —— 登出會結束整個工作階段,跟個人資料 / 設定這類一般導覽項分區,避免順手誤點 */}
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{user.name}</DropdownMenuLabel>
                 <DropdownMenuItem startIcon={User} onSelect={onViewProfile}>

@@ -1,7 +1,7 @@
 // 看板檢視頁範例:工作項目卡片(`_` 前綴 = 示範用的私有 helper,不進 index)。照抄下游 Tasks `pages/work-items/WorkItemCard.tsx`。
 // ── 消費的 SSOT ──
 // - 卡片:DS 不提供 Card(../../patterns/header-canonical/header-canonical.spec.md「何時不用」;待辦 BL-156)→ token 自組:
-//   bg-surface + border-divider + rounded-md;滑過浮起 = --elevation-100-hover(elevation.spec.md:預留給可拖曳 / 滑過浮起的卡片)
+//   bg-surface + border-divider + rounded-md;滑過浮起 = --elevation-100-hover(elevation.spec.md:看板卡滑過)
 // - 整張卡可點:item-anatomy.spec.md「整列可點時,誰當那顆控件」實作後果表 —— 列不是按鈕又要能用鍵盤 → 一顆覆蓋整張卡的原生控件,焦點框畫在卡上
 // - 拖曳影像:../../lib/drag-visual.ts dragGhostClass(TreeView / DataTable 同一串:bg-surface-raised + --elevation-200 + border-border + rounded-md,不變淡)
 // - 人員:../Avatar/avatar.tsx(單人 + 名片)、../PeoplePicker/person-display.tsx MultiPersonDisplay(兩人以上疊起來)

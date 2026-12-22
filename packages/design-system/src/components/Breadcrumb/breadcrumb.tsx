@@ -572,10 +572,9 @@ BreadcrumbSeparator.displayName = 'BreadcrumbSeparator'
  * BreadcrumbEllipsis — 折疊路徑的 "⋯" 按鈕
  *
  * 2026-05-10 重寫:消費 `ItemInlineActionButton`(primitive SSOT)取代自刻 `<button>`。
- * Per inline-action.spec.md L106-131 predicate Q1+Q2+Q3 全指向 Inline Action:
+ * 照 inline-action.spec.md「決策樹(2 步)」是 Inline Action:
  *   - Q1 點了要做事嗎?是(展開折疊路徑 dropdown)
  *   - Q2 位置?BreadcrumbList row inline flow(host 內)
- *   - Q3 row 多大?14-16px text row(compact tier)→ Inline Action
  * + 對齊 M1「視覺決策前必消費 SSOT」+ Mindset #2「優先消費既有」。
  *
  * 配合 DropdownMenuTrigger asChild 使用:

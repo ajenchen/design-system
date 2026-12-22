@@ -97,7 +97,7 @@ export const LineHeight: Story = {
   parameters: {
     docs: {
       description: {
-        story: '只有 `text-body` 和 `text-body-lg` 能在固定高度的單行容器改用 `leading-compact`。標題和附註的行高固定為 1.3。',
+        story: '只有 `text-body` 和 `text-body-lg` 能在固定高度的單行容器，或快速找的清單列（可換行）改用 `leading-compact`。標題和附註的行高固定為 1.3。',
       },
     },
   },

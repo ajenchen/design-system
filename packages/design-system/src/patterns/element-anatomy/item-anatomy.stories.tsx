@@ -1501,16 +1501,16 @@ export const IconActionPrimitiveDecision = {
     <TutorialPage>
       <TutorialRule
         title="圖示可以點嗎？"
-        note="先確認用途，再看圖示的位置和列高，決定要放行內操作還是獨立按鈕。"
+        note="先確認用途，再看圖示的位置，決定要放行內操作還是獨立按鈕。"
       />
       {/* Decision tree visual */}
       <TutorialRule
         paragraph={false}
-        title="三步選出合適的操作"
+        title="兩步選出合適的操作"
       >
-        {/* Q3 那列的例外說明最長,這張表捲不捲得動看內容區多寬(說明頁比範例頁窄)。停點與焦點框交給 ScrollArea(捲得動才是停點、框照 scroll-area.spec.md「A11y 預設」;見 Th / Td 上方說明);
+        {/* Q2 那列的結果最長,這張表捲不捲得動看內容區多寬(說明頁比範例頁窄)。停點與焦點框交給 ScrollArea(捲得動才是停點、框照 scroll-area.spec.md「A11y 預設」;見 Th / Td 上方說明);
             這裡另給名稱(ScrollArea 把它跟 role="region" 掛在真正捲動的 Viewport 上,讀屏停到時報得出是哪一張表) */}
-        <ScrollArea aria-label="圖示動作 3 步決策樹(可橫向捲動)">
+        <ScrollArea aria-label="圖示動作 2 步決策樹(可橫向捲動)">
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -1532,18 +1532,9 @@ export const IconActionPrimitiveDecision = {
                 <Td mono>Q2</Td>
                 <Td>放在哪裡？</Td>
                 <Td>
-                  欄位內或文字旁 → <strong>Inline Action</strong>
-                  <br />列尾有獨立操作區  → 看 Q3
+                  欄位內、文字旁，或選單、樹、側欄的列尾 → <strong>Inline Action</strong>
+                  <br />頁面清單、檔案列、表格操作欄的列尾 → <strong>Button iconOnly size="xs"（固定 24px）</strong>
                   <br />工具列、視窗角落或獨立操作 → <strong>Button</strong>
-                </Td>
-              </tr>
-              <tr>
-                <Td mono>Q3</Td>
-                <Td>列高是多少？</Td>
-                <Td>
-                  24px 以下 → <strong>Inline Action</strong>（24px 的按鈕會填滿整列）
-                  <br />28px 以上 → <strong>Button iconOnly size="xs"（固定 24px）</strong>
-                  <br /><span className="text-fg-muted">FileItem 的列高會隨內容與密度改變，列尾一律用 24px 圖示按鈕。</span>
                 </Td>
               </tr>
             </tbody>

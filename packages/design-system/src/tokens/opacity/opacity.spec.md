@@ -61,7 +61,7 @@ Tailwind 提供 `opacity-{5/10/20/30/40/50/60/70/80/90/95}` 百分比 ladder,但
 
 ## 消費者
 
-直接套用 `opacity-disabled` 的元件（grep 驗證 2026-12-05;Textarea 已全面 token-swap 化移除）：Avatar（Field disabled context self-dim）、Button（`aria-disabled` 分支）、MenuItem、Rating（disabled / loading 整塊）、Steps、Switch、DataTable、SortableList 與 TreeView（drag source 半透，經 `lib/drag-visual.ts` 的 `dragSourceStyle`；DataTable 另有整表 refresh loading reuse）、PersonDisplay（disabled 整塊,`person-display.tsx#PersonAvatar`）、AppShell 看板範例（拖曳中不能放的格,`_board-view.tsx` `cellClassName`）。
+直接套用 `opacity-disabled` 的元件（grep 驗證 2026-12-05;Textarea 已全面 token-swap 化移除）：Avatar（Field disabled context self-dim）、Button（`aria-disabled` 分支）、MenuItem、Rating（disabled / loading 整塊）、Steps、Switch、DataTable、SortableList 與 TreeView（drag source 半透，經 `lib/drag-visual.ts`：SortableList 用 `dragSourceStyle`、TreeView 用 `dragSourceClass`；DataTable 另有整表 refresh loading reuse）、PersonDisplay（disabled 整塊,`person-display.tsx#PersonAvatar`）、AppShell 看板範例（拖曳中不能放的格,`_board-view.tsx` `cellClassName`）。
 
 非消費者（曾誤列）：Slider / Sidebar 走灰階 token swap；Chip 無 opacity 用例；Field wrapper blanket 已移除（Avatar self-dim 取代，見 `avatar.tsx` 的 self-dim 註解）。
 
