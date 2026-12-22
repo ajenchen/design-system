@@ -319,24 +319,47 @@ export function planA11yBaselineDelta({ previousDocument, builtStoryIds }) {
 }
 
 /**
- * 依上面的差異產出新的基線文件。新的那幾則只要有一筆違規、或沒掃完,就丟例外不寫 ——
- * 沒有舊數字可比,替它登記等於把新違規直接收進基線。generatedAt 留原值:沒重量的數字仍是那一次全掃量到的。
+ * 這個對比違規節點是不是已定案的淡灰字:color.spec.md「已定案(禁再問):`--fg-muted` 在淺色主題未達 WCAG AA」。
+ * 認法:淺色 `--fg-muted` = 45% 黑疊在底色上(primitives.css `--_na7`),所以字色 = 底色 × 0.55,差 1 以內(取整)。
+ * 疊了半透明、換成別的灰都不會相等,照違規算。
  */
-export function applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds, violationsByStory }) {
+export const A11Y_SETTLED_MUTED_ALPHA = 0.45
+export function isSettledMutedText({ ruleId, fg, bg }) {
+  const channels = hex => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16)) : null)
+  const text = channels(fg)
+  const surface = channels(bg)
+  return ruleId === 'color-contrast' && text !== null && surface !== null
+    && text.every((value, index) => Math.abs(value - surface[index] * (1 - A11Y_SETTLED_MUTED_ALPHA)) <= 1)
+}
+
+/**
+ * 依上面的差異產出新的基線文件。新的那幾則有違規、或沒掃完,就丟例外不寫 ——
+ * 沒有舊數字可比,替它登記等於把新違規直接收進基線。唯一例外:整則的違規節點全是已定案的淡灰字(isSettledMutedText)
+ * → 登記那個數字(settledNodes:指紋 → 其中淡灰字的節點數)。generatedAt 留原值:沒重量的數字仍是那一次全掃量到的。
+ */
+export function applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds, violationsByStory, settledNodes = {} }) {
   const { added, removed } = planA11yBaselineDelta({ previousDocument, builtStoryIds })
   if (!Array.isArray(scannedStoryIds) || JSON.stringify([...scannedStoryIds].sort()) !== JSON.stringify(added)) fail('--new-only must scan exactly the stories missing from the baseline')
   const { auditErrors } = evaluateA11yScanIntegrity(violationsByStory)
   if (auditErrors.length) fail(`story scan failed:${auditErrors.join(', ')}`)
-  const found = Object.entries(createA11yFingerprintMap(violationsByStory))
+  const settled = {}
+  const found = []
+  for (const [key, nodes] of Object.entries(createA11yFingerprintMap(violationsByStory))) {
+    if (key.endsWith('|color-contrast') && settledNodes[key] === nodes) settled[key] = nodes
+    else found.push([key, nodes])
+  }
   if (found.length) fail(`new stories have violations:${found.map(([key, nodes]) => `${key} = ${nodes}`).join(', ')}`)
   const gone = new Set(removed)
   const keep = record => Object.fromEntries(Object.entries(record).filter(([key]) => !gone.has(key.slice(0, key.indexOf('|')))))
   const document = buildA11yBaselineDocument({
-    merged: { fingerprints: keep(previousDocument.fingerprints), linuxOnly: keep(previousDocument._meta.linuxOnly ?? {}) },
+    merged: {
+      fingerprints: Object.fromEntries(Object.entries({ ...keep(previousDocument.fingerprints), ...settled }).sort(([left], [right]) => compareUtf8Bytes(left, right))),
+      linuxOnly: keep(previousDocument._meta.linuxOnly ?? {}),
+    },
     corpus: createA11yStoryCorpus(builtStoryIds),
     generatedAt: previousDocument._meta.generatedAt,
   })
-  return { document, added, removed }
+  return { document, added, removed, settled }
 }
 
 /** Default developer-mode gate: critical and serious violations are blocking. */

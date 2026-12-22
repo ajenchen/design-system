@@ -58,6 +58,7 @@ import {
   evaluateA11yScanIntegrity,
   evaluateA11ySeverityGate,
   findUnnamedFormControls,
+  isSettledMutedText,
   planA11yBaselineDelta,
   parseA11yAuditArgs,
 } from '../../lib/a11y-gate.mjs'
@@ -132,11 +133,12 @@ if (NEW_ONLY) {
   const added = new Set(plan.added)
   stories = stories.filter(s => added.has(s.id))
 }
-function writeBaselineDelta(scannedStoryIds, violationsByStory) {
-  const { document, added, removed } = applyA11yBaselineDelta({ previousDocument: previousBaseline, builtStoryIds: builtIds, scannedStoryIds, violationsByStory })
+function writeBaselineDelta(scannedStoryIds, violationsByStory, settledNodes = {}) {
+  const { document, added, removed, settled } = applyA11yBaselineDelta({ previousDocument: previousBaseline, builtStoryIds: builtIds, scannedStoryIds, violationsByStory, settledNodes })
   fs.writeFileSync(BASELINE_FILE, JSON.stringify(document, null, 2))
   for (const id of removed) console.log(`   − ${id}`)
   for (const id of added) console.log(`   + ${id}`)
+  for (const [key, nodes] of Object.entries(settled)) console.log(`   ⓘ ${key} = ${nodes}:全是 --fg-muted 淡灰字,color.spec.md 已定案,照數登記`)
   console.log(`✅ baseline written: ${BASELINE_FILE}(其他 ${document._meta.stories - added.length} 則的數字沒動,由 CI 全掃判)`)
 }
 
@@ -294,11 +296,12 @@ const scanErrors = scanIntegrity.auditErrors
 
 // ── --baseline-write --new-only:只登記清單的差異 ──
 if (NEW_ONLY) {
+  const isSettled = key => node => isSettledMutedText({ ruleId: key.slice(key.indexOf('|') + 1), fg: node.fg, bg: node.bg })
   try {
-    writeBaselineDelta(scanCorpus.storyIds, results.violationsByStory)
+    writeBaselineDelta(scanCorpus.storyIds, results.violationsByStory, Object.fromEntries([...nodeDetails].map(([key, nodes]) => [key, nodes.filter(isSettled(key)).length])))
   } catch (error) {
     console.error(`\n❌ refusing baseline write: ${error.message}`)
-    for (const [key, nodes] of nodeDetails) for (const d of nodes) console.error(`   • ${key}  ${d.target}${d.fg || d.bg ? `  前景 ${d.fg ?? '?'} / 背景 ${d.bg ?? '?'} / 對比 ${d.ratio ?? '?'}` : ''}`)
+    for (const [key, nodes] of nodeDetails) for (const d of nodes.filter(node => !isSettled(key)(node))) console.error(`   • ${key}  ${d.target}${d.fg || d.bg ? `  前景 ${d.fg ?? '?'} / 背景 ${d.bg ?? '?'} / 對比 ${d.ratio ?? '?'}` : ''}`)
     console.error('修:先修掉新範例的違規再跑一次。是已定案的例外(理由要寫進 commit 說明)才改用全掃的 `npm run a11y:check -- --baseline-write`。')
     process.exit(1)
   }

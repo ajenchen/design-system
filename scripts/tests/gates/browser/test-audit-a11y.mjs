@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import {
   a11yShardIndex,
   applyA11yBaselineDelta,
+  A11Y_SETTLED_MUTED_ALPHA,
   applyA11yLinuxOnlyBaseline,
   buildA11yBaselineDocument,
   createA11yStoryCorpus,
@@ -22,6 +23,7 @@ import {
   evaluateA11yScanIntegrity,
   evaluateA11ySeverityGate,
   findUnnamedFormControls,
+  isSettledMutedText,
   parseA11yAuditArgs,
   planA11yBaselineDelta,
   UNNAMED_CONTROL_RULE,
@@ -458,6 +460,20 @@ assert.match(productionSource, /cdp\.send\('Accessibility\.getFullAXTree'\)/, 'p
   assert.equal(gate({ [fresh]: [{ id: ruleId, nodes: 1 }] }).ok, false, 'a later violation in the new story is still a regression')
 
   assert.throws(() => write({ [fresh]: [{ id: ruleId, nodes: 1 }] }), /new stories have violations/, 'a new story with one violation must not be registered')
+  // 唯一例外:整則只有已定案的淡灰字 → 照數登記;混一個別的違規、或別的規則 → 整份拒寫
+  const contrast = `${fresh}|color-contrast`
+  const settled = (nodes, settledNodes, extra = []) => applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds: [fresh], violationsByStory: { [fresh]: [{ id: 'color-contrast', nodes }, ...extra] }, settledNodes: { [contrast]: settledNodes } })
+  assert.equal(settled(2, 2).document.fingerprints[contrast], 2, 'a new story whose only violations are the settled muted text is registered with its count')
+  assert.deepEqual(rest(JSON.stringify(settled(2, 2).document, null, 2)), rest(previousText), 'registering the settled count must not move any other line')
+  assert.throws(() => settled(3, 2), /new stories have violations/, 'settled muted text plus one other contrast violation must be refused')
+  assert.throws(() => settled(2, 2, [{ id: 'button-name', nodes: 1 }]), /button-name = 1/, 'settled muted text plus another rule must be refused')
+  const muted = (fg, bg, rule = 'color-contrast') => isSettledMutedText({ ruleId: rule, fg, bg })
+  assert.ok(muted('#8c8c8c', '#ffffff') && muted('#878787', '#f5f5f5'), '--fg-muted on white and on a light grey surface is the settled exception')
+  for (const [fg, bg] of [['#bfbfbf', '#ffffff'], ['#767676', '#f5f5f5'], ['#2f85fe', '#ffffff'], ['#8c8c8c', '#f5f5f5'], [undefined, '#ffffff']]) assert.equal(muted(fg, bg), false, `${fg} on ${bg} is not the settled exception`)
+  assert.equal(muted('#8c8c8c', '#ffffff', 'link-in-text-block'), false, 'only the contrast rule has the settled exception')
+  const primitives = readFileSync(new URL('../../../../packages/design-system/src/tokens/color/primitives.css', import.meta.url), 'utf8')
+  assert.equal(Number(/--_na7:\s*(\d+)%/.exec(primitives)?.[1]) / 100, A11Y_SETTLED_MUTED_ALPHA, 'the settled exception must follow the light --fg-muted token')
+
   assert.throws(() => write({ [fresh]: [{ id: 'audit-error', nodes: 1 }] }), /story scan failed/, 'a new story that was not measured must not be registered')
   assert.throws(() => write({}, []), /must scan exactly/, 'an unscanned new story must not be registered')
   assert.throws(() => applyA11yBaselineDelta({ previousDocument: { ...previousDocument, _meta: { ...previousDocument._meta, storyIdsSha256: '0' } }, builtStoryIds, scannedStoryIds: [fresh], violationsByStory: {} }), /storyIdsSha256/, 'a baseline that no longer matches its own digest must not be extended')
