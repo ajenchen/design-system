@@ -16,6 +16,7 @@ import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 import { Select } from '@/design-system/components/Select/select'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
@@ -1046,7 +1047,7 @@ function SelectAllTree() {
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   return (
     <section className="flex flex-col gap-2">
-      <Button variant="tertiary" size="sm" onClick={() => setSelected(new Set(BATCH_ROWS))}>全選批次文件</Button>
+      <Button variant="tertiary" size="sm" onClick={() => setSelected((prev) => new Set(applySelectAll([...prev], BATCH_ROWS)))}>全選批次文件</Button>
       <TreeView aria-label="批次文件" selectionMode="multiple" selectedIds={selected} onSelectedChange={setSelected}>
         {BATCH_ROWS.map((name) => <TreeItem key={name} id={name} icon={Folder} label={name} />)}
       </TreeView>
@@ -1054,7 +1055,7 @@ function SelectAllTree() {
   )
 }
 export const RowsArriveLate: Story = {
-  name: '資料晚到 — Tab 停靠點',
+  name: '資料晚到 — 鍵盤停靠點',
   tags: ['test-only'],
   render: () => (
     <div className="flex w-[300px] flex-col gap-4">

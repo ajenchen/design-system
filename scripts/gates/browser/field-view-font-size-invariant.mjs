@@ -134,7 +134,7 @@ const HELPER_BODY = /size === 'lg' \? 'text-body-lg' : 'text-body'/
 const WRAPPER_SM = /sm: 'text-body h-field-sm /
 const WRAPPER_MD = /md: 'text-body h-field-md /
 const WRAPPER_LG = /lg: 'text-body-lg h-field-lg /
-const COMBOBOX_SHELL_UNRESTRICTED = /<span className=\{cn\('flex-1 min-w-0', fieldDisplayTextClass\(sz\)\)\}>\{unrestrictedLabel\}<\/span>/
+const COMBOBOX_SHELL_UNRESTRICTED = /<TruncatedText className=\{cn\('flex-1', fieldDisplayTextClass\(sz\)\)\}>\{unrestrictedLabel\}<\/TruncatedText>/
 
 // redWhen(row, env):env.pageDefaultPx = 這一趟量到的頁面預設字級(見 inheritsVisibly)
 const MUTANTS = [
@@ -193,10 +193,10 @@ const MUTANTS = [
   },
   {
     id: 'combobox-shell-caption',
-    what: 'Combobox 外殼(showDisplayEndIcon=true)裡「不限」那顆 span 給成 text-caption(12px)',
+    what: 'Combobox 外殼(showDisplayEndIcon=true)裡「不限」那段字給成 text-caption(12px)',
     file: 'components/Combobox/combobox.tsx',
     redWhen: (row) => innermost(row) === 'combobox-shell',
-    apply: (src) => replaceOnce(src, COMBOBOX_SHELL_UNRESTRICTED, "<span className={cn('flex-1 min-w-0', 'text-caption')}>{unrestrictedLabel}</span>"),
+    apply: (src) => replaceOnce(src, COMBOBOX_SHELL_UNRESTRICTED, "<TruncatedText className={cn('flex-1', 'text-caption')}>{unrestrictedLabel}</TruncatedText>"),
   },
 ]
 
