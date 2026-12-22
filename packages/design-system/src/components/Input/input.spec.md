@@ -133,7 +133,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 - **Disabled**:`disabled` prop 由 Field SSOT own(`Field/field-controls.spec.md`「Mode — 表單三態」)。視覺 token:wrapper bg → `bg-disabled`(neutral-2)、text → `text-fg-disabled`(neutral-6,M24 state>emphasis canonical)、startIcon → `text-fg-disabled`、endAction 不渲染(僅 edit mode 渲染)、cursor → `cursor-not-allowed`、無邊框、無 hover/focus ring。`readOnly` 與 `disabled` 視覺分離:readOnly 維持 default text color(可選取複製)、disabled 全面弱化(不可選)。
 - **Loading**:已 codify(見「Loading」段)。`loading=true`(這個值在處理)時 endAction slot 自動切 `<CircularProgress/>`,input 仍可編輯(Ant Search 派 idiom)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L208-L212)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L286-L292))。
-- **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);停用又沒有值時畫「-」、不畫提示字,用 `text-fg-disabled`(`../Field/field-controls.spec.md`「null / undefined 值」)。
+- **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);停用又沒有值時畫半形 `-` + `text-fg-disabled`,欄位寫了提示字也不畫(`../Field/field-controls.spec.md`「null / undefined 值」)。
 - **Dark mode**:走 semantic token 自動 adapt,無 per-component override。
 - **Density**:`size` 由 Field SSOT(sm/md/lg)決定 height + padding;Input 不獨立 own density。
 
