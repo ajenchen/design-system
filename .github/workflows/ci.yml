@@ -2719,7 +2719,8 @@ jobs:
           # 滑鼠點不畫鍵盤焦點框(BL-106;focus-canonical.md「鍵盤游標只由鍵盤移動」):Tabs 分頁(模擬產品端 Radix Tabs 1.2.1 按下時 focus())與
           # Slider 把手真滑鼠點 → 無框、鍵盤 Tab 走到 → 有框;--selftest 拿掉守衛屬性兩種都必紅。全 DS 那一遍在 focus-deep-gates.yml(排程)。
           npm run test:pointer-focus-ring
-          # AppShell 第一次掛上時 Menu 不從細列滑開(BL-145;sidebar.spec.md「第一次掛上不滑開」):第一次掛上寬度序列沒有中間值、按開關仍有過渡;--selftest 判定表
+          # AppShell 第一次掛上時 Menu 不從細列滑開(BL-145;sidebar.spec.md「第一次掛上不滑開」):兩種佈局第一次掛上沒有寬度過渡,按開關 / ⌘B / 視窗縮放仍有過渡,
+          # 拖寬跟著指標。打包原始碼量(範例頁載入時暫停全頁過渡,量不到);--selftest 的基準就是同一趟判定,再逐一套突變(拿掉防護必紅)
           npm run test:app-shell-first-mount-width
           # 看板範例的捲動區與橫向捲軸貼主區底、欄底離主區底 loose(BL-354;layoutSpace.spec.md 總原則 ③ 第 2 條):不分泳道 / 分泳道 / 空狀態 × md / lg,
           # 真捲軸(拿掉 --hide-scrollbars);--selftest 判定表(修前形狀「橫向捲軸懸空」必紅)
