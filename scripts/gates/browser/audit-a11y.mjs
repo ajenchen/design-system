@@ -80,7 +80,7 @@ try {
 const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRITE_BASELINE, newOnly: NEW_ONLY, shard: SHARD } = parsedArgs
 // 2026-06-04 baseline-diff gate(Carbon AVT pattern,advisory → enforce-on-new transition):
 //   --baseline-write:跑全掃 → 寫 a11y-baseline.json(現存 violation 快照)。建 / 更新 baseline 用。
-//   --baseline-write --new-only:只掃建置裡有、baseline 沒有的 story,拿掉已不存在的,其他則的數字不動(BL-851)。加 / 刪 / 改名 story 後用。
+//   --baseline-write --new-only:只掃建置裡有、baseline 沒有的 story,拿掉已不存在的,其他則的數字不動。加 / 刪 / 改名 story 後用。
 //   --gate:跑全掃 → 對照 baseline,只在「新增 / 增量」violation(regression)fail。CI enforce 用。
 //   (不帶旗標:原行為 = critical+serious 任一即 fail,dev spot-check 用。)
 // 指紋粒度:`storyId|ruleId` → nodeCount。regression = 新 key OR count 增加(catch 既有 violating story

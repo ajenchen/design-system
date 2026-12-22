@@ -305,7 +305,7 @@ export function buildA11yBaselineDocument({ merged, corpus, generatedAt }) {
 }
 
 /**
- * `--baseline-write --new-only`(BL-851):只登記清單的差異。修前改一則範例的名稱也要把全庫一千多則重掃一次才能登記。
+ * `--baseline-write --new-only`:只登記清單的差異。修前改一則範例的名稱也要把全庫一千多則重掃一次才能登記。
  * 建置裡有、基線沒有的 = added(只掃這幾則);基線有、建置裡沒有的 = removed(清單、指紋、linuxOnly 一起拿掉)。
  * 其他則的數字沒有重量,照基線原樣留著,對不對仍由 CI 的全掃(--gate)判。
  */

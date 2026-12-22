@@ -433,7 +433,7 @@ assert.match(productionSource, /cdp\.send\('Accessibility\.getFullAXTree'\)/, 'p
   console.log(`   macOS 連寫兩次基線:${registered.map((key) => `${key.split('|')[0]} = ${second.fingerprints[key]}`).join('、')}(登記仍在)`)
 }
 
-// ── --baseline-write --new-only(BL-851):用現行基線走一次「改名一則 + 刪一則」,兩面都測 ──
+// ── --baseline-write --new-only:用現行基線走一次「改名一則 + 刪一則」,兩面都測 ──
 {
   const previousText = readFileSync(new URL('../../../../infra/governance/baseline/a11y-baseline.json', import.meta.url), 'utf8')
   const previousDocument = JSON.parse(previousText)
