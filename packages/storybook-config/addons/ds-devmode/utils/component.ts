@@ -137,6 +137,24 @@ function owns(component: Fiber, path: Fiber[]) {
   )
 }
 
+// A trigger only adds handlers and ids to the element it adopts. A Button
+// adopting a link also gives it a look: classes or styles that neither the
+// element nor the Button's own caller wrote.
+function looks(props: unknown): string[] {
+  const { className, style } = (props ?? {}) as { className?: unknown; style?: object }
+  return [...String(className ?? '').split(/\s+/), ...Object.entries(style ?? {}).map(String)].filter(Boolean)
+}
+function dresses(component: Fiber, path: Fiber[]) {
+  const versions = [component.memoizedProps, component.alternate?.memoizedProps]
+  for (const fiber of [...path].reverse()) {
+    const same = versions.flatMap((props) =>
+      given(props).items.filter((item) => item.props && cloned(item, fiber)).map((item) => [...looks(item.props), ...looks(props)]),
+    )
+    if (same.length) return !same.some((known) => looks(fiber.memoizedProps).every((one) => known.includes(one)))
+  }
+  return true
+}
+
 /**
  * `component` is the public component that renders this very element.
  * `within` is the public component whose own markup contains it.
@@ -155,6 +173,7 @@ function resolve(el: Element): Identity & { slot?: boolean } {
   let component: string | undefined
   let root = true
   let slot = false
+  let trigger: string | undefined
   for (let fiber = own.return; fiber; fiber = fiber.return) {
     if (HOST.has(fiber.tag)) root = false
     if (!root && component) break
@@ -164,14 +183,18 @@ function resolve(el: Element): Identity & { slot?: boolean } {
         if (!root) return { within: name }
         component = name
       } else if (root && !component && fiber.memoizedProps?.asChild) {
-        // A Button rendered as the caller's own link is still that Button.
-        component = name
-        slot = true
+        // A Button rendered as the caller's own link is still that Button. A
+        // trigger says nothing about the element. Prefer the component that wrote it.
+        if (dresses(fiber, path)) {
+          component = name
+          slot = true
+        } else trigger ??= name
       }
     }
     path.push(fiber)
   }
-  return component ? { component, slot } : {}
+  if (component) return { component, slot }
+  return trigger ? { component: trigger, slot: true } : {}
 }
 
 // An icon the caller handed to a control is worth placing: it sits in that
