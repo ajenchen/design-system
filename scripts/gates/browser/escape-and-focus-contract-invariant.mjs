@@ -4185,8 +4185,8 @@ async function runChecks(page, only) {
   // ── S-fragment-*(子項用 Fragment 包、夾著沒成立的條件渲染:跟直接寫長得一樣;lib/flatten-children.ts)──
   await scene('fragments')
   const pairs = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-pair]')].map((pair) => {
-    // 每一份自己的 id 不同(useId / radix-*)→ 照出現順序換成編號再比
-    const html = (side) => { const ids = new Map(); return pair.querySelector(side).innerHTML.replace(/(radix-)?[:«_][rR][0-9a-z]+[:»_]/g, (id) => { if (!ids.has(id)) ids.set(id, `#${ids.size}`); return ids.get(id) }) }
+    // 每一份自己的 id 不同(useId / radix-*)→ 照出現順序換成編號再比。三種寫法都要認:`:r1:`、`«r1»`、`_r_1_`(React 19.2 起;範圍內最新依賴那一格裝到的就是它)
+    const html = (side) => { const ids = new Map(); return pair.querySelector(side).innerHTML.replace(/(radix-)?(?::[rR][0-9a-zA-Z]+:|«[rR][0-9a-zA-Z]+»|_[rR]_[0-9a-zA-Z]+_)/g, (id) => { if (!ids.has(id)) ids.set(id, `#${ids.size}`); return ids.get(id) }) }
     return [pair.dataset.pair, { direct: html('[data-direct]'), wrapped: html('[data-wrapped]') }]
   })))
   const senses = { radio: '門市自取', chip: 'aria-haspopup="menu"', field: '會顯示在報表上', agent: '另外兩筆缺附件', steps: '選擇付款方式' }

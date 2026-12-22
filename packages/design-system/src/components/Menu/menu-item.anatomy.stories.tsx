@@ -262,7 +262,7 @@ const InspectorInner = () => {
   const hasPrefix = isMulti || hasIcon || hasAvatar
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -325,9 +325,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[360px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[360px]">
           <div className="px-4 py-6 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <MenuContainer width={340}>
               <MenuGroup>
@@ -660,7 +660,7 @@ export const SizeMatrix = {
       {/* Visual preview per size */}
       <div className="flex flex-col gap-4">
         <SpecLabel className="font-medium">預覽</SpecLabel>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
               <SpecLabel className="font-mono">{sz}{sz === 'md' ? '（預設）' : ''}</SpecLabel>

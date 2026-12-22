@@ -11,7 +11,7 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, LAPTOP_NAME, LAPTOP_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, LAPTOP_NAME, LAPTOP_PHOTOS, demoPhoto, photoUnderText } from './_carousel-demo'
 import { Button } from '@/design-system/components/Button/button'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -53,7 +53,7 @@ export const HomepageHeroBanner = {
               <div
                 // @layout-space-magic-ok: 主視覺圖上文字離圖邊 32px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
                 className="relative h-[360px] rounded-md overflow-hidden flex items-end p-8 bg-cover bg-center"
-                style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${b.image})` }}
+                style={{ backgroundImage: photoUnderText(b.image) }}
               >
                 {/* @layout-space-magic-ok: 主視覺圖上小字 ↔ 城市名 ↔ 標語各 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 是各一個 mb-1,同值) */}
                 <div className="text-on-emphasis relative z-10 flex flex-col gap-1">

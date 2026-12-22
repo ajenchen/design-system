@@ -86,7 +86,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { addedFailureLines, ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, baseRerunner, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { addedFailureLines, CHEAP_NONE_RAN, ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, baseRerunner, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW, cheapStaticThreshold, cheapLineVerdict, cheapStaticSelection, fastestJobSeconds } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
@@ -683,6 +683,22 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.match(argProblems(['--merge-point', '--cheap-static']), /--cheap-static 只能跟 --merge-point --run/)
     assert.match(argProblems(['--package', '--run', '--cheap-static']), /--cheap-static 只能跟 --merge-point --run/)
     assert.match(argProblems(['--merge-point', '--run', '--cheap-static', '--measure-lines']), /擇一/)
+  })
+  check('--cheap-static 一條都沒跑到 → exit 2、印沒量到與取得樣本的指令;兩面:有一條跑到 → 0、有紅 → 1、一般 --merge-point 全部交 CI → 0', () => {
+    const row = (status, index) => ({ index, jobName: 'j', step: `s${index}`, status, skip: status === 'SKIP' ? `${MERGE_POINT_TO_CI}沒有逐行本機樣本` : null, why: 'w', logPath: 'l' })
+    const cheapRun = (...statuses) => runSummary(statuses.map((s, i) => row(s, i + 1)), { ciReadable: true, cheapOnly: true })
+    const none = cheapRun('SKIP', 'SKIP')
+    assert.equal(none.exitCode, 2, '全部 SKIP')
+    assert.ok(none.lines.some((l) => l.includes(CHEAP_NONE_RAN)))
+    for (const flag of ['--measure-lines', '--receipts=']) assert.ok(CHEAP_NONE_RAN.includes(flag), `寫出取得樣本的 ${flag}`)
+    assert.equal(argProblems(['--merge-point', '--run', '--measure-lines', '--receipt=x', '--base=HEAD']), null, '提示的那組參數真的收')
+    assert.equal(cheapRun().exitCode, 2, '0 步')
+    assert.equal(cheapRun('UNMEASURED', 'SKIP').exitCode, 2, '只有沒量到也不算跑過')
+    const one = cheapRun('OK', 'SKIP')
+    assert.equal(one.exitCode, 0, '對照:有一條跑到')
+    assert.ok(!one.lines.some((l) => l.includes(CHEAP_NONE_RAN)))
+    assert.equal(cheapRun('FAIL', 'SKIP').exitCode, 1, '對照:有紅照樣 1')
+    assert.equal(runSummary([row('SKIP', 1)], { ciReadable: true }).exitCode, 0, '對照:一般 --merge-point 交 CI 不變')
   })
   check('重檢查排隊清死號(兩面):本工具取的號、號主 kill -0 回 ESRCH → 清;活著或 EPERM → 不清;號名沒有 pid → 判不了、不清;手寫號 pid 不在 → 只提醒一次、不清號不碰鎖;死號排第一而且鎖還是同一把 → 鎖一起還;鎖換過 / 死號不是第一 → 不碰鎖', () => {
     assert.deepEqual(['1797667877-tblb-39286', '3000-ci-steps-42', '1797669310-bl724', '0000000001-install'].map(ticketPid), [39286, 42, null, null])
