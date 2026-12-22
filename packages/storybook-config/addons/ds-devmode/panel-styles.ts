@@ -159,6 +159,7 @@ export const panelStyles = `
   .ds-devmode-root .mode-menu>summary .mode-label {display:none}
   .ds-devmode-root .path {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto}
   .ds-devmode-root .path strong {max-width:none}
+  .ds-devmode-root .path .component {grid-row:2;grid-column:2/-1;justify-self:start}
   .ds-devmode-root .path .push {display:none}
   .ds-devmode-root .path button {padding-inline:1px}
   .ds-devmode-root .box {grid-template-columns:minmax(20px,auto) minmax(0,1fr) minmax(20px,auto)}

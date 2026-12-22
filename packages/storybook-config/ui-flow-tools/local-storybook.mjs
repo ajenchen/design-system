@@ -65,7 +65,10 @@ export async function localPage(browser, input, options, errors) {
     let response
     try {
       response = await route.fetch({ maxRedirects: 0, timeout: 15000 })
-      if (!response.ok()) {
+      // 瀏覽器帶著條件重新確認快取時，304 代表原本那份仍可用。
+      const fresh = () =>
+        response.status() === 304 && /if-(none-match|modified-since)/i.test(Object.keys(req.headers()).join())
+      if (!response.ok() && !fresh()) {
         errors.push('本機資源讀取失敗 ' + response.status() + ' ' + url.pathname)
         return await route.abort()
       }

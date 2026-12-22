@@ -237,10 +237,19 @@ test('單欄同一畫面分出多條支線時，標示各占一列，返回線�
   const ordered = [...layout.frames].sort((a, b) => a.y - b.y)
   ordered.slice(1).forEach((frame, i) => assert.ok(frame.y - ordered[i].y >= layout.h + 156))
   assert.deepEqual(draw(true, false).frames, layout.frames)
+  // 小數座標會被排版取整，放大後線和畫面就對不準。
+  for (const { y } of layout.frames) assert.equal((y * 64) % 1, 0, '畫面位置必須能被排版精確表示 ' + y)
   for (const line of layout.lines.filter((l) => l.dst.y > l.src.y)) clearTitles(line, layout)
   // 多欄時，取消和儲存回到同一畫面也不能疊在一起。
   const wide = draw(false, true).lines
   for (const [i, a] of wide.entries())
     for (const b of wide.slice(i + 1))
       assert.ok(Math.abs(a.lx - b.lx) >= 92 || Math.abs(a.ly - b.ly) >= 56, a.edge.action + ' 與 ' + b.edge.action)
+})
+
+// 畫布容器是 container query 的容器，只要樣式表對它（或整個平面）寫 :has()，
+// 不管有沒有命中，縮放時每次排版都會貴約三倍。狀態改寫成屬性。
+test('畫布容器和平面不使用 :has()', () => {
+  const css = readFileSync(new URL('../addons/ui-flow/flow.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.deepEqual(css.match(/\.uf-(?:app|pane|scroll|world|extent)[^\s,{]*:has\([^{]*/g) ?? [], [])
 })
