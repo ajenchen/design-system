@@ -2906,7 +2906,7 @@
   {"ref":"packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#Page-composite(頁面內 composite,無 overlay 性質)","sha":"e2df9996437c","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#Self-contained primitive(獨立視覺 atom,無 slot 結構)","sha":"3017b3f878c4","reason":"文字收斂:改後「Separator / OverflowIndicator / FileUpload」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#Consumers 快速查","sha":"0254684f88dd","reason":"文字收斂:改後「ctMenu` 內部, `SortableListItem` |」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/TreeView/tree-view.spec.md#A11y 預設","sha":"b00e8a763255","reason":"文字收斂:改後「(樹不是浮層);焦點只在四種情況由元件移動:鍵盤重排(見」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/TreeView/tree-view.spec.md#A11y 預設","sha":"01029328b0fe","rest":true,"reason":"多了「換焦點只重畫離開與進入的那兩列,各一次(BL-819)」由 tree-view-keyboard-route-invariant.mjs P1 量重畫次數;「**無** focus trap、**無** focus restoration」那一行只在後面接上新句,原意沒改;其餘鍵盤路線與角色照舊由同一支量"},
   {"ref":"packages/design-system/src/components/TreeView/tree-view.spec.md#Checkbox(多選模式)","sha":"55f7a4eefb47","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/TreeView/tree-view.spec.md#Hover-only Inline Actions","sha":"a70600233cd5","reason":"文字收斂:改後「設 `actionsReveal={false}`,同列的 ⋯ 一起常駐(理」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/TreeView/tree-view.spec.md#Icon 一致性原則","sha":"3a7f48c29c3a","reason":"文字收斂:改後「on 就全面用,否則全部不用。**」;沒有新增可機器判的數值,行為照程式現況"},
