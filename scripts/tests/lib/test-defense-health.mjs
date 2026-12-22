@@ -2532,7 +2532,11 @@ test('G-05 沒載入 hook 要講出來(兩面):起點沒掛 = 沒載入;跑過�
 test('G-33 AI 推導的設計決定印得出是哪一個;只有個數的舊列 = 列出包名,不說成沒有', () => {
   const rows = (basis) => alignmentRowLines(alignmentReadings({ version: 'v', backlogItems: [{ id: `${NO}901`, status: 'open' }], ledger: { alignments: [{ version: 'v', packages: [{ pkg: 'p', basis }] }] } }).table.rows).at(-1)
   assert.match(rows({ a: 0, b: 0, c: 1, derived: [{ decision: '間距取 8', item: `${NO}901` }] }), new RegExp(`1 個有記是哪一個\\(p「間距取 8」→${NO}901 open\\)、只存個數的舊列 0 包`))
-  assert.match(rows({ a: 0, b: 0, c: 1 }), /0 個有記是哪一個、只存個數的舊列 1 包\(p\)/)
+  assert.match(rows({ a: 0, b: 0, c: 1 }), /0 個有記是哪一個、只存個數的舊列 1 包\(p\)$/)
+  // 查過、補不回來的要跟沒記的分開印,個數照印、不當成 0;空白理由 = 沒記;有 derived 就不看理由
+  assert.match(rows({ a: 0, b: 0, c: 3, derivedUnmeasured: '草稿沒留下' }), /0 個有記是哪一個、只存個數的舊列 0 包、1 包共 3 個查過、補不回來是哪幾個\(草稿沒留下:p\)$/)
+  assert.match(rows({ a: 0, b: 0, c: 1, derivedUnmeasured: ' ' }), /只存個數的舊列 1 包\(p\)$/)
+  assert.doesNotMatch(rows({ a: 0, b: 0, c: 1, derived: [{ decision: '間距取 8', item: null }], derivedUnmeasured: '草稿沒留下' }), /補不回來/)
 })
 
 test('BL-862 AI 推的畫面還沒給使用者看過:逐件列、說停在哪與怎麼清;不是 0 → 合併前停,點名也不放行;清到 0 才放行', () => {
@@ -2554,6 +2558,11 @@ test('BL-862 AI 推的畫面還沒給使用者看過:逐件列、說停在哪與
   assert.match(linesOf([waiting, seen({ ...row, quote: '可以' })]), /ⓘ AI 推的畫面,還沒給使用者看過:0 件\(看過 2 件、畫面看不出來 1 件\)/)
   // 只存個數的舊包照印,不說成 0 件都看過
   assert.match(linesOf([{ pkg: 'old', basis: { c: 2 } }]), /0 件\(.*另有 1 個舊包只存了個數,認不出是哪幾個\)/)
+  // 查過、補不回來的分開印,而且說清楚那幾個有沒有沒看過的畫面量不到
+  const lost = (pkg, c, derivedUnmeasured) => ({ pkg, basis: { c, derivedUnmeasured } })
+  const both = linesOf([{ pkg: 'old', basis: { c: 2 } }, lost('x', 1, '草稿沒留下'), lost('y', 3, '草稿沒留下'), lost('z', 1, '草稿對不上')])
+  assert.match(both, /另有 1 個舊包只存了個數,認不出是哪幾個;另有 3 包共 5 個查過、補不回來是哪幾個\(草稿沒留下:x、y;草稿對不上:z\),裡面有沒有還沒看過的畫面量不到\)/)
+  assert.doesNotMatch(linesOf([lost('x', 1, '草稿沒留下')]), /認不出是哪幾個/)
 })
 
 test('凍結名單同一個長度第二次出現要重新點名(G-26):main 上早就有的點名不算', () => {

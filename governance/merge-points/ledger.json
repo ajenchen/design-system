@@ -37053,7 +37053,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 17,
@@ -37541,7 +37542,14 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "規格沒寫、這一包自己定的四處:關掉議程詳情後的焦點順序(calendar-views.spec.md)、「現在的時間不可選」這句字(time-picker.spec.md)、決策卡放不下時選項區自己捲(agent-decision-card.spec.md)、同名的人每一位都要給 id(people-picker.spec.md);四處規格都標了 AI 推導",
+                "item": "BL-830",
+                "shown": "還沒:關掉議程詳情後鍵盤停在那一則(確認頁「打開或關掉之後，鍵盤停在哪」)、時間選單多一句「現在的時間不可選」(「日期和時間」)、提問卡太矮時選項自己捲(「AI 提問卡太矮時，題目和關閉鈕留在上面」);同名的人要給 id 這一處畫面不變"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 186,
@@ -37605,7 +37613,29 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 4
+            "c": 4,
+            "derived": [
+              {
+                "decision": "並排面板打開後焦點進輸入框,同浮層形態(前一版規格寫並排不移焦,這一包改的)",
+                "item": "BL-834",
+                "shown": "還沒:打開旁邊的面板後鍵盤直接停在輸入框;圖在確認頁「打開或關掉之後，鍵盤停在哪」"
+              },
+              {
+                "decision": "部分勾選在唯讀與檢視畫橫槓,同可以改時的符號(規格那一句是這一包寫的)",
+                "item": "BL-834",
+                "shown": "還沒:只勾一部分又不能改時,叉改成橫槓;圖在確認頁「勾選框、開關、圓鈕」"
+              },
+              {
+                "decision": "已存的時間欄條件看得到欄名,但不能新選",
+                "item": "BL-834",
+                "shown": "還沒:篩選選欄位時少了時間欄,已存的條件看得到欄名;圖在確認頁「表格的選單和篩選，少了選不到的欄」"
+              },
+              {
+                "decision": "藏著時打開、之後才露出來的面板不搶焦點",
+                "item": "BL-834",
+                "shown": "看不到:上一版並排面板本來就不搬焦點,這種打開方式兩版都停在原處"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 66,
@@ -38348,7 +38378,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 4,
@@ -39099,7 +39130,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 7,
@@ -39156,7 +39188,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -39211,7 +39244,19 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "已接受的安全公告清單當上限:少一則放行,多一則 / 範圍變了 / 變嚴重照擋",
+                "item": "BL-220",
+                "shown": "看不到:只決定裝相依時遇到安全公告放不放行"
+              },
+              {
+                "decision": "裝相依的逾時維持 15 分,不縮短",
+                "item": "BL-190",
+                "shown": "看不到:只是裝相依最多等多久"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 2,
@@ -40686,7 +40731,8 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -41363,7 +41409,14 @@
           "basis": {
             "a": 0,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "Dev Mode 與流程畫布由一個 session 在獨立機器上做",
+                "item": "BL-809",
+                "shown": "看不到:只是工作怎麼分給不同機器"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 2,
@@ -41467,7 +41520,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "名片檢查用一定存在的「傳訊息」按鈕辨認",
+                "item": "BL-828",
+                "shown": "看不到:只是檢查怎麼認出名片,名片本身沒變"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 1,
@@ -41574,7 +41634,14 @@
           "basis": {
             "a": 1,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "npm 內建套件的通報認列當上限(觀察到的是子集就放行,多一則就擋)",
+                "item": "BL-807",
+                "shown": "看不到:只決定安裝檢查遇到 npm 內建套件的通報放不放行"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -41755,7 +41822,19 @@
           "basis": {
             "a": 1,
             "b": 0,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "以套件公開匯出的元件本身比對,不比對名稱字串",
+                "item": "BL-809",
+                "shown": "看不到:只是開發檢視怎麼認出元件,面板上寫的名稱一樣"
+              },
+              {
+                "decision": "等待約 0.4 秒後才顯示提示",
+                "item": "BL-809",
+                "shown": "還沒:開發檢視等超過 0.4 秒才出現一句提示;圖在確認頁「流程畫布的備註，和開發檢視的提示」"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 1,
@@ -41933,7 +42012,8 @@
           "basis": {
             "a": 1,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -42048,7 +42128,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 5,
@@ -42103,7 +42184,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 9,
@@ -42921,7 +43003,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 2,
@@ -43209,7 +43292,14 @@
           "basis": {
             "a": 1,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "重複主判定併進配對測試,不另跑一次",
+                "item": "BL-804",
+                "shown": "看不到:只是重複主判定的檢查併到哪裡跑"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 1,
@@ -43261,7 +43351,8 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 14,
@@ -43319,7 +43410,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 3
+            "c": 3,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 30,
@@ -43376,7 +43468,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 7
+            "c": 7,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 10,
@@ -43428,7 +43521,8 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 10,
@@ -43538,7 +43632,14 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "說明圖的標註框可以用原料色",
+                "item": "BL-317",
+                "shown": "看不到:只有色彩規格多一條、註解改指那一條,說明圖的顏色沒動"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 3,
@@ -43650,7 +43751,14 @@
           "basis": {
             "a": 0,
             "b": 11,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "自己選的縮放比例不被重算、點內容不關檢視器",
+                "item": "BL-841",
+                "shown": "還沒:檔案檢視器裡自己放大後打開資訊面板,比例不再掉回符合頁面;點內文或選字不再關掉檢視器;確認頁沒有這一件"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 10,
@@ -43716,7 +43824,8 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 1,
@@ -43768,7 +43877,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 1,
@@ -43874,7 +43984,8 @@
           "basis": {
             "a": 0,
             "b": 10,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 20,
@@ -43933,7 +44044,29 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 4
+            "c": 4,
+            "derived": [
+              {
+                "decision": "新元件不要逐狀態對照的改前畫面,改要它的範例在無障礙基線裡;改名與既有元件照舊要收據",
+                "item": "BL-008",
+                "shown": "看不到:只是新元件交件時要附哪一種對照"
+              },
+              {
+                "decision": "治理佔比的預設上限暫取 164、166、167 三版讀數的中位數 32.2%",
+                "item": "BL-338",
+                "shown": "看不到:只是治理佔比的上限數字"
+              },
+              {
+                "decision": "本機 / GitHub 分工的門檻維持看最近 3 輪的中位數",
+                "item": "BL-567",
+                "shown": "看不到:只決定檢查在本機還是 GitHub 跑"
+              },
+              {
+                "decision": "零捕獲與檢查重疊判「留」記進判定紀錄,那一步的指令沒變就不再列",
+                "item": "BL-490",
+                "shown": "看不到:只是檢查判「留」之後要不要再列"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 0,
@@ -44047,7 +44180,14 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "整組的寬等於兩半的寬,直向容器裡不撐開",
+                "item": "BL-032",
+                "shown": "還沒:分割按鈕放在直的版面裡不會被拉寬;圖在確認頁「兩組新元件的三個細節」"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 4,
@@ -44107,7 +44247,8 @@
           "basis": {
             "a": 0,
             "b": 3,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -44269,7 +44410,8 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 4,
@@ -44506,7 +44648,14 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "M14 五層寫明是 spec / code / hook / AGENTS 與 rules、skills / memory,對標與驗證不算一層",
+                "item": "BL-808",
+                "shown": "看不到:只是治理規則裡五層怎麼寫"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 359,
@@ -44613,7 +44762,14 @@
           "basis": {
             "a": 0,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "公開元件的場景檢查放進既有靜態閘,不另開閘",
+                "item": "BL-757",
+                "shown": "看不到:只是元件場景的檢查放在哪一支閘"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 0,
@@ -45530,7 +45686,8 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 15,
@@ -46274,7 +46431,19 @@
           "basis": {
             "a": 7,
             "b": 0,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "「此刻」停用時附的那句原因",
+                "item": "BL-830",
+                "shown": "還沒:時間選單的「此刻」停用時多一句原因;圖在確認頁「日期和時間」"
+              },
+              {
+                "decision": "面板掛上時就開著不搶焦點",
+                "item": "BL-834",
+                "shown": "看不到:上一版並排面板掛上時就開著本來就不搬焦點,兩版一樣"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -46444,7 +46613,14 @@
           "basis": {
             "a": 0,
             "b": 8,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "自己選的縮放比例不被重算、點內容不關檢視器",
+                "item": "BL-841",
+                "shown": "還沒:檔案檢視器自己選的比例留得住、點內容不關,跟 landing-spec 那一件是同一個畫面;確認頁沒有這一件"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 21,
@@ -46506,7 +46682,19 @@
           "basis": {
             "a": 3,
             "b": 2,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "選單以整組為基準、最窄 = max(180, 整組寬)",
+                "item": "BL-008",
+                "shown": "還沒:按箭頭打開的選單至少跟整組按鈕一樣寬、最窄 180;確認頁「兩組新元件的三個細節」沒有畫打開的選單"
+              },
+              {
+                "decision": "只提供整組停用、不提供載入中",
+                "item": "BL-008",
+                "shown": "看不到:少的是「載入中」這個參數,沒有現有畫面因此不同"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 13,
@@ -46560,7 +46748,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "註解判讀自己逐字讀,對不起來才問 TypeScript",
+                "item": "BL-817",
+                "shown": "看不到:只是檢查怎麼讀註解"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -46612,7 +46807,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "註解判讀自己逐字讀,對不起來才問 TypeScript",
+                "item": "BL-817",
+                "shown": "看不到:只是檢查怎麼讀註解,跟 strip 那一件同一個做法"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -46664,7 +46866,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "讀修改內容的寫法收成一處,各支不再各寫一份",
+                "item": "BL-818",
+                "shown": "看不到:只是寫入前檢查怎麼讀修改內容"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 7,
@@ -46716,7 +46925,19 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "全庫只留一支剝註解,另加守衛擋第二支",
+                "item": "BL-817",
+                "shown": "看不到:只是檢查程式共用哪一支剝註解"
+              },
+              {
+                "decision": "approval-evidence.mjs 不改用共用零件,只加第二種看法",
+                "item": "BL-817",
+                "shown": "看不到:只是核准紀錄的檢查多一種讀法"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 6,
@@ -46777,7 +46998,19 @@
           "basis": {
             "a": 2,
             "b": 0,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "選單與 Popover 剛打開就按在外面也算;Dialog / Sheet 不補",
+                "item": "BL-305",
+                "shown": "還沒:選單或浮層剛打開就按外面,現在會收起來,以前偶爾留著不關;確認頁沒有這一件"
+              },
+              {
+                "decision": "豁免標記只認註解記號後面緊接的那一個",
+                "item": "BL-289",
+                "shown": "看不到:只決定程式裡的豁免標記認哪一個"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 3,
@@ -46943,7 +47176,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 8,
@@ -47052,7 +47286,8 @@
           "basis": {
             "a": 2,
             "b": 3,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 12,
@@ -47463,7 +47698,14 @@
           "basis": {
             "a": 0,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "焦點列與停靠點移出共用 context、每列只訂閱自己",
+                "item": "BL-819",
+                "shown": "看不到:只少重畫,焦點框的位置與樹的樣子不變"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 2,
@@ -47699,7 +47941,19 @@
           "basis": {
             "a": 1,
             "b": 4,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "行尾沒寫顏色的元素跟著弱化色",
+                "item": "BL-787",
+                "shown": "還沒:選單列右邊放沒寫顏色的元素時,字跟旁邊的字一樣變淡;確認頁沒有這一件"
+              },
+              {
+                "decision": "九支靠 ref / 掛載 effect 的閘加跑使用端開發模式,其餘寫理由",
+                "item": "BL-666",
+                "shown": "看不到:只決定哪幾支檢查多跑一次開發模式"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 13,
@@ -47891,7 +48145,8 @@
           "basis": {
             "a": 0,
             "b": 3,
-            "c": 3
+            "c": 3,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 34,
@@ -48001,7 +48256,8 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 9,
