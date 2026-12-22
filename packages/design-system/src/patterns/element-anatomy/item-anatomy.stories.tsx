@@ -40,7 +40,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Popover, PopoverTrigger, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
-import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/design-system/components/HoverCard/hover-card'
+import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Toaster } from '@/design-system/components/Toast/toast'
@@ -1436,7 +1436,7 @@ export const InlineActionOpenTriggers = {
         執行環境
         <HoverCard openDelay={0} closeDelay={0}>
           <HoverCardTrigger asChild><ItemInlineActionButton icon={Globe} size="md" aria-label="執行環境說明" overlayTrigger data-probe="hovercard" /></HoverCardTrigger>
-          <HoverCardContent align="start">東京機房,兩個可用區。</HoverCardContent>
+          <HoverCardContent align="start" className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}>東京機房,兩個可用區。</HoverCardContent>
         </HoverCard>
       </div>
       <CollapsiblePrimitive.Root>
