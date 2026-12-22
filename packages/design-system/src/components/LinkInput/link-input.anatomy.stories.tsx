@@ -259,7 +259,7 @@ const InspectorInner = () => {
                 ...(showPencil ? [{ c: Z.label, l: '連結' }, { c: Z.gap, l: '間距' }, { c: Z.action, l: '鉛筆' }] : [{ c: Z.label, l: editState === 'link' ? '網址' : '輸入區' }]),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}

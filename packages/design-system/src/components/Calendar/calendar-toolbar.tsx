@@ -20,13 +20,13 @@
  *   CalendarViewSwitch / CalendarCreateButton 的 priority(預設 0 / 1)、CalendarToolbarItem 包住產品自己的按鈕一起收(priority 必填、收起時在「…」顯示 menuItem)、
  *   CalendarOverflowMenu 末端「…」(產品固定項目 + 收起的項目;放了它 Calendar 不接自己的,一列只有一顆)。
  * 預設排法(不傳 `toolbar`)= calendar.tsx 的 `CalendarDefaultToolbarContent`(不匯出):左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
- * (action-bar.spec.md:105 標題在左、按鈕靠右;:121 primary 在業務層最右)—— 與拆零件前同一份 DOM(閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs)。
+ * (action-bar.spec.md「對齊方向的決定」標題在左、按鈕靠右;「全局排序」primary 在業務層最右)—— 與拆零件前同一份 DOM(閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs)。
  * 產品傳 `toolbar` 就整列換成產品組的內容(放在同一個工具列容器裡:一列 sm、子項 gap-2、貼邊時左右 loose —— 容器與間距照舊由 Calendar 給,不另訂排法)。
  *
  * ── 消費的 SSOT ──
  * - components: [Button(text sm iconOnly / tertiary sm / primary sm;下拉鈕 tertiary sm + endIcon ChevronDown), SegmentedControl(sm;disabled + disabledReason),
  *   DropdownMenu(RadioGroup / RadioItem;disabledReason), TruncatedText]
- * - patterns: [action-bar(排法:action-bar.spec.md:105 / :121;窄寬:第七節「搜尋框 / 標題」與「列裡有單選分段時」)]
+ * - patterns: [action-bar(排法:action-bar.spec.md「對齊方向的決定」「全局排序」;窄寬:第七節「搜尋框 / 標題」與「列裡有單選分段時」)]
  * - hooks: [useOverflowCollapse(menuFallback / menuIndices;註冊在 calendar.tsx)]
  * - tokens: [--layout-space-loose(標題與右邊零件之間)、--spacing(工具列欄距 gap-2 的單位)]
  * - 字串:全部由 Calendar 本體算好放進 context(prevAriaLabel / nextAriaLabel / navAriaLabel / todayLabel / createLabel / labels.*),

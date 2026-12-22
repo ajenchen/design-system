@@ -5,7 +5,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, FolderInput, Link } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './context-menu'
-import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DocPre, DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -22,8 +22,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="觸發區與選單"
-        description={<><code>ContextMenu</code> 管理開關與位置。用 <code>ContextMenuTrigger</code> 指定觸發區，將選項放入 <code>ContextMenuContent</code>。
-          選項沿用 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">狀態色彩</StoryLink>。</>}
+        description={<><code>ContextMenu</code> 管理開關與位置。用 <code>ContextMenuTrigger</code> 指定觸發區，將選項放入 <code>ContextMenuContent</code>。選項沿用 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">狀態色彩</StoryLink>。</>}
       >
         <DocPre>{`ContextMenu
   ContextMenuTrigger asChild → <列 / 分頁鈕 / 卡片>
@@ -83,6 +82,7 @@ export const StateBehavior: Story = {
           <ContextMenuContent>
             <DropdownMenuItem startIcon={FolderInput}>移到…</DropdownMenuItem>
             <DropdownMenuItem startIcon={Link}>複製連結</DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem startIcon={Archive}>封存</DropdownMenuItem>
           </ContextMenuContent>
         </ContextMenu>

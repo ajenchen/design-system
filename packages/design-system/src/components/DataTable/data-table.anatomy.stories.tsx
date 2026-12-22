@@ -289,9 +289,7 @@ export const Features: Story = {
       <ExampleStack>
         <ExampleSection
           title="單欄與多欄排序"
-          description={<>開啟 <code>enableSorting</code> 後，點 Product 依品名升冪排列，再按住 Shift 點 Price 加入第二個排序條件。
-            箭頭表示方向，數字表示順位，超過第九順位顯示「9+」。
-            點已排序的欄只會切換方向。要移除該欄，從欄位選單選「取消排序」。直接點未排序的欄則改用該欄單獨排序。</>}
+          description={<>開啟 <code>enableSorting</code> 後，點 Product 依品名升冪排列，再按住 Shift 點 Price 加入第二個排序條件。箭頭表示方向，數字表示順位，超過第九順位顯示「9+」。點已排序的欄只會切換方向。要移除該欄，從欄位選單選「取消排序」。直接點未排序的欄則改用該欄單獨排序。</>}
         >
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
         </ExampleSection>

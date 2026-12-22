@@ -87,7 +87,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>只有一兩個入口時，放在頁首就能直接切換。</li>
-          <li>只在調整篩選條件時才需要的面板，用 Sheet。</li>
+          <li>看完就關的詳情面板，用 Sheet。調整篩選條件，用 Popover。</li>
           <li>輸入關鍵字跳到任意頁面，用 Command。</li>
         </TutorialList>
       </UsageSection>
@@ -95,7 +95,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>在同一頁切換平行內容，用 Tabs。</li>
-          <li>在側欄瀏覽專案或資料夾，見<StoryLink kind="Design System/Components/Sidebar/設計原則" name="SidebarMenu vs TreeView 的選擇">固定導覽與專案樹的選擇</StoryLink>。</li>
+          <li>在側欄瀏覽專案或資料夾，見<StoryLink kind="Design System/Components/Sidebar/設計原則" name="SidebarMenu vs TreeView 的選擇">一層清單與樹的選擇</StoryLink>。</li>
           <li>在<StoryLink kind="Design System/Components/Sidebar/展示" name="混合內容">混合內容</StoryLink>中，專案樹和固定入口共用 <code>activeId</code>。從專案切到 Inbox，只有 Inbox 仍被選取。</li>
           <li>需要一起安排側欄、主內容和右側面板時，用 AppShell。</li>
         </TutorialList>
@@ -112,8 +112,8 @@ export const ContentTypeChoice: Story = {
     return (
       <TutorialPage>
         <TutorialRule
-          title="固定的單層入口用 SidebarMenu，其餘用 TreeView"
-          note="上方的 Inbox 等入口事先就能列出。下方的 Projects 可由使用者新增，即使起初只有一個專案，也要能容納日後新增的子資料夾。"
+          title="只有一層用 SidebarMenu，可以有子層用 TreeView"
+          note={<>上方的 Inbox 等入口只有一層。下方的 Projects 裡可以再放資料夾，所以用 TreeView，即使起初只有一個專案。使用者新增的清單如果只有一層，仍用 SidebarMenu，見<StoryLink kind="Design System/Components/Sidebar/展示" name="群組動作">群組動作</StoryLink>。</>}
         >
           <MiniSidebar activeId={activeId} onActiveChange={setActiveId}>
             <SidebarContent>

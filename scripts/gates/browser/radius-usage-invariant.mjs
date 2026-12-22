@@ -4,6 +4,8 @@
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「貼齊視窗邊的外殼不圓角」
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「其他短邊 ≤ 10px 的色塊、標記」
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#禁止事項 「照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅;短邊 ≤ 10px 的元素用 4px 也是紅)」
  *   判定改了一處:PROBE 認外殼時跳過帶記號 lifted-item 的元素(規格「機器判定」欄的意思 → 浮層外殼 新寫的定義),selftest ② 加兩面對照;
  *   judgeRadius 對 0px 外殼不判的那一行(本來就有)現在有規格句可指(「貼齊視窗邊的外殼不圓角」)
  *   本檔改量整張 UI 幾何對照表(tools/ui-geometry/contract.json,圓角是其中一列;另量頁首高、頁首按鈕高、側欄單行列高、可壓縮的項目 ↔ 後面第一個操作的間距):
@@ -23,7 +25,8 @@
  *         user 2026-11-15:「本來在該使用什麼圓角的時候不就要動腦想看到底怎樣用才符合ds規範嗎？」
  *   紅: R0 量到的值不在表上(6px、50%、橢圓雙值);R1 2px 那一檔用在短邊 > 10px 的元素;R2 浮層外殼(帶 --elevation-200 陰影、
  *       沒有記號 lifted-item)不是 8px(量到 0px = 貼邊外殼,不判)、含 role=tooltip 的外殼不是 4px;R3 8px 用在不是浮層外殼、
- *       也不是四角跟外殼重合的裁切層的元素(帶 lifted-item 的拖影 / 圖表提示 / 跳過連結寫 8px 就是這條)。
+ *       也不是四角跟外殼重合的裁切層的元素(帶 lifted-item 的拖影 / 圖表提示 / 跳過連結寫 8px 就是這條);
+ *       R4 4px 用在短邊 ≤ 10px 的小色塊 / 標記(寬高都 ≤ 1px 的讀屏隱藏寫法、可以操作的控件不判)。
  *       其他列:頁首(data-slot="chrome-header" / AppShell 頁首欄裡手刻的頁首 / 其他地方橫排帶底線、不是頁面有框區塊第一個子項的手刻 <header>)總高 ≠ --chrome-header-height;
  *       側欄單行的列高不是任何一檔 --field-height-<sm|md|lg>(與 --item-row-min-h 取大);橫排裡欄位(搜尋框 / 下拉)或 B 家族頁首的標題,行尾到後面第一個看得見的操作
  *       (按鈕 / 連結,單一顆也算)行首 < --layout-space-loose(欄位與那顆鈕共用一個畫出來的外框、拼成一條相連組、那顆是送出這個欄位所在表單的送出鈕、
@@ -34,8 +37,8 @@
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 讀不懂規格表 / 例外檔、對照表跟規格重新產生的不一樣、建置不存在或比原始碼舊、任一則 story 開不起來、
  *       量不到浮層陰影的參考值或任一個 token 的值、一則都沒量到 —— 不讀成通過。
  *   `--selftest`: ① judgeRadius 判定表(每條規則該紅 / 該綠各至少一格,含 Tooltip 例外、裁切層、rounded-[inherit]、外殼不圓);
- *       ② 真建置三種破法各自指名紅、注入前同一則不紅:Button 展示頁把按鈕改 8px → R3;Popover 開著的那一則把外殼改 4px → R2;
- *       塞一個 40×40 的 2px 方塊 → R1;記號 lifted-item 兩面(2026-12-11 BL-380 L-03):塞一個帶浮層陰影、記號 lifted-item、8px 的拖影 → R3,
+ *       ② 真建置四種破法各自指名紅、注入前同一則不紅:Button 展示頁把按鈕改 8px → R3;Popover 開著的那一則把外殼改 4px → R2;
+ *       塞一個 40×40 的 2px 方塊 → R1;Tag 檢閱器的圖例小色塊改 4px → R4;記號 lifted-item 兩面(2026-12-11 BL-380 L-03):塞一個帶浮層陰影、記號 lifted-item、8px 的拖影 → R3,
  *       同樣的元素拿掉記號、改 4px → R2(沒記號照外殼判),帶記號、4px → 這一格不紅。
  *       ③ 對照表的真建置破法(BL-710):AppShell 頁首改 56px → chrome-header-height;側欄列改 40px → sidebar-row-height;
  *       DataTable 工具列欄距改 4px → compressible-action-gap;每格注入前先證明量具量到那一列(計數 > 0)而且不紅。
@@ -69,7 +72,7 @@ const DUMP = arg('dump', null)
 const VIEWPORT = { width: 1280, height: 900 }
 // 圓角不隨密度 / 主題變(radius.css 沒有任何 data-density / data-theme 選擇器)→ 只量標準密度、亮色
 const GLOBALS = 'theme:light;density:md'
-// 判定讀的是計算後的 border-radius 值(動畫不改它);進場縮放只會讓 R1 量到較小的短邊 → 少報,不會誤紅。
+// 判定讀的是計算後的 border-radius 值(動畫不改它);進場縮放會讓短邊量得較小:R1 只會少報,R4 可能誤紅 —— 所以要等版面靜止才量。
 // 所以只等 3 個靜止影格(a11y 掃描要等 10,因為它量顏色對比會被淡入動畫影響);1084 則 story 的總時間在 CI 有上限
 const RADIUS_USAGE_SETTLE_FRAMES = 3
 
@@ -98,7 +101,7 @@ export function readExceptions(text = readFileSync(join(ROOT, EXCEPTIONS), 'utf8
     j[kind].forEach((e, i) => {
       const where = `${EXCEPTIONS} ${kind}[${i}]`
       if (!Array.isArray(e?.stories) || !e.stories.length || e.stories.some((s) => typeof s !== 'string' || !s)) throw new InstrumentError(`${where} 缺 stories(story id 陣列,結尾 * = 開頭相同)`)
-      if (!['R0', 'R1', 'R2', 'R3', ...ruleIds].includes(e.rule)) throw new InstrumentError(`${where} rule 要寫 R0–R3 或對照表其他列的 id(${ruleIds.join(' / ')})`)
+      if (!['R0', 'R1', 'R2', 'R3', 'R4', ...ruleIds].includes(e.rule)) throw new InstrumentError(`${where} rule 要寫 R0–R4 或對照表其他列的 id(${ruleIds.join(' / ')})`)
       if (!Array.isArray(e.classIncludes) || !e.classIncludes.length) throw new InstrumentError(`${where} classIncludes 要寫至少一個 class(指名是哪一個元素)`)
       if (typeof e.reason !== 'string' || !e.reason.trim()) throw new InstrumentError(`${where} 缺理由`)
       if (kind === 'pending' && (typeof e.visualChange !== 'string' || !e.visualChange.trim())) throw new InstrumentError(`${where} 缺 visualChange(照規格修了畫面會怎麼變)`)
@@ -147,7 +150,7 @@ export function evaluate(results, contract, entries) {
     const judged = judgeUiGeometry(result, contract)
     for (const [rule, n] of Object.entries(judged.counts)) counts[rule] = (counts[rule] ?? 0) + n
     for (const v of judged.violations) {
-      // 例外清單的 rule:圓角寫 R0–R3,其他列寫對照表的 id
+      // 例外清單的 rule:圓角寫 R0–R4,其他列寫對照表的 id
       const el = { ...v.element, ...(v.group ? { group: v.group } : {}), violation: { rule: v.radiusRule ?? v.rule, text: v.text, expected: v.expected, got: v.got, spec: v.spec } }
       // 多筆都對得上(一筆的 class 是另一筆的子集)→ 取指名最細的那一筆(classIncludes 最多),通用的那筆才不會把細的吃掉、讓細的看起來過期
       let best = null
@@ -184,7 +187,7 @@ function printViolations(violations) {
 }
 
 // ── 對照組 ───────────────────────────────────────────────────────────────────────────────────
-function decisionTable(scale) {
+export function decisionTable(scale) {
   const base = { corners: ['4px', '4px', '4px', '4px'], w: 80, h: 32, surface: false, tooltip: false, clip: false, inherit: false }
   const c = (v) => [v, v, v, v]
   const T = [
@@ -202,6 +205,19 @@ function decisionTable(scale) {
     ['4×30 細線 2px(看短邊)', { ...base, corners: c('2px'), w: 4, h: 30 }, null],
     ['40×40 方塊 2px', { ...base, corners: c('2px'), w: 40, h: 40 }, 'R1'],
     ['17px 高的反白 2px', { ...base, corners: c('2px'), w: 30, h: 17 }, 'R1'],
+    // R4(R1 的反面):4px 用在小色塊
+    ['10×10 色塊 4px(門檻上)', { ...base, w: 10, h: 10 }, 'R4'],
+    ['8×8 色塊 4px', { ...base, w: 8, h: 8 }, 'R4'],
+    ['4×30 細線 4px(看短邊)', { ...base, w: 4, h: 30 }, 'R4'],
+    ['30×4 細線 4px(看短邊,換方向)', { ...base, w: 30, h: 4 }, 'R4'],
+    ['只圓上兩角的 8×8 色塊 4px', { ...base, corners: ['4px', '4px', '0px', '0px'], w: 8, h: 8 }, 'R4'],
+    ['11×11 方塊 4px(超過門檻)', { ...base, w: 11, h: 11 }, null],
+    ['16×16 核取方塊 4px', { ...base, w: 16, h: 16 }, null],
+    ['8×8 圓點 9999px(「不限」)', { ...base, corners: c('9999px'), w: 8, h: 8 }, null],
+    ['1×1 只給讀屏的隱藏元素 4px', { ...base, w: 1, h: 1 }, null],
+    ['分割按鈕的箭頭那一半 10×28、只圓右兩角 4px(可以操作的控件)', { ...base, tag: 'button', corners: ['0px', '4px', '4px', '0px'], w: 10, h: 28 }, null],
+    ['role=button 的 10×28 4px(照角色認)', { ...base, tag: 'div', role: 'button', w: 10, h: 28 }, null],
+    ['同樣 10×28 但不能操作的 div 4px', { ...base, tag: 'div', role: null, w: 10, h: 28 }, 'R4'],
     ['膠囊 9999px', { ...base, corners: c('9999px') }, null],
     ['浮起來的圓形按鈕 9999px(帶浮層陰影,「不限」)', { ...base, corners: c('9999px'), w: 40, h: 40, surface: true }, null],
     ['6px(不在刻度)', { ...base, corners: c('6px') }, 'R0'],
@@ -219,12 +235,14 @@ function decisionTable(scale) {
   return { bad, n: T.length }
 }
 
-async function realBuildControls(server, contract, entries) {
+export async function realBuildControls(server, contract, entries) {
   const bad = []
   const cases = [
     { what: 'Button 展示頁把按鈕改 8px', id: 'design-system-components-button-展示--default', css: 'button { border-radius: 8px !important; }', rule: 'R3', tag: 'button' },
     { what: 'Popover 開著的那一則把外殼改 4px', id: 'design-system-components-popover-展示--open-snapshot', css: '[data-radix-popper-content-wrapper] > * { border-radius: 4px !important; }', rule: 'R2' },
     { what: '塞一個 40×40 的 2px 方塊', id: 'design-system-components-button-展示--default', inject: true, rule: 'R1', tag: 'div' },
+    // R4 兩面(2026-12-22):設計規格頁的圖例小色塊原本是 2px → 改 4px 紅、指名那個 span;沒改的同一則不紅(注入前那一關)
+    { what: 'Tag 設計規格檢閱器的圖例小色塊改 4px', id: 'design-system-components-tag-設計規格--inspector', css: 'span[class~="w-2.5"][class~="h-2.5"] { border-radius: 4px !important; }', rule: 'R4', tag: 'span' },
     // 記號 lifted-item 兩面(BL-380 L-03):帶記號 = 不是外殼 → 8px 紅 R3;拿掉記號 = 外殼 → 4px 紅 R2;帶記號 4px → 不紅
     { what: '塞一個帶浮層陰影、記號 lifted-item、8px 的拖影', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '8px' }, rule: 'R3', tag: 'div' },
     { what: '同一個元素拿掉記號、改 4px(沒記號照外殼判)', id: 'design-system-components-button-展示--default', inject: { cls: '', radius: '4px' }, rule: 'R2', tag: 'div' },
@@ -338,23 +356,27 @@ export async function shapeTable(contract) {
   const bad = []
   const small = contract.radiusScale.find(r => r.rule.maxShortSide !== undefined)
   const limit = small.rule.maxShortSide
+  const normal = contract.radiusScale.find(r => r.rule.default)
+  // 同一組尺寸各配兩種圓角:2px 超過門檻才紅(R1)、4px 沒超過門檻才紅(R4)—— 兩條剛好相反,交界不留空也不重疊
   const markers = [-0.03125, 0, 0.03125].flatMap(d => [[limit + d, limit * 2], [limit * 2, limit + d]])
+    .flatMap(([w, h]) => [[w, h, small.px], [w, h, normal.px]])
   const browser = await launchBrowser()
   try {
     const page = await browser.newPage({ viewport: VIEWPORT })
-    // 同一頁驗 R1 的寬、高兩個方向。門檻內、剛好與超出都要看見元素。
-    await page.setContent(`<!doctype html><style>${SHAPE_CSS}</style>${markers.map(([w, h]) =>
-      `<div style="width:${w}px;height:${h}px;border-radius:${small.px}px"></div>`).join('')}`)
+    // 同一頁驗 R1 與 R4 的寬、高兩個方向。門檻內、剛好與超出都要看見元素。
+    await page.setContent(`<!doctype html><style>${SHAPE_CSS}</style>${markers.map(([w, h, corner]) =>
+      `<div style="width:${w}px;height:${h}px;border-radius:${corner}px"></div>`).join('')}`)
     const probe = await page.evaluate(PROBE, contract)
     const result = judgeUiGeometry(probe, contract)
     if (result.instrument.length || probe.radius.length !== markers.length)
-      bad.push(`[④ R1] 儀器失效或指示數量錯誤：${result.instrument.join('、')}，量到 ${probe.radius.length} 筆`)
-    for (const [i, [w, h]] of markers.entries()) {
+      bad.push(`[④ R1 / R4] 儀器失效或指示數量錯誤：${result.instrument.join('、')}，量到 ${probe.radius.length} 筆`)
+    for (const [i, [w, h, corner]] of markers.entries()) {
       const el = probe.radius[i]
       const hits = result.violations.filter(v => v.element === el)
-      const expected = Math.min(w, h) > limit ? 'radius-r1' : undefined
+      const over = Math.min(w, h) > limit
+      const expected = corner === small.px ? (over ? 'radius-r1' : undefined) : (over ? undefined : 'radius-r4')
       if (el?.w !== w || el?.h !== h || hits.length > 1 || hits[0]?.id !== expected)
-        bad.push(`[④ R1] ${w}×${h} 應${expected ? '擋下' : '放行'}，量到 ${el?.w}×${el?.h}，違規 ${hits.map(v => v.id).join('、')}`)
+        bad.push(`[④ R1 / R4] ${w}×${h} 圓角 ${corner}px 應${expected ? '擋下' : '放行'}，量到 ${el?.w}×${el?.h}，違規 ${hits.map(v => v.id).join('、')}`)
     }
     for (const [header, row, gap, shift, red] of PRECISION_TABLE) {
       await page.setContent(`<!doctype html><style>${SHAPE_CSS}
@@ -460,7 +482,7 @@ async function main() {
       bad.push(...shapes.bad)
       bad.push(...(await realBuildControls(server, contract, entries)))
       if (bad.length) { console.log('✗ radius-usage selftest'); for (const b of bad) console.log(`   - ${b}`); process.exitCode = 1; return }
-      console.log('✓ radius-usage selftest:判定表全符合;真建置三種破法(按鈕 8px / 浮層 4px / 大方塊 2px)各自指名紅,注入前同一則不紅;記號 lifted-item 兩面(帶記號 8px → R3、拿掉記號 4px → R2、帶記號 4px → 量到且不紅);UI 幾何其他三列的破法(頁首 56px / 側欄列 40px / 欄位到操作 4px / 面板標題到 × 8px)注入前量到且不紅、注入後指名紅')
+      console.log('✓ radius-usage selftest:判定表全符合;真建置四種破法(按鈕 8px / 浮層 4px / 大方塊 2px / 小色塊 4px)各自指名紅,注入前同一則不紅;記號 lifted-item 兩面(帶記號 8px → R3、拿掉記號 4px → R2、帶記號 4px → 量到且不紅);UI 幾何其他三列的破法(頁首 56px / 側欄列 40px / 欄位到操作 4px / 面板標題到 × 8px)注入前量到且不紅、注入後指名紅')
       return
     }
     const index = readServedStorybookIndex(server)

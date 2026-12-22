@@ -6,7 +6,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { toast, Toaster } from './toast'
 import { Button } from '@/design-system/components/Button/button'
-import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { useInverseTheme } from '@/design-system/components/Notice/notice'
+import { DocTable, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -134,6 +135,14 @@ export const ContainerArchitecture: Story = {
   ),
 }
 
+// neutral / success 的底色取自跟頁面相反的主題(toast.tsx 的 inverseTheme):只有色塊放進相反主題,才是通知實際的顏色
+const InverseSurfaceCell = () => (
+  <span className="inline-flex items-center gap-1.5">
+    <span data-theme={useInverseTheme()} className="inline-flex text-foreground"><Swatch value="--surface-raised" /></span>
+    <span className="font-mono">bg-surface-raised(同層翻轉)</span>
+  </span>
+)
+
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
@@ -143,8 +152,8 @@ export const ColorMatrix: Story = {
         <DocTable>
             <thead><tr><Th>Variant</Th><Th>Bg</Th><Th>data-theme</Th><Th>視覺</Th></tr></thead>
             <tbody>
-              <tr><Td mono>neutral</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised(同層翻轉)" /></Td><Td mono>{'{inverse}'}</Td><Td>light 頁→暗底 / dark 頁→亮底</Td></tr>
-              <tr><Td mono>success</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised(同層翻轉)" /></Td><Td mono>{'{inverse}'}</Td><Td>同上 + 綠色 icon</Td></tr>
+              <tr><Td mono>neutral</Td><Td><InverseSurfaceCell /></Td><Td mono>{'{inverse}'}</Td><Td>light 頁→暗底 / dark 頁→亮底</Td></tr>
+              <tr><Td mono>success</Td><Td><InverseSurfaceCell /></Td><Td mono>{'{inverse}'}</Td><Td>同上 + 綠色 icon</Td></tr>
               <tr><Td mono>info</Td><Td><TokenCell token="--info" display="bg-info(outer)" /></Td><Td mono>"dark"(inner)</Td><Td>藍底白字</Td></tr>
               <tr><Td mono>warning</Td><Td><TokenCell token="--warning" display="bg-warning(outer)" /></Td><Td mono>"light"(inner)</Td><Td>黃底深字</Td></tr>
               <tr><Td mono>error</Td><Td><TokenCell token="--error" display="bg-error(outer)" /></Td><Td mono>"dark"(inner)</Td><Td>橘底白字</Td></tr>
@@ -182,9 +191,9 @@ export const StateBehavior: Story = {
         <DocTable>
             <thead><tr><Th>階段</Th><Th>觸發</Th><Th>行為</Th><Th>Token / 數值</Th></tr></thead>
             <tbody>
-              <tr><Td mono>進場</Td><Td mono>toast()</Td><Td>從右下滑入 + fade-in + stacking shift</Td><Td mono>~400ms(sonner 內建)</Td></tr>
-              <tr><Td mono>自動關閉</Td><Td><code>duration</code> 到期</Td><Td>fade-out + 向右滑出</Td><Td mono>duration ?? (action ? 10000 : 4000) ms</Td></tr>
-              <tr><Td mono>手動 dismiss</Td><Td>X button / 向右滑動</Td><Td>立即 fade-out + 滑出</Td><Td mono>滑動 ≥ 45px 或速度夠快(velocity {'>'} 0.11)</Td></tr>
+              <tr><Td mono>進場</Td><Td mono>toast()</Td><Td>由下往上滑入 + fade-in + stacking shift</Td><Td mono>~400ms(sonner 內建)</Td></tr>
+              <tr><Td mono>自動關閉</Td><Td><code>duration</code> 到期</Td><Td>fade-out + 往下滑出</Td><Td mono>duration ?? (action ? 10000 : 4000) ms</Td></tr>
+              <tr><Td mono>手動 dismiss</Td><Td>X button / 向右滑動</Td><Td>立即 fade-out。按 X 往下滑出，向右滑動則往右滑出</Td><Td mono>滑動 ≥ 45px 或速度夠快(velocity {'>'} 0.11)</Td></tr>
               <tr><Td mono>Pause on hover</Td><Td>Hover 任一 toast</Td><Td>暫停倒數，移開後繼續</Td><Td mono>sonner 預設開啟</Td></tr>
             </tbody>
           </DocTable>

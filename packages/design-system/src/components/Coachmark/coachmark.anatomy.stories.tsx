@@ -87,7 +87,7 @@ export const Overview: Story = {
               <tr><Td mono>onPrev</Td><Td mono>() =&gt; void</Td><Td mono>—</Td><Td>上一步(第 2+ 步);不傳則不渲染</Td></tr>
               <tr><Td mono>isLastStep</Td><Td mono>boolean</Td><Td mono>false</Td><Td>true 時「下一步」改「完成」(單步驟改 doneLabel)</Td></tr>
               <tr><Td mono>doneLabel</Td><Td mono>string</Td><Td mono>'知道了'</Td><Td>單步介紹的完成按鈕文字</Td></tr>
-              <tr><Td mono>labels</Td><Td mono>{'Partial<{ previous; skip; next; finish; step(current, total) }>'}</Td><Td mono>上一步 / 略過 / 下一步 / 完成 / 第 N 步,共 M 步</Td><Td>逐項自訂按鈕、計數、標題列與朗讀文字</Td></tr>
+              <tr><Td mono>labels</Td><Td mono>{'Partial<CoachmarkLabels>'}</Td><Td mono>—</Td><Td>逐項自訂按鈕、計數、標題列與朗讀文字，沒給的項目用預設文字</Td></tr>
               <tr><Td mono>side</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>對齊 Popover props</Td></tr>
               <tr><Td mono>align</Td><Td mono>'start' | 'center' | 'end'</Td><Td mono>'center'</Td><Td>對齊 Popover props</Td></tr>
               <tr><Td mono>sideOffset</Td><Td mono>number</Td><Td mono>8</Td><Td>跟 Popover 一致的浮層間距(8px)</Td></tr>
@@ -231,7 +231,8 @@ export const StateBehavior: Story = {
 
     // 錨點本身就是卡片的觸發點(點它開關卡片),不另放「重新開啟 / 重設」(2026-10-28;登記簿 A19 / A12:範例不放測試用控制項)
     const [tourStep, setTourStep] = React.useState(0)
-    const [tourOpen, setTourOpen] = React.useState(true)
+    // 只讓單步那張預設打開:兩張同時預設打開,載入後兩張都會收起(2026-12-22 實測),讀者一張也看不到
+    const [tourOpen, setTourOpen] = React.useState(false)
     const tourTotal = 3
     const isLast = tourStep === tourTotal - 1
 
@@ -241,7 +242,8 @@ export const StateBehavior: Story = {
           title="單步介紹"
           description={<>設定 <code>isLastStep</code> 並省略 <code>onPrev</code>，只顯示「知道了」。</>}
         >
-          <div className="flex items-start">
+          {/* 卡片預設打開、往下長:留高,不蓋住下面兩段(同「元件總覽」) */}
+          <div className="flex min-h-[22rem] items-start">
             <Coachmark
               open={singleOpen}
               onOpenChange={setSingleOpen}
@@ -260,7 +262,7 @@ export const StateBehavior: Story = {
 
         <ExampleSection
           title="多步導覽"
-          description={<>外層更新 <code>step.current</code>。提供 <code>onPrev</code> 時，「上一步」取代「略過」。</>}
+          description={<>按「步驟 1」開始。外層更新 <code>step.current</code>。提供 <code>onPrev</code> 時，「上一步」取代「略過」。</>}
         >
           <div className="flex items-start">
             <Coachmark

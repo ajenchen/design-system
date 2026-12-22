@@ -494,10 +494,10 @@ export const LongGroupTitles: Story = {
   render: function LongGroupTitlesStory() {
     const [activeId, setActiveId] = React.useState<string>('checkout')
     const groups = [
-      { title: '第四季付款流程改版與退款整合專案', props: { collapsible: true, value: 'payments', defaultOpen: true } as const, items: PROJECTS_SEED.slice(0, 2) },
-      { title: '跨部門共用的對帳與通知設定專案', props: {}, items: PROJECTS_SEED.slice(2) },
+      { title: '第四季付款流程改版與退款整合專案', props: { collapsible: true, value: 'payments', defaultOpen: true } as const, items: PROJECTS_SEED },
+      { title: '跨部門共用的對帳與通知設定專案', props: {}, items: PROJECTS_BACKLOG.map((label) => ({ id: label, label })) },
     ]
-    const current = PROJECTS_SEED.find((p) => p.id === activeId)
+    const current = groups.flatMap((group) => group.items).find((p) => p.id === activeId)
     return (
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
         <Sidebar collapsible="icon">

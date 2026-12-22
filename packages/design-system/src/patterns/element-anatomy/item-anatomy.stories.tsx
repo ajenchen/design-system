@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react'
 import type { MouseEvent, Ref } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX, Hash,
+  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX, Hash, Folder,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -32,6 +32,7 @@ import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, 
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
 import { Input } from '@/design-system/components/Input/input'
 import { useFormValidation } from '@/design-system/components/Field/field'
 import { Select } from '@/design-system/components/Select/select'
@@ -776,8 +777,7 @@ const InspectorInner = () => {
                 </SpecLabel>
               )}
               <DocText>
-                行數是 <strong>內容長度 + 容器寬 + clamp</strong> 三者共同決定,不是固定的設定值。
-                左側 live preview 和右側藍圖同步反映相同的 clamp—改 toggle 兩邊一起變。
+                行數是 <strong>內容長度 + 容器寬 + clamp</strong> 三者共同決定,不是固定的設定值。左側 live preview 和右側藍圖同步反映相同的 clamp—改 toggle 兩邊一起變。
               </DocText>
             </div>
 
@@ -926,7 +926,7 @@ export const AlignmentThreshold = {
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
               <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
                 <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 72, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
+                  style={{ width: 96, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
@@ -938,7 +938,7 @@ export const AlignmentThreshold = {
                   <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
                 </div>
                 <div className="flex flex-col items-center justify-center shrink-0"
-                  style={{ width: 120, height: '100%', background: Z.label.bg }}>
+                  style={{ width: 184, height: '100%', background: Z.label.bg }}>
                   <ExampleGroup align="center">
                     <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
                     <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
@@ -946,7 +946,7 @@ export const AlignmentThreshold = {
                   <SpecLabel mono>description</SpecLabel>
                 </div>
                 <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 72, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
+                  style={{ width: 96, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
@@ -989,7 +989,7 @@ export const AlignmentThreshold = {
                   <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
                 </div>
                 <div className="flex flex-col items-center justify-center shrink-0"
-                  style={{ width: 120, height: '100%', background: Z.label.bg }}>
+                  style={{ width: 184, height: '100%', background: Z.label.bg }}>
                   <ExampleGroup align="center">
                     <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
                     <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
@@ -1451,6 +1451,17 @@ export const InlineActionHoverState = {
   ),
 }
 
+/** 資料夾列的列尾動作:下載 / 分享 / 更多,與上一組檔案列同樣三個,差別只在按鈕種類 */
+function FolderRowActions({ name }: { name: string }) {
+  return (
+    <>
+      <ItemInlineActionButton icon={Download} aria-label={`下載「${name}」`} onClick={done(`已下載「${name}」`)} />
+      <ItemInlineActionButton icon={Share2} aria-label={`分享「${name}」`} onClick={done(`已複製「${name}」的分享連結`, 'neutral')} />
+      <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} aria-label={`「${name}」的更多操作`} overlayTrigger /></DemoMenu>
+    </>
+  )
+}
+
 /** 「新版本可用」通知:重新整理 = 載入最新版(通知收起 + Toast);× = 收起通知;收起後原位留「重新顯示通知」 */
 function NewVersionAlert() {
   const [open, setOpen] = useState(true)
@@ -1514,8 +1525,7 @@ export const IconActionPrimitiveDecision = {
             </tbody>
           </DocTable>
         <DocText>
-          <strong>核心原則:Row dedicated action 永遠 &le; 24px cap</strong>,不隨 row tier 放大——超過 24 的 action
-          會搶 content 視覺焦點,違反「資料 &gt; 行動」的視覺階層。
+          <strong>核心原則:Row dedicated action 永遠 &le; 24px cap</strong>,不隨 row tier 放大——超過 24 的 action 會搶 content 視覺焦點,違反「資料 &gt; 行動」的視覺階層。
         </DocText>
       </TutorialRule>
       {/* Real case table */}
@@ -1562,9 +1572,9 @@ export const IconActionPrimitiveDecision = {
             </thead>
             <tbody>
               <tr><Td>關閉視窗</Td><Td mono>X</Td><Td mono>onClose / onDismiss</Td><Td>Button <code>dismiss</code>（角落）或行內操作（內容區）</Td></tr>
-              <tr><Td>刪除資料</Td><Td mono>Trash2</Td><Td mono>onDelete</Td><Td>依位置和列高選擇，<strong>不加 dismiss</strong></Td></tr>
+              <tr><Td>刪除資料</Td><Td mono>Trash2</Td><Td mono>onDelete</Td><Td>依位置選擇，<strong>不加 dismiss</strong></Td></tr>
               <tr><Td>清空欄位</Td><Td mono>X</Td><Td mono>onClear</Td><Td>欄位內的行內操作</Td></tr>
-              <tr><Td>移除項目</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依位置和列高選擇</Td></tr>
+              <tr><Td>移除項目</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依位置選擇</Td></tr>
             </tbody>
           </DocTable>
       </TutorialRule>
@@ -1584,9 +1594,9 @@ export const IconActionPrimitiveDecision = {
       <TutorialRule
         paragraph={false}
         title="同一排操作選用同一種按鈕"
-        note="比較下面三列的圖示顏色、可點範圍和間距。"
+        note="比較下面三組的圖示顏色、可點範圍和間距。"
       >
-        {/* 稽核 L061:三列改成真實列 + 真實內容(檔案列 FileItem;精簡列 = item-anatomy 的 ItemContent + ItemSuffix),✅ / ❌ 說明移到列下方的 ExampleCaption
+        {/* 稽核 L061:三組都是真實列 + 真實內容(檔案列 FileItem;資料夾樹 TreeView;混用的反例 = ItemContent + ItemSuffix 自組的列),✅ / ❌ 說明移到列下方的 ExampleCaption
             (A15:說明不放進畫面元素裡);列尾動作都接上本來的行為(demo-actions.tsx) */}
         <div data-example-actions="file" className="max-w-xl">
           <FileItem
@@ -1602,20 +1612,19 @@ export const IconActionPrimitiveDecision = {
             }
           />
         </div>
-        <ExampleCaption>✅ 都用 Button xs iconOnly。三個操作都用 24px 按鈕。</ExampleCaption>
-        {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
-            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
-        <div data-example-actions="compact" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
-          <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
-          {/* 列尾動作群消費 suffix 槽 primitive(ItemSuffix 自帶 8px 槽距、跟名字第一行對齊) */}
-          <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
-            <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
-            <ItemInlineActionButton icon={Download} size="sm" aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
-            <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} size="sm" aria-label="更多" /></DemoMenu>
-          </ItemSuffix>
+        <ExampleCaption>✅ 檔案列的列尾都用 Button xs，每顆 24px。</ExampleCaption>
+        {/* 樹的列尾用行內操作(inline-action.spec.md「決策樹(2 步)」Q2:選單・樹・側欄的列尾);動作常駐,不用滑過就能跟上一組比。
+            data-example-actions="compact" 沿用原名:scripts/gates/browser/row-suffix-first-line-invariant.mjs 用它等這一組的按鈕出現 */}
+        <div data-example-actions="compact" className="max-w-xl">
+          <TreeView aria-label="財務資料夾" defaultExpandedIds={['reports']}>
+            <TreeItem id="reports" icon={Folder} label="財務報表" actionsReveal={false} inlineActionsSlot={<FolderRowActions name="財務報表" />}>
+              <TreeItem id="budget" icon={Folder} label="季度預算" actionsReveal={false} inlineActionsSlot={<FolderRowActions name="季度預算" />} />
+              <TreeItem id="closing" icon={Folder} label="年度決算" actionsReveal={false} inlineActionsSlot={<FolderRowActions name="年度決算" />} />
+            </TreeItem>
+          </TreeView>
         </div>
-        <ExampleCaption>✅ 精簡列統一用行內操作，圖示 16px，滑過時底色範圍 18px。</ExampleCaption>
-        {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
+        <ExampleCaption>✅ 選單、樹和側欄的列尾都用行內操作，圖示 16px，滑過時底色範圍 18px。</ExampleCaption>
+        {/* 混用的反例:列本身是以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
             上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
         <div data-example-actions="mixed" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
@@ -1624,7 +1633,7 @@ export const IconActionPrimitiveDecision = {
             <Button variant="text" size="xs" iconOnly startIcon={Download} aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
           </ItemSuffix>
         </div>
-        <ExampleCaption warn>❌ 禁止混 Inline Action 和 Button，按鈕大小和圖示顏色會不一致。</ExampleCaption>
+        <ExampleCaption warn>❌ 不要混用行內操作和 Button，按鈕大小和圖示顏色會不一致。</ExampleCaption>
       </TutorialRule>
       {/* Overflow menu icon canonical */}
       <TutorialRule

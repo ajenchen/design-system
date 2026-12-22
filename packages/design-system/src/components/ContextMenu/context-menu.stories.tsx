@@ -125,17 +125,17 @@ export const FileList: Story = {
 // ── 表格列:整張表一個右鍵選單 + 每列的 ⋯(rowActions,同一份項目)──
 // 觸發區的 onContextMenu / onKeyDown 先跑:落在列上 → 記下那一列;落在表頭或空白處 → preventDefault = 這一次不開(context-menu.spec.md「結構」)。
 // 鍵盤:Tab 走到某一列的 ⋯ 按 Enter 開同一份選單;焦點在 ⋯ 上按 Shift+F10 也會開那一列的右鍵選單。選單標題寫出訂單編號,提醒動作作用在哪一列。
-type Order = { id: string; customer: string; total: string; status: string }
+type Order = { id: string; customer: string; total: number; status: string }
 const ORDERS: Order[] = [
-  { id: '#1042', customer: '王小明', total: 'NT$ 3,280', status: '待出貨' },
-  { id: '#1043', customer: '陳美玲', total: 'NT$ 1,150', status: '已出貨' },
-  { id: '#1044', customer: '林大偉', total: 'NT$ 8,900', status: '待付款' },
-  { id: '#1045', customer: '張雅婷', total: 'NT$ 640', status: '已出貨' },
+  { id: '#1042', customer: '王小明', total: 3280, status: '待出貨' },
+  { id: '#1043', customer: '陳美玲', total: 1150, status: '已出貨' },
+  { id: '#1044', customer: '林大偉', total: 8900, status: '待付款' },
+  { id: '#1045', customer: '張雅婷', total: 640, status: '已出貨' },
 ]
 const ORDER_COLUMNS: DataTableColumnDef<Order>[] = [
   { accessorKey: 'id', header: '訂單編號', meta: { type: 'string', width: 112 } },
   { accessorKey: 'customer', header: '客戶', meta: { type: 'string', width: 128 } },
-  { accessorKey: 'total', header: '金額', meta: { type: 'string', width: 120 } },
+  { accessorKey: 'total', header: '金額', meta: { type: 'currency', prefix: 'NT$', width: 120 } },
   { accessorKey: 'status', header: '狀態', meta: { type: 'string', width: 112 } },
 ]
 const isMenuKey = (e: React.KeyboardEvent) => e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)
@@ -218,6 +218,7 @@ function ViewMenuItems({ view, lastOne, onRemove }: { view: View; lastOne: boole
   return (
     <>
       <DropdownMenuItem startIcon={Pencil} onSelect={() => toast({ title: `重新命名「${view.name}」` })}>重新命名</DropdownMenuItem>
+      <DropdownMenuSeparator />
       <DropdownMenuItem
         startIcon={Trash2}
         className="text-error"

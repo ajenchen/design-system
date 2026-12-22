@@ -68,8 +68,7 @@ export const Overview: Story = {
       {/* 兩張表寬 = 原本的整頁 max-w-3xl(頁根不再自訂寬,BA-tutorial-width) */}
       <TutorialSection title="按鈕與輸入框高度">
         <DocText>
-          一般表單預設用 md。核取方塊、開關和評分只佔內容高度，放進欄位時由欄位決定列高。
-          下表採標準密度，另見<StoryLink kind="Design System/Tokens/Density" name="UI 尺寸">兩種密度對照</StoryLink>。
+          一般表單預設用 md。核取方塊、開關和評分只佔內容高度，放進欄位時由欄位決定列高。下表採標準密度，另見<StoryLink kind="Design System/Tokens/Density" name="UI 尺寸">兩種密度對照</StoryLink>。
         </DocText>
         <div data-ui-size="md" className="max-w-3xl">
           <HeightRow token="--field-height-xs" px="24px" usage="最小高度，切換密度時維持不變" />
@@ -92,7 +91,7 @@ export const Overview: Story = {
             note="搭配 16px 內文與 20px 的單選、核取方塊"
           />
         </div>
-        <DocText>線條圖示最小為 12px，只用在核取方塊等指示器內。</DocText>
+        <DocText>線條圖示最小為 12px，只用在核取方塊等指示器內。有字按鈕的下拉箭頭例外：xs、sm、md 為 10px，lg 為 12px。</DocText>
       </TutorialSection>
     </TutorialPage>
   ),

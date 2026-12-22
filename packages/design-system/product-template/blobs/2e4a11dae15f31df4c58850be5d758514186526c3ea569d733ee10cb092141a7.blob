@@ -61,7 +61,7 @@
 // index.mjs + contract.json;對照表由 DS 從規格原句與 componentMeta 產生),這支不寫任何判準數字,產品不必再自寫 check-ui-geometry。
 // 量 rect 數字不比像素;每個 token 在元素自己的密度脈絡裡當場讀值。寬度量兩種(UI_GEOMETRY_VIEWPORTS:1440 / 1024,與產品原本自寫的那支相同),
 // 換寬度後等版面連續靜止才量(settleAfterInteraction,不用固定睡眠)。違規以 `ui-geometry-<對照表那一列的 id>` 的代號併進上面那份欠債清單
-// (圓角分 ui-geometry-radius-r0…r3;同一個元素兩種寬度都違規算兩個),--record / --prune / 判定全部照舊。
+// (圓角分 ui-geometry-radius-r0…r4;同一個元素兩種寬度都違規算兩個),--record / --prune / 判定全部照舊。
 // 讀不到 DS 的量具或對照表、token 讀不到值、量具回傳少一列 → INSTRUMENT-FAIL(沒量到,不是通過)。範圍 = app 入口頁與明列可重播的互動情境。
 //
 // **截字與撐破**(2026-12-22):同兩種寬度,只量入口頁。單行文字被切掉而且滑過去看不到全文 = `ui-geometry-text-cut`;字畫到框外 = `ui-geometry-text-spill`。

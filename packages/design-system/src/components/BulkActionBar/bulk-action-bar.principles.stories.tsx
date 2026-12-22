@@ -54,7 +54,7 @@ export const HintBannerRule: Story = {
 
 function ScopeHint() {
   const [count, setCount] = useState(50)
-  if (!count) return <Button variant="tertiary" onClick={() => setCount(50)}>選取本頁 50 筆</Button>
+  if (!count) return <Button variant="tertiary" onClick={() => setCount(50)}>選取本頁 50 個項目</Button>
   return (
     <Alert
       variant="neutral"
@@ -62,9 +62,9 @@ function ScopeHint() {
       placement="fixed"
       dismissible={false}
       title={count === 50 ? (
-        <>已選取本頁全部 50 筆。<Button variant="link" inline onClick={() => setCount(5370)}>選取全部 5,370 筆</Button></>
+        <>已選取本頁全部 50 個。{' '}<Button variant="link" inline onClick={() => setCount(5370)}>點此選取全部 5,370 個項目</Button></>
       ) : (
-        <>已選取全部 5,370 筆。<Button variant="link" inline onClick={() => setCount(0)}>清除選取</Button></>
+        <>已選取全部 5,370 個項目。{' '}<Button variant="link" inline onClick={() => setCount(0)}>清除選取項目</Button></>
       )}
     />
   )

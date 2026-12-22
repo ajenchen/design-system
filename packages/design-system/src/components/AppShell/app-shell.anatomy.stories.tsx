@@ -259,7 +259,7 @@ function RuleDemoAgent({ open, widthRange }: { open: boolean; widthRange: PanelW
         id: 'triage',
         title: '本週 P0 議題整理',
         group: '今天',
-        messages: [{ role: 'agent', content: '還有兩筆 P0 沒處理完,ENG-1041 建議今天先指派。' }],
+        messages: [{ role: 'agent', content: '還有兩筆 P0 沒處理完。ENG-1041 還沒開始，建議請負責人 Jamie Lin 今天先處理。' }],
       },
     ],
   })

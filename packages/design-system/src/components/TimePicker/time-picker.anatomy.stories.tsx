@@ -146,15 +146,15 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <SpecLabel className="w-12">sm</SpecLabel>
+        <SpecLabel className="w-12 shrink-0">sm</SpecLabel>
         <LiveTimePicker size="sm" value="09:00" aria-label="小尺寸時間選擇器" />
       </div>
       <div className="flex items-center gap-3">
-        <SpecLabel className="w-12">md 預設</SpecLabel>
+        <SpecLabel className="w-12 shrink-0">md 預設</SpecLabel>
         <LiveTimePicker size="md" value="09:00" aria-label="中尺寸時間選擇器" />
       </div>
       <div className="flex items-center gap-3">
-        <SpecLabel className="w-12">lg</SpecLabel>
+        <SpecLabel className="w-12 shrink-0">lg</SpecLabel>
         <LiveTimePicker size="lg" value="09:00" aria-label="大尺寸時間選擇器" />
       </div>
     </div>

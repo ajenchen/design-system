@@ -586,34 +586,35 @@ export const UnrestrictedOffInert: Story = {
 
 
 /* ── 分組與浮層寬度(2026-11-26,產品 canary 回報 C1 / C24)── */
-// 權限設定:角色可勾的權限分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
-// 權限名稱比欄位寬,`minWidth` 把浮層下限拉到 320px(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
-const PERMISSION_GROUPS = [
+// 通知訂閱(combobox.spec.md「何時用」列的多選場景):可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
+// 通知名稱比欄位寬,`minWidth` 把浮層下限拉到 320px(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
+// 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」Fallback、「禁止事項」)。
+const NOTIFICATION_GROUPS = [
   { key: 'issue', label: '議題' },
   { key: 'project', label: '專案' },
   { key: 'admin', label: '管理' },
 ]
-const PERMISSION_OPTIONS = [
-  { value: 'issue.create', label: '建立議題', group: 'issue' },
-  { value: 'issue.edit', label: '編輯他人建立的議題', group: 'issue' },
-  { value: 'issue.delete', label: '刪除議題', group: 'issue' },
-  { value: 'project.board', label: '管理看板與篩選器', group: 'project' },
-  { value: 'project.release', label: '建立與發布版本', group: 'project' },
-  { value: 'admin.members', label: '邀請與移除專案成員', group: 'admin' },
-  { value: 'admin.billing', label: '檢視帳單與用量', group: 'admin' },
+const NOTIFICATION_OPTIONS = [
+  { value: 'issue.assigned', label: '指派給我', group: 'issue' },
+  { value: 'issue.comment', label: '我建立的議題有新留言', group: 'issue' },
+  { value: 'issue.overdue', label: '議題逾期', group: 'issue' },
+  { value: 'project.board', label: '看板欄位有調整', group: 'project' },
+  { value: 'project.release', label: '新版本已發布', group: 'project' },
+  { value: 'admin.members', label: '成員加入或離開專案', group: 'admin' },
+  { value: 'admin.usage', label: '用量接近方案上限', group: 'admin' },
 ]
 export const GroupsAndMinWidth: Story = {
   name: '分組與浮層寬度',
   render: () => (
     <div className="w-[200px]">
       <Field>
-        <FieldLabel>開發者角色的權限</FieldLabel>
+        <FieldLabel>要收到的通知</FieldLabel>
         <LiveCombobox
-          options={PERMISSION_OPTIONS}
-          groups={PERMISSION_GROUPS}
+          options={NOTIFICATION_OPTIONS}
+          groups={NOTIFICATION_GROUPS}
           minWidth={320}
           searchable
-          value={['issue.create', 'issue.edit']}
+          value={['issue.assigned', 'issue.comment']}
         />
       </Field>
     </div>

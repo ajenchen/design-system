@@ -37,6 +37,13 @@ type Story = StoryObj
 // ── Shared UI ─────────────────────────────────────────────────────────────
 // 小標、說明、標籤、色塊一律用共用版(anatomy-utils / tutorial-page;2026-10-21 A4 甲;SB-a4)。
 
+/** 收藏至少三項才做成可收合(sidebar.spec.md「何時用」:只有 1–2 項的群組不收合) */
+const FAVORITES = [
+  { id: 'weekly-notes', label: '週會紀錄' },
+  { id: 'release-checklist', label: '版本發布檢查表' },
+  { id: 'support-faq', label: '客服常見問題' },
+]
+
 /** 縮小的 demo sidebar preview (inside padded story)。`withGroups`:多畫兩個帶標題的群組(列尾 + 與收合箭頭),尺寸對照表用 */
 const SidebarPreview = ({
   size = 'md',
@@ -109,9 +116,11 @@ const SidebarPreview = ({
                   <SidebarGroupLabel>收藏</SidebarGroupLabel>
                   <SidebarGroupContent>
                     <SidebarMenu>
-                      <SidebarMenuItem>
-                        <SidebarMenuButton id="weekly-notes" startIcon={Folder}>週會紀錄</SidebarMenuButton>
-                      </SidebarMenuItem>
+                      {FAVORITES.map((favorite) => (
+                        <SidebarMenuItem key={favorite.id}>
+                          <SidebarMenuButton id={favorite.id} startIcon={Folder}>{favorite.label}</SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
                     </SidebarMenu>
                   </SidebarGroupContent>
                 </SidebarGroup>
@@ -314,8 +323,7 @@ export const SizeMatrix: Story = {
       <ExampleSection
         title="Row size 變體"
         description={<>
-          SidebarMenuButton 和 SidebarGroupLabel 共用 item-layout 公式,sm/md/lg 三種尺寸跟 TreeView / MenuItem 完全對齊;
-          標題列列尾的 + (SidebarGroupAction)與收合箭頭住同一個列尾槽(ItemSuffix,h-[1lh]),圖示中線對齊標題文字。
+          SidebarMenuButton 和 SidebarGroupLabel 共用 item-layout 公式,sm/md/lg 三種尺寸跟 TreeView / MenuItem 完全對齊;標題列列尾的 + (SidebarGroupAction)與收合箭頭住同一個列尾槽(ItemSuffix,h-[1lh]),圖示中線對齊標題文字。
           <code>SidebarProvider</code> 的 size prop 會自動 propagate 到所有 row 元件,不用每個 button 各自傳。
         </>}
       >

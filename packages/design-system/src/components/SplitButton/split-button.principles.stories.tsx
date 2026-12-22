@@ -6,7 +6,7 @@ import { ChevronDown, Copy, LayoutTemplate, MoreVertical, Pencil, Plus, Trash2, 
 import { SplitButton } from './split-button'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -35,6 +35,7 @@ const RowActions = () => (
   <>
     <DropdownMenuItem startIcon={Pencil}>重新命名</DropdownMenuItem>
     <DropdownMenuItem startIcon={Copy}>建立副本</DropdownMenuItem>
+    <DropdownMenuSeparator />
     <DropdownMenuItem startIcon={Trash2} className="text-error">刪除</DropdownMenuItem>
   </>
 )
