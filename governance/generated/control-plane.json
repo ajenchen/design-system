@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 234,
-      "hash": "sha256:9cbc6a4ed23698295c32b121449f8f86ac1ed4db2b4ceab03477c412d7c53004",
+      "hash": "sha256:ed3a3f6f4a4084d4167717620c226f384e8bfe085fc09bc6764741e33dc882ab",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1994,7 +1994,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:b467095c1801371dc1b5d148209f009c4b3fbfb0012826c672576bdf4cc9f3f0",
+      "hash": "sha256:8a61476f81f90dbfda0e024cd10793aa473c6e25115ee5ca7aa640ce8356bbf8",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:26c7ce9dc88c87125f50e398a5cb56676e964d0a4e1103d5378c7cbd6d3afa24",
+      "hash": "sha256:37ed59f2edaf3bfad4a093005e017f3ede05bc5474bc51d6777611e66a3ae7a4",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 57302,
+      "size": 57551,
       "type": "file"
     },
     {

@@ -26,7 +26,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:365a3c6d87b55a8982903f449028739dcde59dda90442d330ecc3d5496c37617` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:022b7e527cc7a76e9cda3b02a7ad05d8a5e57c36646755448a2ff68fd9afa7c5` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:9cbc6a4ed23698295c32b121449f8f86ac1ed4db2b4ceab03477c412d7c53004` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:ed3a3f6f4a4084d4167717620c226f384e8bfe085fc09bc6764741e33dc882ab` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:c63375d370cb0638e545bb8fed3ee45396ff5aacf7a841605ef63108b24b5f77` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:d558fdf1e94312a5e14084dd89816895a58bf7e8a991d694ccfd35e811e1a59c` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:0f75fedfe40282313e1f168a004102b501238ed89a81249ed00dd3f1408d0854` |
@@ -228,7 +228,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-package-contract | `packages/governance/package.json` | `sha256:c1131ef2e52a5f34e17d380c43a2dbf81a695212aa30ffb6ddac1692439830c9` |
 | governance-package-readme | `packages/governance/README.md` | `sha256:fd2091ae09c309a074435010161f5eab859c2d0e42a4587c1995e8805413f4fb` |
 | governance-package-runtime-corpus | `packages/governance/src/` | `sha256:3b1394395aced5e9463a9a7f8d0924999e8ea50d907b25e7139e1b999fbcb531` |
-| governance-package-test-corpus | `packages/governance/test/` | `sha256:b467095c1801371dc1b5d148209f009c4b3fbfb0012826c672576bdf4cc9f3f0` |
+| governance-package-test-corpus | `packages/governance/test/` | `sha256:8a61476f81f90dbfda0e024cd10793aa473c6e25115ee5ca7aa640ce8356bbf8` |
 | governance-playwright-runtime-library | `scripts/lib/playwright-runtime.mjs` | `sha256:954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa` |
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:5178a3906b064f96897d10a45d24d96d3f5237ba50153511a413c4f5a4564328` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:20e7cff1288d897d0ebd7ec2bb6a2c7c8b4e8821c258b32fd6045678f4ad864d` |
@@ -282,7 +282,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | product-template-package-contract | `template/ds-product-template/package.json` | `sha256:aedbf3149d129f7d4c9b6f6f0826ceb54d371e12b5c1ce83871fc8b80bab3e0b` |
 | product-template-post-create | `template/ds-product-template/.devcontainer/post-create.mjs` | `sha256:6bc05d2597a54e8f6a5a087901e92ccc89acc3d5873d96ad20814f8f539a146b` |
 | product-template-readme | `template/ds-product-template/README.md` | `sha256:6aec749994349ab605db0f09b4fd7989c0d29303dc4e24473d5bd715b928d952` |
-| protected-root-classification-inventory | `infra/governance/protected-root-classification.json` | `sha256:26c7ce9dc88c87125f50e398a5cb56676e964d0a4e1103d5378c7cbd6d3afa24` |
+| protected-root-classification-inventory | `infra/governance/protected-root-classification.json` | `sha256:37ed59f2edaf3bfad4a093005e017f3ede05bc5474bc51d6777611e66a3ae7a4` |
 | protected-root-classification-schema | `infra/governance/schemas/protected-root-classification.schema.json` | `sha256:95c51eb244a955e64a1ba32b8e2010621ce38bab69c16051f45baf394478e53f` |
 | protected-root-classification-tests | `scripts/tests/lib/test-governance-protected-roots.mjs` | `sha256:1a9a16c8ae05e11293e28a5e5f68d436954b5b985f6f432b38f7b3deecb9617b` |
 | protected-root-classification-validator | `scripts/lib/governance-protected-roots.mjs` | `sha256:9049792e621c6f034aec8401ddfc93b782a81cb3d74d8c53dc47c4c8cc1d2fcf` |
