@@ -44,7 +44,7 @@
 - **--selftest**(DS repo 專用):改到閘的腳本、MUTANTS 或突變所改的原始碼才跑;跑它時,印「現行原始碼(selftest 基準」的閘不另跑判定。
 - **hook 測試**(DS repo 專用):只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI。
 - **governance:generate**(DS repo 專用):改到治理輸入才跑;其餘與核對、合回只跑 governance:check,有漂移才 generate。
-- **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。DS repo 專用:axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑。
+- **story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。DS repo 專用:基線用 `npm run a11y:check -- --baseline-write --new-only`(只掃新的那幾則,有違規就拒寫);axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑。
 - **Storybook**(DS repo 專用):閘需要才建(腳本寫「這支閘不需要 storybook」的不建);建好後沒改過任何檔(含丟掉的改動)就重用。
 - **重檢查排隊**(DS repo 專用):一台機器同時只跑一張收據加一支其他超過 1 分鐘的檢查,先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排;工具取的號,號主行程不在了就自動清,手寫號只提醒、不清);負載超過核心數 2 倍時的逾時記成沒量到。
 

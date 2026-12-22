@@ -21,11 +21,11 @@ export function a11yShardIndex(storyId, n) {
 /** Closed CLI grammar: enforcement/baseline modes always scan the complete Storybook corpus(--gate 可另帶 --shard,見 a11yShardIndex). */
 export function parseA11yAuditArgs(argv) {
   if (!Array.isArray(argv) || argv.some(argument => typeof argument !== 'string')) fail('argv must be a string array')
-  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false, shard: null }
+  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false, newOnly: false, shard: null }
   const seen = new Set()
   for (const argument of argv) {
     let key
-    if (['--verbose', '--gate', '--baseline-write'].includes(argument)) key = argument
+    if (['--verbose', '--gate', '--baseline-write', '--new-only'].includes(argument)) key = argument
     else if (argument.startsWith('--story=')) key = '--story'
     else if (argument.startsWith('--tag=')) key = '--tag'
     else if (argument.startsWith('--shard=')) key = '--shard'
@@ -36,6 +36,7 @@ export function parseA11yAuditArgs(argv) {
     if (argument === '--verbose') parsed.verbose = true
     else if (argument === '--gate') parsed.gate = true
     else if (argument === '--baseline-write') parsed.writeBaseline = true
+    else if (argument === '--new-only') parsed.newOnly = true
     else if (key === '--shard') {
       const match = /^([0-9])\/([1-9])$/.exec(argument.slice('--shard='.length))
       const k = match ? Number(match[1]) : NaN
@@ -56,6 +57,7 @@ export function parseA11yAuditArgs(argv) {
   if ((parsed.gate || parsed.writeBaseline) && (parsed.limit > 0 || parsed.tag !== null)) {
     fail('gate and baseline-write modes must scan the complete unfiltered story corpus')
   }
+  if (parsed.newOnly && !parsed.writeBaseline) fail('--new-only is only allowed with --baseline-write')
   if (parsed.shard && !parsed.gate) fail('--shard is only allowed with --gate (baseline-write and spot checks scan without shards)')
   return Object.freeze(parsed)
 }
@@ -300,6 +302,41 @@ export function buildA11yBaselineDocument({ merged, corpus, generatedAt }) {
     },
     fingerprints: merged.fingerprints,
   }
+}
+
+/**
+ * `--baseline-write --new-only`(BL-851):只登記清單的差異。修前改一則範例的名稱也要把全庫一千多則重掃一次才能登記。
+ * 建置裡有、基線沒有的 = added(只掃這幾則);基線有、建置裡沒有的 = removed(清單、指紋、linuxOnly 一起拿掉)。
+ * 其他則的數字沒有重量,照基線原樣留著,對不對仍由 CI 的全掃(--gate)判。
+ */
+export function planA11yBaselineDelta({ previousDocument, builtStoryIds }) {
+  validateBaselineFingerprints(previousDocument)
+  const baseline = validateBaselineCorpus(previousDocument)
+  const built = createA11yStoryCorpus(builtStoryIds)
+  const inBaseline = new Set(baseline.storyIds)
+  const inBuild = new Set(built.storyIds)
+  return { added: built.storyIds.filter(id => !inBaseline.has(id)), removed: baseline.storyIds.filter(id => !inBuild.has(id)) }
+}
+
+/**
+ * 依上面的差異產出新的基線文件。新的那幾則只要有一筆違規、或沒掃完,就丟例外不寫 ——
+ * 沒有舊數字可比,替它登記等於把新違規直接收進基線。generatedAt 留原值:沒重量的數字仍是那一次全掃量到的。
+ */
+export function applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds, violationsByStory }) {
+  const { added, removed } = planA11yBaselineDelta({ previousDocument, builtStoryIds })
+  if (!Array.isArray(scannedStoryIds) || JSON.stringify([...scannedStoryIds].sort()) !== JSON.stringify(added)) fail('--new-only must scan exactly the stories missing from the baseline')
+  const { auditErrors } = evaluateA11yScanIntegrity(violationsByStory)
+  if (auditErrors.length) fail(`story scan failed:${auditErrors.join(', ')}`)
+  const found = Object.entries(createA11yFingerprintMap(violationsByStory))
+  if (found.length) fail(`new stories have violations:${found.map(([key, nodes]) => `${key} = ${nodes}`).join(', ')}`)
+  const gone = new Set(removed)
+  const keep = record => Object.fromEntries(Object.entries(record).filter(([key]) => !gone.has(key.slice(0, key.indexOf('|')))))
+  const document = buildA11yBaselineDocument({
+    merged: { fingerprints: keep(previousDocument.fingerprints), linuxOnly: keep(previousDocument._meta.linuxOnly ?? {}) },
+    corpus: createA11yStoryCorpus(builtStoryIds),
+    generatedAt: previousDocument._meta.generatedAt,
+  })
+  return { document, added, removed }
 }
 
 /** Default developer-mode gate: critical and serious violations are blocking. */

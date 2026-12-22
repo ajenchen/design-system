@@ -27,6 +27,7 @@
  *   npm run a11y:check                 # full sweep (CI mode)
  *   npm run a11y:check -- --story=N    # spot-check first N stories (dev)
  *   npm run a11y:check -- --tag=button # only stories matching tag (dev)
+ *   npm run a11y:check -- --baseline-write --new-only # 加 / 刪 / 改名 story 後:只掃新的那幾則就登記進基線
  *
  * Pre-condition:
  *   - storybook-static/ exists(run `npm run build-storybook` first)
@@ -50,13 +51,14 @@ import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentE
 import { installShiftedDate } from '../../lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import {
-  UNNAMED_CONTROL_RULE, a11yShardIndex, applyA11yLinuxOnlyBaseline, buildA11yBaselineDocument,
+  UNNAMED_CONTROL_RULE, a11yShardIndex, applyA11yBaselineDelta, applyA11yLinuxOnlyBaseline, buildA11yBaselineDocument,
   createA11yFingerprintMap,
   createA11yStoryCorpus,
   evaluateA11yRegressionGate,
   evaluateA11yScanIntegrity,
   evaluateA11ySeverityGate,
   findUnnamedFormControls,
+  planA11yBaselineDelta,
   parseA11yAuditArgs,
 } from '../../lib/a11y-gate.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -74,9 +76,10 @@ try {
   console.error(`❌ ${error.message}`)
   process.exit(2)
 }
-const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRITE_BASELINE, shard: SHARD } = parsedArgs
+const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRITE_BASELINE, newOnly: NEW_ONLY, shard: SHARD } = parsedArgs
 // 2026-06-04 baseline-diff gate(Carbon AVT pattern,advisory → enforce-on-new transition):
 //   --baseline-write:跑全掃 → 寫 a11y-baseline.json(現存 violation 快照)。建 / 更新 baseline 用。
+//   --baseline-write --new-only:只掃建置裡有、baseline 沒有的 story,拿掉已不存在的,其他則的數字不動(BL-851)。加 / 刪 / 改名 story 後用。
 //   --gate:跑全掃 → 對照 baseline,只在「新增 / 增量」violation(regression)fail。CI enforce 用。
 //   (不帶旗標:原行為 = critical+serious 任一即 fail,dev spot-check 用。)
 // 指紋粒度:`storyId|ruleId` → nodeCount。regression = 新 key OR count 增加(catch 既有 violating story
@@ -106,6 +109,35 @@ let stories = Object.values(index.entries).filter(e => e.type === 'story')
 if (stories.length === 0) {
   console.error('❌ 0 stories — manifest empty/format changed (no `type === "story"` entries). Refusing false-green pass.')
   process.exit(1)
+}
+
+// --new-only:清單的差異在這裡算一次,下面只掃 added 那幾則;沒有要掃的就不開瀏覽器
+const builtIds = stories.map(s => s.id)
+let previousBaseline = null
+if (NEW_ONLY) {
+  let plan
+  try {
+    previousBaseline = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'))
+    plan = planA11yBaselineDelta({ previousDocument: previousBaseline, builtStoryIds: builtIds })
+  } catch (error) {
+    console.error(`\n❌ refusing baseline write: 既有基線 ${BASELINE_FILE} 不能用(${String(error.message).split('\n')[0]})`)
+    process.exit(1)
+  }
+  console.log(`▶ 只登記清單的差異:新的 ${plan.added.length} 則、已不存在的 ${plan.removed.length} 則`)
+  if (plan.added.length === 0) {
+    if (plan.removed.length === 0) console.log('✅ 基線的 story 清單跟這次建置相同,不用寫')
+    else writeBaselineDelta([], {})
+    process.exit(0)
+  }
+  const added = new Set(plan.added)
+  stories = stories.filter(s => added.has(s.id))
+}
+function writeBaselineDelta(scannedStoryIds, violationsByStory) {
+  const { document, added, removed } = applyA11yBaselineDelta({ previousDocument: previousBaseline, builtStoryIds: builtIds, scannedStoryIds, violationsByStory })
+  fs.writeFileSync(BASELINE_FILE, JSON.stringify(document, null, 2))
+  for (const id of removed) console.log(`   − ${id}`)
+  for (const id of added) console.log(`   + ${id}`)
+  console.log(`✅ baseline written: ${BASELINE_FILE}(其他 ${document._meta.stories - added.length} 則的數字沒動,由 CI 全掃判)`)
 }
 
 if (TAG) stories = stories.filter(s => s.id.toLowerCase().includes(TAG.toLowerCase()))
@@ -259,6 +291,19 @@ if (results.summary.totalViolations > 0) {
 const sortedMap = createA11yFingerprintMap(results.violationsByStory)
 const scanIntegrity = evaluateA11yScanIntegrity(results.violationsByStory)
 const scanErrors = scanIntegrity.auditErrors
+
+// ── --baseline-write --new-only:只登記清單的差異 ──
+if (NEW_ONLY) {
+  try {
+    writeBaselineDelta(scanCorpus.storyIds, results.violationsByStory)
+  } catch (error) {
+    console.error(`\n❌ refusing baseline write: ${error.message}`)
+    for (const [key, nodes] of nodeDetails) for (const d of nodes) console.error(`   • ${key}  ${d.target}${d.fg || d.bg ? `  前景 ${d.fg ?? '?'} / 背景 ${d.bg ?? '?'} / 對比 ${d.ratio ?? '?'}` : ''}`)
+    console.error('修:先修掉新範例的違規再跑一次。是已定案的例外(理由要寫進 commit 說明)才改用全掃的 `npm run a11y:check -- --baseline-write`。')
+    process.exit(1)
+  }
+  process.exit(0)
+}
 
 // ── --baseline-write:寫 / 更新 baseline 快照 ──
 if (WRITE_BASELINE) {
