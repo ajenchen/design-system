@@ -636,6 +636,16 @@ function cssBlocks(text) {
 }
 const DOC_TAG = /^(?:a|p|h[1-6]|ul|ol|li|code|pre|kbd|strong|em|blockquote|hr|table|caption|thead|tbody|tfoot|tr|th|td|figcaption)$/
 const SPACING_ONLY = (decls) => decls.split(';').map((d) => d.trim()).filter(Boolean).every((d) => /^margin(-[a-z-]+)?\s*:/.test(d) || /^@apply(\s+document-[a-z0-9-]+)+$/.test(d))
+/** 拿掉 `:not(…)`(裡面可以再有括號):它只縮小對象,不加對象。 */
+function withoutNot(selector) {
+  let s = selector
+  for (let at = s.indexOf(':not('); at !== -1; at = s.indexOf(':not(', at)) {
+    let end = at + 5
+    for (let depth = 1; end < s.length && depth > 0; end++) depth += s[end] === '(' ? 1 : s[end] === ')' ? -1 : 0
+    s = s.slice(0, at) + s.slice(end)
+  }
+  return s
+}
 /**
  * 說明樣式裡的巢狀規則會套到放在說明版面裡的元件:對象要是說明文字的標籤(段落、清單、表格格子…)或 document-* 的節點;
  * 只排間距的不限對象(範例被推開,樣子沒變)。回第一條不合的選擇器;都合回 null。
@@ -646,7 +656,7 @@ function nestedLeak(body) {
     const selector = head.split(';').pop().trim()
     const deeper = nestedLeak(inner)
     if (deeper) return deeper
-    if (/^@(media|supports)\b/.test(selector)) continue
+    if (/^@(media|supports)\b/.test(selector) || /^@variant\s+(?:(?:max|min)-)?(?:sm|md|lg|xl|2xl)$/.test(selector)) continue // 只是寬度條件,裡面的規則上面已逐條看過
     let depth = 0
     const parts = ['']
     for (const ch of selector) { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (depth === 0 && /[\s>+~]/.test(ch)) { if (parts.at(-1)) parts.push('') } else parts[parts.length - 1] += ch }
@@ -654,7 +664,7 @@ function nestedLeak(body) {
     if (compounds.length === 1 && compounds[0].startsWith('&')) continue // 自己(&:is(ol)、&::before)
     const own = inner.replace(/[^;{}]*\{[^{}]*\}/g, '')
     if (SPACING_ONLY(own)) continue
-    const names = (c) => [...c.replace(/\[[^\]]*\]/g, '').replace(/:not\([^()]*\)/g, '').replace(/::?[a-z-]+/g, ' ').matchAll(/[.#]?[A-Za-z][\w-]*/g)].map((m) => m[0])
+    const names = (c) => [...withoutNot(c.replace(/\[[^\]]*\]/g, '')).replace(/::?[a-z-]+/g, ' ').matchAll(/[.#]?[A-Za-z][\w-]*/g)].map((m) => m[0])
     const attrs = (selector.match(/\[[^\]]*\]/g) ?? []).filter((a) => !a.startsWith('[data-document-'))
     const isDoc = (n) => DOC_TAG.test(n) || n.startsWith('.document-')
     const last = names(compounds.at(-1))
@@ -2983,7 +2993,8 @@ function selftest() {
     eq(run(good, () => ['packages/design-system/src/components/X/x.tsx']), false, '元件用到了說明文字的樣式')
     eq(run(good, () => null), false, '查不到誰在用(量不到不當成沒有)')
     eq(run(readFileSync(new URL(`../../../${css}`, import.meta.url), 'utf8')), true, '真的那一份樣式檔')
-    eq(['& button { height: 99px; }', '& * { color: red; }', '& > [role="tab"] { color: red; }', '& .ds-chip { gap: 0; }', '& :not(p) { color: red; }', '--field-height-md: 99px;'].map((rule) => run(good.replace('& > a { color: red; }', rule))), [false, false, false, false, false, false], '說明樣式裡的巢狀規則改到裡面的元件')
+    eq(['& button { height: 99px; }', '& * { color: red; }', '& > [role="tab"] { color: red; }', '& .ds-chip { gap: 0; }', '& :not(p) { color: red; }', '--field-height-md: 99px;', '@variant max-md { & .ds-chip { gap: 0; } }', '@variant max-md { & .document-table td :not(p, :has(> a)) { color: red; } }', '@variant max-md { & button:not(.a, :has(> :not(b))) { color: red; } }'].map((rule) => run(good.replace('& > a { color: red; }', rule))), [false, false, false, false, false, false, false, false, false], '說明樣式裡的巢狀規則改到裡面的元件')
+    eq(run(good.replace('& > a { color: red; }', '@variant max-md { & .document-table > tbody > tr > td:last-child:not(.font-mono, :has(> :not(code, a))) { min-inline-size: 160px; } }')), true, '手機寬才套、只加寬說明表格的格子')
     eq(run(good.replace('& > a { color: red; }', '& > :where(* + *) { margin-block-start: 8px; }')), true, '只排子元素的間距')
     eq(run(good, () => [], '@utility field-text {\n}\n'), false, '這一版拿掉了元件的樣式')
   })
