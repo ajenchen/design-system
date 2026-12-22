@@ -391,6 +391,16 @@
     },
     {
       "kind": "prop",
+      "name": "asChild",
+      "component": "CommandEmpty",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/CommandEmptyProps.asChild",
+      "to": null,
+      "do": "CommandEmpty 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/Command/command.spec.md「邊界案例」"
+    },
+    {
+      "kind": "prop",
       "name": "autoRowHeight",
       "component": "DataTable",
       "since": "0.1.0-beta.149",
@@ -471,6 +481,36 @@
     },
     {
       "kind": "prop",
+      "name": "asChild",
+      "component": "DialogTitle",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DialogTitleProps.asChild",
+      "to": null,
+      "do": "DialogTitle 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。標題恆為 h2;拿掉 asChild,把字當 children 傳。",
+      "spec": "src/components/Dialog/dialog.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "DropdownMenuLabel",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DropdownMenuLabelProps.asChild",
+      "to": null,
+      "do": "DropdownMenuLabel 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "DropdownMenuSubContent",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DropdownMenuSubContentProps.asChild",
+      "to": null,
+      "do": "DropdownMenuSubContent 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
       "name": "disabled",
       "component": "DropdownMenuSubTrigger",
       "since": "0.1.0-beta.158",
@@ -498,6 +538,16 @@
       "to": "labelWidth",
       "do": "horizontalLabelWidth 改名 labelWidth(數字 = px,也收 CSS 長度字串),跟單一 Field 同一個名字。",
       "spec": "src/components/Field/field.spec.md「labelWidth」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "HoverCardContent",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/HoverCardContentProps.asChild",
+      "to": null,
+      "do": "HoverCardContent 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/HoverCard/hover-card.spec.md「A11y 預設」"
     },
     {
       "kind": "prop",
@@ -551,6 +601,26 @@
     },
     {
       "kind": "prop",
+      "name": "asChild",
+      "component": "PopoverContent",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/PopoverContentProps.asChild",
+      "to": null,
+      "do": "PopoverContent 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/Popover/popover.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "ProgressBar",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/ProgressBarProps.asChild",
+      "to": null,
+      "do": "ProgressBar 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。進度條的內容由 value 畫,拿掉 asChild 就好。",
+      "spec": "src/components/ProgressBar/progress-bar.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
       "name": "precision",
       "component": "Rating",
       "since": "0.1.0-beta.146",
@@ -561,6 +631,16 @@
     },
     {
       "kind": "prop",
+      "name": "asChild",
+      "component": "ScrollBar",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/ScrollBarProps.asChild",
+      "to": null,
+      "do": "ScrollBar 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。捲軸的內容由 DS 畫,拿掉 asChild 就好。",
+      "spec": "src/components/ScrollArea/scroll-area.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
       "name": "fullWidth",
       "component": "SegmentedControl",
       "since": "0.1.0-beta.149",
@@ -568,6 +648,16 @@
       "to": "width",
       "do": "fullWidth 改名 width:fullWidth → width=\"fill\";fullWidth={false} 直接拿掉(不寫 = hug)。",
       "spec": "src/components/SegmentedControl/segmented-control.spec.md「width=\"fill\"」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "SheetTitle",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/SheetTitleProps.asChild",
+      "to": null,
+      "do": "SheetTitle 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。標題恆為 h2;拿掉 asChild,把字當 children 傳。",
+      "spec": "src/components/Sheet/sheet.spec.md「A11y 預設」"
     },
     {
       "kind": "prop",
