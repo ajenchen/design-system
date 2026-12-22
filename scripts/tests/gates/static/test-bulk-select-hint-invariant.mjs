@@ -12,7 +12,3 @@
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
 
 runGateSelftestMeta('scripts/gates/static/bulk-select-hint-invariant.mjs')
-
-// 同一族(批次選取的操作列):bulk-action-bar-overflow-invariant。不需要 storybook(DS 原始碼 harness),只需要 Chromium。
-// 出處:BL-633,批次操作列在 390 寬有 2–4 顆動作按不到。
-runGateSelftestMeta('scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs')

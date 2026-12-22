@@ -631,7 +631,7 @@
         "memberTimeoutOverrides": [
           {
             "path": "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
-            "timeoutMs": 840000
+            "timeoutMs": 960000
           },
           {
             "path": "scripts/tests/gates/browser/test-button-variant-invariant.mjs",

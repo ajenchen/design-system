@@ -3,8 +3,10 @@
 /**
  * @gate-contract
  *   保證: (1) 每一支註冊成 `test:*` / `check:*` 的 npm script 都有某個 workflow 觸達得到(直接、經 scripts 檔名、或經已觸達 script 的指令字串遞迴);
- *         (2) 每一支有 meta-test 包裝、而且會開瀏覽器的閘,它的 `--selftest`(對照組)都有 CI 瀏覽器 job 明確在跑 —— 不能只靠夜間 harness(一晚一次、只在 main 上,PR 的紅側要在 PR 裡證明)
- *   紅: 虛構一支沒人跑的 test:* → 判未觸達;虛構一支只跑現況、不跑 --selftest 的瀏覽器閘 → 指名它(--selftest 兩面對照都在本檔)
+ *         (2) 每一支有 meta-test 包裝、而且會開瀏覽器的閘,它的 `--selftest`(對照組)都有 CI 瀏覽器 job 明確在跑 —— 不能只靠夜間 harness(一晚一次、只在 main 上,PR 的紅側要在 PR 裡證明);
+ *         (3) 沒裝 Chromium 的 workflow job 不跑「包裝的閘裡有會開瀏覽器的」那種 meta-test —— 本機有瀏覽器所以收據照綠,到 CI 才紅
+ *   紅: 虛構一支沒人跑的 test:* → 判未觸達;虛構一支只跑現況、不跑 --selftest 的瀏覽器閘 → 指名它(--selftest 兩面對照都在本檔);
+ *       虛構一個沒裝瀏覽器的 job 直接或經 npm script 跑包了瀏覽器閘的 meta-test → 指名 job、meta-test 與那支閘
  *   綠: 全部觸達得到、全部瀏覽器閘的對照組都有人跑時綠;寫上 --selftest 或直接跑其包裝即放行;不需要瀏覽器的閘不在第二條之列
  *   量法: 純文字靜態掃描 —— workflow yml + package.json scripts + scripts/test-*.mjs 的原始碼(runGateSelftestMeta 與 launch-browser 匯入),
  *         不開瀏覽器、與建置無關,重複跑結果恆等
@@ -30,8 +32,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
-import { selftestScriptInvocations } from '../../lib/workflow-invocation-surface.mjs'
-import { discoverGateMetaTestPairs } from '../../lib/gate-meta-test-inventory.mjs'
+import { load as parseYaml } from 'js-yaml'
+import { npmScriptReferences, readWorkflowSources, selftestScriptInvocations } from '../../lib/workflow-invocation-surface.mjs'
+import { discoverGateMetaTestPairs, gateMetaSelftestTargets } from '../../lib/gate-meta-test-inventory.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {}
@@ -109,13 +112,43 @@ export function browserGateControlGroupGaps(wrappers, text) {
     .filter((w) => !controls.has(`${w.stem}.mjs`) && !text.includes(`test-${w.stem}.mjs`))
     .map((w) => w.stem)
 }
+const opensBrowser = (source) => /launch-browser\.mjs|from 'playwright'|playwright-core/.test(source)
 // 配對 = test-<stem>.mjs 與 <stem>.mjs(各住 scripts/ 哪個子資料夾都行;與 run-gate-meta-tests 同一支探索)
 const wrappers = discoverGateMetaTestPairs(ROOT)
   .filter(({ rel }) => readFileSync(join(ROOT, rel), 'utf8').includes('runGateSelftestMeta('))
-  .map((w) => ({ ...w, browser: /launch-browser\.mjs|from 'playwright'|playwright-core/.test(readFileSync(join(ROOT, w.gateRel), 'utf8')) }))
+  .map((w) => ({ ...w, browser: opensBrowser(readFileSync(join(ROOT, w.gateRel), 'utf8')) }))
 const browserWrappers = wrappers.filter((w) => w.browser)
 const controlGroupGaps = browserGateControlGroupGaps(wrappers, reachableText)
 console.log(`meta-test 包裝 ${wrappers.length} 支,其中需要瀏覽器 ${browserWrappers.length} 支;對照組(--selftest)有 CI 瀏覽器 job 跑的 ${browserWrappers.length - controlGroupGaps.length},沒人跑的 ${controlGroupGaps.length}`)
+
+// ── 第三條規則(2026-12-22):沒裝 Chromium 的 job 不跑包了瀏覽器閘的 meta-test ──
+// 一支 meta-test 可以連跑同一族的幾支閘;把瀏覽器閘掛進 verify-static 跑的那一支,本機有 Chromium 照綠,CI 那個 job 開不起來 → 紅
+//(2026-12-22 批次操作列那支就這樣掛錯過一次)。只判包裝(現況與 --selftest 兩趟都真的開瀏覽器);直接點名一支閘、只跑它的靜態段不在此列。
+// 「會開」= 真的呼叫開瀏覽器(或走 ds-source-rows 代開);只從 launch-browser 匯入標記字串的(兩支只做伺服器端渲染)不算。
+const startsBrowser = (source) => /\b(?:launchBrowser\w*|chromium\.launch\w*)\(|\/ds-source-rows\.mjs/.test(source)
+export function browserMetaTestsInBrowserlessJobs(jobs, { packageScripts, readScript }) {
+  const problems = []
+  for (const { name, text } of jobs) {
+    if (/playwright install/.test(text)) continue
+    const seen = new Set()
+    let surface = text
+    for (let queue = [...npmScriptReferences(text).rootScripts]; queue.length;) {
+      const script = queue.pop()
+      if (seen.has(script) || !packageScripts[script]) continue
+      seen.add(script); surface += `\n${packageScripts[script]}`
+      queue.push(...npmScriptReferences(packageScripts[script]).rootScripts)
+    }
+    for (const meta of new Set(surface.match(/scripts\/tests\/(?:[\w-]+\/)*[\w.-]+\.mjs/g) ?? [])) {
+      for (const gate of gateMetaSelftestTargets(readScript(meta))) if (startsBrowser(readScript(gate))) problems.push({ job: name, meta, gate })
+    }
+  }
+  return problems
+}
+const workflowJobs = Object.entries(readWorkflowSources(ROOT)).flatMap(([file, source]) => Object.entries(parseYaml(source)?.jobs ?? {})
+  .map(([key, job]) => ({ name: `${file} ${key}`, text: (job.steps ?? []).map((step) => step.run ?? '').join('\n') })))
+const readScript = (rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel), 'utf8') : '')
+const browserlessGaps = browserMetaTestsInBrowserlessJobs(workflowJobs, { packageScripts: pkg, readScript })
+console.log(`workflow job ${workflowJobs.length} 個;沒裝 Chromium 卻跑到瀏覽器閘的 meta-test ${browserlessGaps.length} 支`)
 
 if (process.argv.includes('--selftest')) {
   // 對照組 1:假裝有一支沒人跑的 test:*,這支必須抓到
@@ -135,7 +168,27 @@ if (process.argv.includes('--selftest')) {
   const ok2 = red && green && wrapperGreen && nonBrowserIgnored && combined && separate
   console.log(ok2 ? '✓ selftest:瀏覽器閘只跑現況、沒人跑 --selftest 會被抓到;寫上 --selftest 或直接跑包裝就放行;靜態閘不在此列'
                   : `✗ selftest:對照組判定壞了(只跑現況被抓到=${red} 寫上 selftest 放行=${green} 跑包裝放行=${wrapperGreen} 靜態閘略過=${nonBrowserIgnored})`)
-  process.exit(saw && ok2 ? 0 : 1)
+  // 對照組 3(兩面):沒裝瀏覽器的 job 直接跑、經 npm script 跑都要指名;裝了瀏覽器、或那支閘不開瀏覽器 → 放行
+  const files = {
+    'scripts/tests/gates/static/test-ghost.mjs': "runGateSelftestMeta('scripts/gates/static/ghost.mjs')\nrunGateSelftestMeta('scripts/gates/browser/ghost.mjs')\n",
+    'scripts/tests/gates/static/test-plain.mjs': "runGateSelftestMeta('scripts/gates/static/ghost.mjs')\n",
+    'scripts/gates/static/ghost.mjs': "import { INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'\n", 'scripts/gates/browser/ghost.mjs': 'const browser = await launchBrowserOrSkip()\n',
+  }
+  const gaps = (text) => browserMetaTestsInBrowserlessJobs([{ name: 'job', text }], { packageScripts: { 'test:outer': 'npm run test:inner', 'test:inner': 'node scripts/tests/gates/static/test-ghost.mjs' }, readScript: (rel) => files[rel] ?? '' })
+  const direct = gaps('node scripts/tests/gates/static/test-ghost.mjs')
+  const rows = { 直接跑指名: direct.length === 1 && direct[0].gate === 'scripts/gates/browser/ghost.mjs', '經 npm script 指名': gaps('npm run test:outer').length === 1,
+    裝了瀏覽器放行: gaps('npx playwright install chromium\nnode scripts/tests/gates/static/test-ghost.mjs').length === 0, 靜態閘放行: gaps('node scripts/tests/gates/static/test-plain.mjs').length === 0 }
+  const ok3 = Object.values(rows).every(Boolean)
+  console.log(ok3 ? '✓ selftest:沒裝 Chromium 的 job 跑到包了瀏覽器閘的 meta-test 會被指名(直接、經 npm script);裝了瀏覽器或純靜態閘就放行'
+                  : `✗ selftest:第三條判定壞了(${Object.entries(rows).map(([k, v]) => `${k}=${v}`).join(' ')})`)
+  process.exit(saw && ok2 && ok3 ? 0 : 1)
+}
+
+if (browserlessGaps.length) {
+  console.error('\n✗ 下列 job 沒裝 Chromium(沒有 `playwright install`),卻跑到會開瀏覽器的閘 —— 本機有瀏覽器會綠,CI 開不起來就紅:')
+  browserlessGaps.forEach(({ job, meta, gate }) => console.error(`  ${job}:${meta} → ${gate}`))
+  console.error('\n  修法:把那支閘掛到 scripts/tests/gates/browser/ 底下的同族 meta-test(夜間瀏覽器分道會跑),或在這個 job 先裝 Chromium。')
+  process.exit(1)
 }
 
 if (controlGroupGaps.length) {
