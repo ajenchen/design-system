@@ -5363,12 +5363,15 @@ function DataTableInner<TData extends RowData>(
   }
 
   // ── L2 Selection helpers ──
-  // 可見列 id 序列的鍵:rows 換身分(重新載入 / 排序 / 編輯回填)但 id 序列沒變時鍵不變,Set 與下面的 filter effect 都只跟著鍵走。
+  // 通過篩選的列 id 的鍵:列模型換身分(重新載入 / 編輯回填)但這組 id 沒變時鍵不變,Set 與下面的 filter effect 都只跟著鍵走。
+  // 讀篩選後、分頁與展開之前的列模型(`flatRows` 含每一層子列),不讀畫面上的列(`rows`):收合的子列、別頁的列都還通過篩選,不能因為此刻看不到就清掉它們的選取
+  // (data-table.spec.md「L5:分頁」:跨頁已選 ids 翻頁不清除;L2 七:只有被篩掉的才清)。
   // Set 必須只依賴鍵、不能依賴 rows:useControllable 的 setter 在 controlled 模式下**無條件**呼叫 onSelectionChange,
   // Set 若跟著 rows 換身分,filter effect 就會在每次 rows 換身分時把同一份 selection 再回報 consumer 一次。
   // 所以 Set 直接從鍵解回來;鍵用 JSON 而不是 join(','):id 含逗號或空字串時 join 會把不同的 id 序列編成同一把鍵。
-  const visibleRowIdsKey = React.useMemo(() => JSON.stringify(rows.map(r => r.id)), [rows])
-  const visibleRowIdsSet = React.useMemo(() => new Set<string>(JSON.parse(visibleRowIdsKey) as string[]), [visibleRowIdsKey])
+  const filteredFlatRows = table.getFilteredRowModel().flatRows
+  const filteredRowIdsKey = React.useMemo(() => JSON.stringify(filteredFlatRows.map(r => r.id)), [filteredFlatRows])
+  const filteredRowIdsSet = React.useMemo(() => new Set<string>(JSON.parse(filteredRowIdsKey) as string[]), [filteredRowIdsKey])
 
   // 對齊 spec L2 七、Filter 套用 → filtered-out selected rows 預設清掉
   React.useEffect(() => {
@@ -5376,10 +5379,10 @@ function DataTableInner<TData extends RowData>(
     setSelection(prev => {
       // all 模式 = 「全部符合當前 filter」→ 不清(excluded 留著,被 filter 掉的 excluded 列無害)
       if (prev.mode === 'all') return prev
-      const filtered = prev.ids.filter(id => visibleRowIdsSet.has(id))
+      const filtered = prev.ids.filter(id => filteredRowIdsSet.has(id))
       return filtered.length === prev.ids.length ? prev : { mode: 'include', ids: filtered }
     })
-  }, [visibleRowIdsKey, enabled, preserveSelectionOnFilter, visibleRowIdsSet, setSelection])
+  }, [filteredRowIdsKey, enabled, preserveSelectionOnFilter, filteredRowIdsSet, setSelection])
 
   // Visible 可選 row IDs(扣除 disabled)
   const selectableVisibleIds = React.useMemo(() => {

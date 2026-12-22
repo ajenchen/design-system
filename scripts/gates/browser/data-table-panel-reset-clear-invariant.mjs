@@ -44,6 +44,11 @@
  *            (排序 = 第一列拖曳把手、篩選 = 第一列欄位下拉),不是標題列。量 document.activeElement。
  *            修前:欄位顯示面板落清單第一列的拖曳把手、排序 / 篩選落標題列「恢復預設」(面板用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑)——
  *            三個突變(vis-search-outside-body / sort-body-unmarked / filter-body-unmarked)各把一處改回修前,剛好紅它那一列。
+ *        (8) 刪掉**一條**(2026-12-22;data-table.spec.md L4「Trash / 刪除」,順序的 owner = keyboard-model-canonical.md「鍵盤移除接力」):鍵盤按一條的刪除鈕 →
+ *            焦點 = 下一條的刪除鈕 → 沒有下一條 = 上一條的 → 刪光 = 「加排序 / 加篩選」(按下那一刻停用也一樣);巢狀:只在同一個群組裡接,群組刪光 =
+ *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
+ *        (9) 篩選求值的空值(2026-12-22;filter-operators.spec.md 第 8 節):同一份 `evaluateTree` 原始碼 —— 空陣列 = 沒有設定;空白的數字格不是 0,
+ *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -103,6 +108,16 @@ const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
 const POPOVER = 'components/Popover/popover.tsx'
 // 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)
 const SORTABLE = 'components/SortableList/sortable-list.tsx'
+/** (8) 單條刪除的焦點接力 / (9) 篩選求值的空值 */
+const TREE = 'components/DataTable/filter-tree.ts'
+const FILTER_GROUP = 'components/DataTable/data-table-filter-group.tsx'
+const SORT_RELAY = /focusAfterPanelRowRemoval\(listRef\.current, trigger, addRef\.current\)/
+const FILTER_FLAT_RELAY = /focusAfterPanelRowRemoval\(bodyRef\.current, trigger, addRef\.current\)/
+const FILTER_GROUP_COND_RELAY = /focusAfterPanelRowRemoval\(groupRef\.current, trigger, addRef\.current\)/
+const FILTER_GROUP_RELAY = /focusAfterPanelGroupRemoval\(bodyRef\.current, trigger, addRef\.current\)/
+const EMPTY_CELL = /return value === null \|\| value === undefined \|\| value === '' \|\| \(Array\.isArray\(value\) && value\.length === 0\)/
+const CELL_NUMBER = /return isEmptyValue\(value\) \|\| \(typeof value === 'string' && value\.trim\(\) === ''\) \? NaN : Number\(value\)/
+const COMPLETE_VALUE = /return !isEmptyValue\(c\.value\)/
 const VIS_RESET = /const showReset = hasDefault && !isPanelResetStateEqual\(columnIds, current, defaults\)/
 // 播報句 2026-11-26 起由 labels 給(E9:欄位顯示面板 labels);錨點跟著原始碼走,不再找寫死的中文
 const VIS_RUN = /bulk\.run\(e, defaults, labels\.resetToDefaultDone\)/
@@ -116,7 +131,7 @@ const VIS_ORDER_COMPARE = /return isVisibilityEqual\(ids, a\.visibility, b\.visi
 /** 固定零件(4b):搜尋框那一塊 / 拖曳把手 / 鎖定欄分支 / 完整順序 / 拖曳在哪一份順序上找位置(把手與鎖定欄分支 2026-12-04 起在 SORTABLE) */
 const VIS_SEARCH_BLOCK = /<div className="shrink-0 px-\[var\(--layout-space-loose\)\] pt-\[var\(--layout-space-tight\)\]"[^>]*>[\s\S]*?<\/div>/
 const VIS_SEARCH_BODY_MARK = / data-popover-body=""(>)/
-const PANEL_BODY_OPEN = /<PopoverBody className="flex flex-col gap-\[var\(--layout-space-tight\)\]">/
+const PANEL_BODY_OPEN = /<PopoverBody( ref=\{bodyRef\})? className="flex flex-col gap-\[var\(--layout-space-tight\)\]">/
 const VIS_GRIP = /<ItemInlineActionButton\s+icon=\{GripVertical\}[\s\S]*?\/>/
 const VIS_LOCK_BRANCH = /\{locked \? \(/
 const VIS_FULL_ORDER_RETURN = /return \[\.\.\.listed, \.\.\.columnIds\.filter\(\(id\) => !seen\.has\(id\)\)\]/
@@ -572,14 +587,77 @@ const MUTANTS = [
     what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
     file: SORT,
     expectRed: ['sort-open-landing'],
-    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
+    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
   },
   {
     id: 'filter-body-unmarked',
     what: '篩選面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
     file: FILTER,
     expectRed: ['filter-open-landing'],
-    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
+    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
+  },
+  {
+    id: 'sort-remove-no-relay',
+    what: '排序面板修前:刪一條不管焦點(握著焦點的那顆跟著那一條消失 → body)',
+    file: SORT,
+    expectRed: ['sort-remove-next', 'sort-remove-prev', 'sort-remove-last-one'],
+    apply: (src) => replaceOnce(src, SORT_RELAY, 'void trigger'),
+  },
+  {
+    id: 'filter-remove-no-relay',
+    what: '篩選面板(平鋪)修前:刪一條不管焦點',
+    file: FILTER,
+    expectRed: ['filter-remove-next', 'filter-remove-prev', 'filter-remove-last-one', 'filter-remove-cap', 'filter-remove-skips-tags'],
+    apply: (src) => replaceOnce(src, FILTER_FLAT_RELAY, 'void trigger'),
+  },
+  {
+    id: 'filter-remove-lands-on-tag',
+    what: '刪一條用 DS 預設的移除記號找落點(下一條的篩選值是標籤時,落到標籤的 × 上)',
+    file: 'components/DataTable/lib/panel-row-removal.ts',
+    expectRed: ['filter-remove-skips-tags'],
+    apply: (src) => replaceOnce(src, /selector: '\[data-panel-row-remove\]'/, "selector: '[data-panel-row-remove], [data-collection-remove]'"),
+  },
+  {
+    id: 'filter-group-remove-no-relay',
+    what: '篩選面板(巢狀)修前:刪群組裡的一條不管焦點',
+    file: FILTER_GROUP,
+    expectRed: ['filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
+    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, 'void trigger'),
+  },
+  {
+    id: 'filter-group-remove-crosses-group',
+    what: '群組裡刪掉最後一條時跳到下一個群組(接力的範圍寫成整個面板)',
+    file: FILTER_GROUP,
+    expectRed: ['filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
+    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, "focusAfterPanelRowRemoval(document.querySelector('[data-popover-body]'), trigger, addRef.current)"),
+  },
+  {
+    id: 'filter-remove-group-no-relay',
+    what: '篩選面板修前:移除空群組不管焦點',
+    file: FILTER,
+    expectRed: ['filter-remove-group-next', 'filter-remove-group-prev', 'filter-remove-group-last-one'],
+    apply: (src) => replaceOnce(src, FILTER_GROUP_RELAY, 'void trigger'),
+  },
+  {
+    id: 'eval-empty-array-is-value',
+    what: '修前:空陣列不算空(清空後的多選 / 多人格篩「沒有設定」找不到、選了又取消的值還算填了)',
+    file: TREE,
+    expectRed: ['eval-not-set', 'eval-set', 'eval-empty-list-value'],
+    apply: (src) => replaceOnce(src, EMPTY_CELL, "return value === null || value === undefined || value === ''"),
+  },
+  {
+    id: 'eval-blank-number-is-zero',
+    what: '修前:空白的數字格用 Number() 直接轉 = 0',
+    file: TREE,
+    expectRed: ['eval-blank-number'],
+    apply: (src) => replaceOnce(src, CELL_NUMBER, 'return Number(value)'),
+  },
+  {
+    id: 'eval-empty-list-complete',
+    what: '修前:條件的值是 [] 時還算填齊了',
+    file: TREE,
+    expectRed: ['eval-empty-list-value'],
+    apply: (src) => replaceOnce(src, COMPLETE_VALUE, "return c.value !== '' && c.value !== null && c.value !== undefined"),
   },
 ]
 
@@ -591,6 +669,7 @@ import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, P
 import { Button } from '@/design-system/components/Button/button'
 import { DataTableSortManager, DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
+import { evaluateTree, isFilterTreeActive } from '@/design-system/components/DataTable/filter-tree'
 import { DataTableColumnVisibilityPanel, DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS } from '@/design-system/components/DataTable/data-table-column-visibility-panel'
 
 const SORT_COLS = [
@@ -607,6 +686,13 @@ const SAVED_FILTER = { mode: 'flat', conjunction: 'and', children: [{ kind: 'con
 const MODIFIED_FILTER = { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c1', field: 'category', op: 'is', value: ['Furniture'] }] }
 const EMPTY_FILTER = { mode: 'flat', conjunction: 'and', children: [] }
 const NESTED_FILTER = { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g1', conjunction: 'or', children: [{ kind: 'cond', id: 'c2', field: 'category', op: 'is', value: ['Electronics'] }] }] }
+// (8) 單條刪除:值就是名字,刪掉哪一條看值就知道
+const NAME_COND = (id) => ({ kind: 'cond', id, field: 'name', op: 'contains', value: id })
+const FLAT = (...ids) => ({ mode: 'flat', conjunction: 'and', children: ids.map(NAME_COND) })
+const NESTED = (...groups) => ({ mode: 'nested', conjunction: 'and', children: groups.map((ids, i) => ({ kind: 'group', id: 'g' + i, conjunction: 'or', children: ids.map(NAME_COND) })) })
+// (9) 篩選求值:回傳命中的列名
+window.__matched = (tree, rows) => rows.filter((row) => evaluateTree(tree, row)).map((row) => row.row)
+window.__treeActive = (tree) => isFilterTreeActive(tree)
 const VIS_COLS = [
   { id: 'key', label: '鍵值' },
   { id: 'summary', label: '摘要' },
@@ -638,6 +724,14 @@ const SCENES = {
   // 空樹 + maxConditions=0:初次掛載不自動加空列 = 真的沒有東西可清
   'filter-empty':     { panel: 'filter', value: EMPTY_FILTER, def: SAVED_FILTER, maxConditions: 0 },
   'filter-off':       { panel: 'filter', value: MODIFIED_FILTER, clearable: false },
+  'filter-remove':     { panel: 'filter', value: FLAT('甲', '乙', '丙') },
+  // 第二條的篩選值是兩個標籤(各有自己的 ×)
+  'filter-remove-tags': { panel: 'filter', value: { ...FLAT('甲'), children: [NAME_COND('甲'), { kind: 'cond', id: 't', field: 'category', op: 'is', value: ['Electronics', 'Furniture'] }] } },
+  'filter-remove-one': { panel: 'filter', value: FLAT('甲') },
+  'filter-remove-cap': { panel: 'filter', value: FLAT('甲'), maxConditions: 1 },
+  'filter-remove-nested':       { panel: 'filter', value: NESTED(['甲', '乙'], ['丙']) },
+  'filter-remove-group':        { panel: 'filter', value: NESTED([], ['丙', '丁'], []) },
+  'filter-remove-group-one':    { panel: 'filter', value: NESTED([]) },
   // 打開了「更新時間」、收起了「到期日」→ 與預設不同
   'vis-modified':  { panel: 'vis', value: { updatedAt: true, dueDate: false }, def: SAVED_VIS },
   // 只收起了一欄預設沒寫到的欄(到期日;預設沒寫 = 顯示)→ 與預設不同(按下去會把到期日打開)
@@ -814,6 +908,22 @@ window.__probe = () => {
     order: window.__order ? window.__order() : null,
     search: Boolean(host.querySelector('input[aria-label="搜尋欄位"]')),
     rows: visRows().map((r) => ({ label: r.label, locked: r.locked, handle: Boolean(r.handle), lock: r.lock })),
+  }
+}
+/** (8) 面板裡每一顆刪除鈕(垃圾桶圖示:每一條的、「移除空群組」),由上到下 */
+const removers = () => [...document.querySelectorAll('#scene-host button')].filter((b) => hasIcon(b, /lucide-trash/))
+window.__markRemover = (i) => { const el = removers()[i]; if (!el) return false; el.setAttribute('data-press-target', ''); return true }
+window.__removal = () => {
+  const active = document.activeElement
+  const host = document.getElementById('scene-host')
+  const at = removers().indexOf(active)
+  const groups = [...host.querySelectorAll('[data-panel-filter-group]')]
+  const group = groups.findIndex((g) => g.contains(active))
+  return {
+    count: removers().length,
+    focus: !active || active === document.body ? 'body' : at >= 0 ? 'remover ' + at
+      : active === host.querySelector('[data-panel-add-row] button') ? 'add'
+      : group >= 0 && hasIcon(active, /lucide-plus/) ? 'group-add ' + group : (active.getAttribute('aria-label') || active.textContent || active.tagName).slice(0, 20),
   }
 }
 /**
@@ -1340,6 +1450,56 @@ async function runChecks(page) {
     // 只判落點:「恢復預設」在不在由 (1)–(5) 那幾列判 —— 這一列若也要求它在,把它藏起來的突變會連帶紅這一列(selftest 抓到,2026-12-10)
     check(id, 'contract', title, landing.where === want, { reset: ready.reset, ...landing })
   }
+  // ── (8) 刪掉一條:焦點接到下一條 → 上一條 → 加條件鈕 ──
+  for (const [sc, index, id, count, want, title] of [
+    ['sort-cap', 1, 'sort-remove-next', 2, 'remover 1', '排序面板三條刪中間 → 焦點在下一條的刪除鈕'],
+    ['sort-cap', 2, 'sort-remove-prev', 2, 'remover 1', '排序面板三條刪最後一條 → 焦點在上一條的刪除鈕'],
+    ['sort-nodefault', 0, 'sort-remove-last-one', 0, 'add', '排序面板只有一條、刪掉 → 焦點在「加排序」'],
+    ['filter-remove', 1, 'filter-remove-next', 2, 'remover 1', '篩選面板三條刪中間 → 焦點在下一條的刪除鈕'],
+    ['filter-remove', 2, 'filter-remove-prev', 2, 'remover 1', '篩選面板三條刪最後一條 → 焦點在上一條的刪除鈕'],
+    ['filter-remove-tags', 0, 'filter-remove-skips-tags', 1, 'remover 0', '下一條的篩選值是標籤 → 焦點在那一條的刪除鈕,不是標籤的 ×'],
+    ['filter-remove-one', 0, 'filter-remove-last-one', 0, 'add', '篩選面板只有一條、刪掉 → 焦點在「加篩選」'],
+    ['filter-remove-cap', 0, 'filter-remove-cap', 0, 'add', '到上限(加篩選停用)時刪掉唯一一條 → 焦點在「加篩選」(刪掉之後它可按了)'],
+    ['filter-remove-nested', 0, 'filter-nested-remove-next', 2, 'remover 0', '巢狀:群組兩條刪第一條 → 焦點在同一群組下一條的刪除鈕'],
+    ['filter-remove-nested', 1, 'filter-nested-remove-stays-in-group', 2, 'remover 0', '巢狀:群組兩條刪第二條 → 焦點在同一群組上一條,不跳到下一個群組'],
+    // 刪光之後那個群組多一顆「移除空群組」→ 垃圾桶總數不變
+    ['filter-remove-nested', 2, 'filter-nested-remove-last-in-group', 3, 'group-add 1', '巢狀:群組唯一一條刪掉 → 焦點在那個群組的「加入巢狀篩選」'],
+    ['filter-remove-group', 0, 'filter-remove-group-next', 3, 'remover 0', '移除第一個空群組 → 焦點在下一個群組第一條的刪除鈕'],
+    ['filter-remove-group', 3, 'filter-remove-group-prev', 3, 'remover 1', '移除最後一個空群組 → 焦點在上一個群組第一條的刪除鈕'],
+    ['filter-remove-group-one', 0, 'filter-remove-group-last-one', 0, 'add', '移除唯一一個空群組 → 焦點在「加入群組」'],
+  ]) {
+    await scene(sc)
+    if (!(await page.evaluate((i) => window.__markRemover(i), index))) throw new InstrumentError(`(8) 場景 ${sc} 找不到第 ${index + 1} 顆刪除鈕`)
+    await d.focus('[data-press-target]')
+    await page.evaluate(() => document.querySelector('[data-press-target]')?.removeAttribute('data-press-target'))
+    await d.press('Enter')
+    const after = await page.evaluate(() => window.__removal())
+    if (after.count !== count) throw new InstrumentError(`(8) 場景 ${sc}:按了第 ${index + 1} 顆刪除鈕之後剩 ${after.count} 顆,應該 ${count} —— 沒刪到或刪錯,量不到焦點接力`)
+    check(id, 'contract', title, after.focus === want, { want, ...after })
+  }
+
+  // ── (9) 篩選求值的空值(filter-operators.spec.md 第 8 節)──
+  const matched = (op, rows, value = '') => page.evaluate(([o, r, v]) => window.__matched({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c', field: 'v', op: o, value: v }] }, r), [op, rows, value])
+  const LISTS = [{ row: '兩位審核人', v: ['林怡君', '陳志明'] }, { row: '清空過', v: [] }, { row: '從沒填', v: null }, { row: '空字串', v: '' }]
+  const notSet = await matched('is_not_set', LISTS)
+  check('eval-not-set', 'contract', '「沒有設定」找得到清空過的多選 / 多人格(值 = [])', JSON.stringify(notSet) === JSON.stringify(['清空過', '從沒填', '空字串']), { notSet })
+  const isSet = await matched('is_set', LISTS)
+  check('eval-set', 'contract', '「有設定」不列出清空過的格', JSON.stringify(isSet) === JSON.stringify(['兩位審核人']), { isSet })
+  const PRICES = [{ row: 'null', v: null }, { row: '空字串', v: '' }, { row: '沒有這個欄' }, { row: '0 元', v: 0 }, { row: '50 元', v: 50 }]
+  const numeric = {}
+  for (const [op, value] of [['equals', 0], ['gte', 0], ['lte', 0], ['lt', 100], ['gt', -1]]) numeric[`${op} ${value}`] = await matched(op, PRICES, value)
+  const both = ['0 元', '50 元']
+  check('eval-blank-number', 'contract', '空白的數字格不當成 0:= 0、≥ 0、≤ 0、< 100、> -1 都不列出它,真的 0 照樣列出',
+    JSON.stringify(numeric) === JSON.stringify({ 'equals 0': ['0 元'], 'gte 0': both, 'lte 0': ['0 元'], 'lt 100': both, 'gt -1': both }), numeric)
+  const emptied = await page.evaluate((rows) => {
+    const cond = (op, value) => ({ kind: 'cond', id: op, field: 'v', op, value })
+    return {
+      active: window.__treeActive({ mode: 'flat', conjunction: 'and', children: [cond('has_any_of', [])] }),
+      // 「或」:一條填了、一條選了又全部取消 → 只看填了的那一條
+      or: window.__matched({ mode: 'flat', conjunction: 'or', children: [cond('has_any_of', ['林怡君']), cond('has_any_of', [])] }, rows),
+    }
+  }, LISTS)
+  check('eval-empty-list-value', 'contract', '條件的值選了又全部取消(= [])→ 當成沒填:不算有篩選;「或」只看填了的那一條', emptied.active === false && JSON.stringify(emptied.or) === JSON.stringify(['兩位審核人']), emptied)
   return checks
 }
 
@@ -1369,7 +1529,7 @@ function report({ label, checks }) {
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
-const verdictRedLine = (red) => `\n✗ 面板「恢復預設 / 清除全部」與寬度:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md L4「Header 恢復預設 / 清除全部」、「工具面板的寬度」`
+const verdictRedLine = (red) => `\n✗ 面板「恢復預設 / 清除全部」、寬度、單條刪除焦點與空值求值:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md L4「Header 恢復預設 / 清除全部」、「工具面板的寬度」`
 
 let browser
 try {
@@ -1384,7 +1544,7 @@ try {
       console.log(verdictRedLine(red))
       process.exitCode = 1
     } else {
-      console.log(`\n✓ 面板「恢復預設 / 清除全部」與寬度:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+      console.log(`\n✓ 面板「恢復預設 / 清除全部」、寬度、單條刪除焦點與空值求值:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
     const problems = []

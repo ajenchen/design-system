@@ -217,7 +217,7 @@ function useProductRowActions(initial: Product[]) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.sku).catch(() => {}); toast({ title: `已複製 SKU ${row.sku}` }) }}>複製 SKU</DropdownMenuItem>
-        <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Trash2} className="text-error" onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -3847,7 +3847,7 @@ export const RoadmapAllInOne: Story = {
             <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
             {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
             <DataTableRowMoveItems />
-            <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
+            <DropdownMenuItem startIcon={Trash2} className="text-error" onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
     ), [])
