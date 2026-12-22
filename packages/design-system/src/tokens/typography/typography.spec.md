@@ -73,7 +73,7 @@ Typography 由三個獨立維度組成，分開疊加：
 - **標題的樣子跟著真正的級數走**(標籤 `h1`–`h4` 與樣式名由同一個數字決定,`stories-helpers/examples/section-heading.tsx`)。單頁:段落 = 標題 2、規則與小標 = 標題 3。嵌進自動文件頁時,範例名稱是標題 2,頁內各往下一級 —— 不同級、不倒掛。
 - **標題下方不另外留**:底下第一塊用它自己的上方距離,不看底下有幾塊。
 - **字色由樣式給**:說明與標籤不另外配 `text-fg-muted` / `text-fg-disabled`;要更淡的一句附註用圖說。
-- **一行最寬 760**(`--document-measure`,正本裡唯一沒有對應 token 的長度);表格至少這麼寬,欄位多時可以寬到整個內容區。
+- **一行最寬 760**(`--document-measure`,正本裡唯一沒有對應 token 的長度);表格至少這麼寬,欄位多時可以寬到整個內容區。手機寬時表格照內容要的寬排,放不下在框裡捲;型別與 token 名不換行,最後一欄的說明至少 160【AI 推導】。
 - **距離不跟密度變**:換密度看的是範例裡的元件,說明文字不動。
 - **來源**:user 2026-12-22 看完對照圖後逐字「一律全部換成文件樣式，確保樣式SSOT」。數值照 Workspace 的文件版內容樣式。這則取代 2026-10-07、10-27、11-11、11-12 對說明頁標題與間距的決定(原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。「不跟密度變」「表格可以比 760 寬」「附註用圖說的樣子」「標籤用表頭的字色」(`../color/color.spec.md`「文字 / Icon 層級」的結構標籤)是【AI 推導 2026-12-22】。
 - **閘**:`scripts/gates/static/tutorial-page-invariant.mjs` R14(出現第二份定義、小工具或自動文件頁自己寫值 → 紅);`scripts/gates/static/story-layer-drift-invariant.mjs` (f)(範例頁自己寫說明文字的樣式、或替說明與標籤另外配淡色 → 紅,既有的只准減少;範例裡產品畫面自己的字標 `@story-product-text: 理由`)。

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pagination } from './pagination'
 import { I18nProvider, type I18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof Pagination> = {
@@ -56,7 +57,12 @@ export const LocalizedPageSize: Story = {
         <ExampleGroup key={q.locale}>
           <ExampleCaption>{q.locale}・{q.queue}</ExampleCaption>
           <I18nProvider labels={q.labels}>
-            <Pagination total={128} defaultPage={2} showTotal pageSizeOptions={[10, 20, 50, 100]} />
+            {/* 比的是選單的字與寬:容器窄了會先收起選單(pagination.spec.md「窄容器階梯」第 1 階),手機寬留住放得下的寬、橫向捲 */}
+            <WideFigure aria-label={q.queue}>
+              <div className="min-w-[44rem]">
+                <Pagination total={128} defaultPage={2} showTotal pageSizeOptions={[10, 20, 50, 100]} />
+              </div>
+            </WideFigure>
           </I18nProvider>
         </ExampleGroup>
       ))}
