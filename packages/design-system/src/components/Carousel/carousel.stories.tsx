@@ -11,7 +11,7 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, LAPTOP_NAME, LAPTOP_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, LAPTOP_NAME, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto } from './_carousel-demo'
 import { Button } from '@/design-system/components/Button/button'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -38,7 +38,7 @@ const PRODUCT_NAME = LAPTOP_NAME
 
 // ── Stories ─────────────────────────────────────────────────────────────────
 
-// 兩則的情境說明放 docs(之前印在畫布上方);圖上的字用 foreground,照片那一塊標 data-theme="dark"(照片上 = 深色模式,carousel.spec.md「視覺規格(photo overlay convention)」),不用 text-white / opacity-*
+// 兩則的情境說明放 docs(之前印在畫布上方);圖上的字不自己指定顏色:輪播整個固定深色主題,字色跟著走(carousel.spec.md「主題」)
 export const HomepageHeroBanner = {
   name: '首頁主視覺橫幅',
   parameters: {
@@ -56,7 +56,7 @@ export const HomepageHeroBanner = {
                 style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${b.image})` }}
               >
                 {/* @layout-space-magic-ok: 主視覺圖上小字 ↔ 城市名 ↔ 標語各 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 是各一個 mb-1,同值) */}
-                <div data-theme="dark" className="text-foreground relative z-10 flex flex-col gap-1">
+                <div className="relative z-10 flex flex-col gap-1">
                   <div className="text-caption font-medium">推薦目的地</div>
                   <div className="text-h2 font-bold">{b.city}</div>
                   <div className="text-body-lg">{b.tagline}</div>
@@ -111,6 +111,35 @@ export const ProductImageGallery = {
   ),
 }
 
+export const BrightPhotos = {
+  name: '民宿照片輪播',
+  parameters: {
+    docs: { description: { story: '這組照片都是明亮的海邊，整個輪播固定淺色主題，箭頭是白底、指示點是深色。頁面切到深色模式時也不變。' } },
+  },
+  render: () => (
+    <div className="max-w-[480px]">
+      <Carousel aria-label="海景民宿" theme="light">
+        <CarouselContent>
+          {SEASIDE_PHOTOS.map((photo) => (
+            <CarouselItem key={photo.label}>
+              <AspectRatio
+                ratio={1}
+                role="img"
+                aria-label={`海景民宿 ${photo.label}`}
+                className="relative rounded-md overflow-hidden bg-cover bg-center"
+                style={{ backgroundImage: `url(${demoPhoto(photo.seed, 480, 480)})` }}
+              />
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious />
+        <CarouselNext />
+        <CarouselDots />
+      </Carousel>
+    </div>
+  ),
+}
+
 const reviews = [
   { quote: '合約審核從三天縮短到半天，業務不用再追著法務問進度。', author: '林怡君', role: '營運經理' },
   { quote: '新人第一天就能自己找到範本，訓練時間少了一半。', author: '陳柏宇', role: '人資主管' },
@@ -138,7 +167,7 @@ export const CustomerReviews = {
         </CarouselContent>
         <CarouselPrevious />
         <CarouselNext />
-        <CarouselDots surface="page" />
+        <CarouselDots />
       </Carousel>
     </div>
   ),
@@ -195,7 +224,7 @@ export const VerticalDotsClearArrows = {
       await expect(apart, `「${dot.getAttribute('aria-label')}」疊到「${arrow.getAttribute('aria-label')}」`).toBe(true)
     }
     await expect(new Set(dots.map((dot) => Math.round(box(dot).left))).size, '指示點排成一直排').toBe(1)
-    // 照片上固定用深色模式的字色,頁面是淺色模式時也一樣(carousel.spec.md「視覺規格(photo overlay convention)」)
+    // 照片上固定深色主題,頁面是淺色模式時也一樣(carousel.spec.md「主題」)
     const probe = document.createElement('span')
     probe.dataset.theme = 'dark'
     probe.style.color = 'var(--foreground)'
@@ -205,5 +234,55 @@ export const VerticalDotsClearArrows = {
     await expect(getComputedStyle(dots[0]).backgroundColor, '照片上的現張指示點用深色模式的字色').toBe(darkInk)
     await userEvent.click(dots[1])
     await waitFor(() => expect(dots.findIndex((dot) => dot.getAttribute('aria-current') === 'true'), '點第 2 個指示點,現張跟著變').toBe(1))
+  },
+}
+
+// 主題設在根容器一次,箭頭與指示點一起跟著走,不受外面的主題影響(carousel.spec.md「主題」)
+const THEME_CASES = [
+  { label: '照片(預設)', page: 'light', theme: undefined, ink: 'dark' },
+  { label: '亮底照片', page: 'dark', theme: 'light', ink: 'light' },
+  { label: '跟著頁面', page: 'dark', theme: 'inherit', ink: 'dark' },
+] as const
+
+export const ThemeCoversWholeCarousel = {
+  name: '主題:箭頭與指示點一起跟著走(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
+      {THEME_CASES.map((c) => (
+        <div key={c.label} data-theme={c.page} className="text-foreground bg-canvas p-[var(--layout-space-loose)]">
+          <Carousel aria-label={c.label} theme={c.theme} className="w-[240px]">
+            <CarouselContent>
+              {productImages.map((photo) => (
+                <CarouselItem key={photo.label}><img src={photo.image} alt={photo.label} className="h-[160px] w-full object-cover" /></CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious />
+            <CarouselNext />
+            <CarouselDots />
+          </Carousel>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const c of THEME_CASES) {
+      const root = canvasElement.querySelector(`[aria-label="${c.label}"]`)!
+      const dot = await waitFor(() => {
+        const found = root.querySelector('[aria-label="輪播指示器"] button')
+        if (!found) throw new Error(`「${c.label}」的指示點還沒出現`)
+        return found
+      })
+      const probe = document.createElement('span')
+      probe.dataset.theme = c.ink
+      probe.style.color = 'var(--foreground)'
+      probe.style.backgroundColor = 'var(--surface-raised)'
+      canvasElement.append(probe)
+      const { color, backgroundColor } = getComputedStyle(probe)
+      probe.remove()
+      await expect(getComputedStyle(root).color, `「${c.label}」疊在照片上的字`).toBe(color)
+      await expect(getComputedStyle(dot).backgroundColor, `「${c.label}」的指示點`).toBe(color)
+      await expect(getComputedStyle(root.querySelector('[aria-label="下一張"]')!).backgroundColor, `「${c.label}」的箭頭底色`).toBe(backgroundColor)
+    }
   },
 }

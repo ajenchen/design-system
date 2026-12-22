@@ -24,14 +24,13 @@ type Story = StoryObj
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址:展示頁因稽核 A113 換了照片,這裡沒跟上(「推薦目的地 京都」配海鷗照,PV2 反駁 #2);
 // 這段註解原本還寫「設計原則層刻意用輕量 gradient placeholder、media 來源與此二層不同」—— 原則頁早已改用同一組照片,一併刪。
 // 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色模式的 bg-canvas)——那是 token 色票
-// 非 slide 內容,用純色才能精準標 dot 的 bg-foreground/60 · /80 · 全。外框固定 data-theme="dark",跟元件在照片上的做法相同。
+// 非 slide 內容,用純色才能精準標 dot 的 bg-foreground/60 · /80 · 全。外框固定 data-theme="dark",跟照片輪播的預設主題相同。
 
 const slides = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 720, 360) }))
 
 const SampleSlide = ({ label, image, height = 240 }: { label: string; image: string; height?: number }) => (
   <div
-    data-theme="dark"
-    className="rounded-md overflow-hidden flex items-end p-6 text-foreground bg-cover bg-center"
+    className="rounded-md overflow-hidden flex items-end p-6 bg-cover bg-center"
     style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${image})`, height }}
   >
     <div className="relative z-10">
@@ -90,7 +89,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['arrowPlacement', "'inside'|'outside'", "'inside'", '箭頭疊在內容上，或放在內容外側並一直顯示'],
-                ['CarouselDots surface', "'media'|'page'", "'media'", '指示點底下是照片，還是頁面底色'],
+                ['theme', "'dark'|'light'|'inherit'", "'dark'", '整個輪播固定的主題。箭頭在外側時預設是 inherit，跟著頁面走'],
                 ['orientation', "'horizontal'|'vertical'", "'horizontal'", '水平使用左右方向鍵，垂直使用上下方向鍵'],
                 ['opts', 'EmblaOptionsType', '—', <>Embla options(<code>loop</code>、<code>align</code>、<code>dragFree</code> 等)</>],
                 ['plugins', 'EmblaPluginType[]', '—', '如加入自動播放外掛，必須提供暫停操作'],
@@ -218,7 +217,7 @@ export const ColorMatrix: Story = {
 
       <div>
         <H3>照片上的指示點</H3>
-        <Desc>照片上固定使用深色模式的顏色。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
+        <Desc>照片輪播固定深色主題。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
         <DocTable>
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
