@@ -53972,6 +53972,60 @@
           "at": "2026-12-22T12:40:41.485Z"
         },
         {
+          "pkg": "al2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "部分",
+            "G3": "滿足",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {
+            "G2": "BL-828",
+            "G4": "BL-828"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 900000,
+            "wallMinutes": 75,
+            "governanceSharePercent": 10,
+            "source": "派工訊息沒寫預算;數字由實作者自填,請協調者改成正式數字"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:交件報告在交接夾;獨立核對排在這一輪,判定由下一批寫回)"
+          },
+          "at": "2026-12-22T13:11:17.334Z"
+        },
+        {
           "pkg": "align",
           "goals": {
             "G1": "滿足",
@@ -56594,7 +56648,7 @@
             "overreach": null,
             "reason": "沒有規格核對報告(manifest noReport:協調者的登記,由下一輪核對者一起看)"
           },
-          "at": "2026-12-22T12:52:22.870Z"
+          "at": "2026-12-22T13:11:17.334Z"
         },
         {
           "pkg": "coordtk",
@@ -59173,6 +59227,122 @@
           "timingHead": "76e074852aca9e4561d0bf65c8b0f35956207d5e"
         },
         {
+          "pkg": "trunc-1",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "滿足",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 1,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 8,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare-trunc-1.json",
+                "diffs": 4,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 400000,
+            "metric": "fresh",
+            "wallMinutes": 90,
+            "governanceSharePercent": 30,
+            "source": "代理 1 個;小包,瀏覽器檢查只跑擴充的那一支"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:交件報告在交接夾;獨立核對排在這一輪,判定由下一批寫回)"
+          },
+          "at": "2026-12-22T13:11:17.334Z"
+        },
+        {
+          "pkg": "trunc-2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "滿足",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 1,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare-trunc-2.json",
+                "diffs": 0,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 400000,
+            "metric": "fresh",
+            "wallMinutes": 120,
+            "governanceSharePercent": 30,
+            "source": "代理 1 個;同一包的增量,瀏覽器檢查只跑擴充的那一支加逐狀態對照"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:交件報告在交接夾;獨立核對排在這一輪,判定由下一批寫回)"
+          },
+          "at": "2026-12-22T13:11:17.334Z"
+        },
+        {
           "pkg": "ui",
           "goals": {
             "G1": "滿足",
@@ -59412,6 +59582,10 @@
               "item": "BL-828"
             },
             {
+              "pkg": "al2",
+              "item": "BL-828"
+            },
+            {
               "pkg": "align",
               "item": "BL-770"
             },
@@ -59430,6 +59604,10 @@
           "packages": [
             {
               "pkg": "al",
+              "item": "BL-828"
+            },
+            {
+              "pkg": "al2",
               "item": "BL-828"
             },
             {
