@@ -79,11 +79,11 @@ export type SplitButtonProps = SplitButtonLabeledProps | SplitButtonIconOnlyProp
 // 箭頭 = DS 下拉箭頭(button.spec.md「下拉箭頭的尺寸」):盒 xs / sm / md 10、lg 12,線粗 = 旁邊主圖示的實畫線粗,色跟字。
 // 交給 Button 的 startIcon:Button 傳進來的 size(主圖示 16 / 20)由這裡蓋成箭頭盒。
 const makeDisclosureArrow = (size: SplitButtonSize): LucideIcon => {
-  const Arrow = React.forwardRef<SVGSVGElement, LucideProps>((props, ref) => (
+  const Arrow = React.forwardRef<SVGSVGElement, Omit<LucideProps, 'ref'>>((props, ref) => (
     <ChevronDown {...props} ref={ref} size={DISCLOSURE_INDICATOR_SIZE[size]} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX[size]} absoluteStrokeWidth />
   ))
   Arrow.displayName = `SplitButtonArrow(${size})`
-  return Arrow as unknown as LucideIcon
+  return Arrow
 }
 const DISCLOSURE_ARROW: Record<SplitButtonSize, LucideIcon> = {
   xs: makeDisclosureArrow('xs'), sm: makeDisclosureArrow('sm'), md: makeDisclosureArrow('md'), lg: makeDisclosureArrow('lg'),
@@ -226,7 +226,6 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
 SplitButton.displayName = 'SplitButton'
 
 /** Story Auto-Compile meta(keys 對齊 split-button.spec.md frontmatter) */
-// code-quality-allow: dead-export — Story Auto-Compile 讀(同 buttonMeta)
 export const splitButtonMeta = {
   component: 'SplitButton',
   family: 3,
