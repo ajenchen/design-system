@@ -223,7 +223,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     //   rich 沒有說明 → 對檔名那一行。列尾放的東西都 ≤ 24px(百分比字、16 的狀態圖示、Button xs)。
 
     // Status slot 幾何(2026-04-23 user 統一):rich + compact 都用 `var(--field-height-xs)`(24)
-    // 容器,裡面 Button xs iconOnly variant="text"(auto data-unbounded)。
+    // 容器,裡面 Button xs iconOnly variant="text"。
     // Compact 不影響 row 高度 = ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 的容器在格子裡
     // 置中溢出、不撐高列(同 compact row 內容高),視覺與命中區仍 24(命中 ≡ 可視,見
     // ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的「touch target」正名為命中區)。
@@ -243,7 +243,6 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
 
     const statusSlot = statusConfig ? (
       <span
-        data-unbounded="true"
         className="relative inline-flex items-center justify-center shrink-0"
         style={{ width: slotHw, height: slotHw }}
       >
@@ -309,12 +308,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             **只包 `actions`、不包整個 suffix**:suffix 裡的 `{progress}%` 與被動狀態圖示是唯讀
             metadata,item-anatomy「suffix 可以塞什麼」表明寫唯讀 metadata「不搶 row click target」
             = 點它仍該開整列,所以那兩個不進這層。
-            這一層的 `data-unbounded` 是 0.1.0-beta.168 前負外距寫法留下的標記(當時 ItemSuffix 的 `[&>[data-unbounded]]` 只認直接子元素,由本層承接負 margin);
-            現在 ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列,FileItem 這邊已沒有樣式靠這個標記。
-            包這一層時實測 compact / rich / upload-manager 三則的列高、suffix 高、鈕的座標與尺寸改前改後逐項相同。 */}
+            ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列。 */}
         {actions && (
           <span
-            data-unbounded="true"
             data-file-item-actions=""
             className="inline-flex items-center gap-2"
           >
@@ -326,7 +322,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
 
     // content row — 消費 ItemContent primitive(封裝 label + desc + mt-gap token SSOT)。
     // 兩 mode 共用:primitive 改 → 兩 mode 同步,不需 grep。
-    // typography:scanning mode(2026-04-23 user 指示)—— label body(14/1.3) + desc caption(12/1.3);
+    // typography:scanning mode(file-item.spec.md「Typography」)—— label body(14/1.3) + desc caption(12/1.3);
     // row 本身加 `leading-compact` 配合 scanning idiom(同 MenuItem row)。
     const contentRow = (
       <div className="flex items-start gap-2">

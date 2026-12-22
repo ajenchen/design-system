@@ -51,7 +51,9 @@ benchmark:
 
 compact 為預設——多數 upload 清單是「快速掃視多檔」場景，只有需要縮圖預覽才升級為 rich。
 
-## Typography（兩 mode 都 scanning typography · 2026-04-23 user 指示）
+## Typography（兩 mode 都 scanning typography）
+
+出處:2026-04-23 的 commit 記為 user 指示,查無原話 —— 2026-12-22 改標 AI 推導(BL-269)。
 
 **兩 mode 統一 scanning typography**(row 帶 `leading-compact`,對齊 MenuItem / Steps 的 Family 1 scanning idiom):
 

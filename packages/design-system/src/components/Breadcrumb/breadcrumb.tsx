@@ -145,8 +145,9 @@ export interface BreadcrumbItemSpec {
   href?: string
   /**
    * `label` 本身就是連結元素(router Link / `<a>`)時設 true:樣式合併到這個元素上,截斷層放在它裡面,
-   * 與字串 label 同樣截斷出「…」並有全文 tooltip(全文取自它的文字子節點;子節點不是純文字時(i18n 元件、圖示 + 字)
-   * 一樣在連結元素裡截斷,tooltip 改顯示子節點本身)。收進 ⋯ 下拉時整個連結元素(含 href / to / onClick)接進選單項,與組合寫法同一做法。
+   * 與字串 label 同樣截斷出「…」並有全文 tooltip(全文取自它的文字子節點;子節點不是純文字時(例:i18n 元件)
+   * 一樣在連結元素裡截斷,tooltip 改顯示子節點本身)。要圖示用 `startIcon`(DS 畫在同一行、管尺寸),不要自己放進連結元素:
+   * 截斷層是一整塊,裡面的 svg 會自成一行、變成兩行高。收進 ⋯ 下拉時整個連結元素(含 href / to / onClick)接進選單項,與組合寫法同一做法。
    * `label` 不是元素時忽略本旗標,照一般連結渲染。
    */
   asChild?: boolean
@@ -448,7 +449,8 @@ BreadcrumbItem.displayName = 'BreadcrumbItem'
 interface BreadcrumbLinkProps extends React.ComponentPropsWithoutRef<'a'> {
   /**
    * 將樣式套用至唯一的子元素(e.g. React Router Link);截斷層放在該元素裡面,
-   * 子元素的文字是純文字時與一般連結同樣截斷出「…」並有全文 tooltip。子節點不是元素時忽略本旗標。
+   * 子元素的文字是純文字時與一般連結同樣截斷出「…」並有全文 tooltip。圖示用 `startIcon`,DS 畫進該元素裡、排在字前面。
+   * 子節點不是元素時忽略本旗標。
    */
   asChild?: boolean
   /**
@@ -479,25 +481,26 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     // Radix Slot 規範 children 必為單 element;原 unified Comp render 在 asChild path 內
     // 仍輸出「{StartIcon && ...} + {wrappedChildren}」雙 JSX expression → Slot 收到 array
     // → React.Children.only(array) throws「expected to receive a single React element child」。
-    // 分支 render 解 — asChild path 只傳 consumer-supplied child(icon 由 consumer 自管,
-    // 對齊 Radix Slot canonical「single child contract」);非 asChild path 維持原 native
+    // 分支 render 解 — asChild path 交給 Slot 的只有 consumer 的那一個元素,圖示與截斷層放進它的子節點(BL-671:
+    // 修前 asChild 不畫 startIcon,只能把圖示塞進字裡、排成兩行);非 asChild path 維持原 native
     // <a> + DS-controlled icon + wrapped label。
     // 2026-12-18 fix(workspace 回報):asChild 原本把截斷層包在 child 外面再交給 Slot → Slot 把 class 併到截斷層的 span
     //(inline-flex 蓋掉 block、截斷失效硬切),消費者的 <a> 變成 span 的子元素;元素 child 則完全不截斷、溢出壓到下一項。
     // 改為 Slot 合併到消費者的連結元素,截斷層放進它的子節點 → DOM 與非 asChild 相同:
-    // <a class="inline-flex …"><span class="truncate block">…</span></a>。只在真的包了截斷層時才 clone,其餘原樣交出。
+    // <a class="inline-flex …"><span class="truncate block">…</span></a>。只在真的包了截斷層或有圖示時才 clone,其餘原樣交出。
+    const icon = StartIcon && <StartIcon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden className="shrink-0" />
     if (asChild && React.isValidElement<{ children?: React.ReactNode }>(children)) {
       const label = children.props.children
       const wrappedLabel = truncateLabel(label)
       return (
         <Slot ref={ref} className={sharedClassName} {...props}>
-          {wrappedLabel === label ? children : React.cloneElement(children, undefined, wrappedLabel)}
+          {!icon && wrappedLabel === label ? children : React.cloneElement(children, undefined, icon, wrappedLabel)}
         </Slot>
       )
     }
     return (
       <a ref={ref} className={sharedClassName} {...props}>
-        {StartIcon && <StartIcon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden className="shrink-0" />}
+        {icon}
         {truncateLabel(children)}
       </a>
     )

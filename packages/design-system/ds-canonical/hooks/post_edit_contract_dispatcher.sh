@@ -23,7 +23,7 @@
 #     → 一律當量具壞了:stderr 印 GOVERNANCE_INTEGRITY,exit 70(fail closed,不讀成通過)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#Trigger display SSOT canonical table 「**改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。**」 sha:3c6ba4f713de
+# @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#Trigger display SSOT canonical table 「**改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。**」 sha:e581c80cee43
 # @implements-reviewed 2026-12-20: 0.1.0-beta.168 tb2 包(user 2026-12-20 原話「改成跟桌機一樣」)把 F 段的例外改成沒有例外:「觸控上兩個 surface 都跟桌機一樣照 §B/§C/§D」;本 hook 擋的是改 PeoplePicker 視覺前先 cite 表格那一句,一字未改,判定不用改
 # @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-598(dl2 包)在 D 段表格後加一句:「`MultiPersonDisplay`(頭像疊)放在 PeoplePicker 以外、直接放進一段文字的行框裡時(例:水平 DescriptionList 的值),整個頭像疊靠行頂、佔滿第一行、不撐高那一行(`person-display.tsx` 根元素 `align-top`;規則與修前實量見 `../DescriptionList/description-list.spec.md`」「標籤與值的對齊」「做法第 2 點)。」;本檔宣告的「改 PeoplePicker 視覺前必查本表」那句未改,判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel」 sha:22d15cc2b50a
@@ -33,6 +33,7 @@
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「**(b) Placeholder vocabulary**(3 props 對 3 UI state,**不可混用**)」 sha:c7507eb4623c
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「rich display(avatar+name/icon+label)元件**必**提供 consumer renderer slot,**view/readonly/disabled/edit** 4 mode 共享同一 renderer(禁 edit-only)」 sha:c7507eb4623c
 # @implements-reviewed 2026-12-10: 「共享 contract」段 (d) 的機械鎖說明由舊寫法 py-2 更正成「多行 view 上下內距 = Textarea edit 上下內距」(BL-381 M-22);本檔宣告實作的那一句沒變,判定不用改
+# @implements-reviewed 2026-12-22: 只改出處標示,新字「2026-05-15 原記 user 拍板〔UD-J37〕,查無原話」(BL-269);Trigger display 的規則一字未改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

@@ -26,10 +26,10 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:022b7e527cc7a76e9cda3b02a7ad05d8a5e57c36646755448a2ff68fd9afa7c5` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:e6881b8fd51bbc229ca2e55ce314fa6c2bb4c5eba2747bc5b5c5c371dd2f288f` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:a789ba4cced85bbd62cbc8e9f3c05df53c5a216bb851ead36e93c1d6a64edc03` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:b4534840551ea64bbd72607e59715aa9a7373b3e06c33a91fc4efd0caf8f5b6f` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:ef21755032786220c29ac282270cdf668fba5e59460f545017b5b0c321aa6076` |
-| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:01807e63f68275d37f83680e6beb07ba3ce3f7d9135ca3cfc9ec1d62f8e9ef04` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:31224c316462ab79d79a2099bbeade0c02b9bb10d3615f6215b3ff99bbc9865a` |
+| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:a89517c588df7ed6cc6e40da51ff7f12aa0d37d4b05bc571a105e4245d9b3047` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:9979fed8c08fe82da0a1ed97fd6926e9b870a40f9dd7c71793a999c839f025b6` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:7a721c9e503c20df9b45b9712a6bf6676d7168f410dd84030531165b299390fe` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7` |
-| repository-automation-corpus | `scripts` | `sha256:b4c8465abcaf6cc0f12e01d40ec770a74873e7d49b924cb2730a67a671b2d400` |
+| repository-automation-corpus | `scripts` | `sha256:ad70e9c3971b0efbbc97174dabca9adb56a4f36feb705cbb9cfc2f6073e35256` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

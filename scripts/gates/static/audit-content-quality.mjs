@@ -7,7 +7,7 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「總覽必備，其餘依適用性逐章檢閱。」 sha:056ed8b2f4ab
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「一則完整的 `UsageGuidance` 即可。既有分篇須回答至少兩種不同的判斷問題。」 sha:056ed8b2f4ab
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「初始狀態由範例明確傳入。」 sha:c0754e7953a1
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「若父層已透過原生選單處理，`role="option"` 不重複綁定。」 sha:21521f44b080
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「若父層已透過原生選單處理，`role="option"` 不重複綁定。」 sha:e5c3ada96c1b
 // @implements-reviewed 2026-12-20: 「鍵盤事件由實際負責導覽的元件處理。」靜態檢查只判定明確的原生 select 祖先，獨立 listbox 的鍵盤處理依互動路徑審查。
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 公開元件與內部零件 | `Design System/{Components 或 Internal}/{Name}/{展示、設計規格或設計原則}` |」 sha:a5be2a4f78e9
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 設計代碼與模式 | `Design System/{Tokens、Patterns 或 Internal Patterns}/{Name}` |」 sha:a5be2a4f78e9
@@ -30,6 +30,7 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「公開範例不可用 `!dev` 或 `test-only` 隱藏。」 sha:a5be2a4f78e9
 // @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」與它的出處句(BL-153 r4);本檔實作的是同段 Autodocs 導讀與 test-only 兩句,不讀 story title 的命名空間,判定不用改
 // @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「側欄用中文 `name:` 顯示章名，不加序號。」 sha:e3f4ce9884c8
+// @implements-reviewed 2026-12-22: 「禁止自製控制項」加「可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。」(BL-780);本檔守的那一句沒變,判定不用改
 // Periodic content-quality audit for Storybook stories.
 /**
  * @gate-contract

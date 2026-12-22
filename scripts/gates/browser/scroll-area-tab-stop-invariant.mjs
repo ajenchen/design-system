@@ -10,6 +10,9 @@
 //   A. 放得下:每個 tabindex="0" 的 Radix viewport 都真的捲得動(任一軸 scroll distance > 1px)——
 //      DialogBody / SheetBody / AgentPanel 新對話 / FileViewer 不支援的檔案在一般尺寸不多一個 Tab 停點。
 //   B. 放不下:「長內容」對話框的主體 viewport 捲得動,而且是 Tab 停點(鍵盤捲得到,axe scrollable-region-focusable)。
+//      橫向同一條(2026-12-22 BL-780 / BL-656):同一頁教學表格在窄視窗放不下 → 是停點,寬視窗全部放得下 → 都不是;
+//      單位是同一則範例兩種寬度 —— 範例頁的表格捲動區(254 處)全靠這一支判定。
+//   N. 名稱(BL-781):傳給 ScrollArea 的 aria-label 跟 role="region" 一起掛在捲得動的 viewport 上;放得下時兩者都不掛;名稱不落在沒有角色的根層。
 // 修前(0.1.0-beta.157):viewport 一律 tabindex="0" → A 在四則範例都紅(對照組實跑紀錄見 BL-042 的 commit 訊息)。
 //   C. 框畫出來(BL-510,2026-12-16):捲動區(ScrollArea viewport、AppShell 主內容區)鍵盤聚焦後,焦點框四邊每一點都真的畫在畫面上
 //      (lib/ring-edge-probe.mjs:`--ring` 換洋紅、沿四邊逐點判)。修前:捲動區裡放 DataTable 時,有定位的格 / 表頭畫在 Viewport 的 outline
@@ -21,12 +24,14 @@
 //
 // Run: `node scripts/gates/browser/scroll-area-tab-stop-invariant.mjs`(要 storybook-static);`--selftest`
 //
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**內容真的放不下(任一軸捲得動,差 1px 以內當放得下)才**在 Viewport 加 `tabIndex={0}`」 sha:0dcc15d85780
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」 sha:0dcc15d85780
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」 sha:0dcc15d85780
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」 sha:0dcc15d85780
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。」 sha:fd93cd3e6d41
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**內容真的放不下(任一軸捲得動,差 1px 以內當放得下)才**在 Viewport 加 `tabIndex={0}`」 sha:d87af057b373
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛」 sha:d87af057b373
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」 sha:d87af057b373
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」 sha:d87af057b373
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」 sha:d87af057b373
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。」 sha:bd12fd1aa928
 // @implements-reviewed 2026-12-17: 「A11y 預設」Pointer 支援那一條之後加一條「捲軸疊在捲動內容上面」(「捲軸浮出時畫在所有捲動內容上面」與「Root 自己不自成疊放脈絡:捲軸的 z 值要能跟 Root 外面的鄰居比」兩句)(BL-510 的連帶結果;Root 拿掉 isolate、Viewport 的照舊);本檔守的停點、Focus 可見、框圖層四句一字未改,(C) 框畫出來的判定不用改
+// @implements-reviewed 2026-12-22: 「外層只畫框」那一句接著補副作用(BL-802),「使用端傳 `hidden` 時外層一起不佔位(用 class 隱藏不會,要收起整個 body 用 `hidden` 或不渲染);外層把 flex 鏈接下去(`flex-1 min-h-0 flex-col`)。」不是本檔量的框;(C) 四邊的框判定不用改
 // @gate-contract
 //   保證: (C)捲動區鍵盤聚焦時焦點框四邊每一點都畫在畫面上(量畫面,不讀 class);
 //   保證: ScrollArea 的捲動區只有內容放不下(任一軸真的捲得動,scroll distance > 1px)時才是 Tab 停點 —— 放得下的對話框 / 側邊面板 /
@@ -45,7 +50,7 @@ import { ringEdgeGaps } from '../../lib/ring-edge-probe.mjs'
 const SLACK = 1
 
 /**
- * @param {{ name: string, mustScroll: boolean, viewports: { tabindex: string|null, dy: number, dx: number }[] }[]} cases
+ * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
  * @returns {string[]} 不符的那幾條
  */
 export function judge(cases) {
@@ -55,7 +60,13 @@ export function judge(cases) {
     for (const [i, v] of c.viewports.entries()) {
       const scrolls = v.dy > SLACK || v.dx > SLACK
       if (v.tabindex === '0' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下(縱 ${v.dy}px / 橫 ${v.dx}px)卻是 Tab 停點`)
+      if (c.mustFit && scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區應放得下,量到縱 ${v.dy}px / 橫 ${v.dx}px(視窗寬不對,這一格沒量到「放得下」那一面)`)
+      if (v.label && !v.role) bad.push(`${c.name}:第 ${i + 1} 個捲動區有名稱「${v.label}」卻沒有角色`)
+      if (v.rootLabel) bad.push(`${c.name}:名稱「${v.rootLabel}」落在沒有角色的根層,鍵盤停的是 Viewport、念不到`)
+      if (v.role === 'region' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下卻標成具名區域`)
     }
+    if (c.axis === 'x' && c.mustScroll && !c.viewports.some((v) => v.dx > SLACK && v.tabindex === '0')) bad.push(`${c.name}:橫向放不下應是 Tab 停點,量到 ${JSON.stringify(c.viewports)}`)
+    if (c.named && !c.viewports.some((v) => (v.dy > SLACK || v.dx > SLACK) && v.role === 'region' && v.label)) bad.push(`${c.name}:有名稱的捲動區捲得動時應是具名區域,一個都沒量到`)
     if (c.mustScroll && !c.viewports.some((v) => (v.dy > SLACK || v.dx > SLACK) && v.tabindex === '0')) {
       bad.push(`${c.name}:長內容應捲得動且是 Tab 停點,量到 ${JSON.stringify(c.viewports)}`)
     }
@@ -71,6 +82,15 @@ const SELFTEST_TABLE = [
     { name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 0, dx: 0 }] },
     { name: '長內容', mustScroll: true, viewports: [{ tabindex: '0', dy: 876, dx: 0 }] },
   ], true],
+  ['橫向放不下卻沒有停點', [{ name: '教學表格(窄)', mustScroll: true, axis: 'x', viewports: [{ tabindex: null, dy: 0, dx: 300 }] }], false],
+  ['橫向放得下仍是停點(手寫 tabIndex 的修前形狀)', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: '0', dy: 0, dx: 0 }] }], false],
+  ['寬視窗仍放不下 = 沒量到放得下那一面', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: '0', dy: 0, dx: 40 }] }], false],
+  ['正確:同一則窄的是停點而且具名、寬的不是', [
+    { name: '教學表格(窄)', mustScroll: true, axis: 'x', named: true, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: 'region', label: '決策樹' }] },
+    { name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: null, dy: 0, dx: 0, role: null, label: null }] },
+  ], true],
+  ['名稱落在沒有角色的根層(BL-781 修前)', [{ name: '教學表格(窄)', mustScroll: true, axis: 'x', named: true, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: null, label: null, rootLabel: '決策樹' }] }], false],
+  ['放得下卻標成具名區域', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: null, dy: 0, dx: 0, role: 'region', label: '決策樹' }] }], false],
   ['1px 捨入當放得下', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 1, dx: 0 }] }], true],
 ]
 
@@ -133,18 +153,23 @@ const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
 const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
 const VP = '[data-radix-scroll-area-viewport]'
 
-/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null)] */
+/** 橫向那一對:教學表格欄不換行,最寬的一張 1235px → 700 寬一定放不下、1920 寬一定放得下 */
+const TABLE_PAGE = 'design-system-patterns-item-anatomy--icon-action-primitive-decision'
+/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 有名稱] */
 const STORIES = [
   ['對話框「開啟狀態」(短表單)', 'design-system-components-dialog-展示--open-snapshot', false, null],
   ['側邊面板「開啟狀態」', 'design-system-components-sheet-展示--open-snapshot', false, null],
   ['AgentPanel「新對話(空狀態)」', 'design-system-components-agentpanel-展示--new-conversation', false, null],
   ['FileViewer「不支援的檔案類型」', 'design-system-components-fileviewer-展示--fallback-unknown-type', false, '#storybook-root button'],
   ['對話框「長內容:開啟狀態」', 'design-system-components-dialog-展示--long-content-open', true, null],
+  ['教學表格「圖示動作通用零件決策」(視窗寬 700)', TABLE_PAGE, true, null, { width: 700, axis: 'x', named: true }],
+  ['教學表格「圖示動作通用零件決策」(視窗寬 1920)', TABLE_PAGE, false, null, { width: 1920, mustFit: true }],
 ]
 
 const cases = []
-for (const [name, id, mustScroll, clickFirst] of STORIES) {
+for (const [name, id, mustScroll, clickFirst, { width = 1280, ...extra } = {}] of STORIES) {
   try {
+    await pg.setViewportSize({ width, height: 800 })
     await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clickFirst ?? VP, settleFrames: 10, notFound: sv.notFound })
     if (clickFirst) {
       await pg.click(clickFirst)
@@ -158,8 +183,10 @@ for (const [name, id, mustScroll, clickFirst] of STORIES) {
   if (!r.ok) { console.error(`✗ INSTRUMENT-FAIL ${name}:版面 ${r.framesWaited} 格內沒有靜止`); await br.close(); await sv.stop(); process.exit(1) }
   const viewports = await pg.evaluate((sel) => [...document.querySelectorAll(sel)].map((v) => ({
     tabindex: v.getAttribute('tabindex'), dy: v.scrollHeight - v.clientHeight, dx: v.scrollWidth - v.clientWidth,
+    role: v.getAttribute('role'), label: v.getAttribute('aria-label'),
+    rootLabel: v.parentElement.hasAttribute('role') ? null : v.parentElement.getAttribute('aria-label'),
   })), VP)
-  cases.push({ name, mustScroll, viewports })
+  cases.push({ name, mustScroll, viewports, ...extra })
   console.log(`  ${name}:${JSON.stringify(viewports)}`)
 }
 
@@ -174,6 +201,7 @@ const RING_STORIES = [
   ['SurfaceBody「內文捲動(焦點框量測)」', 'design-system-internal-patterns-overlay-surface--body-scroll-ring', '[data-slot="surface-body"][tabindex="0"]'],
 ]
 const ringRows = []
+await pg.setViewportSize({ width: 1280, height: 800 })
 const settle = async () => (await settleAfterInteraction(pg, { frames: 6 })).ok
 for (const [name, id, sel] of RING_STORIES) {
   try {

@@ -51,7 +51,8 @@ const STATUS_ICON = {
   error:   { Icon: XCircle,     className: 'text-error' },
 } as const
 
-export interface ProgressBarProps extends Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, 'value'> {
+// asChild Omit(BL-705):子固定是填色條(Indicator),傳了合併到的是填色條、軌道整個不見
+export interface ProgressBarProps extends Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, 'value' | 'asChild'> {
   /** 當前進度 0-100 */
   value: number
   /** 狀態色(lifecycle,非 emphasis 階) */
@@ -98,6 +99,7 @@ const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
           className,
         )}
         {...props}
+        asChild={false}
       >
         <ProgressPrimitive.Indicator
           className={cn('h-full rounded-full transition-all duration-300 motion-reduce:duration-0', fillColor)}

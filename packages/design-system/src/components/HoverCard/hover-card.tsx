@@ -74,7 +74,8 @@ const HoverCardTrigger = React.forwardRef<
 })
 HoverCardTrigger.displayName = HoverCardPrimitive.Trigger.displayName
 
-interface HoverCardContentProps extends React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content> {
+// asChild Omit(BL-705;同 DialogContent):子固定是 DS 的區域 provider,傳了合併到的是內部包裝、不是使用端元素
+interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>, 'asChild'> {
   /**
    * 最大高度 —— **只能選更矮的上限**(2026-11-24;契約同 `DialogContent` / `PopoverContent` 的 `maxHeight`)。預設上限 = 觸發點那一側的可用高
    * (`OVERLAY_AVAILABLE_HEIGHT`);傳值時取 `min(可用高, 此值)`。數字 = px;字串照原樣。公式住 `tokens/elevation/overlay-geometry.ts` 的 `capHeight`。
@@ -150,6 +151,7 @@ const HoverCardContent = React.forwardRef<
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}
+      asChild={false}
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}

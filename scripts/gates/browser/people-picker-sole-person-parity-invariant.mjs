@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」 sha:f68211d26d01
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」 sha:75c115a81c23
+ * @implements-reviewed 2026-12-22: 「E. 共享 SSOT」只改出處標示:「**搜尋預設模式(2026-05-15 原記 user 拍板〔UD-J37〕,查無原話 —— 2026-12-22 改標 AI 推導,BL-269)**:多選系列 default `searchIn='menu'`(panel-top search)。」;本檔守的互動沒變
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
  *         (people-picker.spec.md §C「互動」列、§E「互動」列;BL-098。user 2026-11-30 逐字:「為何這個 people picker 明明只有顯示一個人，

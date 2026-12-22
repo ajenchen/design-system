@@ -507,12 +507,14 @@ DialogFooter.displayName = "DialogFooter"
 
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
+  // asChild Omit(BL-705):子固定是 DS 的 TruncatedText,傳了合併到的是內部那一層、不是使用端元素
+  Omit<React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>, 'asChild'>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
     className={cn(DIALOG_TITLE_CLASS, className)}
     {...props}
+    asChild={false}
   >
     {/* 2026-07-28:截斷必附 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)——
         title 單行 truncate 被裁掉後沒有 hover 補救路徑。display="block":h2 是 block container,
