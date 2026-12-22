@@ -244,10 +244,10 @@ function readTexts({ cols }) {
     return { name, expect, full: null }
   })
 }
-async function runTooltip(page, sv, sabotageCss) {
+async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
   const rows = []
   const instrument = []
-  for (const target of TOOLTIP_PAGES) {
+  for (const target of pages) {
     const story = target.name ?? target.id.split('--')[1]
     const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(target.id)}&viewMode=story${target.cfg ? `&tblcfg=${encodeURIComponent(JSON.stringify(target.cfg))}` : ''}`
     try {
@@ -371,12 +371,13 @@ if (SELFTEST) {
   }
   // (e) tooltip 畫不出來(包住浮層內容的那層藏掉)→ 每一格放不下的都必紅、放得下的照舊綠
   // (f) 截斷字打回純行內(BL-816 修前的樣子)→ 不在 flex 裡的那幾格必紅(flex 子項本來就會變成區塊,不受牽連)、放得下的照舊綠
+  // 每一格紅 = 等滿提示的上限才判得出來,所以對照組不重跑整份:(e) 只跑浮層標題與欄位那一則,(f) 加唯讀的表格(t_string 在那裡)
   const INLINE_CASES = ['input-view', 'select-view', 'date-view', 'plain-in-block', 'plain-in-truncated', 't_string']
-  for (const [name, css, isRed] of [
-    ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', (rows) => rows.every((r) => (r.expect ? !r.ok : r.ok))],
-    ['截斷字打回純行內', '.truncate.inline-block{display:inline!important}', (rows) => INLINE_CASES.every((c) => rows.some((r) => r.case === c && !r.ok)) && rows.every((r) => r.expect || r.ok)],
+  for (const [name, css, isRed, pages] of [
+    ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', (rows) => rows.every((r) => (r.expect ? !r.ok : r.ok)), TOOLTIP_PAGES.slice(0, 1)],
+    ['截斷字打回純行內', '.truncate.inline-block{display:inline!important}', (rows) => INLINE_CASES.every((c) => rows.some((r) => r.case === c && !r.ok)) && rows.every((r) => r.expect || r.ok), TOOLTIP_PAGES.slice(0, 2)],
   ]) {
-    const run = await runTooltip(page, sv, css)
+    const run = await runTooltip(page, sv, css, pages)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組「${name}」):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
     const red = run.rows.filter((r) => !r.ok)
     if (red.length && isRed(run.rows)) console.log(`✓ 對照組「${name}」→ ${red.length} / ${run.rows.length} 處紅(例:${red[0].label}:${red[0].why})`)
