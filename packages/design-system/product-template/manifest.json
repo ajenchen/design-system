@@ -5,7 +5,7 @@
   "files": [
     {
       "path": ".agents/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "3376095468c724aec63e45b67c812923e0cff7e29db3c072f7c67306350272a5",
+      "sha256": "f21527083a26bb4c73a65d31886286ae23ab2fec24c982c7afad81d91d32e3f4",
       "mode": "644"
     },
     {
@@ -620,7 +620,7 @@
     },
     {
       "path": ".claude/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "3549631e99f35b7fcf315eca697619595c5cc6774a109d21a4129e3d95e99694",
+      "sha256": "f5856f2d3b392097739479f154ec3486ba14d725bc2cd897643c6d153ae84b76",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "86fe23f05a440869d46797378eece55796fd70aea9917bbd4d53e2e54d8f7644",
+      "sha256": "e919081de8c801ddf9b30dd0aea8fc4903453ef7c74aac6a1d30c7756c75a1be",
       "mode": "644"
     },
     {
@@ -1650,7 +1650,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "bd76fe38818f6f499669a8dcd1be9830f5cde8ce5bb7c1704dfd1f8e462c7149",
+      "sha256": "b003a2e71363a9f4316a5d156d49a9f241447e1017f3e1fa2e174a00a8d5ce97",
       "mode": "644"
     },
     {
@@ -1720,7 +1720,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "49aad2bddb5f1af698f7069c104a57902aad9ab52311448ce24a5bca360d1447",
+      "sha256": "8f312e16bb0c03a9cf92d42f4fb9e775a249859ba2bfa7fa30a0d2c7cedb030a",
       "mode": "644"
     },
     {

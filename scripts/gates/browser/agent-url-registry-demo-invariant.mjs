@@ -100,6 +100,7 @@ export function maskHoleRatio(clip) {
   return { outer, holes, ratio: outer ? holes / outer : NaN }
 }
 /** 洞面積不得超過遮罩的 5%(入口鈕的洞 40×40 ≈ 0.2%;整張被挖空 = 100%)。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「壞掉時整張被挖空(100%);門檻 0.05,在兩者之間」
 const MASK_HOLE_MAX_RATIO = 0.05
 /** S10 判定:遮罩恰有一個洞,且洞心與鈕心(相對遮罩座標)相距 ≤ tol px。 */
 export function holeFollowsButton(clip, btnCenter, tol = 2) {

@@ -69,9 +69,12 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
   StoryRenderInstrumentError, launchBrowserOrSkip, openStory, parkPointer, requireFreshStorybookBuild, settleAfterInteraction,
+  STORY_WAIT_CAP_MS,
 } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 import { StorybookBuildNotStableError } from '../../lib/storybook-static-snapshot.mjs'
+import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 
 const ROOT = process.cwd()
 const staticArg = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length)
@@ -83,15 +86,15 @@ const STORY = 'design-system-tokens-uisize--product-alignment'
 const FIXTURE_SOURCE = 'scripts/test-fixtures/overlay-density-regions/fixture.tsx'
 const TIERS = ['md', 'lg']
 const TIER_NAME = { md: '標準', lg: '寬鬆' }
-const OVERLAY_DENSITY_TOLERANCE_PX = 0.5
+const OVERLAY_DENSITY_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 // density.spec.md 情境 1 表 Popover 列(:68):鎖 data-layout-space="md";md 的 --layout-space-loose = 16(tokens/layoutSpace/layoutSpace.css)。
 // 這個數字過時(md 的 loose 改了)由 assertPassFloors 以「儀器失效」指出,不會被說成產品紅。
 // @value-source: packages/design-system/src/tokens/layoutSpace/layoutSpace.css:48 「[data-density="md"]:not([data-layout-space]) { --layout-space-loose:  16px;」 —— 鎖 data-layout-space="md" 時吃到的那一塊
 const POPOVER_LOCKED_LOOSE_PX = 16
 // 以下三個只是「等不到」的天花板,不是判準:成功一律由元素本身出現 / 版面靜止決定
-const OVERLAY_STEP_TIMEOUT_MS = 15000
+const OVERLAY_STEP_TIMEOUT_MS = STORY_WAIT_CAP_MS
 const OVERLAY_SETTLE_FRAMES = 6
-const OVERLAY_SETTLE_CAP_MS = 6000
+const OVERLAY_SETTLE_CAP_MS = WAIT_CAP_MS
 
 const SELECT_LABEL = { md: '角色條件(標準密度)', lg: '角色條件(寬鬆密度)' }
 const inRegion = (tier, kind, rest) => `[data-odt-region="${tier}"] [data-odt-kind="${kind}"] ${rest}`

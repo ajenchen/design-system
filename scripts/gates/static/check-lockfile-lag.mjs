@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+// @value-source: .github/workflows/packaging-canary.yml 「已發布超過 30 天(每月一次的節奏),就紅」
 export const LOCK_LAG_GRACE_DAYS = 30
 export const DS_MANIFEST = 'packages/design-system/package.json'
 const DS_WORKSPACE = 'packages/design-system'

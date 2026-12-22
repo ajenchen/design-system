@@ -69,6 +69,7 @@ const SRC = join(ROOT, 'packages/design-system/src')
 const POINTER = /`((?:\.{1,2}\/)?[\w./-]*?([\w-]+\.(?:tsx?|mjs)))`\s*(?:的\s*)?`([A-Za-z_$][\w$]*)`/g
 const HISTORY = /曾是|之前|原本|原 `|原名|搬出|搬到|搬進|改名|已移除|移除了|退役|修前|當時|舊的|舊名|2026-\d\d-\d\d 前/
 const EXTERNAL = /https?:\/\/|github\.com|node_modules|@radix-ui|dist\/index/
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「實量 645 個指標,下限 50 個」
 const MIN_RESOLVED = 50
 
 function walk(dir, out = [], ext = /\.(md|tsx?)$/) {

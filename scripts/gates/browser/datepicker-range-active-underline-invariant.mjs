@@ -41,6 +41,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PNG } from 'pngjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
   InstrumentError,
@@ -70,7 +71,7 @@ const FRAME_TOLERANCE = 12
 /** 大塊實心底色比顏色:每個色版差 ≤ 此值。淺藍底與白底只差約 24,寬容差會把兩者當成同一色 */
 const FILL_TOLERANCE = 5
 /** 幾何容差(CSS px) */
-const GEOM_TOLERANCE_PX = 0.5
+const GEOM_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 /** 一塊取樣算「是這個顏色」:≥ 此比例的像素相符 */
 const COVERAGE = 0.8
 /** 另一顆「沒有焦點框」:框帶像素相符的比例 < 此值 */

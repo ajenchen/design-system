@@ -49,6 +49,7 @@
  */
 import { PNG } from 'pngjs'
 import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -67,7 +68,7 @@ const root = args.find((a) => a.startsWith('--root='))?.slice(7) ?? 'storybook-s
 const TOLERANCE = 8 // 每通道 /255;截圖有子像素抗鋸齒,取樣點又貼著圓角,留一點餘裕
 // `switch.spec.md`「尺寸」表:thumb 外框 → 白色圓。±1px 容差給子像素抗鋸齒。
 const WHITE_DISC_BY_THUMB = { 20: 16, 24: 20 }
-const DISC_TOLERANCE = 1
+const DISC_TOLERANCE = GEOMETRY_TOLERANCE_PX
 
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼)。原本直接 ENOENT 崩掉(2026-09-25,待辦總帳 C5)
 requireStorybookBuild(join(root, 'index.json'))

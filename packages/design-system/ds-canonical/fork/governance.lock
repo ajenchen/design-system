@@ -23,7 +23,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "3376095468c724aec63e45b67c812923e0cff7e29db3c072f7c67306350272a5",
+      "sha256": "f21527083a26bb4c73a65d31886286ae23ab2fec24c982c7afad81d91d32e3f4",
       "source": "providers/codex/skills/bug-fix-rhythm",
       "classification": null,
       "destination": null
@@ -1223,7 +1223,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "bd76fe38818f6f499669a8dcd1be9830f5cde8ce5bb7c1704dfd1f8e462c7149",
+      "sha256": "b003a2e71363a9f4316a5d156d49a9f241447e1017f3e1fa2e174a00a8d5ce97",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1327,7 +1327,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "49aad2bddb5f1af698f7069c104a57902aad9ab52311448ce24a5bca360d1447",
+      "sha256": "8f312e16bb0c03a9cf92d42f4fb9e775a249859ba2bfa7fa30a0d2c7cedb030a",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"
@@ -1951,7 +1951,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "3549631e99f35b7fcf315eca697619595c5cc6774a109d21a4129e3d95e99694",
+      "sha256": "f5856f2d3b392097739479f154ec3486ba14d725bc2cd897643c6d153ae84b76",
       "source": "skills/bug-fix-rhythm/SKILL.md",
       "classification": null,
       "destination": null
@@ -2935,7 +2935,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "3376095468c724aec63e45b67c812923e0cff7e29db3c072f7c67306350272a5",
+      "sha256": "f21527083a26bb4c73a65d31886286ae23ab2fec24c982c7afad81d91d32e3f4",
       "source": "skills/bug-fix-rhythm/SKILL.md",
       "classification": null,
       "destination": null
@@ -3991,7 +3991,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "2c9e57a1807efbb69b34cc21ef0da677343905eb0dac4bd4177bdefc24279ca9",
+      "sha256": "5766bd26d2be2574c1f53aa224f33dcef53c8d58e0207b5926dfcb059a62c193",
       "source": null,
       "classification": null,
       "destination": null

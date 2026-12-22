@@ -104,6 +104,7 @@ import { maskComments } from '../lib/source-comments.mjs'
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 // @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:24 「上次 prune 超過 180 天」
 export const REVIEW_AFTER_DAYS = 180
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「提前 30 天才保證到期前至少看到一次」
 export const DUE_SOON_DAYS = 30
 export const BASELINE = join(REPO, 'scripts/data/exemption-expiry-baseline.json')
 // 量具自己與它的 meta-test 是合成違規的家(--selftest 的 fixture 裡就有 `as any`、eslint-disable 的字樣),
@@ -131,8 +132,8 @@ export const REGISTRIES = [
 const ESCAPE_TOKEN = '@[a-z][a-z0-9-]*-(?:allow|exempt-next|exempt|skip|rationale|ok|unverified-blanket|unverified|customized|exception)\\b|@no-layout-family\\b'
 const ESLINT_TOKEN = 'eslint-disable(?:-next-line|-line)?\\b'
 const TS_TOKEN = '@ts-(?:ignore|expect-error|nocheck)\\b'
-// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/gates/static/code-quality-audit.mjs :150、
-// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :118 消費;它就是那個 `as any` 的豁免記錄)。
+// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/gates/static/code-quality-audit.mjs :153、
+// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :121 消費;它就是那個 `as any` 的豁免記錄)。
 const CQ_TOKEN = '(?:code-quality|any)-allow\\b'
 const CQ_RE = new RegExp(CQ_TOKEN)
 // 註解開頭:`//`、`{/*`、`/*`、`/**`、block 註解的續行 ` *`。前一個字不能是字 / `@` / `$`(排除 URL 的 `//`、識別字裡的 `*`)。

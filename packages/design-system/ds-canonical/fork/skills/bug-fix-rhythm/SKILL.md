@@ -21,6 +21,7 @@ description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule 
 
 **強制 auto-chain**:
 - multi-issue session 內 ≥ 2 fix 待處理(visual / behavior / code 任 mix)
+- `run the product-specific release:status check only when package.json defines it` 列出 `/scan-similar-bugs`(同一條分支 ≥ 2 個修正 commit、還沒掃)→ 先照本技能做完批次收尾驗證,再掃同類問題(DS repo 專用;使用端沒有這個指令,照上一條自己判斷)
 - user 列 numbered N 條規則(「規則 1...規則 N」/「Q1...QN」/ image 標 1234)→ 視作 **MUST-ALL checklist**
 
 **手動 invoke**:user 明言「批 fix」「一次做完」「跑完再驗」「列規則」

@@ -76,10 +76,11 @@ import {
   INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
-import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, replaceOnce, WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
 import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 
@@ -126,8 +127,8 @@ const RESIZE_MIN_DELTA_PX = 16
 const PICK_STABILITY_PX = 2
 // 揭露探針的上限(只是「等不到」的天花板,綠的路徑都是條件成立就回;design-horizontal-scroll.md 5.4):
 // 動作之後等觸發送達;觸發送達之後等產品要求的位置 / scrollend / 遮罩箭頭跟上
-const REVEAL_TRIGGER_CAP_MS = 5000
-const REVEAL_ARRIVE_CAP_MS = 6000
+const REVEAL_TRIGGER_CAP_MS = WAIT_CAP_MS
+const REVEAL_ARRIVE_CAP_MS = WAIT_CAP_MS
 // selftest 對照組 bias:產品要求的揭露位置整體少這麼多(審查 A 2026-11-14 b05 用的 40)。要遠大於 CENTER_TOLERANCE_PX 與
 // CLAMP_MARGIN_PX,偏完的格才一定判 off-center / unreadable,不會落回容差內
 // @value-role: control-injection — selftest 對照組把揭露位置整體少這麼多,要遠大於容差才一定判紅
@@ -966,7 +967,7 @@ const REVEAL_SHRINK_PX = 32
 // @value-role: fixture — 使用者滾輪情境的捲動量,是造情境的輸入
 const REVEAL_WHEEL_DELTA_PX = 150
 // 「位置沒動」的容許值(捲過不搶回)
-const HELD_TOLERANCE_PX = 1
+const HELD_TOLERANCE_PX = GEOMETRY_TOLERANCE_PX
 // 使用者的捲動至少要捲開這麼多,「捲過」才算真的發生(滾輪在這台機器上沒把這一排捲開 = 儀器失效)
 const USER_SCROLL_MIN_PX = 24
 // 「觸發晚到」對照:第幾個影格才觸發、舊判準要連續幾格不動(原 waitScrollStill 的 12)

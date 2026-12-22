@@ -71,6 +71,8 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
+import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 
 const ARGV = process.argv.slice(2)
 const SELFTEST = ARGV.includes('--selftest')
@@ -196,7 +198,7 @@ function instrumentSelfCheck() {
 // 有限長度動畫 / CSS 過渡。無限動畫(微光、轉圈)不等;上限內等不到 → 這一站記成**儀器失效**,
 // 不拿未穩態的畫面當證據、也不默默放行。
 const TAB_SETTLE_QUIET_FRAMES = 2
-const SETTLE_CAP_MS = 3000
+const SETTLE_CAP_MS = WAIT_CAP_MS
 
 // ── 承擔者證明量哪些樣式(走訪中的「第一次抵達」與走訪後的退路共用這一份)────────────
 const CARRIER_PROPS = ['outlineStyle','outlineWidth','outlineColor','borderColor','borderWidth','backgroundColor','boxShadow','textDecorationLine','textDecorationColor']
@@ -258,7 +260,7 @@ const DETECT = `(() => {
   // 框實際佔到的外框(往外為正)
   const grow = off + w
   const box = { top: r.top - grow, right: r.right + grow, bottom: r.bottom + grow, left: r.left - grow }
-  const EPS = 0.5
+  const EPS = ${SUBPIXEL_TOLERANCE_PX}
   const problems = []
   // 三類不算「框的問題」:
   //  (a) grow <= 0 —— 框完全畫在元素內,任何超出都是**元素自己**早就超出去,與焦點框無關

@@ -98,6 +98,7 @@ import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // �
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { isImeComposing } from '../../../packages/design-system/src/lib/ime-composition.ts'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
@@ -108,9 +109,9 @@ const SELFTEST = process.argv.includes('--selftest')
 const LANES = Math.max(1, Number(arg('lanes', '4')) || 1)
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
 /** 遠端搜尋 / 選項載入中:等 aria-busy 解除的天花板(story 的假延遲最長 1500ms;成功由訊號本身決定,不是這個數)。 */
-const BUSY_CAP_MS = 6000
+const BUSY_CAP_MS = WAIT_CAP_MS
 /** 「+N」浮出清單(HoverCard,開啟延遲 MOTION_DELAY_PLAIN_MS = 500ms)出現的天花板;成功由卡片裡的 × 真的出現決定,不是這個數。 */
-const OVERFLOW_CARD_CAP_MS = 5000
+const OVERFLOW_CARD_CAP_MS = WAIT_CAP_MS
 
 const COMPONENTS_DIR = 'packages/design-system/src/components'
 /** 可搜尋選單的唯一 owner(焦點 / 關鍵字 / aria-activedescendant 規則的 spec 住所)。家族從它往上推導。 */

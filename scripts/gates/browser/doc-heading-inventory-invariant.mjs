@@ -45,6 +45,7 @@ import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, SKIPPED_ENV_MARKER,
   launchBrowser, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForDocsRender,
+  STORY_WAIT_CAP_MS,
 } from '../../lib/launch-browser.mjs'
 
 const GATE_NAME = 'doc-heading-inventory'
@@ -63,7 +64,7 @@ const STATIC = path.resolve(STATIC_ARG ?? path.join(REPO, 'storybook-static'))
 const SHARD = SHARD_ARG === null ? { k: 0, n: 1 } : parseShard(SHARD_ARG)
 const VIEWPORT = { width: 1280, height: 900 }
 /** 開一則 story / 一頁文件的上限(只是「等不到」的天花板)。 */
-const DOC_HEADING_OPEN_TIMEOUT_MS = 45_000
+const DOC_HEADING_OPEN_TIMEOUT_MS = STORY_WAIT_CAP_MS
 /**
  * 還沒換成文件樣式的檔:story-layer-drift (f) 的基準裡還記著數字的那幾檔(只准縮,歸零就沒有這個例外)。它們的標題照量、照列,不判紅。
  * 兩支用同一份名單,不另立一份。

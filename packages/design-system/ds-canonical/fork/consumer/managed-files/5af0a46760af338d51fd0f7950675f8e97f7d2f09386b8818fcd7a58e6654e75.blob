@@ -121,6 +121,7 @@ export { BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, 
  * (放寬不會造成假綠,只讓慢的機器多等一會兒;M32 第四題)。要跟 openStory 同一個上限的閘 import 這一份,不另寫 30 秒
  * (0.1.0-beta.161 trig2c,BL-279:同值只留一份)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「Playwright 自己的預設等待上限是 30 秒(30000 毫秒)」
 export const STORY_WAIT_CAP_MS = 30_000
 
 // **必需瀏覽器的 lane**(2026-09-25):CI 的瀏覽器 job 裝好 Chromium 就是為了跑這些閘,在那裡起不了瀏覽器
