@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
 import { X as XIcon } from "lucide-react"
@@ -205,7 +204,7 @@ function coverAwareAnchorOf(source: MeasurableSource, coverContent: () => HTMLEl
       if (!content?.isConnected) return rect
       const root = content.ownerDocument.documentElement
       const viewport = { width: root.clientWidth, height: root.clientHeight }
-      // 錨點本身看不看得到(不是虛擬矩形;見上方「蓋在錨點上」)。每次定位都重判:捲動、縮放視窗時 floating-ui 會再問一次
+      // 錨點本身看不看得到(不是虛擬矩形;見上方「蓋在錨點上」)。每次定位都重判:捲動、縮放視窗時定位引擎會再問一次
       const element = elementOfVirtual(source)
       const detached = coverAnchorHidden(rect, viewport, element ? clipEdgesOf(element) : [])
       content.toggleAttribute("data-cover-anchor-hidden", detached)
@@ -287,7 +286,7 @@ const PopoverAnchor = React.forwardRef<
 PopoverAnchor.displayName = PopoverPrimitive.Anchor.displayName
 const PopoverClose = PopoverPrimitive.Close
 
-// AutoFocus canonical(對齊 Dialog / Sheet / Material / Polaris)—
+// AutoFocus canonical(對齊 Dialog / Sheet)—
 // 開啟時 focus 落在 body 第一個有意義互動元素,避免 focus 到 close X 觸發 tooltip leak。
 // 兩段查詢對齊 dialog.tsx handleOpenAutoFocus(2026-07-05 修):舊版單一混合清單按 DOM 序取
 // 第一 match,header 內互動元素(非 data-dismiss)會搶走 body 首元素焦點,且 bare 段漏 select。
@@ -675,8 +674,7 @@ PopoverFooter.displayName = "PopoverFooter"
 //   - layout-space 鎖 md(ui-size 不鎖,2026-06-15;2026-11-11 起跟觸發點那一區,popover.spec.md「定位」、density.spec.md「浮層跟觸發點」)
 //   - dismiss X 走 COMPACT_HEADER_SLOT 佔位 21(= title text-body line-box;見 PopoverHeader docblock)
 //   - **title `text-body`(14px)跟 Dialog / Sheet modal 的 body-lg(16px)形成重量級 vs 輕量級視覺區分**
-// 世界級對照:Figma / Notion / Linear / Material 的 popover / filter panel / inline settings
-// 的 header title 多半比 modal dialog title 小一級(16→14 或同比),視覺宣告「此浮層可忽略」
+// 浮層的 header title 比 modal dialog title 小一級(16→14),視覺宣告「此浮層可忽略」
 //
 // Coachmark 同樣消費 PopoverTitle 作 header 小標籤(如 "新功能介紹" / "Tip 1 of 3"),
 // CoachmarkBody 的主 title 另走 text-body-lg(見 coachmark.tsx CoachmarkBody 主 title <h3>)。

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import {
   startOfMonth,
@@ -83,7 +82,7 @@ import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/to
 /**
  * Calendar — 月事件檢視 canvas
  *
- * 定位:看事件的 page-level canvas,對齊 Notion Calendar / Google Calendar。
+ * 定位:看事件的 page-level canvas。
  * 完整 spec 見 `calendar.spec.md`。
  *
  * ── Layout Family ──
@@ -499,7 +498,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //(2026-12-05 第 12 項;零件的 priority prop,數字越大越晚收)。今天 ‹ › 與沒包的產品按鈕不註冊(不收)。註冊與末端「…」的接線住 ./calendar-toolbar-context.ts。
   const toolbarCollapse = useCalendarToolbarCollapse()
   // 工具列的鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」):整條一個 Tab 停點、← → / Home / End 換控件,
-  // 檢視切換的分段每一項也是控件(↑ ↓ 在組裡繞;W3C APG Toolbar 範例的 radio group)。判定與執行只有一份 = lib/roving-list-keyboard.ts,同 Toolbar。
+  // 檢視切換的分段每一項也是控件(↑ ↓ 在組裡繞;W3C APG Toolbar 範例的 radio group,https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/)。判定與執行只有一份 = lib/roving-list-keyboard.ts,同 Toolbar。
   const toolbarKeyboard = useToolbarKeyboard<HTMLDivElement>()
   const toolbarKeyboardRef = toolbarKeyboard.ref
   const toolbarContainerRef = toolbarCollapse.containerRef

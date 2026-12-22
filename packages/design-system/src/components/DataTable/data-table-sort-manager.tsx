@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // same-row-mixed-allow: header chrome corner buttons(refresh/close)跟 row inline actions(drag/trash)不在同 row
 import * as React from 'react'
 import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
@@ -27,7 +26,7 @@ export { DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS }
 export type { DataTableSortManagerLabels }
 
 /**
- * DataTableSortManager — Notion-style 多欄排序管理 panel
+ * DataTableSortManager — 多欄排序管理 panel
  *
  * 對齊 ref/進階篩選/sort.png 設計:
  *   Header(title + 恢復預設 + close)/ list(field + direction + delete + reorder)/
@@ -269,7 +268,7 @@ export const DataTableSortManager = React.forwardRef(DataTableSortManagerInner) 
 ) => React.ReactElement
 ;(DataTableSortManager as { displayName?: string }).displayName = 'DataTableSortManager'
 
-// SortRow:DnD-enabled row。GripVertical 為 drag listener handle(對齊 Notion / Airtable 拖曳 idiom)。
+// SortRow:DnD-enabled row。GripVertical 為 drag listener handle。
 function SortRow({
   sort, labels, optionsForRow, directionOptions, onChangeId, onChangeDir, onRemove,
 }: {

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — Breadcrumb 含 BreadcrumbList(主)+ BreadcrumbItem + BreadcrumbEllipsis + items-collapse logic,split 會破壞 collapse/overflow Tooltip subtree
 import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
@@ -60,7 +59,7 @@ function itemsLinkLabel(link: React.ReactElement<{ children?: React.ReactNode }>
 /**
  * Breadcrumb — 顯示當前頁面在階層中的位置
  *
- * 基於 shadcn/ui Breadcrumb 結構(純 HTML nav + ol + li + a/span),
+ * 結構 = 純 HTML nav + ol + li + a/span,
  * 橋接設計系統 token。
  *
  * ── 結構 ──
@@ -112,7 +111,6 @@ const BREADCRUMB_TEXT_CLASS: Record<BreadcrumbSize, string> = {
 // 注意:BreadcrumbEllipsis 不消費此常數,固定 md(16px icon,見 BreadcrumbEllipsis 定義),size='lg' 時不隨 chevron 放大到 20
 // 2026-05-18 改為 16/16/20(當時記為 user 選 A 方案並要求做完,原話已不可查):
 // 撤回 text-flow 例外設計,Breadcrumb chevron 跟其他 chrome icon 同 tier。
-// World-class 對齊:Atlassian Breadcrumb chevron 16 default / Material 3 / Ant Design 同。
 const BREADCRUMB_ICON_SIZE: Record<BreadcrumbSize, number> = {
   sm: 16,
   md: 16,
@@ -136,8 +134,7 @@ Breadcrumb.displayName = 'Breadcrumb'
 
 /**
  * Phase B(2026-05-10):declarative items mode 啟用 auto-collapse + auto-separator + auto-page-end。
- * 對齊 Material UI source `Breadcrumbs.js renderItemsBeforeAndAfter` mechanism(`maxItems`
- * default 8;本 DS 採 user-tuned 4 — 更積極 collapse 適合 single-line 緊湊 layout)。
+ * 超過 `maxItems` 就收合中段(預設 4 = user 調過的值 — 積極收合適合單行的緊湊版面)。
  */
 // code-quality-allow: dead-export — public consumer-facing item spec type;對齊 BreadcrumbProps API contract,允許 consumer 構造 items array 外部
 export interface BreadcrumbItemSpec {
@@ -152,7 +149,7 @@ export interface BreadcrumbItemSpec {
   asChild?: boolean
   /**
    * 起始 icon(per `ui-development.md`「元件 Props 命名」:slot 只接 icon → `startIcon`)。
-   * 業界慣例:Breadcrumb 首項用 Home icon 強化視覺錨點(Material / Atlassian)。
+   * 業界慣例:Breadcrumb 首項用 Home icon 強化視覺錨點。
    * 內部消費 `BREADCRUMB_ICON_SIZE[size]` SSOT(sm/md=16, lg=20,對齊 uiSize.spec.md Icon Size Tier)。
    * Consumer **不傳** size,DS 統一管。
    */
@@ -171,18 +168,17 @@ interface BreadcrumbListProps extends Omit<React.ComponentPropsWithoutRef<'ol'>,
    * Declarative items mode(opt-in)。當 provided 時 `children` 被忽略,List 內部自動:
    *  - 插 separator
    *  - 末位 spec(無 `href`)自動 BreadcrumbPage(per Title-breadcrumb-end SSOT)
-   *  - 超 `maxItems` auto-collapse 中段成 BreadcrumbEllipsis + DropdownMenu(對齊 Material UI
-   *    source `renderItemsBeforeAndAfter`)
+   *  - 超 `maxItems` auto-collapse 中段成 BreadcrumbEllipsis + DropdownMenu
    */
   items?: BreadcrumbItemSpec[]
   /**
-   * Auto-collapse 閾值。Default 4(user-tuned;Material UI source 預設 8)。`items.length > maxItems`
+   * Auto-collapse 閾值。Default 4(user-tuned)。`items.length > maxItems`
    * 才 collapse。
    */
   maxItems?: number
-  /** Collapse 後保留首 N 個(default 1)。對齊 Material UI source default。 */
+  /** Collapse 後保留首 N 個(default 1)。 */
   itemsBeforeCollapse?: number
-  /** Collapse 後保留末 N 個(default 1)。對齊 Material UI source default。 */
+  /** Collapse 後保留末 N 個(default 1)。 */
   itemsAfterCollapse?: number
   children?: React.ReactNode
 }
@@ -374,7 +370,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
       <ol
         ref={ref}
         // gap-1 (4px) — separator 與兩邊 items 間距;緊湊節奏,符合 breadcrumb 密集流動感。
-        // 2026-05-10 Phase A single-line canonical(per user + Material UI source verified):
+        // 2026-05-10 Phase A single-line canonical(per user):
         //   `flex-nowrap` 不 wrap。長路徑走中段折疊。
         // 2026-05-12 fix:compositional 也走 auto-collapse + role-assignment(`compositionalContent`)
         //   → declarative / compositional 兩 path 都符合 single-line + max-levels + width 分配 canonical SSOT。
@@ -464,7 +460,7 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     const { size } = React.useContext(BreadcrumbContext)
     // 2026-05-12 fix(user 抓 image 2 Deep story 麵包屑沒符合 single-line + truncate canonical):
     // 純文字 children → auto-wrap TruncatedText(canonical「single-line + ellipsis + tooltip
-    // on truncate」per spec.md / Polaris breadcrumb)。非純文字 children(consumer 自訂 icon+text
+    // on truncate」per spec.md)。非純文字 children(consumer 自訂 icon+text
     // 結構)→ pass-through 不 force-wrap(consumer own truncate)。判定見檔頭 truncateLabel。
     const sharedClassName = cn(
       'inline-flex items-center gap-2',
@@ -585,8 +581,7 @@ BreadcrumbSeparator.displayName = 'BreadcrumbSeparator'
  * </DropdownMenu>
  * ```
  *
- * `overlayTrigger=true` 視覺鎖:DropdownMenu open 期間 button 維持 hover bg(對齊
- * shadcn / Radix Themes / Material 的 overlay trigger canonical,inline-action.spec.md
+ * `overlayTrigger=true` 視覺鎖:DropdownMenu open 期間 button 維持 hover bg(inline-action.spec.md
  * 「Overlay trigger canonical」段)。
  */
 type BreadcrumbEllipsisProps = Omit<React.ComponentPropsWithoutRef<typeof ItemInlineActionButton>, 'icon' | 'size'>

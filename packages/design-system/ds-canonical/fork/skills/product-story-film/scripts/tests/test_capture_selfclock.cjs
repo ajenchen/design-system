@@ -4,10 +4,12 @@
  * @gate-contract
  *   保證: 擷取工具把每個 Web Animation 放在虛擬時間上時,照產品自己的意思走:reverse()、改速度(playbackRate /
  *         updatePlaybackRate)、seek、pause() / play()、animation-play-state: paused 都從那一刻接著走或停在原處,
- *         不會跳回、跳格;data: / blob: 圖片的網址抓得到、動態圖判得出來
+ *         不會跳回、跳格;產品在瀏覽器照真實時間派發的回呼裡改動畫,落在這一格的哪個時刻都從同一格算起(frameClock);
+ *         data: / blob: 圖片的網址抓得到、動態圖判得出來
  *   紅: 同一組情境換成修正前的兩種規則(SELF_CLOCK_FIX=0 的舊規則 legacyAnimationTime,與 3d2abe10 只認當下
  *       playbackRate 的規則)必須每個「產品改了東西」的情境都和預期對不上 —— 例如第 290 ms reverse() 後下一格是
- *       700(預期 280)、第 290 ms 改兩倍速後是 600(預期 310);對不上的情境逐一指名,本檔 exit 1 只在現行規則錯時
+ *       700(預期 280)、第 290 ms 改兩倍速後是 600(預期 310);對不上的情境逐一指名,本檔 exit 1 只在現行規則錯時;
+ *       起點改回「被呼叫那一刻」(2026-12-22 前的規則)時,同一個回呼早到晚到要拍出不同的位置,拍得一樣 = 量具失效
  *   綠: 現行規則(animClock + hookAnimations + syncAnimationTime,capture.cjs 在頁面裡用的同一份)每一格都等於
  *       預期(誤差 0.01 ms);沒改動的等速動畫與無限循環的轉圈,新舊規則都對(對照組本身沒壞)
  *
@@ -138,6 +140,54 @@ for (const rule of ['legacy', 'f1-3d2abe10']) {
     else check(!miss, `${rule}: ${sc.name} still right (the control itself works)`, miss ? `at ${miss.t.toFixed(2)} ms: ${miss.v.toFixed(2)}` : '');
     if (miss && sc.intent) console.log(`         ${rule} at ${miss.t.toFixed(2)} ms shows ${miss.v.toFixed(2)}, want ${miss.want.toFixed(2)}`);
   }
+}
+
+// The same callback, landing at a different moment of the same frame each time (Chromium dispatches it on real time).
+// `lands`: what is already on the clock when it runs. Positions of a paused marker it play()s, on the 6 frames after.
+console.log('a change made in a callback the browser dispatches on real time counts from the same frame however late it lands');
+const LANDINGS = {
+  'queued by an action between two frames': ['before runFor', 'after its first timer (+1 ms)', 'in the middle of it (+9 ms)'],
+  'from a layout change a timer made inside runFor (ResizeObserver, scroll …)': ['in the middle of it (+9 ms)', 'while the frame is shot'],
+};
+function playedAt(landing, atCall) {
+  const Fake = makeFake();
+  let now = 1000;
+  const clock = lib.animClock(), frames = lib.frameClock(() => now);
+  const O = lib.hookAnimations(Fake.prototype, clock, atCall ? () => now : frames.at);
+  const a = new Fake();
+  a.pause();
+  const got = [];
+  frames.synced(now);
+  for (let k = 0; k < 7; k++) {
+    const step = k % 3 ? 17 : 16;
+    frames.next(step);
+    for (const [name, ms] of [['before runFor', 0], ['after its first timer (+1 ms)', 1], ['in the middle of it (+9 ms)', 9]]) {
+      if (k === 0 && landing === name) { now += ms; a.play(); now -= ms; }
+    }
+    now += step;
+    frames.synced(now);
+    lib.syncAnimationTime(a, now, clock, O, () => null);
+    got.push(a._ct);
+    if (k === 0 && landing === 'while the frame is shot') a.play();
+  }
+  return got.join(' ');
+}
+for (const [what, landings] of Object.entries(LANDINGS)) {
+  const seen = (atCall) => landings.map((l) => playedAt(l, atCall));
+  const cur = seen(false), old = seen(true);
+  check(new Set(cur).size === 1 && !/^0( 0)*$/.test(cur[0]), `current: ${what}: one result`, cur.join(' | '));
+  check(new Set(old).size === landings.length, `at the call (rule before 2026-12-22): ${what}: every landing differs`, old.join(' | '));
+}
+{
+  let now = 500;
+  const f = lib.frameClock(() => now);
+  f.synced(500); f.next(17);
+  const onAction = f.caretAt();
+  now = 509;
+  check(onAction === 500 && f.caretAt() === 517, 'caret: restarts on the action\'s own time, inside runFor on the frame', `${onAction} ${f.caretAt()}`);
+  const clock = lib.animClock(), a = {};
+  clock.ensure(a, 517, { ct: 40, rate: 1, held: false });
+  check(clock.timeAt(clock.get(a), 500) === 40, 'a cutout before the frame an animation starts on shows its first position');
 }
 
 console.log('images the browser animates by itself (data: / blob: are found in the page, judged by these bytes)');

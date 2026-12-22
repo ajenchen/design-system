@@ -1,5 +1,4 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Notice/notice.spec.md
 //   ColorMatrix represented as VariantIconMap — Notice 不擁有底色 / 邊框,只
 //     負責 layout + status icon 選擇。色彩由消費方(Alert subtle shell、Toast
 //     solid bg + data-theme)決定;icon 色 token 由 SUBTLE_ICON_COLOR 對照表
@@ -7,8 +6,7 @@
 //     等同於 ColorMatrix 的功能。Solid 色彩請查 alert.anatomy / toast.anatomy。
 //   SizeMatrix N/A — Notice 是 Toast / Alert 共用的 layout primitive,固定
 //     md tier(text-body 14px、px-4 py-3、gap-2、icon 16px),不隨 density 縮放
-//     ——通知是跨 density 一致的訊息載體,業界共識(Polaris / Material 同樣
-//     單一 size)。Inspector 已展示尺寸藍圖。
+//     ——通知是跨 density 一致的訊息載體,單一 size。Inspector 已展示尺寸藍圖。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import {

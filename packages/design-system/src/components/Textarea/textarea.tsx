@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
@@ -147,7 +146,7 @@ export interface TextareaProps
    * Visual chrome(正交於 mode);Phase B1(2026-05-05)新增。透傳自 FieldContext.variant,per-prop override。
    * - `'default'` — 完整 chrome(form 場景)
    * (2026-07-09 `bare` variant 退役;naked = cell-as-input substrate,@internal)
-   * - `'naked'` — 完全無 chrome,cell-as-input(host cell 提供 border + focus frame,對齊 Airtable / Notion / Excel cell editing)
+   * - `'naked'` — 完全無 chrome,cell-as-input(host cell 提供 border + focus frame)
    */
   variant?: FieldVariant
   /** Error 狀態（正交於 mode）。border-error + aria-invalid。 */
@@ -232,7 +231,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const inputId = idProp ?? fieldCtx?.id
 
     // ── view mode(+ readonly 空值)純展示,渲染 <div> 取代 <textarea>(white-space:pre-wrap 保留多行) ──
-    // 對齊 Carbon read-only / Cloudscape display-mode
     // 2026-07-08 user 拍板:readonly 空值也走 view-div 顯 '-'(readonly **有值** 仍走下方
     // native <textarea readOnly> 保留選取/複製語意 — field-controls.spec.md「null / undefined 值」)。
     // 2026-07-13 fix:空值判斷需認得 uncontrolled defaultValue — readonly / view 也要顯示內容,
@@ -425,7 +423,7 @@ export const textareaMeta = {
     lg: { typography: 'body-lg' },
   },
   // states 對齊 cva compoundVariants + anatomy ColorMatrix 真實 state 集合;
-  //   text input 無 'active'(按下)視覺態(Material/Polaris/Carbon TextArea 共識)。
+  //   text input 無 'active'(按下)視覺態。
   //   'focus-visible' 泛指 focus 態:default chrome 實為 focus-within(滑鼠+鍵盤皆亮),naked chrome
   //   naked chrome 寫 focus-visible: 只因宿主是控件自己(textarea 滑鼠點擊也 match :focus-visible,與 default 等價);
   //   readonly 有值態的焦點長相同編輯態 = 邊框轉主色 1px,但只在鍵盤聚焦時畫、滑鼠點不變(見上方 compoundVariants;2026-11-11)。

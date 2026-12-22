@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Clock } from 'lucide-react'
@@ -49,8 +48,7 @@ import { resolveTimeFormatOptions, resolveTimePanelFormat, timePlaceholder } fro
  * ── Layout Family ──
  * CLAUDE.md 4-Family Model Family 4(Field control layout)消費者。結構繼承
  * `fieldWrapperStyles + [<editable>] [endIcon=Clock]`,視覺對齊 DatePicker(同
- * 「點擊觸發浮層」role:indicator 在 suffix slot,對齊 Material `endAdornment` /
- * Ant DatePicker / Polaris Picker 共識)。
+ * 「點擊觸發浮層」role:indicator 在 suffix slot)。
  *
  * ── 實作基礎 ──
  * Trigger:`<div role="combobox">` + `fieldWrapperStyles`(視覺仍是 Input wrapper,改為可點擊觸發浮層;
@@ -175,7 +173,7 @@ export interface TimePickerProps
   disabledTime?: (parts: TimeParts) => DisabledTimeResult
   /**
    * Suffix indicator(2026-05-05 v9 canonical fix):「點擊觸發浮層」indicator 一律 suffix
-   * (對齊 DatePicker calendar / Material endAdornment)。預設 Clock,傳 null 可關閉。
+   * (對齊 DatePicker calendar)。預設 Clock,傳 null 可關閉。
    */
   endIcon?: LucideIcon | null
   /**
@@ -404,7 +402,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             (@radix-ui/react-popover index.js:145),不 inject 任何 onKeyDown。原生 <button>
             靠瀏覽器在 Enter/Space 自動派發 click 才能開;但本 trigger 是 <div role=combobox>,
             div 不會自動派發 click → 鍵盤使用者打不開 panel。故顯式加 onKeyDown
-            (對齊 select.tsx#CustomSelect 的 onKeyDown 既有 canonical + WAI-ARIA APG combobox required keys)。 */}
+            (對齊 select.tsx#CustomSelect 的 onKeyDown 既有 canonical)。 */}
         {/* 按在一鍵清空 × 上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關。
             開著時點欄位其他地方 = 切換(不能打字;規則 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」,判準 lib/pointer-press.ts
             fieldClickToggles 對不能打字一律回切換 = Radix 原樣,這裡不另呼叫) */}
@@ -451,7 +449,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               // 會 bubble 到本 handler 被 preventDefault 吞掉(按鈕 activation 被取消、panel 反而開)。
               // trigger 鍵盤邏輯只在事件源自 trigger div 本身時執行。
               if (e.target !== e.currentTarget) return
-              // Enter / Space / ArrowDown / Alt+ArrowDown → 開 panel(APG combobox required + Select canonical)
+              // Enter / Space / ArrowDown / Alt+ArrowDown → 開 panel(Select canonical)
               if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
                 e.preventDefault()
                 setOpen(true)

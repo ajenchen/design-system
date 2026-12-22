@@ -185,7 +185,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/references/capture.md",
-      "sha256": "19163564326f8b70c85c1c91c47ebb5f63f880772b137e97f11622521f60a332",
+      "sha256": "9418b779a5bb409f49cbc10e405739203af9d3583e99ec2625ea77a3f6deb228",
       "mode": "644"
     },
     {
@@ -250,7 +250,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "5f556f8ed69920d04df3285ddda003881c5c9536f21e06a094edc96faa06fce0",
+      "sha256": "6512684d922080ec571a7d47fbb84149c9c8cb7b24853e4f2f1fd1388d931d0e",
       "mode": "644"
     },
     {
@@ -360,7 +360,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "a0203ba53ec062d4e2b98da35556036b1ac1adb60a0227108dd3d809199cff50",
+      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
       "mode": "644"
     },
     {
@@ -435,7 +435,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs",
-      "sha256": "cdddd07fe84db7007c166a43ca6c4870389799e32af2fba4b3ca56661f1e1c61",
+      "sha256": "99f435a121998a2e2ac7b6e1027a91bbd8bff51a7e611ea4a41c6cf9154a2d31",
       "mode": "644"
     },
     {
@@ -470,7 +470,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "20d37489148ce949fc7c68a05258c9cc0587701cf0edad2a0b5a73ee9653908b",
+      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
       "mode": "644"
     },
     {
@@ -790,7 +790,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/references/capture.md",
-      "sha256": "19163564326f8b70c85c1c91c47ebb5f63f880772b137e97f11622521f60a332",
+      "sha256": "9418b779a5bb409f49cbc10e405739203af9d3583e99ec2625ea77a3f6deb228",
       "mode": "644"
     },
     {
@@ -855,7 +855,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "5f556f8ed69920d04df3285ddda003881c5c9536f21e06a094edc96faa06fce0",
+      "sha256": "6512684d922080ec571a7d47fbb84149c9c8cb7b24853e4f2f1fd1388d931d0e",
       "mode": "644"
     },
     {
@@ -965,7 +965,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "a0203ba53ec062d4e2b98da35556036b1ac1adb60a0227108dd3d809199cff50",
+      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
       "mode": "644"
     },
     {
@@ -1040,7 +1040,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs",
-      "sha256": "cdddd07fe84db7007c166a43ca6c4870389799e32af2fba4b3ca56661f1e1c61",
+      "sha256": "99f435a121998a2e2ac7b6e1027a91bbd8bff51a7e611ea4a41c6cf9154a2d31",
       "mode": "644"
     },
     {
@@ -1075,7 +1075,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "20d37489148ce949fc7c68a05258c9cc0587701cf0edad2a0b5a73ee9653908b",
+      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "fe418bf3a9b96c32fc7751f4dd46055abeef235841b25bbfb4503282f7596111",
+      "sha256": "3f5314b319d6ac3b502db681910e73ceb214e4205e5d610a8924b9cbe0891c7a",
       "mode": "644"
     },
     {

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // same-row-mixed-allow: header chrome corner buttons(close)跟 row inline actions(trash)不在同 row
 import * as React from 'react'
 import { Plus, X as XIcon, RotateCcw } from 'lucide-react'
@@ -52,10 +51,9 @@ export { DATA_TABLE_FILTER_PANEL_DEFAULT_LABELS }
 export type { DataTableFilterPanelLabels }
 
 /**
- * DataTableFilterPanel — ClickUp-style 進階篩選 panel
+ * DataTableFilterPanel — 進階篩選 panel
  *
- * 對齊 ClickUp / Airtable / Notion / Coda / Linear advanced-filter 派 —
- * parenthesized boolean expression builder。
+ * 加括號的布林條件式(parenthesized boolean expression builder)。
  *
  * 兩種 mode 由 consumer 拍板:
  * - `flat`:root 下只能裝 condition,無 group
@@ -167,7 +165,7 @@ const FILTER_PANEL_FLOOR_NESTED: PanelWidthFloor = { rem: 35, px: FILTER_NESTED_
 export interface DataTableFilterPanelProps<TData extends RowData> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, DataTablePanelWidthProps {
   // 2026-07-18 決策17:移除獨立 `mode` prop(單一真相源 = `value.mode` discriminant)——
   //   舊設計 mode + value.mode 兩來源型別允許矛盾(mode='nested' 配 flat value → CTA 錯文案 + 死操作);
-  //   無外部消費者傳 mode(grep 0),全由 value.mode 推導。對齊 MUI X GridFilterModel / AG Grid 單一 model。
+  //   無外部消費者傳 mode(grep 0),全由 value.mode 推導。
   /** 可被 filter 的 columns */
   columns: ColumnDef<DataTableFeatures, TData, any>[]
   /** 當前 FilterTree(controlled) */
@@ -319,7 +317,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   const addFlatCondition = () => {
     if (!flatTree || !canAddCondition) return
     // K13 fix(2026-05-04):加篩選 → empty row(field 未選 → op+value disabled)
-    //   World-class:Notion / Coda / ClickUp 不 auto-select;對齊 initial mount canonical
+    //   不 auto-select;跟 initial mount 同一條
     onChange({ ...flatTree, children: [...flatTree.children, newEmptyCondition()] })
   }
   const setFlatConjunction = (conj: Conjunction) => {
@@ -421,8 +419,8 @@ function DataTableFilterPanelInner<TData extends RowData>({
         <PopoverTitle>{labels.title}</PopoverTitle>
       </SurfaceHeader>
 
-      {/* Body — flat / nested 條件;空條件 → 直接顯 + 加篩選 CTA(對齊 Notion / Airtable / Linear inline 派,
-          無條件時不需要 Empty 元件大區塊,單顆 CTA 引導即可。SurfaceFooter 整層拔除,
+      {/* Body — flat / nested 條件;空條件 → 直接顯 + 加篩選 CTA
+          (無條件時不需要 Empty 元件大區塊,單顆 CTA 引導即可。SurfaceFooter 整層拔除,
           + Add filter / + 加篩選器 inline 緊貼最後一條 row,讓 user 感受到「條件」與「加入」屬同一語境)。上下內距 = SurfaceBody 預設的 tight,平鋪 / 巢狀 / 群組清光都一樣:條件列與群組是一串(縫 = 下面的塊距 tight)→ 頂 = 預設 tight、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條;群組框有底色也照一串);只剩「加入篩選器」那一排 = 一筆 → tight;底與頂同值。只由 body 這一層給,群組框不加外距。data-table.spec.md L4「巢狀群組的間距」;【更正 2026-11-14】A70 曾在群組在前時改成 loose(py),user 同日下午問篩選條件第一個距頂是不是應該對齊條件之間的距離(問句;layoutSpace.spec.md 規則 2「一串同樣的條目」有原話),AI 評估同意,改回*/}
       {/* 用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個控件(第一列的欄位下拉;
           沒有條件 = 「加入篩選器」),popover.spec.md「A11y 預設」開啟焦點 —— 修前用裸 SurfaceBody,有「恢復預設」時落在標題列那顆 */}

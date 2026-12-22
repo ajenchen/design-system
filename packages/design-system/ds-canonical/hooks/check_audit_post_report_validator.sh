@@ -11,15 +11,15 @@
 #   (a) NO-SAMPLE invariant — report 不含「sample top N / subset / pick top X」keyword
 #   (b) matrix-derived full dispatch — report 應列齊當前 dim coverage 紀錄(或明示 N/A 跳過理由)
 #   (c) audit-prompts.md coverage — 若 missing dim prompt → flag prune-chain-trigger
-#   (d) `@benchmark-unverified-blanket` count drift — vs last audit baseline
-#   (e) deep final report 必須記錄 same-run knowledge-prune + governance-coverage receipt;
+#   (d) deep final report 必須記錄 same-run knowledge-prune + governance-coverage receipt;
 #       progress artifact 缺 receipt 才 emit recovery context 進下一 turn
 #
 # 對應 SKILL.md `/design-system-audit` Phase 4.5 機械化 trigger(2026-05-17 加)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「回執缺席時 final report 必須 fail closed，不得把 recovery trigger 當作已完成」 sha:477498a919b6
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「回執缺席時 final report 必須 fail closed，不得把 recovery trigger 當作已完成」 sha:0242ba68dce7
+# @implements-reviewed 2026-12-22: design-system-audit/SKILL.md「Phase 4.5」的觸發條件少了「`@benchmark-unverified-blanket` count > 0」一條、總數 9 改 8(BL-025:整檔撤回已退場,這個數恆為 0),改後是「Trigger 條件(2026-05-17 加 4 條,共 8 條):registry-declared instruction budget 超標 / MEMORY 索引超過 `governance/memory/contract.json` 的 `maxIndexEntries` / 動 Meta-Pattern / hook-fires 6 月 0 fire / corrections > 10 / **audit-prompts.md coverage < 100%** / **new audit dim added 本次** / **hooks count >= canonical soft threshold**」;本檔同一次拿掉只數這個標記的 Validator D,收據缺席照擋沒變
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: audit validator hook directory is unavailable\n' >&2
@@ -183,14 +183,6 @@ if [ -f "$AUDIT_PROMPTS" ]; then
     WARNINGS="${WARNINGS}\n  🔴 [C] audit-prompts.md 缺 judgment dim prompt:dim ${MISSING_PROMPTS} 是 PURE-JUDGMENT 卻無 \`## N.\` rubric → sub-agent 派不出正確 prompt → 必被跳過。補這些 dim 的 prompt 進 audit-prompts.md。"
     TRIGGER_PRUNE=1; CRITICAL_FAIL=1
   fi
-fi
-
-# ─ Validator D: @benchmark-unverified-blanket count drift ─────────────────
-BENCH_DEBT=$(grep -rc '@benchmark-unverified-blanket' "$PROJECT_DIR/packages/design-system/src/" 2>/dev/null | awk -F: '{s+=$2} END{print s+0}')
-BENCH_DEBT=${BENCH_DEBT:-0}
-if [ "$BENCH_DEBT" -gt 0 ]; then
-  WARNINGS="${WARNINGS}\n  ⚠️ [D] Benchmark cite debt:${BENCH_DEBT} 處「@benchmark-unverified-blanket」marker — 對應 prune D9(M22 cite debt)"
-  TRIGGER_PRUNE=1
 fi
 
 # ─ Validator F: A.1b story-vs-code adversarial pass recorded(2026-05-30 403-finding 偷懶 anchor)─

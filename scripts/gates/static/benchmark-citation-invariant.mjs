@@ -181,7 +181,8 @@ export const JUDGEMENT_TABLE = [
   { cell: '程式碼框外', path: SPEC, text: '# A\n\n[checkbox] [avatar] [name] 對齊 Notion sharing modal', expect: 'block', kind: 'no-source' },
   { cell: '撤回標記(其他規格)', path: PATTERN_SPEC, text: '# A\n\n對齊 Atlassian Design <!-- @benchmark-unverified 待補 -->', expect: 'pass' },
   { cell: '撤回標記(元件規格禁)', path: SPEC, text: '# A\n\n對齊 Atlassian Design <!-- @benchmark-unverified 待補 -->', expect: 'block', kind: 'forbidden-marker' },
-  { cell: '檔級豁免(tsx)', path: TSX, text: '// @benchmark-unverified-blanket: legacy 待補\n// 對齊 Slack 的訊息列\nexport const A = 1', expect: 'pass' },
+  { cell: '檔級豁免(tsx)', path: TSX, text: '// @benchmark-citation-allow: legacy 待補\n// 對齊 Slack 的訊息列\nexport const A = 1', expect: 'pass' },
+  { cell: '整檔撤回已退場(tsx)', path: TSX, text: '// @benchmark-unverified-blanket: legacy 待補\n\n// 對齊 Slack 的訊息列\nexport const A = 1', expect: 'block', kind: 'no-source' },
   { cell: '檔級豁免(元件規格禁)', path: SPEC, text: '<!-- @benchmark-citation-allow: legacy -->\n# A\n\n對齊 Polaris 派系。', expect: 'block', kind: 'forbidden-marker' },
   { cell: '截圖證據', path: SPEC, text: '# A\n\nLinear 的 sidebar 也這樣收合(snapshots/benchmark/linear-sidebar.png)。', expect: 'pass' },
   { cell: '截圖證據缺', path: SPEC, text: '# A\n\nLinear 的 sidebar 也這樣收合。', expect: 'block', kind: 'no-source' },
@@ -251,7 +252,7 @@ function selftest() {
       'packages/design-system/src/patterns/bar/bar.spec.md': '# Bar\n\nPolaris(https://polaris.shopify.com/x)與 Carbon 都這樣。\n',
       'packages/design-system/src/tokens/clean.spec.md': '# Clean\n',
       'packages/design-system/src/components/Foo/foo.stories.tsx': '// 對齊 Slack 的訊息列\nexport const A = 1\n',
-      'packages/design-system/src/components/Foo/foo.tsx': '// @benchmark-unverified-blanket: legacy\n// 對齊 Slack 的訊息列\nexport const B = 1\n',
+      'packages/design-system/src/components/Foo/foo.tsx': '// @benchmark-citation-allow: legacy\n// 對齊 Slack 的訊息列\nexport const B = 1\n',
       'packages/design-system/src/components/Foo/README.md': '對齊 Polaris Banner 的關閉鈕。\n',
       'packages/design-system/src/components/Foo/node_modules/x/x.spec.md': '對齊 Polaris Banner 的關閉鈕。\n',
     })

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — Cell Registry 含 10 cell-type components(string/number/date/time/select/multiSelect/person/multiPerson/boolean/url)+ shared helpers,split-into-files 會破壞 type-keyed registry SSOT canonical
 // DataTable Cell Registry — type-keyed SSOT for cell rendering(Phase C 2026-05-05)
 //
@@ -98,7 +97,7 @@ export interface CellComponentProps {
    *  `columnAccessibleName`(`meta.headerName` → 欄標題字串 → 欄 id;BL-150)解析後注入 —— 兩條畫格子的路(MemoCellSlot 與
    *  試算表浮層編輯器 activeEditorRender)都傳;**全部 10 個 cell 元件的編輯器都接上**(2026-10-13 待辦總帳 Q3d J:
    *  此前只有 String / Number 收這個參數、而且兩條路都沒傳 —— 宣告了卻沒有任何地方接上)。
-   *  對齊 AG Grid / MUI X「editor aria-label = column headerName」。 */
+   *  編輯器的 aria-label = 欄名。 */
   ariaLabel?: string
   /** 這一格所在列的原始資料(TanStack `row.original`)。select 欄編輯器用它呼叫 `meta.getRowOptions(row)` 取這一列的選項
    *  (data-table.spec.md「七、Column Type」的「依列可選項」段);兩條畫格子的路(MemoCellSlot 與試算表浮層編輯器 activeEditorRender)都傳。 */
@@ -110,7 +109,7 @@ export interface CellComponentProps {
   onCommit?: (next: unknown) => void
   /** Live commit — 提交新值但 **不 exit edit**(popover 持續開)。
    *  適用 multi-select 類:multiSelect / multiPerson — user 連續勾選,直到點外面才關。
-   *  對齊 Notion / Linear / Airtable canonical:multi-pick popover 不在每次 toggle 後關閉。 */
+   *  multi-pick popover 不在每次 toggle 後關閉。 */
   onCommitLive?: (next: unknown) => void
   /** Esc 取消編輯,不 commit。 */
   onCancel?: () => void
@@ -150,8 +149,8 @@ function makeKeyHandler(
 
 const sizeForInput = (size: CellSize): CellSize => size
 
-// 2026-07-16 round16:cell「disabled」態廢除(世界級 grid 無 disabled cell — MUI X / AG Grid /
-//   Handsontable 皆只有 editable/readonly;meta.disabled 全庫 0 消費)。cell view 態一律 mode="view",
+// 2026-07-16 round16:cell「disabled」態廢除(儲存格只有 editable / readonly;
+//   meta.disabled 全庫 0 消費)。cell view 態一律 mode="view",
 //   鎖定用 `editable:(row)=>false` 閘(= isCellEditable 模型)。原 displayOrDisabled helper 已移除。
 
 // ── Cell Components ──────────────────────────────────────────────────────────
@@ -170,9 +169,9 @@ function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
   const clampClass = wrap ? lineClampClass(maxLines) : undefined
   // string type canonical(2026-05-05 v2 user 校正:input space ≥ display space):
   //   - 換行欄(wrap): Textarea(view + edit)— view wrap text 撐高 row,edit textarea
-  //     多行輸入、`!h-full` 填 cell。對齊 Notion long-text cell canonical。
+  //     多行輸入、`!h-full` 填 cell。
   //   - 不換行欄: Input(view + edit)— 單行 truncate view,單行 input edit;Field naked intrinsic
-  //     高 = cell 高 = h-field-md,文字位置 view↔edit 完全一致。對齊 AG Grid / Material X-Grid。
+  //     高 = cell 高 = h-field-md,文字位置 view↔edit 完全一致。
   //   - 互動(Textarea):Esc cancel / Cmd|Ctrl+Enter commit / blur commit;Enter 保留換行
   //   - 互動(Input):Esc cancel / Enter commit / blur commit
   const v = value != null ? String(value) : ''
@@ -253,7 +252,7 @@ function NumberCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
   }
   // Edit mode value pre-fill canonical(2026-05-05):NumberInput edit 強制 controlled
   // (`value={value ?? ''}`)— 若 NumberCell 以 `defaultValue` 傳入,NumberInput value=undefined → ''
-  // empty。對齊 cell-as-input「edit mode 自動帶入 view 值」(對齊 Notion / Airtable 共識),
+  // empty。對齊 cell-as-input「edit mode 自動帶入 view 值」,
   // 改用 local state controlled。User typing → setLocalValue;blur/Enter → onCommit(localValue)。
   // (initial + useState 已 hoist 到 view-return 前 — 見上方 React #310 fix。)
   return (
@@ -280,14 +279,14 @@ function NumberCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
 
 // Cell-as-input dismiss canonical(2026-05-05):defaultOpen=true 開始 → user click 外 popover 關
 // → 元件 fire onOpenChange(false) → cell call onCancel exit edit。否則 cell 卡 edit mode 不可 re-trigger
-// (對齊 Airtable / Notion canonical:click 外即關)。
+// (click 外即關)。
 const dismissOnClose = (onCancel?: () => void) => (open: boolean) => { if (!open) onCancel?.() }
 
 // Mode-keyed remount canonical(2026-05-05):view↔edit 切換時,因 React reconciliation 同 type 同
 // position 會重用 instance,導致 `useState(defaultOpen)` 只在首次 mount 跑(那時 mode='view'
 // defaultOpen 沒給→預設 false)。後續 mode='edit' 即使傳 defaultOpen=true 也無效。
 // Fix:`key={mode}` 強制 React unmount + remount,每次切 mode 都重跑 useState init。
-// 對齊 Notion / Airtable cell-as-input「view 跟 edit 是不同 mount cycle」語義。
+// view 跟 edit 是不同的 mount cycle。
 
 function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row }: CellComponentProps) {
   if (mode === 'view') {
@@ -300,8 +299,8 @@ function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row 
         size={size}
         formatOptions={meta?.formatOptions}
         locale={meta?.locale}
-        // 2026-07-08 user 拍板 A 案(推翻 2026-05-10/06-26 兩次拍板,per 6 家 benchmark 6/6 共識
-        // Ant/MUI X/AG Grid/Atlaskit/Notion/Airtable:view 態零恆顯型別 icon;editable
+        // 2026-07-08 user 拍板 A 案(推翻 2026-05-10/06-26 兩次拍板):
+        // view 態零恆顯型別 icon;editable
         // affordance 統一 = hover outline(field.spec.md L4)。showDisplayEndIcon 不再傳
         //(prop 保留為 spreadsheet-flavored 消費端 opt-in 逃生門,見 field.spec.md L6)。
       />
@@ -362,7 +361,7 @@ function TimeCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel }: Ce
 function SelectCell({ value, meta, mode, size, row, onCommit, onCancel, ariaLabel }: CellComponentProps) {
   // View canonical(2026-05-05):cell IS variant,default plain text(no Tag pill 疊在 cell border 內)。
   // Consumer 可在 column meta.display='tag' opt-in 內容導向的 Tag 視覺(category 含色彩標籤等)。
-  // 對齊 JTable / AG Grid「renderer/editor 視覺一致」canonical。
+  // renderer 與 editor 視覺一致。
   const displayMode = (meta?.display as 'plain' | 'tag' | undefined) ?? 'plain'
   // 依列可選項(2026-11-26,user 第五輪 C4「B:只列可選的」;data-table.spec.md「七、Column Type」):只有編輯器的選單換成這一列的清單,
   // 檢視態仍用整欄 meta.options 查顯示文字。目前的值不在這一列清單時由 rowSelectOptions 從整欄補回(顯示為已選、不被清掉)。
@@ -426,7 +425,7 @@ function MultiSelectCell({ value, meta, mode, size, onCommitLive, onCancel, aria
     )
   }
   // Multi 用 onCommitLive(commit 但不 exit edit)— 每勾一項即時生效,popover 持續開
-  // 直到點外面;onOpenChange(false) → onCancel exit edit。對齊 Notion / Linear / Airtable canonical。
+  // 直到點外面;onOpenChange(false) → onCancel exit edit。
   return (
     <Combobox
       key="edit"
@@ -651,9 +650,7 @@ export const cellRegistry: Record<ColumnType, ComponentType<CellComponentProps>>
  *  × 每 visible cell 都 return 新 FC reference → React 認 component type 變,**整 subtree mount/
  *  unmount cascade**(Field + ItemPrefix/Suffix + Avatar / Tag / PersonDisplay)。
  *  Fix:每 ColumnType **module-level 預建** wrapped FC + `React.memo`,resolve 走 cached map,
- *  identity stable across scroll → memo 真生效 + subtree 不 mount/unmount。
- *  Cite world-class:AG Grid「cell renderer per-type stable reference」/ MUI X DataGrid「memoized
- *  subcomponents」/ Glide Data Grid「DOM virtualization 加解掛 = bottleneck」。 */
+ *  identity stable across scroll → memo 真生效 + subtree 不 mount/unmount。 */
 const cellWithSurfaceCache = new Map<ColumnType | '_default_', ComponentType<CellComponentProps>>()
 
 function buildCellWithSurface(Inner: ComponentType<CellComponentProps>, key: string): ComponentType<CellComponentProps> {

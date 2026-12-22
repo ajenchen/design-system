@@ -13,8 +13,8 @@
 //   4. 逐家比對:段裡**每個**被提到的名稱都要有自己的一手來源 —— 段內某個被認可的來源(網址 / 不寫 https:// 的
 //      網域路徑 / `#L` 行號)符合該名稱的 sources 才算。一家有、另一家沒有 = partial(2026-11-05 有 72 段兩版 hook 都放行)。
 //   5. 元件規格(packages/design-system/src/components/**/*.spec.md)是零證據債範圍:`@benchmark-unverified`、
-//      `@benchmark-unverified-blanket:`、`@benchmark-citation-allow:` 一律不准,也不當撤回;其他範圍檔頭 5 行的
-//      檔級豁免照舊(數量與期限由 scripts/tools/exemption-expiry-invariant.mjs 管)。
+//      `@benchmark-citation-allow:` 一律不准,也不當撤回;其他範圍檔頭 5 行的檔級豁免只剩
+//      `@benchmark-citation-allow:`,整檔撤回 `@benchmark-unverified-blanket:` 任何範圍都不放行(數量與期限由 scripts/tools/exemption-expiry-invariant.mjs 管)。
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,7 +30,7 @@ const FENCE = new RegExp(`^${BLANK}*(?:\`\`\`|~~~)`)
 const NOTE_ATTR = new RegExp(`\\bnote=(?:\\{${BLANK}*)?(["'\`])(.*?)\\1`, 'g')
 const SNAPSHOT_REF = /snapshots\//
 const UNVERIFIED_MARKER = /@benchmark-unverified/
-const FILE_ESCAPE = /@benchmark-citation-allow:|@benchmark-unverified-blanket:/
+const FILE_ESCAPE = /@benchmark-citation-allow:/
 const COMPONENT_SPEC_FORBIDDEN = /@benchmark-unverified(?:(?![-A-Za-z0-9])|-blanket:)|@benchmark-citation-allow:/
 // 網址 / 路徑在空白、括號、引號、表格線或第一個非 ASCII 字(中文標點)處結束
 const URL_TOKEN = /https?:\/\/[^\s)>\]`"'<|\u0080-\uffff]+/g

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
 import { Check, Minus } from "lucide-react"
@@ -25,7 +24,7 @@ const checkboxVariants = cva(
   [
     'grid place-content-center shrink-0 rounded-md',
     'border border-border bg-surface',
-    // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換(Ant / Material 的核取框與切換鈕同樣會動),
+    // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換,
     //   不是 hover;而且它是控件大小的點目標,不是指標掃過去的列面。hover 一律瞬間的規則見 tokens/motion/motion.spec.md。
     'transition-colors duration-150',
     'hover:border-border-hover',
@@ -108,14 +107,14 @@ const checkIconSize: Record<string, number> = { sm: 12, md: 12, lg: 16 }
 //   - lg 16px × 2.5 → 1.67px 線寬
 // 兩者仍接近但 md 的線寬 **絕對值** 跟 16px 預設(1.33)有更明顯差異,視覺上「小 check 更粗」。
 //
-// 世界級對照:iOS HIG / Material 3 / Polaris 的 checkmark 在 <16px 下皆加粗 compensate。
+// checkmark 在 <16px 下加粗補償。
 // 為什麼不用 Lucide absoluteStrokeWidth:那保持「絕對 px 粗細」,我們反而要「小尺寸比例更粗」。
 //
 // Check 與 Minus(indeterminate)共用此規則;Switch 的 SPECS.checkStroke 採同樣值。
 // 2026-05-18 簡化 per user 視覺證:sm/md 3.5 與 lg 2.5 看不出差別(image #64 + 2nd round
 // 圖一 video proof)+「做完」approval:
 // - 原 {3.5, 3.5, 2.5} → effective render thickness 1.75 / 1.75 / 1.67 = 跨 size 差 0.08px(視覺看不出)
-// - 改 {3, 3, 2.5} 保留 sm/md 小尺寸 legibility insurance(per iOS HIG / Material 3 cite)
+// - 改 {3, 3, 2.5} 保留 sm/md 小尺寸 legibility insurance
 //   + lg 仍稍粗於 Lucide default 2(保留 compensation 主旨,但不過度差異化)
 // ⚠️ 2026-06-12:發現 base.css `.lucide{stroke-width:1.75}` 全域規則自 2026-04-08 起
 // 無條件蓋掉本 prop(CSS class > SVG attribute)→ 本表從未真渲染過,上述 05-18 視覺
@@ -167,7 +166,7 @@ export interface CheckboxProps
    * Field mode(2026-05-05 Phase B3 align):
    *   edit     — 一般可互動 checkbox(預設)
    *   view     — **純展示**:渲染 Check / X icon(true=勾 / false=叉,無互動 primitive、無 input chrome);
-   *              對齊 Carbon read-only / DataTable boolean cell 場景。取代既有 BooleanDisplay。
+   *              DataTable boolean cell 同一場景。取代既有 BooleanDisplay。
    *   readonly — 同 readOnly prop:checkbox 視覺保留 + 鎖互動 + a11y readonly signal
    *   disabled — 同 disabled prop:降色 + 鎖互動
    */
@@ -319,8 +318,7 @@ const Checkbox = React.forwardRef<
     if (resolvedMode === 'view') {
       const isChecked = resolvedChecked === true
       // a11y(2026-07-17 d10i2):BooleanValueIcon 帶 aria-hidden → 裸 span 在 a11y tree 無名,
-      // 布林值對螢幕閱讀器完全消失。給 view 容器 role="img" + aria-label 承載值語意(對齊 MUI X
-      // DataGrid boolean cell 的 icon role/label 世界級做法);consumer 若自帶 aria-label 則優先。
+      // 布林值對螢幕閱讀器完全消失。給 view 容器 role="img" + aria-label 承載值語意;consumer 若自帶 aria-label 則優先。
       const viewAriaLabel = (restDomProps as { 'aria-label'?: string })['aria-label'] ?? booleanValueLabel(isChecked)
       return (
         <span
@@ -342,8 +340,7 @@ const Checkbox = React.forwardRef<
     // Field 內 readonly boolean = readonly 灰框 chrome + view 同款值語言(勾/叉 icon)。
     // 灰框消費 fieldWrapperStyles 同一 cva = 與 Input readonly 字面同源(SSOT,改一處全動)。
     // 理由:同一張 readonly 表單裡文字控件有 bg-readonly 灰框鎖定訊號,boolean 保留全彩
-    // 控件會誤導「仍可操作」(世界級 0/4 用原樣鎖互動:Salesforce=✓ 靜態 glyph /
-    // SAP=靜態文字 / Atlassian=readView / Ant Pro=文字)。
+    // 控件會誤導「仍可操作」。
     // Scope:僅 Field 內且無 inline label(FieldLabel 接管 label 的表單欄位場景);
     // standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動不變。
     if (effectiveReadOnly && insideField && !hasSlotContent(effectiveLabel)) {

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 /**
  * TimeColumns — H/M/S scroll selector primitive(M17 Rule-of-3 SSOT)。
  *
@@ -120,7 +119,7 @@ interface TimeColumnProps {
 function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivider, formatValue = pad2 }: TimeColumnProps) {
   const listRef = React.useRef<HTMLDivElement>(null)
 
-  // 開啟時跳到 selected 位置(置中);後續變更走 smooth(對齊 iOS / Material / Ant timepicker idiom)。
+  // 開啟時跳到 selected 位置(置中);後續變更走 smooth。
   // 用 scrollIntoView({ block: 'center' }) 自動找最近的 scrollable ancestor —
   // 比 manual scrollTop + parentElement 強健(Radix ScrollArea 結構為 Viewport > inner-div > content,
   // listRef.parentElement 不是真正 scrollable 元素)。
@@ -143,7 +142,7 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   const baseId = React.useId()
 
   // WAI-ARIA listbox keyboard pattern:ArrowUp/Down 切 option / Home / End 跳邊界。
-  // 對標 Ant TimePicker / Material TimePicker。Tab 跳離 listbox(走預設行為,不 stopPropagation)。
+  // Tab 跳離 listbox(走預設行為,不 stopPropagation)。
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const idx = values.indexOf(selected)
     if (e.key === 'ArrowDown') {
@@ -312,7 +311,7 @@ export function TimeColumns({
     onChange({ ...safeValue, hours })
   }
 
-  // 欄位順序:時 → 分 →(秒)→(上下午);上下午排最後【AI 推導 2026-11-26:同 rc-picker TimePanelBody 的渲染順序,開面板焦點仍落在時欄】。
+  // 欄位順序:時 → 分 →(秒)→(上下午);上下午排最後【AI 推導 2026-11-26:開面板焦點仍落在時欄】。
   // 分隔線畫在「除了最後一欄」的每一欄右側
   const lastColumn = clock ? 'period' : showSeconds ? 'seconds' : 'minutes'
 

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#PrimarySidebar (AppShell 完整佈局:AcmeSidebar + PageHeader + Main;「填滿主畫面」「窄視窗」的行事曆頁)
 // @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#AgentOverlay (模擬瀏覽器裡的窄視窗:FourRegionShell frameWidth 的接法)
 import * as React from 'react'
@@ -85,7 +84,7 @@ const nextMonth = nextMonthStart.getFullYear() + '-' + String(nextMonthStart.get
 const LOCALE = 'zh-TW'
 
 /**
- * 團隊行事曆 — Notion / Google Calendar 替代品情境
+ * 團隊行事曆
  * 本月會議 / deadline / 休假,多事件類型用 color 區隔。
  */
 export const TeamCalendar: Story = {
@@ -716,7 +715,7 @@ export const TasksAndMeetingsMixedDetail: Story = {
 // 工具列:不傳 `toolbar` = 預設排法(上面每一則);傳了就用 DS 的標準零件自己組,再加產品自己的按鈕。
 // 來源:事件以 eventSourceId 指向 eventSources 的一筆(顏色、整本唯讀跟著來源);顯示 / 隱藏由產品存、清單與月曆讀同一份。
 
-// 專案任務(Jira / Linear 類):負責人記在 metadata,工具列右邊的「篩選」只看指派給我的
+// 專案任務:負責人記在 metadata,工具列右邊的「篩選」只看指派給我的
 const projectTaskEvents: CalendarEvent[] = [
   { id: 'pt1', title: '結帳頁改版設計稿', start: `${thisMonth}-06`, end: `${thisMonth}-07`, color: 'blue', allDay: true, metadata: { assignee: '我' } },
   { id: 'pt2', title: 'API 速率限制', start: `${thisMonth}-09`, end: `${thisMonth}-10`, color: 'green', allDay: true, metadata: { assignee: '王小明' } },
@@ -831,7 +830,7 @@ export const ProductComposedToolbarPriorityProbe: Story = {
   ),
 }
 
-// 工作區的行事曆 app:會議、專案任務、公司活動三個來源匯在一起(Google 日曆 / Notion Calendar 類)
+// 工作區的行事曆 app:會議、專案任務、公司活動三個來源匯在一起
 const WORKSPACE_SOURCES: CalendarEventSource[] = [
   { id: 'meetings', name: '團隊會議', color: 'blue' },
   { id: 'tasks', name: 'Orion 專案任務', color: 'green' },
@@ -1139,7 +1138,7 @@ function SidebarNavigatorCalendar() {
 }
 
 /**
- * 側欄:導覽小月曆與來源 — 行事曆頁在主區自己開一條左欄(Google 日曆 / Outlook 網頁版的左側同順序)
+ * 側欄:導覽小月曆與來源 — 行事曆頁在主區自己開一條左欄
  */
 export const SidebarDateNavigatorAndSources: Story = {
   name: '側欄:導覽小月曆與來源',
@@ -1256,7 +1255,7 @@ export const ViewsComingSoon: Story = {
   ),
 }
 
-// 工單(客服 / 維運排程,Jira Service Management 類):事件方塊自己畫 —— 優先度 + 工單編號 + 標題,一列、鋪滿外層
+// 工單(客服 / 維運排程):事件方塊自己畫 —— 優先度 + 工單編號 + 標題,一列、鋪滿外層
 const TICKET_PRIORITY_COLOR = { P1: 'red', P2: 'orange', P3: 'blue' } as const
 type TicketMeta = { key: string; priority: keyof typeof TICKET_PRIORITY_COLOR }
 const ticketEvents: CalendarEvent[] = [

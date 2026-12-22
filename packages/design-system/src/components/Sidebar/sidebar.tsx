@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational composite(SidebarProvider / Sidebar / SidebarMenu / SidebarGroup / SidebarMenuButton 等 10+ primitives 共享 context + 20+ sidebar-specific features;已是 foundational SSOT spec cap 800)
 import * as React from "react"
 import { createPortal } from "react-dom"
@@ -153,7 +152,7 @@ const SidebarInternalsContext = React.createContext<SidebarInternals | null>(nul
 
 /**
  * 這一份 Sidebar 內容此刻畫在哪裡:版面上(`flow`,展開或細列)或 Menu 浮層裡(`overlay`)。Menu 浮層開著時,同一份內容同時畫在
- * 細列(被浮層蓋住)與浮層裡(Material modal wide navigation rail「Keep this rail even when expanded so that screen layout doesn't change」);
+ * 細列(被浮層蓋住;細列留在原地,展開時版面不跳)與浮層裡;
  * 收合時的 Tooltip 只給版面上的細列(浮層裡是展開的),選單的 Tab 停靠點跟著這一份的狀態重算。
  */
 const SidebarSurfaceContext = React.createContext<{ state: "expanded" | "collapsed"; surface: "flow" | "overlay" } | null>(null)
@@ -199,8 +198,8 @@ const SidebarProvider = React.forwardRef<
      * 混用,期待 label 齊左掃視」時 opt-in `true`。
      *
      * **典型 use case**(should opt-in):
-     * - Linear / Raycast 風格的 integration 清單:Home / Inbox(lucide icon)
-     *   + GitHub / Slack / Figma(brand logo,24px)混在同一個 menu
+     * - integration 清單:Home / Inbox(lucide icon)
+     *   + 各家服務的 brand logo(24px)混在同一個 menu
      * - App launcher / workspace switcher / connected apps,brand logo 為主體
      *
      * **不該 opt-in**:
@@ -374,7 +373,7 @@ const SidebarProvider = React.forwardRef<
       [setHost, menuId, display, groupOpen, setGroupOpen, setCollapsible]
     )
 
-    // 不在此處包 TooltipProvider——shadcn 原版預設 delayDuration=0,會覆蓋
+    // 不在此處包 TooltipProvider——原版預設 delayDuration=0,會覆蓋
     // 應用層的 delay 設定,造成 sidebar 內部 tooltip 行為跟其他地方不一致。
     // TooltipProvider 應由應用層(Storybook preview.tsx、app root)統一設定。
     // RowSizeProvider 讓整個 sidebar 子樹的 <ItemIcon> / <ItemAvatar> 都能 auto-size,
@@ -382,7 +381,7 @@ const SidebarProvider = React.forwardRef<
     //
     // ── 全域 prefix 對齊(預設關閉,explicit opt-in)──
     // false(預設):school A,各 menu 自然 prefix 寬度,跨 menu 不對齊
-    // true:opt-in CSS `:has()` auto-detect,混用時套用、不混用零成本(school B,Notion 慣例)
+    // true:opt-in CSS `:has()` auto-detect,混用時套用、不混用零成本(school B)
     const slotStyle = getUniformPrefixSlotStyle(size)
     const slotValue = slotStyle["--item-prefix-slot" as keyof typeof slotStyle]
     // 2026-05-22 Approach 9 — per-row prefix size mirror(JS const → CSS var):
@@ -795,7 +794,7 @@ const SidebarTrigger = React.forwardRef<
   const internals = React.useContext(SidebarInternalsContext)
   const { t } = useI18n()
   // aria-expanded 跟**畫面**:展開的 Menu 此刻看得到(並排 / 浮層)= true;暫藏、關閉 = false(app-shell.spec.md「版面規則」§10;
-  // W3C APG Disclosure「content visible → true / hidden → false」)。2026-10-14 前沒有 aria-expanded(D:30 清單 N15)。
+  // 內容看得到 → true、藏起來 → false)。2026-10-14 前沒有 aria-expanded(D:30 清單 N15)。
   const display = internals?.display ?? (open ? "side-by-side" : "closed")
 
   return (
@@ -1194,7 +1193,7 @@ const SidebarGroupLabel = React.forwardRef<
   //
   // **為什麼 chevron 是 inline action 而非整個 label 是 trigger**:
   // 1. 同 sidebar 內的 inline action 視覺必須一致(fg-muted → fg-secondary、hover bg、圓角)
-  // 2. Linear / Finder 等世界級 sidebar 是「label 裝飾、chevron 互動」。**Notion 不是**(2026-09-29 出處更正,待辦總帳 N46):
+  // 2. 本 DS 是「label 裝飾、chevron 互動」。**Notion 不是**(2026-09-29 出處更正,待辦總帳 N46):
   //    Notion 的側欄說明頁逐字 "Click on the name of a sidebar section — Teamspaces, Shared, or Private — to collapse it"
   //    (https://www.notion.com/help/navigate-with-the-sidebar)—— 點區段名稱就收合;本 DS 沒有跟,理由是第 1 與第 3 點。
   //    2026-09-29 前這裡把 Notion 列在同一邊,是憑印象寫的(M22)。
@@ -1214,7 +1213,6 @@ const SidebarGroupLabel = React.forwardRef<
             Radix 會 merge onClick + aria-expanded + data-state 到 button。
             ── Suffix 位置的 chevron 用 accordion 慣例 ──
             base = ChevronDown (`v`),open 時 rotate-180° → `^`。
-            對齊 Radix Accordion / shadcn Collapsible / Material Expansion / Linear 的 section header。
             (Prefix 位置的 chevron 如 TreeView 才用 ChevronRight + rotate-90 的 tree disclosure 慣例) */}
         <SidebarGroupLabelSuffix>
           <CollapsiblePrimitive.Trigger asChild>
@@ -1295,9 +1293,9 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
 //(圖示中線 − 標題行盒中線 ≤ 0.02px、右距相同),群組高與清單上緣也逐格相同;沒有標題時圖示中線 = 第一列中線(差 ≤ 0.01)。
 //
 // ── 來歷(2026-10-27 更正)──
-// 2026-04-14 `4e53ff99` 從 shadcn 改寫進來時把 shadcn 的 `right-3 top-3.5` 改成 `right-[loose] top-2`
-//(shadcn 的 3.5 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
-// 不是來源 —— 2026-09-24 到 10-27 這裡與 sidebar.spec.md、hit-area-canonical.md 寫成「shadcn 原樣帶進來(b7b34721)」是錯的。
+// 2026-04-14 `4e53ff99` 改寫進來時把原版的 `right-3 top-3.5` 改成 `right-[loose] top-2`
+//(原版的 3.5 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
+// 不是來源 —— 2026-09-24 到 10-27 這裡與 sidebar.spec.md、hit-area-canonical.md 寫成「原樣帶進來(b7b34721)」是錯的。
 //
 // ── 2026-09-24 改為委派 `ItemInlineActionButton`(本顆與下方 SidebarMenuAction)──
 // 先前它們自己寫死 `aspect-square w-5 ... [&>svg]:size-4`,也就是 **16 圖示裝在 20 盒裡** —— 而
@@ -1348,8 +1346,8 @@ SidebarGroupAction.displayName = "SidebarGroupAction"
 
 // SidebarMenu — items 容器
 //
-// Prefix 對齊由 `SidebarProvider` 的 `uniformPrefix`(opt-in,預設 false)全域處理(school B,
-// Notion/Linear 慣例):開啟後,sidebar 的選單列同時存在 icon 和 avatar prefix 時,自動對選單列套用
+// Prefix 對齊由 `SidebarProvider` 的 `uniformPrefix`(opt-in,預設 false)全域處理(school B):
+// 開啟後,sidebar 的選單列同時存在 icon 和 avatar prefix 時,自動對選單列套用
 // 固定槽,跨 menu 跨 group 對齊(TreeView 與主內容區不吃,BL-616)。要啟用,在 `<SidebarProvider uniformPrefix>` 全域 opt-in
 // (explicit > implicit,見 sidebar.spec.md「Sidebar 全域 prefix 對齊」段)。SidebarMenu 沒有
 // per-menu 覆寫——沒有真實 use case,YAGNI。
@@ -1681,8 +1679,6 @@ const sidebarMenuButtonVariants = cva(
          * - 文字從 `text-fg-secondary` 退到 `text-fg-muted`(視覺重量下沉,hover 才升到 foreground)
          * - **不該參與 single-selection**:不傳 `id`,TS 階段提醒;執行階段傳了也不會 active
          * - `font-medium` 降為 `font-normal`(更輕,signal「這不是 primary 導覽」)
-         * - 世界級對照:Linear "Show N more"、Notion "Show N more"、Slack "Show more"、
-         *   Gmail Labels "More"
          */
         meta: [
           "font-normal text-fg-muted",
@@ -1865,10 +1861,9 @@ const SidebarMenuButton = React.forwardRef<
         data-active={isActive}
         // 2026-09-24:先前這裡**只有** data-active 這個純樣式 attribute,螢幕閱讀器讀不到
         // 「你現在人在這一頁」—— 當前項在視覺上有底色,對 SR 卻跟其他項完全一樣。
-        // aria-current="page" 是這個狀態的世界級標準寫法,三份一手來源一致:
-        //   W3C APG Disclosure Navigation 範例(連結上帶 aria-current="page")、
-        //   GitHub repo 導覽(Code / Issues / PRs 那排)、
-        //   Primer TreeView(aria-current={isCurrentItem ? 'true' : undefined})。
+        // aria-current="page" 是這個狀態的標準寫法:
+        //   W3C APG Disclosure Navigation 範例的連結就帶它
+        //   (https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)。
         // 它與 aria-selected 是兩件事,WAI-ARIA 1.2 aria-current 的 Note 明文說兩者可以並存:
         //   current = 你現在人在這一頁(已發生的事實);selected = 這個控件裡被挑中的那一項。
         // 側欄導覽要表達的是「你現在在這一頁」,不是「控件裡被挑中的那一項」,所以用 current 不用 selected。

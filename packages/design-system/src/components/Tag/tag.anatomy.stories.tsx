@@ -1,8 +1,7 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Tag/tag.spec.md
 //   StateBehavior covered by ColorMatrix「Dismiss 按鈕色彩」段(default /
 //     hover / active × subtle / solid 兩模式)。Tag 本身是非互動展示元件
-//     ——沒有 hover / focus / active state(對齊 Material Chip / Ant Tag 慣例),
+//     ——沒有 hover / focus / active state,
 //     唯一 interactive 部位是 onRemove button,其狀態色彩集中於 ColorMatrix 比拆 5. 直觀。
 import type { Meta } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'

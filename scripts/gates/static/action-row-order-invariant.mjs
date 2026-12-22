@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#二、標準結構 「**對齊方向的決定**：操作列有標題時，標題在左、按鈕靠右（最常見）。操作列沒有標題時，按鈕靠左」 sha:31b999703c18
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左」 sha:1f2aa5d88aa6
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「同 variant 內，danger 排在非 danger 之後（遠離主要焦點）」 sha:1f2aa5d88aa6
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左」 sha:496b22e3e639
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「同 variant 內，danger 排在非 danger 之後（遠離主要焦點）」 sha:496b22e3e639
+// @implements-reviewed 2026-12-22: action-bar.spec.md「三、Variant 與排序」拿掉沒有來源的「World-class consensus(2026-05-20 WebFetch verified)」清單與「Gmail 的教訓：Delete 從預設可見改為隱藏」括號(BL-025);留下「頻率不夠高或不可逆的破壞性操作，攤開只會增加誤觸風險」與「**Variant 選擇 narrow scope**(2026-05-20)」;排序、danger 在後與 pressed 那張表一字未改,判定不用改
 // @implements-reviewed 2026-12-11: action-bar.spec.md「三、Variant 與排序」這版只把「允許 variant」列的括號從「`link` 是導覽語意」改成指向 button.spec.md Variant 表與「連結的三種樣子」(BL-432;link 仍不屬於操作列);本檔實作的全局排序與同 variant 內 danger 在後兩句沒變,判定不用改
 // @implements packages/design-system/src/components/Button/button.spec.md#垂直排列 「**最希望被點擊的按鈕放最上方**——視覺動線由上往下。」 sha:4baed58fa866
 /**

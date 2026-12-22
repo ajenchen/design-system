@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved(2026-07-14 自 data-table-filter-panel.tsx 拆檔搬移,原檔級 escape 隨段落帶入)。
 // @internal — DS-internal 單元(FilterValuePicker value-picker switcher,只被
 // data-table-filter-group.tsx FilterRow 消費);不隨 index.ts re-export 進 npm public surface。
 // ────────────────────────────── 消費的 SSOT ──────────────────────────────
@@ -6,7 +5,7 @@
 //   DatePicker + DatePickerRange(showTime)/ PeoplePicker — 按 ValueShape dispatch
 //   (ValueShape ↔ picker 對照 canonical:./data-table.spec.md「三、Operator × ValueShape SSOT」)
 // - className 直接 forward 給 inner Field control(不另開 wrapper div)—
-//   field-control-group.spec.md「Width 配置 canonical(W-A,對齊 Ant)」的 className 寫法(2026-05-04 #2 fix)
+//   field-control-group.spec.md「Width 配置 canonical(W-A)」的 className 寫法(2026-05-04 #2 fix)
 // - Operator / ValueShape SSOT:./filter-operators.ts(DATE_RELATIVE_OPTIONS / DATE_RELATIVE_GROUPS)
 // - Person pool:PeoplePicker PersonValue(對齊 cell-registry meta.people SSOT)
 // 設計規則:./filter-operators.spec.md「ValueShape canonical」+ ./data-table.spec.md「進階篩選」段
@@ -127,7 +126,7 @@ export function FilterValuePicker({
       )
 
     case 'date_relative': {
-      // 群組分類:Past / Current / Future(對齊 Linear / Notion idiom),走 Select.groups → SelectMenu
+      // 群組分類:Past / Current / Future,走 Select.groups → SelectMenu
       const opts: SelectOption[] = DATE_RELATIVE_OPTIONS.map((o) => ({
         value: o.value,
         // 依值覆寫(最優先)→ I18nProvider / 預設解析後的 relativeDateText[labelKey](data-table-filter-labels.ts)

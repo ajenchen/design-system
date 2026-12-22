@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
@@ -6,7 +5,7 @@ import { cn } from '@/lib/utils'
 /**
  * ScrollArea — 自訂樣式的捲動區(Radix ScrollArea primitive 包裝)
  *
- * 世界級對照:shadcn `ScrollArea` / Ant Design scrollable 容器的 pattern。
+ * 實作 = Radix ScrollArea primitive 的包裝。
  *
  * ── 為什麼需要 ScrollArea ──
  * Native scrollbar 跨 OS 不一致:
@@ -157,9 +156,9 @@ const ScrollBar = React.forwardRef<
   >
     {/* Thumb 用 scrollbar-thumb / -hover semantic alias(2026-05-09 抽 SSOT,跟 DataTable 原生捲軸的 scrollbar-color
          共享 token;DataTable 沒有自繪捲軸,scroll-area.spec.md「視覺 token」Thumb bg 列)。Token 值仍 = `--border` / `--border-hover`(neutral-5/-6)— 世界級 SaaS
-         (Linear / Notion / Figma / macOS)scrollbar thumb 慣例「很淡、幾乎看不見,hover 略深」。
+         scrollbar thumb 要「很淡、幾乎看不見,hover 略深」。
          前身直接 `bg-border` borrowing(2026-04 ship)→ semantic alias 收斂 SSOT(避免 thumb 視覺
-         未來演化時誤動 Field/Input/Checkbox border 視覺)。對齊 shadcn ScrollArea source `bg-border`。 */}
+         未來演化時誤動 Field/Input/Checkbox border 視覺)。 */}
     <ScrollAreaPrimitive.ScrollAreaThumb
       className={cn('relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')}
     />

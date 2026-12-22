@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
@@ -78,7 +77,7 @@ function CreateProjectSheet() {
             <Textarea placeholder="簡述此專案的目標與範圍" rows={4} {...form.getInputProps('description')} />
             <FieldDescription>選填,可在建立後補上</FieldDescription>
           </Field>
-          {/* 多選場景:初始成員權限(從設計系統中組合出 Jira / Linear 專案建立流程的典型多選欄位)
+          {/* 多選場景:初始成員權限(專案建立流程的典型多選欄位)
               label 明確是「多選權限」;若要做「開 / 關通知」這種 binary toggle,用 Switch 不用 CheckboxGroup。 */}
           <Field>
             <FieldLabel>初始成員權限</FieldLabel>
@@ -271,7 +270,7 @@ export const EmptyBodyNoFooter: Story = {
   ),
 }
 
-// ② 有底部列:連結 GitHub 儲存庫,還沒有可選的儲存庫。主體上緣是標頭、下緣是底部列 → 置中(在主體可視高正中)。
+// ② 有底部列:連結程式碼儲存庫,還沒有可選的儲存庫。主體上緣是標頭、下緣是底部列 → 置中(在主體可視高正中)。
 //    「連結」在沒有可選的儲存庫時不能按;安裝應用程式是外部步驟,不放成 Empty 的動作(dialog.spec.md「Footer 按鈕」同一條:整個表單的動作在底部列)。
 export const EmptyBodyWithFooter: Story = {
   name: '主體只有空狀態(有底部列)',

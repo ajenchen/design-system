@@ -223,7 +223,7 @@ def judge_take(dpr, iframe_off=False, email_late=False):
         'RAF_TRACK': [float((10 * i) % 1196) for i in range(n)],
         'IFRAME': [float((5 * i + (1 if iframe_off and i >= 100 else 0)) % 280) for i in range(n)],  # off: one 6 px step
         'SHADOW': [float((5 * i) % 280) for i in range(n)],
-        'WAAPI_TRACK': track(lambda i: 2.48 if i < m['wa_reverse'] else -2.48 if i < m['wa_speed'] else 4.97),
+        'WAAPI_TRACK': track(lambda i: 2.48 if i <= m['wa_reverse'] else -2.48 if i <= m['wa_speed'] else 4.97),
         'CSS_TRACK': track(lambda i: 0.0 if m['wa_reverse'] < i <= m['wa_speed'] else 2.48),
         'CSS_SPIN': [3.0] * (n - 1), 'SMIL_SPIN': [3.0] * (n - 1),
         'LIST': [5.0 if any(a <= i < a + 25 for a in (m['scroll1'], m['scroll2'])) else 0.0 for i in range(n - 1)],

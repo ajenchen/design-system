@@ -3,9 +3,7 @@
  * 理由:avatar.spec.md「Avatar HoverCard 原則」(「任何 person avatar,hover 必出現 ProfileCard(HoverCard)」)要求 consumer 直接
  * import ProfileCard + ProfileCardDefaultActions 組 HoverCard — 按 ui-development.md
  * 唯一判準(DS 想讓 consumer 直接用 = public)internal 標記是 governance bug;
- * 世界級對照:Atlassian ProfileCard 同為 public standalone。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
