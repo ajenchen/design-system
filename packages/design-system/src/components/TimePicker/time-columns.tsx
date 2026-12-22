@@ -160,9 +160,8 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   const listRef = React.useRef<HTMLDivElement>(null)
 
   // 開啟時跳到 selected 位置(置中);後續變更走 smooth。
-  // 用 scrollIntoView({ block: 'center' }) 自動找最近的 scrollable ancestor —
-  // 比 manual scrollTop + parentElement 強健(Radix ScrollArea 結構為 Viewport > inner-div > content,
-  // listRef.parentElement 不是真正 scrollable 元素)。
+  // 只捲這一欄自己的捲動區(Radix ScrollArea = Viewport > inner-div > content,所以往上找 viewport)。不用 scrollIntoView:
+  // 它連外層能捲的一起捲 —— 窄畫面時間欄排在月曆下面,點一個時整個面板就跳到底、月曆被捲走(390 × 560 量到跳 97)。
   // mount 用 'auto' 避免開啟瞬間出現飄移,後續 user 操作走 'smooth'(同 Tabs/Chip/FileViewer canonical)。
   const isFirstRunRef = React.useRef(true)
   React.useEffect(() => {
@@ -172,7 +171,11 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
     if (idx < 0) return
     const item = list.children[idx] as HTMLElement | undefined
     if (!item) return
-    item.scrollIntoView({ block: 'center', behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
+    const viewport = list.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
+    if (!viewport) return
+    // offsetTop 不受開啟動畫的縮放影響;list 是捲動內容的第一個元素,兩個 offsetTop 相減 = 在內容裡的位置
+    const top = item.offsetTop - list.offsetTop - (viewport.clientHeight - item.offsetHeight) / 2
+    viewport.scrollTo({ top, behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
     isFirstRunRef.current = false
   }, [values, selected])
 

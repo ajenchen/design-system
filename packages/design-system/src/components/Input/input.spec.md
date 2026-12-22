@@ -81,12 +81,12 @@ startIcon 不隨 value 變化——它描述的是 input 的用途，不是 valu
   endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
 />
 
-// 尋找列：清除 + 上一筆 / 下一筆（陣列，順序 = 畫面左到右；沒有相符結果時上下兩顆停用）
+// 存取權杖：顯示 / 隱藏 + 複製（陣列，順序 = 畫面左到右；還沒產生時複製那顆停用）
 <Input
+  type={shown ? 'text' : 'password'}
   endAction={[
-    ...(query ? [{ icon: X, label: '清除', onClick: () => setQuery('') }] : []),
-    { icon: ChevronUp, label: '上一筆', onClick: prev, disabled: matchCount === 0 },
-    { icon: ChevronDown, label: '下一筆', onClick: next, disabled: matchCount === 0 },
+    { icon: shown ? EyeOff : Eye, label: shown ? '隱藏權杖' : '顯示權杖', onClick: () => setShown(!shown) },
+    { icon: Copy, label: '複製權杖', onClick: copyToken, disabled: !token },
   ]}
 />
 ```
@@ -95,11 +95,39 @@ startIcon 不隨 value 變化——它描述的是 input 的用途，不是 valu
 |------|------|------|
 | 顯示/隱藏密碼 | `Eye` / `EyeOff` | toggle `type="password"` ↔ `type="text"` |
 | 清除內容 | `X` | 清空 value，有值時出現、清空後消失 |
-| 尋找列的上一筆 / 下一筆 | `ChevronUp` / `ChevronDown` | 跳到上 / 下一個相符結果；沒有相符結果時 `disabled`（沒有下一筆可跳；單顆停用的寫法見 `../../patterns/element-anatomy/inline-action.spec.md`「一顆或多顆、單顆停用」） |
+| 顯示 / 隱藏 + 複製 | `Eye` / `EyeOff`、`Copy` | 兩顆並排；沒有值可複製時複製那顆 `disabled`（單顆停用的寫法見 `../../patterns/element-anatomy/inline-action.spec.md`「一顆或多顆、單顆停用」） |
 
-清除按鈕消失後不佔位——input 自然擴展。多顆時每一顆與清除 × 同一套（尺寸、右緣距離、色、滑過、焦點框、提示），顆與顆之間 `gap-2`；**不要改用 `endSlot` + `Button`**（長相不同一套，`../../patterns/element-anatomy/inline-action.spec.md`「Same-row consistency rule」）。`endSlot` 只留給宣告式表達不出的（例：框內小鈕當選單觸發），裡面用公開的 `ItemInlineActionButton` / `ItemInlineAction`、不傳 `size`（同檔「Escape hatch」規則）。
+清除按鈕消失後不佔位——input 自然擴展。多顆時每一顆與清除 × 同一套（尺寸、右緣距離、色、滑過、焦點框、提示），顆與顆之間 `gap-2`；**不要改用 `endSlot` + `Button`**（長相不同一套，`../../patterns/element-anatomy/inline-action.spec.md`「Same-row consistency rule」）。`endSlot` 只留給宣告式表達不出的（例：框內小鈕當選單觸發、框內還要寫筆數，見下方「在內容裡尋找」），裡面用公開的 `ItemInlineActionButton` / `ItemInlineAction`、不傳 `size`（同檔「Escape hatch」規則）。
 
 endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `../../patterns/element-anatomy/inline-action.spec.md`「Inline Action vs Button iconOnly」predicate。
+
+---
+
+## 在內容裡尋找
+
+在一份內容裡找字、一筆一筆跳過去的那一欄(頁內尋找)。**這一欄的長相只住本段**,其他地方只指過來。篩選清單的搜尋框不算:結果直接列在下面,沒有「目前第幾筆」。
+
+| 狀態 | 框內右側(左到右) | 讀屏念的整句 |
+|---|---|---|
+| 有相符 | `1/3`、上一筆、下一筆 | 「第 1 筆，共 3 筆」 |
+| 沒有相符 | `0/0`、上一筆與下一筆都停用 | 「找不到符合「招聘」的內容」 |
+| 還沒輸入 | 不寫筆數、上一筆與下一筆都停用 | 不念 |
+
+- **筆數**:放在框裡、上一筆的左邊,寫「目前/總數」,框外不再寫一行。`text-fg-secondary` + `tabular-nums`(同 `../Field/field-controls.spec.md`「字數計數」),字級不另寫、跟輸入的字一樣,間距就是外框的 `gap-2`。
+- **放不下時**輸入的字先讓:筆數加 `shrink-0 whitespace-nowrap`,跟兩顆鈕一起保持完整。
+- **看的字與念的字分開**:筆數 `aria-hidden`;旁邊放一個一直掛著、只換字的 `role="status"` + `aria-live="polite"` + `sr-only` 念整句,不念兩次。找不到時句子帶搜尋詞(`../Empty/empty.spec.md`「A11y 預設」)。
+- **先不放清除 ×**。別的欄位照常用上方「清除內容」模式。
+- **用 `endSlot`**:筆數不是按鈕,`endAction` 表達不出;兩顆鈕用公開的 `ItemInlineAction`,不傳 `size`(`../../patterns/element-anatomy/inline-action.spec.md`「Escape hatch」)。整段寫法與操作看展示「尾端操作」(`input.stories.tsx`)。
+- 內容裡相符的字的底色 → `../../tokens/color/color.spec.md`「Highlight — 文字反白與搜尋配對」。
+
+**出處**:筆數放框裡、寫 `1/3`、沒有相符寫 `0/0`、先不放清除 = user 2026-12-22 看圖後同意,verbatim「0/0和箭頭inline action也是距離8px就照你建議」;實量 `1/3`、`0/0` 兩種狀態到上一筆箭頭都是 8px。做法是 Google 文件的位置(筆數在框裡;2026-12-22 在瀏覽器實測,[官方說明](https://support.google.com/docs/answer/62754?hl=en)沒寫筆數長相)加 Chrome 的寫法(`1/3`、`0/0`)。其餘【AI 推導 2026-12-22】:還沒輸入時不寫筆數,因為 Chrome、Google 文件、Firefox 三家空白時都不寫;上一筆 / 下一筆照舊留在框內。
+
+| | 筆數在哪 | 有相符 | 沒有相符 | 還沒輸入 | 清除 × |
+|---|---|---|---|---|---|
+| Chrome | 看起來在輸入框裡的右端、上下鈕左邊([#L511-L515](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L511-L515)) | `1/3`([#L8-L10](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/components/find_in_page_strings.grdp#L8-L10)) | `0/0`、上下鈕停用([#L702-L704](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L702-L704));讀屏另念「No results」([#L18-L20](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/components/find_in_page_strings.grdp#L18-L20)) | 不寫([#L473-L477](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L473-L477)) | 沒有 |
+| Google 文件(2026-12-22 在瀏覽器實測;[官方說明](https://support.google.com/docs/answer/62754?hl=en)沒寫筆數長相) | 框裡右端;上下鈕在框外 | 「1 of 1」 | 「0 of 0」、上下鈕停用 | 不寫 | 沒有 |
+| VS Code | 框外、上下鈕左邊([#L1087-L1091](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L1087-L1091)) | 「1 of 3」([#L77](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L77)) | 「No results」([#L78](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L78))、上下鈕停用([#L537-L539](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L537-L539)) | 也寫「No results」([#L481](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L481)) | 沒有 |
+| Firefox | 框外([#L57](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/content/widgets/findbar.js#L57)) | 「1 of 3 matches」([#L60-L65](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/locales/en-US/toolkit/main-window/findbar.ftl#L60-L65)) | 「Phrase not found」([#L38](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/locales/en-US/toolkit/main-window/findbar.ftl#L38)) | 不寫([#L1325-L1328](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/content/widgets/findbar.js#L1325-L1328))、上下鈕停用([#L1370](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/content/widgets/findbar.js#L1370)) | 沒有 |
 
 ---
 
@@ -237,6 +265,7 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 - `date-picker.spec.md`
 - `field-controls.spec.md`
 - `form-validation.spec.md`
+- `inline-action.spec.md`
 - `inline-edit.spec.md`
 - `link-input.spec.md`
 - `number-input.spec.md`

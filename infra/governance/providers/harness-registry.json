@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "7083143a837bef9427d150c2c0b6fd65ae67c026dccb2a543dd135b51e19d997",
+    "sha256": "556b0b52a857fb904d9c7a11c81fef2b57c88a98db5991133989b0ae85ccc2bf",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "9b24029f4b1cd65344714d844c93906156e3b3f7da3dc429ddf25cb8d5907fb9",
+    "sha256": "6483ecd67996d34e830e9003bd17f316e7277970a108a07454eec6e989bc124a",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -115,7 +115,7 @@
           "--lane",
           "browser-1"
         ],
-        "timeoutMs": 13080000
+        "timeoutMs": 14520000
       },
       {
         "command": [
@@ -124,7 +124,7 @@
           "--lane",
           "browser-2"
         ],
-        "timeoutMs": 9420000
+        "timeoutMs": 9480000
       },
       {
         "command": [
@@ -133,7 +133,7 @@
           "--lane",
           "browser-3"
         ],
-        "timeoutMs": 10080000
+        "timeoutMs": 10800000
       },
       {
         "command": [
@@ -298,6 +298,7 @@
         "infra/governance/schemas/managed-repos.schema.json",
         "infra/governance/inventory/managed-repos.json",
         "infra/governance/release-rings.json",
+        "packages/design-system/tools/codemods/accounting.mjs",
         "packages/design-system/tools/codemods/index.mjs",
         "packages/design-system/tools/codemods/cli.mjs",
         "packages/design-system/tools/shared/safe-filesystem.mjs",
@@ -582,9 +583,6 @@
         "packages/governance/src/provider-review-binding.mjs",
         "infra/governance/providers/compatibility-matrix.json",
         "infra/governance/providers/certifications.json",
-        "infra/governance/model-evidence-plan.json",
-        "infra/governance/schemas/model-evidence-plan.schema.json",
-        "infra/governance/schemas/model-deep-audit-result.schema.json",
         "infra/governance/providers/model-invocation-profiles.json",
         "infra/governance/schemas/model-invocation-profiles.schema.json",
         "infra/governance/providers/review-capability-registry.json",
@@ -596,8 +594,6 @@
         "infra/governance/schemas/model-release-documentation-assertion.schema.json",
         "scripts/lib/deep-audit-evidence-contract.mjs",
         "scripts/lib/model-evidence-plan.mjs",
-        "scripts/lib/component-dependency-source-inventory.mjs",
-        "scripts/lib/component-claim-inventory.mjs",
         "scripts/lib/model-release-registry.mjs",
         "packages/design-system/ds-canonical/skills/independent-review/SKILL.md",
         "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md",
@@ -815,9 +811,6 @@
         "infra/governance/trust/issuers.json",
         "infra/governance/visual-baseline-review-policy.json",
         "infra/governance/schemas/provider-surface-certification.schema.json",
-        "infra/governance/schemas/external-surface-import-receipt.schema.json",
-        "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-        "infra/governance/schemas/provider-review-capability-certification-proposal.schema.json",
         "infra/governance/schemas/role-surface-policy.schema.json",
         "infra/governance/schemas/managed-repos.schema.json",
         "infra/governance/schemas/issuer-registry.schema.json",

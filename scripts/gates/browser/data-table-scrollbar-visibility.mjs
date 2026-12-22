@@ -12,7 +12,7 @@
  *
  * DataTable 捲軸完整可見閘(Windows 幾何)—— 2026-09-08(Codex R4 補強版)
  *
- * 背景:Bug H(2026-04/05,治理帳 `2026-05-18-phaseB-codex-reply.md:2507`)「Windows 上水平/垂直捲軸
+ * 背景:Bug H(2026-04/05,原文 `governance/archive/2026-12-22-quotes-from-removed-transcripts.md`「Bug H」)「Windows 上水平/垂直捲軸
  * 各有一半溢出圓角外框」。當年的 interim 修法沒被實機驗過;macOS 的覆蓋式捲軸厚度 0,本機永遠看不到。
  * 本閘把 Windows 的幾何搬到任何機器上重現:
  *   1. 拿掉 Playwright headless 預設的 `--hide-scrollbars`(有它就永遠是 0px);
@@ -66,7 +66,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -149,7 +149,11 @@ async function openPage(dpr) {
   let last
   for (let i = 0; i < 3; i++) {
     const b = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] })
-    try { return { b, page: await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr }) } }
+    try {
+      const page = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr })
+      await installPendingTimerLedger(page)
+      return { b, page }
+    }
     catch (e) { last = e; await b.close().catch(() => {}) }
   }
   throw last
@@ -287,7 +291,7 @@ for (const geo of MATRIX) {
         }
       }, [pos, SCROLLER_SEL])
       // 元素早已在畫面上;給捲動觸發的虛擬列重畫 / sticky 重排一小段時間再量
-      await page.waitForTimeout(150)
+      await untilSettled(page)
       const report = await page.evaluate(INSPECT)
       if (isCoverageCell(geo, pos)) coverage.set(id, { now: report.length, skips: await page.evaluate(SKIPS) })
       for (const it of report) {
@@ -311,17 +315,17 @@ for (const geo of MATRIX) {
       const fill = await page.evaluate(() => !!document.querySelector('[data-data-table-outer]')?.hasAttribute('data-dt-fill-height'))
       if (fill) eMeasured.push(`${id.split('--').pop()}@${tag}`)
       if (fill) for (const k of [1, 2, 3]) {
-        const rep = await page.evaluate(async (k) => {
+        const rep = await page.evaluate((k) => {
           const outer = document.querySelector('[data-data-table-outer]'); const slot = outer?.parentElement
           if (!slot) return 'noslot'
           slot.style.height = `${slot.getBoundingClientRect().height - k}px`
-          // 等 ResizeObserver → compute() 把新高度套回捲動區(E 要驗的就是這一輪重算之後的結果)
-          await new Promise((r) => setTimeout(r, 350)); return 'shrunk'
+          return 'shrunk'
         }, k)
+        await untilSettled(page) // 等 ResizeObserver → compute() 把新高度套回捲動區(E 要驗的就是這一輪重算之後的結果)
         if (rep === 'shrunk') {
           const report = await page.evaluate(INSPECT)
           for (const it of report) if (it.clips.length) failures.push({ id, tag, pos: `slot−${k}px`, rect: it.rect, bad: ['縮高後仍被裁切 ' + JSON.stringify(it.clips)] })
-          await page.evaluate(async () => { const slot = document.querySelector('[data-data-table-outer]')?.parentElement; if (slot) slot.style.height = ''; await new Promise((r) => setTimeout(r, 350)) })
+          await page.evaluate(() => { const slot = document.querySelector('[data-data-table-outer]')?.parentElement; if (slot) slot.style.height = '' }); await untilSettled(page)
         }
       }
     }
@@ -366,7 +370,7 @@ for (const geo of MATRIX) {
         continue
       }
       await page.evaluate(([pos, sel]) => { for (const el of document.querySelectorAll(sel)) { el.scrollTop = (el.scrollHeight - el.clientHeight) * pos; el.scrollLeft = (el.scrollWidth - el.clientWidth) * pos } }, [0.5, SCROLLER_SEL])
-      await page.waitForTimeout(150)
+      await untilSettled(page)
       const before = (await page.evaluate(INSPECT)).length
       await page.evaluate((sel) => {
         const el = [...document.querySelectorAll(sel)].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY + getComputedStyle(e).overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1))

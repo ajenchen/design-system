@@ -360,24 +360,21 @@ export const HorizontalLabelAlignment: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-3xl">
-      <ExampleSection title="驗證：單行 label 與 input 中線對齊" description={<>Label 是單行時，文字應與 input 的文字中線完全對齊。
-          這是 padding-top: calc((field-height - 1lh) / 2) 的基本情境。</>}>
+      <ExampleSection title="驗證：單行 label 與 input 中線對齊" description={<>Label 是單行時，文字應與 input 的文字中線完全對齊。這是 padding-top: calc((field-height - 1lh) / 2) 的基本情境。</>}>
         <Field orientation="horizontal" labelWidth="160px">
           <FieldLabel>職稱</FieldLabel>
           <Input placeholder="如:資深產品設計師" />
         </Field>
       </ExampleSection>
 
-      <ExampleSection title="驗證：多行 label 第一行對齊 input 中線" description={<>Label 換行時，第一行仍然與 input 中線對齊，後續行往下流。
-          視覺上 label 從 input 中線往下延伸，而不是從 input 頂部開始。</>}>
+      <ExampleSection title="驗證：多行 label 第一行對齊 input 中線" description={<>Label 換行時，第一行仍然與 input 中線對齊，後續行往下流。視覺上 label 從 input 中線往下延伸，而不是從 input 頂部開始。</>}>
         <Field orientation="horizontal" labelWidth="160px">
           <FieldLabel>緊急聯絡人手機(發生狀況時優先撥打)</FieldLabel>
           <Input placeholder="如:0912-345-678" />
         </Field>
       </ExampleSection>
 
-      <ExampleSection title="驗證：size 切換時 label 自動跟隨" description={<>公式用 <code>var(--field-height-&#123;size&#125;)</code>，size 切換時 padding-top 自動重算，
-          無需 JS 測量。</>}>
+      <ExampleSection title="驗證：size 切換時 label 自動跟隨" description={<>公式用 <code>var(--field-height-&#123;size&#125;)</code>，size 切換時 padding-top 自動重算，無需 JS 測量。</>}>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           <ExampleGroup>
             <ExampleCaption>小尺寸 sm — 控件高 28px</ExampleCaption>
@@ -414,8 +411,7 @@ export const MixedControlAlignment: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-3xl">
-      <ExampleSection title="垂直 Field：Input / Checkbox / Switch 高度節奏一致" description={<>每個欄位的控件區都有相同的最小高度,讓整欄看起來節奏一致。
-          文字輸入框會撐滿整個高度,勾選框與開關則維持原本尺寸並在區內垂直置中。</>}>
+      <ExampleSection title="垂直 Field：Input / Checkbox / Switch 高度節奏一致" description={<>每個欄位的控件區都有相同的最小高度,讓整欄看起來節奏一致。文字輸入框會撐滿整個高度,勾選框與開關則維持原本尺寸並在區內垂直置中。</>}>
         <FieldGroup>
           <Field>
             <FieldLabel>姓名</FieldLabel>
@@ -478,8 +474,7 @@ export const SegmentedControlInField: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-3xl">
-      <ExampleSection title="Vertical：SegmentedControl 自動繼承 Field size" description={<>分段控制器放進欄位後,會自動沿用欄位設定的尺寸,不需要再單獨指定——跟按鈕、輸入框的做法一致。
-          整個欄位改尺寸時,分段控制器也會跟著一起縮放。</>}>
+      <ExampleSection title="Vertical：SegmentedControl 自動繼承 Field size" description={<>分段控制器放進欄位後,會自動沿用欄位設定的尺寸,不需要再單獨指定——跟按鈕、輸入框的做法一致。整個欄位改尺寸時,分段控制器也會跟著一起縮放。</>}>
         <FieldGroup>
           <ExampleGroup>
             <ExampleCaption>小尺寸 sm</ExampleCaption>
@@ -518,8 +513,7 @@ export const SegmentedControlInField: Story = {
         </FieldGroup>
       </ExampleSection>
 
-      <ExampleSection title="Horizontal：label 與 SegmentedControl 中線對齊" description={<>水平排列時,分段控制器跟其他控件(輸入框、勾選框、開關)一樣維持相同的行高節奏,
-          標籤的第一行會對齊控件的垂直中線。</>}>
+      <ExampleSection title="Horizontal：label 與 SegmentedControl 中線對齊" description={<>水平排列時,分段控制器跟其他控件(輸入框、勾選框、開關)一樣維持相同的行高節奏,標籤的第一行會對齊控件的垂直中線。</>}>
         <FieldGroup labelWidth={120}>
           <Field orientation="horizontal">
             <FieldLabel>名稱</FieldLabel>
@@ -542,8 +536,7 @@ export const SegmentedControlInField: Story = {
         </FieldGroup>
       </ExampleSection>
 
-      <ExampleSection title="Disabled：Field disabled 時 SegmentedControl 跟著 disabled" description={<>跟 Button / Input 相同——Field 的 disabled state 透過 context 傳給 SegmentedControl，
-          consumer 不需要在 SegmentedControl 上重複傳 disabled。</>}>
+      <ExampleSection title="Disabled：Field disabled 時 SegmentedControl 跟著 disabled" description={<>跟 Button / Input 相同——Field 的 disabled state 透過 context 傳給 SegmentedControl，consumer 不需要在 SegmentedControl 上重複傳 disabled。</>}>
         <Field disabled>
           <FieldLabel>檢視模式</FieldLabel>
           <SegmentedControl defaultValue="list">
@@ -628,9 +621,7 @@ export const SliderAlignsWithOtherFields: Story = {
   render: () => (
     <ExampleGroup>
       <ExampleCaption>
-        把 Slider、Input、NumberInput 並排在同一個 Field 行裡,會看到三者的高度
-        完全對齊(<code>h-field-*</code>)——Slider 的 track/thumb 視覺身分不變,只有容器
-        外高跟著 Field size 變。
+        把 Slider、Input、NumberInput 並排在同一個 Field 行裡,會看到三者的高度完全對齊(<code>h-field-*</code>)——Slider 的 track/thumb 視覺身分不變,只有容器外高跟著 Field size 變。
       </ExampleCaption>
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {(['sm', 'md', 'lg'] as const).map(size => (

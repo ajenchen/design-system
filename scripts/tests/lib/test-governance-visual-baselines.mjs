@@ -9,41 +9,40 @@ const root = mkdtempSync(join(tmpdir(), 'visual-baseline-contract-'))
 const outside = mkdtempSync(join(tmpdir(), 'visual-baseline-outside-'))
 try {
   mkdirSync(join(root, 'infra/governance/baseline/visual/curated'), { recursive: true })
-  mkdirSync(join(root, 'infra/governance/baseline/visual/targeted'), { recursive: true })
   const canonicalRoot = realpathSync(root)
   assert.equal(
     resolveVisualBaselinePath({ repoRoot: root, collection: 'curated' }),
     resolve(canonicalRoot, 'infra/governance/baseline/visual/curated'),
   )
   assert.equal(
-    ensureVisualBaselineDirectory({ repoRoot: root, collection: 'targeted', childPath: 'people-picker' }),
-    resolve(canonicalRoot, 'infra/governance/baseline/visual/targeted/people-picker'),
+    ensureVisualBaselineDirectory({ repoRoot: root, collection: 'curated', childPath: 'people-picker' }),
+    resolve(canonicalRoot, 'infra/governance/baseline/visual/curated/people-picker'),
   )
   assert.equal(
-    prepareVisualBaselineFile({ repoRoot: root, collection: 'targeted', childPath: 'people-picker/single.png' }),
-    resolve(canonicalRoot, 'infra/governance/baseline/visual/targeted/people-picker/single.png'),
+    prepareVisualBaselineFile({ repoRoot: root, collection: 'curated', childPath: 'people-picker/single.png' }),
+    resolve(canonicalRoot, 'infra/governance/baseline/visual/curated/people-picker/single.png'),
   )
   for (const childPath of ['../escape', '/tmp/escape', 'one\\two', 'one//two']) {
-    assert.throws(() => resolveVisualBaselinePath({ repoRoot: root, collection: 'targeted', childPath }), /blocked/)
+    assert.throws(() => resolveVisualBaselinePath({ repoRoot: root, collection: 'curated', childPath }), /blocked/)
   }
-  symlinkSync(outside, join(root, 'infra/governance/baseline/visual/targeted/poison'))
+  symlinkSync(outside, join(root, 'infra/governance/baseline/visual/curated/poison'))
   assert.throws(
-    () => resolveVisualBaselinePath({ repoRoot: root, collection: 'targeted', childPath: 'poison/image.png' }),
+    () => resolveVisualBaselinePath({ repoRoot: root, collection: 'curated', childPath: 'poison/image.png' }),
     /symbolic link/,
   )
   const outsideFile = join(outside, 'outside.png')
-  const hardlink = join(root, 'infra/governance/baseline/visual/targeted/people-picker/hardlink.png')
+  const hardlink = join(root, 'infra/governance/baseline/visual/curated/people-picker/hardlink.png')
   writeFileSync(outsideFile, 'do-not-touch\n')
   linkSync(outsideFile, hardlink)
   assert.throws(
-    () => prepareVisualBaselineFile({ repoRoot: root, collection: 'targeted', childPath: 'people-picker/hardlink.png' }),
+    () => prepareVisualBaselineFile({ repoRoot: root, collection: 'curated', childPath: 'people-picker/hardlink.png' }),
     /hard-link alias/,
   )
   const previousReadOnly = process.env.GOVERNANCE_READ_ONLY
   process.env.GOVERNANCE_READ_ONLY = '1'
   try {
     assert.throws(
-      () => prepareVisualBaselineFile({ repoRoot: root, collection: 'targeted', childPath: 'people-picker/read-only.png' }),
+      () => prepareVisualBaselineFile({ repoRoot: root, collection: 'curated', childPath: 'people-picker/read-only.png' }),
       /READ_ONLY/,
     )
   } finally {

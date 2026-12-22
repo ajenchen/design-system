@@ -94,16 +94,18 @@ const SCROLL_LEAD_ROW_BUFFER = 10
 const SCROLL_OUTRUN_ROW_BUFFER = 2
 // 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
 const ROW_COUNT_SLACK = 2
+// 停捲判定(ms):最後一筆捲動處理完之後多久當成停住
+// @value-source: packages/design-system/src/components/DataTable/data-table.tsx 「const SCROLL_END_MS = 150」
+const SCROLL_END_MS = 150
 // A8 每一步之間隔多久(ms):遠短於停捲判定(150ms)= 還在捲;又比一個畫面更新長 —— 緊接著給的話,捲動事件會比早就到期的停捲計時器先到,
 // 計時器被重設,修前的建置也造不出誤判(2026-12-22 實測:隔 0ms 修前綠、隔 40ms 修前紅)。
 // @value-role: fixture — 造「主執行緒剛忙完、下一筆捲動還沒到」情境的輸入;判定不讀它
 const A8_STEP_GAP_MS = 40
-// A8 的對照組每一步之間真的停多久(ms):比停捲判定(data-table.tsx `SCROLL_END_MS` 150)長就好
-// @value-role: fixture — 造「真的停了」情境的輸入;判定不讀它
-const A8_CONTROL_PAUSE_MS = 400
-// A7 / A8「慢重畫」那一趟每次表格 render 固定多等多久(ms):要大於停捲判定的 150ms,停捲計時器才會在重畫結束前到期。
-// @value-role: fixture — 造「慢重畫」情境的輸入(每次表格 render 多等多久);判定(每步的 outrun / lead / trail / outran)不讀它,改它不會放寬判定
-const A7_SLOW_REDRAW_MS = 400
+// A8 的對照組每一步之間真的停多久(ms):比停捲判定長就好,從它往上加。造情境的輸入,判定不讀它。
+const A8_CONTROL_PAUSE_MS = SCROLL_END_MS + 250
+// A7 / A8「慢重畫」那一趟每次表格 render 固定多等多久(ms):要大於停捲判定,停捲計時器才會在重畫結束前到期。
+// 從停捲判定往上加,產品改了停捲判定時這裡跟著大於它。造情境的輸入:判定(每步的 outrun / lead / trail / outran)不讀它,改它不會放寬判定。
+const A7_SLOW_REDRAW_MS = SCROLL_END_MS + 250
 // A7 / A8 快的一面每步位移 = 可視高度 + max(捲動方向緩衝, 這個列數) 列 + 1 列。判定只要求「≥ 可視高度 + 捲動方向緩衝」(進入門檻)。
 // @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=2、trail=0)
 const A7_FAST_STEP_LEAD_ROWS = 20
@@ -162,7 +164,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
       // 每步之間的 24ms 是刺激的節奏(連續滾輪的速率),不是「已渲染」的代理。
       beforeSettle: async (p) => {
         await p.mouse.move(700, 400)
-        for (let i = 0; i < 10; i += 1) { await p.mouse.wheel(0, 500); await p.waitForTimeout(24) }
+        for (let i = 0; i < 10; i += 1) { await p.mouse.wheel(0, 500); await p.waitForTimeout(24) } // 固定等待:滾輪的輸入節奏(連續捲動的速度就是被驗的條件)
       },
       // 捲完之後等版面(含 data-shell-state)連續靜止,再在同一個 task 裡讀 —— 取代原本固定睡 600ms。
       // 緩衝與 oc* 輸入是同一次捲動 commit 一起寫的、閒置時凍住(data-table.tsx `if (scrolling || …)`),

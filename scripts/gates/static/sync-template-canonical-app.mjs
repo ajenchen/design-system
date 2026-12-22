@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#出貨的產生檔 「範本首頁 `apps/template/src/App.tsx` 與隨 npm 出貨的副本要逐字相同,正本是前者。」
 /**
  * sync-template-canonical-app.mjs — single-SSOT guard for the template dashboard App.
  *

@@ -652,7 +652,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
               : isRemote && isIdle ? searchHintText : emptyText}
           </CommandEmpty>
           <CommandList
-            className="relative"
+            className="relative" tabIndex={-1} // 焦點由開啟落點放上來,不在 Tab 路上(Tab 的規則在 popupKeys)
             maxHeight={listMaxHeight}
             aria-busy={optionsLoading || undefined}
             // 2026-07-06 A11y:cmdk List 的 aria-label 由其 `label` prop 渲染(內部 spread 後 override,

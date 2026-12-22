@@ -70,7 +70,7 @@ function HiddenItems({ shape, count }: { shape: ShapeKey; count: number }) {
 }
 
 // font-size 依 shape 分流(re-verified 2026-07-04):circle shape 走元件內建 triggerText
-// map(overflow-indicator.tsx:29-33),tag shape 走 tagVariants({ size })(tag.tsx:43-47)。
+// map(overflow-indicator.tsx `triggerText`),tag shape 走 tagVariants({ size })(tag.tsx)。
 // circleText / tagText 兩欄分別對應,避免把 circle-only 字級當成兩 shape 通用。
 const SIZE_SPECS: Record<
   SizeKey,
@@ -210,7 +210,7 @@ function OverflowInspector() {
   const textPx = shape === 'tag' ? spec.tagTextPx : spec.circleTextPx
 
   return (
-    <div className="grid grid-cols-[1fr_320px] gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
+    <div className="grid grid-cols-[1fr_320px] max-md:grid-cols-1 gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
       <ExampleStack>
         <ExampleSection title="即時預覽">
           <div className="p-6 rounded-md border border-divider bg-muted flex items-center gap-4">
@@ -265,7 +265,7 @@ function OverflowInspector() {
               </tr>
               <tr>
                 <Td mono>font-size</Td>
-                <Td mono>{textClass} · {textPx}px（{shape}）</Td>
+                <Td mono>{textClass} · {textPx}px</Td>
               </tr>
               <tr>
                 <Td mono>bg</Td>
@@ -277,11 +277,11 @@ function OverflowInspector() {
               </tr>
               <tr>
                 <Td mono>openDelay</Td>
-                <Td mono>500ms（MOTION_DELAY_PLAIN_MS）</Td>
+                <Td><code>MOTION_DELAY_PLAIN_MS</code>（500ms）</Td>
               </tr>
               <tr>
                 <Td mono>closeDelay</Td>
-                <Td mono>200ms（MOTION_DELAY_CLOSE_MS）</Td>
+                <Td><code>MOTION_DELAY_CLOSE_MS</code>（200ms）</Td>
               </tr>
             </tbody>
           </DocTable>
@@ -362,8 +362,7 @@ export const SizeMatrix: Story = {
           </DocTable>
         <DocText>
           font-size 依 shape 分流——<code>circle</code> 走元件內建 triggerText map、
-          <code>tag</code> 走 <code>tagVariants</code>(對齊 Tag 字級)。
-          circle shape 的 <code>sm</code> 用
+          <code>tag</code> 走 <code>tagVariants</code>(對齊 Tag 字級)。circle shape 的 <code>sm</code> 用
           <code>text-[10px]</code>
           的理由見 spec「尺寸」段——與 Badge 共享 micro-indicator typography tier 的特殊例外(10px)。
         </DocText>

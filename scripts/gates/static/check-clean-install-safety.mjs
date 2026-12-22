@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「發布的套件不得要求安裝端跑 `preinstall`、`install` 或 `postinstall`。」
 /**
  * check-clean-install-safety.mjs — PNG §14-17/§31。npm 安裝成品時可能停用 scripts 或沒有外網。
  * build-release-bom.mjs 逐包比對原始與封裝後的 package.json；此處只檢查直接出貨套件的安裝腳本。

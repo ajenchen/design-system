@@ -29,8 +29,7 @@ export const Overview: Story = {
     <ExampleStack className="max-w-3xl">
       <ExampleSection
         title="清除、選取數量與批次動作"
-        description={<>按鈕使用 <code>md</code> 和 <code>tertiary</code>，間距 8px。水平內距為 <code>--layout-space-loose</code>，垂直為 <code>--layout-space-tight</code>。
-          整列含上框線，在 md 和 lg 密度下分別高 57px、69px。</>}
+        description={<>按鈕使用 <code>md</code> 和 <code>tertiary</code>，間距 8px。水平內距為 <code>--layout-space-loose</code>，垂直為 <code>--layout-space-tight</code>。整列含上框線，在 md 和 lg 密度下分別高 57px、69px。</>}
       >
         <div className="border border-divider rounded-md">
           <BulkActionBar
@@ -66,7 +65,7 @@ export const Overview: Story = {
             title={
               <>
                 已選取本頁全部 50 個。{' '}
-                <Button variant="link" inline>點此選取全部 5370 個項目</Button>
+                <Button variant="link" inline>點此選取全部 5,370 個項目</Button>
               </>
             }
           />
@@ -92,7 +91,7 @@ function InspectorInner() {
   const [selectionCount, setSelectionCount] = useState(3)
 
   return (
-    <div className="grid grid-cols-[280px_1fr] gap-6 max-w-4xl">
+    <div className="grid grid-cols-[280px_1fr] gap-6 max-md:grid-cols-1 max-w-4xl">
       <div className="flex flex-col gap-4">
         {/* 多選一的控制列消費 SegmentedControl(button.spec.md「何時不用」多選一 → SegmentedControl;同 item-anatomy.stories.tsx Inspector)——
             2026-10-21 前畫成一排 Button、選中那顆換成 primary:選中不是 variant(action-bar.spec.md「業務操作」、pagination.spec.md「vs Button secondary」) */}

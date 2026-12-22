@@ -6,7 +6,7 @@ import { FlowCanvas, loadMap } from './FlowCanvas'
 import { replayFailed, signalReady, usePrototypeGuard } from './inspect'
 import { checkpointRoots, pathTo, replay, type Flow } from './replay'
 
-export type { Flow } from './replay'
+export type { Flow, FlowNote } from './replay'
 export { defineUiFlow } from './definition'
 
 export type UiFlowOptions = {

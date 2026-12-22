@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
+import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp, MessageSquareText } from 'lucide-react'
 import { ButtonDivider, TruncatedText } from '@qijenchen/design-system'
 import { Magnifier } from './Magnifier'
 import { Waiting } from './Waiting'
@@ -16,10 +16,11 @@ import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
 import { playUrl } from './storyUrl'
-import { useViewport } from './viewport'
-import { useCanvasMode, type Visit } from './inspect'
+import { pinned, useViewport } from './viewport'
+import { NoteMark, ScreenInfo } from './NoteMarks'
+import { openInspector, useCanvasMode, type Visit } from './inspect'
 import type { Flow } from './replay'
-import { hasReturnPaths, scene, validMap, type Anchor, type MapData } from './scene'
+import { hasNotes, hasReturnPaths, noteNumbers, scene, validMap, type Anchor, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
@@ -141,7 +142,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
           }
       }
     }
-    show({ ...next, hoverSource })
+    show({ ...next, hoverSource, notes: notesOf(next.id, next.area) })
   }
   const close = useCallback(() => {
     show(undefined)
@@ -160,8 +161,38 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
   const [picked, setPicked] = useState('')
   const view = useViewport(active)
   const { world, scroll, width } = view
-  const mode = useCanvasMode(root, open, close)
-  const inspect = mode !== 'off'
+  const inspect = useCanvasMode(root, open, close)
+  const [noted, setNoted] = useState(true)
+  const annotated = useMemo(() => hasNotes(graph), [graph])
+  function notesOf(id: string, area?: HTMLImageElement | null): NonNullable<Visit['notes']> {
+    const boxes = data?.notes?.[id] ?? []
+    return boxes.map((box, i) => ({
+      number: firstNote[id] + i,
+      text: graph.nodes[id].notes![i].text,
+      box,
+      read: () => {
+        const mark = area?.closest('.uf-plane')?.querySelector<HTMLElement>(`[data-of="${id}"] [data-note="${i + 1}"] .uf-pin`)
+        if (area && mark) readNote(id, i, area, mark)
+      },
+    }))
+  }
+  // Same path as a click on the picture, but by name instead of by position.
+  function readNote(id: string, index: number, area: HTMLImageElement | null | undefined, origin: HTMLElement) {
+    const box = data?.notes?.[id]?.[index]
+    if (!data || !box || !area) return
+    openInspector()
+    open({
+      id,
+      area,
+      origin,
+      point: {
+        x: (box.x + box.width / 2) / data.width,
+        y: (box.y + box.height / 2) / data.height,
+        deep: false,
+        box,
+      },
+    })
+  }
   useLayoutEffect(() => {
     if (!inspect) return
     const frame = visit?.area.closest<HTMLElement>('[data-step]')
@@ -193,6 +224,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
     () => (width ? tasks.map((t) => scene(graph, layout, t, baseWidth, narrow, returns)) : []),
     [graph, layout, width, tasks, baseWidth, narrow, returns],
   )
+  const firstNote = useMemo(() => noteNumbers(graph, scenes), [graph, scenes])
   // A single plane, shared by the overview, focused journeys and inspection.
   // Keep the order of journeys in the DOM identical to the toolbar order.
   const lanes = width >= 1050 && tasks.length >= 4 ? Math.max(2, Math.round(Math.sqrt(tasks.length / 2))) : 1
@@ -306,8 +338,257 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
   })
   // The camera is ready as soon as the screens exist, not a paint later.
   useLayoutEffect(() => view.measure(), [width])
+  const latest = useRef({ go, readNote })
+  useLayoutEffect(() => {
+    latest.current = { go, readNote }
+  })
+  // Everything drawn from the graph. Inspecting an element changes none of it,
+  // so a pick never walks every screen and wire again.
+  const planes = useMemo(
+    () =>
+      !!width &&
+      tasks.map((t, ti) => {
+        const g = scenes[ti]
+        const { w, h } = g
+        const tag = 'uf-end-' + ti
+        return (
+          <section
+            className="uf-journey"
+            key={t.id}
+            aria-label={t.title}
+            data-task={t.id}
+            style={{ width: track }}
+          >
+            <div className="uf-summary" style={{ width: track }}>
+              <h2>
+                <span>{String(ti + 1).padStart(2, '0')}</span>
+                {t.title}
+              </h2>
+              <p>{t.goal}</p>
+            </div>
+            <div className="uf-plane" style={{ height: g.height, width: g.width }}>
+              {g.frames.map((f, index) => {
+                const opening = ti === 0 && index < columns
+                const hash = data?.thumbs?.[f.id]
+                const full = img(f.id)
+                const thumb = hash ? prefix + f.id + '.thumb.webp?v=' + hash : undefined
+                const state = graph.nodes[f.id]
+                return (
+                  <article
+                    aria-label={state.title}
+                    key={f.id}
+                    className="uf-frame"
+                    data-step={f.id}
+                    data-picked={picked === t.id + '/' + f.id}
+                    style={style(f.x, f.y, w, h)}
+                  >
+                    <h3>
+                      <a
+                        className="uf-play"
+                        {...external(storyId, f.id, data?.images?.[f.id])}
+                        draggable={false}
+                        aria-label={state.title + '，在新分頁開啟原型'}
+                        title={state.title + ' · 在新分頁開啟原型'}
+                      >
+                        <span>{f.number}</span>
+                        <Play size={13} fill="currentColor" aria-hidden />
+                        <b>{state.title}</b>
+                      </a>
+                      {annotated && <ScreenInfo title={state.title} detail={state.detail} />}
+                    </h3>
+                    <button
+                      className="uf-open"
+                      type="button"
+                      disabled={!data && !fallback}
+                      aria-label={'檢閱規格，' + state.title}
+                      aria-description={state.detail}
+                    >
+                      {(data || fallback) && (
+                        <img
+                          onPointerEnter={(e) => {
+                            if (
+                              data &&
+                              !scroll.current?.dataset.animating &&
+                              !e.buttons &&
+                              e.pointerType === 'mouse'
+                            )
+                              void recordedFrame(storyId, f.id, layout)
+                          }}
+                          key={attempt}
+                          data-full={full}
+                          width={layout.width}
+                          height={layout.height}
+                          src={thumb ?? (data || fallback ? full : undefined)}
+                          data-thumb={thumb}
+                          alt=""
+                          loading={thumb || opening ? 'eager' : 'lazy'}
+                          decoding="async"
+                          fetchPriority={opening ? 'high' : thumb ? 'auto' : 'low'}
+                          draggable={false}
+                          onError={(event) => {
+                            const el = event.currentTarget
+                            if (el.getAttribute('src') !== full && !el.dataset.failedFull) {
+                              el.removeAttribute('data-thumb')
+                              el.src = full
+                              return
+                            }
+                            if (el.dataset.thumb && !el.dataset.failedFull) {
+                              el.dataset.failedFull = 'true'
+                              el.src = el.dataset.thumb
+                            }
+                            setProblem('部分預覽無法載入，可點標題開啟原型。')
+                          }}
+                        />
+                      )}
+                    </button>
+                  </article>
+                )
+              })}
+              <svg className="uf-wires" width={g.width} height={g.height} aria-hidden>
+                <defs>
+                  {Array.from(new Set(g.lines.map((l) => l.kind))).map((kind) => (
+                    <marker
+                      key={kind}
+                      id={tag + kind}
+                      markerUnits="userSpaceOnUse"
+                      viewBox="0 0 12 12"
+                      markerWidth={12}
+                      markerHeight={12}
+                      refX="10"
+                      refY="6"
+                      orient="auto"
+                    >
+                      <path
+                        d="M1 1 L10 6 L1 11"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        fill="none"
+                        strokeWidth={2.6}
+                        stroke={'var(--uf-' + kind + ')'}
+                      />
+                    </marker>
+                  ))}
+                </defs>
+                {g.lines.map((l, i) => (
+                  <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round" data-kind={l.kind}>
+                    <path d={l.path} stroke="white" strokeOpacity=".92" data-halo="" />
+                    <path
+                      d={l.path}
+                      stroke={'var(--uf-' + l.kind + ')'}
+                      markerEnd={'url(#' + tag + l.kind + ')'}
+                      data-label={l.edge.action}
+                      data-uf-edge={edgeId(l.edge)}
+                      data-wire={l.edge.from + '-' + l.edge.to}
+                    />
+                  </g>
+                ))}
+              </svg>
+              {g.lines.map((l, i) => {
+                const e = l.edge
+                const shared = g.lines.findIndex((other) => other.sx === l.sx && other.sy === l.sy) !== i
+                const title =
+                  graph.nodes[e.from].title +
+                  '，' +
+                  source(e) +
+                  '，' +
+                  e.action +
+                  ' → ' +
+                  graph.nodes[e.to].title
+                return (
+                  <div
+                    key={i}
+                    className="uf-transition"
+                    data-kind={l.kind}
+                    style={
+                      {
+                        '--uf-color': 'var(--uf-' + l.kind + ')',
+                      } as CSSProperties
+                    }
+                  >
+                    {!shared && (
+                      <span
+                        className={'uf-dot' + (e.key ? ' uf-key' : '')}
+                        aria-hidden="true"
+                        style={pinned(l.sx, l.sy)}
+                        data-uf-edge={edgeId(e)}
+                        data-source={e.from + '-' + e.to}
+                        data-uf-from={e.from}
+                      >
+                        {e.key ? source(e) : null}
+                      </span>
+                    )}
+                    <Control
+                      type="button"
+                      className="uf-action"
+                      onClick={() => latest.current.go(t.id, e.to)}
+                      aria-label={title}
+                      style={pinned(l.lx, l.ly)}
+                      data-uf-edge={edgeId(e)}
+                      data-route={e.from + '-' + e.to}
+                    >
+                      {e.action}
+                      {narrow ? (
+                        l.dst.y > l.src.y ? (
+                          <ArrowDown size={12} />
+                        ) : (
+                          <ArrowUp size={12} />
+                        )
+                      ) : l.kind === 'branch' ? (
+                        <ArrowDown size={12} />
+                      ) : null}
+                    </Control>
+                  </div>
+                )
+              })}
+              {g.frames
+                .filter((f) => f.notes.length)
+                .map((f) => (
+                  <div key={f.id} className="uf-notes-of" data-of={f.id}>
+                    {f.notes.map((place) => (
+                      <NoteMark
+                        key={place.index}
+                        screen={graph.nodes[f.id].title}
+                        note={notesOf(f.id)[place.index]}
+                        place={place}
+                        zoom={g.noteScale}
+                        read={(origin) =>
+                          latest.current.readNote(
+                            f.id,
+                            place.index,
+                            origin
+                              .closest('.uf-plane')
+                              ?.querySelector<HTMLImageElement>(`[data-step="${f.id}"] .uf-open img`),
+                            origin,
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                ))}
+            </div>
+          </section>
+        )
+      }),
+    [
+      width,
+      tasks,
+      scenes,
+      track,
+      columns,
+      narrow,
+      graph,
+      storyId,
+      prefix,
+      data,
+      layout,
+      fallback,
+      attempt,
+      picked,
+      annotated,
+    ],
+  )
   return (
-    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect}>
+    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect} data-notes={annotated && noted}>
       <div className="uf-map">
         <header className="uf-toolbar">
           <div className="uf-brand">
@@ -348,6 +629,18 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                 </Control>
                 <ButtonDivider className="uf-separate" />
               </>
+            )}
+            {annotated && (
+              <Control
+                className="uf-notes"
+                aria-label="備註"
+                title="顯示備註 · 點備註可檢閱它說明的元素"
+                aria-pressed={noted}
+                onClick={() => setNoted(!noted)}
+              >
+                <MessageSquareText size={16} aria-hidden />
+                <span className="uf-return-label">備註</span>
+              </Control>
             )}
             {inspect && (
               <Control
@@ -398,6 +691,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
               className="uf-world"
               data-plane-width={track * lanes}
               data-base={baseWidth / layout.width}
+              data-note-scale={scenes[0]?.noteScale}
               style={{
                 width,
                 display: 'grid',
@@ -405,219 +699,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                 alignItems: 'start',
               }}
             >
-              {!!width &&
-                tasks.map((t, ti) => {
-                  const g = scenes[ti]
-                  const { w, h } = g
-                  const tag = 'uf-end-' + ti
-                  return (
-                    <section
-                      className="uf-journey"
-                      key={t.id}
-                      aria-label={t.title}
-                      data-task={t.id}
-                      style={{ width: track }}
-                    >
-                      <div className="uf-summary" style={{ width: track }}>
-                        <h2>
-                          <span>{String(ti + 1).padStart(2, '0')}</span>
-                          {t.title}
-                        </h2>
-                        <p>{t.goal}</p>
-                      </div>
-                      <div className="uf-plane" style={{ height: g.height, width: g.width }}>
-                        {g.frames.map((f, index) => {
-                          const opening = ti === 0 && index < columns
-                          const hash = data?.thumbs?.[f.id]
-                          const full = img(f.id)
-                          const thumb = hash ? prefix + f.id + '.thumb.webp?v=' + hash : undefined
-                          const state = graph.nodes[f.id]
-                          return (
-                            <article
-                              aria-label={state.title}
-                              key={f.id}
-                              className="uf-frame"
-                              data-step={f.id}
-                              data-picked={picked === t.id + '/' + f.id}
-                              style={style(f.x, f.y, w, h)}
-                            >
-                              <h3>
-                                <a
-                                  className="uf-play"
-                                  {...external(storyId, f.id, data?.images?.[f.id])}
-                                  draggable={false}
-                                  aria-label={state.title + '，在新分頁開啟原型'}
-                                  title={state.title + ' · 在新分頁開啟原型'}
-                                >
-                                  <span>{f.number}</span>
-                                  <Play size={13} fill="currentColor" aria-hidden />
-                                  <b>{state.title}</b>
-                                </a>
-                              </h3>
-                              <button
-                                className="uf-open"
-                                type="button"
-                                disabled={!data && !fallback}
-                                aria-label={'檢閱規格，' + state.title}
-                                aria-description={state.detail}
-                              >
-                                {(data || fallback) && (
-                                  <img
-                                    onPointerEnter={(e) => {
-                                      if (
-                                        data &&
-                                        !scroll.current?.dataset.animating &&
-                                        !e.buttons &&
-                                        e.pointerType === 'mouse'
-                                      )
-                                        void recordedFrame(storyId, f.id, layout)
-                                    }}
-                                    key={attempt}
-                                    data-full={full}
-                                    width={layout.width}
-                                    height={layout.height}
-                                    src={thumb ?? (data || fallback ? full : undefined)}
-                                    data-thumb={thumb}
-                                    alt=""
-                                    loading={thumb || opening ? 'eager' : 'lazy'}
-                                    decoding="async"
-                                    fetchPriority={opening ? 'high' : thumb ? 'auto' : 'low'}
-                                    draggable={false}
-                                    onError={(event) => {
-                                      const el = event.currentTarget
-                                      if (el.getAttribute('src') !== full && !el.dataset.failedFull) {
-                                        el.removeAttribute('data-thumb')
-                                        el.src = full
-                                        return
-                                      }
-                                      if (el.dataset.thumb && !el.dataset.failedFull) {
-                                        el.dataset.failedFull = 'true'
-                                        el.src = el.dataset.thumb
-                                      }
-                                      setProblem('部分預覽無法載入，可點標題開啟原型。')
-                                    }}
-                                  />
-                                )}
-                              </button>
-                            </article>
-                          )
-                        })}
-                        <svg className="uf-wires" width={g.width} height={g.height} aria-hidden>
-                          <defs>
-                            {Array.from(new Set(g.lines.map((l) => l.kind))).map((kind) => (
-                              <marker
-                                key={kind}
-                                id={tag + kind}
-                                markerUnits="userSpaceOnUse"
-                                viewBox="0 0 12 12"
-                                markerWidth={12}
-                                markerHeight={12}
-                                refX="10"
-                                refY="6"
-                                orient="auto"
-                              >
-                                <path
-                                  d="M1 1 L10 6 L1 11"
-                                  strokeLinejoin="round"
-                                  strokeLinecap="round"
-                                  fill="none"
-                                  strokeWidth={2.6}
-                                  stroke={'var(--uf-' + kind + ')'}
-                                />
-                              </marker>
-                            ))}
-                          </defs>
-                          {g.lines.map((l, i) => (
-                            <g
-                              key={i}
-                              fill="none"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              data-kind={l.kind}
-                            >
-                              <path
-                                vectorEffect="non-scaling-stroke"
-                                d={l.path}
-                                stroke="white"
-                                strokeOpacity=".92"
-                                strokeWidth="5"
-                              />
-                              <path
-                                d={l.path}
-                                stroke={'var(--uf-' + l.kind + ')'}
-                                vectorEffect="non-scaling-stroke"
-                                strokeDasharray={l.kind === 'return' ? '5 4' : undefined}
-                                strokeWidth={2.2}
-                                markerEnd={'url(#' + tag + l.kind + ')'}
-                                data-label={l.edge.action}
-                                data-uf-edge={edgeId(l.edge)}
-                                data-wire={l.edge.from + '-' + l.edge.to}
-                              />
-                            </g>
-                          ))}
-                        </svg>
-                        {g.lines.map((l, i) => {
-                          const e = l.edge
-                          const shared =
-                            g.lines.findIndex((other) => other.sx === l.sx && other.sy === l.sy) !== i
-                          const title =
-                            graph.nodes[e.from].title +
-                            '，' +
-                            source(e) +
-                            '，' +
-                            e.action +
-                            ' → ' +
-                            graph.nodes[e.to].title
-                          return (
-                            <div
-                              key={i}
-                              className="uf-transition"
-                              data-kind={l.kind}
-                              style={
-                                {
-                                  '--uf-color': 'var(--uf-' + l.kind + ')',
-                                } as CSSProperties
-                              }
-                            >
-                              {!shared && !inspect && (
-                                <span
-                                  className={'uf-dot' + (e.key ? ' uf-key' : '')}
-                                  aria-hidden="true"
-                                  style={style(l.sx, l.sy)}
-                                  data-uf-edge={edgeId(e)}
-                                  data-source={e.from + '-' + e.to}
-                                  data-uf-from={e.from}
-                                >
-                                  {e.key ? source(e) : null}
-                                </span>
-                              )}
-                              <Control
-                                type="button"
-                                className="uf-action"
-                                onClick={() => go(t.id, e.to)}
-                                aria-label={title}
-                                style={style(l.lx, l.ly)}
-                                data-uf-edge={edgeId(e)}
-                                data-route={e.from + '-' + e.to}
-                              >
-                                {e.action}
-                                {narrow ? (
-                                  l.dst.y > l.src.y ? (
-                                    <ArrowDown size={12} />
-                                  ) : (
-                                    <ArrowUp size={12} />
-                                  )
-                                ) : l.kind === 'branch' ? (
-                                  <ArrowDown size={12} />
-                                ) : null}
-                              </Control>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </section>
-                  )
-                })}
+              {planes}
             </div>
           </div>
         </div>

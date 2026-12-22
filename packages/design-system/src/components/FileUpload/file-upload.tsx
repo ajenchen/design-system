@@ -105,7 +105,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
    * 不傳 → 不顯示(consumer 可自行用 FileItem 組成,pre-2026-04-24 行為)。
    * 每項由 FileItem 渲染,status 狀態對應視覺:
    *   - `uploading`:linear ProgressBar(via FileItem;rich mode 另顯示 {progress}%)
-   *   - `completed`:綠色 ✓(success 狀態視覺確認)
+   *   - `completed`:已上傳的靜態樣式,跟不傳 `status` 一樣(沒有進度條、沒有 ✓;file-item.spec.md「`surface="form"`」)
    *   - `error`:紅色 ✗(+ description 顯示錯誤訊息)
    */
   files?: FileUploadStatus[]
@@ -158,6 +158,10 @@ function getFileRows(list: HTMLElement): HTMLElement[] {
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
+// 傳完的檔案在表單裡是「已存在的附件」:不留 100% 進度條與 ✓,畫成已上傳的靜態樣式(file-item.spec.md「`surface="form"`」:完成後清掉 status)。
+// 由這裡收,使用端照實傳 `completed` 就好;要一直看得到上傳結果的地方用 FileItem `surface="upload-manager"`
+const listStatus = (status: FileUploadStatus['status']) => (status === 'completed' ? undefined : status)
+
 const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
   (
     {
@@ -361,7 +365,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           role={rowKeyboard ? 'gridcell' : undefined}
           mode={fileListMode}
           name={f.name}
-          status={f.status}
+          status={listStatus(f.status)}
           progress={f.progress}
           description={f.description ?? (f.size != null ? formatBytes(f.size) : undefined)}
           thumbnailSrc={f.thumbnailSrc}
@@ -396,9 +400,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         onFocus={handleFileListFocus}
       >
         {files!.map((f) => {
-          // 列底貼著 FileItem 的進度條時(compact 且有 status),框改畫在列自己的框圖層 ::before,進度條那一段挖空
+          // 列底貼著 FileItem 的進度條時(compact 且傳送中 / 失敗;傳完的沒有進度條),框改畫在列自己的框圖層 ::before,進度條那一段挖空
           // (file-item.spec.md「焦點框 × 貼著列底的進度條」;挖的位置由 FileItem 給,與進度條同源)。其餘列照舊畫在列上。
-          const ringCutout = fileItemRingCutoutStyle({ mode: fileListMode, status: f.status })
+          const ringCutout = fileItemRingCutoutStyle({ mode: fileListMode, status: listStatus(f.status) })
           return (
             <div
               key={f.id}
@@ -413,7 +417,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:414
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:418
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
@@ -554,7 +558,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           // 兩者都 → primary-hover 邊框(2026-07-06 修:註解與 spec 一直宣稱 colorPrimaryHover、
           // code 卻寫 base = claim-vs-code 反向 drift;瞬時態歸 hover 階,雙向全掃唯一 B 類違規),
           // 底色維持 surface(不變 bg)。state 信號靠邊框,非底色。
-          // 2026-06-11 R2(M5 狀態疊加):hover 變 primary 僅限 idle —— disabled/loading 維持原邊框(spec「disabled 邊框不變色」;dropzone 狀態機無 error 態,error 屬 files 清單 FileItem status)
+          // 2026-06-11 R2(M5 狀態疊加):hover 變 primary 僅限 idle —— disabled/loading 維持原邊框(spec「disabled 邊框不變色」;出錯不是 `data-state` 的一種:它來自 `<Field invalid>`,由下面 `invalid` 那條處理)
           // 2026-09-03:改消費 DS「可放下的區域」配對 --drop-target-border(= --primary-hover,零視覺差),
           // 與 AgentFabDock 停靠帶同一組 token;各自的組合仍不同(常駐區只換邊框、暫態區才填色 — color.spec.md「Drop target」)
           invalid

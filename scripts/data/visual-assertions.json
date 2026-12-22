@@ -77,9 +77,9 @@
       "file": "calendar-event-empty.png"
     },
     {
-      "id": "design-system-components-calendar-展示--workspace-event-sources",
+      "id": "design-system-components-calendar-展示--source-strip-month-baseline-probe",
       "file": "calendar-event-sources-month.png",
-      "rationale": "BL-186:有來源(eventSources)的月檢視 —— 有底色長相的來源色條(「v2.0 上線」紅底綠條、跨週「上線前程式碼凍結」、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條)與只有色條的有時段列(「設計審查」「上線演練」);上面三張行事曆場景都沒設來源,看不到 CLICKUP-BAR / BAR-2PX 的有底色長相。拍「多個來源」那一則(沒寫 defaultView = 開月);「側欄:導覽小月曆與來源」為了量貼邊的時間格明寫開日檢視,這些都拍不到。"
+      "rationale": "BL-186:有來源(eventSources)的月檢視 —— 有底色長相的來源色條(「v2.0 上線」紅底綠條、跨週「上線前程式碼凍結」、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條)與只有色條的有時段列(「設計審查」「上線演練」);上面三張行事曆場景都沒設來源,看不到 CLICKUP-BAR / BAR-2PX 的有底色長相。test-only 夾具,只服務視覺回歸:「多個來源」開頁就打開「來源」選單,會蓋住兩格日期;「側欄:導覽小月曆與來源」明寫開日檢視,色條都拍不到。"
     },
     {
       "id": "design-system-components-calendar-展示--source-strip-week-baseline-probe",

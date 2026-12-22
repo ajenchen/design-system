@@ -67,7 +67,7 @@ const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
  * 這裡轉出(visual-regression.yml 的 push paths 與 ci-workflow-scope 斷言讀 APPROVALS_PATH)。
  */
 export { APPROVALS_PATH, APPROVED_KIND, APPROVED_SCHEMA_VERSION }
-// @value-source: scripts/gates/static/ci-tail-keep-annotations.mjs:64 「"10 warning annotations, 10 error annotations, and 10 notice annotations per step" /」
+// @value-source: scripts/gates/static/ci-tail-keep-annotations.mjs:65 「"10 warning annotations, 10 error annotations, and 10 notice annotations per step" /」
 export const ANNOTATIONS_PER_STEP = 10
 const BACKLOG_ID = /\bBL-\d+\b/g
 

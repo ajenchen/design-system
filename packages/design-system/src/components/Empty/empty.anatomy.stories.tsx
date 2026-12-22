@@ -66,7 +66,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="空狀態結構" description="說明必填。圖示、標題和動作可依情境省略。">
-        <div className="border border-border rounded-md px-8">
+        <div className="border border-border rounded-md px-[var(--layout-space-loose)]">
           <Empty
             placement="framed"
             icon={Users}
@@ -141,7 +141,7 @@ export const Inspector: InspectorStory = {
   render: (args) => {
     const icon = ICON_OPTIONS[args.iconKey]
     return (
-      <div className="border border-border rounded-md px-8 max-w-md">
+      <div className="border border-border rounded-md px-[var(--layout-space-loose)] max-w-md">
         <Empty
           placement="framed"
           icon={icon}

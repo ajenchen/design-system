@@ -24,6 +24,8 @@ export const EVENTS = {
   REQUEST_LIVE: `${ADDON_ID}/request-live`,
   SELECT_ANCESTOR: `${ADDON_ID}/select-ancestor`,
   LAYER: `${ADDON_ID}/layer`,
+  /** Panel → canvas: visit the element of another note on the same screen */
+  NOTE: `${ADDON_ID}/note`,
   PICK_MODE: `${ADDON_ID}/pick-mode`,
   CLEAR: `${ADDON_ID}/clear`,
   /** Panel → preview:set forced pseudo-class state on pinned element */
@@ -71,7 +73,11 @@ export interface LayerContext {
   names?: 'loading' | 'failed'
 }
 
+/** A flow note about one element of the inspected screen. */
+export type InspectNote = { number: number; text: string; on: boolean }
+
 export interface InspectPayload {
+  notes?: InspectNote[]
   /** Name from a recorded flow frame. Live-only controls wait for the DOM. */
   recorded?: string
   /** Same identity as the layer list. Older captures have neither. */

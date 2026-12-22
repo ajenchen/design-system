@@ -161,7 +161,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: live preview */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-16 py-16 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -179,7 +179,7 @@ const InspectorInner = () => {
             <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.pad, l: '水平內距' }, { c: Z.content, l: '文字' }, { c: Z.gap, l: '垂直內距' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
@@ -273,18 +273,18 @@ export const PlacementReference = {
     // 四方向以工具列常見操作示範,方位由外部 mono 標籤標示,Tooltip 提供對應說明。
     const placementDemo: Record<SideKey, { label: string; tip: string }> = {
       top: { label: '複製連結', tip: '複製此頁面的公開分享連結' },
-      right: { label: '封存專案', tip: '封存後移至封存區，隨時可還原' },
+      right: { label: '封存專案', tip: '封存後可還原' },
       bottom: { label: '重新整理', tip: '重新載入最新資料' },
-      left: { label: '更多操作', tip: '檢視全部可用的操作' },
+      left: { label: '更多操作', tip: '檢視其他操作' },
     }
     return (
     <ExampleStack>
       <ExampleSection title="四個方向" description="side 指定優先方向。預設與視窗邊緣至少相隔 8px，空間不足時自動換邊。">
-      <div className="grid grid-cols-2 gap-6 max-w-[600px]">
+      <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] max-w-3xl md:grid-cols-2">
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
           <div key={s} className="flex flex-col gap-2 items-start">
             <SpecLabel strong mono>side="{s}"</SpecLabel>
-            <div className="px-8 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
+            <div className="px-8 py-16 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
               <Tooltip defaultOpen>
                 <TooltipTrigger asChild>
                   {/* 工具列的真實動作:按了記到 Storybook「Actions」面板 */}
@@ -305,12 +305,12 @@ export const PlacementReference = {
             <thead><tr><Th>Side</Th><Th>進場動畫</Th><Th>出場動畫</Th></tr></thead>
             <tbody>
               {[
-                ['top', 'slide-in-from-bottom-2', 'fade-out + zoom-out-95'],
-                ['right', 'slide-in-from-left-2', 'fade-out + zoom-out-95'],
-                ['bottom', 'slide-in-from-top-2', 'fade-out + zoom-out-95'],
-                ['left', 'slide-in-from-right-2', 'fade-out + zoom-out-95'],
+                ['top', 'slide-in-from-bottom-2', '同「共通」'],
+                ['right', 'slide-in-from-left-2', '同「共通」'],
+                ['bottom', 'slide-in-from-top-2', '同「共通」'],
+                ['left', 'slide-in-from-right-2', '同「共通」'],
               ].map(([side, enter, exit]) => (
-                <tr key={side}><Td mono>{side}</Td><Td mono>{enter}</Td><Td mono>{exit}</Td></tr>
+                <tr key={side}><Td mono>{side}</Td><Td mono>{enter}</Td><Td>{exit}</Td></tr>
               ))}
               <tr><Td mono>共通</Td><Td mono>fade-in-0 + zoom-in-95</Td><Td mono>fade-out-0 + zoom-out-95</Td></tr>
             </tbody>

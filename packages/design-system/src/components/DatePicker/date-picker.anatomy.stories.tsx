@@ -83,9 +83,9 @@ const RANGE_VIEW_SAMPLES: { label: string; value: [string | null, string | null]
 const RANGE_VIEW_PLACEHOLDER: [string, string] = ['開始時間', '結束時間']
 
 const MODE_DESC: Record<ModeKey, string> = {
-  edit:     'button trigger + Calendar icon — bg-surface + border + hover/focus 回饋,點擊開啟 Calendar Popover',
-  readonly: '格式化日期文字 — bg-readonly(neutral-2) + 無邊框 + 文字正常色',
-  disabled: '格式化日期文字 — bg-disabled(neutral-2) + 無邊框 + 文字灰化',
+  edit:     '日期文字與月曆圖示 — bg-surface + 邊框 + 滑過與聚焦回饋，點擊展開日期面板',
+  readonly: '日期文字 — bg-readonly（neutral-2）+ 無邊框 + 文字正常色',
+  disabled: '日期文字與月曆圖示 — bg-disabled（neutral-2）+ 無邊框 + 文字與圖示變灰',
 }
 
 // 「月曆與日期格配色」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
@@ -115,13 +115,13 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="欄位結構" description="可編輯時，點日期或月曆圖示展開面板。唯讀時只顯示日期，停用時保留月曆圖示。">
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* Edit layout */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>edit</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {[
-                { name: '日期文字 （flex-1）', color: 'success' },
+                { name: '日期文字（flex-1）', color: 'success' },
                 { name: 'Calendar icon', color: 'info' },
               ].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
@@ -135,7 +135,7 @@ export const Overview = {
             <SpecLabel strong>edit + clearable（有值）</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {[
-                { name: '日期文字 （flex-1）', color: 'success' },
+                { name: '日期文字（flex-1）', color: 'success' },
                 { name: 'X clear', color: 'error' },
                 { name: 'Calendar icon', color: 'info' },
               ].map((s) => (
@@ -145,14 +145,28 @@ export const Overview = {
             </div>
             <SpecLabel mono>clearable && value → X 在 Calendar 左側</SpecLabel>
           </div>
-          {/* Readonly/Disabled layout */}
+          {/* Readonly layout */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel strong>readonly / disabled</SpecLabel>
+            <SpecLabel strong>readonly</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5">
               <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
-                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>formatted text (flex-1)</span>
+                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>日期文字（flex-1）</span>
             </div>
-            <SpecLabel mono>Intl.DateTimeFormat · null 顯示 - (hyphen)</SpecLabel>
+            <SpecLabel mono>沒有日期時顯示「-」</SpecLabel>
+          </div>
+          {/* Disabled layout */}
+          <div className="flex flex-col gap-2 items-start">
+            <SpecLabel strong>disabled</SpecLabel>
+            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
+              {[
+                { name: '日期文字（flex-1）', color: 'success' },
+                { name: 'Calendar icon', color: 'info' },
+              ].map((s) => (
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
+              ))}
+            </div>
+            <SpecLabel mono>文字與圖示都變灰。沒有日期時顯示「-」</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -268,7 +282,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -293,7 +307,7 @@ const InspectorInner = () => {
                 ...(mode !== 'readonly' ? [{ c: Z.icon, l: 'Calendar' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
@@ -718,8 +732,7 @@ export const CalendarTokens = {
               paragraph
               className="min-w-0 flex-1 basis-96"
               description={<>
-                日期格的<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="色彩對照表">狀態色</StoryLink>與<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="尺寸對照表">格距、內距</StoryLink>沿用 DateGrid。
-                選取日期時，實心底色跟著選取移動，底線留在今天。
+                日期格的<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="色彩對照表">狀態色</StoryLink>與<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="尺寸對照表">格距、內距</StoryLink>沿用 DateGrid。選取日期時，實心底色跟著選取移動，底線留在今天。
               </>}
             >
               <DocText>

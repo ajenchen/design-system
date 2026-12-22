@@ -194,7 +194,7 @@ Empty 是 **non-interactive layout primitive**——本身無 ARIA role(讓 cons
 
 | 場景 | Consumer 容器應加 | 為什麼 |
 |------|----------------|------|
-| Table / List 空狀態 | `<table aria-describedby={emptyId}>` 或在容器加 `aria-live="polite"` | screen reader 在資料載入完成時主動通知「無資料」 |
+| Table / List 空狀態 | 表格用 `DataTable` 的 `emptyState`,不手刻 `<table>`;表格與清單要主動通知時,在外層容器加 `aria-live="polite"` | screen reader 在資料載入完成時主動通知「無資料」 |
 | Search / Filter 無結果 | container `aria-live="polite"` + 文案明確指向搜尋詞(「找不到符合『XXX』的結果」)| 變動結果需 live region，讓非視覺使用者知道查詢已完成且結果改變 |
 | Page section 暫無內容 | `titleAs="h2"`(標題那一格就是 h2,不在外層另包);外層要 `<section>` region 時給 `aria-label`(= 標題的字) | 對齊 WCAG 2.1 SC 2.4.6 標題明確語意 |
 | 初次引導(有 CTA) | Action Button 自帶 a11y;無需 Empty 層額外 ARIA | CTA 是真實互動 element,自己的 a11y 足夠 |
@@ -233,7 +233,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 />
 
 // 有框、高度固定的區域(上下都是框線的定高區)→ placement="framed":撐滿剩下的高、垂直置中(上下同值)
-// 區塊卡片(高度跟著內容)也用 framed:<div className="rounded-md border border-border px-8"><Empty placement="framed" … /></div> → 上下各 bottom
+// 區塊卡片(高度跟著內容)也用 framed:<div className="rounded-md border border-border px-[var(--layout-space-loose)]"><Empty placement="framed" … /></div> → 上下各 bottom
 <div className="flex h-80 flex-col rounded-md border border-border">
   <Empty placement="framed" icon={Inbox} description="這裡還沒有通知" />
 </div>

@@ -87,7 +87,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>只有一兩個入口時，放在頁首就能直接切換。</li>
-          <li>只在調整篩選條件時才需要的面板，用 Sheet。</li>
+          <li>看完就關的詳情面板，用 Sheet。調整篩選條件，用 Popover。</li>
           <li>輸入關鍵字跳到任意頁面，用 Command。</li>
         </TutorialList>
       </UsageSection>

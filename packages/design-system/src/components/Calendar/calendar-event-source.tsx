@@ -118,7 +118,7 @@ export interface CalendarAddEventSourceButtonProps {
 
 /**
  * 新增來源的入口:`Button tertiary sm` + Plus —— 面板裡「加一筆」的既有寫法(DataTableSortManager「加排序」、DataTableFilterPanel「加篩選」同一顆)。
- * 放在浮層來源清單的底部。常駐側欄不用這顆:群組標題列尾放 `SidebarGroupAction`(Plus,讀屏名稱同字),兩個入口開同一個流程(calendar-parts.spec.md「來源」新增入口)。
+ * 放在浮層來源清單的底部。常駐側欄不用這顆:群組標題列尾放 `SidebarGroupAction`(Plus,讀屏名稱同字),按下去先出選單挑現成的,這一顆放那張選單的底部(calendar-parts.spec.md「來源」側欄＋的選單)。
  */
 export const CalendarAddEventSourceButton = React.forwardRef<HTMLButtonElement, CalendarAddEventSourceButtonProps>(
   ({ onClick, label }, ref) => {

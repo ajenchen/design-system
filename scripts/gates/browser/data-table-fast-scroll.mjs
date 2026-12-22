@@ -125,7 +125,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 
 import { tmpdir, cpus, loadavg, platform, release } from 'node:os'
 import { join, dirname, basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER, untilSettled } from '../../lib/launch-browser.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
@@ -763,7 +763,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     const setup = await page.evaluate(START_SAMPLER, { sabotage, startPx: START_PX, band })
     if (setup.crashed) return { crashed: true, errors }
     if (setup.noOverflow) return { noOverflow: true }
-    await page.waitForTimeout(200) // 起點就位、第一批列掛好
+    await untilSettled(page, undefined, { pendingTimers: false }) // 起點就位、第一批列掛好
     const m0 = await metrics()
     if (profile) await cdp.send('Profiler.start')
     let cpuAnchor = null
@@ -787,7 +787,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     const clockEpochMs = await page.evaluate(() => { console.timeStamp('fs-clock'); return performance.timeOrigin + performance.now() })
     cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { cast.push({ data, ts: metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VW, maxHeight: VH, everyNthFrame: 1 })
-    await page.waitForTimeout(200) // 截圖串流開始送幀之後才出手(串流是頁面已靜止後才開的,這段只等它起跑)
+    for (const end = Date.now() + 5_000; !cast.length && Date.now() < end;) await page.waitForTimeout(10) // 截圖串流送來第一格之後才出手 —— 固定等待:輪詢間隔
     // 正對照在所有模式都要把**兩層**防空白機制關掉(理由見 gesture 分支的長註解):
     // 只忙等主執行緒已經不會產生空白,只關一層則變成在量機器快慢。
     if (sabotage) await page.addStyleTag({ content: '[data-row-shell-band],[data-row-shell]{display:none !important}' })
@@ -815,7 +815,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       await cdp.send('Input.synthesizeScrollGesture', { x: setup.cx, y: setup.cy, yDistance: -GESTURE_PX, speed: GESTURE_SPEED, gestureSourceType: 'mouse', preventFling: true })
       const wallMs = Date.now() - t0
       const gestureEnd = await page.evaluate(() => performance.now())
-      await page.waitForTimeout(SETTLE_EFFECTIVE) // 停手後的觀測窗(長過補齊期限):量「多久補齊」本身就要一段固定長度的窗
+      await page.waitForTimeout(SETTLE_EFFECTIVE) // 停手後的觀測窗(長過補齊期限):量「多久補齊」本身就要一段固定長度的窗 —— 固定等待:停手後的觀測窗本身
       ticks = { applied: 1, wallMs }
       gesture = { gestureEnd }
     } else if (mode === 'mouse' || mode === 'pinned') {
@@ -834,7 +834,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
         if (sabotage && i === BUSY_AT) await page.evaluate((ms) => { setTimeout(() => { const b = performance.now(); while (performance.now() - b < ms) { /* busy */ } }, 0) }, BUSY_MS)
         pending.push(cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: wx, y: wy, deltaX: 0, deltaY: DELTAS[i % DELTAS.length], modifiers: 0 })); applied++
         if (SHOTS && (i === 14 || i === 29)) pending.push(cdp.send('Page.captureScreenshot', { format: 'png' }).then(({ data }) => shots.push({ afterTick: i + 1, b64: data })))
-        const wait = t0 + (i + 1) * TICK_MS - Date.now(); if (wait > 0) await sleep(wait)
+        const wait = t0 + (i + 1) * TICK_MS - Date.now(); if (wait > 0) await sleep(wait) // 固定等待:滾輪的輸入節奏
       }
       await Promise.all(pending); shots.sort((a, b) => a.afterTick - b.afterTick)
       ticks = { applied, wallMs: Date.now() - t0 }
@@ -842,7 +842,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       ticks = await page.evaluate(RUN_TICKS, { ticks: TICKS, tickMs: TICK_MS, deltas: DELTAS, target: mode, busyAt: sabotage ? BUSY_AT : null, busyMs: BUSY_MS })
       if (ticks.noTarget) return { noTarget: true }
     }
-    if (mode !== 'gesture') await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回
+    if (mode !== 'gesture') await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回 —— 固定等待:停手後的觀測窗本身
     let traceOut = null
     if (trace) {
       await page.evaluate(() => console.timeStamp('fs-trace-end'))
@@ -899,7 +899,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       const el = document.querySelector('[data-datatable-hscroll]')
       if (el) el.scrollTop += 1
     }).catch(() => {})
-    await page.waitForTimeout(400) // 推一格之後等那一次 commit 把 data-shell-state 寫回(量測已結束,這段不影響任何判定值)
+    await untilSettled(page, undefined, { pendingTimers: false }) // 推一格之後等那一次 commit 把 data-shell-state 寫回(量測已結束,這段不影響任何判定值)
     const shellCost = await page.evaluate(() => {
       const el = document.querySelector('[data-datatable-hscroll]')
       const st = el?.getAttribute('data-shell-state')

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「升級前先用目前已信任的那一份,把新版的 npm 簽章、GitHub Release、tag 與 commit 整條對過,不採用新版自己附的驗證程式;宣告封閉網路的產品例外,只用內附的 npm 公鑰驗 npm 簽章。」
 // Trusted consumer-side verifier for the complete upgrade provenance chain.
 //
 // Security boundary:

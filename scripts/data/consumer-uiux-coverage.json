@@ -192,7 +192,7 @@
           "kind": "step",
           "ref": "audit:a11y",
           "judge": "measure",
-          "note": "UI 幾何(同上):圓角照用途,不是浮層外殼不用浮層那一檔(ui-geometry-radius-r0…r3,BL-710)"
+          "note": "UI 幾何(同上):圓角照用途,不是浮層外殼不用浮層那一檔、短邊 10px 以下的小色塊用 2px(ui-geometry-radius-r0…r4,BL-710)"
         }
       ],
       "gaps": [],
@@ -664,8 +664,8 @@
         },
         {
           "kind": "hook",
-          "ref": "check_consumer_app_invariants.sh## Pattern 1: <RadioGroupItem>",
-          "note": "RadioGroupItem 沒包 SelectionItem"
+          "ref": "check_consumer_app_invariants.sh## Pattern 1:<RadioGroupItem>",
+          "note": "RadioGroupItem 沒寫 label"
         },
         {
           "kind": "hook",
@@ -1022,9 +1022,9 @@
           "screenProbe": "<(?:Dialog|Sheet|Popover|DropdownMenu|Tabs|Drawer|HoverCard)\\b"
         },
         {
-          "what": "入口頁以外的頁面與網址沒有逐頁打開,axe 與 UI 幾何都沒量。產品目前沒有一份頁面清單可照著開;audit:a11y 每次都印出這塊沒量到,建出來的其他 html 會點名。",
-          "item": "BL-734",
-          "defended": "none"
+          "what": "入口頁以外的頁面,audit-pages.json 明列的會逐頁打開,跟入口頁同一套量(axe、UI 幾何、截字、DS 開發提醒、那一頁宣告的互動狀態)。沒列的不算實測。",
+          "reason": "有哪些頁面、哪一個網址代表哪一種畫面只有產品知道:沒列的不猜著開,audit:a11y 每次印出沒量到哪裡 —— 建出來的其他 html、量到的畫面上沒列進清單的站內連結都點名;只能從按鈕進去的頁面看不出來,要產品自己列。",
+          "defended": "partial"
         },
         {
           "what": "顏色來自變數、style 或包裝元件的狀態點,旁邊有沒有字不判。",
@@ -1258,7 +1258,7 @@
           "ref": "lint:imports",
           "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
-          "note": "SidebarMenuButton / TreeItem asChild 以數字或 size-N 指定圖示尺寸",
+          "note": "SidebarMenuButton / TreeItem asChild 以數字或 size-N 指定圖示尺寸;有頭像 / 名字零件的自組列手寫上下留白、有分隔線卻用沒有分隔線的公式、左右借 --field-px、名單有說明的列頭像不是 block(這四種只提醒,跟 DS 範例檢查同一支 rowPartIssues)",
           "covers": [
             "item-anatomy"
           ]
@@ -1266,7 +1266,7 @@
       ],
       "gaps": [
         {
-          "what": "已檢查部分 asChild 列的明確圖示尺寸。產品自組列、動態尺寸和其他圖示來源仍需驗證。",
+          "what": "已檢查部分 asChild 列的明確圖示尺寸與零件自組列字面上的留白。沒有用列零件的自組列、經由產品自己的包裝元件或變數傳進來的頭像與留白、動態尺寸和其他圖示來源仍需驗證。",
           "reason": "DS 列的 asChild 子節點裡明寫的圖示尺寸會擋;產品自組的列沒有元件記號,圖示來源與執行期尺寸不展開,產品改到畫面檔時由結束前收據逐類判「(圖示尺寸)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial",
           "screenProbe": "<(?!Avatar|ItemAvatar|CircularProgress)[A-Z][A-Za-z]*\\b[^>]*(?:\\bsize=\\{\\d+\\}|className=[\"'][^\"']*\\bsize-\\d)"
@@ -1294,7 +1294,7 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## C34",
-          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 寫入當下提醒,不擋;寫了理由就不提醒(BL-844,要不要擋等使用者回覆)",
+          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 擋;在那一行或上一行寫一句具體理由就放行(BL-844)",
           "covers": [
             "*"
           ]

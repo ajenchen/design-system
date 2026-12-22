@@ -196,6 +196,118 @@ const expectFailure = (ruleId) => {
   console.log(`✅ control: fixture DS sources follow package.json files(${placed.length} 檔;多一條 !src/**/*.stories.tsx → ${narrowed.length},少 ${stories.length} 個範例檔;判讀不了的寫法丟錯)`)
 }
 
+// 升版逐條交代(dsUpgrade):沒寫完 / 沒做 → 擋(GOV-DS-UPGRADE-001 / 002)、形狀不對 → 擋(GOV-BACKLOG-001);寫完、沒升過版、退版 → 不擋。
+// 單獨跑:--upgrade-account。每一格都有對照:交代完 → 沒有提醒;升過版沒紀錄 → 提醒,從沒升過 → 沒有。
+const upgradeAccountCases = async (dsDest) => {
+  const { runClosedGit } = await import('../lib/closed-tool-execution.mjs')
+  const backlogPath = join(mirror, 'governance/backlog/items.json')
+  const manifestPath = join(mirror, 'package.json')
+  const seeded = readFileSync(backlogPath)
+  const manifestBytes = readFileSync(manifestPath)
+  const installed = JSON.parse(readFileSync(join(dsDest, 'package.json'), 'utf8')).version
+  const write = (dsUpgrade) => writeFileSync(backlogPath, JSON.stringify({ schemaVersion: 1, items: [{ id: 'ORD-1', title: '北區訂單清單的列距', status: 'open' }], dsUpgrade }, null, 2) + '\n')
+  const findings = (result) => result.report.diagnostics.filter((d) => d.ruleId.startsWith('GOV-DS-UPGRADE-'))
+  const auto = { clear: [], checked: [] }
+  const finished = [
+    { id: '0.1.0-beta.2/order-list.rows', outcome: 'changed', note: 'apps/template/src/OrderList.tsx' },
+    { id: '0.1.0-beta.2/panel.flush', outcome: 'not-applicable', note: '這個產品沒有整頁面板' },
+    { id: '0.1.0-beta.2/map.zoom', outcome: 'backlog', item: 'ORD-1' },
+  ]
+  try {
+    write({ from: '0.1.0-beta.1', to: installed, entries: finished, auto })
+    const complete = runCheck()
+    if (complete.status !== 0 || findings(complete).length || complete.report.evidence?.dsUpgradeAccount?.entries !== 3) {
+      throw new Error(`a finished upgrade record must pass:${complete.status}\n${JSON.stringify(complete.report.diagnostics)}`)
+    }
+    write({ from: '0.1.0-beta.1', to: '0.1.0-beta.2', entries: [
+      { id: '0.1.0-beta.2/order-list.rows', outcome: 'pending' },
+      { id: '0.1.0-beta.2/panel.flush', outcome: 'not-applicable' },
+      { ...finished[2], item: 'ORD-9' },
+      { ...finished[0], id: '0.1.0-beta.2/notify.duration' },
+    ], auto })
+    const open = runCheck()
+    const openIds = open.report.evidence?.dsUpgradeAccount?.unanswered
+    const byRule = Object.fromEntries(findings(open).map((d) => [d.ruleId, d]))
+    if (open.status === 0 || JSON.stringify(openIds) !== JSON.stringify(['0.1.0-beta.2/order-list.rows', '0.1.0-beta.2/panel.flush', '0.1.0-beta.2/map.zoom'])
+      || byRule['GOV-DS-UPGRADE-001']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-001'].message.includes('3 of 4')
+      || !byRule['GOV-DS-UPGRADE-001'].message.includes('npm ci --legacy-peer-deps --ignore-scripts') || !byRule['GOV-DS-UPGRADE-002']?.message.includes('npm ci --legacy-peer-deps --ignore-scripts')
+      || byRule['GOV-DS-UPGRADE-002']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-002'].message.includes(installed)) {
+      throw new Error(`unanswered entries and an outdated record must block:${open.status}\n${JSON.stringify(open.report.diagnostics)}\n${JSON.stringify(openIds)}`)
+    }
+    write({ from: '0.1.0-beta.1', to: '9.9.9', entries: [{ id: '9.9.9/order-list.rows', outcome: 'pending' }], auto })
+    const rolledBack = runCheck()
+    if (rolledBack.status !== 0 || findings(rolledBack).length) throw new Error(`a rollback below the recorded version has nothing to account for:${rolledBack.status}\n${JSON.stringify(rolledBack.report.diagnostics)}`)
+    write({ from: '0.1.0-beta.1', to: installed, entries: [{ id: '0.1.0-beta.2/order-list.rows', outcome: 'later' }], auto })
+    const shape = expectFailure('GOV-BACKLOG-001')
+    if (!JSON.stringify(shape.report.diagnostics).includes('dsUpgrade.entries[0].outcome')) throw new Error(`a malformed upgrade record must block by field:${JSON.stringify(shape.report.diagnostics)}`)
+    writeFileSync(backlogPath, seeded)
+
+    const git = (...argv) => {
+      const at = '2026-01-01T00:00:00Z'
+      const result = runClosedGit(argv, { cwd: mirror, gitIdentity: { authorName: 'Template', committerName: 'Template', authorEmail: 'fixture@example.invalid', committerEmail: 'fixture@example.invalid', authorDate: at, committerDate: at } })
+      if (result.status !== 0) throw new Error(`fixture git ${argv[0]} failed:${result.stderr}`)
+      return result.stdout.trim()
+    }
+    const commit = (...parent) => { git('add', '-A'); const id = git('commit-tree', git('write-tree'), ...parent.flatMap((p) => ['-p', p]), '-m', 'fixture'); git('update-ref', 'HEAD', id); return id }
+    git('init', '-q')
+    try {
+      const only = commit()
+      const fresh = runCheck()
+      if (findings(fresh).length || fresh.report.evidence.dsUpgradeUnseen) throw new Error(`a repository that never upgraded must not be blocked:${JSON.stringify(findings(fresh))}`)
+      writeFileSync(manifestPath, manifestBytes.toString('utf8').replace(`"@qijenchen/design-system": "${installed}"`, '"@qijenchen/design-system": "0.1.0-beta.1"'))
+      const old = commit(only)
+      writeFileSync(manifestPath, manifestBytes)
+      const bumped = commit(old)
+      const upgraded = runCheck()
+      const [finding] = findings(upgraded)
+      if (fresh.status !== 0 || upgraded.status === 0 || finding?.ruleId !== 'GOV-DS-UPGRADE-002' || finding.severity !== 'BLOCKER' || !finding.message.includes('--from 0.1.0-beta.1')) {
+        throw new Error(`an upgrade in Git history without a record must block and name its start version:${upgraded.status}\n${JSON.stringify(upgraded.report.diagnostics)}`)
+      }
+      // CI 的淺層簽出(.git/shallow 列出的 commit 看不到上層)
+      const shallowCheck = (...boundary) => {
+        writeFileSync(join(mirror, '.git/shallow'), `${boundary.join('\n')}\n`)
+        try { return runCheck() } finally { rmSync(join(mirror, '.git/shallow'), { force: true }) }
+      }
+      const unseen = (result) => result.report.evidence.dsUpgradeUnseen
+      const depthOne = shallowCheck(bumped)
+      if (depthOne.status !== 0 || findings(depthOne).length || !unseen(depthOne)) throw new Error(`a checkout that cannot show the earlier version must pass and say it did not check:${depthOne.status}\n${JSON.stringify(depthOne.report.evidence.dsUpgradeUnseen)}`)
+      writeFileSync(join(mirror, '.git/shallow'), `${bumped}\n`)
+      const text = spawnSync(process.execPath, ['--', checkScript, '--repo', mirror, '--hooks-off'], { cwd: root, encoding: 'utf8' })
+      rmSync(join(mirror, '.git/shallow'), { force: true })
+      if (text.status !== 0 || !text.stdout.includes('這次看不到舊版號,沒有查升版交代')) throw new Error(`the text report must say the upgrade record was not checked:${text.status}\n${text.stdout}`)
+      // 範本倉庫:程式檔全部跟已裝版本附的範本一字不差 → 沒有產品自己的程式要交代;多一個產品自己的檔、或清單是別的版本 → 照擋
+      const shippedManifest = join(dsDest, 'product-template/manifest.json')
+      const ownScreen = join(mirror, 'apps/template/src/OrderSummary.tsx')
+      const hadManifest = existsSync(shippedManifest) ? readFileSync(shippedManifest) : null
+      const shippedFiles = git('ls-files').split('\n').filter((path) => /\.(?:[cm]?[jt]sx?|css|html)$/.test(path) && !path.startsWith('node_modules/'))
+        .map((path) => ({ path, sha256: sha(readFileSync(join(mirror, path))), mode: '644' }))
+      const shipManifest = (designSystemVersion) => { mkdirSync(dirname(shippedManifest), { recursive: true }); writeFileSync(shippedManifest, JSON.stringify({ schemaVersion: 1, designSystemVersion, files: shippedFiles })) }
+      try {
+        shipManifest(installed)
+        const templateOnly = runCheck()
+        if (templateOnly.status !== 0 || findings(templateOnly).length || !templateOnly.report.evidence.dsUpgradeOnlyShippedTemplate) throw new Error(`the template repository itself has nothing to account for:${templateOnly.status}\n${JSON.stringify(templateOnly.report.diagnostics)}`)
+        writeFileSync(ownScreen, 'export const OrderSummary = () => <p>北區訂單</p>\n')
+        const ownCode = runCheck()
+        if (ownCode.status === 0 || findings(ownCode)[0]?.ruleId !== 'GOV-DS-UPGRADE-002') throw new Error(`one product-owned file must bring the upgrade record back:${ownCode.status}\n${JSON.stringify(ownCode.report.diagnostics)}`)
+        rmSync(ownScreen)
+        shipManifest('0.1.0-beta.1')
+        const otherVersion = runCheck()
+        if (otherVersion.status === 0 || findings(otherVersion)[0]?.ruleId !== 'GOV-DS-UPGRADE-002') throw new Error(`a template list of another version proves nothing:${otherVersion.status}`)
+      } finally {
+        rmSync(ownScreen, { force: true })
+        if (hadManifest) writeFileSync(shippedManifest, hadManifest)
+        else rmSync(dirname(shippedManifest), { recursive: true, force: true })
+      }
+    } finally {
+      rmSync(join(mirror, '.git'), { recursive: true, force: true })
+    }
+  } finally {
+    writeFileSync(backlogPath, seeded)
+    writeFileSync(manifestPath, manifestBytes)
+  }
+  console.log('✅ upgrade accounting: a finished record passes; unanswered / outdated / missing records block (GOV-DS-UPGRADE-001/002); a shallow checkout says it did not check; a repository that never upgraded, rolled back, or is still the shipped template passes; a malformed record blocks (GOV-BACKLOG-001)')
+}
+
 suite: try {
   const build = spawnSync(process.execPath, ['--', join(root, 'scripts/tools/build-published-template-mirror.mjs'), `--out=${mirror}`], { cwd: root, encoding: 'utf8' })
   if (build.status !== 0) throw new Error(`mirror build failed:${build.stdout}\n${build.stderr}`)
@@ -272,6 +384,10 @@ suite: try {
   // 2026-11-27(上游判定 B2(a) / B3):Verify consumer 的 timeout-minutes 要依一次 hooks-off 全量重播的實測秒數定,這裡印出來(template 規模)。
   // Opt-in local replay regression. Uses the same isolated template, shipped checker,
   // manifest and purity check as the full suite, without another release-gate run.
+  if (process.argv.includes('--upgrade-account')) {
+    await upgradeAccountCases(dsDest)
+    break suite
+  }
   if (process.argv.includes('--preview-smoke')) {
     const { default: assert } = await import('node:assert/strict')
     const { runClosedGit } = await import('../lib/closed-tool-execution.mjs')
@@ -1527,6 +1643,8 @@ suite: try {
     console.log('✅ positive: governance/product-ui-audit/ holds the stop-time audit receipt and its reports;negative: any other file there (GOV-EXTENSION-001) blocks')
   }
 
+  await upgradeAccountCases(dsDest)
+
   const newPayout = join(mirror, 'apps/template/src/NewPayoutCard.tsx')
   writeFileSync(newPayout, `export const NewPayoutCard = () => <table style={{ padding: '13px', color: '#ff0000' }}><tbody><tr><td>PO-118</td></tr></tbody></table>\n`)
   const newBlocked = expectFailure('GOV-CONTENT-001')
@@ -1632,51 +1750,93 @@ suite: try {
     console.log('✅ positive/negative: a class that produces no style cannot be recorded; only the same class in the same file already recorded by the token registry check is not blocked twice; entries from older releases are pruned')
   }
   {
-    // 檢查的固定說明行改過字(BL-818):上一版登記的舊字照新字比 → 升級不擋,下一次 --prune 寫成新字;
-    // 對照:同一格多一行沒列在清單上的舊字 → 照擋(不是整格放行)。
+    // 登記對的是「哪條規則 + 哪一行內容」,不是檢查印的字(BL-818、BL-837;錨例 = 規格路徑改了一次,產品 16 個登記過的檔升版會重新被擋)。
+    // 上一版登記的樣子 = 把現在這份基準的幾行換成舊字;比得上 → 不擋,下一次 --prune 寫成現在的字(整份跟原本逐位元相同)。
     const current = readFileSync(debtBaselinePath)
-    const withLine = (text) => {
+    const invoiceCell = { file: 'LegacyInvoiceTable.tsx', hook: 'check_consumer_app_invariants.sh' }
+    const refundCell = { file: 'LegacyRefundBanner.tsx', hook: 'check_layout_space_magic_numbers.sh' }
+    const recordedAs = (edits) => {
       const baseline = JSON.parse(current.toString('utf8'))
-      const entry = baseline.entries.find((item) => item.file.endsWith('LegacyInvoiceTable.tsx') && item.hook === 'check_consumer_app_invariants.sh')
-      if (!entry) throw new Error('the fixture needs a recorded check_consumer_app_invariants.sh cell')
-      const item = { fingerprint: createHash('sha256').update(text).digest('hex').slice(0, 16), text, registration: entry.items[0].registration }
-      entry.items = [...entry.items, item].sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
+      for (const [{ file, hook }, from, to] of edits) {
+        const entry = baseline.entries.find((item) => item.file.endsWith(file) && item.hook === hook)
+        const index = from === null ? entry?.items.length : entry?.items.findIndex((item) => from.test(item.text)) ?? -1
+        if (!(index >= 0)) throw new Error(`the fixture needs a recorded ${hook} line matching ${from} in ${file}`)
+        const line = to === null ? [] : [{ fingerprint: createHash('sha256').update(to).digest('hex').slice(0, 16), text: to, registration: entry.items[0].registration }]
+        entry.items.splice(index, 1, ...line)
+        entry.items.sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
+      }
       baseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries })).digest('hex')
       return JSON.stringify(baseline, null, 2) + '\n'
     }
-    const previousRelease = withLine('Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)')
-    writeFileSync(debtBaselinePath, previousRelease)
-    const upgraded = runCheck()
-    if (upgraded.status !== 0 || readFileSync(debtBaselinePath, 'utf8') !== previousRelease) {
-      throw new Error(`debt recorded with the previous wording of a check must not block the upgrade:${upgraded.stdout}\n${upgraded.stderr}`)
+    for (const [what, edits] of [
+      ['說明裡的規格路徑改了', [[refundCell, /^完整 # 條規則 → /, '完整 # 條規則 → packages/design-system/src/tokens/spacing.md']]],
+      ['說明整行拿掉了', [[invoiceCell, null, 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)']]],
+      ['說明多了一行', [[refundCell, /^修法 # 選 #:$/, null]]],
+      ['帶檔名的那一句改了', [[refundCell, /^Detected Tailwind spacing magic numbers in /, 'Found hard-coded spacing in apps/template/src/LegacyRefundBanner.tsx:']]],
+      ['規則句的修法改了', [[invoiceCell, /^- 手刻 raw <table>/, '- 手刻 raw <table><thead>/<tbody> 資料表 → 改用 DataTable(data-table.spec.md:#)']]],
+      ['規則句換了說法', [[invoiceCell, /^- 手刻 raw <table>/, '- 自己手刻 <table><thead>/<tbody> 資料表 → 改用 DataTable']]],
+    ]) {
+      const previousRelease = recordedAs(edits)
+      writeFileSync(debtBaselinePath, previousRelease)
+      const upgraded = runCheck()
+      if (upgraded.status !== 0 || readFileSync(debtBaselinePath, 'utf8') !== previousRelease) {
+        throw new Error(`${what}:debt recorded with the previous wording of a check must not block the upgrade:${upgraded.stdout}\n${upgraded.stderr}`)
+      }
+      const rewritten = runDebt('--prune')
+      if (rewritten.status !== 0 || !readFileSync(debtBaselinePath).equals(current)) {
+        throw new Error(`${what}:--prune must rewrite the previous wording to the current one:${rewritten.stdout}\n${rewritten.stderr}`)
+      }
     }
-    const rewritten = runDebt('--prune')
-    if (rewritten.status !== 0 || !readFileSync(debtBaselinePath).equals(current)) {
-      throw new Error(`--prune must rewrite the previous wording to the current one:${rewritten.stdout}\n${rewritten.stderr}`)
+    // 對照:發現不一樣就照擋 —— 登記的是另一行程式、是另一條規則、少登記一處、或規則一樣但位置不同
+    for (const [what, edits, rules] of [
+      ['登記的是另一行程式', [[refundCell, /^#: ?export const LegacyRefundNote/, '#:export const LegacyRefundTitle = () => <p className="px-#">Refund</p>']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記的是另一條規則', [[invoiceCell, /^- 手刻 raw <table>/, '- native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:#)']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['這一處沒登記', [[invoiceCell, /^- 手刻 raw <table>/, null]], ['GOV-CONTENT-001']],
+      ['登記過的那一處修好了', [[refundCell, null, '#:<p className="mt-#">Refund closed</p>']], ['GOV-CONTENT-DEBT-002']],
+      ['同一支檢查、另一段的標題', [[refundCell, /^🚨 /, '🚨 COLOR-TOKEN BLOCKER(P#) — 這一格登記的是另一段']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['規則一樣、位置不同', [[invoiceCell, /^- 手刻 raw <table>/, '- 手刻 raw <table><thead>/<tbody> 資料表(第 # 行 <table>)→ 必用 <DataTable>']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+    ]) {
+      writeFileSync(debtBaselinePath, recordedAs(edits))
+      const blocked = runCheck()
+      const found = [...new Set(blocked.report.diagnostics.filter((d) => d.severity === 'BLOCKER').map((d) => d.ruleId))].sort()
+      if (blocked.status === 0 || JSON.stringify(found) !== JSON.stringify(rules)) throw new Error(`${what}:expected ${rules.join(' + ')}, got ${found.join(' + ') || 'a pass'}`)
     }
-    writeFileSync(debtBaselinePath, withLine('Per-bug fix paths → a line no release reworded'))
-    expectFailure('GOV-CONTENT-DEBT-002')
     writeFileSync(debtBaselinePath, current)
-    // 說明裡的規格路徑改了(BL-837;錨例 = 產品 18 個登記過的檔升 0.1.0-beta.168 會重新被擋):上一版登記的那一行換成新字,違規還在 → 不擋、--prune 寫成新字;
-    // 對照:換成別的路徑 → 照擋。
-    const swapGuidance = (text) => {
-      const baseline = JSON.parse(current.toString('utf8'))
-      const entry = baseline.entries.find((item) => item.file.endsWith('LegacyRefundBanner.tsx') && item.hook === 'check_layout_space_magic_numbers.sh')
-      const index = entry?.items.findIndex((item) => item.text === '完整 # 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md') ?? -1
-      if (index < 0) throw new Error('the fixture needs a recorded check_layout_space_magic_numbers.sh cell with the current guidance line')
-      entry.items[index] = { ...entry.items[index], fingerprint: createHash('sha256').update(text).digest('hex').slice(0, 16), text }
-      entry.items.sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
-      baseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries })).digest('hex')
-      return JSON.stringify(baseline, null, 2) + '\n'
+    console.log('✅ positive/negative: recorded debt is matched by rule and source line, so a check may reword its guidance; a different line, rule or place still blocks')
+  }
+  {
+    // 真的改檔案再重播(2026-12-22 核對找到的四種漏擋):抓到的內容印在「→」後面、括號裡,或那一筆發現沒有記號,都要跟登記的比。
+    // before = 登記時的檔;grown = 多一處或換一處;每個檔只准出現列出的那幾條規則。
+    const header = (...buttons) => `import { ChromeHeader } from '@qijenchen/design-system/patterns/header-canonical'
+import { Button } from '@qijenchen/design-system/components/Button'
+// @story-baseline-allow: 只驗登記比對,不是產品頁首
+export const OrderHeader = () => (
+  <ChromeHeader>
+    ${buttons.join('\n    ')}
+  </ChromeHeader>
+)
+`
+    const samples = [
+      ['印在「→」後面的按鈕多一顆', 'OrderHeader.tsx', header('<Button size="md">存檔</Button>'), header('<Button size="md">存檔</Button>', '<Button size="lg">送出</Button>'), ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記的那一行自己有「→」,後面多一行', 'orderFormat.ts', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\n', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\nexport const total = (row: object) => row as any\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['括號裡換成帶數字的另一段程式', 'orderQueue.ts', 'enqueue(order as any)\n', 'enqueue(orders[0] as any)\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記兩筆、修好一筆', 'spacing-notes.md', '列距用 var(--layout-space-*),列高用 var(--field-height-*)\n', '列距用 var(--layout-space-*)\n', ['GOV-CONTENT-DEBT-002']],
+    ]
+    const current = readFileSync(debtBaselinePath)
+    const pathOf = (file) => join(mirror, 'apps/template/src', file)
+    for (const [, file, before] of samples) writeFileSync(pathOf(file), before)
+    const registered = runDebt('--record', '--by', 'OG', '--reason', '登記後再改檔案,驗證新的那一處照擋')
+    const unchanged = runCheck()
+    if (registered.status !== 0 || unchanged.status !== 0) throw new Error(`the recorded samples must pass while the files are unchanged:${registered.stdout}\n${registered.stderr}\n${JSON.stringify(unchanged.report.diagnostics)}`)
+    for (const [, file, , grown] of samples) writeFileSync(pathOf(file), grown)
+    const changed = runCheck().report.diagnostics.filter((d) => d.severity === 'BLOCKER')
+    for (const [what, file, , , rules] of samples) {
+      const found = [...new Set(changed.filter((d) => `${d.message}\n${d.evidence ?? ''}`.includes(file)).map((d) => d.ruleId))].sort()
+      if (JSON.stringify(found) !== JSON.stringify(rules)) throw new Error(`${what}:expected ${rules.join(' + ')} on ${file}, got ${found.join(' + ') || 'nothing'}:${JSON.stringify(changed, null, 2)}`)
     }
-    writeFileSync(debtBaselinePath, swapGuidance('完整 # 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md'))
-    const movedPath = runCheck()
-    if (movedPath.status !== 0) throw new Error(`debt recorded with the previous spec path must not block the upgrade:${movedPath.stdout}\n${movedPath.stderr}`)
-    if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(current)) throw new Error('--prune must rewrite the previous spec path to the current one')
-    writeFileSync(debtBaselinePath, swapGuidance('完整 # 條規則 → packages/design-system/src/tokens/spacing.md'))
-    expectFailure('GOV-CONTENT-001')
+    for (const [, file] of samples) rmSync(pathOf(file))
     writeFileSync(debtBaselinePath, current)
-    console.log('✅ positive/negative: debt recorded with the previous wording of a check stays recorded after the wording changes; any other line that is gone still blocks')
+    console.log('✅ positive/negative: what a check caught is compared wherever the check prints it (after an arrow, inside brackets), and a fixed finding asks for its record to be removed')
   }
 
   rmSync(legacyRefund)
@@ -1752,7 +1912,7 @@ suite: try {
     const extraCount = 1000
     const extra = Array.from({ length: extraCount }, (_, index) => ({
       fingerprint: sha(`historical-finding-${index}`).slice(0, 16),
-      text: `${target.file}: inline style padding 13px / color #ff0000 on a hand-built table cell (historical finding #, fixed in a later release; padding text so the report exceeds the pipe buffer)`,
+      text: '#: <td style={{ padding: "#px", color: "#ff#" }}>historical finding #, fixed in a later release; shaped like the source line a check quotes, and long enough that the whole report exceeds the pipe buffer</td>',
       registration,
     }))
     target.items = [...target.items, ...extra].sort((left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)

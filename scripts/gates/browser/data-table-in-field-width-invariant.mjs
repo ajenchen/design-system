@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url'
 import {
   INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX, GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -36,8 +37,8 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
 const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : path.join(REPO, 'storybook-static'))
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
-const EDGE_TOL_PX = 0.5
-const SUM_TOL_PX = 1
+const EDGE_TOL_PX = SUBPIXEL_TOLERANCE_PX
+const SUM_TOL_PX = GEOMETRY_TOLERANCE_PX
 
 export const FIXTURE_STORY = 'design-system-components-datatable-展示--in-field-width-contract'
 export const DIALOG_STORY = 'design-system-components-dialog-展示--resize-while-open'

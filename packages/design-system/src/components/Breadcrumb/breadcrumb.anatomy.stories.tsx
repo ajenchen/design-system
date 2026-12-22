@@ -249,8 +249,8 @@ export const SizeMatrix: Story = {
         <DocTable>
             <thead><tr><Th>Size</Th><Th>字體 Token</Th><Th>Separator icon</Th><Th>配對 title</Th><Th>使用場景</Th></tr></thead>
             <tbody>
-              <tr><Td mono>sm</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td mono>text-h4(20px)</Td><Td>Dialog / panel / drawer header</Td></tr>
-              <tr><Td mono>md ★default</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td mono>text-h3(24px)</Td><Td>一般頁面 header</Td></tr>
+              <tr><Td mono>sm</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td>照容器自己的(Dialog / Sheet 16px)</Td><Td>Dialog / panel / drawer header</Td></tr>
+              <tr><Td mono>md ★default</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td>頁首裡 16px;內容區大標題 24px(text-h3)</Td><Td>頁首裡,或內容區大標題上方</Td></tr>
               <tr><Td mono>lg</Td><Td mono>text-body-lg(16px)</Td><Td mono>20px</Td><Td mono>text-h2(32px)</Td><Td>Detail page hero / landing</Td></tr>
             </tbody>
           </DocTable>
@@ -322,8 +322,7 @@ export const CollapseMatrix: Story = {
             />
           </Breadcrumb>
           <DocText>
-            可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。
-            在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
+            可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
           </DocText>
         </ExampleGroup>
       </ExampleSection>

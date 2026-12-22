@@ -161,7 +161,7 @@ export const AVATAR_OWN_CUTOUT_CLASS =
   '[mask-image:var(--avatar-own-cutout)] [mask-composite:var(--avatar-own-composite)] [--avatar-dismiss-on:0] group-hover/avatar:[--avatar-dismiss-on:1] group-has-[:focus-visible]/avatar:[--avatar-dismiss-on:1]'
 /** @internal 堆疊 + 自己的挖空(結構選擇器同 `AVATAR_STACK_CUTOUT_CLASS`)。 */
 export const AVATAR_STACK_OWN_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout),var(--avatar-own-cutout)] [:has(>[data-avatar-stack]):not([hidden])~*>[data-avatar-stack]>&]:[mask-composite:intersect,var(--avatar-own-composite)]'
+  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout),var(--avatar-own-cutout)] [:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-composite:intersect,var(--avatar-own-composite)]'
 
 /** 圓外保留(圓內透明);±0.25px 過渡 = 邊緣反鋸齒,不改變縫寬。 */
 const keepOutsideCircle = (cx: string, cy: string, r: string) =>
@@ -227,9 +227,12 @@ export function avatarStackCutoutImage(sizePx: number): string {
  * 被挖那一層(圓)的 className + style。className 是字面值(Tailwind 要能掃到),
  * 幾何只從上方兩個常數來(經 CSS 變數 `--avatar-stack-cutout` 傳入),不在 class 字串裡重寫數字。
  * `-webkit-mask-image` 由 Tailwind v4 的 Lightning CSS 自動補(建置產物實測兩個屬性都在)。
+ * 前面那一項裡要是**頭像**才挖,不能是另一顆 +N:+N 一定是堆疊的最後一項(上方結構契約),所以既有堆疊都不受影響;
+ * 不加這一條的話,好幾顆單獨的 +N 各放在相鄰的格子裡(例:表格一列),第二顆起會被當成接在前一顆後面而挖掉一塊
+ * (overflow-indicator.spec.md「單獨出現的 circle `+N` 不挖」)。
  */
 export const AVATAR_STACK_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout)]'
+  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout)]'
 /** @internal 被挖那一層的 style(`--avatar-stack-cutout`),搭配 `AVATAR_STACK_CUTOUT_CLASS`。 */
 export function avatarStackCutoutStyle(sizePx: number): React.CSSProperties {
   return { ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx) }
@@ -275,7 +278,7 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: LucideIcon
   /** Icon / text fallback 的背景色，預設 neutral */
   color?: ColorKey
-  /** 深底模式（step-6 背景 + on-emphasis 配對前景；白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘白字），預設 false */
+  /** 深底模式（色相 = step-6 背景 + on-emphasis 配對前景；白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark，其餘色相白字；neutral = --color-neutral-9 背景 + --inverse-fg 文字），預設 false */
   solid?: boolean
   /**
    * 在線狀態指示器(presence),顯示在 avatar **右下角**。五種狀態各一個形狀、顏色不變(avatar.spec.md「Status 形狀(五態)」):
@@ -372,7 +375,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
 
     const FallbackIcon = Icon ?? User
 
-    // Status dot 尺寸 = 頭像 × 0.28 夾 8–16(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
+    // Status dot 尺寸 = 頭像 × 0.28 夾 8–28(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
     // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
     // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。2026-12-19 前 fill 固定 10 —— 規格沒寫過這個例外(BL-426 判定)。
     const circleRef = React.useRef<HTMLDivElement>(null)

@@ -448,7 +448,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 - **flush full-width**:item 貼父容器邊、無 per-item radius、bg 透明或繼承父層。分隔靠 border-b / progress bar / separator(分隔線型 affordance)
 - **permanent transparent**:item 靜態完全透明,底色只在 hover / selected / focus state 出現(M3 Nav drawer idiom 的狀態底是圓的;本 DS 的列狀態底也不圓,見上方「Row primitives 必須共用的規格」無 rounded)
 
-**為什麼 state 不獨立列規則**:state 視覺(hover / focus / active / selected)跟隨 permanent layer 分類,不獨立觸發。瞬時 state(hover/focus/active)單一 item 啟用不會創造相鄰衝突;selected 的連續 bg 在 permanent flush / transparent item 上是 **multi-select feature**(連續選取的列連成一塊,一眼看出選了哪一段),在 permanent standalone card 上依然必 gap(card identity 保留)。
+**為什麼 state 不獨立列規則**:state 視覺(hover / focus / active / selected)跟隨 permanent layer 分類,不獨立觸發。瞬時 state(hover/focus/active)單一 item 啟用不會創造相鄰衝突;selected 的底色在 permanent flush / transparent item 上同一時間只有一列(單選;多選靠勾選框、不上底色,見「規則 B」),不會創造相鄰衝突;在 permanent standalone card 上依然必 gap(card identity 保留)。
 
 ### 世界級 benchmark(2026-04-22 掃 6 家)
 
@@ -491,7 +491,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 ### 邊界案例
 
 - **多行 item(文字換行)**:不改變分類 — gap 判定只看永久視覺層,與 item 高度 / 行數無關
-- **Selected 連續多 item**:見上「為什麼 state 不獨立列規則」— flush / transparent 的連續 selected bg 是 multi-select feature;standalone card 依然必 gap
+- **Selected 連續多 item**:見上「為什麼 state 不獨立列規則」— flush / transparent 的多選不上底色;standalone card 依然必 gap
 - **Dark mode**:分隔 affordance(`border-divider` / bg token)走 semantic token 自動 adapt,分類與 gap 判定不變
 
 ### 跟 Group auto-separation 的關係
@@ -967,13 +967,13 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 
 **兩種模式差在行高與說明字級(見上表)。** 快速找的說明降一級字級 —— 名字是要認的目標、說明是輔助,字級差讓眼睛先抓到名字。
 
-第一行行尾的純文字跟說明同一級字級(同一份 `descriptionTextClass`;規則住 `row-suffix.spec.md`「列後面的東西:三個位置」「怎麼寫」的行尾字級那一條,本檔不重述)。
+第一行行尾的純文字跟說明同一級字級、沒有說明的列跟名字一樣大(同一份 `descriptionTextClass`;規則住 `row-suffix.spec.md`「列後面的東西:三個位置」「怎麼寫」的行尾字級那一條,本檔不重述)。
 
 ---
 
 ## Icon 色彩原則
 
-一條統一規則，跨所有元件（詳見 `color.spec.md`）：
+一條統一規則，跨所有元件（本段是正本；顏色的值見 `../../tokens/color/color.spec.md`「文字 / Icon 層級」）：
 
 | 判斷 | 顏色 | 範例 |
 |---|---|---|
@@ -995,7 +995,7 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 | 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留(底由容器給) | 設定頁、檔案資訊 |
 | 這一列是某一塊的標頭,外層已經留了白 | 0 | 留言最上面那一列(頭像 + 名字 + 時間) |
 
-- **公式只住一處**:`../../components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`。程式裡用 `item-anatomy.tsx` 的 **`ROW_TEXT_PADDING[scanning 快速找 | reading 閱讀][sm | md | lg]`**:字級 + 上下留白一起給,以零件自組的列一律用它(MenuItem、SelectionItem 照自己的 `readingMode` 查同一張,都是它)。機械:`scripts/gates/static/story-layer-drift-invariant.mjs` 的 (e) 列留白 —— DS 範例裡,列有頭像 / 名字零件(`ItemAvatar` / `ItemContent` / `ItemLabel`)又寫死上下留白就紅,`@layout-space-magic-ok` 不放行。列裡的大頭像比字高時(大頭像、沒有說明),列跟著頭像長高:同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`;MenuItem 與 CheckboxGroup / RadioGroup 裡的 SelectionItem 自己設,以零件自組的列由 `ItemAvatar mode="block"` 設在它的父元素 = 列上)。量測:`scripts/gates/browser/row-suffix-first-line-invariant.mjs` 前綴段「頭像不超出列」。
+- **公式只住一處**:`../../components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`。程式裡用 `item-anatomy.tsx` 的 **`ROW_TEXT_PADDING[scanning 快速找 | reading 閱讀][sm | md | lg]`**:字級 + 上下留白一起給,以零件自組的列一律用它(MenuItem、SelectionItem 照自己的 `readingMode` 查同一張,都是它)。機械:`scripts/lint-ds-internal-imports.mjs` 的 `rowPartIssues`(唯一判定)—— 列有頭像 / 名字零件(`ItemAvatar` / `ItemContent` / `ItemLabel`)又寫死上下留白、有分隔線卻用沒有分隔線的公式、左右借 `--field-px`、名單裡有說明的列頭像不是 `mode="block"`。DS 範例由 `scripts/gates/static/story-layer-drift-invariant.mjs` 的 (e) 擋,`@layout-space-magic-ok` 不放行;產品由 `npm run lint:imports` 擋,特例在那一行寫 `@row-parts-ok: <理由>`。單獨一排大頭像(個人卡標頭:名字那一欄用 `minHeight` 撐到頭像高)是卡片的內距,不照這張表。列裡的大頭像比字高時(大頭像、沒有說明),列跟著頭像長高:同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`;MenuItem 與 CheckboxGroup / RadioGroup 裡的 SelectionItem 自己設,以零件自組的列由 `ItemAvatar mode="block"` 設在它的父元素 = 列上)。量測:`scripts/gates/browser/row-suffix-first-line-invariant.mjs` 前綴段「頭像不超出列」。
 - **有分隔線那一列** = `../../components/DescriptionList/description-list.spec.md`「Horizontal orientation(divided=true)」同一個做法;**最後一列不留、當標頭給 0** = `../../tokens/layoutSpace/layoutSpace.spec.md`「同一段距離只由一層給」。
 - **出處**:user 2026-12-10(逐字)「為何不直接套用 select menu item 的高度邏輯？」「這樣反而又不一致了吧？而且select menu item不是有一個運算公式嗎？拿第一行行高來算的公式？你直接拿算好的padding 來套用反而很奇怪吧？」;「此外在設定頁面很常會有一條一條的 item 用分隔線分隔，這種情況我就覺得item上下可以直接用 tight 當內距，這是消費者可以自訂義的範疇，對吧？」;「1.我聽不懂你具體要幹麻，但反正如果是需要靠分隔線才能比較清楚明確劃分的，就會讓 item 上下變成tight間距，此外，感覺 item anatomy也要可以有被消費者客製化的能力，例如把上下左有內距都拿掉拿來作為 comment 的 header 之類的，然後每個 comment 之間可能是 loose的間距，這些都是有可能發生的吧」;「所以之後 item 大部分都會長得跟選單內的item的高度邏輯很類似?若是的話，這次會如何ssot?」;「1.規格可以寫但範例不一定要有，其他沒意見」(第二、三列只寫規格,範例不另加)。2026-12-10 前頁面列表寫死 `py-3`(12)。
 
@@ -1046,13 +1046,14 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 | 屬性 | 值 | 原因 |
 |---|---|---|
 | padding-y | 「列的上下留白」那張表(沒有分隔線 → `ROW_TEXT_PADDING[快速找或閱讀][尺寸]`;有分隔線 → `tight`;當標頭 → 0) | 跟選單、表單選項同一條公式(2026-12-10 前寫死 `py-3`) |
-| padding-x | 16px (`px-4`);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 頁面內容的標準水平間距。左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(同 `../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」;範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」) |
-| prefix ↔ content gap | 12px (`gap-3`) | **頭像到文字不超過頭像左邊的留白**(列給 16;列給 0 時是容器的左右留白),預設比它小:頭像要看起來屬於自己那段字;等於也合法,大於就不行(頭像離自己的字比離邊還遠,看起來不像同一組) |
+| padding-x | 16px (`px-4`,或 `px-[var(--layout-space-loose)]`:標準密度同值、寬鬆密度 24);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 頁面內容的標準水平間距。左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(同 `../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」;範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」) |
+| prefix ↔ content gap | 12px (`gap-3`) | **頭像到文字不超過頭像左邊的留白**(列給 16;列給 0 時是容器的左右留白),預設比它小:頭像要看起來屬於自己那段字;等於也合法,大於就不行(頭像離自己的字比離邊還遠,看起來不像同一組)。**照規格就寫 `gap-3`**:固定 12、不隨密度變(列內的距離是刻意固定值,`../../tokens/layoutSpace/layoutSpace.spec.md`「該用 token(縮放)vs 刻意固定」);`gap-[var(--layout-space-tight)]` 標準密度剛好同值,寬鬆密度會變 16,不是這一格的值 |
 | 閱讀模式 | 看說明那一行(「兩種閱讀模式」):成員名單 = 快速找;對話、通知、設定列 = 閱讀 | 同一個判準 |
 | 名字粗細 | 名單裡的名字 `font-medium`;設定列一般(「名字粗細」) | 同一份清單每一列一樣 |
 | 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;**移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;焦點不在清單裡不動;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫;**按下去之前要不要先跳確認框 → `row-suffix.spec.md`「列尾移除:要不要先確認」** | 列尾槽的按鈕選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」);規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列後面的三個位置」第二段 |
 | 列尾改權限(分享名單) | 列尾放角色選擇器(`Button variant="text" size="sm"` + `ChevronDown` 開 DropdownMenu:檢視者 / 編輯者單選,最下面隔一條線放紅字「移除」→ 先確認);移除後焦點接到下一列的角色選擇器(`focusAfterCollectionRemoval` 的 `selector` 指到選擇器) | 分享名單的常見做法是用角色選擇器取代 ×(下方外部對照);範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」。頁面上要排序、篩選的成員管理改用表格(DataTable「專案成員（整列置中）」),兩種都合法,由產品選一種統一 |
 
+- **檢查認得這張表寫的值**:產品照上表寫 `gap-3` + 左右(`px-4`、`px-[var(--layout-space-loose)]`,或由容器給)、列上只有名字零件時只寫 `px-4`,`check_layout_space_magic_numbers.sh` 都放行(登記在 `../../tokens/utility-registry.json` 的 `page-list-row*`);上方「垂直 padding 歸屬」要外層自己加的 `py-2`(獨立使用的 `TreeView`、有框的語意清單)同樣放行。改這張表的值時同一次改登記;那支檢查的測試直接讀這張表的值來跑,兩邊不同就紅。**MenuItem / SelectionItem 兩張表是元件自己帶好的值**,產品用元件、不手寫,手寫照擋。
 - **頭像到文字的出處**:user 2026-12-10(逐字)「主要可能是要頭像與右側的距離不要超過頭像與左邊的邊距？然後目前在有頭像的地方通常都是頭像與右側內容的距離會小於頭像左側？當然頭像與右側內容一律維持 field px (12px)的間距好像也不違法，但可能資訊在視覺上的群組關係就會看起來沒有那麼強烈？在像是選單那種小空間可能也會比較浪費空間？」。外部對照(2026-12-10 讀,一手):比左內距小 —— Material 3 Compose ListItem 左 16 / 間距 12(<https://github.com/androidx/androidx/blob/4d516c32ba65f7ea317e515325c85ba6dc1edd43/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L275-L276>)、Atlassian menu 16 / 12(<https://unpkg.com/@atlaskit/menu@11.2.0/dist/es2019/internal/components/menu-item-primitive.compiled.css>)、Carbon Contained List 16 / 12(<https://unpkg.com/@carbon/styles@1.121.0/scss/components/contained-list/_contained-list.scss>)、Ant Design List bordered 24 / 16(<https://github.com/ant-design/ant-design/blob/46d76cf4dc7812cf032ed6cf095f91f1bd50e8ce/components/list/style/index.ts#L111>);相等 —— Fluent TableCellLayout 8 / 8(<https://github.com/microsoft/fluentui/blob/c7502a4a5ce11e7c0c8b924f443b4fcdabf1c7b0/packages/react-components/react-table/library/src/components/TableCell/useTableCellStyles.styles.ts#L60>)、Primer ActionList 8 / 8(<https://github.com/primer/react/blob/b2b9b1cb1193958f790ea5bb6dfaf157ed77d6ac/packages/react/src/ActionList/ActionList.module.css#L517>)、Polaris ResourceItem 12 / 12(<https://unpkg.com/@shopify/polaris@13.9.5/build/esnext/components/ResourceItem/ResourceItem.esnext>);沒有一家比左內距大。所以硬規則寫「不超過」、預設建議「小於」【AI 推導 2026-12-10】。數值不變(選單 12 / 8、頁面列表 16 / 12);2026-12-10 前的理由是「適合較大的 avatar」。
 - **角色選擇器的出處**:user 2026-12-09(逐字)「圖一，甚至常見的設計都是用角色選擇器取代X,超級少在這種情況看到x的吧？然後長相又會很接近專案成員表格，雖然兩種設計都合法也合理，端看消費者想要統一成哪一種」;對「分享名單改快速找 + 角色選擇器」回「要我決定的照你建議」。外部對照(2026-12-10 讀,官方說明):Dropbox「Click the dropdown next to a member's name to manage their access. Select Can edit, Can view, or Remove.」(<https://help.dropbox.com/share/set-file-folder-permissions>)、Figma「Click the dropdown next to a user's name to adjust or remove their file access.」(<https://help.figma.com/hc/en-us/articles/360040530793-Remove-or-adjust-access>)、Notion「open the dropdown next to … individuals who currently have access and select Remove.」(<https://www.notion.com/help/sharing-and-permissions>)。
 
@@ -1095,7 +1096,7 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 <ChevronDown className={cn(overlayIndicatorMotion(open), open && 'rotate-180')} />
 ```
 
-本節只管**轉多少度**(位置決定)。**轉多快、什麼曲線**不在這裡寫:箭頭跟它打開的東西同一個時長與曲線,原地展開吃 `disclosureIndicatorMotion`(200ms、ease-out)、打開浮層吃 `overlayIndicatorMotion(open)`(150ms、打開進場曲線 / 收起出場曲線)—— owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`(2026-10-13;原本範例寫裸的 `transition-transform`,實際各元件 150 / 200ms 各寫各的)。旋轉寫在會轉的圖示本身,不從父層用 `[&…>svg]:rotate-*` 去轉子元素;角度看**自己那顆觸發鈕**的狀態(直接父層 `[[data-state=open]>&]` 或命名 group),不寫 `[[data-state=open]_&]` —— 那是「任一層祖先打開」,側欄放進 Sheet(本身 `data-state="open"`)時收合的箭頭也會轉。
+本節只管**轉多少度**(位置決定)。**轉多快、什麼曲線**不在這裡寫:箭頭跟它打開的東西同一個時長與曲線,原地展開吃 `disclosureIndicatorMotion`、打開浮層吃 `overlayIndicatorMotion(open)` —— owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`(2026-10-13;原本範例寫裸的 `transition-transform`,實際各元件 150 / 200ms 各寫各的)。旋轉寫在會轉的圖示本身,不從父層用 `[&…>svg]:rotate-*` 去轉子元素;角度看**自己那顆觸發鈕**的狀態(直接父層 `[[data-state=open]>&]` 或命名 group),不寫 `[[data-state=open]_&]` —— 那是「任一層祖先打開」,側欄放進 Sheet(本身 `data-state="open"`)時收合的箭頭也會轉。
 
 ---
 

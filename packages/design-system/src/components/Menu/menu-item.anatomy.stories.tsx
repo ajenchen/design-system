@@ -127,7 +127,7 @@ const BpZoneV = ({ h, color, label, sub }: { h: number; color: { bg: string; bor
 // 掛 composite 角色 = 空頭承諾(`ds-canonical/references/keyboard-model-canonical.md`「鐵律」)。
 const MenuContainer = ({ children, width = 320 }: { children: React.ReactNode; width?: number }) => (
   <div role="group" aria-label="MenuItem 設計預覽" className="rounded-lg bg-surface-raised border border-border overflow-hidden"
-    style={{ boxShadow: 'var(--elevation-200)', width }}>
+    style={{ boxShadow: 'var(--elevation-200)', width, maxWidth: '100%' }}>
     {children}
   </div>
 )
@@ -147,7 +147,7 @@ export const Overview = {
           {/* Full structure */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>含勾選框與標記的選單列</SpecLabel>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
+            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2 max-md:flex-wrap">
               {[
                 { name: 'checkbox', color: 'warning' },
                 { name: 'startIcon | avatar', color: 'info' },
@@ -166,7 +166,7 @@ export const Overview = {
           </div>
 
           {/* Prefix alignment modes */}
-          <div className="flex gap-8">
+          <div className="flex gap-8 max-md:flex-wrap">
             <div className="flex flex-col gap-2 items-start">
               <SpecLabel strong>Inline 對齊（prefix &le; 24px）</SpecLabel>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
@@ -215,7 +215,7 @@ export const Overview = {
                 ['checked', "boolean | 'indeterminate'", 'false', 'checkbox 選中狀態'],
                 ['selected', 'boolean', 'false', '單選選中（bg-neutral-selected 背景）'],
                 ['labelEndContent', 'ReactNode', '—', '緊接名稱。名稱可換行時改用 tag'],
-                ['tag', 'ReactNode', '—', '第一行行尾。純文字字級與說明相同'],
+                ['tag', 'ReactNode', '—', '第一行行尾。純文字字級與說明相同；沒有說明時與名稱相同'],
                 ['descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾，有 description 才顯示。右緣與 tag 對齊'],
                 ['disabled', 'boolean', 'false', '停用時保留頭像原色，其餘見色彩對照表'],
                 ['header', 'boolean', 'false', '群組標題，不能選取，滑過時不變色'],
@@ -325,7 +325,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[360px]">
           <div className="px-4 py-6 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -360,7 +360,7 @@ const InspectorInner = () => {
                 ...(hasTag ? [{ c: Z.suffix, l: 'Suffix' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
@@ -486,7 +486,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時文字、圖示用 fg-disabled，標記和自訂內容用 opacity-disabled，頭像維持原色。">
+      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時，文字和圖示用 fg-disabled，放在行尾或列尾的也一樣。標籤、徽章、開關和 startContent 用 opacity-disabled，頭像維持原色。">
         {/* Single-select */}
       </ExampleSection>
     <ExampleSection title="單選（selected = bg-neutral-selected）">

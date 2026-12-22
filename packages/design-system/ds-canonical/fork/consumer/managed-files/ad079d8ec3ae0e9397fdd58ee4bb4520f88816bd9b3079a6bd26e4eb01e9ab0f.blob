@@ -16,9 +16,9 @@
 
 import { CANONICAL_NPM_REGISTRY, DECLARED_UNMEASURED_MARKER, replaceRegistryHost } from './npm-registry-mirror.mjs'
 import { compareReleaseVersions, withdrawnRelease } from './consumer-control-plane-policy.mjs'
+import { PLAYWRIGHT_BROWSER_NOTICE_CODE } from './playwright-runtime.mjs'
 
-// BL-021(另一包)會在 scripts/lib/playwright-runtime.mjs 匯出同名常數;整合時改成 import,這裡不另定義第二份。
-export const PLAYWRIGHT_BROWSER_NOTICE_CODE = 'GOV-PLAYWRIGHT-NOTICE'
+export { PLAYWRIGHT_BROWSER_NOTICE_CODE }
 export const DEFAULT_CI_WORKFLOW = '.github/workflows/audit.yml'
 /** 地端 GitLab 的 CI 設定(BL-576 第 5 點;範本根目錄,只呼叫 npm run verify:consumer)。 */
 export const GITLAB_CI_FILE = '.gitlab-ci.yml'
@@ -1139,6 +1139,30 @@ export function ownCriticalRemediations(report, manifests, { candidates = [], lo
     left.push({ name, reason })
   }
   return { fixes, left }
+}
+
+/**
+ * ownCriticalRemediations 的 fixes → 要下的 npm 指令(argv;options 插在套件名前面)。同一個套件的所有宣告處放在同一條,
+ * 宣告處不同的分開下(理由見 registry-install-runner.mjs remediateBaseOwnCritical)。升級回合照它執行,setup 擋下 critical 時照它印給產品。
+ */
+export function remediationCommands(fixes, { options = [] } = {}) {
+  const groups = new Map()
+  for (const fix of fixes) {
+    for (const dev of [true, false]) {
+      const locations = fix.targets.filter((target) => target.dev === dev).map((target) => target.location).sort()
+      if (!locations.length) continue
+      const key = JSON.stringify([locations, fix.version ? (dev ? 'dev' : 'prod') : 'update'])
+      groups.set(key, [...(groups.get(key) || []), fix.version ? `${fix.name}@${fix.version}` : fix.name])
+    }
+  }
+  return [...groups].map(([key, specs]) => {
+    const [locations, kind] = JSON.parse(key)
+    const workspaces = locations.filter(Boolean)
+    const where = workspaces.length ? [...workspaces.map((location) => `--workspace=${location}`), ...(locations.includes('') ? ['--include-workspace-root'] : [])] : []
+    return kind === 'update'
+      ? ['npm', 'update', ...where, ...options, ...specs]
+      : ['npm', 'install', '--save-exact', ...(kind === 'dev' ? ['--save-dev'] : []), ...where, ...options, ...specs]
+  })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

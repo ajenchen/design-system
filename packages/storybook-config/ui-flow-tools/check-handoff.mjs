@@ -430,7 +430,7 @@ try {
         window.inspectEvents.length > 0 &&
         window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] === 'pin',
     )
-    await p.waitForTimeout(140)
+    await p.waitForTimeout(140) // 固定等待：觀測窗，數這段時間內重複送出的訊息
     const { first, last, count } = await top.evaluate(() => ({
       first: window.inspectEvents[0],
       last: window.inspectEvents.at(-1),
@@ -608,10 +608,61 @@ try {
   await change(false)
   await lens.waitFor({ state: 'detached' })
   await embedded.first().waitFor({ state: 'detached' })
+  await checkNotes()
   assert.equal(opened, 3, '檢閱模式不應另開分頁')
   assert.equal(p.context().pages().length, 1)
   assert.deepEqual(errors, [])
   console.log('PASS', checked.size, 'states · same Storybook story')
+
+  // 點備註要選到它說的那個元素，面板同時讀得到全部備註。用鍵盤走一遍，不必先看到記號。
+  async function checkNotes() {
+    const panel = p.locator('.ds-devmode-root .notes')
+    let count = 0
+    for (const [node, { notes = [] }] of Object.entries(graph.nodes)) {
+      if (!notes.length) continue
+      const mark = (i) => main.locator(`[data-of="${node}"] [data-note="${i + 1}"] button.uf-pin`).first()
+      const selected = async (i, how) => {
+        await top.waitForFunction(
+          ({ i, box }) => {
+            const last = window.inspectEvents.at(-1)
+            return (
+              last?.notes?.[i]?.on &&
+              last.notes.filter((note) => note.on).length === 1 &&
+              ['x', 'y', 'width', 'height'].every((k) => Math.abs(last.rect[k] - box[k]) <= 1)
+            )
+          },
+          { i, box: data.notes[node][i] },
+        ).catch(() => assert.fail(`${node} 備註 ${i + 1} ${how}後沒有選到它說明的元素`))
+        // 畫布先知道選了誰，面板晚一步才畫出來。等它顯示這一則再核對。
+        const plain = notes[i].text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n')[0].trim()
+        await panel
+          .locator('[data-on=true]')
+          .filter({ hasText: plain })
+          .waitFor()
+          .catch(() => assert.fail(`${node} 備註 ${i + 1} 的面板內容不符`))
+        assert.equal(await panel.locator('[data-on]').count(), notes.length, node + ' 面板應列出這張畫面的全部備註')
+        for (const link of await panel.locator('a').all())
+          assert.deepEqual(
+            [await link.getAttribute('target'), await link.getAttribute('rel')],
+            ['_blank', 'noopener noreferrer'],
+            node + ' 備註的連結應在新分頁開啟',
+          )
+        count++
+      }
+      await mark(0).focus()
+      await p.keyboard.press('Enter')
+      await selected(0, '按 Enter ')
+      for (let i = 1; i < notes.length; i++) {
+        await panel.getByRole('button', { name: `選取備註 ${await mark(i).textContent()} 說明的元素`, exact: true }).click()
+        await selected(i, '從面板選取')
+      }
+      await mark(notes.length - 1).focus()
+      await p.keyboard.press('Escape')
+      await preview.locator('.uf-stage').waitFor({ state: 'detached' })
+      await change(false)
+    }
+    if (count) console.log('PASS', count, '則備註選到對應元素，面板讀得到內容')
+  }
 } finally {
   await b.close()
 }

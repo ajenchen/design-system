@@ -10,6 +10,7 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -23,7 +24,7 @@ export default meta
    Types & Data
    ═══════════════════════════════════════════════════════════════════════════ */
 
-type ItemTypeKey = 'item' | 'checkbox' | 'subTrigger' | 'label' | 'separator'
+type ItemTypeKey = 'item' | 'checkbox' | 'radio' | 'subTrigger' | 'label' | 'separator'
 type StateKey = 'default' | 'hover' | 'active/selected' | 'disabled'
 type SizeKey = 'sm' | 'md' | 'lg'
 type ColorSpec = { bg: string; text: string; border: string }
@@ -71,8 +72,9 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
 }
 
 const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
-  item: '執行一次性動作（複製、刪除），選完即關。selected=true 時作為單選項目（bg-neutral-selected）',
+  item: '執行一次性動作（複製、刪除），選完即關。selected 標示目前的選項（bg-neutral-selected），選完同樣關閉',
   checkbox: '切換開關狀態（顯示/隱藏），選單保持開啟',
+  radio: '從一組選項中選一個（排序方式），放在 RadioGroup 裡，選單保持開啟',
   subTrigger: '展開下一層選單，自動附加 ChevronRight',
   label: '群組標題，不可互動',
   separator: '視覺分隔線，my-2 h-px',
@@ -92,7 +94,7 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy — Trigger -> Content -> Items */}
       <ExampleSection title="按鈕、浮層與選項" description="Trigger 開啟 Content。所有選項沿用浮層的尺寸，選單列由 MenuItem 排版。">
-        <div className="flex gap-8 items-start">
+        <div className="flex gap-8 items-start max-md:flex-wrap">
           {/* Trigger -> Content flow */}
           <div className="flex flex-col gap-3">
             <SpecLabel strong>觸發流程</SpecLabel>
@@ -107,6 +109,7 @@ export const Overview = {
                 {[
                   { name: 'Item', color: 'success' },
                   { name: 'CheckboxItem', color: 'warning' },
+                  { name: 'RadioItem', color: 'warning' },
                   { name: 'SubTrigger', color: 'info' },
                   { name: 'Label', color: 'neutral' as const },
                   { name: 'Separator', color: 'neutral' as const },
@@ -173,7 +176,7 @@ export const Overview = {
                 ['Item', 'description', 'ReactNode', '—', '名稱下方的說明'],
                 ['Item', 'labelEndContent', 'ReactNode', '—', '緊接名稱'],
                 ['Item', 'tag', 'ReactNode', '—', '第一行行尾的標記'],
-                ['Item', 'badge', 'ReactNode', '—', '第一行行尾的計數，排在 tag 右側'],
+                ['Item', 'badge', 'ReactNode', '—', '計數。右邊只有它時在列尾；同時有 tag 或第二行行尾時改放第一行行尾，排在 tag 右側'],
                 ['Item', 'descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾'],
                 ['Item', 'endIcon', 'LucideIcon', '—', '列尾圖示（fg-muted）'],
                 ['Item', 'shortcut', 'string', '—', '列尾快捷鍵提示，按鍵行為由應用程式處理'],
@@ -187,6 +190,11 @@ export const Overview = {
                 ['CheckboxItem', 'checkboxColor', 'MenuItemProps["checkboxColor"]', '—', '只用於勾選框，例如行事曆顏色圖例'],
                 ['CheckboxItem', 'startIcon', 'LucideIcon', '—', '左側 icon'],
                 ['CheckboxItem', 'description', 'ReactNode', '—', '次要說明文字'],
+                ['RadioGroup', 'value', 'string', '—', '目前選中的選項值'],
+                ['RadioGroup', 'onValueChange', '(value: string) => void', '—', '改選另一項時通知'],
+                ['RadioItem', 'value', 'string', '—', '這一項的值，必填'],
+                ['RadioItem', 'startIcon', 'LucideIcon', '—', '左側 icon'],
+                ['RadioItem', 'description', 'ReactNode', '—', '次要說明文字'],
               ].map(([comp, p, t, d, desc], i) => (
                 <tr key={i}><Td>{comp}</Td><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -242,38 +250,40 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {(['sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {(['sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Item</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Item" value={itemMode} onValueChange={(v) => setItemMode(v as ItemMode)}>
+              {(['item', 'checkbox', 'subTrigger'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
+            {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
+            <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
+            </SegmentedControl>
+            {!canDanger && <SpecLabel>僅限 Item</SpecLabel>}
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">State</SpecLabel>
+            <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
+              {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Item</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Item" value={itemMode} onValueChange={(v) => setItemMode(v as ItemMode)}>
-            {(['item', 'checkbox', 'subTrigger'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
-          {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
-          <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
-          </SegmentedControl>
-          {!canDanger && <SpecLabel>僅限 Item</SpecLabel>}
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
-          <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
-            {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           {/* Live preview (static rendering — no Radix context needed) */}
@@ -314,7 +324,7 @@ const InspectorInner = () => {
                 ...(itemMode !== 'checkbox' ? [{ c: Z.suffix, l: 'Suffix' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
@@ -652,7 +662,7 @@ export const SizeMatrix = {
 
     {/* Visual preview: all sizes side by side */}
     <ExampleSection title="預覽">
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-6 items-start max-md:flex-wrap">
         {SIZES.map((sz) => (
           <div key={sz} className="flex flex-col gap-2 items-start">
             <SpecLabel strong mono>{sz}</SpecLabel>
@@ -741,8 +751,8 @@ const StateBehaviorInner = () => {
       description={<>查看浮層開關、子選單和連續勾選。各選項的狀態顏色見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
         {/* Overlay open/close animation */}
       </ExampleSection>
-    <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code>--radix-dropdown-menu-content-transform-origin</code>。</>}>
-      <div className="flex gap-6 pt-2">
+    <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。</>}>
+      <div className="flex gap-6 pt-2 max-md:flex-wrap">
         <AnimationFrame label='data-state="closed"' state="closed" desc="透明度 0，縮放 95%" />
         <AnimationFrame label="opening" state="opening" desc="淡入並滑入" />
         <AnimationFrame label='data-state="open"' state="open" desc="透明度 1，縮放 100%" />
@@ -752,7 +762,7 @@ const StateBehaviorInner = () => {
 
     {/* Submenu expansion */}
     <ExampleSection title="展開子選單" description="滑過子選單入口約 100 ms 後展開。上一層保持開啟，右箭頭標示還有下一層。">
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-6 items-start max-md:flex-wrap">
         <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -782,7 +792,7 @@ const StateBehaviorInner = () => {
 
     {/* CheckboxItem toggle */}
     <ExampleSection title="連續勾選" description="每次勾選都會觸發 onCheckedChange，選單保持開啟。">
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-6 items-start max-md:flex-wrap">
         <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

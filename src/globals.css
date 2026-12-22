@@ -9,17 +9,11 @@
 @import "tailwindcss" source(none);
 @source "../src/**/*.{ts,tsx,jsx,js}";
 @source "../packages/design-system/src/**/*.{ts,tsx,jsx,js}";
-@source "../packages/storybook-config/**/*.{ts,tsx,jsx,js}";
-@source "../.storybook/**/*.{ts,tsx,jsx,js}";
-/* apps/** stories 在 repo storybook globs 內(.storybook/main.ts:19)——source(none) 後必須
-   顯式列入,否則 Apps/* story 的 class 從 build 消失(2026-07-04 source(none) 切換時同步補)。 */
-@source "../apps/**/*.{ts,tsx,jsx,js}";
+/* 只有 Storybook 會載入的原始碼與說明頁的文件樣式,在 .storybook/storybook.css 加(它匯入這一份)。 */
 
 /* DS runtime SSOT: tokens + component CSS + base/runtime utilities.
    Keep repo-root Storybook and consumers on the same aggregator to prevent drift. */
 @import "../packages/design-system/src/styles/tokens.css";
-/* 文件樣式的正本:說明頁只在這個 Storybook 渲染,所以從這裡匯入,不進上面那份給消費端的彙總檔。 */
-@import "../packages/design-system/src/stories-helpers/document.css";
 
 /* 說明頁的行內程式碼字樣(`<code>`)一律不斷行(2026-11-21,SIB-PV)。
    為什麼:瀏覽器允許在「-」後面換行,`--field-height-*`、`opacity-disabled`、`--bg-disabled` 這類 token / class 名

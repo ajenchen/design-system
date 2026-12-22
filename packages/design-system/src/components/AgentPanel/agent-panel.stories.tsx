@@ -301,40 +301,53 @@ export const DisabledWithReason: Story = {
     },
   },
   render: function DisabledWithReasonStory() {
-    const demo = useAgentDemo({ ...demoScene('c1', { messages: [] }) })
+    // 畫面上的一問一答就是目前這一段對話:標題與「+」照它走(空的才是「新對話」、「+」停用;agent-panel.spec.md「新對話停用」)
+    const demo = useAgentDemo({
+      ...demoScene('c2', {
+        title: '第三季流失客戶',
+        messages: [
+          {
+            role: 'user',
+            content: '比對這兩份資料，找出第三季流失的客戶。',
+            attachments: [
+              { id: 'q3-revenue', label: 'Q3-營收報表.xlsx', disabled: true, disabledReason: FILE_DELETED_REASON },
+              { id: 'customers', label: '客戶名單.csv' },
+            ],
+          },
+          { role: 'agent', content: CHURN_REPLY, copyText: CHURN_REPLY },
+        ],
+      }),
+    })
     return (
       <PanelFrame>
         {({ close }) => (
           <AgentPanel onClose={close}>
             <AgentPanelHeader {...demo.header} onClose={close} />
-            <AgentConversation>
-              <AgentMessage
-                role="user"
-                attachments={[
-                  { id: 'q3-revenue', label: 'Q3-營收報表.xlsx', disabled: true, disabledReason: FILE_DELETED_REASON },
-                  { id: 'customers', label: '客戶名單.csv' },
-                ]}
-                onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
-              >
-                比對這兩份資料，找出第三季流失的客戶。
-              </AgentMessage>
-              <AgentMessage
-                role="agent"
-                toolbar={
-                  <AgentToolbar
-                    onCopy={() => toast({ title: '已複製回覆' })}
-                    onLike={() => toast({ title: '已送出評分' })}
-                    onDislike={() => toast({ title: '已送出評分' })}
-                    actionStates={{
-                      like: { disabled: true, disabledReason: RATING_OFF_REASON },
-                      dislike: { disabled: true, disabledReason: RATING_OFF_REASON },
-                    }}
-                  />
-                }
-              >
-                {CHURN_REPLY}
-              </AgentMessage>
-            </AgentConversation>
+            {demo.empty ? <DemoConversation messages={demo.messages} /> : (
+              <AgentConversation>
+                {demo.messages.map((message, index) => (
+                  <AgentMessage
+                    key={index}
+                    role={message.role}
+                    attachments={message.attachments}
+                    onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
+                    toolbar={message.copyText === undefined ? undefined : (
+                      <AgentToolbar
+                        onCopy={() => toast({ title: '已複製回覆' })}
+                        onLike={() => toast({ title: '已送出評分' })}
+                        onDislike={() => toast({ title: '已送出評分' })}
+                        actionStates={{
+                          like: { disabled: true, disabledReason: RATING_OFF_REASON },
+                          dislike: { disabled: true, disabledReason: RATING_OFF_REASON },
+                        }}
+                      />
+                    )}
+                  >
+                    {message.content}
+                  </AgentMessage>
+                ))}
+              </AgentConversation>
+            )}
             <AgentPromptInput {...demo.prompt} />
           </AgentPanel>
         )}
@@ -1385,10 +1398,12 @@ export const ToolbarI18n: Story = {
   name: '英文介面的訊息工具列',
   render: () => (
     <I18nProvider labels={AGENT_TOOLBAR_EN}>
-      <div className="w-[360px]">
-        <AgentMessage role="agent" toolbar={<AgentToolbar pinned onCopy={() => {}} onLike={() => {}} onDislike={() => {}} />}>
-          The release checklist has 3 open items: update the changelog, tag v2.4.0, and notify the support team.
-        </AgentMessage>
+      <div className="w-fit p-[var(--layout-space-loose)]">
+        <div className="w-[360px]">
+          <AgentMessage role="agent" toolbar={<AgentToolbar pinned onCopy={() => {}} onLike={() => {}} onDislike={() => {}} />}>
+            The release checklist has 3 open items: update the changelog, tag v2.4.0, and notify the support team.
+          </AgentMessage>
+        </div>
       </div>
     </I18nProvider>
   ),

@@ -20,7 +20,7 @@ The repository snapshot already contains the provider-neutral bootstrap and gene
   For JS, TS, JSX, TSX and CSS changes, the preview lists the files whose hooks it replays.
   Theme checks can also flag unchanged components that use a class removed from your CSS.
   Exit 3 means the preview found no blockers. It produces no attestation. Ambiguous changes trigger a full run.
-- `npm run lint:imports` also checks literal DS component usage. Layer and motion hints are advisory.
+- `npm run lint:imports` also checks literal DS component usage. Layer and motion hints are advisory, and so are the reminders for rows built from `ItemAvatar` / `ItemContent` / `ItemLabel` (row spacing, divided rows, list avatars; `node_modules/@qijenchen/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`).
   For delivery, set `DS_REQUIRE_BROWSER=1` in the environment running `npm run verify:consumer`.
   This fails if only static checks ran. In a closed network, point `PLAYWRIGHT_BROWSERS_PATH` at
   the approved directory containing both matching Chromium and headless shell installations.
@@ -155,6 +155,39 @@ both buttons’ arrow keys, the audit presses ArrowLeft from there and expects f
 The report lists the keys actually tested. The audit never activates the toolbar buttons.
 Omit `via` for a toolbar on the entry screen. Test shortcuts, nested controls and the rest
 of the focus order separately.
+
+### Check pages beyond the entry screen
+
+The audit opens the entry screen only, unless `apps/<app>/audit-pages.json` lists more pages. List one
+representative address per kind of page, such as one project rather than every project:
+
+```json
+[
+  { "id": "projects", "path": "#/projects", "role": "heading", "name": "Projects" },
+  {
+    "id": "project",
+    "path": "#/projects/launch-plan",
+    "role": "heading",
+    "name": "Launch plan",
+    "states": [{ "id": "share", "trigger": "Share", "role": "dialog", "name": "Share" }]
+  }
+]
+```
+
+- `path` is an address in the same app: a hash or query (`#/projects`, `?view=archive`), a path
+  (`/projects`) or another built page (`help.html`). A path with no built file and no extension is served
+  `index.html`, as a host with a single-page fallback does.
+- `role` and `name` identify an element that only that page shows: `heading`, `region`, `main`,
+  `complementary`, `article`, `form`, `table`, `grid`, `treegrid`, `list`, `tabpanel` or `dialog`. The audit
+  measures after the element appears. If it never appears, or the entry screen already shows it, the page
+  was not measured and the audit fails. This catches a mistyped address that falls back to the entry screen.
+- `states` is optional and uses the `audit-states.json` format, including layout entries.
+
+Each page gets the same checks as the entry screen: axe, the DS geometry rules, truncated text and DS dev
+warnings. Findings use `page-<id>--`, and `page-<id>--state-<state id>--` for a state on that page, so debt
+recorded for one page never covers another. A page takes about 3 seconds, plus up to 10 more when it has
+many truncated texts, because the audit points at each one. The audit names links on the measured pages that
+the list does not cover. It cannot see pages reached only through buttons, so add those yourself.
 
 ### Check a legacy header or sidebar row
 
@@ -440,6 +473,7 @@ The exact installed DS package provides both tools in local, devcontainer, Codex
 
 ```text
 npm run ds:migrate -- upgrade --root . --source apps/<app>/src [--from <old-version>] --report upgrade.md
+npm run ds:migrate -- account --root . [--from <old-version>] --report account.md
 npm run ds:migrate -- plan --root . --source apps/<app>/src [--from <old-version>] --output codemod.json
 npm run ds:migrate -- check --root . --proposal codemod.json
 npm run ds:migrate -- apply --root . --proposal codemod.json --expected-proposal-digest <sha256>
@@ -449,7 +483,7 @@ npm run visual-baseline:review -- check --root . --proposal visual-proposal.json
 npm run visual-baseline:review -- apply-reviewed --root . --proposal visual-proposal.json --review signed-review.json --expected-proposal-digest <sha256>
 ```
 
-`upgrade` reads the change ledger shipped in the installed package (`node_modules/@qijenchen/design-system/ds-changes.json`, every section after the old version up to the installed one), applies only the entries that carry a mechanical `fix`, and prints what is left with file:line, the action, and the spec section. Codemod ambiguity (dynamic values, old and new names together, name clashes) blocks the whole file, never a guessed edit. A visual proposal binds the governed Git origin, HEAD commit/tree, exact images, and explicit non-placeholder per-image statements; the signed human review cannot replay into another repository identity. The managed-model-broker branch is reserved but forced `not-activated` in this tool version until it directly reuses the canonical signed broker/model-authority receipt validators; digest-only pseudo activation is rejected. The shipped human policy is also currently `not-activated`, so planning works everywhere while apply intentionally fails closed until protected human issuer/policy activation exists. Neither tool commits or pushes. Transactions cover cooperating writers honoring the same lock and observed per-file pathname CAS; they do not claim parent-directory-swap resistance, storage power-loss durability, or protection from a non-cooperative old open descriptor. Git identity is a governed-workspace replay boundary, not an unbypassable identity proof against a malicious repository owner.
+`upgrade` reads the change ledger shipped in the installed package (`node_modules/@qijenchen/design-system/ds-changes.json`, every section after the old version up to the installed one), applies only the entries that carry a mechanical `fix`, and prints what is left with file:line, the action, and the spec section. `account` then records an outcome for each required change a machine cannot answer and exits 1 until all have one (`governance/consumer-governance.md`, Accounting for an upgrade). Codemod ambiguity (dynamic values, old and new names together, name clashes) blocks the whole file, never a guessed edit. A visual proposal binds the governed Git origin, HEAD commit/tree, exact images, and explicit non-placeholder per-image statements; the signed human review cannot replay into another repository identity. The managed-model-broker branch is reserved but forced `not-activated` in this tool version until it directly reuses the canonical signed broker/model-authority receipt validators; digest-only pseudo activation is rejected. The shipped human policy is also currently `not-activated`, so planning works everywhere while apply intentionally fails closed until protected human issuer/policy activation exists. Neither tool commits or pushes. Transactions cover cooperating writers honoring the same lock and observed per-file pathname CAS; they do not claim parent-directory-swap resistance, storage power-loss durability, or protection from a non-cooperative old open descriptor. Git identity is a governed-workspace replay boundary, not an unbypassable identity proof against a malicious repository owner.
 
 ## Governance model
 

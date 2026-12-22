@@ -33,7 +33,7 @@ npm audit(治理版 npm 11.19.0,`audit --package-lock-only`,2026-12-02)對 DS / 
 
 處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session);xm6h / 9hmx「可以正常建置不會因此被阻擋就照你建議」(2026-12-03 DS 160 session)。三句都是**有條件**的同意,條件的實證見「下游安裝實證」。
 
-表內「到期 2026-12-16」是當時的紀錄,照留;2026-12-06 起 accepted-risk 各列(含 9239 與 ph3c 歷史列)到期改 2027-01-13,user 原話與兩面對照見「round13」。
+表內「到期 2026-12-16」是當時的紀錄,照留;2026-12-06 起 accepted-risk 各列(含 9239 與 ph3c 歷史列)到期改 2027-01-13,user 原話與兩面對照見「round13」;2026-12-22 起本版清單的 14 列再改 2027-04-13(ph3c 歷史列不延),見「round15」。
 
 ## GHSA-25mm
 方法:通報原文的重現程式(一個 hardlink 指向不存在目標的 512 位元組項目,經 `x({ sync: true })` 串流),對 tar 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 各跑一次,另以「正常封存」當對照組。結果:四版都卡住、對照組每版都正常結束;7.5.21 與 7.5.22 的 62 支 `.js` 逐位元組相同。npm 11.19.0 內建樹沒有任何同步串流解開(tar 套件以外 grep `UnpackSync` / `sync: true` 0 處,同一條 grep 在 tar 自己的 extract.js 抓得到)。
@@ -172,6 +172,30 @@ DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3
 依賴檢查只報第一個不認得的;注入這兩列後三份都全放行 → 除了這兩則,沒有別的不認得。
 12-06 之後的新通報(GitHub advisories API,npm 生態系;對照查詢 published = 2026-12-05 回 GHSA-9239,證明查得到資料):published ≥ 12-06 共 5 則 —— tar 這兩則,另 whatsapp-api-js、express-restify-mongoose、unzipper;updated ≥ 12-06 另 3 則(node-forge、probe-image-size、@frontmcp/adapters)。這 6 個套件在三份鎖檔都沒有(同一支比對在 DS / workspace 鎖檔找得到 tar,證明比得到)。
 
+## round15(2026-12-22,user 同意延期到 2027-04-13)
+題目「安裝工具的安全例外要不要延期」。user 回(逐字,2026-12-22T15:03Z 送出,DS 168 規格 session):
+
+> 「要你決定： 1 題，安裝工具的安全例外要不要延期。其他題目還在等文字。
+> • 請你說「可以改」： 2 組新元件。」第一題照你建議，兩組新元件可以改
+
+那時的題目只有引號裡那一句,沒寫日期。同日把日期(2027-04-13,約三個月)與「產品最晚 2027-01-06 要升到這一版,隔天起上一版的安裝會被擋」都寫出來再問,user 2026-12-22 同意到 2027-04-13。每週上游檢查照舊、上游一換就移除。
+
+落地:`TAR_ADVISORY_DISPOSITIONS` 的 14 列 accepted-risk `expiresOn` 由 2027-01-13 改 2027-04-13;`userQuote` 與 `quoteSource` 前段不動,這次的原話接在後段(`TAR_ACCEPTED_RISK_EXTENSION_2026_12_22`,`scripts/lib/governance-dependency-bootstrap.mjs:462`)。判法不變:今天(UTC)晚於 `expiresOn` 才擋。
+
+**歷史列 ph3c(只給還裝著修補層 7.5.22 的產品)不延,照舊 2027-01-13 到期。** 延期的理由是「上游還沒有能用的修正」,ph3c 不成立:7.5.24 已修,升級就是真修。範本與已知的產品都已是 7.5.24。還停在 npm 11.19.0 的舊產品本來就先被 semver 那一列(2027-01-06 到期,BL-591)擋下,多延這一列也裝不起來。
+到期日從此有兩個,所以 `check-tar-upstream.mjs` 改成逐個日期提醒並指名是哪幾則;只剩歷史列到期時說「拿掉這幾列」,過期的歷史列不蓋掉本版清單的提醒(自測加兩格)。
+
+還沒有工程替代路:registry 讀回 2026-12-22,tar 7.x 最新仍 7.5.24,npm latest / next-11 仍宣告 tar `^7.5.22`;同日 `npm audit` 回的 tar 通報嚴重度與範圍與清單逐字相同。加一層轉接讓 npm 用 tar 8 的做法可行但沒測完,見待辦 BL-193。
+
+兩面對照(正式 evaluator,`judge.mjs`;2026-12-22 以各自鎖檔實跑 `npm audit --json --package-lock-only`;產品用使用端政策判):
+
+| 對象 | 2027-01-06 | 2027-01-07 | 2027-01-13 | 2027-01-14 | 2027-04-13 | 2027-04-14 | 延期前的程式於 2027-01-14 |
+|---|---|---|---|---|---|---|---|
+| DS(npm 11.21.3、修補層 7.5.24) | 放行(22 筆) | 放行 | 放行 | 放行 | 放行 | 擋 14 則 accepted-risk-expired | 擋 14 則 |
+| 產品,還在 0.1.0-beta.167(npm 11.19.0、7.5.24) | 放行(27 筆) | 擋 1 則:semver rfgr | 擋同左 | 擋同左 | 擋同左 | 擋同左 | 擋同左 |
+
+第二列說明:產品要在 **2027-01-06 前**升到 0.1.0-beta.168(內建 npm 11.21.3),這次延期才用得到;比 tar 原本的 2027-01-13 早一週。
+
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
 fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
@@ -199,5 +223,6 @@ f8a6ce75c72b6a2fc1ec0232a09910336165ee7d8ed580101b7c2207cbcc09db  round11/pacote
 a2a0b5196aecd9fd2065014b2bafad278d6eb810e5cae6d6bcb22b459892c07c  round14/run-matrix.mjs
 1d92535cf54ba970d06d1f80a67f1bc91fa3ad7fe37e42331ba72b349bedbbfa  round14/judge.mjs
 ab742bbe63472ccff18e7d23a43429447606c32d28dc355e0bb90cc1772c0842  round14/list.cjs
+f4ae44743bead0299e16dffc1ca7cfe596c5b0f4dd817b3abb75c69da67fd31d  round15/judge.mjs
 ```
 round14 的 preload / pacote 解開 / tar 直解三支與 round11 的 `preload-tar.cjs` / `pacote-extract.cjs` / `tar-direct.cjs` 逐位元組相同(sha256 同上)。

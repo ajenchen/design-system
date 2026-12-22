@@ -20,6 +20,7 @@
  *       UsageSection / 名稱不是「使用指引」、自抄說明元件、caption / noteTone 選項、手寫 LinkTo / 說明清單 / 工具列高度、✓ ✗ ⚠ 記號、清單項或手寫標題帶
  *       對錯記號、範例區只放空元素、Tokens / Patterns 頁手寫 h2 / section 或疊 ≥ 2 塊以標題開頭的區塊 → 指名 file:line,exit 1;
  *       --selftest 以 c6c192a1 與 be2f1324 的真檔(git blob 驗明正身)與合成違規(含 2026-10-14 審查抓到的七種繞法)證明每一條在指定行紅。
+ *       任何 .tsx 的 JSX 文字把中文句子斷成兩行(R16,畫面多一個空格)→ 指名後一行的 file:line,exit 1;
  *   綠: 現況 0 筆;合成的乾淨教學頁(含 fragment / 條件式 / .map 包住的規則、render 內定義再回傳 TutorialPage 的小元件、範例裡的產品標題、
  *       左右並排的多欄比較、清單自己的縮排 / 列距、只渲染元件本身的 story)0 筆。純靜態(TypeScript AST)、不讀時間、不開瀏覽器,
  *       重複跑結果相同;掃到 0 個設計原則頁、讀不到共用元件 = 儀器失效(exit 2),不讀成通過。
@@ -99,6 +100,11 @@
  *        ② 主體左邊接 + 或 ~,或主體帶 :nth-*;③ 更左邊沒有祖先段的 class / id / 屬性(有的話瀏覽器先用祖先名單整條跳過)。
  *        逐種寫法實測(展示「整合範例」慢捲 1500px 重算的節點數):「.x + *」「.x ~ *」「.x + div」「:nth-child(2)」都是 5.8 萬以上;
  *        「.祖先 > * + *」「.x > *」「.x:not(:last-child)」與沒有這條規則一樣,約 9 千。class 裡的 [&+*]: / [&~*]: 編出來是同一種,一起看。
+ *
+ *   (R16) 中文句子中間不換行(2026-12-22):JSX 的文字裡換一行,畫面上就多一個空格(「高度 完全對齊」)。看 packages/design-system/src 底下
+ *        全部 .tsx(展示、設計規格、設計原則、共用小工具與元件)的 JSX 文字與標籤參數的字串:同一段文字裡前一行最後一字與後一行第一字,
+ *        兩邊都是中文字、有一邊是全形標點、或一邊中文字另一邊半形標點 → 紅。中文字與英文字母、數字之間本來就要空一格,不算;
+ *        文字與標籤(<code> 這類)之間換行不會多出空格,也不算。看不到的:`{}` 裡的樣板字串與用 + 接起來的字串。
  *
  * 教學頁的範圍:全部 *.principles.stories.tsx(R1–R11、R13),加上 tokens/** 與 patterns/** 裡 import 共用元件的 *.stories.tsx(R2–R6、R10、R11、R13);
  * 其餘 Tokens / Patterns 文件頁只收「自抄教學框小元件」、手寫 <h2> / <section>(R2)與手刻段落清單(R12)。
@@ -855,6 +861,43 @@ export function checkLooseTimesTwo(file, text) {
 }
 
 /** 檔裡全部字串(含樣板字串的靜態段)拆成 class 字:[{ word, base, line }] */
+// R16:中文句子中間換行。JSX 把同一段文字的換行收成一個空格,中文字之間與標點旁邊都不該有這個空格。
+const CJK_LETTER = /[\u3400-\u9fff\uf900-\ufaff]/
+const FULL_WIDTH_MARK = /[\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/
+const HALF_WIDTH_MARK = /[,;:.!?()…]/
+
+/** 前一行最後一字與後一行第一字之間多出來的空格是不是錯的 */
+export function straySpaceBetween(before, after) {
+  if (FULL_WIDTH_MARK.test(before) || FULL_WIDTH_MARK.test(after)) return true
+  if (CJK_LETTER.test(before)) return CJK_LETTER.test(after) || HALF_WIDTH_MARK.test(after)
+  return CJK_LETTER.test(after) && HALF_WIDTH_MARK.test(before)
+}
+
+export function checkSentenceLineBreak(file, text) {
+  if (!file.endsWith('.tsx') || !/[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/.test(text)) return []
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const hits = []
+  const visit = (n) => {
+    if (ts.isJsxText(n) || (ts.isStringLiteral(n) && ts.isJsxAttribute(n.parent))) {
+      const start = ts.isJsxText(n) ? n.pos : n.getStart(sf)
+      const raw = text.slice(start, n.end)
+      const first = sf.getLineAndCharacterOfPosition(start).line + 1
+      let previous = ''
+      raw.split('\n').forEach((part, i) => {
+        const words = part.trim()
+        if (!words) return
+        if (previous && straySpaceBetween(previous.at(-1), words[0])) {
+          hits.push({ rule: 'R16', file, line: first + i, message: `中文句子中間換行,畫面會多一個空格:「…${previous.slice(-8)}」⏎「${words.slice(0, 8)}…」→ 寫成同一行` })
+        }
+        previous = words
+      })
+    }
+    ts.forEachChild(n, visit)
+  }
+  visit(sf)
+  return hits
+}
+
 function classTokens(file, text) {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const out = []
@@ -1096,7 +1139,10 @@ export function scanTree(root) {
   const patternPages = all.filter((f) => (f.startsWith(`${SRC}/patterns/`) || f.startsWith(`${SRC}/tokens/`)) && f.endsWith('.stories.tsx'))
   const hits = []
   for (const f of [...principles, ...patternPages]) hits.push(...checkTutorialFile(f, readFileSync(join(root, f), 'utf8')))
-  for (const f of all.filter((x) => /\.(tsx?|css)$/.test(x))) hits.push(...checkLooseTimesTwo(f, readFileSync(join(root, f), 'utf8')))
+  for (const f of all.filter((x) => /\.(tsx?|css)$/.test(x))) {
+    const text = readFileSync(join(root, f), 'utf8')
+    hits.push(...checkLooseTimesTwo(f, text), ...checkSentenceLineBreak(f, text))
+  }
   const helperPath = join(root, HELPER)
   if (existsSync(helperPath)) {
     const helperText = readFileSync(helperPath, 'utf8')
@@ -1541,6 +1587,48 @@ export function runSelftest(root = SCRIPT_ROOT) {
   for (const sel of ['.x', '.x + .y', '.x > *', '.x *', '.x:not(:last-child)', '.flow > * + *', '.flow > :where(* + *)', '.flow > :where(:nth-child(n + 3))', '.x + [data-y]', '.x + p', ':where(.space > :not(:last-child))', '[data-a="b + *"] .x']) expect(!comparesEveryNode(sel), `「${sel}」→ 綠`)
   expect(r15(sheets, [['a.tsx', '<div className="flex [&+*]:mt-2" />']]).some((m) => m.startsWith('a.tsx:1 ')) && r15(sheets, [['a.tsx', '<div className="[&+&]:border-t" />']]).length === 0, 'class 寫 [&+*]: → R15;[&+&]: → 0 筆')
   expect(r15([]).some((m) => m.includes('沒量到')), '一條規則都讀不到 → R15(不讀成通過)')
+  // R16(2026-12-22):中文句子中間換行 —— 弄壞會紅、修好會綠;不會多出空格、或本來就要空一格的換行 0 筆
+  {
+    const at = `${SRC}/components/Demo/demo.anatomy.stories.tsx`
+    const r16 = (jsx) => checkSentenceLineBreak(at, `const V = () => (\n${jsx}\n)\n`).map((h) => h.line).join()
+    for (const [why, jsx, want] of [
+      ['兩邊都是中文字', '  <p>會看到三者的高度\n    完全對齊。</p>', '3'],
+      ['句號後面換行', '  <p>\n    按下用 active。\n    再按一次不變。\n  </p>', '4'],
+      ['全形逗號後面接英文字', '  <p>狀態透過 context 傳下去，\n    consumer 不用再傳。</p>', '3'],
+      ['半形逗號後面接中文字', '  <p>維持相同的節奏,\n    標籤對齊中線。</p>', '3'],
+      ['夾了標籤,同一段文字裡換行', '  <p><code>Tag</code> 的字級。\n    中文 <code>sm</code> 用</p>', '3'],
+      ['標籤參數的字串', '  <Rule note="第一句寫完。\n    第二句接著寫。" />', '3'],
+      ['一段裡斷兩次', '  <p>第一行\n    第二行\n    第三行</p>', '3,4'],
+      ['修好:寫成同一行', '  <p>會看到三者的高度完全對齊。</p>', ''],
+      ['中文字與英文字之間換行(本來就要空一格)', '  <p>不超過 24 的 action\n    會搶走視線,改用\n    Button 就好。</p>', ''],
+      ['文字與標籤之間換行(不會多出空格)', '  <p>\n    高度用\n    <code>sm</code>\n    的理由。\n  </p>', ''],
+      ['JSX 註解與程式註解裡的換行', '  <p>{/* 第一行\n    第二行 */}說明。</p>', ''],
+    ]) expect(r16(jsx) === want, `R16 ${why} → ${want ? `:${want}` : '0 筆'}(實得 ${r16(jsx) || '0 筆'})`)
+    // 真檔兩面:每一種頁各拿一支,現況 0 筆;把第一句 JSX 中文從中間斷開 → 只紅那一行;接回去 → 0 筆
+    const middleOfSentence = (text) => {
+      const sf = ts.createSourceFile('real.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      let at = -1
+      const visit = (n) => {
+        if (at >= 0) return
+        const found = ts.isJsxText(n) ? n.text.search(/[\u4e00-\u9fff]{4}/) : -1
+        if (found >= 0) at = n.pos + found + 2
+        else ts.forEachChild(n, visit)
+      }
+      visit(sf)
+      return at
+    }
+    for (const kind of [/^[^.]+\.stories\.tsx$/, /\.anatomy\.stories\.tsx$/, /\.principles\.stories\.tsx$/]) {
+      const real = all.filter((f) => kind.test(f.split('/').pop())).map((f) => ({ file: f, text: readFileSync(join(root, f), 'utf8') })).map((r) => ({ ...r, at: middleOfSentence(r.text) })).find((r) => r.at > 0)
+      expect(Boolean(real), `R16 真檔 ${kind} 找得到中文句子`)
+      if (!real) continue
+      const { file: f, text, at: cut } = real
+      const lines = (t) => checkSentenceLineBreak(f, t).map((h) => h.line).join()
+      const line = String(text.slice(0, cut).split('\n').length + 1)
+      const broken = lines(`${text.slice(0, cut)}\n        ${text.slice(cut)}`)
+      expect(lines(text) === '', `R16 真檔 ${f.split('/').pop()} 現況 0 筆(實得 ${lines(text) || '0 筆'})`)
+      expect(broken === line, `R16 真檔 ${f.split('/').pop()} 把句子從中間斷開 → 只紅 :${line}(實得 ${broken || '0 筆'})`)
+    }
+  }
   return { ok, fails }
 }
 
@@ -1564,11 +1652,11 @@ function main() {
     }
     const { hits, scanned } = scanTree(root)
     if (hits.length) {
-      console.error(`✗ 教學頁繞過共用元件 / 手寫段落與規則間距 ${hits.length} 處(stories-helpers/examples/tutorial-page.tsx;category-templates.md「教學框的間距與標題」):`)
+      console.error(`✗ 教學頁繞過共用元件、手寫段落與規則間距,或中文句子中間換行 ${hits.length} 處(stories-helpers/examples/tutorial-page.tsx;category-templates.md「教學框的間距與標題」):`)
       for (const h of hits) console.error(`  ${h.rule} ${h.file}:${h.line}  ${h.message}`)
       process.exit(1)
     }
-    console.log(`✓ tutorial-page-invariant:${scanned.principles} 個設計原則頁 + ${scanned.patternPages} 個 Tokens / Patterns 文件頁都由共用教學頁元件組成,段落 / 規則間距沒有手寫,文件樣式只有一份(掃 ${scanned.files} 檔)`)
+    console.log(`✓ tutorial-page-invariant:${scanned.principles} 個設計原則頁 + ${scanned.patternPages} 個 Tokens / Patterns 文件頁都由共用教學頁元件組成,段落 / 規則間距沒有手寫,文件樣式只有一份,中文句子中間沒有換行(掃 ${scanned.files} 檔)`)
   } catch (error) {
     if (error instanceof InstrumentError) {
       console.error(`INSTRUMENT-FAIL tutorial-page-invariant:${error.message}`)

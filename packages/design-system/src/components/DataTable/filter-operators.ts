@@ -333,7 +333,7 @@ export const OPERATOR_REGISTRY: Record<ColumnType, OperatorSpec[]> = {
   number:      NUMBER_OPS,
   currency:    NUMBER_OPS,
   date:        DATE_OPS,
-  // time 欄不進篩選面板的欄位清單(data-table-filter-panel.tsx `extractColumns`);這一格只為了型別齊全,等 `time_*` ValueShape 做了再換
+  // time 欄不能新設篩選條件(`lib/column-meta.ts` `canStartColumnFilter`);這一格只為了型別齊全,等 `time_*` ValueShape 做了再換
   time:        DATE_OPS,
   select:      SELECT_OPS,
   multiSelect: MULTI_SELECT_OPS,

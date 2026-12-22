@@ -111,6 +111,8 @@ import { cpus, loadavg, tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
+import { CONTROL_SCOPE_ENV, controlScope } from '../../lib/ci-control-scope.mjs'
+import { controlTargets } from '../../lib/ci-control-targets.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
@@ -1591,7 +1593,7 @@ export function ciOnlyEnvRefs(line, s) {
 export function mergePointLinesOf(s, commands, { closureOf = null, readText = null } = {}) {
   if (s.browser || s.commands.some(isHookSuiteLine) || s.commands.some(SHELL_LINE) || tmpPathsOf(s.commands).size > 0) return []
   // runnerUnits 整步 SKIP 的兩種(env 是只在 CI 有的值 —— 例 fan-in 的 CI_NEEDS: ${{ toJSON(needs) }};讀 uses: 簽出的資料夾):本機跑不了,不收
-  if (Object.values({ ...(s.jobEnv ?? {}), ...(s.env ?? {}) }).some((v) => CI_ONLY_ENV.test(String(v)))) return []
+  if (ciOnlyEnvEntries(s).length) return []
   if ((s.checkoutDirs ?? []).length) return []
   return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind))
 }
@@ -1633,6 +1635,8 @@ export function runsOnPullRequest(doc, s) {
 
 /** env 值是只在 CI 有的東西(上游 job 結果 needs、runner.temp)→ 這一步本機沒有輸入(同 CI_ONLY 的 $RUNNER_TEMP 那一族) */
 export const CI_ONLY_ENV = /\$\{\{\s*(?:toJSON\(\s*needs\s*\)|needs\.|runner\.temp)/
+/** 這一步(含 job 層)只在 CI 有值的環境變數。CI_CONTROL_SCOPE 不算:沒有它就是對照組照原文全跑,本機跑得了 */
+export const ciOnlyEnvEntries = (s) => Object.entries({ ...(s.jobEnv ?? {}), ...(s.env ?? {}) }).filter(([name, v]) => name !== CONTROL_SCOPE_ENV && CI_ONLY_ENV.test(String(v)))
 
 /**
  * 本機環境前提(BL-385(2);派工環境 = 沙箱 + 捷徑 node_modules 的工作樹,0.1.0-beta.162 ci2 收據三步必紅)。
@@ -1922,7 +1926,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     const needs = [...tmpPathsOf(s.commands)].find((p) => upstream.has(p))
     // uses: 步驟簽出的資料夾(trusted / candidate …)本機沒有:讀到它的步驟 SKIP(同 tmp/ 交接點那一族,M10 同族全修)
     const checkout = (s.checkoutDirs ?? []).find(({ dir }) => s.commands.some((c) => new RegExp(`(?:^|[\\s"'=(])${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:/|\\s|$)`).test(c)))
-    const ciEnv = Object.entries({ ...(s.jobEnv ?? {}), ...(s.env ?? {}) }).find(([, v]) => CI_ONLY_ENV.test(String(v)))
+    const ciEnv = ciOnlyEnvEntries(s)[0]
     const envSkip = envFacts && closureOf ? envPrereqSkip(envPrereqNeeds({ scripts: directScriptsOf(s.commands), closureOf, readText, browser: Boolean(s.browser) }), envFacts) : null
     const skip = ciOnly.length
       ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})`
@@ -2502,14 +2506,18 @@ cli: if (isDirectRun(import.meta.url)) {
       if (skippable) skipNames = Object.fromEntries(Object.entries(skippable.byKey).map(([key, entry]) => [key, entry.names]))
       else sel = selectForGroups({ groups: [], doc, full: ['展不出依改動略過的 job 在 GitHub 上的名字(合併前要拿 main 那一輪的同名 job 當等價證據)'] })
     }
+    // 草稿依改動那一輪:改動碰不到的對照組不跑(ci-control-scope.mjs)。只要略過一支,這一輪就不是全套 —— mode 一定是 selective,名字不會是必過檢查
+    const controls = sel.fullReasons.length || input.premerge ? {} : controlScope({ mode: 'selective', run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }) })
+    if (Object.keys(controls).length) sel = { ...sel, mode: 'selective' }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)
+    if (Object.keys(controls).length) report.push(`對照組這一輪不跑 ${Object.keys(controls).length} 支(改動碰不到;合併前與夜間照跑),其中 ${Object.values(controls).filter((v) => v === 'judge').length} 支改跑正式判定`)
     const output = process.env.GITHUB_OUTPUT
     if (args.includes('--ci') && output) {
-      writeFileSync(output, [`mode=${sel.mode}`, `run=${JSON.stringify(sel.run)}`, `skip=${JSON.stringify(sel.skip)}`, `verified-head=${input.verified?.head ?? ''}`, `verified-base=${input.verified?.base ?? ''}`, `prior=${JSON.stringify(input.prior)}`, `skip-names=${JSON.stringify(skipNames)}`].join('\n') + '\n', { flag: 'a' })
+      writeFileSync(output, [`mode=${sel.mode}`, `run=${JSON.stringify(sel.run)}`, `skip=${JSON.stringify(sel.skip)}`, `verified-head=${input.verified?.head ?? ''}`, `verified-base=${input.verified?.base ?? ''}`, `prior=${JSON.stringify(input.prior)}`, `skip-names=${JSON.stringify(skipNames)}`, `controls=${JSON.stringify(controls)}`].join('\n') + '\n', { flag: 'a' })
       const summary = process.env.GITHUB_STEP_SUMMARY
       if (summary) writeFileSync(summary, `### CI scope\n\n${report.map((l) => `- ${l.trim()}`).join('\n')}\n`, { flag: 'a' })
     }
-    if (JSON_OUT) process.stdout.write(`${JSON.stringify({ ...sel, skipNames, groups: input.groups.map(({ jobs, files, basis }) => ({ jobs, files: files.length, basis })), verified: input.verified }, null, 1)}\n`)
+    if (JSON_OUT) process.stdout.write(`${JSON.stringify({ ...sel, skipNames, controls, groups: input.groups.map(({ jobs, files, basis }) => ({ jobs, files: files.length, basis })), verified: input.verified }, null, 1)}\n`)
     else for (const line of report) console.log(line)
     process.exitCode = 0
     break cli

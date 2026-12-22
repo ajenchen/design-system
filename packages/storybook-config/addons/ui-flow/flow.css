@@ -19,6 +19,9 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
   --uf-rule: var(--border-opaque);
   --uf-ink: var(--foreground);
   --uf-dim: var(--fg-secondary);
+  /* 選中的文字與標籤。深色底上的主色讀起來太暗，另外調亮，線條仍用原色。 */
+  --uf-picked: var(--uf-blue);
+  --uf-lift: 0%;
 
   /* 用頁面間距排列各組。按鈕裡的圖示、文字與內距跟著欄位尺寸。 */
   --uf-gutter: calc(2 * var(--layout-space-tight));
@@ -118,6 +121,14 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   gap: var(--uf-icon-gap);
   align-self: stretch;
 }
+[data-theme='dark'] .uf-app {
+  --uf-picked: color-mix(in srgb, var(--uf-blue), var(--foreground) 40%);
+  --uf-lift: 15%;
+}
+/* 白邊讓線在畫面上分得開。深色底不需要那麼亮，否則線看起來比淺色粗一倍。 */
+[data-theme='dark'] .uf-wires [data-halo] {
+  stroke-opacity: 0.3;
+}
 .uf-toolbar nav button {
   position: relative;
   align-self: stretch;
@@ -129,7 +140,7 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 }
 .uf-toolbar nav button:hover,
 .uf-toolbar nav button[aria-pressed='true'] {
-  color: var(--uf-blue);
+  color: var(--uf-picked);
 }
 .uf-toolbar nav button[aria-pressed='true']:after {
   content: '';
@@ -222,7 +233,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   display: flex;
   align-items: center;
   background: var(--uf-bg);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
 }
 .uf-journey {
   position: relative;
@@ -248,7 +259,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   font-family: ui-monospace, monospace;
   font-weight: 500;
   background: var(--foreground);
-  color: var(--on-emphasis);
+  color: var(--canvas);
   font-size: var(--font-caption-size);
   line-height: 24px;
   width: 28px;
@@ -359,7 +370,9 @@ html:not([data-uf-pointer]) .uf-play:focus,
   /* Shrink-to-fit measures the space left of the plane's edge and would wrap
      a label that is centered near it. Only max-width decides where to wrap. */
   width: max-content;
-  translate: -50% -50%;
+  left: 0;
+  top: 0;
+  translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
   z-index: 3;
 }
 .uf-dot {
@@ -393,8 +406,8 @@ html:not([data-uf-pointer]) .uf-transition:has(:focus) .uf-dot:before {
 }
 .uf-transition .uf-action,
 .uf-transition .uf-key {
-  color: var(--uf-color);
-  background: var(--surface);
+  color: color-mix(in srgb, var(--uf-color), var(--foreground) var(--uf-lift));
+  background: var(--surface-raised);
   border: 1px solid color-mix(in srgb, currentColor 40%, #fff);
   border-radius: var(--radius-md);
   box-shadow: 0 1px 3px #2d406617;
@@ -431,6 +444,192 @@ html:not([data-uf-pointer]) .uf-action:focus {
   color: var(--error-text);
   background: var(--error-subtle);
 }
+/* Notes are black and white: square numbers and hairlines never read as the
+   round dots and coloured wires of a route. Screens stay light in both themes. */
+.uf-app[data-notes='false'] .uf-notes-of {
+  visibility: hidden;
+}
+.uf-note > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+.uf-note > svg path {
+  stroke: var(--uf-dim);
+  stroke-width: calc(1px * var(--uf-pen, 1));
+}
+.uf-note > svg path[data-inside] {
+  stroke: #20242e;
+}
+.uf-note > svg path[data-halo] {
+  stroke-width: calc(3px * var(--uf-pen, 1));
+  stroke: #ffffffb3;
+}
+.uf-number {
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--uf-icon-gap);
+  border-radius: var(--radius-md);
+  background: #20242e;
+  color: white;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.uf-app .uf-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  --at-x: var(--badge-x);
+  --at-y: var(--badge-y);
+  z-index: 3;
+  padding: calc(var(--uf-compact) / 2);
+}
+.uf-pin > .uf-number {
+  box-shadow: 0 0 0 1px white;
+}
+/* The unfolded text carries the number. Only a point stays at the element. */
+.uf-world[data-notes='text'] .uf-pin {
+  --at-x: var(--x);
+  --at-y: var(--y);
+}
+.uf-world[data-notes='text'] .uf-pin > .uf-number {
+  min-width: 0;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  font-size: 0;
+}
+/* Fingers need more room, except from afar where the screens are small too. */
+@media (pointer: coarse) {
+  .uf-world:not([data-overview='true']) .uf-pin::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+/* It leaves the element's edge and never covers the element. */
+.uf-world[data-notes='text'] [data-at='right'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='right'] .uf-pin {
+  translate: var(--at-x) calc(var(--at-y) - 50%);
+  transform-origin: 0 50%;
+}
+.uf-world[data-notes='text'] [data-at='left'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='left'] .uf-pin {
+  translate: calc(var(--at-x) - 100%) calc(var(--at-y) - 50%);
+  transform-origin: 100% 50%;
+}
+.uf-world[data-notes='text'] [data-at='below'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='below'] .uf-pin {
+  translate: calc(var(--at-x) - 50%) var(--at-y);
+  transform-origin: 50% 0;
+}
+.uf-world[data-notes='text'] [data-at='above'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='above'] .uf-pin {
+  translate: calc(var(--at-x) - 50%) calc(var(--at-y) - 100%);
+  transform-origin: 50% 100%;
+}
+/* Step back from a route or from another number. */
+.uf-world:not([data-notes='text']) [data-badge='right'] .uf-pin {
+  transform: translateX(calc(1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='left'] .uf-pin {
+  transform: translateX(calc(-1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='below'] .uf-pin {
+  transform: translateY(calc(1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='above'] .uf-pin {
+  transform: translateY(calc(-1px * var(--skip)));
+}
+.uf-app .uf-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--uf-compact);
+  cursor: pointer;
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: var(--x) var(--y);
+  z-index: 3;
+  padding: var(--uf-inset);
+  text-align: start;
+  color: var(--uf-ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--uf-rule);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px #2d406617;
+  font-size: var(--font-caption-size);
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.uf-app .uf-card p {
+  line-height: inherit;
+}
+.uf-card :is(ul, ol) {
+  margin: 0;
+  padding-inline-start: calc(2 * var(--uf-inset));
+}
+.uf-card ul {
+  list-style: disc;
+}
+.uf-card ol {
+  list-style: decimal;
+}
+.uf-app .uf-card > div > * + * {
+  margin-top: var(--uf-icon-gap);
+}
+.uf-card > .uf-number {
+  flex: none;
+  margin-top: 1px;
+  background: var(--uf-ink);
+  color: var(--canvas);
+}
+.uf-card > div {
+  min-width: 0;
+}
+.uf-card a {
+  color: var(--uf-picked);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.uf-note-tip {
+  white-space: pre-line;
+}
+.uf-world:not([data-notes='text']) .uf-note > :is(svg, .uf-card) {
+  visibility: hidden;
+}
+.uf-note:is(:hover, :focus-within) > svg > path:not([data-halo]),
+.uf-note:is(:hover, :focus-within) > .uf-card {
+  stroke: var(--uf-blue);
+  border-color: var(--uf-blue);
+}
+.uf-note:is(:hover, :focus-within) .uf-number {
+  background: var(--uf-blue);
+  color: white;
+}
+.uf-note:is(:hover, :focus-within) {
+  z-index: 4;
+}
+.uf-app .uf-info {
+  padding: calc(var(--uf-compact) - 1px);
+  color: var(--uf-dim);
+}
+.uf-app .uf-info:hover {
+  color: var(--uf-blue);
+}
+.uf-world[data-overview='true'] .uf-info {
+  display: none;
+}
+
 @container uf (max-width:1090px) {
   .uf-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -549,6 +748,18 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-app[data-inspect='true'] .uf-open img {
   cursor: crosshair;
+}
+.uf-wires > g > path {
+  stroke-width: calc(2.2px * var(--uf-pen, 1));
+}
+.uf-wires > g > path[data-halo] {
+  stroke-width: calc(5px * var(--uf-pen, 1));
+}
+.uf-wires > [data-kind='return'] > path:not([data-halo]) {
+  stroke-dasharray: calc(5px * var(--uf-pen, 1)) calc(4px * var(--uf-pen, 1));
+}
+.uf-app[data-inspect='true'] .uf-dot {
+  display: none;
 }
 .uf-app[data-inspect='true'] .uf-wires path {
   pointer-events: none !important;
@@ -687,9 +898,9 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 }
 
 /* Keep the glass and reticle in screen pixels, outside the zoomed plane. */
-.uf-bar .uf-magnify[aria-pressed='true'] {
-  color: var(--uf-blue);
-  background: color-mix(in srgb, var(--uf-blue) 10%, var(--surface));
+.uf-bar :is(.uf-notes, .uf-magnify)[aria-pressed='true'] {
+  color: var(--uf-picked);
+  background: color-mix(in srgb, var(--uf-blue) 8%, transparent);
 }
 .uf-lens {
   position: absolute;

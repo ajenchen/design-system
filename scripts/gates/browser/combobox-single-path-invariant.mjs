@@ -34,7 +34,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -67,6 +67,7 @@ const browser = await launchBrowser()
 // 觸控 context:Chromium 在 hasTouch + isMobile 下 `(pointer: coarse)` 為真
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
 const page = await context.newPage()
+await installPendingTimerLedger(page, { currentDocument: true })
 
 let instrumentFailure = null
 const results = []
@@ -131,7 +132,7 @@ try {
   await page.locator('[data-field-mode="edit"]').first().click({ timeout: 5_000 }).catch(() => null)
   await 等浮層開好(STORY_UNRESTRICTED)
   // 對照組注入後讓一個短 task 過去(React 若對被拔掉的節點有反應,量到的是反應之後的樣子)
-  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await page.waitForTimeout(60) }
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
   const u = await 浮層狀態()
   // 這一條要在**破壞之後**再量一次,否則它在 selftest 裡永遠綠 = 沒有對照組
   //(2026-09-18:第一版只在破壞前量,那條斷言等於沒被驗過)
@@ -144,24 +145,24 @@ try {
   ck('浮層不溢出視窗', u.有浮層 && !u.溢出左 && !u.溢出右 && !u.溢出下, `寬 ${u.寬} / 視窗 ${u.視窗寬}`)
   await page.keyboard.press('Escape').catch(() => null)
   // 等浮層的關閉動畫(下一步就換頁,只為不在動畫中途導覽)
-  await page.waitForTimeout(250)
+  await untilSettled(page)
 
   // 搜尋(桌機才有的能力)在觸控上也要在
   await goto(STORY_SEARCH)
   await page.locator('[data-field-mode="edit"]').first().click({ timeout: 5_000 }).catch(() => null)
   await 等浮層開好(STORY_SEARCH)
   // 同上:對照組注入後讓一個短 task 過去
-  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await page.waitForTimeout(60) }
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
   const s = await 浮層狀態()
   ck('搜尋框在觸控上也在', s.有搜尋框 === true)
   await page.keyboard.press('Escape').catch(() => null)
-  await page.waitForTimeout(250)
+  await untilSettled(page)
 
   // 單選(Select):同一條規則
   await goto(STORY_SELECT)
   await page.locator('[data-field-mode="edit"]').first().click({ timeout: 5_000 }).catch(() => null)
   await 等浮層開好(STORY_SELECT)
-  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await page.waitForTimeout(60) }
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
   const d = await 浮層狀態()
   const f3 = await 欄位狀態()
   const 欄位內可打字 = await page.evaluate(() => !!document.querySelector('[data-field-mode="edit"] input[role="combobox"], [data-field-mode="edit"] input:not([aria-hidden="true"])'))

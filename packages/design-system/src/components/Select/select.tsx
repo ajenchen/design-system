@@ -200,9 +200,8 @@ export interface SelectProps
    * (avatar + name)而非純文字 label;DataTable status 欄 icon+text。對齊 PeoplePicker = Select wrapper SSOT。
    */
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
-  /** 搜尋無結果提示(2026-07-04 Q4 拍板接線 — 原 spec 宣稱可覆寫但 prop 從未轉發)。
-   *  Forward 給 SelectMenu primitive SSOT(default 在 SelectMenu 層「沒有符合的選項」);
-   *  只在可搜尋時生效。 */
+  /** 沒有任何可選項目時的訊息:選項是空的,或搜尋沒有結果(2026-07-04 Q4 拍板接線 — 原 spec 宣稱可覆寫但 prop 從未轉發)。
+   *  Forward 給 SelectMenu primitive SSOT(default 在 SelectMenu 層「沒有選項」);能不能搜尋都生效。 */
   emptyText?: string
   /**
    * 可建立新選項(creatable,2026-07-18 決策11 user 拍板 forward 到 Select)。**需搭配 `searchable`**
@@ -244,9 +243,9 @@ function SelectedValuePrefix({ icon: Icon, iconClassName, startContent, iconSize
 
 /**
  * Inline clear button for Select trigger.
- * Native + Custom 兩變體統一消費;× 本身與「焦點交接 → 清」是 Field 家族共用的一份(`../Field/field-clear-button.tsx` FieldClearButton,
+ * × 本身與「焦點交接 → 清」是 Field 家族共用的一份(`../Field/field-clear-button.tsx` FieldClearButton,
  * 2026-11-21 LINK-CLEAR 收成一份),這裡只加 Select 自己的外層(`relative z-10`)與 label。
- * 兩變體同一顆;Custom trigger(combobox `<div>`)點 clear 不開關 menu 由觸發欄位自己略過(SelectMenu `handleTriggerClick` 認 FieldClearButton
+ * 觸發欄位(combobox `<div>`)點 clear 不開關 menu 由觸發欄位自己略過(SelectMenu `handleTriggerClick` 認 FieldClearButton
  * 的 `data-field-clear`;2026-12-04 BL-214 前是在 × 上擋冒泡,擋了別的浮層「點外面關閉」會失效)。
  *
  * 消費的 SSOT:
@@ -393,7 +392,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             // + codex cite W3C CSS Overflow / MDN / Mozilla Bug 972664#c1):
             // 原 `inline-flex items-center truncate` 套同一 span,text 變 anonymous flex item →
             // `text-overflow:ellipsis` 對 anonymous item 不 styleable → ellipsis dots 不可見(text 純 clip)。
-            // 對齊 `person-display.tsx:161` 既有 DS canonical:outer flex container + inner truncate 真實 box。
+            // 對齊 `person-display.tsx:172` 既有 DS canonical:outer flex container + inner truncate 真實 box。
             // DS-wide grep 29 個 truncate 都遵此 pattern,只本處違反 — 修齊。
             // 2026-10-13:疊在搜尋框那一格(不是整段):有起始圖示時名字從輸入處開始,不再壓在圖示上。
             <span

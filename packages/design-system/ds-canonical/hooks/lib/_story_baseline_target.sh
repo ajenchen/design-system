@@ -168,7 +168,7 @@ governance_story_baseline_report() {
   m=$(printf '%s\n' "$lines" | awk 'sub(/^M\t/, "")')
   if [ -n "$f" ]; then
     printf '@story-baseline 標記的寫法認不出指到哪一個 DS 範例:\n'
-    printf '%s\n' "$f" | sed 's/^/    /'
+    printf '%s\n' "$f" | sed 's/^/    • /'
     printf '  標記要寫成已安裝套件裡的範例檔路徑加 export 名:\n'
     printf '    // @story-baseline: @qijenchen/design-system/<components|patterns>/<Name>/<name>.stories.tsx#<Export>\n'
     printf '    例:// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse\n'
@@ -178,7 +178,7 @@ governance_story_baseline_report() {
   if [ -n "$m" ]; then
     [ -n "$f" ] && printf '\n'
     printf '@story-baseline 標記指到的 DS 範例不存在:\n'
-    printf '%s\n' "$m" | sed 's/^/    /'
+    printf '%s\n' "$m" | sed 's/^/    • /'
     printf '  標記是「寫之前讀過最相近的 DS 範例」的引用(composition-fidelity.md「機制三層」層 1);指到不存在的範例 = 沒有讀過。\n'
     printf '  先在已安裝的套件裡找到最相近的範例讀過,再把標記改成它:\n'
     printf '    node_modules/@qijenchen/design-system/src/<components|patterns>/<Name>/<name>.stories.tsx 裡 export 的名字\n'

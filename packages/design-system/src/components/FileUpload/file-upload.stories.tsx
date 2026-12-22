@@ -79,7 +79,7 @@ const attachmentActions = (file: FileUploadStatus) =>
     </>
   )
 
-// 2026-04-24 canonical:內建 `files` prop — FileUpload own success state display
+// 內建 `files`:傳完的檔案是已上傳的靜態樣式,傳送中與失敗才有進度條和狀態圖示
 // `withActions`:同一份清單加上產品動作(只給「檔案清單鍵盤走法驗證」用,展示的那則照舊不帶)
 const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
     type UploadItem = { id: string; name: string; size?: number; status?: 'uploading' | 'completed' | 'error'; progress?: number; description?: string }
@@ -120,7 +120,7 @@ const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
 
 export const WithFileList = {
   name: '附件清單與移除',
-  parameters: { docs: { description: { story: '比較已完成、傳送中和失敗的附件。移除一列後，觀察鍵盤焦點移到哪一個檔案。' } } },
+  parameters: { docs: { description: { story: '比較已上傳、傳送中和失敗的附件。移除一列後，觀察鍵盤焦點移到哪一個檔案。' } } },
   render: () => <FileListDemo />,
 }
 

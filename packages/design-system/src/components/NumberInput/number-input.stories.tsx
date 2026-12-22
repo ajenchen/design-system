@@ -132,7 +132,7 @@ export const InDataTable: Story = {
 
     return (
       <ExampleGroup>
-        <ExampleCaption>不需要手寫 cell renderer——meta.type + 格式化參數自動套用 Display 元件</ExampleCaption>
+        <ExampleCaption>在欄位的 <code>meta</code> 設定數字類型、<code>prefix</code> 或 <code>suffix</code>，表格就會顯示千分位、幣別或百分比，不必自己寫儲存格。</ExampleCaption>
         <DataTable columns={columns} data={data} maxHeight="none" />
       </ExampleGroup>
     )

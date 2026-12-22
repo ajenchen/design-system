@@ -25,7 +25,7 @@
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
@@ -68,6 +68,7 @@ const drawnHits = (frames) => frames.filter((f) => f.anchorGone).flatMap((f) => 
 const goneCount = (frames) => frames.filter((f) => f.anchorGone).length
 
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 let failed = 0
 /** story 開不起來的情境:儀器失效(沒量到),不是產品裁決;結尾據此紅 */
 const instrumentFails = []
@@ -98,7 +99,7 @@ const hoverClose = async () => {
     const w = document.querySelector('[data-radix-popper-content-wrapper]')
     return !!w && !String(w.style.transform).includes('-200%')
   }, null, { timeout: 10_000 }).then(() => true, () => false)
-  if (shown) await page.waitForTimeout(300) // 浮層已定位:讓開啟動畫(淡入 / 縮放)跑完,再開始操作
+  if (shown) await untilSettled(page) // 浮層已定位:讓開啟動畫(淡入 / 縮放)跑完,再開始操作
   return shown
 }
 

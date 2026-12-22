@@ -10,11 +10,9 @@
  * 2026-11-13:打包 / 找 CSS / 起站那一段搬到 lib/storybook-css-fixture.mjs(第二支夾具 field-open-border 也要用,不各寫一份);
  * 本檔只剩「是哪一支夾具」。對外的名字與錯誤訊息不變。
  */
-import { FIXTURE_PAGE, FixtureInstrumentError, previewCssOf as previewCssOfBuild, startStorybookCssFixture } from './storybook-css-fixture.mjs'
+import { FixtureInstrumentError, previewCssOf as previewCssOfBuild, startStorybookCssFixture } from './storybook-css-fixture.mjs'
 
 export const COEXIST_FIXTURE_SOURCE = 'scripts/test-fixtures/dialog-coexistence/fixture.tsx'
-/** 夾具頁面的路徑(相對於夾具伺服器的根) */
-export const COEXIST_FIXTURE_PAGE = FIXTURE_PAGE
 const LABEL = '並存夾具'
 
 export { FixtureInstrumentError }

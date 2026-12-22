@@ -32,7 +32,9 @@
 //                                                                       照寫成 `<html data-theme="hc">`,但 CSS 沒有那套 token,畫面仍是淺色;不認得的
 //                                                                       global(`dir:rtl`)則被 Storybook 靜默忽略。兩種都是拍到淺色卻當成別的(2026-06-11 假覆蓋)
 
-const GEOMETRY_ASSERTION_TOLERANCE_PX = 0.5
+import { SUBPIXEL_TOLERANCE_PX } from './browser-gate-limits.mjs' // 同值只留一份(BL-279)
+
+const GEOMETRY_ASSERTION_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 
 export const GEOMETRY_TYPES = Object.freeze(['equalHeight', 'padding4Sided', 'gap', 'color', 'sharesRow'])
 export const PADDING_SYMMETRY = Object.freeze(['all', 'horizontal', 'vertical'])

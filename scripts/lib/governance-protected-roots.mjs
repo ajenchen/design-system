@@ -13,10 +13,6 @@ import {
   runClosedGit,
 } from './closed-tool-execution.mjs'
 const CLASSIFICATIONS = new Set(['canonical-source', 'generated-output', 'non-authority-exclusion'])
-// Closed-baseline compatibility symlinks left behind by the retired
-// control-plane genesis transition (baton §8.5); their authority trees live at
-// infra/governance/baseline/visual/{targeted,curated}.
-const GENESIS_TREE_TO_SYMLINK_OUTPUTS = new Set(['.claude/snapshots-baseline', 'snapshots-baseline'])
 
 function invariant(condition, message) {
   if (!condition) throw new Error(message)
@@ -387,11 +383,8 @@ export function validateProtectedRootClassification({
   const observed = observedPaths.map((path, index) => repositoryPath(path, `observedPaths[${index}]`))
   const filesystem = roots.flatMap(protectedRoot => filesystemLeaves(root, protectedRoot))
   const filesystemByPath = new Map(filesystem.map(entry => [entry.path, entry]))
-  // During the one reviewed Genesis baseline tree -> exact symlink migration, the
-  // worktree generator has already replaced the tree while the unstaged index
-  // still enumerates its former children. The ordinary rule remains exact-file
-  // only; the only tree roots admitted here are the two content-addressed
-  // transition paths exported by the canonical transition contract.
+  // A generator may already have replaced a tree with its exact symlink output while the
+  // unstaged index still enumerates the former children; those children are skipped below.
   const generatedSymlinkTransitions = filesystem
     .filter(entry => entry.type === 'symlink')
     .map(entry => entry.path)
@@ -401,7 +394,6 @@ export function validateProtectedRootClassification({
         && (
           entry.path !== path
             || entry.match === 'file'
-            || GENESIS_TREE_TO_SYMLINK_OUTPUTS.has(path)
         )
     )))
     .filter(path => stages.some(stage => stage.outputs.some(output => repositoryPath(
@@ -474,10 +466,9 @@ export function validateProtectedRootClassification({
           && (
             entry.path !== path
               || entry.match === 'file'
-              || GENESIS_TREE_TO_SYMLINK_OUTPUTS.has(path)
           )
           && exactOutputStages.length > 0,
-        `only exact generated files or reviewed Genesis baseline aliases may be symlinks inside protected roots:${path}`,
+        `only exact generated files may be symlinks inside protected roots:${path}`,
       )
     }
     records.push({ path, classification: entry.classification, entryId: entry.id, sourceStages, outputStages })

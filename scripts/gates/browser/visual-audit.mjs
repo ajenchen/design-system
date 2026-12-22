@@ -244,7 +244,7 @@ async function waitForStorybook(url, maxWaitMs = 120_000) {
       const res = await fetch(url + '/iframe.html')
       if (res.ok) return true
     } catch {}
-    await new Promise((r) => setTimeout(r, 1000))
+    await new Promise((r) => setTimeout(r, 1000)) // 固定等待:輪詢間隔,等的是伺服器回應
   }
   return false
 }
@@ -737,7 +737,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       return createRenderHealthMonitor(page, { mode: scenario.url ? 'document' : 'storybook' })
     }
     const review = REVIEW_STATES
-      ? { roots: staticRoots.roots, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
+      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
       : null
 
     return {

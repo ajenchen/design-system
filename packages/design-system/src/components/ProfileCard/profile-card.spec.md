@@ -31,7 +31,7 @@ benchmark:
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 點擊進入人員 profile 頁 | `<a>` 或 Link | 點擊是導覽;帶連結的文字人名滑過仍可觸發名片(誰可以觸發見 `../Avatar/avatar.spec.md`「何時用」) |
-| 人員清單 row | `Avatar`(照樣帶名片,見 `../Avatar/avatar.spec.md`「Avatar HoverCard 原則」)+ inline text | ProfileCard 是滑過才展開的內容，不是 list row 樣式 |
+| 人員清單 row | `<ItemAvatar>`(照樣帶名片,見 `../Avatar/avatar.spec.md`「Avatar HoverCard 原則」;大小照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」)+ `<ItemContent>` | ProfileCard 是滑過才展開的內容，不是 list row 樣式 |
 | 單純顯示一個名字 | `Avatar` + `Text` | ProfileCard 是完整資訊卡，單名字用更輕量元件 |
 | 複雜人員表單（編輯角色 / 權限）| `Dialog` 或專用頁面 | ProfileCard 是快速預覽，不承載複雜互動 |
 
@@ -69,7 +69,7 @@ ProfileCard 是**三層 chrome 結構**(2026-04-23 canonical):
 
 **DS-wide PersonData 預設展示一致 canonical**:任何 PersonData 來源展示 ProfileCard 時,`description` / `fields` 預設都應提供;`status` / `statusMessage` opt-in(僅 loading transient 或 consumer mock data 才會缺,production data 必有)。
 
-Section 之間用 `border-t border-divider` 分隔(見 `separator.spec.md`「元件固定結構 → CSS border-t/b」)。詳細 class / padding token 見 `profile-card.tsx`。
+Section 之間用 `border-t border-divider` 分隔(見 `separator.spec.md`「元件固定結構 → CSS `border-t/b border-divider`」)。詳細 class / padding token 見 `profile-card.tsx`。
 
 <!-- 2026-05-18 寬度去重經過 → ds-canonical/skills/design-system-audit/references/historical-bugs.md「規格搬出的經過原文」段 -->
 
@@ -119,7 +119,7 @@ ProfileCard 的 default actions **是「傳訊息 + 語音通話」**(chat app �
 
 `Button variant="link" size="sm" className="w-full"`——填滿容器寬度的文字按鈕。位於獨立的 bordered section（`border-t border-divider`），`py-3`（12px,對齊本 spec「View more 按鈕 padding」段,比一般 link 按鈕多呼吸空間）。
 
-只在傳入 `onViewMore` callback 時顯示。
+只在傳入 `onViewMore` callback 時顯示。滑過頭像浮出的名片恆傳、恆顯示(`../Avatar/avatar.spec.md`「`onViewMore` 為 hover context 必含」)。
 
 **個別停用動作(2026-12-04,BL-185;下游回報「名片的 Chat / 通話 / View more 不能單獨停用或加提示」)**:`ProfileCardDefaultActions` 的 `actionStates`(鍵 `chat` / `call`)與 ProfileCard 的 `viewMoreState`,欄位照 Button 的 `disabled` + `disabledReason`;經 PersonDisplay / PeoplePicker 浮出的名片由 `PersonData.actionStates`(鍵 `chat` / `call` / `viewMore`)轉入。給原因 = Tab 停得到、按了不做事、Tooltip 說原因、讀屏念原因;沒原因照舊原生停用。規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」。
 

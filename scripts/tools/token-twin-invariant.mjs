@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**同一個值只有一個住處。**」
  * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「程式需要數字版本時可以多一份對照常數;同一個檔裡結構上拆不掉的兩份 CSS 宣告也算一種」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「裡面直接放輸入元件或 `Field` 都可以」
  * @gate-contract
  *   保證: 有 JS 雙生的 CSS token,兩邊的值逐對相等 —— `--stack-gap` ↔ `STACK_GAP_PX`(tokens/uiSize/stack-gap.ts)、
  *         `--avatar-stack-overlap` ↔ `AVATAR_STACK_OVERLAP_PX`(components/Avatar/avatar.tsx)、
@@ -14,6 +15,8 @@
  *         與「由 token 推出來的程式表」一組(2026-12-10 清單列一包):大頭像六格表 `AVATAR_SIZE.block` / `.blockReading`
  *        (patterns/element-anatomy/item-anatomy.tsx)= 從字級、行高、名字↔說明間距與標準密度欄位高 token 重算的結果
  *        (item-anatomy.spec.md「Avatar 尺寸選擇」:① 不超過兩行字行高總和 ② 上下兩列頭像距離 > 12,兩條都符合的最大 4 的倍數)。
+ *         與「從規格句子讀出來的名單」一組(2026-12-22):出貨檢查認得的 DS 輸入元件(utility-registry.json 的
+ *         field_control_elements 裡大寫開頭、`Field` 以外的名字)= field-controls.spec.md 開頭「Family 4」那一句列的元件,一個不多一個不少。
  *   紅: 任一對值不相等 → 印出那一對、兩邊的值與檔案,exit 1;CSS 端**每一個**宣告(預設值與密度段的重設)都要等於程式常數,
  *       任一處不等就紅;任一邊讀不到(檔案不在、宣告被改名、分類表查不到住處)也是紅(儀器失效不當通過)。
  *   綠: 每一對兩邊都讀得到且相等。純靜態讀檔,結果不隨時間 / 機器變。
@@ -263,9 +266,6 @@ function deriveRowGeometry(t) {
   heights['body-caption'] = t.bodySize * t.body + t.gap.reading + t.captionSize * t.compact
   return { avatars: out, heights }
 }
-export function deriveBlockAvatarTable(t) {
-  return deriveRowGeometry(t).avatars
-}
 /** 判定(純函式):讀 token 與程式表,重算後逐格比;讀不到 = 儀器失效 */
 export function judgeAvatarTable(readText) {
   const problems = []
@@ -303,6 +303,26 @@ export function judgeAvatarTable(readText) {
   for (const kind of ['scanning', 'reading']) for (const s of ['sm', 'md', 'lg']) {
     if (have[kind][s] !== want[kind][s]) problems.push(`大頭像表 ${label[kind]} ${s} = ${have[kind][s]},從 token 重算 = ${want[kind][s]}(item-anatomy.spec.md「Avatar 尺寸選擇」)—— 表或 token 要一起改`)
   }
+  return { ok: problems.length === 0, problems, want }
+}
+
+/** DS 輸入元件名單:正本是規格開頭那一句,出貨的檢查讀不到規格,只能帶一份名單 —— 兩邊逐個比。 */
+const FIELD_CONTROL_SOURCES = {
+  spec: 'packages/design-system/src/components/Field/field-controls.spec.md',
+  registry: 'packages/design-system/src/tokens/utility-registry.json',
+}
+export function judgeFieldControls(readText) {
+  const { spec, registry } = FIELD_CONTROL_SOURCES
+  const line = (readText(spec) ?? '').match(/^> Family 4 .*?owner。([A-Za-z /]+?) 等皆消費 `fieldWrapperStyles`/m)
+  let have
+  try { have = JSON.parse(readText(registry))?.spacing?.canonical_micro_geometry?.field_control_elements } catch {}
+  if (!line || !Array.isArray(have)) return { ok: false, problems: [`INSTRUMENT-FAIL 讀不到 ${line ? `${registry} 的 field_control_elements` : `${spec} 開頭列輸入元件的那一句`}`] }
+  const want = line[1].split('/').map((n) => n.trim())
+  const got = have.filter((n) => /^[A-Z]/.test(n) && n !== 'Field')
+  const problems = [
+    ...want.filter((n) => !got.includes(n)).map((n) => `輸入元件 ${n} 在 ${spec} 有、${registry} 的 field_control_elements 沒有 —— 產品照規則 5 並排它會被擋,補上`),
+    ...got.filter((n) => !want.includes(n)).map((n) => `輸入元件 ${n} 在 ${registry} 有、${spec} 開頭那一句沒有 —— 正本是規格,先改規格或拿掉`),
+  ]
   return { ok: problems.length === 0, problems, want }
 }
 
@@ -394,6 +414,20 @@ function selftest() {
     console.log(`${pass ? '✓' : '✗'} selftest ${name}${pass ? '' : ` —— 實得 ${r.ok ? '綠' : '紅'}:${r.problems.join(' / ')}`}`)
     if (!pass) ok = false
   }
+  const fcSpec = (names = 'Input / Select') => `> Family 4 (Field Control Layout) SSOT owner。${names} 等皆消費 \`fieldWrapperStyles\` / 其他`
+  const fcReg = (...names) => JSON.stringify({ spacing: { canonical_micro_geometry: { field_control_elements: ['Field', ...names, 'input'] } } })
+  const fcRead = (spec, registry) => (k) => ({ [FIELD_CONTROL_SOURCES.spec]: spec, [FIELD_CONTROL_SOURCES.registry]: registry })[k] ?? null
+  for (const [name, read, expectGreen] of [
+    ['輸入元件名單:兩邊一樣 → 綠', fcRead(fcSpec(), fcReg('Select', 'Input')), true],
+    ['注入:規格多一個、名單沒跟 → 紅', fcRead(fcSpec('Input / Select / TimePicker'), fcReg('Input', 'Select')), false],
+    ['注入:名單多一個規格沒有的 → 紅', fcRead(fcSpec(), fcReg('Input', 'Select', 'Slider')), false],
+    ['注入:規格那一句改寫(讀不到)→ 紅(儀器失效)', fcRead('> 其他寫法', fcReg('Input', 'Select')), false],
+  ]) {
+    const r = judgeFieldControls(read)
+    const pass = r.ok === expectGreen
+    console.log(`${pass ? '✓' : '✗'} selftest ${name}${pass ? '' : ` —— 實得 ${r.ok ? '綠' : '紅'}:${r.problems.join(' / ')}`}`)
+    if (!pass) ok = false
+  }
   for (const [name, files, expectGreen] of ruleCases) {
     const r = judgeRuleTwins(ruleTwins, (f) => files[f] ?? null)
     const pass = r.ok === expectGreen
@@ -438,7 +472,9 @@ if (isDirectRun(import.meta.url)) {
   for (const t of CSS_TWINS) console.log(`  ${t.cssVar}(${t.css})每一份宣告 ↔ 彼此`)
   for (const t of RULE_TWINS) console.log(`  ${t.selector} { ${t.prop} }(${t.css})↔ ${t.tsConst}(${t.ts})`)
   if (ra.want) console.log(`  大頭像表(${AVATAR_TABLE_SOURCES.table} AVATAR_SIZE.block / .blockReading)↔ token 重算 快速找 ${Object.values(ra.want.scanning).join('/')}、閱讀 ${Object.values(ra.want.reading).join('/')}`)
-  const problems = [...r.problems, ...rc.problems, ...rr.problems, ...ra.problems]
+  const rf = judgeFieldControls(read)
+  if (rf.want) console.log(`  DS 輸入元件名單(${FIELD_CONTROL_SOURCES.registry} field_control_elements)↔ ${FIELD_CONTROL_SOURCES.spec} 開頭 ${rf.want.length} 個`)
+  const problems = [...r.problems, ...rc.problems, ...rr.problems, ...ra.problems, ...rf.problems]
   if (problems.length) { for (const m of problems) console.error(`✗ token-twin | ${m}`); process.exit(1) }
-  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差;${RULE_TWINS.length} 組選擇器宣告 ↔ 程式常數相等;大頭像表 = token 重算)`)
+  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差;${RULE_TWINS.length} 組選擇器宣告 ↔ 程式常數相等;大頭像表 = token 重算;DS 輸入元件名單 = 規格)`)
 }

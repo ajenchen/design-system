@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「PR CI 替候選版裝依賴時,只用受信任那一份的 npm、關掉安裝腳本、驗簽章,並擋下候選新增的弱點,裝完兩邊的檔案都不得被改動。」
 
 import { spawnSync } from 'node:child_process'
 import { lstatSync, realpathSync } from 'node:fs'

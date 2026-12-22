@@ -161,7 +161,7 @@ export const OrientationBehavior: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="同一個區域內雙向捲動" description={<>ScrollArea 內建垂直捲軸。加入 <code>&lt;ScrollBar orientation="horizontal" /&gt;</code> 可左右捲動，再限制高度即可上下捲動。</>}>
-        <ScrollArea className="h-[220px] w-[460px] border border-border rounded-md bg-surface">
+        <ScrollArea className="h-[220px] w-[460px] max-w-full border border-border rounded-md bg-surface">
           <WideTable />
           <ScrollBar orientation="horizontal" />
         </ScrollArea>

@@ -37,6 +37,7 @@ const ROOT = path.resolve(import.meta.dirname, '../../..')
 const SCOPE = ['packages/design-system/src/components', 'packages/design-system/src/patterns']
 const TAGS = ['ChromeHeader', 'SurfaceHeader']
 const ESCAPE = /@header-bg-owner:\s*(\S.*)/
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「現有唯一一條例外的理由 60 字以上,門檻 12 字」
 const MIN_REASON = 12
 
 /** 開標籤:從 `<Tag` 起,配對 {} 與字串,讀到屬於這個標籤的 `>` 為止(className 常是多行 cn(...))。 */

@@ -139,9 +139,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const raw = loadYaml(source).jobs['verify-browser-a11y']
     const run = raw.steps.map((s) => s.run ?? '').join('\n')
     // 2026-12-01(BL-046):拆兩格 matrix(--shard;切法與「每格對上基線的同一片、聯集 = 全掃」住 scripts/lib/a11y-gate.mjs a11yShardIndex)。
-    // 兩格合起來仍是全 story 基線回歸判定;每格上傳的報告名字帶格的序號(同一輪重名,第二格的上傳會失敗)。
-    assert.match(run, /^\s*npm run a11y:check -- --gate --shard="\$SHARD"\s*$/m, 'PR 的 a11y 閘必須是基線回歸判定、每格帶 --shard(兩格合起來 = 全掃)')
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/2', '1/2'] } })
+    // 2026-12-22 改三格(兩格各約 12 分)。各格合起來仍是全 story 基線回歸判定;每格上傳的報告名字帶格的序號(同一輪重名,第二格的上傳會失敗)。
+    assert.match(run, /^\s*npm run a11y:check -- --gate --shard="\$SHARD"\s*$/m, 'PR 的 a11y 閘必須是基線回歸判定、每格帶 --shard(各格合起來 = 全掃)')
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
     assert.deepEqual(raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => s.with?.name), ['a11y-audit-report-${{ strategy.job-index }}'])
     assert.equal(raw.env?.GOVERNANCE_BROWSER_REQUIRED, '1')
@@ -162,7 +162,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 對照:搬回去 / 兩邊都跑(一次 CI 跑兩次)/ 每一片都跑(三片各跑一次)/ 月檢視紅了它就不跑(裁決被吃掉),各自紅在這裡。
     const toolbar = raw.steps.filter((s) => /^\s*npm run test:calendar-toolbar-parts\s*$/m.test(s.run ?? ''))
     assert.equal(toolbar.length, 1, 'verify-browser-calendar-month 有剛好一步跑 test:calendar-toolbar-parts')
-    assert.equal(toolbar[0].if, "always() && matrix.shard == '0/3'", '工具列零件閘只在第 0/3 片跑,月檢視那一步紅了照跑')
+    assert.equal(toolbar[0].if, "always() && matrix.shard == '0/4'", '工具列零件閘只在第 0/4 片跑,月檢視那一步紅了照跑')
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /calendar-toolbar-parts/.test(line)).length, 1, 'ci.yml 只准 verify-browser-calendar-month 那一行跑工具列零件閘')
     const pkgAlias = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:calendar-toolbar-parts']
     assert.equal(pkgAlias, 'node scripts/gates/browser/calendar-toolbar-parts-invariant.mjs --selftest', 'test:calendar-toolbar-parts 只跑 --selftest(基準就是一趟完整判定,不另跑主判定)')
@@ -263,11 +263,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     // 2026-12-22:兩片 15.1 / 12.3 分 → 三片(b / c / d)
     searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=0\/3$/, 'b')
-    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --selftest$/, 'b')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --selftest$/, 'd')
     searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=1\/3$/, 'c')
     searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=2\/3$/, 'd')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
-      ['node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/3', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3'],
+      ['node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/3', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest'],
       'ci.yml 只准這四行跑 Tag 列逐格閘(三片判定的聯集 = 整趟、--selftest 一次;不准另有不分片的整趟或 npm run test:tag-overflow-room)')
     assert.equal(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:tag-overflow-room'], 'node scripts/gates/browser/tag-overflow-room-invariant.mjs && node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest',
       '本機的 test:tag-overflow-room 必須仍是不分片的整趟 + --selftest')

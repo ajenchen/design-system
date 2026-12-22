@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「workflow 引用外部 action 要釘完整 commit SHA、簽出不留憑證、`npm ci` 關掉安裝腳本,必過的 workflow 不得設成失敗也放行。」
 // Dependency-free, fail-closed GitHub Actions policy. Provider hooks are advisory;
 // this repository check keeps workflow trust boundaries enforceable in CI.
 

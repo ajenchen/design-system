@@ -15,6 +15,10 @@
 # 強制改 token OR 加 `// @layout-space-magic-ok: <rationale>` escape comment(per-line)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「橫排並列的 input fields **固定 gap,不走 layout-space token**」
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「帶間距的那一層用 `<fieldset>`,或寫 `role="group"` 並給 `aria-label`;裡面直接放輸入元件或 `Field` 都可以。」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「**例外:只開搜尋對話框、不在原地打字的搜尋框是按鈕**」
+# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region in overlay body 「當 overlay body(Dialog / Sheet / Popover)**內容是一個 unbounded list**」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「`.css` 用同一份判定:同一塊宣告的 `display` / `align-items` / `gap` 先換成同義的 class 再判,同一個值不會在 `.tsx` 放行、在 `.css` 擋下。」
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」
@@ -63,6 +67,8 @@ FILE=$HOOK_FILE
 case "$FILE" in *.tsx|*.ts|*.css) ;; *) exit 0 ;; esac
 # Skip DS source (DS components have their own spacing logic via cva)
 if governance_hook_grep_q 'layout-space exclusion matcher failed' "$FILE" -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
+# 影片專案(product-story-film 收進 docs/film/<片名>/video/ 的引擎與故事)不判:裡面的數字是 1080p 畫面座標,不是產品介面的間距
+if governance_hook_grep_q 'layout-space film matcher failed' "$FILE" -qE '(^|/)docs/film/[^/]+/video/'; then exit 0; fi
 
 # Get new content
 NEW_CONTENT=$HOOK_CONTENT
@@ -151,7 +157,7 @@ governance_hook_grep_capture MAGIC_LINES_FILTERED 'layout-space canonical-divide
 MAGIC_LINES="$MAGIC_LINES_FILTERED"
 [ -n "$MAGIC_LINES" ] || exit 0
 
-# layoutSpace.spec.md L265-284:token scaling owns macro structure, while fixed micro/control/list
+# layoutSpace.spec.md:token scaling owns macro structure, while fixed micro/control/list
 # geometry and rule-5 grouped horizontal fields must not be over-tokenized. The shared classifier
 # consumes the authenticated utility registry and admits only JSX-tree structural evidence about the
 # element that carries the gap (its own opening tag, direct children, subtree and ancestor chain —
@@ -202,11 +208,13 @@ cat >&2 << EOF
   Detected Tailwind spacing magic numbers in $FILE without escape:
 $(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /')
 
-  per app-shell.spec.md L205-219 + layoutSpace.spec.md SSOT:consumer content 必遵循
+  per app-shell.spec.md「Main slot」+ layoutSpace.spec.md SSOT:consumer content 必遵循
   layoutSpace 6 條規則 + 親疏 3 級,**禁** 硬寫 Tailwind magic numbers。改用:
     p-[var(--layout-space-loose)]      /* 16px 規則 1A/1B chrome / wrap */
     gap-[var(--layout-space-tight)]    /* 12px 規則 3 親 gap(跨範疇相關) */
     gap-[var(--layout-space-loose)]    /* 16px 規則 3 疏 gap(跨範疇 parallel;lg 密度自動 24px) */
+    gap-1                              /* 4px 標籤之間用 gap-1(tag.spec.md「圓角與間距」);整排只有 <Tag> 會直接放行,
+                                          跟文字、按鈕混排時標籤自己包一層 <div className="flex flex-wrap gap-1"> */
     (token 全集以 layoutSpace.css 宣告為準 — 錨例:自創 --layout-space-distant 類 = 幻覺 token,本 hook 會攔)
 
   修法 2 選 1:

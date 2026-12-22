@@ -12,5 +12,5 @@
 // 而 infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」會順著 import 找讀 git 歷史的程式碼。常數住在 git-path-at-rev.mjs
 // 時,只為拿常數的程式就把那支的 `git log` 一起帶進淺簽出的 job(1b557ff39 那一輪紅在這裡)。本檔不得 import 任何東西、不得跑 git。
 
-// @value-role: output-cap — git 子程序的輸出緩衝上限,只決定讀不讀得完,不是任何閘通過與否的判準
+// @value-source: packages/governance/src/closed-tool-execution.mjs 「const MAX_CLOSED_GIT_OUTPUT_BYTES = 256 * 1024 * 1024」
 export const GIT_OUTPUT_MAX_BYTES = 256 * 1024 * 1024

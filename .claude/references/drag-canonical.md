@@ -61,11 +61,11 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    都是 no-op；禁止「一拉起就必換位置」。
 3. **Target 先過語意過濾**：row/column/tree droppable 不可互撞；same-parent、locked、disabled、
    descendant 等限制先過濾，再做幾何 collision。
-4. **視覺只消費共享 primitive**：source opacity、row/column indicator、invalid cursor、ghost 重建與
+4. **視覺只消費共享 primitive**：source opacity、row/column indicator、把手游標、ghost 重建與
    no-op helper 由 `drag-visual.ts` 提供；元件不可另造平行 class。
 5. **目標位置靠 transform 時不用 dnd-kit 的矩形**【AI 推導,工程修正,2026-12-02,BL-177】:dnd-kit 預設量法
    扣掉元素自己的 transform(`@dnd-kit/core` 6.3.1 `core.esm.js:646-650` `getTransformAgnosticClientRect`),
-   DataTable 虛擬捲動的列位置正是 `transform: translateY`,它手上每一列的矩形都疊在內容最頂那一列 —— 量幾次都一樣,
+   DataTable 虛擬捲動的列位置當時是 `transform: translateY`(2026-12-14 起改行內 `top`,落點的做法沒有跟著改),它手上每一列的矩形當時都疊在內容最頂那一列 —— 量幾次都一樣,
    所以列的落點看畫面:指標底下由上往下的元素(`elementsFromPoint`)略過拖影,最上面那個所屬、屬於這張表的列;
    被裁掉、被蓋住、不在這張表的都不算。DndContext 的 `measuring` 維持預設(`WhileDragging`):原本此條寫的
    「DataTable droppable 使用 `MeasuringStrategy.Always`」與程式不符 —— `Always` 2026-09-08 已撤回(`data-table.tsx`
@@ -89,10 +89,9 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    (2026-09-06 user 逐字:「理想上應該要確保所有有此功能的元件能 SSOT 就要 SSOT,避免偏移,
    若 SSOT 滿足不了需求,那就是擴充 SSOT,但反正也是以世界級的設計擴充」;對應 M17
    「SSOT 必可傳播」+ mindset #2)。
-   **現況缺口**:`lib/drag-visual.ts` 只擁有**視覺**(來源半透 / 落點線 / inside 高亮 / 游標)
-   與三個共用行為 helper(`snapToCursorModifier` / `isReorderNoop` / `reconstructFullRowGhost`);
-   **鍵盤重排的行為契約不在 SSOT 內** —— TreeView 的實作是元件私有的
-   (`tree-view.tsx` `planReorder` 的 commit 與播報;鍵位判定已改由 `lib/roving-list-keyboard.ts` `resolveRovingKey` 的 reorder 分支提供)。
+   **現況**:視覺與共用行為 helper 住 `lib/drag-visual.ts`,鍵位判定住 `lib/roving-list-keyboard.ts` `resolveRovingKey`,
+   換上層的播報住 `lib/drag-announcements.ts` `movedToParent`;還在 TreeView 私有的只有 `tree-view.tsx` `planReorder`(每按即送出)
+   與同一層重排的播報句。
    因此 DataTable 若要同一能力,**先擴充 SSOT 再消費,不得各寫一份**。
    SSOT 該擁有:鍵位、每按即 commit 的語意(反向鍵即 undo)、結構化播報契約、
    以及「reorder 分支必排在不分 modifier 攔截 Arrow 的分支之前」這條守衛順序
@@ -189,7 +188,7 @@ cancel 的 DataTable canvas drag。
 
 **例外:目標的位置靠 transform(虛擬捲動)時不適用 `pointerWithin` 優先**【AI 推導,工程修正,2026-12-02,BL-177】:
 `pointerWithin` / `rectIntersection` 比的是 dnd-kit 量到的矩形,而那份矩形扣掉了元素自己的 transform(見 invariant 5),
-虛擬捲動的列全疊在最頂那一列 —— 捲回最頂時每一列都「中」、表頭上與表格外放開也會中。DataTable 列因此改看畫面:
+虛擬捲動的列當時全疊在最頂那一列 —— 捲回最頂時每一列都「中」、表頭上與表格外放開也會中。DataTable 列因此改看畫面:
 `data-table.tsx` `rowDropCollisionDetection`(2026-12-04 前叫 `sameParentCollisionDetection`)有指標座標時只用 `elementsFromPoint`(略過拖影)找落點,
 仍在被拖的那一列 / 不同層(樹狀模式改問判斷回呼、擋自己的子孫)/ 不是這張表的列 → 沒有落點;沒有指標座標才退回同一層的 `rectIntersection`。
 閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。欄位重排(表頭格沒有 transform)照上面的寫法。

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#何時用 / 何時不用 「Icon-only Button → 顯示文字提示 | plain(`MOTION_DELAY_PLAIN_MS`)」
 // @implements packages/design-system/src/tokens/motion/motion.spec.md#消費者 「- 任何 future overlay hover consumer 必 import `tokens/motion/motion.ts` 的常數(per M17 SSOT 必可傳播;值只住那裡)」
 // @implements packages/design-system/src/tokens/motion/motion.spec.md#三層 tier 系統 「> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`」
 /**

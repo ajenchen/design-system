@@ -56,6 +56,7 @@
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `combobox.spec.md`
+- `data-table.spec.md`
 - `date-grid.spec.md`
 - `date-picker.spec.md`
 - `field-controls.spec.md`

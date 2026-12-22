@@ -31,7 +31,7 @@ import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-act
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DataTableRowMoveItems } from './data-table-row-move'
 import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Slider } from '@/design-system/components/Slider/slider'
@@ -39,7 +39,7 @@ import { UNFREEZE_MIN_SCROLL_AREA_PX } from './lib/pinned-fit'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
-import { DocText, ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 // Issue 3 cleanup(2026-05-10):ScrollArea / ButtonDivider / ItemPrefix / ItemLabel /
 // ItemInlineActionButton / ROW_PADDING_BY_SIZE / cn / DnD / dragSourceStyle imports retired —
@@ -219,6 +219,7 @@ function useProductRowActions(initial: Product[]) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.sku).catch(() => {}); toast({ title: `已複製 SKU ${row.sku}` }) }}>複製 SKU</DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem startIcon={Trash2} className="text-error" onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -935,7 +936,7 @@ export const ContainerHeight: Story = {
         </ExampleSection>
 
         <ExampleSection title="在表格內捲動" description="表身上限為 300px。比較下方兩張表，只有資料超出上限時才出現垂直捲軸。">
-          <div className="grid grid-cols-2 gap-[var(--layout-space-loose)]">
+          <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2">
             <ExampleGroup className="bg-muted rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
               <ExampleCaption>3 筆資料</ExampleCaption>
               <DataTable columns={baseColumns} data={sampleData.slice(0, 3)} maxHeight={300} />
@@ -1251,8 +1252,7 @@ export const InlineEdit: Story = {
     return (
       <ExampleGroup>
         <DocText>
-          點品名或單價開始修改，按 Enter 儲存，按 Esc 取消。SKU 唯讀。
-          點 Available 切換供貨狀態。點 Supplier 會開啟連結，按鉛筆才會修改網址。PRD-004 的網址由採購部維護，只能開啟。
+          點品名或單價開始修改，按 Enter 儲存，按 Esc 取消。SKU 唯讀。點 Available 切換供貨狀態。點 Supplier 會開啟連結，按鉛筆才會修改網址。PRD-004 的網址由採購部維護，只能開啟。
         </DocText>
         <DataTable
           columns={editableColumns}
@@ -1646,9 +1646,7 @@ export const InlineEditWithSpreadsheetOverlay: Story = {
     return (
       <ExampleGroup>
         <DocText>
-          點品名選取儲存格，再點一次編輯。用方向鍵移動，按住 Shift 點另一格選取範圍。
-          直接點勾選框或連結會立即操作，點格內空白處則先選格。按鉛筆修改網址，PRD-004 的網址唯讀。
-          選到連結或勾選框時，按 Enter 或 F2 移入，按 F2 或 Esc 回到儲存格。
+          點品名選取儲存格，再點一次編輯。用方向鍵移動，按住 Shift 點另一格選取範圍。直接點勾選框或連結會立即操作，點格內空白處則先選格。按鉛筆修改網址，PRD-004 的網址唯讀。選到連結或勾選框時，按 Enter 或 F2 移入，按 F2 或 Esc 回到儲存格。
         </DocText>
         <DataTable
           columns={editableColumns}
@@ -1789,8 +1787,7 @@ export const CellErrorsFixedRowOverride: Story = {
   render: () => (
     <CellErrorsDemo singleLine>
       <DocText>
-        每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,
-        列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
+        每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
       </DocText>
     </CellErrorsDemo>
   ),
@@ -2509,13 +2506,13 @@ export const WithBulkActions: Story = {
                 title={
                   isAll ? (
                     <>
-                      已選取全部 {TOTAL} 個項目{selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。{' '}
+                      已選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目{selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。{' '}
                       <Button variant="link" inline onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
                     </>
                   ) : (
                     <>
                       已選取本頁全部 {selectedCount} 個。{' '}
-                      <Button variant="link" inline onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL} 個項目</Button>
+                      <Button variant="link" inline onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目</Button>
                     </>
                   )
                 }
@@ -2579,8 +2576,7 @@ function ProductSelection({ mode }: { mode: 'single' | 'multi' }) {
       <DocText>
         {mode === 'single' ? '點另一列的單選鈕，原先的選取會自動取消。' : (
           <>
-            勾選第一列，按住 <kbd>Shift</kbd> 勾選第五列，或移到第五列勾選框後按 <kbd>Shift</kbd> 加空白鍵，即可選取前五列。
-            按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。
+            勾選第一列，按住 <kbd>Shift</kbd> 勾選第五列，或移到第五列勾選框後按 <kbd>Shift</kbd> 加空白鍵，即可選取前五列。按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。
           </>
         )}
       </DocText>
@@ -2834,21 +2830,25 @@ const FILTER_PANEL_ENGLISH_LABELS: Partial<DataTableFilterPanelLabels> = {
 }
 
 /* ── 進階篩選 — 空狀態 ── */
-// 本段與下方兩則把面板放在 `<Popover>` 根裡(不開浮層):面板標題列的 × 恆渲染、關閉走 PopoverClose,要有 Popover 才能渲染(data-table-filter-panel.tsx)。
+// 真的浮層,跟產品工具列的「篩選」同一種接法:× 與 Esc 關得掉。單獨開這一則時先打開(畫面比對與量測閘看的是面板),
+// 文件頁按了才開(同頁好幾個一起打開會搶焦點、互相關掉;同 sortable-list.stories.tsx)。
+// 下面三則「各種狀態」把面板攤開來並排比較,只放 `<Popover>` 根、不開浮層:× 恆渲染、關閉走 PopoverClose,要有 Popover 才能渲染
+// (data-table-filter-panel.tsx)。那三頁第一行告訴讀者 × 不會關;放行與理由登記在 overlay-story-contract-invariant.mjs S17。
 // 2026-11-10 前這幾格沒傳 onClose 就沒有 ×,跟產品裡的面板長相不同(n7 第七節 3、M23(f))。
 export const FilterPanelEmpty: Story = {
   name: '進階篩選 — 空狀態',
-  render: () => {
+  parameters: { docs: { description: { story: '按「篩選」打開面板。還沒設條件時，面板先列出一列空白條件。' } } },
+  render: (_args, { viewMode }) => {
     const [value, setValue] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
     return (
-      <div className="w-full max-w-[680px]">
-        <Popover><DataTableFilterPanel
-          columns={[...FILTER_COLUMNS]}
-          value={value}
-          onChange={setValue}
-
-        /></Popover>
-      </div>
+      <Popover defaultOpen={viewMode !== 'docs'}>
+        <PopoverTrigger asChild>
+          <Button variant="tertiary" startIcon={Filter}>篩選</Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" width="hug" className="p-0">
+          <DataTableFilterPanel columns={[...FILTER_COLUMNS]} value={value} onChange={setValue} />
+        </PopoverContent>
+      </Popover>
     )
   },
 }
@@ -2935,6 +2935,7 @@ export const FilterPanelStates: Story = {
 
     return (
       <ExampleStack>
+        <DocText>面板固定攤開，方便比較不同狀態，按 × 不會關閉。實際的開關請看<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取 + 批次操作</StoryLink>。</DocText>
         <ExampleSection title="已填條件" className={FILTER_SECTION_WIDTH}>
           <Popover><DataTableFilterPanel columns={[...FILTER_COLUMNS]} value={flat} onChange={setFlat} /></Popover>
         </ExampleSection>
@@ -2990,6 +2991,7 @@ export const SortPanelStates: Story = {
     const [noClear, setNoClear] = React.useState<SortingState>([{ id: 'priority', desc: true }])
     return (
       <ExampleStack>
+        <DocText>面板固定攤開，方便比較不同狀態，按 × 不會關閉。實際的開關請看<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取 + 批次操作</StoryLink>。</DocText>
         <ExampleSection
           title="已變更排序"
           className={SORT_SECTION_WIDTH}
@@ -3037,6 +3039,7 @@ export const ColumnVisibilityPanelStates: Story = {
     const [noDefaultOrder, setNoDefaultOrder] = React.useState<string[]>(['key', 'status', 'summary', 'priority', 'dueDate', 'updatedAt'])
     return (
       <ExampleStack>
+        <DocText>面板固定攤開，方便比較不同狀態，按 × 不會關閉。實際的開關請看<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取 + 批次操作</StoryLink>。</DocText>
         <ExampleSection
           title="已變更顯示欄位與順序"
           description="按「恢復預設」會同時還原欄位和順序。更新時間會隱藏，優先級會重新顯示，到期日回到狀態後方。"
@@ -3882,6 +3885,7 @@ export const RoadmapAllInOne: Story = {
             <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
             {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
             <DataTableRowMoveItems />
+            <DropdownMenuSeparator />
             <DropdownMenuItem startIcon={Trash2} className="text-error" onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

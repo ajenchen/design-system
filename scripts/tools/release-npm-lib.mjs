@@ -7,6 +7,7 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { inspectReleaseSet } from './release-set.mjs'
+import { compareReleaseVersions } from '../lib/consumer-control-plane-policy.mjs'
 import { downloadCanonicalNpmTarball, materializeVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
 import { assertReleaseBomSchemaMirror, validateReleaseBom } from '../release-bom-contract.mjs'
 import { validateProvenanceStatement } from '../verify-upgrade-provenance.mjs'
@@ -29,32 +30,6 @@ function parseSemver(version) {
     core: match.slice(1, 4).map(Number),
     prerelease: match[4] ? match[4].split('.') : [],
   }
-}
-
-export function compareReleaseVersions(left, right) {
-  const a = parseSemver(left)
-  const b = parseSemver(right)
-  for (let index = 0; index < 3; index += 1) {
-    if (a.core[index] !== b.core[index]) return a.core[index] > b.core[index] ? 1 : -1
-  }
-  if (!a.prerelease.length || !b.prerelease.length) {
-    if (a.prerelease.length === b.prerelease.length) return 0
-    return a.prerelease.length ? -1 : 1
-  }
-  const length = Math.max(a.prerelease.length, b.prerelease.length)
-  for (let index = 0; index < length; index += 1) {
-    const leftIdentifier = a.prerelease[index]
-    const rightIdentifier = b.prerelease[index]
-    if (leftIdentifier === undefined) return -1
-    if (rightIdentifier === undefined) return 1
-    if (leftIdentifier === rightIdentifier) continue
-    const leftNumeric = /^\d+$/.test(leftIdentifier)
-    const rightNumeric = /^\d+$/.test(rightIdentifier)
-    if (leftNumeric && rightNumeric) return BigInt(leftIdentifier) > BigInt(rightIdentifier) ? 1 : -1
-    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
-    return leftIdentifier > rightIdentifier ? 1 : -1
-  }
-  return 0
 }
 
 // ── 發布通道:一版發布時掛哪個 npm dist-tag(BL-508,0.1.0-beta.167)────────────────────────────────
@@ -88,6 +63,7 @@ export function releaseNpmDistTag(version, { prereleasesMoveLatest = PRERELEASES
 // 以 registry 的真實狀態判這一版該掛的標籤:三包任一已有正式版 = 已有正式版。回傳問題字串,沒問題回 null。
 export function releaseDistTagProblem({ targetVersion, targetTag, publishedVersions }) {
   if (!Array.isArray(publishedVersions)) throw new Error('published version list is missing')
+  // 先後照 lib 那一份(不認得的版號會排到最後);這裡先逐個解析,不合格的版號在排序前就丟錯
   const stableVersions = publishedVersions
     .filter((version) => !parseSemver(version).prerelease.length)
     .sort(compareReleaseVersions)

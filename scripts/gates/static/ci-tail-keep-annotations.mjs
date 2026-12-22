@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「CI 步驟失敗時,註解要看得到失敗原因:既有的錯誤指名不得被截掉,一行都沒有時補上輸出的最後幾行。」
 /**
  * @gate-contract
  *   保證: (1) 濾器模式:Visual Regression 裡 visual-audit 的 `::error` / `::warning` / `::notice` 指名行一行都不被截掉
@@ -85,6 +86,7 @@ import { constants as osConstants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
+import { readPackageScripts, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
 import { hasParallelMarker } from '../../lib/ci-parallel-lines.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -177,6 +179,12 @@ export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) 
   let script = ''
   try { script = readFileSync(scriptPath, 'utf8') } catch { /* 讀不到就由 bash 自己報錯 */ }
   const title = stepTitle({ job: env.GITHUB_JOB, action: env.GITHUB_ACTION, script })
+  // 草稿依改動那一輪:這次的改動碰不到的對照組換掉再跑(ci-control-scope.mjs;沒有清單 = 照原文)
+  const controls = scopeFromEnv(env)
+  if (controls && script) {
+    const rewritten = rewriteControls(script, controls, readPackageScripts())
+    if (rewritten !== script) writeFileSync(scriptPath, script = rewritten)
+  }
   const ring = []
   let sawError = false
   let stdoutAtLineStart = true

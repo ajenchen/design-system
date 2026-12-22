@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失」
+// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「`ItemInlineActionButton` 認自己身上的 `aria-haspopup` + `aria-expanded="true"`」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的列尾動作,在它自己開的選單開著時不消失(BL-173,2026-12-02)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -26,7 +27,7 @@
 //
 // 第二題(2026-12-22):觸發鈕自己維持滑過的樣子(同 spec「Overlay trigger canonical」)。修前要使用端寫 `overlayTrigger`,產品漏寫就看不出浮層是哪一顆開的;
 // 現在元件認自己身上的 aria-haspopup + aria-expanded="true"。每一顆量四次底色與字色:靜止、滑過、開著而且指標離開、關掉 ——
-//   浮層類(選單、浮層、懸浮卡片)開著 = 滑過的樣子;就地展開(Collapsible)開著 = 靜止的樣子(對照:不可誤套)。
+//   浮層類(選單、浮層、對話框、懸浮卡片)開著 = 滑過的樣子;就地展開(Collapsible)開著 = 靜止的樣子(對照:不可誤套)。
 //   「該是什麼顏色」用同一顆真的滑過去量,不寫死 token。
 //
 // Run: `node scripts/gates/browser/hover-reveal-open-menu-invariant.mjs [--selftest]`(要 storybook-static)
@@ -34,7 +35,7 @@
 // @gate-contract
 //   保證: ItemSuffix hoverReveal 的列尾動作(側欄最愛、樹的列上動作)在它自己開的選單開著時,指標離開列仍看得見(opacity 1);
 //         選單被指標關掉、指標不在列上時照舊藏起來(opacity 0);被 Esc 關掉時焦點回 ⋯、是鍵盤焦點、⋯ 看得見(opacity 1)。
-//         行內小鈕開著自己的選單 / 浮層 / 懸浮卡片時維持滑過的底色與字色,關掉就恢復;就地展開(Collapsible)的不套。
+//         行內小鈕開著自己的選單 / 浮層 / 對話框 / 懸浮卡片時維持滑過的底色與字色,關掉就恢復;就地展開(Collapsible)的不套。
 //   紅: --selftest 判定表:修前形狀(選單開著、指標離開 → 0)、一直亮(指標關掉後仍 1)、Esc 後焦點沒回 ⋯、Esc 後焦點在 ⋯ 卻藏起來、量不到,各必紅;
 //       第二題:開著沒維持(拿掉 item-anatomy.tsx 那兩條 class 的形狀)、就地展開誤套、關掉後沒恢復、滑過看不出差別、沒打開、少一顆,各必紅;
 //       天然對照組 = 830ff4b6 的建置(SUFFIX_HOVER_REVEAL_BY_GROUP 還沒有開著那一條)主判定 H1 兩格紅;
@@ -156,6 +157,7 @@ const SIDEBAR_STORY = 'design-system-components-sidebar-展示--action-hover-sta
 const HELD_CASES = [
   { name: '選單觸發鈕', id: ACTION_STORY, trigger: '[data-probe="menu"]', how: 'click', hold: true },
   { name: '浮層觸發鈕', id: ACTION_STORY, trigger: '[data-probe="popover"]', how: 'click', hold: true },
+  { name: '對話框觸發鈕', id: ACTION_STORY, trigger: '[data-probe="dialog"]', how: 'click', hold: true },
   { name: '懸浮卡片觸發鈕(宣告 overlayTrigger)', id: ACTION_STORY, trigger: '[data-probe="hovercard"]', how: 'focus', hold: true },
   { name: '就地展開的觸發鈕', id: ACTION_STORY, trigger: '[data-probe="collapsible"]', how: 'toggle', hold: false },
   { name: '側欄列的動作鈕', id: SIDEBAR_STORY, trigger: 'button[aria-label="更多產品路線圖操作"]', how: 'click', hold: true },

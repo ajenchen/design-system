@@ -62,9 +62,7 @@ export const SizeMatrix: Story = {
     <ExampleStack>
       <ExampleSection
         title="寬度檔位"
-        description={<><code>width</code> 是寬度上限，預設為 <code>md</code>。相同寬度下，左右內距隨密度改變，md 各 16 px，lg 各 24 px。
-          比較<StoryLink kind="Design System/Components/Dialog/展示" name="大檔位:對話框裡放表格">表格預覽</StoryLink>與
-          <StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>。內容放不下時加寬，避免水平捲動。</>}
+        description={<><code>width</code> 是寬度上限，預設為 <code>md</code>。相同寬度下，左右內距隨密度改變，md 各 16 px，lg 各 24 px。比較<StoryLink kind="Design System/Components/Dialog/展示" name="大檔位:對話框裡放表格">表格預覽</StoryLink>與<StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>。內容放不下時加寬，避免水平捲動。</>}
       >
         <DocTable>
             <thead>
@@ -83,8 +81,7 @@ export const SizeMatrix: Story = {
             </tbody>
           </DocTable>
         <DocText>
-          四邊各留 <code>--layout-space-viewport-inset</code>（48 px）。可用寬度以視窗或指定的 <code>portalContainer</code> 為準。
-          容器窄於 496、576、736、1056 px 時，sm、md、lg、xl 分別開始內縮。超過 xl 的內容優先考慮改用整頁或側板。
+          四邊各留 <code>--layout-space-viewport-inset</code>（48 px）。可用寬度以視窗或指定的 <code>portalContainer</code> 為準。容器窄於 496、576、736、1056 px 時，sm、md、lg、xl 分別開始內縮。超過 xl 的內容優先考慮改用整頁或側板。
         </DocText>
       </ExampleSection>
     </ExampleStack>

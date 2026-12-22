@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「DS 的 `setup:governance`(`setup:all` 的一段)用釘死版本的 npm 裝依賴、Node 不得低於最低版本,接著裝瀏覽器、跑治理檢查,過程不得改動 git 看得到的檔案。」
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'

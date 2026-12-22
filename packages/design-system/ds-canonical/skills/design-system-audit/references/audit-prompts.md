@@ -87,7 +87,7 @@ End: `N components checked, M mismatches.` Under 400 words. Don't fix.
 **Type**: Absolute
 **Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` SSOT anchors list; every pointer must resolve to an actual `##`/`###` heading OR actual filesystem path
 **Rationale home**: N/A — dead link is never acceptable
-**另外兩種指標(2026-12-15 補進本段,原本只住閘檔頭)**:同一行裡反引號包住的檔名(`.ts` / `.tsx` / `.mjs`)緊接反引號包住的識別字 = 程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算(閘 `scripts/gates/static/code-pointer-liveness-invariant.mjs`)。規格提到的範例名稱必須在範例檔裡找得到,寫明是舊名或外部來源的不算(同一支閘)。治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在那幾行明講它是舊名 / 已併入別支 / 已退役 / 未實作(閘 `scripts/gates/static/hook-citation-liveness-invariant.mjs`)。兩支閘都是 DS repo 專用,消費端照 Part B 的手動查法。
+**另外兩種指標(2026-12-15 補進本段,原本只住閘檔頭)**:同一行裡反引號包住的檔名(`.ts` / `.tsx` / `.mjs`)緊接反引號包住的識別字 = 程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算(閘 `scripts/gates/static/code-pointer-liveness-invariant.mjs`)。規格提到的範例名稱必須在範例檔裡找得到,寫明是舊名或外部來源的不算(同一支閘)。治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在同一行寫明已不存在 / 未實作,或直接改寫成現在的檔名(閘 `scripts/gates/static/check-dangling-infra-ref.mjs`)。兩支閘都是 DS repo 專用,消費端照 Part B 的手動查法。
 
 **程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=2`;讀不到才 `--execute`。不要另寫搜尋重做一次。
 
@@ -658,7 +658,7 @@ Scan consumer 自建的視覺邊界容器(非 chrome primitive 消費)是否有 
 - file:line
 - container 類型(div/section/etc)
 - 視覺邊界類(bg / border / shadow)
-- 建議 padding token(chrome → `--layout-space-loose/tight`;其他 → `px-3` 等)
+- 建議 padding token(`--layout-space-loose` 或 `--layout-space-tight`,照 `tokens/layoutSpace/layoutSpace.spec.md` 規則 1 選;不建議 `px-3` 這類寫死的值)
 
 Report format:
 ```
@@ -777,7 +777,7 @@ Chain `node scripts/gates/static/code-quality-audit.mjs --scope=all`(`--deep`)or
 
 **Type**: Absolute / **Canonical**: `overlay-surface.spec.md`「List-as-region in overlay body」+ `tokens/layoutSpace/layoutSpace.spec.md`(v6;原 memory `feedback_layout_v6_canonical.md` 已退役)/ **Home**: 同一行或上一行 `// overlay-body-stripped-variant-allow: <理由>`(逐行;2026-11-18 D4-02 前是檔頭整檔放行;必含 ≥ 3 家世界級對照 + multi-row hold)
 
-Per-overlay grep `components/(Dialog|Sheet|Popover)/*.tsx`(非 stories)反 pattern:`(flush|naked|bare|stripped|unpadded|noPadding|paddingless)\?:\s*boolean` 在 body component。對齊 Material/Atlassian/Mantine/shadcn 主流。違反 = list-as-region 該 consumer override(`!px-0 !pt-0`)+ 自管 list outer wrapper。Hook `lib/_overlay_handcraft.sh` Check 6 同源(`post_edit_dispatcher.sh` 消費;原 check_overlay_handcraft.sh 2026-05-13 fold)。
+Per-overlay grep `components/(Dialog|Sheet|Popover)/*.tsx`(非 stories)反 pattern:`(flush|naked|bare|stripped|unpadded|noPadding|paddingless)\?:\s*boolean` 在 body component。對齊 Material/Atlassian/Mantine/shadcn 主流。違反 = list-as-region 該 consumer override(`!px-0 !pt-0`)+ 自管 list outer wrapper。Hook `lib/_overlay_handcraft.sh` Check 6 同源(`post_edit_dispatcher.sh` 消費)。
 
 ## 32. Filter operator registry SSOT consumption
 

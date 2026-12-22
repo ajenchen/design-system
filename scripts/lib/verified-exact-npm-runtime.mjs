@@ -44,10 +44,15 @@ const NPM_REGISTRY_ORIGIN = 'https://registry.npmjs.org'
 const EXACT_STABLE_VERSION = /^\d+\.\d+\.\d+$/
 const SHA512_INTEGRITY = /^sha512-([A-Za-z0-9+/]+={0,2})$/
 const TAR_BLOCK_SIZE = 512
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「壓縮檔實量最大 3.07 MB,上限 8 MiB」
 const MAX_COMPRESSED_BYTES = 8 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「解開後實量最大 14.0 MB,上限 32 MiB」
 const MAX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「單一檔案實量最大 0.15 MB,上限 2 MiB」
 const MAX_FILE_BYTES = 2 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「項數實量最多 1944,上限 5000 項」
 const MAX_ARCHIVE_ENTRIES = 5_000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「路徑實量最長 107 位元組,上限 256 位元組」
 const MAX_ARCHIVE_PATH_BYTES = 256
 const textDecoder = new TextDecoder('utf-8', { fatal: true })
 const NPM_RUNTIME_OVERLAY_ALIAS = 'npm-runtime-brace-expansion-patch'
@@ -511,7 +516,9 @@ export function openGovernanceProxyTunnel({
 // 否則經不帶帳密的代理 CONNECT(openGovernanceProxyTunnel),隧道上的 TLS 用 verifiedRegistryTrustAnchors(內建 + 系統庫,
 // 與鎖定安裝鏈同一組),不新增信任錨。重導向(GitHub 的 release asset 會轉到下載主機)逐跳重新判定路由,換了 origin 就不帶
 // Authorization(與 fetch 規格同);`redirect: 'error'` 照樣拒絕。回傳的是標準 Response,呼叫端不分兩條路。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 5 次(位置是 AI 推導)」
 const GOVERNANCE_ROUTED_FETCH_MAX_REDIRECTS = 5
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 64 MiB(倍數是 AI 推導)」
 const GOVERNANCE_ROUTED_FETCH_MAX_BYTES = 64 * 1024 * 1024
 const GOVERNANCE_ROUTED_FETCH_REDIRECTS = new Set([301, 302, 303, 307, 308])
 
@@ -1009,7 +1016,9 @@ async function downloadCanonicalRegistryTarball(url, {
 // 判定抽成純函式 `isTransientRegistryDownloadFailure`,測試兩面對照(該重試的、不該重試的)。
 // 2026-12-14(BL-517):同一份重試也給 registry 的 JSON 讀取(verifiedRegistryRequest 的 GET / HEAD)與經代理的升級鏈讀取
 //(governanceRoutedFetch 的隧道段);上限與退避只住這兩個常數(governance-dependency-bootstrap.mjs 的 audit / npm ci 重試也引用它們)。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「npm 自己的 `fetch-retries` 預設重試 2 次,連第一次一共 3 次,照它(查法:`npm help config`)」
 export const NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT = 3
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「向 npm 問一次實量 20 次,中位數 52 毫秒、最慢 132 毫秒;第一次重試前等 2000 毫秒,約 15 倍,不會撞在同一個瞬斷裡。npm 自己等 10 秒,這裡取短,兩次重試一共只多 6 秒(位置是 AI 推導)」
 export const NPM_RUNTIME_DOWNLOAD_BACKOFF_MS = 2_000
 // 暫時性**傳輸**失敗(BL-517):錯誤碼與訊息都看,任一命中即是。Node 的回應讀到一半連線斷了(伺服器或代理先收線)是
 // message 'aborted' + code 'ECONNRESET'(lib/_http_client.js socketCloseListener → connResetException('aborted'));

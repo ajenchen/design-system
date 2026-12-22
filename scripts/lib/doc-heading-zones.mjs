@@ -14,8 +14,10 @@
 //   · 佔位置的子節點:跳過 style / script / template、display:none、絕對 / 固定定位、0 高度;display:contents 換成它的子節點。
 //   · 前一塊跟標題並排(底不在標題上面)→ above: null。
 
+import { SUBPIXEL_TOLERANCE_PX } from './browser-gate-limits.mjs'
+
 /** 量到的距離與規則值的容許差(subpixel)。scripts/gates/browser/section-gap-invariant.mjs 的 TOL 也讀這一份(同一個理由,不另寫)。 */
-export const DOC_HEADING_GAP_TOL_PX = 0.6
+export const DOC_HEADING_GAP_TOL_PX = SUBPIXEL_TOLERANCE_PX
 
 /** 量測前要連續靜止的影格數(openStory / waitForDocsRender 的 settleFrames)。 */
 export const DOC_HEADING_SETTLE_FRAMES = 5

@@ -77,8 +77,8 @@ function itemsLinkLabel(link: React.ReactElement<{ children?: React.ReactNode }>
  *   </Breadcrumb>
  *
  * ── Size(跟 page title 配對) ──
- *   sm  text-body(14)     → 建議配 text-h4(20) title —— Dialog / panel / drawer
- *   md  text-body(14)     → 建議配 text-h3(24) title —— 一般頁面 header (預設)
+ *   sm  text-body(14)     → 標題照容器自己的(Dialog / Sheet 16) —— Dialog / panel / drawer
+ *   md  text-body(14)     → 頁首裡(標題 16)或內容區大標題上方(配 text-h3(24)) (預設)
  *   lg  text-body-lg(16)  → 建議配 text-h2(32) title —— Detail page hero / landing
  *
  * ── 視覺 ──
@@ -161,8 +161,8 @@ export interface BreadcrumbItemSpec {
 interface BreadcrumbListProps extends Omit<React.ComponentPropsWithoutRef<'ol'>, 'children'> {
   /**
    * 字體尺寸 — 依據與之配對的 page title 選擇:
-   *   sm  → 配 text-h4(20) title (Dialog / panel / drawer)
-   *   md  → 配 text-h3(24) title (一般頁面 header,預設)
+   *   sm  → Dialog / panel / drawer(標題照容器自己的)
+   *   md  → 頁首裡,或內容區大標題上方(配 text-h3(24))(預設)
    *   lg  → 配 text-h2(32) title (Detail page hero / landing)
    */
   size?: BreadcrumbSize

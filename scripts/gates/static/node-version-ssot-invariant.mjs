@@ -75,6 +75,7 @@ const PACKAGES = ['package.json', `${TEMPLATE_ROOT}/package.json`]
 const SECOND_SOURCES = ['.nvmrc', '.tool-versions', `${TEMPLATE_ROOT}/.nvmrc`, `${TEMPLATE_ROOT}/.tool-versions`, `${TEMPLATE_ROOT}/.node-version`]
 const README = `${TEMPLATE_ROOT}/README.md`
 export const CLOUD_SETUP = 'scripts/cloud-setup.sh'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「雲端環境設定貼上的那段,最短可行就是 1 行(交給受管的安裝腳本),所以上限也是它」
 const MAX_SETUP_SCRIPT_COMMANDS = 1
 
 // 量過的映像 → 映像設定裡的 NODE_VERSION(2026-11-28 以 --measure-image 讀 mcr.microsoft.com:amd64 / arm64 都是 24.14.0)。

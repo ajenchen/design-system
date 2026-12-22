@@ -1,5 +1,9 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放(2026-12-22) 「外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內」
 // @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「import `@qijenchen/design-system/src/**` 或 `/dist/**`」
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「又寫死上下留白、有分隔線卻用沒有分隔線的公式、左右借 `--field-px`、名單裡有說明的列頭像不是 `mode="block"`」
+// @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(a) 它靠 `data-*` 或 `role` 選,而且已安裝的 DS 會寫這個屬性、你的程式沒有;或 (b) class 掛在 DS 元件上,用標籤名往下選,而你沒有放任何元素進去。」
+// @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(去掉這類套話後至少要剩 6 個不同的字,英文一個詞算 3 個)」
 // scripts/lint-ds-internal-imports.mjs — guard against importing DS internal paths
 //
 // Rule: consumer apps should only import from public DS surface:
@@ -86,11 +90,25 @@ function layerMotionReasons(comment) {
   })
 }
 
+/** Does a `@ds-inside-allow` reason say what this place changes? The example copied without filling it in, filler words and repeated characters
+ *  do not (token-system.spec.md「產品可以改到 DS 元件的哪裡」). Counts what is left: one Latin word = 3, one letter of any other script = 1, 6 is enough. */
+const REASON_FILLER = new RegExp([
+  'DS\\s*(?:元件)?\\s*(?:沒有|缺)(?:提供|這個|對應的)*參數(?:可以用|可用)?',
+  '(?:設計師|設計稿|設計圖|設計|使用者|客戶|主管|產品|業務|畫面|樣式|特殊)(?:上)?(?:的)?(?:需要|需求|要求|規定)?',
+  '暫時|臨時|目前|先這樣|這樣|之後|以後|再(?:改|說|處理|調整)|沒辦法|不得已|必須|必要|需要|需求|因為|所以|理由|原因|如題|同上|見上|好看|美觀|漂亮|客製化?|覆寫|調整|修正|修復|問題',
+  '\\b(?:todo|fixme|tbd|hack|temp|temporary|temporarily|now|later|legacy|workaround|custom|customi[sz]ed?|styles?|styling|override|overrides|needed?|needs|required?|because|design|designer|reason|why|allow|allowed|fix|ok|none|test|just|only|must|have|it|is|as|be|for|by|the|an?|to|of|on|in|this|that|we|n/?a)\\b',
+].join('|'), 'gi')
+function saysWhatChanges(reason) {
+  if (/<(?:哪裡|什麼|改什麼)[^<>]*>/.test(reason)) return false
+  const left = new Set(reason.replace(REASON_FILLER, ' ').toLowerCase().match(/\p{Script=Latin}[\p{Script=Latin}\w-]*|\p{L}/gu) ?? [])
+  return [...left].reduce((sum, unit) => sum + (/^\p{Script=Latin}/u.test(unit) ? 3 : 1), 0) >= 6
+}
+
 // Read real comment tokens only. A string, template, or JSX text is never a permit.
 // Only the matched reasons are reported to consumers.
 function uiExemptions(ts, source) {
   const markers = []
-  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow|layer-allow|motion-allow|ds-inside-allow)/.test(source.text)) return markers
+  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|row-parts-ok|ds-misuse-allow|layer-allow|motion-allow|ds-inside-allow)/.test(source.text)) return markers
   const seen = new Set()
   function read(start, end) {
     if (seen.has(start)) return
@@ -99,7 +117,7 @@ function uiExemptions(ts, source) {
     // 整檔豁免照共用判法逐行判:註解的任一行開頭(可有 *),或緊接在另一個標記後面(同 eslint-plugin 的 class-string.js)
     if (/^[ \t]*(?:\*[ \t]*)?(?:@[a-z][a-z0-9-]*[ \t]+)*@ds-misuse-allow:/m.test(comment.slice(2))) markers.push({ kind: 'ds-misuse-allow' })
     for (const m of layerMotionReasons(comment)) for (let line = m.line; line <= comment.split('\n').length; line++) markers.push({ kind: `${m.kind}-allow`, line: source.getLineAndCharacterOfPosition(start).line + line, colon: true, reason: m.reason })
-    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok)\b(.*)$/u.exec(comment.slice(2))
+    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok|row-parts-ok)\b(.*)$/u.exec(comment.slice(2))
     if (match) markers.push({
       kind: match[1],
       line: source.getLineAndCharacterOfPosition(start).line + 1,
@@ -120,6 +138,221 @@ function uiExemptions(ts, source) {
   return markers
 }
 
+// ── 以零件自組的列(item-anatomy.spec.md「列的上下留白」「可以調的地方」)────────────────────────────
+// 唯一的判定:DS 範例(scripts/gates/static/story-layer-drift-invariant.mjs 的 (e),擋)與產品(下面 findConsumerUiIssues 的 lint:imports,也擋)
+// 都呼叫 rowPartIssues,不另寫一份。
+// 列 = 直接子層(含 `{cond && <ItemAvatar />}` 這種包在運算式裡的)有頭像 / 名字零件的原生元素(div / li / a …);DS 元件(HoverCardContent)的內距
+// 是卡片的,不是列的。單獨一排大頭像(不是名單,名字那一欄用 style.minHeight 撐到頭像高,同檔「前綴比兩行字高:字對前綴置中」)是個人卡的標頭,內距也是卡片的。
+// 只看它的 className 字面上寫了什麼;用識別字傳進來的值看不到,ROW_TEXT_PADDING / ROW_PADDING_BY_SIZE 兩個名字除外。
+//   vertical      手寫上下留白(p / py / pt / pb 的任何值;0 = 不留,合法)。列和列之間有分隔線時 --layout-space-tight 合法(同一段表格第二列)
+//   divided       有分隔線的列用了沒有分隔線那一條公式
+//   field-px      左右直接借欄位控件的 --field-px(BL-456)。選單吃 --item-px、預設才落回 --field-px,寫成 var(--item-px,var(--field-px)) 不算
+//   avatar        名單裡(li,或 map 出來的)有說明的列,頭像不是 mode="block"(同檔「Avatar 尺寸選擇」)
+// 「有分隔線」= 外層元素 divide-y,或這一列自己有上 / 下框線。看不到外層(列是元件的最外層)= 當作沒有。
+const ROW_PARTS = new Set(['ItemAvatar', 'ItemContent', 'ItemLabel'])
+const ROW_VERTICAL_PADDING = /^-?(?:p|py|pt|pb)-(?!0$)\S+$/
+const ROW_TIGHT = /^(?:py|pt|pb)-(?:\[var\(--layout-space-tight\)\]|\(--layout-space-tight\))$/
+const ROW_FIELD_PX = /^-?(?:p|px|pl|pr|ps|pe)-\[var\(--field-px\)\]$/
+const ROW_FORMULA = /^ROW_(?:TEXT_PADDING|PADDING_BY_SIZE)$/
+
+/** 去掉 `!`(前綴或 Tailwind v4 的後綴)與 variant 前綴(md: / hover: / [&>*]:),回 utility 本體。 */
+export function utilityBase(word) {
+  let depth = 0
+  let cut = 0
+  for (let i = 0; i < word.length; i++) {
+    if (word[i] === '[') depth++
+    else if (word[i] === ']') depth--
+    else if (word[i] === ':' && depth === 0) cut = i + 1
+  }
+  return word.slice(cut).replace(/^!|!$/g, '')
+}
+
+/** node 是一列 → 它的問題 [{ kind, token, at }](at = 指名位置的節點)。tagOf(元素) = 元件名;產品端傳認得匯入別名的版本。 */
+export function rowPartIssues(ts, node, tagOf) {
+  const isElement = n => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
+  const opening = n => ts.isJsxElement(n) ? n.openingElement : n
+  const native = n => ts.isJsxElement(n) && /^[a-z]/.test(n.openingElement.tagName.getText())
+  if (!native(node)) return []
+  const parts = []
+  const collect = n => { if (isElement(n)) parts.push(n); else ts.forEachChild(n, collect) }
+  for (const c of node.children) {
+    if (isElement(c)) parts.push(c)
+    else if (ts.isJsxExpression(c) && c.expression) collect(c.expression)
+  }
+  if (!parts.some(p => ROW_PARTS.has(tagOf(p)))) return []
+  const attribute = (n, key) => opening(n).attributes.properties.find(a => ts.isJsxAttribute(a) && a.name.getText() === key)
+  const read = n => {
+    const words = []
+    const names = []
+    const visit = x => {
+      if (ts.isStringLiteral(x) || ts.isNoSubstitutionTemplateLiteral(x) || ts.isTemplateHead(x) || ts.isTemplateMiddle(x) || ts.isTemplateTail(x)) words.push(...x.text.split(/\s+/).filter(Boolean))
+      else if (ts.isIdentifier(x)) names.push(x.text)
+      ts.forEachChild(x, visit)
+    }
+    const value = attribute(n, 'className')?.initializer
+    if (value) visit(value)
+    return { words: words.map(utilityBase), names }
+  }
+  let outer = node.parent
+  let repeated = tagOf(node) === 'li' || opening(node).tagName.getText() === 'li'
+  while (outer && !isElement(outer)) {
+    if (ts.isCallExpression(outer) && ts.isPropertyAccessExpression(outer.expression) && outer.expression.name.text === 'map') repeated = true
+    outer = outer.parent
+  }
+  const tall = p => {
+    const style = attribute(p, 'style')?.initializer?.expression
+    return tagOf(p) === 'ItemContent' && style && ts.isObjectLiteralExpression(style) && style.properties.some(x => x.name?.getText() === 'minHeight')
+  }
+  if (!repeated && parts.some(tall)) return []
+  const { words, names } = read(node)
+  const divided = words.some(w => /^border-[tb](?!-0$)(?:-|$)/.test(w)) || Boolean(outer && read(outer).words.some(w => /^divide-y(?!-0$)(?:-(?:\d|\[)|$)/.test(w)))
+  const found = []
+  for (const token of words) {
+    if (ROW_VERTICAL_PADDING.test(token) && !(divided && ROW_TIGHT.test(token))) found.push({ kind: 'vertical', token, at: node })
+    else if (ROW_FIELD_PX.test(token)) found.push({ kind: 'field-px', token, at: node })
+  }
+  const formula = divided && names.find(name => ROW_FORMULA.test(name))
+  if (formula) found.push({ kind: 'divided', token: formula, at: node })
+  if (repeated && parts.some(p => tagOf(p) === 'ItemContent' && attribute(p, 'description'))) {
+    for (const p of parts) {
+      if (tagOf(p) !== 'ItemAvatar' || opening(p).attributes.properties.some(ts.isJsxSpreadAttribute)) continue
+      const mode = attribute(p, 'mode')?.initializer
+      if (!mode || (ts.isStringLiteral(mode) && mode.text !== 'block')) found.push({ kind: 'avatar', token: mode ? `mode="${mode.text}"` : 'ItemAvatar', at: p })
+    }
+  }
+  return found
+}
+const ROW_FIX = {
+  vertical: '列的上下留白用 ROW_TEXT_PADDING[scanning | reading][sm | md | lg]；列和列之間有分隔線時用 --layout-space-tight；外層已留白的標頭用 0。',
+  divided: '列和列之間有分隔線時，上下留白用 --layout-space-tight，最後一列下面不留。',
+  'field-px': '列的左右用 16（px-4）；容器已有左右留白時用 0；選單用 --item-px。',
+  avatar: '名單裡有說明的列，頭像用 <ItemAvatar mode="block">，同一份名單每一列都一樣。',
+}
+
+// Hand-made inline actions: one judgment for the DS source (scripts/gates/static/inline-action-hand-craft-invariant.mjs, blocks)
+// and for products (findConsumerUiIssues below, review hint). `ts` is the caller's TypeScript.
+/**
+ * 行內動作由宿主宣告式渲染的元件(inline-action.spec.md「Predicate:Inline Action vs Button iconOnly(canonical)」Real case 表「Inline Action」列 + 同檔「Inline action 共用元件」已遷移清單)。
+ * 子樹裡出現 icon-only 的 <Button> / 原生 <button> = 手刻。**不放** DataTable / FileItem / DialogHeader / Notice
+ * —— 那些位置 spec 明寫 Button(data-table.spec.md「九、Row Actions」與「四、UI canonical」;notice.spec.md:72;inline-action.spec.md Real case 表的 Button 列)。
+ */
+const ROW_HOSTS = new Set([
+  'MenuItem', 'DropdownMenuItem', 'DropdownMenuCheckboxItem', 'DropdownMenuRadioItem', 'DropdownMenuSubTrigger', 'ContextMenuItem',
+  'TreeItem', 'SidebarMenuButton', 'SidebarMenuSubButton', 'SidebarGroupLabel', 'SelectionItem',
+  'Tag', 'Chip', 'BreadcrumbItem', 'BreadcrumbEllipsis', 'PersonAvatarTag',
+])
+
+/** 框內 / 列內的宿主 slot(inline-action.spec.md「Escape hatch」):裡面的小圖示鈕用 ItemInlineAction / ItemInlineActionButton,不放 Button iconOnly。 */
+const ROW_SLOTS = { endSlot: new Set(['Input', 'NumberInput']), inlineActionsSlot: new Set(['TreeItem', 'SidebarMenuButton', 'SidebarMenuSubButton']) }
+
+/**
+ * 一份 TSX 裡的行內動作鈕寫法。found 每筆:node、tag、icon(圖示名)、native(原生 <button> 只放圖示)、
+ * host(往上碰到的列宿主標籤節點或 null)、slot({ host: 標籤節點, name } 或 null)。
+ * nameOf(標籤節點)= 這個標籤是哪個元件;使用端有改名匯入時由呼叫端解析(預設照字面)。
+ */
+export function inlineActionButtons(ts, sf, nameOf = (tag) => tag.getText()) {
+  const tagOf = (node) => (ts.isJsxElement(node) ? node.openingElement.tagName : node.tagName).getText()
+  const attrsOf = (node) => {
+    const open = ts.isJsxElement(node) ? node.openingElement : node
+    const out = new Map()
+    for (const a of open.attributes.properties) if (ts.isJsxAttribute(a)) out.set(a.name.getText(), a.initializer ? a.initializer.getText() : true)
+    return out
+  }
+  const isElement = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
+  // 名字以 Icon 結尾的 PascalCase 元件,含裸的 `Icon`(primitive 把 `icon` prop 解構成 `Icon` 再 <Icon /> —— 抄它形狀的手刻也會這樣寫)
+  const isPascalIconName = (name) => /^(Icon|[A-Z][A-Za-z0-9]*Icon)$/.test(name)
+
+  /** 有效子節點:去掉純空白文字、純註解 / 空的 {} 表達式、以及純裝飾的空 <span>(primitive 的底色層形狀)。 */
+  function meaningfulChildren(node) {
+    if (!ts.isJsxElement(node)) return []
+    return node.children.filter((c) => {
+      if (ts.isJsxText(c)) return c.getText().trim() !== ''
+      if (ts.isJsxExpression(c)) return c.expression !== undefined
+      if (isElement(c) && tagOf(c) === 'span' && meaningfulChildren(c).length === 0) return false
+      return true
+    })
+  }
+
+  function lucideImports() {
+    const names = new Set()
+    for (const st of sf.statements) {
+      if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier) || st.moduleSpecifier.text !== 'lucide-react') continue
+      const nb = st.importClause?.namedBindings
+      if (nb && ts.isNamedImports(nb)) for (const el of nb.elements) names.add(el.name.getText())
+    }
+    return names
+  }
+
+  const isIconElement = (child, icons) => isElement(child) && (icons.has(tagOf(child)) || tagOf(child) === 'svg' || isPascalIconName(tagOf(child)))
+
+  /** (A) 形狀:原生 <button>,有效子節點 ≥ 1 且全部是圖示。回圖示名(第一顆)或 null。 */
+  function nativeIconOnly(node, icons) {
+    if (tagOf(node) !== 'button') return null
+    const kids = meaningfulChildren(node)
+    if (kids.length === 0 || !kids.every((k) => isIconElement(k, icons))) return null
+    return tagOf(kids[0])
+  }
+
+  /** icon-only 的 <Button>:有 iconOnly,或沒有子節點但有 startIcon / endIcon。回圖示表達式文字或 'iconOnly'。 */
+  function buttonIconOnly(node) {
+    if (nameOf(ts.isJsxElement(node) ? node.openingElement.tagName : node.tagName) !== 'Button') return null
+    const attrs = attrsOf(node)
+    if (attrs.has('iconOnly')) return String(attrs.get('startIcon') ?? attrs.get('endIcon') ?? 'iconOnly').replace(/^\{|\}$/g, '')
+    if (meaningfulChildren(node).length === 0 && (attrs.has('startIcon') || attrs.has('endIcon'))) return String(attrs.get('startIcon') ?? attrs.get('endIcon')).replace(/^\{|\}$/g, '')
+    return null
+  }
+
+  /** (E):這顆寫在哪個宿主 slot 的屬性值裡(往上第一個碰到的屬性;同名的 slot 掛在別的元件上不算)。回 { host, name } 或 null。 */
+  function rowSlotOf(node) {
+    for (let p = node.parent; p; p = p.parent) {
+      if (!ts.isJsxAttribute(p)) continue
+      const name = p.name.getText()
+      const host = p.parent.parent.tagName
+      return Object.hasOwn(ROW_SLOTS, name) && ROW_SLOTS[name].has(nameOf(host)) ? { host, name } : null
+    }
+    return null
+  }
+
+  /** (B):往上找 ROW_HOSTS;碰到 JSX 屬性就停(slot 逃生口);宿主 asChild 直接包的那顆不算。回宿主標籤節點或 null。 */
+  function rowHostAncestor(node) {
+    let child = node
+    let p = node.parent
+    while (p) {
+      if (ts.isJsxAttribute(p)) return null
+      if (ts.isJsxElement(p)) {
+        if (ROW_HOSTS.has(nameOf(p.openingElement.tagName))) {
+          const direct = p.children.filter((c) => !(ts.isJsxText(c) && c.getText().trim() === '')).length === 1 && p.children.includes(child)
+          if (direct && attrsOf(p).has('asChild')) return null
+          return p.openingElement.tagName
+        }
+      }
+      if (isElement(p)) child = p
+      p = p.parent
+    }
+    return null
+  }
+
+  const icons = lucideImports()
+  const found = []
+  let buttons = 0
+  const visit = (node) => {
+    if (isElement(node)) {
+      const tag = tagOf(node)
+      if (tag === 'button' || tag === 'Button') buttons++
+      const native = nativeIconOnly(node, icons)
+      const own = buttonIconOnly(node)
+      if (native ?? own) {
+        const host = rowHostAncestor(node)
+        const slot = own ? rowSlotOf(node) : null
+        if (native || host || slot) found.push({ node, tag, icon: native ?? own, native: native !== null, host, slot })
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return { buttons, found }
+}
+
 export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true, onFooterExemption, onMenuExemption, shadowedMenuTags, separatorsOnly = false } = {}) {
   if (!separatorsOnly && !/\.[jt]sx$/.test(file)) return []
   const menuOnly = /\.(?:spec|test|stories)\.[jt]sx$/.test(file)
@@ -133,9 +366,14 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   if (!separatorsOnly && menuOnly && !menuChecks && !footerUsage) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
-  const standalone = includeAdvisories && /\btransition-(?:all|transform)|\banimate-/.test(content)
-  if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') && !handmade.some(re => re.test(content)) &&
-      (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
+  const rowParts = !menuOnly && content.includes('@qijenchen/design-system') && /\bItem(?:Avatar|Content|Label)\b/.test(content)
+  const standalone = rowParts || (includeAdvisories && /\btransition-(?:all|transform)|\banimate-/.test(content))
+  // inline actions only need a button in the file; the other rules keep their own shortcut
+  const inlineActions = includeAdvisories && !separatorsOnly && !menuOnly &&
+    (/<button\b/.test(content) || (content.includes('@qijenchen/design-system') && /\bButton\b/.test(content)))
+  const nothingElse = !separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') && !handmade.some(re => re.test(content)) &&
+      (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))
+  if (nothingElse && !inlineActions) return []
   const ts = loadParser()
   const parse = text => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let source = parse(content)
@@ -258,6 +496,16 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     if (advisory && !includeAdvisories) return
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
     findings.push({ file, line, rule, fix, advisory })
+  }
+  if (inlineActions) {
+    // Only what the spec names for any product: a button inside a DS row / in a field or row slot, and a hand-made close button.
+    // A swatch, a reaction pill or a card's own icon button is a native icon-only button too, but not an inline action, so it is not listed.
+    for (const { node, icon, native, host, slot } of inlineActionButtons(ts, source, tag => imported(tag) ?? tag.getText()).found) {
+      if (imported(host) === 'SidebarGroupLabel') add(node, 'sidebar-group-label-button', '側欄分組標題截成一行，裡面的按鈕會被擠到下一行。改用 SidebarGroupAction，寫在 SidebarGroupLabel 後面。', true)
+      else if (imported(host) || imported(slot?.host)) add(node, 'inline-action-button', '列、標籤與輸入框裡的圖示鈕用元件自己的 inlineActions、endAction 或 onRemove；要自己排就放 ItemInlineActionButton，不放 Button 或 <button>。', true)
+      else if (native && /^(?:X|XIcon)$/.test(icon)) add(node, 'hand-made-close', '關閉鈕用 <Button iconOnly dismiss>，標籤與輸入框裡的用 onRemove 或 endAction。', true)
+    }
+    if (nothingElse) return findings
   }
   // C17 (BL-628 / BL-654). Follow rendered siblings, not button names in callbacks or overlay contents.
   if (separatorsOnly) {
@@ -612,6 +860,14 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     onMenuExemption?.({ line, reason: reason.reason })
     return true
   }
+  // A row reason covers that line (or the line below it): one row can break two of the same table's rules.
+  const rowReasons = exemptions.filter(m => m.kind === 'row-parts-ok')
+  function exemptRowPart(node) {
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
+    const reason = rowReasons.find(r => r.line === line) ?? rowReasons.find(r => r.line === line - 1)
+    if (reason) reason.used = true
+    return Boolean(reason?.reason)
+  }
   // C25 owns literal tags and their product debt fingerprints. The same
   // consumer AST covers aliases and sites masked by the old file-wide escape.
   function checkMenuControl(node, tag) {
@@ -814,6 +1070,11 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
           /(?:^|\s)truncate(?:\s|$)/.test(cls) && !prop(n, 'ref')) {
         add(n, 'truncated-label', '自訂儲存格截斷時要能讀到全文。純文字直接回傳值，或用 TruncatedText。')
       }
+      if (rowParts && ts.isJsxElement(n)) {
+        for (const issue of rowPartIssues(ts, n, p => name(p) ?? '')) {
+          if (!exemptRowPart(issue.at)) add(issue.at, `row-${issue.kind}`, `${ROW_FIX[issue.kind]}（item-anatomy.spec.md「列的上下留白」）特例在那一行或正上方一行註明 @row-parts-ok: 與具體理由。`)
+        }
+      }
       if (tag === 'InlineEdit') {
         const render = prop(n, 'renderRead')
         if (render && (ts.isArrowFunction(render) || ts.isFunctionExpression(render))) {
@@ -832,6 +1093,9 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   for (const { line, used } of reasons) {
     if (!used) findings.push({ file, line, rule: 'dropdown-item-control', advisory: false,
       fix: '這處 @dropdown-item-control-ok 沒有對應到違規的控制項，請移除或移到該處。' })
+  }
+  if (rowParts) for (const { line, used } of rowReasons) {
+    if (!used) findings.push({ file, line, rule: 'row-parts-exemption', advisory: false, fix: '這處 @row-parts-ok 沒有對應到不合規格的列，請移除或移到該列。' })
   }
   return findings
 }
@@ -1049,18 +1313,25 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
   const issues = [], seen = new Set()
   const lines = content.split('\n')
   // The reason sits on the same line, in the comment right above, or right above the element or the CSS rule. Only a real comment with a reason counts.
-  const permits = new Set()
-  const comment = n => /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
-  const allowed = (kind, ...at) => at.some(line => {
-    if (permits.has(`${kind}:${line}`)) return true
-    for (let up = line - 1; comment(up); up--) if (permits.has(`${kind}:${up}`)) return true
-    return false
-  })
+  const permits = new Set(), vague = new Map()
+  // The second and later lines of a block comment, with or without a leading `*`.
+  const inside = new Set((/-allow:/.test(content) ? commentRanges(content, { path: file }) : []).flatMap(([start, end]) => {
+    const first = content.slice(0, start).split('\n').length, more = content.slice(start, end).split('\n').slice(1).map((_, i) => first + 1 + i)
+    return /^[ \t]*\}?[ \t]*(?:\r?\n|$)/.test(content.slice(end)) ? more : more.slice(0, -1)
+  }))
+  const comment = n => inside.has(n) || /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
+  const permit = (kind, line, reason) => {
+    let whole = reason // a reason may run on into the next comment lines
+    for (let next = line + 1; comment(next) && !/@[\w-]+:/.test(lines[next - 1]); next++) whole += ` ${lines[next - 1]}`
+    if (kind === 'ds-inside' && !saysWhatChanges(whole)) vague.set(`${kind}:${line}`, reason); else permits.add(`${kind}:${line}`)
+  }
+  const beside = (kept, kind, at) => at.flatMap(line => { const keys = [`${kind}:${line}`]; for (let up = line - 1; comment(up); up--) keys.push(`${kind}:${up}`); return keys }).find(key => kept.has(key))
   const report = (kind, line, text, detail, ...near) => {
     const key = `${kind}:${line}:${text}`
-    if (seen.has(key) || allowed(kind, line, ...near)) return
+    if (seen.has(key) || beside(permits, kind, [line, ...near])) return
     seen.add(key)
-    issues.push({ kind, line, text, detail })
+    const weak = vague.get(beside(vague, kind, [line, ...near]))
+    issues.push({ kind, line, text, detail, ...(weak === undefined ? {} : { weak }) })
   }
   const motion = (times, line, text, ...near) => {
     for (const time of times) if (time > 1 && !durations.includes(time)) report('motion', line, text, `${time}ms`, ...near)
@@ -1069,7 +1340,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
     // 註解認得字串:產品樣式檔的 `@source '../src/*.tsx'` 裡的 /* 不是註解開頭,它後面的樣式照樣要看(BL-817 同族)
     for (const [start, end] of commentRanges(content, { kind: 'css' })) {
       const c = content.slice(start, end), first = content.slice(0, start).split('\n').length
-      for (const m of layerMotionReasons(c)) for (let line = m.line; line <= c.split('\n').length; line++) permits.add(`${m.kind}:${first + line - 1}`)
+      for (const m of layerMotionReasons(c)) for (let line = m.line; line <= c.split('\n').length; line++) permit(m.kind, first + line - 1, m.reason)
     }
     const code = maskComments(content, { kind: 'css' })
     const lineAt = offset => content.slice(0, offset).split('\n').length
@@ -1113,7 +1384,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
   const ts = loadParser()
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   if (source.parseDiagnostics.length) return [] // compilation reports syntax errors
-  for (const m of uiExemptions(ts, source)) if (m.colon && m.reason) permits.add(`${m.kind.replace('-allow', '')}:${m.line}`)
+  for (const m of uiExemptions(ts, source)) if (m.colon && m.reason) permit(m.kind.replace('-allow', ''), m.line, m.reason)
   const lineOf = n => source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
   const consts = new Map(), uses = new Map(), claimed = new Set()
   const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
@@ -1365,12 +1636,12 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SCRIPT_PAT
 
   const review = new Map()
   for (const v of uiIssues.filter(issue => issue.advisory)) {
-    const entry = review.get(v.rule) ?? { first: v, count: 0 }
-    entry.count++
+    const entry = review.get(v.rule) ?? { first: v, places: [] }
+    entry.places.push(`${v.file}:${v.line}`)
     review.set(v.rule, entry)
   }
-  for (const { first, count } of review.values()) {
-    console.warn(`ⓘ [${first.rule}] ${count} 處，例 ${first.file}:${first.line}。${first.fix} 僅提示。`)
+  for (const { first, places } of review.values()) {
+    console.warn(`ⓘ [${first.rule}] ${places.length} 處，例 ${places.slice(0, 5).join('、')}。${first.fix} 僅提示。`)
   }
   for (const v of uiIssues.filter(issue => !issue.advisory)) console.error(`✗ ${v.file}:${v.line} [${v.rule}] ${v.fix}`)
   if (violations.length > 0) {

@@ -280,7 +280,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -314,7 +314,7 @@ const InspectorInner = () => {
                     ...(mode !== 'readonly' ? [{ c: Z.icon, l: 'Chevron' }] : []),
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                       <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
@@ -352,7 +352,7 @@ const InspectorInner = () => {
                     ...(mode !== 'readonly' ? [{ c: Z.icon, l: 'Chevron' }] : []),
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                       <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
@@ -475,7 +475,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。切換主題可對照實際顏色。">
+      <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。hover 與 focus 要把滑鼠移到欄位上，或用 Tab 停到欄位才會顯示。切換主題可對照實際顏色。">
         {/* ── Normal: mode x state ── */}
         <DocTable>
             <thead><tr><Th>Mode</Th>{COLOR_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -489,11 +489,12 @@ export const ColorMatrix = {
                     return (
                       <Td key={st} className="min-w-[180px]">
                         <Select aria-label={`狀態(${resolvedMode} · ${st})`}
-                          mode={resolvedMode}
+                          // edit 列的停用欄:不寫 mode、只傳 disabled(寫了 mode 就照 mode,disabled 不生效;Field/field-context.ts useResolvedFieldMode)
+                          mode={m === 'edit' && st === 'disabled' ? undefined : resolvedMode}
                           options={statusOptions}
                           value="active"
                           size="sm"
-                          disabled={m === 'disabled'}
+                          disabled={m === 'disabled' || st === 'disabled'}
                         />
                         <TokenAnnotation colors={TOKEN_MAP[resolvedMode][stateKey]} />
                       </Td>

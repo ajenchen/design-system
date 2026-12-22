@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import Ajv2020 from 'ajv/dist/2020.js'
+import addFormats from 'ajv-formats'
 import {
   chmodSync,
   existsSync,
@@ -1538,6 +1539,15 @@ test('apply is refused before mutation when the release ring locks remote writes
   assert.ok(client.calls.every(call => call.method === 'GET'))
 })
 
+// 對帳紀錄的規格檔:真的寫出來的紀錄(完成 / 中途失敗 / 已回復)都要合格,否則規格檔只是一份沒人對過的說明
+const assertJournalMatchesSchema = (journal) => {
+  const ajv = new Ajv2020({ allErrors: true, strict: false })
+  addFormats(ajv)
+  for (const name of ['release-rings', 'managed-repos', 'github-desired', 'issuer-registry']) ajv.addSchema(readJson(resolve(SCHEMAS, `${name}.schema.json`)))
+  const validate = ajv.compile(readJson(resolve(SCHEMAS, 'fleet-reconcile-journal.schema.json')))
+  assert.equal(validate(journal), true, ajv.errorsText(validate.errors, { separator: '; ' }))
+}
+
 test('conflict-free apply executes only the precomputed managed actions', () => {
   const rings = readJson(resolve(FIXTURES, 'rings-eligible.json'))
   const client = alignedFixtureClient()
@@ -1554,6 +1564,8 @@ test('conflict-free apply executes only the precomputed managed actions', () => 
   const journal = JSON.parse(readFileSync(journalPath, 'utf8'))
   assert.equal(journal.state, 'verified')
   assert.equal(journal.evidenceDurabilityClass, 'local-content-addressed-fsync-v1')
+  assertJournalMatchesSchema(journal)
+  assert.throws(() => assertJournalMatchesSchema({ ...journal, state: 'done' }), /\/state/, '對照組:規格檔真的在判,不是空轉')
   assert.equal(journal.events.every(event => event.mirrorRequestNonce === null), true)
   assert.deepEqual(applyClient.calls.filter(call => call.method !== 'GET').map(call => call.method), ['POST', 'POST', 'POST'])
 })
@@ -1980,6 +1992,7 @@ test('single-owner local journal supports exact rollback and forward recovery th
   )
   const failedJournal = readJson(initialJournalPath)
   assert.equal(failedJournal.evidenceDurabilityClass, 'local-content-addressed-fsync-v1')
+  assertJournalMatchesSchema(failedJournal)
   assert.equal(failedJournal.rollbackAttempted, false)
 
   const recovery = recoveryAuthorizationFor({
@@ -2000,6 +2013,7 @@ test('single-owner local journal supports exact rollback and forward recovery th
   assert.equal(base.environments.size, 0)
   const rolledBackJournal = readJson(initialJournalPath)
   assert.equal(rolledBackJournal.state, 'rolled-back-verified')
+  assertJournalMatchesSchema(rolledBackJournal)
   assert.equal(rolledBackJournal.evidenceDurabilityClass, 'local-content-addressed-fsync-v1')
 
   const forwardAt = new Date('2026-07-20T00:05:00.000Z')

@@ -12,8 +12,10 @@
 // 不變式(判定表在 scripts/tests/test-visual-baseline-review.mjs):「有指名行」⇔「結束碼 1」,而且指名行數 = 結束碼看的那幾個計數相加
 // (超過上限時 = 列出的 + 彙總行裡的「另有 N 項」)。只在環境變數 GITHUB_ACTIONS=true 時印(本機輸出不變)。
 
-// @value-role: output-cap — 最多印幾行指名行(超過的併成「另有 N 項」),結束碼不看它
-export const ANNOTATION_LIMIT = 20
+// GitHub 每一步每種註解只存前 10 則(runner `_maxCountPerIssueType`;出處在 ci-tail-keep-annotations.mjs 檔頭「長度與則數」),第 11 則起直接不見。
+// 所以彙總那一則也要算在裡面:超過 10 項 = 指名 9 項 + 一則「另有 N 項」。夜間 harness(run-gate-meta-tests.mjs)讀同一個數。
+// @value-role: output-cap — 最多印幾則指名行,結束碼不看它
+export const ANNOTATION_LIMIT = 10
 
 /**
  * 這一趟的報告檔名。矩陣(`--matrix`)另用一個檔名:排程在同一個 job 先跑像素比對、再跑矩陣,同名時失敗上傳的 artifact
@@ -75,15 +77,16 @@ export function formatInstrumentFailureAnnotation(reason) {
 export const inGitHubActions = (env = process.env) => env?.GITHUB_ACTIONS === 'true'
 
 /**
- * 項目 → 要印的行。最多 limit 行指名,其餘彙總一行。
+ * 項目 → 要印的行,連彙總那一行最多 limit 行。
  * @param {Array<{ name: string, kind: string, value: string }>} items
  * @param {{ limit?: number, reportFile?: string }} [options]
  * @returns {string[]}
  */
 export function formatVisualAuditAnnotations(items, { limit = ANNOTATION_LIMIT, reportFile = visualAuditReportFile() } = {}) {
-  const shown = items.slice(0, limit).map((it) => `::error title=visual-audit::${escapeWorkflowCommandData(`${it.name} ${it.kind} ${it.value}`)}`)
-  if (items.length > limit) {
-    shown.push(`::error title=visual-audit::${escapeWorkflowCommandData(`另有 ${items.length - limit} 項未逐行列出(共 ${items.length} 項;全部在 ${reportFile})`)}`)
+  const named = items.length > limit ? limit - 1 : items.length
+  const shown = items.slice(0, named).map((it) => `::error title=visual-audit::${escapeWorkflowCommandData(`${it.name} ${it.kind} ${it.value}`)}`)
+  if (items.length > named) {
+    shown.push(`::error title=visual-audit::${escapeWorkflowCommandData(`另有 ${items.length - named} 項未逐行列出(共 ${items.length} 項;全部在 ${reportFile})`)}`)
   }
   return shown
 }

@@ -215,7 +215,7 @@ function SelectMenuInspector() {
   }
 
   return (
-    <div className="grid grid-cols-[1fr_320px] gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
+    <div className="grid grid-cols-[1fr_320px] max-md:grid-cols-1 gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
       <ExampleStack>
         <ExampleSection title="即時預覽">
           <div className="flex items-start gap-4">
@@ -512,7 +512,8 @@ export const StateBehavior: Story = {
   render: () => {
     const [empty, setEmpty] = useState<string[]>([])
     const [grouped, setGrouped] = useState<string[]>([])
-    const [plan, setPlan] = useState('free')
+    const [status, setStatus] = useState('todo')
+    const statusLabels: Record<string, string> = { todo: '待處理', doing: '進行中', review: '待審核', done: '已完成' }
     const [channel, setChannel] = useState('email')
     const channelOptions = [
       { value: 'email', label: 'Email', icon: Mail, description: '寄到帳號信箱' },
@@ -568,16 +569,16 @@ export const StateBehavior: Story = {
           <div className="flex items-center gap-4">
             <SelectMenu
               options={[
-                { value: 'free', label: 'Free plan' },
-                { value: 'pro', label: 'Pro plan' },
-                { value: 'business', label: 'Business plan', disabled: true, disabledReason: '需管理員邀請' },
-                { value: 'enterprise', label: 'Enterprise', disabled: true, disabledReason: '聯繫業務取得報價' },
+                { value: 'todo', label: statusLabels.todo },
+                { value: 'doing', label: statusLabels.doing },
+                { value: 'review', label: statusLabels.review, disabled: true, disabledReason: '請先指定審核人' },
+                { value: 'done', label: statusLabels.done, disabled: true, disabledReason: '還有 2 項子任務未完成' },
               ]}
-              value={plan}
-              onValueChange={(v) => setPlan(v as string)}
+              value={status}
+              onValueChange={(v) => setStatus(v as string)}
             >
               <Button variant="tertiary" size="md">
-                {plan === 'free' ? 'Free plan' : 'Pro plan'}
+                {statusLabels[status]}
               </Button>
             </SelectMenu>
           </div>
@@ -610,7 +611,7 @@ export const Accessibility = {
       <DocText><b>鍵盤與焦點</b> 搜尋框使用 <code>combobox</code>，結果清單使用 <code>listbox</code>。焦點留在搜尋框，<code>aria-activedescendant</code> 指向反白的選項。沒有搜尋框時，由清單容器接收按鍵。</DocText>
       <TutorialList>
         <li>Tab 到觸發點，按 Enter 或空白鍵開啟。可搜尋的欄位也能直接打字。輸入法組字時，按鍵留給輸入法。</li>
-        <li>上下鍵移動反白，Enter 選取。不可打字的單選也可用空白鍵選取。</li>
+        <li>上下鍵移動反白，Enter 選取。清單不能打字時，空白鍵與 Enter 相同。單選選取後收起，多選勾選或取消勾選，清單不收起。</li>
         <li>單選時，Tab 或 Shift+Tab 選定反白項目並移到下一個或上一個可聚焦元素。沒有目標時回到觸發欄位。</li>
         <li>多選面板內的 Tab 會循環移動。焦點在全選按鈕時，按 Enter 或空白鍵切換全選。</li>
         <li>觸發欄位沒有搜尋文字時，Backspace 移除最後一個多選值，單選須允許清除。焦點在浮層搜尋框時不刪除已選值。</li>

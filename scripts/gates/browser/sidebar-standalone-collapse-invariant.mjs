@@ -333,6 +333,7 @@ const BLOCK_NAME = { outside: 'SidebarProvider 外面那一層', inside: 'Sideba
 const blockVerb = (c) => (c.blockDensity === 'lg' ? '掛寬鬆密度' : '鎖回標準密度')
 const railCenterPrefix = (c) => `${c.key} ${c.fixture ? '夾具(單獨使用)' : short(c.id)} ${c.block ? `${SPEC_DENSITY_NAME[c.density]}密度頁面、${BLOCK_NAME[c.block]}${blockVerb(c)}` : `${SPEC_DENSITY_NAME[c.density]}密度`} × size ${c.size}`
 /** 打開之後再等這麼久仍要開著(> tooltip.tsx 的 FOCUS_SCROLL_IDLE_MS 150:修前是聚焦後約 15ms 就被捲動關掉)。量的是「持續」,所以是固定等待,不是代理。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「要大於元件判定聚焦捲動結束的 150 毫秒,也要大於對照組在 300 毫秒補派的那一次捲動,才看得到它又被關掉(修之前聚焦後約 15 毫秒就關);取 600 毫秒,是後者的兩倍(數字讀自程式,位置是 AI 推導)」
 const TAB_PERSIST_MS = 600
 const TAB_ROLE = 'Tab 到的細列列鈕'
 const scrollPrefix = (c) => `${short(c.id)} ${c.viewport.width}×${c.viewport.height} ${densityName(c.density)}密度 ${c.expanded ? '展開' : '收起'}`
@@ -949,7 +950,7 @@ async function tabCells(page, c, prefix) {
   // 同字不掛 aria-describedby 時(tooltip.spec.md「A11y 預設」2026-11-28)認 Radix 的開關狀態 + 開著的提示內容
   const isOpen = (role) => { const t = document.querySelector(`[data-rail-probe="${role}"]`); const id = t?.getAttribute('aria-describedby'); return !!t && t.getAttribute('data-state') !== 'closed' && (document.getElementById(id ?? '')?.getAttribute('role') === 'tooltip' || (/^(delayed|instant)-open$/.test(t.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))) }
   const opened = await page.waitForFunction(isOpen, TAB_ROLE, { timeout: 5000 }).then(() => true, () => false)
-  await page.waitForTimeout(TAB_PERSIST_MS)
+  await page.waitForTimeout(TAB_PERSIST_MS) // 固定等待:被驗的是「打開後過 TAB_PERSIST_MS 仍開著」
   const still = await page.evaluate(isOpen, TAB_ROLE)
   if (still) await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
   const tip = still ? await page.evaluate(railProbe, { kind: c.kind, op: 'tip', role: TAB_ROLE }) : { open: false }

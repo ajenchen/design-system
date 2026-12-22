@@ -9,7 +9,7 @@
 
    字級、顏色一律取 token。間距不跟密度變:Workspace 的文件把密度鎖在 md,這裡直接用不隨密度變的格線,
    不在節點上掛密度屬性 —— 範例裡的元件要照自己的密度。
-   檔案住 stories-helpers/:只給說明頁用,產品執行時不載入,所以不進消費端的彙總檔 styles/tokens.css;由 repo 根的 src/globals.css 匯入。
+   檔案住 stories-helpers/:只給說明頁用,產品執行時不載入,所以不進消費端的彙總檔 styles/tokens.css;由 repo 的 .storybook/storybook.css 匯入。
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── 寬度:說明文字一行最寬 760(DS 沒有對應的 token,這是文件樣式自己的常數)── */
@@ -70,6 +70,7 @@
 @utility document-figure {
   display: flex;
   flex-direction: column;
+  max-inline-size: 100%;
   & > :where(* + *) {
     margin-block-start: var(--layout-space-tight);
   }
@@ -234,4 +235,26 @@
   inline-size: fit-content;
   min-inline-size: min(100%, var(--document-measure));
   max-inline-size: 100%;
+  /* 手機寬:表格照內容要的寬排(最多到說明文字的行寬),放不下就在框裡橫向捲;不先把說明欄壓到一行三四個字。短表照舊剛好放滿 */
+  @variant max-md {
+    & .document-table {
+      inline-size: max-content;
+      min-inline-size: 100%;
+      max-inline-size: var(--document-measure);
+    }
+    /* 型別、token 名不換行,幾欄加起來可能就超過 760:最後一欄的說明至少留 160,表格跟著變寬、在框裡捲,不折斷型別【AI 推導】。
+       同 Ant Design 文件站屬性表說明欄的 min-width: 160px
+       (https://github.com/ant-design/ant-design/blob/master/.dumi/theme/common/styles/Markdown.tsx)。放元件示範的格子不是說明,不加寬,短表照舊放得下 */
+    & .document-table > tbody > tr > td:last-child:not(.font-mono, :has(> :not(code, a, strong))) {
+      min-inline-size: calc(var(--spacing) * 40);
+    }
+  }
+}
+
+/* 寬度不能縮的示範放進橫向捲動區(WideFigure):捲動區會裁切,內容四周留 4 再用負外距收回,鍵盤焦點框才不會被切掉 */
+@utility document-wide-frame {
+  margin: calc(var(--spacing) * -1);
+}
+@utility document-wide-content {
+  padding: var(--spacing);
 }

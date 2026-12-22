@@ -199,6 +199,7 @@ import {
   npxInstalledEntry,
   OFFLINE_FAILURE,
   ownCriticalRemediations,
+  remediationCommands,
   parseVerifyArgs,
   pickCiWorkflow,
   planCandidates,
@@ -1218,23 +1219,8 @@ export function remediateBaseOwnCritical(cell, envs, state, base, ctx) {
   for (const item of left) cell.note(`upgrade base 不代修 critical ${item.name}:${item.reason}(由升級演練或升級後的 CI 核對候選)`)
   if (!fixes.length) { cell.note('upgrade base 沒有產品自己要先修的 critical'); return true }
   const common = ['--package-lock-only', '--no-audit', '--no-fund', '--ignore-scripts', `--registry=${state.registry}`]
-  const groups = new Map()
-  for (const fix of fixes) {
-    for (const dev of [true, false]) {
-      const locations = fix.targets.filter((target) => target.dev === dev).map((target) => target.location).sort()
-      if (!locations.length) continue
-      const key = JSON.stringify([locations, fix.version ? (dev ? 'dev' : 'prod') : 'update'])
-      groups.set(key, [...(groups.get(key) || []), fix.version ? `${fix.name}@${fix.version}` : fix.name])
-    }
-  }
-  for (const [key, specs] of groups) {
-    const [locations, kind] = JSON.parse(key)
-    const workspaces = locations.filter(Boolean)
-    const where = workspaces.length ? [...workspaces.map((location) => `--workspace=${location}`), ...(locations.includes('') ? ['--include-workspace-root'] : [])] : []
-    const argv = kind === 'update'
-      ? ['npm', 'update', ...where, ...common, ...specs]
-      : ['npm', 'install', '--save-exact', ...(kind === 'dev' ? ['--save-dev'] : []), ...where, ...common, ...specs]
-    if (!cell.requireSuccess(cell.consumer(`upgrade base npm ${kind === 'update' ? 'update' : 'install'}`, argv, { cwd: base.dir, env: envs.user }), `(upgrade base)產品自己先修 critical:${argv.join(' ')}`)) return false
+  for (const argv of remediationCommands(fixes, { options: common })) {
+    if (!cell.requireSuccess(cell.consumer(`upgrade base npm ${argv[1]}`, argv, { cwd: base.dir, env: envs.user }), `(upgrade base)產品自己先修 critical:${argv.join(' ')}`)) return false
   }
   const after = auditBase(cell, envs, state, base, 'upgrade base npm audit(修後)')
   const still = fixes.filter((fix) => after.vulnerabilities?.[fix.name]?.severity === 'critical').map((fix) => fix.name)
@@ -1314,6 +1300,32 @@ function applyUpgradeNotes(cell, dir, env) {
   return true
 }
 
+/**
+ * 升級回合代替產品逐條交代並提交(沒有紀錄的升級由 governance:check 的 GOV-DS-UPGRADE-002 擋)。
+ * 用本 commit 出貨的同一支 account,不另寫格式;上一版範本只有起始畫面、沒有產品自己的內容,機器答不出來的一律記不適用。
+ * 回 { to, answered };交代完還不算完成 → 丟錯。套件的安裝驗證也帶這支檔出去,所以只在設計系統這條路才載入 accounting.mjs。
+ */
+export async function accountForUpgrade(dir, from) {
+  const { ACCOUNT_PATH, accountUpgrade } = await import(new URL('../../packages/design-system/tools/codemods/accounting.mjs', import.meta.url).href)
+  const first = accountUpgrade({ repoRoot: dir, from })
+  const path = join(dir, ACCOUNT_PATH)
+  const document = JSON.parse(readFileSync(path, 'utf8'))
+  document.dsUpgrade.entries = first.account.entries.map(({ id }) => ({ id, outcome: 'not-applicable', note: '安裝驗證用的專案,只有範本的起始畫面' }))
+  writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`)
+  const done = accountUpgrade({ repoRoot: dir, from })
+  if (!done.complete) throw new Error([...done.problems].map(([id, problem]) => `${id}:${problem}`).slice(0, 5).join(';') || '沒看完整個專案')
+  return { to: done.account.to, answered: done.account.entries.length }
+}
+
+async function commitUpgradeAccount(cell, ctx, dir, env) {
+  let record
+  try { record = await accountForUpgrade(dir, ctx.previousVersion) } catch (error) { cell.fail(`(upgrade)升版逐條交代失敗:${error.message}`); return false }
+  if (record.to !== ctx.plan.init.version) { cell.fail(`(upgrade)交代到 ${record.to},不是候選 ${ctx.plan.init.version}`); return false }
+  if (!gitCommit(cell, dir, env, 'product: account for the upgrade')) return false
+  cell.note(`(upgrade)升版逐條交代 ${record.answered} 條並提交`)
+  return true
+}
+
 async function upgradeRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx)
   authLine(cell, envs, state.registry)
@@ -1345,6 +1357,7 @@ async function upgradeRound(cell, ctx, state) {
       ? `升級交易 ${ctx.previousVersion} → ${ctx.plan.init.version} 整段跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、patch 已套上提交`
       : '升級交易沒有走完(原因見上面的失敗)')
     if (!upgraded || !applyUpgradeNotes(cell, base.dir, envs.base)) return
+    if (!await commitUpgradeAccount(cell, ctx, base.dir, envs.base)) return
   }
   const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
   if (!ci) return

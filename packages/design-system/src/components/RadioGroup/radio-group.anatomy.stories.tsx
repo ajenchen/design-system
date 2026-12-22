@@ -80,7 +80,7 @@ export const Overview = {
     <ExampleStack>
       <ExampleSection title="群組與選項" description="RadioGroup 管理目前的選擇。每個 RadioGroupItem 提供一個值、標籤與選填說明。">
         {/* Anatomy diagram */}
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* RadioGroupItem standalone */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>RadioGroupItem（控件）</SpecLabel>
@@ -206,7 +206,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[300px]">
           {/* Live preview */}
@@ -239,7 +239,7 @@ const InspectorInner = () => {
             <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
@@ -436,7 +436,7 @@ export const SizeMatrix = {
         {/* Visual preview */}
       </ExampleSection>
       <ExampleSection title="預覽">
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-2">
               <SpecLabel mono>size="{sz}" ({SIZE_SPECS[sz].controlPx}px)</SpecLabel>

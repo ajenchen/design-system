@@ -5,6 +5,7 @@ import {
   lstatSync,
   openSync,
   readSync,
+  realpathSync,
 } from 'node:fs'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { compareUtf8Bytes } from './canonical-order.mjs'
@@ -172,7 +173,25 @@ export function providerHookIssueMessage(value) {
   }
 }
 
-function inspectPath(repoRoot, value) {
+// 相對檔名以誰為準(2026-12-22):provider 的寫檔工具以 session 當下的資料夾解析相對檔名(Codex apply_patch 的 `cwd` 參數,
+// github.com/openai/codex codex-rs/apply-patch/src/lib.rs),payload 的 `cwd` 就是那個資料夾。改前一律當成專案根底下的檔名:
+// AI 停在子資料夾時檢查有啟動、卻查到不存在的 `src/…`,違規靜靜通過。所以先用 cwd 解析,再轉成專案相對路徑;
+// 解析到專案外照既有的拒絕。沒帶、不是絕對路徑、含 NUL 或太長的 cwd 一律不採用(退回專案根,與改前相同)。
+// cwd 先走 realpath:專案根是實體路徑,從捷徑進來的同一個資料夾才不會被當成專案外。
+// 例外只有 unified diff 的 `---` / `+++`:git 產的 diff 檔名恆以專案根為準,不看 cwd。
+function payloadPathBase(repoRoot, input) {
+  const cwd = input?.cwd
+  if (typeof cwd !== 'string' || !isAbsolute(cwd) || cwd.includes('\0')
+    || Buffer.byteLength(cwd, 'utf8') > MAX_PROVIDER_PATH_BYTES) return repoRoot
+  try {
+    const within = relative(realpathSync(repoRoot), realpathSync(cwd))
+    return within === '..' || within.startsWith(`..${sep}`) || isAbsolute(within) ? cwd : resolve(repoRoot, within)
+  } catch {
+    return cwd
+  }
+}
+
+function inspectPath(repoRoot, value, pathBase = repoRoot) {
   if (typeof value !== 'string') return { issue: issue('INVALID_PATH_TYPE') }
   if (Buffer.byteLength(value, 'utf8') > MAX_PROVIDER_PATH_BYTES) {
     return { issue: issue('PATH_TOO_LONG', '<oversized-path>') }
@@ -196,7 +215,7 @@ function inspectPath(repoRoot, value) {
     return { issue: issue('OUTSIDE_REPOSITORY', portable) }
   }
   const root = resolve(repoRoot)
-  const absolute = resolve(isAbsolute(portable) ? portable : resolve(root, portable))
+  const absolute = resolve(isAbsolute(portable) ? portable : resolve(pathBase, portable))
   const rel = relative(root, absolute)
   if (!rel) return { issue: issue('REPOSITORY_ROOT', '.') }
   if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
@@ -219,8 +238,8 @@ function inspectPath(repoRoot, value) {
   return { path: rel.replaceAll('\\', '/') }
 }
 
-function requiredRepositoryPath(repoRoot, value, label) {
-  const inspected = inspectPath(repoRoot, value)
+function requiredRepositoryPath(repoRoot, value, label, pathBase = repoRoot) {
+  const inspected = inspectPath(repoRoot, value, pathBase)
   if (inspected.issue) {
     stateFail(inspected.issue.reasonCode, `${label} is unsafe`, {
       path: inspected.issue.evidence.path,
@@ -248,12 +267,12 @@ function assertText(value, label) {
   return value
 }
 
-function portablePatchPath(value, prefix, repoRoot) {
+function portablePatchPath(value, prefix, repoRoot, pathBase = repoRoot) {
   if (typeof value !== 'string' || !value || /^["']/.test(value)) {
     stateFail('PATCH_INVALID', `${prefix} path is missing or quoted`)
   }
   const withoutPrefix = value.replace(/^[ab]\//, '')
-  return requiredRepositoryPath(repoRoot, withoutPrefix, prefix)
+  return requiredRepositoryPath(repoRoot, withoutPrefix, prefix, pathBase)
 }
 
 function parseCodexChunk(lines, header, budget) {
@@ -291,6 +310,7 @@ function parseCodexChunk(lines, header, budget) {
 export function parseCodexApplyPatch({
   command,
   repoRoot = process.cwd(),
+  pathBase = repoRoot,
   limits: limitOptions = {},
   checkpoint = null,
 } = {}) {
@@ -320,7 +340,7 @@ export function parseCodexApplyPatch({
     const match = header.match(/^\*\*\* (Add|Update|Delete) File: (.+)$/)
     if (!match) stateFail('PATCH_INVALID', `unexpected patch control line:${header.slice(0, 80)}`)
     const kind = match[1].toLowerCase()
-    const path = portablePatchPath(match[2], `${kind} file`, repoRoot)
+    const path = portablePatchPath(match[2], `${kind} file`, repoRoot, pathBase)
     index += 1
 
     if (kind === 'add') {
@@ -352,7 +372,7 @@ export function parseCodexApplyPatch({
 
     let moveTo = null
     if (lines[index]?.startsWith('*** Move to: ')) {
-      moveTo = portablePatchPath(lines[index].slice('*** Move to: '.length), 'move destination', repoRoot)
+      moveTo = portablePatchPath(lines[index].slice('*** Move to: '.length), 'move destination', repoRoot, pathBase)
       index += 1
     }
     const chunks = []
@@ -1094,8 +1114,8 @@ function transportField(input, field, label) {
   return value
 }
 
-function mutationPath(repoRoot, value, label) {
-  return requiredRepositoryPath(repoRoot, value, label)
+function mutationPath(repoRoot, value, label, pathBase) {
+  return requiredRepositoryPath(repoRoot, value, label, pathBase)
 }
 
 function matchingWriteTransports(provider, input) {
@@ -1168,9 +1188,10 @@ export function parseProviderWriteMutation({
   const transport = matches[0]
   const fields = transport.payloadFields
   if (!Array.isArray(fields)) stateFail('MUTATION_INVALID', `${transport.id}.payloadFields must be an array`)
+  const pathBase = payloadPathBase(repoRoot, input)
 
   if (transport.engine === 'full-file-v1') {
-    const path = mutationPath(repoRoot, transportField(input, fields[0], transport.id), `${transport.id}.path`)
+    const path = mutationPath(repoRoot, transportField(input, fields[0], transport.id), `${transport.id}.path`, pathBase)
     const content = assertText(transportField(input, fields[1], transport.id), `${transport.id}.content`)
     return {
       schemaVersion: 1,
@@ -1183,7 +1204,7 @@ export function parseProviderWriteMutation({
   }
 
   if (transport.engine === 'exact-replace-v1') {
-    const path = mutationPath(repoRoot, transportField(input, fields[0], transport.id), `${transport.id}.path`)
+    const path = mutationPath(repoRoot, transportField(input, fields[0], transport.id), `${transport.id}.path`, pathBase)
     const oldString = assertText(transportField(input, fields[1], transport.id), `${transport.id}.oldString`)
     const newString = assertText(transportField(input, fields[2], transport.id), `${transport.id}.newString`)
     const replaceAll = getAtPath(input, fields[3])
@@ -1226,7 +1247,7 @@ export function parseProviderWriteMutation({
         stateFail('EDIT_INVALID', `${transport.id}.edits[${index}] must be an object`)
       }
       const editPath = edit.file_path ?? edit.path ?? outerPathValue
-      const path = mutationPath(repoRoot, editPath, `${transport.id}.edits[${index}].path`)
+      const path = mutationPath(repoRoot, editPath, `${transport.id}.edits[${index}].path`, pathBase)
       const oldString = assertText(getAtPath(edit, fields[2]), `${transport.id}.edits[${index}].oldString`)
       const newString = assertText(getAtPath(edit, fields[3]), `${transport.id}.edits[${index}].newString`)
       const replaceAll = getAtPath(edit, fields[4])
@@ -1254,6 +1275,7 @@ export function parseProviderWriteMutation({
       ...parseCodexApplyPatch({
         command: transportField(input, fields[0], transport.id),
         repoRoot,
+        pathBase,
         limits,
         checkpoint,
       }),
@@ -1372,6 +1394,7 @@ export function normalizeProviderHookInput({
   const sharedContent = [...new Set([entryContent(toolInput), entryContent(input)]
     .filter((value) => typeof value === 'string' && value))]
     .join('\n')
+  const pathBase = payloadPathBase(repoRoot, input)
   const candidates = []
   const issues = []
   let mutation = null
@@ -1435,7 +1458,7 @@ export function normalizeProviderHookInput({
 
   let pathCandidateCount = 0
   let pathCandidateLimitReached = false
-  const addCandidate = (path, source = null, pathLocal = false) => {
+  const addCandidate = (path, source = null, pathLocal = false, base = repoRoot) => {
     pathCandidateCount += 1
     if (pathCandidateCount > limits.maximumPathCandidates) {
       if (!pathCandidateLimitReached) {
@@ -1447,7 +1470,7 @@ export function normalizeProviderHookInput({
     if ((pathCandidateCount & 255) === 0) {
       normalizationCheckpoint(checkpoint, `normalize:path-candidate:${pathCandidateCount}`)
     }
-    const inspected = inspectPath(repoRoot, path)
+    const inspected = inspectPath(repoRoot, path, base)
     if (inspected.issue) {
       issues.push(inspected.issue)
       return false
@@ -1461,14 +1484,15 @@ export function normalizeProviderHookInput({
     })
     return true
   }
-  const addPatchCandidate = (path, source = null, pathLocal = false) => {
+  const addPatchCandidate = (path, source = null, pathLocal = false, base = repoRoot) => {
     if (typeof path === 'string' && /^["']/.test(path.trim())) {
       issues.push(issue('QUOTED_PATCH_PATH', '<quoted-patch-path>'))
       return false
     }
-    return addCandidate(path, source, pathLocal)
+    return addCandidate(path, source, pathLocal, base)
   }
 
+  // mutation 的檔名在解析時已經轉成專案相對路徑,不再看 cwd。
   for (const [operationIndex, operation] of (mutation?.operations || []).entries()) {
     normalizationCheckpoint(checkpoint, `normalize:mutation-operation:${operationIndex + 1}`)
     if (operation.kind === 'write') {
@@ -1513,7 +1537,7 @@ export function normalizeProviderHookInput({
     if (value === undefined) continue
     // A path field points into the provider's overall envelope. Its content is shared rather than
     // path-local so repeated path aliases cannot duplicate one large body into every record.
-    addCandidate(value)
+    addCandidate(value, null, false, pathBase)
   }
   for (const field of normalization.pathArrayFields || []) {
     if (pathCandidateLimitReached) break
@@ -1532,7 +1556,7 @@ export function normalizeProviderHookInput({
     }
     for (const entry of entries) {
       if (typeof entry === 'string') {
-        addCandidate(entry)
+        addCandidate(entry, null, false, pathBase)
         continue
       }
       if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -1544,7 +1568,7 @@ export function normalizeProviderHookInput({
         issues.push(issue('PATH_ENTRY_INVALID'))
         continue
       }
-      for (const key of supplied) addCandidate(entry[key], entry, true)
+      for (const key of supplied) addCandidate(entry[key], entry, true, pathBase)
       if (pathCandidateLimitReached) break
     }
   }
@@ -1562,7 +1586,7 @@ export function normalizeProviderHookInput({
     let patchRecord = null
     const flushPatchRecord = () => {
       if (!patchRecord) return
-      addPatchCandidate(patchRecord.path, { new_string: patchRecord.added.join('\n') }, true)
+      addPatchCandidate(patchRecord.path, { new_string: patchRecord.added.join('\n') }, true, patchRecord.base)
       patchRecord = null
     }
     let lines
@@ -1585,7 +1609,7 @@ export function normalizeProviderHookInput({
       const newHeader = lines[index - 1]?.startsWith('---') ? line.match(/^\+\+\+ ?(.*)$/) : null
       if (applyHeader || moveHeader) {
         flushPatchRecord()
-        patchRecord = { path: (applyHeader || moveHeader)[1], added: [] }
+        patchRecord = { path: (applyHeader || moveHeader)[1], added: [], base: pathBase }
       } else if (oldHeader) {
         flushPatchRecord()
         const path = oldHeader[1].split('\t', 1)[0].replace(/^a\//, '')
@@ -1593,7 +1617,7 @@ export function normalizeProviderHookInput({
       } else if (newHeader) {
         flushPatchRecord()
         const path = newHeader[1].split('\t', 1)[0].replace(/^b\//, '')
-        if (path !== '/dev/null') patchRecord = { path, added: [] }
+        if (path !== '/dev/null') patchRecord = { path, added: [], base: repoRoot }
       } else if (patchRecord && line.startsWith('+') && !line.startsWith('+++')) {
         patchRecord.added.push(line.slice(1))
       }

@@ -328,7 +328,7 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
-        <li>按 Tab 進入群組，左右方向鍵移動焦點，再按 Tab 離開。</li>
+        <li>按 Tab 進入群組，用方向鍵（←/→ 或 ↑/↓）移動焦點，再按 Tab 離開。</li>
         <li>按 Enter 或空白鍵切換選取。單選以 <code>aria-checked</code> 表示，多選以 <code>aria-pressed</code> 表示。</li>
         <li>鍵盤焦點框使用 <code>--ring</code>，線寬 2px，向外偏移 2px。文字對比至少 4.5:1（WCAG AA）。</li>
       </TutorialList>

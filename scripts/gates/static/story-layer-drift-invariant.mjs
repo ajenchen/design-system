@@ -214,6 +214,7 @@ import { fileURLToPath } from 'node:url'
 import { documentTextHits } from '../../lib/document-text-hits.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
+import { rowPartIssues, utilityBase } from '../../lint-ds-internal-imports.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/story-layer-drift-invariant.mjs'
@@ -352,13 +353,8 @@ function isStackDistance(token, looseMdPx, siblings) {
   return siblings.has('flex-col') || (siblings.has('grid') && ![...siblings].some((w) => /^grid-cols-(?!1$)/.test(w)))
 }
 const COUNTER_KEY = 'story-counter-example'
-// (e) 列留白:列裡直接放的頭像 / 名字零件,與它們所在那一列手寫的上下留白(p / py / pt / pb 的任何值;0 = 不留,合法)
-const ROW_PARTS = new Set(['ItemAvatar', 'ItemContent', 'ItemLabel'])
-const ROW_VERTICAL_PADDING = /^-?(?:p|py|pt|pb)-(?!0$)\S+$/
-// (e) 第二種(2026-12-12,BL-456):同一列的左右直接借欄位控件的 --field-px(12)。列的左右只有三種(item-anatomy.spec.md「可以調的地方」左右那一列):
-// 選單吃 --item-px(預設才落回 --field-px,寫成 var(--item-px,var(--field-px)) 不算)、頁面列表 16、放在已有左右留白的容器裡 0;
-// 裸的 var(--field-px) 是欄位控件的左右,不是列的 —— 錨例:item-anatomy.stories.tsx「Same-row consistency」兩則精簡列、circular-progress 原則頁載入列
-const ROW_FIELD_PX = /^-?(?:p|px|pl|pr|ps|pe)-\[var\(--field-px\)\]$/
+// (e) 列留白與頭像:判定只住 scripts/lint-ds-internal-imports.mjs 的 rowPartIssues(出貨給產品,那邊由 lint:imports 擋、可以逐行寫理由;這裡沒有出口)。
+// (e) 第二種(2026-12-12,BL-456):列的左右借欄位控件的 --field-px(kind field-px)—— 錨例:item-anatomy.stories.tsx「Same-row consistency」兩則精簡列、circular-progress 原則頁載入列。
 /** 基準裡「被 @layout-space-magic-ok 放行的寫死間距」那一格(2026-10-06 審查:逃生口原本無上限、不進棘輪,6 個字的理由就能放行任何新間距) */
 const ESCAPE_KEY = 'layout-space-magic-ok'
 /** 基準裡「標成產品畫面自己的字」那一格:(f) 判成說明、其實是範例畫面內容的那一行 */
@@ -544,17 +540,6 @@ function stringPieces(node) {
   }
   if (node) visit(node)
   return out
-}
-/** 去掉 `!`(前綴或 Tailwind v4 的後綴)與 variant 前綴(md: / hover: / [&>*]:),回 utility 本體。 */
-function utilityBase(word) {
-  let depth = 0
-  let cut = 0
-  for (let i = 0; i < word.length; i++) {
-    if (word[i] === '[') depth++
-    else if (word[i] === ']') depth--
-    else if (word[i] === ':' && depth === 0) cut = i + 1
-  }
-  return word.slice(cut).replace(/^!|!$/g, '')
 }
 // CJK 只在任意值 [...] 外才算「不是 class」:after:content-['註'] 是合法 class(2026-10-01 審查:一個這種字就讓整串 class 隱形)。
 // 字首可以是數字:`2xl:gap-16` 是 Tailwind 的響應式前綴(2026-10-06 審查:一個 2xl: 字就讓整串 class 隱形)。
@@ -1001,29 +986,11 @@ function collect(rel, text, instruments) {
         }
       }
     }
-    if (rowPaddingInScope && ts.isJsxElement(node) && /^[a-z]/.test(tagOf(node))) {
-      // (e) 列留白(2026-12-10 起;item-anatomy.spec.md「列的上下留白」,協調者答應 user 的第 (4) 點):這個元素的直接子層
-      // (含 `{cond && <ItemAvatar />}` 這種包在運算式裡的)有頭像 / 名字零件、而且它是原生元素(div / li / a …;DS 元件如 HoverCardContent 的內距
-      // 是卡片的,不是列的)= 它就是那一列;它的 className 字面上寫了上下留白 → 紅。
-      // 上下留白只住 ROW_TEXT_PADDING(式子在 fieldRowPaddingY),以識別字傳進來的不是字面字、不收。不進棘輪,逃生口與反例標記都不放行。
-      // 同一列的左右寫成裸的 var(--field-px) → 也紅(ROW_FIELD_PX;列的左右照 item-anatomy.spec.md「可以調的地方」,不借欄位控件的那一段)。
-      const parts = []
-      const findParts = (n) => {
-        if (isElement(n)) { parts.push(tagOf(n)); return }
-        ts.forEachChild(n, findParts)
-      }
-      for (const c of node.children) {
-        if (isElement(c)) parts.push(tagOf(c))
-        else if (ts.isJsxExpression(c) && c.expression) findParts(c.expression)
-      }
-      if (parts.some((t) => ROW_PARTS.has(t))) {
-        const words = stringPieces(attribute(node, 'className')?.initializer).flatMap((w) => w.split(/\s+/)).filter(Boolean)
-        const line = lineStartingAt(sf, node.getStart(sf))
-        for (const w of words) {
-          const base = utilityBase(w)
-          if (ROW_VERTICAL_PADDING.test(base)) stats.rowPadding.push({ file: rel, line, token: base, kind: 'vertical', text: (lines[line - 1] ?? '').trim() })
-          else if (ROW_FIELD_PX.test(base)) stats.rowPadding.push({ file: rel, line, token: base, kind: 'field-px', text: (lines[line - 1] ?? '').trim() })
-        }
+    if (rowPaddingInScope) {
+      // (e) 列留白與頭像(2026-12-10 起;item-anatomy.spec.md「列的上下留白」)。不進棘輪,逃生口與反例標記都不放行。
+      for (const issue of rowPartIssues(ts, node, (n) => tagOf(n))) {
+        const line = lineStartingAt(sf, issue.at.getStart(sf))
+        stats.rowPadding.push({ file: rel, line, token: issue.token, kind: issue.kind, text: (lines[line - 1] ?? '').trim() })
       }
     }
     if (isElement(node)) {
@@ -1955,6 +1922,10 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   expect(rowPad(SYNTHETIC_DRIFT, ['  <HoverCardContent className="p-4"><ItemContent label="a" /></HoverCardContent>']) === '', 'DS 元件(卡片)的內距不是列 0 筆')
   expect(rowPad(SYNTHETIC_ANATOMY, ['  <div className="flex gap-3 py-2"><ItemContent label="a" /></div>']) === '', '設計規格層(量測矩陣)不收,同 (b)')
   expect(rowPad(SYNTHETIC_DRIFT, ['  <div className="flex gap-3 py-2"><Avatar /><span>a</span></div>']) === '', '不是頭像 / 名字零件(原生 Avatar + span)不收 —— 那一類歸 (b)')
+  // 個人卡標頭(單獨一排大頭像,名字那一欄用 minHeight 撐到頭像高)是卡片的內距,不是列;放進名單照舊紅
+  const profile = '<Avatar size={64} /><ItemContent label="陳志明" description="北區業務" style={{ minHeight: 64 }} />'
+  expect(rowPad(SYNTHETIC_DRIFT, [`  <div className="flex items-start gap-3 px-4 py-3">${profile}</div>`]) === '', '個人卡標頭的內距 0 筆')
+  expect(rowPad(SYNTHETIC_DRIFT, [`  <ul>{people.map((p) => <li key={p.id} className="flex items-start gap-3 px-4 py-3">${profile}</li>)}</ul>`]) === '2:py-3', '名單裡同樣的寫法仍是列')
   // (e) 第二種:列的左右借欄位的 --field-px(2026-12-12,BL-456)—— 修前真形狀(item-anatomy.stories.tsx「Same-row consistency」精簡列、circular-progress 原則頁載入列)紅,
   // 修後的 px-4、選單的 var(--item-px,var(--field-px))、欄位控件(子層沒有列零件)、設計規格層 0 筆
   const fieldPxRow = (body) => rowPad(SYNTHETIC_DRIFT, body)
@@ -1966,6 +1937,18 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   expect(fieldPxRow(['  <div className="flex gap-2 px-[var(--item-px,var(--field-px))]"><ItemContent label="a" /></div>']) === '', '選單列吃 --item-px(預設落回 --field-px)0 筆')
   expect(fieldPxRow(['  <div className="flex items-center gap-2 px-[var(--field-px)]"><input aria-label="a" /><ChevronDown /></div>']) === '', '欄位控件(子層沒有列零件)0 筆')
   expect(rowPad(SYNTHETIC_ANATOMY, ['  <div className="flex gap-3 px-[var(--field-px)]"><ItemContent label="a" /></div>']) === '', '設計規格層(量測矩陣)不收,同 (b)')
+
+  // (e) 有分隔線的列與名單頭像(2026-12-22,產品實例:有分隔線的成員名單用了沒有分隔線的公式)
+  const listRow = (rowClass, listClass = '', avatar = '<ItemAvatar mode="block" />') => rowPad(SYNTHETIC_DRIFT, [`  <ul className="flex flex-col ${listClass}">{people.map((p) => (`, `    <li key={p.id} className={cn('flex items-start gap-3 px-4', ${rowClass})}>${avatar}<ItemContent label="陳志明" description="北區業務" /></li>`, '  ))}</ul>'])
+  expect(listRow('ROW_TEXT_PADDING.scanning.md', 'divide-y divide-divider') === '3:ROW_TEXT_PADDING', '有分隔線的列用沒有分隔線的公式應紅')
+  expect(listRow('ROW_PADDING_BY_SIZE.md', 'divide-y divide-divider') === '3:ROW_PADDING_BY_SIZE', '選單列那一份公式同樣算')
+  expect(listRow('ROW_TEXT_PADDING.scanning.md') === '', '同一段沒有分隔線 0 筆')
+  expect(listRow("'py-[var(--layout-space-tight)]'", 'divide-y divide-divider') === '', '有分隔線用 --layout-space-tight 0 筆')
+  expect(listRow("'border-b border-divider py-[var(--layout-space-tight)] last:border-b-0 last:pb-0'") === '', '分隔線由列自己畫也認得')
+  expect(listRow("'py-[var(--layout-space-tight)]'") === '3:py-[var(--layout-space-tight)]', '沒有分隔線卻用 --layout-space-tight 應紅')
+  expect(listRow('ROW_TEXT_PADDING.scanning.md', '', '<ItemAvatar src={p.src} />') === '3:ItemAvatar', '名單裡有說明的列,頭像沒寫 block 應紅')
+  expect(listRow('ROW_TEXT_PADDING.scanning.md', '', '<ItemAvatar mode={mode} />') === '' && listRow('ROW_TEXT_PADDING.scanning.md', '', '<ItemAvatar {...p.avatar} />') === '', '寫法讀不出值的頭像不猜 0 筆')
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <ul>{people.map((p) => <li key={p.id} className="flex gap-2"><ItemAvatar /><ItemContent label="陳志明" /></li>)}</ul>']) === '' && rowPad(SYNTHETIC_DRIFT, ['  <div className="flex gap-2"><ItemAvatar /><ItemContent label="a" description="b" /></div>']) === '', '沒有說明的名單、不在名單裡的單一列 0 筆')
 
   // 14. (d) 寫死字級的其他寫法(2026-12-22):style 物件、text-[length:…]、[font-size:…]、Tailwind v4 的後綴 !、class 放在常數 / 物件常數裡;
   //     不誤擋:text-caption、leading-compact、text-[var(--x)]、讀 token 的 style、當資料寫的 'text-[10px]'(連同一個物件裡別格被拿去當 class 的)
@@ -2321,10 +2304,20 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
     out(`  ${keyLabel(ESCAPE_KEY)}:目前 ${escapeTotal} / 基準 ${baseline.totals[ESCAPE_KEY] ?? 0}`)
     out(`  ${keyLabel(PRODUCT_TEXT_KEY)}:目前 ${productTotal} / 基準 ${baseline.totals[PRODUCT_TEXT_KEY] ?? 0}`)
     out(`  ${baseLine}`)
-    out(`  列留白(列裡有頭像 / 名字零件卻手寫上下留白、或左右借欄位的 --field-px;不進基準、標記不放行):目前 ${stats.rowPadding.length}`)
+    out(`  列留白(列裡有頭像 / 名字零件卻手寫上下留白、有分隔線的列用沒有分隔線的公式、左右借欄位的 --field-px、名單有說明的列頭像不是 block;不進基準、標記不放行):目前 ${stats.rowPadding.length}`)
     if (stats.rowPadding.length) {
-      const vertical = stats.rowPadding.filter((h) => h.kind !== 'field-px')
+      const vertical = stats.rowPadding.filter((h) => h.kind === 'vertical')
       const fieldPx = stats.rowPadding.filter((h) => h.kind === 'field-px')
+      const divided = stats.rowPadding.filter((h) => h.kind === 'divided')
+      const avatar = stats.rowPadding.filter((h) => h.kind === 'avatar')
+      if (divided.length) {
+        err(`\n✗ ${divided.length} 處有分隔線的列用了沒有分隔線那一條公式 —— 上下留白用 --layout-space-tight,最後一列下面不留(item-anatomy.spec.md「列的上下留白」):`)
+        for (const h of divided) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
+      }
+      if (avatar.length) {
+        err(`\n✗ ${avatar.length} 處名單列有說明、頭像卻不是 <ItemAvatar mode="block">(item-anatomy.spec.md「Avatar 尺寸選擇」):`)
+        for (const h of avatar) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
+      }
       if (vertical.length) {
         err(`\n✗ ${vertical.length} 處列留白寫死 —— 列的上下留白用 item-anatomy.tsx 的 ROW_TEXT_PADDING[快速找 | 閱讀][sm | md | lg](item-anatomy.spec.md「列的上下留白」;要別的值照同檔「可以調的地方」,不用 @layout-space-magic-ok):`)
         for (const h of vertical) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)

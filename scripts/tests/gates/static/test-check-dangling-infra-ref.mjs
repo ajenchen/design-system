@@ -7,7 +7,8 @@
 //       workflow 呼叫不存在的 .mjs(檔名開頭是不是 check / build 都一樣)、步驟 working-directory 底下退錯層數 / 沒有工作目錄卻 `../` 跑出根 /
 //       裸路徑相對工作目錄不在 → 閘必須 exit 非 0;
 //       fork manifest 登記了但檔案不在、或檔案在 fork/ 卻沒登記的出貨 hook 名 → 閘必須 exit 非 0;
-//       宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
+//       已併進別支的舊 hook 名沒在同一行寫明(只在程式註解或上面的標題提到)、治理資料夾以外的 .md 寫死名 → 閘必須 exit 非 0;
+//       hook 樹出現名單沒列的檔名開頭、fork manifest 檔在卻讀不出來、宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
 //   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「fork manifest 登記了、檔案在 fork/ 的出貨 hook 名」「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
 //       (證明閘沒有變成一律紅,也沒有把前綴寫法當成不存在);全程只寫隔離暫存目錄、repo 零寫入,重複跑結果相同
 import { spawnSync } from 'node:child_process'
@@ -136,7 +137,7 @@ try {
   }
 
   // 2026-12-20(0.1.0-beta.168):出貨給產品的 hook 只認 fork manifest 登記、而且檔案在 fork/ 底下的(scripts/lib/fork-shipped-hooks.mjs,
-  // 與 hook-citation-liveness-invariant 同一支)。三面:(s1) 登記了、檔案在 → 綠(BL-714 (a) check_fork_product_quality.sh 的形狀;修前紅);
+  // 三面:(s1) 登記了、檔案在 → 綠(BL-714 (a) check_fork_product_quality.sh 的形狀;修前紅);
   // (s2) 登記了、檔案不在(死名)→ 紅;(s3) 檔案在、manifest 沒登記(產品端不會叫到)→ 紅
   const fork = join(fixture, 'packages/design-system/ds-canonical/fork')
   const shippedName = 'check_meta_shipped_probe.sh'
@@ -152,6 +153,45 @@ try {
     expectFace(label, fixture, expect)
     rmSync(fork, { recursive: true, force: true })
   }
+  // manifest 檔在、內容讀不出來 = 出貨 hook 量不到,不能當成「沒有出貨 hook」往下判
+  mkdirSync(fork, { recursive: true })
+  writeFileSync(join(fork, 'manifest.json'), '{ 壞掉的 JSON')
+  writeFileSync(target, '# Fixture\n')
+  expectFace('(s4) fork manifest 檔在、讀不出來', fixture, 'instrument-fail')
+  rmSync(fork, { recursive: true, force: true })
+
+  // 2026-12-22(BL-808 E-02):hook 檔名原本由兩支閘各查一半,併進這一支。hook 樹放一支現行 dispatcher,註解寫著它吃掉的舊名。
+  const hookTree = join(fixture, 'packages/design-system/ds-canonical/hooks')
+  mkdirSync(join(hookTree, 'lib'), { recursive: true })
+  writeFileSync(join(hookTree, 'stop_meta_dispatcher.sh'), '#!/bin/sh\n# R1(原 check_meta_folded_probe.sh)\n')
+  writeFileSync(join(hookTree, 'lib/_meta_fragment.sh'), '#!/bin/sh\n')
+  const outside = join(fixture, 'packages/probe/README.md')
+  mkdirSync(join(fixture, 'packages/probe'), { recursive: true })
+  for (const [label, file, body, expect] of [
+    ['(h1) 現行 hook 與它載入的共用段', target, '`stop_meta_dispatcher.sh` 載入 `lib/_meta_fragment.sh`', 'green'],
+    ['(h2) 已併進別支的舊名,只有程式註解提到', target, '`check_meta_folded_probe.sh` 擋這件事', 'red'],
+    ['(h3) 同一個舊名,同一行寫明檔案已不存在', target, '`check_meta_folded_probe.sh`(檔案已不存在)併進 `stop_meta_dispatcher.sh`', 'green'],
+    ['(h4) 退役字樣只在上面的標題', target, '## Retired\n\n最近 retire:\n- `check_meta_folded_probe.sh` — 重複', 'red'],
+    ['(h5) 以前只有一支認得的開頭(pre_write_)', target, '`pre_write_meta_probe.sh` 擋這件事', 'red'],
+    ['(h6) 以前只有一支認得的開頭(auto_regen_)', target, '`auto_regen_meta_probe.sh` 自動重產', 'red'],
+    ['(h7) 共用段的檔案不在', target, '共用段 `lib/_meta_fragment_gone.sh`', 'red'],
+    ['(h8) 不是 hook 命名的 shell 檔', target, '跑 `bash tests/run-all.sh`', 'green'],
+    ['(h9) 治理資料夾以外的 .md 也查 hook 名', outside, '`stop_meta_gone.sh` 在結束前擋', 'red'],
+    ['(h10) 治理資料夾以外的 .md 不查 .mjs(第三方範例)', outside, '`import x from "./vendor-meta-probe.mjs"`', 'green'],
+  ]) {
+    writeFileSync(file, `# Fixture\n${body}\n`)
+    expectFace(label, fixture, expect)
+    writeFileSync(file, '# Fixture\n')
+  }
+  const planning = join(fixture, 'governance/planning')
+  mkdirSync(planning, { recursive: true })
+  writeFileSync(join(planning, 'old.md'), '# 舊計畫\n`stop_meta_gone.sh`\n')
+  expectFace('(h11) planning 講的是過去的事,不查', fixture, 'green')
+  rmSync(join(fixture, 'governance'), { recursive: true, force: true })
+  writeFileSync(join(hookTree, 'guard_meta_probe.sh'), '#!/bin/sh\n')
+  expectFace('(h12) hook 樹出現名單沒列的開頭', fixture, 'instrument-fail')
+  rmSync(hookTree, { recursive: true, force: true })
+  rmSync(join(fixture, 'packages/probe'), { recursive: true, force: true })
   writeFileSync(target, '# Fixture\n')
 
   // 指令範例用環境變數當資料夾(`node "$FLOW/x.mjs"`):工具在 → 綠,不在 → 照紅

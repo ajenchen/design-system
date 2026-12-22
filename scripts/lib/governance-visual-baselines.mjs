@@ -3,7 +3,6 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 
 export const VISUAL_BASELINE_COLLECTIONS = Object.freeze({
   curated: 'infra/governance/baseline/visual/curated',
-  targeted: 'infra/governance/baseline/visual/targeted',
 })
 
 function fail(message) {

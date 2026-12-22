@@ -1,4 +1,5 @@
 import './scene.test.mjs'
+import './note-text.test.mjs'
 import './story-url.test.mjs'
 import './watch.test.mjs'
 import './sync.test.mjs'
@@ -410,4 +411,24 @@ test('多層外框位置大小都一樣時，仍說得出選的是第幾層', as
     const { ancestor } = createRecordedLayers(frame, nodes[current].spec).point({ x: 0, y: 0, nearest: true })
     assert.deepEqual([ancestor.tag, ancestor.index, ancestor.count], ['div', index, 3])
   }
+})
+
+test('備註必須指名元素，不收座標、按鍵或空白文字', () => {
+  const noted = (note) => ({ ...sample, nodes: { ...sample.nodes, item: { ...sample.nodes.item, notes: [note] } } })
+  checkFlow(noted({ text: '送出前先核對', target: button('修改') }))
+  checkFlow(noted({ text: '依原因顯示：\n- 離線\n- 額度用完，見[說明](https://example.com/quota)', target: button('修改') }))
+  checkFlow(noted({ text: '只列自己的項目', target: { visibleText: '全部', scope: { heading: '清單' } } }))
+  for (const note of [
+    { text: ' ', target: button('修改') },
+    { text: '看[規格](http://example.com)', target: button('修改') },
+    { text: '看[規格](javascript:alert(1))', target: button('修改') },
+    { text: '沒有元素' },
+    { text: '手填座標', target: { x: 10, y: 20 } },
+    { text: '多帶座標', target: button('修改'), x: 10 },
+    { text: '按鍵', target: { key: 'Escape' } },
+    { text: '兩種定位', target: { ...button('修改'), visibleText: '修改' } },
+    { text: '範圍有誤', target: { visibleText: '全部', scope: {} } },
+  ])
+    assert.throws(() => checkFlow(noted(note)), /節點 item/, JSON.stringify(note))
+  assert.throws(() => checkFlow({ ...sample, nodes: { ...sample.nodes, item: { ...sample.nodes.item, notes: [] } } }), /非空陣列/)
 })

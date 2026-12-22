@@ -6,6 +6,7 @@ import { Input } from './input'
 import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -148,48 +149,50 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">模式</SpecLabel>
-          <SegmentedControl size="sm" aria-label="模式" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
-            {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
-          </SegmentedControl>
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">模式</SpecLabel>
+            <SegmentedControl size="sm" aria-label="模式" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
+              {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">尺寸</SpecLabel>
+            <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">錯誤</SpecLabel>
+            {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取實際生效值 */}
+            <SegmentedControl size="sm" aria-label="錯誤" value={error && isEdit ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
+            </SegmentedControl>
+            {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">startIcon</SpecLabel>
+            <SegmentedControl size="sm" aria-label="startIcon" value={hasStartIcon ? 'on' : 'off'} onValueChange={(v) => setHasStartIcon(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on">on</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">endAction</SpecLabel>
+            {/* 同上:停用項不得是當前值 → value 取實際生效值(預覽也是 hasEndAction && isEdit) */}
+            <SegmentedControl size="sm" aria-label="endAction" value={hasEndAction && isEdit ? 'on' : 'off'} onValueChange={(v) => setHasEndAction(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
+            </SegmentedControl>
+            {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">尺寸</SpecLabel>
-          <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">錯誤</SpecLabel>
-          {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取實際生效值 */}
-          <SegmentedControl size="sm" aria-label="錯誤" value={error && isEdit ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
-          </SegmentedControl>
-          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">startIcon</SpecLabel>
-          <SegmentedControl size="sm" aria-label="startIcon" value={hasStartIcon ? 'on' : 'off'} onValueChange={(v) => setHasStartIcon(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on">on</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">endAction</SpecLabel>
-          {/* 同上:停用項不得是當前值 → value 取實際生效值(預覽也是 hasEndAction && isEdit) */}
-          <SegmentedControl size="sm" aria-label="endAction" value={hasEndAction && isEdit ? 'on' : 'off'} onValueChange={(v) => setHasEndAction(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
-          </SegmentedControl>
-          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
-        </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
-      <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -217,7 +220,7 @@ const InspectorInner = () => {
                 ...(hasEndAction && isEdit ? [{ c: Z.action, l: 'endAction' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}

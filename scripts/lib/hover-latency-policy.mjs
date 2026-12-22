@@ -19,6 +19,7 @@
 // 被吃掉太多樣本時這一輪證明不了任何事,要以**儀器失效**(starved)的名義紅。
 
 /** 串流全盲會吃掉樣本;剩太少就證明不了任何事。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「CI 一輪最少取樣 8 次,可用的要過半,中位數才代表這一輪:8 次的過半是 5 次。正常實量每一輪都全部可用(門檻取「過半」是 AI 推導)」
 export const MIN_USABLE_SAMPLES = 5
 
 /**
@@ -40,6 +41,7 @@ export function isStreamBlind({ hit, framesAfter, firstGap = NaN, maxGap = NaN }
 }
 
 /** 幀距超過這個數字 = 串流(與同一顆主執行緒)在停頓;綠燈輪的抖動最大 355ms、誤紅輪最小 1231ms(2026-09-20 / 09-23 實測) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「門檻 500 毫秒在兩者之間(數字讀自程式註解 2026-09-20 / 09-23 的紀錄,沒有重量)」
 export const STREAM_STALL_MS = 500
 
 /**

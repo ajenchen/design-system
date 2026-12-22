@@ -36,7 +36,7 @@ export const Overview: Story = {
               <tr><Td mono>SortableListItem</Td><Td mono>startIcon / endContent</Td><Td mono>—</Td><Td>名稱前的圖示 / 右端後綴(不傳就沒有,眼睛不是必帶的)</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>onSelect + selectLabel</Td><Td mono>—</Td><Td>同時提供才可點擊整列</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>selected</Td><Td mono>false</Td><Td>只有可點擊的列能標為選中</Td></tr>
-              <tr><Td mono>SortableListItem</Td><Td mono>locked</Td><Td mono>false</Td><Td>鎖頭、名稱停用色、不能拖</Td></tr>
+              <tr><Td mono>SortableListItem</Td><Td mono>locked</Td><Td mono>false</Td><Td>把手換成鎖頭，不能拖曳。不能點的列，名稱改用停用色</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -55,7 +55,7 @@ export const StateBehavior: Story = {
               <tr><Td>不能點的列</Td><Td>沒有滑過底色、游標不變;把手與後綴各自有自己的滑過</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="帶後綴的列">帶後綴的列</StoryLink></Td></tr>
               <tr><Td>可點的列 · 滑過</Td><Td>整列改變底色，顯示手形游標</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="專案檢視清單">專案檢視清單</StoryLink></Td></tr>
               <tr><Td>選中</Td><Td>滑過時維持選中底色</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="專案檢視清單">專案檢視清單</StoryLink></Td></tr>
-              <tr><Td>鎖定</Td><Td>把手位換成 16px 鎖頭(fg-muted)、名稱停用色、不能拖,別列排不到它的位置</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink></Td></tr>
+              <tr><Td>鎖定</Td><Td>把手換成 16px 鎖頭（fg-muted），不能拖曳，其他列也不能排到它的位置。不能點的列名稱用停用色，可點的列維持正文色</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink></Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>

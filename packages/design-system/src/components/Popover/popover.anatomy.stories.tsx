@@ -38,6 +38,10 @@ export const Overview: Story = {
             <tr><Td mono>side</Td><Td mono>PopoverContent</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>面板優先顯示的方向</Td></tr>
             <tr><Td mono>sideOffset</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>距觸發點的間隔（px）</Td></tr>
             <tr><Td mono>collisionPadding</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>與視窗邊緣的最小間距（px）</Td></tr>
+            <tr><Td mono>width</Td><Td mono>PopoverContent</Td><Td mono>{"number | 'hug'"}</Td><Td mono>18rem</Td><Td>面板寬度。數字是固定像素，hug 跟著內容</Td></tr>
+            <tr><Td mono>minWidth</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>—</Td><Td>最小寬度（px）。width 是 hug 時，內容再窄也不會小於它</Td></tr>
+            <tr><Td mono>maxHeight</Td><Td mono>PopoverContent</Td><Td mono>number | string</Td><Td>觸發點那一側的可用高度</Td><Td>只能設得比預設更矮，超出的內容在面板裡捲動</Td></tr>
+            <tr><Td mono>coverAnchor</Td><Td mono>PopoverContent</Td><Td mono>boolean</Td><Td mono>false</Td><Td>面板蓋在 PopoverAnchor 指定的位置上，例如月曆的一格</Td></tr>
             <tr><Td mono>open / onOpenChange</Td><Td mono>Popover(Root)</Td><Td mono>{'boolean / (o) => void'}</Td><Td mono>—</Td><Td>受控的開關狀態與變更回呼</Td></tr>
             <tr><Td mono>defaultOpen</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td>非受控時的初始開啟狀態</Td></tr>
             <tr><Td mono>modal</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td><code>true</code> 時鎖定背景捲動與互動，焦點留在面板內</Td></tr>

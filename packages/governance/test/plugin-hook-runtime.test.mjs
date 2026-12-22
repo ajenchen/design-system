@@ -906,6 +906,25 @@ test('N47 ①: the Bash working directory reaches the approval gate through the 
   }
 })
 
+// 2026-12-22:寫檔工具同一條 —— 停在 apps/demo、檔名寫 `src/Bad.tsx` 時,檢查要查到 apps/demo/src/Bad.tsx。改前入口把它當成
+// 專案根底下的 src/Bad.tsx,對不到規則、靜靜放行。三格:專案根 + 完整檔名、子資料夾 + 絕對檔名、子資料夾 + 相對檔名。
+// (Codex 補丁的同一條在 provider-hook-normalization.test.mjs;入口之後兩家走同一條路,這道閘沒有登記給 Codex。)
+test('a relative write path is judged as the file under the payload working directory', async (t) => {
+  const { data, group, ui } = await approvalGateFixture(t)
+  const target = await realpath(data.target)
+  for (const [name, cwd, path] of [
+    ['project root', target, 'apps/demo/src/Bad.tsx'],
+    ['subfolder, absolute path', resolve(target, 'apps/demo'), resolve(target, 'apps/demo/src/Bad.tsx')],
+    ['subfolder, relative path', resolve(target, 'apps/demo'), 'src/Bad.tsx'],
+  ]) {
+    const result = directGroupRun(data, {
+      event: 'PreToolUse', group, payload: { ...ui, cwd, tool_input: { ...ui.tool_input, file_path: path } },
+    })
+    assert.equal(result.status, 2, `${name}: the violation must be blocked\n${result.stderr}`)
+    assert.match(result.stderr, /BLOCKER: Pre-action gate/, name)
+  }
+})
+
 // ── G4 複核二(2026-10-07):缺工具時只擋「這道閘本來要判的寫入」,不得把 AI 鎖死 ──
 // 上一版把「這支閘跑不起來」直接換成「這次工具呼叫一律擋」:缺 jq 時 ls、git status、連 `brew install jq`
 // 都被擋,AI 沒辦法自己把工具裝回來(M36(b) 自鎖)。現在的判準(scripts/lib/provider-hook-output-transport.mjs
@@ -1209,7 +1228,7 @@ test('F3: a telemetry-only group is not dispatched while telemetry is off, and i
 })
 
 // ── BL-457(2026-12-12):session 換到同一專案的另一份 checkout 後,提示(CLAUDE_PROJECT_DIR)仍指舊資料夾 ──
-// 設定檔的派工指令是相對路徑,執行的入口與 hook 是新 cwd 那份;改前專案根取提示 → 兩件事分屬兩份 checkout:
+// 設定檔的派工指令從目前資料夾往上找專案根,執行的入口與 hook 是新 cwd 那份;改前專案根取提示 → 兩件事分屬兩份 checkout:
 //   (a) stop_repository_text_checks.sh 去舊資料夾找 scripts/gates/static/audit-content-quality.mjs → Cannot find module、整支沒跑;
 //   (b) record_release_consent.sh 讀舊資料夾的分支(main)、收據卻由新資料夾的 release-orchestrator 寫 → BL-455 第二例
 //       「recordedOnBranch 記成 main,實際分支是 pkg/b162」。

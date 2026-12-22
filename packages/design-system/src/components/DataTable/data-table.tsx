@@ -68,7 +68,7 @@ import { useMeasuredState } from './lib/use-measured-state'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, sameRowData, sameRowStructure } from './lib/row-cache-key'
 import { nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
-import { resolveColumnName } from './lib/column-meta'
+import { canStartColumnFilter, resolveColumnName } from './lib/column-meta'
 import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
@@ -595,7 +595,7 @@ export interface DataTableProps<TData extends RowData>
    */
   rowMoveActions?: readonly DataTableRowMoveAction[]
   /**
-   * DataTable 主體的字(Partial,與 `DATA_TABLE_DEFAULT_LABELS` 合併;沒給的字串鍵再看 I18nProvider 的 `data-table` 那一組,函式鍵只經這裡):
+   * DataTable 主體的字(Partial,與 `DATA_TABLE_DEFAULT_LABELS` 合併;沒給的鍵再看 I18nProvider 的 `data-table` 那一組,字串鍵與函式鍵都是):
    * 列拖曳把手的讀屏名與排序中的停用提示(2026-11-26 起,workspace F 組 F3)、表頭 ⌄ 欄位選單的項目與讀屏名、排序的順位描述與播報句
    * (2026-11-27 起,workspace H42)。之前寫死中文;預設值就是原本的字。
    */
@@ -5712,7 +5712,7 @@ function DataTableInner<TData extends RowData>(
     const columnMenu = columnMenuGroups(canSort ? columnMenuSortItems(sortingState, header.column.id) : [], {
       // `enableColumnMenu={false}` = 整張表關掉選單 → 清單恆空、每一欄都不畫 ⌄(排序區不受影響)
       enabled: enableColumnMenu,
-      canFilter: Boolean(onColumnFilterTrigger) && columnAllowsFilter(header.column.columnDef, table.options),
+      canFilter: Boolean(onColumnFilterTrigger) && columnAllowsFilter(header.column.columnDef, table.options) && canStartColumnFilter(header.column.columnDef.meta),
       canHide: header.column.getCanHide(),
       // 2026-05-06 v11:Auto-fit 放 more menu(不綁 double-click,避免跟 click-to-sort 衝突);System columns 永遠 fixed 不顯此 item。
       canAutoFit: canResizeColumn(header.column),

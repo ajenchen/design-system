@@ -143,6 +143,10 @@ function fixture({
   playwright = '',
   // BL-021:注入的 npm registry 政策(只給瀏覽器那一步,以注入代替 governance/npm-registry.json)
   registryPolicy = null,
+  // 弱點稽核回的發現(npm audit 的 vulnerabilities;非空時結束碼 1)、產品自己多宣告的 devDependencies、鎖檔裡的 workspace
+  auditVulnerabilities = {},
+  ownDevDependencies = {},
+  lockedWorkspaces = {},
 } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'governance setup harness '))
   temporary.push(base)
@@ -166,6 +170,8 @@ function fixture({
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   copyFileSync('scripts/lib/playwright-runtime.mjs', join(root, 'scripts/lib/playwright-runtime.mjs'))
   copyFileSync('scripts/lib/verify-consumer-gate.mjs', join(root, 'scripts/lib/verify-consumer-gate.mjs'))
+  copyFileSync('scripts/lib/registry-install-verification.mjs', join(root, 'scripts/lib/registry-install-verification.mjs'))
+  copyFileSync('scripts/lib/consumer-control-plane-policy.mjs', join(root, 'scripts/lib/consumer-control-plane-policy.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
   write(poisonedGlobalConfig, 'registry=https://attacker.invalid/\nstrict-ssl=false\n')
 
@@ -177,6 +183,7 @@ function fixture({
     npm: exactNpmVersion,
     'npm-runtime-brace-expansion-patch': exactNpmOverlaySpec,
     'npm-runtime-tar-patch': exactNpmSecondaryOverlaySpec,
+    ...ownDevDependencies,
   }
   const engines = { node: `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`, npm: '>=10.0.0' }
   write(join(root, 'package.json'), `${JSON.stringify({
@@ -196,6 +203,7 @@ function fixture({
     requires: true,
     packages: {
       '': { name: 'clean-room-product', version: '0.0.0', dependencies, devDependencies, engines },
+      ...lockedWorkspaces,
       'node_modules/npm': {
         version: exactNpmVersion,
         resolved: `https://registry.npmjs.org/npm/-/npm-${exactNpmVersion}.tgz`,
@@ -313,15 +321,16 @@ const stage = args[0] === 'ci'
 if (stage === process.env.FAKE_SETUP_FAIL_STAGE) process.exit(stage === 'install' ? 31 : stage === 'signature' ? 32 : 33)
 if (stage === 'signature') process.exit(0)
 if (stage === 'vulnerability') {
+  const vulnerabilities = JSON.parse(process.env.FAKE_SETUP_AUDIT_VULNERABILITIES)
   console.log(JSON.stringify({
     auditReportVersion: 2,
-    vulnerabilities: {},
+    vulnerabilities,
     metadata: {
       vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 },
       dependencies: { prod: 0, dev: 0, optional: 0, peer: 0, peerOptional: 0, total: 0 },
     },
   }))
-  process.exit(0)
+  process.exit(Object.keys(vulnerabilities).length ? 1 : 0)
 }
 if (stage !== 'install') process.exit(91)
 
@@ -515,6 +524,7 @@ try {
     FAKE_SETUP_CONFIG_LOG: configLog,
     FAKE_SETUP_FAIL_STAGE: failStage,
     FAKE_SETUP_POISON: poison,
+    FAKE_SETUP_AUDIT_VULNERABILITIES: JSON.stringify(auditVulnerabilities),
     FAKE_SETUP_NPM_VERSION: exactNpmVersion,
     FAKE_SETUP_RUNTIME_CLI: runtimeCli,
     FAKE_SETUP_TAMPER_CHECKER_AFTER_SNAPSHOT: tamperCheckerAfterSnapshot ? '1' : '0',
@@ -851,6 +861,36 @@ for (const [stage, expected] of [
     assert.ok(value.configs().every(path => !existsSync(path)), 'isolated npm config directory must be removed after failure')
   })
 }
+
+// 範本端實測(0.1.0-beta.167 升 168):產品自己的 vite 6.4.5 被 critical 擋下時,原本只說「vite 有重大弱點」;要點名每個宣告處與一條修得完的指令。
+const viteCritical = (fixAvailable) => ({
+  vite: {
+    name: 'vite', severity: 'critical', isDirect: true, effects: [], range: '4.0.0 - 6.4.5', fixAvailable,
+    nodes: ['apps/template/node_modules/vite', 'node_modules/vite'],
+    via: [{ source: 1, name: 'vite', dependency: 'vite', url: 'https://github.com/advisories/GHSA-p4f5-76q4-ffq7', severity: 'critical', range: '>=4.0.0 <6.4.6' }],
+  },
+})
+const viteProduct = { ownDevDependencies: { vite: '6.4.5' }, lockedWorkspaces: { 'apps/template': { devDependencies: { vite: '6.4.5' } } } }
+
+test('critical finding on the product\'s own dependency names every declaring package.json and the one command that fixes it', () => {
+  const value = fixture({ ...viteProduct, auditVulnerabilities: viteCritical({ name: 'vite', version: '6.4.6', isSemVerMajor: false }) })
+  const result = value.execute()
+  assert.notEqual(result.status, 0, '只加提示,照舊擋')
+  const lines = result.stderr.trim().split('\n')
+  const at = lines.findIndex((line) => line.endsWith('npm audit contains an unremediated critical finding:vite'))
+  assert.ok(at >= 0, result.stderr)
+  assert.match(lines[at + 1], /^vite 要升到 6\.4\.6\(宣告在 package\.json、apps\/template\/package\.json\)。.*不要照 npm 印的 npm audit fix --force 做/)
+  assert.equal(lines[at + 2], '  npm install --save-exact --save-dev --workspace=apps/template --include-workspace-root vite@6.4.6')
+  assert.match(lines.at(-1), /新裝的 node_modules 已移除/, '還原訊息仍是最後一行')
+})
+
+test('critical finding without a same-major fix keeps the original message and suggests nothing', () => {
+  const value = fixture({ ...viteProduct, auditVulnerabilities: viteCritical({ name: 'vite', version: '7.0.0', isSemVerMajor: true }) })
+  const result = value.execute()
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /unremediated critical finding:vite\n/)
+  assert.equal(/npm install|要升到|要更新/.test(result.stderr), false, result.stderr)
+})
 
 test('missing committed lock fails before runtime preparation', () => {
   const value = fixture()
@@ -1285,7 +1325,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-mhqm-9wj8-w7r4']); tar.range = '<8.0.0' })).remediatedFindings.includes('tar'), '只有 1 則必須放行')
     // 放行 (4) 12-01 之前的形狀(只有 r292、節點只有 npm 內建那份):r292 不含修補層版本 = 修補層已修
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m']); tar.range = '<=7.5.20'; tar.isDirect = false; tar.nodes = ['node_modules/npm/node_modules/tar'] })).remediatedFindings.includes('tar'), '只剩修補層已修的 r292 必須放行')
-    // 正式常數(user 原話已填;到期日 2027-01-13,2026-12-06 由 2026-12-16 延期):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
+    // 正式常數(user 原話已填;到期日 2027-04-13,2026-12-06、2026-12-22 各延一次):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
     const prodExpiry = TAR_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk').expiresOn
     // 筆數由正式常數推導(不寫死):夾具 report 的 tar via 必須涵蓋每一則 accepted-risk,否則這格量不到新加的那幾則
     const prodAcceptedCount = TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk').length
@@ -3257,6 +3297,41 @@ test('lint:imports runs the CSS entry check that ships with the product (2026-12
   assert.equal(run().status, 1, 'tokens are still required')
 })
 
+// 以零件自組的列:產品跟 DS 範例檢查(story-layer-drift-invariant (e))同一支 rowPartIssues,產品由 lint:imports 擋,可以逐行寫理由。DS 那邊的兩面對照在該檢查的 --selftest。
+test('consumer rows built from item parts block on row spacing and avatar mode; a line reason exempts one row', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import { ItemAvatar as Face, ItemContent, ROW_TEXT_PADDING, ROW_PADDING_BY_SIZE, cn } from '@qijenchen/design-system'; "
+  const at = (body, imports = head, file = 'src/members.tsx') => findConsumerUiIssues(file, imports + body)
+  const rules = (...args) => at(...args).map(i => i.rule)
+  const list = (listClass, rowClass, face = '<Face mode="block"/>') => `const l = <ul className="${listClass}">{people.map(p => <li key={p.id} className={cn('flex gap-3 px-4', ${rowClass})}>${face}<ItemContent label={p.name} description={p.team}/></li>)}</ul>`
+  // 弄壞會列、照規格就不列
+  assert.deepEqual(rules(list('flex flex-col', "'py-2'")), ['row-vertical'])
+  assert.deepEqual(rules(list('flex flex-col', 'ROW_TEXT_PADDING.scanning.md')), [])
+  assert.deepEqual(rules(list('flex flex-col divide-y divide-divider', 'ROW_PADDING_BY_SIZE.md')), ['row-divided'])
+  assert.deepEqual(rules(list('flex flex-col divide-y divide-divider', "'py-[var(--layout-space-tight)]'")), [])
+  assert.deepEqual(rules(list('flex flex-col', 'ROW_TEXT_PADDING.scanning.md', '<Face/>')), ['row-avatar'])
+  assert.deepEqual(rules('const r = <div className="flex px-[var(--field-px)]"><ItemContent label="a"/></div>'), ['row-field-px'])
+  // 有分隔線的區塊標頭:tight 是規格寫的
+  assert.deepEqual(rules('const b = <section className="divide-y divide-divider"><div className="flex gap-2 py-[var(--layout-space-tight)]"><Face/><ItemContent label="a" description={d}/></div>{fields}</section>'), [])
+  // 單獨一排大頭像(個人卡標頭,名字那一欄用 minHeight 撐到頭像高)是卡片的內距,不是列;同樣的寫法放進名單、或沒有 minHeight,照舊是列
+  const face = '<Avatar size={64} src={p.src}/><ItemContent label={p.name} description={p.title} style={{ minHeight: 64 }}/>'
+  assert.deepEqual(rules(`const c = <div className="flex flex-col"><div className="flex items-start gap-3 px-4 py-3">${face}</div></div>`), [])
+  assert.deepEqual(rules(`const c = <ul>{people.map(p => <li key={p.id} className="flex items-start gap-3 px-4 py-3">${face}</li>)}</ul>`), ['row-vertical'])
+  assert.deepEqual(rules(`const c = <div className="flex items-start gap-3 px-4 py-3">${face.replace(' style={{ minHeight: 64 }}', '')}</div>`), ['row-vertical'])
+  // 擋:編輯當下的檢查也列;故事檔不列;同名但不是 DS 的元件不算
+  assert(at(list('flex', "'py-2'")).every(i => !i.advisory))
+  assert.deepEqual(findConsumerUiIssues('src/members.tsx', head + list('flex', "'py-2'"), undefined, { includeAdvisories: false }).map(i => i.rule), ['row-vertical'])
+  // 逐行豁免:同一行或正上方一行、要有理由;只放行那一列;沒有對應到的豁免要拿掉
+  const row = '<li className="flex px-4 py-2"><ItemContent label="a"/></li>'
+  const rows = note => `const l = <ul>\n${note}\n${row}\n<li><ItemContent label="b"/></li>\n${row}\n</ul>`
+  assert.deepEqual(at(rows('{/* @row-parts-ok: 對齊旁邊的地圖圖例,負責人指定 */}')).map(i => [i.rule, i.line]), [['row-vertical', 5]])
+  assert.deepEqual(at(rows('{/* @row-parts-ok: */}')).map(i => [i.rule, i.line]), [['row-vertical', 3], ['row-vertical', 5]])
+  assert.deepEqual(at(rows('{/* @layout-space-magic-ok: 上下 8 沿用舊畫面 */}')).map(i => i.line), [3, 5])
+  assert.deepEqual(rules('const r = <ul>\n{/* @row-parts-ok: 對齊旁邊的地圖圖例 */}\n<li className="flex px-4"><ItemContent label="a"/></li></ul>'), ['row-parts-exemption'])
+  assert.deepEqual(rules(list('flex', "'py-2'"), head, 'src/members.stories.tsx'), [])
+  assert.deepEqual(rules(list('flex', "'py-2'"), "import { Button } from '@qijenchen/design-system'; import { ItemAvatar as Face, ItemContent } from './rows'; "), [])
+})
+
 test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {
   const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
   const head = `import { Button as B, DialogFooter, DialogTitle, PopoverContent, SidebarMenuButton, ItemIcon, TruncatedText, InlineEdit, DatePicker, createDataTableColumnHelper } from '@qijenchen/design-system'
@@ -3272,6 +3347,21 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(direct('<div className="motion-safe:transition-transform animate-spin" />'), [])
   assert.deepEqual(direct("import { PopoverContent } from '\\x40qijenchen/design-system'; const p = <PopoverContent data-density='lg' />"), ['overlay-density'])
   assert.deepEqual(direct("import { InlineEdit } from '@qijenchen/design-system/components/InlineEdit'; const p = <InlineEdit renderRead={v => v.toLocaleDateString()} />"), ['inline-date'])
+  // 行內動作鈕(inline-action.spec.md):與 DS 自己的 inline-action-hand-craft-invariant 同一份判定,產品端只提醒。
+  // 13 筆真實寫法逐筆判過(2026-12-22):列上與欄位裡的、手刻關閉鈕才算;色票、回應膠囊、卡片自己的圖示鈕不算。
+  const ds = "import { Button, Input, Tag, SidebarGroupLabel as Label } from '@qijenchen/design-system'; import { X, Plus, Ban, Settings } from 'lucide-react'; const a = "
+  for (const [body, found] of [
+    ['<Label><span>工程頁面</span><span><Button iconOnly startIcon={Plus} aria-label="新增" /></span></Label>', ['sidebar-group-label-button']],
+    ['<Input endSlot={<Button iconOnly startIcon={Plus} aria-label="上一筆" />} />', ['inline-action-button']],
+    ['<Tag>藍色<button type="button" aria-label="移除"><X /></button></Tag>', ['inline-action-button']],
+    ['<div>已加入<button type="button" aria-label="關閉"><X size={16} /></button></div>', ['hand-made-close']],
+    ['<Label>工程頁面</Label>', []],
+    ['<button type="button" aria-label="不上色" className="h-5 w-5 border"><Ban /></button>', []],
+    ['<button type="button" aria-label="設定"><Settings /></button>', []],
+    ['<div><Button iconOnly dismiss aria-label="關閉" /></div>', []],
+  ]) assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds + body).filter(i => i.advisory).map(i => i.rule), found, body)
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds.replace('@qijenchen/design-system', './my-ui') + '<Label><Button iconOnly startIcon={Plus} aria-label="新增" /></Label>'), [], '不是設計系統的同名元件不算')
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds + '<Label><Button iconOnly startIcon={Plus} aria-label="新增" /></Label>', undefined, { includeAdvisories: false }), [], '只提醒,寫檔當下與產品檢查不擋')
   const rules = body => issues(body).map(x => x.rule)
   const primary = '<B variant="primary" />'
   const blocking = body => findConsumerUiIssues('src/demo.tsx', head + body, undefined, { includeAdvisories: false }).map(i => i.rule)
@@ -3629,6 +3719,21 @@ test('consumer styles stay free until they reach an element the DS drew', async 
   x('自己的元素', '<div className="[&_a]:underline [&>span]:mt-1 [&+&]:border-t [&_[data-gpos]]:flex"><a href="/">x</a></div>', '')
   x('不是 DS 的元件', '<Two className="[&>span:last-child]:whitespace-normal" />', '')
   x('理由', '<Avatar alt="a" className="[&>div]:!rounded-none" /* @ds-inside-allow: 拼貼頭像要直角 */ />', '')
+  css('理由寫成兩行,第二行沒打星號', '/* @ds-inside-allow: 要把表頭底色改成淺灰,\n   DS 沒有這個參數 */\n.orders [role="columnheader"] { background: red }', '')
+  css('理由接到第二行才說完', '/* @ds-inside-allow: 表頭底色\n * 要改成淺灰 */\n.orders [role="columnheader"] { background: red }', '')
+  css('兩行都是套話', '/* @ds-inside-allow: 暫時\n * 設計需要 */\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  css('理由在別條規則上面不算', '/* @ds-inside-allow: 要把表頭底色改成淺灰 */\n.mine { color: red }\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  x('程式註解的理由接到第二行', '\n// @ds-inside-allow: 拼貼頭像\n// 要改成直角\n<Avatar alt="a" className="[&>div]:!rounded-none" />', '')
+  x('同一個元素上面才算;註解寫在字串裡不算', '<Avatar alt="/* @ds-inside-allow: 要把拼貼頭像改成直角 */" className="[&>div]:!rounded-none" />', '[&>div]:!rounded-none')
+  // 敷衍的理由不算理由;說得出改什麼的短句算。指出的那一句要帶回訊息裡。
+  const reason = (text, want) => {
+    const [hit] = findLayerMotionIssues('a.css', `/* @ds-inside-allow: ${text} */\n.orders [role="columnheader"] { background: red }`, ts, { durations: [150], owner })
+    assert.equal(hit?.weak, want ? undefined : text, text)
+    assert.equal(Boolean(hit), !want, text)
+  }
+  for (const text of ['暫時', '先這樣,之後再改', '設計需要', '因為設計師要求這樣做', '客製化樣式', '畫面需要,必須覆寫', 'TODO', 'n/a', 'needed for the design', 'temporary style override', '。。。。。。。。', '改改改改改改改改', 'xxxxxxxxxxxx',
+    'DS 沒有這個參數', 'DS 沒有對應的參數可以用', '要把<哪裡>改成<什麼>,DS 沒有這個參數', '<改什麼、DS 缺哪個參數>', '要把 改成 ,DS 沒有這個參數']) reason(text, false)
+  for (const text of ['沒有表頭底色的參數', '拼貼頭像要直角', '要把 div 改成直角', '同上,滑過時再深一階', '要把表頭底色改成淺灰,DS 沒有這個參數', 'hide the checkbox', 'square corners for the stacked avatars', '照設計稿把捲軸藏起來,DS 沒有這個參數', 'ヘッダーの背景を薄い灰色にする', '표 머리글 배경을 연한 회색으로']) reason(text, true)
   x('querySelector 不是樣式', '<b onClick={() => document.querySelector("[data-row-index]")} />', '')
 })
 

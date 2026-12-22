@@ -14,7 +14,7 @@
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#選中指示器 「每一段只變淡一次,不又換色又降透明」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「停用的列照停用字色」
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Avatar HoverCard 原則(DS-wide canonical,必遵守) 「沒傳就不畫這顆鈕,不會畫一顆按了沒反應的。」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Avatar HoverCard 原則(DS-wide canonical,必遵守) 「產品還沒接時不藏起來」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#A11y 預設 「一張圖只有這一個 Tab 停點」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)」
@@ -104,6 +104,7 @@ const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(i
 // 等不到任一項 → StoryRenderInstrumentError(訊息開頭就是 INSTRUMENT-FAIL、點名 story、附 404),呼叫端歸進「儀器失效」。
 // 名字刻意跟其他閘的 SETTLE_FRAMES(10)分開:這裡等的是示範收尾「之後」的程式聚焦,窗要比一般靜止判定長(named-constant-drift 閘:同名必同值)。
 const DEMO_FOCUS_SETTLE_FRAMES = 20
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 60000 毫秒(倍數是 AI 推導)」
 const SETTLED_TIMEOUT_MS = 60_000
 const settledStamp = (storyId) => document.documentElement.dataset.demoFocusSettled === storyId
 async function inspectStory(page, id, extra = {}) {
@@ -165,7 +166,7 @@ async function runSelftest(browser) {
       waitFor: '#storybook-root > *', requireRenderFinished: false, health: false, fonts: false, notFound: server.notFound,
       navigationTimeoutMs: 90_000, timeoutMs: 20_000, // 與原本 gotoStory 的上限相同(只是等不到的天花板)
     })
-    await page.waitForTimeout(900) // 對照組:被淘汰的「根節點出現 + 900ms」代理(見上),不是「已渲染」的判定
+    await page.waitForTimeout(900) // 對照組:被淘汰的「根節點出現 + 900ms」代理(見上),不是「已渲染」的判定 —— 固定等待:對照組
     const early = await page.evaluate(() => document.documentElement.dataset.demoFocusSettled ?? null)
     earlyOk = early === null
     console.log(`${earlyOk ? '✓' : '✗'} 對照組 節流:根節點出現 + 900ms 時收尾章還沒蓋(章=${early})—— 固定睡眠量不到 play 跑完`)

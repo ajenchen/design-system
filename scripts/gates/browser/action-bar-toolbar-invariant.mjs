@@ -145,7 +145,8 @@ import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -220,7 +221,7 @@ const PROBE = () => {
 const COLLAPSE_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--collapse-measure-contract$/u.test(e.id))?.id
 const COLLAPSE_SWEEP = { from: 760, to: 120 }
 /** 量測容差(px):只吃次像素 */
-const COLLAPSE_EPS = 0.5
+const COLLAPSE_EPS = SUBPIXEL_TOLERANCE_PX
 // 2026-12-19 BL-633:收合範例改用 DS 的 Toolbar(patterns/action-bar/toolbar.tsx),項目 / 觸發鈕 / 分隔線 / 旗標讀 Toolbar 自己蓋的 data-toolbar-*
 const COLLAPSE_READY = () => Boolean(document.querySelector('[data-collapse-frame] [data-collapse-toolbar] [data-toolbar-item]'))
 // 頁面端:把框寬改成 w、等兩個 rAF(hook 的 ResizeObserver 回呼在畫面前跑、flushSync 定案)
@@ -360,16 +361,15 @@ async function measureCollapse(patch) {
 // ── 「收合」C8:祖先縮放中掛載(BL-040 修正 ③;workspace 回報 C4b「對話框開啟縮放動畫時多收一顆」)──────────────────
 // 框寬用 CSS 固定在 W、#storybook-root 套 scale(.95)(= Dialog / Popover 開場 zoom-in-95 的中段)後掛載,等工具列靜止再拿掉縮放 ——
 // 拿掉縮放版面尺寸沒變,ResizeObserver 不叫,收幾顆是掛載當下決定的;同一個 W 不縮放掛載收幾顆,兩者必須相等。
+// 每個門檻都量,不抽樣(0.1.0-beta.168 前上限 8 個、超過就隔一個量;實際有 9 個,只量到 5 個)。
 // 取樣寬 = 掃描量到的每個門檻(k 變了的那一格)往上 0 / 2 / 4px(修前多收的範圍:門檻上方 0–6px,triage 實測)。
 const SCALE_STYLE_ID = '__collapse-scale'
 const SCALE_SAMPLES_PER_EDGE = [0, 2, 4]
-const SCALE_MAX_EDGES = 8
-function scaleSampleWidths(cells) {
-  const edges = []
-  for (let n = 1; n < cells.length; n++) if (cells[n].k > cells[n - 1].k) edges.push(cells[n - 1].w) // 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
-  const step = Math.max(1, Math.ceil(edges.length / SCALE_MAX_EDGES))
-  return [...new Set(edges.filter((_, i) => i % step === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
-}
+// 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
+const collapseEdges = (cells) => cells.slice(1).flatMap((c, n) => (c.k > cells[n].k ? [cells[n].w] : []))
+const scaleSampleWidths = (cells) => [...new Set(collapseEdges(cells).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
+/** 沒有整組取樣到的門檻;有任何一個 = 有人把取樣縮小了,那幾個門檻壞掉也不會紅。 */
+const unsampledEdges = (cells, widths) => collapseEdges(cells).filter((w) => !SCALE_SAMPLES_PER_EDGE.every((d) => widths.includes(w + d)))
 /** 在 pg 上以框寬 w 掛載(scaled:掛載當下祖先縮放),回收起幾顆;開不起來回 { instrument } */
 async function mountCollapsed(pg, w, scaled) {
   const inject = `<style>[data-collapse-frame]{width:${w}px!important}</style>${scaled ? `<style id="${SCALE_STYLE_ID}">#storybook-root{transform:scale(.95);transform-origin:0 0}</style>` : ''}`
@@ -593,7 +593,7 @@ async function measureLabel(patch) {
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
       await page.evaluate((s) => document.querySelector(s)?.focus(), sel)
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wIcon)
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
+      await untilSettled(page)
       const toIcon = await page.evaluate(where, sel)
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
       const back = await page.evaluate(where, sel)
@@ -1337,6 +1337,7 @@ async function measureVertical(patch) {
 const verticalCoverage = (cells) => [['全部放得下', /^(?!.*hidden)/u], ['收一部分', /full.*hidden/u], ['全部收掉', /^(?!.*full)/u]].filter(([, re]) => !cells.some((c) => re.test(c.expect))).map(([name]) => name)
 
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
+await installPendingTimerLedger(page)
 let failed = 0
 /** 沒量到的格子(story 開不起來 / 等不到工具列):儀器失效,不是產品裁決,也絕不算通過 */
 const instrumentFails = []
@@ -1515,14 +1516,18 @@ if (SELFTEST) {
   }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   let scaleReds = 0
+  let samplingReds = 0 // 對照組:隔一個門檻量一次(= 0.1.0-beta.168 前)→ 沒取樣到的門檻要被點名
   if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
   const base = inHalf(1) ? await measureCollapse(null) : null // 第 2 半不跑縮放對照組
   if (!base) { /* 第 2 半:略過 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
   else {
     const widths = scaleSampleWidths(base.cells)
+    const everyOther = collapseEdges(base.cells).filter((_, i) => i % 2 === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d))
+    if (unsampledEdges(base.cells, widths).length === 0) samplingReds = unsampledEdges(base.cells, everyOther).length
     // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;init script 也不能汙染正式那一頁)
     const vbrowser = await launchBrowser()
     const vpage = await vbrowser.newPage({ viewport: { width: 1280, height: 900 } })
+    await installPendingTimerLedger(vpage)
     await vpage.addInitScript(VISUAL_WIDTH_INIT)
     const got = await measureScaleMount(vpage, widths)
     await vbrowser.close()
@@ -1545,6 +1550,7 @@ if (SELFTEST) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
   if (inHalf(1)) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
+  if (inHalf(1)) console.log(samplingReds >= 1 ? `✓ selftest:對照組「收合:隔一個門檻量一次」點名 ${samplingReds} 個沒取樣的門檻,全部取樣時 0 個` : '✗ selftest:對照組「收合:隔一個門檻量一次」沒有點名任何門檻 —— 量具無效')
   for (const [n, patch] of (inHalf(1) ? LABEL_PATCHES : []).entries()) {
     console.log(labelReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${labelReds[n]} ${patch.redFocus ? '次焦點' : '格'} ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有讓 ${patch.expect} 紅 —— 量具無效`)
   }
@@ -1561,7 +1567,7 @@ if (SELFTEST) {
   for (const [n, patch] of (inHalf(2) ? VERTICAL_PATCHES : []).entries()) {
     console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
   }
-  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
@@ -1600,6 +1606,8 @@ else if (scaleMount) {
   const diff = scaleMount.rows.filter((r) => r.scaled !== r.plain)
   for (const r of diff.slice(0, 10)) rec(false, `收合 C8 框寬 ${r.w}px:不縮放掛載收 ${r.plain} 顆、祖先 scale(.95) 中掛載收 ${r.scaled} 顆(量法受縮放影響;lib/layout-box.ts)`)
   if (diff.length > 10) failed += diff.length - 10
+  const unsampled = unsampledEdges(collapse.cells, scaleMount.rows.map((r) => r.w))
+  if (unsampled.length) rec(false, `收合 C8:${unsampled.length} 個門檻沒有整組取樣(框寬 ${unsampled.join('、')}px)—— 每個門檻都要量,不抽樣`)
   if (!scaleMount.rows.length) instrumentFails.push({ cell: '收合 縮放掛載', detail: '掃描沒有任何門檻可取樣(沒量到 ≠ 沒問題)' })
   else rec(diff.length === 0, `收合 C8:${scaleMount.rows.length} 個門檻附近的寬,祖先縮放中掛載與不縮放掛載收起數相同`)
 }

@@ -399,24 +399,6 @@
       "required": true
     },
     {
-      "id": "deep-audit-model-evidence-plan",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/model-evidence-plan.json",
-      "required": true
-    },
-    {
-      "id": "deep-audit-model-evidence-plan-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/model-evidence-plan.schema.json",
-      "required": true
-    },
-    {
-      "id": "deep-audit-model-result-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/model-deep-audit-result.schema.json",
-      "required": true
-    },
-    {
       "id": "model-invocation-profiles",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/model-invocation-profiles.json",
@@ -502,39 +484,9 @@
       "required": true
     },
     {
-      "id": "component-dependency-source-inventory",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/component-dependency-source-inventory.mjs",
-      "required": true
-    },
-    {
-      "id": "component-claim-inventory",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/component-claim-inventory.mjs",
-      "required": true
-    },
-    {
       "id": "deep-audit-evidence-schema-parity-tests",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
-      "required": true
-    },
-    {
-      "id": "external-surface-import-receipt-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/external-surface-import-receipt.schema.json",
-      "required": true
-    },
-    {
-      "id": "external-runtime-certification-proposal-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-      "required": true
-    },
-    {
-      "id": "provider-review-capability-certification-proposal-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/provider-review-capability-certification-proposal.schema.json",
       "required": true
     },
     {
@@ -1487,12 +1439,6 @@
       "required": true
     },
     {
-      "id": "privileged-change-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/privileged-change-authorization.schema.json",
-      "required": true
-    },
-    {
       "id": "privileged-change-verifier",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/verify-privileged-change.mjs",
@@ -1562,12 +1508,6 @@
       "id": "release-github-release-breaking-notes",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "required": true
-    },
-    {
-      "id": "release-remote-tag-guard",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-remote-tag.mjs",
       "required": true
     },
     {
@@ -1772,6 +1712,12 @@
       "id": "exact-codemod-cli",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/cli.mjs",
+      "required": true
+    },
+    {
+      "id": "exact-codemod-accounting",
+      "ownerRepo": "design-system",
+      "path": "packages/design-system/tools/codemods/accounting.mjs",
       "required": true
     },
     {
@@ -2042,12 +1988,6 @@
       "id": "exact-provider-adapter-sync-entrypoint",
       "ownerRepo": "design-system",
       "path": "scripts/generators/sync-ds-canonical.mjs",
-      "required": true
-    },
-    {
-      "id": "exact-baseline-mirror-sync-entrypoint",
-      "ownerRepo": "design-system",
-      "path": "scripts/generators/sync-governance-baseline-mirrors.mjs",
       "required": true
     },
     {

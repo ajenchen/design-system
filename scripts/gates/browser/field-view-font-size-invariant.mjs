@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#View — 值呈現(mode="view",Model A;2026-07-16 原 `display` 更名) 「LinkInput `mode="view"` 預設(`showDisplayEndIcon=false`)= 裸 span/anchor(`fieldDisplayTextClass` + truncate)」
 // @font-independent: Range 只取值文字字形框的高度,跟同一段字放進參考 span 量到的高度比(兩邊同一套字型、同一段字),判的是字級;不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)」
@@ -43,6 +44,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import {
   InstrumentError,
   REPO_ROOT,
@@ -92,7 +94,7 @@ const SPEC_PX = { sm: 14, md: 14, lg: 16 }
 // @value-role: fixture — 故意與任何規格字級都不同的外層字級,讓「繼承外層」看得見;規格值另讀 SPEC_PX
 const SENTINEL_PX = 23
 /** 字形框高度與參考 span 的容許差(像素) */
-const HEIGHT_TOLERANCE_PX = 0.5
+const HEIGHT_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 
 const COMPONENTS = ['select', 'combobox', 'datepicker', 'timepicker', 'linkinput', 'peoplepicker']
 const SIZES = ['sm', 'md', 'lg']
@@ -133,7 +135,7 @@ const HELPER_BODY = /size === 'lg' \? 'text-body-lg' : 'text-body'/
 const WRAPPER_SM = /sm: 'text-body h-field-sm /
 const WRAPPER_MD = /md: 'text-body h-field-md /
 const WRAPPER_LG = /lg: 'text-body-lg h-field-lg /
-const COMBOBOX_SHELL_UNRESTRICTED = /<span className=\{cn\('flex-1 min-w-0', fieldDisplayTextClass\(sz\)\)\}>\{unrestrictedLabel\}<\/span>/
+const COMBOBOX_SHELL_UNRESTRICTED = /<TruncatedText className=\{cn\('flex-1', fieldDisplayTextClass\(sz\)\)\}>\{unrestrictedLabel\}<\/TruncatedText>/
 
 // redWhen(row, env):env.pageDefaultPx = 這一趟量到的頁面預設字級(見 inheritsVisibly)
 const MUTANTS = [
@@ -192,10 +194,10 @@ const MUTANTS = [
   },
   {
     id: 'combobox-shell-caption',
-    what: 'Combobox 外殼(showDisplayEndIcon=true)裡「不限」那顆 span 給成 text-caption(12px)',
+    what: 'Combobox 外殼(showDisplayEndIcon=true)裡「不限」那段字給成 text-caption(12px)',
     file: 'components/Combobox/combobox.tsx',
     redWhen: (row) => innermost(row) === 'combobox-shell',
-    apply: (src) => replaceOnce(src, COMBOBOX_SHELL_UNRESTRICTED, "<span className={cn('flex-1 min-w-0', 'text-caption')}>{unrestrictedLabel}</span>"),
+    apply: (src) => replaceOnce(src, COMBOBOX_SHELL_UNRESTRICTED, "<TruncatedText className={cn('flex-1', 'text-caption')}>{unrestrictedLabel}</TruncatedText>"),
   },
 ]
 

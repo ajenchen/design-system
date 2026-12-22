@@ -423,6 +423,24 @@ function withRollbackNotice(error, notice) {
   return new Error(`${String(error)}\n${notice}`)
 }
 
+// 弱點稽核擋下產品自己的相依(critical)時,把要改哪幾處、下哪一條指令接在錯誤後面 —— 只說「有重大弱點」的話,產品不知道要升到哪一版、
+// 也不知道每個宣告它的 workspace 要放在同一條指令(只升根目錄會留下舊的那一份)。修法的判斷與升級回合共用 ownCriticalRemediations。
+// 算不出不跨大版的修法、或提示本身出錯 → 原本的錯誤照丟,不加字。
+async function withCriticalRemediation(error, root) {
+  if (!error?.auditReport) return error
+  try {
+    const { ownCriticalRemediations, remediationCommands } = await import('./lib/registry-install-verification.mjs')
+    const lock = readRegularJson(join(root, 'package-lock.json'), 'package-lock.json')
+    const manifests = Object.fromEntries(Object.entries(lock.packages ?? {}).filter(([location]) => !location.split('/').includes('node_modules')))
+    const { fixes } = ownCriticalRemediations(error.auditReport, manifests, { lock })
+    if (fixes.length) {
+      error.message += `\n${fixes.map((fix) => fix.version ? `${fix.name} 要升到 ${fix.version}(宣告在 ${fix.targets.map((target) => join(target.location, 'package.json')).join('、')})` : `${fix.name} 要更新`).join(';')}。`
+        + `在 repo 根目錄跑下面的指令並提交 package.json 與 package-lock.json(不要照 npm 印的 npm audit fix --force 做,它會改掉設計系統鎖定的版本):\n${remediationCommands(fixes).map((argv) => `  ${argv.join(' ')}`).join('\n')}`
+    }
+  } catch { /* 提示算不出來:照丟原本的錯誤 */ }
+  return error
+}
+
 async function withNodeModulesRollback(root, operation) {
   const parent = realpathSync(dirname(root))
   const transactionRoot = realpathSync(mkdtempSync(join(parent, `.${basename(root)}.governance-setup-`)))
@@ -458,7 +476,7 @@ async function withNodeModulesRollback(root, operation) {
         `GOV-SETUP-001:setup failed and node_modules rollback also failed; recovery root preserved:${transactionRoot}`,
       )
     }
-    throw withRollbackNotice(error, nodeModulesRollbackNotice({
+    throw withRollbackNotice(await withCriticalRemediation(error, root), nodeModulesRollbackNotice({
       beforePresent,
       installed: beforePresent ? installedDesignSystemVersion(root) : null,
       locked: lockedDesignSystemVersion(root),

@@ -20,7 +20,7 @@ import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/pat
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
-import { syncCommandRows } from "./command-row-roles"
+import { syncCommandRows, useListTabStop } from "./command-row-roles"
 import { CommandListContent, CommandSortsContext, commandFilter } from "./command-search"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
@@ -464,7 +464,7 @@ CommandInput.displayName = CommandPrimitive.Input.displayName
  * `cmdk-list-sizer` ResizeObserver 只量 offsetHeight 設 CSS var `--cmdk-list-height`
  * (純測量,非 scroll logic),wrap 不影響。
  *
- * 跨 DS 一致:DataTable / Sheet / Sidebar / DropdownMenu / Command 皆走 ScrollArea。
+ * 跨 DS 一致:Sheet / Sidebar / DropdownMenu / Command 皆走 ScrollArea(DataTable 例外,見 scroll-area.spec.md「何時用」)。
  */
 interface CommandListProps extends React.ComponentPropsWithoutRef<typeof CommandPrimitive.List> {
   /**
@@ -481,11 +481,13 @@ interface CommandListProps extends React.ComponentPropsWithoutRef<typeof Command
 const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   CommandListProps
->(({ className, label: labelProp, maxHeight, children, ...props }, ref) => {
+>(({ className, label: labelProp, maxHeight, children, tabIndex, onKeyDown, ...props }, ref) => {
   // DS 預設 listbox 名稱(cmdk 預設是英文 Suggestions):label prop → I18nProvider `command.listLabel` → 預設
   const { t } = useI18n()
   const label = labelProp ?? t('command', 'listLabel', '選項')
   const rowSize = useRowSize('md')
+  const { listRef, onSpace } = useListTabStop(tabIndex, getActiveOption) // 沒有搜尋框的清單在 Tab 路上
+  const setListRef = useComposedRefs<HTMLDivElement>(listRef, ref)
   return (
   /* @story-baseline: overlay-surface.spec.md「Viewport-aware scroll chain invariant」(M25 SSOT owner)
       owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(2026-09-27 拆檔前 = overlay-surface.spec.md:34/53/347-362)—— 「浮層 body 永遠 flex-1 min-h-0 overflow-y-auto;
@@ -503,7 +505,7 @@ const CommandList = React.forwardRef<
     {/* @focus-suppress A — 同 Command 根:cmdk 1.1.1 在第一次方向鍵後把 DOM 焦點搬到 list
         (`document.getElementById(listId).focus()`),殼同樣不該畫框;承擔者:CommandItem 的
         data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)。 */}
-    <CommandPrimitive.List ref={ref} label={label} className={cn("overflow-x-hidden outline-none", className)} {...props}><CommandListContent>{children}</CommandListContent></CommandPrimitive.List>
+    <CommandPrimitive.List ref={setListRef} label={label} className={cn("overflow-x-hidden outline-none", className)} onKeyDown={(event) => { onKeyDown?.(event); onSpace(event) }} {...props}><CommandListContent>{children}</CommandListContent></CommandPrimitive.List>
   </ScrollArea>
   )
 })

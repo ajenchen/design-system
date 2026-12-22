@@ -49,6 +49,7 @@ const SRC = join(ROOT, 'packages/design-system/src')
 const TOKEN_CSS = ['tokens/color/primitives.css', 'tokens/color/semantic.css'].map((p) => join(SRC, p))
 const CATEGORICAL_TS = join(SRC, 'tokens/categorical-color.ts')
 const ANATOMY_UTILS = join(SRC, 'stories-helpers/anatomy/anatomy-utils.tsx')
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 15 列;「兩種都要讀到」另有一條判定」
 const MIN_ROWS = 15
 /** 登記在案、還沒修的寫死字色:檔案 → 處數上限(超過就紅;少於上限會提醒把數字改小或刪列) */
 const KNOWN_UNFIXED = {}

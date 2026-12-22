@@ -64,6 +64,7 @@ export const REQUIRED_COMPARED = [
   STARTER,
 ]
 /** 點過側欄之後比到的畫面,全 DS 至少要有這麼多(點擊那一半真的有在跑) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「點過側欄之後實量比到 209 個畫面,下限 20 個」
 export const MIN_CLICKED = 20
 
 // ── 盤點 ─────────────────────────────────────────────────────────────────────

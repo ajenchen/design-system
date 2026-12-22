@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#畫面基準與預覽 「把預覽連結交給 user 前,要確認線上那份是由這個 commit 建的。」
 /**
  * 「線上那份預覽是不是我這個 commit」(2026-09-11)
  *

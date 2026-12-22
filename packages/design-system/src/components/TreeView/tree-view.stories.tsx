@@ -16,6 +16,7 @@ import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 import { Select } from '@/design-system/components/Select/select'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
@@ -1046,7 +1047,7 @@ function SelectAllTree() {
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   return (
     <section className="flex flex-col gap-2">
-      <Button variant="tertiary" size="sm" onClick={() => setSelected(new Set(BATCH_ROWS))}>全選批次文件</Button>
+      <Button variant="tertiary" size="sm" onClick={() => setSelected((prev) => new Set(applySelectAll([...prev], BATCH_ROWS)))}>全選批次文件</Button>
       <TreeView aria-label="批次文件" selectionMode="multiple" selectedIds={selected} onSelectedChange={setSelected}>
         {BATCH_ROWS.map((name) => <TreeItem key={name} id={name} icon={Folder} label={name} />)}
       </TreeView>
@@ -1054,7 +1055,7 @@ function SelectAllTree() {
   )
 }
 export const RowsArriveLate: Story = {
-  name: '資料晚到 — Tab 停靠點',
+  name: '資料晚到 — 鍵盤停靠點',
   tags: ['test-only'],
   render: () => (
     <div className="flex w-[300px] flex-col gap-4">
@@ -1145,7 +1146,7 @@ export const DragAndDrop: Story = {
       // 說明 ↔ 樹的距離由 ExampleGroup 給(文件樣式的圖說)。
       // 2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責
       <ExampleGroup className="max-w-xs">
-        <ExampleCaption>拖到另一列的上方或下方可換順序，拖到中間可移入該列。也可以從列尾選單搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。</ExampleCaption>
+        <ExampleCaption>拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。也可以從列尾選單搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。</ExampleCaption>
         {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
         <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
           <TreeView

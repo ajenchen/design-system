@@ -278,7 +278,7 @@ export const StateBehavior: Story = {
           </Tabs>
         </div>
         <ExampleCaption>
-          Selected underline:<code>::after bottom: -1px height: 2px bg: primary</code>——蓋住 TabsList 的 1px gray border
+          Selected underline:<code className="max-md:whitespace-normal">::after bottom: -1px height: 2px bg: primary</code>——蓋住 TabsList 的 1px gray border
         </ExampleCaption>
         </ExampleGroup>
     </ExampleSection>

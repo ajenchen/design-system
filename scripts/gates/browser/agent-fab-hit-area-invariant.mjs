@@ -47,7 +47,7 @@
 // Run: `node scripts/gates/browser/agent-fab-hit-area-invariant.mjs [--selftest] [--static-dir <Storybook 建置>]`
 //      (併在 `npm run test:agent-panel-invariants`;`--static-dir` 預設 ./storybook-static)
 
-import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -84,6 +84,7 @@ const SCAN_PAD = 24
 const EDGE_TOLERANCE = 1.5
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 try {
   await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(STORY_ID)}&viewMode=story`, {
     waitFor: '[data-placement]',
@@ -280,7 +281,7 @@ for (const btn of await page.locator('[data-placement] button').all()) {
   const cb = await content.boundingBox()
   await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 8 })
   // 元素早已在畫面上;這段是給 Radix 的 pointerleave → 關閉(grace area 不成立時)發生的時間,之後才判「仍開著」
-  await page.waitForTimeout(250)
+  await untilSettled(page)
   record(
     'H7',
     `${tag} 指標從鈕移進 tooltip 內容後 tooltip 仍開著(Radix grace area)`,

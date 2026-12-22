@@ -14,6 +14,8 @@
 //      單位是同一則範例兩種寬度 —— 範例頁的表格捲動區(254 處)全靠這一支判定。
 //      同一頁另量說明頁(視窗 1440,內容區比範例頁窄,2026-12-18 實量 938)與範例頁 1440:哪一張表放不放得下隨內容變,
 //      所以這兩格不預設結果,逐塊判兩面 —— 捲得動 ⇔ 是停點(BL-656 原本就是說明頁溢出卻沒有停點、範例頁放得下仍多一站)。
+//   P. 手機寬(390):放不下時只有捲動區自己捲 —— 整頁不被撐寬,說明表格的文字也不先被擠成一行三四個字的窄條(typography.spec.md「表格至少這麼寬」)。
+// @font-independent: 手機寬那三格的 Range 只取說明表格一格文字的框,判的是「窄於 60px 又折成 4 行以上」;會這樣只因為欄被擠窄,欄寬由表格規則給(整張照內容寬排、最後一欄至少 160),換字型只差幾 px,不會把沒被擠的格子變成又窄又多行(BL-276)
 //   N. 名稱(BL-781):傳給 ScrollArea 的 aria-label 跟 role="region" 一起掛在捲得動的 viewport 上;放得下時兩者都不掛;名稱不落在沒有角色的根層。
 //      指名量「第幾個捲動區、叫什麼」:那一頁三張表只有第 1 張給了名稱,在 700 寬就放得下(2026-12-22 PR #201:別張表捲得動、沒給名稱,
 //      被當成「名稱不見了」);受測的那一個在這個寬度放得下 = 視窗寬不對、沒量到,跟「名稱不見了」分開講。
@@ -34,6 +36,8 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。」
+// @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @gate-contract
 //   保證: (C)捲動區鍵盤聚焦時焦點框四邊每一點都畫在畫面上(量畫面,不讀 class);
 //   保證: ScrollArea 的捲動區只有內容放不下(任一軸真的捲得動,scroll distance > 1px)時才是 Tab 停點 —— 放得下的對話框 / 側邊面板 /
@@ -67,6 +71,13 @@ export function judge(cases) {
       if (v.label && !v.role) bad.push(`${c.name}:第 ${i + 1} 個捲動區有名稱「${v.label}」卻沒有角色`)
       if (v.rootLabel) bad.push(`${c.name}:名稱「${v.rootLabel}」落在沒有角色的根層,鍵盤停的是 Viewport、念不到`)
       if (v.role === 'region' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下卻標成具名區域`)
+    }
+    if (c.phone) {
+      if (!Number.isFinite(c.pageDx) || !Array.isArray(c.squeezed)) bad.push(`${c.name}:整頁寬或擠扁的格子沒量到`)
+      else {
+        if (c.pageDx > SLACK) bad.push(`${c.name}:整頁被撐寬 ${c.pageDx}px,應該只有捲動區自己捲`)
+        if (c.squeezed.length) bad.push(`${c.name}:文字被擠成窄條,應該先橫向捲 —— ${c.squeezed.slice(0, 3).join(' / ')}`)
+      }
     }
     if (c.axis === 'x' && c.mustScroll && !c.viewports.some((v) => v.dx > SLACK && v.tabindex === '0')) bad.push(`${c.name}:橫向放不下應是 Tab 停點,量到 ${JSON.stringify(c.viewports)}`)
     if (c.named) {
@@ -104,6 +115,10 @@ const SELFTEST_TABLE = [
   ['放得下卻標成具名區域', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: null, dy: 0, dx: 0, role: 'region', label: '決策樹' }] }], false],
   ['說明頁有一張表放不下卻沒有停點(BL-656 修前形狀)', [{ name: '說明頁', mustScroll: false, bothWays: true, viewports: [{ tabindex: null, dy: 0, dx: 0 }, { tabindex: null, dy: 0, dx: 297 }] }], false],
   ['正確:說明頁放得下的不是停點、放不下的是', [{ name: '說明頁', mustScroll: false, bothWays: true, viewports: [{ tabindex: null, dy: 0, dx: 0 }, { tabindex: '0', dy: 0, dx: 297 }] }], true],
+  ['手機寬:說明欄先被擠成窄條(修前形狀)', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: ['設定最小、初始 52px'], viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
+  ['手機寬:整頁被撐寬', [{ name: '行事曆(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 10, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
+  ['手機寬:整頁寬沒量到 = 紅', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
+  ['正確:手機寬只有捲動區自己捲', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 400 }] }], true],
   ['1px 捨入當放得下', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 1, dx: 0 }] }], true],
 ]
 
@@ -181,6 +196,9 @@ const STORIES = [
   ['教學表格「圖示動作通用零件決策」(視窗寬 390)', TABLE_PAGE, true, null, { width: 390, axis: 'x', named: { index: 0, label: '圖示動作 2 步決策樹(可橫向捲動)' } }],
   ['教學表格「圖示動作通用零件決策」(視窗寬 1920)', TABLE_PAGE, false, null, { width: 1920, mustFit: true }],
   ['教學表格「圖示動作通用零件決策」(視窗寬 1440)', TABLE_PAGE, false, null, { width: 1440, bothWays: true }],
+  ['說明表格「ProgressBar 總覽」(視窗寬 390)', 'design-system-components-progressbar-設計規格--overview', true, null, { width: 390, axis: 'x', phone: true }],
+  ['說明表格「Field 總覽」型別欄加起來超過 760(視窗寬 390)', 'design-system-components-field-設計規格--overview', true, null, { width: 390, axis: 'x', phone: true }],
+  ['行事曆「近午夜的短事件」(視窗寬 390)', 'design-system-components-calendar-設計規格--late-night-short-events', true, null, { width: 390, axis: 'x', phone: true }],
   ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],
 ]
 
@@ -209,7 +227,16 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...e
     role: v.getAttribute('role'), label: v.getAttribute('aria-label'),
     rootLabel: v.parentElement.hasAttribute('role') ? null : v.parentElement.getAttribute('aria-label'),
   })), VP)
-  cases.push({ name, mustScroll, viewports, ...extra })
+  // 手機寬另量兩件:整頁有沒有被撐寬、說明表格的格子有沒有被擠成窄條(6 字以上、寬 60px 以下、4 行以上)
+  const phone = extra.phone ? await pg.evaluate(() => ({
+    pageDx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    squeezed: [...document.querySelectorAll('#storybook-root .document-table :is(td, th)')].flatMap((e) => {
+      const range = document.createRange(); range.selectNodeContents(e)
+      const b = range.getBoundingClientRect(), text = e.textContent.trim()
+      return text.length >= 6 && b.width < 60 && b.height / (parseFloat(getComputedStyle(e).lineHeight) || 20) >= 3.5 ? [`${text.slice(0, 8)} ${Math.round(b.width)}px`] : []
+    }),
+  })) : {}
+  cases.push({ name, mustScroll, viewports, ...extra, ...phone })
   console.log(`  ${name}:${JSON.stringify(viewports)}`)
 }
 

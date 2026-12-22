@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   buildProviderHookGroupLaunchArgv,
   buildProviderHookLaunchArgv,
+  buildRepositoryHookLaunchArgv,
   buildProviderHookStdinInvocation,
   blindGateScopedHooks,
   classifyBlindHookCall,
@@ -21,6 +22,8 @@ import {
   resolveLegacyProviderHookGroup,
   resolveLegacyProviderHookDispatch,
   legacyUnreachableProviderHookGroups,
+  lexShellCommand,
+  providerHookCommandLine,
   providerHookOutputContract,
   sanitizeProviderHookEnvironment,
   shellCommandIsReadOnly,
@@ -278,6 +281,217 @@ try {
 } finally {
   rmSync(launchFixtureRoot, { recursive: true, force: true })
 }
+// ── 從專案的任何子資料夾都啟動得到;真的找不到檢查程式時明講(2026-12-22 user 同意;同族 BL-457)──────────────
+// 改前設定檔直接寫 `node scripts/run-provider-hook.mjs`:AI 停在子資料夾時 node 找不到檔,整組檢查不跑、模型看不到。
+// 第一個斷言就是那個現況的對照組(同一個子資料夾、同一支入口、只差啟動前的定位),證明本段量得到「沒跑」。
+{
+  const sandbox = realpathSync(mkdtempSync(resolve(tmpdir(), 'provider-hook-root-lookup-')))
+  try {
+    const ENTRY = 'scripts/run-provider-hook.mjs'
+    const project = (name, { git = true, entry = true } = {}) => {
+      const root = resolve(sandbox, name)
+      mkdirSync(resolve(root, 'packages/deep/src'), { recursive: true })
+      if (git) mkdirSync(resolve(root, '.git'))
+      if (entry) {
+        mkdirSync(resolve(root, 'scripts'))
+        writeFileSync(resolve(root, ENTRY), `let size = 0
+for await (const chunk of process.stdin) size += chunk.length
+console.log(JSON.stringify({ project: ${JSON.stringify(name)}, cwd: process.cwd(), args: process.argv.slice(2), size }))
+`)
+      }
+      return root
+    }
+    const first = project('first')
+    const second = project('second')
+    const foreign = project('first/packages/vendor', { entry: false })
+    const unversioned = project('unversioned', { git: false })
+    const outside = resolve(sandbox, 'outside')
+    mkdirSync(outside)
+    const registry = JSON.parse(readFileSync(resolve(ROOT, 'packages/governance/canonical/providers.json'), 'utf8'))
+    const provider = (id) => registry.providers.find((candidate) => candidate.id === id)
+    const launch = (argv, cwd, env = {}) => {
+      const environment = { ...process.env, ...env }
+      for (const name of ['GOVERNANCE_PROJECT_DIR', 'CLAUDE_PROJECT_DIR']) if (!(name in env)) delete environment[name]
+      return spawnSync(process.execPath, ['--', 'packages/governance/test/fixtures/provider-hook-structured-launch-wrapper.mjs'], {
+        cwd: ROOT,
+        env: process.env,
+        input: JSON.stringify({ command: argv[0], args: argv.slice(1), cwd, env: { ...environment, PWD: cwd }, input: 'x'.repeat(200_000) }),
+        encoding: 'utf8',
+      })
+    }
+    const groupArgv = (id, event = 'PreToolUse') => buildProviderHookGroupLaunchArgv({ provider: provider(id), event, groupIndex: 4, form: 'argv' })
+    const ran = (result) => {
+      assert.equal(result.status, 0, result.stderr)
+      return JSON.parse(result.stdout)
+    }
+
+    const bare = launch(buildProviderHookLaunchArgv(['node', ENTRY]), resolve(first, 'packages/deep'))
+    assert.notEqual(bare.status, 0, 'control: a bare relative entry must not start from a subdirectory')
+    assert.equal(bare.stdout, '')
+
+    for (const id of ['claude', 'codex']) {
+      for (const cwd of [first, resolve(first, 'packages'), resolve(first, 'packages/deep/src')]) {
+        const result = ran(launch(groupArgv(id), cwd))
+        assert.deepEqual(result, {
+          project: 'first', cwd: first, args: ['--provider', id, '--event', 'PreToolUse', '--group', '4'], size: 200_000,
+        }, `${id}: the project-root entry must run from ${cwd}`)
+      }
+      // 停在同一專案的另一份 checkout(含它的子資料夾):跑那一份,不被提示拉回舊的那一份(BL-457)
+      assert.equal(ran(launch(groupArgv(id), resolve(second, 'packages/deep'), { CLAUDE_PROJECT_DIR: first })).project, 'second')
+      // 沒有 .git 的副本:目前資料夾就是根,行為照舊
+      assert.equal(ran(launch(groupArgv(id), unversioned)).cwd, unversioned)
+      // 環境裡的函式(BASH_FUNC_*)不得改寫定位用的內建指令
+      assert.equal(ran(launch(groupArgv(id), resolve(first, 'packages'), {
+        'BASH_FUNC_cd%%': '() { exit 95; }',
+        'BASH_FUNC_command%%': '() { exit 96; }',
+        'BASH_FUNC_exec%%': '() { exit 97; }',
+      })).project, 'first')
+    }
+    // 目前資料夾不在專案裡、或停在專案內別人的 repo(它沒有我們的入口):用 provider 給的專案根
+    assert.equal(ran(launch(groupArgv('claude'), outside, { CLAUDE_PROJECT_DIR: first })).cwd, first)
+    assert.equal(ran(launch(groupArgv('claude'), foreign, { CLAUDE_PROJECT_DIR: first })).cwd, first)
+    assert.equal(ran(launch(groupArgv('codex'), outside, { GOVERNANCE_PROJECT_DIR: first })).cwd, first)
+
+    // 哪裡都找不到:明講這次沒檢查、不擋動作
+    const notice = (result) => {
+      assert.equal(result.status, 0, result.stderr)
+      return JSON.parse(result.stdout)
+    }
+    for (const event of ['PreToolUse', 'PostToolUse', 'SessionStart', 'UserPromptSubmit']) {
+      const output = notice(launch(groupArgv('claude', event), outside)).hookSpecificOutput
+      assert.equal(output.hookEventName, event)
+      assert.match(output.additionalContext, /這次沒檢查.*scripts\/run-provider-hook\.mjs/)
+    }
+    assert.match(notice(launch(groupArgv('claude', 'Stop'), outside)).systemMessage, /這次沒檢查/)
+    assert.match(notice(launch(groupArgv('codex'), outside)).systemMessage, /這次沒檢查/)
+    // 入口在、執行它的程式不在:一樣明講
+    const missingRuntime = buildRepositoryHookLaunchArgv({
+      provider: provider('claude'), event: 'PreToolUse', entry: ENTRY, argv: ['no-such-hook-runtime', ENTRY],
+    })
+    assert.match(notice(launch(missingRuntime, first)).hookSpecificOutput.additionalContext, /這次沒檢查.*no-such-hook-runtime/)
+
+    // 字串形式(provider 交給 shell 的那一行)切回來要逐字等於 argv;受保護 main 的驗證器用空白接起來,也要得到同一行
+    for (const id of ['claude', 'codex']) {
+      const argv = groupArgv(id)
+      const line = providerHookCommandLine(argv)
+      const parsed = lexShellCommand(line)
+      assert.equal(parsed.ok, true)
+      assert.deepEqual(parsed.segments.map((segment) => segment.words), [[...argv]])
+      assert.equal(buildProviderHookGroupLaunchArgv({ provider: provider(id), event: 'PreToolUse', groupIndex: 4 }).join(' '), line)
+      assert.equal(line.includes('$('), false)
+      assert.equal(line.split(' ').filter((token) => token === '--group').length, 1)
+    }
+    assert.throws(() => providerHookCommandLine(['node', "it's"]), /one shell word/)
+    assert.throws(() => buildProviderHookGroupLaunchArgv({ provider: provider('claude'), event: 'PreToolUse', groupIndex: 0, form: 'other' }), /form is unsupported/)
+    for (const entry of ['/abs/run.mjs', 'has space.mjs', '$HOME/x.mjs']) {
+      assert.throws(() => buildRepositoryHookLaunchArgv({ provider: provider('claude'), event: 'PreToolUse', entry, argv: ['node', entry] }), /safe repository-relative path/)
+    }
+    assert.throws(() => buildRepositoryHookLaunchArgv({ provider: provider('claude'), event: 'PreToolUse', entry: ENTRY, argv: ['node', 'other.mjs'] }), /declared entry/)
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true })
+  }
+}
+console.log('✓ hook launch finds the project root from any subdirectory and says so when no check program is reachable')
+
+// ── 專案根對不上 / 讀不到:代碼後面要用白話說這次沒檢查、該回到哪個資料夾(BL-857)──────────────────────────────
+// 派工器每一格都用「拿掉白話、其餘逐字相同」的同一支程式再跑一次:結束碼與代碼一樣、只少那一句 → 證明量得到,也證明只加說明。
+// DS 入口的對照組是同一次輸出拿掉那一句:來源清單不准測試用載入器改寫受測程式。
+{
+  const sandbox = realpathSync(mkdtempSync(resolve(tmpdir(), 'provider-hook-project-root-notice-')))
+  try {
+    const git = (cwd, args) => {
+      const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
+      assert.equal(result.status, 0, result.stderr)
+    }
+    const folder = (name, { repository = true } = {}) => {
+      const root = resolve(sandbox, name)
+      mkdirSync(root, { recursive: true })
+      if (repository) git(root, ['init', '-q'])
+      return root
+    }
+    const first = folder('first')
+    const second = folder('second')
+    const outside = folder('outside', { repository: false })
+    const gone = resolve(sandbox, 'gone')
+    const cleanEnvironment = (cwd, env) => {
+      const environment = { ...process.env, PWD: cwd, ...env }
+      for (const name of ['GOVERNANCE_PROJECT_DIR', 'CLAUDE_PROJECT_DIR', 'GOVERNANCE_HOOK_STRICT', 'NODE_ENV', 'NODE_OPTIONS']) {
+        if (!(name in env)) delete environment[name]
+      }
+      return environment
+    }
+    const runDispatcher = (file, cwd, env = {}) => spawnSync('bash', ['--', file, 'claude'], { cwd, env: cleanEnvironment(cwd, env), input: '{}', encoding: 'utf8' })
+    const runEntry = (args, cwd, env = {}) => spawnSync(process.execPath, ['--', 'packages/governance/test/fixtures/provider-hook-structured-launch-wrapper.mjs'], {
+      cwd: ROOT,
+      env: process.env,
+      input: JSON.stringify({ command: '/usr/bin/env', args: [process.execPath, ...args], cwd, env: cleanEnvironment(cwd, env), input: '{}' }),
+      encoding: 'utf8',
+    })
+    const without = (source, pattern, count) => {
+      assert.equal(source.match(pattern)?.length, count, 'control: the plain-language text must still be where this test removes it')
+      return source.replace(pattern, '')
+    }
+    const saysWhereToGo = (result, code, returnTo) => result.stderr.includes(`${code}:這次沒檢查:`)
+      && result.stderr.includes(`請回到 ${returnTo} 再做,並告訴使用者這次沒檢查。`)
+
+    // 產品的派工器(三份逐字相同,由產生器發出;這裡讀正本)
+    const dispatcher = readFileSync(
+      resolve(ROOT, 'packages/design-system/ds-canonical/templates/product-launchers/fork-governance-dispatcher.sh'),
+      'utf8',
+    )
+    const silentDispatcher = without(dispatcher, /(?<=PROJECT_ROOT_(?:MISMATCH|UNVERIFIED)):這次沒檢查[^"\n]*/g, 2)
+    const install = (root, name, source) => {
+      mkdirSync(resolve(root, 'governance/bin'), { recursive: true })
+      const file = resolve(root, 'governance/bin', name)
+      writeFileSync(file, source)
+      return file
+    }
+    for (const [label, home, cwd, env, code, returnTo] of [
+      ['session folder is the other checkout', second, second, { CLAUDE_PROJECT_DIR: first }, 'PROJECT_ROOT_MISMATCH', first],
+      ['neutral variable names the other checkout', second, second, { GOVERNANCE_PROJECT_DIR: first }, 'PROJECT_ROOT_MISMATCH', first],
+      ['no variable, current folder is the other checkout', first, second, {}, 'PROJECT_ROOT_MISMATCH', first],
+      ['project folder is gone', first, first, { CLAUDE_PROJECT_DIR: gone }, 'PROJECT_ROOT_UNVERIFIED', first],
+      ['launcher is outside git', outside, outside, { CLAUDE_PROJECT_DIR: first }, 'PROJECT_ROOT_UNVERIFIED', first],
+      ['neither side is in git', outside, outside, {}, 'PROJECT_ROOT_UNVERIFIED', '專案的 git 資料夾'],
+    ]) {
+      const current = runDispatcher(install(home, 'dispatcher.sh', dispatcher), cwd, env)
+      const silent = runDispatcher(install(home, 'silent.sh', silentDispatcher), cwd, env)
+      assert.equal(current.status, 70, `${label}: ${current.stderr}`)
+      assert.equal(current.stdout, '')
+      assert.ok(saysWhereToGo(current, code, returnTo), `${label}: ${current.stderr}`)
+      assert.equal(silent.status, current.status, label)
+      assert.equal(silent.stderr, `GOVERNANCE_INTEGRITY:${code}\n`, label)
+      assert.equal(saysWhereToGo(silent, code, returnTo), false, `${label}: control must turn red`)
+    }
+    // 對得上就照常往下跑(這裡沒裝套件 → 放行),不印這一句
+    const matching = runDispatcher(install(first, 'dispatcher.sh', dispatcher), first, { CLAUDE_PROJECT_DIR: first })
+    assert.equal(matching.status, 0, matching.stderr)
+    assert.equal(matching.stderr, '')
+
+    // DS repo 的執行入口:一般模式放行(0)、嚴格模式 70,兩種都要說
+    const entry = resolve(ROOT, 'scripts/run-provider-hook.mjs')
+    const entryArguments = [entry, '--provider', 'claude', '--event', 'PreToolUse', '--group', '0']
+    for (const [label, cwd, env, code, returnTo, modes] of [
+      ['two variables disagree', first, { GOVERNANCE_PROJECT_DIR: first, CLAUDE_PROJECT_DIR: second }, 'PROJECT_ROOT_MISMATCH', second, ['', '1']],
+      ['current folder is not in git', outside, {}, 'PROJECT_ROOT_UNVERIFIED', ROOT, ['', '1']],
+      ['project folder is gone', first, { CLAUDE_PROJECT_DIR: gone }, 'PROJECT_ROOT_UNVERIFIED', first, ['1']],
+    ]) {
+      for (const strict of modes) {
+        const environment = { ...env, GOVERNANCE_HOOK_STRICT: strict, GOVERNANCE_READ_ONLY: '1' }
+        const current = runEntry(entryArguments, cwd, environment)
+        const silent = { stderr: without(current.stderr, /:這次沒檢查:[^\n]*/g, 1) }
+        assert.equal(current.status, strict ? 70 : 0, `${label}: ${current.stderr}`)
+        assert.ok(saysWhereToGo(current, code, returnTo), `${label}: ${current.stderr}`)
+        assert.ok(silent.stderr.includes(`provider hook adapter blocked:${code}\n`), `${label}: ${silent.stderr}`)
+        assert.equal(saysWhereToGo(silent, code, returnTo), false, `${label}: control must turn red`)
+      }
+    }
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true })
+  }
+}
+console.log('✓ a project-root mismatch says in plain language that nothing was checked and which folder to return to')
+
 assert.deepEqual(
   sanitizeProviderHookEnvironment({
     environment: {

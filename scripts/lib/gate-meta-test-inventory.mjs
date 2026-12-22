@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { compareUtf8Bytes } from './provider-lifecycle.mjs'
-import { gateMetaTargetPaths, scriptPathsByName } from './script-placement.mjs'
+import { gateBaselineCommands, gateMetaTargetPaths, scriptPathsByName } from './script-placement.mjs'
 
 export const GATE_META_TEST_EXCLUSIONS = 'scripts/data/gate-meta-test-exclusions.json'
 export const GATE_META_TEST_EXECUTION_CLASSES = Object.freeze([
@@ -66,15 +66,37 @@ function assertNonEmptyString(value, label) {
   if (typeof value !== 'string' || !value.trim()) fail(`${label} must be a non-empty string`)
 }
 
-/** 配對:test-<stem>.mjs 與 <stem>.mjs(各自住哪個子資料夾都行);rel = 配對測試的 repo 相對路徑,gateRel = 閘的 */
+/**
+ * 配對兩種,同名的優先;rel = 配對測試的 repo 相對路徑,gateRel = 閘的:
+ *   1. test-<stem>.mjs 與 <stem>.mjs(各自住哪個子資料夾都行);
+ *   2. 閘沒有同名測試,但同一族的配對測試多跑了它一次(`runGateSelftestMeta('<閘的路徑>')` 字面寫著)。
+ *      只差檔名的測試檔不必每支閘開一個(0.1.0-beta.168:112 支一模一樣)。
+ */
 export function discoverGateMetaTestPairs(root) {
-  const byName = scriptPathsByName(resolve(root))
-  return [...byName.keys()]
-    .filter((file) => /^test-.+\.mjs$/.test(file))
+  const repositoryRoot = resolve(root)
+  const byName = scriptPathsByName(repositoryRoot)
+  const testFiles = [...byName.keys()].filter((file) => /^test-.+\.mjs$/.test(file))
+  const named = testFiles
     .map((file) => ({ file, stem: file.replace(/^test-/, '').replace(/\.mjs$/, ''), rel: byName.get(file) }))
     .filter(({ stem }) => byName.has(`${stem}.mjs`))
     .map((pair) => ({ ...pair, gateRel: byName.get(`${pair.stem}.mjs`) }))
-    .sort((left, right) => compareUtf8Bytes(left.file, right.file))
+  const stems = new Set(named.map(({ stem }) => stem))
+  const hosted = []
+  for (const { file, rel, gateRel: own } of [...named].sort((left, right) => compareUtf8Bytes(left.file, right.file))) {
+    if (!rel.startsWith('scripts/tests/gates/')) continue
+    const source = readFileSync(join(repositoryRoot, rel), 'utf8')
+    // runGateBaseline 只跑現況、沒有對照組,不能當成配對
+    const baselineOnly = new Set(gateBaselineCommands(source).map(([path]) => path))
+    for (const gateRel of gateMetaTargetPaths(source).filter((path) => !baselineOnly.has(path))) {
+      const name = basename(gateRel)
+      const stem = name.replace(/\.mjs$/, '')
+      if (gateRel === own || stems.has(stem) || byName.get(name) !== gateRel) continue
+      stems.add(stem)
+      hosted.push({ file, stem, rel, gateRel })
+    }
+  }
+  return [...named, ...hosted]
+    .sort((left, right) => compareUtf8Bytes(left.file, right.file) || compareUtf8Bytes(left.stem, right.stem))
 }
 
 function validateOwner(root, entry) {
@@ -237,7 +259,9 @@ export const GATE_META_TEST_RUNNER = 'scripts/tools/run-gate-meta-tests.mjs'
 export const GATE_META_LANE_STORYBOOK_MODES = Object.freeze(['absent', 'lane-build'])
 export const GATE_META_LANE_MEMBERSHIPS = Object.freeze(['declared', 'remainder'])
 // runner 內部在 lane 截止前留給「移除快照 + 印摘要」的時間;外層再多留 60 秒(同 suite 的 +60 秒規則)。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「移除一份快照(748 MB、約 45000 個檔)實量 2 次,最慢 6.7 秒;保留 120000 毫秒,約 18 倍(倍數是 AI 推導)」
 export const GATE_META_LANE_CLEANUP_RESERVE_MS = 120_000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「外層多留 60000 毫秒,跟同一套件的 +60 秒規則同一個值,只要求比 runner 自己的判定晚到(多留多少是 AI 推導)」
 export const GATE_META_LANE_OUTER_RESERVE_MS = 60_000
 const LANE_ID = /^[a-z][a-z0-9-]*$/
 const META_TEST_PATH = /^scripts\/(?:[A-Za-z0-9_-]+\/)*test-[A-Za-z0-9._-]+\.mjs$/

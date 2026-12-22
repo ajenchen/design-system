@@ -4,6 +4,7 @@ import { Plus, ChevronDown, Download, Trash2, Settings, Grid3x3, ListFilter, Arr
 import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
@@ -138,7 +139,7 @@ export const Overview = {
     <ExampleStack>
       {/* A4:標題 ↔ 說明 2px、標題區 → 內容 loose(ExampleSection);三段之間維持原本的 32 */}
       <ExampleSection title="結構（Anatomy）" description="依序放置動作圖示、文字、計數及展開箭頭。純圖示按鈕呈正方形，以 aria-label 提供提示。">
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* Standard layout */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>標準</SpecLabel>
@@ -205,7 +206,7 @@ export const Overview = {
                 ['danger', 'boolean', 'false', '套用紅色，與 variant 正交'],
                 ['pressed', 'boolean', '—', 'Toggle 按下狀態（aria-pressed + data-state），僅 secondary/tertiary/text 有視覺效果'],
                 ['pressedTone', "'emphasis'|'neutral'", "'emphasis'", 'pressed 視覺色調:emphasis 藍底 / neutral 灰底,context 決定'],
-                ['size', "'xs'|'sm'|'md'|'lg'", "'md'", 'xs=icon-only toolbar utility（24px 固定）; sm/md/lg 配對 Field'],
+                ['size', "'xs'|'sm'|'md'|'lg'", "'md'", 'xs 固定 24px，只放圖示，用在編輯器工具列與列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）。sm、md、lg 跟 Field 同高'],
                 ['startIcon', 'LucideIcon', '—', '左側 icon，loading 時替換為 spinner'],
                 ['endIcon', 'LucideIcon', '—', '右側 icon（方向指示，如 ChevronDown）'],
                 ['badge', 'ReactNode', '—', '右側 badge（通知計數）'],
@@ -256,45 +257,47 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Variant</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Variant" value={variant} onValueChange={(v) => setVariant(v as VariantKey)}>
-            {VARIANTS.map((v) => <SegmentedControlItem key={v} value={v}>{v}</SegmentedControlItem>)}
-          </SegmentedControl>
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Variant</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Variant" value={variant} onValueChange={(v) => setVariant(v as VariantKey)}>
+              {VARIANTS.map((v) => <SegmentedControlItem key={v} value={v}>{v}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
+            {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
+            <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
+            </SegmentedControl>
+            {!canDanger && <SpecLabel>此 variant 不支援</SpecLabel>}
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">State</SpecLabel>
+            <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
+              {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {(['xs', 'sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">iconOnly</SpecLabel>
+            <SegmentedControl size="sm" aria-label="iconOnly" value={iconOnly ? 'on' : 'off'} onValueChange={(v) => setIconOnly(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on">on</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
-          {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
-          <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
-          </SegmentedControl>
-          {!canDanger && <SpecLabel>此 variant 不支援</SpecLabel>}
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
-          <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
-            {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {(['xs', 'sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">iconOnly</SpecLabel>
-          <SegmentedControl size="sm" aria-label="iconOnly" value={iconOnly ? 'on' : 'off'} onValueChange={(v) => setIconOnly(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on">on</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -313,7 +316,7 @@ const InspectorInner = () => {
                 <SpecLabel as="div" className="flex items-center gap-4">
                   {[{ c: Z.pad, l: '左右內距' }, { c: Z.icon, l: 'Icon' }, { c: Z.gap, l: '元素間距' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                       <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
@@ -575,7 +578,7 @@ export const StateBehavior = {
         { label: 'iconOnly', before: <Button iconOnly startIcon={Download} aria-label="下載" />, after: <Button iconOnly startIcon={Download} loading aria-label="下載" />, desc: 'CircularProgress 替換 icon' },
         { label: '有 endIcon', before: <Button variant="primary" startIcon={Download} endIcon={ChevronDown}>匯出</Button>, after: <Button variant="primary" startIcon={Download} loading endIcon={ChevronDown}>匯出</Button>, desc: 'endIcon 維持顯示' },
       ].map(({ label, before, after, desc }) => (
-        <div key={label} className="flex items-center gap-3">
+        <div key={label} className="flex items-center gap-3 max-md:flex-wrap">
           <SpecLabel className="w-20 shrink-0">{label}</SpecLabel>
           {before}<SpecLabel>→</SpecLabel>{after}
           <SpecLabel>{desc}</SpecLabel>
@@ -605,7 +608,7 @@ export const StateBehavior = {
     <ExampleSection title="Pressed prop — binary toggle（on / off）" description="pressed 會同步設定 aria-pressed 與 data-state。只有 secondary、tertiary 與 text 提供按下樣式。">
       <div className="flex flex-col gap-2">
         {PRESSED_VARIANTS.map((v) => (
-          <div key={v} className="flex items-center gap-3">
+          <div key={v} className="flex items-center gap-3 max-md:flex-wrap">
             <SpecLabel mono className="w-20">{v}</SpecLabel>
             <Button variant={v} iconOnly startIcon={Settings} aria-label={`${v}（關）`} />
             <span className="text-fg-muted">⇄</span>
@@ -629,7 +632,8 @@ export const StateBehavior = {
    「滑過」欄用開啟中快照畫:button.spec.md「狀態疊加」表 —— 開啟中 = 自己的 hover(pressed × 開啟中 = pressed × hover),
    所以 `data-state="open"`(Radix 開著浮層時寫在觸發鈕上的同一個屬性)就是滑過的靜態畫面(M15:不必真人滑過也截得到)。
    「按住」沒有靜態等價物,只列 token 色塊;真的按住由驗收階段用指標量。 */
-const NEUTRAL_TOGGLE_LADDER: { form: string; pressed: boolean; cells: { state: string; bg: string; open?: boolean }[] }[] = [
+// 字與框沒寫 = 這一格是 --foreground / 透明(透明底那一型的每一格、兩型的已按下);不同的那幾格自己寫 text / border
+const NEUTRAL_TOGGLE_LADDER: { form: string; pressed: boolean; cells: { state: string; bg: string; text?: string; border?: string; open?: boolean }[] }[] = [
   { form: '未按下', pressed: false, cells: [
     { state: '平常', bg: 'transparent' },
     { state: '滑過(= 開啟中)', bg: '--neutral-hover', open: true },
@@ -647,9 +651,9 @@ const NEUTRAL_TOGGLE_LADDER: { form: string; pressed: boolean; cells: { state: s
 // button.spec.md「pressedTone」段)—— 淺色跟換底看起來一樣,深色才看得出差別(換底會是 #1E1E1E = #1E1E1E)。
 const NEUTRAL_TOGGLE_LADDER_SECONDARY: typeof NEUTRAL_TOGGLE_LADDER = [
   { form: '未按下', pressed: false, cells: [
-    { state: '平常', bg: '--surface' },
-    { state: '滑過(= 開啟中)', bg: '--surface', open: true },
-    { state: '按住', bg: '--surface' },
+    { state: '平常', bg: '--surface', text: '--primary', border: '--primary' },
+    { state: '滑過(= 開啟中)', bg: '--surface', text: '--primary-hover', border: '--primary-hover', open: true },
+    { state: '按住', bg: '--surface', text: '--primary-active', border: '--primary-active' },
   ] },
   { form: '已按下', pressed: true, cells: [
     { state: '平常', bg: '--neutral-selected' },
@@ -684,7 +688,7 @@ function NeutralToggleLadderTable({ variant, ladder, idPrefix }: { variant: 'tex
                       顯示格線
                     </Button>
                   )}
-                <TokenAnnotation colors={{ bg: c.bg, text: '--foreground', border: 'transparent' }} />
+                <TokenAnnotation colors={{ bg: c.bg, text: c.text ?? '--foreground', border: c.border ?? 'transparent' }} />
               </Td>
             ))}
           </tr>

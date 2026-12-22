@@ -258,5 +258,6 @@ CircularProgress 是**最薄的 circular progress primitive**,刻意避免多維
 
 - `badge.spec.md`
 - `empty.spec.md`
+- `field-controls.spec.md`
 - `progress-bar.spec.md`
 - `skeleton.spec.md`

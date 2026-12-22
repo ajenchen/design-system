@@ -135,7 +135,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 ## 範例怎麼寫(Storybook 與產品頁同一條)
 
 - **多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。
-- **Storybook 的畫布就是內容區**:用到 WidthContainer 的那則 story 設 `parameters: { layout: 'fullscreen' }`。padded / centered 版面的畫布外層自帶 1rem 內距,兩側會疊成 1rem + loose;centered 還會把畫布縮到內容寬,WidthContainer 的 `w-full` 跟著縮到比 maxWidth 還窄。上下內距由 WidthContainer 帶 `data-layout-body`(高度貼內容用 `hug`)給,不另寫 `py-*`。
+- **Storybook 的畫布就是內容區**:用到 WidthContainer 的那則 story 設 `parameters: { layout: 'fullscreen' }`。padded / centered 版面的畫布外層自帶 1rem 內距,兩側會疊成 1rem + loose;centered 還會把畫布縮到內容寬,WidthContainer 的 `w-full` 跟著縮到比 maxWidth 還窄。上下內距由 WidthContainer 帶 `data-layout-body`(高度貼內容用 `hug`)給,不另寫 `py-*`。例外:WidthContainer 放在 Dialog / Sheet / Popover 裡、畫布上只有觸發鈕的那則用 `layout: 'centered'` —— 內容寬看浮層、不看畫布;`fullscreen` 會讓觸發鈕貼在畫布左上角。
 - **不動的六種**:浮層本身的寬(`DialogContent` / `SheetContent` / `PopoverContent` 這一層寫的 `max-w-*` / `w-*` 是浮層多寬,不是表單最大寬;浮層裡的表單預設不寫寬、跟著浮層寬)、只展示單一欄位或單一控件寬度行為的窄框、有框的卡片 / 標註圖框、並排對照的格子(`grid-cols-*`)、標 `test-only` 的量測範例、有說明文字的範例排版欄(設計原則頁的規則示意,與展示頁用 `ExampleStack` / `ExampleSection` 疊好幾段範例的那一欄:欄寬是文件排版,由 `createTutorialRule({ examplesClassName })`、示意框或那一欄給,範例靠左對齊說明文字,包 WidthContainer 置中會跟說明錯開;寬寫在示意框或那一欄上,不寫在 FieldGroup 上)。【整條六種是 AI 推導 2026-12-16:決策頁 `governance/planning/2026-12-16-bl586-form-content-width.md`「定案後的工作」第 2 點只分了「展示單一欄位的窄框(不動)」與「body 裡的表單(改用定案的做法)」兩種,其餘五種是 AI 依同一個判準(那個寬是不是 body 版面)細分的】
 - **範例外框代表「一個窄區塊」**(例:Select「任務詳情右欄」用 `w-72` 模擬右欄)不是表單最大寬 —— 照舊,不換成 WidthContainer。
 - **機器怎麼分**:靜態檢查(見「機械強制」)把浮層內容那一層本身(`*Content`;它裡面的寫法照常判,BL-630)、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行;其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。

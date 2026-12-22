@@ -185,7 +185,7 @@ function CascadeDemo() {
   const [title, setTitle] = React.useState('修正 Safari 偶爾無法完成結帳的問題')
   const [owner, setOwner] = React.useState('')
   return (
-    <div className="w-[420px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+    <div className="w-[420px] max-w-full rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       {/* Field 偵測 InlineEdit 靜態 fieldPreferredSize='sm' → 未指定 size 自動收 sm;
           vertical orientation → InlineEdit -mx 讓 view 值落 FieldLabel 同左緣 */}
       <Field className="mb-4">

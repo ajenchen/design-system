@@ -122,9 +122,12 @@ export function printSelftestLine(line) {
 }
 
 /**
+ * 一支配對測試可以連呼叫幾次、一次一支閘(同一族的閘共用一個檔,不必每支閘各開一個只差檔名的檔)。所以這裡不 process.exit:
+ * 任何一支紅 → exitCode 1,後面幾支照跑,結束碼不會被後面的綠蓋掉。配對怎麼認:lib/gate-meta-test-inventory.mjs discoverGateMetaTestPairs。
+ *
  * @param {string} gate 閘的檔名(相對 repo 根,例如 `scripts/gates/browser/button-variant-invariant.mjs`)
  * @param {{ baseArgs?: string[], selftestArgs?: string[] }} [options] 現況 / 對照組各自的參數
- * @returns {never} 直接 process.exit
+ * @returns {boolean} 這一支有沒有過(略過也算 true,略過的那一行照印)
  */
 // 判定行印在閘輸出的前後各一次:夜間 runner(scripts/tools/run-gate-meta-tests.mjs)失敗時只留最後 12 行,判定行只印在前面就被閘的
 // 長輸出推掉 —— 2026-12-06 夜間 test-layout-body-edges-invariant 紅了卻看不到是「對照組儀器失效」(BL-055)。
@@ -151,14 +154,15 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
   if (baseVerdict === 'skip-prerequisite') {
     console.log(`· 略過:${gate} 缺 storybook-static(exit ${base.status})—— 這是缺前置,不是產品壞掉;`)
     console.log('  真正的紅綠由 CI 的瀏覽器 job 裁決(那裡會先 build-storybook)。')
-    process.exit(0)
+    return true
   }
   if (baseVerdict === 'skip-env') {
     console.log(`· 略過:${gate} 起不了環境(exit ${base.status};閘印了 ${SKIPPED_ENV_MARKER} 或 Playwright 啟動失敗)`)
-    process.exit(0)
+    return true
   }
 
   let ok = true
+  const settle = () => { if (!ok) process.exitCode = 1; return ok }
   const explain = {
     'instrument-fail': `✗ baseline 儀器失效(exit ${base.status};輸出含 ${INSTRUMENT_FAIL_MARKER})—— 沒量到不是略過,也不是通過`,
     'browser-required': `✗ baseline 起不了瀏覽器,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${base.status})—— 不准略過`,
@@ -170,14 +174,14 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     failWith(explain[baseVerdict], base.text)
     ok = false
   } else {
-    console.log('✓ baseline PASS(現況乾淨)')
+    console.log(`✓ baseline PASS(現況乾淨):${gate}`)
   }
 
   const control = run(selftestArgs)
   const controlVerdict = classifyGateRun(control, { browserRequired }).verdict
   if (controlVerdict === 'skip-prerequisite' || controlVerdict === 'skip-env') {
-    console.log('· 略過:對照組起不了環境')
-    process.exit(ok ? 0 : 1)
+    console.log(`· 略過:${gate} 的對照組起不了環境`)
+    return settle()
   }
   if (controlVerdict === 'instrument-fail') {
     failWith(`✗ 對照組儀器失效(exit ${control.status};輸出含 ${INSTRUMENT_FAIL_MARKER})—— 沒量到不得讀成「對照組被抓到」`, control.text)
@@ -192,8 +196,8 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     failWith(`✗ 對照組沒讓閘紅 —— 這支閘的綠燈是零證據(exit ${control.status})`, control.text)
     ok = false
   } else {
-    console.log('✓ 對照組被抓到(閘在該紅的時候會紅)')
+    console.log(`✓ 對照組被抓到(閘在該紅的時候會紅):${gate}`)
   }
 
-  process.exit(ok ? 0 : 1)
+  return settle()
 }

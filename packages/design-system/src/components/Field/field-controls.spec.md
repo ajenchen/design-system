@@ -72,7 +72,7 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 
 **`naked` vs `InlineEdit`(不同層級,非冗餘)**:`naked` = 視覺外殼變體(chrome 層),靜止態**仍是控件**(裸 input),對應 in-cell 即時編輯;`InlineEdit` = 互動組合(behavior 層),靜止態**不是控件**(純值),對應 click-to-edit。各自獨立。
 
-**InlineEdit 多行 / padding / 零位移契約(Model A)**:read↔edit 零跳 = view 與 edit **同一顆控件、只差 chrome**。**多行(`multiline`)**:edit 自動用 `<Textarea mode="edit">`,view 用 `fieldViewGeometry(size, true)` = `items-start py-[var(--field-control-py-{size})]`(**= Textarea edit 同尺寸的上下內距**,同一個 `--field-control-py-*` token,`../../tokens/uiSize/uiSize.spec.md`「Field Control Vertical Padding」;2026-12-10 BL-381 M-22 更正舊寫法 `py-2`)。**多 tag / avatar / prefix 換行的 wrap py 由委派控件 view mode 提供**(= 它 edit 的 py)—— 故 view×default **不可** collapse 成 `!py-0`。左右(指軸向,不是標籤在左的「水平排」):標籤在上時 InlineEdit 外伸 `--field-bleed`(框寬 + `--field-px`)拉整塊到欄左緣、view(`fieldViewGeometry` 統一 `px-[--field-px]`,含委派控件 bare view 被包住)連同框寬被抵消 → 值/tag 落標籤左緣;標籤在左時不外伸(`../InlineEdit/inline-edit.spec.md`「對齊盒」)。edit 態繼承原 field(不統一 px)→ 純文字零跳、Tag 左移 9px(只來自 edit 的 tagPadding,接受)。像素量測:`scripts/gates/browser/reading-context-invariant.mjs`(CI)。
+**InlineEdit 多行 / padding / 零位移契約(Model A)**:read↔edit 零跳 = view 與 edit **同一顆控件、只差 chrome**。**多行(`multiline`)**:edit 自動用 `<Textarea mode="edit">`,view 用 `fieldViewGeometry(size, true)` = `items-start py-[var(--field-control-py-{size})]`(**= Textarea edit 同尺寸的上下內距**,同一個 `--field-control-py-*` token,`../../tokens/uiSize/uiSize.spec.md`「Field Control Vertical Padding」;2026-12-10 BL-381 M-22 更正舊寫法 `py-2`)。**多 tag / avatar / prefix 換行的 wrap py 由委派控件 view mode 提供**(= 它 edit 的 py)—— 故 view×default **不可** collapse 成 `!py-0`。左右(指軸向,不是標籤在左的「水平排」):標籤在上時 InlineEdit 外伸 `--field-bleed`(框寬 + `--field-px`)拉整塊到欄左緣、view(`fieldViewGeometry` 統一 `px-[var(--field-px)]`,含委派控件 bare view 被包住)連同框寬被抵消 → 值/tag 落標籤左緣;標籤在左時不外伸(`../InlineEdit/inline-edit.spec.md`「對齊盒」)。edit 態繼承原 field(不統一 px)→ 純文字零跳、Tag 左移 9px(只來自 edit 的 tagPadding,接受)。像素量測:`scripts/gates/browser/reading-context-invariant.mjs`(CI)。
 
 ---
 
@@ -92,7 +92,7 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 
 ### Loading state(這個值在讀取 / 驗證 / 儲存)
 
-Loading **不是第四個 mode**,是 `edit` mode 的子狀態,語義 = **editable 仍可輸入**(UX「邊改邊讀」:async validation / 值寫回中 user 常需要繼續修正,凍結輸入反而破壞心流)。
+Loading **不是第四個 mode**,是 `edit` mode 的子狀態,語義 = **editable 仍可輸入**(UX「邊改邊讀」:讀取現值 / 儲存中 user 常需要繼續修正,凍結輸入反而破壞心流)。例外:Rating、FileUpload 的 `loading` 期間不能操作,長相見各自規格。
 
 **`loading` 的語意收窄為「這個值」在處理(2026-09-09 user 拍板)**:讀取現值 / 驗證 / 儲存中 —— 全家族一個字一個意思。**不是**「建議清單 / 選項在抓」:那是 Select / Combobox / PeoplePicker 的 `optionsLoading`(指示只在選單內,`../SelectMenu/select-menu.spec.md`「Loading」),Input 沒有選項清單所以沒有這個 prop。2026-09-08 之前兩件事共用一個字、一個槽,結果是同一時刻兩顆轉圈。
 
@@ -103,8 +103,8 @@ Loading **不是第四個 mode**,是 `edit` mode 的子狀態,語義 = **editabl
 | Ant Input.Search | **input 仍 editable**,搜尋鈕轉圈;Enter 送出另鎖([Search.tsx#L167-L172](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L167-L172)、[#L229](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L229)) | editable |
 
 **本 DS 採 editable 派**(同 Ant Input.Search,出處見上表)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L167-L172)):
-- **UX 理由**:debounce 搜尋場景,user 邊打邊看建議,凍結一格會卡節奏;async validation 若第一次失敗,user 該能立即改,不是等 spinner 完才能動
-- **對照 readonly 派**:readonly 派適合「提交後驗證」的場景(e.g. 表單 submit → 驗證),本 DS 的 `loading` prop 用在 inline validation / 值寫回中,editable 更 fit
+- **UX 理由**:這個值在讀取或儲存時,user 常要接著改,凍結這一格會打斷
+- **對照 readonly 派**:readonly 派在處理期間鎖住這一格;本 DS 的 `loading` 用在讀取現值 / 儲存中,editable 更 fit。要打 API 的驗證在送出時做(`./form-validation.spec.md` 規則 9)
 
 **實作 canonical(Input / Combobox 等具 async 語意的 Field 元件;NumberInput 不提供 loading——見 `number-input.spec.md`「Loading」)**:
 - API:`loading?: boolean` prop
@@ -112,11 +112,11 @@ Loading **不是第四個 mode**,是 `edit` mode 的子狀態,語義 = **editabl
 - input **不進 readonly / disabled**,保持可編輯
 - Select / Combobox / PeoplePicker(trigger 不是 input):同一個 `loading` = 值處理中,轉圈放 ChevronDown 左邊的 suffix 位置(`select.tsx` / `combobox.tsx` `chevronEl`)+ 觸發點 `aria-busy`,與選單開關、選項多寡無關;**選項載入是另一個字 `optionsLoading`**,指示只在選單內的載入訊息列,觸發點與浮層搜尋列都不轉圈(2026-09-09,SSOT `../SelectMenu/select-menu.spec.md`「Loading」)
 - CircularProgress 尺寸:程式化 `iconSize`(sm/md=16, lg=20),消費者不用再傳
-- CircularProgress 顏色:走預設 `text-primary`(表達「正在處理,請注意」)
+- CircularProgress 顏色:走預設 `text-info`(`../CircularProgress/circular-progress.spec.md`「顏色策略」)
 - startIcon(Search 等語義 icon)**不受 loading 影響**,保留原位置
 
 ```tsx
-// 世界級 canonical:欄位值正在驗證(如帳號是否已被使用),user 仍可修改
+// 世界級 canonical:這個值正在儲存,user 仍可修改
 <Input startIcon={AtSign} loading placeholder="使用者名稱" />
 // → 語義 icon 在 prefix(保留身分)
 // → CircularProgress 在 endAction 位置(暫時狀態:這個值在處理)
@@ -342,7 +342,7 @@ tagPadding 只在有 Tag 時才套用。Placeholder/空值狀態使用 fieldWrap
 
 ```tsx
 <Input endAction={{ icon: X, label: '清除', onClick: handleClear }} />
-<Input endAction={[{ icon: ChevronUp, label: '上一筆', onClick: prev }, { icon: ChevronDown, label: '下一筆', onClick: next }]} />
+<Input endAction={[{ icon: Eye, label: '顯示權杖', onClick: reveal }, { icon: Copy, label: '複製權杖', onClick: copy }]} />
 ```
 
 Field 內部用 `<ItemInlineAction>`(`patterns/element-anatomy/item-anatomy.tsx` 共用元件)渲染 — 跟 Sidebar / TreeView / DropdownMenu 的 inline action **完全同一套** canonical 實作,不再有「每個 host 自己複製 18 行 button JSX」的漂移。
@@ -396,7 +396,9 @@ View 的消費者:
 **空值符號顏色**(2026-07-09 user 拍板〔UD-J02〕verbatim「「-」代表的是不可編輯只拿來供檢視的值所以應該跟readonly 的value同樣顏色吧」):不可編輯「-」= `text-foreground`(同 readonly value 色,非 placeholder 提示的裝飾語意);disabled → `text-fg-disabled`(M24)。SSOT helper = `field-context.ts` `fieldEmptyColorClass(resolvedMode)`,全 Field family view/readonly/disabled 空值 span 消費(禁散寫 `text-fg-muted`)。
 
 **例外表**(唯一去處,禁散落各元件 spec):
-- **boolean** → 顯示 unchecked 狀態(非空白非 dash)
+- **boolean** → 可改時是沒勾的控件;檢視 / 唯讀 = 叉圖示(上方「Boolean / 單選控件的 readonly」)
+- **Rating 未評分** → 唯讀「★ 0」(`../Rating/rating.spec.md`「邊界案例」)
+- **可以改的 InlineEdit 檢視態** → placeholder,沒給就空白(`../InlineEdit/inline-edit.spec.md`「空值」)
 
 ### DataTable 整合
 

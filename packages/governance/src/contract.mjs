@@ -226,6 +226,7 @@ function expectedProviderHookInvocation(invocation, provider, transport, registr
     provider,
     nativeEvent: invocation.event,
     groupIndex: invocation.groupIndex,
+    form: invocation.transport === 'command-string' ? 'shell-words' : 'argv',
     ...(groupId === undefined ? {} : { groupId }),
   })
   return {

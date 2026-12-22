@@ -27,7 +27,7 @@ import {
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
+import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { CalendarDemo, TASK_STATUSES } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
@@ -838,6 +838,18 @@ const WORKSPACE_SOURCES: CalendarEventSource[] = [
   // 人資發布、只能看:整個來源唯讀
   { id: 'company', name: '公司活動', color: 'purple', readOnly: true },
 ]
+// 工作區裡其他可以加進來的來源(產品從自己的目錄查):前四個當建議,其餘要搜尋才找得到
+const SOURCE_DIRECTORY: CalendarEventSource[] = [
+  { id: 'design', name: '設計團隊', color: 'deep-orange' },
+  { id: 'sales', name: '業務部', color: 'turquoise' },
+  { id: 'room-3f', name: '台北辦公室 3F 大會議室', color: 'yellow', readOnly: true },
+  { id: 'holidays', name: '台灣國定假日', color: 'red', readOnly: true },
+  { id: 'marketing', name: '行銷部', color: 'magenta' },
+  { id: 'support', name: '客服輪值', color: 'indigo' },
+  { id: 'lyra', name: 'Lyra 專案任務', color: 'lime' },
+  { id: 'room-1f', name: '1F 交誼廳', color: 'amber', readOnly: true },
+]
+const SUGGESTED_SOURCE_COUNT = 4
 // 工作區的事件類別(詳情「類別」欄):色條永遠代表來源,設了類別的事件換的是底色(有底色的長相);只有色條的有時段事件看到的就是來源色
 // (calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 CLICKUP-BAR)
 const WORKSPACE_CATEGORIES = [
@@ -874,7 +886,8 @@ const SOURCE_COLOR_OPTIONS: SelectOption[] = CATEGORICAL_HUES.map((hue) => ({ va
 
 /**
  * 「新增來源」對話框(module 層元件,story-rules.md「元件一律定義在 module 層」):只有名稱、顏色兩個欄位 —— user 2026-12-22「新增來源那個 modal,應該只要兩個欄位即可吧？
- * 一個是名稱，一個是選顏色」,取代 BL-199 的「先選種類、再選那一本或貼網址」。一般表單:送出才驗證、打開時焦點在名稱(Dialog 預設落點 = 內文第一個欄位)。
+ * 一個是名稱，一個是選顏色」,取代 BL-199 的「先選種類、再選那一本或貼網址」。需要填的只有名稱(顏色永遠有值)→ 空白時「新增」停用
+ * (form-validation.spec.md「Submit Button 狀態」第三列,hook 的 soleRequiredField 算);打開時焦點在名稱(Dialog 預設落點 = 內文第一個欄位)。
  * 工具列「來源」選單與側欄「我的行事曆」都開這一個(useWorkspaceSources)。
  */
 function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
@@ -886,11 +899,11 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
   const form = useFormValidation({
     // 顏色預設 = 第一個還沒被用掉的(全用過就回第一個):新來源一加進來就跟現有的分得開
     initialValues: { name: '', color: CATEGORICAL_HUES.find((hue) => !sources.some((s) => (s.color ?? 'blue') === hue)) ?? CATEGORICAL_HUES[0] },
+    soleRequiredField: 'name',
     validate: { name: (v) => (String(v).trim() ? undefined : '來源名稱必填') },
     onSubmit: (values) => {
       const name = String(values.name).trim()
       onAdd({ id: `source-${sources.length + 1}`, name, color: values.color as CategoricalHue })
-      toast({ variant: 'success', title: `已新增「${name}」` })
       onOpenChange(false)
     },
   })
@@ -914,7 +927,7 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
-          <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>新增</Button>
+          <Button variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled} onClick={() => void form.handleSubmit()}>新增</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -930,12 +943,18 @@ function useWorkspaceSources() {
   const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
   const [addOpen, setAddOpen] = React.useState(false)
   const [addKey, setAddKey] = React.useState(0)
+  // 選單挑的與對話框填的同一條路:排到最後、報一次「已新增」
+  const addSource = (source: CalendarEventSource) => {
+    setSources((prev) => [...prev, source])
+    toast({ variant: 'success', title: `已新增「${source.name}」` })
+  }
   return {
     sources,
     visibility,
+    addSource,
     setVisibility,
     openAddSource: () => { setAddKey((k) => k + 1); setAddOpen(true) },
-    addSourceDialog: <AddEventSourceDialog key={addKey} open={addOpen} onOpenChange={setAddOpen} sources={sources} onAdd={(source) => setSources((prev) => [...prev, source])} />,
+    addSourceDialog: <AddEventSourceDialog key={addKey} open={addOpen} onOpenChange={setAddOpen} sources={sources} onAdd={addSource} />,
   }
 }
 
@@ -1044,9 +1063,46 @@ export const WorkspaceEventSources: Story = {
 // 標準密度 12 + 14 − 12 − 12 = 2、寬鬆密度 16 + 16 − 12 − 12 = 8;全用 token 寫,密度切換自動跟、不寫死數字。
 const SIDE_COLUMN_TOP_INSET = 'pt-[calc(var(--layout-space-tight)_+_var(--field-height-sm)_/_2_-_var(--field-px)_-_var(--field-height-xs)_/_2)]'
 
+const toSourceOption = (source: CalendarEventSource): SelectMenuOption => ({ value: source.id, label: source.name, startContent: <SourceColorSwatch hue={source.color ?? 'blue'} /> })
+
+/**
+ * 側欄「＋」的選單(module 層元件):搜尋框 →「建議」一組 → 底部「新增來源」。點一個就加進側欄並收起,已經在側欄的不列;每一項前面放色票、沒有勾選框
+ *(user 2026-12-22,看過圖後選定;calendar-parts.spec.md「來源」新增入口【SOURCE-ADD-MENU(定)】)。
+ * 兩種資料:產品接了搜尋(預設)→ `suggestions`(標題「建議」內建),打了字換成目錄的搜尋結果(這裡用現成清單代替伺服器);
+ * 只有建議清單(`suggestionsOnly`)→ 本機過濾,同一批選項歸在「建議」一組,都加完就是「沒有選項」。
+ */
+function AddSourceMenu({ sources, onAdd, onCreate, suggestionsOnly = false }: { sources: CalendarEventSource[]; onAdd: (source: CalendarEventSource) => void; onCreate: () => void; suggestionsOnly?: boolean }) {
+  const [open, setOpen] = React.useState(false)
+  const [query, setQuery] = React.useState('')
+  const available = SOURCE_DIRECTORY.filter((candidate) => !sources.some((source) => source.id === candidate.id))
+  const keyword = query.trim().toLowerCase()
+  const suggested = available.filter((source) => SOURCE_DIRECTORY.indexOf(source) < SUGGESTED_SOURCE_COUNT).map(toSourceOption)
+  const list = suggestionsOnly
+    ? { options: suggested.map((option) => ({ ...option, group: 'suggested' })), groups: [{ key: 'suggested', label: '建議' }] }
+    : { filterOption: false, suggestions: suggested, options: available.filter((source) => source.name.toLowerCase().includes(keyword)).map(toSourceOption) }
+  return (
+    <SelectMenu
+      aria-label="新增來源"
+      open={open}
+      onOpenChange={setOpen}
+      searchable
+      searchPlaceholder="搜尋來源…"
+      {...list}
+      search={query}
+      onSearchChange={setQuery}
+      value={null}
+      onValueChange={(id) => { const picked = available.find((source) => source.id === id); if (picked) onAdd(picked) }}
+      // 開對話框前先收起選單(同工具列「來源」)
+      footer={<CalendarAddEventSourceButton onClick={() => { setOpen(false); onCreate() }} />}
+    >
+      <SidebarGroupAction icon={Plus} aria-label="新增來源" />
+    </SelectMenu>
+  )
+}
+
 function SidebarNavigatorCalendar() {
   const [referenceDate, setReferenceDate] = React.useState(now)
-  const { sources, visibility, setVisibility, openAddSource, addSourceDialog } = useWorkspaceSources()
+  const { sources, visibility, setVisibility, addSource, openAddSource, addSourceDialog } = useWorkspaceSources()
   return (
     <div className="flex h-full min-h-0">
       {addSourceDialog}
@@ -1059,8 +1115,8 @@ function SidebarNavigatorCalendar() {
         <SidebarProvider className="min-h-0 w-0 min-w-full flex-col">
           <SidebarGroup>
             <SidebarGroupLabel>我的行事曆</SidebarGroupLabel>
-            {/* 新增入口 = 群組標題列尾的＋(sidebar.stories.tsx「建立專案」同款);開的是工具列「來源」選單底部那顆同一個對話框 */}
-            <SidebarGroupAction icon={Plus} aria-label="新增來源" onClick={openAddSource} />
+            {/* 新增入口 = 群組標題列尾的＋(sidebar.stories.tsx「建立專案」同款):先出選單挑現成的,底部那顆開的是工具列「來源」選單同一個對話框 */}
+            <AddSourceMenu sources={sources} onAdd={addSource} onCreate={openAddSource} />
             {/* 一組來源 = role="group" + 名稱(CalendarEventSourceItem 說明);列自帶左右內距,這一層不再給 */}
             <SidebarGroupContent role="group" aria-label="我的行事曆">
               {sources.map((source) => (
@@ -1108,7 +1164,7 @@ export const SidebarDateNavigatorAndSources: Story = {
     docs: {
       description: {
         story:
-          '切到週檢視後，點側欄小月曆的 7 月 28 日，主行事曆會跳到該週。只在小月曆翻月時，主畫面維持原來的日期。',
+          '切到週檢視後，點側欄小月曆的 7 月 28 日，主行事曆會跳到該週。只在小月曆翻月時，主畫面維持原來的日期。按「我的行事曆」旁的「＋」，挑一個來源就會加進側欄。',
       },
     },
   },
@@ -1117,6 +1173,38 @@ export const SidebarDateNavigatorAndSources: Story = {
       {() => <SidebarNavigatorCalendar />}
     </CalendarPage>
   ),
+}
+
+// ── 量測夾具(test-only,不進文件頁):＋的選單,產品只有建議清單、沒有接搜尋(BL-838)──
+// 都加完之後沒有別的可找 → 「沒有選項」,不是「輸入關鍵字搜尋」(calendar-parts.spec.md「來源」側欄＋的選單)。只服務自動掃描。
+function SuggestionsOnlyMenu() {
+  const [sources, setSources] = React.useState<CalendarEventSource[]>([])
+  return (
+    <SidebarProvider className="w-64 flex-col">
+      <SidebarGroup>
+        <SidebarGroupLabel>我的行事曆</SidebarGroupLabel>
+        <AddSourceMenu suggestionsOnly sources={sources} onAdd={(source) => setSources((prev) => [...prev, source])} onCreate={() => {}} />
+      </SidebarGroup>
+    </SidebarProvider>
+  )
+}
+export const AddSourceMenuSuggestionsOnlyProbe: Story = {
+  name: '量測夾具:新增來源選單只有建議',
+  tags: ['test-only'],
+  render: () => <SuggestionsOnlyMenu />,
+  play: async ({ canvasElement }) => {
+    const body = within(document.body)
+    const plus = within(canvasElement).getByRole('button', { name: '新增來源' })
+    for (const name of ['設計團隊', '業務部', '台北辦公室 3F 大會議室', '台灣國定假日']) {
+      await userEvent.click(plus)
+      await expect(await body.findByText('建議')).toBeInTheDocument()
+      await userEvent.click(await body.findByRole('option', { name }))
+      await waitFor(() => expect(body.queryByRole('option')).toBeNull())
+    }
+    await userEvent.click(plus)
+    await expect((await body.findAllByText('沒有選項')).length).toBeGreaterThan(0)
+    await expect(body.queryByText('輸入關鍵字搜尋')).toBeNull()
+  },
 }
 
 // ── 量測夾具(test-only,不進文件頁):「新增來源」對話框開著(BL-205;M15)──
@@ -1159,6 +1247,28 @@ export const SourceStripAgendaFocusProbe: Story = {
         views={['week', 'agenda']}
         scrollTime="09:00"
         defaultView="agenda"
+      />
+    </div>
+  ),
+}
+
+// ── 量測夾具(test-only,不進文件頁):多個來源的月檢視 —— 視覺基準圖(BL-186)──
+// 同一份事件的展示範例「多個來源」開頁就打開「來源」選單(勾選框的讀屏與對比檢查要量開著的樣子),選單會蓋住兩格日期;
+// 標準圖看的是來源色條,這一則不開選單。只服務視覺回歸(scripts/data/visual-assertions.json;story-rules.md「Technical probe visibility」)。
+export const SourceStripMonthBaselineProbe: Story = {
+  name: '量測夾具:多個來源的月檢視(視覺基準)',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        events={workspaceSourceEvents}
+        eventSources={WORKSPACE_SOURCES}
+        categories={WORKSPACE_CATEGORIES}
+        views={ALL_VIEWS}
+        defaultView="month"
       />
     </div>
   ),

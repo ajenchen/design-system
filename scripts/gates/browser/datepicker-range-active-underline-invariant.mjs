@@ -41,6 +41,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PNG } from 'pngjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
   InstrumentError,
@@ -64,16 +65,20 @@ const DPRS = [1, 2]
 /** 同時開幾個瀏覽器(`--lanes=<n>`) */
 const LANES = lanesFromArgs()
 /** 線狀的東西(框線、焦點框)比顏色:每個色版差 ≤ 此值(反鋸齒) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「線的邊緣會反鋸齒,容差 40 仍遠小於 217(位置是 AI 推導)」
 const LINE_TOLERANCE = 40
 /** 外框上框線(整數像素上的實心橫線)比顏色:一般框 `--border` 半透明,疊在白底上只比白暗約 38,用線狀容差會把白底也當成框色 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 12 在同色(差 0)與白底(差 38)之間(位置是 AI 推導)」
 const FRAME_TOLERANCE = 12
 /** 大塊實心底色比顏色:每個色版差 ≤ 此值。淺藍底與白底只差約 24,寬容差會把兩者當成同一色 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 5 的兩倍仍分得開(位置是 AI 推導)」
 const FILL_TOLERANCE = 5
 /** 幾何容差(CSS px) */
-const GEOM_TOLERANCE_PX = 0.5
+const GEOM_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 /** 一塊取樣算「是這個顏色」:≥ 此比例的像素相符 */
 const COVERAGE = 0.8
 /** 另一顆「沒有焦點框」:框帶像素相符的比例 < 此值 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 0.2(位置是 AI 推導)」
 const OTHER_MAX = 0.2
 /** 「墨點」:亮度低於此值(白底上的字) */
 const INK_LUMA = 200
@@ -116,68 +121,69 @@ const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(12 格縮排;單日 DatePicker 那一處縮排不同,不會命中) */
 const OPEN_MARK_ANCHOR = /\n {12}\{\.\.\.fieldOpenProps\(open\)\}/
 
+const MUTANT_FILE = 'components/DatePicker/date-picker.tsx'
 const kindIs = (...kinds) => (row) => kinds.includes(row.kind)
 const MUTANTS = [
   {
-    id: 'no-focus-ring',
+    id: 'no-focus-ring', file: MUTANT_FILE,
     what: '拿掉那一顆自己的焦點框(focus-visible:focus-ring-inset)—— 面板關著時起訖兩顆又分不出來',
     redWhen: kindIs('ring'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = 'rounded-md "),
   },
   {
-    id: 'no-open-fill',
+    id: 'no-open-fill', file: MUTANT_FILE,
     what: '面板開著那一端不鋪底(一般與錯誤都不鋪)',
     redWhen: (row) => (row.kind === 'fill' && !row.forced) || row.kind === 'hover',
     apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? '' : ''", 2),
   },
   {
-    id: 'error-fill-stays-primary',
+    id: 'error-fill-stays-primary', file: MUTANT_FILE,
     what: '欄位錯誤時作用端仍鋪淺藍(沒跟外框換成錯誤淡色)',
     redWhen: (row) => row.kind === 'fill' && row.error,
     apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? 'data-[active-end=true]:bg-primary-subtle' : 'data-[active-end=true]:bg-primary-subtle'", 2),
     scope: { cases: ['md-md', 'md-md-error', 'lg-md-error'] },
   },
   {
-    id: 'forced-fill-vanishes',
+    id: 'forced-fill-vanishes', file: MUTANT_FILE,
     what: '高對比模式不換系統色(背景色被強制換成底色,作用端看不出來)',
     redWhen: (row) => row.kind === 'fill' && row.forced,
     apply: (src) => replaceOnce(src, FORCED_ANCHOR, "'"),
     scope: { cases: ['md-md'], forced: true },
   },
   {
-    id: 'box-full-height',
+    id: 'box-full-height', file: MUTANT_FILE,
     what: '盒子撐滿欄位高(不是 Tag 高、上下不內縮)',
     redWhen: kindIs('geom'),
     apply: (src) => replaceOnce(src, HEIGHT_ANCHOR, "const RANGE_END_HEIGHT = { sm: 'self-stretch', md: 'self-stretch', lg: 'self-stretch' } as const"),
   },
   {
-    id: 'bar-back',
+    id: 'bar-back', file: MUTANT_FILE,
     what: '放回作用端那條線(2026-11-26 RANGE-FOCUS-BAR 的位置:壓在框下邊、2px 主色)',
     redWhen: kindIs('noline'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR,
       "const RANGE_END_BOX = 'relative overflow-visible after:absolute after:inset-x-0 after:-bottom-[calc(var(--range-end-inset)_+_var(--field-border-width))] after:h-0.5 data-[active-end=true]:after:bg-primary focus-visible:after:bg-primary rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
   },
   {
-    id: 'frame-not-lit-ii',
+    id: 'frame-not-lit-ii', file: MUTANT_FILE,
     what: '面板關著 Tab 到一端時外框不亮(選項 (ii):焦點落在起訖鈕上時外框蓋回一般框色)',
     redWhen: kindIs('kframe'),
     apply: (src) => replaceOnce(src, INSET_USE_ANCHOR, "RANGE_END_INSET[size ?? 'md'], 'has-[[data-range-end]:focus-visible]:!border-border',"),
   },
   {
-    id: 'open-mark-missing',
+    id: 'open-mark-missing', file: MUTANT_FILE,
     what: 'Range 外框不掛「自己的浮層開著」記號(拿掉 fieldOpenProps)—— 焦點進日曆後外框退回一般框色',
     redWhen: kindIs('oframe', 'hover'),
     apply: (src) => replaceOnce(src, OPEN_MARK_ANCHOR, '\n'),
   },
   {
-    id: 'hover-fill',
+    id: 'hover-fill', file: MUTANT_FILE,
     what: '起訖兩半加滑過底色(hover:bg-primary-subtle)',
     redWhen: kindIs('hover'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = 'hover:bg-primary-subtle rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
     scope: { cases: [...HOVER_CASES, 'md-sm'] },
   },
   {
-    id: 'span-no-horizontal-clip',
+    id: 'span-no-horizontal-clip', file: MUTANT_FILE,
     what: '文字段水平不裁(只剩 nowrap)—— 長日期溢出按鈕',
     redWhen: kindIs('truncate'),
     apply: (src) => replaceOnce(src, TEXT_CLASS_ANCHOR, "const RANGE_END_TEXT_CLASS = 'min-w-0 whitespace-nowrap'"),
@@ -187,7 +193,6 @@ const MUTANTS = [
 // scope(選填):只跑這幾欄(forced = 是否也跑高對比段)—— 只給「該紅的列只出現在少數幾欄」的突變用,
 // 省 CI 時間(25 分上限);範圍裡必須同時有該紅與不該紅的列,「剛好紅該紅的」才有意義。沒有 scope = 全部跑。
 // 覆蓋率照舊對全部契約列算:每一種列都至少有一個不帶 scope 的突變能讓它全部紅(F、H、T 列由帶 scope 的突變負責,範圍已含全部那種列)。
-const MUTANT_FILE = 'components/DatePicker/date-picker.tsx'
 
 const HARNESS = `
 import * as React from 'react'

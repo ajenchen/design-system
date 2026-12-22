@@ -63,7 +63,7 @@
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, dsSourceDir, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -401,7 +401,7 @@ window.__snap = () => {
 createRoot(document.getElementById('root')).render(<TooltipProvider><main id="ready"><Scene /></main></TooltipProvider>)
 `
 
-const frames = (page, extraMs = 0) => page.evaluate((ms) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms))))), extraMs)
+const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))))))
 const waitSourcesOpen = (page, id) => page.waitForSelector('#sources[data-state="open"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:「來源」浮層一開始就沒開`) })
 
 async function runChecks(page) {
@@ -413,7 +413,7 @@ async function runChecks(page) {
     await page.evaluate((name) => window.__scene({ name }), row.scene)
     await page.waitForSelector('#stage', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:場景 ${row.scene} 沒有畫出來`) })
     // 場景自己一掛上就開的浮層(AgentPanel 歷史清單 defaultHistoryOpen)會把焦點搬進去、讓「來源」以「焦點移出」關掉 —— 等場景穩定後再開一次「來源」
-    await frames(page, 50)
+    await untilSettled(page, `${id}:換場景`)
     await page.evaluate(() => window.__openSources())
     await waitSourcesOpen(page, id)
     await frames(page)
@@ -452,11 +452,11 @@ async function runChecks(page) {
     await page.mouse.click(at.x, at.y)
     // 新版要等 click 之後的 setTimeout 0 才關;等到「來源」關了,或 1 秒內沒關(沒關就是結果,不是儀器失效)
     await page.waitForFunction(() => !document.querySelector('#sources[data-state="open"]'), null, { timeout: 1000 }).catch(() => {})
-    // 宿主「不該做的事」(開選單、選列、切兩次)都在這一下 click 的同步派發與下一次 render 裡發生 —— 等三個影格 + 100ms 再看;
+    // 宿主「不該做的事」(開選單、選列、切兩次)都在這一下 click 的同步派發與下一次 render 裡發生 —— 等畫面停下(含排隊中的計時器)再看;
     // 「該做的事」若是延後出現(對話框),最多再等 1 秒
-    await frames(page, 100)
+    await untilSettled(page, `${id}:點一下`)
     let s = await page.evaluate(() => window.__snap())
-    for (let t = 0; !(row.ok(s) && s.closed) && t < 20; t++) { await page.waitForTimeout(50); s = await page.evaluate(() => window.__snap()) }
+    for (const end = Date.now() + 3_000; !(row.ok(s) && s.closed) && Date.now() < end;) { await page.waitForTimeout(50); s = await page.evaluate(() => window.__snap()) } // 固定等待:輪詢間隔,等的是「外層收了、裡層照規格」
     const reachedAll = ['click', 'mousedown', 'mouseup', 'pointerup'].every((t) => s.reached.includes(t))
     const pass = s.closed && reachedAll && row.ok(s)
     checks.push({ id, kind: row.control ? 'control' : 'contract', title: `${row.title};「來源」關、四個事件到 document`, pass, detail: s })
@@ -564,15 +564,21 @@ if (inventory.length) { for (const p of inventory) console.log(`  ✗ ${p}`); pr
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 /** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
 const LANES = lanesFromArgs()
+/** 判定與對照組的每個分頁都一樣開:互動之前就裝計時器帳本,untilSettled 才看得到排隊中的計時器 */
+const openPage = async (b) => {
+  const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
+  return page
+}
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
-  openPage: async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+  openPage,
 })
 
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  const page = await openPage(browser)
   const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'} / react ${versions.react ?? '?'})`
   if (!versions.popover || !versions.layer || !versions.react) throw new InstrumentError(`這棵樹解析不到 Radix / React 版本(popover ${versions.popover} / dismissable-layer ${versions.layer} / react ${versions.react})`)
   if (!SELFTEST) {

@@ -4,10 +4,10 @@ family: composite
 variants: {}
 sizes:
   sm:
-    when: "Dialog / panel / drawer 內;text-body(14)+ icon 16,建議配 text-h4(20)title。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)"
+    when: "Dialog / panel / drawer 內;text-body(14)+ icon 16,標題照容器自己的(Dialog / Sheet 16,header-canonical.spec.md「5. Title typography」)。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)"
     world-class: ["Ant Design Breadcrumb"]
   md:
-    when: "預設 — 一般頁面 header;text-body(14)+ icon 16,建議配 text-h3(24)title"
+    when: "預設 — 頁首裡(標題 16,同上)或內容區大標題上方(配 text-h3(24));text-body(14)+ icon 16"
     world-class: ["Ant Design Breadcrumb default", "MUI Breadcrumbs", "Polaris Breadcrumbs"]
   lg:
     when: "Detail page hero / landing;text-body-lg(16)+ icon 20,建議配 text-h2(32)title"

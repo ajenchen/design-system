@@ -37,7 +37,7 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -82,6 +82,7 @@ let seen = 0
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   if (SELFTEST) {
     await page.addInitScript(() => {
       document.addEventListener('DOMContentLoaded', () => {
@@ -110,7 +111,7 @@ try {
     for (const density of ['md', 'lg']) {
       await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
       // 元素早已在畫面上;給 density 切換後可能的 JS 端重算一小段時間(純 CSS 變數本身在 getComputedStyle 時就已同步生效)
-      await page.waitForTimeout(90)
+      await untilSettled(page, undefined, { frames: 2 })
       for (const gap of await page.evaluate(() => [...document.querySelectorAll('[data-field-group]')].map((n) => getComputedStyle(n).rowGap))) {
         seen += 1
         if (gap !== EXPECTED[density]) violations.push({ id, density, gap, 期望: EXPECTED[density] })

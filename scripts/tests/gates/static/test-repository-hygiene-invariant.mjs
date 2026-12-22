@@ -45,8 +45,6 @@ function makeSymlinkFixture({ missing = null, broken = null } = {}) {
   const targets = [
     '.claude/skills',
     'packages/design-system/ds-canonical/hooks',
-    'infra/governance/baseline/visual/targeted',
-    'infra/governance/baseline/visual/curated',
   ]
   for (const target of targets) {
     if (broken === 'skills' && target === '.claude/skills') continue
@@ -57,10 +55,8 @@ function makeSymlinkFixture({ missing = null, broken = null } = {}) {
   writeFileSync(join(root, '.changeset/config.json'), '{"fixture":"changeset"}\n')
   writeFileSync(join(root, 'infra/governance/release-workflow.json'), '{"fixture":"release-owner"}\n')
   const links = {
-    '.claude/snapshots-baseline': '../infra/governance/baseline/visual/targeted',
     'hooks/scripts': '../packages/design-system/ds-canonical/hooks',
     skills: '.claude/skills',
-    'snapshots-baseline': 'infra/governance/baseline/visual/curated',
   }
   for (const [path, target] of Object.entries(links)) {
     if (path === missing) continue

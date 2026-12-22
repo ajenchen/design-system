@@ -26,6 +26,7 @@ import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
 import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layout-box"
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
+import { CoveredCopyProvider } from "@/design-system/lib/overlay-portal"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -158,6 +159,7 @@ const SidebarInternalsContext = React.createContext<SidebarInternals | null>(nul
  * 這一份 Sidebar 內容此刻畫在哪裡:版面上(`flow`,展開或細列)或 Menu 浮層裡(`overlay`)。Menu 浮層開著時,同一份內容同時畫在
  * 細列(被浮層蓋住;細列留在原地,展開時版面不跳)與浮層裡;
  * 收合時的 Tooltip 只給版面上的細列(浮層裡是展開的),選單的 Tab 停靠點跟著這一份的狀態重算。
+ * 內容裡的 Dialog / Popover / 選單等浮層只由沒被蓋住的那一份畫(`CoveredCopyProvider`,lib/overlay-portal.tsx)。
  */
 const SidebarSurfaceContext = React.createContext<{ state: "expanded" | "collapsed"; surface: "flow" | "overlay" } | null>(null)
 
@@ -542,13 +544,16 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 讀了版面,寬度的「改變前樣式」被定在掛上那一刻的寬(例:細列 48),接著同一個工作就定成展開寬 —— 有過渡就從 48 滑到 240
     // (修前實測主側欄佈局約 90ms 滑開;sidebar.spec.md「Sidebar 是持續存在的 chrome」不讓載入時整個 shell 改形)。
     // 掛上後第一個畫面畫完才掛過渡(兩個影格:第一個影格的樣式計算以定好的寬為「改變前樣式」);之後的開關、版面切換照常有過渡。
-    // 閘 scripts/gates/browser/app-shell-first-mount-width-invariant.mjs
+    // 閘 scripts/gates/static/app-shell-first-mount-width-invariant.mjs
     const [widthMotionArmed, setWidthMotionArmed] = React.useState(false)
     React.useEffect(() => {
       let second = 0
       const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setWidthMotionArmed(true)) })
       return () => { cancelAnimationFrame(first); cancelAnimationFrame(second) }
     }, [])
+
+    // Menu 浮層的節點(收起動畫播完才變回 null):浮層那一份還在,版面上那一份就不把 Dialog / Popover 等浮層畫出去(下方 CoveredCopyProvider)
+    const [overlayNode, setOverlayNode] = React.useState<HTMLDivElement | null>(null)
 
     if (collapsible === "none") {
       return (
@@ -646,7 +651,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
               className="flex h-full shrink-0 flex-col bg-surface"
             >
               <SidebarSurfaceContext.Provider value={{ state: flowState, surface: "flow" }}>
-                {children}
+                <CoveredCopyProvider covered={inShell ? overlayOpen || overlayNode !== null : null}>{children}</CoveredCopyProvider>
               </SidebarSurfaceContext.Provider>
             </div>
           </div>
@@ -669,6 +674,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
         </div>
         {inShell && panel && (
           <SidebarOverlay
+            contentRef={setOverlayNode}
             open={overlayOpen}
             panel={panel}
             side={side}
@@ -692,6 +698,7 @@ Sidebar.displayName = "Sidebar"
  * 從視窗頂端起:`primary-header` 時蓋住 globalHeader(consumer 在浮層頂排補品牌 / 帳號,app-shell.spec.md 兩條「浮層精修」)。
  */
 function SidebarOverlay({
+  contentRef,
   open,
   panel,
   side,
@@ -701,6 +708,8 @@ function SidebarOverlay({
   portalContainer,
   children,
 }: {
+  /** 浮層的節點掛上 / 卸下(含收起動畫播完)時回報,`<Sidebar>` 據此判斷浮層那一份還在不在 */
+  contentRef: (node: HTMLDivElement | null) => void
   open: boolean
   panel: NonNullable<ReturnType<typeof useAppShellPanel>>
   side: "left" | "right"
@@ -720,6 +729,7 @@ function SidebarOverlay({
   return (
     <Sheet open={open} onOpenChange={(next) => { if (!next) onDismiss() }}>
       <SheetContent
+        ref={contentRef}
         id={open ? menuId : undefined}
         data-sidebar="sidebar"
         data-app-shell-panel="menu"

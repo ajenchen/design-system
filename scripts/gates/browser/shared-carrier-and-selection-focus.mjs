@@ -24,7 +24,7 @@
  * Run: `node scripts/gates/browser/shared-carrier-and-selection-focus.mjs`(讀 `<cwd>/storybook-static`)
  */
 import { join } from 'node:path'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 // file:// 會被 CORS 擋掉模組載入(story 整個不渲染,而且不報錯只留空 root),
@@ -49,6 +49,7 @@ let browser
 try {
   browser = await launchBrowser()
   const page = await browser.newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
 
   // ── H2c ──────────────────────────────────────────────────────────────
   console.log('\nH2c DatePicker 範圍:起訖兩顆要分得出來')
@@ -133,7 +134,7 @@ try {
   if (!onTable) bad('Tab 40 次沒走到表格根節點')
   else {
     // 等聚焦後 transition-colors(含 outline-color)走完再量框,別量到過渡中間值(同下方核取方塊那段)
-    await page.waitForTimeout(600)
+    await untilSettled(page)
     const o = await page.evaluate(() => {
       const el = document.activeElement, cs = getComputedStyle(el), r = el.getBoundingClientRect()
       return { w: cs.outlineWidth, style: cs.outlineStyle, color: cs.outlineColor, offset: cs.outlineOffset,
@@ -165,8 +166,8 @@ try {
     else {
       // 坑:元件多半掛 `transition-colors`,而它的 transition-property **含 outline-color**。
       // 聚焦後立刻量會抓到過渡中間值(量到 currentColor,看起來像「焦點框顏色壞了」)。
-      // 2026-09-08 就是這樣一度誤判成全 DS 焦點框失效;等 600ms 後三個元件都回主色。
-      await page.waitForTimeout(600)
+      // 2026-09-08 就是這樣一度誤判成全 DS 焦點框失效;等過渡跑完後三個元件都回主色。
+      await untilSettled(page)
       const o = await page.evaluate(() => {
         const cs = getComputedStyle(document.activeElement), r = document.activeElement.getBoundingClientRect()
         return { w: cs.outlineWidth, style: cs.outlineStyle, color: cs.outlineColor, box: `${Math.round(r.width)}×${Math.round(r.height)}` }

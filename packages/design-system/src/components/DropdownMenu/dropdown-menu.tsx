@@ -12,6 +12,7 @@ import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegi
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
@@ -198,7 +199,7 @@ DropdownMenuGroup.displayName = 'DropdownMenuGroup'
 
 // 不得拿來包 DropdownMenuSubContent:子選單刻意不經 Portal、留在父選單裡,才吃得到父選單那一層的密度屬性
 // (density.spec.md「浮層跟觸發點」表「子選單」列);包了就會逃到 body、拿整頁密度。DS 與 WM 目前沒有使用處(2026-11-12 git grep 0 筆)。
-const DropdownMenuPortal = DropdownMenuPrimitive.Portal
+const DropdownMenuPortal = createOverlayPortal(DropdownMenuPrimitive.Portal)
 
 // ── Sub ──
 // 開關狀態由本層擁有(受控交給 Radix),並提供「關掉這一層」給子選單的 Esc 用(B10:Esc 只關最內層、焦點回上一層那一項;dropdown-menu-keyboard.ts)。
@@ -269,7 +270,7 @@ const DropdownMenuContent = React.forwardRef<
   // 觸發點那一區的兩軸檔位(lib/overlay-density.tsx;內容根元素掛上去才讀、關著不讀)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("dropdown-menu", visibilityRef)
   return (
-  <DropdownMenuPrimitive.Portal>
+  <DropdownMenuPortal>
     <DropdownMenuPrimitive.Content
       key={menuKeyboard.contentKey}
       ref={contentRef}
@@ -311,7 +312,7 @@ const DropdownMenuContent = React.forwardRef<
     >
       <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
     </DropdownMenuPrimitive.Content>
-  </DropdownMenuPrimitive.Portal>
+  </DropdownMenuPortal>
   )
 })
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
@@ -380,17 +381,19 @@ function subTriggerOf(node: Element): HTMLElement | null {
   return id ? node.ownerDocument.getElementById(id) : null
 }
 
-// ── Helper: build endContent(列尾)from endIcon + shortcut;badge 是第一行行尾、跟 tag 同一個位置,不在這裡(BL-370,0.1.0-beta.168 前組進這裡)──
+// ── Helper: build endContent(列尾)from badge + endIcon + shortcut;badge 只有右邊沒有別的行尾時才在這裡(見 DropdownMenuItem 的 badgeAtRowEnd)──
 function buildEndContent(
   size: SizeKey,
+  badge?: React.ReactNode,
   endIcon?: LucideIcon,
   shortcut?: string,
 ): React.ReactNode | undefined {
   const EndIcon = endIcon
-  if (!EndIcon && !shortcut) return undefined
+  if (!hasSlotContent(badge) && !EndIcon && !shortcut) return undefined
   const iconPx = ICON_SIZE[size]
   return (
     <>
+      {badge}
       {EndIcon && <EndIcon size={iconPx} className="text-fg-muted" aria-hidden />}
       {shortcut && <span className="text-caption text-fg-muted tracking-shortcut">{shortcut}</span>}
     </>
@@ -431,7 +434,7 @@ interface DropdownMenuItemProps
   description?: React.ReactNode
   /** 第一行行尾的 Tag(ReactNode;同 MenuItem `tag`) */
   tag?: React.ReactNode
-  /** 第一行行尾的 Badge(未讀數、計數)—— 排在 `tag` 右邊、同一個位置(row-suffix.spec.md「列後面的東西:三個位置」第 3 題;0.1.0-beta.168 前組進列尾 `endContent`,BL-370) */
+  /** Badge(未讀數、計數)。右邊只有它 → 列尾;同一列還有 `tag` 或第二行行尾 → 排在 `tag` 右邊、一起在第一行行尾(row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」第 3 題)。同一份選單有的列有 `tag`、有的沒有時,整份的 Badge 都傳給 `tag`,才會上下對齊 */
   badge?: React.ReactNode
   /** 後綴指示型 icon（LucideIcon），fg-muted */
   endIcon?: LucideIcon
@@ -449,9 +452,11 @@ const DropdownMenuItem = React.forwardRef<
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
-  const endContent = buildEndContent(size, endIcon, shortcut)
-  // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
-  const lineEnd = hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
+  // badge 的位置(row-suffix.spec.md「一翻兩瞪眼」第 3 題的例外):右邊只有它 → 列尾,對整列置中;同一列還有 `tag` 或第二行行尾 → 跟它們一起放行尾
+  const badgeAtRowEnd = !hasSlotContent(tag) && !hasSlotContent(descriptionLineEndContent)
+  const endContent = buildEndContent(size, badgeAtRowEnd ? badge : undefined, endIcon, shortcut)
+  // 不在列尾時,badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
+  const lineEnd = !badgeAtRowEnd && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
   // asChild(2026-12-18 修):選單項本身 = 消費者的元素(<a href> / router Link),Radix 的 role / 反白 / 鍵盤合併到它上面、列的視覺放進它裡面(同 BreadcrumbLink asChild);原本 Slot 合併到 MenuItem
@@ -757,12 +762,8 @@ DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName
 export const dropdownMenuMeta = {
   component: 'DropdownMenu',
   family: 1, // 對齊 dropdown-menu.spec.md frontmatter L3(Family 1 消費者;DS 慣例 = meta 對齊 spec frontmatter,原 null 是 Phase 1 boilerplate 殘留)
-  variants: {
-
-  },
-  sizes: {
-
-  },
+  variants: {},
+  sizes: {},
   // 'selected' = 單選/checked item 持續選中(bg-neutral-selected);選中項的鍵盤反白自 2026-09-07 起
   // **畫框**而非深一階底色(2026-09-07 user 在 A5 選了畫框;底色已被選中佔走,不能再擠第二個意義進同一通道)。
   states: ['default', 'hover', 'active', 'selected', 'focus-visible', 'disabled'],

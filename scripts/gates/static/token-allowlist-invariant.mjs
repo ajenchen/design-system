@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/typography/typography.spec.md#新增 role 流程 「utility-registry.json `typography.allow` 加 `tracking-<role>`」
 /**
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「下表是圓角的唯一來源」
  * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**分類表只有一份,給機器讀;其他文件只指過去。**」

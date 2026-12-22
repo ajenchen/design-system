@@ -54,6 +54,7 @@ import { fileURLToPath } from 'node:url'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import ts from 'typescript'
 import { launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -70,8 +71,9 @@ const SHARD = (() => {
 })()
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
 /** 空位要比下一顆多出這麼多才算「放得下」(px):只吃次像素,不吃真的版面差 */
-const ROOM_TOLERANCE_PX = 0.5
+const ROOM_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 /** 一段觀測窗至少要取樣到幾格,否則儀器失效 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 5 格(位置是 AI 推導)」
 const MIN_FRAMES = 5
 
 export const ROADMAP = 'design-system-components-datatable-展示--roadmap-all-in-one'

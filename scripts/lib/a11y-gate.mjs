@@ -11,6 +11,7 @@ function fail(message) {
  * 所以「每一片各自對上基線的那一片」的聯集 = 全掃對上整份基線(多的 / 少的那一則一定落在某一片、那一片紅)。
  * 只准跟 --gate 一起用;--baseline-write 一律全掃(寫基線要整份)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「全掃 1077 秒,同一個 job 其餘準備 2–7 分(CI,2026-12-01 前四輪);切到 8 片時每片只掃約 135 秒,已經跟準備一樣短,再切只是重複準備(數字讀自 ci.yml 註解,位置是 AI 推導)」
 export const A11Y_SHARD_MAX = 8
 export function a11yShardIndex(storyId, n) {
   validateStoryId(storyId)
@@ -21,11 +22,11 @@ export function a11yShardIndex(storyId, n) {
 /** Closed CLI grammar: enforcement/baseline modes always scan the complete Storybook corpus(--gate 可另帶 --shard,見 a11yShardIndex). */
 export function parseA11yAuditArgs(argv) {
   if (!Array.isArray(argv) || argv.some(argument => typeof argument !== 'string')) fail('argv must be a string array')
-  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false, shard: null }
+  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false, newOnly: false, shard: null }
   const seen = new Set()
   for (const argument of argv) {
     let key
-    if (['--verbose', '--gate', '--baseline-write'].includes(argument)) key = argument
+    if (['--verbose', '--gate', '--baseline-write', '--new-only'].includes(argument)) key = argument
     else if (argument.startsWith('--story=')) key = '--story'
     else if (argument.startsWith('--tag=')) key = '--tag'
     else if (argument.startsWith('--shard=')) key = '--shard'
@@ -36,6 +37,7 @@ export function parseA11yAuditArgs(argv) {
     if (argument === '--verbose') parsed.verbose = true
     else if (argument === '--gate') parsed.gate = true
     else if (argument === '--baseline-write') parsed.writeBaseline = true
+    else if (argument === '--new-only') parsed.newOnly = true
     else if (key === '--shard') {
       const match = /^([0-9])\/([1-9])$/.exec(argument.slice('--shard='.length))
       const k = match ? Number(match[1]) : NaN
@@ -56,6 +58,7 @@ export function parseA11yAuditArgs(argv) {
   if ((parsed.gate || parsed.writeBaseline) && (parsed.limit > 0 || parsed.tag !== null)) {
     fail('gate and baseline-write modes must scan the complete unfiltered story corpus')
   }
+  if (parsed.newOnly && !parsed.writeBaseline) fail('--new-only is only allowed with --baseline-write')
   if (parsed.shard && !parsed.gate) fail('--shard is only allowed with --gate (baseline-write and spot checks scan without shards)')
   return Object.freeze(parsed)
 }
@@ -300,6 +303,64 @@ export function buildA11yBaselineDocument({ merged, corpus, generatedAt }) {
     },
     fingerprints: merged.fingerprints,
   }
+}
+
+/**
+ * `--baseline-write --new-only`:只登記清單的差異。修前改一則範例的名稱也要把全庫一千多則重掃一次才能登記。
+ * 建置裡有、基線沒有的 = added(只掃這幾則);基線有、建置裡沒有的 = removed(清單、指紋、linuxOnly 一起拿掉)。
+ * 其他則的數字沒有重量,照基線原樣留著,對不對仍由 CI 的全掃(--gate)判。
+ */
+export function planA11yBaselineDelta({ previousDocument, builtStoryIds }) {
+  validateBaselineFingerprints(previousDocument)
+  const baseline = validateBaselineCorpus(previousDocument)
+  const built = createA11yStoryCorpus(builtStoryIds)
+  const inBaseline = new Set(baseline.storyIds)
+  const inBuild = new Set(built.storyIds)
+  return { added: built.storyIds.filter(id => !inBaseline.has(id)), removed: baseline.storyIds.filter(id => !inBuild.has(id)) }
+}
+
+/**
+ * 這個對比違規節點是不是已定案的淡灰字:color.spec.md「已定案(禁再問):`--fg-muted` 在淺色主題未達 WCAG AA」。
+ * 認法:淺色 `--fg-muted` = 45% 黑疊在底色上(primitives.css `--_na7`),所以字色 = 底色 × 0.55,差 1 以內(取整)。
+ * 疊了半透明、換成別的灰都不會相等,照違規算。
+ */
+export const A11Y_SETTLED_MUTED_ALPHA = 0.45
+export function isSettledMutedText({ ruleId, fg, bg }) {
+  const channels = hex => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16)) : null)
+  const text = channels(fg)
+  const surface = channels(bg)
+  return ruleId === 'color-contrast' && text !== null && surface !== null
+    && text.every((value, index) => Math.abs(value - surface[index] * (1 - A11Y_SETTLED_MUTED_ALPHA)) <= 1)
+}
+
+/**
+ * 依上面的差異產出新的基線文件。新的那幾則有違規、或沒掃完,就丟例外不寫 ——
+ * 沒有舊數字可比,替它登記等於把新違規直接收進基線。唯一例外:整則的違規節點全是已定案的淡灰字(isSettledMutedText)
+ * → 登記那個數字(settledNodes:指紋 → 其中淡灰字的節點數)。generatedAt 留原值:沒重量的數字仍是那一次全掃量到的。
+ */
+export function applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds, violationsByStory, settledNodes = {} }) {
+  const { added, removed } = planA11yBaselineDelta({ previousDocument, builtStoryIds })
+  if (!Array.isArray(scannedStoryIds) || JSON.stringify([...scannedStoryIds].sort()) !== JSON.stringify(added)) fail('--new-only must scan exactly the stories missing from the baseline')
+  const { auditErrors } = evaluateA11yScanIntegrity(violationsByStory)
+  if (auditErrors.length) fail(`story scan failed:${auditErrors.join(', ')}`)
+  const settled = {}
+  const found = []
+  for (const [key, nodes] of Object.entries(createA11yFingerprintMap(violationsByStory))) {
+    if (key.endsWith('|color-contrast') && settledNodes[key] === nodes) settled[key] = nodes
+    else found.push([key, nodes])
+  }
+  if (found.length) fail(`new stories have violations:${found.map(([key, nodes]) => `${key} = ${nodes}`).join(', ')}`)
+  const gone = new Set(removed)
+  const keep = record => Object.fromEntries(Object.entries(record).filter(([key]) => !gone.has(key.slice(0, key.indexOf('|')))))
+  const document = buildA11yBaselineDocument({
+    merged: {
+      fingerprints: Object.fromEntries(Object.entries({ ...keep(previousDocument.fingerprints), ...settled }).sort(([left], [right]) => compareUtf8Bytes(left, right))),
+      linuxOnly: keep(previousDocument._meta.linuxOnly ?? {}),
+    },
+    corpus: createA11yStoryCorpus(builtStoryIds),
+    generatedAt: previousDocument._meta.generatedAt,
+  })
+  return { document, added, removed, settled }
 }
 
 /** Default developer-mode gate: critical and serious violations are blocking. */

@@ -48,7 +48,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StorybookBuildNotStableError } from '../../lib/storybook-static-snapshot.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { openStory, StoryRenderInstrumentError, isBrowserRequired, launchBrowserOrSkip, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { openStory, StoryRenderInstrumentError, isBrowserRequired, launchBrowserOrSkip, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { measureRangeHoverPin, rangeHoverPinVerdict, rangeHoverVerdictCases, formatPixel } from '../../lib/data-table-range-hover.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { ringEdgeGaps as ringEdgeProbe } from '../../lib/ring-edge-probe.mjs'
@@ -129,6 +129,7 @@ const browser = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollba
   hint: '此環境(受限沙箱)結構上無法跑 browser invariant;請於可開瀏覽器環境執行 npm run test:datatable-invariants 補驗。',
 })
 const page = await browser.newPage({ viewport: { width: 2600, height: 800 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 
 const failures = []
 const passes = []
@@ -355,10 +356,10 @@ const checkDisplayEditStability = async (storyId, cellTypes, waitSelector = '[ro
     }
 
     if (t.editEntry === 'pencil') {
-      // url 量 Pencil 這個入口(點格入口由 data-table-link-cell-invariant L2 量;cell-registry.tsx UrlCell `aria-label="編輯連結"`;
+      // url 量 Pencil 這個入口(點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量;cell-registry.tsx UrlCell `aria-label="編輯連結"`;
       // 缺陷 T,2026-09-29 補):真的把指標移進格子讓它顯出來,再點鈕本身 —— 不用 JS `.click()` 跳過揭示(M32)。
       await page.mouse.move(display.left + display.width / 2, display.top + display.height / 2)
-      await page.waitForTimeout(200) // 等滑過揭示(hover 回饋不做過渡,這裡等的是 hover 事件派發後的重繪)
+      await untilSettled(page) // 等滑過揭示(hover 回饋不做過渡,這裡等的是 hover 事件派發後的重繪)
       const pencil = await page.evaluate(({ row, col }) => {
         const cell = document.querySelectorAll(`[role="row"][data-row-index="${row}"] :is([role="cell"], [role="gridcell"])`)[col]
         const btn = cell?.querySelector('button[aria-label="編輯連結"]')
@@ -377,7 +378,7 @@ const checkDisplayEditStability = async (storyId, cellTypes, waitSelector = '[ro
     } else {
       await page.mouse.click(display.left + display.width / 2, display.top + 20)
     }
-    await page.waitForTimeout(500) // 等點擊後儲存格切進 edit 態(Field 掛上 + 版面重算)
+    await untilSettled(page) // 等點擊後儲存格切進 edit 態(Field 掛上 + 版面重算)
 
     const edit = await page.evaluate(({ row, col }) => {
       const cell = document.querySelectorAll(`[role="row"][data-row-index="${row}"] :is([role="cell"], [role="gridcell"])`)[col]
@@ -390,11 +391,11 @@ const checkDisplayEditStability = async (storyId, cellTypes, waitSelector = '[ro
     }, t)
 
     await page.keyboard.press('Escape')
-    await page.waitForTimeout(300) // 等 Escape 退出 edit 態回到 display
+    await untilSettled(page) // 等 Escape 退出 edit 態回到 display
 
     if (!edit) {
       // 沒進 edit mode。**只有 boolean 是設計上就沒有 in-cell 編輯欄位的**(Checkbox 直接 toggle);
-      // url 有 in-cell 編輯欄位,這裡量 Pencil 這個入口(上方 `editEntry: 'pencil'` 路徑;點格入口由 data-table-link-cell-invariant L2 量;
+      // url 有 in-cell 編輯欄位,這裡量 Pencil 這個入口(上方 `editEntry: 'pencil'` 路徑;點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量;
       // 2026-09-29 之前這裡把 url 也寫成「設計上就沒有」而跳過,缺陷 T 登記待補的就是這一格)。boolean 標成 SKIP 並印出來,
       // 讓覆蓋範圍是「明示的」而不是「靜默的」;其餘型別沒進 edit 就是真的壞了,照樣紅。
       // (2026-09-04 逐格實測校正:multiSelect / person / multiPerson / date / time **都有**
@@ -442,7 +443,7 @@ await checkDisplayEditStability('design-system-components-datatable-展示--inli
   { row: 0, col: 6, label: 'Owner(person)' },
   { row: 0, col: 7, label: 'Reviewers(multiPerson)' },
   { row: 0, col: 8, label: 'In(boolean)', noInCellField: true },
-  // url 量 Pencil 這個入口(點格入口由 data-table-link-cell-invariant L2 量;缺陷 T「登記待補」→ 2026-09-29 補上;edit 態是 naked Input,帶 data-field-mode="edit")
+  // url 量 Pencil 這個入口(點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量;缺陷 T「登記待補」→ 2026-09-29 補上;edit 態是 naked Input,帶 data-field-mode="edit")
   { row: 0, col: 9, label: 'URL(url,Pencil 入口)', editEntry: 'pencil' },
   { row: 0, col: 10, label: 'Price(currency)' },
   { row: 0, col: 11, label: 'Release(date)' },
@@ -885,7 +886,7 @@ const simulated = await page.evaluate(async (border) => {
   let stable = 0
   for (let i = 0; i < 60 && stable < 2; i++) {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-    await new Promise((r) => setTimeout(r, 50))
+    await new Promise((r) => setTimeout(r, 50)) // 固定等待:輪詢間隔,等的是連續兩次相同
     const cur = `${Math.round(sumNow())}|${headInner ? headInner.style.minWidth : ''}|${strip()}|${hp.clientWidth}`
     stable = cur === last ? stable + 1 : 0
     last = cur
@@ -1097,7 +1098,7 @@ for (const g of geom) {
   for (const state of ['scrollLeft=0', 'scrollLeft=max']) {
     if (state === 'scrollLeft=max' && g.maxScroll > 0) {
       await page.evaluate((i) => { const c = [...document.querySelectorAll('[data-datatable-hscroll]')][i]; c.scrollLeft = c.scrollWidth - c.clientWidth }, g.table)
-      await page.waitForTimeout(120) // 等 scrollLeft 改動後的重繪(sticky / 底線跟著捲動重畫)
+      await untilSettled(page) // 等 scrollLeft 改動後的重繪(sticky / 底線跟著捲動重畫)
     } else if (state === 'scrollLeft=max') continue
     const img = await shot()
     // I13a 表頭底線:底緣那一列像素,從表格內緣左到內緣右(避開圓角 4px)
@@ -1113,7 +1114,7 @@ for (const g of geom) {
     record('I13c', `表格 ${g.table} 表頭底線與表頭底色可分辨(${state})`, a.contrast >= 4, `最小對比 ${a.contrast}(<4 = 整條都沒畫,取樣點當然彼此一致)`)
   }
   await page.evaluate((i) => { const c = [...document.querySelectorAll('[data-datatable-hscroll]')][i]; c.scrollLeft = 0 }, g.table)
-  await page.waitForTimeout(120) // 等捲回 0 的重繪
+  await untilSettled(page) // 等捲回 0 的重繪
 
   // I13b 凍結邊界線:從表頭頂掃到表身捲動盒底(= 水平捲軸上緣),整條必須同色
   // 2026-12-13 BL-011 第 2 步:原本「先在釘選面板注入 15px 透明下邊框造出讓位帶」那一步退場 —— 讓位帶(凹槽 + 補高邊框)整個機制已拿掉,
@@ -1180,7 +1181,7 @@ const pinnedReport = await page.evaluate(async (border) => {
   const hGutterBefore = center.offsetHeight - center.clientHeight
   center.style.borderBottom = `${border}px solid transparent`
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-  await new Promise((r) => setTimeout(r, 200))
+  for (let i = 0; i < 12; i++) await new Promise((r) => requestAnimationFrame(r)) // 等重算那一輪(ResizeObserver → 重畫)跑完;用影格不用毫秒,機器慢只會等久一點
   const box = center.getBoundingClientRect()
   const clipTop = box.top + center.clientTop, clipBottom = clipTop + center.clientHeight
   const visible = (p) => { const r = p.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, clipBottom) - Math.max(r.top, clipTop)) }
@@ -3095,7 +3096,7 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
     window.__tblPatch({ width: from - 40 })
     const samples = []
     while (performance.now() - t0 < 2500) {
-      await new Promise((r) => setTimeout(r, 30))
+      await new Promise((r) => setTimeout(r, 30)) // 固定等待:取樣節奏(2.5 秒的取樣窗)
       samples.push({ t: Math.round(performance.now() - t0), ...snap() })
     }
     ro.disconnect()
@@ -3797,7 +3798,7 @@ const measureSharedInvariant = () => page.evaluate(() => {
     const reqBefore = wideFont.requests
     await page.evaluate(installWideFont, { family: WIDE_FONT_FAMILY, cols: ['c_fnel'], wait: false })
     const t0 = Date.now()
-    while (wideFont.requests === reqBefore && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50))
+    while (wideFont.requests === reqBefore && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50)) // 固定等待:輪詢間隔,等的是字型請求送出
     const intercepted = wideFont.requests > reqBefore
     await settleAfterInteraction(page)
     const held = await measureSharedInvariant()
@@ -3901,7 +3902,7 @@ const sentinelReport = await page.evaluate(async (simPx) => {
   const settle = async (read) => {
     let last = null, stable = 0
     for (let i = 0; i < 40 && stable < 2; i++) {
-      await frames(); await new Promise((r) => setTimeout(r, 30))
+      await frames(); await new Promise((r) => setTimeout(r, 30)) // 固定等待:輪詢間隔,等的是連續兩次相同
       const cur = read(); stable = cur === last ? stable + 1 : 0; last = cur
     }
   }
@@ -3991,7 +3992,7 @@ const scrollUxReport = await page.evaluate(async () => {
   // 裝飾軌道退場。I17a/b/e 改量代理:它就在表身捲動盒下緣、寬 = 表身寬 − 直捲軸寬(跨過釘選區不分段)、捲動後不飄、
   // 捲軸在 Chromium 走原生且佔位 ≥ 15px。滾輪那半:直向在釘選欄上是瀏覽器原生捲動(三區同一個捲動盒),
   // 合成事件不會觸發原生捲動,改由下方 Node 端以真滑鼠滾輪量(I17c);Shift+滾輪橫向仍是元件的 wheel 監聽,合成事件量得到(I17d)。
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const nextFrames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)) }
   const out = []
   for (const cb of document.querySelectorAll('[data-datatable-hscroll]')) {
     const wrap = cb.parentElement
@@ -4007,11 +4008,11 @@ const scrollUxReport = await page.evaluate(async () => {
     const cbr = cb.getBoundingClientRect()
     const pr = proxy ? proxy.getBoundingClientRect() : null
     const geom = pr ? { topGap: +(pr.top - cbr.bottom).toFixed(2), leftGap: +(pr.left - cbr.left).toFixed(2), width: +pr.width.toFixed(2), expect: +(cbr.width - vGutter).toFixed(2) } : null
-    cb.scrollTop = 0; cb.dispatchEvent(new Event('scroll')); await sleep(30)
+    cb.scrollTop = 0; cb.dispatchEvent(new Event('scroll')); await nextFrames(3)
     const before = proxy ? [+proxy.getBoundingClientRect().top.toFixed(2)] : []
-    cb.scrollTop = 200; cb.dispatchEvent(new Event('scroll')); await sleep(60)
+    cb.scrollTop = 200; cb.dispatchEvent(new Event('scroll')); await nextFrames(4)
     const after = proxy ? [+proxy.getBoundingClientRect().top.toFixed(2)] : []
-    cb.scrollTop = 0; cb.dispatchEvent(new Event('scroll')); await sleep(30)
+    cb.scrollTop = 0; cb.dispatchEvent(new Event('scroll')); await nextFrames(3)
     const canScrollY = cb.scrollHeight > cb.clientHeight
     const canScrollX = cb.scrollWidth > cb.clientWidth
     let wheelShift = null
@@ -4020,7 +4021,7 @@ const scrollUxReport = await page.evaluate(async () => {
     if (left && canScrollX && !inBox) {
       cb.scrollLeft = 0; cb.scrollTop = 0
       left.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, deltaX: 0, shiftKey: true, bubbles: true, cancelable: true }))
-      await sleep(50)
+      await nextFrames(4)
       wheelShift = { x: cb.scrollLeft, y: cb.scrollTop }
       cb.scrollLeft = 0; cb.scrollTop = 0; cb.dispatchEvent(new Event('scroll'))
     }
@@ -4051,7 +4052,7 @@ for (const [i, r] of scrollUxReport.entries()) {
     await page.mouse.move(pt.x, pt.y)
     await page.mouse.wheel(0, 180)
     let y = 0
-    for (let t = 0; t < 30; t++) { await page.waitForTimeout(50); const ny = await page.evaluate((k) => document.querySelectorAll('[data-datatable-hscroll]')[k].scrollTop, i); if (ny === y && ny > 0) break; y = ny }
+    for (let t = 0; t < 30; t++) { await page.waitForTimeout(50); const ny = await page.evaluate((k) => document.querySelectorAll('[data-datatable-hscroll]')[k].scrollTop, i); if (ny === y && ny > 0) break; y = ny } // 固定等待:輪詢間隔,等的是捲動位置不再變
     r[side === 'left' ? 'wheelDelta' : 'wheelRight'] = Math.round(y)
     await page.evaluate((k) => { const cb = document.querySelectorAll('[data-datatable-hscroll]')[k]; cb.scrollTop = 0 }, i)
   }
@@ -4082,7 +4083,7 @@ for (const [i, r] of scrollUxReport.entries()) {
     await page.mouse.move(pt.x, pt.y)
     if (gesture === 'shift') { await page.keyboard.down('Shift'); await page.mouse.wheel(0, 120); await page.keyboard.up('Shift') } else await page.mouse.wheel(120, 0)
     let last = ''
-    for (let t = 0; t < 30; t++) { await page.waitForTimeout(50); const v = await page.evaluate((k) => { const cb = document.querySelectorAll('[data-datatable-hscroll]')[k]; return `${Math.round(cb.scrollLeft)},${Math.round(cb.scrollTop)}` }, i); if (v === last && v !== '0,0') break; last = v }
+    for (let t = 0; t < 30; t++) { await page.waitForTimeout(50); const v = await page.evaluate((k) => { const cb = document.querySelectorAll('[data-datatable-hscroll]')[k]; return `${Math.round(cb.scrollLeft)},${Math.round(cb.scrollTop)}` }, i); if (v === last && v !== '0,0') break; last = v } // 固定等待:輪詢間隔,等的是捲動位置不再變
     const [x, y] = last.split(',').map(Number); got[side] = { x, y }
     await page.evaluate((k) => { const cb = document.querySelectorAll('[data-datatable-hscroll]')[k]; cb.scrollTop = 0; cb.scrollLeft = 0 }, i)
   }
@@ -4144,7 +4145,8 @@ scrollUxReport.forEach((r, i) => {
  * 手動 dispatch,並等兩幀讓 React 的 onScroll 跑完。
  */
 const syncReport = await page.evaluate(async () => {
-  const settle = (ms = 200) => new Promise((r) => setTimeout(r, ms))
+  // 等事件鏈跑完(scroll → React 更新 → 重畫):用影格不用毫秒,機器慢時影格也跟著慢,不會提早讀
+  const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => requestAnimationFrame(r)) }
   /**
    * 寫一個捲動位置,然後等瀏覽器把整條事件鏈跑完。
    *
@@ -4338,7 +4340,7 @@ const assertPinnedHeaderStable = async (storyName, side, label) => {
   await loadStory(I20_PLUS_STORY(storyName), `[data-datatable-header-panel="${side}"]`)
   // 先把游標停到表格外,確保 baseline 是「沒有 hover」的靜止狀態
   await page.mouse.move(5, 5)
-  await page.waitForTimeout(150) // 等游標移出後 hover 態(⌄ 顯示)退掉
+  await untilSettled(page) // 等游標移出後 hover 態(⌄ 顯示)退掉
   const base = await page.evaluate(snapPinnedRegion, side)
   if (!base || !base.firstHead) {
     record('I20', `${label}:${side} 釘選 header 存在`, false, 'header panel / columnheader 找不到(I20 真測路徑未進入)')
@@ -4348,7 +4350,7 @@ const assertPinnedHeaderStable = async (storyName, side, label) => {
   // (1) hover 第一個釘選 columnheader → ⌄ 顯出來 → 面板寬與 center 每欄 rect 必須一個像素都不動
   const m = rectMid(base.firstHead)
   await page.mouse.move(m.x, m.y)
-  await page.waitForTimeout(250) // 等 hover 後 ⌄ 顯示的轉場
+  await untilSettled(page) // 等 hover 後 ⌄ 顯示的轉場
   const hovered = await page.evaluate(snapPinnedRegion, side)
   record('I20', `${label}:hover 後 ⌄ 真的顯示出來(否則沒測到 hover 元素)`, hovered.menuW > 0, `⌄ rect 寬 ${hovered.menuW}(0 = 沒顯示 / 選擇器沒命中)`)
   record('I20', `${label}:hover ⌄ 時 ${side} header 面板寬不變`, Math.abs(hovered.panelHeaderW - base.panelHeaderW) <= 0.5, `${base.panelHeaderW} → ${hovered.panelHeaderW}`)
@@ -4360,7 +4362,7 @@ const assertPinnedHeaderStable = async (storyName, side, label) => {
   if (base.sortZone) {
     const s = rectMid(base.sortZone)
     await page.mouse.click(s.x, s.y)
-    await page.waitForTimeout(350) // 等排序後列重排與排序箭頭畫出
+    await untilSettled(page) // 等排序後列重排與排序箭頭畫出
     const sorted = await page.evaluate(snapPinnedRegion, side)
     record('I20', `${label}:排序箭頭真的畫出來(否則沒測到排序態)`, sorted.sortIconW > 0 && sorted.ariaSort !== 'none', `箭頭 svg 寬 ${sorted.sortIconW} / aria-sort=${sorted.ariaSort}`)
     record('I20', `${label}:排序後 ${side} header / body 面板寬不變`,
@@ -4540,12 +4542,12 @@ const measureAutoFitColumn = (colId) => {
 const runAutoFit = async (colId, headLabel) => {
   const headSel = `[data-datatable-header-panel="center"] [role="columnheader"][data-column-id="${colId}"]`
   await page.locator(headSel).first().hover()
-  await page.waitForTimeout(200) // 等 hover 後 ⌄ 欄位選單鈕顯示的轉場
+  await untilSettled(page) // 等 hover 後 ⌄ 欄位選單鈕顯示的轉場
   await page.locator(`${headSel} [aria-label="${headLabel} 欄位選單"]`).first().click()
   const item = page.getByRole('menuitem', { name: '自動調整寬度' })
   await item.waitFor({ state: 'visible', timeout: 3000 })
   await item.click()
-  await page.waitForTimeout(400) // 等「自動調整寬度」後欄寬重算與選單關閉的轉場
+  await untilSettled(page) // 等「自動調整寬度」後欄寬重算與選單關閉的轉場
   await page.mouse.move(5, 5)
 }
 await loadStory(I20_PLUS_STORY('column-resize'), '[role="columnheader"][data-column-id="name"]')
@@ -4584,7 +4586,7 @@ if (!beforeFit) {
  * url 有 in-cell 編輯欄位:滑過 / 聚焦出現的 Pencil(`aria-label="編輯連結"`,cell-registry.tsx UrlCell)按下去就渲染 `<Input variant="naked">`,
  * wrapper 帶 `data-field-mode="edit"`;spec 第十二段 url 列與 navigate-valued 通用類別第 4 條都要求「edit
  * 觸發後 = 一般 field 行為契約,與其他型別零特例」,所以 (2)(3)(4) 三條不變條件對 url 同樣成立、也同樣可量。
- * 這裡走 Pencil 這個入口(hover cell → click Pencil;點格入口由 data-table-link-cell-invariant L2 量),量的三個 delta 與 I1–I4 同門檻。
+ * 這裡走 Pencil 這個入口(hover cell → click Pencil;點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量),量的三個 delta 與 I1–I4 同門檻。
  */
 await loadStory(I20_PLUS_STORY('inline-edit'), '[role="row"][data-row-index]')
 const URL_CELL = { row: 0, col: 9 } // 欄序見 data-table.stories.tsx InlineEdit editableColumns(col 9 = url)
@@ -4599,12 +4601,12 @@ if (!urlDisplay) {
 } else {
   const c = rectMid(urlDisplay)
   await page.mouse.move(c.x, c.y)
-  await page.waitForTimeout(200) // 等 hover 後 Pencil 鈕顯示的轉場
+  await untilSettled(page) // 等 hover 後 Pencil 鈕顯示的轉場
   let urlEdit = null
   try {
     const pencil = page.locator(`[role="row"][data-row-index="${URL_CELL.row}"] :is([role="cell"], [role="gridcell"])`).nth(URL_CELL.col).locator('[aria-label="編輯連結"]')
     await pencil.click({ timeout: 3000 })
-    await page.waitForTimeout(400) // 等點 Pencil 後儲存格切進 edit 態
+    await untilSettled(page) // 等點 Pencil 後儲存格切進 edit 態
     urlEdit = await page.evaluate(({ row, col }) => {
       const cell = document.querySelectorAll(`[role="row"][data-row-index="${row}"] :is([role="cell"], [role="gridcell"])`)[col]
       const field = cell?.querySelector('[data-field-mode="edit"], textarea')
@@ -4617,7 +4619,7 @@ if (!urlDisplay) {
     record('I24', 'URL(url) hover 後 Pencil 真的能點到', false, String(error?.message || error).split('\n')[0])
   }
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(200) // 等 Escape 退出 edit 態
+  await untilSettled(page) // 等 Escape 退出 edit 態
   await page.mouse.move(5, 5)
   if (!urlEdit) {
     record('I24', 'URL(url) 經 Pencil 進 edit 後 cell 內有 data-field-mode="edit" 的 Field', false, 'no edit field — url 有 in-cell Field(cell-registry UrlCell edit 分支),沒進 = 真的壞了')
@@ -4707,7 +4709,7 @@ if (!nestedGeom.d0?.btn || !nestedGeom.d1?.btn || !nestedGeom.d1leaf || !nestedG
   // 真 hover:overlay span 的 rect 與 computed 底色(不是看 class 有沒有掛)
   const m = rectMid(g.d0.btn)
   await page.mouse.move(m.x, m.y)
-  await page.waitForTimeout(250) // 等 hover overlay 底色的轉場
+  await untilSettled(page) // 等 hover overlay 底色的轉場
   const hov = await page.evaluate(() => {
     const cell = [...document.querySelectorAll(':is([role="cell"], [role="gridcell"])')].find((c) => (c.textContent || '').includes('Q1 行銷活動'))
     const btn = cell?.querySelector('button[aria-expanded]')
@@ -4789,7 +4791,7 @@ for (const [storyName, label, steps] of [
 ]) {
   await loadStory(I20_PLUS_STORY(storyName), `[data-row-index="${HOVER_ROW}"]`)
   await page.mouse.move(5, 5)
-  await page.waitForTimeout(150) // 等游標移出後列 hover 態退掉
+  await untilSettled(page) // 等游標移出後列 hover 態退掉
   const idle = await page.evaluate(measureRowHover, HOVER_ROW)
   record('I26', `${label}:真的量到多區 × 該列(否則下面的斷言是空轉)`, idle.regions >= 2 && idle.rowsFound === idle.regions, `regions ${idle.regions} / 該列 DOM ${idle.rowsFound}`)
   record('I26', `${label}:未 hover 時該列底色不是 --neutral-hover`, idle.hovered === 0 && idle.noneHoverBg, `hovered ${idle.hovered} / bgs ${JSON.stringify(idle.bgs)}`)
@@ -4799,7 +4801,7 @@ for (const [storyName, label, steps] of [
     if (!pt) { record('I26', `${label}:hover 目標 ${kind} 存在`, false, '選擇器找不到'); continue }
     lastPoint = pt
     await page.mouse.move(pt.x, pt.y)
-    await page.waitForTimeout(200) // 等列 hover 委派(data-hovered)與底色轉場
+    await untilSettled(page) // 等列 hover 委派(data-hovered)與底色轉場
     const r = await page.evaluate(measureRowHover, HOVER_ROW)
     if (kind.endsWith('-svg')) record('I26', `${label}:${kind} 的目標真的是 <svg>(否則沒測到 SVGElement 路徑)`, pt.tag === 'svg', `tag=${pt.tag}`)
     record('I26', `${label}:指標停在 ${kind} 時該列在 ${r.regions} 區都有 data-hovered`, r.hovered === r.regions, `hovered ${r.hovered} / regions ${r.regions}`)
@@ -4808,7 +4810,7 @@ for (const [storyName, label, steps] of [
   }
   if (lastPoint) {
     await page.mouse.move(lastPoint.outside.x, lastPoint.outside.y)
-    await page.waitForTimeout(200) // 等移出表格後 hover 態退掉
+    await untilSettled(page) // 等移出表格後 hover 態退掉
     const out = await page.evaluate(measureRowHover, HOVER_ROW)
     record('I26', `${label}:移出表格後該列 data-hovered 歸零且底色回透明`, out.hovered === 0 && out.noneHoverBg, `hovered ${out.hovered} / bgs ${JSON.stringify(out.bgs)}`)
   }
@@ -5064,13 +5066,13 @@ for (const storyId of ['design-system-components-datatable-展示--selection-key
   // (b) 先驗滑鼠 —— 一般點擊與 Shift+點擊都不得畫
   const rowBox = await (await page.$('[role="row"][data-row-index="1"]')).boundingBox()
   await page.mouse.click(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2)
-  await page.waitForTimeout(250) // 等點擊後焦點落定與 :focus-visible 判定(焦點框的顏色轉場)
+  await untilSettled(page) // 等點擊後焦點落定與 :focus-visible 判定(焦點框的顏色轉場)
   const afterClick = await drawn()
   await page.keyboard.down('Shift')
   const rowBox2 = await (await page.$('[role="row"][data-row-index="3"]')).boundingBox()
   await page.mouse.click(rowBox2.x + rowBox2.width / 2, rowBox2.y + rowBox2.height / 2)
   await page.keyboard.up('Shift')
-  await page.waitForTimeout(250) // 同上(Shift+點擊)
+  await untilSettled(page) // 同上(Shift+點擊)
   const afterShiftClick = await drawn()
   record('I30', '滑鼠點擊後表格根節點不得畫焦點框', !afterClick.drawn || !afterClick.focused, JSON.stringify(afterClick))
   record('I30', 'Shift+點擊後也不得畫(2026-05-12 user 抓過的那個)', !afterShiftClick.drawn || !afterShiftClick.focused, JSON.stringify(afterShiftClick))
@@ -5080,7 +5082,7 @@ for (const storyId of ['design-system-components-datatable-展示--selection-key
   await loadStory(`${BASE}/iframe.html?id=${storyId}&viewMode=story`, '[data-data-table-outer]')
   let landed = false
   for (let i = 0; i < 25; i++) {
-    await page.keyboard.press('Tab'); await page.waitForTimeout(60) // 等 Tab 後焦點移動
+    await page.keyboard.press('Tab'); await untilSettled(page) // 等 Tab 後焦點移動
     if ((await drawn()).focused) { landed = true; break }
   }
   const afterTab = await drawn()
@@ -6464,7 +6466,7 @@ function i61Measure(scope) {
     }
   }, id)
   const entered = (s) => s.listboxes > 0 || s.comboboxInCell > 0 || s.expandedInCell > 0 || s.activeEditor > 0
-  /** 滑過格裡的頭像 → 等名片元素本身可見(有「傳訊息」鈕的 popper;沒接 onViewProfile 的格子名片不畫「查看更多」);等不到回 null(呼叫端記 INSTRUMENT-FAIL) */
+  /** 滑過格裡的頭像 → 等名片元素本身可見(有「傳訊息」鈕的 popper);等不到回 null(呼叫端記 INSTRUMENT-FAIL) */
   const openCard = async (id) => {
     await page.mouse.move(2, 2)
     try {
@@ -7040,7 +7042,7 @@ function i61Measure(scope) {
     // 自動捲動:指標停在捲動區頂邊內 6px(dnd-kit 預設 autoScroll 的感應帶),每 100ms 動 1px,直到連續兩次讀到 scrollTop 0(最多 15 秒)
     const top = () => page.evaluate(() => document.querySelector('[data-data-table-outer] [data-datatable-hscroll]').scrollTop)
     let prev = -1
-    for (let k = 0; k < 150; k++) { await page.mouse.move(b.left + 300 + (k % 2), b.top + 6); await page.waitForTimeout(100); const now = await top(); if (now === 0 && prev === 0) break; prev = now }
+    for (let k = 0; k < 150; k++) { await page.mouse.move(b.left + 300 + (k % 2), b.top + 6); await page.waitForTimeout(100); const now = await top(); if (now === 0 && prev === 0) break; prev = now } // 固定等待:拖曳時的指標節奏,等的是捲到頂
     for (let k = 0; k < 4; k++) { await page.mouse.move(b.left + 302 + (k % 2), b.top + 6 + (k % 2)); await gFrames(3) }
     await settleAfterInteraction(page)
     const ptr = { x: b.left + 303, y: b.top + 7 }
@@ -7115,7 +7117,7 @@ function i61Measure(scope) {
     const s0 = await gFresh(); const src = s0.ids['2']; const b = s0.body
     await gGrab(2)
     // 自動捲動:指標停在捲動區底邊內 6px,每 100ms 動 1px,共 2.5 秒(之後的儀器條件確認真的捲過)
-    for (let k = 0; k < 25; k++) { await page.mouse.move(b.left + 300 + (k % 2), b.bottom - 6); await page.waitForTimeout(100) }
+    for (let k = 0; k < 25; k++) { await page.mouse.move(b.left + 300 + (k % 2), b.bottom - 6); await page.waitForTimeout(100) } // 固定等待:拖曳時的指標節奏(自動捲動要靠指標一直在動)
     const ptr = { x: b.left + 301, y: (b.top + b.bottom) / 2 + 10 }
     await page.mouse.move(ptr.x - 1, ptr.y - 1); await page.mouse.move(ptr.x, ptr.y); await settleAfterInteraction(page)
     const d = await gState()

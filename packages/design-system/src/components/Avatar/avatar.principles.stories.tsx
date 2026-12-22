@@ -4,6 +4,7 @@ import { Settings, Bell, Home, FaceSlightlySmiling, CircleUser } from 'lucide-re
 import { Avatar } from './avatar'
 import { PresenceDot } from './avatar-presence-dot'
 import { MenuItem, MenuGroup } from '@/design-system/components/Menu/menu-item'
+import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -69,10 +70,11 @@ export const UsageGuidance: Story = {
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             <div className="border border-divider rounded-md bg-surface">
               <MenuGroup aria-label="身份與功能圖示對照">
-                {/* 人員 → 真實人像;團隊 / 組織 → 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)*/}
+                {/* 人員 → 真實人像;團隊 / 組織 → 方形 + 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)。
+                    `avatar` 參數只畫圓形(人員),方形用 `ItemAvatar` 放 `startContent`;尺寸跟著這一列(24),兩列文字對齊 */}
                 <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: ada.name, hoverCard: samplePersonCard(ada) }}>Ada Chen 的留言</MenuItem>
                 {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md:79「不代表人員」) */}
-                <MenuItem role="presentation" avatar={{ alt: 'Engineering Team', color: 'blue' }}>Engineering Team 專案</MenuItem>
+                <MenuItem role="presentation" startContent={<ItemAvatar alt="Engineering Team" shape="square" color="blue" />}>Engineering Team 專案</MenuItem>
               </MenuGroup>
             </div>
             {/* 視覺圖例(legend),非 list item;四個並列圖例 → loose */}
@@ -184,7 +186,7 @@ export const HoverCardIntegrationRule: Story = {
 }
 
 // ── 在線狀態點的大小跟著位置(BL-426,user 2026-12-19「共用零件 可以」;avatar.spec.md「PresenceDot(公開零件)」)──
-// 頭像上:Avatar `status`,點 = 頭像 × 0.28 夾 8–16。字前面那一格:PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18),
+// 頭像上:Avatar `status`,點 = 頭像 × 0.28 夾 8–28。字前面那一格:PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18),
 // 放在圖示格正中間 —— 跟同一欄的圓形圖示(笑臉、個人檔案:lucide 24 格裡 r 10 的圓)外緣同大,字的起點跟有圖示的列對齊。
 // 情境 = 帳號選單裡設定自己的在線狀態;MenuItem 單獨用(不在選單容器裡),所以 PresenceDot 照列的 size 傳。
 const STATUS_OPTIONS = [
@@ -201,14 +203,14 @@ export const PresenceDotPlacementRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="頭像上的狀態點隨頭像縮放"
-        note={<>設定 Avatar 的 <code>status</code> 即可。狀態點直徑為頭像的 28%，最小 8 px，最大 16 px。</>}
+        note={<>設定 Avatar 的 <code>status</code> 即可。狀態點直徑為頭像的 28%，最小 8 px，最大 28 px。</>}
       >
         <div className="flex items-end gap-[var(--layout-space-loose)]">
-          {[24, 32, 48, 64].map((size) => (
+          {[24, 32, 48, 64, 96].map((size) => (
             <Avatar key={size} src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={size} status="online" hoverCard={samplePersonCard(ada)} />
           ))}
         </div>
-        <ExampleCaption>頭像由 24 px 增至 64 px，狀態點依序為 8、9、13、16 px。</ExampleCaption>
+        <ExampleCaption>頭像由 24 px 增至 96 px，狀態點依序為 8、9、13、18、27 px。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

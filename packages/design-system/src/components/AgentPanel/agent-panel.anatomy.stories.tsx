@@ -130,6 +130,7 @@ const InspectorView = () => {
       </ExampleSection>
 
       <ExampleSection
+        className="min-w-0"
         title="寬度設定"
         description="滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。並排放不下就改用浮層，左側至少留 48 px。"
       >
@@ -173,9 +174,9 @@ export const SizeMatrix: Story = {
               <tr><Th>用途</Th><Th>尺寸（px）</Th><Th>來源或計算方式</Th></tr>
             </thead>
             <tbody>
-              <tr><Td>入口鈕（右下角）</Td><Td mono>40</Td><Td mono>--field-height-lg（lg 密度 40）</Td></tr>
-              <tr><Td>入口鈕（貼邊）</Td><Td mono>28</Td><Td mono>--field-height-sm</Td></tr>
-              <tr><Td>貼邊帶寬</Td><Td mono>36</Td><Td mono>--field-height-md</Td></tr>
+              <tr><Td>入口鈕（右下角）</Td><Td mono>40</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>入口鈕（貼邊）</Td><Td mono>28</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>貼邊帶寬</Td><Td mono>36</Td><Td>固定值，不隨密度變</Td></tr>
               <tr><Td>面板寬(預設 / 最小 / 最大)</Td><Td mono>400 / 360 / 640</Td><Td>AGENT_PANEL_WIDTH_DEFAULT / MIN / MAX</Td></tr>
               <tr><Td>標題列高</Td><Td mono>48 / 56</Td><Td mono>--chrome-header-height（md / lg density）</Td></tr>
               <tr><Td>對話區內距（上、左右）</Td><Td mono>16 / 24</Td><Td mono>--layout-space-loose（md / lg）</Td></tr>
@@ -250,7 +251,7 @@ function StateBehaviorView() {
     <>
     <Toaster />
     <ExampleStack className="p-8">
-      <div className="flex gap-12">
+      <div className="flex gap-12 max-md:flex-wrap">
         <ExampleGroup className="w-72">
           <SpecLabel as="div">處理中，自動展開</SpecLabel>
           <AgentThinking thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} currentStep={<span>正在標記衝突項目…</span>} />
@@ -264,7 +265,7 @@ function StateBehaviorView() {
           spec.md「常駐判定 = 本元件」明文寫著 **consumer 不設 `pinned`**(由容器判定哪一則是
           最後的代理訊息,各 agent 才會一致)。規格層 story 是讀者照抄的樣板,示範被規格禁止的
           寫法等於教錯用法 —— 改成讓真實機制自己產生差異,順便把「憑什麼是這一則」也講清楚。 */}
-      <ExampleGroup className="w-[34rem]">
+      <ExampleGroup className="w-[34rem] max-w-full">
         <DocText>最後一則回覆保留工具列。將滑鼠移到較早的回覆或按 Tab 聚焦，就能顯示另一組工具。</DocText>
         <div className="h-64 border border-divider rounded-md">
           <AgentConversation>
@@ -278,14 +279,19 @@ function StateBehaviorView() {
           </AgentConversation>
         </div>
       </ExampleGroup>
-      <div className="flex gap-12">
+      <div className="flex gap-12 max-md:flex-wrap">
         <ExampleGroup className="w-80">
           <SpecLabel as="div">有內容時可送出</SpecLabel>
-          <AgentPromptInput {...sendDemo.prompt} />
+          {/* 輸入盒的上距是 0(在面板裡由對話區的底距隔開),單獨擺時由外框補上,四邊同距 */}
+          <div className="border border-divider rounded-md pt-[var(--layout-space-loose)]">
+            <AgentPromptInput {...sendDemo.prompt} />
+          </div>
         </ExampleGroup>
         <ExampleGroup className="w-80">
           <SpecLabel as="div">回覆中可停止</SpecLabel>
-          <AgentPromptInput {...busyDemo.prompt} busy={busy} onStop={() => setBusy(false)} />
+          <div className="border border-divider rounded-md pt-[var(--layout-space-loose)]">
+            <AgentPromptInput {...busyDemo.prompt} busy={busy} onStop={() => setBusy(false)} />
+          </div>
         </ExampleGroup>
       </div>
     </ExampleStack>
@@ -298,16 +304,16 @@ export const FabPlacements: Story = {
   name: '入口鈕:位置與狀態',
   render: () => (
     <ExampleStack className="p-8">
-      <div className="flex gap-8">
+      <div className="flex gap-8 max-md:flex-wrap">
       <ExampleGroup>
         <SpecLabel as="div">右下角，直徑 40 px</SpecLabel>
-        <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
+        <div className="relative h-64 w-96 max-w-full overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} logoState="attract">{() => null}</AgentPanelDock>
         </div>
       </ExampleGroup>
       <ExampleGroup>
         <SpecLabel as="div">貼齊右緣，高 28 px</SpecLabel>
-        <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
+        <div className="relative h-64 w-96 max-w-full overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} defaultPlacement={{ kind: 'dock', y: 96 }}>{() => null}</AgentPanelDock>
         </div>
       </ExampleGroup>
@@ -335,20 +341,24 @@ export const FabPlacements: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <DocTable>
-      <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
-      <tbody>
-        <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>開啟時焦點移入輸入框，並排與浮層相同；頁面載入時就開著的不會搶焦點。並排時 Esc 不會收起面板。浮層有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
-        <tr><Td>調寬把手</Td><Td>role=separator，aria-controls</Td><Td>← / → 每次 16 px，Home 調到最窄，End 調到最寬。</Td></tr>
-        <tr><Td>AgentPanelHeader</Td><Td>aria-haspopup=dialog，aria-expanded</Td><Td>Enter 或空白鍵開啟歷史。↑ / ↓ 選對話，游標在字尾時按 → 進入改名或刪除，← 返回。這兩個操作不在 Tab 順序內。</Td></tr>
-        <tr><Td>AgentConversation</Td><Td>role=log，aria-live=polite</Td><Td>—</Td></tr>
-        <tr><Td>AgentThinking</Td><Td>button，aria-expanded。內文不重複播報。</Td><Td>Enter 或空白鍵展開、收合。</Td></tr>
-        <tr><Td>AgentToolbar</Td><Td>各按鈕有 aria-label</Td><Td>按 Tab 逐一移動焦點，焦點在工具列內時持續顯示。</Td></tr>
-        <tr><Td>AgentPromptInput</Td><Td>輸入框名為「訊息」，停止鈕名為「停止生成」</Td><Td>Enter 送出，Shift+Enter 換行。輸入法組字時，Enter 只選字。</Td></tr>
-        <tr><Td>AgentDecisionCard</Td><Td>role=group，aria-labelledby。必答單選有 aria-required，選填題會讀出「選填」。</Td><Td>方向鍵切換單選，空白鍵勾選複選。在卡內按 Esc 取消整張卡，不送出答案，焦點回到輸入框。</Td></tr>
-        <tr><Td>AgentLogo / AgentFab</Td><Td>標誌有名稱時為 role=img，否則 aria-hidden。入口鈕名為「開啟智慧代理」。</Td><Td>Enter 或空白鍵開啟面板。</Td></tr>
-        <tr><Td>AgentFabDock</Td><Td>button，aria-label，aria-haspopup=menu，aria-expanded</Td><Td>→ 貼邊，↑ / ↓ 每次移動 16 px，← 或 Home 回右下角。Shift+F10 開選單，拖曳時按 Esc 取消。</Td></tr>
-      </tbody>
-    </DocTable>
+    <div className="p-12">
+      <ExampleSection title="各部位的角色與鍵盤">
+        <DocTable>
+          <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
+          <tbody>
+            <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>開啟時焦點移入輸入框，並排與浮層相同；頁面載入時就開著的不會搶焦點。並排時 Esc 不會收起面板。浮層有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
+            <tr><Td>調寬把手</Td><Td>role=separator，aria-controls</Td><Td>← / → 每次 16 px，Home 調到最窄，End 調到最寬。</Td></tr>
+            <tr><Td>AgentPanelHeader</Td><Td>aria-haspopup=dialog，aria-expanded</Td><Td>Enter 或空白鍵開啟歷史。↑ / ↓ 選對話，游標在字尾時按 → 進入改名或刪除，← 返回。這兩個操作不在 Tab 順序內。</Td></tr>
+            <tr><Td>AgentConversation</Td><Td>role=log，aria-live=polite</Td><Td>—</Td></tr>
+            <tr><Td>AgentThinking</Td><Td>button，aria-expanded。內文不重複播報。</Td><Td>Enter 或空白鍵展開、收合。</Td></tr>
+            <tr><Td>AgentToolbar</Td><Td>各按鈕有 aria-label</Td><Td>按 Tab 逐一移動焦點，焦點在工具列內時持續顯示。</Td></tr>
+            <tr><Td>AgentPromptInput</Td><Td>輸入框名為「訊息」，停止鈕名為「停止生成」</Td><Td>Enter 送出，Shift+Enter 換行。輸入法組字時，Enter 只選字。</Td></tr>
+            <tr><Td>AgentDecisionCard</Td><Td>role=group，aria-labelledby。必答單選有 aria-required，選填題會讀出「選填」。</Td><Td>方向鍵切換單選，空白鍵勾選複選。在卡內按 Esc 取消整張卡，不送出答案，焦點回到輸入框。</Td></tr>
+            <tr><Td>AgentLogo / AgentFab</Td><Td>標誌有名稱時為 role=img，否則 aria-hidden。入口鈕名為「開啟智慧代理」。</Td><Td>Enter 或空白鍵開啟面板。</Td></tr>
+            <tr><Td>AgentFabDock</Td><Td>button，aria-label，aria-haspopup=menu，aria-expanded</Td><Td>→ 貼邊，↑ / ↓ 每次移動 16 px，← 或 Home 回右下角。Shift+F10 開選單，拖曳時按 Esc 取消。</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </div>
   ),
 }

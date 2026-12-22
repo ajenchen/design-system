@@ -337,6 +337,26 @@ try {
     'R9 hand-craft overlay',
   )
 
+  // 頁首下面的直排搜尋篩選區、重複的列(2026-12-22 考題實測:產品頁被誤擋)→ 放行;拿掉頁首 → 它自己就是標頭 → 照擋。
+  const belowHeader = [
+    'export const CaseList = () => (',
+    '  <div className="flex h-full flex-col">',
+    '    <ChromeHeader><h1 className="text-body-lg font-medium">客服案件</h1></ChromeHeader>',
+    '    <div className="flex flex-col gap-[var(--layout-space-tight)] border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><Input aria-label="搜尋案件" /></div>',
+    '    {rows.map((r) => (<div key={r.id} className="border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">{r.customer}</div>))}',
+    '  </div>',
+    ')',
+  ].join('\n')
+  assertSilent(
+    await runHook(eventPayload({ content: belowHeader })),
+    'R9 stacked search area below ChromeHeader and mapped rows → silent',
+  )
+  assertBlock(
+    await runHook(eventPayload({ content: belowHeader.replace(/ {4}<ChromeHeader>.*\n/, '') })),
+    'R9 stacked block without a ChromeHeader before it → block',
+    'R9 hand-craft overlay',
+  )
+
   const largeFiller = 'safe-padding-0123456789abcdef'.repeat(12_000)
   assert.ok(Buffer.byteLength(largeFiller) > 256 * 1024)
   assertSilent(

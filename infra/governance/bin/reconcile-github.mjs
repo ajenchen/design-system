@@ -23,6 +23,7 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import {
+  assertClosedKeys,
   GOVERNANCE_ROOT,
   captureClosedGitHubToken,
   compareUtf8Bytes,
@@ -1340,7 +1341,7 @@ function eventDigest(event) {
   return sha256(`fleet-reconcile-event-v1\n${stableStringify(unsigned, 0)}`)
 }
 
-function readLiveTime(clock, label, notBefore = null) {
+export function readLiveTime(clock, label, notBefore = null) {
   invariant(typeof clock === 'function', `${label} requires a live clock source`)
   const at = clock()
   invariant(at instanceof Date && Number.isFinite(at.getTime()), `${label} clock returned an invalid time`)
@@ -1519,11 +1520,6 @@ const ACTION_KINDS = new Map([
   ['delete-stale-environment', 'DELETE'],
   ['enable-immutable-releases', 'PUT'],
 ])
-
-function assertClosedKeys(value, allowed, message) {
-  invariant(value && typeof value === 'object' && !Array.isArray(value), message)
-  for (const key of Object.keys(value)) invariant(allowed.has(key), `${message}: unexpected field ${key}`)
-}
 
 function fixedAction(action) {
   return Object.fromEntries(Object.entries(action).filter(([key]) => ACTION_FIXED_KEYS.has(key)))

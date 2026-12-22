@@ -240,13 +240,13 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 - **最少 2 個 item**——只有 1 個沒有選擇語意，應直接用 `Button pressed`
 - **最多 5 個 item**——超過 5 個視覺會過窄、label 被截斷，改用 `Select`（`RadioGroup` 自己的上限也是 5 個）
-- **不支援 overflow / scroll**——若選項可能超出容器寬度，代表選錯元件了
+- **不支援 overflow / scroll**——若選項可能超出容器寬度，代表選錯元件了(工具列變窄才放不下的不算:窄時換成選單鈕,見「何時不用」工具列變窄那列)
 - **未傳 `value` / `defaultValue`**：初始無選中 item——違反 radio 語意（見禁止事項），consumer 必提供 default value
 - **點擊已選中 item**：不取消選取——wrapper 忽略 Radix single ToggleGroup 的 deselect（空字串），維持「恆有一值」的 radio 語意
 - **個別 item disabled**：沒給原因 → Radix roving focus 跳過該 item（`focusable: !disabled`），方向鍵不停留;給了 `disabledReason` → 方向鍵停得到、不切換(見「狀態 › disabled」);disabled item 不得是當前 value（contract，見「狀態 › disabled」）
 - **所有 item disabled**：整組無可聚焦 item，Radix roving focus 將 group 的 tab 停留點設為 `tabIndex=-1`，Tab 直接跳過
 - **disabled × 撐滿(width="fill")並存**：兩者正交——寬度模式只控寬度等分，disabled 只控互動與色彩，無交互規則
-- **表單驗證 / invalid**：SegmentedControl **恆有一值**（radio 語意），故「必填未選」的 required 驗證天然不適用；元件**無 `invalid` / `error` prop**，不渲染 error 邊框或 `aria-invalid`（它讀 Field context 的 `disabled` / `size`，但**不讀 `invalid`**，與 Input / Select 等可空控件不同）。值的業務合法性（是否落在允許選項）由 consumer 保證，需要 invalid 視覺提示時由外層 Field / consumer 承擔——屬 consumer-owned，非本元件狀態
+- **表單驗證 / invalid**：SegmentedControl **恆有一值**（radio 語意），故「必填未選」的 required 驗證天然不適用；元件**無 `invalid` / `error` prop**，不渲染 error 邊框或 `aria-invalid`（它讀 Field context 的 `disabled` / `size`，但**不讀 `invalid`**，與 Input / Select 等可空控件不同;唯讀灰框例外:走 Field 共用的顯示,Field 有錯時帶 `aria-invalid`、不畫紅框）。值的業務合法性（是否落在允許選項）由 consumer 保證，需要 invalid 視覺提示時由外層 Field / consumer 承擔——屬 consumer-owned，非本元件狀態
 
 ---
 

@@ -11,6 +11,7 @@ import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, u
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 
 // ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
 // Radix Root 找不到 Provider 就丟錯、整棵樹卸掉。愈來愈多元件自己帶提示(圖示鈕、截斷文字、唯讀與停用的 Input),
@@ -44,7 +45,7 @@ const TooltipProvider = ({ delayDuration = MOTION_DELAY_PLAIN_MS, skipDelayDurat
 // open 與 defaultOpen 同傳時 open 勝(Radix idiom)。
 // ── 聚焦帶來的捲動不關提示(2026-11-05,MASTER-TODO 3f「AppShell 主標頭佈局窄視窗 Tab 到細列不開 Tooltip」)──
 // Radix 在提示打開時對 window 掛捕獲階段的 scroll 監聽:任何「包含觸發點」的祖先一捲就關(radix-ui/primitives
-// packages/react/tooltip/src/tooltip.tsx#L546-L552,本 repo 鎖的 1.2.8 dist/index.mjs:311-319)。用意是觸發點被捲走時提示不要懸空。
+// packages/react/tooltip/src/tooltip.tsx#L546-L552,react-tooltip 1.4.4 dist/index.mjs:320-330)。用意是觸發點被捲走時提示不要懸空。
 // 但鍵盤 Tab 到一個在捲動容器裡、此刻不在可視範圍的觸發點時,**瀏覽器自己會把容器捲到看得見它** —— 那一下 scroll 事件
 // 在聚焦打開提示之後才派送(實測 AppShell 主標頭佈局 820 寬:focus 931ms → 提示打開 933 → 水平捲動容器 scroll 935 → 關 948),
 // 於是 Tab 到的那顆永遠看不到提示,違反 tooltip.spec.md「A11y 預設」「Tab — focus trigger 時顯示」與 WCAG 2.2 SC 1.4.13
@@ -82,24 +83,24 @@ type FocusScrollGuard = { el: HTMLElement; focusAt: number; lastAt: number } | n
 const FocusScrollGuardContext = React.createContext<React.MutableRefObject<FocusScrollGuard> | null>(null)
 
 // ── 說明跟觸發點的讀屏名稱同字時不掛描述(2026-11-28,tooltip.spec.md「A11y 預設」)──
-// Radix 在提示開著時一律替觸發點掛 aria-describedby = 提示的 id(本 repo 鎖的 react-tooltip 1.2.8 dist/index.mjs:180,寫在 consumer props 之前)。
+// Radix 在提示開著時一律替觸發點掛 aria-describedby = 提示的 id(react-tooltip 1.4.4 dist/index.mjs:187;consumer 自己傳的會跟它串在一起)。
 // 圖示鈕(aria-label = 提示字)、InfoTooltip(aria-label = 說明)這類觸發點,讀屏會先念名稱、再把同一句當描述念一次。
 // 做法:提示內容掛上去的那一刻(與內容換字時),拿 Radix 給讀屏的那份(`role="tooltip"` 的節點)比觸發點的讀屏名稱;
 // 同字 → 觸發點不掛;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照 Radix 掛。consumer 自己傳的 aria-describedby 一律照留。
 // 判不出來(找不到觸發點 / 內容節點)= 照 Radix 掛 —— 錯也只錯在「多念一次」,不會把該念的描述拿掉。
-// Radix 兩種形狀都認(DS package.json 是 ^ 範圍,範圍下緣 1.2.8 與 1.4.2 都會被消費端裝到;BL-233 依賴升版回歸,新項待編號):
-// - 給讀屏的那份:1.2.8 一律是內容裡的 VisuallyHidden(dist/index.mjs:350);1.4.2 沒有 aria-label 時 role / id 掛在內容本身(:351–352),
-//   有 aria-label 才是 VisuallyHidden(:369)→ 先看內容本身是不是 role="tooltip",不是再找子層(TooltipContent compareWithTriggerName)。
-// - 拿掉描述:1.2.8 把 aria-describedby 寫在 consumer props 之前,傳 undefined 就蓋得掉;1.4.2 先把它從 props 拿走、打開時自己接上提示 id
-//   (:172 / :187 concatAriaDescribedby)→ props 蓋不掉,改在「Radix 交給元素的 props」那一層換掉(TriggerElement)。
+// Radix 兩種形狀都認(BL-233 依賴升版回歸;0.1.0-beta.163 起 DS package.json 是 ^1.4.4,只裝得到 1.4.2 起的那一種;1.2.8 是升版前的形狀):
+// - 給讀屏的那份:1.2.8 一律是內容裡的 VisuallyHidden(dist/index.mjs:350);1.4.2 起沒有 aria-label 時 role / id 掛在內容本身(1.4.4 dist/index.mjs:351-352),
+//   有 aria-label 才是 VisuallyHidden(1.4.4 dist/index.mjs:369)→ 先看內容本身是不是 role="tooltip",不是再找子層(TooltipContent compareWithTriggerName)。
+// - 拿掉描述:1.2.8 把 aria-describedby 寫在 consumer props 之前,傳 undefined 就蓋得掉;1.4.2 起先把它從 props 拿走、打開時自己接上提示 id
+//   (1.4.4 dist/index.mjs:172、187 concatAriaDescribedby)→ props 蓋不掉,改在「Radix 交給元素的 props」那一層換掉(TriggerElement)。
 type DescriptionEcho = { echoed: boolean; setEchoed: (echoed: boolean) => void }
 const TooltipDescriptionEchoContext = React.createContext<DescriptionEcho | null>(null)
 
 // ── 壓住不開的提示完全靜默(2026-11-29,BL-076;truncated-text.spec.md「`open` 控制而非條件 wrap」:`open={false}` 時「tooltip 靜默」)──
 // 截斷提示一律「永遠 wrap、`open={isTruncated ? undefined : false}`」(Tag / ItemLabel / Select / DatePicker …)。沒截斷時 Radix 仍照常跑打開流程:
 // 滑過停 0.5 秒 → setOpen(true) → 受控值是 false,Radix 照樣呼叫 onChange(true),裡面先 providerContext.onOpen()(全站的開啟延遲被關掉)
-// 再對 document 派送 `tooltip.open`(本 repo 鎖的 react-tooltip 1.2.8 dist/index.mjs:92-96;受控時值不同就呼叫 onChange:react-use-controllable-state
-// dist/index.mjs:34-38)—— 每個開著的提示都聽這個事件、聽到就關(dist/index.mjs:307-310)。
+// 再對 document 派送 `tooltip.open`(react-tooltip 1.4.4 dist/index.mjs:98-106;受控時值不同就呼叫 onChange:react-use-controllable-state
+// 1.3.3 dist/index.mjs:36-42)—— 每個開著的提示都聽這個事件、聽到就關(react-tooltip dist/index.mjs:316-319)。
 // 錨例:Tooltip 展示「非 Button 元素」= 外層 Tooltip 包一顆沒截斷的 Tag,兩個觸發點的 0.5 秒計時器在同一次 pointermove 排下;慢機器上外層先開、
 // 內容掛上之後 Tag 那顆才到期,它的 `tooltip.open` 把外層剛開的提示關掉(open-close-motion-invariant 的 delayed-open 在 CI 偶發「8 秒內找不到開著的目標」)。
 // 做法:`open === false` 且沒有 onOpenChange(= 沒有人能因為這次互動把它打開)時,觸發點的滑過與聚焦對 Radix 的打開流程隱形
@@ -317,10 +318,10 @@ function matchesFocusVisible(el: Element): boolean {
  * 讓 Radix Trigger 的 onFocus / onPointerMove 這一次不開提示,而且對 Radix 來說整件事像沒發生(程式搬來的焦點不開提示,見下方 TooltipTrigger onFocus;
  * 壓住不開的提示,見上方 TooltipSuppressedContext)。
  * Radix 的 onFocus = composeEventHandlers(本元件的 onFocus, 開提示):本元件的 handler 一返回,它就讀**一次** event.defaultPrevented,
- * 是 true 就不呼叫 context.onOpen()(@radix-ui/primitive composeEventHandlers;本 repo 鎖的 react-tooltip 1.2.8 dist/index.mjs:202-204);
- * onPointerMove 同一個組法,true 就不呼叫 context.onTriggerEnter()(不排開啟計時器;dist/index.mjs:181-187)。
+ * 是 true 就不呼叫 context.onOpen()(@radix-ui/primitive composeEventHandlers;react-tooltip 1.4.4 dist/index.mjs:209-211);
+ * onPointerMove 同一個組法,true 就不呼叫 context.onTriggerEnter()(不排開啟計時器;dist/index.mjs:191-197)。
  * 為什麼不在 Tooltip 根的 onOpenChange 擋(2026-11-26 上午的做法):Radix 在呼叫 onOpenChange **之前**已先呼叫 Provider 的 onOpen
- *(dist/index.mjs:92-99)—— 全站的開啟延遲被關掉,提示又從沒真的打開、不會有 onClose 把它還原,於是下一次滑過任何提示都立刻開
+ *(dist/index.mjs:98-106)—— 全站的開啟延遲被關掉,提示又從沒真的打開、不會有 onClose 把它還原,於是下一次滑過任何提示都立刻開
  *(實測:月曆詳情用滑鼠點 × 關掉、焦點回到截斷的事件方塊之後,滑過「下個月」8ms 就開,正常 525ms;tooltip.spec.md「時間參數」初始延遲)。
  * 為什麼不直接 preventDefault:同一個元素上排在 Radix Tooltip 後面的其他 onFocus(工具列 / 分頁的 roving focus、Tabs 自動啟用)也看
  * defaultPrevented,擋了會連它們一起擋。所以只讓「緊接著的那一次讀取」看到 true,讀完當場恢復原值;萬一沒人讀(日後 Radix 改寫),
@@ -360,7 +361,7 @@ export function markFocusAsHover(event: React.FocusEvent<HTMLElement>) {
 /**
  * 觸發點的元素本身:收 Radix Trigger 交下來的全部 props(Radix 以 asChild 交給這一層),原樣畫成 consumer 的子元素(asChild)或 `<button>`
  * (同 Radix Primitive.button)。`describedBy` 有給 = 說明跟名稱同字:aria-describedby 換成 consumer 自己傳的那份(沒傳 = 不掛)——
- * 只有這一層看得到 Radix 最後算出的值(react-tooltip 1.4.2 在 props 之外自己接上提示 id;見檔上方「說明跟觸發點的讀屏名稱同字時不掛描述」)。
+ * 只有這一層看得到 Radix 最後算出的值(react-tooltip 1.4.2 起在 props 之外自己接上提示 id;見檔上方「說明跟觸發點的讀屏名稱同字時不掛描述」)。
  */
 const TriggerElement = React.forwardRef<
   HTMLButtonElement,
@@ -594,6 +595,8 @@ const TooltipTrigger = React.forwardRef<
 })
 TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 
+const TooltipPortal = createOverlayPortal(TooltipPrimitive.Portal)
+
 /** 內容的實作(交給 Radix Content 的那一層);對外的 TooltipContent 在下方,壓住時不掛這一層 */
 const TooltipContentImpl = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
@@ -616,7 +619,7 @@ const TooltipContentImpl = React.forwardRef<
     const trigger = registry?.trigger.current
     if (!setEchoed || !node || !trigger) return
     // Radix 給讀屏的那一份(aria-describedby 指的就是它;children 或 Content 的 aria-label):
-    // 1.4.2 沒有 aria-label 時就是內容本身,其餘(1.2.8、1.4.2 有 aria-label)是內容裡的 VisuallyHidden(見檔上方同名段落)
+    // 1.4.2 起沒有 aria-label 時就是內容本身,其餘(有 aria-label,或升版前的 1.2.8)是內容裡的 VisuallyHidden(見檔上方同名段落)
     const forScreenReader = node.getAttribute("role") === "tooltip" ? node : node.querySelector(':scope > [role="tooltip"]')
     if (!forScreenReader) return
     const description = flatText(forScreenReader.textContent ?? "")
@@ -647,7 +650,7 @@ const TooltipContentImpl = React.forwardRef<
   return (
   // collisionPadding default 8px:避免 tooltip 貼 viewport 邊(Radix avoidCollisions 預設 true 但 padding 0 會貼邊)
   // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover / DropdownMenu / HoverCard 同一個值,elevation.spec.md「擺放」)避免 viewport edge clipping
-  <TooltipPrimitive.Portal>
+  <TooltipPortal>
     <TooltipPrimitive.Content
       ref={contentRef}
       // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
@@ -686,7 +689,7 @@ const TooltipContentImpl = React.forwardRef<
         // - Bootstrap / Ant / Radix / shadcn 完全不設(Bootstrap scss/_tooltip.scss@v5.3.8、Ant components/tooltip/style/index.ts、shadcn new-york-v4 tooltip.tsx 整檔都沒有 pointer-events)。(來源:https://github.com/twbs/bootstrap/blob/v5.3.8/scss/_tooltip.scss https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tooltip/style/index.ts https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/tooltip.tsx)
         // 註:tooltip 與觸發點恆距 8px(`OVERLAY_SIDE_OFFSET`),兩者不重疊 ——
         // 「tooltip 擋住觸發點的點擊」本來就不會發生,穿透解決的不是這個問題。
-        // `z-[70]`:蓋在 Toast(`z-[60]`)與所有 modal / 浮層(`z-50`)之上(其上只有頁面層的拖曳影像:拖曳元件放在 modal / 浮層裡時,拖曳影像被那一層封頂、在提示之下);
+        // `z-[70]`:蓋在 Toast(`z-[60]`)與所有 modal / 浮層(`z-50`)之上(其上只有拖曳影像,經 portal 掛到 body);
         // 層級表與理由的唯一住所 → tokens/elevation/elevation.spec.md「疊放順序」(user 2026-10-13 採納:所有提示都蓋在 Toast 上面)。
         // @layout-space-magic-ok: 內距 px-3 py-2(12 / 8)是已發布版同值(ec7466f5 同一串 class,F-S8),規格沒寫這兩個值(放行章 (d));本行在 PR 只多了 z-[70]
         "z-[70] overflow-hidden rounded-md px-3 py-2 text-body font-normal text-on-emphasis bg-tooltip max-w-[280px] break-words",
@@ -707,7 +710,7 @@ const TooltipContentImpl = React.forwardRef<
       {/* @theme-boundary-ok: 外層 Content 已宣告 text-on-emphasis,這層只讓子元件的 token 解析成深色,字色照外層 */}
       <div data-theme="dark" className="contents">{children}</div>
     </TooltipPrimitive.Content>
-  </TooltipPrimitive.Portal>
+  </TooltipPortal>
   )
 })
 /** 內容那一半:從一開始就壓住的提示先不掛(見檔上方 TooltipLiveContext),其餘照常掛 TooltipContentImpl */

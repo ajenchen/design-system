@@ -207,7 +207,7 @@ export async function layerTreeSnapshot(page, cdp, { nudge }) {
   cdp.on('LayerTree.layerTreeDidChange', on)
   await cdp.send('LayerTree.enable')
   await nudge(page)
-  await page.waitForTimeout(400)
+  for (const end = Date.now() + 10_000; !layers.length && Date.now() < end;) await page.waitForTimeout(20) // 固定等待:輪詢間隔,等的是 layerTreeDidChange
   if (!layers.length) { await cdp.send('LayerTree.disable').catch(() => {}); throw new TraceInstrumentError('推過捲動仍沒收到 layerTreeDidChange') }
   const reasons = {}
   for (const l of layers) {
@@ -245,9 +245,11 @@ export function captureGapDiagnosis({ drawFrameTs, mainTasks, gapStartUs, gapEnd
 /** 判「畫面更新了、擷取有沒有漏掉」要收的類別(captureLoss 用;比 TRACE_CATEGORIES 少很多,量測趟一直開著) */
 export const CAPTURE_TRACE_CATEGORIES = ['gpu.capture', 'devtools.timeline', 'disabled-by-default-devtools.timeline.frame']
 /** 擷取完成 → screencast 送到這邊的時間戳:兩個時鐘換算的誤差上限(2026-12-22 本機 68 張實測:時間戳一律不早於擷取完成) */
-export const CAST_CLOCK_TOLERANCE_US = 2000 // @value-role: fixture — 兩個時鐘的換算誤差,不是通過與否的門檻
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「送到的時間戳最多比擷取完成早 2000 µs」
+export const CAST_CLOCK_TOLERANCE_US = 2000
 /** 合成器畫的一張(DrawFrame)↔ 擷取端看到它更新(Capture 開始)的最大時間差:取一幀(16.7ms)以內,2026-12-22 本機 68 張最遠 8ms */
-export const DRAW_TO_CAPTURE_TOLERANCE_US = 12_000 // @value-role: fixture — 兩種事件配對的容差,不是通過與否的門檻
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「合成器畫的一張與擷取端看到更新最多差 12000 µs」
+export const DRAW_TO_CAPTURE_TOLERANCE_US = 12_000
 
 /** 追蹤裡的擷取(開始 → 完成,照完成時間排)與合成器畫的每一張。沒有完成的擷取(追蹤結束前還在途中)也是一次更新,完成時間記成 Infinity = 沒送到 */
 function captureEvents(events) {

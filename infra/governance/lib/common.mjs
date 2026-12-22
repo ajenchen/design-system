@@ -265,6 +265,11 @@ export function invariant(condition, message) {
   if (!condition) throw new Error(message)
 }
 
+export function assertClosedKeys(value, allowed, message) {
+  invariant(value && typeof value === 'object' && !Array.isArray(value), message)
+  for (const key of Object.keys(value)) invariant(allowed.has(key), `${message}: unexpected field ${key}`)
+}
+
 export function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
@@ -291,10 +296,6 @@ export function deepEqual(left, right) {
 
 export function sha256(value) {
   return createHash('sha256').update(value).digest('hex')
-}
-
-export function sha256File(path) {
-  return sha256(readFileSync(path))
 }
 
 export function listFiles(root) {

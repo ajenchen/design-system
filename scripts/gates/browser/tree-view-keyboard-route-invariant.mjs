@@ -290,8 +290,8 @@ const runTheme = async (theme) => {
   // 1 秒內連打的字算同一串(「ba」→ 沒有名字以 ba 開頭 → 不動),這裡要驗的是四個**獨立**的單字跳位;這不是「等版面穩定」的固定睡眠,
   // 是被驗的性質本身有時間窗(M37:量測必須照性質的定義,不是照機器速度)。快打那一步反過來用 30ms 間隔,證明累積真的成串。
   const typed = []
-  for (const k of ['b', 'a', 'f', 'e']) { await page.waitForTimeout(1100); await press(k); await settled(); typed.push(await where()) }
-  await page.waitForTimeout(1100)
+  for (const k of ['b', 'a', 'f', 'e']) { await page.waitForTimeout(1100); await press(k); await settled(); typed.push(await where()) } // 固定等待:被驗的就是打字累積的 1 秒窗
+  await page.waitForTimeout(1100) // 固定等待:同上
   await page.keyboard.type('al', { delay: 30 })
   await settled()
   typed.push(await where())

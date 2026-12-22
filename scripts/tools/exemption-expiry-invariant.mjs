@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#決定與豁免 「每個豁免標記都要寫上次複查日,或指得到管它的規則、檔案、待辦、PR、commit 或網址;有複查日的超過 180 天算過期。新增的無主或過期就紅,既有的列在只准縮的名單。」 value:REVIEW_AFTER_DAYS
 /**
  * 豁免標記到期複查 —— exemption-expiry-invariant(2026-09-27,待辦總帳 OE23;
  * 來源 governance/planning/2026-07-31-outstanding-work-inventory.md §3 :296
@@ -104,6 +105,7 @@ import { maskComments } from '../lib/source-comments.mjs'
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 // @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:24 「上次 prune 超過 180 天」
 export const REVIEW_AFTER_DAYS = 180
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「提前 30 天才保證到期前至少看到一次」
 export const DUE_SOON_DAYS = 30
 export const BASELINE = join(REPO, 'scripts/data/exemption-expiry-baseline.json')
 // 量具自己與它的 meta-test 是合成違規的家(--selftest 的 fixture 裡就有 `as any`、eslint-disable 的字樣),
@@ -114,7 +116,7 @@ const SELF_FILES = new Set(['scripts/tools/exemption-expiry-invariant.mjs', 'scr
 const CONTENT_ROOTS = ['packages/design-system/src', 'apps']          // escape + eslint + ts + cast
 const SCRIPT_ROOTS = ['scripts']                                        // eslint + ts + cast + allowlist
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'tmp', 'coverage', 'storybook-static', 'storybook-static-dev',
-  'storybook-static-baseline', 'snapshots', 'snapshots-baseline', 'snapshots-devmode', 'story-screenshots', 'empty-home',
+  'storybook-static-baseline', 'snapshots', 'snapshots-devmode', 'story-screenshots', 'empty-home',
   '.ringtest', '.tw-probe', '.playwright-mcp', '.gate-bundles', 'test-fixtures', 'ref', 'reference', 'figma-plugin'])
 const CONTENT_EXT = new Set(['.ts', '.tsx', '.md', '.mdx', '.css'])
 const SCRIPT_EXT = new Set(['.mjs', '.cjs', '.js', '.ts', '.tsx'])
@@ -131,8 +133,8 @@ export const REGISTRIES = [
 const ESCAPE_TOKEN = '@[a-z][a-z0-9-]*-(?:allow|exempt-next|exempt|skip|rationale|ok|unverified-blanket|unverified|customized|exception)\\b|@no-layout-family\\b'
 const ESLINT_TOKEN = 'eslint-disable(?:-next-line|-line)?\\b'
 const TS_TOKEN = '@ts-(?:ignore|expect-error|nocheck)\\b'
-// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/gates/static/code-quality-audit.mjs :150、
-// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :118 消費;它就是那個 `as any` 的豁免記錄)。
+// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/gates/static/code-quality-audit.mjs :153、
+// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :121 消費;它就是那個 `as any` 的豁免記錄)。
 const CQ_TOKEN = '(?:code-quality|any)-allow\\b'
 const CQ_RE = new RegExp(CQ_TOKEN)
 // 註解開頭:`//`、`{/*`、`/*`、`/**`、block 註解的續行 ` *`。前一個字不能是字 / `@` / `$`(排除 URL 的 `//`、識別字裡的 `*`)。

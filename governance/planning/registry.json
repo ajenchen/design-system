@@ -3,36 +3,6 @@
   "schemaVersion": 1,
   "documents": [
     {
-      "path": "governance/planning/2026-05-18-phaseA-preflight.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical preflight evidence; never an execution trigger."
-    },
-    {
-      "path": "governance/planning/2026-05-18-phaseB-codex-brief.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/2026-05-18-phaseB-codex-reply.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical transcript-sized reply retained for audit only."
-    },
-    {
-      "path": "governance/planning/2026-05-18-story-name-audit.json",
-      "status": "reference",
-      "executable": false,
-      "reason": "Point-in-time audit evidence; not current policy."
-    },
-    {
-      "path": "governance/planning/2026-05-23-phaseA-preflight.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical preflight evidence; never an execution trigger."
-    },
-    {
       "path": "governance/planning/2026-06-05-storybook-category-taxonomy-rfc.md",
       "status": "reference",
       "executable": false,
@@ -42,7 +12,7 @@
       "path": "governance/planning/2026-07-07-governance-evolution-roadmap.md",
       "status": "reference",
       "executable": false,
-      "reason": "Directions 1-3 and 6-7 are complete; directions 4-5 are concrete future-reserved work with explicit triggers, not a current executable backlog."
+      "reason": "Directions 1-3 and 6-7 are complete, and the ESLint half of direction 4 shipped (BL-593). The Stylelint half of 4 and all of 5 are ideas with triggers, not scheduled work."
     },
     {
       "path": "governance/planning/2026-07-10-consumer-coverage-remediation.md",
@@ -78,7 +48,7 @@
       "path": "governance/planning/2026-07-16-png-p2-codex-research.md",
       "status": "reference",
       "executable": false,
-      "reason": "Research input is subordinate to the active PNG execution plan."
+      "reason": "Point-in-time research input for the PNG work. That work has finished and no PNG plan is active; not current policy."
     },
     {
       "path": "governance/planning/2026-07-16-provider-neutral-governance.md",
@@ -114,25 +84,19 @@
       "path": "governance/planning/2026-08-05-wm-bootstrap-readback-template.json",
       "status": "reference",
       "executable": false,
-      "reason": "WM reviewed bootstrap 的 readback 模板:25/30 欄位由本次實跑的真實事實填妥,reviewAuthorization(獨立工程師 attestation)待補 —— 作者不得自簽。"
+      "reason": "WM reviewed bootstrap 的 readback 模板,留作紀錄。work-management repo 已退場(BL-022),不會再填、也不會執行。"
     },
     {
       "path": "governance/planning/2026-08-05-wm-reviewed-bootstrap.md",
       "status": "reference",
       "executable": false,
-      "reason": "WM reviewed bootstrap 的已驗證程序與真實阻擋點記錄(reference,非可執行):唯一能通過的繞法(限縮輸入樹)會產生比事實更強的 receipt 宣稱,需先落地 plan-bootstrap 的 --acknowledge-consumer-owned 根因修法才可執行。"
+      "reason": "WM reviewed bootstrap 的已驗證程序與當時的阻擋點,留作紀錄。work-management repo 已退場(BL-022),文中「需先落地」的修法不再等它。"
     },
     {
       "path": "governance/planning/2026-08-11-agent-ui-panel-spec.md",
-      "status": "reference",
+      "status": "superseded",
       "executable": false,
       "reason": "Superseded in full by governance/planning/2026-09-06-agent-principles-v14.md (agent principles v14, ratified 2026-09-06). Retained for provenance only; must not be cited as authority."
-    },
-    {
-      "path": "governance/planning/2026-09-04-agent-fab-hit-area-brief.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Second-opinion brief for the AgentFab hit-area report (2026-09-04): states the measured facts and the four questions to debate; carries no plan of record and must not be executed as one."
     },
     {
       "path": "governance/planning/2026-09-06-agent-principles-v14.md",
@@ -159,48 +123,6 @@
       "reason": "Filename and document record an explicitly rejected path."
     },
     {
-      "path": "governance/planning/codex-brief-2026-05-15-placeholder-overflow.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-2026-05-29-infra-audit.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-comprehensive-audit-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-header-canonical-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-header-phase2-verify-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-phase-b-brief-2026-05-21.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-reply-synthesis-2026-05-15.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical synthesis retained as audit evidence only."
-    },
-    {
       "path": "governance/planning/datatable-spreadsheet-rfc.md",
       "status": "reference",
       "executable": false,
@@ -213,12 +135,6 @@
       "reason": "Filename records completed historical work."
     },
     {
-      "path": "governance/planning/ds-i18n-refactor.md.completed.20260424.md",
-      "status": "completed",
-      "executable": false,
-      "reason": "Filename records completed historical work."
-    },
-    {
       "path": "governance/planning/m22-citation-backlog.md",
       "status": "reference",
       "executable": false,
@@ -226,21 +142,9 @@
     },
     {
       "path": "governance/planning/phase-2-pending.md",
-      "status": "reference",
+      "status": "completed",
       "executable": false,
-      "reason": "Legacy pending list requires explicit reactivation before use."
-    },
-    {
-      "path": "governance/planning/phase-5-6-product-workspace-setup.md",
-      "status": "superseded",
-      "executable": false,
-      "reason": "Provider-neutral template and fleet control plane supersede this plan."
-    },
-    {
-      "path": "governance/planning/r4-bodymaxheight-stepping.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical diagnosis retained after the parent-slot ResizeObserver, rAF coalescing, delta guard, and 100ms stability-window fix shipped in DataTable."
+      "reason": "P2-1 (BL-084) and P2-2 have shipped. P2-3 was judged not worth extracting: tree lists and tables share the drop-zone ratios but use different rules for expanded rows and indent depth. P2-4 is covered by the hook-count check and the backlog. Kept for the original user quotes."
     },
     {
       "path": "governance/planning/row-primitive-consolidation.md.rejected.20260424.md",
@@ -259,12 +163,6 @@
       "status": "reference",
       "executable": false,
       "reason": "Historical gap analysis; current gates and specs are authoritative."
-    },
-    {
-      "path": "governance/planning/team-distribution-roadmap.md",
-      "status": "superseded",
-      "executable": false,
-      "reason": "Current provider-neutral release, template, and fleet design supersede it."
     },
     {
       "path": "governance/planning/2026-09-25-interaction-and-hover-remediation.md",
@@ -384,7 +282,7 @@
       "path": "governance/planning/2026-12-07-threshold-source-measurements.md",
       "status": "reference",
       "executable": false,
-      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/gates/static/demo-people-roster-invariant.mjs point to."
+      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/gates/static/demo-people-roster-invariant.mjs point to. Second batch (2026-12-22, 0.1.0-beta.168): two-sided measurements of browser pixel rounding, wait caps, instrument floors and npm archive limits used by scripts/lib/browser-gate-limits.mjs, scripts/lib/launch-browser.mjs, scripts/lib/verified-exact-npm-runtime.mjs and several gates."
     },
     {
       "path": "governance/planning/2026-12-07-trig2b-trigger-measurements.md",
@@ -445,12 +343,6 @@
       "status": "reference",
       "executable": false,
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v19 (per-package draft fields goalAlignment / consumerImpact / basis, family check for new items, per-merge-point package x goal table, shared-file exception for moved landings): the 0.1.0-beta.167 holistic goal-alignment audit across 16 packages plus primary requirements-traceability sources."
-    },
-    {
-      "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
     },
     {
       "path": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md",
@@ -625,6 +517,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Comparison of the 66 governance components in goal-coverage.json against first-party industry sources, with six ranked gaps. Reference only; rules live in their own canonical files."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v31.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v31: six of 91 rule sentences taken over by a program were declared as machine-enforced but the program did not block a violation. Reference only; the rule lives in work-process.md."
     }
   ]
 }

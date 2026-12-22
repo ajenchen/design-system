@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「容器裡執行者不是 repo 擁有者時,治理用的 git 只信任呼叫端指名的那個 repo,不得全部信任。」
 /**
  * @gate-contract
  *   保證: closed git(packages/governance/src/closed-tool-execution.mjs)在「執行者 ≠ repo 擁有者」的環境仍讀得到

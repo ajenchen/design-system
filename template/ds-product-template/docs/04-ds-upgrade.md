@@ -176,11 +176,67 @@ npm run sync-all -- --apply --to X.Y.Z
 npm run governance:check -- --hooks-off
 ```
 
-Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Finish with `npm run typecheck`, `npm run lint:imports`, `npm run governance:check`, and `npm run build`.
+Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then answer every required change with `npm run ds:migrate -- account --root . --from <old-version>` (`governance/consumer-governance.md`, "Accounting for an upgrade"): until each one has an answer, `setup:all` stops and removes the `node_modules` it installed. Finish with `npm run setup:all` and then `npm run verify:consumer`. When one of your own dependencies has a critical advisory, `setup:all` stops and, from 0.1.0-beta.168 on, prints the version to move to and the command to run. `verify:consumer` runs the checks of the required CI job: governance check, typecheck, import lint, build, and `audit:a11y`.
 
 Review all generated changes, run product CI, then open a PR. Mutable values such as `beta`, `latest`, `^0.1.0`, or `*` are rejected in a consumer release.
 
 A release may also change protected control-plane paths (`.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`) or `package.json#scripts`. That no longer stops the ordinary flow: `GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line. During the transaction only the scripts already on your protected `main` execute (the provider module loads from the protected-base sandbox); the incoming `scripts/**` and package scripts enter the PR diff as data, are reviewed with it, and run only in runs after the merge. The two IDs stay as stable compatibility names; they do not mean an established v2 consumer should repeat the one-time legacy bootstrap.
+
+### Changes your product makes for 0.1.0-beta.168
+
+The upgrade transaction does not edit product files. Make these changes in the upgrade PR. A product created from the 0.1.0-beta.167 template needs the first three.
+
+1. **Move `vite` to 6.4.6.** Until then `npm run setup:all` stops with `npm audit contains an unremediated critical finding:vite` and prints the command for your repository. It has to cover the root and every app that declares `vite` at once, for example `npm install --save-exact --save-dev --workspace=apps/template --workspace=apps/<app> --include-workspace-root vite@6.4.6`. Do not follow npm's own suggestion to run `npm audit fix --force`: it changes the npm version that the design system pins, and `setup:all` then stops.
+2. **Add the third-party notices plugin** to each app's `vite.config.ts` ("Check the product build after an upgrade" below). Without it `audit:a11y` fails with `third-party-notices`.
+3. **Make truncated header titles readable.** `lint:imports` reports `truncated-label` for a header title that has `truncate` and no way to read the full text. Import `TruncatedText` from `@qijenchen/design-system`, replace `truncate` with a minimum width, and wrap the text: `<h1 className="text-body-lg font-medium flex-1 min-w-40"><TruncatedText display="block">{title}</TruncatedText></h1>`. Without the minimum width the title pushes the header wider instead of being shortened.
+4. **Add ten labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. TypeScript reports the labels in two rounds: first the five that belong to existing components, then `slider`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
+5. **Update tests that find an upload button by its full accessible name.** Inside a `Field`, the name of `FileUpload` is now the field label followed by the button text, for example `CSV file Choose file`.
+
+```ts
+export const zhHant = {
+  'boolean-value': { mixed: '部分勾選' },
+  calendar: { toolbar: '行事曆工具列' },
+  'file-viewer': { previewUnavailableNoDownload: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。` },
+  'profile-card': { statusDoNotDisturb: '請勿打擾' },
+  slider: { maximum: '最大', minimum: '最小', thumb: (position, total) => `第 ${position} 個值，共 ${total} 個` },
+  'split-button': { more: '更多選項' },
+  'time-picker': { nowDisabledReason: '現在的時間不可選' },
+  toolbar: { more: '更多操作' },
+}
+
+export const zhHans = {
+  'boolean-value': { mixed: '部分选中' },
+  calendar: { toolbar: '日历工具栏' },
+  'file-viewer': { previewUnavailableNoDownload: (mimeType) => `无法在浏览器中预览此文件类型（${mimeType}）。` },
+  'profile-card': { statusDoNotDisturb: '请勿打扰' },
+  slider: { maximum: '最大值', minimum: '最小值', thumb: (position, total) => `第 ${position} 个值，共 ${total} 个` },
+  'split-button': { more: '更多选项' },
+  'time-picker': { nowDisabledReason: '当前时间不可选' },
+  toolbar: { more: '更多操作' },
+}
+
+export const ja = {
+  'boolean-value': { mixed: '一部選択' },
+  calendar: { toolbar: '予定表のツールバー' },
+  'file-viewer': { previewUnavailableNoDownload: (mimeType) => `このファイルの種類（${mimeType}）はブラウザーでプレビューできません。` },
+  'profile-card': { statusDoNotDisturb: '応答不可' },
+  slider: { maximum: '最大値', minimum: '最小値', thumb: (position, total) => `値 ${position}/${total}` },
+  'split-button': { more: 'その他のオプション' },
+  'time-picker': { nowDisabledReason: '現在の時刻は選択できません' },
+  toolbar: { more: 'その他の操作' },
+}
+
+export const de = {
+  'boolean-value': { mixed: 'Teilweise ausgewählt' },
+  calendar: { toolbar: 'Kalendersymbolleiste' },
+  'file-viewer': { previewUnavailableNoDownload: (mimeType) => `Für diesen Dateityp (${mimeType}) ist im Browser keine Vorschau möglich.` },
+  'profile-card': { statusDoNotDisturb: 'Nicht stören' },
+  slider: { maximum: 'Maximum', minimum: 'Minimum', thumb: (position, total) => `Wert ${position} von ${total}` },
+  'split-button': { more: 'Weitere Optionen' },
+  'time-picker': { nowDisabledReason: 'Die aktuelle Uhrzeit ist nicht verfügbar' },
+  toolbar: { more: 'Weitere Aktionen' },
+}
+```
 
 ### Security pins in `package.json`
 

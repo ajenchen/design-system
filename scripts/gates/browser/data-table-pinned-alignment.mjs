@@ -223,7 +223,7 @@ try {
           const cast = []
           cdp.on('Page.screencastFrame', ({ data, sessionId }) => { cast.push(data); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
           await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VW, maxHeight: VH, everyNthFrame: 1 })
-          await sleep(200)
+          for (const end = Date.now() + 5_000; !cast.length && Date.now() < end;) await sleep(10) // 截圖串流送來第一格之後才出手 —— 固定等待:輪詢間隔
           const t0 = Date.now()
           if (mode === 'gesture') {
             await cdp.send('Input.synthesizeScrollGesture', { x: s.pc.x, y: s.pc.y, yDistance: -6000, speed: 6000, gestureSourceType: 'mouse', preventFling: true })
@@ -233,11 +233,11 @@ try {
             const pending = []
             for (let i = 0; i < TICKS; i++) {
               pending.push(cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p.x, y: p.y, deltaX: 0, deltaY: DELTAS[i % DELTAS.length], modifiers: 0 }))
-              const wait = t0 + (i + 1) * TICK_MS - Date.now(); if (wait > 0) await sleep(wait)
+              const wait = t0 + (i + 1) * TICK_MS - Date.now(); if (wait > 0) await sleep(wait) // 固定等待:滾輪的輸入節奏
             }
             await Promise.all(pending)
           }
-          await sleep(600)
+          await sleep(600) // 固定等待:停手後的觀測窗本身(晚到的幀也要收)
           await cdp.send('Page.stopScreencast').catch(() => {})
           const scrolled = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
           await cdp.detach().catch(() => {})

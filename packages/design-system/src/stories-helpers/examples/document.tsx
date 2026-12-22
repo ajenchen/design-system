@@ -81,6 +81,28 @@ export function DocTable({ align = 'top', children, 'aria-label': ariaLabel }: D
   )
 }
 
+export interface WideFigureProps {
+  /** 讀屏用的名稱,例:「720px 寬的容器」。 */
+  'aria-label': string
+  children: React.ReactNode
+}
+
+/**
+ * 寬度本身就是示範內容、不能縮的圖或控制列:放不下時只有這一塊橫向捲動,整頁不會被撐寬(同 `DocTable` 的做法)。
+ * 能跟著窄的示範不用它,直接寫 `max-w-full` 或換行。
+ * 內容四周留 4px 再用負外距收回:捲動區會裁切,不留的話鍵盤焦點框會被切掉;放得下時畫面跟沒包一樣。
+ */
+export function WideFigure({ children, 'aria-label': ariaLabel }: WideFigureProps) {
+  return (
+    <div className="flex min-w-0 max-w-full flex-col">
+      <ScrollArea aria-label={ariaLabel} className="document-wide-frame">
+        <div className="document-wide-content">{children}</div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
+    </div>
+  )
+}
+
 export interface DocCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
   /** token 名、class、程式碼。 */
   mono?: boolean

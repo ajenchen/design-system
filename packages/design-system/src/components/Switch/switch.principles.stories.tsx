@@ -29,7 +29,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>同樣是通知，立即開啟推播用 Switch。勾選多種通知管道再一併儲存，用<StoryLink kind="Design System/Components/Checkbox/設計原則" name="使用指引"> Checkbox</StoryLink>。</li>
+          <li>同樣是通知，立即開啟推播用 Switch。勾選多種通知管道再一併儲存，用<StoryLink kind="Design System/Components/Checkbox/設計原則" name="使用指引">Checkbox</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>

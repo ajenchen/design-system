@@ -91,7 +91,7 @@ import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/to
  * ── 消費的 SSOT ──
  * - components: [Button, SegmentedControl(檢視切換 sm,segmented-control.spec.md:47 / :57), ScrollArea(格陣捲動區), Tooltip, Tag(列高,經 calendar-geometry.ts), Skeleton(載入中每格一條,skeleton.spec.md:64、:86-87),
  *   Popover(「+N」清單浮層,經 ./calendar-more-list.tsx;展開型 coverAnchor)]
- * - patterns: [action-bar(工具列排法:標題在左、按鈕靠右;action-bar.spec.md:105 / :121), element-anatomy/truncated-text]
+ * - patterns: [action-bar(工具列排法:標題在左、按鈕靠右;action-bar.spec.md「對齊方向的決定」「全局排序」), element-anatomy/truncated-text]
  *   (工具列在格子區的框外、一列 sm 控件,同 DataTable 表格上方的工具列 —— layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」;
  *   2026-11-27 前是框裡的 ChromeHeader 固定高 48 / 56,calendar.spec.md「外殼」)
  * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-[var(--tag-height-md)] / min-w-[var(--tag-height-md)]), --divider, --info, --neutral-hover,
@@ -164,7 +164,7 @@ export {
 
 /**
  * 預設排法(不傳 `toolbar` 時畫的那一份)= 拆零件前的長相、同一份 DOM:左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
- * (action-bar.spec.md:105 標題在左、按鈕靠右;:121 primary 在業務層最右)。閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
+ * (action-bar.spec.md「對齊方向的決定」標題在左、按鈕靠右;「全局排序」primary 在業務層最右)。閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
  * 「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f))。不匯出。
  * 末端「…」不在這裡:產品沒放 `CalendarOverflowMenu` 時,Calendar 在工具列容器裡、內容之後接上(預設排法同一顆,calendar-toolbar-overflow.tsx)。
  */
@@ -591,7 +591,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           (layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」);2026-11-27 前是框裡的 ChromeHeader(固定高 48 / 56 + 底線)。
           左右內距:預設 0 → 第一顆鈕左緣 = 格子區左緣、「新事件」右緣 = 格子區右緣(同表格工具列對齊表格兩緣);貼邊擺法(flush)時格子區貼齊容器邊、
           容器不給內距,工具列自己帶 loose,字對齊內容左右邊距(一段距離只有一個主人:容器 0、工具列 loose)。
-          排法:左 =〔今天〕〔‹〕〔›〕+ 標題,右 =〔+ 新事件〕(action-bar.spec.md:105 標題在左、按鈕靠右;:121 primary 在業務層最右)。
+          排法:左 =〔今天〕〔‹〕〔›〕+ 標題,右 =〔+ 新事件〕(action-bar.spec.md「對齊方向的決定」標題在左、按鈕靠右;「全局排序」primary 在業務層最右)。
           子項間距 gap-2(8)= 原本 ChromeHeader 子項的 gap-2(utility-registry canonical_micro_geometry;calendar-geometry-invariant 只在帶 data-calendar-toolbar
           的工具列與 <nav> 上放行,所以 className 寫成一個字串、貼邊的內距用 data-flush 開,不經 cn)。
           元素用 div、不用 <header>:它不是 chrome 標頭了(header-canonical.spec.md B 家族已拿掉 Calendar 工具列),與 DataTable 上方的工具列同一種;
@@ -611,7 +611,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       >
         {/* 工具列的內容(BL-137,2026-12-01;calendar.spec.md「工具列」):產品傳 `toolbar` 就用產品組的,不傳 = 預設排法
             (./calendar-toolbar.tsx CalendarDefaultToolbarContent = 拆零件前的長相、同一份 DOM:左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕;
-            action-bar.spec.md:105 標題在左、按鈕靠右,:121 primary 在業務層最右)。零件(nav landmark、‹ › 今天、標題、檢視切換、新事件)
+            action-bar.spec.md「對齊方向的決定」標題在左、按鈕靠右,「全局排序」primary 在業務層最右)。零件(nav landmark、‹ › 今天、標題、檢視切換、新事件)
             讀的期間、檢視與字串都由這裡算好放進 context,零件不另讀 I18nProvider。
             預設排法的「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,
             唯讀月曆就沒這顆鈕 —— 已撤回,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent;hideCreate = user 2026-11-29 選「乙」,決策總帳 U1)。 */}
@@ -627,7 +627,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       </div>
 
       {/* 格子區 = 月格陣(role="grid")= 星期列(第一個 row,不捲)+ 週列(在 ScrollArea 裡捲)。
-          外框只圍這一塊(calendar.spec.md「外殼」;同 DataTable dataTableVariants:bg-surface rounded-md overflow-hidden + 預設 border border-divider);
+          外框只圍這一塊(calendar.spec.md「外殼」;看起來跟 DataTable 外框一樣);
           框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md 規則 4「元件根部宣告自己的邊緣」——
           有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css 容器自判穿過沒有標記的包層,層數上限住產生器 scripts/gates/static/gen-layout-space-edge-selectors.mjs):放進 DialogBody / SheetBody 這類
           會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 標 unbounded(沒有框的 region、格子自帶內距:容器底自動 = 0,

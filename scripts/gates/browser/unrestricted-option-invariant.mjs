@@ -40,7 +40,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -215,6 +215,7 @@ const BREAK = {
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 1100 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 
 const results = []
 const ck = (組, 名, 通過, 細節 = '') => { results.push({ 組, 名, 通過, 細節 }) }
@@ -242,7 +243,7 @@ try {
   await goto(STORY_MAIN, '[role="combobox"]')
   await page.locator('[role="combobox"]').nth(第幾個觸發點).click({ timeout: 5_000 })
   await settle('A 點開下拉') // 點開之後:等下拉面板的開啟動畫跑完再讀列與分隔線
-  if (SELFTEST) { await page.evaluate(BREAK.位置); await settle('對照組 位置 注入之後') }
+  if (SELFTEST) { await page.evaluate(BREAK.位置); await untilSettled(page) }
   const a = await page.evaluate(PANEL)
   ck('A', '選單真的開著(防假綠)', a.開著 === true)
   ck('A', '第一列就是「不限」', a.開著 && a.列?.[0]?.不限 === true, a.列?.[0]?.字)
@@ -251,9 +252,9 @@ try {
   ck('A', '下一組頭上畫 1px 線', a.第二組上邊線 === '1px', a.第二組上邊線)
 
   // ── B. 互斥三條 ───────────────────────────────────────────
-  // 點一列之後等 400ms:勾選狀態的 setState → 重畫 → 勾選動畫(元素早已在畫面上)
+  // 點一列之後等:勾選狀態的 setState → 重畫 → 勾選動畫(元素早已在畫面上)
   const 點 = async (n) => { await page.locator('[cmdk-root] [role="option"]').nth(n).click({ timeout: 5_000 }); await settle(`B 點第 ${n} 列`) }
-  if (SELFTEST) { await page.evaluate(BREAK.互斥); await settle('對照組 互斥 注入之後') }
+  if (SELFTEST) { await page.evaluate(BREAK.互斥); await untilSettled(page) }
   await 點(0)
   const b1 = await page.evaluate(PANEL)
   ck('B', '勾「不限」→ 其他全退', b1.列?.[0]?.勾 === true && b1.列.slice(1).every((r) => !r.勾), JSON.stringify(b1.列?.map((r) => r.勾)))
@@ -270,7 +271,7 @@ try {
   // 量的是 `UnrestrictedContract`(test-only 契約 probe):給人看的範例只留兩格,
   // 唯讀 / 檢視 / 對照組那幾格是機械驗證用的,不該擠在側邊欄裡(2026-09-18 user 抓「雜七雜八」)。
   await goto(STORY_CONTRACT, 'h3')
-  if (SELFTEST) { await page.evaluate(BREAK.欄位); await settle('對照組 欄位 注入之後') }
+  if (SELFTEST) { await page.evaluate(BREAK.欄位); await untilSettled(page) }
   const f = await page.evaluate(FIELDS)
   ck('C', '一般選項用 Tag 呈現(對照:關著那格)', (f.關著?.Tag數 ?? 0) > 0, `Tag=${f.關著?.Tag數}`)
   for (const [名, v] of [['編輯', f.只選不限], ['唯讀', f.只選不限唯讀], ['檢視', f.只選不限檢視]]) {
@@ -287,7 +288,7 @@ try {
 
   // ── D. 三態訊息列 ─────────────────────────────────────────
   await goto(STORY_MSG, OPEN_PANEL) // 0 筆那格是 defaultOpen
-  if (SELFTEST) { await page.evaluate(BREAK.訊息); await settle('對照組 訊息 注入之後') }
+  if (SELFTEST) { await page.evaluate(BREAK.訊息); await untilSettled(page) }
   const d1 = await page.evaluate(PANEL)
   ck('D', '0 筆那格的選單真的開著(防假綠)', d1.開著 === true)
   ck('D', '0 筆選項時不出現「不限」', d1.開著 && !d1.列.some((r) => r.不限), JSON.stringify(d1.列?.map((r) => r.字)))
@@ -298,7 +299,7 @@ try {
   await settle('D 關閉 0 筆那格') // 等前一格面板的關閉動畫跑完,不擋下一個觸發點
   await page.locator('[role="combobox"]').nth(1).click({ timeout: 5_000 })
   await settle('D 點開載入中那格') // 點開之後:等載入中那格的面板開啟動畫跑完
-  if (SELFTEST) { await page.evaluate(BREAK.訊息); await settle('對照組 訊息 注入之後') }
+  if (SELFTEST) { await page.evaluate(BREAK.訊息); await untilSettled(page) }
   const d2 = await page.evaluate(PANEL)
   ck('D', '載入中那格的選單真的開著(防假綠)', d2.開著 === true)
   ck('D', '載入中時不出現「不限」', d2.開著 && !d2.列.some((r) => r.不限), JSON.stringify(d2.列?.map((r) => r.字)))
@@ -307,7 +308,7 @@ try {
   // `unrestricted` 關著 + 某個選項的值剛好是 `__unrestricted__`(預設值)。
   // 這支 story 開場就選著它;選別的選項、按全選,它都必須還在。
   await goto(STORY_OFF, OPEN_PANEL) // defaultOpen:等的是開著的面板本身(原本另睡 400ms,已由 openStory 的靜止判定取代)
-  if (SELFTEST) { await page.evaluate(BREAK.關著); await settle('對照組 關著 注入之後') }
+  if (SELFTEST) { await page.evaluate(BREAK.關著); await untilSettled(page) }
   const 撞名還在 = async () => {
     const p = await page.evaluate(PANEL)
     const row = p.列?.find((r) => r.字 === 'Unassigned')
@@ -334,31 +335,31 @@ try {
   }
   // 找不到搜尋框就記成失敗,不要丟例外 —— 對照組把列拔掉之後面板狀態可能不同,
   // 一崩潰就看不到其他條有沒有被抓到(2026-09-18 第一版在這裡整支掛掉)。
-  const 打字 = async (q, waitMs) => {
+  const 打字 = async (q) => {
     const box = page.locator('[data-radix-popper-content-wrapper] [cmdk-root] input').first()
     const ok = await box.waitFor({ state: 'visible', timeout: 4_000 }).then(() => true).catch(() => false)
     if (!ok) return { 開著: false, 字: [], 不限在: false, 空訊息: null, 沒有搜尋框: true }
     await box.fill(q, { timeout: 4_000 }).catch(() => null)
-    await page.waitForTimeout(waitMs) // 等搜尋過濾生效(遠端那格有 300ms 模擬延遲,故 900)
+    await untilSettled(page) // 等搜尋過濾生效(遠端那格另等 300ms 模擬延遲的計時器跑完)
     return 清單()
   }
   // 每格都重新載入 story:對照組會把面板弄成奇怪的狀態,殘留的浮層會擋住下一個觸發點的點擊
   //(2026-09-18 實測:第一版在這裡 timeout 整支崩掉,其他條有沒有被抓到就看不到了)。
-  for (const [索引, 模式, 等待, 別的字] of [[0, '本機', 450, 'Elec'], [1, '遠端', 900, '客戶']]) {
+  for (const [索引, 模式, 別的字] of [[0, '本機', 'Elec'], [1, '遠端', '客戶']]) {
     await goto(STORY_SEARCH, '[role="combobox"]')
     const 開得了 = await page.locator('[role="combobox"]').nth(索引).click({ timeout: 5_000 })
       .then(() => true).catch(() => false)
     ck('F', `${模式}:觸發點點得開(防假綠)`, 開得了)
     if (!開得了) continue
     await settle(`F ${模式} 點開下拉`) // 點開之後:等下拉面板的開啟動畫跑完
-    if (SELFTEST) { await page.evaluate(BREAK.搜尋); await settle('對照組 搜尋 注入之後') }
+    if (SELFTEST) { await page.evaluate(BREAK.搜尋); await untilSettled(page) }
     const 閒置 = await 清單()
     ck('F', `${模式}:沒打字時「不限」在最上面`, 閒置.開著 && 閒置.不限在, JSON.stringify(閒置.字))
-    const 打它 = await 打字('不限', 等待)
+    const 打它 = await 打字('不限')
     ck('F', `${模式}:打「不限」找得到`, 打它.不限在, `列=${JSON.stringify(打它.字)} 訊息=${打它.空訊息}`)
-    const 打別的 = await 打字(別的字, 等待)
+    const 打別的 = await 打字(別的字)
     ck('F', `${模式}:打「${別的字}」時「不限」消失`, !打別的.不限在 && 打別的.字.length > 0, JSON.stringify(打別的.字))
-    const 打沒有 = await 打字('zzz', 等待)
+    const 打沒有 = await 打字('zzz')
     ck('F', `${模式}:打無結果的字 → 空清單 + 訊息`, !打沒有.不限在 && !!打沒有.空訊息, `列=${JSON.stringify(打沒有.字)} 訊息=${打沒有.空訊息}`)
     await page.locator('[data-radix-popper-content-wrapper] [cmdk-root] input').first().fill('').catch(() => null)
     await page.keyboard.press('Escape').catch(() => null)
@@ -368,13 +369,13 @@ try {
   await goto(STORY_SEARCH, '[role="combobox"]')
   await page.locator('[role="combobox"]').nth(1).click({ timeout: 5_000 }).catch(() => null)
   await settle('F 遠端 點開下拉') // 點開之後:等下拉面板的開啟動畫跑完
-  if (SELFTEST) { await page.evaluate(BREAK.搜尋); await settle('對照組 搜尋 注入之後') }
+  if (SELFTEST) { await page.evaluate(BREAK.搜尋); await untilSettled(page) }
   const box = page.locator('[data-radix-popper-content-wrapper] [cmdk-root] input').first()
   const 有框 = await box.waitFor({ state: 'visible', timeout: 4_000 }).then(() => true).catch(() => false)
   if (有框) await box.fill('不限', { timeout: 4_000 }).catch(() => null)
-  await page.waitForTimeout(120) // 刻意取在遠端 300ms 模擬延遲回來之前:量「載入中」那一刻
+  await untilSettled(page, '打字', { frames: 2, pendingTimers: false }) // 不等計時器:取在遠端 300ms 模擬延遲回來之前,量「載入中」那一刻
   const 載入中 = await 清單()
-  await page.waitForTimeout(700) // 等遠端結果回傳並重畫
+  await untilSettled(page) // 等遠端結果回傳並重畫
   const 回傳後 = await 清單()
   ck('F', '遠端:載入中「不限」不出現', !載入中.不限在, JSON.stringify(載入中.字))
   ck('F', '遠端:結果回傳後「不限」才出現', 回傳後.不限在, JSON.stringify(回傳後.字))

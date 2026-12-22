@@ -50,6 +50,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const DENSITIES = ['md', 'lg']
 const JSON_OUT = arg('json')
 const SRC = join(ROOT, 'packages/design-system/src')
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「實量 117 個標題列,下限 20 個」
 const STATIC_MIN_BLOCKS = 20 // 2026-11-10 全樹 SurfaceHeader 家族標題列 76 個(含 story;註解不算);少於下限 = 掃描壞了
 
 // ── (1) 靜態:children 不得自刻分隔線 / hideClose 後自塞 × ─────────────────────────

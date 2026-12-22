@@ -257,4 +257,37 @@ else
   echo "SUB-FAIL: large stdin + non-reading rules → exit $rc, r2 reached=$([ -f "$_R2_MARKER" ] && echo yes || echo no), r4 reached=$([ -f "$_R4_MARKER" ] && echo yes || echo no) ($(head -c 200 "$FAULT_DIR/big.stderr"))"
   fail=1
 fi
+
+# BL-311:句中連結的底線(button.spec.md「連結的三種樣子」、file-item.spec.md「Description ReactNode 可含 clickable 元素」)
+underline_case() { # $1 名稱  $2 期待 rc  $3 內容
+  local payload got
+  payload=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Write","tool_input":{"file_path":"apps/demo/src/App.tsx","content":sys.argv[1]}}))' "$3")
+  set +e
+  printf '%s' "$payload" | bash "$DIR/../check_consumer_app_invariants.sh" >"$FAULT_DIR/u.stdout" 2>"$FAULT_DIR/u.stderr"
+  got=$?
+  set -e
+  if [ "$got" -eq "$2" ] && { [ "$2" -eq 0 ] || grep -qF '手刻 underline 連結字' "$FAULT_DIR/u.stderr"; }; then
+    echo "PASS: $1"
+  else
+    echo "SUB-FAIL: $1(exit $got):$(head -c 400 "$FAULT_DIR/u.stderr")"
+    fail=1
+  fi
+}
+underline_case "FileItem 錯誤說明裡的原生連結(規格範例)→ 放行" 0 'const Row = () => (
+  <FileItem mode="compact" name="backup-failed.json" status="error"
+    description={<>網路連線逾時。{" "}<a href={`/uploads/${upload.uid}/log`} className="underline">查看紀錄</a></>}
+    onRetry={retry} />
+)'
+underline_case "description 前面有箭頭函式與元件 prop → 放行" 0 'const Row = () => (
+  <FileItem name="backup.json" onRetry={() => retry(1)} actions={<Button>重試</Button>} description={<>逾時。<a href="/uploads/1/log" className="underline">查看紀錄</a></>} />
+)'
+underline_case "FileItem 說明裡只有 data-href → 照擋" 2 'const Row = () => (
+  <FileItem name="backup.json" description={<><a data-href="x" className="underline">查看紀錄</a></>} />
+)'
+underline_case "FileItem 外面的手刻底線連結 → 照擋" 2 'const Row = () => (
+  <><FileItem name="backup.json" description={<>已完成</>} /><p>細節看<a href="/help" className="underline">說明</a></p></>
+)'
+underline_case "FileItem 說明裡不是連結的底線字 → 照擋" 2 'const Row = () => (
+  <FileItem name="backup.json" description={<><span className="underline">查看紀錄</span></>} />
+)'
 exit $fail

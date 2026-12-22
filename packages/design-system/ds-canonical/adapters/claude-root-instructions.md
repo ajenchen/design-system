@@ -1,6 +1,6 @@
 # Claude Code 專屬機制層(provider adapter)
 
-**跨模型 bootstrap 核心住在 `AGENTS.md`**(上方 import,launch 全載,內容零損失)——增刪改共同 bootstrap 原則**只改 AGENTS.md**,Claude 與 Codex 等所有 agent 自動同步；其他治理／infra 只改 `infra/governance/protected-root-classification.json` 指定的 canonical owner，再跑完整 governance build graph。當前機器可驗的 authority chain 是 `packages/governance/canonical/manifest.json` → `scripts/data/governance-build-graph.json` → `infra/governance/` 內的 evidence/release/rollout contracts；standard release 只照 AGENTS.md「# Git / release canonical」(machine SSOT `infra/governance/release-workflow.json`,含合併前的發版同意),Claude 不另有流程。`governance/planning/2026-07-16-provider-neutral-governance.md` 只是歷史遷移紀錄。本檔只收 Claude Code 的 generated adapter 機制說明，不是另一份 authority。
+**跨模型 bootstrap 核心住在 `AGENTS.md`**(上方 import):共同原則、治理／infra 改動與標準發版(machine SSOT `infra/governance/release-workflow.json`)都只照它,Claude 不另有流程。機器可驗的 authority chain:`packages/governance/canonical/manifest.json` → `scripts/data/governance-build-graph.json` → `infra/governance/` 內的 evidence/release/rollout contracts。本檔只收 Claude Code 的 generated adapter 機制說明,不是另一份 authority。
 
 ## Path-scoped rules(Claude 自動載入;2026 Anthropic 推薦)
 
@@ -15,7 +15,7 @@
 
 ## Hooks(write-time 加速器,非信任邊界)
 
-`.claude/settings.json` 只登記單一入口 `scripts/run-provider-hook.mjs`,由它依 `packages/design-system/ds-canonical/hooks/registrations.json` 執行 canonical hooks(`packages/design-system/ds-canonical/hooks/`;`.claude/hooks/` 鏡像 2026-08-04 已退役),於 Claude Code lifecycle(PreToolUse / PostToolUse / Stop / SessionStart / UserPromptSubmit)提供**最早的回饋**(寫入當下攔截)。它是 Claude 專屬加速器；最終判定來自 provider-neutral verifier、受保護 CI 與外部 required check，且只有遠端保護已驗證時才可宣稱不可繞過。Hook 計數/預算 SSOT = `session_start_governance_check.sh` Check 7。
+`.claude/settings.json` 只登記單一入口 `scripts/run-provider-hook.mjs`,由它依 `packages/design-system/ds-canonical/hooks/registrations.json` 執行 canonical hooks(`packages/design-system/ds-canonical/hooks/`;`.claude/hooks/` 鏡像 2026-08-04 已退役),於 Claude Code lifecycle(PreToolUse / PostToolUse / Stop / SessionStart / UserPromptSubmit)提供**最早的回饋**(寫入當下攔截)。最終判定照 AGENTS.md 開頭「最終 authority 不是本檔」。Hook 計數/預算 SSOT = `session_start_governance_check.sh` Check 7。
 
 **推播(`PushNotification`)**:有能力時每個有實質產出的回合結尾都要推(`stop_self_audit.sh` 推播閘 M6 擋);先寫完正文再推播,正文只寫一次,推播之後最多一句、不重述;被 hook 擋下只補缺的那一步、只送更正的那一句,不重送整段。user 原話(2026-12-05)、偏好與閘的判準 → `governance/memory/feedback_push_always_call.md`。
 

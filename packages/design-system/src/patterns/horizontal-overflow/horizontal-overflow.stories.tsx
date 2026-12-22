@@ -95,8 +95,7 @@ export const ScrollMode: Story = {
     <ExampleGroup className="max-w-[480px]">
       <FilmstripScrollDemo />
       <ExampleCaption>
-        淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。
-        看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">分頁捲動</StoryLink>。
+        淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">分頁捲動</StoryLink>。
       </ExampleCaption>
     </ExampleGroup>
   ),

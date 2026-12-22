@@ -9,7 +9,7 @@ import { createDataTableColumnHelper } from '@/design-system/components/DataTabl
 import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, MessageSquare, type LucideIcon } from 'lucide-react'
 import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
-import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import {
   AgentPanel,
   AgentPanelHeader,
@@ -24,7 +24,7 @@ import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { DataTableFilterPanel, createEmptyFilterTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
-import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
@@ -40,7 +40,9 @@ import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-syste
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { PeoplePicker, type PersonData, type PersonValue } from '@/design-system/components/PeoplePicker/people-picker'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
-import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
+import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
+import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import type { SortingState } from '@tanstack/react-table'
 
 const meta: Meta<typeof AppShell> = {
@@ -790,8 +792,7 @@ function TriageReply() {
   const { navigateFromAgent } = useAppShell()
   return (
     <>
-      有兩筆:ENG-1042「登入後 redirect 失敗」由 Alan Chen 處理中,週五到期;ENG-1041「Stripe webhook timeout」還在 Backlog、
-      下週一到期,建議今天先指派給 Jamie Lin。Sprint 42 還沒完成的議題都整理在{' '}
+      有兩筆。ENG-1042「登入後 redirect 失敗」由 Alan Chen 處理中，週五到期。ENG-1041「Stripe webhook timeout」由 Jamie Lin 負責，還沒開始，下週一到期，建議今天先處理。Sprint 42 還沒完成的議題都整理在{' '}
       <a
         href={`#${ACTIVE_SPRINT}`}
         data-agent-link={ACTIVE_SPRINT}
@@ -1237,4 +1238,95 @@ export const AsideEmptyWithFooter: Story = {
       </SidebarProvider>
     )
   },
+}
+
+// 從 Menu 裡打開的浮層只開一份(2026-12-22;test-only 夾具):窄視窗叫出 Menu 浮層時側欄內容畫兩份(sidebar.spec.md
+// 「同一份內容、畫兩份」),開關狀態照規格放在側欄外 → 四種浮層各一個入口,量開了幾份、讀不讀得到、打不打得了字、關掉後焦點回不回得去。
+// `outside` = 對照:三種蓋住整頁的浮層寫在 <Sidebar> 外、Popover 不受控,跟側欄內容畫幾份無關,行為不得改變。
+// 閘:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 L-* 各列(直接掛這兩則)
+type MenuLayer = 'dialog' | 'sheet' | 'viewer' | 'popover'
+const MENU_LAYER_FILES = [{ id: 'ENG-1042', name: '結帳頁錄影截圖.png', mimeType: 'image/png', url: demoPersonPhoto('Alan Chen', 48) }]
+
+function MenuLayersShell({ outside = false }: { outside?: boolean }) {
+  const [layer, setLayer] = React.useState<MenuLayer | null>(null)
+  const layerProps = (kind: MenuLayer) => ({
+    open: layer === kind,
+    onOpenChange: (next: boolean) => setLayer(next ? kind : null),
+  })
+  const pageLayers = (
+    <>
+      <Dialog {...layerProps('dialog')}>
+        <DialogContent height="hug">
+          <DialogHeader><DialogTitle>新增議題</DialogTitle></DialogHeader>
+          <DialogBody><Input aria-label="議題標題" placeholder="例：結帳頁載入過慢" /></DialogBody>
+        </DialogContent>
+      </Dialog>
+      <Sheet {...layerProps('sheet')}>
+        <SheetContent>
+          <SheetHeader><SheetTitle>議題詳情</SheetTitle></SheetHeader>
+          <SheetBody><Input aria-label="議題備註" placeholder="補充說明" /></SheetBody>
+        </SheetContent>
+      </Sheet>
+      <FileViewer files={MENU_LAYER_FILES} readOnly {...layerProps('viewer')} />
+    </>
+  )
+  return (
+    <SidebarProvider defaultActiveId="issues">
+      <AppShell
+        layout="primary-sidebar"
+        mainMinWidth={MAIN_MIN_WIDTH}
+        sidebar={
+          <Sidebar collapsible="icon" widthRange={{ min: 200, initial: 240, max: 320 }}>
+            <SidebarContent>
+              <SidebarGroup>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton id="issues" startIcon={List} tooltip="議題">議題</SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton startIcon={ListChecks} tooltip="新增議題" onClick={() => setLayer('dialog')}>新增議題</SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton startIcon={Info} tooltip="議題詳情" onClick={() => setLayer('sheet')}>議題詳情</SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton startIcon={FileText} tooltip="最近的附件" onClick={() => setLayer('viewer')}>最近的附件</SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+              <Popover {...(outside ? {} : layerProps('popover'))}>
+                <PopoverTrigger asChild>
+                  <Button variant="text" iconOnly startIcon={Filter} aria-label="篩選議題" />
+                </PopoverTrigger>
+                <PopoverContent aria-label="篩選議題">
+                  <PopoverBody>
+                    <Input aria-label="議題關鍵字" placeholder="輸入關鍵字" />
+                  </PopoverBody>
+                </PopoverContent>
+              </Popover>
+              {!outside && pageLayers}
+            </SidebarContent>
+          </Sidebar>
+        }
+        header={<PageHeader title="議題" />}
+      >
+        <IssuesView selectedId={ISSUES[0].id} onSelectIssue={() => undefined} />
+      </AppShell>
+      {outside && pageLayers}
+    </SidebarProvider>
+  )
+}
+
+export const LayersInsideMenu: Story = {
+  name: '側欄裡的浮層只開一份',
+  tags: ['test-only'],
+  render: () => <MenuLayersShell />,
+}
+
+export const LayersOutsideMenu: Story = {
+  name: '從側欄打開、寫在側欄外的浮層',
+  tags: ['test-only'],
+  render: () => <MenuLayersShell outside />,
 }

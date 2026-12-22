@@ -15,7 +15,6 @@
     "generated",
     "skills",
     "hooks",
-    "snapshots-baseline",
     "infra/governance",
     "packages/design-system",
     "packages/design-system/AGENTS.md",
@@ -263,29 +262,9 @@
       "path": ".claude",
       "match": "tree",
       "classification": "non-authority-exclusion",
-      "excludes": [
-        ".claude/snapshots-baseline"
-      ],
+      "excludes": [],
       "allowAbsent": false,
       "reason": "Claude local runtime state outside registry-derived projections is not authority."
-    },
-    {
-      "id": "claude-visual-baseline-mirror",
-      "path": ".claude/snapshots-baseline",
-      "match": "tree",
-      "classification": "generated-output",
-      "excludes": [],
-      "allowAbsent": false,
-      "reason": "Generated exact symlink to the provider-neutral targeted visual-baseline authority."
-    },
-    {
-      "id": "root-visual-baseline-mirror",
-      "path": "snapshots-baseline",
-      "match": "tree",
-      "classification": "generated-output",
-      "excludes": [],
-      "allowAbsent": false,
-      "reason": "Generated exact symlink to the provider-neutral curated visual-baseline authority."
     },
     {
       "id": "governance-authority",
@@ -1178,12 +1157,6 @@
         "accepts": "指向 .claude/skills 的相容 symlink"
       },
       {
-        "path": "snapshots-baseline",
-        "kind": "file",
-        "category": "governance",
-        "accepts": "指向 infra/governance/baseline/visual/curated 的相容 symlink"
-      },
-      {
         "path": "tsconfig.app.json",
         "kind": "file",
         "category": "root-config",
@@ -1235,7 +1208,7 @@
         ],
         "review": {
           "date": "2027-06-05",
-          "note": "502 個追蹤中的證據紀錄、大多沒有任何地方引用;到期前判斷搬 governance/archive、壓成摘要或刪除"
+          "note": "追蹤中的證據紀錄、大多沒有任何地方引用(2026-12-22 已移除最大的 8 份逐字輸出,原話抽到 governance/archive);到期前判斷搬 governance/archive、壓成摘要或刪除"
         }
       },
       {
@@ -1251,20 +1224,6 @@
         "category": "provider-view",
         "accepts": "Claude 依 paths 自動載入的規則視圖(從 ds-canonical/rules 生成)",
         "rejects": "手寫規則"
-      },
-      {
-        "path": ".claude/scripts",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "Claude 本機自我稽核基線的計算腳本",
-        "rejects": "一般 repo 工具(住 scripts/)"
-      },
-      {
-        "path": ".claude/snapshots",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "舊的視覺稽核報告快照",
-        "rejects": "新快照(視覺基線住 infra/governance/baseline)"
       },
       {
         "path": ".claude/skills",

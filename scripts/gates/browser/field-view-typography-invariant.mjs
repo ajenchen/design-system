@@ -44,7 +44,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, STORY_WAIT_CAP_MS } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -67,7 +67,7 @@ const STORIES = ENTRIES.map((e) => e.id)
 const shortName = (id) => id.replace(/^design-system-components-|-展示--modes$/gu, '')
 const storyUrl = (id, extra = '') => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story${extra}`
 // 等「story 渲染出來」與「值文字出現」各自的上限。慢機器只會等久一點,不會因此改變判定。
-const APPEAR_MS = 20000
+const APPEAR_MS = STORY_WAIT_CAP_MS
 
 // 具名豁免:只收「由元件設計決定、每次都一樣」的理由;跑的時候在 story 渲染完成後當場確認(見 classify)。
 const DECLARED = new Map([
@@ -228,7 +228,7 @@ async function withChunkRoute(entry, mode, fn) {
   await page.route(pattern, async (route) => {
     hits++
     if (mode === 'abort') { await route.abort().catch(() => {}); return }
-    await new Promise((resolve) => setTimeout(resolve, 3000))
+    await new Promise((resolve) => setTimeout(resolve, 3000)) // 固定等待:對照組:刻意讓檔案晚 3 秒到
     await route.continue().catch(() => {}) // 請求可能已隨下一次導覽取消
   })
   try { return { result: await fn(), hits: () => hits } } finally { await page.unroute(pattern) }
@@ -259,7 +259,7 @@ try {
       // B-1 延遲有效嗎:用修前的寫法(load + 固定 600ms)必須看不到 —— 否則這組對照不構成證據。
       const b1 = await withChunkRoute(target, 'delay', async () => {
         await page.goto(storyUrl(target.id), { waitUntil: 'load', timeout: 90000 })
-        await page.waitForTimeout(600)
+        await page.waitForTimeout(600) // 固定等待:對照組:被淘汰的「載入後睡 600ms」
         return page.evaluate(PROBE, { headings: MODE_HEADINGS, kind: 'measure', wait: true })
       })
       // B-2 本閘在同樣的延遲下必須等到、量到、而且綠。

@@ -166,7 +166,7 @@ function FullWidthRuleDemo() {
         title="獨占一行就等分，與其他操作並排就依內容決定寬度"
         note="對話框裡的週期選項可以用滿整行。同行有「今天」按鈕時，要留出按鈕的空間。"
       >
-        <ExampleGroup>
+        <ExampleGroup align="start">
           {/* 真的 Dialog(稽核 M075:Dialog 情境放真的 Dialog,不手畫一個像 Dialog 的框) */}
           <ReportPeriodDialog />
         </ExampleGroup>

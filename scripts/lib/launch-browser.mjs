@@ -121,6 +121,7 @@ export { BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, 
  * (放寬不會造成假綠,只讓慢的機器多等一會兒;M32 第四題)。要跟 openStory 同一個上限的閘 import 這一份,不另寫 30 秒
  * (0.1.0-beta.161 trig2c,BL-279:同值只留一份)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「Playwright 自己的預設等待上限是 30 秒(30000 毫秒)」
 export const STORY_WAIT_CAP_MS = 30_000
 
 // **必需瀏覽器的 lane**(2026-09-25):CI 的瀏覽器 job 裝好 Chromium 就是為了跑這些閘,在那裡起不了瀏覽器
@@ -459,6 +460,7 @@ export function classifyImageFailure(url, context = {}) {
 
 // ── 示範圖主機的真站行為模型(2026-10-14 以 curl 逐一實測;改模型前先實測,不准推定)──────────────────────────────
 // 本機合成圖的尺寸上限(記憶體):picsum 真站接受到 5000(5000 → 200、5001 → 400),4001–5000 真站有圖但本機不合成 → 照常走網路
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「本機最多合成 4000,超過就走真站,不影響判定(位置是 AI 推導)」
 const DEMO_IMAGE_MAX_EDGE = 4000
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:46 「**picsum 最大邊長 = 5000**:`/5000` 轉址一次後回 5000 × 5000 的圖;`/5001` 直接回 400。」
 const PICSUM_MAX_EDGE = 5000
@@ -1116,6 +1118,7 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
 // 遞迴自我重排的短計時器(輪詢)會讓靜止永遠不成立 → 等滿上限回失敗(儀器失效、點名排隊中的延遲),不會被當成「已經停了」。
 
 /** 計時器帳本的門檻:延遲超過這個值的 setTimeout 不算「這一下的反應」(理由見「計時器帳本」區塊)。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「門檻 2000 毫秒在兩者之間(位置是 AI 推導)」
 export const PENDING_TIMER_HORIZON_MS = 2000
 const PENDING_TIMER_LEDGER_KEY = '__dsPendingTimerLedger__'
 const TIMER_LEDGER_MISSING_REASON = '要求等排隊中的計時器,但這份文件裡沒有計時器帳本(沒用 openStory({ pendingTimers: true }) 開、或沒先 installPendingTimerLedger)—— 證明不了沒有排隊中的反應,不能當成「沒有計時器」'
@@ -1287,6 +1290,22 @@ export async function settleAfterInteraction(target, { frames = 10, capMs = 10_0
   if (!Number.isInteger(frames) || frames < 1) throw new TypeError(`settleAfterInteraction:frames 必須是 ≥ 1 的整數,實得 ${JSON.stringify(frames)}`)
   if (typeof pendingTimers !== 'boolean') throw new TypeError(`settleAfterInteraction:pendingTimers 必須是 true / false,實得 ${JSON.stringify(pendingTimers)}`)
   return target.evaluate(waitForQuietFrames, { frames, capMs, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null })
+}
+
+/**
+ * 同一份靜止判定,等不到直接丟儀器失效(BL-821:取代「互動之後固定睡 N 毫秒」)。預設連排隊中的短計時器一起等 ——
+ * 「過一段時間再看有沒有反應」也用這一支:沒有計時器在排隊、沒有動畫在跑、連續 frames 格沒變,就是不會再有反應。
+ * 帳本要在互動之前就裝:openStory 帶 pendingTimers: true,或開分頁後先 installPendingTimerLedger(page)。
+ * @param {object} target  Playwright 的 Page 或 Frame
+ * @param {string} [what]  剛做了什麼(寫進錯誤訊息)
+ * @param {{ frames?: number, capMs?: number, pendingTimers?: boolean }} [options]
+ */
+export async function untilSettled(target, what = '互動', { frames = 10, capMs = 10_000, pendingTimers = true } = {}) {
+  const r = await settleAfterInteraction(target, { frames, capMs, pendingTimers })
+  if (r.ok) return r
+  const why = r.timerLedgerMissing ? TIMER_LEDGER_MISSING_REASON : `${capMs}ms 內版面沒有停下來${describePendingTimers(r.pendingTimers)}`
+  const url = typeof target.url === 'function' ? target.url() : ''
+  throw new StoryRenderInstrumentError({ storyId: storyIdOf(url) ?? '(畫面)', url, kind: r.timerLedgerMissing ? 'timer-ledger' : 'dom-not-settled', reason: `${what}之後${why}` })
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1832,7 +1851,7 @@ export async function openStory(page, url, options = {}) {
         if (Date.now() > deadline) {
           throw instrument('requests-timeout', `請求 ${timeoutMs / 1000} 秒未結束:${[...inflight].slice(0, 3).map((r) => describe(r.url())).join(', ')}`)
         }
-        await page.waitForTimeout(50)
+        await page.waitForTimeout(50) // 固定等待:輪詢間隔,等的是請求結束
       }
     }
 

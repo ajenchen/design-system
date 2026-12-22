@@ -362,11 +362,7 @@ function decisionContext(repoRoot, packageDir, manifest) {
   else if (context.report && git(repoRoot, ['cat-file', '-e', `${sinceRef}^{commit}`], { allowFailure: true }).status !== 0) context.errors.push(`歸因的參考 commit ${sinceRef} 不在本地 repo(先 git fetch --tags;讀不到不等於沒變)`)
   else if (context.report) {
     context.sinceRef = sinceRef
-    context.commits = windowCommits(repoRoot, sinceRef, manifest.source.commit).map((commit) => {
-      const picture = commit.files.filter((path) => DECISION_WINDOW_INPUTS.some((re) => re.test(path)))
-      if (commit.files.includes(LOCKFILE) && lockDependenciesChanged(repoRoot, commit)) picture.push(LOCKFILE)
-      return { ...commit, picture }
-    }).filter((commit) => commit.picture.length)
+    context.commits = pictureCommits(repoRoot, sinceRef, manifest.source.commit)
   }
   const shown = git(repoRoot, ['show', `HEAD:${BACKLOG_PATH}`], { allowFailure: true })
   if (shown.status !== 0) context.errors.push(`git HEAD 沒有 ${BACKLOG_PATH}(決定在案要讀已提交的待辦正本)`)
@@ -377,6 +373,32 @@ function decisionContext(repoRoot, packageDir, manifest) {
     } catch (error) { context.errors.push(`${BACKLOG_PATH} 不是合法 JSON:${error.message}`) }
   }
   return context
+}
+
+/** 一段區間裡改到決定畫面的檔的 commit(每個帶 picture = 它改到的那幾個)。檢視頁產頁時也用這一支(user-review-page.mjs verifyDecided)。 */
+export function pictureCommits(repoRoot, since, commit) {
+  return windowCommits(repoRoot, since, commit).map((entry) => {
+    const picture = entry.files.filter((path) => DECISION_WINDOW_INPUTS.some((re) => re.test(path)))
+    if (entry.files.includes(LOCKFILE) && lockDependenciesChanged(repoRoot, entry)) picture.push(LOCKFILE)
+    return { ...entry, picture }
+  }).filter((entry) => entry.picture.length)
+}
+
+/**
+ * 這張圖的變動是不是只來自那則決定(純函式)。componentDir = 這張圖的元件目錄(沒有 → null,只看共用層)。
+ * 回 { decisionCommits, problems }:problems 空 = 證得出;套圖(checkDecisionEntry)與產頁(verifyDecided)同一支,兩邊不會一個放、一個擋。
+ */
+export function decisionScope({ commits, backlogId, componentDir = null }) {
+  const inScope = (path) => (componentDir && path.startsWith(`${componentDir}/`)) || SHARED_LAYER_DIRS.some((dir) => path.startsWith(`${dir}/`))
+  const decisionCommits = commits.filter((commit) => listsBacklogId(commit.message, backlogId))
+  const others = commits.filter((commit) => !listsBacklogId(commit.message, backlogId))
+  const problems = []
+  if (!decisionCommits.some((commit) => commit.picture.some(inScope))) problems.push(`區間裡沒有列 ${backlogId} 的 commit 改到這張的歸因範圍(${[componentDir ?? '(無元件目錄)', ...SHARED_LAYER_DIRS].join(', ')})—— 證不出這張的變動是這個決定造成的`)
+  const othersIn = others.filter((commit) => commit.picture.some(inScope))
+  const othersOut = others.filter((commit) => !commit.picture.some(inScope))
+  if (othersIn.length) problems.push(`這張的歸因範圍內還有沒列 ${backlogId} 的 commit 改了決定畫面的檔:${commitList(othersIn)}`)
+  if (othersOut.length) problems.push(`區間裡還有沒列 ${backlogId} 的 commit 改了別的決定畫面的檔(歸因沒有逐張依賴圖,證不出沒碰到這張):${commitList(othersOut)}`)
+  return { decisionCommits, problems }
 }
 
 const commitList = (commits) => commits.map((commit) => `${commit.sha.slice(0, 8)} 「${commit.subject}」(${commit.picture.join(', ')})`).join(';')
@@ -469,17 +491,8 @@ function checkDecisionEntry({ repoRoot, packageDir, label, entry, image, manifes
     fail(`歸因報告列的 commit 與本機 git 在 ${context.sinceRef.slice(0, 12)}..${manifest.source.commit.slice(0, 12)} 算出來的對不上(本機缺 commit 或歸因被改過)`)
     return null
   }
-  const inScope = (path) => (componentDir && path.startsWith(`${componentDir}/`)) || SHARED_LAYER_DIRS.some((dir) => path.startsWith(`${dir}/`))
-  const decisionCommits = context.commits.filter((commit) => listsBacklogId(commit.message, backlogId))
-  const others = context.commits.filter((commit) => !listsBacklogId(commit.message, backlogId))
-  if (!decisionCommits.some((commit) => commit.picture.some(inScope))) {
-    fail(`區間裡沒有列 ${backlogId} 的 commit 改到這張的歸因範圍(${[componentDir ?? '(無元件目錄)', ...SHARED_LAYER_DIRS].join(', ')})—— 證不出這張的變動是這個決定造成的`)
-    ok = false
-  }
-  const othersIn = others.filter((commit) => commit.picture.some(inScope))
-  const othersOut = others.filter((commit) => !commit.picture.some(inScope))
-  if (othersIn.length) { fail(`這張的歸因範圍內還有沒列 ${backlogId} 的 commit 改了決定畫面的檔:${commitList(othersIn)}`); ok = false }
-  if (othersOut.length) { fail(`區間裡還有沒列 ${backlogId} 的 commit 改了別的決定畫面的檔(歸因沒有逐張依賴圖,證不出沒碰到這張):${commitList(othersOut)}`); ok = false }
+  const { decisionCommits, problems } = decisionScope({ commits: context.commits, backlogId, componentDir })
+  for (const message of problems) { fail(message); ok = false }
   if (!ok) return null
   return {
     backlogId,

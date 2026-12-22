@@ -196,7 +196,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 
 ### `surface="form"`(預設)— 表單 / 訊息附件
 
-**語意**:檔案是「已存在的附件」。**上傳中會顯示進度**(`status="uploading"`,暫時),**完成後 consumer 清掉 status → 變靜態**(無 bar、無 icon),不再是 upload 動作延續。
+**語意**:檔案是「已存在的附件」。**上傳中會顯示進度**(`status="uploading"`,暫時),**完成後清掉 status → 變靜態**(無 bar、無 icon),不再是 upload 動作延續。誰清:直接用 FileItem 時由 consumer 清;`FileUpload` 的檔案清單由元件清(傳 `completed` 就畫靜態,可編輯與唯讀都一樣)。
 
 | 屬性 | 值 |
 |------|---|
@@ -253,7 +253,7 @@ Description 是 ReactNode,**不限純文字**。常見場景:
 - consumer 要混用代表情境定位不清 —— 選一種
 
 **Invariant 2 — completed-保留 跟 靜態-無 status 不共存**:
-upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」視覺;form 靜態(無 bar / status=undefined)屬「已存 attachment」視覺 —— 業務語義互斥。表單情境完成後 consumer 把 item 清掉 status 轉靜態,不會同時顯示「completed with bar」+「無 bar」。
+upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」視覺;form 靜態(無 bar / status=undefined)屬「已存 attachment」視覺 —— 業務語義互斥。表單情境完成後清掉 status 轉靜態(誰清見上方「`surface="form"`」),不會同時顯示「completed with bar」+「無 bar」。
 
 **合法 mixed 情境**(email 草稿 / 多步驟 upload flow):同一 form list 內「上傳中」(`status="uploading"`/`error`,顯示進度)+「已存附件」(無 status,靜態)— 兩種 mode 都可以;不可混的是 mode 本身(Invariant 1)與 completed 保留態(Invariant 2)。
 
@@ -361,7 +361,7 @@ Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 �
 
 **FileUpload 內建清單也走這個插槽**:`FileUpload` 的 `fileActions(file)`(產品自己的預覽 / 下載 / 複製連結)與移除鈕一起放進這裡,產品動作在前、移除鈕在最尾端,不另畫一份列尾(`../FileUpload/file-upload.spec.md`「檔案列的產品動作」)。
 
-**Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:用一般的 Button `variant="text"`,顏色照 Button 規格(`../Button/button.spec.md`),這裡不轉述(兩 mode 同)。
+**Trash/Delete 不是 dismiss 語意**(`../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」):Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:用一般的 Button `variant="text"`,顏色照 Button 規格(`../Button/button.spec.md`),這裡不轉述(兩 mode 同)。
 
 
 

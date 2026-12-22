@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements governance/backlog/README.md#規則 「PR 裡任何 commit 訊息提到未結的 `BL-編號`,同一個 PR 就要改到正本的那一項」
+// @implements governance/backlog/README.md#規則 「這個 PR 新增或改過的未結項,`verifiedAt` 一律寫查證時 **origin/main** 的 commit」
 /**
  * @gate-contract
  *   保證: 這個 PR 的 commit 提到的未結待辦編號,同一個 PR 都回寫了正本那一項;改過的未結項 verifiedAt 都在 main 上(squash 後查得到)

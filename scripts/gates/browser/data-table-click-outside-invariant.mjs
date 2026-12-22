@@ -53,6 +53,7 @@ import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from '../../lib/launch-browser.mjs'
 import {
+  EXPECTED_CHANGE_CAP_MS,
   InstrumentError,
   REPO_ROOT,
   WAIT_CAP_MS,
@@ -83,7 +84,7 @@ const SHARD = (() => {
 if (SHARD && SHARD.k !== 1 % SHARD.n) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 ${1 % SHARD.n} 片跑;一趟數十秒,各片都跑 = 重複)`); process.exit(0) }
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
 /** 「應該清掉 / 應該變成」的列最多等多久(成立就提早往下;慢機器上晚到也不會誤紅 —— M32 第四題) */
-const GRACE_MS = 3000
+const GRACE_MS = EXPECTED_CHANGE_CAP_MS
 const SOURCE_ROOT = resolveSourceRoot()
 const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{/
 const DATA_TABLE = 'components/DataTable/data-table.tsx'

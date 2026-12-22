@@ -10,6 +10,7 @@
 # 各規則跑在獨立子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#常見應用 「| Dialog Cancel / Back | **tertiary** |」
 # @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」
@@ -27,6 +28,7 @@
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」
 # @implements packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放 「外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內」
 # @implements packages/design-system/src/tokens/motion/motion.spec.md#產品怎麼寫動效 「產品可以自己做任何轉場和動畫。只有一條規則:時間用 DS 的值。」
+# @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「**自己的東西自由改;DS 畫在元件裡面的東西,寫一句理由才放行**」
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -218,7 +220,7 @@ cat >&2 << EOF
 🚨 CONSUMER-STORY-BASELINE BLOCKER(P0,2026-05-27 M31 codex synthesis)
 
   Consumer file $FILE 用高風險 DS primitive 但無 \`// @story-baseline:\` marker:
-$(echo "$USED" | sed 's/^/    /')
+$(echo "$USED" | sed 's/^/    • /')
 
   標記是「寫之前讀過最相近的 DS 範例」的引用(composition-fidelity.md「機制三層」層 1):先讀那個範例、照它的結構寫,
   再把它引在檔裡;標記指到的 story 檔與 export 要在已安裝的 DS 套件裡找得到。不做截圖比對 —— 用對 DS 由層 2 的靜態檢查判
@@ -285,7 +287,7 @@ CONTENT=$(echo "$CONTENT" | tr '\n' ' ')
 # Global escape — file-wide allowlist
 if grep -q '@ds-misuse-allow:' <<<"$CONTENT"; then exit 0; fi
 
-# 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;文字是產品欠債指紋的一部分:要改字,同一個 commit 在 scripts/governance-check.mjs 的 CONTENT_DEBT_REWORDED_LINES 加一列)
+# 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;產品登記過的欠債認「規則那一句」與括號裡的位置:「→」之後、說明行可以隨便改字;規則那一句換說法要跟舊句有一半以上的字相同,換掉太多就會重新擋,見 scripts/governance-check.mjs 的 contentDebtFinding)
 _r3_emit_and_exit() {
 if [ -n "$VIOLATIONS" ]; then
   cat >&2 << EOF
@@ -314,13 +316,12 @@ _r3_has() { local word; for word in "$@"; do case "$CONTENT" in *"$word"*) retur
 
 VIOLATIONS=""
 
-# Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,改字同上一段)
+# Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;規則那一句改字照上一段)
 R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0-9]|\bshadow-(sm|md|lg|xl|2xl)\b'
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
 # C32 疊放層級:只擋「自己排到整頁那一層」(2026-12-22,BL-732;user 原話「第四題可以照你建議，但消費者要有足夠的客製化空間」)。
 # C33 動畫時間:只擋「DS 沒有的時長」(同一天、同一則原話;跟 C32 走同一支函式、同一次啟動)。
-# C34 改到 DS 元件裡面:選擇器選到的那個元素是 DS 畫的、不是產品寫的(BL-844)。目前只提醒:「要寫一句理由才放行」使用者還沒回覆。
-R3_REACH_BLOCKS=0 # 0 = 寫入當下提醒、結束碼 0,整庫重播不出聲(重播把任何訊息都算違規);1 = 兩邊都擋。使用者同意後只改這個數字。
+# C34 改到 DS 元件裡面:選擇器選到的那個元素是 DS 畫的、不是產品寫的 → 寫一句理由才放行(BL-844;user 2026-12-22 對這一題回「照你建議」)。
 # 局部疊放、浮層裡面的疊放、DS 出貨的時長、產品自己的元素與放進元件裡的內容都放行。判法住 lint-ds-internal-imports.mjs 的
 # findLayerMotionIssues(.tsx / .ts / .css 同一支);時長的允許值從已安裝的 DS 現讀。片段看不到外層容器,留給整檔重播判。
 R3_LM_RE='z-\[?(2[1-9]|[3-9][0-9]|[0-9]{3,})|z-?[iI]ndex|duration-\[?[0-9.]|(^|[^a-zA-Z0-9-])[0-9.]*[0-9]m?s([^a-zA-Z0-9]|$)'
@@ -363,9 +364,7 @@ _r3_layer_motion() {
     VIOLATIONS="${VIOLATIONS}  - 動畫時間不是 DS 的值($motion)→ 改成 duration-[var(--motion-duration-overlay)](小東西出現 / 換樣子)、--motion-duration-disclosure(原地展開收合)或 --motion-duration-surface(大面板);CSS 與 style 直接寫 var(--motion-duration-…)。三個都不合用 → 在那一行或上一行寫註解 @motion-allow: <為什麼要這個時間>(motion.spec.md「產品怎麼寫動效」)\n"
   fi
   if [ -n "$reach" ]; then
-    reach="  - 選到 DS 元件裡面、不是你寫的元素($reach)→ DS 升級換了結構,這條會不聲不響失效。自由改的是:你自己寫的元素、放進元件裡的東西、掛 className 的那一層。三選一:(a) 元件有對應的參數就用參數;(b) 把 class 掛到上面那三種之一;(c) 沒有參數又真的需要 → 在那一行或上一行照抄這句再填:@ds-inside-allow: 要把<哪裡>改成<什麼>,DS 沒有這個參數(token-system.spec.md「產品可以改到 DS 元件的哪裡」)\n"
-    if [ "$R3_REACH_BLOCKS" = 1 ]; then VIOLATIONS="${VIOLATIONS}$reach"
-    elif [ "${GOVERNANCE_STATIC_REPLAY:-0}" != 1 ]; then printf '提醒(這次寫入不擋):\n%b' "$reach" >"$_CAPTURE_DIR/notice"; fi
+    VIOLATIONS="${VIOLATIONS}  - 選到 DS 元件裡面、不是你寫的元素($reach)→ 可以改,要寫一句理由:DS 升級換了結構,這種樣式會不聲不響失效,升級時就照理由逐條檢查。先看能不能不選進去:(a) 元件有對應的參數就用參數;(b) 掛在你自己寫的元素、放進元件裡的東西、或元件的 className(外距、位置、排列;寬有參數就用參數)上,這三種自由改、不用理由。都不行 → 在那一行或上一行寫註解 @ds-inside-allow: 要把<哪裡>改成<什麼>,DS 沒有這個參數(角括號換成你的內容;空白、照抄沒填、只寫「暫時」「設計需要」不算。token-system.spec.md「產品可以改到 DS 元件的哪裡」)\n"
   fi
 }
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
@@ -404,10 +403,9 @@ CODE_CONTENT=$(neutralize_local_tags "$CODE_CONTENT") || governance_hook_integri
 # distinguish valid context from misuse. Context suitability remains a product-ui audit judgment;
 # this hook must not reject the public API's canonical examples.
 
-# Pattern 1: <RadioGroupItem> NOT wrapped in <SelectionItem control={...}>
-# Approximation: file uses RadioGroupItem but renders no <SelectionItem>(只匯入、沒畫出來不算:整檔幾乎都有匯入)
+# Pattern 1:<RadioGroupItem> 沒寫 label(整份檔沒畫出 SelectionItem 也沒有 label= 才擋,只匯入或寫在註解裡不算;舊寫法 <SelectionItem control> 照舊放過)
 if _r3_has RadioGroupItem && grep -qE '<(DS\.)?RadioGroupItem\b' <<<"$CODE_CONTENT" && ! grep -qE '<(DS\.|LOCAL_)?SelectionItem\b|<(DS\.)?RadioGroupItem[^>]+label=' <<<"$CODE_CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - <RadioGroupItem> 沒 wrap <SelectionItem control={<RadioGroupItem>}> (per selection-item.spec.md:23 SSOT spacing/padding)\n"
+  VIOLATIONS="${VIOLATIONS}  - <RadioGroupItem> 沒寫 label → 加 label=\"…\"(點字也能選;不裸用 SelectionItem,selection-item.spec.md「何時用 / 何時不用」)\n"
 fi
 
 # Pattern 2: <LinkInput placeholder=...> without value prop
@@ -692,7 +690,7 @@ if _r3_has 'grid-cols-[' && grep -qE 'grid-cols-\[' <<<"$CODE_CONTENT" && grep -
   VIOLATIONS="${VIOLATIONS}  - 偽表格簽名(div grid-cols + header bg + row 常數):div-grid 手刻資料表 → 必用 <DataTable size=\"sm\" maxHeight=\"none\">(舊寫法 height=\"auto\" 已移除;data-table.spec「嵌入式表格」canonical;WM MembersTab 等 5 檔錨例)。真非表格 grid 佈局 → 行內 @handcraft-table-ok: <rationale>\n"
 fi
 if _r3_has '<img' && grep -qE '<img\b[^>]*rounded-full' <<<"$CODE_CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 <img ... rounded-full> 頭像 → 必用 <Avatar>(build-ui-canonicals.md:25)\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 <img ... rounded-full> 頭像 → 必用 <Avatar>(build-ui-canonicals.md:26)\n"
 fi
 if _r3_has '<select' && grep -qE '<select\b' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:15)\n"
@@ -704,7 +702,7 @@ if _r3_has useState && _r3_has FieldError && grep -qE '\b(showErrors|showError|s
   VIOLATIONS="${VIOLATIONS}  - 手刻表單 validation state(showErrors/submitAttempt + FieldError)→ 必消費 useFormValidation hook(form-validation.spec 規則 1 blur/7 全驗/8 DOM 序 anchor 隨 hook 自帶;root barrel 有 export)。特殊表單 → 行內 @form-validation-ok: <rationale>\n"
 fi
 if _r3_has '<hr' && grep -qE '<hr\b' <<<"$CODE_CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md:23)\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md:24)\n"
 fi
 # 2026-07-10 WM 戰役收官:手刻 menu-item 可點列簽名(WM TypeSettingsDialog 左 rail 錨例 —
 # 手刻 <button hover:bg-neutral-hover + bg-neutral-selected> nav row,未消費 MenuItem)。
@@ -766,14 +764,15 @@ if [[ "$CONTENT" == *Separator* && "$CONTENT" == *'<'* && "$CONTENT" =~ orientat
       exit 70 ;;
   esac
 fi
-# C20 連結字手刻 underline:color.spec.md「Action — Primary」= hover 換色不用底線;
+# C20 連結字手刻 underline:平常有沒有底線看位置(button.spec.md「連結的三種樣子」),句子裡的連結走 Button 的 inline 樣子,底線由元件給;
+# FileItem 錯誤說明裡的原生 <a href> 照 file-item.spec.md「Description ReactNode 可含 clickable 元素」自己寫 underline,不算手刻;
 # dropzone 連結走 FileUpload children slot。no-underline / hover:underline 不算。判法 = 下方 JSX_RULE_PY 的 C20
 # (2026-12-22 BL-836:原本只認 className="…",包一層 cn(…) 或寫成樣板字串就沒擋)。
 # C10 業務 search 被推最右:spacer(flex-1 自閉合 / ml-auto)緊接 Search Input。
 # 過濾當前檢視的 search = 業務層,與其他操作同區(action-bar.spec.md「Search 的角色判斷」);無標題 toolbar 靠左(同檔「二、標準結構」)。
 if _r3_has 'placeholder="Search' 'placeholder="搜尋' && grep -qE '(flex-1[^>]*/>|ml-auto)[^<]{0,80}<(DS\.)?Input[^>]{0,200}placeholder="(Search|搜尋)' <<<"$CODE_CONTENT" && \
    ! grep -q '@search-right-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md:65/76;無標題 toolbar 業務層靠左 :109)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md「Search 的角色判斷」;無標題 toolbar 業務層靠左,同檔「二、標準結構」)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
 fi
 # C11 dialog chrome 雙 X:DialogHeader 之後 250 字窗內手放 startIcon={X} 且窗內無 actions=
 # (DialogHeader 自帶 Close;header 操作走 actions slot — action-bar.spec.md「五、分隔線規則」誤觸保護)。
@@ -1253,8 +1252,17 @@ for raw, start, end in ELEMENTS:
         cls = attr_value(src[start:end + 1], "className")
         if cls and any(re.match(r"w-(?:[0-9]+|\[[0-9]+(?:px|rem)\])", bare_class(w)) for w in class_words(cls)):
             hits.append("C12:%d:<%s>" % (line_of(start), base(raw)))
+FILE_ITEM_NOTES = []  # FileItem 的 description={…} 範圍:裡面的原生 <a href> 自己寫 underline 是規格的寫法(file-item.spec.md「Description ReactNode 可含 clickable 元素」)
+for raw, start, end in ELEMENTS:
+    note = attr_value(src[start:end + 1], "description") if base(raw) == "FileItem" else None
+    if note and note[0] == "{":
+        at = src.index(note, start)
+        FILE_ITEM_NOTES.append((at, at + len(note)))
 for m in re.finditer(r"<(?:span|a|button|div)(?![A-Za-z0-9_.-])", src):
-    cls = attr_value(src[m.start():tag_end(src, m.start()) + 1], "className")
+    tag = src[m.start():tag_end(src, m.start()) + 1]
+    cls = attr_value(tag, "className")
+    if m.group(0) == "<a" and cls == '"underline"' and attr_value(tag, "href") and any(lo <= m.start() < hi for lo, hi in FILE_ITEM_NOTES):
+        continue
     if cls and "underline" in class_words(cls):
         hits.append("C20:%d:%s" % (line_of(m.start()), m.group(0)))
 
@@ -1732,7 +1740,7 @@ if [ "$C18_HIT" = 0 ] && grep -q '^C18:' <<<"$JSX_RULE_HITS" && ! grep -q '@coun
   VIOLATIONS="${VIOLATIONS}${C18_MSG}"
 fi
 if grep -q '^C20:' <<<"$JSX_RULE_HITS"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → Action—Primary canonical = text-primary + hover 換色(text-primary-hover),不用底線(color.spec.md「Action — Primary」);dropzone 連結走 <FileUpload> children slot\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → 句子裡的連結用 <Button variant=\"link\" inline asChild> 包 <a href>(底線與滑過換色由元件給,button.spec.md「連結的三種樣子」);dropzone 連結走 <FileUpload> children slot\n"
 fi
 if grep -q '^C26:' <<<"$JSX_RULE_HITS" && ! grep -q '@footer-cancel-variant-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\"(button.spec.md Variant 表 tertiary 列「取消、關閉、一般輔助操作都用這個」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
@@ -1963,11 +1971,4 @@ for _rule in r1_no_ds_catalog r2_story_baseline r3_ds_primitive_misuse r4_app_st
       ;;
   esac
 done
-# 只提醒的規則(C34)把話留在 notice;沒有別的違規擋下這次寫入才送出,包成 context 模型才讀得到。
-[ -s "$_CAPTURE_DIR/notice" ] || exit 0
-jq -cn --arg event "${HOOK_EVENT:-PostToolUse}" --rawfile message "$_CAPTURE_DIR/notice" \
-  '{governanceContext:{hookEventName:$event,message:$message}}' || {
-  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: notice encoding failed\n' >&2
-  exit 70
-}
 exit 0

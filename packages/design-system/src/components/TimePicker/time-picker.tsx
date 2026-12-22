@@ -530,7 +530,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               // 2026-05-06 v9.1 M25 chain fix:TimeColumns 自然高 = 24 buttons × ~28.7px = 688px
               // 會撐破 parent h-[216px]。flex-1 + min-h-0 讓 TimeColumns 取 parent 剩餘空間
               // (216 − footer ≈53px ≈ 163px)→ ScrollArea h-full 才能正確收斂 →
-              // listbox scrollIntoView 找對 nearest scrollable ancestor(內部 viewport),
+              // 選中的時、分捲的是欄內的 viewport(time-columns.tsx),
               // 不會走到 document body 把 popover 內容推出畫面(user 回報 hours 欄空白的根因)。
               className="flex-1 min-h-0"
             />

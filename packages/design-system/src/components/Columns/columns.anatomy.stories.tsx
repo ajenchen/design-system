@@ -12,6 +12,7 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -63,24 +64,26 @@ function Region({ width, children }: { width: string; children?: React.ReactNode
   return (
     <ExampleGroup>
       {/* 虛線框畫在外面一層(box-content + 1px 框線),裡面那一層的寬 = 容器寬度,Columns 量到的就是它 */}
-      <div ref={ref} className="box-content rounded-md border border-dashed border-border" style={{ width }}>
-        <Columns>
-          <Field>
-            <FieldLabel>Email 通知</FieldLabel>
-            <CheckboxGroup>
-              <Checkbox defaultChecked label="有人指派議題給我" />
-              <Checkbox label="每週摘要" />
-            </CheckboxGroup>
-          </Field>
-          <Field>
-            <FieldLabel>站內通知</FieldLabel>
-            <CheckboxGroup>
-              <Checkbox defaultChecked label="有人 @ 提及我" />
-              <Checkbox defaultChecked label="議題狀態改變" />
-            </CheckboxGroup>
-          </Field>
-        </Columns>
-      </div>
+      <WideFigure aria-label={`寬 ${width} 的容器`}>
+        <div ref={ref} className="box-content rounded-md border border-dashed border-border" style={{ width }}>
+          <Columns>
+            <Field>
+              <FieldLabel>Email 通知</FieldLabel>
+              <CheckboxGroup>
+                <Checkbox defaultChecked label="有人指派議題給我" />
+                <Checkbox label="每週摘要" />
+              </CheckboxGroup>
+            </Field>
+            <Field>
+              <FieldLabel>站內通知</FieldLabel>
+              <CheckboxGroup>
+                <Checkbox defaultChecked label="有人 @ 提及我" />
+                <Checkbox defaultChecked label="議題狀態改變" />
+              </CheckboxGroup>
+            </Field>
+          </Columns>
+        </div>
+      </WideFigure>
       <SpecLabel as="p" mono>
         {children}
         {g && ` · 可用 ${g.region}px，${g.stacked ? "上下排" : "並排"}，兩組各寬 ${g.first}px、${g.second}px，間距 ${g.gap}px，並排門檻 ${2 * MIN + g.loose}px`}
@@ -130,9 +133,11 @@ function InspectorDemo() {
   const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[3]
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <SegmentedControl size="sm" aria-label="容器寬度" value={preset} onValueChange={setPreset}>
-        {REGION_PRESETS.map((p) => <SegmentedControlItem key={p.key} value={p.key}>{p.label}</SegmentedControlItem>)}
-      </SegmentedControl>
+      <WideFigure aria-label="容器寬度的切換">
+        <SegmentedControl size="sm" aria-label="容器寬度" value={preset} onValueChange={setPreset}>
+          {REGION_PRESETS.map((p) => <SegmentedControlItem key={p.key} value={p.key}>{p.label}</SegmentedControlItem>)}
+        </SegmentedControl>
+      </WideFigure>
       <Region width={current.width}>{current.label}</Region>
     </div>
   )

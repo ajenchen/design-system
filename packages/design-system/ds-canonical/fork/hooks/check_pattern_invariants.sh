@@ -35,6 +35,7 @@
 #    空理由、只在說明文字裡提到標記名也過;C.3 本來就要冒號。理由必填、空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Viewport-aware scroll chain invariant(2026-05-04 K11 升 SSOT) 「所有中間 wrapper 都必 `flex flex-col h-full min-h-0`」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M25 「Hook `check_pattern_invariants.sh` C.1」
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#多個 Inline Action 並排 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」
@@ -141,7 +142,7 @@ if [[ "$COLOR_TEXT" == *bg-neutral-selected-* ]]; then
 
 [P0] ${FILE_PATH}
 偵測按壓/切換鈕專屬 token 被借用到反白·焦點·hover 修飾鏈:
-$SUSPECT_C6
+$(sed 's/^/• /' <<< "$SUSPECT_C6")
 
 教義(item-anatomy.spec.md「選中 × 互動疊加」+ color.spec.md「Selected state family」):
   滑鼠 hover 選中列 → 釘住 bg-neutral-selected 不變
@@ -544,7 +545,7 @@ if [ "$ALLOW_C3" = "0" ]; then
       my $offset = $-[0];
       my $before = substr($_, 0, $offset);
       my $line = ($before =~ tr/\n//) + 1;
-      print "line $line: <div className=\"...p-X...\"> wrapping <$primitive>\n";
+      print "• line $line: <div className=\"...p-X...\"> wrapping <$primitive>\n";
     }
   ')
   if [ -n "$VIOLATIONS_C3" ]; then

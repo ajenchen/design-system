@@ -60,7 +60,7 @@ Consumer 在 JSX 裡明確放置分隔線的場景：
 - Input / Checkbox / Radio 外框
 - Card / Dialog 容器邊線
 
-長在元件上但用 `border-divider` 的:DataTable 格線、Tabs 底線、Sheet 貼著頁面那一側的線。
+長在元件上但用 `border-divider` 的:DataTable 格線與外框、行事曆格子區外框、Tabs 底線、Sheet 貼著頁面那一側的線。
 
 ## Token 規則
 

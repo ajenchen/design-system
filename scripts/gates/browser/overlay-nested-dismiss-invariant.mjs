@@ -85,6 +85,7 @@ import {
   parkPointer,
 } from '../../lib/launch-browser.mjs'
 import {
+  EXPECTED_CHANGE_CAP_MS,
   InstrumentError,
   POINTERDOWN_OUTSIDE_ENV,
   REPO_ROOT,
@@ -101,7 +102,7 @@ import {
 
 const SELFTEST = process.argv.includes('--selftest')
 /** 「應該關掉」的列最多等多久(關了就提早往下;見 runChecks 的 closedWithin) */
-const CLOSE_GRACE_MS = 3000
+const CLOSE_GRACE_MS = EXPECTED_CHANGE_CAP_MS
 const SOURCE_ROOT = resolveSourceRoot()
 /** 這棵樹的 Radix 浮層版本與 Popover 是否延到 click 才判點外(決定 nesting-judged-at-click 該紅哪幾列;解析不到 = 儀器失效,見主流程) */
 const RADIX = radixOverlayVersions(SOURCE_ROOT)

@@ -105,6 +105,7 @@ export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release �
 // 一格一個;要每一格都在這個 HEAD 上綠才算。名字的展開規則與 scripts/lib/ci-full-suite.mjs expectedCiJobNames 相同(測試逐字比對兩者)。
 export const FRESH_CONSUMER_CELL_NAMES = Object.freeze(FRESH_CONSUMER_MODES.flatMap((mode) => FRESH_CONSUMER_ROUNDS.map((round) => `${FRESH_CONSUMER_CHECK_NAME} (${mode}, ${round})`)))
 export const BLOCK_MARKER = 'RELEASE-SELF-AUDIT BLOCKER'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「五份清單都塞滿 200 筆、每筆都取最長的樣子,算出來一份 453 KB;上限 1 MiB(1024 × 1024),約 2.3 倍(倍數是 AI 推導)」
 const MAX_RECORD_BYTES = 1024 * 1024
 // @value-role: output-cap — 證據裡最多列幾條路徑 / check(其餘只算數量),不影響判定
 const MAX_LISTED_PATHS = 200

@@ -63,7 +63,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { maskClipGeometry } from '../../lib/clip-path-shape.mjs'
 import { PNG } from 'pngjs'
@@ -100,6 +100,7 @@ export function maskHoleRatio(clip) {
   return { outer, holes, ratio: outer ? holes / outer : NaN }
 }
 /** 洞面積不得超過遮罩的 5%(入口鈕的洞 40×40 ≈ 0.2%;整張被挖空 = 100%)。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「壞掉時整張被挖空(100%);門檻 0.05,在兩者之間」
 const MASK_HOLE_MAX_RATIO = 0.05
 /** S10 判定:遮罩恰有一個洞,且洞心與鈕心(相對遮罩座標)相距 ≤ tol px。 */
 export function holeFollowsButton(clip, btnCenter, tol = 2) {
@@ -281,16 +282,6 @@ const SHAPE = `(() => {
 const results = []
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`) }
 
-/**
- * 互動之後等「版面真的停了」(BL-821,2026-12-22;lib/launch-browser.mjs settleAfterInteraction):連續 10 影格沒有 DOM 變動、
- * 沒有進行中的有限長度動畫 / 過渡(面板與浮層的開合)、沒有排隊中的短計時器。取代固定睡 80–800 毫秒 —— 機器忙時那會提早量。
- * 等不到 = 儀器失效(丟例外、不是產品裁決)。
- */
-const settle = async (page) => {
-  const r = await settleAfterInteraction(page, { frames: 10, pendingTimers: true })
-  if (!r.ok) throw new StoryRenderInstrumentError({ storyId: id, kind: 'dom-not-settled', reason: `互動之後 ${r.framesWaited} 格內版面沒有靜止(變動 ${r.lateChanges} 次;排隊中的計時器 ${JSON.stringify(r.pendingTimers ?? [])})`, failedRequests: [] })
-}
-
 function bind(page) {
   const $ = (sel) => page.evaluate((s) => !!document.querySelector(s), sel)
   const location = () => page.evaluate(() => { const el = document.querySelector('#demo-location'); return el ? (el.value ?? el.textContent ?? '') : '' })
@@ -308,9 +299,9 @@ function bind(page) {
   const panelInput = () => page.evaluate(() => { const p = document.querySelector('[role="complementary"]'); const i = p?.querySelector('textarea, input'); return i ? { value: i.value, inert: !!p.closest('[inert]') || p.getAttribute('aria-hidden') === 'true' } : null })
   const panelOpen = () => page.evaluate(() => { const p = document.querySelector('[role="complementary"]'); return !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().width > 0 })
   // 等打字觸發的受控輸入 state 提交(React commit)後再讀值
-  const typeIntoPanel = async (text) => { await page.evaluate(() => { document.querySelector('[role="complementary"]')?.querySelector('textarea, input')?.focus() }); await page.keyboard.type(text); await settle(page) }
-  // 等點擊引發的開合過渡走完與示範路由更新後再量
-  const click = async (sel) => { await page.click(sel); await settle(page) }
+  const typeIntoPanel = async (text) => { await page.evaluate(() => { document.querySelector('[role="complementary"]')?.querySelector('textarea, input')?.focus() }); await page.keyboard.type(text); await untilSettled(page) }
+  // 等點擊引發的開合過渡走完(面板 / 對話框 --motion-duration-surface 250ms、浮層 --motion-duration-overlay 150ms)與示範路由更新後再量
+  const click = async (sel) => { await page.click(sel); await untilSettled(page) }
   const rows = () => page.evaluate(() => [...document.querySelectorAll('[role="row"] a[href*="/tasks/"]')].map((a) => a.closest('[role="row"]')?.textContent ?? ''))
   const panelTitle = () => page.evaluate(() => document.querySelector('[role="complementary"] button[aria-haspopup="dialog"]')?.textContent?.trim() ?? '')
   /** 殘留抑制量測:對話框數、清單連結是否在 inert / aria-hidden 底下、整份文件的 [inert] 清單。 */
@@ -356,8 +347,8 @@ function bind(page) {
   }
   const pickOption = async (comboSel, optionText) => {
     await click(comboSel)
-    // 350ms:等選單關閉過渡與選中值寫回觸發點
-    await page.click(`[role="option"]:has-text("${optionText}")`); await settle(page)
+    // 等選單關閉過渡與選中值寫回觸發點
+    await page.click(`[role="option"]:has-text("${optionText}")`); await untilSettled(page)
   }
   const shot = async (name) => { if (SHOTS) { const file = join(SHOTS, name); await page.screenshot({ path: file, fullPage: false }); console.log(`  📷 ${file}`) } }
   return { $, location, selectedTab, closingGone, dialogs, dialogNames, panelInput, panelOpen, typeIntoPanel, click, rows, panelTitle, suppression, liveAudit, inert, bg, mask, alpha, shape, history, pickOption, shot }
@@ -373,10 +364,11 @@ async function openDemo(width, height = 900, storyId = id, { hasTouch = false } 
   const browser = await launchBrowser()
   // hasTouch:S16 用觸控 tap(pointerType=touch)—— 一個 browser 一個 context,所以只能在開頁時決定
   const page = await browser.newPage({ viewport: { width, height }, hasTouch })
+  await installPendingTimerLedger(page, { currentDocument: true })
   try {
     // 渲染完成(含 play)+ render-health + 代理面板本身 + 版面連續 10 影格靜止:S0 一開場就量幾何,量的是穩態
     await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(storyId)}&viewMode=story`, {
-      waitFor: '[role="complementary"]', settleFrames: 10, pendingTimers: true, notFound: server.notFound,
+      waitFor: '[role="complementary"]', settleFrames: 10, notFound: server.notFound,
     })
   } catch (error) {
     await browser.close()
@@ -390,7 +382,7 @@ async function openDemo(width, height = 900, storyId = id, { hasTouch = false } 
   return { browser, page }
 }
 
-// 以下流程裡的 settle(按 Esc、點歷史項、關面板、送出訊息之後)都是**互動之後**的過渡等待:
+// 以下流程裡散落的 300 / 400ms 固定等待(按 Esc、點歷史項、關面板、送出訊息之後)都是**互動之後**的過渡等待:
 // 等對話框 / 浮層 / 面板的 exit 或 enter 過渡(--motion-duration-overlay 150ms、--motion-duration-surface 250ms)走完、
 // 示範的 URL 登錄表更新網址列之後再量 —— 被等的元素在互動前就已在畫面上,不是「story 渲染好了沒」的代理。
 for (const width of [1440, 1180]) {
@@ -433,9 +425,9 @@ for (const width of [1440, 1180]) {
   check(`${W} S1 modal 開著時代理面板仍能打字(並存)`, (await h.panelInput())?.value === 'hello world', JSON.stringify(await h.panelInput()))
   if (width === 1440) await h.shot('1440-side-by-side-modal.png')
   await page.evaluate(() => { document.querySelector('[role="complementary"]')?.querySelector('textarea, input')?.focus() })
-  await page.keyboard.press('Escape'); await settle(page)
+  await page.keyboard.press('Escape'); await untilSettled(page)
   check(`${W} S1 焦點在面板內按 Esc → modal 不關(agent-panel.spec.md 三條表)`, (await h.dialogs()) === 1)
-  await page.click('#demo-task-title'); await page.keyboard.press('Escape'); await settle(page)
+  await page.click('#demo-task-title'); await page.keyboard.press('Escape'); await untilSettled(page)
   check(`${W} S1 對照組:焦點在 modal 內按 Esc → modal 關`, (await h.dialogs()) === 0 && (await h.location()) === TASKS_URL, await h.location())
 
   // ── S2 header / footer 形狀 ──
@@ -464,7 +456,7 @@ for (const width of [1440, 1180]) {
   await page.fill('#demo-task-title', '修正登入逾時(含 SSO)')
   await h.pickOption('[role="combobox"][aria-label="指派人"]', 'Alan Chen')
   await h.pickOption('[role="combobox"][aria-label="狀態"]', '進行中')
-  await page.fill('input[role="combobox"][aria-label="截止日"]', '2026-09-20'); await page.keyboard.press('Enter'); await settle(page)
+  await page.fill('input[role="combobox"][aria-label="截止日"]', '2026-09-20'); await page.keyboard.press('Enter'); await untilSettled(page)
   const dueTyped = await page.evaluate(() => document.querySelector('input[role="combobox"][aria-label="截止日"]')?.value)
   await h.click('#demo-task-save')
   const toastSeen = (title) => page.waitForFunction((t) => Array.from(document.querySelectorAll('[data-sonner-toast]')).some((el) => (el.textContent ?? '').includes(t)), title, { timeout: 4000 }).then(() => true, () => false)
@@ -542,7 +534,7 @@ for (const width of [1440, 1180]) {
   const hist0 = await h.history()
   check(`${W} S7 歷史列出 3 個 session,當前標記 = 「登入逾時追蹤」`, hist0.open && hist0.rows.length === 3 && hist0.current.length === 1 && /登入逾時追蹤/.test(hist0.current[0]), JSON.stringify(hist0))
   await h.click('[role="complementary"] button[aria-haspopup="dialog"]')
-  await page.click('[role="dialog"][aria-label="歷史對話"] [cmdk-item]:has-text("Q3 客訴分類")'); await settle(page)
+  await page.click('[role="dialog"][aria-label="歷史對話"] [cmdk-item]:has-text("Q3 客訴分類")'); await untilSettled(page)
   const switched = { title: await h.panelTitle(), body: await page.evaluate(() => document.querySelector('[role="complementary"]')?.textContent ?? ''), link: await h.$('#demo-link-task-4821') }
   check(`${W} S7 切到「Q3 客訴分類」:標題換、訊息換成該 session 的、原 session 的連結不在`, /Q3 客訴分類/.test(switched.title) && /物流延遲 41%/.test(switched.body) && !switched.link, JSON.stringify({ title: switched.title, link: switched.link }))
   const hist1 = await h.history()
@@ -552,11 +544,11 @@ for (const width of [1440, 1180]) {
   const fresh = await page.evaluate(() => { const plus = document.querySelector('[role="complementary"] button[aria-label="新對話"]'); return ({ title: document.querySelector('[role="complementary"] button[aria-haspopup="dialog"]')?.textContent?.trim(), empty: /開始第一個對話/.test(document.querySelector('[role="complementary"]')?.textContent ?? ''), plusDisabled: !!plus && (plus.disabled || plus.getAttribute('aria-disabled') === 'true') }) })
   const hist2 = await h.history()
   check(`${W} S7 「+」開新 session:標題「新對話」、空狀態「開始第一個對話」、+ 停用、歷史仍 3 筆且無當前標記`, fresh.title === '新對話' && fresh.empty && fresh.plusDisabled === true && hist2.rows.length === 3 && hist2.current.length === 0, JSON.stringify({ fresh, hist2 }))
-  await h.typeIntoPanel('排 Sprint 25 回顧會'); await page.keyboard.press('Enter'); await settle(page)
+  await h.typeIntoPanel('排 Sprint 25 回顧會'); await page.keyboard.press('Enter'); await untilSettled(page)
   const hist3 = await h.history()
   check(`${W} S7 送出第一則後才有標題並進歷史(4 筆、當前 = 新標題)`, (await h.panelTitle()).includes('排 Sprint 25 回顧會') && hist3.rows.length === 4 && hist3.current.length === 1 && /排 Sprint 25 回顧會/.test(hist3.current[0]), JSON.stringify({ title: await h.panelTitle(), hist3 }))
   await h.click('[role="complementary"] button[aria-haspopup="dialog"]')
-  await page.click('[role="dialog"][aria-label="歷史對話"] [cmdk-item]:has-text("登入逾時追蹤")'); await settle(page)
+  await page.click('[role="dialog"][aria-label="歷史對話"] [cmdk-item]:has-text("登入逾時追蹤")'); await untilSettled(page)
   check(`${W} S7 切回舊 session,內容仍在(代理回覆裡的連結回來了)`, (await h.$('#demo-link-task-4821')) && /登入逾時追蹤/.test(await h.panelTitle()))
   const supS7 = await h.suppression()
   check(`${W} S7 歷史浮層用完後沒有殘留抑制(清單不在 inert / aria-hidden 底下、文件 0 個 [inert])`, noResidualSuppression(supS7), JSON.stringify(supS7))
@@ -564,7 +556,7 @@ for (const width of [1440, 1180]) {
   // ── S8 關 agent → 遮罩仍在(根因錨) ──
   await h.click('[role="row"] a[href$="/tasks/4821"]')
   const maskOpen = await h.mask()
-  await h.click('[role="complementary"] button[aria-label="關閉面板"]'); await settle(page)
+  await h.click('[role="complementary"] button[aria-label="關閉面板"]'); await untilSettled(page)
   const maskClosed = await h.mask()
   const ratioClosed = maskHoleRatio(maskClosed?.shape)
   check(`${W} S8 關 agent 後遮罩仍在:底色不透明、洞面積 ≤ ${MASK_HOLE_MAX_RATIO * 100}%(舊 bug:入口鈕 Dock 的全舞台圖層被當成洞,ratio=1)`, !!maskClosed && h.alpha(maskClosed.bg) > 0 && ratioClosed.ratio <= MASK_HOLE_MAX_RATIO, JSON.stringify({ open: maskOpen?.shape, closed: maskClosed?.shape, ratio: ratioClosed }))
@@ -615,8 +607,8 @@ for (const width of [1440, 1180]) {
   const fabCenter = () => page.evaluate(() => { const b = document.querySelector('button[aria-label="開啟智慧代理"]'); const m = document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])'); if (!b || !m) return null; const r = b.getBoundingClientRect(); const mr = m.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, rx: r.left + r.width / 2 - mr.left, ry: r.top + r.height / 2 - mr.top } })
   const canvas = await page.evaluate(() => document.querySelector('[data-simulated-canvas]')?.getBoundingClientRect().toJSON() ?? null)
   const home = await fabCenter()
-  // 每步 16ms:把拖曳切成約一影格一步(拖曳手勢的節奏,不是等待);放開後 700ms = 等飛回家 / 貼邊的 250ms 過渡結束、遮罩重算洞(S10 量的正是過渡結束後的洞)
-  const dragTo = async (from, to) => { await page.mouse.move(from.x, from.y); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(from.x + (to.x - from.x) * i / 12, from.y + (to.y - from.y) * i / 12, { steps: 2 }); await page.waitForTimeout(16) } await page.mouse.up(); await settle(page) }
+  // 每步 16ms:把拖曳切成約一影格一步(拖曳手勢的節奏,不是等待);放開後等飛回家 / 貼邊的 250ms 過渡結束、遮罩重算洞(S10 量的正是過渡結束後的洞)
+  const dragTo = async (from, to) => { await page.mouse.move(from.x, from.y); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(from.x + (to.x - from.x) * i / 12, from.y + (to.y - from.y) * i / 12, { steps: 2 }); await page.waitForTimeout(16) } await page.mouse.up(); await untilSettled(page) } // 固定等待:每步 16ms 是拖曳手勢的節奏
   let s10 = { skipped: 'no fab / mask / canvas' }
   if (home && canvas) {
     await dragTo(home, { x: canvas.right - 4, y: home.y - 120 })
@@ -635,9 +627,9 @@ for (const width of [1440, 1180]) {
   let s11 = null
   if (fabNow) {
     // 600ms 是被驗的時間窗(斷言寫明「600ms 後」選單仍在:舊 bug 是選單一聚焦就被並存守衛關掉),不是等渲染
-    await page.mouse.click(fabNow.x, fabNow.y, { button: 'right' }); await settle(page)
+    await page.mouse.click(fabNow.x, fabNow.y, { button: 'right' }); await page.waitForTimeout(600) // 固定等待:被驗的時間窗(600ms 後選單仍在)
     s11 = await page.evaluate(() => { const m = document.querySelector('[role="menu"][data-state="open"]'); return { menu: !!m && getComputedStyle(m).visibility !== 'hidden' && m.getBoundingClientRect().width > 0, items: m ? m.querySelectorAll('[role="menuitem"]').length : 0, dialogs: document.querySelectorAll('[role="dialog"]').length, mask: !!document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])') } })
-    await page.keyboard.press('Escape'); await settle(page)
+    await page.keyboard.press('Escape'); await untilSettled(page)
   }
   check(`${W} S11 遮罩在時右鍵入口鈕:選單留著(600ms 後)、並存對話框仍開、遮罩仍在(舊 bug:選單一聚焦就被當成點到框外,對話框與選單一起消失)`, menuSurvives(s11) && (await h.dialogs()) === 1, JSON.stringify(s11))
 
@@ -645,11 +637,11 @@ for (const width of [1440, 1180]) {
   //    選單關閉中 Radix 還一次焦點給選單容器,那次 focus-outside 沒被認出來 → 對話框關掉;鍵盤 Enter 沒有那次還焦點,是對照組)──
   const clickMenuItemByMouse = async () => {
     const at = await fabCenter(); if (!at) return null
-    // 400ms:等右鍵選單的 enter 過渡;80ms:hover 選項(Radix 以 pointermove 標 highlighted);800ms:等選項觸發的貼邊 / 回家過渡(250ms)與選單 exit 過渡都結束
-    await page.mouse.click(at.x, at.y, { button: 'right' }); await settle(page)
+    // 三次等待依序:右鍵選單的 enter 過渡、hover 選項(Radix 以 pointermove 標 highlighted)、選項觸發的貼邊 / 回家過渡(250ms)與選單 exit 過渡都結束
+    await page.mouse.click(at.x, at.y, { button: 'right' }); await untilSettled(page)
     const item = await page.evaluate(() => { const it = document.querySelector('[role="menu"][data-state="open"] [role="menuitem"]'); if (!it) return null; const r = it.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, text: it.textContent } })
     if (!item) return { noItem: true }
-    await page.mouse.move(item.x, item.y); await settle(page); await page.mouse.click(item.x, item.y); await settle(page)
+    await page.mouse.move(item.x, item.y); await untilSettled(page); await page.mouse.click(item.x, item.y); await untilSettled(page)
     const after = await fabCenter()
     await h.closingGone() // 「選單關了沒」量穩態:收起中的選單卸載後再看(同 dialogs)
     const menu = await page.evaluate(() => !!document.querySelector('[role="menu"][data-state="open"]'))
@@ -693,13 +685,13 @@ for (const width of [1440, 1180]) {
   // ── S14 條 F 最後半句「原分頁離開宿主後返回」(2026-09-29,待辦總帳 OE2):瀏覽器從 back/forward cache 還原舊畫面 ──
   //    headless 關著 bfcache(啟動參數 --disable-back-forward-cache),真的離開再回來量不到;瀏覽器還原時唯一送出的訊號就是
   //    `pageshow` + `persisted:true`,這裡合成同一個事件。對照組:`persisted:false`(一般載入也會發)必須什麼都不動。
-  await h.typeIntoPanel('登入逾時的修法'); await page.keyboard.press('Enter'); await settle(page)
+  await h.typeIntoPanel('登入逾時的修法'); await page.keyboard.press('Enter'); await untilSettled(page)
   const beforeShow = { open: await h.panelOpen(), title: await h.panelTitle(), loc: await h.location(), tab: await h.selectedTab(), dialogs: await h.dialogs(), names: await h.dialogNames() }
-  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))); await settle(page)
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))); await untilSettled(page)
   const notPersisted = { open: await h.panelOpen(), title: await h.panelTitle() }
   check(`${W} S14 對照組:pageshow(persisted:false = 一般載入)不動代理(仍開著、標題不變)`, beforeShow.open && notPersisted.open && notPersisted.title === beforeShow.title && /登入逾時的修法/.test(beforeShow.title), JSON.stringify({ beforeShow, notPersisted }))
-  // 450ms:等面板關閉的過渡(--motion-duration-surface 250ms)走完、入口鈕掛上
-  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await settle(page)
+  // 等面板關閉的過渡(--motion-duration-surface 250ms)走完、入口鈕掛上
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await untilSettled(page)
   const restored = { open: await h.panelOpen(), fab: await h.$('button[aria-label="開啟智慧代理"]'), loc: await h.location(), tab: await h.selectedTab(), dialogs: await h.dialogs(), names: await h.dialogNames() }
   check(`${W} S14 BFCache 返回(pageshow persisted)→ 代理回到關閉、入口鈕在;宿主畫面原封不動(網址 / tab / 對話框都跟離開前一樣)`, !restored.open && restored.fab && restored.loc === beforeShow.loc && restored.tab === beforeShow.tab && restored.dialogs === beforeShow.dialogs, JSON.stringify({ beforeShow, restored }))
   await h.click('button[aria-label="開啟智慧代理"]')
@@ -715,14 +707,14 @@ for (const width of [1440, 1180]) {
   })
   // 數浮層前先等收起中的那一個卸載(h.closingGone;「浮層關了」量的是穩態,不是淡出中的那一格)
   const popoverState = async () => { await h.closingGone(); return popoverStateNow() }
-  await h.click('[role="complementary"] button[aria-haspopup="dialog"]'); await settle(page)
+  await h.click('[role="complementary"] button[aria-haspopup="dialog"]'); await untilSettled(page)
   const s13open = await popoverState()
-  // 500ms:等示範的「重新整理」把代理收回初始關閉(keep-mounted display:none)與浮層的關閉過渡
-  await page.evaluate(() => document.querySelector('button[aria-label="重新整理"]').click()); await settle(page)
+  // 等示範的「重新整理」把代理收回初始關閉(keep-mounted display:none)與浮層的關閉過渡
+  await page.evaluate(() => document.querySelector('button[aria-label="重新整理"]').click()); await untilSettled(page)
   const s13hidden = await popoverState()
-  await h.click('button[aria-label="開啟智慧代理"]'); await settle(page)
+  await h.click('button[aria-label="開啟智慧代理"]'); await untilSettled(page)
   const s13reopen = await popoverState()
-  await h.click('[role="complementary"] button[aria-haspopup="dialog"]'); await settle(page)
+  await h.click('[role="complementary"] button[aria-haspopup="dialog"]'); await untilSettled(page)
   const s13again = await page.evaluate(() => { const pop = document.querySelector('[aria-label="歷史對話"]'); const trig = document.querySelector('[role="complementary"] button[aria-haspopup="dialog"]'); if (!pop || !trig) return { pop: !!pop, trig: !!trig }; const p = pop.getBoundingClientRect(), t = trig.getBoundingClientRect(); return { pop: true, trig: true, atTrigger: Math.abs(p.left - t.left) <= 2 && p.top >= t.bottom && p.top <= t.bottom + 16, popRect: [Math.round(p.x), Math.round(p.y)], trigRect: [Math.round(t.x), Math.round(t.bottom)] } })
   const s13 = { popoverBefore: s13open.count, popoverAfterHide: s13hidden.count, focusInPopover: s13hidden.focusIn, popoverAfterReopen: s13reopen.count, reopenedAtTrigger: s13again.atTrigger === true, hiddenRects: s13hidden.rects, again: s13again }
   check(`${W} S13 歷史浮層開著時宿主不經指標收起面板 → 浮層關了、焦點不在浮層裡、面板再開仍關著、再點標題浮層開在觸發鈕下方(舊 bug:浮層飄到 (0,8)、焦點留在搜尋框)`, s13open.count === 1 && popoverFollowsHiddenAnchor(s13), JSON.stringify(s13))
@@ -762,7 +754,7 @@ S9: {
   check(`${W} S9 浮層寬 = 寬度紀錄 400、另一側至少留 --layout-space-viewport-inset(${scrimGeo.inset}px)、右貼齊容器、底下鋪接住指標的遮罩`,
     scrimGeo.p && scrimGeo.s && Number.isFinite(scrimGeo.inset) && Math.abs(scrimGeo.width - 400) <= 1 && scrimGeo.gapLeft >= scrimGeo.inset - 1 && Math.abs(scrimGeo.gapRight) <= 1 && scrimGeo.scrimCoversHost && scrimGeo.stripHitsScrim,
     JSON.stringify(scrimGeo))
-  if (scrimGeo.strip) { await page.mouse.click(scrimGeo.strip.x, scrimGeo.strip.y); await settle(page) }
+  if (scrimGeo.strip) { await page.mouse.click(scrimGeo.strip.x, scrimGeo.strip.y); await untilSettled(page) }
   check(`${W} S9 點遮罩(留白處)關閉面板 → 入口鈕接手(2026-09-17 裁示,取代 09-16 的「點了不關」)`,
     (await h.panelOpen()) === false && (await h.$('button[aria-label="開啟智慧代理"]')) === true,
     JSON.stringify({ open: await h.panelOpen(), fab: await h.$('button[aria-label="開啟智慧代理"]') }))
@@ -810,7 +802,7 @@ S9: {
     const H = host.getBoundingClientRect(); const inset = parseFloat(getComputedStyle(host).getPropertyValue('--layout-space-viewport-inset'))
     return { x: H.left + inset / 2, y: H.top + H.height / 2 }
   })
-  if (stripPt) { await page.mouse.click(stripPt.x, stripPt.y); await settle(page) }
+  if (stripPt) { await page.mouse.click(stripPt.x, stripPt.y); await untilSettled(page) }
   const afterStrip = { panelOpen: await h.panelOpen(), dialogs: await h.dialogs() }
   // 2026-09-17 user 在 a / b 兩案中選 a:「只關代理面板,modal 留著」。遮罩仍然接住指標、不穿透 ——
   // 所以 modal 的外部點擊守衛不會被觸發,dialogs 必須還是 1。
@@ -845,8 +837,8 @@ S16: for (const width of [1440, 900]) {
   const W = `[${width}px 觸控]`
   const h = bind(page)
   const FAB = 'button[aria-label="開啟智慧代理"]'
-  // 450ms:同 h.click —— 等觸控引發的開合過渡(--motion-duration-surface 250ms)與示範路由更新
-  const tap = async (sel) => { await page.tap(sel); await settle(page) }
+  // 同 h.click:等觸控引發的開合過渡(--motion-duration-surface 250ms)與示範路由更新
+  const tap = async (sel) => { await page.tap(sel); await untilSettled(page) }
   const stripPoint = () => page.evaluate(() => {
     const p = document.querySelector('[role="complementary"]'); let host = p?.parentElement ?? null
     while (host && ['contents', 'none'].includes(getComputedStyle(host).display)) host = host.parentElement
@@ -854,7 +846,7 @@ S16: for (const width of [1440, 900]) {
     const H = host.getBoundingClientRect(); const inset = parseFloat(getComputedStyle(host).getPropertyValue('--layout-space-viewport-inset'))
     return { x: H.left + inset / 2, y: H.top + H.height / 2 }
   })
-  const tapStrip = async () => { const pt = await stripPoint(); if (pt) { await page.touchscreen.tap(pt.x, pt.y); await settle(page) } return !!pt }
+  const tapStrip = async () => { const pt = await stripPoint(); if (pt) { await page.touchscreen.tap(pt.x, pt.y); await untilSettled(page) } return !!pt }
   // 900 一開場是浮層、宿主被擋:先點留白處收起(此時沒有對話框,只是回到起點)
   if (width === 900) await tapStrip()
   await tap('[role="row"] a[href$="/tasks/4821"]')

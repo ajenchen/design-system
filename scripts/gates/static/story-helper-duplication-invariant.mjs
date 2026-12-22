@@ -39,6 +39,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/story-helper-duplication-invariant.mjs'
 export const BASELINE_PATH = 'scripts/data/story-helper-duplication-baseline.json'
 const SCAN = ['packages/design-system/src', 'apps/template/src']
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「`story-rules.md`「範例小工具只有一個住所」寫「六行以上」,就是 6 行」
 export const MIN_LINES = 6
 export class InstrumentError extends Error {}
 

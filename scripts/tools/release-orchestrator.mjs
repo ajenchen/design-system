@@ -31,6 +31,7 @@ import { isDirectRun } from '../lib/direct-run.mjs'
 import { observeBranchProtectionPolicy } from './check-branch-protection.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 import { spawnGitRunner } from '../lib/git-path-at-rev.mjs'
+import { RELEASE_SOURCE_PREFIX } from './release-source-coverage.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
 import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
 import { SCHEDULED_RUN_WORKFLOWS } from '../gates/static/scheduled-run-request.mjs'
@@ -2871,11 +2872,6 @@ export function countsAsPublishedFromState(state) {
   return state !== false
 }
 
-/** 這一版**確定沒有**發出去嗎(只有明確 404 才是 true)。讀不到一律回 false = 保守當已發。 */
-export function releaseDefinitelyMissing(repository, tag) {
-  return releasePublishedState(repository, tag) === false
-}
-
 /** 這一版算不算消耗掉一次發布(有 release,或讀不到 → 都算)。 */
 export function releaseCountsAsPublished(repository, tag) {
   return countsAsPublishedFromState(releasePublishedState(repository, tag))
@@ -2899,8 +2895,6 @@ export function mainReleaseContentVersusTag({ tagDigest = null, mainDigest = nul
 // Release Recover(.github/workflows/release-recover.yml)的派工事件與檔名:tag 已存在、main 已走過它、出貨內容相同,
 // Release workflow 的 bind 步會拒絕(tag 必須等於 main head),只能由 Recover 從 protected main 補建 GitHub Release。
 export const RECOVER_WORKFLOW_FILE = 'release-recover.yml'
-/** BL-486:Release 發版當下建的 refs/heads/release-source/<tag>(指向 tag commit);登記在 release-workflow.json automation.automationBranchNamespaces。 */
-export const RELEASE_SOURCE_PREFIX = 'release-source/'
 
 /** 分支名屬於哪個自動化分支命名空間(純函式;不屬於 → null)。自動化分支不是 chat 開的工作分支:不推、不開 PR、不清理。 */
 export function automationBranchNamespace(workflow, branch) {

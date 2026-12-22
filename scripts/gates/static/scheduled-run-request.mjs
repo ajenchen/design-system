@@ -48,7 +48,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pushedBranch, validBranchName } from './visual-rebake-request.mjs'
+import { decidePushRequest, readPushRequestShape } from './visual-rebake-request.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 請求檔住 .github/ 第一層(workflow 的觸發輸入,與 workflow 同一區;infra/governance 是 control-plane 正本區,收檔要進 canonical manifest)
@@ -57,9 +57,6 @@ export const SCHEDULED_RUN_REQUEST_PREFIX = '.github/scheduled-run-request-'
 export const SCHEDULED_RUN_WORKFLOWS = Object.freeze(['a11y-and-size.yml', 'focus-deep-gates.yml', 'governance-harnesses.yml', 'packaging-canary.yml'])
 export const SCHEDULED_RUN_REQUEST_KEYS = Object.freeze(['branch', 'reason', 'requestedAt', 'schemaVersion'])
 export const REQUEST_GATE_JOB = 'request-gate'
-const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/
-// @value-role: output-cap — reason 是給人看的一行說明,上限只防整段貼進來;與 visual-rebake-request.mjs 的 REASON_MAX 同值
-const REASON_MAX = 300
 
 const stemOf = (workflow) => workflow.replace(/\.ya?ml$/, '')
 /** 這支 workflow 的請求檔路徑(repo 相對) */
@@ -75,29 +72,14 @@ export function dispatchTypeOf(workflow) {
 
 /** 純函式:請求檔文字 → { ok, request } 或 { ok:false, errors } */
 export function parseScheduledRunRequest(text) {
-  let value
-  try { value = JSON.parse(text) } catch (error) { return { ok: false, errors: [`不是合法 JSON:${error.message}`] } }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, errors: ['最外層必須是物件'] }
-  const errors = []
-  const keys = Object.keys(value).sort()
-  const extra = keys.filter((key) => !SCHEDULED_RUN_REQUEST_KEYS.includes(key))
-  const missing = SCHEDULED_RUN_REQUEST_KEYS.filter((key) => !keys.includes(key))
-  if (extra.length) errors.push(`不認得的欄位:${extra.join(', ')}(欄位封閉:${SCHEDULED_RUN_REQUEST_KEYS.join(', ')})`)
-  if (missing.length) errors.push(`缺欄位:${missing.join(', ')}`)
-  if (value.schemaVersion !== 1) errors.push('schemaVersion 必須是 1')
-  if ('branch' in value && !validBranchName(value.branch)) {
-    errors.push('branch 必須是要跑的分支短名(= 推送時的 GITHUB_REF_NAME,例 pkg/b168-sched);不收 main、refs/ 開頭、空白、.. 或其他 git 不收的形狀')
-  }
-  const reason = value.reason
-  if (typeof reason !== 'string' || reason.trim().length < 4 || reason.length > REASON_MAX || /\p{Cc}/u.test(reason)) {
-    errors.push(`reason 必須是一行人話(4–${REASON_MAX} 字、不含換行或控制字元)`)
-  }
-  const at = value.requestedAt
-  if (typeof at !== 'string' || !ISO_WITH_ZONE.test(at) || !Number.isFinite(Date.parse(at))) {
-    errors.push('requestedAt 必須是帶時區的 ISO 時間(例 2026-12-19T11:30:00+08:00)')
-  }
+  const { errors, value } = readPushRequestShape(text, {
+    keys: SCHEDULED_RUN_REQUEST_KEYS,
+    branchHint: '要跑的分支短名(= 推送時的 GITHUB_REF_NAME,例 pkg/b168-sched)',
+    requestedAtExample: '2026-12-19T11:30:00+08:00',
+  })
   if (errors.length) return { ok: false, errors }
-  return { ok: true, request: { schemaVersion: 1, branch: value.branch, reason, requestedAt: at } }
+  const { branch, reason, requestedAt } = value
+  return { ok: true, request: { schemaVersion: 1, branch, reason, requestedAt } }
 }
 
 /** 讀檔 + 判定;檔案不在 = { ok:false, missing:true }(要不要紅由呼叫端決定:閘略過) */
@@ -106,22 +88,10 @@ export function readScheduledRunRequest(path) {
   return parseScheduledRunRequest(readFileSync(path, 'utf8'))
 }
 
-/**
- * 閘(request-gate job)的判定,純函式(與 visual-rebake-request.mjs 的 decideRebakeGate 同一套四格):
- *   請求檔不在(已刪)→ 略過(run=false、不紅);形狀不合格 → 紅(先於分支比對:壞的請求要被看見);
- *   branch ≠ 這次推送的分支 → 略過;branch = 這次推送的分支 → 跑。
- * 回傳 { ok:true, run, reason, request? } 或 { ok:false, errors }。
- */
+/** 閘(request-gate job)的判定:main 一律紅,其餘照 decidePushRequest 的四格。 */
 export function decideScheduledRunGate({ result, ref, refName }) {
   if (ref === 'refs/heads/main') return { ok: false, errors: ['main 不收排程請求(push 觸發只給非 main 分支;main 上的排程照 cron 跑,合併後要立刻讀回用 repository_dispatch)'] }
-  const pushed = pushedBranch({ ref, refName })
-  if (!pushed.ok) return { ok: false, errors: [pushed.error] }
-  if (result.missing) return { ok: true, run: false, reason: '請求檔不在(已刪除)—— 刪除不是請求,略過' }
-  if (!result.ok) return { ok: false, errors: result.errors }
-  if (result.request.branch !== pushed.refName) {
-    return { ok: true, run: false, reason: `請求寫的是 ${result.request.branch},這次推送的是 ${pushed.refName} —— 不是給這條分支的請求,略過`, request: result.request }
-  }
-  return { ok: true, run: true, reason: `請求寫的分支 = 這次推送的分支(${pushed.refName})`, request: result.request }
+  return decidePushRequest({ result, ref, refName })
 }
 
 function selftest() {

@@ -1236,29 +1236,11 @@ run_hook "$PROD_TSX" 'export const A = () => (
 )'
 expect_silent "91n. JSDoc 形式的理由 → 放行"
 
-# C34 改到 DS 元件裡面(2026-12-22,BL-844)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡守接線、快篩與訊息。
-# 出貨的是「只提醒」還是「擋」看 hook 裡的 R3_REACH_BLOCKS;兩種都在這裡量,改那個數字不用改測試。
-SHIPPED_HOOK="$HOOK"
-FLIPPED="$TMP_DIR/ds/ds-canonical/hooks"
-mkdir -p "$FLIPPED"
-ln -s "$(cd "$SCRIPT_DIR/../../../src" && pwd -P)" "$TMP_DIR/ds/src"
-for part in lib _log-fire.sh; do ln -s "$SCRIPT_DIR/../$part" "$FLIPPED/$part"; done
-reach_mode() { sed "s/^R3_REACH_BLOCKS=[01]/R3_REACH_BLOCKS=$1/" "$SHIPPED_HOOK" > "$FLIPPED/reach-$1.sh"; HOOK="$FLIPPED/reach-$1.sh"; }
-expect_notice() {
-  if [ "$EXIT" = 0 ] && [ -z "$STDERR_TEXT" ] && jq -e --arg want "$2" '.governanceContext | .hookEventName == "PostToolUse" and (.message | contains($want))' >/dev/null 2>&1 <<<"$STDOUT_TEXT"; then
-    echo "  PASS  $1"; PASS=$((PASS+1))
-  else
-    echo "  FAIL  $1 (expected exit=0 + context '$2', got exit=$EXIT, stdout=$STDOUT_TEXT, stderr=$STDERR_TEXT)"
-    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
-  fi
-}
-for reach in 0 1; do
-reach_mode "$reach"
-if [ "$reach" = 1 ]; then expect_reach() { expect_block "$1(擋)" "$2"; }; else expect_reach() { expect_notice "$1(只提醒)" "$2"; }; fi
+# C34 改到 DS 元件裡面(2026-12-22,BL-844):沒寫理由 → 擋,寫了一句具體理由 → 放行。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡守接線、快篩與訊息。
 mkdir -p "$TMP_DIR/apps/web/src"
 printf '%s' 'export const Orders = () => <div className="orders" />' > "$TMP_DIR/apps/web/src/Orders.tsx"
 run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: var(--surface-raised); }'
-expect_reach "96a. .css 改 DataTable 的表頭格 → 指出選擇器與放行寫法" '@ds-inside-allow:'
+expect_block "96a. .css 改 DataTable 的表頭格 → 擋,並給一句可以照抄再填的理由" '@ds-inside-allow: 要把<哪裡>改成<什麼>'
 run_hook "$PROD_CSS" '.orders { border: 1px solid var(--border); }
 .orders:has([data-state="open"]) { background: var(--surface-raised); }
 [data-theme="dark"] .orders { color: var(--foreground); }'
@@ -1266,21 +1248,24 @@ expect_silent "96b. 改自己的外框、選擇器只當條件 → 放行"
 run_hook "$PROD_CSS" '/* @ds-inside-allow: 表頭要分兩段看;DataTable 沒有表頭底色的參數 */
 .orders [role="columnheader"] { background: var(--surface-raised); }'
 expect_silent "96c. 上一行寫了理由 → 放行"
+run_hook "$PROD_CSS" '/* @ds-inside-allow: 暫時 */
+.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_block "96c2. 理由只寫「暫時」→ 照擋,並說這一句不算" '寫的「暫時」看不出改什麼,不算理由'
+run_hook "$PROD_CSS" '/* @ds-inside-allow: 要把<哪裡>改成<什麼>,DS 沒有這個參數 */
+.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_block "96c3. 照抄那一句沒填 → 照擋" '不算理由'
 run_hook "$PROD_TSX" "import { Avatar } from '@qijenchen/design-system'
 export const A = () => <Avatar alt=\"王小明\" className=\"[&>div]:!rounded-none\" />"
-expect_reach "96d. class 往 DS 元件裡面選 → 指出行號" '第 2 行 [&>div]:!rounded-none(Avatar 畫的,參數有 size、shape'
+expect_block "96d. class 往 DS 元件裡面選 → 擋,並指出行號與參數" '第 2 行 [&>div]:!rounded-none(Avatar 畫的,參數有 size、shape'
+run_hook "$PROD_TSX" "import { Avatar } from '@qijenchen/design-system'
+// @ds-inside-allow: 要把拼貼頭像改成直角,DS 沒有這個參數
+export const A = () => <Avatar alt=\"王小明\" className=\"[&>div]:!rounded-none\" />"
+expect_silent "96d2. 上一行寫了理由 → 放行"
 run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
-export const A = () => <div className=\"[&_svg]:rotate-90 [&>p]:mt-2\"><p>訂單</p><Button startIcon={ChevronRight} className=\"[&_svg]:rotate-90\">展開</Button></div>"
-expect_silent "96e. 自己的元素、傳進去的圖示 → 放行"
-done
-# 只提醒時:同一次寫入有別的違規 → 照擋,提醒不混進 stdout;整庫重播不出聲(重播把任何訊息都算違規)。
-reach_mode 0
-run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: #ff0000; }'
-expect_block "96f. 只提醒 + 寫死色值 → 照擋" '硬寫色值'
+export const A = () => <div className=\"[&_svg]:rotate-90 [&>p]:mt-2\"><p>訂單</p><Button startIcon={ChevronRight} className=\"mt-4 self-end [&_svg]:rotate-90\">展開</Button></div>"
+expect_silent "96e. 自己的元素、傳進去的圖示、元件最外層的外距與位置 → 放行"
 GOVERNANCE_STATIC_REPLAY=1 run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: var(--surface-raised); }'
-expect_silent "96g. 只提醒 + 整庫重播 → 不出聲"
-if grep -qE '^R3_REACH_BLOCKS=[01] #' "$SHIPPED_HOOK"; then echo "  PASS  96h. 開關只有一處"; PASS=$((PASS+1)); else echo "  FAIL  96h. hook 裡找不到 R3_REACH_BLOCKS 開關"; FAIL=$((FAIL+1)); fi
-HOOK="$SHIPPED_HOOK"
+expect_block "96f. 整庫重播一樣擋" '選到 DS 元件裡面'
 
 # 95. 寫入後的 Edit / MultiEdit 只帶片段(BL-836):整檔合規就不擋,整檔也違規照擋
 WHOLE_TSX="$TMP_DIR/apps/web/src/Whole.tsx"
@@ -1300,14 +1285,14 @@ WHOLE_RADIO='export const R = () => (
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />'
 expect_silent "95a. 片段只有 RadioGroupItem,整檔已包在 SelectionItem → silent"
 run_whole_edit "${WHOLE_RADIO//SelectionItem/Row}" '      <RadioGroupItem value="mail" />'
-expect_block "95b. 整檔也沒有 SelectionItem → BLOCK" '沒 wrap <SelectionItem'
+expect_block "95b. 整檔也沒有 SelectionItem → BLOCK" '沒寫 label'
 run_whole_edit "import { SelectionItem, RadioGroupItem } from '@qijenchen/design-system'
 ${WHOLE_RADIO//<SelectionItem/<Row}" '      <RadioGroupItem value="mail" />'
-expect_block "95m. 整檔只匯入 SelectionItem、沒包 → BLOCK" '沒 wrap <SelectionItem'
+expect_block "95m. 整檔只匯入 SelectionItem、沒包 → BLOCK" '沒寫 label'
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />' PreToolUse
-expect_block "95c. 寫入前磁碟還是舊檔,不拿來放行 → BLOCK" '沒 wrap <SelectionItem'
+expect_block "95c. 寫入前磁碟還是舊檔,不拿來放行 → BLOCK" '沒寫 label'
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="sms" />'
-expect_block "95d. 片段不在磁碟檔裡(還沒寫進去)→ 照片段判" '沒 wrap <SelectionItem'
+expect_block "95d. 片段不在磁碟檔裡(還沒寫進去)→ 照片段判" '沒寫 label'
 WHOLE_MENU='export const M = () => (
   <SelectMenu
     options={STATUS}
@@ -1360,7 +1345,7 @@ export const A = () => <div className="shadow-md">訂單</div>'
 expect_block "92b. 註解之外真的用了 → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_TSX" '// 之後要包 SelectionItem
 export const R = () => <RadioGroupItem value="a" />'
-expect_block "92c. 只在註解裡提到 SelectionItem 不算包了 → BLOCK" '沒 wrap <SelectionItem'
+expect_block "92c. 只在註解裡提到 SelectionItem 不算包了 → BLOCK" '沒寫 label'
 run_hook "$PROD_TSX" "export const A = () => <a href=\"https://example.com/a\" className=\"shadow-md\">說明</a>"
 expect_block "92d. 網址裡的 // 不是註解,後面照判 → BLOCK" '硬寫色值/字級/shadow'
 

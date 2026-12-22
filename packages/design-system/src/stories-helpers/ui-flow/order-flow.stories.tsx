@@ -12,10 +12,28 @@ const flow = defineUiFlow({
   title: '管理訂單',
   start: 'list',
   nodes: {
-    list: { title: '訂單清單', detail: '查看處理中的訂單', run: (doc) => see(doc, 'heading', '訂單') },
+    list: {
+      title: '訂單清單',
+      detail: '查看處理中的訂單',
+      notes: [
+        { target: { visibleText: 'A-1025', scope: list }, text: '封存後就不在這裡，要到歷史紀錄查看。' },
+        { target: button('新增訂單'), text: '沒有建立權限就看不到。' },
+      ],
+      run: (doc) => see(doc, 'heading', '訂單'),
+    },
     form: {
       title: '新增訂單',
       detail: '輸入訂單名稱',
+      notes: [
+        {
+          target: { role: 'textbox', name: '訂單名稱' },
+          text: `離開欄位時檢查。
+- 沒有填：請輸入訂單名稱。
+- 名稱重複：這個名稱已經用過。
+寫法見[欄位範例](?path=/docs/design-system-components-field-展示--docs)`,
+        },
+        { target: button('儲存'), text: '儲存中不能再按，避免重複建立。' },
+      ],
       from: 'list',
       action: '新增訂單',
       trigger: button('新增訂單'),
@@ -72,6 +90,33 @@ const flow = defineUiFlow({
   },
 })
 const story = createUiFlow({ ...flow, prototype: OrderFlow })
+// 沒有備註的流程。畫布不留備註的空間，也不顯示備註的按鈕與說明。
+const plain = createUiFlow({
+  ...defineUiFlow({
+    title: '查看訂單',
+    start: 'list',
+    nodes: {
+      list: {
+        title: '訂單清單',
+        detail: '查看處理中的訂單',
+        run: (doc) => see(doc, 'heading', '訂單'),
+      },
+      archive: {
+        title: '確認封存',
+        detail: '確認要封存的訂單',
+        from: 'list',
+        action: '封存',
+        trigger: { ...button('封存 A-1024'), scope: list, hoverText: 'A-1024' },
+        journey: { id: 'view', title: '查看訂單', goal: '移出處理中的清單' },
+        run: async (doc) => {
+          await press(doc, '封存 A-1024')
+          return see(doc, 'dialog', '封存 A-1024')
+        },
+      },
+    },
+  }),
+  prototype: OrderFlow,
+})
 
 export default {
   title: 'Design System/Internal/UiFlow/展示',
@@ -83,4 +128,11 @@ export const ManageOrders = {
   name: '管理訂單',
   tags: ['ui-flow', 'test-only'],
   play: story.play,
+}
+
+export const ViewOrders = {
+  ...plain,
+  name: '查看訂單',
+  tags: ['ui-flow', 'test-only'],
+  play: plain.play,
 }

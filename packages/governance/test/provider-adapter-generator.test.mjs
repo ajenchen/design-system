@@ -53,6 +53,7 @@ const raceEvent = (promise, label) => {
 }
 import { checkProviderRuntimeValidator } from '../../../scripts/tools/gen-provider-runtime-validator.mjs'
 import { resolveProviderReviewBinding } from '../src/provider-review-binding.mjs'
+import { lexShellCommand } from '../../../scripts/lib/provider-hook-output-transport.mjs'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 
@@ -232,7 +233,7 @@ test('root and Claude plugin hook projections remove startup injection before No
   })
   const rootHandler = buildProviderHookView({ providerId: 'codex' })
     .config.hooks.PreToolUse[0].hooks[0]
-  const rootArgv = rootHandler.command.split(' ')
+  const rootArgv = lexShellCommand(rootHandler.command).segments[0].words
   assert.equal(rootArgv[0], '/usr/bin/env')
   assert.equal(rootArgv.includes('NODE_OPTIONS'), true)
   const rootResult = structuredLaunch(rootArgv.slice(1))
