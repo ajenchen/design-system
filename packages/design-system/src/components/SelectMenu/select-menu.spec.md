@@ -56,7 +56,7 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 
 ### 消費者
 
-- `../Select/select.tsx` — 桌機的清單（直接 import）;觸控走原生選單
+- `../Select/select.tsx` — 清單（直接 import）
 - `../Combobox/combobox.tsx` — 清單（直接 import）
 - `../PeoplePicker/people-picker.tsx` — 人員選擇（永遠 searchable;**間接消費** — wrap Select / Combobox,不直接 import SelectMenu,見 `people-picker.spec.md`「實作基礎」）
 

@@ -1100,8 +1100,9 @@ def drawn(lines, lo, hi, depth=0):
     if last[0] == "(":
         callee = text[first[1]:last[1]].strip()
         args = arguments(lines, last)
-        if callee.endswith(".map") and args:
-            lo, hi = args[0]
+        draws = 0 if callee.endswith(".map") else 1 if callee == "Array.from" else None
+        if draws is not None and len(args) > draws:
+            lo, hi = args[draws]
             name = text[lo:hi].strip()
             if re.fullmatch(r"[A-Za-z_$][\w$]*", name):
                 lo, hi = binding(lines, name, lo) or (0, 0)
@@ -1200,17 +1201,47 @@ def is_label_glyph(lines, node):
     )
 
 
-# 名字就說它裝的是元件、不是一段字的運算式:{children}、{actions}、{renderToolbar()}、{row.icon}
-opaque_name = re.compile(r"(?i)^(?:render\w*|\w*(?:children|content|body|actions?|buttons?|toolbar|slot|extra|prefix|suffix|header|footer|icon|nodes?|elements?|view|items|controls?|links|tags|badges?|component))$")
+# 名字就說它裝的是元件或一串東西、不是一段字的運算式:{children}、{actions}、{cards}、{left}{right}、{renderToolbar()}、{row.icon}
+opaque_name = re.compile(
+    r"(?i)^(?:render\w*|left|right|leading|trailing|\w*(?:children|content|body|actions?|buttons?|toolbar|slots?|extra|prefix|suffix|header|footer|icons?|nodes?"
+    r"|elements?|view|items|controls?|links|tags|badges?|chips|avatars|components?|rows|cards?|list|menus?|form|fields|options|panels?|sections|columns|cells|tabs|groups?|grid))$")
+text_ends = re.compile(r"\s*\??\.\s*(join|reduce|some|every|length|size|filter|sort|toSorted|slice|reverse|flat|map)\b\s*(\()?")
 
 
-def is_text_expression(expr):
-    """運算式只會畫出一段字:裡面沒有元素、沒有 .map(,也沒有名字說它裝的是元件的變數或函式。"""
-    bare = re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'", '""', expr)
-    if not bare.strip() or "<" in bare or re.search(r"\.map\s*\(", bare):
+def draws_things(lines, lo, hi):
+    """這一段程式會畫出元件或一串東西:寫了元素、回傳陣列,或 .map( / Array.from( 的結果沒有再接成一段字(.join(…)、.length)。"""
+    blank = lambda m: m[0][0] + " " * (len(m[0]) - 2) + m[0][-1]
+    text = re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'", blank, jsx_tree(lines)["text"][lo:hi])
+    # 前面緊接名字的 < 是泛型(useMemo<string>),不是元素
+    if re.search(r"(?<![\w$])<[A-Za-z>]", text) or re.search(r"(?:^|=>|[?:&|]|\breturn)\s*\(?\s*\[", text):
+        return True
+    for m in re.finditer(r"\.(?:map|flatMap)\s*\(|\bArray\.from\s*\(", text):
+        at = close_of(lines, lo + m.end() - 1, hi)
+        while at:
+            tail = text_ends.match(text, at - lo)
+            if not tail:
+                return True
+            if tail[1] in ("join", "reduce", "some", "every", "length", "size"):
+                break
+            at = close_of(lines, lo + tail.end() - 1, hi) if tail[2] else None
+        if not at:
+            return True
+    return False
+
+
+def is_text_expression(lines, lo, hi):
+    """運算式只會畫出一段字:裡面沒有元件或一串東西;用到的變數,名字與同一份檔裡的定義也都看不出裝的是那些。"""
+    bare = re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'", '""', jsx_tree(lines)["text"][lo:hi])
+    if not bare.strip() or "<" in bare or draws_things(lines, lo, hi):
         return False
     # 後面接 . 的只是資料的來源(items.length、row.name),看最後一段
-    return not any(opaque_name.match(word) for word in re.findall(r"[A-Za-z_$][\w$]*(?!\s*\??\.|[\w$])", bare))
+    for m in re.finditer(r"(?<![\w$])[A-Za-z_$][\w$]*(?!\s*\??\.|[\w$])", bare):
+        if opaque_name.match(m[0]):
+            return False
+        found = binding(lines, m[0], lo) if bare[:m.start()].rstrip()[-1:] != "." else None
+        if found and found[1] and draws_things(lines, *found):
+            return False
+    return True
 
 
 def is_inline_label(lines, node):
@@ -1230,7 +1261,7 @@ def is_inline_label(lines, node):
         elif text[at] == "{":
             end = close_of(lines, at, node["close_start"])
             got = drawn(lines, at + 1, end - 1, 1) if end else None
-            if end and got is None and is_text_expression(text[at + 1:end - 1]):
+            if end and got is None and is_text_expression(lines, at + 1, end - 1):
                 got, words = [], True
         else:
             words, end, got = words or not text[at].isspace(), at + 1, []

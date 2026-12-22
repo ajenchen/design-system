@@ -34,6 +34,23 @@ try {
   writeFileSync(target, orig)
 }
 
+// 2a) 帶路徑的連結要真的到得了(2026-12-22):檔名對、資料夾打錯 → 必紅;相對路徑與從 src 起算的路徑兩種對的寫法 → 必綠
+const pathCases = [
+  ['資料夾打錯', '詳見 [`dialog.spec.md`](../../components/Dialogs/dialog.spec.md)。', false],
+  ['相對路徑', '詳見 [`dialog.spec.md`](../../components/Dialog/dialog.spec.md)。', true],
+  ['從 src 起算', '詳見 `components/Dialog/dialog.spec.md`。', true],
+]
+try {
+  for (const [name, line, pass] of pathCases) {
+    writeFileSync(target, orig + '\n\n' + line + '\n')
+    const { code, out } = runFull()
+    const good = pass ? code === 0 : code !== 0 && out.includes('components/Dialogs/dialog.spec.md')
+    if (!good) { console.error(`✗ 帶路徑「${name}」:預期${pass ? '綠' : '紅並印出那個路徑'},實得 exit ${code}`); ok = false } else console.log(`✓ 帶路徑「${name}」${pass ? '綠' : '紅'}`)
+  }
+} finally {
+  writeFileSync(target, orig)
+}
+
 // 2b) 段落層(2026-12-12 BL-378):檔名對、段名不存在 → 必 FAIL,而且指名注入那一行;同一行換成真的段名(含「甲 › 乙」與內文原句兩種寫法)→ 必 PASS
 const lineNo = orig.split('\n').length + 2
 const sectionCases = [
