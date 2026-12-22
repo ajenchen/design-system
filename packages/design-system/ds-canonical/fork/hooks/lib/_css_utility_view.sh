@@ -38,12 +38,14 @@ governance_css_theme_mask() {
   '
 }
 
-# governance_jsx_style_view <--spacing | --paint> < text(2026-12-22)
+# governance_jsx_style_view <--spacing | --paint | --shadow> < text(2026-12-22)
 #   .tsx 的 style={{ … }} 寫死的值換成同義 utility,接在值所在那一行後面;其餘原樣。跟 .css 同一個道理:
 #   值走不走 token,跟寫在 className、樣式表還是 style 無關(考題 q05 / q11:同樣的值寫在 className 會擋、寫在 style 不擋)。
 #   --spacing:padding* / margin* / gap / rowGap / columnGap 的數字、px、rem → p-[16px] …
 #     gap 4 / 8 不換:行內圖示與字、一排按鈕也是這兩個值,從 style 看不出是哪一種,判不出就不擋。
 #   --paint:color / background / backgroundColor / border*Color / outlineColor / fill / stroke 的 hex / rgb / hsl。
+#     border / borderTop … / outline 的簡寫裡有寫死色值(1px solid #ccc)也換成 border-[#ccc](BL-836)。
+#   --shadow:boxShadow 整個值都是寫死的(沒有 var())→ shadow-[…];none / inherit / initial / unset / revert 不換。
 #     字級與圓角不換:utility-registry.json 的 typography-inline-style / radius-inline-style 已經直接擋 style 裡的這兩種。
 #   只判整個值就是字面值(含三元式的兩邊);變數、含 ${…} 的樣板字串、var()、calc()、資料帶進來的顏色都不換。先遮註解再呼叫。
 governance_jsx_style_view() {
@@ -59,6 +61,22 @@ governance_jsx_style_view() {
         my ($decl, $at) = ($1, $-[1]);
         next unless $decl =~ /\A["\x27]?([A-Za-z]+)["\x27]?\s*:\s*(.*)\z/s;
         my ($key, $value, $offset) = ($1, $2, $-[2]);
+        my $line_of = sub { my $n = () = substr($text, 0, $base + $at + $offset + $_[0]) =~ /\n/g; $n };
+        my $edge = $mode eq "--paint" && $key =~ /\A(?:border(?:Top|Right|Bottom|Left|Block|Inline)?(?:Start|End)?|outline)\z/;
+        if ($edge || ($mode eq "--shadow" && $key eq "boxShadow")) {
+          while ($value =~ /(?:\A|[?:])\s*($str)\s*(?=[?:]|\z)/g) {
+            my ($where, $literal) = ($-[1], substr($1, 1, -1));
+            next if $literal =~ /\$\{/;
+            if ($edge) {
+              $literal =~ s/\bvar\((?:[^()]|\([^()]*\))*\)//g;
+              push @{ $add{ $line_of->($where) } }, "border-[$1]" if $literal =~ /(?<![\w(-])(#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|(?:rgb|hsl)a?\([^()]*\))/i;
+            } elsif ($literal =~ /[0-9]/ && $literal !~ /\bvar\(/) {
+              (my $shadow = $literal) =~ s/\s+/_/g;
+              push @{ $add{ $line_of->($where) } }, "shadow-[$shadow]";
+            }
+          }
+          next;
+        }
         my $prefix = $mode eq "--spacing"
           ? ($key =~ /\Apadding/ ? "p" : $key =~ /\Amargin/ ? "m" : $key =~ /\A(?:gap|rowGap|columnGap)\z/ ? "gap" : "")
           : ($key eq "color" ? "text" : $key =~ /\Abackground(?:Color)?\z/ ? "bg"

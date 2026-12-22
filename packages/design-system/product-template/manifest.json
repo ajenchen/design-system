@@ -1355,7 +1355,7 @@
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "9e1d07232facb7b8daeec9c7219bdc6c04785b6319586fbbb7027cc59558bdb1",
+      "sha256": "a4acda7f5cb7ede37e3003872147c6b390e15330cfe4489d3154beb3068491ff",
       "mode": "644"
     },
     {
@@ -1375,7 +1375,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.tsx",
-      "sha256": "5af813e4b042980fc3575fa117608ba54583b19f639f8644157c2e5a6da6cc4e",
+      "sha256": "ac99cc6f5e1d4770af6ee60a71f48cf8b7cb9aca1f510c8b2c06ea86ed628735",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "9349eb7463196e4bfee1fc22da6757c2dc5818ee14c04f8cc02e87d5ef3d3a5a",
+      "sha256": "44a07d43f332aa026b5ae76c36957f09b429ffd7a82148a7ba980903d535be93",
       "mode": "644"
     },
     {

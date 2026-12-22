@@ -50,13 +50,12 @@ case "$content" in *'${'*) ;; *) exit 0 ;; esac
 
 # 抓:backtick 字串內、Tailwind 尺寸/間距/顏色 utility 前綴 + 之後含 `${` 讓 class 名不完整。
 #   e.g. `h-table-row-${size}` / `h-${x}` / `min-h-${y}` / `w-col-${i}` / `gap-${g}` / `py-${p}`
-# 排除:`[` 之後(arbitrary value,如 `h-[var(--x-${y})]`)、`var(` 內。
-DYNAMIC_CLASS='`[^`]*\b(h|w|min-h|max-h|min-w|max-w|size|gap|space-[xy]|p[xytblr]?|m[xytblr]?)-[a-z0-9-]*\$\{'
+# 排除:插值在任意值的中括號裡(`h-[var(--x-${y})]`)或 `var(` 裡 —— 逐個 class 看,同一行別的 class 不跟著放過(BL-836)。
+SIZE_PREFIX='(h|w|min-h|max-h|min-w|max-w|size|gap|space-[xy]|p[xytblr]?|m[xytblr]?)'
 # 顏色 / 框 / 圓角 / 陰影(2026-12-22,考題 q14:`bg-${tone}-subtle` 一樣掃不到、沒有顏色):這幾個前綴也常是一般字串(id、檔名)的開頭,
 # 所以樣板字串要落在 className={…} 或 cn( / cva( / clsx( / twMerge( 的括號裡才算(governance_class_value_view;同一行另有 className 不算)。
-SIZE_CLASS=$DYNAMIC_CLASS
-PAINT_CLASS='`([^`]*[^A-Za-z0-9_`-])?(bg|text|border|ring|outline|fill|stroke|rounded|shadow)-[a-z0-9-]*\$\{'
-DYNAMIC_CLASS="$SIZE_CLASS|$PAINT_CLASS"
+PAINT_PREFIX='(bg|text|border|ring|outline|fill|stroke|rounded|shadow)'
+DYNAMIC_CLASS='`[^`]*\b('"$SIZE_PREFIX|$PAINT_PREFIX"')-[a-z0-9-]*\$\{'
 
 # 只留 class 值所在的括號內文,其餘換成空白(換行保留 → 行號不變)。
 governance_class_value_view() {
@@ -70,6 +69,30 @@ governance_class_value_view() {
     print $out;
   '
 }
+# 判過遮罩與識別字之後的文字 → 每一行有沒有「class 名裡有插值」(BL-836:原本整行只要有 `var(` 或 `[…${` 就放過,
+# `h-${x} px-[var(--layout-space-loose)]` 的 h-${x} 因此漏掉)。一個命中只在下列情形不算:
+#   在還沒關的 `var(` 裡;在還沒關的 `[` 裡,而且是任意值(中括號與命中之間沒有反引號),或是 class 值以外的陣列、索引(cache[`w-${id}`])。
+governance_dynamic_class_lines() {
+  { printf '%s\0' "$1"; printf '%s' "$1" | governance_class_value_view; } | perl -e '
+    use strict; use warnings;
+    my ($size, $paint) = map { qr/$_/ } @ARGV;
+    my ($text, $class) = map { [split /\n/, $_, -1] } split /\0/, do { local $/; <STDIN> }, 2;
+    for my $n (0 .. $#$text) {
+      my ($line, $values) = ($text->[$n], $class->[$n] // "");
+      while ($line =~ /\b(?:$size|$paint)-[a-z0-9-]*\$\{/g) {
+        my ($at, $is_size) = ($-[0], defined $1);
+        my ($before, $in_class) = (substr($line, 0, $at), substr($values, $at, 1) =~ /\S/);
+        next if $before !~ /`/ || (!$is_size && (!$in_class || $before =~ /[A-Za-z0-9_-]\z/));
+        (my $calls = $before) =~ s/`[^`]*`//g;
+        1 while $calls =~ s/\([^()]*\)//;
+        next if $calls =~ /\bvar\(/;
+        1 while $before =~ s/\[[^\[\]]*\]//;
+        next if $before =~ /\[([^\[]*)\z/ && ($1 !~ /`/ || !$in_class);
+        print $n + 1, "\n"; last;
+      }
+    }
+  ' -- "$SIZE_PREFIX" "$PAINT_PREFIX"
+}
 governance_hook_grep_capture hits_candidates 'dynamic Tailwind matcher failed' "$content" -nE "$DYNAMIC_CLASS"
 # BL-317:兩種不是 class 的命中不算 —— 註解裡的說明文字(data-table.tsx 寫病史那行),與 CSS 自訂屬性名 `--item-gap-…-${x}`
 # (token 名,不是 utility)。2026-12-22 再加一種:JSX 屬性 key、id、name、htmlFor、href、data-*、aria-*、…Id、…Key 與物件的同名欄位,
@@ -82,19 +105,13 @@ if [ -n "$hits_candidates" ]; then
     -e 's/(^[[:space:]]*|[{,][[:space:]]*)(key|id|[A-Za-z0-9_]+(Id|Key))[[:space:]]*:[[:space:]]*`[^`]*`/\1\2/g' \
     -e 's/(^|[^A-Za-z0-9_-])(name|htmlFor|href|(data|aria)-[a-z-]+)=\{[[:space:]]*`[^`]*`/\1\2/g') \
     || governance_hook_integrity_fail 'dynamic Tailwind comment mask failed'
-  governance_hook_grep_capture masked_hits 'dynamic Tailwind masked matcher failed' "$masked" -nE "$SIZE_CLASS"
-  class_values=$(printf '%s' "$masked" | governance_class_value_view) || governance_hook_integrity_fail 'dynamic Tailwind class value view failed'
-  governance_hook_grep_capture paint_hits 'dynamic Tailwind paint matcher failed' "$class_values" -nE "$PAINT_CLASS"
-  masked_hits="$masked_hits"$'\n'"$paint_hits"
-  kept_lines=$(printf '%s\n' "$masked_hits" | cut -d: -f1 | tr '\n' ' ')
+  kept_lines=$(governance_dynamic_class_lines "$masked" | tr '\n' ' ') || governance_hook_integrity_fail 'dynamic Tailwind masked matcher failed'
   hits_candidates=$(printf '%s\n' "$hits_candidates" | awk -F: -v kept=" $kept_lines" 'index(kept, " " $1 " ")') \
     || governance_hook_integrity_fail 'dynamic Tailwind line filter failed'
 fi
 # 2026-11-27 r72:豁免要「冒號 + 理由」才算(以前只要字串出現 @dynamic-tailwind-allow 就放行,空理由也過)。
-governance_hook_grep_capture hits_unescaped 'dynamic Tailwind escape filter failed' \
+governance_hook_grep_capture hits 'dynamic Tailwind escape filter failed' \
   "$hits_candidates" -vE '@dynamic-tailwind-allow:[[:space:]]*[^[:space:]*]'
-governance_hook_grep_capture hits 'dynamic Tailwind arbitrary-value filter failed' \
-  "$hits_unescaped" -vE '\[[^]]*\$\{|var\('
 
 if [ -n "$hits" ]; then
   echo "🚨 BLOCKER: 動態 Tailwind class(class 名含 \${...} 插值)— Tailwind 靜態掃描看不到 → 靜默不生成規則" >&2

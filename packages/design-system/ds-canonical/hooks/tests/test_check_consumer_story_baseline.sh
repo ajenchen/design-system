@@ -279,6 +279,44 @@ else
   echo "  FAIL  T6. 缺 marker 的訊息仍宣稱截圖比對或沒擋(exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T6"
 fi
 
+# T7. 寫入後的 Edit / MultiEdit 只帶片段(BL-836):標記在檔頭就不擋,整檔沒有標記照擋
+WHOLE_STORY="$TMP_DIR/apps/web/src/Whole.stories.tsx"; mkdir -p "$(dirname "$WHOLE_STORY")"
+WHOLE_BODY='import * as DS from "@qijenchen/design-system";
+export const A = () => (
+  <DS.Dialog defaultOpen>
+    <DS.DialogContent>確認送出?</DS.DialogContent>
+  </DS.Dialog>
+);'
+run_whole_edit() { # $1 = 磁碟上寫完的整檔 $2 = 片段 $3 = 事件 $4 = 工具
+  printf '%s\n' "$1" > "$WHOLE_STORY"
+  STDERR_TEXT=$(jq -n --arg fp "$WHOLE_STORY" --arg c "$2" --arg e "${3:-PostToolUse}" --arg t "${4:-Edit}" \
+    '{hook_event_name:$e,tool_name:$t,tool_input:{file_path:$fp,new_string:$c}}' | bash "$HOOK" 2>&1 >/dev/null) && EXIT=0 || EXIT=$?
+}
+WHOLE_MARK='// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowScroll'
+run_whole_edit "$WHOLE_MARK
+$WHOLE_BODY" '  <DS.Dialog defaultOpen>'
+expect_pass_silent "T7a. Edit 片段沒有標記、檔頭有 → silent"
+run_whole_edit "$WHOLE_MARK
+$WHOLE_BODY" '  <DS.Dialog defaultOpen>
+    <DS.DialogContent>確認送出?</DS.DialogContent>' PostToolUse MultiEdit
+expect_pass_silent "T7b. MultiEdit 同一情況 → silent"
+run_whole_edit "$WHOLE_BODY" '  <DS.Dialog defaultOpen>'
+expect_block "T7c. 整檔也沒有標記 → BLOCK" "DS.Dialog"
+run_whole_edit "$WHOLE_MARK
+$WHOLE_BODY" '  <DS.Dialog defaultOpen>' PreToolUse
+expect_block "T7d. 寫入前磁碟還是舊檔,不拿來放行 → BLOCK" "DS.Dialog"
+run_whole_edit "// @story-baseline-allow: 行為測試,不給讀者看
+$WHOLE_BODY" '  <DS.Dialog defaultOpen>'
+expect_pass_silent "T7e. 檔頭有寫理由的豁免 → silent"
+# @cite-fixture T7f 故意指到 DS 沒有的 export
+run_whole_edit "// @story-baseline: components/Tabs/tabs.stories.tsx#Retired
+$WHOLE_BODY" '  <DS.Dialog defaultOpen>'
+expect_block "T7f. 檔頭標記指到不存在的範例 → BLOCK,訊息說的是那個標記" "Retired"
+run_hook "Write" "$CONSUMER_STORY" '// 之後可能改用 <DS.Dialog>
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Button>送出</DS.Button>;'
+expect_pass_silent "T7g. 只在註解裡提到 <DS.Dialog> → silent"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
