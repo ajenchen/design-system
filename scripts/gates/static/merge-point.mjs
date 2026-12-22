@@ -2229,6 +2229,7 @@ export async function mergePointRecordCheck({ repo = ROOT, version = null, deps 
       `合回點紀錄:上一次推送(${at})帶上去的合回點還沒記 —— ${gap.reason}`,
       '  讀完那一輪 CI 第一次讀回之後先記一筆,再重跑這次 --apply(這一輪新合、還沒推的 merge commit 不算漏;CI 還沒讀完就等它讀完):',
       `  node scripts/tools/agent-token-readback.mjs --session=<主 session .jsonl> --record=<合回點代號> --version=${version ?? '<版號>'} --packages=<包,包> --required-fixes=<包:數,包:數> --ci-run=<run id> --ci-first=<success|failure|…> --head=${head}`,
+      '  對話紀錄不在這台電腦 → --session 換成 --no-transcript=<理由>;查不到可核實的必修數 → --required-fixes-unmeasured=<包,包>:<理由>(記量不到,不寫 0、不拿別的 session 代替;拿回來後 --fill=<合回點代號> 補)',
     ].join('\n')],
   }
 }

@@ -89,6 +89,15 @@
 //   任一個合回點帶一張有 stepSeconds 的收據就補上(本機樣本每一步各取最近幾個有它的合回點,只記 CI 的合回點不擠掉它);
 //   補上的那一點是初次量測(判不了 → 判得了),讀數照印、不列 defense-health/check-placement/<合回點代號>。
 //     [--ci-head=<--ci-run 那一輪跑的 commit;省略 = head>]
+//     [--required-fixes-unmeasured=<包,包>:<理由>(可重複)] [--no-transcript=<理由>(不給 --session;兩個擇一)]
+//   量不到也要記、不准猜(BL-773,0.1.0-beta.168):
+//   - 查不到可核實的必修數 → --required-fixes-unmeasured=<包,包>:<理由>:那一包 requiredFixes: null、requiredFixesUnmeasured: <理由>
+//     (讀者記量不到,不當成 0;沒寫理由、或同一包又給了 --required-fixes → 不寫)。
+//   - 對話紀錄不在這台電腦(別台 / 別的 provider / 別人的 session)→ --no-transcript=<理由>:coordinator 記 null、每一包花費記量不到、
+//     理由寫進那一筆的 unmeasured.transcript。不拿手邊別的 session 代替(--session / --transcript 跟它一起給 → 不寫)。
+//   - 之後拿回來了 → node scripts/tools/agent-token-readback.mjs --fill=<合回點代號> [--session=<那個主 session .jsonl> [--since] [--until] [--assign=…]]
+//     [--required-fixes=<包:數,包:數>] [--ledger=<檔>] [--dry-run]:只補那一筆記成量不到的格(fillMergeEntry),已量到的不覆寫(要改就紅);
+//     代號、head、covers、CI 都不動。補花費要整筆重讀(協調者與各包同一份 session),補必修數可以一包一包補。
 //   --ci-head(BL-578,0.1.0-beta.167):CI 讀回的那一輪跑在 PR head、而合回點的 head(合回 merge commit 之後)的 tree 與它**逐字相同**
 //   (兩個 40 碼 tree 相等 = 逐位元同一份內容)時,記 PR head 那一輪即可,不必為了記帳把 merge commit 再推一次、再等一輪 CI
 //   (0.1.0-beta.166 hotfix 單包實測:多推一輪只為了拿一個輪號)。tree 不同 / 讀不到 → 不寫(ciHeadVerdict)。
@@ -996,6 +1005,85 @@ export function mergePointCoverage(ledger, merges, trailers = []) {
   return { covers, byTrailer: integrations.filter((commit) => commit.packages?.length && fresh.has(commit.sha)).map(({ sha, packages }) => ({ sha, packages })) }
 }
 
+/** 量不到的理由要看得出為什麼量不到(至少 6 個字;同 merge-point.mjs manifest 的 noReport / localChecksWaiver 理由門檻)。 */
+const isReason = (value) => typeof value === 'string' && value.trim().length >= 6
+
+/** 必修數(BL-773):≥ 0 的整數,或明寫量不到(null + 理由)。兩者擇一 —— 沒理由的 null 是漏填,有數又寫量不到是矛盾。 */
+export function requiredFixesProblems(pkg, at) {
+  const counted = Number.isInteger(pkg?.requiredFixes) && pkg.requiredFixes >= 0
+  const reason = pkg?.requiredFixesUnmeasured
+  if (counted) return reason === undefined ? [] : [`${at}:必修數已經是 ${pkg.requiredFixes},不能又寫 requiredFixesUnmeasured`]
+  if (pkg?.requiredFixes === null && isReason(reason)) return []
+  return [`${at}.requiredFixes 要是 ≥ 0 的整數(必修數,協調者合回步驟填);查不到可核實的數就寫 --required-fixes-unmeasured=<包>:<理由,至少 6 個字>(記量不到,不寫 0、不猜)`]
+}
+
+/** 整筆沒有對話紀錄(BL-773):unmeasured.transcript 有理由時,協調者與每一包的花費都要是 null(不得混進別的 session 的讀數)。 */
+function transcriptUnmeasuredProblems(merge, where) {
+  if (merge?.unmeasured === undefined) return []
+  const errors = []
+  if (!isReason(merge.unmeasured?.transcript)) errors.push(`${where}.unmeasured 要是 { transcript: <對話紀錄為什麼讀不到,至少 6 個字> }`)
+  if (merge.coordinator !== null) errors.push(`${where}:寫了 unmeasured.transcript(沒有對話紀錄),coordinator 要是 null(不拿別的 session 代替)`)
+  for (const pkg of merge?.packages ?? []) if (pkg?.tokens !== null || !pkg?.unmeasured?.includes?.('transcript')) errors.push(`${where} 的 ${pkg?.name}:寫了 unmeasured.transcript,花費要是 null、unmeasured 要含 transcript`)
+  return errors
+}
+
+/** --required-fixes 與 --required-fixes-unmeasured → { fixes: { 包: 數 }, unmeasured: { 包: 理由 }, problems }(純函式)。 */
+export function requiredFixesOf({ counts = '', unmeasured = [], packageNames }) {
+  const fixes = {}
+  const reasons = {}
+  const problems = []
+  for (const pair of String(counts === true ? '' : counts).split(',').map((item) => item.trim()).filter(Boolean)) {
+    const [name, count] = pair.split(':').map((item) => item?.trim())
+    if (!packageNames.includes(name)) problems.push(`--required-fixes 的「${name}」不在這一筆的包裡(${packageNames.join('、')})`)
+    else if (!/^\d+$/.test(count ?? '')) problems.push(`--required-fixes 的「${pair}」要寫成 <包>:<≥ 0 的整數>;查不到就用 --required-fixes-unmeasured=<包>:<理由>`)
+    else fixes[name] = Number(count)
+  }
+  for (const text of unmeasured) {
+    const at = String(text === true ? '' : text).indexOf(':')
+    const names = at < 0 ? [] : String(text).slice(0, at).split(',').map((item) => item.trim()).filter(Boolean)
+    const reason = at < 0 ? '' : String(text).slice(at + 1).trim()
+    if (!names.length || !isReason(reason)) { problems.push(`--required-fixes-unmeasured=${text === true ? '' : text}:要寫成 <包,包>:<理由,至少 6 個字>`); continue }
+    for (const name of names) {
+      if (!packageNames.includes(name)) problems.push(`--required-fixes-unmeasured 的「${name}」不在這一筆的包裡(${packageNames.join('、')})`)
+      else if (name in fixes) problems.push(`「${name}」的必修數同時給了 ${fixes[name]} 與量不到,只能擇一`)
+      else reasons[name] = reason
+    }
+  }
+  return { fixes, unmeasured: reasons, problems }
+}
+
+/**
+ * 補一筆記成量不到的格(純函式;--fill,檔頭「量不到也要記」)。merge = 帳本那一筆;read = 從那個 session 讀回的
+ * { groups, coordinator, coordinatorAgents, skills, contextCost, budgets }(只補必修數時 null);fixes = { 包: 數 }。
+ * 只碰量不到的格:花費只在 unmeasured.transcript 還在時補(整筆一起);必修數只在 null 時補。其餘原樣。回 { entry, problems }。
+ */
+export function fillMergeEntry(merge, { read = null, fixes = {} }) {
+  const problems = []
+  if (!read && !Object.keys(fixes).length) problems.push('沒有要補的:給 --session(補花費)或 --required-fixes(補必修數)')
+  if (read && !merge.unmeasured?.transcript) problems.push(`「${merge.id}」的花費不是整筆量不到(沒有 unmeasured.transcript),不覆寫`)
+  for (const name of Object.keys(fixes)) {
+    const pkg = merge.packages.find((item) => item.name === name)
+    if (!pkg) problems.push(`「${merge.id}」沒有「${name}」這一包(有 ${merge.packages.map((item) => item.name).join('、')})`)
+    else if (pkg.requiredFixes !== null) problems.push(`「${merge.id}」的 ${name} 必修數已經是 ${pkg.requiredFixes},不覆寫`)
+  }
+  if (read && !read.groups.some((group) => merge.packages.some((pkg) => pkg.name === group.name)) && !read.coordinator?.replies) problems.push('這個 session 在時間窗內沒有協調者回覆、也認不出這一筆的任何一包 —— 不是那個合回點的紀錄')
+  if (problems.length) return { entry: null, problems }
+  const filled = merge.packages.map((pkg) => {
+    if (!(pkg.name in fixes)) return pkg
+    const { requiredFixesUnmeasured: _reason, ...rest } = pkg
+    return { ...rest, requiredFixes: fixes[pkg.name] }
+  })
+  if (!read) return { entry: { ...merge, packages: filled }, problems }
+  const { unmeasured: _unmeasured, ...rest } = merge
+  const { replies: _replies, ...coordinator } = read.coordinator
+  const { entry } = buildMergeEntry({
+    ...read, coordinator, id: merge.id, at: merge.at, version: merge.version, head: merge.head, covers: merge.covers, coversByTrailer: merge.coversByTrailer ?? [],
+    packageNames: filled.map((pkg) => pkg.name), requiredFixes: Object.fromEntries(filled.map((pkg) => [pkg.name, pkg.requiredFixes])),
+    fixesUnmeasured: Object.fromEntries(filled.filter((pkg) => pkg.requiredFixesUnmeasured).map((pkg) => [pkg.name, pkg.requiredFixesUnmeasured])), ciRunId: null, ciFirst: null,
+  })
+  return { entry: { ...rest, packages: entry.packages, coordinator: entry.coordinator, coordinatorAgents: entry.coordinatorAgents, skills: entry.skills, contextCost: entry.contextCost }, problems }
+}
+
 /** 合回點紀錄的形狀(純函式):錯誤字串陣列,空 = 對。release:status 讀之前也用它驗。 */
 export function validateLedger(ledger) {
   const errors = []
@@ -1031,7 +1119,7 @@ export function validateLedger(ledger) {
     for (const [offset, pkg] of (merge?.packages ?? []).entries()) {
       const at = `${where}.packages[${offset}]`
       if (typeof pkg?.name !== 'string' || !pkg.name) errors.push(`${at}.name 要是非空字串`)
-      if (!(Number.isInteger(pkg?.requiredFixes) && pkg.requiredFixes >= 0)) errors.push(`${at}.requiredFixes 要是 ≥ 0 的整數(必修數,協調者合回步驟填)`)
+      errors.push(...requiredFixesProblems(pkg, at))
       if (pkg?.tokens !== null && !(pkg?.tokens && TOKEN_FIELDS.every((field) => Number.isFinite(pkg.tokens[field])))) errors.push(`${at}.tokens 要是四項 token 或 null(量不到)`)
       if (!Array.isArray(pkg?.over) || !Array.isArray(pkg?.unmeasured)) errors.push(`${at}.over / unmeasured 要是陣列`)
       // C1(BL-338)加的欄:舊的合回點沒有 = 量不到(讀者照實印),有就要對
@@ -1046,6 +1134,7 @@ export function validateLedger(ledger) {
       errors.push(...stopsProblems(pkg?.stops, `${at}.stops`))
       errors.push(...preToolStopsProblems(pkg?.preToolStops, `${at}.preToolStops`))
     }
+    errors.push(...transcriptUnmeasuredProblems(merge, where))
     errors.push(...stopsProblems(merge?.coordinator?.stops, `${where}.coordinator.stops`))
     errors.push(...preToolStopsProblems(merge?.coordinator?.preToolStops, `${where}.coordinator.preToolStops`))
     // BL-706:工作階段識別只記 session id(檔名去掉 .jsonl),不記路徑;舊紀錄沒有 / null = 讀者記量不到(--fill-sessions 從對話紀錄補)
@@ -1343,8 +1432,8 @@ export function ciHeadVerdict({ head, ciHead = null, headTree = null, ciHeadTree
   return { ok: true, ciHead, detail: `CI 那一輪跑在 ${ciHead.slice(0, 12)},tree 與 head 逐字相同(${headTree.slice(0, 12)})` }
 }
 
-/** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。ciHead = ciHeadVerdict 通過的 commit(沒有 = null)。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], coversByTrailer = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, ciRoundsRead = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map() }) {
+/** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }、fixesUnmeasured = { 包: 理由 };transcriptUnmeasured = 沒有對話紀錄的理由。ciHead = ciHeadVerdict 通過的 commit(沒有 = null)。 */
+export function buildMergeEntry({ id, at, version, head = null, covers = [], coversByTrailer = [], groups, packageNames, requiredFixes, fixesUnmeasured = {}, transcriptUnmeasured = null, ciRunId, ciFirst, ciRounds = null, ciRoundsRead = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map() }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -1366,9 +1455,10 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       over: group?.judgement.over ?? [],
       unmeasured: group ? [...group.judgement.unmeasured, ...(group.errors.length ? ['tokens-read'] : [])] : ['transcript'],
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
+      ...(fixesUnmeasured[name] ? { requiredFixesUnmeasured: fixesUnmeasured[name] } : {}),
     }
   })
-  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], ...(coversByTrailer.length ? { coversByTrailer: coversByTrailer.map((row) => ({ sha: row.sha, packages: [...row.packages] })) } : {}), packages, coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ciCost: ciCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: ciRoundsRead?.state === 'measured' ? ciRoundsRead.rounds : Number.isInteger(ciRounds) ? ciRounds : null, ...(ciRoundsRead ? { roundsRead: ciRoundsRead } : {}), ...(ciHead ? { head: ciHead } : {}), ...(ciFirstFailures ? { firstFailures: ciFirstFailures } : {}) } }, missing }
+  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], ...(coversByTrailer.length ? { coversByTrailer: coversByTrailer.map((row) => ({ sha: row.sha, packages: [...row.packages] })) } : {}), packages, ...(transcriptUnmeasured ? { unmeasured: { transcript: transcriptUnmeasured } } : {}), coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ciCost: ciCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: ciRoundsRead?.state === 'measured' ? ciRoundsRead.rounds : Number.isInteger(ciRounds) ? ciRounds : null, ...(ciRoundsRead ? { roundsRead: ciRoundsRead } : {}), ...(ciHead ? { head: ciHead } : {}), ...(ciFirstFailures ? { firstFailures: ciFirstFailures } : {}) } }, missing }
 }
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
@@ -1503,19 +1593,24 @@ async function fillSessions(args) {
  * 加上 head 之後第一父鏈上、下一個合回之前的每個 commit(CI 紅、修正再推仍是同一個合回點)在 ci.yml 跑的每一次(含重跑的每一次 attempt)。
  * roundRangeOf(I/O 注入 git):回 { shas, closed } —— shas = [ciHead?, head, 之後的修正 commit…];closed = head 之後已經有下一個合回
  *(第二個 parent 不在 origin/main 上的 merge commit,或帶 Merge-Package 尾行的 commit),範圍到它之前為止;還沒有 = 範圍沒收(後面可能還會再推)。
- * head 不在 tip 的第一父鏈上 / git 失敗 → null(量不到)。
+ * head 不在 tip 的第一父鏈上、但在歷史裡(整條分支後來被別條線當第二 parent 合進去;0.1.0-beta.168 的 168-mp-ci6)→ 帶 viaMerge
+ * 才沿合進來的那一側算,範圍到那個 merge 之前為止(closed)。只有帳本裡的 head 帶它(--record 已驗過它帶進合回);一般查詢不帶,包內 commit 不會被當成合回點。head 不在 tip 的歷史裡 / git 失敗 → null(量不到)。
  */
-export function roundRangeOf(git, { head, ciHead = null, tip = 'HEAD' }) {
+export function roundRangeOf(git, { head, ciHead = null, tip = 'HEAD', viaMerge = false }) {
   if (!/^[0-9a-f]{40}$/.test(String(head ?? ''))) return null
   if (!git(['merge-base', '--is-ancestor', head, tip])?.ok) return null
   const log = git(['log', '--first-parent', '--reverse', '--format=%H%x00%P%x00%B%x1e', `${head}..${tip}`])
   if (!log?.ok) return null
+  const rows = log.stdout.split('\x1e').map((record) => record.replace(/^\n+/, '').split('\x00')).filter(([sha]) => /^[0-9a-f]{40}$/.test(sha ?? ''))
+    .map(([sha, parents, body]) => ({ sha, parents: String(parents ?? '').trim().split(/\s+/), body }))
+  if (rows.length && rows[0].parents[0] !== head) {
+    const has = (parent) => git(['merge-base', '--is-ancestor', head, parent])?.ok
+    const side = viaMerge ? rows.map((row) => row.parents.slice(1).find(has)).find(Boolean) : null
+    const range = side ? roundRangeOf(git, { head, ciHead, tip: side, viaMerge }) : null
+    return range && { ...range, closed: true }
+  }
   const shas = [...(ciHead && ciHead !== head ? [ciHead] : []), head]
-  for (const record of log.stdout.split('\x1e')) {
-    const [sha, parents, body] = record.replace(/^\n+/, '').split('\x00')
-    if (!/^[0-9a-f]{40}$/.test(sha ?? '')) continue
-    const [first, second] = String(parents ?? '').trim().split(/\s+/)
-    if (first !== shas.at(-1)) return null
+  for (const { sha, parents: [, second], body } of rows) {
     const packageMerge = second && !git(['merge-base', '--is-ancestor', second, 'origin/main'])?.ok
     if (packageMerge || packageTrailersOf(body).length) return { shas, closed: true }
     shas.push(sha)
@@ -1609,7 +1704,7 @@ async function fillRoundsCli(args) {
   const automation = (() => { try { return JSON.parse(readFileSync(resolve('infra/governance/release-workflow.json'), 'utf8')).automation } catch { return null } })()
   const { curlGitHubParallel } = await import('./release-orchestrator.mjs')
   const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: out.status === 0, stdout: out.stdout || '' } }
-  const read = (merge) => readCiRounds({ repository: automation?.repository ?? null, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null }), ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths) })
+  const read = (merge) => readCiRounds({ repository: automation?.repository ?? null, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null, viaMerge: true }), ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths) })
   const result = fillPendingRounds(ledger, read)
   const errors = validateLedger(result.next)
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
@@ -1659,11 +1754,12 @@ export function receiptFilesOf(args = {}) {
 }
 
 function parseArgs(argv) {
-  const out = { transcripts: [] }
+  const out = { transcripts: [], fixesUnmeasured: [] }
   for (const arg of argv) {
     const [key, ...rest] = arg.replace(/^--/, '').split('=')
     const value = rest.join('=')
     if (key === 'transcript') out.transcripts.push(value)
+    else if (key === 'required-fixes-unmeasured') out.fixesUnmeasured.push(value)
     else out[key] = value === '' ? true : value
   }
   return out
@@ -1686,12 +1782,38 @@ function printSkills(executions) {
   }
 }
 
+const readLedger = (args) => JSON.parse(readFileSync(resolve(args.ledger || LEDGER_PATH), 'utf8'))
+
+/** --fill(檔頭「量不到也要記」):補那一筆記成量不到的格。readOf(merge, ledger) = 從 session 讀回的讀數;null = 只補必修數。 */
+function fillCli(args, readOf) {
+  const ledgerFile = resolve(args.ledger || LEDGER_PATH)
+  let ledger
+  try { ledger = readLedger(args) } catch (error) { console.error(`✗ 讀不到合回點帳本 ${ledgerFile}(${error.message})`); return 1 }
+  const index = ledger.merges.findIndex((merge) => merge.id === args.fill)
+  if (index < 0) { console.error(`✗ 合回點紀錄不寫:帳本沒有「${args.fill}」這一筆`); return 1 }
+  const merge = ledger.merges[index]
+  const counts = requiredFixesOf({ counts: args['required-fixes'] ?? '', packageNames: merge.packages.map((pkg) => pkg.name) })
+  const { entry, problems } = fillMergeEntry(merge, { read: readOf ? readOf(merge, ledger) : null, fixes: counts.fixes })
+  const next = entry && { ...ledger, merges: ledger.merges.with(index, entry) }
+  const errors = [...counts.problems, ...problems, ...(next ? validateLedger(next) : [])]
+  if (errors.length) { console.error(`✗ 合回點紀錄不寫:\n  ${errors.join('\n  ')}`); return 1 }
+  if (!args['dry-run']) writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
+  const left = [...(entry.unmeasured ? ['花費'] : []), ...entry.packages.filter((pkg) => pkg.requiredFixes === null).map((pkg) => `${pkg.name} 的必修數`)]
+  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 補「${entry.id}」${left.length ? `,仍量不到:${left.join('、')}` : ',沒有量不到的格了'}`)
+  return 0
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args['fill-sessions']) process.exit(await fillSessions(args))
   if (args['backfill-first-failures']) process.exit(await backfillFirstFailuresCli(args))
   if (args['fill-rounds']) process.exit(await fillRoundsCli(args))
-  if (!args.session && !args.transcripts.length) {
+  if (args['no-transcript'] !== undefined) {
+    // 沒有對話紀錄:只有記帳用得到(量不到 ≠ 0,也不拿別的 session 代替)
+    const problem = !args.record ? '--no-transcript 只給 --record 用' : args.session || args.transcripts.length ? '--no-transcript(沒有對話紀錄)不能跟 --session / --transcript 一起給' : isReason(args['no-transcript']) ? null : '--no-transcript=<理由> 要寫對話紀錄為什麼讀不到(至少 6 個字)'
+    if (problem) { console.error(`✗ 合回點紀錄不寫:${problem}`); process.exit(2) }
+  } else if (args.fill && !args.session && !args.transcripts.length) process.exit(fillCli(args, null))
+  else if (!args.session && !args.transcripts.length) {
     console.error('用法:node scripts/tools/agent-token-readback.mjs --session=<主 session .jsonl> [--since=<ISO>] [--until=<ISO>] [--json] [--skills] [--record=<合回點代號> …];見檔頭')
     process.exit(2)
   }
@@ -1728,11 +1850,10 @@ async function main() {
   const runs = [...(coordinator?.skillRuns || []).map((run) => ({ ...run, agent: 'main', isMain: true })), ...agents.flatMap((agent) => (agent.skillRuns || []).map((run) => ({ ...run, agent: agent.id?.slice(0, 8), isMain: false })))]
   const executions = skillExecutions(runs, skillEstimates())
   // context 成本(BL-500):時間窗內這個 session 的全部紀錄(主 session + 每支子代理,含派給協調者的)一起算;--transcript 給的檔都算子代理
-  const contextCost = summarizeContextCost([...(coordinator ? [{ contextParts: coordinator.contextParts, isSubagent: false }] : []), ...agents.filter((agent) => !agent.error).map((agent) => ({ contextParts: agent.contextParts, isSubagent: true }))])
-  if (args.record) {
-    const packageNames = String(args.packages || '').split(',').map((name) => name.trim()).filter(Boolean)
-    const requiredFixes = Object.fromEntries(String(args['required-fixes'] || '').split(',').filter(Boolean).map((pair) => { const [name, count] = pair.split(':'); return [name.trim(), Number(count)] }))
-    if (!packageNames.length) { console.error('✗ --record 要帶 --packages=<這個合回點合回的包,逗號分隔>'); process.exit(2) }
+  const contextCost = args['no-transcript'] !== undefined ? null : summarizeContextCost([...(coordinator ? [{ contextParts: coordinator.contextParts, isSubagent: false }] : []), ...agents.filter((agent) => !agent.error).map((agent) => ({ contextParts: agent.contextParts, isSubagent: true }))])
+  const coordinatorRow = () => (coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops } : null)
+  const skillRows = executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds }))
+  if (args.record || args.fill) {
     // 時間窗內認不出包的代理:不指定就不寫(那段花費會從紀錄裡消失;讀不到 ≠ 0)
     const unattributed = agents.filter((agent) => !agent.package && agent.packageSource !== 'coordinator' && agent.replies > 0)
     if (unattributed.length) {
@@ -1740,6 +1861,20 @@ async function main() {
       for (const agent of unattributed) console.error(`  ${agent.id.slice(0, 8)} 「${agent.description ?? '沒有說明'}」新處理 ${fmt(agent.tokens?.fresh)}`)
       process.exit(1)
     }
+  }
+  if (args.fill) {
+    if (!args.session) { console.error('✗ 合回點紀錄不寫:補花費要 --session=<那個主 session .jsonl>(協調者與各包同一份)'); process.exit(2) }
+    const code = fillCli(args, (merge, ledger) => {
+      const budgets = draftBudgetsOf(ledger, merge.version)
+      return { groups: groupByPackage(agents.filter((agent) => agent.packageSource !== 'coordinator'), { budgets }), coordinator: { ...coordinatorRow(), replies: coordinator.replies }, coordinatorAgents, skills: skillRows, contextCost, budgets }
+    })
+    if (code) process.exit(code)
+  }
+  if (args.record) {
+    const packageNames = String(args.packages || '').split(',').map((name) => name.trim()).filter(Boolean)
+    if (!packageNames.length) { console.error('✗ --record 要帶 --packages=<這個合回點合回的包,逗號分隔>'); process.exit(2) }
+    const fixes = requiredFixesOf({ counts: args['required-fixes'] ?? '', unmeasured: args.fixesUnmeasured, packageNames })
+    if (fixes.problems.length) { console.error(`✗ 合回點紀錄不寫:\n  ${fixes.problems.join('\n  ')}`); process.exit(1) }
     // 一筆 = 一個合回點:head = 推到 PR、CI 讀回的 commit;covers = head 之前還沒被任何一筆涵蓋的合回 merge commit(從 git 算)
     const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8' }); return { ok: out.status === 0, stdout: out.stdout || '' } }
     const headRead = git(['rev-parse', '--verify', `${args.head || 'HEAD'}^{commit}`])
@@ -1775,7 +1910,7 @@ async function main() {
       const { curlGitHubParallel } = await import('./release-orchestrator.mjs')
       ciCost = readMergePointCiCost({ ledger, runId: String(args['ci-run']), receipts: timing.receipts, repository: automation?.repository ?? null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths), git })
       // CI 到綠的輪數(G-22;檔頭「CI 到綠的輪數」):這一筆自己算;前面還沒收(pending)的筆一起重讀。--ci-rounds 只在算不出來時當退路
-      const readRounds = (merge) => readCiRounds({ repository: automation?.repository ?? null, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null }), ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths) })
+      const readRounds = (merge) => readCiRounds({ repository: automation?.repository ?? null, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null, viaMerge: true }), ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths) })
       ciRoundsRead = readRounds({ head: headSha, ci: { runId: String(args['ci-run']), head: ciHeadCheck.ciHead ?? null } })
       if (args['ci-rounds'] !== undefined && ciRoundsRead.state === 'measured' && Number(args['ci-rounds']) !== ciRoundsRead.rounds) console.log(`⚠️ --ci-rounds=${args['ci-rounds']} 跟算出來的 ${ciRoundsRead.rounds} 輪不同,記算出來的(${formatRounds(ciRoundsRead)})`)
       pendingFill = fillPendingRounds(ledger, readRounds)
@@ -1784,10 +1919,10 @@ async function main() {
       ciCost.unmeasured.push(...timing.missing)
     }
     const { entry, missing } = buildMergeEntry({
-      id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, coversByTrailer, groups, packageNames, requiredFixes,
-      ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciRoundsRead, ciHead: ciHeadCheck.ciHead, ciFirstFailures,
-      coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops } : null, coordinatorAgents,
-      skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
+      id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, coversByTrailer, groups, packageNames, requiredFixes: fixes.fixes, fixesUnmeasured: fixes.unmeasured,
+      transcriptUnmeasured: args['no-transcript'] === undefined ? null : args['no-transcript'].trim(), ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciRoundsRead, ciHead: ciHeadCheck.ciHead, ciFirstFailures,
+      coordinator: coordinatorRow(), coordinatorAgents,
+      skills: skillRows,
       contextCost, ciCost, budgets: draftBudgets,
     })
     const next = { ...(pendingFill?.next ?? ledger), merges: [...(pendingFill?.next ?? ledger).merges, entry] }
@@ -1797,7 +1932,7 @@ async function main() {
     if (ciCost) console.log(formatMergePointCiCost(ciCost))
     console.log(`  CI 到綠的輪數:${formatRounds(entry.ci.roundsRead ?? null)}${entry.ci.roundsRead ? '' : (Number.isInteger(entry.ci.rounds) ? `(--ci-rounds 手填 ${entry.ci.rounds})` : '')}`)
     for (const id of pendingFill?.filled ?? []) console.log(`  前面還沒收的「${id}」補上:${formatRounds(next.merges.find((m) => m.id === id).ci.roundsRead)}`)
-    console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 merge commit)到 ${ledgerFile}${missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
+    console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 merge commit)到 ${ledgerFile}${entry.unmeasured ? `(⚠️ 沒有對話紀錄,花費全部記量不到:${entry.unmeasured.transcript};拿回來後 --fill=${entry.id} 補)` : missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
   }
   if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions, contextCost }, null, 2))
   else { printTable(agents, groups, coordinator); console.log(formatContextCost(contextCost)); if (args.skills) printSkills(executions) }

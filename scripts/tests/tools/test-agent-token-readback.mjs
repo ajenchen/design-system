@@ -17,10 +17,11 @@ import {
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
+  fillMergeEntry, requiredFixesOf, requiredFixesProblems,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK,
 } from '../../tools/agent-token-readback.mjs'
 import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
-import { branchMergeCommits, branchIntegrations, classifyMergePoints } from '../../lib/defense-health.mjs'
+import { branchMergeCommits, branchIntegrations, classifyMergePoints, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 
 // 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
@@ -956,6 +957,8 @@ test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)�
     assert.deepEqual(branchIntegrations(git, mergeSha).map((row) => row.sha), [applied], '起算點之前不追溯')
     assert.equal(branchIntegrations((args) => args[0] === 'log' ? { ok: false } : git(args)), null, '尾行量不到不當作零')
     assert.equal(roundRangeOf(git, { head: inPkg }), null, '包內 commit 並非第一父鏈的合回點，不可混進本輪')
+    assert.deepEqual(roundRangeOf(git, { head: inPkg, viaMerge: true }), { shas: [inPkg], closed: true }, '帳本裡的 head 後來被別條線當第二 parent 合進去(168-mp-ci6)→ 沿那一側算,到那個 merge 之前為止')
+    assert.equal(roundRangeOf(git, { head: 'd'.repeat(40), viaMerge: true }), null, '不在歷史裡照舊量不到')
     const sample = { head: inPkg, dirty: false, stepSeconds: [{ status: 'OK', job: 'lint', step: 'lint', seconds: 7 }] }
     const opts = { repoRoot: repo, version: 'v', packageNames: ['a'], ledger: { merges: [], alignments: [{ version: 'v', packages: [{ pkg: 'a', timingHead: inPkg }] }] }, head: plain, receipts: [], git }
     assert.equal(saveReceiptTiming(repo, { ...sample, dirty: true }), false)
@@ -1180,4 +1183,79 @@ test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-w
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:609', [{ name: 'Bash', target: "sed -n 595,610p packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md" }]), true)
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:609;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊')
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:609', []), false, '對照組:只補字')
+})
+
+test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒有對話紀錄 → coordinator null、理由入帳;讀者印量不到、不當 0;--fill 只補量不到的格(真 git、真 CLI)', () => {
+  // --required-fixes / --required-fixes-unmeasured 的判定表
+  const parse = (counts, unmeasured) => requiredFixesOf({ counts, unmeasured, packageNames: ['a', 'b'] })
+  assert.deepEqual(parse('a:4', ['b:原始核對報告不在這台電腦,查不到']), { fixes: { a: 4 }, unmeasured: { b: '原始核對報告不在這台電腦,查不到' }, problems: [] })
+  assert.match(parse('a:4', ['b:']).problems.join(), /理由,至少 6 個字/, '沒理由 → 拒寫')
+  assert.match(parse('a:4', ['b']).problems.join(), /理由,至少 6 個字/)
+  assert.match(parse('a:4', ['a:原始核對報告不在這台電腦']).problems.join(), /只能擇一/, '有數又寫量不到 → 拒寫')
+  assert.match(parse('a:-1', []).problems.join(), /≥ 0 的整數/, '負數 / 問號不收(修前 Number() 變 NaN、靜默記成 null)')
+  assert.match(parse('c:1', ['d:原始核對報告不在這台電腦']).problems.join(), /「c」不在這一筆的包裡.*「d」不在這一筆的包裡/s)
+  assert.deepEqual([requiredFixesProblems({ requiredFixes: 0 }, 'p'), requiredFixesProblems({ requiredFixes: null, requiredFixesUnmeasured: '查不到核對報告' }, 'p')], [[], []])
+  assert.match(requiredFixesProblems({ requiredFixes: null }, 'p').join(), /要是 ≥ 0 的整數/, '沒理由的 null = 漏填 → 拒寫')
+  assert.match(requiredFixesProblems({ requiredFixes: 2, requiredFixesUnmeasured: '查不到核對報告' }, 'p').join(), /不能又寫/)
+
+  const repo = mkdtempSync(join(tmpdir(), 'token-readback-unmeasured-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const git = (...args) => { const out = spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' }); assert.equal(out.status, 0, out.stderr); return out.stdout.trim() }
+    const commit = (file) => { writeFileSync(join(repo, file), `${file}\n`); git('add', '-A'); git('commit', '-qm', file) }
+    git('init', '-q', '-b', 'main'); commit('base.txt'); git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    git('switch', '-qc', 'stage'); git('switch', '-qc', 'pkg/a'); commit('a.txt'); git('switch', '-q', 'stage'); git('merge', '-q', '--no-ff', '-m', '合 a 包', 'pkg/a')
+    const ledgerFile = join(repo, 'ledger.json')
+    writeFileSync(ledgerFile, `${JSON.stringify({ schemaVersion: 1, merges: [] })}\n`)
+    const cli = (...args) => spawnSync(process.execPath, ['--', READBACK_CLI, `--ledger=${ledgerFile}`, ...args], { cwd: repo, encoding: 'utf8' })
+    const ledger = () => JSON.parse(readFileSync(ledgerFile, 'utf8'))
+    // 夾具 repo 沒有 infra/governance/release-workflow.json → 讀不到 repository → CI 那幾欄記 unmeasured,不連網
+    const record = ['--record=m1', '--version=9.9.9', '--packages=a,b', '--required-fixes=a:4', '--ci-run=7', '--ci-first=failure']
+    for (const [extra, why] of [
+      [['--no-transcript', '--required-fixes-unmeasured=b:原始核對報告不在這台電腦'], /--no-transcript=<理由>/],
+      [['--no-transcript=對話紀錄在另一台電腦'], /requiredFixes 要是 ≥ 0 的整數/],
+      [['--no-transcript=對話紀錄在另一台電腦', '--required-fixes-unmeasured=b:'], /至少 6 個字/],
+      [['--no-transcript=對話紀錄在另一台電腦', '--session=/x/S.jsonl'], /不能跟 --session/],
+    ]) {
+      const out = cli(...record, ...extra)
+      assert.notEqual(out.status, 0); assert.match(out.stderr, why); assert.equal(ledger().merges.length, 0, '拒寫 = 帳本沒動')
+    }
+    const wrote = cli(...record, '--no-transcript=對話紀錄在另一台電腦', '--required-fixes-unmeasured=b:原始核對報告不在這台電腦')
+    assert.equal(wrote.status, 0, wrote.stderr); assert.match(wrote.stdout, /花費全部記量不到:對話紀錄在另一台電腦/)
+    const [entry] = ledger().merges
+    assert.deepEqual([entry.coordinator, entry.contextCost, entry.unmeasured, entry.covers.length], [null, null, { transcript: '對話紀錄在另一台電腦' }, 1])
+    assert.deepEqual(entry.packages.map((pkg) => [pkg.name, pkg.tokens, pkg.unmeasured, pkg.requiredFixes, pkg.requiredFixesUnmeasured]), [['a', null, ['transcript'], 4, undefined], ['b', null, ['transcript'], null, '原始核對報告不在這台電腦']])
+    assert.deepEqual(validateLedger(ledger()), [])
+    // 混進別的 session 的讀數 → 拒
+    assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coordinator: { tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 } } }] }).join(), /coordinator 要是 null/)
+    // 讀者:趨勢 null(印量不到)、最新一筆列 unmeasured 而且帶理由、不算上升;擋下帳那一版量不到
+    const verdict = classifyMergePoints({ merges: [{ ...entry, id: 'm-1', covers: ['1'], packages: [{ ...entry.packages[0], requiredFixes: 1 }] }, { ...entry, id: 'm0', covers: ['2'], packages: [{ ...entry.packages[0], requiredFixes: 2 }] }, entry] }, { branchMerges: [] })
+    assert.deepEqual([verdict.trend.at(-1).requiredFixes, verdict.trend.at(-1).fresh], [null, null])
+    assert.ok(verdict.findings.some((item) => item.key === 'defense-health/unmeasured/merge-point' && item.detail.includes('對話紀錄在另一台電腦') && item.detail.includes('requiredFixes:原始核對報告不在這台電腦')))
+    assert.ok(!verdict.findings.some((item) => item.key.endsWith('required-fixes-rising')), '1 → 2 → 量不到 ≠ 連續上升')
+    assert.ok(formatDefenseHealthLines({ mergePoints: verdict }).some((line) => /m1 量不到 \/ 量不到.*必修 量不到/.test(line)))
+    const stopsOf = (merge) => versionStops([merge], countLedgerReadings([merge]), '9.9.9')
+    assert.match(stopsOf(entry).unmeasured, /m1 沒有對話紀錄/, '沒觀察到 ≠ 沒擋過')
+    assert.equal(stopsOf({ ...entry, unmeasured: undefined }).unmeasured, undefined, '對照組:一般的一筆不受影響')
+    // --fill:先補必修數,再拿到紀錄補花費;已量到的不覆寫;head / covers / ci 不動
+    assert.match(cli('--fill=m1', '--required-fixes=a:0').stderr, /a 必修數已經是 4,不覆寫/)
+    assert.match(cli('--fill=nope', '--required-fixes=b:0').stderr, /帳本沒有「nope」/)
+    assert.match(cli('--fill=m1').stderr, /沒有要補的/)
+    const dry = cli('--fill=m1', '--required-fixes=b:2', '--dry-run'); assert.equal(dry.status, 0, dry.stderr); assert.equal(ledger().merges[0].packages[1].requiredFixes, null)
+    assert.match(cli('--fill=m1', '--required-fixes=b:2').stdout, /仍量不到:花費/)
+    const sessionFile = join(repo, 'S1.jsonl')
+    writeFileSync(sessionFile, `${usageLine('m_1', '2026-12-07T02:01:00.000Z', [2, 3, 4, 5])}\n`)
+    mkdirSync(join(repo, 'S1', 'subagents'), { recursive: true })
+    writeFileSync(join(repo, 'S1', 'subagents', 'agent-x1.jsonl'), `${promptLine('0.1.0-beta.168 a 包:你是實作者')}\n${usageLine('m_2', '2026-12-07T02:02:00.000Z', [10, 20, 30, 40])}\n`)
+    const empty = join(repo, 'S0.jsonl'); writeFileSync(empty, '')
+    assert.match(cli('--fill=m1', `--session=${empty}`).stderr, /不是那個合回點的紀錄/, '別的 / 空的 session 不能拿來充數')
+    const filled = cli('--fill=m1', `--session=${sessionFile}`, '--assign=x1:a')
+    assert.equal(filled.status, 0, filled.stderr)
+    const [after] = ledger().merges
+    assert.deepEqual([after.unmeasured, after.coordinator.session, after.coordinator.tokens.output, 'replies' in after.coordinator], [undefined, 'S1', 3, false])
+    assert.deepEqual(after.packages.map((pkg) => [pkg.name, pkg.tokens?.output ?? null, pkg.requiredFixes, 'requiredFixesUnmeasured' in pkg]), [['a', 20, 4, false], ['b', null, 2, false]])
+    assert.deepEqual([after.head, after.covers, after.ci, after.at], [entry.head, entry.covers, entry.ci, entry.at])
+    assert.match(cli('--fill=m1', `--session=${sessionFile}`, '--assign=x1:a').stderr, /沒有 unmeasured.transcript\),不覆寫/)
+    assert.match(fillMergeEntry(after, { fixes: { c: 1 } }).problems.join(), /沒有「c」這一包/)
+  } finally { rmSync(repo, { recursive: true, force: true }) }
 })

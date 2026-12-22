@@ -369,7 +369,7 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   const over = (latest.packages || []).filter((pkg) => Array.isArray(pkg.over) && pkg.over.length)
   if (over.length) findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/over-budget`, detail: `合回點「${latest.id}」超預算:${over.map((pkg) => `${pkg.name}(${pkg.over.join('、')})`).join('、')}` })
   const blind = (latest.packages || []).filter((pkg) => !pkg.tokens || (Array.isArray(pkg.unmeasured) && pkg.unmeasured.length) || !Number.isInteger(pkg.requiredFixes))
-  if (blind.length) findings.push({ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/merge-point`, detail: `合回點「${latest.id}」量不到:${blind.map((pkg) => `${pkg.name}(${[...(pkg.unmeasured || []), ...(pkg.tokens ? [] : ['tokens']), ...(Number.isInteger(pkg.requiredFixes) ? [] : ['requiredFixes'])].join('、')})`).join('、')}` })
+  if (blind.length) findings.push({ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/merge-point`, detail: `合回點「${latest.id}」量不到:${latest.unmeasured?.transcript ? `沒有對話紀錄(${latest.unmeasured.transcript});` : ''}${blind.map((pkg) => `${pkg.name}(${[...(pkg.unmeasured || []), ...(pkg.tokens ? [] : ['tokens']), ...(Number.isInteger(pkg.requiredFixes) ? [] : [`requiredFixes${pkg.requiredFixesUnmeasured ? `:${pkg.requiredFixesUnmeasured}` : ''}`])].join('、')})`).join('、')}` })
   const lastFixes = trend.slice(-(streak + 1)).map((point) => point.requiredFixes)
   if (lastFixes.length === streak + 1 && lastFixes.every(Number.isFinite) && lastFixes.every((value, index) => index === 0 || value > lastFixes[index - 1])) {
     findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/required-fixes-rising`, detail: `必修數最近 ${streak + 1} 個合回點連續上升:${lastFixes.join(' → ')}` })
@@ -774,6 +774,7 @@ const readingStops = (merges, reading) => (reading.kind === 'coordinator' ? merg
  * 量不到的讀數(unclear)在哪幾支擋過(blocks > 0),那幾支就帶 unmeasured = 理由(值不可信,不當成 0、也不當成沒過半)。
  * 這一版有一筆讀數前面有空檔(gap)→ 每一列都帶 unmeasured,表本身也帶不列舉的 unmeasured = 理由:空檔裡擋過的那一支可能根本不在表上,
  * pooledStopReadings 往回加到這一版、碰到表上沒有的那一支也要停(沒觀察到 ≠ 沒發生,M37 第八種形狀)。
+ * 這一版有一筆整筆沒有對話紀錄(unmeasured.transcript;BL-773)→ 同上。
  */
 export function versionStops(merges, readings, version) {
   const own = readings.filter((reading) => reading.version === version)
@@ -793,7 +794,9 @@ export function versionStops(merges, readings, version) {
   for (const reading of own.filter((item) => item.unclear)) {
     for (const [id, row] of Object.entries(readingStops(merges, reading) || {})) if ((Number.isFinite(row?.blocks) ? row.blocks : 0) > 0) rowOf(id).unmeasured ??= reading.unclear
   }
-  const gap = own.find((item) => item.gap)?.gap
+  // 整筆沒有對話紀錄(BL-773 --no-transcript)的合回點:那一段擋過什麼沒看到,跟空檔同一種量不到
+  const blind = merges.find((merge) => merge?.version === version && merge.unmeasured?.transcript)
+  const gap = own.find((item) => item.gap)?.gap ?? (blind ? `合回點 ${blind.id} 沒有對話紀錄(${blind.unmeasured.transcript})` : undefined)
   if (gap) {
     for (const row of Object.values(out)) row.unmeasured ??= gap
     Object.defineProperty(out, 'unmeasured', { value: gap, enumerable: false })
