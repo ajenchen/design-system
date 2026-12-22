@@ -1746,6 +1746,7 @@
      "test-avatar-presence-dot-position-invariant.mjs",
      "test-benchmark-citation-invariant.mjs",
      "test-board-scroll-edge-invariant.mjs",
+     "test-browser-lanes.mjs",
      "test-build-fork-filesystem-safety.mjs",
      "test-bulk-action-bar-overflow-invariant.mjs",
      "test-button-variant-invariant.mjs",
