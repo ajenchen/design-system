@@ -2027,3 +2027,35 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
 | v27 | 2026-12-22 | 逐狀態對照:新元件沒有改前可比,不算 | `governance/planning/2026-12-22-work-process-evidence-v27.md` |
+
+## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
+
+由 `packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md`「預掛緩衝(overscan)」原文搬來;現行做法(固定 10 列)以那份規格為準。
+
+**我們的做法**:**預測**「把緩衝加上去之後,一次全量 commit 會不會變成長工」,而不是只看每列成本。
+
+一次全量 commit 要畫 `視窗列數 + 2 × overscan` 列(緩衝在上下各一側),成本 = 列數 × `costPerRow` + 固定成本。
+要求它留在 **Long Tasks API 的 50ms 界線**內 —— 跨過去瀏覽器就把那一段算成長工,而長工正是 user 感受到的卡頓:
+
+```
+overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × costPerRow)⌋, consumer overscan, 10)
+```
+
+我們比 AG Grid(固定緩衝 `rowBuffer`,預設 10,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841)多的就是 `costPerRow` / `fixedCost` 這兩個實測值,所以緩衝可以按機器付得起的量給。
+
+**兩個被推翻的版本(都留著,免得再走一次)**:
+
+1. **固定 10**(直接照抄 AG Grid `rowBuffer` 預設值,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841):4× 節流下最長連續空白從 451ms 惡化到 **566ms**、面積 516 → 972 ——
+   慢機器每次 commit 要掛的列變多。
+2. **事後守衛**(`commitCost > 50ms 就不擴`):**不行,因為它是反應式的** —— `commitCost` 要先被量到變長
+   才會觸發,而那幾次變長的 commit 正是它該避免的。同機 3× 節流下 `--ref=main` 判定長工 374ms >
+   main 289×1.25;把自適應整個關掉則是 345 ≤ 379 全過。預測式才不會震盪。
+
+**實測**(6000px/s 手勢,1400×800):
+
+| CPU 節流 | 預測餘裕 | 緩衝 | 空白幀 | 最長連續空白 |
+|---|---|---|---|---|
+| 1×(一般機器) | +21.8ms | **10** | 30 → **5–9** | 67ms → **17–33ms** |
+| 2× 以上 | 負值 | **5**(下限) | 與改前相同 | 與改前相同 |
+
+也就是說:**只有真的有餘裕的機器才擴緩衝**;慢機器行為與改前一致(落回下限 5)。當時寫「由列殼機制接手」;列殼 2026-09-16 起停用(見下方「快速捲動的列殼」段首「現況」),現在接手的是「零空白不變條件」的骨架帶。
