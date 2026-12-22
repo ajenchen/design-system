@@ -192,7 +192,7 @@ const InspectorInner = () => {
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">$</SegmentedControlItem>
           </SegmentedControl>
-          {isEdit && <span className="text-caption text-fg-muted">切換到檢視或唯讀模式可查看前綴</span>}
+          {isEdit && <SpecLabel>切換到檢視或唯讀模式可查看前綴</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">endAction</SpecLabel>
@@ -224,14 +224,14 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.pad, l: '左右內距' }, { c: Z.input, l: 'Input' }, ...(isEdit && hasEndAction ? [{ c: Z.gap, l: 'gap' }, { c: Z.action, l: 'endAction' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />

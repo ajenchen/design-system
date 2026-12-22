@@ -9,8 +9,8 @@ import {
   dateGridHeaderClassNames,
 } from '@/design-system/components/DateGrid/date-grid'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/DatePicker/設計規格',
@@ -93,11 +93,11 @@ const MODE_DESC: Record<ModeKey, string> = {
 const pick = (classes: string, keep: (token: string) => boolean = () => true) =>
   classes.split(/\s+/).filter((token) => token && keep(token)).join(' ')
 const ClassTd = ({ entries }: { entries: Array<[key: string, classes: string]> }) => (
-  <td className="p-2 border-b border-divider align-top whitespace-nowrap text-caption font-mono">
+  <Td mono>
     {entries.map(([key, classes]) => (
       <span key={key} className="block">{key}: {classes}</span>
     ))}
-  </td>
+  </Td>
 )
 
 const TokenValue = ({ value }: { value: string }) => (
@@ -165,7 +165,7 @@ export const Overview = {
                 <div className="w-64 shrink-0">
                   <LiveDatePicker mode={m} value="2026-04-02" />
                 </div>
-                <span className="text-caption text-fg-secondary">{MODE_DESC[m]}</span>
+                <SpecLabel tone="secondary">{MODE_DESC[m]}</SpecLabel>
               </div>
             ))}
           </div>
@@ -175,7 +175,7 @@ export const Overview = {
               <div className="w-64 shrink-0">
                 <LiveDatePicker error value="2026-04-02" />
               </div>
-              <span className="text-caption text-fg-secondary">border-error — 錯誤訊息由 Form help text 提供</span>
+              <SpecLabel tone="secondary">border-error — 錯誤訊息由 Form help text 提供</SpecLabel>
             </div>
           </div>
         </div>
@@ -284,7 +284,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[
                 { c: Z.pad, l: '左右內距' },
                 ...(isEdit ? [{ c: Z.input, l: 'trigger text' }] : [{ c: Z.input, l: 'formatted text' }]),
@@ -296,7 +296,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
@@ -348,12 +348,12 @@ const InspectorInner = () => {
             {showClear && (
               <PropRow label="X clear">
                 <span className="flex flex-col gap-0.5">
-                  <span className="inline-flex items-center gap-1 text-caption">
+                  <SpecLabel className="inline-flex items-center gap-1">
                     <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span className="text-fg-muted">default</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-caption">
+                  </SpecLabel>
+                  <SpecLabel className="inline-flex items-center gap-1">
                     <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span className="text-fg-muted">hover</span>
-                  </span>
+                  </SpecLabel>
                 </span>
               </PropRow>
             )}
@@ -424,9 +424,9 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Mode × State 色彩對照" description="唯讀時，鍵盤聚焦會讓框線轉為主色，滑鼠點選則保持原色。" />
-
-      {/* Edit mode states */}
+      <ExampleSection title="Mode × State 色彩對照" description="唯讀時，鍵盤聚焦會讓框線轉為主色，滑鼠點選則保持原色。">
+        {/* Edit mode states */}
+      </ExampleSection>
       <ExampleSection title="edit 模式 — 狀態變化">
         <DocTable>
             <thead><tr><Th>State</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
@@ -507,42 +507,42 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="欄位與同尺寸按鈕等高。lg 的圖示從 16px 增至 20px。" />
+      <ExampleSection title="Size Token 對照" description="欄位與同尺寸按鈕等高。lg 的圖示從 16px 增至 20px。">
+        {/* Token comparison table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {([
+                { label: '高度', key: 'heightToken' as const, subKey: 'height' as const },
+                { label: '左右內距', key: 'pxToken' as const, subFn: (sp: SizeSpec) => `${sp.px}px` },
+                { label: '元素間距', key: 'gapToken' as const, subFn: (sp: SizeSpec) => `${sp.gap}px` },
+                { label: '字體', key: 'fontToken' as const, subFn: (sp: SizeSpec) => sp.font },
+                { label: 'Icon 尺寸（Calendar / X）', subFn: (sp: SizeSpec) => `${sp.icon}px` },
+                { label: 'Clear hover 背景', subFn: (sp: SizeSpec) => `${sp.clearHover}px (icon+2)` },
+              ] as const).map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const spec = SIZE_SPECS[sz]
+                    const token = 'key' in row && row.key ? spec[row.key] as string : undefined
+                    const sub = 'subKey' in row && row.subKey ? spec[row.subKey] as string : 'subFn' in row ? row.subFn?.(spec) : undefined
+                    return (
+                      <Td key={sz} mono>
+                        {token && <div className="text-fg-secondary">{token}</div>}
+                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </DocTable>
 
-      {/* Token comparison table */}
-      <DocTable>
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            {([
-              { label: '高度', key: 'heightToken' as const, subKey: 'height' as const },
-              { label: '左右內距', key: 'pxToken' as const, subFn: (sp: SizeSpec) => `${sp.px}px` },
-              { label: '元素間距', key: 'gapToken' as const, subFn: (sp: SizeSpec) => `${sp.gap}px` },
-              { label: '字體', key: 'fontToken' as const, subFn: (sp: SizeSpec) => sp.font },
-              { label: 'Icon 尺寸（Calendar / X）', subFn: (sp: SizeSpec) => `${sp.icon}px` },
-              { label: 'Clear hover 背景', subFn: (sp: SizeSpec) => `${sp.clearHover}px (icon+2)` },
-            ] as const).map((row) => (
-              <tr key={row.label}>
-                <Td>{row.label}</Td>
-                {SIZES.map((sz) => {
-                  const spec = SIZE_SPECS[sz]
-                  const token = 'key' in row && row.key ? spec[row.key] as string : undefined
-                  const sub = 'subKey' in row && row.subKey ? spec[row.subKey] as string : 'subFn' in row ? row.subFn?.(spec) : undefined
-                  return (
-                    <Td key={sz} mono>
-                      {token && <div className="text-fg-secondary">{token}</div>}
-                      {sub && <SpecLabel as="div">{sub}</SpecLabel>}
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </DocTable>
-
-      {/* Visual preview — all sizes × all modes */}
+        {/* Visual preview — all sizes × all modes */}
+      </ExampleSection>
       <ExampleSection title="預覽 — Size × Mode">
         <DocTable align="middle">
             <thead><tr>
@@ -595,9 +595,9 @@ export const StateBehavior = {
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
               <LiveDatePicker value="2026-04-02" clearable width={224} />
-              <span className="text-fg-muted text-caption">→</span>
+              <SpecLabel>→</SpecLabel>
               <DatePicker mode="readonly" value="2026-04-02" width={224} />
-              <span className="text-fg-muted text-caption">→</span>
+              <SpecLabel>→</SpecLabel>
               <DatePicker mode="disabled" value="2026-04-02" width={224} />
             </div>
             <SpecLabel>左：edit（有 X）→ 中：readonly（無 X、無 Calendar，純文字）→ 右：disabled（無 X，保留 Calendar，與文字切 fg-disabled）</SpecLabel>
@@ -702,124 +702,125 @@ export const CalendarTokens = {
     const [deadline, setDeadline] = useState<string>('2026-05-15') // 專案截止日
     return (
       <ExampleStack>
-        <ExampleSection title="日期面板" description="DateGrid 負責換月與選日，Popover 提供浮層外框。" />
+        <ExampleSection title="日期面板" description="DateGrid 負責換月與選日，Popover 提供浮層外框。">
+          {/* Live preview */}
+          <div className="flex flex-wrap gap-8 items-start">
+            {/* 真的 DatePicker 浮層(play 點開,同展示頁「浮層展開狀態」那幾則),不手刻浮層外殼(稽核 L058;overlay-surface 外殼屬 Popover);
+                下方留出浮層落點的畫布空間 */}
+            {/* @layout-space-magic-ok: 展開快照在欄位下方保留 360px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距;layoutSpace.spec.md:278 判準) */}
+            <div className="flex flex-col gap-2 w-[300px] pb-[360px]">
+              <SpecLabel tone="secondary" className="font-medium">實際渲染</SpecLabel>
+              <DatePicker value={deadline} onChange={setDeadline} aria-label="專案截止日" />
+            </div>
 
-        {/* Live preview */}
-        <div className="flex flex-wrap gap-8 items-start">
-          {/* 真的 DatePicker 浮層(play 點開,同展示頁「浮層展開狀態」那幾則),不手刻浮層外殼(稽核 L058;overlay-surface 外殼屬 Popover);
-              下方留出浮層落點的畫布空間 */}
-          {/* @layout-space-magic-ok: 展開快照在欄位下方保留 360px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距;layoutSpace.spec.md:278 判準) */}
-          <div className="flex flex-col gap-2 w-[300px] pb-[360px]">
-            <span className="text-caption font-medium text-fg-secondary">實際渲染</span>
-            <DatePicker value={deadline} onChange={setDeadline} aria-label="專案截止日" />
+            <div className="document-flow min-w-0 flex-1 basis-96">
+              <DocText>
+                日期格的<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="色彩對照表">狀態色</StoryLink>與<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="尺寸對照表">格距、內距</StoryLink>沿用 DateGrid。
+                選取日期時，實心底色跟著選取移動，底線留在今天。
+              </DocText>
+              <DocText>
+                選取範圍時，灰底表示已選日期，細框表示<StoryLink kind="Design System/Components/DatePicker/展示" name="範圍預覽｜提早結束">套用後的新範圍</StoryLink>。今天如果是端點，底線會換成 on-emphasis。
+              </DocText>
+              <DocDetails summary="查看 DateGrid 實際套用的樣式">
+                <ExampleStack>
+                  <ExampleSection title="日期格狀態">
+                    <DocTable aria-label="日期格狀態設計變數表" align="middle">
+                      <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token / Class</Th><Th>備註</Th></tr></thead>
+                      <tbody>
+                        <tr>
+                          <Td>正常(未 hover)</Td>
+                          <Td>黑字透明底</Td>
+                          <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => !t.startsWith('hover:') && !t.startsWith('focus-visible:'))]]} />
+                          <Td>base state</Td>
+                        </tr>
+                        <tr>
+                          <Td>today</Td>
+                          <Td>文字下方藍色底線</Td>
+                          <ClassTd entries={[['today', DATE_GRID_CLASSNAMES.today]]} />
+                          <Td>after 偽元素 bar(非 text-decoration underline、非 ring circle):today 是持續參考點,不與 hover 的瞬時圈共用形狀,避免混淆</Td>
+                        </tr>
+                        <tr>
+                          <Td>disabled</Td>
+                          <Td>灰底圓圈 + 淺灰字</Td>
+                          <ClassTd entries={[['disabled', DATE_GRID_CLASSNAMES.disabled]]} />
+                          <Td>與 outside month 視覺略有區隔</Td>
+                        </tr>
+                        <tr>
+                          <Td>selected(single / range 端點)</Td>
+                          <Td>藍底白字圓</Td>
+                          <ClassTd entries={[['selected', DATE_GRID_CLASSNAMES.selected]]} />
+                          <Td>range_start / range_end 共用此視覺</Td>
+                        </tr>
+                        <tr>
+                          <Td>range track(端點與中間日期)</Td>
+                          <Td>灰底矩形橫條</Td>
+                          <ClassTd entries={[['range_start', DATE_GRID_CLASSNAMES.range_start], ['range_middle', DATE_GRID_CLASSNAMES.range_middle], ['range_end', DATE_GRID_CLASSNAMES.range_end]]} />
+                          <Td>與端點圓接縫形成連續 bar(day 容器層 before 偽元素)</Td>
+                        </tr>
+                        <tr>
+                          <Td>hover(未選中)</Td>
+                          <Td>藍圈 outline 無 fill</Td>
+                          <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => t.startsWith('hover:'))]]} />
+                          <Td>滑過只畫外圈，選取才填色</Td>
+                        </tr>
+                        <tr>
+                          <Td>range 預覽框(停留 / 焦點,只在 DatePicker.Range)</Td>
+                          <Td>藍色細框框出「點下去會變成」的區間,停留日是框的半圓端點</Td>
+                          <ClassTd entries={Object.entries(RANGE_PREVIEW_CLASSNAMES)} />
+                          <Td>與單日 hover 圈同色同粗;停留日只畫預覽框、不另畫單格圈;不用 border,1.5px 會被取整</Td>
+                        </tr>
+                        <tr>
+                          <Td>focus-visible(鍵盤焦點)</Td>
+                          <Td>非藍底格:往內 2px 藍線;藍底格(選中日 / 端點):1px 白線退 3px,外圈留藍</Td>
+                          <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => t.startsWith('focus-visible:'))], ['藍底格另掛', EMPHASIS_FOCUS_RING_CLASSNAME]]} />
+                          <Td>焦點框向內畫，避免蓋住格距裡的區間預覽框。</Td>
+                        </tr>
+                        <tr>
+                          <Td>outside month</Td>
+                          <Td>弱化字色</Td>
+                          <ClassTd entries={[['outside', DATE_GRID_CLASSNAMES.outside]]} />
+                          <Td>上下月溢出日期;不套 disabled 灰底圓(outside 只是「非當月」不是「禁選」)。一條原則:只在同一天不會被畫兩次時顯示 —— 一張月曆淡字(選中日落在鄰月位置仍是藍底白字)、兩張以上並排不渲染(DateGrid numberOfMonths &gt; 1 強制)</Td>
+                        </tr>
+                      </tbody>
+                    </DocTable>
+                  </ExampleSection>
+                  <ExampleSection title="其他區塊">
+                    <DocTable aria-label="日期面板區塊設計變數表" align="middle">
+                      <thead><tr><Th>區塊</Th><Th>Token / Class</Th><Th>說明</Th></tr></thead>
+                      <tbody>
+                        <tr>
+                          <Td>月份 caption</Td>
+                          <ClassTd entries={[['caption_label', DATE_GRID_CLASSNAMES.caption_label], ['month_caption(單月)', dateGridHeaderClassNames(true).month_caption]]} />
+                          <Td>如「2026年5月」(跟 locale,見 date-grid.spec.md「語系」),視覺上與 SelectMenu 標題同一層級</Td>
+                        </tr>
+                        <tr>
+                          <Td>Nav 按鈕(prev / next)</Td>
+                          <ClassTd entries={[['nav(單月 ‹ › 容器)', DATE_GRID_CLASSNAMES.nav], ['button_previous(兩張並排)', dateGridHeaderClassNames(false).button_previous], ['button_next(兩張並排)', dateGridHeaderClassNames(false).button_next]]} />
+                          <Td>按鈕本身消費 Button variant=&quot;text&quot; size=&quot;xs&quot; iconOnly — 色彩走 Button 預設 text-foreground(neutral-9),不另開 fg-muted tier;單月 caption 靠左、‹ › 一起靠右,兩張並排 caption 置中、‹ › 分在兩端(date-grid.spec.md「Nav button canonical」)</Td>
+                        </tr>
+                        <tr>
+                          <Td>星期標頭</Td>
+                          <ClassTd entries={[['weekday', DATE_GRID_CLASSNAMES.weekday]]} />
+                          <Td>日 / 一 / 二…與 caption「2026年5月」同視覺權重(都屬 calendar header 區),不弱化;高與日格同一個 token</Td>
+                        </tr>
+                        <tr>
+                          <Td>日格</Td>
+                          <ClassTd entries={[['day', DATE_GRID_CLASSNAMES.day]]} />
+                          <Td>28×28 @ md / 32×32 @ lg,容納點擊區 + 視覺指示</Td>
+                        </tr>
+                        <tr>
+                          <Td>每張月曆的內距</Td>
+                          <ClassTd entries={[['month', DATE_GRID_CLASSNAMES.month], ['month_grid', DATE_GRID_CLASSNAMES.month_grid]]} />
+                          <Td>內距住在每張月曆身上(根不帶內距):左右讀 --item-px、上下讀 --field-px;month_grid 的 -m-1 抵銷最外圈格距 —— chevron 到面板邊距 = 最邊欄日期格到面板邊距(數值與理由見 date-grid.spec.md「Spacing canonical」)</Td>
+                        </tr>
+                      </tbody>
+                    </DocTable>
+                  </ExampleSection>
+                </ExampleStack>
+              </DocDetails>
+            </div>
           </div>
-
-          <div className="min-w-0 flex-1 basis-96">
-            <p className="text-body">
-              日期格的<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="色彩對照表">狀態色</StoryLink>與<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="尺寸對照表">格距、內距</StoryLink>沿用 DateGrid。
-              選取日期時，實心底色跟著選取移動，底線留在今天。
-            </p>
-            <p className="text-body mt-[var(--layout-space-tight)]">
-              選取範圍時，灰底表示已選日期，細框表示<StoryLink kind="Design System/Components/DatePicker/展示" name="範圍預覽｜提早結束">套用後的新範圍</StoryLink>。今天如果是端點，底線會換成 on-emphasis。
-            </p>
-            <details className="mt-[var(--layout-space-loose)]">
-              <summary className="cursor-pointer text-body font-medium text-primary">查看 DateGrid 實際套用的樣式</summary>
-              <span className="text-caption font-medium text-fg-secondary block mb-2">日期格狀態</span>
-              <DocTable aria-label="日期格狀態設計變數表" align="middle">
-                  <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token / Class</Th><Th>備註</Th></tr></thead>
-                  <tbody>
-                    <tr>
-                      <Td>正常(未 hover)</Td>
-                      <Td>黑字透明底</Td>
-                      <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => !t.startsWith('hover:') && !t.startsWith('focus-visible:'))]]} />
-                      <Td>base state</Td>
-                    </tr>
-                    <tr>
-                      <Td>today</Td>
-                      <Td>文字下方藍色底線</Td>
-                      <ClassTd entries={[['today', DATE_GRID_CLASSNAMES.today]]} />
-                      <Td>after 偽元素 bar(非 text-decoration underline、非 ring circle):today 是持續參考點,不與 hover 的瞬時圈共用形狀,避免混淆</Td>
-                    </tr>
-                    <tr>
-                      <Td>disabled</Td>
-                      <Td>灰底圓圈 + 淺灰字</Td>
-                      <ClassTd entries={[['disabled', DATE_GRID_CLASSNAMES.disabled]]} />
-                      <Td>與 outside month 視覺略有區隔</Td>
-                    </tr>
-                    <tr>
-                      <Td>selected(single / range 端點)</Td>
-                      <Td>藍底白字圓</Td>
-                      <ClassTd entries={[['selected', DATE_GRID_CLASSNAMES.selected]]} />
-                      <Td>range_start / range_end 共用此視覺</Td>
-                    </tr>
-                    <tr>
-                      <Td>range track(端點與中間日期)</Td>
-                      <Td>灰底矩形橫條</Td>
-                      <ClassTd entries={[['range_start', DATE_GRID_CLASSNAMES.range_start], ['range_middle', DATE_GRID_CLASSNAMES.range_middle], ['range_end', DATE_GRID_CLASSNAMES.range_end]]} />
-                      <Td>與端點圓接縫形成連續 bar(day 容器層 before 偽元素)</Td>
-                    </tr>
-                    <tr>
-                      <Td>hover(未選中)</Td>
-                      <Td>藍圈 outline 無 fill</Td>
-                      <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => t.startsWith('hover:'))]]} />
-                      <Td>滑過只畫外圈，選取才填色</Td>
-                    </tr>
-                    <tr>
-                      <Td>range 預覽框(停留 / 焦點,只在 DatePicker.Range)</Td>
-                      <Td>藍色細框框出「點下去會變成」的區間,停留日是框的半圓端點</Td>
-                      <ClassTd entries={Object.entries(RANGE_PREVIEW_CLASSNAMES)} />
-                      <Td>與單日 hover 圈同色同粗;停留日只畫預覽框、不另畫單格圈;不用 border,1.5px 會被取整</Td>
-                    </tr>
-                    <tr>
-                      <Td>focus-visible(鍵盤焦點)</Td>
-                      <Td>非藍底格:往內 2px 藍線;藍底格(選中日 / 端點):1px 白線退 3px,外圈留藍</Td>
-                      <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => t.startsWith('focus-visible:'))], ['藍底格另掛', EMPHASIS_FOCUS_RING_CLASSNAME]]} />
-                      <Td>焦點框向內畫，避免蓋住格距裡的區間預覽框。</Td>
-                    </tr>
-                    <tr>
-                      <Td>outside month</Td>
-                      <Td>弱化字色</Td>
-                      <ClassTd entries={[['outside', DATE_GRID_CLASSNAMES.outside]]} />
-                      <Td>上下月溢出日期;不套 disabled 灰底圓(outside 只是「非當月」不是「禁選」)。一條原則:只在同一天不會被畫兩次時顯示 —— 一張月曆淡字(選中日落在鄰月位置仍是藍底白字)、兩張以上並排不渲染(DateGrid numberOfMonths &gt; 1 強制)</Td>
-                    </tr>
-                  </tbody>
-                </DocTable>
-
-              <span className="text-caption font-medium text-fg-secondary block mb-2 mt-6">其他區塊</span>
-              <DocTable aria-label="日期面板區塊設計變數表" align="middle">
-                  <thead><tr><Th>區塊</Th><Th>Token / Class</Th><Th>說明</Th></tr></thead>
-                  <tbody>
-                    <tr>
-                      <Td>月份 caption</Td>
-                      <ClassTd entries={[['caption_label', DATE_GRID_CLASSNAMES.caption_label], ['month_caption(單月)', dateGridHeaderClassNames(true).month_caption]]} />
-                      <Td>如「2026年5月」(跟 locale,見 date-grid.spec.md「語系」),視覺上與 SelectMenu 標題同一層級</Td>
-                    </tr>
-                    <tr>
-                      <Td>Nav 按鈕(prev / next)</Td>
-                      <ClassTd entries={[['nav(單月 ‹ › 容器)', DATE_GRID_CLASSNAMES.nav], ['button_previous(兩張並排)', dateGridHeaderClassNames(false).button_previous], ['button_next(兩張並排)', dateGridHeaderClassNames(false).button_next]]} />
-                      <Td>按鈕本身消費 Button variant=&quot;text&quot; size=&quot;xs&quot; iconOnly — 色彩走 Button 預設 text-foreground(neutral-9),不另開 fg-muted tier;單月 caption 靠左、‹ › 一起靠右,兩張並排 caption 置中、‹ › 分在兩端(date-grid.spec.md「Nav button canonical」)</Td>
-                    </tr>
-                    <tr>
-                      <Td>星期標頭</Td>
-                      <ClassTd entries={[['weekday', DATE_GRID_CLASSNAMES.weekday]]} />
-                      <Td>日 / 一 / 二…與 caption「2026年5月」同視覺權重(都屬 calendar header 區),不弱化;高與日格同一個 token</Td>
-                    </tr>
-                    <tr>
-                      <Td>日格</Td>
-                      <ClassTd entries={[['day', DATE_GRID_CLASSNAMES.day]]} />
-                      <Td>28×28 @ md / 32×32 @ lg,容納點擊區 + 視覺指示</Td>
-                    </tr>
-                    <tr>
-                      <Td>每張月曆的內距</Td>
-                      <ClassTd entries={[['month', DATE_GRID_CLASSNAMES.month], ['month_grid', DATE_GRID_CLASSNAMES.month_grid]]} />
-                      <Td>內距住在每張月曆身上(根不帶內距):左右讀 --item-px、上下讀 --field-px;month_grid 的 -m-1 抵銷最外圈格距 —— chevron 到面板邊距 = 最邊欄日期格到面板邊距(數值與理由見 date-grid.spec.md「Spacing canonical」)</Td>
-                    </tr>
-                  </tbody>
-                </DocTable>
-
-            </details>
-          </div>
-        </div>
+        </ExampleSection>
       </ExampleStack>
     )
   },
@@ -837,21 +838,21 @@ export const CalendarTokens = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <ExampleStack className="max-w-3xl text-body">
+    <ExampleStack>
       <ExampleSection title="讀屏標記" paragraph>
-        <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
+        <TutorialList>
           <li>用 Field 標籤或 <code>aria-label</code> 命名欄位。可打字時 <code>combobox</code> 在輸入框，其餘單日欄位由外框承擔。</li>
           <li>以 <code>aria-haspopup="dialog"</code> 和 <code>aria-expanded</code> 表示開合。單日面板開啟時才用 <code>aria-controls</code> 指向「日期選擇」。</li>
           <li>區間共用「日期區間選擇」面板，起訖按鈕各自讀出名稱和所選日期。只有正在修改的一端標為展開。</li>
-        </ul>
+        </TutorialList>
       </ExampleSection>
       <ExampleSection title="鍵盤與焦點" paragraph>
-        <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
+        <TutorialList>
           <li>按 Enter 或空白鍵展開。可打字時按向下鍵進入月曆，Enter 用來確認輸入。</li>
           <li>方向鍵移動日期，Page Up 和 Page Down 換月，Home 和 End 移至週首或週末。選區間時焦點會帶出預覽。</li>
           <li>有時間欄時用 Tab 切換欄位，上下鍵選值。</li>
           <li>按 Esc 關閉，焦點回到原欄位、輸入框或正在修改的區間端點。</li>
-        </ul>
+        </TutorialList>
       </ExampleSection>
     </ExampleStack>
   ),
