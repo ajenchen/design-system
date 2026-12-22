@@ -9147,7 +9147,7 @@
       "id": "BL-262",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "title": "layout-body-edges 的 --dump 裡 FileViewer 開檢視器那幾列的 top / free 每跑一次都不同(同一份建置兩次差最多 88px),拿兩份 dump 比「值有沒有變」時會誤報",
       "rootCause": "fileviewer-stage-top-measured-before-media-settles",
@@ -9155,9 +9155,11 @@
       "suggestion": "只記:不是 user 看得到的錯、閘照樣綠(判的是底,底兩次都一樣)。下次要再用 dump 前後對照時,先查 top 是不是在圖片 / 縮放穩定前量的(M32 量具要先等穩態);修之前對照 dump 時把 FileViewer 的 top 排除並寫明。",
       "evidence": [
         "2026-12-05 同一份 storybook-static 只量 FileViewer 18 則兩次(--only):50 列裡 top 不同 15 列(例:設計規格 inspector -26.8 / -114.7),bottom / padTop / role 0 列不同;全 DS 前後對照(改動沒碰 FileViewer)同樣只有這幾列 top 不同",
-        "2026-12-22 table 包:scripts/gates/browser/layout-body-edges-invariant.mjs 量 FileViewer 前先等開場動畫跑完、圖片到齊,不再量到過渡中間值。這次改完還沒在瀏覽器跑過,唯一 PR 的 CI 綠了才翻 done。"
+        "2026-12-22 table 包:scripts/gates/browser/layout-body-edges-invariant.mjs 量 FileViewer 前先等開場動畫跑完、圖片到齊,不再量到過渡中間值。這次改完還沒在瀏覽器跑過,唯一 PR 的 CI 綠了才翻 done。",
+        "2026-12-22 發版前稽核:layout-body-edges-invariant.mjs 的 --dump 依範例與密度排好再寫,量之前等圖片到齊。同一份建置只量 FileViewer 21 則(36 列)跑兩次,兩份逐字相同(55386 位元組)。--selftest 加「圖晚到 1.5 秒」兩面:等圖 → 量到的位置跟圖早到時一樣;不等圖 → 位置不同;整支 --selftest 通過(325 秒)"
       ],
-      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。"
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-263",
@@ -10562,7 +10564,7 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "recordOnly",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "rootCause": "context-menu-reopen-then-outside-click-timing",
       "title": "右鍵選單開著時在另一列按右鍵、緊接著左鍵點外面,偶爾不關(選單留著、焦點已離開);BL-077 右鍵選單同族",
@@ -10571,9 +10573,11 @@
         "radix-review.md §4 非必修 3:probe-contextmenu-reopen / probe-cm-bc2 兩種序列合計 升版前 1/16、修前 1/17、HEAD 2/18(HEAD 的 2 次連續發生;03:35 同序列各 5 次三份建置全關)",
         "2026-12-22 table 包:找到根因:Radix 的浮層掛上後要等一個計時器才開始聽「按在外面」,瀏覽器讓輸入先於計時器,主執行緒忙時緊接在打開之後的那一下沒有人收到,選單就留著、焦點已經離開。固定時序(同一個工作裡打開、畫完、計時器還沒跑就按外面)在這一輪修前的兩份建置 8 / 8 次都留著不關(檔案清單與表格列兩則範例、第一次開與開著時再開)。同一個根因 Popover(含下拉、日曆)也有。改法:packages/design-system/src/lib/overlay-early-press.ts 補上 Radix 還沒開始聽的那一下,照它本來的順序處理;規則住 overlay-surface.spec.md「A11y 預設」的「剛打開就按在外面也算」;既有的閘 overlay-nested-dismiss-invariant.mjs 加四列(*-blank-at-open)與突變 early-press-unheard。修後的建置同一套固定時序 8 格都會關(0 / 8 留著)。真滑鼠的試跑每格只有 2 次:原速兩份都沒留著,降速 4 倍時修這一條之前的兩份建置 2 / 2、1 / 2 留著;修後還沒量。等安靜機器的結果:真滑鼠同一序列新舊建置各 60 次以上、原速與降速 4 倍(舊紀錄 1 / 16、1 / 17、2 / 18)。",
         "2026-12-22 table 包:規格核對的非必修,記追蹤:「右鍵甲列、右鍵乙列、左鍵點外面」的真滑鼠腳本只在實作時的暫存夾,overlay-nested-dismiss-invariant.mjs 也沒有右鍵選單自己的一列(右鍵選單走同一段 overlay-early-press.ts)。真滑鼠各 60 次量完、下次動這支閘時補右鍵選單那一列。",
-        "2026-12-22 發版前稽核:只補突變對照的預期紅列,右鍵選單收起邏輯沒改;沒有重跑重開再點外面的多輪序列,仍照原建議不修"
+        "2026-12-22 發版前稽核:只補突變對照的預期紅列,右鍵選單收起邏輯沒改;沒有重跑重開再點外面的多輪序列,仍照原建議不修",
+        "2026-12-22 發版前稽核:真滑鼠跑「右鍵甲列、右鍵乙列、左鍵點外面」,檔案清單與表格列兩則範例、CPU 原速與降 4 倍、間隔 0 與 0–30 毫秒:修前(dd77049ec)留著不關 475 / 480,修後(ceb7f10eb)0 / 480。overlay-nested-dismiss-invariant.mjs 加右鍵選單自己的一列;拿掉 overlay-early-press.ts 的補聽 → 剛好 6 列紅"
       ],
-      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。"
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-306",
@@ -18787,7 +18791,7 @@
     {
       "id": "BL-443",
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "title": "11 支瀏覽器閘讀 [role=menu] 時沒分「開著的那一份」與「收起動畫中還掛著的那一份」(潛在假綠;cifix10 同族,現在都不紅)",
       "oldIds": [],
       "rootCause": "gate-reads-closing-menu-as-open",
@@ -18800,10 +18804,12 @@
       "evidence": [
         "2026-12-12 cifix10:calendar-toolbar-parts PO1-menu 一直是讀「正在關的選單」才綠 —— 範例 play 停在「…」打開,閘再點一次 = 關掉,讀的是收起中的那一份;BL-415(20152de1)起收起中的選單 inert,焦點進不去才轉紅(CI run 48819974653)。實驗:把收起中選單的 inert 拿掉,同一個開法又變綠",
         "2026-12-12 cifix10 掃描(git grep -l '[role=\"menu\"]\\|[role=menu]' -- scripts 共 20 支,其中 7 支有 data-state=open 篩選):沒有篩選的 13 支裡,同一形狀的 11 支閘 = agent-url-registry-demo-invariant(有 closingGone 等收起的卸載)、data-table-header-scroll-sync(只看有無)、data-table-invariants(關後等 hidden)、data-table-multi-sort-invariant(取最後一份)、dialog-focus-trap-poc(只看有無)、layout-body-edges-invariant(用高度 > 2 判開著)、open-close-motion-invariant、overflow-reveal-selected-invariant(關後等 detached)、sidebar-menu-keyboard-invariant(關後等 detached)、tree-view-move-menu-invariant、virtual-cursor-modality-invariant;另 2 支共用模組(lib/hover-reveal-probe.mjs:17 清單容器選擇器、lib/storybook-render-health.mjs:8 浮層選擇器)不判選單開關,不是同一形狀;在 6ff7bd82 的 CI 都不紅,也不是使用者看得到的錯 → recordOnly(work-process 第 6 點)",
-        "2026-12-22 table 包:11 支瀏覽器閘找「開著的選單」一律加 data-state=open,收起動畫中還掛著的那一份不再被當成開著。清單外還有兩支沒分,規格核對列為非必修、記在這裡,下次動到時一起改:scripts/gates/browser/split-button-invariant.mjs:201(menuOpen 只看有沒有選單)、scripts/gates/browser/sidebar-label-matches-header-invariant.mjs:373(自己寫的對照頁,頁面上只有一份選單)。這次改完還沒在瀏覽器跑過,唯一 PR 的 CI 綠了才翻 done。"
+        "2026-12-22 table 包:11 支瀏覽器閘找「開著的選單」一律加 data-state=open,收起動畫中還掛著的那一份不再被當成開著。清單外還有兩支沒分,規格核對列為非必修、記在這裡,下次動到時一起改:scripts/gates/browser/split-button-invariant.mjs:201(menuOpen 只看有沒有選單)、scripts/gates/browser/sidebar-label-matches-header-invariant.mjs:373(自己寫的對照頁,頁面上只有一份選單)。這次改完還沒在瀏覽器跑過,唯一 PR 的 CI 綠了才翻 done。",
+        "2026-12-22 發版前稽核:清單外剩的兩支(split-button-invariant.mjs、sidebar-label-matches-header-invariant.mjs)也只認 data-state=open。11 支逐支實跑兩面:正常綠;把選擇器換成「只認收起中的那一份」→ 10 支紅、data-table-header-scroll-sync 不變(它判的是「沒有選單」)"
       ],
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。"
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-444",
@@ -22239,7 +22245,8 @@
         "2026-12-22 規格核對點出 BL-481 盤點還有標籤與篩選鈕兩種沒比滑過,同一對建置補上:標籤(「Q3 Checkout Funnel Redesign — Payment Step」看得到 150 / 全長 322)、篩選鈕(附件檔名「2026Q4-客戶回饋彙整-…-最終版-v12.xlsx」263 / 511),淺色深色各一次共 4 對,兩邊都出現提示,比的項目同上,0 處不同。盤點點名的六種至此都有滑過的對照,共 20 對",
         "補拍的對照組:提示挪 1px、換底色、把提示壓住不出,六種每一種都紅;沒被截斷的字,修後那一份滑過不出提示(「2026年7月」「標題(不開詳情)」「SKU」只滑了修後那一份;標籤的「Bug」兩份都滑,都不出提示)",
         "兩份收據沒放進草稿 stateCompare:receiptProblems 不收有未提交改動的建置(481 的起點換回三支檔、505 的修後多一份重產的 ds-story-manifest.json),放進去 --check-draft 會紅;這一包沒改到看得見的元件,本來就不用交這一欄",
-        "2026-12-22 固定步驟原本拍不到滑過的提示:工具滑過後只等幾個影格,提示要 500 毫秒才開。工具改成等到沒有排隊中的短計時器再拍(scripts/tools/state-compare.mjs);自我測試多一格:換掉提示的底色,滑過格要紅,舊寫法同一格是 0 差異"
+        "2026-12-22 固定步驟原本拍不到滑過的提示:工具滑過後只等幾個影格,提示要 500 毫秒才開。工具改成等到沒有排隊中的短計時器再拍(scripts/tools/state-compare.mjs);自我測試多一格:換掉提示的底色,滑過格要紅,舊寫法同一格是 0 差異",
+        "2026-12-22 發版前稽核:state-compare.mjs 收據升到 v3。原本的比法看不出低對比的底色(245 → 255)與 1px 線(208 → 255),也只比視窗以內;改成任一色版差 2 階就算、整頁都比,兩種各有會紅的對照。整頁改成先把視窗拉高再拍:截圖那一刻臨時改視窗大小會讓開著的日曆先藏起來、焦點掉到 body(8 次有 7 次),拍完焦點換了位置就記沒量到"
       ],
       "quoteCoverage": [
         {
@@ -36587,7 +36594,7 @@
       "id": "BL-814",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "title": "SegmentedControl 與 FieldControlGroup 的相鄰框靠重疊 1px 共用,深色的框是半透明,交接處比外框亮",
       "rootCause": "alpha-border-overlap-composites-twice",
       "valueGate": "①",
@@ -36598,9 +36605,11 @@
       "orderReason": "排 0.1.0-beta.168。①:深色下看得到兩格的交接處比外框亮;跟這一版剛修好的 SplitButton 同一個根因,規格核對(reviews/newcomp.md「非必修」)請協調者定要不要併進這一版,協調者 2026-12-22 分診併進、已另派實作",
       "suggestion": "跟 SplitButton 同一個根因(兩條半透明的框疊在同一格上)。這兩個元件已經出貨,而且選中、滑過、聚焦、錯誤都靠疊放讓某一格的框浮上來,不能照抄 SplitButton 的「只畫一條」;先試把靜止的框換成 `--border-opaque`(semantic.css:這個 token 就是給疊起來會變色的框用;FieldControlGroup 的停用格已經這樣寫),改完兩個主題 × 靜止 / 選中 / 滑過 / 停用逐格量接縫 = 外框,附逐狀態對照收據",
       "evidence": [
-        "2026-12-22 newcomp 包在瀏覽器裡逐點量(深色,接縫 / 外框的灰階):FieldControlGroup 137–138 / 85–86;SegmentedControl 靜止與停用都是 138 / 85–86。淺色兩者都是 217 / 217,看不出差別。對照:FieldControlGroup 停用格已經用 --border-opaque,量到 64 / 64,一致 —— 證明換這個 token 有效"
+        "2026-12-22 newcomp 包在瀏覽器裡逐點量(深色,接縫 / 外框的灰階):FieldControlGroup 137–138 / 85–86;SegmentedControl 靜止與停用都是 138 / 85–86。淺色兩者都是 217 / 217,看不出差別。對照:FieldControlGroup 停用格已經用 --border-opaque,量到 64 / 64,一致 —— 證明換這個 token 有效",
+        "2026-12-22:深色每條接縫跟外框同色(灰階 138 → 85),淺色跟修前逐像素相同;scripts/gates/browser/split-button-invariant.mjs 量兩個主題的接縫與底色,弄壞會紅的對照 13 種"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-815",
@@ -37791,7 +37800,8 @@
       "suggestion": "題目都已照使用者回覆做進程式與規格;剩下併進這一版並過 CI。",
       "evidence": [
         "約 100 份規格逐份讀過,467 條只改文字的重複、過期、互相矛盾已收斂,對照表隨交件;檢查 governance:check、owner-claims 通過",
-        "found-by/not-user-followup: 使用者逐題回覆我列出的規格取捨,不是追問已回報的事"
+        "found-by/not-user-followup: 使用者逐題回覆我列出的規格取捨,不是追問已回報的事",
+        "2026-12-22 輪播定案後重交:照片上的箭頭與點固定白色、不墊底、不設主題;原話從 15 則補到 27 則,逐句重對落地處;逐狀態對照 308 格、291 處差異都有原因"
       ],
       "quoteCoverage": [
         {
@@ -39288,6 +39298,25 @@
       "suggestion": "packages/design-system/src/components/Combobox/combobox.tsx:808(沒有欄位內搜尋框)直接換成 TruncatedText,樣式不變;:857(欄位內有搜尋框、清單關著)那一顆是 pointer-events-none,觸發點要放在整個欄位,做法照 components/Select/select.tsx 的觸發框(量裡面那顆、觸發點在外框),清單打開後不出。驗法:overlay-header-title-area-invariant 第 (3) 層的夾具加這兩格",
       "evidence": [
         "2026-12-22 修 BL-816 時全掃「有省略號卻沒接全文提示」的寫法(git grep truncate),讀程式找到;沒有在瀏覽器裡量"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-847",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "valueGate": "①",
+      "title": "Windows 強制高對比(forced-colors)下,側欄、檔案樹、月曆今天、App Bar 看不出選中哪一個",
+      "rootCause": "forced-colors-selected-state-lost",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:使用者看得到的錯 —— 開了強制高對比時背景色被系統拿掉,選中只靠底色的地方跟沒選的一樣",
+      "suggestion": "DS 基底樣式一份:forced-colors: active 時選中 / 目前項用系統色(Highlight / HighlightText 或外框),各元件不各寫;先查 Fluent、Primer、Radix 的做法並附出處。一般模式一個像素都不變。驗法:Playwright forcedColors: 'active' 下選中與沒選中要分得出來,修前紅",
+      "evidence": [
+        "2026-12-22 產品端升到候選版後的逐頁檢查回報:App Bar 目前的 app、側欄選中列、文件樹選中列、月曆的今天共 18 個,forced-colors 下跟沒選的一樣;167 也是,不是 168 弄壞的"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -41880,6 +41909,12 @@
       "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
       "quote": "再給我看一次要決策的",
       "reason": "重列決策清單,已列;他接著逐題回答",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "有確保所有任務都在掌握之中並有效利用所有機器資源全速前進嗎",
+      "reason": "問進度與機器分配:逐台查過後回答(11 台在做、1 台閒置已補派七包),沒有新的工作內容",
       "goal": false
     }
   ]
