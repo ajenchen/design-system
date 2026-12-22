@@ -97,7 +97,7 @@ grep -rhnE '<ScrollArea\b' {target} | wc -l
 # AspectRatio
 grep -rhnE '<AspectRatio\b' {target} | wc -l
 
-# item-layout (MenuItem etc.)
+# item-anatomy (MenuItem etc.)
 grep -rhnE '<(MenuItem|TreeItem|SidebarMenuButton|ItemIcon|ItemAvatar|ItemLabel|ItemSuffix)\b' {target} | wc -l
 
 # overlay-surface (Dialog/Popover auto consume)
@@ -112,7 +112,7 @@ grep -rhnE '<(DialogHeader|DialogBody|DialogFooter|PopoverHeader|PopoverBody|Pop
 | Primitive | Count | Note |
 |-----------|-------|------|
 | Empty     | 1     | EmptyCart.tsx |
-| item-layout | 5   | via MenuItem(3) / TreeItem(2) |
+| item-anatomy | 5  | via MenuItem(3) / TreeItem(2) |
 | overlay-surface | 4 | via Dialog sub-components |
 | ScrollArea | 1    | ItemList.tsx |
 | AspectRatio | 0   | 本 feature 無 media container |

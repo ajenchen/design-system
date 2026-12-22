@@ -86,7 +86,7 @@ scan 目標 feature 的 code,自動 inventory:
    | --error | 3 hits | ... |
    ```
 
-3. **Layout primitives 消費**: Empty / item-layout / overlay-surface / ScrollArea / AspectRatio 各幾次。
+3. **Layout primitives 消費**: Empty / item-anatomy / overlay-surface / ScrollArea / AspectRatio 各幾次。
 
 4. **A11y checklist**(先掃再人工 review):
    - aria-label 齊全
