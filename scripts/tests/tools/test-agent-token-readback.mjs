@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
-  buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+  buildMergeEntry, ciHeadVerdict, ledgerText, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, wholeSince, windowProblem, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
   ciCostProblems, collectReceiptTimings, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
@@ -21,7 +21,7 @@ import {
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK,
 } from '../../tools/agent-token-readback.mjs'
 import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
-import { branchMergeCommits, branchIntegrations, classifyMergePoints, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
+import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 
 // 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
@@ -342,6 +342,19 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   assert.ok(!requested.some((path) => path.includes('branch=main')), '有上一個合回點就不讀 main')
   assert.equal(second.local, null, '沒給收據 = 不比')
   assert.match(second.unmeasured.join(' '), /沒有取到本次的檢查收據/)
+  // 落檔:合回前與差能從上一筆算回來就不存第二份;讀回來一字不差。補不回來的(上一筆不在 / 對不上)整份留著,不默默少一段
+  const written = JSON.parse(ledgerText({ schemaVersion: 1, merges: [{ id: 'r1', ciCost: first }, { id: 'r2', ciCost: second }] })).merges
+  assert.deepEqual(written[1].ciCost.before, { basis: 'previous-merge-point', from: 'r1' })
+  assert.equal('delta' in written[1].ciCost, false)
+  assert.deepEqual(ciCostProblems(written[1].ciCost), [])
+  assert.deepEqual(expandCiCost(written[1].ciCost, written), second)
+  assert.deepEqual(expandCiCost(written[0].ciCost, written), first)
+  assert.deepEqual(compactCiCost(second, []).before, second.before, '上一筆不在 → 合回前整份留著')
+  const edited = { ...second, before: { ...second.before, machineMinutes: 1 } }
+  assert.deepEqual(compactCiCost(edited, [{ id: 'r1', ciCost: first }]).before, edited.before, '跟上一筆對不上 → 不省略')
+  const orphan = expandCiCost(written[1].ciCost, [])
+  assert.deepEqual([orphan.before, orphan.delta], [null, null], '指的那一筆不在 → 量不到,不當成沒變')
+  assert.match(ciCostProblems({ ...second, before: { basis: 'previous-merge-point' } }).join(), /before 省略讀數時只能是/)
   // 讀不到:run 不存在 → after null、照樣回(寫入者照記這一筆);舊收據沒有 stepSeconds → 量不到
   const missing = readMergePointCiCost({ ledger: { merges: [] }, runId: '404', receipts: [{ head: sha }], repository: 'o/r', githubBatch, git })
   assert.equal(missing.after, null)

@@ -74,6 +74,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFil
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 
 import { expectedCiJobNames } from './ci-full-suite.mjs'
 import { registeredHookNames } from './hook-fire-observability.mjs'
@@ -322,7 +323,7 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
     ciFirst: merge.ci?.firstReadback ?? null, runId: merge.ci?.runId ?? null, ciRounds: Number.isInteger(merge.ci?.rounds) ? merge.ci.rounds : null,
     // 0.1.0-beta.167(S5):合回後那一輪 CI 的機器分鐘與兩邊都跑的 job 的差(agent-token-readback readMergePointCiCost;舊紀錄沒有 = null)
     ciMachine: Number.isFinite(merge.ciCost?.after?.machineMinutes) ? merge.ciCost.after.machineMinutes : null,
-    ciSameJobsDelta: Number.isFinite(merge.ciCost?.delta?.sameJobsDelta) ? merge.ciCost.delta.sameJobsDelta : null,
+    ciSameJobsDelta: expandCiCost(merge.ciCost, ledger.merges)?.delta?.sameJobsDelta ?? null,
     // 4.2「浪費的分類」:新處理的 token 裡產品類(寫過預覽看得見的檔)的比例 —— 只是讀數,沒有目標值,不是發現
     productShare: (() => { const split = sumOf(merge, (pkg) => (pkg.split ? pkg.split.product : NaN)); const all = sumOf(merge, (pkg) => (pkg.split ? pkg.split.product + pkg.split.tool + pkg.split.readOnly : NaN)); return Number.isFinite(split) && all > 0 ? Math.round((split / all) * 1000) / 10 : null })(),
   }))
@@ -2741,6 +2742,31 @@ export function ciCostDelta(before, after) {
     wallMinutes: Number.isFinite(before.wallMinutes) && Number.isFinite(after.wallMinutes) ? roundMinutes(after.wallMinutes - before.wallMinutes) : null,
     jobs,
   }
+}
+
+/**
+ * 合回點帳本的 ciCost:能從別筆算回來的不存第二份(純函式;2026-12-22,BL-808)。
+ *   before = 上一個合回點那一筆的 after → 只存 { basis, from };delta = before / after 每個 job 的差 → 不存。
+ * expandCiCost 讀:補回兩者;from 指的那一筆不在 → before / delta 都 null(量不到,不當成沒變)。
+ * compactCiCost 寫:補得回一字不差才省,補不回(main 中位數、帳本對不上)就整份留著。
+ */
+export function expandCiCost(cost, merges) {
+  if (!cost || typeof cost !== 'object') return cost ?? null
+  let before = cost.before ?? null
+  if (before?.basis === 'previous-merge-point' && !before.jobs) {
+    const source = (merges || []).find((merge) => merge?.id === before.from)?.ciCost?.after
+    before = source ? { ...source, basis: before.basis, from: before.from } : null
+    if (before) delete before.attempt
+  }
+  return { ...cost, before, delta: cost.delta === undefined ? ciCostDelta(before, cost.after ?? null) : cost.delta }
+}
+
+export function compactCiCost(cost, merges) {
+  if (!cost || typeof cost !== 'object') return cost
+  const { delta, ...rest } = cost
+  const short = cost.before?.basis === 'previous-merge-point' ? { ...rest, before: { basis: cost.before.basis, from: cost.before.from } } : rest
+  for (const candidate of [short, rest]) if (isDeepStrictEqual(expandCiCost(candidate, merges), expandCiCost(cost, merges))) return candidate
+  return cost
 }
 
 /**
