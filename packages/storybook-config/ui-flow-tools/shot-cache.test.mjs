@@ -60,7 +60,7 @@ test('內容相同就沿用，別則 story 改變和它的檔名改變不影響'
 test('元件說明的列舉順序和中文檔名的雜湊不影響沿用，說明內容改變會重取', async (t) => {
   const { root, put, move } = await site(t)
   const docs = (...kinds) =>
-    'shared();A.__docgenInfo={kind:{raw:"a } b",value:[' + kinds.map((k) => `{value:'"${k}"'}`).join() + ']}};after()'
+    `shared();A.__docgenInfo={kind:{raw:'${kinds.map((k) => `"${k}"`).join(' | ')} }',value:[` + kinds.map((k) => `{value:'"${k}"'}`).join() + ']}};after()'
   const entry = (name) => 'import("./order-BBBBBBBB.js");import("./' + name + '")'
   await put({
     'assets/shared-DDDDDDDD.js': docs('sent', 'error'),
