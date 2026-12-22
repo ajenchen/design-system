@@ -1431,9 +1431,9 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(menuOnly.status, 1, menuOnly.stdout + menuOnly.stderr)
     assert.match(menuOnly.stdout + menuOnly.stderr, /state-menu--inspect--button-name/)
     assert.match(menuOnly.stdout, /狀態 inspect .*0 條違規/)
-    // 對話框打開時,背後 aria-hidden 的字色不判;對話框裡的、與背後的其他規則照判。
-    const contrastDialog = (inside, behind = '') => `
-      <div id="behind"><p style="color:#777;background:#eee" id="dim" hidden>Behind</p>${behind}</div>
+    // 對話框打開時,背後 aria-hidden 的字色不判;對話框裡的、背後沒標 aria-hidden 的照判。
+    const contrastDialog = (inside) => `
+      <div id="behind"><p style="color:#777;background:#eee" id="dim" hidden>Behind</p></div>
       <button type="button" aria-haspopup="dialog" id="archive"
         onclick="document.getElementById('behind').setAttribute('aria-hidden','true');document.getElementById('dim').hidden=false;const d=document.getElementById('confirm');d.hidden=false;d.focus()">Archive</button>
       <div role="dialog" aria-label="Confirm" tabindex="-1" hidden id="confirm"
@@ -1448,12 +1448,13 @@ async function runUiGeometryBrowserProbe() {
       assert.equal(low.status, 1, low.stdout + low.stderr)
       assert.match(low.stdout + low.stderr, /state-confirm--color-contrast/)
     }
-    writeDiv(contrastDialog('<p>Archive this order?</p>', '<button type="button">Focusable behind</button>'))
-    const focusable = runFixture(appsDir)
-    assert.match(focusable.stdout + focusable.stderr, /state-confirm--aria-hidden-focus/)
+    writeDiv(contrastDialog('<p>Archive this order?</p>').replace("document.getElementById('behind').setAttribute('aria-hidden','true');", ''))
+    const notHidden = runFixture(appsDir)
+    assert.equal(notHidden.status, 1, notHidden.stdout + notHidden.stderr)
+    assert.match(notHidden.stdout + notHidden.stderr, /state-confirm--color-contrast/)
 
     // 規格已接受對比的 DS 元素不判;同色的產品文字、改了顏色的同一個元素照判。
-    writeFileSync(stateFile, '[]')
+    rmSync(stateFile)
     const muted = '<style>:root{--fg-muted:rgb(140,140,140)}.text-fg-muted{color:var(--fg-muted)}</style>'
     writeDiv(`${muted}<div data-empty=""><span class="text-fg-muted">No orders</span></div>
       <div data-sidebar="group-label" class="text-fg-muted">Orders</div><span data-line-end-text="" class="text-fg-muted">Ctrl K</span>`)
