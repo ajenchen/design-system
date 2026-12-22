@@ -139,6 +139,26 @@ run_hook "$PROD_TSX" 'const rows = items.map((x, i) => ({
 const cell = <Cell rowKey={`w-${i}`} />'
 expect_silent "FB6. 物件欄位 rowId: 與屬性 rowKey= → silent"
 
+# 2026-12-22(BL-836):var( 與中括號只放過它包住的那個 class,不是整行
+run_hook "$PROD_TSX" 'const a = <div className={`h-${x} px-[var(--layout-space-loose)]`}>x</div>'
+expect_block "VR1. 同一行另有 px-[var(…)],h-\${x} 照擋"
+run_hook "$PROD_TSX" 'const a = <div className={`px-[var(--layout-space-loose)] h-${x}`}>x</div>'
+expect_block "VR2. 順序反過來也照擋"
+run_hook "$PROD_TSX" 'const a = <div className={`bg-${tone}-subtle w-[calc(100%-${gap}px)]`}>x</div>'
+expect_block "VR3. 底色 class 旁邊有任意值,底色照擋"
+run_hook "$PROD_TSX" 'const a = <div className={cn([`gap-${g}`, "flex"])}>x</div>'
+expect_block "VR4. cn([…]) 陣列裡的 class 照擋"
+run_hook "$PROD_TSX" 'const a = <div style={{ width: `var(--w-${size})` }} className={`gap-${g}`}>x</div>'
+expect_block "VR5. 同一行 style 有 var(…),className 照擋"
+run_hook "$PROD_TSX" 'const a = <div className={`h-[var(--row-h-${size})] w-[calc(100%-var(--w-${x}))] px-[max(1px,theme(spacing.p-${n}))]`}>x</div>'
+expect_silent "VR6. 插值都在任意值裡 → silent"
+run_hook "$PROD_TSX" 'const cell = cache[`w-${id}`]; const ids = [`p-${a}`, `p-${b}`]'
+expect_silent "VR7. 索引與識別字陣列不是 class → silent"
+run_hook "$PROD_TSX" 'const cell = cache[`w-${id}`]; const cls = `h-${x}`'
+expect_block "VR8. 同一行索引之外的 class 照擋(VR7 的另一面)"
+run_hook "$PROD_TSX" 'const a = <div className={gaps[`gap-${g}`]}>x</div>'
+expect_silent "VR9. className 裡查對照表的 key → silent(另一面 = VR4)"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
