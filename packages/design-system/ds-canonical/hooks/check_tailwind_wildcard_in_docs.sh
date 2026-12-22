@@ -40,7 +40,8 @@ esac
 FILE=$HOOK_FILE
 # Self-exemption:本 hook help-text 合法含 anti-pattern literal 作為文件範例(且 .sh 不被 Tailwind
 # vite plugin 掃,無 build 風險)→ 不掃自己,避免 self-trigger false-positive(2026-05-30 test-surfaced)。
-case "$FILE" in */check_tailwind_wildcard_in_docs.sh) exit 0 ;; esac
+# 自己的測試檔同理:反例就是測試內容(2026-12-22 CI 重播量到)。只認這兩個檔名,別支的 .sh 照判。
+case "$FILE" in */check_tailwind_wildcard_in_docs.sh|*/hooks/tests/test_check_tailwind_wildcard_in_docs.sh) exit 0 ;; esac
 # Provider runtime artifacts no longer live inside the checkout. Do not add provider-specific path
 # exemptions here: a future provider receives the same Tailwind protection without hook changes.
 # Only check files Tailwind v4 might scan(*.spec.md 也以 .md 結尾;也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)

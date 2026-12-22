@@ -1719,7 +1719,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tailwind_wildcard_in_docs.sh",
-      "sha256": "8c23ae02a3c418031d6b90ba692841a45986b5859cc0bfa222c843b9197e8626",
+      "sha256": "4e65aaa9f6f00b9e8c60d24cfa7da2cd8bd6fc033fc0d16cd163462cc7e29668",
       "source": "check_tailwind_wildcard_in_docs.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
