@@ -935,7 +935,7 @@ export const ContainerHeight: Story = {
         </ExampleSection>
 
         <ExampleSection title="在表格內捲動" description="表身上限為 300px。比較下方兩張表，只有資料超出上限時才出現垂直捲軸。">
-          <div className="grid grid-cols-2 gap-[var(--layout-space-loose)]">
+          <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2">
             <ExampleGroup className="bg-muted rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
               <ExampleCaption>3 筆資料</ExampleCaption>
               <DataTable columns={baseColumns} data={sampleData.slice(0, 3)} maxHeight={300} />
