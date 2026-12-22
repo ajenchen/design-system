@@ -186,8 +186,13 @@ export function alreadyAnswered(ids, files) {
 
 /** 紀錄就在這台的:清點檔少了哪幾則(檔案產生之後又說的、漏產的)→ 各台送出時間。紀錄不在這台 → 空(比不到,由 generatedAt 給人看)。 */
 function missingFromFile(raw, files) {
-  const listed = new Set(raw.asks.map((a) => quoteKey(a?.quote)))
-  return files.flatMap((f) => asksOfTranscript(readFileSync(f, 'utf8'))).filter((a) => !listed.has(quoteKey(a.quote))).map((a) => a.sentAt)
+  // 一則對一則:同一句話(「可以」「照你建議」)再說一次是新的一則。先對同一秒的,剩下的才只看字
+  const left = [...raw.asks]
+  const take = (match) => { const i = left.findIndex(match); if (i >= 0) left.splice(i, 1); return i >= 0 }
+  return files.flatMap((f) => asksOfTranscript(readFileSync(f, 'utf8')))
+    .filter((a) => !take((o) => quoteKey(o?.quote) === quoteKey(a.quote) && sameSecond(o.sentAt, a.sentAt)))
+    .filter((a) => !take((o) => quoteKey(o?.quote) === quoteKey(a.quote)))
+    .map((a) => a.sentAt)
 }
 
 /**
@@ -336,6 +341,9 @@ function selftest() {
   const late = ready({})
   writeFileSync(join(dir, 'roots', 'p', '12345678-0000.jsonl'), user('2026-01-01T02:00:00Z', SAID))
   expect(late.length === 1 && late[0].includes('過期') && late[0].includes('09:00') && ready({}).length === 0, '出題前:紀錄在這台、檔案少一則 → 停;一樣多 → 放行')
+  writeFileSync(join(dir, 'roots', 'p', '12345678-0000.jsonl'), `${user('2026-01-01T02:00:00Z', SAID)}\n${user('2026-01-01T10:00:00Z', SAID)}`)
+  const again = ready({})
+  expect(again.length === 1 && again[0].includes('10:00'), '出題前:同一句話後來又說一次、檔案只有一則 → 停,指名後來那一則')
   // 總帳
   const book = ledgerOf([{ name: '甲', asks: [
     { sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: SAID, backlog: ['BL-101'] }, { sentAt: '2026-01-01T03:00:00Z', at: 'x', quote: LOST, backlog: ['ui:BL-NEW-1'] },
