@@ -54,7 +54,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs",
-        "sha256": "5f7168c7ce9e3cfe818f3e16188cd0fade616b5a4b648be52e5add272fc86372",
+        "sha256": "ce6e4fc2157d92a92990a1d9cbe2ab50d8416c912098f48e3f5024ece829be96",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_benchmark_citation.sh"

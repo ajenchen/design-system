@@ -426,6 +426,13 @@ test('canonical downloader rejects noncanonical origins and URL decorations befo
   await assert.rejects(() => downloadCanonicalNpmTarball('https://attacker.invalid/npm.tgz'), /outside the canonical registry contract/)
   await assert.rejects(() => downloadCanonicalNpmTarball(`https://registry.npmjs.org/npm/-/npm-${version}.tgz?redirect=1`), /outside the canonical registry contract/)
   await assert.rejects(() => downloadCanonicalNpmTarball(`http://registry.npmjs.org/npm/-/npm-${version}.tgz`), /outside the canonical registry contract/)
+  // 修補層的下載白名單只收認證過的版本(從版本常數推導,BL-646):下一個修正版、把點換成別的字元都不收
+  const nextPatch = (value) => value.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+  for (const [name, certified] of [['brace-expansion', NPM_RUNTIME_OVERLAY_VERSION], ['tar', NPM_RUNTIME_SECONDARY_OVERLAY_VERSION]]) {
+    for (const uncertified of [nextPatch(certified), certified.replace('.', 'x')]) {
+      await assert.rejects(() => downloadCanonicalNpmSecurityOverlayTarball(`https://registry.npmjs.org/${name}/-/${name}-${uncertified}.tgz`), /outside the canonical registry contract/)
+    }
+  }
 })
 
 test('test-only HTTPS transport serves a deterministic exact lock artifact without a production bypass', async () => {
