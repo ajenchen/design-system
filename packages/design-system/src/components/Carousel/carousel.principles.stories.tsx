@@ -118,7 +118,7 @@ export const ArrowHoverOnly: Story = {
       >
         <ExampleGroup className="w-[480px] max-w-full">
           <DocText>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</DocText>
-          <Carousel opts={{ loop: true }}>
+          <Carousel aria-label="推薦目的地" opts={{ loop: true }}>
             <CarouselContent>
               {cityPhotos.map((c) => (
                 <CarouselItem key={c.label}>
@@ -144,7 +144,7 @@ export const ArrowHoverOnly: Story = {
       </TutorialRule>
       <TutorialRule
         title="照片下緣不要太亮"
-        note="照片上的指示點與箭頭固定是白色，不會跟著照片或深淺色模式變。挑照片時讓底部中央暗一點，左右兩側不放重要內容。"
+        note="照片上的指示點固定是白色，箭頭固定是深色底配白色圖示，都不會跟著照片或深淺色模式變。挑照片時讓底部中央暗一點，左右兩側不放重要內容。"
       >
         <ExampleGroup>
           <PhotoSample label="輕薄筆電" photos={LAPTOP_PHOTOS.slice(0, 3)} />
