@@ -146,6 +146,8 @@ Loading **不是第四個 mode**,是 `edit` mode 的子狀態,語義 = **editabl
 
 **在 `<Field>` 裡寫原生 `readOnly` 有效**(2026-12-10 BL-364;此前 Field 沒寫 `mode` 時 context 一律是 `'edit'`,排在 readOnly 前面,`<Field><Input readOnly /></Field>` 畫成可編輯、可打字):Field 的 `edit`(預設或明寫)只表示「這一欄可以編輯」,控件自己的 `readOnly` 是更窄的限制,照它 —— 例:整組按「編輯」變成表單(`<Field mode={editing ? 'edit' : 'view'}>`)時,編號那一欄寫 `readOnly`,編輯中仍是唯讀;Field 的 `view` / `readonly` / `disabled` 是整欄 / 整組的狀態,照舊蓋過控件的 `readOnly`。世界級同向:控件自己的 readOnly 在表單欄位包裝元件裡照樣生效 —— MUI InputBase 的 FormControl 狀態清單不含 readOnly、readOnly 直接給 input([InputBase.js#L329](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/InputBase/InputBase.js#L329)、[#L588](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/InputBase/InputBase.js#L588));Chakra `isReadOnly: readOnly ?? isReadOnly ?? field?.isReadOnly`,控件的先於 FormControl 的([use-form-control.ts#L81](https://github.com/chakra-ui/chakra-ui/blob/a1005f7f129f225058e7616c52e580b6cf8dcfdc/packages/components/src/form-control/use-form-control.ts#L81));Ark UI `mergeProps(field?.getInputProps(), props)`,控件自己的 props 蓋過 `Field.Root` 給的([field-input.tsx#L13](https://github.com/chakra-ui/ark/blob/e09ce9dc7c27b6d14258eca4119f546f2b69b680/packages/react/src/components/field/field-input.tsx#L13))。【AI 推導 2026-12-10:Field 明寫 `mode="edit"` 也讓 readOnly 生效(不只預設),依據同上三家「控件自己的先」與上例;待辦 BL-364 列的選項 (a)「Field 只在顯式寫 mode 時才往下傳」在上例會讓編號欄編輯中變可打字,沒採】判定表:`scripts/gates/static/check-field-cascade-resolve.mjs` Check 3。
 
+**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 的畫法也只看解析結果)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。
+
 ---
 
 ## Error — 正交於 mode

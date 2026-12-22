@@ -166,7 +166,8 @@ ANALYZER="$HOOK_DIR/lib/tsx-governance-analysis.mjs"
 
 # TypeScript 從被管的專案解析(consumer 用自己鎖的版本);輸入檔在 cd 之前就接上 stdin,相對路徑照樣讀得到。
 analyze() {
-  (cd "$NODE_PROJECT_ROOT" && node -- "$ANALYZER" item-list-gap 2>/dev/null) < "$1"
+  # 標記只認註解記號後面緊接的(BL-289):先把字串、說明文字裡的換掉,行號與欄位不變
+  governance_real_markers "$(tr -d '\000' < "$1")" | (cd "$NODE_PROJECT_ROOT" && node -- "$ANALYZER" item-list-gap 2>/dev/null)
 }
 
 AFTER_OUT=$(analyze "$AFTER_FILE") \

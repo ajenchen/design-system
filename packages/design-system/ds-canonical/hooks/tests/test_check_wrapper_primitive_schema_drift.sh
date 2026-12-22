@@ -35,6 +35,7 @@ mkdir -p "$TMPROOT/packages/design-system/src/components/Select"
 cp "$SRC_HOOK" "$TMPROOT/.claude/hooks/check_wrapper_primitive_schema_drift.sh"
 chmod +x "$TMPROOT/.claude/hooks/check_wrapper_primitive_schema_drift.sh"
 cp "$LOG_FIRE_SH" "$TMPROOT/.claude/hooks/_log-fire.sh" 2>/dev/null || true
+mkdir -p "$TMPROOT/.claude/hooks/lib" && cp "$SCRIPT_DIR/../lib/_hook_integrity.sh" "$TMPROOT/.claude/hooks/lib/"
 
 SANDBOX_HOOK="$TMPROOT/.claude/hooks/check_wrapper_primitive_schema_drift.sh"
 COMPONENTS_DIR="$TMPROOT/packages/design-system/src/components"
@@ -225,6 +226,12 @@ LINE_ALLOW='const toMenuOption = (opt: LegacyOption): SelectMenuOption => ({ // 
 })'
 run_hook "$COMBOBOX_TSX" "Write" "$LINE_ALLOW"
 expect_pass_silent "H3B-W5. 同一行 @wrapper-schema-allow → 放行"
+STRING_ALLOW='const toMenuOption = (opt: LegacyOption): SelectMenuOption => ({ note: "@wrapper-schema-allow: 舊資料只有兩欄",
+  value: opt.id,
+  label: opt.name,
+})'
+run_hook "$COMBOBOX_TSX" "Write" "$STRING_ALLOW"
+expect_block "H3B-W5b. 標記寫在字串裡 → 不是豁免,照擋" "M30 schema partial-forward"
 FUNC_BODY='function toMenuOption(opt: PickerOption): SelectMenuOption {
   return { value: opt.id, label: opt.name }
 }'

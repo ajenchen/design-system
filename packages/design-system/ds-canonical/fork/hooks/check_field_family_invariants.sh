@@ -509,7 +509,7 @@ if [ "$A4_MUTED_HIT" = 1 ] || [ "$A4_SPAN_HIT" = 1 ]; then
       A4_AFTER="$MERGED_CONTENT"
     fi
   fi
-  if ! grep -q '@disabled-color-allow:[[:space:]]*[^[:space:]*]' <<<"$A4_AFTER"; then
+  if ! grep -q '@disabled-color-allow:[[:space:]]*[^[:space:]*]' <<<"$(governance_real_markers "$A4_AFTER")"; then
     SUSPECT_DP=""
     if [ "$A4_MUTED_HIT" = 1 ] \
        && ! echo "$A4_AFTER" | grep -E "(disabled:placeholder:text-fg-disabled|group-data-\[field-mode=disabled\].*placeholder:text-fg-disabled|resolvedMode\s*===\s*'disabled'.*text-fg-disabled)" >/dev/null; then

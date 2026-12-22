@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:25033a2cfb1e
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:32b99c05b0a0
+ * @implements-reviewed 2026-12-22: 同段加一句「**剛打開就按在外面也算**」(BL-305),量它的 D-*-blank-at-open 列在同一支閘、範圍內最新依賴的樹上一併跑;本檔只負責造那棵樹,不用改
  * @implements-reviewed 2026-12-22: overlay-surface.spec.md「A11y 預設」只改 Esc 的機制說明(新字「新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它」,BL-300),由 overlay-nested-dismiss-invariant.mjs 的 E-*-esc-at-open 列量;本檔量的點外關閉沒變,判定不用改
  * @implements-reviewed 2026-12-12: 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔負責的「延後判的那一下以範圍內最新版那棵樹跑」沒變,判定不用改

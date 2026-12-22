@@ -50,7 +50,7 @@ case "$FILE_PATH" in /*) ABS_PATH="$FILE_PATH" ;; *) ABS_PATH="${GOVERNANCE_PROJ
   || governance_hook_integrity_fail "pixel-quantified after-image is not a readable regular file: $FILE_PATH"
 CONTENT=$(cat "$ABS_PATH") || governance_hook_integrity_fail "pixel-quantified after-image read failed: $FILE_PATH"
 
-HEAD3=$(printf '%s\n' "$CONTENT" | sed -n '1,3p') || governance_hook_integrity_fail 'pixel-quantified head extraction failed'
+HEAD3=$(governance_real_markers "$(printf '%s\n' "$CONTENT" | sed -n '1,3p')") || governance_hook_integrity_fail 'pixel-quantified head extraction failed'
 if governance_hook_grep_q 'pixel-quantified escape matcher failed' "$HEAD3" -qE '//[[:space:]]*@pixel-quantified-allow:'; then
   exit 0
 fi

@@ -850,7 +850,7 @@ rule_name_jargon() {
   fi
 
   local hits rc=0
-  hits=$(python3 -S -c "$_STORY_LEVEL_NAMES_PY" r5 < "$SCAN_FILE") || rc=$?
+  hits=$(governance_real_markers "$(cat "$SCAN_FILE")" | python3 -S -c "$_STORY_LEVEL_NAMES_PY" r5) || rc=$?
   [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"
   [ "$rc" -eq 0 ] || governance_hook_integrity_fail 'R5 story name scan failed'
   [ -z "$hits" ] && return 0
@@ -1040,7 +1040,7 @@ rule_story_archetype_registry() {
     if [ ! -f "$SAFE_FILE" ] || [ ! -r "$SAFE_FILE" ]; then
       governance_hook_integrity_fail 'R8 story target is unavailable or unsafe'
     fi
-    DISK_HEAD=$(head -10 "$SAFE_FILE" 2>/dev/null) \
+    DISK_HEAD=$(governance_real_markers "$(head -10 "$SAFE_FILE" 2>/dev/null)") \
       || governance_hook_integrity_fail 'R8 story target read failed'
     grep -qE '@story-baseline-allow:' <<< "$DISK_HEAD" 2>/dev/null
     DISK_MARKER_RC=$?

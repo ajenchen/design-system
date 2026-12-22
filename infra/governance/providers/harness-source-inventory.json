@@ -54,10 +54,11 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs",
-        "sha256": "ce6e4fc2157d92a92990a1d9cbe2ab50d8416c912098f48e3f5024ece829be96",
+        "sha256": "e5523873972561c0e65344c4b74ec07c9d28a3db01b1311625dd6c91410980ae",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh",
-          "packages/design-system/ds-canonical/hooks/tests/test_check_benchmark_citation.sh"
+          "packages/design-system/ds-canonical/hooks/tests/test_check_benchmark_citation.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_hook_integrity_classification.sh"
         ]
       },
       {
@@ -103,7 +104,8 @@
           "packages/design-system/ds-canonical/hooks/lib/_chrome_header_handcraft.sh",
           "packages/design-system/ds-canonical/hooks/lib/_header_with_tabs_border.sh",
           "packages/design-system/ds-canonical/hooks/lib/_overlay_handcraft.sh",
-          "packages/design-system/ds-canonical/hooks/tests/test_check_story_invariants.sh"
+          "packages/design-system/ds-canonical/hooks/tests/test_check_story_invariants.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_hook_integrity_classification.sh"
         ]
       },
       {

@@ -82,7 +82,8 @@ BODY=$(perl -0777 -pe 's{\{/\*.*?\*/\}}{}gs; s{/\*.*?\*/}{}gs; s{^[ \t]*//.*$}{}
 add_violation() { VIOLATIONS="${VIOLATIONS}\n- $1"; }
 has_rationale() {
   local marker="$1"
-  grep -Eq "${marker}:[[:space:]]*.{8,}" "$FILE_PATH" 2>/dev/null
+  # 只認註解記號後面緊接的標記(BL-289);標記名一律帶 @,跟擋下時教的寫法一樣
+  grep -Eq "@${marker#@}:[[:space:]]*.{8,}" <<<"$MARKED"
 }
 
 # The deny-list stays in the runner-authenticated corpus. The fork builder mechanically rewrites
@@ -129,7 +130,7 @@ SHADCN_ALIASES=$(jq -er --arg owner "$CANONICAL_REGISTRY_OWNER" '
 # 逐行豁免(2026-11-27 r72;以前這條沒有任何出口):用到別名的每一行,同一行或上一行寫
 # `@shadcn-alias-ok: <理由>`(冒號後至少 8 個字,與本檔 has_rationale 同一個門檻)。判定照舊用去註解後的 BODY;
 # 豁免要「每一個用到該別名的程式行」都有標記才算,一行沒有就照擋(只出現在行尾註解、沒有程式行 = 不算豁免,照舊擋)。
-MARKED=$(governance_real_markers "$(cat "$FILE_PATH")") \
+MARKED=$(governance_marker_view "$(cat "$FILE_PATH")" any-allow code-quality-allow overlay-handcraft-allow menu-item-handcraft-allow) \
   || governance_hook_integrity_fail 'consumer quality exemption marker scan failed'
 CODE_MASKED=$(governance_mask_comments < "$FILE_PATH") \
   || governance_hook_integrity_fail 'consumer quality alias comment mask failed'
@@ -175,12 +176,14 @@ ANY_HITS=''
 [[ "$CODE_MASKED" != *any* ]] || ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
   open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
   my @orig = <$fh>; close $fh;
+  open(my $mark_fh, "<&=5") or exit 3;
+  my @marks = <$mark_fh>;
   my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
   my ($prev, $hit_count) = (0, 0);
   for my $i (0 .. $#orig) {
     my $line = $orig[$i];
     my $code = defined $masked[$i] ? $masked[$i] : "";
-    my $allow = $line =~ /any-allow:\s*.{8,}/; next if $line =~ /^\s*(\/\/|\*|\/\*)/;
+    my $allow = ($marks[$i] // "") =~ /\@any-allow:\s*.{8,}/; next if $line =~ /^\s*(\/\/|\*|\/\*)/;
     if (!$prev && !$allow && ($code =~ /(:\s*any\b|\bas\s+any\b|<any>|\bany\[\]|Record<[^,]+,\s*any>)/)) {
       print(($i + 1) . ":$line");
       $hit_count++;
@@ -188,15 +191,15 @@ ANY_HITS=''
     }
     $prev = $allow;
   }
-' <<< "$CODE_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality any parser failed'
+' <<< "$CODE_MASKED" 5<<< "$MARKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality any parser failed'
 [ -n "$ANY_HITS" ] && add_violation "TypeScript any without // any-allow: <specific rationale>: ${ANY_HITS//$'\n'/ | }"
 
 if quality_path_matches "$FILE_PATH" '\.tsx$'; then
   LINES=$(wc -l < "$FILE_PATH" | tr -d ' ') \
     || governance_hook_integrity_fail 'consumer quality line counter failed'
   if [ "${LINES:-0}" -gt 800 ]; then
-    FILE_HEAD=$(sed -n '1,20p' "$FILE_PATH")
-    if ! grep -Eq 'code-quality-allow:[[:space:]]*file-size[[:space:]]+.{8,}' <<<"$FILE_HEAD"; then
+    FILE_HEAD=$(sed -n '1,20p' <<<"$MARKED")
+    if ! grep -Eq '@code-quality-allow:[[:space:]]*file-size[[:space:]]+.{8,}' <<<"$FILE_HEAD"; then
       add_violation "tsx file has ${LINES} lines (>800) without a reasoned file-size exception(真有理由:檔案前 20 行寫 // code-quality-allow: file-size <至少 8 個字的理由>)"
     fi
   fi

@@ -214,7 +214,7 @@ case "$FILE_PATH" in
         FIRST_LINES_E2=$(printf '%s\n' "$NEW_CONTENT" | sed -n '1,5p')
         grep -qE '//[[:space:]]*@l3-import-allow:' <<<"$FIRST_LINES_E2" && ALLOW_E2=1
         if [ -f "$FILE_PATH" ] && [ "$ALLOW_E2" = "0" ]; then
-          ON_DISK_FIRST=$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)
+          ON_DISK_FIRST=$(governance_real_markers "$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)")
           grep -qE '//[[:space:]]*@l3-import-allow:' <<<"$ON_DISK_FIRST" && ALLOW_E2=1
         fi
         if [ "$ALLOW_E2" = "0" ]; then

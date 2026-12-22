@@ -142,6 +142,16 @@ const cols = [{ accessorKey: "x", size: 240 }]
 '
 expect_silent "B.2.4 cell-registry skip → silent"
 
+# 7b. 豁免標記只認註解記號後面緊接的(BL-289):真標記放行、寫在字串裡照擋
+run_hook "/r/src/app/report.tsx" '
+const cols = [col.display({ id: "actions", size: 96 })] // @datatable-column-size-skip: 匯出 PDF 固定欄寬
+'
+expect_silent "B.2.5 行尾有理由的豁免 → 放行"
+run_hook "/r/src/app/report.tsx" '
+const cols = [col.display({ id: "actions", size: 96, note: "@datatable-column-size-skip: 匯出" })]
+'
+expect_block "B.2.6 標記寫在字串裡 → 照擋" "欄定義用了 TanStack"
+
 echo ""
 echo "=== B.3 filter↔sort sibling sync ==="
 
@@ -193,6 +203,7 @@ fi
 FAULT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FAULT_DIR:-}" ] && [ -d "$FAULT_DIR" ] || { echo "❌ mktemp -d failed(FAULT_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf -- "$FAULT_DIR"' EXIT
+mkdir -p "$FAULT_DIR/lib" && cp "$(dirname "$HOOK")/lib/_hook_integrity.sh" "$FAULT_DIR/lib/"
 awk '
   { print }
   $0 == "r1_datatable_invariants() {" { print "return 1" }
