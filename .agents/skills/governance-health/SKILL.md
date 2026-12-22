@@ -1,6 +1,6 @@
 ---
 name: governance-health
-description: Monthly provider-neutral governance health scan(月度觸發 = `npm run release:status`「防線健康」:本機上次執行紀錄超過 30 天或沒有紀錄就列 🔔 到期,讀不到列量不到;判定在 `scripts/lib/defense-health.mjs` 的 dueAiSkills,跑完照 Phase 5 記一筆). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
+description: Monthly provider-neutral governance health scan(月度觸發 = `npm run release:status`「防線健康」:本機上次執行紀錄超過 30 天或沒有紀錄就列 🔔 到期). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md; provider: codex; do not edit this adapter view. -->
@@ -23,8 +23,6 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 ## When to run
 
 - 月度 check(預設 cadence)—— 不靠記得:`npm run release:status` / release:auto 每輪印的「防線健康」段,本機上次執行紀錄 > 30 天(或從沒記過)就列 `🔔 /governance-health:到期`(判定 `scripts/lib/defense-health.mjs` 的 `dueAiSkills`;觸發層級 T5,`rule-placement.md`「觸發層級」)
-- repository instruction 行數突增(> 100 行/month)→ trigger
-- Git-owned `hook-fires.jsonl` > 5MB → trigger
 - `/design-system-audit` Phase 4.5(Governance sprawl check)報告 sprawl 時(該 phase 只 chain `/knowledge-prune`,本 skill 由執行者接著跑)
 - user 說「governance 健康嗎」/「有沒有 rule 該 retire」/「哪條 rule 該升級」
 
@@ -57,8 +55,8 @@ resolver 只允許真實 Git directory 下的 `governance-runtime/`，並逐檔�
 
 | Metric | Source | 判斷 |
 |--------|--------|------|
-| **Hook fire count**(per hook,6 月窗)| `hook-fires-per-hook.jsonl`(+ `.jsonl.YYYYMM` rotation 檔)或 `npm run audit:hook-quality`(產 hook-quality-report.json 含 fire_count_6mo/dead 分類);**`hook-fires.jsonl` 記的是 governance-file 編輯軌跡(hot files 分析用),無 hook 名欄** | 0 fire = retire 候選;>50 fire = hot rule |
-| **Skill invoke count**(per skill,3 月窗)| `skill-invokes.jsonl`(若存在)| 0 = dead;< 3 = under-used |
+| **Hook fire count**(per hook,6 月窗)| `hook-fires-per-hook.jsonl`(+ `.jsonl.YYYYMM` rotation 檔)或 `npm run audit:hook-quality`(產 hook-quality-report.json 含 fire_count_6mo/dead 分類);**`hook-fires.jsonl` 記的是 governance-file 編輯軌跡(hot files 分析用),無 hook 名欄** | 0 fire → 照 2b 的前提判,前提不成立就寫「量不到」;>50 fire = hot rule |
+| **Skill invoke count**(per skill,3 月窗)| `skill-invokes.jsonl`(若存在)| 0 → 照 2b 的前提判,前提不成立就寫「量不到」;< 3 = under-used |
 | **User correction signals**(per session)| `user-corrections.jsonl` count + sample | 超過門檻 = 需 codify(門檻見下方「2c」:唯一 SSOT 是 `session_start_governance_check.sh` Check 3)|
 | **File size trend**(weekly snapshot)| `$GOVERNANCE_TELEMETRY_DIR/metric-snapshots.jsonl`(若存在)裡 `tag:"auto-daily"` 列的 `instruction_lines` | repository instruction 增速 > 5 line/week = sprawl alert |
 | **Benchmark freshness**(external)| `infra/governance/runtime/benchmarks/last-fetch.txt` | > 30 天 = 過期 → 先跑 `bash governance/benchmarks/fetch.sh` 再讀下一列 |
@@ -75,7 +73,7 @@ resolver 只允許真實 Git directory 下的 `governance-runtime/`，並逐檔�
 
 規則 fire > 50 次 / 6 月 = 該 rule 反覆觸發 = 問題普遍 = 值得上升 Meta-Pattern layer 收斂(對齊 mindset #6「大原則吸收瑣碎」)。
 
-Output: 「`check_item_list_gap.sh` 6 月 fired 78 次 → 提議擴充到 `packages/design-system/ds-canonical/rules/meta-patterns.md` M18?」
+Output: 「`<hook 檔名>` 6 月 fired 78 次 → 提議併進 `packages/design-system/ds-canonical/rules/meta-patterns.md` 裡管同一件事的那一條(寫出是哪一條、為什麼是同一件事;沒有就提新的一條)」
 
 #### 2b. Dead rule → retire 候選
 
@@ -93,7 +91,7 @@ Output: 「過去 4 週 user 糾正 15 條,sample: ..., 提議:升級 M19「XX p
 
 #### 2d. 退場率連續偏低 → 換 `/knowledge-prune` 掃描策略候選
 
-`/knowledge-prune` Phase 5 每次跑完在同一份 `metric-snapshots.jsonl` 寫一列 `tag:"knowledge-prune"`(含 `retire_rate`,行數欄位用 v3 的 `instruction_lines`)。每個日曆季取最後一列,看最近三季:
+`/knowledge-prune` Phase 5 每次跑完在同一份 `metric-snapshots.jsonl` 寫一列 `tag:"knowledge-prune"`(含 `retire_rate`,行數欄位用 v4 的 `instruction_lines`)。每個日曆季取最後一列,看最近三季:
 
 ```bash
 SNAP="$(node scripts/lib/governance-runtime-evidence.mjs --repo-root . --telemetry --path metric-snapshots.jsonl)" || exit 2
@@ -195,11 +193,11 @@ report 是 receipt，不是 approval milestone；完成後直接 routing:
 **執行紀錄(月度觸發的另一半)**:報告產出後跑 `node scripts/lib/defense-health.mjs --record-run=governance-health`,寫 `<git dir>/governance-runtime/evidence/skill-runs/governance-health.json`(只有 `skill` 與 `at`;經 `scripts/lib/governance-runtime-evidence.mjs` 的安全解析)。沒記 = 下一輪 release:status 仍列到期。這是本次執行的收據,不是 telemetry、不改任何 policy。
 
 本 skill 保持 read-only，不直接 append telemetry。`$GOVERNANCE_TELEMETRY_DIR/metric-snapshots.jsonl` 有三個寫入者(另外兩個 skill 寫的 `$GOVERNANCE_STATE_DIR/metric-snapshots.jsonl` 是同一份檔:`scripts/lib/governance-runtime-evidence.mjs` 的 `resolveProviderTelemetryStateRoot` 與 hook 的 `governance_runtime_state_dir` 都解析到 `GOVERNANCE_STATE_DIR`,沒設就是 `<real-git-dir>/governance-runtime/`),各寫各的 `tag`、欄位不一樣。本 skill 讀欄位的兩處(Phase 1、§2d)一律先用 `tag` 篩選;不分 `tag` 的讀取只有一處,是下面 R3 的 24 小時去重:
-- canonical `stop_passive_logging.sh` R3:trusted adapter 已明示 `GOVERNANCE_TELEMETRY_OPT_IN=1` 時寫 `tag:"auto-daily"` 列,欄位是 schema v3(距檔案最後一列不到 24 小時就不寫;它只讀最後一列的 `ts`,不看那列是哪個寫入者寫的):
+- canonical `stop_passive_logging.sh` R3:trusted adapter 已明示 `GOVERNANCE_TELEMETRY_OPT_IN=1` 時寫 `tag:"auto-daily"` 列,欄位是 schema v4(距檔案最後一列不到 24 小時就不寫;它只讀最後一列的 `ts`,不看那列是哪個寫入者寫的):
 ```json
-{"ts":"<UTC ISO 8601>","schema_version":"v3","tag":"auto-daily","instruction_lines":N,"memory_entries":N,"hooks_total":N,"skills_total":N,"untested_hooks":N,"last_prune_days_ago":N,"corrections_pending":N}
+{"ts":"<UTC ISO 8601>","schema_version":"v4","tag":"auto-daily","instruction_lines":N,"memory_entries":N,"hooks_total":N,"skills_total":N,"corrections_pending":N}
 ```
-- `/knowledge-prune` Phase 5:寫 `tag:"knowledge-prune"` 列(含 `retire_rate`,行數欄位用 v3 的 `instruction_lines`),由 §2d 讀。
+- `/knowledge-prune` Phase 5:寫 `tag:"knowledge-prune"` 列(含 `retire_rate`,行數欄位用 v4 的 `instruction_lines`),由 §2d 讀。
 - `/codify-corrections` Phase 4:寫 `tag:"codify-corrections-run"` 列(`processed`/`p0`/`p1`/`p2`,沒有行數欄位),Phase 1 與 §2d 都不讀。
 
 下次 Phase 1 對比 trend。

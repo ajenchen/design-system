@@ -61,7 +61,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 單選 | `Select` | Combobox 永遠多選；單選場景強迫使用者每次手動清除再選新的 |
-| 2-5 個選項且全部可見 | Checkbox stack（`SelectionItem` 垂直排列）| 全可見 + 掃視快 + 支援描述文字 |
+| 2-5 個選項且全部可見 | `<CheckboxGroup>`| 全可見 + 掃視快 + 支援描述文字 |
 | 階層結構（父/子節點）| `TreeView` | Combobox 是平面選項，沒有層級概念 |
 | 布林群組（多個獨立 on/off） | 多個 `Switch` | 每個開關是獨立功能，不是「從清單選」 |
 
@@ -114,7 +114,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 每個 Tag 有 dismiss 按鈕（X），點擊移除該選項。
 
-Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒有下一個則前一個；最後一個移除後回 owner:`searchable` + `searchIn='trigger'` 時是欄位內的搜尋框(它恆在,見「邊界案例」Empty),其餘是 combobox 觸發區。焦點不可因 DOM unmount 掉到 `body`；PeoplePicker 的自訂 avatar Tag 亦走相同 `data-collection-remove` contract。**只在焦點會跟著被移除的東西一起消失時才接力**(焦點在某顆 × 或 Tag 區裡別的東西上);焦點不在 Tag 區(浮層內搜尋框握著焦點、Safari 點按鈕不給焦點)→ 不動焦點(實作全 DS 一支 `../../lib/collection-removal-focus.ts` `focusAfterCollectionRemoval`,2026-10-01 由本元件 `focusAfterTagRemoval`、FileUpload、AgentPanel 輸入盒附件列三份收成;2026-09-30 前不論焦點在哪一律搬到下一顆 × 或 owner,浮層內搜尋框握著焦點時會被拉回觸發區)。**「+N」浮出清單裡的 ×** 走同一條移除路徑:焦點在那顆 × 上(滑鼠按下、搜尋框沒握著焦點時)→ 移除後交回 owner(卡片裡的 × 不在欄位的接力序上),不掉到 `body`;consumer 自訂的隱藏項(`renderHiddenTag`)一律用它的第二個參數 `onRemove` 移除 —— 自己呼叫 `onChange` 會跳過焦點接力(PeoplePicker 2026-09-30 前就是這樣,焦點掉到 body,實測)。
+移除後焦點去哪照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」;本元件的退路(owner):`searchable` + `searchIn='trigger'` 時是欄位內的搜尋框(它恆在,見「邊界案例」Empty),其餘是 combobox 觸發區。PeoplePicker 的自訂 avatar Tag 亦走相同 `data-collection-remove` contract。**「+N」浮出清單裡的 ×** 走同一條移除路徑:焦點在那顆 × 上(滑鼠按下、搜尋框沒握著焦點時)→ 移除後交回 owner(卡片裡的 × 不在欄位的接力序上),不掉到 `body`;consumer 自訂的隱藏項(`renderHiddenTag`)一律用它的第二個參數 `onRemove` 移除 —— 自己呼叫 `onChange` 會跳過焦點接力(PeoplePicker 2026-09-30 前就是這樣,焦點掉到 body,實測)。
 
 **`Backspace`**(`searchIn='trigger'`,關鍵字空白時):等於按最後一個 Tag 的 ×,刪掉它;只選「不限」時刪掉「不限」、回到未選。焦點在欄位內搜尋框或觸發區本身都算,刪完焦點不動、清單開關不變;按住連發不連刪、組字中不刪;讀屏念「已移除『X』」。規則、三家依據與哪幾項是 AI 推導住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard `Backspace` 列(2026-10-07 待辦總帳 K1)。浮層內搜尋框(`searchIn='menu'`,本元件與 PeoplePicker 多選的**預設**;不可搜尋的欄位同一路):**清單關著、焦點在觸發區本身**按 `Backspace` 一樣刪最後一個值(2026-10-13 待辦 K1b (a):與上面那一格同一個情境 —— 焦點在握著值的欄位上、沒有關鍵字;規則與播報、連發、組字同上);**焦點在浮層裡的搜尋框**按 `Backspace` 只刪字、不刪值(K1b (b) 不做:三家都沒有「浮層裡的搜尋框刪欄位上的值」這種做法,搜尋框在另一個 portal、跟 Tag 不相鄰)。
 
@@ -160,11 +160,11 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 | Prop | 意思 | 指示 | SSOT |
 |---|---|---|---|
 | `loading?: boolean` | **這個值**在讀取 / 驗證 / 儲存(與 Input `loading` 同義) | 觸發點右側、ChevronDown 左邊放列圖示尺寸的 `CircularProgress`(`combobox.tsx` `chevronEl`;`iconSize` sm/md 16 / lg 20)+ 觸發點 `aria-busy`;選單照常可開可選、與選項多寡 / 搜尋位置無關 | `../Field/field-controls.spec.md`「Loading state」 |
-| `optionsLoading?: boolean` | **選項清單**在抓(2026-09-09 改名自 `loading`) | forward 給 SelectMenu:只在選單內,沒有可顯示選項時一列「載入選項中」訊息列 + listbox `aria-busy`;**觸發點與浮層搜尋列都不轉圈**(2026-09-08 的搜尋列轉圈與 `CommandInput loading` 已退役)。本機過濾已有選項時保留、遠端搜尋抓資料中舊選項不顯示 | `../SelectMenu/select-menu.spec.md`「Loading」 |
+| `optionsLoading?: boolean` | **選項清單**在抓(2026-09-09 改名自 `loading`) | forward 給 SelectMenu,只在選單內;**觸發點與浮層搜尋列都不轉圈** | `../SelectMenu/select-menu.spec.md`「Loading」 |
 
 歷史:2026-05-15 audit B 補 → 2026-07-04 Q3「不清空 stale options」→ 2026-09-08 兩處轉圈 → **2026-09-09 拆成兩個 prop、選項載入指示只在選單內**。
 
-**遠端搜尋**:`filterOption?: boolean`(預設 true)與 `onSearchChange?: (value: string) => void`(2026-09-08 user 拍板「併，然後把所有 select menu 相關問題全部追根究底按著我們的結論處理完」,出處見 `../SelectMenu/select-menu.spec.md`「遠端搜尋」):遠端搜尋時 `filterOption={false}` 不在本機二次過濾(trigger / menu 兩種搜尋位置都不過濾),搜尋字經 `onSearchChange` 回呼(含清空:關閉時、欄位內多選挑選後、一鍵清空都會收到 '')。**可搜尋時搜尋字一律由本元件持有**、以受控 `search` 交給 SelectMenu,兩種搜尋框位置都是(`searchIn='trigger'` 自 2026-09-09,順帶讓 trigger 模式的 creatable 建立列真的會出現;`searchIn='menu'` 自 2026-09-30,欄位上的一鍵清空才碰得到浮層內搜尋框的字);清空規則住 SelectMenu、經 `onSearchChange('')` 叫本元件清(`select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」實作條)。`suggestions?: ComboboxOption[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)機械 forward(2026-09-09):關鍵字空時列建議群組(必有標題)、抓資料中舊清單不顯示、沒建議也沒在載入時顯示提示列;已選 tag 的 label 同時回查 `options` 與 `suggestions`(`combobox.tsx` `items`)。遠端模式多選 footer 的全選不渲(部分清單)。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
+**遠端搜尋**(`filterOption` / `onSearchChange` / `suggestions` / `suggestionsLabel` / `searchHintText`):原樣轉給 SelectMenu,規則與 user 原話住 `../SelectMenu/select-menu.spec.md`「遠端搜尋」「Suggestions」。Combobox 自己只多兩件:(1) **可搜尋時搜尋字一律由本元件持有**、以受控 `search` 交給 SelectMenu,兩種搜尋框位置都是(`searchIn='menu'` 自 2026-09-30,欄位上的一鍵清空才碰得到浮層內搜尋框的字);清空規則住 SelectMenu、經 `onSearchChange('')` 叫本元件清(「搜尋關鍵字何時保留、何時清空」實作條)。(2) 已選 tag 的 label 同時回查 `options` 與 `suggestions`(`combobox.tsx` `items`)。
 
 ---
 
@@ -188,9 +188,9 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 走 Field SSOT(`Field/form-validation.spec.md`)。Combobox 為 form control,validation 行為:
 
 - `required` + `value=[] / null` → submit 時 trigger error,`aria-invalid="true"` + error border
-- `errorMessage` prop 由 Field wrapper 顯示於下方
-- multi mode 可附 `min` / `max` selected count 限制(consumer 自驗,Combobox 不獨立 own validation rules)
-- Validation timing:預設 onBlur + onSubmit,onChange 不立即 validate(避免邊選邊紅)
+- 錯誤文字用 `<FieldError>`,顯示在欄位下方
+- 可附 `min` / `max` selected count 限制(consumer 自驗,Combobox 不獨立 own validation rules)
+- 何時驗證、何時清掉錯誤:`../Field/form-validation.spec.md` 規則 1-9
 
 ## 表單整合(`useFormValidation`,2026-10-01)
 
@@ -203,7 +203,7 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 
 ## Ref 契約(cross-mode 例外,2026-07-17 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)
 
-Combobox 是 **4-mode field**(edit / view / readonly / disabled),各 mode 渲染**本質不同的 subtree**(edit = 觸發區 + 自建浮層選單,沒有隱藏的原生控件;view/readonly = `ReadonlyMultiSelect`)。**`ref` 只保證在 edit mode 指向 trigger root(`__triggerRef`)**;view / readonly / disabled mode **不保證穩定 root**(對齊 React「avoid over-exposing DOM nodes in higher-level components」)。需在任意 mode 取穩定 DOM root 的 consumer 應在外層自包一層容器,不依賴 Combobox `ref` 跨 mode 一致。與 T1 RadioGroup / Switch 的跨 mode 缺口採同一哲學(記錄例外,不硬造統一 host)。
+Combobox 是 **4-mode field**(edit / view / readonly / disabled),各 mode 渲染**本質不同的 subtree**(edit = 觸發區 + 自建浮層選單,沒有隱藏的原生控件;view/readonly = `ReadonlyMultiSelect`)。**`ref` 只保證在 edit mode 指向 trigger root(`__triggerRef`)**;view / readonly / disabled mode **不保證穩定 root**(對齊 React「avoid over-exposing DOM nodes in higher-level components」)。需在任意 mode 取穩定 DOM root 的 consumer 應在外層自包一層容器,不依賴 Combobox `ref` 跨 mode 一致。
 
 ---
 
@@ -264,10 +264,10 @@ Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。
 (24×24)」已於 2026-09-24 撤回 —— 本 DS 以滑鼠指標的精度為前提,不拿觸控門檻當尺寸依據
 (owner = `ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)。
 
-**連帶影響**:`PeoplePicker` 內部就是包 `<Combobox>`(自己沒有原生 picker),所以它的觸控選單一併
+**連帶影響**:`PeoplePicker` 多人選擇內部就是包 `<Combobox>`(自己沒有原生 picker),所以它的觸控選單一併
 變成同一套浮層;`DataTable` 的多選儲存格靠 `defaultOpen` / `onOpenChange` 進出編輯,這兩個 prop
-在舊的觸控路徑不被消費,現在恢復作用。`Select` 有自己的 `NativeSelect`(單選退原生 picker),
-**不在本次範圍**,維持不變。
+在舊的觸控路徑不被消費,現在恢復作用。`Select` 當時留著原生 picker,
+2026-12-22 也收成同一條(`../Select/select.spec.md`「單一路徑（不分裝置）」)。
 
 **閘**:`scripts/gates/browser/combobox-single-path-invariant.mjs` —— 在 `hasTouch + isMobile`(`(pointer: coarse)`
 為真)的瀏覽器 context 下確認欄位裡沒有原生 `<select>`、點下去開的是 cmdk 浮層、且搜尋 / 全選 footer /

@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
@@ -60,9 +61,31 @@ interface ChartContainerProps extends React.ComponentProps<'div'> {
   children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>['children']
 }
 
+/**
+ * 圓餅 / 環圈的那一層不進 Tab 路:Recharts 的 `Pie` 預設 `rootTabIndex: 0`,但它沒有任何按鍵處理(3.8.1 `polar/Pie.js`),
+ * 停在上面什麼都做不了;能用方向鍵看資料點的是外層圖表(`accessibilityLayer`)。不可操作的東西不該是停點(focus-canonical「問題一」)。
+ * `rootTabIndex` 住在使用者自己寫的 `<Pie>` 上、圖表外框管不到,所以畫好之後改屬性(圖表晚一拍才畫、換資料會重畫 → 用觀察器)。
+ */
+function usePieOutOfTabOrder(ref: React.RefObject<HTMLDivElement | null>) {
+  React.useEffect(() => {
+    const host = ref.current
+    if (!host) return
+    const sync = () => {
+      for (const pie of host.querySelectorAll('.recharts-pie[tabindex="0"]')) pie.setAttribute('tabindex', '-1')
+    }
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(host, { childList: true, subtree: true, attributeFilter: ['tabindex'] })
+    return () => observer.disconnect()
+  }, [ref])
+}
+
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ id, className, children, config, ...props }, ref) => {
     const uniqueId = React.useId()
+    const innerRef = React.useRef<HTMLDivElement | null>(null)
+    const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
+    usePieOutOfTabOrder(innerRef)
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
     const ctxValue = React.useMemo(() => ({ config }), [config])
@@ -82,7 +105,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     return (
       <ChartContext.Provider value={ctxValue}>
         <div
-          ref={ref}
+          ref={setRef}
           // 2026-07-14 audit Dim 9(passthrough 完整度):id 原被 destructure 只拿去組 data-chart,
           // native id attr 靜默吞掉 —— consumer 傳 id 期待 DOM id(anchor / aria 參照)必須落地。
           id={id}

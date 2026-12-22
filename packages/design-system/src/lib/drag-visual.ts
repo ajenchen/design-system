@@ -359,13 +359,12 @@ export const DRAG_ACTIVATION_DISTANCE_PX = 8
  * 回傳讓被拖曳者中心對齊它所需的座標。找不到就回 undefined(dnd-kit 會維持原位),
  * 這樣「左邊只剩鎖定欄」之類的情況自然就是不動,不需要另外寫規則。
  *
- * `includeOrigin`:把被拖那一項原本的位置也算一格(可排序清單用,`./drag-sortable-list.ts`)。
- * 不算的話,按 ↓ 再按 ↑ 會越過原位、跳到上一項去。
+ * 被拖那一項(`active`)原本的位置不算一格。要算的(可排序清單:按 ↓ 再按 ↑ 要回得到原位)把 `active` 換成對不到任何落點的 id 再傳進來
+ * (`./drag-sortable-list.ts`)。
  */
 export function createStepToNeighborCoordinateGetter(
   /** 判斷某個落點在這一趟拖曳裡合不合法(例如型別要相同、鎖定欄要排除)。 */
   isValidTarget?: (targetId: string, activeId: string, context: StepGetterContext) => boolean,
-  { includeOrigin = false }: { includeOrigin?: boolean } = {},
 ) {
   return (event: KeyboardEvent, args: StepGetterArgs) => {
     const AXIS: Record<string, 'x' | 'y'> = {
@@ -385,7 +384,7 @@ export function createStepToNeighborCoordinateGetter(
     let best: number | null = null
     context.droppableRects.forEach((r, id) => {
       const sid = String(id)
-      if (sid === String(active) && !includeOrigin) return
+      if (sid === String(active)) return
       if (isValidTarget && !isValidTarget(sid, String(active), context)) return
       const c = centerOf(r)
       // 只看前方的;`+1` 的容差避開浮點與同中心的情況

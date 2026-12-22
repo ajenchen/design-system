@@ -12,6 +12,7 @@ import { Logo, GradientText } from './ui/primitives.tsx'
 import { icons } from 'lucide-react'
 import { clamp, ease, lerp, prog, spring } from './lib/anim.ts'
 
+import { dominantColor } from './core/background.ts'
 import { FPS, W, H, VIEW, KB, setOutput, planOf, frameCam, camFor, screenOf, lerpRectGeo, lerpRect, intersect, insetOf, type Cam, type Rect } from './core/camera.ts'
 import { cardLayout as cardLayoutOf, checkStyle, springOf, transitionLen, transitionOf, wordsCss, type FilmStyle, type MoodStyle, type Words } from './core/style.ts'
 import { timeline, winAmt, cutCues as storyCues, lintShots as storyLintShots, FLOOD_RUSH, type TakeMeta } from './core/cues.ts'
@@ -29,7 +30,11 @@ const OWN_STORIES = Object.keys(STORIES).map(storyName).filter((n) => !n.startsW
 export const STORY_NAME = new URLSearchParams(location.search).get('story') || (OWN_STORIES.length === 1 ? OWN_STORIES[0] : OWN_STORIES.length ? '' : 'example')
 const STORY_OR_NONE: Story | undefined = STORIES[`./story/${STORY_NAME}.story.ts`]
 export function storyProblems(): string[] {
-  if (STORY_OR_NONE) return []
+  if (STORY_OR_NONE) {
+    // the takes are captured at 60 and the tools count 60 frames a second (stills.cjs, render.cjs, clip.sh, filmcheck.py)
+    const fps: number = STORY_OR_NONE.output.fps
+    return fps === 60 ? [] : [`故事「${STORY_NAME}」的 output.fps 是 ${fps}：只支援 60（擷取、定格、算圖、混音和驗收都以每秒 60 格計）。`]
+  }
   const all = Object.keys(STORIES).map(storyName)
   if (!STORY_NAME) return [`這支片的故事不只一個（${OWN_STORIES.join('、')}），用 ?story=<名稱>（工具用 STORY=<名稱>）指定要播哪一個。`]
   return [`找不到故事「${STORY_NAME}」：src/story/ 裡有 ${all.join('、') || '（沒有任何故事）'}。` + (OWN_STORIES.length > 1 ? `這支片的故事不只一個（${OWN_STORIES.join('、')}），用 ?story=<名稱>（工具用 STORY=<名稱>）指定。` : '')]
@@ -181,6 +186,22 @@ const transLen = (s: TakeShot) => transitionLen(look(), s.transIn)
 type RegionLayer = { src: number; rows: [number, number]; dy: number; alpha: number }
 type RegionDraw = { region: Rect; layers: RegionLayer[] }
 const fxChromeSrc = (fx: ScrollFx, t: number, n: number) => Math.min(n - 1, fx.before + Math.round((t - fx.at) * FPS))
+// the background of a region of a captured frame (core/background.ts), read from 64×64 of its own pixels
+const regionBgs = new Map<string, string>()
+function regionBg(img: HTMLImageElement, url: string, [rx, ry, rw, rh]: Rect, D: number) {
+  const key = `${url}|${rx},${ry},${rw},${rh}`
+  let bg = regionBgs.get(key)
+  if (bg === undefined) {
+    const c = document.createElement('canvas')
+    c.width = c.height = 64
+    const x = c.getContext('2d', { willReadFrequently: true })!
+    x.imageSmoothingEnabled = false
+    x.drawImage(img, rx * D, ry * D, rw * D, rh * D, 0, 0, 64, 64)
+    bg = dominantColor(x.getImageData(0, 0, 64, 64).data)
+    regionBgs.set(key, bg)
+  }
+  return bg
+}
 export function UICanvas({ take, src, cam, style, free = false, shift, regionDraws }: { take: string; src: number; cam: Cam; style?: CSSProperties; free?: boolean; shift?: { region: Rect; dy: number }; regionDraws?: RegionDraw[] }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const url = frameUrl(take, src)
@@ -204,7 +225,7 @@ export function UICanvas({ take, src, cam, style, free = false, shift, regionDra
       const X = (rx - sx0) * kx, Y = (ry - sy0) * ky, Wd = rw * kx, Hd = rh * ky
       ctx.save()
       ctx.beginPath(); ctx.rect(X, Y, Wd, Hd); ctx.clip()
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, Wd, Hd)
+      ctx.fillStyle = regionBg(img, url, shift.region, D); ctx.fillRect(X, Y, Wd, Hd)
       ctx.drawImage(img, rx * D, ry * D, rw * D, rh * D, X, Y + shift.dy * ky, Wd, Hd)
       ctx.restore()
     }
@@ -214,7 +235,9 @@ export function UICanvas({ take, src, cam, style, free = false, shift, regionDra
       const X = (rx - sx0) * kx, Y = (ry - sy0) * ky, Wd = rw * kx, Hd = rh * ky
       ctx.save()
       ctx.beginPath(); ctx.rect(X, Y, Wd, Hd); ctx.clip()
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, Wd, Hd)
+      const bgUrl = frameUrl(take, regionDraw.layers[0].src), bgImg = cache.get(bgUrl)
+      ctx.fillStyle = bgImg?.naturalWidth ? regionBg(bgImg, bgUrl, regionDraw.region, D) : regionBg(img, url, regionDraw.region, D)
+      ctx.fillRect(X, Y, Wd, Hd)
       for (const l of regionDraw.layers) {
         const li = cache.get(frameUrl(take, l.src))
         if (!li || !li.naturalWidth || l.alpha <= 0.002) continue
@@ -580,7 +603,7 @@ function RecapView({ s, local, metas }: { s: RecapShot; local: number; metas: Re
       {nodes}
       {logo > 0.001 ? (
         <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', opacity: clamp(logo * 1.5), transform: `scale(${0.7 + 0.3 * logo})` }}>
-          <div style={{ filter: `drop-shadow(0 10px 26px ${BRAND.accent.halo})` }}><BrandLogo size={220} id="recap-logo" /></div>
+          <div style={{ filter: `drop-shadow(0 ${10 * S}px ${26 * S}px ${BRAND.accent.halo})` }}><BrandLogo size={220 * S} id="recap-logo" /></div>
         </div>
       ) : null}
     </div>

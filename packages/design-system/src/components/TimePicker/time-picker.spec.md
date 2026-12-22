@@ -37,7 +37,7 @@ TimePicker 是**單一時間**(時/分/秒)輸入與顯示元件,對齊 Ant Desi
 
 初始展開與關閉通知的家族規則見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」。
 
-面板每次展開都用目前的 `value` 初始化 `draft`。選取欄位時立即提交，「此刻」會提交並關閉，「確定」和 Esc 只收起面板。開關都經過 `time-picker.tsx` 的 `setOpen` 通知 `onOpenChange`，避免殘留草稿或讓表格停在編輯狀態。
+面板每次展開都用目前的 `value` 初始化 `draft`。沒有值時從 00:00 起反白,選了任一格才送出;直接按「確定」欄位仍是空的。什麼時候送出見「驗證時機」。開關都經過 `time-picker.tsx` 的 `setOpen` 通知 `onOpenChange`，避免殘留草稿或讓表格停在編輯狀態。
 
 ---
 
@@ -54,8 +54,8 @@ TimePicker 是**單一時間**(時/分/秒)輸入與顯示元件,對齊 Ant Desi
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 同時需要日期 + 時間 | **`<DatePicker showTime>`**(canonical 2026-05-02,Ant idiom;非獨立並列組合,見 date-picker.spec「showTime」段) | TimePicker 本身不帶日期;datetime 是單一 picker 職責 |
-| 時間範圍(from-to) | **兩個 `<TimePicker>`** 並列 + 之間 `<ArrowRight>` | TimePicker **MVP 不支援 range**,用組合達成(對齊 Ant `TimePicker.RangePicker` 的 composition 思路 — [source](https://github.com/react-component/picker/blob/master/src/PickerInput/RangePicker.tsx)) |
+| 同時需要日期 + 時間 | **`<DatePicker showTime>`**(canonical 2026-05-02;非獨立並列組合,外部做法與來源見 date-picker.spec「showTime」段;沒有停用時段的參數) | TimePicker 本身不帶日期;datetime 是單一 picker 職責 |
+| 時間範圍(from-to) | **兩個 `<TimePicker>`** 並列 | 見「為何無 Range(MVP)」 |
 | 純文字時間輸入(秒有意義的科學測量) | `<Input>` + mask / regex validation | TimePicker 的 column UX 不適合大量精確輸入 |
 | 倒數計時 / 相對時間 | 自行渲染 `MM:SS` 倒數 | TimePicker 是 wall-clock time,不是 duration |
 
@@ -163,14 +163,16 @@ Panel 展開後的 column picker 結構:
 | disabled × hover | 不給回饋,維持透明底 | `hover:bg-transparent` |
 | selected × disabled(× hover) | 選中灰底 + 灰字;滑過**維持選中灰底**(停用不給回饋 = 釘在自己的靜止底色,不是變透明) | `bg-neutral-selected text-fg-disabled`,hover 沿用 `hover:bg-neutral-selected` |
 
-**為什麼 selected 走 neutral 非 primary**(2026-04-21 canonical):TimePicker panel 是「**列表選中**」語意 — user 在時 / 分 / 秒選項間切換,跟 `SelectMenu` / `MenuItem` 同流派(單選 list → `bg-neutral-selected`)。**DatePicker date cell selected 用 `bg-primary`** 是因為那是「**最終選定日期**」的強 affordance(確定性)。兩者不同語意,不互調。
+**為什麼 selected 走 neutral 非 primary**(2026-04-21 canonical):TimePicker panel 是「**列表選中**」語意 — user 在時 / 分 / 秒選項間切換,跟 `SelectMenu` / `MenuItem` 同流派(單選 list → `bg-neutral-selected`)。日期選中用藍底的理由見 `../DatePicker/date-picker.spec.md`「Cell state canonical」。
+
+值不在步進上(例:每 15 分一格、值是 07 分):欄位照顯示原值,該欄沒有選中的格。
 
 對齊 SelectMenu / MenuItem 的好處:consumer 看 TimePicker 面板便知道這是「選一個項目」，跟 Select 下拉選單使用同一套 selection 語言。
 
 ### Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正)
 
 - Footer 內 padding = `--layout-space-tight`(12px;浮層鎖 `data-layout-space="md"`,不隨頁面密度變);**消費 `<SurfaceFooter>` SSOT**(border-t + py + gap + justify + shrink-0),px 經 `className` override 回 tight。**本元件是「footer 對齊浮層內容左邊界」那條規則的唯一例外**(判準 owner:`../../patterns/overlay-surface/overlay-surface.spec.md`「`SurfaceFooter` 的左右內距要對齊誰」;2026-09-18 全庫掃描確認只有這一個):時 / 分 / 秒是**置中的數字欄、欄本身零內距**(2026-09-18 實測 2 欄面板寬 162、欄寬 79.5 且貼齊面板邊;12 小時制多上下午一欄,欄寬相同),沒有任何內容左邊界可以對齊,所以這裡的 px 是**面板自己的內距**、與同一顆 footer 的 `py-tight` 成對,不是在對齊誰。此刻按鈕 `mr-auto` 推右,視覺等同原 justify-between(零視覺變化)
-- **Panel 容器固定寬:欄數 × 約 80px —— 2 欄 `w-40`(160px)/ 3 欄 `w-60`(240px)/ 4 欄 `w-80`(320px)**(欄 = 時 / 分,加秒、加 12 小時制的上下午各多一欄;見下方「Panel 寬度」);**每欄 `flex-1 h-full` 等分**容器寬(非固定 `w-12`)。**分隔「:」移除**(AR8 canonical，以 column 間距表達欄位分界)
+- **Panel 容器固定寬:欄數 × 約 80px —— 2 欄 `w-40`(160px)/ 3 欄 `w-60`(240px)/ 4 欄 `w-80`(320px)**(欄 = 時 / 分,加秒、加 12 小時制的上下午各多一欄;見下方「Panel 寬度」);**每欄 `flex-1 h-full` 等分**容器寬(非固定 `w-12`)。**不放「:」**;欄與欄之間一條 `border-divider` 直線(最後一欄沒有)
 - Scrollable list 用 **`<ScrollArea>`**(對齊 DS 跨 OS 一致 overlay 捲軸 canonical);不 raw `overflow-y-auto`
 - **Scroll-into-view**:mount = `behavior:'auto'`(避閃爍),後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)。SSOT 在 `time-columns.tsx` `TimeColumn` useEffect
 - 每 item **`h-field-sm`(28px @ md / 32px @ lg)對齊 DatePicker date cell**(跨 picker 視覺一致)
@@ -217,7 +219,7 @@ Panel 展開後的 column picker 結構:
 `value={null}` / `value=""` / `value=undefined` 都視為空,trigger 顯示 `placeholder`。View 模式空值顯示半形 `-`(對齊 `EMPTY_DISPLAY`,text-foreground)。
 
 ### 驗證時機
-- **每次欄位選取(時 / 分 / 秒任一改變)當下即 commit value 給 `onChange`**(eager commit,非 OK 才送)。OK 鈕(「確定」)只負責關閉 Panel,不另行 commit。`此刻` 按鈕則一次 commit 當前時間並關閉 Panel
+- **每次欄位選取(時 / 分 / 秒任一改變)當下即 commit value 給 `onChange`**(eager commit,非 OK 才送)。OK 鈕(「確定」)只負責關閉 Panel,不另行 commit。`此刻` 按鈕則一次 commit 當前時間並關閉 Panel;依 `minuteStep` / `secondStep` 取最近一格,不跨小時
 - `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」(做法同 DatePicker,`../DatePicker/date-picker.spec.md`「不可選日期」)【這句字 AI 推導】
 - 若 consumer 需要 form-level 必填驗證 → 外層 `<Field>` + `<FieldError>` 承擔(不是 TimePicker 本體責任)
 
@@ -274,10 +276,8 @@ trigger 的互動狀態(focus / invalid / disabled / readonly)完全繼承 `../F
 
 ## 常見誤解
 
-- 「OK(確定)鈕才 commit value」→ 錯;每次欄位選取**當下即 commit**(eager commit),OK 只關 Panel(見「驗證時機」)
-- 「時間範圍要等內建 Range」→ 用兩個 `<TimePicker>` 並列組合即可(見「為何無 Range(MVP)」)
+- 「按確定才送出」→ 錯,見「驗證時機」
 - 「value 可傳 Date object」→ 不可;家族統一 ISO time string(見「Value 格式」)
-- 「selected 該用藍底」→ panel 是「列表選中」語意走 `bg-neutral-selected`,藍底是 DatePicker date cell 的「最終選定」語意(見「欄內 item 狀態」)
 
 ## 禁止事項
 
@@ -296,7 +296,7 @@ trigger 的互動狀態(focus / invalid / disabled / readonly)完全繼承 `../F
 - **Empty(no value)**:`value=null` 為合法 initial state,trigger 顯 placeholder;**未傳 `placeholder` 時 default = 格式遮罩**(24 小時 `HH:MM`,showSeconds=true 時 `HH:MM:SS`;12 小時照語系順序,zh-TW「上午/下午HH:MM」、en-US「HH:MM AM/PM」,見「顯示格式化」),非固定文案。`null` + view mode 顯半形 `-`(hyphen + `text-foreground`;`mode="disabled"` → fg-disabled)對齊 Input view empty 慣例。
 - **Empty(disabled all times)**:極端場景(`disabledHours` / `disabledMinutes` 覆蓋全範圍),panel column 全 disabled,鍵盤焦點停留無導覽目標。
 - **Panel 開啟中外部 value 變更**:controlled 單向資料流——欄位選中即時反映新 value,並 scroll-into-view(`behavior:'smooth'`,mount 後的變更;見「Spacing + 結構」的 Scroll-into-view 條)。
-- **Dark mode / density**:走 Field + Popover SSOT 自動 adapt;panel column item 由 MenuItem SSOT 控 density。
+- **Dark mode / density**:走 Field + Popover SSOT 自動 adapt;面板每格高 `h-field-sm`,隨密度縮放。
 
 ---
 

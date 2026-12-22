@@ -485,7 +485,7 @@ export const StateBehavior: Story = {
               <tr>
                 <Td>連續縮放</Td>
                 <Td mono>滾輪或輸入百分比</Td>
-                <Td>可使用預設級距之外的比例。滾輪步長為 0.03。</Td>
+                <Td>可使用預設級距之外的比例。滾輪一格約縮放 3%。</Td>
               </tr>
               <tr>
                 <Td>原始尺寸</Td>

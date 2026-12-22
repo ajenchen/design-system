@@ -603,6 +603,23 @@ else
   echo "  FAIL  DR9. work-process.md 沒有「## 派工單」段或那一行($DR_RULES)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - DR9"
 fi
 
+# CW:正式入口要把派工事件的 cwd 交給 hook(2026-12-22)。上面 br_cwd_hook 直接餵 hook 的 payload 帶 cwd,正式入口以前只替 Bash 轉交,
+# 所以那些格全綠、正式環境卻讀不到子資料夾裡的交接檔。這兩格走真入口,一正一反。
+CW_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
+cw_runner() { # <cwd> <prompt>
+  local payload
+  payload=$(jq -n --arg cwd "$1" --arg p "$(with_budget Agent "$2")" '{hook_event_name:"PreToolUse", session_id:"cwd-test", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
+  set +e
+  STDERR_TEXT=$(cd "$CW_ROOT" && printf '%s' "$payload" | CLAUDE_PROJECT_DIR="$CW_ROOT" node scripts/run-provider-hook.mjs --provider claude --hook check_audit_sample_escape.sh 2>&1 >/dev/null)
+  EXIT=$?
+  set -e
+}
+printf '# 派工單\n\n%s\n' "$ANCHOR_LINE" >"$BUDGET_TMP/tmp/notes/r6.md"
+cw_runner "$BUDGET_TMP" "先讀 tmp/notes/r6.md 再開工"
+expect_block "CW1. 真入口:cwd 在別的資料夾、交接檔只在那裡 → 讀得到、擋" "派工單只准引 --brief 全文"
+cw_runner "$CW_ROOT" "先讀 tmp/notes/r6.md 再開工"
+expect_pass_silent "CW2. 真入口:cwd 是專案根、那裡沒有這份檔 → 放行(CW1 的另一面)"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

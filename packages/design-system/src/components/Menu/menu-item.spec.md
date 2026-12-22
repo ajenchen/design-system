@@ -19,7 +19,7 @@ benchmark:
 
 ## 定位
 
-MenuItem 是所有 menu 類元件的**共用視覺佈局層**——處理 prefix 對齊、尺寸、狀態。SelectMenu、DropdownMenu、未來的 ContextMenu 等都消費它。它只負責 layout（padding、gap、prefix alignment、typography），互動行為由各 menu 的 Radix primitive 外層控制。
+MenuItem 是所有 menu 類元件的**共用視覺佈局層**——處理 prefix 對齊、尺寸、狀態。SelectMenu、DropdownMenu、ContextMenu 等都消費它。它只負責 layout（padding、gap、prefix alignment、typography），互動行為由各 menu 的 Radix primitive 外層控制。
 
 **Layout Family**：本元件是 `patterns/element-anatomy/item-anatomy.spec.md` 所擁有的 **Family 1（Menu item layout）** 消費者。結構繼承其「Family 1: Menu item anatomy」章節的 scanning-mode 規格。
 
@@ -34,7 +34,7 @@ prefix                                      content               suffix
 
 - **Prefix**：checkbox（多選，由父層注入）+ startIcon 或 avatar 或 startContent（三者互斥）
 - **Content**：label + 可選 description
-- **Suffix**：tag（ml-auto 靠右）;`switchIndicator`(2026-11-27)= 列尾開關外觀的狀態指示,與 `checkbox` 擇一、值讀 `checked`,純畫面(aria-hidden + inert,停用時跟著 suffix 容器 `opacity-disabled` 一次);只由 `DropdownMenuCheckboxItem indicator="switch"` 用,何時用 → `../Checkbox/checkbox.spec.md`「選單裡」
+- **Suffix**：四個位置見「後綴的位置與對齊」;`switchIndicator`(2026-11-27)= 列尾開關外觀的狀態指示,與 `checkbox` 擇一、值讀 `checked`,純畫面(aria-hidden + inert,停用時跟著 suffix 容器 `opacity-disabled` 一次);只由 `DropdownMenuCheckboxItem indicator="switch"` 用,何時用 → `../Checkbox/checkbox.spec.md`「選單裡」
 
 **`startContent`（2026-07-10 加，WM TypeIcon 彩色徽章需求）**：LucideIcon / Avatar 表達不了的自訂 leading 視覺（類型徽章 = 彩底方塊 + glyph、status 組合點等）。**渲染在同一個 prefix 對齊容器內——佔位與排列邏輯跟 startIcon 一模一樣**（gap / 24px 閾值對齊 / shrink 全繼承 `itemPrefixAlignVariants` SSOT，零平行 layout），consumer 唯一責任是節點尺寸對齊 `ICON_SIZE[size]`（sm/md=16px、lg=20px）。與 `endContent` 對稱（同為自訂 ReactNode slot）。disabled 時容器套 `opacity-disabled`（對齊 `tag` / `endContent` 自訂節點同款處理;**與 `avatar` 不變暗的分界**:Avatar 有自己的 self-dim 體系〔`fieldCtx.disabled` 觸發,同一顆 `opacity-disabled` token,avatar.spec.md「Disabled」段〕,MenuItem 非 Field context 故不觸發;startContent 是任意 consumer 節點、無任何 DS context 可自 dim → 容器套 opacity 是唯一可靠機制。放頭像請用 `avatar` prop 非 startContent）。**公開入口**(MenuItem 本身是內部元件):`SelectMenuOption.startContent`(Select / Combobox 的選項資料,`../SelectMenu/select-menu.spec.md`「Option schema 增項紀錄」)、DropdownMenu 四種 item(Item / SubTrigger / CheckboxItem / RadioItem 的 `startContent`)、`CommandItem` 的 `startContent`。類型方塊每種 size 的邊長、圖案大小、圓角、筆畫待 C5 定案。
 
@@ -55,7 +55,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 
 **24px 是物理限制**——16px icon 在 24px 圓內仍可辨識(內部 icon 下限 12px),但在更小的容器中 icon 會低於可讀閾值。
 
-**無 description 時 prefix 上限 24px**——沒有文字塊可對齊,強制 inline。
+**無 description 時 prefix 上限 24px**——沒有文字塊可對齊,強制 inline(例外:同一份選單有「頭像 + 說明」的列時全部用大頭像,見「同一份選單只用一種頭像」)。
 
 多行文字超過參考高度時，外層 `items-start` 讓 prefix Y 不隨文字下移。
 
@@ -112,7 +112,7 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 
 - 大頭像 + 說明的列同時有 `tag` 與 `endContent` / 開關時,後者排在第一行行尾、`tag` 的右邊,這一列不放列尾(同上規格「這樣東西放哪」第 1 題),不會出現兩種高度。`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。
 - 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。名字設成可換行(`labelMaxLines="none"`)的列不放名字後面,改放 `tag`。停用的列這兩個位置跟後綴一樣吃 `opacity-disabled`。「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾,收起時不佔位;大頭像 + 說明的列它跟頭像那條線、出現時行尾藏起、收起時回來,小前綴的列並存;不另傳參數(同上規格「怎麼寫」)。
-- `tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色(直接傳的圖示照名字的顏色);沒寫顏色的元素跟著弱化色,停用的列照停用字色。子選單觸發項的目前的值(`DropdownMenuSubTrigger` `value`)在列尾,照舊跟名字一樣大。規則住 `../../patterns/element-anatomy/row-suffix.spec.md`「怎麼寫」的行尾字級那一條(0.1.0-beta.168 BL-754)。
+- `tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色(直接傳的圖示照名字的顏色);沒寫顏色的元素跟著弱化色;停用的列顏色不換,整盒 `opacity-disabled` 變淡一次。子選單觸發項的目前的值(`DropdownMenuSubTrigger` `value`)在列尾,照舊跟名字一樣大。規則住 `../../patterns/element-anatomy/row-suffix.spec.md`「怎麼寫」的行尾字級那一條(0.1.0-beta.168 BL-754)。
 - 後綴放的東西 ≤ 24px 高(Tag、箭頭、Badge、計數、快捷鍵、開關)。比 24 高的東西(縮圖、疊起來的 badge、多行字)沒有位置可放:不要塞進 `endContent`;那種列多半是頁面上的列,以 slot 零件組(item-anatomy.spec.md 判斷流程「頁面上、overlay body 內」那一支)。
 - 2026-12-09 前本段標題是「Suffix 對齊(實作限制)」,寫「後綴寫死一行高、對第一行」;大頭像 + 說明、右邊只有 `endContent` / 開關的列,列尾由第一行改跟頭像(DS 內沒有這種列的範例,畫面不變);同一列還有 `tag` 的照舊在第一行。
 
@@ -130,7 +130,7 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 Menu 的設計目的是「**快速掃視多個選項挑一個**」。垂直空間是寶貴的——選單通常要塞 5–20 個選項。如果 description 沒有 clamp,一個過長的 description 會把 item 撐高,破壞 row rhythm,使用者眼睛要重新校準。
 
 整個選單應該只有「**兩種 row 高度**」:
-- 無 description → `field-height`(單行 label)
+- 無 description → `field-height`(單行 label;跟著大頭像時 = 欄位高與頭像取大的)
 - 有 description → `field-height` + 2px + 一行 desc 高度
 
 不能讓 row 高度變成「label 1 行 + desc 1~N 行」這種不可預測的範圍。
@@ -163,15 +163,15 @@ Menu 的設計目的是「**快速掃視多個選項挑一個**」。垂直空�
 
 多選的勾選框**同時是顏色圖例**時(浮層裡的行事曆來源清單:勾 = 顯示這個來源的事件)傳 `checkboxColor`(12 色相之一,0.1.0-beta.158),原樣交給 Checkbox 的類別色 `color`,長相與對比規則住 `../Checkbox/checkbox.spec.md`「類別色」;一般多選不染色。CommandItem 與 DropdownMenuCheckboxItem(勾選外觀;收進工具列「⋯」的子選單,2026-12-05)原樣轉傳。用法 `../Calendar/calendar-parts.spec.md`「來源」。
 
-disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`；`checkbox` 套用自身 `disabled` 樣式（非 `fg-disabled`）；`tag` / `endContent` / `startContent` 容器套 `opacity-disabled`（自訂節點自帶配色、不能硬換字色,降透明是唯一通用機制;MUI 佐證:disabled MenuItem 整列 root 直接套 `opacity: disabledOpacity` 連 avatar 都 dim(https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/MenuItem/MenuItem.js#L118-L120) — 我們比它細粒度）；`avatar` 在 MenuItem 內不變暗（Avatar 僅在 disabled Field wrapper context 內自 dim，MenuItem 非 Field wrapper）。
+disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`；`checkbox` 套用自身 `disabled` 樣式（非 `fg-disabled`）；`tag` / `endContent` / `startContent` 容器只套 `opacity-disabled`、裡面的字不再換成停用字色（兩者疊在一起會比同列的名字更淡；自訂節點自帶配色、不能硬換字色,降透明是唯一通用機制;MUI 佐證:disabled MenuItem 整列 root 直接套 `opacity: disabledOpacity` 連 avatar 都 dim(https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/MenuItem/MenuItem.js#L118-L120) — 我們比它細粒度）；`avatar` 在 MenuItem 內不變暗（Avatar 僅在 disabled Field wrapper context 內自 dim，MenuItem 非 Field wrapper）。
 
 ### 浮層關閉行為
 
 | 模式 | 選了之後 | 原因 |
 |---|---|---|
-| 單選 | **關閉浮層** | 選完就結束 |
+| 單選(SelectMenu / Select) | **關閉浮層** | 選完就結束 |
 | 多選 | **不關閉** | 需要繼續勾選 |
-| DropdownMenu CheckboxItem | **不關閉** | 同多選邏輯 |
+| DropdownMenu CheckboxItem / RadioItem | **不關閉** | 即時生效的設定,可接著改 |
 | DropdownMenu 一般 Item | **關閉** | 執行動作後結束 |
 
 ---
@@ -184,7 +184,7 @@ disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`�
 
 `header` prop 讓 item 變為群組標題：
 - `font-medium` (500)
-- `text-fg-muted` (neutral-7)
+- `text-fg-muted` (neutral-7);DropdownMenu / ContextMenu 的 `DropdownMenuLabel` 用 `fg-secondary`(`../DropdownMenu/dropdown-menu.spec.md`「A11y 預設」)
 - 不可選、不可 hover
 - 尺寸與一般 item 相同
 
@@ -219,7 +219,7 @@ disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`�
 ## 禁止事項
 
 - ❌ `startIcon` / `avatar` / `startContent` 三者不可同時使用（同一 prefix 位置）
-- ❌ 無 `description` 時不可使用 > 24px 的 avatar
+- ❌ 無 `description` 時不可使用 > 24px 的 avatar(例外見「同一份選單只用一種頭像」)
 - ❌ disabled item 不可有 hover 效果
 - ❌ disabled item 內的子元件不可保持 enabled 外觀——文字 / `startIcon` 套 `fg-disabled`、`checkbox` 用自身 `disabled` 樣式、`tag` / `endContent` / `startContent` 套 `opacity-disabled`（`avatar` 在 MenuItem 內維持原樣，因 Avatar 僅在 disabled Field wrapper context 內自 dim）
 - ❌ header / message item 不可被選中
@@ -242,9 +242,8 @@ disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`�
 
 - `../SelectMenu/select-menu.tsx` — 下拉選單浮層
 - `../DropdownMenu/dropdown-menu.tsx` — 操作選單
-- `../Command/command.tsx` — CommandItem / CommandGroup 標題(`header`)/ CommandEmpty 與 CommandLoading 訊息列(`message`)
+- `../Command/command.tsx` — CommandItem / CommandGroup 標題(`header`)/ CommandEmpty 與 CommandLoading 訊息列(`message`);指令面板 = `CommandDialog`
 - `../ContextMenu/context-menu.tsx` — 右鍵選單(經 DropdownMenu 的項目零件)
-- 未來:CommandPalette
 
 ### 近親分界
 
@@ -274,12 +273,12 @@ MenuItem 的狀態色(default / hover / selected / disabled)是**結構性的**�
 
 ## 邊界案例
 
-- **Disabled**:`disabled` prop 由 MenuItem primitive own;視覺 `text-fg-disabled`(neutral-6,M24 state>emphasis)、無 hover bg、`aria-disabled="true"`(巢狀 `role="presentation"` 用法時抑制、由外層 primitive 宣告,見「A11y 預設」)、Enter / click 不觸發 onSelect、鍵盤導覽自動 skip(由 consumer SelectMenu / DropdownMenu / cmdk 處理)。已在「狀態」段 codify。**例外**:DropdownMenu 帶 `disabledReason` 的停用項鍵盤停得到、滑過出原因 Tooltip(`../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」,BL-003)。
-- **Loading**:MenuItem 為單一 row primitive 非 async surface,本身不擁有 loading prop。Async option list 的 loading 由 consumer(SelectMenu / Combobox / DropdownMenu)在清單裡改畫載入訊息列(`message`;`CommandLoading`,見上方「Message row」與 `../SelectMenu/select-menu.spec.md`「Loading」)。
-- **Empty(label-only / icon-only)**:label 為必傳;若無 prefix icon / avatar / checkbox,layout 自動收斂為 `[label] [suffix?]`;若無 suffix(shortcut / endAction / chevron),收斂為純 `[label]`。
+- **Disabled**:`disabled` prop 由 MenuItem primitive own;視覺 `text-fg-disabled`(neutral-6,M24 state>emphasis)、無 hover bg、`aria-disabled="true"`(巢狀 `role="presentation"` 用法時抑制、由外層 primitive 宣告,見「A11y 預設」)、Enter / click 不觸發 onSelect、鍵盤導覽自動 skip(由 consumer SelectMenu / DropdownMenu / cmdk 處理)。已在「狀態」段 codify。**例外**:DropdownMenu / Command / SelectMenu 帶 `disabledReason` 的停用項鍵盤停得到、滑過出原因 Tooltip(`../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」,BL-003)。
+- **Loading**:MenuItem 為單一 row primitive 非 async surface,本身不擁有 loading prop。Async option list 的 loading 由 consumer(SelectMenu / Combobox)在清單裡改畫載入訊息列(DropdownMenu 沒有訊息列,照 `../DropdownMenu/dropdown-menu.spec.md`「邊界案例」;`message`;`CommandLoading`,見上方「Message row」與 `../SelectMenu/select-menu.spec.md`「Loading」)。
+- **Empty(label-only / icon-only)**:label 為必傳;若無 prefix icon / avatar / checkbox,layout 自動收斂為 `[label] [suffix?]`;若無 suffix(`tag` / `endContent` 等),收斂為純 `[label]`。
 - **極長 label / description**:預設各 clamp 1 行 truncate(見「Clamp 政策」),row 高度恆為兩種之一不被撐高。
 - **Dark mode**:走 semantic token 自動 adapt。
-- **Density**:`size` 由 consumer menu(`Menu` block-tier `compact` / `reading`)決定 row height + padding,MenuItem 自身不持 density state。
+- **Density**:`size`(sm / md / lg)由外層選單傳(預設 md);列高跟著 `--field-height-*` 隨密度變,MenuItem 自己不存密度。
 
 ---
 

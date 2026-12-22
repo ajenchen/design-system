@@ -65,52 +65,7 @@ _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants.XXXXXX") |
 exec 3>&1 4>&2
 exec >"$_HOOK_OUTPUT_CAPTURE" 2>&1
 
-_finalize_hook_output() {
-  _hook_rc=$?
-  trap - EXIT
-  exec 1>&3 2>&4
-  _hook_output=$(cat "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true)
-  rm -f "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true
-
-  case "$_hook_rc" in
-    0)
-      [ -z "$_hook_output" ] && exit 0
-      if ! jq -cn \
-        --arg event "$_HOOK_CONTEXT_EVENT" \
-        --arg message "$_hook_output" \
-        '{governanceContext:{hookEventName:$event,message:$message}}'; then
-        printf 'GOVERNANCE_INTEGRITY: story invariants warning envelope encoding failed\n' >&2
-        exit 70
-      fi
-      exit 0
-      ;;
-    2)
-      if grep -q 'GOVERNANCE_INTEGRITY:' <<< "$_hook_output"; then
-        printf '%s\n' "$_hook_output" >&2
-        exit 70
-      elif [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'story invariants hook blocked without diagnostic\n' >&2
-      fi
-      exit 2
-      ;;
-    70)
-      if [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'GOVERNANCE_INTEGRITY: story invariants failed without diagnostic\n' >&2
-      fi
-      exit 70
-      ;;
-    *)
-      printf 'GOVERNANCE_INTEGRITY: story invariants undefined exit code %s\n' "$_hook_rc" >&2
-      [ -n "$_hook_output" ] && printf '%s\n' "$_hook_output" >&2
-      exit 70
-      ;;
-  esac
-}
-trap _finalize_hook_output EXIT
+trap "governance_hook_finalize_context 'story invariants'" EXIT
 
 governance_hook_load_input metadata
 governance_hook_require_commands \
@@ -1144,7 +1099,7 @@ rule_story_archetype_registry() {
         echo "   per registry: ${CANONICAL_REFERENCE_REL}/story-baseline-registry.json#components.$COMP.antiPatterns" >&2
         echo "" >&2
         echo "   修法:Read baseline story + helpers,抄 production archetype。" >&2
-        echo "   或加 \`// @story-baseline-allow: <reason>\` 檔頭豁免(audit-logged)。" >&2
+        echo "   或加 \`// @story-baseline-allow: <reason>\` 檔頭豁免。" >&2
         echo "   詳 ${CANONICAL_RULE_REL}/meta-patterns.md M23(d)(原 M35,2026-05-22 folded)" >&2
         # 2026-06-02 升 P0 BLOCKER(block-severity record_worst);2026-12-20 BL-760 起 registry 只收 severity block
         #(形狀檢查同上,產品端 override 同一句),命中一律擋 —— 原本 warn 只出聲 = 假裝有擋(hooks/README.md 第 5 條)

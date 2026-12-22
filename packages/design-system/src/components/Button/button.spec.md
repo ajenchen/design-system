@@ -41,7 +41,7 @@ sizes:
     reason: "Dismiss 是功能弱化 fg-muted,非破壞性"
     反例: "<Button iconOnly variant=destructive startIcon={X} />"
 related:
-  近親: [SegmentedControl, IconButton, Link]
+  近親: [SegmentedControl, SplitButton]
   SSOT-anchor: "button.spec.md → Pill Layout(Family 3 SSOT)"
 benchmark:
   - Ant Design Button: github.com/ant-design/ant-design/tree/master/components/button
@@ -76,12 +76,13 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 純 navigation 跨頁(無 state change)| `Link` / HTML `<a>`;要連結的外觀 → `<Button variant="link" asChild>` 包 `<a href>`(三種樣子都可以,見「連結的三種樣子」) | Button 語義是「觸發動作」,navigation 用 anchor SR 朗讀「link」而非「button」;`asChild` 時底層就是那個 `<a>`,外觀借 Button |
+| 純 navigation 跨頁(無 state change)| HTML `<a>` / 路由的連結元件;要連結的外觀 → `<Button variant="link" asChild>` 包 `<a href>`(三種樣子都可以,見「連結的三種樣子」) | Button 語義是「觸發動作」,navigation 用 anchor SR 朗讀「link」而非「button」;`asChild` 時底層就是那個 `<a>`,外觀借 Button |
 | 句子裡的導覽(換頁 / 開網址)| `<Button variant="link" inline asChild>` 包 `<a href>` | 底層是真連結,外觀同句中連結;句子裡的**動作**(不換頁)不包 `<a>`,見「連結的三種樣子」 |
 | Tab-style 同層切換(總覽 / 成員 / 設定)| `Tabs` / `SegmentedControl` | 「多選一」radio 語義,不是動作觸發 |
 | Toggle filter / view-mode 多選一,工具列尺度(列表 / 看板 / 時間軸,跟其他控件並排)| `SegmentedControl`;頁面層級、使用者自建的檢視分頁(尾端「+」新增一個檢視)用 `Tabs` | 同上,不是 `pressed` button;分界照 `../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」與「尾端插槽」 |
 | Status / data indicator(non-action,例「3 件待處理」label)| `Tag` / `Badge` | Indicator passive 語義(font-normal / cursor-text),Button 是 action(font-medium / cursor-pointer) |
-| Avatar / icon 純展示(non-clickable)| `Avatar` / `Icon` | 無 interactive 語義不應 Button |
+| 一鍵主動作,另有兩三種同一件事的其他做法(建立 / 從範本建立)| `SplitButton` | 兩顆併一組、間隔與焦點框已處理 |
+| Avatar / icon 純展示(non-clickable)| `Avatar` / 直接放 lucide 圖示 | 無 interactive 語義不應 Button |
 
 ---
 
@@ -96,7 +97,7 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 - 單行不 wrap
 - Label 兩側隱性 4px 呼吸(icon ↔ label / label ↔ suffix 對稱)
 - 右側 suffix(badge + endIcon)內部 4px
-- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束——深色底按鈕（primary、secondary+danger）floor 為 `high`（`high` / `critical` 可直接用；`low` / `medium` 被迫 bump 是設計錯配訊號），詳見 `badge.spec.md`「各容器的 contrast floor 對照」
+- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束,見 `badge.spec.md`「各容器的 contrast floor 對照」
 
 **間距機制(對齊 button.tsx 實作)**:
 - Has-label → 外層 `gap-1`(sm/md/lg;xs 為 `gap-0`)+ label 兩側隱性 `px-1` **並用**:label 兩側對稱呼吸由 `px-1` 單一規則產生;icon ↔ label 實際視覺間距 = gap + padding = 8px(xs 為 4px)
@@ -115,9 +116,9 @@ Members: **Button, SegmentedControlItem, Chip**。
 
 **特徵**：padding 較鬆（xs=px-2、sm+=px-3）、font-medium 強調視覺重量、`cursor: pointer`——**因為需要命中區 + 視覺重量搶點擊焦點**。
 
-#### xs 的專屬用途：icon-only toolbar utility
+#### xs 的用途：icon-only 的工具列與列內操作
 
-`xs` size 在系統中**不是一般 button**——它是為 **toolbar 的 icon-only compact button** 而存在：
+`xs` 是給 **編輯器工具列與列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）的 icon-only 小按鈕**（逐處見 `../../patterns/element-anatomy/inline-action.spec.md`「Real case 表」）：
 - **24px 固定**（不隨 density 縮放），配合工具列密集排佈
 - **主要用法**: icon-only（無 label 或極短 label），text editor / design canvas toolbar 情境
 - **不配對 Field**（Field 家族用 sm/md/lg），純 standalone utility
@@ -137,7 +138,7 @@ Members: **Tag**。
 | `md` | `px-1`（4px） | `text-body`（14px） | `font-normal` | 16px | 隱性（靠 label `px-1`） |
 | `lg` | `px-1`（4px） | `text-body`（14px） | `font-normal` | 16px | 隱性（靠 label `px-1`） |
 
-**特徵**：padding 較緊（全部 `px-1`）、font-normal（indicator passive 語意）、`cursor: text`——**因為是 data indicator 不是 action，視覺是配角不搶焦點**。
+**特徵**：padding 較緊（全部 `px-1`）、md / lg 用 font-normal（indicator passive 語意；sm 字小,用 font-medium）、`cursor: text`——**因為是 data indicator 不是 action，視覺是配角不搶焦點**。
 
 ### Action vs Indicator 為什麼不統一
 
@@ -157,7 +158,7 @@ Tag md 和 Button xs 同 24px，但：
 | Pairing | 邏輯 |
 |---------|------|
 | Tag md ↔ Field md, Tag sm ↔ Field sm | Tag 出現在 Field 內（Combobox 已選 tag、DataTable cell）時視覺對齊 Field 字級 |
-| Button sm / md / lg ↔ Field sm / md / lg | Button 配對 Field 時同名對應 |
+| Button sm / md / lg ↔ Field sm / md / lg | Button 配對 Field 時同名對應;在 `<Field>` 裡沒傳 `size` 自動跟 Field,都沒有 = md |
 | Button xs = 獨立 utility | 不配對 Field,用於 toolbar compact button |
 
 ---
@@ -225,7 +226,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 
 | 組合 | 使用場景 |
 |------|----------|
-| `primary` + `danger` | **立即且不可逆**——點下去就發生，前面沒有任何確認步驟 |
+| `primary` + `danger` | **立即且不可逆**——點下去就執行，**後面**沒有下一層確認（例：確認對話框的最後一顆） |
 | `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認 |
 | `text` + `danger` | 低強調的危險操作——工具列刪除 icon（有後續確認）|
 
@@ -249,15 +250,15 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 
 ---
 
-## Size
+## Size（各檔用在哪）
 
 尺寸有四種，高度隨 `data-ui-size` 自動縮放（`xs` 除外）。
 icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正方形。
 
 | Size | 何時使用 |
 |------|----------|
-| `xs` | 密集 UI、tag、inline 動作。固定尺寸，不隨 density 縮放 |
-| `sm` | 工具列、表格行內 |
+| `xs` | 列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）、編輯器工具列的圖示鈕。固定尺寸，不隨 density 縮放 |
+| `sm` | 一般工具列 |
 | `md` | **預設**。表單、對話框 |
 | `lg` | 頁面主要 CTA |
 
@@ -287,14 +288,6 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 `iconOnly` 嚴格定義為「只有一個 icon，正方形」，不可與 `endIcon` 或 `badge` 並用。
 
 **Idiom**(2026-04-25 重訂為「正方形、零內距」:寬由 `h-field-X` 推出、icon 置中,不靠內距撐出尺寸,跟同尺寸文字鈕同高)([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L276-L279)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L310-L313)):
-
-```tsx
-const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
-```
-
-1. **`aspect-square`** 從 `h-field-X` 推 width=height
-2. **`p-0`** override base `px-3`,完全無 inner padding
-3. **base `flex items-center justify-center`** + **`[&_svg]:shrink-0`** → SVG 自動置中且不被擠
 
 完整 rationale(包含 2026-04-25 從 padding-formula 派切換的 bug origin)+ 4 家世界級對照 → **SSOT 在 `tokens/uiSize/uiSize.spec.md`「Icon-only 元件的 padding canonical」節**。本 spec 不重複,只 pointer。
 
@@ -398,7 +391,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 - Dialog / Sheet / Popover / Alert **chrome corner close X** → `<Button iconOnly dismiss />`(action group region;corner 左側可並排 refresh / share + Separator)
 - Toast / Coachmark corner close X → 同上
-- FileItem / DataTable **row delete(Trash icon)**→ 一般 Button xs 或 Inline Action(看 row size),**不套 dismiss**
+- FileItem / DataTable **row delete(Trash icon)**→ 一律 Button xs,**不套 dismiss**
 - Tag dismiss X / Input clear X → Inline Action(host chrome padding 內,不是 Button)
 
 完整 predicate 見 `patterns/element-anatomy/inline-action.spec.md`「Predicate:Inline Action vs Button iconOnly」+「Dismiss canonical — X close only」。
@@ -413,7 +406,7 @@ Button 自動加 **`data-unbounded="true"`** attribute 當 **`variant === 'text'
 → default(md): my=-2px / lg: my=-4px
 → 效果:Button native size 不變(sm 28/32,命中區亦同 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`),**layout 佔位縮到 24**(等效 xs 幾何),header = 24 + 2×tight = 48/56 = `--chrome-header-height` ✓
 
-**詳**:`patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」+ `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」。
+**詳**:`patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」+ `../../patterns/header-canonical/header-canonical.spec.md`「Chrome header 選型 canonical」。
 
 **Consumer 無需手動加**:Button 自動設。若 consumer 自刻非 Button 的 unbounded control(罕見),可手動加 `data-unbounded="true"` 加入 canonical。**反面的記號**(0.1.0-beta.160,BL-082 C2 / C3):`primary` / `secondary` / `tertiary` 自動帶 class `framed-control`(寫在 `buttonVariants` 畫框的那一組 class 裡;`text` / `link` 沒有框、不帶)= 看得見框的控件,沒有樣式 —— 貼內容的小容器那一邊直接碰到它時,容器自己給 `loose`;規則與誰帶記號只住 `../../tokens/layoutSpace/layoutSpace.spec.md`「元件角色」的「看得見框的控件的記號」段。
 
@@ -421,7 +414,7 @@ Button 自動加 **`data-unbounded="true"`** attribute 當 **`variant === 'text'
 
 Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另掛 `data-field-frameless-action`(與 `data-unbounded` 分開:那個只管垂直縮位、不含 `link`)。`<Field mode="view">` 時沒有框的按鈕收掉左右內距、左右框寬與最小寬,字 / 圖示齊標籤左緣;有框的按鈕不動(框本來就齊左)。規則、出處(user C9「可見元素的邊界要看起來對齊」)與閘只住 `../Field/field.spec.md`「閱讀情境」的「檢視態的按鈕」,本檔不重述。
 
-### 禁止事項(dismiss)
+### dismiss 的禁止事項
 
 - ❌ Trash / Delete / Clear 套 `dismiss` prop — 語意誤用;destructive/clear 本身有明確語意,弱化會混淆
 - ❌ Dismiss Button 帶 label(「關閉」/ Close)— 雙重 affordance 違反本質
@@ -460,7 +453,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 
 - ❌ 同一操作區不得超過一個 `primary`——超過一個時使用者無法判斷主次
 - ❌ 卡片清單的重複 CTA 不得用 `primary`——頁面充斥填滿按鈕會稀釋 primary 的信號強度，改用 `tertiary`
-- ❌ `primary` + `danger` 前面不得有任何確認步驟——它本身就是最後一步
+- ❌ `primary` + `danger` 按下去之後不得再跳確認——它本身就是最後一步
 - ❌ icon-only 不得省略 `aria-label`——tooltip 由元件自動產生，但 `aria-label` 是必要輸入
 - ❌ 不得引用 `lucide-react` 以外的 icon
 - ❌ `startIcon` 不得放超過一個
@@ -482,6 +475,7 @@ N/A(action trigger,無資料層)。
 
 ## 相關
 
+- `../SplitButton/split-button.spec.md` — 一鍵主動作 + 同一件事的其他做法
 - `../Badge/badge.spec.md` — Button 內 badge slot 計數標記
 - `../../patterns/action-bar/action-bar.spec.md` — 按鈕排列 / gap-2 分組規則 SSOT
 - `../Tabs/tabs.spec.md` — tab 與 `pressed` button group 的分界
@@ -491,7 +485,7 @@ N/A(action trigger,無資料層)。
 
 **ARIA / Pattern**:預設渲染原生 `<button>`,自動繼承瀏覽器原生按鈕語意(button role / Enter / Space 觸發 / Tab 聚焦),無需額外 ARIA。`asChild` 時改用 Radix `Slot` 把 props 合併到 consumer child element(Slot 為純 prop-merger,a11y 仍由該 child 自負)。icon-only 模式傳入 `aria-label` 描述用途;**僅在非 `asChild` 時**自動包 Tooltip(`asChild` 因 Radix Slot 單 child 限制不包,consumer 需自管 child 的 `aria-label` 與 Tooltip)。`pressed` 定義時自動寫 `aria-pressed` + `data-state`。
 
-**Focus**:鍵盤聚焦時(`focus-visible`)顯示全域外描邊焦點框(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不另寫 ring;幾何規則見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」);滑鼠點擊不觸發。Button 為單一互動元件,**不含** focus trap / focus restoration(那是 Dialog / 浮層的概念)。
+**Focus**:鍵盤聚焦時(`focus-visible`)顯示全域外描邊焦點框(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不另寫 ring;例外:句中與獨立連結往內畫,見「連結的三種樣子」;幾何規則見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」);滑鼠點擊不觸發。Button 為單一互動元件,**不含** focus trap / focus restoration(那是 Dialog / 浮層的概念)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

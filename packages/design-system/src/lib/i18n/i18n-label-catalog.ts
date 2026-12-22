@@ -77,6 +77,7 @@ export interface I18nLabelCatalog {
   }
   'boolean-value': {
     false: string
+    mixed: string
     true: string
   }
   breadcrumb: {
@@ -427,6 +428,7 @@ export interface I18nLabelCatalog {
     infoToggleExpand: string
     nextFile: string
     previewUnavailable: (mimeType: string) => string
+    previewUnavailableNoDownload: (mimeType: string) => string
     previousFile: string
     scrollLeft: string
     scrollRight: string

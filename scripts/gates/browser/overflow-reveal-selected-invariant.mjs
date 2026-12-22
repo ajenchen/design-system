@@ -7,9 +7,11 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
  * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種」
  * @gate-contract
  *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁與時間欄把選到的那格捲到中間都直接到位;
  *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
+ *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
  *         (滑鼠點半露的項目、方向鍵、⌄ 選單選取、縮放視窗 / 容器變窄)之後,使用者剛動到的那一項
@@ -1510,6 +1512,7 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
 const NAMES = ['總覽', '需求單', '排程', '附件', '簽核紀錄', '留言', '相關工單', '變更歷程', '通知設定', '權限', '匯出', '封存']
 function Time() {
@@ -1519,6 +1522,12 @@ function Time() {
 const CASES: Record<string, () => React.ReactNode> = {
   tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
   time: () => <Time />,
+  // 群組標題:可收合 / 不可收合各一個長的、各一個短的
+  labels: () => <SidebarProvider><Sidebar collapsible="none"><SidebarContent>
+    {[true, false].flatMap((c) => ['long', 'short'].map((k) => <SidebarGroup key={k + c} {...(c ? { collapsible: true as const, value: k } : {})}>
+      <SidebarGroupLabel data-label={k + '-' + (c ? 'collapsible' : 'plain')}>{k === 'long' ? '北區門市季度盤點與設備汰換追蹤專案群組' : '收藏'}</SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent>
+    </SidebarGroup>))}
+  </SidebarContent></Sidebar></SidebarProvider>,
 }
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
@@ -1545,11 +1554,25 @@ const MOTION_ROWS = [
     await markScroller(page, '[role="option"]', 'y')
     return traceMove(page, '[data-traced]', 'scrollTop', () => page.locator('[role="listbox"]').first().locator('[role="option"]').nth(5).click())
   } }),
+  ...['collapsible', 'plain'].map((kind) => ({ id: `label-${kind}`, group: 'label', show: 'labels', what: `側欄群組標題(${kind === 'plain' ? '不可收合' : '可收合'}):長的截成一行、滑過出全文;短的不出`, run: async ({ page }) => {
+    const box = (k) => page.locator(`[data-label="${k}-${kind}"]`).boundingBox()
+    const tip = async (k) => {
+      await page.mouse.move(900, 700, { steps: 4 }) // 一步跳走時 Radix 還沒判完「是不是要移進提示」
+      await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'))
+      const b = await box(k); await page.mouse.move(b.x + 24, b.y + b.height / 2); await page.mouse.move(b.x + 28, b.y + b.height / 2)
+      return page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 1500 }).then((e) => e.textContent(), () => null)
+    }
+    const long = await box('long'), short = await box('short')
+    const shown = { long: await tip('long'), short: await tip('short') }
+    return [Math.abs(long.height - short.height) < 0.5 && shown.long === '北區門市季度盤點與設備汰換追蹤專案群組' && shown.short === null, `高 ${long.height} / ${short.height};提示 ${JSON.stringify(shown)}`]
+  } })),
 ]
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
 const MOTION_MUTANTS = [
   alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
   alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
+  { id: 'label-plain-wraps', group: 'label', what: '修前:可收合的只截斷沒有提示、不可收合的換行', file: 'components/Sidebar/sidebar.tsx', red: ['label-collapsible', 'label-plain'],
+    apply: (s) => replaceOnce(replaceOnce(s, /      <SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>\n      <SidebarGroupLabelSuffix \/>/, '      {children}\n      <SidebarGroupLabelSuffix />'), /<SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>/, '<span className="min-w-0 flex-1 truncate">{children}</span>') },
 ]
 
 // 比真實路徑(lib/direct-run.mjs):經符號連結叫的時候只比字串會什麼都不跑、exit 0

@@ -3,7 +3,7 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「**量測記號(不帶樣式;2026-12-19,BL-710)**:ChromeHeader 三種模式的 `<header>` 都帶 `data-slot="chrome-header"`,帶 `tabsSlot` 時固定高的第一列另帶 `data-slot="chrome-header-row"`;AppShell 的頁首欄 / 全域頁首欄外層帶 `data-app-shell-header="page"` / `"global"`」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「記號改名或拿掉 → 對照表產生器 `scripts/tools/ui-geometry-contract.mjs` 紅」
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#Size 「單行高度對齊 field-height token」
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px)」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(標準 16px / 寬鬆 24px)」
 /**
  * UI 幾何對照表產生器(2026-12-19,BL-710)。
  * 輸出 packages/design-system/tools/ui-geometry/contract.json(隨 npm 出貨;量具與判定在同資料夾 index.mjs)。
@@ -117,7 +117,7 @@ export const SOURCES = [
     text: '列裡可壓縮的項目(搜尋框 / 下拉 / B 家族頁首的標題)↔ 它後面第一個看得見的操作(按鈕 / 連結,單一顆也算;頁首只有 × 時 × 就是操作):間距至少一個 loose',
     spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md',
     section: '搜尋框 / 標題',
-    quote: '| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 |',
+    quote: '| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(標準 16px / 寬鬆 24px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 |',
     see: [
       { spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md', section: '搜尋框 / 標題', quote: '**搜尋框與標題是「可壓縮的項目」的兩例**' },
       // 標題那一半(BL-710 第二輪):B 家族頁首的標題列「標題 + 右側操作」的間距只住 action-bar 這一列;右側操作區 =〔操作 …〕〔分隔線〕〔×〕(只有 × 也是)

@@ -40,7 +40,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <TutorialRule title="只選一項，清單短時直接選" note="主要用觸控操作時，系統會接手選取。名稱本身要能辨識，避免只靠圖示或顏色。">
+        <TutorialRule title="只選一項，清單短時直接選" note="名稱本身要能辨識，避免只靠圖示或顏色。">
           <Select aria-label="商品主分類" options={categoryOptions} defaultValue="electronics" />
         </TutorialRule>
         <TutorialRule title="名稱相似時，讓人用編號找" note={<>輸入 B17 找出台中倉。也可試試<StoryLink kind="Design System/Components/Select/展示" name="搜尋">用關鍵字找出貨國家</StoryLink>。</>}>
@@ -168,17 +168,6 @@ export const SearchableRule: Story = {
   render: () => (
     <TutorialPage>
       <Select aria-label="產品代碼" searchable options={[{ value: 'sku-8210', label: 'SKU-8210' }]} placeholder="搜尋產品代碼…" />
-      <Select aria-label="商品分類" options={categoryOptions} defaultValue="electronics" />
-    </TutorialPage>
-  ),
-}
-
-// field-text-left-edge-inventory.json 固定量測這個案例。
-export const NativeSelectRule: Story = {
-  name: '桌機自建選單 vs 手機原生選擇器',
-  tags: ['test-only'],
-  render: () => (
-    <TutorialPage>
       <Select aria-label="商品分類" options={categoryOptions} defaultValue="electronics" />
     </TutorialPage>
   ),

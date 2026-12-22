@@ -13,6 +13,11 @@
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「開著時按 ⌥T / Alt+T,焦點進 Toast、`Tab` 走到 `action` 與 ×,離開後回對話框裡原本那一格」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「這時按 `Esc` 只離開 Toast(同一下 sonner 收合展開的清單),對話框留著,再按一下才關」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「沒開搜尋 = 沒有輸入框,寫在觸發區本身」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#結構 「條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法)」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬;網址無效那一下沒有離開編輯,之後使用者自己點去別處就照他點的,不把焦點拉回鉛筆」
  * @implements packages/design-system/src/components/Input/input.spec.md#A11y 預設 「`endAction` 按下後那顆消失(例:有值才顯示的「清除搜尋」)— 焦點回輸入框,不掉到 `body`(`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」;實作 `../Field/field-end-actions.tsx`)。」
  * @implements packages/design-system/src/components/Input/input.spec.md#A11y 預設 「按鈕還在(含只換名字的「顯示密碼 ↔ 隱藏密碼」)、或使用端已把焦點移走就不動」
@@ -109,7 +114,7 @@
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
- *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件(修前被搶回鉛筆)
+ *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件;改點頁面上的字 → 焦點不在鉛筆(修前都被搶回鉛筆)
  *   F-edit-next        Dialog 裡 LinkInput(改既有值 / 原本是空的)、InlineEdit 改完用滑鼠點下一欄 → 值提交、焦點在點的那一欄(修前落到對話框外殼)
  *   F-end-action       Input / NumberInput 的 endAction 清除 × 鍵盤按下後消失 → 焦點回輸入框(修前掉到 body);清除、上一筆、下一筆並排時同(不落到遞補上來的「上一筆」)
  *   F-end-action-keep  按了還在的 endAction(顯示密碼 ↔ 隱藏密碼,只換名字)→ 焦點留在它身上;按下時使用端自己把焦點移到別處、按鈕隨後消失 → 不搶
@@ -175,7 +180,6 @@
  *   S-tree-twin-drop   同一頁兩棵 id 相同的樹:在第二棵拖曳,落點照第二棵的列算(修前拿第一棵的列)
  *   S-tree-empty-child TreeItem 的子項是 false / null / 空 Fragment → 葉節點(修前多出展開箭頭)
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
- *   S-select-touch-empty   觸控裝置的 Select 沒選值 / 清除後 → 「選擇…」;值不在選項裡 → 顯示那個值(修前都畫成第一項)
  *   F-create-single / F-create-multi 可搜尋可新建:單選(Select、直接用 SelectMenu)選建立列(滑鼠 / Enter)→ 收起、關鍵字清空、焦點回欄位(同選既有選項;修前清單不收);
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
@@ -554,8 +558,8 @@ const MUTANTS = [
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    // F-remove-table-own 的第二步也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own'],
+    // F-remove-table-own 的第二步與「混合內容」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
@@ -610,7 +614,8 @@ const MUTANTS = [
   },
   {
     id: 'link-input-stale-focus-return',
-    what: 'LinkInput 無效的 Enter 也記「要還焦點」、離開欄位時不作廢(改好後點下一欄,焦點被搶回鉛筆;2026-12-22 前)',
+    what: 'LinkInput 無效的 Enter 也記「要還焦點」、離開欄位時不作廢(改好後用滑鼠離開,焦點被搶回鉛筆;2026-12-22 前)',
+    // 點下一欄那一步現在由 lib/focus-landing.ts 等焦點落定才卸載,搶不到;量得到的是點空白處離開那一步
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['F-link-enter-next'],
     apply: (src) => replaceOnce(replaceOnce(src, /returnFocusRef\.current = settleDraft\(\)/, 'returnFocusRef.current = true; settleDraft()'),
@@ -964,8 +969,9 @@ const MUTANTS = [
     id: 'modal-background-counts-popover',
     what: '開著的錨定浮層也當成 modal(Popover 開著時快捷鍵失效)',
     file: 'components/AppShell/modal-background.ts',
+    // 兩道判斷各自都擋得住非 modal 的 Popover(背景還點得到 / 是錨定浮層),只拿掉一道畫面不變,所以一起拿掉
     expectRed: ['K-cmddot-popover'],
-    apply: (src) => replaceOnce(src, /!el\.closest\('\[data-radix-popper-content-wrapper\]'\) && /, ''),
+    apply: (src) => replaceOnce(replaceOnce(src, /!el\.closest\('\[data-radix-popper-content-wrapper\]'\) && /, ''), /\n {2}if \(body\.style\.pointerEvents !== 'none' && [^\n]*\n/, '\n'),
   },
   {
     id: 'app-shell-cmddot-ignores-modal',
@@ -1041,7 +1047,7 @@ const MUTANTS = [
     id: 'popover-anchor-no-return',
     what: 'PopoverContent 沒有觸發點時不記開啟者、不還焦點(2026-11-27 前:只還給 PopoverTrigger,錨點型浮層 Esc / 選完收起焦點掉到 body;產品 canary 回報 H20)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['F-popover-anchor'],
+    expectRed: ['F-popover-anchor', 'F-toast-shortcut'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false, \{ preferLiveOpener: true \}\)/, 'const focusReturn = { onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -1134,20 +1140,6 @@ const MUTANTS = [
     file: 'components/Breadcrumb/breadcrumb.tsx',
     expectRed: ['S-breadcrumb-fragment'],
     apply: (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'),
-  },
-  {
-    id: 'touch-select-unlisted-value',
-    what: '原生選單的值不在選項裡 → 瀏覽器把第一項畫成已選',
-    file: 'components/Select/select.tsx',
-    expectRed: ['S-select-touch-empty'],
-    apply: (src) => replaceOnce(src, /\{value && !selectedOpt && <option value=\{value\} disabled>\{value\}<\/option>\}/, ''),
-  },
-  {
-    id: 'touch-select-first-option',
-    what: '原生選單沒傳 placeholder 就沒有空的那一列(2026-12-22 前:沒選值卻顯示第一項)',
-    file: 'components/Select/select.tsx',
-    expectRed: ['S-select-touch-empty'],
-    apply: (src) => replaceOnce(src, /<option value="" disabled>\{placeholder \?\? t\('select', 'placeholder', '選擇…'\)\}<\/option>/, '{placeholder && <option value="" disabled>{placeholder}</option>}'),
   },
 ]
 
@@ -2330,19 +2322,10 @@ function BreadcrumbFragmentScene() {
   )
   return <div><div data-trail="short">{trail(['專案', '官網改版'])}</div><div data-trail="long">{trail(['行銷', '專案', '官網改版'])}</div></div>
 }
-// S-select-touch-empty:觸控裝置(原生選單)還沒選值、沒傳 placeholder
-function TouchSelectScene() {
-  const [value, setValue] = React.useState(null)
-  return <div style={{ width: 240 }}><Select aria-label="出貨倉庫" clearable value={value} onChange={setValue} options={[{ value: 'taipei', label: '台北倉' }, { value: 'taichung', label: '台中倉' }]} /><p data-touch-value>{JSON.stringify(value)}</p>
-    <div data-gone><Select aria-label="退貨倉庫" value="south" options={[{ value: 'taipei', label: '台北倉' }]} /></div>
-    <div data-touch-tag><Select aria-label="倉別" display="tag" placeholder="選倉別" options={[{ value: 'taipei', label: '台北倉' }]} /></div></div>
-}
-
 const SCENES = {
   comboFieldList: () => <ComboFieldListScene />,
   tree: () => <TreeScene />,
   breadcrumbFragment: () => <BreadcrumbFragmentScene />,
-  touchSelect: () => <TouchSelectScene />,
   toastModal: () => <ToastScene kind="modal" />,
   toastCoexist: () => <ToastScene kind="coexist" />,
   toastSheet: () => <ToastScene kind="sheet" />,
@@ -2723,8 +2706,12 @@ async function runChecks(page) {
   needs(enterInvalid.input && enterInvalid.invalid, 'LinkInput 打錯按 Enter 沒有留在編輯並變紅', enterInvalid)
   await d.click('main input[type=url]'); await d.clearFocused(); await d.type('acme.com'); await d.click('input[aria-label="備註"]')
   const afterEnter = await pageLink()
-  check('F-link-enter-next', 'contract', 'LinkInput 打了不合法網址按 Enter,改成 acme.com 後用滑鼠點「備註」→ 提交、焦點在備註(修前被搶回鉛筆)',
-    !afterEnter.input && afterEnter.url === 'https://acme.com' && afterEnter.active === 'INPUT:備註', { enterInvalid, afterEnter })
+  await d.click('button[aria-label="編輯連結"]'); await d.clearFocused(); await d.type('foo bar'); await d.press('Enter')
+  await d.click('main input[type=url]'); await d.clearFocused(); await d.type('acme.com/b'); await d.click('main [data-url]')
+  const afterEnterBlank = await pageLink()
+  check('F-link-enter-next', 'contract', 'LinkInput 打了不合法網址按 Enter,改成 acme.com 後用滑鼠點「備註」→ 提交、焦點在備註;同樣步驟改點頁面上的字 → 提交、焦點不跳到鉛筆(修前都被搶回鉛筆)',
+    !afterEnter.input && afterEnter.url === 'https://acme.com' && afterEnter.active === 'INPUT:備註'
+    && !afterEnterBlank.input && afterEnterBlank.url === 'https://acme.com/b' && afterEnterBlank.active === 'BODY', { enterInvalid, afterEnter, afterEnterBlank })
 
   // ── F-edit-next ──(各改一次,每次都用滑鼠點「備註」)
   await scene('editNext'); await openDialog()
@@ -3914,26 +3901,6 @@ async function runChecks(page) {
   await d.press('Escape')
   check('S-breadcrumb-fragment', 'contract', '麵包屑的項目用 Fragment 包(map 出「項目 + 分隔」)→ 每一層都在;超過上限時中段收進 ⋯,選單裡每一項是連結',
     JSON.stringify(trailText) === '{"short":["首頁","專案","官網改版","電子報"],"long":["首頁","⋯","電子報"]}' && JSON.stringify(crumbMenu) === '["A:行銷:#行銷","A:專案:#專案","A:官網改版:#官網改版"]', { trailText, crumbMenu })
-
-  // 原生選單只在觸控裝置畫(hooks/use-is-touch-device.ts 讀 pointer: coarse);這一格換掉 matchMedia 的回答,量完換回
-  await page.evaluate(() => { window.__matchMedia = window.matchMedia; window.matchMedia = (query) => { const m = window.__matchMedia.call(window, query); return /pointer:\s*coarse/.test(query) ? new Proxy(m, { get: (t, k) => k === 'matches' ? true : typeof t[k] === 'function' ? t[k].bind(t) : t[k] }) : m } })
-  let touch
-  try {
-    await scene('touchSelect')
-    const read = () => page.evaluate(() => { const s = document.querySelector('main select'); return s ? { shown: s.selectedOptions[0]?.textContent ?? null, value: s.value, state: document.querySelector('[data-touch-value]').textContent } : null })
-    const empty = await read()
-    needs(empty, '觸控裝置沒有畫出原生選單', empty)
-    await page.selectOption('main select', 'taipei'); await d.settle()
-    const picked = await read()
-    await d.click('main button'); const cleared = await read()
-    // 可見字 = 看得見的 <select>(疊在上面、透明的那一種不算;這一段沒掛樣式,認 class)+ 外框裡其他字
-    const seen = (sel) => page.evaluate((q) => { const box = document.querySelector(q + ' [data-field-mode]'); const s = box.querySelector('select')
-      return [...[...box.querySelectorAll('span')].map((n) => n.textContent.trim()), s.classList.contains('opacity-0') ? '' : s.selectedOptions[0]?.textContent ?? ''].filter(Boolean) }, sel)
-    touch = { empty, picked, cleared, gone: await seen('[data-gone]'), tag: await seen('[data-touch-tag]') }
-  } finally { await page.evaluate(() => { window.matchMedia = window.__matchMedia }) }
-  check('S-select-touch-empty', 'contract', '觸控裝置的 Select 還沒選值、沒傳 placeholder → 顯示「選擇…」、值是空的;選第一項選得到;清除後又回到「選擇…」;值不在選項裡 → 顯示那個值、不是第一項;標籤顯示的空值只畫一次提示字',
-    touch.empty.shown === '選擇…' && touch.empty.value === '' && touch.picked.shown === '台北倉' && touch.picked.state === '"taipei"' && touch.cleared.shown === '選擇…' && touch.cleared.value === ''
-      && JSON.stringify(touch.gone) === '["south"]' && JSON.stringify(touch.tag) === '["選倉別"]', touch)
 
   // ── K-cmdb(⌘B 只歸可收合、而且不在 modal 背景的側欄;sidebar.spec.md「持久化與快捷鍵」;產品 canary 回報 C13)──
   // 每一下前在 window 掛一個**最後註冊**的監聽(晚於兩個 SidebarProvider)→ 讀得到它們處理完的 defaultPrevented;cookie 量「寫了沒」(harness 的 document.cookie 換成記錄器)

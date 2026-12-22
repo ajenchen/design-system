@@ -31,7 +31,7 @@ AspectRatio 是**固定長寬比容器** primitive——確保內部 children(�
 - **Coachmark / Tour media 區**:onboarding 截圖 / illustration 統一 ratio
 - **Carousel item 圖像**:輪播各張圖保持一致高度
 - **Card thumbnail**(未來):product card / blog post cover
-- **Chart / 圖表 preview**:dashboard 卡片內 chart 容器
+- **Chart / 圖表 preview**:圖表要 16:9 以外的比例時(預設已自帶 16:9,`../Chart/chart.spec.md`)
 
 ## 何時不用
 
@@ -99,7 +99,7 @@ children 通常要 `className="w-full h-full object-cover"` 讓圖填滿容器;�
 ## 常見誤解
 
 - **AspectRatio 不是 responsive 佈局工具** — 只鎖比例;寬度仍由父層 / className 控制(見「為何無 ColorMatrix / SizeMatrix / StateBehavior」)
-- **「直接寫 CSS `aspect-ratio` 就好?」** — DS 內一律消費本元件(既有 primitive 優先):Radix padding-bottom 方案 SSR-safe 且跨瀏覽器一致(見「定位」)
+- **「直接寫 CSS `aspect-ratio` 就好?」** — DS 內一律消費本元件(例外:Chart 自帶)(既有 primitive 優先):Radix padding-bottom 方案 SSR-safe 且跨瀏覽器一致(見「定位」)
 
 ---
 
@@ -134,7 +134,8 @@ AspectRatio 是 Radix `AspectRatioPrimitive.Root` 的薄包裝:用 `React.forwar
 ## 相關
 
 - `../Coachmark/coachmark.spec.md` — **本元件 consumer**:media 區預設 `mediaRatio=16/9`
-- `../Carousel/carousel.spec.md` — 未來 consumer(item image 統一 ratio)
+- `../Carousel/carousel.spec.md` — 範例的商品圖用 1:1
+- `../FileViewer/file-viewer.spec.md` — **本元件 consumer**:縮圖列
 - Radix AspectRatio — `@radix-ui/react-aspect-ratio`
 - 本元件 source 與 Radix wrapper contract — production authority
 

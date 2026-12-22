@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "counts": {
-    "hooks": 54,
+    "hooks": 52,
     "mRules": 31,
     "auditDims": 91,
     "auditDimMin": 1,
     "auditDimMax": 91,
-    "skills": 29,
+    "skills": 27,
     "specTraits": 11
   },
   "mRulesList": [
@@ -50,8 +50,6 @@
     "packages/design-system/ds-canonical/hooks/check_bash_command_shape.sh",
     "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh",
     "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
-    "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh",
-    "packages/design-system/ds-canonical/hooks/check_codex_collab_5step.sh",
     "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
     "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
     "packages/design-system/ds-canonical/hooks/check_datatable_invariants.sh",

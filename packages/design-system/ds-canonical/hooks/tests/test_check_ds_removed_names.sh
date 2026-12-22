@@ -10,7 +10,9 @@ TMP=$(mktemp -d "${TMPDIR:-/tmp}/ds-removed-names-test.XXXXXX")
 [ -n "$TMP" ] && [ -d "$TMP" ] || { echo "FAIL setup: mktemp -d did not yield a directory (TMPDIR=${TMPDIR:-unset})"; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
 PROJECT="$TMP/project"
-mkdir -p "$PROJECT/apps/demo/src" "$PROJECT/docs" "$PROJECT/governance"
+mkdir -p "$PROJECT/apps/demo/src" "$PROJECT/docs" "$PROJECT/governance" "$PROJECT/node_modules"
+# 品質檢查用專案自己裝的 typescript 解析語法(不借上層的);產品專案一定有這個相依
+ln -s "$REPO_ROOT/node_modules/typescript" "$PROJECT/node_modules/typescript"
 export GOVERNANCE_PROJECT_DIR="$PROJECT"
 export GOVERNANCE_CORPUS_ROOT="$REPO_ROOT"
 PASS=0

@@ -47,7 +47,8 @@ Tooltip 的判斷標準是：**畫面上的資訊是否已經足夠讓使用者�
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 內容需要互動（按鈕 / 連結 / 輸入框）| `HoverCard` | Tooltip 不可點擊，HoverCard 才支援互動元素 |
+| 預覽內容（名片、連結摘要），卡內動作在別處也做得到 | `HoverCard` | Tooltip 不可點擊；HoverCard 的內容只有滑鼠進得去 |
+| 要操作（按鈕、輸入框，或鍵盤一定要到得了的連結）| `Popover` | 鍵盤進得去 |
 | 需要長篇說明（多段文字 / 圖片）| `HoverCard` / 側邊 help panel | Tooltip 是一句話補充 |
 | 欄位驗證錯誤 | inline error message | Tooltip 需要 hover 才能看到，錯誤必須 persistent |
 | 必要資訊的唯一載體 | 直接顯示在畫面上 | Tooltip 要滑過停 0.5 秒才出現、滑開就收,使用者不知道那裡藏著東西,關鍵資訊不能只靠 hover〔UD-U1021-27〕 |
@@ -87,7 +88,7 @@ Tooltip 底色是深色，子元素永遠套用 dark theme token（透過 `data-
 
 ## Align 對齊
 
-**Tooltip 走「輕量浮層」例外**(見 `../../tokens/elevation/elevation.spec.md`「擺放 › 適用範圍」)—— hover 觸發、純文字展示、寬度極窄(max 280px),底層定位採預設 `center` 貼合指標即可。不強制對齊 structured overlay 的 trigger-position canonical。
+**Tooltip 走「輕量浮層」例外**(見 `../../tokens/elevation/elevation.spec.md`「擺放 › 適用範圍」)—— hover 觸發、純文字展示、寬度極窄(max 280px),底層定位採預設 `center` 與觸發點置中即可。不強制對齊 structured overlay 的 trigger-position canonical。
 
 ## Edge collision(避免貼 viewport 邊)
 
@@ -97,7 +98,7 @@ Tooltip 底色是深色，子元素永遠套用 dark theme token（透過 `data-
 
 ## 最大寬度（元件級常數）
 
-Tooltip 最大寬度 **280px**（見 `.tsx` 的 `max-w-[280px]`）——超過換行。避免單條 tooltip 占據過大空間遮蔽內容，同時保證文字可完整呈現（見「內容完整性」節，tooltip 是資訊終點，不截斷）。
+Tooltip 最大寬度 **280px**（見 `.tsx` 的 `max-w-[280px]`）——超過換行。避免單條 tooltip 占據過大空間遮蔽內容，同時保證文字可完整呈現（見「內容完整性」節，tooltip 是資訊終點，不截斷）。內距左右 12、上下 8,不隨密度變。
 
 **單一元件的 canonical 寬度屬於該元件自己的 design spec，不抽為跨元件 token**。Token 系統只管共享值（如 `--field-height-*`、`--layout-space-*`）；單一元件獨有的結構常數留在 component code + 本 spec。
 
@@ -127,7 +128,7 @@ Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠�
 
 - ❌ 不要把 Tooltip 直接掛在原生 `disabled` 的元素上——鍵盤與讀屏使用者拿不到說明;照上一段「觸發點是停用的控件」的做法
 - ❌ 不要在已有完整 label 的按鈕上加 tooltip 重複同樣的文字
-- ❌ 不要在 tooltip 裡放互動元素——改用 HoverCard
+- ❌ 不要在 tooltip 裡放互動元素——改用哪個見「何時不用」
 - ❌ 不要把 tooltip 當作必要資訊的唯一載體——tooltip 要滑過停 0.5 秒才出現、滑開就收,使用者不知道那裡藏著東西〔UD-U1021-27〕
 - ❌ 不要為個別 tooltip 設定不同的延遲時間——全產品統一一組參數
 - ❌ 不要在 tooltip 內截斷資訊——tooltip 是資訊終點，內容必須完整
@@ -161,7 +162,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 **Keyboard 行為**:
 
-- Tab — focus trigger 時顯示
+- Tab — focus trigger 時顯示(立刻,不等初始延遲;選單項因滑過而得到的焦點照滑過的延遲)
 - Esc — 關閉
 - **程式搬來的焦點不顯示**(2026-11-26):聚焦時只有焦點是 `:focus-visible`(鍵盤 Tab、鍵盤 Esc 關浮層後還回來的焦點)才顯示;用滑鼠關掉浮層後由程式還給觸發點的焦點(`lib/overlay-focus-return.ts`)不是使用者聚焦到它,不帶出只給使用者看的提示 —— 否則截斷的事件方塊、圖示鈕會在關浮層的那一下跳出提示。滑過照常顯示。Radix 只擋「指標按下造成的聚焦」(`isPointerDownRef`),程式 `.focus()` 一律開,所以由 DS `TooltipTrigger` 統一擋(`tooltip.tsx`「程式搬來的焦點不開提示」;擋在 Radix 開啟之前,不經 Provider —— 被擋的那一下不得動到上方「出現時機」的初始延遲),全 DS 的提示(含截斷提示,`../../patterns/element-anatomy/truncated-text.spec.md`「A11y 預設」)同一條,元件不各自另寫。世界級:React Aria 聚焦時只在 `isFocusVisible()` 才顯示([useTooltipTrigger.ts#L118-L124](https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124))。機械閘:`scripts/gates/browser/calendar-month-invariant.mjs` DT-tip(用滑鼠開詳情、點外面關掉後,焦點回到截斷的事件方塊,提示不開)、DT-tip-delay(接著滑過工具列「下個月」,提示仍等初始延遲)。
 

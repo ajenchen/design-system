@@ -43,6 +43,10 @@ Breadcrumb 顯示「當前頁面在資訊階層中的位置」，同時提供快
 - **檔案管理器類 UI**（folder 路徑）
 - **電商多層分類**（Home / Electronics / Phones / iPhone 15）
 
+### 和頁面標題怎麼放
+
+**預設:頁首放麵包屑,末位就是頁名,主區不再放大標題**(`../AppShell/app-shell.spec.md`「主區只有一塊內容時,不在主區重複放標題與說明」)。要再放一個大標題也可以,不禁止;字級搭配與「兩處同字」見「Title-breadcrumb-end 同步 canonical」。沒有頁首的獨立頁,麵包屑在內容頂端、下面接標題。user 2026-12-22:「10-008預設乙，但消費者想要再補上大標題也不限制吧？」
+
 ## 何時不用
 
 下表是**預設建議**(沒有特別理由時這樣做),不是禁令;產品可依情境調整(user 2026-12-01 原話「然後認為不該限制的就不要禁止」,全文見待辦總帳 `governance/backlog/items.json` BL-160)。
@@ -102,7 +106,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 | Slot | Token | 原因 |
 |---|---|---|
-| 基底字體 | `text-body` (14px) | navigation 尺度的標準 |
+| 基底字體 | sm / md `text-body` (14px);lg `text-body-lg` (16px) | navigation 尺度的標準 |
 | 間距（items 之間，含 separator）| `gap-1` (4px) | 緊湊節奏，符合 breadcrumb 密集流動感（`breadcrumb.tsx` BreadcrumbList `<ol>`）|
 | **`BreadcrumbLink`（可點擊）預設** | `text-fg-secondary` | neutral-8, 提示「可互動但非焦點」 |
 | **`BreadcrumbLink` hover** | **`text-primary-hover`** | 藍字,**瞬間切換不做過渡**(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色),明確回饋「點這個會有動作」 |
@@ -125,7 +129,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - **Default**：`text-fg-secondary`
 - **Hover**：`text-primary-hover`（原記「使用者要求的核心互動」,查無原話 —— 2026-12-19 改標 AI 推導,BL-269）
 - **Active/Click**：瀏覽器原生 `:active` 反饋，不特別覆寫
-- **Focus-visible**：全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`，往外 2px；元件不寫任何 class，對齊全系統 focus 規則）
+- **Focus-visible**：全域 `:focus-visible` 外描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」；元件不寫任何 class，對齊全系統 focus 規則）
 - **Disabled**：通常 breadcrumb link 不會 disabled（如果需要，consumer 自己處理為 `BreadcrumbPage` 樣式）
 
 ### `BreadcrumbPage`
@@ -140,18 +144,13 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 **Single-line canonical**:BreadcrumbList 預設 `flex-nowrap`,**不 wrap 到下一行**。路徑過長走中段折疊,非 multi-line wrap；如此保留單一由左至右的 ancestry scan path。
 
-當路徑層級太深(> 4–5 層)且容器寬度有限,world-class 作法是**中段折疊**:
+路徑超過 4 項(`maxItems`)就**折疊中段**:
 
 ```
-首頁 › ⋯ › 成員管理 › 權限設定
+首頁 › ⋯ › 權限設定
 ```
 
-**v1 現況**(consumer 手動):
-- 保留第一個 + 最後 1–2 items;中間用 `<BreadcrumbEllipsis>` 折疊
-- `<BreadcrumbEllipsis>` 消費 `ItemInlineActionButton` primitive(per inline-action.spec.md predicate + M1 SSOT 消費),`overlayTrigger=true` 內建 DropdownMenu open 視覺鎖
-- 包 `<DropdownMenuTrigger asChild>` 提供點 ⋯ 展開互動
-
-**v2 shipped Phase B**(2026-05-10):declarative `items` prop + `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)auto-collapse mode。Collapse 保留 root 與目前位置兩端，中段只透過 ellipsis 展開。
+**自動折疊**:用 `items` 或手寫子項都一樣 —— `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)。折疊保留 root 與目前位置兩端，中段點 ⋯ 展開。要自己控制折哪幾項時才手放 `<BreadcrumbEllipsis>`,外包 `<DropdownMenuTrigger asChild>`。
 
 ```tsx
 <BreadcrumbList
@@ -183,7 +182,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 **為何 flex-shrink hierarchy 不用 fixed max-width**:
 - 容器寬 / items 少 → 各 item 自然寬度,**不浪費剩餘空間**
 - 容器窄 / items 多 → 按 priority 縮(root 先 → middle → current 最後)
-- 都縮到 `min-w-0` 後 CSS `truncate` 開啟 + Tooltip 補完整文字
+- 每項最窄 24px(1.5rem),放不下的字截斷 + Tooltip 補完整文字
 - Root **也會** truncate(shrink:3 縮最積極)— 不是 `shrink-0`
 
 **Truncate-on-overflow + tooltip canonical**(消費 Tooltip「資訊補救」canonical,見 `tooltip.principles.stories.tsx`):
@@ -196,6 +195,8 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - Per-item width(flex-shrink hierarchy)無世界級 source 可考(**unverified**)— 本 DS 自有設計,依據詳上方「為何 flex-shrink hierarchy 不用 fixed max-width」
 
 ## Title-breadcrumb-end 同步 canonical(2026-05-10 新增)
+
+主區要不要放大標題見「何時用」的「和頁面標題怎麼放」;放了就照這裡。
 
 **Breadcrumb 末位 `<BreadcrumbPage>` 文字 = page title `<h2>` / `<h3>` / `<h4>` 內容**。兩處必共享同一頁面 identity，禁止同頁出現兩個互相矛盾的名稱。
 
@@ -263,7 +264,7 @@ ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節
 - Tab — 逐個 link 導覽
 - Enter — navigate
 
-**Focus**:聚焦時顯示焦點框;`BreadcrumbLink` 與 `BreadcrumbEllipsis` 按鈕（消費 `ItemInlineActionButton`）都吃全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`，往外 2px；元件不寫任何 class，對齊全系統 focus-visible canonical，見上方「互動狀態」段）。連結逐個依序成為 tab stop,不攔截焦點(無 focus trap — breadcrumb 是序列式導覽,trap 反而是無障礙 bug)。
+**Focus**:聚焦時顯示焦點框;`BreadcrumbLink` 與 `BreadcrumbEllipsis` 按鈕（消費 `ItemInlineActionButton`）都吃全域 `:focus-visible` 外描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」；元件不寫任何 class，對齊全系統 focus-visible canonical，見上方「互動狀態」段）。連結逐個依序成為 tab stop,不攔截焦點(無 focus trap — breadcrumb 是序列式導覽,trap 反而是無障礙 bug)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

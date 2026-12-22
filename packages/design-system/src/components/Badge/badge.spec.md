@@ -6,13 +6,13 @@ variants:
     when: "最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀通知紅點）"
     world-class: ["Polaris Badge tone=critical", "Material Badge error", "Ant Badge status=error / count"]
   high:
-    when: "高優先級通知 — 主要計數（訊息未讀數 / 待審 PR 數）"
+    when: "高優先級通知 — 主要計數（待審 PR 數）與提示點"
     world-class: ["Polaris Badge tone=info", "Material Badge primary"]
   medium:
-    when: "中優先級提示 — 次級計數（議題數 / 側欄頁面上的提示點）"
+    when: "中優先級提示 — 次級計數（議題數）"
     world-class: ["Polaris Badge tone=info subtle", "Ant Badge status=processing"]
   low:
-    when: "低強度指示 — 使用者切 tab 才看（側欄靜默標記 / 分頁「已修改」小點）"
+    when: "低強度指示 — 使用者切 tab 才看的計數（側欄、分頁上的總數）"
     world-class: ["Polaris Badge tone=new"]
 sizes: {}
 traits:
@@ -48,7 +48,7 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 分類標籤（產品類別、角色分類）| `Tag` | Tag 較大、可含 icon/dismiss，適合承載語意；Badge 是計數指示器 |
-| 狀態描述（In stock / Out of stock）| `Tag` + 色彩 | 狀態語意用 Tag 的 variant 系統（green/yellow/red）更明確 |
+| 狀態描述（In stock / Out of stock）| `Tag` | 文字寫出狀態,`color` 只輔助掃視,見 `../Tag/tag.spec.md`「何時用」 |
 | 過濾 / 選擇（filter chip）| `Chip` | Badge 不可互動，Chip 是 filter 選取 |
 | Loading 指示 | `CircularProgress` | Badge 是數字或 dot,loading 用旋轉動畫 |
 | 版本 / 角色標記(「Beta」「Pro」「Admin」)| `Tag` | Badge 僅 count / dot 兩模式,**無文字承載**(text-only badge 屬 tech debt,見 principles story);文字標記走 Tag |
@@ -139,23 +139,24 @@ Contrast floor **是下限不是上限**——不限制 semantic 繼續往上。
 | 情況 | Semantic | Contrast floor | 最終 | 說明 |
 |------|---------|----------------|------|------|
 | **Case 1：semantic ≥ floor** | `high` | `low`（text button）| `high` | 用 semantic，contrast 不是問題 |
-| **Case 2：semantic < floor** | `low`（passive count）| `high`（primary button）| `high` | 被迫 bump 到 floor——**設計錯配訊號** |
-| **Case 3：後來業務升級** | 原 `high` → 新 `critical` | `high` | `critical` | semantic 升，最終跟著升，不受 floor 封頂 |
+| **Case 2：semantic < floor** | `low`（passive count）| `critical`（primary button）| `critical` | 被迫 bump 到 floor——**設計錯配訊號** |
+| **Case 3：後來業務升級** | 原 `high` → 新 `critical` | `low` / `medium`（按下的淺灰底）| `critical` | semantic 升，最終跟著升，不受 floor 封頂 |
 
 ### 各容器的 contrast floor 對照
 
 | 容器 | Contrast floor | 多數 semantic 可直接用 |
 |------|----------------|---------------------|
 | text / tab item / icon button（透明 / 極淺） | `low` | ✓ 99% 場景 |
-| secondary / tertiary（淺底帶邊框） | `low` | ✓ |
+| secondary / tertiary（淺底帶邊框，含 secondary+danger） | `low` | ✓ |
 | checked（pressed state，通常淺灰或 subtle 底） | `low` / `medium` | ✓ 多數直接用；bg 較深時 floor 提高 |
-| primary / secondary+danger（飽和深底） | `high` | low/medium 被迫 bump；high/critical 直接用 |
+| primary（飽和深底） | `critical` | low/medium/high 被迫 bump（high 跟按鈕同一個藍，只剩白字、看不出徽章形狀）；critical 直接用 |
+| primary+danger（紅底） | 不放徽章 | critical 跟按鈕同一個紅 |
 
-**Critical 的深底白字對比在任何底色上都清楚**——不存在「critical 看不清」的場景。
+**Critical 除了紅底的 primary+danger,在其他底色上都清楚。**
 
 ### Case 2 是設計錯配訊號
 
-若 semantic = low（passive count）+ contrast floor = high/critical（primary button），被迫跨 2+ 階 bump，代表 **badge 放錯地方**：
+若 semantic = low（passive count）+ contrast floor = critical（primary button），被迫跨 2+ 階 bump，代表 **badge 放錯地方**：
 
 1. **問：這個 badge 真的屬於這裡嗎？** primary button 強調 action，passive 計數在此語意矛盾
 2. **用 dot 模式取代 count**：純圓點傳達「有東西」但不干擾主 action
@@ -193,7 +194,7 @@ Badge count 模式的數字使用 `text-[10px]`（10px,與 typography 系統最�
 ### Dot — 存在性指示
 
 **何時用**：「有東西」本身就是訊號，具體數量不重要或無意義。
-- 新功能提示、「有新內容」、在線狀態、unsaved changes 標示
+- 新功能提示、「有新內容」、unsaved changes 標示(在線狀態不是徽章 → Avatar `status`,`../Avatar/avatar.spec.md`)
 - 避免「99+」的視覺噪音時（知道有即可、不需要精確數字）
 
 **實作**：小尺寸純色圓點，無文字。具體 size 見 `.tsx` cva。

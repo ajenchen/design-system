@@ -297,7 +297,7 @@ function TaskExtraFields({ event, update }: { event: CalendarEvent; update: (pat
           onCommit={(next) => setMeta({ status: next })}
           renderRead={(value) => <Select mode="view" display="tag" size="sm" value={value} options={TASK_STATUSES} />}
           renderEdit={(p) => (
-            <Select autoFocus display="tag" size={p.size} value={p.value} options={TASK_STATUSES} defaultOpen onChange={(next) => { p.onChange(next as string); p.commit() }} />
+            <Select display="tag" size={p.size} value={p.value} options={TASK_STATUSES} defaultOpen onChange={(next) => { p.onChange(next as string); p.commit() }} />
           )}
         />
       </Field>
@@ -1503,7 +1503,7 @@ const ANCHOR_EVENTS: CalendarEvent[] = [
 export const EventClickAnchor: Story = {
   name: '點事件交出錨點',
   tags: ['test-only'],
-  // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md:98「onEventClick={(event, { anchor }) => …}」
+  // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md:97「onEventClick={(event, { anchor }) => …}」
   parameters: { demoFocus: 'keep' },
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">

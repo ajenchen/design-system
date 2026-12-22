@@ -192,7 +192,7 @@ roadmap 取捨時才列 P2H，否則不再詢問。
 
 ## 歷史 failure mode(作為 anchor)
 
-(此 skill 首次建立,尚無 failure 紀錄。將來 skill 使用後踩坑記入此處,如 `design-system-audit` 的 checkpoints.md 歷史段落。)
+(此 skill 首次建立,尚無 failure 紀錄。將來 skill 使用後踩坑記入此處。)
 
 **預期常見失敗**(前人經驗 + 其他 skill 類比):
 - Checkpoint 2 skip:AI 挑 2 個 shortlist 後發現方向錯要從頭

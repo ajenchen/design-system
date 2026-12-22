@@ -23,7 +23,7 @@
 
 設計原則違反 / 元件誤用 / 可改善但無立即 bug:
 
-- Layout primitive 未消費(自 roll Empty / item-layout 等)
+- Layout primitive 未消費(自 roll Empty / item-anatomy 等)
 - 硬寫 px 值當應用 token
 - placeholder 文案(Option A/B/C / Lorem ipsum)
 - Primary Button 堆疊

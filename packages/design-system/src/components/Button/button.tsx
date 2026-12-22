@@ -452,7 +452,7 @@ export interface ButtonProps
    * (action group region — corner 可多 action,close 左側加 Separator + refresh / share 等)。
    *
    * 非 dismiss(**不套此 prop**):
-   * - Trash / Delete → destructive action,Button 用一般 variant 或 Inline Action(按 row size 判)
+   * - Trash / Delete → destructive action,檔案列 / 表格列尾一律 Button xs;其餘照 inline-action.spec.md「決策樹(2 步)」看位置
    * - Clear → 欄位清空,用 Inline Action
    * - Remove → collection 移除,用一般 Button / Inline Action
    *

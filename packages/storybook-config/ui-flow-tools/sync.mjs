@@ -42,7 +42,7 @@ const mime = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 }
-async function serve(root) {
+export async function serve(root) {
   const server = createServer(async (req, res) => {
     try {
       if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
@@ -53,7 +53,9 @@ async function serve(root) {
       if (req.method === 'HEAD') return res.end()
       pipeline(createReadStream(file), res, () => {})
     } catch {
-      res.writeHead(404).end()
+      // 頁面關閉會取消還在路上的請求。已送出標頭就只能放棄這一個回應，不能讓整批取景中斷。
+      if (res.headersSent) res.destroy()
+      else res.writeHead(404).end()
     }
   })
   server.listen(0, '127.0.0.1')
@@ -137,7 +139,12 @@ export async function syncBuild(root, mode, render) {
     throw Error('流程清單已改變，請重新建置')
   const stage = writing ? join(root, '.ui-flow-write') : null
   // Never take over an in-progress writer or an interrupted rollback.
-  if (stage) await mkdir(stage)
+  if (stage)
+    await mkdir(stage).catch((error) => {
+      if (error.code === 'EEXIST')
+        error.message = '另一次取景還在進行，或上次中途被停止。確認沒有其他取景後，請重新建置 Storybook 或移除 ' + stage
+      throw error
+    })
   const out = writing ? join(stage, 'next') : target
   try {
     if (writing) await mkdir(out)

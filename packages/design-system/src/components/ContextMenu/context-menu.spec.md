@@ -64,7 +64,7 @@ ContextMenu 是**在一塊內容上按右鍵打開的動作選單**:檔案列、
 ```
 ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 / 焦點元素)
   ContextMenuTrigger        ← 觸發區:收右鍵、長按、Shift+F10 / 選單鍵(asChild = 合到檔案列 / 表格 / 分頁鈕上)
-  ContextMenuContent        ← 浮層 = DropdownMenuContent(size / minWidth / maxHeight 同它)
+  ContextMenuContent        ← 浮層 = DropdownMenuContent(size / minWidth / maxHeight / virtualScroll 同它)
     DropdownMenuItem …      ← 項目一律用 DropdownMenu 的零件(Group / Label / Separator / CheckboxItem / RadioGroup / Sub 同)
 ```
 

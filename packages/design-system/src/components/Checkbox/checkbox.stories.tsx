@@ -5,6 +5,7 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
 import { CheckboxGroup } from './checkbox-group'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof Checkbox> = {
@@ -71,6 +72,26 @@ export const States: Story = {
       </CheckboxGroup>
     )
   },
+}
+
+export const PartialReadOnly: Story = {
+  name: '唯讀的部分勾選',
+  parameters: {
+    docs: { description: { story: '五項通知只開了兩項。欄位可以改、唯讀、純檢視時，部分勾選都是同一條橫槓。' } },
+  },
+  render: () => (
+    <ExampleStack className="max-w-sm">
+      <ExampleSection title="edit">
+        <Field><FieldLabel>專案通知</FieldLabel><Checkbox defaultChecked="indeterminate" /></Field>
+      </ExampleSection>
+      <ExampleSection title="readonly">
+        <Field mode="readonly"><FieldLabel>專案通知</FieldLabel><Checkbox checked="indeterminate" /></Field>
+      </ExampleSection>
+      <ExampleSection title="view">
+        <Field mode="view"><FieldLabel>專案通知</FieldLabel><Checkbox checked="indeterminate" /></Field>
+      </ExampleSection>
+    </ExampleStack>
+  ),
 }
 
 export const VerticalGroup: Story = {

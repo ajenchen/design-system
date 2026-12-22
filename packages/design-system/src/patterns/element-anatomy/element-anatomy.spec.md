@@ -67,7 +67,7 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 
 | Family | Canonical | Consumers |
 |--------|-----------|-----------|
-| 1 Menu item | `MenuItem`(from `item-anatomy`) | `TreeItem`, `SidebarMenuButton`, `DropdownMenuItem`(重用 MenuItem), `SelectMenu` 內部 |
+| 1 Menu item | `MenuItem`(`components/Menu`) | `TreeItem`, `SidebarMenuButton`, `DropdownMenuItem`(重用 MenuItem), `SelectMenu` 內部, `SortableListItem` |
 | 2 List item | (無單一 canonical) | `StepItem`(例外:indicator 對齊), `FileItem`(icon 作邊界), `Notice` → `Alert/Toast`(視覺一致非語意), `SelectionItem`(RadioGroup / CheckboxGroup 裡的選項列;group 容器本身不進 Family,見下方 Pure-wrapper) |
 | 3 Pill | `Button` | `SegmentedControlItem`, `Chip`, `Tag`(data indicator sub-profile) |
 | 4 Field control | `Input`(field-controls SSOT) | `NumberInput`, `DatePicker`, `Select`, `Combobox`, `LinkInput`, `PeoplePicker`, `Textarea`(multi-line variant) |
@@ -82,7 +82,7 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 
 ### Self-contained primitive(獨立視覺 atom,無 slot 結構)
 
-Switch / Checkbox / Radio / Avatar / Badge / CircularProgress / ProgressBar / Skeleton / Separator
+Switch / Checkbox / Radio / Avatar / Badge / CircularProgress / ProgressBar / Skeleton / Separator / OverflowIndicator / FileUpload
 
 各自獨立視覺,spec 直接描述自己結構。
 
@@ -99,7 +99,7 @@ Dialog / Sheet / Popover / Tooltip / HoverCard / Coachmark / Command / SelectMen
 
 ### Page-composite(頁面內 composite,無 overlay 性質)
 
-Tabs / Accordion / DataTable / Calendar / Carousel / Breadcrumb / ProfileCard / FileUpload / FileViewer / OverflowIndicator(Sidebar 的頁面外殼也照本段,元件本身是 Family 1;FileItem 是 Family 2)
+Tabs / Accordion / DataTable / Calendar / Carousel / Breadcrumb / ProfileCard / FileViewer(Sidebar 的頁面外殼也照本段,元件本身是 Family 1;FileItem 是 Family 2)
 
 **共同約束**:
 - 消費多個 row primitive 或 self-contained primitive
@@ -187,7 +187,7 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 
 ## 新元件判斷流程
 
-1. **垂直列表裡?** → Family 1(menu 容器)/ Family 2(頁面)——分界看「容器 + 閱讀模式」:浮層 menu 內掃視選擇 = Family 1(scanning),頁面上閱讀內容 = Family 2(reading);深度規格詳 `item-anatomy.spec.md` Family 1 / Family 2 章節
+1. **垂直列表裡?** → Family 1(menu 容器)/ Family 2(頁面)——分界看容器;字是快速找還是閱讀另看說明那一行(`item-anatomy.spec.md`「兩種閱讀模式」)
 2. **單行可點擊 / 可讀的 pill?** → Family 3(action trigger or data indicator)
 3. **單行可編輯資料?** → Family 4(必須視覺對齊 Family 1)
 4. **都不是?** → **停下討論**——新 family 還是 self-contained
@@ -200,7 +200,7 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 
 **規則**(rule · 必遵守):
 
-> 任何**有明確視覺邊界的容器**(permanent `bg-*` / `border` / `shadow-*` 三者任一),**必有 inner padding**,不讓內容物(含 standalone card、pill、row、text 等任何 children)觸容器邊。
+> 任何**有明確視覺邊界的容器**(permanent `bg-*` / `border` / `shadow-*` 三者任一),**必有 inner padding**,不讓內容物(含 standalone card、pill、row、text 等任何 children)觸容器邊。例外:列有整列底色時,左右內距由列自己帶、容器給 0(`../overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」)。
 
 **責任層**:**父容器(chrome)** — 子元件 `w-full` responsive 不變。
 

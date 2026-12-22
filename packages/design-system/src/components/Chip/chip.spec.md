@@ -45,7 +45,7 @@ Chip 是 **Material Design Chips** 的實作(M3 taxonomy:https://m3.material.io/
 | 單一按鈕 on/off | `Button pressed` | 單個 toggle 不需要 Chip 的 group 語意 |
 | 純顯示不可互動 | `Tag` | Chip 是 control，Tag 是 label |
 | 計數 / 狀態指示器（不可互動）| `Badge`(`../Badge/badge.spec.md`) | Badge 是純視覺 indicator(count / status dot),Chip 是 selectable control |
-| 使用者已輸入的 token（收件人、filter summary）| Input chip 系列（`LinkInput` / `PeoplePicker`）| 那些是 input 內的 token，不是獨立選擇器 |
+| 使用者已輸入的 token（收件人、filter summary）| `Combobox`（一般選項）/ `PeoplePicker`（人）| 那些是 input 內的 token，不是獨立選擇器 |
 
 ---
 
@@ -81,7 +81,7 @@ Chip 是 **Material Design Chips** 的實作(M3 taxonomy:https://m3.material.io/
 |---|---|
 | `startIcon` | `LucideIcon`，最多一個 |
 | `badge` | 通常是計數指示器（「React 24」「進行中 3」）|
-| `endIcon` | 用於 chip 點下去會展開更多的少見情境（如 `ChevronDown` 開 popover 選子分類）;箭頭 10px、線粗同 16px 主圖示、跟字同色(`../Button/button.spec.md`「下拉箭頭的尺寸」,BL-043) |
+| `endIcon` | 用於 chip 點下去會展開更多的少見情境（如 `ChevronDown` 開 popover 選子分類,只用在 `assist`:它是按鈕、沒有選中外觀;篩選列上「點開挑一個值、挑了要看得出來」的不用 Chip,用 `Select` / `Combobox`）;箭頭 10px、線粗同 16px 主圖示、跟字同色(`../Button/button.spec.md`「下拉箭頭的尺寸」,BL-043) |
 
 **不支援**：`danger` / `loading` / `pressed` / `asChild` / `iconOnly` / `dismiss` — 這些是其他元件的職責，混進 Chip 會模糊邊界。
 
@@ -89,7 +89,7 @@ Chip 是 **Material Design Chips** 的實作(M3 taxonomy:https://m3.material.io/
 
 Filter chip 的「移除這個 filter」動作已由「再點一次 deselect」承擔。加 dismiss X 等於同一動作有兩個 affordance，違反 Hicks's Law。(Material 3 的 filter chip 有可選的 `removable` 尾端移除鈕 <https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/docs/components/chip.md#L252-L255>,本 DS 不採。)
 
-**需要 dismiss 的情境** = active filter token / 使用者輸入 token，那是 Input chip 的語意（走 `LinkInput` / `Tag` + `onRemove` 路線），不是 Filter chip。
+**需要 dismiss 的情境** = active filter token / 使用者輸入 token，那是 Input chip 的語意（可編輯的走 `Combobox` / `PeoplePicker`，只列出已套用條件的走 `Tag` + `onRemove`），不是 Filter chip。
 
 ### 為什麼不需要 checkmark-on-selected
 
@@ -147,7 +147,7 @@ filter Chip **不可單獨使用**,必須放在 `<ChipGroup>` 裡。跟 Segmente
 | Type | 語意 | 備註 |
 |---|---|---|
 | `multiple` | 可勾選任意數量（checkbox 語意）| filter 最常見 |
-| `single` | 互斥單選（radio 語意）| 從 tag 群裡選唯一主要 tag |
+| `single` | 最多選一個；**再點一次已選的 = 取消**，`onValueChange` 收到空字串（⌄ 選單裡再點一次不會取消）| 從 tag 群裡選唯一主要 tag。一定要有一個選中 → 用 `SegmentedControl`（點已選的不取消），或使用端忽略空字串 |
 
 `type` 必填——Radix ToggleGroup discriminated union,無 API default(anatomy「Props 速查」同)。
 
@@ -198,13 +198,13 @@ Chip 的 overflow 處理有三種模式：
 - 不偵測哪些 chip 溢出、不套 `invisible` / `visibility:hidden`——所有 chip 都正常可見可點
 - **捲動區撐到 ⌄**:⌄ 緊接捲動區,捲動中的 chip 一路捲到 ⌄ 左緣才被切;最後一顆 chip 到 ⌄ 的距離 = chip 之間的 `gap-2`(8px),放在捲動內容尾端(通用規則 `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」)。
 - 容器可捲動時（`canScroll`），右側渲染 canonical `<OverflowMenuTriggerButton />`（= `<Button variant="text" size="sm" iconOnly startIcon={ChevronDown} />`，跟 Tabs menu trigger 共用同一 primitive，見 `horizontal-overflow.spec.md`）
-- 點擊開 DropdownMenu，內容是**全部 chip**:多選(`type="multiple"`)是 `DropdownMenuCheckboxItem` 陣列、checked 跟 ChipGroup 當前 value 同步;單選(`type="single"`,預設)是 `DropdownMenuItem` + `selected`(選中底色、選了就關,同 Tabs 溢出選單)—— 依 `../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」(單選 in dropdown 禁方塊勾);2026-11-27 前單選也畫勾選框
+- 點擊開 DropdownMenu，內容是**全部 chip**(只列文字,不帶 chip 的圖示與數字):多選(`type="multiple"`)是 `DropdownMenuCheckboxItem` 陣列、checked 跟 ChipGroup 當前 value 同步;單選(`type="single"`,預設)是 `DropdownMenuItem` + `selected`(選中底色、選了就關,同 Tabs 溢出選單)—— 依 `../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」(單選 in dropdown 禁方塊勾);2026-11-27 前單選也畫勾選框
 - 點 menu item 時呼叫 ChipGroup 的 `onValueChange` toggle 選取；更新的值同時反映到可見 chips 和 menu checked state
 - **選到就露出來**(與 scroll 模式同一條):選單選取、直接點 chip、鍵盤方向鍵、容器尺寸改變 → 剛動到的那一顆**置中**,兩端到底時夾住。2026-11-11 前捲動只寫在選單的處理程式裡,直接點同一顆半露的 chip 不會捲 —— user 回報(逐字)「點擊選單的項目會直接調整chip的捲軸，使其更好被閱讀 然而直接在同樣的情況在非選單的地方點擊相同的項目卻不會有任何捲動」;根修與對齊 B 的出處見 `horizontal-overflow.spec.md`「選到就露出來」
 
 **a11y 保留機制**：所有 chip 都在 DOM 且視覺可見，Radix ToggleGroup 的 roving tabindex 可以 focus 全部 chip。鍵盤使用者可以透過 Tab 進入 ChipGroup，用方向鍵在所有 chips 之間導覽（焦點移到的 chip 由 `useRevealSelected` 置中;2026-11-11 前這裡寫「焦點移動時 chip 隨 scroll 進入視圖」,實測不成立:Chromium 對水平部分可見的 chip 不捲，焦點可停在淡出區裡），或用 Tab 到 dropdown 觸發按鈕用 menu 介面。兩條互動路徑同時可用。
 
-**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭的讀屏名稱經 `ChipGroup labels` → I18nProvider `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,是函式,同一條路(I18nProvider `chip.overflowMenu`,2026-12-01 起收函式;預設「選項選單(共 N 個)」)。與 Tabs `TabsListLabels` 同一份形狀(`../Tabs/tabs.spec.md`「讀屏名稱」;取值順序 `../../lib/i18n/README.md`「Fallback chain」)。
+**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭可換字,I18nProvider key = `chip.*`,⌄ 預設「選項選單(共 N 個)」;形狀、取值順序、箭頭預設字見 `../../patterns/horizontal-overflow/horizontal-overflow.spec.md`「元件」的「讀屏名稱換字」。
 
 **menu 模式需要 controlled ChipGroup**：菜單 items 透過 `onValueChange` 觸發選擇變化，因此 ChipGroup 必須傳 `value` + `onValueChange`（controlled）。uncontrolled mode（`defaultValue`）的 menu 模式無法讓 menu items 與 chips 同步狀態。
 
@@ -273,11 +273,11 @@ ColorMatrix:展示 default / hover / selected / disabled 四狀態的 bg / borde
 **Keyboard 行為**:
 
 - Tab — 進入整組 chip（整組只有一個 Tab 停留點）
-- ←/→ — 在組內 chip 之間移動焦點
+- ←/→、↑/↓ — 在組內 chip 之間移動焦點
 - Tab（再按一次）— 離開整組
 - Enter / Space — 切換選取
 
-**Focus**:整組 chip 採 roving tabindex——Tab 進入整組、方向鍵在組內移動焦點、再按 Tab 離開整組（不是 Dialog 那種把焦點鎖在裡面、Tab 無法離開的 focus trap）。focus-visible 時顯示全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`,往外 2px;元件不寫任何 class）。
+**Focus**:整組 chip 採 roving tabindex——Tab 進入整組、方向鍵在組內移動焦點、再按 Tab 離開整組（不是 Dialog 那種把焦點鎖在裡面、Tab 無法離開的 focus trap）。focus-visible 時顯示全域 `:focus-visible` 外描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」;元件不寫任何 class）。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

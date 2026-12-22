@@ -4,7 +4,6 @@ family: self-contained
 variants: {}
 sizes: {}
 traits:
-  - isMatrixHeavy
 benchmark:
   - MUI CircularProgress: github.com/mui/material-ui/tree/master/packages/mui-material/src/CircularProgress
   - Ant Design Progress: github.com/ant-design/ant-design/tree/master/components/progress
@@ -27,7 +26,7 @@ benchmark:
 
 | 元件 | 型態 | 可量化? | 典型使用 |
 |------|------|---------|----------|
-| **`ProgressBar`** | linear **determinate** | ✅ 0–100 | 頁面級 / 表單步驟 / 上傳 bar / card 內大區塊進度 |
+| **`ProgressBar`** | linear **determinate** | ✅ 0–100 | 頁面級 / 表單步驟 / card 內大區塊進度 |
 | **`CircularProgress`**(本元件) | circular **兩態** | ✅ 有 value / ❌ 無 value | inline 小空間 / Button loading / Field loading / 單一 icon 位置 / cell 內進度 |
 
 **判斷法**:
@@ -56,8 +55,8 @@ benchmark:
 - **Button / Inline Action 的 loading 狀態**:Button `loading` prop 內部渲染(無 value = indeterminate)
 - **Field loading 狀態**(Input / NumberInput / Combobox / Select):consumer 傳 `loading={true}` → 元件內部**保持可編輯**(UX「邊改邊讀」:讀取中仍可繼續修改輸入),自動在尾端渲染 `<CircularProgress>` + `aria-busy="true"` 標示處理中(與 `endAction` 互斥;見 `input.tsx` loading 分支與 `field-controls.spec.md`「Loading state」)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/index.en-US.md#L126))
 - **Cell / row 局部進度**(cell 上傳中、cell async fetch 中):size 16-20 inline
-- **inline 可量化小進度**(如 file uploader list row 的上傳 % / 倒數計時):有 value
-- **全頁 / 區塊載入,且有文字解釋**:`<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />` compose(Empty canonical 垂直堆疊,無需另造)。**spinner-only 不得用 Empty**(`empty.spec.md`「禁止事項」:Empty 是「確定沒有」語意,只有真的有空狀態解釋時才可在 Empty 內含進度視覺,且必傳 meaningful description);下拉選單的載入列另走 `CommandLoading`(見下方尺寸表)
+- **inline 可量化小進度**(如倒數計時、表格格內的完成 %;檔案上傳走 `FileItem`):有 value
+- **全頁 / 區塊載入,且有文字解釋**:`<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />` compose(Empty canonical 垂直堆疊,無需另造)。**spinner-only 不得用 Empty**(`empty.spec.md`「禁止事項」:Empty 是「確定沒有」語意,只有一句話說明在載入什麼時才可以);下拉選單的載入列另走 `CommandLoading`(見下方尺寸表)
 
 ## 何時不用
 
@@ -101,7 +100,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 | Button startIcon loading | `iconSize`(16 / 20) | Button 內部程式化 `<CircularProgress size={iconSize}/>` |
 | Field endAction loading | `ICON_SIZE[size]`(16 / 16 / 20) | Input / Field 內部程式化(`loading` prop) |
 | 選單訊息列(`CommandLoading`,載入列前綴) | `ICON_SIZE[size]`(sm/md 16 / lg 20) | Command 內部程式化(`command.tsx#CommandLoading`);與同列選項的圖示同刻度,2026-09-08 |
-| Select・Combobox・PeoplePicker 觸發點 loading | `iconSize`(16 / 20) | trigger 內部程式化(`select.tsx#CustomSelect`、`select.tsx#NativeSelect`、`combobox.tsx#chevronEl`);搜尋列 2026-09-09 起不轉圈(原記 user 拍板,核准查無、2026-12-19 改標 AI 推導(BL-269);最接近的一句是 user 問句提案「那乾脆選單的讀取狀態就只會出現在選單內，field control 右側的circular progress留給該field control 的value讀取與驗證，這樣不是更乾淨嗎？」(2026-09-09,對話紀錄 b1e3fe19 第 105815 行);理由見 `command.tsx#CommandInput` 的註解) |
+| Select・Combobox・PeoplePicker 觸發點 loading | `iconSize`(16 / 20) | trigger 內部程式化(`select.tsx#Select`、`combobox.tsx#chevronEl`);搜尋列 2026-09-09 起不轉圈(原記 user 拍板,核准查無、2026-12-19 改標 AI 推導(BL-269);最接近的一句是 user 問句提案「那乾脆選單的讀取狀態就只會出現在選單內，field control 右側的circular progress留給該field control 的value讀取與驗證，這樣不是更乾淨嗎？」(2026-09-09,對話紀錄 b1e3fe19 第 105815 行);理由見 `command.tsx#CommandInput` 的註解) |
 | 取代 Avatar | 與 Avatar size 相同 | Consumer 傳 |
 | Empty overlay 全頁 loading(有 description) | **48** | Empty 範例與 story convention;**下拉選單不是 48 的使用者**(2026-09-08 起載入列走上方 16 / 20) |
 | 大型 card 中央 | 32–48 | Consumer 判 |
@@ -110,7 +109,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 
 ### 最大尺寸建議(不設硬上限)
 
-不設 prop 上限(跟 Avatar 策略一致)。視覺建議 ≤ 64px。超過通常代表場景該改用 Empty 組合或動畫插圖。
+不設 prop 上限(跟 Avatar 策略一致)。視覺建議 ≤ 64px;超過時:未知進度改 Empty 組合、已知進度改 `ProgressBar`。
 
 ### Determinate 達 100% 的 canonical:**swap 為完成 state,不留 value=100**
 
@@ -118,7 +117,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 
 | 完成後呈現 | 場景 |
 |-----------|------|
-| ✓ 打勾 icon(`<CircleCheck/>` / `<Check/>`) | cell inline / 上傳列表 row |
+| ✓ 打勾 icon(`<CircleCheck/>` / `<Check/>`) | cell inline |
 | 直接呈現該呈現的內容 | 資料載入完成 → 渲染實際 list / table / card |
 | 切到 `<Empty>` 或其他 state component | 全頁 overlay → 內容出現;或 empty state |
 | CircularProgress 直接消失 | 非同步操作完成,UI 回到預設態 |
@@ -150,10 +149,7 @@ CircularProgress **沒有**「success / error」variant。完成與失敗的語�
 
 **若 CircularProgress 放在 field-height 相關容器內,`size` 對齊該容器的 icon 尺寸;否則預設 `24`。**
 
-| 情境 | 建議 size | 為什麼 |
-|------|----------|--------|
-| field-height 相關容器(Button loading / Input loading / DataTable cell / Field control loading 等) | 對齊容器的 iconSize(本 DS 全部是 `sm/md = 16 / lg = 20`) | 與容器內其他 icon 視覺同刻度,避免 row 內 icon 跳高低 |
-| 獨立使用 / 全頁 / Empty overlay / Coachmark media 等無 field-height 約束 | 預設 24；需要更大(例如 Empty 大圖)可 32 / 48 | 無參考尺寸時走 DS 預設,不憑感覺挑 |
+逐情境的值見「Size inheritance table」;對齊容器圖示是為了跟同一列其他圖示同刻度,不讓列內圖示跳高低。
 
 **實作保證**:
 - Button / Input / Field 等 **元件內部自動傳對的 size**(consumer 不用傳)— 來源:這些元件本來就知道自己的 `iconSize`(`field-controls.spec.md` 中 `sm/md=16, lg=20`)
@@ -237,7 +233,7 @@ CircularProgress 是**最薄的 circular progress primitive**,刻意避免多維
 - **Loading(本即元件本質)**:本元件本質是 loading indicator;無需另外的 loading prop。indeterminate(無 `value`)= 旋轉動畫,determinate(有 `value`)= 弧長對應 0–100%。
 - **Empty / 0 progress**:`value=0` 在 determinate mode 渲空 track(arc 長度 0),符合「尚未開始」語意。本元件沒有 success / error 等狀態色切換——arc 永遠是 `currentColor`(預設 `text-info`),不會因進度值自動變色。
 - **Dark mode**:走 Progress token + `text-current` 繼承,自動 adapt。
-- **Size 極端值**:size 為自由 number(非 sm/md/lg tier);size < 12 不建議(stroke width / icon overlap 失調),size > 96 建議改 ProgressBar(linear 在大尺寸更易讀)。建議值非強制——元件不 clamp size,照傳入值渲染。
+- **Size 極端值**:size 為自由 number(非 sm/md/lg tier);size < 12 不建議(stroke width / icon overlap 失調);太大見「最大尺寸建議」。建議值非強制——元件不 clamp size,照傳入值渲染。
 - **Value 越界 / 快速更新**:`value` 超出 0–100 自動 clamp(`Math.max(0, Math.min(100, value))`);快速連續更新由 CSS transition(300ms)自動朝最新值收斂,不堆疊不排隊。
 
 ---

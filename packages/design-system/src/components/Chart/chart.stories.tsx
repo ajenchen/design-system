@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, waitFor } from 'storybook/test'
 import {
   Area,
   AreaChart,
@@ -253,4 +254,21 @@ export const StackedAreaChartExpenses: Story = {
       </div>
     </div>
   ),
+}
+
+// 一張圖只有一個 Tab 停點;圓餅那一層不可操作,不進 Tab 路(chart.spec.md「A11y 預設」)
+export const PieHasOneTabStop: Story = {
+  name: '圓餅圖只有一個停點(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="max-w-sm">
+      <ChartContainer config={trafficSourceConfig}>
+        <PieChart><Pie data={trafficSourceData} dataKey="visitors" nameKey="source" isAnimationActive={false} /></PieChart>
+      </ChartContainer>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('.recharts-pie')).not.toBeNull())
+    await waitFor(() => expect(Array.from(canvasElement.querySelectorAll('[tabindex="0"]')).map((el) => el.classList[0])).toEqual(['recharts-surface']))
+  },
 }
