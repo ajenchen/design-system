@@ -230,6 +230,9 @@ export function useTriggerlessFocusReturn(modal: boolean, { preferLiveOpener = f
   }
 }
 
+/** 正在收起、握不住焦點的那一層:已設成 inert,或 Radix 浮層已進收起(兩者同一刻發生,誰的 observer 先跑不一定)。 */
+const CLOSING_LAYER_SELECTOR = ['[inert]', ...['menu', 'dialog', 'alertdialog'].map((role) => `[role="${role}"][data-state="closed"]`)].join(',')
+
 export interface ReturnFocusOptions {
   /** Radix 沒有觸發點可還(快捷鍵 / 普通按鈕 / 錨點 / 受控開啟):鍵盤收起也由這裡還。預設 false = Radix 有觸發點,只接手指標造成的收起。 */
   noTrigger?: boolean
@@ -260,7 +263,9 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   //     焦點還停在它的某顆鈕上 —— 不是「被別的東西接走」,是困住了(inert 的節點握不住焦點,瀏覽器隨後把焦點丟到 body)。
   //     情境:疊在對話框上的確認框按「不儲存並關閉」,確認框擋掉自己的還焦點(要關的是整個對話框)、再把外層關掉;外層收起這一刻焦點還在確認框那顆鈕上。
   //     修前當成 (a) 不搶 → 外層沒還、焦點落 body(直接按外層 × 關就回觸發鈕)。照常還給這一層的開啟者;按在那一層裡收起的不算「按在外面」。
-  const strandedIn = active && active !== doc.body && !surface?.contains(active) ? active.closest('[inert]') : null
+  //     兩層同一次 commit 一起收(名片裡的 ⋯ 選單按刪除,名片跟著關)時,外層的 observer 可能先跑,那一刻內層還沒被設成 inert、
+  //     只有 `data-state="closed"` —— 一樣是困住(2026-12-22)。
+  const strandedIn = active && active !== doc.body && !surface?.contains(active) ? active.closest(CLOSING_LAYER_SELECTOR) : null
   const pointerInside = byPointer && last.target instanceof Node && (!!surface?.contains(last.target) || target.contains(last.target) || !!strandedIn?.contains(last.target))
   // (a) 焦點已被別的東西接走 → 不搶(沒有觸發點時還要擋掉 Radix / FocusScope 的預設,它會把焦點拉去別處)。
   //     「接走」用本檔唯一的 isFocusLost 判(2026-12-04,b160 審查 N9 一併查到):握著焦點的節點先卸載、modal 的 FocusScope 把焦點停到

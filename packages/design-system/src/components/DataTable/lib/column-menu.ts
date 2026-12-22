@@ -24,7 +24,7 @@ export type ColumnMenuItem = SortMenuItem | 'filterByColumn' | 'hideColumn' | 'a
 export interface ColumnMenuActions {
   /** DataTable 的 `enableColumnMenu`(預設 true);false = 整張表關掉欄位選單 → 恆回空陣列,每一欄都不畫 ⌄ */
   enabled: boolean
-  /** DataTable 有傳 `onColumnFilterTrigger` */
+  /** DataTable 有傳 `onColumnFilterTrigger`,而且這一欄能新設條件(`./column-meta.ts` `canStartColumnFilter`) */
   canFilter: boolean
   /** `column.getCanHide()`(表層 `tableOptions.enableHiding` 與欄層 `enableHiding` 都由 TanStack 算進來) */
   canHide: boolean

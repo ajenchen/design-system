@@ -12,7 +12,8 @@
  * 為什麼直接寫 DOM:cmdk 把 role 寫死在 consumer props 之後(cmdk 1.1.1 `dist/index.mjs` List `role:"listbox"`、Item `role:"option"`、
  * Group 內層 `role:"group"`),沒有參數可換。React 只在自己的值變了才寫回,這幾個值是常數,所以寫上去不會被蓋掉;新掛上的列由 observer 補。
  */
-import { removeRovingControlsFromTabOrder, scopeRovingSelector } from '@/design-system/lib/roving-list-keyboard'
+import * as React from 'react'
+import { removeRovingControlsFromTabOrder, scopeRovingSelector, setRovingTabIndex } from '@/design-system/lib/roving-list-keyboard'
 
 // 不用 `:is()`:舊版 jsdom(單元測試)不認得
 const COMMAND_ROW_CONTROLS_IN_ITEM = scopeRovingSelector('[cmdk-item]')
@@ -48,4 +49,25 @@ export function syncCommandRows(root: HTMLElement) {
   // 列裡的東西一律不在 Tab 路上(B9;按鍵表住 command.spec.md「A11y 預設」)
   removeRovingControlsFromTabOrder(root.querySelectorAll<HTMLElement>(COMMAND_ROW_CONTROLS_IN_ITEM))
   syncCommandRowRoles(root)
+}
+
+/**
+ * 沒有搜尋框的清單自己在 Tab 路上(command.spec.md「A11y 預設」「沒有搜尋框的清單」):Tab 停在清單、↑↓ 換列、Enter 或空白鍵選這一列。
+ * 有搜尋框時焦點停在搜尋框,清單不另佔一站。cmdk 把清單的 tabindex 寫死成 -1(1.1.1 `dist/index.mjs` List),所以直接寫 DOM(同本檔的角色)。
+ * 使用端明寫 `tabIndex` 就照它:SelectMenu 傳 -1,它的 Tab 與空白鍵由觸發欄位那一套管(select-menu-keyboard.ts)。
+ */
+export function useListTabStop(tabIndex: number | undefined, activeOptionOf: (list: HTMLElement) => HTMLElement | null) {
+  const listRef = React.useRef<HTMLDivElement | null>(null)
+  React.useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const ownStop = tabIndex === undefined ? !list.closest('[cmdk-root]')?.querySelector('[cmdk-input]') : tabIndex >= 0
+    setRovingTabIndex(list, ownStop ? 0 : -1)
+  })
+  const onSpace = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== ' ' || event.defaultPrevented || event.target !== event.currentTarget || event.currentTarget.tabIndex < 0) return
+    event.preventDefault() // 不讓空白鍵捲動清單
+    activeOptionOf(event.currentTarget)?.click()
+  }
+  return { listRef, onSpace }
 }

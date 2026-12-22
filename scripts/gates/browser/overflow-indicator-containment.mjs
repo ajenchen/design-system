@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算」
- * 「+N」溢出指示器不得溢出容器(2026-09-08 建)
+ * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#底色與 circle 形狀在頭像堆疊裡 「單獨出現的 circle `+N` 不挖」
+ * 「+N」溢出指示器不得溢出容器(2026-09-08 建);圓形「+N」只有真的疊在頭像後面才缺一塊(2026-12-22)
  *
  * 由來:user 截圖抓到 Reviewers 的「+2」跑出容器(總帳 E2)。量測基準已修
  * (量自己 → 量被分配到的空間),但**猜不到 user 那張截圖的觸發時機**。
@@ -12,7 +13,10 @@
  * 量的是「有沒有超出可見範圍」,不是「有沒有 overflow:hidden 幫忙藏起來」——
  * 被藏起來的溢出對使用者一樣是壞的(數字看不到)。
  *
- * 結束碼:0 = 全部在容器內 / 1 = 有「+N」溢出(被測元件的問題)/ 2 = **儀器失效**
+ * 第二條判準(2026-12-22):圓形「+N」的底色圓「缺一塊」⇔ 左邊那顆頭像真的蓋到它(用兩個圓的位置算,不看選擇器)。
+ * 修前表格一列放三顆單獨的「+7」,第二顆起左邊被咬掉 —— 只看「前一格裡有沒有堆疊項目」,把另一顆「+7」當成頭像。
+ *
+ * 結束碼:0 = 全部在容器內 / 1 = 有「+N」溢出或圓缺得不對(被測元件的問題)/ 2 = **儀器失效**
  * (story 沒載入、沒渲染完、版面一直沒靜止、一個候選都沒找到、或兩段結果互相矛盾)。
  * 儀器沒看到不等於「沒有 +N」,更不等於「+N 沒溢出」(M37)—— 以前這些情況全被當成「沒有 +N」靜默跳過。
  *
@@ -38,6 +42,7 @@
  *
  * --selftest(CI 必跑,與機器速度無關的對照組):
  *   A. 把一個真的「+N」硬推出去 → 必須紅(原本就有)
+ *   F. 圓形「+N」:把單獨那顆挖一塊、把疊在頭像後面那顆補滿 → 都必須紅;不動的對照必須綠
  *   D. 結論表:零候選、有儀器失效、兩段矛盾 → 都必須是 exit 2
  *   E. 真實 story 在 CPU 降速 6 倍下,完整等待仍找得到「+N」
  *   (原本的 B「晚到的 +N:固定睡眠 / 只等渲染完成都抓不到、完整等待抓得到」與 C「永遠渲染不完 / 永遠不靜止 →
@@ -86,6 +91,20 @@ const countPlus = () => {
   return [...root.querySelectorAll('*')].filter((e) => !e.children.length && /^\+\s*\d+$/.test((e.textContent || '').trim()) && shown(e)).length
 }
 
+/** 在頁面內執行:圓形「+N」該不該缺一塊(左邊的頭像有沒有蓋到它)與實際有沒有缺;break = 對照組要弄壞哪一種。 */
+const cutoutProblems = (breakKind) => {
+  const seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+  const all = [...document.querySelectorAll('[data-avatar-stack]')].filter(seen)
+  const avatars = all.filter((e) => !e.hasAttribute('data-overflow-indicator')).map((e) => e.getBoundingClientRect())
+  return all.filter((e) => e.hasAttribute('data-overflow-indicator')).map((e) => {
+    const r = e.getBoundingClientRect(), disc = e.firstElementChild
+    const covered = avatars.some((a) => a.left < r.left && a.right > r.left + 0.5 && a.top < r.bottom && a.bottom > r.top)
+    if (breakKind === 'cut-lone' && !covered) disc.style.maskImage = 'linear-gradient(90deg, transparent 6px, #000 6px)'
+    if (breakKind === 'fill-stacked' && covered) disc.style.maskImage = 'none'
+    return { text: e.textContent.trim(), covered, cut: getComputedStyle(disc).maskImage !== 'none' }
+  })
+}
+
 /**
  * 整次執行的結論(純函式;selftest D 逐格驗它,正式結論也只走它 —— 不得有第二份平行判斷)。
  * 儀器失效優先於產品結論:有任何一則沒量到,綠燈與紅燈都不可信。
@@ -96,14 +115,15 @@ function verdict({ selftest, candidates, broken, withPlus, bad }) {
   if (!selftest && withPlus !== candidates.length) {
     return { code: 2, why: `第一段找到 ${candidates.length} 則有「+N」,第二段只在 ${withPlus} 則看到 —— 兩段矛盾,取樣不確定` }
   }
-  if (bad.length) return { code: 1, why: `${bad.length} 處「+N」溢出容器` }
-  return { code: 0, why: '所有「+N」指示器都在容器內' }
+  if (bad.length) return { code: 1, why: `${bad.length} 處「+N」溢出容器,或圓形「+N」缺得不對` }
+  return { code: 0, why: '所有「+N」指示器都在容器內,圓形的只有疊在頭像後面才缺一塊' }
 }
 
 const browser = await launchBrowser()
 const page = await browser.newPage()
 const bad = []
 const broken = []
+const discs = { lone: 0, stacked: 0 }
 let scanned = 0, withPlus = 0
 // 等待的實績:讓「門檻離實際多遠」每次執行都看得見
 const wait = { settled: 0, withLateChanges: 0, maxFramesWaited: 0, longestBrokenQuiet: 0 }
@@ -192,6 +212,10 @@ for (const id of CANDIDATES) {
         bad.push(`${short(id)} @${w}px  「${h.text}」超出${h.host} 右${h.overRight}px 左${h.overLeft}px  (${h.tag})`)
       }
     }
+    for (const d of SELFTEST ? [] : await page.evaluate(cutoutProblems, null)) {
+      discs[d.covered ? 'stacked' : 'lone']++
+      if (d.covered !== d.cut) bad.push(`${short(id)} @${w}px  圓形「${d.text}」${d.covered ? '疊在頭像後面卻沒有挖出縫' : '單獨出現卻缺了一塊'}`)
+    }
     // 對照組只需要證明「該紅的時候會紅」,抓到一筆就夠 —— 掃完全部只是讓 CI 多等一分鐘。
     if (SELFTEST && bad.length) break
   }
@@ -200,6 +224,7 @@ for (const id of CANDIDATES) {
 }
 
 console.log(`第二段:${CANDIDATES.length} 個候選 × ${WIDTHS.length} 個寬度;合計載入 ${scanned} 次,${withPlus} 則確認有「+N」`)
+if (!SELFTEST) console.log(`圓形「+N」:單獨 ${discs.lone} 顆、疊在頭像後面 ${discs.stacked} 顆(各寬度累計)`)
 console.log(`等待實績:${wait.settled} 次載入中 ${wait.withLateChanges} 次在渲染完成後版面還在變,等到停(最多等了 ${wait.maxFramesWaited} 格);`
   + `中途最長靜止 ${wait.longestBrokenQuiet} 格後又再變動(門檻 ${QUIET_FRAMES} 格,逼近門檻就要調高)`)
 if (broken.length) {
@@ -216,6 +241,22 @@ if (SELFTEST) {
   check(bad.length > 0, bad.length
     ? `A:把「+N」硬推出去時這支確實會紅(${bad.length} 筆)`
     : 'A:推出去了卻沒抓到 —— 這支的綠燈不算證據')
+
+  // ── F. 圓形「+N」缺一塊的判準 ─────────────────────────────────────────
+  {
+    const tally = { lone: 0, stacked: 0, clean: 0, 'cut-lone': 0, 'fill-stacked': 0 }
+    for (const id of IDS.filter((i) => /overflowindicator-設計規格--|peoplepicker-展示--multi$|peoplepicker-設計規格--mode-matrix$/.test(i))) {
+      for (const kind of [null, 'cut-lone', 'fill-stacked']) {
+        const r = await visit(storyUrl(id), WIDTHS[0])
+        if (!r.ok) { broken.push(`${short(id)}:${r.why}`); break }
+        const rows = await page.evaluate(cutoutProblems, kind)
+        if (!kind) rows.forEach((d) => { tally[d.covered ? 'stacked' : 'lone']++ })
+        tally[kind ?? 'clean'] += rows.filter((d) => d.covered !== d.cut).length
+      }
+    }
+    check(tally.lone > 0 && tally.stacked > 0 && tally.clean === 0 && tally['cut-lone'] === tally.lone && tally['fill-stacked'] === tally.stacked,
+      `F:圓形「+N」單獨 ${tally.lone} 顆、疊在頭像後面 ${tally.stacked} 顆;不動時錯 ${tally.clean},單獨的挖一塊抓到 ${tally['cut-lone']},疊著的補滿抓到 ${tally['fill-stacked']}`)
+  }
 
   // ── D. 結論表(正式結論走的同一支純函式)──────────────────────────────
   const rows = [

@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「判定唯一住所 `lib/sort-cycle.ts` `nextSorting`(表頭點擊、Enter / Space、Shift 版、⌄ 選單三項全部呼叫這一支)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「`meta.filterable: false` 與只有時間的欄不列」
  * @gate-contract
  *   保證: DataTable 表頭排序的判定(components/DataTable/lib/sort-cycle.ts `nextSorting`)對每一種狀態轉移都回
  *        data-table.spec.md「Multi-sort header」列寫的那個結果(user 2026-11-11 R16 定案):
@@ -21,7 +22,7 @@
  *        沒給的鍵回預設」由 i18n-labels-override-invariant 量 —— 2026-12-01 前這裡驗的是面板自己的 `resolveDataTableSortManagerLabels`,已併掉)、
  *        13 個鍵每個都有被讀,而且原始碼的字串 / JSX 文字裡**沒有任何寫死的中文**(註解不算;拖曳播報的種類 2026-12-01 起傳 `'sort'`)。
  *        **⌄ 選單的項目**(2026-11-27,workspace H42;lib/column-menu.ts `columnMenuGroups` + sort-cycle.ts `columnMenuSortItems`):
- *        沒有任何項目不畫 ⌄、分隔線只在兩組之間、整張表 `enableColumnMenu={false}` 每一欄都不畫 ⌄(判定表 7,10 格);呼叫端觸發鈕與選單讀同一份清單、字走 tableLabels(labels → I18nProvider → 預設)、
+ *        沒有任何項目不畫 ⌄、分隔線只在兩組之間、整張表 `enableColumnMenu={false}` 每一欄都不畫 ⌄(判定表 7,10 格);面板選不到的欄(`filterable: false`、只有時間)不列「依此欄篩選…」(判定表 7b,2026-12-22;修前選了打開的是一條別欄的條件);呼叫端觸發鈕與選單讀同一份清單、字走 tableLabels(labels → I18nProvider → 預設)、
  *        播報與順位描述拿同一份 tableLabels、表頭不自己判項目出不出。瀏覽器裡畫出來的樣子由 data-table-multi-sort-invariant.mjs C 段量。
  *   紅: 判定表任一格與純函式輸出不符即 exit 1(判定表列的是**期望值**,不是抄輸出);
  *        `--selftest` 換上兩份修前的行為當對照組,判定表對每一份都必須抓到 ≥ 4 格不符,抓不到 = 判定表沒在驗這條規則 → exit 1:
@@ -45,6 +46,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import * as real from '../../packages/design-system/src/components/DataTable/lib/sort-cycle.ts'
 import * as columnMenu from '../../packages/design-system/src/components/DataTable/lib/column-menu.ts'
+import { canStartColumnFilter } from '../../packages/design-system/src/components/DataTable/lib/column-meta.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -412,6 +414,23 @@ let fail = runTables(real)
 fail += checkManagerLabels(real, readManagerSrc())
 fail += checkColumnMenu(realColumnMenuView)
 
+// ── 判定表 7b:哪些欄能新設篩選條件(lib/column-meta.ts `canStartColumnFilter`;篩選面板的欄位選單與 ⌄「依此欄篩選…」同一支)──
+const FILTER_START_TABLE = [
+  ['沒寫 meta 的欄', undefined, true], ['文字欄', { type: 'text' }, true], ['日期時間欄', { type: 'datetime' }, true],
+  ['只有時間的欄(還沒有自己的條件)', { type: 'time' }, false], ['meta.filterable: false', { type: 'text', filterable: false }, false],
+]
+const checkFilterStart = (can) => FILTER_START_TABLE.filter(([, meta, want]) => can(meta) !== want).map(([name]) => name)
+{
+  const bad = checkFilterStart(canStartColumnFilter)
+  if (bad.length) fail++
+  console.log(`${bad.length ? '✗' : '✓'} 能新設篩選條件的欄 ${FILTER_START_TABLE.length} 格${bad.length ? ` | 不符:${bad.join('、')}` : ''}`)
+  if (SELFTEST) {
+    // 對照組 = 修前的 ⌄(有接篩選就每一欄都列)
+    const caught = checkFilterStart(() => true).length
+    if (caught < 2) fail++
+    console.log(`${caught >= 2 ? '✓' : '✗'} selftest:修前「每一欄都列」抓到 ${caught} 格`)
+  }
+}
 // ── 呼叫端真的消費這支判定、值由誰算(M37 / M32:判定表測的若是平行實作,或呼叫端交的值另外推,等於沒測)──
 // `--src=<檔>`:改讀另一份 data-table.tsx(對照組用:拿修前那份來跑,呼叫端這段必須紅)
 const srcArg = process.argv.find((a) => a.startsWith('--src='))?.slice('--src='.length)
@@ -427,6 +446,7 @@ const must = [
   ['⌄ 觸發鈕只在清單有項目時畫(與選單內容讀同一份)', /\{columnMenu\.length > 0 && <ItemSuffix data-col-menu/],
   ['整張表開關 enableColumnMenu 交給同一份清單(預設 true)', /enableColumnMenu = true,/],
   ['清單的 enabled = enableColumnMenu', /enabled: enableColumnMenu,/],
+  ['「依此欄篩選…」只在面板選得到這一欄時列(canStartColumnFilter)', /canFilter: Boolean\(onColumnFilterTrigger\) && canStartColumnFilter\(header\.column\.columnDef\.meta\),/],
   ['分隔線只畫在組與組之間', /\{columnMenu\.map\(\(group, groupIndex\) => \([\s\S]{0,80}\{groupIndex > 0 && <DropdownMenuSeparator \/>\}/],
   ['⌄ 選單「升冪排序」:按了經 nextSorting set asc', /case 'sortAscending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'asc' \}\)/],
   ['⌄ 選單「降冪排序」:按了經 nextSorting set desc', /case 'sortDescending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'desc' \}\)/],

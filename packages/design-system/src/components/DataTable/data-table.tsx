@@ -68,7 +68,7 @@ import { useMeasuredState } from './lib/use-measured-state'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, sameRowData, sameRowStructure } from './lib/row-cache-key'
 import { drawnRowsOffsetPx, nextScrollOutrun, positionSampleTimeMs, recentRedrawMs, redrawHoldQuietMs, redrawLandsOffscreen, redrawMsForRows, scrollRatePxPerMs, type ScrollPositionSample } from './lib/scroll-outrun'
-import { resolveColumnName } from './lib/column-meta'
+import { canStartColumnFilter, resolveColumnName } from './lib/column-meta'
 import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
@@ -5773,7 +5773,7 @@ function DataTableInner<TData extends RowData>(
     const columnMenu = columnMenuGroups(canSort ? columnMenuSortItems(sortingState, header.column.id) : [], {
       // `enableColumnMenu={false}` = 整張表關掉選單 → 清單恆空、每一欄都不畫 ⌄(排序區不受影響)
       enabled: enableColumnMenu,
-      canFilter: Boolean(onColumnFilterTrigger),
+      canFilter: Boolean(onColumnFilterTrigger) && canStartColumnFilter(header.column.columnDef.meta), // 面板選不到的欄不畫
       canHide: header.column.getCanHide(),
       // 2026-05-06 v11:Auto-fit 放 more menu(不綁 double-click,避免跟 click-to-sort 衝突);System columns 永遠 fixed 不顯此 item。
       canAutoFit: enableColumnResize && !isSystemColumn(header.column.id),

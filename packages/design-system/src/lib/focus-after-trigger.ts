@@ -116,9 +116,9 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
 
 /**
  * 浮層開啟落點認的控件:輸入框 / 文字框 / 原生下拉 / 按鈕 / DS 下拉的觸發欄位(Select / Combobox / DatePicker / TimePicker 是 `role="combobox"` 的 div,
- * 2026-12-04 前漏認 —— `select` 只比得到原生 `<select>`)。
+ * 2026-12-04 前漏認 —— `select` 只比得到原生 `<select>`)/ 沒有搜尋框的 Command 清單(它自己在 Tab 路上,`components/Command/command-row-roles.ts` `useListTabStop`;有搜尋框的 tabindex 是 -1,不算)。
  */
-const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="combobox"]']
+const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="combobox"]', '[cmdk-list]']
 
 /**
  * Dialog / Sheet / Popover 開啟落點的唯一比對(2026-12-04 由三份選擇器合一;順序與理由住 `components/Dialog/dialog.spec.md`「A11y 預設」開啟落點,
