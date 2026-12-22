@@ -3795,7 +3795,8 @@
         "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-1)/Install locked dependencies once",
         "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(non-meta)/Install locked dependencies once",
         "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-5)/Install locked dependencies once",
-        "上面 8 個排程紅因(2026-12-22 夜間):8 個分片都卡在安裝套件,還沒跑到測試;修在這一版,合併後讀回"
+        "上面 8 個排程紅因(2026-12-22 夜間):8 個分片都卡在安裝套件,還沒跑到測試;修在這一版,合併後讀回",
+        "2026-12-22 夜間整套在 6e2e09166 先跑一遍(Chromium 147,4 核容器):browser-4 18/18 綠(表格那支正常版 0 紅)、browser-2 20/20 綠、browser-1 19/22、browser-3 19/21。五支紅沒有一支是元件或畫面壞掉:表格基準是兩則範例各有兩筆同時生效的宣告(已併成一筆,六片重跑全綠);另四支是超過單支時間上限,單獨重跑全綠,實測焦點契約 32m12s、浮層擺放 8m29s、浮層標題區 7m21s、列尾第一行 8m32s,上限照「實測與逾時當時的上限取大 × 1.5」改成 49 / 13 / 12 / 14 分。照實:core 與 focus-deep-gates 這時還在跑;表格基準只核對哪幾則有登記,不比變成什麼樣"
       ],
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。"
     },
@@ -37094,7 +37095,10 @@
         "2500 列 × 8 欄的資料與 4 層以上的巢狀資料,最外層元件都標得出來;真實範例 virtual-scroll 進常設檢查,舊版會紅",
         "產品把元件包成觸發器(Tooltip、Popover 這類借子元素當觸發點)時,Dev Mode 照舊標子元件自己的名稱,不再被觸發器搶走;對照組有自訂元件回傳觸發器與內部觸發器兩種,修前紅、修後綠",
         "2026-12-22 追蹤(核 cc0ad33b6 時量到,改前就這樣):Dev Mode 面板還有 188 個元素顯示觸發器的名稱,不是真正的元件。575 個範例合計:行事曆的行程 155 個、行程清單與「還有 N 筆」32 個標成 TooltipTrigger 或 PopoverTrigger,檔案檢視器的頁碼輸入框 1 個標成 TooltipTrigger。原因:寫這個元素的元件收到會產生內容的函式時,規則不猜作者(component.ts 的 owns),最後退回觸發器名稱。要定的是:認不出作者時照舊標觸發器,還是不標。",
-        "輸入框自己包的提示觸發器不再搶走名稱:devmode:test 在 6e2e09166 是 11/12,修後 12/12。外層沒有替元素多加樣式時,名稱給寫這個元素的元件;按鈕接手連結仍標按鈕,單元測試兩面都守。側欄「帳號與設定」的期望值因此由 DropdownMenuTrigger 改成 SidebarMenuButton"
+        "輸入框自己包的提示觸發器不再搶走名稱:devmode:test 在 6e2e09166 是 11/12,修後 12/12。外層沒有替元素多加樣式時,名稱給寫這個元素的元件;按鈕接手連結仍標按鈕,單元測試兩面都守。側欄「帳號與設定」的期望值因此由 DropdownMenuTrigger 改成 SidebarMenuButton",
+        "第一次點選(分支 pkg/b168-first-pick):畫布的畫面與連線用 useMemo 記住,只在內容改變時才算;工具列與畫布只看 Dev Mode 開或關,釘住時不再多算一次;觸發點在檢閱時改用樣式隱藏;面板只有從空的變成有內容時先出現名稱與尺寸,其餘屬性下一格補上。剩下的在 BL-809 草稿的新項「慢電腦上的流程畫布」",
+        "新舊交錯再量(DS 測試流程「管理訂單」,每次重開瀏覽器後第一次點選,從放開滑鼠算起,每格 3 輪共 9 次,單位毫秒,中間值與最小到最大)。降速 4 倍、全新瀏覽器:選取框 386(252–735)→230(146–329),面板 738(494–1462)→472(284–582)。降速 4 倍、這個瀏覽器用過 Dev Mode:選取框 438(324–458)→324(253–395),面板 466(344–878)→349(272–509)。四格都變快約 25% 到 40%,但中間值都沒有達到 0.2 秒。開發途中單獨量過一輪(各 5 次,沒有和舊版交錯):選取框 182 與 192、面板 342 與 207。那時機器較閒,不能當成結果;以交錯的數字為準。第一次點選的數字量在 d87057af7;之後的 e254c8785 只改第二次以後,第一次的寫法效果相同,沒有重量。第二次以後的點選(e254c8785 對 f2bbee455,降速 4 倍,新舊交錯各 24 次):面板 164(133–224)→143(120–192)。屬性區每次重畫的遍數與舊版相同:流程連點三次 1、1、1,滑過 1、1",
+        "檢查:17 條真實流程的 canvas、gestures、handoff 共 51 項在 7e4df3249 上 0 失敗;e254c8785 改到右側面板,用到面板的 handoff 17 條在它上面重跑,0 失敗(取景沿用前一次,取景程式沒有改)。在 e254c8785 上:devmode:test 15/15、governance:check、狀態比對 236 格全同。DS 測試流程的 tokens 與單元測試 249 項在 7e4df3249 上全過。新檢查「點選後畫布圖片不重算」:舊建置 5 張全被抓到,新建置 0 張。無障礙掃描沒有重跑,這一包沒有改到文字、顏色或標籤"
       ],
       "quoteCoverage": [
         {
@@ -41352,7 +41356,7 @@
       "oldIds": [],
       "title": "產品的檢查派工器遇到「目前資料夾在另一份 checkout」時只印代碼就結束,沒有白話說這次沒檢查",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "dispatcher-root-mismatch-code-only",
       "valueGate": "②",
       "goalLink": {
@@ -41364,9 +41368,13 @@
       "evidence": [
         "packages/design-system/ds-canonical/fork/launchers/fork-governance-dispatcher.sh:63 —— 只印代碼,沒有白話",
         "scripts/run-provider-hook.mjs:1695 —— 同上",
-        "2026-12-22 核對機 1 核對 BL-856 時記的追蹤項"
+        "2026-12-22 核對機 1 核對 BL-856 時記的追蹤項",
+        "packages/design-system/ds-canonical/templates/product-launchers/fork-governance-dispatcher.sh:PROJECT_ROOT_MISMATCH 與 PROJECT_ROOT_UNVERIFIED 後面接白話,結束碼照舊 70",
+        "scripts/run-provider-hook.mjs:同名的三個結束點(變數互相不同、變數指到讀不到的資料夾、目前資料夾不在 git 專案)都接白話;一般模式照舊放行、嚴格模式照舊 70",
+        "scripts/tests/lib/test-provider-hook-output-transport.mjs:派工器 6 種、入口 3 種情境;每格把那句拿掉重跑,結束碼與代碼一樣、斷言變紅"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-858",
@@ -42517,6 +42525,88 @@
         "(1) DS 既有立場:packages/design-system/src/components/FileItem/file-item.spec.md:140(檔案卡用淺的 --divider)、packages/design-system/src/components/Separator/separator.spec.md:61(卡片用 --border);為什麼收斂不了:兩份規格各自成立,甲 檔案卡外框深一階、跟對話裡的回執卡一樣深;乙 維持現在較淺的外框",
         "(2) DS 既有立場:packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md:237(滑過用 primary-hover)、packages/design-system/src/components/DataTable/data-table.spec.md:616(滑過用 primary);為什麼收斂不了:甲 表格與看板標題滑過的藍換一階(淺色主題變淺);乙 麵包屑滑過的藍換回主色",
         "(3) DS 既有立場:packages/design-system/src/components/Button/button.spec.md:231(工具列刪除圖示要紅)、packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:87(批次刪除不紅,紅留給確認框);為什麼收斂不了:甲 標題列的刪除圖示維持灰色;乙 變成紅色,一打開面板就看到紅"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-883",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "②",
+      "title": "DS 執行入口在一般模式遇到專案根對不上時放行,白話只走錯誤輸出,AI 看不到這次沒檢查",
+      "rootCause": "entry-root-failure-before-notice-channel",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "orderReason": "排 0.1.0-beta.168:價值閘該做的不往後排。途中新發現、原本就這樣;要兩個專案根變數不同或停在 git 專案外才會遇到",
+      "suggestion": "scripts/run-provider-hook.mjs 在判定專案根之前就設好 failureNoticeEvent,讓 fail() 在放行時也走 AI 看得到的通知;結束碼不變",
+      "evidence": [
+        "scripts/run-provider-hook.mjs:1707 判定專案根時 failureNoticeEvent 還是 null(2133 行之後才設),fail() 因此不送通知,只寫錯誤輸出",
+        "2026-12-22 核對機 1 核對 BL-857 時記的追蹤項"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-884",
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "oldIds": [],
+      "title": "一排標籤的間距寫 8px 被擋下時,訊息只叫人改成 12 或 16;標籤規格是 4px,照著改還是錯",
+      "rootCause": "spacing-block-message-omits-tag-gap",
+      "valueGate": "②",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 18:18Z 指示這一版做)。訊息會把人帶去錯的值",
+      "suggestion": "訊息補一行「標籤之間用 gap-1」,並寫明跟文字、按鈕混排時標籤自己包一層;判準不動",
+      "evidence": [
+        "同一個需求交給 AI 做,168 那份先寫 8px 被擋兩次,照訊息改成 12px;兩位不知道版本的評審都引標籤規格判違規",
+        "修後:373 項全過;同一份測試配舊訊息,只有看訊息的那一項紅。改動只有訊息文字,擋與放行的判準一行都沒動"
+      ]
+    },
+    {
+      "id": "BL-885",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "title": "固定在畫面上、會蓋住內容的列用了半透明的底色,深色主題下底下的字透上來;寫入檢查與無障礙檢查都沒抓到",
+      "rootCause": "covering-bar-uses-translucent-surface",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "orderReason": "排 0.1.0-beta.169(協調者 2026-12-22 18:18Z 指示登記到下一版)",
+      "suggestion": "最適合擴的是 packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 裡讀元素樣式的那一支分析器(C26–C31,跟 C30「版面區塊整塊塗 bg-muted」同一種判法):同一個元素同時有 sticky / fixed / absolute 與 bg-surface 就擋,教改成不透明的底。不適合放無障礙檢查:它只看每個 app 的入口頁,不會先勾選資料、也沒有手機寬。先做兩件事:(1) bulk-action-bar.spec.md 第 4 種用法叫產品自己包 sticky 外層,沒寫底色,要補一句;(2) DS 看板欄頭與下面的既有寫法先逐處看深色畫面,再決定擋或提醒",
+      "evidence": [
+        "同一個需求兩版各做一次:167 那份手機深色的整批操作列寫 sticky bottom-0 bg-surface,「已選 3 張」跟底下訂單的字疊在一起讀不出來;五項檢查全過",
+        "color.spec.md「Surface 分層」:bg-surface 給非遮蓋型容器,深色是 8% 白;會蓋住內容的要用不透明的底",
+        "同一種寫法全掃:DS 看板欄頭 1 處(src/components/AppShell/_board-view.tsx:296),另有 2 處示範 / 測試頁(elevation.stories.tsx:57 是 absolute、_fab-click-probe.tsx:105 是 fixed),判法要放過或寫理由;真實產品 5 處(黏在底部的操作列 4 處、看板欄頭 1 處)。這些只看了程式,沒有拍深色畫面"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-886",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "title": "附件列沒有接點擊動作,點了沒反應、檔案打不開;檢查都沒抓到",
+      "rootCause": "static-file-item-without-action-unchecked",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "orderReason": "排 0.1.0-beta.169(協調者 2026-12-22 18:18Z 指示登記到下一版)",
+      "suggestion": "最適合擴的是 packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh 裡讀元素參數的那一支分析器(C26–C31):<FileItem> 是表單 / 訊息附件(沒有 status、不是 upload-manager)又沒有 onClick 就提醒,教接 FileViewer。只有 onDownload 也要報:沒有 status 時元件不會畫下載鈕,一樣點不了。用展開參數傳進來的看不出來,不判。真的只給看的附件要能寫理由放行",
+      "evidence": [
+        "同一個需求兩版各做一次:167 那份客服案件的兩處附件都沒接 onClick,點了沒反應;五項檢查全過",
+        "file-item.spec.md「surface=\"form\"」:onClick 是主要動作,預設用 FileViewer 打開",
+        "全掃:真實產品 1 處(只傳 onDownload、沒有 status);DS 只有展示頁 3 處、都是在畫樣子;168 那份有接。照這個判法不會誤擋任何真的能點的附件"
       ],
       "verifiedAt": "2f991b841"
     }
