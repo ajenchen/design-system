@@ -27,6 +27,7 @@
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」
 # @implements packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放 「外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內」
 # @implements packages/design-system/src/tokens/motion/motion.spec.md#產品怎麼寫動效 「產品可以自己做任何轉場和動畫。只有一條規則:時間用 DS 的值。」
+# @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「**自己的東西自由改;DS 畫在元件裡面的東西,寫一句理由才放行**」
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
