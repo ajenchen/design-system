@@ -263,8 +263,9 @@ export function changedSpecProblem(text, root) {
 }
 
 // @implements AGENTS.md#canonical-decision-authority 「**Human-only boundaries**:僅 login/MFA/OAuth/owner/billing、缺 credential reference(只問 vault/Secret Manager 的 reference,禁 secret)、plan 外付費、法律／帳號／組織權限／商業承諾,以及上述產品決策。」 sha:36610fbebfe3
-/** 問的是不是發版:「發版 / 發布 / 要不要發(出去)/ 可以發」都算,不限「發版」兩個字(真實回覆寫過「請你決定要不要發」)。 */
-const RELEASE_SAID_RE = /發版|發布|發行|發出去|(?:要不要|能不能|可不可以|可以)發(?!現|生)|\brelease\b|\bpublish\b/i
+/** 問的是不是發版:「發版 / 發布 / 要不要發(出去)/ 可以發 / 要不要上線」都算,不限「發版」兩個字(真實回覆寫過「請你決定要不要發」)。
+ *  「上線」只認問句形(要不要 / 能不能 … 上線):「這個元件上線前要不要重構」問的是重構,不是發版。 */
+const RELEASE_SAID_RE = /發版|發布|發行|發出去|(?:要不要|能不能|可不可以|可以)發(?!現|生)|(?:要不要|能不能|可不可以|可以|是否)[^\n。;；,，]{0,4}上線(?!前|後)|\brelease\b|\bpublish\b/i
 /** 同段標的每一個 scope 是否看得到那一類該有的東西(BL-764);成立回 null,不成立回原因(給 why)。產品取捨交 dsCheckProblem。 */
 export function scopeContentProblem(text, scopes, ssot) {
   // scope id 與出處自己就帶著 account / credential / release 這些字,先拿掉再看
