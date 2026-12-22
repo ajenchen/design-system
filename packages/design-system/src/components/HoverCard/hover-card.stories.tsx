@@ -16,6 +16,7 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocText } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/展示',
@@ -203,9 +204,9 @@ export const TriggerShowcase: Story = {
   name: '觸發延遲',
   render: () => (
     <ExampleGroup className="max-w-xl">
-      <ExampleCaption>
+      <DocText>
         先快速移過頭像，再停留片刻。名片在 0.7 秒後展開，移開後有 0.2 秒能移進卡片。
-      </ExampleCaption>
+      </DocText>
       <div>
         <Avatar
           src={SAMPLE_PEOPLE.ada.avatarSrc}

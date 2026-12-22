@@ -71,7 +71,7 @@
  *   node scripts/gates/static/ci-steps-for-changes.mjs --json                機器可讀(每一步的 job / 名稱 / 指令 / 為什麼列)
  *   node scripts/gates/static/ci-steps-for-changes.mjs --run [--no-ci] [--job=a,b] [--log-dir=<dir>] [--receipt=<檔>]
  *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑(FAIL 那步另印失敗摘要,BL-495),
- *                                                               最後印失敗數與沒量到數:有失敗(或跑到一半工作樹變了)exit 1;沒有失敗但有沒量到、又沒有可讀回的 CI → exit 2(沒有人會量它,要人看);其餘 exit 0。
+ *                                                               最後印失敗數與沒量到數:有失敗(或跑到一半工作樹變了)exit 1;沒有失敗但有沒量到、又沒有可讀回的 CI → exit 2(沒有人會量它,要人看);--cheap-static 一條都沒跑到 → exit 2;其餘 exit 0。
  *                                                               --no-ci 適用於沒有 GitHub 或本輪無 CI 的工作樹，即使帳本有舊讀數也不交給 CI。
  *                                                               例如 --base=HEAD~1 --run --no-ci，本機跑所選範圍，含選到的 hook 全套。缺 CI 專用輸入記 UNMEASURED。
  *                                                               --run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用。
@@ -2370,8 +2370,11 @@ export function receiptPlacement({ ledger, measurements, cheap = null, cheapCap 
 /**
  * 結果 → 結尾摘要行與 exit code:有 FAIL 或跑到一半內容變了(runUnits 的 changedMidRun)→ 1;沒量到(UNMEASURED)而且沒有可讀回的 CI → 2
  *(儀器失效:沒有人會量它,明列給人看);沒量到而有 CI → 0,逐步列出交 CI 量。SKIP 不算失敗,逐步列出沒驗的。
+ * cheapOnly(--merge-point --cheap-static):推送前那一道就是要本機真的跑過;一條都沒跑出結果(帳本沒有逐行樣本 → 每一筆都交 CI)→ 2 並寫怎麼取得樣本。
+ * 修前是 0,2026-12-22 實測 92 筆全 SKIP 照樣 0,被當成跑過。
  */
-export function runSummary(results, { ciReadable = false } = {}) {
+export const CHEAP_NONE_RAN = '沒量到 —— --cheap-static 一條都沒在本機跑出結果,不能當成推送前驗過。取得樣本:同樣的 --files / --base 改跑 --merge-point --run --measure-lines --receipt=<檔>(收的行全部本機逐行跑,這一趟本身就是有效的檢查),再用 agent-token-readback.mjs --record <合回點> --receipts=<檔> 記進合回點帳本;首輪紅過的步驟也要在帳本裡,總量上限才算得出來'
+export function runSummary(results, { ciReadable = false, cheapOnly = false } = {}) {
   const count = (s) => results.filter((r) => r.status === s).length
   const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')} 沒量到=${count('UNMEASURED')}${count('BASE_RED') ? ` 基底已紅=${count('BASE_RED')}` : ''}(共 ${results.length} 步)`]
   if (results.changedMidRun) lines.push(`  STOP 第 ${results.changedMidRun} 步跑完時工作樹跟開跑時不同:這一趟驗的不是同一份內容,在凍結的 commit 上重跑`)
@@ -2379,7 +2382,9 @@ export function runSummary(results, { ciReadable = false } = {}) {
   for (const r of results.filter((x) => x.status === 'BASE_RED')) lines.push(`  基底已紅、沿用 [${r.index}] ${r.jobName} › ${r.step}(包的基底跑同一行也紅,exit ${r.baseExit};不算這一包的紅,要在整合分支修)→ ${r.logPath}`)
   for (const r of results.filter((x) => x.status === 'UNMEASURED')) lines.push(`  沒量到 [${r.index}] ${r.jobName} › ${r.step}:${r.why}(不算過;${ciReadable ? '交 PR CI 量' : '讀不到 CI,要人看'})→ ${r.logPath}`)
   for (const r of results.filter((x) => x.status === 'SKIP')) lines.push(`  SKIP [${r.index}] ${r.jobName} › ${r.step}:${r.skip}(本機沒驗,只能看 CI)`)
-  const exitCode = count('FAIL') || results.changedMidRun ? 1 : count('UNMEASURED') && !ciReadable ? 2 : 0
+  const noneRan = cheapOnly && !results.some((x) => ['OK', 'FAIL', 'BASE_RED'].includes(x.status))
+  if (noneRan) lines.push(`  ${CHEAP_NONE_RAN}`)
+  const exitCode = count('FAIL') || results.changedMidRun ? 1 : noneRan || (count('UNMEASURED') && !ciReadable) ? 2 : 0
   return { lines, exitCode }
 }
 
@@ -2591,7 +2596,7 @@ cli: if (isDirectRun(import.meta.url)) {
     let results
     const rerunAtBase = PACKAGE_ONLY && !head ? baseRerunner(argValue('--base') ?? 'HEAD') : null
     try { results = runUnits(units, { logDir, rerunAtBase, fingerprint: () => treeFingerprint(ROOT, { exclude: [logDir] }) }) } finally { rerunAtBase?.close(); releaseLock() }
-    const { lines, exitCode } = runSummary(results, { ciReadable: measurements.ciReadable })
+    const { lines, exitCode } = runSummary(results, { ciReadable: measurements.ciReadable, cheapOnly })
     for (const line of lines) console.log(line)
     if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};未提交改動與沒被忽略的未追蹤檔:${git('status', '--porcelain').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)
     const receiptPath = argValue('--receipt')

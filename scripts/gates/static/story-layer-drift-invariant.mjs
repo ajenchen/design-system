@@ -27,7 +27,7 @@
  *   保證細則: DS 的 story 三層(packages/design-system/src/**\/*.stories.tsx;story-rules.md「三層定位」:展示 / 設計規格 / 設計原則,
  *         不含標 tags:['test-only'] 的自動化夾具 story)不會「新增」Rating 送出評分範例曾有的四種漂移,每檔每條規則的命中數不得高於
  *         scripts/data/story-layer-drift-baseline.json(棘輪;新檔任何一筆都算新增)。各層適用的規則(2026-10-01 起;理由見下方「範圍」):
- *         展示層 / 設計原則層 = 四條全收;設計規格層(*.anatomy)= (a)(c)(d),(b) 不收(量測矩陣 / Inspector 的版面本身就是固定幾何)。
+ *         展示層 / 設計原則層 = 四條全收;設計規格層(*.anatomy)= (a)(c)(d),(b) 只收上下疊的大距離(量測矩陣的版面本身是固定幾何)。
  *         設計原則層裡「刻意示範的 ❌ 寫法本身」可在該行或正上方只有註解的一行寫 `@story-counter-example: 理由`(≥ 6 字)放行;
  *         同一個標記寫在展示層 / 設計規格層不算數(那兩層的範例會被照抄),理由太短也不算數;放行的反例標記本身也進棘輪
  *         (每檔只准往下,新增一個要隨基準檔一起送審);`@layout-space-magic-ok:` 放行的寫死間距同樣進棘輪(2026-10-06 起,每個被放行的字一筆,
@@ -57,7 +57,7 @@
  *       註記不合法(未知 intent、沒寫理由、檔案根本沒呼叫 useFormValidation 卻用 hook 狀態當理由)必須仍紅;基準檔被手改成數字對不上 → 紅;
  *       同一顆鈕 / 同一行標題的兩面對照:加上 type="submit" / 包進 <form> / 停用條件讀控件的 value → (a) 紅;後面接元件 → (c) 紅;
  *       同一段漂移從 test-only story 搬到給人看的 story → 紅;
- *       分層兩面:同一段漂移放進設計原則層 → 四條紅、放進設計規格層 → (a)(c)(d) 紅((b) 不收);
+ *       分層兩面:同一段漂移放進設計原則層 → 四條紅、放進設計規格層 → (a)(c)(d) 紅((b) 只收上下疊的大距離:互動檢視的 gap-6 → 紅,並排、矩陣列、token → 0 筆);
  *       `@story-counter-example:` 搬到展示層 / 設計規格層、理由太短、與命中行之間隔了一行非註解 → 仍紅並說明;
  *       2026-10-01 掃除前的真檔(a89b6610 的 command.principles / hover-card.anatomy,fixture 以 git blob id 驗明正身)
  *       在原本那幾行紅((b) :21 :25 :39 :60 + (d) :74;(c) :38 :96),對已提交的基準比都是新增;
@@ -65,7 +65,7 @@
  *       任一句不見了 → 儀器失效;helper 的 `<div 標題字級 加粗>{title}</div>{children}` → (c) 紅(後面接 `{note}` 文字 → 0 筆)。
  *   綠細則: 命中數不高於基準時綠(數字變少允許,會提示收緊基準);乾淨的合成檔(用 token、h1–h6、hook 送出狀態、合法註記、
  *        側欄 chrome 的 workspace brand span(sidebar.spec.md「Chrome 內的 text element:統一 typography」)、列裡的名稱 + 說明、截斷的列標籤、批次操作鈕)0 筆;
- *        test-only story(與只被它用到的模組層小元件)裡的同一段漂移 0 筆;設計規格層的寫死間距 0 筆;
+ *        test-only story(與只被它用到的模組層小元件)裡的同一段漂移 0 筆;設計規格層裡並排的與小的寫死間距 0 筆;
  *        設計原則層四條漂移各自帶合法 `@story-counter-example:`(正上方或同一行)0 筆;
  *        重建後的 Rating 展示檔 (a)(c)(d) 0 筆、(b) 最多只剩與 field.stories.tsx CreateProjectForm 逐字相同的那一行表單底列(待拍板,見待辦總帳);
  *        掃到 0 檔、任一層 0 檔、字級集合讀不到、分類器叫不起來 = 儀器失效(exit 2),不讀成通過。純靜態(TypeScript AST + 既有 bash/python 分類器),
@@ -90,11 +90,14 @@
 //     原則層不收就等於同一個 helper 有兩套間距語言。第一版不收的理由是「❌ 反例本身就可能是寫死的間距 / 停用的送出鈕」——
 //     那種情形改由 `@story-counter-example: 理由` 逐行放行(只在本層有效),不再整層豁免:2026-10-01 掃除時原則層 906 筆命中裡
 //     只有 4 筆是真正的反例本身,其餘全是教材外框與 ✅ 範例裡的漂移。
-//   · 設計規格層(*.anatomy.stories.tsx)收 (a)(c)(d)、不收 (b):這一層是 6-canonical 版面(Overview 藍圖 / Inspector /
+//   · 設計規格層(*.anatomy.stories.tsx)收 (a)(c)(d),(b) 只收上下疊的大距離:這一層是 6-canonical 版面(Overview 藍圖 / Inspector /
 //     Color-Size-State 矩陣 / A11y),2026-10-01 逐筆盤過 2517 筆 (b) 命中全落在這些量測版面或 spec helper(Th / Td / TkVal / PropRow),
 //     子節點有 ≥ 2 個 DS 元件的 36 行全是變體 / 狀態 / 尺寸矩陣列 —— 量測鷹架的固定幾何,不是產品組合;同一個切法已有先例:
 //     check_story_invariants.sh R1(含 A.5 原生控件)2026-06-11 起豁免 anatomy。但「用 div 當標題」「不存在的字級」
 //     「新建表單停用送出鈕」在規格頁一樣是錯的(盤到 hover-card.anatomy :38 :96、time-picker.anatomy :60 :121 四筆 div 標題)。
+//     **上下疊的大距離例外**(2026-12-22,BL-826):一塊與一塊之間(控制列 ↔ 預覽 ↔ 藍圖、窄畫面疊起來的兩欄)不是量測鷹架,是版面 ——
+//     整層不收時寫死了 200 多處,密度換了也不變。收的是「上下排(flex-col、單欄 grid)的 gap、gap-y、space-y、上下外距」而且比一般密度的
+//     loose 大的固定值(值讀 layoutSpace.css);並排的 gap、矩陣列之間的小距離照舊是範例自己的排法。帶小標的區塊上下疊由 (f) 指到 ExampleStack。
 //   · Tokens / Patterns 只有單檔展示(story-rules.md「Title 命名與顯示」),它們就是展示層,在範圍內。
 //   · 標 tags:['test-only'] 的 story 不在範圍(連同只被它們用到的模組層小元件):story-rules.md「Technical probe visibility」
 //     說它們只服務自動化、不進側欄與 Autodocs —— 讀者看不到、消費者不會照抄,掃進來只會逼閘的夾具去貼豁免(2026-10-01 收斂)。
@@ -123,7 +126,7 @@
 //       別的元素的 gap、分隔線上手寫的 mx-1 / h-6 都看不到;action-bar.spec.md「分隔線幾何」禁的正是後者);同行或正上方
 //       「只有註解的一行」寫 @layout-space-magic-ok: → 放行(記進棘輪);該行所有間距字都在 utility-registry 的 gap_utilities 裡
 //       → 交給 _micro_geometry.sh 分類器判,分類器說是 micro 才放行。
-//       分類器不在這裡重寫一份:兩份一定會漂。設計規格層不收本條(見上方「範圍」)。
+//       分類器不在這裡重寫一份:兩份一定會漂。設計規格層只收上下疊的大距離(見上方「範圍」)。
 //   (c) <div> / <p>,className 同時有「標題級字級」(typography.css 裡字級 ≥ --font-body-size 的 @utility,不寫死清單)與加粗字重
 //       (font-medium / semibold / bold / extrabold / black),內容只有文字或 {運算式}(沒有子元素;排成幾行都一樣 —— 2026-10-06 起
 //       不再要求開頭結尾同一行,prettier 把文字放到自己那一行的寫法原本看不到)、沒有 role / aria-level。
@@ -224,7 +227,7 @@ export const RATING_BEFORE_BLOB = '2ace2c8f1a8710c8d215f7602c7feb7a3ff518d7'
 export const CANONICAL_FORM_FOOTER = 'packages/design-system/src/components/Field/field.stories.tsx'
 /**
  * 2026-10-01 擴大範圍的對照組:掃除前(a89b6610)的兩支真檔,逐位元組 = 各自的 git blob。
- * 以真實路徑分析時必須在原本那幾行紅(設計原則層四條全收、設計規格層不收 (b)),對已提交的基準比都是新增。
+ * 以真實路徑分析時必須在原本那幾行紅(設計原則層四條全收、設計規格層的 (b) 只收上下疊的大距離),對已提交的基準比都是新增。
  */
 export const LAYER_BEFORE_FIXTURES = Object.freeze([
   {
@@ -238,8 +241,8 @@ export const LAYER_BEFORE_FIXTURES = Object.freeze([
     fixture: 'scripts/test-fixtures/story-layer-drift/hover-card.anatomy.a89b6610.tsx.txt',
     blob: 'f2e3badfd6604a21ad5dafecd95928882a2c6bbb',
     expected: [
-      'document-text@27:<div gap-10>', 'div-heading@38:<div text-body font-medium>', 'document-text@51:<table text-caption>', 'document-text@60:<p text-footnote text-fg-muted mt-3>', 'document-text@68:<table text-caption>',
-      'document-text@85:<div gap-8>', 'div-heading@96:<div text-body font-medium>', 'document-text@127:<table text-caption>', 'document-text@147:<h3 text-h5 mb-2>', 'document-text@148:<p>',
+      'hardcoded-spacing@27:gap-10', 'document-text@27:<div gap-10>', 'div-heading@38:<div text-body font-medium>', 'document-text@51:<table text-caption>', 'document-text@60:<p text-footnote text-fg-muted mt-3>', 'document-text@68:<table text-caption>',
+      'hardcoded-spacing@85:gap-8', 'document-text@85:<div gap-8>', 'div-heading@96:<div text-body font-medium>', 'document-text@127:<table text-caption>', 'document-text@147:<h3 text-h5 mb-2>', 'document-text@148:<p>',
     ],
   },
 ])
@@ -253,7 +256,7 @@ export const RULES = Object.freeze({
   },
   'hardcoded-spacing': {
     label: '(b) 寫死的間距',
-    owner: 'packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「常見誤解」的「❌ 元素間 gap 硬寫」+「該用 token(縮放)vs 刻意固定(magic number 合法)的邊界」段(設計規格層不收)',
+    owner: 'packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「常見誤解」的「❌ 元素間 gap 硬寫」+「該用 token(縮放)vs 刻意固定(magic number 合法)的邊界」段(設計規格層只收上下疊的大距離)',
     fix: '改用 gap-/p-/m-[var(--layout-space-tight|loose|bottom)];刻意固定的 micro 值在該行正上方寫 {/* @layout-space-magic-ok: 理由 */}(同 check_layout_space_magic_numbers.sh)',
   },
   'div-heading': {
@@ -327,6 +330,21 @@ const STYLE_TEXT_PROP = /^(?:fontSize|lineHeight|letterSpacing)$/
 const ARBITRARY_SPACING_PROPERTY = /^\[(?:gap|row-gap|column-gap|padding|margin)(?:-[a-z]+)*:(?![^\]]*var\()[^\]]*[0-9](?:px|rem|em)[^\]]*\]$/
 /** 名字不帶 class 的變數 / 屬性裡的字串,至少兩個字、而且有一個是版面 utility,才當 class 字串(一般資料字串不會這樣長) */
 const LAYOUT_UTILITY = /^(?:[a-z0-9-]+:)*!?(?:flex|inline-flex|grid|inline-grid|block|inline-block|hidden|items-|justify-|content-|self-|place-|gap-|space-[xy]-|-?p[xytblrse]?-|-?m[xytblrse]?-|rounded|border|bg-|text-|font-|w-|h-|size-|min-|max-|overflow|relative|absolute|sticky|shrink|grow|basis-)/
+/**
+ * 設計規格層的 (b) 只收「上下疊、而且比一般密度的 loose 大」的固定距離(loose = instruments.looseMdPx,讀 layoutSpace.css):那是一塊與一塊之間,該讀 --layout-space-loose(兩塊各有小標 = × 2)、跟著密度走。
+ * inline style 的 gap 看不出方向,只收明寫上下的屬性。
+ */
+const STACK_WORD = /^(gap|gap-y|space-y|my|mt|mb)-(?:([0-9.]+)|\[([0-9.]+)(px|rem|em)\])$/
+const STACK_STYLE = /^style\.(?:rowGap|margin(?:Top|Bottom|Block|BlockStart|BlockEnd)):([0-9.]+)(px|rem|em)?$/
+const inPx = (n, unit) => Number(n) * (unit === 'rem' || unit === 'em' ? 16 : 1)
+function isStackDistance(token, looseMdPx, siblings) {
+  const style = STACK_STYLE.exec(token)
+  if (style) return inPx(style[1], style[2]) > looseMdPx
+  const word = STACK_WORD.exec(token)
+  if (!word || (word[2] ? Number(word[2]) * 4 : inPx(word[3], word[4])) <= looseMdPx) return false
+  if (word[1] !== 'gap') return true
+  return siblings.has('flex-col') || (siblings.has('grid') && ![...siblings].some((w) => /^grid-cols-(?!1$)/.test(w)))
+}
 const COUNTER_KEY = 'story-counter-example'
 // (e) 列留白:列裡直接放的頭像 / 名字零件,與它們所在那一列手寫的上下留白(p / py / pt / pb 的任何值;0 = 不留,合法)
 const ROW_PARTS = new Set(['ItemAvatar', 'ItemContent', 'ItemLabel'])
@@ -357,7 +375,7 @@ const COUNTER_MARKER = /@story-counter-example:\s*(.*)$/
 export const LAYERS = Object.freeze({
   showcase: Object.freeze({ label: '展示層', rules: RULE_IDS, counterExample: false }),
   principles: Object.freeze({ label: '設計原則層', rules: RULE_IDS, counterExample: true }),
-  anatomy: Object.freeze({ label: '設計規格層', rules: Object.freeze(RULE_IDS.filter((r) => r !== 'hardcoded-spacing')), counterExample: false }),
+  anatomy: Object.freeze({ label: '設計規格層', rules: RULE_IDS, stackSpacingOnly: true, counterExample: false }),
 })
 export const layerOf = (rel) => (/\.anatomy\.stories\.tsx$/.test(rel) ? 'anatomy' : /\.principles\.stories\.tsx$/.test(rel) ? 'principles' : 'showcase')
 export const ruleApplies = (rel, rule) => LAYERS[layerOf(rel)].rules.includes(rule)
@@ -592,12 +610,12 @@ function classContextOf(node, classIds) {
   }
   return null
 }
-/** 字串屬於哪個元素的 class 屬性:分隔線元件自己的 class 由分隔線的幾何擁有(見 (b) 放行順序) */
-function ownerTagOf(node) {
+/** 字串屬於哪個元素的 class 屬性:分隔線元件自己的 class 由分隔線的幾何擁有(見 (b) 放行順序);同一個元素的字合起來才看得出上下疊還是並排 */
+function ownerOf(node) {
   for (let p = node.parent; p; p = p.parent) {
     if (ts.isJsxAttribute(p)) {
       const opening = p.parent?.parent
-      return opening && (ts.isJsxOpeningElement(opening) || ts.isJsxSelfClosingElement(opening)) ? opening.tagName.getText() : null
+      return opening && (ts.isJsxOpeningElement(opening) || ts.isJsxSelfClosingElement(opening)) ? opening : null
     }
     if (ts.isBlock(p) || ts.isSourceFile(p)) return null
   }
@@ -671,8 +689,9 @@ function classWords(sf, text, excluded = () => false) {
       strings++
       const start = n.getStart(sf)
       const raw = text.slice(start, n.getEnd())
-      const divider = DIVIDER_TAG.test(ownerTagOf(n) ?? '')
-      for (const m of raw.matchAll(/[^\s'"`{}$]+/g)) words.push({ word: m[0], base: utilityBase(m[0]), line: lineStartingAt(sf, start + m.index), divider })
+      const owner = ownerOf(n)
+      const divider = DIVIDER_TAG.test(owner?.tagName.getText() ?? '')
+      for (const m of raw.matchAll(/[^\s'"`{}$]+/g)) words.push({ word: m[0], base: utilityBase(m[0]), line: lineStartingAt(sf, start + m.index), divider, owner: owner ?? n })
     }
     ts.forEachChild(n, visit)
   }
@@ -882,7 +901,7 @@ function isHookSubmitState(expr, callsHook) {
  * 單檔分析 = 收集 + 分類器 + 定案。全樹掃描走 scanTree(同一套 collect / finalize,分類器一次叫完)。
  * @param {string} rel  repo 相對路徑
  * @param {string} text 原文
- * @param {{ typography: ReturnType<typeof loadTypography>, micro: ReturnType<typeof loadMicroPolicy>, classify: (text: string, lines: number[]) => Set<number> }} instruments
+ * @param {{ typography: ReturnType<typeof loadTypography>, micro: ReturnType<typeof loadMicroPolicy>, classify: (text: string, lines: number[]) => Set<number>, looseMdPx: number }} instruments
  */
 export function analyzeSource(rel, text, instruments) {
   const collected = collect(rel, text, instruments)
@@ -930,14 +949,15 @@ function styleTextLiterals(sf, excluded = () => false) {
 }
 
 function collect(rel, text, instruments) {
-  const { typography, micro } = instruments
+  const { typography, micro, looseMdPx } = instruments
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const lines = text.split('\n')
   const layer = layerOf(rel)
   const hits = []
   const stats = { buttons: 0, classStrings: 0, classWords: 0, headingCandidates: 0, testOnlyRanges: 0, counterExamples: 0, counterExampleHits: [], productTextHits: [], styleSpacing: 0, rowPadding: [] }
   const comments = commentIndex(sf, text)
-  const rowPaddingInScope = LAYERS[layer].rules.includes('hardcoded-spacing')
+  const { stackSpacingOnly = false } = LAYERS[layer]
+  const rowPaddingInScope = !stackSpacingOnly
   const hit = (rule, line, token, note) => {
     if (!LAYERS[layer].rules.includes(rule)) return
     hits.push({ rule, file: rel, line, token, text: (lines[line - 1] ?? '').trim(), ...(note ? { note } : {}) })
@@ -1048,10 +1068,12 @@ function collect(rel, text, instruments) {
   stats.classStrings = strings
   stats.classWords = words.length
   const spacingByLine = new Map()
-  const spacingInScope = LAYERS[layer].rules.includes('hardcoded-spacing')
+  // 同一個元素上沒有響應式前綴的字(lg:grid-cols-2 在窄畫面仍是上下疊)
+  const siblings = new Map()
+  if (stackSpacingOnly) for (const w of words) siblings.set(w.owner, (siblings.get(w.owner) ?? new Set()).add(w.word))
   for (const w of words) {
     // 分隔線元件自己的 class(<Separator className="my-2" /> 的 my-2)是分隔線的幾何,照 hook 放行;同一行別的元素的字照算
-    if (spacingInScope && !w.divider && (SPACING_WORD.test(w.base) || ARBITRARY_SPACING_PROPERTY.test(w.base))) {
+    if (!w.divider && (SPACING_WORD.test(w.base) || ARBITRARY_SPACING_PROPERTY.test(w.base)) && (!stackSpacingOnly || isStackDistance(w.base, looseMdPx, siblings.get(w.owner)))) {
       if (!spacingByLine.has(w.line)) spacingByLine.set(w.line, [])
       spacingByLine.get(w.line).push(w.base)
     }
@@ -1060,12 +1082,11 @@ function collect(rel, text, instruments) {
   for (const st of styleTextLiterals(sf, excluded)) hit('unknown-typography', st.line, st.token)
   // (f) 頁面自己寫說明文字的樣式
   for (const d of documentTextHits(sf, { layer, documentPage: isDocumentPage(rel), excluded })) hit('document-text', lineStartingAt(sf, d.pos), d.token, d.note ?? `改用 <${d.use}>`)
-  if (spacingInScope) {
-    for (const st of styleSpacing) {
-      stats.styleSpacing++
-      if (!spacingByLine.has(st.line)) spacingByLine.set(st.line, [])
-      spacingByLine.get(st.line).push(st.token)
-    }
+  for (const st of styleSpacing) {
+    if (stackSpacingOnly && !isStackDistance(st.token, looseMdPx)) continue
+    stats.styleSpacing++
+    if (!spacingByLine.has(st.line)) spacingByLine.set(st.line, [])
+    spacingByLine.get(st.line).push(st.token)
   }
   const microCandidates = []
   const survivors = []
@@ -1142,9 +1163,18 @@ export function verifyMarkerSources(read) {
   }
 }
 
+/** 一般密度的 --layout-space-loose(px):layoutSpace.css 的 :root 那一格 */
+function loadLooseMd(repo) {
+  const css = 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css'
+  const text = existsSync(join(repo, css)) ? readFileSync(join(repo, css), 'utf8') : ''
+  const px = Number(/:root\s*\{[^}]*--layout-space-loose:\s*([0-9]+)px/.exec(text)?.[1])
+  if (!px) throw new InstrumentError(`${css} 讀不到一般密度的 --layout-space-loose`)
+  return px
+}
+
 export function loadInstruments(repo = REPO) {
   verifyMarkerSources((rel) => { const at = join(repo, rel); return existsSync(at) ? readFileSync(at, 'utf8') : null })
-  return { typography: loadTypography(repo), micro: loadMicroPolicy(repo), classify: microClassifier(repo) }
+  return { typography: loadTypography(repo), micro: loadMicroPolicy(repo), classify: microClassifier(repo), looseMdPx: loadLooseMd(repo) }
 }
 
 export function listScope(repo = REPO) {
@@ -1219,7 +1249,7 @@ export function buildBaseline(perFile, counterPerFile = new Map(), escapePerFile
   return {
     note: 'story 漂移棘輪(scripts/gates/static/story-layer-drift-invariant.mjs)的基準。每檔每條規則的 count 只准往下:高於這裡 = 新增漂移 → 紅;新檔 = 0。hits 是每筆命中的指紋,只用來指出「哪一行是新的」。數字變少後由人在本機跑 --write-baseline 收緊;CI 永遠不跑 --write-baseline。2026-09-30 首次建閘只收展示層;2026-10-01 全 DS 掃除後範圍擴到設計原則層(四條)與設計規格層((a)(c)(d)),同時收緊到掃除後的現況 —— 剩下的數字全在當時另有工作進行、留待下一輪的 Field / Rating / TreeView / Steps / AgentPanel / Dialog / Sheet / Toast / Button 九個資料夾,逐條清單用 --list 看,修法排在待辦總帳。',
     generatedBy: `node ${SELF} --write-baseline`,
-    scope: `${SCOPE_GLOB}(展示層 / 設計原則層:每一條;設計規格層 *.anatomy.stories.tsx:不收 (b);標 test-only 的 story 不收)`,
+    scope: `${SCOPE_GLOB}(展示層 / 設計原則層:每一條;設計規格層 *.anatomy.stories.tsx:(b) 只收上下疊的大距離;標 test-only 的 story 不收)`,
     rules: RULE_IDS,
     counterExamples: `${COUNTER_KEY}:設計原則層放行的 ❌ 反例標記(只准往下;新增一個要隨基準檔一起送審)`,
     escapes: `${ESCAPE_KEY}:被 @layout-space-magic-ok 逃生口放行的寫死間距(每個字一筆;分類器本來就放行的 micro 不算;只准往下,新增要隨基準檔一起送審)`,
@@ -1693,22 +1723,37 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   const layerCount = scanTree({ repo, instruments, files: [RATING_STORY, LAYER_BEFORE_FIXTURES[0].story, LAYER_BEFORE_FIXTURES[1].story] }).stats.layers
   expect(layerCount.showcase === 1 && layerCount.principles === 1 && layerCount.anatomy === 1, `分層計數應各 1,實得 ${JSON.stringify(layerCount)}`)
 
-  // 8. 分層兩面:同一段四條漂移 —— 設計原則層四條全紅;設計規格層 (a)(c)(d) 紅、(b) 不收;對基準比都是新檔新增
+  // 8. 分層兩面:同一段四條漂移 —— 設計原則層四條全紅;設計規格層 (a)(c)(d) 紅、這一段的 (b)(gap-4)不夠大不收;對基準比都是新檔新增
   const SYNTHETIC_PRINCIPLES = SYNTHETIC_DRIFT.replace(/\.stories\.tsx$/, '.principles.stories.tsx')
   const SYNTHETIC_ANATOMY = SYNTHETIC_DRIFT.replace(/\.stories\.tsx$/, '.anatomy.stories.tsx')
-  /** 同一段漂移在設計規格層該紅的:不收 (b);那一行 <p> 是頁面自己寫的說明,多一筆 (f) */
+  /** 同一段漂移在設計規格層該紅的:gap-4 沒有大過 loose,不收;那一行 <p> 是頁面自己寫的說明,多一筆 (f) */
   const inAnatomyLayer = (keys) => keys.filter((k) => !k.startsWith('hardcoded-spacing'))
     .flatMap((k) => (k.startsWith('unknown-typography@') ? [k, `document-text@${/@(\d+):/.exec(k)[1]}:<p text-fg-muted>`] : [k]))
   const noSpacing = inAnatomyLayer(SYNTHETIC_DRIFT_EXPECTED)
   const inPrinciples = analyzeSource(SYNTHETIC_PRINCIPLES, SYNTHETIC_DRIFT_SOURCE, instruments).hits
   const inAnatomy = analyzeSource(SYNTHETIC_ANATOMY, SYNTHETIC_DRIFT_SOURCE, instruments).hits
   expect(keysOf(inPrinciples).join() === SYNTHETIC_DRIFT_EXPECTED.join(), `設計原則層應四條全紅(${SYNTHETIC_DRIFT_EXPECTED.join(' / ')}),實得 ${keysOf(inPrinciples).join(' / ')}`)
-  expect(keysOf(inAnatomy).join() === noSpacing.join(), `設計規格層應紅 (a)(c)(d)(f)、不收 (b)(${noSpacing.join(' / ')}),實得 ${keysOf(inAnatomy).join(' / ')}`)
+  expect(keysOf(inAnatomy).join() === noSpacing.join(), `設計規格層應紅 (a)(c)(d)(f)、不收 gap-4(${noSpacing.join(' / ')}),實得 ${keysOf(inAnatomy).join(' / ')}`)
   const layerCmp = compareWithBaseline(new Map([[SYNTHETIC_PRINCIPLES, inPrinciples], [SYNTHETIC_ANATOMY, inAnatomy]]), baseline)
   expect(layerCmp.increases.filter((i) => i.newFile && i.file === SYNTHETIC_PRINCIPLES).length === 4 && layerCmp.increases.filter((i) => i.newFile && i.file === SYNTHETIC_ANATOMY).length === 4,
     `新的原則層檔應 4 條新增、新的規格層檔應 4 條新增,實得 ${JSON.stringify(layerCmp.increases.map((i) => [i.file.split('/').pop(), i.rule]))}`)
-  const fakeAnatomyBase = buildBaseline(new Map([[SYNTHETIC_ANATOMY, [{ ...drift[0], file: SYNTHETIC_ANATOMY }]]]))
-  expect(validateBaseline(fakeAnatomyBase).some((p) => p.includes('設計規格層不收')), '基準替設計規格層記 (b) 的數字應拒收')
+  const fakeAnatomyBase = buildBaseline(new Map(), new Map([[SYNTHETIC_ANATOMY, [{ ...drift[0], file: SYNTHETIC_ANATOMY }]]]))
+  expect(validateBaseline(fakeAnatomyBase).some((p) => p.includes('設計規格層不收')), '基準替設計規格層記反例標記的數字應拒收')
+  // 8b. 設計規格層的 (b):上下疊的大距離紅,並排、小距離、token 0 筆(2026-12-22,BL-826)
+  for (const [why, body, want] of [
+    ['互動檢視的控制列 ↔ 預覽', '<div className="flex flex-col gap-6">x</div>', 'gap-6'],
+    ['窄畫面疊起來的兩欄', '<div className="grid gap-8 lg:grid-cols-2">x</div>', 'gap-8'],
+    ['明寫單欄', '<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">x</div>', 'gap-8'],
+    ['方向與距離寫在 cn() 的兩個字串', "<div className={cn('flex flex-col', 'gap-5')}>x</div>", 'gap-5'],
+    ['space-y、上外距、任意值', '<div className="space-y-6 mt-8 mb-[20px]">x</div>', 'mb-[20px],mt-8,space-y-6'],
+    ['inline style 明寫上下', '<div style={{ rowGap: 32, marginTop: 8 }}>x</div>', 'style.rowGap:32'],
+    ['並排', '<div className="flex gap-8 items-start"><div className="grid grid-cols-2 gap-8">x</div></div>', ''],
+    ['矩陣列之間、同塊裡的小距離', '<div className="flex flex-col gap-4 mt-3 p-10">x</div>', ''],
+    ['讀 token', '<div className="flex flex-col gap-[var(--layout-space-loose)]">x</div>', ''],
+  ]) {
+    const got = analyzeSource(SYNTHETIC_ANATOMY, `export const X = () => (<section>\n  ${body}\n</section>)\n`, instruments).hits
+    expect(got.every((h) => h.rule === 'hardcoded-spacing' && h.line === 2) && got.map((h) => h.token).sort().join() === want, `設計規格層「${why}」應是「${want || '0 筆'}」,實得「${keysOf(got).join(' / ') || '0 筆'}」`)
+  }
 
   // 9. 反例標記兩面:同一段四條漂移,每條正上方都有合法 @story-counter-example —— 設計原則層 0 筆(放行 4);
   //    同一份搬到展示層 4 筆、設計規格層 4 筆(都說明標記只在原則層有效);理由太短 → 4 筆說明理由;
@@ -1745,7 +1790,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
     const wantRules = [...new Set(fx.expected.map((k) => k.slice(0, k.indexOf('@'))))].sort()
     expect(JSON.stringify(cmp.increases.map((i) => i.rule).sort()) === JSON.stringify(wantRules), `掃除前的 ${fx.story.split('/').pop()} 對基準比應在 ${wantRules.join(' / ')} 紅,實得 ${cmp.increases.map((i) => i.rule).join(' / ')}`)
     if (layerOf(fx.story) === 'anatomy') {
-      // 同一份原文當展示層看,寫死間距一大把 —— 證明規格層的 0 筆 (b) 是範圍,不是儀器瞎了
+      // 同一份原文當展示層看,寫死間距一大把 —— 證明規格層只有兩筆 (b) 是範圍,不是儀器瞎了
       const asShowcase = analyzeSource(SYNTHETIC_DRIFT, raw.toString('utf8'), instruments).hits.filter((h) => h.rule === 'hardcoded-spacing')
       expect(asShowcase.length >= 10, `同一份規格層原文當展示層看應有 ≥ 10 筆寫死間距,實得 ${asShowcase.length}`)
     }
@@ -1870,7 +1915,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   }
 
   // 18. @layout-space-magic-ok 進棘輪(2026-10-06 審查:逃生口原本無上限):放行的字記進 stats.escapeHits;基準記 0、目前 1 → 紅;
-  //     基準記 1 → 綠;比 base 多只列 review(要隨基準檔送審);分類器本來就放行的 micro 行不算;設計規格層不收;理由數 code point
+  //     基準記 1 → 綠;比 base 多只列 review(要隨基準檔送審);分類器本來就放行的 micro 行不算;理由數 code point
   const escOne = analyzeSource(SYNTHETIC_DRIFT, ['export const X = () => (<div>', '  {/* @layout-space-magic-ok: 夾具 —— 刻意固定的 16px 卡片內距 */}', '  <div className="flex flex-col p-4">x</div>', '</div>)', ''].join('\n'), instruments)
   expect(escOne.hits.length === 0 && escOne.stats.escapeHits.length === 1 && escOne.stats.escapeHits[0].token === 'p-4', `逃生口放行的字應記一筆(p-4),實得 ${JSON.stringify(escOne.stats.escapeHits.map((h) => h.token))}`)
   const escMicro = analyzeSource(SYNTHETIC_DRIFT, ['export const X = () => (<div>', '  {/* @layout-space-magic-ok: 夾具 —— 行內 micro 本來就會被分類器放行 */}', '  <span className="inline-flex items-center gap-1">3 位成員</span>', '</div>)', ''].join('\n'), instruments)
@@ -1882,7 +1927,6 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   expect(validateBaseline(escBase).length === 0 && compareWithBaseline(new Map(), escBase, new Map(), escNow).increases.length === 0, '基準已記這個逃生口 → 綠')
   const escAudit = auditBaselineAgainstBase(escBase, { perFile: new Map(), counterPerFile: new Map(), escapePerFile: new Map() })
   expect(escAudit.problems.length === 0 && escAudit.review.length === 1 && escAudit.review[0].key === ESCAPE_KEY, '逃生口比 base 多只列 review(隨基準檔送審),不擋')
-  expect(validateBaseline(buildBaseline(new Map(), new Map(), new Map([[SYNTHETIC_ANATOMY, escOne.stats.escapeHits]]))).some((m) => m.includes('不收')), '設計規格層不收 (b),也不該有逃生口的數字')
   const emojiEsc = holeKeys(SYNTHETIC_DRIFT, ['  {/* @layout-space-magic-ok: 😀😀😀 */}', '  <div className="flex flex-col p-4">x</div>'])
   expect(emojiEsc === 'hardcoded-spacing@3:p-4', `理由數的是字(3 個 emoji 不是 6 個字),實得 ${emojiEsc}`)
 
@@ -2073,8 +2117,9 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log('  · 乾淨合成檔 0 筆(含 chrome brand span、名稱 + 說明、截斷列標籤、批次操作鈕);不合法註記 4 筆全紅(同行逃生口照 hook 語意放行);整檔註記:檔頭合法放行、不合法仍紅、檔尾不算')
   log('  · (d) 2026-10-20 擴充兩面:text-fg-primary / border-border-muted、text-[11px]、leading-none、tracking-wider 在三層與 stories-helpers 都紅(2026-12-22 起含設計規格層);text-[var(--x)]、text-fg-muted、bg-primary/10、border-t、leading-compact、tracking-shortcut、以資料寫的 token="text-[10px]" 0 筆;be2f1324 tabs.principles 的 text-fg-primary 在 :62 :91 :92 :93 紅')
   log('  · 兩面對照:(a) 批次操作鈕 0 筆 / 加 type=submit、包 <form>、讀控件 value 各 1 筆;(c) 名稱 + 說明、span、truncate 0 筆 / 後接元件、<section> 開頭各 1 筆;test-only 0 筆 / 拿掉標記、被給人看的 story 共用 各 4 筆')
-  log('  · 棘輪:變少綠、手改基準拒收(含替設計規格層記 (b))、同檔多一筆只指出新的那行;空範圍 = 儀器失效;分層計數照檔名分')
+  log('  · 棘輪:變少綠、手改基準拒收(含替設計規格層記反例標記)、同檔多一筆只指出新的那行;空範圍 = 儀器失效;分層計數照檔名分')
   log('  · 分層兩面:同一段漂移在設計原則層四條紅、在設計規格層紅 (a)(c)(d) 與 (f)(同一行的 <p> 是頁面自己寫的說明);對基準比各是 4 條新增')
+  log('  · 設計規格層的 (b):上下疊的大距離(互動檢視、窄畫面疊起來的兩欄、cn() 分兩段寫、space-y / 上外距 / rowGap)→ 紅;並排、小距離、token → 0 筆')
   log('  · 反例標記:原則層合法 → 4 筆全放行;搬到展示層 / 規格層、理由太短、隔一行非註解 → 仍紅並說明;同一行 → 放行')
   log('  · 手改基準:指紋格式、替不在範圍的檔預留 → 拒收;數字一致的加額度 / 替新檔預留 → 對 base 實測紅;反例標記進棘輪(新增要送審、比 base 多列 review)')
   log('  · 偵測面兩面:inline style 間距 / rem 任意值 / 三位數刻度 / 名字不帶 class 的變數 / 任意值裡的中文 → 紅;token、0、非間距屬性、單字資料 → 0 筆')
@@ -2082,7 +2127,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log('  · 反例標記真形狀:原則層手刻 label/value 列 py-1 沒標 1 筆 / 標了 0 筆 / 空理由 1 筆 / 搬到展示層 1 筆;逃生口正上方 0 筆 / 隔一行程式碼 1 筆 / 理由「短」1 筆')
   log('  · (c) 盲點:標題 div 後接 {children} / {props.children} 1 筆、只接 {note} 0 筆;反例標記綁的兩句出處原文任一句不見 → 儀器失效')
   log('  · 2026-10-06 偵測洞兩面:2xl: 前綴 / className 夾中文 / style as / 樣板字串 / token 夾字面值 / 常數與展開 / [gap:12px] / 跨行 div 標題 / Separator 同行別元素 → 紅;token、calc、0、分隔線自己的 class、名稱 + 說明 → 0 筆')
-  log('  · 逃生口進棘輪:放行的字記帳(micro 行不算)、新增紅、基準記了綠、比 base 多只列 review、規格層不收;理由數 code point(3 個 emoji 不算 6 字)')
+  log('  · 逃生口進棘輪:放行的字記帳(micro 行不算)、新增紅、基準記了綠、比 base 多只列 review;理由數 code point(3 個 emoji 不算 6 字)')
   log('  · base 候選:本機只認 origin/main(不退回本地 main / HEAD)、CI PR 先比 origin/<GITHUB_BASE_REF>、CI push 先比 HEAD^、--base= 只認指定的;任何環境都不跟 HEAD 自己比')
   log('  · (e) 列留白兩面:列裡有 ItemAvatar / ItemContent 又寫 py-2(含逃生口、cn() 裡的任意值、包在運算式裡的零件)→ 紅;ROW_TEXT_PADDING、面板內距、py-0、DS 元件卡片、設計規格層、原生 Avatar → 0 筆')
   log('  · (e) 列左右兩面(BL-456):修前精簡列 / 載入列的 px-[var(--field-px)]、逃生口下的 pl-[var(--field-px)] → 紅;修後 px-4、選單的 var(--item-px,var(--field-px))、欄位控件、設計規格層 → 0 筆')

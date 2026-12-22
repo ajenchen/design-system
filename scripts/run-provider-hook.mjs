@@ -2315,18 +2315,23 @@ if (!hookStrictIntegrity && batchMode) {
 // 一般模式整批放行、閘根本沒跑。哪些工具算發布、閘讀哪些欄位,只住閘自己的 lib(review-page-guard.mjs 的 PUBLISH_TOOLS /
 // DOCS_TOOLS 與 publishedTexts / allStrings),這裡讀同一份清單,不另抄工具名:
 //   - 正規化時把這些工具的 tool_input 換成空物件(它們不寫 repo 檔,不得產生「改到的檔」);
-//   - 轉交:artifact 三支照閘讀的 title / content / files / edits / slug;Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
+//   - 轉交:artifact 發布工具照閘自己列的欄位(PUBLISH_TOOL_FIELDS);Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
 // 載不到閘的 lib → 照改前(publish_version 會被閘以「判不到內容」擋、不會變鬆)。
 let publishToolKind = null
+let publishToolFields = []
 // SendUserFile(BL-725):傳檔也是發布,files 是要送的檔不是「改到的檔」—— 同一個理由原樣轉交(files / caption),由閘判是不是檢視頁。
-if (typeof input.tool_name === 'string' && (input.tool_name.startsWith('mcp__') || input.tool_name === 'SendUserFile')) {
+// Artifact(BL-725):Claude Code 內建的發布工具,file_path 是要發的頁,同一個理由。
+// 這一行只是省下別的工具載入閘的 lib;漏了哪一支,test_check_review_page_publish.sh「每一種發布工具都跑三面」會紅。
+if (typeof input.tool_name === 'string' && /^(?:mcp__|SendUserFile$|Artifact$)/.test(input.tool_name)) {
   try {
     const guardRoot = resolve(hookCorpusSnapshot.root, registry.canonical.roots.hooks)
     const guardPath = resolve(guardRoot, 'lib/review-page-guard.mjs')
     if (isContainedPath(guardRoot, guardPath) && existsSync(guardPath)) {
       const guard = await import(pathToFileURL(guardPath).href)
-      if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) publishToolKind = 'artifact'
-      else if (typeof guard.SEND_FILE_TOOL === 'string' && guard.SEND_FILE_TOOL === input.tool_name) publishToolKind = 'send-file'
+      if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) {
+        publishToolKind = 'artifact'
+        publishToolFields = guard.PUBLISH_TOOL_FIELDS?.[input.tool_name] ?? []
+      } else if (typeof guard.SEND_FILE_TOOL === 'string' && guard.SEND_FILE_TOOL === input.tool_name) publishToolKind = 'send-file'
       else if (typeof guard.isDocsTool === 'function' ? guard.isDocsTool(input.tool_name) : (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name))) publishToolKind = 'docs'
     }
   } catch {
@@ -2491,8 +2496,7 @@ if (event === 'PreToolUse' && selectedRegistrations.some(({ descriptor }) => des
 if (publishToolKind === 'docs') {
   Object.assign(compactToolInput, rawToolInput)
 } else if (publishToolKind === 'artifact') {
-  // slug(BL-725):帶了 = 蓋掉舊網址那一份,閘擋檢視頁這樣發
-  for (const field of ['title', 'content', 'files', 'edits', 'slug']) {
+  for (const field of publishToolFields) {
     if (rawToolInput[field] !== undefined) compactToolInput[field] = rawToolInput[field]
   }
 } else if (publishToolKind === 'send-file') {
