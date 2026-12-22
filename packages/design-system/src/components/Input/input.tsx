@@ -53,7 +53,7 @@ export interface InputProps
    * 右側框內小鈕(inline action)— 宣告式 API,一顆或多顆(陣列,順序 = 畫面左到右),Field 根據 size 自動渲染:
    * 每一顆的尺寸、右緣距離、色、滑過、焦點框、提示、aria-label 與清除 × 同一套(inline-action.spec.md);顆與顆之間 gap-2(「多個 Inline Action 並排」)。
    * 單顆可 `disabled`(自身停用);整組只在編輯狀態渲染(唯讀 / 停用 / 檢視不畫)。
-   * 例(尋找列):`endAction={[{ icon: X, label: '清除', onClick }, { icon: ChevronUp, label: '上一筆', onClick, disabled }, { icon: ChevronDown, label: '下一筆', onClick, disabled }]}`。
+   * 例(權杖欄):`endAction={[{ icon: Eye, label: '顯示權杖', onClick }, { icon: Copy, label: '複製權杖', onClick, disabled }]}`。
    */
   endAction?: InlineActionConfig | InlineActionConfig[]
   /**
@@ -62,7 +62,7 @@ export interface InputProps
    * 裡面的框內小鈕用公開的 `ItemInlineActionButton`(asChild 觸發)/ `ItemInlineAction`(一般一顆):Input 把 slot 包在
    * `RowSizeProvider value={size}` 裡,尺寸自動跟欄位,不傳 `size`(規則 inline-action.spec.md「Escape hatch」)。
    *
-   * **使用情境**:FileViewer 縮放比例框的 ⌄ 是 DropdownMenuTrigger,config-only API 無法做到。
+   * **使用情境**:FileViewer 縮放比例框的 ⌄ 是 DropdownMenuTrigger,config-only API 無法做到;尋找欄的筆數不是按鈕,跟上一筆 / 下一筆一起放(`./input.spec.md`「在內容裡尋找」)。
    * **禁止情境**:一般框內小鈕(一顆或多顆)→ 用 `endAction` 宣告式 API;`Button` 不放進框裡(長相不同一套,inline-action.spec.md「Same-row consistency rule」)。
    */
   endSlot?: React.ReactNode

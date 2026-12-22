@@ -1325,7 +1325,7 @@ function EditNextScene() {
     </Shell>
   )
 }
-// F-end-action*:清除 × 有值才有(input.spec.md「endAction 的常見模式」的寫法);尋找列 = 清除 + 上一筆 / 下一筆;密碼那顆只換名字;
+// F-end-action*:清除 × 有值才有(input.spec.md「endAction 的常見模式」的寫法);一排三顆 = 清除 + 上一筆 / 下一筆(只測焦點;尋找欄本身不放清除 ×,見 input.spec.md「在內容裡尋找」);密碼那顆只換名字;
 // 「清空並跳到備註」= 使用端自己搬焦點
 function EndActionScene() {
   const [query, setQuery] = React.useState('報價單')
@@ -3009,7 +3009,7 @@ async function runChecks(page, only) {
     return { active: (await snap()).active, still: await page.evaluate((l) => !!document.querySelector(`button[aria-label="${l}"]`), label) }
   }
   const cleared = [await pressEndAction('清除搜尋'), await pressEndAction('清除單價'), await pressEndAction('清除尋找')]
-  check('F-end-action', 'contract', 'Input / NumberInput 的清除 ×(有值才有)、尋找列的清除(後面還有上一筆 / 下一筆)鍵盤按下後消失 → 焦點回各自的輸入框(修前掉到 body)',
+  check('F-end-action', 'contract', 'Input / NumberInput 的清除 ×(有值才有)、一排三顆的清除(後面還有上一筆 / 下一筆)鍵盤按下後消失 → 焦點回各自的輸入框(修前掉到 body)',
     cleared.every((r) => !r.still) && cleared.map((r) => r.active).join() === 'INPUT:搜尋,INPUT:單價,INPUT:尋找', cleared)
   const toggled = await pressEndAction('顯示密碼')
   const moved = await pressEndAction('清空並跳到備註')

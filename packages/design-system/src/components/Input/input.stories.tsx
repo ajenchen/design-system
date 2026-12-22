@@ -2,8 +2,9 @@
 // 提示打開的樣子 = Tooltip 本身,由 tooltip.stories.tsx「基本用法」與 tooltip.anatomy.stories.tsx(defaultOpen)拍。預設打開會蓋住上一格「readonly」的欄位。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Search, Eye, EyeOff, X, ChevronUp, ChevronDown } from 'lucide-react'
+import { Search, Eye, EyeOff, ChevronUp, ChevronDown } from 'lucide-react'
 import { Input } from './input'
+import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Field, FieldLabel, FieldError } from '@/design-system/components/Field/field'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -61,9 +62,9 @@ export const SizeAlignment: Story = {
 }
 
 /* @story-history: WithIcon retired per F migration 2026-05-15 — anatomy.stories.tsx auto-compile owns icon slot showcase。 */
-/* ── endAction（Inline Action 宣告式 API） ── */
-// 尋找列:endAction 收陣列 → 清除 × 與上一筆 / 下一筆同一套框內小鈕(inline-action.spec.md「API 設計」一顆或多顆、單顆停用;
-// 0.1.0-beta.168,workspace 尋找與取代回報)。三顆都真的會動(F-S2):清除清空、上下切換目前這一筆、沒有相符結果時上下兩顆停用。
+/* ── endAction（Inline Action 宣告式 API）與 endSlot ── */
+// 尋找欄的規則(筆數在框內、0/0、空白不寫筆數、先不放清除)住 input.spec.md「在內容裡尋找」。
+// 筆數不是按鈕,endAction 表達不出 → 筆數與上一筆 / 下一筆一起放進 endSlot,兩顆鈕用公開的 ItemInlineAction、不傳 size。
 const MEETING_NOTES = '第三季預算審查延到週四。行銷預算調降一成，廣告費改為按季結算。研發預算維持不變，招募計畫下季再議。'
 function FindInNotes() {
   const [query, setQuery] = React.useState('預算')
@@ -72,6 +73,8 @@ function FindInNotes() {
   const total = pieces.length - 1
   const index = total > 0 ? Math.min(current, total - 1) : 0
   const step = (delta: number) => setCurrent((index + delta + total) % total)
+  const position = total > 0 ? index + 1 : 0
+  const spoken = !query ? '' : total > 0 ? `第 ${position} 筆，共 ${total} 筆` : `找不到符合「${query}」的內容`
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
       <Input
@@ -80,16 +83,16 @@ function FindInNotes() {
         onChange={(e) => { setQuery(e.target.value); setCurrent(0) }}
         placeholder="在紀錄中尋找"
         aria-label="在週會紀錄中尋找"
-        endAction={[
-          ...(query ? [{ icon: X, label: '清除', onClick: () => { setQuery(''); setCurrent(0) } }] : []),
-          { icon: ChevronUp, label: '上一筆', onClick: () => step(-1), disabled: total === 0 },
-          { icon: ChevronDown, label: '下一筆', onClick: () => step(1), disabled: total === 0 },
-        ]}
+        endSlot={
+          <>
+            {query && <span aria-hidden="true" className="shrink-0 whitespace-nowrap tabular-nums text-fg-secondary">{position}/{total}</span>}
+            <span role="status" aria-live="polite" className="sr-only">{spoken}</span>
+            <ItemInlineAction action={{ icon: ChevronUp, label: '上一筆', onClick: () => step(-1), disabled: total === 0 }} />
+            <ItemInlineAction action={{ icon: ChevronDown, label: '下一筆', onClick: () => step(1), disabled: total === 0 }} />
+          </>
+        }
       />
-      <p className="text-caption text-fg-muted" aria-live="polite">
-        {!query ? '輸入要找的字' : total > 0 ? `第 ${index + 1} 筆，共 ${total} 筆` : '沒有相符的結果'}
-      </p>
-      <p className="rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-body">
+      <p className="rounded-md border border-border bg-surface px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-body">
         {pieces.map((piece, i) => (
           <React.Fragment key={i}>
             {piece}

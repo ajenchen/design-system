@@ -52,7 +52,7 @@
 //       為何零誤判:ROW_HOSTS 只放 spec Real case 表明寫「Inline Action」的宿主;DataTable rowActions / FileItem actions /
 //       對話框 header actions 這些 spec 明寫「Button」的位置**不在**清單裡。實測 2026-09-27:0 筆。
 //   (E) icon-only 的 `<Button>` 往上第一個碰到的 JSX 屬性是 ROW_SLOTS 列的宿主 slot。選單觸發這類也不例外(spec 範例用 ItemInlineActionButton overlayTrigger)。
-//       實測 2026-12-22:DS 0 筆;workspace 1 處 2 顆(共用編輯器的尋找列,已回報過,改用 endAction 陣列),另 2 處是產品自己的 SectionHeader.endSlot(不算)。
+//       實測 2026-12-22:DS 0 筆;workspace 1 處 2 顆(共用編輯器的尋找列,已回報過,改用公開的 ItemInlineAction,寫法照 input.spec.md「在內容裡尋找」),另 2 處是產品自己的 SectionHeader.endSlot(不算)。
 //   (C) ALLOWLIST 每筆 `file#icon` 必須對得到至少一筆命中;對不到 = 豁免對象已經不存在 → 紅(過期豁免比沉默貴,M37)。
 //   (F) 元件與範例裡看字面就能確定的手刻錯(2026-12-22 BL-842;判法住 scripts/lint-ds-internal-imports.mjs `findPlainMistakes`,產品端同一支):
 //       只有色點沒有字、長名字把同列的動作擠出去、圖示奇數尺寸。範例的 Option A/B/C 佔位字也在同一支。實測 2026-12-22:DS 633 個檔 0 筆。
