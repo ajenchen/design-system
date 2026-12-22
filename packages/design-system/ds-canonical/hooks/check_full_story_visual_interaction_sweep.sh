@@ -107,7 +107,7 @@ if [ "$STORY_COUNT" -lt "$MANIFEST_TOTAL" ]; then
     manifest.totalStories: $MANIFEST_TOTAL
     缺失: $((MANIFEST_TOTAL - STORY_COUNT)) stories
 
-  per ds-story-manifest.json SSOT(scripts/gates/static/gen-ds-story-manifest.mjs:59)+ user 2026-05-27
+  per ds-story-manifest.json SSOT(scripts/gates/static/gen-ds-story-manifest.mjs:61)+ user 2026-05-27
   「請你不要給我抽樣,因為你一抽樣就是會有東西壞掉,務必要全部檢查」directive.
 
   修法 2 選 1:

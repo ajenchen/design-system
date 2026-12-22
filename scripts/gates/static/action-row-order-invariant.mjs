@@ -40,7 +40,7 @@
  *     Button:它本身不算一列,裡面的按鈕算進它所在的那一列(2026-10-20 獨立複核 R1b-T6:原本 Dialog 頁腳的「取消」包在 DialogClose
  *     裡,整列只剩一顆 primary,順序從來沒比過)。
  *     有字的 Button 才排序(排序規則 action-bar.spec.md:117;iconOnly 是工具層 / 溢出,:121「溢出按鈕（···）排除在全局排序之外」/ 第二節「工具層永遠在業務層右側」不參與全局排序);
- *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(:115)。
+ *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(action-bar.spec.md「業務操作」)。
  *     子節點帶 `mr-auto` 的那顆把列切成左右兩群(左群靠左、右群靠右且左群就是它的「標題」—— DatePicker footer「此刻 | 確定」)。
  *   · 對齊:SurfaceFooter / DialogFooter / SheetFooter / PopoverFooter = 靠右(owner 已規定,不需標題);ButtonGroup align="end" /
  *     className 有 justify-end / 自己帶 ml-auto / self-end = 靠右;justify-center 或在 Empty 的 action 裡 = 置中(SSOT 沒定順序,不比);
@@ -220,7 +220,7 @@ export const SLOT_OWNERS = {
   'Alert.endContent': { align: 'end', titled: true, cite: 'components/Alert/alert.spec.md:94 / :113「右側操作區」' },
   'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md「Layout」[title + description] [endContent] [dismiss X]' },
   // 列的尾端操作(名稱在左)
-  'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:320 / :430(trailing actions)' },
+  'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:317 / :430(trailing actions)' },
   // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:105 / :117 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判
   'ProfileCard.actions': { align: 'fill', titled: false, cite: 'components/ProfileCard/profile-card.spec.md「Action 行」等寬均分' },
   // 置中的空狀態(SSOT 沒定順序)

@@ -1664,6 +1664,8 @@
     "design-system-components-sheet-設計規格--side-matrix|color-contrast": 2,
     "design-system-components-sheet-設計規格--size-matrix|color-contrast": 1,
     "design-system-components-sheet-設計規格--state-behavior|color-contrast": 3,
+    "design-system-components-sidebar-展示--account-menu-open|color-contrast": 3,
+    "design-system-components-sidebar-展示--favorite-menu-open|color-contrast": 3,
     "design-system-components-sidebar-展示--group-action|color-contrast": 1,
     "design-system-components-sidebar-展示--mixed-content|color-contrast": 3,
     "design-system-components-sidebar-展示--nav-count-badge|color-contrast": 1,

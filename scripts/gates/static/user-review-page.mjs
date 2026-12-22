@@ -442,7 +442,7 @@ export function coveringRows(candidate, rows) {
 // 規格還原類(BL-328 parts 4;錨例 161 BL-303 / BL-306):依賴升版的回歸在同一版修回、畫面回到上一版,但規則句是這一版才寫進規格
 // —— spec-restored 證的是「規則上一版就有」,這類證不出(上一版沒有那句)。能證「畫面跟上一版一樣」的只有同機量測:
 // imperceptible(拍得到那個畫面或互動的場景、前後差異 ≤ 門檻)。驗不過的明細指出這條路,不另開一種不量就放行的理由。
-// spec-restored 引的規則要跟被排除的那個候選有關(2026-12-19 BL-462;錨例:162 FileItem.outer-style-merge 引 file-item.spec.md:128
+// spec-restored 引的規則要跟被排除的那個候選有關(2026-12-19 BL-462;錨例:162 FileItem.outer-style-merge 引 file-item.spec.md:127
 // 同時涵蓋 DataTable / DropdownMenu / Sidebar / Textarea 四個檔、審查者 e3 引檔頭 frontmatter 那一行就過)。照 BL-462 suggestion 兩句都要:
 //   (0) 引的那一行要是規則句:不在檔頭 frontmatter、不是標題、不在程式碼框裡(那幾行很少改,引了就「段落未變」,證不出任何規則);
 //   (1) 引的規格檔要是被排除候選所屬元件 / 範例的規格 —— 同一個元件目錄(src/components|patterns|tokens/<X>/),或那份規格檔頭
