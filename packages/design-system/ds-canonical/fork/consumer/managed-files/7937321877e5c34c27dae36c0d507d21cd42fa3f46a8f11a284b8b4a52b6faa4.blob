@@ -89,7 +89,7 @@ function layerMotionReasons(comment) {
 }
 
 /** Does a `@ds-inside-allow` reason say what this place changes? The example copied without filling it in, filler words and repeated characters
- *  do not (token-system.spec.md「產品可以改到 DS 元件的哪裡」). Counts what is left: one Chinese character = 1, one Latin word = 3, 6 is enough. */
+ *  do not (token-system.spec.md「產品可以改到 DS 元件的哪裡」). Counts what is left: one Latin word = 3, one letter of any other script = 1, 6 is enough. */
 const REASON_FILLER = new RegExp([
   'DS\\s*(?:元件)?\\s*(?:沒有|缺)(?:提供|這個|對應的)*參數(?:可以用|可用)?',
   '(?:設計師|設計稿|設計圖|設計|使用者|客戶|主管|產品|業務|畫面|樣式|特殊)(?:上)?(?:的)?(?:需要|需求|要求|規定)?',
@@ -98,8 +98,8 @@ const REASON_FILLER = new RegExp([
 ].join('|'), 'gi')
 function saysWhatChanges(reason) {
   if (/<(?:哪裡|什麼|改什麼)[^<>]*>/.test(reason)) return false
-  const left = new Set(reason.replace(REASON_FILLER, ' ').toLowerCase().match(/\p{Script=Han}|[a-z][\w-]*/gu) ?? [])
-  return [...left].reduce((sum, unit) => sum + (/^[a-z]/.test(unit) ? 3 : 1), 0) >= 6
+  const left = new Set(reason.replace(REASON_FILLER, ' ').toLowerCase().match(/\p{Script=Latin}[\p{Script=Latin}\w-]*|\p{L}/gu) ?? [])
+  return [...left].reduce((sum, unit) => sum + (/^\p{Script=Latin}/u.test(unit) ? 3 : 1), 0) >= 6
 }
 
 // Read real comment tokens only. A string, template, or JSX text is never a permit.
@@ -1066,8 +1066,17 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
   const lines = content.split('\n')
   // The reason sits on the same line, in the comment right above, or right above the element or the CSS rule. Only a real comment with a reason counts.
   const permits = new Set(), vague = new Map()
-  const permit = (kind, line, reason) => { if (kind === 'ds-inside' && !saysWhatChanges(reason)) vague.set(`${kind}:${line}`, reason); else permits.add(`${kind}:${line}`) }
-  const comment = n => /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
+  // The second and later lines of a block comment, with or without a leading `*`.
+  const inside = new Set((/-allow:/.test(content) ? commentRanges(content, { path: file }) : []).flatMap(([start, end]) => {
+    const first = content.slice(0, start).split('\n').length, more = content.slice(start, end).split('\n').slice(1).map((_, i) => first + 1 + i)
+    return /^[ \t]*\}?[ \t]*(?:\r?\n|$)/.test(content.slice(end)) ? more : more.slice(0, -1)
+  }))
+  const comment = n => inside.has(n) || /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
+  const permit = (kind, line, reason) => {
+    let whole = reason // a reason may run on into the next comment lines
+    for (let next = line + 1; comment(next) && !/@[\w-]+:/.test(lines[next - 1]); next++) whole += ` ${lines[next - 1]}`
+    if (kind === 'ds-inside' && !saysWhatChanges(whole)) vague.set(`${kind}:${line}`, reason); else permits.add(`${kind}:${line}`)
+  }
   const beside = (kept, kind, at) => at.flatMap(line => { const keys = [`${kind}:${line}`]; for (let up = line - 1; comment(up); up--) keys.push(`${kind}:${up}`); return keys }).find(key => kept.has(key))
   const report = (kind, line, text, detail, ...near) => {
     const key = `${kind}:${line}:${text}`
