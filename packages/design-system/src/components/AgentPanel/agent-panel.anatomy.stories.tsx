@@ -130,6 +130,7 @@ const InspectorView = () => {
       </ExampleSection>
 
       <ExampleSection
+        className="min-w-0"
         title="寬度設定"
         description="滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。並排放不下就改用浮層，左側至少留 48 px。"
       >

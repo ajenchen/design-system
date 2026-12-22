@@ -6,6 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -603,19 +604,24 @@ export const LateNightShortEvents: Story = {
     defaultView: { control: 'radio', options: ['week', 'day'] },
   },
   render: (args) => (
-    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
-      <CalendarDemo
-        key={args.defaultView}
-        events={lateNightEvents}
-        defaultReferenceDate={now}
-        today={now}
-        locale={LOCALE}
-        views={['day', 'week']}
-        defaultView={args.defaultView === 'day' ? 'day' : 'week'}
-        scrollTime="22:00"
-        flush={args.flush}
-      />
-    </div>
+    // 工具列收到底仍放不下時由產品決定(calendar.spec.md「窄寬」)。這裡照整頁版面的規則:維持最小寬、改橫向捲
+    //(app-shell.spec.md「版面規則」§8)。最小寬 = 收到底的工具列 + 左右內距,寬鬆密度也放得下【AI 推導】
+    <ScrollArea fillX aria-label="行事曆" className="h-screen">
+      <div data-layout-body="fill" className={args.flush ? 'h-screen min-w-[30rem] bg-surface' : 'h-screen min-w-[30rem] px-[var(--layout-space-loose)] bg-canvas'}>
+        <CalendarDemo
+          key={args.defaultView}
+          events={lateNightEvents}
+          defaultReferenceDate={now}
+          today={now}
+          locale={LOCALE}
+          views={['day', 'week']}
+          defaultView={args.defaultView === 'day' ? 'day' : 'week'}
+          scrollTime="22:00"
+          flush={args.flush}
+        />
+      </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   ),
 }
 
