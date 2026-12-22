@@ -1,8 +1,9 @@
 import { addons } from 'storybook/preview-api'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { InspectPayload, LayerCommand } from '../ds-devmode/constants'
+import { sameBox } from '../ds-devmode/utils/dom-geometry.js'
 import { recordedFrame, recordedPeer, recordedPick, createRecordedLayers } from './recorded'
-import type { MapData } from './scene'
+import type { Box, MapData } from './scene'
 import { forwardMapKey } from './gestures'
 
 type Channel = ReturnType<typeof addons.getChannel>
@@ -12,7 +13,15 @@ const toggle = event('toggle')
 const clear = event('clear')
 const ready = 'ui-flow:replayed'
 export const replayFailed = 'ui-flow:failed'
-export type Point = { x: number; y: number; deep: boolean; nearest?: boolean; repeatFrom?: { x: number; y: number } }
+export type Point = {
+  x: number
+  y: number
+  deep: boolean
+  nearest?: boolean
+  /** A note names its element. Its box wins over whatever is at the center. */
+  box?: Box
+  repeatFrom?: { x: number; y: number }
+}
 export type Visit = {
   id: string
   area: HTMLImageElement
@@ -20,6 +29,8 @@ export type Visit = {
   repeated?: boolean
   hoverSource?: { text: string; x: number; y: number }
   origin: HTMLElement
+  /** Every note on this screen, with a way to visit the element it is about. */
+  notes?: { number: number; text: string; box: Box; read: () => void }[]
 }
 
 export const exitPreview = 'ui-flow:exit'
@@ -106,6 +117,11 @@ export function signalReady(id: string) {
   }
 }
 
+export function openInspector() {
+  const bus = addons.getChannel()
+  if ((bus.last(toggle)?.[0] ?? 'off') === 'off') bus.emit(toggle, 'live')
+}
+
 export const actions = new WeakMap<Element, () => void>()
 export function useCanvasMode(
   root: React.RefObject<HTMLElement | null>,
@@ -144,7 +160,7 @@ export function useCanvasMode(
       if (!picking && mode === 'off') return
       e.stopPropagation()
       // Leave native activation, modifier clicks and middle clicks intact.
-      if (el.closest('a.uf-play[href]')) return
+      if (el.closest('a.uf-play[href], .uf-card a[href]')) return
       if (e.type === 'auxclick') e.preventDefault()
       if (e.type !== 'click' || !(e instanceof MouseEvent) || e.defaultPrevented) return
       e.preventDefault()
@@ -180,9 +196,9 @@ export function useCanvasMode(
         open({ id, area, point, origin: picking, repeated: e.detail > 1 })
         return
       }
-      const action = el.closest('button')
+      const action = el.closest('button, .uf-card')
       if (action) {
-        if (!action.disabled) actions.get(action)?.()
+        if (!action.matches(':disabled')) actions.get(action)?.()
         return
       }
       if (el.closest('.uf-scroll')) close()
@@ -266,10 +282,20 @@ export function connectFrame(
       current.origin.focus({ preventScroll: true })
   }
   const unavailable = '無法載入這張畫面的規格。請重試，或點標題開啟原型。'
+  // Tell the panel which notes this screen has and which one is selected.
+  function noted(info: InspectPayload): InspectPayload {
+    if (!current?.notes?.length) return info
+    const { point } = current
+    const list = current.notes.map(({ number, text, box }) => ({ number, text, on: sameBox(box, info.rect) }))
+    // Two notes can share one element. The one the reader chose comes first.
+    const chosen = current.notes.findIndex(({ box }) => box === point.box)
+    if (list[chosen]?.on) list.forEach((note, i) => (note.on = i === chosen))
+    return { ...info, notes: list }
+  }
   function publish() {
     if (!layers || !active() || mode() === 'off') return
     owner = layers.owner
-    const info: InspectPayload = { ...layers.payload(lastHit), liveState }
+    const info = noted({ ...layers.payload(lastHit), liveState })
     if (layers.preview && layers.preview.rect !== info.compareRect) info.previewRect = layers.preview.rect
     outline(info.rect)
     measure(info)
@@ -358,6 +384,9 @@ export function connectFrame(
       frame.dispatchEvent(new CustomEvent(exitPreview))
   })
   listen(outer, event('layer'), layer)
+  listen(outer, event('note'), (number: number) => {
+    if (mode() !== 'off') current?.notes?.find((note) => note.number === number)?.read()
+  })
   listen(outer, event('request-live'), (key: number) => {
     if (!layers || key !== layers.owner || mode() !== 'pin' || liveState === 'loading') return
     liveState = 'loading'
@@ -489,7 +518,7 @@ export function connectFrame(
       }
       owner = payload.layers?.path.at(-1)?.key
       measure(payload)
-      outer.emit(event('inspect'), payload)
+      outer.emit(event('inspect'), noted(payload))
     })
     listen(channel, event('reveal'), () => {
       if (!layers && active()) outer.emit(event('reveal'))

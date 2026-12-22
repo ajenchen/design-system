@@ -2,6 +2,7 @@
 // Use the manager's React instance across Storybook installations.
 import React from 'react'
 import type { InspectionState } from './panel-state'
+import { NoteText } from './NoteText'
 import { useTheme } from 'storybook/theming'
 import {
   EVENTS,
@@ -32,6 +33,7 @@ const paths = {
   paint: 'M5 3h13v7H5zM18 6h3v7h-9v3M10 16h4v5h-4z',
   vector: 'M5 16c6 0 8-8 14-8M2 14h4v4H2zm16-8h4v4h-4z',
   check: 'm5 12 5 5 9-10',
+  note: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM7 8h10M7 12h7',
 }
 function Glyph({ name, size = 14 }: { name: keyof typeof paths; size?: number }) {
   return (
@@ -110,6 +112,24 @@ function distance(side: keyof typeof directions, value: number) {
     <span key={side} data-side={side} data-value={text}>
       {directions[side]} {text} px
     </span>
+  )
+}
+
+function Notes({ p, emit }: { p: InspectPayload; emit: Emit }) {
+  if (!p.notes?.length) return null
+  return (
+    <section className="notes" aria-label="這張畫面的備註">
+      {p.notes.map(({ number, text, on }) => (
+        <div key={number} data-on={on}>
+          <button aria-label={'選取備註 ' + number + ' 說明的元素'} aria-pressed={on} onClick={() => emit(EVENTS.NOTE, number)}>
+            <Glyph name="note" />
+          </button>
+          <div>
+            <NoteText text={text} />
+          </div>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -955,6 +975,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
         </section>
       ) : (
         <>
+          <Notes p={p} emit={emit} />
           {(mode === 'pin' || p.recorded || p.siblingDistance) && <Spacing p={p} />}
           {view === 'List' ? (
             <div className="grid">

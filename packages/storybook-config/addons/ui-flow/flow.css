@@ -222,7 +222,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   display: flex;
   align-items: center;
   background: var(--uf-bg);
-  border-radius: var(--radius-lg);
+  border-radius: var(--uf-overlay-radius);
 }
 .uf-journey {
   position: relative;
@@ -248,7 +248,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   font-family: ui-monospace, monospace;
   font-weight: 500;
   background: var(--foreground);
-  color: var(--on-emphasis);
+  color: var(--canvas);
   font-size: var(--font-caption-size);
   line-height: 24px;
   width: 28px;
@@ -394,7 +394,7 @@ html:not([data-uf-pointer]) .uf-transition:has(:focus) .uf-dot:before {
 .uf-transition .uf-action,
 .uf-transition .uf-key {
   color: var(--uf-color);
-  background: var(--surface);
+  background: var(--surface-raised);
   border: 1px solid color-mix(in srgb, currentColor 40%, #fff);
   border-radius: var(--radius-md);
   box-shadow: 0 1px 3px #2d406617;
@@ -431,6 +431,143 @@ html:not([data-uf-pointer]) .uf-action:focus {
   color: var(--error-text);
   background: var(--error-subtle);
 }
+/* Notes are black and white: small squares and hairlines never read as the
+   round dots and coloured wires of a route. Screens stay light in both themes. */
+.uf-app[data-notes='false'] .uf-notes-of {
+  visibility: hidden;
+}
+.uf-note > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+.uf-note > svg path {
+  stroke: var(--uf-dim);
+  stroke-width: calc(1px * var(--uf-pen, 1));
+}
+.uf-note > svg path[data-inside] {
+  stroke: #20242e;
+}
+.uf-note > svg path[data-halo] {
+  stroke-width: calc(3px * var(--uf-pen, 1));
+  stroke: #ffffffb3;
+}
+.uf-app .uf-pin {
+  position: absolute;
+  z-index: 3;
+  padding: 3px;
+}
+.uf-pin > span {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #20242e;
+  box-shadow: 0 0 0 1px white;
+}
+/* The mark stays small so the screen comes first. Give fingers more room. */
+@media (pointer: coarse) {
+  .uf-pin::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+/* The mark leaves the element's edge and never covers the element. */
+.uf-app [data-at='right'] .uf-pin {
+  translate: 0 -50%;
+  transform-origin: 0 50%;
+}
+.uf-app [data-at='left'] .uf-pin {
+  translate: -100% -50%;
+  transform-origin: 100% 50%;
+}
+.uf-app [data-at='below'] .uf-pin {
+  translate: -50% 0;
+  transform-origin: 50% 0;
+}
+.uf-app [data-at='above'] .uf-pin {
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+}
+/* From afar, stay below the route and let every click reach the screen. */
+.uf-world[data-notes='mark'] .uf-pin {
+  z-index: 0;
+  pointer-events: none;
+}
+.uf-app .uf-card {
+  display: block;
+  cursor: pointer;
+  position: absolute;
+  z-index: 3;
+  padding: 8px;
+  text-align: start;
+  color: var(--uf-ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--uf-rule);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px #2d406617;
+  font-size: var(--font-caption-size);
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.uf-app .uf-card p {
+  line-height: inherit;
+}
+.uf-card :is(ul, ol) {
+  margin: 0;
+  padding-inline-start: 16px;
+}
+.uf-card ul {
+  list-style: disc;
+}
+.uf-card ol {
+  list-style: decimal;
+}
+.uf-app .uf-card > * + * {
+  margin-top: 4px;
+}
+.uf-card a {
+  color: var(--uf-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.uf-note-tip {
+  white-space: pre-line;
+}
+.uf-world:not([data-notes='text']) .uf-note > :is(svg, .uf-card) {
+  visibility: hidden;
+}
+.uf-note:is(:hover, :focus-within) > svg > path:not([data-halo]),
+.uf-note:is(:hover, :focus-within) > .uf-card {
+  stroke: var(--uf-blue);
+  border-color: var(--uf-blue);
+}
+.uf-note:is(:hover, :focus-within) .uf-pin > span {
+  background: var(--uf-blue);
+}
+.uf-note:is(:hover, :focus-within) {
+  z-index: 4;
+}
+.uf-app .uf-info {
+  padding: 5px;
+  color: var(--uf-dim);
+}
+.uf-app .uf-info:hover {
+  color: var(--uf-blue);
+}
+.uf-world[data-overview='true'] .uf-info {
+  display: none;
+}
+.uf-bar .uf-notes[aria-pressed='true'] {
+  color: var(--uf-blue);
+  background: color-mix(in srgb, var(--uf-blue) 10%, var(--surface));
+}
+
 @container uf (max-width:1090px) {
   .uf-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -549,6 +686,15 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-app[data-inspect='true'] .uf-open img {
   cursor: crosshair;
+}
+.uf-wires > g > path {
+  stroke-width: calc(2.2px * var(--uf-pen, 1));
+}
+.uf-wires > g > path[data-halo] {
+  stroke-width: calc(5px * var(--uf-pen, 1));
+}
+.uf-wires > [data-kind='return'] > path:not([data-halo]) {
+  stroke-dasharray: calc(5px * var(--uf-pen, 1)) calc(4px * var(--uf-pen, 1));
 }
 .uf-app[data-inspect='true'] .uf-wires path {
   pointer-events: none !important;

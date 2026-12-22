@@ -8,7 +8,7 @@ import {
 import { sameBox } from '../ds-devmode/utils/dom-geometry.js'
 import { comparison, spacing } from '../ds-devmode/utils/spacing.js'
 import type { Point } from './inspect'
-import type { MapData } from './scene'
+import type { Box, MapData } from './scene'
 
 type Rect = InspectPayload['rect']
 
@@ -96,7 +96,18 @@ function closest(frame: Frame, point: Point) {
   return best
 }
 
+// Several nested layers can share one box. Prefer the one a click would select.
+function named(frame: Frame, point: Point, box: Box) {
+  const hit = hitAt(frame, point)
+  const host = hit && frame.nodes[hit[4]]?.host
+  let match: InspectPayload | undefined
+  for (const [i, { spec }] of frame.nodes.entries())
+    if (spec.recorded && sameBox(spec.rect, box) && (!match || i === host)) match = spec
+  return match
+}
+
 export function recordedPick(frame: Frame, point: Point) {
+  if (point.box) return named(frame, point, point.box)
   const hit = hitAt(frame, point) ?? (point.nearest ? closest(frame, point) : undefined)
   if (!hit) return
   const leaf = frame.nodes[hit[4]]

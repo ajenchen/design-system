@@ -129,13 +129,18 @@ try {
       if (ratio === 400) for (let i = 0; i < 7; i++) await get('放大').click()
       await p.waitForFunction((pct) => document.querySelector('.uf-pct').textContent === pct + '%', ratio)
       await p.locator('.uf-scroll').evaluate((el) => el.scrollBy(47, 91))
+      // 移動中只更新看得到的標示。停下來之後，每一個都要對。
+      await p.waitForFunction(() => !document.querySelector('.uf-scroll').dataset.animating)
       await checkGeometry(width + ' @ ' + ratio + '%')
     }
   }
 
   async function checkGeometry(width) {
-    const out = await p.evaluate(async (data) => {
+    const notes = Object.fromEntries(Object.entries(graph.nodes).flatMap(([id, node]) => (node.notes ? [[id, node.notes]] : [])))
+    const out = await p.evaluate(async ({ data, notes }) => {
       const issues = []
+      let noted = 0
+      const wide = !!document.querySelector('.uf-world').dataset.noteScale
       const doc = document.documentElement
       if (doc.scrollWidth > doc.clientWidth + 1 || doc.scrollHeight > doc.clientHeight + 1)
         issues.push('body overflow')
@@ -254,12 +259,84 @@ try {
           if (Math.max(outside, inside) > 0.5) issues.push('missed ' + e.to)
         }
         if (actions.size) issues.push('有標示缺少對應連線')
+        // 放大是為了讀畫面，線不能跟著變粗蓋住文字。
+        for (const wire of task.querySelectorAll('[data-wire]')) {
+          const width = parseFloat(getComputedStyle(wire).strokeWidth) * wire.getScreenCTM().a
+          if (width > 2.3) issues.push('流程線放大後變粗 ' + wire.dataset.wire + ' ' + width.toFixed(1) + 'px')
+        }
+        // 備註。記號貼著量到的元素，文字展開後不壓到畫面、連線標示或另一則備註。
+        const unfolded = document.querySelector('.uf-world').dataset.notes === 'text'
+        const cards = []
+        for (const n of task.querySelectorAll('[data-step]')) {
+          const id = n.dataset.step
+          const frame = img(id).getBoundingClientRect()
+          const scale = frame.width / data.width
+          for (const [i, { text }] of (notes[id] ?? []).entries()) {
+            const where = '備註 ' + id + ' ' + (i + 1)
+            const mark = task.querySelector(`[data-of="${id}"] [data-note="${i + 1}"]`)
+            const pin = mark?.querySelector('button.uf-pin')
+            const box = data.notes?.[id]?.[i]
+            if (!pin || !box) {
+              issues.push(where + ' 沒有顯示')
+              continue
+            }
+            noted++
+            if (!pin.getAttribute('aria-label')?.includes(text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n')[0].slice(0, 12))) issues.push(where + ' 讀屏讀不到內容')
+            const r = pin.getBoundingClientRect()
+            const at = mark.dataset.at
+            const edge = {
+              left: frame.x + box.x * scale,
+              right: Math.min(frame.right, frame.x + (box.x + box.width) * scale),
+              top: frame.y + box.y * scale,
+              bottom: frame.y + (box.y + box.height) * scale,
+            }
+            // 記號緊貼元素的一邊，從不蓋住元素本身。
+            const gap = { left: edge.left - r.right, right: r.left - edge.right, above: edge.top - r.bottom, below: r.top - edge.bottom }[at]
+            const [point, from, to] = at === 'left' || at === 'right' ? [r.y + r.height / 2, edge.top, edge.bottom] : [r.x + r.width / 2, edge.left, edge.right]
+            const { width } = pin.firstElementChild.getBoundingClientRect()
+            if (width > 8) issues.push(where + ' 記號太大，蓋住畫面')
+            if (!(Math.abs(gap) <= 0.5 && point >= from - 0.5 && point <= to + 0.5)) issues.push(where + ' 記號沒有貼著元素')
+            // 引導線從同一個位置出發。
+            const start = mark.querySelector('svg > path[d^="M"]:not([data-halo])')
+            if (unfolded && start) {
+              const p = start.getPointAtLength(0).matrixTransform(start.getScreenCTM())
+              const [x, y] = { left: [r.right, point], right: [r.left, point], above: [point, r.bottom], below: [point, r.top] }[at]
+              if (Math.hypot(p.x - x, p.y - y) > 0.5) issues.push(where + ' 引導線沒有接到記號')
+            }
+            // 總覽時元素很小，小點不能攔下點選。
+            const under = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+            if (document.querySelector('.uf-world').dataset.notes === 'mark' && under?.closest('.uf-pin')) issues.push(where + ' 記號擋住點選')
+            if (!wide) continue
+            const card = mark.querySelector('.uf-card')
+            if (!card) {
+              issues.push(where + ' 在畫面兩側放不下，請縮短或拆到別的畫面')
+              continue
+            }
+            if (!unfolded) continue
+            const c = card.getBoundingClientRect()
+            const lead = [...mark.querySelectorAll('svg > path')].at(-1)
+            const end = lead.getPointAtLength(lead.getTotalLength()).matrixTransform(lead.getScreenCTM())
+            if (end.y < c.top + 6 || end.y > c.bottom - 6 || Math.min(Math.abs(end.x - c.left), Math.abs(end.x - c.right)) > 1)
+              issues.push(where + ' 引導線沒有接到文字框')
+            if (card.scrollWidth > card.clientWidth + 1) issues.push(where + ' 文字被切掉')
+            cards.push([where, c])
+          }
+        }
+        const overlap = (a, b) =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+        for (const [i, [where, c]] of cards.entries()) {
+          for (const [other, o] of cards.slice(i + 1)) if (overlap(c, o)) issues.push(where + ' 壓到' + other)
+          for (const [route, o] of labels) if (overlap(c, o)) issues.push(where + ' 壓到連線標示 ' + route)
+          for (const n of task.querySelectorAll('[data-step]'))
+            if (overlap(c, n.getBoundingClientRect())) issues.push(where + ' 壓到畫面 ' + n.dataset.step)
+        }
       }
-      return { issues, worst, tip, frames: frames.size, edges: [...edges].sort() }
-    }, data)
+      return { issues, worst, tip, frames: frames.size, edges: [...edges].sort(), noted }
+    }, { data, notes })
     console.log(width, { ...out, edges: out.edges.length })
     assert.equal(out.frames, Object.keys(graph.nodes).length)
     assert.deepEqual(out.edges, expected, '缺少流程線或意外顯示鍵盤返回線')
+    assert.ok(out.noted >= Object.values(notes).flat().length, '有備註沒有顯示')
     assert.ok(out.worst < 0.2)
     assert.ok(out.tip < 0.5)
     errors.push(...out.issues.map((t) => width + ' ' + t))

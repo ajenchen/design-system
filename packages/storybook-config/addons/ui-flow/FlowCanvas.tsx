@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
+import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp, MessageSquareText } from 'lucide-react'
 import { ButtonDivider, TruncatedText } from '@qijenchen/design-system'
 import { Magnifier } from './Magnifier'
 import { Waiting } from './Waiting'
@@ -17,9 +17,10 @@ import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
 import { playUrl } from './storyUrl'
 import { useViewport } from './viewport'
-import { useCanvasMode, type Visit } from './inspect'
+import { NoteMark, ScreenInfo } from './NoteMarks'
+import { openInspector, useCanvasMode, type Visit } from './inspect'
 import type { Flow } from './replay'
-import { hasReturnPaths, scene, validMap, type Anchor, type MapData } from './scene'
+import { hasNotes, hasReturnPaths, scene, validMap, type Anchor, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
@@ -141,7 +142,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
           }
       }
     }
-    show({ ...next, hoverSource })
+    show({ ...next, hoverSource, notes: notesOf(next.id, next.area) })
   }
   const close = useCallback(() => {
     show(undefined)
@@ -162,6 +163,37 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
   const { world, scroll, width } = view
   const mode = useCanvasMode(root, open, close)
   const inspect = mode !== 'off'
+  const [noted, setNoted] = useState(true)
+  const annotated = useMemo(() => hasNotes(graph), [graph])
+  function notesOf(id: string, area?: HTMLImageElement | null): NonNullable<Visit['notes']> {
+    const boxes = data?.notes?.[id] ?? []
+    return boxes.map((box, i) => ({
+      number: i + 1,
+      text: graph.nodes[id].notes![i].text,
+      box,
+      read: () => {
+        const mark = area?.closest('.uf-plane')?.querySelector<HTMLElement>(`[data-of="${id}"] [data-note="${i + 1}"] .uf-pin`)
+        if (area && mark) readNote(id, i, area, mark)
+      },
+    }))
+  }
+  // Same path as a click on the picture, but by name instead of by position.
+  function readNote(id: string, index: number, area: HTMLImageElement | null | undefined, origin: HTMLElement) {
+    const box = data?.notes?.[id]?.[index]
+    if (!data || !box || !area) return
+    openInspector()
+    open({
+      id,
+      area,
+      origin,
+      point: {
+        x: (box.x + box.width / 2) / data.width,
+        y: (box.y + box.height / 2) / data.height,
+        deep: false,
+        box,
+      },
+    })
+  }
   useLayoutEffect(() => {
     if (!inspect) return
     const frame = visit?.area.closest<HTMLElement>('[data-step]')
@@ -305,7 +337,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
     return () => pane.removeEventListener('uf-viewend', onScroll)
   })
   return (
-    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect}>
+    <main className="uf-app" ref={root} lang="zh-Hant" data-inspect={inspect} data-notes={annotated && noted}>
       <div className="uf-map">
         <header className="uf-toolbar">
           <div className="uf-brand">
@@ -346,6 +378,18 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                 </Control>
                 <ButtonDivider className="uf-separate" />
               </>
+            )}
+            {annotated && (
+              <Control
+                className="uf-notes"
+                aria-label="備註"
+                title="顯示備註 · 點備註可檢閱它說明的元素"
+                aria-pressed={noted}
+                onClick={() => setNoted(!noted)}
+              >
+                <MessageSquareText size={16} aria-hidden />
+                <span className="uf-return-label">備註</span>
+              </Control>
             )}
             {inspect && (
               <Control
@@ -396,6 +440,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
               className="uf-world"
               data-plane-width={track * lanes}
               data-base={baseWidth / layout.width}
+              data-note-scale={scenes[0]?.noteScale}
               style={{
                 width,
                 display: 'grid',
@@ -451,6 +496,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                                   <Play size={13} fill="currentColor" aria-hidden />
                                   <b>{state.title}</b>
                                 </a>
+                                <ScreenInfo title={state.title} detail={state.detail} />
                               </h3>
                               <button
                                 className="uf-open"
@@ -533,19 +579,10 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                               strokeLinejoin="round"
                               data-kind={l.kind}
                             >
-                              <path
-                                vectorEffect="non-scaling-stroke"
-                                d={l.path}
-                                stroke="white"
-                                strokeOpacity=".92"
-                                strokeWidth="5"
-                              />
+                              <path d={l.path} stroke="white" strokeOpacity=".92" data-halo="" />
                               <path
                                 d={l.path}
                                 stroke={'var(--uf-' + l.kind + ')'}
-                                vectorEffect="non-scaling-stroke"
-                                strokeDasharray={l.kind === 'return' ? '5 4' : undefined}
-                                strokeWidth={2.2}
                                 markerEnd={'url(#' + tag + l.kind + ')'}
                                 data-label={l.edge.action}
                                 data-uf-edge={edgeId(l.edge)}
@@ -612,6 +649,31 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                             </div>
                           )
                         })}
+                        {g.frames
+                          .filter((f) => f.notes.length)
+                          .map((f) => (
+                            <div key={f.id} className="uf-notes-of" data-of={f.id}>
+                              {f.notes.map((place) => (
+                                <NoteMark
+                                  key={place.index}
+                                  screen={graph.nodes[f.id].title}
+                                  note={notesOf(f.id)[place.index]}
+                                  place={place}
+                                  zoom={g.noteScale}
+                                  read={(origin) =>
+                                    readNote(
+                                      f.id,
+                                      place.index,
+                                      origin
+                                        .closest('.uf-plane')
+                                        ?.querySelector<HTMLImageElement>(`[data-step="${f.id}"] .uf-open img`),
+                                      origin,
+                                    )
+                                  }
+                                />
+                              ))}
+                            </div>
+                          ))}
                       </div>
                     </section>
                   )
