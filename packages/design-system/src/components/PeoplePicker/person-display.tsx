@@ -9,6 +9,7 @@ import { ProfileCard, ProfileCardDefaultActions, type ProfileCardDefaultAction }
 import type { ButtonProps } from '@/design-system/components/Button/button'
 import { useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   getAvatarStackVisibleCount,
@@ -191,11 +192,11 @@ const emptyDisplay = useFieldEmptyDisplay()
   // 2026-05-14 I1 fix(per codex addendum verdict):outer `inline-flex` → `flex w-full`
   // 完成 truncate 寬度約束鏈。原 inline-flex content-width parent constrain 不到 name span
   // → cell overflow-hidden 硬裁 → ellipsis dots 不可見。改 flex(block-level full width)
-  // + inner name span `flex-1 min-w-0 truncate` 真實 truncate-with-ellipsis 顯示。
+  // + 名字那一格 `TruncatedText`(flex-1 min-w-0):放不下出省略號、滑過看全名(tooltip.spec.md「截斷文字」;2026-12-22 前只有省略號,BL-816)。
   return (
     <span className={cn('flex items-start gap-2 min-w-0', !nameYielded && 'w-full')}>
       <ItemPrefix><PersonAvatar person={person} size={size} disabled={disabled} /></ItemPrefix>
-      {nameYielded ? <span aria-hidden className="w-0" /> : <span className="truncate flex-1 min-w-0">{person.name}</span>}
+      {nameYielded ? <span aria-hidden className="w-0" /> : <TruncatedText display="block" className="flex-1">{person.name}</TruncatedText>}
     </span>
   )
 }

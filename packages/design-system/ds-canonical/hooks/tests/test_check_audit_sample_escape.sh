@@ -93,6 +93,16 @@ expect_block "6. heavy agent needed → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BL
 run_hook "Agent" "audit Dim 12 DS-wide, scan a subset of components"
 expect_block "6b. bare subset → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
 
+# 6c. 2026-12-22:緊貼的否定是在禁止取樣 → silent;隔了別的字、或「分別」這種詞 → 照擋
+run_hook "Agent" "audit Dim 12 DS-wide, all components; 不得 spot check, never skip remaining, do not use random samples"
+expect_pass_silent "6c. 禁止取樣的句子 → silent"
+run_hook "Agent" "audit Dim 12 DS-wide, 不必全掃, spot check 即可"
+expect_block "6d. 否定的是別的事 → block(6c 的另一面)" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+run_hook "Agent" "audit Dim 12 DS-wide, 兩組分別 spot check"
+expect_block "6e. 「分別」不是否定 → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+run_hook "Agent" "audit Dim 12 DS-wide, 不得 skip rest, but sample top 10 is fine"
+expect_block "6f. 同一句裡另有取樣 → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+
 # 7. Escape allowlist → silent
 run_hook "Agent" "// @audit-sample-allow: rare integration test scope
 audit Dim 99 sample top 3"
@@ -595,10 +605,11 @@ fi
 
 # CW:正式入口要把派工事件的 cwd 交給 hook(2026-12-22)。上面 br_cwd_hook 直接餵 hook 的 payload 帶 cwd,正式入口以前只替 Bash 轉交,
 # 所以那些格全綠、正式環境卻讀不到子資料夾裡的交接檔。這兩格走真入口,一正一反。
+# 真入口不收上面的假負載,量到的是真機器;機器忙時環境閘會先擋,所以提示帶它自己的豁免行。
 CW_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 cw_runner() { # <cwd> <prompt>
   local payload
-  payload=$(jq -n --arg cwd "$1" --arg p "$(with_budget Agent "$2")" '{hook_event_name:"PreToolUse", session_id:"cwd-test", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
+  payload=$(jq -n --arg cwd "$1" --arg p "$(with_budget Agent "$2")"$'\n''@dispatch-env-allow: 測試只驗 cwd 轉交' '{hook_event_name:"PreToolUse", session_id:"cwd-test", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
   set +e
   STDERR_TEXT=$(cd "$CW_ROOT" && printf '%s' "$payload" | CLAUDE_PROJECT_DIR="$CW_ROOT" node scripts/run-provider-hook.mjs --provider claude --hook check_audit_sample_escape.sh 2>&1 >/dev/null)
   EXIT=$?

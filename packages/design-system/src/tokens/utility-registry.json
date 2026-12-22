@@ -97,6 +97,16 @@
         "tokenListPointer": "/typography/block/tracking_raw"
       },
       {
+        "id": "typography-size-arbitrary",
+        "label": "typography size arbitrary",
+        "pattern": "(?<![A-Za-z0-9_-])text-\\[(?:length:)?[0-9.]+(?:px|rem|em|pt)\\](?![A-Za-z0-9_-])"
+      },
+      {
+        "id": "color-literal-arbitrary",
+        "label": "color literal in a class",
+        "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|placeholder|shadow)-\\[(?:color:)?(?:#[0-9A-Fa-f]{3,8}(?![0-9A-Za-z])|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\()"
+      },
+      {
         "id": "typography-inline-style",
         "label": "typography inline style",
         "pattern": "style\\s*=\\s*\\{\\{[^}]*\\b(?:fontSize|lineHeight)\\s*:"

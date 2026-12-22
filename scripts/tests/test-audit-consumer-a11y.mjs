@@ -53,13 +53,14 @@ import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import * as uiGeometryTargets from '../../packages/design-system/tools/ui-geometry/targets.mjs'
-import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadAcceptedContrast, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
+import { TEXT_FIT_RULES, describeTextFit, measureTextFit, UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadAcceptedContrast, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
   DECLARED_UNMEASURED_MARKER,
   amendA11yDebtBaseline,
   auditUrlWithAxe,
+  textFitAxeViolations,
   auditBrowserLaunchOptions,
   browserMeasurementPlan,
   checkSystemBrowser,
@@ -818,8 +819,82 @@ function runAcceptedContrastCitation() {
   for (const words of [list.basis.quote, list.token, `${list.minContrast}:1`]) assert.ok(section.includes(words), `規格那一節沒有「${words}」`)
 }
 
+// 截字與撐破:每條規則引的句子在規格裡找得到;併進欠債清單的代號與計數;少量一種寬度、不認得的規則都是沒量到
+const TEXT_FIT = { measure: measureTextFit, describe: describeTextFit, rules: TEXT_FIT_RULES }
+function runTextFitDecisionTable() {
+  for (const { text, spec } of Object.values(TEXT_FIT_RULES)) {
+    assert.ok(readFileSync(new URL(`../../${spec}`, import.meta.url), 'utf8').includes(text), `${spec} 沒有「${text}」`)
+  }
+  const row = { id: 'text-cut', tag: 'p', cls: 'truncate', text: 'Quarterly rebate settlement', shown: 80, full: 200, ownerTag: 'p', ownerCls: 'truncate' }
+  const at = (width, rows) => ({ viewport: { width }, rows })
+  const merged = textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, [row]), at(1024, [row, { ...row, id: 'text-spill' }])] })
+  assert.deepEqual(merged.map(({ id, nodes }) => [id, nodes.length]), [['ui-geometry-text-cut', 2], ['ui-geometry-text-spill', 1]])
+  assert.deepEqual(textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, []), at(1024, [])] }), [])
+  for (const measurements of [null, [], [at(1440, [])], [at(1024, []), at(1440, [])], [at(1440, []), { viewport: { width: 1024 } }]]) {
+    assert.throws(() => textFitAxeViolations({ textFit: TEXT_FIT, measurements }), /沒有量到完整寬度/)
+  }
+  assert.throws(() => textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, [{ ...row, id: 'text-other' }]), at(1024, [])] }), /不認得的規則/)
+}
+
+/** 每個樣本一頁;expected = 應該抓到的規則,空 = 不出聲。截字的正反兩面都要真的移滑鼠,所以一定要瀏覽器。 */
+async function runTextFitBrowserProbe() {
+  const LONG = '2026 Q4 northern region dealer rebate settlement detail.xlsx'
+  const URL_TEXT = 'https://track.example.com/shipments/2026/12/22/SO-20261222-0412-a8f0c1d2e3f4a5b6c7d8e9f0'
+  const CUT = 'width:160px;overflow:hidden;white-space:nowrap'
+  // 停 500ms 才開的提示(DS 提示的時序);say = 提示寫的字
+  const hinted = (say, inside, style = CUT) => `<p style="${style}" onpointerenter="this.t=setTimeout(()=>{const d=document.createElement('div');d.setAttribute('role','tooltip');d.textContent=this.dataset.say;document.body.append(d)},500)"
+    onpointerleave="clearTimeout(this.t);document.querySelector('[role=tooltip]')?.remove()" data-state="closed" data-say="${say}">${inside}</p>`
+  const samples = [
+    ['硬切、沒有省略號', `<p style="${CUT}">${LONG}</p>`, 'text-cut'],
+    ['有省略號、滑過沒有全文', `<p style="${CUT};text-overflow:ellipsis">${LONG}</p>`, 'text-cut'],
+    ['一行的 line-clamp', `<p style="width:160px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1">${LONG}</p>`, 'text-cut'],
+    ['外層切掉不換行的子層', `<div style="width:160px;overflow:hidden"><p style="white-space:nowrap">${LONG}</p></div>`, 'text-cut'],
+    ['掛了提示卻打不開(只有 data-state)', `<p data-state="closed" style="${CUT}">${LONG}</p>`, 'text-cut'],
+    ['提示寫的不是被切掉的字', hinted('Open file', LONG), 'text-cut'],
+    ['提示寫了全文', hinted(LONG, LONG), null],
+    ['提示只寫被切掉的那一段', hinted('Quarterly rebate settlement', '<span>10:00 </span><span>Quarterly rebate settlement</span>'), null],
+    ['原生 title 帶全文', `<p title="${LONG}" style="${CUT}">${LONG}</p>`, null],
+    ['放得下', `<p style="width:600px;overflow:hidden;white-space:nowrap">${LONG}</p>`, null],
+    ['兩行的 line-clamp', `<p style="width:160px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">${LONG}</p>`, null],
+    ['捲得到', `<div style="width:160px;overflow:auto"><p style="white-space:nowrap">${LONG}</p></div>`, null],
+    ['讀屏專用', `<p style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">${LONG}</p>`, null],
+    ['aria-hidden 裡', `<div aria-hidden="true"><p style="${CUT}">${LONG}</p></div>`, null],
+    ['inert 裡', `<div inert><p style="${CUT}">${LONG}</p></div>`, null],
+    ['收起來的標籤(透明)', `<div style="opacity:0"><p style="${CUT}">${LONG}</p></div>`, null],
+    ['輪播露出一半的下一張', `<div style="width:200px;overflow:hidden"><div style="display:flex;transform:translateX(0)"><p style="flex:0 0 150px">First slide</p><p style="flex:0 0 150px">Second slide caption</p></div></div>`, null],
+    ['可編輯的內容', `<div contenteditable="true" style="${CUT}">${LONG}</div>`, null],
+    ['長網址畫出卡片', `<div style="width:240px;border:1px solid #999;padding:8px"><p>${URL_TEXT}</p></div>`, 'text-spill'],
+    ['長網址把 flex 子項撐得比卡片寬', `<div style="width:240px;border:1px solid #999;display:flex"><span>Link</span><p>${URL_TEXT}</p></div>`, 'text-spill'],
+    ['按鈕底色比字窄', '<div style="background:#06c;color:#fff;width:60px;white-space:nowrap">Export settlement</div>', 'text-spill'],
+    ['畫出頁面右緣', `<p style="width:200px;margin-left:calc(100vw - 260px)">${URL_TEXT}</p>`, 'text-spill'],
+    ['長網址會斷行', `<div style="width:240px;border:1px solid #999;padding:8px"><p style="word-break:break-all">${URL_TEXT}</p></div>`, null],
+    ['跨出格子的長條,字在長條裡', '<div style="width:80px;border:1px solid #999"><div style="width:240px;background:#fc9;white-space:nowrap">New hire training week</div></div>', null],
+    ['絕對定位的角標', '<div style="position:relative;width:40px;border:1px solid #999">A<span style="position:absolute;left:30px;white-space:nowrap">99 unread</span></div>', null],
+    ['畫面外的抽屜', `<div style="position:fixed;left:100vw;width:240px;border:1px solid #999">${LONG}</div>`, null],
+  ]
+  const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null))
+  try {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 } })
+    for (const [name, body, expected] of samples) {
+      await page.setContent(`<!doctype html><html lang="en"><body style="margin:16px;font:14px/20px sans-serif">${body}</body></html>`)
+      const rows = await measureTextFit(page)
+      assert.deepEqual(rows.map((row) => row.id), expected ? [expected] : [], `${name}:${rows.map(describeTextFit).join(' / ')}`)
+      if (expected) assert.match(describeTextFit(rows[0]), /[0-9]+px/)
+    }
+    // 長相相同的只滑一個當代表,數量照算;長相不同的各滑各的
+    await page.setContent(`<!doctype html><html lang="en"><body>${`<p class="row" style="${CUT}">${LONG}</p>`.repeat(12)}${hinted(LONG, LONG)}</body></html>`)
+    const started = Date.now()
+    assert.equal((await measureTextFit(page)).length, 12)
+    assert.ok(Date.now() - started < 6_000, '12 列長相相同,只該滑一次')
+  } finally {
+    await browser.close()
+  }
+  console.log(`✅ consumer text fit:${samples.length} samples both ways (cut / spill / readable on hover) + one hover per look`)
+}
+
 async function runMetaTest() {
   runAcceptedContrastCitation()
+  runTextFitDecisionTable()
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-a11y-meta-'))
   const appsDir = join(fixtureRoot, 'apps')
   const pagePath = join(appsDir, 'workspace', 'dist', 'index.html')
@@ -1431,7 +1506,7 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(menuOnly.status, 1, menuOnly.stdout + menuOnly.stderr)
     assert.match(menuOnly.stdout + menuOnly.stderr, /state-menu--inspect--button-name/)
     assert.match(menuOnly.stdout, /狀態 inspect .*0 條違規/)
-    // 對話框打開時,背後 aria-hidden 的字色不判;對話框裡的、背後沒標 aria-hidden 的照判。
+    // 對話框打開時,背後 aria-hidden 或 inert 的字色不判;對話框裡的、背後兩者都沒標的照判。
     const contrastDialog = (inside) => `
       <div id="behind"><p style="color:#777;background:#eee" id="dim" hidden>Behind</p></div>
       <button type="button" aria-haspopup="dialog" id="archive"
@@ -1442,6 +1517,9 @@ async function runUiGeometryBrowserProbe() {
     writeDiv(contrastDialog('<p>Archive this order?</p>'))
     const dimmed = runFixture(appsDir)
     assert.equal(dimmed.status, 0, dimmed.stdout + dimmed.stderr)
+    writeDiv(contrastDialog('<p>Archive this order?</p>').replace("setAttribute('aria-hidden','true')", "setAttribute('inert','')"))
+    const inertBehind = runFixture(appsDir)
+    assert.equal(inertBehind.status, 0, inertBehind.stdout + inertBehind.stderr)
     for (const inside of ['<p style="color:#777;background:#eee">Archive</p>', '<p aria-hidden="true" style="color:#777;background:#eee">Archive</p>']) {
       writeDiv(contrastDialog(inside))
       const low = runFixture(appsDir)
@@ -1988,11 +2066,16 @@ if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
 } else if (process.argv[2] === '--decision-table') {
   runAcceptedContrastCitation()
+  runTextFitDecisionTable()
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
   await runDeclaredRestrictedDecisionTable()
   await runUiGeometryDecisionTable()
+} else if (process.argv[2] === '--text-fit') {
+  // 只跑截字與撐破那一段(起一次瀏覽器,約 20 秒)
+  runTextFitDecisionTable()
+  await runTextFitBrowserProbe()
 } else {
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
@@ -2000,6 +2083,7 @@ if (process.argv[2] === CHILD_FLAG) {
   await runDeclaredRestrictedDecisionTable()
   await runUiGeometryDecisionTable()
   await runMetaTest()
+  await runTextFitBrowserProbe()
   await runUiGeometryBrowserProbe()
   await runSystemBrowserControlProbe()
 }

@@ -982,6 +982,9 @@ expect_silent "84c. C28 傳原值、一般內文 <span> 的 N/A → 不報"
 run_hook "$PROD_TSX" "import { Select, SelectItem } from '@qijenchen/design-system'
 export const D = () => <Select defaultValue=\"n/a\"><SelectItem value=\"n/a\">不適用</SelectItem></Select>"
 expect_silent "84d. C28 選項的識別值 n/a → 不報"
+run_hook "$PROD_TSX" "import { SelectionItem, RadioGroupItem } from '@qijenchen/design-system'
+export const D = () => <SelectionItem control={<RadioGroupItem value=\"n/a\" />} label=\"不適用\" />"
+expect_silent "84d2. C28 單選的識別值 n/a → 不報"
 run_hook "$PROD_TSX" "import { Input, SelectItem } from '@qijenchen/design-system'
 export const D = () => <><SelectItem value=\"none\">不適用</SelectItem><Input value={owner ?? 'N/A'} /></>"
 expect_block "84e. C28 欄位顯示值寫 'N/A' → BLOCK" '空值自己寫'
@@ -1029,13 +1032,13 @@ run_hook "/Users/x/proj/apps/web/src/globals.css" "@import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 .scroll-hover { font-size: 13px; }"
 expect_block "88c. 主題入口檔裡一般規則 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
-run_hook "$PROD_CSS" 'html { font-size: 100%; }'
-expect_silent "88c2. font-size: 100% = 跟父層一樣大 → silent"
-run_hook "$PROD_CSS" 'html { font-size: 62.5%; }'
-expect_block "88c3. font-size: 62.5% → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
 expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 
+run_hook "$PROD_CSS" 'html { font-size: 100%; }'
+expect_silent "88d2. font-size: 100%(沿用外層字級)→ 不報"
+run_hook "$PROD_CSS" '.doc-title { font-size: 110%; }'
+expect_block "88d3. font-size: 110% → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_CSS" '.doc-title { font-size:
   13px; }'
 expect_block "88e. 跨行 font-size → BLOCK" '硬寫色值/字級/shadow'

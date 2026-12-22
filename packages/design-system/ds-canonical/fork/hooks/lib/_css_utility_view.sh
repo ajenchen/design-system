@@ -9,7 +9,7 @@
 #   每一行原樣輸出,後面接兩個空白 + 這一行宣告的 utility 等價(沒有就不接)→ 行號不變、原文不變(豁免標記照舊對原文判)。
 #   先遮註解再呼叫(註解掉的宣告不算)。
 #   @apply 那一行本身就是 utility,原樣交給判準,這裡不動。
-#   只換「寫死的值」:var() / theme() / calc() / env() / inherit / auto / 0 不換 —— `padding: var(--layout-space-loose)`、
+#   只換「寫死的值」:var() / theme() / calc() / env() / inherit / auto / 0 / font-size 的 100%(沿用外層)不換 —— `padding: var(--layout-space-loose)`、
 #   `border-radius: var(--radius-md)` 是 .css 裡用 token 的正確寫法;自訂屬性(--x: 8px,含 @theme 區塊裡的 token 定義)不換。
 #   Tailwind 主題入口檔的設定區由呼叫端先遮掉(governance_css_theme_mask,見下),其餘一般規則照換。
 #   換法(Tailwind v4 的同義寫法):
@@ -149,8 +149,9 @@ def geometry(prop, value):
         return spacing("m", value)
     if prop.endswith("gap"):
         return spacing("gap", value)
+    # font-size: 100% = 沿用外層字級(同 inherit),沒有寫死任何值
     if prop == "font-size" and value == "100%":
-        return None  # 跟父層一樣大,等於 inherit,沒有另訂字級
+        return None
     lit = literal(value)
     return (("text" if prop == "font-size" else "rounded") + "-[" + lit + "]") if lit else None
 

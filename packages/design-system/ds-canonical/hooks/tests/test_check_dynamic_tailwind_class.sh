@@ -122,6 +122,14 @@ run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={cn(
 )}>x</p>'
 expect_block "10i. className 跨行 → BLOCK"
 
+# 2026-12-22:識別字不是 class
+run_hook "$PROD_TSX" 'const row = { id: `p-${i}`, label }'
+expect_silent "FB1. 物件的 id: 樣板字串 → silent"
+run_hook "$PROD_TSX" 'return <li key={`w-${i}`} data-testid={`h-${i}`}>{x}</li>'
+expect_silent "FB2. key / data-testid → silent"
+run_hook "$PROD_TSX" 'return <li key={`w-${i}`} className={`gap-${g}`}>{x}</li>'
+expect_block "FB3. 同一行 key 之外的 className 照擋(FB2 的另一面)"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

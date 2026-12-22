@@ -55,52 +55,7 @@ _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-field-family-invariants.XXX
 exec 3>&1 4>&2
 exec >"$_HOOK_OUTPUT_CAPTURE" 2>&1
 
-_finalize_hook_output() {
-  _hook_rc=$?
-  trap - EXIT
-  exec 1>&3 2>&4
-  _hook_output=$(cat "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true)
-  rm -f "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true
-
-  case "$_hook_rc" in
-    0)
-      [ -z "$_hook_output" ] && exit 0
-      if ! jq -cn \
-        --arg event "$_HOOK_CONTEXT_EVENT" \
-        --arg message "$_hook_output" \
-        '{governanceContext:{hookEventName:$event,message:$message}}'; then
-        printf 'GOVERNANCE_INTEGRITY: field family invariants warning envelope encoding failed\n' >&2
-        exit 70
-      fi
-      exit 0
-      ;;
-    2)
-      if grep -q 'GOVERNANCE_INTEGRITY:' <<<"$_hook_output"; then
-        printf '%s\n' "$_hook_output" >&2
-        exit 70
-      elif [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'field family invariants hook blocked without diagnostic\n' >&2
-      fi
-      exit 2
-      ;;
-    70)
-      if [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'GOVERNANCE_INTEGRITY: field family invariants failed without diagnostic\n' >&2
-      fi
-      exit 70
-      ;;
-    *)
-      printf 'GOVERNANCE_INTEGRITY: field family invariants undefined exit code %s\n' "$_hook_rc" >&2
-      [ -n "$_hook_output" ] && printf '%s\n' "$_hook_output" >&2
-      exit 70
-      ;;
-  esac
-}
-trap _finalize_hook_output EXIT
+trap "governance_hook_finalize_context 'field family invariants'" EXIT
 
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
@@ -144,6 +99,12 @@ MERGED_CONTENT="${FILE_CONTENT}
 ${NEW_CONTENT}"
 
 grep -q '[^[:space:]]' <<<"$MERGED_CONTENT" || exit 0
+
+# 六組規則(A.1–A.6)的觸發條件都含下列其中一個字(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs):A.1 naked;A.2 <FieldControlGroup;
+# A.3.1 shadow-[inset;A.3.2 :outline-;A.3.3 border-primary / data-[state=open] / [data-state= / field-open;A.3.4 field-open / FIELD_OPEN_ATTR /
+# dataset.fieldOpen;A.4 placeholder:text-fg-muted / "text-fg-muted";A.5 GroupContext);A.6 EMPTY_DISPLAY / 引號裡的全形破折號。加規則或放寬條件時一起加字。
+# @replay-content-any: naked <FieldControlGroup shadow-[inset :outline- border-primary data-[state=open] [data-state= field-open FIELD_OPEN_ATTR dataset.fieldOpen placeholder:text-fg-muted "text-fg-muted" GroupContext) EMPTY_DISPLAY —' —"
+case "$MERGED_CONTENT" in *'naked'*|*'<FieldControlGroup'*|*'shadow-[inset'*|*':outline-'*|*'border-primary'*|*'data-[state=open]'*|*'[data-state='*|*'field-open'*|*'FIELD_OPEN_ATTR'*|*'dataset.fieldOpen'*|*'placeholder:text-fg-muted'*|*'"text-fg-muted"'*|*'GroupContext)'*|*'EMPTY_DISPLAY'*|*'—'\'''*|*'—"'*) ;; *) exit 0 ;; esac
 
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }

@@ -33,6 +33,13 @@
  *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
  *   React 18 實測 0 格紅 —— 等 probe 畫出來才量時,已送出的與畫面上的必然相同;那一行是不變式本身(量的就是畫面上的),沒有能單獨弄壞它的情境,不列對照組。
  *
+ * 「直向」段(2026-12-22 workspace UP-54:App Bar 要量高度收進「更多」;與 StrictMode 段同一份打包、同一個空白頁):
+ *   直排的一欄 = 內建 app 一整群(不註冊、照常量)+ 5 個釘選的 app(註冊)+「更多」+ 商店入口(不註冊),高寫死在行內樣式、寬固定,
+ *   每一格的結果 = 閘自己算的「放得下的最少收法」(從最後一個起收):
+ *   (V1) 直接掛在這個高;(V2) 掛在很高的框再變矮、再變高;(V3) 不註冊的那一群自己變高、沒有人重繪;(V4) 商店入口後來才出現、只有它自己重繪。
+ *   覆蓋:全部放得下 / 收一部分 / 全部收掉,少一種 = 儀器失效。
+ *   對照組(--selftest 第 2 半,VERTICAL_PATCHES;改寫 hook 原始碼):照舊量寬 → V1;容器變矮不重量 → V2;不監看沒註冊的子項 → V3;不看子項增減 → V4。
+ *
  * 資料工具列(左搜尋 / 右操作)窄寬度不變條件(2026-09-16,user 抓 AgentPanel 示範的搜尋框把「新增任務」推出表格右緣)。
  *
  * SSOT:`patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級 → 搜尋框」+ `stories-helpers/scene/data-toolbar.tsx`。
@@ -845,7 +852,7 @@ const TITLE_BP_SIDE = { below: '斷點下', above: '斷點上' }
 // 對照組(--selftest):改寫 hook「視窗尺寸變了 → 比對標題下限」那一個比較 = 永遠沒變(修前:只看容器與項目的寬)→ 跨過斷點的格子 T4 / T6 紅
 const TITLE_BP_PATCH = {
   name: '跨過斷點不重量(修前 hook)', where: 'useOverflowCollapse 視窗尺寸變了時比對標題下限', expect: 'T4 / T6',
-  re: /getComputedStyle\(([A-Za-z_$][\w$]*)\)\.minInlineSize!==([A-Za-z_$][\w$]*)/g, replace: () => '!1',
+  re: /[A-Za-z_$][\w$]*\.floor\(getComputedStyle\([A-Za-z_$][\w$]*\)\)!==[A-Za-z_$][\w$]*/g, replace: () => '!1',
   red: (c) => c.how === '跨' && (anyFrame(c, 'noOverflow') || anyFrame(c, 'minimal') || anyFrame(c, 'allFitNoCollapse')),
 }
 /** 量斷點案一輪(patch = null 是現況);回 { cells, floor, sets } 或 { instrument } */
@@ -1071,6 +1078,8 @@ function shrinkCoverage(cells) {
 const STRICT_HOOK = path.join(REPO, 'packages/design-system/src/hooks/use-overflow-items.ts')
 const STRICT_GAP = 8
 const STRICT_TRIGGER_W = 28
+/** 「直向」段的那一欄:內建 app 群的高、每一格的高、釘選的 app */
+const RAIL = { builtIn: 120, grown: 176, cell: 40, pins: ['tasks', 'drive', 'approvals', 'calendar', 'reports'], heights: [440, 380, 330, 280, 220], tall: 700 }
 const STRICT_ENTRY = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -1088,6 +1097,30 @@ function Toolbar({ items, width, remount }) {
       <button ref={registerTrigger()} data-strict-trigger="" style={{ width: ${STRICT_TRIGGER_W}, padding: 0, border: 0, margin: 0 }}>…</button>
     </div>
   )
+}
+function Store() {
+  const [there, setThere] = React.useState(!window.__storeLater)
+  React.useEffect(() => { window.__addStore = () => setThere(true) }, [])
+  return there ? <button style={{ height: ${RAIL.cell}, flexShrink: 0, padding: 0, border: 0, margin: 0 }}>商店</button> : null
+}
+function Rail({ pins, height }) {
+  const { containerRef, registerItem, registerTrigger } = useOverflowCollapse({ orientation: 'vertical' })
+  return (
+    <div ref={containerRef} data-rail="" style={{ display: 'flex', flexDirection: 'column', rowGap: ${STRICT_GAP}, height, width: 48, boxSizing: 'border-box' }}>
+      <div data-rail-built-in="" style={{ height: ${RAIL.builtIn}, flexShrink: 0 }}>內建</div>
+      {pins.map((id, i) => <button key={id} data-strict-item={id} data-strict-form="full" ref={registerItem(i)} style={{ height: ${RAIL.cell}, padding: 0, border: 0, margin: 0 }}>{id}</button>)}
+      <button ref={registerTrigger()} data-strict-trigger="" style={{ height: ${STRICT_TRIGGER_W}, padding: 0, border: 0, margin: 0 }}>更多</button>
+      <Store />
+    </div>
+  )
+}
+window.__railMount = (o) => {
+  const host = document.createElement('div')
+  host.setAttribute('data-strict-host', o.id)
+  document.body.appendChild(host)
+  host.__everHidden = new Set()
+  window.__storeLater = o.storeLater
+  createRoot(host).render(<React.StrictMode><Rail pins={o.pins} height={o.height} /></React.StrictMode>)
 }
 window.__strictMount = (o) => {
   const host = document.createElement('div')
@@ -1251,6 +1284,57 @@ function strictCoverage(cells) {
   if (!cells.some((c) => /重掛/u.test(c.label)) || !cells.some((c) => /同一個元素/u.test(c.label))) missing.push('同一個元素 / 重掛兩種')
   return missing
 }
+
+// ── 「直向」段(檔頭 V1–V4;2026-12-22 UP-54)──────────────────────────────────
+/** 放得下的最少收法:從最後一個起收 k 個,收了才替「更多」留高 */
+function railExpect(height, { builtIn = RAIL.builtIn, store = true } = {}) {
+  for (let k = 0; k <= RAIL.pins.length; k++) {
+    const sizes = [builtIn, ...RAIL.pins.slice(k).map(() => RAIL.cell), ...(k ? [STRICT_TRIGGER_W] : []), ...(store ? [RAIL.cell] : [])]
+    if (sizes.reduce((a, b) => a + b, 0) + STRICT_GAP * (sizes.length - 1) <= height || k === RAIL.pins.length)
+      return `${RAIL.pins.map((id, i) => `${id}:${i < RAIL.pins.length - k ? 'full' : 'hidden'}`).join(' ')} …${k ? '開' : '關'}`
+  }
+}
+const VERTICAL_PATCHES = [
+  { name: '直向:照舊量寬', kind: 'V1', edits: [['const axis = COLLAPSE_AXES[orientation]', 'const axis = COLLAPSE_AXES.horizontal']] },
+  { name: '直向:容器變矮不重量', kind: 'V2', edits: [['observedContent: (e) => e.contentRect.height', 'observedContent: () => NaN']] },
+  { name: '直向:不監看沒註冊的子項', kind: 'V3', edits: [['watch(asIs, registered)', '']] },
+  { name: '直向:不看子項增減', kind: 'V4', edits: [['mo.observe(container, { childList: true })', '']] },
+]
+/** 量「直向」一輪;回 { cells: [{ kind, label, expect, got, pass }] } 或 { instrument } */
+async function measureVertical(patch) {
+  const bundled = await bundleStrict(patch)
+  if (bundled.instrument) return bundled
+  await page.goto('about:blank')
+  await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>')
+  await page.addScriptTag({ content: bundled.code })
+  const cells = []
+  let n = 0
+  const run = async (kind, label, o, steps) => {
+    const id = `rail-${n++}`
+    await page.evaluate((x) => window.__railMount(x), { id, pins: RAIL.pins, ...o })
+    for (const [i, { act, expect }] of steps.entries()) {
+      if (act) await page.evaluate(([host, a]) => {
+        const rail = document.querySelector(`[data-strict-host="${host}"] [data-rail]`)
+        if (a.height) rail.style.height = `${a.height}px`
+        if (a.builtIn) rail.querySelector('[data-rail-built-in]').style.height = `${a.builtIn}px`
+        if (a.store) window.__addStore()
+      }, [id, act])
+      const r = await page.evaluate(STRICT_SETTLE, id)
+      if (!r.state) throw new Error(`${label}:120 影格內沒有靜止(最後 ${r.unsettled})`)
+      cells.push({ kind, label: `${label} 第 ${i + 1} 步`, expect, got: r.state, pass: r.state === expect })
+    }
+  }
+  try {
+    for (const h of RAIL.heights) {
+      await run('V1', `直接掛在 ${h}px`, { height: h }, [{ expect: railExpect(h) }])
+      await run('V2', `${RAIL.tall} → ${h} → ${RAIL.tall}px`, { height: RAIL.tall }, [{ expect: railExpect(RAIL.tall) }, { act: { height: h }, expect: railExpect(h) }, { act: { height: RAIL.tall }, expect: railExpect(RAIL.tall) }])
+      await run('V3', `${h}px 內建群變高`, { height: h }, [{ expect: railExpect(h) }, { act: { builtIn: RAIL.grown }, expect: railExpect(h, { builtIn: RAIL.grown }) }])
+      await run('V4', `${h}px 商店入口後來才出現`, { height: h, storeLater: true }, [{ expect: railExpect(h, { store: false }) }, { act: { store: true }, expect: railExpect(h) }])
+    }
+  } catch (error) { return { instrument: error.message } }
+  return { cells }
+}
+const verticalCoverage = (cells) => [['全部放得下', /^(?!.*hidden)/u], ['收一部分', /full.*hidden/u], ['全部收掉', /^(?!.*full)/u]].filter(([, re]) => !cells.some((c) => re.test(c.expect))).map(([name]) => name)
 
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
 let failed = 0
@@ -1422,6 +1506,13 @@ if (SELFTEST) {
     }
     strictReds.push(n)
   }
+  // 「直向」段的對照組:各自必有它要證明的那一種格子紅
+  const verticalReds = []
+  for (const patch of inHalf(2) ? VERTICAL_PATCHES : []) {
+    const sab = await measureVertical(patch)
+    if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掛載`, detail: sab.instrument })
+    verticalReds.push((sab.cells ?? []).filter((c) => c.kind === patch.kind && !c.pass).length)
+  }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   let scaleReds = 0
   if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
@@ -1467,7 +1558,10 @@ if (SELFTEST) {
   for (const [n, patch] of (inHalf(2) ? STRICT_PATCHES : []).entries()) {
     console.log(strictReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${strictReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
-  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  for (const [n, patch] of (inHalf(2) ? VERTICAL_PATCHES : []).entries()) {
+    console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
+  }
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
@@ -1483,6 +1577,7 @@ const titleBp = await measureTitleBreakpoint(null)
 const shrinkRow = await measureShrinkRow(null)
 // 「StrictMode」段(檔頭 M1–M3;不開 story,hook 原始碼 + React 開發版)
 const strictMode = await measureStrict(null)
+const vertical = await measureVertical(null)
 await browser.close()
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
@@ -1568,6 +1663,14 @@ else {
   const missing = strictCoverage(strictMode.cells)
   if (missing.length) instrumentFails.push({ cell: 'StrictMode 覆蓋', detail: `沒量到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
   rec(bad === 0, `StrictMode:${strictMode.cells.length} 格(${STRICT_SETS.map((s) => `${s.set} ${s.widths.join(' / ')}px`).join(';')};每格同一個元素 / 重掛)React 開發版 StrictMode 掛載的結果 = 非 StrictMode = 照規格排出的那一階,最後看得見的項目中途沒被藏過${bad ? `(${bad} 格失敗)` : ''}`)
+}
+if (vertical.instrument) instrumentFails.push({ cell: '直向', detail: vertical.instrument })
+else {
+  const wrong = vertical.cells.filter((c) => !c.pass)
+  for (const c of wrong) rec(false, `直向 ${c.kind} ${c.label}:應 ${c.expect} / 實得 ${c.got}`)
+  const missing = verticalCoverage(vertical.cells)
+  if (missing.length) instrumentFails.push({ cell: '直向 覆蓋', detail: `沒量到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
+  rec(wrong.length === 0, `直向:${vertical.cells.length} 格(高 ${RAIL.heights.join(' / ')}px × 直接掛 / 變矮再變高 / 內建群變高 / 商店入口後來才出現)收起的都是放得下的最少收法${wrong.length ? `(${wrong.length} 格失敗)` : ''}`)
 }
 let tight = 0, roomy = 0
 for (const c of cells) {

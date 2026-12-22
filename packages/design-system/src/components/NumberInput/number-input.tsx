@@ -8,6 +8,7 @@ import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/comp
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -168,16 +169,18 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           // 唯讀 = 可 Tab、不可編輯(field-controls.spec.md「Focus 行為」readonly 那段;角色同編輯態的原生 input = textbox)
           {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
         >
-          <span
+          {/* 放不下就截斷、滑過看全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;data-table.spec.md 十一「截斷必顯 `...`」)。
+              2026-12-22 前是沒有裁切的 span:窄欄的金額被外層直接切掉,沒有省略號也沒有提示,切過的數字會被當成完整的數字讀 */}
+          <TruncatedText
             className={cn(
-              'flex-1 min-w-0',
+              'flex-1',
               resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
               // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
               value == null && fieldEmptyColorClass(resolvedMode),
             )}
           >
             {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
-          </span>
+          </TruncatedText>
         </div>
       )
     }

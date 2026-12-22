@@ -1586,6 +1586,32 @@
       "commit": "87f5c4ae1f92d768ae46d189b752c94fc6377fbc",
       "fingerprint": "dc6aa82056ce3e31",
       "at": "2026-12-22T03:09:21.397Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(focus, drag, date picker and link input gates) › Menu, hover reveal, pointer focus and shell invariants (browser)",
+      "verdict": "keep",
+      "reason": "必要:這一步的 12 支閘(捲動區 Tab 停點、右鍵選單、滑過才出現的鈕、指標焦點框、側欄首次掛上、看板捲動邊、分頁拖曳、訊息溢出等)沒有一支在那兩步裡跑:套件範圍最新版那一步換依賴版本重跑少數夾具,安裝驗證那一步量安裝與打包。兩次同紅是同一輪共同原因,不是涵蓋;a 只有 2 次,拿掉這一步會少掉這些行為的唯一檢查。突變組跨不過去,不當成證明",
+      "window": {
+        "prs": 3,
+        "runs": 168
+      },
+      "commit": "28c3b7173e9025e7368f6108a7ed7dd0c6910cca",
+      "fingerprint": "33e81ad029ac85e2",
+      "at": "2026-12-22T09:05:56.825Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(layout spacing and density gates) › Layout spacing and density invariants (browser)",
+      "verdict": "keep",
+      "reason": "必要:這一步量畫面的列對齊、浮層標題區、密度與文字色,治理套件那一步不開瀏覽器,判的是登記與產生檔,沒有一支相同。兩次同紅是同一輪共同原因(對方單獨紅過 8 次),不是涵蓋;拿掉會少掉這些畫面規則的唯一檢查。突變組跨不過去,不當成證明",
+      "window": {
+        "prs": 3,
+        "runs": 168
+      },
+      "commit": "28c3b7173e9025e7368f6108a7ed7dd0c6910cca",
+      "fingerprint": "845acd6a6f63aa81",
+      "at": "2026-12-22T09:05:57.231Z"
     }
   ]
 }
