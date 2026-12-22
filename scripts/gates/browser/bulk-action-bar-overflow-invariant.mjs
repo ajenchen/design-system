@@ -19,7 +19,7 @@
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
- *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-fragments.ts)。
+ *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-children.ts)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest`:現行原始碼先全綠,再在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須剛好紅它負責的格
  *        (redWhen 由規則推出),而且每一格都被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(放不下的格紅)。
  *   綠: 現行原始碼每一格符合。harness 載不起來 / 找不到列 / 1280 放不下 6 顆(基準寬量不到)= 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
@@ -83,8 +83,8 @@ function App({ scene, n, merge, total, extra }) {
 const root = createRoot(document.getElementById('root'))
 let key = 0
 window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(<App key={key} {...props} />) }
-window.__keys = flatten.flattenFragments
-  ? flatten.flattenFragments([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
+window.__keys = flatten.flattenChildren
+  ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
 window.__show({ scene: 'list', n: 6 })
 `
@@ -115,11 +115,11 @@ const isAction = (c) => !c.trigger && c.name !== CLEAR
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 async function runVariant(page, label, mutate) {
-  // 修改前的樹沒有 lib/flatten-fragments.ts:harness 以有沒有這支檔決定 import(沒有 = keys 那一格紅)
+  // 修改前的樹沒有 lib/flatten-children.ts:harness 以有沒有這支檔決定 import(沒有 = keys 那一格紅)
   const { existsSync } = await import('node:fs')
   const { join } = await import('node:path')
-  const hasFlatten = existsSync(join(SOURCE_ROOT, 'packages/design-system/src/lib/flatten-fragments.ts'))
-  const harness = hasFlatten ? HARNESS.replace("'ds-gate-flatten'", "'@/design-system/lib/flatten-fragments'") : HARNESS.replace("import * as flatten from 'ds-gate-flatten'", 'const flatten = {}')
+  const hasFlatten = existsSync(join(SOURCE_ROOT, 'packages/design-system/src/lib/flatten-children.ts'))
+  const harness = hasFlatten ? HARNESS.replace("'ds-gate-flatten'", "'@/design-system/lib/flatten-children'") : HARNESS.replace("import * as flatten from 'ds-gate-flatten'", 'const flatten = {}')
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness, harnessName: 'bulk-action-bar-overflow-harness.tsx', mutate })
   mutate?.assertApplied?.()
   await page.setViewportSize({ width: 1280, height: 720 })
@@ -239,7 +239,7 @@ async function runVariant(page, label, mutate) {
     } else add('focus-back', false, noTrigger)
 
     const keys = await page.evaluate(() => window.__keys)
-    add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-fragments.ts')
+    add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-children.ts')
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally { dispose() }
@@ -274,7 +274,7 @@ const MUTANTS = [
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => id === 'group' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /target\.focus\(\{ preventScroll: true \}\)/, 'void 0'), redWhen: (id) => id === 'focus-back' },
-  { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-fragments.ts', apply: (s) => replaceOnce(s, /else out\.push\(prefix \? .*\n/, 'else out.push(child)\n'), redWhen: (id) => id === 'keys' },
+  { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })

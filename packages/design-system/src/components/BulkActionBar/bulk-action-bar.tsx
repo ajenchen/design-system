@@ -7,7 +7,7 @@ import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps, type ToolbarItemRenderState } from '@/design-system/patterns/action-bar/toolbar'
 import { composeRefs } from '@/design-system/lib/compose-refs'
-import { flattenFragments } from '@/design-system/lib/flatten-fragments'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── 消費的 SSOT ───────────────────────────────────────────────────────────────
@@ -159,7 +159,7 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     if (!visible) return null
 
     // 群組溢出(某一組給了自己的收合鈕)時整列沒有末端「⋯」:組外的按鈕收了就沒地方找,所以不收
-    const flat = flattenFragments(actions)
+    const flat = flattenChildren(actions)
     const collapsesToEnd = !flat.some((c) => React.isValidElement<ToolbarGroupProps>(c) && c.type === ToolbarGroup && c.props.overflow != null)
 
     return (
