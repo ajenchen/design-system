@@ -31943,7 +31943,8 @@
         "2026-12-20 prod 第二輪再驗(a1194a616661ed7c5)記追蹤:新規則 large-prefix-row(utility-registry.json:490)只看這一列底下有沒有 justify-center 與 minHeight 兩個字,開了一個漏擋 —— 探針 P8:16px 圖示的普通列、旁邊按鈕剛好帶這兩個字 → 現在放行(第一輪會擋);與 (b)「卡片裡的頁面列表列」同一支 _micro_geometry.sh,(b) 修時一起改。產品端現況沒量到(ws166 唯讀複本已被清,掃不了)",
         "2026-12-22 consumer 包核對:(b)「卡片裡的頁面列表列」誤擋與 P8 漏擋已由 1ea86233d 修好 —— packages/design-system/ds-canonical/hooks/tests/test_check_layout_space_magic_numbers.sh 的 P1–P4、P8–P11 兩面都有。(a) 要產品升上 0.1.0-beta.168 後把 governance:check --json 收據附回來才讀得到(evidence.exemptions、evidence.contentDebt.blockedByCheck、timing);(c) 由協調者回覆。",
         "2026-12-22 consumer 包 959d567aa:產品端用候選版實測回報的兩個誤擋已修(一排 Tag 的 4px;.css 與 .tsx 同值不同判)。產品副本 77 個檔新舊逐檔對照:唯一改變的是批次匯入那一格 Tag 區由擋改放行,其餘判定一字不差。",
-        "2026-12-22 release:status 在 f9febe3c6 的輸出(只讀,exit 0):第一份產品收據已讀進(候選版 4d4b015a0,不是正式版):擋與豁免逐支有數、豁免 296 處(第 204–223 行),governance:check 在產品端最久 107 秒、是上限的 7.1%(第 223 行);漏擋每一支都沒量到。還缺候選驗證執行紀錄(第 8 行)、正式版收據、填了漏擋欄的分流紀錄"
+        "2026-12-22 release:status 在 f9febe3c6 的輸出(只讀,exit 0):第一份產品收據已讀進(候選版 4d4b015a0,不是正式版):擋與豁免逐支有數、豁免 296 處(第 204–223 行),governance:check 在產品端最久 107 秒、是上限的 7.1%(第 223 行);漏擋每一支都沒量到。還缺候選驗證執行紀錄(第 8 行)、正式版收據、填了漏擋欄的分流紀錄",
+        "2026-12-22 第一份漏擋分流紀錄收進 governance/consumer-receipts/workspace/triage-2026-12-22.json:2 筆,都沒有任何一道檢查管(BL-885、BL-886),讀數印「none:漏 2 次」。來源是我們自己做的對照成品,不是產品回報;正式版收據與產品自己的漏擋紀錄還沒有。另外 97 條評語沒逐條判;標籤間距 12px 的代號 check_layout_space_magic_numbers.sh 會放行,要補"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -32294,7 +32295,8 @@
         "2026-12-19 goal 包規格核對 N1(記追蹤,notes/b168/goal/goal-review.md 第 8 節):基準之後協調者用一般 commit 帶進的改動看不到 —— 探針在基準之後加一個改程式的一般 commit,stop=false;168 在 921df5f5 之後的 20 個一般 commit 裡就有 4 個修正。直接量的做法:git diff --name-only <base> HEAD 扣掉記帳檔(目標缺口表、待辦正本、合回點帳本等)還有別的檔 → stale;(4) 重做時一起判要不要改成直接量",
         "同族併入(goal 原佔號 BL-NEW-1):每版覆蓋核對「跑過的證據」(goalReviewRun)讀這一版合回點紀錄裡任何一個 goal-review 包,不綁「產出最終紀錄那一次」:最終 head 的核對沒記進合回點紀錄時,舊的那一包照樣算跑過(v24 起不再比模型,只剩這一個讀數)",
         "同族建議(goal):goalReviewRun 只收合回點紀錄裡 head 是 review.base 後代(或等於它)的那一筆合回點裡的 goal-review 包(readDefenseHealth 用 git merge-base --is-ancestor <review.base> <merge.head> 判,純函式收一個判斷式);沒有 → unmeasured/goal-review-model/<版號>(點名不能放行)。判定表加「舊的 goal-review 包、基準在之後 → 量不到」兩面",
-        "2026-12-20 0.1.0-beta.168 goal 包同族逐一判(基底 6824384a1):scripts/lib/defense-health.mjs goalReviewRun 以 merge?.version === version 收這一版所有 goal-review 包,defenseFindings 只看 run.found(v24 BL-753 ① 已拿掉模型比對,work-process.md 版本紀錄 v24「每版目標覆蓋核對不指定模型(拿掉 reviewerModel)」);168 的那一包在 168-mp55(head c99f1a2f6),基準 921df5f5 之後若在最終 head 重做而沒記合回點,「核對跑過的證據」仍讀 168-mp55 那一包 → 過"
+        "2026-12-20 0.1.0-beta.168 goal 包同族逐一判(基底 6824384a1):scripts/lib/defense-health.mjs goalReviewRun 以 merge?.version === version 收這一版所有 goal-review 包,defenseFindings 只看 run.found(v24 BL-753 ① 已拿掉模型比對,work-process.md 版本紀錄 v24「每版目標覆蓋核對不指定模型(拿掉 reviewerModel)」);168 的那一包在 168-mp55(head c99f1a2f6),基準 921df5f5 之後若在最終 head 重做而沒記合回點,「核對跑過的證據」仍讀 168-mp55 那一包 → 過",
+        "2026-12-22 缺口預清(底 f92ef7e18):22 列逐列判,做完的 10 列刪掉並補手段,留 12 列:G-04、G-05、G-09、G-14、G-17、G-21、G-22、G-23、G-28、G-30、G-33、G-35,各缺哪一件寫在 goal-coverage.json 的 gaps。最後候選上還要再判一次差額,並寫 review"
       ],
       "source": [
         {

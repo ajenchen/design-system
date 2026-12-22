@@ -40545,6 +40545,111 @@
           "at": "2026-12-22T07:15:01.909Z"
         },
         {
+          "pkg": "gapclose",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "部分",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "部分",
+            "G18": "不適用",
+            "G19": "不適用",
+            "G20": "不適用"
+          },
+          "items": {
+            "G7": "BL-719",
+            "G17": "BL-711"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 2,
+            "derived": [
+              {
+                "decision": "抽樣 0 件加上範例逐筆讀完,就算 G-10、G-11 補好;沒判完的存量寫在手段句,不另留缺口",
+                "item": "BL-311",
+                "shown": "看不到:只改缺口表,畫面不變"
+              },
+              {
+                "decision": "自己做的對照成品找到的 2 筆漏擋可以當第一份分流紀錄,來源欄寫明不是產品回報",
+                "item": "BL-711",
+                "shown": "看不到:只多一份紀錄,畫面不變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 600000,
+            "wallMinutes": 80,
+            "governanceSharePercent": 100,
+            "source": "協調者派工:新處理 60 萬內,21:15Z 前交",
+            "metric": "fresh"
+          },
+          "usage": {
+            "agents": [
+              "3790a6b8-d88b-555e-899d-51bc387879b4",
+              "a17fdfe639054804c",
+              "ae761f7ea158a79e9"
+            ],
+            "tokens": {
+              "input": 663,
+              "output": 402911,
+              "cacheRead": 79249170,
+              "cacheWrite": 2663513,
+              "total": 82316257,
+              "fresh": 3067087
+            },
+            "wallMinutes": 368.7,
+            "roles": {
+              "implement": 3,
+              "review": 0
+            },
+            "perRole": {
+              "implement": {
+                "fresh": 3067087,
+                "total": 82316257
+              },
+              "review": {
+                "fresh": 0,
+                "total": 0
+              }
+            },
+            "split": {
+              "product": 0,
+              "tool": 3067087,
+              "readOnly": 0
+            },
+            "stops": {},
+            "preToolStops": {}
+          },
+          "review": {
+            "reports": 2,
+            "overreach": 0
+          },
+          "at": "2026-12-22T20:38:57.292Z"
+        },
+        {
           "pkg": "goal",
           "goals": {
             "G1": "滿足",
@@ -46090,6 +46195,10 @@
             {
               "pkg": "compare",
               "item": "BL-844"
+            },
+            {
+              "pkg": "gapclose",
+              "item": "BL-719"
             },
             {
               "pkg": "hook3a",
