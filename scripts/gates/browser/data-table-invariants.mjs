@@ -3648,14 +3648,14 @@ const loadRah = (d, switching = false) => loadStory(`${BASE}/iframe.html?id=${en
   const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
     && (t.match(/attributeFilter: \['data-density', 'data-ui-size'\]/g) ?? []).length === 1
     && /setDensityEpoch\(\(n\) => n \+ 1\)/.test(t)
-    && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch\]\)/.test(t)
+    && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate\]\)/.test(t)
   record('I15', '原始碼|三區等高全量重量依賴密度訊號(+ standardRowHeight / cellErrors / 產品宣告的額外內容 / 欄顯示 / 釘選 / 分配後欄寬),密度只有一支觀察者', holds(src))
   // 全量重量的依賴每拿掉一個鍵 = 一個對照組(同族判定表實測過的五種輸入 + 密度訊號;2026-12-02 協調者:一次性量測頁之外要有閘守)
   const FULL_DEPS = 'syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey'
   const withoutDep = (dep) => src.replace(`[${FULL_DEPS}]`, `[${FULL_DEPS.split(', ').filter((d) => d !== dep).join(', ')}]`)
   for (const [name, broken] of [
     ...['densityEpoch', 'standardRowHeight', 'cellErrorsKey', 'extraContentKey', 'columnVisibilityKey', 'columnPinningKey', 'resolvedWidthsKey'].map((dep) => [`全量重量拿掉 ${dep}`, withoutDep(dep)]),
-    ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch])', '}, [estimateRowHeight, size, standardRowHeight])')],
+    ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate])', '}, [estimateRowHeight, size, standardRowHeight, setTokenEstimate])')],
   ]) record('I15', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 /* I15 續 2(2026-12-02,BL-176 同族):掛載後執行期改四種輸入,多區自動行高表照樣三區等高、而且 = 三區自然高度的最大值(±0.5)。
