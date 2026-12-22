@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "bd3750edd3d056d2dcd03009ba587f3566cd0e2c7d572af9407a3d89f4e739dc",
+    "forkCorpusLockSha256": "fc98af7e8457ca57e6aece5eb8889d8b3773483eabcbed9dec3ba7b6a53427e4",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -118,7 +118,7 @@
       "scripts/lib/consumer-output-roots.mjs": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
-      "scripts/lib/governance-dependency-bootstrap.mjs": "e4324b16b0ac9ee635d0787c655f639a06cb358cec34eab0477e98a32418fde2",
+      "scripts/lib/governance-dependency-bootstrap.mjs": "a4f812b083c7e5f40005b47f3bccb5130877d891262f292f5b74e2545aecd9b6",
       "scripts/lib/launch-browser.mjs": "9daf9c108d567028babf8115a4afe2ca2cbf2213aea08b2591f5bee703c00049",
       "scripts/lib/npm-registry-mirror.mjs": "87fb79bcd613bc6796fc14a80f2affa7935621d021d1abd9214a95809c5349b5",
       "scripts/lib/playwright-runtime.mjs": "954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa",
@@ -132,7 +132,7 @@
       "scripts/lib/storybook-static-snapshot.mjs": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",
       "scripts/lib/tailwind-utility-worker.cjs": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
       "scripts/lib/tailwind-utility.cjs": "c23a133d35dc394c5fe546b0e439a82938dca45c4ddd86fa65849f7c1293e34d",
-      "scripts/lib/verified-exact-npm-runtime.mjs": "e6c88064af2259129094b3143678587a3391cbf87da0d102bf60434580f158fc",
+      "scripts/lib/verified-exact-npm-runtime.mjs": "f985b22a29aea9531dd68329f0b6c8c7249ac3fcd2441b236f3203efb458d735",
       "scripts/lib/verify-consumer-gate.mjs": "16a1768361d4a0a22d9dd91ee15249aee107e65be55f378f3f6dc3332f5d9504",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",

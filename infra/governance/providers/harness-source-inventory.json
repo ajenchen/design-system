@@ -95,6 +95,7 @@
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
         "sha256": "022b7e527cc7a76e9cda3b02a7ad05d8a5e57c36646755448a2ff68fd9afa7c5",
         "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
           "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",
           "packages/design-system/ds-canonical/hooks/check_story_invariants.sh",

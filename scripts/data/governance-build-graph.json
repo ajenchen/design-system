@@ -210,6 +210,7 @@
         "scripts/lib/script-placement.mjs",
         "scripts/lib/direct-run.mjs",
         "scripts/lib/browser-gate-markers.mjs",
+        "infra/governance/lib/harness-registry.mjs",
         "scripts/generators/sync-harness-authority-bindings.mjs"
       ],
       "sourceResolvers": [],

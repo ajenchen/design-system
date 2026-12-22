@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { validateHarnessRegistry } from '../../infra/governance/lib/harness-registry.mjs'
 import {
+  deriveCanonicalHookStaticHelperConsumers,
   deriveHarnessGeneratedMirrorBinding,
   projectHarnessTimeoutOverrides,
   readHarnessSourceInventory,
@@ -65,6 +67,7 @@ function synchronizeHarnessAuthorityBindings() {
     return {
       ...entry,
       sha256: sha256(readFileSync(resolve(ROOT, entry.path))),
+      consumers: deriveCanonicalHookStaticHelperConsumers(entry.path, { repoRoot: ROOT }),
     }
   })
   const canonicalHookSuite = nextInventory.suites.find(item => item.id === 'canonical-hook-behavioral')
@@ -112,6 +115,9 @@ function synchronizeHarnessAuthorityBindings() {
     for (const [path, expected] of outputs) {
       invariant(readFileSync(path).equals(expected), `derived Harness authority binding is stale:${path}`)
     }
+    // 上面只比推導得出的欄位;registry 其餘是人寫的(entries / runner / metaTestCoverage…),合回時整份取一邊會默默丟掉手改,
+    // 以前要到 test:governance-evidence-control-plane 才紅。這裡跑同一支驗證,governance:check 當場點名(BL-231)。
+    validateHarnessRegistry(registry, { repoRoot: ROOT, sourceScan: false })
   } else {
     for (const [path, bytes] of outputs) writeFileSync(path, bytes)
   }

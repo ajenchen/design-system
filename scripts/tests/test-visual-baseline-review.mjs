@@ -25,7 +25,7 @@ import {
   sha256,
   stableStringify,
 } from '../../packages/design-system/tools/shared/safe-filesystem.mjs'
-import { emptyScopeVerdict, visualAuditExitCode } from '../lib/visual-audit-exit-policy.mjs'
+import { emptyScopeVerdict, VISUAL_AUDIT_JUDGEMENTS, visualAuditExitCode } from '../lib/visual-audit-exit-policy.mjs'
 import { ANNOTATION_LIMIT, escapeWorkflowCommandData, formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../lib/visual-audit-annotations.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -409,6 +409,28 @@ test('visual-audit exit policy:一般模式五計數任一即紅,重拍模式只
   assert.equal(visualAuditExitCode({ ...zero, contrastViolations: undefined }), 0, '省略的計數走預設 0(解構預設值),不是錯誤')
   assert.throws(() => visualAuditExitCode({ ...zero, contrastViolations: '3' }), /must be a non-negative integer/, '字串數字不算整數')
   assert.throws(() => visualAuditExitCode({ ...zero, geometryViolations: null }), /must be a non-negative integer/, 'null 不走預設值,必須拒絕')
+})
+
+// BL-308:重拍 job 把「儀器穩不穩」與「內容對不對」分成兩步判。兩半合起來要剛好等於原本的五個計數 —— 少一個 = 放寬,重疊 = 又連坐。
+test('visual-audit 兩個判定:穩定性與內容各看一半,合起來等於一般模式', () => {
+  const zero = { contrastViolations: 0, geometryViolations: 0, diffBudgetBreached: 0, renderErrors: 0, diffErrors: 0 }
+  const { all, stability, content } = VISUAL_AUDIT_JUDGEMENTS
+  assert.deepEqual([...stability, ...content].sort(), [...all].sort())
+  assert.deepEqual([...all].sort(), Object.keys(zero).sort())
+  for (const key of all) {
+    const verdicts = ['stability', 'content'].map((judge) => visualAuditExitCode({ ...zero, [key]: 1, judge }))
+    assert.deepEqual(verdicts, content.includes(key) ? [0, 1] : [1, 0], `${key}=1 只有一半紅`)
+  }
+  assert.throws(() => visualAuditExitCode({ ...zero, judge: 'pixels' }), /judge must be one of/)
+  const results = [
+    { id: 'a', geometryViolations: [{ assertion: 'x', type: 'gap', index: 0, actual: 4, expected: 8 }], contrast: { violations: [{ ratio: 3, threshold: 4.5 }] } },
+    { id: 'b', error: 'story 404', diff: { error: 'baseline missing' } },
+    { id: 'c', diff: { pct: 1, diffPixels: 9, exceedBudget: true } },
+  ]
+  const kinds = (judge) => visualAuditFailureItems(results, { judge, budgetPct: 0.5 }).map((item) => item.kind).sort()
+  assert.deepEqual(kinds('stability'), ['diff-error', 'pixel-diff', 'render-error'], '指名行跟著那一半走')
+  assert.deepEqual(kinds('content'), ['contrast', 'geometry:gap'])
+  assert.deepEqual(kinds('all'), [...kinds('stability'), ...kinds('content')].sort())
 })
 
 // 2026-09-25(待辦總帳 C5):0 個 scenario 原本一律 exit 0 ——`--scope=all` 在斷言檔讀成空時一張圖都沒截就綠了。

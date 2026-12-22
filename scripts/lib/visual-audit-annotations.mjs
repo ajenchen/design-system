@@ -48,10 +48,10 @@ function geometryValue(v) {
 /**
  * 結果陣列 → 讓結束碼變 1 的項目(順序 = 場景順序;同場景內 render → 幾何 → 對比 → 像素 → diff error)。
  * @param {Array<object>} results visual-audit 的每個場景結果(auditScenario 的回傳)
- * @param {{ updateBaseline?: boolean, budgetPct: number }} options
+ * @param {{ updateBaseline?: boolean, judge?: 'all' | 'stability' | 'content', budgetPct: number }} options judge 只留那一個判定看的項目(VISUAL_AUDIT_JUDGEMENTS)
  * @returns {Array<{ name: string, kind: string, value: string }>}
  */
-export function visualAuditFailureItems(results, { updateBaseline = false, budgetPct } = {}) {
+export function visualAuditFailureItems(results, { updateBaseline = false, judge = 'all', budgetPct } = {}) {
   const items = []
   for (const r of results ?? []) {
     const id = r?.id ?? r?.file ?? '(unknown scenario)'
@@ -62,7 +62,8 @@ export function visualAuditFailureItems(results, { updateBaseline = false, budge
     if (r?.diff?.exceedBudget) items.push({ name: id, kind: 'pixel-diff', value: `${fmt(r.diff.pct)}% > ${fmt(budgetPct)}% diffPixels=${r.diff.diffPixels}` })
     if (r?.diff?.error) items.push({ name: id, kind: 'diff-error', value: /baseline missing/.test(r.diff.error) ? 'baseline-missing' : (r.diff.error.match(/\d+×\d+/g) ?? ['error']).join(' vs ') })
   }
-  return items
+  if (judge === 'all') return items
+  return items.filter(({ kind }) => (kind === 'contrast' || kind.startsWith('geometry:')) === (judge === 'content'))
 }
 
 /** 沒跑到判定就結束碼 1 的路(0 個場景、Storybook 沒起來、例外)→ 一行指名(只取第一行、截 200 字) */

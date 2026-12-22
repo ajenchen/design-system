@@ -107,7 +107,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
-import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
+import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET, VISUAL_AUDIT_JUDGEMENTS } from '../../lib/visual-audit-exit-policy.mjs'
 import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../../lib/visual-audit-annotations.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -138,6 +138,13 @@ const URLS = ARGS_KV['--urls'] // CSV of URLs,overrides scenario mode
 const NO_A11Y = ARGS_SET.has('--no-a11y') // skip @axe-core/playwright(default runs)
 const NO_DIFF = ARGS_SET.has('--no-diff') // skip baseline pixel diff
 const UPDATE_BASELINE = ARGS_SET.has('--update-baseline') // copy new snapshots as baseline
+// --judge=stability | content:結束碼與指名行只看那一半(BL-308;分法住 lib/visual-audit-exit-policy.mjs)。
+// content 不重拍,讀同一個 job 上一步 --judge=stability 寫下的 report.json —— 判的就是那一批圖。
+const JUDGE = ARGS_KV['--judge'] ?? 'all'
+if (!Object.hasOwn(VISUAL_AUDIT_JUDGEMENTS, JUDGE) || (UPDATE_BASELINE && JUDGE !== 'all')) {
+  console.error(`[visual-audit] --judge 只收 ${Object.keys(VISUAL_AUDIT_JUDGEMENTS).join(' / ')},而且不能和 --update-baseline 一起用(收到 ${JUDGE})`)
+  process.exit(1)
+}
 // 檢視頁同機量測(user-review-page.mjs --measure 才帶;BL-329):每一張另記範例本身的框,並對頁上「滑過才出現」那幾區的每一列
 // 逐列滑過再拍一張狀態圖。值 = JSON 檔 { docChunks: ['/assets/<說明版面模組>-<hash>.js', …], interact?: ['<場景檔名>.png', …] }
 //(說明 / 範例的分法見 lib/example-roots-probe.mjs;interact = 另拍點擊與鍵盤聚焦狀態圖的場景,由 --measure 依改到的檔決定)
@@ -885,7 +892,37 @@ async function closeBrowser() {
   if (instance) await instance.close()
 }
 
+/** --judge=content:從 stability 那一步的報告判內容(幾何 / 對比)。沒有報告、或報告不是 stability 那一步寫的 → 儀器失效,紅。 */
+function judgeContentFromReport() {
+  const reportPath = join(OUT_DIR, 'report.json')
+  const report = existsSync(reportPath) ? JSON.parse(readFileSync(reportPath, 'utf8')) : null
+  if (report?.judge !== 'stability' || !Array.isArray(report.scenarios) || report.scenarios.length === 0) {
+    throw new Error(`--judge=content 要讀同一個 job 裡 --judge=stability 寫的 report.json;${report ? `這一份的 judge 是 ${String(report.judge)}、場景 ${report.scenarios?.length ?? 0} 個` : `找不到 ${reportPath}`}`)
+  }
+  finishWithVerdict(report.scenarios, report)
+}
+
+/** 結束碼 + GitHub Actions 指名行(兩種來源同一段:剛拍完的結果,或 --judge=content 讀回的報告) */
+function finishWithVerdict(results, totals) {
+  process.exitCode = visualAuditExitCode({
+    updateBaseline: UPDATE_BASELINE,
+    judge: JUDGE,
+    contrastViolations: totals.totalContrastViolations,
+    geometryViolations: totals.totalGeometryViolations,
+    diffBudgetBreached: totals.totalDiffBudgetBreached,
+    renderErrors: totals.totalRenderErrors,
+    diffErrors: totals.totalDiffErrors,
+  })
+  if (JUDGE !== 'all') console.log(`[visual-audit] --judge=${JUDGE}:${results.length} 個場景,${VISUAL_AUDIT_JUDGEMENTS[JUDGE].join(' / ')} → 結束碼 ${process.exitCode}`)
+  // 2026-12-07:GitHub Actions 下把讓結束碼變 1 的每一項印成 check-run annotation(判準不變,只是指名;
+  // 不變式「有指名行 ⇔ 結束碼 1」的判定表在 test-visual-baseline-review.mjs)。workflow 用 ci-tail-keep-annotations.mjs 保住這幾行。
+  if (inGitHubActions()) {
+    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, judge: JUDGE, budgetPct: PIXEL_DIFF_PCT_BUDGET }), { reportFile: REPORT_FILE })) console.log(line)
+  }
+}
+
 async function main() {
+  if (JUDGE === 'content') return judgeContentFromReport()
   await ensureOutDir()
 
   // Scope resolution 先做:scope=changed 的 base 解析錯(或沒改到任何元件)要在建 / 開 Storybook 之前就有裁決,
@@ -1007,6 +1044,7 @@ async function main() {
   const report = {
     generatedAt: new Date().toISOString(),
     transport: storybookTransport,
+    judge: JUDGE,
     totalContrastViolations,
     totalGeometryViolations,
     totalA11yViolations,
@@ -1054,19 +1092,7 @@ async function main() {
   if (UPDATE_BASELINE) {
     console.log(`  [update-baseline] 結束碼只看 render error(${totalRenderErrors});diff 破預算 ${totalDiffBudgetBreached} / diff error ${totalDiffErrors} / contrast ${totalContrastViolations} / geometry ${totalGeometryViolations} 供參,週跑會再量`)
   }
-  process.exitCode = visualAuditExitCode({
-    updateBaseline: UPDATE_BASELINE,
-    contrastViolations: totalContrastViolations,
-    geometryViolations: totalGeometryViolations,
-    diffBudgetBreached: totalDiffBudgetBreached,
-    renderErrors: totalRenderErrors,
-    diffErrors: totalDiffErrors,
-  })
-  // 2026-12-07:GitHub Actions 下把讓結束碼變 1 的每一項印成 check-run annotation(判準不變,只是指名;
-  // 不變式「有指名行 ⇔ 結束碼 1」的判定表在 test-visual-baseline-review.mjs)。workflow 用 ci-tail-keep-annotations.mjs 保住這幾行。
-  if (inGitHubActions()) {
-    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, budgetPct: PIXEL_DIFF_PCT_BUDGET }), { reportFile: REPORT_FILE })) console.log(line)
-  }
+  finishWithVerdict(results, report)
 }
 
 main().catch(async (err) => {
