@@ -4668,6 +4668,8 @@ jobs:
           # 理由在 verify-static「Static gates that used to run only nightly」那一段的註解。
           node scripts/tests/tools/test-audit-hook-quality.mjs
           node scripts/tests/tools/test-check-branch-protection.mjs
+          # 推上公開 repo 之前的禁用字檢查(.husky/pre-push、release:auto 合併前):沒過 / 掃不了 / 逾時都不放行。不連網,1 秒內。
+          node scripts/tests/tools/test-public-push-check.mjs
           node scripts/tests/tools/test-check-codex-freshness.mjs
           node scripts/tests/test-check-codex-freshness-authorization.mjs
           node scripts/tests/test-check-plugin-installed.mjs

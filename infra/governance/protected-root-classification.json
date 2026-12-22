@@ -906,12 +906,22 @@
       "reason": "Canonical pre-commit governance entrypoint."
     },
     {
+      "id": "husky-prepush",
+      "path": ".husky/pre-push",
+      "match": "file",
+      "classification": "canonical-source",
+      "excludes": [],
+      "allowAbsent": false,
+      "reason": "Checks what is about to become public before a push."
+    },
+    {
       "id": "husky-local-bootstrap",
       "path": ".husky",
       "match": "tree",
       "classification": "non-authority-exclusion",
       "excludes": [
-        ".husky/pre-commit"
+        ".husky/pre-commit",
+        ".husky/pre-push"
       ],
       "allowAbsent": true,
       "reason": "Optional Husky-installed underscore bootstrap files are local runtime material."
@@ -1032,7 +1042,7 @@
         "path": ".husky",
         "kind": "directory",
         "category": "ci-environment",
-        "accepts": "本機 git hook 入口(pre-commit)",
+        "accepts": "本機 git hook 入口(pre-commit、pre-push)",
         "rejects": "hook 邏輯本體(住 ds-canonical/hooks)"
       },
       {

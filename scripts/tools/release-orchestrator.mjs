@@ -1,11 +1,12 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「`release:auto` 只合併掃過而且過了的 head,缺就停在 `PUBLIC_TEXT_UNSCANNED`」 sha:55fde770b24e
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:798549344510
 // @implements infra/governance/release-workflow.json#steps.id=readback.completion 「session-project-folder-synced」 sha:f76eff0b071b
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布」 sha:798549344510
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由」 sha:798549344510
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「發布後 session 專案資料夾以兩樹更新同步到發布的 commit(`session-project-folder-synced`);同步不了 `release:status` 紅,也不算完成」 sha:798549344510
 // @implements infra/governance/release-workflow.json#productCandidateVerification 「ledger-product-awaiting」 sha:10be23bf1d06
-// @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」 sha:dd9b15a444f0
+// @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」 sha:721e1eb07ce0
 // @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證(本檔同一個 commit 改了判定:buildFiveStepStatus merge 的 awaiting-product-verification、合併前印 AWAITING_PRODUCT_CANDIDATE_VERIFICATION、release:candidate 寫收據;配對測試在 infra/governance/test/release-workflow.test.mjs「BL-545」)、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(本檔 sessionFolderSyncVerdict 早已在判)、公開入口改成「公開入口只有四支」;發版同意那幾句引文一字未改、同意的判定不用改
 // @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的四句(缺 receipt 停在預覽、候選驗證沒過就停、沒寫明 productAwaiting 就停、session 專案資料夾同步)一字未改;手動落地的來源核對判定在本檔 provenanceDecision / numberedConsentChecks,同一個 PR 已改並由 test-release-consent.mjs 第 15 段量,這四句的判定不用改
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」 sha:3a69dde4e80f
@@ -37,6 +38,7 @@ import { spawnGitRunner } from '../lib/git-path-at-rev.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
 import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
+import { PUBLIC_REPOSITORY, SCAN_RUNS_API, headVerdict } from './public-push-check.mjs'
 import { productAwaitingProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
 // npm `files` 的出貨判定住 scripts/lib/npm-shipped-paths.mjs(純函式;夾具那一支也用,不必 import 本主程式),這裡原名轉出
 import { npmFilesPatternRegExp, npmShippedPathMatcher } from '../lib/npm-shipped-paths.mjs'
@@ -5777,6 +5779,18 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           receiptDir: productCandidateDir(workflow),
         }, null, 2))
         return report
+      }
+      // 公開前的禁用字檢查:只合併掃過而且過了的 head(pre-push 掃的;有人跳過它、或從 fork 來 → 在這裡停下)。讀不到 = 不算過。
+      if (workflow.steps.find(step => step.id === 'merge')?.stops?.includes('public-text-unscanned') && observation.repository === PUBLIC_REPOSITORY) {
+        const head = observation.pullRequest.headRefOid
+        const scan = headVerdict(ghJson(['api', SCAN_RUNS_API], { allowFailure: true })?.workflow_runs ?? [], head)
+        if (scan.state !== 'pass') {
+          console.log(JSON.stringify({
+            status: 'PUBLIC_TEXT_UNSCANNED', headSha: head, state: scan.state, run: scan.run?.html_url ?? null,
+            resume: `node scripts/tools/public-push-check.mjs --head=${head} → 過了再 npm run release:auto;沒過就改掉命中的地方重推`,
+          }, null, 2))
+          return report
+        }
       }
       gh([
         'pr', 'merge', `${observation.pullRequest.number}`, '--repo', observation.repository,

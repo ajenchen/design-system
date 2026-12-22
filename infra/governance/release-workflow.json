@@ -49,7 +49,7 @@
       ],
       "gate": "user-release-consent",
       "stops": [
-        "defense-escalation-untracked", "product-verification-missing"
+        "defense-escalation-untracked", "product-verification-missing", "public-text-unscanned"
       ]
     },
     {

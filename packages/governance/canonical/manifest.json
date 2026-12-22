@@ -1031,6 +1031,12 @@
       "required": true
     },
     {
+      "id": "public-prepush-entrypoint",
+      "ownerRepo": "design-system",
+      "path": ".husky/pre-push",
+      "required": true
+    },
+    {
       "id": "governance-root-script-registry",
       "ownerRepo": "design-system",
       "path": "package.json",

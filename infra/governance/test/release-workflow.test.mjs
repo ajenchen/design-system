@@ -946,7 +946,11 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   const stopBody = mergeBlock.slice(stopAt, mergeBlock.indexOf('\n      }\n', stopAt) + 8)
   assert.match(stopBody, /^if \(mergeStop\.stop\) \{\n\s+console\.log\(JSON\.stringify\(\{\n\s+status: 'DEFENSE_ESCALATION_UNTRACKED',[\s\S]*\n\s+return report\n\s+\}$/, 'stop 為真時要印 DEFENSE_ESCALATION_UNTRACKED 並 return report')
   assert.ok(stopAt < mergeBlock.indexOf("incomplete.status === 'awaiting-consent'"), '停點要在發版同意判定之前(同意不能蓋過沒人處理的紅燈)')
-  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing'])
+  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing', 'public-text-unscanned'])
+  // 公開前的禁用字檢查:沒掃過的 head 停在 PUBLIC_TEXT_UNSCANNED 並 return,而且這一段在真的合併之前
+  const unscanned = mergeBlock.indexOf("if (scan.state !== 'pass') {")
+  assert.match(mergeBlock.slice(unscanned), /^if \(scan\.state !== 'pass'\) \{\n\s+console\.log\(JSON\.stringify\(\{\n\s+status: 'PUBLIC_TEXT_UNSCANNED',[\s\S]*?return report\n/)
+  assert.ok(unscanned > 0 && unscanned < mergeBlock.indexOf("'pr', 'merge',"))
 })
 
 test('consumer completion requires an Actions-bound producer matching the release target', () => {

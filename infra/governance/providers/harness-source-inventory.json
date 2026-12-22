@@ -989,6 +989,7 @@
           "scripts/tests/tools/test-motion-ssot-invariant.mjs",
           "scripts/tests/tools/test-produce-hook-enforced-evidence.mjs",
           "scripts/tests/tools/test-propose-provider-cli-package-content.mjs",
+          "scripts/tests/tools/test-public-push-check.mjs",
           "scripts/tests/tools/test-rating-field-size-invariant.mjs",
           "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs",
           "scripts/tests/tools/test-release-github-release.mjs",

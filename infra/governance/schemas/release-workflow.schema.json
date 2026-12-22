@@ -614,12 +614,13 @@
           "items": {
             "enum": [
               "defense-escalation-untracked",
-              "product-verification-missing"
+              "product-verification-missing",
+              "public-text-unscanned"
             ]
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "合併前停點(BL-279 rule-placement.md「觸發層級」T3):防線必處理又沒有未結待辦點名 → release:auto 不合併(判定 = scripts/lib/defense-health.mjs defenseMergeStop);產品在等這一版、卻沒有那個產品對候選版的驗證收據 → 不合併(product-verification-missing;判定 = scripts/tools/release-orchestrator.mjs productCandidateCoverage,設定在 productCandidateVerification)。"
+          "description": "這個 head 沒掃過禁用字或沒過 → 停在 PUBLIC_TEXT_UNSCANNED。合併前停點(BL-279 rule-placement.md「觸發層級」T3):防線必處理又沒有未結待辦點名 → release:auto 不合併(判定 = scripts/lib/defense-health.mjs defenseMergeStop);產品在等這一版、卻沒有那個產品對候選版的驗證收據 → 不合併(product-verification-missing;判定 = scripts/tools/release-orchestrator.mjs productCandidateCoverage,設定在 productCandidateVerification)。"
         }
       }
     },

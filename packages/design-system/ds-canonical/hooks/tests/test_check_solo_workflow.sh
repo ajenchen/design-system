@@ -370,6 +370,22 @@ expect_pass_silent "26o. unknowable -C target falls back to the pre-change liter
 run_hook_bash 'cd "$(git rev-parse --show-toplevel)" && git checkout -b feat/k-u2' "sess-K"
 expect_block "26p. unknowable cd target falls back to the pre-change literal match(git checkout -b still blocked)" "R1 BLOCKER"
 
+# R3:貼到公開 repo 的文字先查禁用字(沒有那支程式的 repo 不管)
+POST="gh api -X POST repos/ajenchen/design-system/issues/201/comments -f body=hello"
+run_hook_bash "$POST" "sess-R3"
+expect_pass_silent "27a. repo without the check program is not affected"
+mkdir -p "$TMP_DIR/scripts/tools" && : > "$TMP_DIR/scripts/tools/public-push-check.mjs"
+run_hook_bash "$POST" "sess-R3"
+expect_block "27b. unchecked comment to the public repo is blocked" "R3 BLOCKER"
+run_hook_bash "gh api -X PATCH repos/ajenchen/ds-product-template/pulls/9 --input pr.json" "sess-R3"
+expect_block "27c. unchecked PR text from a file is blocked" "R3 BLOCKER"
+run_hook_bash "node scripts/tools/public-push-check.mjs --text=c.md && $POST" "sess-R3"
+expect_pass_silent "27d. checked in the same command passes"
+run_hook_bash "gh api repos/ajenchen/design-system/pulls/201" "sess-R3"
+expect_pass_silent "27e. reading is not affected"
+run_hook_bash "gh api -X POST repos/ajenchen/workspace/issues/1/comments -f body=hello" "sess-R3"
+expect_pass_silent "27f. private repo is not affected"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
