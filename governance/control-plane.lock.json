@@ -10,7 +10,11 @@
   "contractDigest": "sha256:91a0c87bddab2f5d8d7e5fdaeb505a2d666c4e1a3178f1fb74d2d98c83154016",
   "files": [
     {
+<<<<<<< refs/pkgs/ci2
       "hash": "sha256:14deae88145e04f41d80cc25ff1ee31fa8fe40bdca8d67308c25fe44eb91c9af",
+=======
+      "hash": "sha256:e64b7620e4cffeaf007fe16c9bd3b2938c35b714088f3fd95834220c1205e27c",
+>>>>>>> refs/pkgs/devmode-ux2
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57961,
@@ -38,7 +42,11 @@
       "type": "file"
     },
     {
+<<<<<<< refs/pkgs/ci2
       "hash": "sha256:8239c858ddf2be73d73cddfe6759ef0e13735638ef1a3e2ab9f60852fbaf199f",
+=======
+      "hash": "sha256:1a8f27676c1f0c001c8b8098055357c5e2c8f955fd4f23fa7259191b62404899",
+>>>>>>> refs/pkgs/devmode-ux2
       "mode": "0644",
       "path": "control-plane.json",
       "size": 140607,
@@ -66,7 +74,11 @@
       "type": "file"
     }
   ],
+<<<<<<< refs/pkgs/ci2
   "inputDigest": "sha256:4fc36cca2774a5af685e653223017604a71e07a4444c7af0959a4f3095e0c1fc",
+=======
+  "inputDigest": "sha256:d762203524b1d5f7270033791126b3e01b0ce72a370ad9e8ae1e060a1c41fa19",
+>>>>>>> refs/pkgs/devmode-ux2
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -582,7 +594,11 @@
       ]
     }
   ],
+<<<<<<< refs/pkgs/ci2
   "snapshotDigest": "sha256:87ce8625308f4094c05a9ec207bbed8e015639cc1cc7a7373f327988d2061edd",
+=======
+  "snapshotDigest": "sha256:a49cd34019fc0671ff52eb8ffbdd0ce4b59587eb37c4612ab05a394668bb0bc5",
+>>>>>>> refs/pkgs/devmode-ux2
   "sources": [
     {
       "hash": "sha256:4102bee2fe33d235d20c3d3b8ad5144c580a90080031d93a0fc92127b32f0aac",
@@ -2163,7 +2179,11 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
+<<<<<<< refs/pkgs/ci2
       "hash": "sha256:6a8cb3890b1e94e0c2c9ffaa36a5518e59ba2c91d7ae52c1dfcd994914437946",
+=======
+      "hash": "sha256:ece7c1a65bde369d1c4ac15ec742eacd2f040885af081db8c51d0bfb2a1ee006",
+>>>>>>> refs/pkgs/devmode-ux2
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3565,8 +3585,13 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
+<<<<<<< refs/pkgs/ci2
       "files": 1009,
       "hash": "sha256:1a995dd5a35726372da172c2c2f1816eee7fab87631e833b90efa8192b6c3df1",
+=======
+      "files": 1034,
+      "hash": "sha256:a63a3743802ee477b6e21299944994ebe91962b0c2e907e6298c8dd32e5659f0",
+>>>>>>> refs/pkgs/devmode-ux2
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

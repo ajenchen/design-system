@@ -7,7 +7,11 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
+<<<<<<< refs/pkgs/ci2
     "generatedAt": "2026-12-22T07:49:08.782Z"
+=======
+    "generatedAt": "2026-12-22T07:21:59.778Z"
+>>>>>>> refs/pkgs/devmode-ux2
   },
   "components": {
     "accordion": {
@@ -2080,5 +2084,9 @@
     }
   },
   "totalComponents": 73,
+<<<<<<< refs/pkgs/ci2
   "totalStories": 1129
+=======
+  "totalStories": 1109
+>>>>>>> refs/pkgs/devmode-ux2
 }
