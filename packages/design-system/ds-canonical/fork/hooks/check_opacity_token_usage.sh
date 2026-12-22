@@ -20,6 +20,7 @@ set -uo pipefail
 #   - radius:Tailwind 預設刻度裡不在四檔(sm / md / lg / full)的名字(xs / xl / 2xl / 3xl / 4xl)/ rounded(unscoped)/ rounded-[...] arbitrary(例外 rounded-[inherit])
 #   - elevation:shadow-{2xs|xs|sm|md|lg|xl|2xl|inner} / shadow(unscoped)
 #   (各類「Tailwind 預設名字 ⊆ allow ∪ block」由 scripts/gates/static/token-allowlist-invariant.mjs 在 CI 逐名驗)
+#   - class 裡寫死的字級 / 色值(只判 DS 原始碼):text-[13px] / text-[#333333]
 #   - shadcn alias:bg-popover / text-muted-foreground / bg-accent 等
 #   - primitive 色名:bg-neutral-N / text-blue-N 等(越過 semantic 層)
 #
@@ -138,10 +139,13 @@ CANONICAL_REGISTRY_OWNER='packages/design-system'"/src/tokens/utility-registry.j
 # 2026-11-27(上游判定 E17 (a)):原料色經 var() 讀(bg-[var(--color-blue-6)])規則 primitive-color-var-bracket 的唯一例外 =
 # token-registry.json「--color-」那一列的 dsReaders(DS 自己的 Tag / Avatar / Calendar 類別色);產品端沒有例外。
 # 只在 DS 原始碼路徑才讀 token-registry(產品 repo 不會落到這裡);讀不到 = 不豁免(照擋,fail closed)。
-EXEMPT_RULES=''
+# class 裡寫死的字級(text-[13px])與色值(text-[#333])兩條只判 DS 原始碼(2026-12-22):產品端同一件事由
+# check_consumer_app_invariants.sh Pattern 8 判,豁免標記也是它那一套;這裡再判一次就是同一行兩份訊息、兩種豁免。
+EXEMPT_RULES='typography-size-arbitrary,color-literal-arbitrary'
 DS_SOURCE_MARK='packages/design-system'"/src/"
 case "$FILE_PATH" in
   *"/$DS_SOURCE_MARK"*)
+    EXEMPT_RULES=''
     DS_RELATIVE="${FILE_PATH##*/$DS_SOURCE_MARK}"
     TOKEN_REGISTRY="$CORPUS_ROOT/${DS_SOURCE_MARK}tokens/token-registry.json"
     if jq -e --arg rel "$DS_RELATIVE" \

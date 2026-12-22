@@ -3895,7 +3895,7 @@ const validReplayPathSuffixes = (value) => Array.isArray(value)
   && value.every((suffix) => typeof suffix === 'string' && replayPathSuffixPattern.test(suffix))
   && new Set(value).size === value.length
 // 內容預篩宣告(BL-626):null = 沒宣告;否則整份檔要含其中一個字才啟動那支 hook。字面規則與 lib 的 CONTENT_WORD_PATTERN 是同一條手抄(同上測試對)。
-const replayContentWordPattern = /^[!-&(-[\]-~]+$/
+const replayContentWordPattern = /^(?:[!-[\]-~]|—)+$/
 const validReplayContentAny = (value) => value === null || (Array.isArray(value)
   && value.length > 0
   && value.every((word) => typeof word === 'string' && replayContentWordPattern.test(word))

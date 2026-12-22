@@ -227,7 +227,7 @@
     "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md": 5,
     "packages/design-system/src/components/Calendar/calendar-views.spec.md": 5,
     "packages/design-system/src/components/Calendar/calendar.spec.md": 12,
-    "packages/design-system/src/components/Carousel/carousel.spec.md": 15,
+    "packages/design-system/src/components/Carousel/carousel.spec.md": 14,
     "packages/design-system/src/components/Chart/chart.spec.md": 6,
     "packages/design-system/src/components/Checkbox/checkbox.spec.md": 25,
     "packages/design-system/src/components/Chip/chip.spec.md": 10,

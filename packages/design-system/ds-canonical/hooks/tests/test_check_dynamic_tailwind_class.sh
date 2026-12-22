@@ -129,6 +129,15 @@ run_hook "$PROD_TSX" 'return <li key={`w-${i}`} data-testid={`h-${i}`}>{x}</li>'
 expect_silent "FB2. key / data-testid → silent"
 run_hook "$PROD_TSX" 'return <li key={`w-${i}`} className={`gap-${g}`}>{x}</li>'
 expect_block "FB3. 同一行 key 之外的 className 照擋(FB2 的另一面)"
+run_hook "$PROD_TSX" 'const sizeKey = `h-table-row-${size}`'
+expect_block "FB4. 變數名叫 …Key 不代表值是識別字 → BLOCK"
+run_hook "$PROD_TSX" 'const cls = open ? id : `gap-${g}`'
+expect_block "FB5. 三元式的另一邊 → BLOCK"
+run_hook "$PROD_TSX" 'const rows = items.map((x, i) => ({
+  rowId: `p-${i}`,
+  label: x }))
+const cell = <Cell rowKey={`w-${i}`} />'
+expect_silent "FB6. 物件欄位 rowId: 與屬性 rowKey= → silent"
 
 echo ""
 echo "=== Summary ==="

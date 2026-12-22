@@ -219,11 +219,14 @@ export function ViewAlignmentProbe() {
 // 唯讀 / 停用的格仍是一個讀螢幕軟體會念的控件,各給名稱(純顯示是一般文字,不用)。
 // 每一格刻意窄(w-24 / w-44),值用真的會這麼長的內容;`plain-*` = TruncatedText 直接放在一般區塊 / 已截斷的外層裡(產品自己的用法)。
 const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
+// 連結不給顯示文字時只畫網域(link-input.spec.md),所以放不下的對照要有長的顯示文字,不是長路徑
 const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/installment-payment'
 const TRUNCATION_URL_LABEL = '結帳流程改版規格:信用卡分期與行動支付' // 沒給 label 的網址只顯示主機名,放得下
 const truncationPlans = [{ value: 'enterprise', label: '企業方案(含單一登入、稽核紀錄與專屬客服)' }]
 const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boolean; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
+  // 唯讀有值是原生輸入框(可選取、複製),觸發點就是輸入框本身
+  { key: 'input-readonly', expect: 'tooltip', control: <Input aria-label="工作項目標題" mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view', expect: 'tooltip', narrow: true, control: <NumberInput mode="view" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput aria-label="核准預算" mode="readonly" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput aria-label="核准預算" mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
@@ -239,6 +242,8 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boole
   { key: 'plain-in-block', expect: 'tooltip', control: <div className="text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'plain-in-truncated', expect: 'tooltip', control: <div className="truncate text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'input-view-short', expect: 'none', control: <Input mode="view" value="結帳流程改版" onChange={() => {}} /> },
+  { key: 'input-readonly-short', expect: 'none', control: <Input aria-label="工作項目標題" mode="readonly" value="結帳流程改版" onChange={() => {}} /> },
+  { key: 'input-edit-long', expect: 'none', control: <Input aria-label="工作項目標題" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view-short', expect: 'none', control: <NumberInput mode="view" value={42} onChange={() => {}} /> },
   { key: 'link-disabled-short', expect: 'none', control: <LinkInput aria-label="規格連結" mode="disabled" value="https://acme.example" onChange={() => {}} /> },
   { key: 'plain-in-block-short', expect: 'none', control: <div className="text-body"><TruncatedText>結帳流程改版</TruncatedText></div> },

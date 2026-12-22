@@ -4,6 +4,7 @@
  * @gate-contract
  *   保證: 每個當 hover card 觸發點的 Avatar,最外層的框等於看得見的那個圓;而且覆蓋清單(scripts/data/avatar-anchor-box-inventory.json,
  *         由本閘自己全掃量出)裡每一則 story 這次量到的觸發點不少於清單記的數 —— 少量就紅,不會再「量到 1 個也算綠」;
+ *         虛擬捲動表格裡、還在捲動視窗外的預掛列照樣量外框,但不算進覆蓋數(見下方「預掛列」);
  *         另一格(2026-11-27):每個 `size="fill"` 的 Avatar 最外層 = 父容器的內容盒、可見圓 = 最外層、不是 0×0(夾具 story 至少量到 3 顆)。
  *   紅: 任一觸發點外框比可見圓大超過 0.5px → 指名 story;清單裡任一則少量(或不在建置裡)→ 指名記幾個、這次幾個;
  *       缺清單 / 格式不對 / 空清單、任一則沒量到(儀器失效)→ 紅。
@@ -20,6 +21,11 @@
  *   2. `:focus-visible` 焦點框畫在最外層的 border box 上,配 `rounded-full` 會變成一條膠囊
  *   3. Radix 以最外層量位置,浮層因此橫向偏移(實測 448px 容器下偏 204px)
  * 契約 owner:`packages/design-system/src/components/Avatar/avatar.spec.md`「外框 = 可見圓」。
+ *
+ * **預掛列不算進覆蓋數(2026-12-22)**:虛擬捲動的表格會在捲動視窗上下多掛幾列,多掛幾列是效能設定,不是「這則範例有幾個觸發點」。
+ * 0.1.0-beta.168 把停住沒捲過時的預掛列由每側 10 列降為 5 列(data-table.tsx 的 `S.wide`),11 則 DataTable 範例的觸發點數跟著少,本閘整排紅;
+ * 實測那 11 則掛著的頭像數 = 觸發點數,看得見的頭像沒有一顆失去提示,往下捲列就補回來。所以覆蓋數只算使用者看得到的那幾列
+ * (列與它外面每一層裁切容器的上下範圍有交集),看得到的列少了觸發點照樣紅。
  *
  * 量的是像素(`getBoundingClientRect`),不是屬性存在與否(M32)。全 story 掃描,不抽樣。
  * 對照組 `--selftest`:注入一個 Avatar 形狀的複製品到 448px 直向 flex 裡,這支必須紅 —— 沒有對照組的綠燈是零證據。
@@ -71,6 +77,18 @@ if (LIMIT) stories = stories.slice(0, LIMIT)
 
 const PROBE = () => {
   const out = []
+  // 預掛列:虛擬捲動的列(列本身或它裡面帶 data-index),而且整列在外面某一層裁切容器的上下範圍之外
+  const isBufferedRow = (el) => {
+    const row = el.closest('[role="row"]')
+    if (!row || !(row.closest('[data-index]') || row.querySelector('[data-index]'))) return false
+    const r = row.getBoundingClientRect()
+    for (let a = row.parentElement; a; a = a.parentElement) {
+      if (a === document.body || a === document.documentElement || getComputedStyle(a).overflowY === 'visible') continue
+      const b = a.getBoundingClientRect()
+      if (r.bottom <= b.top || r.top >= b.bottom) return true
+    }
+    return false
+  }
   for (const inner of document.querySelectorAll('[data-avatar-size]')) {
     const root = inner.parentElement
     if (!root) continue
@@ -83,6 +101,7 @@ const PROBE = () => {
     const pcs = parent ? getComputedStyle(parent) : null
     const r1 = (n) => Math.round(n * 10) / 10
     out.push({
+      buffered: isBufferedRow(root),
       rootW: r1(rr.width), rootH: r1(rr.height),
       innerW: r1(ir.width), innerH: r1(ir.height),
       dx: r1(rr.width - ir.width), dy: r1(rr.height - ir.height),
@@ -151,6 +170,9 @@ function compareCoverage(recorded, measured, { scannedIds, buildIds }) {
   return { missing, fewer, more }
 }
 
+/** 這一則算進覆蓋數的觸發點(扣掉預掛列) */
+const coveredCount = (found) => found.filter((a) => !a.buffered).length
+
 const browser = await launchBrowser()
 const stretched = []
 /** fill 那一格:不符的 fill 頭像 / 量到的 fill 頭像總數 / 夾具 story 量到幾顆(null = 這一趟沒掃到夾具) */
@@ -159,6 +181,8 @@ let fillCount = 0
 let fillFixtureCount = null
 let scanned = 0
 let triggers = 0
+/** 虛擬捲動預掛列裡的觸發點:外框照量,不算進 triggers 與覆蓋數 */
+let bufferedTriggers = 0
 /** 每則 story 量到的觸發點數(覆蓋清單比對 / 重寫用) */
 const perStory = {}
 /** selftest ②:被破壞後那幾則量到的數 */
@@ -202,9 +226,11 @@ try {
         })
       }
       const found = await page.evaluate(PROBE)
-      if (found.length) perStory[s.id] = found.length
+      const counted = coveredCount(found)
+      if (counted) perStory[s.id] = counted
+      triggers += counted
+      bufferedTriggers += found.length - counted
       for (const a of found) {
-        triggers += 1
         if (a.dx > BOX_TOLERANCE_PX || a.dy > BOX_TOLERANCE_PX) stretched.push({ ...a, story: s.id, name: s.name })
       }
       const fills = await page.evaluate(FILL_PROBE)
@@ -230,9 +256,9 @@ try {
         await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
           settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
         })
-        const intact = (await page.evaluate(PROBE)).length
+        const intact = coveredCount(await page.evaluate(PROBE))
         await page.evaluate(() => { for (const inner of document.querySelectorAll('[data-avatar-size]')) inner.parentElement?.removeAttribute('data-state') })
-        const broken = (await page.evaluate(PROBE)).length
+        const broken = coveredCount(await page.evaluate(PROBE))
         coverageControl.push({ story: id, recorded: inv.stories[id], intact, broken })
       } catch (error) {
         instrumentFailures.push({ story: id, message: `${INSTRUMENT_FAIL_MARKER}:${id} 覆蓋對照組開不起來:${String(error?.message || error).split('\n')[0]}` })
@@ -245,7 +271,7 @@ try {
 }
 
 console.log(`\n掃描 ${scanned} 支 story(不抽樣),儀器失效(沒量到)${instrumentFailures.length} 支`)
-console.log(`hover card 觸發點的 Avatar:${triggers} 個`)
+console.log(`hover card 觸發點的 Avatar:${triggers} 個(另有 ${bufferedTriggers} 個在虛擬捲動的預掛列,外框照量、不算進覆蓋數)`)
 console.log(`外框被拉大(最外層 ≠ 可見圓):${stretched.length} 個`)
 for (const s of stretched) {
   console.log(`  ✗ ${s.story} :: ${s.name} — 外框 ${s.rootW}x${s.rootH} vs 可見 ${s.innerW}x${s.innerH}(dx=${s.dx} dy=${s.dy});父層 ${s.parent}`)
@@ -303,7 +329,7 @@ if (WRITE_INVENTORY) {
   const old = readInventory()
   const sorted = Object.fromEntries(Object.entries(perStory).sort(([a], [b]) => a.localeCompare(b)))
   writeFileSync(INVENTORY, JSON.stringify({
-    note: 'avatar-anchor-box-invariant 的覆蓋清單:每則 story 量到幾個 hover card 觸發點的 Avatar。只准由本閘 --write-inventory 全掃重寫;少量就紅。',
+    note: 'avatar-anchor-box-invariant 的覆蓋清單:每則 story 量到幾個 hover card 觸發點的 Avatar(虛擬捲動表格在捲動視窗外的預掛列不算)。只准由本閘 --write-inventory 全掃重寫;少量就紅。',
     generatedBy: 'node scripts/gates/browser/avatar-anchor-box-invariant.mjs --write-inventory',
     storyCount: Object.keys(sorted).length,
     triggerCount: triggers,

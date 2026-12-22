@@ -1466,7 +1466,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       if (mergedText !== null) {
         return (
           <span className={cn('inline-flex max-w-full items-center min-w-0', nakedCellRowModeAlign, className)}>
-            {/* 截斷必附 tooltip(tooltip.spec.md:30)— 合併後只有一段,一個 TruncatedText */}
+            {/* 截斷必附 tooltip(tooltip.spec.md:30)— 合併後只有一段,一個 TruncatedText。外層 max-w-full:inline-flex 的寬跟內容,不設上限時窄容器裡整段溢出、不截斷 */}
             <TruncatedText>{mergedText}</TruncatedText>
           </span>
         )

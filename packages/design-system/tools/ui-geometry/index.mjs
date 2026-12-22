@@ -14,6 +14,9 @@
 
 import { readFileSync } from 'node:fs'
 
+// 截字與撐破(字放不下怎麼呈現)量法不同,自己一支;從這裡一起出口
+export { TEXT_FIT_RULES, describeTextFit, measureTextFit } from './text-fit.mjs'
+
 export const UI_GEOMETRY_CONTRACT_URL = new URL('./contract.json', import.meta.url)
 export const UI_GEOMETRY_CONTRACT_VERSION = 2
 /** 設計系統自己畫、對比已被規格明文接受的元素(手寫,不是產生的);形狀不對就丟錯,不讀成空清單 */
