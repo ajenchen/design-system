@@ -42,6 +42,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 import {
   INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForDocsRender,
 } from '../../lib/launch-browser.mjs'
@@ -84,13 +85,12 @@ function readDsSources() {
   return out
 }
 const isStory = (rel) => /\.stories\.tsx?$|\.mdx$/.test(rel)
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 /**
  * `<Name …/>` 自閉合元素的屬性原文。屬性區只認「不含 < >」的字元與最多兩層的 `{…}`(`toastOptions={{ … }}`、`{...x(a, b)}`):
  * 字串裡提到 `<Toaster position>` 這種文字不會被當成元素、也不會一路吃到下一個 `/>`(2026-10-13 對 a6976432 那版跑時抓到的誤判)。
  */
 const JSX_ATTRS = String.raw`((?:[^<>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?)`
-const jsxElements = (src, name) => [...stripComments(src).matchAll(new RegExp(String.raw`<${name}\b` + JSX_ATTRS + String.raw`\/>`, 'g'))].map((m) => m[1])
+const jsxElements = (src, name, path) => [...maskComments(src, { path }).matchAll(new RegExp(String.raw`<${name}\b` + JSX_ATTRS + String.raw`\/>`, 'g'))].map((m) => m[1])
 const attrNames = (attrs) => [...attrs.matchAll(/(?:^|\s)([A-Za-z][\w-]*)\s*=/g)].map((m) => m[1])
 const spreads = (attrs) => [...attrs.matchAll(/\{\s*\.\.\.\s*([^}]+?)\s*\}/g)].map((m) => m[1])
 /**
@@ -121,7 +121,7 @@ const LIST_FOCUS_READERS = new Map([
 const DOM_WRITES = /\.(?:style|className|classList|dataset|cssText|innerHTML|outerHTML|setProperty|setAttribute(?:NS)?|toggleAttribute|removeAttribute|insertRule|adoptedStyleSheets|animate|append|appendChild|prepend|insertBefore|insertAdjacent\w+|replaceWith|replaceChildren|remove|before|after|scrollTo|scrollBy|scrollIntoView)\b|\bObject\.assign\b|[\w)\]](?:\.\w+|\[[^\]]+\])\s*(?:[-+*/]|\?\?|\|\||&&)?=(?![=>])/
 function focusReaderProblems(src) {
   if (src == null) return ['檔不在了(登記過期,拿掉)']
-  const code = stripComments(src)
+  const code = maskComments(src)
   const name = code.match(/^const (\w+) = '\[data-sonner-toaster\]'$/m)?.[1]
   if (!name) return ['選擇器要是這支檔自己的常數(不出口、不拼字串);不再讀清單就拿掉登記']
   const problems = []
@@ -139,7 +139,7 @@ function focusReaderProblems(src) {
 function runStatic(files, { quiet = false } = {}) {
   const red = []
   const check = (name, ok, detail) => { if (!ok) red.push(name); if (!quiet) rec(ok, name, ok ? '' : detail) }
-  const importsSonner = [...files].filter(([, src]) => /from\s+['"]sonner['"]|import\(\s*['"]sonner['"]\s*\)|require\(\s*['"]sonner['"]\s*\)/.test(stripComments(src))).map(([rel]) => rel)
+  const importsSonner = [...files].filter(([rel, src]) => /from\s+['"]sonner['"]|import\(\s*['"]sonner['"]\s*\)|require\(\s*['"]sonner['"]\s*\)/.test(maskComments(src, { path: rel }))).map(([rel]) => rel)
   check('C1 只有 Toast/toast.tsx import sonner(落點只可能從這一支進去)', importsSonner.length === 1 && importsSonner[0] === TOAST_TSX, `import sonner 的檔:${importsSonner.join('、') || '(沒有)'}`)
   const toast = files.get(TOAST_TSX) ?? ''
   const sonnerEls = jsxElements(toast, 'SonnerToaster')
@@ -149,19 +149,19 @@ function runStatic(files, { quiet = false } = {}) {
   check('C2 <SonnerToaster> 只收 position / toastOptions / {...props} 與只含層級 utility 的 className(不傳 offset / mobileOffset / style、不展開算出來的落點)',
     sonnerEls.length === 1 && attrs.every((a) => a === 'position' || a === 'toastOptions' || a === 'className' || NON_PLACEMENT_PROPS.has(a)) && classes.every((c) => c.ok) && spreadArgs.every((s) => s === 'props'),
     `${sonnerEls.length} 個元素;屬性 ${attrs.join(', ') || '-'};className ${classes.map((c) => `${c.raw}${c.ok ? '' : '(不是只有層級 utility)'}`).join(', ') || '-'};展開 ${spreadArgs.map((s) => `{...${s}}`).join(', ') || '-'}`)
-  const propsBody = stripComments(toast).match(/export interface ToasterProps\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+  const propsBody = maskComments(toast, { path: TOAST_TSX }).match(/export interface ToasterProps\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
   const propKeys = [...propsBody.matchAll(/^\s*([A-Za-z]\w*)\??\s*:/gm)].map((m) => m[1])
   check('C3 ToasterProps 只有 position 與不是落點的地標名稱({...props} 帶不進落點參數)', propKeys.includes('position') && propKeys.every((k) => k === 'position' || NON_PLACEMENT_PROPS.has(k)), `鍵:${propKeys.join(', ') || '(讀不到)'}`)
-  const geometry = stripComments(toast).match(GEOMETRY_READS)?.[0]
+  const geometry = maskComments(toast, { path: TOAST_TSX }).match(GEOMETRY_READS)?.[0]
   check('C4 toast.tsx 不量任何元素的位置 / 尺寸 / 捲動', !geometry, `用到 ${geometry}`)
-  const offsetWriters = [...files].filter(([, src]) => /--(?:mobile-)?offset-(?:top|right|bottom|left)\b/.test(stripComments(src))).map(([rel]) => rel)
+  const offsetWriters = [...files].filter(([rel, src]) => /--(?:mobile-)?offset-(?:top|right|bottom|left)\b/.test(maskComments(src, { path: rel }))).map(([rel]) => rel)
   check('C5 沒有任何檔寫 sonner 清單的落點自訂屬性(--offset-* / --mobile-offset-*)', offsetWriters.length === 0, offsetWriters.join('、'))
   const toasterTouchers = [
-    ...[...files].filter(([rel, src]) => !isStory(rel) && !LIST_FOCUS_READERS.has(rel) && /data-sonner-toaster/.test(stripComments(src))).map(([rel]) => rel),
+    ...[...files].filter(([rel, src]) => !isStory(rel) && !LIST_FOCUS_READERS.has(rel) && /data-sonner-toaster/.test(maskComments(src, { path: rel }))).map(([rel]) => rel),
     ...[...LIST_FOCUS_READERS.keys()].flatMap((rel) => focusReaderProblems(files.get(rel)).map((why) => `${rel}(${why})`)),
   ]
   check('C6 非 story 檔不碰 sonner 清單的 DOM([data-sonner-toaster]);登記過的檔只問在不在清單裡,不寫、不量、不交出去', toasterTouchers.length === 0, toasterTouchers.join('、'))
-  const badUsages = [...files].flatMap(([rel, src]) => jsxElements(src, 'Toaster').filter((a) => attrNames(a).some((n) => n !== 'position' && !NON_PLACEMENT_PROPS.has(n)) || spreads(a).length > 0).map((a) => `${rel}:<Toaster${a.replace(/\s+/g, ' ')}/>`))
+  const badUsages = [...files].flatMap(([rel, src]) => jsxElements(src, 'Toaster', rel).filter((a) => attrNames(a).some((n) => n !== 'position' && !NON_PLACEMENT_PROPS.has(n)) || spreads(a).length > 0).map((a) => `${rel}:<Toaster${a.replace(/\s+/g, ' ')}/>`))
   check('C7 所有 <Toaster> 用法最多只帶 position 與地標名稱(app 層設定一次角落,不帶落點)', badUsages.length === 0, badUsages.join('、'))
   return red
 }
@@ -206,6 +206,7 @@ if (!SELFTEST) {
     ['a6976432:捲動後重量', with_(TOAST_TSX, toast.replace(/(const Toaster = )/, "const listen = () => window.addEventListener('scroll', () => {})\n$1")), 'C4'],
     ['別的模組寫清單落點自訂屬性', with_(`${DS_SRC}/lib/stage-geometry.ts`, "export const apply = (ol: HTMLElement, px: number) => ol.style.setProperty('--offset-right', `${px}px`)\n"), 'C5'],
     ['別的模組改清單位置', with_(`${DS_SRC}/lib/stage-geometry.ts`, "export const list = () => document.querySelector('[data-sonner-toaster]')\n"), 'C6'],
+    ['字串裡有註解記號(image/*),改清單位置寫在它後面', with_(`${DS_SRC}/lib/stage-geometry.ts`, "const accept = 'image/*'\nexport const list = () => document.querySelector('[data-sonner-toaster]')\n/* 說明 */\n"), 'C6'],
     ...FOCUS_READER_MUTANTS.map(([label, apply]) => [`登記過的 toast-focus.ts ${label}`, with_(FOCUS_READER, apply(SOURCES.get(FOCUS_READER) ?? '')), 'C6']),
     ['別的模組直接 import sonner', with_(`${DS_SRC}/lib/stage-geometry.ts`, "import { Toaster } from 'sonner'\nexport { Toaster }\n"), 'C1'],
     ['<Toaster> 用法帶 offset', with_(`${DS_SRC}/components/AgentPanel/agent-panel.stories.tsx`, `${SOURCES.get(`${DS_SRC}/components/AgentPanel/agent-panel.stories.tsx`) ?? ''}\nconst X = () => <Toaster offset={{ right: 424 }} />\n`), 'C7'],

@@ -17,18 +17,17 @@
 | repository folder/file topology(含 authority + available registered consumer repos) | `repository-hygiene-invariant.mjs` + paired mutation meta-test + `references/repository-hygiene.md` 全檔語意分類；未掛載 repo = unobserved | 每 full/deep audit + 每發版 | ✅ 結構強 / ⚠️ ambiguous future-use 需 evidence judgment |
 | checker gates(discovery-derived) | `audit-coverage-matrix --check`(每 dim 的 tier/mechanism 封閉分類、deterministic plan 與 active hook edge 綁定)+ `audit-gate-meta-test-coverage --check`(發現數 = paired owner 數、zero debt;另逐組量紅面在哪個執行面跑 —— pr = required check 的 workflow / nightly = 排程與 harness lane / none,nightly 名單只准變短、none 必須 0)+ `run-gate-meta-tests.mjs`(一次性 disposable snapshot 內執行 paired mutation tests)。Harness registry 從 checker inventory + execution owner 即時重算；任一 test 改成 external-only 就立即產生 gap 並 fail closed，不靠人工維護總數。 | 每 deep-audit + 每發版 + All-Harness | ✅ 強(只證明本機 mutation closure；不冒充 browser/registry/model/CI/managed-host live certification) |
 | plugin / marketplace / fork corpus | `plugin-structure-validate` + `build-fork-governance --check` + `test-fork-governance` 假 fork harness(防 false-green/brick)+ counters | 每發版 | ✅ 強 |
-| eslint-plugin | 自帶 node --test(50 case)| 手跑/CI 無(**未發佈 = 對 consumer 零效**,plan doc 批次 B) | ⚠️ 已知缺口(tracked) |
+| eslint-plugin | 自帶 node --test;隨套件出貨(`@qijenchen/design-system` 匯出 `./tools/eslint-plugin`)| PR CI(`.github/workflows/ci.yml`「ESLint plugin rule tests」)| ✅ CI 有跑 |
 | commands / agents(稀住戶) | knowledge-prune D2(2026-07-10 補 bullet:commands 對照 skill-invokes log / agents 用 git recency + transcript grep — 原 D2 零掃描此二 home) | 季度 | ⚠️ 低(住戶少、變動少) |
 | failure-class(病根→防線) | **dim 91 `audit-failure-class-coverage --check`(2026-07-10 新)** | 每 deep-audit + 每發版 | ✅ 強 |
 | provider/runtime/model 與獨立第二意見綁定 | Provider-neutral authority = `packages/governance/canonical/providers.json` + `infra/governance/providers/model-release-registry.json` + `packages/governance/src/provider-review-binding.mjs` + managed-CI model-release authority/readback。`check-codex-freshness.mjs` 僅是 **Codex local adapter diagnostic**(config/CODEX_HOME/CLI/evidence TTL/model identity fail closed)，不是 Claude/未來 provider 共通 workflow，也不再宣稱已接入 legacy deep-audit B.0 或 codex-collab Step 0.4。 | 每次 independent-review/deep-audit provider binding；Codex diagnostic 只在對應 adapter 明確執行 | ✅ contract 強 / ⚠️ live model/provider certification 仍以外部 readback 為準 |
 
 ## 誠實結論(回答「所有?」)
 
-**所有已登記治理 home 都有稽核路徑，能機械化的結構／計數／引用／拓撲／mutation closure 均 fail closed。**仍有 4 個不能冒充全自動真值的弱軸（全部 tracked，非隱藏）：
+**所有已登記治理 home 都有稽核路徑，能機械化的結構／計數／引用／拓撲／mutation closure 均 fail closed。**仍有 3 個不能冒充全自動真值的弱軸（全部 tracked，非隱藏）：
 
 1. **live 外部執行/啟用**:discovery-derived 本機 paired mutation 已保持 zero-gap，但 GitHub rulesets/App identities、registry/npm、真實 model provider、cloud runner 與 managed-host 仍必須用簽署且鮮度受控的 live readback 認證；`Unverified` 不能當 PASS。
 2. **SKILL.md 內容 claim-vs-behavior**:skill 文字宣稱的流程 vs 實際 hook/script 行為,無逐句機械比對(claim-vs-code 逐句只對 component spec)。季度 prune D5 部分覆蓋。
-3. **eslint-plugin 未發佈**(批次 B tracked)。
-4. **planning / 純文字 reference 靜置漂移**:by-design 低頻,D1/D4/D8 季度兜底;規則 = 活的內容必有 memory pointer。
+3. **planning / 純文字 reference 靜置漂移**:by-design 低頻,D1/D4/D8 季度兜底;規則 = 活的內容必有 memory pointer。
 
 **加新治理物時的規矩**:新 home / 新 artifact 類型 → 本表加 row(誰稽核它、多常跑);本表的消費點是 `skills/design-system-audit/SKILL.md`「Phase 4.5 — Governance sprawl check」Deep mode 的逐 row 對帳;原「沒 row = deep-audit C.0b 抓」那段已在 69604635 移除,目前沒有機械面會自動發現缺列。

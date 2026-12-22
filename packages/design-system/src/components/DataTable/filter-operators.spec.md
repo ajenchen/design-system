@@ -12,7 +12,7 @@
 - **加 ValueShape `datetime_single` / `datetime_range`** — `includeTime=true` 時切到這兩個 shape
 - **datetime 不另設 relative shape** — `is_relative` 維持 `date_relative`(relative 邏輯不變;12-shape 表與 code `ValueShape` union 皆無 `datetime_relative`)
 - **filter 比對精度**:`includeTime=true` 走 ms 精度;default day 級(`startOfDay` 截斷,含 `is` 日期比對 — 2026-07-04 Q6 實作於 `filter-tree.ts` `datePrecision`)(含時間的欄若照日截斷,同一天不同時刻的值會被當成相等)
-- **不新增 `time-only` column type**(業界沒人做,罕見場景)—— 後續 Phase C(2026-05-05)已補 `'time'` columnType 供 cell render(`<TimePicker>`);`time_*` ValueShape 留待日後。**`time` 欄不進篩選面板的欄位清單**(【AI 推導】:依本檔「2026-05-02 v3 datetime 拍板」第 13 項 `time-only` 場景 v1 不做;時間值套日期的條件必定 0 筆,寫 `filterable: true` 也不放行)
+- **不新增 `time-only` column type**(業界沒人做,罕見場景)—— 後續 Phase C(2026-05-05)已補 `'time'` columnType 供 cell render(`<TimePicker>`);`time_*` ValueShape 留待日後。**`time` 欄不進篩選面板的欄位清單**(【AI 推導】:依本檔「2026-05-02 v3 datetime 拍板」第 13 項 `time-only` 場景 v1 不做;時間值套日期的條件必定 0 筆,寫 `filterable: true` 也不放行)。之前存下來的條件若已經用了它,那一列照樣顯示它的欄名、清單裡也還有它,才看得出要改或刪哪一條;別的列與新加的條件都選不到(【AI 推導】,2026-12-22)
 
 ## 1. ValueShape canonical(12 種)
 

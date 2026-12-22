@@ -975,7 +975,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": "providers/codex/skills/visual-audit",
       "classification": null,
       "destination": null
@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "c1d4e3f6b8fe8bb25c97e53f76236696a6d2f7f7ec1cd1cbcbe3e7f00ca0fd82",
+      "sha256": "16416126337c4ed636a737c83ef7e6e4877ec1c5cba0393c3d4125b3abbc698b",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "becba4e99d0f8d112b3846b0f1170e2a88783391195456e06271e432d3455999",
+      "sha256": "c68d4e75f7f76b4663a56895de918cf609f7d5da527ee57043703dd609d07950",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -2887,7 +2887,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": "skills/visual-audit/references/audit-architecture.md",
       "classification": null,
       "destination": null
@@ -3871,7 +3871,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": "skills/visual-audit/references/audit-architecture.md",
       "classification": null,
       "destination": null
@@ -4919,7 +4919,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": null,
       "classification": null,
       "destination": null

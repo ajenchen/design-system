@@ -214,6 +214,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   「當聊天內容捲到最底時,那個工具列距離prompt input 應該至少要留 bottom (layout space token, 48px)的距離吧？」)。
   對話區**不**宣告 `data-layout-body`(不讓容器依最後一則自判,維持恆 48;user 原話只講常駐工具列在最後的情況,「不看最後一則是誰」是【AI 推導 2026-11-14】);
   `scripts/gates/browser/layout-body-edges-invariant.mjs` 以例外 `agent-conversation-end-48` 登記這一格(`scripts/data/layout-body-edges-exceptions.json`)。
+- **用 Fragment 包起來的訊息逐則算**:最後一則照樣是最後一則(`lib/flatten-children.ts`)。
 - **常駐判定 = 本元件**:直接子 `AgentMessage` 中最後一則 `role="agent"` 的工具列常駐(在流內佔位),
   其餘懸停/鍵盤聚焦時瞬間出現(絕對定位,零推擠);consumer 不設 `pinned`(SSOT,各 agent 一致)。
 - **自動捲到最新**:掛載與訊息數增加時捲到底;使用者往上捲離底部 > 40px 時不搶捲(往上捲 = 正在讀舊訊息,不把人拉走);
@@ -414,7 +415,7 @@ story 檔頭):本家族沒有可切換的視覺 variant/size prop —— 面板�
 | 任一 | 焦點在面板裡改過、還沒存的欄位 | 欄位自己那一層先(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」;宣告了卻沒認領的那一下照常往下關,不困住使用者) | 照上列 |
 | 任一 | 焦點在面板外(Menu / Main / Dialog)且那裡開著浮層 | 關該區自己的浮層,不跨區碰面板(作用域封閉在焦點所在區) | — |
 
-**焦點**(AI 推導,WCAG 2.4.3):**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body。並排只認**從關到開**那一次:掛上時就開著(例:頁面載入)、或版面讓它重新露出來,不搶焦點。【AI 推導:本段浮層形態的同一條;[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點】**用鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆(`AgentPanelDock`);用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(2026-10-14 實作時量到,機械閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
+**焦點**(AI 推導,WCAG 2.4.3):**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body。並排只認**從關到開**那一次:掛上時就開著(例:頁面載入)、或版面讓它重新露出來,不搶焦點;藏著時被打開、之後才露出來的也不搶(露出來那一刻使用者可能已經在做別的事)。【AI 推導:本段浮層形態的同一條;[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點】**用鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆(`AgentPanelDock`);用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(2026-10-14 實作時量到,機械閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
 
 **機制只有一個判定點**(2026-10-01):原本 `agent-panel.tsx` 自己掛一支 window 捕獲監聽(Radix 在 document 捕獲階段收 Esc、只送給疊最上層而不看焦點在哪一區;
 window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 收成 `../../lib/overlay-escape.ts` 一支:面板的分區判定 = `useEscapeRegion(rootRef)`(行為逐條保留,

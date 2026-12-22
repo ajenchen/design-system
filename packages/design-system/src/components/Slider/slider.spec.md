@@ -55,7 +55,7 @@ benchmark:
 | 離散且少量選項(3–5 個) | `SegmentedControl` / `RadioGroup` | Slider 為連續值設計,離散少量用分段控件視覺更清楚 |
 | 精確數字輸入 | `NumberInput` | Slider 難以拖到精確值,打字更快 |
 | 布林切換 | `Switch` | 布林不是數值 |
-| 「多少」而非「哪裡」(計數) | `NumberInput`(含 ±step) | Slider 傳達 position,不是 quantity |
+| 「多少」而非「哪裡」(計數) | `NumberInput`(無 ±step;要加減鈕見 `number-input.spec.md`「禁止事項」的 `endSlot` 作法) | Slider 傳達 position,不是 quantity |
 | 純篩選布林 | `Checkbox` | 非數值型篩選 |
 
 ---
@@ -228,7 +228,7 @@ Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Fi
 
 ## 常見誤解
 
-- 「Slider 可以當計數器」——錯。Slider 傳達 position(在哪裡),計數(多少)用 NumberInput ±step(見「何時不用」)
+- 「Slider 可以當計數器」——錯。Slider 傳達 position(在哪裡),計數(多少)用 NumberInput(見「何時不用」)
 - 「兩個選項可以用 Range mode」——錯。Range 是連續值區間(value = [start, end]),二元 / 布林選擇用 Switch / SegmentedControl
 - 「Slider 的 focus 用邊框升 hover 階就夠、不加外描邊」——錯(2026-09-07 撤回的舊例外;理由見「States」表下方「Focus 為什麼不用邊框換階」)
 

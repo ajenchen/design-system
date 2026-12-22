@@ -473,7 +473,7 @@ function ReadonlyDisplay({
   const iconColor = resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'
   const isTextDisplay = display !== 'tag'
   // K10+K14 fix(2026-05-04):disabled mode placeholder/empty 顯示色 → fg-disabled(neutral-6),非 fg-muted(neutral-7)
-  //   user canonical:disabled 顯著性優於 muted。同時 plain mode 必須 respect placeholder prop(之前忽略 = bug)
+  //   user canonical:disabled 顯著性優於 muted
   const emptyColorCls = fieldEmptyColorClass(resolvedMode)
   // 檢視 / 唯讀沒有值時一律「-」(可編輯的表格格子空白),不畫提示字 —— 提示字是給填寫的人看的(field-controls.spec.md「null / undefined 值」)
   const emptyText = resolvedMode === 'disabled' ? placeholder ?? emptyDisplay : emptyDisplay
@@ -501,7 +501,7 @@ function ReadonlyDisplay({
       // 對齊 field-controls.spec.md 共享 contract (a)「4 mode 共享同一 renderer(禁 edit-only)」。
       if (selectedItemRenderer && selectedOpt) {
         return (
-          <span className={cn(fieldDisplayTextClass(sz), 'inline-flex items-center min-w-0', nakedCellRowModeAlign, className)}>
+          <span className={cn(fieldDisplayTextClass(sz), 'inline-flex max-w-full items-center min-w-0', nakedCellRowModeAlign, className)}>
             {selectedItemRenderer(selectedOpt)}
           </span>
         )

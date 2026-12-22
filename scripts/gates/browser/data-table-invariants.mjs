@@ -2858,9 +2858,9 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
 //   ③ 圖形(svg / img / 勾選框 / 開關)不得被切一半(完全看得到或完全看不到),也不得畫到格子外;
 //   ④ 字看得到的部分不得畫進格子左右內距(進了內距 = 省略號層比格子內容盒寬,字貼著格線)。
 // 儀器(不成立 = 儀器失效,紅但不指控產品):格寬真的 ≤ I54_COL_WIDTH + 1;每一種畫法至少量到一格;整輪至少有一段字被截(窄得夠);
-//   字型偏移與此無關(不量中線)。
+//   名字、數量、金額用長值(夾具 longValues):短值放得下,數字與金額欄一段被截的字都沒有,綠了也沒量到東西(BL-816);字型偏移與此無關(不量中線)。
 // 對照組(同一輪):注入 `text-overflow: clip`(拿掉省略號)→ ② 必紅;注入 `white-space: normal`(允許換行)→ ① 或 ② 必紅;
-//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅。
+//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅;省略號只設在外層、字自己的區塊不裁 → ② 必紅。
 // 欄寬 = 使用者拖得到的最窄寬(DataTable 原始碼的 `MIN_COLUMN_WIDTH`,讀原始碼、不抄數字):比它更窄的欄只有產品自己寫 minWidth 才會出現
 const I54_COL_WIDTH = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
 if (!(I54_COL_WIDTH > 0)) { console.error('✗ I54 儀器失效:讀不到 DataTable 原始碼的 MIN_COLUMN_WIDTH(改名或搬家了?)'); process.exit(1) }
@@ -2963,7 +2963,7 @@ const I54_CONFIGS = [
   ['sm 唯讀', { size: 'sm', editable: false }],
 ]
 for (const [label, base] of I54_CONFIGS) {
-  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }
+  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, longValues: true, width: 1400 }
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   const wrapCols = i54WrapCols()
   const m = await measureNarrowCells(I54_COLS, wrapCols)
@@ -2984,7 +2984,7 @@ for (const [label, base] of I54_CONFIGS) {
 }
 // 對照組:同一張表注入四種破法,各自必須量到問題(量不到 = 這支量具抓不到它要抓的那件事)
 {
-  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, longValues: true, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   for (const [name, css] of [['拿掉省略號(text-overflow: clip)', '[data-first-line-fixture] *{text-overflow:clip!important}'], ['允許換行(white-space: normal)', '[data-first-line-fixture] *{white-space:normal!important}'],
     ['格內各層不裁切(overflow: visible;只剩格子本身裁 = 硬裁)', '[data-first-line-fixture] [role="cell"] *{overflow:visible!important}'],
     ['省略號設在外層、字自己的區塊不裁切(BL-816 修前數字與金額欄的樣子)', '[data-first-line-fixture] [role="cell"] .truncate{display:block!important;overflow:visible!important;text-overflow:clip!important}[data-first-line-fixture] [role="cell"] :has(>.truncate){display:block!important;overflow:hidden!important;text-overflow:ellipsis!important}']]) {

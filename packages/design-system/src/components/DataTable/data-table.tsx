@@ -430,7 +430,7 @@ export interface DataTableProps<TData extends RowData>
    * Slice D Step 4(spreadsheet semantics,2026-05-10 user 拍板 + codex Layer B Q2.1 confirm):
    * 試算表式選格:click 1=select / click 2=edit / Shift+click=range。
    * Default false opt-in(per codex「DataTable is not a spreadsheet」既有原則 +
-   * data-table.principles.stories.tsx「不是試算表」principle story)。
+   * data-table.principles.stories.tsx「使用指引」principle story)。
    * Enable 後 cell click 行為(**每一格都一樣**,含唯讀格、開關格與連結格的空白處;user 2026-09-26
    * 點任何格,藍框都跟過去(轉述)):
    *   - Plain click → setSelectedCellId(格游標移到這一格),**不**進 edit mode
@@ -2779,7 +2779,7 @@ function DataTableInner<TData extends RowData>(
    * 世界級對照(2026-09-03 讀 AG Grid v33.3.2 第一手原始碼,經跨模型獨立取證;
    * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyComp.ts#L28-L60、
    * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/headerRendering/cells/column/headerCellCtrl.ts#L428、
-   * https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135):
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135):
    * **結構性免疫來自「寬度只算一次」,不是來自「把 header 塞進捲動容器」** —— 這兩件事
    * 是分開的,先前這段註解把它們綁在一起是錯的:
    * - AG Grid v33.3.2(2026-09 時對照的那一代,見 data-table.spec.md「對照基準的版本政策」)的 header **就是獨立 viewport**,由 `GridBodyScrollFeature`
@@ -4234,7 +4234,7 @@ function DataTableInner<TData extends RowData>(
    * 這個 Map 是欄寬的唯一真相源,兩邊各自「讀」它、
    * 沒有任何一邊自己重算分配(AG Grid v33.3.2 是 `HeaderCellCtrl.setupWidth` 與 `CellPositionFeature.onWidthChanged`
    * 各自訂閱同一個 `widthChanged`,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/headerRendering/cells/column/headerCellCtrl.ts#L428、
-   * https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135;我們是 React 受控渲染讓兩棵 DOM 在同一次 commit 讀同一個 Map,
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135;我們是 React 受控渲染讓兩棵 DOM 在同一次 commit 讀同一個 Map,
    * 對 React 而言更強 —— 不可能有一邊漏訂閱)。
    *
    * **三個區都要進來**(2026-09-03 跨模型對照 v33 原始碼後補上釘選區):v33 的

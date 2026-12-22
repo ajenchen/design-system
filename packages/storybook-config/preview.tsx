@@ -101,7 +101,7 @@ export const sharedParameters = {
 // 每支 story 渲染(含 play)完成後:焦點若被判成鍵盤焦點、而且真的畫出 outline,就放掉;只放掉「畫得出線」的 ——
 // 容器(outline none)與文字輸入框(插入點)不動,焦點行為照舊。要示範焦點的 story(滑鼠移過 / 鍵盤聚焦、焦點鎖、
 // 焦點接力)用 `parameters.demoFocus = 'keep'` 宣告;閘 `scripts/gates/browser/story-demo-focus-invariant.mjs` 讀 `<html data-demo-focus>`
-// 逐支驗。規則 owner:ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」。
+// 逐支驗。規則 owner:ds-canonical/rules/story-rules.md「示範時的焦點」。
 export type DemoFocus = 'mouse' | 'keep'
 const demoFocusOf = (parameters: Record<string, unknown> | undefined): DemoFocus =>
   parameters?.demoFocus === 'keep' ? 'keep' : 'mouse'

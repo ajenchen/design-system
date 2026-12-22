@@ -81,7 +81,7 @@ export const Overview = {
           {/* Live example */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel className="font-medium">即時預覽</SpecLabel>
-            {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「Tooltip — 純文字」那則) */}
+            {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「使用指引」) */}
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
                 <Button variant="tertiary" startIcon={Download} size="sm" onClick={fn().mockName('下載對帳單')}>下載對帳單</Button>

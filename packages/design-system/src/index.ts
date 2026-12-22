@@ -190,6 +190,7 @@ export {
 } from './components/Carousel/index'
 export type {
   CarouselApi,
+  CarouselDotsProps,
 } from './components/Carousel/index'
 export {
   ChartContainer,

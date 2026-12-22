@@ -157,7 +157,7 @@ function F3Cells() {
 // 「軸一 view mode」(user 2026-10-21 C1 甲);`scripts/gates/browser/reading-context-invariant.mjs` G1-V 在 CI 逐格量(`data-view-case` 是它找格子的錨;
 // 2026-11-25 取代不在 CI 的手動探針 probe-inline-edit-align.mjs)。`scripts/gates/browser/field-text-left-edge-invariant.mjs` 另量其中一部分格子的
 // 「值左緣 = 控件左緣」(跳過 Tag、頭像、前面還有東西的字;格數記在 field-text-left-edge-inventory.json)。
-// 長相與既有範例(Field 展示「欄位狀態連動」、各控件「四模式」)相同,沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
+// 長相與既有範例(Field 展示「停用與純顯示狀態傳給所有控件」、各控件「四模式」)相同,沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
 const viewPriority = [
   { value: 'high', label: '高' },
   { value: 'medium', label: '中' },
@@ -216,30 +216,31 @@ export function ViewAlignmentProbe() {
 // 規則住 tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 第 (3) 層
 // 真的滑過每一格的字、等全文提示畫出來(表格的格子由同一支閘另外量「第一行對齊夾具」的窄欄)。
 // `tooltip` = 這一格的字放不下、必須有全文提示;`none` = 放得下的對照,不得出提示。
+// 唯讀 / 停用的格仍是一個讀螢幕軟體會念的控件,各給名稱(純顯示是一般文字,不用)。
 // 每一格刻意窄(w-24 / w-44),值用真的會這麼長的內容;`plain-*` = TruncatedText 直接放在一般區塊 / 已截斷的外層裡(產品自己的用法)。
 const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
 const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/installment-payment'
+const TRUNCATION_URL_LABEL = '結帳流程改版規格:信用卡分期與行動支付' // 沒給 label 的網址只顯示主機名,放得下
 const truncationPlans = [{ value: 'enterprise', label: '企業方案(含單一登入、稽核紀錄與專屬客服)' }]
 const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boolean; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
-  { key: 'input-readonly', expect: 'tooltip', control: <Input mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view', expect: 'tooltip', narrow: true, control: <NumberInput mode="view" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
-  { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput mode="readonly" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
-  { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
-  { key: 'link-view', expect: 'tooltip', control: <LinkInput mode="view" value={TRUNCATION_URL} onChange={() => {}} /> },
-  { key: 'link-disabled', expect: 'tooltip', control: <LinkInput mode="disabled" value={TRUNCATION_URL} onChange={() => {}} /> },
-  { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput mode="disabled" icon={Globe} value={TRUNCATION_URL} onChange={() => {}} /> },
+  { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput aria-label="核准預算" mode="readonly" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
+  { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput aria-label="核准預算" mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
+  { key: 'link-view', expect: 'tooltip', control: <LinkInput mode="view" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
+  { key: 'link-disabled', expect: 'tooltip', control: <LinkInput aria-label="規格連結" mode="disabled" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
+  { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput aria-label="規格連結" mode="disabled" icon={Globe} value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
   { key: 'select-view', expect: 'tooltip', control: <Select mode="view" options={truncationPlans} value="enterprise" /> },
-  { key: 'select-disabled', expect: 'tooltip', control: <Select mode="disabled" options={truncationPlans} value="enterprise" /> },
+  { key: 'select-disabled', expect: 'tooltip', control: <Select aria-label="方案" mode="disabled" options={truncationPlans} value="enterprise" /> },
   { key: 'date-view', expect: 'tooltip', narrow: true, control: <DatePicker mode="view" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
-  { key: 'date-disabled', expect: 'tooltip', narrow: true, control: <DatePicker mode="disabled" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
-  { key: 'range-view', expect: 'tooltip', narrow: true, control: <DatePicker.Range mode="view" value={['2026-06-01', '2026-07-20']} onChange={() => {}} /> },
-  { key: 'range-view-two-ends', expect: 'tooltip', narrow: true, control: <DatePicker.Range mode="view" formatRange={false} value={['2026-06-01', '2026-07-20']} onChange={() => {}} /> },
+  { key: 'date-disabled', expect: 'tooltip', narrow: true, control: <DatePicker aria-label="上線時間" mode="disabled" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
+  { key: 'range-view', expect: 'tooltip', narrow: true, control: <DatePicker.Range mode="view" formatRange value={['2026-06-01', '2026-07-20']} onChange={() => {}} /> },
+  { key: 'range-view-two-ends', expect: 'tooltip', narrow: true, control: <DatePicker.Range mode="view" value={['2026-06-01', '2026-07-20']} onChange={() => {}} /> },
   { key: 'plain-in-block', expect: 'tooltip', control: <div className="text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'plain-in-truncated', expect: 'tooltip', control: <div className="truncate text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'input-view-short', expect: 'none', control: <Input mode="view" value="結帳流程改版" onChange={() => {}} /> },
   { key: 'number-view-short', expect: 'none', control: <NumberInput mode="view" value={42} onChange={() => {}} /> },
-  { key: 'link-disabled-short', expect: 'none', control: <LinkInput mode="disabled" value="https://acme.example" onChange={() => {}} /> },
+  { key: 'link-disabled-short', expect: 'none', control: <LinkInput aria-label="規格連結" mode="disabled" value="https://acme.example" onChange={() => {}} /> },
   { key: 'plain-in-block-short', expect: 'none', control: <div className="text-body"><TruncatedText>結帳流程改版</TruncatedText></div> },
 ]
 export function ValueTruncationTooltipProbe() {

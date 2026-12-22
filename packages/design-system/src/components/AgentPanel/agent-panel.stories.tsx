@@ -1018,7 +1018,7 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
 
 /** 沒有 URL 的確認框:一般 modal(不傳 persistentElements),傳送到畫布,蓋住一切含代理(v14 條 A)。 */
 /**
- * 沒有網址的刪除確認框:照 Dialog 規格的破壞性動作範本(dialog.anatomy「破壞性動作 Dialog」/ dialog.spec「何時用」):
+ * 沒有網址的刪除確認框:照 Dialog 規格的破壞性動作範本(dialog.stories「危險操作」/ dialog.spec「何時用」):
  * header 只放一行問句、body 說明是哪一筆與後果、footer 取消(tertiary)+ 刪除(primary danger)。
  * 2026-09-09 user 抓到:我把任務名稱塞進標題(兩行)、沒有 body、用 DialogDescription 硬撐 —— root cause 是沒照範本,自己拼。
  * 位置:遮罩蓋整張畫布(含代理,v14 條 A),框由 DS Dialog 自己置中於它被傳送進的容器 = 整個模擬視窗(dialog.tsx `left-1/2 top-1/2

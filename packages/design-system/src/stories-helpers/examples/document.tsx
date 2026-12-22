@@ -1,3 +1,4 @@
+// @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 styles/document.css(複查 2026-12-22)
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'

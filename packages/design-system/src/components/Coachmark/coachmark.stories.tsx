@@ -80,7 +80,7 @@ const tourSteps = [
  * Radix 狀態 race → 直接不開,使用者看到按了「下一步」卡片就不見。
  * 修法:**只 active step render Coachmark wrapper**,Radix 每 step 視為 fresh mount,無 race。
  * 錨點:目前那一步的錨點是卡片的觸發點(點它開關卡片);其他錨點點下去 = 在那一步打開卡片(2026-10-28,錨點不再是點了沒反應的按鈕;
- * 同設計原則頁「點錨點看卡片」)。導覽結束後不另做「重新開始」入口(user 08-07「讓使用者去找原本的觸發點不好嗎？」)。
+ * 同設計原則頁「每一步指向當下要用的功能」)。導覽結束後不另做「重新開始」入口(user 08-07「讓使用者去找原本的觸發點不好嗎？」)。
  */
 function StepTour({ steps, kind }: { steps: typeof tourSteps; kind: 'new-features' | 'tips' }) {
   const [step, setStep] = React.useState(0)
