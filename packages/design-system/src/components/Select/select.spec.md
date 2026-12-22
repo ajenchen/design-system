@@ -243,6 +243,12 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 兩 prop 不互斥——同時設定時 `startIcon` 勝(渲染分支見 `select.tsx`)。
 
+**選顏色的選單 = 前綴色票 + 顏色名稱**(user 2026-12-22「為何顏色選單不能是文字選項前綴圖示是色票？放狀態點的選項不是也有類似設計嗎？」):選項的 `startContent` 放一顆圓色票,名稱是純文字;欄位上的已選值也是色票 + 名稱(上表「Value 前綴節點」)。
+- 選的是**顏色本身**才用色票;選的是帶顏色的**分類**(狀態、類別)用 tag 模式(下節)。
+- 色票大小同狀態點的選項:外框 = 圖示格、圓 = 圖示格 − 2,置中(`../Avatar/avatar.spec.md`「PresenceDot(公開零件)」)【AI 推導】。
+- 色票的顏色 = 選了以後畫面上真的會出現的那一階,不另挑淡底【AI 推導】;色票不念,念的是名稱。
+- 範例:Calendar「多個來源:會議、任務與公司活動」的「新增來源」→「顏色」。
+
 ### tag 模式
 
 - 用 Tag 呈現選中值,由觸發欄位開啟 SelectMenu
@@ -358,6 +364,7 @@ Select 是 **Field Controls family 成員**——互動狀態(focus / invalid / 
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `calendar-parts.spec.md`
 - `checkbox.spec.md`
 - `combobox.spec.md`
 - `command.spec.md`

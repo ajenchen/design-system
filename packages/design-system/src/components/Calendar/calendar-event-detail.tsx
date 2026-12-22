@@ -20,7 +20,7 @@ import { endChangePatch, parseEventDate, startChangePatch } from './calendar-lay
  *   (事件名稱;浮層名稱經 PopoverTitle 自動接 aria-labelledby)/ PopoverBody),
  *   InlineEdit(各欄 renderRead / renderEdit / multiline / editable 閘;可改時「標題」也是一欄), Field + FieldLabel + FieldGroup(垂直排、閱讀情境),
  *   Switch(全天:可改時直接切換;只能看時不畫這一欄【ALLDAY-VIEW(定)】), DatePicker(開始 / 結束各一個:檢視 mode="view"、編輯 showTime + defaultOpen;
- *   結束的日曆把開始日之前畫成不可選 disabledDate), Select(類別:display="tag")]
+ *   結束的日曆把開始日之前畫成不可選 disabledDate), Select(類別:display="tag" + clearable)]
  * - 寬:360(PopoverContent width = ./calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,popover.spec.md「寬度」的數字固定寬;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】,2026-12-09 起;之前是 Popover 預設 288)
  * - tokens: --layout-space-loose(標題列下內距 = 標題 → 第一欄)/ --layout-space-tight(欄與欄)/ --font-body-lg-size(標題列按鈕佔位 = 16px 標題那一行)
  *   —— 都是事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列 / 內距,2026-11-27 user 定;Popover / overlay-surface 通則不動);
@@ -47,7 +47,9 @@ export interface CalendarCategory {
 
 /**
  * 詳情交回的修改(`onEventChange(event, patch)` 的第二個參數):只帶這一次改到的欄位。
- * 時間一律是本地牆上時間字串("YYYY-MM-DD" / "YYYY-MM-DDTHH:mm";全天的 end 照舊「不含」);選了類別時 `categoryId` 與 `color` 一起給。
+ * 時間一律是本地牆上時間字串("YYYY-MM-DD" / "YYYY-MM-DDTHH:mm";全天的 end 照舊「不含」);選了類別時 `categoryId` 與 `color` 一起給,
+ * 清空類別時兩個一起給 `null`(= 這一筆沒有自己的類別與顏色,畫面回到來源的顏色 → blue)。用 `null` 不用 `undefined`:寫成 JSON 送後端時 `undefined` 整個欄位會不見,
+ * 等於沒清。
  */
 export interface CalendarEventPatch {
   title?: string
@@ -56,8 +58,8 @@ export interface CalendarEventPatch {
   allDay?: boolean
   location?: string
   description?: string
-  categoryId?: string
-  color?: CategoricalColor
+  categoryId?: string | null
+  color?: CategoricalColor | null
 }
 
 /**
@@ -147,7 +149,7 @@ export function createDetailAnchor(element: HTMLElement, horizontalFrom: HTMLEle
 
 /** 一筆事件在詳情裡要用的欄位(Calendar 從當下的 events 依 id 取最新那一筆、正規化後交進來;本檔不存事件) */
 export interface CalendarEventDetailEntry<E> {
-  event: E & { title: string; location?: string; description?: string; categoryId?: string }
+  event: E & { title: string; location?: string; description?: string; categoryId?: string | null }
   allDay: boolean
   /** 開始 / 結束兩欄的值(calendar-layout.ts detailRangeOf:全天 = 日期、結束日含;Calendar 依 start / end 字面 memo,同一筆沒改就是同一個陣列) */
   range: [string, string]
@@ -385,10 +387,11 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
             label={labels.detailCategory}
             placeholder={labels.detailCategoryPlaceholder}
             editable={editable}
-            // 選了類別 → categoryId 與 color 一起交回(月格畫的是 event.color,兩者同一下換;AI 推導)
+            // 選了類別 → categoryId 與 color 一起交回(月格畫的是 event.color,兩者同一下換;AI 推導);
+            // 清空 → 兩個一起交回 null(顏色回到來源 → blue)【COLOR-CLEAR(定),user 2026-12-22】
             onCommit={(id) => {
               const next = categories.find((c) => c.id === id)
-              if (next) onChange({ categoryId: next.id, color: next.color })
+              onChange({ categoryId: next?.id ?? null, color: next?.color ?? null })
             }}
             // 有值:類別 Tag(Select 的檢視,inline-edit.tsx「格式化 read 鐵律」);沒值:InlineEdit 自己的佔位字
             renderRead={category ? (value) => <SelectView value={value} options={categoryOptions} /> : undefined}
@@ -409,5 +412,6 @@ function SelectView({ value, options }: { value: string; options: SelectOption[]
 }
 
 function SelectEdit({ size, value, options, label, onChange }: { size: FieldSize; value: string; options: SelectOption[]; label: string; onChange: (next: string) => void }) {
-  return <Select defaultOpen display="tag" size={size} value={value} options={options} aria-label={label} onChange={(next) => onChange(next as string)} />
+  // clearable:可以清空(何時出現 ×、清完收起、讀屏名稱 = 全欄位家族同一條,../Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)
+  return <Select defaultOpen clearable display="tag" size={size} value={value} options={options} aria-label={label} onChange={(next) => onChange(next as string)} />
 }
