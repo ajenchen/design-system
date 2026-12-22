@@ -2416,6 +2416,21 @@ tag_row expect_block "export const A = () => $ROW 部門<Tag>財務</Tag><Tag>�
 tag_row expect_block "export const A = () => <div className=\"flex flex-col gap-1\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR11. 直排 → BLOCK"
 tag_row expect_block "export const A = () => <div className=\"flex flex-wrap gap-2\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR12. 間距不是 4px → BLOCK"
 
+# 擋下時的訊息要帶到對的值:標籤 8px 被擋,訊息只列 12 / 16 → 產品端實測照著改成 12px,仍然不是規格的 4px。
+# TR13 看訊息;TR15 = 照訊息改完的同一段內容要放行(文字、按鈕留在外層)。
+MIXED() { printf '%s' "export const A = () => (
+  <div role=\"group\" aria-label=\"已套用的篩選條件\" className=\"flex flex-wrap items-center $1\">
+    <span>符合條件 12 張</span>
+    $2{conditions.map(({ key, text }) => <Tag key={key} onRemove={() => clear(key)}>{text}</Tag>)}$3
+    <Button variant=\"text\" size=\"xs\" onClick={clearAll}>清除全部</Button>
+  </div>
+);"; }
+run_hook "Write" "$APP_TSX" "content" "$(MIXED gap-2 '' '')"
+expect_block "TR13. 標籤跟文字、按鈕混排 8px → BLOCK,訊息講出標籤之間用 gap-1" "標籤之間用 gap-1"
+tag_row expect_block "export const A = () => <div className=\"flex flex-wrap gap-2\">{tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>;" "TR14. 整排只有標籤但 8px → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "$(MIXED 'gap-[var(--layout-space-tight)]' '<div className="flex flex-wrap gap-1">' '</div>')"
+expect_silent "TR15. 照訊息改:標籤自己包一層 gap-1 → silent"
+
 # ── 同一個值在 .tsx 與 .css 同一個判定(BL-713;產品端 168 候選實測:膠囊 .tsx 放行、.css 擋下)──
 # 每一列:名稱 | .tsx 的 class | .css 的宣告 | 兩邊共同的判定
 while IFS='|' read -r name cls css verdict; do
