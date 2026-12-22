@@ -100,7 +100,7 @@ const animateValue = (text, name) => { const m = new RegExp(String.raw`--animate
 const utilityAnimation = (text, name) => { const m = new RegExp(String.raw`@utility\s+animate-${name}\s*\{\s*animation\s*:\s*([^;]+);\s*\}`).exec(text); return m ? m[1] : null }
 
 // ── 讀進來的東西(selftest 在這裡注入舊形狀,判定邏輯完全不分支) ─────────────────────────
-// 會被 Tailwind 掃到的程式碼:DS 原始碼 + DS 內部 dev 入口 + 產品端(src/globals.css 的 @source)
+// 會被 Tailwind 掃到的程式碼:DS 原始碼 + DS 內部 dev 入口 + 產品端(src/globals.css 與 .storybook/storybook.css 的 @source)
 const codeFiles = [join(DS), join(ROOT, 'src'), join(ROOT, 'apps')].flatMap((d) => walk(d, /\.(tsx?|jsx?)$/))
   .filter((p) => !/\.d\.ts$/.test(p))
   .map((p) => ({ path: rel(p), text: readFileSync(p, 'utf8') }))
