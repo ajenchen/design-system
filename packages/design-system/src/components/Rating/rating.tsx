@@ -110,11 +110,11 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     const valueText = t('rating', 'valueText', (value: number, max: number) => `${value} 星,共 ${max} 星`)
     // 2026-06-08 SSOT:<Field disabled> cascade(原 isInteractive 只看 local disabled prop)
     const disabled = useResolvedFieldDisabled(disabledProp)
-    // <Field mode="readonly"> cascade(2026-06-12 補):Rating 的 readonly 呈現 = 唯讀精簡版「★ 數值」
+    // <Field mode="readonly" / "view"> cascade(view 2026-12-22 補):Rating 兩種的呈現 = 唯讀精簡版「★ 數值」
     // (2026-09-26 起;role=img)——不包灰框,只鎖互動。
     const resolvedMode = useResolvedFieldMode({ mode: undefined, disabled, readOnly: readOnlyProp })
     // 精簡版不只看解析結果:readOnly 與停用同時成立仍是精簡版、整塊淡化(rating.spec.md「邊界案例」),跟 Checkbox / Switch(只看解析結果)不同
-    const readOnly = readOnlyProp || resolvedMode === 'readonly'
+    const readOnly = readOnlyProp || resolvedMode === 'readonly' || resolvedMode === 'view'
     // 尺寸解析(field-context useResolvedFieldSize;順序住 field-controls.spec.md「Field context cascade」表 size 列):
     // prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> Field 預設 md > 表格 surface size > md。
     // 不傳 fallback:傳了會排在 Field 預設與 surface size 前面(那是 Switch / Checkbox 的 'md' 寫法,表格格子就接不到 surface size);
@@ -181,6 +181,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (!isInteractive) return
+      // 必填的評過就不能退回沒評,最低停在 1;選填可以退到 0
+      const lowest = fieldCtx?.required && wholeValue > 0 ? 1 : 0
       const step = 1 // 只有整顆(rating.spec.md「Interactive vs ReadOnly」)
       // Full ARIA slider pattern(WAI-ARIA):Arrow / Home / End 支援 — D4 UX audit 2026-04-22
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
@@ -188,10 +190,10 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         setValue(Math.min(max, wholeValue + step))
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
         e.preventDefault()
-        setValue(Math.max(0, wholeValue - step))
+        setValue(Math.max(lowest, wholeValue - step))
       } else if (e.key === 'Home') {
         e.preventDefault()
-        setValue(0)
+        setValue(lowest)
       } else if (e.key === 'End') {
         e.preventDefault()
         setValue(max)
@@ -289,7 +291,14 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
               filled={displayValue >= starValue}
               interactive={isInteractive}
               onHover={() => { if (isInteractive) setHoverValue(starValue) }}
-              onClick={() => { if (isInteractive) setValue(starValue) }}
+              // 選填:再點目前那一顆 = 清回沒評,預覽一起收掉才看得到結果;Field 標了必填就不清(rating.spec.md「清除」)
+              onClick={() => {
+                if (!isInteractive) return
+                if (starValue !== wholeValue) return setValue(starValue)
+                if (fieldCtx?.required) return
+                setHoverValue(null)
+                setValue(0)
+              }}
             />
           )
         })}

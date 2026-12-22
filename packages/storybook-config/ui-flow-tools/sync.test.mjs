@@ -167,6 +167,26 @@ test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤
   assert.deepEqual(errors, [])
   await release('Error')
   assert.deepEqual(errors, ['本機資源釋放失敗 /preload.js'])
+  // 頁面關閉而放棄的讀取不算錯，逾時與 404 要留下紀錄。
+  const read = async (fetch) => {
+    errors.length = 0
+    await handle({
+      request: () => ({ url: () => 'http://localhost/a.js', method: () => 'GET', headers: () => ({}) }),
+      fetch,
+      abort: async () => {},
+      fulfill: async () => {},
+    })
+    return errors.join()
+  }
+  const fail = (name, message) => async () => {
+    throw Object.assign(new Error(message), { name })
+  }
+  assert.equal(await read(fail('TargetClosedError', 'closed')), '')
+  assert.match(await read(fail('TimeoutError', 'Timeout 15000ms exceeded')), /無法讀取本機資源 \/a.js，Timeout/)
+  assert.match(
+    await read(async () => ({ ok: () => false, status: () => 404, dispose: async () => {} })),
+    /本機資源讀取失敗 404/,
+  )
 })
 
 test('整站清單核對縮圖，保留變更檔，移除 story 才回收其產物', async (t) => {

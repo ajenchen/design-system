@@ -8,10 +8,9 @@ import { MenuItem, MenuGroup } from './menu-item'
 import { AVATAR_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 // Avatar is now passed as AvatarData (data object), rendered internally by MenuItem
 
 const meta: Meta = {
@@ -82,44 +81,13 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI
-
-   區段標題 / 說明走共用 ExampleSection(標題 ↔ 說明 2px、標題區 → 內容 loose 跟密度;2026-10-28 A4,
-   之前本檔自帶 H3 / Desc,標題 ↔ 說明 4px、標題區 → 內容寫死 12 / 16)。Th / Td 是本檔表格的列樣式,留在本檔。
-   ═══════════════════════════════════════════════════════════════════════════ */
 
 // 本頁人員頭像都接名片(avatar.spec.md「Avatar HoverCard 原則」);名片頭像用觸發點同一張圖(或同樣沒有圖)
 const aliceCard = (avatarSrc?: string) => samplePersonCard({ ...SAMPLE_PEOPLE.alice, avatarSrc })
 const bobWangCard = (avatarSrc?: string) => samplePersonCard({ ...SAMPLE_PEOPLE.bobWang, avatarSrc })
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', 'bg'], ['text', 'label'], ['icon', 'icon'], ['desc', 'desc']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="text-fg-muted w-7 shrink-0">{label}</span>
-        <span className="font-mono text-fg-secondary">{colors[key]}</span>
-      </span>
-    ))}
-  </div>
-)
-
-const PropRow = ({ label, dot, children }: { label: string; dot?: string; children: React.ReactNode }) => (
-  <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
-    <span className="text-[11px] text-fg-muted font-medium w-[80px] shrink-0 pt-0.5 flex items-center gap-1.5">
-      {dot && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
-      {label}
-    </span>
-    <div className="flex-1 text-[12px] font-mono text-fg-secondary">{children}</div>
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['bg', 'bg'], ['text', 'label'], ['icon', 'icon'], ['desc', 'desc']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -137,10 +105,10 @@ const Z = {
 
 /** Horizontal zone block */
 const BpZoneH = ({ w, color, label, sub }: { w: number; color: { bg: string; border: string; text: string }; label: string; sub?: string }) => (
-  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5"
-    style={{ width: w, height: '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="text-[10px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none" style={{ color: color.text }}>{sub}</span>}
+  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
+    style={{ minWidth: w, height: '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
+    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    {sub && <span className="text-caption font-mono" style={{ color: color.text }}>{sub}</span>}
   </div>
 )
 
@@ -148,8 +116,8 @@ const BpZoneH = ({ w, color, label, sub }: { w: number; color: { bg: string; bor
 const BpZoneV = ({ h, color, label, sub }: { h: number; color: { bg: string; border: string; text: string }; label: string; sub?: string }) => (
   <div className="flex items-center justify-center gap-1.5"
     style={{ height: h, width: '100%', background: color.bg, borderTop: `1.5px dashed ${color.border}`, borderBottom: `1.5px dashed ${color.border}` }}>
-    <span className="text-[10px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none" style={{ color: color.text }}>{sub}</span>}
+    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    {sub && <span className="text-caption font-mono" style={{ color: color.text }}>{sub}</span>}
   </div>
 )
 
@@ -177,7 +145,7 @@ export const Overview = {
         <div className="flex flex-col gap-4">
           {/* Full structure */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">含勾選框與標記的選單列</span>
+            <SpecLabel className="font-medium">含勾選框與標記的選單列</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {[
                 { name: 'checkbox', color: 'warning' },
@@ -187,46 +155,46 @@ export const Overview = {
                 { name: 'tag', color: 'warning' },
               ].map((s) => (
                 // magenta 沒有 --magenta / --magenta-subtle 語意 token(只有 hover / active),改讀 categorical 色階 —— 跟下方兩張圖的 description 同一組色
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={s.color === 'magenta'
                     ? { borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' } // @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22)
                     : { borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <span className="text-[10px] text-fg-muted">
+            <SpecLabel>
               名稱與說明各預設一行。名稱太長時，先截斷名稱，保留旁邊的標記。
-            </span>
+            </SpecLabel>
           </div>
 
           {/* Prefix alignment modes */}
           <div className="flex gap-8">
             <div className="flex flex-col gap-2 items-start">
-              <span className="text-[11px] text-fg-muted font-medium">Inline 對齊（prefix &le; 24px）</span>
+              <SpecLabel className="font-medium">Inline 對齊（prefix &le; 24px）</SpecLabel>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-                <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>icon 16px</span>
                 <div className="flex flex-col gap-0.5">
-                  <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>label</span>
-                  <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' }}>description</span>{/* @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
-              <span className="text-[10px] text-fg-muted font-mono">prefix 容器高度 = 一行文字高度，對齊第一行 label</span>
+              <SpecLabel className="font-mono">prefix 容器高度 = 一行文字高度，對齊第一行 label</SpecLabel>
             </div>
             <div className="flex flex-col gap-2 items-start">
-              <span className="text-[11px] text-fg-muted font-medium">Block 對齊（avatar &gt; 24px + description）</span>
+              <SpecLabel className="font-medium">Block 對齊（avatar &gt; 24px + description）</SpecLabel>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-                <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>avatar 32px</span>
                 <div className="flex flex-col gap-0.5">
-                  <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>label</span>
-                  <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' }}>description</span>{/* @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
-              <span className="text-[10px] text-fg-muted font-mono">prefix 容器高度 = label行高 + 2px + desc行高，對齊文字塊中心</span>
+              <SpecLabel className="font-mono">prefix 容器高度 = label行高 + 2px + desc行高，對齊文字塊中心</SpecLabel>
             </div>
           </div>
         </div>
@@ -234,8 +202,7 @@ export const Overview = {
 
       {/* Props */}
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -262,10 +229,8 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
-        <p>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</p>
+          </DocTable>
+        <DocText>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</DocText>
       </ExampleSection>
     </div>
   ),
@@ -303,34 +268,34 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">Size</span>
+          <SpecLabel className="w-20 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">Mode</span>
+          <SpecLabel className="w-20 shrink-0">Mode</SpecLabel>
           <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             <SegmentedControlItem value="single">single</SegmentedControlItem>
             <SegmentedControlItem value="multi">multi</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">selected</span>
+          <SpecLabel className="w-20 shrink-0">selected</SpecLabel>
           <SegmentedControl size="sm" aria-label="selected" value={selected ? 'on' : 'off'} onValueChange={(v) => setSelected(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">disabled</span>
+          <SpecLabel className="w-20 shrink-0">disabled</SpecLabel>
           <SegmentedControl size="sm" aria-label="disabled" value={disabled ? 'on' : 'off'} onValueChange={(v) => setDisabled(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">startIcon</span>
+          <SpecLabel className="w-20 shrink-0">startIcon</SpecLabel>
           {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);icon / avatar 互斥,停用的一側恆為 off,不會是當前值 */}
           <SegmentedControl size="sm" aria-label="startIcon" value={hasIcon ? 'on' : 'off'} onValueChange={(v) => setHasIcon(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
@@ -338,21 +303,21 @@ const InspectorInner = () => {
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">avatar</span>
+          <SpecLabel className="w-20 shrink-0">avatar</SpecLabel>
           <SegmentedControl size="sm" aria-label="avatar" value={hasAvatar ? 'on' : 'off'} onValueChange={(v) => setHasAvatar(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={hasIcon}>on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">description</span>
+          <SpecLabel className="w-20 shrink-0">description</SpecLabel>
           <SegmentedControl size="sm" aria-label="description" value={hasDesc ? 'on' : 'off'} onValueChange={(v) => setHasDesc(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-20 shrink-0">tag</span>
+          <SpecLabel className="w-20 shrink-0">tag</SpecLabel>
           <SegmentedControl size="sm" aria-label="tag" value={hasTag ? 'on' : 'off'} onValueChange={(v) => setHasTag(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
@@ -387,7 +352,7 @@ const InspectorInner = () => {
           {/* 2D Blueprint */}
           <div className="flex flex-col gap-2">
             {/* Legend */}
-            <div className="flex items-center gap-4 text-[10px] flex-wrap">
+            <SpecLabel as="div" className="flex items-center gap-4 flex-wrap">
               {[
                 { c: Z.pad, l: '內距' },
                 ...(hasPrefix ? [{ c: Z.prefix, l: 'Prefix' }] : []),
@@ -400,7 +365,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
 
             {/* Blueprint rows: top padding → content row → bottom padding */}
             <div className="flex items-start gap-0">
@@ -448,19 +413,19 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">寬度為示意比例，實際由內容決定</p>
+            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Background"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Label"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Prefix icon"><TokenValue value={colors.icon} /></PropRow>
@@ -469,7 +434,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="單行高度"><TkVal token={s.heightToken} /></PropRow>
             <PropRow label="padding-y"><TkVal token={s.py} /></PropRow>
             <PropRow label="padding-x"><TkVal token="px-3" value="12px" /></PropRow>
@@ -487,7 +452,7 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
+            <PropGroupTitle>Typography</PropGroupTitle>
             <PropRow label="Label"><TkVal token={s.labelFont} value={s.labelSize} /></PropRow>
             {hasDesc && <PropRow label="Description"><TkVal token={s.descFont} value={s.descSize} /></PropRow>}
             {hasDesc && <PropRow label="Label-Desc 間距"><TkVal token={size === 'lg' ? '--item-gap-label-desc-scanning-lg' : '--item-gap-label-desc-scanning'} value="2px" /></PropRow>}
@@ -495,7 +460,7 @@ const InspectorInner = () => {
 
           {/* SELECTION */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Selection</span></div>
+            <PropGroupTitle>Selection</PropGroupTitle>
             <PropRow label="模式">{isMulti ? 'Checkbox 勾選' : 'bg-neutral-selected 背景'}</PropRow>
             <PropRow label="選後行為">{isMulti ? '不關閉浮層' : '關閉浮層'}</PropRow>
           </div>
@@ -522,18 +487,17 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時文字、圖示用 fg-disabled，標記和自訂內容用 opacity-disabled，頭像維持原色。" />
-
-    {/* Single-select */}
+      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時文字、圖示用 fg-disabled，標記和自訂內容用 opacity-disabled，頭像維持原色。">
+        {/* Single-select */}
+      </ExampleSection>
     <ExampleSection title="單選（selected = bg-neutral-selected）">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>State</Th><Th>預覽</Th><Th>Token</Th></tr></thead>
           <tbody>
             {STATES.map((st) => (
               <tr key={st}>
                 <Td mono>{st}</Td>
-                <td className="p-3 border-b border-divider align-top min-w-[280px]">
+                <Td className="min-w-[280px]">
                   <MenuContainer width={260}>
                     <MenuGroup>
                       <MenuItem role="presentation"
@@ -547,28 +511,25 @@ export const ColorMatrix = {
                       </MenuItem>
                     </MenuGroup>
                   </MenuContainer>
-                </td>
-                <td className="p-3 border-b border-divider align-top min-w-[200px]">
-                  <TokenAnnotation colors={SINGLE_TOKEN_MAP[st]} />
-                </td>
+                </Td>
+                <Td className="min-w-[200px]">
+                  <TokenAnnotation colors={SINGLE_TOKEN_MAP[st]} rows={TOKEN_ROWS} />
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Multi-select */}
     <ExampleSection title="多選（selected = checkbox 勾選，背景不變）">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>State</Th><Th>預覽</Th><Th>Token</Th></tr></thead>
           <tbody>
             {STATES.map((st) => (
               <tr key={st}>
                 <Td mono>{st}</Td>
-                <td className="p-3 border-b border-divider align-top min-w-[280px]">
+                <Td className="min-w-[280px]">
                   <MenuContainer width={260}>
                     <MenuGroup>
                       <MenuItem role="presentation"
@@ -583,16 +544,14 @@ export const ColorMatrix = {
                       </MenuItem>
                     </MenuGroup>
                   </MenuContainer>
-                </td>
-                <td className="p-3 border-b border-divider align-top min-w-[200px]">
-                  <TokenAnnotation colors={MULTI_TOKEN_MAP[st]} />
-                </td>
+                </Td>
+                <Td className="min-w-[200px]">
+                  <TokenAnnotation colors={MULTI_TOKEN_MAP[st]} rows={TOKEN_ROWS} />
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Header */}
@@ -605,14 +564,14 @@ export const ColorMatrix = {
           </MenuGroup>
         </MenuContainer>
         <div className="flex flex-col gap-0.5">
-          <span className="inline-flex items-center gap-1 text-[10px]">
+          <SpecLabel className="inline-flex items-center gap-1">
             <span className="text-fg-muted w-7 shrink-0">text</span>
             <span className="font-mono text-fg-secondary">--fg-muted + font-medium</span>
-          </span>
-          <span className="inline-flex items-center gap-1 text-[10px]">
+          </SpecLabel>
+          <SpecLabel className="inline-flex items-center gap-1">
             <span className="text-fg-muted w-7 shrink-0">互動</span>
             <span className="font-mono text-fg-secondary">pointer-events-none</span>
-          </span>
+          </SpecLabel>
         </div>
       </div>
     </ExampleSection>
@@ -630,8 +589,7 @@ export const SizeMatrix = {
     <div className="flex flex-col gap-8">
       <ExampleSection title="尺寸與間距" description="單行列高對應 field-height，隨頁面密度調整。">
       {/* Token comparison table */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr>
             <Th>屬性</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -643,7 +601,7 @@ export const SizeMatrix = {
             </tr>
             <tr>
               <Td>padding-y</Td>
-              {SIZES.map((sz) => <Td key={sz} mono><span className="text-fg-secondary text-[11px]">(field-height − 一行文字高度) / 2</span></Td>)}
+              {SIZES.map((sz) => <Td key={sz} mono><SpecLabel tone="secondary">(field-height − 一行文字高度) / 2</SpecLabel></Td>)}
             </tr>
             <tr>
               <Td>padding-x</Td>
@@ -666,9 +624,7 @@ export const SizeMatrix = {
               {SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].checkbox}</Td>)}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
       </ExampleSection>
 
       {/* Avatar sizing */}
@@ -676,8 +632,7 @@ export const SizeMatrix = {
         title="頭像尺寸與對齊"
         description="只要有一列同時放頭像和說明，整份選單都用大頭像。子選單獨立判斷。小頭像最多 24 px，對齊第一行。"
       >
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr>
               <Th>頭像用途</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -700,18 +655,16 @@ export const SizeMatrix = {
                 <Td mono>名稱與說明的垂直中心</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Visual preview per size */}
       <div className="flex flex-col gap-4">
-        <span className="text-caption font-medium text-fg-secondary">預覽</span>
+        <SpecLabel tone="secondary" className="font-medium">預覽</SpecLabel>
         <div className="flex flex-col gap-6">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
-              <span className="text-caption text-fg-muted font-mono">{sz}{sz === 'md' ? '（預設）' : ''}</span>
+              <SpecLabel className="font-mono">{sz}{sz === 'md' ? '（預設）' : ''}</SpecLabel>
               <MenuContainer width={380}>
                 <MenuGroup>
                   <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要信件">
@@ -744,18 +697,15 @@ export const SizeMatrix = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計" paragraph>
       {/* 原本一整段 whitespace-pre-line 字串(焦點外觀那段寫成「滑過底色、不畫框」,與 menu-item.spec.md「Focus」相反)→ 改成真的段落與清單;段落之間 tight(同一段文字流) */}
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>上下鍵移動、Enter 選取、Esc 關閉和焦點管理都由 SelectMenu 或 DropdownMenu 處理。</p>
-        <ul className="list-disc pl-5">
-          <li>在有鍵盤導覽的 listbox 中，MenuItem 預設為 <code>role="option"</code>，並標示 <code>aria-selected</code> 和 <code>aria-disabled</code>。</li>
-          <li>外層已經是選項時，內層改用 <code>role="presentation"</code>，只由外層提供選取與停用狀態。靜態預覽則放在 <code>role="group"</code> 中。</li>
-          <li>鍵盤移動時用 <code>focus-ring-inset</code> 畫 2 px 內框，滑鼠移過時改用底色。</li>
-          <li>檢查文字對比至少 4.5:1、介面元素至少 3:1，並確認只用鍵盤就能完成操作。</li>
-        </ul>
-      </div>
-    </div>
+      <DocText>上下鍵移動、Enter 選取、Esc 關閉和焦點管理都由 SelectMenu 或 DropdownMenu 處理。</DocText>
+      <TutorialList>
+        <li>在有鍵盤導覽的 listbox 中，MenuItem 預設為 <code>role="option"</code>，並標示 <code>aria-selected</code> 和 <code>aria-disabled</code>。</li>
+        <li>外層已經是選項時，內層改用 <code>role="presentation"</code>，只由外層提供選取與停用狀態。靜態預覽則放在 <code>role="group"</code> 中。</li>
+        <li>鍵盤移動時用 <code>focus-ring-inset</code> 畫 2 px 內框，滑鼠移過時改用底色。</li>
+        <li>檢查文字對比至少 4.5:1、介面元素至少 3:1，並確認只用鍵盤就能完成操作。</li>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

@@ -17,7 +17,7 @@ benchmark:
 
 ## 定位
 
-Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑入**（`side="right"`，detail panel / 編輯 / filter drawer）。`top` / `bottom` / `left` 變體**保留 DS 內部基建用**（例：AppShell 的 Menu 放不下時從 left 滑入的左側浮層,`../AppShell/app-shell.spec.md`「版面規則」§9;2026-10-14 前是 Sidebar 小視口抽屜），消費者 code **禁止傳** `side="top" | "bottom" | "left"`，這些用途需 user 授權〔UD-B04〕（canonical 見 `sheet.tsx` 檔頭「其他 side」段 + showcase `AR35`）。
+Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑入**（`side="right"`，detail panel / 編輯）。`top` / `bottom` / `left` 變體**保留 DS 內部基建用**（例：AppShell 的 Menu 放不下時從 left 滑入的左側浮層,`../AppShell/app-shell.spec.md`「版面規則」§9;2026-10-14 前是 Sidebar 小視口抽屜），消費者 code **禁止傳** `side="top" | "bottom" | "left"`，這些用途需 user 授權〔UD-B04〕（canonical 見 `sheet.tsx` 檔頭「其他 side」段 + showcase `AR35`）。
 
 **實作基礎**：shadcn passthrough——基於 Radix Dialog（`side` variant，非居中 modal）。本 DS 保留 shadcn 原結構 + 橋接 DS token([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/sheet.tsx#L53-L69))。
 
@@ -38,6 +38,7 @@ Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑�
 | 需要集中注意力的確認 / 破壞性動作 | `Dialog` | Dialog 是居中 modal，視覺更聚焦；Sheet 靠邊較輕 |
 | 短暫的回饋訊息（成功 / 失敗）| `Toast` | Toast 自動消失，Sheet 需使用者明確關閉 |
 | 持久性頁面通知 | `Alert` | Alert 是 inline，Sheet 是浮層 |
+| 開著時主區還要能操作 | `AppShellAside`(`../AppShell/app-shell.spec.md`「何時用」) | Sheet 給使用端的唯一形式是右側 modal(`sheet.tsx` 檔頭);不自己傳 `modal={false}` 做出「開著也能點背後」的 Sheet |
 | 主導覽外殼 | `Sidebar` | Sidebar 持續存在，Sheet 是暫時浮層 |
 | Hover 補充資訊 | `HoverCard` / `Tooltip` | Sheet 觸發是點擊、體積大 |
 | 選值 / 選單 | `Select` / `DropdownMenu` | Sheet 太重，選單用專用元件 |

@@ -1,12 +1,13 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { expect } from 'storybook/test'
-import { Mail, Bell, Settings, FileText, Bug, Rocket, ChevronDown } from 'lucide-react'
+import { expect, within } from 'storybook/test'
+import { Mail, Bell, Settings, FileText, Bug, Rocket, ChevronDown, ClipboardPaste, Copy, ExternalLink, Eye, Pencil } from 'lucide-react'
 import { MenuItem, MenuGroup } from './menu-item'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
+import { Tag } from '@/design-system/components/Tag/tag'
 import { TypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
@@ -183,27 +184,37 @@ export const FullExample: Story = {
   render: () => <MemberSelection />,
 }
 
-// 停用的列:列尾、行尾、自訂前綴只變淡一次(整盒降透明),字色跟啟用時一樣(menu-item.spec.md disabled 那一段)
+// 停用的列:文字與圖示換停用字色(跟名字同一個灰)、自帶顏色的標籤整塊變淡,都只變淡一次(menu-item.spec.md「狀態」disabled)
 export const DisabledRowDimsOnce: Story = {
-  name: '停用時只變淡一次(回歸鎖)',
+  name: '停用的操作與選項(回歸鎖)',
   tags: ['test-only'],
   render: () => (
-    <MenuContainer><MenuGroup>
-      {[false, true].map((disabled) => (
-        <MenuItem role="presentation" key={String(disabled)} disabled={disabled} startIcon={FileText} description="第三季"
-          tag={<span data-dim="tag">草稿</span>} endContent={<span data-dim="end">3 份</span>}>
-          採購合約
-        </MenuItem>
-      ))}
-    </MenuGroup></MenuContainer>
+    <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+      <MenuContainer><MenuGroup>
+        <MenuItem role="presentation" startIcon={Copy} endContent={<span className="text-caption text-fg-muted tracking-shortcut">⌘C</span>}>複製</MenuItem>
+        <MenuItem role="presentation" startIcon={ClipboardPaste} disabled endContent={<span data-text className="text-caption text-fg-muted tracking-shortcut">⌘V</span>}>貼上</MenuItem>
+      </MenuGroup><MenuGroup>
+        <MenuItem role="presentation" startIcon={Pencil} endContent={<ExternalLink size={16} aria-hidden className="text-fg-muted" />}>在雲端硬碟編輯</MenuItem>
+        <MenuItem role="presentation" startIcon={Eye} disabled endContent={<ExternalLink data-text size={16} aria-hidden className="text-fg-muted" />}>在新分頁預覽</MenuItem>
+      </MenuGroup></MenuContainer>
+      <MenuContainer><MenuGroup>
+        <MenuItem role="presentation" startIcon={FileText} description="第三季" tag={<Tag color="green">已簽署</Tag>}>採購合約</MenuItem>
+        <MenuItem role="presentation" startIcon={FileText} description="第四季" tag={<Tag color="blue">審核中</Tag>}>保密合約</MenuItem>
+        <MenuItem role="presentation" startIcon={FileText} description="已過期，不能再選" disabled tag={<span data-own-color className="inline-flex"><Tag color="red">已過期</Tag></span>}>租賃合約</MenuItem>
+      </MenuGroup></MenuContainer>
+    </div>
   ),
   play: async ({ canvasElement }) => {
-    for (const slot of ['tag', 'end']) {
-      const [enabled, disabled] = Array.from(canvasElement.querySelectorAll<HTMLElement>(`[data-dim="${slot}"]`))
-      await expect(getComputedStyle(disabled).color, `${slot} 停用時字色不換`).toBe(getComputedStyle(enabled).color)
+    const layers = (start: Element) => {
       let faded = 0
-      for (let el: HTMLElement | null = disabled; el && el !== canvasElement; el = el.parentElement) if (Number(getComputedStyle(el).opacity) < 1) faded += 1
-      await expect(faded, `${slot} 只有一層降透明`).toBe(1)
+      for (let el: Element | null = start; el && el !== canvasElement; el = el.parentElement) if (Number(getComputedStyle(el).opacity) < 1) faded += 1
+      return faded
     }
+    const labelInk = getComputedStyle(within(canvasElement).getByText('貼上')).color
+    for (const part of canvasElement.querySelectorAll('[data-text]')) {
+      await expect(getComputedStyle(part).color, '行尾的字、圖示跟名字同一個灰').toBe(labelInk)
+      await expect(layers(part), '換了字色就不再降透明').toBe(0)
+    }
+    await expect(layers(canvasElement.querySelector('[data-own-color] > * > *, [data-own-color] > *')!), '彩色標籤只有一層降透明').toBe(1)
   },
 }

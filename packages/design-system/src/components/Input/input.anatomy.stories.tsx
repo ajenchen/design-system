@@ -5,9 +5,8 @@ import { Search, Mail, X } from 'lucide-react'
 import { Input } from './input'
 import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, INPUT_ZONES as Z } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Input/設計規格',
@@ -53,34 +52,8 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { heightToken: 'h-field-lg', height: '36px', pxToken: 'px-[var(--field-px)]', px: 12, gapToken: 'gap-2', gap: 8, fontToken: 'text-body-lg', font: '16px', icon: 20, actionHover: 22 },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', '背景'], ['text', '文字'], ['border', '邊框'], ['placeholder', '提示']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="text-fg-muted w-8 shrink-0">{label}</span>
-        <span className="font-mono text-fg-secondary">{colors[key]}</span>
-      </span>
-    ))}
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['bg', '背景'], ['text', '文字'], ['border', '邊框'], ['placeholder', '提示']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -102,7 +75,7 @@ export const Overview = {
     <ExampleStack>
       <ExampleSection title="欄位結構" description="輸入搜尋詞後，按右側的清除鈕。文字區會自動填滿剩餘寬度。">
         <ClearableInput width={280} defaultValue="無線耳機" startIcon={Search} aria-label="搜尋商品" />
-        <div className="flex w-[280px] max-w-full items-center justify-between text-caption">
+        <SpecLabel as="div" className="flex w-[280px] max-w-full items-center justify-between">
           {[
             { name: '前置圖示', prop: 'startIcon', color: 'info' },
             { name: '輸入文字', prop: 'value', color: 'success' },
@@ -113,7 +86,7 @@ export const Overview = {
               <code className="text-fg-secondary">{part.prop}</code>
             </div>
           ))}
-        </div>
+        </SpecLabel>
       </ExampleSection>
       <ExampleSection title="純文字結果" description="只列出商品名稱時用 view，省去輸入框、圖示和操作。">
         <Input mode="view" value="無線耳機" aria-label="商品名稱" />
@@ -121,8 +94,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="屬性">
-        <ScrollArea aria-label="Input 屬性表">
-          <table className="text-caption border-collapse">
+        <DocTable aria-label="Input 屬性表">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -143,9 +115,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -179,41 +149,41 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">模式</span>
+          <SpecLabel className="w-16 shrink-0">模式</SpecLabel>
           <SegmentedControl size="sm" aria-label="模式" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">尺寸</span>
+          <SpecLabel className="w-16 shrink-0">尺寸</SpecLabel>
           <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">錯誤</span>
+          <SpecLabel className="w-16 shrink-0">錯誤</SpecLabel>
           {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取實際生效值 */}
           <SegmentedControl size="sm" aria-label="錯誤" value={error && isEdit ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!isEdit && <span className="text-[11px] text-fg-muted">僅 edit 模式</span>}
+          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">startIcon</span>
+          <SpecLabel className="w-16 shrink-0">startIcon</SpecLabel>
           <SegmentedControl size="sm" aria-label="startIcon" value={hasStartIcon ? 'on' : 'off'} onValueChange={(v) => setHasStartIcon(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">endAction</span>
+          <SpecLabel className="w-16 shrink-0">endAction</SpecLabel>
           {/* 同上:停用項不得是當前值 → value 取實際生效值(預覽也是 hasEndAction && isEdit) */}
           <SegmentedControl size="sm" aria-label="endAction" value={hasEndAction && isEdit ? 'on' : 'off'} onValueChange={(v) => setHasEndAction(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!isEdit && <span className="text-[11px] text-fg-muted">僅 edit 模式</span>}
+          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
         </div>
       </div>
 
@@ -237,7 +207,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[
                 { c: Z.pad, l: '左右內距' },
                 ...(hasStartIcon ? [{ c: Z.icon, l: 'startIcon' }] : []),
@@ -250,7 +220,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
@@ -278,19 +248,19 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">寬度為示意比例，input 實際 flex-1 填滿剩餘空間</p>
+            <SpecLabel as="p">寬度為示意比例，input 實際 flex-1 填滿剩餘空間</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">檢閱</span>
+            <SpecLabel tone="foreground" className="font-semibold">檢閱</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">色彩</span></div>
+            <PropGroupTitle>色彩</PropGroupTitle>
             <PropRow label="背景"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="文字"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="邊框"><TokenValue value={colors.border} /></PropRow>
@@ -303,12 +273,12 @@ const InspectorInner = () => {
             {hasEndAction && isEdit && (
               <PropRow label="endAction">
                 <span className="flex flex-col gap-0.5">
-                  <span className="inline-flex items-center gap-1 text-[10px]">
+                  <SpecLabel className="inline-flex items-center gap-1">
                     <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span className="text-fg-muted">default</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[10px]">
+                  </SpecLabel>
+                  <SpecLabel className="inline-flex items-center gap-1">
                     <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span className="text-fg-muted">hover</span>
-                  </span>
+                  </SpecLabel>
                 </span>
               </PropRow>
             )}
@@ -316,7 +286,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸</span></div>
+            <PropGroupTitle>尺寸</PropGroupTitle>
             <PropRow label="高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={s.height} /></PropRow>
             <PropRow label="左右內距" dot={Z.pad.text}><TkVal token={s.pxToken} value={`${s.px}px（view 只留右側,左側 0）`} /></PropRow>
             <PropRow label="元素間距" dot={Z.gap.text}><TkVal token={s.gapToken} value={`${s.gap}px`} /></PropRow>
@@ -334,14 +304,14 @@ const InspectorInner = () => {
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">文字</span></div>
+            <PropGroupTitle>文字</PropGroupTitle>
             <PropRow label="字級"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="Inherit">text-[inherit] font-[inherit]</PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">外觀</span></div>
+            <PropGroupTitle>外觀</PropGroupTitle>
             <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="邊框"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="聚焦"><TkVal token="border-primary" value="1px — 無外框（readonly 同樣是 1px 邊框轉主色,WCAG 2.4.7）" /></PropRow>
@@ -371,16 +341,15 @@ export const ColorMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="編輯與驗證" description="在 hover 列滑過欄位，在 focus 列聚焦，對照右側的邊框色。">
-        <ScrollArea aria-label="編輯與驗證對照表">
-          <table className="border-collapse">
+        <DocTable aria-label="編輯與驗證對照表">
             <thead><tr><Th>狀態</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
               {EDIT_STATES.map((st) => {
                 const colors = COLOR_MAP.edit[st]!
                 return (
                   <tr key={st}>
-                    <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top w-24">{st}</td>
-                    <td className="p-3 border-b border-divider align-top min-w-[240px]">
+                    <Td className="w-24" mono>{st}</Td>
+                    <Td className="min-w-[240px]">
                       <Input
                         mode="edit"
                         error={st === 'error'}
@@ -388,51 +357,45 @@ export const ColorMatrix = {
                         size="md"
                         aria-label={`商品名稱（${st} 狀態）`}
                       />
-                    </td>
-                    <td className="p-3 border-b border-divider align-top">
-                      <TokenAnnotation colors={colors} />
-                    </td>
+                    </Td>
+                    <Td>
+                      <TokenAnnotation colors={colors} rows={TOKEN_ROWS} />
+                    </Td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* readonly & disabled */}
       <ExampleSection title="唯讀與停用" description="下表顯示靜止狀態。唯讀欄位用鍵盤聚焦時，邊框轉為主色。停用欄位無法聚焦。">
-        <ScrollArea aria-label="唯讀與停用對照表">
-          <table className="border-collapse">
+        <DocTable aria-label="唯讀與停用對照表">
             <thead><tr><Th>模式</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
               {(['readonly', 'disabled'] as const).map((m) => (
                 <tr key={m}>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top w-24">{m}</td>
-                  <td className="p-3 border-b border-divider align-top min-w-[240px]">
+                  <Td className="w-24" mono>{m}</Td>
+                  <Td className="min-w-[240px]">
                     <Input
                       mode={m}
                       defaultValue="無線降噪耳機"
                       size="md"
                       aria-label={`商品名稱（${m} 模式）`}
                     />
-                  </td>
-                  <td className="p-3 border-b border-divider align-top">
-                    <TokenAnnotation colors={COLOR_MAP[m].default!} />
-                  </td>
+                  </Td>
+                  <Td>
+                    <TokenAnnotation colors={COLOR_MAP[m].default!} rows={TOKEN_ROWS} />
+                  </Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Icon color rules */}
       <ExampleSection title="圖示色彩">
-        <ScrollArea aria-label="圖示色彩對照表">
-          <table className="border-collapse text-caption">
+        <DocTable aria-label="圖示色彩對照表">
             <thead><tr><Th>元素</Th><Th>角色</Th><Th>default</Th><Th>hover</Th><Th>disabled</Th></tr></thead>
             <tbody>
               <tr>
@@ -450,9 +413,7 @@ export const ColorMatrix = {
                 <Td><span className="text-fg-muted">隱藏</span></Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -467,8 +428,7 @@ export const SizeMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="高度與圖示" description="欄位和同尺寸的按鈕等高。lg 的圖示由 16px 放大到 20px。">
-        <ScrollArea aria-label="尺寸比較">
-          <table className="border-collapse text-caption">
+        <DocTable aria-label="尺寸比較">
             <thead><tr>
               <Th>屬性</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -491,22 +451,19 @@ export const SizeMatrix = {
                     return (
                       <Td key={sz} mono>
                         {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <div className="text-fg-muted text-[10px]">{sub}</div>}
+                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
                       </Td>
                     )
                   })}
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Visual preview — all sizes × all modes */}
       <ExampleSection title="各尺寸的四種模式">
-        <ScrollArea aria-label="各尺寸的四種模式對照表">
-          <table className="border-collapse">
+        <DocTable aria-label="各尺寸的四種模式對照表" align="middle">
             <thead><tr>
               <Th>尺寸</Th>
               {MODES.map((m) => <Th key={m}>{m}</Th>)}
@@ -517,7 +474,7 @@ export const SizeMatrix = {
                 <tr key={sz}>
                   <Td mono>{sz}</Td>
                   {MODES.map((m) => (
-                    <td key={m} className="p-2 border-b border-divider">
+                    <Td key={m}>
                       <Input
                         mode={m}
                         size={sz}
@@ -525,9 +482,9 @@ export const SizeMatrix = {
                         aria-label={`商品名稱（${sz} 尺寸、${m} 模式）`}
                         width={192}
                       />
-                    </td>
+                    </Td>
                   ))}
-                  <td className="p-2 border-b border-divider">
+                  <Td>
                     <ClearableInput
                       size={sz}
                       startIcon={Search}
@@ -535,13 +492,11 @@ export const SizeMatrix = {
                       aria-label={`商品搜尋（${sz} 尺寸）`}
                       width={192}
                     />
-                  </td>
+                  </Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),

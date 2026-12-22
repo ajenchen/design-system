@@ -12,8 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CircularProgress } from './circular-progress'
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 /**
  * CircularProgress 是整個設計系統「圓形進度」的單一來源——同時支援兩種模式:
@@ -47,8 +46,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -61,9 +59,7 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -90,7 +86,7 @@ export const UsageInline: Story = {
   render: () => (
     <ExampleStack>
       <div>
-        <H3 paragraph>儲存格與輸入欄</H3>
+        <H3>儲存格與輸入欄</H3>
         <p className="text-body text-fg-secondary">
           <StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">同步中的檔案</StoryLink>用 16px 圓環搭配文字。
           <StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>設定 <code>loading</code> 後，圓環會自動靠右，取代尾端操作。欄位尺寸 sm、md 用 16px，lg 用 20px。

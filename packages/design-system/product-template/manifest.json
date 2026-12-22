@@ -505,7 +505,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "47fc15a7e82ca310e503ba009e2c8d74b1779892a94678fa398f0502362b8f25",
+      "sha256": "4d49b03f0260b08da1ad5602584fb496ce2f61716f7f8fef748f001ecaa4a067",
       "mode": "644"
     },
     {
@@ -515,12 +515,12 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "1584c00055a9808c934595cba8e0e69b12a29916912b0e3a97e15d6d03cf838c",
+      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/report-template.md",
-      "sha256": "e91fc723c0b06297db1c255f1f113dfa3782adaae617b1d1edd53eddbc9a4e55",
+      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
       "mode": "644"
     },
     {
@@ -1120,7 +1120,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "e224554876892cfec928ed6dac8cdb8affb85c1654e1520f705e724987785f60",
+      "sha256": "7d75d2f38e9ea96d7dae21ceb80d7fcdcea94ce0c5f7905be382bed11b22bc9d",
       "mode": "644"
     },
     {
@@ -1130,12 +1130,12 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "1584c00055a9808c934595cba8e0e69b12a29916912b0e3a97e15d6d03cf838c",
+      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/report-template.md",
-      "sha256": "e91fc723c0b06297db1c255f1f113dfa3782adaae617b1d1edd53eddbc9a4e55",
+      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "75b545b80bf3cf7845c9d394d131864733b766881352a46780eba7498423623f",
+      "sha256": "a09a4d8103b44a91c98378fd6d8e8a102eaac1a04ab5887a124262db102767f3",
       "mode": "644"
     },
     {
@@ -1570,7 +1570,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "f672be91754e6235c6e033d54d5d37e172d972503c6e08b72b9aa552807056bd",
+      "sha256": "3e747626706c17f8445ee5f64bb9cd44929d096d523217e041425d087a725990",
       "mode": "755"
     },
     {
@@ -1735,7 +1735,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "c5ca0d43e2d60abf64713b2e39b0e8107156efb45e948f15549f5c9cb747dbef",
+      "sha256": "cc1ba0ef96372dde643c1548b530535cc26ea5f6edb7b2e2085554a56cffd66c",
       "mode": "644"
     },
     {
@@ -1800,7 +1800,7 @@
     },
     {
       "path": "scripts/verify-consumer-css-entry.mjs",
-      "sha256": "2240229c2fb0ed5d8718adb789d87637f62fa89cfc262bc62c2af3c7cc9c5d8b",
+      "sha256": "e978489c2e1d60e9d17e243e468aeb0251380126fd3d12279a44db14041094be",
       "mode": "644"
     },
     {

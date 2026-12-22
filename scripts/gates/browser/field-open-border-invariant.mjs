@@ -160,7 +160,7 @@ const GROUPS = [
 const DISABLED_STORY = story('fieldcontrolgroup-設計規格--state-behavior')
 /** 只動停用成員的兩種破法(只跑 S 那一段) */
 const DISABLED_BREAKS = new Set(['dishover', 'dispaint'])
-/** T:觸控上啟用的原生 Select(DataTable 篩選列;裡面有 placeholder 渲的 <option disabled>) */
+/** T:觸控上啟用的成員,裡面有原生 <option disabled>(DS 沒有這種成員了,用一顆原生 select 模擬) */
 const TOUCH_STORY = story('datatable-展示--filter-panel-states')
 /** reachRed:外面那層開著時,欄位外框上的 data-state 會不會是 "open"(Tooltip 寫的是 instant-open,破法 (c) 選不到它) */
 const WRAPPED = [
@@ -206,7 +206,7 @@ const instrument = (name, detail) => { instrumentFail = true; console.log(`✗ $
  *   停用成員被滑過(S;只在 real 與 (g)(h)(i) 跑):
  *   disz    停用成員被滑過時的 z-index 0(S1)—— dishover 把它抬回 3 → 紅;dispaint 只改框色 → 綠;widehas 把它壓到 0 → 綠。
  *   dispx   同一刻四邊中點像素 = 靜止時(S2)—— dispaint 改框色 → 紅;dishover 只改層級,兩格同色 → 綠;widehas 不改畫面 → 綠。
- *   觸控上啟用的原生 Select(T;只在 real 與 (i) 跑):
+ *   觸控上啟用、裡面有原生 <option disabled> 的成員(T;只在 real 與 (i) 跑):
  *   touch   T0 預設層 2 / T1、T2 聚焦 4 且四邊 --primary —— widehas 把它壓到 0 → 三列全紅(T1 / T2 的框被 DOM 較後的右鄰居蓋掉右邊那條)。
  */
 const GROUP_FAMILIES = new Set(['kbase', 'nbpx', 'layer', 'selfz'])
@@ -365,7 +365,7 @@ const installBreakInPage = (mode) => {
     // (h) dispaint:停用的成員被滑過時框改成 --primary,層級不動(證明 S2 的像素量的是那一格畫出來的樣子)
     // (i) widehas:寬的 `:has([disabled])` 放回去 —— 成員裡面有任何 [disabled](含 <option disabled>)就壓到 0,不論聚焦 / 滑過
     //     (T 段量的靜止 / 聚焦 / 聚焦又被滑過三種狀態 = 0fe1a44b 那份:它靜止那條排在聚焦那條後面、多帶 :hover 那條排在「聚焦又被滑過」後面,同權重都贏)
-    // 「停用的成員」照元件認的寫(成員自己帶 [disabled],或裡面有不是 <option> 的 [disabled]):(g)(h) 不該碰到觸控上啟用的原生 Select
+    // 「停用的成員」照元件認的寫(成員自己帶 [disabled],或裡面有不是 <option> 的 [disabled]):(g)(h) 不該碰到裡面有原生 <option disabled> 的成員
     const MEMBER = '[data-field-control-group] > :is(:focus-within, [data-field-open])'
     const DISABLED = '[data-field-control-group] > :is([disabled], :has(:not(option)[disabled])):hover'
     const rule = {
@@ -1036,7 +1036,7 @@ async function runMode(mode) {
   if (KEYBOARD_BREAKS.has(mode)) { for (const group of GROUPS) await runGroup(group, mode); return }
   // (g)(h) 只動停用的成員被滑過時的樣子 → 只跑 S 那一段;S 不在其他破法下跑(那幾種只動得到開著 / 聚焦的成員,停用的成員碰不到)
   if (DISABLED_BREAKS.has(mode)) { await runDisabled(mode); return }
-  // (i) 只動「裡面有 [disabled] 的成員」的層級 → 跑 S(停用的成員,該綠)與 T(觸控上啟用的原生 Select,該紅)
+  // (i) 只動「裡面有 [disabled] 的成員」的層級 → 跑 S(停用的成員,該綠)與 T(觸控上啟用、裡面有原生 <option disabled> 的成員,該紅)
   if (mode === 'widehas') { await runDisabled(mode); await runTouch(mode); return }
   if (mode === 'reach') {
     for (const w of WRAPPED) await runWrapped(w, mode)

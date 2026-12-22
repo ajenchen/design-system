@@ -110,7 +110,7 @@ const sizeMutants = [
   { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly'", replace: "const effectiveReadOnly = readOnly || resolvedMode === 'readonly'", named: 'Checkbox:fieldDisabledReadOnly', what: 'Checkbox 唯讀不看解析順序' },
   // FileUpload 只看自己的 disabled / 觸發元件不接 Field 的 id 與名稱
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const disabled = useResolvedFieldDisabled(disabledProp)', replace: 'const disabled = disabledProp ?? false', named: 'FileUpload:dropzone:fieldDisabled: 期望 disabled', what: 'FileUpload 不跟 Field 停用' },
-  { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const fieldTriggerProps = fieldCtx ? {', replace: 'const fieldTriggerProps = false && fieldCtx ? {', named: 'FileUpload:button:fieldDefault: 觸發元件沒接到 Field 的', what: 'FileUpload 觸發元件不接 Field 的 id / 名稱' },
+  { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const fieldA11y = fieldCtx ? {', replace: 'const fieldA11y = false && fieldCtx ? {', named: 'FileUpload:button:fieldDefault: 觸發元件沒接到 Field 的', what: 'FileUpload 觸發元件不接 Field 的 id / 名稱' },
   { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind === 'region') value = value.outer", replace: '', named: 'region:boundaryProbe', what: 'FieldSurfaceSizeBoundary 不跳過區域' },
   { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
   // 2026-12-20(BL-689 / BL-688):標頭不再給區域 → 判定表的標頭格紅;HoverCard 內容根不再是區域 → 區域處數紅

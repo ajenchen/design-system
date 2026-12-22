@@ -64,7 +64,7 @@
  *        並排 / 浮層 / 提示開著各走一遍「一次少一層」),不在本閘重量。
  *        2026-11-25 加 E-inline-edit-custom / F-inline-edit-enter-focus(Calendar 詳情浮層的欄位用 InlineEdit 包 Select / DatePicker,calendar.spec.md
  *        「Esc(一次少一層)」):修前只有預設的 Input / Textarea 經 editSettleKeyProps 宣告一層,自訂 renderEdit 沒有任何人宣告,
- *        桌機 Select 又不接 autoFocus —— 實測 Dialog 裡按 Esc 第一下(不開選單)/ 第二下(開選單)就連對話框一起關。
+ *        Select 又沒有 autoFocus 參數 —— 實測 Dialog 裡按 Esc 第一下(不開選單)/ 第二下(開選單)就連對話框一起關。
  *        同日加 E-inline-edit-custom-date(審查者探針抓到):編輯容器的「就近的那一層」「Radix 已用掉」兩道防線在 Select 那兩列沒有一下 Esc 要它們擋,
  *        拿掉兩道 37 列照綠;真正承重的是焦點留在輸入框的可打字 DatePicker —— 兩道各守一段(打了字 / 沒打字),所以那一列走兩段。
  *
@@ -75,7 +75,7 @@
  *   E-inline-edit-custom Dialog 裡的 InlineEdit 用 renderEdit = Select(進編輯即開選單,inline-edit.stories.tsx「狀態」同一個寫法;選了只改草稿、不提交):
  *                      選「已完成」→ 再開選單 → 第一下 Esc 只關選單、草稿不動、仍在編輯 → 第二下取消編輯(值不變、onCommit 0 次、焦點回檢視鈕)、
  *                      對話框不關 → 第三下關(2026-11-25,calendar.spec.md「Esc(一次少一層)」;修前第二下就連對話框一起關)
- *   F-inline-edit-enter-focus Dialog 裡的 InlineEdit 用 renderEdit = Select、不開選單(桌機 Select 的 autoFocus 無作用)→ 進編輯後焦點在編輯控件上
+ *   F-inline-edit-enter-focus Dialog 裡的 InlineEdit 用 renderEdit = Select、不開選單(Select 沒有 autoFocus 參數)→ 進編輯後焦點在編輯控件上
  *                      → 第一下 Esc 取消編輯、焦點回檢視鈕、對話框不關 → 第二下關(2026-11-25;修前焦點停在對話框本身,第一下就關)
  *   F-inline-edit-click-open Calendar 內建詳情的「開始」欄(InlineEdit + DatePicker showTime;2026-12-08 BL-353 前是時間欄的 DatePicker.Range)用**滑鼠**點一下進編輯 → 日曆面板開好、焦點在面板裡
  *                      → Esc 關面板(仍在編輯、焦點回編輯控件)→ Esc 取消編輯(焦點回檢視鈕、onEventChange 0 次)→ Esc 關詳情;焦點從不落 body
@@ -1282,7 +1282,7 @@ function InlineSelectScene({ openOnEdit }) {
     <Shell title="工作項目">
       <InlineEdit label="狀態" value={v} onCommit={(n) => { count('inlineSel'); setV(n) }}
         renderRead={(x) => <Select mode="view" display="tag" value={x} options={STATUS} />}
-        renderEdit={(p) => <Select autoFocus display="tag" aria-label={p['aria-label']} value={p.value} options={STATUS} defaultOpen={openOnEdit} onChange={(n) => p.onChange(n)} />} />
+        renderEdit={(p) => <Select display="tag" aria-label={p['aria-label']} value={p.value} options={STATUS} defaultOpen={openOnEdit} onChange={(n) => p.onChange(n)} />} />
       <p data-inline-sel>{v}</p>
     </Shell>
   )
@@ -2612,7 +2612,7 @@ async function runChecks(page) {
     && steps[1].dialog && !steps[1].editing && steps[1].value === 'doing' && steps[1].calls === 0 && steps[1].active === 'BUTTON:編輯 狀態'
     && !steps[2].dialog && neverBody(steps), { picked, before, steps })
 
-  // ── F-inline-edit-enter-focus(自訂編輯控件 = Select,不開選單;桌機 Select 的 autoFocus 無作用)──
+  // ── F-inline-edit-enter-focus(自訂編輯控件 = Select,不開選單;Select 沒有 autoFocus 參數)──
   await scene('inlineSelectClosed'); await openDialog()
   await d.click('#scene-dialog button[aria-label="編輯 狀態"]')
   const entered = await snap('inlineSel')
@@ -4167,32 +4167,25 @@ try {
     const problems = []
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
-    if (!SHARD || SHARD.k === 0) {
-      const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
-      report(baseline)
-      const baseRed = redIds(baseline.checks)
-      if (baseRed.length) {
-        console.log(verdictRedLine(baseRed))
-        problems.push(`現行原始碼本身就紅(${baseRed.join(' / ')}),突變的紅燈無法歸因`)
-      }
-      contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
-    } else console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
+    const withBaseline = !SHARD || SHARD.k === 0
+    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
-    // 突變彼此獨立:分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依 MUTANTS 的順序回報
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
-    for (const env of new Set(RUN.map((m) => m.env).filter(Boolean))) {
-      const clean = await runVariant(page, `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, null, env)
-      report(clean)
-      const cleanRed = redIds(clean.checks)
-      if (cleanRed.length) problems.push(`依賴環境「${env.title}」的乾淨基準就紅(${cleanRed.join(' / ')}):在這個環境裡做的突變,紅燈無法歸因`)
-    }
-    const results = new Array(RUN.length)
+    const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
+    // 每一趟彼此獨立:基準、環境基準、突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條沿用上面那個分頁),再照佇列的順序回報。
+    // 基準原本單獨先跑,只用一個核;多帶基準的那幾格因此跑滿 25 分被切掉(run 51017998333)
+    const queue = [
+      ...(withBaseline ? [{ title: '現行原始碼(selftest 基準,必須全綠)' }] : []),
+      ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env })),
+      ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
+    ]
+    const results = new Array(queue.length)
     const lanePages = [page]
-    for (let i = 1; i < Math.min(LANES, RUN.length); i += 1) {
+    for (let i = 1; i < Math.min(LANES, queue.length); i += 1) {
       const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
       laneBrowsers.push(b)
       lanePages.push(await (await b.newContext({ viewport: VIEWPORT })).newPage())
@@ -4201,13 +4194,13 @@ try {
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
       // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
-      for (let i = next++; i < RUN.length && !laneFailure; i = next++) {
-        const m = RUN[i]
+      for (let i = next++; i < queue.length && !laneFailure; i = next++) {
+        const { title, m, env } = queue[i]
         try {
-          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, mutantFor(SOURCE_ROOT, m.file, m.apply), m.env)
+          results[i] = await runVariant(lanePage, title, m ? mutantFor(SOURCE_ROOT, m.file, m.apply) : null, env)
         } catch (error) {
           // 儀器失效要說出是哪一個突變那一趟(lane 並行,結尾只印第一個失效;沒有 id 就無從判斷是突變弄壞了場景還是機器慢)
-          if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
+          if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
           laneFailure ??= error
           throw error
         }
@@ -4215,9 +4208,20 @@ try {
     }))
     const rejected = settled.find((r) => r.status === 'rejected')
     if (rejected) throw rejected.reason
-    for (const [i, m] of RUN.entries()) {
+    for (const [i, { m, env }] of queue.entries()) {
       const result = results[i]
       report(result)
+      if (!m) {
+        const baseRed = redIds(result.checks)
+        if (!env) contractIds = result.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+        if (baseRed.length) {
+          console.log(verdictRedLine(baseRed))
+          problems.push(env
+            ? `依賴環境「${env.title}」的乾淨基準就紅(${baseRed.join(' / ')}):在這個環境裡做的突變,紅燈無法歸因`
+            : `現行原始碼本身就紅(${baseRed.join(' / ')}),突變的紅燈無法歸因`)
+        }
+        continue
+      }
       const red = redIds(result.checks)
       const want = [...m.expectRed].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)

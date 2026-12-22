@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { openBuild, pool, shotCache } from './shot-cache.mjs'
+import { environment, openBuild, pool, shotCache } from './shot-cache.mjs'
 import { workers } from './shots.mjs'
 
 async function site(t) {
@@ -132,4 +132,29 @@ test('同時工作數有上限，失敗也會讓出位置', async () => {
   assert.equal(await take(() => 'free'), 'free')
   assert.equal(workers('3'), 3)
   for (const value of ['0', '-1', 'all', '1.5']) assert.throws(() => workers(value), /UI_FLOW_WORKERS/)
+})
+
+test('瀏覽器版本不同就不沿用，同一套環境得到同一個值', async (t) => {
+  assert.equal(environment('147.0'), environment('147.0'))
+  assert.notEqual(environment('147.0'), environment('148.0'))
+  const { root } = await site(t)
+  const folder = join(root, 'cache')
+  const open = async (version) => shotCache(folder, await openBuild(root), environment(version))
+  await (await open('147.0')).write('order--list', 'form', {}, frame)
+  assert.ok(await (await open('147.0')).read('order--list', 'form', {}))
+  assert.equal(await (await open('148.0')).read('order--list', 'form', {}), undefined)
+})
+
+test('別的程序寫到一半的暫存檔不採用也不覆寫', async (t) => {
+  const { root } = await site(t)
+  const folder = join(root, 'cache')
+  const cache = shotCache(folder, await openBuild(root), 'tools')
+  await mkdir(join(folder, 'order--list'), { recursive: true })
+  const half = join(folder, 'order--list', 'form.json.1.tmp')
+  await writeFile(half, '{"frame":')
+  assert.equal(await cache.read('order--list', 'form', {}), undefined)
+  await cache.write('order--list', 'form', {}, frame)
+  assert.ok(await cache.read('order--list', 'form', {}))
+  assert.equal(await readFile(half, 'utf8'), '{"frame":')
+  assert.deepEqual((await readdir(join(folder, 'order--list'))).sort(), ['form.json', 'form.json.1.tmp'])
 })

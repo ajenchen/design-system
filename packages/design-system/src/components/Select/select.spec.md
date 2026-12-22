@@ -19,7 +19,7 @@ benchmark:
 
 ## 定位
 
-> 寬度軸:`width="fill|hug"`(default fill;hug = 依內容收縮,detail pane inline metadata 用)— SSOT → `Field/field-controls.spec.md`「寬度軸(width: fill / hug)」。
+> 寬度軸:`width="fill|hug"`(default fill;hug = 依內容收縮)— 什麼時候用哪個、SSOT → `Field/field-controls.spec.md`「寬度軸(width: fill / hug)」。
 
 Select 是**單選下拉的表單 control**——從 3+ 選項中挑恰好一個，選項收在 dropdown 內展開。自建 combobox(`role="combobox"` + Radix Popover + Command 渲染 SelectMenu),手機與桌機同一條,見下方「單一路徑（不分裝置）」。
 
@@ -86,7 +86,7 @@ Select **只有一條實作**,觸控裝置看到的跟桌機一樣:同一個觸�
 - **Toolbar / filter 的選擇**：table 上方的 category filter、sort by、狀態篩選
 - **Table cell 的 inline edit**：工單式 task 的 status / priority / assignee（見下文「即時 vs on-submit」）
 - **選項 label 自帶語意**：國家、類別、時區——使用者看 label 就知道要選什麼，不需要額外 description
-- **選項十來個、照固定順序好掃**：12 個月份、公司部門（要不要開搜尋見下「Searchable 開啟判斷」；時區、國家這種長清單要開）
+- **選項十來個、照固定順序好掃**：12 個月份、公司部門（要不要開搜尋見下「Searchable 開啟判斷」）
 
 ## 何時不用
 
@@ -199,16 +199,16 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 ### 次要啟發：選項數量
 
-數量只是啟發，主判準永遠是 label 性質。
+50 個以內數量只是啟發，主判準是 label 性質。
 
 門檻住 `../SelectMenu/select-menu.spec.md`「何時開搜尋」。
 
-### 為什麼不用純數量 threshold
+### 門檻以內，為什麼還要看 label
 
-- 100 個 `a` / `b` / `c` / ... 因 label 有序好掃，捲動定位心智成本低（清單真的很長仍可開 searchable）
+- 26 個 `a` / `b` / `c` / ... 因 label 有序好掃，捲動定位心智成本低（超過 50 個仍要開,見上面的門檻）
 - 5 個 `SKU-4837` / `SKU-8210` / ... 需要搜尋（使用者記不起哪個代碼對應哪個產品）
 
-純量化規則會誤判這兩端。label 性質是唯一可靠的主判準。
+50 個以內只看數量會誤判這兩端，主判準是 label 性質。
 
 ### 建立新選項（`creatable`，2026-07-18 決策11）
 
