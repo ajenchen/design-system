@@ -41901,6 +41901,95 @@
         "2026-12-22 規則機掃描:44 筆、16 個檔(demo-frame-paddings.json);這一包沒有另外重掃"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-874",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "list-date-column-menu-circle-ai-derived-sources-missing",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "清單停點、日期顯示寫法、篩選選單與單獨的 +N 四條 AI 推導的行為,還沒對過三家一手出處",
+      "orderReason": "排 0.1.0-beta.169(四條都有 DS 自己的規格可依、畫面已附改前改後,缺的只是外部對照)",
+      "suggestion": "逐條補到三家讀過的一手出處;補得到的規格拿掉「AI 推導」、依據改成 a,補不到的寫明(作法同 BL-834)",
+      "evidence": [
+        "2026-12-22 發版前稽核第七份(甲):Popover / Dialog / Sheet 裡沒有搜尋框的清單自己是一個停點、打開時焦點落在它;日期打完換回顯示寫法;篩選面板選不到的欄不列「依此欄篩選…」;單獨的圓形 +N 是完整的圓。改前改後小圖在交件的 visual/"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-875",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "askUser": true,
+      "valueGate": "①",
+      "title": "元件內建的中文字裡,四位數以上的數字沒有加逗號,跟英文版、評分與圖表不一致 —— 要不要一律加,要 user 定",
+      "rootCause": "zh-default-labels-numbers-not-grouped",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168(照排程規則,該做的項排這一版;①:使用者看得到的不一致 —— 表格選取全部後,提示列寫「5,370 個項目」,正下方批次操作列寫「已選 5370 項」。改了是使用者看得到的改變,也沒有 user 原話,所以先問再做;要不要提前由協調者判)",
+      "suggestion": "等 user 選。選「都加」:在 packages/design-system/src/lib/ 做一支共用的數字格式函式(中文預設字固定用 zh-TW,跟 en-us.ts:32 的 n() 對應),換掉 bulk-action-bar.tsx:37、pagination.tsx:182-183、field-count.tsx:73 與 90-93、avatar.tsx:65、data-table.tsx:284 與 288、sort-cycle.ts:133 與 137、drag-announcements.ts:173 / 180 / 183、tree-view.tsx:218、calendar-props.tsx:279 / 284 / 288 / 321 / 322 / 329 / 331、date-grid.tsx:205、carousel.tsx:256 與 424、coachmark.tsx:112、steps.tsx:512、slider.tsx:108、tabs-trailing.tsx:110、chip.tsx:240、rating.tsx:110;頁碼按鈕不加。同時在 bulk-action-bar.spec.md、pagination.spec.md、field-controls.spec.md 各寫一句並附 user 原話,拿掉 bulk-action-bar.stories.tsx:107 自己補的 labels,ds-changes.json 記一筆(產品測試比對字串要跟著改)。選「只加三處」:只改 bulk-action-bar、pagination、field-count 三個檔,其他同上。驗法:照 scripts/gates/browser/i18n-en-us-labels-invariant.mjs 取函式樣本的做法,每個帶數字參數的中文預設字用 5370 呼叫,輸出要有「5,370」、不可有「5370」;修前紅。選「維持現狀」:本項改 dropped 並記 user 原話",
+      "evidence": [
+        "2026-12-22 從原始碼畫出來看:DataTable 批次操作範例按「點此選取全部」後,同一畫面是「已選取全部 5,370 個項目」與「已選 5370 項」;Pagination 是「第 1181–1200 筆,共 5370 筆」;Textarea 字數是「1234 / 2000」",
+        "已經有逗號的:packages/design-system/src/lib/i18n/en-us.ts:32 的 n()、components/Rating/rating.tsx:171、components/Chart/chart.tsx:336、components/NumberInput/number-input.tsx:48-49",
+        "一手來源:Atlassian https://atlassian.design/foundations/content/language-and-grammar「Use a comma to indicate the thousand in a number.」;Ant Design https://ant.design/docs/spec/data-format-cn「默认使用千分位帮助用户阅读。」;Microsoft https://learn.microsoft.com/en-us/style-guide/numbers「Use commas in numbers that have four or more digits.」「Don't use commas in page numbers」;MUI X 繁體中文字表 https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/locales/zhTW.ts#L229",
+        "反例:Carbon 的 Pagination 與 TextArea、Polaris 的 TextField 直接印數字,沒有加逗號",
+        "查過 governance/backlog/items.json 全部原話、governance/ 其他檔、全部元件規格與規則檔,沒有 user 談中文數字格式的原話",
+        "DS 既有立場:packages/design-system/src/components/Rating/rating.spec.md:55「唯讀時接在數值後、括號內的評論數，加千分位」,英文字表也一律加(packages/design-system/src/lib/i18n/en-us.ts:32),但都只管自己那一格,沒有一句管中文預設字。為什麼收斂不了:加 → 每個中文產品的批次操作列從「已選 5370 項」變「已選 5,370 項」、分頁從「共 5370 筆」變「共 5,370 筆」,產品比對字串的測試要跟著改;不加 → 同一個畫面會有兩種寫法(評分、圖表、數字欄位有逗號,批次操作列、分頁、字數沒有),Carbon 與 Polaris 的分頁和字數就是不加"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-876",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "askUser": true,
+      "rootCause": "sidebar-one-level-list-carrier",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "側欄裡只有一層的專案清單,用一般選單還是樹,規格與範例說法相反",
+      "orderReason": "排 0.1.0-beta.168(照排程規則,該做的項排這一版;①:兩種做法讓產品側欄長得不一樣,DS 規格與自己的範例相反。規則的意思要由使用者決定,這一版維持原文、不擋發版)",
+      "suggestion": "建議甲:只有一層就用 SidebarMenu,可以有子層才用 TreeView,誰建立的、能不能新增都不影響。乙:維持現在的規格,使用者建立的一律用 TreeView,並把「群組動作」範例改成樹。選甲要改 sidebar.spec.md、tree-view.spec.md、keyboard-model-canonical.md 與側欄原則頁;第七份(乙)那個 commit 41c38ad31 有現成寫法可以取回",
+      "evidence": [
+        "DS 既有立場:packages/design-system/src/components/Sidebar/sidebar.spec.md:158「User-generated data **一律 TreeView**，不論數量」。為什麼收斂不了:同一套 DS 兩邊都有根據 —— tree-view.spec.md「何時不用」第一列寫「TreeView 為階層而設計，沒 children 的平面用 list」,側欄「群組動作」範例(sidebar.stories.tsx:436)可以新增專案、用的卻是 SidebarMenu;選甲,之後要放子專案時得換成樹;選乙,只有一層的清單也有樹的鍵盤操作與縮排位",
+        "Primer(https://primer.style/product/components/tree-view/guidelines/):「TreeViews are only for hierarchical lists」,並說它不是給網站導覽用的",
+        "Carbon(https://carbondesignsystem.com/components/tree-view/usage/):不要用的情況列「When you only need one level of nested information.」與「As the primary navigation in a product's UI.」",
+        "Apple HIG(https://developer.apple.com/design/human-interface-guidelines/outline-views):「Use a table instead of an outline view to present data that’s not hierarchical.」",
+        "2026-12-22 核對機指出第七份(乙)自行把規格改成甲、沒有先問;已在 a43a06bed 退回原文"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-877",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "date-time-panel-overflows-narrow-viewport",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "title": "手機寬度下,帶時間的日期面板右邊被切掉,「上午 / 下午」和「確定」都按不到",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 派工,這一版做完;①:手機上這個功能等於不能用)",
+      "suggestion": "視窗窄於 640 時時間欄排到月曆下面、與月曆同寬,放不下就在面板裡捲,底部按鈕列固定",
+      "evidence": [
+        "2026-12-22 真瀏覽器量(390 × 560):帶時間的單日與區間面板右緣 494、帶秒 574,頁面與面板都不能左右捲,「確定」整顆在畫面外;beta.167(2f991b841)375 寬時同樣 494",
+        "2026-12-22 做法照 DS 自己的規則:兩張月曆在同一個寬度(640)本來就改上下排(date-grid.spec.md「Spacing canonical」),放不下時內容自己捲、頁首頁尾固定(popover.spec.md「邊界案例」)。外部出處不補:選哪一種排法 DS 已有同元件的先例,不是新的設計選擇",
+        "2026-12-22 修後 390 寬三種面板都離視窗邊 8 以上,每一欄時間與「確定」都按得到;overlay-placement-invariant 的 D 列守(面板不超出、點一個時面板不跳、捲到底都按得到),拿掉窄畫面排法與改回連外層一起捲兩種弄壞各自紅。改前改後圖在交件的 visual/8-date-time-narrow.png"
+      ]
     }
   ],
   "nonTaskPrompts": [

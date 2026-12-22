@@ -56330,6 +56330,82 @@
           "at": "2026-12-22T09:27:48.385Z"
         },
         {
+          "pkg": "audit-final",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 10,
+            "c": 5,
+            "derived": [
+              {
+                "decision": "畫面看得到:浮層打開時焦點落在清單(修前落在底部按鈕)。改前改後 visual/7a-list-focus.png",
+                "item": "BL-874"
+              },
+              {
+                "decision": "畫面看得到:日期打完,框裡換回顯示寫法(打 2026-4-2 → 2026/04/02;修前停在 2026-4-2)。改前改後 visual/7a-typed-date.png",
+                "item": "BL-874"
+              },
+              {
+                "decision": "畫面看得到:表頭選單不列篩選面板選不到的欄",
+                "item": "BL-874"
+              },
+              {
+                "decision": "畫面看得到:單獨的圓形 +N 是完整的圓(修前第二顆起左邊缺一塊)。改前改後 visual/7a-plus-n.png",
+                "item": "BL-874"
+              },
+              {
+                "decision": "畫面看得到:手機寬度下時間欄排在月曆下面(修前在右邊、被切掉)。改前改後 visual/8-date-time-narrow.png",
+                "item": "BL-877"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 125,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 10,
+            "tokens": 2600000,
+            "metric": "total",
+            "wallMinutes": 360,
+            "governanceSharePercent": 30,
+            "source": "估計;精確花費量不到"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:19:55.470Z"
+        },
+        {
           "pkg": "audit-pages",
           "goals": {
             "G1": "滿足",
