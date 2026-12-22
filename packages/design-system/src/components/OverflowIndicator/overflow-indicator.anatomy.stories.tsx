@@ -23,8 +23,9 @@ const personHover = (name: string, src?: string) => samplePersonCard({ name, ava
 const P = { A: 'Alan Chen', B: 'Betty Wu', C: 'Charlie Lee' } as const
 // 真實人像走照片名冊(stories-helpers/data/people.ts):與 dialog.stories.tsx MEMBERS 同名人物同一張臉
 const P_SRC = { A: demoPersonPhoto(P.A, 48), B: demoPersonPhoto(P.B, 48), C: demoPersonPhoto(P.C, 48) } as const
-import { Desc, DocTable, H3, Swatch, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/OverflowIndicator/設計規格',
@@ -87,18 +88,17 @@ const SIZE_SPECS: Record<
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>計數與預覽</H3>
-        <Desc><code>count</code> 是未顯示的項目數。滑過或聚焦計數時，<code>HoverCard</code> 會顯示傳入的 <code>children</code>。</Desc>
-        <OverflowIndicator count={3} shape="tag" size="md">
-          <HiddenItems shape="tag" count={3} />
-        </OverflowIndicator>
-      </div>
+    <ExampleStack>
+      <ExampleSection title="計數與預覽" description={<><code>count</code> 是未顯示的項目數。滑過或聚焦計數時，<code>HoverCard</code> 會顯示傳入的 <code>children</code>。</>}>
+        <div>
+          <OverflowIndicator count={3} shape="tag" size="md">
+            <HiddenItems shape="tag" count={3} />
+          </OverflowIndicator>
+        </div>
+      </ExampleSection>
 
-      <div>
-        <H3>結構</H3>
-        <DocTable>
+      <ExampleSection title="結構">
+        <DocTable aria-label="OverflowIndicator 結構表">
             <thead>
               <tr>
                 <Th>層</Th>
@@ -129,11 +129,10 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <DocTable>
+      <ExampleSection title="Props 速查">
+        <DocTable aria-label="OverflowIndicator 屬性表">
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -188,8 +187,8 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -215,60 +214,56 @@ function OverflowInspector() {
   return (
     <div className="grid grid-cols-[1fr_320px] gap-8 max-w-5xl">
       <ExampleStack>
-        <div>
-          <H3>即時預覽</H3>
+        <ExampleSection title="即時預覽">
           <div className="p-6 rounded-md border border-divider bg-muted flex items-center gap-4">
-            <span className="text-caption text-fg-muted">滑過或聚焦查看預覽</span>
+            <DocText>滑過或聚焦查看預覽</DocText>
             <OverflowIndicator count={count} shape={shape} size={size}>
               <HiddenItems shape={shape} count={count} />
             </OverflowIndicator>
           </div>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>尺寸藍圖</H3>
-          <div className="border border-divider rounded-md p-4 bg-muted text-footnote text-fg-secondary">
+        <ExampleSection title="尺寸藍圖">
+          <SpecLabel as="div" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
-              <dt className="font-medium text-foreground">設定</dt>
+              <dt><SpecLabel tone="foreground" className="font-medium">設定</SpecLabel></dt>
               <dd><code>shape={shape}</code>、<code>size={size}</code></dd>
-              <dt className="font-medium text-foreground">觸發器</dt>
+              <dt><SpecLabel tone="foreground" className="font-medium">觸發器</SpecLabel></dt>
               <dd><code>+{count}</code> pill；高度與最小寬度皆為 <code>{spec.height}</code>（{spec.heightPx}px）</dd>
-              <dt className="font-medium text-foreground">字級</dt>
+              <dt><SpecLabel tone="foreground" className="font-medium">字級</SpecLabel></dt>
               <dd><code>{textClass}</code>（{textPx}px，{shape} shape）</dd>
-              <dt className="font-medium text-foreground">展開內容</dt>
+              <dt><SpecLabel tone="foreground" className="font-medium">展開內容</SpecLabel></dt>
               <dd><code>HoverCardContent</code> 使用 dark tooltip surface；清單以 <code>flex-wrap gap-1 p-2 max-w-[280px]</code> 收斂</dd>
-              <dt className="font-medium text-foreground">互動</dt>
+              <dt><SpecLabel tone="foreground" className="font-medium">互動</SpecLabel></dt>
               <dd>滑鼠移入或鍵盤聚焦觸發器後顯示完整隱藏項目清單</dd>
             </dl>
-          </div>
-        </div>
+          </SpecLabel>
+        </ExampleSection>
       </ExampleStack>
 
       <ExampleStack>
-        <div>
-          <H3>形狀</H3>
+        <ExampleSection title="形狀">
           {/* 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項);取代手刻 pill:它靜止借 neutral-hover、hover 借 neutral-active(color.spec.md 成對 token 錯配) */}
           <SegmentedControl size="sm" aria-label="形狀" value={shape} onValueChange={(v) => setShape(v as ShapeKey)}>
             {SHAPES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>尺寸</H3>
+        <ExampleSection title="尺寸">
           <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>隱藏數量</H3>
-          {/* DS Slider 取代原生 range(稽核 L054「有元件就用元件」) */}
-          <Slider min={1} max={30} value={[count]} onValueChange={(v) => setCount(v[0] ?? 1)} aria-label="調整隱藏項目數量" />
-          <div className="text-caption text-fg-secondary">隱藏 {count} 項</div>
-        </div>
+        <ExampleSection title="隱藏數量">
+          <ExampleGroup>
+            {/* DS Slider 取代原生 range(稽核 L054「有元件就用元件」) */}
+            <Slider min={1} max={30} value={[count]} onValueChange={(v) => setCount(v[0] ?? 1)} aria-label="調整隱藏項目數量" />
+            <SpecLabel as="p">隱藏 {count} 項</SpecLabel>
+          </ExampleGroup>
+        </ExampleSection>
 
-        <div>
-          <H3>Inspect</H3>
+        <ExampleSection title="Inspect">
           <DocTable>
             <tbody>
               <tr>
@@ -281,14 +276,7 @@ function OverflowInspector() {
               </tr>
               <tr>
                 <Td mono>bg</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--secondary" size="sm" />
-                    <span className="font-mono">
-                      {shape === 'circle' ? '--secondary(內層圓)' : 'tagVariants neutral (--secondary)'}
-                    </span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--secondary" display={shape === 'circle' ? '--secondary(內層圓)' : 'tagVariants neutral (--secondary)'} /></Td>
               </tr>
               <tr>
                 <Td mono>rounded</Td>
@@ -304,7 +292,7 @@ function OverflowInspector() {
               </tr>
             </tbody>
           </DocTable>
-        </div>
+        </ExampleSection>
       </ExampleStack>
     </div>
   )
@@ -317,36 +305,32 @@ function OverflowInspector() {
 export const ShapeMatrix: Story = {
   name: '形狀對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>形狀與尺寸</H3>
-        <Desc>圓形（circle）與頭像堆疊對齊，標籤形（tag）與多選欄位的標籤對齊。兩者都使用 <code>--secondary</code> 底色。</Desc>
-        <DocTable align="middle">
-            <thead>
-              <tr>
-                <Th>Shape \ Size</Th>
-                {SIZES.map((s) => (
-                  <Th key={s}>{s}</Th>
+    <ExampleSection title="形狀與尺寸" description={<>圓形（circle）與頭像堆疊對齊，標籤形（tag）與多選欄位的標籤對齊。兩者都使用 <code>--secondary</code> 底色。</>}>
+      <DocTable align="middle">
+          <thead>
+            <tr>
+              <Th>Shape \ Size</Th>
+              {SIZES.map((s) => (
+                <Th key={s}>{s}</Th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {SHAPES.map((shape) => (
+              <tr key={shape}>
+                <Td mono>{shape}</Td>
+                {SIZES.map((size) => (
+                  <Td key={size}>
+                    <OverflowIndicator count={7} shape={shape} size={size}>
+                      <HiddenItems shape={shape} count={7} />
+                    </OverflowIndicator>
+                  </Td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {SHAPES.map((shape) => (
-                <tr key={shape}>
-                  <Td mono>{shape}</Td>
-                  {SIZES.map((size) => (
-                    <Td key={size}>
-                      <OverflowIndicator count={7} shape={shape} size={size}>
-                        <HiddenItems shape={shape} count={7} />
-                      </OverflowIndicator>
-                    </Td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </div>
-    </div>
+            ))}
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 
@@ -357,13 +341,9 @@ export const ShapeMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>高度與字級</H3>
-        <Desc>
-          中、大尺寸高度相同。相同高度下，標籤形的字比圓形大 2px。
-        </Desc>
-        <DocTable>
+    <ExampleStack>
+      <ExampleSection title="高度與字級" description="中、大尺寸高度相同。相同高度下，標籤形的字比圓形大 2px。">
+        <DocTable aria-label="OverflowIndicator 尺寸表">
             <thead>
               <tr>
                 <Th>Size</Th>
@@ -387,18 +367,17 @@ export const SizeMatrix: Story = {
               ))}
             </tbody>
           </DocTable>
-        <p className="text-footnote text-fg-muted mt-3">
-          font-size 依 shape 分流——<code className="font-mono">circle</code> 走元件內建 triggerText map、
-          <code className="font-mono">tag</code> 走 <code className="font-mono">tagVariants</code>(對齊 Tag 字級)。
-          circle shape 的 <code className="font-mono">sm</code> 用
-          <code className="font-mono mx-1">text-[10px]</code>
+        <DocText>
+          font-size 依 shape 分流——<code>circle</code> 走元件內建 triggerText map、
+          <code>tag</code> 走 <code>tagVariants</code>(對齊 Tag 字級)。
+          circle shape 的 <code>sm</code> 用
+          <code>text-[10px]</code>
           的理由見 spec「尺寸」段——與 Badge 共享 micro-indicator typography tier 的特殊例外(10px)。
-        </p>
-      </div>
+        </DocText>
+      </ExampleSection>
 
-      <div>
-        <H3>計數與相鄰項目等高</H3>
-        <DocTable align="middle">
+      <ExampleSection title="計數與相鄰項目等高">
+        <DocTable aria-label="各情境的建議尺寸表" align="middle">
             <thead>
               <tr>
                 <Th>情境</Th>
@@ -457,8 +436,8 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -467,12 +446,9 @@ export const SizeMatrix: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>按 Tab 聚焦 <code>+N</code> 就會展開預覽。計數使用 <code>tabIndex="0"</code>，不宣告按鈕角色，也無需按 Enter。</p>
-        <p>鍵盤焦點無法進入預覽內容。移除或編輯等動作要在主列提供等效操作，或改用點擊開啟的 Popover。</p>
-      </div>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>按 Tab 聚焦 <code>+N</code> 就會展開預覽。計數使用 <code>tabIndex="0"</code>，不宣告按鈕角色，也無需按 Enter。</DocText>
+      <DocText>鍵盤焦點無法進入預覽內容。移除或編輯等動作要在主列提供等效操作，或改用點擊開啟的 Popover。</DocText>
+    </ExampleSection>
   ),
 }

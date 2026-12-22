@@ -15,7 +15,7 @@
  * 4. 字串型人員值只會顯示縮寫(PeoplePicker/person-display.tsx `toPersonData`)—— 要顯示照片就傳人員物件(`demoPersonData`)。
  *
  * Avatar 元件自己的頁(components/Avatar/**)也走本名冊(2026-11-15 起;之前寫死 `?u=` 照片、不歸本名冊管):user 2026-11-11
- * 回覆第三批成品頁原話「第一題照你建議」= 採 AI 建議的甲(選項文字「Avatar 自己的頁面也改用名冊照片」)。示範「圖片載入失敗 → 縮寫 / 圖示」
+ * 回覆第三批成品頁原話「第一題照你建議」= 採 AI 建議的甲(選項文字「Avatar 自己的頁面也改用名冊照片」)。示範「照片載入失敗」
  * 的那幾顆照舊用載不到的網址(RFC 保留網域 / 同源 404)或不給照片,那是在示範失敗,不是人員照片。
  */
 export const DEMO_PERSON_PHOTO = {

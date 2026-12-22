@@ -5,6 +5,7 @@ import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
 
 const meta: Meta = {
@@ -134,7 +135,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* A4:標題 ↔ 說明 2px、標題區 → 內容 loose(ExampleSection);三段之間維持原本的 32 */}
       <ExampleSection title="結構（Anatomy）" description="依序放置動作圖示、文字、計數及展開箭頭。純圖示按鈕呈正方形，以 aria-label 提供提示。">
         <div className="flex gap-8">
@@ -177,7 +178,7 @@ export const Overview = {
             <div key={v} className="flex items-center gap-4">
               <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
               <div className="w-28 shrink-0"><Button variant={v} size="sm" startIcon={Plus}>{VARIANT_LABEL[v]}</Button></div>
-              <SpecLabel tone="secondary">{VARIANT_DESC[v]}</SpecLabel>
+              <SpecLabel>{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
           <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
@@ -186,7 +187,7 @@ export const Overview = {
               <div key={v} className="flex items-center gap-4">
                 <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
                 <div className="w-28 shrink-0"><Button variant={v} danger size="sm" startIcon={Trash2}>{DANGER_LABEL[v]}</Button></div>
-                <SpecLabel tone="secondary">
+                <SpecLabel>
                   {v === 'primary' ? '立即不可逆——點下去就執行' : v === 'secondary' ? '有警示意圖，後面還有確認' : '低強調的危險操作'}
                 </SpecLabel>
               </div>
@@ -222,7 +223,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -354,14 +355,14 @@ const InspectorInner = () => {
                 </div>
               </div>
             )}
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}

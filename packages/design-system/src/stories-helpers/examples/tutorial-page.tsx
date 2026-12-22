@@ -9,7 +9,7 @@ import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescriptio
  * 以及 Patterns / Tokens 文件頁裡的教學框)一律由這支組成,各頁不再自抄 Section / Rule。
  *
  * ── 消費的 SSOT ──
- * - 文字、標題、清單、連結與它們的上下距:styles/document.css(文件樣式的唯一正本),這裡只套樣式名、不寫數值
+ * - 文字、標題、清單、連結與它們的上下距:stories-helpers/document.css(文件樣式的唯一正本),這裡只套樣式名、不寫數值
  *   (user 2026-12-22「一律全部換成文件樣式，確保樣式SSOT」;取代 2026-10-07 / 10-27 / 11-11 / 11-12 對說明頁標題與間距的決定,
  *   原話 → ds-canonical/skills/design-system-audit/references/historical-bugs.md「規格搬出的經過原文」)
  * - 標題幾級:./section-heading.tsx(單頁:段落 = 標題 2、規則 = 標題 3;嵌進自動文件頁時各往下一級)
@@ -130,8 +130,8 @@ export function ExampleSection({ title, description, paragraph, className, child
     <div
       data-example-section=""
       data-document-level={level}
-      // 第一塊內容離標題區照文件的塊距,第二塊起是範例之間的 loose
-      className={cn('document-flow', !paragraph && '[&>:where(:nth-child(n+3))]:mt-[var(--layout-space-loose)]', className)}
+      // 第一塊內容離標題區照文件的塊距,第二塊起是範例之間的 loose。只數看得到的:DataTable 前面有一個只給讀屏的播報節點
+      className={cn('document-flow', !paragraph && '[&>:where(:nth-child(n+3_of_:not(.sr-only)))]:mt-[var(--layout-space-loose)]', className)}
       {...rest}
     >
       <div className="document-flow">

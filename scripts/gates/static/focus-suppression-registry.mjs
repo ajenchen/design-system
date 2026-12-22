@@ -145,7 +145,7 @@ export function scan(files) {
           why: m[1] === 'D' ? 'D 類(底色當游標)已於 2026-09-09 退役 —— 選單列的鍵盤游標一律畫框,把底色換成 focus-ring-inset' : `類別 ${m[1]} 不在 A / B / C / E / N` })
         return
       }
-      if (m[1] !== 'N' && !/承擔者[::]/.test(window.slice(m.index))) {
+      if (m[1] !== 'N' && !/承擔者[:\uFF1A]/.test(window.slice(m.index))) {
         problems.push({ path, line: i + 1, why: `類別 ${m[1]} 必須寫出承擔者是誰(寫不出來就代表它不屬於那一類)`, text: trimmed.slice(0, 80) })
         return
       }
@@ -194,7 +194,7 @@ export function scan(files) {
         return
       }
       if (m[1] === 'C') {
-        const carrier = nearest(window, /承擔者[::]([^\n]*)/)
+        const carrier = nearest(window, /承擔者[:\uFF1A]([^\n]*)/)
         if (carrier) shared.push({ path, line: i + 1, key: path + '|' + carrier[1].trim(), trimmed, after: lines.slice(i, i + 8).join('\n') })
       }
     })

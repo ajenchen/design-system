@@ -251,7 +251,7 @@ export const StateBehavior: Story = {
     return (
       <>
         <Toaster />
-        {/* 兩則有標題的範例上下疊 → 範例之間 loose × 2(共用 ExampleStack;user 2026-10-27 Q2「照你建議」①) */}
+        {/* 兩則有標題的範例上下疊:距離由標題級數決定(共用 ExampleStack;typography.spec.md「文件樣式」) */}
         <ExampleStack className="max-w-lg">
           <div>
             <H3>上傳中、完成、失敗與已儲存</H3>

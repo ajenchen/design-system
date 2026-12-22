@@ -5,6 +5,7 @@ import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Checkbox/設計規格',
@@ -82,7 +83,7 @@ const Z = {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="勾選框與標籤" description="傳入 label 後，點標籤也能切換勾選。">
         <div className="flex gap-8">
@@ -119,7 +120,7 @@ export const Overview = {
               <div className="w-12 shrink-0 flex justify-center">
                 <Checkbox size={sz} defaultChecked aria-label={`${sz} 尺寸已勾選 Checkbox`} />
               </div>
-              <SpecLabel tone="secondary">{SIZE_SPECS[sz].label}</SpecLabel>
+              <SpecLabel>{SIZE_SPECS[sz].label}</SpecLabel>
             </div>
           ))}
         </div>
@@ -145,7 +146,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -260,14 +261,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${spec.controlPx}px`} value={size === 'lg' ? 'w-5 h-5' : 'w-4 h-4'} /></div>
               </div>
             </div>
-            <SpecLabel as="p">控件為正方形，寬高相同</SpecLabel>
+            <ExampleCaption>控件為正方形，寬高相同</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}

@@ -10,8 +10,9 @@ import { Flag } from 'lucide-react'
 import { Select, type SelectOption } from './select'
 import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Select/設計規格',
@@ -129,13 +130,13 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon:    { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  select:  { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  action:  { bg: 'rgba(245,180,180,0.6)', border: 'rgba(200,100,100,0.9)', text: '#a03030' },
-  tag:     { bg: 'rgba(180,220,230,0.6)', border: 'rgba(80,160,180,0.9)', text: '#2a7a8a' },
-  dim:     { text: '#d04040' },
+  pad: ZONE_COLORS.lime,
+  icon: ZONE_COLORS.blue,
+  gap: ZONE_COLORS.amber,
+  select: ZONE_COLORS.purple,
+  action: ZONE_COLORS.red,
+  tag: ZONE_COLORS.turquoise,
+  dim: ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -145,7 +146,7 @@ const Z = {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="選取值的顯示方式" description="點欄位展開清單，手機與桌機相同。">
         <div className="flex flex-col gap-2">
           {([
@@ -156,7 +157,7 @@ export const Overview = {
               <div className="w-52 shrink-0">
                 <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} defaultValue="active" size="md" />
               </div>
-              <SpecLabel tone="secondary">
+              <SpecLabel>
                 <span className="font-mono font-medium">display="{display}"</span> — {desc}
               </SpecLabel>
             </div>
@@ -203,7 +204,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -377,14 +378,14 @@ const InspectorInner = () => {
                 </div>
               </>
             )}
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}

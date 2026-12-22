@@ -1,3 +1,4 @@
+// @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 stories-helpers/document.css(複查 2026-12-22)
 import React from 'react'
 import { cn } from '@/lib/utils'
 import { SectionTitle, SectionDescription } from '../examples/section-heading'
@@ -16,7 +17,7 @@ export { DocDetails, DocText, DocTable, Td, Th } from '../examples/document'
  */
 
 /**
- * 設計規格頁的小標與說明 = 文件樣式的標題與內文(styles/document.css,跟 `ExampleSection` 同一份)。
+ * 設計規格頁的小標與說明 = 文件樣式的標題與內文(stories-helpers/document.css,跟 `ExampleSection` 同一份)。
  * 這兩個跟內容是兄弟節點、各頁直接排在內容前面,所以由它們自己給下一個節點文件的塊距。
  */
 export const H3 = ({ children }: { children: React.ReactNode }) => (
@@ -71,63 +72,57 @@ export const TokenCell = ({ token, display }: { token: string; display?: string 
    改用後逐則像素 0 差(預設值與各抄本相同;抄本之間本來就不同的地方用參數保留,寫在各支的說明)。
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/** 說明小字的字色(color.spec.md「文字 / Icon 層級」):附註、標籤 = muted;token 名這類次要資訊 = secondary;面板標題 = foreground。 */
-const SPEC_LABEL_TONE = { muted: 'text-fg-muted', secondary: 'text-fg-secondary', foreground: 'text-foreground' } as const
-
 export interface SpecLabelProps extends React.HTMLAttributes<HTMLElement> {
   as?: 'span' | 'p' | 'div'
-  tone?: keyof typeof SPEC_LABEL_TONE
+  /** 只給檢閱器面板的標題;不給 = 標籤的字色(color.spec.md「文字 / Icon 層級」的結構標籤)。 */
+  tone?: 'foreground'
 }
 
 /**
- * 設計規格頁的說明小字:列名、小標、附註、token 名與解析值都用這一個。
- * 樣子 = 文件樣式的圖說(styles/document.css `document-caption`)。
+ * 設計規格頁的標籤:列名、小標、token 名與解析值都用這一個。一句話以上的說明用 `DocText`,緊貼一塊範例的說明用 `ExampleCaption`。
+ * 樣子 = 文件樣式的標籤(stories-helpers/document.css `document-label`)。
  * 之前各頁手寫 9 / 10 / 11 / 12px 四種任意值共四百多處,同一種標籤在同一頁就有兩種大小。
  * `className` 只放寬度、排版與字重,不放字級(scripts/gates/static/story-layer-drift-invariant.mjs (d) 擋)。
  */
-export const SpecLabel = ({ as: Tag = 'span', tone = 'muted', className, ...rest }: SpecLabelProps) => (
-  <Tag className={cn('document-caption', SPEC_LABEL_TONE[tone], className)} {...rest} />
+export const SpecLabel = ({ as: Tag = 'span', tone, className, ...rest }: SpecLabelProps) => (
+  <Tag className={cn('document-label', tone && 'text-foreground', className)} {...rest} />
 )
 
 /** 檢閱器面板裡一組屬性的小標(色彩 / 尺寸 / 文字 …)。 */
 export const PropGroupTitle = ({ children }: { children: React.ReactNode }) => (
-  <div className="py-2 border-b border-divider"><SpecLabel className="font-semibold">{children}</SpecLabel></div>
+  <div className="py-2 border-b border-divider"><SpecLabel className="font-medium">{children}</SpecLabel></div>
 )
 
 /** token 名(主)+ 解析值(次):檢閱器的值欄。 */
 export const TkVal = ({ token, value }: { token: string; value?: string }) => (
   <div className="flex flex-col gap-0.5">
-    <SpecLabel tone="secondary" className="font-mono">{token}</SpecLabel>
+    <SpecLabel className="font-mono">{token}</SpecLabel>
     {value && <SpecLabel className="font-mono">{value}</SpecLabel>}
   </div>
 )
 
 /**
  * 檢閱器的一列:左欄標籤(可帶色點)+ 右欄值。
- * `labelTone`:12 份抄本的標籤是 `text-fg-muted`(預設);Combobox / Tag 兩份在 169c33de(2026-06-11 deep audit)改成
- * `text-fg-secondary` —— 兩種並存是既有的不一致,收成一份時用參數保留現況(要不要統一另案,不在 0 像素差的去重範圍)。
  */
 export const PropRow = ({
   label,
   dot,
-  labelTone = 'muted',
   labelClassName,
   children,
 }: {
   label: string
   dot?: string
-  labelTone?: 'muted' | 'secondary'
   /** 只給標籤欄寬(預設 `w-20`):標籤是一整個屬性名、放不下會斷行時加寬,同一組每一列給同一個值。 */
   labelClassName?: string
   children: React.ReactNode
 }) => (
   <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
     {/* 標籤與值同字級,第一行自然對齊(以前標籤 11px、值 12px,靠 pt-0.5 補) */}
-    <SpecLabel tone={labelTone} className={cn('font-medium w-20 shrink-0 flex items-center gap-1.5', labelClassName)}>
+    <SpecLabel className={cn('font-medium w-20 shrink-0 flex items-center gap-1.5', labelClassName)}>
       {dot && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
       {label}
     </SpecLabel>
-    <SpecLabel as="div" tone="secondary" className="flex-1 min-w-0 font-mono">{children}</SpecLabel>
+    <SpecLabel as="div" className="flex-1 min-w-0 font-mono">{children}</SpecLabel>
   </div>
 )
 
@@ -171,7 +166,7 @@ export const INPUT_ZONES = {
 /**
  * 結構圖的一個區塊(虛線左右框、置中標籤 + 小字註記)。`w` 是最小寬度:字放不下時區塊跟著字變寬,不裁字、不撐出框
  * (圖本來就是示意比例)。
- * 小字註記淡化 = 色彩 token `text-fg-muted`(2026-10-28 BA-opacity:原本區塊色 + `opacity-70`;opacity.spec.md 的 opacity 只給 disabled 一個 role)。
+ * 小字註記用標籤的字色,不用透明度淡化(opacity.spec.md 的 opacity 只給 disabled 一個 role)。
  */
 export const BpZone = ({ w, color, label, sub }: { w: number; color: ZoneColor; label: string; sub?: string }) => (
   <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
@@ -206,7 +201,7 @@ export function TokenAnnotation<K extends string>({ colors, rows }: { colors: Pa
           <Swatch value={byKey[key] ?? ''} size="sm" />
           <span className="inline-flex items-baseline gap-1">
             <span className="min-w-7 shrink-0">{label}</span>
-            <span className="font-mono text-fg-secondary">{byKey[key]}</span>
+            <span className="font-mono">{byKey[key]}</span>
           </span>
         </SpecLabel>
       ))}

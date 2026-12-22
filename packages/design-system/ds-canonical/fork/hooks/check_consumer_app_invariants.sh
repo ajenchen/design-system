@@ -1066,9 +1066,12 @@ def subtree_end(s, raw, open_end):
 
 
 def attr_value(open_tag, name):
-    m = re.search(r"(?<![A-Za-z0-9_-])" + name + r"=", open_tag)
-    if not m:
+    # 只認這個標籤自己的屬性;寫在別的屬性裡的元素(control={<RadioGroupItem value="n/a" />})不算
+    own = [m for m in re.finditer(r"(?<![A-Za-z0-9_-])" + name + r"=", open_tag)
+           if open_tag.count("{", 0, m.start()) == open_tag.count("}", 0, m.start())]
+    if not own:
         return None
+    m = own[0]
     i = m.end()
     if i < len(open_tag) and open_tag[i] in "\"'":
         k = open_tag.find(open_tag[i], i + 1)
@@ -1321,11 +1324,15 @@ def empty_literal(text):
     return any(EMPTY.match(value) for value in literal_values(text))
 
 
-# 選項的 value 是識別值、不是畫面上的值(<SelectItem value="n/a">不適用</SelectItem>);同一份檔裡的欄位寫同一個識別值 = 選中那一項。
-CHOICE = re.compile(r"(?:Item|Option|Radio|Checkbox|Trigger|Content)$|^option$")
+# 選項的 value 是識別值、不是畫面上的值(<SelectItem value="n/a">不適用</SelectItem>)。只認列得出名字的選項元件:
+# 產品自己的顯示元件也常叫 …Item / …Content(<StatItem value={owner ?? '—'} />),照判。
+# 選擇類元件的 value / defaultValue 等於同一份檔裡某個選項的識別值 = 選中那一項;Input 這類欄位顯示的就是那段字,不在內。
+OPTION = {"SelectItem", "RadioGroupItem", "DropdownMenuRadioItem", "SegmentedControlItem", "TabsTrigger", "TabsContent",
+          "AccordionItem", "StepItem", "CommandItem", "Radio", "Checkbox", "option"}
+CHOOSER = {"Select", "RadioGroup", "DropdownMenuRadioGroup", "SegmentedControl", "Tabs", "Accordion", "Steps", "Command", "CheckboxGroup", "select"}
 choice_values = set()
 for raw, start, end in ELEMENTS:
-    if base(raw) != "DescriptionItem" and CHOICE.search(base(raw)):
+    if base(raw) in OPTION:
         choice_values.update(literal_values(attr_value(src[start:end + 1], "value") or ""))
 
 for raw, start, end in ELEMENTS:
@@ -1338,10 +1345,11 @@ for raw, start, end in ELEMENTS:
             hits.append("C28:%d:<DescriptionItem> 的值" % line_of(start))
             continue
     for attr in ("value", "defaultValue", "displayValue"):
-        if attr == "value" and b != "DescriptionItem" and CHOICE.search(b):
+        if attr == "value" and b in OPTION:
             continue
         v = attr_value(open_tag, attr)
-        if v and any(EMPTY.match(text) and (attr == "displayValue" or text not in choice_values) for text in literal_values(v)):
+        picked = choice_values if b in CHOOSER and attr != "displayValue" else ()
+        if v and any(EMPTY.match(text) and text not in picked for text in literal_values(v)):
             hits.append("C28:%d:<%s %s>" % (line_of(start), b, attr))
 if re.search(r"DataTable|ColumnDef", src):
     for cm in re.finditer(r"\b(cell|accessorFn)\s*:\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_]\w*)\s*(?::\s*[^=]+?)?=>\s*", src):

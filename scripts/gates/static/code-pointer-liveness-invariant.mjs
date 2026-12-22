@@ -32,20 +32,27 @@
  * 同名的內部符號、升版對照表都寫舊名,逐字比只會誤紅)。放行:那一句講明是歷史(第二條的字樣 + 原 / 收回 / 退場 / 升版對照 / 帳本 /
  * 「0.1.0-beta.N」/ 原話 / 引了 commit);.md 那一行在名字之前有「歷史:」;.ts / .tsx / .css 的註解常斷成多行,看前一行到後兩行。
  *
+ * 第四條(2026-12-22,BL-820):規格(packages/design-system/src 的 .md)提到的範例名稱必須真的存在 —— 範例改名後規格沒跟著改,讀的人在 Storybook 找不到。
+ * 查的形狀:「`某檔.stories.tsx`「名稱」」查那支檔;「範例「名稱」」「story「名稱」」「展示「名稱」」「設計原則「名稱」」「設計規格「名稱」」(後面緊接的
+ * 「…」「…」也算)查全部範例檔。去掉空白、引號與反引號,全形標點換半形後,在範例檔(去掉註解)找得到這串字就算存在(名稱、段落標題、格子說明都可以引)。
+ * 放行:那一句講明是歷史、是外部來源(網址 / 別家設計系統或規範)、名稱裡有「…」(刻意節錄),以及「刻意展示「…」」(在講示範什麼,不是範例名)。
+ *
  * @gate-contract
  *   保證: DS 文件裡「`檔名` `符號`」指標的符號真的定義在那支檔裡(不是已搬走 / 已改名的舊位置);DS 規格裡反引號的 hook 名與 JSX 元件名真的存在於 DS 程式碼;
- *         帳本記為已移除的名字不在 DS 的規格與程式註解裡以現在式出現
+ *         帳本記為已移除的名字不在 DS 的規格與程式註解裡以現在式出現;規格提到的範例名稱真的在範例檔裡
  *   紅: 任一指標的符號不在那支檔裡、而且那一行沒講明是歷史 → 指名檔案:行號與指標,exit 1;a6390356 的原始碼紅 2 個(combobox.spec.md:134、tree-view.spec.md:461)。
  *       第二條:規格裡的 hook / JSX 元件名 / 裸名在 DS 程式碼找不到、也沒有上面的放行 → 指名檔案:行號與名字,exit 1;0559e351 的原始碼紅 16 個(useControllableState 11、TruncatedLabel、useField、useBreakpoint、ActionBar、useOverflowItems);
  *       擴到裸名後 6ff7bd82 的原始碼紅 18 個(多出 field.spec.md:235 `FileDropzone`、breadcrumb.spec.md:189 `TruncateCell`),c0912f31 之後 0 個
  *       第三條:帳本已移除的名字以現在式出現 → 指名檔案:行號、名字與帳本條目 id,exit 1;帳本讀不到任何已移除的名字 = 儀器失效,exit 1;
  *       6ff7bd82 的原始碼紅 10 個(rowHeight="hug" 6:combobox.tsx、field.spec.md ×2、person-display.tsx、select.tsx、textarea.tsx;
  *       --motion-delay-plain / -rich / -close 3:motion.spec.md;--sidebar-width-min 1:sidebar.spec.md)
+ *       第四條:規格提到的範例名稱在範例檔裡找不到、也沒有上面的放行 → 指名檔案:行號與名稱,exit 1;一個範例名稱都沒讀到 = 儀器失效,exit 1
  *   綠: 全部指標都解得到定義;--selftest 的對照組(以 cases 為準:搬走了紅 / 同一句標了歷史放行 / 真的在放行 / 只在註解提到仍紅 /
  *       別句的「修前」不放行這一句 / 外部原始碼不判;第二條:不存在的 hook 紅 / 外部來源放行 / 存在的 hook 放行 / 不存在的 JSX 紅 /
  *       假設句的 JSX 放行 / React 內建放行 / 歷史放行 / 裸名不存在紅 / 裸名存在放行 / 同段寫了外部來源放行裸名 / 同段外部不放行 hook /
  *       否定句放行 / 歷史標題的整段放行 / 單段名不判;第三條:已移除的 token 現在式紅 / 同句講明退場放行 / 帶元件的參數值紅 /
- *       「歷史:」之後放行 / 名字只是前綴相同不判 / 程式註解下一行講明退場放行 / 不帶元件的同名參數不判)每次都跑,
+ *       「歷史:」之後放行 / 名字只是前綴相同不判 / 程式註解下一行講明退場放行 / 不帶元件的同名參數不判;
+ *       第四條:名稱不存在紅 / 存在放行 / 指定的檔裡沒有就紅、別檔有也一樣 / 連寫的第二個也查 / 只在註解提到仍紅 / 歷史、外部、刻意展示放行)每次都跑,
  *       並要求這一趟至少解出 50 個指標(量具真的在讀,不是空掃)
  *
  * 用法:node scripts/gates/static/code-pointer-liveness-invariant.mjs [--selftest]
@@ -142,7 +149,7 @@ export function findMissingSymbols(text, words) {
 
 // ── 第三條:帳本已移除的名字不在現在式出現(BL-378 L-06 / L-08)──
 const REMOVED_HISTORY = new RegExp(SYMBOL_HISTORY.source + '|原 |原\\(|原\\uFF08|原 `|原表|收回|退場|已刪|升版對照|帳本|ds-changes|前叫|前是|前只|前另有|0\\.1\\.0-beta\\.\\d+|歷史|原話|`[0-9a-f]{7,40}`')
-const HISTORY_PARAGRAPH = /歷史[::]/
+const HISTORY_PARAGRAPH = /歷史[:\uFF1A]/
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** 帳本 → 要查的名字與寫法(每筆 { name, id, re })。ledger = ds-changes.json 的內容 */
@@ -191,9 +198,37 @@ export function findRemovedNames(text, patterns, { isDoc }) {
   return { bad, checked }
 }
 
+// ── 第四條:規格提到的範例名稱真的存在(BL-820)──
+const STORY_REF = /(?:([\w.-]+\.stories\.tsx)`?\s*(?:的\s*)?|(?<!刻意)(?:範例|story|展示頁?|設計原則|設計規格)\s*)((?:「[^」\n]{2,80}」[、與和]?)+)/g
+const STORY_EXTERNAL = new RegExp(EXTERNAL_SOURCE.source + '|W3C|APG|WAI|Shopify')
+const HALF_WIDTH = { '\uFF08': '(', '\uFF09': ')', '\uFF1A': ':', '\uFF0C': ',' }
+/** 比名稱用:去掉空白、引號與反引號,全形標點換半形 */
+const storyText = (t) => t.replace(/[\s`*"'“”‘’\\]/g, '').replace(/[\uFF08\uFF09\uFF1A\uFF0C]/g, (c) => HALF_WIDTH[c])
+/** 範例檔裡看得到的字(去掉註解) */
+export const storySourceText = (source) => storyText(source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))
+
+/** 核心判定(第四條):stories = Map(範例檔名 → storySourceText 的結果) */
+export function findMissingStoryNames(text, stories) {
+  const bad = []
+  let checked = 0
+  text.split('\n').forEach((line, i) => {
+    for (const m of line.matchAll(STORY_REF)) {
+      const sentence = sentenceAround(line, m.index, m.index + m[0].length)
+      if (SYMBOL_HISTORY.test(sentence) || STORY_EXTERNAL.test(sentence)) continue
+      const sources = m[1] && stories.has(m[1]) ? [stories.get(m[1])] : [...stories.values()]
+      for (const [, name] of m[2].matchAll(/「([^」]+)」/g)) {
+        if (name.includes('…')) continue
+        checked += 1
+        if (!sources.some((s) => s.includes(storyText(name)))) bad.push({ line: i + 1, name: `${m[1] ? `${m[1]} ` : ''}「${name}」`, text: line.trim().slice(0, 160) })
+      }
+    }
+  })
+  return { bad, checked }
+}
+
 /** 指標所在的那一句(以 。;;( ) 等分句;規格常把整段寫成一行,整行看「歷史」字樣會讓同一行別處的「修前」放行無關的指標) */
 function sentenceAround(line, start, end) {
-  const STOP = /[。;;\n]/
+  const STOP = /[。;\uFF1B\n]/
   let a = start
   while (a > 0 && !STOP.test(line[a - 1])) a -= 1
   let b = end
@@ -271,7 +306,26 @@ function selftest() {
     { why: '第三條:程式註解斷行,下一行講明退場 → 放行', text: '/* 側欄 --sidebar-width-min\n   2026-11-13 退場 */', isDoc: false, expectBad: false },
     { why: '第三條:同名參數掛在別的元件上(Textarea 的 height 不是 DataTable 的 rowHeight)→ 不判', text: '`<Textarea rowHeight="fill">`', isDoc: true, expectBad: false },
   ]
+  const stories = new Map([
+    ['textarea.stories.tsx', storySourceText("export const A = { name: '放在表單欄位裡' }\n// 舊名「在 Field 內」")],
+    ['field.stories.tsx', storySourceText("export const B = { name: '在 Field 內' }\nexport const C = { name: '使用者名單(可排序)' }")],
+  ])
+  const storyCases = [
+    { why: '第四條:規格提到的範例名稱不存在(DataTable 展示「布林欄:開關與勾選」已改名)→ 必須紅', text: '範例:DataTable 展示「布林欄:開關與勾選」。', expectBad: true },
+    { why: '第四條:範例存在(全形括號與空白不同也算)→ 放行', text: '範例「使用者名單（可排序）」。', expectBad: false },
+    { why: '第四條:寫明了哪一支檔,名稱只在別支檔、這支檔只有註解提到 → 必須紅', text: '範例:`../Textarea/textarea.stories.tsx`「在 Field 內」', expectBad: true },
+    { why: '第四條:連寫兩個名稱,第二個不存在 → 必須紅', text: '範例「在 Field 內」「試算表模式」', expectBad: true },
+    { why: '第四條:同一句講明是舊名 → 放行', text: '範例「試算表模式」已移除', expectBad: false },
+    { why: '第四條:外部來源的範例 → 不判', text: '依據:W3C 單選下拉範例「Listbox Popup」表', expectBad: false },
+    { why: '第四條:在講示範什麼,不是範例名 → 不判', text: '某個反例刻意展示「不該用 Tabs」的產品語意', expectBad: false },
+  ]
   let ok = true
+  for (const c of storyCases) {
+    const got = findMissingStoryNames(c.text, stories).bad.length > 0
+    const pass = got === c.expectBad
+    if (!pass) ok = false
+    console.log(`${pass ? '✓' : '✗'} 對照組:${c.why}(預期${c.expectBad ? '紅' : '綠'},實得${got ? '紅' : '綠'})`)
+  }
   if (patterns.length !== 4) { ok = false; console.log(`✗ 對照組:合成帳本應展開成 4 種寫法(兩個 token、一個帶元件的參數、一個參數值),實得 ${patterns.length}`) }
   for (const c of removedCases) {
     const got = findRemovedNames(c.text, patterns, { isDoc: c.isDoc }).bad.length > 0
@@ -337,6 +391,17 @@ function main() {
     removedChecked += r.checked
     for (const b of r.bad) violations.push(`${relative(ROOT, file)}:${b.line} ${b.name} —— 帳本 ${b.id} 已移除,這裡卻寫成現行的(改成現行寫法,或在那一句講明是歷史)| ${b.text}`)
   }
+  const stories = new Map(files.filter((f) => f.endsWith('.stories.tsx')).map((f) => [basename(f), storySourceText(read(f))]))
+  let storiesChecked = 0
+  for (const file of files.filter((f) => f.endsWith('.md'))) {
+    const r = findMissingStoryNames(read(file), stories)
+    storiesChecked += r.checked
+    for (const b of r.bad) violations.push(`${relative(ROOT, file)}:${b.line} ${b.name} —— 範例檔裡沒有這個名稱(改成現在的範例名稱,或在那一句講明是歷史 / 外部來源)| ${b.text}`)
+  }
+  if (storiesChecked === 0) {
+    console.error('✗ code-pointer-liveness:規格裡一個範例名稱都沒讀到 —— 量具沒在讀(儀器失效,不是通過)')
+    return 1
+  }
   if (symbolsChecked === 0) {
     console.error('✗ code-pointer-liveness:規格裡一個 hook / JSX 元件名都沒讀到 —— 量具沒在讀(儀器失效,不是通過)')
     return 1
@@ -350,7 +415,7 @@ function main() {
     for (const v of violations) console.error(`  ${v}`)
     return 1
   }
-  console.log(`✓ code-pointer-liveness:${resolved} 個「\`檔名\` \`符號\`」指標全部解得到定義;規格裡 ${symbolsChecked} 個 hook / JSX 元件名都在 DS 程式碼裡;帳本 ${patterns.length} 種已移除寫法出現 ${removedChecked} 次,都在歷史句裡`)
+  console.log(`✓ code-pointer-liveness:${resolved} 個「\`檔名\` \`符號\`」指標全部解得到定義;規格裡 ${symbolsChecked} 個 hook / JSX 元件名都在 DS 程式碼裡;${storiesChecked} 個範例名稱都找得到;帳本 ${patterns.length} 種已移除寫法出現 ${removedChecked} 次,都在歷史句裡`)
   return 0
 }
 

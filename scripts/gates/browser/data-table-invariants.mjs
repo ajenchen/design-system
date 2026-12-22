@@ -1029,6 +1029,14 @@ const px = (img, x, y) => {
 const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
 
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`, '[data-datatable-panel="center"]')
+// 截圖只拍得到視窗裡的東西:視窗拉到整頁那麼高,兩張表才都整張在裡面(2026-12-22 run 51036597044:範例頁變高,第二張表的下半截落在
+// 視窗外,取樣點讀到 undefined → 色差 NaN,被判成凍結線沒畫)。量完還原
+const prevViewI13 = page.viewportSize()
+const pageHeightI13 = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
+if (pageHeightI13 > prevViewI13.height) {
+  await page.setViewportSize({ width: prevViewI13.width, height: pageHeightI13 })
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
+}
 
 // 幾何:表頭列群組(底線的宿主)、列區外層(邊界線的宿主)、釘選面板寬。
 const geom = await page.evaluate(() => {
@@ -1061,7 +1069,9 @@ const scanLine = (img, ox, oy, pts, refPts) => {
   const off = refPts.map(([x, y]) => px(img, x - ox, y - oy))
   const drift = Math.max(...on.map((p) => dist(p, on[0])))
   const contrast = Math.min(...on.map((p, i) => dist(p, off[i])))
-  return { drift, contrast, n: on.length }
+  // 取樣點落在截圖外 = 沒量到,不是線沒畫(照樣紅,但訊息要說對)
+  const outside = [...on, ...off].filter((p) => p.some((v) => v === undefined)).length
+  return { drift, contrast, n: on.length, outside }
 }
 
 // 「每張表都真的量到表頭底線」本身是一條斷言(2026-11-05 審查 D5 同族,M37 第八形「沒量到 ≠ 沒事」):
@@ -1136,10 +1146,11 @@ for (const g of geom) {
       onPts.push([lineX, y]); offPts.push([lineX + refDx, y])
     }
     const b = scanLine(img2, ox2, oy2, onPts, offPts)
-    record('I13b', `表格 ${g.table} ${side} 凍結邊界線從表頭頂畫到表身捲動盒底(水平捲軸上緣,${b.n} 點)`, b.drift <= 12, `取樣點最大色差 ${b.drift}(>12 = 有一段沒畫出來)`)
+    record('I13b', `表格 ${g.table} ${side} 凍結邊界線從表頭頂畫到表身捲動盒底(水平捲軸上緣,${b.n} 點)`, b.drift <= 12, b.outside ? `${b.outside} 個取樣點落在截圖外 = 沒量到(表格不在視窗裡),不是線沒畫` : `取樣點最大色差 ${b.drift}(>12 = 有一段沒畫出來)`)
     record('I13c', `表格 ${g.table} ${side} 凍結邊界線與相鄰底色可分辨`, b.contrast >= 4, `最小對比 ${b.contrast}`)
   }
 }
+await page.setViewportSize(prevViewI13)
 
 // ── I12:水平捲軸只吃掉 center 的高度,pinned 區必須補等高(2026-09-03,同一根因的縱軸孿生)──
 // center body 自己有 overflow-x:auto,捲軸佔掉它 15px 高;pinned 區沒有捲軸 →
@@ -2847,9 +2858,9 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
 //   ③ 圖形(svg / img / 勾選框 / 開關)不得被切一半(完全看得到或完全看不到),也不得畫到格子外;
 //   ④ 字看得到的部分不得畫進格子左右內距(進了內距 = 省略號層比格子內容盒寬,字貼著格線)。
 // 儀器(不成立 = 儀器失效,紅但不指控產品):格寬真的 ≤ I54_COL_WIDTH + 1;每一種畫法至少量到一格;整輪至少有一段字被截(窄得夠);
-//   字型偏移與此無關(不量中線)。
+//   名字、數量、金額用長值(夾具 longValues):短值放得下,數字與金額欄一段被截的字都沒有,綠了也沒量到東西(BL-816);字型偏移與此無關(不量中線)。
 // 對照組(同一輪):注入 `text-overflow: clip`(拿掉省略號)→ ② 必紅;注入 `white-space: normal`(允許換行)→ ① 或 ② 必紅;
-//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅。
+//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅;省略號只設在外層、字自己的區塊不裁 → ② 必紅。
 // 欄寬 = 使用者拖得到的最窄寬(DataTable 原始碼的 `MIN_COLUMN_WIDTH`,讀原始碼、不抄數字):比它更窄的欄只有產品自己寫 minWidth 才會出現
 const I54_COL_WIDTH = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
 if (!(I54_COL_WIDTH > 0)) { console.error('✗ I54 儀器失效:讀不到 DataTable 原始碼的 MIN_COLUMN_WIDTH(改名或搬家了?)'); process.exit(1) }
@@ -2952,7 +2963,7 @@ const I54_CONFIGS = [
   ['sm 唯讀', { size: 'sm', editable: false }],
 ]
 for (const [label, base] of I54_CONFIGS) {
-  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }
+  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, longValues: true, width: 1400 }
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   const wrapCols = i54WrapCols()
   const m = await measureNarrowCells(I54_COLS, wrapCols)
@@ -2973,7 +2984,7 @@ for (const [label, base] of I54_CONFIGS) {
 }
 // 對照組:同一張表注入四種破法,各自必須量到問題(量不到 = 這支量具抓不到它要抓的那件事)
 {
-  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, longValues: true, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   for (const [name, css] of [['拿掉省略號(text-overflow: clip)', '[data-first-line-fixture] *{text-overflow:clip!important}'], ['允許換行(white-space: normal)', '[data-first-line-fixture] *{white-space:normal!important}'],
     ['格內各層不裁切(overflow: visible;只剩格子本身裁 = 硬裁)', '[data-first-line-fixture] [role="cell"] *{overflow:visible!important}'],
     ['省略號設在外層、字自己的區塊不裁切(BL-816 修前數字與金額欄的樣子)', '[data-first-line-fixture] [role="cell"] .truncate{display:block!important;overflow:visible!important;text-overflow:clip!important}[data-first-line-fixture] [role="cell"] :has(>.truncate){display:block!important;overflow:hidden!important;text-overflow:ellipsis!important}']]) {

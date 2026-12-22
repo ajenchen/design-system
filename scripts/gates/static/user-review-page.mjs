@@ -120,6 +120,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ensureRuntimeEvidenceDirectory } from '../../lib/governance-runtime-evidence.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { verifyBuildManifest } from '../../lib/storybook-static-snapshot.mjs'
 import { PRODUCT_VISIBLE } from '../../tools/release-orchestrator.mjs'
 import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invariant.mjs'
@@ -163,7 +164,7 @@ export function normalizeProse(text) {
 const POINTER_TOKEN = /`[^`\n]*`|「[^」\n]*」|\s+|[A-Za-z0-9_$.\-/@~#:[\]]+|[\s\S]/gu
 const HOOK_POINTER = /^`use[A-Z][A-Za-z0-9]*(?:\(\))?`$/
 const PATH_POINTER = /^`(?:\.{1,2}\/)*(?:[\w@.~-]+\/)+[\w@.~[\]-]+(?:#[^`\s]*)?`$|^`[\w.-]+\.(?:tsx?|mjs|cjs|js|mdx?|css|json)(?:#[^`\s]*)?`$|^(?:\.{1,2}\/)*(?:[\w-]+\/)*[\w.-]+\.spec\.md$/
-const POINTER_GLUE = /^(?:\s+|[()()、,,/])$/
+const POINTER_GLUE = /^(?:\s+|[()\uFF08\uFF09、,\uFF0C/])$/
 export const POINTER_DIFF_CELLS = 2e7
 const isPath = (tok) => PATH_POINTER.test(tok)
 // 只改路徑的三種寫法(2026-12-19 BL-465;0.1.0-beta.162 有 7 段只換了腳本路徑仍被當成內容變更):
@@ -1260,7 +1261,7 @@ export function plainTitleOf(entry) {
   const plain = (text) => !jargonProblems(`<p>${esc(text)}</p>`).length
   const firstPlain = () => {
     for (const text of [entry?.note, entry?.do, entry?.reason]) {
-      const first = String(text ?? '').split(/[。;;]/)[0].trim()
+      const first = String(text ?? '').split(/[。;\uFF1B]/)[0].trim()
       if (first && plain(first)) return first.length > 60 ? `${first.slice(0, 60)}…` : first
     }
     return null
@@ -1365,7 +1366,7 @@ export function interactFilesFrom({ candidates, readBase, readHead, shots }) {
  *(與 docs-only 判「說明頁排版標籤」同一份),檔名取 head 的 stories-helpers,chunk = assets/<檔名>-<hash>.js。
  */
 function docLayoutChunks(staticDir, headSha) {
-  const files = mustGit(['ls-tree', '-r', '--name-only', headSha, '--', `${PKG}/src/stories-helpers`], 'stories-helpers').split('\n').filter((p) => DOC_LAYOUT_MODULES.test(p))
+  const files = splitNulPaths(mustGit(['ls-tree', '-r', '-z', '--name-only', headSha, '--', `${PKG}/src/stories-helpers`], 'stories-helpers')).filter((p) => DOC_LAYOUT_MODULES.test(p))
   const assets = readdirSync(join(staticDir, 'assets'))
   return files.flatMap((p) => {
     const stem = p.split('/').pop().replace(/\.tsx?$/, '')
@@ -2133,7 +2134,7 @@ export function buildContext({ base, head, sameMachineDir = null, backlogFile = 
 function shotMapAt(head) {
   const scenarios = JSON.parse(showAt(head)('scripts/data/visual-assertions.json') ?? 'null')?.scenarios
   if (!Array.isArray(scenarios)) throw new Error(`${head}:scripts/data/visual-assertions.json 讀不到(量不到不當成沒有)`)
-  const storyPaths = mustGit(['ls-tree', '-r', '--name-only', head, '--', `${PKG}/src`], 'story 清單').split('\n').filter((p) => /\.stories\.tsx$/.test(p))
+  const storyPaths = splitNulPaths(mustGit(['ls-tree', '-r', '-z', '--name-only', head, '--', `${PKG}/src`], 'story 清單')).filter((p) => /\.stories\.tsx$/.test(p))
   const files = storyPaths.map((p) => ({ path: p, source: showAt(head)(p) ?? '' }))
   const dirIndex = buildStoryTitleIndex(files)
   // 同一支 title 解析,值換成檔路徑(buildStoryTitleIndex 單檔呼叫拿到該檔的 slug)

@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody } from './sheet'
 import { Button } from '@/design-system/components/Button/button'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Sheet/設計原則',
@@ -18,7 +18,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>需要對照原清單時，讓詳情固定從右側開啟。關掉面板後才能操作清單。</p>
+        <DocText>需要對照原清單時，讓詳情固定從右側開啟。關掉面板後才能操作清單。</DocText>
         <TutorialRule title="只讀詳情可以省略頁尾" note="標題固定在上方，內容太長時只捲動中間。">
           <Sheet>
             <SheetTrigger asChild>
@@ -34,10 +34,10 @@ export const UsageGuidance: Story = {
             </SheetContent>
           </Sheet>
         </TutorialRule>
-        <p>需要送出時，在頁尾左側放取消、右側放主要動作。<StoryLink kind="Design System/Components/Sheet/展示" name="建立新專案（右側滑入）">建立專案</StoryLink>可先送出再補正，<StoryLink kind="Design System/Components/Sheet/展示" name="編輯成員詳情（右側滑入）">編輯成員</StoryLink>則改過資料才能儲存。</p>
+        <DocText>需要送出時，在頁尾左側放取消、右側放主要動作。<StoryLink kind="Design System/Components/Sheet/展示" name="建立新專案（右側滑入）">建立專案</StoryLink>可先送出再補正，<StoryLink kind="Design System/Components/Sheet/展示" name="編輯成員詳情（右側滑入）">編輯成員</StoryLink>則改過資料才能儲存。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>流程有多個步驟或需要再開一層面板時，改用獨立頁面。只想告知儲存結果時，用 Toast。</p>
+        <DocText>流程有多個步驟或需要再開一層面板時，改用獨立頁面。只想告知儲存結果時，用 Toast。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

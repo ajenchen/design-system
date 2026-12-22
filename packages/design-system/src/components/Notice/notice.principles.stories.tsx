@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Notice/設計原則',
@@ -13,11 +13,11 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>維護 Alert 或 Toast 時，讓 Notice 統一排列圖示、標題、說明與操作。標題只寫結果，原因、期限和補救方式放在可換行的說明。</p>
-        <p><StoryLink kind="Design System/Internal/Notice/展示" name="重發成員邀請">重發邀請</StoryLink>會再寄一封信，關閉只收起提醒。兩個按鈕並列時，分隔線會自動出現。</p>
+        <DocText>維護 Alert 或 Toast 時，讓 Notice 統一排列圖示、標題、說明與操作。標題只寫結果，原因、期限和補救方式放在可換行的說明。</DocText>
+        <DocText><StoryLink kind="Design System/Internal/Notice/展示" name="重發成員邀請">重發邀請</StoryLink>會再寄一封信，關閉只收起提醒。兩個按鈕並列時，分隔線會自動出現。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>產品頁面直接選用通知元件。Notice 只負責內容排版，沒有計時、移除或自動朗讀的行為。</p>
+        <DocText>產品頁面直接選用通知元件。Notice 只負責內容排版，沒有計時、移除或自動朗讀的行為。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

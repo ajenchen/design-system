@@ -18,6 +18,7 @@
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 
 export const WORKFLOW_DIR = '.github/workflows/'
 export const RELEASE_SOURCE_PREFIX = 'release-source/'
@@ -27,7 +28,7 @@ const PRIVATE_NAMESPACE = 'refs/release-source-coverage/'
 /** `git ls-tree -r <ref> -- .github/workflows/` 的輸出 → Map(path → blob sha)。只收 blob。 */
 export function parseWorkflowTree(text) {
   const files = new Map()
-  for (const line of `${text}`.split('\n')) {
+  for (const line of splitNulPaths(text)) {
     const match = /^\d{6} blob ([0-9a-f]{40,64})\t(.+)$/.exec(line)
     if (match && match[2].startsWith(WORKFLOW_DIR)) files.set(match[2], match[1])
   }
@@ -75,11 +76,11 @@ export function readCoverage({ repo, remote = 'origin', commit }) {
   const heads = listed.stdout.split('\n').map(line => /^([0-9a-f]{40,64}) (.+)$/.exec(line)).filter(Boolean)
     .map(match => ({ sha: match[1], name: match[2].slice(PRIVATE_NAMESPACE.length) }))
   if (!heads.length) return { error: `${remote} 上 0 條分支 —— 量不到,不是「沒有分支有這些檔」` }
-  const tagTree = git(repo, ['ls-tree', '-r', commit, '--', WORKFLOW_DIR])
+  const tagTree = git(repo, ['ls-tree', '-r', '-z', commit, '--', WORKFLOW_DIR])
   if (!tagTree.ok) return { error: `讀不到 ${commit.slice(0, 12)} 的 workflow 樹:${tagTree.stderr || '沒有訊息'}` }
   const branches = []
   for (const head of heads) {
-    const tree = git(repo, ['ls-tree', '-r', head.sha, '--', WORKFLOW_DIR])
+    const tree = git(repo, ['ls-tree', '-r', '-z', head.sha, '--', WORKFLOW_DIR])
     if (!tree.ok) return { error: `讀不到分支 ${head.name}(${head.sha.slice(0, 12)})的 workflow 樹:${tree.stderr || '沒有訊息'}` }
     branches.push({ name: head.name, files: parseWorkflowTree(tree.stdout) })
   }

@@ -110,7 +110,7 @@ export const UsageGuidance: Story = {
               <ExampleCaption>HoverCard(可點按鈕)</ExampleCaption>
             </ExampleGroup>
             <ExampleGroup align="start">
-              {/* 純文字提示用 DS 的 Tooltip(FieldLabel 的 info ⓘ,同 tooltip.principles「Tooltip vs HoverCard」);
+              {/* 純文字提示用 DS 的 Tooltip(FieldLabel 的 info ⓘ,同 tooltip.principles「使用指引」);
                   2026-10-20 前是瀏覽器原生 title 屬性 —— 不是 DS 元件,鍵盤也到不了(獨立驗證 OV-07) */}
               <FieldLabel info="這個設定會影響所有專案的預設值">預設時區</FieldLabel>
               <ExampleCaption>Tooltip(純文字提示)</ExampleCaption>
