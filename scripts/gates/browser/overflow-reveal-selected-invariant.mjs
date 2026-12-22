@@ -120,10 +120,13 @@ const MENU_FADE_PX = 16
 // 「不是兩端夾住」的餘量:置中所需的 scrollLeft 離兩端至少這麼遠,這一格才算量到「真的在中心」。
 // 必須 > CENTER_TOLERANCE_PX:這樣拿掉 primitive(scrollLeft 留在 0)時,項目中心離容器中心至少這麼遠 → 對照組必紅。
 // 餘量 ≤ 容許值的話「沒捲」與「捲對了」會落進同一個判定(c55c3786 在 CI runner 上兩格縮放對照組沒紅的根因,見 resizePlan)。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「取它的 4 倍 = 8px(倍數是 AI 推導)」
 const CLAMP_MARGIN_PX = 8
 // 縮放那一格:可視寬至少要變這麼多才算「寬度真的變了」(比這少 = 視窗縮放沒碰到捲動容器,或自己改的寬度沒生效)
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「至少變 16px 才算真的變了(位置是 AI 推導)」
 const RESIZE_MIN_DELTA_PX = 16
 // 自備幾何挑寬度時「右側半露的是哪一項」不能卡在邊界上:改寬度的實際結果容許 ±1px(setVisibleWidth),邊界多留這麼多才不會換人
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「改寬度的結果容許差 1px,邊界要留得比它大,取下一個整數 2px」
 const PICK_STABILITY_PX = 2
 // 揭露探針的上限(只是「等不到」的天花板,綠的路徑都是條件成立就回;design-horizontal-scroll.md 5.4):
 // 動作之後等觸發送達;觸發送達之後等產品要求的位置 / scrollend / 遮罩箭頭跟上
@@ -969,6 +972,7 @@ const REVEAL_WHEEL_DELTA_PX = 150
 // 「位置沒動」的容許值(捲過不搶回)
 const HELD_TOLERANCE_PX = GEOMETRY_TOLERANCE_PX
 // 使用者的捲動至少要捲開這麼多,「捲過」才算真的發生(滾輪在這台機器上沒把這一排捲開 = 儀器失效)
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 24px(位置是 AI 推導)」
 const USER_SCROLL_MIN_PX = 24
 // 「觸發晚到」對照:第幾個影格才觸發、舊判準要連續幾格不動(原 waitScrollStill 的 12)
 const LATE_TRIGGER_FRAME = 30

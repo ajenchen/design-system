@@ -73,6 +73,7 @@ const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘
 /** 空位要比下一顆多出這麼多才算「放得下」(px):只吃次像素,不吃真的版面差 */
 const ROOM_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 /** 一段觀測窗至少要取樣到幾格,否則儀器失效 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 5 格(位置是 AI 推導)」
 const MIN_FRAMES = 5
 
 export const ROADMAP = 'design-system-components-datatable-展示--roadmap-all-in-one'

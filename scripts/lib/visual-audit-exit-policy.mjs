@@ -10,6 +10,7 @@
  * 只住這裡:visual-audit.mjs 與 visual-baseline-diff-report.mjs(審核包 visual-baseline-review-package.mjs 經它)都 import 這一份
  * (0.1.0-beta.161 trig2c,BL-279:原本兩份同值同義)。
  */
+// @value-source: governance/memory/feedback_ai_ground_truth_unreliable_mechanical_primary.md 「像素 ≤ 0.5%」
 export const PIXEL_DIFF_PCT_BUDGET = 0.5
 
 /**

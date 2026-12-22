@@ -47,6 +47,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
 const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : path.join(REPO, 'storybook-static'))
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 0.01 只吸收浮點誤差」
 const GEOMETRY_TOL_PX = 0.01
 /** 頭像那一塊往外多拍的範圍 = AvatarDismissOverlay 凸出頭像盒的部分(person-display.tsx:top −1 / right −4,AVATAR_DISMISS_OVERLAY_PX) */
 const CROP_OUT = Object.freeze({ top: 1, right: 4 })

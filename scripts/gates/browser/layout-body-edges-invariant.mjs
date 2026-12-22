@@ -170,8 +170,10 @@ const DENSITIES = ['md', 'lg']
 const ROLES = ['bounded', 'unbounded', 'control-row', 'fill-field', 'element']
 const VIEWPORT = { width: 1280, height: 900 }
 /** 一則 story 最多點幾個觸發點(2026-11-17 全站實量:最多的一則用到 11 個)。超過 → 儀器失效(不默默只量前面幾個)。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 16 個,超過就報儀器失效,不會默默少量(倍數是 AI 推導)」
 const TRIGGER_CAP = 16
 /** 一則 story 最多點幾個一般按鈕 + 選單觸發點(字不重複)。超過 → 儀器失效。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 160 個,超過就報儀器失效,不會默默少量(倍數是 AI 推導)」
 const CLICK_CAP = 160
 const TRIGGERS = '#storybook-root [aria-haspopup="dialog"]:not([aria-expanded="true"]):not([disabled]):not([aria-disabled="true"])'
 /**

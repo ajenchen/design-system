@@ -238,6 +238,7 @@ export const GATE_META_LANE_STORYBOOK_MODES = Object.freeze(['absent', 'lane-bui
 export const GATE_META_LANE_MEMBERSHIPS = Object.freeze(['declared', 'remainder'])
 // runner 內部在 lane 截止前留給「移除快照 + 印摘要」的時間;外層再多留 60 秒(同 suite 的 +60 秒規則)。
 export const GATE_META_LANE_CLEANUP_RESERVE_MS = 120_000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「外層多留 60000 毫秒,跟同一套件的 +60 秒規則同一個值,只要求比 runner 自己的判定晚到(多留多少是 AI 推導)」
 export const GATE_META_LANE_OUTER_RESERVE_MS = 60_000
 const LANE_ID = /^[a-z][a-z0-9-]*$/
 const META_TEST_PATH = /^scripts\/(?:[A-Za-z0-9_-]+\/)*test-[A-Za-z0-9._-]+\.mjs$/

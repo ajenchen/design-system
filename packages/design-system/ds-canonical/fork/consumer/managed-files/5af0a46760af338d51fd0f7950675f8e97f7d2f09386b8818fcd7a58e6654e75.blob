@@ -460,6 +460,7 @@ export function classifyImageFailure(url, context = {}) {
 
 // ── 示範圖主機的真站行為模型(2026-10-14 以 curl 逐一實測;改模型前先實測,不准推定)──────────────────────────────
 // 本機合成圖的尺寸上限(記憶體):picsum 真站接受到 5000(5000 → 200、5001 → 400),4001–5000 真站有圖但本機不合成 → 照常走網路
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「本機最多合成 4000,超過就走真站,不影響判定(位置是 AI 推導)」
 const DEMO_IMAGE_MAX_EDGE = 4000
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:46 「**picsum 最大邊長 = 5000**:`/5000` 轉址一次後回 5000 × 5000 的圖;`/5001` 直接回 400。」
 const PICSUM_MAX_EDGE = 5000
@@ -1117,6 +1118,7 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
 // 遞迴自我重排的短計時器(輪詢)會讓靜止永遠不成立 → 等滿上限回失敗(儀器失效、點名排隊中的延遲),不會被當成「已經停了」。
 
 /** 計時器帳本的門檻:延遲超過這個值的 setTimeout 不算「這一下的反應」(理由見「計時器帳本」區塊)。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「門檻 2000 毫秒在兩者之間(位置是 AI 推導)」
 export const PENDING_TIMER_HORIZON_MS = 2000
 const PENDING_TIMER_LEDGER_KEY = '__dsPendingTimerLedger__'
 const TIMER_LEDGER_MISSING_REASON = '要求等排隊中的計時器,但這份文件裡沒有計時器帳本(沒用 openStory({ pendingTimers: true }) 開、或沒先 installPendingTimerLedger)—— 證明不了沒有排隊中的反應,不能當成「沒有計時器」'

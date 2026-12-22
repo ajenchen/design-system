@@ -725,6 +725,7 @@ export function classifyProviderHookChildFailure({ strict = false } = {}) {
 //   3. 其餘呼叫:落在那道閘自己的管轄範圍內才擋(BLIND_GATE_SCOPES);判不出範圍的閘一律當成在範圍內(保守)。
 // 1、2 放行時,那道閘仍記成「這次沒有跑」並告訴模型(降級通知),不會被當成通過。
 
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 64 KiB(倍數是 AI 推導)」
 const SHELL_LEX_MAX_BYTES = 64 * 1024
 const SHELL_REDIRECT_OPERATORS = ['&>>', '&>', '<<<', '<<-', '<<', '>>', '>|', '>&', '<&', '<>', '>', '<']
 

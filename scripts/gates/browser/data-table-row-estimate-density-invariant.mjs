@@ -95,8 +95,10 @@ const PRODUCT_SOURCE = SOURCES[0]
 /** 總高與「列數 × 畫出來的列高」的容許差(px)。破法造成的差 = 改之前畫出來的列數 × 8(現況 144),與 1 不重疊 */
 const ROW_ESTIMATE_TOTAL_TOLERANCE_PX = GEOMETRY_TOLERANCE_PX
 /** 至少要畫出幾列才量(少於這個數,「每一列同高」「一列接一列」沒有意義) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「至少 3 列,才同時有「同高」與「一列接一列」可比」
 const ROW_ESTIMATE_MIN_RENDERED_ROWS = 3
 /** 列數至少是畫出來列數的幾倍(不夠多的話,沒畫出來的列決定不了總高,估計值錯了也看不出來) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 20 倍(位置是 AI 推導)」
 const ROW_ESTIMATE_MIN_ROWS_PER_RENDERED = 20
 /** 等「列變高」「列排好」各自的上限(毫秒)。只是「等不到」的天花板:到了 = 儀器失效,不是產品紅 */
 const ROW_ESTIMATE_WAIT_CAP_MS = STORY_WAIT_CAP_MS
@@ -151,8 +153,10 @@ const HUG_ROW = '[data-data-table-outer] [role="row"][data-index]'
 // @value-role: fixture — 切密度前把表身捲到的位置,是造情境的輸入
 const HUG_SCROLL_TOP_PX = 900
 /** 列內位置與「露出比例 × 新列高」的容許差(px) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 2px 在兩者之間」
 const HUG_INROW_TOLERANCE_PX = 2
 /** 至少要有一列比標準列高高這麼多(px),才是「跟內容長」的情境 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 4px 在兩者之間」
 const HUG_TALL_MIN_PX = 4
 /** 讀數之前版面要連續幾格靜止(要比虛擬化器的 isScrollingResetDelay 250ms 長) */
 const HUG_SETTLE_FRAMES = 20

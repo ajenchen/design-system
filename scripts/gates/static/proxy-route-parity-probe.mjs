@@ -66,6 +66,7 @@ export const SIGSTORE_TUF_HOST = 'tuf-repo-cdn.sigstore.dev'
 export const REGISTRY_HOST = 'registry.npmjs.org'
 // 與雲端實測同形:NO_PROXY 有設且含 registry。
 export const PARITY_NO_PROXY = `localhost,127.0.0.1,${REGISTRY_HOST}`
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 10 分鐘,只防卡死(倍數是 AI 推導)」
 const AUDIT_TIMEOUT_MS = 10 * 60 * 1_000
 
 function fail(message, code = 1) {

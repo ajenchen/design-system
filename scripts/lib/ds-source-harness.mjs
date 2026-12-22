@@ -28,6 +28,7 @@ import { foreignModulesInMeta } from './repo-scratch.mjs'
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** 等證據的天花板(不是「已發生」的代理):超過就是儀器失效 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限取 10000 毫秒」
 export const WAIT_CAP_MS = 10_000
 /**
  * 「應該關掉 / 應該清掉」的那件事最多等多久:成立就提早往下;時間到沒成立,那一列判紅。

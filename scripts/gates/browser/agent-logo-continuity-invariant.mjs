@@ -274,6 +274,7 @@ record('C1b', '減速停定 → 靜止:角度 ≡ 0、色場 ≡ 0、形狀 = �
 //
 // 為什麼不是直接用毫秒:取樣有時相隔不到 1 毫秒(狀態交接處會連 record 兩筆),而角度是**按影格**跳的,
 // 兩個相隔 1ms 的取樣仍可能跨過一個影格邊界、看到一整格的轉動量。所以下限一律至少一格。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「曲線段超過 3 格(約 50 毫秒)就當成看不到(位置是 AI 推導)」
 const STEP_CAP_FRAMES = 3
 const steadyFromFt = first ? first.ft + SPIN_ACCEL_MS + oneFrameMs : Infinity
 const isSteady = (f) => f.state === 'think' && !f.phase && f.ft >= steadyFromFt

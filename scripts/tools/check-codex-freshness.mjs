@@ -81,6 +81,7 @@ const PROBE_FLOOR = 'high' // 探測只走 high 以上(以下無意義)
 const EVIDENCE_SCHEMA_VERSION = 1
 const EVIDENCE_KEYS = ['schemaVersion', 'cliVersion', 'top', 'resolvedModel', 'probedAt', 'configSha256']
 const PROBE_TTL_MS = 24 * 60 * 60 * 1000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「兩台機器的時鐘誤差照 Kerberos 的慣例允許 5 分鐘(RFC 4120:「allowable clock skew (e.g., 5 minutes)」)」
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000
 const RESOLVED_MODEL_PATTERN = /^[0-9A-Za-z][0-9A-Za-z._:/-]{0,127}$/
 const FORBIDDEN_CONFIG_KEYS = new Set(['model', 'model_provider', 'profile'])

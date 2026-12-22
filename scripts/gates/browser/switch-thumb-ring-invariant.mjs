@@ -65,6 +65,7 @@ const COVERAGE_CONTROL_SAMPLES = 2
 // 覆蓋對照組的破壞開關:網址帶這個參數時,初始化腳本把頁面上 Switch 的 role 拿掉(探針就認不出它)。只在這個網址生效,不影響其他 story
 const BREAK_PARAM = 'g13break=1'
 const root = args.find((a) => a.startsWith('--root='))?.slice(7) ?? 'storybook-static'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 8 在兩者之間(位置是 AI 推導)」
 const TOLERANCE = 8 // 每通道 /255;截圖有子像素抗鋸齒,取樣點又貼著圓角,留一點餘裕
 // `switch.spec.md`「尺寸」表:thumb 外框 → 白色圓。±1px 容差給子像素抗鋸齒。
 const WHITE_DISC_BY_THUMB = { 20: 16, 24: 20 }

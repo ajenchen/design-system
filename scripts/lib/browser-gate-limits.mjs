@@ -3,8 +3,8 @@
 // 為什麼抽出來:這兩個數原本各閘各寫一份(MAX_INSTRUMENT_FAILURES 7 份、1px 幾何容差 6 份),同值同義。
 // user 原話:「同一項領域的檢查等內容是否都要確保有足夠SSOT?」(BL-279)、「相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？」(協調者 2026-12-07 轉述)
 // —— 同一個值只留一份,改一處全部跟著變;用的閘一律 import,不另寫。
-// 兩個像素容差的出處是瀏覽器捨入的實測(governance/planning/2026-12-07-threshold-source-measurements.md);MAX_INSTRUMENT_FAILURES 還沒有出處,
-// 留在 gate-reachability 的 unsourcedThresholds 凍結名單。
+// 兩個像素容差的出處是瀏覽器捨入的實測(governance/planning/2026-12-07-threshold-source-measurements.md),
+// MAX_INSTRUMENT_FAILURES 的出處在同一份的「第三批」。
 
 /**
  * 次像素容差(0.1.0-beta.168,BL-279):只吃瀏覽器把位置取到像素的捨入,不吃 1px 以上的真差。
@@ -20,6 +20,7 @@ export const SUBPIXEL_TOLERANCE_PX = 0.5
  * 用的閘:avatar-anchor-box / field-text-left-edge / hover-reveal-uniform-actions / overlay-list-as-region / radius-usage /
  * searchable-menu-focus / select-all-footer(各自 -invariant.mjs)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「每支最多等 30 秒,25 支約 12.5 分,在 CI job 最短的 15 分上限之內」
 export const MAX_INSTRUMENT_FAILURES = 25
 
 /**

@@ -361,15 +361,14 @@ async function measureCollapse(patch) {
 // ── 「收合」C8:祖先縮放中掛載(BL-040 修正 ③;workspace 回報 C4b「對話框開啟縮放動畫時多收一顆」)──────────────────
 // 框寬用 CSS 固定在 W、#storybook-root 套 scale(.95)(= Dialog / Popover 開場 zoom-in-95 的中段)後掛載,等工具列靜止再拿掉縮放 ——
 // 拿掉縮放版面尺寸沒變,ResizeObserver 不叫,收幾顆是掛載當下決定的;同一個 W 不縮放掛載收幾顆,兩者必須相等。
+// 每個門檻都量,不抽樣(0.1.0-beta.168 前上限 8 個、超過就隔一個量;實際有 9 個,只量到 5 個)。
 // 取樣寬 = 掃描量到的每個門檻(k 變了的那一格)往上 0 / 2 / 4px(修前多收的範圍:門檻上方 0–6px,triage 實測)。
 const SCALE_STYLE_ID = '__collapse-scale'
 const SCALE_SAMPLES_PER_EDGE = [0, 2, 4]
-const SCALE_MAX_EDGES = 8
 function scaleSampleWidths(cells) {
   const edges = []
   for (let n = 1; n < cells.length; n++) if (cells[n].k > cells[n - 1].k) edges.push(cells[n - 1].w) // 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
-  const step = Math.max(1, Math.ceil(edges.length / SCALE_MAX_EDGES))
-  return [...new Set(edges.filter((_, i) => i % step === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
+  return [...new Set(edges.flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
 }
 /** 在 pg 上以框寬 w 掛載(scaled:掛載當下祖先縮放),回收起幾顆;開不起來回 { instrument } */
 async function mountCollapsed(pg, w, scaled) {
