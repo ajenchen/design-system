@@ -2134,7 +2134,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/src/components/Button/button.spec.md#典型 case","sha":"ae5f5a08fbdc","rest":true,"reason":"檔案列與表格列的刪除改成「一律 Button xs」,跟 inline-action.spec.md 兩步選法一致;button-variant-invariant 量的是 dismiss 只用在關閉鈕,判定不受影響(這次拿掉「或 Inline Action(看 row size)」)"},
+  {"ref":"packages/design-system/src/components/Button/button.spec.md#典型 case","sha":"ae5f5a08fbdc","rest":true,"reason":"檔案列與表格列的刪除改成「一律 Button xs」,跟 inline-action.spec.md 兩步選法一致;button-variant-invariant 量的是主次與危險搭配,不量列尾該用哪一種,這句靠寫的人照決策樹判(這次拿掉「或 Inline Action(看 row size)」)"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#偏離 field-height family 的 rationale 格式(canonical)","sha":"aeb0c41fd8e4","reason":"RadioGroup 那一節已併進 Checkbox,名單照改,仍只有文字(這次拿掉「**現有已遵循此格式的元件**:Chip(本檔上表已寫)/ Checkbox /」、換成「**現有已遵循此格式的元件**:Chip(本檔上表已寫)/ Checkbox(R」)"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#UiSize 設計原則","sha":"9dfa3a5c1560","reason":"檔頭摘要改指選型的新住處,仍只有文字(這次拿掉「定義 field-height family `md` default / ch」、換成「定義 field-height family `md` default / `-」)"},
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#跨元件參考","sha":"fca0eb80985f","reason":"選型搬到本檔後,指回 uiSize 的那一列只留高度 token,仍只有文字(這次拿掉「Chrome header 選型 canon」、換成「段 — `--chrome-header-h」)"},
