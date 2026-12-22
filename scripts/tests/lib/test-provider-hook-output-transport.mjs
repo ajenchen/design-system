@@ -393,6 +393,109 @@ console.log(JSON.stringify({ project: ${JSON.stringify(name)}, cwd: process.cwd(
 }
 console.log('✓ hook launch finds the project root from any subdirectory and says so when no check program is reachable')
 
+// ── 專案根對不上 / 讀不到:代碼後面要用白話說這次沒檢查、該回到哪個資料夾(BL-857)──────────────────────────────
+// 每一格都用「拿掉白話、其餘逐字相同」的同一支程式再跑一次:結束碼與代碼一樣、只少那一句 → 證明量得到,也證明只加說明。
+{
+  const sandbox = realpathSync(mkdtempSync(resolve(tmpdir(), 'provider-hook-project-root-notice-')))
+  try {
+    const git = (cwd, args) => {
+      const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
+      assert.equal(result.status, 0, result.stderr)
+    }
+    const folder = (name, { repository = true } = {}) => {
+      const root = resolve(sandbox, name)
+      mkdirSync(root, { recursive: true })
+      if (repository) git(root, ['init', '-q'])
+      return root
+    }
+    const first = folder('first')
+    const second = folder('second')
+    const outside = folder('outside', { repository: false })
+    const gone = resolve(sandbox, 'gone')
+    const run = (executable, args, cwd, env = {}) => {
+      const environment = { ...process.env, PWD: cwd, ...env }
+      for (const name of ['GOVERNANCE_PROJECT_DIR', 'CLAUDE_PROJECT_DIR', 'GOVERNANCE_HOOK_STRICT', 'NODE_ENV', 'NODE_OPTIONS']) {
+        if (!(name in env)) delete environment[name]
+      }
+      return spawnSync(executable, args, { cwd, env: environment, input: '{}', encoding: 'utf8' })
+    }
+    const without = (source, pattern, count) => {
+      assert.equal(source.match(pattern)?.length, count, 'control: the plain-language text must still be where this test removes it')
+      return source.replace(pattern, '')
+    }
+    const saysWhereToGo = (result, code, returnTo) => result.stderr.includes(`${code}:這次沒檢查:`)
+      && result.stderr.includes(`請回到 ${returnTo} 再做,並告訴使用者這次沒檢查。`)
+
+    // 產品的派工器(三份逐字相同,由產生器發出;這裡讀正本)
+    const dispatcher = readFileSync(
+      resolve(ROOT, 'packages/design-system/ds-canonical/templates/product-launchers/fork-governance-dispatcher.sh'),
+      'utf8',
+    )
+    const silentDispatcher = without(dispatcher, /(?<=PROJECT_ROOT_(?:MISMATCH|UNVERIFIED)):這次沒檢查[^"\n]*/g, 2)
+    const install = (root, name, source) => {
+      mkdirSync(resolve(root, 'governance/bin'), { recursive: true })
+      const file = resolve(root, 'governance/bin', name)
+      writeFileSync(file, source)
+      return file
+    }
+    for (const [label, home, cwd, env, code, returnTo] of [
+      ['session folder is the other checkout', second, second, { CLAUDE_PROJECT_DIR: first }, 'PROJECT_ROOT_MISMATCH', first],
+      ['neutral variable names the other checkout', second, second, { GOVERNANCE_PROJECT_DIR: first }, 'PROJECT_ROOT_MISMATCH', first],
+      ['no variable, current folder is the other checkout', first, second, {}, 'PROJECT_ROOT_MISMATCH', first],
+      ['project folder is gone', first, first, { CLAUDE_PROJECT_DIR: gone }, 'PROJECT_ROOT_UNVERIFIED', first],
+      ['launcher is outside git', outside, outside, { CLAUDE_PROJECT_DIR: first }, 'PROJECT_ROOT_UNVERIFIED', first],
+      ['neither side is in git', outside, outside, {}, 'PROJECT_ROOT_UNVERIFIED', '專案的 git 資料夾'],
+    ]) {
+      const current = run('bash', ['--', install(home, 'dispatcher.sh', dispatcher), 'claude'], cwd, env)
+      const silent = run('bash', ['--', install(home, 'silent.sh', silentDispatcher), 'claude'], cwd, env)
+      assert.equal(current.status, 70, `${label}: ${current.stderr}`)
+      assert.equal(current.stdout, '')
+      assert.ok(saysWhereToGo(current, code, returnTo), `${label}: ${current.stderr}`)
+      assert.equal(silent.status, current.status, label)
+      assert.equal(silent.stderr, `GOVERNANCE_INTEGRITY:${code}\n`, label)
+      assert.equal(saysWhereToGo(silent, code, returnTo), false, `${label}: control must turn red`)
+    }
+    // 對得上就照常往下跑(這裡沒裝套件 → 放行),不印這一句
+    const matching = run('bash', ['--', install(first, 'dispatcher.sh', dispatcher), 'claude'], first, { CLAUDE_PROJECT_DIR: first })
+    assert.equal(matching.status, 0, matching.stderr)
+    assert.equal(matching.stderr, '')
+
+    // DS repo 的執行入口:一般模式放行(0)、嚴格模式 70,兩種都要說
+    const entry = resolve(ROOT, 'scripts/run-provider-hook.mjs')
+    const silentLoader = resolve(sandbox, 'silent-loader.mjs')
+    without(readFileSync(entry, 'utf8'), /:這次沒檢查:\$\{why\}[^`\n]*/g, 1)
+    writeFileSync(silentLoader, `import { registerHooks } from 'node:module'
+registerHooks({
+  load(url, context, next) {
+    const loaded = next(url, context)
+    if (!url.endsWith('/scripts/run-provider-hook.mjs')) return loaded
+    return { ...loaded, source: String(loaded.source).replace(/:這次沒檢查:\\$\\{why\\}[^\`\\n]*/, '') }
+  },
+})
+`)
+    const entryArguments = [entry, '--provider', 'claude', '--event', 'PreToolUse', '--group', '0']
+    for (const [label, cwd, env, code, returnTo, modes] of [
+      ['two variables disagree', first, { GOVERNANCE_PROJECT_DIR: first, CLAUDE_PROJECT_DIR: second }, 'PROJECT_ROOT_MISMATCH', second, ['', '1']],
+      ['current folder is not in git', outside, {}, 'PROJECT_ROOT_UNVERIFIED', ROOT, ['', '1']],
+      ['project folder is gone', first, { CLAUDE_PROJECT_DIR: gone }, 'PROJECT_ROOT_UNVERIFIED', first, ['1']],
+    ]) {
+      for (const strict of modes) {
+        const environment = { ...env, GOVERNANCE_HOOK_STRICT: strict, GOVERNANCE_READ_ONLY: '1' }
+        const current = run(process.execPath, entryArguments, cwd, environment)
+        const silent = run(process.execPath, ['--import', silentLoader, ...entryArguments], cwd, environment)
+        assert.equal(current.status, strict ? 70 : 0, `${label}: ${current.stderr}`)
+        assert.ok(saysWhereToGo(current, code, returnTo), `${label}: ${current.stderr}`)
+        assert.equal(silent.status, current.status, label)
+        assert.ok(silent.stderr.includes(`provider hook adapter blocked:${code}\n`), `${label}: ${silent.stderr}`)
+        assert.equal(saysWhereToGo(silent, code, returnTo), false, `${label}: control must turn red`)
+      }
+    }
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true })
+  }
+}
+console.log('✓ a project-root mismatch says in plain language that nothing was checked and which folder to return to')
+
 assert.deepEqual(
   sanitizeProviderHookEnvironment({
     environment: {

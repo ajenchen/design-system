@@ -1855,7 +1855,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/fork-governance-dispatcher.sh",
-      "sha256": "4491ca49af38f09c7d8bd1972aa114d0f4f9d33e88f3d8a850b1b7ee9264df27",
+      "sha256": "ccbb9c77d7d5a4b65a3327992f9d6a442385a0cf1db0dd567d9ea08eab92480c",
       "source": "packages/design-system/ds-canonical/templates/product-launchers/fork-governance-dispatcher.sh",
       "classification": null,
       "destination": null
