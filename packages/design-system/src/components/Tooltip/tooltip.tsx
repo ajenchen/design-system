@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_PREFERRED_PLACEMENT } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { composeRefs, useComposedRefs } from "@/design-system/lib/compose-refs"
 import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
@@ -297,12 +298,6 @@ const TriggerElement = React.forwardRef<
 })
 TriggerElement.displayName = "TooltipTriggerElement"
 
-/** ref 的兩種形狀(callback / 物件)一起處理,同 Radix composeRefs 的 setRef */
-function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
-  if (typeof ref === "function") ref(value)
-  else if (ref) (ref as React.MutableRefObject<T | null>).current = value
-}
-
 type RelayProps = Record<string, unknown>
 type Relayed = { attrs: RelayProps; handlerKeys: readonly string[] }
 const isHandlerKey = (key: string) => /^on[A-Z]/.test(key)
@@ -387,18 +382,11 @@ const TooltipTrigger = React.forwardRef<
   const attachRadix = React.useCallback(() => {
     const radix = radixRef.current
     if (!radix || radix.node === nodeRef.current) return
-    if (radix.node) assignRef(radix.ref, null)
+    if (radix.node) composeRefs(radix.ref)(null)
     radix.node = nodeRef.current
-    if (radix.node) assignRef(radix.ref, radix.node)
+    if (radix.node) composeRefs(radix.ref)(radix.node)
   }, [])
-  const spanRef = React.useCallback(
-    (node: HTMLElement | null) => {
-      nodeRef.current = node
-      registerRef(node as React.ElementRef<typeof TooltipPrimitive.Trigger> | null)
-      attachRadix()
-    },
-    [registerRef, attachRadix],
-  )
+  const spanRef = useComposedRefs<HTMLElement>(nodeRef, registerRef as (node: HTMLElement | null) => void, attachRadix)
   const relay = React.useCallback(
     (next: RelayProps, nextRef: React.Ref<HTMLElement>) => {
       const attrs: RelayProps = {}
@@ -427,7 +415,7 @@ const TooltipTrigger = React.forwardRef<
   )
   const release = React.useCallback(() => {
     const radix = radixRef.current
-    if (radix?.node) assignRef(radix.ref, null)
+    if (radix?.node) composeRefs(radix.ref)(null)
     radixRef.current = null
     radixProps.current = {}
   }, [])

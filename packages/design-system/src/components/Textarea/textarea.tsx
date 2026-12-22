@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { fieldDefaultChromeCompounds, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
@@ -263,12 +264,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       form.addEventListener('reset', handleReset)
       return () => form.removeEventListener('reset', handleReset)
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
-    // Merge refs(LinkInput setRef idiom,link-input.tsx#setRef)
-    const setRef = React.useCallback((el: HTMLTextAreaElement | null) => {
-      innerRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLTextAreaElement | null>).current = el
-    }, [ref])
+    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
+    const setRef = useComposedRefs<HTMLTextAreaElement>(innerRef, ref)
 
     // 超過字數上限(同 Input;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現
     const overLimit = useControlOverLimit({

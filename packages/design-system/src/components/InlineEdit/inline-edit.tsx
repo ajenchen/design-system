@@ -27,6 +27,7 @@
 //   (如 `<Select mode="view" display="tag">`),不可自刻 —— 格式化 SSOT 住在該控件的 view mode。
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
@@ -164,14 +165,7 @@ function InlineEditImpl<T = string>(
   // edit 態容器 ref(pointerdown-outside 用);與 forwarded ref merge。
   // 顯式 `| null` → mutable overload(手動賦值 .current;`useRef<T>(null)` 會匹配 readonly RefObject overload)。
   const editContainerRef = React.useRef<HTMLDivElement | null>(null)
-  const setEditContainerRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      editContainerRef.current = node
-      if (typeof ref === 'function') ref(node)
-      else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-    },
-    [ref],
-  )
+  const setEditContainerRef = useComposedRefs<HTMLDivElement>(editContainerRef, ref)
   // 編輯容器的元件樹(含 edit 控件 portal 出去的選單 / 日曆)經過哪些事件 —— 點外結算用它認「本 edit 開的浮層」(lib/composite-field-focus.ts useOwnTreeEvents)
   const ownTree = useOwnTreeEvents()
 
@@ -502,7 +496,7 @@ function InlineEditImpl<T = string>(
               // 讀屏名稱:I18nProvider `inline-edit.edit`(沒有 label 時參數是 undefined)→ DS 預設
               aria-label={t('inline-edit', 'edit', (name?: string) => (name ? `編輯 ${name}` : '編輯'))(label || undefined)}
               onClick={enterEdit}
-              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:486 的 `[&:has(button:focus-visible)]:border-primary`)
+              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:480 的 `[&:has(button:focus-visible)]:border-primary`)
               className="absolute -inset-[var(--field-border-width)] cursor-text rounded-md focus-visible:outline-none"
             />
           )}

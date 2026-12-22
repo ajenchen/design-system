@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useFieldSurface, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant } from '@/design-system/components/Field/field-context'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
@@ -37,6 +37,7 @@ import {
   findPerson,
 } from './people-picker-helpers'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -221,6 +222,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const emptyDisplay = useFieldEmptyDisplay()
   const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix
   const disabled = useResolvedFieldDisabled(disabledProp)
+  const fieldId = useFieldContext()?.id
   // 2026-06-08 SSOT:mode/disabled/variant 統一經 helper;修 <Field disabled> 漏 cascade(原只讀 fieldCtx.mode)
   const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled })
   const resolvedVariant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
@@ -313,11 +315,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return () => ro.disconnect()
   }, [resolvedMode, isMulti, multiDisplay, selectedNames.length, size, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
-  const mergedStackRef = React.useCallback((el: HTMLDivElement | null) => {
-    stackContainerRef.current = el
-    if (typeof ref === 'function') ref(el)
-    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el
-  }, [ref])
+  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
 
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
@@ -380,6 +378,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return (
       <div
         ref={ref}
+        id={fieldId}
         className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode={resolvedMode}
         aria-disabled={resolvedMode === 'disabled' ? true : undefined}

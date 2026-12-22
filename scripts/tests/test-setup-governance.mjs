@@ -3224,6 +3224,36 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(rules('<B startIcon={<Mark size={16} />} />'), [])
   assert.deepEqual(rules('<InlineEdit renderRead={v => v.toLocaleDateString()} />'), ['inline-date'])
   assert.deepEqual(rules('<InlineEdit renderRead={v => <DatePicker value={v} mode="view" />} />'), [])
+  // BL-733. Title rows with a public component: one main action, and a title that can be read in full.
+  const rows = `import { ChromeHeader, SurfaceHeader, DialogHeader, DialogPaneHeader, SheetHeader, PopoverHeader, SheetTitle, Toolbar, ToolbarGroup, ToolbarItem, ButtonGroup } from '@qijenchen/design-system';`
+  const row = body => blocking(rows + 'const x = ' + body)
+  const longTitle = '<h1 className="flex-1 truncate text-body-lg font-medium">{project.name}</h1>'
+  for (const header of ['ChromeHeader', 'SurfaceHeader', 'DialogHeader', 'DialogPaneHeader', 'SheetHeader', 'PopoverHeader', 'Toolbar']) {
+    const inRow = children => row(`<${header}>${children}</${header}>`)
+    assert.deepEqual(inRow(`<div className="flex gap-2">${primary}${primary}</div>`), ['primary-per-action'], header)
+    assert.deepEqual(inRow(`<div className="flex gap-2"><B variant="tertiary" />${primary}</div>`), [], header)
+    assert.deepEqual(inRow(longTitle), ['truncated-label'], header)
+    assert.deepEqual(inRow('<h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText>{project.name}</TruncatedText></h1>'), [], header)
+  }
+  assert.deepEqual(row(`<ChromeHeader><h1/><ButtonGroup>${primary}</ButtonGroup>${primary}</ChromeHeader>`), ['primary-per-action'])
+  assert.deepEqual(row(`<SurfaceHeader actions={<>${primary}${primary}</>}>{title}</SurfaceHeader>`), ['primary-per-action'])
+  assert.deepEqual(row(`<Toolbar><ToolbarGroup><ToolbarItem menuItem={${primary}}>${primary}</ToolbarItem></ToolbarGroup><ToolbarItem>{({ itemProps }) => <B {...itemProps} variant="primary" />}</ToolbarItem></Toolbar>`), ['primary-per-action'])
+  assert.deepEqual(row(`<ChromeHeader><Toolbar>${primary}${primary}</Toolbar></ChromeHeader>`), ['primary-per-action'], 'nested row reports once')
+  // One action drawn for two widths, a menu copy, and either branch are not two actions.
+  assert.deepEqual(row('<ChromeHeader><B className="hidden md:inline-flex" variant="primary" /><B className="md:hidden" variant="primary" /></ChromeHeader>'), [])
+  assert.deepEqual(row(`<ChromeHeader><div className="hidden md:flex">${primary}</div><div className="md:hidden">${primary}</div></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><div className={wide}>${primary}</div>${primary}</ChromeHeader>`), [])
+  assert.deepEqual(row(`<Toolbar><ToolbarItem menuItem={${primary}}>${primary}</ToolbarItem></Toolbar>`), [])
+  assert.deepEqual(row(`<ChromeHeader>{editing ? ${primary} : ${primary}}</ChromeHeader>`), [])
+  assert.deepEqual(row('<ChromeHeader><div className="flex"><span className="truncate font-medium"><Mark /> {project.name}</span></div></ChromeHeader>'), ['truncated-label'])
+  // Secondary text, text owned by another component, a measured title and unmarked rows stay out of scope.
+  assert.deepEqual(row('<ChromeHeader><span className="truncate text-body text-fg-secondary">{hint}</span></ChromeHeader>'), [])
+  assert.deepEqual(row(`<SheetHeader><SheetTitle><span className="truncate font-medium">{name}</span></SheetTitle></SheetHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><button><span className="truncate font-medium">{name}</span></button></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><h1 ref={ref} className="truncate">{name}</h1></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader tabsSlot={${longTitle}} />`), [])
+  assert.deepEqual(row(`<header>${longTitle}<div>${primary}${primary}</div></header>`), [], 'no component marker to decide by')
+  assert.deepEqual(blocking(rows.replace('@qijenchen/design-system', './shell') + `const x = <ChromeHeader>${longTitle}${primary}${primary}</ChromeHeader>`), [])
   const cell = '<span className="truncate">{row.label}</span>'
   assert.deepEqual(rules(`col.display({ cell: row => ${cell} })`), ['truncated-label'])
   assert.deepEqual(rules(`col.display({ cell: row => <TruncatedText>${cell}</TruncatedText> })`), [])

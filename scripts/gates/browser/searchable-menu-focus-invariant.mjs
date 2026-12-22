@@ -2,11 +2,12 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「在浮層內改變選項時，除非操作本來就要關閉，焦點與浮層都應保留。」 sha:8082a8fc9bca
 // @implements-reviewed 2026-12-20: 可搜尋選單既有 pick-focus、typing-after-pick 驗多選留焦及可繼續輸入，single-close 驗單選關閉回焦。不將此結果外推至未量的其他浮層。
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:c66bf5a6b431
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:af6922f67a63
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選」「全選」「/ 已全選」「取消全選」「)、**不加 `aria-pressed`** —— W3C 按鈕規範(<https://www.w3.org/WAI/ARIA/apg/patterns/button/>)逐字」「it is critical the label on a toggle does not change when its state changes」「,標籤會變與 `aria-pressed` 兩條路互斥,本 DS 選前者(標籤隨狀態變 = 2026-09-17 user 自己的提案,原話(逐字)」「只是該按鈕只會有兩種狀態，一種是選取全部，一種是取消選取全部，視情況調整該按鈕的狀態」「,對話紀錄 b1e3fe19 第 155469 行;同日 user」「選A」「〔UD-H15〕,前一則 AI 訊息寫的 A 案 = 照 user 的提案」「`SurfaceFooter` + 左側一顆兩態按鈕(全選 / 取消全選)」「不加 `aria-pressed`、兩條路取前者是 AI 推導)。」
  * @implements-reviewed 2026-12-12: 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的「滑鼠點選項 DOM 焦點不離開搜尋框」沒變,判定不用改
- * @implements packages/design-system/src/components/Combobox/combobox.spec.md#邊界案例 「按 Tag 的 × 移到 value=[] 後量搜尋框看得見、點得到、打得進字、`Enter` 選得到且清空關鍵字」 sha:30216f1a22f3
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#邊界案例 「按 Tag 的 × 移到 value=[] 後量搜尋框看得見、點得到、打得進字、`Enter` 選得到且清空關鍵字」 sha:3af7aed32c97
+ * @implements-reviewed 2026-12-22: combobox.spec.md「邊界案例」只加一條「**選項上千個、開得慢(`virtualScroll`,2026-12-22)**:預設關;開了只把看得到的選項放進 DOM」(BL-505),預設行為與本檔量的搜尋框沒變,判定不用改
  * @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句([empty-input] 量搜尋框看得見、點得到、打得進字、Enter 選得到;清空關鍵字由同檔 [keyword] 量),只補宣告;同段「**欄位內的搜尋框恆在**,不論有無已選、浮層開或關都渲染」本檔只量到沒有已選(關著、開著)與有已選且開著三種,有已選且關著時搜尋框在不在本檔不量,由 AI 照做、列 textOnlyRules rest;判定與測試不用改
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「**清空**;浮層不關」 sha:b29c6fd88c49
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「接著打下一個」 sha:b29c6fd88c49

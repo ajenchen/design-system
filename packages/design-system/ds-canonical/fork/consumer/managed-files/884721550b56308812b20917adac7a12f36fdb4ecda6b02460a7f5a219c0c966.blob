@@ -290,6 +290,9 @@ place itself without waiting for DS approval:
   `{/* @<rule>-allow: <reason> */}`. An environment-variable bypass only works at write time; CI never
   sees it, so the committed marker is the only exemption CI accepts.
 - An empty reason (only the colon, or only a comment closer after it) still blocks.
+- The marker counts only right after the comment opener (`//`, `/*`, `{/*`, `<!--`, `#`), at the start of a
+  line inside a block comment, or right after another marker there. A marker name mentioned in comment
+  prose or inside a string neither exempts the line nor uses up the quota.
 - Within the quota (fewer than 3 marker kinds and fewer than 5 markers per file, at most 10 per
   `apps/<name>` or registered `packages/<name>`) any reasoned marker passes. Past the quota each marker needs a reason specific to its
   line: at least 10 characters and not repeated within the same content.

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:84f10accd37a
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:527fb7e9e9af
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:25033a2cfb1e
+ * @implements-reviewed 2026-12-22: overlay-surface.spec.md「A11y 預設」只改 Esc 的機制說明(新字「新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它」,BL-300),由 overlay-nested-dismiss-invariant.mjs 的 E-*-esc-at-open 列量;本檔量的點外關閉沒變,判定不用改
  * @implements-reviewed 2026-12-12: 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的「延後判的那一下不准弄丟」沒變,判定不用改

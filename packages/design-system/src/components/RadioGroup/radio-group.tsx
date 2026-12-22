@@ -13,6 +13,7 @@ import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // ── RadioGroup view mode ────────────────────────────────────────────────────
@@ -111,11 +112,7 @@ const RadioGroup = React.forwardRef<
     form.addEventListener('reset', handleReset)
     return () => form.removeEventListener('reset', handleReset)
   }, [defaultValue, isControlled, resolvedMode, setResolvedValue])
-  const setRef = React.useCallback((element: HTMLDivElement | null) => {
-    innerRef.current = element
-    if (typeof ref === 'function') ref(element)
-    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = element
-  }, [ref])
+  const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
   // mode='view' — 純展示 selected option 的 label,不渲染任何 radio control 視覺。
   // 唯讀單選只顯示選中的內容。
   // 實作:walk children 找 control.value === selectedValue 的 SelectionItem,render label plain text。

@@ -21,7 +21,9 @@ import {
 } from "@/design-system/components/Sheet/sheet"
 import { Skeleton } from "@/design-system/components/Skeleton/skeleton"
 import { ChromeHeader } from "@/design-system/patterns/header-canonical/chrome-header"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
+import { INERT_SPREAD } from "@/design-system/lib/inert"
 import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layout-box"
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
@@ -268,14 +270,7 @@ const SidebarProvider = React.forwardRef<
     }, [])
     // 外層 div:⌘B 判斷「這個 Provider 是不是被 modal 浮層藏在背景」用(見下方快捷鍵第 (5) 道)
     const wrapperRef = React.useRef<HTMLDivElement | null>(null)
-    const setWrapperRef = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        wrapperRef.current = node
-        if (typeof ref === "function") ref(node)
-        else if (ref) ref.current = node
-      },
-      [ref]
-    )
+    const setWrapperRef = useComposedRefs<HTMLDivElement>(wrapperRef, ref)
 
     const [_open, _setOpen] = React.useState(defaultOpen)
     const open = openProp ?? _open
@@ -448,10 +443,6 @@ SidebarProvider.displayName = "SidebarProvider"
 
 /** 一次調整 Menu 寬度的鍵盤步距(與 AgentPanel / Right panel 同一個值;resize-handle 預設)。 */
 const SIDEBAR_RESIZE_KEY_STEP = 16
-
-// inert 傳法依 React 主版本(peer range >=18):React 18 要空字串才落到 DOM、React 19 要 boolean true。
-// 理由與 WM 實證同 `../Menu/menu-item.tsx` 的 `INERT_SPREAD`(兩個使用者,未到 Rule-of-3 抽 lib 的門檻)。
-const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: "" }) as object
 
 type SidebarProps = React.ComponentProps<"div"> & {
   side?: "left" | "right"
@@ -1293,9 +1284,10 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
 //(圖示中線 − 標題行盒中線 ≤ 0.02px、右距相同),群組高與清單上緣也逐格相同;沒有標題時圖示中線 = 第一列中線(差 ≤ 0.01)。
 //
 // ── 來歷(2026-10-27 更正)──
-// 2026-04-14 `4e53ff99` 改寫進來時把原版的 `right-3 top-3.5` 改成 `right-[loose] top-2`
-//(原版的 3.5 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
-// 不是來源 —— 2026-09-24 到 10-27 這裡與 sidebar.spec.md、hit-area-canonical.md 寫成「原樣帶進來(b7b34721)」是錯的。
+// 2026-04-14 `4e53ff99` 從 shadcn 改寫進來時把 shadcn 的 `right-3 top-3.5`
+//(https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/sidebar.tsx#L463)改成 `right-[loose] top-2`
+//(shadcn 的 3.5 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
+// 不是來源 —— 2026-09-24 到 10-27 這裡與 sidebar.spec.md、hit-area-canonical.md 寫成「shadcn 原樣帶進來(b7b34721)」是錯的。
 //
 // ── 2026-09-24 改為委派 `ItemInlineActionButton`(本顆與下方 SidebarMenuAction)──
 // 先前它們自己寫死 `aspect-square w-5 ... [&>svg]:size-4`,也就是 **16 圖示裝在 20 盒裡** —— 而
@@ -1431,14 +1423,7 @@ const SidebarMenu = React.forwardRef<
   const sidebarState = surface?.state ?? sidebarContext?.state
   const sidebarSurface = surface?.surface
 
-  const setRefs = React.useCallback(
-    (el: HTMLUListElement | null) => {
-      menuRef.current = el
-      if (typeof ref === "function") ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLUListElement | null>).current = el
-    },
-    [ref]
-  )
+  const setRefs = useComposedRefs<HTMLUListElement>(menuRef, ref)
 
   // 掛上時、以及收合 / 展開後同步一次;本串 DOM 的其他變化交給下方 MutationObserver
   React.useLayoutEffect(() => {
@@ -2012,11 +1997,9 @@ const SidebarMenuBadge = React.forwardRef<
   const reportWidth = React.useContext(SidebarMenuBadgeWidthContext)
   const observer = React.useRef<ResizeObserver | null>(null)
   // 掛上 / 拿掉都經 ref(不用 effect):Badge 沒有內容時不畫(例:count 0),之後才出現的徽章也要量得到
-  const setRef = React.useCallback((el: HTMLSpanElement | null) => {
+  const setRef = useComposedRefs<HTMLSpanElement>(React.useCallback((el: HTMLSpanElement | null) => {
     observer.current?.disconnect()
     observer.current = null
-    if (typeof ref === "function") ref(el)
-    else if (ref) ref.current = el
     if (!reportWidth) return
     if (!el) { reportWidth(null); return }
     const measure = () => {
@@ -2027,7 +2010,7 @@ const SidebarMenuBadge = React.forwardRef<
     if (typeof ResizeObserver === "undefined") return
     observer.current = new ResizeObserver(measure)
     observer.current.observe(el)
-  }, [ref, reportWidth])
+  }, [reportWidth]), ref)
   return (
     <Badge
       ref={setRef}

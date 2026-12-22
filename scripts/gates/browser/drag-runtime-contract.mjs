@@ -2,6 +2,9 @@
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」 sha:b1a09cc5f017
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」 sha:b1a09cc5f017
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」 sha:b1a09cc5f017
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。」 sha:e002fa7369c0
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見」 sha:e002fa7369c0
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)」 sha:e002fa7369c0
 // ═══════════════════════════════════════════════════════════════════════════
 // 拖曳的執行期契約 —— 真滑鼠、真播報
 // ═══════════════════════════════════════════════════════════════════════════
@@ -40,6 +43,12 @@
 //        放下句 =「已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
 //        2026-12-06 BL-250 乙起與鍵盤移入 / 移出、DataTable 樹狀搬移同一句 movedToParent,修前念「到『Docs』」)。
 //
+//   (C7) **TreeView 的落點 = 指標底下、看得見的那一列**(BL-178;drag-canonical.md「共同 invariant」第 5 條):
+//        (a) 樹放在會捲動的容器裡,拖到容器下緣外放開 → 沒有落點、順序不變(修前落在被裁掉、看不到的那一列,指示線也畫在容器外);
+//        (b) 由上往下拖到資料夾列的正中 → 放進去(修前只在換列那一刻算一次位置,往下進來永遠停在「之前」);
+//        (c) 拖到展開資料夾最後一項的下半、指標收到最外層 → 落在資料夾之後(指示線、播報與真的落點同一個)。
+//        對照組:同一趟把捲動容器放開(看得到那一列)再拖到同一個位置,必須有落點 —— 否則 (a) 的綠燈可能只是拖曳沒啟動。
+//
 // 為什麼用「播報有沒有出現」當拖曳啟動的證明,而不用 `aria-pressed`:
 // 那個屬性在拖曳結束後就被清掉,拿它做事後斷言會量到 null 而誤判(2026-09-07 踩過)。
 //
@@ -68,6 +77,7 @@ requireFreshStorybookBuild(S, ['packages/design-system/src/lib/drag-announcement
                                'packages/design-system/src/lib/drag-sortable-list.ts', // 面板的感測器與把手接線(2026-11-29 收成一份)
                                'packages/design-system/src/components/SortableList/sortable-list.tsx', // 面板的清單本身(0.1.0-beta.160 收成元件,BL-078)
                                'packages/design-system/src/components/DataTable/data-table.tsx',
+                               'packages/design-system/src/components/TreeView/tree-view.tsx',
                                'packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx'])
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server=await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
@@ -297,6 +307,63 @@ try {
       await pg.mouse.up(); await pg.waitForTimeout(300)
       const end = await live()
       ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
+    }
+  }
+
+  // ── C7:TreeView 的落點 = 指標底下、看得見的那一列(BL-178)──
+  {
+    const treeRows = () => pg.evaluate(() => [...document.querySelectorAll('[data-tree-row]')].map((r) => {
+      const b = r.getBoundingClientRect()
+      return { text: (r.textContent || '').trim(), id: r.dataset.treeRow, level: Number(r.getAttribute('aria-level') ?? 1), left: b.left, x: b.left + b.width / 2, top: b.top, y: b.top + b.height / 2, h: b.height }
+    }))
+    const order = async () => (await treeRows()).map((r) => `${r.level}:${r.text}`).join(' / ')
+    const dragTo = async (from, x, y) => {
+      await pg.mouse.move(from.x, from.y); await pg.mouse.down()
+      for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x + (x - from.x) * f, from.y + (y - from.y) * f, { steps: 4 }); await pg.waitForTimeout(70) }
+      const mid = await live()
+      await pg.mouse.up(); await pg.waitForTimeout(300)
+      return { started: mid.length > 0, end: await live() }
+    }
+    const storyId = 'design-system-components-treeview-展示--drag-and-drop'
+    for (const clipped of [true, false]) {
+      await open(storyId, '[data-tree-row]')
+      const rows = await treeRows()
+      const at = rows.length - 2
+      // 外框只留到倒數第二列之前的高度;overflow: hidden 不會自動捲動,落點位置跟看得見的那一次相同
+      if (clipped) await pg.evaluate((bottom) => { const box = document.querySelector('[data-tree-row]').closest('[role="treegrid"]').parentElement; box.style.boxSizing = 'border-box'; box.style.height = `${bottom - box.getBoundingClientRect().top}px`; box.style.overflow = 'hidden' }, rows[at].top - rows[at].h)
+      const before = await order()
+      if (!clipped) {
+        await pg.mouse.move(rows[0].x, rows[0].y); await pg.mouse.down(); await pg.waitForTimeout(250); const held = await live(); await pg.mouse.up(); await pg.waitForTimeout(150)
+        ck('C7 TreeView 按住不動不算拖曳', held.length === 0, JSON.stringify(held).slice(0, 140))
+      }
+      const { started, end } = await dragTo(rows[0], rows[at].x, rows[at].y)
+      const moved = (await order()) !== before
+      ck(`C7 (a) TreeView 拖到${clipped ? '被裁掉的那一列 → 沒有落點、順序不變' : '同一個位置、那一列看得見 → 有落點(對照組)'}`, started && moved === !clipped, JSON.stringify({ started, moved, end }).slice(0, 160))
+    }
+    await open(storyId, '[data-tree-row]')
+    {
+      const rows = await treeRows()
+      const target = rows.map((r, i) => ({ ...r, i })).filter((r) => r.level === 1 && r.i > 0 && rows[r.i + 1]?.level === 2).at(-1)
+      const source = rows.slice(0, target?.i ?? 0).filter((r, i) => rows[i + 1]?.level <= r.level).at(-1)
+      if (!source || !target) ck('C7 (b) 找得到資料夾與它上面的一項', false, JSON.stringify(rows).slice(0, 160))
+      else {
+        const { end } = await dragTo(source, target.x, target.y)
+        ck('C7 (b) TreeView 由上往下拖到資料夾正中 → 放進去', end.some((x) => x.t.includes(`到『${target.text}』底下`)), JSON.stringify(end).slice(0, 160))
+      }
+    }
+    await open(storyId, '[data-tree-row]')
+    {
+      const rows = await treeRows()
+      const lastChild = rows.findIndex((r, i) => r.level === 2 && (rows[i + 1]?.level ?? 0) === 1)
+      const source = rows.at(-1)
+      if (lastChild < 1 || source.level !== 1) ck('C7 (c) 找得到資料夾最後一項', false, JSON.stringify(rows).slice(0, 160))
+      else {
+        const leaf = rows[lastChild]
+        await dragTo(source, leaf.left + 2, leaf.top + leaf.h * 0.8)
+        const after = await treeRows()
+        const landed = after.findIndex((r) => r.text === source.text)
+        ck('C7 (c) TreeView 指標收到最外層 → 落在資料夾之後,跟指示線同一個', after[landed]?.level === 1 && after[landed - 1]?.text === leaf.text, JSON.stringify(after.map((r) => `${r.level}:${r.text}`)).slice(0, 200))
+      }
     }
   }
 } catch (e) {

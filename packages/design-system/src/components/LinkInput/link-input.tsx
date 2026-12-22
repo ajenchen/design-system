@@ -19,6 +19,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { FieldError } from '@/design-system/components/Field/field'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { isWithinCompositeField } from '@/design-system/lib/composite-field-focus'
 import { escapeLayerProps, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
@@ -461,11 +462,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     })
 
     // Merge refs
-    const setRef = React.useCallback((el: HTMLInputElement | null) => {
-      inputRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = el
-    }, [ref])
+    const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
 
     // 2026-05-16 audit codex Round 6:capture rAF + cancel on unmount(defensive hygiene)
     const focusRafIdRef = React.useRef<number>(0)
@@ -620,6 +617,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // readonly:整個外殼開連結(見 renderLinkAnchor;`relative` = 延伸範圍到外殼為止)
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
           style={fieldWidthStyle(width)}
+          // 與編輯態的 input 同一個 id:FieldLabel 的 <label for>、錯誤摘要的 #id 連結換成唯讀 / 停用外殼後照樣指得到(BL-414)
+          id={idProp ?? fieldCtx?.id}
           data-field-mode={resolvedMode}
           // 2026-09-29 a11y(待辦總帳 OE21):disabled 的純展示殼明告 inactive(對齊 FieldLabel 2026-06-10 同修),
           // 否則 axe 把灰化連結文字當一般文字誤報 color-contrast(modes / 色彩對照 / 尺寸對照三則 story)
@@ -653,6 +652,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 2026-09-26 – 11-06 這裡是「外框空白處 = 按 Pencil」(文字游標 + onClick 進編輯)。外框滑過變深是 Field 家族共用外觀,照留(變色的地方點得開)。
           className={cn(fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }), 'relative', className)}
           style={fieldWidthStyle(width)}
+          id={idProp ?? fieldCtx?.id}
           data-field-mode="edit"
           data-error={error ? '' : undefined}
         >

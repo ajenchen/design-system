@@ -150,18 +150,20 @@ if [ "${GOVERNANCE_STATIC_REPLAY:-0}" = "1" ] || [ -z "$TRANSCRIPT_PATH" ]; then
   # 沒有對話紀錄可看(CI 重播、不給 transcript 的 provider)時,產品程式只要求高風險 primitive 帶標記(2026-12-22,BL-715 (3)):
   # composition-fidelity.md「機制三層」層 1 寫的是「高風險 primitive 必標」,以前這裡對每一個用到 DS 元件的檔都要,產品每個檔都得
   # 多寫一行治理標記。其餘元件:寫入當下有對話紀錄時照看有沒有讀過範例 / 規格,用對 DS 由層 2 的靜態檢查判。DS 自己的原始碼照舊全要。
+  # 訊息照各自的範圍寫(DS 自己的原始碼 = 每個用到 DS 元件的檔;產品 = 只有高風險)
+  SUBJECT='DS primitive'
   case "$FILE_PATH" in
     */packages/design-system/src/*|*/node_modules/@qijenchen/design-system/*) ;;
     *)
+      SUBJECT='High-risk DS primitive'
       source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
         || governance_hook_integrity_fail 'story-baseline high-risk list unavailable'
       governance_hook_grep_q 'high-risk primitive matcher failed' "$NEW_CONTENT" \
         -qE "<(DS\.)?(${GOVERNANCE_STORY_BASELINE_HIGH_RISK})\b" || exit 0
       ;;
   esac
+  printf '🚨 M29 DS Anchor Preflight — deterministic evidence missing\n%s production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no\n' "$SUBJECT" >&2
   cat >&2 <<'EOF_STATIC'
-🚨 M29 DS Anchor Preflight — deterministic evidence missing
-High-risk DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no
 provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.
 有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫
   // @story-baseline-allow: <理由>

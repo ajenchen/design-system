@@ -7,7 +7,8 @@
  *   紅: 把 exitOnBrowserLaunchFailure 的必需分支拿掉(永遠 SKIPPED-ENV exit 0)→「必需 + 起不來」那格紅;
  *       把旗標改成「任何非空值都算必需 / 都不算」→ 旗標值那兩格紅;任何閘再自己寫一份 `SKIPPED-ENV: 無法啟動 Chromium` → 繞道掃描紅
  *       (2026-09-25 以 `--lib=<弄壞的副本>` 實測四個版本各自指名紅:拿掉必需分支 / 寫錯值當不必需 / 任何非空值都算必需 /
- *       修前的 HEAD 版(必需 + 起不來照樣 SKIPPED-ENV exit 0);掃描的對照組每次都跑:合成一支手寫略過的閘必須被抓到)
+ *       修前的 HEAD 版(必需 + 起不來照樣 SKIPPED-ENV exit 0);掃描的對照組每次都跑:合成一支手寫略過的閘必須被抓到);
+ *       任何瀏覽器閘沒量到時只印 StoryRenderInstrumentError 的 `.detail`(不帶 INSTRUMENT-FAIL,CI 不會自動重跑)→ 儀器失效標記掃描紅(BL-473)
  *   綠: 起不來用「指向不存在的執行檔」確定性地造(executablePath),不依賴這台機器有沒有裝瀏覽器、快慢或網路;
  *        子行程環境變數由測試指定(就算這支測試本身跑在宣告了旗標的 job 裡,判定表也不變)
  *   保證(BL-021,0.1.0-beta.164): launchBrowser 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(lib/playwright-runtime.mjs
@@ -380,6 +381,29 @@ console.log(JSON.stringify({ rows: out }))
   else {
     for (const row of judged.rows) report(row.fresh === row.wantFresh && row.basis === row.wantBasis, `BL-499 判定表:${row.name}`, JSON.stringify(row))
   }
+}
+
+// ── 儀器失效標記掃描(BL-473):沒量到時失敗步驟印不出 INSTRUMENT-FAIL,ci-instrument-rerun.yml 就不會自動重跑那一輪 ──
+// StoryRenderInstrumentError 的 `.message` 自帶標記、`.detail` 是去掉標記的原因全文:只印 `.detail` 又沒有別處印標記的閘 = 漏。
+// 修前四支(avatar-anchor-box / overlay-list-as-region / select-all-footer / field-text-left-edge 的結尾清單只印 detail)。
+function silentInstrumentGates(files) {
+  return files.filter(({ source }) => {
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((line) => !/^\s*\/\//.test(line) && !/^import /.test(line)).join('\n')
+    if (!/StoryRenderInstrumentError/.test(code) || !/\b(error|e|err)\.detail\b(?!\.)/.test(code)) return false
+    return !/INSTRUMENT_FAIL_MARKER|INSTRUMENT-FAIL|console\.\w+\([^\n]*\b(error|e|err)\.message/.test(code)
+  }).map(({ name }) => name)
+}
+{
+  const dir = join(REPO, 'scripts/gates/browser')
+  const files = readdirSync(dir).filter((name) => name.endsWith('.mjs')).map((name) => ({ name, source: readFileSync(join(dir, name), 'utf8') }))
+  const using = files.filter(({ source }) => source.includes('StoryRenderInstrumentError')).length
+  const caught = silentInstrumentGates([
+    { name: 'silent.mjs', source: "catch (error) { if (error instanceof StoryRenderInstrumentError) fails.push({ id, detail: error.detail }) }\nfor (const f of fails) console.error(`  - ${f.detail}`)" },
+    { name: 'marked.mjs', source: "catch (error) { if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${error.message}`); fails.push({ id, detail: error.detail }) } }" },
+  ])
+  report(caught.join() === 'silent.mjs', '儀器失效標記掃描的對照組:只印 detail 的閘被抓到、印 message 的不誤抓', caught.join('、') || '(沒抓到)')
+  const silent = silentInstrumentGates(files)
+  report(using > 50 && silent.length === 0, `沒量到時每支瀏覽器閘都印得出 INSTRUMENT-FAIL(掃了 ${using} 支會開 story 的閘)`, silent.join('、'))
 }
 
 rmSync(work, { recursive: true, force: true })

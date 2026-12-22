@@ -1,15 +1,16 @@
 import * as React from 'react'
 import * as SwitchPrimitives from '@radix-ui/react-switch'
-import { Check } from 'lucide-react'
-import { cva, type VariantProps } from 'class-variance-authority'
+import type { VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
 import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { SwitchThumbCheck, switchThumbClass, switchThumbStyle, switchVariants } from './switch-track'
 
 /**
  * Switch — 開關控件
@@ -51,61 +52,6 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
  *   Field 內:渲染 readonly 灰框 + 勾/叉 icon(不渲染 toggle;見 forwardRef 內 readonly 分支)。
  *   與 disabled 的差異：readonly 不降色（可讀），disabled 降色（弱化）。
  */
-
-const switchVariants = cva(
-  [
-    'group peer inline-flex shrink-0 cursor-pointer items-center rounded-full',
-    // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換,
-    //   不是 hover;而且它是控件大小的點目標,不是指標掃過去的列面。hover 一律瞬間的規則見 tokens/motion/motion.spec.md。
-    'transition-colors duration-150',
-    'disabled:cursor-not-allowed disabled:opacity-disabled',
-    // readOnly：鎖定互動但視覺正常
-    'data-[readonly=true]:pointer-events-none data-[readonly=true]:cursor-default',
-    // OFF → ON 背景色
-    'data-[state=unchecked]:bg-border',
-    'data-[state=checked]:bg-primary',
-    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 掃出 Switch 是「藍色選中家族」
-    // 唯一漏網:Checkbox checked hover 早有同款;
-    // 順修 meta states 宣稱 'hover' 但 code 原本零 hover 樣式的 claim-vs-code 落差)。
-    // unchecked hover:border(n-5)→ border-hover(n-6)深一階,對齊 Checkbox 未選 hover
-    // 加深一階慣例。
-    // `disabled:` 前綴把 hover 升階擋掉:Radix 的 disabled Switch 是 `<button disabled>`,
-    // 而 `:disabled` 不會關掉 `:hover` —— 沒擋的話停在一個「按不動」的 Switch 上 track 仍會變深,
-    // 等於用視覺回饋承諾了一個不存在的互動。Checkbox 早有同款守衛(`checkbox.tsx:36`
-    // `disabled:hover:border-transparent`)。
-    'data-[state=unchecked]:hover:bg-border-hover disabled:data-[state=unchecked]:hover:bg-border',
-    'data-[state=checked]:hover:bg-primary-hover disabled:data-[state=checked]:hover:bg-primary',
-    // readOnly 同一道守衛(switch.spec.md 狀態表 Readonly 列「hover 不升階」):上面 `data-[readonly=true]:pointer-events-none`
-    // 只擋直接指到 track;指標停在外層 <label htmlFor> 上時,HTML 讓被標記的控件一起進入 :hover,track 照樣升階。
-    // 外圈白邊是透出的 track(見 Thumb 註解),釘住 track 就一起釘住。寫法與 checkbox.tsx / radio-group.tsx 同一組。
-    'data-[readonly=true]:enabled:data-[state=unchecked]:hover:bg-border',
-    'data-[readonly=true]:enabled:data-[state=checked]:hover:bg-primary',
-  ],
-  {
-    variants: {
-      size: {
-        sm: 'h-5 w-10',   // 20×40
-        md: 'h-5 w-10',   // 20×40
-        lg: 'h-6 w-12',   // 24×48
-      },
-    },
-    defaultVariants: { size: 'md' },
-  }
-)
-
-const SPECS: Record<string, { thumb: number; check: number; checkStroke: number }> = {
-  // checkStroke:16px 以下 icon 視覺不夠顯眼 → 加粗 stroke 補償(跟 Checkbox 共用原則,
-  // 見 checkbox.tsx 的 checkStrokeWidth 註解)。12px 用 3.5(render ≈ 1.75px 線寬,比 Lucide
-  // 預設的 1px render 明顯更粗,視覺跟 16px 預設 stroke 的 1.33px 有足夠區別),16px 用 2.5
-  // (render ≈ 1.67px,比預設 1.33px 稍粗讓 toggle check 夠顯眼)。跨 size 配對值由 checkbox.tsx 共用。
-  // 2026-05-18 簡化 per user 視覺證 + Checkbox 同步(3.5 → 3 sm/md):effective render 差
-  // 0.08px 視覺看不出,保留 compensation 主旨但不過度差異化。
-  // 2026-07-04 刪 dead field translate:整檔零消費,實際位移 SSOT = Thumb className
-  // translate-x-5(20px)/ translate-x-6(24px)(見下方 Thumb),消除雙住所漂移風險。
-  sm: { thumb: 20, check: 12, checkStroke: 3 },
-  md: { thumb: 20, check: 12, checkStroke: 3 },
-  lg: { thumb: 24, check: 16, checkStroke: 2.5 },
-}
 
 export interface SwitchProps
   // asChild / children 從公開型別 Omit(2026-07-18 決策2):Switch 固定 anatomy —
@@ -176,7 +122,6 @@ const Switch = React.forwardRef<
     ref
   ) => {
     const sizeKey = size ?? 'md'
-    const spec = SPECS[sizeKey]
 
     // Field context 偵測：在 Field 內時忽略自己的 label/description，避免雙層
     // 2026-05-31 #35:hooks(useFieldContext / useId)必在任何 conditional return 前呼叫(Rules of Hooks)。
@@ -185,7 +130,7 @@ const Switch = React.forwardRef<
     // 2026-06-08 SSOT:<Field disabled>/<Field mode> cascade(原 disabled/mode 直傳 prop,漏 fieldCtx)
     const disabled = useResolvedFieldDisabled(disabledProp)
     const resolvedMode = useResolvedFieldMode({ mode, disabled, readOnly })
-    const effectiveReadOnly = readOnly || resolvedMode === 'readonly'
+    const effectiveReadOnly = resolvedMode === 'readonly'
     // mode='disabled' 直傳(無 Field ctx 的 cell 場景)必須落到真 disabled chrome(同 Checkbox 2026-06-12 修)
     const effectiveDisabled = disabled || resolvedMode === 'disabled'
     // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> 'md',
@@ -250,11 +195,7 @@ const Switch = React.forwardRef<
       form.addEventListener('reset', handleReset)
       return () => form.removeEventListener('reset', handleReset)
     }, [defaultCheckedProp, isControlled, resolvedMode, setResolvedChecked])
-    const setRef = React.useCallback((element: HTMLButtonElement | null) => {
-      innerRef.current = element
-      if (typeof ref === 'function') ref(element)
-      else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = element
-    }, [ref])
+    const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
 
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────
     // 純展示模式:無互動 toggle、渲染 Check / X icon。與 Checkbox view 對齊(同 boolean primitive,
@@ -287,6 +228,7 @@ const Switch = React.forwardRef<
         <div
           {...(restDomProps as React.HTMLAttributes<HTMLDivElement>)}
           ref={ref as React.Ref<HTMLDivElement>}
+          id={inputId}
           role="switch"
           aria-checked={isChecked}
           aria-readonly="true"
@@ -337,31 +279,8 @@ const Switch = React.forwardRef<
           props.onClick?.(event)
         }}
       >
-        <SwitchPrimitives.Thumb
-          className={cn(
-            // **那圈 2px 邊直接透出 track,不再用「跟 track 同色」去模擬(2026-09-11 root-layer 修法)**。
-            // 舊做法:邊框色 = track 色。它在三種情況會破:
-            //   (1) hover — track 升階、邊框沒跟(user 截圖的那圈灰邊)
-            //   (2) **dark mode** — 邊框色是白 25%,而 `background-clip` 預設 border-box 會把 thumb 自己的白底
-            //       鋪到邊框底下 → 白疊白、邊框消失。像素實測:白圓視覺寬度 light 15.5px vs **dark 19.5px**,
-            //       而 spec.md 的尺寸表要求白色圓 16px —— dark mode 一直是壞的,跟 hover 無關。
-            //   (3) 非白底的容器上,rest 態就會露環(邊框疊在白 thumb 上、track 疊在容器底色上,兩者只有白底時才相等)
-            // 新做法:`bg-clip-padding` 讓白底停在 padding box、`border-transparent` 讓那 2px 直接顯示 track 本身。
-            // 於是「邊框與 track 同色」不再是需要維護的巧合,而是**幾何上必然成立** —— 任何 theme、任何 hover 階、任何容器底色。
-            'pointer-events-none flex items-center justify-center rounded-full bg-on-emphasis bg-clip-padding border-2 border-transparent',
-            'transition-all duration-150 motion-reduce:duration-0',
-            'data-[state=unchecked]:translate-x-0',
-            sizeKey === 'lg' ? 'data-[state=checked]:translate-x-6' : 'data-[state=checked]:translate-x-5',
-          )}
-          style={{ width: spec.thumb, height: spec.thumb }}
-        >
-          {/* Check icon — Radix Thumb inherits data-state from Root */}
-          <Check
-            size={spec.check}
-            strokeWidth={spec.checkStroke}
-            className="text-primary opacity-0 transition-opacity duration-150 motion-reduce:duration-0 group-data-[state=checked]:opacity-100"
-            aria-hidden
-          />
+        <SwitchPrimitives.Thumb className={switchThumbClass(sizeKey)} style={switchThumbStyle(sizeKey)}>
+          <SwitchThumbCheck size={sizeKey} />
         </SwitchPrimitives.Thumb>
       </SwitchPrimitives.Root>
     )
@@ -420,7 +339,7 @@ const Switch = React.forwardRef<
               )}
               // Reading mode description:**最小 14px**(spec 14→14px, 16→14px),lh 預設 1.5。
               // 用 inline style 直接繞過 tailwind-merge 對 text-body / text-fg-* 的潛在衝突。
-              style={{ fontSize: 'var(--font-body-size)' }} // @token-registry-ok: 值就是字級 token,理由見上一行註解(tailwind-merge 衝突)
+              style={{ fontSize: 'var(--font-body-size)' }} // @token-registry-ok: 值就是字級 token,理由見上一行註解(tailwind-merge 衝突;2026-12-22)
             >
               {effectiveDescription}
             </span>

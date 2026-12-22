@@ -139,6 +139,8 @@ NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
 ' 2>/dev/null) || governance_hook_integrity_fail 'field family edit payload extraction failed'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
+FILE_CONTENT=$(governance_real_markers "$FILE_CONTENT")
 
 # A.2 / A.4 的觸發只看 NEW_CONTENT(diff-level signal;A.4 的反證另看寫完的整份檔),A.1 / A.3 看 MERGED
 MERGED_CONTENT="${FILE_CONTENT}

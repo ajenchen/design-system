@@ -116,6 +116,13 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 - **只讓中間那段捲**:`max-h` 由產品給,要讓整份選單放得進選單本身的高度上限(「浮層規格」);放不進時選單本體也會捲,變成兩層捲動(`../ScrollArea/scroll-area.spec.md`「禁止事項」不巢狀)。
 - **清單長到要打字找**:改用由按鈕觸發的 SelectMenu 型清單(內建搜尋與捲動清單),不在 DropdownMenu 裡自己加搜尋框(判準 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」)。
 
+### 長選單只畫看得到的列(`virtualScroll`)
+
+`DropdownMenuContent` 與 `DropdownMenuSubContent` 都收 `virtualScroll`,預設 `false`。選單上千項、開得慢時才開;什麼時候開、開了之後不變的與要付的代價(頁內搜尋找不到沒畫的列)、為什麼是選用,全住 `../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列(`virtualScroll`)」。
+
+- 直接放在選單、`DropdownMenuGroup` 或 `DropdownMenuRadioGroup` 裡的列才會分段;群組標題與分隔線永遠都畫。
+- 上一節「中間一段捲動」是另一種排法:那一段包在自己的 `ScrollArea` 裡,不會分段。
+
 ---
 
 ## Item 類型
@@ -206,7 +213,7 @@ DropdownMenu 是掃描模式——使用者快速瀏覽選項，所有尺寸使�
 |---|---|
 | `↑` `↓` | 移動焦點 |
 | `Home` / `End` | 跳到第一／最後一個 item（`PageUp` / `PageDown` 同） |
-| 首字 typeahead | 打字元自動跳到 **label 符合**的 item——children 為字串時元件自動 forward `textValue`,description / badge / shortcut 不進比對;複雜 children(非純字串)由 consumer 顯式給 `textValue` |
+| 首字 typeahead | 打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)——children 為字串時元件自動 forward `textValue`,description / badge / shortcut 不進比對;複雜 children(非純字串)由 consumer 顯式給 `textValue` |
 | `Enter` / `Space` | 執行目前焦點的動作 |
 | `Tab` / `Shift+Tab` | **收起全部層(含子選單),焦點從開啟選單的那顆鈕往下 / 往上走一站** —— 效果等於在觸發鈕上按 `Tab` / `Shift+Tab`。選單內容掛在頁面最末端,所以下一站一律從觸發鈕算,不從選單項算。觸發鈕在對話框或面板裡時,照那個框的規則在框內繞圈;頁面上已經沒有下一站時,焦點留在觸發鈕 |
 | `Escape` | **只關焦點所在的那一層**:在主選單 → 關選單、焦點回觸發鈕;在子選單 → 只關這一層、焦點回上一層打開它的那一項(與 `←` 同效果)。**每按一次少一層** |

@@ -8,6 +8,7 @@ import { RefreshCw, Share2 } from 'lucide-react'
 import { Alert } from './alert'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 
 const meta: Meta = {
@@ -70,7 +71,7 @@ export const Fixed = {
   render: () => (
     <div className="border border-divider rounded-md overflow-hidden">
       <ChromeHeader className="bg-surface">
-        <h2 className="flex-1 truncate text-body-lg font-medium text-foreground">專案設定</h2>
+        <h2 className="flex-1 truncate text-body-lg font-medium text-foreground"><TruncatedText>專案設定</TruncatedText></h2>
       </ChromeHeader>
       <Alert variant="info" placement="fixed" title="系統維護中" description="設定暫時無法變更，預計凌晨 4 點恢復。" />
       <div className="p-[var(--layout-space-loose)] text-fg-muted text-caption">調整此專案的權限與通知偏好。變更會立刻套用到所有成員。</div>

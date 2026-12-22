@@ -9,6 +9,7 @@ import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types'
 import { CATEGORY_OPTIONS as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
+import { STORAGE_BINS } from '@/design-system/stories-helpers/data/storage-bins'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -146,6 +147,27 @@ export const Searchable: Story = {
           searchable
           clearable
           placeholder="選擇國家…"
+        />
+      </div>
+    )
+  },
+}
+
+/* ── 上千個選項(virtualScroll,BL-505)── */
+export const ThousandsOfOptions: Story = {
+  name: '上千個選項',
+  parameters: { docs: { description: { story: '3000 個貨位只畫看得到的那幾列，打開和打字都不會卡。輸入「冷凍 07」找到貨位，或打開後按 End 直接到最後一個。' } } },
+  render: () => {
+    const [value, setValue] = React.useState<string>('常溫-10-05-2')
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
+        <Select aria-label="上架貨位"
+          options={STORAGE_BINS}
+          value={value}
+          onChange={setValue}
+          searchable
+          virtualScroll
+          placeholder="選擇貨位…"
         />
       </div>
     )

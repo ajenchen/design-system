@@ -227,7 +227,7 @@ export default defineStory({
 
 - `rect(take, name)` 從 `meta.rects` 讀取，重拍之後會自動更新，不必再手動量。
 - 旁白的文字只放在 `narration.json`：TTS、字幕和混音都讀它。故事檔只引用 id 和時間點。
-- 引擎用 `@qijenchen/design-system` 只是為了 tokens 的 CSS。`package.json` 不寫它的版本：the installed immutable governance checker 裝產品 repo 鎖的那一版，字和顏色才跟擷取的畫面一致，也不會每次發版就過期。產品不用這套設計系統時，the installed immutable governance checker 不裝它、印出提醒；把 `src/styles.css` 的 tokens import 換成那個產品自己的 tokens 和字型。
+- 引擎用 `@qijenchen/design-system` 只是為了 tokens 的 CSS。`package.json` 不寫它的版本：the installed immutable governance checker 裝產品 repo 鎖的那一版，字和顏色才跟擷取的畫面一致，也不會每次發版就過期。在設計系統自己的 repo 裡（鎖檔記的是 workspace 連結），改裝本地打包的那一份（`video/vendor/`），開發中還沒發布的版本也裝得起來。產品不用這套設計系統時，the installed immutable governance checker 不裝它、印出提醒；把 `src/styles.css` 的 tokens import 換成那個產品自己的 tokens 和字型。
 
 ## 遷移步驟（每一步都要通過 golden test）
 

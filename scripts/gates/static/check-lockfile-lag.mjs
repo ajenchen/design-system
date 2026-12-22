@@ -22,7 +22,7 @@
  *   2. 量具與渲染器維持原版本、各自帶對照組升:playwright / playwright-core(CI 容器映像 tag 必須等於鎖檔版本)、
  *      axe-core / @axe-core/playwright(a11y 閘的規則集)、pixelmatch(像素比對器)。受測物與量具同一個 PR 一起動,紅了分不出是誰。
  *      2026-12-22 實測(同一份 Storybook):playwright 1.59.1 → 1.66.1(Chromium 147 → 159)151 張裡 116 張像素不同、20 張超過 0.5% 預算,
- *      對基準超標的是同樣那 45 張 —— 只多重拍、沒多抓到東西;axe 4.11.3 → 4.14.1 量到的 114 則範例裡 3 則多報 color-contrast
+ *      對基準超標的是同樣那 45 張 —— 只多重拍、沒多抓到東西;axe 4.11.3 → 4.14.1 量到 114 則範例(另約 33 則撞上 Storybook 自己正在跑的 axe,沒量到),其中 3 則多報 color-contrast
  *      (--fg-muted 的已知對比),沒有多抓到別的;pixelmatch 7.1.0 → 7.2.0 對 441 組圖、兩種門檻的差異數與差異圖全部相同(已升),
  *      8.0.0 換了算法、多數組的數字會變。playwright 與 axe 等一支「沒有改任何畫面」的 PR 再升:那時基準的變動全是渲染器造成的,才歸因得了。
  *   3. 供應鏈閘:`npm audit signatures`(registry 簽章與 attestation)與全新快取的 `npm audit --json --package-lock-only` 走正式 evaluator;

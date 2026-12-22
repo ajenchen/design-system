@@ -70,7 +70,7 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 - 硬約束：**不得增加 label 行高度**（避免 field 被撐高）。等高機制之外還需三個盒模型條件缺一不可：(1) **零垂直 padding、無固定高度盒**——禁用 DS `Button`（xs 也自帶 `h-field-xs` 固定盒 + 自身 leading，`button.tsx` xs variant），必須是純文字元素；(2) **單行 `whitespace-nowrap`**（換行即行盒 ×2）；(3) **不得用 padding 把盒子撐大**（padding 直接長高 label 行）；也**不得在文字外加一圈看不見的邊**——命中區恆等於可視／懸停回饋的形狀，超連結樣文字的目標就是那行文字本身（owner = `ds-canonical/references/hit-area-canonical.md`）。underline／focus ring 不佔佈局，無礙。經過(2026-09-24 撤回原文的「a11y 觸控目標」依據與外擴處方)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - 此位置是 field 次要 action 的**專屬 slot**——禁止把次要 action 放在 control 下方、error 位置或 field 外圍（那些位置屬 description/error/表單層動作）。
 - 對齊世界級：Polaris TextField `labelAction`（https://polaris.shopify.com/components/selection-and-input/text-field 的「With label action」example；2026-08-05 WebFetch 驗證 prop 存在）。
-- 狀態：**2026-08-05 user 拍板記錄,0.1.0-beta.158 實作為 `<FieldLabelAction>`**(BL-016)。出處(M36):repo 裡沒有 08-05 的逐字原話,只有兩個 commit 的轉述 —— fa508776「Field spec 增補「Field 次要 action 的預留位置」canonical(user 2026-08-05 拍板,僅記錄不實作)」、2ec2f3fe「user 2026-08-05 確認:同字級+同行高即天然等高」;本段上面幾條就是那次記下的規則,實作照它們,不另加規則。仍然**不得**把次要 action 放到別的位置(anchor：PeoplePicker 多人 story 曾把 play() 測試用「重設協作者」按鈕誤植為 control 下方的產品 UI,2026-08-05 移除）。
+- 狀態：**2026-08-05 記為 user 拍板(查無原話)、0.1.0-beta.158 實作為 `<FieldLabelAction>`**(BL-016)。出處(M36):repo 裡沒有 08-05 的逐字原話,只有兩個 commit 的轉述 —— fa508776「Field spec 增補「Field 次要 action 的預留位置」canonical(user 2026-08-05 拍板,僅記錄不實作)」、2ec2f3fe「user 2026-08-05 確認:同字級+同行高即天然等高」;本段上面幾條就是那次記下的規則,實作照它們,不另加規則。仍然**不得**把次要 action 放到別的位置(anchor：PeoplePicker 多人 story 曾把 play() 測試用「重設協作者」按鈕誤植為 control 下方的產品 UI,2026-08-05 移除）。
 
 **用法**:寫成 Field 的直接子元素(扁平結構,同其他 slot;Field 依 `displayName` 認出它),Field 把它交給 `FieldLabel` 畫在標籤行右端:
 

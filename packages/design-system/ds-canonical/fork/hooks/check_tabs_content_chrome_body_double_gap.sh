@@ -36,7 +36,8 @@
 # @implements-reviewed 2026-12-12: 「TabsContent 與 TabsList 間距」那一句的括號改成「兩處 Empty 都靠上、上下各 2 × bottom」(右側面板由置中改靠上);不給上外距的範圍與本檔引用那一句一字未改,判定不用改
 # @implements-reviewed 2026-12-12: 規格核對必修 2 —— 不給上外距那一句收窄成「DS 自己擺空狀態的兩處,面板裡只有一個沒傳 `placement` 的 Empty 時不給上外距」(自己寫的卡片裡與有傳 placement 的照舊給);本檔管的「TabsContent 在 chrome body 裡必寫 mt-0」那一句一字未改,判定不用改
 # @implements-reviewed 2026-12-17: 「焦點框不壓字」段補兩句(BL-632 同族:表格「溢出模式的捲動容器」列寫 scroll 模式預留寬 = 箭頭實際寬 + 4;「溢出模式的捲動區撐到邊」段尾加「遮罩兩端的全透明段只留捲動容器推到容器外的那一段」),TabsContent 與 TabsList 間距那一句一字未改,本 hook 判定不用改
-# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**」 sha:f99b58b39c0a
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**」 sha:07dceb13de8c
+# @implements-reviewed 2026-12-22: layoutSpace 的「機械強制」段只補兩句(一排 Tag 也認得;`.css` 用同一份判定),本檔引用的那一句一字未改,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -77,6 +78,7 @@ if [ -L "$FILE" ] || [ ! -f "$FILE" ] || [ ! -r "$FILE" ]; then
   governance_hook_integrity_fail 'tabs-body target is unavailable or unsafe'
 fi
 CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'tabs-body target read failed'
+CONTENT=$(governance_real_markers "$CONTENT")
 [ -z "$CONTENT" ] && exit 0
 # 每一條都要有 chrome body 元件才成立(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
 # @replay-content-any: DialogBody SheetBody SurfaceBody PopoverBody
