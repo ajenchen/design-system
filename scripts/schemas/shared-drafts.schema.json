@@ -31,7 +31,7 @@
       }
     },
     "stateCompare": {
-      "description": "逐狀態對照收據(BL-509 (2);work-process「每一包」第 1 點):改到預覽看得見的元件原始碼(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,範例檔與只改註解的不算)的包必填。receipt = node scripts/tools/state-compare.mjs --diff 寫的收據檔(絕對路徑,或相對草稿所在資料夾);起點建置要拍 changedRange.base、修後建置要拍 changedRange.head 的那幾支檔,收據的範例要涵蓋每一個改到的元件資料夾,每處差異寫原因。merge-point --check-draft 驗(stateCompareProblems)",
+      "description": "逐狀態對照收據(BL-509 (2);work-process「每一包」第 1 點):改到預覽看得見的元件原始碼(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,範例檔、只改註解的與新元件不算)的包必填。新元件 = 起點 commit 沒有那個元件資料夾、也不是改名來的,不用寫這一欄,它的範例要在 a11y 基線的範例清單裡;收據只挑起點就有的範例(新元件的範例起點拍不到,會被判缺格)。receipt = node scripts/tools/state-compare.mjs --diff 寫的收據檔(絕對路徑,或相對草稿所在資料夾);起點建置要拍 changedRange.base、修後建置要拍 changedRange.head 的那幾支檔,收據的範例要涵蓋每一個改到的元件資料夾,每處差異寫原因。merge-point --check-draft 驗(stateCompareProblems)",
       "type": "array",
       "minItems": 1,
       "items": {

@@ -11,7 +11,7 @@
  * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔同一個 PR 改判定:交件沒有收據不紅、印 NO_RECEIPT_NOTICE,合回照舊驗 localChecksWaiver(placement BL-568,selftest 兩面),新宣告「不另交收據」「幾包同一輪 CI 時各包交收據」兩句
  * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「本機檢查」分工那一句加「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」、量不到那一條加「儀器自己宣告」「不是被測物」「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」、重檢查排隊加「號主行程不在了的號自動清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 1、2(0.1.0-beta.168 wp21)「本機檢查」便宜那句改成「便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」、重檢查排隊那句改成「工具取的號,號主行程不在了就自動清,手寫號只提醒、不清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:4bf51300b546
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:0c1f9dfdfc3a
  * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
  * @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程,並先查同族」(orderReason / familyOf / notFamily,判法指向本檔頭;排程判定接 schedule-deferral.mjs 的 deferralProblems,規格核對 M7);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
  * @implements-reviewed 2026-12-16: 第 6 點本檔引的那句(報告逐行對草稿)一字未改;--report 只在有人記得帶時才跑(govdocs 草稿 G4 判部分),本檔同一個 PR 補合回點強制點:--apply 的 manifest 每份要套的草稿 report(規格核對報告,可多份)/ noReport(理由)二擇一,都沒寫 → 紅並指名那份,有報告逐份跑同一支 reportTrackingProblems(manifestReportProblems,--apply 與 selftest 同一支;交件時核對報告還不存在,不在 --check-draft 強制)。配對測試 --selftest 兩面
@@ -19,14 +19,15 @@
  * @implements-reviewed 2026-12-16: 合回 relflow(v17)進 placement(改號 v18):「合回點」第一段換成 relflow 的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」並加「本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)」;本檔引的共用檔那一句(含「派工前查各包手寫檔交集(有就串行派或併包)」)一字未改,判定不用改
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)進已含 placement(v18)的整合分支:「合回點」共用檔那一句兩包的話並存 —— quotes 的搬段落例外接在本檔引的「…(形狀與用法見檔頭)。」之後、placement 的「DS repo 專用」與使用端做法留在句尾;本檔引的那句一字未改,判定不用改
  * @implements-reviewed 2026-12-15: 「合回點」v19 在共用檔那一段後加「本包搬動被引用的段落時,同一個 commit 更新正本裡指向它的落地處」的例外,並加包 × 目標表(規格核對後細節改指向本檔頭,要求沒變);本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「並標明價值閘判定(修或不修、依據哪一條)」 sha:4bf51300b546
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「並標明價值閘判定(修或不修、依據哪一條)」 sha:0c1f9dfdfc3a
  * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「每一包」段因 quotes 改第 6 點以外的句子而換雜湊,本檔引的「並標明價值閘判定(修或不修、依據哪一條)」逐字仍在(work-process.md:32),判定不用改
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:第 6 點改成「以合回草稿交件」後,「並標明價值閘判定(修或不修、依據哪一條)」由本檔 --check-draft 套草稿後跑 validateBacklog 擋(engineering 項缺 valueGate 紅;①②③ = 修與依據哪一條、recordOnly = 不修),補宣告;非必修發現有沒有進草稿本檔看不到(列 textOnlyRules);判定沒改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`」 sha:4bf51300b546
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`merge-point.mjs --check-draft` 驗」 sha:4bf51300b546
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」 sha:4bf51300b546
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔與只改註解的不算)時,交件另附逐狀態對照收據」 sha:4bf51300b546
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅(DS repo 專用)」 sha:4bf51300b546
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`」 sha:0c1f9dfdfc3a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`merge-point.mjs --check-draft` 驗」 sha:0c1f9dfdfc3a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」 sha:0c1f9dfdfc3a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據」 sha:0c1f9dfdfc3a
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅(DS repo 專用)」 sha:0c1f9dfdfc3a
+ * @implements-reviewed 2026-12-22: 「每一包」v27 只改第 1 點一處(不算的檔加「新元件」);同一個 commit 加判定 newComponentDirs / onlyServesNewDirs 與 --selftest (i) 段七格兩面;本檔引的其他句一字未改
  * @implements-reviewed 2026-12-16: 「每一包」v21 第 1 點加逐狀態對照收據(BL-509 (2))、第 2 點規格核對逐處判差異原因、第 7 點流程工具例外加 scripts/tools/state-compare.mjs;本檔引的其他句(記追蹤、價值閘、三欄、`merge-point.mjs --check-draft` 驗、新項排程)一字未改。本檔同一個 PR 加判定 stateCompareProblems(只在 --check-draft;觸發 = 改到的 PRODUCT_VISIBLE 檔扣掉範例檔與只改註解的,收據過 state-compare.mjs receiptProblems、起點 / 修後建置的觸發檔 = changedRange.base / head 那一版、改到的元件資料夾要有範例)與 --selftest (i) 段兩面、runCheckDraft 接線一格;另修 --selftest 形狀 3 的夾具(帳本最後一節剛開、全空時兩種寫法逐字相同,對照組量不到 —— 先放一條合成條目)
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:3a69dde4e80f
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:3a69dde4e80f
@@ -75,7 +76,8 @@
  *         開副本(--open-copy)在副本跑完 setup 後讀回同一個判定,沒接上 → 紅
  *         (i) 逐狀態對照收據(BL-509 (2);stateCompareProblems,只在交件 --check-draft):這一包改到預覽看得見的元件原始碼
  *         (PRODUCT_VISIBLE 扣掉範例檔與只改註解的)→ 草稿 stateCompare 至少一份收據,每份過 state-compare.mjs receiptProblems、
- *         起點 / 修後建置裡觸發的檔 = changedRange.base / head 那一版、改到的元件資料夾有範例 —— 任一不成立 → 紅並指名;寫了就照驗
+ *         起點 / 修後建置裡觸發的檔 = changedRange.base / head 那一版、改到的元件資料夾有範例 —— 任一不成立 → 紅並指名;寫了就照驗;
+ *         新元件(起點 commit 沒有那個資料夾、不是改名來的)沒有改前可比 → 不要收據,改要 head 的範例在 a11y 基線的範例清單裡(newComponentDirs)
  *         (j) 上一個合回點記了沒(BL-773;mergePointRecordCheck,--apply 與 --apply --dry-run 寫任何檔前):這條分支上一次推送的 commit
  *         (第一父鏈上第一個被 refs/remotes/origin/* 指到的,main 除外)以前的合回 merge commit,每一個都在 governance/merge-points/ledger.json
  *         某一筆的 covers 裡、這一版至少一筆 —— 判法 = scripts/lib/defense-health.mjs classifyMergePoints(release:status 防線健康同一支);
@@ -93,13 +95,13 @@
  *       合回 manifest 一份草稿 report / noReport 都沒寫、report 裡「記追蹤」那行沒寫這份草稿的編號 → 紅並指名那份(行號);
  *       報告宣告的「記追蹤 N 條」跟標記行數不同或寫兩次 → 紅;報告沒寫宣告行(現行寫法不標、一行都比不到)→ 儀器失效 exit 2(交件與合回都是)
  *       (i) 臨時 git repo:元件原始碼改了沒收據 / 收據有沒寫原因的差異 / 收據之後又改了看得見的檔 / 起點建置不是開工前那一版 /
- *       範例沒出自改到的元件資料夾 / 修後 commit 不在 repo / 收據檔讀不到 → 紅並指名;runCheckDraft 寫了讀不到的收據 → exit 1
+ *       範例沒出自改到的元件資料夾 / 修後 commit 不在 repo / 收據檔讀不到 / 既有元件改名當成新元件 / 新元件沒有範例證據 → 紅並指名;runCheckDraft 寫了讀不到的收據 → exit 1
  *       (j) 臨時 git repo(refs/remotes 用 update-ref 造):推上去的合回點帳本沒有 → 紅並印 --head=<那個 commit>;推了第二個、只記了第一個 → 只指名第二個;
  *       記在別的版號 → 紅;git / 帳本讀不到、origin 指到本機路徑(從別的副本 clone 的)→ exit 2;runApply 端到端:漏記 → exit 1 一個檔都不寫、量不到 → exit 2
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡、
  *       整份取蓋掉後由後續 commit 全部補回(印補回訊息;只補回一部分 → 紅並指名缺的行;突變「一律放行」讓這一格紅)都必須照判;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
  *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
- *       合回 report 寫了「記追蹤 N 條」、N = 標記行數、每個「記追蹤」行寫了這份草稿的編號(沒有要記的寫 0 條)、noReport 寫了理由(照印)、只改註解與範例不用逐狀態收據、
+ *       合回 report 寫了「記追蹤 N 條」、N = 標記行數、每個「記追蹤」行寫了這份草稿的編號(沒有要記的寫 0 條)、noReport 寫了理由(照印)、只改註解與範例不用逐狀態收據、新元件有範例證據不用逐狀態收據、
  *       收據拍了 base 與改動那一版且之後只改看不見的檔 → 綠;(j) 補上那一筆 → 綠、這一輪新合還沒推的 merge commit 不算漏、只有包分支
  *       (第二父鏈)或非 origin 的 ref(本機取來的 bundle)指到 = 還沒推送 → 綠(兩個突變:--apply 不收這項、範圍改回 HEAD,各讓對應格紅)。判定只讀 repo 檔案、git 物件與
  *       (d) 指名的本機對話紀錄,不看時間與網路,重跑結果相同
@@ -1666,27 +1668,96 @@ export function draftLedgerPathProblems(dsChanges, changed, { section = {}, isDi
  * 靜止 / 滑過 / 點擊 / 鍵盤焦點四種格都有、每處差異寫了原因、沒有拍不到的格),而且起點建置裡每支觸發的檔 = changed.base 那一版、
  * 修後建置裡 = changed.head 那一版(git blob 相同;之後只改了看不見的檔不用重拍,改了看得見的就要重拍);
  * 改到 packages/<pkg>/src/(components|patterns)/<資料夾>/ 的,收據的範例(storyFiles)要有一則出自同一個資料夾。
+ * 新元件(起點沒有那個資料夾,也不是改名來的)沒有改前可比:不要收據,要 head 的範例在 CI 逐則打開的清單裡(newComponentDirs)。
  * 沒觸發但寫了 stateCompare:照樣驗收據本身(寫了就要對)。回 { problems, logs, triggered }。
  * deps 可注入(--selftest 用);預設現場 import(只有交件這一條路徑要用到,不拖慢其他模式)。
  */
-/** 這一包改到、要逐狀態對照的檔(stateCompareProblems 與 stateCompareSummary 同一套觸發;deps = loadStateCompareDeps 的 productVisible / strip)。 */
+const COMPONENT_DIR_RE = /^(packages\/[^/]+\/src\/(?:components|patterns)\/[^/]+)\//
+const componentDirOf = (path) => COMPONENT_DIR_RE.exec(path)?.[1] ?? null
+/** 範例檔的 title → Storybook 的 id 前半(storybook/internal/csf 的 sanitize 同一套:標點換 -、連續的收成一個、頭尾去掉)。 */
+const storyIdPrefix = (title) => title.toLowerCase().replace(/[ ’–—―′¿'`~!@#$%^&*()_|+\-=?;:",.<>{}[\]\\/]/gu, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '')
+/**
+ * 這一包新加的元件資料夾(沒有改前可比,不要改前改後的對照)。性質(逐字):起點 commit 的畫面裡沒有這個元件。
+ * 起點沒有那個資料夾還不夠:改名也長這樣,而改名的元件在起點有畫面、要照舊對照。所以資料夾是「新」要同時成立 ——
+ *   起點 commit 的 git 樹沒有那個資料夾;沒有一支檔是從別的地方改名來的(git diff --find-renames);
+ *   這個範圍裡沒有別的元件資料夾整個消失(改名時改掉超過一半的字,改名偵測認不出來)。
+ * 新資料夾要有修後的範例證據:head 那一版的範例檔,它的 title 對得到 infra/governance/baseline/a11y-baseline.json 的範例 id
+ *(必過的瀏覽器檢查在 PR CI 逐則打開的那一份清單)。回 { added: Map<資料夾, 範例 id 數>(0 = 沒有證據,problems 有一條), problems }。
+ */
+export function newComponentDirs({ repo, changed }) {
+  const added = new Map()
+  const problems = []
+  const treeHas = (rev, dir) => { const r = git(repo, ['ls-tree', '-z', rev, dir]); return r.ok ? r.out.length > 0 : null }
+  const candidates = [...new Set(changed.paths.map(componentDirOf).filter(Boolean))].filter((dir) => treeHas(changed.base, dir) === false && treeHas(changed.head, dir))
+  if (!candidates.length) return { added, problems }
+  const rows = git(repo, ['diff', '--name-status', '--find-renames', '-z', changed.base, changed.head])
+  if (!rows.ok) return { added, problems: [`stateCompare:讀不到這個範圍的改名(${rows.err.trim().slice(0, 80)}),分不出新元件與改名`] }
+  const renamed = new Map() // 新路徑 → 舊路徑
+  const cells = rows.out.split('\0')
+  for (let i = 0; i < cells.length - 1;) { if (/^[RC]/.test(cells[i])) { if (cells[i][0] === 'R') renamed.set(cells[i + 2], cells[i + 1]); i += 3 } else i += 2 }
+  const all = changedFilesBetween(repo, changed.base, changed.head)
+  const gone = [...new Set((all.paths ?? []).map(componentDirOf).filter(Boolean))].filter((dir) => treeHas(changed.base, dir) && treeHas(changed.head, dir) === false)
+  let ids = null
+  for (const dir of candidates) {
+    const from = [...renamed].find(([to]) => componentDirOf(to) === dir)
+    if (from) { problems.push(`stateCompare:${dir}/ 不是新元件,${from[0]} 是從 ${from[1]} 改名來的 —— 起點有它的畫面,照舊附逐狀態對照收據`); continue }
+    if (gone.length) { problems.push(`stateCompare:${dir}/ 在起點沒有,同一個範圍裡 ${gone.join('、')}/ 整個消失 —— 分不出是新元件還是改名,照舊附逐狀態對照收據(真的是兩件事就分兩包交)`); continue }
+    if (ids === null) { const r = git(repo, ['show', `${changed.head}:infra/governance/baseline/a11y-baseline.json`]); try { ids = r.ok ? JSON.parse(r.out)._meta?.storyIds ?? [] : [] } catch { ids = [] } }
+    const files = git(repo, ['ls-tree', '-r', '-z', '--name-only', changed.head, `${dir}/`]).out.split('\0').filter((path) => /\.stories\.[cm]?[jt]sx?$/.test(path))
+    const prefixes = files.map((path) => /\btitle:\s*(['"`])(.+?)\1/.exec(git(repo, ['show', `${changed.head}:${path}`]).out)?.[2]).filter(Boolean).map((title) => `${storyIdPrefix(title)}--`)
+    const listed = ids.filter((id) => prefixes.some((prefix) => id.startsWith(prefix))).length
+    if (!listed) {
+      problems.push(`stateCompare:${dir}/ 是新元件(起點沒有這個資料夾),沒有改前可比,但找不到修後的範例證據 —— ${files.length ? `${files.length} 支範例檔的範例都不在 infra/governance/baseline/a11y-baseline.json(CI 逐則打開的清單);重生那份基線` : '資料夾裡沒有範例檔(*.stories.tsx)'}`)
+    }
+    added.set(dir, listed)
+  }
+  return { added, problems }
+}
+/**
+ * 全站性的檔(套件入口、內建字串)這次只替新元件加東西:-U0 差異沒有拿掉任何一行,而且加的字去掉註解後只剩
+ * 「從新元件資料夾 re-export」或「以新元件資料夾名(kebab-case)為 key 的一層字串」。多加任何別的字 = 不算,照舊要收據。
+ */
+function onlyServesNewDirs({ repo, changed, path, dirs, strip }) {
+  if (!dirs.size || !/\.ts$/.test(path)) return false
+  const r = git(repo, ['diff', '-U0', '--no-renames', '--no-color', '--no-ext-diff', changed.base, changed.head, '--', path])
+  if (!r.ok) return false
+  const body = r.out.split('\n').filter((line) => /^[-+]/.test(line) && !/^(?:---|\+\+\+) /.test(line))
+  if (!body.length || body.some((line) => line.startsWith('-'))) return false
+  const esc = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+  let text = strip(body.map((line) => line.slice(1)).join('\n'))
+  for (const dir of dirs) {
+    const [root, name] = [dir.slice(0, dir.indexOf('/src/') + 5), dir.slice(dir.lastIndexOf('/') + 1)]
+    if (path === `${root}index.ts`) text = text.replace(new RegExp(`export\\s+(?:type\\s+)?(?:\\{[^{}]*\\}|\\*)\\s*from\\s*(['"])\\./${esc(dir.slice(root.length))}(?:/[^'"]*)?\\1;?`, 'g'), '')
+    if (path.startsWith(`${root}lib/i18n/`)) text = text.replace(new RegExp(`(['"]?)${esc(name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase())}\\1\\s*:\\s*\\{[^{}]*\\}[,;]?`, 'g'), '')
+  }
+  return !text.trim()
+}
+/**
+ * 這一包改到、要逐狀態對照的檔(stateCompareProblems 與 stateCompareSummary 同一套觸發;deps = loadStateCompareDeps 的 productVisible / strip)。
+ * 新元件的資料夾與只替它加東西的全站檔沒有改前可比,不列進 triggered。回 { triggered, added, problems }(added / problems 見 newComponentDirs)。
+ */
 function stateCompareTriggered({ repo, changed, productVisible, strip }) {
   const show = (rev, path) => { const r = git(repo, ['show', `${rev}:${path}`]); return r.ok ? r.out : null }
   const isTarget = (path) => productVisible.some((re) => re.test(path)) && !/\.stories\.[cm]?[jt]sx?$|\.mdx$/.test(path)
-  return changed.paths.filter(isTarget).filter((path) => {
+  const visible = changed.paths.filter(isTarget).filter((path) => {
     const a = show(changed.base, path)
     const b = show(changed.head, path)
     if (a === null || b === null) return true // 新增 / 刪掉的檔一定看得見
     const css = path.endsWith('.css')
     return strip(a, { css }) !== strip(b, { css })
   })
+  const { added, problems } = newComponentDirs({ repo, changed: { ...changed, paths: visible } })
+  const dirs = new Set(added.keys())
+  return { triggered: visible.filter((path) => !dirs.has(componentDirOf(path)) && !onlyServesNewDirs({ repo, changed, path, dirs, strip })), added, problems }
 }
 export async function stateCompareProblems({ repo, raw, changed, draftDir, deps = null }) {
   const { productVisible, strip, receiptCheck } = deps ?? await loadStateCompareDeps()
   const logs = []
   const problems = []
   const blob = (rev, path) => { const r = git(repo, ['rev-parse', '--verify', '--quiet', `${rev}:${path}`]); return r.ok ? r.out.trim() : '(沒有這支檔)' }
-  const triggered = stateCompareTriggered({ repo, changed, productVisible, strip })
+  const { triggered, added, problems: fresh } = stateCompareTriggered({ repo, changed, productVisible, strip })
+  problems.push(...fresh)
+  for (const [dir, count] of added) if (count) logs.push(`stateCompare:${dir}/ 是新元件(起點 ${changed.base.slice(0, 8)} 沒有這個資料夾),沒有改前可比,不用逐狀態對照收據;修後 ${count} 則範例在 CI 逐則打開的清單裡`)
   const entries = raw.stateCompare ?? []
   if (!triggered.length && !entries.length) return { problems, logs, triggered }
   const named = triggered.slice(0, 5).join('、') + (triggered.length > 5 ? ` 等 ${triggered.length} 支` : '')
@@ -1709,11 +1780,11 @@ export async function stateCompareProblems({ repo, raw, changed, draftDir, deps 
       const off = triggered.filter((p) => blob(rev, p) !== blob(want, p))
       if (off.length) problems.push(`${label}:${side}建置(${short(rev)})的 ${off.slice(0, 3).join('、')}${off.length > 3 ? ` 等 ${off.length} 支` : ''} 跟這一包的${side}(${short(want)})不同 —— ${side === '起點' ? '起點要拍這一包開工前那一版(changedRange.base)' : '收據之後又改了看得見的檔,在 HEAD 重建、重拍'}`)
     }
-    for (const file of Object.values(receipt.storyFiles ?? {})) { const m = /^(packages\/[^/]+\/src\/(?:components|patterns)\/[^/]+)\//.exec(file); if (m) coveredDirs.add(m[1]) }
+    for (const file of Object.values(receipt.storyFiles ?? {})) { const dir = componentDirOf(file); if (dir) coveredDirs.add(dir) }
   }
-  const needDirs = [...new Set(triggered.map((p) => /^(packages\/[^/]+\/src\/(?:components|patterns)\/[^/]+)\//.exec(p)?.[1]).filter(Boolean))]
+  const needDirs = [...new Set(triggered.map(componentDirOf).filter(Boolean))]
   for (const dir of needDirs.filter((d) => !coveredDirs.has(d))) problems.push(`stateCompare:改到 ${dir}/ 的檔,收據裡沒有一則範例出自這個資料夾 —— --shoot 的 --filter 加上它的範例`)
-  const global = triggered.filter((p) => !/^packages\/[^/]+\/src\/(?:components|patterns)\/[^/]+\//.test(p))
+  const global = triggered.filter((p) => !componentDirOf(p))
   if (global.length) logs.push(`stateCompare:${global.slice(0, 3).join('、')}${global.length > 3 ? ` 等 ${global.length} 支` : ''} 不屬於單一元件資料夾(全站性的檔),收據挑哪些範例由規格核對判`)
   if (triggered.length) logs.push(`stateCompare:改到看得見的 ${triggered.length} 支檔,${entries.length} 份收據`)
   return { problems, logs, triggered }
@@ -1742,7 +1813,7 @@ export async function stateCompareSummary({ repo, raw, draftDir, deps = null }) 
   const base = { submitted: entries.length > 0, receipts }
   const unreadNote = unread ? `${unread} 份收據在合回這台讀不到(差異數量不到)` : null
   if (changed.error) return { required: null, ...base, reason: [`讀不到這一包改了哪些檔:${changed.error}`, unreadNote].filter(Boolean).join(';') }
-  const required = stateCompareTriggered({ repo, changed, productVisible, strip }).length > 0
+  const required = stateCompareTriggered({ repo, changed, productVisible, strip }).triggered.length > 0
   return { required, ...base, ...(unreadNote ? { reason: unreadNote } : {}) }
 }
 async function loadStateCompareDeps() {
@@ -3549,6 +3620,43 @@ async function selftest() {
     expect(j.problems.some((p) => p.includes('不在這個 repo')), '修後建置的 commit 不在這個 repo → 紅')
     j = await judge(range(rBase, rHead), null)
     expect(j.problems.some((p) => p.includes('讀不到收據')), 'stateCompare 指到不存在的收據檔 → 紅(量不到不是相同)')
+    // 新元件沒有改前可比(newComponentDirs):放行要有範例證據;改名、既有元件、入口檔夾帶別的改動照舊要收據
+    {
+      const DS = 'packages/design-system/src'
+      const NEW = `${DS}/components/SplitThing/split-thing.tsx`
+      const NEW_STORY = `${DS}/components/SplitThing/split-thing.stories.tsx`
+      const BASELINE = 'infra/governance/baseline/a11y-baseline.json'
+      const newBody = 'export function SplitThing() {\n  const open = false\n  return open\n}\n'
+      const story = "const meta = { title: 'Design System/Components/SplitThing/展示' }\nexport default meta\nexport const A = {}\n"
+      const list = (...ids) => `${JSON.stringify({ _meta: { storyIds: ids } })}\n`
+      const listed = list('design-system-components-splitthing-展示--a')
+      const from = (name, files, remove = []) => {
+        sg('checkout', '-q', '-B', name, rSeed)
+        for (const path of remove) sg('rm', '-q', '-r', path)
+        return commit(files, name)
+      }
+      sg('checkout', '-q', '-b', 'seed', rBase)
+      const rSeed = commit({ [`${DS}/index.ts`]: "export { a } from './components/Foo/foo'\n", [`${DS}/lib/i18n/en-us.ts`]: "export const EN = {\n  foo: { more: 'More' },\n}\n", [BASELINE]: list('design-system-components-foo-展示--a'), [FOO]: `${newBody}// foo\n` }, 'seed')
+      const wired = { [`${DS}/index.ts`]: "export { a } from './components/Foo/foo'\nexport {\n  SplitThing,\n} from './components/SplitThing/index'\n", [`${DS}/lib/i18n/en-us.ts`]: "export const EN = {\n  foo: { more: 'More' },\n  'split-thing': {\n    // 箭頭那一半的名字\n    more: 'More options',\n  },\n}\n" }
+      const fresh = { [NEW]: `${newBody}export const only = 1\n`, [NEW_STORY]: story, [BASELINE]: listed, ...wired }
+      const rNew = from('new', fresh)
+      j = await judge(range(rSeed, rNew))
+      expect(!j.problems.length && !j.triggered.length && j.logs.some((l) => l.includes('SplitThing/ 是新元件') && l.includes('修後 1 則範例')), `新元件(起點沒有資料夾)、範例在 CI 逐則打開的清單裡、入口與內建字串只替它加 → 不用收據(實得 ${JSON.stringify(j)})`)
+      expect((await stateCompareSummary({ repo: sdir, raw: { changedRange: { base: rSeed, head: rNew } }, draftDir: sdir, deps })).required === false, '逐狀態摘要:只有新元件 → required false(讀者不列成缺的包)')
+      j = await judge(range(rSeed, from('no-evidence', { ...fresh, [BASELINE]: list('design-system-components-foo-展示--a') })))
+      expect(j.problems.length === 1 && j.problems[0].includes('找不到修後的範例證據'), `新元件的範例不在清單裡 → 紅,只講證據、不叫它補改前對照(實得 ${j.problems.join(' | ')})`)
+      j = await judge(range(rSeed, from('no-story', { [NEW]: fresh[NEW], [BASELINE]: listed })))
+      expect(j.problems.some((p) => p.includes('資料夾裡沒有範例檔')), `新元件沒有範例檔 → 紅(實得 ${j.problems.join(' | ')})`)
+      j = await judge(range(rSeed, from('with-old', { ...fresh, [BAR]: 'export const b = 2\n' })))
+      expect(j.triggered.join('|') === BAR && j.problems.some((p) => p.includes('沒附逐狀態對照收據') && p.includes(BAR)), `新元件同一包又改了既有元件 → 既有那支照舊要收據(觸發:${j.triggered.join('|')})`)
+      j = await judge(range(rSeed, from('smuggle', { ...fresh, [`${DS}/index.ts`]: `${wired[`${DS}/index.ts`]}export const flag = 1\n` })))
+      expect(j.triggered.join('|') === `${DS}/index.ts` && j.problems.some((p) => p.includes('沒附逐狀態對照收據')), `入口檔夾帶新元件以外的字 → 照舊要收據(觸發:${j.triggered.join('|')})`)
+      j = await judge(range(rSeed, from('renamed', { [NEW]: `${newBody}// foo\n`, [NEW_STORY]: story, [BASELINE]: listed }, [dirname(FOO)])))
+      expect(j.problems.some((p) => p.includes('不是新元件') && p.includes(FOO)) && j.problems.some((p) => p.includes('沒附逐狀態對照收據')), `既有元件改名假裝新元件 → 紅並指名原檔(實得 ${j.problems.join(' | ')})`)
+      j = await judge(range(rSeed, from('rewritten', { [NEW]: 'const q = [7, 8, 9]\nexport default q.map((n) => n * 31)\n', [NEW_STORY]: story, [BASELINE]: listed }, [dirname(FOO)])))
+      expect(j.problems.some((p) => p.includes('整個消失') && p.includes('components/Foo')) && j.problems.some((p) => p.includes('沒附逐狀態對照收據')), `改名又整份重寫(改名偵測認不出)→ 紅(實得 ${j.problems.join(' | ')})`)
+      sg('checkout', '-q', 'main')
+    }
     // BL-708 逐狀態對照摘要(stateCompareSummary;--apply 寫進包 × 目標表那一包的列):同一套觸發、交了沒、幾處差異、收據路徑;讀不到 = null 不是 0
     {
       const sum = (raw) => stateCompareSummary({ repo: sdir, raw, draftDir: sdir, deps })
