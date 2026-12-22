@@ -1777,7 +1777,7 @@ function stateCompareTriggered({ repo, changed, productVisible, strip }) {
   return { triggered: visible.filter((path) => !dirs.has(componentDirOf(path)) && !onlyServesNewDirs({ repo, changed, path, dirs, strip })), added, problems }
 }
 export async function stateCompareProblems({ repo, raw, changed, draftDir, deps = null }) {
-  const { productVisible, strip, receiptCheck } = deps ?? await loadStateCompareDeps()
+  const { productVisible, strip, receiptCheck, receiptNotes } = deps ?? await loadStateCompareDeps()
   const logs = []
   const problems = []
   const blob = (rev, path) => { const r = git(repo, ['rev-parse', '--verify', '--quiet', `${rev}:${path}`]); return r.ok ? r.out.trim() : '(沒有這支檔)' }
@@ -1800,6 +1800,7 @@ export async function stateCompareProblems({ repo, raw, changed, draftDir, deps 
     try { receipt = JSON.parse(readFileSync(path, 'utf8')) } catch (e) { problems.push(`${label}:讀不到收據(${e.message.slice(0, 80)})—— 量不到不是相同`); continue }
     const own = receiptCheck(receipt)
     problems.push(...own.map((p) => `${label}:${p}`))
+    logs.push(...(receiptNotes?.(receipt) ?? []).map((note) => `${label}:${note}`))
     if (own.length && !/^[0-9a-f]{40}$/.test(receipt?.base?.commit ?? '')) continue
     for (const [side, rev, want] of [['起點', receipt.base?.commit, changed.base], ['修後', receipt.head?.commit, changed.head]]) {
       if (!git(repo, ['cat-file', '-e', `${rev}^{commit}`]).ok) { problems.push(`${label}:${side}建置的 commit ${short(rev)} 不在這個 repo —— 拍的不是這一包的任何一版`); continue }
@@ -1843,10 +1844,10 @@ export async function stateCompareSummary({ repo, raw, draftDir, deps = null }) 
   return { required, ...base, ...(unreadNote ? { reason: unreadNote } : {}) }
 }
 async function loadStateCompareDeps() {
-  const [{ PRODUCT_VISIBLE }, { stripComments }, { receiptProblems }] = await Promise.all([
+  const [{ PRODUCT_VISIBLE }, { stripComments }, { receiptProblems, receiptNotes }] = await Promise.all([
     import('../../tools/release-orchestrator.mjs'), import('./user-review-page.mjs'), import('../../tools/state-compare.mjs'),
   ])
-  return { productVisible: PRODUCT_VISIBLE, strip: stripComments, receiptCheck: receiptProblems }
+  return { productVisible: PRODUCT_VISIBLE, strip: stripComments, receiptCheck: receiptProblems, receiptNotes }
 }
 // ── 包內 repo 檔殘留佔號(0.1.0-beta.168 包 placeholder)────────────────────────────────────────
 // 合回只換三份共用檔(待辦正本、變更帳本、目標缺口表)與同一份草稿裡的佔號;實作者寫進規格、程式註解、閘檔頭、registry reason 的
@@ -3684,10 +3685,10 @@ async function selftest() {
     const { RECEIPT_TOOL, RECEIPT_VERSION } = await import('../../tools/state-compare.mjs')
     const range = (base, head) => ({ paths: git(sdir, ['diff', '--name-only', base, head]).out.split('\n').filter(Boolean), base, head })
     const receipt = (over = {}) => ({ tool: RECEIPT_TOOL, version: RECEIPT_VERSION, base: { commit: rBase, dirty: [] }, head: { commit: rMid, dirty: [] }, themes: ['light', 'dark'], stories: ['foo--a'], storyFiles: { 'foo--a': FOO_STORY }, counts: { byKind: { static: 1, hover: 1, click: 1, tab: 1 } }, diffs: [], missing: [], unexplained: 0, ...over })
-    const judge = async (changed, rc) => {
+    const judge = async (changed, rc, use = deps) => {
       const entries = []
       if (rc) { writeFileSync(join(sdir, 'r.json'), JSON.stringify(rc)); entries.push({ receipt: 'r.json' }) }
-      return stateCompareProblems({ repo: sdir, raw: rc === undefined ? {} : { stateCompare: entries.length ? entries : [{ receipt: 'missing.json' }] }, changed, draftDir: sdir, deps })
+      return stateCompareProblems({ repo: sdir, raw: rc === undefined ? {} : { stateCompare: entries.length ? entries : [{ receipt: 'missing.json' }] }, changed, draftDir: sdir, deps: use })
     }
     let j = await judge(range(rBase, rHead))
     expect(j.triggered.join('|') === FOO && j.problems.some((p) => p.includes('沒附逐狀態對照收據') && p.includes(FOO)), `元件原始碼改了、沒附收據 → 紅並指名那支檔;只改註解的 bar.tsx 與範例檔不算(觸發:${j.triggered.join('|')})`)
@@ -3695,6 +3696,12 @@ async function selftest() {
     expect(!j.triggered.length && !j.problems.length, `只改註解與範例 → 不用收據(實得 ${j.problems.join(' | ')})`)
     j = await judge(range(rBase, rHead), receipt())
     expect(!j.problems.length, `收據拍了 base 與真的改動那一版、之後只改看不見的檔 → 綠(實得 ${j.problems.join(' | ')})`)
+    {
+      const { receiptProblems, receiptNotes, V2_LAST_RELEASE: release } = await import('../../tools/state-compare.mjs')
+      const asOf = { ...deps, receiptCheck: (r) => receiptProblems(r, { release }), receiptNotes: (r) => receiptNotes(r, { release }) }
+      const [old, now] = [await judge(range(rBase, rHead), receipt({ version: 2 }), asOf), await judge(range(rBase, rHead), receipt(), asOf)]
+      expect(!old.problems.length && old.logs.some((line) => line.includes('舊量法')) && !now.logs.some((line) => line.includes('舊量法')), `v2 收據在 ${release} 照收、印一行舊量法;v3 不印(實得 ${[...old.problems, ...old.logs].join(' | ')})`)
+    }
     j = await judge(range(rBase, rHead), receipt({ unexplained: 1, diffs: [{ key: 'foo--a|light|hover-c0|pixel', detail: '3 像素不同', reason: null }] }))
     expect(j.problems.some((p) => p.includes('沒寫原因')), '收據有沒寫原因的差異 → 紅')
     j = await judge(range(rBase, rLate), receipt())
