@@ -750,3 +750,43 @@ export function classifyRun({ g, frames = [], scrolled = 0, gesturePx = 0 } = {}
   }
   return { usable: true, why: '' }
 }
+
+// ── 主執行緒送出的每一幀,可視範圍都有列(2026-12-22,BL-672 / BL-709)──
+/** 可視列帶上下缺多少 px 以內不算(次像素取整) */
+export const COVER_SLACK_PX = 1
+/**
+ * 捲動中(捲動位置與前一筆不同)的每一筆 rAF 取樣,掛著的列有沒有蓋滿可視列帶。取樣在 rAF 裡:捲動事件已經派發完、這一次畫面還沒送出,
+ * 所以這裡缺的列就是這一次送出的畫面缺的列;合成器自己先捲過去的那一段不在這裡(那要看截圖)。
+ * 讀 `rTop` / `rBot`(第一列上緣、最後一列下緣,相對列帶上緣)與 `H`(列帶高);缺任何一個的那一筆不算量到。
+ * @returns {{ measured:number, uncovered:number, minCover:number }} measured = 0 → 沒量到(呼叫端當儀器失效,不當 0)
+ */
+export function uncoveredMainFrames(frames) {
+  let measured = 0, uncovered = 0, minCover = 1
+  for (let i = 1; i < (frames ?? []).length; i++) {
+    const f = frames[i]
+    if (![f.rTop, f.rBot, f.H, f.st, frames[i - 1].st].every(Number.isFinite) || !(f.H > 0) || f.st === frames[i - 1].st) continue
+    measured++
+    const covered = Math.max(0, Math.min(f.rBot, f.H) - Math.max(f.rTop, 0))
+    minCover = Math.min(minCover, covered / f.H)
+    if (f.H - covered > COVER_SLACK_PX) uncovered++
+  }
+  return { measured, uncovered, minCover }
+}
+
+// ── 捲動時重算樣式的元素數(2026-12-22)──
+/**
+ * 同一段捲動,受測重算的元素數 ÷ 參考 > 這個倍數就紅。元素數由「換了哪幾列、樣式規則牽連多廣」決定,與機器快慢幾乎無關,
+ * 所以不像時間那樣要看分布。1.5 = 本閘其他比值的硬上限同一個數。
+ * 抓的是「一條規則讓每次換列都把整個容器重算一次」:相鄰兄弟規則的主體寫成 `*`(例:`.某類 + *`)時,容器裡每個元素都是候選,
+ * 插一列就全部重算,頁面上一個用到那個類的元素都沒有也一樣(同機:一段捲動 9,312 → 38,815 個)。
+ */
+export const RESTYLE_RATIO_LIMIT = 1.5
+const medianOf = (xs) => { const a = [...xs].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 }
+/** @returns {{ verdict:'pass'|'fail'|'instrument-fail', mine:number, ref:number, ratio:number }} */
+export function restyleDecision({ mine, ref }) {
+  const ok = (xs) => (xs ?? []).filter((v) => Number.isFinite(v) && v > 0)
+  const m = ok(mine), r = ok(ref)
+  if (!m.length || !r.length) return { verdict: 'instrument-fail', mine: m.length ? medianOf(m) : NaN, ref: r.length ? medianOf(r) : NaN, ratio: NaN }
+  const ratio = medianOf(m) / medianOf(r)
+  return { verdict: ratio > RESTYLE_RATIO_LIMIT ? 'fail' : 'pass', mine: medianOf(m), ref: medianOf(r), ratio }
+}

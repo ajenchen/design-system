@@ -14,8 +14,12 @@
  *            要兩份參考都紅才紅。歷史資料重算(CI 338 組 = 每輪 × 每種跑法):同結構比較 179 組 0 組紅,參考是三容器、受測是單一捲動盒的
  *            159 組裡 3 組紅(滑鼠滾輪 1.31 / 1.67 倍、釘選欄 1.38 倍),那 3 組的平均幀距全部判過。
  *            `scripts/gates/browser/data-table-scroll-perception.mjs` 印的同名數字由這一項判。
- *            「只剩骨架底多久」只印不判:捲得比重畫快時先不畫、露出骨架底是規格寫的做法(data-table-scroll-performance.spec.md
- *            「重畫落地時整批在畫面外就先不畫」),它最久可以多久沒有人定過;main 整段都有列內容、這一項是 0,比值沒有分母。
+ *            「只剩骨架底多久」只印不判:它含合成器自己先捲過去的那一段,長短跟著機器走;判的是下面 (d) 主執行緒送出的那幾幀。
+ *        (d) 主執行緒送出的每一幀,可視範圍都有列(2026-12-22;lib `uncoveredMainFrames`):捲動中每一筆 rAF 取樣,掛著的列要蓋滿可視列帶,
+ *            0 幀才過,與機器快慢無關(收到位置的那個畫面更新就畫完,就不會缺)。`--selftest` 每次另跑一趟「捲動事件晚一個畫面更新才到表格」,必須紅。
+ *        (e) 捲動時重算樣式的元素數不得超過參考的 1.5 倍(2026-12-22;lib `restyleDecision`;計分的追蹤趟在快捲量完之後,另外一次捲一列、捲 12 次量:
+ *            快捲一次換十來列、本來就要重算大半個容器,規則寫壞只多三成;一次換一列時差好幾倍)。`--mode=pinned --selftest`
+ *            另跑兩趟:原樣與注入一條「主體是 `*` 的相鄰兄弟規則」,後者必須超過。
  *        (b) 兩邊沒有任何會進 bundle 的原始碼差異時,**明確跳過比值判定**並印出理由
  *            (那種情況下它量到的只有 runner 的排程雜訊)。絕對門檻與目的地判定不受影響,照跑。
  *        (c) 比值超過 1.25 ≠ 已證明變慢(2026-10-14):長工合計與幀距 1.5 倍以上要雜訊撐得住才紅(秩檢定分得開、或對數 Welch t
@@ -120,7 +124,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 import { spawnSync } from 'node:child_process'
 import { gzipSync } from 'node:zlib'
-import { startTrace, summarizeTrace, findMark, layerTreeSnapshot, traceTable, TraceInstrumentError } from '../../lib/cdp-trace-summary.mjs'
+import { startTrace, summarizeTrace, restyledElements, findMark, layerTreeSnapshot, traceTable, TraceInstrumentError } from '../../lib/cdp-trace-summary.mjs'
 
 /**
  * 相對 `ref`,本 HEAD 有沒有任何**會進 runtime**的原始碼差異。
@@ -145,7 +149,7 @@ function runtimeSourceDiffers(ref) {
   return splitNulPaths(run.stdout).some((f) => /^(packages|src)\/.*\.(tsx?|jsx?|css)$/.test(f))
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
+import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
 import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, stillPictureStats, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -341,6 +345,31 @@ const INIT = ({ loaf, ag }) => {
   window.addEventListener('scroll', () => { S.scrollEvents++ }, true)
   window.addEventListener('wheel', (e) => { S.wheelTs.push({ t: performance.now(), dy: e.deltaY, trusted: e.isTrusted }) }, { capture: true, passive: true })
 }
+
+// ── 頁內:(d) 的對照組 —— 捲動事件晚一個畫面更新才到表格(原事件在 window 捕獲階段攔下,下一個畫面更新之後補發一個)。
+// 等於「重畫排在收到位置的那個畫面更新之後」:那一次送出的畫面缺列,`uncoveredMainFrames` 必須數到。
+const LATE_SCROLL = () => {
+  const again = new WeakSet()
+  window.addEventListener('scroll', (e) => {
+    if (again.has(e)) return
+    e.stopImmediatePropagation()
+    const target = e.target
+    requestAnimationFrame(() => setTimeout(() => { const late = new Event('scroll'); again.add(late); target.dispatchEvent(late) }, 0))
+  }, true)
+}
+// (e) 一次捲一列、捲 12 次(每次等兩個畫面更新),前後各打一個時間戳;只算這一段的元素數
+const RESTYLE_STEPS = 12
+const STEP_ROWS = async ({ steps }) => {
+  const cb = document.querySelector('[data-datatable-hscroll]')
+  const px = document.querySelector('[data-datatable-panel="center"] [data-row-index]')?.getBoundingClientRect().height || 40
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
+  await frame(); await frame()
+  console.timeStamp('fs-restyle-start')
+  for (let i = 0; i < steps; i++) { cb.scrollTop += px; await frame(); await frame() }
+  console.timeStamp('fs-restyle-end')
+}
+// (e) 的對照組:一條主體是 `*` 的相鄰兄弟規則,頁面上沒有任何元素用到這個類
+const RESTYLE_ALL_CSS = '.fs-control-no-such-class + * { outline-offset: 0 }'
 
 // ── 頁內:每幀取樣器(回傳 setup 資訊)──
 const START_SAMPLER = ({ sabotage, startPx, band }) => {
@@ -683,11 +712,12 @@ const summarizeProfile = (profile, staticDir) => {
 }
 
 // ── 一次 run ──
-const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true }) => {
+const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true, lateScroll = false, css = '' }) => {
   const browser = await launchBrowser({ args: SMOOTH === 'off' ? ['--disable-smooth-scrolling'] : [] })
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
     const errors = []; page.on('pageerror', (e) => errors.push(e.message))
+    if (lateScroll) await page.addInitScript(LATE_SCROLL)
     await page.addInitScript(INIT, { loaf: ATTRIBUTION, ag: !!build.ag })
     // 開 story 一律走共用的 openStory(lib/launch-browser.mjs,2026-09-25):Storybook 回報渲染完成、畫面健康、
     // **被量的東西**(捲動區裡的列)出現、畫面裡每張圖載完並解碼、版面連續靜止 30 個影格才開始取樣。
@@ -703,7 +733,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       await openStory(page, build.url ? `${base}${build.url}` : `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
         waitFor: '[data-datatable-hscroll] [data-row-index]',
         // 消融實驗的 CSS 在靜止判定之前注入:量到的是注入後的穩態
-        beforeSettle: CSS_INJECT ? (p) => p.addStyleTag({ content: CSS_INJECT }) : null,
+        beforeSettle: CSS_INJECT || css ? (p) => p.addStyleTag({ content: `${CSS_INJECT}\n${css}` }) : null,
         settleFrames: 30,
         notFound: server?.notFound,
       })
@@ -803,8 +833,12 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     let traceOut = null
     if (tracer) {
       await page.evaluate(() => console.timeStamp('fs-trace-end'))
+      await page.evaluate(STEP_ROWS, { steps: RESTYLE_STEPS })
       const events = await tracer.stop()
-      try { traceOut = { summary: summarizeTrace(events, findMark(events, 'fs-trace-start'), findMark(events, 'fs-trace-end')), raw: events } } catch (e) {
+      try {
+        traceOut = { summary: summarizeTrace(events, findMark(events, 'fs-trace-start'), findMark(events, 'fs-trace-end')), raw: events }
+        traceOut.summary.counts.restyledElements = restyledElements(events, findMark(events, 'fs-restyle-start'), findMark(events, 'fs-restyle-end'))
+      } catch (e) {
         if (!(e instanceof TraceInstrumentError)) throw e
         traceOut = { error: e.message, raw: events }
       }
@@ -859,9 +893,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       const engageMs = num('engageMs')
       if (cpr == null || fixed == null) return null
       const rows = Math.max(1, Math.ceil(el.getBoundingClientRect().height / 40))
-      // holds / heldSamples / redrawMs:元件「重畫落地時整批在畫面外就先不畫」的累計段數、留著沒交的位置筆數、它用的重畫時間(資訊欄,只進 --json,不進任何判定;
-      // 舊 build 沒有這幾個欄位時是 null)。CI 上連續手勢那一格紅的時候,看得出那個機制有沒有啟動。
-      return { cost: rows * cpr + fixed, engageMs, holds: num('holds'), heldSamples: num('held'), redrawMs: num('redraw') }
+      return { cost: rows * cpr + fixed, engageMs }
     }).catch(() => null)
     // 追蹤趟另拍靜止時的合成層(LayerTree 不跟 Tracing 同時開:它本身有成本;計分的追蹤趟只在第一輪拍,診斷用)
     if (traceOut && traceLayers) { try { traceOut.layers = await layerTreeSnapshot(page, cdp, { nudge: (p) => p.evaluate(() => { const el = document.querySelector('[data-datatable-hscroll]'); el.scrollTop += 1; return new Promise((r) => requestAnimationFrame(() => { el.scrollTop -= 1; r() })) }) }) } catch (e) { traceOut.layers = { error: e.message } } }
@@ -930,7 +962,7 @@ if (INJECT_RUNS) {
   }
   // 計分的追蹤趟(`--json` 寫出的 traceTrips 原樣吃回;沒有這個欄位 = 沒有追蹤資料,判定段依 `traceJudged` 以儀器失效紅,不當 0)
   for (const t of Array.isArray(injected) ? [] : (injected.traceTrips ?? [])) {
-    traceTrips.push({ build: t.build ?? 'inject', mode: t.mode ?? 'pinned', i: t.i ?? null, checkerboard: t.checkerboard ?? NaN, checkerboardFrames: t.checkerboardFrames ?? NaN, checkerboardLayersMax: t.checkerboardLayersMax ?? NaN, drawFrame: t.drawFrame ?? NaN, scrolled: t.scrolled ?? 0, pinnedPointer: t.pinnedPointer ?? null, setup: t.setup ?? null, error: t.error ?? null })
+    traceTrips.push({ build: t.build ?? 'inject', mode: t.mode ?? 'pinned', i: t.i ?? null, checkerboard: t.checkerboard ?? NaN, checkerboardFrames: t.checkerboardFrames ?? NaN, checkerboardLayersMax: t.checkerboardLayersMax ?? NaN, restyledElements: t.restyledElements ?? NaN, drawFrame: t.drawFrame ?? NaN, scrolled: t.scrolled ?? 0, pinnedPointer: t.pinnedPointer ?? null, setup: t.setup ?? null, error: t.error ?? null })
   }
   console.log(`⚑ 注入模式:${results.length} 趟合成資料${traceTrips.length ? `、${traceTrips.length} 趟追蹤` : ''},不開瀏覽器(僅供 meta-test 驗判定段的行為)`)
 }
@@ -1127,6 +1159,15 @@ const measureTrip = async ({ build, base, server, mode, i }) => {
     r.tier3 = forced.g && !forced.crashed ? { presented: forced.g.presented, blankFrames: forced.g.blankFrames } : null
     if (forced.instrumentFail) console.log(`✗ 第三階對照:${forced.instrumentFail.message}`)
   }
+  if (SELFTEST && mode !== 'wheel' && r.g && !r.crashed) {
+    const late = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, lateScroll: true })
+    const plain = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer })
+    r.coverControl = { late: uncoveredMainFrames(late.frames), plain: uncoveredMainFrames(plain.frames) }
+    if (mode === 'pinned') {
+      const [a, b] = [await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, trace: true, traceLayers: false }), await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, trace: true, traceLayers: false, css: RESTYLE_ALL_CSS })]
+      r.restyleControl = restyleDecision({ mine: [b.trace?.summary?.counts.restyledElements], ref: [a.trace?.summary?.counts.restyledElements] })
+    }
+  }
   if (r.instrumentFail) { console.log(`✗ ${build.label}/${mode}:${r.instrumentFail.message}`); failed++; return }
   // openStory 已等到捲動區與列出現,取樣開始時它卻不見了 —— 照實報(附 pageerror),不猜是 story 還是 build
   if (r.crashed) { console.log(`✗ ${build.label}/${mode}:開始取樣時找不到捲動區(openStory 已等到它和列出現,之後才消失)${r.errors?.length ? ':pageerror ' + r.errors[0] : ''}`); failed++; return }
@@ -1284,7 +1325,7 @@ try {
           const sum = r.trace?.summary ? { ...r.trace.summary, byName: Object.fromEntries(Object.entries(r.trace.summary.byName).sort((x, y) => y[1] - x[1]).slice(0, 40)), mainTasks: undefined } : null
           const why = r.trace ? r.trace.error ?? null : (r.instrumentFail?.message ?? (r.crashed ? '開始取樣時找不到捲動區' : r.noOverflow ? '沒有垂直溢出' : r.noTarget ? '找不到 dispatch 目標' : '沒有 trace'))
           if (scored) {
-            traceTrips.push({ build: build.label, mode, i, checkerboard: sum ? sum.counts.checkerboard : NaN, checkerboardFrames: sum ? sum.counts.checkerboardFrames : NaN, checkerboardLayersMax: sum ? sum.counts.checkerboardLayersMax : NaN, checkerboardBasis: sum?.checkerboardBasis ?? null, drawFrame: sum ? sum.counts.drawFrame : NaN, scrolled: r.scrolled ?? 0,
+            traceTrips.push({ build: build.label, mode, i, checkerboard: sum ? sum.counts.checkerboard : NaN, checkerboardFrames: sum ? sum.counts.checkerboardFrames : NaN, checkerboardLayersMax: sum ? sum.counts.checkerboardLayersMax : NaN, checkerboardBasis: sum?.checkerboardBasis ?? null, restyledElements: sum ? sum.counts.restyledElements : NaN, drawFrame: sum ? sum.counts.drawFrame : NaN, scrolled: r.scrolled ?? 0,
               pinnedPointer: r.pinnedPointer ?? null, setup: { pinnedInScroller: r.setup?.pinnedInScroller ?? null }, error: sum ? null : why })
           }
           if (!r.trace) { console.log(`   [追蹤 ${build.label}/${mode}${scored ? ` #${i}` : ''}] 這一趟沒跑起來(${why})${scored ? ' —— 記為沒量到(不當 0)' : ' —— 只是診斷,不影響判定'}`); continue }
@@ -1424,6 +1465,18 @@ if (SELFTEST) {
   let ok = results.length > 0 && failed === 0
   if (results.some((r) => r.g) && !analyzeGestureSelfCheck()) ok = false
   for (const r of results) {
+    if (r.coverControl) {
+      const { late, plain } = r.coverControl
+      const pass = late.measured > 0 && late.uncovered > 0 && plain.measured > 0 && plain.uncovered === 0
+      console.log(`${pass ? '✓' : '✗'} selftest 主執行緒每一幀都有列 ${r.build}/${r.mode}:捲動事件晚一個畫面更新才到 → ${late.uncovered}/${late.measured} 幀缺列(需 ≥ 1);原樣 → ${plain.uncovered}/${plain.measured} 幀(需 0)`)
+      if (!pass) ok = false
+    }
+    if (r.restyleControl) {
+      const c = r.restyleControl
+      const pass = c.verdict === 'fail'
+      console.log(`${pass ? '✓' : '✗'} selftest 重算樣式的元素數 ${r.build}/${r.mode}:注入主體是 * 的相鄰兄弟規則 → ${c.mine} 個,原樣 ${c.ref} 個,${Number.isFinite(c.ratio) ? c.ratio.toFixed(2) : '-'} 倍(需 > ${RESTYLE_RATIO_LIMIT})`)
+      if (!pass) ok = false
+    }
     if (r.g) {
       if (r.control === 'negative') { const pass = r.g.blankFrames === 0 && r.g.presented >= 10; console.log(`${pass ? '✓' : '✗'} selftest 負對照 ${r.build}:呈現 ${r.g.presented} 幀、空白 ${r.g.blankFrames} 幀(需 0 且幀數 ≥ 10)`); if (!pass) ok = false; continue }
       // 幀數下限對**正對照**要放寬到 5(2026-09-12)。`presented >= 10` 原本是「screencast 有在工作」的
@@ -1520,6 +1573,18 @@ if (ASSERTING) {
     if (groups.has(k) && groups.get(k).length) continue
     console.log(`✗ ${k}:${whys.length} 趟全部作廢,一趟可用的都不剩 —— 這是**儀器失效**(${whys[0]}),不是這個 build 變慢。(${INSTRUMENT_FAIL_MARKER})`)
     failed++
+  }
+  // (d) 主執行緒送出的每一幀,可視範圍都有列(lib uncoveredMainFrames):與機器快慢無關,逐趟判、0 幀才過。參考建置只是基準,不判。
+  for (const [k, rs] of groups) {
+    const [label, mode] = k.split('/')
+    if ((REF_LABEL && !isTested(label)) || mode === 'wheel') continue
+    const cs = rs.map((r) => uncoveredMainFrames(r.frames))
+    const text = cs.map((c) => `${c.uncovered}/${c.measured}`).join('、')
+    if (cs.some((c) => c.measured === 0)) {
+      if (INJECT_RUNS) { console.log(`↷ ${k}:主執行緒每一幀都有列 —— 注入的資料沒有列座標,不判`); continue }
+      console.log(`✗ ${k}:主執行緒每一幀都有列 —— **儀器失效**:有一趟沒有任何一筆捲動中的列座標(${text})(${INSTRUMENT_FAIL_MARKER})`); failed++
+    } else if (cs.some((c) => c.uncovered > 0)) { console.log(`✗ ${k}:捲動中主執行緒送出的畫面有列沒掛上(缺列幀/捲動幀 各趟 ${text};最少只蓋到可視範圍的 ${pct(Math.min(...cs.map((c) => c.minCover)))})—— 重畫落在收到位置的那個畫面更新之後,或列範圍算少了`); failed++ }
+    else console.log(`✓ ${k}:捲動中主執行緒送出的每一幀,可視範圍都有列(缺列幀/捲動幀 各趟 ${text})`)
   }
   // 產品面的失敗看**全部**的趟,不只可用的那些。
   // 2026-09-21 我第一版把這段縮到 usableResults —— 那是回歸:頁面真的炸掉時
@@ -1682,6 +1747,16 @@ if (ASSERTING) {
       if (!labels.length) { console.log(`✗ */${mode}:${name}——**儀器失效**:沒有受測建置的量測或追蹤,判不了(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
       for (const label of labels) {
         const k = `${label}/${mode}`
+        // (e) 捲動時重算樣式的元素數(lib restyleDecision)
+        const els = (b) => usableT.filter((t) => t.build === b).map((t) => t.restyledElements)
+        if (have(label)) {
+          const e = restyleDecision({ mine: els(label), ref: els(REF_LABEL) })
+          const et = `中位 ${fr(e.mine)} 個,參考「${REF_LABEL}」${fr(e.ref)} 個,${Number.isFinite(e.ratio) ? e.ratio.toFixed(2) : '-'} 倍(${label} ${els(label).map(fr).join(' / ')};${REF_LABEL} ${els(REF_LABEL).map(fr).join(' / ')})`
+          if (e.verdict === 'instrument-fail' && INJECT_RUNS) console.log(`↷ ${k}:捲動時重算樣式的元素數 —— 注入的資料沒有這一欄,不判`)
+          else if (e.verdict === 'instrument-fail') { console.log(`✗ ${k}:捲動時重算樣式的元素數 —— **儀器失效**:追蹤裡沒有 UpdateLayoutTree 的 elementCount(${INSTRUMENT_FAIL_MARKER})`); failed++ }
+          else if (e.verdict === 'fail') { console.log(`✗ ${k}:捲動時重算樣式的元素數${et} > ${RESTYLE_RATIO_LIMIT} 倍 —— 找新加的樣式規則:相鄰兄弟規則的主體是 *、或 :has() 掛在整個容器上`); failed++ }
+          else console.log(`✓ ${k}:捲動時重算樣式的元素數${et} ≤ ${RESTYLE_RATIO_LIMIT} 倍`)
+        }
         if (!have(label)) { console.log(`✗ ${k}:${name}——**儀器失效**:受測${noData(label)} —— 判不了持續空白,不是這個 build 變慢,也不當通過(${INSTRUMENT_FAIL_MARKER})`); failed++; continue }
         const d = ratioDecision(check, label, mode, usableT, false)
         const mt = (x) => (x === true ? '原生捲動' : x === false ? '元件轉發(主執行緒寫 scrollTop)' : '讀不到 / 各趟不一致')

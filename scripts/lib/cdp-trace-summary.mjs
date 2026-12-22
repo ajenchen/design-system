@@ -101,6 +101,14 @@ export function checkerboardFrames(events, t0us, t1us) {
   return { events: cb.length, frames, layersMax, basis: orphans.length ? 'time-cluster' : 'render-pass', orphans: orphans.length }
 }
 
+/** 時間窗內重算樣式的元素數合計(`UpdateLayoutTree` 的 elementCount;舊名 RecalculateStyles 一併收);找不到時間戳、事件一筆都沒有、或都沒帶 elementCount → NaN(沒量到,不當 0) */
+export function restyledElements(events, t0us, t1us) {
+  if (t0us == null || t1us == null || !(t1us > t0us)) return NaN
+  const xs = events.filter((e) => (e.name === 'UpdateLayoutTree' || e.name === 'RecalculateStyles') && e.ts > t0us && e.ts < t1us)
+    .map((e) => e.args?.elementCount ?? e.args?.endData?.elementCount).filter(Number.isFinite)
+  return xs.length ? xs.reduce((a, b) => a + b, 0) : NaN
+}
+
 /**
  * 時間窗 [t0us, t1us] 內的摘要。
  * @returns {{ windowMs:number, busy:Record<string,number>, counts:{beginMainFrame:number, drawFrame:number, commit:number, rasterTasks:number, drawQuads:number, renderPasses:number, checkerboard:number, checkerboardFrames:number, checkerboardLayersMax:number, eventLatency:number}, checkerboardBasis:'render-pass'|'time-cluster'|'none',

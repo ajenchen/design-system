@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -1526,6 +1526,48 @@ for (const row of AA_TABLE) {
   const ok = Object.values(sites).every((c) => c >= 1) && addsAA
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} 可達性:A/A ${Object.entries(sites).map(([n, c]) => `${n} ${c} 個`).join('、')}呼叫點;有 --ref 時自動加 A/A 那份建置 ${addsAA ? '是' : '否'}`)
+}
+
+// ── 主執行緒送出的每一幀都有列、捲動時重算樣式的元素數(2026-12-22)──
+{
+  const F = (st, rTop, rBot, H = 700) => ({ st, rTop, rBot, H })
+  const COVER = [
+    ['每一幀都蓋滿 → 0', [F(0, -400, 1100), F(300, -400, 1100), F(900, -200, 900)], { measured: 2, uncovered: 0 }],
+    ['下緣缺 80px → 數到', [F(0, -400, 1100), F(300, -700, 620)], { measured: 1, uncovered: 1 }],
+    ['往上捲、上緣缺 → 數到', [F(900, -400, 1100), F(300, 80, 1500)], { measured: 1, uncovered: 1 }],
+    ['整批列都捲出去了(蓋 0)→ 數到', [F(0, -400, 1100), F(3000, -2600, -1000)], { measured: 1, uncovered: 1 }],
+    ['一列都沒掛 → 數到', [F(0, -400, 1100), F(300, 0, 0)], { measured: 1, uncovered: 1 }],
+    ['差 1px 以內(次像素)不算', [F(0, -400, 1100), F(300, 0.4, 699.5)], { measured: 1, uncovered: 0 }],
+    ['沒在捲的那幾幀不算(開頭還在就位、停住)', [F(0, 0, 0), F(0, 0, 0), F(0, 0, 200)], { measured: 0, uncovered: 0 }],
+    ['沒有座標的那一筆不算量到', [{ missing: 0 }, { missing: 0 }, F(300, -400, 1100)], { measured: 0, uncovered: 0 }],
+    ['沒有資料', undefined, { measured: 0, uncovered: 0 }],
+  ]
+  const runCover = (fn) => COVER.filter(([, frames, want]) => { const g = fn(frames); return g.measured !== want.measured || g.uncovered !== want.uncovered }).map(([n]) => n)
+  const bad = runCover(uncoveredMainFrames)
+  if (bad.length) fail++
+  console.log(`${bad.length ? '✗' : '✓'} 主執行緒每一幀都有列:判定表 ${COVER.length} 列${bad.length ? `,不符:${bad.join('、')}` : '全過'}`)
+  const each = (frames, moved, test) => { let measured = 0, uncovered = 0; for (let i = 1; i < (frames ?? []).length; i++) { const f = frames[i]; if (!Number.isFinite(f.rTop) || !Number.isFinite(frames[i - 1].st) || (moved && f.st === frames[i - 1].st)) continue; measured++; if (test(f)) uncovered++ } return { measured, uncovered } }
+  for (const [name, fn] of [
+    ['只看下緣', (fs) => each(fs, true, (f) => f.rBot < f.H - 1)],
+    ['只看上緣', (fs) => each(fs, true, (f) => f.rTop > 1)],
+    ['沒在捲的也算', (fs) => each(fs, false, (f) => f.rTop > 1 || f.rBot < f.H - 1)],
+    ['一點取整差都不容', (fs) => each(fs, true, (f) => f.rTop > 0 || f.rBot < f.H)],
+  ]) { const n = runCover(fn).length; if (!n) fail++; console.log(`${n ? '✓' : '✗'} 對照組(主執行緒每一幀都有列)|${name} → ${n} 列不符(必須 ≥ 1)`) }
+  const RESTYLE = [
+    ['同機實測:修好的寫法 9312 對 beta.167 的 8465(1.10 倍)→ 過', { mine: [9312], ref: [8465] }, 'pass'],
+    ['同機實測:主體是 * 的相鄰兄弟規則 38815 對 8465(4.6 倍)→ 紅', { mine: [38815], ref: [8465] }, 'fail'],
+    ['剛好 1.5 倍 → 過', { mine: [1500], ref: [1000] }, 'pass'],
+    ['超過 1.5 倍 → 紅', { mine: [1501], ref: [1000] }, 'fail'],
+    ['取中位數,一趟多出來的不算', { mine: [1000, 1100, 9000], ref: [1000, 1000, 1000] }, 'pass'],
+    ['比參考少 → 過', { mine: [500], ref: [1000] }, 'pass'],
+    ['參考沒量到 → 儀器失效,不當通過', { mine: [500], ref: [NaN] }, 'instrument-fail'],
+    ['受測沒量到(0 或缺)→ 儀器失效', { mine: [0, undefined], ref: [1000] }, 'instrument-fail'],
+  ]
+  for (const [name, input, want] of RESTYLE) { const got = restyleDecision(input).verdict; const ok = got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 重算樣式的元素數|${name} → ${got}(期望 ${want})`) }
+  const reach = ['uncoveredMainFrames', 'restyleDecision'].map((n) => [n, countCallSites(gateSrc0, n)])
+  const ok = reach.every(([, c]) => c >= 2)
+  if (!ok) fail++
+  console.log(`${ok ? '✓' : '✗'} 可達性:${reach.map(([n, c]) => `${n} ${c} 個呼叫點`).join('、')}(判定與對照組各至少一個)`)
 }
 
 console.log(fail ? `\n✗ ${fail} 項判定不符` : '\n✓ 判定政策對照組全過:該紅的紅、該綠的綠(含呼叫端行為)')

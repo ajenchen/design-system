@@ -371,12 +371,10 @@ export function sourceRuleProblem(source) {
   // BL-181:最後一次 scroll 事件之後虛擬化器補償過捲動位置(同一次 React 重畫裡被補償推過)→ 用 scroll 事件當下記的錨點;
   // 只看「位置有沒有被動過」不行 —— 程式捲動也會動,切完會跳回程式捲動之前那一列(規格核對 M2)
   if (!/atEvent && compensatedSinceScrollRef\.current \? atEvent : readTopAnchor\(/.test(code.slice(mo, moEnd))) return '密度觀察者沒有只在「scroll 事件之後虛擬化器補償過」時改用最後一次 scroll 事件當下記的錨點(BL-181)'
-  // 記旗標與照預設寫之間只准多出一行(與它的註解):虛擬化器自己寫捲動位置時,下一筆位置回報一定交給它
-  // (`redrawHoldRef.current.passNext = true`;data-table-scroll-performance.spec.md「重畫落地時整批在畫面外就先不畫」第 (1) 件,2026-12-19 BL-709)。
-  // 其他敘述夾在中間(例如提早 return)照樣不成立 —— 見 SOURCE_MUTANTS 最後一項。
+  // 記旗標與照預設寫之間不准夾別的敘述(例如提早 return) —— 見 SOURCE_MUTANTS 最後一項。
   const vz = code.indexOf('const virtualizer = useVirtualizer({')
   const vzEnd = vz >= 0 ? code.indexOf('\n  })', vz) : -1
-  if (vz < 0 || vzEnd < 0 || !/scrollToFn: \(offset, options, instance\) => \{\s*if \(options\.adjustments !== undefined\) compensatedSinceScrollRef\.current = true\s*(?:\/\/[^\n]*\n\s*)*(?:redrawHoldRef\.current\.passNext = true\s*)?elementScroll\(offset, options, instance\)/.test(code.slice(vz, vzEnd))) return 'useVirtualizer 的 scrollToFn 沒有在補償(adjustments 有值)時記旗標、再照預設 elementScroll 寫(BL-181)'
+  if (vz < 0 || vzEnd < 0 || !/scrollToFn: \(offset, options, instance\) => \{\s*if \(options\.adjustments !== undefined\) compensatedSinceScrollRef\.current = true\s*elementScroll\(offset, options, instance\)/.test(code.slice(vz, vzEnd))) return 'useVirtualizer 的 scrollToFn 沒有在補償(adjustments 有值)時記旗標、再照預設 elementScroll 寫(BL-181)'
   const onScroll = code.indexOf('const onCenterBodyScroll = React.useCallback(() => {')
   const onScrollEnd = onScroll >= 0 ? code.indexOf('}, [', onScroll) : -1
   if (onScroll < 0 || onScrollEnd < 0 || !/scrollAnchorRef\.current = readTopAnchor\(virtualizerRef\.current, cb\)/.test(code.slice(onScroll, onScrollEnd))) return 'center body 的 scroll 事件沒有記視窗頂端錨點(scrollAnchorRef.current = readTopAnchor(…);BL-181)'
@@ -505,7 +503,7 @@ const SOURCE_MUTANTS = [
   ['觀察者改回「位置有沒有被動過」(e765cb7fd;程式捲動也被當成補償)', (s) => s.replace('atEvent && compensatedSinceScrollRef.current ? atEvent', 'atEvent && atEvent.top !== body.scrollTop ? atEvent')],
   ['scroll 事件不歸零補償旗標', (s) => s.replace('compensatedSinceScrollRef.current = false\n', '')],
   ['scrollToFn 不記補償', (s) => s.replace('if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true', 'void options.adjustments')],
-  ['scrollToFn 記了旗標卻在照預設寫之前提早結束(中間夾了別的敘述)', (s) => s.replace('redrawHoldRef.current.passNext = true\n      elementScroll(offset, options, instance)', 'redrawHoldRef.current.passNext = true\n      if (options.adjustments !== undefined) return\n      elementScroll(offset, options, instance)')],
+  ['scrollToFn 記了旗標卻在照預設寫之前提早結束(中間夾了別的敘述)', (s) => s.replace('compensatedSinceScrollRef.current = true\n      elementScroll(offset, options, instance)', 'compensatedSinceScrollRef.current = true\n      if (scrollingNow) return\n      elementScroll(offset, options, instance)')],
 ]
 
 // ── 頁面函式(以 page.evaluate / waitForFunction / addInitScript 序列化傳入,不得引用外部變數)──────────────
