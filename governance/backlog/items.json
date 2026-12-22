@@ -31916,8 +31916,18 @@
             },
             {
               "text": "但又能舉一反三囊括所有 UI/UX",
-              "state": "open",
-              "reason": "「但又能舉一反三囊括所有 UI/UX」:規格條文都有族收,但還有 10 種錯誤寫法沒有檢查抓得到;接手 BL-842"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "scripts/lint-ds-internal-imports.mjs:858",
+                  "anchor": "export function findPlainMistakes(file, content"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/skills/product-ui-audit/references/audit-checks.md:263",
+                  "anchor": "| (載入中) | 表格第一次載入只放一個轉圈或在外層自畫骨架"
+                }
+              ],
+              "reason": "「但又能舉一反三囊括所有 UI/UX」:規格條文都有族收;原本抓不到的 10 種錯誤寫法,9 種由檢查擋,剩下一種(單獨一個元件的轉圈)一半由檢查擋、一半由結束前的畫面稽核點名看(BL-842 已做完)"
             },
             {
               "text": "且是最有效率的最佳實務嗎？",
