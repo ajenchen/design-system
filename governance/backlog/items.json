@@ -25170,7 +25170,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "governance/memory/feedback_propose_discipline.md:12",
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:153",
               "anchor": "**所有給 user 的 reply / 清單 / summary** 都必繁中人"
             }
           ],

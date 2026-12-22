@@ -2066,6 +2066,14 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10)","sha":"98dea5c99e5d","reason":"「一律出新的成品(新網址)」由 check_review_page_publish.sh 擋蓋掉舊網址的發布;原住記憶檔,逐字搬來"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#改規則必附「具體情境 → 具體結果」表(原 Sub-rule 4)","sha":"7c6a40d5573e","reason":"「列出具體情境,逐格寫出直接答案」:審核頁的情境表由 user-review-page.mjs 要求;其他場合由寫的人自查;原住記憶檔,逐字搬來"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#題目交給 user 之前必過四道篩(原 Sub-rule 6)","sha":"2b5813e33bef","reason":"「任一題答「是」就不准問」:原則推不推得出、世界級一不一致要讀內容判;問句的 DS 查證欄由 lib/ask-route.mjs 擋;原住記憶檔,逐字搬來"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#要 user 在選項間拍板,用結構化選擇題工具","sha":"dc1d5716ed95","reason":"「凡要 user 在產品選項間拍板」用哪個工具由 AI 照話判;問句該不該問由 lib/ask-route.mjs 判;原住歷史檔,判準逐字搬來"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#網址獨立成行","sha":"fcc7a565bcaf","reason":"「任何 URL 一律單獨一行」是對話文字的寫法,送出前自查;原住記憶檔,逐字搬來"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#選項題的最後一則訊息必自包含","sha":"89ca525d8725","reason":"「完整重述每個選項的人話說明 + 建議 + 理由」:說明夠不夠完整要讀內容才判得出;原住記憶檔,逐字搬來"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#說「有規定」必附 檔:行(原 Sub-rule 2)","sha":"3639c9672d7e","reason":"「沒 cite = 視為瞎掰,自動撤回」由 check_propose_discipline.sh r2 擋;原住記憶檔,逐字搬來"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#中文人話(原 Sub-rule 1)","sha":"98d42651fb48","reason":"「所有給 user 的 reply / 清單 / summary」由 check_propose_discipline.sh r1 擋英文為主與只列代號;裸用術語判不準(BL-806 判定不設檢查),寫的當下自查。原住記憶檔,逐字搬來"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Phase 3 — Read-only handoff(skill boundary，不是 user approval checkpoint)","sha":"3da92dd0616b","reason":"沒有定義處的名稱換成「依 shared governance 的 `canonical-decision-authority`」;交接規則沒變"},
   {"ref":"packages/design-system/ds-canonical/skills/new-component/SKILL.md#存在意義","sha":"cd4e40ba4e90","reason":"「Spec 各段」不再寫數目;存在意義說明"},
   {"ref":"packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md#Ensure Canonical — User Trigger Phrase → Auto Defense-in-Depth","sha":"5d707ae069b7","reason":"「(五層清單 = meta-patterns M14)」取代自己那份不同的清單;目的說明"},

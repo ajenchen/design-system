@@ -10,7 +10,7 @@
     },
     {
       "path": ".agents/skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "3488445e424b8dec6e9869b0458559f8d2c3db6218a89d6fca2568de625a8913",
+      "sha256": "d58d643ba77d14eaa09d5c25891931390e51e2ee7610ceeaed1d03385581d3a7",
       "mode": "644"
     },
     {
@@ -510,7 +510,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "d2e02faa724c1fa44753818bb1103549473ce3f55205bdbfc051178f75713836",
+      "sha256": "ad4ee8a6f5fe9d18d11a492940a688b4eec836195810268aeaaed30a0bec0e83",
       "mode": "644"
     },
     {
@@ -525,7 +525,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "b05783bca9fcc95107ac2552c711042f8d8542ea0e999ac0fc039af26372f735",
+      "sha256": "54bdb5b80d18bb97da6a75872e4422ec7daa11e526390c4b0099659caa220b77",
       "mode": "644"
     },
     {
@@ -625,7 +625,7 @@
     },
     {
       "path": ".claude/skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "3488445e424b8dec6e9869b0458559f8d2c3db6218a89d6fca2568de625a8913",
+      "sha256": "d58d643ba77d14eaa09d5c25891931390e51e2ee7610ceeaed1d03385581d3a7",
       "mode": "644"
     },
     {
@@ -1125,7 +1125,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "d2e02faa724c1fa44753818bb1103549473ce3f55205bdbfc051178f75713836",
+      "sha256": "ad4ee8a6f5fe9d18d11a492940a688b4eec836195810268aeaaed30a0bec0e83",
       "mode": "644"
     },
     {
@@ -1140,7 +1140,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "3468a93badf34cf8b407873195713e26865665ae8356c3ef0534047b42443747",
+      "sha256": "ccea5f02a92342e3cbb7fa88a07dc85a58b1739a1d62ef9d2a926338cfc2f7c5",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b1c506d18bfc8b3e9443a102163d05e4874ab201c6af08cbfd77961edf3bef39",
+      "sha256": "5d17164c6f388905d65ab86b5daf93014b86acfba4b5a032a910e016f92aa3a4",
       "mode": "644"
     },
     {

@@ -63,7 +63,7 @@ grep -nE 'flex.*flex-col.*items-center.*text-center' {target}
 - LucideIcon 置頂 + title + desc(3-layer vertical stack)
 - 且 parent 是**空狀態 / 空目錄 / 無資料 / 拖放區 / 首次引導**等語境
 
-**Severity**: P1。**Fix**: 換成 `<Empty icon={Icon} title="..." description="..." />`;要不要傳 `placement`、傳哪個,照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選,這裡不重述。原本包層的上下內距 / 置中 class 拿掉(C.8 會擋)。
+**Severity**: P1。**Fix**: `<Empty placement="page" icon={Icon} title="..." description="..." />`(這是沒有外框的頁面區段的寫法);其他情況要不要傳 `placement`、傳哪個,照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選,這裡不重述。原本包層的上下內距 / 置中 class 拿掉(C.8 會擋)。
 
 ### Check 2.2: row prefix+content+suffix → 應消費 item-anatomy
 
