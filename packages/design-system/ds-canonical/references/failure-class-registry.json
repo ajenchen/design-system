@@ -2067,6 +2067,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流)","sha":"0cfde54a3af5","rest":true,"reason":"多了「Input 的值放不下時滑過顯示全文(2026-12-22 user「要，滑過顯示全文」,編輯中不出)」。實作兩支都看過:overlay-header-title-area-invariant 量唯讀放不下有提示、放得下與編輯中沒有,引文已補;check_field_family_invariants.sh 判空值符號是半形 hyphen,跟有值時的提示無關,判定不用改。其餘句子沒動"},
   {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併(formatRange)","sha":"50dde31c3d9b","rest":true,"reason":"「各自截斷、空的那端照 `../Field/field-controls.spec.md`」取代「空的那端顯示 placeholder」與「結束端 placeholder」,由範例 date-picker.stories.tsx RangeOneEndEmpty 的 play 守,弄壞會紅;合併寫法的判定表照舊守得住"},
   {"ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層(2026-10-01;AI 推導,待辦總帳 N68)","sha":"40ff3f7ac609","rest":true,"reason":"文字收斂:改後「`(例:Select 沒有這個參數)時,進編輯由 Inline」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#Size","sha":"fb034f8a0028","reason":"補上 user 定的用法「以及主內容區裡的 tabs」;選哪一檔要看用在哪,靠人判"},
@@ -2978,7 +2979,7 @@
   {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#常見誤解","sha":"234fea94c648","reason":"文字收斂:改後「| 否——× 由 DS 的 Header 元件包 `<Butto」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#不屬本 primitive 的職責","sha":"d98aead0b04d","reason":"文字收斂:改後「Close**:由 DS 的 Header 元件(Dialog /」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤導覽","sha":"029e82a1b122","rest":true,"reason":"列被刪掉時焦點去哪改成指到鍵盤總表的「鍵盤移除接力」,整句拿掉的「沒有下一列 → **上一個可見列**」由那一份寫;下一個、上一個照畫面順序的可見列沒變。整棵樹一個停點與 → / Tab 由 tree-view-keyboard-route-invariant 與 test-tree-keyboard-route 照舊量"},
-  {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設","sha":"8ee14a3af42d","rest":true,"reason":"文字收斂:改後「rigger 時顯示(立刻,不等初始延遲;選單項因滑過而得到的焦點照滑過的延遲)」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設","sha":"ac0a9fcc5dc1","rest":true,"reason":"多了「觸發點是輸入框時,跟它的值同字也不掛,2026-12-22」。實作兩支都看過:overlay-header-title-area-invariant 實際滑過唯讀輸入框,描述指到提示就紅,引文已補;overlay-story-contract-invariant 量的是圖示鈕同字不掛、不同字要掛,觸發點不是輸入框,判定不用改。其餘句子沒動"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#Align 對齊","sha":"a44f0be37b7c","reason":"文字收斂:改後「`center` 與觸發點置中即可。不強制對齊 struc」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#何時不用","sha":"126116389e35","reason":"文字收斂:改後「預覽內容（名片、連結摘要），卡內動作在別處也做得到 | `HoverCard`」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Textarea/textarea.spec.md#A11y 預設","sha":"974fff501fc2","reason":"文字收斂:改後「cribedby`(說明、字數計數與超過上限那行);規則見 `../Field/field.spec.m」;沒有新增可機器判的數值,行為照程式現況"},
