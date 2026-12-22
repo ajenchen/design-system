@@ -11,7 +11,7 @@
 //
 // @gate-contract
 //   保證: check-field-cascade-resolve.mjs 在該紅的時候會紅 —— (1) 在 Badge(0 筆 fieldCtx 引用)末尾注入一行直讀 fieldCtx.size,
-//         閘必須 exit 非 0;(2) field-context.ts 的 mode 解析改回 BL-364 前的序,閘必須 exit 1 且輸出指名
+//         閘必須 exit 1 且「散落直讀」指名 Badge;(2) field-context.ts 的 mode 解析改回 BL-364 前的序,閘必須 exit 1 且輸出指名
 //         probe:fieldDefaultReadOnly 與 Input:fieldDefaultReadOnly;注入前與每次還原後同一支閘都必須 exit 0
 //         (3) 2026-12-10 BL-381 L-30:Badge 末尾注入一個讀 Field context、有 `=== 'view'` 分支卻不呼叫 useResolvedFieldMode 的函式,
 //         閘必須 exit 1 且 Check 1b 指名 Badge(舊正規式只認 'display' / 'readonly',這一格修前是綠的);
@@ -21,7 +21,7 @@
 //         (7) 2026-12-20:chrome-header.tsx 的 HeaderSizeRegion 只回 children,閘必須 exit 1 且指名 header:surfaceProbe;
 //         (8) hover-card.tsx 內容根不再給區域,閘必須 exit 1 且指名 HoverCard/hover-card.tsx;
 //         (9) BL-413:checkbox.tsx 的唯讀改回「readOnly || 解析結果」,閘必須 exit 1 且指名 Checkbox:fieldDisabledReadOnly;
-//         (1b) 同一種違規寫在 'image/*' 與網址字串後面,閘也必須 exit 非 0(BL-817 同族);
+//         (1b) 同一種違規寫在 'image/*' 與網址字串後面,閘也必須照樣指名 Badge(BL-817 同族);
 //         (10) 2026-12-22:FileUpload 改回只看自己的 disabled / 觸發元件不接 Field,閘必須 exit 1 且指名 FileUpload 那幾格
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
@@ -45,11 +45,14 @@ runGateBaseline(GATE_ARGS.slice())
 //    target = 乾淨的非-Field 控件(Badge:0 fieldCtx 引用);注入一行 code 直讀 fieldCtx.size 觸發 Check 2a scatteredSize。
 const target = 'packages/design-system/src/components/Badge/badge.tsx'
 const orig = readFileSync(target, 'utf8')
+// 寫在不會被呼叫的函式裡:寫在模組最外層的話,探針一載入就當掉,gate 紅的是「跑不起來」而不是抓到違規
+const SCATTERED_PROBE = '\nexport function _cascadeResolveMetaTestProbe(fieldCtx: { size: string }) { return fieldCtx.size }\n'
+const caughtScattered = (r) => r.status === 1 && r.output.includes('散落直讀 fieldCtx.size') && r.output.includes('Badge/badge.tsx')
 try {
-  writeFileSync(target, orig + '\nconst _cascadeResolveMetaTestProbe = fieldCtx.size\n')
-  const code = run()
-  if (code === 0) { console.error('✗ 注入違規後 gate 未 FAIL(detection 失效)'); ok = false }
-  else console.log('✓ 注入違規被抓(exit ' + code + ')')
+  writeFileSync(target, orig + SCATTERED_PROBE)
+  const r = runFull()
+  if (!caughtScattered(r)) { console.error(`✗ 注入違規後 gate 應 exit 1 並印「散落直讀」指名 Badge,實際 ${r.status}(detection 失效):\n${r.output}`); ok = false }
+  else console.log('✓ 注入違規被抓,指名 Badge')
 } finally {
   writeFileSync(target, orig)
 }
@@ -59,8 +62,9 @@ if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
 
 // 3a) 註解記號在字串裡、違規寫在後面(BL-817 同族;以前從字串裡的 // 切斷、或從 /* 一路剝到下一個註解結尾,兩種都看不到)→ 必 FAIL
 try {
-  writeFileSync(target, orig + "\nconst _probeAccept = 'image/*'; const _probeUrl = 'https://x.co//a'; const _cascadeResolveMetaTestProbe = fieldCtx.size\n/* 說明 */\n")
-  if (run() === 0) { console.error('✗ 字串裡有註解記號、違規在後面時 gate 未 FAIL'); ok = false }
+  writeFileSync(target, `${orig}\nconst _probeAccept = 'image/*'; const _probeUrl = 'https://x.co//a'; ${SCATTERED_PROBE.trim()}\n/* 說明 */\n`)
+  const r = runFull()
+  if (!caughtScattered(r)) { console.error(`✗ 字串裡有註解記號、違規在後面時 gate 應 exit 1 並印「散落直讀」指名 Badge,實際 ${r.status}:\n${r.output}`); ok = false }
   else console.log('✓ 字串裡有註解記號、違規在後面也抓得到')
 } finally {
   writeFileSync(target, orig)

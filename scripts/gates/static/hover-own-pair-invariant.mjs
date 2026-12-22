@@ -626,7 +626,7 @@ export function selftest(table, log = console.log) {
     ['色相淡底 step-1 滑過配同色 step-2(月曆事件方塊,2026-09-26)', `const a = 'bg-[var(--color-blue-1)] hover:bg-[var(--color-blue-2)]'`, 0],
     ['色相淡底滑過換到別的色相', `const a = 'bg-[var(--color-blue-1)] hover:bg-[var(--color-red-2)]'`, 1, /--color-red-1/],
     ['區域變數不判(Tag dismiss)', `const a = 'bg-transparent group-hover/action:bg-[var(--tag-dismiss-hover)]'`, 0],
-    ['帶透明度修飾不判(圖片上的圓點)', `const a = 'bg-on-emphasis/60 hover:bg-on-emphasis/80'`, 0],
+    ['帶透明度修飾不判(疊在圖上的半透明底;輪播圓點以前這樣寫)', `const a = 'bg-on-emphasis/60 hover:bg-on-emphasis/80'`, 0],
     ['--surface-strong 配自己的 -hover(person-display)', `const a = ['bg-surface-strong text-on-emphasis-dark hover:bg-surface-strong-hover'].join(' ')`, 0],
     ['--scrollbar-thumb 配自己的 -hover(scroll-area)', `const a = cn('bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')`, 0],
     ['巢狀 hover(指到兄弟動作鈕時宿主保留自己的配對,sidebar 的形狀)', `const v = cva(['hover:bg-neutral-hover', '[@media(hover:hover)]:[&:where(:has(~[data-sidebar=menu-action]:hover))]:bg-neutral-hover'])`, 0],
