@@ -31,6 +31,7 @@ import {
 const REQUIRED_DIMENSION_COUNT = 91
 const SUPPORTED_TIERS = new Set(['DETERMINISTIC', 'PURE-JUDGMENT', 'HOOK-ENFORCED', 'CI-ENFORCED'])
 const WAIVED_REVIEW_PATH = 'review/waived-self-review.json'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「涵蓋全部 26 個判讀面向與 72 個元件的一份審查檔(每則一句話)是 21 KB;上限 16 MiB(16 × 1024 × 1024),平均每則可以寫到約 170 KB(倍數是 AI 推導)」
 const MAX_INPUT_BYTES = 16 * 1024 * 1024
 
 function fail(message) {

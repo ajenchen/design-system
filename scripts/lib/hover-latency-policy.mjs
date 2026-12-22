@@ -19,6 +19,7 @@
 // 被吃掉太多樣本時這一輪證明不了任何事,要以**儀器失效**(starved)的名義紅。
 
 /** 串流全盲會吃掉樣本;剩太少就證明不了任何事。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「CI 一輪最少取樣 8 次,可用的要過半,中位數才代表這一輪:8 次的過半是 5 次。正常實量每一輪都全部可用(門檻取「過半」是 AI 推導)」
 export const MIN_USABLE_SAMPLES = 5
 
 /**

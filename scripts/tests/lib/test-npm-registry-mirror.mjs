@@ -89,6 +89,14 @@ test('registry URL normalization: https or http (BL-511), no credentials / query
   }
 })
 
+test('a long mirror URL is bounded by the config file size, not by a second URL limit', () => {
+  // 網址只來自設定檔:放得進檔案上限的長網址照收,把檔撐過上限的擋
+  const longUrl = (length) => `https://nexus.example.com/${'a'.repeat(length)}/`
+  assert.equal(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: longUrl(3000) })).registry, longUrl(3000))
+  assert.throws(() => readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: longUrl(17000) })), /bounded single-link regular file/)
+  assert.throws(() => normalizeNpmRegistryUrl(42), /non-empty URL string/)
+})
+
 test('config schema is closed; the official registry is refused unless it declares a closed network (BL-516); auth references only a name, never a value', () => {
   assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR }), { schemaVersion: 1, registry: MIRROR, auth: null, closedNetwork: false, playwrightBrowserMirror: null })
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, closedNetwork: true }).closedNetwork, true)

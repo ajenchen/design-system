@@ -173,6 +173,7 @@ function mainPackOnly(options) {
 
 const OFFICIAL_REGISTRY = 'https://registry.npmjs.org/'
 const PUBLISHED_PACKAGES = Object.freeze(['@qijenchen/design-system', '@qijenchen/storybook-config', '@qijenchen/governance'])
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「npm 對套件頁的回應寫著快取 300 秒(`cache-control: public, max-age=300`,2026-12-22 讀到),更密地問多半拿到同一份;取它的十分之一 = 30000 毫秒,最多晚半分鐘發現(比例是 AI 推導)」
 const PROPAGATION_INTERVAL_MS = 30_000
 class NotPropagatedError extends Error {}
 let publishedTarget = null

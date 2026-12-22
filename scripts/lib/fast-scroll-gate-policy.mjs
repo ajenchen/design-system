@@ -184,6 +184,7 @@ export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } =
  * **同日 A25 覆核二修補**:pinned 的追蹤改成計分(持續空白,`checkerboardDecision`),2 趟 → 9 趟(三份 × 3 輪,不記帳、不加量)。pinned job 重估:
  * 期望 ≈ 11.8 分、最壞(全落慢峰、追蹤開銷每趟 10 秒)≈ 17.2 分 + 60 秒 ≈ 18.2 分,仍在 22 分線以下(ci.yml 該 job 檔頭)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「快的那一群一趟最慢 11 秒,一輪量兩份建置 = 22 秒,整個 job 的加量預算 60 秒放得下 2 輪(數字讀自程式註解的 CI 紀錄,沒有重量)」
 export const MAX_EXTRA_ROUNDS = 2
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:458 「兩個 job 各自一份 60 秒預算」
 export const EXTRA_ROUNDS_JOB_BUDGET_MS = 60 * 1000
@@ -780,7 +781,9 @@ export function centerBoxDiffers(mine, ref) {
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿量測的有效樣本 「快速捲動檢查和效能報表共用預設距離 6000px，指定 `--gesture-px` 時採用該次記錄的距離。」
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「快速捲動檢查和效能報表共用預設距離 6000px」
 export const DEFAULT_GESTURE_PX = 6000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「正常實量 18 趟,最少 17 張(滑鼠滾輪),拖曳 43 張以上;截圖串流停擺的那一趟只有 9 張(CI,2026-09-21);下限 10 張在兩者之間(位置是 AI 推導)」
 export const MIN_PRESENTED_FRAMES = 10
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「正常實量 18 趟全部捲滿 100%(6000 或 18000px 一格不少),沒捲到是 0;下限取 0.8,容許收尾少幾格(位置是 AI 推導)」
 export const MIN_SCROLL_COVERAGE = 0.8
 
 export function classifyRun({ g, frames = [], scrolled = 0, gesturePx = 0 } = {}) {
