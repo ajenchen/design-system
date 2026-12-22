@@ -27,6 +27,11 @@ source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
 set -uo pipefail
 
+# 收尾函式在這支共用檔裡,先載入再把輸出導到暫存檔;載入失敗的原因才印得出來
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
+  exit 70
+}
 _HOOK_CONTEXT_EVENT="PreToolUse"
 _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-story-determinism.XXXXXX") || {
   printf 'GOVERNANCE_INTEGRITY: story determinism output capture unavailable\n' >&2
@@ -42,7 +47,6 @@ _integrity_fail() {
   exit 70
 }
 
-source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || _integrity_fail 'shared hook library unavailable'
 INPUT=$(cat) || _integrity_fail 'input read failed'
 TOOL=$(jq -r '.tool_name // ""' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'tool extraction failed'
 EVENT=$(jq -r '.hook_event_name // ""' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'event extraction failed'

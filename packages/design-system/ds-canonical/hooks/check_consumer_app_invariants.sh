@@ -1367,12 +1367,44 @@ def empty_literal(text):
     return any(EMPTY.match(value) for value in literal_values(text))
 
 
-# 選項的 value 是識別值、不是畫面上的值(<SelectItem value="n/a">不適用</SelectItem>)。只認列得出名字的選項元件:
+# 選項的 value 是識別值、不是畫面上的值(<Chip value="n/a">不適用</Chip>)。只認列得出名字的選項元件:
 # 產品自己的顯示元件也常叫 …Item / …Content(<StatItem value={owner ?? '—'} />),照判。
 # 選擇類元件的 value / defaultValue 等於同一份檔裡某個選項的識別值 = 選中那一項;Input 這類欄位顯示的就是那段字,不在內。
-OPTION = {"SelectItem", "RadioGroupItem", "DropdownMenuRadioItem", "SegmentedControlItem", "TabsTrigger", "TabsContent",
-          "AccordionItem", "StepItem", "CommandItem", "Radio", "Checkbox", "option"}
-CHOOSER = {"Select", "RadioGroup", "DropdownMenuRadioGroup", "SegmentedControl", "Tabs", "Accordion", "Steps", "Command", "CheckboxGroup", "select"}
+OPTION = {"RadioGroupItem", "DropdownMenuRadioItem", "SegmentedControlItem", "TabsTrigger", "TabsContent",
+          "AccordionItem", "StepItem", "Checkbox", "Chip", "option"}
+CHOOSER = {"RadioGroup", "DropdownMenuRadioGroup", "SegmentedControl", "Tabs", "Accordion", "Steps", "CheckboxGroup", "ChipGroup", "select"}
+# 選項寫在 options / groups 的元件:只看它自己那一份(直接寫,或同一份檔的常數)。
+OPTIONS_CHOOSER = {"Select", "Combobox", "SelectMenu"}
+OPTION_VALUE = re.compile(r"(?<![\w$])['\"]?value['\"]?\s*:\s*(?:\"([^\"\n]*)\"|'([^'\n]*)'|`([^`]*)`)")
+
+
+def array_after(at):
+    """at 之後第一個 [ … ] 的內容;字串裡的括號不算。"""
+    begin = src.find("[", at)
+    depth, k = 0, begin
+    while 0 <= k < len(src):
+        quoted = STRLIT.match(src, k)
+        if quoted:
+            k = quoted.end()
+            continue
+        depth += (src[k] == "[") - (src[k] == "]")
+        if depth == 0:
+            return src[begin:k + 1]
+        k += 1
+    return ""
+
+
+def option_values(open_tag):
+    found = set()
+    for attr in ("options", "groups"):
+        text = (attr_value(open_tag, attr) or "")[1:-1].strip()
+        if re.fullmatch(r"[A-Za-z_$][\w$]*", text):
+            made = re.search(r"\bconst\s+" + re.escape(text) + r"(?![\w$])[^=]*=(?![=>])", src)
+            text = array_after(made.end()) if made else ""
+        found.update(m[1] or m[2] or m[3] or "" for m in OPTION_VALUE.finditer(text))
+    return found
+
+
 choice_values = set()
 for raw, start, end in ELEMENTS:
     if base(raw) in OPTION:
@@ -1391,7 +1423,7 @@ for raw, start, end in ELEMENTS:
         if attr == "value" and b in OPTION:
             continue
         v = attr_value(open_tag, attr)
-        picked = choice_values if b in CHOOSER and attr != "displayValue" else ()
+        picked = () if attr == "displayValue" else choice_values if b in CHOOSER else option_values(open_tag) if b in OPTIONS_CHOOSER else ()
         if v and any(EMPTY.match(text) and text not in picked for text in literal_values(v)):
             hits.append("C28:%d:<%s %s>" % (line_of(start), b, attr))
 if re.search(r"DataTable|ColumnDef", src):
