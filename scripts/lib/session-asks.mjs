@@ -4,7 +4,8 @@
  * 多台同時工作時,使用者可能直接對某一台說話;那一台的對話紀錄不在合回的那台,合回工具原本只收一句「不在本機」的理由。
  *
  *   node scripts/lib/session-asks.mjs --out=<user-asks.json> [--session=<編號 8 碼>] [--transcript=<對話紀錄.jsonl>]
- *     在那一台跑:列出使用者親手送的每一則,寫成清點檔。重跑保留已補的 backlog / answered / caughtUp(舊的清點格式也讀得進來)。
+ *     在那一台跑:列出使用者親手送的每一則,寫成清點檔。重跑保留已補的欄位(舊的清點格式也讀得進來);
+ *     舊檔有、這次讀不到的列照留並標 unread,點名第幾則。還有要補或要確認的 → exit 1。
  *     沒給 --session / --transcript:取這台最近有動靜的那一份。印出還沒對到待辦的是第幾則;人只補這幾則。
  *   node scripts/lib/session-asks.mjs --before-asking=<BL-###,…> <清點檔…>
  *     把題目交給使用者之前跑:題目對到的待辦,清點裡使用者已經說過話(不是純問句)→ 指名那幾則並停(exit 1)。
@@ -21,7 +22,7 @@
  *       訊息只印台、第幾則、時間與待辦編號,**不印原話**(合回紀錄會進公開 repo)。
  *       --before-asking:題目在清點裡已有答覆 → 紅,印台、第幾則、時間(判的是題目的待辦編號,不讀回覆用字);
  *       --ledger:沒對到待辦、沒有狀態、做完卻沒證據 → 逐列列出並紅。
- *   綠: 全部對到,或只有一台;題目沒人答過、只反問過、或寫了 stillAsk。不到 8 字的短句與純確認詞(「繼續」「可以」)不用對。
+ *   綠: 全部對到,或只有一台;題目沒人答過、只反問過、或寫了 stillAsk。純確認詞(「繼續」「可以」)不用對。
  *   對照組: --selftest 每一種壞法各造一份必紅、正常的一份必綠;約 1 秒,不開瀏覽器。
  *   不涵蓋: 沒對到這一題的待辦編號、卻其實答了它的那一句(對錯編號要人看);清點檔是不是真的從那一台的紀錄產出(合回這台讀不到別台的紀錄);待辦做完了沒(只印出還沒收尾的,紅不紅由待辦正本與發版檢查判)。
  *
@@ -34,7 +35,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { isDirectRun } from './direct-run.mjs'
-import { QUOTE_MIN_CHARS, findSessionTranscripts, humanPromptsOfTranscript, isAcknowledgementOnly, quoteKey, transcriptRoots } from './user-prompt-quotes.mjs'
+import { findSessionTranscripts, humanPromptsOfTranscript, isAcknowledgementOnly, quoteKey, transcriptRoots } from './user-prompt-quotes.mjs'
 import { userVoiceOfPrompt } from './release-consent-language.mjs'
 import { hasAnswerClause } from './user-verbatim.mjs'
 
@@ -77,21 +78,35 @@ export function asksOfTranscript(text) {
 const BACKLOG_IDS = /(?<![\w-])(?:[\w-]+:BL-NEW-\d+|[A-Z]{2,6}-\d+)/g
 const elsewhere = (id) => !/BL-/.test(id)
 
-/** 已補過的欄位搬到新清點(同一則 = 同一段字 + 同一個時間;時間對不到才只看字)。old 可以是舊格式(backlog 字串、state: 'answered')。 */
+const sameSecond = (a, b) => Boolean(a && b) && String(a).slice(0, 19) === String(b).slice(0, 19)
+/**
+ * 已補過的欄位搬到新清點(同一則 = 同一段字 + 同一秒;時間對不到才只看字)。old 可以是舊格式(backlog 字串、state: 'answered')。
+ * 舊檔有、這次讀不到的列照留,標 unread: true 要人確認 —— 換了一份紀錄、容器重開時,默默拿掉就是漏掉使用者說過的話。
+ */
 export function carryOver(rows, old) {
   const olds = (Array.isArray(old) ? old : old?.asks ?? []).filter((o) => o && typeof o.quote === 'string')
-  return rows.map((row) => {
-    const same = olds.filter((o) => quoteKey(o.quote) === quoteKey(row.quote))
-    const hit = same.find((o) => o.sentAt === row.sentAt || (o.at && o.at === row.at)) ?? (same.length === 1 ? same[0] : null)
-    if (!hit) return row
+  const used = new Set()
+  const fill = (row, hit) => {
     const ids = [...new Set([hit.backlog ?? []].flat().flatMap((id) => String(id).match(BACKLOG_IDS) ?? []))]
     const kept = Object.fromEntries(['stillAsk', 'owner', 'evidence'].filter((k) => typeof hit[k] === 'string' && hit[k].trim()).map((k) => [k, hit[k]]))
     return { ...row, ...(ids.length ? { backlog: ids } : {}), ...(hit.answered === true || hit.state === 'answered' ? { answered: true } : {}), ...(['done', 'doing', 'waiting-owner'].includes(hit.state) ? { state: hit.state } : {}), ...kept, ...(row.at === null && hit.caughtUp ? { caughtUp: hit.caughtUp } : {}) }
+  }
+  const fresh = rows.map((row) => {
+    const same = olds.filter((o) => !used.has(o) && quoteKey(o.quote) === quoteKey(row.quote))
+    const hit = same.find((o) => sameSecond(o.sentAt, row.sentAt) || sameSecond(o.at, row.at)) ?? (same.length === 1 ? same[0] : null)
+    if (!hit) return row
+    used.add(hit)
+    return fill(row, hit)
   })
+  const left = olds.filter((o) => !used.has(o)).map((o) => ({ ...fill({ sentAt: o.sentAt ?? o.at ?? '時間不明(舊檔沒寫)', at: o.at ?? null, quote: o.quote }, o), unread: typeof o.unread === 'string' ? o.unread : true }))
+  return [...fresh, ...left].sort((a, b) => a.sentAt.localeCompare(b.sentAt))
 }
 
-/** 還沒對到的那幾則(從 1 起)。短句與純確認詞不用對 —— 跟待辦登記同一條(QUOTE_MIN_CHARS、isAcknowledgementOnly)。 */
-const unmapped = (asks) => asks.map((a, i) => [a, i + 1]).filter(([a]) => !a.backlog?.length && a.answered !== true && quoteKey(a.quote).length >= QUOTE_MIN_CHARS && !isAcknowledgementOnly(a.quote)).map(([, n]) => n)
+/** 整則只是要它接著做的詞:沒有新要求,不用對待辦。謝謝那一類照 isAcknowledgementOnly。 */
+const GO_ON = new Set(['繼續', '請繼續', '好', '好的', '可以', 'ok', '收到', '了解', '嗯', '對'])
+const asksNothing = (quote) => isAcknowledgementOnly(quote) || GO_ON.has(quoteKey(quote).toLowerCase().replace(/[\p{P}\p{S}]/gu, ''))
+/** 還沒對到的那幾則(從 1 起)。只有純確認詞不用對;「改成 8px」這種短句有內容,照樣要對。 */
+const unmapped = (asks) => asks.map((a, i) => [a, i + 1]).filter(([a]) => !a.backlog?.length && a.answered !== true && !asksNothing(a.quote)).map(([, n]) => n)
 
 const CLOSED = new Set(['done', 'dropped'])
 let validator
@@ -111,6 +126,7 @@ export function askFileProblems(raw, { session, statusOf }) {
   for (const n of unmapped(raw.asks)) problems.push(`使用者第 ${n} 則(${raw.asks[n - 1].sentAt})沒對到待辦、也沒標「問句已回答」—— 補 backlog 或 answered: true`)
   raw.asks.forEach((a, i) => {
     for (const id of a.backlog ?? []) if (!elsewhere(id) && !statusOf(id)) problems.push(`使用者第 ${i + 1} 則(${a.sentAt})寫的 ${id} 不在待辦正本、也不是這次合回的新項`)
+    if (a.unread === true) problems.push(`使用者第 ${i + 1} 則(${a.sentAt})在舊清點檔裡、那一台的紀錄這次讀不到 —— 確認後把 unread 改成一句怎麼確認的;不是使用者說的就刪掉整列`)
     if (a.at === null && !a.caughtUp) problems.push(`使用者第 ${i + 1} 則(${a.sentAt})送出了卻沒進到那一台的對話 —— 那一台重跑清點;還是沒進到就照做,並寫 caughtUp(什麼時候、怎麼補看到)`)
   })
   return problems
@@ -149,7 +165,7 @@ export function sessionAsksProblems(sessions, { manifestDir, statusOf, transcrip
     if (Array.isArray(raw.asks)) {
       const ids = [...new Set(raw.asks.flatMap((a) => a?.backlog ?? []))]
       const open = ids.filter((item) => !elsewhere(item) && !CLOSED.has(statusOf(item)))
-      logs.push(`session ${id}:使用者 ${raw.asks.length} 則,對到待辦 ${raw.asks.filter((a) => a?.backlog?.length).length} 則(${ids.join('、') || '無'};還沒收尾:${open.join('、') || '無'})、問句已回答 ${raw.asks.filter((a) => a?.answered).length} 則`)
+      logs.push(`session ${id}:使用者 ${raw.asks.length} 則,對到待辦 ${raw.asks.filter((a) => a?.backlog?.length).length} 則(${ids.join('、') || '無'};還沒收尾:${open.join('、') || '無'})、問句已回答 ${raw.asks.filter((a) => a?.answered).length} 則(第 ${raw.asks.flatMap((a, i) => (a?.answered ? [i + 1] : [])).join('、') || '無'} 則,看一眼是不是真的只是問句)`)
     }
   }
   return { problems, logs }
@@ -188,7 +204,8 @@ export function ledgerOf(files, statusOf) {
       const ids = a.backlog ?? []
       const local = ids.filter((id) => !elsewhere(id))
       const open = local.filter((id) => !CLOSED.has(statusOf(id)))
-      const needsNothing = a.answered || isAcknowledgementOnly(a.quote) || quoteKey(a.quote).length < QUOTE_MIN_CHARS
+      const needsNothing = a.answered || asksNothing(a.quote)
+      if (a.unread === true) problems.push(`${at}:這次紀錄讀不到,還沒人確認`)
       for (const id of local) if (!statusOf(id)) problems.push(`${at}:${id} 不在待辦正本`)
       if (!ids.length && !needsNothing) problems.push(`${at}:沒對到待辦`)
       const kind = a.answered ? '已回答'
@@ -248,6 +265,10 @@ function selftest() {
   const carried = carryOver(rows, [{ quote: SAID, sentAt: rows[0].sentAt, backlog: 'BL-101' }, { quote: ASKED, state: 'answered', backlog: 'none' }])
   expect(carried[0].backlog?.[0] === 'BL-101' && carried[1].answered && !carried[1].backlog, '清點:重跑保留已補的;舊格式轉得進來')
 
+  const kept = carryOver([], [{ quote: SAID, sentAt: rows[0].sentAt, at: rows[0].at, backlog: 'BL-101', toolMissing: true }])
+  expect(kept.length === 1 && kept[0].unread === true && kept[0].backlog[0] === 'BL-101', '清點:舊檔多一則、這次讀不到 → 還在,標成要人確認')
+  expect(carryOver([], [{ ...kept[0], unread: '翻過畫面確認' }])[0].unread === '翻過畫面確認' && !('unread' in carryOver(rows, kept)[0]), '清點:確認過的保留那一句;之後又讀得到 → 標記拿掉')
+
   const good = { version: 1, session: 'aaaaaaaa', asks: carried.map((r) => (r.at === null ? { ...r, backlog: ['ui:BL-NEW-1'], caughtUp: '2026-01-01 07:00 重跑清點時看到' } : r)) }
   const statusOf = (id) => ({ 'BL-101': 'done', 'ui:BL-NEW-1': 'open' })[id] ?? null
   const judge = (file, sessions = null) => {
@@ -265,6 +286,8 @@ function selftest() {
     ['寫的待辦不存在', judge(alter(0, (a) => ({ ...a, backlog: [ABSENT] }))), ABSENT],
     ['送出了卻沒進到對話', judge(alter(3, without('caughtUp'))), '沒進到'],
     ['檔案是別台的', judge({ ...good, session: 'cccccccc' }), 'cccccccc'],
+    ['短句有內容、沒對到', judge(alter(0, (a) => without('backlog')({ ...a, quote: '改成 8px' }))), '第 1 則'],
+    ['舊列讀不到、還沒確認', judge(alter(0, (a) => ({ ...a, unread: true }))), '讀不到'],
     ['不認得的欄位', judge({ ...good, note: 'x' }), 'note'],
     ['讀不到檔', judge(null, [{ session: 'aaaaaaaa', asks: 'none.json' }, { session: 'bbbbbbbb', asks: 'b.json' }]), '讀不到'],
     ['兩台、一台沒附檔', judge(good, [{ session: 'aaaaaaaa', asks: 'a.json' }, { session: 'bbbbbbbb', quotesUnverified: '紀錄在另一台' }]), 'bbbbbbbb'],
@@ -332,6 +355,9 @@ if (isDirectRun(import.meta.url)) {
   const todo = unmapped(asks)
   const lost = asks.map((a, i) => (a.at === null && !a.caughtUp ? i + 1 : 0)).filter(Boolean)
   console.log(`使用者 ${asks.length} 則 → ${out}(含原話,只放私人交接資料夾)`)
-  console.log(todo.length ? `還要補 backlog 或 answered: true:第 ${todo.join('、')} 則` : '每一則都對到了')
+  console.log(todo.length ? `還要補 backlog 或 answered: true:第 ${todo.join('、')} 則` : '讀到的每一則都對到了')
+  const unread = asks.flatMap((a, i) => (a.unread === true ? [i + 1] : []))
+  if (unread.length) console.log(`舊清點檔有、這次紀錄裡讀不到,照留著等人確認:第 ${unread.join('、')} 則`)
   if (lost.length) console.log(`送出了卻沒進到對話、要補做並寫 caughtUp:第 ${lost.join('、')} 則`)
+  if (todo.length || unread.length || lost.length) process.exitCode = 1
 }
