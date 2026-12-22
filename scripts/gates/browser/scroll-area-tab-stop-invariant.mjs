@@ -12,6 +12,8 @@
 //   B. 放不下:「長內容」對話框的主體 viewport 捲得動,而且是 Tab 停點(鍵盤捲得到,axe scrollable-region-focusable)。
 //      橫向同一條(2026-12-22 BL-780 / BL-656):同一頁教學表格在窄視窗放不下 → 是停點,寬視窗全部放得下 → 都不是;
 //      單位是同一則範例兩種寬度 —— 範例頁的表格捲動區(254 處)全靠這一支判定。
+//      同一頁另量說明頁(視窗 1440,內容區比範例頁窄,2026-12-18 實量 938)與範例頁 1440:哪一張表放不放得下隨內容變,
+//      所以這兩格不預設結果,逐塊判兩面 —— 捲得動 ⇔ 是停點(BL-656 原本就是說明頁溢出卻沒有停點、範例頁放得下仍多一站)。
 //   N. 名稱(BL-781):傳給 ScrollArea 的 aria-label 跟 role="region" 一起掛在捲得動的 viewport 上;放得下時兩者都不掛;名稱不落在沒有角色的根層。
 // 修前(0.1.0-beta.157):viewport 一律 tabindex="0" → A 在四則範例都紅(對照組實跑紀錄見 BL-042 的 commit 訊息)。
 //   C. 框畫出來(BL-510,2026-12-16):捲動區(ScrollArea viewport、AppShell 主內容區)鍵盤聚焦後,焦點框四邊每一點都真的畫在畫面上
@@ -50,7 +52,7 @@ import { ringEdgeGaps } from '../../lib/ring-edge-probe.mjs'
 const SLACK = 1
 
 /**
- * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
+ * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: boolean, bothWays?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
  * @returns {string[]} 不符的那幾條
  */
 export function judge(cases) {
@@ -60,6 +62,7 @@ export function judge(cases) {
     for (const [i, v] of c.viewports.entries()) {
       const scrolls = v.dy > SLACK || v.dx > SLACK
       if (v.tabindex === '0' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下(縱 ${v.dy}px / 橫 ${v.dx}px)卻是 Tab 停點`)
+      if (c.bothWays && scrolls && v.tabindex !== '0') bad.push(`${c.name}:第 ${i + 1} 個捲動區放不下(縱 ${v.dy}px / 橫 ${v.dx}px)卻不是 Tab 停點,鍵盤捲不到`)
       if (c.mustFit && scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區應放得下,量到縱 ${v.dy}px / 橫 ${v.dx}px(視窗寬不對,這一格沒量到「放得下」那一面)`)
       if (v.label && !v.role) bad.push(`${c.name}:第 ${i + 1} 個捲動區有名稱「${v.label}」卻沒有角色`)
       if (v.rootLabel) bad.push(`${c.name}:名稱「${v.rootLabel}」落在沒有角色的根層,鍵盤停的是 Viewport、念不到`)
@@ -91,6 +94,8 @@ const SELFTEST_TABLE = [
   ], true],
   ['名稱落在沒有角色的根層(BL-781 修前)', [{ name: '教學表格(窄)', mustScroll: true, axis: 'x', named: true, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: null, label: null, rootLabel: '決策樹' }] }], false],
   ['放得下卻標成具名區域', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: null, dy: 0, dx: 0, role: 'region', label: '決策樹' }] }], false],
+  ['說明頁有一張表放不下卻沒有停點(BL-656 修前形狀)', [{ name: '說明頁', mustScroll: false, bothWays: true, viewports: [{ tabindex: null, dy: 0, dx: 0 }, { tabindex: null, dy: 0, dx: 297 }] }], false],
+  ['正確:說明頁放得下的不是停點、放不下的是', [{ name: '說明頁', mustScroll: false, bothWays: true, viewports: [{ tabindex: null, dy: 0, dx: 0 }, { tabindex: '0', dy: 0, dx: 297 }] }], true],
   ['1px 捨入當放得下', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 1, dx: 0 }] }], true],
 ]
 
@@ -143,7 +148,7 @@ if (process.argv.includes('--selftest')) {
 }
 
 const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
-const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } = await import('../../lib/launch-browser.mjs')
+const { openStory, waitForDocsRender, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } = await import('../../lib/launch-browser.mjs')
 const S = join(process.cwd(), 'storybook-static')
 requireStorybookBuild(join(S, 'index.json'))
 // 判定表先跑一次:判定本身失效就不用開瀏覽器
@@ -155,7 +160,9 @@ const VP = '[data-radix-scroll-area-viewport]'
 
 /** 橫向那一對:教學表格欄不換行,最寬的一張 1235px → 700 寬一定放不下、1920 寬一定放得下 */
 const TABLE_PAGE = 'design-system-patterns-item-anatomy--icon-action-primitive-decision'
-/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 有名稱] */
+/** 同一頁的說明頁:這一則在說明頁裡的容器是 `#story--<id>`(它最後才畫,等它的捲動區出現才量) */
+const TABLE_DOCS = 'design-system-patterns-item-anatomy--docs'
+/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 有名稱 / 逐塊判兩面 / 說明頁] */
 const STORIES = [
   ['對話框「開啟狀態」(短表單)', 'design-system-components-dialog-展示--open-snapshot', false, null],
   ['側邊面板「開啟狀態」', 'design-system-components-sheet-展示--open-snapshot', false, null],
@@ -164,13 +171,20 @@ const STORIES = [
   ['對話框「長內容:開啟狀態」', 'design-system-components-dialog-展示--long-content-open', true, null],
   ['教學表格「圖示動作通用零件決策」(視窗寬 700)', TABLE_PAGE, true, null, { width: 700, axis: 'x', named: true }],
   ['教學表格「圖示動作通用零件決策」(視窗寬 1920)', TABLE_PAGE, false, null, { width: 1920, mustFit: true }],
+  ['教學表格「圖示動作通用零件決策」(視窗寬 1440)', TABLE_PAGE, false, null, { width: 1440, bothWays: true }],
+  ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],
 ]
 
 const cases = []
-for (const [name, id, mustScroll, clickFirst, { width = 1280, ...extra } = {}] of STORIES) {
+for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...extra } = {}] of STORIES) {
   try {
     await pg.setViewportSize({ width, height: 800 })
-    await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clickFirst ?? VP, settleFrames: 10, notFound: sv.notFound })
+    if (docs) {
+      const url = `${sv.origin}/iframe.html?id=${id}&viewMode=docs`
+      await pg.goto(url)
+      await waitForDocsRender(pg, { docsId: id, label: name, url, notFound: sv.notFound })
+      await pg.waitForSelector(`#story--${TABLE_PAGE} ${VP}`, { timeout: 30000 })
+    } else await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clickFirst ?? VP, settleFrames: 10, notFound: sv.notFound })
     if (clickFirst) {
       await pg.click(clickFirst)
       await pg.waitForSelector(VP, { timeout: 10000 })
@@ -182,7 +196,7 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, ...extra } = {}] o
   const r = await settleAfterInteraction(pg, { frames: 10 })
   if (!r.ok) { console.error(`✗ INSTRUMENT-FAIL ${name}:版面 ${r.framesWaited} 格內沒有靜止`); await br.close(); await sv.stop(); process.exit(1) }
   const viewports = await pg.evaluate((sel) => [...document.querySelectorAll(sel)].map((v) => ({
-    tabindex: v.getAttribute('tabindex'), dy: v.scrollHeight - v.clientHeight, dx: v.scrollWidth - v.clientWidth,
+    tabindex: v.getAttribute('tabindex'), dy: v.scrollHeight - v.clientHeight, dx: v.scrollWidth - v.clientWidth, w: v.clientWidth,
     role: v.getAttribute('role'), label: v.getAttribute('aria-label'),
     rootLabel: v.parentElement.hasAttribute('role') ? null : v.parentElement.getAttribute('aria-label'),
   })), VP)
