@@ -65,6 +65,7 @@
 // human-only scope id 不在這裡另列:唯一正本 = AGENTS.md#canonical-decision-authority 落成的 approval-evidence.mjs humanOnlyAuthorityScopes()
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。
 import { humanOnlyAuthorityScopes } from '../../packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs'
+import { QUOTE_MIN_CHARS } from './user-prompt-quotes.mjs'
 
 export const HUMAN_ONLY_SCOPES = Object.freeze(humanOnlyAuthorityScopes())
 
@@ -112,8 +113,6 @@ export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依
 const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)
 const VERSION_IN_TEXT_RE = /0\.1\.0-beta\.(\d+)/
 
-// @value-source: packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh 「冒號後至少 8 個字,與本檔 has_rationale 同一個門檻」
-const OWN_QUOTE_MIN_CHARS = 8
 const isGoalTagged = (source) => typeof source?.goal === 'string' || Array.isArray(source?.goal)
 /** 同一份正本只建一次接手索引。③ 的來源與「分診不符」必須依同一份原話判斷。 */
 export function ownQuoteCheck(doc, coverage) {
@@ -125,7 +124,7 @@ export function ownQuoteCheck(doc, coverage) {
   // 只有原話的持有項可用自己的目標出處。轉交工作要有針對該工作的原話。
   const matchesGoal = (quote, ownerRef) => {
     const said = squash(quote)
-    return said.length >= OWN_QUOTE_MIN_CHARS && goalRows.some(row => (!ownerRef || !row.refs.has(ownerRef)) && row.texts.some(text => text.includes(said)))
+    return said.length >= QUOTE_MIN_CHARS && goalRows.some(row => (!ownerRef || !row.refs.has(ownerRef)) && row.texts.some(text => text.includes(said)))
   }
   const specificTakers = new Set()
   for (const holder of doc.items) {
@@ -285,14 +284,16 @@ export function scheduleRequirementProblems({ doc, version, corpusTexts = [], ve
 // ── 原話的未落地列要有人接(BL-720 (2);M7「接手不取代」:要做的句子不准降成待查)────────────────────────────────
 // 起因:登記 user 原話時把「要做」寫成「核對時再找 / 之後開項 / 合回時協調者可補」,沒有任何檢查會紅(BL-720 title)。
 // 判的是有沒有指名接手(交付物上的編號),不是理由用了哪些字(M37 第十三種形狀):
-//   接手 = 理由 / planned 裡寫的 BL-###(未結,而且排這一版或是該做的項 —— 後者的排程由 scheduleRequirements 管;可以是本項自己,
+//   接手 = 理由 / planned 裡寫「接手 BL-###」或「由 BL-### 接手」的那幾個編號(提到不算:「排在 BL-### 之後」「缺口 → BL-###」不是指名接手;未結,而且排這一版或是該做的項 —— 後者的排程由 scheduleRequirements 管;可以是本項自己,
 //          本項沒結就不能收,coverageRequirement 'closed' 擋)或 pkg/b<這一版>-<包名>(這一版的包)。
 //   user 叫暫緩(userHold)的項不判(那幾列等 user 開口)。
 const PACKAGE_RE = /pkg\/b(\d+)-[A-Za-z0-9][\w-]*/g
+const ID_LIST = String.raw`BL-\d{3,}(?:\s*[、,,/]\s*BL-\d{3,})*`
+const NAMED_TAKER_RE = new RegExp(`接手\\s*[::]?\\s*${ID_LIST}|${ID_LIST}\\s*接手?`, 'g')
 /** 一個覆蓋單位(列或 split 的一段)的接手判定:回 { takers, problems }。item = 所在的項;byId 全部項;current = 這一版數字。 */
 export function coverageTakerProblems(unit, item, { byId, current = null }) {
   const text = [unit.reason ?? '', ...(unit.planned ?? [])].join('\n')
-  const ids = [...new Set(text.match(/BL-\d{3,}/g) ?? [])]
+  const ids = [...new Set([...text.matchAll(NAMED_TAKER_RE)].flatMap((m) => m[0].match(/BL-\d{3,}/g)))]
   const takers = []
   const stale = []
   for (const id of ids) {
@@ -308,7 +309,7 @@ export function coverageTakerProblems(unit, item, { byId, current = null }) {
     else stale.push(`${m[0]} 不是這一版的包(這一版 0.1.0-beta.${current})`)
   }
   if (takers.length) return { takers, problems: [] }
-  return { takers, problems: [stale.length ? `寫的接手都接不住(${stale.join('、')})` : '沒有指名接手(理由寫 BL-### 或 pkg/b<這一版>-<包名>)'] }
+  return { takers, problems: [stale.length ? `寫的接手都接不住(${stale.join('、')})` : '沒有指名接手(理由寫「接手 BL-###」或 pkg/b<這一版>-<包名>)'] }
 }
 
 /**

@@ -37,6 +37,7 @@ import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 import { spawnGitRunner } from '../lib/git-path-at-rev.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
 import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
+import { SCHEDULED_RUN_WORKFLOWS } from '../gates/static/scheduled-run-request.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
 import { PUBLIC_REPOSITORY, SCAN_RUNS_API, headVerdict } from './public-push-check.mjs'
 import { productAwaitingProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
@@ -3073,7 +3074,7 @@ export function listScheduledWorkflows({ dir = resolve(ROOT, '.github/workflows'
       if (/^[ \t]*-?[ \t]*cron[ \t]*:/m.test(text)) undecidable.push(`${file}(原文有 cron: 卻解析出 0 條排程)`)
       continue
     }
-    workflows.push({ file, name: typeof doc.name === 'string' && doc.name.trim() ? doc.name.trim() : file, crons })
+    workflows.push({ file, name: typeof doc.name === 'string' && doc.name.trim() ? doc.name.trim() : file, crons, ...(SCHEDULED_RUN_WORKFLOWS.includes(file) ? { standIn: true } : {}) })
   }
   return {
     ok: undecidable.length === 0,
@@ -3318,7 +3319,7 @@ export function classifyScheduledMonitor({ workflow, runs, queryProven = null, g
   const completed = list.filter(item => lower(item.status) === 'completed')
   const newest = list[0]
   const inProgress = lower(newest.status) === 'completed' ? null : newest
-  const timing = scheduleOverdue(crons, newest.created_at, now)
+  const timing = scheduleOverdue(crons, newestCronRun(list).created_at, now)
   const shared = {
     nextDue: timing.nextDue ? timing.nextDue.toISOString() : null,
     overdue: timing.overdue,
@@ -3332,7 +3333,7 @@ export function classifyScheduledMonitor({ workflow, runs, queryProven = null, g
     }
   }
   const outcome = classifyScheduledMonitorRun(latest)
-  let detail = `${outcome.detail}(${describeAge(latest.run_started_at || latest.created_at, now)})`
+  let detail = `${outcome.detail}(${describeAge(latest.run_started_at || latest.created_at, now)}${isStandInRun(latest) ? ',main 上補跑的' : ''})`
   let lastGreen = null
   let nonGreenStreak = null
   let lowerBound = false
@@ -3405,6 +3406,33 @@ export function classifyScheduledMonitor({ workflow, runs, queryProven = null, g
 }
 
 const ISO_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
+/** 補跑 = 合併後以 repository_dispatch 在 main 上跑同一支 workflow(scheduled-run-request.mjs SCHEDULED_RUN_WORKFLOWS;listing 的 standIn) */
+const isStandInRun = run => lower(run?.event) === 'repository_dispatch'
+/** 「排程有沒有照時間跑」只看 cron 自己觸發的那幾次:補跑證明內容是好的,不證明 cron 還活著 */
+const newestCronRun = list => list.find(run => !isStandInRun(run)) ?? list[0]
+
+/**
+ * 補跑併進排程的清單(純函式;BL-746)。性質:「main 上這支檢查最近一次是不是綠、之後連幾次沒綠」—— 補跑跑的是預設分支同一份 workflow
+ * 與它的 HEAD,跟下一次 cron 等價,不必等 cron 才歸零;分支 push 觸發的不是 main,不收(查詢只問 repository_dispatch + branch=main)。
+ * 排程一次都沒有、或補跑讀不到 → 原樣(0 筆的判法只看 cron)。補跑只收「比讀到的最舊一次排程還新」的:更舊的那段排程沒讀到,併進去會少數。
+ */
+export function withStandInRuns({ runs, greens }, standIn) {
+  if (!runs?.ok || !runs.runs.length || !standIn?.ok || !standIn.runs.length) return { runs, greens, standInAfter: () => 0 }
+  const at = run => toEpochMs(run?.created_at)
+  const sawAll = Number.isInteger(runs.totalCount) && runs.runs.length >= runs.totalCount
+  const oldest = sawAll ? -Infinity : Math.min(...runs.runs.map(at))
+  const merged = [...runs.runs, ...standIn.runs.filter(run => at(run) > oldest)].sort((a, b) => at(b) - at(a))
+  const green = standIn.runs.find(run => lower(run.conclusion) === 'success') ?? null
+  const complete = Number.isInteger(standIn.totalCount) && standIn.runs.length >= standIn.totalCount
+  return {
+    runs: { ...runs, runs: merged, totalCount: Number.isInteger(runs.totalCount) && Number.isInteger(standIn.totalCount) ? runs.totalCount + standIn.totalCount : null },
+    greens: greens?.ok && green && !(at(greens.run) >= at(green)) ? { ...greens, run: green } : greens,
+    // 某個時間之後跑完的補跑有幾次;這一頁蓋不到那麼早 → null(次數講「至少」)
+    standInAfter: since => (complete || standIn.runs.some(run => at(run) <= toEpochMs(since))
+      ? standIn.runs.filter(run => at(run) > toEpochMs(since) && lower(run.status) === 'completed').length : null),
+  }
+}
+
 /** 讀不到是因為傳輸 / 伺服器暫時性問題(斷線、5xx、限流、回應不是 JSON)—— 這種結果不得進快取。 */
 const transientFailure = response => !response.ok && (response.code === 0 || response.code === 403 || response.code === 408 ||
   response.code === 429 || response.code >= 500 || response.error === '回應不是 JSON')
@@ -3412,7 +3440,7 @@ const transientFailure = response => !response.ok && (response.code === 0 || res
 /**
  * 讀全部排程監看。**只讀**:每一個請求都是 GET。分兩批、每批平行送(`githubBatch(paths)` 回與 paths 同序的
  * `{ ok, code, text }`;預設 curlGitHubParallel)。測試可只注入單筆的 `github(path)`。
- *   第一批(每支 2 個):最近 5 次排程 run;最後一次綠(status=success 的第 1 筆)。
+ *   第一批(每支 2 個):最近 5 次排程 run;最後一次綠(status=success 的第 1 筆)。收得到補跑的(standIn)多一個:main 上最近 5 次補跑(withStandInRuns)。
  *   第二批(依第一批而定):不是綠 → 那次的 job 清單;最近 5 次沒綠又查得到最後一次綠 → 之後跑完幾次;
  *     0 筆 / 404 / 逾期 → workflow 狀態;這一輪沒有任何一支拿到資料 → repo 層對照組(同一個 event=schedule 篩選)。
  *   0 筆的那幾支另讀本地 git:每條 cron 何時加進預設分支(`cronAdded`,預設 cronAddedOnDefaultBranch)。
@@ -3432,7 +3460,7 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
     transientFailures: 0,
   }
   const record = (workflow, verdict) => {
-    readout.monitors[workflow.file] = { file: workflow.file, name: workflow.name, crons: workflow.crons, ...verdict }
+    readout.monitors[workflow.file] = { file: workflow.file, name: workflow.name, crons: workflow.crons, ...(workflow.standIn ? { standIn: true } : {}), ...verdict }
   }
   if (!repository) {
     for (const workflow of found.workflows) {
@@ -3457,18 +3485,19 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
     readout.transientFailures += parsed.filter(transientFailure).length
     return parsed
   }
-  // 一條 run 清單查詢的回應:每一筆都要符合網址上的篩選(event=schedule 一律有;其餘依查詢而定)
-  const runList = (response, { status = null, conclusion = null, createdAfter = null } = {}) => {
+  // 一條 run 清單查詢的回應:每一筆都要符合網址上的篩選(event 一律有;其餘依查詢而定)
+  const runList = (response, { event = 'schedule', branch = null, status = null, conclusion = null, createdAfter = null } = {}) => {
     if (!response.ok) return { ok: false, code: response.code, error: response.error || null }
     const runs = response.body?.workflow_runs
     if (!Array.isArray(runs)) return { ok: false, code: response.code, error: '回應裡沒有 workflow_runs' }
     const after = createdAfter === null ? null : toEpochMs(createdAfter)
-    const off = runs.filter(run => !run || typeof run !== 'object' || lower(run.event) !== 'schedule'
+    const off = runs.filter(run => !run || typeof run !== 'object' || lower(run.event) !== event
+      || (branch !== null && run.head_branch !== branch)
       || (status !== null && lower(run.status) !== status)
       || (conclusion !== null && lower(run.conclusion) !== conclusion)
       || (after !== null && !(toEpochMs(run.created_at) > after)))
     if (off.length) {
-      const wanted = ['event=schedule', status && `status=${status}`, conclusion && `conclusion=${conclusion}`, createdAfter && `created>${createdAfter}`].filter(Boolean).join('、')
+      const wanted = [`event=${event}`, branch && `branch=${branch}`, status && `status=${status}`, conclusion && `conclusion=${conclusion}`, createdAfter && `created>${createdAfter}`].filter(Boolean).join('、')
       return { ok: false, code: response.code, error: `篩選沒生效:回了 ${off.length} 筆不符(${wanted})的 run` }
     }
     return { ok: true, totalCount: response.body.total_count, runs }
@@ -3478,10 +3507,11 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
 
   // 第一批。只取排程那幾次(event=schedule):visual-regression.yml 也接 PR 分支的重拍請求(push)與 dispatch,
   // 「這支 workflow 最新的一次」不等於「排程監看最新的一次」(M37)。
-  const first = fetchAll(found.workflows.flatMap(workflow => [
+  const standIns = found.workflows.filter(workflow => workflow.standIn)
+  const first = fetchAll([...found.workflows.flatMap(workflow => [
     `${scheduled(workflow.file)}&per_page=${MONITOR_RECENT_RUNS}`,
     `${scheduled(workflow.file)}&status=success&per_page=1`,
-  ]))
+  ]), ...standIns.map(workflow => `${workflowPath(workflow.file)}/runs?event=repository_dispatch&branch=main&per_page=${MONITOR_RECENT_RUNS}`)])
   const observed = found.workflows.map((workflow, index) => {
     const runs = runList(first[index * 2])
     const greensList = runList(first[index * 2 + 1], { conclusion: 'success' })
@@ -3490,6 +3520,10 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
   })
   let queryProven = observed.some(item => item.runs.ok && item.runs.runs.length > 0)
   const greensProven = observed.some(item => item.greens.ok && item.greens.run)
+  standIns.forEach((workflow, index) => {
+    const item = observed.find(entry => entry.workflow === workflow)
+    Object.assign(item, withStandInRuns(item, runList(first[found.workflows.length * 2 + index], { event: 'repository_dispatch', branch: 'main' })))
+  })
 
   // 第二批
   const plan = []
@@ -3511,7 +3545,7 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
     const completed = list.filter(run => lower(run.status) === 'completed')
     const latest = completed[0] || null
     const stale = Boolean(newest && lower(newest.status) === 'completed'
-      && scheduleOverdue(workflow.crons, newest.created_at, now).overdue === true)
+      && scheduleOverdue(workflow.crons, newestCronRun(list).created_at, now).overdue === true)
     if ((runs.ok && !newest) || runs.code === 404 || stale) {
       ask(workflowPath(workflow.file), response => {
         item.meta = { code: response.code, state: response.body?.state ?? null, created_at: response.body?.created_at ?? null }
@@ -3537,7 +3571,8 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
       if (!pageGreen && !sawAll && typeof since === 'string' && ISO_SECOND.test(since)) {
         ask(`${scheduled(workflow.file)}&status=completed&created=${encodeURIComponent(`>${since}`)}&per_page=1`, response => {
           const after = runList(response, { status: 'completed', createdAfter: since })
-          item.streak = after.ok && Number.isInteger(after.totalCount) ? { ok: true, totalCount: after.totalCount } : { ok: false }
+          const standIn = item.standInAfter ? item.standInAfter(since) : 0
+          item.streak = after.ok && Number.isInteger(after.totalCount) && standIn !== null ? { ok: true, totalCount: after.totalCount + standIn } : { ok: false }
         })
       }
     }

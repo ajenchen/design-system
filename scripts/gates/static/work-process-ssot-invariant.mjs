@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:b711188794ff
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:6b5e5f0f58e8
  * @implements-reviewed 2026-12-08: 住處 v13 在第 7 點例外加「`scripts/gates/static/merge-point.mjs` 除外」、「合回點」加一段「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」(BL-321);仍是多包 / 多步工作流程的唯一住處,新引用路徑照 W 系列查存在,本檔 W1–W6 的判定不用改
  * @implements-reviewed 2026-12-09: 住處 v14 只改「合回點」一句(「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」,BL-340)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,本檔 W1–W6 的判定不用改
  * @implements-reviewed 2026-12-11: 住處 v15 只在「合回點」的目標覆蓋核對加一句(逐塊比組成欄與規劃原句,BL-421)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,判定不改。
@@ -22,6 +22,7 @@
  * @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);檔頭「v25(2026-12-20)」= 版本紀錄最後一列,仍是多包 / 多步工作流程的唯一住處,新引用的路徑都存在,W1–W6 判定不用改
  * @implements-reviewed 2026-12-20: 住處「v26(2026-12-20)」(0.1.0-beta.168 bl782 包,BL-782 (4))只在「適用」之後加「派工單」一段(派工帶共用規則一行、四條指向「本機檢查」/ 沙箱 / 分診 / 衝突回報)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,新段落引用的路徑都存在、沒有「依據」數字,W1–W6 判定不用改
  * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 1、2 只改「本機檢查」「合回點」各一句與 v23 版本紀錄那一列的說明(版號、日期不變);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @implements-reviewed 2026-12-22: 住處「v27(2026-12-22)」只改「每一包」第 1 點一處(逐狀態對照不算的檔加「新元件」)、版本紀錄加 v27 一列並把 v23 一列搬到出處檔第 5 節;仍是多包 / 多步工作流程的唯一住處,本檔六項判定不用改
  * @implements packages/design-system/ds-canonical/rules/work-process.md#迭代 「本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。」 sha:75b37d83d257
  * @gate-contract
  *   保證: 多包 / 多步工作流程只有一個住處 packages/design-system/ds-canonical/rules/work-process.md,而且它每次對話都載入

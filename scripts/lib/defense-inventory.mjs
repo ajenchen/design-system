@@ -275,7 +275,7 @@ export function readingsOf(row, env) {
           const reason = unmeasured(`preToolStops 只記寫入前(PreToolUse)的擋下，${name} ${registration}，這份紀錄量不到${stop}`)
           return { cost: cost ?? reason, catches: reason, falseBlocks: reason }
         }
-        // 寫入前 hook:帳本有擋下帳(preToolStops),判讀(真擋 / 誤擋、去重)由 readers 包接(BL-501)—— 理由照帳本實況寫,不寫「沒有帳」
+        // 寫入前 hook:帳本有擋下帳(preToolStops),去重後的讀數與名單在 defense-health.mjs preToolStopReading(防線健康那一行);真擋 / 誤擋帳本分不出 → 本表照實寫量不到
         // registry 的 id 帶副檔名(hook:check_x.sh),帳本 preToolStops 的鍵是 hook 名不帶 .sh(agent-token-readback identifyPreToolHook)
         const stopKey = [name, name.replace(/\.(?:sh|mjs|js|py)$/, '')].find((key) => env.preToolStops?.has(key)) ?? name.replace(/\.(?:sh|mjs|js|py)$/, '')
         const ledgerNote = env.preToolStops === null || env.preToolStops === undefined
@@ -283,7 +283,7 @@ export function readingsOf(row, env) {
           : env.preToolStops.has(stopKey)
             ? (() => { const r = env.preToolStops.get(stopKey); return `${LEDGER} 這一版 preToolStops.${stopKey} 記了擋下 ${r.blocks} 次(acted ${r.acted} / retried ${r.retried} / switched ${r.switched} / rewordOnly ${r.rewordOnly} / noReply ${r.noReply}、被擋多出 ${r.fresh} token;${[...r.merges].join('、')} 逐筆相加、沒去重)` })()
             : `${LEDGER} 這一版的 preToolStops 沒有 ${stopKey}(沒觀察到擋下 ≠ 量到 0:記帳只認得出擋下文字寫了登記名、或第一行對得上恰好一支 hook 原始碼的那幾次)`
-        const notRead = `${ledgerNote};把它讀成真擋 / 誤擋 / 花費的讀者由 readers 包接(BL-501;scripts/tools/agent-token-readback.mjs 檔頭),本表還沒讀`
+        const notRead = `${ledgerNote};去重後每支擋下後做了什麼看 release:status 防線健康「寫入前 hook 擋下帳」;帳本只認得下一步做了什麼,分不出那一次該不該擋`
         return { cost: cost ?? unmeasured(`registry 沒寫 costSeconds、${UIUX_DATA_PATH} costs.hooks 沒量這支;${notRead}`), catches: unmeasured(notRead), falseBlocks: unmeasured(notRead) }
       }
       const noLedger = `${LEDGER} 沒有 ${prefix} 這一種的擋下紀錄(合回點帳本記的擋下只有結束前檢查 stops 與寫入前 hook preToolStops)`

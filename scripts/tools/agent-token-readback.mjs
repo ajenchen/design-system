@@ -54,7 +54,7 @@
 // 1208 次擋下認得出 1178 次)。擋下後那一步(preToolOutcomeFor,與結束前檢查擋下帳同一套「下一輪做了什麼」判法):同工具同對象 = retried、
 // 換工具做同一件事 = switched、做別的 = acted、只有文字 = rewordOnly、沒回覆 = noReply;花費 = 擋下後到第一個工具呼叫為止的回覆。
 // 記進帳本 packages[].preToolStops 與 coordinator.preToolStops = { <hook 名>: { blocks, retried, switched, acted, rewordOnly, noReply, fresh } }
-//(preToolStopsProblems 驗;舊筆沒有 = 量不到)。讀者那一半(rule-placement.md「檢查的帳」的真擋 / 誤擋判讀)由 readers 包接。
+//(preToolStopsProblems 驗;舊筆沒有 = 量不到)。讀者 = scripts/lib/defense-health.mjs preToolStopReading(去重後每支擋下後做了什麼,名單交 /knowledge-prune D2;該不該擋帳本分不出)。
 // M37:要保證的是「擋下後交付物真的變好」,retried 只知道「改了輸入再試」、改的是實質還是說法量不到 —— 是下限,不是誤擋率本身。
 // BL-595:M13(該不該問)擋下後記「補了東西」要看交付物 —— 回覆寫出的出處檔在擋下後真的被讀 / 搜 / 改過(checkedCitedFiles),只補一行出處 = 只改說法。
 // 每包的 BL 編號 = 派工 prompt 裡 `backlog.mjs --brief BL-… ` 列的編號(派工單的規格基準,BRIEF-COMMON);沒有那一行才取 prompt 開頭的 BL 編號;

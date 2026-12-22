@@ -630,6 +630,7 @@
     "hook:stop_repository_text_checks.sh": "ai-discipline",
     "hook:stop_self_audit.sh": "ai-discipline",
     "husky:pre-commit": "pr-ci-surface",
+    "husky:pre-push": "release-install",
     "protection:design-system-authority": "agent-git",
     "protection:product-consumer": "agent-git",
     "protection:published-template": "agent-git",
