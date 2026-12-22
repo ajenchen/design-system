@@ -651,6 +651,26 @@
     },
     {
       "kind": "prop",
+      "name": "autoComplete",
+      "component": "Select",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/SelectProps.autoComplete",
+      "to": null,
+      "do": "手機不再改用瀏覽器原生的 <select>,只有那一條路吃的 autoComplete 跟著拿掉。桌機本來就沒有作用;把這個屬性刪掉即可。",
+      "spec": "src/components/Select/select.spec.md「單一路徑（不分裝置）」"
+    },
+    {
+      "kind": "prop",
+      "name": "autoFocus",
+      "component": "Select",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/SelectProps.autoFocus",
+      "to": null,
+      "do": "手機不再改用瀏覽器原生的 <select>,只有那一條路吃的 autoFocus 跟著拿掉。桌機本來就沒有作用;要一打開就聚焦,自己用 ref 呼叫 focus()。",
+      "spec": "src/components/Select/select.spec.md「單一路徑（不分裝置）」"
+    },
+    {
+      "kind": "prop",
       "name": "asChild",
       "component": "SheetTitle",
       "since": "0.1.0-beta.168",
