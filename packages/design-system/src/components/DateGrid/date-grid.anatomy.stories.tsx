@@ -5,6 +5,7 @@ import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/DateGrid/設計規格',
@@ -136,7 +137,7 @@ export const Overview = {
 
       <div>
         <H3>屬性速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -169,7 +170,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -300,7 +302,7 @@ export const ColorMatrix = {
         <H3>日格狀態 × Token 對照</H3>
         <Desc>選中今天時，實心底色保留，底線改用 on-emphasis。</Desc>
       </div>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead>
             <tr>
@@ -329,11 +331,12 @@ export const ColorMatrix = {
             })}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       <div>
         <H3>其他區塊 Token</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -357,7 +360,8 @@ export const ColorMatrix = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -378,7 +382,7 @@ export const SizeMatrix = {
         </Desc>
       </div>
 
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead>
             <tr>
@@ -427,7 +431,8 @@ export const SizeMatrix = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       <div className="flex flex-wrap gap-6 items-start">
         <div className="flex flex-col gap-2">

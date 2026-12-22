@@ -19,6 +19,7 @@ import { orderColumns, type OrderRow } from '@/design-system/stories-helpers/dat
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 範例裡的按鈕做它說的那件事(稽核 L020;user 2026-09-08 F-S2 看得到的按鈕都要能動)
 const done = (title: string) => () => toast({ variant: 'success', title })
@@ -81,7 +82,7 @@ export const Overview: Story = {
 
       <div>
         <H3>內容與間距</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Slot</Th><Th>可選</Th><Th>Typography</Th><Th>上方間距</Th></tr></thead>
             <tbody>
@@ -91,12 +92,13 @@ export const Overview: Story = {
               <tr><Td mono>action</Td><Td>選填</Td><Td>CTA Button</Td><Td>固定 24px(mt-6)</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -113,7 +115,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -200,7 +203,7 @@ export const SlotCombinations: Story = {
       </div>
       <div>
         <H3>內容間距</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -215,7 +218,8 @@ export const SlotCombinations: Story = {
               <tr><Td>description → action</Td><Td mono>mt-6</Td><Td>固定 24px(展示性元件,不隨密度變)</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </ExampleStack>
   ),

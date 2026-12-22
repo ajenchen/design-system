@@ -6,6 +6,7 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Combobox/設計規格',
@@ -158,7 +159,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -185,7 +186,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -397,7 +399,7 @@ export const ColorMatrix = {
 
         {/* edit mode */}
         <ExampleSection title="edit 模式">
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="border-collapse">
               <thead><tr><Th>State</Th>{editStates.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
               <tbody>
@@ -434,12 +436,13 @@ export const ColorMatrix = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </ExampleSection>
 
         {/* readonly & disabled */}
         <ExampleSection title="readonly / disabled">
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="border-collapse">
               <thead><tr><Th>Mode</Th><Th>有值</Th><Th>空值</Th><Th>Token</Th></tr></thead>
               <tbody>
@@ -459,7 +462,8 @@ export const ColorMatrix = {
                 ))}
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </ExampleSection>
 
         {/* Tag colors in disabled mode */}
@@ -493,7 +497,7 @@ export const SizeMatrix = {
       <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。tagPadding 用 calc() 計算確保 Tag 四邊等距——公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。" />
 
       {/* Token comparison table */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr>
             <Th>屬性</Th>
@@ -574,7 +578,8 @@ export const SizeMatrix = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       {/* Visual preview — edit */}
       <ExampleSection title="預覽 — 各尺寸 edit">

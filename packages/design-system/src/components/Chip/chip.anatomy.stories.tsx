@@ -5,6 +5,7 @@ import { useArgs } from 'storybook/preview-api'
 import { Star, Tag as TagIcon } from 'lucide-react'
 import { Chip, ChipGroup } from './chip'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 type InspectorArgs = {
   type: 'single' | 'multiple'
@@ -41,7 +42,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
@@ -49,12 +50,13 @@ export const Overview: Story = {
               <tr><Td mono>Chip</Td><Td mono>value(必填),startIcon,badge(計數指示器,ReactNode),endIcon(如 ChevronDown),disabled</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>與 SegmentedControl 的差異</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th></Th><Th>Chip</Th><Th>SegmentedControl</Th></tr></thead>
             <tbody>
@@ -64,7 +66,8 @@ export const Overview: Story = {
               <tr><Td>溢出處理</Td><Td>layout="scroll" / "menu"(共用 horizontal-overflow pattern)</Td><Td>不支援 overflow</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -150,7 +153,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>各狀態的色彩</H3>
         <Desc>底色固定為 <code>--surface</code>，圖示跟隨文字變色。停用時即使已選取，也會移除選取色。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>狀態</Th><Th>底色</Th><Th>邊框</Th><Th>文字與圖示</Th></tr></thead>
             <tbody>
@@ -170,7 +173,8 @@ export const ColorMatrix: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
@@ -241,7 +245,7 @@ export const SizeMatrix: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>高度跟隨 h-field-sm</H3>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>項目</Th><Th>值</Th><Th>Token / 對齊</Th></tr></thead>
             <tbody>
@@ -255,7 +259,8 @@ export const SizeMatrix: Story = {
               <tr><Td>Typography</Td><Td mono>text-body font-medium</Td><Td>14px 500 leading-compact</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <ChipGroup type="single" defaultValue="all">
           <Chip value="all">全部</Chip>
           <Chip value="active">進行中</Chip>

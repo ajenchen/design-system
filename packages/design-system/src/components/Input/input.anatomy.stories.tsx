@@ -7,6 +7,7 @@ import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, INPUT_ZONES as Z } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Input/設計規格',
@@ -120,7 +121,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="屬性">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Input 屬性表">
+        <ScrollArea aria-label="Input 屬性表">
           <table className="text-caption border-collapse">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -143,7 +144,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -369,7 +371,7 @@ export const ColorMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="編輯與驗證" description="在 hover 列滑過欄位，在 focus 列聚焦，對照右側的邊框色。">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="編輯與驗證對照表">
+        <ScrollArea aria-label="編輯與驗證對照表">
           <table className="border-collapse">
             <thead><tr><Th>狀態</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
@@ -395,12 +397,13 @@ export const ColorMatrix = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* readonly & disabled */}
       <ExampleSection title="唯讀與停用" description="下表顯示靜止狀態。唯讀欄位用鍵盤聚焦時，邊框轉為主色。停用欄位無法聚焦。">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="唯讀與停用對照表">
+        <ScrollArea aria-label="唯讀與停用對照表">
           <table className="border-collapse">
             <thead><tr><Th>模式</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
@@ -422,12 +425,13 @@ export const ColorMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Icon color rules */}
       <ExampleSection title="圖示色彩">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="圖示色彩對照表">
+        <ScrollArea aria-label="圖示色彩對照表">
           <table className="border-collapse text-caption">
             <thead><tr><Th>元素</Th><Th>角色</Th><Th>default</Th><Th>hover</Th><Th>disabled</Th></tr></thead>
             <tbody>
@@ -447,7 +451,8 @@ export const ColorMatrix = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -462,7 +467,7 @@ export const SizeMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="高度與圖示" description="欄位和同尺寸的按鈕等高。lg 的圖示由 16px 放大到 20px。">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="尺寸比較">
+        <ScrollArea aria-label="尺寸比較">
           <table className="border-collapse text-caption">
             <thead><tr>
               <Th>屬性</Th>
@@ -494,12 +499,13 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Visual preview — all sizes × all modes */}
       <ExampleSection title="各尺寸的四種模式">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="各尺寸的四種模式對照表">
+        <ScrollArea aria-label="各尺寸的四種模式對照表">
           <table className="border-collapse">
             <thead><tr>
               <Th>尺寸</Th>
@@ -534,7 +540,8 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),

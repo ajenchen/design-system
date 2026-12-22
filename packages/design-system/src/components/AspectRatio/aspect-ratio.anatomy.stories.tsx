@@ -9,6 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AspectRatio } from './aspect-ratio'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 /**
  * AspectRatio 設計規格——固定長寬比容器 primitive。
@@ -35,7 +36,7 @@ export const Overview: Story = {
     <div>
       <H3>比例框的尺寸</H3>
       <Desc>外框寬度跟隨父層，高度等於寬度除以 ratio。例如寬 320px、比例 16:9 時，高度是 180px。</Desc>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="text-caption border-collapse">
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>作用</Th></tr></thead>
           <tbody>
@@ -45,7 +46,8 @@ export const Overview: Story = {
             <tr><Td mono>children</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>內容不會自動填滿。圖片可用 <code>w-full h-full object-cover</code>。</Td></tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </div>
   ),
 }

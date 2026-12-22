@@ -5,6 +5,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Tabs/設計規格',
@@ -42,7 +43,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -64,7 +65,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -165,7 +167,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>三種 Size — 對應 <code>--tab-height-*</code> token</H3>
         <Desc>分頁高度由 <code>--tab-height-*</code> 決定，隨密度切換。</Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>Size</Th><Th>Token</Th><Th>字體</Th><Th>使用場景</Th></tr></thead>
             <tbody>
@@ -174,7 +176,8 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>--tab-height-lg</Td><Td>text-body-lg</Td><Td>分頁列取代頁首</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <div className="flex flex-col gap-6">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <div key={size}>
@@ -208,7 +211,7 @@ export const ColorMatrix: Story = {
         <Desc>
           未選取時滑過只改變文字色。選中項目另有一條 2px 的主色底線。
         </Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -245,7 +248,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <p className="text-footnote text-fg-muted mt-3">
           選取底線覆蓋 1px 的分隔線，兩者底部對齊。
         </p>

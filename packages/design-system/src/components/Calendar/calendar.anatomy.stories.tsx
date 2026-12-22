@@ -8,6 +8,7 @@ import { CalendarDemo } from './_calendar-demo'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/設計規格',
@@ -229,7 +230,7 @@ export const ColorMatrix: Story = {
         <div>
           <H3>日期格視覺 token</H3>
           <Desc>月檢視各週等高，每格至少 61px。事件列高 24px，格內間距為 --calendar-gap（4px）。</Desc>
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse">
               <thead>
                 <tr>
@@ -306,13 +307,14 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
 
         <div>
           <H3>事件視覺 token</H3>
           <Desc>長條用 CAT_EVENT，唯讀用 CAT_SUBTLE，時段色條用 CAT_ACCENT。兩種事件的文字都從左側 8px 處開始。</Desc>
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse">
               <thead>
                 <tr>
@@ -354,7 +356,8 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
       </div>
     )

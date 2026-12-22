@@ -15,6 +15,7 @@ import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/設計規格',
@@ -46,7 +47,7 @@ export const Overview: Story = {
 
       <div>
         <H3>定位與動畫</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>職責</Th><Th>實作</Th></tr></thead>
             <tbody>
@@ -55,12 +56,13 @@ export const Overview: Story = {
               <tr><Td>sideOffset（距觸發點）</Td><Td mono>8px</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
@@ -69,7 +71,8 @@ export const Overview: Story = {
               <tr><Td mono>HoverCardContent</Td><Td mono>side = bottom，align = center，collisionPadding = 8px</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),

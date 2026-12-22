@@ -7,6 +7,7 @@ import { LinkInput } from './link-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, TokenAnnotation, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/LinkInput/設計規格',
@@ -128,7 +129,7 @@ export const Overview = {
       </ExampleSection>
 
       <ExampleSection title="常用屬性">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -150,12 +151,13 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Interaction flow */}
       <ExampleSection title="互動流程" description="離開欄位或按 Enter 時檢查格式。開始打字時清除格式錯誤。">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>觸發</Th><Th>效果</Th></tr></thead>
             <tbody>
@@ -173,7 +175,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -365,7 +368,7 @@ export const ColorMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="編輯（edit）" description="連結用主色，輸入中的文字用一般文字色。格式錯誤時邊框改用 --error。">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead>
               <tr>
@@ -419,12 +422,13 @@ export const ColorMatrix = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* readonly + disabled */}
       <ExampleSection title="唯讀與停用">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead>
               <tr>
@@ -461,12 +465,13 @@ export const ColorMatrix = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Hover states detail */}
       <ExampleSection title="滑鼠移入與按下">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr><Th>元素</Th><Th>預設</Th><Th>移入</Th><Th>按下</Th></tr></thead>
             <tbody>
@@ -507,7 +512,8 @@ export const ColorMatrix = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -524,7 +530,7 @@ export const SizeMatrix = {
       <ExampleSection title="欄位與鉛筆尺寸" description="表中高度對應密度 md。密度 lg 時，sm、md、lg 分別為 32、36、40 px。鉛筆底色直徑比圖示大 2 px。" />
 
       {/* Token comparison table */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr>
             <Th>屬性</Th>
@@ -556,7 +562,8 @@ export const SizeMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       {/* Visual preview */}
       <ExampleSection title="連結">

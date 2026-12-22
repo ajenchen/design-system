@@ -17,6 +17,7 @@ import {
 } from './command'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { fn } from 'storybook/test'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/設計規格',
@@ -56,7 +57,7 @@ export const Overview: Story = {
 
       <div>
         <H3>結構元件</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>元件</Th><Th>作用</Th></tr></thead>
             <tbody>
@@ -68,7 +69,8 @@ export const Overview: Story = {
               <tr><Td mono>CommandEmpty</Td><Td>與 CommandList 同層，沒有結果時顯示訊息。載入時可在此放 CommandLoading。</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
     </div>
@@ -87,6 +89,7 @@ export const Accessibility = {
         <p>內嵌清單用 <code>label</code> 命名搜尋框。全域面板預設讀作「搜尋指令」。</p>
         <ul className="list-disc pl-5">
           <li>搜尋框是 <code>combobox</code>，用 <code>aria-controls</code> 指向 <code>listbox</code>，以 <code>aria-expanded</code> 表示開合。</li>
+          <li>項目裡有操作鈕（改名、封存）時，清單改用 <code>grid</code>，每個項目是一列，讀屏才讀得到按鈕。</li>
           <li>搜尋框與清單的 <code>aria-activedescendant</code> 指向同一個反白項目。用滑鼠點選結果時，焦點留在搜尋框。</li>
           <li>上下鍵移動反白，Home 和 End 跳到首尾，Enter 執行。輸入法組字時不觸發指令。</li>
           <li>在 <code>CommandDialog</code> 按 Esc 關閉並回到原來的入口。內嵌清單不會關閉。</li>

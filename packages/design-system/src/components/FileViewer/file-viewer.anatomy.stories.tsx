@@ -4,6 +4,7 @@ import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/FileViewer/設計規格',
@@ -45,7 +46,7 @@ export const Overview: Story = {
       <div>
         <H3>檢視器的四個區域</H3>
         <Desc>開啟後，工具列固定在上方，檔案填滿剩餘空間。按 I 展開右側資訊面板，多檔瀏覽時可在下方加上縮圖列。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -82,12 +83,13 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>FileViewer 屬性</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -125,12 +127,13 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>FileInfo 檔案資料</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -159,7 +162,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -235,7 +239,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>檢視器固定使用深色</H3>
         <Desc>遮罩和檢視器使用 <code>data-theme="dark"</code>，頁面保留自己的主題。工具列、資訊面板與縮圖列都有不透明底色，讓文字與按鈕保持清楚。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -317,7 +321,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -332,7 +337,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>框架尺寸</H3>
         <Desc>檢視器填滿可用空間，沒有尺寸選項。工具列高度、按鈕和間距隨密度調整。資訊面板固定寬 320 px，縮圖列固定高 96 px，剩餘區域留給檔案。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -389,12 +394,13 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>資訊面板尺寸</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -436,7 +442,8 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -450,7 +457,7 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>圖片縮放與平移</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -507,12 +514,13 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>控制項的顯示條件</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -549,13 +557,14 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>快捷鍵與畫面操作</H3>
         <Desc>在說明欄、縮放輸入框或其他可編輯區域打字時，不會換檔、縮放或切換資訊面板。按 Esc 仍可關閉檢視器。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -616,12 +625,13 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>載入、空清單與錯誤</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -653,7 +663,8 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -668,7 +679,7 @@ export const RendererRegistry: Story = {
       <div>
         <H3>預覽方式的選擇順序</H3>
         <Desc>要支援 PDF 等其他格式，可用 <code>registerFileRenderer</code> 註冊預覽元件。檢視器依序測試 <code>canRender</code>，採用第一個符合條件的元件。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -695,7 +706,8 @@ export const RendererRegistry: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>

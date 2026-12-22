@@ -8,6 +8,7 @@ import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { fn } from 'storybook/test'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta<typeof AccountMenu> = {
   title: 'Design System/Components/AccountMenu/設計規格',
@@ -40,7 +41,7 @@ export const Overview: Story = {
 
       <section>
         <H3>固定結構</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>部位</Th><Th>設定</Th><Th>作用</Th></tr></thead>
             <tbody>
@@ -50,7 +51,8 @@ export const Overview: Story = {
               <tr><Td>自訂動作</Td><Td mono>children</Td><Td>取代預設動作，保留姓名。</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </section>
     </div>
   ),

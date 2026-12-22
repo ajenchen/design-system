@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Button/設計規格',
@@ -211,7 +212,7 @@ export const Overview = {
       </ExampleSection>
 
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -237,7 +238,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -452,7 +454,7 @@ export const ColorMatrix = {
     // 標題區 → 兩張表 = loose(A4);兩張表之間維持原本的 32
     <ExampleStack>
       <ExampleSection title="Variant × State 色彩對照" description="橫向比較各狀態，縱向比較強調等級。" />
-    <div className="overflow-x-auto">
+    <ScrollArea>
       <table className="border-collapse">
         <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
         <tbody>
@@ -469,9 +471,10 @@ export const ColorMatrix = {
           ))}
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
     <ExampleSection title="danger = true">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
@@ -488,7 +491,8 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -507,7 +511,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="Size Token 對照" description="xs 尺寸固定。切換密度時，sm、md 與 lg 會一起調整。" />
     {/* Token comparison table */}
-    <div className="overflow-x-auto">
+    <ScrollArea>
       <table className="border-collapse text-caption">
         <thead><tr>
           <Th>屬性</Th>
@@ -549,11 +553,12 @@ export const SizeMatrix = {
           </tr>
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr>
             <Th>Variant</Th>
@@ -574,7 +579,8 @@ export const SizeMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
     </ExampleStack>
   ),
