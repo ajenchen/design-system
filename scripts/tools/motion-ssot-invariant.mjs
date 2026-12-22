@@ -57,6 +57,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -158,6 +159,8 @@ if (SELFTEST) {
   //     indicator-150.ts(`[--tw-ease:ease-out]`)一併當注入
   codeFiles.push({ path: '__selftest__/sidebar-width-before.tsx', text: 'const s = cn("group peer", panel?.resizing ? "transition-none" : "transition-[width] duration-200 ease-linear motion-reduce:duration-0")' })
   codeFiles.push({ path: '__selftest__/carousel-dot-before.tsx', text: "const d = cn('h-1.5 rounded-full transition-[width] motion-reduce:duration-0', active ? 'w-4' : 'w-1.5')" })
+  // 字串裡有註解記號(image/*),違規寫在它後面:看不到後面的程式 = 量具瞎了
+  codeFiles.push({ path: '__selftest__/after-comment-mark-in-string.tsx', text: "const accept = 'image/*'\nconst v = cn('transition-[width] duration-200 ease-linear')\n/* 說明 */" })
   // M7 的其他寫法(BL-164,0.1.0-beta.162 前 M7 只認 `transition-[…]` 與 `[transition:…]`):進度條那種 `transition-all`、
   // arbitrary 的 `[transition:all_…]` 與 `[transition-property:…]`、inline style 物件的 transition、DS CSS 檔的 transition 宣告
   codeFiles.push({ path: '__selftest__/progress-fill-before.tsx', text: "const p = <Indicator className={cn('h-full rounded-full transition-all duration-300 motion-reduce:duration-0', fill)} style={{ width: `${v}%` }} />" })
@@ -201,10 +204,8 @@ const NON_SPECIFIC = /^(motion-safe|motion-reduce|print|sm|md|lg|xl|2xl|max-sm|m
 const STATE_GATED_OPEN_CLOSE = /^animate-(in|out|overlay-(enter|exit)|collapsible-(up|down)|accordion-(up|down))$/
 
 // 註解不算宣告:檔頭說明「修前長什麼樣」不該被當成宣告(Tailwind 雖然也會掃到註解,但沒有元素掛它)。
-// 區塊註解 /* … */ 換成等長空白(保留行號);行註解只認行首或空白後的 `//`(網址裡的 `https://` 不算)。
-const stripComments = (text) => text
-  .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-  .replace(/(^|\s)\/\/.*$/gm, (m, lead) => lead)
+// 註解換成等長空白(保留行號),字串與 JSX 內文裡的註解記號不算(lib/source-comments.mjs)。
+const codeOf = (f) => maskComments(f.text, { path: f.path })
 
 // ── M1 ──────────────────────────────────────────────────────────────────────
 {
@@ -212,7 +213,7 @@ const stripComments = (text) => text
   const outsideSsot = []
   let animateTokens = 0
   for (const f of codeFiles) {
-    const lines = stripComments(f.text).split('\n')
+    const lines = codeOf(f).split('\n')
     lines.forEach((line, i) => {
       for (const m of line.matchAll(ANIMATE_TOKEN)) {
         const token = m[1]
@@ -240,7 +241,7 @@ const stripComments = (text) => text
   const bad = []
   let enterTokens = 0
   for (const f of [...codeFiles, ...motionTs]) {
-    stripComments(f.text).split('\n').forEach((line, i) => {
+    codeOf(f).split('\n').forEach((line, i) => {
       for (const m of line.matchAll(TOKEN)) {
         const { variants, utility } = splitVariants(m[1])
         if (!ENTER.test(utility)) continue
@@ -332,7 +333,7 @@ const OVERLAY_KEYFRAMES = [
   for (const f of new Map([...codeFiles, ...motionTs].map((x) => [x.path, x])).values()) {
     if (!(f.path.startsWith('packages/design-system/src/') || f.path.startsWith('__selftest__/')) || /\.stories\.[jt]sx?$/.test(f.path)) continue
     scanned++
-    stripComments(f.text).split('\n').forEach((line, i) => {
+    codeOf(f).split('\n').forEach((line, i) => {
       for (const m of line.matchAll(ANIMATE_TOKEN)) {
         const u = splitVariants(m[1]).utility.replace(/!/g, '')
         if (u === 'animate-in' || u === 'animate-out') bad.push(`${f.path}:${i + 1} ${m[1]}(播的是外掛帶 filter 的 ${u === 'animate-in' ? 'enter' : 'exit'};改 animate-overlay-${u === 'animate-in' ? 'enter' : 'exit'})`)
@@ -421,7 +422,7 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
   let rotating = 0
   for (const f of codeFiles) {
     if (/^packages\/design-system\/src\/tokens\/motion\//.test(f.path)) continue
-    const text = stripComments(f.text)
+    const text = codeOf(f)
     const lineOf = (idx) => text.slice(0, idx).split('\n').length
     for (const m of text.matchAll(ROTATE)) {
       const token = m[1]
@@ -576,7 +577,7 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
   }
   for (const f of codeFiles) {
     if (!(f.path.startsWith('packages/design-system/src/') || f.path.startsWith('__selftest__/')) || /\.stories\.[jt]sx?$/.test(f.path)) continue
-    stripComments(f.text).split('\n').forEach((line, i) => {
+    codeOf(f).split('\n').forEach((line, i) => {
       const where = `${f.path}:${i + 1}`
       const literalEase = line.match(/(?:^|[\s'"`:])(ease-(?:linear|in|out|in-out))(?=[\s'"`]|$)/)?.[1]
       const lineEaseOk = line.includes(`ease-[${STANDARD}]`) || line.includes(`[--tw-ease:${STANDARD}]`)
@@ -611,7 +612,7 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
   }
   // DS 的 CSS 檔:`transition` / `transition-property` 宣告;曲線看同一個規則區塊,motion-safe 看外層有沒有 no-preference 的媒體查詢
   for (const f of cssFiles) {
-    const text = f.text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const text = codeOf(f)
     for (const m of text.matchAll(/(?<![\w-])(transition(?:-property)?)\s*:\s*([^;{}]+)/g)) {
       const props = m[2].split(',').map((p) => p.trim().split(/\s+/)[0])
       if (!isSized(props)) continue
@@ -652,7 +653,7 @@ if (instrument.length) {
 if (SELFTEST) {
   // 每一條都要紅在**注入的那一筆**上(__selftest__/…),不是紅在 repo 本來就有的問題上 —— 後者證明不了量具抓得到這個形狀
   // 同一條注入了好幾種舊形狀的,每一種都要點名到(只紅其中一種 = 另一種量具沒在量)
-  const REQUIRED = { M3: ['styles/base-before', 'tokens/motion/motion.css', 'tokens/motion/motion-343c3763'], M3b: ['motion-without-own-keyframes', 'own-keyframes-with-filter', 'own-animate-timing-drift', 'tokens/motion/plugin-keyframe', 'agent-panel-before'], M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out', 'progress-fill-before.tsx:1 transition-all:曲線沒有寫', 'progress-fill-before.tsx:1 transition-all:過渡沒有寫在 motion-safe:', 'arbitrary-all-before.tsx:1 motion-safe:[transition:all_200ms_ease-in-out]:曲線不是這顆', 'arbitrary-property-before.tsx:1 motion-safe:[transition-property:max-height]:曲線 ease-out', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':曲線不是這顆', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':inline style 的過渡寫不進 motion-safe:', 'styles/panel-before.css:2 transition: max-height 200ms ease:曲線不是這顆', 'styles/panel-before.css:2 transition: max-height 200ms ease:過渡沒有包在 @media', 'exempt-twice.tsx:2 transition-all:例外登記只涵蓋', 'exempt-no-basis.tsx 例外的依據不在'] }
+  const REQUIRED = { M3: ['styles/base-before', 'tokens/motion/motion.css', 'tokens/motion/motion-343c3763'], M3b: ['motion-without-own-keyframes', 'own-keyframes-with-filter', 'own-animate-timing-drift', 'tokens/motion/plugin-keyframe', 'agent-panel-before'], M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['after-comment-mark-in-string.tsx:2 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out', 'progress-fill-before.tsx:1 transition-all:曲線沒有寫', 'progress-fill-before.tsx:1 transition-all:過渡沒有寫在 motion-safe:', 'arbitrary-all-before.tsx:1 motion-safe:[transition:all_200ms_ease-in-out]:曲線不是這顆', 'arbitrary-property-before.tsx:1 motion-safe:[transition-property:max-height]:曲線 ease-out', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':曲線不是這顆', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':inline style 的過渡寫不進 motion-safe:', 'styles/panel-before.css:2 transition: max-height 200ms ease:曲線不是這顆', 'styles/panel-before.css:2 transition: max-height 200ms ease:過渡沒有包在 @media', 'exempt-twice.tsx:2 transition-all:例外登記只涵蓋', 'exempt-no-basis.tsx 例外的依據不在'] }
   const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M3', 'M3b', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e', 'M7'].filter((id) => {
     const r = results.find((x) => x.id === id)
     return !r || r.ok || !r.detail.some((d) => d.includes('__selftest__/')) || (REQUIRED[id] ?? []).some((k) => !r.detail.some((d) => d.includes(`__selftest__/${k}`)))

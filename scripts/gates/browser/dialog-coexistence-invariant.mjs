@@ -96,6 +96,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_SOURCE } from '../../lib/dialog-coexistence-fixture.mjs'
 import { PNG } from 'pngjs'
 import { maskClipGeometry, maskPaintViolations } from '../../lib/clip-path-shape.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined }
@@ -124,17 +125,14 @@ function walk(dir, pred, acc = []) {
 const CENTER_TRANSLATE = /(?:^|[\s"'`])-translate-[xy]-1\/2\b|translate-[xy]-\[-50%\]/
 const CENTER_SLIDE = /slide-(?:in-from|out-to)-(?:left|right|top|bottom)-(?:1\/2|\[\d+(?:\.\d+)?%\])/
 // 只看 code,不看註解:記錄這個陷阱的註解(dialog.tsx 檔內就有一段)不該把閘弄紅。
-export function stripComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
-}
-export function centerSlideConflict(src) {
-  const code = stripComments(src)
+export function centerSlideConflict(src, path) {
+  const code = maskComments(src, { path })
   return CENTER_TRANSLATE.test(code) && CENTER_SLIDE.test(code)
 }
 function staticMotionScan() {
   const roots = ['packages/design-system/src', 'apps', 'src'].map((r) => join(REPO, r)).filter(existsSync)
   const files = roots.flatMap((r) => walk(r, (n) => /\.(tsx?|css)$/.test(n)))
-  const bad = files.filter((f) => centerSlideConflict(readFileSync(f, 'utf8'))).map((f) => relative(REPO, f))
+  const bad = files.filter((f) => centerSlideConflict(readFileSync(f, 'utf8'), f)).map((f) => relative(REPO, f))
   ck(`S 靜態:置中 translate 與置中 slide class 不得同檔同用(掃 ${files.length} 檔)`, bad.length === 0, bad.join(', '))
 }
 
@@ -269,6 +267,7 @@ function staticSelftest() {
   ck('selftest S:v3 置中 + slide-1/2 組合必被抓到', centerSlideConflict(v3))
   ck('selftest S:輕量浮層 slide-*-2 不得誤報', !centerSlideConflict(light))
   ck('selftest S:只有置中沒有 slide 不得誤報', !centerSlideConflict(centeredOnly))
+  ck('selftest S:字串裡有註解記號(image/*),那組 class 寫在它後面照抓', centerSlideConflict(`const accept = 'image/*'\nconst c = '${v3}'\n/* 說明 */`))
   ck('selftest S:註解裡提到那組 class 不得誤報(只看 code)', !centerSlideConflict(`${centeredOnly}\n// 舊的 slide-in-from-left-1/2 slide-in-from-top-[48%] 已拿掉\n/* slide-out-to-left-1/2 */`))
   // 對照組 2:預設開啟的 Dialog story 缺參數必紅;帶參數 / test-only / 關著的不得誤報
   const mk = (extra, tag = 'Dialog defaultOpen') => `export const X = {\n  name: 'x',\n${extra}\n  render: () => (<${tag}><DialogContent /></Dialog>),\n}\n`

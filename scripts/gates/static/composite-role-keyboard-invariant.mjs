@@ -32,6 +32,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -69,13 +70,8 @@ const ESCAPE_RE = /@composite-role-allow/
  * 本檔檔頭自己寫了「寧可漏抓不要誤抓」,第一版就違反了 ——
  * 誤抓會讓人加 escape 敲衍,比漏抓更貴。下方 selftest 把這 7 種形狀收成對照組。
  */
-export function stripNonCode(source) {
-  let out = source
-  const blank = (m) => m.replace(/[^\n]/g, ' ')
-  out = out.replace(/\/\*[\s\S]*?\*\//g, blank)          // 區塊註解 + JSDoc
-  out = out.replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + blank(m.slice(p1.length)))  // 行註解(不誤殺 http://)
-  out = out.replace(/<code>[\s\S]*?<\/code>/g, blank)     // 文件展示的程式碼片段
-  return out
+export function stripNonCode(source, path) {
+  return maskComments(source, { path }).replace(/<code>[\s\S]*?<\/code>/g, (m) => m.replace(/[^\n]/g, ' ')) // 文件展示的程式碼片段
 }
 
 /** 該位置是不是落在字串裡面(= 不是真的 JSX 屬性)。 */
@@ -98,7 +94,7 @@ function insideString(source, index) {
 export function findEmptyCompositePromises(files) {
   const problems = []
   for (const { path, source: raw } of files) {
-    const source = stripNonCode(raw)
+    const source = stripNonCode(raw, path)
     const lines = raw.split('\n')
     const hasEvidence = EVIDENCE_RE.test(source)
     ROLE_RE.lastIndex = 0
@@ -179,6 +175,7 @@ function selftest() {
     ['只寫角色、沒有任何鍵盤證據 → 必須紅', bad, 1],
     ['只寫 role="toolbar"、每顆一站(BL-633 下游形狀)→ 必須紅', toolbarBare, 1],
     ['role="toolbar" 接了 useToolbarKeyboard → 必須綠', toolbarWired, 0],
+    ['字串裡有註解記號(image/*),違規寫在它後面 → 仍要抓到', `const accept = 'image/*'\n${bad}\n/* 說明 */`, 1],
     ['同檔有 onKeyDown / activedescendant → 必須綠', good, 0],
     ['帶逐行 escape 註解 → 必須綠', escaped, 0],
     ['寫成 role={role} 的預設值形式 → 仍要抓到(只認雙引號會漏)', braced, 1],

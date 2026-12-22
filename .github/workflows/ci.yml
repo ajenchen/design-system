@@ -4653,6 +4653,9 @@ jobs:
           # 冗長輸出摘要(BL-495;scripts/lib/output-summary.mjs —— ci-steps --run、hooks:test、release:status 本機預設只印失敗摘要 + 全文路徑):
           # 失敗行判定表、違規清單 / 雜訊 / 上限 / release:status 分級,對照組 = 修前「最後 5 行」看不到原因。不連網,約 1 秒。
           node --test scripts/tests/lib/test-output-summary.mjs
+          # 「哪幾段是註解」的唯一判法(BL-817;scripts/lib/source-comments.mjs,十支掃寫法的檢查共用):字串 / 樣板 / JSX 內文裡的註解記號不算,
+          # 對照組 = 舊正規式看不到後面的違規;每一份 .ts / .tsx 的註解位置跟 TypeScript 逐段相同。不連網。
+          node --test scripts/tests/lib/test-source-comments.mjs
           # 「現在的路徑在某個 commit 時叫什麼」(scripts/lib/git-path-at-rev.mjs;0.1.0-beta.162):搬過的檔讀到舊路徑那一份、真的新加的 = null、
           # 讀不到 = 丟錯;另重現 DataTable 逐像素閘「宣告清單搬過檔 → 兩筆舊宣告同時生效」並證明跟著改名讀就不會。暫存 git repo,不連網,約 2 秒。
           node --test scripts/tests/lib/test-git-path-at-rev.mjs

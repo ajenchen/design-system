@@ -66,6 +66,7 @@ import { globSync, readFileSync, writeFileSync, readdirSync, statSync } from 'no
 import { join, basename } from 'node:path';
 import ts from 'typescript';
 import { realMarkers } from '../../lib/real-marker.mjs';
+import { maskComments } from '../../lib/source-comments.mjs';
 
 // Storybook also exposes token and pattern stories; a content gate limited to
 // components would let reader-visible drift ship through those two IA branches.
@@ -816,12 +817,9 @@ for (const file of walk(STORIES_DIR)) {
   }
 
   // === Check 4b: Placeholder / abstract content(forbidden per CLAUDE.md `# Story`)===
-  // Strip comments first(/* */ + // + leading * lines)to avoid false positives
-  // when rules are *referenced* in comments.
-  const stripped = content
-    .replace(/\/\*[\s\S]*?\*\//g, '')        // /* ... */
-    .replace(/^\s*\*.*$/gm, '')              // leading * (jsdoc)
-    .replace(/\/\/.*$/gm, '');               // // line comments
+  // Mask comments first to avoid false positives when rules are *referenced* in comments.
+  // 字串裡的註解記號不算註解,後面的程式照樣看得到(lib/source-comments.mjs)。
+  const stripped = maskComments(content, { path: file });
 
   // === Check 4e: JSX canvas 中的 literal Markdown emphasis ===
   // Storybook canvas renders JSX text/attributes as plain text. Writing
