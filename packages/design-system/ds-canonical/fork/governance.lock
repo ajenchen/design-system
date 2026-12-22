@@ -1183,7 +1183,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "e51ee9da59629fa8981ed6e2170c8536f986dec8e457d9bd9821b1dd0bbbc53e",
+      "sha256": "cf9fd43c448fd99f18637456104a3f2c0b7c0dda655df242567ab6b74e355547",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"

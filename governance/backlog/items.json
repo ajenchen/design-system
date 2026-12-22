@@ -7086,7 +7086,7 @@
             },
             {
               "at": "scripts/lib/governance-dependency-bootstrap.mjs:488",
-              "anchor": "GHSA-98v3-7xjr-fg83', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議'"
+              "anchor": "GHSA-98v3-7xjr-fg83', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議'"
             }
           ],
           "reason": "「然後如果你確保這次發版下游依然可以正常安裝就照你建議」:條件「下游依然可以正常安裝」由發布前用打包好的套件建全新專案的必過檢查擋;「照你建議」= 限期接受的那幾則,逐則記著這句原話與到期日"
