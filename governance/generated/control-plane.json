@@ -66,7 +66,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 4,
-      "hash": "sha256:6444472793fd87892d3488fe4e31457af392b7cac4cb18b46c317999bb8a5995",
+      "hash": "sha256:560d2656aae9320d7abaf546523bbf70d5e1d721bec6d9a30591cd30de2c9d18",
       "id": "canonical-adapter-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -194,12 +194,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8505241792909a3c21e0ad3c7d0a50e4fffe0569385e1c8cd4e7ee767c13347e",
+      "hash": "sha256:73144b2ee3e68261bcf7f983cdeb5bad0d13b29f8eda253e8c4545c8ce5697de",
       "id": "claude-instruction-adapter",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/adapters/claude-root-instructions.md",
-      "size": 3265,
+      "size": 3320,
       "type": "file"
     },
     {

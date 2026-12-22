@@ -18,7 +18,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | authority-decision-evidence-library | `packages/governance/src/authority-decision-evidence.mjs` | `sha256:00c046c927cc7e3f32e50c9f7acec88a6bff2d741cf2db270336a24e42c33ae1` |
 | bundle-size-gate | `scripts/gates/static/check-bundle-size.mjs` | `sha256:8be648d0d8d361273a4b9f57e45455cf5c8d5efc232fd825548cb559557dc7dc` |
 | bundle-size-gate-tests | `scripts/tests/gates/static/test-check-bundle-size.mjs` | `sha256:7ca97193d4df3d9119a666ceb3ca198755a3f1a3bcc02bf7d4fb8466bd4685f2` |
-| canonical-adapter-templates | `packages/design-system/ds-canonical/adapters` | `sha256:6444472793fd87892d3488fe4e31457af392b7cac4cb18b46c317999bb8a5995` |
+| canonical-adapter-templates | `packages/design-system/ds-canonical/adapters` | `sha256:560d2656aae9320d7abaf546523bbf70d5e1d721bec6d9a30591cd30de2c9d18` |
 | canonical-commands | `packages/design-system/ds-canonical/commands` | `sha256:b7865cbecc5b765c4e4a997b205c78159a71c4129ff9355039d477a098cbb3da` |
 | canonical-hook-approval-evidence-helper | `packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs` | `sha256:5fbb59284cedcc0ef53cdd1baa78a27751ad36b52ecfce7209c38ac2582b414d` |
 | canonical-hook-audit-report-validator-helper | `packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs` | `sha256:8ae5a3c9d92ad15fc7e78c5ac363414160f38a5a194f116d8560fd7950b49765` |
@@ -31,7 +31,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:d04c77e9bb02918916a20b1fd20ccb20aba7ddf9d42d1bec35b34fe67c6538a8` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:6a5baaa81690aa0edbcf8c0456f37944e1f37ce590c266a352599c2510174cbd` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
-| claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:8505241792909a3c21e0ad3c7d0a50e4fffe0569385e1c8cd4e7ee767c13347e` |
+| claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:73144b2ee3e68261bcf7f983cdeb5bad0d13b29f8eda253e8c4545c8ce5697de` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |
 | claude-managed-plugin-marketplace | `.claude-plugin/marketplace.json` | `sha256:acccb2e544e56fe9d230f1d6f255a11753c78ecb8939a9bf87b6fc2a01185bb7` |
 | consumer-bootstrap-library | `infra/governance/lib/consumer-bootstrap.mjs` | `sha256:4fb53815f22c088da126985dfe0df6fc5a80197bd80fa08b1dd7952e3c5424d6` |

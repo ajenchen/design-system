@@ -2,7 +2,7 @@
 
 # Claude Code 專屬機制層(provider adapter)
 
-**跨模型 bootstrap 核心住在 `AGENTS.md`**(上方 import):共同原則、治理／infra 改動與標準發版都只照它,Claude 不另有流程。機器可驗的 authority chain:`packages/governance/canonical/manifest.json` → `scripts/data/governance-build-graph.json` → `infra/governance/` 內的 evidence/release/rollout contracts。本檔只收 Claude Code 的 generated adapter 機制說明,不是另一份 authority。
+**跨模型 bootstrap 核心住在 `AGENTS.md`**(上方 import):共同原則、治理／infra 改動與標準發版(machine SSOT `infra/governance/release-workflow.json`)都只照它,Claude 不另有流程。機器可驗的 authority chain:`packages/governance/canonical/manifest.json` → `scripts/data/governance-build-graph.json` → `infra/governance/` 內的 evidence/release/rollout contracts。本檔只收 Claude Code 的 generated adapter 機制說明,不是另一份 authority。
 
 ## Path-scoped rules(Claude 自動載入;2026 Anthropic 推薦)
 
