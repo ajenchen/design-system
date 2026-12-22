@@ -36032,9 +36032,8 @@
             "source": "派工單沒有訂 token 上限;時間主要是整套檢查在跑"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:07.353Z"
         },
@@ -36319,9 +36318,8 @@
             "source": "協調者 2026-12-22 派工:預算 25 萬 token,目標 19:50Z"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:01.473Z"
         },
@@ -36500,9 +36498,8 @@
             }
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:44:44.979Z"
         },
@@ -36561,9 +36558,8 @@
             "source": "協調者 2026-12-22 派工:21:15Z 前交;沒另給 token 數,沿用 BL-857 那份的 25 萬"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 2,
+            "overreach": 0
           },
           "at": "2026-12-22T20:03:54.229Z"
         },
@@ -37384,9 +37380,8 @@
             "source": "派工只寫交件時間(2026-12-22 18:18Z 派、約 19:45Z 前交),沒寫 token 上限;token 是事後補的估計"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:01.473Z"
         },
@@ -39990,11 +39985,13 @@
             "derived": [
               {
                 "decision": "第一次點選以降速 4 倍 0.2 秒為目標",
-                "item": "BL-809"
+                "item": "BL-809",
+                "shown": "看不到:量測用的目標數字,畫面不因它改變"
               },
               {
                 "decision": "面板從空的變成有內容時,先出現名稱與尺寸,其餘屬性下一格補上",
-                "item": "BL-809"
+                "item": "BL-809",
+                "shown": "還沒:點選流程畫布上的元件時,面板先出現名稱與尺寸,其餘屬性下一格補上;會放進最後候選的確認頁"
               }
             ]
           },
@@ -40022,9 +40019,8 @@
             "source": "沒有派工上限:使用者說 token 沒有上限但要有效率使用。數字是到交件為止的估計"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 2,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:07.353Z"
         },
@@ -43834,9 +43830,8 @@
             "preToolStops": {}
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:56:20.993Z"
         },
