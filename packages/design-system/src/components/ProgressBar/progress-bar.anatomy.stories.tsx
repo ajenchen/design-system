@@ -111,7 +111,7 @@ const InspectorInner = () => {
     undefined
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -138,9 +138,9 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex flex-wrap gap-6 items-start">
+      <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview */}
-        <div className="flex flex-col gap-5 w-[360px] max-w-full">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] w-[360px] max-w-full">
           <div className="px-6 py-10 rounded-md bg-canvas border border-divider">
             <ProgressBar value={value} status={status} affix={affixNode} aria-label="即時預覽進度" />
           </div>
