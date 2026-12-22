@@ -48,7 +48,7 @@
  *   node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 0 片跑,其他片印略過、exit 0
  *   node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -366,7 +366,7 @@ async function runTitleChecks(page, checks) {
     Object.defineProperty(window.__title, 'scrollWidth', { configurable: true, get() { window.__reads++; return own.get.call(this) } })
   })
   await nextFrames(page)
-  await page.waitForTimeout(150) // 掛載後那兩次補量(下一幀、100ms)先跑完
+  await untilSettled(page) // 掛載後那兩次補量(下一幀、100ms)先跑完
   const idle = await page.evaluate(async () => {
     const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
     window.__reads = 0
@@ -440,6 +440,7 @@ let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
   const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'})`
   if (!versions.popover || !versions.layer) throw new InstrumentError(`這棵樹解析不到 Radix 版本(popover ${versions.popover} / dismissable-layer ${versions.layer})`)
   if (!SELFTEST) {

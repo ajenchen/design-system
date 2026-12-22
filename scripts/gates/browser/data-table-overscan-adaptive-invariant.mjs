@@ -157,7 +157,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
       // 每步之間的 24ms 是刺激的節奏(連續滾輪的速率),不是「已渲染」的代理。
       beforeSettle: async (p) => {
         await p.mouse.move(700, 400)
-        for (let i = 0; i < 10; i += 1) { await p.mouse.wheel(0, 500); await p.waitForTimeout(24) }
+        for (let i = 0; i < 10; i += 1) { await p.mouse.wheel(0, 500); await p.waitForTimeout(24) } // 固定等待:滾輪的輸入節奏(連續捲動的速度就是被驗的條件)
       },
       // 捲完之後等版面(含 data-shell-state)連續靜止,再在同一個 task 裡讀 —— 取代原本固定睡 600ms。
       // 緩衝與 oc* 輸入是同一次捲動 commit 一起寫的、閒置時凍住(data-table.tsx `if (scrolling || …)`),

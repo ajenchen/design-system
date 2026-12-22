@@ -220,7 +220,7 @@ try {
           await new Promise(raf)
           window.requestAnimationFrame = (cb) => raf((t) => gate.then(() => cb(t)))
           zoom(12)
-          await new Promise((resolve) => setTimeout(resolve, 240))
+          await new Promise((resolve) => setTimeout(resolve, 240)) // 固定等待：被驗的情境，停頓超過手勢的收尾時限
           const paused = { ...metrics }
           window.requestAnimationFrame = raf
           release()
@@ -261,7 +261,7 @@ try {
         // the reverse input until the browser has painted again.
         window.requestAnimationFrame = (cb) => raf((t) => gate.then(() => cb(t)))
         await new Promise(raf)
-        await new Promise((resolve) => setTimeout(resolve, 240))
+        await new Promise((resolve) => setTimeout(resolve, 240)) // 固定等待：被驗的情境，停頓超過手勢的收尾時限
         window.requestAnimationFrame = raf
         release()
         await new Promise(raf)
@@ -318,7 +318,7 @@ try {
     await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x + 25, y + 20)
-    await page.waitForTimeout(240)
+    await page.waitForTimeout(240) // 固定等待：被驗的情境，按住不放 240 毫秒
     const held = await pane.getAttribute('data-animating')
     await page.mouse.move(x + 40, y + 35)
     await page.mouse.up()

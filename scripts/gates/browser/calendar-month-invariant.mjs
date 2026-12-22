@@ -213,7 +213,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { PNG } from 'pngjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -615,6 +615,7 @@ const browser = await launchBrowser()
 // AxeBuilder 只收 newContext() 開出來的分頁(@axe-core/playwright 的限制)
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await context.newPage()
+await installPendingTimerLedger(page, { currentDocument: true })
 // 4 倍像素的分頁(sourceStrip 區塊量色條四角圓用;用到才開)。open() 的 `on` 傳它就在這一頁開 story,突變照樣套。
 // 開在另一個瀏覽器行程:本機沙箱實測同一個瀏覽器再開一個不同像素比的分頁,瀏覽器直接 SIGTRAP 結束(2026-12-02)
 let hiBrowser = null, hiPage = null
@@ -622,6 +623,7 @@ async function hiDprPage() {
   if (!hiPage) {
     hiBrowser = await launchBrowser()
     hiPage = await (await hiBrowser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 4 })).newPage()
+    await installPendingTimerLedger(hiPage, { currentDocument: true })
   }
   return hiPage
 }
@@ -952,7 +954,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
           await page.keyboard.press('Shift')
           await page.evaluate((t) => { const el = document.querySelector(t); el?.blur(); el?.focus() }, tileSel)
         }
-        await page.waitForTimeout(900) // 提示的開啟延遲 500(MOTION_DELAY_PLAIN_MS)之後
+        await untilSettled(page) // 提示的開啟延遲 500(MOTION_DELAY_PLAIN_MS)之後
         const f = await focusInfo()
         const tip = await page.evaluate(() => Boolean(document.querySelector('[data-radix-popper-content-wrapper] [role="tooltip"], [role="tooltip"]')))
         check('DT-tip', f.id === 'mv1' && !tip, `關詳情後焦點${f.id === 'mv1' ? '回到被截斷的那一段' : '不在那一段'}、截斷提示${tip ? '開了' : '沒開'}(規格:程式還回來的焦點不開提示)`)
@@ -1121,7 +1123,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
             if (mutate?.escSlowClose && k === 1) {
               // 兩面對照組(escSlowClose,BL-174):收起動畫拖到 1.5 秒(= 機器慢)。舊判法(固定睡 350ms + 4 個影格、看還在不在 DOM)
               // 看到日期浮層還在 → DT-esc4-sleep 紅 = 延遲確實造出了「慢機器」;下面照常等元素本身 → DT-esc4-L1–L4 綠(MUTANTS expectGreen)
-              await page.waitForTimeout(350); await frames(4)
+              await page.waitForTimeout(350); await frames(4) // 固定等待:對照組:刻意重現被淘汰的「睡 350ms 就讀」
               const bySleep = await state()
               check('DT-esc4-sleep', !bySleep.date, `收起動畫拖到 1.5 秒、第一下 Esc 後固定睡 350ms:日期浮層${bySleep.date ? '還在' : '關了'}(舊判法)`)
             }
@@ -1190,7 +1192,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       await page.mouse.click(5, 5)
       if (mutate?.nestSlowClose) {
         // 對照組的另一面:舊判法(固定睡 400ms + 6 個影格,只看還在不在 DOM)在收起動畫拖長時看到兩層還在 → 這一格紅 = 延遲確實造出了「慢機器」
-        await page.waitForTimeout(400); await frames(6)
+        await page.waitForTimeout(400); await frames(6) // 固定等待:對照組:刻意重現被淘汰的「睡 400ms 就讀」
         const bySleep = await present()
         check('DT-nest-sleep', !bySleep.detail && !bySleep.list, `收起動畫拖到 1.5 秒、點兩層外面後固定睡 400ms:詳情${bySleep.detail ? '還在' : '關了'}、清單${bySleep.list ? '還在' : '關了'}(舊判法)`)
       }

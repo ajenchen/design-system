@@ -29,7 +29,7 @@
  *   node scripts/tools/data-table-hover-after-scroll.mjs [--cpu=6] [--sabotage] [--assert-max-ms=N] <label>=<dir> …
  */
 import { resolve } from 'node:path'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
@@ -47,6 +47,7 @@ const run = async (label, dir) => {
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
     const page = await ctx.newPage()
+    await installPendingTimerLedger(page)
     const cdp = await ctx.newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU })
     try {
@@ -83,7 +84,7 @@ const run = async (label, dir) => {
       const t0 = await page.evaluate(() => performance.now())
       await page.mouse.move(box.x, y)
       // 1200ms 是量測窗:移動後這段時間內 data-hovered 換列的時間點才被記下(沒換 = 「1.2 秒內沒反應」),不是等渲染
-      await sleep(1200)
+      await sleep(1200) // 固定等待:量測窗本身
       const r = await page.evaluate(() => ({ n: window.__c.n, last: window.__c.last }))
       const after = await rowAt(box.x, y)
       const changedRow = before !== null && after !== null && before !== after
@@ -92,13 +93,13 @@ const run = async (label, dir) => {
       console.log(`   ${tag}:${ms === null ? ' 1.2 秒內沒反應' : ` ${ms}ms`}(data-hovered 變 ${r.n - n0} 次;第 ${before} → ${after} 列${changedRow ? '' : ' ⚠ 沒換列,本次作廢'})`)
     }
     console.log(`\n━━ ${label}${SAB ? '(對照組:pointermove 塞 120ms 忙碌)' : ''}  CPU×${CPU}`)
-    // 600 / 400ms:游標回到起點後,等起點那一列的 hover 派送與底色過渡在 CPU×N 下走完,下一次取樣的「換列」才從乾淨狀態開始
-    await page.mouse.move(box.x, box.y); await sleep(600)
+    // 游標回到起點後,等起點那一列的 hover 派送與底色過渡在 CPU×N 下走完,下一次取樣的「換列」才從乾淨狀態開始
+    await page.mouse.move(box.x, box.y); await untilSettled(page)
     await probe('A 沒捲動,往下移 2 列  ', box.y + 88)
     await probe('A 沒捲動,再往下移 2 列', box.y + 176)
-    await page.mouse.move(box.x, box.y); await sleep(400)
+    await page.mouse.move(box.x, box.y); await untilSettled(page)
     // 每 32ms 一格滾輪(約兩影格一格):模擬連續捲動的手勢節奏,不是等待
-    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 110); await sleep(32) }
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 110); await sleep(32) } // 固定等待:滾輪的輸入節奏
     await probe('B 捲完後,往下移 2 列  ', box.y + 88)
     await probe('B 捲完後,再往下移 2 列', box.y + 176)
     return { label, out }

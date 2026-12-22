@@ -33,7 +33,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { managedScriptPathsOnDisk } from '../lib/script-placement.mjs'
-import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
+import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, untilSettled, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const ARGV = process.argv.slice(2)
@@ -264,7 +264,7 @@ try {
   const lateRoute = /\/assets\/late\.js(\?.*)?$/
   await page.route(lateRoute, async (route) => { held++; await new Promise((r) => setTimeout(r, 3000)); await route.continue().catch(() => {}) })
   await page.goto(url('late'), { waitUntil: 'load' })
-  await page.waitForTimeout(600)
+  await page.waitForTimeout(600) // 固定等待:對照組:被淘汰的「載入後睡 600ms」
   const bySleep = await page.evaluate(() => Boolean(document.querySelector('[data-late]')))
   const late = await attempt(page, url('late'), { waitFor: '[data-late]', notFound: server.notFound })
   await page.unroute(lateRoute)
@@ -474,13 +474,13 @@ try {
     const reset = () => interactionPage.setContent(INTERACTION_HTML)
     const overlayState = () => interactionPage.evaluate(() => { const d = document.getElementById('ov'); return d ? Number(getComputedStyle(d).opacity) : null })
     // (a)
-    await reset(); await interactionPage.click('#late'); await interactionPage.waitForTimeout(260)
+    await reset(); await interactionPage.click('#late'); await interactionPage.waitForTimeout(260) // 固定等待:對照組:被淘汰的「互動後睡 260ms」
     const lateBySleep = await overlayState()
     await reset(); await interactionPage.click('#late')
     const lateSettle = await settleAfterInteraction(interactionPage, { frames: 10, capMs: 10_000 })
     const lateByHelper = await overlayState()
     // (b)
-    await reset(); await interactionPage.click('#fade'); await interactionPage.waitForTimeout(260)
+    await reset(); await interactionPage.click('#fade'); await interactionPage.waitForTimeout(260) // 固定等待:對照組:被淘汰的「互動後睡 260ms」
     const fadeBySleep = await overlayState()
     await reset(); await interactionPage.click('#fade')
     const fadeSettle = await settleAfterInteraction(interactionPage, { frames: 10, capMs: 10_000 })
@@ -540,6 +540,7 @@ try {
     // (e) 先做:installPendingTimerLedger 會在這個分頁掛 init script(之後每份文件都有帳本),沒有帳本的文件只能在那之前造
     await freshTimerPage({ ledger: false })
     const missingSettle = await settleAfterInteraction(page, { frames: 10, pendingTimers: true })
+    const untilMissing = await untilSettled(page, '滑過匯出鈕').then(() => null, (error) => error)
     let missingError = null
     try { await waitForImages(page, { pendingTimers: true, label: 'no-ledger' }) } catch (error) { missingError = error }
     // (a) 對照組:不帶 pendingTimers(= 修正前的判定),5 次內有一次回來時還沒有提示就算可達
@@ -558,6 +559,10 @@ try {
       const verdict = await waitForImages(page, { pendingTimers: true, label: 'export-tooltip' })
       withTimers.push({ tip: await tipState(), timerFrames: verdict.settle?.timerFrames ?? 0 })
     }
+    // (h) untilSettled(BL-821,互動之後固定睡 N 毫秒的替代)= 同一份判定、等不到直接丟:沒有帳本 → timer-ledger;提示 600ms 後才掛上 → 回來時已在、淡入跑完
+    await freshTimerPage({ ledger: true })
+    await page.hover('#export')
+    const untilTip = await untilSettled(page, '滑過匯出鈕').then(async (v) => ({ timerFrames: v.timerFrames ?? 0, tip: await tipState() }), (error) => ({ error }))
     // (b)(c)(g)
     await freshTimerPage({ ledger: true })
     const transparency = await page.evaluate(() => new Promise((resolve) => {
@@ -573,6 +578,7 @@ try {
     await freshTimerPage({ ledger: true })
     await page.evaluate(() => { const poll = () => setTimeout(poll, 100); poll() })
     const pollingSettle = await settleAfterInteraction(page, { frames: 10, capMs: 1500, pendingTimers: true })
+    const untilPolling = await untilSettled(page, '按下重新整理', { capMs: 1500 }).then(() => null, (error) => error)
     let pollingError = null
     try { await waitForImages(page, { pendingTimers: true, settleTimeoutMs: 1500, label: 'polling-feed' }) } catch (error) { pollingError = error }
     await page.goto('about:blank') // 收掉輪詢迴圈
@@ -593,6 +599,11 @@ try {
     const badWait = await throwsTypeError(() => waitForImages(page, { pendingTimers: true, settleFrames: 0 }))
     const badSettle = await throwsTypeError(() => settleAfterInteraction(page, { pendingTimers: 1 }))
     const badInstall = await throwsTypeError(() => installPendingTimerLedger(null))
+    check('untilSettled:600ms 後才掛上的提示等得到(淡入跑完);永遠有計時器在排隊 → 丟 dom-not-settled、說出剛做了什麼與延遲;沒有帳本 → 丟 timer-ledger(都不當成「停了」)',
+      untilTip.tip === 1 && untilTip.timerFrames > 0
+        && untilPolling instanceof StoryRenderInstrumentError && untilPolling.kind === 'dom-not-settled' && untilPolling.message.includes('按下重新整理之後') && untilPolling.message.includes('100ms')
+        && untilMissing instanceof StoryRenderInstrumentError && untilMissing.kind === 'timer-ledger',
+      `提示=${untilTip.error ? short(untilTip.error.message) : `${untilTip.tip}(等計時器 ${untilTip.timerFrames} 格)`};輪詢=${untilPolling ? short(untilPolling.message) : '沒丟(錯)'};沒有帳本=${untilMissing ? untilMissing.kind : '沒丟(錯)'}`)
     check(`計時器帳本(門檻 ${PENDING_TIMER_HORIZON_MS}ms):滑過後 600ms 才掛上的提示 —— 只看影格的 settle 回來時還沒有(5 次內可達),帶 pendingTimers 的 waitForImages 兩次都等到提示在、淡入跑完`,
       bare?.settled.ok && bare.tip === null && withTimers.every((r) => r.tip === 1 && r.timerFrames > 0),
       `只看影格=${bare?.tip};帶計時器=${withTimers.map((r) => `${r.tip}(等計時器 ${r.timerFrames} 格)`).join(' / ')}`)
@@ -632,14 +643,14 @@ try {
     let bareDiffer = false
     for (let i = 0; i < 5 && !bareDiffer; i++) {
       await page.goto('about:blank'); await page.setContent(SPIN_HTML)
-      const first = digest(await spinnerShot()); await page.waitForTimeout(350)
+      const first = digest(await spinnerShot()); await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
       bareDiffer = first !== digest(await spinnerShot())
     }
     await page.goto('about:blank'); await page.setContent(SPIN_HTML)
     const prepA = await prepareStableScreenshot(page, { label: 'spinner' })
     const stableA = digest(await spinnerShot())
     await page.goto('about:blank'); await page.setContent(SPIN_HTML)
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
     const prepB = await prepareStableScreenshot(page, { label: 'spinner' })
     const stableB = digest(await spinnerShot())
     check('prepareStableScreenshot:轉圈相隔 350ms 各拍一次 —— 沒先準備的兩張不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 毫秒)',
@@ -653,14 +664,14 @@ try {
     let smilBareDiffer = false
     for (let i = 0; i < 5 && !smilBareDiffer; i++) {
       await page.goto('about:blank'); await page.setContent(SMIL_HTML)
-      const first = digest(await smilShot()); await page.waitForTimeout(350)
+      const first = digest(await smilShot()); await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
       smilBareDiffer = first !== digest(await smilShot())
     }
     await page.goto('about:blank'); await page.setContent(SMIL_HTML)
     const smilPrepA = await prepareStableScreenshot(page, { label: 'smil' })
     const smilStableA = digest(await smilShot())
     await page.goto('about:blank'); await page.setContent(SMIL_HTML)
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
     const smilPrepB = await prepareStableScreenshot(page, { label: 'smil' })
     const smilStableB = digest(await smilShot())
     check('prepareStableScreenshot:SVG SMIL 動畫相隔 350ms 各拍一次 —— 沒先準備的兩張不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 秒)',
@@ -722,7 +733,7 @@ try {
       </script></body></html>`
     const reset = async () => { await focusPage.setContent(FOCUS_HTML); await focusPage.focus('#field') }
     const activeId = () => focusPage.evaluate(() => document.activeElement?.id ?? null)
-    await reset(); await focusPage.click('#late'); await focusPage.waitForTimeout(30)
+    await reset(); await focusPage.click('#late'); await focusPage.waitForTimeout(30) // 固定等待:對照組:被淘汰的「睡 30ms」
     const lateBySleep = await activeId()
     await reset(); await focusPage.click('#late')
     const lateStable = await waitForFocusStable(focusPage, { frames: 10, capMs: 10_000 })

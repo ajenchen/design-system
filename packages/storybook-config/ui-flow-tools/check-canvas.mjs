@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { checkFlow, checkRoute } from './check-flow.mjs'
-import { localPage, storyUrl } from './local-storybook.mjs'
+import { localPage, settle, storyUrl } from './local-storybook.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const { chromium } = createRequire(resolve('package.json'))('playwright')
@@ -60,7 +60,7 @@ try {
     assert.deepEqual(overview, [], width + ' 全圖必須能看見每一張畫面')
     for (const t of tasks) {
       await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
-      await p.waitForTimeout(105)
+      await settle(p)
       if (
         (await p
           .getByRole('navigation')
@@ -104,7 +104,7 @@ try {
       0,
       '沿線移動不應遮住畫面',
     )
-    await p.waitForTimeout(150)
+    await settle(p)
     assert.equal(await tab.getAttribute('aria-pressed'), 'true', '連線切換了任務 ' + t.title)
   }
   for (const t of tasks) {
@@ -112,7 +112,7 @@ try {
     await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 320)
     await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
     await get('適合視窗').click()
-    await p.waitForTimeout(225)
+    await settle(p)
     const overflow = await p.locator('[data-task="' + t.id + '"]').evaluate((el) => {
       const r = el.getBoundingClientRect()
       const v = el.closest('.uf-scroll').getBoundingClientRect()

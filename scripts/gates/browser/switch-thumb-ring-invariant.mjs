@@ -48,7 +48,7 @@
  * 記的數 = 這則 story 在 light 主題下量得到幾何(thumb / track 寬 ≥ 8px)的 Switch 個數 —— 跟後面取樣用同一支判定(GEO)。
  */
 import { PNG } from 'pngjs'
-import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -74,6 +74,7 @@ requireStorybookBuild(join(root, 'index.json'))
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 4 })
+await installPendingTimerLedger(page, { currentDocument: true })
 // selftest ② 用:只在網址帶 BREAK_PARAM 時,把 role="switch" 一出現就拿掉(探針漏認 Switch 的樣子)
 await page.addInitScript((param) => {
   if (!location.search.includes(param)) return
@@ -180,7 +181,7 @@ for (const id of ids) {
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
     // 等切 theme 之後的 transition-colors 走完(Switch 早已在畫面上,等的是顏色過渡,別量到中間值)
-    await page.waitForTimeout(250)
+    await untilSettled(page)
     let measurable = 0
     for (const el of await page.locator('[role="switch"]').all()) {
       const geo = await el.evaluate(GEO)
@@ -189,7 +190,7 @@ for (const id of ids) {
       for (const hovered of [false, true]) {
         if (hovered) await page.mouse.move(geo.track.x + geo.track.w / 2, geo.track.y + geo.track.h / 2)
         else await page.mouse.move(2, 2)
-        await page.waitForTimeout(hovered ? 420 : 200) // 等 transition-colors 走完,別量到過渡中間值
+        await untilSettled(page) // 等 transition-colors 走完,別量到過渡中間值
         const clip = { x: geo.track.x, y: geo.track.y + geo.track.h / 2 - 0.5, width: geo.track.w, height: 1 }
         if (clip.x < 0 || clip.y < 0) continue
         const png = PNG.sync.read(await page.screenshot({ clip }))

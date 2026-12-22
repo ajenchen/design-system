@@ -506,7 +506,7 @@ function selftest() {
 if (SELFTEST) { const f = selftest(); process.exit(f ? 1 : 0) }
 
 const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
-const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } = await import('../../lib/launch-browser.mjs')
+const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
 // `--static-dir <目錄>`:改量另一份 Storybook 建置(預設 ./storybook-static;修前建置的對照組用,寫法同 radio-group-tab-stop-invariant.mjs)
 const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.slice('--static-dir='.length)
   ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
@@ -516,6 +516,7 @@ if (selftest()) { console.error('✗ INSTRUMENT-FAIL 判定表不符'); process.
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
 const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
 const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
+await installPendingTimerLedger(pg, { currentDocument: true })
 const STORY = (name) => `${sv.origin}/iframe.html?id=design-system-components-contextmenu-展示--${name}&viewMode=story`
 const OPEN_MENU = '[role="menu"][data-state="open"]'
 const FILE2 = '開啟 品牌識別規範 v2.fig'
@@ -628,7 +629,7 @@ try {
     await toastOrOpen()
     const reopened = await isOpen()
     if (reopened) await settle()
-    await pg.waitForTimeout(300) // 給同一下按鍵可能晚到的 toast(sonner 掛上有延遲);判定只看「出現過」
+    await untilSettled(pg) // 給同一下按鍵可能晚到的 toast(sonner 掛上有延遲);判定只看「出現過」
     const lk = reopened ? await landing() : null
     return { toasts: await toastsSeen(), reopened, onFirst: !!lk?.onFirst }
   }
@@ -685,7 +686,7 @@ try {
     if (key.toLowerCase().endsWith('enter')) {
       await pg.keyboard.press('Enter')
       await anyToast()
-      await pg.waitForTimeout(300) // 給同一下按鍵可能晚到的第二則 toast;判定只看「出現過」
+      await untilSettled(pg) // 給同一下按鍵可能晚到的第二則 toast;判定只看「出現過」
       r.toasts = await toastsSeen()
     } else {
       await pg.keyboard.press('Tab')
@@ -789,7 +790,7 @@ try {
     const ev = (type, px) => new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, clientX: px, clientY: y })
     el.dispatchEvent(ev('pointerdown', x))
     if (dx) el.dispatchEvent(ev('pointermove', x + dx))
-    await new Promise((res) => setTimeout(res, 800))
+    await new Promise((res) => setTimeout(res, 800)) // 固定等待:被驗的手勢:手指按住 800ms
     return !!document.querySelector('[role="menu"][data-state="open"]')
   }, [sel, move])
   const openAfterHold = await touch(btnSel(FILE2))

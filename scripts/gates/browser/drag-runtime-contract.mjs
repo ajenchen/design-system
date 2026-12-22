@@ -77,7 +77,7 @@
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 // ── (C3b) 小型可排序清單:按一下 = 移一格(見檔頭)──
@@ -205,6 +205,7 @@ async function sortableKeyboardChecks() {
   if (!browser) return { lines, failed, instrument: null } // launchBrowserOrSkip 已印判定
   try {
     const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' })).newPage()
+    await installPendingTimerLedger(page, { currentDocument: true })
     const css = await compileDsCss({ root: SORTABLE_ROOT, extraSources: [SORTABLE_HARNESS] })
     for (const r of await runSortable(page, css, undefined)) {
       if (!r.pass) failed++
@@ -258,6 +259,7 @@ try {
     if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b:${sortable.instrument}`) }
   }
   const pg=await br.newPage({viewport:{width:1600,height:1000}})
+  await installPendingTimerLedger(pg, { currentDocument: true })
   const live = () => pg.evaluate(()=>[...document.querySelectorAll('[aria-live]')].map(n=>({l:n.getAttribute('aria-live'),t:(n.textContent||'').trim()})).filter(x=>x.t))
   // 開一則 story 並證明它真的渲染完成(見檔頭);waitFor = 接下來要操作的元素本身
   const open = (id, waitFor) => openStory(pg, `${B}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor, settleFrames: SETTLE_FRAMES, notFound: server.notFound })
@@ -268,10 +270,10 @@ try {
     const trigger = await pg.$(`button[aria-label="${panel}"]`)
     if(!trigger){ ck(`C4 ${label}:找得到觸發鈕`, false); continue }
     await trigger.click()
-    // 等面板本身出現(不是固定睡眠);出現之後的 500ms 是等開啟動畫跑完,把手座標才是停下來的值
+    // 等面板本身出現(不是固定睡眠);出現之後再等開啟動畫跑完,把手座標才是停下來的值
     const opened = await pg.waitForSelector('[role="dialog"] [data-slot="surface-body"]', { timeout: 10000 }).then(() => true, () => false)
     if(!opened){ ck(`C4 ${label}:點觸發鈕後面板有打開`, false, '10 秒內沒出現 [role=dialog] 的 surface-body'); continue }
-    await pg.waitForTimeout(500)
+    await untilSettled(pg)
     const handle = await pg.$('[role="dialog"] [aria-label="拖曳重排"]')
     if(!handle){
       if (expectHandles) ck(`C4 ${label}:面板裡有拖曳把手`, false, '面板已開啟但 0 個 [aria-label="拖曳重排"]')
@@ -283,31 +285,31 @@ try {
 
     // (1) 零位移:按下、不動、放開 → 不得啟動拖曳、不得播報
     // 以下各段滑鼠 / 鍵盤之間的短暫等待都是「元素早已在畫面上」之後的互動節拍:讓 dnd-kit 感測器處理事件、播報寫進 live region
-    await pg.mouse.move(cx, cy); await pg.mouse.down(); await pg.waitForTimeout(250) // 按住不動 250ms:給感測器(錯誤地)啟動的機會
+    await pg.mouse.move(cx, cy); await pg.mouse.down(); await untilSettled(pg) // 按住不動:感測器若(錯誤地)排了啟動計時器,會等它跑完
     const zeroPressed = await pg.evaluate(()=>document.querySelector('[aria-label="拖曳重排"]')?.getAttribute('aria-pressed'))
     const zeroLive = await live()
-    await pg.mouse.up(); await pg.waitForTimeout(150) // 等放開後的狀態清掉
+    await pg.mouse.up(); await untilSettled(pg) // 等放開後的狀態清掉
     ck(`C4 ${label}:零位移不得啟動拖曳`, zeroPressed !== 'true', `aria-pressed=${zeroPressed}`)
     ck(`C4 ${label}:零位移不得播報`, zeroLive.length === 0, JSON.stringify(zeroLive))
 
     // (2) 超過門檻(移 20px)→ 必須啟動,證明門檻不是把功能鎖死
     await pg.mouse.move(cx, cy); await pg.mouse.down()
-    for (const dy of [3, 10, 20, 40]) { await pg.mouse.move(cx, cy+dy, {steps:3}); await pg.waitForTimeout(70) }
+    for (const dy of [3, 10, 20, 40]) { await pg.mouse.move(cx, cy+dy, {steps:3}); await untilSettled(pg) }
     const movedLive = await live()
     // 用「播報有沒有出現」當拖曳啟動的證明,不用 aria-pressed —— 那個屬性在拖曳結束後就被清掉,
     // 拿它當事後斷言會量到 null 而誤判(2026-09-07 踩過)。
     ck(`C4 ${label}:超過門檻後拖曳仍可啟動(門檻沒把功能鎖死)`,
        movedLive.some(x=>/提起|移到|不在可放置/.test(x.t)), JSON.stringify(movedLive).slice(0,140))
     ck(`C4 ${label}:播報是繁中`, movedLive.length>0 && movedLive.every(x=>/[\u4e00-\u9fff]/.test(x.t)), JSON.stringify(movedLive).slice(0,140))
-    await pg.mouse.up(); await pg.waitForTimeout(250) // 等放下後的結果播報寫入
+    await pg.mouse.up(); await untilSettled(pg) // 等放下後的結果播報寫入
     const endLive = await live()
     ck(`C4 ${label}:放開後有結果播報`, endLive.some(x=>/已移動|未變更/.test(x.t)), JSON.stringify(endLive).slice(0,140))
 
     // (3) C1 的核心:拉起來又放回原位 → 必須說「未變更順序」,不得謊稱成功
     await pg.mouse.move(cx, cy); await pg.mouse.down()
-    for (const dy of [3, 10, 20]) { await pg.mouse.move(cx, cy+dy, {steps:3}); await pg.waitForTimeout(60) }
-    await pg.mouse.move(cx, cy, {steps:5}); await pg.waitForTimeout(120)
-    await pg.mouse.up(); await pg.waitForTimeout(300) // 等「未變更順序」播報寫入
+    for (const dy of [3, 10, 20]) { await pg.mouse.move(cx, cy+dy, {steps:3}); await untilSettled(pg) }
+    await pg.mouse.move(cx, cy, {steps:5}); await untilSettled(pg)
+    await pg.mouse.up(); await untilSettled(pg) // 等「未變更順序」播報寫入
     const noopLive = await live()
     ck(`C1 ${label}:放回原位必須說「未變更順序」,不得謊稱已移動`,
        noopLive.some(x=>/未變更順序/.test(x.t)), JSON.stringify(noopLive).slice(0,140))
@@ -322,14 +324,14 @@ try {
   else {
     const hb = await dragHdr.boundingBox()
     await pg.mouse.move(hb.x+hb.width/2, hb.y+hb.height/2); await pg.mouse.down()
-    for (const dx of [3,12,30,80,140]) { await pg.mouse.move(hb.x+hb.width/2+dx, hb.y+hb.height/2, {steps:4}); await pg.waitForTimeout(60) }
+    for (const dx of [3,12,30,80,140]) { await pg.mouse.move(hb.x+hb.width/2+dx, hb.y+hb.height/2, {steps:4}); await untilSettled(pg) }
     const during = await pg.evaluate(()=>{
       const ov=document.querySelector('[class*="bg-surface-raised"][class*="pointer-events-none"]')
       return { started: !!ov, ah: ov?ov.getAttribute('aria-hidden'):null,
         dom: document.querySelectorAll('[role="columnheader"]').length,
         at: [...document.querySelectorAll('[role="columnheader"]')].filter(e=>!e.closest('[aria-hidden="true"]')).length }
     })
-    await pg.mouse.up(); await pg.waitForTimeout(200) // 等放下後 ghost 卸載
+    await pg.mouse.up(); await untilSettled(pg) // 等放下後 ghost 卸載
     ck('C5 前提:拖曳真的啟動了(否則以下數字是假綠)', during.started, JSON.stringify(during))
     ck('C5 ghost 掛了 aria-hidden', during.ah==='true', String(during.ah))
     ck('C5 AT 看得見的 columnheader 數量不變', during.at===beforeN, `平常 ${beforeN} / 拖曳中 AT 可見 ${during.at}(DOM 含 ghost ${during.dom})`)
@@ -355,7 +357,7 @@ try {
       const rows = [...document.querySelectorAll(sel)].filter((x) => x.querySelector('[role="gridcell"],[role="cell"]'))
       return rows[1] && Math.round(rows[1].getBoundingClientRect().height) !== h
     }, { sel: ROW_SEL, h: before?.h }, { timeout: 10_000, polling: 'raf' }).then(() => true, () => false)
-    await pg.waitForTimeout(150)
+    await untilSettled(pg)
     const src = await sourceLook()
     ck('C6 前提:對話框那一區改成深色 + 寬鬆後,被拖那一列的列高與字色都變了', !!(before && src && relaid && src.color !== before.color), `列高 ${before?.h} → ${src?.h};字色 ${before?.color} → ${src?.color}`)
     if (src) {
@@ -365,7 +367,7 @@ try {
       else {
         const sx = handle.x + handle.width / 2, sy = handle.y + handle.height / 2
         await pg.mouse.move(sx, sy); await pg.mouse.down()
-        for (const [dx, dy] of [[0, 4], [0, 12], [10, 30], [40, 60]]) { await pg.mouse.move(sx + dx, sy + dy, { steps: 3 }); await pg.waitForTimeout(60) }
+        for (const [dx, dy] of [[0, 4], [0, 12], [10, 30], [40, 60]]) { await pg.mouse.move(sx + dx, sy + dy, { steps: 3 }); await untilSettled(pg) }
         const look = await pg.evaluate(() => {
           const ghost = document.querySelector('.lifted-item[aria-hidden="true"]')
           const portal = ghost?.closest('[data-drag-overlay-portal]')
@@ -387,7 +389,7 @@ try {
           portal.className = cls
           return { ghost: true, portal: true, underBody: portal.parentElement === document.body, attrs, withAttrs, without }
         })
-        await pg.mouse.up(); await pg.waitForTimeout(200)
+        await pg.mouse.up(); await untilSettled(pg)
         ck('C6 前提:拖曳真的啟動、拖影外層 [data-drag-overlay-portal] 在', !!(look.ghost && look.portal), JSON.stringify(look).slice(0, 160))
         if (look.portal) {
           ck('C6 拖影外層掛在 body 底下', look.underBody, '')
@@ -416,9 +418,9 @@ try {
         const h = document.querySelector('[role="columnheader"][data-column-id][aria-roledescription]')
         if (!h) return null; h.focus(); return h.dataset.columnId })
       if (!focused) { ck('C3 找得到可用鍵盤拖曳的表頭', false); break }
-      await pg.keyboard.press('Space'); await pg.waitForTimeout(200)
-      for (let i = 0; i < n; i++) { await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(140) }
-      await pg.keyboard.press('Space'); await pg.waitForTimeout(400) // 等放下後的重排 commit 與結果播報
+      await pg.keyboard.press('Space'); await untilSettled(pg)
+      for (let i = 0; i < n; i++) { await pg.keyboard.press('ArrowRight'); await untilSettled(pg) }
+      await pg.keyboard.press('Space'); await untilSettled(pg) // 等放下後的重排 commit 與結果播報
       const after = await order()
       const endLive = await live()
       const beforeArr = before.split(','), afterArr = after.split(',')
@@ -441,9 +443,9 @@ try {
       const b = await item.boundingBox()
       await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
       await pg.mouse.down()
-      for (const dy of [3, 12, 30, 60]) { await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + dy, {steps:4}); await pg.waitForTimeout(70) }
+      for (const dy of [3, 12, 30, 60]) { await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + dy, {steps:4}); await untilSettled(pg) }
       const mid = await live()
-      await pg.mouse.up(); await pg.waitForTimeout(300) // 等放下後的結果播報寫入
+      await pg.mouse.up(); await untilSettled(pg) // 等放下後的結果播報寫入
       const end = await live()
       // 先前的症狀:整趟拖曳下來 live region 維持空字串(繁中那份只有鍵盤路徑在寫,
       // 指標路徑走 dnd-kit 英文預設,而那份預設寫進的是 dnd-kit 自己的 region)
@@ -468,8 +470,8 @@ try {
     else {
       await pg.mouse.move(from.x, from.y)
       await pg.mouse.down()
-      for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x, from.y + (to.y - from.y) * f, { steps: 4 }); await pg.waitForTimeout(70) }
-      await pg.mouse.up(); await pg.waitForTimeout(300)
+      for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x, from.y + (to.y - from.y) * f, { steps: 4 }); await untilSettled(pg) }
+      await pg.mouse.up(); await untilSettled(pg)
       const end = await live()
       ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
     }
@@ -484,9 +486,9 @@ try {
     const order = async () => (await treeRows()).map((r) => `${r.level}:${r.text}`).join(' / ')
     const dragTo = async (from, x, y) => {
       await pg.mouse.move(from.x, from.y); await pg.mouse.down()
-      for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x + (x - from.x) * f, from.y + (y - from.y) * f, { steps: 4 }); await pg.waitForTimeout(70) }
+      for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x + (x - from.x) * f, from.y + (y - from.y) * f, { steps: 4 }); await untilSettled(pg) }
       const mid = await live()
-      await pg.mouse.up(); await pg.waitForTimeout(300)
+      await pg.mouse.up(); await untilSettled(pg)
       return { started: mid.length > 0, end: await live() }
     }
     const storyId = 'design-system-components-treeview-展示--drag-and-drop'
@@ -498,7 +500,7 @@ try {
       if (clipped) await pg.evaluate((bottom) => { const box = document.querySelector('[data-tree-row]').closest('[role="treegrid"]').parentElement; box.style.boxSizing = 'border-box'; box.style.height = `${bottom - box.getBoundingClientRect().top}px`; box.style.overflow = 'hidden' }, rows[at].top - rows[at].h)
       const before = await order()
       if (!clipped) {
-        await pg.mouse.move(rows[0].x, rows[0].y); await pg.mouse.down(); await pg.waitForTimeout(250); const held = await live(); await pg.mouse.up(); await pg.waitForTimeout(150)
+        await pg.mouse.move(rows[0].x, rows[0].y); await pg.mouse.down(); await untilSettled(pg); const held = await live(); await pg.mouse.up(); await untilSettled(pg)
         ck('C7 TreeView 按住不動不算拖曳', held.length === 0, JSON.stringify(held).slice(0, 140))
       }
       const { started, end } = await dragTo(rows[0], rows[at].x, rows[at].y)

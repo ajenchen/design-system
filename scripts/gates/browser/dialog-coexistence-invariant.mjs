@@ -91,7 +91,7 @@
 import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_SOURCE } from '../../lib/dialog-coexistence-fixture.mjs'
 import { PNG } from 'pngjs'
@@ -338,6 +338,7 @@ if (!SELFTEST) try {
 
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 // AS9 觸控 tap 用 CDP 直接派 touch 事件(pointerType=touch、合成 click),不開 hasTouch —— hasTouch 會改 pointer 媒體查詢,影響整支閘的其他量測
 const cdp = await page.context().newCDPSession(page)
 
@@ -778,7 +779,7 @@ if (!SELFTEST) {
   // AS2 關掉 agent → 定位框全寬、入口鈕在洞裡可點、點了 agent 回來對話框留著
   await page.click('[role="complementary"] button[aria-label="關閉面板"]')
   await page.waitForFunction(() => !!document.querySelector('button[aria-label="開啟智慧代理"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {})
-  await page.waitForTimeout(400) // 面板收起過渡(--motion-duration-surface 250ms)與遮罩重算洞
+  await untilSettled(page) // 面板收起過渡(--motion-duration-surface 250ms)與遮罩重算洞
   const closed = await asMeasure()
   ck('AS2 關掉 AI agent:定位框回到根節點全寬、對話框留著', closed.dialogs === 1 && !!closed.frame && near(closed.frame.l, closed.root.l) && near(closed.frame.r, closed.root.r), JSON.stringify({ dialogs: closed.dialogs, frame: closed.frame, root: closed.root }))
   const fabC = closed.fabRect ? { x: (closed.fabRect.l + closed.fabRect.r) / 2, y: (closed.fabRect.t + closed.fabRect.b) / 2 } : null
@@ -786,7 +787,7 @@ if (!SELFTEST) {
   ck('AS2 關掉 AI agent:入口鈕在遮罩的洞裡(洞包住鈕心、中心命中入口鈕、不 inert)', closed.fab && fabInHole && closed.fabHit && !closed.fabInert, JSON.stringify({ fab: closed.fabRect, holes: closed.holes, hit: closed.fabHit, inert: closed.fabInert }))
   await page.click('button[aria-label="開啟智慧代理"]')
   await page.waitForFunction(() => { const p = document.querySelector('[role="complementary"]'); return !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().width > 0 }, null, { timeout: 5000, polling: 'raf' }).catch(() => {})
-  await page.waitForTimeout(400) // 面板展開過渡
+  await untilSettled(page) // 面板展開過渡
   const reopened = await asMeasure()
   ck('AS2 點入口鈕 → AI agent 回來並排、對話框留著、定位框又扣掉 agent', reopened.dialogs === 1 && reopened.mode === 'side-by-side' && !!reopened.panel && near(reopened.frame?.r, reopened.panel.l), JSON.stringify({ dialogs: reopened.dialogs, mode: reopened.mode, frame: reopened.frame, panel: reopened.panel }))
   // 點 AppShell 外的 App Bar(被遮罩蓋住的宿主)→ 外部點擊 → 對話框關
@@ -812,7 +813,7 @@ if (!SELFTEST) {
   ck('AS3 殼水平捲到底:定位框與對話框位置不動(釘在看得到的範圍)', scrolled.scrollLeft > 0 && near(scrolled.frame?.l, o.frame?.l) && near(scrolled.frame?.r, o.frame?.r) && near(scrolled.dialog?.l, o.dialog?.l), JSON.stringify({ scrollLeft: scrolled.scrollLeft, before: { frame: o.frame, dialog: o.dialog }, after: { frame: scrolled.frame, dialog: scrolled.dialog } }))
   const strip = o.panel ? { x: o.root.l + 20, y: (o.root.t + o.root.b) / 2 } : null
   if (strip) await page.mouse.click(strip.x, strip.y)
-  await page.waitForTimeout(400) // 面板收起過渡
+  await untilSettled(page) // 面板收起過渡
   const afterStrip = await asMeasure()
   ck('AS3 點浮層左邊留白 → 只關 AI agent、對話框留著(agent-panel.spec.md 2026-09-17 a 案)', !!strip && !afterStrip.panel && afterStrip.dialogs === 1, JSON.stringify({ panel: afterStrip.panel, dialogs: afterStrip.dialogs }))
   const oBright = await dialogBright(afterStrip)
@@ -851,7 +852,7 @@ if (!SELFTEST) {
   ck('AS5 左側 App Bar 浮層(像素):AI agent 浮層蓋在對話框本體上(兩者重疊的整塊,把本體藏起來前後 0 個像素變)', vAbove.overlap && vAbove.agentOnTop, JSON.stringify(vAbove))
   const vStrip = { x: v.root.l + 20, y: (v.root.t + v.root.b) / 2 }
   await page.mouse.click(vStrip.x, vStrip.y)
-  await page.waitForTimeout(400) // 面板收起過渡
+  await untilSettled(page) // 面板收起過渡
   const vAfter = await asMeasure()
   ck('AS5 點浮層左邊留白 → 只關 AI agent、對話框留著', !vAfter.panel && vAfter.dialogs === 1, JSON.stringify({ panel: vAfter.panel, dialogs: vAfter.dialogs }))
   const vBar = appBarSamplePt(vAfter)

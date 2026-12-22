@@ -75,7 +75,7 @@
  *   node scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;基準與覆蓋率靜態驗只在第 0 片)
  *   node scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs --root=<dir> 改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import {
   InstrumentError,
   REPO_ROOT,
@@ -1237,7 +1237,7 @@ async function runChecks(page) {
     await page.mouse.down()
     for (const dy of [3, 10, 20, Math.round(box.rowHeight * 1.2)]) {
       await page.mouse.move(box.x, box.y + dy, { steps: 3 })
-      await page.waitForTimeout(70)
+      await untilSettled(page)
     }
     await page.mouse.up()
     await d.settle()
@@ -1559,6 +1559,7 @@ let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)

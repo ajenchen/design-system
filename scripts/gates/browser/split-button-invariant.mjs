@@ -197,25 +197,27 @@ const readGroups = (where) => {
 }
 
 const open = (page, origin, id, theme = 'light') => openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(STORY + id)}&viewMode=story&globals=theme:${theme}`, { waitFor: '#storybook-root [data-split-button]', label: id })
-const half = (page) => page.evaluate(() => {
+// 只認開著的那一份:收起動畫中還掛著的選單是 data-state=closed,當成開著會讓「沒打開」讀成有打開(BL-443)
+const OPEN_MENU = '[role="menu"][data-state="open"]'
+const half = (page) => page.evaluate((OPEN_MENU) => {
   const el = document.activeElement
   const buttons = [...(el?.closest('[data-split-button]')?.querySelectorAll(':scope > button') ?? [])]
-  if (el?.closest('[role="menu"]')) return el === el.closest('[role="menu"]').querySelector('[role^="menuitem"]') ? 'first-item' : 'menu'
+  if (el?.closest(OPEN_MENU)) return el === el.closest(OPEN_MENU).querySelector('[role^="menuitem"]') ? 'first-item' : 'menu'
   return ['main', 'arrow'][buttons.indexOf(el)] ?? 'elsewhere'
-})
-const menuOpen = (page) => page.evaluate(() => document.querySelector('[role="menu"]') !== null)
+}, OPEN_MENU)
+const menuOpen = (page) => page.evaluate((OPEN_MENU) => document.querySelector(OPEN_MENU) !== null, OPEN_MENU)
 const settle = async (page) => {
   const r = await settleAfterInteraction(page, { frames: 6 })
   if (!r.ok) throw new StoryRenderInstrumentError('互動後版面一直沒有停')
 }
-const readMenu = (page) => page.evaluate(() => {
-  const menu = document.querySelector('[role="menu"]')
+const readMenu = (page) => page.evaluate((OPEN_MENU) => {
+  const menu = document.querySelector(OPEN_MENU)
   const arrow = document.querySelector('[data-split-button] > button[aria-expanded="true"]')
   const group = arrow?.closest('[data-split-button]')
   if (!menu || !group) return null
   const m = menu.getBoundingClientRect(), g = group.getBoundingClientRect(), r = (v) => Math.round(v * 100) / 100
   return { left: r(m.left), top: r(m.top), width: r(m.width), groupLeft: r(g.left), groupBottom: r(g.bottom), groupWidth: r(g.width), arrowZ: Number(getComputedStyle(arrow).zIndex) || 0 }
-})
+}, OPEN_MENU)
 
 const ENABLED = ':not(:disabled):not([aria-disabled="true"])'
 
@@ -292,7 +294,7 @@ async function readToolbar(page, origin) {
   if (!t.collapsedWhole) return t
   await narrow.locator('button[aria-haspopup="menu"]:visible').last().focus()
   await page.keyboard.press('Enter'); await settle(page)
-  const sub = page.locator('[role="menu"] [role="menuitem"][aria-haspopup="menu"]').first()
+  const sub = page.locator(`${OPEN_MENU} [role="menuitem"][aria-haspopup="menu"]`).first()
   if (!(await sub.count())) return t
   await sub.focus(); await page.keyboard.press('ArrowRight'); await settle(page)
   const checked = page.locator('[role="menuitemradio"][aria-checked="true"]').first()
@@ -431,6 +433,19 @@ async function main() {
       await open(page, server.origin, STATIC_STORIES[0])
       await page.addStyleTag({ content: '#storybook-root [data-variant="tertiary"] { width: 100% }' })
       if (!judgeHug(await readHug(page)).length) problems.push('注入「撐開」沒有被抓到')
+      // 收起中還掛著的選單:三個讀法都不得當成開著;同一份改成開著 → 都認得出(證明不是一律讀不到)
+      await open(page, server.origin, STATIC_STORIES[0])
+      const readStale = async (state) => {
+        await page.evaluate((state) => {
+          const menu = document.querySelector('#stale-menu') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'stale-menu', innerHTML: '<div role="menuitem" tabindex="-1">建立多筆</div>' }))
+          menu.setAttribute('role', 'menu'); menu.dataset.state = state
+          document.querySelector('[data-split-button] > button:last-of-type').setAttribute('aria-expanded', 'true')
+          menu.firstElementChild.focus()
+        }, state)
+        return [await menuOpen(page), (await readMenu(page)) !== null, (await half(page)) === 'first-item']
+      }
+      const closing = await readStale('closed'), opened = await readStale('open')
+      if (closing.some(Boolean) || !opened.every(Boolean)) problems.push(`收起中的選單應讀成沒開、開著的應讀成開著;實得 收起中 ${JSON.stringify(closing)} / 開著 ${JSON.stringify(opened)}`)
       if (problems.length) { console.error(`❌ split-button selftest FAIL:\n  ${problems.join('\n  ')}`); return 1 }
       console.log(`✅ split-button selftest PASS(判定表 + 真頁面注入 ${Object.keys(INJECT).length + PIXEL_INJECT.length + 1} 種)`)
       return 0

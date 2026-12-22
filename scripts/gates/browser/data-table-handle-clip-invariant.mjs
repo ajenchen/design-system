@@ -38,7 +38,7 @@
 import { statSync } from 'node:fs'
 import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -65,6 +65,7 @@ let instrumentFailure = null
 try {
   browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] })
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
   await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
     waitFor: '[data-datatable-hscroll] [role="row"]',
     // 靜止判定之前注入:捲軸幾何改變 → 表格重量 → 重畫,由同一個靜止判定涵蓋(原本注入後固定睡 600ms)
@@ -79,8 +80,8 @@ try {
   // 把手的專用記號(2026-11-26 前用 aria-label 文字選 —— 文案是「這是把手」的代理值,DataTable labels 一換字就選不到;M37)
   const handleSel = '[data-row-drag-handle]'
   const sc = () => page.evaluate(() => { const e = document.querySelector('[data-datatable-hscroll]'); return { top: e.scrollTop, left: e.scrollLeft } })
-  // 捲動後的 250ms 不是「已渲染」的代理:等的是捲動事件把閂鎖閂上、虛擬列重排,以及把手 150ms 的 opacity 過渡走完
-  const scrollBy = async (px) => { await page.evaluate((d) => { document.querySelector('[data-datatable-hscroll]').scrollTop += d }, px); await page.waitForTimeout(250) }
+  // 捲動後的等待不是「已渲染」的代理:等的是捲動事件把閂鎖閂上、虛擬列重排,以及把手 150ms 的 opacity 過渡走完
+  const scrollBy = async (px) => { await page.evaluate((d) => { document.querySelector('[data-datatable-hscroll]').scrollTop += d }, px); await untilSettled(page) }
   /** 所屬 body 面板(primary = center)的可視帶(client box)與所有列的中心。 */
   const geometry = () => page.evaluate(() => {
     // 2026-12-13 BL-011 第 2 步:可視帶 = 表身唯一捲動盒的 client box;列仍取 primary(center)面板裡的
@@ -114,8 +115,8 @@ try {
   // ── P0 ──
   let g = await geometry()
   const r0 = fullyVisibleRow(g, 1)
-  // 移動指標後的 450ms(本檔各處同):等 hover 追蹤把把手掛上 / 放開閂鎖,以及把手 150ms 的 opacity 過渡走完 —— 元素早已在畫面上,不是「已渲染」的代理
-  await page.mouse.move(r0.x, r0.cy); await page.waitForTimeout(450)
+  // 移動指標之後(本檔各處同):等 hover 追蹤把把手掛上 / 放開閂鎖,以及把手 150ms 的 opacity 過渡走完 —— 元素早已在畫面上,不是「已渲染」的代理
+  await page.mouse.move(r0.x, r0.cy); await untilSettled(page)
   let hs = await painted()
   check('P0 hover 完整可見的列 → 把手顯示、無 clip-path、中心 = 列中心、整顆在可視帶內', hs.length === 1 && hs[0].opacity === 1 && hs[0].clip === 'none' && Math.abs(hs[0].cy - r0.cy) <= 1 && hs[0].top >= g.bandTop - 0.5 && hs[0].bottom <= g.bandBottom + 0.5 && hs[0].hit, JSON.stringify({ hs, row: r0.cy, band: [g.bandTop, g.bandBottom] }))
   check('P0x 把手中心 x = 表格外框左緣(±1px)', hs.length === 1 && onTableEdge(hs[0]), JSON.stringify(hs.map((h) => ({ cx: h.cx, tableLeft: h.tableLeft }))))
@@ -127,12 +128,12 @@ try {
   // ── P1b 指標動了,停在半露的列露出的那一段上 ──
   g = await geometry()
   const half = g.rows.find((r) => r.idx === r0.idx)
-  await page.mouse.move(half.x, Math.min(half.bottom - 4, g.bandTop + (half.bottom - g.bandTop) / 2)); await page.waitForTimeout(450)
+  await page.mouse.move(half.x, Math.min(half.bottom - 4, g.bandTop + (half.bottom - g.bandTop) / 2)); await untilSettled(page)
   hs = await painted()
   expect('P1b 指標移到半露的列露出的那一段 → 仍沒有把手(24px 放不進可視帶)', hs.length === 0 && half.top < g.bandTop - 1 && half.bottom > g.bandTop + 1, true, JSON.stringify({ hs, half, bandTop: g.bandTop }))
   // ── P1c 指標移到完整可見的列 ──
   const r1 = fullyVisibleRow(g, 1)
-  await page.mouse.move(r1.x, r1.cy); await page.waitForTimeout(450)
+  await page.mouse.move(r1.x, r1.cy); await untilSettled(page)
   hs = await painted()
   // 對照組把所有把手都強制顯示,這裡只看「有一顆在該列中心」(P1c / P3b 不是對照組要驗的斷言)
   check('P1c 指標移到完整可見的列 → 把手回來、中心 = 該列中心', SELFTEST ? hs.some((h) => Math.abs(h.cy - r1.cy) <= 1) : hs.length === 1 && hs[0].opacity === 1 && Math.abs(hs[0].cy - r1.cy) <= 1, JSON.stringify({ hs, row: r1.cy }))
@@ -149,11 +150,11 @@ try {
   await scrollBy(Math.round(last.cy - (g.bandBottom - 6)))
   g = await geometry()
   const near = g.rows.find((r) => r.idx === last.idx)
-  await page.mouse.move(near.x, near.cy - 3); await page.waitForTimeout(450)
+  await page.mouse.move(near.x, near.cy - 3); await untilSettled(page)
   hs = await painted()
   expect(`P3a 傳統捲軸(${g.scrollbar}px)幾何:列中心在 client 底上方 6px → 沒有把手(否則 chip 坐在捲軌上)`, g.scrollbar >= 15 && hs.length === 0, true, JSON.stringify({ hs, near: near.cy, bandBottom: g.bandBottom, offsetBottom: g.offsetBottom }))
   await scrollBy(10)
-  await page.mouse.move(near.x, near.cy - 13); await page.waitForTimeout(450)
+  await page.mouse.move(near.x, near.cy - 13); await untilSettled(page)
   g = await geometry(); hs = await painted()
   const nearB = g.rows.find((r) => r.idx === last.idx)
   check('P3b 再捲 10px 讓 chip 放得進 → 有把手且底 ≤ client 底(不越過捲軌)', SELFTEST ? hs.some((h) => Math.abs(h.cy - nearB.cy) <= 1 && h.bottom <= g.bandBottom + 0.5) : hs.length === 1 && hs[0].bottom <= g.bandBottom + 0.5 && Math.abs(hs[0].cy - nearB.cy) <= 1, JSON.stringify({ hs, near: nearB?.cy, bandBottom: g.bandBottom }))
@@ -174,8 +175,8 @@ try {
     const tableLeft = await page.evaluate(() => document.querySelector('[data-data-table-outer]')?.getBoundingClientRect().left ?? NaN)
     if (!row || !(tableLeft > 100)) { check(`${label}:儀器`, false, `INSTRUMENT-FAIL ${!row ? '找不到完整可見的列' : `表格左框 ${tableLeft}px —— 位移沒生效,量不到要守的事`}`); return }
     await page.mouse.move(1, 1)
-    // 同 P0 的 450ms:等 hover 追蹤把把手掛上與 150ms 淡入走完(元素早已在畫面上,不是「已渲染」的代理)
-    await page.mouse.move(row.x, row.cy); await page.waitForTimeout(450)
+    // 同 P0:等 hover 追蹤把把手掛上與 150ms 淡入走完(元素早已在畫面上,不是「已渲染」的代理)
+    await page.mouse.move(row.x, row.cy); await untilSettled(page)
     const hh = await painted()
     const ok = (h) => onTableEdge(h) && Math.abs(h.cy - row.cy) <= 1
     check(`${label}:把手中心 = 表格外框左緣、列中心(±1px)`, SELFTEST ? hh.some(ok) : hh.length === 1 && ok(hh[0]), JSON.stringify({ hs: hh.map((h) => ({ cx: h.cx, cy: h.cy, tableLeft: h.tableLeft })), rowCy: row.cy }))

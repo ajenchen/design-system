@@ -35,7 +35,7 @@
  */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -51,6 +51,7 @@ let fail = 0
 let instrument = null
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   const cdp = await page.context().newCDPSession(page)
   try {
     // 渲染完成(含 play)+ render-health + 被量的捲動區本身 + 版面連續 10 影格靜止(下一步就量捲動區的幾何放指標)
@@ -72,7 +73,7 @@ try {
     const Y = Math.round(box.y + box.height / 2)
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: X, y: Y })
     // 400ms:等指標移入後的 hover 派送(mouseover → data-hovered)與底色 transition 走完,再量「放上去先有 hover 底色」這個前提
-    await page.waitForTimeout(400)
+    await untilSettled(page)
 
     // 逐幀取樣裝在頁面內(每次 evaluate 的往返會把殼的存活期整段跳過去)
     await page.evaluate(([px, py]) => {
@@ -94,7 +95,7 @@ try {
 
     await cdp.send('Input.synthesizeScrollGesture', { x: X, y: Y, yDistance: -4000, speed: 6000 })
     // 2500ms 是取樣窗:手勢結束後頁內逐幀取樣繼續跑,涵蓋捲動停下後的列補齊期間(不變式要求「整段捲動與補齊期間」)
-    await page.waitForTimeout(2500)
+    await page.waitForTimeout(2500) // 固定等待:取樣窗:手勢結束後逐幀取樣,涵蓋整段補齊期間
     const samples = await page.evaluate(() => window.__RUP.rows)
 
     const transparent = (bg) => !bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent'

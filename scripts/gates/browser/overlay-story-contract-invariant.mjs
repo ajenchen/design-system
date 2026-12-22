@@ -575,7 +575,7 @@ const instrument = []
 
 // ─── 真建置 ──────────────────────────────────────────────────────────────────
 async function runRuntime({ mutateRow = null } = {}) {
-  const { launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError } = await import('../../lib/launch-browser.mjs')
+  const { launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
   // 預設建置要比 DS 原始碼新(過時 = STALE-BUILD,缺前置);`--build=` 指名另一份建置(天然對照組)時只要求它存在
   if (process.argv.some((a) => a.startsWith('--build='))) requireStorybookBuild(join(BUILD, 'index.json'))
@@ -586,6 +586,7 @@ async function runRuntime({ mutateRow = null } = {}) {
   const rec = (id, ok, detail) => { const p = out.get(id) ?? { ok: true, detail: [] }; out.set(id, { ok: p.ok && ok, detail: ok ? p.detail : [...p.detail, detail] }) }
   const fail = (msg) => { throw new StoryRenderInstrumentError({ storyId: '(overlay-story-contract)', kind: 'instrument', reason: msg }) }
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   const consoleLines = []
   page.on('console', (m) => consoleLines.push(m.text()))
   const open = async (id, { theme = 'light', density = 'md' } = {}) => {
@@ -596,7 +597,7 @@ async function runRuntime({ mutateRow = null } = {}) {
   const waitFor = async (fn, arg, what, timeout = 8000) => {
     try { await page.waitForFunction(fn, arg, { timeout, polling: 'raf' }) } catch { fail(`等不到:${what}`) }
   }
-  const settle = (ms = 400) => page.waitForTimeout(ms)
+  const settle = () => untilSettled(page)
   /** 有一層看得見的陰影(模糊半徑 > 0;Tailwind 的透明佔位層 `rgba(0, 0, 0, 0) 0px 0px 0px 0px` 不算) */
   const hasShadow = (v) => !!v && v !== 'none' && v.split(/,(?![^(]*\))/).some((layer) => !/rgba\(0, 0, 0, 0\)/.test(layer) && /\d+px\s+-?\d+px\s+[1-9]/.test(layer))
   // 對照組:'ALL' = 每一列量測前一刻套上它自己的拆法(每列都在新開的頁面上量,拆法不會漏到別列)
@@ -648,7 +649,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     if (!t) fail(`找不到觸發點 ${what}(${triggerSelector})`)
     await t.hover()
     await waitFor(() => !!document.querySelector('[data-radix-popper-content-wrapper] [data-state="open"], [data-radix-popper-content-wrapper] [data-state="delayed-open"], [data-radix-popper-content-wrapper] [data-state="instant-open"]'), null, `${what} 的卡片打開`)
-    await settle(350)
+    await settle()
   }
   const closeHoverCards = async () => {
     await page.mouse.move(2, 2)
@@ -782,7 +783,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           await t.click()
           const card = await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"]')].find((d) => d.querySelector('[data-popover-footer], footer, div') && d.className.includes('w-80')) ?? null, null, { timeout: 3000, polling: 'raf' }).catch(() => null)
           if (!card) return { skip: true }
-          await settle(250)
+          await settle()
           const before = await page.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.className.includes('w-80')); return d ? { text: d.textContent, buttons: [...d.querySelectorAll('button')].map((b) => b.textContent.trim()) } : null })
           if (!ctaText) return { buttons: before.buttons }
           await mutate('R5')
@@ -790,7 +791,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           for (const h of await page.$$('[role="dialog"].w-80 button')) if ((await h.textContent())?.trim() === ctaText) { b = h; break }
           if (!b) return { skip: true }
           await b.click()
-          await settle(500)
+          await settle()
           const after = await page.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.className.includes('w-80') && x.getAttribute('data-state') !== 'closed'); return d ? d.textContent : null })
           return { before: before.text, after }
         }
@@ -833,7 +834,7 @@ async function runRuntime({ mutateRow = null } = {}) {
       // 展示 story 按了才開(D2 甲,2026-10-28):沒有開著的對話框就點 story 裡第一顆看得見的鈕(= 觸發鈕);open-snapshot 本來就開著
       if (!(await page.locator('[role="dialog"][data-state="open"]').count())) await page.locator('#storybook-root button:visible').first().click({ timeout: 10_000 }).catch(() => {})
       await waitFor(() => !!document.querySelector('[role="dialog"][data-state="open"]'), null, `${id} 開著的對話框`)
-      await settle(300)
+      await settle()
       await mutate('R7')
       const r = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"][data-state="open"]')].map((d) => {
         const ids = (d.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
@@ -862,7 +863,7 @@ async function runRuntime({ mutateRow = null } = {}) {
         await page.evaluate((t) => document.querySelector(`[role="dialog"] button[aria-label="${t}"]`)?.click(), trigger)
       }
       await waitFor((p) => [...document.querySelectorAll('[role="dialog"][data-state="open"]')].some((d) => d.textContent?.includes(p)), phrase, `${id} 開著、含「${phrase}」的確認框`)
-      await settle(300)
+      await settle()
       await mutate('R7')
       const got = await page.evaluate((p) => {
         const d = [...document.querySelectorAll('[role="dialog"][data-state="open"]')].find((x) => x.textContent?.includes(p))
@@ -912,7 +913,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           return true
         }, { sel, pick })
         if (!marked) fail(`R26 ${what}:找不到觸發點(${sel})`)
-        await settle(200)
+        await settle()
         await page.hover('[data-r26-probe]', { timeout: 10_000 })
         // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)。
         // 切換項目(SegmentedControl / Chip)的 data-state 是選中記號(on / off),提示的開關狀態在 data-tooltip-state(lib/toggle-under-tooltip.tsx,2026-12-01)
@@ -921,7 +922,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           const triggerOpen = ['data-state', 'data-tooltip-state'].some((a) => /^(delayed|instant)-open$/.test(t?.getAttribute(a) ?? ''))
           return !!node && (triggerOpen || t?.getAttribute('aria-describedby') === node.id)
         }, OPEN_TIP, `${what} 的提示打開`)
-        await settle(200)
+        await settle()
         await mutate('R26')
         const tipText = flat(await page.evaluate((tip) => document.querySelector(tip)?.textContent, OPEN_TIP))
         const { result } = await cdp.send('Runtime.evaluate', { expression: 'document.querySelector("[data-r26-probe]")' })
@@ -970,13 +971,13 @@ async function runRuntime({ mutateRow = null } = {}) {
           const all = [...document.querySelectorAll(sel)]
           return all.length >= 2 && all.every((o) => o.querySelector('button[role="checkbox"]'))
         }, OPTION, `${what} 的勾選列(至少兩列、每列有勾選框)`)
-        await settle(300)
+        await settle()
         const before = await drawn()
         const target = await page.$$(OPTION).then((all) => all[1])
         await target.click()
         await waitFor(({ sel, was }) => document.querySelectorAll(sel)[1]?.querySelector('button[role="checkbox"]')?.getAttribute('data-state') !== was,
           { sel: OPTION, was: before[1].box }, `${what}:點「${before[1].name}」之後勾選框換狀態`)
-        await settle(200)
+        await settle()
         await mutate('R27')
         const after = await drawn()
         const wrong = []
@@ -1022,7 +1023,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     if (!save) fail('Sheet 編輯成員:找不到「儲存變更」')
     await save.click()
     await page.waitForFunction(() => !document.querySelector('[role="dialog"][data-state="open"]'), null, { timeout: 5000 }).catch(() => fail('Sheet 編輯成員:存檔後側板沒關'))
-    await settle(400)
+    await settle()
     tb = await trig()
     const trigText = (await tb?.textContent())?.trim() ?? ''
     await tb.click()
@@ -1059,7 +1060,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     for (const [id, what] of [['design-system-components-coachmark-展示--feature-discovery', '單步驟新功能介紹'], ['design-system-components-coachmark-展示--multi-step-tour', '多步新手導覽']]) {
       await open(id)
       await waitFor(() => !!document.querySelector('[role="dialog"].w-80'), null, `Coachmark ${what} 卡片`)
-      await settle(300)
+      await settle()
       await mutate('R16')
       const f = await page.evaluate(() => {
         const card = document.querySelector('[role="dialog"].w-80')
@@ -1135,7 +1136,7 @@ async function runRuntime({ mutateRow = null } = {}) {
         await open('design-system-components-coachmark-展示--tips-multi-step', { density })
         await settleCoach(`Coachmark 多步提示(${density})打開、開場動畫跑完`)
         await mutate('R19')
-        await settle(200)
+        await settle()
         const m = await readCoach()
         if (!m || !m.hasDesc || !m.hasFoot) fail(`Coachmark 多步提示(${density}):讀不到卡片 / 說明 / 頁腳`)
         // 第 1 步說明要真的是 3 行(PV4 的那一格);少於 3 行 = 範例換了,量的不是原本那一格
@@ -1148,7 +1149,7 @@ async function runRuntime({ mutateRow = null } = {}) {
         await open('design-system-components-coachmark-展示--long-content', { density })
         await settleCoach(`Coachmark 捲動回歸量測夾具(${density})打開、開場動畫跑完`)
         await mutate('R20')
-        await settle(200)
+        await settle()
         const a = await readCoach()
         if (!a || !a.hasDesc || !a.hasFoot || !a.hasHead) fail(`Coachmark 捲動回歸量測夾具(${density}):讀不到卡片 / 說明 / 標題列 / 頁腳`)
         const overflows = !!a.vp && a.vp.sh - a.vp.ch > 1

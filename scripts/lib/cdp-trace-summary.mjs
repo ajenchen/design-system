@@ -199,7 +199,7 @@ export async function layerTreeSnapshot(page, cdp, { nudge }) {
   cdp.on('LayerTree.layerTreeDidChange', on)
   await cdp.send('LayerTree.enable')
   await nudge(page)
-  await page.waitForTimeout(400)
+  for (const end = Date.now() + 10_000; !layers.length && Date.now() < end;) await page.waitForTimeout(20) // 固定等待:輪詢間隔,等的是 layerTreeDidChange
   if (!layers.length) { await cdp.send('LayerTree.disable').catch(() => {}); throw new TraceInstrumentError('推過捲動仍沒收到 layerTreeDidChange') }
   const reasons = {}
   for (const l of layers) {

@@ -288,7 +288,7 @@ try {
   const current = problems(source)
   ok(current.length === 0, `visual-audit 截圖路徑沒有固定睡眠,開完與滑過後都等排隊中的計時器(問題:${current.join('、') || '無'})`)
   const mutants = {
-    '互動類開完固定睡 1200ms': source.replace('beforeSettle: isInteractive ? null :', 'beforeSettle: isInteractive ? (p) => p.waitForTimeout(1200) :'),
+    '互動類開完固定睡 1200ms': source.replace('beforeSettle: isInteractive ? null :', 'beforeSettle: isInteractive ? (p) => p.waitForTimeout(1200) :'), // 固定等待:對照組的突變內容,不是本檔的等待
     'openStory 拿掉 pendingTimers': source.replace(/\n\s*pendingTimers: true,\n/, '\n'),
     '滑過後不等計時器': source.replace("settle: (p) => waitForImages(p, { ledger: imageLedger, label, pendingTimers: true })", 'settle: (p) => waitForImages(p, { ledger: imageLedger, label })'),
   }
