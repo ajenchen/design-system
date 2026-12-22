@@ -2047,7 +2047,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1971ff5f44b3db36e15e438dc8c8a18b4323077e011eb43565c50e92b44a4f76",
+      "hash": "sha256:90028512a916e27ad827a198ba26d77e75998e55a462ae671ba4683fe53c8f6a",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3116,7 +3116,7 @@
         "scripts/generated/"
       ],
       "files": 1031,
-      "hash": "sha256:48c213824ecac70fb0a4e38d2d6e86ebf85fb0061b6271f8ca2d2ff2bf1967d9",
+      "hash": "sha256:ff99754476e3d8d66320ed5ebc4c93d94d72f5419f6a2a785ad68962d472e925",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3296,7 +3296,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9f9bb0999d7e0dae67ddb94514544436b551307cc61ec6800d57f5626305c3f0",
+      "hash": "sha256:c5282939a0d90fb4923182790de95f8f6497d5ab01b097ebdb7b54bb5bd3e782",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",

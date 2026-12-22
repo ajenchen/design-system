@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9c5c7b7e5eed4712a0ed35b7de1616d08f103109716603eaeb1c0d6ae303e1d3",
   "files": [
     {
-      "hash": "sha256:c7fac516f7885822b88d227dea600079a414d62ebd5f6853126f425605144958",
+      "hash": "sha256:ba3e7bc8aa9d22d97cf1369098a49b15ad415f9ec989290193e728b94cc6c012",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60182,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c459315daf0f7cfa92fc7c95d07c1cf8f70aa553d30658a1360bde1c1b5b4bf7",
+      "hash": "sha256:da2eb6f42906df92138988fa0d04445919ba3711a787016b442a7ca6fa1bd030",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144916,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:252adbd870d211e1c631d9b269fde7e32c60a9dc189c954bb3d6474bbf2f4a7e",
+  "inputDigest": "sha256:7115faa27f028d952a834a83358f859a7eeb275eb622dfc2d975f96da0f1d9db",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:b9389efb6afbb8b4a5dfc1ed820468b4f5a56008a1b7b4dd98ecec02d5e25f2d",
+  "snapshotDigest": "sha256:d82e671c71e249f3bf9ec15117f5a7e6c76ddd250e5d081d53d8db6c71adb1ca",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -2623,7 +2623,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1971ff5f44b3db36e15e438dc8c8a18b4323077e011eb43565c50e92b44a4f76",
+      "hash": "sha256:90028512a916e27ad827a198ba26d77e75998e55a462ae671ba4683fe53c8f6a",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3692,7 +3692,7 @@
         "scripts/generated/"
       ],
       "files": 1031,
-      "hash": "sha256:48c213824ecac70fb0a4e38d2d6e86ebf85fb0061b6271f8ca2d2ff2bf1967d9",
+      "hash": "sha256:ff99754476e3d8d66320ed5ebc4c93d94d72f5419f6a2a785ad68962d472e925",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3872,7 +3872,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9f9bb0999d7e0dae67ddb94514544436b551307cc61ec6800d57f5626305c3f0",
+      "hash": "sha256:c5282939a0d90fb4923182790de95f8f6497d5ab01b097ebdb7b54bb5bd3e782",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
