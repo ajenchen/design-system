@@ -2654,7 +2654,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:88cdd99fee079d00b7ee0206de344eab4021c1f399d6768e406de22fe86a061e",
+      "hash": "sha256:997e9365dc0fecd42b981b51c3eef11201947a0394234f36cbfd9f260fd3de2f",
       "id": "provider-neutral-defense-verdicts",
       "mode": "0755",
       "ownerRepo": "design-system",
