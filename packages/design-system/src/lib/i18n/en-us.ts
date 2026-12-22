@@ -109,6 +109,7 @@ export const EN_US_LABELS = {
   },
   'boolean-value': {
     false: 'No',
+    mixed: 'Partially selected',
     true: 'Yes',
   },
   breadcrumb: {

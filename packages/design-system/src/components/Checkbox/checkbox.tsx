@@ -210,14 +210,13 @@ const Checkbox = React.forwardRef<
     const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
 
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────
-    // 純展示模式:無互動 primitive、渲染 Check / X icon(true=勾 / false=叉,中性 foreground 色)。
+    // 純展示模式:無互動 primitive、渲染 Check / X / Minus icon(true=勾 / false=叉 / 部分勾選=橫槓,中性 foreground 色)。
     // boolean 值展示符號 SSOT = SelectionControl/boolean-value.tsx(勾/叉 icon + 中性色 + M22 世界級對照)。取代 BooleanDisplay。
     if (resolvedMode === 'view') {
-      const isChecked = resolvedChecked === true
       // a11y(2026-07-17 d10i2):BooleanValueIcon 帶 aria-hidden → 裸 span 在 a11y tree 無名,
       // 布林值對螢幕閱讀器完全消失。給 view 容器 role="img" + aria-label 承載值語意;consumer 若自帶 aria-label 則優先。
       const consumerLabel = (restDomProps as { 'aria-label'?: string })['aria-label']
-      const viewAriaLabel = consumerLabel ?? booleanValueLabel(isChecked)
+      const viewAriaLabel = consumerLabel ?? booleanValueLabel(resolvedChecked)
       // Field 裡:欄位標籤 + 值(aria-labelledby 指回自己 = 接上自己的 aria-label)→「已同意條款 是」。
       // 群組裡的選項不接:欄位標籤是整組的名字,已由群組帶
       const namedByField = shouldSuppressLabel && consumerLabel == null && fieldCtx?.labelId != null
@@ -235,7 +234,7 @@ const Checkbox = React.forwardRef<
           aria-label={viewAriaLabel}
           className="inline-flex"
         >
-          <BooleanValueIcon checked={isChecked} size={resolvedBoxSize} />
+          <BooleanValueIcon checked={resolvedChecked} size={resolvedBoxSize} />
         </span>
       )
     }
@@ -248,7 +247,6 @@ const Checkbox = React.forwardRef<
     // Scope:僅 Field 內且無 inline label(FieldLabel 接管 label 的表單欄位場景);
     // standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動不變。
     if (effectiveReadOnly && insideField && !hasSlotContent(effectiveLabel)) {
-      const isChecked = resolvedChecked === true
       const boxSize = resolvedBoxSize
       return (
         <div
@@ -258,7 +256,7 @@ const Checkbox = React.forwardRef<
           ref={ref as React.Ref<HTMLDivElement>}
           id={inputId}
           role="checkbox"
-          aria-checked={resolvedChecked === 'indeterminate' ? 'mixed' : isChecked}
+          aria-checked={resolvedChecked === 'indeterminate' ? 'mixed' : resolvedChecked}
           aria-readonly="true"
           aria-labelledby={fieldCtx?.labelId}
           data-readonly="true"
@@ -270,7 +268,7 @@ const Checkbox = React.forwardRef<
             className,
           )}
         >
-          <BooleanValueIcon checked={isChecked} size={boxSize} />
+          <BooleanValueIcon checked={resolvedChecked} size={boxSize} />
         </div>
       )
     }

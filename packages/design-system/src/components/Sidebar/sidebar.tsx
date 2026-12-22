@@ -59,6 +59,7 @@ import {
   type RowSize,
   type InlineActionConfig,
 } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 TreeView / FileUpload / Command 共用;見下方 SidebarMenu)
 import {
   applyRovingAction,
@@ -1200,7 +1201,7 @@ const SidebarGroupLabel = React.forwardRef<
         className={cn(sidebarGroupLabelVariants({ size }), className)}
         {...props}
       >
-        <span className="min-w-0 flex-1 truncate">{children}</span>
+        <SidebarGroupLabelText>{children}</SidebarGroupLabelText>
         {/* Chevron:inline action button,Radix Collapsible.Trigger asChild 包住,
             Radix 會 merge onClick + aria-expanded + data-state 到 button。
             ── Suffix 位置的 chevron 用 accordion 慣例 ──
@@ -1240,12 +1241,18 @@ const SidebarGroupLabel = React.forwardRef<
       className={cn(sidebarGroupLabelVariants({ size }), className)}
       {...props}
     >
-      {children}
+      <SidebarGroupLabelText>{children}</SidebarGroupLabelText>
       <SidebarGroupLabelSuffix />
     </div>
   )
 })
 SidebarGroupLabel.displayName = "SidebarGroupLabel"
+
+// 標題字:可收合與不可收合同一種 —— 一行,被截才在滑過時出全文(item-anatomy.spec.md「單行截斷 → tooltip」)。
+// 標題列不接指標,只有這段字接,否則永遠滑不到。
+function SidebarGroupLabelText({ children }: { children?: React.ReactNode }) {
+  return <TruncatedText className="flex-1 pointer-events-auto">{children}</TruncatedText>
+}
 
 // 標題列的列尾槽 = item-anatomy 的 suffix slot(`ItemSuffix`:`h-[1lh]` + `ml-auto` + 槽距 gap-2;
 // row-suffix.spec.md「列後面的東西:三個位置」的列尾 —— 標題列沒有說明,列尾對第一行)。收合箭頭與 SidebarGroupAction 都住這裡,
