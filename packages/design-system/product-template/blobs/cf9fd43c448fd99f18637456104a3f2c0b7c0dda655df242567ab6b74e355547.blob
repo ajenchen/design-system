@@ -439,7 +439,7 @@ export function sameAdvisoryContent(via, row) {
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
 // accepted-risk:user 2026-12-02(10 則)、2026-12-03(xm6h / 9hmx,待辦 BL-212)、2026-12-05(9239)與 2026-12-08(5qxq / 343g)的原話見各列 userQuote /
 // quoteSource 前段(都是有條件的同意);到期 2027-04-13 自動擋(待辦 BL-193)。原本到期 2026-12-16,2026-12-06 user 同意延到 2027-01-13,
-// 2026-12-22 user 再同意延期(日期 2027-04-13 是 AI 定的,回答時題目沒寫日期);延期的原話接在每列 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_*),舊原話與出處照舊不動。
+// 2026-12-22 user 再同意延期,同日同意到 2027-04-13;延期的原話接在每列 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_*),舊原話與出處照舊不動。
 const NPM_RUNTIME_ROOT_NODE = 'node_modules/npm'
 const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
 const TAR_BUNDLED_NODE = 'node_modules/npm/node_modules/tar'
@@ -459,7 +459,7 @@ function tarFindingOnOurNodes(finding) {
 // 到期由 2026-12-16 改 2027-01-13。這一句接在那 13 列 quoteSource 的後段;前段是最初接受時的原話與出處,不改。
 const TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 = ';2026-12-06 DS 161 session 到期由 2026-12-16 延到 2027-01-13:user 原話「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」,回覆提案「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round13(2026-12-06,user 同意延期到 2027-01-13)」'
 // 2026-12-22 再延(BL-193):上面那份清單的 14 列由 2027-01-13 改 2027-04-13。歷史清單的 ph3c 不延:它有修正版(7.5.24),升級就換成真修,跟「上游還沒有能用的修正」不是同一件事。
-const TAR_ACCEPTED_RISK_EXTENSION_2026_12_22 = ';2026-12-22 到期由 2027-01-13 延到 2027-04-13:user 原話「第一題照你建議」,回覆的題目「安裝工具的安全例外要不要延期」,同意的是延期;日期 2027-04-13 是 AI 定的(回答時看到的題目沒寫日期,也沒寫建議內容);每週上游檢查照舊、上游一換就移除;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round15」'
+const TAR_ACCEPTED_RISK_EXTENSION_2026_12_22 = ';2026-12-22 到期由 2027-01-13 延到 2027-04-13:user 原話「第一題照你建議」,回覆的題目「安裝工具的安全例外要不要延期」(那時沒寫日期);同日把日期寫出來再問,user 同意到 2027-04-13;每週上游檢查照舊、上游一換就移除;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round15」'
 // 2026-12-08(DS 0.1.0-beta.162 session,協調者轉達 user 原話):12-07 新發的 GHSA-5qxq / GHSA-343g 兩列共用的出處(到期同其餘 13 列)。
 const TAR_ACCEPTED_RISK_2026_12_08_SOURCE = '2026-12-08 DS 162 session(協調者轉達);回覆提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round14」'
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
