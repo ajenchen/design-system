@@ -4,7 +4,7 @@
  * 兩個消費者:
  *   - `checkbox.tsx` 真的勾選框:Radix 管狀態與鍵盤,長相用這裡的 class 與圖示;
  *   - `CheckboxIndicatorBox` 選單列裡的狀態指示(`Menu/menu-item.tsx`):整列才是控件,這一格只是畫面(aria-hidden + inert)。
- *     畫出來的節點與屬性跟 Radix 停在同一個狀態時一樣(同一組 class、`data-state`、停用),只是不帶 Radix 的狀態、表單橋接與本元件的 Field 接線 ——
+ *     看得見的節點跟 Radix 停在同一個狀態時一樣(同一組 class、`data-state`、停用);少的是 Radix 給表單用的隱形 `<input>`、`value` 與自動編的 `id`,也不帶 Radix 的狀態、表單橋接與本元件的 Field 接線 ——
  *     修前每一列掛一整顆 Checkbox:Combobox 打包多帶勾選框與開關兩個元件,而且選單開在 `<Field>` 裡時每一顆都沿用 Field 的 id(重複 id)。
  */
 import { Check, Minus } from "lucide-react"

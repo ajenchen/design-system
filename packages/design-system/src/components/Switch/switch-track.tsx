@@ -1,7 +1,7 @@
 /**
  * @internal — 開關的長相(軌道 + 圓 + 勾),唯一一份(2026-12-22,BL-791;與 `../Checkbox/checkbox-box.tsx` 同一種拆法)。
  * `switch.tsx` 真的開關用這裡的 class,Radix 管狀態與鍵盤;`SwitchIndicatorTrack` 是選單列尾的狀態指示(`Menu/menu-item.tsx`),
- * 畫出來的節點與屬性跟 Radix 停在同一個狀態時一樣,只有畫面(aria-hidden + inert)。
+ * 看得見的節點跟 Radix 停在同一個狀態時一樣,少的是表單用的隱形 `<input>` 與 `value`;只有畫面(aria-hidden + inert)。
  */
 import type * as React from 'react'
 import { Check } from 'lucide-react'
