@@ -190,6 +190,8 @@ registerFileRenderer({
 })
 ```
 
+**內容範圍**:預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框)。點在範圍內、或從範圍內按下拖出去(選文字、拖曳放大的圖)都不關檢視器,點範圍外的暗色處才關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的圖片與後備畫面已標好。
+
 Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(MVP 未實作,預留 interface)。
 
 ---
@@ -228,7 +230,8 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 - **fit mode(fit-page / fit-width)** → 重算 fit scale 並套用(使用者選的是「放得下」這個意圖,容器變了就照新容器重新算)
 - **manual zoom** → **scale 不變 + 視覺中心點保持**(使用者手動放大是在看某個細節,容器變了也不該把它移走):以「舊容器中心對到的內容點」反推新 position(`setTransform` 同步無動畫),內容不因 InfoPanel 開合而偏移;禁 early-return 什麼都不做(2026-07-08 前的 gap:transform 座標是絕對值,容器變窄內容偏左)
 
-**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己改倍率一律打破為 manual —— wheel / pinch,以及由 shell 改的 ± 按鈕、倍率選單、輸入框打字、`+` `-` `0` 鍵(判法:`zoom` 變成的值不是 renderer 自己回報的那一個);一個 fit 請求只套用一次,換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。
+**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己選的比例一律打破為 manual —— wheel / pinch、工具列 ± 與輸入框、選單的比例、`+` `-` `0` 鍵都算(分辨方式:不是 renderer 自己回報的 zoom 變動);programmatic `centerView`/`setTransform` 期間以 flag 防誤標。
+一個 fit 請求只套用一次:換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度。
 
 ---
 
@@ -367,7 +370,7 @@ Radix DialogPrimitive 自動處理:
 - `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器:{file.name}」
 - Focus trap:焦點**進入 Content 後**鎖在 viewer 內(FocusScope)
 - Esc 關閉(Radix DismissableLayer,document capture-phase 監聽)
-- Backdrop click 關閉**非** Radix outside-click:Content 為 `fixed inset-0` 全螢幕覆蓋整個 viewport、Overlay 是其後層 sibling,Radix outside-click 不會 fire。實際靠自寫 geometric onClick handler(判斷 click 座標是否落在 `<img>` rect 外 → 才關)
+- Backdrop click 關閉**非** Radix outside-click:Content 為 `fixed inset-0` 全螢幕覆蓋整個 viewport、Overlay 是其後層 sibling,Radix outside-click 不會 fire。實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)
 
 自加的 a11y:
 - 所有 iconOnly button 皆有 `aria-label`(中文,跟 DS 其他元件風格一致)

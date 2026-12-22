@@ -37,6 +37,11 @@ ruleTester.run('no-dynamic-tailwind-class', rule, {
     },
   ],
   invalid: [
+    // 0. 註解裡只是提到標記,不是豁免(BL-289)
+    {
+      code: 'const cls = `size-${px}`; // 確非 class 才加 @dynamic-tailwind-allow: 理由',
+      errors: [{ messageId: 'dynamicClass' }],
+    },
     // 1. 病根實證:h-table-row-${size} → utility 消失 → row 塌
     {
       code: 'const cls = `h-table-row-${size}`;',

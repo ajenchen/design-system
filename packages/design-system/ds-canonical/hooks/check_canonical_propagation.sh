@@ -306,18 +306,11 @@ esac
 case "$FILE_PATH" in
   *.spec.md)
     # 豁免只認檔頭(第一個 `## ` 標題之前)、冒號後要有理由
-    spec_impl_header_allows() {
-      awk '
-        /^## / { body = 1 }
-        !body && /@spec-impl-allow:[ \t]*[^ \t>*-]/ { found = 1 }
-        END { exit(found ? 0 : 1) }
-      '
-    }
     ALLOW_E3=0
     if [ "$TOOL" = "Write" ]; then
-      jq -r '.tool_input.content // ""' <<<"$INPUT" | spec_impl_header_allows && ALLOW_E3=1
+      governance_spec_head_allows "$(jq -r '.tool_input.content // ""' <<<"$INPUT")" spec-impl-allow && ALLOW_E3=1
     elif [ -f "$FILE_PATH" ]; then
-      spec_impl_header_allows < "$FILE_PATH" && ALLOW_E3=1
+      governance_spec_head_allows "$(cat "$FILE_PATH")" spec-impl-allow && ALLOW_E3=1
     fi
     if [ "$ALLOW_E3" = "0" ]; then
       DISK_E3="$FILE_PATH"

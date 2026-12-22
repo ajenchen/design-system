@@ -41,8 +41,40 @@ function showCapture() {
   document.head.append(style)
   // A stale link or a broken bundle must never obscure Storybook's own errors.
   const remove = () => style.remove()
-  window.addEventListener('error', remove, { once: true })
-  window.setTimeout(remove, 15000)
+  // Until the story's own loader takes over, nothing else can notice a chunk
+  // that never arrives. Storybook would keep its spinner forever.
+  const waiting = () => style.isConnected && !style.dataset.owned
+  function failed() {
+    if (!waiting()) return
+    remove()
+    const shown = document.body.classList
+    if (shown.contains('sb-show-errordisplay') || shown.contains('sb-show-nopreview')) return
+    const dialog = document.createElement('dialog')
+    dialog.id = 'uf-stalled'
+    dialog.setAttribute('aria-label', '無法開啟原型')
+    dialog.style.cssText = 'padding:20px 24px;border:0;border-radius:8px;font:14px/1.5 system-ui,sans-serif'
+    dialog.textContent = '無法開啟原型，可能是網路中斷或網站剛更新。'
+    const link = document.createElement('a')
+    link.textContent = '重新開啟'
+    link.href = location.href
+    dialog.append(link)
+    // Storybook hides every other child of body until the story is ready.
+    document.documentElement.append(dialog)
+    dialog.showModal()
+  }
+  window.addEventListener(
+    'error',
+    (event) => {
+      if (event.target instanceof HTMLScriptElement) failed()
+      else if (event.target === window) remove()
+    },
+    true,
+  )
+  window.addEventListener('vite:preloadError', failed)
+  window.setTimeout(() => {
+    if (waiting()) style.append('body::after { content:"載入較久，仍在開啟原型…" !important; }')
+  }, 6000)
+  window.setTimeout(failed, 20000)
 }
 
 // Storybook accepts a previewHead preset in both dev and static builds.

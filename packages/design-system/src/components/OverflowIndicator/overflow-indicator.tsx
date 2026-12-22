@@ -31,7 +31,8 @@ import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_CLOSE_MS } from '@/design-system/to
 export const OVERFLOW_INDICATOR_CIRCLE_PX: Record<'sm' | 'md' | 'lg', number> = { sm: 20, md: 24, lg: 24 }
 
 const triggerText: Record<string, string> = {
-  sm: 'text-[10px]',
+  // leading-none 寫在字級後面,行高才不看 tailwind-merge 裝到哪一版(同 Badge/badge.tsx)
+  sm: 'text-[10px] leading-none',
   md: 'text-caption',
   lg: 'text-caption',
 }
@@ -66,7 +67,7 @@ export interface OverflowIndicatorProps
 function triggerClassName(shape: 'circle' | 'tag', size: 'sm' | 'md' | 'lg') {
   return shape === 'tag'
     ? cn(tagVariants({ color: 'neutral', size }), 'cursor-default')
-    : cn('relative shrink-0 rounded-full inline-grid place-content-center', 'text-foreground font-medium leading-none cursor-default', triggerText[size])
+    : cn('relative shrink-0 rounded-full inline-grid place-content-center', 'text-foreground font-medium cursor-default', triggerText[size])
 }
 const circleSizeStyle = (size: 'sm' | 'md' | 'lg'): React.CSSProperties => ({ height: OVERFLOW_INDICATOR_CIRCLE_PX[size], minWidth: OVERFLOW_INDICATOR_CIRCLE_PX[size] })
 

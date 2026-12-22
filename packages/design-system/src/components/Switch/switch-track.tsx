@@ -1,5 +1,6 @@
 /**
- * @internal — 開關的長相(軌道 + 圓 + 勾),唯一一份(2026-12-22,BL-791;與 `../Checkbox/checkbox-box.tsx` 同一種拆法)。
+ * 內部檔(`@internal`,元件的出口不帶它)。這個標記刻意不寫在行首:`switchVariants` 經 `switch.tsx` 照舊公開,寫在行首會連它一起收掉。
+ * 開關的長相(軌道 + 圓 + 勾),唯一一份(2026-12-22,BL-791;與 `../Checkbox/checkbox-box.tsx` 同一種拆法)。
  * `switch.tsx` 真的開關用這裡的 class,Radix 管狀態與鍵盤;`SwitchIndicatorTrack` 是選單列尾的狀態指示(`Menu/menu-item.tsx`),
  * 看得見的節點跟 Radix 停在同一個狀態時一樣,少的是表單用的隱形 `<input>` 與 `value`;只有畫面(aria-hidden + inert)。
  */

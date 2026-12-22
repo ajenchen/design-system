@@ -69,16 +69,17 @@ const requireTool = createRequire(import.meta.url)
 // Only the matched reasons are reported to consumers.
 function uiExemptions(ts, source) {
   const markers = []
-  if (!source.text.includes('@footer-cancel-variant-ok') && !source.text.includes('@dropdown-item-control-ok')) return markers
+  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow)/.test(source.text)) return markers
   const seen = new Set()
   function read(start, end) {
     if (seen.has(start)) return
     seen.add(start)
     const comment = source.text.slice(start, end).replace(/\*\/$/, '')
-    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok)\b(.*)$/u.exec(comment.slice(2))
+    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow)\b(.*)$/u.exec(comment.slice(2))
     if (match) markers.push({
       kind: match[1],
       line: source.getLineAndCharacterOfPosition(start).line + 1,
+      colon: match[2].startsWith(':'),
       reason: match[2].startsWith(':') ? match[2].slice(1).trim() : '',
     })
   }
@@ -102,7 +103,6 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   const footerUsage = markerPresent || content.includes('\\') ||
     (content.includes('@qijenchen/design-system') && /DialogFooter|SheetFooter/.test(content) && content.includes('</'))
   const localMenuReasons = content.includes('@dropdown-item-control-ok')
-  const globalMisuse = content.includes('@ds-misuse-allow:')
   const menuChecks = localMenuReasons || ((content.includes('\\') ||
     (content.includes('@qijenchen/design-system') && content.includes('DropdownMenu'))) &&
     (/\bas\b/.test(content) || content.includes('Switch') || content.includes('\\')))
@@ -496,6 +496,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   // resolve visible labels and guard the default only for ordinary text buttons.
   const exemptions = uiExemptions(ts, source)
   const markers = exemptions.filter(m => m.kind === 'footer-cancel-variant-ok')
+  const globalMisuse = exemptions.some(m => m.kind === 'ds-misuse-allow' && m.colon)
   const cancel = /^(?:Cancel|取消)$/i
   const attr = (n, key) => opening(n).attributes.properties.findLast(p => ts.isJsxSpreadAttribute(p) || p.name.text === key)
   function inline(n) {

@@ -30,6 +30,7 @@
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, basename, dirname, relative, resolve } from 'node:path'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = process.cwd()
 const SCAN_ROOTS = ['packages/design-system/src']
@@ -68,7 +69,7 @@ for (const specPath of allSpecPaths) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     const prev = i > 0 ? lines[i - 1] : ''
-    if (/@deadlink-allow:/.test(line) || /@deadlink-allow:/.test(prev)) continue
+    if (/@deadlink-allow:/.test(realMarkers(`${prev}\n${line}`))) continue
     let m
     REF_RE.lastIndex = 0
     while ((m = REF_RE.exec(line)) !== null) {
@@ -145,7 +146,7 @@ const sectionScan = [...SECTION_ROOTS.flatMap((r) => listFiles(join(ROOT, r), (n
 for (const f of sectionScan) {
   const lines = readFileSync(join(ROOT, f), 'utf8').split('\n')
   lines.forEach((line, i) => {
-    if (/@deadlink-allow:/.test(line) || (i > 0 && /@deadlink-allow:/.test(lines[i - 1]))) return
+    if (/@deadlink-allow:/.test(realMarkers(`${lines[i - 1] ?? ''}\n${line}`))) return
     for (const m of line.matchAll(SECTION_RE)) {
       const [, ref, base, quote, hash] = m
       let q = quote

@@ -36,7 +36,7 @@ type FitMode = 'fit-width' | 'fit-page'
 export const ImageRenderer: React.FC<FileRendererProps> = ({
   file,
   zoom,
-  onZoomChange,
+  onZoomChange: onZoomChangeProp,
   fitRequest,
   onCapabilitiesChange,
 }) => {
@@ -54,18 +54,22 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
   // 區分「user wheel/pinch」vs「programmatic centerView」— lib onTransform 兩者都觸發,
   // 用 flag 防 programmatic 的 onTransform 誤標 mode = manual。
   const programmaticZoomRef = React.useRef(false)
-  // 本元件自己回報的最後一個百分比;zoom 變成別的值 = 使用者在 shell 改的(± / 選單 / 打字 / 快捷鍵)→ 手動。
-  const emittedZoomRef = React.useRef<number | null>(null)
+  // 分辨「zoom 是誰改的」:自己回報的(fit / 雙擊 / wheel / 容器變大小)先記下,之後 zoom 變成沒記過的值 = 工具列 ± / 打字 / 選單比例 / `0` `+` `-` 鍵,
+  // 那是使用者親手選的比例,跟 wheel 一樣算 manual。沒這一段時模式留在 fit,一開資訊面板比例就被重算掉(file-viewer.spec.md「Mode 追蹤」)。
+  const reportedZoomsRef = React.useRef<number[]>([])
+  const onZoomChange = React.useCallback((next: number) => {
+    reportedZoomsRef.current.push(next)
+    onZoomChangeProp(next)
+  }, [onZoomChangeProp])
   const seenZoomRef = React.useRef(zoom)
-  const emitZoom = React.useCallback((pct: number) => {
-    emittedZoomRef.current = pct
-    onZoomChange(pct)
-  }, [onZoomChange])
-  // 用 layout effect:連續 resize 時要在下一次回報之前比對完,否則會把符合頁面誤判成手動
+  // layout effect:連續變大小時要在下一次回報之前比對完
   React.useLayoutEffect(() => {
     if (seenZoomRef.current === zoom) return
     seenZoomRef.current = zoom
-    if (zoom !== emittedZoomRef.current) lastFitModeRef.current = 'manual'
+    const reported = reportedZoomsRef.current.indexOf(zoom)
+    if (reported < 0) lastFitModeRef.current = 'manual'
+    // 收到第幾個就清到第幾個(容器連續變大小時一次回報好幾個,後面的還沒畫到);沒對上 = 全部作廢
+    reportedZoomsRef.current = reported < 0 ? [] : reportedZoomsRef.current.slice(reported + 1)
   }, [zoom])
   // 置中動畫進行中 = 計時器的 id(0 = 沒有)。這時容器變大小不能照動畫半路的倍率搬位置,要對新容器重新置中到目標倍率
   const centeringRef = React.useRef(0)
@@ -137,9 +141,9 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     if (handleImageLoadRafIdRef.current) cancelAnimationFrame(handleImageLoadRafIdRef.current)
     handleImageLoadRafIdRef.current = requestAnimationFrame(() => {
       handleImageLoadRafIdRef.current = 0
-      emitZoom(pct)
+      onZoomChange(pct)
     })
-  }, [computeFitScale, clampToPct, emitZoom])
+  }, [computeFitScale, clampToPct, onZoomChange])
 
   // Q2 RWD:container resize 時若在 fit mode 重算
   // rAF debounce:drag window edge 期間 ResizeObserver 連續 fire 數十次,
@@ -185,7 +189,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         prevH = newH
         const scale = computeFitScale(mode)
         if (scale == null) return
-        emitZoom(clampToPct(scale))
+        onZoomChange(clampToPct(scale))
       })
     })
     obs.observe(container)
@@ -193,7 +197,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
       obs.disconnect()
       if (rafId) cancelAnimationFrame(rafId)
     }
-  }, [loaded, computeFitScale, clampToPct, emitZoom, centerOn])
+  }, [loaded, computeFitScale, clampToPct, onZoomChange, centerOn])
 
   // Q3 雙擊 toggle fit ↔ 100%
   const handleDoubleClick = React.useCallback(() => {
@@ -205,8 +209,8 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     const atFit = Math.abs(zoom - fitPct) < 5
     const targetPct = atFit ? 100 : fitPct
     lastFitModeRef.current = atFit ? 'manual' : 'fit-page'  // 跳 100% = manual,回 fit = fit mode
-    emitZoom(targetPct)
-  }, [loaded, zoom, computeFitScale, clampToPct, emitZoom])
+    onZoomChange(targetPct)
+  }, [loaded, zoom, computeFitScale, clampToPct, onZoomChange])
 
   // 外部 zoom 變動(preset / ± / 打字 / fit request)→ centerView 重定位
   // library canonical `centerView` 同時處理 scale + 置中 + animation + bounds。
@@ -228,8 +232,8 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     // 載入中就選好的指令贏過「載入完預設符合頁面」
     if (handleImageLoadRafIdRef.current) { cancelAnimationFrame(handleImageLoadRafIdRef.current); handleImageLoadRafIdRef.current = 0 }
     lastFitModeRef.current = fitRequest.fit  // 記 fit mode 給 ResizeObserver 用
-    emitZoom(clampToPct(scale))
-  }, [fitRequest, loaded, computeFitScale, clampToPct, emitZoom])
+    onZoomChange(clampToPct(scale))
+  }, [fitRequest, loaded, computeFitScale, clampToPct, onZoomChange])
 
   // 內部 wheel / pinch zoom → 同步回 shell + 標記為 manual mode(打破 fit auto-reflow)
   // programmatic centerView 期間 lib 也會 fire onTransform → 用 flag 跳過,避免誤標 manual。
@@ -239,10 +243,10 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
       const nextZoom = Math.round(state.scale * 100)
       if (nextZoom !== zoom) {
         lastFitModeRef.current = 'manual'
-        emitZoom(nextZoom)
+        onZoomChange(nextZoom)
       }
     },
-    [zoom, emitZoom],
+    [zoom, onZoomChange],
   )
 
   return (
@@ -286,6 +290,8 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
             alt={file.name}
             onLoad={handleImageLoad}
             draggable={false}
+            // 內容範圍:點在圖片上不關檢視器、點圖片外的暗色處才關(file-viewer.spec.md「內容範圍」)
+            data-file-content=""
             // natural size(**不走 object-contain**)— transform scale 管實際顯示大小
             className="max-w-none max-h-none select-none"
             style={{ pointerEvents: 'none' }}

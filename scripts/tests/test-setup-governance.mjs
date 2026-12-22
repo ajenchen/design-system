@@ -3195,6 +3195,13 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(blocking(unrelated + literal + toggled), menuIssue)
   assert.deepEqual(blocking(unrelated + choice + nested), menuIssue)
   assert.deepEqual(blocking(unrelated + choice + 'function Demo(Toggle){return ' + nested + '}'), [])
+  // 整檔豁免只認註解開頭的標記;字串、說明文字裡提到的照判(BL-289)
+  const inner = "import { DropdownMenuItem as Row, Switch as Toggle } from '@qijenchen/design-system'; "
+  const wrapped = 'const row = <Row><Toggle onCheckedChange={save}/></Row>'
+  assert.deepEqual(blocking(inner + wrapped), menuIssue)
+  assert.deepEqual(blocking(unrelated + inner + wrapped), [])
+  assert.deepEqual(blocking('const hint = "// @ds-misuse-allow: why"\n' + inner + wrapped), menuIssue)
+  assert.deepEqual(blocking('// add @ds-misuse-allow: why to skip\n' + inner + wrapped), menuIssue)
   assert.deepEqual(blocking(choice + '<Choice>{/* ' + reason + ' */}\n<Toggle/></Choice>'), [])
   assert.deepEqual(blocking(choice + '<Choice>// ' + reason + '\n<Toggle/></Choice>'), menuIssue)
   assert.deepEqual(blocking(choice + '<Choice>/* ' + reason + ' */\n<Toggle/></Choice>'), menuIssue)

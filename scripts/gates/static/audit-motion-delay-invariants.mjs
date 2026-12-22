@@ -30,6 +30,7 @@
 import { readFileSync, globSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = join(ROOT, 'packages/design-system/src')
@@ -47,7 +48,7 @@ for (const f of prodFiles) {
     if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return // 註解不是 code
     if (/(openDelay|closeDelay|delayDuration)\s*[=:]\s*\{?\s*\d+/.test(line)) {
       const prev = lines[i - 1] ?? ''
-      if (line.includes('@motion-delay-allow') || prev.includes('@motion-delay-allow')) return
+      if (realMarkers(`${prev}\n${line}`).includes('@motion-delay-allow')) return
       fails.push(`R1 ${f.replace(ROOT + '/', '')}:${i + 1} — numeric literal delay(必走 MOTION_DELAY_*_MS token;escape: @motion-delay-allow: <理由>)`)
     }
   })

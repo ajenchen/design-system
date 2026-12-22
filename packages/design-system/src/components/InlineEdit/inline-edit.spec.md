@@ -159,7 +159,9 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 
 ## 空值
 
-`value` 為空字串 / null(或空陣列)時,view 態顯示 `placeholder`(若有)+ `text-fg-muted`;無 placeholder 則空白。**傳了 `renderRead` 也一樣**:空值不呼叫 `renderRead`,照這一條畫(2026-12-01,BL-105;修前委派路徑直接 `renderRead(空值)`,委派控件畫自己的空樣子、placeholder 不出 —— 下游只好「有值才傳 renderRead」繞過,現在可以拿掉;閘 `scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs`)。edit 態進入時草稿初值 = 空字串,顯示空 input。（不用唯讀展示語言的半形 `-` dash——InlineEdit 是可編輯欄位,空值 = 「還沒填、點來填」,dash 是唯讀展示語言。）
+`value` 為空字串 / null(或空陣列)時,view 態顯示 `placeholder`(若有)+ `text-fg-muted`;無 placeholder 則空白。**傳了 `renderRead` 也一樣**:空值不呼叫 `renderRead`,照這一條畫(2026-12-01,BL-105;修前委派路徑直接 `renderRead(空值)`,委派控件畫自己的空樣子、placeholder 不出 —— 下游只好「有值才傳 renderRead」繞過,現在可以拿掉;閘 `scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs`)。edit 態進入時草稿初值 = 空字串,顯示空 input。（可以改的時候不用唯讀展示語言的半形 `-` dash——空值 = 「還沒填、點來填」。）
+
+**鎖定(`editable={false}`)的空值是另一種**:點不進去、不能填,所以不顯示 placeholder,照 Field 家族「不可編輯」的空值畫 `-` + `text-foreground`(`../Field/field-controls.spec.md`「null / undefined 值」,同一支 `useFieldEmptyDisplay()`),傳了 `renderRead` 也一樣。
 
 ## 驗證
 
@@ -193,7 +195,7 @@ InlineEdit 是 **composite 編排層**(view 對齊盒 + 隱形 Pressable + 動�
 - ❌ view 態 hover 用邊框——用 `bg-neutral-hover` 背景 tint(本元件檢視態滑過用底色;DataTable 可編輯格用外框,意思同為「可以改值」,見「常見誤解」第 1 條)
 - ❌ edit 態手刻 input chrome——用 Field 控件（預設 `<Input>`)
 - ❌ 用 InlineEdit 包 DataTable 密集可編輯格——用 naked cell
-- ❌ 空值顯示唯讀展示的半形 `-` dash——InlineEdit 是可編輯欄位,空值 = placeholder 或空白
+- ❌ 可以改的時候,空值顯示唯讀展示的半形 `-` dash——空值 = placeholder 或空白;鎖定(`editable={false}`)才是 `-`(見「空值」)
 - ❌ view 態語意標籤用 heading 時把它塞進 button——用隱形 Pressable 疊加,保留文件大綱
 - ❌ 用 disabled / 灰化表達鎖定——就地編輯無 disabled 態,鎖定 = `editable=false` 純 view 無入口、不灰化(見「editable 閘」)
 - ❌ 有就地編輯的區塊裡直接寫 `<Control mode="view">` / `<Field mode="view">` 放不能改的值——一律 `editable=false`(`mode="view"` 只出現在 `renderRead` 裡;見「editable 閘」)

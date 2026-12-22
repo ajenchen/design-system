@@ -182,6 +182,125 @@ function matches(el: Element, selector: string): boolean {
   }
 }
 
+// Like a style engine, look a rule up by what its subject must be before asking
+// the browser to match it. Thousands of utilities reject without a selector
+// call. Anything unusual stays in the list that is always tested.
+const ident = /^(?:\\(?:[0-9a-f]{1,6}\s?|.)|[\w\u0080-\uffff-])+/i
+const unescape = (name: string) =>
+  name.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (_, hex, ch) =>
+    hex ? String.fromCodePoint(parseInt(hex, 16)) : ch,
+  )
+
+// The end of a bracketed part, skipping escapes, strings and nested brackets.
+function closing(text: string, from: number) {
+  let depth = 0
+  for (let i = from; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '\\') i++
+    else if (ch === '"' || ch === "'") {
+      while (++i < text.length && text[i] !== ch) if (text[i] === '\\') i++
+    } else if (ch === '(' || ch === '[') depth++
+    else if ((ch === ')' || ch === ']') && --depth === 0) return i
+  }
+  return text.length
+}
+
+/** Keys ('.class', 'tag' or '[attribute') of which the element needs one, or undefined when any element may match. */
+export function subjectKeys(selector: string): string[] | undefined {
+  const keys: string[] = []
+  let subject: string[] | undefined
+  let generated = false
+  const finish = () => {
+    // A pseudo-element is never an element, so its rule can't match one.
+    if (generated) return true
+    if (!subject) return false
+    keys.push(...subject)
+    return true
+  }
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i]
+    if (ch === ',') {
+      if (!finish()) return
+      subject = undefined
+      generated = false
+    } else if (/[\s>+~]/.test(ch)) {
+      // Only the last compound describes the element itself.
+      if (/^[\s>+~]*[^\s>+~,]/.test(selector.slice(i))) subject = undefined
+    } else if (ch === '[') {
+      const name = ident.exec(selector.slice(i + 1))?.[0]
+      if (name && !subject) subject = ['[' + unescape(name).toLowerCase()]
+      i = closing(selector, i)
+    } else if (ch === ':') {
+      if (selector[i + 1] === ':') {
+        generated = true
+        i++
+      }
+      const name = ident.exec(selector.slice(i + 1))?.[0] ?? ''
+      i += name.length
+      if (name === 'root' && !generated) subject ??= ['html']
+      if (selector[i + 1] !== '(') continue
+      const end = closing(selector, i + 1)
+      // Nesting expands '&' to ':is(parent)'.
+      if ((name === 'is' || name === 'where') && !subject) subject = subjectKeys(selector.slice(i + 2, end))
+      i = end
+    } else {
+      const name = ident.exec(selector.slice(ch === '.' ? i + 1 : i))?.[0]
+      if (!name) {
+        if (ch === '*') continue
+        if (ch !== '#') return
+        i += ident.exec(selector.slice(i + 1))?.[0].length ?? 0
+        continue
+      }
+      // Prefer a class. It rejects far more elements than a tag.
+      if (ch === '.') {
+        subject = ['.' + unescape(name)]
+        i += name.length
+      } else {
+        subject = [unescape(name).toLowerCase()]
+        i += name.length - 1
+      }
+    }
+  }
+  return finish() ? keys : undefined
+}
+
+type RuleIndex = { keyed: Map<string, number[]>; rest: number[] }
+const indexes = new WeakMap<MatchedStyle[], RuleIndex>()
+function matching(el: Element, rules: MatchedStyle[]) {
+  let index = indexes.get(rules)
+  if (!index) {
+    index = { keyed: new Map(), rest: [] }
+    for (const [i, { fromSelector }] of rules.entries()) {
+      const keys = subjectKeys(fromSelector)
+      if (!keys) index.rest.push(i)
+      else
+        for (const key of new Set(keys)) {
+          const list = index.keyed.get(key)
+          if (list) list.push(i)
+          else index.keyed.set(key, [i])
+        }
+    }
+    indexes.set(rules, index)
+  }
+  const possible = new Set(index.rest)
+  const keys = [
+    el.localName.toLowerCase(),
+    ...Array.from(el.classList, (name) => '.' + name),
+    ...el.getAttributeNames().map((name) => '[' + name.toLowerCase()),
+  ]
+  for (const key of keys)
+    for (const i of index.keyed.get(key) ?? []) possible.add(i)
+  // Source order decides between equal rules, so restore it.
+  return Array.from(possible)
+    .sort((a, b) => a - b)
+    .flatMap((i) => (matches(el, rules[i].fromSelector) ? [rules[i]] : []))
+}
+
+const inheritable = (style: CSSStyleDeclaration) =>
+  /(?:^|;)\s*(?:all|color|font(?:-size|-family|-weight)?|line-height|letter-spacing|fill|stroke(?:-width)?)\s*:/i.test(
+    style.cssText,
+  )
+
 const presentation = [
   'fill',
   'fill-opacity',
@@ -305,7 +424,12 @@ function resolveTies(el: Element, entries: Map<string, Priority>, batch?: Probes
   }
 }
 
-export function extractAllAuthorDecls(el: Element, rules = activeRules(el), batch?: Probes): Map<string, AuthorDecl> {
+export function extractAllAuthorDecls(
+  el: Element,
+  rules = activeRules(el),
+  batch?: Probes,
+  only?: (style: CSSStyleDeclaration) => boolean,
+): Map<string, AuthorDecl> {
   const map = new Map<string, AuthorDecl>()
   const priority = new Map<string, Priority>()
   const cs = getComputedStyle(el)
@@ -323,7 +447,7 @@ export function extractAllAuthorDecls(el: Element, rules = activeRules(el), batc
       })
     }
   }
-  const selected = rules.filter(rule => matches(el, rule.fromSelector))
+  const selected = matching(el, rules).filter(rule => !only || only(rule.style))
   if ('style' in el) selected.push({ fromSelector: 'inline', style: (el as HTMLElement).style, layer: Infinity })
   // Compete all against actual declarations in normal cascade order. It
   // does not apply to custom properties, direction or unicode-bidi.
@@ -422,9 +546,7 @@ export function readSources(
   const pending = new Set(
     inherited.filter(k => !vars.has(k) && (!/^(fill|stroke)/.test(k) || el instanceof SVGElement)),
   )
-  // Match only inherited declarations when walking ancestor layers. Keep the
-  // filter local to this snapshot so theme or stylesheet edits are immediate.
-  let parentRules: MatchedStyle[] | undefined
+  // Match only inherited declarations when walking ancestor layers.
   let here = el
   let local = decls
   let levels = 0
@@ -463,12 +585,7 @@ export function readSources(
     here = parent
     levels++
     const cached = parents?.get(here)
-    if (!cached) parentRules ??= rules.filter(({ style }) =>
-      /(?:^|;)\s*(?:all|color|font(?:-size|-family|-weight)?|line-height|letter-spacing|fill|stroke(?:-width)?)\s*:/i.test(
-        style.cssText,
-      ),
-    )
-    local = cached ?? extractAllAuthorDecls(here, parentRules, batch)
+    local = cached ?? extractAllAuthorDecls(here, rules, batch, inheritable)
     parents?.set(here, local)
     for (const k of pending) {
       const d = local.get(k)

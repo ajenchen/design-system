@@ -65,6 +65,7 @@
 import { globSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import ts from 'typescript';
+import { realMarkers } from '../../lib/real-marker.mjs';
 
 // Storybook also exposes token and pattern stories; a content gate limited to
 // components would let reader-visible drift ship through those two IA branches.
@@ -438,7 +439,7 @@ function checkReaderStories(file, stories) {
 function anatomyRationaleHeader(content) {
   const firstImport = content.search(/^import\s/m);
   const header = content.slice(0, firstImport < 0 ? content.length : firstImport);
-  const marker = header.indexOf('@anatomy-rationale:');
+  const marker = realMarkers(header).indexOf('@anatomy-rationale:');
   return marker < 0 ? '' : header.slice(marker);
 }
 
@@ -607,8 +608,9 @@ function checkStoryContract(file, source, meta, names, hasDefault) {
   if (hasDefault) {
     const [root, kind, label, layer, ...extra] = (meta.title ?? '').split('/');
     const page = file.endsWith('.anatomy.stories.tsx') ? '設計規格' : file.endsWith('.principles.stories.tsx') ? '設計原則' : '展示';
-    const valid = group === 'components'
-      ? ['Components', 'Internal'].includes(kind) && /^[A-Z][A-Za-z0-9]*$/.test(label ?? '') && layer === page
+    // stories-helpers 裡的 story 不是某個元件的頁,是給自動量測打開的固定畫面:只掛 Internal,而且整檔都標 test-only(下面 Check 5c 驗)。
+    const valid = group === 'components' || group === 'stories-helpers'
+      ? (group === 'components' ? ['Components', 'Internal'] : ['Internal']).includes(kind) && /^[A-Z][A-Za-z0-9]*$/.test(label ?? '') && layer === page
       : group === 'tokens'
         ? kind === 'Tokens' && tokenNames.includes(label) && layer === undefined
         : group === 'patterns' && ['Patterns', 'Internal Patterns'].includes(kind) && layer === undefined
@@ -919,7 +921,9 @@ for (const file of walk(STORIES_DIR)) {
 
   // === Check 5c: 至少一則公開情境，不限 Default。元件展示頁不重放設計規格的整軸對照表。 ===
   if (!isAnatomy && !isPrinciples) {
-    if (readerExports.length === 0) {
+    if (file.startsWith(`${STORIES_DIR}/stories-helpers/`)) {
+      for (const name of readerExports) violations.storyContract.push({ file, issue: `${name} 放在 stories-helpers,只供自動量測,須標 test-only;給讀者看的範例放回元件資料夾` });
+    } else if (readerExports.length === 0) {
       violations.showcaseRepresentative.push({ file: basename(file) });
     }
     if (file.startsWith(`${STORIES_DIR}/components/`)) {

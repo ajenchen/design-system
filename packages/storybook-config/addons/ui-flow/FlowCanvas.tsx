@@ -11,6 +11,7 @@ import {
 import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp } from 'lucide-react'
 import { ButtonDivider, TruncatedText } from '@qijenchen/design-system'
 import { Magnifier } from './Magnifier'
+import { Waiting } from './Waiting'
 import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
@@ -619,6 +620,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
           </div>
         </div>
       </div>
+      {!problem && !visit && <Waiting key={attempt} world={world} mapped={!!data} retry={retryAssets} />}
       {inspect && magnify && <Magnifier scroll={scroll} data={layout} />}
       {inspect && visit && (
         <LiveFrame

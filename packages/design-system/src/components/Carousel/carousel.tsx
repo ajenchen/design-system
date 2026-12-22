@@ -398,13 +398,13 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
 )
 CarouselNext.displayName = 'CarouselNext'
 
-// ── Dots indicator(底部中央)───────────────────────────────────────────────
+// ── Dots indicator(水平:底部中央;垂直:右側中央直排)───────────────────────────────────────────────
 
 const CarouselDots = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => {
-  const { scrollSnaps, selectedIndex, scrollTo } = useCarousel()
+  const { orientation, scrollSnaps, selectedIndex, scrollTo } = useCarousel()
   const { t } = useI18n()
   if (scrollSnaps.length <= 1) return null
   const goToSlide = t('carousel', 'goToSlide', (position: number) => `跳至第 ${position} 張`)
@@ -412,8 +412,9 @@ const CarouselDots = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        'absolute bottom-3 left-1/2 -translate-x-1/2 z-10',
-        'flex items-center gap-1.5',
+        'absolute z-10 flex items-center gap-1.5',
+        // 垂直:底部中央是「下一張」箭頭的位置(CarouselNext bottom-3),疊著會互相遮住、按不到 → 改到右側中央、直排(carousel.spec.md「Orientation」)
+        orientation === 'horizontal' ? 'bottom-3 left-1/2 -translate-x-1/2' : 'right-3 top-1/2 -translate-y-1/2 flex-col',
         className,
       )}
       // 2026-06-12 a11y(deep-audit R2 verdict b):APG grouped carousel 模型,非 tabs 模型。
@@ -442,16 +443,22 @@ const CarouselDots = React.forwardRef<
           onClick={() => scrollTo(i)}
           className={cn(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」);只留選中指示點的寬度變化 —— 在畫面上變化的兩頭緩曲線(motion.spec.md「在畫面上變化」,BL-083);150ms = 改前 Tailwind 預設時長、只有指示點讀,不開 token;只在 motion-safe 底下過渡
-            'h-1.5 rounded-full motion-safe:[transition:width_150ms_var(--motion-easing-standard)]',
+            'rounded-full',
+            orientation === 'horizontal'
+              ? 'h-1.5 motion-safe:[transition:width_150ms_var(--motion-easing-standard)]'
+              : 'w-1.5 motion-safe:[transition:height_150ms_var(--motion-easing-standard)]',
             // 2026-06-11 a11y(R2;Phase B codex 修重疊):hit-area 垂直擴至 24px、水平 ±3px(dot 6px+gap 6px → 中心距 12px,±3 恰相切零重疊;再寬必互搶點擊)
             // — 視覺 dot 維持 6×6 不變,僅點擊目標擴大(anatomy story 原宣稱的 hit-area 機制補真)
-            'relative before:absolute before:-inset-y-[9px] before:-inset-x-[3px] before:content-[""]',
+            // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
+            'relative before:absolute before:content-[""]',
+            orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
             // Dots 疊在 media(image/video)之上,不是 token color 底——用 --on-emphasis 保持語義
             // 跟其他「於飽和色底上的淺色前景」一致
             'bg-on-emphasis/60 hover:bg-on-emphasis/80',
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
-            i === selectedIndex ? 'w-6 bg-on-emphasis hover:bg-on-emphasis' : 'w-1.5',
+            i === selectedIndex && 'bg-on-emphasis hover:bg-on-emphasis',
+            orientation === 'horizontal' ? (i === selectedIndex ? 'w-6' : 'w-1.5') : (i === selectedIndex ? 'h-6' : 'h-1.5'),
           )}
         />
       ))}

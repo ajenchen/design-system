@@ -122,7 +122,10 @@ const scriptPathByName = (name) => {
   if (!scriptPathMap) { try { scriptPathMap = scriptPathsByName(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')) } catch { scriptPathMap = new Map() } }
   return scriptPathMap.get(name) ?? `scripts/${name}`
 }
-export const scriptPathInvariant = (text) => String(text ?? '').replace(SCRIPT_SUBDIR, 'scripts/')
+// 「檔名:行號」只換行號也不是規則改了:行號對不對由 owner-claims-invariant.mjs C6 守、--fix-moved-cites 一次搬,
+// 搬完不該讓引用它的每一段都要重判(0.1.0-beta.168 實測:搬 52 處行號,兩段規則被判成「規則改了」)。換檔名、加減引用照舊算改。
+const CITE_LINE = /(\.(?:mjs|cjs|js|tsx?|css|sh|py|md|json|ya?ml)):\d+(?:[-–]\d+)?(?:[,、/]\d+(?:[-–]\d+)?)*/g
+export const scriptPathInvariant = (text) => String(text ?? '').replace(SCRIPT_SUBDIR, 'scripts/').replace(CITE_LINE, '$1')
 export const hashSection = (section) => createHash('sha256').update(squash(scriptPathInvariant(section))).digest('hex').slice(0, 12)
 
 /** 一行是不是註解行(只有註解行裡的宣告算數;程式字串裡的範例、夾具不算)。 */
