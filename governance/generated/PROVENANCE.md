@@ -299,7 +299,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-lifecycle-ledger | `packages/governance/canonical/provider-lifecycle.json` | `sha256:2ea059373e3572fb5440358f972659730bf00870e8ced98b7f5472d6e282732d` |
 | provider-lifecycle-schema | `packages/governance/canonical/schemas/provider-lifecycle.schema.json` | `sha256:807e126ffac67694193029f19b94e1b8d3e97282e70372b65bdd094a0604c2de` |
 | provider-lifecycle-validator | `scripts/lib/provider-lifecycle.mjs` | `sha256:9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7` |
-| provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:62fb2134c963c90c092d23479d043bfa16a8bf29203be138b43b6972ff95ad6a` |
+| provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:60687ee4256209ffc58339137c24f6adb2c80f1924de81984c38cb1bb2a760ad` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:88cdd99fee079d00b7ee0206de344eab4021c1f399d6768e406de22fe86a061e` |
 | provider-neutral-memory | `governance/memory` | `sha256:1904fa8d5551025f4bfb5c9e113ae121129ee063ba8bc00a4d31273e2fbe9f1c` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:717ad49e99c9a370c3b59378b9d915a8aeee0b784ceb37e89eda75c38e03796e` |
