@@ -42,7 +42,7 @@
  *         帳本記為已移除的名字不在 DS 的規格與程式註解裡以現在式出現;規格提到的範例名稱真的在範例檔裡
  *   紅: 任一指標的符號不在那支檔裡、而且那一行沒講明是歷史 → 指名檔案:行號與指標,exit 1;a6390356 的原始碼紅 2 個(combobox.spec.md:134、tree-view.spec.md:461)。
  *       第二條:規格裡的 hook / JSX 元件名 / 裸名在 DS 程式碼找不到、也沒有上面的放行 → 指名檔案:行號與名字,exit 1;0559e351 的原始碼紅 16 個(useControllableState 11、TruncatedLabel、useField、useBreakpoint、ActionBar、useOverflowItems);
- *       擴到裸名後 6ff7bd82 的原始碼紅 18 個(多出 field.spec.md:235 `FileDropzone`、breadcrumb.spec.md:189 `TruncateCell`),c0912f31 之後 0 個
+ *       擴到裸名後 6ff7bd82 的原始碼紅 18 個(多出 field.spec.md「已宣告 block」那一條的 `FileDropzone`、breadcrumb.spec.md:189 `TruncateCell`),c0912f31 之後 0 個
  *       第三條:帳本已移除的名字以現在式出現 → 指名檔案:行號、名字與帳本條目 id,exit 1;帳本讀不到任何已移除的名字 = 儀器失效,exit 1;
  *       6ff7bd82 的原始碼紅 10 個(rowHeight="hug" 6:combobox.tsx、field.spec.md ×2、person-display.tsx、select.tsx、textarea.tsx;
  *       --motion-delay-plain / -rich / -close 3:motion.spec.md;--sidebar-width-min 1:sidebar.spec.md)
