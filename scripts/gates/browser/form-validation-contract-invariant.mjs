@@ -64,7 +64,7 @@
  *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
  *   L-external LinkInput 打錯變紅後使用端換 value → 紅框與說明消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
  * 一個 Field 放一組控件(畫面 field-group;field.spec.md 同名段,2026-12-22):
- *   G-one-id 輸入框後面各接一種控件(下面 GROUP_SECONDS)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
+ *   G-one-id 輸入框跟每一種控件放同一格(下面 GROUP_SECONDS;編輯、唯讀、停用)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
  *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
@@ -101,7 +101,7 @@
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
- * Field 的 id 每個控件都給 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
+ * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
  * ── 為什麼測 hook 本身、不測 story ──
@@ -409,6 +409,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /setTaken\(controlIdQueue\.current\[0\] !== setTaken\)/, 'setTaken(false)'),
   },
   {
+    id: 'people-picker-idle-takes-field-id',
+    what: '唯讀 / 停用的人員選擇器直接寫 Field 的 id、不去領(同一格的輸入框跟它同 id、沒有名字)',
+    file: 'components/PeoplePicker/people-picker.tsx',
+    expectRed: ['G-one-id'],
+    apply: (src) => replaceOnce(src, /useFieldControlIdentity\(\{ id: rest\.id \}, [^\n]+\)/, "{ id: React.useContext(FieldContext)?.id }").replace('import { useFieldControlIdentity,', 'import { FieldContext,'),
+  },
+  {
     id: 'field-id-no-takeover',
     what: '拿著 Field id 的控件卸載後不交給下一個(標籤指到不存在的元素)',
     file: 'components/Field/field.tsx',
@@ -713,6 +720,10 @@ function FieldGroupPairs() {
       {Object.entries(SECONDS).map(([kind, second]) => (
         <div key={kind} data-pair={kind}><Field><FieldLabel>證號 {kind}</FieldLabel><div><Input />{second}</div></Field></div>
       ))}
+      {['readonly', 'disabled'].map((mode) => Object.entries(SECONDS).map(([kind, second]) => ['after', 'before'].map((side) => (
+        <div key={mode + kind + side} data-pair={[mode, kind, side].join('-')} data-idle=""><Field mode={mode}><FieldLabel>證號 {kind}</FieldLabel>
+          <div>{side === 'before' && second}<Input defaultValue="A123456789" />{side === 'after' && second}</div></Field></div>
+      ))))}
       <div data-pair="own-name"><Field><FieldLabel>聯絡方式</FieldLabel><div>
         <Select aria-label="國碼" options={CODES} /><Input aria-label="電話號碼" />
         <DatePicker aria-label="可聯絡日期" /><TimePicker aria-label="可聯絡時間" />
@@ -1235,7 +1246,13 @@ async function runChecks(page) {
     const focused = await labelTarget(kind)
     if (names.join('|') !== want.join('|') || focused !== 0) seconds.push({ kind, names, want, focused })
   }
-  check('G-one-id', 'contract', `輸入框後面接 ${GROUP_SECONDS.length} 種控件:沒有重複的 id、名稱都對、點標籤到第一個`,
+  // 唯讀 / 停用自己畫外框的控件(人員選擇器)另走一條路:排在輸入框前後各驗一次;標籤指得到東西、有角色的都有名字
+  for (const mode of ['readonly', 'disabled']) for (const [kind] of GROUP_SECONDS) for (const side of ['after', 'before']) {
+    const id = [mode, kind, side].join('-'), names = await spokenNames(id)
+    const labelled = await pair(id).evaluate((box) => !!document.getElementById(box.querySelector('label').htmlFor))
+    if (!labelled || !names.some((n) => n.startsWith('textbox:')) || !names.every((n) => n.includes(`:證號 ${kind}`))) seconds.push({ id, names, labelled })
+  }
+  check('G-one-id', 'contract', `輸入框跟 ${GROUP_SECONDS.length} 種控件放同一格(編輯、唯讀、停用):沒有重複的 id、名稱都對、點標籤到第一個`,
     duplicateIds.length === 0 && seconds.length === 0, { duplicateIds, seconds })
   const ownNames = await spokenNames('own-name')
   check('G-own-name', 'contract', '自帶 aria-label 的控件用自己的名稱,不被欄位標籤蓋掉',
