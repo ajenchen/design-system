@@ -45,7 +45,7 @@ module.exports = {
     docs: {
       description:
         'class 名含 ${...} 插值的動態 Tailwind class(如 h-table-row-${size})— 靜態掃描看不到 → 靜默不生成規則 → 塌版。改用完整 literal class 對照表。與 check_dynamic_tailwind_class.sh 同源。',
-      url: 'https://github.com/qijenchen/my-project/tree/main/packages/eslint-plugin#no-dynamic-tailwind-class',
+      url: 'https://github.com/qijenchen/my-project/tree/main/packages/design-system/tools/eslint-plugin#no-dynamic-tailwind-class',
     },
     schema: [],
     messages: {

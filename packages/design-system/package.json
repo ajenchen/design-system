@@ -30,7 +30,8 @@
     "ds-changes.json",
     "llms.txt",
     "llms-full.txt",
-    "tools"
+    "tools",
+    "!tools/eslint-plugin/tests"
   ],
   "exports": {
     ".": {
@@ -62,6 +63,7 @@
     "./llms-full.txt": "./llms-full.txt",
     "./tools/ui-geometry": "./tools/ui-geometry/targets.mjs",
     "./tools/codemods": "./tools/codemods/index.mjs",
+    "./tools/eslint-plugin": "./tools/eslint-plugin/index.js",
     "./tools/visual-baseline": "./tools/visual-baseline/index.mjs",
     "./styles/base": "./src/styles/base.css"
   },

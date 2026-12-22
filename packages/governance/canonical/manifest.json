@@ -1097,12 +1097,6 @@
       "required": true
     },
     {
-      "id": "eslint-plugin-package-contract",
-      "ownerRepo": "design-system",
-      "path": "packages/eslint-plugin/package.json",
-      "required": true
-    },
-    {
       "id": "storybook-package-contract",
       "ownerRepo": "design-system",
       "path": "packages/storybook-config/package.json",

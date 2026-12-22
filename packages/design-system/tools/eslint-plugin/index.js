@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * @qijenchen/eslint-plugin-design-system
+ * @qijenchen/design-system/tools/eslint-plugin
  *
  * DS write-time hooks 同源的 ESLint flat-config plugin(eslint >= 9)。
  * hooks 只擋 AI 寫入當下的 diff;本 plugin 全量掃(editor 紅線 + CI gate)。
@@ -14,11 +14,11 @@ const noUndefinedLayoutToken = require('./rules/no-undefined-layout-token');
 const noDynamicTailwindClass = require('./rules/no-dynamic-tailwind-class');
 const noUndefinedTailwindUtility = require('./rules/no-undefined-tailwind-utility');
 
-const pkg = require('./package.json');
+const pkg = require('../../package.json');
 
 const plugin = {
   meta: {
-    name: pkg.name,
+    name: `${pkg.name}/tools/eslint-plugin`,
     version: pkg.version,
   },
   rules: {

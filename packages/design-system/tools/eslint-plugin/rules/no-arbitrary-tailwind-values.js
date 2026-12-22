@@ -81,7 +81,7 @@ module.exports = {
     docs: {
       description:
         '禁止 className 中 Tailwind arbitrary magic 數值(text-[13px] / w-[240px] / gap-[8px] / ps-[12px] 等)— 必消費 DS token(var(--layout-space-*) 等)。同源 write-time hook:check_layout_space_magic_numbers.sh;SSOT:packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md',
-      url: 'https://github.com/qijenchen/my-project/tree/main/packages/eslint-plugin#no-arbitrary-tailwind-values',
+      url: 'https://github.com/qijenchen/my-project/tree/main/packages/design-system/tools/eslint-plugin#no-arbitrary-tailwind-values',
     },
     schema: [],
     messages: {

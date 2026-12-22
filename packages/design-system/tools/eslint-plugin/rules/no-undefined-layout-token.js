@@ -44,7 +44,7 @@ module.exports = {
     docs: {
       description:
         'var(--layout-space-X) 只允許 X ∈ {loose, tight, bottom} — 幻覺 token silent 失效(CSS 空值 → spacing 0 → 區塊黏死;WM --layout-space-distant 實證)。SSOT:packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
-      url: 'https://github.com/qijenchen/my-project/tree/main/packages/eslint-plugin#no-undefined-layout-token',
+      url: 'https://github.com/qijenchen/my-project/tree/main/packages/design-system/tools/eslint-plugin#no-undefined-layout-token',
     },
     schema: [],
     messages: {

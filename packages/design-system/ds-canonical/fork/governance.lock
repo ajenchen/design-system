@@ -1055,7 +1055,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/tailwind-utility.cjs",
-      "sha256": "c23a133d35dc394c5fe546b0e439a82938dca45c4ddd86fa65849f7c1293e34d",
+      "sha256": "2ae3a36a3cf4b6eef4a05fa20e2ed3c21634f3d668e62b7ab18892686c015815",
       "source": "scripts/lib/tailwind-utility.cjs",
       "classification": null,
       "destination": null
@@ -1327,7 +1327,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/91e4dbb760fbe335e8e06fdeadda104511abc271e29d5fdbab44bf343bc632c8.blob",
-      "sha256": "c23a133d35dc394c5fe546b0e439a82938dca45c4ddd86fa65849f7c1293e34d",
+      "sha256": "2ae3a36a3cf4b6eef4a05fa20e2ed3c21634f3d668e62b7ab18892686c015815",
       "source": "scripts/lib/tailwind-utility.cjs",
       "classification": null,
       "destination": "scripts/lib/tailwind-utility.cjs"

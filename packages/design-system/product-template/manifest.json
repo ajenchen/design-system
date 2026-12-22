@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "4c38b7456c908ad4e15ac84308146a6db1e8e54aebc60946216e130b939a61da",
+      "sha256": "4c1ab0d2a75929cde727b1d334514df2a1da646b084e5d3d20b311c4bb3898ad",
       "mode": "644"
     },
     {
@@ -1690,7 +1690,7 @@
     },
     {
       "path": "scripts/lib/tailwind-utility.cjs",
-      "sha256": "c23a133d35dc394c5fe546b0e439a82938dca45c4ddd86fa65849f7c1293e34d",
+      "sha256": "2ae3a36a3cf4b6eef4a05fa20e2ed3c21634f3d668e62b7ab18892686c015815",
       "mode": "644"
     },
     {

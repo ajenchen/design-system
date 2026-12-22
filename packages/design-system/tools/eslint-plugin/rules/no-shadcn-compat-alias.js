@@ -54,7 +54,7 @@ module.exports = {
     docs: {
       description:
         '禁止 shadcn compat alias(bg-popover / text-muted-foreground / bg-accent / bg-destructive / border-input 等)— 不聯動 DS dark mode。清單 SSOT:packages/design-system/src/tokens/utility-registry.json shadcn_alias.block;同源 write-time hook:check_opacity_token_usage.sh 第 8 類',
-      url: 'https://github.com/qijenchen/my-project/tree/main/packages/eslint-plugin#no-shadcn-compat-alias',
+      url: 'https://github.com/qijenchen/my-project/tree/main/packages/design-system/tools/eslint-plugin#no-shadcn-compat-alias',
     },
     schema: [],
     messages: {

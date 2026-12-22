@@ -73,7 +73,7 @@ module.exports = {
     docs: {
       description:
         '看起來是 Tailwind utility、但用 DS 主題產生不出樣式的 class(text-fg-link / text-fg-placeholder 等幻覺顏色)—— 畫面靜默變成繼承值、build / runtime 全綠。判定 = Tailwind 編譯器實測,不手抄清單。',
-      url: 'https://github.com/ajenchen/design-system/tree/main/packages/eslint-plugin#no-undefined-tailwind-utility',
+      url: 'https://github.com/ajenchen/design-system/tree/main/packages/design-system/tools/eslint-plugin#no-undefined-tailwind-utility',
     },
     schema: [
       {
