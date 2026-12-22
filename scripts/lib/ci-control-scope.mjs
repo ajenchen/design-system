@@ -6,8 +6,9 @@
  * 誰可以略過(controlScope;寧多勿少,有一條不成立就照跑):
  *   - 這一輪改到的檔全部是元件原始碼、說明文件、治理資料或 scripts/(其他檔 —— 套件清單、建置設定、workflow —— 改了就一支都不略過);
  *   - 改到的檔不在這支檢查的 import 閉包裡;
- *   - 改到的檔名(例 calendar.tsx)沒有出現在閉包的程式碼裡 —— 改壞原始碼的對照組用檔名指名要改哪一檔;
- *   - 會改壞原始碼(用 mutantFor / replaceOnce)卻看不到任何一個元件檔名的,不知道它改哪裡 → 照跑。
+ *   - 每一個突變要改壞哪個原始碼檔都宣告得出來(ci-control-targets.mjs 讀突變清單的 `file:`),而且這次沒改到那些檔。
+ *     推不出來(改打包後的檔、改頁面樣式或 DOM、沒寫 `file:`)→ 不知道它碰不碰得到,照跑;
+ *   - 改到的檔名(例 calendar.tsx)沒有出現在閉包的程式碼裡(夾具、範例引用到的也算)。
  * 正式判定不會跟著不見:這一輪選到的 job 裡有同一支不帶 --selftest 的指令 → 'drop'(只略過對照組);
  * 沒有(基準判定只寫在 --selftest 裡)→ 'judge'(改跑同一支的正式判定;分片的只在第 0 片跑一次)。
  *
@@ -26,8 +27,6 @@ const GATE_COMMAND = /^node (scripts\/gates\/browser\/[\w./-]+\.mjs)((?:\s+[^\s;
 const SELFTEST = /(?:^|\s)--selftest(?=\s|$)/
 /** 改到這些以外的檔 → 一支都不略過 */
 const UNDERSTOOD = [/^packages\/design-system\/src\//, /^packages\/design-system\/(?:ds-changes|ds-story-manifest)\.json$/, /^packages\/design-system\/(?:ds-canonical|product-template)\//, /^governance\//, /^infra\/governance\//, /^docs\//, /^\.claude\//, /^scripts\//, /\.md$/]
-const SOURCE_MUTATION = /\b(?:mutantFor|replaceOnce)\b/
-const COMPONENT_FILE = /[\w-]+\.(?:tsx?|css)\b/
 
 /** 一行 ci.yml 指令 → 依序要跑的 node 指令(npm 別名展開一層);讀不懂 → null(照原文跑) */
 export function commandsOfLine(line, scripts) {
@@ -48,10 +47,10 @@ const gateOf = (command) => {
 }
 
 /**
- * @param {{ mode: string, run: string[], files: string[], doc: object, scripts: Record<string, string>, closureOf: (gate: string) => Iterable<string>, readText: (file: string) => string }} input
+ * @param {{ mode: string, run: string[], files: string[], doc: object, scripts: Record<string, string>, closureOf: (gate: string) => Iterable<string>, readText: (file: string) => string, targetsOf: (gate: string) => string[] | null }} input
  * @returns {Record<string, 'drop' | 'judge'>} 可以略過對照組的檢查
  */
-export function controlScope({ mode, run, files, doc, scripts, closureOf, readText }) {
+export function controlScope({ mode, run, files, doc, scripts, closureOf, readText, targetsOf }) {
   if (mode !== 'selective' || !files.length || files.some((file) => !UNDERSTOOD.some((re) => re.test(file)))) return {}
   const controls = new Set()
   const judged = new Set()
@@ -72,8 +71,8 @@ export function controlScope({ mode, run, files, doc, scripts, closureOf, readTe
     if (!closure.length || files.some((file) => closure.includes(file))) continue
     const code = closure.filter((file) => /\.(?:mjs|cjs|js)$/.test(file)).map((file) => maskComments(readText(file))).join('\n')
     if (names.some((name) => code.includes(name))) continue
-    const own = maskComments(readText(gate))
-    if (SOURCE_MUTATION.test(own) && !COMPONENT_FILE.test(own)) continue
+    const targets = targetsOf(gate)
+    if (!targets?.length || files.some((file) => targets.includes(file))) continue
     scope[gate] = judged.has(gate) ? 'drop' : 'judge'
   }
   return scope
