@@ -3,24 +3,6 @@
   "schemaVersion": 1,
   "documents": [
     {
-      "path": "governance/planning/2026-05-18-phaseA-preflight.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical preflight evidence; never an execution trigger."
-    },
-    {
-      "path": "governance/planning/2026-05-18-phaseB-codex-brief.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/2026-05-23-phaseA-preflight.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical preflight evidence; never an execution trigger."
-    },
-    {
       "path": "governance/planning/2026-06-05-storybook-category-taxonomy-rfc.md",
       "status": "reference",
       "executable": false,
@@ -117,12 +99,6 @@
       "reason": "Superseded in full by governance/planning/2026-09-06-agent-principles-v14.md (agent principles v14, ratified 2026-09-06). Retained for provenance only; must not be cited as authority."
     },
     {
-      "path": "governance/planning/2026-09-04-agent-fab-hit-area-brief.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Second-opinion brief for the AgentFab hit-area report (2026-09-04): states the measured facts and the four questions to debate; carries no plan of record and must not be executed as one."
-    },
-    {
       "path": "governance/planning/2026-09-06-agent-principles-v14.md",
       "status": "reference",
       "executable": false,
@@ -147,48 +123,6 @@
       "reason": "Filename and document record an explicitly rejected path."
     },
     {
-      "path": "governance/planning/codex-brief-2026-05-15-placeholder-overflow.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-2026-05-29-infra-audit.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-comprehensive-audit-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-header-canonical-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-header-phase2-verify-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-phase-b-brief-2026-05-21.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-reply-synthesis-2026-05-15.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical synthesis retained as audit evidence only."
-    },
-    {
       "path": "governance/planning/datatable-spreadsheet-rfc.md",
       "status": "reference",
       "executable": false,
@@ -196,12 +130,6 @@
     },
     {
       "path": "governance/planning/ds-devmode.md.completed.20260424.md",
-      "status": "completed",
-      "executable": false,
-      "reason": "Filename records completed historical work."
-    },
-    {
-      "path": "governance/planning/ds-i18n-refactor.md.completed.20260424.md",
       "status": "completed",
       "executable": false,
       "reason": "Filename records completed historical work."
@@ -217,18 +145,6 @@
       "status": "completed",
       "executable": false,
       "reason": "P2-1 (BL-084) and P2-2 have shipped. P2-3 was judged not worth extracting: tree lists and tables share the drop-zone ratios but use different rules for expanded rows and indent depth. P2-4 is covered by the hook-count check and the backlog. Kept for the original user quotes."
-    },
-    {
-      "path": "governance/planning/phase-5-6-product-workspace-setup.md",
-      "status": "superseded",
-      "executable": false,
-      "reason": "Provider-neutral template and fleet control plane supersede this plan."
-    },
-    {
-      "path": "governance/planning/r4-bodymaxheight-stepping.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical diagnosis retained after the parent-slot ResizeObserver, rAF coalescing, delta guard, and 100ms stability-window fix shipped in DataTable."
     },
     {
       "path": "governance/planning/row-primitive-consolidation.md.rejected.20260424.md",
@@ -247,12 +163,6 @@
       "status": "reference",
       "executable": false,
       "reason": "Historical gap analysis; current gates and specs are authoritative."
-    },
-    {
-      "path": "governance/planning/team-distribution-roadmap.md",
-      "status": "superseded",
-      "executable": false,
-      "reason": "Current provider-neutral release, template, and fleet design supersede it."
     },
     {
       "path": "governance/planning/2026-09-25-interaction-and-hover-remediation.md",
@@ -433,12 +343,6 @@
       "status": "reference",
       "executable": false,
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v19 (per-package draft fields goalAlignment / consumerImpact / basis, family check for new items, per-merge-point package x goal table, shared-file exception for moved landings): the 0.1.0-beta.167 holistic goal-alignment audit across 16 packages plus primary requirements-traceability sources."
-    },
-    {
-      "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
     },
     {
       "path": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md",

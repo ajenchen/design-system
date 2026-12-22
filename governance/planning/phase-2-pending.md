@@ -16,7 +16,7 @@
 | Plan | 狀態 | Trigger |
 |------|------|--------|
 | **本 doc(`phase-2-pending.md`)** | v15.0 完成後 deferred 任務(P2-1~P2-4)| 「P2-X 開做 / 上述 deferred 開始」 |
-| **`team-distribution-roadmap.md`** | **Architecture decided 2026-05-01,6 phases NOT STARTED**(npm workspaces 拆 / Storybook 拆 / Claude plugin / release pipeline / product-workspace template / onboarding doc)| 「開始 team distribution / 拆 npm package」 |
+| **`team-distribution-roadmap.md`**(2026-12-22 移除,已被取代;全文在 v0.1.0-beta.167)| **Architecture decided 2026-05-01,6 phases NOT STARTED**(npm workspaces 拆 / Storybook 拆 / Claude plugin / release pipeline / product-workspace template / onboarding doc)| 「開始 team distribution / 拆 npm package」 |
 | **`story-auto-compile.md`** | Phase 1-3 done,**Phase 4 migration 58/59 元件未跑** | 「做 migration / phase 4」 |
 | `row-primitive-consolidation.md.rejected` | 2026-04-24 declined(over-engineering)| 歷史 archive |
 

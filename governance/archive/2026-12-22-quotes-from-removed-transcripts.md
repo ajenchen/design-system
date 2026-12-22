@@ -157,3 +157,98 @@ DataTable 是 AG-Grid 派 3-region synced scroll(left-pinned overflow:hidden / c
 ## 為何 user 這次再提
 Interim fix 也許還沒完全消除偏移(我猜:10px 仍跨過圓角,只是不那麼明顯),或截圖跟 spec 視覺差異 user 仍可感。**下一步**：跑 Windows VM(or 請 user 給 Windows 截圖)visual verify 現狀 → decide:(a) interim 再加強(eg. 加 inner padding 抵 scrollbar 寬度),(b) 啟動 ScrollArea full RFC,(c) 接受現狀 + 文件化 known limitation。
 ````
+
+## 第二批:16 份已結案、沒有執行或指引讀者的計畫與派工單
+
+2026-12-22 移除。全文:`git show v0.1.0-beta.167:governance/planning/<檔名>`。下面是各檔裡 user 原話那一節與引到 user 原話的行,**逐字抄出**(含當時寫的人加的說明);沒有列到的檔 = 沒有原話。
+
+### `2026-05-18-phaseB-codex-brief.md`
+
+- 第 6 行:「請你先仔細查詢並研究世界級的設計,看怎樣寫能符合且也符合我們一致的設計語言包括ssot」
+- 第 8 行:「不是跟你講過很多次了？？？？到底為何依然屢勸不聽？任何稽核相關的流程,請你務必確保下次不會再犯錯並按規則執行流程」
+- 第 10 行:「deep-audit-cross-codex應該要確保其中的 design system deep audit 跟 design-system-audit deep 是ssot,對吧？當我增刪改了任何稽核項目,這些skill相關的稽核都應該同步增刪改才對？」
+- 第 12 行:「我要拍板什麼你他媽到底何時才真的能夠自動講清楚中文具體言簡意賅的人話？」
+- 第 14 行:「我不是老早就跟你說過要我決策前請先基於我們所有的檔案包括設計原則包括ssot包括所有實作代碼,自主自動驗證這些問題是否真的是問題,是問題的話才需要以中文具體人話言簡意賅地講給我聽讓我判斷」
+- 第 16 行:User 在本 session 反覆強調:
+- 第 17 行:1. SSOT integrity(audit skill ↔ design-system-audit dim list 必須 SSOT 同步)
+- 第 18 行:2. Pre-ASK self-verify(propose 給 user 前必先 grep verify problem 真存在)
+- 第 19 行:3. 中文人話 propose(SSOT-UI/UX 才 ASK)/ 其他自主完整完美
+- 第 104 行:User 原話可能跟我 paraphrase 不同。請以「你直接看 user 原話該怎麼解讀」為主,
+
+### `2026-09-04-agent-fab-hit-area-brief.md`
+
+- 第 6 行:小fab又變難按了啊，按鈕視覺跟點擊範圍完全沒有對應起來啊，照理說 hover 會出現 tooltip 時
+- 第 7 行:都應該要可以點擊打開 panel，但目前事實就不是如此，這個問題修了一百次還修不好
+- 第 9 行:之前同一題的原話(2026-09-03):
+- 第 11 行:最早我提出的問題其實是觸控範圍並沒有涵蓋所有視覺範圍，所以其實只要觸控範圍跟視覺範圍
+- 第 12 行:是對齊的話，此問題就解決了
+
+### `codex-brief-2026-05-15-placeholder-overflow.md`
+
+- 第 10 行:「**圖一**,為何people picker包括單人(placeholder直接被截掉沒有變...,如左圖)和多人（placeholder 直接越界超出cell,如右圖）這些placeholder沒有恰當的ellipsis?**是否其他地方也有一樣的問題？**」
+- 第 12 行:「**圖二**,overflow的偵測是否有bug,為何明明同一個cell,但overflow的時機卻不一樣？有時候第二個就overflow,有時候第三個才overflow?」
+- 第 14 行:「上述兩個問題**之前就提過了**,你真的有發現root cause嗎？？感覺你只是改冰山一角,才會讓問題沒有全面被解決？」
+- 第 16 行:**Image 1 LEFT**(user 描述為「單人 placeholder 直接被截掉沒有變...」):PeoplePicker single mode trigger value `Bob Christopher C` 截到 `C` 後直接斷,**沒有 ellipsis dots**。Trigger cell 視覺位於 DataTable assignee 欄。
+- 第 18 行:**Image 1 RIGHT / Image 2**:PeoplePicker multi stack mode trigger 顯示 `+2` avatar overflow chip。Dropdown 已開,顯示完整 person list(checkbox + avatar + name + Sales|Tokyo|EMP-1001 fields)。User 說 placeholder 越界超出 cell — 看起來指**dropdown menu width 超出 trigger cell 寬度**(menu 是 anchor-width 還是 content-width?待確認)。
+- 第 85 行:1. **獨立讀 user 原話**(verbatim §1)— 你對「placeholder 直接被截掉沒有變...」「placeholder 直接越界超出 cell」「overflow 偵測時機不一樣」的 first-principles 解讀是?
+- 第 89 行:- 特別注意 user 強調的「**之前就提過了**」「**root cause**」「**只是改冰山一角**」「**是否其他地方也有一樣的問題**」— 這暗示 M10 系統性 + 上游 invariant,不是 surgical 改一處
+
+### `codex-brief-2026-05-29-infra-audit.md`
+
+- 第 5 行:「你應該要確保任何infra包括各種Claude.md,skills,hooks等在ds repo,template repo,fork template的repo,都能正常順利如預期的運作達到預期的效果,且流程都正確無誤，且該維持SSOT的部分又能完全維持吧？,全盤仔細給我確認這件事並自動驗證到完美,同時也請codex幫你驗證，你要仔細查證codex的驗證結果並看哪些真的該改就全部弄到完美
+- 第 7 行:確保環境建置可以全雲端,該自動化的就自動化,真的無法自動化的要有具體的言簡意賅的中文明確引導,你要自動驗證到正確,確保環境建置沒問題
+- 第 9 行:Codespaces是什麼東西？我們現在ds repo有用？」
+
+### `codex-brief-comprehensive-audit-2026-05-17.md`
+
+- 第 6 行:「請codex先讀完我們的所有檔案和設計原則根據我們深層完整進階的設計系統稽核的流程，完完整整的稽核一次，要完整不要只是抽樣，然後整理出一份修正報告，你可以跟他討論和辯論，看最終的修改共識是什麼，基本上只有會影響SSOT的UI/UX的增刪改需要用中文具體人話言簡意賅地講給我聽讓我判斷決策，其他的決策基本上就是不以省工為前提，以確保程式碼或設計原則夠言簡意賅、夠有效率、效能夠好、夠能夠維護SSOT、夠易懂、夠好維護、夠好管理、夠好擴充、夠符合世界級的設計、夠符合我們一致的設計語言為目標，依此為前提來照你的建議來自主自動自發地做到完整、完美」
+
+### `codex-brief-header-canonical-2026-05-17.md`
+
+- 第 6 行:近 3 turn user 連續 verbatim quotes:
+- 第 8 行:**Turn N-2**:「我認為有tabs的header的下底線不應該由tabs畫才對，應該header自己畫吧？所以應該是要拿掉原本tabs下方會有的底線？你仔細研究看這樣對不對 另外要確認一下世界級的設計怎麼分類各種尺寸tabs的用途，如圖一所示的情境分類是否合理？ 但你還是要確保兩種header的SSOT是連動的吧？避免改了A處結果B處偏移」
+- 第 10 行:**Turn N-1**:「『注意:WebFetch 對 Material 3 / Primer / Polaris 都拿不到 detail(403 / 稀薄)— 上述世界級對照是 general knowledge,不是 cited evidence(M22 retract marker)。如果你要 hard commitment,我需要看 screenshot 你提供的真實 Notion/Figma/Linear app 截圖驗證。』怎麼可能拿不到？那ant design 和arco design 呢」+「我傾向類似這個做法，然後lg的定義應該其實很明確，就是當獨立存在的tabs要直接取代header用的，所以才會讓高度基本上都是跟page chrome header 對齊?應該是這樣吧」+「反正我認為你先踏實的把所有世界級的設計都如實抓下來研究，確認你的論述都沒問題的話，那就照你建議做」
+- 第 12 行:**Turn N(本次)**:「你跟codex先比稿，討論並辯論，給我最佳解讓我評估，但要確保SSOT的UI/UX是要如我們所定義的」
+- 第 62 行:1. **Q1 Border ownership**:user 直覺「header 自己畫,拿掉 tabs 底線」— 是 reject A 方向?還是 user 在表達「視覺上 header 應 own border」但實作可走 A?你的獨立判斷?
+- 第 63 行:2. **Q2 Tabs size 階梯**:user 明確「lg = 獨立 tabs 取代 header,高度 = chrome-header-height」— 這個 use case 在世界級 DS 真的存在嗎?有 anchor app 案例?
+
+### `codex-brief-header-phase2-verify-2026-05-17.md`
+
+- 第 6 行:「所有任務都要做完，不要留任何待辦，然後做完之後你和codex要各自檢驗包括截圖視覺稽核」
+- 第 8 行:「你和codex 的共識馬不停蹄的做完」+「1. B 2. B 3. B」(approve all 3 decisions)
+- 第 64 行:- 有沒有任何 user verbatim「不要留任何待辦」我漏的(W2 padding align 我有沒有真 codify 進 ChromeHeader?還是只在 spec.md?)
+
+### `codex-phase-b-brief-2026-05-21.md`
+
+- 第 7 行:Deep audit cross codex
+- 第 11 行:完整深度進階稽核整個 design system + codex 跑相同的完整深度進階稽核 + 跟 codex 討論辯論出共識
+- 第 12 行:+ SSOT-UI/UX 增刪改需要用中文具體人話言簡意賅地講給我判斷決策
+- 第 13 行:+ 其他的決策基本上就是不以省工為前提...自主自動自發地做到完整、完美
+- 第 17 行:都給我做到好
+- 第 21 行:決策一改leading compact不會影響badge高度的話就改，反正要確保badge高度不變
+- 第 22 行:決策二照妳建議
+- 第 23 行:決策三照妳建議，另外解釋uncontolled和controlled具體是什麼
+- 第 24 行:決策四你他媽仔細給我確認到底該retire的是否真的該retire還是應該結構性保留，請全盤檢查，然後確認之後請下次不要再煩我，尤其是Palette tier
+- 第 28 行:跑 codex 比稿
+- 第 134 行:5. **M34 hook regex 廣度**:現在的 regex 是否仍有 user 同類寫法被漏(eg. 「OK 拍 D1 D3」/「3 個都做」/「先 D1 後其他」等可能 user 未來會寫的 approval 寫法)?
+
+### `ds-i18n-refactor.md.completed.20260424.md`
+
+- 第 7 行:**Future Route B trigger**(若要升級 i18n Provider): user 說「升級到 i18n Provider / DS 要發 npm package」
+
+### `phase-5-6-product-workspace-setup.md`
+
+- 第 33 行:下次 session user 講「開 product-workspace template」→ Claude 可協助:
+
+### `r4-bodymaxheight-stepping.md`
+
+- 第 17 行:切 Storybook story:`大量資料`(layout=`centered`)→ `WithBulkActions`(layout=`fullscreen`)時,DataTable 的 `bodyMaxHeight` state 從 0→242px 以 **+2px/frame** 連續成長 ~2 秒(**121 次 setState**),user 視覺看到「table 從矮慢慢長高」動畫。
+
+### `team-distribution-roadmap.md`
+
+- 第 7 行:**Trigger to start**: user 說「開始 team distribution setup / Phase 1 開做 / 拆 npm package」
+- 第 47 行:| 同 repo + CODEOWNERS only | User 要 hard isolation(「他們不能改」),local edit 仍可改不接受 |
+- 第 118 行:- Tooling 決策已落地:**vite build --lib(decision A2)** + **npm workspaces(decision B1)** per user 2026-05-22 verbatim「照你建議做」+「我要世界級的」
+- 第 247 行:User 完成上述後回 Claude session 講「Phase 5 開做 / 開做 product-workspace boilerplate」→ Claude 走 pickup contract 生 boilerplate(per handoff doc)。
+- 第 335 行:4. ✅ Confirm with user 「Phase Y 接續開做」
+- 第 379 行:**Status**: **✅ DONE 2026-05-23 same day**(per user verbatim「做到完美啊」+「該做完的就都做完」trigger撤回 deferred):
