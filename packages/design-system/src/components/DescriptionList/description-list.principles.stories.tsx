@@ -7,7 +7,6 @@ import { Button } from '@/design-system/components/Button/button'
 import { DataTable, createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
 import { createTutorialRule, DocText, StoryLink, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/DescriptionList/設計原則',
@@ -146,7 +145,7 @@ export const NoInteractionRule: Story = {
             </DescriptionItem>
           </DescriptionList>
         </div>
-        <ExampleCaption warn>需要原地修改一個值時，使用 InlineEdit。</ExampleCaption>
+        <DocText>需要原地修改一個值時，使用 InlineEdit。</DocText>
       </TutorialRule>
     </TutorialPage>
   ),

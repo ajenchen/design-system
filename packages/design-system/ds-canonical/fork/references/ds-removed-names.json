@@ -59,6 +59,15 @@
     },
     {
       "kind": "export",
+      "name": "DropPosition",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DropPosition",
+      "to": null,
+      "do": "拿掉型別 DropPosition:DS 自己沒有用到。樹狀清單的拖放位置型別是 TreeDropPosition(同樣是 before / after / inside),把名字換掉就好。",
+      "spec": "src/components/TreeView/tree-view.spec.md「Drag and Drop」"
+    },
+    {
+      "kind": "export",
       "name": "focusFromTrigger",
       "since": "0.1.0-beta.148",
       "id": "0.1.0-beta.148/focusFromTrigger",

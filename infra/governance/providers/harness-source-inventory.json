@@ -70,7 +70,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "41e2a1bb5572db9fba4e7f08ea797ba5d4106e9f4d3ff7366f60ae950fcc9559",
+        "sha256": "adb1e7108679e4db46f0519cbeb8306bcbef0d9d29c94dd3279646786cfbd9a8",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -360,6 +360,7 @@
       },
       "members": [
         "scripts/tests/lib/test-browser-build-artifact.mjs",
+        "scripts/tests/lib/test-browser-lanes.mjs",
         "scripts/tests/lib/test-canonical-path-containment.mjs",
         "scripts/tests/lib/test-cdp-trace-summary.mjs",
         "scripts/tests/lib/test-claude-permission-policy.mjs",
