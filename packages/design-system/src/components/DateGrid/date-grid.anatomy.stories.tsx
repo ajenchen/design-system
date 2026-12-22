@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
-import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS, DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -223,7 +223,7 @@ export const Inspector = {
           {/* Right: Inspect panel */}
           <div className="w-[340px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
             <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-              <SpecLabel tone="foreground" className="font-semibold">日期格規格</SpecLabel>
+              <SpecLabel tone="foreground" className="font-medium">日期格規格</SpecLabel>
             </div>
 
             <div className="px-4 py-1">
@@ -393,13 +393,13 @@ export const SizeMatrix = {
 
         <div className="flex flex-wrap gap-6 items-start">
           <div className="flex flex-col gap-2">
-            <SpecLabel tone="secondary" className="font-medium">單月(預設)</SpecLabel>
+            <SpecLabel className="font-medium">單月(預設)</SpecLabel>
             <div className="bg-surface-raised border border-border rounded-md">
               <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} />
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            <SpecLabel tone="secondary" className="font-medium">雙月並排(range 常用)</SpecLabel>
+            <SpecLabel className="font-medium">雙月並排(range 常用)</SpecLabel>
             <div className="bg-surface-raised border border-border rounded-md">
               <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} numberOfMonths={2} />
             </div>
@@ -431,7 +431,7 @@ const ModeDemo = () => {
   return (
     <div className="flex flex-wrap gap-6 items-start">
       <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel tone="secondary" className="font-medium">mode="single"</SpecLabel>
+        <SpecLabel className="font-medium">mode="single"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="single"
@@ -442,11 +442,11 @@ const ModeDemo = () => {
             locale={zhTW}
           />
         </div>
-        <SpecLabel as="p" className="max-w-[260px]">選一天回傳 Date。未設 required 時，再按同一天會清空選取。</SpecLabel>
+        <div className="max-w-[260px]"><DocText>選一天回傳 Date。未設 required 時，再按同一天會清空選取。</DocText></div>
       </div>
 
       <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel tone="secondary" className="font-medium">mode="multiple"</SpecLabel>
+        <SpecLabel className="font-medium">mode="multiple"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="multiple"
@@ -457,11 +457,11 @@ const ModeDemo = () => {
             locale={zhTW}
           />
         </div>
-        <SpecLabel as="p" className="max-w-[260px]">每次加入或移除一天，更新 Date[]。</SpecLabel>
+        <div className="max-w-[260px]"><DocText>每次加入或移除一天，更新 Date[]。</DocText></div>
       </div>
 
       <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel tone="secondary" className="font-medium">mode="range"</SpecLabel>
+        <SpecLabel className="font-medium">mode="range"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
           <DateGrid
             mode="range"
@@ -472,7 +472,7 @@ const ModeDemo = () => {
             locale={zhTW}
           />
         </div>
-        <SpecLabel as="p" className="max-w-[260px]">DateRange 的 from 是起日，to 是迄日。選取尚未完成時可缺少迄日。</SpecLabel>
+        <div className="max-w-[260px]"><DocText>DateRange 的 from 是起日，to 是迄日。選取尚未完成時可缺少迄日。</DocText></div>
       </div>
     </div>
   )

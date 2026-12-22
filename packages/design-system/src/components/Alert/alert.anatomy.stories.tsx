@@ -110,7 +110,7 @@ export const Inspector: InspectorStory = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <div>
         <H3>淺底（subtle，預設）</H3>
         <Desc>淺底跟隨頁面主題。除了中性通知，內嵌通知的邊框與圖示同色。</Desc>
@@ -146,7 +146,7 @@ export const ColorMatrix: Story = {
             </tbody>
           </DocTable>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 

@@ -17,7 +17,7 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
 import { DataTableFilterPanel, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging(type / options / filterable)
 import { Button } from '@/design-system/components/Button/button'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Popover/設計原則',
@@ -129,7 +129,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>多個條件要一起生效，用<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink>。按「套用」才更新，直接關閉則保留原條件。</p>
+        <DocText>多個條件要一起生效，用<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink>。按「套用」才更新，直接關閉則保留原條件。</DocText>
         <TutorialRule title="條件需要多種控制項" note="即使每次修改都立即生效，若要組合欄位、運算條件與輸入值，仍需要面板。">
           <AdvancedFilterPopover />
         </TutorialRule>

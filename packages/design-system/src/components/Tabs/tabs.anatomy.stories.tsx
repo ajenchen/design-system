@@ -3,8 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Users, Settings, Bell, FileText } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import { Badge } from '@/design-system/components/Badge/badge'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Tabs/設計規格',
@@ -16,10 +17,8 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>分頁與內容配對</H3>
-        <Desc><code>TabsList</code> 內的每個 <code>TabsTrigger</code> 都要對應一個 <code>TabsContent</code>，兩者使用相同的 <code>value</code>。</Desc>
+    <ExampleStack>
+      <ExampleSection title="分頁與內容配對" description={<><code>TabsList</code> 內的每個 <code>TabsTrigger</code> 都要對應一個 <code>TabsContent</code>，兩者使用相同的 <code>value</code>。</>}>
         <div className="border border-border rounded-md p-4 max-w-2xl">
           <Tabs defaultValue="files">
             <TabsList>
@@ -38,10 +37,9 @@ export const Overview: Story = {
             <TabsContent value="settings" className="text-body text-fg-secondary">專案設定(一般、權限、整合)</TabsContent>
           </Tabs>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -63,8 +61,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -159,22 +157,19 @@ export const Inspector: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>三種 Size — 對應 <code>--tab-height-*</code> token</H3>
-        <Desc>分頁高度由 <code>--tab-height-*</code> 決定，隨密度切換。</Desc>
+    <ExampleSection title={<>三種 Size — 對應 <code>--tab-height-*</code> token</>} description={<>分頁高度由 <code>--tab-height-*</code> 決定，隨密度切換。</>}>
         <DocTable>
             <thead><tr><Th>Size</Th><Th>Token</Th><Th>字體</Th><Th>使用場景</Th></tr></thead>
             <tbody>
-              <tr><Td mono>sm ★default</Td><Td mono>--tab-height-sm</Td><Td>text-body</Td><Td>頁首或對話框</Td></tr>
-              <tr><Td mono>md</Td><Td mono>--tab-height-md</Td><Td>text-body</Td><Td>保留尺寸</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>--tab-height-lg</Td><Td>text-body-lg</Td><Td>分頁列取代頁首</Td></tr>
+              <tr><Td mono>sm ★default</Td><Td mono>--tab-height-sm</Td><Td mono>text-body</Td><Td>頁首或對話框</Td></tr>
+              <tr><Td mono>md</Td><Td mono>--tab-height-md</Td><Td mono>text-body</Td><Td>保留尺寸</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>--tab-height-lg</Td><Td mono>text-body-lg</Td><Td>分頁列取代頁首</Td></tr>
             </tbody>
           </DocTable>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <div key={size}>
-              <div className="text-caption text-fg-muted mb-2 font-mono">size="{size}"</div>
+            <ExampleGroup key={size}>
+              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
               <div className="border border-border rounded-md p-4">
                 <Tabs defaultValue="a">
                   <TabsList size={size}>
@@ -187,23 +182,19 @@ export const SizeMatrix: Story = {
                   <TabsContent value="c" className="text-body text-fg-secondary mt-2">專案設定(一般、權限、整合)</TabsContent>
                 </Tabs>
               </div>
-            </div>
+            </ExampleGroup>
           ))}
         </div>
-      </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>TabsTrigger 四態色彩</H3>
-        <Desc>
-          未選取時滑過只改變文字色。選中項目另有一條 2px 的主色底線。
-        </Desc>
+    <ExampleStack>
+      <ExampleSection title="TabsTrigger 四態色彩" description="未選取時滑過只改變文字色。選中項目另有一條 2px 的主色底線。">
+        <ExampleGroup>
         <DocTable>
             <thead>
               <tr>
@@ -240,14 +231,11 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-        <p className="text-footnote text-fg-muted mt-3">
-          選取底線覆蓋 1px 的分隔線，兩者底部對齊。
-        </p>
-      </div>
+        <ExampleCaption>選取底線覆蓋 1px 的分隔線，兩者底部對齊。</ExampleCaption>
+        </ExampleGroup>
+      </ExampleSection>
 
-      <div>
-        <H3>計數徽章的顏色</H3>
-        <Desc>切換分頁只改變標題和底線。徽章維持自身的強調程度。</Desc>
+      <ExampleSection title="計數徽章的顏色" description="切換分頁只改變標題和底線。徽章維持自身的強調程度。">
         <div className="border border-border rounded-md p-4">
           <Tabs defaultValue="members">
             <TabsList>
@@ -266,18 +254,16 @@ export const ColorMatrix: Story = {
             <TabsContent value="settings" className="text-body text-fg-secondary mt-2">專案設定(一般、權限、整合)</TabsContent>
           </Tabs>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>互動狀態對照</H3>
-        <Desc>選取「成員」或「通知」可移動底線。「設定」已停用，無法選取。</Desc>
+    <ExampleSection title="互動狀態對照" description="選取「成員」或「通知」可移動底線。「設定」已停用，無法選取。">
+        <ExampleGroup>
         <div className="border border-border rounded-md p-4">
           <Tabs defaultValue="overview">
             <TabsList>
@@ -291,11 +277,11 @@ export const StateBehavior: Story = {
             <TabsContent value="notifications" className="text-body text-fg-secondary mt-2">12 則未讀通知(提及、指派、留言回覆)</TabsContent>
           </Tabs>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">
+        <ExampleCaption>
           Selected underline:<code>::after bottom: -1px height: 2px bg: primary</code>——蓋住 TabsList 的 1px gray border
-        </p>
-      </div>
-    </div>
+        </ExampleCaption>
+        </ExampleGroup>
+    </ExampleSection>
   ),
 }
 
@@ -324,10 +310,8 @@ function WorkspaceTabContents() {
 export const OverflowMatrix: Story = {
   name: '超出處理（捲動 / 選單）',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>水平捲動（scroll）</H3>
-        <Desc>還有分頁可捲入時，該側顯示箭頭與漸層。</Desc>
+    <ExampleStack>
+      <ExampleSection title="水平捲動（scroll）" description="還有分頁可捲入時，該側顯示箭頭與漸層。">
         {/* 2026-05-18 fix(user 抓 overflow demo 沒秀真實溢出):max-w-md (448px) 太寬
             8 個短 Chinese tab 加總 < 448 不觸發 overflow。改 280px 強制觸發 + 視覺可見。*/}
         <div className="border border-border rounded-md p-4 max-w-[280px]">
@@ -345,11 +329,9 @@ export const OverflowMatrix: Story = {
             <WorkspaceTabContents />
           </Tabs>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>選單跳轉（menu）</H3>
-        <Desc>寬度不足時，右側按鈕會列出全部分頁。選取後，分頁列會捲到選中項目。</Desc>
+      <ExampleSection title="選單跳轉（menu）" description="寬度不足時，右側按鈕會列出全部分頁。選取後，分頁列會捲到選中項目。">
         {/* 2026-05-18 fix(user 抓 overflow demo 沒秀真實溢出):max-w-md (448px) 太寬
             8 個短 Chinese tab 加總 < 448 不觸發 overflow。改 280px 強制觸發 + 視覺可見。*/}
         <div className="border border-border rounded-md p-4 max-w-[280px]">
@@ -367,30 +349,21 @@ export const OverflowMatrix: Story = {
             <WorkspaceTabContents />
           </Tabs>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const SpacingTokens: Story = {
   name: '間距設計變數',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>分頁之間的距離</H3>
-        <Desc>字與字的距離 = <code>--layout-space-loose</code>(16px md / 24px lg density)——density-aware,跟著系統密度切換。TabsList 的 <code>gap</code> 本身是它減掉兩側焦點框的位置(各 4px),所以字與字仍是 16 / 24。</Desc>
-      </div>
+    <ExampleStack>
+      <ExampleSection title="分頁之間的距離" description={<>字與字的距離 = <code>--layout-space-loose</code>(16px md / 24px lg density)——density-aware,跟著系統密度切換。TabsList 的 <code>gap</code> 本身是它減掉兩側焦點框的位置(各 4px),所以字與字仍是 16 / 24。</>} />
 
-      <div>
-        <H3>分頁內的間距</H3>
-        <Desc>[startIcon] → [label] → [suffix]:slot 之間 <code>gap-2</code>(8px)。suffix 內 badge 和 endIcon 之間 <code>gap-1</code>(4px)。</Desc>
-      </div>
+      <ExampleSection title="分頁內的間距" description={<>[startIcon] → [label] → [suffix]:slot 之間 <code>gap-2</code>(8px)。suffix 內 badge 和 endIcon 之間 <code>gap-1</code>(4px)。</>} />
 
-      <div>
-        <H3>焦點框留白</H3>
-        <Desc>Trigger 左右各 4px(焦點框 2px + <code>--stack-gap</code> 2px),只為了鍵盤聚焦時往內畫的框離字 2px、不壓字;第一個 / 最後一個 trigger 往外借回 4px,selected underline(<code>::after</code> 兩端各縮 4px)仍剛好 fit label —— 平常畫面跟沒有這 4px 時一樣。trigger 之間的分隔靠 TabsList 的 gap,不是 padding(tabs.spec.md「焦點框不壓字」)。</Desc>
-      </div>
-    </div>
+      <ExampleSection title="焦點框留白" description={<>Trigger 左右各 4px(焦點框 2px + <code>--stack-gap</code> 2px),只為了鍵盤聚焦時往內畫的框離字 2px、不壓字;第一個 / 最後一個 trigger 往外借回 4px,selected underline(<code>::after</code> 兩端各縮 4px)仍剛好 fit label —— 平常畫面跟沒有這 4px 時一樣。trigger 之間的分隔靠 TabsList 的 gap,不是 padding(tabs.spec.md「焦點框不壓字」)。</>} />
+    </ExampleStack>
   ),
 }
 
@@ -399,26 +372,18 @@ export const SpacingTokens: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      {/* 段落之間 = tight(純文字 / 清單的內容之間,tutorial-page.tsx createTutorialRule 不給 examples 那一種) */}
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>
+    <ExampleSection title="無障礙設計" paragraph>
+        <DocText>
           <strong>ARIA / 模式</strong>:繼承 Radix Tabs 的無障礙預設(role、aria-* 與鍵盤導覽),見{' '}
           <a href="https://www.radix-ui.com/primitives/docs/components/tabs#accessibility" target="_blank" rel="noopener noreferrer">Radix Tabs 的 Accessibility 說明</a>。
-        </p>
-        <div>
-          <p><strong>鍵盤</strong>:</p>
-          <TutorialList>
+        </DocText>
+        <DocText><strong>鍵盤</strong>:</DocText>
+        <TutorialList>
             <li>按 Tab 進入分頁列，左右鍵移動焦點，Home 和 End 前往首尾。</li>
             <li>預設移動焦點就切換分頁。手動模式下按 Enter 或空白鍵才切換。</li>
             <li>啟用排序時，按 Ctrl + Shift + Page Up 或 Page Down 左移或右移一格。拖曳時按 Esc 可取消。</li>
-          </TutorialList>
-        </div>
-        <p>
-          分頁的鍵盤焦點框畫在分頁列內側。內容面板另有自己的焦點框。
-        </p>
-      </div>
-    </div>
+        </TutorialList>
+        <DocText>分頁的鍵盤焦點框畫在分頁列內側。內容面板另有自己的焦點框。</DocText>
+    </ExampleSection>
   ),
 }

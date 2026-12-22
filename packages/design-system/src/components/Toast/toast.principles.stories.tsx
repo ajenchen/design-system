@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { toast, Toaster } from './toast'
 import { Button } from '@/design-system/components/Button/button'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Toast/設計原則',
   parameters: { layout: 'padded' },
   // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層,不當成教學頁裡的一塊
-  //(放在 TutorialPage 裡會佔一格塊距,頁尾多出 loose × 2 的空白)
+  //(放在 TutorialPage 裡會佔一格塊距,頁尾多出一段空白)
   decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
@@ -20,10 +20,10 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>錯過通知也能照常工作時，用 Toast。<StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">匯入資料</StoryLink>只報一次結果。全部完成用 success，略過幾筆用 warning，整批失敗用 error。複製完成用 neutral，已排入佇列用 info。</p>
+        <DocText>錯過通知也能照常工作時，用 Toast。<StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">匯入資料</StoryLink>只報一次結果。全部完成用 success，略過幾筆用 warning，整批失敗用 error。複製完成用 neutral，已排入佇列用 info。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>純訊息停留 4 秒，帶操作時延長到 10 秒。畫面只留最近 3 則。核准請求要留在待辦清單，Toast 只提供「查看」入口。</p>
+        <DocText>純訊息停留 4 秒，帶操作時延長到 10 秒。畫面只留最近 3 則。核准請求要留在待辦清單，Toast 只提供「查看」入口。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

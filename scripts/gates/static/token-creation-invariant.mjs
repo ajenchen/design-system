@@ -101,6 +101,7 @@ import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup } from '../../lib/token-registry-lookup.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -140,7 +141,7 @@ export function readWorkingFiles() {
 const git = (args, opts = {}) => execFileSync('git', args, { cwd: REPO, maxBuffer: 512 * 1024 * 1024, ...opts })
 /** main 的檔案快照(一次 cat-file --batch);拿不到 ref → 丟例外(呼叫端判紅)。 */
 export function readFilesAt(ref) {
-  const list = git(['ls-tree', '-r', '--name-only', ref, '--', DS_ROOT, 'apps'], { encoding: 'utf8' }).split('\n').filter(isScannable)
+  const list = splitNulPaths(git(['ls-tree', '-r', '-z', '--name-only', ref, '--', DS_ROOT, 'apps'], { encoding: 'utf8' })).filter(isScannable)
   const out = git(['cat-file', '--batch'], { input: list.map((p) => `${ref}:${p}`).join('\n') + '\n' })
   const files = new Map()
   let off = 0, i = 0

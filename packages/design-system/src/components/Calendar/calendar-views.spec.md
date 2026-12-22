@@ -147,7 +147,7 @@
 - **範圍**:從 `referenceDate` 起 `agendaDayCount` 天(預設 7,研究 Q2 甲)【AI 推導】;**不列空日子**(D16);整段沒有事件寫「沒有事件」(`labels.agendaEmpty`,【Q11(定)】)。載入中:三格骨架(日期框 + 一列)【AI 推導】。
 - **框的高度與捲動**:不貼邊(有框)時**框跟著內容長** —— 框底收在最後一天底下(載入中 = 三格骨架底下),放不下才停在容器高、框裡捲(框 = 捲動範圍的邊界,同月格);整段沒有事件時框只包「沒有事件」那一列。user(2026-11-29,問句,逐字)「這個是否可以跟表格那種是類似的設計？當筆數沒有溢出時外框就是跟著內容內容長？你應該知道我的意思吧？這是有SSOT的？」—— DS 最接近的同類(M23(d))是 DataTable:「表格永遠跟著資料長高,這個參數只決定上限」(`../DataTable/data-table.spec.md`「二、高度模式」`maxHeight` 那段,原文兩處加粗)【AI 推導:照它落地;議程沒有高度參數,上限 = 容器剩下的高】。貼邊不變:沒有框、撐滿容器、最後一天畫底線收尾。月 / 週 / 日照舊撐滿(月格各週平分高度;時間格 48 格本來就比容器高)。
 - **A11y**:整塊 `role="list"`(名稱 `labels.agenda`,收工具列標題),每一天一個 `listitem`,裡面的事件再一個 `role="list"`;日期是文字。
-- **詳情開著時事件被移走**:還在這一段 → 焦點給它的新列;不在 → 議程沒有日期停靠點,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」給下一列 → 上一列 → 議程本身(清空時)【AI 推導】。
+- **詳情開著時事件被移走**:還在這一段 → 焦點給它的新列;不在 → 議程沒有日期停靠點,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」給下一列 → 上一列 → 議程本身(清空時)。依據(先下一個、沒有才上一個、清空給容器):[Angular Material chips](https://github.com/angular/components/blob/12166c2e95ccc6f9b855a3518ebeb53d13032cc6/src/material/chips/chip-set.ts#L310-L334)「Finds the next appropriate chip to move focus to」,取同一個位置、超過就取最後一個,一個都不剩時 `this.focus()`(容器自己);[React Aria](https://github.com/adobe/react-spectrum/blob/881262e6fd6c425207965b4f2d5d30388049db94/packages/react-stately/src/list/useListState.ts#L117-L130)「Walk forward in the old collection to find the next key that still exists」「If no such key exists, walk backward」;[Primer 焦點指引](https://github.com/primer/design/blob/87f799f202ec95df15c99f473c9c0c803da8e6b3/content/guides/accessibility/focus-management.mdx#L58)「the menu of the next comment. If there is no other comment, use the previous comment」。
 
 ## 選取與拖拉
 

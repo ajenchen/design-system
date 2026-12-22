@@ -191,14 +191,14 @@ export const DisabledRowDimsOnce: Story = {
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-      <MenuContainer role="listbox" label="合約檔案的操作"><MenuGroup>
+      <MenuContainer /* @composite-role-allow: 只服務自動量測(test-only)的停用列顏色樣本,不給人操作;真正的選單由 SelectMenu / DropdownMenu 管鍵盤(複查 2026-12-22) */ role="listbox" label="合約檔案的操作"><MenuGroup>
         <MenuItem startIcon={Copy} endContent={<span className="text-caption text-fg-muted tracking-shortcut">⌘C</span>}>複製</MenuItem>
         <MenuItem startIcon={ClipboardPaste} disabled endContent={<span data-text className="text-caption text-fg-muted tracking-shortcut">⌘V</span>}>貼上</MenuItem>
       </MenuGroup><MenuGroup>
         <MenuItem startIcon={Pencil} endContent={<ExternalLink size={16} aria-hidden className="text-fg-muted" />}>在雲端硬碟編輯</MenuItem>
         <MenuItem startIcon={Eye} disabled endContent={<ExternalLink data-text size={16} aria-hidden className="text-fg-muted" />}>在新分頁預覽</MenuItem>
       </MenuGroup></MenuContainer>
-      <MenuContainer role="listbox" label="合約"><MenuGroup>
+      <MenuContainer /* @composite-role-allow: 只服務自動量測(test-only)的停用列顏色樣本,不給人操作;真正的選單由 SelectMenu / DropdownMenu 管鍵盤(複查 2026-12-22) */ role="listbox" label="合約"><MenuGroup>
         <MenuItem startIcon={FileText} description="第三季" tag={<Tag color="green">已簽署</Tag>}>採購合約</MenuItem>
         <MenuItem startIcon={FileText} description="第四季" tag={<Tag color="blue">審核中</Tag>}>保密合約</MenuItem>
         <MenuItem startIcon={FileText} description="已過期，不能再選" disabled tag={<span data-own-color className="inline-flex"><Tag color="red">已過期</Tag></span>}>租賃合約</MenuItem>

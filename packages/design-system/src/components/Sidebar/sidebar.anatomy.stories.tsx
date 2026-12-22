@@ -20,8 +20,9 @@ import {
 import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { Desc, DocTable, H3, Swatch as BaseSwatch, Td, Th, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { SectionDescription, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, SpecLabel, Td, Th, TkVal, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { MAIN_NAV, navLabel } from '@/design-system/stories-helpers/data/sidebar-nav'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 
@@ -34,14 +35,7 @@ export default meta
 type Story = StoryObj
 
 // ── Shared UI ─────────────────────────────────────────────────────────────
-// H3 / Desc 用共用版(anatomy-utils:小標 ↔ 說明 2px、標題區 → 並列內容 loose,2026-10-21 A4 甲;SB-a4)——
-// 間距由這兩個元件的下方 margin 給,所以包它們的區塊不再用 flex gap。
-// 仍留本地的:Swatch(共用版外加 `mr-1.5`)、Label。
-const Label = ({ children }: { children: React.ReactNode }) => (
-  <span className="text-footnote font-medium text-fg-muted">{children}</span>
-)
-
-const Swatch = ({ value }: { value: string }) => <span className="mr-1.5"><BaseSwatch value={value} /></span>
+// 小標、說明、標籤、色塊一律用共用版(anatomy-utils / tutorial-page;2026-10-21 A4 甲;SB-a4)。
 
 /** 縮小的 demo sidebar preview (inside padded story)。`withGroups`:多畫兩個帶標題的群組(列尾 + 與收合箭頭),尺寸對照表用 */
 const SidebarPreview = ({
@@ -149,18 +143,16 @@ const SidebarPreview = ({
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>側欄結構</H3>
-        <Desc>頁首固定高度，頁尾依內容決定高度。中間的 SidebarContent 可捲動，分組放入單層導覽或專案樹。</Desc>
+    <ExampleStack>
+      <ExampleSection title="側欄結構" description="頁首固定高度，頁尾依內容決定高度。中間的 SidebarContent 可捲動，分組放入單層導覽或專案樹。">
         <div className="flex gap-8 items-start">
-          <div className="flex flex-col gap-2">
-            <Label>展開狀態</Label>
+          <ExampleGroup>
+            <SpecLabel>展開狀態</SpecLabel>
             <SidebarPreview />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>結構樹</Label>
-            <pre className="text-caption font-mono text-fg-secondary bg-canvas p-4 rounded-md border border-divider">{`SidebarProvider
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel>結構樹</SpecLabel>
+            <pre className="bg-canvas px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] rounded-md border border-divider"><SpecLabel className="block font-mono">{`SidebarProvider
   Sidebar
     SidebarHeader          ← h-[var(--chrome-header-height)]
     SidebarContent         ← flex-1 + ScrollArea 捲動
@@ -173,14 +165,13 @@ export const Overview: Story = {
               SidebarMenuButton  ← item-layout row
     SidebarFooter          ← shrink-0 py-2 border-t (高度由內容決定)
   SidebarTrigger           ← 放主內容 header
-`}</pre>
-          </div>
+`}</SpecLabel></pre>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
 
       {/* Primary exports table */}
-      <div>
-        <H3>組成元件</H3>
+      <ExampleSection title="組成元件">
         <DocTable>
           <thead>
             <tr>
@@ -259,8 +250,8 @@ export const Overview: Story = {
             </tr>
           </tbody>
         </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -320,27 +311,26 @@ export const Inspector: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Row size 變體</H3>
-        <Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="Row size 變體"
+        description={<>
           SidebarMenuButton 和 SidebarGroupLabel 共用 item-layout 公式,sm/md/lg 三種尺寸跟 TreeView / MenuItem 完全對齊;
           標題列列尾的 + (SidebarGroupAction)與收合箭頭住同一個列尾槽(ItemSuffix,h-[1lh]),圖示中線對齊標題文字。
           <code>SidebarProvider</code> 的 size prop 會自動 propagate 到所有 row 元件,不用每個 button 各自傳。
-        </Desc>
+        </>}
+      >
         <div className="flex gap-6 items-start flex-wrap">
           {(['sm', 'md', 'lg'] as const).map((s) => (
-            <div key={s} className="flex flex-col gap-2">
-              <Label>size = &quot;{s}&quot;</Label>
+            <ExampleGroup key={s}>
+              <SpecLabel>size = &quot;{s}&quot;</SpecLabel>
               <SidebarPreview size={s} withGroups />
-            </div>
+            </ExampleGroup>
           ))}
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Token 公式</H3>
-        <div className="flex flex-col gap-2">
+      <ExampleSection title="Token 公式">
           <DocTable>
             <thead>
               <tr>
@@ -389,12 +379,11 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-          <p className="text-caption text-fg-muted">
+          <DocText>
             各 token 在標準 / 寬鬆密度的實際值見 <StoryLink kind="Design System/Tokens/UiSize" name="總覽">UiSize 設計變數</StoryLink>。
-          </p>
-        </div>
-      </div>
-    </div>
+          </DocText>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -405,13 +394,9 @@ export const SizeMatrix: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>SidebarMenuButton 狀態</H3>
-        <Desc>
-          跟 TreeItem / MenuItem 共用同一組 semantic token。Default → hover → selected 的色彩都一致。
-        </Desc>
-        <DocTable>
+    <ExampleStack>
+      <ExampleSection title="SidebarMenuButton 狀態" description="跟 TreeItem / MenuItem 共用同一組 semantic token。Default → hover → selected 的色彩都一致。">
+        <DocTable aria-label="SidebarMenuButton 狀態色彩表">
           <thead>
             <tr>
               <Th>State</Th>
@@ -423,35 +408,34 @@ export const ColorMatrix: Story = {
           <tbody>
             <tr>
               <Td>default</Td>
-              <Td><Swatch value="transparent" />transparent</Td>
-              <Td><Swatch value="--fg-secondary" />text-fg-secondary (neutral-8)</Td>
+              <Td><TokenCell token="transparent" /></Td>
+              <Td><TokenCell token="--fg-secondary" display="text-fg-secondary (neutral-8)" /></Td>
               <Td mono>500</Td>
             </tr>
             <tr>
               <Td>hover</Td>
-              <Td><Swatch value="--neutral-hover" />bg-neutral-hover</Td>
-              <Td><Swatch value="--foreground" />text-foreground (neutral-9)</Td>
+              <Td><TokenCell token="--neutral-hover" display="bg-neutral-hover" /></Td>
+              <Td><TokenCell token="--foreground" display="text-foreground (neutral-9)" /></Td>
               <Td mono>500</Td>
             </tr>
             <tr>
               <Td>selected (<code>data-active</code>)</Td>
-              <Td><Swatch value="--neutral-selected" />bg-neutral-selected</Td>
-              <Td><Swatch value="--foreground" />text-foreground</Td>
+              <Td><TokenCell token="--neutral-selected" display="bg-neutral-selected" /></Td>
+              <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
               <Td mono>500 (不加重)</Td>
             </tr>
             <tr>
               <Td>disabled</Td>
-              <Td><Swatch value="transparent" />transparent</Td>
-              <Td><Swatch value="--fg-disabled" />text-fg-disabled</Td>
+              <Td><TokenCell token="transparent" /></Td>
+              <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
               <Td mono>500</Td>
             </tr>
           </tbody>
         </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>SidebarGroupLabel</H3>
-        <DocTable>
+      <ExampleSection title="SidebarGroupLabel">
+        <DocTable aria-label="SidebarGroupLabel 色彩表">
           <thead>
             <tr>
               <Th>Property</Th>
@@ -465,7 +449,7 @@ export const ColorMatrix: Story = {
             </tr>
             <tr>
               <Td>Foreground</Td>
-              <Td><Swatch value="--fg-muted" />text-fg-muted</Td>
+              <Td><TokenCell token="--fg-muted" display="text-fg-muted" /></Td>
             </tr>
             <tr>
               <Td>Font weight</Td>
@@ -477,8 +461,8 @@ export const ColorMatrix: Story = {
             </tr>
           </tbody>
         </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -493,8 +477,8 @@ export const ColorMatrix: Story = {
 function CollapseModeFrame({ label, collapsible, open }: { label: string; collapsible: 'icon' | 'offcanvas'; open: boolean }) {
   const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
   return (
-  <div className="flex flex-col gap-2 items-start">
-    <Label>{label}</Label>
+  <ExampleGroup align="start">
+    <SpecLabel>{label}</SpecLabel>
     <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 420, height: 220 }}>
       <SidebarProvider defaultOpen={open} activeId={activeId} onActiveChange={setActiveId} style={{ minHeight: 'auto', height: '100%' }}>
         <div className="flex w-full h-full">
@@ -529,7 +513,7 @@ function CollapseModeFrame({ label, collapsible, open }: { label: string; collap
         </div>
       </SidebarProvider>
     </div>
-  </div>
+  </ExampleGroup>
   )
 }
 
@@ -585,10 +569,8 @@ export const VariantMatrix: Story = {
   name: '變體對照（預設 vs 次要）',
   // 2026-06-11:改用真 SidebarMenuButton 渲染(原為手繪灰塊 mock row,違 production-grade composition fidelity)
   render: () => (
-    <div className="flex flex-col gap-6 max-w-md">
-      <div>
-        <H3>導覽項目（default）</H3>
-        <Desc>選擇 Dashboard 或 Inbox，底色會移到目前頁面。文字維持相同字重，避免切換時版面跳動。</Desc>
+    <ExampleStack className="max-w-md">
+      <ExampleSection title="導覽項目（default）" description="選擇 Dashboard 或 Inbox，底色會移到目前頁面。文字維持相同字重，避免切換時版面跳動。">
         <div className="border border-border rounded-md p-3 bg-surface">
           <SidebarProvider defaultActiveId="dashboard" style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
@@ -603,11 +585,9 @@ export const VariantMatrix: Story = {
             </div>
           </SidebarProvider>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>群組命令（meta）</H3>
-        <Desc>「新增專案」和「查看更多」放在群組末端，文字顏色較淡、字重較輕。執行命令時保留原本的頁面選取。</Desc>
+      <ExampleSection title="群組命令（meta）" description="「新增專案」和「查看更多」放在群組末端，文字顏色較淡、字重較輕。執行命令時保留原本的頁面選取。">
         <div className="border border-border rounded-md p-3 bg-surface">
           <SidebarProvider style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
@@ -628,49 +608,37 @@ export const VariantMatrix: Story = {
             </div>
           </SidebarProvider>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   )
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div>
-      <H3>展開與收合</H3>
-      <div className="flex flex-col gap-10">
+    <ExampleSection title="展開與收合">
         {/* Collapse modes */}
-        <div className="flex flex-col gap-3">
-          <span className="text-caption font-medium text-fg-secondary">收合後的版面</span>
-          <SectionDescription>
-            <code>offcanvas</code> 是預設值，收合後整個側欄移出畫面。<code>icon</code> 保留一排圖示。<code>none</code> 固定展開，只能在 AppShell 的選單區以外使用。
-          </SectionDescription>
+        <ExampleSection title="收合後的版面" description={<><code>offcanvas</code> 是預設值，收合後整個側欄移出畫面。<code>icon</code> 保留一排圖示。<code>none</code> 固定展開，只能在 AppShell 的選單區以外使用。</>}>
           <div className="flex flex-wrap gap-6">
             <CollapseModeFrame label='展開' collapsible="icon" open />
             <CollapseModeFrame label='保留圖示（icon）' collapsible="icon" open={false} />
             <CollapseModeFrame label='完全隱藏（offcanvas）' collapsible="offcanvas" open={false} />
           </div>
-        </div>
+        </ExampleSection>
 
         {/* Live toggle demo */}
-        <div className="flex flex-col gap-3">
-          <span className="text-caption font-medium text-fg-secondary">切換側欄</span>
-          <SectionDescription>
-            點開關或按 Cmd/Ctrl+B 收成圖示列，再按一次展開。標準密度的圖示列寬 48px，寬鬆密度為 64px。使用 lg 尺寸時各加 4px。
-          </SectionDescription>
+        <ExampleSection title="切換側欄" description="點開關或按 Cmd/Ctrl+B 收成圖示列，再按一次展開。標準密度的圖示列寬 48px，寬鬆密度為 64px。使用 lg 尺寸時各加 4px。">
           <LiveToggleFrame />
-        </div>
+        </ExampleSection>
         {/* Rule notes */}
-        <div className="flex flex-col gap-2 pt-4 border-t border-divider">
-          <span className="text-caption font-medium text-fg-secondary">行為規則</span>
-          <ul className="text-caption text-fg-secondary space-y-1.5 ml-4 list-disc">
+        <ExampleSection title="行為規則" paragraph>
+          <TutorialList>
             <li>圖示列保留目前頁面的底色。為每個 SidebarMenuButton 設定 <code>tooltip</code>，滑過或聚焦時就能查看名稱。</li>
             <li>收合狀態會寫入 <code>sidebar_state</code>，保存七天。重新載入時，應用程式讀取這個值並傳給 <code>defaultOpen</code>。</li>
             <li>AppShell 依各區最小寬度判斷能否並排。空間不足時，開關會叫出左側浮層。單獨使用側欄時，展開後一律與內容並排。</li>
-          </ul>
-        </div>
-      </div>
-    </div>
+          </TutorialList>
+        </ExampleSection>
+    </ExampleSection>
   ),
 }
 
@@ -681,11 +649,9 @@ export const StateBehavior: Story = {
 export const ChromeTokens: Story = {
   name: '寬度與框架設計變數',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>側欄寬度</H3>
-        <Desc>收合寬度會依圖示尺寸調整。在 AppShell 內，左右面板的最小寬度預設為 240px，可透過 <code>widthRange</code> 調整。</Desc>
-        <DocTable>
+    <ExampleStack>
+      <ExampleSection title="側欄寬度" description={<>收合寬度會依圖示尺寸調整。在 AppShell 內，左右面板的最小寬度預設為 240px，可透過 <code>widthRange</code> 調整。</>}>
+        <DocTable aria-label="側欄寬度設計變數表">
           <thead>
             <tr>
               <Th>Token</Th>
@@ -706,12 +672,10 @@ export const ChromeTokens: Story = {
             </tr>
           </tbody>
         </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>共用頁首高度</H3>
-        <Desc>側欄與主內容的頁首共用高度，會隨密度一起調整。頁尾高度由內容決定。</Desc>
-        <DocTable>
+      <ExampleSection title="共用頁首高度" description="側欄與主內容的頁首共用高度，會隨密度一起調整。頁尾高度由內容決定。">
+        <DocTable aria-label="頁首高度設計變數表">
           <thead>
             <tr>
               <Th>Token</Th>
@@ -725,8 +689,8 @@ export const ChromeTokens: Story = {
             </tr>
           </tbody>
         </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -737,15 +701,12 @@ export const ChromeTokens: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>SidebarTrigger 的預設名稱是「切換側邊欄」，可用 <code>aria-label</code> 更換。群組開關的預設名稱是「展開或收合」，可用 <code>toggleAriaLabel</code> 更換。</p>
-        <p>按 Cmd+B（Mac）或 Ctrl+B（Windows）切換側欄。正在編輯文字、輸入法組字、應用程式已處理按鍵，或背景側欄被對話框遮住時，快捷鍵不會切換側欄。</p>
-        <p>每組 SidebarMenu 只有一個 Tab 停靠點。再次進入會回到上次停留的項目，第一次進入則到目前頁面或第一項。用 ↑↓ 換項目，Home / End 移到首尾。停用項目會略過。</p>
-        <p>按 → 進入該列的動作按鈕，用 ←→ 在按鈕間移動。第一顆按 ← 回到項目，按 ↑↓ 換列。鍵盤焦點進入該列時，原本隱藏的按鈕也會顯示。</p>
-        <p>左側浮層的名稱是「選單」。開啟後，Tab 只在浮層內移動。按 Esc 或點外部關閉，焦點回到開關。若用快捷鍵開啟，則回到先前聚焦且仍在畫面上的元素。</p>
-      </div>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>SidebarTrigger 的預設名稱是「切換側邊欄」，可用 <code>aria-label</code> 更換。群組開關的預設名稱是「展開或收合」，可用 <code>toggleAriaLabel</code> 更換。</DocText>
+      <DocText>按 Cmd+B（Mac）或 Ctrl+B（Windows）切換側欄。正在編輯文字、輸入法組字、應用程式已處理按鍵，或背景側欄被對話框遮住時，快捷鍵不會切換側欄。</DocText>
+      <DocText>每組 SidebarMenu 只有一個 Tab 停靠點。再次進入會回到上次停留的項目，第一次進入則到目前頁面或第一項。用 ↑↓ 換項目，Home / End 移到首尾。停用項目會略過。</DocText>
+      <DocText>按 → 進入該列的動作按鈕，用 ←→ 在按鈕間移動。第一顆按 ← 回到項目，按 ↑↓ 換列。鍵盤焦點進入該列時，原本隱藏的按鈕也會顯示。</DocText>
+      <DocText>左側浮層的名稱是「選單」。開啟後，Tab 只在浮層內移動。按 Esc 或點外部關閉，焦點回到開關。若用快捷鍵開啟，則回到先前聚焦且仍在畫面上的元素。</DocText>
+    </ExampleSection>
   ),
 }

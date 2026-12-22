@@ -8,7 +8,9 @@ import { Dialog, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTi
 import { Input } from '@/design-system/components/Input/input'
 import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
-import { TutorialPage, TutorialSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocText, TutorialPage, TutorialSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Tokens/LayoutSpace',
@@ -35,15 +37,15 @@ function SpaceRow({ utility, mdValue, lgValue, usage }: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-[var(--layout-space-tight)] border-b border-border py-[var(--layout-space-loose)] last:border-0">
       <div className="min-w-0">
-        <div className="text-body">{usage}</div>
-        <code className="block whitespace-normal text-caption text-fg-secondary">{utility}</code>
+        <DocText>{usage}</DocText>
+        <SpecLabel as="div" className="font-mono">{utility}</SpecLabel>
       </div>
       <div className="flex gap-[var(--layout-space-loose)]">
         {[['md', mdValue], ['lg', lgValue]].map(([mode, value]) => (
-          <div key={mode} data-density={mode} className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-secondary">{mode} · {value}</span>
+          <ExampleGroup key={mode} data-density={mode}>
+            <ExampleCaption>{mode} · {value}</ExampleCaption>
             <div aria-hidden className="h-6 bg-primary" style={{ width: `var(${utility})` }} />
-          </div>
+          </ExampleGroup>
         ))}
       </div>
     </div>

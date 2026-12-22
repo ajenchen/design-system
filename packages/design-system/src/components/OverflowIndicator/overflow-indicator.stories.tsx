@@ -5,6 +5,7 @@ import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 /** Person avatar hover canonical helper — 對齊 avatar.spec.md DS-wide rule:
  *  person avatar 必 hover → ProfileCard,必含 status / statusMessage / fields / actions / onViewMore
@@ -50,8 +51,8 @@ const labelTags = [
 export const ComboboxTagOverflow: Story = {
   name: 'Combobox 標籤溢出',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">任務標籤</p>
+    <ExampleGroup className="max-w-sm">
+      <ExampleCaption>任務標籤</ExampleCaption>
       {/* 消費真的 Combobox(唯讀單行):欄位外框、Tag 內距(tag.spec.md「圓角與間距」fieldTagInsetX/Y)與
           放不下就折成 +N 的量測都由元件負責(combobox.tsx 單行模式內建 OverflowIndicator),不手排。
           w-40 = 側欄窄欄位,5 個 label 放得下前 2 個 → +3。 */}
@@ -64,7 +65,7 @@ export const ComboboxTagOverflow: Story = {
           aria-label="任務標籤"
         />
       </div>
-    </div>
+    </ExampleGroup>
   ),
 }
 
@@ -86,8 +87,8 @@ const reviewers = [
 export const AvatarStackOverflow: Story = {
   name: '人員頭像疊合與 +N',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">程式碼審查人員</p>
+    <ExampleGroup className="max-w-sm">
+      <ExampleCaption>程式碼審查人員</ExampleCaption>
       {/* 頭像堆疊消費 Avatar 的堆疊 SSOT(avatar.spec.md「頭像堆疊(疊在一起時)」):每項一層 item、
           第一顆在最上面、+N 是最後一項;疊在一起的地方挖空,不手刻負 margin / 外圈。 */}
       <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
@@ -112,7 +113,7 @@ export const AvatarStackOverflow: Story = {
           </OverflowIndicator>
         </span>
       </div>
-    </div>
+    </ExampleGroup>
   ),
 }
 

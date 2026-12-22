@@ -242,7 +242,7 @@ const forkRuntimeReads = []
 const forkRuntimeOriginals = {}
 const recordForkRuntimeRead = (kind, value) => {
   if (typeof value !== 'string' && !(value instanceof URL)) return
-  const raw = value instanceof URL ? value.pathname : value
+  const raw = value instanceof URL ? fileURLToPath(value) : value
   const path = relative(forkRuntimeRepo, resolve(raw)).split(sep).join('/')
   if (path && path !== '..' && !path.startsWith('../')) forkRuntimeReads.push({ kind, path })
 }

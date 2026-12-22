@@ -52,11 +52,7 @@ case "$FILE_PATH" in
   *) exit 0 ;;
 esac
 
-NEW_CONTENT=$(echo "$INPUT" | jq -r '
-  if .tool_input.new_string then .tool_input.new_string
-  elif .tool_input.content then .tool_input.content
-  else "" end
-')
+NEW_CONTENT=$(jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT")
 
 # 寫完那份檔 + 豁免 + Check 2 命中,一次算(2026-12-20 BL-760 hook3b 規格核對必修 1):
 #   寫完的樣子:Write = content;Edit / 原生 MultiEdit = 磁碟檔逐筆把 old_string 換成 new_string;拼不出來才退回

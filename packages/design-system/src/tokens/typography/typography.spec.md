@@ -24,7 +24,7 @@ Typography 由三個獨立維度組成，分開疊加：
 **font-weight 等同 `<strong>` 的疊加邏輯：**
 - 不加 = 400，一般文字
 - `font-medium` = 500，行內中等強調
-- `font-bold` = 700，強調（等同 `<strong>`）。**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題 —— 教學頁的段落標題與規則標題(`stories-helpers/examples/tutorial-page.tsx`):來源 user 2026-10-07「第一題照你建議」,採 AI 同日建議 ②「段落標題 text-h3 半粗體 + 淺分隔線、只用在教學頁」(`ds-canonical/skills/story-writing/references/category-templates.md`「教學框的間距與標題」);設計規格頁的小標(`stories-helpers/anatomy/anatomy-utils.tsx` `H3`;main `ec7466f5` 是 `font-bold`)與展示頁畫布上的分組小標(main 只有 4 處:Avatar 3、item-anatomy 1)改成 600,是 `7ec9cb61`(2026-10-07 AI 全 DS 範例掃除)改的;user 2026-10-27 回「Q2照你建議」—— 採 AI 建議 ③ 維持 600(題目:設計規格頁小標與展示頁分組小標要不要跟教學頁一樣用 600),定案。元件、pattern、token 原始碼不得出現 `font-semibold`(閘 `scripts/gates/static/owner-claims-invariant.mjs` C4;r1b OTH-06)
+- `font-bold` = 700，強調（等同 `<strong>`）。**以上三階是元件、產品範例與說明頁的全部字重**;`font-semibold`(600)不用。說明頁標題的 600(user 2026-10-07、10-27)2026-12-22 被「一律全部換成文件樣式，確保樣式SSOT」取代 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。閘 `scripts/gates/static/owner-claims-invariant.mjs` C4(元件、pattern、token 原始碼與 story 都判)
 
 
 ## Token 表
@@ -46,9 +46,36 @@ Typography 由三個獨立維度組成，分開疊加：
 | `text-footnote`| 10px      | 1.3         | 法律文字、來源標注（極少用）|
 <!-- typography-allow-size:end -->
 
-> **10px a11y 用途限制**（2026-07-17）：`text-footnote` 僅限**非必要的附帶資訊**（法律細字、來源標注、storybook 註解）——正式元件目前只有 FileViewer 膠卷縮圖的副檔名字樣（`file-viewer.tsx`，2026-12-05 grep），其餘只用於 stories `<p>` 註解。**使用者需理解才能操作的資訊禁止只靠 10px**；任何 ≤12px 用途上線前須驗 200% 放大（WCAG 1.4.4）不裁切。視覺標題 ≠ 語義標題（一律用 `h1–h6`，WCAG 1.3.1）。
+> **10px a11y 用途限制**（2026-07-17）：`text-footnote` 僅限**非必要的附帶資訊**（法律細字、來源標注）——正式元件目前只有 FileViewer 膠卷縮圖的副檔名字樣（`file-viewer.tsx`，2026-12-05 grep）；說明頁的標籤與附註用 `text-caption`（下方「文件樣式」），不用 10px。**使用者需理解才能操作的資訊禁止只靠 10px**；任何 ≤12px 用途上線前須驗 200% 放大（WCAG 1.4.4）不裁切。視覺標題 ≠ 語義標題（一律用 `h1–h6`，WCAG 1.3.1）。
 
 **h5（16px）vs body-lg（16px）/ h6（14px）vs body（14px）**：同尺寸配對的統一判別法——line-height 區分角色（標題 1.3 / 段落 1.5），使用端再疊 font-weight / color 強化標題層級，需有意識地選擇（詳「同尺寸但不同角色的選法」）。
+
+
+## 文件樣式(2026-12-22)
+
+說明文字(標題、段落、清單、連結、行內程式碼、表格、圖說)的樣子。DS 的自動「文件」頁與展示、設計原則、設計規格三種單頁共用同一份;範例裡的元件與產品畫面照各自的規格,不套這一份。
+
+**正本只有一份** `../../stories-helpers/document.css`:數值寫在那裡,由 token 推出;本段只寫角色與對應。別的 CSS、共用小工具與範例頁都只套它的樣式名(`document-*`),不自己寫字級、粗細、顏色與上下距。
+
+| 角色 | 字級 / 粗細 | 上方距離 |
+|---|---|---|
+| 標題 1(頁名) | `text-h2` / `font-bold` | 內文字級 × 2.5 |
+| 標題 2 | `text-h3` / `font-bold` | 內文字級 × 2 |
+| 標題 3 | `text-h4` / `font-medium` | 內文字級 × 1.5 |
+| 標題 4 | `text-h5` / `font-medium` | 內文字級 × 1.25 |
+| 段落、清單 | `text-body-lg`,`text-foreground` | 12 |
+| 表格 | `text-body`,列高 = `--table-row-md` | 同段落 |
+| 行內程式碼 | `text-body`(標題裡跟標題同大,表格裡 `text-caption`) | — |
+| 圖說、附註 | `text-caption`,`text-fg-muted` | 離它說的東西 4 |
+| 標籤(列名、面板小標、token 名與值) | `text-caption`,`text-fg-secondary`(跟表頭同一個字色) | 離它說的東西 4 |
+
+- **標題的樣子跟著真正的級數走**(標籤 `h1`–`h4` 與樣式名由同一個數字決定,`stories-helpers/examples/section-heading.tsx`)。單頁:段落 = 標題 2、規則與小標 = 標題 3。嵌進自動文件頁時,範例名稱是標題 2,頁內各往下一級 —— 不同級、不倒掛。
+- **標題下方不另外留**:底下第一塊用它自己的上方距離,不看底下有幾塊。
+- **字色由樣式給**:說明與標籤不另外配 `text-fg-muted` / `text-fg-disabled`;要更淡的一句附註用圖說。
+- **一行最寬 760**(`--document-measure`,正本裡唯一沒有對應 token 的長度);表格至少這麼寬,欄位多時可以寬到整個內容區。
+- **距離不跟密度變**:換密度看的是範例裡的元件,說明文字不動。
+- **來源**:user 2026-12-22 看完對照圖後逐字「一律全部換成文件樣式，確保樣式SSOT」。數值照 Workspace 的文件版內容樣式。這則取代 2026-10-07、10-27、11-11、11-12 對說明頁標題與間距的決定(原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。「不跟密度變」「表格可以比 760 寬」「附註用圖說的樣子」「標籤用表頭的字色」(`../color/color.spec.md`「文字 / Icon 層級」的結構標籤)是【AI 推導 2026-12-22】。
+- **閘**:`scripts/gates/static/tutorial-page-invariant.mjs` R14(出現第二份定義、小工具或自動文件頁自己寫值 → 紅);`scripts/gates/static/story-layer-drift-invariant.mjs` (f)(範例頁自己寫說明文字的樣式、或替說明與標籤另外配淡色 → 紅,既有的只准減少;範例裡產品畫面自己的字標 `@story-product-text: 理由`)。
 
 
 ## 整頁預設字級(2026-11-24)

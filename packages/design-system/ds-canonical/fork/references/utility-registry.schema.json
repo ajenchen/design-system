@@ -57,31 +57,10 @@
           "additionalProperties": false,
           "required": [
             "_added",
-            "anatomy_stories_inspector",
-            "token_stories_section_label",
-            "principles_stories_codepre",
             "icon_as_text_and_numeric_in_circle"
           ],
           "properties": {
             "_added": { "$ref": "#/$defs/nonEmptyString" },
-            "anatomy_stories_inspector": {
-              "allOf": [
-                { "$ref": "#/$defs/exceptionBase" },
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["scope", "allowed_utilities", "rationale", "audit_dim_53_fix"],
-                  "properties": {
-                    "scope": { "$ref": "#/$defs/nonEmptyString" },
-                    "allowed_utilities": { "$ref": "#/$defs/tokenArray" },
-                    "rationale": { "$ref": "#/$defs/nonEmptyString" },
-                    "audit_dim_53_fix": { "$ref": "#/$defs/nonEmptyString" }
-                  }
-                }
-              ]
-            },
-            "token_stories_section_label": { "$ref": "#/$defs/standardException" },
-            "principles_stories_codepre": { "$ref": "#/$defs/standardException" },
             "icon_as_text_and_numeric_in_circle": {
               "type": "object",
               "additionalProperties": false,
@@ -557,19 +536,6 @@
         "type": "string",
         "minLength": 1,
         "pattern": "^[^\\s\\u0000-\\u001F\\u007F]+$"
-      }
-    },
-    "exceptionBase": {
-      "type": "object"
-    },
-    "standardException": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["scope", "allowed_utilities", "rationale"],
-      "properties": {
-        "scope": { "$ref": "#/$defs/nonEmptyString" },
-        "allowed_utilities": { "$ref": "#/$defs/tokenArray" },
-        "rationale": { "$ref": "#/$defs/nonEmptyString" }
       }
     },
     "enforcementRule": {

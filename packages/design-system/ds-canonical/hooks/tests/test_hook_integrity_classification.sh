@@ -129,9 +129,17 @@ expect_silent 'metadata-notebook resolves notebook only, not event/path aliases 
 expect_silent 'content preserves present empty content even if new_string is set' \
   '{"tool_name":"Write","tool_input":{"notebook_path":"wrong","content":"","new_string":"wrong"}}' \
   bash -c "$metadata_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" content Write '' '' '' ''
-expect_silent 'content falls back to new_string, preserves spaces and ignores edits' \
+expect_silent 'content falls back to new_string, preserves spaces and ignores edits when a field is present' \
   '{"tool_name":"Edit","tool_input":{"file_path":"file.tsx","new_string":"  123\n  \n","edits":[{"new_string":"other"}]}}' \
   bash -c "$metadata_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" content Edit file.tsx $'  123\n  ' '' ''
+for mode in write write-notebook content; do
+  expect_silent "$mode projection joins edits[] when MultiEdit carries neither field" \
+    '{"tool_name":"MultiEdit","tool_input":{"file_path":"x.tsx","edits":[{"old_string":"a","new_string":"  1"},{"old_string":"b"},{"old_string":"c","new_string":"2\n"}]}}' \
+    bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" "$mode" MultiEdit x.tsx $'  1\n2'
+  expect_silent "$mode projection keeps a present empty field over edits[]" \
+    '{"tool_name":"MultiEdit","tool_input":{"file_path":"x.tsx","content":"","edits":[{"new_string":"1"}]}}' \
+    bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" "$mode" MultiEdit x.tsx ''
+done
 for mode in write write-notebook event-path metadata metadata-notebook content; do
   expect_integrity "$mode projection rejects malformed nested alias" \
     '{"tool_input":{"file_path":"x.ts","edits":[{"new_string":7}]}}' \
@@ -140,6 +148,37 @@ for mode in write write-notebook event-path metadata metadata-notebook content; 
     '{"tool_name":"Write","tool_input":{"content":"x\u0000y"}}' \
     bash -c "$projection_check" -- "$HOOK_DIR/lib/_hook_integrity.sh" "$mode" '' '' ''
 done
+
+echo '=== MultiEdit 只帶 edits[](沒有 new_string、沒有 content)照判 ==='
+# 直接呼叫 hook 時(測試、deep-audit、沒經過 run-provider-hook 的 provider)MultiEdit 只有 edits[]。以前這幾支讀成空字串就放行;
+# 第一筆是無害的改動、違規放在第二筆,只讀第一筆也過不了。
+multiedit_blocks() {
+  local hook="$1" event="$2" path="$3" text="$4" rc=0
+  jq -nc --arg e "$event" --arg p "$path" --arg t "$text" \
+    '{hook_event_name:$e,tool_name:"MultiEdit",tool_input:{file_path:$p,edits:[{old_string:"a",new_string:"b"},{old_string:"c",new_string:$t}]}}' \
+    | env GOVERNANCE_PROJECT_DIR="$REPO_ROOT" bash "$HOOK_DIR/$hook" >/dev/null 2>&1 || rc=$?
+  if [ "$rc" -eq 2 ]; then printf '  PASS  %s\n' "$hook"; PASS=$((PASS + 1))
+  else printf '  FAIL  %s:違規放在 edits[] 裡沒擋(rc=%s)\n' "$hook" "$rc"; FAIL=$((FAIL + 1)); fi
+}
+multiedit_blocks check_consumer_app_invariants.sh PreToolUse /repo/apps/web/src/App.tsx 'export const R = () => <DS.RadioGroupItem value="a" />'
+multiedit_blocks check_datatable_invariants.sh PreToolUse "$TMP_ROOT/apps/web/src/orders.tsx" "const columns = [{ accessorKey: 'name', size: 240 }]"
+multiedit_blocks check_ds_anchor_preflight.sh PreToolUse /some/packages/design-system/src/components/Notice/notice.tsx 'export const Notice = () => <div><Button>Refund</Button></div>'
+multiedit_blocks check_dynamic_tailwind_class.sh PreToolUse /repo/packages/design-system/src/components/Foo/foo.tsx 'const c = <div className={`bg-${tone}`} />'
+multiedit_blocks check_escape_marker_abuse.sh PreToolUse /repo/apps/template/src/App.tsx '<span>{/* @cat-solid-ok: */}</span>'
+multiedit_blocks check_layout_space_magic_numbers.sh PostToolUse /repo/apps/template/src/doc.css $'.row {\n  margin: 8px;\n}'
+multiedit_blocks check_opacity_token_usage.sh PreToolUse /repo/packages/design-system/src/components/Foo/foo.tsx 'className="opacity-50"'
+multiedit_blocks check_overlay_open_focus_escape_probe.sh PreToolUse "$TMP_ROOT/apps/web/src/Edit.stories.tsx" '<Popover><PopoverTrigger>開啟</PopoverTrigger></Popover>'
+multiedit_blocks check_sidebar_avatar_canonical.sh PreToolUse /repo/apps/template/src/AppShell.tsx $'<DropdownMenuItem>\n  <Avatar size={20} alt="Alan" />\n</DropdownMenuItem>'
+multiedit_blocks check_storybook_addon_packaging.sh PreToolUse /x/.storybook/addons/density/preset.ts 'const here = __filename'
+multiedit_blocks check_storybook_addon_packaging.sh PreToolUse /x/.storybook/addons/density/manager.ts "import { panel } from './panel/view'"
+multiedit_blocks check_wrapper_primitive_schema_drift.sh PreToolUse /repo/packages/design-system/src/components/Custom/custom.tsx 'export interface SelectMenuOption { value: string }'
+multiedit_blocks check_tailwind_wildcard_in_docs.sh PreToolUse /repo/packages/design-system/ds-canonical/hooks/tests/test_other.sh 'x var(--elevation-*)'
+# 全 hook 不變式:自己用 jq 讀 new_string 的,同一支一定也讀 edits[]。
+EDITS_BLIND=$(cd "$HOOK_DIR" && grep -lE '^[[:space:]]*([^#[:space:]].*)?tool_input\.new_string' ./*.sh lib/*.sh | while IFS= read -r file; do
+  grep -qE '^[[:space:]]*([^#[:space:]].*)?(tool_input\.edits|GOVERNANCE_JQ_EDITS_TEXT)' "$file" || printf '%s ' "$file"
+done)
+if [ -z "$EDITS_BLIND" ]; then printf '  PASS  每支自己讀 new_string 的 hook 都讀 edits[]\n'; PASS=$((PASS + 1))
+else printf '  FAIL  只讀 new_string、沒讀 edits[](MultiEdit 會讀成空字串):%s\n' "$EDITS_BLIND"; FAIL=$((FAIL + 1)); fi
 
 POISON_BIN="$TMP_ROOT/poison-bin"
 mkdir -p "$POISON_BIN"

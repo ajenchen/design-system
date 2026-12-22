@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Folder, FileText, Image } from 'lucide-react'
 import { TreeView, TreeItem } from './tree-view'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/TreeView/設計原則',
@@ -21,7 +21,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>需要逐層瀏覽資料，又要保留其他已展開的分支時，用 TreeView。</p>
+        <DocText>需要逐層瀏覽資料，又要保留其他已展開的分支時，用 TreeView。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/TreeView/展示" name="檔案瀏覽">檔案瀏覽</StoryLink>可展開兩個資料夾比對。點箭頭只改變展開狀態，點名稱才會選取。</li>
           <li><StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>可展開大步驟，直接前往要修改的子步驟。</li>
@@ -29,7 +29,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <p>資料只有一層時，用清單就能列出所有項目。需要比較訂單金額、日期等欄位時，改用 DataTable。</p>
+        <DocText>資料只有一層時，用清單就能列出所有項目。需要比較訂單金額、日期等欄位時，改用 DataTable。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">

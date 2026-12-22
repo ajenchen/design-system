@@ -53,7 +53,7 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from '../lib/closed-tool-execution.mjs'
-import { hasWords, orderedPartsLeftover, splitSentences, wordsOf } from '../lib/sentence-segments.mjs'
+import { halfWidthPunctuation, hasWords, orderedPartsLeftover, splitSentences, wordsOf } from '../lib/sentence-segments.mjs'
 import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { locateQuote, parseAnchoredRef, verifyAnchoredRef } from '../lib/anchored-ref.mjs'
@@ -329,8 +329,8 @@ export function ownQuoteProblems({ doc, coverage, version = null, all = false })
 // 機器只擋下限:判得對不對(相關判成無關、怎麼守寫得空泛)靠規格核對逐列看。
 // evidence 裡寫了協調者判定字樣、卻沒指到判定紀錄 → 紅(只看規則上線之後的條目;字樣清單取自正本實際用過的寫法,
 // 換個說法寫就抓不到 —— 這是交付物(正本)上的字面代理,README 第 12 條「靠人」那一句照實寫)。
-export const DECISION_MARKER_RE = /協調者(?:自己)?(?:的)?(?:判定|決定|拍板|裁示)|協調者答|(?:判定|決定)[((]協調者/
-const DECISION_REF_RE = /判定紀錄\s*((?:D\d+\s*[、,,和與及]?\s*)+)/g
+export const DECISION_MARKER_RE = /協調者(?:自己)?(?:的)?(?:判定|決定|拍板|裁示)|協調者答|(?:判定|決定)\(協調者/
+const DECISION_REF_RE = /判定紀錄\s*((?:D\d+\s*[、,和與及]?\s*)+)/g
 // @value-source: governance/backlog/README.md:41 「2026-12-14 之後(2026-12-15 起)」
 export const DECISION_MARKER_AFTER = '2026-12-14'
 const clip = (text, length = 24) => (text.length > length ? `${text.slice(0, length)}…` : text)
@@ -358,7 +358,7 @@ export function decisionProblems(doc, { markerAfter = DECISION_MARKER_AFTER } = 
         const quote = target.source?.[check.source]?.quote
         if (typeof quote !== 'string') { fail(errors, `${at} 判了 ${where},這一則原話不存在`); continue }
         if (!other) named.set(check.source, (named.get(check.source) ?? 0) + 1)
-        if (check.quote !== undefined && !quote.includes(check.quote)) {
+        if (check.quote !== undefined && !halfWidthPunctuation(quote).includes(halfWidthPunctuation(check.quote))) {
           fail(errors, `${at} 對 ${where} 引的「${clip(check.quote, 30)}」不是那一則原話的逐字片段 —— 相關 / 衝突要引原話本身(不改字、不意譯),證明判的是那一則`)
         }
         if (check.verdict === '衝突') {
@@ -377,7 +377,7 @@ export function decisionProblems(doc, { markerAfter = DECISION_MARKER_AFTER } = 
       for (const ref of decision.refs || []) if (!items.has(ref)) fail(errors, `${at} 的 refs 指向不存在的 ${ref}`)
     }
     if (!USER_KINDS.has(item.kind)) continue
-    ;(item.evidence || []).forEach((entry, index) => {
+    ;(item.evidence || []).map(halfWidthPunctuation).forEach((entry, index) => {
       // 指到的判定紀錄一律要在(不論日期);判定字樣沒指到紀錄只看上線之後的條目
       const refs = [...entry.matchAll(DECISION_REF_RE)].flatMap(match => match[1].match(/D\d+/g))
       for (const ref of refs) if (!decisionIds.has(ref)) fail(errors, `${item.id}: evidence[${index}] 指的判定紀錄 ${ref} 不在本項 decisions`)
@@ -401,14 +401,15 @@ export function decisionProblems(doc, { markerAfter = DECISION_MARKER_AFTER } = 
 //       範圍:未結項的 title / suggestion / orderReason / 覆蓋表 reason 與沒寫日期的 evidence,以及任何一項 evidence 裡日期在
 //       QUOTE_CLAIM_AFTER 之後的條目(條目裡第一個 YYYY-MM-DD)。舊條目不追溯:上線時正本裡這種寫法有 60 筆左右引的是沒登記的話(多半是工程項
 //       evidence 裡的 user / 擁有者原話),逐筆補登要對對話紀錄,交給登記工具(merge-point.mjs --apply 對本機對話紀錄)往後擋。
-// 逐字 = 拿掉空白(⏎ 也算空白)後相同;引文裡的刪節號(… / ...)是「中間省略」:各段依序都在同一則原話裡才算。
+// 逐字 = 拿掉空白(⏎ 也算空白)、全形與半形標點換成同一種(halfWidthPunctuation,BL-831)後相同;引文裡的刪節號(… / ...)是「中間省略」:各段依序都在同一則原話裡才算。
 // 靠人的(README 第 11 條照實寫):不寫「原話」、不寫「在 BL-xxx source」的轉述或摘要抓不到;引得對、意思被改反(斷章)抓不到。
 // @value-source: governance/backlog/README.md:34 「2026-12-15 之後(2026-12-16 起)」
 export const QUOTE_CLAIM_AFTER = '2026-12-15'
 const QUOTE_FRAGMENT_RE = /「([^「」]{2,})」/g
-const QUOTE_CLAIM_TARGET_RE = /^[^「」。;;\n]{0,8}?在\s*(BL-\d{3})\s*(?:的\s*)?source(?:\[(\d+)\])?/
-const ORIGINAL_MARKER_RE = /原話(?:是|為)?(?:[((][^「」()()\n]{0,16}[))])?\s*[::]?\s*$/u
-const squash = (text) => String(text).replace(/⏎/g, '').replace(/\s+/gu, '')
+// 下面兩個樣式只寫半形標點:quoteClaimProblems 先把整段換成半形再判(2026-12-22 前字元類別寫了兩次半形,全形的「原話：「…」」整個漏判)
+const QUOTE_CLAIM_TARGET_RE = /^[^「」。;\n]{0,8}?在\s*(BL-\d{3})\s*(?:的\s*)?source(?:\[(\d+)\])?/
+const ORIGINAL_MARKER_RE = /原話(?:是|為)?(?:\([^「」()\n]{0,16}\))?\s*:?\s*$/u
+const squash = (text) => halfWidthPunctuation(text).replace(/⏎/g, '').replace(/\s+/gu, '')
 /** 引文(可含刪節號)逐字在 texts 某一則裡:各段依序出現在同一則。 */
 export function fragmentInQuotes(fragment, texts) {
   const pieces = squash(fragment).split(/…+|\.{3,}/u).filter(Boolean)
@@ -428,7 +429,7 @@ const quotesOfItem = (item) => [...(item.source || []).map(source => source.quot
 
 /**
  * 覆蓋表理由逐字引原話(README 第 11 條;BL-314 evidence「至少:覆蓋表每列理由逐字引一段原話,規格核對逐列對原話判,不對摘要判」)。
- * 指定的列(與 split 的每一段)要有 reason,而且 reason 裡至少一段「…」是那一列 source[n] 原話的逐字子字串(拿掉空白後比,不收刪節號)。
+ * 指定的列(與 split 的每一段)要有 reason,而且 reason 裡至少一段「…」是那一列 source[n] 原話的逐字子字串(拿掉空白、標點換成同一種寬度後比,不收刪節號)。
  * 機器只擋「理由沒有錨在原話上」;理由跟原話意思相反判不了(BL-540 那一型),靠規格核對逐列對原話判。純函式,回傳訊息清單。
  */
 export function coverageReasonProblems(item, rowIndexes, where = item.id) {
@@ -503,9 +504,10 @@ export function quoteClaimProblems(doc, { after = QUOTE_CLAIM_AFTER } = {}) {
       const date = /\d{4}-\d{2}-\d{2}/.exec(entry)?.[0]
       fields.push({ where: `evidence[${index}]`, text: entry, original: date ? date > after : open })
     })
-    for (const { where, text, original } of fields) {
+    for (const { where, text: raw, original } of fields) {
+      const text = halfWidthPunctuation(raw)
       for (const match of text.matchAll(QUOTE_FRAGMENT_RE)) {
-        const fragment = match[1]
+        const fragment = raw.slice(match.index + 1, match.index + match[0].length - 1) // 訊息照原文印(換寬度不改長度)
         const claim = QUOTE_CLAIM_TARGET_RE.exec(text.slice(match.index + match[0].length))
         if (claim) {
           const target = items.get(claim[1])
@@ -1906,6 +1908,17 @@ function selftest(root = ROOT) {
     expect('對照:未結項 suggestion 寫「原話「X」」,X 逐字在某一項 source', claims({ suggestion: `照 user 原話「確保所有任務的目標都有涵括我的原話」做` }), false)
     expect('弄壞:未結項 suggestion 寫「原話「X」」,X 是 AI 的摘要', claims({ suggestion: `照 user 原話「每個任務都要寫進原話」做` }), true)
     expect('弄壞:上線後的 evidence 寫「原話(逐字):「X」」,X 不在任何 source', claims({ evidence: ['2026-12-16 原話(逐字):「沒登記過的一句話」'] }), true)
+    // 標點的全形 / 半形是同一種(BL-831):原話是全形逗號,引文寫半形(與反過來)都對得上;「原話」後面的括號與冒號寫全形也要認得,不能整段漏判
+    const halfSaid = said.replace(/\uFF0C/g, ',')
+    expect('前提:那則原話帶全形逗號、換成半形後字串不同(不然下面兩面證明不了任何事)', said.includes('\uFF0C') && halfSaid !== said && said.length === halfWidthPunctuation(said).length ? [] : ['夾具沒有全形標點'], false)
+    expect('對照:原話全形逗號、引文寫半形 → 同一句', claims({ evidence: [`2026-12-16:「${halfSaid}」在 ${fakeId('920')} source[0]`] }), false)
+    expect('對照:原話半形逗號、引文寫全形 → 同一句', quoteClaimProblems({ items: [{ ...holder, source: [{ ...holder.source[0], quote: halfSaid }] }, eng({ evidence: [`2026-12-16:「${said}」在 ${fakeId('920')} source[0]`] })] }), false)
+    expect('弄壞:逗號換成頓號(不是同一個標點的另一種寬度)', claims({ evidence: [`2026-12-16:「${said.replace(/\uFF0C/g, '\u3001')}」在 ${fakeId('920')} source[0]`] }), true)
+    expect('弄壞:「原話（逐字）：「X」」括號與冒號都寫全形,X 不在任何 source', claims({ evidence: ['2026-12-16 原話\uFF08逐字\uFF09\uFF1A「沒登記過的一句話」'] }), true)
+    expect('對照:同一個全形寫法,X 在某一項 source', claims({ evidence: [`2026-12-16 原話\uFF08逐字\uFF09\uFF1A「${halfSaid}」`] }), false)
+    const reasonRow = (reason) => coverageReasonProblems({ ...holder, quoteCoverage: [{ source: 0, sentence: said, state: 'open', reason }] }, [0])
+    expect('對照:覆蓋表理由引半形標點,原話是全形', reasonRow(`「${halfSaid}」:照做`), false)
+    expect('弄壞:覆蓋表理由引的那段少一個字', reasonRow(`「${halfSaid.replace('合理', '合')}」:照做`), true)
     expect('對照:上線前的 evidence 寫「原話「X」」不追溯', claims({ evidence: ['2026-12-01 原話:「沒登記過的一句話」'] }), false)
     expect('對照:「原話」後面隔一段說明才接「」(不是引原話)不判', claims({ suggestion: '逐條找原話:找不到改標「AI 推導」' }), false)
     expect('對照:做完項沒寫日期的 evidence 不追溯', claims({ status: 'done', doneRef: COVERAGE_FROM_VERSION, verifiedAt: undefined, evidence: ['user 原話「沒登記過的一句話」'] }), false)
@@ -1965,6 +1978,7 @@ function selftest(root = ROOT) {
       ['同一則判兩次', withDecision({ sourceChecks: [...checks, { source: 2, verdict: '無關', reason: '再判一次' }] }), true],
       ['判了不存在的一則(source[5])', withDecision({ sourceChecks: [...checks, { source: 5, verdict: '無關', reason: '不存在' }] }), true],
       ['相關的片段不是原話逐字', withDecision({ sourceChecks: [{ ...checks[0], quote: '照著標竿跑' }, checks[1], checks[2]] }), true],
+      ['相關的片段標點寫成全形、原話是半形(同一句)', withDecision({ sourceChecks: [{ source: 0, verdict: '相關', quote: '照標竿跑\uFF0C先列出來', how: '照做' }] }, { source: [{ date: '2026-12-14', quote: '照標竿跑,先列出來', ref: 'selftest' }] }), false],
       ['衝突的去處不存在', withDecision({ sourceChecks: [checks[0], { ...checks[1], to: fakeId('999') }, checks[2]] }), true],
       ['衝突的去處是工程項(不是交 user)', withDecision({ sourceChecks: [checks[0], { ...checks[1], to: fakeId('912') }, checks[2]] }), true],
       ['衝突的去處 user 已拍板(done),判定沒照答覆改', withDecision({ sourceChecks: [checks[0], { ...checks[1], to: fakeId('913') }, checks[2]] }), true],
@@ -2019,7 +2033,7 @@ function selftest(root = ROOT) {
       // 正本的其他判定(D2…)照留:evidence 會指到它們,只換掉 D1 才是「比原樣不多任何一條錯」(e34fd632 套進 D2 / D3 之後只留 D1 = 假紅)
       expect('接線:validateBacklog 跑 BL-011 判定點名全部原話(比原樣不多任何一條錯)', validateBacklog(withAnchor([allNamed, ...(anchor.decisions || []).filter(item => item.id !== allNamed.id)]), schema), false)
       // evidence 的判定字樣:2026-12-14 那三條(F2 規格核對、更正、結構題併回)以「上線日 = 前一天」重判 —— 沒指到判定紀錄 → 每條都紅;指到 → 綠
-      const strip = (entry) => entry.replace(/[((]?判定紀錄\s*(?:D\d+\s*[、,,和與及]?\s*)+[))]?/g, '')
+      const strip = (entry) => entry.replace(/[(\uFF08]?判定紀錄\s*(?:D\d+\s*[、,\uFF0C和與及]?\s*)+[)\uFF09]?/g, '')
       const marked = (anchor.evidence || []).filter(entry => DECISION_MARKER_RE.test(entry) && /\d{4}-\d{2}-\d{2}/.exec(entry)?.[0] === '2026-12-14')
       if (marked.length < 1) { results.push(false); console.log('FAIL  判定字樣真實樣本:BL-011 沒有 2026-12-14 寫了協調者判定字樣的 evidence(儀器失效:沒有樣本)') } else {
         const unreferenced = { ...anchor, decisions: [allNamed], evidence: marked.map(strip) }

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ScrollArea, ScrollBar } from './scroll-area'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/ScrollArea/設計原則',
@@ -21,10 +21,10 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>如果捲動長清單時，面板標題和底部按鈕都應留在原位，就只讓清單捲動。讓捲動區貼齊兩端邊界，把留白放在捲動內容內，才不會提前截斷文字。</p>
+        <DocText>如果捲動長清單時，面板標題和底部按鈕都應留在原位，就只讓清單捲動。讓捲動區貼齊兩端邊界，把留白放在捲動內容內，才不會提前截斷文字。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>同一區裡再套一層捲動區，滾輪和鍵盤會有兩個可能的目標。可用 Tabs 分頁或 Accordion 收合次要內容，保留一個捲動區。短內容放得下時，直接顯示即可。</p>
+        <DocText>同一區裡再套一層捲動區，滾輪和鍵盤會有兩個可能的目標。可用 Tabs 分頁或 Accordion 收合次要內容，保留一個捲動區。短內容放得下時，直接顯示即可。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

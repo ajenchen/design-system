@@ -357,6 +357,9 @@
   --border:               var(--color-neutral-5);  /* 元件標準邊框 */
   --border-hover:         var(--color-neutral-6);  /* input、checkbox、radio hover 邊框 */
   --border-opaque:        var(--color-neutral-5-opaque);  /* 視覺等同 --border (#D9D9D9 on white)但 alpha-immune。何時用:cell bg 非白 (e.g. disabled 灰底 / nested surface) 時,alpha 邊框會跟 bg compositing 致視覺位移。用此 token 維持邊框視覺一致。對齊 Ant colorBorderSecondary solid idiom。一般白底場景仍用 --border (alpha) */
+  /* 相連的兩格(FieldControlGroup / SegmentedControl)共用一條線時,被蓋住的那格要裁掉多寬。淺色的 --surface 不透明,上面那格蓋得住 → 不裁
+     (initial = 沒有值,讀它的 mask 整條失效;styles/base.css `seam-yield-*`);深色的 --surface 與 --border 都半透明,兩格各畫一條會疊亮 → 裁一個欄位框寬。 */
+  --seam-yield:           initial;
   --divider:              var(--color-neutral-4);  /* 分隔線，比 border 更淡 */
   --ring:                 var(--primary);           /* focus ring */
 
@@ -482,6 +485,7 @@
   /* Surface */
   --canvas:               var(--color-neutral-1-opaque);
   --surface:              var(--white-a08);
+  --seam-yield:           var(--field-border-width);  /* 為什麼只有深色有值:見 ② 的同名說明 */
   --surface-raised:       var(--color-neutral-3-opaque);
   /* --surface-strong:dark mode 跟 light 同 step —— 靜止 neutral-6-opaque、滑過 neutral-7-opaque(深色 #737373 → #A6A6A6 變亮;2026-12-04 更正:原寫「同 step(neutral-7-opaque)」把滑過那階寫成靜止) */
   --surface-strong:       var(--color-neutral-6-opaque);

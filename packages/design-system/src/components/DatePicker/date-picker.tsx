@@ -742,7 +742,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         // 2026-05-14 I2 fix(spec contract (e) view typography canonical):bare span 套
         // `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)— 對齊 Field family 統一。
         if (!value) return <span className={cn(fieldDisplayTextClass(size), fieldEmptyColorClass(resolvedMode), className)}>{emptyDisplay}</span>
-        // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:260 同型修)
+        // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx 純顯示那一段)
         return <TruncatedText className={cn(fieldDisplayTextClass(size), className)}>{displayCommitted}</TruncatedText>
       }
       return (
@@ -1466,7 +1466,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       if (mergedText !== null) {
         return (
           <span className={cn('inline-flex max-w-full items-center min-w-0', nakedCellRowModeAlign, className)}>
-            {/* 截斷必附 tooltip(tooltip.spec.md:30)— 合併後只有一段,一個 TruncatedText */}
+            {/* 截斷必附 tooltip(tooltip.spec.md:30)— 合併後只有一段,一個 TruncatedText。外層 max-w-full:inline-flex 的寬跟內容,不設上限時窄容器裡整段溢出、不截斷 */}
             <TruncatedText>{mergedText}</TruncatedText>
           </span>
         )

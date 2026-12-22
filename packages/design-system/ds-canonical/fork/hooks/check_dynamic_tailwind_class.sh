@@ -72,12 +72,14 @@ governance_class_value_view() {
 }
 governance_hook_grep_capture hits_candidates 'dynamic Tailwind matcher failed' "$content" -nE "$DYNAMIC_CLASS"
 # BL-317:兩種不是 class 的命中不算 —— 註解裡的說明文字(data-table.tsx 寫病史那行),與 CSS 自訂屬性名 `--item-gap-…-${x}`
-# (token 名,不是 utility)。2026-12-22 再加一種:key、id、name、htmlFor、href、data-*、aria-* 與名字以 Id / Key 結尾的欄位或變數,
-# 值是識別字不是 class(產品寫 `{ id: `p-${i}` }`、`key={`w-${i}`}` 被誤擋)。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。
+# (token 名,不是 utility)。2026-12-22 再加一種:JSX 屬性 key、id、name、htmlFor、href、data-*、aria-*、…Id、…Key 與物件的同名欄位,
+# 值是識別字不是 class(產品寫 `{ id: `p-${i}` }`、`key={`w-${i}`}` 被誤擋)。變數宣告(`const sizeKey = `h-table-row-${size}``)與三元式的另一邊
+# (`open ? id : `gap-${g}``)看不出是識別字,照擋。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。
 if [ -n "$hits_candidates" ]; then
   # class 緊黏著插值(`bg-canvas${open ? ' h-full' : ''}`)照擋:Tailwind 只讀得到插值裡的 h-full,讀不到黏著的 bg-canvas(2026-12-22 用 @tailwindcss/oxide 實測);要先空一格。
   masked=$(printf '%s' "$content" | governance_mask_comments | sed -E -e 's/--[A-Za-z0-9_-]+\$\{/--var{/g' \
-    -e 's/(^|[^A-Za-z0-9_-])(key|id|[A-Za-z0-9_]+(Id|Key))[[:space:]]*[=:][[:space:]]*\{?[[:space:]]*`[^`]*`/\1\2/g' \
+    -e 's/(^|[^A-Za-z0-9_-])(key|id|[A-Za-z0-9_]+(Id|Key))=\{[[:space:]]*`[^`]*`/\1\2/g' \
+    -e 's/(^[[:space:]]*|[{,][[:space:]]*)(key|id|[A-Za-z0-9_]+(Id|Key))[[:space:]]*:[[:space:]]*`[^`]*`/\1\2/g' \
     -e 's/(^|[^A-Za-z0-9_-])(name|htmlFor|href|(data|aria)-[a-z-]+)=\{[[:space:]]*`[^`]*`/\1\2/g') \
     || governance_hook_integrity_fail 'dynamic Tailwind comment mask failed'
   governance_hook_grep_capture masked_hits 'dynamic Tailwind masked matcher failed' "$masked" -nE "$SIZE_CLASS"
@@ -100,7 +102,7 @@ if [ -n "$hits" ]; then
   echo "$hits" | sed 's/^/    /' >&2
   echo "" >&2
   echo "  病根:2026-07-09 DataTable row-height regression(h-table-row-\${size} → utility 消失 → row 塌 + 選取走位)" >&2
-  echo "  正解:改 literal map,class 名寫完整字面 —" >&2
+  echo "  正解:class 本身完整、只是緊黏著插值(\`bg-canvas\${…}\`)→ 前面空一格就好;class 名裡有插值 → 改 literal map,寫完整字面 —" >&2
   echo "    const cls = { sm: 'h-table-row-sm', md: 'h-table-row-md', lg: 'h-table-row-lg' }[size]" >&2
   echo "  逃生:確實非 class(CSS var 值等)→ 行尾加 // @dynamic-tailwind-allow: <理由>(理由必填;有合理理由可自行豁免,DS 會定期看豁免清單)" >&2
   exit 2

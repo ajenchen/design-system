@@ -49,6 +49,7 @@ import {
   snapshotAuthorityTarget,
 } from '../../lib/canonical-sync-transaction.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { backlogContentScanned } from '../../generators/backlog.mjs'
 import { scopeLeftoverScanned } from '../../lib/governance-count-drift.mjs'
 
@@ -1238,8 +1239,8 @@ function stageOutputs(graph, stageIds = null) {
   // sandbox-unwritable hooks/scripts symlink drift) makes `git add` refuse it with a
   // sparse-checkout error. The graph owns its outputs — clear the bit and proceed so a
   // cosmetic local flag can never wedge generation; fail closed only if git cannot clear it.
-  const skipFlagged = runClosedGit(['ls-files', '-v'], { cwd: ROOT, output: 'capture', timeoutMs: 30_000 })
-    .stdout.split('\n')
+  const skipFlagged = splitNulPaths(runClosedGit(['ls-files', '-v', '-z'], { cwd: ROOT, output: 'capture', timeoutMs: 30_000 })
+    .stdout)
     .filter((line) => line.startsWith('S '))
     .map((line) => line.slice(2))
     .filter((path) => outputs.some((output) => underGraphTarget(path, output)))

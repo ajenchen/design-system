@@ -133,7 +133,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 - **Disabled**:`disabled` prop 由 Field SSOT own(`Field/field-controls.spec.md`「Mode — 表單三態」)。視覺 token:wrapper bg → `bg-disabled`(neutral-2)、text → `text-fg-disabled`(neutral-6,M24 state>emphasis canonical)、startIcon → `text-fg-disabled`、endAction 不渲染(僅 edit mode 渲染)、cursor → `cursor-not-allowed`、無邊框、無 hover/focus ring。`readOnly` 與 `disabled` 視覺分離:readOnly 維持 default text color(可選取複製)、disabled 全面弱化(不可選)。
 - **Loading**:已 codify(見「Loading」段)。`loading=true`(這個值在處理)時 endAction slot 自動切 `<CircularProgress/>`,input 仍可編輯(Ant Search 派 idiom)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L208-L212)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L286-L292))。
-- **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);`disabled + empty` 時 placeholder 切 `text-fg-disabled`(M24 state precedence)。
+- **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);停用又沒有值時畫半形 `-` + `text-fg-disabled`,欄位寫了提示字也不畫(`../Field/field-controls.spec.md`「null / undefined 值」)。
 - **Dark mode**:走 semantic token 自動 adapt,無 per-component override。
 - **Density**:`size` 由 Field SSOT(sm/md/lg)決定 height + padding;Input 不獨立 own density。
 
@@ -221,6 +221,7 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 - Tab — focus
 - 字母鍵 — 輸入
 - 一般文字編輯鍵(方向鍵 / Backspace / Delete / 全選)由瀏覽器原生提供
+- **密碼不外露**(2026-12-22,AI 推導):`type="password"` 的值不出「滑過看全文」的提示,純顯示固定畫八個點、不照字數;要看明文由產品切 `type`。原生密碼欄本來就遮住,提示或純顯示把它印出來等於洩漏
 - `endAction` 按下後那顆消失(例:有值才顯示的「清除搜尋」)— 焦點回輸入框,不掉到 `body`(`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」;實作 `../Field/field-end-actions.tsx`)。按鈕還在(含只換名字的「顯示密碼 ↔ 隱藏密碼」)、或使用端已把焦點移走就不動
 
 **Focus**:原生 input outline 已關閉（`outline-none`）；focus 視覺提示由 Field wrapper 的 `focus-within:!border-primary` 提供。

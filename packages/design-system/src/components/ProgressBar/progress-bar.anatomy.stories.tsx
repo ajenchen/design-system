@@ -55,8 +55,8 @@ export const Overview = {
               <div className="w-28 shrink-0">
                 <ProgressBar value={s === 'success' ? 100 : s === 'error' ? 60 : 45} status={s} aria-label={STATUS_TOKEN[s].desc} />
               </div>
-              <SpecLabel tone="secondary" className="font-mono w-20">{s}</SpecLabel>
-              <SpecLabel tone="secondary">{STATUS_TOKEN[s].desc}</SpecLabel>
+              <SpecLabel className="font-mono w-20">{s}</SpecLabel>
+              <SpecLabel>{STATUS_TOKEN[s].desc}</SpecLabel>
             </div>
           ))}
         </div>
@@ -133,7 +133,7 @@ const InspectorInner = () => {
           <SpecLabel className="w-16 shrink-0">進度</SpecLabel>
           {/* 原生 range 換 DS Slider(稽核 E1 native-control:story 不用原生控件) */}
           <Slider min={0} max={100} value={[value]} onValueChange={([v]) => setValue(v ?? 0)} className="w-[240px] min-w-0" aria-label="調整進度值" />
-          <SpecLabel tone="secondary" className="font-mono tabular-nums w-10">{value}%</SpecLabel>
+          <SpecLabel className="font-mono tabular-nums w-10">{value}%</SpecLabel>
         </div>
       </div>
 
@@ -157,7 +157,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">目前規格</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">目前規格</SpecLabel>
           </div>
 
           <div className="px-4 py-1">

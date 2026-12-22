@@ -104,6 +104,36 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 
 ---
 
+## 主題(`theme`)
+
+主題設在整個輪播上,只設一次:站在照片上的東西(箭頭、指示點、疊在照片上的字)都跟著走,不各自指定顏色,也不在投影片裡再標一次 `data-theme`。
+
+| 投影片 | `theme` | 看起來 |
+|---|---|---|
+| 照片、影片(箭頭疊在內容上時的預設) | `dark` | 同深色模式:深底箭頭、深底白點、白字;頁面切換深淺色時不變 |
+| 整組都是亮底素材(白底商品照、明亮的風景) | `light` | 同淺色模式:白底箭頭、白底深點、深字;頁面切換深淺色時不變 |
+| 文字卡(`arrowPlacement="outside"` 時的預設) | `inherit` | 不固定,跟著頁面走 |
+
+**站在照片上才客製**,為的是底下是什麼都看得清楚;站在頁面或卡片上就用 DS 原本的配色,只沿用輪播的圓形讓體驗一致:
+
+| 站在哪裡 | 箭頭 | 指示點 |
+|---|---|---|
+| 照片上(`theme` 是 `dark` 或 `light`) | 圓形;底不透明(`bg-surface-raised`)、沒有邊框 | 墊同一個底 |
+| 頁面或卡片上(`theme="inherit"`;放外側的箭頭不管 `theme` 都算) | 圓形;其餘跟一般的 Button tertiary 一樣 | 不墊底 |
+
+元件照 `theme` 與 `arrowPlacement` 自己判斷,產品不用另外設。來源:user 2026-12-22「是否只有背景是照片的才需要在圓點外包一個底？」「上下頁切換按鈕客製化一下把邊框拿掉？」「不是座落在背景上的按鈕配色就直接按照ds的配色不用客製化？但按鈕一樣可以維持圓形」。同樣分有底、沒底兩種的有 Apple 的頁面指示點([UIPageControl.BackgroundStyle](https://developer.apple.com/documentation/uikit/uipagecontrol/backgroundstyle-swift.enum) 的 `prominent` 與 `minimal`)。
+
+來源:user 2026-12-22「如果背景是淺色的，那就固定light主題的樣子」「如果背景是深色的，那就是固定dark主題的樣子」「有照片的輪播預設應該固定深色主題」。`inherit / light / dark` 三個值同 Radix Themes 的 `appearance`([theme.props.tsx](https://github.com/radix-ui/themes/blob/main/packages/radix-ui-themes/src/components/theme.props.tsx))。
+
+投影片裡有站在頁面底色上的字(例:照片下方的圖說),就用 `inherit`,或把那段字放到輪播外面 —— 固定深色主題會讓它變成白字。
+
+**照片怎麼準備**(user 2026-12-22「應該建議操盤手自己產出不會跟 UI 混在一起的素材？」):
+- 同一組的明暗要一致。主題整個輪播只有一個,不逐張換;明暗差太多時,箭頭與指示點在某幾張上會比照片搶眼。
+- 指示點的位置(底部中央;垂直輪播 = 右側中央)與左右箭頭的位置會被蓋住,不放臉、商品重點或字。
+- 照片上要疊字時,投影片自己在下緣加由透明到深色的漸層(同範例「首頁主視覺橫幅」)。元件不替照片加遮罩,也不判斷照片明暗。
+
+---
+
 ## Arrow 行為
 
 ### hover-only 顯示(本 DS 視覺慣例)
@@ -130,12 +160,12 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 
 ### 視覺規格
 
-- **基於 DS Button**:`<Button variant="tertiary" size="md" iconOnly />`(variant/size 為 **default,可覆寫**——見「Arrow Props」)——對齊 DS 規則,只有形狀例外(見下一條);其餘視覺全繼承 Button tertiary,不另自訂
+- **基於 DS Button**:`<Button variant="tertiary" size="md" iconOnly />`(variant/size 為 **default,可覆寫**——見「Arrow Props」)——對齊 DS 規則,例外只有形狀,以及站在照片上時的底色與邊框(見下方);其餘視覺全繼承 Button tertiary,不另自訂
 - **形狀 documented 例外**:override `rounded-md` → **`rounded-full`**(圓形)。理由:media carousel 的 overlay control 需要與矩形媒體 frame 清楚分層，圓形也讓 icon 在各方向保持相同 inset。本 DS 內 Button default 是 `rounded-md`,這裡是唯一文明 override,documented 例外記錄即為本段(同步 `carousel.tsx` Button `className="rounded-full"` 旁 inline 註解)。**不傳染**:其他元件的 Button 仍走 rounded-md。
 - 尺寸:`size="md"` 對應 `--field-height-md`(default/md 32px / lg 36px),iconOnly 正方形
-- 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
-- **底色**:`bg-surface-raised`(不透明)。Button tertiary 的 `bg-surface` 在深色模式是半透明,疊在淺色照片上會透出照片、看不清箭頭;淺色模式兩者同色,長相不變。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-021)
-- 邊框 / hover / focus-visible:全部繼承 Button tertiary variant 的 token,不自訂
+- 為什麼 tertiary:`border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
+- **站在照片上的底色與邊框**:`bg-surface-raised`(不透明)、`border-0`。Button tertiary 的 `bg-surface` 在深色主題是半透明,疊在淺色照片上會透出照片、看不清箭頭;底已經跟照片分開,不需要再加一圈邊框。滑過時圖示變 `primary-hover`。產品換了 `variant` 就照那個 variant 自己的底與框(`secondary` 只換成不透明的底)。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-021)
+- hover / focus-visible:全部繼承 Button tertiary variant 的 token,不自訂
 - 圖標:`startIcon={ChevronLeft}` / `startIcon={ChevronRight}`,尺寸由 Button 內部程式化決定
 - **絕對定位 wrapper**:Button 外層 `<div>` 負責 `absolute` 定位 + hover-only opacity(`group-hover/carousel:opacity-100` / `has-[:focus-visible]:opacity-100`);Button 本身不做任何定位或可見性邏輯(職責分離)
 
@@ -166,7 +196,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 ### 位置與互動
 
 - 底部中央:水平置中、貼齊媒體底緣疊於其上(定位 class 見 `.tsx`);垂直輪播改在右側中央直排(user 2026-12-22「我認為輪播元件可以照你建議」,14-016;見「Orientation」)
-- 間距:`gap-1.5`(6px)
+- 間距:`gap-1.5`(6px);照片上墊的底,四邊內距也是 6
 - 點擊:`scrollTo(i)` 直接跳該張
 - 鍵盤:每個 dot 是 `<button>`,`Tab` 可進入
 
@@ -190,7 +220,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 這是 hit-area-canonical「外擴不得蓋住別的可點目標」那條的上限算法,不是隨手取的數。
 
 **垂直為什麼是 9(命中 24)**:垂直方向沒有鄰居可搶,上限只剩「不得越出宿主」。
-dots 條貼在 `bottom-3`(12px,`carousel.tsx#CarouselDots`),所以往下 9 仍在 carousel 根之內(實測留 3px),往上是媒體本身、沒有任何可點目標。
+整排點在 `bottom-3`(12px,`carousel.tsx#CarouselDots`),所以往下 9 仍在 carousel 根之內(留 3px;照片上有底,點再往上 6,留 9px),往上是媒體本身、沒有任何可點目標。
 24 這個數字**不是**從觸控尺寸建議推出來的 —— 本 DS 明確不以「手指要多大才點得到」當命中區的依據
 (hit-area-canonical「本 DS 不採納觸控尺寸建議」);這裡它只是「上下各補滿一個點的高度、又不越界」之後剩下的值。
 
@@ -204,17 +234,19 @@ dots 條貼在 `bottom-3`(12px,`carousel.tsx#CarouselDots`),所以往下 9 仍�
 
 三家都同意「6px 級的點不能只靠自己的形狀當目標」,但分兩派:Bootstrap 走**單軸外擴**(正是本元件的作法;[v5.3.8 _carousel.scss#L175-L177](https://github.com/twbs/bootstrap/blob/v5.3.8/scss/_carousel.scss#L175-L177)),
 slick 走**把盒做大**,Swiper 走**把點做大**([pagination.css](https://github.com/nolimits4web/swiper/blob/master/src/modules/pagination/pagination.css) 點預設 8px、`button` 版本 `padding: 0`,沒有外擴)。本元件選 Bootstrap 那派的理由是視覺:dots 疊在照片上,
-把點或盒做大會壓到畫面(本檔「視覺規格」段的 photo overlay 慣例);外擴則完全不動基準圖。
+把點或盒做大會壓到畫面;外擴則完全不動基準圖。
 
-**實測**(2026-09-24 兩個範例真點擊 + 逐點掃描:可視 / 命中尺寸、相鄰命中盒零重疊、命中盒在根之內 3px、帶底下沒有可點目標,以及關掉 `::before` 命中收回 6×6 的對照組)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+**實測**(2026-09-24 兩個範例真點擊 + 逐點掃描:可視 / 命中尺寸、相鄰命中盒零重疊、命中盒在根之內 3px(照片上的指示點 2026-12-22 墊底後是 9px)、帶底下沒有可點目標,以及關掉 `::before` 命中收回 6×6 的對照組)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ### 視覺規格(photo overlay convention)
 
-Carousel 常疊在圖片上,沿用 Ant Carousel 的「白點於照片上」慣例(未選 opacity 0.2、hover 0.75、選中加寬到 `dotActiveWidth`,[style/index.ts#L307-L331](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L307-L331))——inactive 白點半透明、hover 不透明度提升、active **加寬**(非變色)。
+Carousel 常疊在圖片上,點的三態沿用 Ant Carousel 的慣例(未選 opacity 0.2、hover 0.75、選中加寬到 `dotActiveWidth`,[style/index.ts#L307-L331](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L307-L331))——inactive 半透明、hover 不透明度提升、active **加寬**(非變色)。
 
 **為什麼 active 加寬而非變色**:寬度變化比顏色變化更易辨識,對色弱使用者友善;Ant Design 採此法(選中加寬到 `dotActiveWidth`,[style/index.ts#L327-L331](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L327-L331));Swiper 相反,選中只換色與不透明度、寬度不變([pagination.css#L95-L98](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L95-L98))。
 
-**底下是頁面或卡片底色時**:`<CarouselDots surface="page">`,點改用 `foreground`(未選 60%、滑過 80%、現張 100%),跟著頁面走 —— 淺色模式深點、深色模式淺點。預設 `media` 固定白點,因為照片不會跟著深淺色模式變。大小、加寬、命中區兩者相同。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-015)。
+**照片上自己帶底**:整排點墊一塊不透明的 `bg-surface-raised`(圓角到底,四邊內距 6),跟箭頭同一個底色、沒有邊框也沒有陰影,照片是什麼都看得清楚;頁面或卡片上不墊(見「主題」)。內距跟點、點距同一個 6:底的圓角半徑 9 = 內距 6 + 點的半徑 3,頭尾那顆點跟圓角同圓心,到邊緣每個方向等距(user 2026-12-22「為何這個左右內距不是一樣都是6？」)。來源:user 2026-12-22「都照你建議圓點帶底好了，確保最SSOT」。
+
+**點的顏色只有一種寫法**:一律用 `foreground`(未選 60%、滑過 80%、現張 100%);是白是深由整個輪播的主題決定,見「主題」。大小、加寬、命中區不隨主題變。
 
 完整尺寸 / 不透明度 / class 對照見 anatomy `ColorMatrix`(Dots 三態)+ `SizeMatrix`。
 
@@ -283,7 +315,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 視覺規則
 
 - **Arrow**:見「視覺規格」「hover-only 顯示」,疊於照片 / media 上仍清晰可見
-- **Dots**:照片上白點、頁面底色上跟著頁面走(`surface`),active 加寬不變色(對色弱友善)
+- **Dots**:照片上帶底、跟箭頭同色,頁面或卡片上不帶(見「主題」),active 加寬不變色(對色弱友善)
 - **焦點框**:箭頭與指示點都走全域外描邊(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不寫任何 class);幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」(2026-09-24 訂正,原「走 ring token」是已退役的機制)
 
 完整 state × token / class 對照見 anatomy(`ColorMatrix` Arrow + Dots 兩組 + `SizeMatrix`)。
@@ -316,7 +348,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 - **零 items**:consumer 應在 items 為空時不 render Carousel(改用 `<Empty>`),本元件不自帶 empty state UI
 - **Loading**:Carousel API 無 loading prop；slide 內容與其遠端資料生命週期由 consumer own。
 - **Autoplay 單 item**:autoplay 在 single item 時無作用(`canScrollNext=false`)— embla-carousel 自動處理,consumer 不用加特判
-- **Dark mode**:由 semantic token(arrow bg `--surface` / border `--border`,繼承 Button tertiary)自動切換,詳見 `../../tokens/color/color.spec.md`
+- **Dark mode**:照片輪播預設固定深色主題,不隨頁面切換;`theme="inherit"` 時由 semantic token(箭頭的 `--surface` 與 `--border`,同 Button tertiary)自動切換,詳見 `../../tokens/color/color.spec.md`
 
 ---
 

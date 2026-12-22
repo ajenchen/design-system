@@ -100,6 +100,12 @@ ${NEW_CONTENT}"
 
 grep -q '[^[:space:]]' <<<"$MERGED_CONTENT" || exit 0
 
+# 六組規則(A.1–A.6)的觸發條件都含下列其中一個字(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs):A.1 naked;A.2 <FieldControlGroup;
+# A.3.1 shadow-[inset;A.3.2 :outline-;A.3.3 border-primary / data-[state=open] / [data-state= / field-open;A.3.4 field-open / FIELD_OPEN_ATTR /
+# dataset.fieldOpen;A.4 placeholder:text-fg-muted / "text-fg-muted";A.5 GroupContext);A.6 EMPTY_DISPLAY / 引號裡的全形破折號。加規則或放寬條件時一起加字。
+# @replay-content-any: naked <FieldControlGroup shadow-[inset :outline- border-primary data-[state=open] [data-state= field-open FIELD_OPEN_ATTR dataset.fieldOpen placeholder:text-fg-muted "text-fg-muted" GroupContext) EMPTY_DISPLAY —' —"
+case "$MERGED_CONTENT" in *'naked'*|*'<FieldControlGroup'*|*'shadow-[inset'*|*':outline-'*|*'border-primary'*|*'data-[state=open]'*|*'[data-state='*|*'field-open'*|*'FIELD_OPEN_ATTR'*|*'dataset.fieldOpen'*|*'placeholder:text-fg-muted'*|*'"text-fg-muted"'*|*'GroupContext)'*|*'EMPTY_DISPLAY'*|*'—'\'''*|*'—"'*) ;; *) exit 0 ;; esac
+
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
