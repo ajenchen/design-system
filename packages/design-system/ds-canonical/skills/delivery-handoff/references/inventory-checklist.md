@@ -127,9 +127,8 @@ grep -rhnE '<(DialogHeader|DialogBody|DialogFooter|PopoverHeader|PopoverBody|Pop
 ### 自動掃描(visible)
 
 ```bash
-# icon-only 無 aria-label
-grep -rnE '(iconOnly|startIcon=\{)' {target} | \
-  xargs -I {} sh -c 'echo {} | grep -v "aria-label"'
+# icon-only 無 aria-label(命中再看同一個標籤的其他行;標籤內有 aria-label 或看得到的文字就不算)
+grep -rnE '(iconOnly|startIcon=\{)' {target} | grep -v 'aria-label'
 
 # 非 button 綁 onClick
 grep -rnE '<(div|span)[^>]*onClick=' {target}
