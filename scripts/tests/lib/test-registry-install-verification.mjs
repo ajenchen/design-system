@@ -172,7 +172,7 @@ test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設�
     put('node_modules/@qijenchen/storybook-config/preset.js', `export { thirdPartyNoticesPlugin } from ${JSON.stringify(join(ROOT, 'packages/storybook-config/addons/third-party-notices/plugin.ts'))}\n`)
     const audit = (config) => {
       put('vite.config.ts', config)
-      const built = spawnSync(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error'], { cwd: app, encoding: 'utf8' })
+      const built = spawnSync(process.execPath, ['--', 'node_modules/vite/bin/vite.js', 'build', '--logLevel', 'error'], { cwd: app, encoding: 'utf8' })
       assert.equal(built.status, 0, built.stderr)
       return buildNoticesViolations(app)
     }
