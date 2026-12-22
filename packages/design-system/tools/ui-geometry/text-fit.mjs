@@ -10,7 +10,8 @@
 //
 // 不判(每一條都有對照樣本,scripts/tests/test-audit-consumer-a11y.mjs --text-fit):
 //   兩行以上的 line-clamp(truncated-text.spec.md「何時不用」)、能捲得到的、整段都在可見範圍外的(輪播下一張、收起的側欄)、
-//   讀屏專用的 1px 文字、aria-hidden / inert 裡的、旋轉或位移中的、絕對定位的小標、可編輯的內容、SVG 文字。
+//   讀屏專用的 1px 文字、aria-hidden / inert 裡的、旋轉或位移中的、絕對定位的小標、可編輯的內容、SVG 文字、
+//   被整片遮罩蓋住的(用網址直接打開對話框時底下那一頁:滑鼠到不了,要量就把那一頁自己列進清單)。
 
 const CUT_SPEC = 'packages/design-system/src/components/Tooltip/tooltip.spec.md'
 const SPILL_SPEC = 'packages/design-system/src/components/DescriptionList/description-list.spec.md'
@@ -122,6 +123,41 @@ function collectTextFit() {
   return found
 }
 
+/**
+ * 在頁面裡執行:哪幾筆被整片遮罩蓋住。遮罩 = 固定定位、蓋滿視窗、會攔滑鼠,而且疊在這段字那一層上面。
+ * 有的對話框不把背景標成 aria-hidden(跟側邊面板並存的那種),只看標記會把背景的字當成「滑過去沒有全文」。
+ * 只認蓋滿視窗的:卡片上鋪一層透明連結、把提示擋掉的,是真的看不到全文,照判。
+ * 一層只看一次(層 = 最近的固定定位祖先,沒有就是頁面本身),而且不捲動:捲到才畫的長清單一捲,列就換掉,後面量不到。
+ */
+function behindBackdrop(found) {
+  const layerOf = (el) => {
+    for (let node = el; node; node = node.parentElement) if (getComputedStyle(node).position === 'fixed') return node
+    return null
+  }
+  const { clientWidth, clientHeight } = document.documentElement
+  const isBackdrop = (el) => {
+    if (getComputedStyle(el).position !== 'fixed') return false
+    const box = el.getBoundingClientRect()
+    return box.left <= 0 && box.top <= 0 && box.right >= clientWidth && box.bottom >= clientHeight
+  }
+  const steps = [0.1, 0.3, 0.5, 0.7, 0.9]
+  const stacks = steps.flatMap((x) => steps.map((y) => document.elementsFromPoint(clientWidth * x, clientHeight * y)))
+  const covered = new Map()
+  const judge = (layer) => {
+    for (const stack of stacks) {
+      const backdrop = stack.findIndex((el) => el !== layer && !el.contains(layer) && isBackdrop(el))
+      const own = stack.findIndex((el) => layerOf(el) === layer)
+      if (backdrop >= 0 && own >= 0) return backdrop < own
+    }
+    return false
+  }
+  return found.map(({ block }) => {
+    const layer = layerOf(block)
+    if (!covered.has(layer)) covered.set(layer, judge(layer))
+    return covered.get(layer)
+  })
+}
+
 /** 在頁面裡執行:這段字在畫面上出現幾次;給了 above = 有沒有比它多(waitForFunction 用)。 */
 function pageTextCount({ text, above }) {
   const plain = (value) => value.replace(/\s+/g, '').toLowerCase()
@@ -145,12 +181,13 @@ export async function measureTextFit(page) {
         titled: (block.closest('[title]')?.getAttribute('title') ?? '').replace(/\s+/g, '').includes(text.replace(/\s+/g, '')),
       }
     }))
+    const covered = await handle.evaluate(behindBackdrop)
     const readable = new Map()
     for (const [index, row] of rows.entries()) {
-      if (row.id !== 'text-cut' || row.titled || readable.has(row.look)) continue
+      if (row.id !== 'text-cut' || row.titled || covered[index] || readable.has(row.look)) continue
       readable.set(row.look, await hoverShowsFullText(page, handle, index, row.text))
     }
-    return rows.filter((row) => row.id !== 'text-cut' || !(row.titled || readable.get(row.look)))
+    return rows.filter((row, index) => !covered[index] && (row.id !== 'text-cut' || !(row.titled || readable.get(row.look))))
       .map(({ look, titled, ...row }) => row)
   } finally {
     await page.mouse.move(0, 0)

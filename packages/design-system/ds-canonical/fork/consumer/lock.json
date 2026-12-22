@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "76a30e179b502fa526aceeac3ba96d588b4dd97f85605ac690ca31fca4e3a252",
+    "forkCorpusLockSha256": "532c73049a792e63a1686cb69cd1cd7729249cbd36f67935aa37add0b06fc70e",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -96,7 +96,7 @@
       ".github/workflows/audit.yml": "10abae84db1009fcb2d4036b465dac94270d28971b7a284bca73ba2057142bc4",
       ".github/workflows/sync-design-system.yml": "caf032478cdf9f0bee59a64c0c125a0a9c38e314118fde60244fd6bfec8044ba",
       ".npmrc": "2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07",
-      "governance/consumer-governance.md": "8f4584212a8c982c819bf18a425d6c101ccae775d4630eb64138641aa6ede451",
+      "governance/consumer-governance.md": "797d273b210c88eb234a7d995815c9f968df9996055bbc0e153b59e7d569ff19",
       "governance/provider-cli-toolchain.json": "5280bc83de46486d6fd13e29349eee849d347970ed5fdf32412d463629124170",
       "governance/provider-cli-toolchain.package-lock.json": "d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb",
       "governance/schemas/content-debt-baseline.schema.json": "34be0eec6bee58a945df130dd86077f7c70531de3d2b7f5aa400699b66a7f292",
@@ -106,7 +106,7 @@
       "governance/visual-baseline-review-policy.json": "339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334",
       "schemas/provider-cli-toolchain.schema.json": "7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d",
       "scripts/.node-version": "75daa0bc10dae1f22b2d13386b55b232adf16930d4325902f37b5033b3a7ca93",
-      "scripts/audit-consumer-a11y.mjs": "5c40dc8c56b2e6011bc0271624c72e5bd4d631d155b2eaa3f48bc265b2bd64f4",
+      "scripts/audit-consumer-a11y.mjs": "35bd653483531dbcae3097a5a33efdd3f42bd01dc5e4b68570d24c5d0e45c9fd",
       "scripts/check-plugin-installed.mjs": "4c8b6c9fd6d2e3e62e2306f0579931ab965651cc2e42ef5e6bfb0e5282d35573",
       "scripts/cloud-setup.sh": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
       "scripts/consumer-source-harness.mjs": "8bf511c3f31c3d52591ae0fa52ccd5b52dab8145371124a7e4dcf228d1d9b20a",

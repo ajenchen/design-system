@@ -262,8 +262,8 @@ reason, blocks; restore the file from Git and use the commands. A green run with
 `npm run audit:a11y` also collects the design system's dev warnings. The DS runs its dev checks only in
 non-production builds (a production build carries none of the checks, messages or code registry), so for
 each web app the audit makes one more build in development mode (`NODE_ENV=development vite build`, with the
-app's own Vite and config, into a temporary folder) and opens that build's entry page with its collector on
-the page; axe still measures `apps/*/dist`, the production build users get. Every warning carries a code registered in the DS (`@qijenchen/design-system/dist/lib/dev-warnings.js`;
+app's own Vite and config, into a temporary folder) and opens that build's entry page, plus each page in
+`apps/<app>/audit-pages.json`, with its collector on the page; axe still measures `apps/*/dist`, the production build users get. Every warning carries a code registered in the DS (`@qijenchen/design-system/dist/lib/dev-warnings.js`;
 rules in the DS `src/lib/README.md` "dev-warnings.ts"). A **misuse** warning blocks and cannot be claimed:
 change the code that triggers it. A **tradeoff** warning (a legal choice with a consequence, for example
 `datatable/middle-row-height-varies`: an explicit `verticalAlign="middle"` table whose rows differ in height)

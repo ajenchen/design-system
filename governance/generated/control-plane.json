@@ -144,7 +144,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:2aeb7c9f01c4ed6f388b4262bf356b8105bf6f4afaf9ab930fa8ca0b22fa36dc",
+      "hash": "sha256:e1c1d5387d112d77602f0bb19ac45d5d31e093045d8d4ae8221de66ce3f211d1",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -701,7 +701,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 32,
-      "hash": "sha256:375a1bd122f2b63c9a16c5d870798b8a3fc5f32252ea1cce066a42e3e6b9aaf9",
+      "hash": "sha256:6d0b4c6e9ff2ea65b0868f2b2b2d94a292b902925ac20ef39d57436b7104cfaf",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2433,12 +2433,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6aec749994349ab605db0f09b4fd7989c0d29303dc4e24473d5bd715b928d952",
+      "hash": "sha256:7efca19b8c93927449ec2049d20cd71f7b539a10466f08a23294be65b9dcc1cc",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 46004,
+      "size": 47845,
       "type": "file"
     },
     {
@@ -2992,7 +2992,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:99cd21d228dc4406b16e80acf396499c3dfbf20ff40be1892fce4f0ad10b26b6",
+      "hash": "sha256:d48be2b1463abdba57ef2c6f18f059329a17676246c75246c3eb5e9e65057bf6",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

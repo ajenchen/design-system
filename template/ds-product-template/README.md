@@ -156,6 +156,39 @@ The report lists the keys actually tested. The audit never activates the toolbar
 Omit `via` for a toolbar on the entry screen. Test shortcuts, nested controls and the rest
 of the focus order separately.
 
+### Check pages beyond the entry screen
+
+The audit opens the entry screen only, unless `apps/<app>/audit-pages.json` lists more pages. List one
+representative address per kind of page, such as one project rather than every project:
+
+```json
+[
+  { "id": "projects", "path": "#/projects", "role": "heading", "name": "Projects" },
+  {
+    "id": "project",
+    "path": "#/projects/launch-plan",
+    "role": "heading",
+    "name": "Launch plan",
+    "states": [{ "id": "share", "trigger": "Share", "role": "dialog", "name": "Share" }]
+  }
+]
+```
+
+- `path` is an address in the same app: a hash or query (`#/projects`, `?view=archive`), a path
+  (`/projects`) or another built page (`help.html`). A path with no built file and no extension is served
+  `index.html`, as a host with a single-page fallback does.
+- `role` and `name` identify an element that only that page shows: `heading`, `region`, `main`,
+  `complementary`, `article`, `form`, `table`, `grid`, `treegrid`, `list`, `tabpanel` or `dialog`. The audit
+  measures after the element appears. If it never appears, or the entry screen already shows it, the page
+  was not measured and the audit fails. This catches a mistyped address that falls back to the entry screen.
+- `states` is optional and uses the `audit-states.json` format, including layout entries.
+
+Each page gets the same checks as the entry screen: axe, the DS geometry rules, truncated text and DS dev
+warnings. Findings use `page-<id>--`, and `page-<id>--state-<state id>--` for a state on that page, so debt
+recorded for one page never covers another. A page takes about 3 seconds, plus up to 10 more when it has
+many truncated texts, because the audit points at each one. The audit names links on the measured pages that
+the list does not cover. It cannot see pages reached only through buttons, so add those yourself.
+
 ### Check a legacy header or sidebar row
 
 Prefer `ChromeHeader`, the `AppShell` header slot and `SidebarMenuButton`. For a hand-built
