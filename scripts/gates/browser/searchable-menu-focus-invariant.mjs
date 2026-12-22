@@ -12,7 +12,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「**清空**;浮層不關」 sha:3a0089a0a4df
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「接著打下一個」 sha:3a0089a0a4df
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「**保留**;浮層不關,可接著勾同一批結果」 sha:3a0089a0a4df
- * @implements-reviewed 2026-12-22: 這一段只改「選建立列(`creatable`)」那一列(單選改成跟選既有選項一樣收起;產品端回報),本檔的挑選目標排除建立列(isNormal),量的三句沒變,判定不用改;建立列由 escape-and-focus-contract-invariant.mjs F-create-single / F-create-multi 量
+ * @implements-reviewed 2026-12-22: 這一段只改「| 選建立列(`creatable`) | 清空;浮層不關,可接著挑 | 收起 → 隨關閉清空 |」那一列(單選改成跟選既有選項一樣收起;產品端回報),本檔的挑選目標排除建立列(isNormal),量的三句沒變,判定不用改;建立列由 escape-and-focus-contract-invariant.mjs F-create-single / F-create-multi 量
  * @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這幾句([keyword] 選完關鍵字清空 / 保留、[pick-focus] 選完浮層不關、[typing-after-pick] 選完接著打的字進得去;「可接著勾同一批結果」在篩出兩列以上時量到第二次挑選),只補宣告;同句「清單回到全部選項」本檔不量(只量搜尋框裡的字清空,不數清單列數),由 AI 照做、列 textOnlyRules rest;判定與測試不用改
  * @gate-contract
  *   保證: 可搜尋的選單開著時,**滑鼠點選項與按 Enter 結果相同**:DOM 焦點不離開搜尋框(欄位內 / 浮層內兩種位置都一樣),點完接著打的字進得去;

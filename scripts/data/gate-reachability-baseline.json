@@ -780,7 +780,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 16
+      "units": 14
     },
     "coverage:packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md": {
       "expires": "2027-03-01",
@@ -1092,7 +1092,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 31
+      "units": 30
     },
     "coverage:packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": {
       "expires": "2027-03-01",
@@ -1104,7 +1104,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 13
+      "units": 12
     },
     "coverage:packages/design-system/src/components/SelectionControl/selection-item.spec.md": {
       "expires": "2027-03-01",
@@ -1194,7 +1194,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 16
+      "units": 15
     },
     "coverage:packages/design-system/src/components/Tooltip/tooltip.spec.md": {
       "expires": "2027-03-01",

@@ -2951,15 +2951,15 @@
   },
   {
    "ref": "packages/design-system/src/components/Toast/toast.spec.md#層級",
-   "sha": "51b69bab64fa",
+   "sha": "14b5fad83147",
    "rest": true,
-   "reason": "「畫在上面就操作得到」規則句由 layer-order-invariant C3 守;其餘新句是改動前的漂移紀錄、出處原話與指回 elevation.spec.md 的指標,沒有可判的條件;2026-12-20 重判(BL-023):拖曳影像那句改成經 portal 到 body、放在 modal / 浮層裡也在 Toast 之上 —— 拖影掛在 body 由 drag-runtime-contract C6 量、元件只經 DragOverlayPortal 畫拖影由 layer-order-invariant S6 守,值的先後由同一支閘的靜態序守;其餘是修前經過,沒有新的可判條件"
+   "reason": "「畫在上面就操作得到」規則句由 layer-order-invariant C3 守;其餘新句是改動前的漂移紀錄、出處原話與指回 elevation.spec.md 的指標,沒有可判的條件;2026-12-20 重判(BL-023):拖曳影像那句改成經 portal 到 body、放在 modal / 浮層裡也在 Toast 之上 —— 拖影掛在 body 由 drag-runtime-contract C6 量、元件只經 DragOverlayPortal 畫拖影由 layer-order-invariant S6 守,值的先後由同一支閘的靜態序守;其餘是修前經過,沒有新的可判條件;2026-12-22 重判(0.1.0-beta.168,產品端回報):新加的「沒有遮罩的那幾種同一條」規則句由 escape-and-focus-contract-invariant F-toast-outside 量(並存 Dialog / 非 modal Sheet / 並存 FileViewer 各點本體與 ×),其餘是修前經過、輕量浮層照舊收起的界線與實作指標"
   },
   {
    "ref": "packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設",
-   "sha": "364c806eb24d",
+   "sha": "6de85e9749fe",
    "rest": true,
-   "reason": "「畫在遮罩上面的照常可操作」那一條由 layer-order-invariant C3 守;同段其餘既有條目(Overlay click、Esc、焦點)與這條的指標句沒有新條件"
+   "reason": "「畫在遮罩上面的照常可操作」那一條由 layer-order-invariant C3 守;同段其餘既有條目(Overlay click、Esc、焦點)與這條的指標句沒有新條件;2026-12-22 重判(0.1.0-beta.168,產品端回報):加的一句「並存與 modal={false} 同一條」是指向 toast.spec.md「層級」的指標,行為由 escape-and-focus-contract-invariant F-toast-outside 量"
   },
   {
    "ref": "packages/design-system/src/components/Toast/toast.spec.md#為什麼 neutral / success 反色(Tooltip 卻兩種主題都固定深色)",
@@ -4240,7 +4240,7 @@
   {"ref":"packages/design-system/src/components/Rating/rating.spec.md#視覺 Token","sha":"814a37890464","reason":"只有文字、AI 仍要做:評分星星各角色的 token 對照表(填色 warning、空星 divider、唯讀數值字色);AI 改 rating.tsx 的色時照表寫;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
   {"ref":"packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#選中 / 未選","sha":"4d21c46aae6d","reason":"只有文字、AI 仍要做:選中 / 未選 / 選中之上 hover 的色規則(選中用 base primary、hover 才用 primary-hover、選中項提升 z-index);AI 改 segmented-control.tsx 的 data-[state=on] class 時照這段寫;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
   {"ref":"packages/design-system/src/components/Select/select.spec.md#原生表單參與(desktop hidden input mirror,2026-07-13 D2;`.claude/logs/D2-decision.txt` 記為 user 拍板、沒有原話 —— 2026-12-19 改標 AI 推導,BL-269)","sha":"2763e1e0efb1","reason":"只有文字、AI 仍要做:name / required / form 在觸控(原生 select)與桌機(隱藏 input)兩條路徑提交語意一致的做法;AI 改 select.tsx 的隱藏 input mirror、或 SelectProps 允收的原生屬性時照這段寫;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
-  {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空(2026-09-30 user 同意,原話「其他部分我覺得”可以”」)","sha":"b29c6fd88c49","rest":true,"reason":"引文以外的句子判過、不必另加檢查:引文三段(觸發欄位內多選選完清空、浮層不關、接著打的字進得去;浮層內多選保留)由 searchable-menu-focus-invariant [keyword] / [pick-focus] / [typing-after-pick] 量,一鍵清空連關鍵字清由同閘 [clear-keyword] 量;「清單回到全部選項」那一句這支閘不量(只量搜尋框裡的字),是 AI 改 select-menu.tsx 時照做;其餘(兩種搜尋框位置的定義、按 Tag × 不動、世界級兩派的出處、AI 推導的理由)是 AI 改 select-menu.tsx 關鍵字去留時照著寫的說明與出處(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判;2026-12-20 規格核對再驗後縮引文,沒人量的那一半改列 AI 照做)"},
+  {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空(2026-09-30 user 同意,原話「其他部分我覺得”可以”」)","sha":"3a0089a0a4df","rest":true,"reason":"引文以外的句子判過、不必另加檢查:引文三段(觸發欄位內多選選完清空、浮層不關、接著打的字進得去;浮層內多選保留)由 searchable-menu-focus-invariant [keyword] / [pick-focus] / [typing-after-pick] 量,一鍵清空連關鍵字清由同閘 [clear-keyword] 量;「清單回到全部選項」那一句這支閘不量(只量搜尋框裡的字),是 AI 改 select-menu.tsx 時照做;其餘(兩種搜尋框位置的定義、按 Tag × 不動、世界級兩派的出處、AI 推導的理由)是 AI 改 select-menu.tsx 關鍵字去留時照著寫的說明與出處(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判;2026-12-20 規格核對再驗後縮引文,沒人量的那一半改列 AI 照做);2026-12-22 重判(0.1.0-beta.168,產品端回報):只改「選建立列」那一列,四格由 escape-and-focus-contract-invariant F-create-single(Select、直接用 SelectMenu)/ F-create-multi(搜尋框在欄位裡、在清單裡)量,其餘判定不變"},
   {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#為何無 ColorMatrix","sha":"32954f191146","reason":"只有文字、AI 仍要做:SelectMenu 不另設色表的理由與互動色的 owner 分層(浮層面歸 PopoverContent、列的 hover / selected 底色歸 cmdk CommandItem);AI 改 select-menu.tsx 的色時照這段找 owner;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Chrome 內容的約束","sha":"6ba9f41fec2b","rest":true,"reason":"引文以外的句子判過、不必另加檢查:引文那句(chrome header 不是 row context → 不該用 ItemAvatar)由 check_sidebar_avatar_canonical.sh r1 在寫入當下擋;頭像尺寸 24 這支 hook 不看(SidebarHeader 內放 size 32 也放行),是 AI 在 SidebarHeader 放頭像時照做;其餘(Button 一律 sm、單排標題、超出高度改用 SidebarContent)是 AI 在 SidebarHeader 放內容時照著做的約束(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判;2026-12-20 規格核對再驗後縮引文,沒人量的那一半改列 AI 照做)"},
   {"ref":"packages/design-system/src/components/Slider/slider.spec.md#Readonly(僅 Field cascade,無獨立 prop)","sha":"89219fdb4958","reason":"只有文字、AI 仍要做:Slider 在 Field readonly 裡鎖互動、保留正常視覺的做法(pointer-events-none、thumb tabIndex=-1、aria-readonly、不降色);AI 改 slider.tsx 的 readonly 分支時照這段寫;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
@@ -4421,7 +4421,12 @@
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#長選單只畫看得到的列(`virtualScroll`)","sha":"498d43b7255f","reason":"指向 select-menu.spec.md 同名段的指標;行為由 escape-and-focus-contract-invariant V-virtual 四列在 DropdownMenu 上量;哪些列會分段是組法說明,原始碼 dropdown-menu-rows.tsx CONTAINERS / NOT_ROWS 就是那張清單。"},
   {"ref":"packages/design-system/src/components/Select/select.spec.md#邊界案例","sha":"aeb4a4205cbe","reason":"引文以外的句子判過、不必另加檢查:「大量選項」那一條的高度上限由 overlay-height 家族的閘量,virtualScroll 只是指向 select-menu.spec.md「長清單只畫看得到的列」(由 escape-and-focus-contract-invariant V-virtual 量);其餘是空狀態與邊界的說明,由規格核對判。"},
   {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例","sha":"43d98954c8c3","rest":true,"reason":"引文以外的句子判過、不必另加檢查:「大量選項」只說先收斂、真的上千個才開 virtualScroll,是給產品挑的說明;停用項反白由 virtual-cursor-modality-invariant 量,其餘空狀態與載入由 menu-message-row-invariant 量。"},
-  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作","sha":"aa0d90707b14","rest":true,"reason":"引文以外的句子判過、不必另加檢查:「首字 typeahead」那一格加的只有 virtualScroll 時沒畫出來的也找得到(escape-and-focus-contract-invariant V-virtual-typeahead 量),其餘(哪些字進比對、複雜 children 由使用端給 textValue)沒改,由 dropdown-menu-keyboard-invariant 與元件的 textValue 接線守。"}
+  {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作","sha":"aa0d90707b14","rest":true,"reason":"引文以外的句子判過、不必另加檢查:「首字 typeahead」那一格加的只有 virtualScroll 時沒畫出來的也找得到(escape-and-focus-contract-invariant V-virtual-typeahead 量),其餘(哪些字進比對、複雜 children 由使用端給 textValue)沒改,由 dropdown-menu-keyboard-invariant 與元件的 textValue 接線守。"},
+  {"ref":"packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#元件家族","sha":"f5817ff1f97e","reason":"只有文字:元件對照表。這次改的「沒有 `href` = `<span>`」是指向「邊界案例」的指標,行為由 escape-and-focus-contract-invariant F-breadcrumb-no-href 量(0.1.0-beta.168,產品端回報)"},
+  {"ref":"packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例","sha":"6818fd1422c5","rest":true,"reason":"引文以外的句子判過、不必另加檢查:中段項沒有 href 輸出 <span> 與「對話框裡 Tab 繞得回來」由 escape-and-focus-contract-invariant F-breadcrumb-no-href 量;「只給 onClick 鍵盤到不了」是給使用端選 href / asChild 的說明;其餘是理由、HTML 規格與四家世界級的出處(0.1.0-beta.168,產品端回報)"},
+  {"ref":"packages/design-system/src/components/Select/select.spec.md#建立新選項（`creatable`，2026-07-18 決策11）","sha":"cd48dc22e1d1","rest":true,"reason":"引文以外的句子判過、不必另加檢查:選建立列後收起、關鍵字清空由 escape-and-focus-contract-invariant F-create-single 量;`onCreate` 由使用端把新項加進 options、選取新值是給使用端的做法(0.1.0-beta.168,產品端回報)"},
+  {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable（建立新選項）","sha":"c84648e93993","rest":true,"reason":"引文以外的句子判過、不必另加檢查:選建立列後單選收起、多選不收(滑鼠與 Enter)由 escape-and-focus-contract-invariant F-create-single / F-create-multi 量;其餘是修前經過、何時開 creatable 與文案的說明(0.1.0-beta.168,產品端回報)"},
+  {"ref":"packages/design-system/src/components/Toast/toast.spec.md#A11y 預設","sha":"d940e46b16a7","rest":true,"reason":"引文以外的句子判過、不必另加檢查:焦點交接的 (1) 按動作或 ×、(2) 點過通知再點別處、(3) 快捷鍵開對話框由 escape-and-focus-contract-invariant F-toast-action / F-toast-leave / F-toast-shortcut 量;其餘是 sonner 的現況、修前經過與實作指標(0.1.0-beta.168,產品端回報)"}
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {
