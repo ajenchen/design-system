@@ -53065,9 +53065,67 @@
           "review": {
             "reports": 1,
             "overreach": null,
-            "reason": "../found/found-r2.md:沒寫「做多 N 處」"
+            "reason": "~/b168-work/reviews/found-r2.md:沒寫「做多 N 處」"
           },
-          "at": "2026-12-22T05:56:24.515Z"
+          "at": "2026-12-22T07:15:01.909Z"
+        },
+        {
+          "pkg": "found1",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "滿足",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 1,
+            "b": 3,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 12,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "receipt.json",
+                "diffs": 44,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 1300000,
+            "metric": "fresh",
+            "wallMinutes": 150,
+            "governanceSharePercent": 40,
+            "source": "派工單沒有寫預算數字;跟第二輪那一份是同一個預算,不是另外一份:照同一輪其他包派工單的下限填,AI 推導"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "~/b168-work/reviews/found-r2.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-22T07:15:01.909Z"
         },
         {
           "pkg": "goal",
@@ -54216,6 +54274,67 @@
           "at": "2026-12-22T03:20:16.414Z"
         },
         {
+          "pkg": "table",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "部分",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "部分",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {
+            "G5": "BL-672",
+            "G14": "BL-672"
+          },
+          "basis": {
+            "a": 2,
+            "b": 0,
+            "c": 2
+          },
+          "consumerImpact": {
+            "files": 3,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare.json",
+                "diffs": 0,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 1800000,
+            "metric": "fresh",
+            "wallMinutes": 180,
+            "governanceSharePercent": 35,
+            "source": "協調者派工單(2026-12-22 table 包)逐項抄"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "~/b168-work/reviews/table-r3.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-22T07:15:01.909Z"
+        },
+        {
           "pkg": "takeover",
           "goals": {
             "G1": "滿足",
@@ -54738,6 +54857,10 @@
               "item": "BL-626"
             },
             {
+              "pkg": "table",
+              "item": "BL-672"
+            },
+            {
               "pkg": "takeover",
               "item": "BL-328"
             },
@@ -54977,6 +55100,10 @@
             {
               "pkg": "newcomp",
               "item": "BL-757"
+            },
+            {
+              "pkg": "table",
+              "item": "BL-672"
             }
           ]
         }
