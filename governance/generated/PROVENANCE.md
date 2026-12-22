@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:51d31398ff9bf517e8af19a7028e0e3f8c9984d9b49d8fcdd727da686a30b0f1` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:cd4f8785c2b330928be1331d15621b84259209e10369578875e3c7f43ae4beb9` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:e1c1d5387d112d77602f0bb19ac45d5d31e093045d8d4ae8221de66ce3f211d1` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:df23a1a3c9bc73b2faab01be5f4e128c242a0171febeeb74556818cfde6ef1e6` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:ba6134b062fdcf80beb38a21b52750bdeae65eefb825b8dcfac8ca6fded0d2e6` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:d4ad2f82b17589f5ec60da57b056fed930b797073c85f5b1de2c571d0fe9681d` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:a708f1df4bf4a450a0bd65cc32094c44d0f608811f14fa17f9fafeee2688c5e9` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -302,7 +302,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-consumer-receipts | `governance/consumer-receipts` | `sha256:e72afe81b010ee90955a7ee252fac10e1acd630a68e4e848c4506aabf977dd27` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:44a59590a387fa9fe034b2ccc6449905b9c7a40dbd6fa48fd26835ce235d5155` |
 | provider-neutral-memory | `governance/memory` | `sha256:6ba6519ecfe570dfd6b806b7a2f7fd0f751bd0ab215d744154d98f4025d55bc1` |
-| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:9752104bb8a7277dce059554ed6a4bcb6e5161dc7e84e724fd1838a344c62266` |
+| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:4e59d05106d3b1da8df229f8b9d9c8b6a1d5cb6d20e404ec5a77e966be116a35` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:651ea11da701cb61da49810638949bded43df5326c5b23a0439c2531dbd3618d` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c0ce05e92ff996937f3b316a8feb447036045dab04f63a81d19a71d7f45a1c65` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:360f4155127637a3455d13f924a7bf19b7e1f237ba59f252d1d6f62f9946d882` |
