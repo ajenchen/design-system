@@ -334,6 +334,8 @@ interface TreeViewContextValue {
   noteChevronClick: () => void
   /** 列卸載時通知(它若是 Tab 停靠點或焦點所在,要重新選一站,否則整棵樹 Tab 不到) */
   onRowUnmount: (id: string) => void
+  /** 列掛上、或停用 / 選中改變時通知(列可能由子元件自己晚一步畫出來,那時 TreeView 不重畫;沒有停靠點時要補選一站) */
+  onRowChange: (id: string, state: { selected: boolean; disabled: boolean }) => void
   registerNode: (id: string, parentId: string | null, hasChildren: boolean, label?: React.ReactNode, icon?: LucideIcon, step?: NodeStepInfo) => void
   getNodeInfo: (id: string) => NodeInfo | undefined
   unregisterNode: (id: string) => void
@@ -592,7 +594,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 順序:焦點最後停的那一列(仍看得到)→ 選中的第一列 → 第一個可用列
     // (W3C keyboard-interface「進入組合元件時落在選中項,沒有就第一項」;來源見 spec)。
     // 從真 DOM 算:答案只看列的存在 / 開合 / aria-selected / aria-current / aria-disabled 與焦點停過的那一列。
-    // 寫入有三處:換焦點(setFocusedId,焦點與停靠點一次寫)、列的 DOM 變了(下方 layout effect)、列卸載(onRowUnmount)。
+    // 寫入有四處:換焦點(setFocusedId,焦點與停靠點一次寫)、列的 DOM 變了(下方 layout effect)、列卸載(onRowUnmount)、列晚到或自己變了(onRowChange)。
     const setFocusedId = React.useCallback((focusedId: string | null) => {
       const tree = treeRef.current
       if (!tree) return
@@ -621,6 +623,22 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     const onRowUnmount = React.useCallback((id: string) => {
       const { focusedId, tabStopId } = rowFocus.get()
       if (id === tabStopId || id === focusedId) setFocusedId(focusedId)
+    }, [rowFocus, setFocusedId])
+
+    // 列晚一步才出現(例:列由子元件讀完資料才畫,樹一開始是空的)或停用狀態在子元件裡改變:TreeView 本身不會 re-render
+    // → 還沒有停靠點而這一列可用、這一列就是停靠點、或選中的列到了而使用者還沒走進來過,就重算一次,否則整棵樹 Tab 不進去(BL-840)。
+    // 同一輪只算一次:重算要掃整棵樹,全選 2000 列時每列各掃一遍會慢四倍。microtask 在這次 commit 之後、畫面出來之前跑。
+    // 首次渲染時子列先通知、treeRef 還沒接上 → 不排,由上方 layout effect 算那一次。
+    const rowChangeQueuedRef = React.useRef(false)
+    const onRowChange = React.useCallback((id: string, { selected, disabled }: { selected: boolean; disabled: boolean }) => {
+      if (rowChangeQueuedRef.current || !treeRef.current) return
+      const { focusedId, tabStopId } = rowFocus.get()
+      if (id !== tabStopId && (disabled || (tabStopId !== null && !(selected && focusedId === null)))) return
+      rowChangeQueuedRef.current = true
+      queueMicrotask(() => {
+        rowChangeQueuedRef.current = false
+        setFocusedId(rowFocus.get().focusedId)
+      })
     }, [rowFocus, setFocusedId])
 
     // ── DOM id prefix(重排操作說明節點的 id)──
@@ -1213,6 +1231,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         clickRowText,
         noteChevronClick,
         onRowUnmount,
+        onRowChange,
         registerNode,
         unregisterNode,
         getNodeInfo,
@@ -1240,6 +1259,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         clickRowText,
         noteChevronClick,
         onRowUnmount,
+        onRowChange,
         registerNode,
         unregisterNode,
         getNodeInfo,
@@ -1619,6 +1639,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       clickRowText,
       noteChevronClick,
       onRowUnmount,
+      onRowChange,
       registerNode,
       unregisterNode,
     } = ctx
@@ -1723,6 +1744,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
 
     // 卸載時通知 TreeView 重選 Tab 停靠點(總帳 B9;見 TreeView onRowUnmount)
     React.useEffect(() => () => onRowUnmount(id), [id, onRowUnmount])
+    // 掛上 / 停用或選中改變時通知(見 TreeView onRowChange);layout 階段 = 畫面出來前就補好
+    React.useLayoutEffect(() => onRowChange(id, { selected: isSelected, disabled: Boolean(disabled) }), [id, disabled, isSelected, onRowChange])
 
     // ── Refs ──
     const itemRef = React.useRef<HTMLDivElement | null>(null)
