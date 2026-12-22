@@ -2027,6 +2027,11 @@ export function readMergeRounds(merge, { repository, githubBatch, git, ciWorkflo
   return { ...value, ...(earlier ? { earlier } : {}) }
 }
 
+/** --record 那條路交給 readMergeRounds 的那一筆(純函式)。首輪結論要一起交:少了它,「首輪記紅、記的那一輪卻是綠的」會被算成 1 輪到綠 */
+export function recordRoundsTarget({ head, covers, ciHead = null, args }) {
+  return { head, covers, ci: { runId: String(args['ci-run']), head: ciHead ?? null, firstReadback: args['ci-first'] ?? null } }
+}
+
 /**
  * 同一輪不能算進兩個合回點(純函式)。ids = 這一次回填的代號:它數到的某一輪,別的筆也記成自己的那一輪(ci.runId 或 runOfJob)、或兩筆都數到而都不是自己的
  * → 這一筆改記 unmeasured、寫是哪一筆。那一輪是自己的、別筆只是數到 → 問題在別筆,這一筆照留。回 Map(代號 → 理由)。
@@ -2408,7 +2413,7 @@ async function main() {
       ciCost = readMergePointCiCost({ ledger, runId: String(args['ci-run']), receipts: timing.receipts, repository: automation?.repository ?? null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths), git })
       // CI 到綠的輪數(G-22;檔頭「CI 到綠的輪數」):這一筆自己算;前面還沒收(pending)的筆一起重讀。--ci-rounds 只在算不出來時當退路
       const readRounds = await roundsReader(ledger)
-      ciRoundsRead = readRounds({ head: headSha, covers, ci: { runId: String(args['ci-run']), head: ciHeadCheck.ciHead ?? null } })
+      ciRoundsRead = readRounds(recordRoundsTarget({ head: headSha, covers, ciHead: ciHeadCheck.ciHead, args }))
       if (args['ci-rounds'] !== undefined && ciRoundsRead.state === 'measured' && Number(args['ci-rounds']) !== ciRoundsRead.rounds) console.log(`⚠️ --ci-rounds=${args['ci-rounds']} 跟算出來的 ${ciRoundsRead.rounds} 輪不同,記算出來的(${formatRounds(ciRoundsRead)})`)
       pendingFill = fillPendingRounds(ledger, readRounds)
       // 首輪紅的步驟(檔頭「首輪紅的步驟」;讀不到照樣記這一筆,欄位寫 unmeasured)

@@ -17,7 +17,7 @@ import {
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
-  fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, earlierRounds, readMergeRounds, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
+  fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles } from '../../tools/agent-token-readback.mjs'
 import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
@@ -1421,6 +1421,10 @@ test('G-22 舊筆回填(真 git + 假 GitHub):head 已不在現在這條分支 �
     assert.match(reason(merge(1, { head: last, covers: [between] }), { otherHeads: [head] }), /隔著別的合回點/)
     assert.match(reason(merge(3, { head: fix })), /記的 runId 不是首輪那一輪/, '首輪記 failure、記的那一輪是綠的 → 會少算,不記 1 輪')
     assert.equal(readMergeRounds(merge(3, { head: fix, ci: { runId: '3', firstReadback: 'success', rounds: null } }), io).rounds, 1, '對照組:首輪本來就記 success → 1 輪')
+    // --record 那條路:首輪結論要跟著交進去(少交 = 手填的正確輪數被算出來的 1 輪蓋掉)
+    const recorded = (first) => readMergeRounds(recordRoundsTarget({ head: fix, covers: [cover], args: { 'ci-run': 3, ...(first ? { 'ci-first': first } : {}) } }), io)
+    assert.deepEqual([recorded('failure').state, recorded('failure').rounds, recorded('success').rounds], ['unmeasured', null, 1])
+    assert.match(readFileSync(READBACK_CLI, 'utf8'), /ciRoundsRead = readRounds\(recordRoundsTarget\(/, '寫入者真的用這一支')
     // 帳本:手填的不動、讀到過缺 earlier 的只補那一欄、兩筆共用同一輪 → 兩筆都不猜、再跑一次不寫
     const hand = merge(2, { id: 'hand', version: 'w', ci: { runId: '999', firstReadback: 'failure', rounds: 3 } })
     const { earlier: _earlier, ...plain } = b
