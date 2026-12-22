@@ -460,6 +460,11 @@ interface BreadcrumbLinkProps extends React.ComponentPropsWithoutRef<'a'> {
 const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
   ({ asChild, className, children, startIcon: StartIcon, ...props }, ref) => {
     const { size } = React.useContext(BreadcrumbContext)
+    // 沒有 href → 輸出 `<span>`,不輸出沒有 href 的 `<a>`(breadcrumb.spec.md「邊界案例」中段項無 href;2026-12-22,產品端回報)。
+    // 沒有 href 的 `<a>` 聚焦不了,`tabIndex` 卻讀到 0:Radix 對話框的焦點鎖以 `tabIndex >= 0` 認可 Tab 的元素(@radix-ui/react-focus-scope
+    // `getTabbableCandidates`),把它當成第一格 → 走到最後一格按 Tab 要繞回它、放不上去,焦點停住。報讀兩者相同(都不是連結,只念文字)。
+    // 對外的 ref / 屬性型別照舊是 `<a>` 的(公開 API 不變)。
+    const LinkElement = (props.href == null ? 'span' : 'a') as 'a'
     // 2026-05-12 fix(user 抓 image 2 Deep story 麵包屑沒符合 single-line + truncate canonical):
     // 純文字 children → auto-wrap TruncatedText(canonical「single-line + ellipsis + tooltip
     // on truncate」per spec.md)。非純文字 children(consumer 自訂 icon+text
@@ -479,7 +484,7 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     // → React.Children.only(array) throws「expected to receive a single React element child」。
     // 分支 render 解 — asChild path 交給 Slot 的只有 consumer 的那一個元素,圖示與截斷層放進它的子節點(BL-671:
     // 修前 asChild 不畫 startIcon,只能把圖示塞進字裡、排成兩行);非 asChild path 維持原 native
-    // <a> + DS-controlled icon + wrapped label。
+    // <a>(沒有 href = <span>)+ DS-controlled icon + wrapped label。
     // 2026-12-18 fix(workspace 回報):asChild 原本把截斷層包在 child 外面再交給 Slot → Slot 把 class 併到截斷層的 span
     //(inline-flex 蓋掉 block、截斷失效硬切),消費者的 <a> 變成 span 的子元素;元素 child 則完全不截斷、溢出壓到下一項。
     // 改為 Slot 合併到消費者的連結元素,截斷層放進它的子節點 → DOM 與非 asChild 相同:
@@ -495,10 +500,10 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
       )
     }
     return (
-      <a ref={ref} className={sharedClassName} {...props}>
+      <LinkElement ref={ref} className={sharedClassName} {...props}>
         {icon}
         {truncateLabel(children)}
-      </a>
+      </LinkElement>
     )
   }
 )

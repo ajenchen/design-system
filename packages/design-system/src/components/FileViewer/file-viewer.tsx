@@ -58,6 +58,7 @@ import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
@@ -1174,8 +1175,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           // (lib/overlay-description.ts;獨立驗證 OV-15)。consumer 自己傳了就照 consumer 的(下方 {...props} 蓋過)
           aria-describedby={undefined}
           {...props}
-          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards
-          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : {})}
+          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards,
+          // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
           tabIndex={-1}
           className={cn(
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)

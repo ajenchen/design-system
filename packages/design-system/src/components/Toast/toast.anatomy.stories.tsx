@@ -275,6 +275,7 @@ export const Accessibility = {
         <li>警告與錯誤（warning、error）由 <code>role="alert"</code>、<code>aria-live="assertive"</code> 的區域立即朗讀。</li>
         <li>Toaster 獨立管理兩個朗讀區。每次更新都會替換文字節點，連續相同訊息也會再次播報。</li>
         <li>可見通知設為 <code>role="group"</code> 與 <code>aria-live="off"</code>，避免重複朗讀。按 Alt+T（Mac 用 Option+T）移到通知區，按 Tab 移到動作或「關閉通知」。</li>
+        <li>按動作或「關閉通知」後，焦點先回到原本的位置。動作若開啟對話框，焦點移到對話框內，關閉後再回到原本的位置。</li>
       </TutorialList>
     </div>
   ),
