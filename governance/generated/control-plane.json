@@ -1578,7 +1578,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:2035070139db6400c0dbb80a24471c17d173066311e0ebc62a63553eb99f34cd",
+      "hash": "sha256:b7dcfb3d7af7bf59526c5d59f5abf74a7dc53502b59e82565dca90660d2ad80a",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1993,12 +1993,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1ebc5e862be72e0ec872ed39bf7f69672aaad26103bfa9580a7af86fb9f6d649",
+      "hash": "sha256:179ffddbce83557812176d365fae7d182ac52aa208f0599784fc5327847295c7",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 46672,
+      "size": 46600,
       "type": "file"
     },
     {
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1018,
-      "hash": "sha256:816c074cb14b1f274e0da6298a37e2f35c6cf8dead083281652b862a0de2dabe",
+      "hash": "sha256:4f9af85303a0c76d6e8a43ebcfcee54d39f3f4df29c05ba98580eb25a00ae956",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
