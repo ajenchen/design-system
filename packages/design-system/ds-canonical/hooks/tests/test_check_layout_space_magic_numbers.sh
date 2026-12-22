@@ -2553,6 +2553,8 @@ code = {
     "control-row-several": ('"control-row" if any(is_field_control(kid) for kid in kids) else "row"', '"row"'),
     "nested-list": ("if is_list_element(node) and name[:1].islower():", "if False:"),
     "item": ('if name in list_items or has_role(attrs, list_item_roles | {"option"}):', "if False:"),
+    "item-holds-row": ('if wrapped and all(kind == "row" for kind, _ in wrapped):', "if False:"),
+    "item-holds-label": ('if wrapped and all(kind == "row" for kind, _ in wrapped):', "if wrapped:"),
     "listbox": ('list_container_roles | {"listbox"}', "list_container_roles"),
     "same-file": ("    if inside is not None:\n        # 樹狀", "    if False:\n        # 樹狀"),
     "same-file-wrapped": ("wrap = _COMPONENT_WRAP_RE.match(text, lo, hi)", "wrap = None"),
@@ -2651,6 +2653,7 @@ lc silent "LC17. 別檔的列元件" unseen "$(lc_body "$LC_REGION" "$LC_ROWS")"
 lc silent "LC18. 可拖曳的清單(拖曳外層與讀屏播報不畫東西)" unpainted_members "$(lc_body "$LC_REGION" "<DndContext onDragEnd={end}>{drag.liveRegion}<SortableContext items={ids}>$LC_ROWS</SortableContext></DndContext>")"
 lc silent "LC19. ol" item "$(lc_body 'ol className="py-2"' "$LC_LI")"
 LC_FRAME='div role="list" className="rounded-lg border border-border py-2"'
+lc silent "LC19b. 只有一筆的清單,裡面是一列零件" item-holds-row "$(lc_scroll "$LC_UL" '<li><div className="flex items-start gap-3 px-4"><ItemAvatar src={me.src} /><ItemContent label={me.name} /></div></li>')"
 lc silent "LC20. 有外框的列清單" framed-off "$(lc_scroll "$LC_FRAME" "$LC_MENU" | sed 's/ScrollArea/section/')"
 
 # 擋:混了別的內容
@@ -2665,6 +2668,7 @@ lc block "LCX8. 裡面的 ul 自己又帶上下內距" one-owner "$(lc_scroll "$
 lc block "LCX9. 橫排的 ul" stacked "$(lc_scroll 'ul className="flex py-2"' "$LC_LI")"
 lc block "LCX10. 清單項裡只有輸入框" field-in-item "$(lc_scroll "$LC_UL" '{fields.map((f) => <li key={f}><Input /></li>)}')"
 lc block "LCX11. 清單只有一項" several "$(lc_scroll "$LC_UL" '<li><section><Input /></section></li>')"
+lc block "LCX11b. 清單只有一項,裡面只有一列「名稱 + 輸入框」" item-holds-label "$(lc_scroll "$LC_UL" '<li><div className="flex items-start"><ItemLabel>名稱</ItemLabel><Input value={name} /></div></li>')"
 lc block "LCX12. li 不在清單裡" item-needs-list "$(lc_scroll "$LC_DIV" "$LC_LI")"
 lc block "LCX13. 別檔的列元件,這一格沒標成清單" unseen-needs-list "$(lc_scroll "$LC_DIV" "$LC_ROWS")"
 lc block "LCX14. 直排的零件(不是一列)" row-direction "$(lc_scroll "$LC_DIV" '<div className="flex flex-col"><ItemLabel>名稱</ItemLabel><p>說明</p></div>')"

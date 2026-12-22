@@ -1799,7 +1799,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "3238ea8e9c0e5ffc01b74e0779f868ed4734145b5b74030dec5ae5364cfe7c0c",
+      "sha256": "f4c47db40a27db80f8138146ad113be839d117428bdfc502ac524d4b4e7b5389",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -3935,7 +3935,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "9c6c48c302c1799068c9612cc589dc10ece63ca962c6bb1bb24a5584d972ca37",
+      "sha256": "ff0466ed371c661391e33b5c122eb82d8aade7347c4f58f89767302e4f901931",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null

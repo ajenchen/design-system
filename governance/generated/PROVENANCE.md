@@ -25,7 +25,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-benchmark-citation-helper | `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` | `sha256:e5523873972561c0e65344c4b74ec07c9d28a3db01b1311625dd6c91410980ae` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:e81a5824085a1ed77ba63989585d2284e838507df036ff730c18c75d4dfb1cc4` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:f6ae7672c6e3ff78dfa3c453db6293bd1b5a254814d81516c3ea4522e93cffc3` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:4f3e1dc577121c883e6180ffa562446a76140a34eb6ebde35249b5296f917980` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:6af806dd3c792194ad263db34e3c2645cebec9b28af8cb0a7668e0bd6c300851` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:cb65462e7289a61836d8a65931aa4daa9abb7a8e9a0f41f373d4af23f668197a` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:55da9ea17ac2648a9a2d7d2774e9078de31bd5d1ca4bbfb49c7247633e637a63` |
@@ -84,7 +84,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-tests | `scripts/tests/tools/test-import-waived-self-review.mjs` | `sha256:1640bb6634f171f1a0c6e024cc949482d141c436103c6da4265ee73d17d0f55b` |
 | design-system-migration-tools | `packages/design-system/tools` | `sha256:5d5be2946ae64bc158ad027e34710f274fa9a14b9ac101e80efaed54278de553` |
 | design-system-package-contract | `packages/design-system/package.json` | `sha256:e1dbedf2322cd2db057c920b931cce6f38db26c07481b25def95349e023ed7a8` |
-| design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:9c6c48c302c1799068c9612cc589dc10ece63ca962c6bb1bb24a5584d972ca37` |
+| design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:ff0466ed371c661391e33b5c122eb82d8aade7347c4f58f89767302e4f901931` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:eed218d5fad817f203c73233565afd3767ade2179d736dc92ce6d5a9d563f519` |
 | development-container-contract | `.devcontainer/` | `sha256:c9036a6f222838d3c7aa0a6d6a051fd0444ea0d60cf7db3e01b80265d272e586` |
 | exact-artifact-attestation-schema | `packages/governance/canonical/schemas/attestation.schema.json` | `sha256:44b9b9deb24ae3dc041903e6bfeba4be2ed72500ba0e63322464cadce3bcc6ba` |

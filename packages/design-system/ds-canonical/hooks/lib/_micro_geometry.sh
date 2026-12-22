@@ -1337,6 +1337,10 @@ def row_kinds(lines, node, listed, depth):
         # 成員列尾端放角色選單是列;只有「名稱 + 輸入框」一列的是表單
         return [("control-row" if any(is_field_control(kid) for kid in kids) else "row", False)]
     if name in list_items or has_role(attrs, list_item_roles | {"option"}):
+        # 清單項裡面就是列:它自己就是證據,只有一筆也算
+        wrapped = rows_in(lines, node, False, depth) if listed and is_stacked(node) else None
+        if wrapped and all(kind == "row" for kind, _ in wrapped):
+            return [("row", False)]
         return [("item", False)] if listed and not (kids and all(is_field_control(kid) for kid in kids)) else None
     return [(name, False)] if listed and own_component else None
 
