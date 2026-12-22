@@ -3,6 +3,7 @@ import * as React from 'react'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { cn } from '@/lib/utils'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // (本行原是 Tooltip 的 import;2026-11-27 標籤旁的 ⓘ 改用公開元件 InfoTooltip,這一行保留成註解,別處以行號引用本檔不位移)
 
@@ -243,7 +244,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const descriptionNodes: React.ReactElement<{ id?: string }>[] = []
     const errorNodes: React.ReactNode[] = []
 
-    React.Children.forEach(children, (child) => {
+    flattenChildren(children).forEach((child) => {
       const slot = resolveSlotKind(child)
       if (slot === 'label') labelNodes.push(child)
       else if (slot === 'labelAction') labelActionNodes.push(child)

@@ -896,11 +896,12 @@ const StepLabel = React.forwardRef<HTMLSpanElement, StepLabelProps>(
         className={cn(
           // leading-compact:scanning-family label 行高 = 1.3(item-anatomy.spec.md「兩種閱讀模式」);text-body utility
           // 自帶 lh:1.5,須顯式 leading-compact 蓋回 1.3,跟 MenuItem label(實測 14px/18px=1.3)一致。
-          'font-medium leading-compact',
+          // 寫在字級後面、同一串:寫在前面時多數版本的 tailwind-merge 會刪掉它(同 Badge;test-line-anchor-utilities.mjs (4))
+          'font-medium',
           // 水平:block 才量得到 clientWidth(同 dialog.tsx / tree-view.tsx 消費 TruncatedText 的寫法:外層留給 ref 與 props,
           // 截斷與量測在內層);直式:照舊折行
           horizontal ? 'block' : 'break-words',
-          size === 'lg' ? 'text-body-lg' : 'text-body',
+          size === 'lg' ? 'text-body-lg leading-compact' : 'text-body leading-compact',
           disabled
             ? 'text-fg-disabled'
             : state === 'error'

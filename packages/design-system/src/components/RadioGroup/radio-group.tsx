@@ -14,6 +14,7 @@ import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/compo
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // ── RadioGroup view mode ────────────────────────────────────────────────────
@@ -59,7 +60,7 @@ const RadioGroupDisabledContext = React.createContext(false)
 // walk children 找 control.value === selectedValue 的 SelectionItem label(view / readonly-in-Field 共用)
 function findSelectedRadioLabel(children: React.ReactNode, selectedValue: string | undefined): React.ReactNode {
   let selectedLabel: React.ReactNode = null
-  React.Children.forEach(children, (child) => {
+  flattenChildren(children).forEach((child) => {
     if (!React.isValidElement(child)) return
     const cProps = child.props as { control?: unknown; label?: React.ReactNode; value?: unknown }
     // 形狀 1:<RadioGroupItem value label>(主用法)— value/label 直掛 props

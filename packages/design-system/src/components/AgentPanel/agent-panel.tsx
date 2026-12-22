@@ -50,6 +50,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
@@ -1034,7 +1035,7 @@ const LastAgentMessageContext = React.createContext<boolean>(false)
 const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProps>(
   ({ className, children, ...props }, ref) => {
     // 找最後一則 role="agent" 的直接子訊息:它的工具列常駐,其他訊息懸停才顯(spec「AgentToolbar」)。
-    const items = React.Children.toArray(children)
+    const items = flattenChildren(children)
     let lastAgentIndex = -1
     items.forEach((child, index) => {
       if (React.isValidElement<AgentMessageProps>(child) && child.type === AgentMessage && (child.props.role ?? 'agent') === 'agent') {

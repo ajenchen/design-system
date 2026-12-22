@@ -489,7 +489,8 @@ function ReadonlyDisplay({
   // K10+K14 fix(2026-05-04):disabled mode placeholder/empty 顯示色 → fg-disabled(neutral-6),非 fg-muted(neutral-7)
   //   user canonical:disabled 顯著性優於 muted。同時 plain mode 必須 respect placeholder prop(之前忽略 = bug)
   const emptyColorCls = fieldEmptyColorClass(resolvedMode)
-  const emptyText = placeholder ?? emptyDisplay
+  // 檢視 / 唯讀沒有值時一律「-」(可編輯的表格格子空白),不畫提示字 —— 提示字是給填寫的人看的(field-controls.spec.md「null / undefined 值」)
+  const emptyText = resolvedMode === 'disabled' ? placeholder ?? emptyDisplay : emptyDisplay
   // 值前綴(選中項的 icon / startContent):與編輯態同一支 SelectedValuePrefix、同一條優先序(startIcon 有傳就不畫)。
   // 三條文字路徑(view 無外框 / view D-path / readonly・disabled)都畫;2026-11-27 前只有編輯態畫(workspace H33,contract (a))。
   const valuePrefix = !StartIcon && value && selectedOpt && (selectedOpt.icon || selectedOpt.startContent)
