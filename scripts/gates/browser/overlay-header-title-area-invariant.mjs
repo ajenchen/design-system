@@ -12,6 +12,7 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「人名按空間 ellipsis,放不下時滑過看全名」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「Input 的值放不下時滑過顯示全文(2026-12-22 user「要，滑過顯示全文」,編輯中不出)」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「觸發點是輸入框時,跟它的值同字也不掛,2026-12-22」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#欄位顯示 「名稱放不下時**單行截斷、滑過看全文**,可編輯 / 唯讀 / 停用 / 檢視都一樣」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷 hover 顯 tooltip。」
  * @gate-contract
  *   保證: 浮層標題區(SurfaceHeader)照 `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」的結構:
@@ -22,14 +23,15 @@
  *   紅: 任一處差超過容許值 → 指名「哪一則、哪一種情境、哪一項、差多少」並 exit 1。
  *       例:2026-11-10 修前(main 8eb473c7)決策卡「1 / 3」到題目 0px(應 2)。
  *       該量到的東西少於下限 = 儀器失效(INSTRUMENT-FAIL),exit 1,不讀成通過。
- *         (3) **放不下的字有省略號、滑過看全文**:浮層標題(Dialog / Sheet / Popover 真元件)、欄位的純顯示 / 唯讀 / 停用值、
+ *         (3) **放不下的字有省略號、滑過看全文**:浮層標題(Dialog / Sheet / Popover 真元件)、欄位的純顯示 / 唯讀 / 停用值、多選欄位只選「不限」的每一種畫法、
  *             `TruncatedText` 直接放在區塊裡、DataTable 文字類格子鎖在最窄欄寬,每一種各一格 + 放得下的對照(不得出提示)。
- *             欄位外面再包一個停用原因的提示時只出原因那一個(兩個同時開會互相蓋住);密碼放不下也不出。
+ *             欄位外面再包一個停用原因的提示時只出原因那一個、滑鼠直接落在清除 × 上時只出 × 那一個(兩個同時開會互相蓋住);密碼放不下也不出。
  *             省略號 = 那段字自己的區塊容器在裁切而且 text-overflow: ellipsis(外層裁切層的省略號畫不到裡層區塊的字);
  *             提示 = Playwright 真的滑過那段字、等全文畫出來。
  *       2026-11-10 修前(b1-overlay d3c92e47):Sheet 標題截斷後滑過沒有 tooltip(n7 第六節 1;Dialog / Popover 07-29 b644488f 已補、Sheet 漏)。
  *       2026-12-22 修前(BL-816,3e59c2993):單行輸入框的純顯示與表格文字欄 —— 截斷字是純行內盒子,量到的寬恆為 0,提示永遠不開;
  *       數字欄(純顯示 / 唯讀 / 停用、表格數字與金額)被外層直接切掉,沒有省略號;表格人員欄的名字有省略號、滑過沒有全名。
+ *       2026-12-22 修前(BL-846,4d4b015a0):多選欄位只選「不限」、自訂名稱放不下 —— 可編輯的兩種畫法有省略號、滑過沒有全文;唯讀、停用、檢視連省略號都沒有;單選與日期欄位滑鼠直接落在清除 × 上時,值的全文蓋住「清除選取」。
  *       `--selftest` 六種對照組((e) = 藏掉 tooltip → 截斷的每格必紅、沒截斷那格照舊綠;(f) = 截斷字打回純行內 → 指名的那幾格必紅、放得下的照舊綠):(a) 判定函式吃實測數字(修前 0 / 修後 2 / OV-ga02 修前 × 在兩行正中 +11.5)必紅 / 必綠;
  *       (b) 頁面上把標題區打回置中(header 與 × 都 align center)→ 有小標或說明的情境 × 必紅、只有標題的照舊綠;
  *       (c) 小標下距歸零 → 每個小標必紅、× 不受牽連;(d) 每顆 × 往下推 3px → 每一處 × 必紅且位移 = 3(±0.25)。
@@ -77,7 +79,7 @@ const KIND_NAME = {
   'eyebrow-gap': '小標下緣 → 標題上緣(應 2)',
   'eyebrow-type': '小標字樣(12 / 500 / fg-secondary / 一行)',
   'text-tooltip': '放不下的字有省略號、滑過看全文',
-  'one-tooltip': '外面包著停用原因時只出原因那一個提示',
+  'one-tooltip': '同時碰到兩個提示時只出該出的那一個',
 }
 
 // ── 判定(純函式;selftest (a) 直接吃實測數字)──
@@ -90,7 +92,7 @@ function judgeProbe(p) {
     }
   }
   if (p.kind === 'one-tooltip') {
-    return { ok: p.reason && p.others.length === 0, why: `停用原因${p.reason ? '有' : '沒有'}出、同時開的其他提示 ${p.others.length} 個${p.others[0] ? `(「${p.others[0].slice(0, 24)}」)` : ''}(應 0)` }
+    return { ok: p.reason && p.others.length === 0, why: `該出的那一個(停用原因 / 清除鈕的名稱)${p.reason ? '有' : '沒有'}出、同時開的其他提示 ${p.others.length} 個${p.others[0] ? `(「${p.others[0].slice(0, 24)}」)` : ''}(應 0)` }
   }
   if (p.kind === 'eyebrow-gap') {
     const ok = Math.abs(p.value - 2) <= TOL_GAP
@@ -214,6 +216,7 @@ const JUDGE_TABLE = [
   ['截斷且有 tooltip', { kind: 'text-tooltip', expect: true, ellipsis: true, got: true }, true],
   ['停用原因與全文同時開(修前 number-input.tsx / link-input.tsx / person-display.tsx / select.tsx / date-picker.tsx)', { kind: 'one-tooltip', reason: true, others: ['NT$ 128,450,000.00'] }, false],
   ['包了停用原因卻一個都沒出', { kind: 'one-tooltip', reason: false, others: [] }, false],
+  ['滑到清除 × 時值的全文也開(修前 select.tsx / date-picker.tsx)', { kind: 'one-tooltip', reason: true, others: ['企業年約方案(含專屬客服)'] }, false],
   ['只出停用原因', { kind: 'one-tooltip', reason: true, others: [] }, true],
   ['放得下、沒有 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: false }, true],
 ]
@@ -226,7 +229,7 @@ const NARROW = Number(readFileSync(join(ROOT, 'packages/design-system/src/compon
 const TABLE_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_person', 't_url', 't_title']
 const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, longValues: true, width: 1400 })
 const TOOLTIP_PAGES = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 37 },
+  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 47 },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table', cols: TABLE_COLS, cfg: tableConfig(false), min: TABLE_COLS.length },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table-editable', cols: TABLE_COLS, cfg: tableConfig(true), min: TABLE_COLS.length },
 ]
@@ -234,12 +237,15 @@ const TOOLTIP_PAGES = [
 function readTexts({ cols }) {
   const hosts = cols
     ? cols.map((c) => [c, document.querySelector(`[data-first-line-fixture] :is([role="cell"], [role="gridcell"])[data-column-id="${c}"]`), true])
-    : [...document.querySelectorAll('[data-tooltip-case]')].map((e) => [e.dataset.tooltipCase, e, e.dataset.expect === 'tooltip' || e.dataset.expect === 'reason'])
+    : [...document.querySelectorAll('[data-tooltip-case]')].map((e) => [e.dataset.tooltipCase, e, e.dataset.expect !== 'none'])
   // 行內元素的 overflow 不作用,不算裁切層
   const clips = (e) => { const cs = getComputedStyle(e); return cs.display !== 'inline' && cs.overflowX !== 'visible' }
   return hosts.filter(([, host]) => host).map(([name, host, expect]) => {
     const mode = host.dataset.expect
-    const reason = host.querySelector('[data-reason]')?.dataset.reason
+    // action:滑鼠直接落在清除 × 上(不先經過字),該出的是 × 的名稱;字照樣要放不下(前提)
+    const action = mode === 'action' ? host.querySelector('[data-field-clear] :is(button, [role="button"])') : null
+    const reason = action ? action.getAttribute('aria-label') : host.querySelector('[data-reason]')?.dataset.reason
+    const center = action?.getBoundingClientRect()
     // 原生輸入框的字不是文字節點:看輸入框自己放不放得下。編輯中與密碼放不下也不出提示(quiet)
     const input = host.querySelector('input:not([type="hidden"])')
     if (input?.value) {
@@ -258,10 +264,12 @@ function readTexts({ cols }) {
       let box = t.parentElement
       while (getComputedStyle(box).display === 'inline') box = box.parentElement
       const cs = getComputedStyle(box)
+      const tops = [...range.getClientRects()].map((q) => q.top)
+      const wrapped = Math.max(...tops) - Math.min(...tops) > r.height / 4 // 換成好幾行 = 一行放不下(這裡量的每一格都是單行)
       return {
-        name, expect, mode, reason, full: t.textContent, fits: r.right <= right + 0.5 && r.left >= left - 0.5,
+        name, expect, mode, reason, full: t.textContent, fits: !wrapped && r.right <= right + 0.5 && r.left >= left - 0.5,
         ellipsis: clips(box) && cs.textOverflow === 'ellipsis' && /^(block|inline-block|flow-root|list-item)$/.test(cs.display),
-        x: left + Math.min(8, (right - left) / 2), y: r.top + r.height / 2,
+        ...(center ? { x: center.left + center.width / 2, y: center.top + center.height / 2 } : { x: left + Math.min(8, (right - left) / 2), y: r.top + r.height / 2 }),
       }
     }
     return { name, expect, full: null }
@@ -309,7 +317,7 @@ async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
       if (c.quiet ? c.fits || c.expect : c.expect === c.fits) { instrument.push(`${story} / ${name}:字${c.fits ? '放得下' : '放不下'},夾具前提不成立`); continue }
       await page.mouse.move(c.x - 1, c.y)
       await page.mouse.move(c.x, c.y, { steps: 2 })
-      const oneOnly = c.mode === 'reason' ? await page.evaluate(watchTooltips, c.reason) : null
+      const oneOnly = c.mode === 'reason' || c.mode === 'action' ? await page.evaluate(watchTooltips, c.reason) : null
       const got = oneOnly ? oneOnly.reason : await page.waitForFunction((full) => [...document.querySelectorAll('[role="tooltip"]')]
         .some((x) => x.textContent === full && x.parentElement.getBoundingClientRect().width > 1), c.full, { timeout: 2500 }).then(() => true, () => false)
       // 輸入框的提示就是它的值:讀屏已念過,不得再用 aria-describedby 指到提示

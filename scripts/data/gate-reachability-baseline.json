@@ -272,7 +272,7 @@
     "packages/design-system/src/components/ScrollArea/scroll-area.spec.md": 8,
     "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md": 9,
     "packages/design-system/src/components/Select/select.spec.md": 19,
-    "packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": 9,
+    "packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": 8,
     "packages/design-system/src/components/SelectMenu/select-menu.spec.md": 3,
     "packages/design-system/src/components/SelectionControl/selection-item.spec.md": 9,
     "packages/design-system/src/components/Separator/separator.spec.md": 9,
