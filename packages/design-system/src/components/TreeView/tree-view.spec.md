@@ -72,7 +72,7 @@ TreeView 本身負責四件事:
 ```
 
 - `TreeView`:外層容器,`role="treegrid"`,管理 expand state + 唯一的 Tab 停靠點 + keyboard
-- `TreeItem`:唯一的 node 元件。**有 children = expandable,沒有 = leaf**。條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children。DOM 是「無角色的 node 容器 → 一列 `role="row"`(主格 `gridcell` + 有按鈕時的動作格 `gridcell`)→ 子項容器」:樹狀表格的列只能擁有格、不能包住子列,所以層級 / 展開 / 選取屬性都在 `row` 上(見「ARIA」)
+- `TreeItem`:唯一的 node 元件。**有 children = expandable,沒有 = leaf**。條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children。清得空的資料夾用 `acceptsChildren` 宣告(見「Drag and Drop」)。DOM 是「無角色的 node 容器 → 一列 `role="row"`(主格 `gridcell` + 有按鈕時的動作格 `gridcell`)→ 子項容器」:樹狀表格的列只能擁有格、不能包住子列,所以層級 / 展開 / 選取屬性都在 `row` 上(見「ARIA」)
 
 ---
 

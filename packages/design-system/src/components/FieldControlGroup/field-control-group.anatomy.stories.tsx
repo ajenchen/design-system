@@ -83,10 +83,11 @@ export const StateBehavior: Story = {
           <Input className="flex-1" defaultValue="無線滑鼠" disabled aria-label="篩選值" />
         </FieldControlGroup>
       </ExampleSection>
-      <ExampleSection title="單欄錯誤" description="最後一欄缺少篩選值。錯誤只改變邊框顏色，聚焦相鄰欄位時，共用的線會跟著焦點變色。">
+      <ExampleSection title="單欄錯誤" description="中間欄還沒選條件。錯誤的那格四邊都是紅框；滑過或聚焦相鄰欄位時，共用的線會跟著變色。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
-          <Input className="flex-1" placeholder="請填寫篩選值" error aria-label="篩選值" />
+          <Select width={100} options={OPS} placeholder="條件" error aria-label="篩選運算子" />
+          <Input className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
         </FieldControlGroup>
       </ExampleSection>
     </ExampleStack>

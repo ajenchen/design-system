@@ -11,6 +11,11 @@
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
+ * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#邊界案例 「跟直接寫一樣,檢視 / 唯讀模式照樣顯示選中那一項的名稱」
+ * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「用 Fragment 包起來或條件渲染的 chip 逐一列進選單」
+ * @implements packages/design-system/src/components/Field/field.spec.md#邊界案例 「標籤、控件、說明各自回到自己的位置,跟直接寫一樣」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「**用 Fragment 包起來的訊息逐則算**」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#邊界案例 「一個步驟裡的名稱、說明、內容用 Fragment 包起來,跟直接寫一樣」
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「開著時按 ⌥T / Alt+T,焦點進 Toast、`Tab` 走到 `action` 與 ×,離開後回對話框裡原本那一格」
@@ -179,6 +184,8 @@
  *   F-combobox-field-list  搜尋框位置設在欄位、沒開搜尋的 Combobox:焦點留在欄位,↑ ↓ 時欄位的 aria-activedescendant 指到反白那一項(修前恆空)
  *   S-tree-twin-drop   同一頁兩棵 id 相同的樹:在第二棵拖曳,落點照第二棵的列算(修前拿第一棵的列)
  *   S-tree-empty-child TreeItem 的子項是 false / null / 空 Fragment → 葉節點(修前多出展開箭頭)
+ *   S-fragment-*           RadioGroup / ChipGroup / Field / AgentConversation / StepItem 的子項用 Fragment 包、夾著沒成立的條件渲染 → 跟直接寫長得一樣
+ *   F-toast-coexist-esc    不擋背景的對話框開著、焦點在通知裡按 Esc → 先離開通知,再按一下才關
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
  *   F-create-single / F-create-multi 可搜尋可新建:單選(Select、直接用 SelectMenu)選建立列(滑鼠 / Enter)→ 收起、關鍵字清空、焦點回欄位(同選既有選項;修前清單不收);
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
@@ -1061,14 +1068,14 @@ const MUTANTS = [
     id: 'toast-no-hand-back',
     what: '不先請通知清單把焦點還回去(2026-12-22 前:sonner 在焦點離開時一律搬回進清單之前的元素 —— 動作鈕開的對話框當場被關、焦點停在遮罩底下;產品端回報)',
     file: 'lib/toast-focus.ts',
-    expectRed: ['F-toast-action', 'F-toast-leave', 'F-toast-shortcut', 'F-toast-modal-esc'],
+    expectRed: ['F-toast-action', 'F-toast-leave', 'F-toast-shortcut', 'F-toast-modal-esc', 'F-toast-coexist-esc'],
     apply: (src) => replaceOnce(src, /if \(!\(active instanceof HTMLElement\) \|\| !inToastList\(active\)\) return/, 'if (active !== undefined) return'),
   },
   {
     id: 'toast-counts-as-outside',
     what: '非 modal 浮層把通知當成點外面(2026-12-22 前:並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知就關)',
     file: 'lib/toast-focus.ts',
-    expectRed: ['F-toast-outside', 'F-toast-shortcut'],
+    expectRed: ['F-toast-outside', 'F-toast-shortcut', 'F-toast-coexist-esc'],
     apply: (src) => replaceOnce(src, /if \(!event\.defaultPrevented && \(handingBack \|\| /, 'if (false && !event.defaultPrevented && (handingBack || '),
   },
   {
@@ -1103,8 +1110,50 @@ const MUTANTS = [
     id: 'toast-modal-escape-closes-dialog',
     what: '焦點在通知裡按 Esc 直接關掉對話框(沒有先認領這一下)',
     file: 'lib/toast-focus.ts',
-    expectRed: ['F-toast-modal-esc'],
+    expectRed: ['F-toast-modal-esc', 'F-toast-coexist-esc'],
     apply: (src) => replaceOnce(src, /    claimEscape\(event\)\n/, ''),
+  },
+  {
+    id: 'toast-escape-modal-only',
+    what: '只有會擋背景的對話框開著時才認領 Esc(2026-12-22 前:並存對話框直接被關掉)',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-coexist-esc'],
+    apply: (src) => replaceOnce(src, /!inToastList\(doc\.activeElement\) \|\| !dialogOpen\(\)/, '!inToastList(doc.activeElement) || !modalOpen()'),
+  },
+  {
+    id: 'radio-fragment-dropped',
+    what: 'RadioGroup 檢視模式不展開 Fragment(修前:顯示選中那一項的內部代號,不是名稱)',
+    file: 'components/RadioGroup/radio-group.tsx',
+    expectRed: ['S-fragment-radio'],
+    apply: (src) => replaceOnce(src, /flattenChildren\(children\)\.forEach/, 'React.Children.toArray(children).forEach'),
+  },
+  {
+    id: 'chip-fragment-dropped',
+    what: 'ChipGroup 的 ⌄ 選單不展開 Fragment(修前:選單是空的)',
+    file: 'components/Chip/chip.tsx',
+    expectRed: ['S-fragment-chip'],
+    apply: (src) => replaceOnce(src, /flattenChildren\(children\)\.filter/, 'React.Children.toArray(children).filter'),
+  },
+  {
+    id: 'field-fragment-dropped',
+    what: 'Field 不展開 Fragment(修前:標籤與說明擠在控件那一格)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['S-fragment-field'],
+    apply: (src) => replaceOnce(src, /flattenChildren\(children\)\.forEach/, 'React.Children.toArray(children).forEach'),
+  },
+  {
+    id: 'agent-fragment-dropped',
+    what: 'AgentConversation 不展開 Fragment(修前:沒有一則的工具列常駐)',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['S-fragment-agent'],
+    apply: (src) => replaceOnce(src, /const items = flattenChildren\(children\)/, 'const items = React.Children.toArray(children)'),
+  },
+  {
+    id: 'steps-fragment-dropped',
+    what: 'StepItem 不展開 Fragment(修前:標題與內容整個不見)',
+    file: 'components/Steps/steps.tsx',
+    expectRed: ['S-fragment-steps'],
+    apply: (src) => replaceOnce(src, /flattenChildren\(children\)\.forEach/, 'React.Children.toArray(children).forEach'),
   },
   {
     id: 'combobox-field-no-active-option',
@@ -1168,7 +1217,7 @@ import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
-import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
 import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
@@ -1176,9 +1225,11 @@ import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLab
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
-import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldLabelAction, FieldDescription } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from '@/design-system/components/Breadcrumb/breadcrumb'
+import { Steps, StepItem, StepLabel, StepContent } from '@/design-system/components/Steps/steps'
+import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -2311,6 +2362,19 @@ function TreeScene() {
     </div>
   )
 }
+// S-fragment-*:同一份內容,一份直接寫、一份用 Fragment 包(中間夾沒成立的條件渲染)→ 畫出來要一模一樣
+const chat = (text) => <AgentMessage key={text} role="agent" toolbar={<AgentToolbar onCopy={() => {}} />}>{text}</AgentMessage>
+const PAIRS = {
+  radio: (kids) => <RadioGroup aria-label="出貨方式" mode="view" value="pickup">{kids(<RadioGroupItem key="a" value="ship" label="宅配" />, <RadioGroupItem key="b" value="pickup" label="門市自取" />)}</RadioGroup>,
+  chip: (kids) => <div style={{ width: 160 }}><ChipGroup type="single" layout="menu" aria-label="狀態" value="done" onValueChange={() => {}}>{kids(...['待處理', '進行中', '已完成', '已封存'].map((t, i) => <Chip key={t} value={i === 2 ? 'done' : 's' + i}>{t}</Chip>))}</ChipGroup></div>,
+  field: (kids) => <Field>{kids(<FieldLabel key="a">專案名稱</FieldLabel>, <Input key="b" />, <FieldDescription key="c">會顯示在報表上</FieldDescription>)}</Field>,
+  agent: (kids) => <AgentConversation>{kids(chat('已整理好三筆'), chat('另外兩筆缺附件'))}</AgentConversation>,
+  steps: (kids) => <Steps value="pay" orientation="vertical"><StepItem value="pay">{kids(<StepLabel key="a">付款</StepLabel>, <StepContent key="b">選擇付款方式</StepContent>)}</StepItem></Steps>,
+}
+function FragmentScene() {
+  return <div>{Object.entries(PAIRS).map(([name, draw]) => (
+    <section key={name} data-pair={name}><div data-direct>{draw((...items) => items)}</div><div data-wrapped>{draw((...items) => <>{false}{items}</>)}</div></section>))}</div>
+}
 // S-breadcrumb-fragment:用 map 產生「項目 + 分隔」成對的 Fragment(組合寫法);第二條超過 maxItems 會收進 ⋯
 function BreadcrumbFragmentScene() {
   const trail = (names) => (
@@ -2326,6 +2390,7 @@ const SCENES = {
   comboFieldList: () => <ComboFieldListScene />,
   tree: () => <TreeScene />,
   breadcrumbFragment: () => <BreadcrumbFragmentScene />,
+  fragments: () => <FragmentScene />,
   toastModal: () => <ToastScene kind="modal" />,
   toastCoexist: () => <ToastScene kind="coexist" />,
   toastSheet: () => <ToastScene kind="sheet" />,
@@ -3832,21 +3897,27 @@ async function runChecks(page) {
     Object.values(toastModalKey).every((r) => r.jumped.onToast && r.jumped.dialog && r.action.active === 'BUTTON:檢視' && r.x.active === 'BUTTON:關閉通知' && !r.out.onToast && r.out.active === r.before.active
       && r.onX.onToast && r.closed.toasts === 0 && r.closed.dialog && r.inside), toastModalKey)
 
-  // 焦點在通知裡按 Esc:只離開通知(焦點回對話框裡),對話框留著;再按一下才關
-  const toastModalEsc = {}
-  for (const kind of ['Modal', 'ModalSheet', 'ModalViewer']) {
-    await showToast(`toast${kind}`)
-    await page.evaluate(() => document.querySelector('[data-open]').click())
-    await waitSel(`${DIALOG}[data-state="open"]`, `${kind}:詳情沒開`)
-    await d.press('Alt+KeyT')
-    const inToast = await snap('toast')
-    await d.press('Escape')
-    const first = { ...await snap('toast'), inside: await page.evaluate(() => !!document.querySelector('#scene-dialog')?.contains(document.activeElement)) }
-    await d.press('Escape')
-    toastModalEsc[kind] = { inToast, first, second: await snap('toast') }
+  // 焦點在通知裡按 Esc:只離開通知(焦點回進通知之前那一格),對話框留著;再按一下才關。會擋背景(modal)與不擋背景的同一條
+  const toastEsc = async (kinds) => {
+    const rows = {}
+    for (const kind of kinds) {
+      await showToast(`toast${kind}`)
+      await page.evaluate(() => document.querySelector('[data-open]').click())
+      await waitSel(`${DIALOG}[data-state="open"]`, `${kind}:詳情沒開`)
+      await d.press('Alt+KeyT')
+      const inToast = await snap('toast')
+      await d.press('Escape')
+      const first = { ...await snap('toast'), inside: await page.evaluate(() => !!document.querySelector('#scene-dialog')?.contains(document.activeElement)) }
+      await d.press('Escape')
+      rows[kind] = { inToast, first, second: await snap('toast') }
+    }
+    return rows
   }
-  check('F-toast-modal-esc', 'contract', 'modal 開著、焦點在通知裡按 Esc → 焦點回對話框裡、對話框還開著、通知還在;再按一下 Esc → 對話框才關',
-    Object.values(toastModalEsc).every((r) => r.inToast.onToast && r.first.dialog && r.first.inside && !r.first.onToast && r.first.toasts === 1 && !r.second.dialog), toastModalEsc)
+  const escLeavesToast = (rows) => Object.values(rows).every((r) => r.inToast.onToast && r.inToast.dialog && r.first.dialog && r.first.inside && !r.first.onToast && r.first.toasts === 1 && !r.second.dialog)
+  const modalEsc = await toastEsc(['Modal', 'ModalSheet', 'ModalViewer'])
+  check('F-toast-modal-esc', 'contract', 'modal 開著、焦點在通知裡按 Esc → 焦點回對話框裡、對話框還開著、通知還在;再按一下 Esc → 對話框才關', escLeavesToast(modalEsc), modalEsc)
+  const coexistEsc = await toastEsc(['Coexist', 'Sheet', 'Viewer'])
+  check('F-toast-coexist-esc', 'contract', '不擋背景的 Dialog / Sheet / FileViewer 開著、焦點在通知裡按 Esc → 同上:先離開通知,再按一下才關(user 2026-12-22 拍板)', escLeavesToast(coexistEsc), coexistEsc)
 
   // ── F-combobox-field-list(搜尋框位置設在欄位、但沒開搜尋:焦點留在欄位,反白靠欄位上的 aria-activedescendant;combobox.spec.md「A11y 預設」)──
   await scene('comboFieldList')
@@ -3889,6 +3960,28 @@ async function runChecks(page) {
   const emptyRows = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-empty] [data-tree-row]')].map((r) => [r.dataset.treeRow, { expanded: r.getAttribute('aria-expanded'), chevron: !!r.querySelector('button') }])))
   check('S-tree-empty-child', 'contract', 'TreeItem 的子項是 false / null / 只包著它們的 Fragment → 是葉節點(沒有展開鈕、沒有 aria-expanded);Fragment 裡有真的子項 → 是資料夾',
     ['off', 'none', 'fragment'].every((id) => emptyRows[id]?.expanded === null && !emptyRows[id].chevron) && emptyRows.folder?.expanded === 'false' && emptyRows.folder.chevron, emptyRows)
+
+  // ── S-fragment-*(子項用 Fragment 包、夾著沒成立的條件渲染:跟直接寫長得一樣;lib/flatten-children.ts)──
+  const fragmentStyle = await page.addStyleTag({ content: STYLE })
+  await scene('fragments')
+  const pairs = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-pair]')].map((pair) => {
+    // 每一份自己的 id 不同(useId / radix-*)→ 照出現順序換成編號再比
+    const html = (side) => { const ids = new Map(); return pair.querySelector(side).innerHTML.replace(/(radix-)?[:«_][rR][0-9a-z]+[:»_]/g, (id) => { if (!ids.has(id)) ids.set(id, `#${ids.size}`); return ids.get(id) }) }
+    return [pair.dataset.pair, { direct: html('[data-direct]'), wrapped: html('[data-wrapped]') }]
+  })))
+  const senses = { radio: '門市自取', chip: 'aria-haspopup="menu"', field: '會顯示在報表上', agent: '另外兩筆缺附件', steps: '選擇付款方式' }
+  for (const [name, text] of Object.entries(senses)) needs(pairs[name].direct.includes(text), `${name}:直接寫的那一份沒畫出來`, pairs[name].direct.slice(0, 300))
+  const same = (name) => pairs[name].direct === pairs[name].wrapped
+  check('S-fragment-radio', 'contract', 'RadioGroup 檢視模式:選項用 Fragment 包 → 照樣顯示選中那一項的名稱', same('radio'), pairs.radio)
+  check('S-fragment-field', 'contract', 'Field 的標籤、控件、說明用 Fragment 包 → 各在自己的位置,同直接寫', same('field'), pairs.field)
+  check('S-fragment-agent', 'contract', 'AgentConversation 的訊息用 Fragment 包 → 只有最後一則的工具列常駐', same('agent'), pairs.agent)
+  check('S-fragment-steps', 'contract', 'StepItem 的標題與內容用 Fragment 包 → 都畫得出來', same('steps'), pairs.steps)
+  await d.click('[data-pair="chip"] [data-wrapped] [aria-haspopup="menu"]')
+  await waitSel('[role="menu"]', 'ChipGroup 的 ⌄ 選單沒開')
+  const chipMenu = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((el) => el.textContent.trim()))
+  await d.press('Escape')
+  check('S-fragment-chip', 'contract', 'ChipGroup layout="menu" 的 Chip 用 Fragment 包 → ⌄ 選單照樣列出每一顆', same('chip') && chipMenu.join() === '待處理,進行中,已完成,已封存', { chipMenu, ...pairs.chip })
+  await fragmentStyle.evaluate((el) => el.remove())
 
   await scene('breadcrumbFragment')
   const trailText = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-trail]')].map((t) => [t.dataset.trail, [...t.querySelectorAll('li:not([role="presentation"])')].map((li) => li.textContent.trim() || '⋯')])))

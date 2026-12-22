@@ -1,8 +1,8 @@
 // code-quality-allow: file-size — foundational composite(Steps + StepItem + orientation/state/connector 邏輯緊密耦合,拆檔會讓 props drilling 複雜化超過可讀 gain)
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Check, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { cn } from '@/lib/utils'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'

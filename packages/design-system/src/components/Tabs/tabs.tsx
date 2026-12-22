@@ -1,10 +1,10 @@
 // code-quality-allow: file-size — foundational composite(Tabs + TabsList 三種 overflow 模式 + TabsTrigger 的 inlineAction portal 量測 + TabsContent,共用 size / value / overlay 三個 context 與焦點框位置常數);2026-11-29 已把尾端插槽與 ⌄ 面板拆到 tabs-trailing.tsx、inlineAction 幾何在 tabs-inline-action-geometry.ts,三種模式的列再拆要跨檔傳 context 與 class 常數
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { createPortal } from 'react-dom'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { cn } from '@/lib/utils'
 import {
   useScrollEdges,
@@ -170,10 +170,9 @@ const TabsValueContext = React.createContext<{
 }>({})
 
 
-// 條件渲染、用 Fragment 包起來的 trigger 也要進選單(攤平判法 = lib/flatten-children.ts);純字串不是頁籤,濾掉
-function flattenTabTriggers(children: React.ReactNode): React.ReactElement[] {
-  return flattenChildren(children).filter((child): child is React.ReactElement => React.isValidElement(child))
-}
+/** 選單要列出的分頁:Fragment 包的與條件渲染的照 `lib/flatten-children.ts` 攤平,只留元素(tablist 裡的 triggers 原樣渲染,不經這裡) */
+const tabTriggers = (children: React.ReactNode): React.ReactElement[] =>
+  flattenChildren(children).filter((child): child is React.ReactElement => React.isValidElement(child))
 
 const Tabs = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Root>,
@@ -391,7 +390,7 @@ const TabsList = React.forwardRef<
 
   // 拖曳排序(BL-061;tabs-reorder.tsx):開了才包 DndContext,分頁清單與 ⌄ 面板同一份(toTabsOverflowMenuItems);沒開 = 原樣,DOM 一個節點都不多
   const reorderItems = React.useMemo(
-    () => (enableReorder ? toTabsOverflowMenuItems(flattenTabTriggers(children)) : []),
+    () => (enableReorder ? toTabsOverflowMenuItems(tabTriggers(children)) : []),
     [enableReorder, children]
   )
   if (enableReorder && onReorder) {
@@ -555,9 +554,9 @@ const MenuTabsList = React.forwardRef<
   // 預留寬 = 捲動容器起始端外推、超出容器邊的那一段(TABS_MENU_MASK_RESERVE_START);menu 模式沒有箭頭
   useRevealSelected(scrollRef, { ...TABS_REVEAL, reserveArrowWidth: TABS_MENU_MASK_RESERVE_START })
 
-  // Fragment-safe:攤平 <>…</> 讓條件渲染的溢出 tabs 也進 dropdown(見 flattenTabTriggers)
+  // Fragment-safe:攤平 <>…</> 讓條件渲染的溢出 tabs 也進 dropdown(見 tabTriggers)
   const items = React.useMemo(
-    () => flattenTabTriggers(children),
+    () => tabTriggers(children),
     [children]
   )
   const menuItems = React.useMemo(() => toTabsOverflowMenuItems(items), [items])

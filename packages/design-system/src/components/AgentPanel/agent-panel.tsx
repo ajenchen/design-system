@@ -33,6 +33,7 @@
  * 全表:agent-panel.spec.md。
  */
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   createLucideIcon,
@@ -50,7 +51,6 @@ import {
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
