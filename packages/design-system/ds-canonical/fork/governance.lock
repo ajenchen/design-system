@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "e4cd9ec2f95b37e844247f0fb03bf45fc5b3e14cb3dbc47edcc1129bbae0cdd4",
+      "sha256": "7e6b1002544a011d9c497e146223db04c6af0ca064de91319bf170bac5bdfdd3",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1031,7 +1031,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-content-debt.mjs",
-      "sha256": "598c03b1c5c94459593783e2e5f61589266e81e9f050d76e57fafb44ee7455c4",
+      "sha256": "f512acea79399cfa287c1a58fb366369b33e9ea6cb67b75e3a3a9241711b11e1",
       "source": "scripts/tools/governance-content-debt.mjs",
       "classification": null,
       "destination": null
@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "16416126337c4ed636a737c83ef7e6e4877ec1c5cba0393c3d4125b3abbc698b",
+      "sha256": "5c5abe25eb19825d74462541b507fc3cdc5b3f825d4495a21e22213b5707dfd5",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1775,7 +1775,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_hook_integrity.sh",
-      "sha256": "d29af186bc37b29628e8a028fc7ca6c9ddf00bdf7a09ab550cc81335e9debbcd",
+      "sha256": "534864bdb4d111b52c1fe7aa60a8ad7ca2040642ac9320fb71c28a4056f01265",
       "source": "lib/_hook_integrity.sh",
       "classification": "HELPER",
       "destination": null
