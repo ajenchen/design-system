@@ -1315,7 +1315,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "fdebf6eb9795b1dafb3f19e682be395f7e7146313e164bf84706348ed63281bd",
+      "sha256": "6aec749994349ab605db0f09b4fd7989c0d29303dc4e24473d5bd715b928d952",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "0164a1b351b95c5a92bf3220cfb32060bc70a34ad451283a30b834047210f3a0",
+      "sha256": "4c38b7456c908ad4e15ac84308146a6db1e8e54aebc60946216e130b939a61da",
       "mode": "644"
     },
     {
@@ -1526,6 +1526,11 @@
     {
       "path": "netlify/edge-functions/basic-auth.ts",
       "sha256": "ae5c386b2bb76decaef05c4650444baaa95e2668cc860e6492aef25bed2a6d75",
+      "mode": "644"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "87d82f981f99b1234a1ad40fa2c54e4d9948bb9bf6c42750e5d1db632ed52b0c",
       "mode": "644"
     },
     {
@@ -1655,12 +1660,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "32c01b3268b9e7fba997c7d1832b1ddd08613758376d432bee7f83ffadec1445",
+      "sha256": "458b8e5a77fe630bfd1f0254af3dfcebad2a6ce3808c8bcf2cc546862041959f",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "141f61e58a2c10d069218696c426b55eb70f9a33132484e080bd1e6b95a19957",
+      "sha256": "56593ae088001e30425dda2d3b01d23f786570df1e5c55174587eb43a5c443ee",
       "mode": "644"
     },
     {

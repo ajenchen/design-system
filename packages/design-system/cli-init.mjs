@@ -7,7 +7,8 @@
 // 兩邊都是同一個產生器(DS repo 的 scripts/tools/build-published-template-mirror.mjs)的輸出;本套件內附它的內容定址副本
 // product-template/manifest.json + blobs/<sha256>.blob(scripts/generators/build-product-template-payload.mjs 產生、governance build
 // graph 驗證;CI 的 scripts/tests/test-product-template-init.mjs 以 npm pack 出來的套件實跑本檔,與 mirror 逐檔對照)。
-// 唯一不同的檔:package-lock.json —— 範本 repo 的由發版流程產生,npm 入口由使用者第一次 `npm install` 產生(見「下一步」)。
+// 唯一不同的檔:package-lock.json —— 兩邊從同一份相依鎖開始(BL-592),本套件附的那一份只缺設計系統自己的兩筆(它們的雜湊要等套件打包完
+// 才有),由「下一步」的 npm install --package-lock-only 補上;範本 repo 的由發版流程補好。所以同一版不論哪一天、從哪個入口建,相依版本都相同。
 //
 // 順序(任一步失敗就停,不留半套):
 //   1. 讀 manifest,核對 designSystemVersion = 本套件版本、每條路徑安全(相對、沒有 .. 與 .git)、權限只有 644 / 755;
@@ -82,7 +83,7 @@ function setupSteps({ hasGit }) {
   steps.push({
     command: 'npm',
     args: ['install', '--package-lock-only', '--no-audit', '--no-fund'],
-    why: '產生 package-lock.json(範本 repo 的這個檔由發版流程產生)',
+    why: '在內附的 package-lock.json 補上設計系統自己的兩筆,其餘版本不變',
   })
   steps.push({ command: 'npm', args: ['run', 'setup:all'], why: '照鎖檔安裝、驗簽章、跑治理檢查(README.md「First setup」)' })
   return steps.map((step) => ({ ...step, shown: [step.command, ...step.args].join(' ') }))
@@ -289,7 +290,7 @@ function main(argv) {
   const state = inspectTarget(target)
   materialize(target, payload, state)
   console.log(`✅ 已建立產品 repo:${target}`)
-  console.log(`   ${payload.files.length} 個檔,與 GitHub 範本 repo ajenchen/ds-product-template 的 @qijenchen/design-system ${payload.version} 版逐位元相同(package-lock.json 由下面的步驟產生)。`)
+  console.log(`   ${payload.files.length} 個檔,與 GitHub 範本 repo ajenchen/ds-product-template 的 @qijenchen/design-system ${payload.version} 版逐位元相同(package-lock.json 還缺設計系統自己的兩筆,由下面的步驟補上)。`)
   const steps = setupSteps({ hasGit: state.hasGit })
   let status = 0
   if (setup) {

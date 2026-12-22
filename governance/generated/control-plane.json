@@ -1458,12 +1458,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d1b39b2e2d9c6ad9c2281dae716edacbeb76a59da6c328257fc69653b58d8f30",
+      "hash": "sha256:806a3ac1b42547904dcf705eaf07e1f20949f1059048dce0bfabb1ec146b6ccf",
       "id": "exact-template-package-lock-generator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/generate-product-template-package-lock.mjs",
-      "size": 4320,
+      "size": 8590,
       "type": "file"
     },
     {
@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fdebf6eb9795b1dafb3f19e682be395f7e7146313e164bf84706348ed63281bd",
+      "hash": "sha256:6aec749994349ab605db0f09b4fd7989c0d29303dc4e24473d5bd715b928d952",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 45675,
+      "size": 46004,
       "type": "file"
     },
     {
@@ -3115,8 +3115,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1031,
-      "hash": "sha256:49082ef55450807286bb3468c60bdc02c653e4bf974ea1e2991554f77928fdbc",
+      "files": 1032,
+      "hash": "sha256:86970e742911f11d066c1d2659c6b136bd62f53384ac9b731d0b0a7f7f21836d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
