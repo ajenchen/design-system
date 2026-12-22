@@ -441,6 +441,32 @@ else
 fi
 teardown_proj
 
+# Test 14b(2026-12-22):全盤輪的 `Prune-Scope: full` 才算「上次」。
+#   全盤 181 天前 + 局部輪 9 天前 → 照樣 BLOCKER(改前被局部輪歸零);全盤 100 天前 + 局部輪 9 天前 → 安靜。
+echo "Test 14b: 局部輪不把 180 天的時鐘歸零"
+FULL_14B="prune(knowledge-prune): 全盤輪收尾
+
+Prune-Items: D1-01
+Prune-Scope: full
+Phase0-After: 5/0/100"
+setup_proj
+prune_commit_days_ago 181 "$FULL_14B"
+prune_commit_days_ago 9
+run_hook
+OVER_14B="$STDOUT_TEXT"
+teardown_proj
+setup_proj
+prune_commit_days_ago 100 "$FULL_14B"
+prune_commit_days_ago 9
+run_hook
+if echo "$OVER_14B" | grep -qF "Last /knowledge-prune was 181 days ago" && [ "$EXIT|$STDOUT_TEXT" = "0|" ]; then
+  echo "  PASS  Test 14b 局部輪不歸零 / 全盤 100 天前安靜"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 14b (181d: '${OVER_14B:0:200}'; 100d: '${STDOUT_TEXT:0:200}')"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 14b"
+fi
+teardown_proj
+
 # Test 15:hook 裡不得有「只累加、從不讀」的變數(M37④:看起來像保護、其實沒有人看得到)。
 #   2026-11-18 刪掉的舊提醒變數就是這種:Check 1 / 2 / 3 / 4 / 5 / 6 都往它累加,檔尾卻只輸出 BLOCKERS 與 PRUNE_TRIGGERS。
 #   判法:形如 VAR="${VAR}…" 的累加變數,把它自己的累加片段拿掉之後,非註解行裡必須還讀得到 $VAR / ${VAR…}。

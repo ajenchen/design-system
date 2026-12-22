@@ -142,7 +142,7 @@ const COVERAGE = {
   75: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(75) + ';npm run test:setup-governance(scripts/tests/test-setup-governance.mjs)驗 setup:all 依 committed exact lock 安裝、驗簽、高風險 audit 後才跑已安裝的 hooks-off checker,缺 lock / 多一份 shrinkwrap / 設定注入一律在安裝前擋;版本漂移由 checker 的 GOV-VERSION / GOV-PACKAGE-LOCK / GOV-SUPPLY / GOV-DEPS 擋。這一面只在夜間 governance-harnesses.yml 跑,PR 必過跑不到。2026-11-21 前另有 check_plugin_fork_health.sh 的 r2(legacy Claude plugin marketplace 版本差異提示,自述 non-authoritative),已 retired:只在 Claude + plugin + fork 才會跑,而 plugin 在非 ds-author target 一律不跑' },
   76: { tier: 'HOOK-ENFORCED', mechanism: 'check_escape_marker_abuse.sh(≥3 distinct OR ≥5 total = 超過額度 [consumer]:2026-11-27 起超過時理由 ≥10 字且不重複才放行,否則 BLOCK + per-line justification gate 空理由 BLOCK [consumer+DS] + -allow / -ok / -skip 三種字尾,2026-05-31 / 2026-11-27)' },
   77: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(77) },
-  78: { tier: 'HOOK-ENFORCED', mechanism: 'check_audit_post_report_validator.sh(宣稱獨立審查時要有這一輪綁定的 peer 與 dim 覆蓋對帳;沒要求就明記)' },
+  78: { tier: 'HOOK-ENFORCED', mechanism: 'check_audit_post_report_validator.sh(目前沒有可驗證的審查路線:宣稱做過審查一律擋;沒要求就明記,做不到標 REVIEW-BLOCKED)' },
   79: { tier: 'HOOK-ENFORCED', mechanism: 'check_tailwind_wildcard_in_docs.sh P0 BLOCKER' },
   80: { tier: 'HOOK-ENFORCED', mechanism: 'check_storybook_addon_packaging.sh r1_addon_subdir_ship P0 BLOCKER(原 check_addon_subdir_ship.sh,2026-06-11 prune merge)' },
   81: { tier: 'HOOK-ENFORCED', mechanism: 'check_storybook_addon_packaging.sh r2_preset_cjs P0 BLOCKER(原 check_storybook_addon_preset_cjs.sh)' },
@@ -180,7 +180,7 @@ const HOOK_RULE_ENFORCEMENT = {
   53: { enforcement: 'block', rule: 'check_spec_class_drift.sh:命中且 spec 檔頭沒有 @spec-class-drift-allow → exit 2;沒有只提醒的路徑(2026-11-21 WP-15b 升級,outputMode governance-context-or-block)' },
   57: { enforcement: 'block', rule: 'check_ds_anchor_preflight.sh M29 anchor:同 turn 未讀 DS canonical baseline → exit 2' },
   61: { enforcement: 'block-and-warn', rule: 'check_item_list_gap.sh(blocking):FileItem 清單外層這次寫入新增的 gap / 外框違規 → exit 2;check_datatable_invariants.sh r2(M23c,governance-context)只提醒' },
-  78: { enforcement: 'block', rule: 'check_audit_post_report_validator.sh Validator R / K / J:宣稱獨立審查卻沒有這一輪綁定的 peer、缺 peer verdict 或 dim 覆蓋對帳 → CRITICAL_FAIL → exit 2' },
+  78: { enforcement: 'block', rule: 'check_audit_post_report_validator.sh Validator R / L:宣稱做過獨立審查、有拍板題或 deep final report 卻沒寫審查狀態、文字豁免沒綁這一輪的 run → CRITICAL_FAIL → exit 2' },
 }
 const ENFORCEMENT_VALUES = ['block', 'warn', 'block-and-warn']
 // registrations outputMode → 這支 hook 在 adapter 契約下「能做到的」(interpretProviderHookChildResult:

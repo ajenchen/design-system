@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "3ce4a6b0e439d605df3db4a39dc1bd5f558f78a59411c6f05309896d1836e4ac",
+      "sha256": "d965caeb873f631d1f2a3721e9d738728f8d588b88b9bb3b9e0ba8cc2c16a668",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "8ddeda6965947957c8c4aa0d37b4122d34083c993c3557b8802daac844c9ba4c",
+      "sha256": "becba4e99d0f8d112b3846b0f1170e2a88783391195456e06271e432d3455999",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1895,7 +1895,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/provider-hook-output-transport.mjs",
-      "sha256": "c4e34afb6c1e6cdd23f8d740db28c61332799d2d06013097b6b5885d12b7552e",
+      "sha256": "58c8a2fc52c778d9c67097c27187b1c8c0ead29440af44fa7974774fa3b71949",
       "source": "scripts/lib/provider-hook-output-transport.mjs",
       "classification": null,
       "destination": null
@@ -3943,7 +3943,7 @@
     {
       "schemaVersion": 1,
       "file": "review/provider-review-binding.mjs",
-      "sha256": "00fd8e1f7193dc0d76b8c3d586889c51b8f8ff47e991a4682e6105937f3a3514",
+      "sha256": "c9bcc9d4d525eafd4cdd1bc91be43fafb339fe96df22d960e04825e8be5f1f25",
       "source": "packages/governance/src/provider-review-binding.mjs",
       "classification": null,
       "destination": null

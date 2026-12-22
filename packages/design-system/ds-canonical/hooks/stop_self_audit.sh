@@ -7,7 +7,6 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」
 # @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「CLI binary 必跑 4-test discovery(which / npx / package.json / auth.json),禁短路「not installed」假警報」
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」
 # @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」

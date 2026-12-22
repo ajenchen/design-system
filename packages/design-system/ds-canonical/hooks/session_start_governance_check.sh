@@ -114,12 +114,15 @@ fi
 # 認執行紀錄、不認字樣:要同時有 (a) prune commit 的標題行(type 是 prune 或 scope 含 knowledge-prune;squash 合回時是內文的「* 」行,
 # 判法同 validate-knowledge-prune-run.mjs isPruneSubject)與 (b) 量過的 `Phase0-After: <數字>`。只是提到 prune、
 # 或一般 commit 照抄一行 Phase0-After(2026-12-20 有十筆 docs(stories))都不會把時鐘歸零。Check 7 / 8 用同一支。
-last_prune_commit() {  # $1 = git log 的 --format
+last_prune_commit() {  # $1 = git log 的 --format;其餘 = 再加的條件
   git -C "$PROJECT_DIR" log -1 -E --all-match --format="$1" \
     --grep='^([*] )?(prune(\([^)]*\))?!?:|[A-Za-z]+\([^)]*knowledge-prune[^)]*\)!?:)' \
-    --grep='^Phase0-After:[[:space:]]*[0-9]' 2>/dev/null
+    --grep='^Phase0-After:[[:space:]]*[0-9]' "${@:2}" 2>/dev/null
 }
-LAST_PRUNE=$(last_prune_commit '%ct' || echo "")
+# 180 天只算全盤輪:收尾 commit 多帶一行 `Prune-Scope: full`(knowledge-prune SKILL「Phase 3」)。只整理一兩項的局部輪不歸零;
+# 歷史裡還沒有這一行時才退回上面的查法。Check 7 / 8 的基準照舊讀最近一筆,局部輪沒量的格照抄上次的值。
+LAST_PRUNE=$(last_prune_commit '%ct' --grep='^Prune-Scope:[[:space:]]*full[[:space:]]*$' || echo "")
+[ -n "$LAST_PRUNE" ] || LAST_PRUNE=$(last_prune_commit '%ct' || echo "")
 if [ -n "$LAST_PRUNE" ]; then
   NOW=$(date +%s)
   DAYS=$(( (NOW - LAST_PRUNE) / 86400 ))

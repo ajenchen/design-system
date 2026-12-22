@@ -657,9 +657,9 @@
     },
     "78": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_audit_post_report_validator.sh(宣稱獨立審查時要有這一輪綁定的 peer 與 dim 覆蓋對帳;沒要求就明記)",
+      "mechanism": "check_audit_post_report_validator.sh(目前沒有可驗證的審查路線:宣稱做過審查一律擋;沒要求就明記,做不到標 REVIEW-BLOCKED)",
       "enforcement": "block",
-      "enforcement_source": "rule:check_audit_post_report_validator.sh Validator R / K / J:宣稱獨立審查卻沒有這一輪綁定的 peer、缺 peer verdict 或 dim 覆蓋對帳 → CRITICAL_FAIL → exit 2",
+      "enforcement_source": "rule:check_audit_post_report_validator.sh Validator R / L:宣稱做過獨立審查、有拍板題或 deep final report 卻沒寫審查狀態、文字豁免沒綁這一輪的 run → CRITICAL_FAIL → exit 2",
       "hook_events": [
         "PostToolUse"
       ],

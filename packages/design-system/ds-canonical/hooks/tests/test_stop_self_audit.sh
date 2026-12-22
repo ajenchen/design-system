@@ -289,7 +289,6 @@ printf '%s\n' '{"secondOpinion":"completed","peerEvidence":true}' > "$EVIDENCE_R
 run_test "Test 11d: selected run with complete peer evidence → no block" 0 "" "deep audit 完成"
 
 serial_end
-# Restore the normal registry-resolved peer context for the peer-specific hook tests below.
 
 # Tests 12-14: inputs larger than a pipe buffer must preserve exact policy and I/O contracts.
 # Put each positive marker at the beginning so a producer→`grep -q` implementation would close

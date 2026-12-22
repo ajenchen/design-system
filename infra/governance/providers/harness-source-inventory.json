@@ -47,7 +47,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
-        "sha256": "c014698c206510f4f322ab668e6694dae87148454ab62c1f7a70becf2709c78a",
+        "sha256": "8ae5a3c9d92ad15fc7e78c5ac363414160f38a5a194f116d8560fd7950b49765",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh"
         ]

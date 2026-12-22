@@ -135,7 +135,7 @@ const BASE_COMMITS = [
   // 早於本規則(tree 裡還沒有 validator):沒有 trailer 也只會被列出、不檢查
   { files: { 'docs/a.md': 'a\n' }, message: 'prune(knowledge-prune D1-01): 早於本規則的 commit\n' },
   { files: { [RULE_FILE]: '// fixture:規則從這個 commit 起生效\n', 'docs/b.md': 'b\n' }, message: PRUNE_MESSAGE('prune(knowledge-prune D1-02): 重複段落改成指標', 'D1-02') },
-  { files: { 'docs/c.md': 'c\n' }, message: PRUNE_MESSAGE('fix(knowledge-prune 反駁 #1): memory 前後矛盾', 'D4-03') },
+  { files: { 'docs/c.md': 'c\n' }, message: PRUNE_MESSAGE('fix(knowledge-prune 反駁 #1): memory 前後矛盾', 'D4-03', 'Prune-Scope: full\n') },
   // 只在內文提到 knowledge-prune:不是 prune commit,不檢查
   { files: { 'docs/d.md': 'd\n' }, message: 'docs(audit X): 修一個連結\n\n內文提到 knowledge-prune SKILL,但這不是 prune commit。\n' },
 ]
@@ -428,6 +428,21 @@ try {
     const moved = lossy('j-moved', { [RULES]: TEXT_GONE, 'packages/design-system/ds-canonical/rules/home.md': '# 新住處\nuser 原話「我說可以就是可以,\n就是授權」\n' })
     expectGreen('原話跟著搬到新住處(只換了行)', full('j-moved', { report: moved.report }, { repo: moved.repo }), ['✅ (j)'])
 
+    // 「user 原話」標在帶頭那一行、引文在下一行;帶頭行沒提到 user 的同形段落不算
+    const MEMO = 'governance/memory/feedback_sample.md'
+    const memo = (lead) => `# 規則\n\n${lead}\n> 「那你要怎麼評斷哪些要強制哪些不強制?」\n\n- 沒有出處的條目\n  - 「這一句只是舉例說明」\n`
+    const memoRepo = (name, lead) => {
+      const repo = makeRepo(name, [{ files: { [MEMO]: memo(lead) }, message: 'chore: 起點\n' }, ...BASE_COMMITS.slice(1)])
+      write(join(repo.root, MEMO), '# 規則\n')
+      git(repo.root, ['add', '-A'])
+      git(repo.root, ['commit', '-q', '-m', 'docs: 整理'])
+      return { repo, report: mutateAll(mutateAll(REPORT, short(C_SHA), short(repo.shas[2])), short(D_SHA), short(repo.shas[3])) }
+    }
+    const led = memoRepo('j-lead', '**Why**(user 2026-05-27 verbatim):')
+    expectRed('原話標在上一行的也算', full('j-lead', { report: led.report }, { repo: led.repo }), 'j', [MEMO, '那你要怎麼評斷哪些要強制哪些不強制?'])
+    const plain = memoRepo('j-lead-plain', '**例**(教學用):')
+    expectGreen('同一種寫法、上一行沒提到 user → 不算原話', full('j-lead-plain', { report: plain.report }, { repo: plain.repo }), ['✅ (j)', '刪改到 0 句'])
+
     const dangling = lossy('k-dangling', { [GATE]: null })
     const danglingResult = full('k-dangling', { report: dangling.report }, { repo: dangling.repo })
     expectRed('刪掉的檢查還有 workflow 在呼叫', danglingResult, 'k', ['.github/workflows/ci.yml', GATE])
@@ -474,6 +489,10 @@ try {
       files: { 'docs/e.md': 'e\n' },
       message: PRUNE_MESSAGE('prune(knowledge-prune D9-01 D9-02): 兩個 P2 塞進同一個 commit', 'D9-01, D9-02', 'Prune-Priority: P2E\n'),
     }])
+    const badScope = makeRepo('i-scope', [...BASE_COMMITS.slice(0, 3), { files: { 'docs/e.md': 'e\n' }, message: PRUNE_MESSAGE('prune(knowledge-prune D9-01): x', 'D9-01', 'Prune-Scope: partial\n') }])
+    expectRed('Prune-Scope 寫了 full 以外的值', run(badScope.root, ['--commits-only', `${badScope.shas[0]}..HEAD`]), 'i', ['Prune-Scope', 'partial'])
+    const noScope = makeRepo('i-no-scope', BASE_COMMITS.map((commit) => ({ ...commit, message: commit.message.replace('Prune-Scope: full\n', '') })))
+    expectRed('全盤輪收尾沒帶 Prune-Scope: full', full('i-no-scope', { report: mutateAll(mutateAll(REPORT, short(C_SHA), short(noScope.shas[2])), short(D_SHA), short(noScope.shas[3])) }, { repo: noScope }), 'i', ['Prune-Scope: full'])
     expectRed('Prune-Priority: P2E 卻有 2 個 ID', run(p2Declared.root, ['--commits-only', `${p2Declared.shas[0]}..HEAD`]), 'i', ['P2', 'D9-01, D9-02'])
     // 換個分隔符不得繞過「P2 只准 1 個 ID」:只認逗號拆時,這兩種寫法都 exit 0(本 repo 的 prune subject 就常用「 / 」)
     for (const [name, label, items] of [['i-p2-space', '空白分隔', 'D9-01 D9-02'], ['i-p2-slash', '「 / 」分隔', 'D9-01 / D9-02']]) {

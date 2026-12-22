@@ -455,7 +455,6 @@ let buildProviderHookStdinInvocation
 let sanitizeProviderHookEnvironment
 let providerHookExecutablePath
 let materializeProviderWriteStates
-let resolveProviderReviewBinding
 let resolveProviderHookEligibility
 let validateHookRegistrations
 let validateProviderRegistryDocument
@@ -508,10 +507,8 @@ try {
   }
   const reviewBindingPath = containedCanonicalPath('packages/governance/src/provider-review-binding.mjs', 'provider review binding resolver')
   const reviewBinding = await import(pathToFileURL(reviewBindingPath).href)
-  resolveProviderReviewBinding = reviewBinding.resolveProviderReviewBinding
   resolveProviderHookEligibility = reviewBinding.resolveProviderHookEligibility
-  if (typeof resolveProviderReviewBinding !== 'function'
-    || typeof resolveProviderHookEligibility !== 'function') {
+  if (typeof resolveProviderHookEligibility !== 'function') {
     throw new TypeError('provider review binding resolver exports are invalid')
   }
   const normalizerPath = containedCanonicalPath('packages/governance/src/provider-hook-normalization.mjs', 'provider hook normalizer')
@@ -2602,39 +2599,6 @@ const preparedDescriptors = selectedRegistrations.map((registered) => {
     && (registered.event !== 'PreToolUse' || operation !== 'write')) {
     fail(`provider hook adapter blocked:${selectedHookName}:proposed-text input contract requires a PreToolUse write`)
   }
-  let peer = registered.eligibility?.peer ?? null
-  if (descriptor.reviewSkill && !peer) {
-    try {
-      const resolved = resolveProviderReviewBinding({
-        registry,
-        skill: descriptor.reviewSkill,
-        selfProviderId: provider.id,
-        requireCertificationContract: ['deep-audit-cross-codex', 'independent-review'].includes(descriptor.reviewSkill),
-      })
-      peer = resolved.peer
-      if (!peer && resolved.selectionReasonCode) {
-        fail(`provider hook adapter blocked:${selectedHookName}:${resolved.selectionReasonCode}`)
-      }
-    } catch (error) {
-      fail(`provider hook adapter blocked:${selectedHookName}:${error.code || 'PEER_REVIEW_BINDING_UNAVAILABLE'}`)
-    }
-  }
-  for (const requirement of descriptor.requires || []) {
-    if (requirement === 'peer-review-binding' && !peer) {
-      fail(`provider hook adapter blocked:${selectedHookName}:PEER_REVIEW_BINDING_UNAVAILABLE`)
-    }
-    if (requirement === 'peer-cli') {
-      const cli = peer?.runtime?.cli
-      if (!peer
-        || !cli?.executable
-        || !cli?.localExecutable
-        || !cli?.replyArtifactPrefix
-        || !cli?.briefInvocationMarkers?.length
-        || !cli?.discoveryMarkers?.length) {
-        fail(`provider hook adapter blocked:${selectedHookName}:PEER_CLI_METADATA_UNAVAILABLE`)
-      }
-    }
-  }
   const hookPath = resolve(hookRoot, selectedHookName)
   if (!isContainedPath(hookRoot, hookPath)) {
     fail('provider hook adapter blocked:hook path escaped canonical root')
@@ -2666,7 +2630,6 @@ const preparedDescriptors = selectedRegistrations.map((registered) => {
     missingRuntime,
     outputMode,
     inputContract,
-    peer,
   }
 })
 
@@ -2840,7 +2803,6 @@ function descriptorEnvironment(prepared) {
     && prepared.descriptor.transcript !== 'none'
     ? verifiedTranscriptPath
     : ''
-  const peer = prepared.peer
   return {
     ...environment,
     GOVERNANCE_TRANSCRIPT_PATH: transcriptPath,
@@ -2852,8 +2814,6 @@ function descriptorEnvironment(prepared) {
     GOVERNANCE_WRITE_STATE_TRUST: prepared.inputContract === 'proposed-text-v1'
       ? 'runner-v1'
       : 'unavailable',
-    GOVERNANCE_PEER_PROVIDER: peer?.id || '',
-    GOVERNANCE_PEER_DISPLAY_NAME: peer?.displayName || '',
   }
 }
 
