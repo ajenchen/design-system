@@ -625,6 +625,72 @@ export const InPopover = () => (
 '
 expect_block "23d. R9 有框區塊寫成同檔元件再放進 PopoverContent → 照擋" "R9 hand-craft overlay"
 
+# 23e–23i. 頁首下面的直排內容區、重複的列都不是標頭(2026-12-22 考題實測的誤擋);單列工具列、浮層內、前面沒有頁首的照擋
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-below-chrome.stories.tsx" '
+// @story-baseline: packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx#SingleRow
+export const CasePane = () => (
+  <div className="flex h-full flex-col">
+    <ChromeHeader className="bg-surface"><h1 className="flex-1 text-body-lg font-medium">客服案件</h1></ChromeHeader>
+    <div className="flex shrink-0 flex-col gap-[var(--layout-space-tight)] border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+      <Input startIcon={Search} placeholder="搜尋客戶、主旨或編號" aria-label="搜尋案件" />
+      <SegmentedControl aria-label="處理狀態" options={STATUS} />
+    </div>
+    {opened ? <Empty title="找不到這個案件" /> : (
+      <>
+        <ScrollArea aria-label="案件內容" className="min-h-0 flex-1">
+          <div className="flex flex-col gap-[var(--layout-space-loose)] border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-loose)]">
+            <p className="text-body-lg font-medium">發票抬頭要改</p>
+          </div>
+        </ScrollArea>
+      </>
+    )}
+  </div>
+);
+'
+expect_pass_silent "23e. R9 頁首下面的搜尋篩選區、會捲動的摘要(直排)→ 不擋"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-rows.stories.tsx" '
+export const Loading = () => (
+  <div role="status" aria-label="案件清單載入中">
+    {Array.from({ length: 10 }, (_, i) => (
+      <div key={i} className="flex flex-col gap-2 border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><Skeleton className="h-4 w-24" /></div>
+    ))}
+  </div>
+);
+'
+expect_pass_silent "23f. R9 重複的列(.map / Array.from)→ 不擋"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-single-row-toolbar.stories.tsx" '
+// @story-baseline: packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx#SingleRow
+export const CasePane = () => (
+  <div className="flex h-full flex-col">
+    <ChromeHeader><h1 className="text-body-lg font-medium">客服案件</h1></ChromeHeader>
+    <div className="flex items-center justify-between border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><h2 className="text-body font-medium">待處理</h2><Button size="sm">新增案件</Button></div>
+  </div>
+);
+'
+expect_block "23g. R9 頁首下面手刻的單列標題列 → 照擋" "R9 hand-craft overlay"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-column-in-overlay.stories.tsx" '
+// @story-baseline: packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx#SingleRow
+export const InPopover = () => (
+  <PopoverContent>
+    <ChromeHeader>上傳</ChromeHeader>
+    <div className="flex flex-col border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><span className="text-body font-medium">上傳檔案</span><span>3 個檔案</span></div>
+  </PopoverContent>
+);
+'
+expect_block "23h. R9 同一段直排放進浮層 → 照擋" "R9 hand-craft overlay"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-column-no-chrome.stories.tsx" '
+export const UploadPanel = () => (
+  <aside>
+    <div className="flex flex-col border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><span className="text-body font-medium">上傳檔案</span><span>3 個檔案</span></div>
+  </aside>
+);
+'
+expect_block "23i. R9 直排但前面沒有頁首(它自己就是標頭)→ 照擋" "R9 hand-craft overlay"
+
 # 24. R10 link_canonical: text-primary hover:underline → 擋(2026-12-20 BL-760 由只提醒升級)
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
 <span className="text-primary hover:underline font-medium cursor-pointer">查看詳情</span>
