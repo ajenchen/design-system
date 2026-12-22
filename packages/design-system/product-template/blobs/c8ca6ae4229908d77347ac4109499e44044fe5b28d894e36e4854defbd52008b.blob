@@ -60,6 +60,8 @@ import {
 // BL-431:「寫在 class 裡、看起來是 utility 的字串,Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」的唯一判定處;corpus 也出貨同一支
 //(consumer/lib/tailwind-utility.cjs + 它的 worker),ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的那一份。
 import tailwindUtility from './lib/tailwind-utility.cjs'
+// 註解的唯一判法(BL-817 同族);corpus 也出貨同一支(consumer/lib/source-comments.mjs)
+import { maskComments } from './lib/source-comments.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -743,10 +745,11 @@ function readWorkflowRepositoryText(repoRoot, relativePath) {
 
 // node 執行的 repo 內 JS 檔:原始碼裡有沒有呼叫 npm 發布。只認呼叫的形狀(引數陣列 / exec 系列字串 / zx / libnpmpublish),
 // 訊息或註解裡的「npm publish」字樣、拒絕清單(!['publish', …].includes)都不算。
-function javascriptPublishesToNpm(source) {
-  const code = String(source)
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/(^|[^:\\'"`])\/\/.*$/gm, '$1')
+function javascriptPublishesToNpm(source, path) {
+  let code = String(source)
+  // 註解的判法只住 lib/source-comments.mjs(認得字串:'src/*' 不會把後面的程式一路當註解吃掉,BL-817 同族)。
+  // 判讀收尾對不起來、產品又載不到 TypeScript 時不剝註解:寧可多擋一個寫在註解裡的發布,不漏掉真的發布。
+  try { code = maskComments(code, { path }) } catch { /* 原文照判 */ }
   const publishCommand = String.raw`(?:npx\s+(?:-\S+\s+)*)?(?:(?:npm|pnpm|bun)\s+(?:stage\s+)?publish|yarn\s+(?:npm\s+)?publish)\b`
   return [
     /[\w$)\]]\s*\(\s*(?:[^()[\]{};]*?,\s*)?\[\s*(['"`])publish\1/,
@@ -812,7 +815,7 @@ function analyzeShellForNpmPublish(source, context) {
     // 不存在 = 不是 repo 內的檔(照一般指令);存在卻讀不了(符號連結、過大)= 丟出,該步以儀器失效擋下
     const text = readWorkflowRepositoryText(repoRoot, path)
     if (text === null) return null
-    if (kind === 'javascript') return { events: javascriptPublishesToNpm(text) ? [{ kind: 'publish', form: `node ${path} (calls npm publish)`, protectedLocal: false }] : [], failsScript: false }
+    if (kind === 'javascript') return { events: javascriptPublishesToNpm(text, path) ? [{ kind: 'publish', form: `node ${path} (calls npm publish)`, protectedLocal: false }] : [], failsScript: false }
     seen.add(key)
     const result = nested(text, { errexit: Boolean(options.errexit), directory })
     seen.delete(key)

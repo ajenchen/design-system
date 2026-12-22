@@ -60,9 +60,13 @@ import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRo
 import { evaluateDsDevWarnings, loadDsDevWarningRegistry, parseDsDevWarningClaims, validateDsDevWarningRecords } from '../../audit-consumer-a11y.mjs'
 // T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
 import * as rowMove from '../../../packages/design-system/src/components/DataTable/lib/row-move.ts'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '../../..')
+/** 原始碼規則只看程式:註解換成空白(判法住 scripts/lib/source-comments.mjs)、空行拿掉 */
+const dropBlank = (code) => code.split('\n').filter((l) => l.trim()).join('\n')
+const codeLines = (src) => dropBlank(maskComments(src, { kind: 'tsx' }))
 // `--build=<dir>`(預設 storybook-static):量另一份建置。給對照組用 —— 在建置的**複本**上注入違規 / 拔檔,
 // 不必動工作樹裡的 storybook-static(別的閘與 agent 正在讀它)。
 const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--build='))?.slice('--build='.length) ?? 'storybook-static')
@@ -2812,7 +2816,7 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   // 原始碼(2026-12-17,I53 (f)):表格的 DndContext 把 dnd-kit 的版面位移補償關掉(autoScroll 傳 DND_AUTO_SCROLL、該常數 layoutShiftCompensation: false)。
   // 對照組:拿掉 autoScroll 那一行、把 false 改回 true,規則式都必須不成立。
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const code = (t) => t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+  const code = codeLines
   const holds = (t) => /const DND_AUTO_SCROLL = \{ layoutShiftCompensation: false \} as const/.test(code(t)) && /<DndContext\b[\s\S]{0,4000}?\bautoScroll=\{DND_AUTO_SCROLL\}/.test(code(t))
   record('I53', '原始碼|表格的 DndContext 關掉 dnd-kit 的版面位移補償(被拖的列重新掛上時不把表身拉回去)', holds(src))
   for (const [name, broken] of [
@@ -2833,7 +2837,7 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   // 原始碼:清虛擬捲動尺寸快取只准經 measureKeepingMountedRows(本檔唯一的 .measure() 在它裡面),而且它清完會把仍掛著的列量回真實高度。
   // 對照組:估計值那一處改回直接 measure()、拖曳那一處加回 measure()、輔助函式拿掉量回那一段 —— 三種寫法規則式都必須不成立。
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const code = (t) => t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+  const code = codeLines
   const holds = (t) => /function measureKeepingMountedRows\(v: [^)]*\) \{\s*v\.measure\(\)\s*v\.getVirtualItemForOffset\(0\)\s*for \(const node of v\.elementsCache\.values\(\)\) \{[\s\S]*?v\.resizeItem\(index, v\.options\.measureElement\(node, undefined, v\)\)/.test(t)
     && (code(t).match(/\.measure\(\)/g) ?? []).length === 1
     && /^\s*measureKeepingMountedRows\(virtualizer\)$/m.test(t)
@@ -3848,7 +3852,7 @@ const measureSharedInvariant = () => page.evaluate(() => {
   const fontHolds = (t) => {
     // 只看程式、不看註解(註解會寫「修前只聽 fonts.ready」這種沿革)
     // 三區觀察者那個 effect = 依賴 [rowsMayGrow, multiRegion, syncSharedRowHeights] 的那一個;單盒結構(BL-011 B)觀察者帶 entries 只認寬變,不綁觀察者寫法、只取 effect 範圍
-    const effect = (t.match(/React\.useEffect\(\(\) => \{\n\s*if \(!rowsMayGrow \|\| !multiRegion\) return[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '').replace(/\/\/.*$/gm, '')
+    const effect = (maskComments(t, { kind: 'tsx' }).match(/React\.useEffect\(\(\) => \{\n\s*if \(!rowsMayGrow \|\| !multiRegion\) return[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '')
     return /fonts\?\.addEventListener\('loadingdone', onFontsLoaded\)/.test(effect) && /fonts\?\.removeEventListener\('loadingdone', onFontsLoaded\)/.test(effect)
       && !/fonts\??\.ready/.test(effect) && !/requestAnimationFrame|setInterval|setTimeout/.test(effect)
   }
@@ -3856,6 +3860,8 @@ const measureSharedInvariant = () => page.evaluate(() => {
   for (const [name, broken] of [
     ['拿掉 cleanup 的 removeEventListener', src.replace("fonts?.removeEventListener('loadingdone', onFontsLoaded); ", '')],
     ['改回只聽 fonts.ready', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", 'void document.fonts?.ready.then(onFontsLoaded)')],
+    // 註解記號在字串裡、違規在後面(BL-817 同族):以前從 'image/*' 剝到 effect 裡下一個註解結尾,多聽的那一條看不到
+    ['字串裡有註解記號、後面另聽 fonts.ready', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", "fonts?.addEventListener('loadingdone', onFontsLoaded); const accept = 'image/*'; void document.fonts?.ready.then(onFontsLoaded); /* 說明 */")],
     ['改成每幀輪詢', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", "fonts?.addEventListener('loadingdone', onFontsLoaded); const poll = () => { onFontsLoaded(); requestAnimationFrame(poll) }")],
   ]) record('I15', `字型晚到|原始碼對照組|${name}後規則式必須不成立`, broken !== src && !fontHolds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   console.log('\n--- I15 字型晚到(BL-513)---')
@@ -4834,7 +4840,7 @@ for (const [storyName, label, steps] of [
   //   (2) 第一版改用 `ro.observe` 當錨,但**先切窗、後剝註解**,於是被檔案上方那句
   //       「原本 `ro.observe(el)` …」的**註解**騙走錨點,三條斷言一起假紅。
   // 現行:**先剝註解、再找錨點**,而且找不到錨點就當場 FAIL(fail closed)。
-  const code = src.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
+  const code = codeLines(src)
   const roIdx = code.indexOf('ro.observe')
   record('I27a', '找得到 ResizeObserver 的 observe 呼叫(找不到 = 這條閘根本沒驗到東西)',
     roIdx >= 0, roIdx < 0 ? 'person-display.tsx 內找不到 ro.observe' : 'ok')
@@ -7162,7 +7168,7 @@ function i61Measure(scope) {
       const s = t.indexOf('const rowDropCollisionDetection: CollisionDetection = React.useCallback(')
       const e = s >= 0 ? t.indexOf('}, [parentMap])', s) : -1
       if (s < 0 || e < 0) return ''
-      const code = t.slice(s, e).split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n')
+      const code = dropBlank(maskComments(t, { kind: 'tsx' }).slice(s, e))
       const k = code.indexOf('if (!cursor) {'); const close = k >= 0 ? code.indexOf('\n    }\n', k) : -1
       return close > k ? code.slice(close) : ''
     }
@@ -7197,7 +7203,7 @@ function i61Measure(scope) {
     // dnd-kit 拿它的可捲動祖先(釘選面板 overflow hidden)決定自動捲動誰 → 拖到頂邊不往上捲。瀏覽器面由 G2 量(列拖曳 × 虛擬捲動 story
     // 有 DS 自動補的 ⋯ 欄 = 右側釘選區;修前 build 實跑 G2「自動捲動沒捲到頂(scrollTop = 2028)」);這裡守原始碼,對照組 = 加回 useDroppable。
     const mirrorBody = (t) => { const s = t.indexOf('function MirrorRowProvider('); const e = s >= 0 ? t.indexOf('\n}\n', s) : -1; return s >= 0 && e > s ? t.slice(s, e) : '' }
-    const mirrorHolds = (t) => { const b = mirrorBody(t).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n'); return b.length > 0 && !/\buse(Droppable|Draggable|Sortable)\(/.test(b) }
+    const mirrorHolds = (t) => { const b = mirrorBody(maskComments(t, { kind: 'tsx' })); return b.length > 0 && !/\buse(Droppable|Draggable|Sortable)\(/.test(b) }
     record('G', '原始碼|MirrorRowProvider(釘選區的列)不掛 useDroppable / useDraggable / useSortable', mirrorHolds(src), mirrorBody(src) ? '' : '找不到 MirrorRowProvider(儀器失效)')
     const MIRROR_ANCHOR = '  const ctxValue: SortableRowCtxValue = React.useMemo(() => ({\n    setNodeRef: mirrorRowNodeRef,'
     const mirrorBroken = src.replace(MIRROR_ANCHOR, `  const droppable = useDroppable({ id: 'x', data: { type: 'row' } })\n${MIRROR_ANCHOR.replace('mirrorRowNodeRef', 'droppable.setNodeRef')}`)

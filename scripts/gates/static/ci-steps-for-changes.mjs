@@ -117,6 +117,7 @@ import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { cheapLineVerdict, cheapStaticSelection, cheapStaticThreshold, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -1747,15 +1748,11 @@ const REPO_PATH_MENTION = /(?<![A-Za-z0-9_.@-])((?:scripts|infra|packages|govern
  * 行尾註解不拆(# 可能在字串裡;寧可多算引用)。
  */
 export function codeLines(file, text) {
-  const js = /\.(?:mjs|cjs|js)$/.test(file)
-  let block = false
-  return String(text).split('\n').filter((line) => {
-    const t = line.trim()
-    if (!js) return !t.startsWith('#')
-    if (block) { if (t.includes('*/')) block = false; return false }
-    if (t.startsWith('/*')) { block = !t.includes('*/', 2); return false }
-    return !t.startsWith('//') && !t.startsWith('*')
-  }).join('\n')
+  const lines = String(text).split('\n')
+  if (!/\.(?:mjs|cjs|js)$/.test(file)) return lines.filter((line) => !line.trim().startsWith('#')).join('\n')
+  // 哪裡是註解由 scripts/lib/source-comments.mjs 認:樣板字串裡以 // 或 * 開頭的行是程式(以前被當註解,那幾行寫到的引用看不到,BL-817 同族)
+  const code = maskComments(String(text), { path: file }).split('\n')
+  return lines.filter((_line, i) => code[i].trim()).join('\n')
 }
 
 /**

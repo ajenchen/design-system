@@ -1435,7 +1435,7 @@
     },
     {
       "path": "governance/bin/approval-evidence.mjs",
-      "sha256": "d93c1141fc634e1a1be574d2e18ee0a39b939ff748e579b10171bcfc1e24d9fe",
+      "sha256": "5fbb59284cedcc0ef53cdd1baa78a27751ad36b52ecfce7209c38ac2582b414d",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "c2ce0e460389f8cd50edc64a866395805a2b1594aac065c5e961ce29a330e18b",
+      "sha256": "4b59338fd9b6142299198cc8074f39695950700c6f84a151bacb9b9595cb0041",
       "mode": "644"
     },
     {
@@ -1585,7 +1585,7 @@
     },
     {
       "path": "scripts/consumer-source-harness.mjs",
-      "sha256": "0132c34092eb70ff646d7296c9c1624ff44d34cd8638882ec8f8570bf5268145",
+      "sha256": "8bf511c3f31c3d52591ae0fa52ccd5b52dab8145371124a7e4dcf228d1d9b20a",
       "mode": "644"
     },
     {
@@ -1600,7 +1600,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "51f8da334887ab460517b45d24c386fe1deb6e3a70fdda0e0311f1f236d5a0d8",
+      "sha256": "c8ca6ae4229908d77347ac4109499e44044fe5b28d894e36e4854defbd52008b",
       "mode": "755"
     },
     {
@@ -1689,6 +1689,11 @@
       "mode": "644"
     },
     {
+      "path": "scripts/lib/source-comments.mjs",
+      "sha256": "8ba04bf00c73ba1319d5c6a7fa2f50f9c44026145568d3ab4d319d30e069a468",
+      "mode": "644"
+    },
+    {
       "path": "scripts/lib/static-route-registry.mjs",
       "sha256": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
       "mode": "644"
@@ -1735,7 +1740,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "d0eedc3c6b8337912a556f6040ea2a23e1743079ca248fb50adf2308df2d822c",
+      "sha256": "ab562bc577390be269993af99fb33164f3c94c5a0aa1d61376ec6c86d1afcfc9",
       "mode": "644"
     },
     {

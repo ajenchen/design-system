@@ -426,6 +426,8 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/npm-registry-mirror.mjs': join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
   // BL-153:產品 workspace 版圖(登記過的共用層)與跨 app 匯入邊界唯一判定處;governance-check / consumer-source-harness 都 import 它。
   'scripts/lib/product-workspaces.mjs': join(ROOT, 'scripts/lib/product-workspaces.mjs'),
+  // BL-817 同族:原始碼裡哪幾段是註解的唯一判法;governance-check import 它。
+  'scripts/lib/source-comments.mjs': join(ROOT, 'scripts/lib/source-comments.mjs'),
   // BL-431:class 裡寫了主題產生不出樣式的 utility 唯一判定處;governance-check import 它,它再以 worker 執行緒載入 worker 檔(不是 import,
   // 所以 runtime 閉包看不到 worker,這裡明列)。ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的同一份。
   'scripts/lib/tailwind-utility.cjs': join(ROOT, 'scripts/lib/tailwind-utility.cjs'),
@@ -2309,6 +2311,17 @@ export function buildCorpus({
     sha256: createHash('sha256').update(verifyConsumerGateBody).digest('hex'),
     source: 'scripts/lib/verify-consumer-gate.mjs',
   })
+  // 已安裝的 checker 同樣 import ./lib/source-comments.mjs(BL-817 同族:判「node 執行的檔有沒有發布到 npm」前先拿掉註解),所以這支也隨 corpus 出貨、進 lock。
+  const sourceCommentsBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/source-comments.mjs'),
+    'source comment judgment',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/source-comments.mjs'), sourceCommentsBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/source-comments.mjs',
+    sha256: createHash('sha256').update(sourceCommentsBody).digest('hex'),
+    source: 'scripts/lib/source-comments.mjs',
+  })
   // 已安裝的 checker 同樣 import ./lib/tailwind-utility.cjs(BL-431:class 裡寫了 DS 主題產生不出樣式的 utility = GOV-UNDEFINED-UTILITY-001),
   // 它再以 worker 執行緒載 tailwind-utility-worker.cjs;兩支都隨 corpus 出貨、進 lock。ESLint 規則 no-undefined-tailwind-utility
   // 也引用套件裡出貨的這一份(packages/design-system/tools/eslint-plugin/lib/ds-tailwind-utility.js),判定只有一份。
@@ -2341,7 +2354,7 @@ export function buildCorpus({
     lockEntries.push({ file: artifact, sha256: digest, source: relative(ROOT, source), destination })
     // The native TSX analyzer imports only authenticated modules at their DS
     // paths. Keep their bytes identical to the managed, hooks-off CLI.
-    if (destination === 'scripts/lint-ds-internal-imports.mjs' || destination === 'scripts/lib/consumer-output-roots.mjs') {
+    if (destination === 'scripts/lint-ds-internal-imports.mjs' || destination === 'scripts/lib/consumer-output-roots.mjs' || destination === 'scripts/lib/source-comments.mjs') {
       const file = join(outDir, destination)
       mkdirSync(dirname(file), { recursive: true })
       writeFileSync(file, body, { mode: 0o444 })

@@ -126,6 +126,7 @@ import {
   stripCodeCommentLines,
 } from '../../lib/workflow-invocation-surface.mjs'
 import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
@@ -958,7 +959,7 @@ if (!/humanRows:\s*readHumanDueRows\(\)/.test(source[RELEASE_ORCHESTRATOR] ?? ''
 const THRESHOLD_NAME = /(?:^|_)(?:MAX|MIN|LIMIT|BUDGET|THRESHOLD|TOLERANCE|CAP|EPS|EPSILON|MARGIN|RATIO|PCT|PERCENT|PX|MS|SECONDS|MINUTES|DAYS)(?:_|$)/
 const THRESHOLD_LINE = /^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*(-?\d[\d_]*(?:\.\d+)?)\b/
 // 等號右邊整個算式(去掉行尾註解與分號,空白壓成一格):凍結名單記的「值」
-const thresholdExpression = (line) => line.replace(/^[^=]*=\s*/, '').replace(/\s*\/\/.*$/, '').replace(/\s*;\s*$/, '').replace(/\s+/g, ' ').trim()
+const thresholdExpression = (line) => maskComments(line, { kind: 'ts' }).replace(/^[^=]*=\s*/, '').trimEnd().replace(/\s*;\s*$/, '').replace(/\s+/g, ' ').trim()
 // 凍結名單一筆 = 「id=值」;id 本身不含 =
 const splitThresholdEntry = (entry) => { const at = String(entry).indexOf('='); return at < 0 ? { id: String(entry), value: null } : { id: entry.slice(0, at), value: entry.slice(at + 1) } }
 // @value-source 連「那一句」一起記(0.1.0-beta.161 trig2c 價值閘 ③;user 2026-12-07「我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？」):
@@ -1920,6 +1921,8 @@ if (SELFTEST) {
   // 「有改判定」= 去掉註解、空白、宣告之後真的不同(只動這些不算跟上)
   const code = '// 說明\nconst LIMIT = 1 // 上限\n'
   const logicCases = [['多一行註解', `// 另一行\n${code}`, true], ['多一個空行', `\n${code}`, true], ['行尾註解改字', code.replace('上限', '上限改說法'), true], ['只改宣告', `${traceDecl('第一條', '確定性檢查')}\n${code}`, true], ['改一行判定', code.replace('= 1', '= 2'), false]]
+  // 字串裡的「 // 」不是註解:它後面的判定改了要算改(BL-817 同族,以前從那裡切掉、看不到)
+  if (logicOf("const SEP = ' // '; const LIMIT = 1", 'js') === logicOf("const SEP = ' // '; const LIMIT = 2", 'js')) { klPass = false; console.log('    ✗ 判定有沒有變「字串裡有兩條斜線、後面的值改了」:應有變') }
   for (const [label, head, same] of logicCases) if ((logicOf(code, 'js') === logicOf(head, 'js')) !== same) { klPass = false; console.log(`    ✗ 判定有沒有變「${label}」:應${same ? '沒變' : '有變'}`) }
   // 半守的句子數與待判段數:有實作的段兩句、引文蓋一句 → 沒判 1;第二句列 quote 或整段判過 → 0;名單上的檔還沒判的段 2
   const klUnits = ruleUnits([{ file: KL }], () => klBase, new Set([KL_REF]), new Set()).units

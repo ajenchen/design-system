@@ -21,6 +21,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
 import { foreignModuleFiles } from './repo-scratch.mjs'
+import { maskComments } from './source-comments.mjs'
 
 export class SurfaceInstrumentError extends Error {}
 
@@ -590,7 +591,7 @@ export function cssSurface(cssFiles) {
   const utilities = new Map()
   const decls = []
   for (const [rel, text] of cssFiles) {
-    const body = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const body = maskComments(text, { kind: 'css' })
     const lineOf = (i) => body.slice(0, i).split('\n').length
     for (const m of body.matchAll(/(^|[;{\s])(--[A-Za-z0-9_-]+)\s*:/g)) {
       const before = body.slice(Math.max(0, m.index - 12), m.index + m[1].length)

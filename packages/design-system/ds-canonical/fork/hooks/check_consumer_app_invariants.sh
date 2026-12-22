@@ -248,7 +248,7 @@ if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exi
 # PostToolUse Edit payloads contain only the changed fragment. Native table classification needs
 # the complete, now-written file to prove that a table belongs to one bounded contentEditable
 # document pipeline rather than an app data grid. Keep all other checks fragment-based; only P10
-# consumes this full-file view. A symlink is never accepted as classification evidence.
+# and Pattern 6 (is any overlay already open elsewhere in the file) consume this full-file view. A symlink is never accepted as classification evidence.
 TABLE_CONTEXT="$CONTENT"
 if { [ "$TOOL" = "Edit" ] || [ "$TOOL" = "MultiEdit" ]; } \
   && [ -f "$FILE" ] && [ ! -L "$FILE" ]; then

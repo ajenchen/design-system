@@ -105,6 +105,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { DOC_HEADING_LEVELS, documentHeadingSpec } from '../../lib/doc-heading-zones.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/tutorial-page-invariant.mjs'
@@ -907,7 +908,7 @@ const OWN_GAP = /^-?(?:gap(?:-[xy])?|space-[xy]|[mp][trblxyse]?)-/
 const EXAMPLE_GAP = 'mt-[var(--layout-space-loose)]'
 /** 把 Storybook 預設歸零的值與頁面底色 */
 const RESET_VALUE = /^(?:0|none|normal|inherit|contents|var\(--canvas\))$/
-const blankComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+const blankComments = (css) => maskComments(css, { kind: 'css' })
 const lineAtOffset = (text, pos) => text.slice(0, pos).split('\n').length
 
 /**

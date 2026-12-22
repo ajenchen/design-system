@@ -50,6 +50,7 @@ import { resolveBase } from './story-layer-drift-invariant.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { valueSourceScannedByReachability } from '../../lib/value-source-scope.mjs'
 import { processRefsInJsonText, runSelftest as runAnchoredRefSelftest } from '../../lib/anchored-ref.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = 'packages/design-system/src'
@@ -93,8 +94,6 @@ export function tokenUsesTs(file, text, re) {
   return out
 }
 
-/** CSS 註解換成空白(保留行數與位置) */
-const blankCssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
 /** `@utility 名字 { … }` 整段 → [{ name, start, end }](CSS 的樣式名也是頂層宣告;2026-12-22 文件樣式 stories-helpers/document.css) */
 function cssUtilities(clean) {
   const out = []
@@ -112,7 +111,7 @@ function cssUtilities(clean) {
 
 /** 一個 CSS 檔裡命中 re 的自訂屬性宣告(`--x: …`)或樣式名(`@utility x { … }`)→ 名字;註解先拿掉。`--color-*` 是 @theme 橋接別名,不算消費者。 */
 export function tokenUsesCss(text, re) {
-  const clean = blankCssComments(text)
+  const clean = maskComments(text, { kind: 'css' })
   const utilities = cssUtilities(clean)
   const out = []
   let at = 0
@@ -130,7 +129,7 @@ export function tokenUsesCss(text, re) {
 /** 某個登記的宣告的原文(TS:頂層宣告整段;CSS:變數那一行、`@utility` 整段)。找不到 → null */
 export function declarationText(file, text, name) {
   if (file.endsWith('.css')) {
-    const clean = blankCssComments(text)
+    const clean = maskComments(text, { kind: 'css' })
     const utility = cssUtilities(clean).find((u) => u.name === name)
     if (utility) return clean.slice(utility.start, utility.end)
     const line = clean.split('\n').find((l) => new RegExp(`^\\s*${name.replace(/[$-]/g, '\\$&')}\\s*:`).test(l))
@@ -591,7 +590,7 @@ export function parseBlamePorcelain(text) {
 export function declaredNames(file, text) {
   const names = new Set()
   if (file.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    const clean = maskComments(text, { kind: 'css' })
     for (const m of clean.matchAll(/(--[\w-]+)\s*:/g)) names.add(m[1])
     for (const m of clean.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) names.add(m[1])
     for (const m of clean.matchAll(/@keyframes\s+([\w-]+)/g)) names.add(m[1])

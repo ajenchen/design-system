@@ -205,7 +205,7 @@ const HALF_WIDTH = { '\uFF08': '(', '\uFF09': ')', '\uFF1A': ':', '\uFF0C': ',' 
 /** 比名稱用:去掉空白、引號與反引號,全形標點換半形 */
 const storyText = (t) => t.replace(/[\s`*"'“”‘’\\]/g, '').replace(/[\uFF08\uFF09\uFF1A\uFF0C]/g, (c) => HALF_WIDTH[c])
 /** 範例檔裡看得到的字(去掉註解) */
-export const storySourceText = (source) => storyText(source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))
+export const storySourceText = (source) => storyText(maskComments(source))
 
 /** 核心判定(第四條):stories = Map(範例檔名 → storySourceText 的結果) */
 export function findMissingStoryNames(text, stories) {

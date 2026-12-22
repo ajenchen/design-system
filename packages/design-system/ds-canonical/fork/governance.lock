@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "51f8da334887ab460517b45d24c386fe1deb6e3a70fdda0e0311f1f236d5a0d8",
+      "sha256": "c8ca6ae4229908d77347ac4109499e44044fe5b28d894e36e4854defbd52008b",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1057,6 +1057,14 @@
       "file": "consumer/lib/product-workspaces.mjs",
       "sha256": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
       "source": "scripts/lib/product-workspaces.mjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/lib/source-comments.mjs",
+      "sha256": "8ba04bf00c73ba1319d5c6a7fa2f50f9c44026145568d3ab4d319d30e069a468",
+      "source": "scripts/lib/source-comments.mjs",
       "classification": null,
       "destination": null
     },
@@ -1167,7 +1175,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "0132c34092eb70ff646d7296c9c1624ff44d34cd8638882ec8f8570bf5268145",
+      "sha256": "8bf511c3f31c3d52591ae0fa52ccd5b52dab8145371124a7e4dcf228d1d9b20a",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -1279,7 +1287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "d0eedc3c6b8337912a556f6040ea2a23e1743079ca248fb50adf2308df2d822c",
+      "sha256": "ab562bc577390be269993af99fb33164f3c94c5a0aa1d61376ec6c86d1afcfc9",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1427,6 +1435,14 @@
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/b3692ea35ffc47fd0e7f57d626b285292ea11697357c505f3fb1543f7731518d.blob",
+      "sha256": "8ba04bf00c73ba1319d5c6a7fa2f50f9c44026145568d3ab4d319d30e069a468",
+      "source": "scripts/lib/source-comments.mjs",
+      "classification": null,
+      "destination": "scripts/lib/source-comments.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1615,7 +1631,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "ce7227c01ad82c45b48c6bcec115efbe373e036916064f6717f14b8096ebbe3c",
+      "sha256": "18d3360768a480d970adc2c2f0bba79abe4b20a95bfcc76d3b0db19eef841b43",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1767,7 +1783,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_ds_removed_names.sh",
-      "sha256": "f5c9c87d709e3fab8fa108cbd6dfa2152dce551a93ae14d2126e7fd7a0e92c47",
+      "sha256": "adc3a9433d6173aa98a7eb0774dc1432a8e1acf1ffac1569e99313c3f77a5b72",
       "source": "lib/_ds_removed_names.sh",
       "classification": "HELPER",
       "destination": null
@@ -1815,7 +1831,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/approval-evidence.mjs",
-      "sha256": "d93c1141fc634e1a1be574d2e18ee0a39b939ff748e579b10171bcfc1e24d9fe",
+      "sha256": "5fbb59284cedcc0ef53cdd1baa78a27751ad36b52ecfce7209c38ac2582b414d",
       "source": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
       "classification": null,
       "destination": null
@@ -1911,7 +1927,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "baa94782f6bb81191799f8d97407e6faf93144a5c9890e09602fe3cfe7ccf928",
+      "sha256": "9ca003c4db42242a4e375e385c32834be46a4ba5c16c23f6772a9d38807fb307",
       "source": null,
       "classification": null,
       "destination": null
@@ -3958,8 +3974,16 @@
     },
     {
       "schemaVersion": 1,
+      "file": "scripts/lib/source-comments.mjs",
+      "sha256": "8ba04bf00c73ba1319d5c6a7fa2f50f9c44026145568d3ab4d319d30e069a468",
+      "source": "scripts/lib/source-comments.mjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "d0eedc3c6b8337912a556f6040ea2a23e1743079ca248fb50adf2308df2d822c",
+      "sha256": "ab562bc577390be269993af99fb33164f3c94c5a0aa1d61376ec6c86d1afcfc9",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null

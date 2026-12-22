@@ -47,6 +47,7 @@ import { isDirectRun } from './direct-run.mjs'
 import { splitNulPaths } from './git-nul-paths.mjs'
 import { scriptPathsByName } from './script-placement.mjs'
 import { hasWords, splitSentences, uncoveredSentences } from './sentence-segments.mjs'
+import { maskComments } from './source-comments.mjs'
 
 /** canonical 檔的範圍(任務規格:AGENTS.md、ds-canonical/rules|references|skills、*.spec.md、infra/governance 的 contract 檔)。 */
 export const CANONICAL_PATTERNS = [
@@ -337,8 +338,8 @@ export function verifyDeclarations(programs, readCanonical) {
   return { errors, byRef }
 }
 
-/** 行尾註解:`//`(js)或 `#`(sh / py)前面是行首或空白才算(`https://`、`${#x}`、`$#` 不算)。字串裡的「 // 」會被當註解剝掉 —— 只會讓「改了」少算,不會讓沒改算成改了。 */
-const trailingComment = (line, kind) => (kind === 'js' ? line.replace(/(^|\s)\/\/.*$/, '$1') : kind === 'md' ? line.replace(/<!--.*?-->/g, '') : line.replace(/(^|\s)#.*$/, '$1'))
+/** 行尾註解:`#`(sh / py)前面是行首或空白才算(`${#x}`、`$#` 不算);js 整份交給 source-comments.mjs(logicOf),字串裡的「 // 」不算註解。 */
+const trailingComment = (line, kind) => (kind === 'md' ? line.replace(/<!--.*?-->/g, '') : line.replace(/(^|\s)#.*$/, '$1'))
 
 /**
  * 程式的「判定」部分:去掉註解行、宣告行、行尾註解、空行,再去掉所有空白。
@@ -347,6 +348,7 @@ const trailingComment = (line, kind) => (kind === 'js' ? line.replace(/(^|\s)\/\
  */
 export function logicOf(text, kind) {
   if (kind === 'json') return ''
+  if (kind === 'js') return squash(maskComments(String(text ?? ''), { kind: 'ts' }).split('\n').filter((line) => !line.includes('@implements')).join('\n'))
   const lines = String(text ?? '').split('\n')
   const kept = kind === 'md'
     ? lines.filter((line) => !line.includes('@implements'))

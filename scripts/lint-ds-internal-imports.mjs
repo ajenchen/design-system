@@ -18,6 +18,7 @@ import { createRequire } from 'node:module'
 import { join, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isCanonicalOutputRoot, readUntrackedIgnoredOutputDirectories } from './lib/consumer-output-roots.mjs'
+import { commentRanges, maskComments } from './lib/source-comments.mjs'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const DEFAULT_REPO_ROOT = join(dirname(SCRIPT_PATH), '..')
@@ -933,11 +934,12 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
     for (const time of times) if (time > 1 && !durations.includes(time)) report('motion', line, text, `${time}ms`, ...near)
   }
   if (/\.css$/.test(file)) {
-    const code = content.replace(/\/\*[\s\S]*?\*\//g, (c, offset) => {
-      const first = content.slice(0, offset).split('\n').length
+    // 註解認得字串:產品樣式檔的 `@source '../src/**/*.tsx'` 不是註解開頭,它後面的樣式照樣要看(BL-817 同族)
+    for (const [start, end] of commentRanges(content, { kind: 'css' })) {
+      const c = content.slice(start, end), first = content.slice(0, start).split('\n').length
       for (const m of layerMotionReasons(c)) for (let line = m.line; line <= c.split('\n').length; line++) permits.add(`${m.kind}:${first + line - 1}`)
-      return c.replace(/[^\n]/g, ' ')
-    })
+    }
+    const code = maskComments(content, { kind: 'css' })
     const lineAt = offset => content.slice(0, offset).split('\n').length
     const rules = [], stack = []
     let from = 0
