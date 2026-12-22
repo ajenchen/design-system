@@ -12,6 +12,8 @@ import { FieldEndActions } from '@/design-system/components/Field/field-end-acti
 import { FieldError } from '@/design-system/components/Field/field'
 import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 
@@ -96,6 +98,27 @@ export interface InputProps
    * 給「先貼再刪」的欄位用(活動說明、從文件貼進來的摘要)。規則住 `Field/field-controls.spec.md`「字數計數」(2026-12-01 BL-139 乙)。
    */
   allowOverLimit?: boolean
+}
+
+// ── 唯讀 / 停用的值放不下時看全文 ─────────────────────────────────────────────
+
+/**
+ * 唯讀(有值)與停用畫的是原生 `<input>`,沒有文字節點可以包 `TruncatedText` → 量輸入框自己、觸發點 = 整個欄位外框
+ *(停用的輸入框收不到聚焦,外框收得到滑過;同 Select / DatePicker 觸發框「觸發點 ≠ 量測元素」的自組寫法,truncated-text.spec.md「兩層架構」)。
+ * 外框一律包著、不因狀態換結構(包了又拆會讓輸入框重掛、打字中的焦點掉);`text` 為 null = 可編輯或不該露出的值(密碼)→ 不量、提示靜默。
+ */
+function LockedValueTooltip({ inputRef, text, children }: { inputRef: React.RefObject<HTMLInputElement | null>; text: string | null; children: React.ReactElement }) {
+  const { ref, isTruncated } = useTruncated<HTMLInputElement>({
+    measure: (el) => text !== null && el.scrollWidth > el.clientWidth,
+    deps: [text],
+  })
+  React.useLayoutEffect(() => { ref.current = inputRef.current })
+  return (
+    <Tooltip open={isTruncated ? undefined : false}>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -263,7 +286,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       )
     }
 
-    const frame = (
+    const box = (
       <div
         className={cn(
           fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, error: resolvedError, width: hug ? undefined : fieldWidthVariant(width) }),
@@ -329,6 +352,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
         <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />
       </div>
+    )
+    const frame = (
+      <LockedValueTooltip inputRef={innerRef} text={!isEditable && props.type !== 'password' ? displayValue : null}>{box}</LockedValueTooltip>
     )
     // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
     const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null

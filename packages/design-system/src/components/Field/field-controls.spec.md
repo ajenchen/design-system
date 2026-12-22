@@ -139,7 +139,7 @@ Loading **不是第四個 mode**,是 `edit` mode 的子狀態,語義 = **editabl
 
 停用原因由外部承擔，不在 input 內放 info icon：
 - **Form help text**：在 input 下方說明（Form 層負責）—— 使用者必須知道的原因（怎麼解除停用）一律寫這裡
-- **Tooltip**：包住整個 Field 元件（wrapper `<div>` 不是 disabled 元素，可正常接收 hover）—— 只給補充；滑過提示只有滑鼠看得到（`../Tooltip/tooltip.spec.md`：必要資訊不可只靠 tooltip）
+- **Tooltip**：包住整個 Field 元件（wrapper `<div>` 不是 disabled 元素，可正常接收 hover）—— 只給補充；欄位的值同時放不下時只出這一個，不疊全文提示（`../Tooltip/tooltip.spec.md`「邊界狀態」）；滑過提示只有滑鼠看得到（`../Tooltip/tooltip.spec.md`：必要資訊不可只靠 tooltip）
 
 ### 原生屬性與 mode
 
