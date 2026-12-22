@@ -523,7 +523,9 @@ test('tar overlay: the historical pin 7.5.22 is accepted by the default contract
   assert.equal(contract.securityOverlay.secondaryVersion, '7.5.22')
   assert.equal(contract.securityOverlay.secondaryResolved, 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz')
   assert.equal(resolveExactNpmRuntimeContract(repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.24') }).root).securityOverlay.secondaryVersion, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
-  for (const tarVersion of ['7.5.21', '7.5.23', '7.5.25']) {
+  // 最後一個 = 現行版本的下一個修正版(推導,不寫死:修補層升到寫死的那一版時這一格會自己變成「認證過的」,BL-646)
+  const nextPatch = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+  for (const tarVersion of ['7.5.21', '7.5.23', nextPatch]) {
     const uncertifiedTar = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from(`tar-${tarVersion}`), secondaryOverlayVersion: tarVersion })
     assert.throws(() => resolveExactNpmRuntimeContract(uncertifiedTar.root), /must pin the exact dev-only npm security overlay aliases/, `tar ${tarVersion} 從沒認證過,必擋`)
   }

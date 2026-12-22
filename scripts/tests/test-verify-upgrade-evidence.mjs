@@ -786,7 +786,7 @@ test('upgrade differential compares npm bundled overlay slots on the same basis 
   assert.equal(fixed.blocked, null, 'the anchor case must not be blocked')
   assert.deepEqual(fixedDiff.introduced, [])
   assert.deepEqual(fixedDiff.overlayRemediated.map((item) => [item.name, item.node, item.overlayVersion]), [
-    ['brace-expansion', 'node_modules/npm/node_modules/brace-expansion', '5.0.12'],
+    ['brace-expansion', 'node_modules/npm/node_modules/brace-expansion', installedOverlayReceipt.version],
     ['tar', 'node_modules/npm/node_modules/tar', installedOverlayReceipt.secondaryVersion],
   ])
   assert.deepEqual(fixedDiff.inherited.map((item) => item.name), ['minimatch', 'npm'])
