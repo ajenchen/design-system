@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { RELEASE_SOURCE_PREFIX } from '../../../scripts/tools/release-source-coverage.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -50,7 +51,6 @@ import {
   matchesConsumerPullRequest,
   selectPublishRun,
   automationBranchNamespace,
-  RELEASE_SOURCE_PREFIX,
   dispatchBaselineRunId,
   isRunDispatchedAfter,
   readLatestRun,
@@ -3784,7 +3784,10 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   // (1) 名字展開:對真的 ci.yml 展開,比對 2026-12-08 全套 run 48017343495 讀回的 87 個 job 名(GET jobs;本次新增的 ci-scope 是第 88 個;2026-12-13 Verify static 拆 a / b 兩格,多一個)
   const expected = expectedCiJobNames(ciDoc)
   assert.equal(expected.why, null)
-  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', 'Verify browser(DataTable pixel baseline gate) (5/6)', 'Hook CI replay(0/6)', 'Nightly harness tests touched by this change(2/3)', 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
+  // 格數照 ci.yml 讀:拆格是常態(2026-12-22 夜間測試三格改五格時,寫死的「(2/3)」在主線紅了一輪),這裡驗的是名字怎麼展開,不是現在有幾格
+  const lastShard = (job) => ciDoc.jobs[job].strategy.matrix.shard.at(-1)
+  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', `Verify browser(DataTable pixel baseline gate) (${lastShard('verify-browser-datatable-baseline')})`,
+    `Hook CI replay(${lastShard('hooks-ci-replay')})`, `Nightly harness tests touched by this change(${lastShard('verify-nightly-harness-for-changes')})`, 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
     assert.ok(expected.names.includes(name), `展開的 job 名要有「${name}」`)
   }
   assert.equal(new Set(expected.names).size, expected.names.length, 'job 名不得重複')

@@ -47,12 +47,10 @@
  *       d. ci.yml 的 run 原文用執行形狀比對(node / bash / npm run 那一行提到路徑),註解行剔除;被 job if: 略過的步驟仍算。方向:可能多算所在 job。
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 
 import { load as loadYaml } from 'js-yaml'
 
-import { ciJobMinutes, shippedHooks, verifyStepsOf, FORK_MANIFEST, LEDGER, REGISTRY, TEMPLATE_PACKAGE, DATA_PATH as UIUX_DATA_PATH } from './consumer-uiux-coverage.mjs'
+import { ciJobMinutes, shippedHooks, verifyStepsOf, FORK_MANIFEST, LEDGER, REGISTRY, TEMPLATE_PACKAGE, DATA_PATH as UIUX_DATA_PATH, repoReader } from './consumer-uiux-coverage.mjs'
 import { checkLedger, uniqueSkillRuns } from './defense-health.mjs'
 import { measurementsOf, mergePointPart, stepKey } from './check-placement.mjs'
 import { gateMetaSelftestTargets } from './gate-meta-test-inventory.mjs'
@@ -76,7 +74,6 @@ export const NOT_DEFENSE = 'notDefense'
 export const READING_FIELDS = Object.freeze(['cost', 'catches', 'falseBlocks'])
 const READING_LABEL = Object.freeze({ cost: '花費', catches: '真擋', falseBlocks: '誤擋' })
 
-export const repoReader = (root) => (path) => { try { return readFileSync(join(root, path), 'utf8') } catch { return null } }
 const parseJson = (text) => { try { return JSON.parse(text ?? '') } catch { return null } }
 const median = (list) => { const s = [...list].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
 const round = (n) => Math.round(n * 100) / 100

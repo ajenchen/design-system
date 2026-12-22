@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { compareUtf8Bytes } from '../../infra/governance/lib/common.mjs'
 import { validateHarnessRegistry } from '../../infra/governance/lib/harness-registry.mjs'
 import {
   deriveCanonicalHookStaticHelperConsumers,
@@ -36,10 +37,6 @@ function parseJson(path, label) {
 
 function canonicalJsonBytes(value) {
   return Buffer.from(`${JSON.stringify(value, null, 2)}\n`)
-}
-
-function compareUtf8Bytes(left, right) {
-  return Buffer.compare(Buffer.from(left), Buffer.from(right))
 }
 
 function synchronizeHarnessAuthorityBindings() {

@@ -41,9 +41,10 @@
  *   語料 = DS 範例 *.stories.tsx 扣 anatomy / principles / 探索稿 + apps 與範本 apps 的 tsx / css,產品 repo 不在本機)
  *   × 權重(GAP_WEIGHT:none 1、partial 0.5 —— 0.5 是本表的約定,AI 推導,只決定排序、不決定紅綠)。
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
+import { TEMPLATE_AUDIT } from './consumer-exemptions.mjs'
 import { npmRunChain } from './registry-install-verification.mjs'
 import { discoverRuleFiles, ruleUnits, unitSentences } from './implements-trace.mjs'
 
@@ -54,7 +55,7 @@ export const FORK_HOOKS_DIR = 'packages/design-system/ds-canonical/fork'
 export const CONSUMER_GOVERNANCE_CHECK = 'packages/design-system/ds-canonical/fork/consumer/governance-check.mjs'
 export const TEMPLATE_PACKAGE = 'template/ds-product-template/package.json'
 /** 範本的 PR CI:verify:consumer 串了某一步 ≠ PR CI 會跑它,要這份 workflow 真的跑 npm run verify:consumer 才算(meta-patterns M37)。 */
-export const TEMPLATE_AUDIT = 'template/ds-product-template/.github/workflows/audit.yml'
+export { TEMPLATE_AUDIT }
 export const DEV_WARNINGS = 'packages/design-system/src/lib/dev-warnings.ts'
 export const REGISTRY = 'packages/design-system/ds-canonical/references/failure-class-registry.json'
 export const BACKLOG = 'governance/backlog/items.json'
@@ -522,6 +523,5 @@ export function formatGaps(ranked, limit, inProgress = new Set()) {
 
 /** repo 讀檔器(相對路徑;讀不到回 null)。 */
 export const repoReader = (root) => (path) => {
-  const full = join(root, path)
-  return existsSync(full) ? readFileSync(full, 'utf8') : null
+  try { return readFileSync(join(root, path), 'utf8') } catch { return null }
 }

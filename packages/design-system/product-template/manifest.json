@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d27631cc824eda0f7bf8490a336017c73c33ba122f153cb3038c273fe5f48ee3",
+      "sha256": "6c8b8e8e771ef28386a95e7e863cc832b4a34329641c1d27bb304a60dae3e005",
       "mode": "644"
     },
     {
@@ -1685,7 +1685,7 @@
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "378b3dfe2b2132b99847b860b5dbbd104df145a5e6eb8e0f717faa570e692f10",
+      "sha256": "afa72982e5d628968c6dbcd13969aaff8acfcea9ce720a510a37b1df3017980a",
       "mode": "644"
     },
     {
