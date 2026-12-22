@@ -52,8 +52,27 @@ export const MANIFEST_RELATIVE = 'governance-runtime/review-page/manifest.json'
 export const REVIEW_PAGE_WORDS = /檢視頁|發版前檢視|給你檢視|請你檢視|要你檢視|審視|決策頁|審核|查證|核對頁|對照頁|研究頁|確認頁|總覽頁|發版前|拍板|要你決定|要你看|要你確認|給你看|給你確認|請你看|請你確認|請確認|基準圖|可以改|改前改後|前後對照/
 /** ai-note 區塊裡不准出現的東西:圖、連結、內嵌框、媒體(圖與連結只能由產生器放進骨架:--images / --preview)。 */
 export const AI_NOTE_MEDIA = /<\s*(?:img|a|iframe|video|audio|picture|source|svg|object|embed|link|image|use)\b|\b(?:href|src|srcset|poster|data)\s*=|url\s*\(|https?:\/\/|data:[a-z]+\//i
-/** 本 hook 判的發布工具;參數形狀照 claude-artifacts 的工具說明(publish_version.content / publish_files.files[].path / edit_version.edits[].new_text)。 */
-export const PUBLISH_TOOLS = Object.freeze(['mcp__claude-artifacts__publish_version', 'mcp__claude-artifacts__publish_files', 'mcp__claude-artifacts__edit_version'])
+/**
+ * Claude Code 內建的發布工具(BL-725;參數形狀照工具說明;files / root / edits 不在同版 sdk-tools.d.ts 的 ArtifactInput 裡):
+ * action(不寫 = publish)、file_path(整頁)、title / description、url(蓋掉那個舊網址)、edits(局部改)、
+ * files(一起發的檔:發布路徑 → 來源檔;null = 拿掉、{ artifact } = 從別的 artifact 複製)、root(files 相對路徑的起點)。
+ * 起因:發布的路逐支寫死在四個地方(這裡、hook 的 case、登記表 matcher、派工入口),內建這一支四處都沒有 ——
+ * 同一頁用 SendUserFile 送 exit 2、用 Artifact 發 exit 0(2026-12-22 規格核對實測)。
+ */
+export const ARTIFACT_TOOL = 'Artifact'
+/**
+ * 本 hook 判的發布工具 → 判定讀的參數(派工入口 scripts/run-provider-hook.mjs 照這張表轉交,不另抄欄位;少一欄 = 閘看不到)。
+ * 其餘形狀照 claude-artifacts 的工具說明(publish_version.content / publish_files.files[].path / edit_version.edits[].new_text)。
+ * 加一支發布工具:這張表、hook 的 case、registrations.json 的 matcher 與派工入口的前置判斷都要認得 —— 漏一處,
+ * test_check_review_page_publish.sh「每一種發布工具都跑三面」會指名紅(它的工具清單就是這張表)。
+ */
+export const PUBLISH_TOOL_FIELDS = Object.freeze({
+  'mcp__claude-artifacts__publish_version': Object.freeze(['title', 'content', 'slug']),
+  'mcp__claude-artifacts__publish_files': Object.freeze(['title', 'files', 'slug']),
+  'mcp__claude-artifacts__edit_version': Object.freeze(['title', 'edits', 'slug']),
+  [ARTIFACT_TOOL]: Object.freeze(['action', 'title', 'description', 'file_path', 'file_paths', 'files', 'root', 'edits', 'url']),
+})
+export const PUBLISH_TOOLS = Object.freeze(Object.keys(PUBLISH_TOOL_FIELDS))
 /** Claude Docs 的寫入工具:文件不能當檢視頁(檢視頁只准由產生器出、以 artifact 發布),像檢視頁 → 擋。 */
 export const DOCS_TOOLS = Object.freeze(['mcp__claude_ai_Claude_Docs__batch', 'mcp__claude_ai_Claude_Docs__update', 'mcp__claude_ai_Claude_Docs__create'])
 /**
@@ -355,10 +374,56 @@ export function publishedTexts(toolName, input, readFile) {
       add(`edits[${i}].new_text`, e.new_text)
       add(`edits[${i}].old_text`, e.old_text)
     }
+  } else if (toolName === ARTIFACT_TOOL) {
+    const unknownShape = artifactToolTexts(input, readFile, add, published)
+    if (unknownShape) return { texts, unknownShape }
   } else {
     return { texts, unknownShape: `不認得的工具 ${toolName}` }
   }
   return { texts, unknownShape: null, published }
+}
+
+const HTML_FILE_RE = /\.html?$/i
+/** 純函式:內建 Artifact 這一次呼叫會不會送出頁面。讀 / 列清單 / 釘選 / 傳素材 → 不會;不認得的動作帶著 .html → 當成會(寧寬勿窄)。 */
+export function artifactPublishes(input) {
+  if (!input || typeof input !== 'object') return true
+  if (input.action === undefined || input.action === null || input.action === 'publish') return true
+  return [input.file_path, ...(Array.isArray(input.file_paths) ? input.file_paths : [])].some((p) => typeof p === 'string' && HTML_FILE_RE.test(p))
+}
+/** 內建 Artifact:把要判的文字加進 add、一起發的檔加進 published。回形狀不認得的原因(null = 認得)。 */
+function artifactToolTexts(input, readFile, add, published) {
+  if (!artifactPublishes(input)) return null
+  add('title', input.description)
+  if (input.root !== undefined && typeof input.root !== 'string') return 'Artifact.root 不是字串'
+  const pages = [] // [發布路徑, 本機路徑]
+  if (input.file_path !== undefined) {
+    if (typeof input.file_path !== 'string' || !input.file_path) return 'Artifact.file_path 不是路徑字串'
+    pages.push(['index.html', input.file_path]) // 整頁:不看副檔名(.md 也會被畫成頁面)
+  }
+  for (const p of Array.isArray(input.file_paths) ? input.file_paths : []) if (typeof p === 'string' && HTML_FILE_RE.test(p)) pages.push([p, p])
+  if (input.files !== undefined && input.files !== null) {
+    if (typeof input.files !== 'object') return 'Artifact.files 不是「發布路徑 → 來源檔」的對照'
+    const local = (p) => (input.root && !isAbsolute(p) ? join(input.root, p) : p)
+    const entries = Array.isArray(input.files) ? input.files.map((f) => [typeof f === 'string' ? f : f?.as ?? f?.path, f]) : Object.entries(input.files)
+    for (const [served, source] of entries) {
+      if (source === null || (typeof source === 'object' && source.artifact !== undefined)) continue // 拿掉 / 從別的 artifact 複製(html 不能這樣複製)
+      const path = typeof source === 'string' ? source : (source?.from ?? source?.path)
+      if (typeof served !== 'string' || typeof path !== 'string' || !path) return `Artifact.files 的「${String(served)}」沒有本機來源路徑`
+      published.set(posix.normalize(served), local(path))
+      if (HTML_FILE_RE.test(served) || HTML_FILE_RE.test(path)) pages.push([served, local(path)])
+    }
+  }
+  // 整頁一定來自 file_path / files(工具說明);都沒有 = 只改名或工具自己會退回,只看標題
+  for (const [label, path] of pages) {
+    const text = readFile(path)
+    if (text === null) return `讀不到 ${path}`
+    add(label, text)
+  }
+  if (input.edits !== undefined) {
+    if (!Array.isArray(input.edits)) return 'Artifact.edits 不是陣列'
+    allStrings(input.edits).forEach((s, i) => add(`edits#${i}`, s))
+  }
+  return null
 }
 
 /**
@@ -398,12 +463,12 @@ export function guardDecision(toolName, input, deps) {
   const { texts, unknownShape, published } = publishedTexts(toolName, input, deps.readFile)
   // 參數形狀不認得 = 判不到這一頁是不是檢視頁;量不到不當成沒有(M37 第八種形狀)→ 擋並指名要改的地方
   if (unknownShape) return { block: true, message: `檢視頁發布檢查判不到這次發布的內容(${unknownShape})。工具參數形狀變了 → 改 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs 的 publishedTexts。` }
-  const isEdit = toolName === 'mcp__claude-artifacts__edit_version'
+  const isEdit = toolName === 'mcp__claude-artifacts__edit_version' || (toolName === ARTIFACT_TOOL && Array.isArray(input.edits) && input.edits.length > 0)
   const all = texts.map((t) => t.text).join('\n')
   const hasMarker = all.includes(`name="${REVIEW_PAGE_MARKER}"`) || all.includes(REVIEW_ITEM_ATTR) || all.includes('<!--ai-note:')
   if (isEdit) {
     if (!hasMarker && !REVIEW_PAGE_WORDS.test(all)) return { block: false, message: '' }
-    return { block: true, message: '檢視頁不用 edit_version 局部改:改帳本理由或 ai-note 說明後,重跑 node scripts/gates/static/user-review-page.mjs --page 再用 publish_version / publish_files 整頁發布(局部改判不到整頁的項目集合)。' }
+    return { block: true, message: '檢視頁不用 edit_version(或 Artifact 的 edits)局部改:改帳本理由或 ai-note 說明後,重跑 node scripts/gates/static/user-review-page.mjs --page 再整頁發布(局部改判不到整頁的項目集合)。' }
   }
   const pages = texts.filter((t) => t.label !== 'title')
   const marked = pages.filter((t) => parseMarker(t.text))
@@ -413,8 +478,9 @@ export function guardDecision(toolName, input, deps) {
     return { block: true, message: `這頁寫著「${word}」卻不是機器產生的檢視頁。給 user 看 / 拍板的頁一律由 node scripts/gates/static/user-review-page.mjs --page 產生(候選由 PR 差異算、排除理由要機器驗得過),AI 只補 ai-note 區塊的說明;規則正本 propose-options SKILL「給 user 的決策頁」。` }
   }
   const problems = []
-  // 新頁 = 新網址(SKILL「給 user 的決策頁」規則那一句;feedback_propose_discipline.md Sub-rule 10):帶 slug = 蓋掉舊網址那一份
-  if (typeof input.slug === 'string' && input.slug) problems.push('帶了 slug(蓋掉舊網址那一份)—— 檢視頁 / 決策頁每一份都發成新的 artifact(不帶 slug、base_version),頁首用 --follows=<舊網址> 寫接續哪一份')
+  // 新頁 = 新網址(SKILL「給 user 的決策頁」規則那一句;feedback_propose_discipline.md Sub-rule 10):帶 slug(內建 Artifact 是 url)= 蓋掉舊網址那一份
+  const reused = ['slug', 'url'].find((field) => typeof input[field] === 'string' && input[field])
+  if (reused) problems.push(`帶了 ${reused}(蓋掉舊網址那一份)—— 檢視頁 / 決策頁每一份都發成新的 artifact(不帶 slug、base_version、url),頁首用 --follows=<舊網址> 寫接續哪一份`)
   for (const page of marked) {
     const marker = parseMarker(page.text)
     const repo = marker.repo && isAbsolute(marker.repo) ? marker.repo : null
@@ -457,15 +523,21 @@ if (isMain && process.argv[2] === 'digest') {
   process.stdout.write(`${skeletonDigest(readFileSync(process.argv[3], 'utf8'))}\n`)
   process.exit(0)
 }
+// publish-tools:逐行印本 hook 判的 artifact 發布工具名(hook 測試照它逐支跑三面,不另抄一份工具清單)
+if (isMain && process.argv[2] === 'publish-tools') {
+  process.stdout.write(`${PUBLISH_TOOLS.join('\n')}\n`)
+  process.exit(0)
+}
 if (isMain && process.argv[2] === 'hook') {
   let payload
   try { payload = JSON.parse(readFileSync(0, 'utf8')) } catch (e) {
     process.stderr.write(`檢視頁發布檢查讀不到 hook 輸入(${e.message})—— 量不到不當成通過\n`)
     process.exit(2)
   }
-  // 傳檔的路徑可以是相對的(相對 session 的工作目錄,不是這支 hook 的)
+  // 傳檔與內建 Artifact 的路徑可以是相對的(相對 session 的工作目錄,不是這支 hook 的)
   const readFile = (p) => defaultDeps.readFile(typeof payload?.cwd === 'string' && payload.cwd ? resolve(payload.cwd, p) : p)
-  const { block, message } = guardDecision(payload?.tool_name ?? '', payload?.tool_input, { ...defaultDeps, readFile })
+  const readBinary = (p) => defaultDeps.readBinary(typeof payload?.cwd === 'string' && payload.cwd ? resolve(payload.cwd, p) : p)
+  const { block, message } = guardDecision(payload?.tool_name ?? '', payload?.tool_input, { ...defaultDeps, readFile, readBinary })
   if (block) { process.stderr.write(`${message}\n`); process.exit(2) }
   process.exit(0)
 }
