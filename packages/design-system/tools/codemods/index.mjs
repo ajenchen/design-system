@@ -1561,7 +1561,7 @@ export function renderUpgradeReport(proposal, { applied = false } = {}) {
   const manifests = proposal.files.filter((f) => f.path.split('/').pop() === 'package.json').map((f) => `\`${f.path}\``)
   lines.push('## 完成條件', '')
   if (manifests.length) lines.push(`${manifests.join('、')} 的相依範圍改了:先跑 npm install 更新 lock 檔,再跑下面的檢查。`, '')
-  lines.push('依序跑 typecheck、lint:imports、governance:check、build,全綠才算升版完成;behavior / 預設值條目逐條在 PR 說明寫「接受新行為」或「已調整」。', '')
+  lines.push('先跑 npm run setup:all(產品自己的相依有重大弱點時會擋下,並印出要下的指令),再跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y),兩個都過才算升版完成;behavior / 預設值條目逐條在 PR 說明寫「接受新行為」或「已調整」。', '')
   return lines.join('\n')
 }
 
