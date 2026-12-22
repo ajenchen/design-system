@@ -14,7 +14,7 @@ metadata:
 - 子代理回報、相依條件、待辦一律給全文路徑,不嵌截斷字串;什麼要寫進追蹤、合回怎麼走,照 `rules/work-process.md`(本檔不重述)。
 - 同時跑會跑整串檢查的代理有全機上限,看負載再開;上限與負載門檻的數值見交接 state/schedule.json 的 settings(本檔不抄數字)。
 - 修補不收斂 → 停下找根因、改設計,不再修表面。本檔不寫門檻:什麼時候算不收斂、審查與再修照 `rules/work-process.md`,當批的停線輪數見交接 state/schedule.json 的 settings。
-- Bash 工具是 zsh:每個指令第一行 `emulate sh`;不准 `<(…)`;管線結束碼先存檔。
+- shell 陷阱(zsh 才要先 `emulate sh`,bash 沒有這個指令;`<(…)` 的限制)照 `AGENTS.md`「失敗記憶索引」工具靜默陷阱列;管線結束碼先存檔。
 - 被權限 / 分類器擋下的處置只照 `rules/meta-patterns.md` M36(b'') 與 `reference_auto_mode_sandbox_boundaries.md` 第三節(本檔不重述)。
 - 推送前本機要跑哪些檢查、推送後怎麼讀回 CI,照 `rules/work-process.md`「合回點」(本檔不重述)。
 - 對 user 的數字從 log 用指令擷取、時間用台灣時間、預估附算式與量測條件。

@@ -1,10 +1,10 @@
 ---
-name: Propose discipline (2-in-1 consolidated 2026-05-28) — 中文人話 + file:line cite
-description: User 決策 propose 必過 2 規則:(1) 用中文具體人話講(發生什麼/影響/選項 outcome)禁 jargon(2) 含「規定/必配/canonical 寫」claim 必附 file:line cite,沒 cite = 瞎掰自動撤回
+name: Propose discipline — 給 user 的回覆、選項題與決策頁怎麼寫
+description: 給 user 看的字照本檔各 Sub-rule;最常用兩條:(1) 用中文具體人話講(發生什麼/影響/選項 outcome)禁 jargon(2) 含「規定/必配/canonical 寫」claim 必附 file:line cite,沒 cite = 瞎掰自動撤回
 type: feedback
 originSessionId: 41fa83c2-f951-431e-911e-ed3ceb185903
 ---
-# Propose Discipline — 2 rules consolidated
+# Propose Discipline
 
 User 2026-05-15 + 2026-05-27 系列 directives codified per Rule-of-3 absorb principle;原 2 file(`feedback_propose_in_plain_chinese.md` + `feedback_propose_without_cite_fabrication_2026_05_27.md`)合併本檔。
 
