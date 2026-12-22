@@ -132,7 +132,7 @@ export const Accessibility: Story = {
   render: () => (
     <div className="flex flex-col gap-6 max-w-3xl text-body">
       <section>
-        <H3 paragraph>讀屏名稱與角色</H3>
+        <H3>讀屏名稱與角色</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li>操作列預設名稱為「批次操作」，清除按鈕為「清除選取」。其他動作需提供文字或 <code>aria-label</code>。</li>
           <li>含清除在內有三個以上控制項時，使用 <code>role="toolbar"</code>。少於三個則使用 <code>role="group"</code>，各自接受 Tab 聚焦。</li>
@@ -141,7 +141,7 @@ export const Accessibility: Story = {
       </section>
 
       <section>
-        <H3 paragraph>鍵盤操作</H3>
+        <H3>鍵盤操作</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li>頁面可監聽 Esc 並呼叫 <code>onClearSelection</code>。清空後，若焦點仍在操作列，元件會將焦點還給進入前的控制項。</li>
           <li>工具列只停一次 Tab。左右鍵移動焦點，Home 和 End 前往首尾，不循環。</li>

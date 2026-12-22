@@ -45,7 +45,7 @@
  * 用法:
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs                判定(現行原始碼)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest     對照組(全部單一根因突變)
- *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 0 片跑,其他片印略過、exit 0(見 SHARD)
+ *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 1 片跑(只有一片時第 0 片),其他片印略過、exit 0(見 SHARD)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --shot=<dir>   另存每列動作後的畫面(前後圖用;不影響判定)
  */
@@ -67,7 +67,7 @@ import {
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
- * `--shard=<k>/<n>`(CI matrix 用,2026-11-26):整支只在第 0 片跑,其他片印略過原因、exit 0 —— 這支一趟(判定 + 對照組)只要數十秒,
+ * `--shard=<k>/<n>`(CI matrix 用,2026-11-26):整支只在第 1 片跑(第 0 片已多帶幾支的基準,2026-12-22 跑滿 25 分被切掉;只有一片時就是第 0 片),其他片印略過原因、exit 0 —— 這支一趟(判定 + 對照組)只要數十秒,
  * 不值得分片;同一個 matrix 每格都跑 = 同一份原始碼、同一組列一次 CI 跑 n 次。由閘自己依 k 判斷、與 n 無關(不在 workflow 寫
  * `if: matrix.shard == …`:格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 照常跑。
  */
@@ -80,7 +80,7 @@ const SHARD = (() => {
   if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
   return { k, n }
 })()
-if (SHARD && SHARD.k !== 0) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 0 片跑;一趟數十秒,各片都跑 = 重複)`); process.exit(0) }
+if (SHARD && SHARD.k !== 1 % SHARD.n) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 ${1 % SHARD.n} 片跑;一趟數十秒,各片都跑 = 重複)`); process.exit(0) }
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
 /** 「應該清掉 / 應該變成」的列最多等多久(成立就提早往下;慢機器上晚到也不會誤紅 —— M32 第四題) */
 const GRACE_MS = 3000

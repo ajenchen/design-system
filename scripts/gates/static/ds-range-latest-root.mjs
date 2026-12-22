@@ -118,6 +118,12 @@ export const NOT_IN_LANE = {
   'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',
 }
 
+/** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */
+const SELFTEST_ARGS = new Set(['--selftest', '--version-dependent'])
+/** 使用端開發模式那一趟。選段參數(`--source` / `--sortable-only`)要照帶 —— 少了它,閘會去跑要 storybook 建置的主段(CI run 51017998333 四支 MISSING-BUILD) */
+export const strictRuns = (lane = RANGE_LATEST_LANE) => lane.filter((g) => g.strict === true)
+  .map(({ gate, args }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'] }))
+
 /** lane 歸類的問題(空陣列 = 齊全) */
 // 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
 export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT), lane = RANGE_LATEST_LANE) {
@@ -267,12 +273,16 @@ export function auditSignaturesSelftest() {
   return problems
 }
 
-/** `strict` 那一格的兩面:現在的表過;拿掉其中一支的 `strict` → 剛好指名那一支 */
+/** `strict` 那一格的兩面:現在的表過;拿掉其中一支的 `strict` → 剛好指名那一支。另驗那一趟帶的參數 */
 function strictColumnSelftest() {
   const now = laneClassificationProblems().filter((p) => p.includes('strict'))
   const dropped = laneClassificationProblems(undefined, RANGE_LATEST_LANE.map((g, i) => (i === 0 ? { gate: g.gate, args: g.args } : g))).filter((p) => p.includes('strict'))
+  const strictCase = strictRuns([
+    { gate: 'a', args: ['--source'], strict: true }, { gate: 'b', args: ['--selftest', '--version-dependent'], strict: true }, { gate: 'c', args: ['--source'], strict: '理由' },
+  ]).map((r) => r.args)
   return [
     ...(now.length ? [`現在的表就有沒寫 strict 的:${now.join(' / ')}`] : []),
+    ...(JSON.stringify(strictCase) === JSON.stringify([['--source', '--react19-strict'], ['--react19-strict']]) ? [] : [`使用端開發模式那一趟要帶選段參數、不帶對照組參數、跳過沒標 true 的,得 ${JSON.stringify(strictCase)}`]),
     ...(dropped.length === 1 && dropped[0].startsWith(RANGE_LATEST_LANE[0].gate) ? [] : [`拿掉 ${RANGE_LATEST_LANE[0].gate} 的 strict 應該剛好紅那一支,得 ${JSON.stringify(dropped)}`]),
   ]
 }
@@ -394,7 +404,7 @@ if (isMain) {
         done({ label, code, secs: Math.round((Date.now() - started) / 1000), text })
       })
     })
-    const runs = [...RANGE_LATEST_LANE, ...RANGE_LATEST_LANE.filter((g) => g.strict === true).map(({ gate }) => ({ gate, args: ['--react19-strict'] }))]
+    const runs = [...RANGE_LATEST_LANE, ...strictRuns()]
     console.log(`\n── 在這棵樹上跑 ${RANGE_LATEST_LANE.length} 支閘 + 其中 ${runs.length - RANGE_LATEST_LANE.length} 支的使用端開發模式(--react19-strict)那一趟(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
     const results = []
     let next = 0

@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T07:49:08.782Z"
+    "generatedAt": "2026-12-22T09:04:40.156Z"
   },
   "components": {
     "accordion": {
@@ -384,6 +384,7 @@
         "展示": [
           "design-system-components-carousel-展示--homepage-hero-banner",
           "design-system-components-carousel-展示--product-image-gallery",
+          "design-system-components-carousel-展示--customer-reviews",
           "design-system-components-carousel-展示--vertical-dots-clear-arrows"
         ],
         "設計規格": [
@@ -780,7 +781,10 @@
           "design-system-components-datepicker-展示--clearable",
           "design-system-components-datepicker-展示--size-alignment",
           "design-system-components-datepicker-展示--show-time",
-          "design-system-components-datepicker-展示--show-time-range"
+          "design-system-components-datepicker-展示--show-time-range",
+          "design-system-components-datepicker-展示--arrow-down-opens-non-typeable",
+          "design-system-components-datepicker-展示--typed-date-only-is-midnight",
+          "design-system-components-datepicker-展示--range-one-end-empty"
         ],
         "設計規格": [
           "design-system-components-datepicker-設計規格--overview",
@@ -802,7 +806,8 @@
         "design-system-components-datepicker-展示--range-popover-open",
         "design-system-components-datepicker-展示--show-time-popover-open",
         "design-system-components-datepicker-展示--need-confirm-date-only-open",
-        "design-system-components-datepicker-展示--show-time-range-popover-open"
+        "design-system-components-datepicker-展示--show-time-range-popover-open",
+        "design-system-components-datepicker-展示--arrow-down-opens-non-typeable"
       ],
       "exception": null
     },
@@ -941,6 +946,7 @@
           "design-system-components-field-展示--label-action",
           "design-system-components-field-展示--label-action-geometry",
           "design-system-components-field-展示--state-cascade",
+          "design-system-components-field-展示--value-instead-of-control",
           "design-system-components-field-展示--horizontal",
           "design-system-components-field-展示--horizontal-label-alignment",
           "design-system-components-field-展示--mixed-control-alignment",
@@ -1466,7 +1472,8 @@
       "tiers": {
         "展示": [
           "design-system-components-rating-展示--read-only-product-rating",
-          "design-system-components-rating-展示--in-field"
+          "design-system-components-rating-展示--in-field",
+          "design-system-components-rating-展示--clear-only-when-optional"
         ],
         "設計規格": [
           "design-system-components-rating-設計規格--overview",
@@ -1941,7 +1948,8 @@
           "design-system-components-timepicker-展示--employee-shift-schedule",
           "design-system-components-timepicker-展示--with-error",
           "design-system-components-timepicker-展示--flight-departure-time",
-          "design-system-components-timepicker-展示--disabled"
+          "design-system-components-timepicker-展示--disabled",
+          "design-system-components-timepicker-展示--now-is-secondary-button"
         ],
         "設計規格": [
           "design-system-components-timepicker-設計規格--overview",
@@ -2080,5 +2088,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1129
+  "totalStories": 1136
 }

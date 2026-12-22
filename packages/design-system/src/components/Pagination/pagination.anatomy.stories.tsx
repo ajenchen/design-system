@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { Pagination } from './pagination'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 type InspectorArgs = {
   page: number
@@ -58,7 +58,7 @@ export const ColorMatrix: Story = {
       <Desc>目前頁的文字和框線同色。一般頁碼預留透明框線，換頁時按鈕不會位移。</Desc>
       <div className="flex flex-col gap-6">
         {/* 選中樣式的出處:semantic.css「選中狀態」段 */}
-        <table className="text-body">
+        <DocTable>
           <thead>
             <tr><Th>State</Th><Th>text</Th><Th>border</Th><Th>bg</Th></tr>
           </thead>
@@ -88,7 +88,7 @@ export const ColorMatrix: Story = {
               <Td mono>transparent</Td>
             </tr>
           </tbody>
-        </table>
+        </DocTable>
         <Pagination defaultPage={1} total={100} />
       </div>
     </div>

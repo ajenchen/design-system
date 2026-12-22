@@ -5,12 +5,15 @@
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「字級 + 上下留白一起給,以零件自組的列一律用它」
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#可以調的地方 「裸的 `var(--field-px)` 是欄位控件的左右,不是列的」
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#範例小工具只有一個住所 「範例與共用小工具的文字只用 DS 的字級、行高與字距 class，不寫任意值。」
  * @gate-contract
  *   保證: DS 的 story 三層(展示 / 設計規格 / 設計原則,不含 test-only 夾具)不會「新增」四種範例層漂移 ——
  *         (a) 新建表單停用主送出鈕、(b) 寫死間距、(c) 用 div / p 做標題、(d) DS 沒有的字級 / 顏色 class(含任意字級 text-[Npx]);
+ *         (d) 連行高與字距一起看(DS 清單以外的 leading-* / tracking-*);
  *         每檔每條規則的命中數(含兩種放行標記本身)不得高於 scripts/data/story-layer-drift-baseline.json(棘輪);
- *         (e) 列裡有頭像 / 名字零件的列不寫死上下留白、左右不借欄位的 --field-px(不進棘輪、標記不放行)。
- *   紅: 任一檔任一規則比基準多、新檔有命中、基準比 merge-base 實測寬或格式不合、CI 裡數字變少卻沒收緊基準、有任何一處 (e) → 指名 file:line 並 exit 1;
+ *         (e) 列裡有頭像 / 名字零件的列不寫死上下留白、左右不借欄位的 --field-px(不進棘輪、標記不放行);
+ *         (d) 也看範例共用小工具(stories-helpers/**\/*.tsx),同樣不進棘輪。
+ *   紅: 任一檔任一規則比基準多、新檔有命中、基準比 merge-base 實測寬或格式不合、CI 裡數字變少卻沒收緊基準、有任何一處 (e) 或小工具的 (d) → 指名 file:line 並 exit 1;
  *       --selftest 以 82f24938 原版 Rating 與合成新檔證明四條規則各自在指定行紅(細則見下)。
  *   綠: 命中數不高於基準時綠;乾淨的合成檔與合法標記 0 筆;純靜態(TypeScript AST + 既有分類器)、不讀時間、不開瀏覽器,
  *       同一份工作樹重複跑結果相同;掃到 0 檔、儀器讀不到、找不到可比對的 base(本機沒有 origin/main 也算)= 儀器失效(exit 2),
@@ -38,7 +41,8 @@
  *         (d) DS 字級 token 裡沒有的 text-* 字級 class —— 允許集合從 typography.css 的 @utility 讀,Tailwind 預設字級從 tailwindcss/theme.css 讀;
  *             2026-10-20 起另收:設計原則層寫死的任意字級 text-[Npx|rem|em](typography.spec.md「font-size 由 text-{role} token 決定,
  *             不可繞過」;2026-10-21 起展示層也收(r1b TV-05:TreeView「拖曳重排」的移動紀錄寫死 11px,本條原本看不到);
- *             設計規格層的量測藍圖與 Inspector 表格另屬他題,不收)與 DS 顏色家族裡不存在的顏色 class(例 text-fg-primary:字幹是 DS 顏色家族、全名卻不是
+ *             2026-12-22 起設計規格層與 stories-helpers 也收)、不在 utility-registry `typography.allow` 裡的 leading-* / tracking-*
+ *             (2026-12-22 起,例 leading-none / tracking-wider),以及 DS 顏色家族裡不存在的顏色 class(例 text-fg-primary:字幹是 DS 顏色家族、全名卻不是
  *             任何 @theme --color-*,不產生 CSS,畫面靜默落回繼承色)—— 顏色集合從 tokens 的 @theme 讀,不寫死清單。
  *   紅細則: 任一檔任一規則的命中數高於基準、或新檔有命中 → 印出新增命中的 file:line 並 exit 1;基準本身比 merge-base 寬
  *       (用同一支儀器量 base 那棵樹,任一檔任一規則基準記的數字高於 base 實測:數字一致的手改加額度、替新檔預留)→ exit 1;
@@ -137,11 +141,17 @@
 //         · 任意字級 text-[13px] / text-[0.8rem](設計原則層 —— 教學頁的內文 / 說明 / 標籤;**2026-10-21 起展示層也收**(r1b TV-05):
 //           那一層實測只有兩檔有任意字級(a6390356):TreeView「拖曳重排」的移動紀錄寫死 11px(真的漂移,改成 text-caption)與
 //           item-anatomy.stories.tsx 的區塊圖標註(量測藍圖,57 筆記進棘輪)—— 原本以「幾乎全是量測藍圖」整層不收,真的漂移就跟著看不到(M37);
-//           設計規格層的任意字級幾乎全是量測藍圖與 Inspector 表格的標註,理由同 (b),另屬他題、仍不收);
+//           **2026-12-22 起設計規格層也收**:那一層當時以同一個理由留著不收,結果 18 檔手寫了四百多處 9 / 10 / 11 / 12px,同一種標籤在同一頁
+//           就有兩種大小 —— 量測標註也是說明文字,字級一樣由 token 決定(typography.spec.md:14「不可繞過」)。元件真的寫 text-[10px]
+//           的事實(Badge / OverflowIndicator)以資料寫在 token / sub / 物件值裡,不是這一頁文字的 class,不會命中);
 //           text-[var(--x)] 這類任意顏色不算(那是顏色,不是字級);
 //         · DS 顏色家族裡不存在的顏色:text- / bg- / border- / ring- / outline- / fill- / stroke- / divide- 後面的名字,字幹(第一段)
 //           是 DS @theme --color-* 的字幹(fg / primary / error / surface …,從 tokens 的 css 讀),全名(去掉 /透明度)卻不是任何
-//           --color-*。錨例:tabs.principles 的 text-fg-primary(4 處,be2f1324),border-border-muted(bulk-action-bar 兩處)。
+//           --color-*。錨例:tabs.principles 的 text-fg-primary(4 處,be2f1324),border-border-muted(bulk-action-bar 兩處);
+//         · 不在 utility-registry `typography.allow` 的 leading-* / tracking-*(2026-12-22):caption / footnote 行高固定、字距只有
+//           tracking-shortcut 一個 role(typography.spec.md「line-height 覆蓋」「Letter-spacing」)。錨例:面板小標的 uppercase tracking-wider。
+//       範例共用小工具(stories-helpers/**/*.tsx,非 story)同一份判斷、不進基準、沒有放行標記:小工具一處寫死,用到它的每一頁都跟著錯
+//       (2026-12-22:anatomy-utils 有 7 行手寫字級,本閘只掃 *.stories.tsx,看不到)。
 //   反例標記(設計原則層):四條規則的命中都先看「該行,或正上方只有註解的一行」有沒有 `@story-counter-example: 理由`
 //       (與 @layout-space-magic-ok 同一種位置語意;理由 ≥ 6 字)。原則層 + 合法 → 不算命中(統計列為「放行的反例」);
 //       不在原則層、或理由太短 → 照算命中,並在說明裡講為什麼標記不算數。
@@ -174,6 +184,8 @@ export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/story-layer-drift-invariant.mjs'
 export const BASELINE_PATH = 'scripts/data/story-layer-drift-baseline.json'
 export const SCOPE_GLOB = 'packages/design-system/src/**/*.stories.tsx'
+/** (d) 另看的範例共用小工具(不是 story;*.stories.tsx 已在 SCOPE_GLOB) */
+export const HELPER_GLOB = 'packages/design-system/src/stories-helpers/**/*.tsx'
 export const RATING_STORY = 'packages/design-system/src/components/Rating/rating.stories.tsx'
 /** 82f24938 的原版 rating.stories.tsx(「送出評分流程」還在的那一版),逐位元組 = git blob 2ace2c8f。 */
 export const RATING_BEFORE_FIXTURE = 'scripts/test-fixtures/story-layer-drift/rating.stories.82f24938.tsx.txt'
@@ -221,8 +233,8 @@ export const RULES = Object.freeze({
     fix: '改用 <h1>–<h6>,字級與字重 class 照舊(它若其實是列的名稱 / chrome 的文字,就用 span 或對應的 DS 元件,不是標題)',
   },
   'unknown-typography': {
-    label: '(d) DS 沒有的字級 / 顏色 class',
-    owner: 'packages/design-system/src/tokens/typography/typography.css(@utility text-*)+ typography.spec.md「token 決定，不可繞過」+ tokens 的 @theme --color-*',
+    label: '(d) DS 沒有的字級 / 行高 / 字距 / 顏色 class',
+    owner: 'packages/design-system/src/tokens/typography/typography.css(@utility text-*)+ typography.spec.md「token 決定，不可繞過」+ tokens/utility-registry.json(typography.allow)+ tokens 的 @theme --color-*',
     fix: null, // 由載入的字級集合動態產生(不手寫清單)
   },
 })
@@ -343,21 +355,33 @@ export function loadTypography(repo = REPO) {
   walkCss(join(repo, 'packages/design-system/src/tokens'))
   if (colors.size < 20 || !colors.has('fg-muted') || !colors.has('border')) throw new InstrumentError(`tokens 的 @theme --color-* 解析失敗(${colors.size} 個)`)
   const colorStems = new Set([...colors].map((c) => c.split('-')[0]))
+  // 行高 / 字距(2026-12-22):只有 utility-registry 的 typography.allow 裡那幾個(token-allowlist 閘守它與 typography.spec.md 逐字相等)
+  let settings
+  try { settings = new Set(JSON.parse(readFileSync(join(repo, 'packages/design-system/src/tokens/utility-registry.json'), 'utf8')).typography.allow.filter((u) => /^(?:leading|tracking)-/.test(u))) } catch { settings = new Set() }
+  if (!settings.has('leading-compact') || !settings.has('tracking-shortcut')) throw new InstrumentError('utility-registry.json 的 typography.allow 讀不到 leading-compact / tracking-shortcut')
+  const isTypographyShaped = (word) => shape.test(word) || tailwindScale.has(word)
+  /** 寫死的任意字級:text-[13px] / text-[0.8rem](text-[var(--x)] 是顏色,不算) */
+  const isArbitraryFontSize = (word) => /^text-\[\d+(?:\.\d+)?(?:px|rem|em)\]$/.test(word)
+  /** DS 沒有的行高 / 字距:leading-none / leading-[1.2] / tracking-wider */
+  const isRawTextSetting = (word) => /^-?(?:leading|tracking)-/.test(word) && !settings.has(word)
+  /** DS 顏色家族的字幹、全名卻不是任何 --color-*(不產生 CSS) */
+  const isUnknownColor = (word) => {
+    const m = word.match(/^(?:text|bg|border|ring|outline|fill|stroke|divide)-([a-z][a-z0-9-]*?)(?:\/\d+)?$/)
+    if (!m) return false
+    return colorStems.has(m[1].split('-')[0]) && !colors.has(m[1])
+  }
   return {
     allowed,
     headingSizes,
     tailwindScale,
     stems,
     colors,
-    isTypographyShaped: (word) => shape.test(word) || tailwindScale.has(word),
-    /** 寫死的任意字級:text-[13px] / text-[0.8rem](text-[var(--x)] 是顏色,不算) */
-    isArbitraryFontSize: (word) => /^text-\[\d+(?:\.\d+)?(?:px|rem|em)\]$/.test(word),
-    /** DS 顏色家族的字幹、全名卻不是任何 --color-*(不產生 CSS) */
-    isUnknownColor: (word) => {
-      const m = word.match(/^(?:text|bg|border|ring|outline|fill|stroke|divide)-([a-z][a-z0-9-]*?)(?:\/\d+)?$/)
-      if (!m) return false
-      return colorStems.has(m[1].split('-')[0]) && !colors.has(m[1])
-    },
+    isTypographyShaped,
+    isArbitraryFontSize,
+    isRawTextSetting,
+    isUnknownColor,
+    /** (d) 的判斷,story 三層與 stories-helpers 共用這一份 */
+    isForeign: (word) => (isTypographyShaped(word) && !allowed.has(word)) || isArbitraryFontSize(word) || isRawTextSetting(word) || isUnknownColor(word),
   }
 }
 
@@ -941,10 +965,7 @@ function collect(rel, text, instruments) {
       if (!spacingByLine.has(w.line)) spacingByLine.set(w.line, [])
       spacingByLine.get(w.line).push(w.base)
     }
-    if (w.base.startsWith('text-') && typography.isTypographyShaped(w.base) && !typography.allowed.has(w.base)) hit('unknown-typography', w.line, w.base)
-    // 2026-10-20:任意字級(設計原則層;2026-10-21 起加展示層,r1b TV-05)與不存在的 DS 顏色
-    else if ((layer === 'principles' || layer === 'showcase') && typography.isArbitraryFontSize(w.base)) hit('unknown-typography', w.line, w.base)
-    else if (typography.isUnknownColor(w.base)) hit('unknown-typography', w.line, w.base)
+    if (typography.isForeign(w.base)) hit('unknown-typography', w.line, w.base)
   }
   if (spacingInScope) {
     for (const st of styleSpacing) {
@@ -1035,6 +1056,18 @@ export function loadInstruments(repo = REPO) {
 
 export function listScope(repo = REPO) {
   return globSync(SCOPE_GLOB, { cwd: repo }).map((f) => f.split('\\').join('/')).sort()
+}
+
+export function listHelpers(repo = REPO) {
+  return globSync(HELPER_GLOB, { cwd: repo }).map((f) => f.split('\\').join('/')).filter((f) => !/\.stories\.tsx$/.test(f)).sort()
+}
+
+/** 範例共用小工具的 (d):同一份判斷(typography.isForeign),不進基準。 */
+export function helperTypography(rel, text, typography) {
+  const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const lines = text.split('\n')
+  return classWords(sf, text).words.filter((w) => typography.isForeign(w.base))
+    .map((w) => ({ rule: 'unknown-typography', file: rel, line: w.line, token: w.base, text: (lines[w.line - 1] ?? '').trim() }))
 }
 
 export function scanTree({ repo = REPO, instruments = loadInstruments(repo), files = listScope(repo), read = (rel) => readFileSync(join(repo, rel), 'utf8') } = {}) {
@@ -1194,16 +1227,18 @@ export function gitBlobId(buffer) {
 }
 
 function typographyFix(typography, token = '') {
+  if (typography.isRawTextSetting?.(token)) return `${token} 不是 DS 的行高 / 字距 —— 刪掉就好(行高烤在字級 token 裡;字距只有 tracking-shortcut 給快捷鍵用,typography.spec.md「line-height 覆蓋」「Letter-spacing」)`
   if (typography.isUnknownColor?.(token)) return `${token} 不是 DS 顏色(tokens 的 @theme 沒有 --color-${token.replace(/^[a-z]+-/, '').replace(/\/\d+$/, '')})—— 改用既有的顏色 token(color.spec.md「文字 / Icon 層級」等),或刪掉(繼承色)`
   return `改用 DS 字級:${[...typography.allowed].join(' / ')}(typography.css @utility)`
 }
 const describeHit = (h, typography) => {
   const fix = RULES[h.rule].fix ?? typographyFix(typography, h.token)
+  const helper = !/\.stories\.tsx$/.test(h.file)
   const layer = layerOf(h.file)
-  const counter = LAYERS[layer].counterExample
+  const counter = !helper && LAYERS[layer].counterExample
     ? '\n      反例:這一行若正是本則要示範的 ❌ 寫法本身,在該行正上方寫 {/* @story-counter-example: 理由 */}(只在設計原則層有效)'
     : ''
-  return `${h.file}:${h.line}  [${LAYERS[layer].label}] ${RULES[h.rule].label}  ${h.token}${h.note ? `  —— ${h.note}` : ''}\n      > ${h.text.slice(0, 140)}\n      規則:${RULES[h.rule].owner}\n      修法:${fix}${counter}`
+  return `${h.file}:${h.line}  [${helper ? '範例共用小工具' : LAYERS[layer].label}] ${RULES[h.rule].label}  ${h.token}${h.note ? `  —— ${h.note}` : ''}\n      > ${h.text.slice(0, 140)}\n      規則:${RULES[h.rule].owner}\n      修法:${fix}${counter}`
 }
 
 // ── selftest ─────────────────────────────────────────────────────────────────
@@ -1376,7 +1411,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   const clean = analyzeSource(SYNTHETIC_CLEAN, SYNTHETIC_CLEAN_SOURCE, instruments).hits
   expect(clean.length === 0, `乾淨合成檔應 0 筆,實得 ${keysOf(clean).join(' / ')}`)
 
-  // 3b. (d) 2026-10-20 擴充:不存在的 DS 顏色(T14 text-fg-primary、border-border-muted)與任意字級 text-[Npx](T8;設計規格層不收)
+  // 3b. (d) 2026-10-20 擴充:不存在的 DS 顏色(T14 text-fg-primary、border-border-muted)、任意字級 text-[Npx](T8);2026-12-22 加 DS 沒有的行高 / 字距,設計規格層與 stories-helpers 也收
   expect(typography.isUnknownColor('text-fg-primary') && typography.isUnknownColor('border-border-muted') && !typography.isUnknownColor('text-fg-muted') && !typography.isUnknownColor('bg-primary/10') && !typography.isUnknownColor('border-t') && !typography.isUnknownColor('text-left'), '顏色判斷應抓 text-fg-primary / border-border-muted、不抓 text-fg-muted / bg-primary/10 / border-t / text-left')
   const dExtSource = [
     'export const Demo = () => (<div>',
@@ -1385,18 +1420,21 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
     '  <div className="border border-dashed border-border-muted" />',
     '  <span className="text-[var(--primary)] text-fg-muted bg-surface-raised border-divider">ok</span>',
     '  <span className="hover:text-primary-hover text-error-text bg-primary/10 ring-ring">ok</span>',
+    '  <span className="text-caption font-mono leading-none">量測標註</span>',
+    '  <span className="text-caption font-semibold uppercase tracking-wider">面板小標</span>',
+    '  <span className="text-body leading-compact">ok</span><kbd className="text-caption tracking-shortcut">ok</kbd>',
+    '  <TkVal token="text-[10px]" value="leading-none" />',
     '</div>)',
     '',
   ].join('\n')
   const dKeys = (rel) => keysOf(analyzeSource(rel, dExtSource, instruments).hits.filter((h) => h.rule === 'unknown-typography')).join(' / ')
   const principlesRel = 'packages/design-system/src/components/SelftestDrift/selftest-drift.principles.stories.tsx'
-  const wantPrinciples = 'unknown-typography@2:text-fg-primary / unknown-typography@3:text-[11px] / unknown-typography@4:border-border-muted'
-  expect(dKeys(principlesRel) === wantPrinciples, `(d) 擴充:設計原則層應恰好 ${wantPrinciples},實得 ${dKeys(principlesRel)}`)
-  const colorsOnly = 'unknown-typography@2:text-fg-primary / unknown-typography@4:border-border-muted'
   const anatomyRel = 'packages/design-system/src/components/SelftestDrift/selftest-drift.anatomy.stories.tsx'
-  // 2026-10-21(r1b TV-05):展示層也收任意字級 —— 同一段 `text-[11px] font-mono` 移動紀錄,放在展示層必紅;設計規格層仍只收顏色
-  expect(dKeys(SYNTHETIC_DRIFT) === wantPrinciples, `(d) 擴充:展示層應恰好 ${wantPrinciples}(含任意字級 text-[11px]),實得 ${dKeys(SYNTHETIC_DRIFT)}`)
-  expect(dKeys(anatomyRel) === colorsOnly, `(d) 擴充:設計規格層只收不存在的顏色、不收任意字級,實得 ${dKeys(anatomyRel)}`)
+  const wantD = ['2:text-fg-primary', '3:text-[11px]', '4:border-border-muted', '7:leading-none', '8:tracking-wider'].map((k) => `unknown-typography@${k}`).join(' / ')
+  // 展示層 2026-10-21(r1b TV-05)、設計規格層 2026-12-22 起收任意字級:三層同一段都要恰好這五筆;以資料寫的 text-[10px](token / value 屬性)不算
+  for (const [name, rel] of [['設計原則層', principlesRel], ['展示層', SYNTHETIC_DRIFT], ['設計規格層', anatomyRel]]) expect(dKeys(rel) === wantD, `(d) 擴充:${name}應恰好 ${wantD},實得 ${dKeys(rel)}`)
+  const helperKeys = keysOf(helperTypography('packages/design-system/src/stories-helpers/anatomy/selftest-utils.tsx', dExtSource, typography)).join(' / ')
+  expect(helperKeys === wantD, `(d) 擴充:stories-helpers 應恰好 ${wantD},實得 ${helperKeys}`)
   const tabsBefore = readFileSync(join(repo, TABS_BEFORE_FIXTURE))
   expect(gitBlobId(tabsBefore) === TABS_BEFORE_BLOB, `對照組 fixture 不是 be2f1324 的 tabs.principles(blob ${gitBlobId(tabsBefore)} ≠ ${TABS_BEFORE_BLOB})`)
   const tabsHits = analyzeSource(TABS_STORY, tabsBefore.toString('utf8'), instruments).hits.filter((h) => h.token === 'text-fg-primary').map((h) => h.line).join(',')
@@ -1782,7 +1820,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log(`  · 原版 Rating(blob ${RATING_BEFORE_BLOB.slice(0, 8)}):(a) :78 / (b) :28 :35 :43 :61 :66 :77 / (c) :62 全紅,對基準比三條都是新增`)
   log(`  · 合成新檔四條各一筆:${SYNTHETIC_DRIFT_EXPECTED.join(' / ')}`)
   log('  · 乾淨合成檔 0 筆(含 chrome brand span、名稱 + 說明、截斷列標籤、批次操作鈕);不合法註記 4 筆全紅(同行逃生口照 hook 語意放行);整檔註記:檔頭合法放行、不合法仍紅、檔尾不算')
-  log('  · (d) 2026-10-20 擴充兩面:text-fg-primary / border-border-muted 三層都紅、text-[11px] 在設計原則層與展示層紅(2026-10-21 加展示層)、設計規格層不紅;text-[var(--x)]、text-fg-muted、bg-primary/10、border-t 0 筆;be2f1324 tabs.principles 的 text-fg-primary 在 :62 :91 :92 :93 紅')
+  log('  · (d) 2026-10-20 擴充兩面:text-fg-primary / border-border-muted、text-[11px]、leading-none、tracking-wider 在三層與 stories-helpers 都紅(2026-12-22 起含設計規格層);text-[var(--x)]、text-fg-muted、bg-primary/10、border-t、leading-compact、tracking-shortcut、以資料寫的 token="text-[10px]" 0 筆;be2f1324 tabs.principles 的 text-fg-primary 在 :62 :91 :92 :93 紅')
   log('  · 兩面對照:(a) 批次操作鈕 0 筆 / 加 type=submit、包 <form>、讀控件 value 各 1 筆;(c) 名稱 + 說明、span、truncate 0 筆 / 後接元件、<section> 開頭各 1 筆;test-only 0 筆 / 拿掉標記、被給人看的 story 共用 各 4 筆')
   log('  · 棘輪:變少綠、手改基準拒收(含替設計規格層記 (b))、同檔多一筆只指出新的那行;空範圍 = 儀器失效;分層計數照檔名分')
   log('  · 分層兩面:同一段漂移在設計原則層四條紅、在設計規格層只紅 (a)(c)(d);對基準比各是 4 / 3 條新增')
@@ -1887,6 +1925,9 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
     if (stats.files === 0 || emptyLayers.length || stats.buttons === 0 || stats.classStrings === 0) {
       throw new InstrumentError(`掃到 ${stats.files} 個 story(${layerSummary(stats)})、${stats.buttons} 顆 Button、${stats.classStrings} 段 class 字串${emptyLayers.length ? `;${emptyLayers.join(' / ')} 0 檔` : ''} —— 沒量到不是通過(M37)`)
     }
+    const helpers = listHelpers(repo)
+    if (helpers.length === 0) throw new InstrumentError(`掃到 0 個範例共用小工具(${HELPER_GLOB})—— 沒量到不是通過(M37)`)
+    const helperHits = helpers.flatMap((rel) => helperTypography(rel, readFileSync(join(repo, rel), 'utf8'), instruments.typography))
     const totals = totalsOf(perFile)
     const counterTotal = sumOf(counterPerFile)
     const escapeTotal = sumOf(escapePerFile)
@@ -1895,6 +1936,7 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
       for (const hits of counterPerFile.values()) for (const h of hits) out(`${h.file}:${h.line}\t${COUNTER_KEY}(放行 ${h.rule})\t${h.token}`)
       for (const hits of escapePerFile.values()) for (const h of hits) out(`${h.file}:${h.line}\t${ESCAPE_KEY}(放行 ${h.rule})\t${h.token}`)
       for (const h of stats.rowPadding) out(`${h.file}:${h.line}\trow-padding\t${h.token}`)
+      for (const h of helperHits) out(`${h.file}:${h.line}\thelper-${h.rule}\t${h.token}`)
       out(`\n共 ${Object.entries(totals).map(([r, n]) => `${r} ${n}`).join(' / ')};放行的反例標記 ${counterTotal};逃生口放行 ${escapeTotal}`)
       return 0
     }
@@ -1949,6 +1991,12 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
         err(`\n✗ ${fieldPx.length} 處列的左右借了欄位的 --field-px —— 列的左右照 item-anatomy.spec.md「可以調的地方」左右那一列:頁面列表 16(px-4)、放在已有左右留白的容器裡 0、選單吃 --item-px;列尾與內容的距離跟著右內距(ItemSuffix 的 rowPaddingEnd / rowColumnGap,row-suffix.spec.md「列的右端後綴與內容的最小距離」):`)
         for (const h of fieldPx) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
       }
+      return 1
+    }
+    out(`  範例共用小工具(stories-helpers,${helpers.length} 檔)的 (d):目前 ${helperHits.length}(不進基準)`)
+    if (helperHits.length) {
+      err(`\n✗ ${helperHits.length} 處範例共用小工具用了 DS 沒有的字級 / 行高 / 字距 / 顏色(一處寫死,用到它的每一頁都跟著錯):`)
+      for (const h of helperHits) err(`    ${describeHit(h, instruments.typography)}`)
       return 1
     }
     if (increases.length) {

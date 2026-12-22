@@ -3054,7 +3054,7 @@ const SHALLOW_UNREACHED = {
 const FULL_HISTORY_UNSEEN = {
   'hooks-linux': {
     reason: 'npm run hooks:test 經 run-all.sh 以 $SCRIPT_DIR 拼路徑跑每支 hook,靜態走訪走不到;hook 讀 git log / origin/main',
-    files: ['packages/design-system/ds-canonical/hooks/session_start_governance_check.sh', 'packages/design-system/ds-canonical/hooks/stop_passive_logging.sh'],
+    files: ['packages/design-system/ds-canonical/hooks/session_start_governance_check.sh'],
   },
 }
 function checkoutDepthProblems(doc) {

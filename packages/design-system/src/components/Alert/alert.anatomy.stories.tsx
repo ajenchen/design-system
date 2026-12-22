@@ -7,8 +7,7 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Alert, type AlertProps } from './alert'
 import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Alert/設計規格',
@@ -44,8 +43,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -62,9 +60,7 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),
@@ -139,8 +135,7 @@ export const ColorMatrix: Story = {
 
       <div>
         <H3>底色、邊框與內容主題</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Variant</Th><Th>Subtle</Th><Th>Solid</Th></tr></thead>
             <tbody>
               <tr><Td mono>neutral</Td><Td mono>bg-muted + border-border（預設無圖示）</Td><Td>bg-surface-raised + data-theme（與頁面相反）</Td></tr>
@@ -149,9 +144,7 @@ export const ColorMatrix: Story = {
               <tr><Td mono>warning</Td><Td mono>bg-warning-subtle + border-[var(--warning-text)] + text-warning-text</Td><Td mono>bg-warning + data-theme="light"(黃底深字)</Td></tr>
               <tr><Td mono>error</Td><Td mono>bg-error-subtle + border-[var(--error-text)] + text-error-text</Td><Td mono>bg-error + data-theme="dark"(橘底白字)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -186,8 +179,7 @@ export const StateBehavior: Story = {
       </div>
       <div>
         <H3>關閉按鈕的狀態</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
             <tbody>
               <tr><Td>default</Td><Td>關閉按鈕 24 × 24px，圖示 16px</Td><Td mono>text-fg-muted</Td></tr>
@@ -195,9 +187,7 @@ export const StateBehavior: Story = {
               <tr><Td>focus</Td><Td>鍵盤聚焦時顯示外框</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px</Td></tr>
               <tr><Td>solid</Td><Td>圖示顏色依通知的內容主題切換</Td><Td mono>text-fg-muted → text-fg-secondary</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
     </ExampleStack>
@@ -210,7 +200,7 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <div>
-      <H3 paragraph>通知的朗讀順序</H3>
+      <H3>通知的朗讀順序</H3>
       <TutorialList>
         <li>neutral、info、success 使用 <code>role="status"</code> 和 <code>aria-live="polite"</code>，等目前的內容讀完再通知。</li>
         <li>warning、error 使用 <code>role="alert"</code> 和 <code>aria-live="assertive"</code>，要求立即朗讀。</li>

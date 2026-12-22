@@ -2,6 +2,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ArrowRight } from 'lucide-react'
+import { expect, userEvent, within } from 'storybook/test'
 import { TimePicker } from './time-picker'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Field, FieldLabel, FieldError, FieldGroup } from '@/design-system/components/Field/field'
@@ -170,4 +171,18 @@ export const Disabled: Story = {
       <LiveTimePicker value="14:00" disabled />
     </Field>
   ),
+}
+
+// 面板底的「此刻」是帶框的次要按鈕,跟日期時間面板那一顆同長相(time-picker.spec.md「結構」Footer)
+export const NowIsSecondaryButton: Story = {
+  name: '「此刻」是帶框的次要按鈕(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <LiveTimePicker value="14:35" />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('combobox'))
+    const now = await within(document.body).findByRole('button', { name: '此刻' })
+    const { borderTopColor, borderTopWidth } = getComputedStyle(now)
+    await expect(parseFloat(borderTopWidth), '「此刻」有外框').toBeGreaterThan(0)
+    await expect(borderTopColor, '外框看得見').not.toBe('rgba(0, 0, 0, 0)')
+  },
 }

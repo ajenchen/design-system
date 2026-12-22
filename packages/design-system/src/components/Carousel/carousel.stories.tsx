@@ -2,7 +2,7 @@
 // 而非 prop-variant control;互動 state 由 embla 內建處理(arrow visibility hover-revealed / dots active state)
 // 在 hero story 內已 demonstrate。Trait gap pre-existing(非本 audit fix scope),allowlist for image-content fix。
 import type { Meta } from '@storybook/react-vite'
-import { expect, waitFor } from 'storybook/test'
+import { expect, userEvent, waitFor } from 'storybook/test'
 import {
   Carousel,
   CarouselContent,
@@ -111,20 +111,62 @@ export const ProductImageGallery = {
   ),
 }
 
-// TestimonialCarousel / VerticalOrientation 範例於 2026-04-20 移除:
-//   - TestimonialCarousel:箭頭直接覆蓋文字 card(text 佔滿卡片高度),
-//     違反「箭頭 overlay 只覆蓋圖 / 背景,不壓文字」原則(見 principles story)。
-//     純文字 carousel 若真要保留,應改為 arrows OUTSIDE the card(旁邊,非 overlay)
-//     — 但該 layout 較少見,DS 不主動 demo
-//   - VerticalOrientation:垂直輪播使用情境少見(story feed / 影片 feed 外難找),
-//     且 embla 垂直模式在 a11y / touch gesture 上都次等,不值得做為 DS canonical
-//     範例示範
-//
-// 如果 consumer 有這兩類需求,自己評估合適性 — DS 不 demo 等於不背書
+const reviews = [
+  { quote: '合約審核從三天縮短到半天，業務不用再追著法務問進度。', author: '林怡君', role: '營運經理' },
+  { quote: '新人第一天就能自己找到範本，訓練時間少了一半。', author: '陳柏宇', role: '人資主管' },
+  { quote: '每次改版都看得到差異，跟客戶來回討論清楚很多。', author: '張雅婷', role: '專案負責人' },
+]
+
+export const CustomerReviews = {
+  name: '顧客評語輪播',
+  parameters: {
+    docs: { description: { story: '投影片是文字時，箭頭放在卡片外側並一直顯示，不會蓋住內容。切到深色模式，指示點會跟著頁面底色變淺。' } },
+  },
+  render: () => (
+    <div className="max-w-[640px]">
+      <Carousel aria-label="顧客評語" arrowPlacement="outside">
+        <CarouselContent>
+          {reviews.map((review) => (
+            <CarouselItem key={review.author}>
+              {/* @layout-space-magic-ok: 評語與署名是同一則話的內容和出處,固定 8(user 2026-12-22「第一行距離其下footnote 8px?」) */}
+              <div className="flex h-full flex-col gap-2 rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-bottom)]">
+                <p className="text-body-lg">{review.quote}</p>
+                <p className="text-body text-fg-secondary">{review.author}，{review.role}</p>
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious />
+        <CarouselNext />
+        <CarouselDots surface="page" />
+      </Carousel>
+    </div>
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dot = await waitFor(() => {
+      const found = canvasElement.querySelector('[aria-label="輪播指示器"] button')
+      if (!found) throw new Error('指示點還沒出現')
+      return found
+    })
+    const card = canvasElement.querySelector('[aria-roledescription="slide"]')!.getBoundingClientRect()
+    for (const name of ['上一張', '下一張']) {
+      const arrow = canvasElement.querySelector(`[aria-label="${name}"]`)!
+      const box = arrow.getBoundingClientRect()
+      await expect(box.right <= card.left + 16 || box.left >= card.right, `「${name}」在卡片外側`).toBe(true)
+      await expect(getComputedStyle(arrow.parentElement!).opacity, `「${name}」沒滑過也看得到(含端點)`).toBe('1')
+    }
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--foreground)'
+    canvasElement.append(probe)
+    const pageInk = getComputedStyle(probe).color
+    probe.remove()
+    await expect(getComputedStyle(dot).backgroundColor, '頁面底色上的指示點用頁面的字色').toBe(pageInk)
+  },
+}
 
 // 垂直輪播:指示點在右側中央直排,不疊到底部中央的「下一張」(carousel.spec.md「Orientation」)
 export const VerticalDotsClearArrows = {
-  name: '垂直:指示點不疊到箭頭(回歸鎖)',
+  name: '垂直:指示點不疊到箭頭、點了會跳張(回歸鎖)',
   tags: ['test-only'],
   render: () => (
     <Carousel orientation="vertical" className="w-[320px]" aria-label={`${PRODUCT_NAME}照片`}>
@@ -153,5 +195,7 @@ export const VerticalDotsClearArrows = {
       await expect(apart, `「${dot.getAttribute('aria-label')}」疊到「${arrow.getAttribute('aria-label')}」`).toBe(true)
     }
     await expect(new Set(dots.map((dot) => Math.round(box(dot).left))).size, '指示點排成一直排').toBe(1)
+    await userEvent.click(dots[1])
+    await waitFor(() => expect(dots.findIndex((dot) => dot.getAttribute('aria-current') === 'true'), '點第 2 個指示點,現張跟著變').toBe(1))
   },
 }

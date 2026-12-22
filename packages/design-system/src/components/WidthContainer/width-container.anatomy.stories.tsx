@@ -9,7 +9,7 @@ import { WidthContainer } from './width-container'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
@@ -95,13 +95,13 @@ export const Overview: Story = {
       </div>
       <div>
         <H3>屬性速查</H3>
-        <table className="text-caption border-collapse">
+        <DocTable>
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
           <tbody>
             <tr><Td mono>maxWidth</Td><Td mono>number</Td><Td>必填</Td><Td>內容寬度上限，單位為 px，不含兩側內距。</Td></tr>
             <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>套用到容器。例如 <code>data-layout-body="fill"</code> 可交由版面決定上下內距。</Td></tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </ExampleStack>
   ),

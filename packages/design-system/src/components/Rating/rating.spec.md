@@ -51,7 +51,7 @@ Rating 是**離散 1–5 分評分元件**——使用者對商品、服務、�
 | `onChange` | `(value: number) => void` | — | 評分改變 callback（滑鼠點星或在縫裡確認預覽都給整數；鍵盤從目前值 ±1） |
 | `max` | `number` | `5` | 滿分星數（世界級慣例 = 5，上限見「禁止事項」） |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類,住 `../Field/field-controls.spec.md`「Field context cascade」表 size 列(Rating 不傳 fallback:接表格 surface size,也接所在區域給的那一檔(區域清單 → `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」);Switch / Checkbox 自帶 fallback 'md',不接 surface size)。沒有 xs(2026-09-27 退役,見「Size」)。可以點的星與唯讀精簡版的星、字各有一張表 |
-| `readOnly` | `boolean` | `false` | 唯讀：一律顯示精簡版（一顆實心星 + 數值 + 選填 `count`），不響應 hover / click / 鍵盤。`<Field mode="readonly">` 內自動成立 |
+| `readOnly` | `boolean` | `false` | 唯讀：一律顯示精簡版（一顆實心星 + 數值 + 選填 `count`），不響應 hover / click / 鍵盤。`<Field mode="readonly">` 與 `<Field mode="view">` 內自動成立 |
 | `count` | `number` | — | 唯讀時接在數值後、括號內的評論數，加千分位（`12843` → `(12,843)`）。可以點的評分不顯示 |
 | `disabled` | `boolean` | `false` | 完全停用 |
 | `loading` | `boolean` | `false` | 暫時性等待(fetch / save in flight)——視覺同 disabled(composite 整塊 dim)、`aria-busy`;詳「Loading canonical」段 |
@@ -164,8 +164,8 @@ const form = useFormValidation({
 
 | Mode | 觸發 | 畫面 | 行為 | ARIA |
 |------|------|------|------|------|
-| **interactive**（預設）| `readOnly={false} && disabled={false} && loading={false}` | `max` 顆星,只有整顆 | hover 預覽、click 設值、預覽亮著時點縫 = 確認預覽值(見「命中區」)、鍵盤 Arrow Left/Right/Up/Down ± 1、Home=0 / End=max、Focus ring | `role="slider"` + `aria-valuenow/valuemin/valuemax` + `aria-valuetext`（`{value} 星,共 {max} 星`,見「A11y 預設」)+ `tabIndex={0}` |
-| **readOnly** | `readOnly={true}` 或 `<Field mode="readonly">` | 精簡版:一顆實心星 + 數值 + 選填 `(count)` | 純顯示，不響應 hover / click / 鍵盤 | `role="img"` + accessible name（standalone `aria-label` **必填**,要說出分數）|
+| **interactive**（預設）| `readOnly={false} && disabled={false} && loading={false}` | `max` 顆星,只有整顆 | hover 預覽、click 設值、預覽亮著時點縫 = 確認預覽值(見「命中區」)、鍵盤 Arrow Left/Right/Up/Down ± 1、Home=0 / End=max(必填的下限見「清除」)、Focus ring | `role="slider"` + `aria-valuenow/valuemin/valuemax` + `aria-valuetext`（`{value} 星,共 {max} 星`,見「A11y 預設」)+ `tabIndex={0}` |
+| **readOnly** | `readOnly={true}`、`<Field mode="readonly">` 或 `<Field mode="view">` | 精簡版:一顆實心星 + 數值 + 選填 `(count)` | 純顯示，不響應 hover / click / 鍵盤 | `role="img"` + accessible name（standalone `aria-label` **必填**,要說出分數）|
 | **disabled** | `disabled={true}` 或 `<Field disabled>` | `max` 顆星,整塊淡化(`opacity-disabled`) | 不響應 | `role="img"` + `aria-disabled="true"` |
 | **loading** | `loading={true}` | 同 disabled | 不響應,視覺同 disabled(uniform dim)——但語義是「正在取得既有評分 / 正在儲存」,非永久不可互動 | `role="img"` + `aria-busy="true"`(screen reader 宣告「忙碌中」) |
 
@@ -175,6 +175,12 @@ const form = useFormValidation({
 - **loading 跟 disabled 視覺相同但語義不同**:loading = 暫時性(fetch / save in flight);disabled = 永久性業務規則(例:評分期限已過)。screen reader 會區分(`aria-busy` vs `aria-disabled`)。
 
 一顆星 Rating 同時給自己評和看別人評的常見錯誤是都用 interactive——使用者會誤以為可以改別人的分數。
+
+### 清除
+
+- **選填**:再點目前那一顆 = 清回沒評(0),預覽一起收掉,看得到五顆空星;鍵盤按 `Home` 或退到 0 同效。
+- **必填(`<Field required>`)**:評過就不能清 —— 再點同一顆不變,鍵盤最低停在 1。
+- 來源:user 2026-12-22「02-045照你建議」(建議 = 必填不能清、選填再點同一顆清除)。同款做法:Ant Design Rate 預設 `allowClear`「Whether to allow clear when click again」([ant.design/components/rate](https://ant.design/components/rate))。
 
 ### 命中區 = 每顆星自己的盒,零外擴;縫裡點下去 = 確認正在預覽的值
 

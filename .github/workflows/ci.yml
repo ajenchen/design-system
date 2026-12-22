@@ -2253,7 +2253,7 @@ jobs:
     # 已在 2026-10-21 escape-focus-control 判為要拆的區間(86–92%)。所以兩支都搬到這裡,原 job 的閘清單與 108a736f 相同。
     # matrix 各格跑一片突變(--shard,腳本檔頭);基準(= 一趟完整判定)與覆蓋率靜態驗只在第 0 格跑(2026-11-26 前每格都跑 = 判定一次 CI 跑五次)。
     # 2026-11-26 拿掉 build:lib / build-storybook:這個 job 的閘全走 scripts/lib/ds-source-harness.mjs(原始碼直接打包進空白頁),不讀任何建置。
-    # 每格 2 條 lane 並行(--lanes=2,每條一個瀏覽器)。本機量測與估計寫在下方 run 註解。每一格都過 needs.<job>.result 才是 success(fan-in 不變)。
+    # 每格 3 條 lane 並行(--lanes=3,每條一個瀏覽器;基準也排進同一個佇列)。本機量測與估計寫在下方 run 註解。每一格都過 needs.<job>.result 才是 success(fan-in 不變)。
     # 2026-11-24 兩格 → 五格(OVERLAY-CAPABILITIES):浮層點外閘加「清單旁的詳情」N 列與 6 個突變(7 → 13 個)後,判定一趟本機 137–148 → 182 秒;
     # 兩格時每格 = 基準 + 7 個突變,估本機 ≈ 4 輪 × 約 270 秒(下方 0/5 片一輪約 273 秒)≈ 18 分,加上同 job 其餘步驟會撞上限 25 分。五格每格 = 基準 + 2–3 個突變(2 輪),量測見下方 run 註解。
     name: Verify browser(overlay nested dismiss)
@@ -2297,7 +2297,9 @@ jobs:
           # (同類閘 escape-and-focus 對照組 CI / 本機 ≈ 1.1)+ 準備約 1–2 分(原 job 最近 15 次安裝 + build 合計 40–64 秒)≈ 上限 25 分的 45%。
           # 2026-11-24 加 N 列與 6 個突變後重量(本機):判定 182 秒;--selftest --lanes=3 不分片(基準 + 13 突變)1084 秒;--shard=0/3 --lanes=2(基準 + 5 突變)757 秒;
           # --shard=0/5 --lanes=2(基準 + 3 突變)546 秒,同格 data-table-panel-reset-clear --shard=0/5 213 秒 → 這一步每格本機約 13.5 分,加準備 ≈ CI 18–19 分(上限 25 的約 75%)。
-          node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --shard="$SHARD" --lanes=2
+          # 0.1.0-beta.168(run 51017998333):第 0 格跑滿 25 分被切掉 —— 基準單獨先跑 201 秒 + 4 突變兩輪 444 秒,再加只在第 0 格跑的幾支。
+          # 改成基準進同一個佇列、--lanes=3(5 趟 2 輪),試算表點外那支(115 秒)移到第 1 格;估第 0 格 ≈ 19–20 分(約 78%)。
+          node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --shard="$SHARD" --lanes=3
           # 蓋在錨點上的浮層(2026-11-24;PopoverContent coverAnchor,總帳 Q2b(定)「以格子為中心(水平 + 垂直)」):6 種錨點位置 × 3 種內容高,
           # 中心 = 錨點中心、碰邊推回離邊 8、高 = 視窗高 − 16、標題列固定內文捲;對照組(--selftest,突變以腳本的 MUTANTS 為準)各自剛好紅該紅的列。
           # 不需要 storybook(原始碼打包進空白頁),本機判定 + 對照組合計約 21 秒(2026-11-24 量)→ 只在第 0 格跑:由閘自己依 --shard 的 k 判斷
@@ -2314,7 +2316,7 @@ jobs:
           node scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs --selftest --shard="$SHARD"
           # 試算表點外清除認本表(2026-11-03;同一個形狀的第三處):同一頁兩張試算表時點另一張表的格、表格裝在另一張表的格子裡時點外層表格,
           # 本表的游標與區間都要清掉(修前只認「任何一張表的外框」,兩種都留著);點頁面空白與 Shift+點本表是對照列。不需要 storybook;
-          # 判定 + --selftest 一個根因突變,本機合計約 30 秒 → 只在第 0 格跑(同上一支,閘自己依 --shard 判斷)。
+          # 判定 + --selftest 一個根因突變,本機合計約 30 秒 → 只在第 1 格跑(閘自己依 --shard 判斷;第 0 格已經最滿)。
           npm run test:data-table-click-outside -- --shard="$SHARD"
           # DataTable 排序 / 篩選面板的「恢復預設 / 清除全部」(2026-11-11;user 同日「重置與清除所有就是完全不同的意思，所以本來就要有兩個入口吧？」),
           # 欄位顯示面板的「恢復預設」2026-11-15 併入同一條:恢復預設看資料(值 ≠ defaultSorting / defaultValue / defaultVisibility + defaultColumnOrder —— 欄位顯示面板連順序一起比、一起還原)、
@@ -3157,7 +3159,7 @@ jobs:
     # 估 CI 多約 1.4 分 → 本 job 估約 18.9 分 / 上限 25(估計值,合併後回頭看實際時間)。
     # 2026-11-13 欄位開啟外框閘的對照組多量一組併排欄位組(驗證錯誤的成員)與兩種破法(四種 → 六種):本機 202 → 239 秒,
     # 估 CI 多約 0.8 分 → 本 job 估約 19.7 分 / 上限 25(估計值)。
-    # 2026-11-18(audit PV4,b5bc8150 / 67b83c7e)對照組加停用成員 S 段、觸控上啟用的原生 Select T 段與三種破法(六種 → 九種):本機 239 → 380 秒
+    # 2026-11-18(audit PV4,b5bc8150 / 67b83c7e)對照組加停用成員 S 段、觸控上啟用、裡面有原生 <option disabled> 的成員 T 段與三種破法(六種 → 九種):本機 239 → 380 秒
     #(673 列;數字取自那兩個 commit 的實量),照上一段 +37 秒 ≈ CI +0.8 分的比例估 CI 多約 3.1 分 → 本 job 估約 22.8 分 / 上限 25(估計值,餘裕約 2 分)。
     name: Verify browser(sidebar menu keyboard + field open border control group)
     runs-on: ubuntu-24.04
@@ -3212,7 +3214,7 @@ jobs:
           # 只有開著的 computed 列綠;(e) 併排欄位組裡聚焦 / 開著的那格壓回跟滑過同一層(2026-11-13 改之前的行為)→ 滑過右鄰居的像素列、
           # 層級列、停在自己上面的列紅,滑過左鄰居的像素列綠;(f) 只把「聚焦 / 開著又被滑過」的那格壓回 3
           #(聚焦那一半 = 少了 field-control-group.tsx 第一條補的規則時的樣子)→ 只有停在自己上面的列紅;(g) 停用的成員被滑過時抬回 3(= 2026-11-18 修之前)→ S1(層級)紅、S2(像素)綠;
-          # (h) 停用的成員被滑過時框改成 --primary、層級不動 → S2 紅、S1 綠;(i) 寬的 `:has([disabled])` 放回去 → 觸控上啟用的原生 Select 那三列 T0–T2 紅、
+          # (h) 停用的成員被滑過時框改成 --primary、層級不動 → S2 紅、S1 綠;(i) 寬的 `:has([disabled])` 放回去 → 觸控上啟用、裡面有原生 <option disabled> 的成員 那三列 T0–T2 紅、
           # S1 / S2 綠((g)(h) 只跑 S 段,各多一列「還原」;(i) 跑 S、T 兩段,各多一列「還原」)。量不到 = INSTRUMENT-FAIL(exit 2),不當成對照組如預期紅。
           node scripts/gates/browser/field-open-border-invariant.mjs --selftest
 
@@ -3971,6 +3973,8 @@ jobs:
     # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
     # 0.1.0-beta.168 六格 → 十格(同一做法,不調高上限):突變長到 84 個時六格是 21.8–21.9 分(三格)與跑滿 25 分被切掉(另三格,run 50984931553),
     # 之後又加到 93 個。估:每格約 9–10 個 ≈ 16 分,第 0 格再加基準約 4 分 ≈ 20 分(80%)。讓每個突變變快的做法另做,做到就把格數收回。
+    # 同版實測(run 51017998333):第 2–9 格 19.6–19.8 分,第 0 / 1 格跑滿 25 分被切掉 —— 基準(每趟 CI 6.2 分;第 1 格的依賴環境要兩趟)單獨先跑、只用一個核。
+    # 改成基準跟突變排同一個佇列、4 條 lane 一起跑:每格都是 9–12 趟 = 3 輪 ≈ 20 分(80%)。
     strategy:
       fail-fast: false
       matrix:
@@ -4495,7 +4499,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # hook 測試跑的 hook 會讀 git log / origin/main(session_start_governance_check、stop_passive_logging),要完整歷史
+          # hook 測試跑的 hook 會讀 git log / origin/main(session_start_governance_check),要完整歷史
           fetch-depth: 0
 
       - name: Setup Node

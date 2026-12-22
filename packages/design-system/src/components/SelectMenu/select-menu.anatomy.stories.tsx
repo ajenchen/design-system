@@ -9,9 +9,8 @@ import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/SelectMenu/設計規格',
@@ -92,8 +91,7 @@ export const Overview: Story = {
 
         <div>
           <H3>主要參數</H3>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead>
                 <tr>
                   <Th>Prop</Th>
@@ -188,9 +186,7 @@ export const Overview: Story = {
                   <Td>選單相對觸發按鈕的對齊方向</Td>
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
       </div>
     )
@@ -278,7 +274,7 @@ function SelectMenuInspector() {
 
         <div>
           <H3>面板樣式</H3>
-          <table className="text-caption border-collapse w-full">
+          <DocTable>
             <tbody>
               <tr>
                 <Td mono>bg</Td>
@@ -309,7 +305,7 @@ function SelectMenuInspector() {
                 <Td mono>border-t --divider</Td>
               </tr>
             </tbody>
-          </table>
+          </DocTable>
         </div>
       </ExampleStack>
     </div>
@@ -458,8 +454,7 @@ export const SizeMatrix: Story = {
           <Desc>
             搜尋框與選項共用 size，實際高度隨觸發區的密度變化。表列數值採用標準密度。
           </Desc>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead>
                 <tr>
                   <Th>Size</Th>
@@ -492,9 +487,7 @@ export const SizeMatrix: Story = {
                   <Td mono>--field-height-lg · 36px</Td>
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
 
         <div>
