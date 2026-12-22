@@ -354,6 +354,7 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
         data-theme={arrowTheme}
         className={cn(
           outside ? arrowOutsideWrapperClass : arrowWrapperClass,
+          arrowTheme && 'text-foreground',
           orientation === 'horizontal'
             ? cn(outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
@@ -407,6 +408,7 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
         data-theme={arrowTheme}
         className={cn(
           outside ? arrowOutsideWrapperClass : arrowWrapperClass,
+          arrowTheme && 'text-foreground',
           orientation === 'horizontal'
             ? cn(outside ? 'right-0' : 'right-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'bottom-0' : 'bottom-3', 'left-1/2 -translate-x-1/2 rotate-90'),
@@ -449,7 +451,7 @@ const CarouselDots = React.forwardRef<
       className={cn(
         'absolute z-10 flex items-center gap-1.5',
         // 站在照片上才墊底,跟箭頭同一個底色;內距 6 = 點 = 點距,頭尾那顆點跟圓角同圓心(carousel.spec.md「視覺規格(photo overlay convention)」)
-        photoTheme && [photoSurfaceClass, 'rounded-full p-1.5'],
+        photoTheme && [photoSurfaceClass, 'rounded-full p-1.5 text-foreground'],
         // 垂直:底部中央是「下一張」箭頭的位置(CarouselNext bottom-3),疊著會互相遮住、按不到 → 改到右側中央、直排(carousel.spec.md「Orientation」)
         orientation === 'horizontal' ? 'bottom-3 left-1/2 -translate-x-1/2' : 'right-3 top-1/2 -translate-y-1/2 flex-col',
         className,
