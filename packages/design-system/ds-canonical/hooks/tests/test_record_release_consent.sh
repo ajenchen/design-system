@@ -435,6 +435,72 @@ jq -cn --arg id "$USER20_PID" '{type:"user",timestamp:(now|todate),promptId:$id,
 settle | grep -q "撤回成立"; assert "20c. 那一則寫進紀錄是 user 打的 → 撤回成立並說出來" $?
 check "20c. 同意沒有回來" no "$FILE"
 
+# 21(BL-698 規格核對 r2 必修 1):user 說完「發版」、AI 還在忙的期間又改了產品 → 輪到 hook 記下時不收(改前:hook 出處而且
+#     說完到記下不到 15 分鐘就不比內容,照樣綁到 user 沒看過的那一版 → 21a / 21b 紅)。另一面:那段期間只改了預覽看不見的檔 → 照收。
+#     真的 hook、真的 commit:GIT_DIR 指到沙箱裡的 repo(物件借用真 repo,HEAD 是這裡造的 commit),三個時間都從現在推:
+#     產品原樣(1 小時前)→ user 說「發版」(3 分鐘前)→ 新 commit(1 分鐘前)→ hook 現在才記。
+#     另開一個 session:前面各格 user 打過「先不要發版」,時間都比這裡的 3 分鐘前晚,同一份紀錄會先被「之後撤回過」擋下、量不到這一條。
+SESSION="consent-hook-test-later-change"; SESSION_FILE="$GOVERNANCE_TRANSCRIPT_ROOTS/proj/$SESSION.jsonl"
+ALT="$TMP/alt"
+git init -q "$ALT"
+printf '%s/objects\n' "$(cd "$REPO_ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)" > "$ALT/.git/objects/info/alternates"
+TREE_NOW=$(git -C "$REPO_ROOT" rev-parse 'HEAD^{tree}')
+alt() { GIT_DIR="$ALT/.git" GIT_INDEX_FILE="$ALT/idx" git "$@"; }
+ago() { jq -rn --argjson s "$1" 'now - $s | todate'; }
+alt_commit() { # alt_commit <幾秒前> <tree> [parent]
+  AT=$(ago "$1"); TREE="$2"; shift 2
+  [ $# -gt 0 ] && set -- -p "$1"
+  GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE="$AT" GIT_COMMITTER_DATE="$AT" \
+    alt commit-tree "$TREE" "$@" -m "$AT"
+}
+alt_tree_with() { # alt_tree_with <多放的檔>:真 repo 現在的 tree 加一個檔
+  alt read-tree "$TREE_NOW" && alt update-index --add --cacheinfo "100644,$(echo 'export const bl698 = 1' | alt hash-object -w --stdin),$1" && alt write-tree
+}
+SEEN=$(alt_commit 3600 "$TREE_NOW")
+PRODUCT_LATER=$(alt_commit 60 "$(alt_tree_with packages/design-system/src/bl698-fixture.tsx)" "$SEEN")
+UNSEEN_LATER=$(alt_commit 60 "$(alt_tree_with docs/bl698-fixture.md)" "$SEEN")
+[ -n "$SEEN" ] && [ -n "$PRODUCT_LATER" ] && [ -n "$UNSEEN_LATER" ] && [ "$PRODUCT_LATER" != "$UNSEEN_LATER" ]
+assert "21. 前置:沙箱裡造出三個 commit(下面幾格才不是空跑)" $?
+SAID_AT=$(ago 180)
+in_alt() { (export GIT_DIR="$ALT/.git"; "$@"); }
+hook_now() { # hook_now <prompt_id>:user 3 分鐘前打的「發版」已在紀錄裡,hook 現在才跑
+  jq -cn --arg id "$1" --arg at "$SAID_AT" '{type:"user",timestamp:$at,promptId:$id,turnPromptId:$id,promptSource:"sdk",turnOrigin:"human",origin:{kind:"human"},message:{role:"user",content:"發版"}}' > "$TMP/snap-$1.jsonl"
+  jq -cn --arg id "$1" --arg s "$SESSION" --arg tx "$TMP/snap-$1.jsonl" '{prompt:"發版",prompt_id:$id,session_id:$s,transcript_path:$tx}' | in_alt bash "$HOOK"
+}
+absorbed_earlier() { # absorbed_earlier <回合編號>:那一回合的工具結果 + 3 分鐘前排入的「發版」寫進紀錄
+  jq -cn --arg id "$1" '{type:"user",timestamp:(now|todate),promptId:$id,message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_x",content:"ok"}]}}' >> "$SESSION_FILE"
+  jq -cn --arg at "$SAID_AT" '{type:"attachment",timestamp:$at,attachment:{type:"queued_command",prompt:[{text:"發版",type:"text"}],commandMode:"prompt",origin:{kind:"human"},timestamp:$at,humanTurn:true}}' >> "$SESSION_FILE"
+}
+for SIDE in changed same; do
+  HEAD_NOW="$UNSEEN_LATER"; [ "$SIDE" = changed ] && HEAD_NOW="$PRODUCT_LATER"
+  for WHERE in claude/feature main; do
+    alt update-ref "refs/heads/$WHERE" "$HEAD_NOW"; alt symbolic-ref HEAD "refs/heads/$WHERE"
+    TARGET="$FILE"; [ "$WHERE" = main ] && TARGET="$PENDING"
+    # 21a. 對話紀錄已經有那一則 → hook 當場判
+    rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+    SAID=$(hook_now "prompt-21a-$SIDE" 2>/dev/null)
+    if [ "$SIDE" = changed ]; then
+      [ ! -f "$FILE" ] && [ ! -f "$PENDING" ] && [ ! -d "$CANDIDATES" ]; assert "21a(${WHERE}). 說完之後產品又改了 → hook 當場不記" $?
+      printf '%s' "$SAID" | envelope_ok "你說完之後產品又改了"; assert "21a(${WHERE}). 而且說出原因與下一步(合格外殼)" $?
+    else
+      check "21a(${WHERE}) 對照. 說完之後只改了預覽看不見的檔 → 照記" yes "$TARGET"
+    fi
+    # 21b. AI 忙時送來(平常的順序):hook 當下紀錄只有回合開頭 → 暫存;寫進紀錄後 release:auto 再判
+    rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+    TURN="prompt-21b-$SIDE-${WHERE##*/}"
+    in_alt busy_turn "$TURN" human >/dev/null 2>&1
+    [ -f "$CANDIDATES/$TURN.json" ]; assert "21b(${WHERE}/${SIDE}). 前置:AI 忙時送來 → 暫存" $?
+    absorbed_earlier "$TURN"
+    if [ "$SIDE" = changed ]; then
+      in_alt settle | grep -q "已丟掉、不算同意.*之後產品內容又變了"; assert "21b(${WHERE}). AI 忙的期間又改了產品 → 丟掉並說原因" $?
+      check "21b(${WHERE}). 沒有寫成同意" no "$TARGET"
+    else
+      in_alt settle | grep -q "正式記下"; assert "21b(${WHERE}) 對照. 那段期間只改了預覽看不見的檔 → 轉正" $?
+    fi
+  done
+done
+rm -rf "$FILE" "$PENDING" "$CANDIDATES"
+
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)
 [ "$REAL_BEFORE" = "$REAL_AFTER" ]; assert "12. 測試全程沒有動到真 repo 的同意收據" $?

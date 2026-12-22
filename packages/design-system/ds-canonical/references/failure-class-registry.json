@@ -2897,9 +2897,9 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7",
-   "sha": "2685c3807569",
+   "sha": "48640d74f7d9",
    "rest": true,
-   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做;2026-12-22 重判:只加「工具名照登記這兩支 hook 的 provider 寫」的說明、「往回看幾輪」改指 stop_self_audit.sh 的常數,要做的事沒變"
+   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做;2026-12-22 重判:只加「工具名只有一家 provider 有、別家登記了也不會觸發」的說明、「往回看幾輪」改指 stop_self_audit.sh 的常數,要做的事沒變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type",

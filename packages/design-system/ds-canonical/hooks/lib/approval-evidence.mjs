@@ -873,6 +873,35 @@ const HUMAN_ONLY_AUTHORITY_SCOPES = Object.freeze([
 export function humanOnlyAuthorityScopes() {
   return [...HUMAN_ONLY_AUTHORITY_SCOPES]
 }
+// 每一類「只有人能做的事」要指得出的具體東西(AGENTS.md「Human-only boundaries」逐類;BL-764,2026-12-22)。寫了合法的 scope id
+// 不等於這件事屬於那一類(M37:標籤是代理)—— 錨例:協調者把「核准我派一位新的實作者」標成 account-holder-platform-action 問 user。
+// shows = 問句那一段(拿掉 scope id 與出處之後)要出現的字;needs / otherwise = 擋下時說的「該寫什麼、不是的話改走哪裡」。
+// 產品取捨那一類不在這裡:它要的是「DS 查過」與「它改的規格」(lib/ask-route.mjs dsCheckProblem)。讀的人只有 ask-route.mjs。
+const HUMAN_ONLY_SCOPE_CONTENTS = Object.freeze({
+  'account-holder-platform-action': {
+    shows: /登入|登出|log[\s-]?in|sign[\s-]?in|\bMFA\b|\b2FA\b|OAuth|\bSSO\b|passkey|驗證碼|兩步驟驗證|雙重驗證|帳單|billing|付款|付費|刷卡|信用卡|(?:組織|帳號|管理員|擁有者|owner)\s*的?權限|信任的?裝置|trusted[\s-]device|(?:帳號|組織|GitHub|npm|Netlify|Claude)[^\n。;；]{0,12}設定/iu,
+    needs: '一個只有帳號本人做得到的動作(登入 / MFA / OAuth / 帳單 / 組織權限 / 付費)',
+    otherwise: '派工、改檔、跑指令、合併、重試都不是這一類:照 AGENTS.md「Decision／Engineering Authority」自己做、不問;被擋住的話,自家的閘與設定自己解(M36 (b\')),分類器擋的就停下寫明擋在哪一步,都不包成問句請 user 核准',
+  },
+  'credential-reference-required': {
+    shows: /vault|Secret\s*Manager|1Password|keychain|鑰匙圈|\bsecrets?\b|\btoken\b|API\s*key|金鑰|密鑰|憑證|credential/iu,
+    needs: '缺的是哪一個憑證,以及只要它存在哪裡(vault / Secret Manager 的位置,不要 secret 本身)',
+    otherwise: '憑證其實在、只是工具讀錯地方 → 工程問題自己修(M36 (b\') 第 1 問)',
+  },
+  'legal-account-organization-business-decision': {
+    shows: /法律|法務|合約|條款|licen[sc]e|隱私|個資|帳號|帳戶|組織|權限|所有權|商業|對外承諾|客戶|報價|合作/iu,
+    needs: '是哪一件法律 / 帳號 / 組織權限 / 商業承諾的決定',
+    otherwise: '一般工程取捨(套件、架構、流程)照 AGENTS.md「Decision／Engineering Authority」自己定、不問',
+  },
+  'plan-external-spend': {
+    shows: /付費|付款|費用|加購|加值|儲值|升級方案|訂閱|帳單|刷卡|超額|美元|\bUSD\b|NT\$|\$\s?\d|\d\s*元/iu,
+    needs: '要付的是哪一筆錢(方案外的付費項目與金額)',
+    otherwise: '方案內的用量不用問,照 AGENTS.md「分診與預算」自己排',
+  },
+})
+export function humanOnlyScopeContents() {
+  return HUMAN_ONLY_SCOPE_CONTENTS
+}
 const CURRENT_OPERATION_SCOPE = 'current-target-operation'
 const PRODUCT_UI_UX_CHANGE_SCOPE = 'product-ui-ux-change'
 const APPROVED_UI_UX_IMPLEMENTATION_SCOPE = 'approved-ui-ux-implementation'
@@ -4052,13 +4081,9 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
     return false
   }
-  // while read 迴圈(`… | while read f; do …; done`、`while read -r f; do …; done < 清單`)的讀入變數;不是 → null。
-  // 只認 `while read` 開頭,與下面的觸發字同一形狀:`while IFS= read` 原本就不算餵給別的指令(漏擋方向,不在本項擴;
-  // 擴了會讓語料 18 條本體多半唯讀、卻判不出的迴圈多出目標,數字見 BL-274 2026-12-15 evidence)。
-  const whileReadVariables = (index) => {
-    const header = /^\s*while\s+read\b(.*)$/u.exec(rawSegments[index])
-    if (!header) return null
-    const words = shellWords(header[1])
+  // `read` 後面的字 → 讀入變數的名字;讀不懂(帶展開、陣列、怪字)→ null。
+  const readVariableNames = (text) => {
+    const words = shellWords(text)
     if (!words || words.expands.some(Boolean)) return null
     const names = []
     for (let cursor = 0; cursor < words.length; cursor += 1) {
@@ -4070,6 +4095,13 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
       else return null
     }
     return names.length ? names : ['REPLY']
+  }
+  // while read 迴圈(`… | while read f; do …; done`、`while read -r f; do …; done < 清單`)的讀入變數;不是 → null。
+  // 只認 `while read` 開頭,與下面的觸發字同一形狀:`while IFS= read` 原本就不算餵給別的指令(漏擋方向,不在本項擴;
+  // 擴了會讓語料 18 條本體多半唯讀、卻判不出的迴圈多出目標,數字見 BL-274 2026-12-15 evidence)。
+  const whileReadVariables = (index) => {
+    const header = /^\s*while\s+read\b(.*)$/u.exec(rawSegments[index])
+    return header ? readVariableNames(header[1]) : null
   }
   // for 清單裡的指令替換全是「不寫」的指令(`for f in $(ls "$OUT")`)→ true;沒有指令替換也是 true;讀不懂 → false。
   const loopListOnlyReads = (segment) => {
@@ -4110,23 +4142,40 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
       loopListOnlyReads(segments[index]) && loopBodyIsReadOnly(index, [/^for\s+(\w+)/u.exec(segments[index])[1]])
     )))
   const resultsFeedAnotherCommand = xargsFeedsWriter || whileFeedsWriter || findFeedsWriter || forFeedsWriter
-  // BL-229(2026-12-22):重導目的地就是迴圈變數本身(`for f in $(git diff --name-only …); do git show ":2:$f" > "$f"; done`、
-  // `… | while read -r f; do … > "$f"`)—— 寫到哪由清單決定,字面上沒有任何路徑,原本算出 0 個目標而放行。
-  // 目的地以迴圈變數開頭、而且結尾也是它或受管副檔名 → 每個可能的工作目錄底下的受管根目錄都算目標(fail closed)。
-  // 前面還有別的字(`> "$OUT/$f"`)、或結尾是別的副檔名(`> "$f.log"`)不算;變數是在迴圈外由指令替換指派的(`f=$(…); … > "$f"`)
-  // 仍看不到(已知漏擋,寫在 hook 檔頭)。清單是字面檔名的迴圈由上面的 loopListIsReadOnly 那條算,不經過這裡。
-  const loopVariables = new Set([
-    ...forHeaders.map((index) => /^for\s+(\w+)/u.exec(segments[index])[1]),
-    ...whileHeaders.flatMap((index) => whileReadVariables(index) || []),
-  ])
+  // BL-229(2026-12-22):重導目的地由迴圈變數決定(`for f in $(git diff --name-only …); do git show ":2:$f" > "$f"; done`、
+  // `… | while IFS= read -r f; do … > "./$f"`、`> "$PWD/$f"`、`> <某個目錄>/$f`)—— 寫到哪由清單決定,字面上沒有任何受管路徑,原本算出
+  // 0 個目標而放行。形狀 = [讀得出來的目錄/]<迴圈變數>[受管副檔名]:清單讀不出來 → 那個目錄底下的受管根目錄都算目標(fail closed);
+  // 清單是字面字 → 逐個字代進去。結尾是別的副檔名(`> "$f.log"`)不算;目錄自己帶著算不出來的變數(`> "$OUT/$f"`、OUT 由指令替換指派)
+  // 或變數是在迴圈外由指令替換指派的(`f=$(…); … > "$f"`)仍看不到(已知漏擋,寫在 hook 檔頭)。
+  // 變數 → 清單的字(字面);null = 清單讀不出來(指令替換、萬用字元、read)。同名用在兩個迴圈 → 合起來算,有一個讀不出來就是讀不出來。
+  const loopVariables = new Map()
+  const noteLoopVariable = (name, words) => {
+    const known = loopVariables.has(name) ? loopVariables.get(name) : []
+    loopVariables.set(name, known && words ? [...known, ...words] : null)
+  }
+  for (const [index, segment] of segments.entries()) {
+    const list = /^for\s+([A-Za-z_]\w*)\s+in\b(.*)$/su.exec(segment || '')
+    const words = list ? shellWords(list[2]) : null
+    if (list) noteLoopVariable(list[1], words && !words.expands.some(Boolean) && !words.some((word) => /[*?[\]{}$`]/u.test(word)) ? words : null)
+    const read = /^\s*while\s+(?:[A-Za-z_]\w*=\S*\s+)*read\b(.*)$/su.exec(rawSegments[index] || '')
+    for (const name of (read && readVariableNames(read[1])) || []) noteLoopVariable(name, null)
+  }
   if (loopVariables.size) {
     for (const segment of segments) {
       for (const operand of (segment && redirectOperands(segment)) || []) {
-        const variable = /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(.*)$/su.exec(operand)
-        if (!variable || !loopVariables.has(variable[1] || variable[2])) continue
-        if (variable[3] && !SHELL_GOVERNED_EXTENSION.test(variable[3])) continue
+        const shape = /^((?:\$PWD\/|\$\{PWD\}\/|\$HOME\/|\$\{HOME\}\/)?[^$`]*)\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(.*)$/su.exec(operand)
+        const variable = shape?.[2] || shape?.[3]
+        if (!shape || !loopVariables.has(variable) || (shape[4] && !SHELL_GOVERNED_EXTENSION.test(shape[4]))) continue
+        const before = expandShellWord(shape[1].replace(/^\$(?:PWD|\{PWD\})\//u, './'), home)
+        const directory = before.word.slice(0, before.word.lastIndexOf('/') + 1)
+        if (before.unresolved || /[*?]/u.test(directory) || (before.word && !directory)) continue
         for (const current of workingDirectories) {
-          for (const target of governedTargetsUnderDirectory(current, isDirectory)) targets.add(target)
+          const words = loopVariables.get(variable)
+          if (!words) for (const target of governedTargetsUnderDirectory(resolvePath(current, directory || '.'), isDirectory)) targets.add(target)
+          for (const word of words || []) {
+            const target = `${before.word}${word}${shape[4]}`
+            if (SHELL_GOVERNED_EXTENSION.test(target)) targets.add(resolvePath(current, target))
+          }
         }
       }
     }

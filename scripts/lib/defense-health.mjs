@@ -3195,9 +3195,11 @@ export function formatHookDebtLines(debt) {
 /**
  * 已交件、沒派規格核對的包(BL-744;work-process.md「每一包」第 2 點每包都要核對)。交件夾 = `tmp/merge<版>/<包>/`(不進版控):
  * 有草稿 `*.json`(manifest 不算)與交件報告 `*handin*.md` = 已交件;有 `*review*` = 核對過或正在核對;這一版合回點帳本已有這一包 = 已合回,不列。
- * 交件時間 = 草稿與交件報告最後改動的那一刻(檔案時間,不是誰說的)。folders 讀不到 → 呼叫端丟錯 = 量不到。
+ * 交件時間 = 草稿與交件報告最後改動的那一刻(檔案時間,不是誰說的)。folders 讀不到 → 呼叫端丟錯 = 量不到。一個交件夾都沒看到也印量不到。
  */
 export function handinsAwaitingReview({ folders, ledger = null, version = null }) {
+  // 一個交件夾都沒看到 ≠ 沒有包在等(各包用分開的副本做時,git worktree list 看不到那些副本)→ 印量不到(M37 第八種形狀)
+  if (!folders.length) return { ok: false, reason: '看得到的工作樹裡一個交件夾都沒有;各包若在分開的副本裡做,這裡看不到,要到各副本的 tmp/merge<版>/ 看' }
   const merged = new Set((ledger?.merges ?? []).filter((merge) => !version || merge.version === version).flatMap((merge) => (merge.packages ?? []).map((item) => item.name)))
   const waiting = []
   for (const { name, files } of folders) {
