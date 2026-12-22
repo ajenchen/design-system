@@ -10,7 +10,7 @@
   "contractDigest": "sha256:1d7e633c8b252027958338f00d7aeddd949f3f0e7228c92ed29b9949d5d47766",
   "files": [
     {
-      "hash": "sha256:1230914a431661d963d1d390b4fb9197200341df98d71515100f3e5fb54e6071",
+      "hash": "sha256:e749ca69eb2a0ceae9f10ff0a65e54dd549bf5132e3c3dbdf799782c20d14c91",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56597,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6b1437e329c49bf05d10cc32ebb96cf759853a158b90a0920e1efc0a77f29905",
+      "hash": "sha256:826a0c359924fb6eaa757df9ee6ad4afb03504b58697f64b7952b9646786465c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 136291,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:4e4482f94d84dbb943d6faaa0e7ec04782b654e2bace6316ba15975683fbac02",
+  "inputDigest": "sha256:75a0eea54e2534146f7a79dedc692b2595b3420aeadf063d83c2e9e6186b94f4",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:b8f50cc24aac95be37b70417306f34d4dbd6b85effe6a243f1145c7567498cb7",
+  "snapshotDigest": "sha256:670c43f6d93e0567ebc80978688d6af126ed0a8907a6b6ac2e8f4664395bc1cc",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:4fb2413817905c0a0b5fbfeaa63029a6228b054804734db4789ffabfcbae1294",
+      "hash": "sha256:fee7819ee1e72f8636ea63d133888689094ac5680dc72a0c328e2d15b4ffb87b",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2483,12 +2483,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:69e52a903338bf0f6338c204d3c5c398d5acb27b973b22c2f0e6817f8b43dc18",
+      "hash": "sha256:0b4270acfda814f62edd61a1483c78e2a1a81a532f566ccc53f4e9d436ca6197",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 46379,
+      "size": 42005,
       "type": "file"
     },
     {

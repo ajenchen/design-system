@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:4fb2413817905c0a0b5fbfeaa63029a6228b054804734db4789ffabfcbae1294",
+      "hash": "sha256:fee7819ee1e72f8636ea63d133888689094ac5680dc72a0c328e2d15b4ffb87b",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1939,12 +1939,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:69e52a903338bf0f6338c204d3c5c398d5acb27b973b22c2f0e6817f8b43dc18",
+      "hash": "sha256:0b4270acfda814f62edd61a1483c78e2a1a81a532f566ccc53f4e9d436ca6197",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 46379,
+      "size": 42005,
       "type": "file"
     },
     {

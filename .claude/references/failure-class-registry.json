@@ -2067,6 +2067,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-adaptive-independent-review","sha":"cc08089f663f","rest":true,"reason":"依據檔清單拿掉五個已退場的來源:「authoritySourceIds[] = deep-audit-model-evidence-plan」、「authoritySourceIds[] = deep-audit-model-evidence-plan-schema」、「authoritySourceIds[] = deep-audit-model-result-schema」、「authoritySourceIds[] = component-dependency-source-inventory」、「authoritySourceIds[] = component-claim-inventory」。兩支測試逐支看過:審查資格的判定、組請求與未認證就擋,都不讀這五個檔,斷言不用改。"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#元件高度地板","sha":"f1c21a2da9fc","reason":"BL-808 規格整理(2026-12-22):出處改指「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;高度地板沒變,只有文字"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#Family 成員","sha":"882ae1a59a08","reason":"BL-808 規格整理(2026-12-22):表格補漏列的 `PeoplePicker`(「| `PeoplePicker` | sm / md / lg |」),尺寸與預設照程式;成員清單,只有文字"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#Field-height family 清單與共享 default（SSOT）","sha":"5c38c683448d","reason":"BL-808 規格整理(2026-12-22):補兩種早已在程式與別份規格裡的例外(「所在區域先給」、InlineEdit 自己預設 sm);預設 md 沒變,區域那一半由 overlay-density-follows-trigger-invariant 量(宣告在 overlay-chrome-sizing.spec.md)"},
