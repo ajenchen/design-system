@@ -390,7 +390,6 @@ function SelectCell({ value, meta, mode, size, row, onCommit, onCancel, ariaLabe
   return (
     <Select
       key="edit"
-      autoFocus
       variant="naked"
       aria-label={ariaLabel}
       size={sizeForInput(size)}

@@ -9,6 +9,20 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Renderer Registry(延伸機制) 「**內容範圍**:預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框)。點在範圍內、或從範圍內按下拖出去(選文字、拖曳放大的圖)都不關檢視器,點範圍外的暗色處才關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的圖片與後備畫面已標好。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應 「**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己改倍率一律打破為 manual —— wheel / pinch,以及由 shell 改的 ± 按鈕、倍率選單、輸入框打字、`+` `-` `0` 鍵(判法:`zoom` 變成的值不是 renderer 自己回報的那一個);一個 fit 請求只套用一次,換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#A11y 預設 「實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)」
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#尺寸 「沒寫 `size` 時跟著 `<Field>`」
+ * @implements packages/design-system/src/components/Switch/switch.spec.md#尺寸 「沒寫 `size` 時跟著 `<Field>`」
+ * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#選中指示器 「`tag` / `endContent` / `startContent` 容器只套 `opacity-disabled`、裡面的字不再換成停用字色」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「停用的列顏色不換,整盒 `opacity-disabled` 變淡一次」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Avatar HoverCard 原則(DS-wide canonical,必遵守) 「沒傳就不畫這顆鈕,不會畫一顆按了沒反應的。」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#A11y 預設 「一張圖只有這一個 Tab 停點」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade,同 Carousel) 「用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag(v3 已 ship) 「直到指標座標真的改變才依 hover 重新顯示(瞬間,不淡入)。」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#結構 「名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`inside`(成為子 node;有子項的列,或宣告 `acceptsChildren` 的空資料夾」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤重排(2026-07-14 v1) 「移入上一個 sibling(需為 folder,含宣告 `acceptsChildren` 的空資料夾」
  * @gate-contract
  *   保證: 每一支 story 載入(含 play)之後,若沒有宣告 `parameters.demoFocus = 'keep'`,畫面上不會留著一個被瀏覽器判成
  *        鍵盤焦點(`:focus-visible`)而且真的畫出 outline 的元素 —— 示範 = 滑鼠使用者(user 2026-09-23:「我不要用滑鼠看

@@ -22,7 +22,7 @@ import { TkVal, PropRow, ZONE_COLORS } from '@/design-system/stories-helpers/ana
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
-// 名片裡的頭像與觸發點是同一張臉(或同樣沒有圖)。實體頭像(icon / 組織)照 avatar.spec.md:78 不接;沒有任何身分資料的頭像
+// 名片裡的頭像與觸發點是同一張臉(或同樣沒有圖)。實體頭像(icon / 組織)照 avatar.spec.md:79 不接;沒有任何身分資料的頭像
 // (Fallback chain 最後一列「無 src 無 alt」)沒有人可以接名片,維持原樣。2026-10-28 前本頁人員頭像都沒接名片(稽核 MO-L002)。
 // 照片一律走照片名冊(stories-helpers/data/people.ts;觸發點網址取顯示尺寸 ×2,名片用名錄自己那一份);2026-11-15 前本頁寫死 `?u=` 照片(A14)。
 const { ada, alice, bob, carol } = SAMPLE_PEOPLE

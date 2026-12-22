@@ -64,7 +64,7 @@ export interface NormalizedCalendarEvent<E extends CalendarLayoutEvent = Calenda
 }
 
 /**
- * 一段事件(格陣裡畫出來的一塊,或「+N」清單裡的一列)的延續資訊;`renderEventTile` 的第二個參數(calendar.spec.md「第一段實作範圍」)。
+ * 一段事件(格陣裡畫出來的一塊,或「+N」清單裡的一列)的延續資訊;`renderEventTile` 的第二個參數(calendar.spec.md「A11y 預設」)。
  * 五個欄位的定義【AI 推導】(規格只列了名字):
  *
  * | 欄位 | 為真的意思 | 給誰用 |

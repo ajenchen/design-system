@@ -202,3 +202,32 @@ export const MultiSearchable: StoryObj = {
     )
   },
 }
+
+// 不能打字的多選清單:空白鍵 = 勾 / 取消反白的那一項,清單留著(同 Enter);焦點在「全選」鈕時空白鍵是按那顆鈕(select-menu.spec.md「A11y 預設」)。
+export const SpaceTogglesMultiple: Story = {
+  name: '多選清單用空白鍵勾選(回歸鎖)',
+  tags: ['test-only'],
+  render: () => {
+    const [value, setValue] = useState<string[]>([])
+    return (
+      <div className="w-[320px]" data-testid="picked" data-picked={value.join(',')}>
+        <Combobox aria-label="狀態" searchable={false} value={value} onChange={setValue} options={[{ value: 'todo', label: '待處理' }, { value: 'doing', label: '進行中' }, { value: 'done', label: '已完成' }]} />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const picked = () => canvas.getByTestId('picked').dataset.picked
+    await userEvent.click(canvas.getByRole('combobox'))
+    await within(document.body).findByRole('option', { name: '進行中' })
+    await userEvent.keyboard('{Home}{ArrowDown}[Space]')
+    await expect(picked(), '空白鍵勾選反白的那一項').toBe('doing')
+    await expect(within(document.body).queryAllByRole('option').length, '清單留著').toBe(3)
+    await userEvent.keyboard('[Space]')
+    await expect(picked(), '再按一次取消').toBe('')
+    const all = within(document.body).getByRole('button', { name: /全選/ })
+    all.focus()
+    await userEvent.keyboard('[Space]')
+    await expect(picked(), '焦點在「全選」時按的是那顆鈕').toBe('todo,doing,done')
+  },
+}

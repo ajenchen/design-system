@@ -26,14 +26,14 @@ Input 是**純文字**的輸入與顯示元件。格式化邏輯為 identity（v
 
 共用規則見 `../Field/field-controls.spec.md`。本文件只記錄 Input 特有的原則。
 
-**Layout Family**：本元件是 `components/Field/field-controls.spec.md` 所擁有的 **Family 4（Field control layout）** 消費者。結構繼承其 `fieldWrapperStyles + [startIcon?] [<editable>] [endAction?]` 規格,視覺對齊 Family 1（Menu item）讓 SelectMenu trigger + options 連續一致。
+**Layout Family**：本元件是 `components/Field/field-controls.spec.md` 所擁有的 **Family 4（Field control layout）** 消費者,結構見該檔。
 
 ---
 
 ## 何時用
 
 - **純文字資料**：姓名、標題、搜尋字串、slug、ID、隨意 label
-- **email / URL / password** 等特殊但仍屬「文字」的資料（搭配 `type="email" / "url" / "password"` + 適合的 `startIcon`）
+- **email / password** 等特殊但仍屬「文字」的資料（搭配對應的 `type` + 適合的 `startIcon`）；網址只是貼一次、之後不需要點開（例：行事曆訂閱網址）才用 `type="url"`
 - **格式化邏輯是 identity** 的場景——value → value，不需要千分位、不需要 locale、不需要 picker
 - **單行** 輸入（多行用 Textarea）
 
@@ -42,8 +42,8 @@ Input 是**純文字**的輸入與顯示元件。格式化邏輯為 identity（v
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 數字 / 金額 / 百分比 | `NumberInput` | 需要千分位、prefix/suffix、locale、precision |
-| 日期 / 日期時間 | `DatePicker` | 需要原生 picker、`Intl.DateTimeFormat` 顯示 |
-| URL + 預覽 / open in new tab | `LinkInput` | 需要 URL 解析、favicon、外開按鈕 |
+| 日期 / 日期時間 | `DatePicker` | 需要月曆選取與日期格式顯示 |
+| 要儲存、之後會點開的網址 | `LinkInput` | 自動驗證網址，非編輯時是可點的連結 |
 | 多行文字（description、note、備註）| `Textarea` | Input 是單行 |
 | 密碼且需複雜性檢查 | `Input` + 外掛驗證 | Input 本身只負責輸入，驗證是 form 層 |
 
@@ -131,7 +131,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 ## 邊界案例
 
-- **Disabled**:`disabled` prop 由 Field SSOT own(`Field/field.spec.md`「Field state machine SSOT」段)。視覺 token:wrapper bg → `bg-disabled`(neutral-2)、text → `text-fg-disabled`(neutral-6,M24 state>emphasis canonical)、startIcon → `text-fg-disabled`、endAction 不渲染(僅 edit mode 渲染)、cursor → `cursor-not-allowed`、border 弱化、無 hover/focus ring。`readOnly` 與 `disabled` 視覺分離:readOnly 維持 default text color(可選取複製)、disabled 全面弱化(不可選)。
+- **Disabled**:`disabled` prop 由 Field SSOT own(`Field/field-controls.spec.md`「Mode — 表單三態」)。視覺 token:wrapper bg → `bg-disabled`(neutral-2)、text → `text-fg-disabled`(neutral-6,M24 state>emphasis canonical)、startIcon → `text-fg-disabled`、endAction 不渲染(僅 edit mode 渲染)、cursor → `cursor-not-allowed`、無邊框、無 hover/focus ring。`readOnly` 與 `disabled` 視覺分離:readOnly 維持 default text color(可選取複製)、disabled 全面弱化(不可選)。
 - **Loading**:已 codify(見「Loading」段)。`loading=true`(這個值在處理)時 endAction slot 自動切 `<CircularProgress/>`,input 仍可編輯(Ant Search 派 idiom)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L208-L212)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L286-L292))。
 - **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);`disabled + empty` 時 placeholder 切 `text-fg-disabled`(M24 state precedence)。
 - **Dark mode**:走 semantic token 自動 adapt,無 per-component override。
@@ -193,7 +193,6 @@ Input 有**一個公開** visual chrome variant `default`(+ 一個 `@internal` �
 **使用情境**:
 - **Inline edit**:FileViewer `ZoomInput`(輸入「100%」縮到三位數寬)、工具列上的數值輸入、設定清單裡每列右側的小輸入框
 - **Tag / Chip rename**:選中 chip 進入 inline edit,寬度跟 chip 內容保持視覺一致
-- **Spreadsheet-like cells**:內容寬度自動跟字數走
 
 **邊界(內容超寬)**:寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto` shrink-to-fit);超過後 input 不再增寬,溢出文字走原生水平捲動。不支援 `field-sizing` 的瀏覽器退化 `w-auto`(fallback 細節見 tsx jsDoc)。
 
@@ -209,13 +208,13 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 
 - `../NumberInput/number-input.spec.md` — 數值資料
 - `../DatePicker/date-picker.spec.md` — 日期
-- `../LinkInput/link-input.spec.md` — URL + 預覽 / 外開
+- `../LinkInput/link-input.spec.md` — 要儲存、之後會點開的網址
 - `../Textarea/textarea.spec.md` — 多行文字
 - `../Field/field-controls.spec.md` — Field Control 共用規則（mode / size / endAction / error）
 
 ## A11y 預設
 
-**ARIA / Pattern**:native `<input>` element 預設 a11y。Label 關聯走原生 `<label htmlFor={fieldCtx.id}>` ↔ input `id`(FieldLabel 提供,非 `aria-labelledby`)。Input 自身在 `<input>` 上設 `aria-invalid`(error 時)/ `aria-required` / `aria-describedby`(指向 FieldContext descriptionId)/ `aria-errormessage`(error 時指向 errorId)。
+**ARIA / Pattern**:native `<input>` element 預設 a11y。Label 關聯走原生 `<label htmlFor={fieldCtx.id}>` ↔ input `id`(FieldLabel 提供,非 `aria-labelledby`)。Input 自身在 `<input>` 上設 `aria-invalid`(error 時)/ `aria-required` / `aria-describedby`(說明、字數計數與超過上限那行)/ `aria-errormessage`(error 時指向 errorId)。
 
 **Keyboard 行為**:
 

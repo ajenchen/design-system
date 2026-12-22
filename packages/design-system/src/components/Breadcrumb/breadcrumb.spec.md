@@ -43,6 +43,10 @@ Breadcrumb 顯示「當前頁面在資訊階層中的位置」，同時提供快
 - **檔案管理器類 UI**（folder 路徑）
 - **電商多層分類**（Home / Electronics / Phones / iPhone 15）
 
+### 和頁面標題怎麼放
+
+**預設:頁首放麵包屑,末位就是頁名,主區不再放大標題**(`../AppShell/app-shell.spec.md`「主區只有一塊內容時,不在主區重複放標題與說明」)。要再放一個大標題也可以,不禁止;字級搭配與「兩處同字」見「Title-breadcrumb-end 同步 canonical」。沒有頁首的獨立頁,麵包屑在內容頂端、下面接標題。user 2026-12-22:「10-008預設乙，但消費者想要再補上大標題也不限制吧？」
+
 ## 何時不用
 
 下表是**預設建議**(沒有特別理由時這樣做),不是禁令;產品可依情境調整(user 2026-12-01 原話「然後認為不該限制的就不要禁止」,全文見待辦總帳 `governance/backlog/items.json` BL-160)。
@@ -125,7 +129,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - **Default**：`text-fg-secondary`
 - **Hover**：`text-primary-hover`（原記「使用者要求的核心互動」,查無原話 —— 2026-12-19 改標 AI 推導,BL-269）
 - **Active/Click**：瀏覽器原生 `:active` 反饋，不特別覆寫
-- **Focus-visible**：全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`，往外 2px；元件不寫任何 class，對齊全系統 focus 規則）
+- **Focus-visible**：全域 `:focus-visible` 外描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」；元件不寫任何 class，對齊全系統 focus 規則）
 - **Disabled**：通常 breadcrumb link 不會 disabled（如果需要，consumer 自己處理為 `BreadcrumbPage` 樣式）
 
 ### `BreadcrumbPage`
@@ -197,6 +201,8 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 ## Title-breadcrumb-end 同步 canonical(2026-05-10 新增)
 
+主區要不要放大標題見「何時用」的「和頁面標題怎麼放」;放了就照這裡。
+
 **Breadcrumb 末位 `<BreadcrumbPage>` 文字 = page title `<h2>` / `<h3>` / `<h4>` 內容**。兩處必共享同一頁面 identity，禁止同頁出現兩個互相矛盾的名稱。
 
 具體 pairing(per BreadcrumbList size):
@@ -263,7 +269,7 @@ ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節
 - Tab — 逐個 link 導覽
 - Enter — navigate
 
-**Focus**:聚焦時顯示焦點框;`BreadcrumbLink` 與 `BreadcrumbEllipsis` 按鈕（消費 `ItemInlineActionButton`）都吃全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`，往外 2px；元件不寫任何 class，對齊全系統 focus-visible canonical，見上方「互動狀態」段）。連結逐個依序成為 tab stop,不攔截焦點(無 focus trap — breadcrumb 是序列式導覽,trap 反而是無障礙 bug)。
+**Focus**:聚焦時顯示焦點框;`BreadcrumbLink` 與 `BreadcrumbEllipsis` 按鈕（消費 `ItemInlineActionButton`）都吃全域 `:focus-visible` 外描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」；元件不寫任何 class，對齊全系統 focus-visible canonical，見上方「互動狀態」段）。連結逐個依序成為 tab stop,不攔截焦點(無 focus trap — breadcrumb 是序列式導覽,trap 反而是無障礙 bug)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

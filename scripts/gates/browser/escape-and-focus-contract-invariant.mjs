@@ -175,7 +175,6 @@
  *   S-tree-twin-drop   同一頁兩棵 id 相同的樹:在第二棵拖曳,落點照第二棵的列算(修前拿第一棵的列)
  *   S-tree-empty-child TreeItem 的子項是 false / null / 空 Fragment → 葉節點(修前多出展開箭頭)
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
- *   S-select-touch-empty   觸控裝置的 Select 沒選值 / 清除後 → 「選擇…」;值不在選項裡 → 顯示那個值(修前都畫成第一項)
  *   F-create-single / F-create-multi 可搜尋可新建:單選(Select、直接用 SelectMenu)選建立列(滑鼠 / Enter)→ 收起、關鍵字清空、焦點回欄位(同選既有選項;修前清單不收);
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
@@ -1134,20 +1133,6 @@ const MUTANTS = [
     file: 'components/Breadcrumb/breadcrumb.tsx',
     expectRed: ['S-breadcrumb-fragment'],
     apply: (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'),
-  },
-  {
-    id: 'touch-select-unlisted-value',
-    what: '原生選單的值不在選項裡 → 瀏覽器把第一項畫成已選',
-    file: 'components/Select/select.tsx',
-    expectRed: ['S-select-touch-empty'],
-    apply: (src) => replaceOnce(src, /\{value && !selectedOpt && <option value=\{value\} disabled>\{value\}<\/option>\}/, ''),
-  },
-  {
-    id: 'touch-select-first-option',
-    what: '原生選單沒傳 placeholder 就沒有空的那一列(2026-12-22 前:沒選值卻顯示第一項)',
-    file: 'components/Select/select.tsx',
-    expectRed: ['S-select-touch-empty'],
-    apply: (src) => replaceOnce(src, /<option value="" disabled>\{placeholder \?\? t\('select', 'placeholder', '選擇…'\)\}<\/option>/, '{placeholder && <option value="" disabled>{placeholder}</option>}'),
   },
 ]
 
@@ -2330,19 +2315,10 @@ function BreadcrumbFragmentScene() {
   )
   return <div><div data-trail="short">{trail(['專案', '官網改版'])}</div><div data-trail="long">{trail(['行銷', '專案', '官網改版'])}</div></div>
 }
-// S-select-touch-empty:觸控裝置(原生選單)還沒選值、沒傳 placeholder
-function TouchSelectScene() {
-  const [value, setValue] = React.useState(null)
-  return <div style={{ width: 240 }}><Select aria-label="出貨倉庫" clearable value={value} onChange={setValue} options={[{ value: 'taipei', label: '台北倉' }, { value: 'taichung', label: '台中倉' }]} /><p data-touch-value>{JSON.stringify(value)}</p>
-    <div data-gone><Select aria-label="退貨倉庫" value="south" options={[{ value: 'taipei', label: '台北倉' }]} /></div>
-    <div data-touch-tag><Select aria-label="倉別" display="tag" placeholder="選倉別" options={[{ value: 'taipei', label: '台北倉' }]} /></div></div>
-}
-
 const SCENES = {
   comboFieldList: () => <ComboFieldListScene />,
   tree: () => <TreeScene />,
   breadcrumbFragment: () => <BreadcrumbFragmentScene />,
-  touchSelect: () => <TouchSelectScene />,
   toastModal: () => <ToastScene kind="modal" />,
   toastCoexist: () => <ToastScene kind="coexist" />,
   toastSheet: () => <ToastScene kind="sheet" />,
@@ -3914,26 +3890,6 @@ async function runChecks(page) {
   await d.press('Escape')
   check('S-breadcrumb-fragment', 'contract', '麵包屑的項目用 Fragment 包(map 出「項目 + 分隔」)→ 每一層都在;超過上限時中段收進 ⋯,選單裡每一項是連結',
     JSON.stringify(trailText) === '{"short":["首頁","專案","官網改版","電子報"],"long":["首頁","⋯","電子報"]}' && JSON.stringify(crumbMenu) === '["A:行銷:#行銷","A:專案:#專案","A:官網改版:#官網改版"]', { trailText, crumbMenu })
-
-  // 原生選單只在觸控裝置畫(hooks/use-is-touch-device.ts 讀 pointer: coarse);這一格換掉 matchMedia 的回答,量完換回
-  await page.evaluate(() => { window.__matchMedia = window.matchMedia; window.matchMedia = (query) => { const m = window.__matchMedia.call(window, query); return /pointer:\s*coarse/.test(query) ? new Proxy(m, { get: (t, k) => k === 'matches' ? true : typeof t[k] === 'function' ? t[k].bind(t) : t[k] }) : m } })
-  let touch
-  try {
-    await scene('touchSelect')
-    const read = () => page.evaluate(() => { const s = document.querySelector('main select'); return s ? { shown: s.selectedOptions[0]?.textContent ?? null, value: s.value, state: document.querySelector('[data-touch-value]').textContent } : null })
-    const empty = await read()
-    needs(empty, '觸控裝置沒有畫出原生選單', empty)
-    await page.selectOption('main select', 'taipei'); await d.settle()
-    const picked = await read()
-    await d.click('main button'); const cleared = await read()
-    // 可見字 = 看得見的 <select>(疊在上面、透明的那一種不算;這一段沒掛樣式,認 class)+ 外框裡其他字
-    const seen = (sel) => page.evaluate((q) => { const box = document.querySelector(q + ' [data-field-mode]'); const s = box.querySelector('select')
-      return [...[...box.querySelectorAll('span')].map((n) => n.textContent.trim()), s.classList.contains('opacity-0') ? '' : s.selectedOptions[0]?.textContent ?? ''].filter(Boolean) }, sel)
-    touch = { empty, picked, cleared, gone: await seen('[data-gone]'), tag: await seen('[data-touch-tag]') }
-  } finally { await page.evaluate(() => { window.matchMedia = window.__matchMedia }) }
-  check('S-select-touch-empty', 'contract', '觸控裝置的 Select 還沒選值、沒傳 placeholder → 顯示「選擇…」、值是空的;選第一項選得到;清除後又回到「選擇…」;值不在選項裡 → 顯示那個值、不是第一項;標籤顯示的空值只畫一次提示字',
-    touch.empty.shown === '選擇…' && touch.empty.value === '' && touch.picked.shown === '台北倉' && touch.picked.state === '"taipei"' && touch.cleared.shown === '選擇…' && touch.cleared.value === ''
-      && JSON.stringify(touch.gone) === '["south"]' && JSON.stringify(touch.tag) === '["選倉別"]', touch)
 
   // ── K-cmdb(⌘B 只歸可收合、而且不在 modal 背景的側欄;sidebar.spec.md「持久化與快捷鍵」;產品 canary 回報 C13)──
   // 每一下前在 window 掛一個**最後註冊**的監聽(晚於兩個 SidebarProvider)→ 讀得到它們處理完的 defaultPrevented;cookie 量「寫了沒」(harness 的 document.cookie 換成記錄器)

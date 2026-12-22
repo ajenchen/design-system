@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「Combobox **只有一條實作**」
+// @implements packages/design-system/src/components/Select/select.spec.md#單一路徑（不分裝置） 「Select **只有一條實作**」
 /**
  * 不變式:**Combobox 只有一條路徑 —— 觸控裝置看到的跟桌機完全一樣。**
  *
@@ -20,6 +21,7 @@
  *   3. 點下去會開自訂浮層(cmdk root 存在)
  *   4. 桌機才有的東西在觸控上都在:搜尋框 / 全選 footer /「不限」列 / 分組分隔線
  *   5. 浮層不溢出視窗(390×844)
+ *   6. Select(2026-12-22 起同一條):欄位裡沒有原生 `<select>`、點下去開 cmdk 浮層、搜尋框在
  *
  * 對照組 `--selftest`:把 cmdk 浮層整個移除並塞一顆原生 `<select>` 進欄位(等同舊的原生路徑),
  * 上面 2/3/4 必須紅。抓到 = exit 0,沒抓到 = exit 1。
@@ -42,6 +44,7 @@ const SELFTEST = process.argv.includes('--selftest')
 
 const STORY_UNRESTRICTED = 'design-system-components-combobox-展示--unrestricted-option'
 const STORY_SEARCH = 'design-system-components-combobox-展示--unrestricted-search'
+const STORY_SELECT = 'design-system-components-select-展示--searchable'
 const STORY_MODES = 'design-system-components-combobox-展示--modes'
 
 requireStorybookBuild(join(BUILD, 'index.json'))
@@ -151,6 +154,20 @@ try {
   if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await page.waitForTimeout(60) }
   const s = await 浮層狀態()
   ck('搜尋框在觸控上也在', s.有搜尋框 === true)
+  await page.keyboard.press('Escape').catch(() => null)
+  await page.waitForTimeout(250)
+
+  // 單選(Select):同一條規則
+  await goto(STORY_SELECT)
+  await page.locator('[data-field-mode="edit"]').first().click({ timeout: 5_000 }).catch(() => null)
+  await 等浮層開好(STORY_SELECT)
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await page.waitForTimeout(60) }
+  const d = await 浮層狀態()
+  const f3 = await 欄位狀態()
+  const 欄位內可打字 = await page.evaluate(() => !!document.querySelector('[data-field-mode="edit"] input[role="combobox"], [data-field-mode="edit"] input:not([aria-hidden="true"])'))
+  ck('Select:欄位裡沒有原生 <select>', f3.欄位數 > 0 && !f3.有原生select, `欄位 ${f3.欄位數} 個 / 有原生select=${f3.有原生select}`)
+  ck('Select:點下去開的是自訂浮層(cmdk)', d.有浮層 && d.有cmdk === true, JSON.stringify(d.列 || []))
+  ck('Select:欄位裡能打字搜尋(同桌機)', 欄位內可打字, String(欄位內可打字))
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
   // 沒量到 ≠ 沒問題,也 ≠ 對照組抓到了:儀器失效一律 exit 2(一般與 selftest 皆同)
@@ -179,5 +196,5 @@ if (SELFTEST) {
   process.exit(1)
 }
 if (失敗.length > 0) { console.log(`\n✗ ${失敗.length} 條不符`); process.exit(1) }
-console.log('\n✓ Combobox 單一路徑:觸控裝置看到的跟桌機完全一樣(浮層 / 搜尋 / 全選 / 不限 / 分組皆在,且不溢出)')
+console.log('\n✓ Combobox / Select 單一路徑:觸控裝置看到的跟桌機完全一樣(浮層 / 搜尋 / 全選 / 不限 / 分組皆在,且不溢出)')
 process.exit(0)

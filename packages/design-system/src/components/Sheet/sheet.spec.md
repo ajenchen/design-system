@@ -27,7 +27,7 @@ Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑�
 
 ## 何時用
 
-- **側邊操作面板**：filter panel、detail pane、task 編輯 side sheet
+- **側邊操作面板**：detail pane、task 編輯 side sheet（篩選條件用 `Popover`）
 - **暫時性內容展示**：notification drawer、cart summary、activity history
 - **跟主頁面平行的工作流程**：使用者在主頁看清單，sheet 編輯某一項，不離開清單 context
 
@@ -51,10 +51,10 @@ Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑�
 | 位置 | 畫面右側滑入（消費者 API 僅 `side="right"`;top/bottom/left 為 DS 內部基建） | 畫面居中 |
 | 視覺重量 | 較輕（單邊） | 較重（四周 overlay） |
 | 典型用途 | 側邊工作流程、detail panel | 確認流程、複雜表單 |
-| 阻斷感 | 較弱（使用者視線可繼續掃主頁） | 強（完全聚焦 modal） |
+| 阻斷感 | 較弱（看得到主頁，但背景點不到；面板開著還要能操作背景 → 頁面內的右側面板 `AppShellAside`） | 強（完全聚焦 modal） |
 
 **判準**：
-- **需要聚焦決策（刪除、確認、複雜表單）→ Dialog**
+- **確認、刪除、填的時候不用對照背後清單的表單 → Dialog;要邊看清單邊編輯其中一項 → Sheet**
 - **主頁面平行的側邊工作 → Sheet**
 
 ---
@@ -95,7 +95,7 @@ Sheet 為容器,內容由 consumer 決定;focus trap + Escape close + `aria-labe
 
 - ❌ Sheet 內塞滿全頁複雜流程 — Sheet 是 side surface 不是 page 替代;若內容超過 3-4 個 section / 多步表單,改 navigate 到獨立 route page
 - ❌ Sheet 內再開 Sheet(nested side surface)— 視覺空間衝突,user 找不到 escape;改用 Dialog 或 page transition
-- ❌ Sheet trigger 用 inline link(非 Button)— Sheet 是 substantive action 不是 navigation,affordance 必須是 Button(可 tertiary / icon-only)
+- ❌ Sheet trigger 用 inline link(非 Button)— Sheet 是 substantive action 不是 navigation,affordance 必須是 Button(可 tertiary / icon-only)。清單 / 表格點一列開明細不在此限(整列就是觸發點,互動照該清單元件的規格)
 - ❌ Sheet content 無 title — `aria-labelledby` 必須對應可見 title,SR 否則讀「unnamed dialog」
 - ❌ Sheet 用作 Toast / 短暫通知 — Sheet 阻斷 chrome interaction,不適合 ephemeral 訊息;短暫 → Toast / 持久 → Alert / 阻斷 confirm → Dialog
 - ❌ 跳過 Radix Dialog primitive 自建 Sheet — focus trap / Esc close / Portal escape 邏輯複雜,自建必漏
@@ -105,7 +105,7 @@ Sheet 為容器,內容由 consumer 決定;focus trap + Escape close + `aria-labe
 ## 邊界案例
 
 - **Disabled**:Sheet 本身無 disabled state(非互動 control,是 surface container);trigger Button 由 consumer 控 disabled。
-- **Loading(panel content loading)**:Sheet 為純容器,不獨立 own loading state。Async body 場景由 consumer 在 body slot 渲 `<Skeleton>` line-stack,或有文字解釋時用 `<Empty icon={<CircularProgress size={48}/>} description="正在載入…"/>` compose(spinner-only 不得用 Empty,對齊 `empty.spec.md`「禁止事項」與 `circular-progress.spec.md`「何時用」2026-09-08 口徑)取代 content,不開 / 不關 Sheet 即可。
+- **Loading(panel content loading)**:Sheet 為純容器,不獨立 own loading state。骨架或轉圈怎麼選見 `../Dialog/dialog.spec.md`「狀態處理的職責邊界」。
 - **Empty(no content)**:Sheet 必含 title(`aria-labelledby` 強制要求);body 為空時 consumer 應渲 `<Empty>` placeholder,不渲空白 panel。
 - **Scroll(body 內容超過視口高度)**:`SheetBody` = `<ScrollArea>`(`flex-1 min-h-0`),超高內容在 body 內部捲動,header / footer 固定不動;consumer 不需自寫 `overflow-y-auto`。
 - **誤嵌套降級(nested Sheet)**:禁止事項已禁 nested;若 consumer 不慎嵌套,Radix 的 Esc 與 focus trap 只作用於**最上層** layer(DismissableLayer 只 dismiss highest layer;FocusScope stack 最新 scope active),關閉由上而下逐層。

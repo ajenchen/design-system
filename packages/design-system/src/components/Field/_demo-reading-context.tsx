@@ -93,7 +93,7 @@ function TagValue({ initial, label, options, size = 'sm' }: { initial: string; l
       label={label}
       renderRead={(v) => <Select mode="view" display="tag" size={size} value={v} options={options} />}
       renderEdit={(p) => (
-        <Select autoFocus display="tag" size={p.size} value={p.value} options={options} defaultOpen
+        <Select display="tag" size={p.size} value={p.value} options={options} defaultOpen
           onChange={(next) => { p.onChange(next as string); p.commit() }} />
       )}
     />
