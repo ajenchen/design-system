@@ -1573,6 +1573,19 @@
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
       "fingerprint": "42ca014eefa9c37f",
       "at": "2026-12-22T02:20:43.221Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(layout spacing and density gates) › Layout spacing and density invariants (browser, part b)",
+      "verdict": "keep",
+      "reason": "那一步加了分割按鈕的畫面檢查(test:split-button)所以重列。一起紅的次數跟上次判定一樣是 2 次(2026-12-22 讀過:這邊紅在 tableName 登記與巢狀面板收尾的自測,對面紅在 sync-all 交易測試與 harness 可審清單,沒有共同問題),新加的那一支量的是分割按鈕的接縫、箭頭與鍵盤,對面那一步(只在晚上跑的 harness 測試)量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 164
+      },
+      "commit": "87f5c4ae1f92d768ae46d189b752c94fc6377fbc",
+      "fingerprint": "dc6aa82056ce3e31",
+      "at": "2026-12-22T03:09:21.397Z"
     }
   ]
 }
