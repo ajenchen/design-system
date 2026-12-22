@@ -2375,6 +2375,10 @@ test('BL-313 交付節奏(兩面):兩版並排;取消不進分母;壓成一筆�
   // 發布之後改用兩版標籤的時間差,天數不再跟著今天長
   const after = read(tags(88, 89, 90)).cadence.current
   assert.deepEqual([after.released, after.days, after.commits, after.squashed, after.lead.longest.days], [true, 3, 2, false, 8])
+  // 有標籤但 git 讀不到:量不到,不是 0
+  const broken = readReleaseCadence({ git: () => ({ ok: false }), tags: tags(88, 89), version }).current
+  assert.deepEqual([broken.commits, broken.noMerges, broken.since], [null, null, null])
+  assert.match(broken.reason, /git 讀不到/)
   // 對照:沒有標籤(淺複製)
   const none = read([])
   assert.deepEqual([none.cadence.current.commits, none.cadence.current.days, none.cadence.previous], [null, null, null])
