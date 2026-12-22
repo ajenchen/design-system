@@ -73,7 +73,7 @@
  *   isolation     http-closed 每回合開頭:同一支不吃代理的 node net.connect 探針,命名空間裡連 github.com(主機先解析的 IP:443)、Sigstore 信任根 IP:443、
  *                 Playwright CDN IP:443、以名字連這三台、直連 registry.npmjs.org:443 全部失敗;同一支探針在主機端連 github.com 必須成功。
  *                 反面(BL-541 第 5 點「讓命名空間連得到外網要紅」):同一組目標改在主機端(連得到外網)跑,同一支判定必須判不成立並逐一指名每個目標
- *                (registry-install-verification.mjs unnamedInReverseIsolation;沒指名 = 儀器失效)。CI 每格第一步 --isolation-self-check 跑同一段。
+ *                (registry-install-verification.mjs unnamedInReverseIsolation;沒指名 = 儀器失效;主機端沒連上的目標再量,最多 3 次,probeReachable)。CI 每格第一步 --isolation-self-check 跑同一段。
  *   offline       https-open 全新那一輪(含 --published;BL-541 第 5 點「① 把網路關掉要紅」):同一個 init(npm exec、同一個 registry 網址)改在沒有任何
  *                 外連的命名空間、全新 npm 快取裡跑 → 必須失敗,而且失敗的是連線(OFFLINE_FAILURE)。
  *   anonymous-401 要登入的鏡像(http-closed):不帶 token 的請求 → 401(① 要登入、② 匿名被拒)。
@@ -205,6 +205,7 @@ import {
   planCiSteps,
   planPublished,
   previousPublishedVersion,
+  probeReachable,
   readCiWorkflowSteps,
   readGitlabCiJob,
   registryDownloadPath,
@@ -431,8 +432,8 @@ async function verifyIsolation(cell, { plan = cell.plan, label = '隔離對照�
   } finally {
     cell.plan = saved
   }
-  const host = probe('主機端', targets.host)
-  const connected = probe('主機端,反面', targets.inside)
+  const host = probeReachable((list) => probe('主機端', list), targets.host)
+  const connected = probeReachable((list) => probe('主機端,反面', list), targets.inside)
   const verdict = judgeIsolationProbes({ inside, host })
   const reverse = judgeIsolationProbes({ inside: connected, host })
   const unnamed = unnamedInReverseIsolation(reverse)

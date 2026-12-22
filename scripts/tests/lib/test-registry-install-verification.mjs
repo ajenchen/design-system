@@ -67,6 +67,7 @@ import {
   planCandidates,
   planCiSteps,
   planPublished,
+  probeReachable,
   readCiWorkflowSteps,
   readGitlabCiJob,
   registryDownloadPath,
@@ -513,6 +514,24 @@ test('隔離探針:三台(github.com / Sigstore 信任根 / Playwright CDN)IP �
   assert.match(judgeIsolationProbes({ inside: greenInside, host: [{ label: 'github-ip', ok: false, error: 'ENETUNREACH' }] }).problems.join(), /探針看不到網路/)
   assert.match(judgeIsolationProbes({ inside: greenInside.slice(1), host }).problems.join(), /量不到/)
   assert.throws(() => isolationProbeTargets({ addresses: { github: '1.1.1.1' } }), /cdn\.playwright\.dev/)
+})
+
+test('主機端的探針:沒連上的再量,連上一次就算;一直連不上照樣沒指名;讀不懂 = 量不到', () => {
+  const targets = isolationProbeTargets({ addresses: { github: '1.1.1.1', sigstore: '2.2.2.2', playwright: '3.3.3.3' } })
+  const host = [{ label: 'github-ip', ok: true, error: null }]
+  // CI run 51012103424 那一趟:只有 playwright-name 第一次逾時
+  const calls = []
+  const slowOnce = (list) => { calls.push(list.map((item) => item.label)); return list.map(({ label }) => (label === 'playwright-name' && calls.length === 1 ? { label, ok: false, error: 'ETIMEDOUT' } : { label, ok: true, error: null })) }
+  assert.deepEqual(unnamedInReverseIsolation(judgeIsolationProbes({ inside: probeReachable(slowOnce, targets.inside, 1), host })), ['playwright-name'], '只量一次 = 修前的誤紅')
+  calls.length = 0
+  assert.deepEqual(unnamedInReverseIsolation(judgeIsolationProbes({ inside: probeReachable(slowOnce, targets.inside), host })), [])
+  assert.deepEqual(calls.slice(1), [['playwright-name']], '只再量沒連上的')
+  // 真的連不到 → 三次後照樣沒指名(判定看不出「連得到外網」時照紅)
+  let tries = 0
+  const never = (list) => { tries += 1; return list.map(({ label }) => ({ label, ok: label !== 'github-name', error: label === 'github-name' ? 'EAI_AGAIN' : null })) }
+  assert.deepEqual(unnamedInReverseIsolation(judgeIsolationProbes({ inside: probeReachable(never, targets.inside), host })), ['github-name'])
+  assert.equal(tries, 3)
+  assert.equal(probeReachable(() => null, targets.inside), null)
 })
 
 test('探針:連得上 ok、連不上回錯誤碼(本機兩面);子行程跑的就是同一段原始碼', async (t) => {

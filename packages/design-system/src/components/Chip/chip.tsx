@@ -8,6 +8,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/compone
 import { useFieldContext } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { blockActivation, stripActivationHandlers } from '@/design-system/lib/focusable-disabled'
 import {
@@ -376,7 +377,7 @@ const MenuChipGroup = React.forwardRef<
   const menuMaskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: 0 })
 
   const items = React.useMemo(
-    () => React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[],
+    () => flattenChildren(children).filter((child) => React.isValidElement(child)) as React.ReactElement[],
     [children]
   )
 

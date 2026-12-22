@@ -17,6 +17,11 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 `OK`／`push`／`ship`／`全部做完`／Standing Engineering Delegation 等 generic workflow 語句都不是產品決策。工程 remediation 不需這些字；產品／UI／UX 真取捨缺 exact decision → 中文具體列選項與 tradeoff、batch-at-end 等回覆；unknown fail closed。
 
+單獨一個「可以 / OK」怎麼算(2026-12-22 AI 照 `AGENTS.md` canonical-decision-authority 與 meta-patterns M36(a) 推得,不是 user 原話):
+- 上一則訊息正好有一個講明對象與做法的提案 → 算核准那一個。同時開著好幾個選項而沒指名、帶條件、是問句、引用舊話、講的是別件事 → 都不算。
+- 「做完、繼續、執行」= 把已經同意的工作做完,不替 user 決定還沒選的產品或畫面問題。
+- 問句、「看過了」、AI 自己列的清單沒人回應 → 都不是同意。
+
 ## User 原話 SSOT(2026-05-15)
 
 > 「我之前不是也要你增刪改 infra 避免你他媽做事之前都不全盤考慮,等做完了之後發現不對才來 revert,**到底是要多沒效率**？之前已經叫你避免了,**又再犯**？」

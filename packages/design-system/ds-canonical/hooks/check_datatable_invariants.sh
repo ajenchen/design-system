@@ -134,8 +134,38 @@ DRAG = re.compile(r"\benableRowDrag\b(?!\s*(?:=\s*\{\s*false\s*\}|\??\s*:\s*(?:f
 SIZE_KEY = re.compile(r"size\s*:\s*-?\d+(?:\.\d+)?\b")
 KEY = re.compile(r"([A-Za-z_$][\w$]*)\s*\??\s*:")
 HELPER_CALL = re.compile(r"\.(?:accessor|display|group)\s*\((?:[^()]|\([^()]*\))*$", re.S)
+def blank_strings(masked):
+    # 字串裡的 enableRowDrag 是範例文字不是開啟(2026-12-22);樣板字串的 ${…} 是程式,保留。長度與換行不變;反引號沒有收尾就原樣留著(寧可多擋)。
+    out, i, n = list(masked), 0, len(masked)
+    while i < n:
+        c = masked[i]
+        if c not in "\"'`" or (c == "'" and i > 0 and masked[i - 1].isalnum()):
+            i += 1; continue
+        j, code, span = i + 1, 0, []
+        while j < n:
+            d = masked[j]
+            if code:
+                code += (d == "{") - (d == "}")
+            elif d == "\\":
+                span += [j, j + 1]; j += 1
+            elif d == c or (d == "\n" and c != "`"):
+                break
+            elif c == "`" and masked.startswith("${", j):
+                code = 1; j += 1
+            else:
+                span.append(j)
+            j += 1
+        if j >= n:
+            i += 1; continue
+        if masked[j] == c:
+            for k in span:
+                if out[k] != "\n":
+                    out[k] = " "
+        i = j + 1
+    return "".join(out)
 def drag_hits(masked):
-    return [masked.count("\n", 0, m.start()) + 1 for m in DRAG.finditer(masked)]
+    code = blank_strings(masked)
+    return [code.count("\n", 0, m.start()) + 1 for m in DRAG.finditer(code)]
 def size_hits(masked):
     # 每個 { … } 物件:第一層 key 有 accessorKey / accessorFn,或它是 helper.accessor / display / group 呼叫的參數 → 欄定義;
     # 欄定義第一層的 `size: <數字>` = 命中(行號)。

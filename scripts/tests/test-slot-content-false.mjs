@@ -13,6 +13,8 @@
  *             AppShell 右側面板標頭 actions、行事曆來源列 actions、Command 的 shortcut、Checkbox / Switch / RadioGroup 的 label、
  *             Switch 的 description、MenuItem 的 tag、DropdownMenuItem 的 badge / tag、SelectMenu 的 footer、思考過程的 currentStep、
  *             AppShell 的 agent 與右側面板 footer;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
+ *             ChipGroup 溢出選單、RadioGroup 檢視文字、AgentConversation 最後一則、Field 的標籤與說明:用 Fragment 包起來跟直接寫一樣;
+ *             Select 檢視 / 唯讀沒有值時,有沒有寫 placeholder 都畫「-」。
  *             Steps / Carousel 的條件步驟、條件圖片同樣逐字相同(序號與總數不數空位;包在 Fragment 裡的攤平來數)。
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
  *             x 的型別同時可以是 `false` 與 ReactElement(= ReactNode 位置)的,只准三種:同一串 && / || 裡同一個 x 也排掉了 false / boolean;
@@ -22,7 +24,7 @@
  *   紅: 對照組 —— 把 hasSlotContent 改回 `node != null`(突變 SELFTEST_MUTANT)時 (A) 的 badge / label / 插槽格逐一紅;
  *       Steps / Carousel 改回「連空位一起數」(COUNT_MUTANT)時它們那幾格逐一紅;
  *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
- *       ProfileCard 不把空字串當缺值(FIELD_MUTANT)時它那幾格逐一紅;
+ *       ProfileCard 不把空字串當缺值、Select 檢視畫提示字(FIELD_MUTANT)時它們那幾格逐一紅;攤平看不進 Fragment(FRAGMENT_MUTANT)時 Fragment 那幾格逐一紅;
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server、TypeScript 型別檢查),不開瀏覽器、不讀時間。
  *   不涵蓋: Tabs 的 endContent={false}(DOM 刻意跟不傳不同,理由在 ALLOW 表);浮層的 Portal 與右側面板的寬在靜態渲染下用替身(render-in-place),真實位置與寬由瀏覽器閘量。
  */
@@ -44,7 +46,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Star } from 'lucide-react'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Button } from '@/design-system/components/Button/button'
-import { Chip } from '@/design-system/components/Chip/chip'
+import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DataTableCellContent } from '@/design-system/components/DataTable/data-table'
@@ -61,11 +63,13 @@ import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGrou
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
-import { AgentThinking } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentConversation, AgentMessage, AgentThinking, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
 import { Steps, StepItem, StepLabel } from '@/design-system/components/Steps/steps'
 import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
 import { ProfileCard } from '@/design-system/components/ProfileCard/profile-card'
+import { Select } from '@/design-system/components/Select/select'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 
 const wrap = (el) => <TooltipProvider>{el}</TooltipProvider>
 const html = (el) => { try { return renderToStaticMarkup(wrap(el)) } catch (e) { return 'RENDER_ERROR ' + (e && e.message) } }
@@ -81,6 +85,14 @@ const INFO = step('info', '基本資料'), ACCOUNT = step('account', '帳號設�
 const steps = (orientation, ...children) => <Steps orientation={orientation} value="account" completedValues={['info']}>{children}</Steps>
 const slide = (name) => <CarouselItem key={name}>{name}</CarouselItem>
 const slides = (...children) => <Carousel aria-label="商品照片"><CarouselContent>{children}</CarouselContent></Carousel>
+const chips = (...children) => <ChipGroup layout="menu" type="multiple" aria-label="狀態" value={[]} onValueChange={noop}>{children}</ChipGroup>
+const CHIPS = ['進行中', '待審核', '已結案'].map((name) => <Chip key={name} value={name}>{name}</Chip>)
+const plan = (...children) => <RadioGroup mode="view" aria-label="方案" value="pro">{children}</RadioGroup>
+const PLANS = [<RadioGroupItem key="free" value="free" label="免費版" />, <RadioGroupItem key="pro" value="pro" label="專業版" />]
+const talk = (...children) => <AgentConversation>{children}</AgentConversation>
+const TALK = [<AgentMessage key="q" role="user">這週有幾筆逾期?</AgentMessage>, <AgentMessage key="a" role="agent">共 3 筆<AgentToolbar><Button size="xs" variant="text">複製</Button></AgentToolbar></AgentMessage>]
+const wrapped = (nodes) => <React.Fragment key="f">{nodes}</React.Fragment>
+const statusSelect = (mode, props) => <Select mode={mode} options={LABELS} value="" onChange={noop} aria-label="類型" {...props} />
 // 每格:[名字, 不傳, 傳 false]
 const CASES = [
   ['Button badge', <Button>匯出</Button>, <Button badge={false}>匯出</Button>],
@@ -120,6 +132,15 @@ const CASES = [
   ]),
   ['Carousel 條件圖片', slides(slide('正面'), slide('背面')), slides(slide('正面'), false, slide('背面'), null)],
   ['Carousel Fragment 包兩張', slides(slide('正面'), slide('背面')), slides(<React.Fragment key="f">{slide('正面')}{slide('背面')}</React.Fragment>)],
+  // 容器靠子項做決定的,Fragment 包起來跟直接寫一樣(lib/flatten-children.ts)
+  ['Fragment ChipGroup 溢出選單的項目數', chips(CHIPS), chips(wrapped(CHIPS))],
+  ['Fragment RadioGroup 檢視的已選文字', plan(PLANS), plan(wrapped(PLANS))],
+  ['Fragment AgentConversation 最後一則的工具列', talk(TALK), talk(wrapped(TALK))],
+  ['Fragment Field 的標籤與說明', <Field><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></Field>,
+    <Field><><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button></><><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></></Field>],
+  // 只供檢視的 Select 沒有值時畫「-」,欄位上寫了提示字也一樣(field-controls.spec.md「null / undefined 值」)
+  ...['view', 'readonly'].flatMap((mode) => [['文字', {}], ['標籤', { display: 'tag' }], ...(mode === 'view' ? [['有箭頭', { showDisplayEndIcon: true }]] : [])]
+    .map(([n, props]) => ['Select ' + mode + ' 空值有提示字(' + n + ')', statusSelect(mode, props), statusSelect(mode, { ...props, placeholder: '選擇類型' })])),
   // 同一件事的另一種空值:空字串 / null 的欄位跟沒填一樣顯示占位(profile-card.spec.md「Info fields 缺值」)
   ['ProfileCard 預設欄位空字串', <ProfileCard name="Alice Chen" />, <ProfileCard name="Alice Chen" defaultFieldValues={{ employeeNumber: '' }} />],
   ['ProfileCard 狀態訊息空字串', <ProfileCard name="Alice Chen" status="busy" />, <ProfileCard name="Alice Chen" status="busy" statusMessage="" />],
@@ -132,6 +153,7 @@ const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge=
 // 浮層與面板那幾格真的畫出了內容(浮層沒展開 / 面板回 null 時,不傳與傳 false 當然相同 = 沒有眼睛)
 const VISIBLE = {
   'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
+  'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Select readonly 空值有提示字(文字)': '>-<',
   'Carousel 條件圖片': '共 2 張', 'Steps vertical 中間的條件步驟': '確認並送出',
   'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
 }
@@ -151,13 +173,20 @@ export const COUNT_MUTANT = [
     ['slides.filter((child) => React.isValidElement(child)).length', 'slides.length']] },
 ]
 
-/** ProfileCard 改回修前「只有 null / undefined 才算缺、產品欄位不看」的突變(對照組) */
+/** 攤平改回「Fragment 當一個子項」的突變(對照組) */
+export const FRAGMENT_MUTANT = [
+  { filter: /lib[\\/]flatten-children\.ts$/, swaps: [['child.type === React.Fragment', 'false']] },
+]
+
+/** ProfileCard 改回修前「只有 null / undefined 才算缺、產品欄位不看」、Select 改回修前「檢視也畫提示字」的突變(對照組) */
 export const FIELD_MUTANT = [
   { filter: /ProfileCard[\\/]profile-card\.tsx$/, swaps: [["(value: React.ReactNode) => value == null || value === ''", '(value: React.ReactNode) => value == null'],
     ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
+  { filter: /Select[\\/]select\.tsx$/, swaps: [["const emptyText = resolvedMode === 'disabled' ? placeholder ?? emptyDisplay : emptyDisplay", 'const emptyText = placeholder ?? emptyDisplay']] },
 ]
 
-/** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT */
+/** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT */
+const SWAPS = { field: FIELD_MUTANT, count: COUNT_MUTANT, fragment: FRAGMENT_MUTANT }
 export async function measure({ mutate = false } = {}) {
   mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
   // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div;右側面板的寬要瀏覽器量,換成固定值。兩個替身都不碰被測的插槽判斷。
@@ -169,6 +198,14 @@ export async function measure({ mutate = false } = {}) {
         contents: "import * as React from 'react'\nexport const Portal = React.forwardRef(({ container, asChild, ...props }, ref) => <div ref={ref} {...props} />)\nexport const Root = Portal\n",
         loader: 'tsx', resolveDir: ROOT,
       }))
+      // ChipGroup 的溢出選單鈕要量得到捲動才畫:固定成「放不下」
+      b.onLoad({ filter: /Chip[\\/]chip\.tsx$/ }, async (args) => {
+        const { readFileSync } = await import('node:fs')
+        const src = readFileSync(args.path, 'utf8')
+        const hook = 'useScrollEdges<HTMLDivElement>()'
+        if (!src.includes(hook)) throw new Error('替身點找不到(儀器失效):chip.tsx 的 useScrollEdges 已改名')
+        return { contents: src.replaceAll(hook, `{ ...${hook}, canScroll: true }`), loader: 'tsx' }
+      })
       b.onLoad({ filter: /AppShell[\\/]app-shell-context\.ts$/ }, async (args) => {
         const { readFileSync } = await import('node:fs')
         const src = readFileSync(args.path, 'utf8')
@@ -181,18 +218,18 @@ export async function measure({ mutate = false } = {}) {
   const swapMutant = {
     name: 'swap-mutant',
     setup(b) {
-      for (const { filter, swaps } of mutate === 'field' ? FIELD_MUTANT : COUNT_MUTANT) b.onLoad({ filter }, async (args) => {
+      for (const { filter, swaps } of SWAPS[mutate]) b.onLoad({ filter }, async (args) => {
         const { readFileSync } = await import('node:fs')
         let src = readFileSync(args.path, 'utf8')
         for (const [from, to] of swaps) {
-          if (src.split(from).length !== 2) throw new Error(`突變點找不到(儀器失效):${args.path} 的「${from.trim()}」,更新 COUNT_MUTANT / FIELD_MUTANT`)
+          if (src.split(from).length !== 2) throw new Error(`突變點找不到(儀器失效):${args.path} 的「${from.trim()}」,更新 COUNT_MUTANT / FIELD_MUTANT / FRAGMENT_MUTANT`)
           src = src.replace(from, () => to)
         }
-        return { contents: src, loader: 'tsx' }
+        return { contents: src, loader: args.path.endsWith('.ts') ? 'ts' : 'tsx' }
       })
     },
   }
-  const plugins = mutate === 'count' || mutate === 'field' ? [inPlace, swapMutant] : mutate ? [inPlace, {
+  const plugins = typeof mutate === 'string' ? [inPlace, swapMutant] : mutate ? [inPlace, {
     name: 'slot-content-mutant',
     setup(b) {
       b.onLoad({ filter: /lib[\\/]slot-content\.ts$/ }, async (args) => {
@@ -203,7 +240,7 @@ export async function measure({ mutate = false } = {}) {
       })
     },
   }] : [inPlace]
-  const outName = mutate === 'field' ? 'slot-content-false-probe-field-mutant.mjs' : mutate === 'count' ? 'slot-content-false-probe-count-mutant.mjs' : mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
+  const outName = mutate === 'fragment' ? 'slot-content-false-probe-fragment-mutant.mjs' : mutate === 'field' ? 'slot-content-false-probe-field-mutant.mjs' : mutate === 'count' ? 'slot-content-false-probe-count-mutant.mjs' : mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
   let built
   try {
     built = await build({
@@ -221,7 +258,7 @@ export async function measure({ mutate = false } = {}) {
   const foreign = foreignModulesInMeta(built.metafile, { cwd: ROOT })
   if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})`)
   // import() 只准字面字串(scripts/.gate-bundles/README.md)
-  const mod = mutate === 'field' ? await import('../.gate-bundles/slot-content-false-probe-field-mutant.mjs') : mutate === 'count' ? await import('../.gate-bundles/slot-content-false-probe-count-mutant.mjs') : mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
+  const mod = mutate === 'fragment' ? await import('../.gate-bundles/slot-content-false-probe-fragment-mutant.mjs') : mutate === 'field' ? await import('../.gate-bundles/slot-content-false-probe-field-mutant.mjs') : mutate === 'count' ? await import('../.gate-bundles/slot-content-false-probe-count-mutant.mjs') : mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
   if (!mod.out || !Array.isArray(mod.out.cases)) throw new Error('探針沒有輸出(儀器失效)')
   return JSON.parse(JSON.stringify(mod.out))
 }
@@ -350,10 +387,17 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
     assert.deepEqual(caseProblems(out).filter((p) => p.problem === '傳 false 的 DOM 跟不傳不同').map((p) => p.name), expected)
   })
 
-  test('(A) 對照組:ProfileCard 不把空字串當缺值時,那幾格逐一紅、其他格不變', async () => {
+  test('(A) 對照組:攤平看不進 Fragment 時,Fragment 那幾格逐一紅、其他格不變', async () => {
+    const out = await measure({ mutate: 'fragment' })
+    const expected = out.cases.map((c) => c.name).filter((name) => name.startsWith('Fragment '))
+    assert.equal(expected.length, 4, `Fragment 的格數 ${expected.length}(應 4)`)
+    assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
+  })
+
+  test('(A) 對照組:ProfileCard 不把空字串當缺值、Select 檢視也畫提示字時,那幾格逐一紅、其他格不變', async () => {
     const out = await measure({ mutate: 'field' })
-    const expected = out.cases.map((c) => c.name).filter((name) => name.startsWith('ProfileCard '))
-    assert.equal(expected.length, 4, `ProfileCard 的格數 ${expected.length}(應 4)`)
+    const expected = out.cases.map((c) => c.name).filter((name) => /^(ProfileCard|Select) /.test(name))
+    assert.equal(expected.length, 9, `ProfileCard / Select 的格數 ${expected.length}(應 9)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 
