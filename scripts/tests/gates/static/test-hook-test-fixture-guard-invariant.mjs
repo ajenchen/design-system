@@ -46,7 +46,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import {
-  chmodSync, closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync,
+  chmodSync, closeSync, cpSync, existsSync, lchownSync, mkdirSync, mkdtempSync, openSync, readFileSync,
   readdirSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -98,13 +98,11 @@ if (typeof process.getuid === 'function' && process.getuid() === 0) {
     const self = 'scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs'
     for (const path of [self, GATE, HOOKS, 'scripts/lib']) cpSync(join(ROOT, path), join(box, path), { recursive: true })
     for (const dir of ['home', 'tmp']) mkdirSync(join(box, dir))
-    const owned = spawnSync('chown', ['-R', `${ORDINARY}:${ORDINARY}`, box], { encoding: 'utf8' })
-    const child = owned.status === 0
-      ? spawnSync(process.execPath, [join(box, self)], {
-        cwd: box, uid: ORDINARY, gid: ORDINARY, encoding: 'utf8', maxBuffer: 1 << 28,
-        env: cleanEnv({ HOME: join(box, 'home'), TMPDIR: join(box, 'tmp') }),
-      })
-      : { status: null, stdout: '', stderr: `chown 失敗:${owned.error?.message ?? owned.stderr}` }
+    for (const path of ['.', ...readdirSync(box, { recursive: true })]) lchownSync(join(box, path), ORDINARY, ORDINARY)
+    const child = spawnSync(process.execPath, ['--', join(box, self)], {
+      cwd: box, uid: ORDINARY, gid: ORDINARY, encoding: 'utf8', maxBuffer: 1 << 28,
+      env: cleanEnv({ HOME: join(box, 'home'), TMPDIR: join(box, 'tmp') }),
+    })
     console.log(child.stdout.trimEnd())
     check(child.status === 0 && /✓ B0 /.test(child.stdout), `B 以 root 執行 → 改用一般帳號(uid ${ORDINARY})跑同一支檔,全部通過`,
       `    結束碼 ${child.status}${child.error ? ` / ${child.error.message}` : ''}\n${tail(child.stderr)}`)
