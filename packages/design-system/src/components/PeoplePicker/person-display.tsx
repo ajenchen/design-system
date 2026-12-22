@@ -11,6 +11,7 @@ import { useTableIsScrolling } from '@/design-system/components/Field/field-cont
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
@@ -47,7 +48,7 @@ export interface PersonData {
   /** 自訂額外 fields(在 default fields 之後 append)。Email / Phone / Department / Location
    *  / 任何其他 description 一律走這個 prop(opt-in,consumer 自選)。 */
   fields?: { label: string; value: string }[]
-  /** 跳至完整 profile 頁的 handler(hover ProfileCard 必含,不傳時 fallback noop placeholder) */
+  /** 跳至完整 profile 頁的 handler(hover ProfileCard 必含,不傳時鈕照畫、按了不做事,開發模式印提醒) */
   onViewProfile?: () => void
   /** ProfileCard 預設 Chat 按鈕 handler(2026-07-06 user 拍板加接線;未傳 dev-warn,見 ProfileCardDefaultActions) */
   onChat?: () => void
@@ -68,6 +69,16 @@ export type PersonValue = string | PersonData
 
 function resolvePerson(value: PersonValue): PersonData {
   return typeof value === 'string' ? { name: value } : value
+}
+
+function warnViewProfileMissing(name: string) {
+  if (process.env.NODE_ENV !== 'production') {
+    dsDevWarn(
+      'profile-card/view-more-without-handler',
+      `[DS PersonData] "${name}":名片的「查看更多」未接 onViewProfile——按鈕點擊無反應。請在 PersonData 傳入 onViewProfile。`,
+      { subject: name },
+    )
+  }
 }
 
 // buildPersonProfileCard — DS 全域 person avatar hoverCard 的 canonical ProfileCard JSX 建構器。
@@ -91,9 +102,9 @@ function buildPersonProfileCard(person: PersonData): React.ReactNode {
       }}
       fields={person.fields}
       actions={<ProfileCardDefaultActions onChat={person.onChat} onCall={person.onCall} actionStates={person.actionStates} />}
-      // 沒傳 `onViewProfile` 就不畫「查看更多」(profile-card.spec.md「View More」:只在傳入 callback 時顯示)——
-      // 塞空函式會畫出一顆按了沒反應的鈕。滑過頭像的名片必含這條路(avatar.spec.md),由產品傳。
-      onViewMore={person.onViewProfile}
+      // 名片恆有「查看更多」(avatar.spec.md「`onViewMore` 為 hover context 必含」)。產品還沒傳 `onViewProfile` 時不藏起來、
+      // 也不改成停用:按了不做事,開發模式印提醒(同 ProfileCardDefaultActions 沒接 onChat / onCall)。
+      onViewMore={person.onViewProfile ?? (() => warnViewProfileMissing(person.name))}
       viewMoreState={person.actionStates?.viewMore}
     />
   )

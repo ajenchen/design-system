@@ -5,7 +5,7 @@
  * 狀態不能只靠顏色分辨(WCAG 1.4.1):五種狀態各有一個形狀,顏色不變(avatar.spec.md「Status 形狀(五態)」;
  * BL-425,user 2026-12-19 在決策頁回「可以」)。畫法以 13 單位為一格(viewBox 0 0 13 13),跟著給的直徑等比縮放,
  * 任何直徑都畫得出來;點多大只由本檔兩條算法決定(avatar.spec.md「Status dot 尺寸與比例」、「PresenceDot(公開零件)」;
- * BL-426,user 2026-12-19「共用零件 可以」):頭像上 = 頭像 × 0.28 夾 8–16,字前面那一格 = 圖示格 − 2。
+ * BL-426,user 2026-12-19「共用零件 可以」):頭像上 = 頭像 × 0.28 夾 8–28,字前面那一格 = 圖示格 − 2。
  * 頭像上的點放在哪也只由本檔一支算(`presenceDotInsetOnAvatar`:圓形頭像中心在圓周 45°、方形貼右下直角;avatar.spec.md「Status dot 尺寸與比例」,BL-758)。
  * 本檔公開的只有狀態值(`PRESENCE_STATUSES` / `PresenceStatus`);畫法與算法是 DS 內部的,消費端用 Avatar `status` 或 `PresenceDot`。
  *
@@ -52,11 +52,11 @@ export const PRESENCE_SOLID_HUE = {
 // ── 大小:兩條算法(點放在哪,就跟那裡的東西同一套算法;avatar.spec.md「Status dot 尺寸與比例」「PresenceDot(公開零件)」)──
 
 /**
- * @internal 頭像上的點:頭像直徑 × 0.28 四捨五入,夾在 8–16(avatar.spec.md「Status dot 尺寸與比例」)。
+ * @internal 頭像上的點:頭像直徑 × 0.28 四捨五入,夾在 8–28(avatar.spec.md「Status dot 尺寸與比例」)。
  * `size="fill"` 的頭像量到實際直徑後用同一條(avatar.tsx)。
  */
 export function presenceDotSizeOnAvatar(avatarPx: number): number {
-  return Math.max(8, Math.min(16, Math.round(avatarPx * 0.28)))
+  return Math.max(8, Math.min(28, Math.round(avatarPx * 0.28)))
 }
 
 /**
@@ -66,7 +66,7 @@ export function presenceDotSizeOnAvatar(avatarPx: number): number {
  *   - 方形:0 = 貼右下直角。
  * avatarPx = 頭像直徑;`size="fill"` 傳量到的直徑(量到之前照 fill 的基準 32,同 `presenceDotSizeOnAvatar`)。
  * Avatar 的點(right / bottom)與挖空遮罩的洞中心(avatar.tsx `avatarOverlayCutout`)都只讀這支,不另寫數字。
- * 2026-12-20 前點一律貼外框右下角(BL-758):只有 dot ≈ 0.293 · D 時兩者重合,點的上限 16 讓 64px 以上的圓形頭像點往外偏
+ * 2026-12-20 前點一律貼外框右下角(BL-758):只有 dot ≈ 0.293 · D 時兩者重合,當時點的上限是 16、64px 以上的圓形頭像點往外偏
  *(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px / 軸)。
  */
 export function presenceDotInsetOnAvatar(avatarPx: number, dotPx: number, shape: 'circle' | 'square'): number {

@@ -72,6 +72,7 @@ export const DS_DEV_WARNINGS = {
   'number-input/precision-out-of-range': { kind: 'misuse', summary: 'NumberInput precision 超出 0–6 或非整數,被夾' },
   'popover/cover-anchor-without-virtual-anchor': { kind: 'misuse', summary: 'coverAnchor 沒有 PopoverAnchor virtualRef,照一般擺法' },
   'profile-card/default-actions-without-handlers': { kind: 'misuse', summary: 'ProfileCardDefaultActions 沒接 onChat / onCall' },
+  'profile-card/view-more-without-handler': { kind: 'misuse', summary: '滑過頭像的名片沒接 onViewProfile,「查看更多」按了沒反應(按下時才印)' },
   'profile-card/field-duplicates-default': { kind: 'misuse', summary: 'fields 的欄名跟預設欄位同名(預設欄位的值走 defaultFieldValues)' },
   'profile-card/default-field-value-missing': { kind: 'tradeoff', summary: 'ProfileCard 預設欄位缺值,顯示 - placeholder' },
   'rating/max-invalid': { kind: 'misuse', summary: 'Rating max 小於 1 或非整數' },

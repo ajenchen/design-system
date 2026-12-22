@@ -184,7 +184,7 @@ export const HoverCardIntegrationRule: Story = {
 }
 
 // ── 在線狀態點的大小跟著位置(BL-426,user 2026-12-19「共用零件 可以」;avatar.spec.md「PresenceDot(公開零件)」)──
-// 頭像上:Avatar `status`,點 = 頭像 × 0.28 夾 8–16。字前面那一格:PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18),
+// 頭像上:Avatar `status`,點 = 頭像 × 0.28 夾 8–28。字前面那一格:PresenceDot,點 = 圖示格 − 2(一般選單 14、大選單 18),
 // 放在圖示格正中間 —— 跟同一欄的圓形圖示(笑臉、個人檔案:lucide 24 格裡 r 10 的圓)外緣同大,字的起點跟有圖示的列對齊。
 // 情境 = 帳號選單裡設定自己的在線狀態;MenuItem 單獨用(不在選單容器裡),所以 PresenceDot 照列的 size 傳。
 const STATUS_OPTIONS = [
@@ -201,14 +201,14 @@ export const PresenceDotPlacementRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="頭像上的狀態點隨頭像縮放"
-        note={<>設定 Avatar 的 <code>status</code> 即可。狀態點直徑為頭像的 28%，最小 8 px，最大 16 px。</>}
+        note={<>設定 Avatar 的 <code>status</code> 即可。狀態點直徑為頭像的 28%，最小 8 px，最大 28 px。</>}
       >
         <div className="flex items-end gap-[var(--layout-space-loose)]">
-          {[24, 32, 48, 64].map((size) => (
+          {[24, 32, 48, 64, 96].map((size) => (
             <Avatar key={size} src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={size} status="online" hoverCard={samplePersonCard(ada)} />
           ))}
         </div>
-        <ExampleCaption>頭像由 24 px 增至 64 px，狀態點依序為 8、9、13、16 px。</ExampleCaption>
+        <ExampleCaption>頭像由 24 px 增至 96 px，狀態點依序為 8、9、13、18、27 px。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

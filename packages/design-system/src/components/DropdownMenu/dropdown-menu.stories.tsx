@@ -514,8 +514,8 @@ export const OpenSnapshot: StoryObj = {
   ),
 }
 
-// 只給量測閘用(test-only):大頭像 + 說明的選項上的 `badge` 在第一行行尾(跟 `tag` 同一個位置,不跟著列尾落到兩行字中間;BL-370,
-// row-suffix.spec.md「列後面的東西:三個位置」第 3 題)。情境:切換帳號,每個帳號右上是未讀數;最後一列沒有未讀、只有外部連結箭頭 = 列尾。
+// 只給量測閘用(test-only):大頭像 + 說明的選項上只有 `badge` 時在列尾、對兩行字中間(row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」
+// 第 3 題)。情境:切換帳號,右邊是未讀數;最後一列沒有未讀、只有外部連結箭頭,同樣是列尾。
 // 團隊那一列同時有 `tag`(成員數,純文字)與 `badge`:兩者合成同一個第一行行尾,成員數照樣是行尾的純文字(弱化色、說明那一級字級;
 // row-suffix.spec.md「怎麼寫」行尾的純文字那一條),給 row-suffix-first-line-invariant 行尾字級段量 tag + badge 那一格
 export const BadgeOnAvatarRowsOpen: StoryObj = {

@@ -6464,7 +6464,7 @@ function i61Measure(scope) {
     }
   }, id)
   const entered = (s) => s.listboxes > 0 || s.comboboxInCell > 0 || s.expandedInCell > 0 || s.activeEditor > 0
-  /** 滑過格裡的頭像 → 等名片元素本身可見(有「傳訊息」鈕的 popper;沒接 onViewProfile 的格子名片不畫「查看更多」);等不到回 null(呼叫端記 INSTRUMENT-FAIL) */
+  /** 滑過格裡的頭像 → 等名片元素本身可見(有「傳訊息」鈕的 popper);等不到回 null(呼叫端記 INSTRUMENT-FAIL) */
   const openCard = async (id) => {
     await page.mouse.move(2, 2)
     try {

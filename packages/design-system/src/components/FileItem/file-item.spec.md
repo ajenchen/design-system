@@ -196,7 +196,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 
 ### `surface="form"`(預設)— 表單 / 訊息附件
 
-**語意**:檔案是「已存在的附件」。**上傳中會顯示進度**(`status="uploading"`,暫時),**完成後 consumer 清掉 status → 變靜態**(無 bar、無 icon),不再是 upload 動作延續。
+**語意**:檔案是「已存在的附件」。**上傳中會顯示進度**(`status="uploading"`,暫時),**完成後清掉 status → 變靜態**(無 bar、無 icon),不再是 upload 動作延續。誰清:直接用 FileItem 時由 consumer 清;`FileUpload` 的檔案清單由元件清(傳 `completed` 就畫靜態,可編輯與唯讀都一樣)。
 
 | 屬性 | 值 |
 |------|---|

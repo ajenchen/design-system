@@ -34061,7 +34061,7 @@
             },
             {
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:766",
-              "anchor": "className={cn(\"contents\", LINE_END_ICON_COLOR, modeClass)}"
+              "anchor": "className={cn(\"contents\", LINE_END_ICON_COLOR, description && modeClass)}"
             },
             {
               "at": "packages/design-system/src/components/Menu/menu-item.tsx:288",

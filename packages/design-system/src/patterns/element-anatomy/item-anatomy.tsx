@@ -584,7 +584,7 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   labelEndContent?: React.ReactNode
   /**
    * **第一行行尾**:名字那一行的最右邊,對那一行;每一列的右緣對成一直線。放使用者會上下比較的東西(時間、狀態、Badge、未讀數、標籤)。
-   * 純文字預設弱化色(`text-fg-muted`)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表;`descriptionTextClass`)——
+   * 純文字預設弱化色(`text-fg-muted`)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14;`descriptionTextClass`),沒有說明的列跟名字一樣大 ——
    * 字級掛在裝字的那一層、不掛那一格:格子的一行高仍是名字那一行;傳入的元素自帶字級 / 顏色時照它自己,直接傳的圖示不改顏色。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
    * 不撐高那一行),不另放 `<ItemSuffix>`:列尾會落在兩行之間、和行尾不同高(同上規格「一翻兩瞪眼:這樣東西放哪」第 1 題)。
    */
@@ -615,7 +615,7 @@ const LINE_END_BOX = cn(LINE_SLOT_BOX, "line-end-swap ml-auto text-fg-muted")
 
 /**
  * @internal 這一列說明的字級(字的種類 × 列尺寸):說明那一行與行尾的純文字共用這一份(row-suffix.spec.md「列後面的東西:三個位置」
- * 「行尾的純文字」那一條;0.1.0-beta.168 BL-754)。快速找 12 / 閱讀 14 / 大尺寸 14,沒有說明的列也照這張表;閱讀 md 回空字串 = 繼承名字的 14。
+ * 「行尾的純文字」那一條;0.1.0-beta.168 BL-754)。快速找 12 / 閱讀 14 / 大尺寸 14;沒有說明的列,行尾不掛字級(跟名字一樣大);閱讀 md 回空字串 = 繼承名字的 14。
  * ┌───────────┬────────────────────────────┬────────────────────────────┐
  * │           │ size="md"(body label 14) │ size="lg"(body-lg label 16)│
  * ├───────────┼────────────────────────────┼────────────────────────────┤
@@ -761,9 +761,9 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
             )}
             {hasLabelLineEnd && (
               <span data-item-slot="label-line-end" className={LINE_END_BOX} style={lineEndStyle}>
-                {/* 字級 = 這一列說明的字級,掛在裝字的這一層(contents,不成盒):格子的一行高仍是名字那一行、對中線不變;
+                {/* 字級 = 這一列說明的字級(沒有說明的列不掛 = 跟名字一樣大),掛在裝字的這一層(contents,不成盒):格子的一行高仍是名字那一行、對中線不變;
                     傳入的元素自帶字級時照它自己(row-suffix.spec.md「行尾的純文字」那一條)。第二行行尾在說明那一行裡,本來就是這個字級 */}
-                <span {...{ [LINE_END_TEXT_ATTR]: "" }} className={cn("contents", LINE_END_ICON_COLOR, modeClass)}>
+                <span {...{ [LINE_END_TEXT_ATTR]: "" }} className={cn("contents", LINE_END_ICON_COLOR, description && modeClass)}>
                   {labelLineEndContent}
                 </span>
               </span>

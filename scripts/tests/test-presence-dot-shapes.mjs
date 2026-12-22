@@ -5,7 +5,7 @@
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「取 `CAT_SOLID_TOKENS[色相].text`,色相 = 該 status token 指到的類別色 step-6」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**離線的圈中間不填色**」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**請勿打擾不另開 token**:用的就是忙碌的顏色,兩者靠橫槓分辨」
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「`dotSize = clamp(8, round(avatarSize × 0.28), 16)`」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「`dotSize = clamp(8, round(avatarSize × 0.28), 28)`」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「**`size="fill"` 照同一條**」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「量到之前(伺服器渲染、第一次 layout 前)照 fill 模式的基準 32 算(= 9)」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「圖示格 `ICON_SIZE[列尺寸]`(16 / 16 / 20)− 2,放在圖示格正中間」
@@ -34,7 +34,7 @@
  *         (4) 實心四種的底 = PRESENCE_SOLID_HUE 的 `--status-*`(請勿打擾 = 忙碌的顏色),上面的記號色 = CAT_SOLID_TOKENS[色相].text,
  *             色相 = tokens/color/semantic.css 裡那個 status token 指到的 `--color-<色相>-6`;離線的圈與叉 = `--status-offline`;
  *         (5) Avatar(24 / 32 / 40 / 48 / 64 / 96 / fill)與 ProfileCard 狀態列畫的是同一份(內容逐字等於 PresenceDotShape),
- *             點的直徑 = 規格兩條算法(Avatar clamp(8, round(size × 0.28), 16),fill 在靜態渲染下照基準 32 = 9;
+ *             點的直徑 = 規格兩條算法(Avatar clamp(8, round(size × 0.28), 28),fill 在靜態渲染下照基準 32 = 9;
  *             ProfileCard 狀態列 = 公開零件 md:16 的外框、點 14);
  *         (6) DS 原始碼(不含範例)裡讀 `var(--status-*)` 畫點的只有 avatar-presence.tsx(沒有第二份畫法)。
  *         (8) 公開零件 PresenceDot:外框 = 圖示格 ICON_SIZE[列尺寸](sm / md 16、lg 20)、aria-hidden,裡面的點 = 圖示格 − 2(14 / 18)
@@ -65,7 +65,7 @@ const PRESENCE_FILE = 'packages/design-system/src/components/Avatar/avatar-prese
 /** Avatar 的尺寸(fill = 'fill')→ 點的直徑:avatar.spec.md「Status dot 尺寸與比例」(fill 照同一條;靜態渲染量不到直徑 → 基準 32) */
 export const AVATAR_SIZES = [24, 32, 40, 48, 64, 96, 'fill']
 const FILL_BASE_PX = 32
-export const expectedAvatarDot = (size) => Math.max(8, Math.min(16, Math.round((size === 'fill' ? FILL_BASE_PX : size) * 0.28)))
+export const expectedAvatarDot = (size) => Math.max(8, Math.min(28, Math.round((size === 'fill' ? FILL_BASE_PX : size) * 0.28)))
 /** 字前面那一格:avatar.spec.md「PresenceDot(公開零件)」—— 圖示格 = ICON_SIZE[列尺寸](tokens/uiSize/icon-size.ts),點 = 圖示格 − 2 */
 export const ICON_CELL = { sm: 16, md: 16, lg: 20 }
 export const inlineDot = (row) => ICON_CELL[row] - 2
@@ -265,7 +265,7 @@ export function judge(m, { css, sources }) {
       if (dots.length !== 1) { fails.push(`(5) Avatar size=${size} status=${s}:應有恰好一個 PresenceDot,實際 ${dots.length}`); continue }
       if (dots[0].inner !== inner) fails.push(`(5) Avatar size=${size} status=${s}:畫的內容不是 PresenceDot 那一份`)
       const want = expectedAvatarDot(size)
-      if (dots[0].attrs.width !== String(want) || dots[0].attrs.height !== String(want)) fails.push(`(5) Avatar size=${size} status=${s}:點的直徑應為 ${want}(clamp(8, round(size × 0.28), 16);fill 量不到直徑時照基準 32),實際 ${dots[0].attrs.width}×${dots[0].attrs.height}`)
+      if (dots[0].attrs.width !== String(want) || dots[0].attrs.height !== String(want)) fails.push(`(5) Avatar size=${size} status=${s}:點的直徑應為 ${want}(clamp(8, round(size × 0.28), 28);fill 量不到直徑時照基準 32),實際 ${dots[0].attrs.width}×${dots[0].attrs.height}`)
     }
     const cardDots = presenceDots(m.profileCard?.[s] ?? '')
     const row = cardDots.filter((d) => d.attrs.width === String(PROFILE_CARD_DOT))

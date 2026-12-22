@@ -119,7 +119,7 @@ ProfileCard 的 default actions **是「傳訊息 + 語音通話」**(chat app �
 
 `Button variant="link" size="sm" className="w-full"`——填滿容器寬度的文字按鈕。位於獨立的 bordered section（`border-t border-divider`），`py-3`（12px,對齊本 spec「View more 按鈕 padding」段,比一般 link 按鈕多呼吸空間）。
 
-只在傳入 `onViewMore` callback 時顯示。
+只在傳入 `onViewMore` callback 時顯示。滑過頭像浮出的名片恆傳、恆顯示(`../Avatar/avatar.spec.md`「`onViewMore` 為 hover context 必含」)。
 
 **個別停用動作(2026-12-04,BL-185;下游回報「名片的 Chat / 通話 / View more 不能單獨停用或加提示」)**:`ProfileCardDefaultActions` 的 `actionStates`(鍵 `chat` / `call`)與 ProfileCard 的 `viewMoreState`,欄位照 Button 的 `disabled` + `disabledReason`;經 PersonDisplay / PeoplePicker 浮出的名片由 `PersonData.actionStates`(鍵 `chat` / `call` / `viewMore`)轉入。給原因 = Tab 停得到、按了不做事、Tooltip 說原因、讀屏念原因;沒原因照舊原生停用。規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」。
 
