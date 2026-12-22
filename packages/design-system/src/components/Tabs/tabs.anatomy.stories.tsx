@@ -166,7 +166,7 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>--tab-height-lg</Td><Td mono>text-body-lg</Td><Td>分頁列取代頁首</Td></tr>
             </tbody>
           </DocTable>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size}>
               <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>

@@ -26,7 +26,7 @@ function TypeRow({ utility, meta, sample }: { utility: string; meta: string; sam
     <div className="grid items-baseline gap-x-6 gap-y-1 border-b border-border py-4 last:border-0"
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
       <div>
-        <SpecLabel as="div" tone="secondary" className="font-mono">{utility}</SpecLabel>
+        <SpecLabel as="div" className="font-mono">{utility}</SpecLabel>
         <SpecLabel as="div">{meta}</SpecLabel>
       </div>
       <div className={utility}>{sample}</div>
@@ -81,7 +81,7 @@ export const FontWeight: Story = {
         // @layout-space-magic-ok: 字重表列內(樣字 ↔ 名稱)/ 列內距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
         <div key={weight} className="flex flex-wrap items-baseline gap-6 border-b border-border py-3 last:border-0">
           <div className="w-44 shrink-0">
-            <SpecLabel tone="secondary" className="font-mono">{label}</SpecLabel>
+            <SpecLabel className="font-mono">{label}</SpecLabel>
             {/* @layout-space-magic-ok: 樣字 ↔ 字重名行內 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
             <SpecLabel className="ml-2">{weight}</SpecLabel>
           </div>
@@ -116,7 +116,7 @@ export const LineHeight: Story = {
         <div className="flex h-8 items-center rounded-md bg-neutral-hover px-[var(--layout-space-loose)]">
           <span className="text-body leading-compact">匯出完成</span>
         </div>
-        <SpecLabel as="div" tone="secondary" className="font-mono">text-body leading-compact</SpecLabel>
+        <SpecLabel as="div" className="font-mono">text-body leading-compact</SpecLabel>
       </ExampleGroup>
     </div>
   ),

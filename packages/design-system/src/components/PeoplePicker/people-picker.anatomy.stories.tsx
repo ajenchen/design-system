@@ -188,7 +188,7 @@ export const SizeMatrix: Story = {
             <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td>36 / 40</Td><Td>24</Td><Td>20</Td><Td mono>text-body-lg</Td></tr>
           </tbody>
         </DocTable>
-      <div className="flex flex-col gap-6 max-w-md">
+      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
         {(['sm', 'md', 'lg'] as const).map(size => (
           <ExampleGroup key={size}>
             <SpecLabel as="p" className="font-mono">size="{size}"</SpecLabel>

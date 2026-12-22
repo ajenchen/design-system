@@ -38,7 +38,7 @@ function SpaceRow({ utility, mdValue, lgValue, usage }: {
     <div className="flex flex-wrap items-center justify-between gap-[var(--layout-space-tight)] border-b border-border py-[var(--layout-space-loose)] last:border-0">
       <div className="min-w-0">
         <SpecLabel as="div" tone="foreground">{usage}</SpecLabel>
-        <SpecLabel as="div" tone="secondary" className="font-mono">{utility}</SpecLabel>
+        <SpecLabel as="div" className="font-mono">{utility}</SpecLabel>
       </div>
       <div className="flex gap-[var(--layout-space-loose)]">
         {[['md', mdValue], ['lg', lgValue]].map(([mode, value]) => (
