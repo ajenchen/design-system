@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import ts from 'typescript'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { commentRanges, lexComments, maskComments, typescriptCommentRanges } from '../../lib/source-comments.mjs'
@@ -98,7 +98,6 @@ const stripsComments = (literal) => {
   const eats = (text) => re().exec(text)?.[0].includes('zq') ?? false
   return ['x; /* zq */ y', 'x; // zq\ny', '/* zq */', '// zq', '<p>{/* zq */}</p>'].some(eats) && !['x zq y', 'x/zq y', '# zq', '<p>{zq}</p>'].some(eats)
 }
-const ts = createRequire(import.meta.url)('typescript')
 /** 這份原始碼裡,拿去取代的正規式有幾條是在剝註解(行號) */
 function ownStrippers(path, text) {
   if (!/\.replace(?:All)?\(/.test(text) || !/\\\/(?:\\\*|\\\/|\.\*)/.test(text)) return []

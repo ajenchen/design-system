@@ -86,7 +86,7 @@ Tailwind utility 透過 `@theme inline` 橋接 semantic token，元件寫 `bg-pr
 | `bg-surface`        | 非遮蓋型容器 | card、sidebar、table，dark mode 半透明 |
 | `bg-surface-raised` | 遮蓋型浮層 | modal、popover、dropdown，必須不透明 |
 
-`bg-surface-raised` 必須不透明，避免底層內容透出。
+`bg-surface-raised` 必須不透明，避免底層內容透出。**唯一的例外:直接站在照片、影片上的按鈕**(目前只有輪播的箭頭)。整顆標 `data-theme="dark"`,底 `bg-surface-raised/85`、圖示 `text-foreground`、沒有邊框 —— 就是深色主題的浮層底加一點透明,不另外做 token。不跟頁面的深淺色變,因為照片不會跟著變。滑過、按住時圖示不換色,底照「Hover 換色配對總則」的「底」疊一層。最難的情況是全白照片,圖示仍有 10.3:1(下限 3:1,[WCAG 2.2 SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html))。站在頁面、卡片、浮層上的按鈕照它們原本的配色。出處:user 2026-12-22「照片上按鈕用圖一那個深色主題、照片、85%黑的那個底色好了，且各種mode都一樣，看這個底色使用什麼token最SSOT，然後箭頭也永遠跟選中圓點一樣顏色，看怎樣SSOT」。
 
 ## 文字 / Icon 層級
 
@@ -784,7 +784,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 - 錨例(2026-09-25 Calendar 非當月格借透明底配對、2026-09-07 已按下切換鈕借 neutral-1)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - **能不能當可互動元素的靜止底**:`--secondary` 可以 —— 「Static Subtle Background」段表格 `bg-secondary` 列定義它「存在且微淡可辨 — 元素是正常狀態,但需要退後一級」;`--muted` 不可以 —— 同表 `bg-muted` 列定義它「靜態非互動 surface — 退化 / placeholder / locked 視覺」。
-- 疊層只用在「底」:彩色 / 色相色的底、元件自己的填色都換色,不疊(理由見本檔開頭「架構流派定位」)。底色本身換不掉的圖片 / 媒體,元素自己墊一塊不透明的底,再改自己的不透明度(例:Carousel 圓點墊 `bg-surface-raised`、三態 60 / 80 / 100%,`carousel.spec.md`「視覺規格(photo overlay convention)」)。
+- 疊層只用在「底」:彩色 / 色相色的底、元件自己的填色都換色,不疊(理由見本檔開頭「架構流派定位」)。站在圖片 / 影片上的按鈕,底是 `--surface-raised`,照「底」疊層(「Surface 分層」)。
 - 「底」用疊層是**刻意偏離** Atlassian:[atlassian.design/foundations/elevation](https://atlassian.design/foundations/elevation) 原文 "Elevations use surface color changes to communicate hovered and pressed states"(表面換成 `elevation.surface.hovered` 這類配對 token)。換色派的其他家也沒有「表面疊、其他換」的先例,只有 Material 3 全面疊層([state layers](https://m3.material.io/foundations/interaction/states/state-layers))。畫面效果有前例:Ant 表格列把「表面 + 一層」先算成實心值再換上去([table style](https://github.com/ant-design/ant-design/blob/master/components/table/style/index.ts),`colorFillAlterSolid`)、Adobe Spectrum 2 表格列同理([TableView.tsx](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/TableView.tsx),`colorMix`)。
 - 填色需要的配對還不存在 → 依命名 `--{底}-hover` / `--{底}-active` 新增,值取同一條色階的下一階(2026-09-25 依此新增 `--secondary-hover` / `--secondary-active`);同值不同名照樣分開建(下方「禁止事項」;例 `--secondary-active` 與 `--border` 同為 neutral-5)。按壓怎麼走由各家族自己定(飽和色見「互動狀態推導」;中性見下方階梯表)。
 
@@ -793,7 +793,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 | 靜止底 | hover 配對 | 按壓配對 |
 |---|---|---|
 | 透明(第 0 階) | `--neutral-hover`(neutral-1) | `--neutral-active`(neutral-2) |
-| 「底」`--canvas` / `--surface` / `--surface-raised` | 不換色 —— 疊 `bg-interaction-hover`(畫 `--neutral-hover`);FileItem 大卡片(有 `onClick` 時,B12) | 疊 `bg-interaction-active`(畫 `--neutral-active`)—— 目前無使用者(保留;列 / 卡按下不深一階,待辦總帳 N4(2)) |
+| 「底」`--canvas` / `--surface` / `--surface-raised` | 不換色 —— 疊 `bg-interaction-hover`(畫 `--neutral-hover`);FileItem 大卡片(有 `onClick` 時,B12)、輪播疊在照片上的箭頭 | 疊 `bg-interaction-active`(畫 `--neutral-active`)—— 輪播疊在照片上的箭頭;列 / 卡按下不深一階(待辦總帳 N4(2)) |
 | `--secondary`(neutral-3) | `--secondary-hover`(neutral-4)—— FileItem 小膠囊(有 `onClick` 時,B12) | `--secondary-active`(neutral-5)—— 目前無使用者(保留;同上) |
 | `--neutral-selected`(neutral-2) | `--neutral-selected-hover`(neutral-3) | `--neutral-selected-active`(neutral-4) |
 | `--border`(neutral-5) | `--border-hover`(neutral-6) | 無 |
@@ -1007,6 +1007,7 @@ SSOT → `../orphan-tokens.spec.md`(保留 / 退場分類的唯一住處,2026-11
 - `button.spec.md`
 - `calendar-views.spec.md`
 - `calendar.spec.md`
+- `carousel.spec.md`
 - `chart.spec.md`
 - `data-table.spec.md`
 - `date-grid.spec.md`

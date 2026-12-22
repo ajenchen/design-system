@@ -246,8 +246,9 @@ const unselectedItemBox = (page, t) => page.evaluate(({ items, cursorAttr, truly
 // 這條用 grep 就能守,不必等瀏覽器;瀏覽器段負責「畫出來真的是那樣」。
 const stealsHighlight = (source, path) => maskComments(source, { path }).split('\n').flatMap((code, i) => (/\bhover:bg-/.test(code) && !/hover:!bg-transparent/.test(code) ? [{ line: i + 1, text: code.trim().slice(0, 100) }] : []))
 // 對照組(BL-817 同族):同一行網址後面、字串裡有註解記號的後面 → 照抓;只在註解裡提到 → 不算
+// 不標 'new':'new' 的列是 --selftest 注入 CSS 後必須變紅的畫面斷言,這一條量的是字串判法、注入改不到它(標了 → 對照組 121/122,run 51069486243)
 ck('靜態對照組:註解記號在字串裡、hover:bg-* 在後面也抓得到;註解裡提到不算',
-  stealsHighlight(`<a href="https://x.co/a" className="hover:bg-a" />`, 'a.tsx').length === 1 && stealsHighlight("const accept = 'image/*'\ncn('hover:bg-a')\n/* 說明 */", 'a.tsx').length === 1 && stealsHighlight('{/* 說明\n hover:bg-a */}', 'a.tsx').length === 0, '', 'new')
+  stealsHighlight(`<a href="https://x.co/a" className="hover:bg-a" />`, 'a.tsx').length === 1 && stealsHighlight("const accept = 'image/*'\ncn('hover:bg-a')\n/* 說明 */", 'a.tsx').length === 1 && stealsHighlight('{/* 說明\n hover:bg-a */}', 'a.tsx').length === 0)
 for (const f of ['packages/design-system/src/components/Command/command.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx']) {
   if (!existsSync(f)) continue
   for (const hit of stealsHighlight(readFileSync(f, 'utf8'), f)) ck(`靜態 ${f}:${hit.line} 會搶反白的項目不得有 hover:bg-*`, false, hit.text, 'new')
