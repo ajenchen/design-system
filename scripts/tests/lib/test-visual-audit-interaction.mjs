@@ -236,6 +236,7 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   assert.equal(await kept({ row: 'row-reverse' }), false, '圖示與字左右對調')
   assert.equal(await kept({ extra: '<button data-own style="background:red">多一顆</button>' }), false, '多一個元件')
   assert.equal(examplesKept(await measure({ width: '240px' }), await measure({ width: '240px', name: '降噪耳機', align: 'margin-left:auto' })).kept, false, '按鈕旁的字靠到另一邊(外距變了)')
+  for (const [name, a, b] of [['靠左改靠右', 'align-self:flex-start', 'align-self:flex-end'], ['位移', 'translate:0px', 'translate:100px']]) assert.equal(examplesKept(await measure({ width: '240px', row: 'column', align: a }), await measure({ width: '240px', row: 'column', align: b })).kept, false, `按鈕旁的字${name}`)
   const twin = '<div data-story><button style="display:inline-flex;background:rgb(0, 0, 255);color:#fff;padding:8px;border:0">送出</button></div>'
   assert.equal(examplesKept(await measure({ extra: twin }), await measure({ extra: twin + twin })).kept, false, '多一顆長得一樣的按鈕')
   const more = await measure({ extra: '<button data-own style="background:red">多一顆</button>' })
@@ -263,8 +264,9 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   }
   const spec = await table({})
   assert.equal(spec.roots.length, 1, '說明表格裡只有按鈕是範例')
-  const swatch = async (bg) => table({ cell: `<div style="width:40px;height:16px;background:${bg}"></div>` })
+  const swatch = async (bg, paint = 'background') => table({ cell: `<div style="width:40px;height:16px;${paint}:${bg}"></div>` })
   assert.equal(examplesKept(await swatch('rgb(0, 160, 0)'), await swatch('rgb(0, 120, 0)')).kept, false, '說明表格裡範例檔自己畫的色塊換色')
+  for (const [paint, a, b] of [['box-shadow', '0 1px 2px #000', '0 4px 8px #000'], ['background-image', 'linear-gradient(red,blue)', 'linear-gradient(red,green)'], ['outline', '2px solid red', '2px solid blue']]) assert.equal(examplesKept(await swatch(a, paint), await swatch(b, paint)).kept, false, `說明表格裡範例檔自己畫的樣本換了 ${paint}`)
   assert.equal(examplesKept(spec, await table({ size: 14 })).kept, true, '說明表格的字變大')
   assert.equal(examplesKept(spec, await table({ color: 'rgb(0, 0, 200)' })).kept, false, '說明表格裡的按鈕換色')
 })

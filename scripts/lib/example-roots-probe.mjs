@@ -107,16 +107,16 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const BOX = ['x', 'y', 'width', 'height']
   // 放進 flex 裡的元素,瀏覽器會把 inline-block 算成 block:只跟外面怎麼排有關,兩種寫成同一個
   const flow = (display) => display.replace(/^inline-/, '').replace(/^inline$/, 'block')
-  const boxStyle = (cs) => [flow(cs.display), cs.opacity, cs.transform === 'none' ? '' : 't', cs.backgroundColor, cs.backgroundImage === 'none' ? '' : cs.backgroundImage.replace(/url\([^)]*\)/g, 'url'), cs.boxShadow, cs.borderTopLeftRadius, cs.borderBottomRightRadius, cs.flexDirection, cs.justifyContent, cs.alignItems, cs.textAlign,
+  const boxStyle = (cs) => [flow(cs.display), cs.opacity, cs.transform === 'none' ? '' : 't', cs.backgroundColor, cs.backgroundImage === 'none' ? '' : cs.backgroundImage.replace(/url\([^)]*\)/g, 'url'), cs.boxShadow, cs.outlineStyle === 'none' ? '' : `${cs.outlineWidth}${cs.outlineColor}`, cs.borderTopLeftRadius, cs.borderBottomRightRadius, cs.flexDirection, cs.justifyContent, cs.alignItems, cs.textAlign,
     ...['Top', 'Right', 'Bottom', 'Left'].map((side) => (cs[`border${side}Style`] === 'none' || parseFloat(cs[`border${side}Width`]) === 0 ? '' : `${px(cs[`border${side}Width`])}${cs[`border${side}Style`]}${cs[`border${side}Color`]}`)),
     ...['Top', 'Right', 'Bottom', 'Left'].map((side) => px(cs[`padding${side}`])), px(cs.rowGap), px(cs.columnGap)].join(',')
   // 樣式表寫的寬度(auto / 480px / 50%),不是量到的寬度:有字的元件量到的寬度會跟著字變,寫死的寬度改了才是元件變了
   // 最寬 100% 跟沒寫、最窄 auto 跟 0 一樣(差別只在內容太長時,那時看得到的是有沒有凸出外層,outlineOf 另記)
   const WIDTHS = ['width', 'min-width', 'max-width', 'flex-grow', 'flex-basis', 'grid-template-columns']
   const setWidth = (el) => { const map = el.computedStyleMap?.(); return map ? WIDTHS.map((name) => String(map.get(name) ?? '').replace(/^100%$/, name === 'max-width' ? 'none' : '100%').replace(/^auto$/, name === 'min-width' ? '0px' : 'auto')).join(',') : '' }
-  // 樣式表寫的左右外距、順序與絕對定位:有字的那一棵不記量到的左右位置(會跟著字變),改了外距或靠邊的方向要看得出來
-  const PLACES = ['margin-left', 'margin-right', 'order', 'left', 'right']
-  const setPlace = (el) => { const map = el.computedStyleMap?.(); const free = getComputedStyle(el).position === 'static'; return map ? PLACES.map((name, i) => (i > 2 && free ? '' : String(map.get(name) ?? ''))).join(',').replace(/^0px,0px,0,(auto|),(auto|)$/, '') : '' }
+  // 樣式表寫的左右外距、靠哪一邊、位移、順序與絕對定位:有字的那一棵不記量到的左右位置(會跟著字變),改了外距或靠邊的方向要看得出來
+  const PLACES = ['margin-left', 'margin-right', 'order', 'left', 'right', 'align-self', 'justify-self', 'translate']
+  const setPlace = (el) => { const map = el.computedStyleMap?.(); const free = getComputedStyle(el).position === 'static'; return map ? PLACES.map((name) => (free && (name === 'left' || name === 'right') ? '' : String(map.get(name) ?? ''))).join(',').replace(/^0px,0px,0,(?:auto|),(?:auto|),auto,auto,none$/, '') : '' }
   const textStyle = (cs) => [cs.fontFamily.split(',')[0], px(cs.fontSize), cs.fontWeight, px(cs.lineHeight), cs.color, cs.textDecorationLine, cs.fontStyle, cs.letterSpacing].join(',')
   // 行內的字量到的外框是字身高(17),同一行改成區塊後是行高(21),畫面一樣:都換成行高
   const boxOfLine = (el, cs) => {
@@ -185,8 +185,8 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   // 說明表格的格子是說明排版,不是範例:格子跟著說明字變寬變高,裡面的元件沒變。元件自己的表格(最近的 table 沒有 document-table)照算範例
   // 整塊都由說明頁排版元件畫的(色樣、圖例),或說明表格的格子裡沒有任何元件:也不是範例
   // 格子裡由範例檔自己畫的色塊、外框仍是範例(顏色對照表就是這樣畫的);說明排版元件畫的不是
-  const isPainted = (el) => { const cs = getComputedStyle(el); return !CLEAR.test(cs.backgroundColor) || ['Top', 'Right', 'Bottom', 'Left'].some((side) => cs[`border${side}Style`] !== 'none' && parseFloat(cs[`border${side}Width`]) > 0) }
-  const drawnByDoc = (el) => [el, ...el.querySelectorAll('*')].every((n) => doc.has(writer(n)) || (el.closest('.document-table') && byPage(n) && (FURNITURE.has(n.tagName) || !isPainted(n))))
+  const isPainted = (el) => { const cs = getComputedStyle(el); return !CLEAR.test(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || ['Top', 'Right', 'Bottom', 'Left'].some((side) => cs[`border${side}Style`] !== 'none' && parseFloat(cs[`border${side}Width`]) > 0) }
+  const drawnByDoc = (el) => [el, ...el.querySelectorAll('*')].every((n) => doc.has(writer(n)) || (el.closest('.document-table') && byPage(n) && (FURNITURE.has(n.tagName) ? !n.style.backgroundColor && !n.style.backgroundImage : !isPainted(n))))
   const docCell = (el) => ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'COLGROUP', 'COL'].includes(el.tagName) && Boolean(el.closest('table')?.classList.contains('document-table'))
   const visit = (el) => {
     if (SKIP.has(el.tagName) || hidden(el)) return
