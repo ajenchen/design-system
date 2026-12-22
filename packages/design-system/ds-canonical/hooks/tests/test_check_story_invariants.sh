@@ -902,7 +902,7 @@ export const Default = {
 EOF
 run_hook "PostToolUse" "Edit" "$STORIES_MULTI" "  name: 'L2 API canonical',"
 if [ "$EXIT" = "2" ] && [ -z "$STDOUT_TEXT" ] && grep -qF "R5 name_jargon" <<< "$STDERR_TEXT" \
-  && ! grep -qF "R6" <<< "$STDERR_TEXT"; then
+  && ! grep -qE '(^|[^A-Za-z0-9])R6 ' <<< "$STDERR_TEXT"; then # 認規則名(後面有空格),不認暫存路徑裡剛好有的 R6
   echo "  PASS  29. R5 擋、R6 已拿掉不出聲"
   PASS=$((PASS+1))
 else
