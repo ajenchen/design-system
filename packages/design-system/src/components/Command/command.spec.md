@@ -38,7 +38,7 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 不需要搜尋的短選項清單（< 6 項）| `DropdownMenu` | DropdownMenu 是操作選單，不含搜尋 |
-| 表單內的單選下拉 | `Select` | Select 自動判斷是否切到 SelectMenu 模式 |
+| 表單內的單選下拉 | `Select` | 要搜尋時傳 `searchable`(切到 SelectMenu 浮層) |
 | 表單內的多選下拉 | `Combobox` | 同上 |
 | 人員選擇 | `PeoplePicker` | 專用人員選擇器（內部會消費 Command）|
 
@@ -52,19 +52,14 @@ Command 通常由 `SelectMenu` 或自訂 Command Palette 元件消費——直�
 
 ## 與 DropdownMenu 的分界
 
-**本節是 SSOT**——DropdownMenu / SelectMenu spec 反向引用此節。
+按鈕彈出的清單用 DropdownMenu、選單型清單(SelectMenu)還是面板,判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」,本節不另立門檻。
 
-- **DropdownMenu**：**操作選單**——選完觸發動作（複製 / 刪除 / 匯出），選單關閉，選項通常 < 10 項
-- **Command**：**搜尋選值**——有 search input + 大量選項導覽，適合超過 10 項或需要鍵盤搜尋過濾的場景
-
-**判斷法**：問「選項數量 > 10 且使用者需要搜尋嗎？」
-
-- 是 → **Command / SelectMenu**
-- 否（少量、固定清單） → **DropdownMenu**
+- **DropdownMenu**：**操作選單**——選完觸發動作（複製 / 刪除 / 匯出），選單關閉
+- **Command**：**搜尋選值**——有 search input + 選項導覽
 
 ## 與 SelectMenu 的分界
 
-- **SelectMenu**：Select / Combobox / PeoplePicker 的 searchable 浮層（**由 Field 觸發**,帶有 input field + 選中值回填）
+- **SelectMenu**：Select / Combobox / PeoplePicker 的 searchable 浮層（由 Field 觸發、帶選中值回填）,以及按鈕觸發的選值清單(見 `../SelectMenu/select-menu.spec.md`「定位」)
 - **獨立 Command Palette**（Cmd+K）：也用 Command 但**不在 Field 觸發**——透過全域快捷鍵開啟,用於跨頁面搜尋 / 快速動作入口
 
 兩者底層都消費 Command。Field 場景用 SelectMenu（已處理 input binding）；非 Field 場景(Cmd+K)用 `CommandDialog`(經 subpath `@qijenchen/design-system/components/Command` 取用,cmdk + Radix Dialog 包裝)。
@@ -74,7 +69,7 @@ Command 通常由 `SelectMenu` 或自訂 Command Palette 元件消費——直�
 ## 禁止事項
 
 - ❌ **不在短選單（< 6 項）用 Command**：多此一舉增加認知負擔,改用 DropdownMenu 或 RadioGroup
-- ❌ **Command 不當 form input**：它是選值浮層而非輸入框——表單內選值請用 Select / Combobox,它們會自動決定是否啟用 Command 模式
+- ❌ **Command 不當 form input**：它是選值浮層而非輸入框——表單內選值請用 Select / Combobox,是否帶搜尋由 `searchable` 決定
 - ❌ **搜尋列不得另寫一份樣式**:CommandDialog、SelectMenu、inline 三種形態都用同一個 `CommandInput`;它的高度吃 Field 的 `--field-height-*` token(+8px 內距)、字級與 placeholder 同 Field 控件,不是獨立規格。(2026-09-08 撤回原「Command 搜尋框不是 Field Control,走自身尺寸規格」—— 那句就是兩份樣式漂移的許可證)
 - ⚠️ **Inline 嵌頁面 = 次要用法,必須自帶邊框容器**(2026-06-12 原記 user 拍板放寬〔UD-J38〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;原為全面禁止):主用法仍是浮層(SelectMenu 內部 / CommandDialog Cmd+K)——實際產品幾乎都走浮層形態。Inline 嵌頁面是原廠 documented 用法(cmdk README「Render this to show the command menu inline」;shadcn 預設範例即 inline 且包 `rounded-lg border shadow-md`),允許但**必須自己包有邊框的容器**(rounded + border,對齊 shadcn 同款),圓角值照 `../../tokens/radius/radius.spec.md`(不浮起來的容器 = `rounded-md`)【AI 推導 2026-11-18】,且不可拿來替代 SelectMenu / Select(表單選值仍走它們)([來源](https://github.com/pacocoursey/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/README.md#L88)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/examples/command-demo.tsx#L23))
 

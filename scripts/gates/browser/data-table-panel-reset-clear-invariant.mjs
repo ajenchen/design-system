@@ -657,9 +657,16 @@ const MUTANTS = [
   {
     id: 'filter-time-column-listed',
     what: '修前:只有時間的欄也列出來(條件是日期的,永遠 0 筆)',
-    file: FILTER,
+    file: FILTER_GROUP,
     expectRed: ['filter-no-time-column'],
-    apply: (src) => replaceOnce(src, /    if \(type === 'time'\) continue\n/, ''),
+    apply: (src) => replaceOnce(src, /col\.type !== 'time' \|\| col\.id === usedField/, 'true'),
+  },
+  {
+    id: 'filter-saved-time-column-dropped',
+    what: '只有時間的欄一律不列,存下來的條件那一列變空白',
+    file: FILTER_GROUP,
+    expectRed: ['filter-saved-time-column'],
+    apply: (src) => replaceOnce(src, /col\.type !== 'time' \|\| col\.id === usedField/, "col.type !== 'time'"),
   },
   {
     id: 'eval-empty-list-complete',
@@ -733,6 +740,8 @@ const SCENES = {
   'filter-nodefault': { panel: 'filter', value: MODIFIED_FILTER },
   // 空樹 + maxConditions=0:初次掛載不自動加空列 = 真的沒有東西可清
   'filter-empty':     { panel: 'filter', value: EMPTY_FILTER, def: SAVED_FILTER, maxConditions: 0 },
+  // 之前存下來、用了只有時間的欄的條件
+  'filter-saved-time': { panel: 'filter', value: { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c0', field: 'standup', op: 'is_set', value: '' }] } },
   'filter-off':       { panel: 'filter', value: MODIFIED_FILTER, clearable: false },
   'filter-remove':     { panel: 'filter', value: FLAT('甲', '乙', '丙') },
   // 第二條的篩選值是兩個標籤(各有自己的 ×)
@@ -1468,6 +1477,10 @@ async function runChecks(page) {
     await page.waitForSelector('[role="option"]')
     const names = await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent.trim()))
     check('filter-no-time-column', 'contract', '篩選的欄位清單有「名稱」「類別」,沒有只有時間的「站立會議」', names.includes('名稱') && names.includes('類別') && !names.includes('站立會議'), { names })
+    // 存下來的條件已經用了它:那一列看得到欄名(修前是空白,不知道要刪哪一條)
+    await scene('filter-saved-time')
+    const shown = await page.evaluate(() => document.querySelector('[role="combobox"]')?.textContent.trim() ?? '')
+    check('filter-saved-time-column', 'contract', '存下來的條件用了只有時間的欄 → 那一列的欄位顯示「站立會議」,不是空白', shown === '站立會議', { shown })
   }
   // ── (8) 刪掉一條:焦點接到下一條 → 上一條 → 加條件鈕 ──
   for (const [sc, index, id, count, want, title] of [

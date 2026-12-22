@@ -73,8 +73,7 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 /**
- * 標頭的 × 是固定構件,按了就要真的關(F-S2「畫面上看得到的按鈕都要能動」);關掉後原位留一顆「重新開啟」把它叫回來
- * (同 Coachmark 設計規格「單步 Coachmark」的「重新開啟」,coachmark.anatomy.stories.tsx)。
+ * 標頭的 × 是固定構件,按了就要真的關(F-S2「畫面上看得到的按鈕都要能動」);關掉後原位留一顆「重新開啟」把它叫回來。
  */
 function Closable({ children }: { children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = React.useState(true)

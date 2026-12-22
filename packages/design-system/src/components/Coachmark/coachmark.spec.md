@@ -70,7 +70,7 @@ SSOT 規則:**Coachmark 不重寫 Popover 的任何視覺 token**,只加自己�
 | 錯誤訊息 / 系統通知 | `Notice` / `Alert` / `Toast` | Coachmark 是主動推送「要不要試試」,不是事件回饋 |
 | 靜態 help text(hover 說明) | `Tooltip` | Tooltip 是被動查詢,Coachmark 是主動推送 |
 | 確認破壞性動作 | `Dialog` | Coachmark 可忽略,破壞性動作必須阻斷 |
-| 必要資訊輸入(表單 wizard) | `Dialog` + `Tabs` | 必填欄位不能讓使用者 skip |
+| 必要資訊輸入(表單 wizard) | `Dialog` + `Steps`(長流程改用獨立頁面或 Sheet,見 `dialog.spec.md`「禁止事項」) | 必填欄位不能讓使用者 skip |
 | 一般點擊觸發的浮層面板 | `Popover` | Coachmark 是「系統主動出現」,Popover 是使用者點擊才出現 |
 | Hover 觸發可互動浮層 | `HoverCard` | 觸發模型不同(Coachmark 由外部狀態控制) |
 

@@ -15,7 +15,7 @@
     },
     {
       "path": ".agents/skills/code-quality-audit/SKILL.md",
-      "sha256": "03b15bbf37d1609278d154092b308a4a5697f03d8b70a5e606b7e1bf168454e9",
+      "sha256": "82b3e868485476a451b64f64287d024cec7ec36ccd30975c3c7703eb6f307679",
       "mode": "644"
     },
     {
@@ -495,7 +495,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "be29e790106fc5ba6b2a363fed811bf971c33b52feeecc929c46991e4da40e26",
+      "sha256": "af572440ed09c75aa63f115a1542399ca10be6c0bb899211c7e1820dd233e5e3",
       "mode": "644"
     },
     {
@@ -525,7 +525,7 @@
     },
     {
       "path": ".agents/skills/prototype/references/audit-checks.md",
-      "sha256": "27039c1db50833b8b3e780d5f21275c8cbb53c9e6b6c3498f6b2e58e386edab8",
+      "sha256": "7d80e2b6ddc9685305fcc877b0a5e82b938eb3c279273214ac86c60163851a57",
       "mode": "644"
     },
     {
@@ -595,7 +595,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "111b73dac17fedbed5dba264511524374685c1965164040a43d5a158e095e058",
+      "sha256": "f99d7d8904dccc91463a69b41cb84f93d4af58c0c2efe6edf9f9f708d4064ef7",
       "mode": "644"
     },
     {
@@ -620,7 +620,7 @@
     },
     {
       "path": ".claude/skills/code-quality-audit/SKILL.md",
-      "sha256": "d1b35d894199e23c1b7626c88bea30ace619fe633b3fc1af0787a8de81104dcc",
+      "sha256": "7629e772a4a9b551de2933319bd524836d5d9f001c669d62e319c041c87bfa43",
       "mode": "644"
     },
     {
@@ -1100,7 +1100,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "74cacbdbea9bffe3461f6adc4f3bffb46854a6cb40822430536605e8a6d307ac",
+      "sha256": "ad644f90bcf9fb5fd75af8efb3992318add234da04541da70fa58861c2db19dd",
       "mode": "644"
     },
     {
@@ -1130,7 +1130,7 @@
     },
     {
       "path": ".claude/skills/prototype/references/audit-checks.md",
-      "sha256": "27039c1db50833b8b3e780d5f21275c8cbb53c9e6b6c3498f6b2e58e386edab8",
+      "sha256": "7d80e2b6ddc9685305fcc877b0a5e82b938eb3c279273214ac86c60163851a57",
       "mode": "644"
     },
     {
@@ -1200,7 +1200,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "111b73dac17fedbed5dba264511524374685c1965164040a43d5a158e095e058",
+      "sha256": "f99d7d8904dccc91463a69b41cb84f93d4af58c0c2efe6edf9f9f708d4064ef7",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "41c93754b63223e652ed84db75ae14eab91b3b2eb33d85e1d08fb02d2685c98c",
+      "sha256": "1bb83367e18ddfa4a3079098532d0f6be9a57466eae2ab7286305da672414a81",
       "mode": "644"
     },
     {

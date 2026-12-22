@@ -130,7 +130,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 | 位置 | DS 預設 | 覆寫 |
 |---|---|---|
 | 預設動作(`ProfileCardDefaultActions`) | 傳訊息 / 語音通話 | `ProfileCardDefaultActions` 的 `labels={{ chat, audioCall }}`;`I18nProvider` 的 `profile-card.chat` / `.audioCall` |
-| 狀態標籤 | 線上 / 忙碌 / 請勿打擾 / 離開 / 離線(與 `../Avatar/avatar.spec.md`「Status 形狀(五態)」表、`../Avatar/avatar.anatomy.stories.tsx`「Status presence dot」同一組字) | `labels={{ status: { online, busy, 'do-not-disturb', away, offline } }}`(可只給部分);`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline` |
+| 狀態標籤 | 線上 / 忙碌 / 請勿打擾 / 離開 / 離線(與 `../Avatar/avatar.spec.md`「Status 形狀(五態)」表、`../Avatar/avatar.anatomy.stories.tsx`「在線狀態」同一組字) | `labels={{ status: { online, busy, 'do-not-disturb', away, offline } }}`(可只給部分);`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline` |
 | 狀態訊息欄名 | 狀態訊息 | `labels={{ statusMessage }}`;`profile-card.statusMessage` |
 | 兩個預設欄位 | ID / 員工編號(「ID」是通用縮寫,不翻;同上方「Info Fields」) | `labels={{ id, employeeNumber }}`;`profile-card.id` / `.employeeNumber` |
 | 查看更多 | 查看更多 | `viewMoreLabel`(既有 prop);`profile-card.viewMore` |

@@ -355,8 +355,8 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 | `/design-system-audit` --deep | Phase 3.5d | D6 全 5 子維,全 DS scope(真 scan 而非 triage) |
 | `/design-system-audit` --changed | Phase 3.5d | D6b(一致性)+ D6c(無矛盾)scope to changed files |
 | `/component-quality-gate` | Phase 4.5(6 維內) | D6 scoped to 該元件 + 跨 spec pointer 涵及的 kin |
-| `/prototype` | Phase 3.5d | D6 scoped to exploration code 是否牴觸 DS 原則 |
-| `/product-ui-audit` | new dim(增) | D6 scoped to consumer code(檢查是否誤用 DS canonical) |
+| `/prototype` | Phase 3.5 | D6 scoped to exploration code 是否牴觸 DS 原則 |
+| `/product-ui-audit` | Dim 7 | D6 scoped to consumer code(檢查是否誤用 DS canonical) |
 
 ### 使用公式(每個 skill 的 Phase 對應段落)
 

@@ -698,7 +698,7 @@ export const RowHeightMiddleWrapExpenses: Story = {
 // 2026-12-10 → 12-12 這一支曾不傳 standardRowHeight(BL-397);量測在 test-only 夾具 _first-line-fixture.tsx(data-table-invariants I50–I52),
 // 這一支本身另由 I50「有縮圖的範例」量每一列縮圖到上面那條線(第一列 = 表頭線)與到自己分隔線的距離相等、= 公式值;改 x 要一起改那一條。
 // 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中)。
-// 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「4/3 產品照片」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
+// 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「商品縮圖載入前後」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
 // 每張照片都是已看過內容的 seed(對照出處:../Carousel/_carousel-demo.ts LAPTOP_PHOTOS、../AspectRatio/aspect-ratio.stories.tsx),影片標題配照片內容。
 interface VideoAsset { id: string; title: string; summary: string; photoSeed: string; status: { text: string; color: 'green' | 'blue' | 'neutral' }; views: number; uploadedAt: string }
 const VIDEO_ASSETS: VideoAsset[] = [

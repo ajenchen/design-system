@@ -143,11 +143,11 @@ export { out }
 export const SELFTEST_MUTANT = { file: 'packages/design-system/src/lib/slot-content.ts', from: 'return node != null && node !== false', to: 'return node != null' }
 
 /** Steps / Carousel 改回修前「React.Children.count 連空位、Fragment 當一個」的突變(對照組) */
-const RAW_CHILDREN = '{ const raw: React.ReactNode[] = []; React.Children.forEach(children, (child) => { raw.push(child) }); return raw }\nfunction flattenedForMutant(children: React.ReactNode): React.ReactNode[] {'
+const RAW_CHILDREN = 'const rawChildren = (nodes: React.ReactNode): React.ReactNode[] => { const raw: React.ReactNode[] = []; React.Children.forEach(nodes, (child) => { raw.push(child) }); return raw }\n'
 export const COUNT_MUTANT = [
-  { filter: /Steps[\\/]steps\.tsx$/, swaps: [['function flattenSteps(children: React.ReactNode): React.ReactNode[] {', `function flattenSteps(children: React.ReactNode): React.ReactNode[] ${RAW_CHILDREN}`],
+  { filter: /Steps[\\/]steps\.tsx$/, swaps: [['const stepsRootVariants = ', `${RAW_CHILDREN}const stepsRootVariants = `], ['flattenChildren(children), [children]', 'rawChildren(children), [children]'],
     ['items.filter(child => React.isValidElement(child)).length', 'items.length'], ['        itemsWithIndex.push(child)\n', '        position += 1\n        itemsWithIndex.push(child)\n']] },
-  { filter: /Carousel[\\/]carousel\.tsx$/, swaps: [['function flattenSlides(children: React.ReactNode): React.ReactNode[] {', `function flattenSlides(children: React.ReactNode): React.ReactNode[] ${RAW_CHILDREN}`],
+  { filter: /Carousel[\\/]carousel\.tsx$/, swaps: [['const CarouselContent = ', `${RAW_CHILDREN}const CarouselContent = `], ['const slides = flattenChildren(children)', 'const slides = rawChildren(children)'],
     ['slides.filter((child) => React.isValidElement(child)).length', 'slides.length']] },
 ]
 

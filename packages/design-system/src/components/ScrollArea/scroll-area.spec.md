@@ -161,7 +161,7 @@ Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水�
 
 ## 相關
 
-- `../DataTable/data-table.spec.md` — 歷史動機來源(橫向捲動跑版問題),**非 consumer**:DataTable 中央捲動區走 native `overflow-x-auto`(0 import,見上方「何時用」例外 +「捲軸 canonical」節)
+- `../DataTable/data-table.spec.md` — 歷史動機來源(橫向捲動跑版問題),**非 consumer**:DataTable 走一個原生捲動盒(0 import,見上方「何時用」例外 +「捲軸 canonical」節)
 - `../Sheet/sheet.spec.md` — body 捲動
 - `../Dialog/dialog.spec.md` — body 捲動
 - `../Sidebar/sidebar.spec.md` — nav 長列表捲動

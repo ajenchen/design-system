@@ -429,7 +429,7 @@ export interface DataTableProps<TData extends RowData>
    * Slice D Step 4(spreadsheet semantics,2026-05-10 user 拍板 + codex Layer B Q2.1 confirm):
    * 試算表式選格:click 1=select / click 2=edit / Shift+click=range。
    * Default false opt-in(per codex「DataTable is not a spreadsheet」既有原則 +
-   * data-table.principles.stories.tsx「不是試算表」principle story)。
+   * data-table.principles.stories.tsx「使用指引」principle story)。
    * Enable 後 cell click 行為(**每一格都一樣**,含唯讀格、開關格與連結格的空白處;user 2026-09-26
    * 點任何格,藍框都跟過去(轉述)):
    *   - Plain click → setSelectedCellId(格游標移到這一格),**不**進 edit mode

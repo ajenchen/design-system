@@ -156,7 +156,7 @@ function F3Cells() {
 // 「軸一 view mode」(user 2026-10-21 C1 甲);`scripts/gates/browser/reading-context-invariant.mjs` G1-V 在 CI 逐格量(`data-view-case` 是它找格子的錨;
 // 2026-11-25 取代不在 CI 的手動探針 probe-inline-edit-align.mjs)。`scripts/gates/browser/field-text-left-edge-invariant.mjs` 另量其中一部分格子的
 // 「值左緣 = 控件左緣」(跳過 Tag、頭像、前面還有東西的字;格數記在 field-text-left-edge-inventory.json)。
-// 長相與既有範例(Field 展示「欄位狀態連動」、各控件「四模式」)相同,沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
+// 長相與既有範例(Field 展示「停用與純顯示狀態傳給所有控件」、各控件「四模式」)相同,沒有新畫面,所以 test-only(story-rules「Technical probe visibility」)。
 const viewPriority = [
   { value: 'high', label: '高' },
   { value: 'medium', label: '中' },

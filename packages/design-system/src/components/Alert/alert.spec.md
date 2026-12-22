@@ -64,7 +64,7 @@ Alert 是**持久性通知**，嵌入在頁面中。用於系統狀態提示、�
 **本節是 SSOT**——Toast spec 反向引用此節，避免兩側漂移。
 
 - **Alert**：持續顯示的 on-page 通知，使用者需主動 dismiss 或永不關閉（如頂部全域警告）
-- **Toast**：短暫浮動通知，自動消失（預設 3–5 秒）
+- **Toast**：短暫浮動通知，自動消失（秒數見 `../Toast/toast.spec.md`「API」`duration`）
 - **Notice**：兩者共用的內部 layout primitive，consumer **不直接使用**（由 Alert / Toast 消費）
 
 **判斷法**：問「這個訊息重要到需要使用者 acknowledge 嗎？」

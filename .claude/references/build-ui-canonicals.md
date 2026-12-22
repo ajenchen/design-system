@@ -81,7 +81,7 @@
 
 ## overflow 使用三規則(避免跨 OS 跑版)
 
-1. Design-system 元件 `.tsx` 內**禁止** raw `overflow-auto / overflow-scroll / overflow-{x,y}-{auto,scroll}`(hook `lib/_token_hygiene.sh` Check 5 守衛)。唯一規格明文例外:DataTable 中央捲動區走 native `overflow-x-auto` + JS scrollLeft 同步(`components/ScrollArea/scroll-area.spec.md`「何時用」、`data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」),該行標 `@native-overflow-ok:<理由>`
+1. Design-system 元件 `.tsx` 內**禁止** raw `overflow-auto / overflow-scroll / overflow-{x,y}-{auto,scroll}`(hook `lib/_token_hygiene.sh` Check 5 守衛)。唯一規格明文例外:DataTable 走一個原生捲動盒(`components/ScrollArea/scroll-area.spec.md`「何時用」、`data-table.spec.md`「三、三區域架構」),該行標 `@native-overflow-ok:<理由>`
 2. 需捲軸且跨 OS 一致 → 用 `ScrollArea`
 3. 刻意隱藏捲軸 + fade-mask → 用 `horizontal-overflow` pattern
 4. ~~例外:`overlay-surface` spec 明文允許 Dialog body `flex-1 overflow-y-auto`~~ —— **2026-09-11 撤回:這條例外從來不存在**。被引的 `overlay-surface.spec.md`「規則」段原文寫的是**禁止**(逐字:「Dialog / Sheet 的 body 會 viewport-fill + 長內容需捲動時,**必須用 `<ScrollArea>` wrap**,禁止自寫 overflow-y-auto / overflow-auto」),實作也確實是 ScrollArea(`dialog.tsx` 的 DialogBody)。

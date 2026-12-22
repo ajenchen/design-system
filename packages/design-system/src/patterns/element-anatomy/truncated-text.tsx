@@ -9,7 +9,7 @@ import { useTruncated } from '@/design-system/hooks/use-truncated'
 // - components/Tooltip（Tooltip/TooltipTrigger/TooltipContent）：截斷才顯示完整文字的補救 overlay
 // - lib/utils（cn）：className 合併
 // - spec: patterns/element-anatomy/truncated-text.spec.md（本 primitive「何時用/為什麼」）
-// - governing: components/Tooltip/tooltip.principles.stories.tsx「沒被截斷就不該顯示 tooltip」→ 由 open 控制機械保證
+// - governing: components/Tooltip/tooltip.principles.stories.tsx「只有名稱顯示不全時才補全文」→ 由 open 控制機械保證
 
 // ── TruncatedText — 單行截斷 + 截斷才顯示 tooltip 的組合式 primitive ──────────────
 // 消費 `useTruncated`(量測引擎 SSOT)+ 封裝「永遠 wrap Tooltip、以 `open` 控制可見」的正解結構。

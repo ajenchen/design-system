@@ -1158,8 +1158,8 @@ export const ReadingModes = {
                 <div className="w-[300px]">
                   <SelectionItem
                     size={sz}
-                    htmlFor={`item-anatomy-size-${sz}`}
-                    control={<Checkbox id={`item-anatomy-size-${sz}`} size={sz} defaultChecked aria-label={`${sz} 尺寸電子郵件通知`} />}
+                    htmlFor={`item-anatomy-size-${sz}`} // @dynamic-tailwind-allow: 元素 id,不是 class(2026-12-22)
+                    control={<Checkbox id={`item-anatomy-size-${sz}`} size={sz} defaultChecked aria-label={`${sz} 尺寸電子郵件通知`} />} // @dynamic-tailwind-allow: 元素 id,不是 class(2026-12-22)
                     label="電子郵件通知"
                     description="每日寄送摘要信件到您的電子信箱"
                   />
@@ -1759,7 +1759,7 @@ function InviteRow({ inputRef, placeholder }: { inputRef: Ref<HTMLInputElement>;
  * - 角色選擇器:檢視者 / 編輯者 單選,最下面隔一條線放「移除」(破壞性,紅字)→ 疊一層確認框,按「移除」才移出;
  *   沒有草稿可以反悔(改了就生效),所以移除一定先確認(row-suffix.spec.md「列尾移除:要不要先確認」)。
  * - 焦點:確認移除 → 下一列的角色選擇器 → 上一列的 → 邀請欄;取消 / Esc → 回到開啟它的那個角色選擇器(Dialog 預設還給開啟者)。
- * - 清空後的空狀態在邀請欄下面靠上(empty.spec.md「垂直定位」)。頁面上要排序、篩選的成員管理用表格(DataTable「自動行高 × 整列置中:專案成員」)。
+ * - 清空後的空狀態在邀請欄下面靠上(empty.spec.md「垂直定位」)。頁面上要排序、篩選的成員管理用表格(DataTable「專案成員（整列置中）」)。
  */
 function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMBERS }: { defaultOpen?: boolean; initialMembers?: ProjectMember[] }) {
   const [members, setMembers] = useState(initialMembers)
@@ -2021,7 +2021,7 @@ function MemberListPanel() {
   )
 }
 
-/** ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+/** ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋無結果」的寫法:SearchX + 說明怎麼回到全部)。 */
 function ConversationPanel() {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -2074,7 +2074,7 @@ function ConversationPanel() {
   )
 }
 
-/** NotificationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+/** NotificationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋無結果」的寫法:SearchX + 說明怎麼回到全部)。 */
 function NotificationPanel() {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()

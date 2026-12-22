@@ -195,7 +195,7 @@
 - 用 native `overflow-auto` 且 user 實際用 Windows 會吃寬度 → FAIL
 - horizontal-overflow pattern 刻意隱藏 scrollbar + fade mask → PASS(不同場景)
 
-**FAIL 範例**:DataTable 水平捲動用 native overflow-x-auto → Windows user 看到 15px scrollbar 吃 cell 寬度
+**FAIL 範例**:一般寬內容區塊(例:程式碼區塊)用 native overflow-x-auto → Windows user 看到 15px scrollbar 吃掉版面(DataTable 是例外,見 `components/ScrollArea/scroll-area.spec.md`「何時用」)
 
 **對應規則**:`packages/design-system/ds-canonical/references/build-ui-canonicals.md`「overflow 使用三規則(避免跨 OS 跑版)」
 

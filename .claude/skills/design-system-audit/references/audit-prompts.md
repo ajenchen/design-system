@@ -241,7 +241,7 @@ End: `N specs checked, V violations, top offenders: [list]` Under 500 words. Don
 ## 7. Spec Rule B 邊界案例
 
 **Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` → 邊界案例覆蓋 + Scope 預設 (Field family delegates to field-controls, Separator/Skeleton/CircularProgress/ProgressBar claim 無互動狀態, etc.)
+**Canonical source**: `packages/design-system/ds-canonical/references/spec-rules.md`「邊界案例覆蓋(Scope 預設 — 減少重複)」 (Field family delegates to field-controls, Separator/Skeleton/CircularProgress/ProgressBar claim 無互動狀態, etc.)
 **Rationale home**: element .spec.md —「本元件無 X 狀態」/「由 {family} spec 繼承」 one-liner acceptable
 
 ```
@@ -266,7 +266,7 @@ End: `N specs checked, M genuine gaps, L scope-N/A accepted.` Under 500 words. D
 ## 8. 7-維度 對標覆蓋
 
 **Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` → 對標世界級 DS 七維度 (何時用 / 不用 / 近親分界 / 誤解 / 相關 / 空值 / 驗證時機 / Loading / a11y)
+**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md`「編輯 spec 或建新元件時必對照」那一條(清單只住那裡)
 **Rationale home**: element .spec.md — 某維度 N/A 時須一行說明 (「本元件為純版面 primitive,無驗證時機」)
 
 ```
@@ -404,7 +404,7 @@ Checks:
 1. Component folder = PascalCase (e.g., `DatePicker/`)
 2. Component file = kebab-case (e.g., `date-picker.tsx`)
 3. Pattern folder + file = kebab-case (e.g., `element-anatomy/item-anatomy.spec.md`)
-4. Hook file = kebab-case (e.g., `use-is-mobile.ts`)
+4. Hook file = kebab-case (e.g., `use-is-touch-device.ts`)
 5. Token folder: single word lowercase / multi camelCase (`color/` / `uiSize/`)
 6. Spec H1 = `# {元件名} 設計原則` pattern
 7. Storybook title = `Design System/{Components|Internal|Patterns|Tokens}/{Name}/{子頁中文}`
@@ -616,11 +616,11 @@ End: `N folders audited, M rename candidates, top 3: [list]`. Under 400 words. D
 ## 20. Spec 硬寫機械化值檢查
 
 **Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` →「spec 只記錄設計原則,可程式化規則寫 .tsx」
+**Canonical source**: `packages/design-system/ds-canonical/references/spec-rules.md`「spec.md 與 .tsx 職責分離」
 **Rationale home**: element/pattern .spec.md — token spec 本身 / pattern rationale 節 / historical bug anchor 可合法保留具體數值,需有一行說明為何在此
 
 ```
-Your job: grep spec.md files for mechanical values that should live in .tsx, not spec. Per canonical `rules/spec-rules.md`「spec 只記錄設計原則,可程式化規則寫 .tsx」.
+Your job: grep spec.md files for mechanical values that should live in .tsx, not spec. Per canonical `references/spec-rules.md`「spec.md 與 .tsx 職責分離」.
 
 Forbidden in spec.md(should migrate to tsx/cva):
 - Hardcoded px values: `\d+px` outside of「藍圖」/「尺寸對照表」/ pattern explanation contexts
@@ -1203,7 +1203,7 @@ Enumerate + Read:protected-main `release.yml` exact-tag build-once/publish/readb
 ```
 Your job(NO-SAMPLE 全 component):驗 stories 教的 pattern 與 spec.md「禁止事項」+ story-baseline-registry.json
 antiPatterns 一致(marker 為建議性輔助,存在時順驗其與 spec 一致;缺 marker 非 finding),
-且 anatomy/principles 教的 pattern 未與 spec「禁止事項」矛盾。Enumerate 全 83 component。Report file:line drift。
+且 anatomy/principles 教的 pattern 未與 spec「禁止事項」矛盾。Enumerate 全部元件。Report file:line drift。
 End:`N components, M drift`。Don't fix.
 ```
 

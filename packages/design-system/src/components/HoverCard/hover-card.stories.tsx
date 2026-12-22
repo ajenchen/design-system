@@ -165,7 +165,7 @@ export const OverflowList: Story = {
           參與審查的成員
         </p>
         {/* 消費元件本身(OverflowIndicator 的深色清單外殼、+N 觸發點)與 Avatar 的堆疊 SSOT
-            (avatar.spec.md「頭像堆疊(疊在一起時)」),同 OverflowIndicator 展示頁「人員頭像 疊合 +N」,不手刻外殼 */}
+            (avatar.spec.md「頭像堆疊(疊在一起時)」),同 OverflowIndicator 展示頁「人員頭像疊合與 +N」,不手刻外殼 */}
         <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
           {visible.map((p, i) => (
             <span key={p.name} className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(i, visible.length + 1)}>

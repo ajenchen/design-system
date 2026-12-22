@@ -2,6 +2,7 @@
 import * as React from 'react'
 import { Check, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { cn } from '@/lib/utils'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -222,17 +223,6 @@ const stepsRootVariants = cva('list-none p-0 m-0', {
   defaultVariants: { orientation: 'vertical' },
 })
 
-/**
- * 攤平成一步一個:條件渲染的 `false` / `null` 由 toArray 丟掉,Fragment 展開(同 Tabs `flattenTabTriggers`、Toolbar `flattenChildren`)——
- * 序號與總數只數真的會畫出來的步驟。key 帶外層 Fragment 的,兩段 Fragment 才不會撞。
- */
-function flattenSteps(children: React.ReactNode): React.ReactNode[] {
-  return React.Children.toArray(children).flatMap((child) =>
-    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
-      ? flattenSteps(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
-      : [child])
-}
-
 export interface StepsProps
   extends Omit<React.HTMLAttributes<HTMLOListElement>, 'onChange' | 'defaultValue'>,
     VariantProps<typeof stepsRootVariants> {
@@ -284,7 +274,7 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
       [isControlled, onValueChange],
     )
 
-    const items = React.useMemo(() => flattenSteps(children), [children])
+    const items = React.useMemo(() => flattenChildren(children), [children])
 
     const childValues = React.useMemo(() => {
       const vals: string[] = []

@@ -122,15 +122,14 @@ Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取�
 4. Audit dim 加到 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`
 5. Batch fix 既有違規(grep + perl/sed rename + Visual diff)
 6. Commit `feat(scope): <rule> + N-layer enforcement(M19)`
-7. Push + GitHub Pages deploy verify
+7. Push 分支 → 讀回 PR 的 CI 與預覽
 
 ### Phase 7 — Verify
 
 - `npm run build:lib` → exit 0(型別證明;`tsc -b` 在設計系統本庫不檢查 DS 原始碼,不算)
-- `npm run build-storybook 2>&1 | tail -3` → ✓ built
-- `bash packages/design-system/ds-canonical/hooks/tests/run-all.sh` → all suites pass
+- Storybook 建置與 hook 測試全套 → 看 PR 的 CI(本機只跑改到的那幾支 `npm run hooks:test -- test_x.sh`;`rules/work-process.md`「全套只在 CI 跑」)
 - `git status --short` → clean
-- `git log origin/main..HEAD` → empty(全 push)
+- `git log @{u}..HEAD` → empty(分支全 push)
 
 任一 fail → 回 Phase 6 修。
 

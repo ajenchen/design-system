@@ -158,14 +158,14 @@ export interface ZoneColor {
  * `dim` = 尺寸標註線與外框(不是區塊),`outline` 是它的淡色版。
  */
 export const ZONE_COLORS = {
-  lime: { bg: 'var(--color-lime-2)', border: 'var(--color-lime-6)', text: 'var(--color-lime-8)' },
-  blue: { bg: 'var(--color-blue-2)', border: 'var(--color-blue-6)', text: 'var(--color-blue-8)' },
-  amber: { bg: 'var(--color-amber-2)', border: 'var(--color-amber-6)', text: 'var(--color-amber-8)' },
-  purple: { bg: 'var(--color-purple-2)', border: 'var(--color-purple-6)', text: 'var(--color-purple-8)' },
-  red: { bg: 'var(--color-red-2)', border: 'var(--color-red-6)', text: 'var(--color-red-8)' },
-  magenta: { bg: 'var(--color-magenta-2)', border: 'var(--color-magenta-6)', text: 'var(--color-magenta-8)' },
-  turquoise: { bg: 'var(--color-turquoise-2)', border: 'var(--color-turquoise-6)', text: 'var(--color-turquoise-8)' },
-  dim: { bg: 'var(--error-subtle)', outline: 'var(--color-deep-orange-2)', text: 'var(--error-text)' },
+  lime: { bg: 'var(--color-lime-2)', border: 'var(--color-lime-6)', text: 'var(--color-lime-8)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
+  blue: { bg: 'var(--color-blue-2)', border: 'var(--color-blue-6)', text: 'var(--color-blue-8)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
+  amber: { bg: 'var(--color-amber-2)', border: 'var(--color-amber-6)', text: 'var(--color-amber-8)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
+  purple: { bg: 'var(--color-purple-2)', border: 'var(--color-purple-6)', text: 'var(--color-purple-8)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
+  red: { bg: 'var(--color-red-2)', border: 'var(--color-red-6)', text: 'var(--color-red-8)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
+  magenta: { bg: 'var(--color-magenta-2)', border: 'var(--color-magenta-6)', text: 'var(--color-magenta-8)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
+  turquoise: { bg: 'var(--color-turquoise-2)', border: 'var(--color-turquoise-6)', text: 'var(--color-turquoise-8)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
+  dim: { bg: 'var(--error-subtle)', outline: 'var(--color-deep-orange-2)', text: 'var(--error-text)' }, // @primitive-color-allow: 結構圖標註色(2026-12-22)
 }
 
 /**

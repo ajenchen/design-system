@@ -43,7 +43,7 @@ Tag creation/push is owned by `release:auto` + the registered Release workflow, 
 
 決策分權只照 `AGENTS.md#canonical-decision-authority`(含 Human-only boundaries)與 `skills/standard-release/SKILL.md` 1.5 的發版同意(user 的閘,不是可自解的鎖);本檔不重述。
 
-**user 要做的只有四件(2026-11-28)**:產品／UI／UX SSOT 真取捨、視覺基準說「可以改」、發版同意(說「發版」)、真 human-only(登入 / MFA / OAuth、付費、帳號 / 組織權限)。清單出處是 `AGENTS.md#canonical-decision-authority`(「# 自主執行 canonical」分權表、「Visual baseline」、「Human-only boundaries」)與「# Git / release canonical」1.5,不是 user 逐字。被鎖時怎麼做、哪些指令不交給 user → meta-patterns M36(b)(b′) 與 `reference_auto_mode_sandbox_boundaries.md`(本檔不重述)。起因:2026-11-28 主資料夾要切到 PR 分支,協調者沒先試就把三行 git 交給 user、標成 account-holder-platform-action。user 原話(2026-11-28 09:25 台灣時間,session 17e82e93,逐字):「那就分兩次發，但為何又要我下指令？按照工作流程規範不是不應該作繭自縛嗎？root cause?我的工作不是用來幫你在終端機下指令的欸，你應該記得哪些工作才是我真的要做的吧？」
+**user 要做的只有四件(2026-11-28)**:產品／UI／UX SSOT 真取捨、視覺基準說「可以改」、發版同意(說「發版」)、真 human-only(登入 / MFA / OAuth、付費、帳號 / 組織權限)。清單出處是 `AGENTS.md#canonical-decision-authority`(「# 自主執行 canonical」分權表、「Visual baseline」、「Human-only boundaries」)與 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md` 1.5,不是 user 逐字。被鎖時怎麼做、哪些指令不交給 user → meta-patterns M36(b)(b′) 與 `reference_auto_mode_sandbox_boundaries.md`(本檔不重述)。起因:2026-11-28 主資料夾要切到 PR 分支,協調者沒先試就把三行 git 交給 user、標成 account-holder-platform-action。user 原話(2026-11-28 09:25 台灣時間,session 17e82e93,逐字):「那就分兩次發，但為何又要我下指令？按照工作流程規範不是不應該作繭自縛嗎？root cause?我的工作不是用來幫你在終端機下指令的欸，你應該記得哪些工作才是我真的要做的吧？」
 
 ## Release hard gate
 

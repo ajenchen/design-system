@@ -486,8 +486,14 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     React.useEffect(() => {
       const prev = prevOpenRef.current
       prevOpenRef.current = effectiveOpen
-      if (!effectiveOpen) justOpenedRef.current = false
-      else if (!prev) justOpenedRef.current = true
+      if (!effectiveOpen || prev) { justOpenedRef.current = false; return }
+      justOpenedRef.current = true
+      // 打開當下外層是藏著的 → 之後露出來不算「剛打開」。版面最晚下一格才量得到(ResizeObserver),過兩格還看不到就作廢
+      const view = rootRef.current?.ownerDocument.defaultView ?? window
+      let frame = view.requestAnimationFrame(() => {
+        frame = view.requestAnimationFrame(() => { if (!rootRef.current?.clientWidth) justOpenedRef.current = false })
+      })
+      return () => view.cancelAnimationFrame(frame)
     }, [effectiveOpen])
     const wasVisibleRef = React.useRef(false)
     React.useEffect(() => {

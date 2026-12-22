@@ -465,7 +465,9 @@ const MUTANTS = [
   {
     name: 'M5 外部存進來的值一掛上就驗',
     patches: [[/(useState\((\w+) \?\? ""\);\s*const \[localError\d*, setLocalError\d*\] = \w+\.useState\()false\)/g,
-      (_, head, v) => `${head}() => !!${v} && ${v}.trim() !== "")`]],
+      (_, head, v) => `${head}() => !!${v} && ${v}.trim() !== "")`],
+    // 掛上那一次的草稿同步也會清錯誤(use-link-draft-sync.ts):只改初值,紅框一掛上就被清掉、量不到
+    [/setLocalError\d*\(false\);(\s*setEditing\d*\(false\);\s*\}, \[value\d*, editing\d*\]\))/g, (_, tail) => tail]],
     mustRed: ['E7'],
   },
   // ── 字數計數(C 組)的對照組:改的是送到瀏覽器的 field-count.tsx / field.tsx / input.tsx / textarea.tsx 打包結果 ──

@@ -28,7 +28,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 
 ### Phase 1 — Spec 審查(先於 code,spec 是 judgment home)
 
-逐條走 `references/checklist.md` 的 **Spec section**(12 項):定位明確 / 實作基礎宣告 / 每個 prop/variant 有何時用何時不用 / 互斥規則 / 為什麼不只是什麼 / 術語一致 / 無視覺描述 / 禁止事項列出 / 邊界案例覆蓋 / 近親 SSOT pointer / 對標世界級 7 維度。
+逐條走 `references/checklist.md` 的 **Spec section**(12 項):定位明確 / 實作基礎宣告 / 每個 prop/variant 有何時用何時不用 / 互斥規則 / 為什麼不只是什麼 / 術語一致 / 無視覺描述 / 禁止事項列出 / 邊界案例覆蓋 / 近親 SSOT pointer / 對標世界級維度。
 
 任一不過 → 停下補 spec。**不往下跑 Phase 2**。
 
@@ -75,7 +75,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 3. Chain `/visual-audit`(D5 Layer B):讀 `snapshots/{Name}-*.png` 做 AI judgement
 4. Chain `/performance-audit --scope=component:{Name}`(D3)
 5. Chain `/ux-audit --scope=component:{Name}`(D4)
-6. **D6 真 scan**:讀 `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對該元件 + 其 spec 跨指的 kin specs 跑 4 子維(合理 / 一致 / 無矛盾 / 完整);先讀「常見 FP 記憶」節避免誤報
+6. **D6 真 scan**:讀 `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對該元件 + 其 spec 跨指的 kin specs 跑該檔全部子維;先讀「常見 FP 記憶」節避免誤報
 7. 彙整 6 維 findings並套用 shared governance authority classifier：**改變產品／UI／UX SSOT 且仍有真取捨 → P2H/STOP；對齊既有 canonical 或純工程／治理 remediation → P2E/AUTO**
 8. **Self-improvement capture**(強制):Phase 結束寫「新 FP / 新 pattern / user 糾正」—格式見 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;回填 home 的反向 cross-check 見 meta-patterns M7
 

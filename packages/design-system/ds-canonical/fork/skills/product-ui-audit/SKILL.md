@@ -134,6 +134,7 @@ chain `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-a
 - **D6b 一致性**:跨 feature 同概念處理一致(同 team 兩頁面 dismiss 不應用不同方式)
 - **D6c 無矛盾**:consumer 實作是否牴觸 DS spec 聲明(例:用 Button 作 dismiss 明顯違 item-anatomy SSOT)
 - **D6d 完整性**:state 覆蓋(error / loading / empty)
+- **D6e Predicate 自測**:見該檔「D6e Predicate coherence scan」
 
 判斷 auto vs STOP 依 protocol 的 authority classifier。修 consumer code 一致化、工程 bug、
 a11y、performance 與治理修復 = AUTO；只有建議會改變產品／UI／UX SSOT 且存在真實取捨時

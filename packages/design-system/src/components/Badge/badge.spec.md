@@ -6,13 +6,13 @@ variants:
     when: "最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀通知紅點）"
     world-class: ["Polaris Badge tone=critical", "Material Badge error", "Ant Badge status=error / count"]
   high:
-    when: "高優先級通知 — 主要計數（訊息未讀數 / 待審 PR 數）"
+    when: "高優先級通知 — 主要計數（待審 PR 數 / 待辦事項數）"
     world-class: ["Polaris Badge tone=info", "Material Badge primary"]
   medium:
-    when: "中優先級提示 — 次級計數（議題數 / 側欄頁面上的提示點）"
+    when: "中優先級提示 — 次級計數（議題數 / 評論回覆數）"
     world-class: ["Polaris Badge tone=info subtle", "Ant Badge status=processing"]
   low:
-    when: "低強度指示 — 使用者切 tab 才看（側欄靜默標記 / 分頁「已修改」小點）"
+    when: "低強度指示 — 使用者切 tab 才看（側欄靜默計數）"
     world-class: ["Polaris Badge tone=new"]
 sizes: {}
 traits:
@@ -193,7 +193,7 @@ Badge count 模式的數字使用 `text-[10px]`（10px,與 typography 系統最�
 ### Dot — 存在性指示
 
 **何時用**：「有東西」本身就是訊號，具體數量不重要或無意義。
-- 新功能提示、「有新內容」、在線狀態、unsaved changes 標示
+- 新功能提示、「有新內容」、unsaved changes 標示
 - 避免「99+」的視覺噪音時（知道有即可、不需要精確數字）
 
 **實作**：小尺寸純色圓點，無文字。具體 size 見 `.tsx` cva。

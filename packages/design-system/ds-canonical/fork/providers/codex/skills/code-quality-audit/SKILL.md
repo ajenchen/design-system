@@ -1,6 +1,6 @@
 ---
 name: code-quality-audit
-description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。scope=all 的確定性判定每個 PR 由 CI 跑(P0 只准縮的基準;觸發照 rule-placement.md「觸發層級」),本技能讀同一個 commit 的 CI 結果看細節、不重跑;手動 /code-quality-audit scope=changed OR scope=component:X 做聚焦檢視。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
+description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。scope=all 的確定性判定每個 PR 由 CI 跑(P0 只准縮的基準;觸發照 rule-placement.md「觸發層級」),本技能讀同一個 commit 的 CI 結果看細節、不重跑;手動 /code-quality-audit scope=changed OR scope=component:X 做聚焦檢視。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 6。
 ---
 
 <!-- _generated: canonical provider skill projection; source: skills/code-quality-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
@@ -32,7 +32,7 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 
 - **Daily**:`/code-quality-audit --scope=changed`(git diff)
 - **Component ship**:`/component-quality-gate` Ship phase auto-chain
-- **New component**:`/new-component` Phase 4.5 auto-chain
+- **New component**:`/new-component` Phase 6 auto-chain
 - **每個 PR**:CI 跑 `code-quality-audit.mjs --scope=all --check`(ci.yml governance-control-plane 的 BL-279 那一步);沒有季度觸發
 - **Focus one component**:`/code-quality-audit --scope=component:<Name>`
 - **CI gate**:`npm run typecheck && npm run build && npm run governance:check`(P0 violation → exit 1)
@@ -63,7 +63,7 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 |---|---|
 | `/design-system-audit` Dim 27 | `--deep` 必 chain 本 skill scope=all |
 | `/component-quality-gate` Ship | chain 本 skill scope=component:{Name} |
-| `/new-component` Phase 4.5 | 元件建完必跑 scope=component:{Name} |
+| `/new-component` Phase 6 | 元件建完必跑 scope=component:{Name} |
 | Hook the installed immutable governance checker → the installed immutable governance checker | PostToolUse Edit/Write on src/ — 只跑 any + file-size(quick);原 check_code_quality.sh folded(2026-05-13 dispatcher consolidation)|
 
 ## References

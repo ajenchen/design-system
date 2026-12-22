@@ -91,9 +91,18 @@ export const RANGE_LATEST_LANE = [
   { gate: 'field-view-font-size-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'i18n-en-us-labels-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'i18n-labels-override-invariant.mjs', args: [], strict: '判的是每一句文案換不換得掉;字直接從參數畫出來,不靠 ref 或掛載 effect 記的東西' },
+  // 2026-12-22:主判定量 storybook 的五支,各有一段只讀原始碼(`--source`);進 lane 的是那一段
+  { gate: 'agent-panel-reopen-state.mjs', args: ['--source'], strict: true },
+  { gate: 'datepicker-typeable-open.mjs', args: ['--source'], strict: true },
+  { gate: 'overflow-reveal-selected-invariant.mjs', args: ['--source'], strict: true },
+  { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source'], strict: true },
+  { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
+  // 2026-12-22:兩支的原始碼段跟主判定在同一趟,沒有只跑那一段的旗標
+  'drag-runtime-contract.mjs': '主判定量 storybook-static(要先 build-storybook);原始碼段只量鍵盤排序一次移一格的算式,跟主判定同一趟,不認 --root',
+  'pagination-narrow-ladder-invariant.mjs': '主判定量 storybook-static(要先 build-storybook);原始碼段只量資料後到時分頁列收不收合,跟主判定同一趟,不認 --root',
   'ds-range-latest-root.mjs': '本檔(造樹與跑 lane 的工具,不是閘)',
   'section-gap-invariant.mjs': '要 storybook 建置(讀 storybook-static/index.json 找範例),不是只讀原始碼就能量的閘',
   // 2026-12-07(0.1.0-beta.161 rangefix):BL-279(9c640cfc)把等證據的天花板 WAIT_CAP_MS 收成只住 ds-source-harness 一份,這支因此 import 它 ——
@@ -127,7 +136,7 @@ export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)
   for (const gate of inLane) {
     const p = byName.has(gate) ? join(REPO_ROOT, byName.get(gate)) : join(REPO_ROOT, 'scripts', gate)
     if (!existsSync(p)) { problems.push(`${gate} 在 RANGE_LATEST_LANE 裡、檔案不存在`); continue }
-    if (!/\bresolveSourceRoot\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot):在這棵樹上跑等於量本 repo 的鎖檔版本`)
+    if (!/\b(?:resolveSourceRoot|runSourceRows)\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot 或用它的 runSourceRows):在這棵樹上跑等於量本 repo 的鎖檔版本`)
   }
   for (const f of Object.keys(NOT_IN_LANE)) if (inLane.has(f)) problems.push(`${f} 同時在 lane 與 NOT_IN_LANE`)
   return problems
