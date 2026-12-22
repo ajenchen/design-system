@@ -174,20 +174,58 @@ expect_silent "13. P4 nearmiss <LinkInput value={url}> → silent"
 
 # ── P6 overlay(.stories.tsx scope-gated;prod tsx 不攔)────────────────────────
 
-# 17. POSITIVE:story 用 Dialog overlay 無 defaultOpen → BLOCK
+# 17. POSITIVE:story 用非模態浮層、沒有開啟狀態 → BLOCK
 # 標記要指到真的存在的範例(0.1.0-beta.168 BL-715 起驗目標;舊夾具 x.stories.tsx#Default 不存在、\n 是字面值黏在 export 名後面)
-run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
-export const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
-expect_block "17. P6 story <Dialog> 無 defaultOpen → BLOCK"
+P6_BASE='// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default'
+for overlay in Popover Tooltip DropdownMenu; do
+  run_hook "$STORY_TSX" "$P6_BASE
+export const S = () => <DS.$overlay><DS.${overlay}Content>內容</DS.${overlay}Content></DS.$overlay>"
+  expect_block "17. P6 story <$overlay> 無 defaultOpen → BLOCK" "Story uses <$overlay> without defaultOpen"
+done
+
+# 17b. NEGATIVE:模態浮層要讀者操作後才開(story-rules.md「預設開啟的模態浮層 story」;BL-818)→ 關著的 Dialog / Sheet 不擋
+for overlay in Dialog Sheet; do
+  run_hook "$STORY_TSX" "$P6_BASE
+export const S = () => <DS.$overlay><DS.${overlay}Content>內容</DS.${overlay}Content></DS.$overlay>"
+  expect_silent "17b. P6 story 關著的模態 <$overlay> → silent"
+done
+
+# 17c–17g. 寫入後的 Edit 只收到片段(BL-818):開啟狀態在磁碟上的整檔裡就不擋,整檔也沒有、或只在註解裡提到照擋
+P6_DISK_STORY="$TMP_DIR/apps/web/src/P6.stories.tsx"; mkdir -p "$(dirname "$P6_DISK_STORY")"
+run_p6_edit() { # $1 = 磁碟上的整檔 $2 = 這次的片段 $3 = 事件 $4 = 工具
+  printf '%s\n' "$1" > "$P6_DISK_STORY"
+  STDERR_TEXT=$(jq -n --arg fp "$P6_DISK_STORY" --arg c "$2" --arg e "$3" --arg t "${4:-Edit}" \
+    '{hook_event_name:$e,tool_name:$t,tool_input:{file_path:$fp,new_string:$c}}' | bash "$HOOK" 2>&1 >/dev/null) && EXIT=0 || EXIT=$?
+}
+P6_EDIT_TAG="$P6_BASE
+  <DS.Popover"
+P6_OPEN_FILE="$P6_BASE
+export const S = () => (
+  <DS.Popover
+    defaultOpen
+  ><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>
+)"
+P6_CLOSED_FILE="${P6_OPEN_FILE/    defaultOpen/    modal={false\}}"
+run_p6_edit "$P6_OPEN_FILE" "$P6_EDIT_TAG" PostToolUse
+expect_silent "17c. P6 Edit 片段沒有 defaultOpen、整檔有 → silent"
+run_p6_edit "$P6_OPEN_FILE" "$P6_EDIT_TAG" PostToolUse MultiEdit
+expect_silent "17d. P6 MultiEdit 同一情況 → silent"
+run_p6_edit "$P6_CLOSED_FILE" "$P6_EDIT_TAG" PostToolUse
+expect_block "17e. P6 Edit 片段與整檔都沒有開啟狀態 → BLOCK" "Story uses <Popover> without defaultOpen"
+run_p6_edit "$P6_CLOSED_FILE
+// 這一則刻意不寫 defaultOpen" "$P6_EDIT_TAG" PostToolUse
+expect_block "17f. P6 整檔只在註解裡提到 defaultOpen → BLOCK" "Story uses <Popover> without defaultOpen"
+run_p6_edit "$P6_OPEN_FILE" "$P6_EDIT_TAG" PreToolUse
+expect_block "17g. P6 寫入前磁碟上還是舊檔,不拿來放行 → BLOCK" "Story uses <Popover> without defaultOpen"
 
 # 18. NEGATIVE over-broad guard:同 overlay 在 prod .tsx(非 story)→ silent
-run_hook "$PROD_TSX" 'export const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
-expect_silent "18. P6 prod .tsx <Dialog>(非 story scope)→ silent"
+run_hook "$PROD_TSX" 'export const S = () => <DS.Popover><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>'
+expect_silent "18. P6 prod .tsx <Popover>(非 story scope)→ silent"
 
-# 19. NEGATIVE:story Dialog 有 defaultOpen(canonical visual-snapshot 用法)→ silent
+# 19. NEGATIVE:story Popover 有 defaultOpen(canonical visual-snapshot 用法)→ silent
 run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
-export const S = () => <DS.Dialog defaultOpen><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
-expect_silent "19. P6 nearmiss story <Dialog defaultOpen> → silent"
+export const S = () => <DS.Popover defaultOpen><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>'
+expect_silent "19. P6 nearmiss story <Popover defaultOpen> → silent"
 
 # ── Edit field-path 契約(new_string 而非 content)────────────────────────────
 

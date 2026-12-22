@@ -16,6 +16,7 @@
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」
 # @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「讀者操作後才開啟模態浮層。截圖、無障礙和互動測試需要的開啟快照集中在 `test-only` 的 `OpenSnapshot`」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品頁的第一層依資料夾區分。」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品的共用層依 `governance/shared-workspaces.json` 登記，名稱取自 `packages/` 下第一層目錄。」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」
@@ -1513,10 +1514,18 @@ fi
 
 # Pattern 6: Overlay trigger without defaultOpen state for visual demo
 # (Skip in production .tsx; only enforce in .stories.tsx where visual snapshot matters)
+# 只管非模態浮層。Dialog / Sheet 是模態:規格要讀者操作後才開,開啟快照集中在 test-only 的 OpenSnapshot(BL-818;本檔頭 @implements)。
+# 寫入後的 Edit / MultiEdit 只收到改到的片段,開啟狀態常寫在別行:片段沒有時再看磁碟上寫完的整檔(註解裡提到的不算)。
 if echo "$FILE" | grep -qE '\.stories\.tsx$'; then
-  for overlay in Tooltip Popover Dialog Sheet DropdownMenu; do
-    if grep -qE "<(DS\.)?${overlay}\b" <<<"$CONTENT" && \
-       ! grep -qE "(defaultOpen|open=\{(true|isOpen)\})" <<<"$CONTENT"; then
+  P6_OPEN_RE='(defaultOpen|open=\{(true|isOpen)\})'
+  P6_DISK=''
+  for overlay in Tooltip Popover DropdownMenu; do
+    if grep -qE "<(DS\.)?${overlay}\b" <<<"$CONTENT" && ! grep -qE "$P6_OPEN_RE" <<<"$CONTENT"; then
+      if [ "$HOOK_EVENT" = PostToolUse ] && [ -n "${TABLE_FILE_CONTEXT:-}" ]; then
+        [ -n "$P6_DISK" ] || P6_DISK=$(printf '%s' "$TABLE_FILE_CONTEXT" | governance_mask_comments) \
+          || governance_hook_integrity_fail 'consumer overlay story comment mask failed'
+        if grep -qE "$P6_OPEN_RE" <<<"$P6_DISK"; then continue; fi
+      fi
       VIOLATIONS="${VIOLATIONS}  - Story uses <${overlay}> without defaultOpen — visual audit can't see overlay content\n"
     fi
   done
