@@ -88,7 +88,8 @@ console.log('  packed:', dsTgz, sbTgz)
 console.log('=== Step 2: fresh consumer project ===')
 const consumerDir = mkdtempSync(join(tmpdir(), 'ds-dogfood-consumer-'))
 console.log('  consumer:', consumerDir)
-runNpm(['init', '-y'], { cwd: consumerDir })
+// 直接寫,不跑 `npm init`:它會載入 promzard(GHSA-fc4x-77cm-c82f,沒有修正版);認列的依據之一就是我們沒有任何地方跑它
+writeFileSync(join(consumerDir, 'package.json'), `${JSON.stringify({ name: 'ds-dogfood-consumer', version: '1.0.0', private: true }, null, 2)}\n`)
 
 // Step 3: install
 console.log('=== Step 3: install ===')
