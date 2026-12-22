@@ -906,6 +906,9 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
     status,
     selection: revision,
   } = React.useSyncExternalStore(session.subscribe, session.read)
+  // The name and size answer the click. The rest follows in the next frame,
+  // so a slow computer never holds that answer back for every property.
+  const settled = React.useDeferredValue(p)
   const { emit } = session
   const [view, setView] = React.useState('List')
   const theme = useTheme()
@@ -989,7 +992,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
             </div>
           </div>
         </section>
-      ) : (
+      ) : !settled ? null : (
         <>
           <Notes p={p} emit={emit} />
           {(mode === 'pin' || p.recorded || p.siblingDistance) && <Spacing p={p} />}

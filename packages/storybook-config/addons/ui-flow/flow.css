@@ -758,6 +758,9 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-wires > [data-kind='return'] > path:not([data-halo]) {
   stroke-dasharray: calc(5px * var(--uf-pen, 1)) calc(4px * var(--uf-pen, 1));
 }
+.uf-app[data-inspect='true'] .uf-dot {
+  display: none;
+}
 .uf-app[data-inspect='true'] .uf-wires path {
   pointer-events: none !important;
   opacity: 0.25;

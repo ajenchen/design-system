@@ -532,11 +532,21 @@ async function checkComponentNames(page, canvas) {
   if (!inner) throw new AddonStepError('按鈕裡的圖示沒有標出所屬的 Button')
   const field = (await spec('form')).find((node) => node.tag === 'input')
   if (field?.within !== 'Input' || field.component) throw new AddonStepError(`輸入框的內層應標為位於 Input 內，實得 ${JSON.stringify([field?.component, field?.within])}`)
+  // 點一下只有選取框與面板會變。畫面和連線要是跟著整批重算，慢電腦就要多等。
+  const screens = canvas.locator('[data-step] img')
+  const redrawn = (keep) => screens.evaluateAll((images, keep) => {
+    const props = images.map((image) => image[Object.keys(image).find((key) => key.startsWith('__reactProps$'))])
+    if (keep) window.beforePick = props
+    return props.filter((value, i) => !value || value !== window.beforePick[i]).length
+  }, keep)
+  await instrumentStep('讀不到畫布圖片的 React 屬性', redrawn(true).then((missing) => { if (missing) throw Error(`${missing} 張`) }))
   await pick('list', buttons[0].rect)
   const label = page.locator('.ds-devmode-root .path [data-ds-component]')
   await addonStep('面板沒有顯示元件名稱', label.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
   const shown = await label.first().getAttribute('data-ds-component')
   if (shown !== 'Button') throw new AddonStepError(`面板應顯示 Button，實得 ${shown}`)
+  const again = await redrawn(false)
+  if (again) throw new AddonStepError(`點選一個元件卻重算了 ${again} 張畫面`)
 }
 
 /** 每個等待點都要有回饋，正常速度下不得閃出提示，卡住時說得出原因和下一步。 */
