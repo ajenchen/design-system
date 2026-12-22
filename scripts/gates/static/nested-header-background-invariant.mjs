@@ -30,6 +30,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const SCOPE = ['packages/design-system/src/components', 'packages/design-system/src/patterns']
@@ -93,7 +94,8 @@ export function checkSource(src, file = '<source>') {
     for (const { index, text } of openingTags(src, tag)) {
       const line = src.slice(0, index).split('\n').length
       // 註解裡提到的 class(「不用 bg-surface」這類說明)不是 className;只看去掉註解後的開標籤。
-      const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+      if (!text.includes('bg-')) continue
+      const code = maskComments(src, { path: file }).slice(index, index + text.length)
       const bgs = [...code.matchAll(BG)].map((m) => m[1]).filter(isSurfaceBg)
       if (!bgs.length) continue
       const escape = ESCAPE.exec(text)
@@ -126,7 +128,8 @@ function selftest() {
     { n: '強制優先 !bg-surface / dark:!bg-surface / bg-surface! = 該抓', src: `<ChromeHeader className="!bg-surface">`, e: 1 },
     { n: '深色強制優先 dark:!bg-surface = 該抓', src: `<SurfaceHeader className="px-4 dark:!bg-surface">`, e: 1 },
     { n: 'Tailwind v4 後綴 bg-surface! = 該抓', src: `<ChromeHeader className="bg-surface!">`, e: 1 },
-    { n: '例外沒寫理由 = 該抓', src: `<ChromeHeader\n  // @header-bg-owner: 短\n  className="bg-surface-raised">`, e: 1 },
+    { n: '屬性字串裡有註解記號(網址、image/*),底色寫在它後面 = 該抓', src: `<ChromeHeader data-href="https://example.com" data-accept="image/*" className="bg-surface" />\n/* 說明 */`, e: 1 },
+    { n: '例外沒寫理由 = 該抓', src: `<ChromeHeader\n  // @header-bg-owner: 短\n  className="bg-surface-raised" />`, e: 1 },
     { n: '無底色 = 合格', src: `<ChromeHeader ref={ref} className={cn('gap-[var(--layout-space-loose)]', className)} {...props}>`, e: 0 },
     { n: '互動回饋 hover:bg-* / focus-visible:bg-* / group-hover:bg-* = 合格', src: `<ChromeHeader className="hover:bg-neutral-hover focus-visible:bg-neutral-hover group-hover:bg-neutral-hover">`, e: 0 },
     { n: '深色的互動回饋 dark:hover:bg-* = 合格', src: `<ChromeHeader className="dark:hover:bg-neutral-hover">`, e: 0 },
@@ -134,8 +137,8 @@ function selftest() {
     { n: 'bg-transparent / !bg-transparent = 合格', src: `<SurfaceHeader className="!bg-transparent">`, e: 0 },
     { n: 'bg-transparent = 合格', src: `<SurfaceHeader className="bg-transparent px-4">`, e: 0 },
     { n: '子元素的 bg-* 不算標頭底色 = 合格', src: `<ChromeHeader className="gap-2"><span className="bg-surface" /></ChromeHeader>`, e: 0 },
-    { n: '註解裡提到 bg-surface 不算 className = 合格', src: `<ChromeHeader\n  // 不用 bg-surface(dark 半透明)\n  className={cn('gap-2' /* 也不用 bg-canvas */)}>`, e: 0 },
-    { n: '帶理由的例外 = 合格', src: `<ChromeHeader\n  // @header-bg-owner: 全螢幕浮層外層透明,這一列 chrome 本身就是 raised 那一層\n  className={cn('bg-surface-raised')}>`, e: 0 },
+    { n: '註解裡提到 bg-surface 不算 className = 合格', src: `<ChromeHeader\n  // 不用 bg-surface(dark 半透明)\n  className={cn('gap-2' /* 也不用 bg-canvas */)} />`, e: 0 },
+    { n: '帶理由的例外 = 合格', src: `<ChromeHeader\n  // @header-bg-owner: 全螢幕浮層外層透明,這一列 chrome 本身就是 raised 那一層\n  className={cn('bg-surface-raised')} />`, e: 0 },
   ]
   let bad = 0
   for (const t of cases) {

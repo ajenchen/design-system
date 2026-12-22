@@ -62,6 +62,7 @@ import { join, dirname, resolve, basename, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { removedNamesProjection } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -81,7 +82,7 @@ function walk(dir, out = [], ext = /\.(md|tsx?)$/) {
 
 /** 那支檔裡有沒有這個識別字的定義(只在註解裡提到不算) */
 export function definesSymbol(source, symbol) {
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+  const code = maskComments(source)
   const s = symbol.replace(/\$/g, '\\$')
   return new RegExp(`(?:function\\s*\\*?\\s+${s}\\b|(?:const|let|var|class|interface|type|enum)\\s+${s}\\b|export\\s*\\{[^}]*\\b${s}\\b|^\\s*(?:readonly\\s+)?['"]?${s}['"]?\\??\\s*[:=(]|[{,]\\s*${s}\\s*[,}=:])`, 'm').test(code)
 }
@@ -106,7 +107,7 @@ const REACT_BUILTINS = new Set(['Profiler', 'Suspense', 'Fragment', 'StrictMode'
 /** DS 程式碼(去掉註解)裡出現過的識別字 */
 export function codeWords(sources) {
   const words = new Set(REACT_BUILTINS)
-  for (const src of sources) for (const w of src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1').match(/[A-Za-z_$][\w$]*/g) ?? []) words.add(w)
+  for (const src of sources) for (const w of maskComments(src).match(/[A-Za-z_$][\w$]*/g) ?? []) words.add(w)
   return words
 }
 
@@ -258,6 +259,7 @@ export function findDeadPointers(text, resolveFile) {
 function selftest() {
   const files = {
     'overflow-tag-list.tsx': 'function useOverflowCount() {}\nexport { OverflowTagList }',
+    'accept.tsx': "const accept = 'image/*'\nfunction useDropTarget() {}\n/* 說明 */",
     'combobox.tsx': '// 單行 +N 由 useOverflowCount 量(見 overflow-tag-list.tsx)\nconst CustomCombobox = () => null',
   }
   const resolveFile = (_ref, base) => files[base] ?? null
@@ -266,14 +268,16 @@ function selftest() {
     { why: '同一個舊位置,但那一行講明是歷史 → 放行', text: '2026-10-13 前住 `combobox.tsx` `useOverflowCount`,之後搬到 overflow-tag-list.tsx', expectBad: false },
     { why: '符號真的定義在那支檔 → 放行', text: '實作 `overflow-tag-list.tsx` `useOverflowCount`', expectBad: false },
     { why: '檔裡只有註解提到這個字(不是定義)→ 仍然紅', text: '見 `combobox.tsx` `useOverflowCount`', expectBad: true },
+    { why: '定義寫在帶註解記號的字串(image/*)後面 → 看得到定義,放行', text: '實作 `accept.tsx` `useDropTarget`', expectBad: false },
     { why: '同一行別的句子講到「修前」,不放行這一句的舊指標 → 仍然紅', text: '修前欄位會跳。量測住 `combobox.tsx` `useOverflowCount`', expectBad: true },
     { why: '外部原始碼的連結(GitHub)不是 DS 的檔 → 不判', text: 'Radix `dialog.tsx` `DialogOverlayImpl`(https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)', expectBad: false },
   ]
-  const words = codeWords(['export function useControllable() {}\nconst TruncatedText = () => null\nexport function FileUpload() {}'])
+  const words = codeWords(['export function useControllable() {}\nconst TruncatedText = () => null\nexport function FileUpload() {}', files['accept.tsx']])
   const symbolCases = [
     { why: '第二條:規格寫的 hook 在 DS 程式碼裡不存在(實際叫 useControllable)→ 必須紅', text: '未來要改 dual-mode 需 `useControllableState` helper', expectBad: true },
     { why: '第二條:同名 hook 但那一句是外部來源(Radix)→ 放行', text: '對齊 Radix `useControllableState` 慣例', expectBad: false },
     { why: '第二條:hook 真的存在 → 放行', text: '需 `useControllable`(`hooks/use-controllable.ts`)', expectBad: false },
+    { why: '第二條:hook 定義寫在帶註解記號的字串(image/*)後面 → 放行', text: '需 `useDropTarget`', expectBad: false },
     { why: '第二條:JSX 元件名不存在(實際叫 TruncatedText)→ 必須紅', text: '內部 wrap `<TruncatedLabel>` 截斷', expectBad: true },
     { why: '第二條:JSX 名字出現在假設句(為什麼用 prop 而非分離元件)→ 放行', text: '為什麼用 prop 而非分離 `<DateTimePicker>` 元件', expectBad: false },
     { why: '第二條:React 內建元件 → 放行', text: '`<Profiler>` 量 commit', expectBad: false },

@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0e4b067e75a8284afc26f88a43ffb542b450a12b814283960c2cac2e96bb6f7f",
   "files": [
     {
-      "hash": "sha256:f7a015fba115670c5a760099aec7c4d16183f04ea596950bc30c5a61bbe0af4c",
+      "hash": "sha256:ae6a0b74c74b933a3456497f23d1cfa7ad3e22bdf469ad63a506fdbc2318a8b6",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57761,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:70d058764e70fbd96126696250ec968a15a89f7cd847d9cce86eb729d2871c7a",
+      "hash": "sha256:8d32e07e135e8f6685f5602bca1ba17f76102b3d4f45d66a78288fcc31f3f25c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 138499,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:448226befc90e474a4b94f9da3cbd932008eb579c2a32405c7250497a913d6da",
+  "inputDigest": "sha256:8743f1a10a7acd0f75099fc51de7365b6261dcf4865ecc867185d2da263723c3",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:a60f09218d25dc8f6e99de7aa5d62848a43e873a36bd4157ccca58e4e51e74aa",
+  "snapshotDigest": "sha256:bfa8ce283d9c85de217f233ed9707a077ea7629ade29e00b0d3a0cd17a1a6d74",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -677,7 +677,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:8760381a56c0560139636d66cffffba989056a9ce311635705f43c6659112e05",
+      "hash": "sha256:039de7c1ab970941b15eb092938232770531af23075be6aa025b725f7abdda93",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:f14a319a49593c415d80e97d7d13106b3c85eeea68a31518f1feb07100bad206",
+      "hash": "sha256:f42f038d00c624936aa19942ee4d9d5d7993eeebddf7886c1daab2384588a74a",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2122,7 +2122,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:188e01446056dcd0c1cec2cc7020e426e56bb2bdcb3132d19a6ed5bcdca55cc9",
+      "hash": "sha256:4c7d98f221bdeaad03ed89bff70e4395a536e11e4c8a29bc436f863c37206586",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3524,8 +3524,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1009,
-      "hash": "sha256:95ee54a94e074e50b3e69b286f5fc3fa636a391437b9ef77c0d8488fe55912f9",
+      "files": 1011,
+      "hash": "sha256:270b0fdee42abbb902436e301b45a402e8787789ef218d85003affecbe86a28c",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

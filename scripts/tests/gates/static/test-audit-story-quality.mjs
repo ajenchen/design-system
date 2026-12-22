@@ -29,11 +29,11 @@ try {
   writeFileSync(target, orig)
 }
 
-// 2b) 手寫的表格捲動區(BL-780):把一處 ScrollArea 包表格換回修前寫法 → 必 FAIL 並指名該處 → 還原
+// 2b) 手寫的表格捲動區(BL-780):把一處共用表格(DocTable,自帶 ScrollArea)換回手寫捲動區 → 必 FAIL 並指名該處 → 還原
 const tableTarget = 'packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx'
 const tableOrig = readFileSync(tableTarget, 'utf8')
 try {
-  const mutated = tableOrig.replace(/<ScrollArea>(\s*<table\b)/, '<div className="overflow-x-auto" tabIndex={0}>$1')
+  const mutated = tableOrig.replace(/<DocTable\b[^>]*>/, '<div className="overflow-x-auto" tabIndex={0}><table>')
   if (mutated === tableOrig) { console.error('✗ 手寫捲動區的注入 anchor 未命中'); ok = false }
   else {
     const line = mutated.slice(0, mutated.indexOf('<div className="overflow-x-auto" tabIndex={0}>')).split('\n').length
