@@ -314,7 +314,8 @@ function InlineEditImpl<T = string>(
   }, [editing])
 
   // ── 進編輯:焦點一定落在編輯控件上(2026-11-25;spec「A11y 預設」Focus 管理「進 edit 態自動 focus 控件」)──
-  // 預設的 Input / Textarea 自己 autoFocus;自訂 renderEdit 的控件不一定照做 —— 例:Select 沒有 `autoFocus` 參數。這時檢視鈕已卸載,焦點掉到 body(放在 Dialog 裡則停在對話框本身),
+  // 預設的 Input / Textarea 自己 autoFocus;自訂 renderEdit 的控件不一定照做 —— 例:Select 沒有 `autoFocus`
+  //   (select.tsx SelectProps)。這時檢視鈕已卸載,焦點掉到 body(放在 Dialog 裡則停在對話框本身),
   //   編輯容器宣告的 Esc 層與控件的 Enter 都收不到,第一下 Esc 直接把外層浮層關掉(2026-11-25 量:Dialog 裡 renderEdit = Select,焦點停在對話框、Esc 一下就關)。
   // 判準:焦點停在「裝著編輯容器的東西」上(body / 宿主浮層)= 沒有控件接手 → 交給容器裡第一個可 Tab 到的元素(lib/focus-after-trigger.ts tabbableOrder)。
   //   控件已經拿到焦點(在容器裡)、或把焦點搬進自己 portal 出去的彈出層(defaultOpen 的選單)時,焦點不在容器的祖先上 → 不動。
@@ -500,7 +501,7 @@ function InlineEditImpl<T = string>(
               // 讀屏名稱:I18nProvider `inline-edit.edit`(沒有 label 時參數是 undefined)→ DS 預設
               aria-label={t('inline-edit', 'edit', (name?: string) => (name ? `編輯 ${name}` : '編輯'))(label || undefined)}
               onClick={enterEdit}
-              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:484 的 `[&:has(button:focus-visible)]:border-primary`)
+              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:485 的 `[&:has(button:focus-visible)]:border-primary`)
               className="absolute -inset-[var(--field-border-width)] cursor-text rounded-md focus-visible:outline-none"
             />
           )}

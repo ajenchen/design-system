@@ -7,7 +7,7 @@
 #   r2_menu_button_wrap     = 原 check_sidebar_menu_button_implicit_wrap.sh(規則、escape、exit 2、訊息逐字搬入)
 #   逐處豁免(2026-11-27 r72;以前兩條只有 env 出口,CI 重播不帶 env = 產品在 CI 完全沒有出口):
 #     r1 `@chrome-header-avatar-ok: <理由>`、r2 `@sidebar-menu-button-wrap-ok: <理由>`,寫在該區塊內或它開頭的上一行;
-#     冒號後要有理由,空理由照擋。依據:user 2026-11-27 model2 留言(交接資料夾 notes/decisions/morning-151-answers.md)。
+#     冒號後要有理由,空理由照擋。依據:user 2026-11-27 model2 留言(交接資料夾、不在 repo:notes/decisions/morning-151-answers.md)。
 #   兩條共用同一份事件 / matcher / *.tsx 篩選(原兩支本來就相同);各自的 bypass 只放行自己那條。
 #   兩條都中 → 兩則訊息都印、exit 2;任一條的 parser 失敗 → GOVERNANCE_INTEGRITY exit 70(與原兩支相同)。
 #
@@ -18,8 +18,8 @@
 # Detection:`<SidebarHeader>` block 內含 `<ItemAvatar`(允許 SidebarFooter 內 ItemAvatar — footer 是 SidebarMenu row context)
 # 2026-06-11 R2 held-item #9:strip 註解再 match — `9935caf9:apps/template/src/App.tsx:57`(當時位置)canonical citation
 # 註解({/* ... 禁用 <ItemAvatar> ... */})在 SidebarHeader block 內被當真 JSX 誤發 P0(code 實際正確
-# 用 raw <Avatar size={24}>)。Strip 順序:JSX comment {/* */} → block comment /* */ → 行首 // 整行
-# (不 strip 行內 //,避免 mutilate https:// URL — 對齊 check_story_invariants.sh R9 idiom)。
+# 用 raw <Avatar size={24}>)。哪裡是註解由 lib/_comment_mask.sh 認(字串裡的 /* 不算);
+# 剝 {/* */}、/* */ 與整行 //,行尾的 // 不剝。
 #
 # ── r2:SidebarMenuButton 沒 asChild 卻包著 Avatar(2026-05-27)──
 # Per user 2026-05-27 抓 UserFooter Avatar 垂直 stack drift:
@@ -87,24 +87,59 @@ case "$REL" in
   packages/design-system/src/*.stories.tsx|*/packages/design-system/src/*.stories.tsx) ;;
   packages/design-system/src/*|*/packages/design-system/src/*) scan_row=0 ;;
 esac
-avatar_hits=$(printf '%s' "$NEW" | python3 -S -c '
+# 註解由 lib/_comment_mask.sh 認(字串裡的 /* 不算);豁免標記照原文判。兩份等長,以 NUL 分隔交給同一次判讀。
+MASKED="$NEW"
+case "$NEW" in
+  *'/*'*|*//*)
+    source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || governance_hook_integrity_fail 'sidebar avatar comment mask unavailable'
+    MASKED=$(printf '%s' "$NEW" | governance_mask_comments) || governance_hook_integrity_fail 'sidebar avatar comment mask failed'
+    ;;
+esac
+avatar_hits=$(printf '%s\0%s' "$NEW" "$MASKED" | python3 -S -c '
 import re
 import sys
 
 ROW = ("SidebarMenuButton", "TreeItem", "MenuItem", "DropdownMenuItem", "DropdownMenuCheckboxItem",
        "DropdownMenuRadioItem", "CommandItem", "ContextMenuItem", "ItemPrefix")
 
+raw, masked = sys.stdin.buffer.read().split(b"\0")
+if len(raw) != len(masked):
+    sys.exit(3)
+
+def replace_comments(strip):
+    # 逐個註解換成 strip(註解原文) 的結果。哪裡是註解看遮罩(遮掉 = 註解);整行的 // 才剝,行尾的 // 跳過不剝。
+    out, at, seen = [], 0, 0
+    for start in re.finditer(rb"\{/\*|/\*|//", raw):
+        begin = start.start()
+        if begin < seen or masked[start.end() - 1:start.end()] != b" ":
+            continue
+        if start.group(0) == b"//":
+            seen = raw.find(b"\n", begin)
+            seen = len(raw) if seen < 0 else seen
+            line = raw.rfind(b"\n", 0, begin) + 1
+            if masked[line:begin].strip():
+                continue
+            begin = max(line, at)
+        else:
+            seen = raw.find(b"*/", start.end()) + 2
+            if start.group(0) == b"{/*":
+                if raw[seen:seen + 1] == b"}":
+                    seen += 1
+                else:
+                    begin += 1
+        out += [raw[at:begin].decode("utf-8", "replace"), strip(raw[begin:seen].decode("utf-8", "replace"))]
+        at = seen
+    return "".join(out) + raw[at:].decode("utf-8", "replace")
+
 def chrome_header(content):
     # 逐處豁免(2026-11-27 r72):該 SidebarHeader 區塊內、或它開頭那一行的上一行,寫 `@chrome-header-avatar-ok: <理由>`
     #(冒號後要有理由;空理由不算)。含豁免的註解先換成記號再剝註解,記號留在原位置判斷屬於哪一個區塊。
     exempt = re.compile(r"@chrome-header-avatar-ok:[ \t]*(?!\*/|-->)\S")
     SENTINEL = "\x00EXEMPT\x00"
-    def strip(match):
-        return SENTINEL if exempt.search(match.group(0)) else ""
+    def strip(comment):
+        return SENTINEL if exempt.search(comment) else ""
     # Strip comments(citation 註解含 <ItemAvatar> 字樣不是 drift)
-    content = re.sub(r"\{/\*.*?\*/\}", strip, content, flags=re.DOTALL)
-    content = re.sub(r"/\*.*?\*/", strip, content, flags=re.DOTALL)
-    content = re.sub(r"(?m)^[ \t]*//.*$", strip, content)
+    content = replace_comments(strip)
     # Find SidebarHeader blocks(opening tag → closing tag,non-greedy)
     for found in re.finditer(r"<SidebarHeader[^>]*>.*?</SidebarHeader>", content, re.DOTALL):
         block = found.group(0)
@@ -139,11 +174,9 @@ def menu_button(content):
 def raw_row(content):
     exempt = re.compile(r"@row-avatar-ok:[ \t]*(?!\*/|-->)\S")
     SENTINEL = "\x00EXEMPT\x00"
-    def strip(match):
-        return SENTINEL if exempt.search(match.group(0)) else ""
-    content = re.sub(r"\{/\*.*?\*/\}", strip, content, flags=re.DOTALL)
-    content = re.sub(r"/\*.*?\*/", strip, content, flags=re.DOTALL)
-    content = re.sub(r"(?m)^[ \t]*//.*$", strip, content)
+    def strip(comment):
+        return SENTINEL if exempt.search(comment) else ""
+    content = replace_comments(strip)
     RAW = re.compile(r"<Avatar\b")
     headers = [(m.start(), m.end()) for m in re.finditer(r"<SidebarHeader\b.*?</SidebarHeader>", content, re.DOTALL)]
     def open_tag_end(start):
@@ -181,7 +214,7 @@ def raw_row(content):
             continue
         return name
 
-source = sys.stdin.buffer.read().decode("utf-8", "replace")
+source = raw.decode("utf-8", "replace")
 header_hit = chrome_header(source)
 wrap_hit = menu_button(source)
 row_hit = raw_row(source) if sys.argv[1] == "1" else None
@@ -293,10 +326,6 @@ EOF
 r3_row_raw_avatar() {
   local found="$row_hit"
   [ "$found" = "-" ] && return 0
-  if [ "${GOVERNANCE_BYPASS_ROW_RAW_AVATAR:-0}" = "1" ]; then
-    log_bypass row-raw-avatar-bypass
-    return 0
-  fi
   cat >&2 <<EOF
 🚨 列裡直接寫 <Avatar>(row-raw-avatar;failure-class-registry.json avatar-anatomy-misuse 的機械半邊):
 
@@ -315,7 +344,6 @@ r3_row_raw_avatar() {
 
 不在本條範圍:SidebarHeader 內的頭像(chrome header 不是列,規格要 raw <Avatar size={24}>)。
 有合理理由要例外:在該列的區塊內或它上一行寫 {/* @row-avatar-ok: <理由> */}(理由必填;CI 重播也認)。
-Bypass(只在本機寫入當下有效,CI 重播不認):GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1 env var(audit-logged)。
 EOF
   BLOCKED=1
 }

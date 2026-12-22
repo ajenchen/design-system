@@ -1,11 +1,11 @@
 ---
 name: propose-options
-description: Auto-invoke when listing options / 建議 / 候選方案. Forces inline 7-Q principle check(M8 benchmark / M17 SSOT / Rule-of-3 / M10 subsumption)per option BEFORE listing. Failures filtered or labeled. Codifies「verify before propose」runtime discipline.
+description: Auto-invoke when listing options / 建議 / 候選方案. Forces an inline self-check per option BEFORE listing(problem 真存在 / DS 既有寫法 / M8 benchmark / M17 SSOT / Rule-of-3 / M10 subsumption / 議題全對應). Failures filtered or labeled.
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/propose-options/SKILL.md; provider: claude; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=3; assumptionFingerprint=sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd; evidence=packages/governance/canonical/providers.json#claude -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118; evidence=packages/governance/canonical/providers.json#claude -->
 
 ## Provider binding contract
 
@@ -17,9 +17,9 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「提建議也算定 pattern,給 option 必對照 DS canonical + ≥3 家世界級,**禁憑印象列部分家**」 -->
 <!-- @implements AGENTS.md#自主執行 canonical 「**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)」 -->
 
-# /propose-options — Propose-time 7-Q Gate
+# /propose-options — 提案前自檢
 
-**目的**:Claude 對 user 提建議 / 列 option list 時,**先跑 7 題原則自檢**,通過才寫進回覆。Reject 的不列 OR 列出時標 fail 原因。
+**目的**:Claude 對 user 提建議 / 列 option list 時,**先跑下面的自檢題**,通過才寫進回覆。Reject 的不列 OR 列出時標 fail 原因。依據:user 質問「為什麼會給錯誤建議?如果我答應了會直接執行嗎?」—— 平台沒有「回覆送出前」的事件可掛 hook,所以靠本 skill 在提案當下跑。
 
 **對齊**:
 - AGENTS.md mindset #1(不取巧)+ #2(消費既有)+ #5(先證據、再分權)+ #6(meta 抽象)
@@ -31,7 +31,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 **強制 invoke** 在以下情境(不靠 user 提醒):
 - 寫「Option A / B / C」「選 A / B」「3 個方向」 類列表
 - 寫「建議做」「該做」「提議」 類 verb
-- 寫「c. d. e.」 候選清單(像本 conv 我給 c hook + d M18 那種)
+- 寫「c. d. e.」 候選清單
 - 任何「if you sign-off, I'll do X」 提案
 
 **不 invoke**:
@@ -41,9 +41,9 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ---
 
-## Workflow(強制 7 題,缺一就 reject 此 option)
+## Workflow(每題必過,缺一就 reject 此 option)
 
-每個 candidate option 過以下 7 題,inline 寫進回覆:
+每個 candidate option 過以下每一題,inline 寫進回覆:
 
 ### Q0 — **Pre-ASK self-verify problem 真存在**(2026-05-18 加,absorbs Sheet/inline-action/SurfaceBody 三題誤判事件)
 
@@ -124,7 +124,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ## Workflow Output Format
 
-對 user 回覆中的 option list 必含 **inline 7-Q 表 + Issue mapping**(plan iteration 場景):
+對 user 回覆中的 option list 必含 **inline 自檢表 + Issue mapping**(plan iteration 場景):
 
 ```markdown
 | 選項 | M23 DS grep | M8 benchmark | M17 SSOT | Rule-of-3 | M10 下游 | Issue cover | 結論 |
@@ -141,17 +141,17 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 | ... | ... | ... |
 ```
 
-**所有 fail 過 7-Q 的 option 必明示 reject + 原因**,不只 list 不過的。User 看見 reject 過程才能信 propose 過原則。
+**所有自檢沒過的 option 必明示 reject + 原因**,不只 list 不過的。User 看見 reject 過程才能信 propose 過原則。
 
 ---
 
 ## Edge cases
 
 ### 緊急 / surgical bug fix
-不需走全 7 題(沒 option list,直接修)。但 commit message 仍應簡述「修法已知 root cause + 不取巧」(對齊 mindset #1)。
+不需走自檢題(沒 option list,直接修)。但 commit message 仍應簡述「修法已知 root cause + 不取巧」(對齊 mindset #1)。
 
 ### Option 內含 sub-option(nested)
-每層各自跑 7 題。Skill 不限深度但實作上 ≥ 3 層 nested 已是設計問題,user 該停下重整。
+每層各自跑自檢題。Skill 不限深度但實作上 ≥ 3 層 nested 已是設計問題,user 該停下重整。
 
 ### User 已明示要 X(非 propose)
 不跑 skill。直接執行。
@@ -159,6 +159,40 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 ---
 
 ## 回覆與決策頁紀律(固定子規則;user 原話與錨例住 governance/memory/feedback_propose_discipline.md 同名 Sub-rule,DS repo 專用;使用端照本段做即可)
+
+### 中文人話(原 Sub-rule 1)
+**規則**:propose 給 user 拍板的決策必用中文具體人話講,禁術語 jargon。**2026-05-31 擴大**:不只 propose —— **所有給 user 的 reply / 清單 / summary** 都必繁中人話。User 看不懂英文,整段/整句英文 = reply 對 user 無效 = 白做。唯一例外:不可避免的識別碼(檔名 / token 名 / commit hash / 指令)出現時必緊跟中文解釋。工具輸出(CI log / git output)要引用 → 摘成中文重點,禁貼原始英文 dump。**做事中途插的文字 user 都看得到**(2026-11-15):只寫 user 需要知道的(發現的問題、要 user 決定的、做完的結果),一律中文;沒有必要的進度句不寫。
+**必翻對照**:
+- tsc/build/typecheck →「程式碼(型別)檢查」;preflight →「發版前總檢查」;smoke →「頁面實跑測試」
+- commit/tree clean/merge/branch →「存進版本紀錄/沒有未存改動/合併回主線/分支」
+- grep/rg/playwright/screenshot/gate/verified/done →「全庫搜尋/自動化瀏覽器測試/截圖/把關/驗過了/做完了」
+**Format**:`### 決策 N:<一句話標題>` → **現況**(目前行為,人話)→ **影響**(不改/改了會怎樣)→ **選項** A/B/C 各附後果 → **我推** X 因 Y。
+**禁止**:`L1-L7` / `canonical` / `primitive` / `SSOT` / `consume` / `traits` / `M-rule` / `cva` / `tier` / `tokens` / `wrapper` 等內部術語 propose 內裸用。翻譯:canonical/primitive/SSOT/spec →「主檔或標準寫法/共用零件/單一資料源/規格檔」;consume/traits/tier →「沿用/行為類型/層級」;tokens/wrapper →「設計變數/外殼」。
+
+### 說「有規定」必附 檔:行(原 Sub-rule 2)
+**規則**:propose 含 claim「規定 / 必配 / canonical 寫 / spec 說 / 文件規定」必附 inline file:line cite。沒 cite = 視為瞎掰,自動撤回。
+**Format**:`**現況 + cite**:per <file>:<line> 「<逐字引文>」 → <推論>`
+**禁止**:「DS canonical 規定 X」/「spec 寫 Y」/「per 規範 Z」沒 cite;「per memory」也不算 cite(memory 不是 SSOT,需指向 spec.md / code)。
+
+### 選項題的最後一則訊息必自包含
+**規則**:turn 的「最後一條訊息」若要 user 拍板選項,必須**完整重述每個選項的人話說明 + 建議 + 理由**,禁止「選 (a) 還是 (b)」引用前文 — 手機 app 會摺疊訊息中段(tool call 之間的文字),user 只看得到最後一條。
+
+### 網址獨立成行
+**規則**:任何 URL 一律單獨一行、行內只有 URL 本身;說明文字放上一行或下一行。Markdown link 形式 `[文字](url)` 也行,但裸 URL 絕不與其他字元同行。
+
+### 要 user 在選項間拍板,用結構化選擇題工具
+**規則**:凡要 user 在產品選項間拍板,一律結構化選擇題(題目裡寫 target 名),不用散文列選項再等 user 打字。為什麼:選項與 user 選的那一個會一起進對話紀錄,核准對得到是哪一題。這個環境沒有選擇題工具時,才照本段各節寫成文字。
+
+### 題目交給 user 之前必過四道篩(原 Sub-rule 6)
+**規則**:任何一題要列給 user 決定前,逐題回答四問,任一題答「是」就**不准問**,改成直接照答案做或直接收掉:(1) user 已經說過的原則推得出答案嗎?(例:「點擊範圍跟看得到的範圍對齊」→ 按鈕之間的空隙不可能算點到);(2) 世界級其實一致嗎?(一致就照做,不叫選擇題;例:選單按下就開 —— Radix 與 React Aria 同為按下開,React Aria 原始碼註解 "For consistency with native, open the menu on mouse/key down");(3) 現行規格已經寫明而且沒壞嗎?(例:側欄列按下不變化,規格明文);(4) 是已經發版、跟這次任務無關的舊事嗎?**研究清單上的題目 ≠ 要問的題目**,轉交前必過篩;題目也要寫成「畫面上看得到什麼 → 要你選什麼」,禁止只給代號。理由:一題假議題的代價是 user 對所有決策的信任。
+
+### 改規則必附「具體情境 → 具體結果」表(原 Sub-rule 4)
+**規則**:任何版位／互動規則的改動,**不得只寫機制**。必須同時附一張表:**列出具體情境,逐格寫出直接答案**(會不會 X / 會不會 Y / 使用者看到什麼 / 關掉回到哪)。寫完機制就交出去 = 逼 user 自己推,而且推不出來就得一題一題戳。
+**做法**:改規則 → 立刻自己跑 6-10 個具體情境 → 每格寫**直接答案**(會/不會,不是「依 X 而定」)→ 表放在規則正上方或正下方。**表跑不出來 = 規則還沒定完,不准交。** **數值寫畫面上看到的(2026-11-28)**:講間距 / 尺寸給 user 時,寫畫面上量得到的值,連清單、元件自帶的內距一起算,不只寫改到的那一層。
+
+### user 看過的頁要改就出新的成品(原 Sub-rule 10)
+**規則**:user 已經看過的頁面(決策頁、說明頁、研究成品、確認頁)只要內容要改,一律出**新的成品(新網址)**,不在舊頁上改、不沿用舊網址重新發布;要 user 用眼睛判斷的畫面,直接截圖放進那份新成品,不叫 user 自己開預覽站去找。「給 user 的決策頁」那一節管「決策頁放什麼」,本條管「改的時候用哪一份」,兩條一起用。
+**做法**:發布前先問「這個網址 user 看過嗎」—— 看過就換新檔路徑;截圖只放這次要 user 看的那幾張(範圍照下面「給 user 的決策頁」第 2 點「要你看」),頁上寫明是哪一份舊頁的後續。
 
 ### 問句必正面回答,禁虛構矛盾(原 Sub-rule 3)
 **規則**:user 訊息以「好不好 / 行不行 / 可以嗎 / 對吧 / 是不是 / 不是更 X 嗎」結尾 = 要一個裁決,不是要一段分析。第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價;鋪陳分析卻不表態、或反問回去 = 違反。要查證才答得出的,這一句放在查完那一次答覆的開頭,查證前只說怎麼查(下一節第 2 點)。禁自己虛構一個矛盾再自己否掉(「這看起來衝突…其實不衝突」):有疑問直接問,沒疑問就別提。
@@ -199,35 +233,17 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ---
 
-## 為什麼這 skill 必要(本 session 教訓)
-
-User 已就「為什麼會給錯誤建議」糾正 ≥ 3 次:
-- session 初:G6/G7/G8 推力,我自己沒 dogfood test → 第 3 次問才補
-- 中:c hook + d M18-inner-area propose,**user sign-off 前剛好我自己覺察跑 7-Q 才撤回**
-- 末:user 直接質問「為什麼會給錯誤建議?如果我答應了會直接執行嗎?」(本 skill 的觸發)
-
-**Infra G6/G7/G8 是 post-edit / session-start 防線,沒 propose-time gate**。Claude Code event model 沒 OnAssistantMessage hook,**只能靠 model-runtime 紀律 + skill self-invoke**。本 skill 就是 mechanical 補位 — invoke 時讀本檔,7-Q 表格自然寫進回覆。
-
----
-
 ## Self-improvement capture
 
 每次 invoke 完,session 結束前自問:
-- (a) 是否每個 option 真跑了 7-Q 還是糊弄填表?
+- (a) 是否每個 option 真跑了自檢題還是糊弄填表?
 - (b) 是否有 reject option 曾被 list?(reject 不該被列出)
-- (c) 是否 user 仍質疑 propose 品質?(若是 → 7-Q 沒抓到的 gap → 加 Q5)
+- (c) 是否 user 仍質疑 propose 品質?(若是 → 找出哪一題該抓沒抓到,改那一題的判準)
 
 回填到本 SKILL.md 或 `packages/design-system/ds-canonical/rules/meta-patterns.md` M18(若需 escalate)。
 
 ---
 
-## 與其他 skill 對位
+## 機械面
 
-| Skill | scope |
-|---|---|
-| `pre_write_subsumption_check.sh`(retired 2026-06 → canonical `packages/design-system/ds-canonical/hooks/retired/` — write 前層由 `check_file_size_budget.sh` + `enforce_home_charter.sh` 等現役 pre-write hook 部分補位)| Edit/Write 已發生時 |
-| `post_edit_canonical_interrogate.sh`(retired/未實作 — mindset enforcement)| 寫完 canonical 後 3 題 |
-| `check_governance_compliance.sh`(retired/未實作 — 靠 `check_propose_discipline.sh` r3 + 加 hook 前 3 題)| 寫新 hook 7 題 |
-| **本 skill** `/propose-options` | **propose-time(寫進 user 回覆前)7 題** |
-
-4 個正交層(propose 前 / write 前 / write 中 / write 後);現役機械覆蓋:propose 前靠本 skill,寫進規劃 / 報告 / 交接文件的提案由 `check_propose_discipline.sh` r3 在 Stop 端擋(沒附出處不能結束這一輪),write 前部分補位;其餘層 retired/未實作,靠 mindset。
+寫進規劃 / 報告 / 交接文件的提案由 `check_propose_discipline.sh` r3 在 Stop 端擋(沒附出處不能結束這一輪);對話裡的提案沒有機器檢查,靠本 skill。

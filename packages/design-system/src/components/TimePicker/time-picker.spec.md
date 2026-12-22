@@ -54,7 +54,7 @@ TimePicker 是**單一時間**(時/分/秒)輸入與顯示元件,對齊 Ant Desi
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 同時需要日期 + 時間 | **`<DatePicker showTime>`**(canonical 2026-05-02,Ant idiom;非獨立並列組合,見 date-picker.spec「showTime」段;沒有停用時段的參數) | TimePicker 本身不帶日期;datetime 是單一 picker 職責 |
+| 同時需要日期 + 時間 | **`<DatePicker showTime>`**(canonical 2026-05-02;非獨立並列組合,外部做法與來源見 date-picker.spec「showTime」段;沒有停用時段的參數) | TimePicker 本身不帶日期;datetime 是單一 picker 職責 |
 | 時間範圍(from-to) | **兩個 `<TimePicker>`** 並列 | 見「為何無 Range(MVP)」 |
 | 純文字時間輸入(秒有意義的科學測量) | `<Input>` + mask / regex validation | TimePicker 的 column UX 不適合大量精確輸入 |
 | 倒數計時 / 相對時間 | 自行渲染 `MM:SS` 倒數 | TimePicker 是 wall-clock time,不是 duration |

@@ -27,6 +27,7 @@ import { jumpList, lintAll, report } from '../../assets/engine/src/core/camlint.
 import example from '../../assets/engine/src/story/example.story.ts'
 import vertical from '../../assets/engine/src/story/example-vertical.story.ts'
 import exampleStyle from '../../assets/engine/src/style/example.ts'
+import { dominantColor } from '../../assets/engine/src/core/background.ts'
 import { cardLayout, checkStyle, springOf, transitionLen } from '../../assets/engine/src/core/style.ts'
 
 const scratch = process.argv[2]
@@ -86,6 +87,12 @@ function set(o, path, v) {
   if (v === undefined) delete at[last]; else at[last] = v
   return o
 }
+
+// the colour under a scroll (core/background.ts): the most common one, not the average and not white
+const px = (...runs) => runs.flatMap(([n, c]) => Array(n).fill([...c, 255])).flat()
+check(dominantColor(px([10, [24, 24, 27]], [6, [250, 250, 250]])) === 'rgb(24, 24, 27)' && dominantColor(px([3, [0, 0, 0]], [9, [255, 255, 255]])) === 'rgb(255, 255, 255)',
+  'background: a dark region with light text gives the dark colour, a white one gives white')
+
 const moods = example.shots.map((s) => s.mood)
 check(checkStyle(exampleStyle, 'example', moods, example.takes).length === 0, 'style: the example style passes the boot check')
 
@@ -162,6 +169,11 @@ if (vite) {
   globalThis.Image = class { decode() { return Promise.resolve() } }
   const errorLog = console.error
   console.error = (m, ...a) => { if (!String(m).includes('useLayoutEffect does nothing on the server')) errorLog(m, ...a) }
+  // the example story at another frame rate, and at twice its size
+  const storyProbe = (name, output) => writeFileSync(`${work}/src/story/example-${name}.story.ts`,
+    `import base from './example.story.ts'\nexport default { ...base, output: ${JSON.stringify(output)} }\n`)
+  storyProbe('fps30', { w: 1920, h: 1080, fps: 30 })
+  storyProbe('x2', { w: 3840, h: 2160, fps: 60 })
   server = await vite.createServer({ root: work, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, esbuild: { jsx: 'automatic' }, optimizeDeps: { noDiscovery: true, include: [] } })
   try {
     const EVERY = 3
@@ -184,6 +196,24 @@ if (vite) {
       if (r.problems || n === 0) unread.push(`${path}: ${r.problems ? `boot check: ${r.problems[0]}` : 'changed, and no frame changed'}`)
     }
     check(unread.length === 0, `style render: each of the ${PROBES.length} style fields, changed alone, changes the picture (the engine reads it)`, unread)
+
+    const story = async (name) => {
+      globalThis.location = { search: `?story=${name}` }
+      server.moduleGraph.invalidateAll()
+      return server.ssrLoadModule('/src/Film.tsx')
+    }
+    const fps30 = (await story('example-fps30')).storyProblems(), fps60 = (await story('example')).storyProblems()
+    check(fps30.length === 1 && fps30[0].includes('output.fps 是 30') && fps60.length === 0, 'story: output.fps 30 stops the boot and is named; 60 (control) passes', [...fps30, ...fps60])
+
+    // the recap's closing logo and its shadow follow the output's short side like the end card that takes over from it
+    const recapLogo = async (name) => {
+      const F = await story(name)
+      const f = F.TIMELINE.find((x) => x.s.kind === 'recap').end - 1
+      const html = renderToStaticMarkup(React.createElement(F.Film, { frame: f, metas }))
+      return html.match(/drop-shadow\(0 ([\d.]+)px ([\d.]+)px [^"]*"><svg[^>]* width="([\d.]+)"/)?.slice(1).map(Number)
+    }
+    const at1 = await recapLogo('example'), at2 = await recapLogo('example-x2')
+    check(isDeepStrictEqual(at1, [10, 26, 220]) && isDeepStrictEqual(at2, [20, 52, 440]), `recap logo: shadow and size ${at1} at 1080, twice that at 2160 (${at2})`)
   } finally {
     await server.close()
     console.error = errorLog

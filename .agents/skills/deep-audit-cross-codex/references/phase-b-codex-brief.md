@@ -4,6 +4,8 @@
 
 Use the frozen Phase A inventory, rubric, user wording, repository identity, and primary evidence without including Phase A conclusions. The packet must include digests so the response can prove input equality.
 
+The packet gives the peer the same task, reading list, and rubric as the primary: name the same rule files and `governance/memory/MEMORY.md`, attach the per-dimension rubric (`audit-prompts.md`), and require the same passes, including the per-component claim-versus-code pass. A dimension number alone is not a rubric. User wording (2026-07-10):「兩邊都用同樣的完美標準去稽核」「所有稽核任務都應對等」.
+
 Require the peer to:
 
 - identify provider, model, context, and transport;

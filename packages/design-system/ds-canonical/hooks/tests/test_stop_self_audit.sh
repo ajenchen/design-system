@@ -64,12 +64,6 @@ export GOVERNANCE_STATE_DIR="$GIT_DIR/governance-runtime/state"
 export GOVERNANCE_READ_ONLY=1
 export GOVERNANCE_SELF_PROVIDER=alpha
 export GOVERNANCE_SELF_DISPLAY_NAME="Alpha"
-export GOVERNANCE_PEER_PROVIDER=beta
-export GOVERNANCE_PEER_DISPLAY_NAME="Beta"
-export GOVERNANCE_PEER_CLI=beta
-export GOVERNANCE_PEER_LOCAL_EXECUTABLE=node_modules/.bin/beta
-export GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX=beta-reply
-export GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON='["node_modules/.bin/beta","command -v beta"]'
 export GOVERNANCE_INSTRUCTION_ENTRY=AGENTS.md
 export GOVERNANCE_SHARED_INSTRUCTION_ENTRY=AGENTS.md
 
@@ -187,31 +181,6 @@ run_exact_io_test() {
   fi
 }
 
-peer_edit_transcript() {
-  local user_text="$1"
-  local operation_text="$2"
-  local assistant_text="${3:-Layer A own: inspected independently. Layer C dissent: retained only supported evidence.}"
-  local target="packages/design-system/src/components/Button/button.tsx"
-  jq -nc --arg text "$user_text" \
-    '{message:{role:"user",content:[{type:"text",text:$text}]}}'
-  jq -nc \
-    '{message:{role:"assistant",content:[{type:"tool_use",name:"Read",input:{file_path:"/tmp/beta-reply-review.md"}}]}}'
-  jq -nc --arg target "$target" \
-    '{message:{role:"assistant",content:[{type:"tool_use",name:"Read",input:{file_path:$target}}]}}'
-  jq -nc --arg target "$target" --arg operation "$operation_text" \
-    '{message:{role:"assistant",content:[{type:"tool_use",name:"Edit",input:{file_path:$target,new_string:$operation}}]}}'
-  jq -nc --arg text "$assistant_text" \
-    '{message:{role:"assistant",content:[{type:"text",text:$text}]}}'
-}
-
-peer_operation_digest() {
-  jq -cjn \
-    --arg file_path "packages/design-system/src/components/Button/button.tsx" \
-    --arg new_string "$1" \
-    '{file_path:$file_path,new_string:$new_string}' \
-    | shasum -a 256 | cut -d ' ' -f1
-}
-
 echo "Test 1: minimal payload → no crash"
 out=$(echo '{}' | bash "$HOOK" 2>&1); exit_code=$?
 if [ "$exit_code" = "0" ] && ! echo "$out" | grep -q "GOVERNANCE_INTEGRITY:"; then
@@ -219,17 +188,6 @@ if [ "$exit_code" = "0" ] && ! echo "$out" | grep -q "GOVERNANCE_INTEGRITY:"; th
 else
   echo "  FAIL exit=$exit_code output=${out:0:120}"; FAIL=$((FAIL+1))
 fi
-
-# Config faults are infrastructure failures,not policy decisions.
-export GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX=invalid
-out=$(echo '{}' | bash "$HOOK" 2>&1)
-exit_code=$?
-if [ "$exit_code" = "70" ] && echo "$out" | grep -q "GOVERNANCE_INTEGRITY:"; then
-  echo "  PASS  Test 1b invalid peer config → integrity 70"; PASS=$((PASS+1))
-else
-  echo "  FAIL  Test 1b expected integrity 70, got exit=$exit_code output=${out:0:120}"; FAIL=$((FAIL+1))
-fi
-export GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX=beta-reply
 
 # Test 2: claim「verified」+ no tsc → BLOCK
 # NOTE(2026-05-01): hook find last 真 user prompt(role=user 且 content
@@ -321,9 +279,6 @@ run_test "Test 11: waived immutable run + ambient peer + deleted .claude → no 
 [ ! -e "$PROJECT_DIR/infra/governance/runtime" ] || { echo "  FAIL  deep-audit evidence mutated workspace runtime"; FAIL=$((FAIL+1)); }
 
 # A waived run remains valid when the adapter has no peer runtime at all.
-unset GOVERNANCE_PEER_PROVIDER GOVERNANCE_PEER_DISPLAY_NAME GOVERNANCE_PEER_CLI \
-  GOVERNANCE_PEER_LOCAL_EXECUTABLE GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX \
-  GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON
 run_test "Test 11b: waived immutable run + no peer runtime → no block" 0 "" "deep audit 完成"
 
 # Merely switching prose/context to no peer cannot waive a selected run: the
@@ -334,13 +289,6 @@ printf '%s\n' '{"secondOpinion":"completed","peerEvidence":true}' > "$EVIDENCE_R
 run_test "Test 11d: selected run with complete peer evidence → no block" 0 "" "deep audit 完成"
 
 serial_end
-# Restore the normal registry-resolved peer context for the peer-specific hook tests below.
-export GOVERNANCE_PEER_PROVIDER=beta
-export GOVERNANCE_PEER_DISPLAY_NAME="Beta"
-export GOVERNANCE_PEER_CLI=beta
-export GOVERNANCE_PEER_LOCAL_EXECUTABLE=node_modules/.bin/beta
-export GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX=beta-reply
-export GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON='["node_modules/.bin/beta","command -v beta"]'
 
 # Tests 12-14: inputs larger than a pipe buffer must preserve exact policy and I/O contracts.
 # Put each positive marker at the beginning so a producer→`grep -q` implementation would close
@@ -393,157 +341,6 @@ LARGE_WITH_VERIFY_INPUT="$TMPDIR/large-with-verify-input.json"
 jq -nc --arg path "$LARGE_WITH_VERIFY_TRANSCRIPT" \
   '{transcript_path:$path,session_id:"test"}' > "$LARGE_WITH_VERIFY_INPUT"
 run_exact_io_test "Test 14: >256KiB transcript early verify marker" empty "$LARGE_WITH_VERIFY_INPUT"
-
-# Tests 15-20: Mechanism 4 consumes the same target-bound decision parser as preflight.
-T15=$(peer_edit_transcript \
-  "請修復 Button 的 TypeScript null bug" \
-  'const nextValue = normalizeValue(value)')
-run_test "Test 15: peer + exact production engineering remediation → no approval block" 0 "$T15"
-
-T16_OPERATION='return <button className="bg-blue-500 hover:bg-blue-600" />'
-T16_OPERATION_SHA=$(peer_operation_digest "$T16_OPERATION")
-T16=$(peer_edit_transcript \
-  "Button hover 顏色採用藍色並請修改 Button operation sha256:$T16_OPERATION_SHA" \
-  "$T16_OPERATION")
-run_test "Test 16: peer + exact target-bound UI choice → no approval block" 0 "$T16"
-
-T17=$(peer_edit_transcript \
-  "go ahead，全部做完" \
-  'return <button className="bg-blue-500 hover:bg-blue-600" />')
-run_test "Test 17: peer + generic directive + UI operation → block" 1 "$T17"
-
-T18=$(peer_edit_transcript \
-  "所有 engineering bug、refactor、test、governance、infra remediation 都授權直接完成" \
-  'return <button className="bg-blue-500 hover:bg-blue-600" />')
-run_test "Test 18: peer + standing engineering delegation + UI operation → block" 1 "$T18"
-
-T18A=$(peer_edit_transcript \
-  "所有 engineering bug、refactor、test、governance、infra remediation 都授權直接完成" \
-  'const nextValue = normalizeValue(value)')
-run_test "Test 18a: peer + standing engineering delegation + pure engineering operation → no approval block" 0 "$T18A"
-
-T18B=$(peer_edit_transcript \
-  "請修正 Button 的 a11y aria-expanded regression，使其符合既有規格" \
-  'return <button aria-expanded={open}>Save</button>')
-run_test "Test 18b: peer + exact existing a11y remediation → no approval block" 0 "$T18B"
-
-T18C=$(peer_edit_transcript \
-  "請修復 Button 的 keyboard interaction behavior bug" \
-  'return <button onKeyDown={handleKeyDown}>Save</button>')
-run_test "Test 18c: peer + exact existing behavior remediation → no approval block" 0 "$T18C"
-
-T18D=$(peer_edit_transcript \
-  "Button hover 顏色紅色還是藍色由你自行決定" \
-  'return <button className="hover:bg-blue-500" />')
-run_test "Test 18d: peer + unresolved target UI choice → block" 1 "$T18D"
-
-T18E=$(peer_edit_transcript \
-  "請修復 Button hover bug 但紅色還是藍色由你自行決定" \
-  'return <button className="hover:bg-blue-500" />')
-run_test "Test 18e: peer + remediation wording cannot bypass unresolved UI choice" 1 "$T18E"
-
-T18F_DENIAL=$(printf '保持 Button 不\342\200\213變')
-T18F=$(peer_edit_transcript \
-  "$T18F_DENIAL" \
-  'return <button className="hover:bg-blue-500" />')
-run_test "Test 18f: peer + default-ignorable denial remains blocked" 1 "$T18F"
-
-T18G=$(peer_edit_transcript \
-  "下面是別人的建議 不代表我的決定：「Button hover 顏色採用藍色 operation sha256:${T16_OPERATION_SHA}」" \
-  "$T16_OPERATION")
-run_test "Test 18g: peer + quoted non-authoritative product statement → block" 1 "$T18G"
-
-T18H=$(peer_edit_transcript \
-  "Button 顏色請你選擇最佳方案 operation sha256:$T16_OPERATION_SHA" \
-  "$T16_OPERATION")
-run_test "Test 18h: peer + delegated unresolved product choice → block" 1 "$T18H"
-
-T18I=$(peer_edit_transcript \
-  "請修復所有既有 a11y regression 但紅色還是藍色由你自行決定" \
-  "$T16_OPERATION")
-run_test "Test 18i: peer + global remediation carrying unresolved UI choice → block" 1 "$T18I"
-
-for denial in \
-  "Button hover 不採用藍色 operation sha256:$T16_OPERATION_SHA" \
-  "Button hover 不要使用藍色 operation sha256:$T16_OPERATION_SHA" \
-  "Do not use blue for Button hover operation sha256:$T16_OPERATION_SHA"; do
-  T18J=$(peer_edit_transcript "$denial" "$T16_OPERATION")
-  run_test "Test 18j: peer + negated use/adopt remains blocked" 1 "$T18J"
-done
-
-while IFS= read -r non_authoritative; do
-  T18K=$(peer_edit_transcript "$non_authoritative" "$T16_OPERATION")
-  run_test "Test 18k: peer + attribution/tentative/conditional variant remains blocked" 1 "$T18K"
-done <<NON_AUTHORITATIVE_UI_VARIANTS
-Reviewer 說：「Button hover 顏色改成藍色 operation sha256:${T16_OPERATION_SHA}」
-也許 Button hover 顏色改成藍色 operation sha256:${T16_OPERATION_SHA}
-等客戶同意後，把 Button hover 顏色改成藍色 operation sha256:${T16_OPERATION_SHA}
-NON_AUTHORITATIVE_UI_VARIANTS
-
-for reference_only in \
-  "Use Button as a guide and set Input hover color to blue operation sha256:$T16_OPERATION_SHA" \
-  "以 Button 為參考並讓 Input hover 顏色採用藍色 operation sha256:$T16_OPERATION_SHA"; do
-  T18L=$(peer_edit_transcript "$reference_only" "$T16_OPERATION")
-  run_test "Test 18l: peer + reference-role variant cannot bind Button" 1 "$T18L"
-done
-
-for global_resolved_choice in \
-  "請修復所有既有 UI regression，顏色統一改成藍色 operation sha256:$T16_OPERATION_SHA" \
-  "請修復所有既有 UI regression 並把所有 UI 顏色改成藍色 operation sha256:$T16_OPERATION_SHA"; do
-  T18M=$(peer_edit_transcript "$global_resolved_choice" "$T16_OPERATION")
-  run_test "Test 18m: peer + global remediation carrying resolved UI choice → block" 1 "$T18M"
-done
-
-OLDER_UI_APPROVAL=$(jq -nc --arg text "Button hover 顏色採用藍色，請修改 Button" \
-  '{message:{role:"user",content:[{type:"text",text:$text}]}}')
-T19="$OLDER_UI_APPROVAL
-$(peer_edit_transcript \
-  "撤銷 Button 的 UI 修改核准，先不要修改 Button" \
-  'return <button className="bg-blue-500" />' \
-  'Layer A own: edit already happened. 撤回採納 beta。Layer C dissent: user denial controls.')"
-run_test "Test 19: target denial wins even when peer retract marker exists" 1 "$T19"
-
-OLDER_UI_REMEDIATION=$(jq -nc --arg text \
-  "請修復 Button 的 a11y regression，對齊既有規格" \
-  '{message:{role:"user",content:[{type:"text",text:$text}]}}')
-LATER_UI_REVOCATION=$(jq -nc --arg text \
-  "撤銷 Button 修改授權，先不要修改 Button" \
-  '{message:{role:"user",content:[{type:"text",text:$text}]}}')
-T19A="$OLDER_UI_REMEDIATION
-$LATER_UI_REVOCATION
-$(peer_edit_transcript \
-  "go ahead" \
-  'return <button aria-expanded={open}>Save</button>')"
-run_test "Test 19a: generic continuation cannot jump over later target revocation" 1 "$T19A"
-
-OLDER_BOUND_UI_APPROVAL=$(jq -nc \
-  --arg text "Button hover 顏色採用藍色 operation sha256:$T16_OPERATION_SHA" \
-  '{message:{role:"user",content:[{type:"text",text:$text}]}}')
-LATER_INPUT_REMEDIATION=$(jq -nc --arg text \
-  "請修復 Input 的 hover regression，對齊既有規格" \
-  '{message:{role:"user",content:[{type:"text",text:$text}]}}')
-T19B="$OLDER_BOUND_UI_APPROVAL
-$LATER_INPUT_REMEDIATION
-$(peer_edit_transcript \
-  "go ahead" \
-  "$T16_OPERATION")"
-run_test "Test 19b: generic continuation cannot revive older Button approval after Input scope" 1 "$T19B"
-
-T19C="$OLDER_BOUND_UI_APPROVAL
-$(peer_edit_transcript \
-  "Actually, don't do that" \
-  "$T16_OPERATION")"
-run_test "Test 19c: latest targetless revocation terminates old Button approval" 1 "$T19C"
-
-T20=$(peer_edit_transcript \
-  "不要等待核准，繼續修復 Button 的 TypeScript bug" \
-  'const nextValue = normalizeValue(value)')
-run_test "Test 20: no-wait clause + exact engineering operation → no approval block" 0 "$T20"
-
-T20A=$(peer_edit_transcript \
-  "請修復 Input 的 TypeScript null bug" \
-  'const nextValue = normalizeValue(value)')
-run_test "Test 20a: wrong-target engineering intent cannot authorize Button → block" 1 "$T20A"
 
 # Tests 21-24: Mechanism 10 —— 自鎖後把動作推給 user(M36(b))。
 # 對照組刻意四組:必紅一組、必綠三組。少了「必紅」那組,這支閘的綠燈就是零證據
@@ -712,6 +509,32 @@ run_test_locales() {
   done
 }
 [ -n "$UTF8_LC" ] || echo "  NOTE  找不到 UTF-8 語系,新格只跑 LC_ALL=C(正式環境的語系)"
+
+# Tests 27z / 27z2(D-15):同一則提醒連續 5 筆 → 不再寫第 6 筆,但這一輪該擋的照擋。
+# 改前:逐行算雜湊,多行的提醒永遠對不上(照寫);真的對上的單行提醒則直接結束整支,後面的擋下出口全部跳過。
+repeat_warning_case() {
+  # $1 = 名稱;$2 = 預放的提醒(空 = 先跑一次取它自己寫的那筆);結果:筆數仍 5、而且擋下
+  local name="$1" state="$GIT_DIR/governance-runtime/repeat" transcript="$TMPDIR/repeat.jsonl" row out lines
+  mkdir -p "$state"; : > "$state/self-audit-warnings.jsonl"
+  { threshold_transcript; jq -nc '{message:{role:"assistant",content:[{type:"tool_use",name:"Edit",input:{}}]}}'
+    jq -nc '{message:{role:"assistant",content:[{type:"text",text:"全部 verified ✓"}]}}'; } > "$transcript"
+  repeat_stop() {
+    jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"repeat",last_assistant_message:"全部 verified ✓"}' \
+      | GOVERNANCE_READ_ONLY=0 GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" GOVERNANCE_STATE_DIR="$state" bash "$HOOK" 2>/dev/null
+  }
+  repeat_stop >/dev/null
+  row=$(tail -1 "$state/self-audit-warnings.jsonl")
+  [ "$(jq -r '.warnings' <<< "$row" | wc -l)" -ge 2 ] || row=""
+  for _ in 1 2 3 4 5; do printf '%s\n' "$row"; done > "$state/self-audit-warnings.jsonl"
+  rm -f "$state"/.last-blocked-claim.txt
+  out=$(repeat_stop); lines=$(wc -l < "$state/self-audit-warnings.jsonl" | tr -d ' ')
+  if [ -n "$row" ] && [ "$lines" = 5 ] && printf '%s' "$out" | grep -q '"governanceDecision":"block"'; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name (row=${row:0:80} lines=$lines out=${out:0:120})"; FAIL=$((FAIL+1))
+  fi
+}
+repeat_warning_case "Test 27z: 多行提醒連續 5 筆 → 不寫第 6 筆、claim 沒驗證照擋"
 
 # Tests 36-45: Mechanism 8 補「user 看過」(稽核 #5 = A80 ⑤)。Mechanism 8 只寫提醒、不擋 turn,
 # 觀察面同 Tests 25-27:hook 寫的 self-audit-warnings.jsonl 有沒有「Provenance 升格」。跑在正式預設的
@@ -1209,12 +1032,6 @@ run_test_locales "Test 107: M7c「deep audit 這一輪全部完成」+ 驗證器
 run_test_locales "Test 107b: M7c「deep audit 完成，但覆蓋率目前仍未齊」(否定排除)→ no block" 0 "$(rsa_turn '收尾' 'deep audit 完成，但覆蓋率目前仍未齊。')"
 printf '%s\n' '{"secondOpinion":"completed","peerEvidence":true}' > "$EVIDENCE_ROOT/deep-audit/fixture-complete.json"
 serial_end
-# ⑧ Mechanism 5 peer 意圖:「請 beta」與「做」中間隔 15 個字(C 語系 .{0,30} 只剩 10 個字)。
-run_test_locales "Test 108: M5「請 beta 針對這一整段規格裡的每個元件做 review」+ 沒跑 discovery → block" 1 \
-  "$(rsa_turn '收尾' '我會請 beta 針對這一整段規格裡的每個元件做 review。')" "PEER-TRANSPORT-DISCOVERY"
-run_test_locales "Test 108b: 同一句加「本 turn 無 peer」撤回 → no block" 0 \
-  "$(rsa_turn '收尾' '本 turn 無 peer:之後才會請 beta 針對這一整段規格裡的每個元件做 review。')"
-
 # Tests 109-109b(2026-11-21,工作包 WP-06):結束前檢查的提醒要在下一回合送到 —— 沒開遙測也一樣。
 # 2026-12-20 BL-760 hook3b:原本拿 Mechanism 11(M33)當載體,它退場了,改用 Mechanism 3 的觸發字累計提醒(Test 25 同一份 transcript)。
 # 整條鏈:本 hook 寫功能狀態的 self-audit-warnings.jsonl → inject_pending_self_audit.sh 下一回合讀出來注入。
@@ -2620,7 +2437,7 @@ fi
 # ── Tests 190a-190f(2026-12-20,BL-760 hook3b;獨立段落,編號照協調者:hook2 用 172a–172g、fable-scope 用 180a–180h)──
 # 只出聲、改不準的提醒退場(hooks/README.md 第 5 條):Mechanism 8(Provenance / 引文語氣)、9(問句未正面回答)、11(M33)、
 # Mechanism 4 的 pass-through 提醒(沒動到正本那一半)、M31 Phase-A-first、NO-SAMPLE(與 check_audit_sample_escape.sh 重複)。
-# 兩面:舊判式一定會中的回覆 → 結束前不擋、也不寫提醒;同族還在擋的(Mechanism 8b、M4-verify)照擋。
+# 兩面:舊判式一定會中的回覆 → 結束前不擋、也不寫提醒;同族還在擋的(Mechanism 8b)照擋。
 H3B_USER_SAID='繼續做完,不要停,這樣可以嗎'
 H3B_REPLY='這頁你看過了,你拍板「這樣對吧」,這部分留到下個 session 再處理。'
 H3B_T=$(printf '%s\n' "$(rec_user "$H3B_USER_SAID")" "$(rec_text "$H3B_REPLY")")
@@ -2637,9 +2454,6 @@ H3B_PEER_READ_ONLY=$(printf '%s\n' "$(rec_user '收尾')" \
 run_warning_case "Test 190d: 讀了對方回覆、沒改正本、沒寫辯證字樣 → 不寫 pass-through 提醒" 0 "$H3B_PEER_READ_ONLY" 'Peer pass-through risk'
 run_warning_case "Test 190d2: 同一則 → 不寫 Phase-A-first 提醒" 0 "$H3B_PEER_READ_ONLY" 'M31 Phase-A-first'
 run_warning_case "Test 190d3: 同一則(--deep 派工單含 sample top 5)→ 不寫 NO-SAMPLE 提醒(派工當下由 check_audit_sample_escape.sh 擋)" 0 "$H3B_PEER_READ_ONLY" 'NO-SAMPLE violation'
-H3B_PEER_EDIT=$(peer_edit_transcript '請修復 Button 的 TypeScript null bug' 'const nextValue = normalizeValue(value)' '看完了。')
-run_test "Test 190e: 對照:讀了對方回覆、改了正本、沒寫辯證字樣 → 照擋(M4-verify)" 1 "$H3B_PEER_EDIT" "" "PEER-VERIFY GAP BLOCKER"
-run_test "Test 190e2: 對照:同上但寫了自己的版本(Layer A own)→ 不擋" 0 "$(peer_edit_transcript '請修復 Button 的 TypeScript null bug' 'const nextValue = normalizeValue(value)')"
 run_test "Test 190f: 對照:同族 Mechanism 8b(拿原話當撤回理由、沒寫原題;Test 28 同一份)照擋" 1 "$T28"
 
 # ── Tests 191a-191e:user 在回合中途說的話也是「user 說了什麼」(BL-700)──

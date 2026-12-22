@@ -178,7 +178,7 @@ const STORIES = [
   ['AgentPanel「新對話(空狀態)」', 'design-system-components-agentpanel-展示--new-conversation', false, null],
   ['FileViewer「不支援的檔案類型」', 'design-system-components-fileviewer-展示--fallback-unknown-type', false, '#storybook-root button'],
   ['對話框「長內容:開啟狀態」', 'design-system-components-dialog-展示--long-content-open', true, null],
-  ['教學表格「圖示動作通用零件決策」(視窗寬 390)', TABLE_PAGE, true, null, { width: 390, axis: 'x', named: { index: 0, label: '圖示動作 3 步決策樹(可橫向捲動)' } }],
+  ['教學表格「圖示動作通用零件決策」(視窗寬 390)', TABLE_PAGE, true, null, { width: 390, axis: 'x', named: { index: 0, label: '圖示動作 2 步決策樹(可橫向捲動)' } }],
   ['教學表格「圖示動作通用零件決策」(視窗寬 1920)', TABLE_PAGE, false, null, { width: 1920, mustFit: true }],
   ['教學表格「圖示動作通用零件決策」(視窗寬 1440)', TABLE_PAGE, false, null, { width: 1440, bothWays: true }],
   ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],

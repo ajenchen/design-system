@@ -13,6 +13,7 @@
 # CI: .github/workflows/ci.yml 的 verify-browser-film(DS repo 專用,使用端沒有這個 job;本機 macOS 沙箱起不了 Chromium,真定格只在 CI)
 #
 # Needs: the repo's node_modules (npm ci), Playwright's Chromium, python3 with numpy and Pillow, git history with the base.
+# Last, dark_scroll.sh: the same engine on a dark product.
 # usage: bash scripts/tests/golden_check.sh <empty scratch dir> [base commit]
 # exit: 0 identical and the control caught; 1 a difference, or the control not caught; 2 bad arguments
 set -euo pipefail
@@ -53,4 +54,9 @@ else
   echo "CONTROL NOT CAUGHT: golden_engine.sh exit $rc, $n_changed still(s) changed (the comparison cannot fail; see $OUT/control.log)"
   exit 1
 fi
+echo "== a dark product: no white flash in a scroll (control: the engine before the split, which filled white)"
+WHITE_FILL=f7f55380a20c5df2ff939c2812d7b06421bf8b93
+mkdir -p "$OUT/white-src"
+git -C "$REPO" archive "$WHITE_FILL" -- "$ENGINE_REL" | tar -x -C "$OUT/white-src"
+bash "$HERE/dark_scroll.sh" "$OUT/white-src/$ENGINE_REL" "$ENGINE_DIR" "$OUT/dark"
 echo "GOLDEN CHECK: PASS"

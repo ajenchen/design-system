@@ -108,6 +108,16 @@ run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const id = `text-${row.id}`; cons
 expect_silent "10c. 一般字串 text-\${id} → silent"
 run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={`text-body ${TONE[tone]}`} id={`p-x`}>x</p>'
 expect_silent "10d. 整個 class 從對照表取 → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas${open ? " h-full" : ""}`}>x</section>'
+expect_silent "10e. 完整 class 後面整段加或不加 → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas${open ? "-subtle" : ""}`}>x</section>'
+expect_block "10f. 插值接在 class 名中間(-subtle) → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas${open && " h-full"}`}>x</section>'
+expect_block "10g. && 會接出 bg-canvasfalse → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`bg-canvas${open ? " h-full" : ""} text-${tone}`}>x</section>'
+expect_block "10h. 同一行另有真的拼接 → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`bg-canvas${open ? " h-full" : ""}-x`}>x</section>'
+expect_block "10i. 插值後面還接著字 → BLOCK"
 
 echo ""
 echo "=== Summary ==="

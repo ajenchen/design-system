@@ -114,7 +114,7 @@
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
- *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件(修前被搶回鉛筆)
+ *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件;改點頁面上的字 → 焦點不在鉛筆(修前都被搶回鉛筆)
  *   F-edit-next        Dialog 裡 LinkInput(改既有值 / 原本是空的)、InlineEdit 改完用滑鼠點下一欄 → 值提交、焦點在點的那一欄(修前落到對話框外殼)
  *   F-end-action       Input / NumberInput 的 endAction 清除 × 鍵盤按下後消失 → 焦點回輸入框(修前掉到 body);清除、上一筆、下一筆並排時同(不落到遞補上來的「上一筆」)
  *   F-end-action-keep  按了還在的 endAction(顯示密碼 ↔ 隱藏密碼,只換名字)→ 焦點留在它身上;按下時使用端自己把焦點移到別處、按鈕隨後消失 → 不搶
@@ -558,8 +558,8 @@ const MUTANTS = [
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    // F-remove-table-own 的第二步也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own'],
+    // F-remove-table-own 的第二步與「混合內容」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
@@ -614,7 +614,8 @@ const MUTANTS = [
   },
   {
     id: 'link-input-stale-focus-return',
-    what: 'LinkInput 無效的 Enter 也記「要還焦點」、離開欄位時不作廢(改好後點下一欄,焦點被搶回鉛筆;2026-12-22 前)',
+    what: 'LinkInput 無效的 Enter 也記「要還焦點」、離開欄位時不作廢(改好後用滑鼠離開,焦點被搶回鉛筆;2026-12-22 前)',
+    // 點下一欄那一步現在由 lib/focus-landing.ts 等焦點落定才卸載,搶不到;量得到的是點空白處離開那一步
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['F-link-enter-next'],
     apply: (src) => replaceOnce(replaceOnce(src, /returnFocusRef\.current = settleDraft\(\)/, 'returnFocusRef.current = true; settleDraft()'),
@@ -968,8 +969,9 @@ const MUTANTS = [
     id: 'modal-background-counts-popover',
     what: '開著的錨定浮層也當成 modal(Popover 開著時快捷鍵失效)',
     file: 'components/AppShell/modal-background.ts',
+    // 兩道判斷各自都擋得住非 modal 的 Popover(背景還點得到 / 是錨定浮層),只拿掉一道畫面不變,所以一起拿掉
     expectRed: ['K-cmddot-popover'],
-    apply: (src) => replaceOnce(src, /!el\.closest\('\[data-radix-popper-content-wrapper\]'\) && /, ''),
+    apply: (src) => replaceOnce(replaceOnce(src, /!el\.closest\('\[data-radix-popper-content-wrapper\]'\) && /, ''), /\n {2}if \(body\.style\.pointerEvents !== 'none' && [^\n]*\n/, '\n'),
   },
   {
     id: 'app-shell-cmddot-ignores-modal',
@@ -2704,8 +2706,12 @@ async function runChecks(page) {
   needs(enterInvalid.input && enterInvalid.invalid, 'LinkInput 打錯按 Enter 沒有留在編輯並變紅', enterInvalid)
   await d.click('main input[type=url]'); await d.clearFocused(); await d.type('acme.com'); await d.click('input[aria-label="備註"]')
   const afterEnter = await pageLink()
-  check('F-link-enter-next', 'contract', 'LinkInput 打了不合法網址按 Enter,改成 acme.com 後用滑鼠點「備註」→ 提交、焦點在備註(修前被搶回鉛筆)',
-    !afterEnter.input && afterEnter.url === 'https://acme.com' && afterEnter.active === 'INPUT:備註', { enterInvalid, afterEnter })
+  await d.click('button[aria-label="編輯連結"]'); await d.clearFocused(); await d.type('foo bar'); await d.press('Enter')
+  await d.click('main input[type=url]'); await d.clearFocused(); await d.type('acme.com/b'); await d.click('main [data-url]')
+  const afterEnterBlank = await pageLink()
+  check('F-link-enter-next', 'contract', 'LinkInput 打了不合法網址按 Enter,改成 acme.com 後用滑鼠點「備註」→ 提交、焦點在備註;同樣步驟改點頁面上的字 → 提交、焦點不跳到鉛筆(修前都被搶回鉛筆)',
+    !afterEnter.input && afterEnter.url === 'https://acme.com' && afterEnter.active === 'INPUT:備註'
+    && !afterEnterBlank.input && afterEnterBlank.url === 'https://acme.com/b' && afterEnterBlank.active === 'BODY', { enterInvalid, afterEnter, afterEnterBlank })
 
   // ── F-edit-next ──(各改一次,每次都用滑鼠點「備註」)
   await scene('editNext'); await openDialog()

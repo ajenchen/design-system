@@ -23,16 +23,6 @@
             "runtime": "bash",
             "outputMode": "blocking",
             "transcript": "stable-required"
-          },
-          {
-            "kind": "hook",
-            "hook": "check_codex_collab_5step.sh",
-            "runtime": "bash",
-            "outputMode": "governance-context-or-block",
-            "reviewSkill": "codex-collab",
-            "requires": [
-              "peer-review-binding"
-            ]
           }
         ]
       },
@@ -72,16 +62,6 @@
       {
         "matcher": "Bash",
         "hooks": [
-          {
-            "kind": "hook",
-            "hook": "check_codex_brief_invariants.sh",
-            "runtime": "bash",
-            "outputMode": "blocking",
-            "reviewSkill": "deep-audit-cross-codex",
-            "requires": [
-              "peer-cli"
-            ]
-          },
           {
             "kind": "hook",
             "hook": "check_bash_command_shape.sh",
@@ -367,11 +347,7 @@
             "kind": "hook",
             "hook": "check_audit_post_report_validator.sh",
             "runtime": "bash",
-            "outputMode": "governance-context-or-block",
-            "reviewSkill": "deep-audit-cross-codex",
-            "requires": [
-              "peer-review-binding"
-            ]
+            "outputMode": "governance-context-or-block"
           },
           {
             "kind": "hook",

@@ -52,7 +52,7 @@ Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`s
 | D10 | {有候選 N / 無候選 / 儀器全盲} | | |
 
 ### 逐項結局(Phase 1 每個 ID 一列) <!-- id: outcomes -->
-- {ID}:{commit sha} OR {ID}:沒做 —— {理由}
+- {ID}:{commit sha} OR {ID}:沒做 —— {理由;沒做但仍該做的,要附待辦編號}
 
 ### Human-only pending(只限產品／UI／UX SSOT 真取捨) <!-- id: human-only -->
 - {list or 無}
@@ -74,7 +74,7 @@ Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`s
 - **逐維三選一** = 表格每一列的維度代號。報告裡每一維的「判定」欄恰好一個:`有候選 N`(N 要寫數字)/ `無候選` / `儀器全盲`。SKILL.md D2 寫的「儀器全盲、無候選」視同 `儀器全盲`。子項的說明寫在其他欄,不要再用這三個詞。
 - **Retired** 每一項都要附一條 grep 指令(反引號包住的 `git grep …` / `grep …` / `rg …`),證明刪掉後沒有斷鏈。沒有退場就寫「無」;但 Retire rate 的 N 大於 0 時不得寫「無」。
   指令截斷輸出(`head`、`tail`、`-m`)或用 `rg` 卻沒帶 `-uu` 也紅;列出的項數不得少於 Retire rate 的 N。
-- **沒掉東西的證明**:validator 自己比 `<base>..HEAD`。治理檔裡被刪、那一行又提到 user 的「引文」,在 HEAD 任何檔都找不到就紅;被刪或搬走的檔,HEAD 還有別的檔提到它也紅(產生的檢視算讀者,紀錄類不算)。可以接受的逐筆照上面格式寫理由。
+- **沒掉東西的證明**:validator 自己比 `<base>..HEAD`。治理檔裡被刪、那一行或帶出它的上一行提到 user 的「引文」,在 HEAD 任何檔都找不到就紅;被刪或搬走的檔,HEAD 還有別的檔提到它也紅(產生的檢視算讀者,紀錄類不算)。可以接受的逐筆照上面格式寫理由。
 - **處置總表** 至少一列、每列有項數;合併的那一列要寫出舊錯例、合法例外、無關案例、近似情境四個結果。**機器時間與 token** 不得是空段。
 - **逐項結局**:Phase 1 清單的每個 ID 一列,開頭就是 ID。後面要嘛是 `<base>..HEAD` 裡真的有的 commit sha,要嘛是「沒做」加理由。理由寫「下次再做」「時間不夠」「下個 session」「省工」「context budget」或只寫「無」直接紅(共同 bootstrap 的「# 自主執行 canonical」把延後列為反 pattern)。
   - 引用的 commit 若在本規則生效之後,它的 `Prune-Items` 必須列了這個 ID;不是 prune commit(沒有 `Prune-Items`)也紅。只看「sha 在區間裡」的話,同一個 sha 貼給所有 ID 也會全綠。早於本規則的 commit 沒有 `Prune-Items` 可對,只核對在區間內,並逐一印出。
@@ -101,6 +101,7 @@ Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`s
 - 哪些 commit 算 prune commit:subject 的 type 是 `prune`,或括號 scope 含 `knowledge-prune`(例:`prune(knowledge-prune D5-02): …`、`fix(knowledge-prune 反駁 #1): …`)。只在內文提到 knowledge-prune 的不算。
 - 從本規則生效起才檢查:那個 commit 自己的 tree 裡已經有 `scripts/gates/static/validate-knowledge-prune-run.mjs`。更早的 commit 會逐一印出「早於本規則」再略過,不默默放行。
 - 每個 prune commit 要各有一行 `Prune-Items: <ID>, <ID>` 和 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`。這兩行不必在 git 的 trailer 區塊裡(和 `Co-Authored-By` 之間隔一個空行也讀得到);同一個鍵出現多次,以最後一行為準。`Phase0-After` 只驗格式,數值不重算;第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量;第四格是 Check 8 的 memory 索引增量基準,用 `node scripts/tools/validate-memory-contract.mjs --index-budget` 的 `entries` 量(同 SKILL.md「Phase 3 — Apply P0 + P1 fixes」的「每個 commit」條)。第四格從範本寫進這個佔位字的 commit 起必填、四格後面不得接字;更早的 commit 照三格驗(第四格的生效點看那個 commit 自己 tree 裡的本範本,不看日期)。
+- 全盤輪的收尾 commit 再帶一行 `Prune-Scope: full`(完整模式沒有這一行就紅;值只准 `full`)。session_start Check 2 的 180 天只認它;局部輪不寫。
 - `Prune-Items` 只能是 ID 清單:ID 之間用空白、逗號、頓號或斜線分隔都可以,但除此之外不得有別的字(例 `見內文`,或 `D4-03 / 04` 這種縮寫裡的 `04`),也不得一個 ID 都沒有。
 - `Prune-Items` 裡有 P2 項(用一行 `Prune-Priority: P2E` 宣告,或 findings 把該 ID 標成 `[P2E]` / `[P2H]`)時,只准 1 個 ID;數的是抽出來的不重複 ID,跟用哪種分隔符無關。
 

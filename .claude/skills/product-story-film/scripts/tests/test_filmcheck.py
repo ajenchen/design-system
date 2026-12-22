@@ -172,6 +172,12 @@ def main():
     rc, out = run('regress', sa, sb, '--out', os.path.join(d, 'sheets'))
     check('t01.png: identical' in out and 't02.png: changed in [0, 0, 960, 60]' in out, 'identical still passes, header change located', out)
     check(os.path.exists(os.path.join(d, 'sheets', 't02_before_after_diff.jpg')), 'before | after | diff sheet written', out)
+    check(rc == 1, 'a changed still exits 1', f'rc {rc}')
+    rc, out = run('regress', sa, sa)
+    check(rc == 0 and 'PASS: 0 stills differ' in out, 'the same stills exit 0', out)
+    os.remove(os.path.join(sb, 't02.png'))
+    rc, out = run('regress', sa, sb)
+    check(rc == 1 and '[MISSING] t02.png' in out, 'a still missing in the new folder is named and exits 1', out)
 
     print('layout (capture.cjs layout check, meta.json `layout`)')
     lay_root = os.path.join(d, 'layout_takes')

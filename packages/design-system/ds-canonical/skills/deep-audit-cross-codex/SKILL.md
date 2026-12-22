@@ -72,10 +72,35 @@ loudly-visible trust downgrade(`complianceStatus=blocked` + counts)。`promotion
 2026-08-04 起是可達 gate:complete coverage + 零 open findings 即通過——trust downgrade 是誠實
 註記而非結構性永假(永遠同值的 gate 零資訊量;§7 item 9)。
 
+## Owner composition
+
+This workflow composes other owners and never copies their mutable rules or counts:
+
+- audit dimensions and detailed rubrics: the design-system audit skill. Consume its complete current inventory through path and digest; change a rubric only there;
+- independent-peer transport and brief equality: the cross-provider collaboration skill;
+- genuine product／UI／UX SSOT decisions: the proposal skill;
+- propagation and drift prevention of approved rules: the canonical-placement skill;
+- duplicate, stale, or over-concrete rules found on the way: the governance-pruning skill.
+
+Generated provider views are projections, never alternate policy sources.
+
+## Permanent anti-patterns
+
+- skipping canonical inputs because they appear unchanged;
+- showing primary conclusions to the peer before its independent pass;
+- treating a renamed adapter or a same-provider worker as an independent peer;
+- accepting a response without matching inventory/rubric digests;
+- accepting claims without reproducing their evidence;
+- resolving disagreement by vote, authority label, or vague consensus;
+- running repeated generative audits after verified material findings reach zero;
+- claiming completion while a required gate is unavailable or unproven.
+
+## Evidence mapping
+
+For every objective, the final report identifies: the canonical source path and digest; the runtime/provider binding used; the coverage or verification artifact; the downstream generated views and consumers checked; and the unresolved blocker or explicit incompatibility reason.
+
 ## References
 
 - `references/phase-a-workflow.md` — Phase A repository-mode detection, input freezing, and triage/verification steps.
 - the Phase B peer-packet reference (`references/phase-b-*.md`) — peer packet, reconciliation, and response validation.
 - `references/triage-rubric.md` — decision routing, finding materiality, and convergence.
-- `references/skill-relationships-antipatterns-benchmarks.md` — owner composition and permanent anti-patterns.
-- `references/upstream-directives-r-mapping.md` — SSOT integrity contract and objective-to-evidence mapping.

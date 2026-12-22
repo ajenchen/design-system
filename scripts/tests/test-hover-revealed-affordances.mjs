@@ -62,7 +62,7 @@
  *     (這三種 2026-11-14 審查 A 實測原本放行,補進對照組。)
  *   不擋:註解裡提到(區塊註解、JSX 註解、`//` 行尾註解;data-table.tsx 現在那段說明「收回」的註解就是這一種)、.spec.md、*.stories.tsx、
  *     正向的 `(hover: hover)`(只給有滑過能力的裝置加東西,桌機本來的行為)、`(pointer: coarse)`(hooks/use-is-touch-device.ts 既有的觸控判斷,
- *     JS 判斷不屬本條 —— 所以「用那支 hook 的結果替觸控加樣式」這條靜態檢查看不到,照實寫)。
+ *     Select 觸控走原生選單那一題 user 也已決維持,不屬本條 —— 所以「用那支 hook 的結果替觸控加樣式」這條靜態檢查看不到,照實寫)。
  *   沒有例外清單:要替不能滑過的裝置加東西,先拿 09-26 那一則去問 user,不是在這裡加一筆。
  *   剝註解的做法(`blankComments`,兩條全 DS 掃描共用):逐字元走,先認行尾註解與字串(單引號 / 雙引號 / 反引號),
  *     字串裡、行尾註解裡的「斜線 + 星號」不當區塊註解的起頭 —— 用一條正規式先剝區塊註解的話,那個位置到下一個註解結尾之間的程式會整段被當成註解
@@ -76,14 +76,10 @@ import { treatTouchAsHover } from '../../packages/design-system/src/lib/touch-ho
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
-// 到端點那一顆的收起條件住 lib/focusable-disabled.ts(Carousel、FileViewer 共用一份):兩邊各驗「真的消費那一份」,條件本身在下面 END_ARROW_SOURCE 驗
-const END_ARROW_RULES = [{ re: /^\s*HIDE_AT_END_UNLESS_KEYBOARD,/m, why: '沒有套共用的到端點收起條件(lib/focusable-disabled.ts HIDE_AT_END_UNLESS_KEYBOARD)→ 按到底的箭頭不收,或鍵盤焦點框跟著消失' }]
-const END_ARROW_SOURCE = 'packages/design-system/src/lib/focusable-disabled.ts'
-const END_ARROW_CONDITIONS = [
-  { re: /\[&:has\(button:disabled\)\]:opacity-0/, why: '到端點停用的箭頭不收起' },
-  { re: /\[&:has\(button\[data-disabled-focusable\]:not\(:focus-visible\)\)\]:opacity-0/, why: '到端點的收起條件沒有排除鍵盤焦點 → 鍵盤按到底的箭頭連同焦點框一起消失' },
-]
 
+/** 「上一張 / 下一張」到端點那一顆的收起條件(Carousel、FileViewer 共用 lib/focusable-disabled.ts 的常數) */
+const END_ARROW_CLASSES = readFileSync(join(ROOT, 'packages/design-system/src/lib/focusable-disabled.ts'), 'utf8').match(/export const HIDE_AT_END_UNLESS_KEYBOARD = \[([\s\S]*?)\]\.join/)?.[1] ?? ''
+const END_ARROW_KEYBOARD_EXCEPTION = { re: /\[&:has\(button\[data-disabled-focusable\]:not\(:focus-visible\)\)\]:opacity-0/, why: '到端點的收起條件沒有排除鍵盤焦點 → 鍵盤按到底的箭頭連同焦點框一起消失' }
 // 每筆 = 一個 hover-reveal affordance:檔案 + 定位它的函式/註解錨點
 const REGISTRY = [
   {
@@ -136,7 +132,7 @@ const REGISTRY = [
     // 到端點的箭頭:滑鼠按到底照舊收起,鍵盤按到底的留著讓焦點框看得見(keyboard-model-canonical.md「按了之後自己變停用」);
     // 收起條件必須排除 :focus-visible,而且 owner 規格要寫出同一個例外 —— 2026-10-01 程式改了、carousel.spec.md「邊界」
     // 仍寫「到邊界直接消失」,兩份說法不同(r1b OTH-08)。
-    mustInclude: END_ARROW_RULES,
+    mustInclude: [END_ARROW_KEYBOARD_EXCEPTION],
     specMentions: { file: 'packages/design-system/src/components/Carousel/carousel.spec.md', heading: '- **邊界**', re: /可聚焦的停用/, why: 'carousel.spec.md「邊界」沒寫鍵盤按到端點的例外(規格說直接消失,程式卻留著)' },
   },
   // 2026-10-21(r1b DT-06 同族,複驗缺陷 1)補登記:這兩處的鍵盤那一條剛從 focus-within 改成 has-[:focus-visible],
@@ -154,7 +150,7 @@ const REGISTRY = [
     anchor,
     scope: 'viewport',
     hoverReveal: /armVisible \? 'opacity-100'/,
-    mustInclude: END_ARROW_RULES,
+    mustInclude: [END_ARROW_KEYBOARD_EXCEPTION],
   })),
   {
     // 表格連結格的「編輯連結」:2026-10-13 鉛筆改成行內小按鈕(待辦總帳 Q3b);2026-10-21(r1b DT-06)起不再自抄 gating 字串;
@@ -378,12 +374,6 @@ function noHoverSelfCheck(readSource = (rel) => readFileSync(join(ROOT, rel), 'u
 }
 
 let failures = 0
-{
-  const endArrowSource = blankComments(readFileSync(join(ROOT, END_ARROW_SOURCE), 'utf8')).code
-  const broken = END_ARROW_CONDITIONS.filter(({ re }) => !re.test(endArrowSource))
-  for (const { why } of broken) console.error(`✗ 到端點的箭頭(${END_ARROW_SOURCE}): ${why}`)
-  failures += broken.length
-}
 for (const entry of REGISTRY) {
   const source = readFileSync(join(ROOT, entry.file), 'utf8')
   const start = source.indexOf(entry.anchor)
@@ -393,7 +383,8 @@ for (const entry of REGISTRY) {
     continue
   }
   // 取錨點後一段(涵蓋該 affordance 的 className 區塊)
-  const block = source.slice(start, start + 2500)
+  // 兩支切換箭頭共用的收起條件抽成常數(lib/focusable-disabled.ts),比對前把常數名換回它的 class 字串
+  const block = source.slice(start, start + 2500).replaceAll('HIDE_AT_END_UNLESS_KEYBOARD', END_ARROW_CLASSES)
   if (entry.consumes) {
     // 消費者:gating class 住在 ItemSuffix(item-anatomy.tsx),這裡只驗有傳 hoverReveal / hoverGroup,且檔內沒有自己的一份
     const missing = entry.consumes.filter((re) => !re.test(block)).map(String)

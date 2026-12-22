@@ -104,11 +104,10 @@
       "description": "Batch fixes, verify claims at runtime, and complete one exhaustive end-of-batch regression scan.",
       "declaredIdentifiers": [],
       "allowedAssumptions": [
-        "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 4,
-      "assumptionFingerprint": "sha256:45202f237adbed348e84e4979ac466eb73182b7c790475672b99a7b158317a33"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce"
     },
     {
       "name": "canonical-reviewer",
@@ -160,15 +159,6 @@
       "classification": "provider-neutral",
       "projection": "provider-copy",
       "description": "Cluster captured user corrections and route approved learning to the correct canonical owner.",
-      "declaredIdentifiers": [],
-      "allowedAssumptions": []
-    },
-    {
-      "name": "codify-principle",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/codify-principle/SKILL.md",
-      "classification": "provider-neutral",
-      "projection": "provider-copy",
-      "description": "Turn an approved design principle into canonical text, enforcement, audit coverage, scaffolding, and learning artifacts.",
       "declaredIdentifiers": [],
       "allowedAssumptions": []
     },
@@ -226,11 +216,10 @@
       "declaredIdentifiers": [],
       "allowedAssumptions": [
         "provider-identity",
-        "provider-surface-path",
-        "provider-transport"
+        "provider-surface-path"
       ],
-      "assumptionFindingCount": 85,
-      "assumptionFingerprint": "sha256:8c0e6b2cb9c4293d45ab93b5834cd3a77ad22d079847253a476f15a70092b1b2"
+      "assumptionFindingCount": 70,
+      "assumptionFingerprint": "sha256:0ceb37a9c201bc3e6cb570ae9100168cb483e0d0a449f38ec7c4a5b3fd1d2a8f"
     },
     {
       "name": "ensure-canonical",
@@ -297,8 +286,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 21,
-      "assumptionFingerprint": "sha256:2b13f8b8be10cb46da77bcdbbe2c610f67b16c77140d3a7ae54957e09017a934"
+      "assumptionFindingCount": 20,
+      "assumptionFingerprint": "sha256:696fd4f171cf786a4e7649120d96b758d9ec2cb940274ebd7c7024c193deac07"
     },
     {
       "name": "new-component",
@@ -311,8 +300,8 @@
       "allowedAssumptions": [
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 13,
-      "assumptionFingerprint": "sha256:7bfdbfda8e41087c243da76403a55d4e8da1db234205297bec94e49f9caa9eed"
+      "assumptionFindingCount": 9,
+      "assumptionFingerprint": "sha256:9123cba04b9262f3c9be94a876689d29eb7547781d5e689bbfb3b8bc3804618d"
     },
     {
       "name": "performance-audit",
@@ -353,8 +342,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 3,
-      "assumptionFingerprint": "sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118"
     },
     {
       "name": "prototype",
@@ -380,15 +369,6 @@
       "classification": "provider-neutral",
       "projection": "provider-copy",
       "description": "Follow the standard five-step release and the pre-merge release consent before opening, merging, or releasing a pull request.",
-      "declaredIdentifiers": [],
-      "allowedAssumptions": []
-    },
-    {
-      "name": "story-auto-compile-migrate",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md",
-      "classification": "provider-neutral",
-      "projection": "provider-copy",
-      "description": "Migrate component stories to the registry-driven auto-compile structure with judgment checkpoints.",
       "declaredIdentifiers": [],
       "allowedAssumptions": []
     },

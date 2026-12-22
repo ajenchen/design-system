@@ -931,7 +931,6 @@ function canonicalHookRecords(registry, sourceRoot) {
     outputMode: descriptor.outputMode,
     inputContract: descriptor.inputContract || 'event-v1',
     transcriptRequirement: descriptor.transcript || 'none',
-    requirements: [...(descriptor.requires || [])].sort(),
     descriptor,
   }))))
 }
@@ -990,7 +989,6 @@ export function buildProviderHookCoverage({ registry = PROVIDER_REGISTRY, source
         outputMode: record.outputMode,
         inputContract: record.inputContract,
         transcriptRequirement: record.transcriptRequirement,
-        requirements: record.requirements,
       }
       if (exclusion) {
         excluded.push({
@@ -1140,7 +1138,6 @@ export function hookEligibilityForProvider(providerId, descriptor, registry = PR
     providerId,
     descriptor,
     hasUsableVersionedTranscript,
-    allowDeferredSelection: true,
   })
 }
 

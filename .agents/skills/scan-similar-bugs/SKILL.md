@@ -1,6 +1,6 @@
 ---
 name: scan-similar-bugs
-description: Run at batch end when release:status lists it under 防線健康(≥ 2 fix commits on the branch without a scan) — extracts root-cause anti-pattern, greps DS-wide for same pattern, runs visual verify, batches related fixes. Closes M10 mechanical gap. Invoke via /scan-similar-bugs.
+description: Run at batch end when release:status lists it under 防線健康(≥ 2 fix commits on the branch without a scan) — extracts root-cause anti-pattern, greps DS-wide for same pattern, runs visual verify, batches related fixes. Invoke via /scan-similar-bugs.
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md; provider: codex; do not edit this adapter view. -->
@@ -19,14 +19,14 @@ description: Run at batch end when release:status lists it under 防線健康(�
 **對位其他 skill**:
 - `/design-system-audit` 是**定期 batch** full-dim audit
 - `/visual-audit` 是**單次視覺對齊** check
-- 本 skill 是 **batch-end-only root-pattern scan**(2026-05-12 independent review 抓 infra conflict 重構:per-fix → batch-end,對齊 `/bug-fix-rhythm` Phase 2-3 batch fix + single end-verify canonical;M32 split 後 batch-end home 移至 bug-fix-rhythm skill)
+- 本 skill 是 **batch-end-only root-pattern scan**(對齊 `/bug-fix-rhythm` Phase 2-3:整批修完才驗一次)
 
 ## When to invoke
 
-**強制(auto-chain)— batch-end only**(2026-05-12 重構,per independent review):
+**強制(auto-chain)— batch-end only**:
 - multi-issue session 結束後**一次**(不是每 fix 一次)
 - session 內 ≥ 2 fix commit 觸發批次 root-pattern scan
-- 機械觸發(DS repo 專用;使用端沒有這個觸發:batch 結束時自己數這條分支標題含「修」或 fix 的 commit,≥ 2 個就跑一次,並在 commit 訊息加同一行)= `npm run release:status`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit(標題任一處含「修」或 fix 這個字)、又沒有任何 commit 訊息有獨立一行 `Similar-Bugs-Scan: <範圍與結果>` → 列成到期(判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息加那一行,它就不再列;只在訊息裡提到技能名不算。(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
+- 機械觸發(DS repo 專用;使用端沒有這個觸發:batch 結束時自己數這條分支標題含「修」或 fix 的 commit,≥ 2 個就跑一次,並在 commit 訊息加同一行)= `npm run release:status`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit(標題任一處含「修」或 fix 這個字)、又沒有任何 commit 訊息有獨立一行 `Similar-Bugs-Scan: <範圍與結果>` → 列成到期(判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息加那一行,它就不再列;只在訊息裡提到技能名不算。
 
 **手動 invoke**:
 - user 明言「掃同類 bug / 看其他元件有沒有 / 全 DS scan」
@@ -51,12 +51,13 @@ description: Run at batch end when release:status lists it under 防線健康(�
 ### Phase 0 — 抓 root-cause anti-pattern
 
 ```bash
-# 讀 last fix commit message + diff
-git log -1 --format='%s%n%n%b'
-git show HEAD --stat
+# 這條分支還沒掃過的每一個修正 commit,不是只看最後一個(標題含「修」或 fix)
+git fetch -q origin main
+git log origin/main..HEAD --format='%h %s' | grep -iE '修|\bfix\b'
+git show <每一個 hash>
 ```
 
-從 commit message + diff 抽出 grep-able pattern。常見類型:
+使用端的主分支不叫 main 就換成它的名字。逐個從 commit message + diff 抽出 grep-able pattern。常見類型:
 
 | Bug 類型 | Anti-pattern grep target |
 |---|---|
@@ -76,9 +77,10 @@ git show HEAD --stat
 
 **Static grep**(快,適合 token / class / API mis-use):
 ```bash
-grep -rnE "$ANTI_PATTERN" packages/design-system/src/ --include="*.tsx" \
-  | grep -v "test_\|stories\|node_modules"
+grep -rnE "$ANTI_PATTERN" packages/design-system/src/ --include="*.tsx"
 ```
+
+範例(`*.stories.tsx`)也要掃,讀者會照抄;使用端把路徑換成自己的畫面資料夾。
 
 **Playwright visual scan**(慢,適合 geometry / a11y / interaction):
 ```bash
@@ -116,7 +118,7 @@ Execution:
 ### Phase 3 — Visual / unit verify
 
 - Visual:跑 `npm run icons:scan` 或 dim-specific scan
-- Unit:跑 `npm run hooks:test`
+- Unit:只跑改到的測試(改到 hook 就 `npm run hooks:test -- test_x.sh`),全套由 CI 跑
 - 型別:`npm run build:lib`(設計系統本庫的 `tsc -b` 不檢查 DS 原始碼,不算)
 - 全綠才繼續
 
@@ -125,7 +127,7 @@ Execution:
 ```markdown
 ## Scan-similar-bugs report
 
-### Root cause(來自 last fix commit `<hash>`)
+### Root cause(每個修正 commit `<hash>` 一段)
 - Pattern:{ANTI_PATTERN}
 - Origin file:{first detected location}
 
@@ -146,8 +148,8 @@ Execution:
 
 寫進:
 - 對應 commit message
-- `memory/` 若是 cross-session pattern
-- 本 skill `references/` 若是 reusable detection 公式
+- `governance/memory/` 若是 cross-session pattern(DS repo 專用)
+- 本檔 Phase 0 的表,若是可重複用的偵測寫法
 
 ---
 
@@ -172,13 +174,12 @@ N 個 candidate 的修法 scope由 agent 依 frozen scope、canonical、tests �
 | `/visual-audit` | 單次視覺對齊 | Phase 3 verify 用 |
 | `/scan-similar-bugs`(本) | **batch-end root-pattern grep + verify** | M10 mechanical 落地 |
 | `/knowledge-prune` | governance prune(session_start:上次 prune 超過 180 天或各檔門檻到了才觸發) | 不重複 |
-| `check_canonical_propagation.sh` E.2(hook;原 check_l3_primitive_import.sh folded 折入,P0 BLOCK) | L3 primitive import 違規 | 即時 detect,本 skill 是 batch retro scan |
-| `pre_write_subsumption_check.sh`(retired 2026-06 → canonical `hooks/retired/`;新 file / M-row 治理由 `session_start_governance_check.sh` + `enforce_home_charter.sh` 現役防線接手)| 新 file / M-row | 不重複 |
+| `check_canonical_propagation.sh` E.2(hook,P0 BLOCK) | L3 primitive import 違規 | 即時 detect,本 skill 是 batch retro scan |
 
 **3 層 防線**:
 - Hook(pre/post tool):**寫的瞬間** detect
 - 本 skill(batch-end):**一批修完後** scan DS-wide
-- `/design-system-audit`(periodic):**季度** full-dim sweep
+- `/design-system-audit`:全 dim 稽核,觸發照它自己的 SKILL
 
 ---
 
@@ -200,4 +201,4 @@ N 個 candidate 的修法 scope由 agent 依 frozen scope、canonical、tests �
 - (b) Detection false positive → 修 grep regex 或加 allowlist 註解 pattern
 - (c) Phase 1 漏掃 location → 補 grep scope(extend 到 hooks/ / scripts/ etc)
 
-回填 SKILL.md 或 references/ 形成累積資產。
+回填本 SKILL.md。
