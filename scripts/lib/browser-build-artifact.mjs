@@ -30,6 +30,11 @@
  * dist 比原始碼舊的檢查、requireFreshStorybookBuild 的 mtime 退路)看到的時間順序跟「簽出之後在這一格建置」完全一樣 ——
  * 不論 artifact 下載有沒有保留原本的檔案時間(沒有實測過,兩種情形都不影響判定)。之後才改的原始碼照樣比建置新。
  *
+ * 參考 Storybook(合併基底的那一份,DataTable 逐像素基準的六片共用;2026-12-22 前六片各建一次):
+ *   --pack-reference=<暫存區> / --restore-reference=<暫存區>,一棵樹 tmp/ref-storybook,逐檔大小照同一套清單核對。
+ *   stamp 的 commit 是它自己 build-info.json 的 commit,不跟 HEAD 比(本來就是別的 commit);它是不是合併基底由用它的閘判
+ *   (scripts/tools/data-table-baseline-invariant.mjs,不是就 INSTRUMENT-FAIL)。
+ *
  * 結束碼:0 成立;2 + 標記(MISSING-BUILD / STALE-BUILD / INSTRUMENT-FAIL,lib/browser-gate-markers.mjs)= 建置不能用;1 = 用法 / 工作樹狀態錯。
  * 兩面對照(舊 artifact 必紅、對的 artifact 必綠、缺檔必紅):scripts/tests/lib/test-browser-build-artifact.mjs。
  */
@@ -44,6 +49,8 @@ import { buildFileManifest, StorybookBuildNotStableError, verifyBuildManifest } 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 /** artifact 裡的三棵建置樹(repo 相對):瀏覽器閘讀的 Storybook,與 build:lib 的兩份 dist(閘與測試直接讀,Storybook 也建自它們) */
 export const ARTIFACT_TREES = Object.freeze(['storybook-static', 'packages/design-system/dist', 'packages/storybook-config/dist'])
+/** 參考 Storybook 的 artifact 只有這一棵樹 */
+export const REFERENCE_TREE = 'tmp/ref-storybook'
 export const STAMP_FILE = 'browser-build-artifact.json'
 /** 還原時新鮮度守衛看的建置輸入(Storybook 與兩份 dist 都由它們建出) */
 export const BUILD_INPUTS = Object.freeze(['packages/design-system/src', 'packages/storybook-config', '.storybook', 'apps', 'src'])
@@ -53,9 +60,9 @@ const headOf = (root) => { try { return execFileSync('git', ['-C', root, 'rev-pa
 /**
  * 暫存區裡的 artifact 能不能用(不碰工作樹;純讀檔)。回 { ok, marker, problems, fileCount }。
  * @param {string} stageDir 下載的位置
- * @param {{ head: string|null }} facts 這一格簽出的 HEAD
+ * @param {{ head: string|null, trees?: readonly string[] }} facts 這一格簽出的 HEAD(參考建置傳它自己的 commit);trees = 應該有哪幾棵樹
  */
-export function checkStagedArtifact(stageDir, { head }) {
+export function checkStagedArtifact(stageDir, { head, trees: expected = ARTIFACT_TREES }) {
   const stampPath = join(stageDir, STAMP_FILE)
   if (!existsSync(stampPath)) return { ok: false, marker: MISSING_BUILD_MARKER, problems: [`${stampPath} 不存在(artifact 沒下載到,或不是 --pack 產生的)`], fileCount: 0 }
   let stamp = null
@@ -68,8 +75,8 @@ export function checkStagedArtifact(stageDir, { head }) {
   const problems = []
   let fileCount = 0
   const listed = Object.keys(stamp.trees).sort()
-  if (JSON.stringify(listed) !== JSON.stringify([...ARTIFACT_TREES].sort())) problems.push(`artifact 的樹 ${listed.join(', ')} 不是 ${ARTIFACT_TREES.join(', ')}`)
-  for (const rel of ARTIFACT_TREES) {
+  if (JSON.stringify(listed) !== JSON.stringify([...expected].sort())) problems.push(`artifact 的樹 ${listed.join(', ')} 不是 ${expected.join(', ')}`)
+  for (const rel of expected) {
     const dir = join(stageDir, rel)
     if (!existsSync(dir)) { problems.push(`${rel}:不在 artifact 裡`); continue }
     try {
@@ -142,10 +149,39 @@ export async function restore(stageDir, { root = REPO } = {}) {
   console.log(`✓ browser-build artifact:commit ${head.slice(0, 12)} = HEAD;${ARTIFACT_TREES.length} 棵樹 ${verdict.fileCount} 檔逐檔大小相符,已放回工作樹(檔時間設成 ${now.toISOString()})`)
 }
 
+const commitOfBuild = (dir) => { try { return JSON.parse(readFileSync(join(dir, 'build-info.json'), 'utf8')).commit ?? null } catch { return null } }
+
+/** 參考建置 job:tmp/ref-storybook 複製進 stageDir,寫它自己的 commit + 檔案清單 */
+export function packReference(stageDir, { root = REPO } = {}) {
+  const from = join(root, REFERENCE_TREE)
+  if (existsSync(stageDir) && readdirSync(stageDir).length) fail(1, `✗ ${stageDir} 已經有東西 —— 不把這次的建置跟別的混在一起`)
+  if (!existsSync(join(from, 'index.json'))) fail(1, `✗ 沒有 ${REFERENCE_TREE}/index.json —— 參考 Storybook 還沒建`)
+  const commit = commitOfBuild(from)
+  if (!commit) fail(1, `✗ ${REFERENCE_TREE}/build-info.json 讀不到 commit —— 不知道這份參考是哪個 commit 的,不打包`)
+  cpSync(from, join(stageDir, REFERENCE_TREE), { recursive: true })
+  const manifest = buildFileManifest(join(stageDir, REFERENCE_TREE))
+  writeFileSync(join(stageDir, STAMP_FILE), `${JSON.stringify({ version: 1, commit, packedAt: new Date().toISOString(), trees: { [REFERENCE_TREE]: manifest } }, null, 2)}\n`)
+  console.log(`✓ 參考 Storybook artifact:commit ${commit.slice(0, 12)};${manifest.fileCount} 檔 / ${manifest.totalBytes} 位元組 → ${stageDir}`)
+}
+
+/** 像素基準的每一片:逐檔核對 → 搬到 tmp/ref-storybook */
+export function restoreReference(stageDir, { root = REPO } = {}) {
+  const commit = commitOfBuild(join(stageDir, REFERENCE_TREE))
+  if (!commit && existsSync(join(stageDir, STAMP_FILE))) fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:artifact 裡讀不到 ${REFERENCE_TREE}/build-info.json 的 commit —— 不是參考 Storybook 的 artifact,或下載不完整(不放回工作樹)`)
+  const verdict = checkStagedArtifact(stageDir, { head: commit, trees: [REFERENCE_TREE] })
+  if (!verdict.ok) fail(2, `✗ ${verdict.marker}:參考 Storybook artifact 不能用 —— ${verdict.problems.join(';')}(不放回工作樹)`)
+  if (existsSync(join(root, REFERENCE_TREE))) fail(1, `✗ 工作樹已經有 ${REFERENCE_TREE} —— 不把 artifact 跟別的建置混在一起`)
+  move(join(stageDir, REFERENCE_TREE), join(root, REFERENCE_TREE))
+  console.log(`✓ 參考 Storybook artifact:commit ${commit.slice(0, 12)};${verdict.fileCount} 檔逐檔大小相符,已放到 ${REFERENCE_TREE}`)
+}
+
 if (isDirectRun(import.meta.url)) {
   const [arg, ...rest] = process.argv.slice(2)
   const value = (name) => (arg?.startsWith(`--${name}=`) ? arg.slice(name.length + 3) : null)
-  if (rest.length || !(value('pack') || value('restore'))) fail(1, 'usage: browser-build-artifact.mjs --pack=<暫存區> | --restore=<暫存區>')
-  if (value('pack')) pack(resolve(value('pack')))
+  const mode = ['pack', 'restore', 'pack-reference', 'restore-reference'].find((name) => value(name))
+  if (rest.length || !mode) fail(1, 'usage: browser-build-artifact.mjs --pack=<暫存區> | --restore=<暫存區> | --pack-reference=<暫存區> | --restore-reference=<暫存區>')
+  if (mode === 'pack') pack(resolve(value(mode)))
+  else if (mode === 'pack-reference') packReference(resolve(value(mode)))
+  else if (mode === 'restore-reference') restoreReference(resolve(value(mode)))
   else await restore(resolve(value('restore')))
 }

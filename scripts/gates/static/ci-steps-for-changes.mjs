@@ -1016,8 +1016,15 @@ export function selectJobs({ files, doc, self = {}, full = [] }) {
     for (const up of buildUpstreams(doc, job)) {
       if (self.workflowJobs?.has(up)) add(`ci.yml 裡它等的 job ${up} 的定義改了`)
       for (const step of jobs[up]?.steps ?? []) {
+        const functions = shellFunctions(step.run)
         for (const line of commandLines(step.run)) {
-          if (!PREP.some((re) => re.test(line))) continue
+          if (!PREP.some((re) => re.test(line))) {
+            // 不是準備樣式的建置行(build-reference-artifact 的參考建置 / 打包):讀到改到的檔照樣選下游
+            const r = readsOfLine(line, functions)
+            for (const f of files) { const w = footprintHit(f, r.fp); if (w) { classified.add(f); add(`它等的 job ${up} 讀 ${f}(${w})`) } }
+            if (files.length && r.unknown.length) add(`它等的 job ${up} 有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
+            continue
+          }
           const closure = new Set()
           for (const f of scriptsOfCommand(line).files) importClosure(f, closure)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`它等的 job ${up} 的準備步驟的程式改了(${f})`) }

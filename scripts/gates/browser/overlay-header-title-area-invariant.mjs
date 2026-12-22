@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只判每一格的字放不放得下、取滑過的點;每一格事先寫明該放得下或放不下,量到的跟寫明的不同就記成儀器失效,字寬變了不會默默換判定(BL-276;判準見 scripts/lib/cjk-font-probe.mjs)
 /**
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500)」
