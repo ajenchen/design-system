@@ -158,7 +158,7 @@ export interface MenuItemProps
    * 第一行行尾塞不下時的備案(例:右上時間 = `tag`、右下未讀數 = 這裡)。有它時 `tag` 一起排進內容欄,兩個行尾的右緣對成一直線。
    */
   descriptionLineEndContent?: React.ReactNode
-  /** 後綴自訂內容（ReactNode），用於 DropdownMenu 的 badge/endIcon/shortcut 等 */
+  /** 列尾自訂內容（ReactNode），用於操作、箭頭、快捷鍵；狀態、數量、時間這類文字放 `tag`（menu-item.spec.md「後綴的位置與對齊」） */
   endContent?: React.ReactNode
   /** 停用 */
   disabled?: boolean

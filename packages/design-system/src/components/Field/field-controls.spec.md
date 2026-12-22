@@ -321,8 +321,8 @@ Select 支援兩種顯示模式（`display` prop）：
 
 | 模式 | edit | readonly / disabled | 適用場景 |
 |------|------|---------------------|---------|
-| `plain`(預設) | 原生 select 純文字 + ChevronDown | 跟 Input 一致（純文字 + 標準 padding） | 狀態、類別等文字選項 |
-| `tag` | Tag + 隱藏 select overlay + ChevronDown | Tag + tagPadding | 需要視覺標記的選項（顏色標籤等） |
+| `plain`(預設) | 純文字 + ChevronDown | 跟 Input 一致（純文字 + 標準 padding） | 狀態、類別等文字選項 |
+| `tag` | Tag + ChevronDown | Tag + tagPadding | 需要視覺標記的選項（顏色標籤等） |
 
 `plain` 模式可搭配 `startIcon`(代表 value 的圖示,如狀態 icon;2026-05-01 由 `text` 改名 `plain`,rationale 見 `select.spec.md`)。
 
@@ -476,7 +476,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 |---|---|---|
 | Combobox、DatePicker 單日、TimePicker | 外層持有，編輯時成對傳 `value` 與 `onChange` | 控件管理，`defaultOpen` 設初始值，`onOpenChange` 通知 |
 | DatePicker.Range | 同上 | 只收 `defaultOpen`，兩端焦點與開關由控件協調 |
-| Select | 可由外層持有，也可用 `defaultValue` 初始化 | 自建選單同第一列，原生選單由系統管理 |
+| Select | 可由外層持有，也可用 `defaultValue` 初始化 | 同第一列 |
 | SelectMenu | 外層持有，回呼名為 `onValueChange` | 可傳 `open` 控制，也可只給 `defaultOpen`，兩種都能接 `onOpenChange` |
 
 - **誰保存選值？** 只有外層持有時（controlled-only），表單或應用程式保存唯一的選取結果，控件只需管理搜尋、草稿等暫態，不用跟第二份選值雙向同步。這幾個控件的 `value` 與回呼在型別上都能省略，省略時仍然不提供 `defaultValue` 後備值。Select 的例外及兩種值同傳時的優先順序見 `../Select/select.spec.md`「Controlled / Uncontrolled dual-mode」。

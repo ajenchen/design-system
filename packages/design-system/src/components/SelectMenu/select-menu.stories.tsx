@@ -204,7 +204,7 @@ export const MultiSearchable: StoryObj = {
 }
 
 // 不能打字的多選清單:空白鍵 = 勾 / 取消反白的那一項,清單留著(同 Enter);焦點在「全選」鈕時空白鍵是按那顆鈕(select-menu.spec.md「A11y 預設」)。
-export const SpaceTogglesMultiple: Story = {
+export const SpaceTogglesMultiple: StoryObj = {
   name: '多選清單用空白鍵勾選(回歸鎖)',
   tags: ['test-only'],
   render: () => {

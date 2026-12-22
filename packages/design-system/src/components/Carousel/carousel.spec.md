@@ -160,7 +160,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 
 ### 位置與互動
 
-- 底部中央:水平置中、貼齊媒體底緣疊於其上(定位 class 見 `.tsx`);垂直輪播改在右側中央直排(見「Orientation」)
+- 底部中央:水平置中、貼齊媒體底緣疊於其上(定位 class 見 `.tsx`);垂直輪播改在右側中央直排(【AI 建議,待 user 選】;見「Orientation」)
 - 間距:`gap-1.5`(6px)
 - 點擊:`scrollTo(i)` 直接跳該張
 - 鍵盤:每個 dot 是 `<button>`,`Tab` 可進入
@@ -222,7 +222,7 @@ Carousel 常疊在圖片上,沿用 Ant Carousel 的「白點於照片上」慣�
 | `horizontal` ★default | 99% 場景(hero banner / product image / testimonial) |
 | `vertical` | 少見,用於長內容垂直輪播(影片 feed、垂直故事卡);範例目前沒有示範 |
 
-`vertical` 時 `CarouselPrevious` / `CarouselNext` 自動旋轉 90° 並改為 `top-3` / `bottom-3`;`CarouselDots` 改到右側中央直排(`right-3`)、現張改成加高,命中區兩軸對調 —— 底部中央是「下一張」的位置,留在那裡會被箭頭蓋住、按不到(Swiper 垂直方向的分頁點同樣放右側中央直排,[pagination.css#L100-L122](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L99-L122))。
+`vertical` 時 `CarouselPrevious` / `CarouselNext` 自動旋轉 90° 並改為 `top-3` / `bottom-3`;`CarouselDots` 改到右側中央直排(`right-3`)、現張改成加高,命中區兩軸對調【AI 建議,待 user 選】—— 底部中央是「下一張」的位置,留在那裡會被箭頭蓋住、按不到(Swiper 垂直方向的分頁點同樣放右側中央直排,[pagination.css#L100-L122](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L99-L122))。
 
 ---
 

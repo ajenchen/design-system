@@ -64,7 +64,7 @@
  *        並排 / 浮層 / 提示開著各走一遍「一次少一層」),不在本閘重量。
  *        2026-11-25 加 E-inline-edit-custom / F-inline-edit-enter-focus(Calendar 詳情浮層的欄位用 InlineEdit 包 Select / DatePicker,calendar.spec.md
  *        「Esc(一次少一層)」):修前只有預設的 Input / Textarea 經 editSettleKeyProps 宣告一層,自訂 renderEdit 沒有任何人宣告,
- *        桌機 Select 又不接 autoFocus —— 實測 Dialog 裡按 Esc 第一下(不開選單)/ 第二下(開選單)就連對話框一起關。
+ *        Select 又沒有 autoFocus 參數 —— 實測 Dialog 裡按 Esc 第一下(不開選單)/ 第二下(開選單)就連對話框一起關。
  *        同日加 E-inline-edit-custom-date(審查者探針抓到):編輯容器的「就近的那一層」「Radix 已用掉」兩道防線在 Select 那兩列沒有一下 Esc 要它們擋,
  *        拿掉兩道 37 列照綠;真正承重的是焦點留在輸入框的可打字 DatePicker —— 兩道各守一段(打了字 / 沒打字),所以那一列走兩段。
  *
@@ -75,7 +75,7 @@
  *   E-inline-edit-custom Dialog 裡的 InlineEdit 用 renderEdit = Select(進編輯即開選單,inline-edit.stories.tsx「狀態」同一個寫法;選了只改草稿、不提交):
  *                      選「已完成」→ 再開選單 → 第一下 Esc 只關選單、草稿不動、仍在編輯 → 第二下取消編輯(值不變、onCommit 0 次、焦點回檢視鈕)、
  *                      對話框不關 → 第三下關(2026-11-25,calendar.spec.md「Esc(一次少一層)」;修前第二下就連對話框一起關)
- *   F-inline-edit-enter-focus Dialog 裡的 InlineEdit 用 renderEdit = Select、不開選單(桌機 Select 的 autoFocus 無作用)→ 進編輯後焦點在編輯控件上
+ *   F-inline-edit-enter-focus Dialog 裡的 InlineEdit 用 renderEdit = Select、不開選單(Select 沒有 autoFocus 參數)→ 進編輯後焦點在編輯控件上
  *                      → 第一下 Esc 取消編輯、焦點回檢視鈕、對話框不關 → 第二下關(2026-11-25;修前焦點停在對話框本身,第一下就關)
  *   F-inline-edit-click-open Calendar 內建詳情的「開始」欄(InlineEdit + DatePicker showTime;2026-12-08 BL-353 前是時間欄的 DatePicker.Range)用**滑鼠**點一下進編輯 → 日曆面板開好、焦點在面板裡
  *                      → Esc 關面板(仍在編輯、焦點回編輯控件)→ Esc 取消編輯(焦點回檢視鈕、onEventChange 0 次)→ Esc 關詳情;焦點從不落 body
@@ -1280,7 +1280,7 @@ function InlineSelectScene({ openOnEdit }) {
     <Shell title="工作項目">
       <InlineEdit label="狀態" value={v} onCommit={(n) => { count('inlineSel'); setV(n) }}
         renderRead={(x) => <Select mode="view" display="tag" value={x} options={STATUS} />}
-        renderEdit={(p) => <Select autoFocus display="tag" aria-label={p['aria-label']} value={p.value} options={STATUS} defaultOpen={openOnEdit} onChange={(n) => p.onChange(n)} />} />
+        renderEdit={(p) => <Select display="tag" aria-label={p['aria-label']} value={p.value} options={STATUS} defaultOpen={openOnEdit} onChange={(n) => p.onChange(n)} />} />
       <p data-inline-sel>{v}</p>
     </Shell>
   )
@@ -2610,7 +2610,7 @@ async function runChecks(page) {
     && steps[1].dialog && !steps[1].editing && steps[1].value === 'doing' && steps[1].calls === 0 && steps[1].active === 'BUTTON:編輯 狀態'
     && !steps[2].dialog && neverBody(steps), { picked, before, steps })
 
-  // ── F-inline-edit-enter-focus(自訂編輯控件 = Select,不開選單;桌機 Select 的 autoFocus 無作用)──
+  // ── F-inline-edit-enter-focus(自訂編輯控件 = Select,不開選單;Select 沒有 autoFocus 參數)──
   await scene('inlineSelectClosed'); await openDialog()
   await d.click('#scene-dialog button[aria-label="編輯 狀態"]')
   const entered = await snap('inlineSel')

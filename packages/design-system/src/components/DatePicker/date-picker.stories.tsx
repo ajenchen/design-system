@@ -480,3 +480,15 @@ export const ShowTimeRange: Story = {
     </div>
   ),
 }
+
+// 不能打字的日期欄位:停在欄位上按 ↓ 打開日曆,跟可打字的一樣(date-picker.spec.md「A11y 預設」Trigger 鍵盤)
+export const ArrowDownOpensNonTypeable: Story = {
+  name: '不能打字的欄位按 ↓ 打開日曆(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <LiveDatePicker value="2026-04-15" aria-label="到期日" />,
+  play: async ({ canvasElement }) => {
+    within(canvasElement).getByRole('combobox').focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await within(document.body).findByRole('dialog', { name: '日期選擇' })
+  },
+}

@@ -876,7 +876,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 onMouseDown={handleFieldMouseDown}
                 // Radix PopoverTrigger 只 compose onClick(onOpenToggle),`<div>` trigger 無
                 // native Enter/Space→click → 自建 onKeyDown 開 popover(對齊 select.tsx desktop
-                // trigger canonical:Enter/Space → 開;Esc → 關)。typeable 模式不攔 — 內層
+                // trigger canonical:Enter / Space / ↓ → 開;Esc → 關)。typeable 模式不攔 — 內層
                 // <input> 自有 Enter/Esc 語意(commit / reset draft);點欄位任何地方都開(見上方 handleFieldClick),
                 // 避免 div 層 keydown 與 input 衝突。
                 onKeyDown={typeable ? undefined : (e) => {
@@ -886,7 +886,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   // 事件來自欄位裡的按鈕(「清除日期」)時照按鈕自己的行為走 —— 否則下面的 preventDefault 取消按鈕的啟動、
                   // 反而打開日曆,鍵盤永遠清不掉(2026-09-30 實測 Enter / 空白都是;Select / Combobox / TimePicker 2026-07-14 已修同一條,本檔漏了)
                   if (e.target !== e.currentTarget && (e.target as HTMLElement).closest?.('button')) return
-                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true) }
+                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) }
                   if (e.key === 'Escape') setOpen(false)
                 }}
               >
@@ -1074,7 +1074,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
-                <NowButton variant="tertiary" unavailable={todayUnavailable} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
+                <NowButton unavailable={todayUnavailable} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
                 {needConfirm ? (
                   <Button variant="primary" size="sm" onClick={handleConfirm} disabled={!draft}>{labels.confirm}</Button>
                 ) : (
@@ -1810,7 +1810,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
               {!showTime && (
                 // 今天不可選時停用,同單日那一顆;區間的「不可選」與日期格同一支判斷(順序不合也算,否則寫出起晚於迄)
-                <NowButton variant="tertiary" unavailable={isDayDisabled(new Date())} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
+                <NowButton unavailable={isDayDisabled(new Date())} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
               )}
               {needConfirm ? (
                 <Button

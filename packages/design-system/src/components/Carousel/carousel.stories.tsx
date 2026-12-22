@@ -2,7 +2,7 @@
 // 而非 prop-variant control;互動 state 由 embla 內建處理(arrow visibility hover-revealed / dots active state)
 // 在 hero story 內已 demonstrate。Trait gap pre-existing(非本 audit fix scope),allowlist for image-content fix。
 import type { Meta } from '@storybook/react-vite'
-import { expect, waitFor } from 'storybook/test'
+import { expect, userEvent, waitFor } from 'storybook/test'
 import {
   Carousel,
   CarouselContent,
@@ -124,7 +124,7 @@ export const ProductImageGallery = {
 
 // 垂直輪播:指示點在右側中央直排,不疊到底部中央的「下一張」(carousel.spec.md「Orientation」)
 export const VerticalDotsClearArrows = {
-  name: '垂直:指示點不疊到箭頭(回歸鎖)',
+  name: '垂直:指示點不疊到箭頭、點了會跳張(回歸鎖)',
   tags: ['test-only'],
   render: () => (
     <Carousel orientation="vertical" className="w-[320px]" aria-label={`${PRODUCT_NAME}照片`}>
@@ -153,5 +153,7 @@ export const VerticalDotsClearArrows = {
       await expect(apart, `「${dot.getAttribute('aria-label')}」疊到「${arrow.getAttribute('aria-label')}」`).toBe(true)
     }
     await expect(new Set(dots.map((dot) => Math.round(box(dot).left))).size, '指示點排成一直排').toBe(1)
+    await userEvent.click(dots[1])
+    await waitFor(() => expect(dots.findIndex((dot) => dot.getAttribute('aria-current') === 'true'), '點第 2 個指示點,現張跟著變').toBe(1))
   },
 }

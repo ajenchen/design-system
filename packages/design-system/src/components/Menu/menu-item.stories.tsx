@@ -2,11 +2,12 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { expect } from 'storybook/test'
-import { Mail, Bell, Settings, FileText, Bug, Rocket, ChevronDown } from 'lucide-react'
+import { Mail, Bell, Settings, FileText, Bug, Rocket, ChevronDown, ChevronRight } from 'lucide-react'
 import { MenuItem, MenuGroup } from './menu-item'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
+import { Tag } from '@/design-system/components/Tag/tag'
 import { TypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
@@ -190,19 +191,25 @@ export const DisabledRowDimsOnce: Story = {
   render: () => (
     <MenuContainer><MenuGroup>
       {[false, true].map((disabled) => (
-        <MenuItem key={String(disabled)} disabled={disabled} startIcon={FileText} description="第三季"
-          tag={<span data-dim="tag">草稿</span>} endContent={<span data-dim="end">3 份</span>}>
-          採購合約
-        </MenuItem>
+        <React.Fragment key={String(disabled)}>
+          {/* 狀態、數量是行尾的字 → tag;endContent 是列尾,放操作與箭頭 */}
+          <MenuItem disabled={disabled} startIcon={FileText} description="第三季"
+            tag={<span data-dim="tag">草稿 · 3 份</span>} endContent={<ChevronRight size={16} aria-hidden data-dim="end" />}>
+            採購合約
+          </MenuItem>
+          <MenuItem disabled={disabled} startIcon={FileText} description="第四季" tag={<Tag color="green">已簽署</Tag>}>
+            保密合約
+          </MenuItem>
+        </React.Fragment>
       ))}
     </MenuGroup></MenuContainer>
   ),
   play: async ({ canvasElement }) => {
     for (const slot of ['tag', 'end']) {
-      const [enabled, disabled] = Array.from(canvasElement.querySelectorAll<HTMLElement>(`[data-dim="${slot}"]`))
+      const [enabled, disabled] = Array.from(canvasElement.querySelectorAll<HTMLElement | SVGElement>(`[data-dim="${slot}"]`))
       await expect(getComputedStyle(disabled).color, `${slot} 停用時字色不換`).toBe(getComputedStyle(enabled).color)
       let faded = 0
-      for (let el: HTMLElement | null = disabled; el && el !== canvasElement; el = el.parentElement) if (Number(getComputedStyle(el).opacity) < 1) faded += 1
+      for (let el: Element | null = disabled; el && el !== canvasElement; el = el.parentElement) if (Number(getComputedStyle(el).opacity) < 1) faded += 1
       await expect(faded, `${slot} 只有一層降透明`).toBe(1)
     }
   },

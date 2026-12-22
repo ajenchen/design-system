@@ -7,6 +7,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { SortableList, SortableListItem } from './sortable-list'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
+import { Input } from '@/design-system/components/Input/input'
+import { Switch } from '@/design-system/components/Switch/switch'
 import { Popover, PopoverBody, PopoverFooter, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
@@ -222,13 +224,13 @@ export const WithEndContent: Story = {
   render: () => <DashboardWidgetsPanel />,
 }
 
-// 可點的列 + 後綴 ⋯ 選單:點 ⋯、點選單項都不是「點這一列」(sortable-list.spec.md「行為」點整列);對照組 = 點名稱照常切換。
+// 可點的列 + 後綴的 ⋯ 選單、連結、開關、輸入框:點它們、點選單項都不是「點這一列」(sortable-list.spec.md「行為」點整列);對照組 = 點名稱照常切換。
 function ViewsWithMenu() {
   const [log, setLog] = React.useState<string[]>([])
   const add = (entry: string) => setLog((current) => [...current, entry])
   return (
     <div className="w-[320px]" data-testid="views-log" data-log={log.join(',')}>
-      <SortableList items={['due', 'all']} onReorder={() => {}} getItemName={(id) => (id === 'due' ? '本週到期' : '全部任務')} itemKind={{ text: '檢視' }}>
+      <SortableList items={['due', 'all', 'mine']} onReorder={() => {}} getItemName={(id) => ({ due: '本週到期', all: '全部任務', mine: '我負責的' })[id] ?? id} itemKind={{ text: '檢視' }}>
         <SortableListItem
           id="due"
           dragHandleLabel="拖曳重排「本週到期」"
@@ -244,13 +246,28 @@ function ViewsWithMenu() {
           本週到期
         </SortableListItem>
         <SortableListItem id="all" dragHandleLabel="拖曳重排「全部任務」" selectLabel="切到「全部任務」" onSelect={() => add('切換全部')}>全部任務</SortableListItem>
+        <SortableListItem
+          id="mine"
+          dragHandleLabel="拖曳重排「我負責的」"
+          selectLabel="切到「我負責的」"
+          onSelect={() => add('切換我負責的')}
+          endContent={
+            <>
+              <a href="#views-help" onClick={(e) => { e.preventDefault(); add('連結') }}>說明</a>
+              <Switch aria-label="共用「我負責的」" onCheckedChange={() => add('開關')} />
+              <Input aria-label="「我負責的」筆數上限" className="w-16" onChange={() => add('打字')} />
+            </>
+          }
+        >
+          我負責的
+        </SortableListItem>
       </SortableList>
     </div>
   )
 }
 
 export const EndContentPressIsNotRowPress: Story = {
-  name: '點後綴的選單不會切換這一列(回歸鎖)',
+  name: '點後綴的控件不會切換這一列(回歸鎖)',
   tags: ['test-only'],
   render: () => <ViewsWithMenu />,
   play: async ({ canvasElement }) => {
@@ -264,6 +281,15 @@ export const EndContentPressIsNotRowPress: Story = {
     await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
     await userEvent.click(canvas.getByText('本週到期'))
     await waitFor(() => expect(log(), '點名稱照常切換').toBe('複製,切換'))
+    await userEvent.click(canvas.getByRole('link', { name: '說明' }))
+    await waitFor(() => expect(log(), '點連結只做連結的事').toBe('複製,切換,連結'))
+    await userEvent.click(canvas.getByRole('switch', { name: '共用「我負責的」' }))
+    await waitFor(() => expect(log(), '點開關只切開關').toBe('複製,切換,連結,開關'))
+    const limit = canvas.getByRole('textbox', { name: '「我負責的」筆數上限' })
+    await userEvent.click(limit)
+    await expect(log(), '點輸入框不切換這一列').toBe('複製,切換,連結,開關')
+    await userEvent.type(limit, '5')
+    await waitFor(() => expect(log(), '輸入框照常打字').toBe('複製,切換,連結,開關,打字'))
   },
 }
 

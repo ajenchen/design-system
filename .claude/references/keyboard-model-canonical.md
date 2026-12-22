@@ -369,8 +369,9 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 
 **不能打字的選項清單,`Enter` 與空白鍵都是選這一項** —— 選定反白的那一項、收起、焦點回觸發欄位;兩個鍵同一個結果。
 
-- 適用:上表「不能打字搜尋的單選下拉」那一類(`Select` 不可搜尋、`SelectMenu` 單選)—— 清單裡沒有可以打字的地方,空白鍵沒有別的用途。
-- 不適用:可打字搜尋的下拉(`Select` 可搜尋、`PeoplePicker`、`Combobox`)—— 空白鍵是打進搜尋框的一個字,選用 `Enter`;多選下拉是面板型(上表),不在本條。
+- 多選、不能打字的清單(`Combobox` / `PeoplePicker` 關掉搜尋):兩個鍵一樣是勾選或取消反白的那一項,但清單**留著不收**(user 2026-12-22「06-011看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議」;規則住 `packages/design-system/src/components/SelectMenu/select-menu.spec.md`「A11y 預設」)。
+- 選完就收起,適用:上表「不能打字搜尋的單選下拉」那一類(`Select` 不可搜尋、`SelectMenu` 單選)—— 清單裡沒有可以打字的地方,空白鍵沒有別的用途。
+- 不適用:可打字搜尋的下拉(`Select` 可搜尋、`PeoplePicker`、`Combobox`)—— 空白鍵是打進搜尋框的一個字,選用 `Enter`。
 - 一手依據:W3C 單選下拉範例清單按鍵表的 `Space` 列:"Sets the value to the content of the focused option in the listbox. / Closes the listbox. / Sets visual focus on the combobox."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-select-only.html#L177-L186>,與同表 `Enter` 列 `#L167-L176` 三句逐字相同);
   Fluent:`code === keys.Enter || (!multiselect && code === keys.Space)` → `'CloseSelect'`(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-combobox/library/src/utils/dropdownKeyActions.ts#L55-L57>);
   可打字的那一類:W3C 可打字下拉範例的清單按鍵表沒有 `Space` 列,"Printable Characters: … Types the character in the textbox."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-autocomplete-list.html#L295-L300>)。
@@ -421,7 +422,7 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 |---|---|---|
 | 欄位值 ≠ 回復目標(接 `useFormValidation` 的欄位) | 回復欄位(規則 4),浮層不關 | `Field/use-form-validation.ts` getInputProps,改過才掛 |
 | 就地編輯中(InlineEdit / DataTable 格編輯器) | 取消編輯 | `Field/field-edit-keys.ts` editSettleKeyProps |
-| InlineEdit 自訂編輯控件編輯中(`renderEdit` = Select / DatePicker / Combobox …;2026-11-25,AI 推導) | 取消編輯、焦點回檢視鈕;控件自己的彈出層開著時那一下只關彈出層、草稿不動,控件自己宣告的更內層(可打字 DatePicker 的草稿)先給它 | `InlineEdit/inline-edit.tsx` 編輯容器(只在自訂 `renderEdit` 時;預設控件由上一列的 helper 宣告)。控件不接 `autoFocus`(桌機 Select)時,進編輯由 InlineEdit 把焦點交給容器裡第一個可 Tab 到的元素 —— 焦點不在容器裡,這一層收不到 |
+| InlineEdit 自訂編輯控件編輯中(`renderEdit` = Select / DatePicker / Combobox …;2026-11-25,AI 推導) | 取消編輯、焦點回檢視鈕;控件自己的彈出層開著時那一下只關彈出層、草稿不動,控件自己宣告的更內層(可打字 DatePicker 的草稿)先給它 | `InlineEdit/inline-edit.tsx` 編輯容器(只在自訂 `renderEdit` 時;預設控件由上一列的 helper 宣告)。控件不接 `autoFocus`(例:Select 沒有這個參數)時,進編輯由 InlineEdit 把焦點交給容器裡第一個可 Tab 到的元素 —— 焦點不在容器裡,這一層收不到 |
 | LinkInput 正在編輯、或有打了還沒存的字 | 取消編輯 / 丟棄草稿,焦點給鉛筆 | `LinkInput/link-input.tsx`(經 `Field/field-edit-keys.ts`;同一個 `<input>` 上比 consumer 自己接的 `onKeyDown` 更內層:先收它,consumer 的 Esc 下一下才輪到。LinkInput 不是 `getInputProps` 的支援對象,連結狀態下表單的回復到不了 —— 待辦總帳 N85) |
 | DatePicker 可打字欄位的草稿 ≠ 顯示值(或格式錯) | 還原草稿 | `DatePicker/date-picker.tsx` 可打字輸入框(日曆開著時日曆才是最內層:只關日曆、草稿不動) |
 | DataTable 有格游標 / 列選取 | 清游標 / 清選取(焦點留在表格上) | `DataTable/data-table.tsx` 表格根,`self`(焦點就在根上才算) |
