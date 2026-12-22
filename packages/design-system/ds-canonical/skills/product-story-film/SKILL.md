@@ -35,7 +35,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | B. 依回饋修改 | 已經有片，負責人給了回饋 | `references/feedback.md` |
 | C. 只做驗收 | 有一支片要檢查 | `references/qc.md` |
 
-如果上一個 session 的檔案已經不在了（雲端容器會被回收），用 `docs/film/<片名>/` 重建。那裡放著這支片的 take 腳本、故事設定、旁白稿、回饋紀錄，以及 repo 的 commit 和副本的修改，全都是文字檔。擷取是確定性的，所以重跑就能得到同樣的影格。任何協作者都可以從那裡接手。重建時，`scripts/init_project.sh` 建好工作資料夾之後，把那支片的 `video/src/` 和 `cap/takes/` 覆蓋回去；不要從引擎內建的範例故事開始改。
+如果上一個 session 的檔案已經不在了（雲端容器會被回收），用 `docs/film/<片名>/` 重建。那裡放著這支片的 take 腳本、故事設定、旁白稿、回饋紀錄，以及 repo 的 commit 和副本的修改，全都是文字檔。擷取是確定性的，所以重跑就能得到同樣的影格。任何協作者都可以從那裡接手。重建時，先把產品 repo 的副本放到 `notes/source.json` 記的 commit，在副本裡 `git apply` 那支片的 `notes/repo.patch`；`scripts/init_project.sh` 建好工作資料夾之後，把那支片的 `video/src/`、`cap/takes/`、`notes/`、`narration.json` 覆蓋回去，`owner-feedback.md` 放回 `notes/`；不要從引擎內建的範例故事開始改。
 
 ## Preconditions
 
@@ -152,7 +152,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
    - 再依 `references/qc.md` 做人工自審：每個鏡頭的開頭、中間、結尾，加上每個轉場的連續畫面。
 9. **交付**
    - MP4（字幕是可開關的軌道），加上 .srt。
-   - 文字原始碼：`bash scripts/bundle_project.sh <workdir> docs/film/<片名>` 會把它們收齊到這個資料夾，再照 `docs/film/product-facts.md`「開 PR 的流程」開 PR（沒寫就照 repo 一般的 PR 流程）。影片檔不放進 git。
+   - 文字原始碼：`bash scripts/bundle_project.sh <workdir> docs/film/<片名>` 會把它們收齊到這個資料夾（回饋紀錄少了資料夾裡已有的原話，或副本沒套回已存的修改時，它會停下並說明），再照 `docs/film/product-facts.md`「開 PR 的流程」開 PR（沒寫就照 repo 一般的 PR 流程）。影片檔不放進 git。
    - 用負責人的語言精簡說明三件事：這版做了什麼、驗收數字、還有哪些已知的限制。
 
 ## 預設值（不必問）

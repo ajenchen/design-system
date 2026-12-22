@@ -9,4 +9,4 @@
 | Chromium 記憶體不夠 | 加 `--disable-gpu --disable-accelerated-2d-canvas`；引擎的影格快取最多保留 14 格(`assets/engine/src/Film.tsx`;見 edit.md「效能與穩定」)|
 | 算圖時間 | 大約每 60 格 6 秒（2 個 worker）。worker 數預設自動決定（CPU 核心數減一，並受記憶體限制）。放在背景執行，算完會收到通知，不要一直去看。只看某一段時用 `scripts/clip.sh` |
 | 需要金鑰（Azure Speech、ElevenLabs） | 只能透過環境的 credential 設定提供（`request_credential`），不能請負責人貼在對話裡。負責人在這個 session 拒絕過，就不要再要。目前的預設是免費的 edge-tts，不需要金鑰 |
-| 不可以改原 repo | 所有示範行為都接在 scratch 副本裡。用 `git -C repo-copy diff > notes/repo.patch` 記下修改，放進專案包 |
+| 不可以改原 repo | 所有示範行為都接在 scratch 副本裡。修改由 `scripts/bundle_project.sh` 記進 `notes/repo.patch`（含新增的檔；被 `.gitignore` 排除的不收），重建時用 `git apply` 套回 |
