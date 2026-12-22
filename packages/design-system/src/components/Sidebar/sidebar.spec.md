@@ -785,6 +785,7 @@ Item-level default / hover / selected / disabled **色彩**完全共用 item-ana
 - `agent-panel.spec.md`
 - `app-shell.spec.md`
 - `breadcrumb.spec.md`
+- `calendar-parts.spec.md`
 - `columns.spec.md`
 - `density.spec.md`
 - `header-canonical.spec.md`

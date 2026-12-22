@@ -4,6 +4,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「工具列兩端預設對齊格子區兩緣(第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「欄位回到「選擇類別…」、事件的顏色回到來源色 → blue」
 /**
  * @gate-contract
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):
@@ -113,6 +114,8 @@
  *           DT-split 起訖兩列(2026-12-08 BL-353):有時段 / 全天跨日 / 有時段過夜三筆,「開始」「結束」各自一個 Field、
  *           開始在上、結束在下、左緣對齊,字 = 那一端(全天的結束日含);DT-fields 挑欄位:任務只列挑中的內建欄位、截止日 / 負責人 / 狀態在同一個 FieldGroup,
  *           會議照舊全部;
+ *           DT-clear 清空類別【COLOR-CLEAR(定)】(團隊行事曆「Alex 休假」,黃):編輯「類別」按 × → 欄位回到「選擇類別…」、焦點留在這一欄,
+ *           月格長條從類別色回到沒有來源時的藍(= 同一格陣裡藍色類別 step-1);
  *           DT-vertical 欄位垂直排(標籤在上);DT-label 標籤 = fg-secondary(閱讀情境);DT-gap 標題字底 → 第一欄標籤頂 = loose、欄與欄 = tight、最後一欄 → 底 = tight;
  *           DT-mark 打開詳情的那一段帶 data-detail-open;DT-esc Esc 關詳情、焦點回那一段;DT-outside 減少動態下改地點、點外面 = 先提交再關(再打開看得到新值);
  *           DT-commit 改標題 → 月格跟著換;DT-blank 清空提交 = 還原原值;
@@ -926,6 +929,41 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
           && meeting.fields.join(',') === 'title,start,end,allDay,location,description',
         `任務:內建欄位 ${task.fields.join(' / ')}(規格:title / description)、產品的欄位 ${task.extras.map((e) => `${e.name}${e.inGroup ? (e.after ? '在同一組、排在後面' : '在同一組但排在前面') : '不在同一組'}`).join('、')};`
         + `會議:內建欄位 ${meeting.fields.join(' / ')}(規格:不傳 = 全部 → title / start / end / allDay / location / description)`)
+    }
+  }
+  // DT-clear(2026-12-22 COLOR-CLEAR(定),user「第一題照你建議」= 可以清空、回到「選擇類別…」;calendar.spec.md「事件詳情浮層」類別列):
+  // 團隊行事曆「Alex 休假」(黃、沒有來源)→ 開詳情、點「類別」、按「清除選擇」→ 欄位字、焦點、月格長條底色。底色比 --color-blue-1(CAT_EVENT blue)的實際顏色。
+  // 對照組 clearNoButton:沒有清除鈕(2026-12-22 前)→ 紅;clearKeepColor:清空後長條還是原色(只清 categoryId、沒清 color)→ 紅。
+  if (runs(mutate, 'clearNoButton') || runs(mutate, 'clearKeepColor')) {
+    const p = await open(STORY.team, { label: '團隊行事曆(清空類別)', mutate })
+    const field = `${detailSel} [data-calendar-detail-field="category"]`
+    const tile = '[data-calendar-tile][data-calendar-event-id="7"]'
+    const fillOf = () => page.evaluate((s) => {
+      const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;background:var(--color-blue-1)'; document.body.appendChild(probe)
+      const blue = getComputedStyle(probe).backgroundColor; probe.remove()
+      const fills = [...document.querySelectorAll(`${s}, ${s} *`)].map((e) => getComputedStyle(e).backgroundColor).filter((c) => c !== 'rgba(0, 0, 0, 0)')
+      return { blue, fills: [...new Set(fills)] }
+    }, tile)
+    if (p) {
+      const before = await fillOf()
+      await page.click(tile).catch(() => {})
+      const opened = await waitSel(detailSel, 'open')
+      await page.click(`${field} button`).catch(() => {}); await frames(8)
+      if (!opened || !(await page.evaluate((f) => Boolean(document.querySelector(`${f} [role="combobox"]`)), field))) instrumentFails.push({ cell: 'DT-clear', detail: '「類別」沒進編輯(story 改了?)' })
+      else if (before.fills.includes(before.blue)) instrumentFails.push({ cell: 'DT-clear', detail: `前提不成立:清空前的長條已經是藍底(${before.fills.join(' / ')})` })
+      else {
+        if (mutate?.clearNoButton) await page.evaluate((f) => document.querySelectorAll(`${f} button[aria-label^="清除"]`).forEach((b) => b.remove()), field)
+        const hasClear = await page.evaluate((f) => Boolean(document.querySelector(`${f} button[aria-label^="清除"]`)), field)
+        if (hasClear) await page.click(`${field} button[aria-label^="清除"]`)
+        await frames(10)
+        const text = await page.evaluate((f) => (document.querySelector(f)?.textContent ?? '').trim(), field)
+        const focus = (await focusInfo()).field
+        await page.keyboard.press('Escape'); await waitSel(detailSel, 'closed'); await frames(3)
+        if (mutate?.clearKeepColor) await page.addStyleTag({ content: `${tile}, ${tile} * { background-color: ${before.fills[0]} !important; }` })
+        const after = await fillOf()
+        check('DT-clear', hasClear && text.includes('選擇類別…') && !text.includes('休假') && focus === 'category' && after.fills.includes(after.blue),
+          `編輯「類別」${hasClear ? '有' : '沒有'}清除鈕;按了之後欄位「${text}」、焦點在 ${focus ?? '別處'};月格長條 ${before.fills.join(' / ')} → ${after.fills.join(' / ')}(規格:回到「選擇類別…」、焦點留在這一欄、長條變藍 ${after.blue})`)
+      }
     }
   }
   // DT-tip / DT-commit-call / DT-move / DT-fallback:test-only「詳情交回的修改」(標題長到被截斷;onEventChange 每呼叫一次記一筆在 output[data-calendar-change-log])
@@ -4051,6 +4089,8 @@ const MUTANTS = [
   { name: '起訖:合回一欄(結束那一欄的字換成整段區間)', block: 'detail', expect: ['DT-split'], splitDom: () => { const d = document.querySelector('[data-calendar-event-detail]'); const a = d?.querySelector('[data-calendar-detail-field="start"]'); const b = d?.querySelector('[data-calendar-detail-field="end"]'); if (a && b) { const t = b.querySelector('label')?.nextElementSibling; if (t) t.textContent = `${a.querySelector('label')?.nextElementSibling?.textContent ?? ''} 至 ${t.textContent}` } } },
   { name: '挑欄位:任務詳情塞回沒挑的地點欄', block: 'detail', expect: ['DT-fields'], fieldsDom: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="title"]'); const extra = f?.cloneNode(true); if (extra) { extra.setAttribute('data-calendar-detail-field', 'location'); f.after(extra) } } },
   { name: '挑欄位:產品的欄位不在同一個 FieldGroup', block: 'detail', expect: ['DT-fields'], fieldsOutside: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="title"]'); const g = f?.parentElement; const l = [...(g?.querySelectorAll('label') ?? [])].find((x) => x.textContent?.trim() === '負責人'); const own = l && [...g.children].find((c) => c.contains(l)); if (own) g.parentElement.appendChild(own) } },
+  { name: '類別:編輯時沒有清除鈕(2026-12-22 前)', block: 'detail', expect: ['DT-clear'], clearNoButton: true },
+  { name: '類別:清空後長條還是原來的類別色(只清 categoryId)', block: 'detail', expect: ['DT-clear'], clearKeepColor: true },
   { name: '詳情寬回到 432(2026-12-08 起訖拆兩列之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 432px !important; }' },
   { name: '詳情寬回到 Popover 預設 288(2026-12-09 DT-WIDTH-360 之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 288px !important; }' },
   // BL-174 兩面對照組(同 DT-nest 的 nestSlowClose):日期浮層 / 詳情 / 清單的收起動畫拖到 1.5 秒(= 機器慢)—— 四層 Esc 固定睡 350ms 的舊判法

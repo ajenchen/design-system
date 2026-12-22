@@ -88,24 +88,39 @@ function throughAnchor(el: HTMLElement): HTMLElement | null {
   return resolve ? resolve() : el
 }
 
+/** 會跟著關掉的那一層:選單內容(`role="menu"`,含子選單)或 Radix popper 殼裡的那一層內容(Popover / HoverCard 的 role=dialog 等);Dialog 本身不是。 */
+const TRANSIENT_LAYER_SELECTOR = '[role="menu"], [data-radix-popper-content-wrapper] > [role]'
+
+/**
+ * 選單 / 浮層比這次開啟**早一步拿掉**(使用者要求減少動態 = 沒有收起動畫,「收起選單 + 開對話框」同一刻時選單先卸載)→ 焦點已經在 body,
+ * `captureFocusOrigin` 記不到人。最近一次輸入按在哪一顆還知道(`getLastUserInput`),它拿掉後仍掛在自己那一層裡(整層一起拿掉)→ 回傳那一層,
+ * 交給 `persistentOpenerOf` 往上找觸發鈕。那一顆還在畫面上、或不在選單 / 浮層裡 → null(照舊沒有開啟者)。
+ */
+function transientLayerJustRemoved(): HTMLElement | null {
+  const { target } = getLastUserInput()
+  return target instanceof Element && !target.isConnected ? target.closest<HTMLElement>(TRANSIENT_LAYER_SELECTOR) : null
+}
+
 /**
  * 開啟者住在一個會跟著關掉的選單 / 浮層裡時,改記它的觸發鈕(往上一路找到頁面上常駐的那一顆):
  * Radix DropdownMenu / ContextMenu 的內容帶 `aria-labelledby` = 觸發鈕 id、子選單內容亦同(`@radix-ui/react-menu` 1.2.x dist `aria-labelledby: subContext.triggerId`);
  * Popover 內容沒有 `aria-labelledby` 指向觸發鈕,改找 `[aria-controls="<content id>"]`(Radix PopoverTrigger / DialogTrigger 都寫這個)。
+ * 這一層在同一刻關掉、另一層打開(選單底部的按鈕「收起選單 + 開對話框」)時,觸發鈕上的 `aria-controls` 已經拿掉(Radix 1.3 起)→ 用這一層打開時記下的開啟者(`layerOpeners`)。
+ * 2026-12-22 前少了這一步:從行事曆「來源」選單開「新增來源」,關掉後焦點掉到 body。
  * 不在任何選單 / 浮層裡 → 原樣回傳。
  */
 export function persistentOpenerOf(opener: HTMLElement | null): HTMLElement | null {
   let current = opener
   const seen = new Set<Element>()
   while (current) {
-    // 選單內容(`role="menu"`,含子選單)或 Radix popper 殼裡的那一層內容(Popover / HoverCard 的 role=dialog 等);Dialog 本身不是(它不會跟著關)
-    const content = current.closest<HTMLElement>('[role="menu"], [data-radix-popper-content-wrapper] > [role]')
+    const content = current.closest<HTMLElement>(TRANSIENT_LAYER_SELECTOR)
     if (!content || seen.has(content)) return current
     seen.add(content)
     const doc = current.ownerDocument
     const labelledBy = content.getAttribute('aria-labelledby')
     const trigger = (labelledBy ? doc.getElementById(labelledBy) : null)
       ?? (content.id ? doc.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(content.id)}"]`) : null)
+      ?? layerOpeners.get(content)
     if (!(trigger instanceof HTMLElement) || content.contains(trigger)) return current
     // 右鍵選單的觸發點是指標位置的透明錨點 → 換成右鍵當下的開啟者(上方 setAnchorOpener)
     current = throughAnchor(trigger)
@@ -211,7 +226,7 @@ export function useTriggerlessFocusReturn(modal: boolean, { preferLiveOpener = f
   return {
     // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者;住在選單裡的開啟者改記選單的觸發鈕
     onOpenAutoFocus: (event) => {
-      rawOpenerRef.current = captureFocusOrigin()
+      rawOpenerRef.current = captureFocusOrigin() ?? transientLayerJustRemoved()
       openerRef.current = persistentOpenerOf(rawOpenerRef.current)
       // 記進「浮層 → 開啟者」(restingFocusOf 穿過受控、沒有觸發點的對話框時用;BL-064)
       if (event.currentTarget instanceof Element && openerRef.current) layerOpeners.set(event.currentTarget, openerRef.current)
@@ -219,7 +234,7 @@ export function useTriggerlessFocusReturn(modal: boolean, { preferLiveOpener = f
     onCloseAutoFocus: (event) => {
       // 不在這裡清掉:modal 收起那一刻若沒還成,卸載時會再呼叫一次(useExitStartFocusReturn 的 (2));下一次開啟時 onOpenAutoFocus 會重記
       const raw = rawOpenerRef.current
-      const rawLayer = raw?.closest('[role="menu"], [data-radix-popper-content-wrapper] > [role]')
+      const rawLayer = raw?.closest(TRANSIENT_LAYER_SELECTOR)
       const rawLive = preferLiveOpener && !!raw?.isConnected && rawLayer?.getAttribute('data-state') !== 'closed'
       const opener = rawLive ? raw : openerRef.current
       const content = event.currentTarget instanceof Element ? event.currentTarget : null
