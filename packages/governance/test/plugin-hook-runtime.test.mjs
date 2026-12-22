@@ -1209,7 +1209,7 @@ test('F3: a telemetry-only group is not dispatched while telemetry is off, and i
 })
 
 // ── BL-457(2026-12-12):session 換到同一專案的另一份 checkout 後,提示(CLAUDE_PROJECT_DIR)仍指舊資料夾 ──
-// 設定檔的派工指令是相對路徑,執行的入口與 hook 是新 cwd 那份;改前專案根取提示 → 兩件事分屬兩份 checkout:
+// 設定檔的派工指令從目前資料夾往上找專案根,執行的入口與 hook 是新 cwd 那份;改前專案根取提示 → 兩件事分屬兩份 checkout:
 //   (a) stop_repository_text_checks.sh 去舊資料夾找 scripts/gates/static/audit-content-quality.mjs → Cannot find module、整支沒跑;
 //   (b) record_release_consent.sh 讀舊資料夾的分支(main)、收據卻由新資料夾的 release-orchestrator 寫 → BL-455 第二例
 //       「recordedOnBranch 記成 main,實際分支是 pkg/b162」。

@@ -49,6 +49,7 @@ import {
   buildProviderHookGroupLaunchArgv,
   providerHookGroupId,
   buildProviderHookLaunchArgv,
+  providerHookCommandLine,
   PROVIDER_HOOK_GROUP_ID_IN_VIEWS,
   projectProviderHookMatcher,
 } from '../lib/provider-hook-output-transport.mjs'
@@ -1100,14 +1101,14 @@ function viewGroupId(event, group) {
 function hookGroupArgv(provider, event, groupIndex, group) {
   try {
     const groupId = viewGroupId(event, group)
-    return buildProviderHookGroupLaunchArgv({ provider, event, groupIndex, ...(groupId === undefined ? {} : { groupId }) })
+    return buildProviderHookGroupLaunchArgv({ provider, event, groupIndex, form: 'argv', ...(groupId === undefined ? {} : { groupId }) })
   } catch (error) {
     throw new Error(`${provider.id}:${error.message} => ADAPTER-BLOCKED`)
   }
 }
 
 function hookGroupCommand(provider, event, groupIndex, group) {
-  return hookGroupArgv(provider, event, groupIndex, group).join(' ')
+  return providerHookCommandLine(hookGroupArgv(provider, event, groupIndex, group))
 }
 
 export function resolveProviderPeerContext(providerId, skillName, registry = PROVIDER_REGISTRY) {
@@ -1223,7 +1224,7 @@ export function materializeProviderHookConfig({
       hooks: group.hooks.map((handler) => {
         if (handler.async !== undefined && handler.async !== true) throw new Error(`${provider.id}:hook handler async must be true or absent => ADAPTER-BLOCKED`)
         if (Array.isArray(handler.argv)) {
-          if (handler.command !== handler.argv.join(' ')) throw new Error(`${provider.id}:hook command and argv disagree => ADAPTER-BLOCKED`)
+          if (handler.command !== providerHookCommandLine(handler.argv)) throw new Error(`${provider.id}:hook command and argv disagree => ADAPTER-BLOCKED`)
           return withAsync({ type: 'command', command: handler.command }, handler)
         }
         const { async: _async, ...rest } = handler
@@ -1243,7 +1244,7 @@ export function materializeProviderHookConfig({
         [materializer.groupsField]: groups.map((group) => ({
           ...(group.matcher ? { [materializer.matcherField]: group.matcher } : {}),
           [materializer.handlersField]: group.hooks.map((handler) => {
-            if (handler?.type !== 'command' || !Array.isArray(handler.argv) || handler.command !== handler.argv.join(' ')) {
+            if (handler?.type !== 'command' || !Array.isArray(handler.argv) || handler.command !== providerHookCommandLine(handler.argv)) {
               throw new Error(`${provider.id}:event-list materializer requires canonical structured-argv handlers => ADAPTER-BLOCKED`)
             }
             return { [materializer.handlerArgvField]: [...handler.argv] }

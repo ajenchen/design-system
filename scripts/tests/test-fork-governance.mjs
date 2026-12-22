@@ -37,11 +37,13 @@ import {
   validateInstalledForkCorpus,
   validateInstalledProviderTransition,
 } from '../refresh-fork-launchers.mjs'
-import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
+import { buildRepositoryHookLaunchArgv, providerHookCommandLine } from '../lib/provider-hook-output-transport.mjs'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { installShippedTokenFiles as installShippedTokenFilesFrom } from '../lib/shipped-token-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const CODEX_PROVIDER = JSON.parse(readFileSync(join(ROOT, 'packages/governance/canonical/providers.json'), 'utf8'))
+  .providers.find((provider) => provider.id === 'codex')
 const FORK_HOOKS = join(ROOT, 'packages/design-system/ds-canonical/fork/hooks')
 const CANONICAL_UTILITY_REGISTRY = join(ROOT, 'packages/design-system/src/tokens/utility-registry.json')
 // 已安裝套件裡 hook 會讀的發布檔:清單與理由只住 scripts/lib/shipped-token-files.mjs(consumer clean-room 夾具取同一份)
@@ -625,7 +627,9 @@ const r1 = authorizedRefresh(SKEL)
   const events5 = ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop', 'UserPromptSubmit'].every((ev) => s.hooks[ev])
   const userHookKept = cmds.includes('my-own-hook.sh') && cmds.includes('user-lint.sh')
   const substringHookKept = cmds.includes('my-fork-governance-dispatcher.sh.bak') // FINDING 2b:子字串碰撞不得誤刪
-  const noDupInject = (cmds.match(/\/inject_fork_governance_preamble\.sh/g) || []).length === 1
+  // 數「幾個 handler 會啟動它」,不數字串出現幾次(一條啟動指令裡入口路徑會出現不只一次)
+  const noDupInject = Object.values(s.hooks).flat().flatMap((group) => group.hooks || [])
+    .filter((handler) => (handler.command || '').includes('/inject_fork_governance_preamble.sh ')).length === 1
   const retiredUnsafeAllows = ['Bash(npm install)', 'Bash(npm ci)', 'Bash(npm run *)', 'Bash(npx *)', 'Bash(git *)']
   const retiredUnsafeAllowsGone = retiredUnsafeAllows.every((rule) => !(s.permissions?.allow || []).includes(rule))
   const canonicalClaudeConfig = JSON.parse(readFileSync(
@@ -955,21 +959,19 @@ const codexResults = []
   else {
     let parsed = null
     try { parsed = JSON.parse(readFileSync(hj, 'utf8')) } catch { /* parse fail ↓ */ }
-    const cmds = parsed ? Object.values(parsed.hooks || {}).flatMap((groups) => groups.flatMap((g) => (g.hooks || []).map((h) => h.command || ''))) : []
+    const eventCmds = parsed ? Object.entries(parsed.hooks || {}).flatMap(([event, groups]) => groups.flatMap((g) => (g.hooks || []).map((h) => [event, h.command || '']))) : []
+    const cmds = eventCmds.map(([, command]) => command)
     const tplSettings = JSON.parse(readFileSync(join(ROOT, 'template/ds-product-template/.claude/settings.json'), 'utf8'))
     const expectedEvents = Object.keys(tplSettings.hooks || {}).sort()
     const actualEvents = Object.keys(parsed?.hooks || {}).sort()
     const launcherNames = cmds.map((c) => c.match(/governance\/bin\/([a-z0-9_-]+\.sh)/)?.[1]).filter(Boolean)
     const badPath = launcherNames.filter((name) => !existsSync(join(ROOT, 'template/ds-product-template/governance/bin', name)))
-    const rootPinned = cmds.every((command) => {
+    const rootPinned = eventCmds.every(([event, command]) => {
       const launcher = command.match(/governance\/bin\/([a-z0-9_-]+\.sh) codex$/)?.[1]
       if (!launcher) return false
-      const expected = buildProviderHookLaunchArgv([
-        '/bin/bash',
-        '--',
-        `governance/bin/${launcher}`,
-        'codex',
-      ]).join(' ')
+      const entry = `governance/bin/${launcher}`
+      const expected = providerHookCommandLine(
+        buildRepositoryHookLaunchArgv({ provider: CODEX_PROVIDER, event, entry, argv: ['/bin/bash', '--', entry, 'codex'] }))
       return command === expected
         && !/\$\(|bash\s+-lc|GOVERNANCE_PROJECT_DIR=|GOVERNANCE_PROVIDER=/.test(command)
     })
@@ -1057,8 +1059,11 @@ const codexResults = []
   const sharedOwnedByProvider = Object.entries(forkManifest.providerSurfaces).some(([, surface]) =>
     (surface.managedSurfaces || []).some((managed) => managed.path === launcherDestination || managed.path.startsWith(`${launcherDestination}/`)))
   const codexDependsOnClaude = commands.some((command) => command.includes('/.claude/'))
-  const neutralLauncherCommands = new Set((forkManifest.codex.hooksJson || []).map((name) =>
-    buildProviderHookLaunchArgv(['/bin/bash', '--', `${launcherDestination}/${name}`, 'codex']).join(' ')))
+  const neutralLauncherCommands = new Set((forkManifest.codex.hooksJson || []).flatMap((name) => {
+    const entry = `${launcherDestination}/${name}`
+    return Object.keys(codexConfig.hooks || {}).map((event) => providerHookCommandLine(
+      buildRepositoryHookLaunchArgv({ provider: CODEX_PROVIDER, event, entry, argv: ['/bin/bash', '--', entry, 'codex'] })))
+  }))
   const codexUsesNeutral = commands.length > 0 && commands.every((command) => neutralLauncherCommands.has(command))
   rmSync(join(SKEL, '.claude'), { recursive: true, force: true })
   const runCodex = (payload) => spawnSync('bash', ['--', join(SKEL, launcherDestination, 'fork-governance-dispatcher.sh')], {

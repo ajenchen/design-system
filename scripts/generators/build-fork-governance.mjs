@@ -93,7 +93,7 @@ import {
   resolveInventoryOwnershipPolicy,
   resolveOwnership,
 } from '../../infra/governance/lib/managed-repository-ownership.mjs'
-import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
+import { buildRepositoryHookLaunchArgv, providerHookCommandLine } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { isManagedScriptPath } from '../lib/script-placement.mjs'
 import { markdownRange } from '../lib/implements-trace.mjs'
@@ -1924,13 +1924,14 @@ export function buildCorpus({
       entries.map((entry) => ({
         ...(entry.matcher ? { matcher: projectMatcherForProvider(entry.matcher, provider.id, providerRegistry) } : {}),
         hooks: [(() => {
-          const argv = buildProviderHookLaunchArgv([
-            '/bin/bash',
-            '--',
-            `${PRODUCT_LAUNCHER_DESTINATION}/${entry.launcher}`,
-            provider.id,
-          ])
-          return { type: 'command', command: argv.join(' '), argv }
+          const launcher = `${PRODUCT_LAUNCHER_DESTINATION}/${entry.launcher}`
+          const argv = buildRepositoryHookLaunchArgv({
+            provider,
+            event,
+            entry: launcher,
+            argv: ['/bin/bash', '--', launcher, provider.id],
+          })
+          return { type: 'command', command: providerHookCommandLine(argv), argv }
         })()],
       })),
     ]))
