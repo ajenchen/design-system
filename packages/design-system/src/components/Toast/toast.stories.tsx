@@ -5,6 +5,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { Toaster, toast, ToastSurface } from './toast'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Toast/展示',
@@ -21,7 +22,7 @@ function StaticToast({ pageTheme }: { pageTheme: 'light' | 'dark' }) {
   const [shown, setShown] = useState(true)
   return (
     <ExampleGroup>
-      <span className="text-caption text-fg-secondary font-medium">{pageTheme} mode</span>
+      <SpecLabel tone="secondary" className="font-medium">{pageTheme} mode</SpecLabel>
       {/* @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的視覺平衡原則，示範框留 32px 內距展示陰影，陰影來源見 toast.spec.md「Container 架構」。 */}
       <div data-theme={pageTheme} className="p-8 rounded-md bg-canvas text-foreground border border-divider">
         <div className="w-[360px]">

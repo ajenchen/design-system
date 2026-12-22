@@ -12,8 +12,8 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * SplitButton 設計規格 —— 四型的接縫、箭頭鈕的寬、選單以整組為基準。
@@ -114,9 +114,9 @@ function KindCell({ kind, size = 'md' }: { kind: Kind; size?: SplitButtonSize })
       {kind === 'text'
         ? <HighlighterSplit size={size} />
         : <SplitButton variant={kind} size={size} startIcon={Plus} menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>}
-      <span className="text-caption text-fg-secondary">
+      <SpecLabel tone="secondary">
         {g ? `箭頭鈕 ${g.arrowW} × ${g.arrowH} · 箭頭 ${g.arrowIcon} · ${seamText(g)}` : '量測中'}
-      </span>
+      </SpecLabel>
     </div>
   )
 }
@@ -131,21 +131,19 @@ const KINDS: { kind: Kind; label: string }[] = [
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="四型的組成"
-        description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 貼齊、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
-      >
-        <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
-          {KINDS.map(({ kind, label }) => (
-            <div key={kind} className="flex flex-col gap-2">
-              <span className="font-mono text-caption text-fg-secondary">{label}</span>
-              <KindCell kind={kind} />
-            </div>
-          ))}
-        </div>
-      </ExampleSection>
-    </ExampleStack>
+    <ExampleSection
+      title="四型的組成"
+      description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 貼齊、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
+    >
+      <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
+        {KINDS.map(({ kind, label }) => (
+          <div key={kind} className="flex flex-col gap-2">
+            <SpecLabel tone="secondary" className="font-mono">{label}</SpecLabel>
+            <KindCell kind={kind} />
+          </div>
+        ))}
+      </div>
+    </ExampleSection>
   ),
 }
 
@@ -174,11 +172,9 @@ function InspectorDemo() {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <div>
-      <H3>切換型別與尺寸</H3>
-      <Desc>切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。</Desc>
+    <ExampleSection title="切換型別與尺寸" description="切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。">
       <InspectorDemo />
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -203,13 +199,12 @@ function SizeRow({ size }: { size: SplitButtonSize }) {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="四個尺寸" description="高度、字級、主圖示與內距都是 Button 的。有字的箭頭鈕是正方形；只有圖示的箭頭鈕寬同箭頭（xs、sm、md 是 10，lg 是 12）。" />
-      <DocTable align="middle">
+    <ExampleSection title="四個尺寸" description="高度、字級、主圖示與內距都是 Button 的。有字的箭頭鈕是正方形；只有圖示的箭頭鈕寬同箭頭（xs、sm、md 是 10，lg 是 12）。">
+      <DocTable aria-label="SplitButton 尺寸表" align="middle">
           <thead><tr><Th>尺寸</Th><Th>有字(tertiary)</Th><Th>箭頭鈕 寬 × 高</Th><Th>只有圖示(text)</Th><Th>箭頭鈕 寬 × 高</Th><Th>箭頭盒</Th></tr></thead>
           <tbody>{SIZES.map((s) => <SizeRow key={s} size={s} />)}</tbody>
         </DocTable>
-    </ExampleStack>
+    </ExampleSection>
   ),
 }
 
@@ -230,7 +225,7 @@ function MenuAnchorDemo({ label, icon: Icon }: { label: string; icon: typeof Plu
   return (
     <div ref={ref} className="flex flex-col items-start gap-2">
       <SplitButton variant="primary" startIcon={Icon} menuLabel="更多建立方式" onOpenChange={onOpenChange} menu={CREATE_MENU}>{label}</SplitButton>
-      <span className="text-caption text-fg-secondary" aria-live="polite">{reading}</span>
+      <SpecLabel tone="secondary" aria-live="polite">{reading}</SpecLabel>
     </div>
   )
 }
@@ -238,17 +233,15 @@ function MenuAnchorDemo({ label, icon: Icon }: { label: string; icon: typeof Plu
 export const MenuAnchor: Story = {
   name: '選單基準',
   render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="選單以整組為基準"
-        description="選單開在整組下方、左緣對齊整組（不是箭頭鈕），間距 8。最窄是 180 與整組寬取大的那個，內容長再變寬。空間不夠時照 DropdownMenu 翻到上方。"
-      >
-        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-          <MenuAnchorDemo label="建立任務" icon={Plus} />
-          <MenuAnchorDemo label="建立任務並指派給整個團隊" icon={UserPlus} />
-        </div>
-      </ExampleSection>
-    </ExampleStack>
+    <ExampleSection
+      title="選單以整組為基準"
+      description="選單開在整組下方、左緣對齊整組（不是箭頭鈕），間距 8。最窄是 180 與整組寬取大的那個，內容長再變寬。空間不夠時照 DropdownMenu 翻到上方。"
+    >
+      <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+        <MenuAnchorDemo label="建立任務" icon={Plus} />
+        <MenuAnchorDemo label="建立任務並指派給整個團隊" icon={UserPlus} />
+      </div>
+    </ExampleSection>
   ),
 }
 
@@ -262,9 +255,9 @@ function VerticalGroupDemo() {
         <SplitButton variant="primary" menuLabel="其他送出方式" menu={SUBMIT_MENU}>送出申請</SplitButton>
         <Button variant="tertiary">儲存草稿</Button>
       </ButtonGroup>
-      <span className="text-caption text-fg-secondary">
+      <SpecLabel tone="secondary">
         {g ? `整組 ${g.group} · 主鈕 ${g.mainW} · 箭頭鈕 ${g.arrowW} × ${g.arrowH}` : '量測中'}
-      </span>
+      </SpecLabel>
     </div>
   )
 }
@@ -272,9 +265,8 @@ function VerticalGroupDemo() {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過的那一半往上疊，四邊的框才完整；鍵盤聚焦和選單開著再高一層，焦點框畫在那一半裡面、不會被另一半蓋住。" />
-      <DocTable align="middle">
+    <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過的那一半往上疊，四邊的框才完整；鍵盤聚焦和選單開著再高一層，焦點框畫在那一半裡面、不會被另一半蓋住。">
+      <DocTable aria-label="SplitButton 狀態表" align="middle">
           <thead><tr><Th>狀態</Th><Th>主鈕</Th><Th>箭頭鈕</Th><Th>範例</Th></tr></thead>
           <tbody>
             <tr><Td>滑過主鈕</Td><Td>Button 的滑過,往上疊</Td><Td>不變</Td><Td>把滑鼠移到下方範例的左半</Td></tr>
@@ -289,21 +281,20 @@ export const StateBehavior: Story = {
         <SplitButton variant="tertiary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>
       </div>
       <VerticalGroupDemo />
-    </ExampleStack>
+    </ExampleSection>
   ),
 }
 
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="list-disc pl-5">
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
         <li>兩個 Tab 停點：先主鈕、再箭頭鈕。兩半都是原生按鈕，Enter 或空白鍵觸發。放進 <code>Toolbar</code> 時整條工具列只有一個 Tab 停點，主鈕與箭頭鈕用 ← → 走到。</li>
         <li>箭頭鈕有 <code>aria-haspopup="menu"</code> 與 <code>aria-expanded</code>；主鈕沒有。</li>
         <li>只有圖示的主鈕念 <code>aria-label</code>，箭頭鈕念 <code>menuLabel</code>；滑過時顯示同一句提示。</li>
         <li>在箭頭鈕按 Enter、空白鍵或 ↓ 開選單，焦點到第一項；Esc 關選單，焦點回箭頭鈕。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

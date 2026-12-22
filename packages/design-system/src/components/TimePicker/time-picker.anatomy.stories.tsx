@@ -11,7 +11,9 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { TimePicker } from './time-picker'
-import { DocTable, ExampleSection, ExampleStack, Td, Th } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * TimePicker 設計規格 — 完整技術規格。anatomy 7 story(6-canonical 去 StateBehavior,
@@ -34,15 +36,6 @@ function LiveTimePicker({ value: initial, ...rest }: React.ComponentProps<typeof
   return <TimePicker {...rest} value={value} onChange={setValue} />
 }
 
-
-// 2026-09-17:這個元件本來定義在 story 的 `render()` 裡面。React 用「元件函式的身分」判斷是不是同一棵樹,
-// 每次 setState 都會重新建立一個新的函式 → React 視為換了元件 → 底下整棵樹**卸載重掛**。
-// 在 DataTable 那支上的實際後果:篩選面板一開著,點任何一個選項(不是只有新的全選按鈕)整個面板就消失。
-// 抓到它的是 `scripts/gates/browser/select-all-footer-invariant.mjs`;同一天全 DS 掃出同一寫法五處,一起搬出來。
-const Swatch = ({ value }: { value: string }) => (
-  <span className="inline-block w-3 h-3 rounded-md border border-black/10 align-middle mr-1.5" style={{ backgroundColor: `var(${value})` }} />
-)
-
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
@@ -59,7 +52,7 @@ export const ColorMatrix: Story = {
     return (
       <ExampleStack>
         <ExampleSection title="時間欄位" description="焦點移到面板時，欄位維持主色框線。有錯誤時維持錯誤色。">
-          <DocTable>
+          <DocTable aria-label="時間欄位色彩表">
               <thead>
                 <tr>
                   <Th>State</Th>
@@ -71,33 +64,33 @@ export const ColorMatrix: Story = {
               <tbody>
                 <tr>
                   <Td mono>default</Td>
-                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
-                  <Td><Swatch value="--border" /><span className="font-mono">--border</span></Td>
-                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
+                  <Td><TokenCell token="--surface" /></Td>
+                  <Td><TokenCell token="--border" /></Td>
+                  <Td><TokenCell token="--foreground" /></Td>
                 </tr>
                 <tr>
                   <Td mono>hover</Td>
-                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
-                  <Td><Swatch value="--border-hover" /><span className="font-mono">--border-hover</span></Td>
-                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
+                  <Td><TokenCell token="--surface" /></Td>
+                  <Td><TokenCell token="--border-hover" /></Td>
+                  <Td><TokenCell token="--foreground" /></Td>
                 </tr>
                 <tr>
                   <Td mono>focus / open</Td>
-                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
-                  <Td><Swatch value="--primary" /><span className="font-mono">--primary</span></Td>
-                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
+                  <Td><TokenCell token="--surface" /></Td>
+                  <Td><TokenCell token="--primary" /></Td>
+                  <Td><TokenCell token="--foreground" /></Td>
                 </tr>
                 <tr>
                   <Td mono>disabled</Td>
-                  <Td><Swatch value="--bg-disabled" /><span className="font-mono">--bg-disabled</span></Td>
-                  <Td><span className="font-mono">transparent</span></Td>
-                  <Td><Swatch value="--fg-disabled" /><span className="font-mono">--fg-disabled</span></Td>
+                  <Td><TokenCell token="--bg-disabled" /></Td>
+                  <Td><TokenCell token="transparent" /></Td>
+                  <Td><TokenCell token="--fg-disabled" /></Td>
                 </tr>
                 <tr>
                   <Td mono>error</Td>
-                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
-                  <Td><Swatch value="--error" /><span className="font-mono">--error</span></Td>
-                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
+                  <Td><TokenCell token="--surface" /></Td>
+                  <Td><TokenCell token="--error" /></Td>
+                  <Td><TokenCell token="--foreground" /></Td>
                 </tr>
               </tbody>
             </DocTable>
@@ -110,7 +103,7 @@ export const ColorMatrix: Story = {
 
         {/* Panel layer */}
         <ExampleSection title="面板選項" description="選中的時、分、秒和上下午各自保留灰底，滑鼠移入也不變色。">
-          <DocTable>
+          <DocTable aria-label="面板選項色彩表">
               <thead>
                 <tr>
                   <Th>State</Th>
@@ -121,23 +114,23 @@ export const ColorMatrix: Story = {
               <tbody>
                 <tr>
                   <Td mono>default</Td>
-                  <Td><span className="font-mono">transparent</span></Td>
-                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
+                  <Td><TokenCell token="transparent" /></Td>
+                  <Td><TokenCell token="--foreground" /></Td>
                 </tr>
                 <tr>
                   <Td mono>hover</Td>
-                  <Td><Swatch value="--neutral-hover" /><span className="font-mono">--neutral-hover</span></Td>
-                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
+                  <Td><TokenCell token="--neutral-hover" /></Td>
+                  <Td><TokenCell token="--foreground" /></Td>
                 </tr>
                 <tr>
                   <Td mono>selected</Td>
-                  <Td><Swatch value="--neutral-selected" /><span className="font-mono">--neutral-selected</span></Td>
-                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
+                  <Td><TokenCell token="--neutral-selected" /></Td>
+                  <Td><TokenCell token="--foreground" /></Td>
                 </tr>
                 <tr>
                   <Td mono>disabled(disabledTime)</Td>
-                  <Td><span className="font-mono">transparent</span></Td>
-                  <Td><Swatch value="--fg-disabled" /><span className="font-mono">--fg-disabled + cursor-not-allowed</span></Td>
+                  <Td><TokenCell token="transparent" /></Td>
+                  <Td><TokenCell token="--fg-disabled" display="--fg-disabled + cursor-not-allowed" /></Td>
                 </tr>
               </tbody>
             </DocTable>
@@ -153,15 +146,15 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <span className="w-12 text-caption text-fg-muted">sm</span>
+        <SpecLabel className="w-12">sm</SpecLabel>
         <LiveTimePicker size="sm" value="09:00" aria-label="小尺寸時間選擇器" />
       </div>
       <div className="flex items-center gap-3">
-        <span className="w-12 text-caption text-fg-muted">md 預設</span>
+        <SpecLabel className="w-12">md 預設</SpecLabel>
         <LiveTimePicker size="md" value="09:00" aria-label="中尺寸時間選擇器" />
       </div>
       <div className="flex items-center gap-3">
-        <span className="w-12 text-caption text-fg-muted">lg</span>
+        <SpecLabel className="w-12">lg</SpecLabel>
         <LiveTimePicker size="lg" value="09:00" aria-label="大尺寸時間選擇器" />
       </div>
     </div>
@@ -182,7 +175,7 @@ export const ModeMatrix: Story = {
         ['可清除', { clearable: true }],
       ] as const).map(([label, props]) => (
         <div key={label} className="flex items-center gap-3">
-          <span className="w-20 shrink-0 text-caption text-fg-muted">{label}</span>
+          <SpecLabel className="w-20 shrink-0">{label}</SpecLabel>
           <LiveTimePicker value="09:00" {...props} aria-label={label} />
         </div>
       ))}
@@ -195,49 +188,49 @@ export const PrecisionMatrix: Story = {
   name: '精度對照',
   render: () => (
     <div className="flex flex-col gap-3 w-80">
-      <div>
-        <div className="text-caption text-fg-muted mb-1">預設選到分鐘（HH:mm）</div>
+      <ExampleGroup>
+        <SpecLabel as="div">預設選到分鐘（HH:mm）</SpecLabel>
         <LiveTimePicker value="09:00" aria-label="選到分鐘的時間選擇器" />
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-1">showSeconds 加入秒欄（HH:mm:ss）</div>
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">showSeconds 加入秒欄（HH:mm:ss）</SpecLabel>
         <LiveTimePicker value="09:00:00" showSeconds aria-label="選到秒的時間選擇器" />
-      </div>
+      </ExampleGroup>
       {/* 12 / 24 小時跟語系(TIME-12H-PANEL(定)2026-11-26;time-picker.spec.md「顯示格式化」):同一個時刻、同一份判斷,
           欄位的字、面板的欄、空白提示字一起換 */}
-      <div>
-        <div className="text-caption text-fg-muted mb-1">台北（zh-TW）上午或下午在時間前</div>
+      <ExampleGroup>
+        <SpecLabel as="div">台北（zh-TW）上午或下午在時間前</SpecLabel>
         <div className="flex flex-col gap-2">
           <LiveTimePicker value="14:30" locale="zh-TW" aria-label="台北辦公室週會開始時間" />
           <LiveTimePicker value={null} locale="zh-TW" aria-label="台北辦公室週會結束時間" />
         </div>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-1">紐約（en-US）AM 或 PM 在時間後</div>
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">紐約（en-US）AM 或 PM 在時間後</SpecLabel>
         <div className="flex flex-col gap-2">
           <LiveTimePicker value="14:30" locale="en-US" aria-label="紐約辦公室週會開始時間" />
           <LiveTimePicker value={null} locale="en-US" aria-label="紐約辦公室週會結束時間" />
         </div>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-1">倫敦（en-GB）24 小時制</div>
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">倫敦（en-GB）24 小時制</SpecLabel>
         <div className="flex flex-col gap-2">
           <LiveTimePicker value="14:30" locale="en-GB" aria-label="倫敦辦公室週會開始時間" />
           <LiveTimePicker value={null} locale="en-GB" aria-label="倫敦辦公室週會結束時間" />
         </div>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-1">每刻鐘一格（minuteStep=15）</div>
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">每刻鐘一格（minuteStep=15）</SpecLabel>
         <LiveTimePicker value="09:00" minuteStep={15} aria-label="15 分鐘間隔時間選擇器" />
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-1">限制時段（disabledTime）</div>
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">限制時段（disabledTime）</SpecLabel>
         <LiveTimePicker
           value="09:00"
           disabledTime={() => ({ disabledHours: [0, 1, 2, 3, 4, 5] })}
           aria-label="限制可選時段的時間選擇器"
         />
-      </div>
+      </ExampleGroup>
     </div>
   ),
 }
@@ -275,17 +268,17 @@ export const Inspector: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <ExampleStack className="max-w-3xl text-body">
+    <ExampleStack>
       <ExampleSection title="欄位與選項" paragraph>
-        <p>觸發欄位使用 <code>role="combobox"</code>，以 <code>aria-expanded</code> 表示開合。Field 會關聯標籤，獨立使用時請提供 <code>aria-label</code>。</p>
-        <p>各欄為 <code>listbox</code>，每個 <code>option</code> 用 <code>aria-selected</code> 表示選取。</p>
+        <DocText>觸發欄位使用 <code>role="combobox"</code>，以 <code>aria-expanded</code> 表示開合。Field 會關聯標籤，獨立使用時請提供 <code>aria-label</code>。</DocText>
+        <DocText>各欄為 <code>listbox</code>，每個 <code>option</code> 用 <code>aria-selected</code> 表示選取。</DocText>
       </ExampleSection>
       <ExampleSection title="鍵盤操作" paragraph>
-        <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
+        <TutorialList>
           <li>按 Enter、空白鍵或向下鍵開啟面板。按 Esc 關閉並回到欄位。</li>
           <li>Tab 和 Shift+Tab 在時、分、秒與上下午之間移動，略過未顯示的欄位。</li>
           <li>上下鍵選值。Home 和 End 跳到本欄首尾可用值。每次選取都會更新時間，按「確定」只關閉面板。</li>
-        </ul>
+        </TutorialList>
       </ExampleSection>
     </ExampleStack>
   ),

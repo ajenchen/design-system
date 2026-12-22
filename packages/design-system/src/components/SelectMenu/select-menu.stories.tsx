@@ -8,6 +8,7 @@ import { expect, userEvent, within } from 'storybook/test'
 import { ChevronDown, Settings, Tag as TagIcon } from 'lucide-react'
 import { SelectMenu } from './select-menu'
 import { Button } from '@/design-system/components/Button/button'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 // 2026-12-03 BL-213 起公開(按鈕觸發時直接用):tags 由 '!dev'(內部元件不進側欄)改 'autodocs',同其他公開元件的展示頁
 const meta: Meta<typeof SelectMenu> = {
@@ -33,10 +34,10 @@ const statusOptions = [
 const SingleSelectDemo = () => {
   const [value, setValue] = useState<string>('in_stock')
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-      <p className="text-caption text-fg-muted">庫存狀態</p>
+    <ExampleGroup className="max-w-xs">
+      <ExampleCaption>庫存狀態</ExampleCaption>
       <Select options={statusOptions} value={value} onChange={setValue} aria-label="庫存狀態" />
-    </div>
+    </ExampleGroup>
   )
 }
 
@@ -58,10 +59,10 @@ const countries = [
 const SearchableDemo = () => {
   const [value, setValue] = useState<string>('jp')
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-      <p className="text-caption text-fg-muted">出貨國家</p>
+    <ExampleGroup className="max-w-xs">
+      <ExampleCaption>出貨國家</ExampleCaption>
       <Select aria-label="國家" options={countries} value={value} onChange={setValue} searchable clearable placeholder="選擇國家…" />
-    </div>
+    </ExampleGroup>
   )
 }
 
@@ -79,10 +80,10 @@ export const MultiSelect: StoryObj<{ searchable: boolean }> = {
   render: ({ searchable }) => {
     const [value, setValue] = useState<string[]>(['electronics'])
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-        <p className="text-caption text-fg-muted">商品分類（可複選）</p>
+      <ExampleGroup className="max-w-sm">
+        <ExampleCaption>商品分類（可複選）</ExampleCaption>
         <Combobox options={categoryOptions} value={value} onChange={setValue} searchable={searchable} aria-label="商品分類" />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -169,10 +170,8 @@ const deployTargetOptions = [
 const OptionStatesDemo = () => {
   const [value, setValue] = React.useState<string>('staging')
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-      <p className="text-caption text-fg-secondary">
-        部署環境（移到正式環境查看停用原因）
-      </p>
+    <ExampleGroup className="max-w-xs">
+      <ExampleCaption>部署環境（移到正式環境查看停用原因）</ExampleCaption>
       <Select
         options={deployTargetOptions}
         value={value}
@@ -181,7 +180,7 @@ const OptionStatesDemo = () => {
         placeholder="選擇部署環境…"
         aria-label="部署環境"
       />
-    </div>
+    </ExampleGroup>
   )
 }
 

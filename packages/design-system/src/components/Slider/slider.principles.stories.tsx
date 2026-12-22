@@ -5,6 +5,8 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Field, FieldLabel, FieldDescription } from '@/design-system/components/Field/field'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Slider/設計原則',
@@ -68,18 +70,14 @@ export const PositionAsStateRule: Story = {
         title="滑桿靠位置表示數值"
         note="兩個亮度設定都從 60% 開始。停用後顏色變灰，仍能從把手位置和填色長度看出亮度。"
       >
-        <div className="flex items-center">
-          <div className="flex-1">
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">可調整</div>
-            <Slider defaultValue={[60]} aria-label="亮度" />
-          </div>
-        </div>
-        <div className="flex items-center">
-          <div className="flex-1">
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">已停用</div>
-            <Slider defaultValue={[60]} disabled aria-label="亮度" />
-          </div>
-        </div>
+        <ExampleGroup>
+          <ExampleCaption>可調整</ExampleCaption>
+          <Slider defaultValue={[60]} aria-label="亮度" />
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>已停用</ExampleCaption>
+          <Slider defaultValue={[60]} disabled aria-label="亮度" />
+        </ExampleGroup>
       </TutorialRule>
 
       <TutorialRule
@@ -89,24 +87,24 @@ export const PositionAsStateRule: Story = {
         <div className="flex items-center gap-[var(--layout-space-loose)]">
           {/* @layout-space-magic-ok: 狀態標籤 ↔ Switch 樣本 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值) */}
           <div className="flex items-center gap-2">
-            <span className="text-caption text-fg-muted w-24">開啟</span>
+            <SpecLabel className="w-24">開啟</SpecLabel>
             <Switch defaultChecked aria-label="啟用（開）" />
           </div>
           {/* @layout-space-magic-ok: 狀態標籤 ↔ Switch 樣本 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值) */}
           <div className="flex items-center gap-2">
-            <span className="text-caption text-fg-muted w-24">關閉</span>
+            <SpecLabel className="w-24">關閉</SpecLabel>
             <Switch aria-label="啟用（關）" />
           </div>
         </div>
         <div className="flex items-center gap-[var(--layout-space-loose)]">
           {/* @layout-space-magic-ok: 狀態標籤 ↔ Switch 樣本 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值) */}
           <div className="flex items-center gap-2">
-            <span className="text-caption text-fg-muted w-24">停用前開啟</span>
+            <SpecLabel className="w-24">停用前開啟</SpecLabel>
             <Switch defaultChecked disabled aria-label="啟用（停用、開）" />
           </div>
           {/* @layout-space-magic-ok: 狀態標籤 ↔ Switch 樣本 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值) */}
           <div className="flex items-center gap-2">
-            <span className="text-caption text-fg-muted w-24">停用前關閉</span>
+            <SpecLabel className="w-24">停用前關閉</SpecLabel>
             <Switch disabled aria-label="啟用（停用、關）" />
           </div>
         </div>

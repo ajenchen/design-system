@@ -9,6 +9,7 @@ import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import '@/design-system/components/DataTable/column-types'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof NumberInput> = {
   title: 'Design System/Components/NumberInput/展示',
@@ -130,12 +131,10 @@ export const InDataTable: Story = {
     ]
 
     return (
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-          不需要手寫 cell renderer——meta.type + 格式化參數自動套用 Display 元件
-        </p>
+      <ExampleGroup>
+        <ExampleCaption>不需要手寫 cell renderer——meta.type + 格式化參數自動套用 Display 元件</ExampleCaption>
         <DataTable columns={columns} data={data} maxHeight="none" />
-      </div>
+      </ExampleGroup>
     )
   },
 }

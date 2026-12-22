@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Rating } from '@/design-system/components/Rating/rating'
-import { TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocText, TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Tokens/Opacity',
@@ -25,13 +26,13 @@ export const Overview: Story = {
       <TutorialSection title="停用時保留原色">
         <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
           {[{ label: '可評分', disabled: false }, { label: '已停用', disabled: true }].map(({ label, disabled }) => (
-            <div key={label} className="flex flex-col gap-[var(--layout-space-tight)]">
-              <span className="text-caption text-fg-secondary">{label}</span>
+            <ExampleGroup key={label}>
+              <ExampleCaption>{label}</ExampleCaption>
               <Rating defaultValue={4} disabled={disabled} aria-label={label} />
-            </div>
+            </ExampleGroup>
           ))}
         </div>
-        <p>評分停用時，整組星星套用 <code>opacity-disabled</code>（<code>--opacity-disabled</code>，不透明度 45%）。不再疊加停用色。</p>
+        <DocText>評分停用時，整組星星套用 <code>opacity-disabled</code>（<code>--opacity-disabled</code>，不透明度 45%）。不再疊加停用色。</DocText>
       </TutorialSection>
     </TutorialPage>
   ),

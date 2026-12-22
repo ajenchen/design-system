@@ -23,8 +23,9 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { Desc, DocTable, H3, Swatch, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Notice/設計規格',
@@ -92,16 +93,15 @@ function DraftArchiveNotice({
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>通知結構</H3>
-        <Desc>圖示、右側操作和關閉按鈕都與標題對齊。說明換行時，只有中間的文字區增高。</Desc>
-        <DraftArchiveNotice />
-      </div>
+    <ExampleStack>
+      <ExampleSection title="通知結構" description="圖示、右側操作和關閉按鈕都與標題對齊。說明換行時，只有中間的文字區增高。">
+        <div>
+          <DraftArchiveNotice />
+        </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Slot 對照</H3>
-        <DocTable>
+      <ExampleSection title="Slot 對照">
+        <DocTable aria-label="Notice 槽位表">
             <thead>
               <tr>
                 <Th>Slot</Th>
@@ -143,11 +143,10 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <DocTable>
+      <ExampleSection title="Props 速查">
+        <DocTable aria-label="Notice 屬性表">
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -207,8 +206,8 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -233,41 +232,41 @@ function NoticeInspector() {
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 max-w-5xl">
       {/* Left: live preview */}
       <ExampleStack>
-        <div>
-          <H3>即時預覽</H3>
-          {/* 切任何設定就重新掛上(key),按過「封存草稿」或 × 移除後切一下就回來 */}
-          <DraftArchiveNotice
-            key={[variant, hasDescription, hasEndContent, dismissible].join('|')}
-            variant={variant}
-            withDescription={hasDescription}
-            withAction={hasEndContent}
-            dismissible={dismissible}
-          />
-        </div>
+        <ExampleSection title="即時預覽">
+          <div>
+            {/* 切任何設定就重新掛上(key),按過「封存草稿」或 × 移除後切一下就回來 */}
+            <DraftArchiveNotice
+              key={[variant, hasDescription, hasEndContent, dismissible].join('|')}
+              variant={variant}
+              withDescription={hasDescription}
+              withAction={hasEndContent}
+              dismissible={dismissible}
+            />
+          </div>
+        </ExampleSection>
 
-        <div>
-          <H3>目前規格</H3>
-          <div className="border border-divider rounded-md p-4 bg-muted text-footnote text-fg-secondary">
+        <ExampleSection title="目前規格">
+          <SpecLabel as="div" tone="secondary" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
-              <dt className="font-medium text-foreground">內距</dt>
+              <dt><SpecLabel tone="foreground" className="font-medium">內距</SpecLabel></dt>
               <dd>左右 <code>--notice-px</code>（16px），上下 <code>py-3</code>（12px）</dd>
               {VARIANT_ICON[variant] && (
                 <>
-                  <dt className="font-medium text-foreground">前置圖示</dt>
+                  <dt><SpecLabel tone="foreground" className="font-medium">前置圖示</SpecLabel></dt>
                   <dd>16px，<code>{SUBTLE_ICON_COLOR[variant]}</code>，距標題 <code>gap-2</code>（8px）</dd>
                 </>
               )}
-              <dt className="font-medium text-foreground">標題</dt>
+              <dt><SpecLabel tone="foreground" className="font-medium">標題</SpecLabel></dt>
               <dd><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}</dd>
               {hasDescription && (
                 <>
-                  <dt className="font-medium text-foreground">說明</dt>
+                  <dt><SpecLabel tone="foreground" className="font-medium">說明</SpecLabel></dt>
                   <dd><code>text-body</code>、<code>text-fg-secondary</code>，與標題間距用 <code>--item-gap-label-desc-reading</code></dd>
                 </>
               )}
               {(hasEndContent || dismissible) && (
                 <>
-                  <dt className="font-medium text-foreground">右側操作</dt>
+                  <dt><SpecLabel tone="foreground" className="font-medium">右側操作</SpecLabel></dt>
                   <dd>
                     {hasEndContent && <span>封存按鈕 <code>xs</code>。</span>}
                     {hasEndContent && dismissible && '兩個按鈕之間有分隔線。'}
@@ -277,14 +276,13 @@ function NoticeInspector() {
                 </>
               )}
             </dl>
-          </div>
-        </div>
+          </SpecLabel>
+        </ExampleSection>
       </ExampleStack>
 
       {/* Right: inspect panel */}
       <ExampleStack>
-        <div>
-          <H3>通知類型</H3>
+        <ExampleSection title="通知類型">
           {/* 5 個互斥選項放在 320px 右欄:SegmentedControl 連體不換行、放不下(segmented-control.spec.md「不支援 overflow…
               若選項可能超出容器寬度,代表選錯元件了」)→ ChipGroup 單選 wrap(chip.spec.md「與 SegmentedControl 的差異」)。
               取代手刻 pill:它靜止借 neutral-hover、hover 借 neutral-active(color.spec.md 成對 token 錯配)。
@@ -292,10 +290,9 @@ function NoticeInspector() {
           <ChipGroup type="single" aria-label="通知類型" value={variant} onValueChange={(v) => { if (v) setVariant(v as NoticeVariant) }}>
             {VARIANTS.map((v) => <Chip key={v} value={v}>{v}</Chip>)}
           </ChipGroup>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>顯示內容</H3>
+        <ExampleSection title="顯示內容">
           {/* 檢閱器的開關用 DS Checkbox(原生 <input type="checkbox"> 換掉 —— 範例只用 DS 元件,登記簿 B01 / B13);
               三個開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
           <CheckboxGroup aria-label="顯示內容">
@@ -303,7 +300,7 @@ function NoticeInspector() {
             <Checkbox size="sm" label={<span className="font-mono">endContent</span>} checked={hasEndContent} onCheckedChange={(v) => setHasEndContent(v === true)} />
             <Checkbox size="sm" label={<span className="font-mono">dismissible</span>} checked={dismissible} onCheckedChange={(v) => setDismissible(v === true)} />
           </CheckboxGroup>
-        </div>
+        </ExampleSection>
       </ExampleStack>
     </div>
   )
@@ -316,72 +313,64 @@ function NoticeInspector() {
 export const VariantIconMap: Story = {
   name: '變體 × 圖示對照',
   render: () => (
-    <ExampleStack>
-      <div>
-        <H3>預設圖示與顏色</H3>
-        <Desc>下表列出淺底 Alert 的圖示色。實心底色由外層主題決定，見<StoryLink kind="Design System/Components/Alert/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</Desc>
-        <DocTable align="middle">
-            <thead>
-              <tr>
-                <Th>Variant</Th>
-                <Th>Icon</Th>
-                <Th>語意</Th>
-                <Th>Subtle icon token</Th>
-                <Th>使用情境</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {VARIANTS.map((v) => {
-                const Icon = VARIANT_ICON[v]
-                return (
-                  <tr key={v}>
-                    <Td mono>{v}</Td>
-                    <Td>
-                      {Icon ? (
-                        <Icon size={16} className={SUBTLE_ICON_COLOR[v]} aria-hidden />
-                      ) : (
-                        <span className="text-fg-muted font-mono">—</span>
-                      )}
-                    </Td>
-                    <Td>{VARIANT_LABEL[v]}</Td>
-                    <Td>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Swatch
-                          value={
-                            v === 'neutral'
-                              ? '--fg-muted'
-                              : v === 'info'
-                                ? '--info-text'
-                                : v === 'success'
-                                  ? '--success-text'
-                                  : v === 'warning'
-                                    ? '--warning-text'
-                                    : '--error-text'
-                          }
-                          size="sm"
-                        />
-                        <span className="font-mono">{SUBTLE_ICON_COLOR[v]}</span>
-                      </span>
-                    </Td>
-                    <Td>
-                      {
-                        {
-                          neutral: '中性公告(維護、一般提醒)',
-                          info: '未來事件、功能說明、進階方案提示',
-                          success: '操作成功回饋(儲存、部署)',
-                          warning: '尚可繼續但需要注意(配額、期限)',
-                          error: '操作失敗（付款、上傳、權限）',
-                        }[v]
+    <ExampleSection title="預設圖示與顏色" description={<>下表列出淺底 Alert 的圖示色。實心底色由外層主題決定，見<StoryLink kind="Design System/Components/Alert/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
+      <DocTable align="middle">
+          <thead>
+            <tr>
+              <Th>Variant</Th>
+              <Th>Icon</Th>
+              <Th>語意</Th>
+              <Th>Subtle icon token</Th>
+              <Th>使用情境</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {VARIANTS.map((v) => {
+              const Icon = VARIANT_ICON[v]
+              return (
+                <tr key={v}>
+                  <Td mono>{v}</Td>
+                  <Td>
+                    {Icon ? (
+                      <Icon size={16} className={SUBTLE_ICON_COLOR[v]} aria-hidden />
+                    ) : (
+                      <SpecLabel>—</SpecLabel>
+                    )}
+                  </Td>
+                  <Td>{VARIANT_LABEL[v]}</Td>
+                  <Td>
+                    <TokenCell
+                      token={
+                        v === 'neutral'
+                          ? '--fg-muted'
+                          : v === 'info'
+                            ? '--info-text'
+                            : v === 'success'
+                              ? '--success-text'
+                              : v === 'warning'
+                                ? '--warning-text'
+                                : '--error-text'
                       }
-                    </Td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </DocTable>
-      </div>
-
-    </ExampleStack>
+                      display={SUBTLE_ICON_COLOR[v]}
+                    />
+                  </Td>
+                  <Td>
+                    {
+                      {
+                        neutral: '中性公告(維護、一般提醒)',
+                        info: '未來事件、功能說明、進階方案提示',
+                        success: '操作成功回饋(儲存、部署)',
+                        warning: '尚可繼續但需要注意(配額、期限)',
+                        error: '操作失敗（付款、上傳、權限）',
+                      }[v]
+                    }
+                  </Td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 
@@ -392,26 +381,24 @@ export const VariantIconMap: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>顯示或隱藏關閉按鈕</H3>
-        <Desc>提供 onDismiss 且 dismissible 不為 false 時才顯示按鈕。按下後由外層移除通知。</Desc>
+    <ExampleStack>
+      <ExampleSection title="顯示或隱藏關閉按鈕" description="提供 onDismiss 且 dismissible 不為 false 時才顯示按鈕。按下後由外層移除通知。">
         <div className="grid grid-cols-2 gap-3 max-w-3xl">
-          <div>
-            <p className="text-caption text-fg-muted mb-2">dismissible + onDismiss</p>
-            <DraftArchiveNotice withDescription={false} withAction={false} />
-          </div>
-          <div>
-            <p className="text-caption text-fg-muted mb-2">dismissible=false</p>
+          <ExampleGroup>
+            <SpecLabel as="p">dismissible + onDismiss</SpecLabel>
+            <div>
+              <DraftArchiveNotice withDescription={false} withAction={false} />
+            </div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="p">dismissible=false</SpecLabel>
             {/* 不該被關掉的情境 = 維護公告(稽核 M011:原本拿「變更已儲存」—— 儲存成功該跳 Toast,登記簿 B26) */}
             <Alert variant="warning" title="今晚 11 點起暫停儲存一小時" dismissible={false} />
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>關閉按鈕的顏色</H3>
-        <Desc>按鈕使用 Button 的 dismiss 樣式，圖示為 16px。</Desc>
+      <ExampleSection title="關閉按鈕的顏色" description="按鈕使用 Button 的 dismiss 樣式，圖示為 16px。">
         <DocTable>
             <thead>
               <tr>
@@ -423,51 +410,24 @@ export const StateBehavior: Story = {
             <tbody>
               <tr>
                 <Td mono>default</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--fg-muted" size="sm" />
-                    <span className="font-mono">--fg-muted</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
                 <Td mono>transparent</Td>
               </tr>
               <tr>
                 <Td mono>hover</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--fg-secondary" size="sm" />
-                    <span className="font-mono">--fg-secondary</span>
-                  </span>
-                </Td>
-                <Td>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--neutral-hover" size="sm" />
-                    <span className="font-mono">--neutral-hover</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td><TokenCell token="--neutral-hover" /></Td>
               </tr>
               <tr>
                 <Td mono>active</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--fg-secondary" size="sm" />
-                    <span className="font-mono">--fg-secondary</span>
-                  </span>
-                </Td>
-                <Td>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Swatch value="--neutral-active" size="sm" />
-                    <span className="font-mono">--neutral-active</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td><TokenCell token="--neutral-active" /></Td>
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>長標題與說明換行</H3>
-        <Desc>標題超出一行時省略尾端，說明保留全文。</Desc>
+      <ExampleSection title="長標題與說明換行" description="標題超出一行時省略尾端，說明保留全文。">
         <div className="max-w-md">
           <Alert
             variant="warning"
@@ -475,8 +435,8 @@ export const StateBehavior: Story = {
             description="空間用完後將無法上傳。請清空垃圾桶或升級方案。"
           />
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -485,13 +445,12 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
         <li>由外層的 Alert 或 Toast 設定朗讀區域，避免重複朗讀。</li>
         <li>按 Tab 先到右側動作，再到「關閉通知」。按 Enter 或空白鍵執行。Notice 本身不處理 Esc。</li>
         <li>鍵盤焦點框為 2px 實線，使用 <code>--ring</code>。文字對比至少 4.5:1，介面元素至少 3:1。</li>
       </TutorialList>
-    </div>
+    </ExampleSection>
   ),
 }

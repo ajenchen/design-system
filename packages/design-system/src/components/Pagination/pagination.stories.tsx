@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pagination } from './pagination'
 import { I18nProvider, type I18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof Pagination> = {
   title: 'Design System/Components/Pagination/展示',
@@ -52,12 +53,12 @@ export const LocalizedPageSize: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {LOCALIZED_QUEUES.map((q) => (
-        <div key={q.locale} className="flex flex-col gap-[var(--layout-space-tight)]">
-          <span className="text-caption text-fg-muted">{q.locale}・{q.queue}</span>
+        <ExampleGroup key={q.locale}>
+          <ExampleCaption>{q.locale}・{q.queue}</ExampleCaption>
           <I18nProvider labels={q.labels}>
             <Pagination total={128} defaultPage={2} showTotal pageSizeOptions={[10, 20, 50, 100]} />
           </I18nProvider>
-        </div>
+        </ExampleGroup>
       ))}
     </div>
   ),
@@ -71,13 +72,13 @@ export const NarrowLadder: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
         {widths.map((w) => (
-          <div key={w} className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted tabular-nums">容器 {w}px</span>
+          <ExampleGroup key={w}>
+            <ExampleCaption>容器 {w}px</ExampleCaption>
             {/* @layout-space-magic-ok: 量測框內距 8px(外寬 = 標示的容器寬,內距固定每一格的可用寬才可預期)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
             <div style={{ width: w }} className="rounded-md border border-divider p-2">
               <Pagination total={128} defaultPage={5} showTotal pageSizeOptions={[10, 20, 50]} />
             </div>
-          </div>
+          </ExampleGroup>
         ))}
       </div>
     )
