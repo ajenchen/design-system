@@ -52,7 +52,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 3. import 路徑 `@/design-system/...`
 4. 分類標註(Internal vs public)正確
 5. **Visual audit 過關**(2026-04-21,stakeholder-gate 強制)
-6. **Story canonical-drift 過關**(2026-04-24,Phase 4 story auto-compile)— 若元件已 migration(有 `componentMeta` export + spec frontmatter)→ 跑 `node scripts/gates/static/compile-stories.mjs {Name} --check` 必 exit 0;migration 未做 → skip 此項(另 new-component skill 推動逐步 migration)
+6. **元件中繼資料對得上** — 跑 `node scripts/gates/static/compile-stories.mjs {Name} --check` 必 exit 0;沒有 `*Meta` 匯出或 spec 檔頭就先補(寫法見 `/new-component` Phase 3、Phase 4),不得略過
 7. **Code quality 過關**(2026-04-24,Dim 27)— 跑 `node scripts/gates/static/code-quality-audit.mjs --scope=component:{Name} --check` 必 exit 0(無 P0 clean-code violation)。P1 flag 但不 block;P0(`any` 無 escape / file-size > 800 / circular dep)必修才 ship
 
 ### Phase 4.5 — 進階稽核 6 維(強制 chain,對齊 shared governance `# 稽核 canonical` M6)
