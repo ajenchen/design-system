@@ -238,6 +238,30 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   const more = await measure({ extra: '<button data-own style="background:red">多一顆</button>' })
   assert.equal(examplesKept(more, base).kept, false, '舊版有的範例被拿掉')
   assert.equal(examplesKept({ ...base, outline: null }, base).kept, null, '沒量到不當成沒變')
+
+  // 說明表格:外面包著 Storybook 的框,格子裡的字由這一頁寫 → 不是範例;格子裡的元件照比
+  const DOC_CHUNK = 'data:text/javascript,export function DocTable(){}'
+  const table = async ({ size = 12, color = 'rgb(0, 0, 255)' }) => {
+    await page.setContent(`<div id="storybook-root"><div data-frame><p class="document-text">尺寸</p><table class="document-table"><tbody>
+      <tr><td><div style="font-size:${size}px;line-height:1.5">24px</div></td><td><button style="background:${color};border:0;padding:8px">新增任務</button></td></tr></tbody></table></div></div>`)
+    await page.evaluate(async (chunk) => {
+      const { DocTable } = await import(chunk)
+      const frame = { tag: 0, type: () => null, return: null }
+      const story = { tag: 0, type: () => null, return: frame }
+      const cells = [...document.querySelectorAll('.document-table *')].map((el) => ({ el, props: {} }))
+      const layout = { tag: 0, type: DocTable, return: story, memoizedProps: { children: cells.map(({ props }) => ({ props })) } }
+      const button = { tag: 0, type: () => null, return: layout }
+      document.querySelector('[data-frame]').__reactFiber$x = { tag: 5, return: frame }
+      document.querySelector('.document-text').__reactFiber$x = { tag: 5, return: story, memoizedProps: {} }
+      document.querySelector('.document-table').__reactFiber$x = { tag: 5, return: layout, memoizedProps: {} }
+      for (const { el, props } of cells) el.__reactFiber$x = { tag: 5, return: el.matches('button') ? button : layout, memoizedProps: el.matches('button') ? {} : props }
+    }, DOC_CHUNK)
+    return page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: [DOC_CHUNK] })
+  }
+  const spec = await table({})
+  assert.equal(spec.roots.length, 1, '說明表格裡只有按鈕是範例')
+  assert.equal(examplesKept(spec, await table({ size: 14 })).kept, true, '說明表格的字變大')
+  assert.equal(examplesKept(spec, await table({ color: 'rgb(0, 0, 200)' })).kept, false, '說明表格裡的按鈕換色')
 })
 
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {

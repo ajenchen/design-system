@@ -167,8 +167,10 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
     for (let f = h?.return; f; f = f.return) if (COMPONENT.has(f.tag) && !passed(h.memoizedProps, f.memoizedProps?.children)) return f.type
     return null
   }
+  // 寫這一頁的元件 = 包在第一個說明排版元件外面的那幾層(範例函式與它呼叫的整頁元件);頁上沒有說明排版 → 包在最外層元素外面的那幾層
   const pageTypes = new Set()
-  for (let f = fiberOf(document.querySelector('#storybook-root > *') ?? document.body)?.return; f; f = f.return) if (COMPONENT.has(f.tag)) pageTypes.add(f.type)
+  const pageTop = [...document.body.querySelectorAll('*')].find((el) => fiberOf(el) && doc.has(writer(el))) ?? document.querySelector('#storybook-root > *') ?? document.body
+  for (let f = fiberOf(pageTop)?.return; f; f = f.return) if (COMPONENT.has(f.tag) && !doc.has(f.type)) pageTypes.add(f.type)
   const byPage = (el) => { const type = writer(el); return Boolean(type) && (pageTypes.has(type) || doc.has(type)) }
   const CLEAR = /^rgba\(.*, 0\)$|^transparent$/
   const arranges = (el) => ['DIV', 'SECTION'].includes(el.tagName) && !el.getAttribute('role') && byPage(el) && CLEAR.test(getComputedStyle(el).backgroundColor) && ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
