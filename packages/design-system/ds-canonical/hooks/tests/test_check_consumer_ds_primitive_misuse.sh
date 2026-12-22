@@ -174,11 +174,35 @@ expect_silent "13. P4 nearmiss <LinkInput value={url}> → silent"
 
 # ── P6 overlay(.stories.tsx scope-gated;prod tsx 不攔)────────────────────────
 
-# 17. POSITIVE:story 用 Dialog overlay 無 defaultOpen → BLOCK
+# 17. 模態浮層(Dialog / Sheet)按了才開(story-rules.md「預設開啟的模態浮層 story」)→ silent;非模態照擋
 # 標記要指到真的存在的範例(0.1.0-beta.168 BL-715 起驗目標;舊夾具 x.stories.tsx#Default 不存在、\n 是字面值黏在 export 名後面)
 run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
 export const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
-expect_block "17. P6 story <Dialog> 無 defaultOpen → BLOCK"
+expect_silent "17. P6 story <Dialog> 無 defaultOpen → silent"
+run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
+export const S = () => <DS.Sheet><DS.SheetContent>內容</DS.SheetContent></DS.Sheet>'
+expect_silent "17b. P6 story <Sheet> 無 defaultOpen → silent"
+for overlay in Tooltip Popover DropdownMenu; do
+  run_hook "$STORY_TSX" "// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
+export const S = () => <DS.${overlay}><DS.${overlay}Content>內容</DS.${overlay}Content></DS.${overlay}>"
+  expect_block "17c. P6 story <${overlay}> 無 defaultOpen → BLOCK" "without defaultOpen"
+done
+
+# 17d / 17e. 寫入後才跑、Edit 只收到改到的片段 → 開啟狀態看磁碟上寫完的整檔
+P6_DISK="$TMP_DIR/apps/web/src/Pop.stories.tsx"; mkdir -p "$(dirname "$P6_DISK")"
+run_p6_edit() { # $1 = 磁碟上的整檔;片段固定是 <DS.Popover 那一行
+  printf '%s\n' "$1" > "$P6_DISK"
+  STDERR_TEXT=$(jq -n --arg fp "$P6_DISK" '{hook_event_name:"PostToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"x",content:"// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default\n  <DS.Popover modal={false}"}}' \
+    | bash "$HOOK" 2>&1 >/dev/null) && EXIT=0 || EXIT=$?
+}
+run_p6_edit 'export const S = () => (
+  <DS.Popover modal={false}
+    defaultOpen><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>)'
+expect_silent "17d. P6 只改片段、整檔有 defaultOpen → silent"
+run_p6_edit 'export const S = () => (
+  <DS.Popover modal={false}
+    ><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>)'
+expect_block "17e. P6 只改片段、整檔也沒開 → BLOCK" "without defaultOpen"
 
 # 18. NEGATIVE over-broad guard:同 overlay 在 prod .tsx(非 story)→ silent
 run_hook "$PROD_TSX" 'export const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
