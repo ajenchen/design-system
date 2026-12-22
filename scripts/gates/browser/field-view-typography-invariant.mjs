@@ -44,7 +44,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, STORY_WAIT_CAP_MS } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -67,7 +67,7 @@ const STORIES = ENTRIES.map((e) => e.id)
 const shortName = (id) => id.replace(/^design-system-components-|-展示--modes$/gu, '')
 const storyUrl = (id, extra = '') => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story${extra}`
 // 等「story 渲染出來」與「值文字出現」各自的上限。慢機器只會等久一點,不會因此改變判定。
-const APPEAR_MS = 20000
+const APPEAR_MS = STORY_WAIT_CAP_MS
 
 // 具名豁免:只收「由元件設計決定、每次都一樣」的理由;跑的時候在 story 渲染完成後當場確認(見 classify)。
 const DECLARED = new Map([

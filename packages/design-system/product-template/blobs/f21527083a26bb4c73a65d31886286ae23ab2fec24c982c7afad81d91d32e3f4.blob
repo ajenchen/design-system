@@ -3,9 +3,9 @@ name: bug-fix-rhythm
 description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule MUST-ALL + claim runtime verify. Invoke when entering multi-fix session 或 user 列 numbered rules. 不適用單一小修。
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/bug-fix-rhythm/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/bug-fix-rhythm/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce; evidence=packages/governance/canonical/providers.json#claude -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 
@@ -31,6 +31,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 **強制 auto-chain**:
 - multi-issue session 內 ≥ 2 fix 待處理(visual / behavior / code 任 mix)
+- `run the product-specific release:status check only when package.json defines it` 列出 `/scan-similar-bugs`(同一條分支 ≥ 2 個修正 commit、還沒掃)→ 先照本技能做完批次收尾驗證,再掃同類問題(DS repo 專用;使用端沒有這個指令,照上一條自己判斷)
 - user 列 numbered N 條規則(「規則 1...規則 N」/「Q1...QN」/ image 標 1234)→ 視作 **MUST-ALL checklist**
 
 **手動 invoke**:user 明言「批 fix」「一次做完」「跑完再驗」「列規則」

@@ -43,6 +43,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import {
   InstrumentError,
   REPO_ROOT,
@@ -92,7 +93,7 @@ const SPEC_PX = { sm: 14, md: 14, lg: 16 }
 // @value-role: fixture — 故意與任何規格字級都不同的外層字級,讓「繼承外層」看得見;規格值另讀 SPEC_PX
 const SENTINEL_PX = 23
 /** 字形框高度與參考 span 的容許差(像素) */
-const HEIGHT_TOLERANCE_PX = 0.5
+const HEIGHT_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 
 const COMPONENTS = ['select', 'combobox', 'datepicker', 'timepicker', 'linkinput', 'peoplepicker']
 const SIZES = ['sm', 'md', 'lg']

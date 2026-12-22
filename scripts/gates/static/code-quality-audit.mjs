@@ -66,8 +66,11 @@ const scopeArg = args.find((a) => a.startsWith('--scope='))
 const scope = scopeArg?.split('=')[1] ?? 'all'
 
 const DS_ROOT = 'packages/design-system/src'
+// @value-source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md 「File size(.tsx)| P0 > 800 / P1 > 500」
 const FILE_SIZE_BUDGET_TSX = 500
+// @value-source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md 「File size(.tsx)| P0 > 800 / P1 > 500」
 const FILE_SIZE_TRANSITION_CAP = 800
+// @value-source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md 「Long function | P1 > 80 行」
 const FUNCTION_LENGTH_BUDGET = 80
 // 既有超過 transition cap 的 tsx = 凍結名單(鍵 = components/ 底下的相對路徑;2026-12-06 實測,`wc -l` 口徑;
 // BL-279 把 scope=all 搬進 PR CI 時記下):不得變長;縮了就把數字改成新行數,降到 cap 以下就移除 —— 名單只准縮,

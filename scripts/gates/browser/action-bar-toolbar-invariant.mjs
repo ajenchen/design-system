@@ -146,6 +146,7 @@ import { fileURLToPath } from 'node:url'
 import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -220,7 +221,7 @@ const PROBE = () => {
 const COLLAPSE_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--collapse-measure-contract$/u.test(e.id))?.id
 const COLLAPSE_SWEEP = { from: 760, to: 120 }
 /** 量測容差(px):只吃次像素 */
-const COLLAPSE_EPS = 0.5
+const COLLAPSE_EPS = SUBPIXEL_TOLERANCE_PX
 // 2026-12-19 BL-633:收合範例改用 DS 的 Toolbar(patterns/action-bar/toolbar.tsx),項目 / 觸發鈕 / 分隔線 / 旗標讀 Toolbar 自己蓋的 data-toolbar-*
 const COLLAPSE_READY = () => Boolean(document.querySelector('[data-collapse-frame] [data-collapse-toolbar] [data-toolbar-item]'))
 // 頁面端:把框寬改成 w、等兩個 rAF(hook 的 ResizeObserver 回呼在畫面前跑、flushSync 定案)

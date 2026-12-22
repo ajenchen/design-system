@@ -51,6 +51,7 @@ const JS_CALL = /\b(?:spawn|spawnSync|execFile|execFileSync|execSync|fork)\s*\(|
 const JS_STATIC_IMPORT = /^[ \t]*(?:import|export)\b[^;'"`]*?\bfrom[ \t]*(['"])/gm
 const JS_SIDE_EFFECT_IMPORT = /^[ \t]*import[ \t]*(['"])/gm
 const JS_ASSIGN = /(?:^|[;{}\n])[ \t]*(?:export[ \t]+)?(?:const|let|var)[ \t]+([A-Za-z_$][\w$]*)[ \t]*=(?!=)/g
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「一個呼叫的括號最長 1115 字元,上限 20000 字元」
 const SPAN_CAP = 20000
 
 /**

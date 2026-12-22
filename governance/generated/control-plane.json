@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:d1c21e154eb245976e961ca77c8c2d6e9394774f3950bbdf12d8aa5127290ed1",
+      "hash": "sha256:b51c99f30aa2dd6e565035eafff840118097d16131be5d91909d281fc467e69a",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 158,
-      "hash": "sha256:fb141ef54fa94476a25771d9e6e4b6a3ed10b11ffcd40013b2ad4ccc98623c1e",
+      "hash": "sha256:b15f7f4ce05fcf6975f11e34137868f950e88c94ad83a51f3277be509ae6d233",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1431,12 +1431,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:49aad2bddb5f1af698f7069c104a57902aad9ab52311448ce24a5bca360d1447",
+      "hash": "sha256:8f312e16bb0c03a9cf92d42f4fb9e775a249859ba2bfa7fa30a0d2c7cedb030a",
       "id": "exact-verified-npm-runtime-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "size": 104957,
+      "size": 105624,
       "type": "file"
     },
     {
@@ -2689,7 +2689,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 106,
-      "hash": "sha256:10229c141e3e8743a4ae1a630039e40065c83c4718de3d5e69fb8a42b3eb1187",
+      "hash": "sha256:d16292455670c1645ce95071bee862f1a99adccc3f20dba7a732be3df1dbdddd",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2992,7 +2992,7 @@
         "scripts/generated/"
       ],
       "files": 1020,
-      "hash": "sha256:466490dca6b380b2f06c963ebdf01eb5dfcae667d21da7f991f7050acfc66baf",
+      "hash": "sha256:9d40e89af0d82cdeb48405cf9343e2681452d65cd5dbe9e7720f12f7d5234659",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3318,10 +3318,10 @@
       "requiredTargetExtras": [],
       "sharedDigests": [
         {
-          "expectedTargetDigest": "sha256:841daff1bea980f24eeb1e4fe279b2e2fff73137b14c92427915ec68a3a0faab",
+          "expectedTargetDigest": "sha256:ec7e0e7dffa107e0c8df40dc1cae1157fa0b065c30187952f54b7ef1cf90efd4",
           "name": "bug-fix-rhythm",
-          "sourceDigest": "sha256:d37e8616c3b9c31ea87428b849b6f1fc847dfaac63f27edccdf8f9670517b697",
-          "targetDigest": "sha256:841daff1bea980f24eeb1e4fe279b2e2fff73137b14c92427915ec68a3a0faab"
+          "sourceDigest": "sha256:41447f01dbc4161b6e40ead90e3700fbbcb0f5bbe4aa32773a4effd5c0d223c0",
+          "targetDigest": "sha256:ec7e0e7dffa107e0c8df40dc1cae1157fa0b065c30187952f54b7ef1cf90efd4"
         },
         {
           "expectedTargetDigest": "sha256:c0c4aceb434122a4f869105988f50bbaff5e2d763d6c76dae7f44ac6ac8f02e3",
@@ -3557,10 +3557,10 @@
       "requiredTargetExtras": [],
       "sharedDigests": [
         {
-          "expectedTargetDigest": "sha256:9e91179e80df1627600bc66a76d8ec283a9ecc121c8860708546c81ce3765329",
+          "expectedTargetDigest": "sha256:3212e628f0f4fa78a64cb6f3000e1650d5595c7608ffb84103d71dcfabf5023c",
           "name": "bug-fix-rhythm",
-          "sourceDigest": "sha256:d37e8616c3b9c31ea87428b849b6f1fc847dfaac63f27edccdf8f9670517b697",
-          "targetDigest": "sha256:9e91179e80df1627600bc66a76d8ec283a9ecc121c8860708546c81ce3765329"
+          "sourceDigest": "sha256:41447f01dbc4161b6e40ead90e3700fbbcb0f5bbe4aa32773a4effd5c0d223c0",
+          "targetDigest": "sha256:3212e628f0f4fa78a64cb6f3000e1650d5595c7608ffb84103d71dcfabf5023c"
         },
         {
           "expectedTargetDigest": "sha256:6ed60ede74075ed063af338305b68dee9bddc6918e49a03863bb328af664d87f",

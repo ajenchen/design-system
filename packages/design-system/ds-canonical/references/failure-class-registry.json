@@ -334,6 +334,14 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 600,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:scan-similar-bugs",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md",
+     "quote": "`npm run release:status` 列出 `/scan-similar-bugs`(同一條分支 ≥ 2 個修正 commit、還沒掃)"
+    }
+   },
    "retire": "多修並行的節奏併入 work-process.md 後退場"
   },
   {
@@ -619,6 +627,21 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 1200,
+   "humanDue": {
+    "when": "changed",
+    "runBy": "ai",
+    "paths": [
+     "packages/design-system/src/",
+     "apps/template/src/"
+    ],
+    "endsWith": [
+     ".stories.tsx"
+    ],
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/story-writing/SKILL.md",
+     "quote": "新增、修改、合併、刪除或檢閱 Storybook 範例（*.stories.tsx）時使用"
+    }
+   },
    "retire": "範例準則全部有確定性閘時退場"
   },
   {
@@ -2638,7 +2661,7 @@
   {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名","sha":"11f7f84fe58c","quote":"這些閘與帳本寫法是 DS repo 專用;使用端升級時照套件的 `ds-changes.json` 跑 `npm run ds:migrate`(做法見範本 `docs/04-ds-upgrade.md`)","reason":"AI 仍要做:使用端的 AI 升級 DS 版本時照套件的 ds-changes.json 跑 ds:migrate(在自己 repo 的升級 PR 裡)。DS repo 的閘只量 DS 自己的元件與帳本,不量使用端"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story","sha":"c0754e7953a1","quote":"`scripts/gates/browser/dialog-coexistence-invariant.mjs`「docs 隔離」段","reason":"指向句:指出量這一段的閘與段名;閘量什麼由同一句後半(dialog-coexistence-invariant.mjs 宣告)守,指標本身沒有可判的條件"},
   {"ref":"packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md#/bug-fix-rhythm — 多 fix session 的 rhythm canonical","sha":"8f12aadcff77","reason":"目的句與對齊來源,只拿掉合併沿革;整批驗一次的節奏由 AI 在多修工作裡照做,沒有確定性條件"},
-  {"ref":"packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md#When to invoke","sha":"1833da23b5ec","reason":"何時 invoke 由 AI 判(session 內 ≥ 2 fix、user 列 N 條規則、user 明言;小修不 invoke);多代理批次工作那句是指向 work-process.md(流程正本,有自己的宣告)與使用端照做的 5 項,沒有確定性條件可讀"},
+  {"ref":"packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md#When to invoke","sha":"1392fe88c564","reason":"新加一條觸發條件(release:status 列出 /scan-similar-bugs 時);偵測由 scripts/lib/defense-health.mjs 既有的 fix commit 計數做,清單列以 chained 跟著它,本段其餘仍只有文字"},
   {"ref":"packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#Phase 3 — Bundle size","sha":"42571a38a265","reason":"「改前改後各跑一次」建置比各 chunk;DS 的上限由 check-bundle-size.mjs 守(宣告住 design-system-audit「Group P」),這裡是指向"},
   {"ref":"packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md#/scan-similar-bugs — Fix-time DS-wide Exhaustive Scan","sha":"f34eac77548d","reason":"目的與對位說明;到期判定由 scripts/lib/defense-health.mjs 宣告在 meta-patterns M10,這裡只是指向"},
   {"ref":"packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md#When to invoke","sha":"40a702a424f3","reason":"拿掉改版沿革;何時叫由 AI 判,機械到期由 scripts/lib/defense-health.mjs 判,這裡是指向"},

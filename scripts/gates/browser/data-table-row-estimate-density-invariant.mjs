@@ -65,7 +65,9 @@ import { isDirectRun, runViaSymlink } from '../../lib/direct-run.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
   launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  STORY_WAIT_CAP_MS,
 } from '../../lib/launch-browser.mjs'
+import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
@@ -91,13 +93,13 @@ const SOURCES = [
 ]
 const PRODUCT_SOURCE = SOURCES[0]
 /** 總高與「列數 × 畫出來的列高」的容許差(px)。破法造成的差 = 改之前畫出來的列數 × 8(現況 144),與 1 不重疊 */
-const ROW_ESTIMATE_TOTAL_TOLERANCE_PX = 1
+const ROW_ESTIMATE_TOTAL_TOLERANCE_PX = GEOMETRY_TOLERANCE_PX
 /** 至少要畫出幾列才量(少於這個數,「每一列同高」「一列接一列」沒有意義) */
 const ROW_ESTIMATE_MIN_RENDERED_ROWS = 3
 /** 列數至少是畫出來列數的幾倍(不夠多的話,沒畫出來的列決定不了總高,估計值錯了也看不出來) */
 const ROW_ESTIMATE_MIN_ROWS_PER_RENDERED = 20
 /** 等「列變高」「列排好」各自的上限(毫秒)。只是「等不到」的天花板:到了 = 儀器失效,不是產品紅 */
-const ROW_ESTIMATE_WAIT_CAP_MS = 15000
+const ROW_ESTIMATE_WAIT_CAP_MS = STORY_WAIT_CAP_MS
 /** 讀數之前版面要連續幾格靜止(判法只有一份:lib/launch-browser.mjs settleAfterInteraction) */
 const ROW_ESTIMATE_SETTLE_FRAMES = 10
 

@@ -43,6 +43,7 @@ const SELF = 'scripts/gates/static/gate-control-group-invariant.mjs'
 
 /** 宣告格式:三個鍵都必須有、且不是敷衍的空話。 */
 const REQUIRED_KEYS = Object.freeze(['保證', '紅', '綠'])
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「宣告裡最短的一條 14 字,門檻 12 字」
 const MIN_LEN = 12
 
 /**

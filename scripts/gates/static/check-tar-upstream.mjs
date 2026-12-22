@@ -40,6 +40,7 @@ export const TAR_UPSTREAM_BASELINE = Object.freeze({
   npmTarRanges: Object.freeze({ latest: '^7.5.22', 'next-11': '^7.5.22' }),
   knownSevenLineFixes: Object.freeze({}),
 })
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「提前 7 天才保證到期前至少跑到一次」
 export const EXPIRY_WARNING_DAYS = 7
 const NPM_DIST_TAGS = Object.freeze(['latest', 'next-11'])
 

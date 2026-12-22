@@ -101,7 +101,7 @@ import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, ownSurfacePosition, parkPointer, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
+import { GEOMETRY_TOLERANCE_PX as TOLERANCE_PX, SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -126,7 +126,7 @@ const SHARD = (() => {
   return { k: Number(m[1]), n: Number(m[2]) }
 })()
 // hug 按鈕「內容超出」的容差:子節點邊緣與內容盒邊緣都是小數像素,同寬時差在 0.5 以內(檔頭「順帶擋第二件事」)
-const HUG_OVERFLOW_TOLERANCE_PX = 0.5
+const HUG_OVERFLOW_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 // 開 story 後要求版面連續靜止幾個影格才量 footer 左緣(量的是幾何,要等排版與進場動畫跑完)
 const SETTLE_FRAMES = 10
 

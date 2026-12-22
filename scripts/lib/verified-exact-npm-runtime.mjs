@@ -44,10 +44,15 @@ const NPM_REGISTRY_ORIGIN = 'https://registry.npmjs.org'
 const EXACT_STABLE_VERSION = /^\d+\.\d+\.\d+$/
 const SHA512_INTEGRITY = /^sha512-([A-Za-z0-9+/]+={0,2})$/
 const TAR_BLOCK_SIZE = 512
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「壓縮檔實量最大 3.07 MB,上限 8 MiB」
 const MAX_COMPRESSED_BYTES = 8 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「解開後實量最大 14.0 MB,上限 32 MiB」
 const MAX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「單一檔案實量最大 0.15 MB,上限 2 MiB」
 const MAX_FILE_BYTES = 2 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「項數實量最多 1944,上限 5000 項」
 const MAX_ARCHIVE_ENTRIES = 5_000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「路徑實量最長 107 位元組,上限 256 位元組」
 const MAX_ARCHIVE_PATH_BYTES = 256
 const textDecoder = new TextDecoder('utf-8', { fatal: true })
 const NPM_RUNTIME_OVERLAY_ALIAS = 'npm-runtime-brace-expansion-patch'

@@ -55,6 +55,7 @@
  */
 
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
@@ -95,7 +96,7 @@ for (const id of CONSUMERS) if (!index.entries[id]) { console.error(`✗ INSTRUM
 const CHECKBOX_HORIZONTAL = 'design-system-components-checkbox-展示--horizontal'
 if (!index.entries[CHECKBOX_HORIZONTAL]) { console.error(`✗ INSTRUMENT-FAIL RadioGroup 排列方向:index.json 沒有 ${CHECKBOX_HORIZONTAL}(橫排間距沒有參考值)`); process.exit(2) }
 /** 像素容差:相鄰兩列的邊界是同一個版面算出來的,只容許次像素捨入。 */
-const PX_TOLERANCE = 0.5
+const PX_TOLERANCE = SUBPIXEL_TOLERANCE_PX
 /** 樣式注入的病(只在 --selftest):<style> 一次插進 head,之後才渲染的群組照樣吃到。 */
 const STYLE = (css) => `(() => { const s = document.createElement('style'); s.setAttribute('data-selftest-fault', ''); s.textContent = ${JSON.stringify(css)}; (document.head || document.documentElement).appendChild(s) })()`
 
@@ -305,11 +306,14 @@ const measured = new Map()
 /** 每則 story 略過的切換鈕組(role="radiogroup"、狀態詞 on / off;主跑時印出) */
 const togglesSkipped = new Map()
 /** 下限:2026-11-05 在 52ec0b6a 建置實數 RadioGroup 自己的 story 合計 20 組;少於 15 組 = story 被改到量不到,不是通過。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「實量 17 組,下限 15 組」
 const MIN_GROUPS = 15
 /** 排列方向量到的橫排群組 / 直排相鄰選項對(主跑時印出;低於下限 = 儀器失效)。 */
 const layoutMeasured = { horizontalGroups: 0, verticalPairs: 0 }
 /** 下限:2026-11-26 實數見主跑輸出;橫排 = 展示頁「水平排列」+ 設計規格頁的即時預覽兩組,少於 2 組 = 橫排範例被改到量不到。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「少一組就是範例被改到量不到,下限 2 組」
 const MIN_HORIZONTAL_GROUPS = 2
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「實量直排相鄰選項 17 對,下限 10 對」
 const MIN_VERTICAL_PAIRS = 10
 let checkboxGap
 try {
