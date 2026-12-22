@@ -1316,16 +1316,19 @@ export const listClickables = () => {
   const lab = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)
   const ok = (el) => el.getClientRects().length > 0 && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !el.closest('[inert]')
   const pick = (sel, attr) => {
-    const seen = new Set(), out = []
-    for (const el of root ? root.querySelectorAll(sel) : []) {
+    // 字一樣的取「使用者碰得到的那一顆」(2026-12-22):窄視窗的 Menu 浮層打開時,底下那份側欄還在頁面上、整段 aria-hidden,
+    // 兩份各有一顆「帳號與設定」;取文件順序第一顆會點到底下那顆,它本來就不開(浮層只從碰得到的那一份開)
+    const found = new Map()
+    for (const el of root ? document.querySelectorAll(sel) : []) {
       if (!ok(el)) continue
+      const covered = Boolean(el.closest('[aria-hidden="true"]'))
+      if (!root.contains(el) && covered) continue
       const l = `${el.getAttribute('role') ?? el.tagName}|${lab(el)}`
-      if (seen.has(l)) continue
-      seen.add(l)
-      el.setAttribute(attr, String(out.length))
-      out.push(lab(el))
+      const had = found.get(l)
+      if (!had && root.contains(el)) found.set(l, { el, covered })
+      else if (had?.covered && !covered) found.set(l, { el, covered })
     }
-    return out
+    return [...found.values()].map(({ el }, i) => { el.setAttribute(attr, String(i)); return lab(el) })
   }
   return {
     buttons: pick('button:not([aria-haspopup]), [role=button]:not([aria-haspopup]), button[aria-haspopup="false"]', 'data-lbe-btn'),
@@ -2636,6 +2639,20 @@ async function selftestBrowser(browser, server, ex) {
       const ok = !asHeader.length && !nowRed.length && body.length === 1 && bodyRed.some((s) => s.includes('與頂部同值'))
       if (!ok) problems.push(`α @${density}:疊著的兩列標題列應沒有拿 <header> 當容器的列、不紅;第一列後面插一塊 body 應量到、紅「與頂部同值」;實得 ${now.rows.length} 列、拿標頭當容器 ${JSON.stringify(asHeader.map((r) => ({ c: r.containerDesc, bottom: r.bottom })))} 紅 ${JSON.stringify(nowRed)} / 插 body ${JSON.stringify(body.map((r) => ({ c: r.containerDesc, top: r.top, bottom: r.bottom })))} ${JSON.stringify(bodyRed)}`)
       else out(`  ✓ α @${density}:同一寬度上下兩列標題列 → 量到 ${now.rows.length} 個容器、沒有一個是 <header>、不紅;第一列後面插一塊 body → 量到(頂 ${body[0].top} / 底 ${body[0].bottom})、紅「與頂部同值」`)
+    }
+    // β3(2026-12-22):同一個字的按鈕有兩顆、一顆被浮層蓋在底下(aria-hidden)→ 取碰得到的那一顆;只有一顆而且被蓋住 → 仍列它,由後面的「點不到」判
+    {
+      const under = '<div id="storybook-root"><div aria-hidden="true"><button data-which="底下">帳號與設定</button></div></div>'
+      const over = '<div role="dialog"><button data-which="浮層">帳號與設定</button></div>'
+      const run = async (html) => {
+        await page.setContent(html)
+        const { buttons } = await page.evaluate(listClickables)
+        return { buttons, which: await page.evaluate(() => document.querySelector('[data-lbe-btn="0"]')?.getAttribute('data-which') ?? null) }
+      }
+      const both = await run(under + over), alone = await run(under)
+      const ok = both.buttons.length === 1 && both.which === '浮層' && alone.buttons.length === 1 && alone.which === '底下'
+      if (!ok) problems.push(`β3:兩顆同名按鈕應只列一顆、取浮層那一顆;沒有浮層時應列底下那一顆;實得 ${JSON.stringify([both, alone])}`)
+      else out('  ✓ β3:兩顆同名「帳號與設定」、底下那顆 aria-hidden → 取浮層那一顆;對照組沒有浮層 → 列底下那一顆')
     }
     // β2(2026-12-22):點了只換畫面、沒打開浮層 → 換出來的分區也要驗
     {
