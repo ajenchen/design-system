@@ -852,6 +852,7 @@ async function runTextFitBrowserProbe() {
   // 停 500ms 才開的提示(DS 提示的時序);say = 提示寫的字
   const hinted = (say, inside, style = CUT) => `<p style="${style}" onpointerenter="this.t=setTimeout(()=>{const d=document.createElement('div');d.setAttribute('role','tooltip');d.textContent=this.dataset.say;document.body.append(d)},500)"
     onpointerleave="clearTimeout(this.t);document.querySelector('[role=tooltip]')?.remove()" data-state="closed" data-say="${say}">${inside}</p>`
+  const BACKDROP = '<div style="position:fixed;inset:0;background:rgba(0,0,0,.4)"></div>'
   const samples = [
     ['硬切、沒有省略號', `<p style="${CUT}">${LONG}</p>`, 'text-cut'],
     ['有省略號、滑過沒有全文', `<p style="${CUT};text-overflow:ellipsis">${LONG}</p>`, 'text-cut'],
@@ -878,6 +879,12 @@ async function runTextFitBrowserProbe() {
     ['長網址會斷行', `<div style="width:240px;border:1px solid #999;padding:8px"><p style="word-break:break-all">${URL_TEXT}</p></div>`, null],
     ['跨出格子的長條,字在長條裡', '<div style="width:80px;border:1px solid #999"><div style="width:240px;background:#fc9;white-space:nowrap">New hire training week</div></div>', null],
     ['絕對定位的角標', '<div style="position:relative;width:40px;border:1px solid #999">A<span style="position:absolute;left:30px;white-space:nowrap">99 unread</span></div>', null],
+    ['被對話框的整片遮罩蓋住(背景沒標 aria-hidden)', `<p style="${CUT}">${LONG}</p><p style="${CUT}">${LONG}</p>${BACKDROP}`, null],
+    ['遮罩底下撐破卡片的長網址', `<div style="width:240px;border:1px solid #999;padding:8px"><p>${URL_TEXT}</p></div>${BACKDROP}`, null],
+    ['遮罩上面的對話框裡(長相跟背景那段相同)', `<p style="${CUT}">${LONG}</p>${BACKDROP}<div style="position:fixed;left:200px;top:200px;background:#fff"><p style="${CUT}">${LONG}</p></div>`, 'text-cut'],
+    ['卡片上鋪了透明連結,提示被擋住', `<div style="position:relative;width:200px">${hinted(LONG, LONG)}<a href="#order" style="position:absolute;inset:0" aria-label="Open"></a></div>`, 'text-cut'],
+    ['固定定位但只蓋住一小塊,提示被擋住', `${hinted(LONG, LONG)}<div style="position:fixed;left:0;top:0;width:300px;height:80px"></div>`, 'text-cut'],
+    ['滿版的固定層不攔滑鼠', `<p style="${CUT}">${LONG}</p><div style="position:fixed;inset:0;pointer-events:none"></div>`, 'text-cut'],
     ['畫面外的抽屜', `<div style="position:fixed;left:100vw;width:240px;border:1px solid #999">${LONG}</div>`, null],
   ]
   const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null))
