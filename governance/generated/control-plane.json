@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:b984a5f7c175bb5da3a6b30067ce1d4a3f957795cc9108106b414fe379b6c213",
+      "hash": "sha256:452a620efda4edbaeb621274cc61672a86e43d34fcc0e2ff78f736485811c661",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1616,7 +1616,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 246,
-      "hash": "sha256:d5181870436d697f4f128efa770f7a2a3e9ba80b627f4926480c0b823f1fafb5",
+      "hash": "sha256:3dd602cfa793115f0b08bb255778e53313457842e00d7e2ea23a01daa1479b82",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1771,7 +1771,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9f051b2621341ac03496646410406eeadc1f655d47765768593108cf1f1627d2",
+      "hash": "sha256:414be90033520ef438c67ce79e2d652c445aaddd5d7f1a8925b9edaac610ae9b",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1834,12 +1834,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a7fbaef274a9826bdeb2d9d504e6454a5e97b28b1b2fa89410a74d57d43850bf",
+      "hash": "sha256:5311ac2da5248687079bd049c3ad962f3cc42a0ffa564b815c654f2fb133c76e",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 55553,
+      "size": 55607,
       "type": "file"
     },
     {
@@ -2523,7 +2523,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e0b07426615d937e02f06f5e228d281ab4a0909cbabe5a9e02e4641873de1160",
+      "hash": "sha256:84e079fc8bf5a8b7d97b8e75fc453ea3d6a8de993c3e7e915d52c0c91ab64b3a",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2667,7 +2667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:a1b446c0987df57f0c645d9155f0bed768b57036218d794bd14485ed38449e9e",
+      "hash": "sha256:7b84e16ab0a59636764cb5ed6702b170c7a8b2fe027c0312390194ca8e704ebb",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:cf0babf2bb9dfd1df581f30e5488f1c1550f320a89d88938f82293bad92408bf",
+      "hash": "sha256:1b924dcb41c898e84593f4d1c4437359d29e6c8247de33bedce882192d151daf",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

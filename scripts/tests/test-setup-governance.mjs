@@ -3629,8 +3629,8 @@ test('consumer styles stay free until they reach an element the DS drew', async 
 // 2026-12-22(BL-732):局部疊放與 DS 出貨的時長放行,只擋「自己排到整頁那一層」與「DS 沒有的時長」。每格 = 名稱、檔名、內容、應得的命中。
 test('consumer layers and durations stay free until they compete with the whole page', async () => {
   const { findLayerMotionIssues, LOCAL_LAYER_MAX } = await import('../lint-ds-internal-imports.mjs')
-  const { createRequire } = await import('node:module')
-  const ts = () => createRequire(import.meta.url)('typescript')
+  const { default: typescript } = await import('typescript')
+  const ts = () => typescript
   const css = readFileSync('packages/design-system/src/tokens/motion/motion.css', 'utf8')
   const durations = [...css.matchAll(/^\s*--motion-duration-[\w-]+:\s*(\d+)ms/gm)].map(m => Number(m[1]))
   assert.deepEqual([...durations].sort(), [150, 200, 250], '規格情境表寫的三個時長要跟 motion.css 一樣')

@@ -337,7 +337,7 @@ globalThis.__fieldControls = {
   sliderOne: inField(<Slider defaultValue={[60]} />), sliderAlone: renderToStaticMarkup(<Slider defaultValue={[20, 80]} />),
   sliderThree: renderToStaticMarkup(<Slider defaultValue={[20, 50, 80]} />), sliderNamed: renderToStaticMarkup(<Slider aria-label="價格" defaultValue={[20, 80]} />),
   sliderDisabled: renderToStaticMarkup(<Slider aria-label="音量" defaultValue={[60]} disabled />),
-  ratingLoading: inField(<Rating value={3} loading />), ratingAlone: renderToStaticMarkup(<Rating value={3} disabled />),
+  ratingLabelled: inField(<Rating value={3} disabled aria-label="欄位" />), ratingLoading: inField(<Rating value={3} loading />), ratingAlone: renderToStaticMarkup(<Rating value={3} disabled />),
   ratingNamed: renderToStaticMarkup(<Rating value={3} disabled aria-label="已超過評分期限，評分 3 星" />),
   viewEmptyRadio: inField(<RadioGroup><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>, { mode: 'view' }),
   viewNamed: inField(<Checkbox checked aria-label="已同意服務條款" />, { mode: 'view' }),
@@ -383,6 +383,7 @@ export function controlAriaProblems(cases) {
   names(cases.sliderNamed, 'slider', ['價格 (1)', '價格 (2)'], '範圍滑桿(自帶 aria-label)')
   names(cases.disabled.rating, 'img', ['欄位 3 星,共 5 星'], '停用的評分')
   names(cases.ratingLoading, 'img', ['欄位 3 星,共 5 星'], '載入中的評分')
+  names(cases.ratingLabelled, 'img', ['欄位 3 星,共 5 星'], '停用的評分(欄位裡又自帶 aria-label)')
   names(cases.ratingAlone, 'img', ['3 星,共 5 星'], '停用的評分(沒有任何名稱)')
   names(cases.ratingNamed, 'img', ['已超過評分期限，評分 3 星'], '停用的評分(自帶 aria-label)')
   names(cases.view.checkbox, 'img', ['欄位 是'], '純顯示的 Checkbox')
@@ -450,7 +451,8 @@ const CONTROL_MUTANTS = [
   ['滑桿不接說明', controlMutant('components/Slider/slider.tsx', / +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, ''), ['滑桿 的 aria-describedby']],
   ['可以點的 / 停用的評分不接說明', controlMutant('components/Rating/rating.tsx', /(\{\.\.\.nameProps\}\n) +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, '$1'), ['評分 的 aria-describedby', '停用的評分 的 aria-describedby']],
   ['停用 / 載入的評分只指欄位標籤', controlMutant('components/Rating/rating.tsx', /const nameProps = isInteractive\n/u, 'const nameProps = true\n'),
-    ['停用的評分 的讀屏名稱', '載入中的評分', '停用的評分(沒有任何名稱)']],
+    ['停用的評分 的讀屏名稱', '停用的評分(欄位裡又自帶 aria-label)', '載入中的評分', '停用的評分(沒有任何名稱)']],
+  ['欄位裡的停用評分被自帶的 aria-label 蓋掉分數', controlMutant('components/Rating/rating.tsx', / +\{\.\.\.\(!isInteractive && fieldCtx\?\.labelId \? [^\n]+\n/u, ''), ['停用的評分(欄位裡又自帶 aria-label) 的讀屏名稱']],
   ['Checkbox 不接錯誤與必填', controlMutant('components/Checkbox/checkbox.tsx', /const fieldStateAria: React\.AriaAttributes = \{/u, 'const fieldStateAria: React.AriaAttributes = {}; void {'),
     ['Checkbox 的 aria-invalid', 'Checkbox 的 aria-errormessage', 'Checkbox 的 aria-required', 'CheckboxGroup 的選項 的 aria-invalid', 'CheckboxGroup 的選項 的 aria-errormessage',
       '唯讀的 Checkbox 的 aria-invalid', '唯讀的 Checkbox 的 aria-errormessage', '唯讀的 Checkbox 的 aria-required']],
