@@ -20,6 +20,7 @@ import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nes
 import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/design-system/lib/overlay-early-press"
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
 import type { FieldSize } from "@/design-system/components/Field/field-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -165,6 +166,8 @@ const PopoverTrigger = React.forwardRef<
   return <PopoverPrimitive.Trigger ref={composedRef} {...props} />
 })
 PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
+
+const PopoverPortal = createOverlayPortal(PopoverPrimitive.Portal)
 
 // ── 蓋在錨點上(PopoverContent `coverAnchor`;2026-11-24,總帳 Q2b(定))──
 // Radix 只會把浮層貼在錨點某一側(side + align;floating-ui 的 offset / shift / flip),沒有「浮層中心 = 錨點中心」這種擺法。
@@ -467,7 +470,7 @@ const PopoverContent = React.forwardRef<
   // React context 本來就穿得過 Portal,搬到外面 PopoverTitle 照樣讀得到,行為不變。
   return (
     <PopoverTitleContext.Provider value={titleContext}>
-      <PopoverPrimitive.Portal>
+      <PopoverPortal>
         <PopoverPrimitive.Content
           ref={composedRef}
           // 不必改擺 → consumer 傳的值原樣;左右都放不下 / 欄位類選單 → 改交 useOverlayPlacement 判的值,左右都放不下時內容掛 data-side-fallback = 改到哪一側
@@ -528,7 +531,7 @@ const PopoverContent = React.forwardRef<
               外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
           <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
         </PopoverPrimitive.Content>
-      </PopoverPrimitive.Portal>
+      </PopoverPortal>
     </PopoverTitleContext.Provider>
   )
 })
@@ -549,7 +552,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  * Popover 的外殼,但**不經 Radix 的定位、關閉層與焦點鎖**:Coachmark 不指定錨點、固定在畫面右下角時用
  * (`../Coachmark/coachmark.spec.md`「固定在畫面右下角(不指定錨點)」)。
  * 與 PopoverContent 相同:外殼 class(`POPOVER_SURFACE_CLASS`)、版面間距鎖 md、`role="dialog"`、PopoverTitle 自動接 aria-labelledby、
- * 進出場動畫 —— 節點是 `PopoverPrimitive.Portal` 的直接子元素,Portal 自己那層 Presence 經 Slot 讀它的動畫、等收起動畫播完才卸載
+ * 進出場動畫 —— 節點是 `PopoverPortal` 的直接子元素,Portal 自己那層 Presence 經 Slot 讀它的動畫、等收起動畫播完才卸載
  * (同 PopoverContent 上方 2026-10-13 那段);收起動畫期間 `inert`(同 PopoverContent 經 useExitStartFocusReturn 的做法)。
  * 不同:沒有 DismissableLayer(不收全文件的 `Esc`、點外面或焦點離開都不關 —— 一直停在角落的卡片若照非 modal Popover 那樣,
  * 使用者在頁面裡按 Tab 或點任何地方就被關掉,而且它比 Dialog 晚掛上時會搶走 Dialog 的 `Esc`)、沒有 FocusScope(開啟不搶焦點)、
@@ -567,7 +570,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
     )
     return (
       <PopoverTitleContext.Provider value={titleContext}>
-        <PopoverPrimitive.Portal>
+        <PopoverPortal>
           <div
             ref={ref}
             role="dialog"
@@ -586,7 +589,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
             {/* 同 PopoverContent:外面區域給的預設尺寸不往這一層傳(field-context.ts FieldSurfaceSizeBoundary) */}
             <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
           </div>
-        </PopoverPrimitive.Portal>
+        </PopoverPortal>
       </PopoverTitleContext.Provider>
     )
   },

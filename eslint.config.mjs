@@ -1,5 +1,6 @@
-// ESLint 只開五條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
-// + 不准手寫 ref 轉交一條(2026-12-22,BL-295:手寫的會丟掉 React 19 callback ref 回傳的清理函式)、點得到卻不是按鈕一條(2026-12-22)。
+// ESLint 只開六條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
+// + 不准手寫 ref 轉交一條(2026-12-22,BL-295:手寫的會丟掉 React 19 callback ref 回傳的清理函式)、點得到卻不是按鈕一條(2026-12-22)
+// + 浮層不直接用 Radix 的 Portal 一條(2026-12-22)。
 // 範圍刻意只到 DS 原始碼與 apps;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
 // 為什麼要:exhaustive-deps 抓的是 effect / callback / memo 漏掉相依造成的過期閉包 —— 那種 bug 在畫面上是「有時候不更新」,
 // 沒有任何像素閘量得到。stale-closure 的修法要逐處判斷(補相依 / 改成 ref / 真的刻意只跑一次要寫理由),不准整批 disable。
@@ -20,6 +21,12 @@ const CLICK_WITHOUT_BUTTON = "JSXElement:has(> JSXOpeningElement[name.name=/^(di
   ":not(:has(> JSXAttribute[name.name=/^(role|tabIndex|onKeyDown|aria-hidden)$/])):not(:has(> JSXSpreadAttribute)))" +
   ':not(:has(JSXOpeningElement[name.name=/^([A-Z]|(button|a|input|select|textarea|label)$)/])):not(:has(JSXMemberExpression))' +
   ":not(:has(> JSXExpressionContainer:has(> Identifier[name='children'])))"
+
+// 直接用 Radix 的 Portal(`X.Portal` / `X.DialogPortal` / 從 Radix 具名匯入 / react-portal 套件),只有當 createOverlayPortal 的引數才准。
+// `createPortal` 不算:那是拖曳影像、傳送進指定容器這類沒有開關狀態的用途。
+const RAW_OVERLAY_PORTAL = "MemberExpression[property.name=/^(?!create).*Portal$/]:not(CallExpression[callee.name='createOverlayPortal'] > MemberExpression)," +
+  'JSXMemberExpression[property.name=/Portal$/],' +
+  "ImportDeclaration[source.value=/^@radix-ui./] > ImportSpecifier[imported.name=/Portal$/],ImportDeclaration[source.value='@radix-ui/react-portal']"
 
 export default [
   {
@@ -47,6 +54,9 @@ export default [
       }, {
         selector: CLICK_WITHOUT_BUTTON,
         message: '只有字或圖的元素接 onClick,鍵盤按不到、讀屏念不出它能按。改用 <button> 或 <Button>,或補 role、tabIndex、onKeyDown(audit-checks.md「Check 6.2」)。',
+      }, {
+        selector: RAW_OVERLAY_PORTAL,
+        message: '浮層一律經 lib/overlay-portal.tsx 的 createOverlayPortal 畫出去 —— 直接用 Radix 的 Portal,側欄內容畫兩份時(sidebar.spec.md「同一份內容、畫兩份」)浮層會同時開兩份、互相標成隱藏。',
       }],
     },
   },

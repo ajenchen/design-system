@@ -1,0 +1,57 @@
+'use strict';
+
+/**
+ * repo 根目錄 eslint.config.mjs 裡 no-restricted-syntax 兩條的兩面對照(check:react-hooks 實跑時用的就是那份設定)。
+ * 1 點得到卻不是按鈕:只有字或圖、又沒有鍵盤操作的元素接 onClick → 紅;真的按鈕、補了鍵盤操作、外框裡面有元件 → 綠。
+ * 2 浮層不直接用 Radix 的 Portal:直接用、或具名匯入 → 紅;經 createOverlayPortal 包過、拖曳影像那類 createPortal → 綠。
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { ESLint } = require('eslint');
+
+const ROOT = path.resolve(__dirname, '../../../../..');
+const eslint = new ESLint({ cwd: ROOT });
+const CLICK_RED = [
+  '<div className="cursor-pointer" onClick={onOpen}>{name}</div>',
+  '<span onClick={onOpen}><b>{name}</b></span>',
+  '<img alt="" src="a.png" onClick={onOpen} />',
+  '<ul><li onClick={() => onOpen(name)}>{name}</li></ul>',
+];
+const CLICK_GREEN = [
+  '<button type="button" onClick={onOpen}>{name}</button>',
+  '<div role="button" tabIndex={0} onKeyDown={onOpen} onClick={onOpen}>{name}</div>',
+  '<div onClick={onOpen}><Radio />{name}</div>', // 整張選項卡放大內層單選鈕的點擊範圍
+  '<div onClick={onOpen}><Menu.Item /></div>',
+  '<div onClick={onOpen}><p><button type="button">{name}</button></p></div>',
+  '<div onClick={onOpen}>{children}</div>',
+  '<div {...props} onClick={onOpen}>{name}</div>',
+  '<Radio onClick={onOpen}>{name}</Radio>',
+  '<div><p>{name}</p></div>',
+];
+const PORTAL_RED = [
+  "import * as PopoverPrimitive from '@radix-ui/react-popover'\nexport const Panel = ({ children }: any) => <PopoverPrimitive.Portal>{children}</PopoverPrimitive.Portal>",
+  "import * as DialogPrimitive from '@radix-ui/react-dialog'\nexport const DialogPortal = DialogPrimitive.Portal",
+  "import * as DialogPrimitive from '@radix-ui/react-dialog'\nexport const DialogPortal = DialogPrimitive.DialogPortal",
+  "import { Portal } from '@radix-ui/react-hover-card'\nexport const Card = Portal",
+  "import * as PortalPrimitive from '@radix-ui/react-portal'\nexport const Layer = PortalPrimitive.Root",
+];
+const PORTAL_GREEN = [
+  "import * as PopoverPrimitive from '@radix-ui/react-popover'\nimport { createOverlayPortal } from '../../lib/overlay-portal'\nexport const PopoverPortal = createOverlayPortal(PopoverPrimitive.Portal)",
+  "import { createPortal } from 'react-dom'\nexport const Drag = ({ children }: any) => createPortal(children, document.body)",
+  "import * as ReactDOM from 'react-dom'\nexport const Drag = ({ children }: any) => ReactDOM.createPortal(children, document.body)",
+];
+
+async function hits(code, phrase) {
+  const [result] = await eslint.lintText(`${code}\n`, { filePath: path.join(ROOT, 'packages/design-system/src/components/FileItem/lint-probe.tsx') });
+  assert.equal(result.messages.filter((m) => m.fatal).length, 0, JSON.stringify(result.messages));
+  return result.messages.filter((m) => m.ruleId === 'no-restricted-syntax' && m.message.includes(phrase)).length;
+}
+const clickHits = (jsx) => hits(`import { Radio, Menu } from './x'\nexport function Row({ name, onOpen, children, ...props }: any) { return ${jsx} }`, 'Check 6.2');
+const portalHits = (code) => hits(code, 'createOverlayPortal');
+
+for (const jsx of CLICK_RED) test(`紅:${jsx}`, async () => assert.equal(await clickHits(jsx), 1));
+for (const jsx of CLICK_GREEN) test(`綠:${jsx}`, async () => assert.equal(await clickHits(jsx), 0));
+for (const code of PORTAL_RED) test(`紅:${code.split('\n').at(-1)}`, async () => assert.ok(await portalHits(code) > 0));
+for (const code of PORTAL_GREEN) test(`綠:${code.split('\n').at(-1)}`, async () => assert.equal(await portalHits(code), 0));

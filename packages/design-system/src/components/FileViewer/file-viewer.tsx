@@ -62,6 +62,7 @@ import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { createOverlayPortal, useCoveredCopy } from "@/design-system/lib/overlay-portal"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
@@ -909,6 +910,8 @@ export interface FileViewerProps
   labels?: FileViewerLabels
 }
 
+const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal)
+
 const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,
   persistentElements,
@@ -940,11 +943,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // + 重開不重置 index),Toolbar X / backdrop click 的 onOpenChange?.(false) 也是 no-op。
   // 鏡像後 effect / close 都走 mirror:controlled 時純 passthrough,
   // uncontrolled 時 internal state 為準 + onOpenChange 僅通知。
-  const [open, setOpen] = useControllable<boolean>({
+  const [openState, setOpen] = useControllable<boolean>({
     value: openProp,
     defaultValue: defaultOpen ?? false,
     onChange: onOpenChange,
   })
+  // 側欄內容畫兩份時,被 Menu 浮層蓋住的那一份當作沒開(lib/overlay-portal.tsx)。其他浮層只在畫出去那一步擋;這裡連 open 一起收,
+  // 因為本元件還有跟著 open 走、不在 Portal 裡的行為:整頁按鍵(下方 keydown)與把檢視器以外設成 inert(useOverlayCoexistence)
+  const covered = useCoveredCopy()
+  const open = openState && !covered
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   // 開啟當下握著焦點的元素(縮圖 / 「預覽」鈕 / 選單項…):關閉後還給它。FileViewer 由受控 `open` 開、沒有 Radix 觸發點,
   // Radix 沒有東西可還 → 2026-09-30 前關閉後焦點掉到 body(實測)。記 / 還都走 DialogContent / SheetContent 同一支預設
@@ -1178,12 +1185,12 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       {/* 並存遮罩自己一個 Portal,容器一律 = 本體的容器(先掛、所以在容器裡排在本體前面,跟本體同一個疊放脈絡、在本體之下);
           傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(同 dialog.tsx;2026-11-29 起分兩段,BL-080) */}
       {persistentElements ? (
-        <DialogPrimitive.Portal container={portalContainer ?? undefined}>
+        <ViewerPortal container={portalContainer ?? undefined}>
           {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶;待辦 BL-080,components/AppShell/app-shell.spec.md 並存) */}
           <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
-        </DialogPrimitive.Portal>
+        </ViewerPortal>
       ) : null}
-      <DialogPrimitive.Portal container={portalContainer ?? undefined}>
+      <ViewerPortal container={portalContainer ?? undefined}>
         {/* Overlay — FileViewer 固定深色氛圍,與 Dialog 共用 bg-overlay。
             **data-theme="dark"**(2026-04-30):Overlay 在 Portal 內、是 Content 的 sibling,
             不繼承 Content 內層的 dark 主題 → `--overlay` 默認 resolve 成 light theme α45 黑。
@@ -1372,7 +1379,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           </div>
           </FieldSurfaceSizeBoundary>
         </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
+      </ViewerPortal>
     </DialogPrimitive.Root>
   )
 })

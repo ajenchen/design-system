@@ -11,6 +11,7 @@ import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, u
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 
 // 2026-05-18 ship per user 拍板 #3A:Tooltip Provider 預設 delayDuration 對齊 motion token SSOT。
 // Radix 預設 700ms 偏保守(MUI 預設 100ms、Atlassian 300ms、Material Components Web 500ms),DS 統一用(來源:https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Tooltip/Tooltip.js#L247 https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.3/dist/es2019/tooltip.js https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-tooltip/constants.ts#L42-L43)
@@ -563,6 +564,8 @@ const TooltipTrigger = React.forwardRef<
 })
 TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 
+const TooltipPortal = createOverlayPortal(TooltipPrimitive.Portal)
+
 /** 內容的實作(交給 Radix Content 的那一層);對外的 TooltipContent 在下方,壓住時不掛這一層 */
 const TooltipContentImpl = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
@@ -616,7 +619,7 @@ const TooltipContentImpl = React.forwardRef<
   return (
   // collisionPadding default 8px:避免 tooltip 貼 viewport 邊(Radix avoidCollisions 預設 true 但 padding 0 會貼邊)
   // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover / DropdownMenu / HoverCard 同一個值,elevation.spec.md「擺放」)避免 viewport edge clipping
-  <TooltipPrimitive.Portal>
+  <TooltipPortal>
     <TooltipPrimitive.Content
       ref={contentRef}
       // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
@@ -676,7 +679,7 @@ const TooltipContentImpl = React.forwardRef<
       {/* @theme-boundary-ok: 外層 Content 已宣告 text-on-emphasis,這層只讓子元件的 token 解析成深色,字色照外層 */}
       <div data-theme="dark" className="contents">{children}</div>
     </TooltipPrimitive.Content>
-  </TooltipPrimitive.Portal>
+  </TooltipPortal>
   )
 })
 /** 內容那一半:從一開始就壓住的提示先不掛(見檔上方 TooltipLiveContext),其餘照常掛 TooltipContentImpl */

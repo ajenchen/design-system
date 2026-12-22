@@ -31,6 +31,7 @@
  * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Keyboard shortcuts 「modal 開著時不接,與 ⌘B 同兩條」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「在浮層裡按的 ⌘B 不得切到背景頁的側欄、不得寫 cookie」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「不能只看 `aria-hidden`,頁面有 `aria-live` 區(AI agent 對話區)時 Radix 會保留它的祖先不標」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#放不下時(AppShell 的 Menu) 「被蓋住的那一份不畫浮層」
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」)」
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「搜尋字清空後清單回到原本的順序」
  * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設 「**按 ‹ › 換月,焦點留在按的那一顆**(可以連續按)」
@@ -201,6 +202,12 @@
  *                      (command.spec.md「定位」搜尋字的前後空白與清空)
  *   F-inline-disabled  行內動作鈕自身停用(SidebarGroupAction disabled):游標 not-allowed、字色 = text-fg-disabled、滑過 / 按住字色與底色釘在靜止
  *                      (與 F-look 同一類「停用不給互動回饋」;inline-action.spec.md「自身停用」列;2026-11-26 產品 canary 回報 C20)。CTRL-inline-hover 對照:可用那顆滑過會變
+ *   L-menu-dialog / -sheet / -viewer / -popover  窄視窗叫出 Menu 浮層時側欄內容畫兩份(版面上被蓋住的細列 + 浮層裡;sidebar.spec.md「同一份內容、畫兩份」),
+ *                      開關狀態放在側欄外 → 從浮層裡打開的 Dialog / Sheet / FileViewer / Popover 只有 1 份、讀得到、打得了字,Esc 只關它、焦點回浮層裡那顆按鈕
+ *                      (AppShell 範例 LayersInsideMenu 本身;修前兩份互相標成 aria-hidden)。CTRL-menu-side(並排)/ CTRL-menu-outside(寫在側欄外)對照
+ *   L-menu-widen       開著 Dialog 時放寬到並排 → 換成版面上那一份畫,過程中從不同時開兩份
+ *   L-rail-popover     細列上先開著的 Popover 被 Menu 浮層蓋住 → 照舊收起,Menu 收回後不再冒出來
+ *   L-menu-viewer-coexist  並存的 FileViewer(旁邊留一區可用)放在側欄裡 → 被蓋住那一份不把檢視器設成 inert
  *   K-cmdb-modal       「這一下 ⌘B 由誰處理」(與 Esc 分層同一類:按鍵歸焦點所在那一層):頁面有可收合側欄、modal「工作區設定」對話框裡是不可收合的設定導覽,
  *                      焦點在導覽上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(sidebar.spec.md「持久化與快捷鍵」;2026-11-26 產品 canary 回報 C13)
  *   K-cmdb-none-cookie 不可收合的側欄經 useSidebar().setOpen 開關 → 不寫 sidebar_state(同上)
@@ -253,6 +260,8 @@
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
  *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
  *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut / F-toast-modal-esc;非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
+ *   版面上那一份不知道自己被蓋住 → L-menu-*(6 列);連已經畫出來的也拔掉 → L-rail-popover;FileViewer 不看自己被蓋住 → L-menu-viewer-coexist;
+ *   Menu 一開始收起就當作沒蓋住 → L-menu-widen
  *   單選選建立列不收起 → F-create-single;多選選建立列也收起 → F-create-multi;沒有 href 的麵包屑照樣輸出 <a> → F-breadcrumb-no-href
  *
  * 用法:
@@ -1191,6 +1200,34 @@ const MUTANTS = [
     expectRed: ['S-breadcrumb-fragment'],
     apply: (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'),
   },
+  {
+    id: 'covered-copy-not-told',
+    what: '版面上那一份不知道自己被 Menu 浮層蓋住(2026-12-22 前:兩份側欄內容各開一份,互相標成 aria-hidden;Popover 一打開就關)',
+    file: 'lib/overlay-portal.tsx',
+    expectRed: ['L-menu-dialog', 'L-menu-sheet', 'L-menu-viewer', 'L-menu-popover', 'L-menu-widen', 'L-menu-viewer-coexist'],
+    apply: (src) => replaceOnce(src, /value=\{covered === null \? outer : covered \|\| outer === true\}/, 'value={outer}'),
+  },
+  {
+    id: 'portal-pulls-drawn-layer',
+    what: '被蓋住時連已經畫在畫面上的浮層也直接拔掉(開關狀態停在「開」,Menu 收回後又冒出來)',
+    file: 'lib/overlay-portal.tsx',
+    expectRed: ['L-rail-popover'],
+    apply: (src) => replaceOnce(src, /if \(covered && drawn === 0\) return null/, 'if (covered) return null'),
+  },
+  {
+    id: 'viewer-ignores-covered-copy',
+    what: 'FileViewer 在被蓋住的那一份裡照樣當作開著(整頁按鍵與 inert 各做兩次)',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['L-menu-viewer-coexist'],
+    apply: (src) => replaceOnce(src, /const open = openState && !covered/, 'const open = openState'),
+  },
+  {
+    id: 'covered-ends-before-overlay-leaves',
+    what: 'Menu 一開始收起就當作沒蓋住(收起動畫期間兩份都在 → 同時開兩份)',
+    file: 'components/Sidebar/sidebar.tsx',
+    expectRed: ['L-menu-widen'],
+    apply: (src) => replaceOnce(src, /overlayOpen \|\| overlayNode !== null : null/, 'overlayOpen : null'),
+  },
 ]
 
 // ─── harness(打包進空白頁)──────────────────────────────────────────────────
@@ -1221,8 +1258,9 @@ import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
 import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories'
+import { LayersInsideMenu, LayersOutsideMenu } from '@/design-system/components/AppShell/app-shell.stories'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
-import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/design-system/components/Sidebar/sidebar'
+import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
@@ -2073,6 +2111,25 @@ function DecisionScene() {
   )
 }
 const MixedContentScene = MixedContent.render
+const LayersInsideMenuScene = LayersInsideMenu.render
+const LayersOutsideMenuScene = LayersOutsideMenu.render
+// 並存的檢視器(旁邊留一區照常可用)放在側欄裡:檢視器以外設成 inert 的那一步跟著 open 走,不在 Portal 裡
+function MenuViewerCoexistScene() {
+  const [open, setOpen] = React.useState(false)
+  const keepRef = React.useRef(null)
+  const keep = React.useCallback(() => [keepRef.current].filter(Boolean), [])
+  return (
+    <SidebarProvider defaultActiveId="issues">
+      <AppShell mainMinWidth={600}
+        sidebar={<Sidebar collapsible="icon"><SidebarContent>
+          <SidebarMenu><SidebarMenuItem><SidebarMenuButton startIcon={Eye} onClick={() => setOpen(true)}>最近的附件</SidebarMenuButton></SidebarMenuItem></SidebarMenu>
+          <FileViewer open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'about:blank', name: '2026-Q3-合約.zip', mimeType: 'application/zip', size: 2048 }]} />
+        </SidebarContent></Sidebar>}
+      ><SidebarTrigger /></AppShell>
+      <button ref={keepRef} type="button" className="fixed bottom-0 right-0">詢問助理</button>
+    </SidebarProvider>
+  )
+}
 const LEAVE_BANKS = [{ value: '004', label: '004 臺灣銀行' }, { value: '812', label: '812 台新銀行' }, { value: '822', label: '822 中國信託' }]
 function LeaveScene() {
   const form = useFormValidation({
@@ -2466,6 +2523,9 @@ const SCENES = {
   appShell: () => <AppShellScene />,
   decision: () => <DecisionScene />,
   mixedContent: () => <MixedContentScene />,
+  menuLayers: () => <LayersInsideMenuScene />,
+  menuLayersOutside: () => <LayersOutsideMenuScene />,
+  menuViewerCoexist: () => <MenuViewerCoexistScene />,
   inlineDisabled: () => <InlineDisabledScene />,
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
@@ -2770,6 +2830,48 @@ async function runChecks(page, only) {
     needs(!(await asideShown()), '右側面板沒收起', {})
     return page.evaluate(() => ({ active: window.__describe(document.activeElement), id: document.activeElement?.id ?? '', ring: !!document.activeElement?.matches(':focus-visible') }))
   }
+
+  const MENU = '[data-menu-overlay][data-state="open"]'
+  const RAIL = '[data-app-shell-panel="menu"]'
+  const MENU_LAYERS = { dialog: ['新增議題', '議題標題'], sheet: ['議題詳情', '議題備註'], viewer: ['最近的附件', null], popover: ['篩選議題', '議題關鍵字'] }
+  const entry = (root, label) => `${root} [data-sidebar="menu-button"]:has-text("${label}"), ${root} button[aria-label="${label}"]`
+  const layerState = () => page.evaluate((menu) => {
+    const open = [...document.querySelectorAll('[role="dialog"][data-state="open"]')].filter((el) => !el.hasAttribute('data-menu-overlay'))
+    const a = document.activeElement
+    return { copies: open.length, hidden: open.filter((el) => el.closest('[aria-hidden="true"],[inert]')).length, focusIn: open.some((el) => el.contains(a)),
+      value: a?.value ?? null, active: window.__describe(a), menuOpen: !!document.querySelector(menu), inMenu: !!a?.closest('[data-menu-overlay]') }
+  }, MENU)
+  const readable = (s) => s.copies === 1 && s.hidden === 0 && s.focusIn
+  const openMenu = async () => { await d.click('[data-sidebar="trigger"]'); await waitSel(MENU, 'Menu 浮層沒開') }
+  /** 逐層按 Esc 收乾淨(modal 留下的 body pointer-events:none 會讓下一段按不到東西) */
+  const clearLayers = async () => {
+    for (let i = 0; i < 5; i += 1) { const s = await layerState(); if (!s.copies && !s.menuOpen) break; await d.press('Escape') }
+    const left = await layerState()
+    needs(!left.copies && !left.menuOpen, '側欄場景的浮層收不掉', left)
+  }
+  const atWidth = async (width, run) => {
+    await page.setViewportSize({ width, height: 844 }); await d.settle()
+    try { return await run() } finally { await page.setViewportSize(VIEWPORT); await d.settle() }
+  }
+  /** 從側欄(窄 = Menu 浮層裡、寬 = 並排)逐一打開四種浮層:打開 → 打字 → Esc。`typeAs` 欄位為 null 的(檢視器)不打字 */
+  const walkMenuLayers = (name, width) => atWidth(width, async () => {
+    const narrow = width < 600
+    const got = {}
+    await scene(name)
+    for (const [kind, [label, field]] of Object.entries(MENU_LAYERS)) {
+      if (narrow) await openMenu()
+      await d.click(entry(narrow ? MENU : RAIL, label))
+      const opened = await layerState()
+      if (field) await d.type('abc')
+      const typed = await layerState()
+      await d.press('Escape')
+      const closed = await layerState()
+      got[kind] = { opened, typed: typed.value, closed,
+        ok: readable(opened) && (!field || typed.value === 'abc') && closed.copies === 0 && closed.active === `BUTTON:${label}` && closed.menuOpen === narrow && closed.inMenu === narrow }
+      await clearLayers()
+    }
+    return got
+  })
 
   await part(async () => {
   // ── CTRL-clean / CTRL-button(對照)──
@@ -4339,6 +4441,79 @@ async function runChecks(page, only) {
   check('F-decision-short', 'contract', '決策卡比面板高(視窗高 360)→ × 與送出鈕在面板裡、選項區捲到底看得到最後一格;放得下時(高 800)高度與不設上限時相同、不捲(修前題目與 × 切在畫面外)',
     within(short.dismiss, short.panel) && within(short.submit, short.panel) && short.scrolls > 0 && within(short.last, short.area)
     && roomy.height === roomy.natural && roomy.scrolls <= 0, { roomy, short })
+  })
+
+  await part(STYLED, async () => {
+  // ── L-menu-*(從 Menu 裡打開的浮層只開一份;AppShell 範例 LayersInsideMenu 本身)──
+  const inside = await walkMenuLayers('menuLayers', 390)
+  const title = (what, field) => `390 寬、Menu 變浮層時從裡面打開${what}:只有 1 份、不在 aria-hidden 裡、焦點在裡面${field ? '、打得了字' : ''};Esc 只關它,焦點回 Menu 裡那顆按鈕`
+  check('L-menu-dialog', 'contract', title('Dialog', true), inside.dialog.ok, inside.dialog)
+  check('L-menu-sheet', 'contract', title('Sheet', true), inside.sheet.ok, inside.sheet)
+  check('L-menu-viewer', 'contract', title('FileViewer', false), inside.viewer.ok, inside.viewer)
+  check('L-menu-popover', 'contract', title('Popover', true), inside.popover.ok, inside.popover)
+  const beside = await walkMenuLayers('menuLayers', 1280)
+  check('CTRL-menu-side', 'control', '對照:1280 寬側欄並排(內容只畫一份)→ 同樣四種、同樣的判定全部成立', Object.values(beside).every((r) => r.ok), beside)
+  const outside = await walkMenuLayers('menuLayersOutside', 390)
+  check('CTRL-menu-outside', 'control', '對照:390 寬,三種蓋住整頁的浮層寫在側欄外、Popover 不受控 → 同樣的判定全部成立', Object.values(outside).every((r) => r.ok), outside)
+  })
+
+  await part(STYLED, async () => {
+  // ── L-menu-widen(開著的時候換成另一份畫)──
+  const widened = await atWidth(390, async () => {
+    await scene('menuLayers')
+    await openMenu(); await d.click(entry(MENU, MENU_LAYERS.dialog[0]))
+    const before = await layerState()
+    await page.evaluate(() => {
+      const count = () => [...document.querySelectorAll('[role="dialog"][data-state="open"]')].filter((el) => !el.hasAttribute('data-menu-overlay')).length
+      window.__layerPeak = count()
+      window.__layerWatch = new MutationObserver(() => { window.__layerPeak = Math.max(window.__layerPeak, count()) })
+      window.__layerWatch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] })
+    })
+    await page.setViewportSize({ width: 1280, height: 844 })
+    await page.waitForFunction(() => !document.querySelector('[data-menu-overlay]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('放寬到 1280 之後 Menu 浮層沒收起') })
+    await d.settle(); await d.focusStable()
+    const peak = await page.evaluate(() => { window.__layerWatch.disconnect(); return window.__layerPeak })
+    const after = await layerState()
+    await d.press('Escape')
+    const closed = await layerState()
+    await clearLayers()
+    return { before, peak, after, closed }
+  })
+  check('L-menu-widen', 'contract', 'Menu 浮層裡開著 Dialog 時放寬到並排:對話框一直開著、過程中同時開著的不超過 1 份、換手後讀得到、焦點在裡面;Esc 關得掉',
+    readable(widened.before) && widened.peak === 1 && readable(widened.after) && widened.closed.copies === 0, widened)
+  })
+
+  await part(STYLED, async () => {
+  // ── L-rail-popover(蓋住之前就開著的,照舊自己收)──
+  const rail = await atWidth(390, async () => {
+    await scene('menuLayersOutside')
+    await d.click(entry(RAIL, MENU_LAYERS.popover[0]))
+    const opened = await layerState()
+    // 輸入框裡的 ⌘B 是文字編輯的,側欄不接(sidebar.spec.md「快捷鍵不衝突」)→ 先把焦點放到浮層本身,同點一下它的空白處
+    await d.focus('[role="dialog"][data-state="open"]'); await d.press('Control+b')
+    await waitSel(MENU, '細列上開著 Popover 時按 ⌘B,Menu 浮層沒開')
+    const covered = await layerState()
+    await d.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('[data-menu-overlay]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Menu 浮層收不掉') })
+    await d.settle(); await d.focusStable()
+    const back = await layerState()
+    await clearLayers()
+    return { opened, covered, back }
+  })
+  check('L-rail-popover', 'contract', '細列上開著自己記開關的 Popover 時按 ⌘B 叫出 Menu 浮層 → Popover 收起;Menu 收回細列後不再冒出來',
+    readable(rail.opened) && rail.covered.copies === 0 && rail.back.copies === 0, rail)
+  })
+
+  await part(STYLED, async () => {
+  // ── L-menu-viewer-coexist(檢視器在 Portal 以外、跟著 open 走的行為也只做一次)──
+  const coexist = await atWidth(390, async () => {
+    await scene('menuViewerCoexist')
+    await openMenu(); await d.click(entry(MENU, '最近的附件'))
+    const opened = await layerState()
+    await clearLayers()
+    return { opened }
+  })
+  check('L-menu-viewer-coexist', 'contract', 'Menu 浮層裡開出「旁邊留一區照常可用」的 FileViewer:檢視器自己不被設成 inert、焦點在裡面', readable(coexist.opened), coexist)
   })
 
   await part(async () => {

@@ -13,6 +13,7 @@ import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegi
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
@@ -74,6 +75,8 @@ const HoverCardTrigger = React.forwardRef<
 })
 HoverCardTrigger.displayName = HoverCardPrimitive.Trigger.displayName
 
+const HoverCardPortal = createOverlayPortal(HoverCardPrimitive.Portal)
+
 // asChild Omit(BL-705;同 DialogContent):子固定是 DS 的區域 provider,傳了合併到的是內部包裝、不是使用端元素
 interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>, 'asChild'> {
   /**
@@ -107,7 +110,7 @@ const HoverCardContent = React.forwardRef<
   // 觸發點那一區的兩軸檔位(不鎖任何一軸;稽核 R7-04 甲:照 density.spec.md 預設「繼承」,只是來源從整頁改成觸發點那一區)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", visibilityRef)
   return (
-  // HoverCardPrimitive.Portal(2026-04-23):把 Content 搬到 `document.body`。
+  // HoverCardPortal(2026-04-23):把 Content 搬到 `document.body`。
   // 不 Portal 時 Content 會 DOM-nested 在 trigger subtree,如 trigger 位於 OverflowIndicator
   // `data-theme="dark"` tooltip 內部 → Avatar 自帶 HoverCard 的 Content 也卡在 dark subtree,
   // CSS var(--foreground) 繼承 dark 值 → ProfileCard 內部文字變 white 看不見(user 抓的 bug)。
@@ -115,7 +118,7 @@ const HoverCardContent = React.forwardRef<
   //
   // collisionPadding = OVERLAY_COLLISION_PADDING(8,與其他錨定浮層同一個;elevation.spec.md「擺放」)。2026-12-08 BL-352 前是 12,
   // 理由寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立(scripts/gates/browser/overlay-placement-invariant.mjs E 列量貼邊的卡片離視窗邊 = 8)。
-  <HoverCardPrimitive.Portal>
+  <HoverCardPortal>
     <HoverCardPrimitive.Content
       ref={contentRef}
       {...regionDensity}
@@ -159,7 +162,7 @@ const HoverCardContent = React.forwardRef<
       {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}
       <FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
     </HoverCardPrimitive.Content>
-  </HoverCardPrimitive.Portal>
+  </HoverCardPortal>
   )
 })
 HoverCardContent.displayName = HoverCardPrimitive.Content.displayName

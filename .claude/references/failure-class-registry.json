@@ -2068,6 +2068,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#放不下時(AppShell 的 Menu)","sha":"1464e13a8ff4","rest":true,"reason":"「**被蓋住的那一份不畫浮層**(2026-12-22):放進 Menu 的 Dialog」由 escape-and-focus-contract-invariant 的 L-menu-*、L-rail-popover、CTRL-menu-* 量(這次加的);「實作 = DS 每個畫到頁面最外層的浮層都經 `../../lib/overlay-portal.tsx`」由 repo 根目錄 eslint.config.mjs 的 Portal 規則擋(對照組 packages/design-system/tools/eslint-plugin/tests/repo-config-restricted-syntax.test.js);「產品直接拿第三方套件做、會畫到頁面最外層的浮層不經這一層 → 寫在 `<Sidebar>` 外」只有文字,AI 在產品側欄裡放第三方浮層時照著做;其餘句子沒改"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態","sha":"ab72a162bf0a","rest":true,"reason":"「外層已經有提示時,裡面的截斷提示不出」由 overlay-header-title-area-invariant 量:六種停用欄位只准出原因、原因是空的那一格照出全文;「統一判,欄位與產品都不必另寫」是實作說明;「外層這一次不會開」列的例外裡,沒內容那一種有量,不同側與鍵盤焦點兩種是照著查的說明;overlay-detached-anchor-invariant 與 storybook-docs-race-invariant 管錨點消失與文件頁載入,判定不用改"},
   {"ref":"packages/design-system/src/components/Input/input.spec.md#View","sha":"82578d4decfa","rest":true,"reason":"「純顯示、唯讀、停用的值放不下時單行截斷」由 overlay-header-title-area-invariant 量(三種狀態各一格、放得下的對照不出);「密碼例外」兩格(唯讀、停用)也在同一支量;「可編輯時不出提示」同一支量編輯中的長值一格"},
   {"ref":"packages/design-system/src/components/Calendar/calendar.spec.md#外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】","sha":"b9e88e946577","rest":true,"reason":"2026-12-22:只把範例名稱改成 Storybook 現在的「從頁首建立第一筆事件」(拿掉「新增入口在頁首」),規則與各支檢查的判定不變;名稱在不在由 code-pointer-liveness-invariant 第四條查。四周距離仍由 calendar-month-invariant.mjs T1 / T5 / T6 / T7 量"},
