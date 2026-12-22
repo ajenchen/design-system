@@ -7,12 +7,14 @@
 // @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 8 — 紀錄 「算每道出貨檢查在產品端擋了幾次、被豁免幾處(誤擋候選)、漏了幾次、governance:check 耗時」
 
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
   FORK_DIR,
+  RECEIPTS_DIR,
+  UNDEFINED_UTILITY_CHECK,
   MARKER_REGISTRY_CHECKS,
   RECEIPT_KIND,
   defenseLedger,
@@ -28,6 +30,7 @@ import {
   templateJobTimeoutMinutes,
   triageProblems,
 } from '../../lib/consumer-exemptions.mjs'
+import { CATCH_PENDING, CONSUMER_GOVERNANCE_CHECK, ESCAPE_PENDING, defenseCatches, defenseEscapes } from '../../lib/consumer-uiux-coverage.mjs'
 import { RESULT_MARKER } from '../../lib/registry-install-runner.mjs'
 import { MODE_IDS, ROUNDS } from '../../lib/registry-install-verification.mjs'
 
@@ -38,6 +41,7 @@ const report = ({ skipped = false, blocked = { 'PostToolUse:check_layout_space_m
   hooksRequired: false,
   diagnostics: [],
   evidence: {
+    release: { designSystem: '0.1.0-beta.168', storybookConfig: '0.1.0-beta.168' },
     staticReplay: { skippedForPreexistingBlocker: skipped, hookExecutions: skipped ? 0 : 40, hooks: ['PostToolUse:check_layout_space_magic_numbers.sh', 'PreToolUse:check_story_invariants.sh', 'PostToolUse:check_story_invariants.sh'] },
     // blocked: null = 收據的 DS 版還沒有這一欄(預設參數吃掉 undefined,所以用 null 表示)
     contentDebt: blocked === null ? { recordedFindings: 0 } : { recordedFindings: 0, blockedByCheck: blocked },
@@ -55,6 +59,13 @@ const envelope = (overrides = {}, reportOptions = {}) => ({
   report: report(reportOptions),
   ...overrides,
 })
+
+/** 同一份收據換一個 DS 版(外層與 report 一起換,才是真的那一版)。 */
+const atVersion = (version, overrides = {}) => {
+  const value = envelope({ dsVersion: version, ...overrides })
+  value.report.evidence.release.designSystem = version
+  return value
+}
 
 function fakeFork() {
   const root = mkdtempSync(join(tmpdir(), 'consumer-exemptions-'))
@@ -117,7 +128,9 @@ test('重播被既存 BLOCKER 跳過 / 舊版收據沒有 blockedByCheck → 擋
     assert.equal(ledger.checks['check_layout_space_magic_numbers.sh'].exempted, 3, label)
   }
   const control = defenseLedger({ receipts: [envelope()], triage: [], owners })
-  assert.doesNotMatch(formatLedger(control, null).join('\n'), /擋了幾次沒量到/)
+  for (const name of ['check_layout_space_magic_numbers.sh', 'check_story_invariants.sh']) assert.ok(control.checks[name].blocked, name)
+  // 沒列在重播清單、只有豁免的那一支:照樣沒量到(不印擋 0)
+  assert.equal(control.checks['check_consumer_app_invariants.sh'].blocked, null)
 })
 
 test('分流紀錄:沒有 escapedDrift 欄 = 漏了幾次沒量到;有欄位(含 null = 判過沒漏)才算數', () => {
@@ -161,13 +174,74 @@ test('收據形狀:缺來源 / 不是 governance:check 原文 → 指名;資料�
   const dir = join(root, 'governance', 'consumer-receipts', 'workspace')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, '0.1.0-beta.168.json'), JSON.stringify(envelope()))
-  writeFileSync(join(dir, '0.1.0-beta.167.json'), JSON.stringify(envelope({ receivedAt: 'yesterday' })))
+  writeFileSync(join(dir, '0.1.0-beta.167.json'), JSON.stringify(atVersion('0.1.0-beta.167', { receivedAt: 'yesterday' })))
   writeFileSync(join(dir, 'triage-2026-12-19.json'), JSON.stringify([{ id: 'E1', escapedDrift: null }]))
   const read = readConsumerReturns({ root })
   assert.equal(read.receipts.length, 1)
   assert.equal(read.triage.length, 1)
   assert.equal(read.problems.length, 1)
   assert.match(read.problems[0], /0\.1\.0-beta\.167\.json:receivedAt/)
+})
+
+// 收據 → 覆蓋表「抓到真問題 / 漏擋」兩欄(BL-711;scripts/lib/consumer-uiux-coverage.mjs)。假產品 acme-notes,只寫在暫存資料夾。
+const acmeRepo = (files) => {
+  const root = mkdtempSync(join(tmpdir(), 'consumer-coverage-'))
+  const dir = join(root, RECEIPTS_DIR, 'acme-notes')
+  mkdirSync(dir, { recursive: true })
+  for (const [name, value] of Object.entries(files)) writeFileSync(join(dir, name), typeof value === 'string' ? value : JSON.stringify(value))
+  const read = readConsumerReturns({ root })
+  return { problems: read.problems, ledger: defenseLedger({ receipts: read.receipts, triage: read.triage, owners: markerOwners(fakeFork()) }) }
+}
+const magicHook = { kind: 'hook', ref: 'check_layout_space_magic_numbers.sh#C.1' }
+
+test('覆蓋表接收據:好收據的擋 / 豁免 / 漏擋數字對;沒收到印「沒收到」;收據沒有的那一道印量不到', () => {
+  const good = envelope({ product: 'acme-notes' })
+  good.report.evidence.undefinedUtilities = { files: 4, findings: 0, alreadyRecorded: 0, themes: [], unavailable: [] }
+  const read = acmeRepo({
+    '0.1.0-beta.168.json': good,
+    'triage-2026-12-22.json': [{ id: 'A1', escapedDrift: { drift: 'apps/notes/a.tsx:3 手寫間距', shouldHaveBlocked: 'check_layout_space_magic_numbers.sh', why: '變數組的 class' } }, { id: 'A2', escapedDrift: null }],
+  })
+  assert.deepEqual(read.problems, [])
+  assert.equal(defenseCatches(magicHook, read), '擋 2 格 5 行(1 份收據);豁免 3 處(誤擋候選)')
+  assert.equal(defenseEscapes(magicHook, read), '漏 1 次')
+  assert.equal(defenseCatches({ kind: 'gov', ref: 'GOV-UNDEFINED-UTILITY-001' }, read), '擋 0 格 0 行(1 份收據);豁免 0 處(誤擋候選)')
+  assert.match(defenseCatches({ kind: 'step', ref: 'typecheck' }, read), /^量不到/)
+  // 沒重播、只在豁免清單出現的那一支 = 沒量到,不是擋 0
+  assert.match(defenseCatches({ kind: 'hook', ref: 'check_consumer_app_invariants.sh#C24' }, read), /^擋了幾次沒量到;豁免 2 處/)
+  const none = acmeRepo({})
+  assert.equal(defenseCatches(magicHook, none), CATCH_PENDING)
+  assert.equal(defenseEscapes(magicHook, none), ESCAPE_PENDING)
+  assert.match(CATCH_PENDING + ESCAPE_PENDING, /^沒收到.*沒收到/)
+  // 未定義 class 那一道的鍵與產生者逐字一致
+  const [event, hook] = [/UNDEFINED_UTILITY_DEBT_EVENT = '([^']+)'/, /UNDEFINED_UTILITY_DEBT_HOOK = '([^']+)'/].map((re) => re.exec(readFileSync(CONSUMER_GOVERNANCE_CHECK, 'utf8'))[1])
+  assert.equal(`${event}:${hook}`, UNDEFINED_UTILITY_CHECK)
+})
+
+test('壞收據逐一指名檔與欄,不算收到:壞 JSON、缺欄、版本不符、負數、總數對不上、放錯產品或位置', () => {
+  const edit = (change) => { const value = envelope({ product: 'acme-notes' }); change(value, value.report.evidence); return value }
+  for (const [label, value, field] of [
+    ['壞 JSON', '{oops', /讀不懂/],
+    ['缺 exemptions', edit((_, e) => { delete e.exemptions }), /缺 report\.evidence\.exemptions/],
+    ['缺 staticReplay', edit((_, e) => { delete e.staticReplay }), /缺 report\.evidence\.staticReplay/],
+    ['缺 release', edit((_, e) => { e.release = null }), /缺 report\.evidence\.release\.designSystem/],
+    ['版本與報告不符', edit((_, e) => { e.release.designSystem = '0.1.0-beta.167' }), /dsVersion 寫 0\.1\.0-beta\.168,report\.evidence\.release\.designSystem 是 0\.1\.0-beta\.167/],
+    ['版本與檔名不符', atVersion('0.1.0-beta.167', { product: 'acme-notes' }), /dsVersion 寫 0\.1\.0-beta\.167,路徑是 0\.1\.0-beta\.168/],
+    ['產品與資料夾不符', envelope({ product: 'other-app' }), /product 寫 other-app,路徑是 acme-notes/],
+    ['擋的行數是負的', edit((_, e) => { Object.values(e.contentDebt.blockedByCheck)[0].lines = -1 }), /blockedByCheck\["PostToolUse:check_layout_space_magic_numbers\.sh"\]\.lines .*-1/],
+    ['豁免是負的', edit((_, e) => { e.exemptions.byMarker['layout-space-magic-ok'] = -3 }), /byMarker\.layout-space-magic-ok .*-3/],
+    ['總數對不上', edit((_, e) => { e.exemptions.total = 9 }), /exemptions\.total 是 9,byMarker 加起來是 6/],
+    ['耗時是負的', edit((v) => { v.report.timing.replay.hooks[1].totalMs = -5 }), /timing\.replay\.hooks\[1\]\.totalMs .*-5/],
+  ]) {
+    const read = acmeRepo({ '0.1.0-beta.168.json': value })
+    assert.equal(read.problems.length, 1, `${label}:${read.problems.join(' / ')}`)
+    assert.ok(read.problems[0].startsWith(`${RECEIPTS_DIR}/acme-notes/0.1.0-beta.168.json:`), label)
+    assert.match(read.problems[0], field, label)
+    assert.equal(read.ledger.status, 'not-received', label)
+  }
+  const root = mkdtempSync(join(tmpdir(), 'consumer-misplaced-'))
+  mkdirSync(join(root, RECEIPTS_DIR), { recursive: true })
+  writeFileSync(join(root, RECEIPTS_DIR, 'governance-check-receipt.json'), '{}')
+  assert.match(readConsumerReturns({ root }).problems.join(), /governance-check-receipt\.json:放錯位置/)
 })
 
 test('release:status 的那幾行:repo 現況讀得到、沒收據印「沒收到」;讀壞印量不到', () => {
