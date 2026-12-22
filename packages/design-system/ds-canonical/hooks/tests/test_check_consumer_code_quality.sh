@@ -56,7 +56,7 @@ JS
     grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL title-row missing $key"; exit 1; }
   done
   printf '%s\n' 'import { Button, ChromeHeader, TruncatedText } from "@qijenchen/design-system"' \
-    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText>{name}</TruncatedText></h1><div className="flex gap-2"><Button variant="tertiary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
+    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{name}</TruncatedText></h1><div className="flex gap-2"><Button variant="tertiary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
   expect 0 title-row-full-text-one-primary
   cp "$FILE" "$TMP/apps/demo/src/App.stories.tsx"
   FILE="$TMP/apps/demo/src/App.stories.tsx" expect 0 story-excluded

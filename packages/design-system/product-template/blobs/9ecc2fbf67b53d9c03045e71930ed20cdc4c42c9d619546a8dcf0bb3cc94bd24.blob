@@ -677,7 +677,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       // The title is a heading element or carries a title text style. Other text in the row is out of scope.
       if (inTitle && /(?:^|\s)truncate(?:\s|$)/.test(cls) && !attr(n, 'ref') && plainText(n) &&
           (/^h[1-6]$/.test(opening(n).tagName.text) || (/^(?:div|span|p)$/.test(opening(n).tagName.text) && /(?:^|\s)(?:font-medium|text-h[1-6])(?:\s|$)/.test(cls)))) {
-        add(n, 'truncated-label', '標題列的標題截斷時要能讀到全文。用 TruncatedText 包住標題文字。')
+        add(n, 'truncated-label', '標題列的標題截斷時要能讀到全文。用 <TruncatedText display="block"> 包住標題文字(行內版放在區塊標題裡量不到有沒有截斷)。')
       }
       if (inCell && ['span', 'div', 'p'].includes(opening(n).tagName.text) &&
           /(?:^|\s)truncate(?:\s|$)/.test(cls) && !prop(n, 'ref')) {
