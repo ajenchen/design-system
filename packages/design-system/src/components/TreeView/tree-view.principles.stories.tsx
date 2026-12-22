@@ -34,7 +34,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>側欄裡只有一層的清單用 SidebarMenu。可以有子層的專案用 TreeView，見<StoryLink kind="Design System/Components/Sidebar/設計原則" name="SidebarMenu vs TreeView 的選擇">側欄的選擇原則</StoryLink>。</li>
+          <li>固定的單層主導覽用 SidebarMenu。使用者可以建立或巢狀排列的專案，見<StoryLink kind="Design System/Components/Sidebar/設計原則" name="SidebarMenu vs TreeView 的選擇">側欄的選擇原則</StoryLink>。</li>
           <li>展開標題閱讀內文用 Accordion。若一次只讀一段，可設定為單一展開。</li>
           <li>依序完成一組沒有子層的步驟，用 Steps 呈現進度。</li>
         </TutorialList>

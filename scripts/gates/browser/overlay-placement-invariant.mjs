@@ -25,7 +25,7 @@
  *            子選單往下超出視窗被推回 → 下緣離視窗 8(BL-352 前 0)。
  *         D  手機寬度下帶時間的日期面板(date-picker.spec.md「行為」;2026-12-22):390×560 視窗,單日、帶秒(四欄)與區間三種 ——
  *            D-narrow-inside = 面板離視窗四邊 ≥ 8,月曆、每一欄時間、「確定」左右都在面板裡(修前右緣 494、「確定」按不到);
- *            D-narrow-reachable = 打開停在最上面看得到月曆(時間欄對到選中的時,不得連外層一起捲),捲到底每一欄時間都看得到、「確定」不用捲就在畫面裡。
+ *            D-narrow-reachable = 打開停在最上面看得到月曆,點一個時面板不跳(只捲時間那一欄,不得連外層一起捲),捲到底每一欄時間都看得到、「確定」不用捲就在畫面裡。
  *            對照列 C-wide-side-by-side:1280 寬時間欄照樣在月曆右邊、上下同高(一般寬度不變)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
  *         T  Tooltip 觸發點轉接收斂(2026-12-13 BL-481 第二輪規格核對必修 1、2):tooltip.tsx 的觸發點把 Radix 給的 props 轉接到自己畫的那一層,
@@ -319,12 +319,12 @@ const MUTANTS = [
     id: 'date-time-always-beside',
     what: '手機寬度下時間欄照樣排在月曆右邊(2026-12-22 前的寫法:佔位與絕對定位都不看視窗寬)',
     file: 'components/DatePicker/date-picker.tsx',
-    expectRed: ['D-narrow-inside', 'D-narrow-reachable'],
+    expectRed: ['D-narrow-inside'],
     apply: (src) => replaceOnce(replaceOnce(src, /border-l border-divider max-sm:hidden'/, "border-l border-divider'"), / max-sm:static max-sm:w-full max-sm:border-t max-sm:border-divider'/, "'"),
   },
   {
     id: 'time-column-scrolls-ancestors',
-    what: '時間欄用 scrollIntoView 對到選中的時(連外層的面板一起捲,一打開看不到月曆)',
+    what: '時間欄用 scrollIntoView 對到選中的時(連外層的面板一起捲,點一個時整個面板就跳到底)',
     file: 'components/TimePicker/time-columns.tsx',
     expectRed: ['D-narrow-reachable'],
     apply: (src) => replaceOnce(src, /viewport\.scrollTo\(\{ top, behavior: /, "item.scrollIntoView({ block: 'center', behavior: "),
@@ -1139,12 +1139,23 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
       const m = await openPanel(which, NARROW)
       const p = m.panel
       insideRows[which] = { ok: p.left >= VIEWPORT_EDGE_GAP - TOL && p.right <= NARROW.width - VIEWPORT_EDGE_GAP + TOL && p.top >= VIEWPORT_EDGE_GAP - TOL && p.bottom <= NARROW.height - VIEWPORT_EDGE_GAP + TOL && [m.grid, m.confirm, ...m.columns].every((r) => inside(r, p)), panel: rect(p), columnsRight: m.columns.map((c) => Math.round(c.right)), confirmRight: Math.round(m.confirm.right) }
+      // 點一個看得到、還沒選的時:面板的捲動位置不變(harness 的 reducedMotion = 捲動立刻到位,不用等動畫)
+      const pick = await page.evaluate(() => {
+        const list = document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"]'), outer = document.querySelector('[data-radix-popper-content-wrapper] [data-radix-scroll-area-viewport]').getBoundingClientRect(), column = list.closest('[data-radix-scroll-area-viewport]').getBoundingClientRect()
+        const option = [...list.querySelectorAll('[role="option"]')].find((el) => { const r = el.getBoundingClientRect(); return el.getAttribute('aria-selected') !== 'true' && r.top >= column.top && r.bottom <= Math.min(column.bottom, outer.bottom) })
+        const r = option?.getBoundingClientRect(); return r ? { text: option.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      })
+      if (!pick) throw new InstrumentError(`${which}:打開時沒有一個看得到、還沒選的時可以點`)
+      await page.mouse.click(pick.x, pick.y)
+      await page.waitForFunction((text) => document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"] [aria-selected="true"]')?.textContent === text, pick.text, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${which}:點了 ${pick.text} 卻沒有選到`) })
+      await settle('[data-radix-popper-content-wrapper] > *')
+      const picked = await readPanel()
       await page.evaluate(() => { const v = document.querySelector('[data-radix-popper-content-wrapper] [data-radix-scroll-area-viewport]'); v.scrollTop = v.scrollHeight })
       const end = await readPanel()
-      reachRows[which] = { ok: m.scrollable > TOL && m.scrollTop <= TOL && m.grid.top >= m.outer.top && seen(m.confirm, m.panel) && end.columns.every((c) => seen(c, end.outer)), openedAt: m.scrollTop, scrollable: m.scrollable, columnsAtEnd: end.columns.map((c) => [Math.round(c.top), Math.round(c.bottom)]), outer: rect(end.outer) }
+      reachRows[which] = { ok: m.scrollable > TOL && m.scrollTop <= TOL && Math.abs(picked.scrollTop - m.scrollTop) <= TOL && m.grid.top >= m.outer.top && seen(m.confirm, m.panel) && end.columns.every((c) => seen(c, end.outer)), openedAt: m.scrollTop, afterPick: picked.scrollTop, scrollable: m.scrollable, columnsAtEnd: end.columns.map((c) => [Math.round(c.top), Math.round(c.bottom)]), outer: rect(end.outer) }
     }
     check('D-narrow-inside', 'contract', `手機寬度 ${NARROW.width}:帶時間的日期面板離視窗四邊 ≥ ${VIEWPORT_EDGE_GAP},月曆、每一欄時間、「確定」都沒有被切掉`, Object.values(insideRows).every((r) => r.ok), insideRows)
-    check('D-narrow-reachable', 'contract', '手機寬度:打開先看到月曆,捲到底每一欄時間都看得到,「確定」一直在畫面裡', Object.values(reachRows).every((r) => r.ok), reachRows)
+    check('D-narrow-reachable', 'contract', '手機寬度:打開先看到月曆,點一個時面板不跳,捲到底每一欄時間都看得到,「確定」一直在畫面裡', Object.values(reachRows).every((r) => r.ok), reachRows)
     const wide = await openPanel('single', { width: 1280, height: 720 })
     check('C-wide-side-by-side', 'control', '一般寬度:時間欄在月曆右邊、與月曆同高(不變)', wide.columns.every((c) => c.left >= wide.grid.right - TOL) && Math.abs(wide.columns[0].bottom - wide.outer.bottom) <= TOL, { grid: rect(wide.grid), columns: wide.columns.map(rect), outer: rect(wide.outer) })
   }

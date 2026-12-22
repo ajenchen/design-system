@@ -161,7 +161,7 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
 
   // 開啟時跳到 selected 位置(置中);後續變更走 smooth。
   // 只捲這一欄自己的捲動區(Radix ScrollArea = Viewport > inner-div > content,所以往上找 viewport)。不用 scrollIntoView:
-  // 它連外層能捲的一起捲 —— 窄畫面時間欄排在月曆下面,一打開整個面板會捲到時間欄、看不到月曆。
+  // 它連外層能捲的一起捲 —— 窄畫面時間欄排在月曆下面,點一個時整個面板就跳到底、月曆被捲走(390 × 560 量到跳 97)。
   // mount 用 'auto' 避免開啟瞬間出現飄移,後續 user 操作走 'smooth'(同 Tabs/Chip/FileViewer canonical)。
   const isFirstRunRef = React.useRef(true)
   React.useEffect(() => {
