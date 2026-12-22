@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { ChevronRight } from 'lucide-react'
 import {
   Carousel,
   CarouselContent,
@@ -176,45 +177,57 @@ const DotSwatches = ({ dot }: { dot: string }) => (
   </div>
 )
 
+/** 疊在照片上的箭頭樣本:跟元件同一組樣式(固定深色主題) */
+const ArrowSwatch = ({ hover = false }: { hover?: boolean }) => (
+  <span data-theme="dark" className={`flex size-8 items-center justify-center rounded-full bg-surface-raised/85 text-foreground ${hover ? 'bg-interaction-hover' : ''}`}>
+    <ChevronRight size={16} aria-hidden />
+  </span>
+)
+
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
         <H3>疊在照片上的箭頭</H3>
-        <Desc>圓形的 tertiary 按鈕，底色固定白 65%，沒有邊框，也沒有陰影，頁面切換深淺色時不變。滑過時圖示變藍，底同時換成不透明。</Desc>
+        <Desc>圓形的按鈕，固定用深色主題的浮層底加 85% 透明度，沒有邊框，也沒有陰影，頁面切換深淺色時不變。圖示永遠跟目前的指示點同色，滑過時只有底亮一點。</Desc>
         <DocTable>
-            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th></tr></thead>
+            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
               <tr>
                 <Td mono>default</Td>
-                <Td mono><TokenCell token="--surface-on-photo" /></Td>
+                <Td mono>bg-surface-raised/85</Td>
                 <Td mono>—</Td>
                 <Td mono>0(隱藏)</Td>
+                <Td><ArrowSwatch /></Td>
               </tr>
               <tr>
                 <Td mono>group-hover</Td>
-                <Td mono><TokenCell token="--surface-on-photo" /></Td>
+                <Td mono>bg-surface-raised/85</Td>
                 <Td mono>—</Td>
                 <Td mono>1(顯示)</Td>
+                <Td><ArrowSwatch /></Td>
               </tr>
               <tr>
                 <Td mono>hover(button 自身)</Td>
-                <Td mono><TokenCell token="--surface-on-photo-hover" /></Td>
-                <Td mono>icon → --primary-hover</Td>
+                <Td mono>bg-surface-raised/85<br />疊 bg-interaction-hover</Td>
+                <Td mono>—</Td>
                 <Td mono>1</Td>
+                <Td><ArrowSwatch hover /></Td>
               </tr>
               <tr>
                 <Td mono>focus-visible</Td>
-                <Td mono><TokenCell token="--surface-on-photo" /></Td>
+                <Td mono>bg-surface-raised/85</Td>
                 <Td mono>outline 2px --ring，外移 2px</Td>
                 <Td mono>1(強制顯示 / a11y)</Td>
+                <Td><ArrowSwatch /></Td>
               </tr>
               <tr>
                 <Td mono>disabled(邊界)</Td>
                 <Td mono>—</Td>
                 <Td mono>—</Td>
                 <Td mono>0 + pointer-events-none</Td>
+                <Td mono>—</Td>
               </tr>
             </tbody>
           </DocTable>

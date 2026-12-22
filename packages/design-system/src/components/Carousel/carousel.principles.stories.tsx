@@ -145,7 +145,7 @@ export const ArrowHoverOnly: Story = {
       </TutorialRule>
       <TutorialRule
         title="照片下緣不要太亮"
-        note="照片上的指示點固定是白色，箭頭固定是白底，不會跟著照片或深淺色模式變。挑照片時讓底部中央暗一點，左右兩側不放重要內容。"
+        note="照片上的指示點與箭頭固定是白色，不會跟著照片或深淺色模式變。挑照片時讓底部中央暗一點，左右兩側不放重要內容。"
       >
         <ExampleGroup>
           <PhotoSample label="輕薄筆電" photos={LAPTOP_PHOTOS.slice(0, 3)} />

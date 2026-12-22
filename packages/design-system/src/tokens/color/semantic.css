@@ -40,7 +40,6 @@
    │                  **含 overlay 內 chrome**：FileViewer toolbar /     │
    │                  filmstrip / sidebar、Dialog footer 等 raised       │
    │                  surface 都套此 token（不用 canvas、不用 surface）  │
-   │  --surface-on-photo 站在照片、影片上的按鈕底：固定白 65%            │
    │  --overlay       backdrop 遮罩（dialog 背後的半透明黑）              │
    └─────────────────────────────────────────────────────────────────────┘
 
@@ -130,7 +129,6 @@
 
    ┌─ Tailwind utility 一覽（@theme inline 橋接）─────────────────────────┐
    │  Surface     bg-canvas / bg-surface / bg-surface-raised              │
-   │              bg-surface-on-photo(只給照片、影片上的按鈕)          │
    │              bg-overlay / bg-tooltip                                 │
    │  Text level  text-foreground / text-fg-secondary / text-fg-muted    │
    │              text-fg-disabled / text-inverse-fg                      │
@@ -471,11 +469,6 @@
      邊框 = --primary-hover(瞬時態歸 hover 階,與 FileUpload 拖入區既有值相同 → 該元件改消費本 token 零視覺差)。 */
   --drop-target:          color-mix(in oklch, var(--primary) 15%, transparent);
   --drop-target-border:   var(--primary-hover);
-
-  /* 照片、影片上的按鈕底(2026-12-22;SSOT = color.spec.md「照片上的底」段):固定白色,照片不會跟著深淺色模式變,
-     所以沒有 dark override。滑過換成自己的配對:不透明的白。 */
-  --surface-on-photo:       var(--white-a65);
-  --surface-on-photo-hover: var(--color-white);
 }
 
 
@@ -576,8 +569,6 @@
   --color-surface-raised:        var(--surface-raised);
   --color-surface-strong:        var(--surface-strong);
   --color-surface-strong-hover:  var(--surface-strong-hover);
-  --color-surface-on-photo:       var(--surface-on-photo);
-  --color-surface-on-photo-hover: var(--surface-on-photo-hover);
 
   /* Foreground */
   --color-foreground:            var(--foreground);

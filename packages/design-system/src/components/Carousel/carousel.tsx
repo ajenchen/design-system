@@ -39,7 +39,7 @@ interface CarouselProps {
   plugins?: CarouselPlugin
   orientation?: 'horizontal' | 'vertical'
   /**
-   * 箭頭放哪,同時決定配色:`inside`(預設)疊在照片、影片上,滑過或鍵盤聚焦才出現,箭頭固定白底、指示點固定白色;
+   * 箭頭放哪,同時決定配色:`inside`(預設)疊在照片、影片上,滑過或鍵盤聚焦才出現,箭頭固定深色底,箭頭與指示點固定白色;
    * `outside` 放在內容外側(左右各讓出一顆箭頭的位置)、一直看得到,到端點顯示停用,配色跟著頁面走。投影片是文字卡時用。
    */
   arrowPlacement?: 'inside' | 'outside'
@@ -298,14 +298,16 @@ type ArrowProps = Omit<React.ComponentPropsWithoutRef<typeof Button>, 'iconOnly'
   wrapperClassName?: string
 }
 
-// 放在內容外側:不蓋內容 → 一直看得到,到端點顯示停用、不消失(user 2026-12-22「我認為輪播元件可以照你建議」)
-const arrowOutsideWrapperClass = 'absolute z-10'
-// 疊在照片上:固定淺色主題、照片專用的白底、沒有邊框(color.spec.md「照片上的底」);放外側的就是一般的 tertiary,只換成圓形。
+// 疊在照片上:固定深色主題、半透明的浮層底、沒有邊框,圖示永遠跟現張的指示點同色(color.spec.md「Surface 分層」);放外側的就是一般的 tertiary,只換成圓形。
 // 產品換了 variant 就照那個 variant 自己的底與框
 const arrowButtonClass = (outside: boolean, variant: ArrowProps['variant']) =>
-  cn('rounded-full', !outside && variant === 'tertiary' && 'border-0 bg-surface-on-photo hover:bg-surface-on-photo-hover')
+  cn(
+    'rounded-full',
+    !outside && variant === 'tertiary' &&
+      'border-0 bg-surface-raised/85 hover:bg-interaction-hover active:bg-interaction-active hover:text-foreground active:text-foreground aria-disabled:bg-none',
+  )
+// 疊在照片上才藏起來;放外側不蓋內容,一直看得到,到端點顯示停用、不消失(user 2026-12-22「我認為輪播元件可以照你建議」)
 const arrowWrapperClass = cn(
-  'absolute z-10 text-foreground',
   'opacity-0 group-hover/carousel:opacity-100',
   // 鍵盤聚焦強制顯示用 has-[:focus-visible] 不用 focus-within(2026-10-21,r1b DT-06 同族):滑鼠點箭頭 focus-within 就成立,
   // 指標移開後箭頭一直蓋在圖上;滑鼠按的不留、鍵盤按的留,與下面「到端點」那兩行同一個判準(理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
@@ -335,9 +337,10 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
     const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
     return (
       <div
-        data-theme={outside ? undefined : 'light'}
+        data-theme={outside ? undefined : 'dark'}
         className={cn(
-          outside ? arrowOutsideWrapperClass : arrowWrapperClass,
+          'absolute z-10 text-foreground',
+          !outside && arrowWrapperClass,
           orientation === 'horizontal'
             ? cn(outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
@@ -387,9 +390,10 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
     const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
     return (
       <div
-        data-theme={outside ? undefined : 'light'}
+        data-theme={outside ? undefined : 'dark'}
         className={cn(
-          outside ? arrowOutsideWrapperClass : arrowWrapperClass,
+          'absolute z-10 text-foreground',
+          !outside && arrowWrapperClass,
           orientation === 'horizontal'
             ? cn(outside ? 'right-0' : 'right-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'bottom-0' : 'bottom-3', 'left-1/2 -translate-x-1/2 rotate-90'),

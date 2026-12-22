@@ -201,7 +201,7 @@ export const VerticalDotsClearArrows = {
   },
 }
 
-// 配色只看箭頭擺哪:疊在照片上 = 白點、白按鈕,不跟頁面變;放外側 = 照頁面(carousel.spec.md「配色:疊在照片上,或放在頁面上」)
+// 配色只看箭頭擺哪:疊在照片上 = 白點、深色底的按鈕,不跟頁面變;放外側 = 照頁面(carousel.spec.md「配色:疊在照片上,或放在頁面上」)
 const COLOR_CASES = (['light', 'dark'] as const).flatMap((page) => (['inside', 'outside'] as const).map((arrows) => ({ page, arrows, label: `${page} ${arrows}` })))
 
 export const PhotoColorsStayFixed = {
@@ -233,7 +233,7 @@ export const PhotoColorsStayFixed = {
     const tokenColor = (theme: string, token: string) => {
       const probe = document.createElement('span')
       probe.dataset.theme = theme
-      probe.style.backgroundColor = `var(${token})`
+      probe.style.backgroundColor = token.startsWith('--') ? `var(${token})` : token
       canvasElement.append(probe)
       const value = getComputedStyle(probe).backgroundColor
       probe.remove()
@@ -256,7 +256,7 @@ export const PhotoColorsStayFixed = {
       await expect([group.columnGap, group.backgroundColor], `「${c.label}」間距 6、沒有墊底`).toEqual(['6px', 'rgba(0, 0, 0, 0)'])
       const arrow = getComputedStyle(root.querySelector('[aria-label="下一張"]')!)
       await expect([arrow.backgroundColor, arrow.color, arrow.borderTopWidth], `「${c.label}」箭頭的底、圖示、邊框`)
-        .toEqual(onPhoto ? [tokenColor('light', '--surface-on-photo'), tokenColor('light', '--foreground'), '0px'] : [tokenColor(c.page, '--surface'), tokenColor(c.page, '--foreground'), '1px'])
+        .toEqual(onPhoto ? [tokenColor('dark', 'color-mix(in oklab, var(--surface-raised) 85%, transparent)'), tokenColor('dark', '--foreground'), '0px'] : [tokenColor(c.page, '--surface'), tokenColor(c.page, '--foreground'), '1px'])
     }
   },
 }
