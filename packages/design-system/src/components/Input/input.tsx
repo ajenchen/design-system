@@ -6,14 +6,14 @@ import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { FieldError } from '@/design-system/components/Field/field'
 import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 
@@ -98,27 +98,6 @@ export interface InputProps
    * 給「先貼再刪」的欄位用(活動說明、從文件貼進來的摘要)。規則住 `Field/field-controls.spec.md`「字數計數」(2026-12-01 BL-139 乙)。
    */
   allowOverLimit?: boolean
-}
-
-// ── 唯讀 / 停用的值放不下時看全文 ─────────────────────────────────────────────
-
-/**
- * 唯讀(有值)與停用畫的是原生 `<input>`,沒有文字節點可以包 `TruncatedText` → 量輸入框自己、觸發點 = 整個欄位外框
- *(停用的輸入框收不到聚焦,外框收得到滑過;同 Select / DatePicker 觸發框「觸發點 ≠ 量測元素」的自組寫法,truncated-text.spec.md「兩層架構」)。
- * 外框一律包著、不因狀態換結構(包了又拆會讓輸入框重掛、打字中的焦點掉);`text` 為 null = 可編輯或不該露出的值(密碼)→ 不量、提示靜默。
- */
-function LockedValueTooltip({ inputRef, text, children }: { inputRef: React.RefObject<HTMLInputElement | null>; text: string | null; children: React.ReactElement }) {
-  const { ref, isTruncated } = useTruncated<HTMLInputElement>({
-    measure: (el) => text !== null && el.scrollWidth > el.clientWidth,
-    deps: [text],
-  })
-  React.useLayoutEffect(() => { ref.current = inputRef.current })
-  return (
-    <Tooltip open={isTruncated ? undefined : false}>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent>{text}</TooltipContent>
-    </Tooltip>
-  )
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -222,7 +201,15 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       return () => form.removeEventListener('reset', handleReset)
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
     // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
-    const setRef = useComposedRefs<HTMLInputElement>(innerRef, ref)
+    // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出,
+    // 密碼不出(全文就是密碼)。輸入框的字不在 textContent 裡,換值靠 deps 重量
+    const isLockedValue = !isEditable && displayValue != null && props.type !== 'password'
+    const { ref: truncationRef, isTruncated } = useTruncated<HTMLInputElement>({
+      measure: (el) => isLockedValue && el.scrollWidth > el.clientWidth,
+      deps: [isLockedValue ? displayValue : null, showDisplaySpan],
+    })
+    const valueTruncated = isLockedValue && isTruncated
+    const setRef = useComposedRefs<HTMLInputElement>(innerRef, truncationRef, ref)
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
@@ -286,7 +273,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       )
     }
 
-    const box = (
+    const frame = (
       <div
         className={cn(
           fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, error: resolvedError, width: hug ? undefined : fieldWidthVariant(width) }),
@@ -305,43 +292,50 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         aria-busy={loading || undefined}
       >
         {startSlot}
-        <input
-          ref={setRef}
-          type="text"
-          // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
-          id={charCount.controlId}
-          value={resolved}
-          // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
-          maxLength={allowOverLimit ? undefined : maxLength}
-          // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
-          data-over-limit={overLimit.submitMarker}
-          readOnly={resolvedMode === 'readonly'}
-          disabled={resolvedMode === 'disabled'}
-          aria-invalid={resolvedError || undefined}
-          aria-required={fieldCtx?.required || undefined}
-          aria-describedby={ariaDescribedBy}
-          aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
-          className={cn(
-            bareInputStyles,
-            resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
-            // hug:input 本身 field-sizing:content(Chrome 123+ / Safari 17.4+),寬度跟 value 文字寬。
-            // w-auto 關掉預設 w-full;min-w-0 讓 flex shrink 不卡住。
-            hug && '[field-sizing:content] w-auto min-w-0',
-          )}
-          {...props}
-          // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
-          // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
-          onChange={(e) => {
-            setResolved(e.target.value)
-            overLimit.onChange()
-            props.onChange?.(e)
-          }}
-          // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
-          onBlur={(e) => {
-            onBlurProp?.(e)
-            overLimit.onBlur()
-          }}
-        />
+        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點。
+            一律包著、平常壓住不開(同 TruncatedText):模式切換時輸入框不重掛。讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
+        <Tooltip open={valueTruncated ? undefined : false}>
+          <TooltipTrigger asChild>
+            <input
+              ref={setRef}
+              type="text"
+              // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
+              id={charCount.controlId}
+              value={resolved}
+              // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
+              maxLength={allowOverLimit ? undefined : maxLength}
+              // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
+              data-over-limit={overLimit.submitMarker}
+              readOnly={resolvedMode === 'readonly'}
+              disabled={resolvedMode === 'disabled'}
+              aria-invalid={resolvedError || undefined}
+              aria-required={fieldCtx?.required || undefined}
+              aria-describedby={ariaDescribedBy}
+              aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
+              className={cn(
+                bareInputStyles,
+                resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
+                // hug:input 本身 field-sizing:content(Chrome 123+ / Safari 17.4+),寬度跟 value 文字寬。
+                // w-auto 關掉預設 w-full;min-w-0 讓 flex shrink 不卡住。
+                hug && '[field-sizing:content] w-auto min-w-0',
+              )}
+              {...props}
+              // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
+              // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
+              onChange={(e) => {
+                setResolved(e.target.value)
+                overLimit.onChange()
+                props.onChange?.(e)
+              }}
+              // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
+              onBlur={(e) => {
+                onBlurProp?.(e)
+                overLimit.onBlur()
+              }}
+            />
+          </TooltipTrigger>
+          <TooltipContent>{displayValue}</TooltipContent>
+        </Tooltip>
         {loading ? (
           <CircularProgress size={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (
@@ -352,9 +346,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
         <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />
       </div>
-    )
-    const frame = (
-      <LockedValueTooltip inputRef={innerRef} text={!isEditable && props.type !== 'password' ? displayValue : null}>{box}</LockedValueTooltip>
     )
     // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
     const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null

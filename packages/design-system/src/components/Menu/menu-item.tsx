@@ -11,7 +11,7 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
-import { disabledParts } from './disabled-parts'
+import { disabledParts } from './_disabled-parts'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'

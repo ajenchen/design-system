@@ -39,7 +39,7 @@ const badgeVariants = cva(
       dot: {
         true: 'w-1.5 h-1.5',
         // leading-none 要寫在字級後面:tailwind-merge 多數版本會把字級前面的 leading-* 刪掉(3.7.1 例外),寫在前面行高就看安裝到哪一版。
-        false: 'min-w-4 h-4 px-1 text-[10px] leading-none font-medium',
+        false: 'min-w-4 h-4 px-1 text-[10px] leading-none font-medium', // @token-registry-ok: 數字徽章 10px(badge.spec.md「字體例外」)
       },
     },
     defaultVariants: {

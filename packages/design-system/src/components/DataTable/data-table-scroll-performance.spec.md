@@ -193,6 +193,8 @@ CPU 剖析(5× 節流)顯示這兩處原本是每列成本的第二、三大項(
 逐幀用 `elementFromPoint` 取指標底下那一列。修前 6 幀沒有 hover 反應(最後一次在 935ms),修後 **0/140 幀**。
 對照組把殼列那條 hover class 拿掉 → 必須量到沒反應(證明閘在該紅時會紅)。2026-12-11 註:列殼停用後量不到殼列,閘現行的 `--selftest` 改成注入 CSS 把 `[data-hovered]` 的底色改透明 → 必須紅(`scripts/gates/browser/data-table-row-under-pointer-invariant.mjs` 檔頭);第 1 點的殼列 hover 底色仍在程式裡、目前不會被畫到。
 
+**取樣夠不夠(2026-12-22)**【AI 推導】:一趟至少取到 20 幀,而且指標底下至少換過 3 個不同的列(或出現過殼列),才拿來下判定。不夠的那一趟作廢、換全新頁面重跑,最多 3 趟;每一趟都不夠 = 儀器失效,照樣紅,但不算列沒有反應。看到「指標在上面卻沒反應」的幀,不管取到幾幀都當場紅,不重跑。雲端 CI 在表格沒動的 commit 上只取到 17 幀、每一幀都有反應,卻被判紅(run 51036597044);同一輪的對照組取到 25 幀 —— 幀數少是機器慢,不是表格壞。
+
 ### 照搬 AG Grid 參數的前提(2026-12-13,BL-011;https://github.com/ag-grid/ag-grid/tree/release-37.0.0)【AI 推導 2026-12-13,依該 tag 原始碼】
 
 標竿見 `data-table.spec.md`「標竿:AG Grid Community 37.0.0」。一個參數能不能照搬,看它依賴的那一層有沒有對齊;三層都對齊,兩邊每一格的成本結構才相同(逐項出處 → `governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md` §4;AG Grid 原始碼 https://github.com/ag-grid/ag-grid/tree/release-37.0.0/packages):

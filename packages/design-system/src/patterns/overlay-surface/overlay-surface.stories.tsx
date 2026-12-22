@@ -284,8 +284,8 @@ export const HeaderActions: Story = {
 // ── 標題截斷 tooltip(測試;閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 第 (3) 層)──
 // 規則住 overlay-surface.spec.md「SurfaceHeader」標題:單行截斷 + 截斷才顯的 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。
 // Dialog / Sheet / Popover 的真標題元件各一格(不 inert:閘要真的滑過)+ 一格沒截斷的對照(不該出 tooltip)。
-// 同一條規則的欄位值(純顯示 / 唯讀 / 停用)與 TruncatedText 直接用,一起量(BL-816;格子住 Field 的 probe 檔);排在標題列前面 —— 標題列的下一塊就是它的內容區,
-// 要照 layoutSpace.spec.md 規則 4 給底距,這一疊格子不是。
+// 同一條規則的欄位值(純顯示 / 唯讀 / 停用)與 TruncatedText 直接用,一起量(BL-816;格子住 Field 的 probe 檔)。
+// 那一組放在標頭各格的**前面**:標頭後面緊接的那一塊會被當成它的內容區(layout-body-edges 的容器判法),這組不是內容區,底下沒有收尾內距。
 const LONG_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
 function TooltipCase({ name, expect, children }: { name: string; expect: 'tooltip' | 'none'; children: ReactNode }) {
   return (
