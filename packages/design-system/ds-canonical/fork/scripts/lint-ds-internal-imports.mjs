@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放(2026-12-22) 「外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內」
 // @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「import `@qijenchen/design-system/src/**` 或 `/dist/**`」
 // scripts/lint-ds-internal-imports.mjs — guard against importing DS internal paths
 //

@@ -323,7 +323,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 **Invariant**:從 `*Content`(浮層 root)到 `SurfaceBody` 之間的**所有中間 wrapper 都必 `flex flex-col h-full min-h-0`**(K11 v2,2026-05-04)。`min-h-0` 必須 — flex item default `min-height: auto` 會讓 content 撐高度,`h-full` 失效;加 `min-h-0` 才能正確 shrink 到 PopoverContent max-h cap。
 
 ```tsx
-<div ref={ref} className="flex flex-col h-full min-h-0 w-[640px]">  // ✓
+<div ref={ref} className="flex flex-col h-full min-h-0 w-[min(640px,calc(100vw-2rem))]">  // ✓
   <SurfaceHeader />
   <SurfaceBody />
 </div>

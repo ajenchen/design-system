@@ -387,7 +387,9 @@
           "lucide-react"
         ],
         "glyph_components": [
-          "PresenceDot"
+          "PresenceDot",
+          "Badge",
+          "ItemPrefix"
         ],
         "dot_size_utilities": [
           "size-1",
@@ -407,8 +409,8 @@
           "abbr",
           "small"
         ],
-        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點元件或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與最多一個 text_elements;運算式的名字或同一份檔裡的定義看得出裝的是元件或一串東西就不放行({children}、{actions}、{cards}、{props.left}、陣列、const x = rows.map(renderCard);陣列用 join 接成一段字的照放),其餘當成一段字({label}、{count};比一排 Tag 寬,那邊看不出來就不放行)。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的一串內容、沒有對齊或直排,一律照擋。",
-        "rationale_path": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(gap-2); packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro / icon / 控件內部"
+        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點 / 計數元件(Badge)、前綴格(ItemPrefix)或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與最多一個 text_elements;運算式的名字或同一份檔裡的定義看得出裝的是元件或一串東西就不放行({children}、{actions}、{cards}、{props.left}、陣列、const x = rows.map(renderCard);陣列用 join 接成一段字的照放),其餘當成一段字({label}、{count};比一排 Tag 寬,那邊看不出來就不放行)。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的一串內容、沒有對齊或直排,一律照擋。",
+        "rationale_path": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(gap-2)與「Prefix 垂直對齊」的範例; packages/design-system/src/components/Badge/badge.spec.md「2. Inline(跟 label 並列)」「3. Standalone(獨立狀態指示)」; packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro / icon / 控件內部"
       },
       "chain": {
         "seam_utilities": ["gap-2"],
@@ -489,12 +491,21 @@
           "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」左右內距只由一方給。列不可點、無整列底色，直屬有頭像或 Item 零件，祖先為帶左右留白的主體或明寫 layout-space 左右留白的容器。列本身不再加左右內距，保留前綴與內容的間距。"
         },
         {
+          "id": "scroll-area-menu-list",
+          "utilities": ["py-2"],
+          "magic_tokens_exact": ["py-2"],
+          "ancestor_any": ["ScrollArea"],
+          "item_components": ["DropdownMenuItem", "DropdownMenuCheckboxItem", "DropdownMenuRadioItem"],
+          "item_min": 1,
+          "source": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 選單中間那串自己捲的範例、packages/design-system/src/components/ScrollArea/scroll-area.spec.md「內層 div 帶內距」(ScrollArea 裡那一層自帶 py-2;證據 = 帶 py-2 的元素在 ScrollArea 裡,而且它自己的清單項是選單項目;只收選單項目,因為別的清單元件(CommandList、SelectMenu)自己帶內距,產品不用手寫)"
+        },
+        {
           "id": "overlay-list-region",
-          "utilities": ["flex", "flex-col"],
+          "utilities": ["py-2"],
           "magic_tokens_exact": ["py-2"],
           "owner_any": ["\\brole\\s*=\\s*['\"]list['\"]", "^<ul\\b", "\\bdata-layout-region\\s*=\\s*['\"]unbounded['\"]"],
           "ancestor_any": ["DialogBody", "SheetBody", "SurfaceBody"],
-          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2;證據 = 帶 py-2 的元素本身是 ul / role=list / data-layout-region=unbounded,而且它的祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
+          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2;證據 = 帶 py-2 的元素本身是 ul / role=list / data-layout-region=unbounded,而且它的祖先鏈有 DialogBody / SheetBody / SurfaceBody;規格的範例沒寫 flex flex-col,不拿排法當證據)"
         },
         {
           "id": "rule5-field-groups-row",

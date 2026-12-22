@@ -792,6 +792,40 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 <Button variant="text" danger>刪除</Button>
 '
 expect_block "28m. R12 danger 在別的元素 → P0 block" "R12 secondary_variant_pair"
+# 28m2–28m4(BL-311):button.spec.md「danger prop」用法範例 —— 儲存草稿緊鄰放棄變更 = 正負並存
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Button variant="secondary">儲存草稿</Button>
+{/* 負面選項 */}
+<Button variant="secondary" danger>放棄變更</Button>
+'
+expect_pass_silent "28m2. R12 緊鄰 secondary danger → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Button variant="secondary" danger>放棄變更</Button>
+<Button variant="secondary" startIcon={Save} />
+'
+expect_pass_silent "28m3. R12 負面選項在前 → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<div><Button variant="secondary">儲存草稿</Button></div>
+<p>說明</p>
+<Button variant="secondary" danger>放棄變更</Button>
+'
+expect_block "28m4. R12 不緊鄰(隔著別的元素)→ P0 block" "R12 secondary_variant_pair"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+variant="secondary">存檔</Button>
+<p>說明</p>
+<Card><Button variant="secondary" danger>放棄變更</Button></Card>
+'
+expect_block "28m5. R12 片段從標籤中間開始、danger 隔很遠 → P0 block" "R12 secondary_variant_pair"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Tag variant="secondary" danger>逾期</Tag><Button variant="secondary">儲存草稿</Button>
+'
+expect_block "28m6. R12 旁邊帶 danger 的不是 Button → P0 block" "R12 secondary_variant_pair"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Button variant="secondary">儲存草稿</Button>
+<Button variant="secondary" danger>放棄變更</Button>
+<Button variant="secondary">匯出</Button>
+'
+expect_block "28m7. R12 一顆負面鈕只配一顆,第三顆照判 → P0 block" "R12 secondary_variant_pair"
 # 28n. 對照:danger={false} 不算 danger → 照擋
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Toast/toast.stories.tsx" '
 <Button variant="secondary" danger={false}>複製檔案</Button>

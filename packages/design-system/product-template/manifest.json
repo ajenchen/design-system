@@ -30,7 +30,7 @@
     },
     {
       "path": ".agents/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
+      "sha256": "e1f41827265a6d9c6fce024a00f5f6aaac25bba14cd67afe2813f2c513daa1f7",
       "mode": "644"
     },
     {
@@ -645,7 +645,7 @@
     },
     {
       "path": ".claude/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
+      "sha256": "e1f41827265a6d9c6fce024a00f5f6aaac25bba14cd67afe2813f2c513daa1f7",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "docs/02-create-new-product.md",
-      "sha256": "53108868e182bcdface5b012eeb1c71866fa74c29c6748aa0a372a8e426117cd",
+      "sha256": "0c37c2c2a627df7be212a4102ac01fbe8cc5af2cc885a7c9267fe5c3db227fc8",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "4dde6690d043a99b3d444a2d5d2573102703331af1804f1c14e0e8df8394dcdc",
+      "sha256": "366ca9e295b9c93096d7a0f6d7480c887c85a62d28154683dc8292fd24719da3",
       "mode": "644"
     },
     {
@@ -1600,7 +1600,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "c8ca6ae4229908d77347ac4109499e44044fe5b28d894e36e4854defbd52008b",
+      "sha256": "1106a5c26a451a0acd5c34cdd25a769d89aa8486d1c69dc596625bf1e5abad0d",
       "mode": "755"
     },
     {
@@ -1740,7 +1740,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "ab562bc577390be269993af99fb33164f3c94c5a0aa1d61376ec6c86d1afcfc9",
+      "sha256": "fc99699c4da2a1d42ee5d876e6ccbf2fbf3d60d7088775140b71eec7ac83c43b",
       "mode": "644"
     },
     {

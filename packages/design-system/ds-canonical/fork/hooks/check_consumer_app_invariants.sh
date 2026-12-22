@@ -387,10 +387,9 @@ CODE_CONTENT=$(neutralize_local_tags "$CODE_CONTENT") || governance_hook_integri
 # distinguish valid context from misuse. Context suitability remains a product-ui audit judgment;
 # this hook must not reject the public API's canonical examples.
 
-# Pattern 1: <RadioGroupItem> NOT wrapped in <SelectionItem control={...}>
-# Approximation: file uses RadioGroupItem but doesn't reference SelectionItem
+# Pattern 1:<RadioGroupItem> 沒寫 label(整份檔沒提到 SelectionItem 也沒有 label= 才擋;舊寫法 <SelectionItem control> 照舊放過)
 if _r3_has RadioGroupItem && grep -qE '<(DS\.)?RadioGroupItem\b' <<<"$CONTENT" && ! grep -qE 'SelectionItem|<(DS\.)?RadioGroupItem[^>]+label=' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - <RadioGroupItem> 沒 wrap <SelectionItem control={<RadioGroupItem>}> (per selection-item.spec.md:23 SSOT spacing/padding)\n"
+  VIOLATIONS="${VIOLATIONS}  - <RadioGroupItem> 沒寫 label → 加 label=\"…\"(點字也能選;不裸用 SelectionItem,selection-item.spec.md「何時用 / 何時不用」)\n"
 fi
 
 # Pattern 2: <LinkInput placeholder=...> without value prop
@@ -667,7 +666,7 @@ if _r3_has 'grid-cols-[' && grep -qE 'grid-cols-\[' <<<"$CONTENT" && grep -qE '(
   VIOLATIONS="${VIOLATIONS}  - 偽表格簽名(div grid-cols + header bg + row 常數):div-grid 手刻資料表 → 必用 <DataTable size=\"sm\" maxHeight=\"none\">(舊寫法 height=\"auto\" 已移除;data-table.spec「嵌入式表格」canonical;WM MembersTab 等 5 檔錨例)。真非表格 grid 佈局 → 行內 @handcraft-table-ok: <rationale>\n"
 fi
 if _r3_has '<img' && grep -qE '<img\b[^>]*rounded-full' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 <img ... rounded-full> 頭像 → 必用 <Avatar>(build-ui-canonicals.md:25)\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 <img ... rounded-full> 頭像 → 必用 <Avatar>(build-ui-canonicals.md:26)\n"
 fi
 if _r3_has '<select' && grep -qE '<select\b' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:15)\n"
@@ -679,7 +678,7 @@ if _r3_has useState && _r3_has FieldError && grep -qE '\b(showErrors|showError|s
   VIOLATIONS="${VIOLATIONS}  - 手刻表單 validation state(showErrors/submitAttempt + FieldError)→ 必消費 useFormValidation hook(form-validation.spec 規則 1 blur/7 全驗/8 DOM 序 anchor 隨 hook 自帶;root barrel 有 export)。特殊表單 → 行內 @form-validation-ok: <rationale>\n"
 fi
 if _r3_has '<hr' && grep -qE '<hr\b' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md:23)\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md:24)\n"
 fi
 # 2026-07-10 WM 戰役收官:手刻 menu-item 可點列簽名(WM TypeSettingsDialog 左 rail 錨例 —
 # 手刻 <button hover:bg-neutral-hover + bg-neutral-selected> nav row,未消費 MenuItem)。
@@ -737,16 +736,22 @@ if [[ "$CONTENT" == *Separator* && "$CONTENT" == *'<'* && "$CONTENT" =~ orientat
       exit 70 ;;
   esac
 fi
-# C20 連結字手刻 underline:color.spec.md「Action — Primary」= hover 換色不用底線;
+# C20 連結字手刻 underline:平常有沒有底線看位置(button.spec.md「連結的三種樣子」),句子裡的連結走 Button 的 inline 樣子,底線由元件給;
+# FileItem 錯誤說明裡的原生 <a href> 照 file-item.spec.md「Description ReactNode 可含 clickable 元素」自己寫 underline,不算手刻;
 # dropzone 連結走 FileUpload children slot。no-underline / hover:underline 皆不中此 regex 形。
-if _r3_has underline && grep -qE '<(span|a|button|div)[^>]*className="([^"]* )?underline( [^"]*)?"' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → Action—Primary canonical = text-primary + hover 換色(text-primary-hover),不用底線(color.spec.md「Action — Primary」);dropzone 連結走 <FileUpload> children slot\n"
+C20_CONTENT="$CONTENT"
+if _r3_has underline && _r3_has FileItem; then
+  C20_CONTENT=$(printf '%s' "$CONTENT" | perl -0777 -pe 's{(<(?:DS\.)?FileItem\b(?:[^{}"\x27<>]|"[^"]*"|\x27[^\x27]*\x27|(\{(?:[^{}]++|(?2))*+\}))*?\sdescription=)(\{(?:[^{}]++|(?3))*+\})}{my ($h, $d) = ($1, $3); $d =~ s/<a\b(?=[^>]*\shref=)([^>]*)className="underline"/<a$1/g; $h . $d}ge') \
+    || governance_hook_integrity_fail 'C20 file-item description filter failed'
+fi
+if _r3_has underline && grep -qE '<(span|a|button|div)[^>]*className="([^"]* )?underline( [^"]*)?"' <<<"$C20_CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → 句子裡的連結用 <Button variant=\"link\" inline asChild> 包 <a href>(底線與滑過換色由元件給,button.spec.md「連結的三種樣子」);dropzone 連結走 <FileUpload> children slot\n"
 fi
 # C10 業務 search 被推最右:spacer(flex-1 自閉合 / ml-auto)緊接 Search Input。
 # 過濾當前檢視的 search = 業務層,與其他操作同區(action-bar.spec.md「Search 的角色判斷」);無標題 toolbar 靠左(同檔「二、標準結構」)。
 if _r3_has 'placeholder="Search' 'placeholder="搜尋' && grep -qE '(flex-1[^>]*/>|ml-auto)[^<]{0,80}<(DS\.)?Input[^>]{0,200}placeholder="(Search|搜尋)' <<<"$CONTENT" && \
    ! grep -q '@search-right-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md:65/76;無標題 toolbar 業務層靠左 :109)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md「Search 的角色判斷」;無標題 toolbar 業務層靠左,同檔「二、標準結構」)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
 fi
 # C11 dialog chrome 雙 X:DialogHeader 之後 250 字窗內手放 startIcon={X} 且窗內無 actions=
 # (DialogHeader 自帶 Close;header 操作走 actions slot — action-bar.spec.md「五、分隔線規則」誤觸保護)。

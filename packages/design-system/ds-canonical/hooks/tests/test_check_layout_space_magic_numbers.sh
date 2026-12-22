@@ -673,6 +673,79 @@ run_hook "Write" "$APP_TSX" "content" \
   </SheetBody>
 );'
 expect_silent "S3b. SheetBody 裡 ul flex-col py-2 → silent"
+# S3c–S3h(BL-311):規格自己的正例餵進來不該被擋;旁邊的反例照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Members = () => (
+  <DialogBody className="!px-0">
+    <div data-layout-region="unbounded" className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </DialogBody>
+);'
+expect_silent "S3c. overlay-surface.spec 的清單外框(沒寫 flex)→ silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Members = () => (
+  <DialogBody>
+    <div className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </DialogBody>
+);'
+expect_block "X3c. DialogBody 裡沒標清單的 py-2 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Spaces = () => (
+  <DropdownMenuContent>
+    <ScrollArea className="max-h-60">
+      <div className="py-2">{spaces.map((space) => <DropdownMenuItem key={space.id}>{space.name}</DropdownMenuItem>)}</div>
+    </ScrollArea>
+  </DropdownMenuContent>
+);'
+expect_silent "S3d. dropdown-menu.spec 自己捲的那一串 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Notes = () => (
+  <ScrollArea>
+    <div className="py-2">{notes.map((note) => <p key={note.id}>{note.text}</p>)}</div>
+  </ScrollArea>
+);'
+expect_block "X3d. ScrollArea 裡不是選單項目的 py-2 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Title = () => (
+  <div className="flex items-center gap-2">
+    <span>文件</span>
+    <Badge count={12} variant="low" />
+  </div>
+);'
+expect_silent "S3e. badge.spec 名稱 + 計數 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const State = () => (
+  <div className="flex items-center gap-2">
+    <Badge dot variant="critical" aria-label="同步失敗" />
+    <span>同步失敗</span>
+  </div>
+);'
+expect_silent "S3f. badge.spec 狀態點 + 描述 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Title = () => (
+  <div className="flex items-center gap-2">
+    <Badge count={12} />
+    <Button>匯出</Button>
+  </div>
+);'
+expect_block "X3e. Badge 旁邊是按鈕 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Row = () => (
+  <div className="flex items-start gap-2">
+    <ItemPrefix>
+      <FileText size={16} />
+    </ItemPrefix>
+    <span className="min-w-0 flex-1 truncate">{label}</span>
+  </div>
+);'
+expect_silent "S3g. item-anatomy.spec 前綴格 + 名稱 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Row = () => (
+  <div className="flex items-start gap-2">
+    <ItemPrefix><FileText size={16} /></ItemPrefix>
+    <ProjectCard project={project} />
+  </div>
+);'
+expect_block "X3g. 前綴格旁邊是一整塊卡片 → BLOCK"
 # X1. 反例:沒有 FileItem 的 flex-col gap-2 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Cards = () => (

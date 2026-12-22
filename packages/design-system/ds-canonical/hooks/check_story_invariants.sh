@@ -1335,10 +1335,13 @@ def scrub(tag):
     return "".join(out)
 def has_danger(tag):
     return bool(danger_attr.search(scrub(tag))) and not danger_false.search(tag)
-def open_tag(pos):
+def tag_start(pos):
     start = text.rfind("<", 0, pos)
     while start >= 0 and not re.match(r"<[A-Za-z]", text[start:start + 2]):
         start = text.rfind("<", 0, start)
+    return start
+def open_tag(pos):
+    start = tag_start(pos)
     if start < 0:
         return ""
     depth, quote, index = 0, "", start + 1
@@ -1357,12 +1360,32 @@ def open_tag(pos):
             return text[start:index + 1]
         index += 1
     return text[start:]
+# 規格自己的正例(button.spec.md「danger prop」用法範例):儲存草稿(secondary)緊鄰 放棄變更(secondary + danger)= 正負並存。
+# 只認緊鄰的兄弟(中間只有空白或 JSX 註解),隔著別的元素就不算同一組。
+spans = []
+for match in re.finditer(r"variant=\"secondary\"", text):
+    tag, start = open_tag(match.start()), tag_start(match.start())
+    end = start + len(tag)
+    if start >= 0 and not tag.endswith("/>"):
+        name = re.match(r"<([\w.]+)", tag).group(1)
+        close = text.find("</" + name + ">", end)
+        end = close + len(name) + 3 if close >= 0 else len(text)
+    # 開始標籤不在片段裡、或不是 Button → 不參加配對(button.spec.md 那一段只講 Button)
+    pairs = start >= 0 and bool(re.match(r"<(?:DS\.)?Button\b", tag))
+    spans.append((match.start(), start, end, has_danger(tag), pairs))
+def beside(first, second):
+    return not re.sub(r"\{/\*.*?\*/\}", "", text[first[2]:second[1]], flags=re.S).strip() if first[2] <= second[1] else False
 lines = text.split("\n")
 out = []
-for match in re.finditer(r"variant=\"secondary\"", text):
-    if has_danger(open_tag(match.start())):
+paired = set()  # 一顆負面鈕只配一顆正面鈕
+for index in range(len(spans) - 1):
+    left, right = spans[index], spans[index + 1]
+    if left[4] and right[4] and left[3] != right[3] and index not in paired and beside(left, right):
+        paired.update((index, index + 1))
+for index, item in enumerate(spans):
+    if item[3] or index in paired:
         continue
-    number = text.count("\n", 0, match.start()) + 1
+    number = text.count("\n", 0, item[0]) + 1
     entry = f"{number}:{lines[number - 1]}"
     if not out or out[-1] != entry:
         out.append(entry)

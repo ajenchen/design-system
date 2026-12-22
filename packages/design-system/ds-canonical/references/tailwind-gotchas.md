@@ -35,7 +35,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwi
 **曾發生的 bug**:`text-body`(font-size)和 `text-fg-secondary`(color)被誤判同組,description 失去 font-size。
 
 **診斷法**:`cn()` 後某個 class 消失 → 99% 是 tailwind-merge 誤判 → 去 `lib/utils.ts` 註冊。
-**逃生艙**:inline style + CSS variable(`style={{ fontSize: 'var(--font-body-size)' }}`)。
+**不用 inline style 繞過**(`style={{ fontSize: … }}` 會被 `check_opacity_token_usage.sh` 擋):註冊之後 class 就不會消失。
 
 ---
 

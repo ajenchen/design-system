@@ -18,27 +18,27 @@ const meta: Meta = {
 export default meta
 
 export const Overview: Story = {
-  name: '0. Overview',
+  name: '0. 功能總覽',
   render: () => <OverviewPage />,
 }
 
 export const UIFlow: Story = {
-  name: '1. UI Flow',
+  name: '1. 操作流程',
   render: () => <FlowDiagram />,  // Mermaid render
 }
 
 export const Inventory: Story = {
-  name: '2. Inventory',
+  name: '2. 元件清單',
   render: () => <InventoryTables />,  // Component / Token / a11y
 }
 
 export const Screens: Story = {
-  name: '3. Screens',
+  name: '3. 逐頁畫面',
   render: () => <ScreenGrid />,  // 每 screen 的 preview + link
 }
 
 export const SpecSheets: Story = {
-  name: '4. Spec Sheets',
+  name: '4. 逐頁規格',
   render: () => <SpecTabs />,  // per-screen detail
 }
 ```
@@ -127,38 +127,38 @@ export const SpecSheets: Story = {
 ```tsx
 function OverviewPage() {
   return (
-    <div className="max-w-4xl mx-auto p-8 flex flex-col gap-6">
+    <div className="max-w-4xl mx-auto p-[var(--layout-space-loose)] flex flex-col gap-[var(--layout-space-loose)]">
       <h1 className="text-h1 font-medium">Checkout Feature Handoff</h1>
       <p className="text-body-lg text-fg-secondary">
         使用者從購物車到下單的完整結帳流程。包含 3 screens、4 modals、支援信用卡 / 銀行轉帳 /
         超商付款 3 種付款方式。
       </p>
 
-      <div className="border-t border-divider pt-6">
-        <h2 className="text-h2 font-medium mb-3">Audience</h2>
-        <ul className="list-disc pl-5 text-body">
+      <div className="border-t border-divider pt-[var(--layout-space-loose)]">
+        <h2 className="text-h2 font-medium mb-[var(--layout-space-tight)]">Audience</h2>
+        <ul className="list-disc list-inside text-body">
           <li>工程團隊:實作參考 + test case 來源</li>
           <li>QA:邊界 case checklist</li>
           <li>PM:業務規則確認</li>
         </ul>
       </div>
 
-      <div className="border-t border-divider pt-6">
-        <h2 className="text-h2 font-medium mb-3">Status</h2>
-        <div className="grid grid-cols-3 gap-3">
+      <div className="border-t border-divider pt-[var(--layout-space-loose)]">
+        <h2 className="text-h2 font-medium mb-[var(--layout-space-tight)]">Status</h2>
+        <div className="grid grid-cols-3 gap-[var(--layout-space-tight)]">
           <StatCard label="元件消費" value="12" caption="既有 DS" />
           <StatCard label="新元件" value="0" caption="零污染" />
           <StatCard label="A11y" value="✓" caption="WCAG AA" />
         </div>
       </div>
 
-      <div className="border-t border-divider pt-6">
-        <h2 className="text-h2 font-medium mb-3">Navigation</h2>
-        <ul className="list-disc pl-5 text-body">
-          <li>Tab 1: UI Flow — Mermaid diagram</li>
-          <li>Tab 2: Inventory — 元件 / token / a11y 報告</li>
-          <li>Tab 3: Screens — 每 screen preview + link</li>
-          <li>Tab 4: Spec Sheets — per-screen detail</li>
+      <div className="border-t border-divider pt-[var(--layout-space-loose)]">
+        <h2 className="text-h2 font-medium mb-[var(--layout-space-tight)]">Navigation</h2>
+        <ul className="list-disc list-inside text-body">
+          <li>第 1 頁:操作流程 — Mermaid 流程圖</li>
+          <li>第 2 頁:元件清單 — 元件 / token / a11y 報告</li>
+          <li>第 3 頁:逐頁畫面 — 每頁預覽 + 連結</li>
+          <li>第 4 頁:逐頁規格 — 每頁細節</li>
         </ul>
       </div>
     </div>

@@ -4340,6 +4340,7 @@ if (pathEntryExists(contentDebtBaselineFile)) {
 // 字 = 正規化後那一行(數字換成 #)。清單只放「上一個 npm 版還會印舊字」的改動:升級只保證從上一版上來
 //(ds-canonical/references/props-naming.md「相容政策」規則 4),含這次改字的版本發布後,再下一版刪掉那幾列。
 // 0.1.0-beta.168(BL-818):兩行指到作者電腦的暫存檔,別人的電腦沒有那個檔。
+// 0.1.0-beta.168(BL-311):另外四行指到已經挪動的行號,或教的寫法跟現行規格不同。
 const CONTENT_DEBT_REWORDED_LINES = [
   {
     hook: 'check_consumer_app_invariants.sh',
@@ -4350,6 +4351,26 @@ const CONTENT_DEBT_REWORDED_LINES = [
     hook: 'check_consumer_app_invariants.sh',
     from: 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)',
     to: null,
+  },
+  {
+    hook: 'check_layout_space_magic_numbers.sh',
+    from: 'per app-shell.spec.md L#-# + layoutSpace.spec.md SSOT:consumer content 必遵循',
+    to: 'per app-shell.spec.md「Main slot」+ layoutSpace.spec.md SSOT:consumer content 必遵循',
+  },
+  {
+    hook: 'check_consumer_app_invariants.sh',
+    from: '- <RadioGroupItem> 沒 wrap <SelectionItem control={<RadioGroupItem>}> (per selection-item.spec.md:# SSOT spacing/padding)',
+    to: '- <RadioGroupItem> 沒寫 label → 加 label="…"(點字也能選;不裸用 SelectionItem,selection-item.spec.md「何時用 / 何時不用」)',
+  },
+  {
+    hook: 'check_consumer_app_invariants.sh',
+    from: '- 手刻 underline 連結字 → Action—Primary canonical = text-primary + hover 換色(text-primary-hover),不用底線(color.spec.md「Action — Primary」);dropzone 連結走 <FileUpload> children slot',
+    to: '- 手刻 underline 連結字 → 句子裡的連結用 <Button variant="link" inline asChild> 包 <a href>(底線與滑過換色由元件給,button.spec.md「連結的三種樣子」);dropzone 連結走 <FileUpload> children slot',
+  },
+  {
+    hook: 'check_consumer_app_invariants.sh',
+    from: '- 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md:#/#;無標題 toolbar 業務層靠左 :#)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>',
+    to: '- 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md「Search 的角色判斷」;無標題 toolbar 業務層靠左,同檔「二、標準結構」)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>',
   },
 ]
 const rewordContentDebtEntry = (entry) => {
