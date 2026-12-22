@@ -43,6 +43,7 @@
 
 import { readFileSync, existsSync, globSync } from 'node:fs'
 import path from 'node:path'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 export const MARKER = '@checkbox-group-handcraft-ok'
@@ -89,10 +90,10 @@ function commentBlockEndingAt(lines, i) {
  */
 function exemptionFor(lines, lineIdx, col) {
   const prefix = lines[lineIdx].slice(0, col)
-  if (/^\s*\{\/\*[\s\S]*\*\/\}\s*$/.test(prefix) && prefix.includes(MARKER)) return { line: lineIdx + 1, text: prefix }
+  if (/^\s*\{\/\*[\s\S]*\*\/\}\s*$/.test(prefix) && realMarkers(prefix).includes(MARKER)) return { line: lineIdx + 1, text: prefix }
   const block = commentBlockEndingAt(lines, lineIdx - 1)
-  if (block && block.text.includes(MARKER)) {
-    const off = block.text.slice(0, block.text.indexOf(MARKER)).split('\n').length - 1
+  if (block && realMarkers(block.text).includes(MARKER)) {
+    const off = block.text.slice(0, realMarkers(block.text).indexOf(MARKER)).split('\n').length - 1
     return { line: block.startLine + off + 1, text: block.text }
   }
   return null
@@ -100,7 +101,7 @@ function exemptionFor(lines, lineIdx, col) {
 
 /** 核對豁免的出處;readSpec(absPath) 回檔案內容或 null */
 function verifyCitation(text, file, readSpec) {
-  const after = text.slice(text.indexOf(MARKER) + MARKER.length)
+  const after = text.slice(realMarkers(text).indexOf(MARKER) + MARKER.length)
   if (!/^[:：]/.test(after)) return `豁免標記後面要接「:」再寫出處(${MARKER}: <檔>.spec.md:<行>「<引文>」)`
   const m = after.match(CITE)
   if (!m) return `豁免沒寫出處(要寫 <相對本檔的路徑>.spec.md:<行>「<該行原文的一段>」)`
@@ -139,11 +140,11 @@ export function checkSource(src, { file = 'packages/design-system/src/inline.tsx
     usedMarkers.add(ex.line)
     const bad = verifyCitation(ex.text, file, readSpec)
     if (bad) violations.push({ line: ex.line, why: bad })
-    else exemptions.push({ line, cite: ex.text.slice(ex.text.indexOf(MARKER)).replace(/\s*\*\/\}\s*$/, '').replace(/\s+/g, ' ').slice(0, 160) })
+    else exemptions.push({ line, cite: ex.text.slice(realMarkers(ex.text).indexOf(MARKER)).replace(/\s*\*\/\}\s*$/, '').replace(/\s+/g, ' ').slice(0, 160) })
   }
   // 過期標記:有寫豁免、底下卻沒有它放行的手刻組
   lines.forEach((l, i) => {
-    if (l.includes(MARKER) && !usedMarkers.has(i + 1)) violations.push({ line: i + 1, why: '豁免標記底下(正下方一行)沒有手刻選項組 —— 過期標記,刪掉或移到該放行的那一行正上方' })
+    if (realMarkers(l).includes(MARKER) && !usedMarkers.has(i + 1)) violations.push({ line: i + 1, why: '豁免標記底下(正下方一行)沒有手刻選項組 —— 過期標記,刪掉或移到該放行的那一行正上方' })
   })
   violations.sort((a, b) => a.line - b.line)
   return { violations, exemptions }

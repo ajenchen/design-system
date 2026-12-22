@@ -27,6 +27,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveUnitOwnSpec } from '../../lib/unit-own-spec.mjs'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -108,7 +109,7 @@ for (const relDir of unitDirs) {
   if (!specFile && storyFiles.length === 0) continue // 非 unit(helper 等)
 
   const specSrc = specFile ? readFileSync(join(absDir, specFile), 'utf8') : ''
-  if (/category-classify-allow:/.test(specSrc)) { seen.push(`${relDir} (allowlisted)`); continue }
+  if (/category-classify-allow:/.test(realMarkers(specSrc))) { seen.push(`${relDir} (allowlisted)`); continue }
 
   const isInternal = /(?:^|\n)\s*-?\s*isInternal\b|(?:^|\n)\s*internal:\s*true/.test(specSrc)
   const folderBase = fromFolder(relDir) // token / component / pattern(folder 只分大類,不分 internal)

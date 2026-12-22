@@ -2,11 +2,13 @@ import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { lstat, mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { availableParallelism } from 'node:os'
 import { basename, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { checkFlow } from './check-flow.mjs'
-import { localPage, storyUrl, waitForStory } from './local-storybook.mjs'
+import { pool } from './shot-cache.mjs'
+import { loadedFiles, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 
 const viewport = { width: 1440, height: 900 }
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
@@ -224,8 +226,9 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
   ]
   const output = new Map()
   const anchors = new Map()
-  const failures = []
-  for (const id of ids) {
+  // 每格獨立重播。呼叫端決定同時取幾格，這裡只負責收齊並依流程順序回報。
+  const failures = new Map()
+  async function shoot(id) {
     try {
       const outgoing = edges.filter((edge) => edge.from === id)
       const frame = await replay(id, outgoing, record)
@@ -250,12 +253,19 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
         if (checking && !same) throw Error('畫面規格或命中位置已改變，請檢查差異')
         output.set(name, same ? bytes : gzipSync(JSON.stringify(data)))
       }
-      console.log(id, 'OK', viewport.width + '×' + viewport.height, '操作數', outgoing.length)
+      console.log(
+        story + '/' + id,
+        frame.reused ? '沿用' : 'OK',
+        viewport.width + '×' + viewport.height,
+        '操作數',
+        outgoing.length,
+      )
     } catch (error) {
-      failures.push(id + ' ' + String(error?.message ?? error).slice(0, 320))
+      failures.set(id, id + ' ' + String(error?.message ?? error).slice(0, 320))
     }
   }
-  if (failures.length) throw Error(failures.join('\n'))
+  await Promise.all(ids.map(shoot))
+  if (failures.size) throw Error(ids.flatMap((id) => failures.get(id) ?? []).join('\n'))
   if (source && JSON.stringify(graph) !== JSON.stringify(JSON.parse(await readFile(source, 'utf8'))))
     throw Error('取景期間流程已變更，請重新取景')
 
@@ -281,7 +291,7 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
   if (!checking && !isDeepStrictEqual(output, previous)) await publish(dest, story, ids, previous, output)
   else if (!isDeepStrictEqual(previous, await inventory(dest, story, ids, checking)))
     throw Error('取景期間輸出檔已變更，請重新取景')
-  console.log('anchors.json OK', measured.length, '條連線')
+  console.log(story, 'anchors.json OK', measured.length, '條連線')
 }
 
 // 截圖工具只會暫停動畫到截圖結束。先固定無限循環，PNG 和規格才能取到同一幀。
@@ -331,19 +341,38 @@ function within(page, scope) {
   return byRole(page, scope)
 }
 
-async function unique(locator, label) {
+async function unique(locator, label, hint = '') {
   const count = await locator.count()
-  if (count !== 1) throw Error(label + ' 找到 ' + count + ' 個，請確認名稱與範圍')
+  if (count !== 1) throw Error(label + ' 找到 ' + count + ' 個，' + ((!count && hint) || '請確認名稱與範圍'))
   return locator
 }
 
-async function hover(page, outgoing) {
-  for (const { trigger } of outgoing) {
-    if (!trigger.hoverText) continue
-    const text = byText(within(page, trigger.scope), trigger.hoverText)
-    await unique(text, trigger.hoverText)
-    await text.hover({ timeout: 5000 })
-    await settle(page)
+const hoverKey = ({ trigger: t }) => t.hoverText && JSON.stringify([t.hoverText, t.scope])
+
+async function hover(page, { trigger }) {
+  const text = byText(within(page, trigger.scope), trigger.hoverText)
+  await unique(text, trigger.hoverText)
+  await text.hover({ timeout: 5000 })
+  await settle(page)
+}
+
+// 滑過才出現的控制項一次只看得到一個。先逐一滑過並量好，截圖停在最後一個，與畫布重現的狀態相同。
+async function measureHovered(page, outgoing) {
+  const sources = new Map()
+  for (const edge of outgoing) if (hoverKey(edge)) sources.set(hoverKey(edge), edge)
+  const last = [...sources.keys()].at(-1)
+  const early = new Map()
+  for (const [key, source] of sources) {
+    await hover(page, source)
+    if (key === last) break
+    const edges = outgoing.filter((edge) => hoverKey(edge) === key)
+    const anchors = await measure(page, edges)
+    edges.forEach((edge, i) => early.set(edge, anchors[i]))
+  }
+  const visible = outgoing.filter((edge) => !early.has(edge))
+  return async () => {
+    const anchors = await measure(page, visible)
+    return outgoing.map((edge) => early.get(edge) ?? anchors[visible.indexOf(edge)])
   }
 }
 
@@ -358,7 +387,13 @@ async function measure(page, outgoing) {
     const label = describe(edge) + ' ' + t.name
     const root = within(page, t.scope)
     if (t.scope) await unique(root, label + ' 的 scope')
-    const control = await unique(byRole(root, t).filter({ visible: true }), label)
+    const control = await unique(
+      byRole(root, t).filter({ visible: true }),
+      label,
+      t.hoverText
+        ? '滑過「' + t.hoverText + '」後仍沒有出現，請確認滑過的位置會顯示它'
+        : '畫面上看不到它。若滑過才出現，請在這條連線的 trigger 設定 hoverText',
+    )
     if (!(await control.isEnabled())) throw Error(label + ' 無法操作')
     // 有些可排序列的按鈕僅供鍵盤使用。此時必須明確指定同一範圍內可見的列文字。
     const target = t.visibleText ? await unique(byText(root, t.visibleText), label + ' 的文字') : control
@@ -423,6 +458,17 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
     if (record || strict)
       await page.addInitScript(() => {
         window.__ufRecording = true
+        // 規格較大的畫面要錄好幾秒。畫面就緒後，之前排定的計時（例如通知自動關閉）不再往下走，
+        // 讓截圖和規格停在同一刻。之後才排定的計時照常執行，取景工具自己的逾時不受影響。
+        const schedule = window.setTimeout
+        let held = false
+        window.__ufHold = () => {
+          held = true
+        }
+        window.setTimeout = function (run, delay, ...args) {
+          if (held || typeof run !== 'function') return schedule.call(this, run, delay, ...args)
+          return schedule.call(this, (...values) => held || run(...values), delay, ...args)
+        }
       })
     await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 })
     const locator = await waitForStory(page, '[data-flow-ready="' + id + '"]', 30000).catch((error) => {
@@ -449,11 +495,12 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
     const toast = page.locator('[data-sonner-toast]').first()
     if (graph.nodes[id].keepToast) {
       if (!(await toast.isVisible())) throw Error('預期的通知沒有出現')
+      await page.evaluate(() => window.__ufHold?.())
     } else if (await toast.count()) {
       await toast.waitFor({ state: 'detached', timeout: 18000 })
       await settle(page)
     }
-    await hover(page, outgoing)
+    const triggers = await measureHovered(page, outgoing)
     if (!graph.nodes[id].keyboardDemo) {
       const ring = await page.evaluate(() =>
         Array.from(document.querySelectorAll(':focus-visible, [class*="focus-ring-inset"]')).some((el) => {
@@ -488,15 +535,18 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
         timeout: 15000,
       })
     for (let attempt = 0; attempt < 3; attempt++) {
-      const anchors = await measure(page, outgoing)
+      const anchors = await triggers()
       const bytes = await screenshot()
-      const spec = record ? JSON.parse(await page.evaluate(() => JSON.stringify(window.__ufCapture()))) : null
+      const spec = record ? JSON.parse(await page.evaluate(async () => JSON.stringify(await window.__ufCapture()))) : null
       const same =
-        bytes.equals(await screenshot()) && isDeepStrictEqual(anchors, await measure(page, outgoing))
+        bytes.equals(await screenshot()) && isDeepStrictEqual(anchors, await triggers())
       if (errors.length) throw Error(errors[0])
       if (graph.nodes[id].keepToast && !(await toast.isVisible())) throw Error('通知在取景期間消失')
       if (!graph.nodes[id].keepToast && (await toast.count())) throw Error('取景期間出現暫時通知')
-      if (same) return { bytes, anchors, spec, thumb: await thumbnail(page, bytes) }
+      if (same) {
+        const thumb = await thumbnail(page, bytes)
+        return { bytes, anchors, spec, thumb, requested: loadedFiles(page) }
+      }
       await settle(page)
     }
     throw Error('畫面或觸發位置在量測期間持續改變')
@@ -505,24 +555,33 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
   }
 }
 
+/** 同時取幾格。預設用滿核心，機器較小或與其他工作共用時用 UI_FLOW_WORKERS 調低。 */
+export function workers(value = process.env.UI_FLOW_WORKERS) {
+  if (value === undefined || value === '') return Math.min(8, availableParallelism())
+  if (!/^[1-9]\d?$/.test(value)) throw Error('UI_FLOW_WORKERS 必須是 1 到 99 的整數')
+  return Number(value)
+}
+
+export function launch() {
+  const { chromium } = createRequire(resolve('package.json'))('playwright')
+  // 關閉局部重繪，避免重播時相鄰圓角邊框的反鋸齒相差一階。
+  return chromium.launch({ args: ['--disable-partial-raster'] })
+}
+
 async function main([url, source, dest, mode, extra]) {
   if (!dest || extra !== undefined || (mode !== '--write' && mode !== '--check'))
     throw Error('node shots.mjs <iframe.html URL 含 id> <graph.json> <輸出目錄> --write 或 --check')
   const origin = storyUrl(url)
   const graph = JSON.parse(await readFile(source, 'utf8'))
   const story = origin.searchParams.get('id')
-  let browser
+  let opening
+  const take = pool(workers())
   try {
-    await syncShots({ graph, story, dest, mode, source }, async (id, outgoing, record) => {
-      if (!browser) {
-        const { chromium } = createRequire(resolve('package.json'))('playwright')
-        // 關閉局部重繪，避免重播時相鄰圓角邊框的反鋸齒相差一階。
-        browser = await chromium.launch({ args: ['--disable-partial-raster'] })
-      }
-      return capture(browser, origin, graph, id, outgoing, record)
-    })
+    await syncShots({ graph, story, dest, mode, source }, (id, outgoing, record) =>
+      take(async () => capture(await (opening ??= launch()), origin, graph, id, outgoing, record)),
+    )
   } finally {
-    await browser?.close()
+    await (await opening)?.close()
   }
 }
 

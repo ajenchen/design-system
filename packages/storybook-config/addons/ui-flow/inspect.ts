@@ -12,7 +12,7 @@ const toggle = event('toggle')
 const clear = event('clear')
 const ready = 'ui-flow:replayed'
 export const replayFailed = 'ui-flow:failed'
-export type Point = { x: number; y: number; deep: boolean; repeatFrom?: { x: number; y: number } }
+export type Point = { x: number; y: number; deep: boolean; nearest?: boolean; repeatFrom?: { x: number; y: number } }
 export type Visit = {
   id: string
   area: HTMLImageElement
@@ -74,16 +74,21 @@ export function usePrototypeGuard() {
       e.preventDefault()
       e.stopPropagation()
     }
-    // Moving focus to an inspector control blurs the nested window. Menus
-    // treat that as dismissal. Keep element blur and normal replay intact.
-    if (window.frameElement?.hasAttribute('data-uf-node'))
-      window.addEventListener(
-        'blur',
-        (e) => {
-          if (e.target === window && (bus.last(toggle)?.[0] ?? 'off') !== 'off') e.stopImmediatePropagation()
-        },
-        { capture: true, signal: scope.signal },
-      )
+    // Moving focus to the canvas or the inspector blurs the nested page. Menus
+    // treat that as dismissal, and a form that validates on leaving a field
+    // reports an error and reflows, although the reader never left the field.
+    // Moves between two elements carry a relatedTarget and stay intact, and so
+    // does every step of a replay that has not reached its screen yet.
+    if (window.frameElement)
+      for (const name of ['blur', 'focusout'])
+        window.addEventListener(
+          name,
+          (e) => {
+            if ((bus.last(toggle)?.[0] ?? 'off') === 'off' || (e as FocusEvent).relatedTarget) return
+            if (e.target === window || document.querySelector('[data-flow-ready]')) e.stopImmediatePropagation()
+          },
+          { capture: true, signal: scope.signal },
+        )
     for (const name of ['beforeinput', 'submit', 'keydown', 'keyup', 'keypress'])
       window.addEventListener(name, guard, {
         capture: true,
@@ -169,6 +174,7 @@ export function useCanvasMode(
           x: e.detail ? (hit.clientX - box.left) / box.width : 0.5,
           y: e.detail ? (hit.clientY - box.top) / box.height : 0.5,
           deep: e.ctrlKey || e.metaKey || bus.last(event('pick-mode'))?.[0] === 'dom',
+          nearest: !e.detail,
         }
         if (mode === 'off') bus.emit(toggle, 'live')
         open({ id, area, point, origin: picking, repeated: e.detail > 1 })
@@ -535,6 +541,7 @@ export function connectFrame(
     }
     launch = 0
     pending = true
+    if (!layers) status('正在開啟原型，讀取元件規格…')
     frame.src = url
     // Only allocate the nested browsing context when replay really starts.
     // Rapid picks can now be answered without initializing a blank document.

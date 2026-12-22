@@ -197,7 +197,7 @@ CONTENT_HEAD=$(sed -n '1,10p;10q' <<< "$NEW_CONTENT") \
   || governance_hook_integrity_fail 'consumer story content header read failed'
 if governance_hook_grep_q \
   'consumer story content allow-marker matcher failed' \
-  "$CONTENT_HEAD" -qE '@story-baseline-allow:'; then
+  "$(governance_real_markers "$CONTENT_HEAD")" -qE '@story-baseline-allow:'; then
   exit 0
 fi
 if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$SAFE_FILE" ]; then
@@ -205,7 +205,7 @@ if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$SAFE_FILE" ]
     || governance_hook_integrity_fail 'consumer story target header read failed'
   if governance_hook_grep_q \
     'consumer story target allow-marker matcher failed' \
-    "$DISK_HEAD" -qE '@story-baseline-allow:'; then
+    "$(governance_real_markers "$DISK_HEAD")" -qE '@story-baseline-allow:'; then
     exit 0
   fi
 fi

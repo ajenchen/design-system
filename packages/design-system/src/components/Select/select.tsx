@@ -654,6 +654,9 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
       return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={options} value={value} display={display} startIcon={StartIcon} className={className} placeholder={placeholder} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={(props as { 'aria-label'?: string })['aria-label']} id={idProp} />
     }
 
+    // 沒傳 placeholder 也要有佔位那一項(同桌機預設字):原生 <select> 找不到 value 對應的選項時會自己顯示第一個選項,
+    // 沒選卻看起來已選,而且點那一項不會觸發 onChange(它已經是「目前選的」)
+    const nativePlaceholder = placeholder ?? t('select', 'placeholder', '選擇…')
     const selectedOpt = options?.find(o => o.value === value)
     const selectEl = (
       <select
@@ -671,8 +674,8 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         className={cn(bareInputStyles, 'cursor-pointer appearance-none', !value && 'text-fg-muted', (!isTextDisplay || (value && selectedItemRenderer && selectedOpt)) && 'absolute inset-0 w-full h-full opacity-0 z-0')}
         {...props}
       >
-        {/* 空值與「值不在選項裡」都要有自己的一列,否則瀏覽器會把第一個選項畫成已選(select.spec.md:無選擇時不 default 第一項) */}
-        <option value="" disabled>{placeholder ?? t('select', 'placeholder', '選擇…')}</option>
+        <option value="" disabled>{nativePlaceholder}</option>
+        {/* 選項還沒到、查無這個值時照桌機顯示值本身(否則原生 <select> 改選第一個選項 = 顯示成別的值) */}
         {value && !selectedOpt && <option value={value} disabled>{value}</option>}
         {/* disabled forward(2026-07-04):對齊桌機 path menuOptions disabled forward — 觸控原生 option 同樣不可選(spec「disabled 選項」邊界案例) */}
         {options.map(opt => <option key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</option>)}
@@ -721,7 +724,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         <div className={cn(fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error }), value && tagPadding[size], 'relative',
           className)}
           style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode="edit" data-error={error ? '' : undefined}>
-          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 relative z-10 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{label}</Tag> :<span className="text-fg-muted">{placeholder ?? t('select', 'placeholder', '選擇…')}</span>}
+          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 relative z-10 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{label}</Tag> :<span className="text-fg-muted">{nativePlaceholder}</span>}
           {selectEl}
           <span className="flex-1" />
           {clearEl}
@@ -819,7 +822,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):closed trigger text
     // display 的值 span 是截斷元素;trigger = 整個 combobox host(interactive host,hover 直達)、
     // 量測內層值 span — useTruncated 自組 pattern(truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;
-    // 範本 inline-edit.tsx:254。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
+    // 範本 inline-edit.tsx:257。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
     // deps 含 open:searchable && open 切搜尋 input branch 時值 span 會 unmount,關閉重掛後
     // effect 需重跑重新 observe(Tag always-wrap 教訓:RO 卡在 detached node → isTruncated 凍結)。
     // hook 必在下方 resolvedMode early return 之前(React #310 hook-count 鐵律,見上方註解)。

@@ -31,6 +31,7 @@ import { readFileSync } from 'node:fs'
 import { globSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 
@@ -132,7 +133,7 @@ export function checkLabelDescription(src, relPath) {
     if (hit && inRowContext(n)) {
       const tokenOk = GAP_TOKEN.test(classOf(n)) || GAP_TOKEN.test(classOf(hit.desc))
       const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line
-      const exempt = lines.slice(Math.max(0, line - 3), line + 1).some((l) => EXEMPT.test(l))
+      const exempt = lines.slice(Math.max(0, line - 3), line + 1).some((l) => EXEMPT.test(realMarkers(l)))
       if (!tokenOk && !exempt) {
         out.push({ line: line + 1, reason: `手寫的名字 + 說明兩行字沒用 <ItemContent>、也沒用 --item-gap-label-desc-<mode>[-lg] 間距 token(說明那一行:${classOf(hit.desc) || '(無 className)'})。修:改用 <ItemContent mode=…>,或說明那一行加 mt-[var(--item-gap-label-desc-<mode>)];刻意手寫在上方寫 {/* @item-gap-exempt: <理由>;<指標(檔案路徑 / 待辦編號 / commit)或日期 YYYY-MM-DD> */}(沒有指標也沒有日期會被 exemption-expiry-invariant 擋下;item-anatomy.spec.md「兩種閱讀模式」SSOT 架構)` })
       }

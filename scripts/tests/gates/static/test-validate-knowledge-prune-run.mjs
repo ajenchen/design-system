@@ -6,24 +6,20 @@
  *         --commits-only 的標記與 auto(2026-11-20 WP-21,ci.yml 每支 PR 跑 `--commits-only auto`)也照宣告運作 ——
  *         標記是 HEAD 的祖先時只檢查標記之後的 commit,不是祖先時照原區間檢查、不報錯;auto 的 base 依 CI / GITHUB_BASE_REF 取;
  *         Phase0-After 第四格(memory 索引條數,2026-12-07 BL-017 D8-01)在 tree 裡的範本寫了佔位字之後必填、四格後面不得接字
- *   紅: (a)–(i) 每一項各拿掉一段 → 驗證器 exit 1 並點名缺的那一段 / ID / commit;範本段名改掉 → 原本齊全的報告紅在新段名;
+ *   紅: (a)–(l) 每一項各拿掉一段 → 驗證器 exit 1 並點名缺的那一段 / ID / commit;範本段名改掉 → 原本齊全的報告紅在新段名;
  *       同一個區間拿掉標記 → 紅在標記之前那一則壞訊息;標記之後的壞訊息、旁支標記(不在祖先鏈)下的壞訊息 → 照樣紅;
  *       auto 在 PR 形狀與 CI push 形狀下遇到不合格的 prune commit → 紅,找不到 base → exit 2;
  *       每一次「拿掉」先確認被換掉的字串真的存在,換不到就讓本測試自己紅(防沒改到東西而假綠)
  *   綠: 同一份齊全 fixture(含實際報告常見寫法)必須 exit 0,而且印得出讀到的資料量(findings 的 ID 數、區間 commit 數),
  *       證明不是讀到空的而放行;fixture 全建在拋棄式 tmp repo、時區固定,重複跑結果相同
- *   不保證(已知放行漏洞,WP-02 反駁者探針有跑、沒列入必修,至今未修;要不要修由排程決定 —— 下面每條都對過 validate-knowledge-prune-run.mjs 現行程式):
- *     P5 理由寫「省工」「context budget」會被放行(BANNED_REASONS 只有「下次再做 / 時間不夠 / 下個 session」三句,:78);
- *     P7「Phase0-After: 203/58/31983 待量」這種數字後面接了字也會被放行(PHASE0_FORMAT 沒有結尾錨點,:88);
- *     P8「沒做 —— 無」被當成有理由(只檢查拿掉標點後是不是空的,「無」一個字就過,:555);
- *     P10「Retired」段的項目數沒有和 Retire rate 的 N 比對(只擋「一項都沒列、N 卻 > 0」,:484)。
- *     另有一個誤紅風險 P9:已經做完的那一列,描述裡只要出現「下次再做」字樣就紅(禁用語對每一列整行比對,:564)。本測試的紅面不涵蓋這五格。
+ *   不保證:早於第四格的「Phase0-After: 203/58/31983 待量」仍放行(PHASE0_FORMAT 沒有結尾錨點;只剩歷史 commit 走得到);
+ *     (j) 認的是「那一行提到 user」的引文,原話若沒標來源就看不到;(k) 認檔名,用程式拼出路徑的讀者看不到。
  *
  * meta-test for validate-knowledge-prune-run.mjs —— 兩面對照組:
  *   綠面:同一份齊全的 fixture(報告 + findings + snapshot + 一個拋棄式 git repo)必須 exit 0,而且印得出它真的讀到了資料
  *         (findings 幾個 ID、區間幾個 commit、幾個早於本規則);實際報告常見的寫法(表格版 Metric delta、標題前加編號、
  *         D2 的「儀器全盲、無候選」)也要綠 —— 太嚴會誤紅。
- *   紅面:(a)–(i) 每一項各拿掉一段 → exit 1,而且「❌ (字母)」那一行點名缺的那一段 / 那個 ID / 那個 commit;
+ *   紅面:(a)–(l) 每一項各拿掉一段 → exit 1,而且「❌ (字母)」那一行點名缺的那一段 / 那個 ID / 那個 commit;
  *         把範本的段名改掉 → 原本齊全的報告改紅在新段名,證明段名真的是從範本讀的;
  *         範本讀不到 / 缺代號、參數不齊、--commits-only 區間是空的 → exit 2(量具讀不到東西,不是綠也不是報告的錯)。
  *   每一次「拿掉一段」都先確認被換掉的字串真的存在,換不到就讓本測試自己紅 —— 否則對照組會因為沒改到東西而假綠。
@@ -164,13 +160,17 @@ const REPORT = `# Prune report(2026-11-18,fixture)
 ## 處置總表
 | 處置 | 項數 | 依據 |
 |---|---|---|
-| 合併 | 1 | 四個案例都照舊 |
+| 合併 | 1 | 舊錯例仍紅、合法例外仍放行、無關案例不變、近似情境推得出同一答案 |
+| 退場 | 0 | |
 
 ## 機器時間與 token
 - 一輪 PR CI 294 → 280 機器分;小任務 token 量不到(沒有對照紀錄)
 
 ## 2. Retired(實際)
 - \`check_old_rule.sh\`:併進 \`check_new_rule.sh\`(${short(C_SHA)})。確認無引用:\`git grep -n check_old_rule HEAD -- .\` → 0 筆
+
+## 沒掉東西的證明
+- 無
 
 ## 3. 未達 retire target rationale(若 < 5%)
 - 這輪找到的大多是寫得不實的段落,修正不會讓公式項目變少;不為湊數字刪真的保護。
@@ -260,7 +260,7 @@ try {
 | Skills | 25 → 25(0) |`),
   }))
   expectGreen('Retire rate ≥ target 時可以沒有「未達 retire target rationale」段', full('green-above-target', {
-    report: mutate(mutate(REPORT, '2.5% = retired 1 / total 40', '5.0% = retired 2 / total 40'), `## 3. 未達 retire target rationale(若 < 5%)
+    report: mutate(mutate(mutate(REPORT, '2.5% = retired 1 / total 40', '5.0% = retired 2 / total 40'), '\n## 沒掉東西的證明', '- `docs/old.md`:併進 `docs/new.md`。`git grep -n old.md HEAD -- .` → 0 筆\n\n## 沒掉東西的證明'), `## 3. 未達 retire target rationale(若 < 5%)
 - 這輪找到的大多是寫得不實的段落,修正不會讓公式項目變少;不為湊數字刪真的保護。
 `, ''),
     snapshot: mutate(SNAPSHOT, '"retire_rate":0.025,"retired":1', '"retire_rate":0.05,"retired":2'),
@@ -269,7 +269,7 @@ try {
     '✅ (i)', 'prune commit 3 個(檢查 2、早於本規則 1)', `· ${short(OLD_SHA)}「prune(knowledge-prune D1-01)`,
   ])
 
-  // ─────────── 紅面:(a)–(i) 每一項各拿掉一段 ───────────
+  // ─────────── 紅面:(a)–(l) 每一項各拿掉一段 ───────────
   expectRed('拿掉「Self-improvement capture」整段', full('a-section', {
     report: REPORT.slice(0, REPORT.indexOf('## Self-improvement capture')),
   }), 'a', ['Self-improvement capture'])
@@ -310,6 +310,18 @@ try {
   expectRed('Retired 那一項拿掉 grep 指令', full('e', {
     report: mutate(REPORT, '確認無引用:`git grep -n check_old_rule HEAD -- .` → 0 筆', '確認無引用'),
   }), 'e', ['Retired', 'check_old_rule.sh'])
+  const GREP = '`git grep -n check_old_rule HEAD -- .`'
+  expectRed('找讀者的指令接了 head:截斷 = 證明不了沒有讀者', full('e-head', {
+    report: mutate(REPORT, GREP, '`git grep -n check_old_rule HEAD -- . | head -5`'),
+  }), 'e', ['截斷'])
+  expectRed('用 rg 卻沒帶 -uu:.ignore 與隱藏目錄裡的讀者看不到', full('e-rg', {
+    report: mutate(REPORT, GREP, '`rg -n check_old_rule .`'),
+  }), 'e', ['-uu'])
+  expectGreen('rg 帶 -uu', full('e-rg-uu', { report: mutate(REPORT, GREP, '`rg -uu -n check_old_rule .`') }), ['✅ (e)'])
+  expectRed('Retire rate 說 retired 2,Retired 只列 1 項', full('e-count', {
+    report: mutate(REPORT, '2.5% = retired 1 / total 40', '5.0% = retired 2 / total 40'),
+    snapshot: mutate(SNAPSHOT, '"retire_rate":0.025,"retired":1', '"retire_rate":0.05,"retired":2'),
+  }), 'e', ['列了 1 項', 'retired 2'])
   expectRed('Retired 寫「無」但 Retire rate 說 retired 1', full('e-none', {
     report: mutate(REPORT, /- `check_old_rule\.sh`[^\n]*/.exec(REPORT)[0], '- 無'),
   }), 'e', ['retired 1'])
@@ -350,6 +362,17 @@ try {
   expectRed('D9-01 的理由寫「時間不夠」', full('h-time', {
     report: mutate(REPORT, '要改 tsx 的標記,knowledge-prune 不動 code(SKILL.md Non-goals),交給 /design-system-audit', '這輪時間不夠'),
   }), 'h', ['D9-01', '時間不夠'])
+  for (const reason of ['省工', 'context budget 用完']) {
+    expectRed(`D9-01 的理由寫「${reason}」`, full(`h-${reason.length}`, {
+      report: mutate(REPORT, '要改 tsx 的標記,knowledge-prune 不動 code(SKILL.md Non-goals),交給 /design-system-audit', reason),
+    }), 'h', ['D9-01', '這不是理由'])
+  }
+  expectRed('D9-01 的理由只寫「無」', full('h-none', {
+    report: mutate(REPORT, '要改 tsx 的標記,knowledge-prune 不動 code(SKILL.md Non-goals),交給 /design-system-audit', '無'),
+  }), 'h', ['D9-01', '沒有理由'])
+  expectGreen('已做完的那一列描述裡出現「下次再做」不誤紅', full('h-done-mentions', {
+    report: mutate(REPORT, `- D1-02:${short(C_SHA)}`, `- D1-02:${short(C_SHA)}(刪掉「下次再做」那句重述)`),
+  }), ['✅ (h)'])
   expectRed('D1-02 的 sha 換成區間外的 commit(起點本身)', full('h-sha', {
     report: mutate(REPORT, `- D1-02:${short(C_SHA)}`, `- D1-02:${short(BASE_SHA)}`),
   }), 'h', ['D1-02', short(BASE_SHA)])
@@ -378,6 +401,50 @@ try {
     const ownReport = mutate(mutateAll(mutateAll(REPORT, short(C_SHA), short(own.shas[2])), short(D_SHA), short(own.shas[3])), D9_LINE, `- D9-01:${short(own.shas[5])}`)
     expectGreen('D9-01 引用 Prune-Items 列了 D9-01 的 commit', full('h-own', { report: ownReport }, { repo: own }), ['✅ (h)', '✅ (i)'])
   }
+  {
+    // (j)(k) 真的刪東西的區間:規則檔裡一句 user 原話、一句一般引文,和一支還有人讀的檢查腳本
+    const RULES = 'packages/design-system/ds-canonical/rules/sample.md'
+    const GATE = 'scripts/gates/static/old-gate.mjs'
+    const WORDS = 'user 2026-08-04 原話「我說可以就是可以,就是授權」'
+    const before = { [RULES]: `# 規則\n${WORDS}\n一般說明「沒有人的原話而已」\n`, [GATE]: '// 舊檢查\n', '.github/workflows/ci.yml': 'run: node scripts/gates/static/old-gate.mjs\n', 'governance/planning/log.md': '當時加了 old-gate.mjs\n' }
+    const lossy = (name, after) => {
+      const repo = makeRepo(name, [{ files: before, message: 'chore: 起點\n' }, ...BASE_COMMITS.slice(1)])
+      for (const [path, text] of Object.entries(after)) {
+        if (text === null) rmSync(join(repo.root, path))
+        else write(join(repo.root, path), text)
+      }
+      git(repo.root, ['add', '-A'])
+      git(repo.root, ['commit', '-q', '-m', 'docs: 整理'])
+      const report = mutateAll(mutateAll(REPORT, short(C_SHA), short(repo.shas[2])), short(D_SHA), short(repo.shas[3]))
+      return { repo, report }
+    }
+    const row = (report, text) => mutate(report, '## 沒掉東西的證明\n- 無', `## 沒掉東西的證明\n${text}`)
+    const TEXT_GONE = '# 規則\n一般說明「沒有人的原話而已」\n'
+
+    const lost = lossy('j-lost', { [RULES]: TEXT_GONE })
+    expectRed('user 原話從整個 repo 消失', full('j-lost', { report: lost.report }, { repo: lost.repo }), 'j', [RULES, '我說可以就是可以,就是授權'])
+    expectGreen('消失的引文寫明不是 user 原話', full('j-explained', { report: row(lost.report, '- 引文「我說可以就是可以,就是授權」:fixture 自己編的句子,不是 user 說的') }, { repo: lost.repo }), ['✅ (j)', '消失 1 句'])
+    expectRed('只列引文、沒寫理由', full('j-no-reason', { report: row(lost.report, '- 引文「我說可以就是可以,就是授權」') }, { repo: lost.repo }), 'j', ['我說可以就是可以,就是授權'])
+    const moved = lossy('j-moved', { [RULES]: TEXT_GONE, 'packages/design-system/ds-canonical/rules/home.md': '# 新住處\nuser 原話「我說可以就是可以,\n就是授權」\n' })
+    expectGreen('原話跟著搬到新住處(只換了行)', full('j-moved', { report: moved.report }, { repo: moved.repo }), ['✅ (j)'])
+
+    const dangling = lossy('k-dangling', { [GATE]: null })
+    const danglingResult = full('k-dangling', { report: dangling.report }, { repo: dangling.repo })
+    expectRed('刪掉的檢查還有 workflow 在呼叫', danglingResult, 'k', ['.github/workflows/ci.yml', GATE])
+    record('紅 (k) 上一格不把紀錄類的檔當讀者', !danglingResult.out.includes('governance/planning/log.md'), danglingResult.out)
+    const cleaned = lossy('k-cleaned', { [GATE]: null, '.github/workflows/ci.yml': 'run: node scripts/new.mjs\n' })
+    expectGreen('讀者一起改掉', full('k-cleaned', { report: cleaned.report }, { repo: cleaned.repo }), ['✅ (k)', '刪掉或搬走 1 個檔'])
+    expectGreen('留著的讀者寫了理由', full('k-explained', { report: row(dangling.report, '- 讀者 `.github/workflows/ci.yml` → `old-gate.mjs`:那一步只在註解裡說明沿革') }, { repo: dangling.repo }), ['✅ (k)'])
+  }
+  expectRed('處置總表一列都沒有', full('l-empty', {
+    report: mutate(REPORT, /\| 合併 \| 1 [^\n]*\n\| 退場 \| 0 \| \|\n/.exec(REPORT)[0], ''),
+  }), 'l', ['處置總表'])
+  expectRed('合併的那一列少了「近似情境」', full('l-cases', {
+    report: mutate(REPORT, '、近似情境推得出同一答案', ''),
+  }), 'l', ['合併', '近似情境'])
+  expectRed('機器時間與 token 是空段', full('l-cost', {
+    report: mutate(REPORT, /- 一輪 PR CI[^\n]*\n/.exec(REPORT)[0], ''),
+  }), 'l', ['機器時間與 token'])
   {
     // (i) 同樣寫法(prune(knowledge-prune …))放在規則生效之後、沒有 trailer → 紅;用 type=fix + scope 的寫法也要抓到
     const noItems = makeRepo('i-no-items', [...BASE_COMMITS, { files: { 'docs/e.md': 'e\n' }, message: 'prune(knowledge-prune D9-01): 規則生效後沒有 trailer\n' }])
@@ -432,7 +499,7 @@ try {
     const report = mutateAll(mutateAll(REPORT, short(C_SHA), short(p2Findings.shas[2])), short(D_SHA), short(p2Findings.shas[3]))
     const p2Result = full('i-p2-findings', { report }, { repo: p2Findings })
     expectRed('完整模式:findings 把 D9-01 標成 [P2E],它卻和別的 ID 同一個 commit', p2Result, 'i', ['D9-01', 'P2'])
-    record('紅 (i) 上一格只紅在 (i)(其他八項仍綠)', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].every((letter) => p2Result.out.includes(`✅ (${letter})`)), p2Result.out)
+    record('紅 (i) 上一格只紅在 (i)(其他仍綠)', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l'].every((letter) => p2Result.out.includes(`✅ (${letter})`)), p2Result.out)
   }
   {
     // --commits-only 的標記(2026-11-20 WP-21,反駁 A3 的工程決定):區間裡標記與它之前的 commit 不檢查。

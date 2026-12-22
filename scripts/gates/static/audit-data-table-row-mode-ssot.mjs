@@ -40,6 +40,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIR = join(__dirname, '../../../packages/design-system/src/components/DataTable')
@@ -112,7 +113,7 @@ for (const file of FILES) {
     console.error('✗ data-table.tsx 找不到 `standardRowHeight?:` 參數宣告(錨點):表格參數結構變了,請更新本閘')
     instrumentFail = true
   }
-  const allowed = (i) => /@row-mode-global-allow/.test(rawLines[i]) || /@row-mode-global-allow/.test(rawLines[i - 1] ?? '')
+  const allowed = (i) => /@row-mode-global-allow/.test(realMarkers(`${rawLines[i - 1] ?? ''}\n${rawLines[i]}`))
   const flag = (i, why) => { if (!allowed(i)) violations.push({ file, ln: i + 1, why, line: rawLines[i].trim().slice(0, 140) }) }
   code.forEach((line, i) => {
     for (const m of MARKERS) if (m.re.test(line)) flag(i, m.why)

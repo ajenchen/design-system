@@ -919,7 +919,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ui-flow/references/build.md",
-      "sha256": "567f359da0de5b6f0cff59d55df421c7eacff49e2d177d5bd65d275de1847561",
+      "sha256": "21f78740d925942469e44a51931b2a1ecd7615ccb2394d15da61ac0a869903d0",
       "source": "providers/codex/skills/ui-flow",
       "classification": null,
       "destination": null
@@ -927,7 +927,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ui-flow/references/review.md",
-      "sha256": "481137fbfcdc24169f4ff33211b874d7554304eb93e5a54c774b1b53699eee19",
+      "sha256": "6f97494f3583ba8f5ba023ec4bc5273622befcfd9618498abb80e2b1935f3464",
       "source": "providers/codex/skills/ui-flow",
       "classification": null,
       "destination": null
@@ -1263,7 +1263,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "fb5e10bd70cb1bc66033148da12d63a5b38692dc6da6a00a68393bfd1223133b",
+      "sha256": "9e2e8aa20a2fdd964362f0e26cacaa59b6e5443d3778ccc6741b1df46c8bcd21",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "339ecc84e0e727775f0b553b81fd8b59d4a7dd65b39669b8af02f54461ae4f9e",
+      "sha256": "becba4e99d0f8d112b3846b0f1170e2a88783391195456e06271e432d3455999",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1703,7 +1703,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_invariants.sh",
-      "sha256": "70589c3219f6232c83fb878c090436a922b14874016b31a14f883645e539d6ea",
+      "sha256": "f47986486164319e3393c33adcf3aa42a1cccb2f19bee264abb28b1f3c3e23f6",
       "source": "check_story_invariants.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1759,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_hook_integrity.sh",
-      "sha256": "abc7e153e707809af108f49556c46c0b03723e352b8d963e84e168e68a68bd21",
+      "sha256": "5f779ad1075d74f4e22e4c2b0b2dbacf8d9a6a39d28e0d9f1b9fa19b0e303233",
       "source": "lib/_hook_integrity.sh",
       "classification": "HELPER",
       "destination": null
@@ -2815,7 +2815,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ui-flow/references/build.md",
-      "sha256": "567f359da0de5b6f0cff59d55df421c7eacff49e2d177d5bd65d275de1847561",
+      "sha256": "21f78740d925942469e44a51931b2a1ecd7615ccb2394d15da61ac0a869903d0",
       "source": "skills/ui-flow/references/build.md",
       "classification": null,
       "destination": null
@@ -2823,7 +2823,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ui-flow/references/review.md",
-      "sha256": "481137fbfcdc24169f4ff33211b874d7554304eb93e5a54c774b1b53699eee19",
+      "sha256": "6f97494f3583ba8f5ba023ec4bc5273622befcfd9618498abb80e2b1935f3464",
       "source": "skills/ui-flow/references/review.md",
       "classification": null,
       "destination": null
@@ -3783,7 +3783,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ui-flow/references/build.md",
-      "sha256": "567f359da0de5b6f0cff59d55df421c7eacff49e2d177d5bd65d275de1847561",
+      "sha256": "21f78740d925942469e44a51931b2a1ecd7615ccb2394d15da61ac0a869903d0",
       "source": "skills/ui-flow/references/build.md",
       "classification": null,
       "destination": null
@@ -3791,7 +3791,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ui-flow/references/review.md",
-      "sha256": "481137fbfcdc24169f4ff33211b874d7554304eb93e5a54c774b1b53699eee19",
+      "sha256": "6f97494f3583ba8f5ba023ec4bc5273622befcfd9618498abb80e2b1935f3464",
       "source": "skills/ui-flow/references/review.md",
       "classification": null,
       "destination": null
@@ -3911,7 +3911,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "fb5e10bd70cb1bc66033148da12d63a5b38692dc6da6a00a68393bfd1223133b",
+      "sha256": "9e2e8aa20a2fdd964362f0e26cacaa59b6e5443d3778ccc6741b1df46c8bcd21",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null
@@ -4815,7 +4815,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ui-flow/references/build.md",
-      "sha256": "567f359da0de5b6f0cff59d55df421c7eacff49e2d177d5bd65d275de1847561",
+      "sha256": "21f78740d925942469e44a51931b2a1ecd7615ccb2394d15da61ac0a869903d0",
       "source": null,
       "classification": null,
       "destination": null
@@ -4823,7 +4823,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ui-flow/references/review.md",
-      "sha256": "481137fbfcdc24169f4ff33211b874d7554304eb93e5a54c774b1b53699eee19",
+      "sha256": "6f97494f3583ba8f5ba023ec4bc5273622befcfd9618498abb80e2b1935f3464",
       "source": null,
       "classification": null,
       "destination": null

@@ -7,10 +7,12 @@
  * (2) 單一屬性的 class 排在 line-slot 後面:呼叫處加 `items-start` / `h-*` / `hidden` 就蓋過格子的那一個屬性。
  * (3) tailwind-merge(lib/utils.ts)登記:`cn('my-2', line-bleed)` 只留後者、反過來只留 my-2;`cn('flex items-center h-[1lh]', 'line-slot')` 只留格子;
  *     line-slot 與 line-slot-[…] 互蓋;先寫格子後寫單一屬性兩個都留。
+ * (4) Badge / OverflowIndicator 的 10px 數字:leading-none 寫在字級後面,行高不隨產品裝到哪一版 tailwind-merge 而變。
  *
  * 對照組:
  *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
- *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串。
+ *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串;
+ *   (c) leading-none 寫在字級前面或拆成另一串,(4) 必紅。
  * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
  *
  * @gate-contract
@@ -156,7 +158,21 @@ check('(3) cn:先格子後單一屬性兩個都留(靠 CSS 先後蓋過)', () =>
   assert.equal(cn('line-slot', 'h-auto'), 'line-slot h-auto')
 })
 
+// (4) 10px 小數字(Badge / OverflowIndicator sm;badge.spec.md「字體例外」要 leading-none):多數版本的 tailwind-merge 會刪掉字級前面的 leading-*(3.7.1 例外),
+//     寫在前面 = 行高看產品裝到哪一版。兩支都要寫成「字級在前、leading-none 在後」同一串。
+const tenPxProblems = (src) => {
+  const strings = [...src.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]).filter((s) => /(?:^| )(?:text-\[10px\]|leading-none)(?: |$)/.test(s))
+  return strings.filter((s) => !/text-\[10px\] leading-none(?: |$)/.test(s) || !cn(s).includes('leading-none'))
+}
+for (const rel of ['Badge/badge.tsx', 'OverflowIndicator/overflow-indicator.tsx']) {
+  check(`(4) ${rel}:10px 數字的行高不看 tailwind-merge 版本`, () => assert.deepEqual(tenPxProblems(readFileSync(join(ROOT, 'packages/design-system/src/components', rel), 'utf8')), []))
+}
+
 // ── 對照組 ──
+check('對照組 (c):leading-none 寫在字級前面、或拆在另一串 → (4) 必紅', () => {
+  assert.equal(tenPxProblems("'leading-none text-[10px]'").length, 1)
+  assert.equal(tenPxProblems("'rounded-full leading-none', { false: 'px-1 text-[10px]' }").length, 2)
+})
 check('對照組 (a):沒擴充的 tailwind-merge 兩個都留(是登記讓 (3) 第一格過)', () => {
   assert.equal(defaultTwMerge('my-2', 'line-bleed-[var(--tag-height-md)]'), 'my-2 line-bleed-[var(--tag-height-md)]')
 })

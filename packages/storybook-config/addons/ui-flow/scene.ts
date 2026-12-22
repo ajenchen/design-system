@@ -125,6 +125,17 @@ export function hasReturnPaths(graph: Flow) {
   )
 }
 
+// The strip above a frame that holds its counter-scaled title.
+const titleHeight = 51
+// Labels counter-scale up to this ratio, so reserve their largest height.
+// They wrap at 140px on narrow canvases. Wide glyphs take about twice the
+// room of a Latin letter.
+export const maxLabelScale = 2.35
+export function labelHeight(action = '') {
+  const text = Array.from(action).reduce((sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 13 : 7.5), 36)
+  return (text > 140 ? 46 : 28) * maxLabelScale
+}
+
 export function scene(
   graph: Flow,
   data: MapData,
@@ -183,12 +194,50 @@ export function scene(
   for (const { link, resume } of links) {
     if (resume || returns) paths.push({ ...link, kind: resume ? 'resume' : 'return' })
   }
+  // Hidden returns keep their place too, so the toggle never shifts a
+  // screen the reader is looking at.
+  const laneOf = new Map<string, number>()
+  const laneKey = (p: { from: string; to: string; kind: Line['kind']; action?: string }) =>
+    JSON.stringify([p.from, p.to, p.kind, p.action])
+  const every = [...paths]
+  if (!returns) for (const { link, resume } of links) if (!resume) every.push({ ...link, kind: 'return' })
+  const actionOf = (p: { to: string; action?: string }): string | undefined =>
+    p.action ?? graph.nodes[p.to].action
+  if (narrow) {
+    // One column has a single gutter below each frame, and at overview size
+    // any two labels there share the same width. Give each its own row, then
+    // the label of the main route, then the next title. Move the rest down.
+    let shift = 0
+    for (const f of [...frames].sort((a, b) => a.y - b.y)) {
+      f.y += shift
+      let bottom = 0
+      for (const p of every) {
+        if (p.from !== f.id || p.kind === 'go') continue
+        const height = labelHeight(actionOf(p))
+        const center = bottom ? bottom + height / 2 : Math.max(31, height / 2)
+        laneOf.set(laneKey(p), center)
+        bottom = center + height / 2
+      }
+      const next = every.find((p) => p.from === f.id && p.kind === 'go')
+      // Whole pixels only. Layout snaps fractions, which a 26x zoom reveals.
+      const need = bottom + (next ? labelHeight(actionOf(next)) : 0) + titleHeight
+      shift += Math.ceil(Math.max(0, need - gap))
+    }
+  } else {
+    const used = new Map<string, number>()
+    for (const p of every) {
+      if (p.kind !== 'return') continue
+      const lane = used.get(p.from) ?? 0
+      used.set(p.from, lane + 1)
+      laneOf.set(laneKey(p), lane)
+    }
+  }
   const width = Math.max(...frames.map((f) => f.x + w)) + pad
   const lines: Line[] = []
   for (const p of paths) {
     const src = frames.find((f) => f.id === p.from)!
     const dst = frames.find((f) => f.id === p.to)!
-    const action = 'action' in p ? p.action : graph.nodes[p.to].action
+    const action = actionOf(p)
     const edge = data.edges.find((e) => e.from === p.from && e.to === p.to && e.action === action)
     // Keep the frames and their links available while anchors are loading.
     if (!edge) continue
@@ -204,8 +253,8 @@ export function scene(
       const lane = dst.x - Math.min(pad - 1, 34)
       const ty = dst.y + h * 0.44
       lx = dst.x + w / 2
-      ly = dst.y - 84
-      if (dst.y > src.y + dy + 1) {
+      ly = dst.y - (narrow ? titleHeight + labelHeight(action) / 2 : 84)
+      if (!narrow && dst.y > src.y + dy + 1) {
         // Another branch already occupies the row below this source.
         // Bypass it on the right before crossing in the destination row gap.
         const bypass = src.x + w + 30
@@ -224,7 +273,7 @@ export function scene(
       const ex = right ? dst.x + w : dst.x,
         ey = dst.y + h * 0.58
       lx = src.x + (right ? 0.74 : 0.26) * w
-      ly = src.y + h + 31
+      ly = src.y + h + laneOf.get(laneKey(p))!
       path =
         start +
         `L ${sx} ${ly - 14} Q ${sx} ${ly} ${sx + (right ? 12 : -12)} ${ly} ` +
@@ -283,11 +332,15 @@ export function scene(
         ty
     } else {
       const back = src.x > dst.x
+      // Cancel and Save often return to the same screen. Separate their wires
+      // slightly and keep each label clear of the previous one on the line.
+      const lane = laneOf.get(laneKey(p)) ?? 0
       const ty = dst.y + h
-      const tx = dst.x + w * (back ? (src.x - dst.x > dx || src.alternate ? 0.42 : 0.68) : 0.38)
-      ly = src.y + h + 40 + (src.alternate ? 16 : back && src.x - dst.x > dx ? 42 : 0)
+      const tx = dst.x + 14 * lane + w * (back ? (src.x - dst.x > dx || src.alternate ? 0.42 : 0.68) : 0.38)
+      ly = src.y + h + 40 + (src.alternate ? 16 : back && src.x - dst.x > dx ? 42 : 0) + 14 * lane
       lx = src.x + (back ? -gap / 2 : w + gap / 2)
       if (!back) lx = (sx + tx) / 2
+      lx += (gap - 4) * lane
       path =
         start +
         'V ' +
