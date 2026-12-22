@@ -10,7 +10,7 @@
   "contractDigest": "sha256:91a0c87bddab2f5d8d7e5fdaeb505a2d666c4e1a3178f1fb74d2d98c83154016",
   "files": [
     {
-      "hash": "sha256:642fe177da8a6a4e9ac4df8c93d2551655d4557f192e5c18b2aa65778f4ea53c",
+      "hash": "sha256:c2963b2b1e5a2cdaebe2f39ac0a30c510689225a98a4f9cc41a1d5ca085bd602",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57961,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:958fc99838da6ff3307824a877644193c9b961baf2a286e90a91a7dbabd2f25e",
+      "hash": "sha256:d998f740d8130511945a34b5e84e6213b920e9f6d98f09696296909283f823e8",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 140607,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:0ff199b8bc8ed97fbc4c19d856ed2fbc9291f98ff424c0b57aef4090073ae5a2",
+  "inputDigest": "sha256:787f4b5f41b113f2e0cbb8041e4bc940b6a3c60d19757bd79743ec58bcaca37e",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:331a85c886131f5bd9396f01d34bfd4a63419a1e3f2cadefe59b6ed9142c82d5",
+  "snapshotDigest": "sha256:7d924e3721169b936030dfe3013ba7dd922e131af95b163ed7b02b782981101a",
   "sources": [
     {
       "hash": "sha256:4102bee2fe33d235d20c3d3b8ad5144c580a90080031d93a0fc92127b32f0aac",
@@ -2163,7 +2163,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:7071f57bee814f73d0368b7f333f1ac2c036bde810cee46faf526e84380c4466",
+      "hash": "sha256:01a0fe0f0b7a4c16b0b10f9518cb69eb6fcfbe3696666dd582ffa25e258a0dd0",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2578,12 +2578,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e393205bf8a74d4a6c9f4ef9af5c1c8b25cfad93b40584fc860fae3d714b7935",
+      "hash": "sha256:1ebc5e862be72e0ec872ed39bf7f69672aaad26103bfa9580a7af86fb9f6d649",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 46555,
+      "size": 46672,
       "type": "file"
     },
     {
@@ -3565,8 +3565,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1005,
-      "hash": "sha256:985b80b575eb5d101421e95575662dac8b63cb1d8b6aa545613a813b152bae8f",
+      "files": 1007,
+      "hash": "sha256:fd8580c537f56cb3178b00f408d5ce7b8be5f9ec75ce2ce34ea4056549a5153e",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

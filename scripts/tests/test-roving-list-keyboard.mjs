@@ -21,7 +21,7 @@
  *        (2)「isTextEntryElement 的消費者」段:判斷式本身的判定表 + carousel.tsx 根容器方向鍵必先問它(修前形狀 = 沒那一行,同段自帶對照組必紅)。
  *   2026-12-19 加(BL-633):「工具列」段 —— `resolveToolbarKey` 判定表(keyboard-model-canonical.md「工具列:整條一站 + ← →」按鍵表:
  *        → / ← 換控件、Home / End、Tab / Shift+Tab 一下離開、↑↓ / Enter / 空白鍵 / 修飾鍵不處理、文字輸入與巢狀組合元件讓出方向鍵);
- *        同段自帶對照組 = 改前的工具列(沒有任何按鍵處理,每顆一站)必須被抓到 ≥ 4 格;兩個宿主(Toolbar、BulkActionBar)真的接
+ *        同段自帶對照組 = 改前的工具列(沒有任何按鍵處理,每顆一站)必須被抓到 ≥ 4 格;宿主(Toolbar、Calendar 工具列;BulkActionBar 的根就是 Toolbar)真的接
  *        共用的 useToolbarKeyboard、而 useToolbarKeyboard 真的呼叫 resolveToolbarKey;3 顆門檻 = APG 原文的 3。
  *   0.1.0-beta.168 起 useToolbarKeyboard / ToolbarRadiosContext 住 lib/toolbar-keyboard.ts(用到 React 的部分搬出判定檔,
  *        Dialog 等只 import 判定函式的元件不再帶 React import 進打包):宿主 import 與 hook 本體讀那一支;判定與 DOM 小工具照舊讀 lib/roving-list-keyboard.ts,
@@ -352,7 +352,6 @@ const hookBody = libSrc.slice(libSrc.indexOf('export function useToolbarKeyboard
 ck('lib 的 useToolbarKeyboard 呼叫 resolveToolbarKey 與 applyRovingAction', libSrc.includes('export function useToolbarKeyboard') && /resolveToolbarKey\(/.test(hookBody) && /applyRovingAction\(/.test(hookBody))
 for (const host of [
   'packages/design-system/src/patterns/action-bar/toolbar.tsx',
-  'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx',
   'packages/design-system/src/components/Calendar/calendar.tsx',
 ]) {
   const src = readFileSync(join(ROOT, host), 'utf8')
@@ -360,6 +359,11 @@ for (const host of [
   const calls = /useToolbarKeyboard(?:<[^>]*>)?\(/.test(src)
   const role = /role=\{(?:keyboard|toolbarKeyboard)\.role\}/.test(src)
   ck(`${host} 接共用的 useToolbarKeyboard、role 由它給`, imports && calls && role, `import=${imports} call=${calls} role=${role}`)
+}
+// 批次操作列的根就是 Toolbar(BL-633):鍵盤由它帶進來,自己不再接一份、也不另寫 role
+{
+  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+  ck('bulk-action-bar.tsx 的根是 Toolbar,自己沒有另接鍵盤或另寫 role', /return \(\s*<Toolbar\b/.test(src) && !/useToolbarKeyboard/.test(src) && !/\brole=/.test(src))
 }
 // 會放單選分段的工具列宿主把「此刻是工具列」交給分段;分段收到就關掉自己的 roving(否則 ← → 被分段與工具列搶,M37:有宣告沒接上)
 for (const host of [

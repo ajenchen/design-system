@@ -19,7 +19,7 @@
  * `role="toolbar"`:整條只停一次 Tab;← → 換上 / 下一顆、Home / End 到頭尾,不繞回;Tab / Shift+Tab 一下離開。
  * 走得到的控件少於 3 顆(極窄時收到只剩兩顆)= `role="group"`、每顆一站(APG「Use toolbar as a grouping element only if the group contains
  * 3 or more controls.」;門檻 = `TOOLBAR_MIN_CONTROLS`)。
- * 判定與執行只有一份 = `lib/roving-list-keyboard.ts`(`resolveToolbarKey` + `applyRovingAction`),宿主 hook = `lib/toolbar-keyboard.ts` `useToolbarKeyboard`,BulkActionBar 讀同一份。
+ * 判定與執行只有一份 = `lib/roving-list-keyboard.ts`(`resolveToolbarKey` + `applyRovingAction`),宿主 hook = `lib/toolbar-keyboard.ts` `useToolbarKeyboard`。BulkActionBar 的根就是一條 `<Toolbar size="md">`。
  *
  * ── 為什麼是獨立元件、不是 ChromeHeader 的一個 prop(M18 / M21 三題,交件報告有全文)──
  * (1) ChromeHeader 加 prop 做不到:工具列也坐在標題列以外的地方(富文字編輯器的工具列、批次操作列、表格工具列的右半),
@@ -40,10 +40,10 @@
  * arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)—— 搜尋框放工具列外面(action-bar.spec.md 第七節「搜尋框 / 標題」)。
  *
  * ── 消費的 SSOT ──
- * - components: [Button(text sm iconOnly:觸發鈕、⋯), ButtonGroup + ButtonDivider(分隔線幾何 = action-bar.spec.md「分隔線幾何」唯一實作),
+ * - components: [Button(text iconOnly:觸發鈕、⋯;尺寸 = `size`,預設 sm), ButtonGroup + ButtonDivider(分隔線幾何 = action-bar.spec.md「分隔線幾何」唯一實作),
  *   DropdownMenu(Content / Separator;選單鍵盤與浮層由它 own)]
  * - hooks: [useOverflowCollapse(registerItem / registerTrigger / registerDivider / overflowIndicesOf / iconOnlyIndices / menuIndices / overflowsAfterCollapse)]
- * - lib: [toolbar-keyboard(useToolbarKeyboard、ToolbarRadiosContext;判定在 roving-list-keyboard)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
+ * - lib: [toolbar-keyboard(useToolbarKeyboard、ToolbarRadiosContext;判定在 roving-list-keyboard)、flatten-fragments(攤平 children)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
  * - patterns: [action-bar(第五、六、七節), header-canonical(ChromeHeader 只排版、不收合)]
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
@@ -56,6 +56,7 @@ import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/bu
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { flattenFragments } from '@/design-system/lib/flatten-fragments'
 import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
@@ -81,6 +82,7 @@ interface ToolbarContextValue {
   allocate: () => number
   entries: { map: Map<number, ToolbarEntry>; listeners: Set<() => void> }
   labels: ToolbarLabels
+  size: 'sm' | 'md'
 }
 const ToolbarContext = React.createContext<ToolbarContextValue | null>(null)
 /** 第幾組(Toolbar 依直屬子項的先後給):0 = 第一組,前面不放線 */
@@ -94,16 +96,6 @@ function useToolbarContext(part: string): ToolbarContextValue {
   return ctx
 }
 
-/** 把 Fragment 攤平(Toolbar 要看到直屬的 ToolbarGroup / ToolbarOverflowMenu 才能放線、判模式) */
-function flattenChildren(children: React.ReactNode): React.ReactNode[] {
-  const out: React.ReactNode[] = []
-  for (const child of React.Children.toArray(children)) {
-    if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) out.push(...flattenChildren(child.props.children))
-    else out.push(child)
-  }
-  return out
-}
-
 /** 選單項依它在工具列上的先後排(DOM 順序;量不到元素的排最後)—— 同 calendar-toolbar-overflow.tsx byToolbarOrder */
 function byToolbarOrder(a: ToolbarEntry, b: ToolbarEntry) {
   if (!a.el || !b.el) return a.el ? -1 : b.el ? 1 : 0
@@ -115,6 +107,8 @@ type ToolbarLabelProps =
   | { 'aria-labelledby': string; 'aria-label'?: never }
 
 export type ToolbarProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role' | 'aria-label' | 'aria-labelledby'> & ToolbarLabelProps & {
+  /** 這一列按鈕的尺寸(預設 sm):收合鈕(末端 ⋯、群組收合鈕)畫成同一個尺寸。列裡是 md 按鈕時給 md(例:BulkActionBar) */
+  size?: 'sm' | 'md'
   /** 換掉預設字(末端 ⋯ 的讀屏名稱);沒給照 I18nProvider `toolbar.<鍵>` → 預設 */
   labels?: Partial<ToolbarLabels>
 }
@@ -125,19 +119,20 @@ export type ToolbarProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role' | '
  * 寬不能由內容決定(收合要量「給它多寬」):本身 `flex-1 min-w-0`,放在 ChromeHeader / 任何橫排裡會拿剩下的寬。
  */
 export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar(
-  { children, className, labels: labelsOverride, onKeyDownCapture, onFocusCapture, ...props },
+  { children, className, size = 'sm', labels: labelsOverride, onKeyDownCapture, onFocusCapture, ...props },
   ref,
 ) {
   const collapse = useOverflowCollapse<HTMLDivElement>()
   const labels = useI18nLabels('toolbar', TOOLBAR_DEFAULT_LABELS, labelsOverride)
-  const flat = flattenChildren(children)
+  // 攤平 Fragment:要看到直屬的 ToolbarGroup / ToolbarOverflowMenu 才能放線、判模式
+  const flat = flattenFragments(children)
   const isGroup = (c: React.ReactNode): c is React.ReactElement<ToolbarGroupProps> => React.isValidElement(c) && c.type === ToolbarGroup
   const mode: 'end' | 'group' = flat.some((c) => isGroup(c) && c.props.overflow != null) ? 'group' : 'end'
   const hasProductMenu = flat.some((c) => React.isValidElement(c) && c.type === ToolbarOverflowMenu)
   const nextIndex = React.useRef(0)
   const allocate = React.useCallback(() => nextIndex.current++, [])
   const entries = React.useRef<ToolbarContextValue['entries']>({ map: new Map(), listeners: new Set() }).current
-  const ctx = React.useMemo<ToolbarContextValue>(() => ({ collapse, mode, allocate, entries, labels }), [collapse, mode, allocate, entries, labels])
+  const ctx = React.useMemo<ToolbarContextValue>(() => ({ collapse, mode, allocate, entries, labels, size }), [collapse, mode, allocate, entries, labels, size])
 
   const keyboard = useToolbarKeyboard<HTMLDivElement>()
   const keyboardRef = keyboard.ref
@@ -322,7 +317,7 @@ function GroupOverflowMenu({ group, overflow }: { group: string; overflow: Toolb
         <Button
           ref={ctx.collapse.registerTrigger(group, { pinned })}
           variant="text"
-          size="sm"
+          size={ctx.size}
           iconOnly
           startIcon={overflow.icon}
           aria-label={overflow.label}
@@ -348,7 +343,7 @@ function EndOverflowMenu({ fixed }: { fixed?: React.ReactNode }) {
         <Button
           ref={ctx.collapse.registerTrigger(END_GROUP, { pinned })}
           variant="text"
-          size="sm"
+          size={ctx.size}
           iconOnly
           startIcon={MoreVertical}
           aria-label={ctx.labels.more}

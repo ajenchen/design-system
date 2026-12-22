@@ -1,0 +1,312 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
+ * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
+ * @gate-contract
+ *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
+ *        情境 = 議題清單選了 3 筆,`actions` 直接給 4 / 6 顆 `<Button>`(產品既有寫法),視窗 390 / 768 / 1280:
+ *        fit-<寬>-<顆數>   看得見的控件右緣都在列的內容區裡、中心點按得到、「已選 N 項」一行、整頁沒有橫向捲動;
+ *        steps-<寬>-<顆數> 收起的 = 從最後一顆起的 k 顆,k = 本檔用 1280 量到的各顆寬算出「放得下的最少收法」(不多收、不少收);k = 0 時沒有「⋯」;
+ *        menu        390 開「⋯」:選單項 = 收起的動作(同先後),停用的那一項停用;
+ *        press       按選單項 = 產品那顆按鈕的 onClick 收到剛好一次、currentTarget 是那顆按鈕;
+ *        size        「⋯」與清除鈕同高(同列同尺寸);
+ *        one-stop    整條只有一個 Tab 停點,→ / End 走得到「⋯」、不繞回;
+ *        group       只有清除 + 一個動作(2 顆)= role="group";
+ *        order-later 動作隨選取增減、後來才插到最前面的那一顆不會先被收;
+ *        priority    產品用 ToolbarItem 宣告 priority 的,比沒宣告的晚收;
+ *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
+ *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
+ *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
+ *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-fragments.ts)。
+ *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest`:現行原始碼先全綠,再在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須剛好紅它負責的格
+ *        (redWhen 由規則推出),而且每一格都被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(放不下的格紅)。
+ *   綠: 現行原始碼每一格符合。harness 載不起來 / 找不到列 / 1280 放不下 6 顆(基準寬量不到)= 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
+ *   不涵蓋: 收合的量法本身逐 1px 的行為(scripts/gates/browser/action-bar-toolbar-invariant.mjs);選單的長相(DropdownMenu 自己的範例)。
+ *
+ * 用法:node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs [--selftest] [--root=<dir>]
+ */
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+
+const SELFTEST = process.argv.includes('--selftest')
+const SOURCE_ROOT = resolveSourceRoot()
+const WIDTHS = [390, 768, 1280]
+const COUNTS = [4, 6]
+const NAMES = ['指派負責人', '加標籤', '移到專案', '下載', '封存', '刪除']
+const CLEAR = '清除選取'
+const TOL = 0.5
+const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
+const CHECK_IDS = [
+  ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'custom', 'focus-back', 'no-grow', 'keys',
+].sort()
+
+const HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Archive, Download, FolderInput, GitMerge, Tag, Trash2, UserPlus } from 'lucide-react'
+import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
+import { Button } from '@/design-system/components/Button/button'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import * as flatten from 'ds-gate-flatten'
+
+const ICONS = [UserPlus, Tag, FolderInput, Download, Archive, Trash2]
+const NAMES = ${JSON.stringify(NAMES)}
+window.__hits = []
+const press = (name) => (e) => window.__hits.push({ name, on: e.currentTarget.textContent })
+const plain = (i, more) => <Button key={NAMES[i]} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
+function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
+
+function App({ scene, n, merge }) {
+  const [selected, setSelected] = React.useState(true)
+  const clear = () => setSelected(false)
+  let actions
+  if (scene === 'list') actions = <>{NAMES.slice(0, n).map((_, i) => plain(i, i === 5 ? { disabled: true, disabledReason: '只有專案管理員可以刪除' } : i === 4 ? { onClick: (e) => { press(NAMES[4])(e); clear() } } : undefined))}</>
+  if (scene === 'merge') actions = <>{merge && <Button variant="tertiary" size="md" startIcon={GitMerge}>合併議題</Button>}{plain(1)}{plain(2)}{plain(3)}</>
+  if (scene === 'priority') actions = <>{plain(1)}{plain(2)}{plain(3)}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>指派負責人</DropdownMenuItem>}>{plain(0)}</ToolbarItem></>
+  if (scene === 'custom') actions = <>{plain(0)}{plain(1)}<ExportAction /></>
+  return (
+    <TooltipProvider>
+      <div className="p-4"><div className="flex flex-col" style={scene === 'list' ? undefined : { height: 400 }}>
+        <Checkbox checked={selected} onCheckedChange={(v) => setSelected(v === true)} label="選取這頁的議題" />
+        <BulkActionBar data-bar selection={selected ? ['a', 'b', 'c'] : []} onClearSelection={clear} actions={actions} />
+      </div></div>
+    </TooltipProvider>
+  )
+}
+const root = createRoot(document.getElementById('root'))
+let key = 0
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(<App key={key} {...props} />) }
+window.__keys = flatten.flattenFragments
+  ? flatten.flattenFragments([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
+  : null
+window.__show({ scene: 'list', n: 6 })
+`
+
+/** 頁面端:列上看得見的控件(名稱、盒子、按不按得到)、內容右緣、計數行數 */
+const READ = (known) => {
+  const bar = document.querySelector('[data-bar]')
+  if (!bar) return null
+  const cs = getComputedStyle(bar)
+  const box = bar.getBoundingClientRect()
+  // 停用鈕的 textContent 後面接著給讀屏的停用原因(sr-only),名稱只取按鈕自己的字
+  const nameOf = (b) => b.getAttribute('aria-label') ?? known.find((x) => b.textContent.startsWith(x)) ?? b.textContent
+  const controls = [...bar.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => {
+    const r = b.getBoundingClientRect()
+    const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return { name: nameOf(b), left: r.left, right: r.right, width: r.width, height: r.height, hit: Boolean(at && b.contains(at)), tab: b.tabIndex, trigger: b.hasAttribute('data-toolbar-trigger') }
+  })
+  const count = bar.querySelector('[aria-live]')
+  return {
+    controls, role: bar.getAttribute('role'), height: box.height, gap: parseFloat(cs.columnGap),
+    contentLeft: box.left + parseFloat(cs.paddingLeft), contentRight: box.right - parseFloat(cs.paddingRight),
+    countLines: Math.round(count.getBoundingClientRect().height / parseFloat(getComputedStyle(count).lineHeight)),
+    pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+  }
+}
+
+const isAction = (c) => !c.trigger && c.name !== CLEAR
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+async function runVariant(page, label, mutate) {
+  // 修改前的樹沒有 lib/flatten-fragments.ts:harness 以有沒有這支檔決定 import(沒有 = keys 那一格紅)
+  const { existsSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const hasFlatten = existsSync(join(SOURCE_ROOT, 'packages/design-system/src/lib/flatten-fragments.ts'))
+  const harness = hasFlatten ? HARNESS.replace("'ds-gate-flatten'", "'@/design-system/lib/flatten-fragments'") : HARNESS.replace("import * as flatten from 'ds-gate-flatten'", 'const flatten = {}')
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness, harnessName: 'bulk-action-bar-overflow-harness.tsx', mutate })
+  mutate?.assertApplied?.()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const { pageErrors, dispose } = await mountHarness(page, code, '[data-bar]')
+  const checks = []
+  const add = (id, pass, detail) => checks.push({ id, pass: Boolean(pass), detail })
+  try {
+    await page.addStyleTag({ content: STYLE })
+    await page.evaluate(() => document.fonts.ready)
+    const d = makeDriver(page)
+    const show = async (w, props, keep = false) => {
+      await page.setViewportSize({ width: w, height: 720 })
+      await page.evaluate(([p, k]) => window.__show(p, k), [props, keep])
+      await d.settle()
+      const r = await page.evaluate(READ, NAMES)
+      if (!r) throw new InstrumentError(`${JSON.stringify(props)}:找不到批次操作列`)
+      return r
+    }
+    const names = (r) => r.controls.filter(isAction).map((c) => c.name)
+
+    // 基準寬:1280 放得下 6 顆時量。要是放不下 = 這一趟沒有基準
+    const wide = await show(1280, { scene: 'list', n: 6 })
+    const first = wide.controls.find(isAction)
+    if (!first || wide.controls.at(-1).right > wide.contentRight + TOL) throw new InstrumentError('1280 放不下 6 顆動作,量不到各顆的自然寬')
+    const lead = first.left - wide.contentLeft
+    // 突變「永遠有⋯」下 1280 也收得到齊,動作少於 6 顆才是沒有基準
+    const widthOf = Object.fromEntries(wide.controls.filter(isAction).map((c) => [c.name, c.width]))
+    if (Object.keys(widthOf).length !== NAMES.length) throw new InstrumentError(`1280 只看得到 ${Object.keys(widthOf).length} 顆動作,量不到各顆的自然寬`)
+    const triggerWidth = wide.controls.find((c) => c.name === CLEAR).height
+    /** 放得下的最少收法:從最後一顆起收 k 顆(收了才替「⋯」留寬) */
+    const fewest = (content, n) => {
+      for (let k = 0; k <= n; k++) {
+        const kept = NAMES.slice(0, n - k)
+        const need = lead + kept.reduce((s, x) => s + widthOf[x], 0) + wide.gap * Math.max(0, kept.length - 1) + (k ? (kept.length ? wide.gap : 0) + triggerWidth : 0)
+        if (need <= content + TOL) return k
+      }
+      return n
+    }
+
+    for (const c of CELLS) {
+      const r = await show(c.w, { scene: 'list', n: c.n })
+      const outside = r.controls.filter((x) => x.right > r.contentRight + TOL || !x.hit).map((x) => x.name)
+      add(`fit-${c.id}`, !outside.length && r.countLines === 1 && r.pageOverflow <= 0, `超出或按不到:${outside.join('、') || '無'};計數 ${r.countLines} 行;整頁橫向多 ${r.pageOverflow}px`)
+      const k = fewest(r.contentRight - r.contentLeft, c.n)
+      const want = NAMES.slice(0, c.n - k)
+      const trigger = r.controls.some((x) => x.trigger)
+      add(`steps-${c.id}`, same(names(r), want) && trigger === k > 0, `看得見 ${names(r).join('、') || '無'};⋯ ${trigger ? '有' : '沒有'}(應收 ${k} 顆)`)
+    }
+
+    // 選單:390 × 6
+    const narrow = await show(390, { scene: 'list', n: 6 })
+    const trigger = narrow.controls.find((c) => c.trigger)
+    const clearBox = narrow.controls.find((c) => c.name === CLEAR)
+    const hiddenNames = NAMES.filter((x) => !names(narrow).includes(x))
+    const TRIGGER = '[data-bar] [data-toolbar-trigger]'
+    const noTrigger = '沒有「⋯」'
+    add('size', trigger && Math.abs(trigger.height - clearBox.height) <= TOL, trigger ? `⋯ 高 ${trigger.height}、清除鈕高 ${clearBox.height}` : noTrigger)
+    if (trigger) {
+      await d.click(TRIGGER)
+      const items = await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].map((i) => ({ name: i.textContent, disabled: i.getAttribute('aria-disabled') === 'true' })))
+      add('menu', same(items, hiddenNames.map((name) => ({ name, disabled: name === '刪除' }))), `選單:${items.map((i) => i.name + (i.disabled ? '(停用)' : '')).join('、')}`)
+      if (await page.locator('[role=menuitem]', { hasText: '下載' }).count()) await d.click('[role=menuitem]:has-text("下載")')
+      const hits = await page.evaluate(() => window.__hits)
+      add('press', same(hits, [{ name: '下載', on: '下載' }]), `onClick:${JSON.stringify(hits)}`)
+    } else { add('menu', false, noTrigger); add('press', false, noTrigger) }
+
+    // 鍵盤:一個停點、→ 走到「⋯」、不繞回
+    await show(390, { scene: 'list', n: 6 })
+    const stops = (await page.evaluate(READ, NAMES)).controls.filter((c) => c.tab === 0).length
+    const active = () => page.evaluate(() => { const a = document.activeElement; return a?.hasAttribute('data-toolbar-trigger') ? '⋯' : a?.getAttribute('aria-label') ?? a?.textContent })
+    await d.focus('[role=checkbox]')
+    await d.press('Tab')
+    const walked = [await active()]
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'Home', 'End']) { await d.press(key); walked.push(await active()) }
+    add('one-stop', stops === 1 && same(walked, [CLEAR, NAMES[0], '⋯', '⋯', CLEAR, '⋯']), `停點 ${stops} 個;走過 ${walked.join(' → ')}`)
+
+    const pair = await show(390, { scene: 'list', n: 1 })
+    add('group', pair.role === 'group' && pair.controls.length === 2 && pair.controls.every((c) => c.tab === 0), `${pair.controls.length} 顆,role=${pair.role}`)
+
+    // 動作增減:先沒有「合併議題」,再插到最前面(同一次掛載)
+    await show(390, { scene: 'merge', merge: false })
+    const merged = await show(390, { scene: 'merge', merge: true }, true)
+    add('order-later', names(merged)[0] === '合併議題' && merged.controls.some((c) => c.trigger), `看得見 ${names(merged).join('、') || '無'}`)
+    add('no-grow', Math.abs(merged.height - narrow.height) <= TOL, `直排容器有剩餘高度:列高 ${merged.height}(一般 ${narrow.height})`)
+
+    const prio = await show(390, { scene: 'priority' })
+    add('priority', same(names(prio), ['指派負責人']) && prio.controls.some((c) => c.trigger), `看得見 ${names(prio).join('、') || '無'}`)
+
+    const custom = await show(390, { scene: 'custom' })
+    add('custom', names(custom).includes('匯出整份報表'), `看得見 ${names(custom).join('、') || '無'}`)
+
+    // 焦點歸還:勾選框 → 列 → ⋯ → 封存(清掉選取)
+    await show(390, { scene: 'list', n: 6 })
+    await d.focus('[role=checkbox]')
+    await d.press('Tab')
+    await d.press('End')
+    if (await active() === '⋯') {
+      await d.press('Enter')
+      const at = hiddenNames.indexOf('封存')
+      for (let i = 0; i < at; i++) await d.press('ArrowDown')
+      await d.press('Enter')
+      const end = await page.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), gone: !document.querySelector('[data-bar]') }))
+      add('focus-back', end.gone && end.role === 'checkbox', `列${end.gone ? '已消失' : '還在'},焦點在 ${end.role ?? 'body'}`)
+    } else add('focus-back', false, noTrigger)
+
+    const keys = await page.evaluate(() => window.__keys)
+    add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-fragments.ts')
+    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    return { label, checks }
+  } finally { dispose() }
+}
+
+// ── 對照組:單一根因突變;redWhen = 這個突變下該紅的格(由規則推出)──
+const BAB = 'components/BulkActionBar/bulk-action-bar.tsx'
+const TOOLBAR = 'patterns/action-bar/toolbar.tsx'
+/** 會收的格:390 兩格與 768 的 6 顆(before 量測:這三格放不下) */
+const TIGHT = ['390-4', '390-6', '768-6']
+const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`)
+const MUTANTS = [
+  { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
+    apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back'].includes(id) },
+  { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
+    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back'].includes(id) },
+  { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
+    apply: (s) => replaceOnce(s, /const pinned = React\.Children\.toArray\(fixed\)\.length > 0/, 'const pinned = true'),
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' },
+  { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
+  { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
+  { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
+  { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
+  { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => id === 'priority' },
+  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority'].includes(id) },
+  { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
+  { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' },
+  { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /export const TOOLBAR_MIN_CONTROLS = 3/, 'export const TOOLBAR_MIN_CONTROLS = 2'), redWhen: (id) => id === 'group' },
+  { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /target\.focus\(\{ preventScroll: true \}\)/, 'void 0'), redWhen: (id) => id === 'focus-back' },
+  { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-fragments.ts', apply: (s) => replaceOnce(s, /else out\.push\(prefix \? .*\n/, 'else out.push(child)\n'), redWhen: (id) => id === 'keys' },
+]
+
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+const report = ({ label, checks }) => { console.log(`\n── ${label} ──`); for (const c of checks) console.log(`  ${c.pass ? '✓' : '✗'} ${c.id.padEnd(14)} ${c.detail}`) }
+const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
+const verdict = (red) => `\n✗ 批次操作列收合:${red.length} 格不符(${red.join(' / ')})—— SSOT bulk-action-bar.spec.md「寬度邊界」`
+
+// 每個突變一次完整量測約 9 秒,分給幾個各自獨立的瀏覽器跑(互不共用焦點與視窗)
+const LANES = SELFTEST ? 4 : 1
+const browsers = []
+const openPage = async () => {
+  const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+  browsers.push(browser)
+  return (await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })).newPage()
+}
+try {
+  const pages = [await openPage()]
+  const page = pages[0]
+  const base = await runVariant(page, SELFTEST ? '現行原始碼(selftest 基準,必須全綠)' : `原始碼 = ${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}`, null)
+  report(base)
+  const baseRed = redIds(base.checks)
+  if (baseRed.length) { console.log(verdict(baseRed)); process.exitCode = 1 }
+  if (!same(base.checks.map((c) => c.id).sort(), CHECK_IDS)) throw new InstrumentError('量到的格與 CHECK_IDS 不一致')
+  if (!SELFTEST) {
+    if (!baseRed.length) console.log(`\n✓ 批次操作列收合:${base.checks.length} 格全部符合`)
+  } else {
+    const problems = baseRed.length ? ['現行原始碼本身就紅,突變的紅燈無法歸因'] : []
+    const covered = new Set()
+    while (pages.length < LANES) pages.push(await openPage())
+    const results = new Map()
+    const queue = [...MUTANTS]
+    await Promise.all(pages.map(async (lane) => {
+      for (let m = queue.shift(); m; m = queue.shift()) {
+        try { results.set(m.id, await runVariant(lane, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))) }
+        catch (error) { if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`; throw error }
+      }
+    }))
+    for (const m of MUTANTS) {
+      const result = results.get(m.id)
+      const red = redIds(result.checks)
+      const want = CHECK_IDS.filter(m.redWhen)
+      for (const id of red) covered.add(id)
+      if (same(red, want)) console.log(`  → 突變 ${m.id}(${m.what})剛好紅了該紅的 ${want.length} 格:${want.join(' / ')}`)
+      else { report(result); problems.push(`${m.id}:多紅 ${red.filter((x) => !want.includes(x)).join(', ') || '無'};該紅沒紅 ${want.filter((x) => !red.includes(x)).join(', ') || '無'}`) }
+    }
+    const uncovered = CHECK_IDS.filter((id) => !covered.has(id))
+    if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
+    if (problems.length) { console.log('\n✗ selftest:量具不可信 ——'); for (const p of problems) console.log(`  - ${p}`); process.exitCode = 1 }
+    else console.log(`\n✓ selftest:${MUTANTS.length} 個突變各自剛好紅了該紅的格(${CHECK_IDS.length} 格全被覆蓋)—— 量具會紅`)
+  }
+} catch (error) {
+  if (!(error instanceof InstrumentError)) throw error
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
+  process.exitCode = 1
+} finally { await Promise.all(browsers.map((b) => b.close())) }
