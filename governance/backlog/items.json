@@ -38280,7 +38280,7 @@
       "evidence": [
         "2026-12-22 核對時發現:packages/design-system/src/components/TreeView/tree-view.tsx 的 Tab 進入點只在掛載時決定",
         "found-by/review",
-        "2026-12-22 5e1a03ace:列由子元件讀完資料才畫時 TreeView 本身不重畫,停靠點停在沒有;改成列掛上、停用或選中改變時重算。範例「資料晚到 — Tab 停靠點」的互動測試:修前紅(expected [] to deeply equal [contracts])、只拿掉停用那一段也紅、修後綠;TreeView 24 則互動測試全過,逐狀態畫面 724 格全同;全選 2000 列中位數 1.30 秒(修前 1.29、沒收成一輪一次時 3.8)。同族 Sidebar、Toolbar、Tabs、SegmentedControl、RadioGroup 實測進得去"
+        "2026-12-22 5e1a03ace:列由子元件讀完資料才畫時 TreeView 本身不重畫,停靠點停在沒有;改成列掛上、停用或選中改變時重算。範例「資料晚到 — 鍵盤停靠點」的互動測試:修前紅(expected [] to deeply equal [contracts])、只拿掉停用那一段也紅、修後綠;TreeView 24 則互動測試全過,逐狀態畫面 724 格全同;全選 2000 列中位數 1.30 秒(修前 1.29、沒收成一輪一次時 3.8)。同族 Sidebar、Toolbar、Tabs、SegmentedControl、RadioGroup 實測進得去"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
