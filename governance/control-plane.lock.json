@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0e4b067e75a8284afc26f88a43ffb542b450a12b814283960c2cac2e96bb6f7f",
   "files": [
     {
-      "hash": "sha256:0ed3103aeae8ac55dea775dc3f04c5bd0fc062c0544cc59fc1a28dbff6653c19",
+      "hash": "sha256:c82f1d403b0aedd6e0f05a0117908e8790c2b17f656824be0767c259d75a4808",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57761,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a15e21abf304855b1c9b46ab973ab446ca90b5b8d4ad6ad15ce64bf2e19be004",
+      "hash": "sha256:edb709d36aab47af817392235e3fe258f13b5387b80e2845ade73e78e69911ea",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 138499,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:f178902be3a6a9607398dc76749044a24fb18001b0e5bfe21d014cb44f838a68",
+  "inputDigest": "sha256:cef3b4b21e196a29006daa47cd780a6b316652d956df0ef17f806ed74e2accd3",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:4c7ee938a98d44aa59b61396fc5ee8eb5501b1c01bb8ba41e72695e685fd834b",
+  "snapshotDigest": "sha256:adaa2492896f763484941c3e0ff6092724865f658b82df7d7e021c650d1fccf7",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -2240,7 +2240,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:2f888caeb5f9535b53192e408b40993de09c5c6f9140d5b4d6d2b26ae3d0f97d",
+      "hash": "sha256:89136bc80b520756cae8ee1253079139e898144a5c2ff01f5aa78cb729b4858f",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3633,7 +3633,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:97f15b0d42be758ae49908795daaad518c4d121e66ea01d53d5caef6dc90b5ae",
+      "hash": "sha256:fc18b079ce2f067e7f6e5a896485d86b1f0cdf84476f4b7facec2debd730ca18",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
