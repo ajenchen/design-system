@@ -145,7 +145,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="側欄結構" description="頁首固定高度，頁尾依內容決定高度。中間的 SidebarContent 可捲動，分組放入單層導覽或專案樹。">
-        <div className="flex gap-8 items-start">
+        <div className="flex gap-8 items-start max-md:flex-wrap">
           <ExampleGroup>
             <SpecLabel>展開狀態</SpecLabel>
             <SidebarPreview />
@@ -478,7 +478,7 @@ function CollapseModeFrame({ label, collapsible, open }: { label: string; collap
   return (
   <ExampleGroup align="start">
     <SpecLabel>{label}</SpecLabel>
-    <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 420, height: 220 }}>
+    <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 420, maxWidth: '100%', height: 220 }}>
       <SidebarProvider defaultOpen={open} activeId={activeId} onActiveChange={setActiveId} style={{ minHeight: 'auto', height: '100%' }}>
         <div className="flex w-full h-full">
           <Sidebar side="left" collapsible={collapsible}>
@@ -521,7 +521,7 @@ function CollapseModeFrame({ label, collapsible, open }: { label: string; collap
 function LiveToggleFrame() {
   const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
   return (
-    <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 480, height: 280 }}>
+    <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 480, maxWidth: '100%', height: 280 }}>
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId} style={{ minHeight: 'auto', height: '100%' }}>
         <div className="flex w-full h-full">
           <Sidebar side="left" collapsible="icon">

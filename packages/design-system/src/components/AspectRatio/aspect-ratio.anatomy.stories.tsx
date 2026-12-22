@@ -70,7 +70,7 @@ const InspectorDemo = () => {
           <SegmentedControlItem key={r.label} value={r.label}>{r.label}</SegmentedControlItem>
         ))}
       </SegmentedControl>
-      <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+      <div className="flex max-w-full flex-wrap items-start gap-[var(--layout-space-loose)]">
         <div className="w-[420px] max-w-full">
           <AspectRatio ratio={current.value} className="bg-muted rounded-md overflow-hidden">
             <img src={PHOTO} alt="黑膠唱盤" className="w-full h-full object-cover" />

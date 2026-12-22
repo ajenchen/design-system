@@ -10,6 +10,7 @@ import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/
 import { Input } from '@/design-system/components/Input/input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -69,12 +70,14 @@ function Region({ width, maxWidth, children }: { width: string; maxWidth: number
   )
   return (
     <ExampleGroup>
-      <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-        {maxWidth === null
-          // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
-          ? <div className="px-[var(--layout-space-loose)]">{form}</div>
-          : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
-      </div>
+      <WideFigure aria-label={`寬 ${width} 的內容區`}>
+        <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+          {maxWidth === null
+            // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
+            ? <div className="px-[var(--layout-space-loose)]">{form}</div>
+            : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
+        </div>
+      </WideFigure>
       <SpecLabel as="p" mono>
         {children}
         {g && maxWidth !== null && ` · 可用 ${g.region}px，內容 ${g.content}px，左側 ${g.left}px，右側 ${g.right}px，置中門檻 ${maxWidth + 2 * g.loose}px`}

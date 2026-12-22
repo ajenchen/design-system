@@ -10,6 +10,7 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -92,7 +93,7 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy — Trigger -> Content -> Items */}
       <ExampleSection title="按鈕、浮層與選項" description="Trigger 開啟 Content。所有選項沿用浮層的尺寸，選單列由 MenuItem 排版。">
-        <div className="flex gap-8 items-start">
+        <div className="flex gap-8 items-start max-md:flex-wrap">
           {/* Trigger -> Content flow */}
           <div className="flex flex-col gap-3">
             <SpecLabel strong>觸發流程</SpecLabel>
@@ -242,38 +243,40 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {(['sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {(['sm', 'md', 'lg'] as const).map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Item</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Item" value={itemMode} onValueChange={(v) => setItemMode(v as ItemMode)}>
+              {(['item', 'checkbox', 'subTrigger'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
+            {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
+            <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
+            </SegmentedControl>
+            {!canDanger && <SpecLabel>僅限 Item</SpecLabel>}
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">State</SpecLabel>
+            <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
+              {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Item</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Item" value={itemMode} onValueChange={(v) => setItemMode(v as ItemMode)}>
-            {(['item', 'checkbox', 'subTrigger'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Danger</SpecLabel>
-          {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取 hasDanger */}
-          <SegmentedControl size="sm" aria-label="Danger" value={hasDanger ? 'on' : 'off'} onValueChange={(v) => setDanger(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on" disabled={!canDanger}>on</SegmentedControlItem>
-          </SegmentedControl>
-          {!canDanger && <SpecLabel>僅限 Item</SpecLabel>}
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
-          <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
-            {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           {/* Live preview (static rendering — no Radix context needed) */}
@@ -652,7 +655,7 @@ export const SizeMatrix = {
 
     {/* Visual preview: all sizes side by side */}
     <ExampleSection title="預覽">
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-6 items-start max-md:flex-wrap">
         {SIZES.map((sz) => (
           <div key={sz} className="flex flex-col gap-2 items-start">
             <SpecLabel strong mono>{sz}</SpecLabel>
@@ -741,8 +744,8 @@ const StateBehaviorInner = () => {
       description={<>查看浮層開關、子選單和連續勾選。各選項的狀態顏色見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
         {/* Overlay open/close animation */}
       </ExampleSection>
-    <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code>--radix-dropdown-menu-content-transform-origin</code>。</>}>
-      <div className="flex gap-6 pt-2">
+    <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。</>}>
+      <div className="flex gap-6 pt-2 max-md:flex-wrap">
         <AnimationFrame label='data-state="closed"' state="closed" desc="透明度 0，縮放 95%" />
         <AnimationFrame label="opening" state="opening" desc="淡入並滑入" />
         <AnimationFrame label='data-state="open"' state="open" desc="透明度 1，縮放 100%" />
@@ -752,7 +755,7 @@ const StateBehaviorInner = () => {
 
     {/* Submenu expansion */}
     <ExampleSection title="展開子選單" description="滑過子選單入口約 100 ms 後展開。上一層保持開啟，右箭頭標示還有下一層。">
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-6 items-start max-md:flex-wrap">
         <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -782,7 +785,7 @@ const StateBehaviorInner = () => {
 
     {/* CheckboxItem toggle */}
     <ExampleSection title="連續勾選" description="每次勾選都會觸發 onCheckedChange，選單保持開啟。">
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-6 items-start max-md:flex-wrap">
         <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

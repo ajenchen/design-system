@@ -127,7 +127,7 @@ const BpZoneV = ({ h, color, label, sub }: { h: number; color: { bg: string; bor
 // 掛 composite 角色 = 空頭承諾(`ds-canonical/references/keyboard-model-canonical.md`「鐵律」)。
 const MenuContainer = ({ children, width = 320 }: { children: React.ReactNode; width?: number }) => (
   <div role="group" aria-label="MenuItem 設計預覽" className="rounded-lg bg-surface-raised border border-border overflow-hidden"
-    style={{ boxShadow: 'var(--elevation-200)', width }}>
+    style={{ boxShadow: 'var(--elevation-200)', width, maxWidth: '100%' }}>
     {children}
   </div>
 )
@@ -147,7 +147,7 @@ export const Overview = {
           {/* Full structure */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>含勾選框與標記的選單列</SpecLabel>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
+            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2 max-md:flex-wrap">
               {[
                 { name: 'checkbox', color: 'warning' },
                 { name: 'startIcon | avatar', color: 'info' },
@@ -166,7 +166,7 @@ export const Overview = {
           </div>
 
           {/* Prefix alignment modes */}
-          <div className="flex gap-8">
+          <div className="flex gap-8 max-md:flex-wrap">
             <div className="flex flex-col gap-2 items-start">
               <SpecLabel strong>Inline 對齊（prefix &le; 24px）</SpecLabel>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
@@ -325,7 +325,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[360px]">
           <div className="px-4 py-6 rounded-md bg-canvas border border-divider flex items-center justify-center">

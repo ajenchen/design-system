@@ -4,6 +4,7 @@ import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS, DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -102,25 +103,27 @@ export const Overview = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="月曆結構" description="年月與換月按鈕共用一列，下方依序是星期和日期。單月的兩顆按鈕靠右，多月時分居最外側。">
-        <div className="inline-flex flex-col gap-2 border-2 border-dashed border-primary/30 rounded-md p-4 bg-surface">
-          {/* 單月標頭(D16):caption 靠左、‹ › 相鄰靠右 —— 與下方「視覺一覽」實際渲染的同一排法 */}
-          <div className="flex items-center justify-between gap-2">
-            <AnatomyBox label="caption_label" color="success" />
-            <div className="flex items-center gap-2">
-              <AnatomyBox label="button_previous" color="info" />
-              <AnatomyBox label="button_next" color="info" />
+        <WideFigure aria-label="月曆結構圖">
+          <div className="inline-flex flex-col gap-2 border-2 border-dashed border-primary/30 rounded-md p-4 bg-surface">
+            {/* 單月標頭(D16):caption 靠左、‹ › 相鄰靠右 —— 與下方「視覺一覽」實際渲染的同一排法 */}
+            <div className="flex items-center justify-between gap-2">
+              <AnatomyBox label="caption_label" color="success" />
+              <div className="flex items-center gap-2">
+                <AnatomyBox label="button_previous" color="info" />
+                <AnatomyBox label="button_next" color="info" />
+              </div>
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {/* 星期順序照下方實際渲染的 zhTW(週日起,語系的 CLDR;2026-11-24 前是 date-fns 物件寫的週一起) */}
+              {['日', '一', '二', '三', '四', '五', '六'].map((d) => (
+                <AnatomyBox key={d} label="weekday" color="warning">{d}</AnatomyBox>
+              ))}
+              {Array.from({ length: 14 }).map((_, i) => (
+                <AnatomyBox key={i} label="day" color="magenta">{i + 1}</AnatomyBox>
+              ))}
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1">
-            {/* 星期順序照下方實際渲染的 zhTW(週日起,語系的 CLDR;2026-11-24 前是 date-fns 物件寫的週一起) */}
-            {['日', '一', '二', '三', '四', '五', '六'].map((d) => (
-              <AnatomyBox key={d} label="weekday" color="warning">{d}</AnatomyBox>
-            ))}
-            {Array.from({ length: 14 }).map((_, i) => (
-              <AnatomyBox key={i} label="day" color="magenta">{i + 1}</AnatomyBox>
-            ))}
-          </div>
-        </div>
+        </WideFigure>
       </ExampleSection>
 
       <ExampleSection title="視覺一覽" description="底色標示選取的日期，底線標示今天。">

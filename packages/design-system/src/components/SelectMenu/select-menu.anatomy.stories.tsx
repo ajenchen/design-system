@@ -215,7 +215,7 @@ function SelectMenuInspector() {
   }
 
   return (
-    <div className="grid grid-cols-[1fr_320px] gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
+    <div className="grid grid-cols-[1fr_320px] max-md:grid-cols-1 gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
       <ExampleStack>
         <ExampleSection title="即時預覽">
           <div className="flex items-start gap-4">

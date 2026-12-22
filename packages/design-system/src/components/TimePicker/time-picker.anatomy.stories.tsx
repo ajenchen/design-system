@@ -48,6 +48,8 @@ export const Overview: Story = {
 // ColorMatrix — Trigger(Field family)+ Panel item(MenuItem family) 色彩對照;兩層色彩分別繼承不同 SSOT,本 story 展示整合對照。
 export const ColorMatrix: Story = {
   name: '色彩對照表',
+  // 有表格的這一則用 padded(同其他元件的設計規格頁):置中版面會讓外框跟著表格內容寬走,窄畫面整頁被撐寬、表格自帶的橫捲不作用
+  parameters: { layout: 'padded' },
   render: () => {
     return (
       <ExampleStack>
@@ -146,15 +148,15 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <SpecLabel className="w-12">sm</SpecLabel>
+        <SpecLabel className="w-16 shrink-0">sm</SpecLabel>
         <LiveTimePicker size="sm" value="09:00" aria-label="小尺寸時間選擇器" />
       </div>
       <div className="flex items-center gap-3">
-        <SpecLabel className="w-12">md 預設</SpecLabel>
+        <SpecLabel className="w-16 shrink-0">md 預設</SpecLabel>
         <LiveTimePicker size="md" value="09:00" aria-label="中尺寸時間選擇器" />
       </div>
       <div className="flex items-center gap-3">
-        <SpecLabel className="w-12">lg</SpecLabel>
+        <SpecLabel className="w-16 shrink-0">lg</SpecLabel>
         <LiveTimePicker size="lg" value="09:00" aria-label="大尺寸時間選擇器" />
       </div>
     </div>

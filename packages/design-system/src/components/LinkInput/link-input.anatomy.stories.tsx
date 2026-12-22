@@ -227,7 +227,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-0 max-w-full">
           {/* Live preview */}

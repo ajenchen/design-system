@@ -68,7 +68,7 @@ export const Overview = {
         title="結構（Anatomy）"
         description="Badge 有兩種模式：Count（數字膠囊）與 Dot（純色圓點）。Count 模式個位數為正圓，多位數自動展開為膠囊。"
       >
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* Count mode */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>Count 模式</SpecLabel>
@@ -182,7 +182,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[280px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">

@@ -115,7 +115,7 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="欄位結構" description="可編輯時，點日期或月曆圖示展開面板。唯讀時只顯示日期，停用時保留月曆圖示。">
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* Edit layout */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel strong>edit</SpecLabel>
@@ -268,7 +268,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">

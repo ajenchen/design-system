@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Rating } from './rating'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -107,23 +108,25 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-20 shrink-0">Size</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-20 shrink-0">Size</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-20 shrink-0">Mode</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
+              {(['interactive', 'readOnly', 'disabled'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-20 shrink-0">Mode</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
-            {(['interactive', 'readOnly', 'disabled'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
-      <div className="flex gap-[var(--layout-space-loose)] items-start flex-wrap">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start flex-wrap">
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[300px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Rating
@@ -367,7 +370,7 @@ export const Accessibility = {
       <li>可評分時，整列是單一 <code>slider</code>。<code>aria-valuenow</code> 是整星數，<code>aria-valuetext</code> 同時說出分數與滿分。</li>
       <li>Tab 聚焦整列，向上或向右加一星，向下或向左減一星。Home 回到 0，End 設為滿分。</li>
       <li>唯讀、停用與載入時改用 <code>role="img"</code>，不佔 Tab 停留點。停用時宣告 <code>aria-disabled</code>，載入時宣告 <code>aria-busy</code>。</li>
-      <li>獨立使用唯讀評分時，提供完整名稱，例如 <code>aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"</code>。Field 內的唯讀、停用與載入中評分會自動讀出標籤與分數。</li>
+      <li>獨立使用唯讀評分時，提供完整名稱，例如 <code className="max-md:whitespace-normal">aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"</code>。Field 內的唯讀、停用與載入中評分會自動讀出標籤與分數。</li>
     </TutorialList>
   ),
 }

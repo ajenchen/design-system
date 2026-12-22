@@ -104,7 +104,7 @@ export const Inspector: Story = {
           ))}
         </SegmentedControl>
 
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1">
           <ExampleGroup>
             <SpecLabel as="div">預覽 ({STATE_DESC[state]})</SpecLabel>
             <MockDropzone state={state} />
@@ -119,27 +119,27 @@ export const Inspector: Story = {
               <div>&nbsp;&nbsp;description: text-body (via Empty)</div>
               <div>&nbsp;&nbsp;gaps: mb-4 / --item-gap-label-desc-reading-lg (via Empty)</div>
               <hr className="my-2 border-divider" />
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 max-md:flex-wrap">
                 bg: <TokenCell token={state === 'disabled' ? '--bg-disabled' : '--surface'} />
                 <SpecLabel mono>(hover/drag-over 底維持 surface,不變)</SpecLabel>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 max-md:flex-wrap">
                 border:{' '}
                 <TokenCell token={state === 'drag-over' ? '--primary-hover' : '--border'} />
                 <SpecLabel mono>(idle <code>--border</code> 元件邊框;hover=drag-over 統一 <code>--primary-hover</code>(blue-5),純 border-driven)</SpecLabel>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 max-md:flex-wrap">
                 icon glyph: <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
                 <SpecLabel mono>(via Empty→Avatar neutral;disabled 時 glyph → fg-disabled)</SpecLabel>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 max-md:flex-wrap">
                 icon bg circle: <TokenCell token="--muted" />
                 <SpecLabel mono>(disabled 時不變)</SpecLabel>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 max-md:flex-wrap">
                 text(title): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 max-md:flex-wrap">
                 text(desc): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--fg-secondary'} />
               </div>
               {state === 'disabled' && (

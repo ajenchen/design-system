@@ -138,7 +138,7 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
+      <div className="spec-inspector flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] w-[360px] max-w-full">
           <div className="px-6 py-10 rounded-md bg-canvas border border-divider">
