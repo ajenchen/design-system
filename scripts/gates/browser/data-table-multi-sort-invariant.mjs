@@ -39,8 +39,8 @@
  *        「9+」改寫成數字 / 數字變成沒有名字的圖(axe role-img-alt);sm、lg 各再跑一種長相破法 /
  *        只讓已排序的欄 ⌄ 恆顯示(chevron-sorted-always = 成品頁沒被選的「乙」→ D2 紅、D1 是對照列必綠)/
  *        每一欄 ⌄ 都恆顯示(chevron-always → D1、D2 都紅)/
- *        C 段三種 = 0.1.0-beta.151 的三個症狀:沒有項目的欄也補一個 ⌄(menu-empty-trigger → C1、C5 的 ⌄ 格紅)/ 選單最後多一條分隔線
- *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文(labels-ignored → C3、C4 篩選那格紅)),各組必紅,對照列必綠;
+ *        C 段四種:前三種 = 0.1.0-beta.151 的三個症狀,沒有項目的欄也補一個 ⌄(menu-empty-trigger → C1、C5 的 ⌄ 格紅)/ 選單最後多一條分隔線
+ *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文(labels-ignored → C3、C4 篩選那格紅)/ 第四種 = 逐欄關掉的篩選與調整寬度照樣列(column-switches-ignored → C6 關掉的三欄與把手那格紅)),各組必紅,對照列必綠;
  *        **規則本身的對照組 = 修前的建置**(`--build=<那份建置>`):R16 之前(5db512f2,三態 + 一般點擊清掉其他欄 + 選單「取消排序」清掉全部)
  *        的建置跑本閘,P / M / K / A / U 的規則列必紅(2026-11-11 實測數字寫在 commit,不抄進這裡);判定另由判定表
  *        `scripts/tests/test-data-table-sort-cycle.mjs --selftest` 以同一份修前行為當對照組。
@@ -256,6 +256,27 @@ async function injectBreak(kind) {
       }
       revert() // ⌄ 的讀屏名在注入前就畫好了,先換一次;之後新長出來的(選單項、播報、順位描述)由下面的觀察者換
       new MutationObserver(revert).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label'] })
+    }
+    if (kind === 'column-switches-ignored') {
+      // C 段:選單只看整張表、不看這一欄自己的開關(= 2026-12-22 前)—— 關掉的那一項照樣列、關掉調整寬度的欄照樣有把手
+      const add = () => {
+        for (const m of document.querySelectorAll('[role="menu"]')) {
+          const trigger = document.getElementById(m.getAttribute('aria-labelledby') || '')
+          const items = [...m.querySelectorAll('[role="menuitem"]')]
+          if (!items.length || !trigger?.closest('[data-case="switches"]')) continue
+          for (const label of ['依此欄篩選…', '自動調整寬度']) {
+            if (items.some((el) => (el.textContent || '').trim() === label) || m.querySelector(`[data-ms-fake-item="${label}"]`)) continue
+            const item = document.createElement('div'); item.setAttribute('role', 'menuitem'); item.setAttribute('data-ms-fake-item', label); item.textContent = label
+            items[items.length - 1].after(item)
+          }
+        }
+        for (const h of document.querySelectorAll('[data-case="switches"] [role="columnheader"][data-column-id]')) {
+          if (h.querySelector('[role="separator"]')) continue
+          const grip = document.createElement('div'); grip.setAttribute('role', 'separator'); h.appendChild(grip)
+        }
+      }
+      add()
+      new MutationObserver(add).observe(document.body, { subtree: true, childList: true })
     }
     if (kind === 'nine-plus-numeric') {
       // 「9+」改寫成實際順位(= 沒有上限)
@@ -792,9 +813,9 @@ async function openCaseMenu(caseId, col) {
 const closeMenu = async () => { await page.keyboard.press('Escape'); await parkPointer(page); await settle() }
 const itemsOnly = (menu) => (menu ?? []).filter((t) => t !== '|')
 const leftAreaWidth = (caseId, col) => page.evaluate((sel) => document.querySelector(sel)?.firstElementChild?.getBoundingClientRect().width ?? null, caseHead(caseId, col))
-for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separator'], ['labels-ignored']] : [[]]) {
+for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separator'], ['labels-ignored'], ['column-switches-ignored']] : [[]]) {
   if (!(await open(COLUMN_MENU_STORY, breaks))) continue
-  const emptyBreak = breaks.includes('menu-empty-trigger'); const sepBreak = breaks.includes('menu-trailing-separator'); const labelBreak = breaks.includes('labels-ignored')
+  const emptyBreak = breaks.includes('menu-empty-trigger'); const sepBreak = breaks.includes('menu-trailing-separator'); const labelBreak = breaks.includes('labels-ignored'); const switchBreak = breaks.includes('column-switches-ignored')
   // ── C1:no-hiding 的 SKU(不可排序、不能隱藏、沒有篩選與欄寬)= 沒有任何項目 ──
   const sku = await page.evaluate((sel) => { const h = document.querySelector(sel); return h ? { menu: !!h.querySelector('[data-col-menu]'), buttons: h.querySelectorAll('button').length } : null }, caseHead('no-hiding', 'sku'))
   if (!sku) { instrument('C1 no-hiding SKU', '找不到表頭'); continue }
@@ -864,11 +885,11 @@ for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separat
     const opened = await openCaseMenu('switches', column)
     if (!opened) { instrument(`C6 switches ${column}`, '找不到 ⌄'); continue }
     const want = ['升冪排序', '降冪排序', '依此欄篩選…', '隱藏欄位', '自動調整寬度'].filter((item) => !off.includes(item))
-    check('C', `C6 ${column}:選單${off.length ? `少了「${off[0]}」、其餘照列` : '五項都在'}`, JSON.stringify(itemsOnly(opened.menu)) === JSON.stringify(want), `實得 ${JSON.stringify(opened.menu)}`, { control: !labelBreak })
+    check('C', `C6 ${column}:選單${off.length ? `少了「${off[0]}」、其餘照列` : '五項都在'}`, JSON.stringify(itemsOnly(opened.menu)) === JSON.stringify(want), `實得 ${JSON.stringify(opened.menu)}`, { control: !switchBreak || !off.length })
     await closeMenu()
   }
   const grips = await page.evaluate(() => [...document.querySelectorAll('[data-case="switches"] [role="columnheader"][data-column-id]')].filter((h) => h.querySelector('[role="separator"]')).map((h) => h.getAttribute('data-column-id')))
-  check('C', 'C6 欄寬把手:關掉調整寬度的欄(Stock)沒有,其餘三欄都有', JSON.stringify(grips) === JSON.stringify(['name', 'sku', 'category']), JSON.stringify(grips), { control: true })
+  check('C', 'C6 欄寬把手:關掉調整寬度的欄(Stock)沒有,其餘三欄都有', JSON.stringify(grips) === JSON.stringify(['name', 'sku', 'category']), JSON.stringify(grips), { control: !switchBreak })
   // ── C5:整張表 enableColumnMenu={false}(workspace 2026-11-27 追加)—— 每一欄都沒有 ⌄、點表頭 / 鍵盤照常排序 ──
   const OFF = '[data-case="menu-off"]'
   const off = await page.evaluate((scope) => [...document.querySelectorAll(`${scope} [role="columnheader"][data-column-id]`)].map((h) => ({ id: h.getAttribute('data-column-id'), menu: !!h.querySelector('[data-col-menu]'), buttons: h.querySelectorAll('button').length })), OFF)
