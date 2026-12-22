@@ -89,6 +89,17 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 
 > **FileUpload 常出現在 form**(`*試算表檔案` 欄位等)—— `variant` 只決定「觸發外觀大小」,**非「form vs 非 form」**;兩者都常在 form 裡。
 
+## 放進 Field
+
+放進 `<Field>` 就跟著它,不用另外傳(解析順序 `../Field/field-controls.spec.md`「Field context cascade」):
+
+| Field | FileUpload |
+|---|---|
+| 停用 | 同自己的 `disabled`;自己寫了 `disabled` 時以自己的為準 |
+| 唯讀 / 純顯示 | 只留檔案清單:不畫拖放區或按鈕、沒有移除鈕,`fileActions`(下載、預覽)照舊;沒有檔案顯示「-」(`../Field/field-controls.spec.md`「null / undefined 值」)【AI 推導 2026-12-22】 |
+| 出錯 | 拖放區邊框 `border-error`(滑過 / 拖進來 `border-error-hover`);`variant="button"` 的按鈕不變色,靠 `<FieldError>` |
+| 名稱與說明 | 讀屏名稱 = 欄位標籤 + 觸發外觀自己的字;說明接 `<FieldDescription>`,出錯時再接錯誤訊息 |
+
 ## dropzone children 插槽 vs 預設結構
 
 **預設**:直接渲染 `<Empty icon={Upload} title description />`——**重用 Empty 元件擁有的「icon + title + description 垂直居中」SSOT**(`../Empty/empty.spec.md`)。FileUpload 自己不重畫這套 layout,避免字體 / gap / icon 尺寸未來雙邊漂移。
