@@ -102,102 +102,100 @@ const InspectorView = () => {
   const [open, setOpen] = useState<string>('item-1')
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-[1fr_320px] gap-6">
-        {/* 左:即時預覽 + 藍圖 */}
-        <ExampleStack>
-          <ExampleSection title="即時預覽">
-            <ExampleGroup>
-              <div className="border border-border rounded-md p-4">
-                <Accordion
-                  type="single"
-                  collapsible
-                  value={open}
-                  onValueChange={(v) => setOpen(v)}
-                >
-                  <AccordionItem value="item-1">
-                    <AccordionTrigger>如何更改訂閱方案？</AccordionTrigger>
-                    <AccordionContent>
-                      在帳單設定中選擇新方案。升級立即生效，降級從下一個帳單週期開始。
-                    </AccordionContent>
-                  </AccordionItem>
-                  <AccordionItem value="item-2">
-                    <AccordionTrigger>支援 SSO 嗎?</AccordionTrigger>
-                    <AccordionContent>企業方案支援 SAML 2.0。</AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              </div>
-              <DocText>目前展開的項目為 <code>{open || '無'}</code>。</DocText>
-            </ExampleGroup>
-          </ExampleSection>
+    <div className="grid grid-cols-[1fr_320px] gap-[calc(var(--layout-space-loose)*2)]">
+      {/* 左:即時預覽 + 藍圖 */}
+      <ExampleStack>
+        <ExampleSection title="即時預覽">
+          <ExampleGroup>
+            <div className="border border-border rounded-md p-4">
+              <Accordion
+                type="single"
+                collapsible
+                value={open}
+                onValueChange={(v) => setOpen(v)}
+              >
+                <AccordionItem value="item-1">
+                  <AccordionTrigger>如何更改訂閱方案？</AccordionTrigger>
+                  <AccordionContent>
+                    在帳單設定中選擇新方案。升級立即生效，降級從下一個帳單週期開始。
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="item-2">
+                  <AccordionTrigger>支援 SSO 嗎?</AccordionTrigger>
+                  <AccordionContent>企業方案支援 SAML 2.0。</AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </div>
+            <DocText>目前展開的項目為 <code>{open || '無'}</code>。</DocText>
+          </ExampleGroup>
+        </ExampleSection>
 
-          <ExampleSection title="藍圖(Blueprint)" description="標題左右各留 4px，再用負外距維持文字和箭頭對齊底線兩端。鍵盤焦點框與文字相隔 2px。">
-            <div className="border border-border rounded-md p-4 max-w-[520px] bg-muted/40">
-              <div className="border border-dashed border-primary-hover py-1 px-2 rounded mb-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-body font-medium text-foreground">如何更改訂閱方案？</span>
-                  <ChevronDown size={16} className="text-fg-muted shrink-0" aria-hidden />
-                </div>
-                <SpecLabel as="p" className="mt-1 font-mono">
-                  py-4 · text-body · font-medium · flex items-center justify-between · gap-2
-                </SpecLabel>
+        <ExampleSection title="藍圖(Blueprint)" description="標題左右各留 4px，再用負外距維持文字和箭頭對齊底線兩端。鍵盤焦點框與文字相隔 2px。">
+          <div className="border border-border rounded-md p-4 max-w-[520px] bg-muted/40">
+            <div className="border border-dashed border-primary-hover py-1 px-2 rounded mb-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-body font-medium text-foreground">如何更改訂閱方案？</span>
+                <ChevronDown size={16} className="text-fg-muted shrink-0" aria-hidden />
               </div>
-              <div className="border border-dashed border-fg-muted py-2 px-2 rounded">
-                <p className="text-body text-fg-secondary">在帳單設定中選擇新方案。</p>
-                <SpecLabel as="p" className="mt-1 font-mono">
-                  pb-4 · text-body · text-fg-secondary · overflow-hidden(打開且動畫停下後 overflow-visible)
-                </SpecLabel>
-              </div>
-              <SpecLabel as="p" className="mt-3 font-mono">
-                AccordionItem: border-b border-divider
+              <SpecLabel as="p" className="mt-1 font-mono">
+                py-4 · text-body · font-medium · flex items-center justify-between · gap-2
               </SpecLabel>
             </div>
-          </ExampleSection>
-        </ExampleStack>
-
-        {/* 右:Inspect 面板 */}
-        <ExampleSection title="Inspect 面板">
-          <SpecLabel as="div" tone="foreground" className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-4">
-            <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">LAYOUT</SpecLabel>
-              <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">trigger padding-y</span> · <span className="font-mono">py-4</span> (16px)</li>
-                <li><span className="font-mono">trigger padding-x</span> · 4px(焦點框位置,負外距借回)</li>
-                <li><span className="font-mono">content padding-bottom</span> · <span className="font-mono">pb-4</span> (16px)</li>
-                <li><span className="font-mono">trigger gap</span> · <span className="font-mono">gap-2</span> (8px)</li>
-                <li><span className="font-mono">chevron size</span> · <span className="font-mono">16px</span></li>
-                <li><span className="font-mono">item border</span> · <span className="font-mono">border-b</span></li>
-              </ul>
-            </ExampleGroup>
-            <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">COLOR</SpecLabel>
-              <ul className="flex flex-col gap-1">
-                <li><TokenCell token="--foreground" display="trigger · text-foreground" /></li>
-                <li><TokenCell token="--fg-secondary" display="hover · text-fg-secondary" /></li>
-                <li><TokenCell token="--fg-muted" display="chevron · text-fg-muted" /></li>
-                <li><TokenCell token="--fg-secondary" display="content · text-fg-secondary" /></li>
-                <li><TokenCell token="--divider" display="item border · border-divider" /></li>
-                <li><TokenCell token="--ring" display="focus ring · focus-ring-inset" /></li>
-              </ul>
-            </ExampleGroup>
-            <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">TYPOGRAPHY</SpecLabel>
-              <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">trigger</span> · <span className="font-mono">text-body</span> + <span className="font-mono">font-medium</span></li>
-                <li><span className="font-mono">content</span> · <span className="font-mono">text-body</span> (regular)</li>
-              </ul>
-            </ExampleGroup>
-            <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">MOTION</SpecLabel>
-              <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">chevron rotate</span> · <span className="font-mono">200ms --motion-easing-standard</span>(同內容)</li>
-                <li><span className="font-mono">content open / close</span> · <span className="font-mono">disclosureMotion 200ms</span></li>
-                <li><span className="font-mono">reduced motion</span> · <span className="font-mono">不播</span></li>
-              </ul>
-            </ExampleGroup>
-          </SpecLabel>
+            <div className="border border-dashed border-fg-muted py-2 px-2 rounded">
+              <p className="text-body text-fg-secondary">在帳單設定中選擇新方案。</p>
+              <SpecLabel as="p" className="mt-1 font-mono">
+                pb-4 · text-body · text-fg-secondary · overflow-hidden(打開且動畫停下後 overflow-visible)
+              </SpecLabel>
+            </div>
+            <SpecLabel as="p" className="mt-3 font-mono">
+              AccordionItem: border-b border-divider
+            </SpecLabel>
+          </div>
         </ExampleSection>
-      </div>
+      </ExampleStack>
+
+      {/* 右:Inspect 面板 */}
+      <ExampleSection title="Inspect 面板">
+        <SpecLabel as="div" tone="foreground" className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-4">
+          <ExampleGroup>
+            <SpecLabel as="p" className="font-mono">LAYOUT</SpecLabel>
+            <ul className="flex flex-col gap-1">
+              <li><span className="font-mono">trigger padding-y</span> · <span className="font-mono">py-4</span> (16px)</li>
+              <li><span className="font-mono">trigger padding-x</span> · 4px(焦點框位置,負外距借回)</li>
+              <li><span className="font-mono">content padding-bottom</span> · <span className="font-mono">pb-4</span> (16px)</li>
+              <li><span className="font-mono">trigger gap</span> · <span className="font-mono">gap-2</span> (8px)</li>
+              <li><span className="font-mono">chevron size</span> · <span className="font-mono">16px</span></li>
+              <li><span className="font-mono">item border</span> · <span className="font-mono">border-b</span></li>
+            </ul>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="p" className="font-mono">COLOR</SpecLabel>
+            <ul className="flex flex-col gap-1">
+              <li><TokenCell token="--foreground" display="trigger · text-foreground" /></li>
+              <li><TokenCell token="--fg-secondary" display="hover · text-fg-secondary" /></li>
+              <li><TokenCell token="--fg-muted" display="chevron · text-fg-muted" /></li>
+              <li><TokenCell token="--fg-secondary" display="content · text-fg-secondary" /></li>
+              <li><TokenCell token="--divider" display="item border · border-divider" /></li>
+              <li><TokenCell token="--ring" display="focus ring · focus-ring-inset" /></li>
+            </ul>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="p" className="font-mono">TYPOGRAPHY</SpecLabel>
+            <ul className="flex flex-col gap-1">
+              <li><span className="font-mono">trigger</span> · <span className="font-mono">text-body</span> + <span className="font-mono">font-medium</span></li>
+              <li><span className="font-mono">content</span> · <span className="font-mono">text-body</span> (regular)</li>
+            </ul>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="p" className="font-mono">MOTION</SpecLabel>
+            <ul className="flex flex-col gap-1">
+              <li><span className="font-mono">chevron rotate</span> · <span className="font-mono">200ms --motion-easing-standard</span>(同內容)</li>
+              <li><span className="font-mono">content open / close</span> · <span className="font-mono">disclosureMotion 200ms</span></li>
+              <li><span className="font-mono">reduced motion</span> · <span className="font-mono">不播</span></li>
+            </ul>
+          </ExampleGroup>
+        </SpecLabel>
+      </ExampleSection>
     </div>
   )
 }

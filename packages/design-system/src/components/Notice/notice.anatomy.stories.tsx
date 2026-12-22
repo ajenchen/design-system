@@ -227,7 +227,7 @@ function NoticeInspector() {
   const [dismissible, setDismissible] = useState(true)
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 max-w-5xl">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
       {/* Left: live preview */}
       <ExampleStack>
         <ExampleSection title="即時預覽">
