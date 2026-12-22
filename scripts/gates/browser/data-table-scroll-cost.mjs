@@ -89,13 +89,15 @@ const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, keyScrollStyle: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, keyScrollStyle: 0, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
   // rowOpFresh(R6)= 一列的段數(左釘選 / 中間 / 右釘選):單列操作只准那一列的元素重算
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
-  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET }
+  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+// restBuffer(S4)= 停住沒捲過時可視窗下方多掛的列:元件預設 overscan 5 + 1(列高估算的捨入);dragFresh / dragRuns = 拖欄寬中重算的列元素 / 每步元件函式跑幾次(拖釘選欄多一次:中段可用寬真的變了)
+const SCROLL_BUFFER = 10 // 捲過之後每一側的緩衝(data-table.tsx AG_GRID_ROW_BUFFER)
 const STORIES = ['design-system-components-datatable-展示--roadmap-all-in-one', 'design-system-components-datatable-展示--virtual-scroll']
 // 開 story 後要求版面連續靜止幾個影格才開始量(新列的掛載副作用鏈 —— Radix ref-state → 格內量測 → 標籤摺疊 —— 是一格一格推進的)
 const SETTLE_FRAMES = 10
@@ -316,6 +318,28 @@ const pendingCardCrawlProbe = async (page) => {
 }
 
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
+// ── S4 停住時只掛看得到的列與預設緩衝、拖欄寬不重畫別的列(2026-12-22;data-table-scroll-performance.spec.md「預掛緩衝」現況 / 六之三)──
+// 首次渲染、排序、篩選、拖欄寬的時間大半是「畫幾列 × 重畫幾次」。這兩個數字和機器快慢無關,所以閘數它們、不量毫秒
+// (0.1.0-beta.168 開發中緩衝由 5 改 10,首次渲染 / 排序 / 篩選慢了 16–32%,而當時的閘只數捲動時的成本,全綠)。
+const REST_STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
+const DRAG_STEPS = 12
+// 掛著的列、其中看得到的(在黏頂表頭下緣與捲動盒下緣之間);表頭與兩側多掛的列分開回報
+const mountedRows = (page) => page.evaluate(() => {
+  const box = document.querySelector('[data-datatable-hscroll]'); const b = box.getBoundingClientRect()
+  const top = Math.max(...[...box.querySelectorAll('[role="columnheader"]')].map((h) => h.getBoundingClientRect().bottom)); const bottom = b.top + box.clientHeight
+  const seen = new Map()
+  for (const r of box.querySelectorAll('[data-datatable-rows] [data-row-index]')) { const q = r.getBoundingClientRect(); seen.set(r.getAttribute('data-row-index'), q.bottom <= top + 1 ? 'above' : q.top >= bottom - 1 ? 'below' : 'visible') }
+  const n = (k) => [...seen.values()].filter((v) => v === k).length
+  return { mounted: seen.size, visible: n('visible'), above: n('above'), below: n('below') }
+})
+// 拖曳中每一步:被拖那一欄,掛著的每一格都要跟欄頭同寬(列沒有重畫,格寬是另外寫的 —— 沒寫到就是表頭與內容錯開)
+const columnWidthGap = (page, colId) => page.evaluate((id) => {
+  const box = document.querySelector('[data-datatable-hscroll]')
+  const w = box.querySelector(`[role="columnheader"][data-column-id="${CSS.escape(id)}"]`)?.getBoundingClientRect().width
+  const cells = [...box.querySelectorAll(`[data-row-index] > [data-column-id="${CSS.escape(id)}"]`)]
+  return { head: w ?? -1, cells: cells.length, off: cells.filter((c) => Math.abs(c.getBoundingClientRect().width - w) > 0.5).length }
+}, colId)
+
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
 const BASE = server.origin
 const probeDir = mkdtempSync(join(tmpdir(), 'gbcr-probe-'))
@@ -748,6 +772,90 @@ try {
       console.log(`${r.cardDuringScroll ? '✗' : '✓'} ${short} S3 名片正要開時慢慢捲:捲動期間名片${r.cardDuringScroll ? `打開了(開始捲動後 ${r.cardMs}ms)` : '沒有打開'}(慢捲淨移 ${r.crawled}px、${r.n} 次捲動、相鄰最長隔 ${r.maxGap}ms、結束時指標仍在頭像上;要不打開)`)
       console.log(`${r.reached ? '✓' : '✗'} ${short} S3 慢捲之後再滾兩格:捲動盒${r.reached ? `照常捲動(多捲 ≥ ${CRAWL_AFTER_PX}px)` : `少捲了(沒有多捲到 ${CRAWL_AFTER_PX}px,滾輪被名片接走)`}(捲動位置 ${r.top.join(' → ')})`)
       break
+    }
+  }
+  // ── S4 停住時掛幾列、拖欄寬重畫幾列 ──
+  {
+    const short = 'roadmap-all-in-one'
+    let opened = true
+    try {
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(REST_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push(REST_STORY); console.log(`✗ ${error.message}`); opened = false
+    }
+    if (opened) {
+      const rest = (label, m) => {
+        const ok = m.below <= BUDGET.restBuffer && m.above === 0
+        if (!ok) failed++
+        console.log(`${ok ? '✓' : '✗'} ${short} S4 ${label}:掛著 ${m.mounted} 列 = 看得到 ${m.visible} + 可視窗下方 ${m.below}(≤ ${BUDGET.restBuffer})+ 上方 ${m.above}(要 0)`)
+      }
+      const first = await mountedRows(page)
+      if (first.visible < 5) instrument(REST_STORY, `:S4 看得到的列只有 ${first.visible} 列 —— 沒量到一屏`)
+      else {
+        rest('首次渲染停住', first)
+        const sortHead = await page.evaluate(() => { const h = document.querySelectorAll('[data-datatable-hscroll] [role="columnheader"][aria-sort]')[0]; if (!h) return null; const b = h.getBoundingClientRect(); return { x: b.left + 24, y: b.top + b.height / 2 } })
+        const order = () => page.evaluate(() => [...document.querySelectorAll('[data-datatable-hscroll] [role="columnheader"]')].map((h) => h.getAttribute('aria-sort')).join())
+        const before = await order()
+        if (sortHead) { await page.mouse.click(sortHead.x, sortHead.y); await page.waitForTimeout(400) }
+        if (!sortHead || await order() === before) instrument(REST_STORY, ':S4 點了欄頭但排序沒變')
+        else rest('排序換掉整批列之後停住', await mountedRows(page))
+        // 對照組一:捲動過的表格兩側要有捲動用的緩衝(同一個計數器必須看得到;看不到 = 上面兩條的綠燈不構成證據,也代表捲動緩衝沒放寬)
+        await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop += 1200 }); await page.waitForTimeout(500)
+        const wide = await mountedRows(page)
+        const wideOk = Math.min(wide.above, wide.below) >= SCROLL_BUFFER - 2
+        console.log(`${wideOk ? '✓' : '✗'} ${short} S4 對照組一(捲過之後):上方 ${wide.above} 列、下方 ${wide.below} 列(各要 ≥ ${SCROLL_BUFFER - 2} = 捲動用的緩衝)`)
+        if (!wideOk) { failed++; controlBad++ }
+
+        // 拖欄寬:左釘選欄與中段欄各拖一次(拖釘選欄時中段的可用寬每一步也跟著變,是另一條會讓整張表重畫的路)
+        const targets = await page.evaluate(() => {
+          const out = {}
+          for (const h of document.querySelectorAll('[data-datatable-hscroll] [role="columnheader"][data-column-id]')) {
+            const s = h.querySelector('[role="separator"][aria-valuenow]'); if (!s) continue
+            const b = s.getBoundingClientRect(); const x = b.left + b.width / 2; const y = b.top + b.height / 2
+            if (!(x > 0 && x < innerWidth - 80 && s.contains(document.elementFromPoint(x, y)))) continue
+            const row = document.querySelector(`[data-datatable-hscroll] [data-row-index] > [data-column-id="${CSS.escape(h.getAttribute('data-column-id'))}"]`)
+            const side = row?.closest('[data-datatable-panel]')?.getAttribute('data-datatable-panel')
+            if (side) out[side] ??= h.getAttribute('data-column-id')
+          }
+          return out
+        })
+        if (!targets.left || !targets.center) instrument(REST_STORY, `:S4 找不到可以拖的左釘選欄與中段欄(${JSON.stringify(targets)})`)
+        else for (const [name, id] of [['左釘選欄', targets.left], ['中段欄', targets.center]]) {
+          const zero = () => page.evaluate(() => { window.__dtRowRenderStats = { fresh: 0, missIdx: {}, renders: 0 } })
+          const read = () => page.evaluate(() => ({ fresh: window.__dtRowRenderStats.fresh, renders: window.__dtRowRenderStats.renders }))
+          const at = await page.evaluate((c) => { const b = document.querySelector(`[data-datatable-hscroll] [role="columnheader"][data-column-id="${CSS.escape(c)}"] [role="separator"]`).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } }, id)
+          const w0 = (await columnWidthGap(page, id)).head
+          await page.mouse.move(at.x, at.y); await page.waitForTimeout(200); await page.mouse.down()
+          await page.mouse.move(at.x + 1, at.y); await page.waitForTimeout(200)
+          await zero()
+          let off = 0; let cells = 0
+          for (let i = 1; i <= DRAG_STEPS; i++) {
+            await page.mouse.move(at.x + 1 + i * 5, at.y); await page.waitForTimeout(40)
+            const g = await columnWidthGap(page, id); off += g.off; cells += g.cells
+          }
+          const during = await read(); const w1 = (await columnWidthGap(page, id)).head
+          // 對照組二:把一格改成別的寬,對齊的計數器必須看得到(拖曳中的下一次重畫 / 放開會蓋回去)
+          await page.evaluate((c) => { const el = document.querySelector(`[data-datatable-hscroll] [data-row-index] > [data-column-id="${CSS.escape(c)}"]`); el.style.width = '17px'; el.style.minWidth = '17px'; el.style.flex = 'none' }, id)
+          const ctrlOff = (await columnWidthGap(page, id)).off
+          await page.mouse.up(); await page.waitForTimeout(300)
+          const after = await read()
+          // 對照組三:鍵盤調一步照舊整張重畫,同一個計數器必須看得到
+          await zero(); await page.evaluate((c) => document.querySelector(`[data-datatable-hscroll] [role="columnheader"][data-column-id="${CSS.escape(c)}"] [role="separator"]`).focus(), id)
+          await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(300)
+          const key = await read()
+          if (w1 - w0 < DRAG_STEPS * 5 - 2 || cells === 0) { instrument(REST_STORY, `:S4 拖${name} ${DRAG_STEPS} 步,欄寬 ${w0} → ${w1},量到 ${cells} 格 —— 沒拖到`); continue }
+          const perStep = id === targets.left ? BUDGET.dragRunsPinned : BUDGET.dragRuns
+          const freshOk = during.fresh <= BUDGET.dragFresh; const runOk = during.renders <= DRAG_STEPS * perStep; const offOk = off === 0
+          for (const ok of [freshOk, runOk, offOk]) if (!ok) failed++
+          console.log(`${freshOk ? '✓' : '✗'} ${short} S4 拖${name}寬 ${DRAG_STEPS} 步:拖曳中重算的列元素 ${during.fresh} ≤ ${BUDGET.dragFresh}(放開後補 ${after.fresh - during.fresh})`)
+          console.log(`${runOk ? '✓' : '✗'} ${short} S4 拖${name}寬 ${DRAG_STEPS} 步:表格元件函式跑了 ${during.renders} 次 ≤ ${DRAG_STEPS * perStep}(每步 ${perStep} 次;再多就是量測值沒變的空跑)`)
+          console.log(`${offOk ? '✓' : '✗'} ${short} S4 拖${name}寬 ${DRAG_STEPS} 步:每一步掛著的格都和欄頭同寬,不同寬的 ${off} 格(共比 ${cells} 格)`)
+          const ctrlOk = ctrlOff > 0 && key.fresh > 0 && key.renders > 0
+          console.log(`${ctrlOk ? '✓' : '✗'} ${short} S4 ${name}對照組二、三:改掉一格的寬數到 ${ctrlOff} 格不同寬(要 > 0);鍵盤調一步重算 ${key.fresh} 個列元素、函式跑 ${key.renders} 次(都要 > 0)`)
+          if (!ctrlOk) { failed++; controlBad++ }
+        }
+      }
     }
   }
   // ── 1px 段儀器的三面對照組(2026-09-21,同一趟、同一個 page 跑完)──

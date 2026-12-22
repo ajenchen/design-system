@@ -892,6 +892,7 @@ export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableC
 const EMPTY_COLUMN_IDS: string[] = []
 // 同款:非虛擬模式下 `rowVirtualItems` 的空陣列。寫成字面值 `[]` 每次 render 都是新身分,拿它當相依的 effect(焦點掉到 body 的補對)
 // 就每次 render 都跑(exhaustive-deps 2026-09-29)。
+const NO_RESOLVED_WIDTHS: Map<string, number> = new Map()
 const EMPTY_VIRTUAL_ITEMS: VirtualItem[] = []
 // 表頭面板:**只帶底色**。底色**畫在 panel 不畫在 row**,因為 `--muted` 是半透明,
 // 兩層會疊出兩種深淺(見 renderHeaderRow 的註解)。三個 panel 共用同一個常數 = 單一住所。
@@ -2698,9 +2699,9 @@ function DataTableInner<TData extends RowData>(
   // 放開 / 鍵盤每步由 onValueCommit 直接 fire onColumnResize 並推進 snapshot(避免 effect 二次 fire)。
   const liveColumnResizeRef = React.useRef(false)
   // 用指標拖欄寬的期間,列照「開始拖那一刻」的欄寬快取、不重畫;被拖那一欄的格子寬由下方 layout effect 直接寫(2026-12-22)。
-  // 為什麼:欄寬是列元素快取的全表依賴,每動一步整張表掛著的列全部重畫(500 列範例 16 步 = 列元素 1500 次)。
+  // 為什麼:欄寬是列元素快取的全表依賴,每動一步整張表掛著的列全部重畫。
   // AG Grid 同一個做法:欄寬變了只對那一欄的格子寫 `width`
-  // (https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts)。
+  // (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts)。
   // null = 沒有在拖。鍵盤調整與「自動調整寬度」不經過這裡(一次一步,照舊重畫)。
   const pointerResizingRef = React.useRef(false)
   const holdingSizingRef = React.useRef(false)
@@ -2778,7 +2779,7 @@ function DataTableInner<TData extends RowData>(
    * 世界級對照(2026-09-03 讀 AG Grid v33.3.2 第一手原始碼,經跨模型獨立取證;
    * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyComp.ts#L28-L60、
    * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/headerRendering/cells/column/headerCellCtrl.ts#L428、
-   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135):
+   * https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135):
    * **結構性免疫來自「寬度只算一次」,不是來自「把 header 塞進捲動容器」** —— 這兩件事
    * 是分開的,先前這段註解把它們綁在一起是錯的:
    * - AG Grid v33.3.2(2026-09 時對照的那一代,見 data-table.spec.md「對照基準的版本政策」)的 header **就是獨立 viewport**,由 `GridBodyScrollFeature`
@@ -2801,9 +2802,9 @@ function DataTableInner<TData extends RowData>(
    */
   // 2026-12-13 BL-011 第 2 步:上面說的縱軸補償(`hScrollbarGutter`,釘選區的透明讓位下邊框)已退場 —— 三區在同一個直向捲動盒裡,
   // 可視列高天生相等;水平捲軸改成表身下方一整條原生代理(見 BODY)。代理的厚度 = 這台機器的傳統捲軸厚度(探針量,overlay 捲軸 = 0)。
-  const [hScrollThickness, setHScrollThickness] = useMeasuredState(0)
+  const [hScrollThickness, setHScrollThickness] = useMeasuredState<number>(0)
   /** 三區內容寬是否超過捲動盒可視寬(有才畫代理捲軸)。 */
-  const [hasHOverflow, setHasHOverflow] = useMeasuredState(false)
+  const [hasHOverflow, setHasHOverflow] = useMeasuredState<boolean>(false)
   const hScrollProbeRef = React.useRef<HTMLDivElement>(null)
   /**
    * Header 內容尾端要補的 spacer 寬 = center body 垂直捲軸佔掉的寬度。
@@ -2813,11 +2814,11 @@ function DataTableInner<TData extends RowData>(
    * `if (relevantWidth === 0 && scrollVisibleSvc.verticalScrollShowing) totalWidth += scrollVisibleSvc.getScrollbarWidth()`
    * (https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/centerWidthFeature.ts#L48-L53)。
    */
-  const [vScrollbarSpacer, setVScrollbarSpacer] = useMeasuredState(0)
+  const [vScrollbarSpacer, setVScrollbarSpacer] = useMeasuredState<number>(0)
   /** 單盒結構:表頭(在捲動盒裡黏頂)的高 —— 盒高要加上它、直向代理捲軸從它下緣開始(AG `.ag-body-vertical-scroll-start-spacer`)。 */
-  const [agHeaderH, setAgHeaderH] = useMeasuredState(0)
+  const [agHeaderH, setAgHeaderH] = useMeasuredState<number>(0)
   /** 單盒結構:捲動盒直向捲得動(有才畫直向代理)、以及直向代理內層要多高(= 捲動盒內容高 − 表頭高)。 */
-  const [hasVOverflow, setHasVOverflow] = useMeasuredState(false)
+  const [hasVOverflow, setHasVOverflow] = useMeasuredState<boolean>(false)
   // 直向代理內層的高直接寫 DOM、不經 React(AG `fakeVScrollComp` 同樣直接設內層高):列高量測回填會一路改捲動盒內容高,
   // 經 state 的話每一次都要整張表重畫一輪(捲動中由 ResizeObserver 觸發、排在下一個工作)。代理掛上時由 callback ref 補寫目前的值。
   const vScrollContentHRef = React.useRef(0)
@@ -2874,7 +2875,7 @@ function DataTableInner<TData extends RowData>(
     }, 0)
   }, [])
   /** Center body 的內容寬(已扣掉垂直捲軸)—— 欄寬分配的唯一輸入。 */
-  const [centerBodyWidth, setCenterBodyWidth] = useMeasuredState(0)
+  const [centerBodyWidth, setCenterBodyWidth] = useMeasuredState<number>(0)
   /**
    * 同一個量測值的事件當下讀法(雙擊欄寬把手 auto-fit 的上限)。auto-fit 寫在表頭列的 render 裡,表頭列照 headerEpochDeps 快取;
    * 直接讀 state 會把「快取那一刻的寬」關進閉包 —— 寬度變了、表頭列沒重畫,auto-fit 仍用舊寬(row-cache-deps 靜態閘抓到,2026-12-14 規格核對 B-5)。
@@ -2917,11 +2918,11 @@ function DataTableInner<TData extends RowData>(
   // 空表(2026-11-26,產品 canary 回報 C2;data-table.spec.md「空表」):表身只畫中間區那一格、左右釘選面板不畫,
   // 中間捲動區因此是整表的可見寬。欄寬分配要的仍是「表頭中間區的寬」→ 量表頭;Empty 置中要的是可見寬 → 另記一個值。
   const isEmptyRef = React.useRef(isEmpty)
-  const [emptyVisibleWidth, setEmptyVisibleWidth] = useMeasuredState(0)
+  const [emptyVisibleWidth, setEmptyVisibleWidth] = useMeasuredState<number>(0)
   // 中間捲動區此刻捲不捲得動(任一軸捲動距離 > 1px;1px 以內當放得下 = 小數像素捨入,同 ScrollArea `useViewportOverflows`)
   // —— 決定它要不要當 Tab 停點(BL-360,見中間區 tabIndex)。量之前(SSR、掛載前)當捲得動:沒量到時寧可多一個停點,
   // 也不要讓真的捲得動的表鍵盤到不了;掛載後同一個 layout effect 就量到實值,畫面不會看到中間狀態。
-  const [centerScrollable, setCenterScrollable] = useMeasuredState(true)
+  const [centerScrollable, setCenterScrollable] = useMeasuredState<boolean>(true)
   // 橫向單一寫入口(applyScrollX,宣告在下方三區那一段)的參照:量測這支是穩定的 callback,透過 ref 呼叫,不必把它掛進依賴
   const applyScrollXRef = React.useRef<(raw: number) => void>(() => {})
   const measureScrollbarGutters = React.useCallback(() => {
@@ -3339,14 +3340,14 @@ function DataTableInner<TData extends RowData>(
     // isScrolling 直接讀實例當下的值(不是上一次 commit effect 的快照 —— 快照晚一個 commit,停捲後多等一次 150ms 的 commit 才開始補)
     const scrolling = offsetChanged || (virtualizerRef.current?.isScrolling ?? S.wasScrolling)
     S.scrolling = scrolling
-    // 列緩衝(2026-12-14 起):固定 `rowBuffer` 10(AG_GRID_ROW_BUFFER;出處見下方 virtualizer 的 overscan),
+    // 捲動用的列緩衝(2026-12-14 起):固定 `rowBuffer` 10(AG_GRID_ROW_BUFFER;出處見下方 virtualizer 的 overscan),
     // 不低於 consumer 的 overscan(列拖曳另有下限,見 effectiveOverscan)。兩容器結構時代的自適應(按「一次全量 commit 留在
     // 50ms 長工界線內」算付得起的列數,data-table-scroll-performance.spec.md「預掛緩衝」)在這個結構上兩面量測,中央區最長連續空白
     // 反而變長(同機 n=3 中位數 269 / 35ms),所以拿掉。`S.overscan` 就是實際套用的值:`data-shell-state` 的 overscan 欄位讀它,
     // 回報的與套用的是同一個數(M37)。
     // **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),一開始捲就放寬到 10**(2026-12-22):每側 10 列是給捲動用的,
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
-    // 捲動的第一次重畫就把兩側補到 10,之後停住也留著(不為了收回幾列再重畫一次);掛著的列大半換掉(`replaced`)才從頭算。
+    // 捲動的第一次重畫就把兩側補到 10,之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
     if (scrolling) S.wide = true
     else if (S.wide && S.lastRows !== rows) {
@@ -3465,7 +3466,7 @@ function DataTableInner<TData extends RowData>(
   // **捲得比重畫快時**(`outrunNow`;lib/scroll-outrun.ts)捲動方向那一側退回基本緩衝、反向那一側不掛:這時掛出去的列落地前就整批被捲過去,
   // 多掛只讓每一次重畫更長。這個狀態一變(進入 / 退出 / 停捲),範圍要當場重算 —— 所以它是這個函式的依賴,不是只從 ref 讀
   // (TanStack 只在可視範圍、overscan 或這個函式換了的時候重算;只從 ref 讀,停下來之後反向那一側會一直空著)。
-  // `S.lead` / `S.trail` 記這一次實際套用的列數,`data-shell-state` 的 lead / trail 欄位讀它(回報的與套用的是同一個數,M37)。
+  // 可視窗下緣外、被黏頂表頭頂下去的列(rowsBelowFold)從下方那一側扣掉。`S.lead` / `S.trail` 記扣之前的列數,`data-shell-state` 的 lead / trail 欄位讀它(回報的與套用的是同一個數,M37)。
   // **先不畫之後判定停住才交出去的那一次**(`settleNow`;observeRowOffset)只畫可視範圍加捲動方向 `SLOW_SCROLL_MAX_ENTERING_ROWS` 列、反向不掛:
   // 這時表身沒有任何掛著的列(先不畫的前提 2),先讓看得到的列到位;其餘緩衝等虛擬化器的停捲回報(最久 150ms 後)那一次補。
   // 捲動方向留的那幾列是給「判定停住之後還在慢慢移」的尾段(慣性尾端隔幾個畫面更新才動一點):那種移動照定義就是慢速捲動(一次換進一兩列),
@@ -3630,7 +3631,7 @@ function DataTableInner<TData extends RowData>(
     }
   }, [])
 
-  // 2026-12-14 起照 AG Grid 37.0.0:列緩衝總數 = 可視範圍上下各 10 列(`rowBuffer` 預設 10,
+  // 2026-12-14 起照 AG Grid 37.0.0:捲動時的列緩衝 = 可視範圍上下各 10 列(`rowBuffer` 預設 10;停住沒捲過時只掛 effectiveOverscan,
   // https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/gridOptions.ts#L1047-L1049、
   // https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/rowRenderer.ts#L1679-L1683;
   // 值 = `S.overscan`,上方「列緩衝」那段算、`data-shell-state` 回報的同一個數),捲動中的前後分配見 laneRangeExtractor;
@@ -4215,7 +4216,7 @@ function DataTableInner<TData extends RowData>(
    * 這個 Map 是欄寬的唯一真相源,兩邊各自「讀」它、
    * 沒有任何一邊自己重算分配(AG Grid v33.3.2 是 `HeaderCellCtrl.setupWidth` 與 `CellPositionFeature.onWidthChanged`
    * 各自訂閱同一個 `widthChanged`,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/headerRendering/cells/column/headerCellCtrl.ts#L428、
-   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135;我們是 React 受控渲染讓兩棵 DOM 在同一次 commit 讀同一個 Map,
+   * https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135;我們是 React 受控渲染讓兩棵 DOM 在同一次 commit 讀同一個 Map,
    * 對 React 而言更強 —— 不可能有一邊漏訂閱)。
    *
    * **三個區都要進來**(2026-09-03 跨模型對照 v33 原始碼後補上釘選區):v33 的
@@ -4230,13 +4231,15 @@ function DataTableInner<TData extends RowData>(
    * 變成尾端空白,由 panel 的表頭底色蓋住 —— 這就是 v33 `CenterWidthFeature` 的 `addSpacer`。
    * 拖拉欄寬模式(`enableColumnResize`)本來就兩邊同源(同一個 `getSize()`),不進這條路。
    */
+  // 拖拉模式一律回同一個空 Map(2026-12-22):它是列快取的依賴,而拖釘選欄時中段可用寬每一步都變 —— 每步換一個新的空 Map = 每步整張表重畫
+  const distributableWidth = enableColumnResize ? 0 : centerBodyWidth
   const resolvedWidths = React.useMemo(() => {
+    if (enableColumnResize) return NO_RESOLVED_WIDTHS
     const map = new Map<string, number>()
-    if (enableColumnResize) return map
     // 釘選欄不參與彈性分配(同 v33:只有 centerCols 進 flex service),但一樣寫成絕對整數。
     for (const c of leftCols) map.set(c.id, Math.round(c.getSize()))
     for (const c of rightCols) map.set(c.id, Math.round(c.getSize()))
-    if (centerBodyWidth <= 0 || centerCols.length === 0) return map
+    if (distributableWidth <= 0 || centerCols.length === 0) return map
     const dataCols = centerCols.filter((c) => !isSystemColumn(c.id))
     const systemWidth = centerCols
       .filter((c) => isSystemColumn(c.id))
@@ -4244,11 +4247,11 @@ function DataTableInner<TData extends RowData>(
     const widths = distributeColumnWidths(
       dataCols.map((c) => c.getSize()),
       dataCols.map((c) => (c.columnDef as { maxSize?: number }).maxSize),
-      centerBodyWidth - systemWidth,
+      distributableWidth - systemWidth,
     )
     dataCols.forEach((c, i) => map.set(c.id, widths[i]))
     return map
-  }, [leftCols, rightCols, centerCols, centerBodyWidth, enableColumnResize])
+  }, [leftCols, rightCols, centerCols, distributableWidth, enableColumnResize])
 
   /**
    * 釘選面板寬 = 該區欄寬總和(**算出來的,不是量出來的**)。
@@ -4357,7 +4360,7 @@ function DataTableInner<TData extends RowData>(
     return out
   }, [hasRowActions, rowActions, rows, actionsPlaceholderIdxKey])
   const rightHeaderRef = React.useRef<HTMLDivElement>(null)
-  const [measuredRightWidth, setMeasuredRightWidth] = useMeasuredState(0)
+  const [measuredRightWidth, setMeasuredRightWidth] = useMeasuredState<number>(0)
   React.useLayoutEffect(() => {
     if (!hasRowActions) return
     const el = rightHeaderRef.current
@@ -4385,7 +4388,7 @@ function DataTableInner<TData extends RowData>(
   // ResizeObserver 量;左凍結欄寬 = 算出來的欄寬(`getSize()`,不變條件 (9)「算出來的不是量出來的」),藏起的欄算 0;右區寬 = 上一行。
   // 三個輸入都不隨「留幾欄」改變(框寬是容器給的、欄寬是欄定義的),所以收斂只要一次重畫、不會來回跳。
   // 只有產品真的傳了左凍結欄才量(多數表格沒有,不多掛觀察者)。
-  const [frameWidth, setFrameWidth] = useMeasuredState(0)
+  const [frameWidth, setFrameWidth] = useMeasuredState<number>(0)
   const hasRequestedLeftPins = (pinnedLeftColumns?.length ?? 0) > 0
   React.useLayoutEffect(() => {
     const el = tableRef.current
@@ -6273,7 +6276,8 @@ function DataTableInner<TData extends RowData>(
   // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
   {
-    const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { epochIdx?: Record<number, number> } }).__dtRowRenderStats : undefined
+    const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { epochIdx?: Record<number, number>; renders?: number } }).__dtRowRenderStats : undefined
+    if (stats) stats.renders = (stats.renders ?? 0) + 1 // 這個元件函式跑了幾次(含最後沒有更新畫面的空跑,commit 數看不到;同閘 S4)
     if (stats && prevEpochDepsRef.current) epochDeps.forEach((d, i) => { if (!Object.is(d, prevEpochDepsRef.current![i])) { stats.epochIdx ??= {}; stats.epochIdx[i] = (stats.epochIdx[i] ?? 0) + 1 } })
     prevEpochDepsRef.current = epochDeps
   }
@@ -6554,18 +6558,9 @@ function DataTableInner<TData extends RowData>(
       return baseRowDiv()
     }
 
-    // 缺陷 N(2026-09-04 / 2026-09-05 第二次修正):區寬**由呼叫端傳入、這裡不算**(進列快取的依賴;lane 的寬由 renderLaneBody 寫)。中段吃
-    // `centerColsWidth`(與表頭 wrapper 同一個值),左右吃 `leftWidth` / `rightWidth`。
-    // 2026-09-04 那版把 `regionWidth` 留成可選、`??` 後面接同一條加總公式當 fallback —— 三個呼叫端
-    // 都傳了值,fallback 走不到,但第二份計算「還在檔案裡」,只是沒被執行;改成必填參數才是真的不存在。
-    // AG Grid v33.3.2 的對照(原註解寫「共用同一個 feature 實例」有誤,更正):`CenterWidthFeature`
-    // 是**同一個 class 的兩個實例** —— 列容器一個(rowContainerCtrl.ts#L348,無 spacer)、表頭容器
-    // 一個(headerRowContainerCtrl.ts#L256,`addSpacer = true`),兩個實例各自算、**共讀同一個資料欄位
-    // `visibleCols.bodyWidth`**(visibleColsService.ts#L53;centerWidthFeature.ts#L37)。單一來源在資料不在實例,
-    // 對應這裡的 `centerColsWidth`。
-    //   https://raw.githubusercontent.com/ag-grid/ag-grid/v33.3.2/packages/ag-grid-community/src/gridBodyComp/rowContainer/rowContainerCtrl.ts#L348
-    //   https://raw.githubusercontent.com/ag-grid/ag-grid/v33.3.2/packages/ag-grid-community/src/headerRendering/rowContainer/headerRowContainerCtrl.ts#L256
-    //   https://raw.githubusercontent.com/ag-grid/ag-grid/v33.3.2/packages/ag-grid-community/src/gridBodyComp/centerWidthFeature.ts#L5-L10 / #L33-L40
+    // 缺陷 N(2026-09-04 / 2026-09-05 第二次修正):這裡**不算也不收區寬** —— lane 的寬由 renderLaneBody 寫,中段用 `centerColsWidth`
+    // (與表頭 wrapper 同一個值),左右用 `leftWidth` / `rightWidth`;列的內容不讀區寬,所以它也不在列快取的依賴裡(2026-12-22 拿掉,
+    // 原本拖欄寬每一步都因它整區重畫)。單一來源在資料不在實例,同 AG Grid 的 `visibleCols.bodyWidth`:
     //   https://raw.githubusercontent.com/ag-grid/ag-grid/v33.3.2/packages/ag-grid-community/src/columns/visibleColsService.ts#L53
     // 這一輪沒被用到的該區快取項目丟掉(排序 / 換頁 / 捲離的列),記憶體上限 = 可見列數
     const prune = () => {
