@@ -2068,7 +2068,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/src/components/Input/input.spec.md#在內容裡尋找","sha":"2d5042f8cc96","reason":"頁內尋找欄的長相與讀屏句子,由 AI 寫這一欄時照做:整段寫法只有一份,就是 input.stories.tsx「尾端操作」(本段不另貼程式),改版當次在瀏覽器量過位置、停用與讀屏樹;只有一則範例,不為它加閘。框內不放 Button 由 inline-action-hand-craft-invariant (E) 擋,停用與公開零件由型別層擋;四家對照是出處,沒有可判的條件"},
+  {"ref":"packages/design-system/src/components/Input/input.spec.md#在內容裡尋找","sha":"318bd952a1c9","reason":"頁內尋找欄的長相與讀屏句子,由 AI 寫這一欄時照做:整段寫法只有一份,就是 input.stories.tsx「尾端操作」(本段不另貼程式),改版當次在瀏覽器量過位置、間距(筆數到箭頭 8)、停用與讀屏樹;只有一則範例,不為它加閘。框內不放 Button 由 inline-action-hand-craft-invariant (E) 擋,停用與公開零件由型別層擋;出處與四家對照沒有可判的條件"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態","sha":"ab72a162bf0a","rest":true,"reason":"「外層已經有提示時,裡面的截斷提示不出」由 overlay-header-title-area-invariant 量:六種停用欄位只准出原因、原因是空的那一格照出全文;「統一判,欄位與產品都不必另寫」是實作說明;「外層這一次不會開」列的例外裡,沒內容那一種有量,不同側與鍵盤焦點兩種是照著查的說明;overlay-detached-anchor-invariant 與 storybook-docs-race-invariant 管錨點消失與文件頁載入,判定不用改"},
   {"ref":"packages/design-system/src/components/Input/input.spec.md#View","sha":"82578d4decfa","rest":true,"reason":"「純顯示、唯讀、停用的值放不下時單行截斷」由 overlay-header-title-area-invariant 量(三種狀態各一格、放得下的對照不出);「密碼例外」兩格(唯讀、停用)也在同一支量;「可編輯時不出提示」同一支量編輯中的長值一格"},
   {"ref":"packages/design-system/src/components/Calendar/calendar.spec.md#外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】","sha":"b9e88e946577","rest":true,"reason":"2026-12-22:只把範例名稱改成 Storybook 現在的「從頁首建立第一筆事件」(拿掉「新增入口在頁首」),規則與各支檢查的判定不變;名稱在不在由 code-pointer-liveness-invariant 第四條查。四周距離仍由 calendar-month-invariant.mjs T1 / T5 / T6 / T7 量"},

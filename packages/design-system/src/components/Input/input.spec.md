@@ -120,7 +120,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 - **用 `endSlot`**:筆數不是按鈕,`endAction` 表達不出;兩顆鈕用公開的 `ItemInlineAction`,不傳 `size`(`../../patterns/element-anatomy/inline-action.spec.md`「Escape hatch」)。整段寫法與操作看展示「尾端操作」(`input.stories.tsx`)。
 - 內容裡相符的字的底色 → `../../tokens/color/color.spec.md`「Highlight — 文字反白與搜尋配對」。
 
-**出處**:筆數放框裡、寫 `1/3`、沒有相符寫 `0/0`、先不放清除 = 使用者 2026-12-22 看圖同意;同意的條件是筆數(`1/3`、`0/0`)到上一筆箭頭距離 8px,實量兩種狀態都是 8。做法是 Google 文件的位置(筆數在框裡)加 Chrome 的寫法(`1/3`、`0/0`)。其餘【AI 推導 2026-12-22】:還沒輸入時不寫筆數,因為 Chrome、Google 文件、Firefox 三家空白時都不寫;上一筆 / 下一筆照舊留在框內。
+**出處**:筆數放框裡、寫 `1/3`、沒有相符寫 `0/0`、先不放清除 = user 2026-12-22 看圖後同意,verbatim「0/0和箭頭inline action也是距離8px就照你建議」;實量 `1/3`、`0/0` 兩種狀態到上一筆箭頭都是 8px。做法是 Google 文件的位置(筆數在框裡;2026-12-22 在瀏覽器實測,[官方說明](https://support.google.com/docs/answer/62754?hl=en)沒寫筆數長相)加 Chrome 的寫法(`1/3`、`0/0`)。其餘【AI 推導 2026-12-22】:還沒輸入時不寫筆數,因為 Chrome、Google 文件、Firefox 三家空白時都不寫;上一筆 / 下一筆照舊留在框內。
 
 | | 筆數在哪 | 有相符 | 沒有相符 | 還沒輸入 | 清除 × |
 |---|---|---|---|---|---|
