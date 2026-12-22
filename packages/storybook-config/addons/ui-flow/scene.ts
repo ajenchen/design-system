@@ -219,7 +219,9 @@ export function scene(
         bottom = center + height / 2
       }
       const next = every.find((p) => p.from === f.id && p.kind === 'go')
-      shift += Math.max(0, bottom + (next ? labelHeight(actionOf(next)) : 0) + titleHeight - gap)
+      // Whole pixels only. Layout snaps fractions, which a 26x zoom reveals.
+      const need = bottom + (next ? labelHeight(actionOf(next)) : 0) + titleHeight
+      shift += Math.ceil(Math.max(0, need - gap))
     }
   } else {
     const used = new Map<string, number>()

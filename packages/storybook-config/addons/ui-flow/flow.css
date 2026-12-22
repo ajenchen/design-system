@@ -658,8 +658,10 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   border: 1px solid var(--uf-rule);
   font-size: var(--font-body-size);
 }
-/* Blank screens breathe while their images are still on the way. */
-.uf-app:has([data-uf-waiting]) .uf-open {
+/* Blank screens breathe while their images are still on the way.
+   The state sits on the plane itself: a :has() on the canvas container makes
+   every layout during a zoom about three times slower. */
+.uf-world[data-uf-waiting] .uf-open {
   animation: uf-waiting 1.6s ease-in-out infinite alternate;
 }
 @keyframes uf-waiting {
@@ -668,7 +670,7 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .uf-app:has([data-uf-waiting]) .uf-open {
+  .uf-world[data-uf-waiting] .uf-open {
     animation: none;
     background-color: var(--uf-bg);
   }
