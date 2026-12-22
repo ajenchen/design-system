@@ -30652,7 +30652,7 @@
           "goal": "G4"
         }
       ],
-      "verifiedAt": "f1a81f921",
+      "verifiedAt": "2f991b841",
       "quoteCoverage": [
         {
           "source": 0,
@@ -31508,7 +31508,7 @@
         "2026-12-21 beta.168 本機候選。scripts/lint-ds-internal-imports.mjs 共用透明語法拆解。主動作、截字、圖示與浮層密度 33 例含 20 個漏判已補、4 個直接值仍擋、9 個合理例外維持放行。Workspace 96f8f9a62 掃描前後一致。此為消費端 lint 證據，未宣稱寫入時 Hook 皆已覆蓋。",
         "2026-12-21 beta.168 本機驗收。產品寫入與 lint:imports 共用 findConsumerUiIssues，批次重播無須逐檔重啟 TypeScript。Claude Write 及 Codex apply_patch 合成事件經產品派發器實跑，五類固定寫法都攔，互斥按鈕與合法檔案通過。另驗同名作用域、透明包裝與欄位截字的合理例外。尚未宣稱自訂標題列、跨檔與動態寫法都已涵蓋。"
       ],
-      "verifiedAt": "f1a81f921"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-734",
@@ -34211,7 +34211,7 @@
         "2026-12-20 checks1 規格核對(notes/b168/checks1/checks1-review.md 第 1b 節第 5 點與 goalAlignment G9):plan-goals-168.md「checks 包規格」第 5 點沒做;checks1 草稿 evidence「沒做」那一筆已寫出,但兩段都沒涵蓋",
         "2026-12-21 beta.168 本機候選。BL-279 與 BL-717 兩表共用 shippedHooks 及 verifyStepsOf。寫入與重播分開，消費端步驟沿用發版的 npmRunChain。原來兩種列分別按單一檢查與 UI 規格族計算，同一 CI 工作花費不可逐族重加。整體缺口及讀數的共用格式仍待驗。"
       ],
-      "verifiedAt": "908ef0362"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-795",
@@ -34584,7 +34584,7 @@
         "defense-health/schedule/governance-harnesses.yml",
         "found-by/user-followup"
       ],
-      "verifiedAt": "7121cecba"
+      "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-805",

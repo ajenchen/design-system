@@ -227,6 +227,7 @@ try {
     ],
   }, null, 2)}\n`)
   write('.husky/pre-commit', '#!/bin/sh\n')
+  write('.husky/pre-push', '#!/bin/sh\n')
   write('scripts/gates/static/governance-build-graph.mjs', '// fixture global build-graph input\n')
   write('scripts/tests/gates/static/test-governance-build-graph.mjs', '// fixture global build-graph test input\n')
   write('scripts/schemas/governance-build-graph.schema.json', readFileSync(resolve(repositoryRoot, 'scripts/schemas/governance-build-graph.schema.json'), 'utf8'))

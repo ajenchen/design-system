@@ -17,6 +17,7 @@
  * - tokens: [DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX, rounded-md(Button 外側), OVERLAY_SIDE_OFFSET(選單內建), groupAlignOffset]
  * - spec refs: [split-button.spec.md, button.spec.md「下拉箭頭的尺寸」「iconOnly 的邊界」, dropdown-menu.spec.md 寬度]
  */
+// @story-baseline: packages/design-system/src/components/Button/button.anatomy.stories.tsx#ColorMatrix(兩半的顏色與狀態)+ packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#Default(選單)
 import * as React from 'react'
 import { ChevronDown, type LucideIcon, type LucideProps } from 'lucide-react'
 import { cn } from '@/lib/utils'

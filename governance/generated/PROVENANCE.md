@@ -63,7 +63,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | consumer-upgrade-protocol-schema | `infra/governance/schemas/consumer-upgrade-protocol.schema.json` | `sha256:b443dbcf314f50e315b2d5376416b57e1b1c1f1a6231ddc8983283219c62dfad` |
 | deep-audit-ci-attestation-schema | `scripts/schemas/ci-evidence-attestation.schema.json` | `sha256:c363649634f5c5b73d240c317da6e27f36b6e4bd32ecb0e5273a19ba36d76b86` |
 | deep-audit-ci-observation-schema | `scripts/schemas/ci-evidence-observation.schema.json` | `sha256:770f54aecf0426a7dfce16b326c151a6b16f14015d138ac7323d552e9b367e70` |
-| deep-audit-coverage-tests | `scripts/tests/tools/test-verify-deep-audit-coverage.mjs` | `sha256:8c4280d1514a36defe07ce2996c36fc72efe57ed612e2721b24f4916d6b9f8e5` |
+| deep-audit-coverage-tests | `scripts/tests/tools/test-verify-deep-audit-coverage.mjs` | `sha256:881f6898dbabf87e3dfa88ceaa5477d2d40d289debf570f7d54be20a523f4c15` |
 | deep-audit-coverage-verifier | `scripts/tools/verify-deep-audit-coverage.mjs` | `sha256:27e1376bc20179b07e4a7cd26d25b1b2023ce4a61de4dfffb0fc1cf1256606c2` |
 | deep-audit-deterministic-plan | `scripts/data/deep-audit-deterministic-plan.json` | `sha256:37dbc709319c5c9f209fd2c2dba987fc08ffb3dbc04fe5a26a62d2dd7e47c246` |
 | deep-audit-deterministic-plan-library | `scripts/lib/deep-audit-deterministic-plan.mjs` | `sha256:4597ec76e0b302b4323082ade0639e6cab62c81ad3344482503990a85c5ec3e8` |
@@ -350,7 +350,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:8fd5664db44016b3112d7a5d601da491764fd80bd3ea59d54ccb5520b96f5dda` |
-| repository-automation-corpus | `scripts` | `sha256:97428d132f5bccf8f8850eb17f35573addb528038209e007774e79c05d1e4bd7` |
+| repository-automation-corpus | `scripts` | `sha256:3b526c679daedd7fc5df208294f0d19800f7e233b43aa156ee728c59109cde65` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

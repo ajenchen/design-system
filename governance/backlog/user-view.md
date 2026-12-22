@@ -32,6 +32,6 @@ AI 自己處理中 170 項(不列明細,AI 判斷輕重後分批自動做)。其
 <details><summary>出處(檔名與每一項上次查證的版本)</summary>
 
 - 這一頁由 `scripts/generators/backlog.mjs --generate` 從正本 `governance/backlog/items.json` 產生,不手改;規則與錨見同資料夾 `README.md`。
-- 每一項上次查證的版本(commit):`2f991b841`:BL-006、BL-007、BL-011、BL-193、BL-216、BL-220、BL-279、BL-311、BL-313、BL-314、BL-481、BL-525、BL-509、BL-719、BL-725、BL-773、BL-776、BL-789;`7121cecba`:BL-804。
+- 每一項上次查證的版本(commit):`2f991b841`:BL-006、BL-007、BL-011、BL-193、BL-216、BL-220、BL-279、BL-311、BL-313、BL-314、BL-481、BL-525、BL-509、BL-719、BL-725、BL-773、BL-776、BL-789、BL-804。
 
 </details>

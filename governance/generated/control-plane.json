@@ -482,12 +482,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8c4280d1514a36defe07ce2996c36fc72efe57ed612e2721b24f4916d6b9f8e5",
+      "hash": "sha256:881f6898dbabf87e3dfa88ceaa5477d2d40d289debf570f7d54be20a523f4c15",
       "id": "deep-audit-coverage-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
-      "size": 51072,
+      "size": 51114,
       "type": "file"
     },
     {
@@ -3116,7 +3116,7 @@
         "scripts/generated/"
       ],
       "files": 1033,
-      "hash": "sha256:97428d132f5bccf8f8850eb17f35573addb528038209e007774e79c05d1e4bd7",
+      "hash": "sha256:3b526c679daedd7fc5df208294f0d19800f7e233b43aa156ee728c59109cde65",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
