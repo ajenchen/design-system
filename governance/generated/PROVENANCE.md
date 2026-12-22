@@ -161,7 +161,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-runtime-conformance-evidence-schema | `infra/governance/schemas/runtime-conformance-evidence.schema.json` | `sha256:edfad98eb63272eb25d725f8ad2e056ba4b564889d4b2658744bbf02bdf37c7a` |
 | exact-runtime-promotion-cli | `infra/governance/bin/promote-runtime-evidence.mjs` | `sha256:e2a0eb9596468c7ed71801ddfced0a85775b174d2f7b60743d9a6f12dfc5dbb7` |
 | exact-safe-filesystem-library | `packages/design-system/tools/shared/safe-filesystem.mjs` | `sha256:2a5dcb79c1bbfc77cc49fffbd195d0158c81bc01ebe7f67e88adc99a27a5a36f` |
-| exact-story-invariants-fork-override | `scripts/fork-hook-overrides/check_story_invariants.sh` | `sha256:f47986486164319e3393c33adcf3aa42a1cccb2f19bee264abb28b1f3c3e23f6` |
+| exact-story-invariants-fork-override | `scripts/fork-hook-overrides/check_story_invariants.sh` | `sha256:fdb50b0acb755388586ecdc37b3d6bae108e1fc1c2a66b0f2e6606386f8fef7e` |
 | exact-sync-all | `scripts/sync-all.mjs` | `sha256:92daa6839d56e82941aa1ba7da383cc884cbe16d9f86a25bf760073133c6d25c` |
 | exact-template-devcontainer-config | `template/ds-product-template/.devcontainer/devcontainer.json` | `sha256:4cdd732f050c8ce9715bd626e637aa60be5ecb48d871105182853dbb82715227` |
 | exact-template-devcontainer-lock | `template/ds-product-template/.devcontainer/devcontainer-lock.json` | `sha256:f2ba8f75963ada855fef0707be6313fec9dce6742d32f414f79c4c370d8de3f3` |
@@ -335,7 +335,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:bab38130fd195c8bb260fcfc0e924d7f53f5e79e14e489147113b62fb6396cda` |
-| repository-automation-corpus | `scripts` | `sha256:a37e0ea5449420be5cffe6c0bcfd0918a08c3916d6a987a2a978a5723208ae42` |
+| repository-automation-corpus | `scripts` | `sha256:0f78b5ac0eab3199159658d58adbc101ebf4fe979c06951efb346335bcf40d19` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

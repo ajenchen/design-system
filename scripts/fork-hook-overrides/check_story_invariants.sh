@@ -353,8 +353,8 @@ for COMP in Sidebar DataTable ChromeHeader; do
       fi
       {
         echo "⚠️  R8 story_archetype_registry violation(severity: $SEV):"
-        echo "   $FILE_PATH wrap <$COMP> matches anti-pattern:"
-        echo "   regex: $PATTERN"
+        echo "   • $FILE_PATH wrap <$COMP> matches anti-pattern:"
+        echo "   • regex: $PATTERN"
         echo ""
         echo "   修法:Read DS baseline story + helpers,抄 production archetype 結構,"
         echo "   不憑印象手刻 simplified mock(<SidebarHeader><span> / 手刻 filter Button 等)。"

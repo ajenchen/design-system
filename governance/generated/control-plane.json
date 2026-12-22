@@ -1368,12 +1368,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f47986486164319e3393c33adcf3aa42a1cccb2f19bee264abb28b1f3c3e23f6",
+      "hash": "sha256:fdb50b0acb755388586ecdc37b3d6bae108e1fc1c2a66b0f2e6606386f8fef7e",
       "id": "exact-story-invariants-fork-override",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-hook-overrides/check_story_invariants.sh",
-      "size": 19058,
+      "size": 19066,
       "type": "file"
     },
     {
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1018,
-      "hash": "sha256:a37e0ea5449420be5cffe6c0bcfd0918a08c3916d6a987a2a978a5723208ae42",
+      "hash": "sha256:0f78b5ac0eab3199159658d58adbc101ebf4fe979c06951efb346335bcf40d19",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0e4b067e75a8284afc26f88a43ffb542b450a12b814283960c2cac2e96bb6f7f",
   "files": [
     {
-      "hash": "sha256:2c4498db4340be281ab780267841201257ec7621b6db8ba3b7faed249c1e4a50",
+      "hash": "sha256:3b62c7da209b51668670e1d92bed2251093fd7ebb5b6459e2ac7823b2750cd90",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57761,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0b02e2179721f476e64b476ada86274d5c4e77ececfbe5bb062de1c9f76dc017",
+      "hash": "sha256:4ad25b2902b90432b20d69a4271b56ec3faa69c694b4c2f6ea2842e4e7c0ffc3",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 138499,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:95c70bd2570ba2120e5567f3d705d8de4858ada87e7edde47e93d7a69ec3b508",
+  "inputDigest": "sha256:f84ff9f6c333b78b24947a247a48ae0d1d2ac7e3dc8d290c7f48f65b3be1a61f",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:964fc4a847b78fd629076ce353b8ce7aa96b2d92264afd4cd0a7dc31d46e572c",
+  "snapshotDigest": "sha256:cce913e7b5359847ea9d514595548f5936173dc8a4ec5657f9e75900de66c4f6",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -1912,12 +1912,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f47986486164319e3393c33adcf3aa42a1cccb2f19bee264abb28b1f3c3e23f6",
+      "hash": "sha256:fdb50b0acb755388586ecdc37b3d6bae108e1fc1c2a66b0f2e6606386f8fef7e",
       "id": "exact-story-invariants-fork-override",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-hook-overrides/check_story_invariants.sh",
-      "size": 19058,
+      "size": 19066,
       "type": "file"
     },
     {
@@ -3525,7 +3525,7 @@
         "scripts/generated/"
       ],
       "files": 1018,
-      "hash": "sha256:a37e0ea5449420be5cffe6c0bcfd0918a08c3916d6a987a2a978a5723208ae42",
+      "hash": "sha256:0f78b5ac0eab3199159658d58adbc101ebf4fe979c06951efb346335bcf40d19",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
