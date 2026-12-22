@@ -2752,7 +2752,7 @@ test('任何 CI 步驟失敗都留下 check-run 註解:預設 shell 是 ci-tail-
         const notes = r.stdout.split('\n').filter((line) => line.startsWith('::error'))
         assert.equal(r.status, code, `${shell} @ ${cwd} ${name}:結束碼要原樣(${r.stderr})`)
         assert.equal(notes.length, code === 0 ? 0 : 1, `${shell} @ ${cwd} ${name}:註解數`)
-        if (code) assert.match(notes[0], /^::error title=verify-browser-datatable\/__run_9 echo "fast-scroll ratio 0\.42 < 0\.5"::結束碼 3;.*%0Afast-scroll ratio 0\.42 < 0\.5$/)
+        if (code) assert.match(notes[0], /^::error title=verify-browser-datatable\/__run_9\(步驟第一行%3Aecho "fast-scroll ratio 0\.42 < 0\.5"\)::結束碼 3;.*%0Afast-scroll ratio 0\.42 < 0\.5$/)
       }
     }
   } finally {

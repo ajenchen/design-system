@@ -23,7 +23,9 @@
  *      axe-core / @axe-core/playwright(a11y 閘的規則集)、pixelmatch(像素比對器)。受測物與量具同一個 PR 一起動,紅了分不出是誰。
  *   3. 供應鏈閘:`npm audit signatures`(registry 簽章與 attestation)與全新快取的 `npm audit --json --package-lock-only` 走正式 evaluator;
  *      不過就把那個套件留在原版本並寫進證據(0.1.0-beta.161:esbuild 0.28.2 的 attestation 端點回非 JSON,signatures 擋,留 0.28.1 / 0.25.12)。
- *   4. 同一個發版 PR 推上去,全套 CI(含 storybook 型瀏覽器閘與視覺回歸)判;視覺基準若因此變動,照 AGENTS.md「Visual baseline」由 user 拍板。
+ *   4. 同一個 commit 把 packages/design-system/package.json 每個 `^` 的下緣改成鎖檔的新版本(ds-range-latest-root.mjs --check 會逐一比,
+ *      沒跟就紅):消費端裝得到的最舊版要是 CI 跑的那一版(BL-294)。
+ *   5. 同一個發版 PR 推上去,全套 CI(含 storybook 型瀏覽器閘與視覺回歸)判;視覺基準若因此變動,照 AGENTS.md「Visual baseline」由 user 拍板。
  *
  * 用法:
  *   node scripts/gates/static/check-lockfile-lag.mjs                     查一次(要網路,讀公開的 registry packument)

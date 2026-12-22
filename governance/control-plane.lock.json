@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9c5c7b7e5eed4712a0ed35b7de1616d08f103109716603eaeb1c0d6ae303e1d3",
   "files": [
     {
-      "hash": "sha256:cebc85c919f55a2402689f41d387ce389cde4687d515a495cb51f9b19ff0ab68",
+      "hash": "sha256:9b7f308f7490c641cb92cf83915d0c0a27a8e7bc663a595e7e63f3fd4367cb1d",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60182,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0999c1e990abc69c1bb539df3099eed0198250df36f3e0c5f1cc486192add7fa",
+      "hash": "sha256:2a77246199c21e1d953733484a172827132943cb5117097f377eff3f82f601ac",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144916,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:a063b729f141093a8e7ad114a00971fa8baf76836a23ca9eeac94809eab767e0",
+  "inputDigest": "sha256:d6354949bb2c0908731fc27e7626a70cf6db44dd05c17ad42404aa55be4d3e7a",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -192,10 +192,10 @@
           "targetDigest": "sha256:2f86d632d2aa8eecc6544c4723495de359c6d345d44f13eb254fd763d0da96e2"
         },
         {
-          "expectedTargetDigest": "sha256:800dbdc5d48ba35a2f466da89891d9419e9e093f230712355f52994a9d282ed9",
+          "expectedTargetDigest": "sha256:9c8e148ad585df7f96155a9d15b82585581dd3938312da0fc42849a296423657",
           "name": "product-story-film",
-          "sourceDigest": "sha256:235e2676eb2071b6dcd40d50eb17b3b8b067aa866d9b6f14550f6f7e64a85429",
-          "targetDigest": "sha256:800dbdc5d48ba35a2f466da89891d9419e9e093f230712355f52994a9d282ed9"
+          "sourceDigest": "sha256:fac55346091a404850233297adf854b0e85d70d1c41f6984753875534ff1abbd",
+          "targetDigest": "sha256:9c8e148ad585df7f96155a9d15b82585581dd3938312da0fc42849a296423657"
         },
         {
           "expectedTargetDigest": "sha256:298bc04c767ae12bdadf70a70b284ee7b8b0abadfbf09347d48ab272b6e94ebc",
@@ -447,10 +447,10 @@
           "targetDigest": "sha256:3f3b3abe916d33c8e92c3c0561c84667b0d739b75d0d29826970e25911c92222"
         },
         {
-          "expectedTargetDigest": "sha256:4c7f1261bd05bd00de465ed299a61e8b2abc86ba6d5a25d557c7f00b7c0c5a5d",
+          "expectedTargetDigest": "sha256:9e5bab9ec0f92dc8cf0e7d560fceeeabdf4e7121da2b07b1e54b68fa74ef177e",
           "name": "product-story-film",
-          "sourceDigest": "sha256:235e2676eb2071b6dcd40d50eb17b3b8b067aa866d9b6f14550f6f7e64a85429",
-          "targetDigest": "sha256:4c7f1261bd05bd00de465ed299a61e8b2abc86ba6d5a25d557c7f00b7c0c5a5d"
+          "sourceDigest": "sha256:fac55346091a404850233297adf854b0e85d70d1c41f6984753875534ff1abbd",
+          "targetDigest": "sha256:9e5bab9ec0f92dc8cf0e7d560fceeeabdf4e7121da2b07b1e54b68fa74ef177e"
         },
         {
           "expectedTargetDigest": "sha256:0be844334db404745b3423c61949ca7eccc20d90252d4d8e0912eae3960425b8",
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:2e4657c2377c1a9f0874b93b37b2d09bd7009ec68fbb26904186aa5737ce29bb",
+  "snapshotDigest": "sha256:8f8e9c17d5107dee888384964d9d8419c6419844e3d8d0f481195f9c6445c7cd",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -762,7 +762,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 161,
-      "hash": "sha256:1eed0223e6247a72dc6565a943749ef326e6f51447642d7464e6ea56ff73f682",
+      "hash": "sha256:4d4d85fdbfa2411c161c7e377754c5c611580155c389a857231739ffd822cf6e",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1294,12 +1294,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:b575764f61e7d3c5a2c0c1cc8e176a120184c13834af1447d1ed4a83f3c8efff",
+      "hash": "sha256:8e5250c7ac322537e98c056940c7a1c9252f790e4e97cde8d172ab168bf41afd",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/package.json",
-      "size": 4147,
+      "size": 4148,
       "type": "file"
     },
     {
@@ -2326,7 +2326,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:e37d886d4f3942b2cd98bd1d49882887ca90d39eae353cfb4660ded3eec6870c",
+      "hash": "sha256:7354d214788e7bfc93842e0839221ee2441eaee3a05b13639ccee6e8575336d9",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2623,12 +2623,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bb76a075bf722127609d73d775375e90e0e395ac7f1fcefea4a14d255cf5fb35",
+      "hash": "sha256:1971ff5f44b3db36e15e438dc8c8a18b4323077e011eb43565c50e92b44a4f76",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 46460,
+      "size": 46461,
       "type": "file"
     },
     {
@@ -3692,7 +3692,7 @@
         "scripts/generated/"
       ],
       "files": 1031,
-      "hash": "sha256:1d1fffb3e2a3b38457e10cd4c8ef943a97e792df79009603c1923badfd825af9",
+      "hash": "sha256:5ab8179c40054a1f2faf39acd2733dccae1b7c7aa797dea6045ef09cdfd700c0",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3800,12 +3800,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:cb8c109fa6f555b852ac621dc18e29f0ca0e456555bd61de640b4d5c152b6fd7",
+      "hash": "sha256:1994630cdd41639f5110289af46367f0222caa8ac6b9437d483a01f31fc0bc62",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 388467,
+      "size": 388491,
       "type": "file"
     },
     {
@@ -3872,12 +3872,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3dfe5e1a89c10f8bafb8d7664aac24c249e116c2b53efd13a0a63592eb627e4a",
+      "hash": "sha256:9f9bb0999d7e0dae67ddb94514544436b551307cc61ec6800d57f5626305c3f0",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package-lock.json",
-      "size": 380491,
+      "size": 380493,
       "type": "file"
     }
   ]
