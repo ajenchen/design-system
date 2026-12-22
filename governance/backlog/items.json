@@ -13423,8 +13423,8 @@
               "anchor": "**字的中心壓在整點線上**【HOUR-LABEL-ON-LINE(定)】"
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:65",
-              "anchor": "2026-12-09 前在整點線下 4、放在 24 高的框裡置中(研究 8.2 比照週數框離格頂 4,【AI 推導】,沒有給 user 選過)"
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "原本的「在整點線下 4、放在 24 高的框裡置中」(AI 推導,研究 8.2 比照週數框)"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-time-grid.tsx:556",
@@ -13499,8 +13499,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:65",
-              "anchor": "選「壓在整點線上（建議）」"
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "→ 選「壓在整點線上（建議）」"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
@@ -18502,7 +18502,7 @@
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:82",
-              "anchor": "有月而且月沒停用 → 月,否則第一個沒停用的"
+              "anchor": "`defaultView` 的預設見 `./calendar-views.spec.md`「API」預設檢視"
             }
           ],
           "review": {
@@ -33465,8 +33465,8 @@
               "anchor": "className={cn(\"contents\", LINE_END_ICON_COLOR, modeClass)}"
             },
             {
-              "at": "packages/design-system/src/components/Menu/menu-item.tsx:294",
-              "anchor": "cn(!plain && 'contents', !disabled && 'text-fg-muted', lineEndTextClass)"
+              "at": "packages/design-system/src/components/Menu/menu-item.tsx:288",
+              "anchor": "cn(!plain && 'contents', 'text-fg-muted', lineEndTextClass)"
             }
           ],
           "reason": "「這是預設值，消費者可以再客製化」:字級與弱化色掛在裝字的那一層(display:contents),是預設;傳入的元素自帶字級 / 顏色時照它自己。row-suffix-first-line-invariant 字級那一段的對照組量「自帶字級的元素蓋得過」(瀏覽器,交 CI)",
@@ -36179,7 +36179,7 @@
       "goalLink": {
         "none": "這是流程畫布的新功能,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169。user 2026-12-22「登記成待辦」並要先仔細研究;不是 0.1.0-beta.168 已承諾的範圍。研究由做 Dev Mode 與流程畫布的那台機器先做,研究結論趕得上又不拖這一版就提前",
+      "orderReason": "排 0.1.0-beta.168。原排 0.1.0-beta.169 是等研究結論;研究由做 Dev Mode 與流程畫布的那台機器做完,協調者 2026-12-22 派工說 user 已選定形式、實作併進這一版(user 的原話由交實作的那一包補進 source)",
       "suggestion": "先研究再做:比較至少三家(例 Figma 的註記、Zeplin、Storybook)怎麼把說明掛在元素上,對照 ui-flow 與 Dev Mode 現有的資料來源。需求:備註能指到元素、也能指整個畫面;看畫布就讀得到;點了選到那個元素並打開 Dev Mode;不手填座標,畫面改版後不會指錯或默默過期。要回答的題:沒有角色或名稱的區塊怎麼指、元素在捲動區外或被蓋住怎麼顯示、同一元素出現在很多格要不要重複、跟必填的 detail 怎麼分工、Mermaid 與交接輸出要不要帶。會改變使用者看得到的畫面,做法要給 user 選",
       "evidence": [
         "2026-12-22 產品端回報 UP-78:流程節點的 detail 畫布不顯示,只給讀屏念,看畫布的人看不到",
@@ -36224,25 +36224,25 @@
           "source": 0,
           "sentence": "確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？",
           "state": "open",
-          "reason": "「確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？」:現在只能寫在節點的 detail,畫布不顯示,只給讀屏念;要研究出正式做法。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+          "reason": "「確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？」:現在只能寫在節點的 detail,畫布不顯示,只給讀屏念;要研究出正式做法。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 1,
           "sentence": "可是這種備註可能相對於某個元素和元件之類的吧",
           "state": "open",
-          "reason": "「可是這種備註可能相對於某個元素和元件之類的吧」:備註要能指到畫面裡的元素或元件,不只整個畫面。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+          "reason": "「可是這種備註可能相對於某個元素和元件之類的吧」:備註要能指到畫面裡的元素或元件,不只整個畫面。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
           "sentence": "所以點備注點應該同時開dev mode呈現該元素的規格的意思",
           "state": "open",
-          "reason": "「所以點備注點應該同時開dev mode呈現該元素的規格的意思」:點備註同時打開 Dev Mode、選到那個元素並看到規格。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+          "reason": "「所以點備注點應該同時開dev mode呈現該元素的規格的意思」:點備註同時打開 Dev Mode、選到那個元素並看到規格。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 3,
           "sentence": "登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標",
           "state": "open",
-          "reason": "「登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標」:先研究、比較、定案再做。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+          "reason": "「登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標」:先研究、比較、定案再做。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "order": 133,

@@ -48,21 +48,33 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 | 場景 | 正確做法 |
 |------|---------|
 | 人員選擇器（搜尋 + Avatar）| 用 `PeoplePicker`（內部消費 SelectMenu）|
-| 大量選項單選 + 搜尋 | 用 `Select` with `searchable`（內部會切換到 SelectMenu 模式）|
-| 大量選項多選 + 搜尋 | 用 `Combobox` with `searchable`（內部會切換到 SelectMenu 模式）|
-| 可建立新選項（creatable tag）| 用 `Combobox` + `creatable` prop |
+| 大量選項單選 + 搜尋 | 用 `Select` with `searchable`|
+| 大量選項多選 + 搜尋 | 用 `Combobox` with `searchable`|
+| 可建立新選項（creatable tag）| 多選 `Combobox` + `creatable`;單選 `Select` + `searchable` + `creatable` |
 | **按鈕觸發、從一組值裡挑、勾了就生效,而且需要選單項以外的東西**(搜尋框、底部按鈕)| **直接用 `<SelectMenu>`**,`children` = 觸發按鈕(`Button`);底部的附加動作走 `footer`,全選沒有意義時 `showSelectAll={false}`,勾選框要當顏色圖例時選項帶 `checkboxColor`。例:行事曆「來源」(`../Calendar/calendar.stories.tsx`「多個來源」—— 每一列顯示 / 隱藏一個來源,底部「新增來源」開對話框)。對照 Primer 非 modal SelectPanel「saves the user's selections automatically」「the footer can include a link or button for additional actions」(<https://primer.style/product/components/select-panel/guidelines/>)|
 | 欄位觸發卻直接用 `<SelectMenu>` | ❌ **禁止**——失去外層 Select / Combobox / PeoplePicker 的 Field 整合、trigger 行為、state 管理 |
 
 ### 消費者
 
-- `../Select/select.tsx` — `searchable` 模式會切換到 SelectMenu 浮層（直接 import）
-- `../Combobox/combobox.tsx` — `searchable` 模式會切換到 SelectMenu 浮層（直接 import）
+- `../Select/select.tsx` — 桌機的清單（直接 import）;觸控走原生選單
+- `../Combobox/combobox.tsx` — 清單（直接 import）
 - `../PeoplePicker/people-picker.tsx` — 人員選擇（永遠 searchable;**間接消費** — wrap Select / Combobox,不直接 import SelectMenu,見 `people-picker.spec.md`「實作基礎」）
 
 - `../Calendar/calendar.stories.tsx` —「多個來源」範例的「來源」(按鈕觸發、直接用;2026-12-03 BL-213)
 
-**常見誤解**:(1)「要下拉浮層就 import SelectMenu」— 欄位觸發一律經 Select / Combobox / PeoplePicker 消費,只有按鈕觸發的選值清單直接用(見上表);(2)「SelectMenu = DropdownMenu」— SelectMenu 是**選值**(值留在 field),DropdownMenu 是**執行動作**(點完即關)— 分界 SSOT 見 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」。
+**常見誤解**:(1)「要下拉浮層就 import SelectMenu」— 欄位觸發一律經 Select / Combobox / PeoplePicker 消費,只有按鈕觸發的選值清單直接用(見上表);(2)「SelectMenu = DropdownMenu」— SelectMenu 是**選值**(值留在 field),DropdownMenu 是**執行動作**(點完即關)— 按鈕彈出的清單怎麼選見 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」。
+
+### 何時開搜尋
+
+選項數量的門檻只寫在這裡(Select / Combobox / Command 指過來;user 2026-12-22「06-008照你建議」):
+
+| 選項數 | 搜尋框 |
+|---|---|
+| ≤ 5 | 不開 |
+| 6–50 | 建議開 |
+| > 50 | 一定要開 |
+
+數量是起點;選項名稱是代碼、編號這類捲著找不到的,再少也開(判準住 `../Select/select.spec.md`「Searchable 開啟判斷」)。
 
 ---
 
@@ -71,7 +83,7 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 ```
 Popover（浮動容器，handle 展開 / 定位）
   └─ Command（cmdk — 搜尋 + 鍵盤導覽）
-       ├─ 搜尋框（DS `CommandInput`,與 CommandDialog / inline Command 共用同一份實作,2026-09-08 起;searchable 模式時顯示；選項 > 5 時建議開啟;**不為選項載入轉圈**,2026-09-09）
+       ├─ 搜尋框（DS `CommandInput`,與 CommandDialog / inline Command 共用同一份實作,2026-09-08 起;searchable 模式時顯示；幾項該開見「何時開搜尋」;**不為選項載入轉圈**,2026-09-09）
        ├─ CommandList（捲動區）
        │    ├─ CommandGroup（分組標題;0 筆選項的群組不畫;遠端搜尋關鍵字空時的建議清單必有標題「建議」,見「Suggestions」）
        │    │    └─ MenuItem（選項 row，消費 item-layout）
@@ -159,7 +171,7 @@ Popover（浮動容器，handle 展開 / 定位）
 - 選項少於 6 個（分組反而增加視覺雜訊）
 - 選項本質平行（沒有自然分組）
 
-**群組之間的分隔線由 CommandGroup 自己畫**(item-anatomy.spec.md「Group auto-separation」:consumer 不手插 Separator):CommandGroup 用「前面還有另一個看得見的群組」的兄弟選擇器畫上邊線(cmdk 把被搜尋濾掉的群組留在 DOM、加 `hidden`,所以排除 `[hidden]`)。不手插 `<CommandSeparator>`:cmdk 在搜尋字非空時不渲 Separator,搜尋時可見群組之間會沒線(2026-09-08 修正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。機械閘 M9:兩組可見恰好一條線、搜尋剩一組沒有線。
+**群組之間的分隔線由 CommandGroup 自己畫**(item-anatomy.spec.md「Group auto-separation」:consumer 不手插 Separator):怎麼畫、為什麼不手插見 `../Command/command.spec.md`「A11y 預設」分隔線。機械閘 M9:兩組可見恰好一條線、搜尋剩一組沒有線。
 
 ---
 
@@ -278,7 +290,7 @@ user 原話(2026-09-09):「只有實際上真的沒有任何選項可以選的�
 - ❌ 跳過 SelectMenu 自建 Popover + Command 組合——會漂移出共用 layout 與 item-layout 規則(2026-12-03 前行事曆「來源」就是這樣手拼的,列內距 16 跟 SelectMenu 的 12 不同)
 - ❌ 不搭配 trigger 使用——SelectMenu 是浮層，一定需要觸發元件(欄位或按鈕)
 - ❌ `footer` 放提交按鈕(套用 / 儲存)——要草稿就是面板(`../Popover/popover.spec.md`「按鈕彈出的清單」)
-- ❌ 超過 50 個選項不開搜尋——純捲動會變低效
+- ❌ 超過 50 個選項不開搜尋(見「何時開搜尋」)
 - ❌ 分組少於 2 組——分組本身是視覺成本,只有一組等於沒分組。**例外(皆為無標題的結構性群組,不是「分組」)**:(a) 遠端搜尋關鍵字空時的建議清單是「部分選項」,一組也必有標題「建議」,見「Suggestions」;(b) **可建立列**——單獨一列自成一組,靠群組的自動分隔線與選項隔開;(c) **「不限」列**——同 (b),只是在最上面(2026-09-18 補 (b)(c) 的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - ❌ 遠端搜尋關鍵字空時只列部分選項卻不加群組標題——使用者會以為選項只有這些
 - ❌ 用觸發點 / 搜尋列的轉圈表達「選項在抓」——那顆轉圈是 Field 家族 `loading`(這個值在處理);選項載入只在選單內(`optionsLoading`)
@@ -325,7 +337,7 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - **API 邊界明確**:SelectMenu 暴露「選值」語意(value / onValueChange / options / mode),不暴露 DOM 細節
 - **`className` 合併到 PopoverContent**(contextually 最接近 user-facing surface)
 
-`displayName = 'SelectMenu'` 保留。若 consumer 需要 DOM-level 控制(custom trigger / portal / search input ref),改用底層 Popover + Command 自組。
+`displayName = 'SelectMenu'` 保留。自訂觸發點用 `children`;SelectMenu 裝不下的內容(拖曳排序、列內按鈕、要草稿)才改用面板(`../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」)。
 
 `asChild` 不支援(composite 非 Slot-compat)。
 
@@ -345,8 +357,8 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - `../Popover/popover.tsx` — 浮動容器（SelectMenu 消費）
 - `../Command/command.tsx` — cmdk 搜尋 + 鍵盤導覽（SelectMenu 消費）
 - `../Empty/empty.spec.md` — 2026-09-08 起 SelectMenu **不再消費 Empty**(選單訊息列走 MenuItem message);留此連結只為近親分界(Empty = 頁面 / 區塊層級空狀態)
-- `../Select/select.spec.md` — 主要消費者之一（searchable 時切換到 SelectMenu）
-- `../Combobox/combobox.spec.md` — 主要消費者之一（searchable 多選時切換到 SelectMenu）
+- `../Select/select.spec.md` — 主要消費者之一
+- `../Combobox/combobox.spec.md` — 主要消費者之一
 - `../PeoplePicker/people-picker.spec.md` — 永遠使用 SelectMenu 的消費者
 - `../../patterns/element-anatomy/item-anatomy.spec.md` — item-layout pattern（MenuItem 繼承）
 
@@ -361,12 +373,13 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - Tab — focus trigger(選單關著時)
 - Enter / Space — 開啟 menu(trigger 由 consumer 經 `PopoverTrigger asChild` 提供,開啟行為由 consumer trigger 負責:Select / Combobox 的 trigger 是 `role="combobox"` 容器,自綁 Enter / Space handler 觸發開啟;若 consumer 用 DS `<Button>`(native button)則由 native click 觸發)
 - ↑/↓ — 導覽 options(menu 開啟後)
-- Enter — 選擇(不可打字的單選:Space 與 Enter 相同,見下方 Space 列);滑鼠點選與 Enter 結果相同,焦點與關鍵字的去留見下方 **Focus** 段與「搜尋關鍵字何時保留、何時清空」;輸入法組字中的 Enter 是選字,不選(見下方「輸入法組字中」)
+- Enter — 選擇(不可打字時 Space 與 Enter 相同,見下方 Space 列);滑鼠點選與 Enter 結果相同,焦點與關鍵字的去留見下方 **Focus** 段與「搜尋關鍵字何時保留、何時清空」;輸入法組字中的 Enter 是選字,不選(見下方「輸入法組字中」)
 - 字母鍵 — type-ahead 過濾(search 模式)
 - 字母鍵,**焦點在觸發欄位本身**(不是搜尋框;Tab 進來、`Esc` 收起、Select 選完 / 清空之後焦點停在這裡)、清單關著 — **打開清單,這個字進搜尋框**(欄位內 / 浮層內兩種位置都是;Select `searchable`、Combobox / PeoplePicker 可搜尋時)。輸入法的第一鍵(`keyCode` 229 / `Process`)同樣把焦點交給搜尋框,接著的組字落在搜尋框裡;空白鍵維持「打開清單」、不打進關鍵字;帶 Ctrl / ⌘ / Alt 的是快捷鍵、不算(2026-10-07,待辦總帳 K3;user 2026-10-06 同上句。2026-10-06 前這時打的字沒有人接 —— 「可打字搜尋的下拉」同一類欄位一個有反應、一個沒反應,`ds-canonical/references/keyboard-model-canonical.md` 上表)。依據:W3C 可打字下拉範例「Printable Characters: … Types the character in the textbox.」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-autocomplete-list.html#L295-L300>)。實作 `select-menu-keyboard.ts` `routeTypingToSearch`(同步打開清單、焦點交給搜尋框、不擋這一下的預設 —— 字落進已握著焦點的搜尋框)。**輸入法第一鍵的已知限制(AI 推導,真機待驗)**:瀏覽器在不能打字的元素上多半不啟用輸入法,注音第一鍵可能以英文字母送進搜尋框;根治是讓搜尋框自己當 combobox、焦點永遠落在能打字的框上(待辦總帳 OE27,另案)。
 - `Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**(2026-10-07,待辦總帳 K1;user 2026-10-06「可以跟」= 跟 MUI / rc-select / react-select 三家):多選刪最後一個 Tag(`../Combobox/combobox.spec.md`「Tag 操作」);只選「不限」時刪掉「不限」、回到未選(`./select-menu-unrestricted.spec.md` 互斥第 3 條);Select 單選**只在 `clearable` 時**清值(必須有值的欄位不開 clearable,`../Select/select.spec.md`「何時開 clearable」—— Backspace 不做出 × 做不到的事;MUI 一般單選同樣要求沒有關掉清除功能 `!disableClearable`(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1217-L1222>),react-select 單選要 `isClearable`(<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/Select.tsx#L1597-L1610>),rc-select 單選不刪(刪值條件含 `multiple`,<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L503-L530>))。三家「關鍵字空白才刪最後一個」的條件:MUI `inputValue === ''`(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1096-L1118>)、rc-select `!mergedSearchValue`(同上 rc-select 連結)、react-select `if (inputValue) return`(同上 react-select 連結)。有關鍵字時只刪字。焦點在搜尋框或觸發欄位本身都算(欄位上的按鈕不算),刪完焦點不動、清單開關不變。**按住連發不連刪**:刪到關鍵字空了之後的連發不接著刪值,放開再按一下才刪(判準 `KeyboardEvent.repeat`;三家只有 rc-select 擋:按住刪關鍵字時刪到空後 250ms 內的 Backspace 不刪值 —— <https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L475-L480>、`setClearLock` <https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L501-L506>、鎖的時長 <https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/hooks/useLock.ts#L9-L30>)。組字中不刪。刪掉時讀屏念「已移除『X』」(polite 播報區 `select-menu-removal-status.tsx`;焦點沒動,不念的話聽不到少了一個;react-select 念「option X, deselected.」<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/accessibility/index.ts#L134-L137>)。那句話只在它還是現況時掛著:值又變了、焦點離開欄位就清空(react-select 的播報區同樣只在欄位有焦點時有內容 <https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/components/LiveRegion.tsx#L213-L220>;2026-10-07 驗證回報:修前刪掉「日本」再選「美國」,欄位裡仍寫著「已移除『日本』」,讀屏逐字瀏覽會讀到過期句子)。其中「Select 單選只在 clearable 時清值」「按住不連刪」「讀屏念『已移除「X」』」三項是 AI 依三家原始碼推導、user 沒有表示同意或反對(待辦總帳 K1 / R2 行為變化清單)。範圍:Combobox / PeoplePicker 多選,搜尋框在觸發欄位內(`searchIn='trigger'`)時焦點在搜尋框或欄位本身都算;**兩者的預設是浮層內搜尋(`searchIn='menu'`)**(不可搜尋的 Combobox 同一路),兩格分開定(待辦 K1b,2026-10-13):(a) **清單關著、焦點在欄位本身**按 `Backspace` = 刪最後一個值 —— 與 user 2026-10-06「可以跟」核准的那一格是同一個情境(焦點在握著值的欄位上、沒有關鍵字;MUI / rc-select / react-select 的刪值都發生在握著值的那個欄位上),連發 / 組字 / 播報規則同上;(b) **焦點在浮層裡的搜尋框**按 `Backspace` 只刪字、不刪值 —— 不做:三家都沒有「浮層裡的搜尋框刪欄位上的值」這種做法(搜尋框在另一個 portal、跟 Tag 不相鄰)。(a) 歸到 10-06 那一格是 AI 依情境判讀(焦點位置、關鍵字皆同),不是 user 另外說過一句話。**Select 單選**(`clearable`,可搜尋與否皆同):搜尋框在觸發欄位內,焦點在搜尋框或欄位本身都算;不可搜尋時清單開著焦點在浮層裡,所以是「清單關著、焦點在欄位本身」那一格(與上面 (a) 同一個情境;2026-10-21 r1b fields F3 補進範圍 —— 修前程式只認可搜尋的 Select)。實作 `select-menu-keyboard.ts` `isRemoveLastValueKey`。
 - Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項**(已是目前值就不重發 `onValueChange`;反白在建立列 / 沒有反白時只收起,Tab 不替使用者建立新選項)→ **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是「選單關著時從觸發欄位按 Tab / Shift+Tab 會到的同一格」;觸發欄位在對話框 / 小面板(`role="dialog"`)裡時只在那一層裡走、到邊緣繞回(那一層的 Tab 留在裡面,見 `../Popover/popover.spec.md`「A11y 預設」)。依據:W3C 單選下拉範例 Tab 列「Sets the value to the content of the focused option in the listbox. / Closes the listbox. / Performs the default action, moving focus to the next focusable element.」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-select-only.html#L187-L199>),Shift+Tab 同樣選定 —— 該範例在觸發欄位失焦時選定、不分方向(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/js/select-only.js#L249-L260>);Fluent 單選 `case 'Tab': !multiselect && activeOption && selectOption(e, activeOption);`(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-combobox/library/src/utils/useTriggerSlot.ts#L198-L200>)。來源:待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` B11(user #25 附條件同意 + #32 一致性原則;單選下拉與選單一起改屬 AI 依一致性推導,user 可於預覽否決)。實作 `select-menu-keyboard.ts` `useSelectMenuPopupKeys`;「下一格」與選單同一份 `../../lib/focus-after-trigger.ts`(2026-09-26 兩份合一):頁面上已經沒有下一格時,焦點**留在觸發欄位**(與 `DropdownMenu` 同一句,`ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時的 Tab 與 Esc」;2026-09-26 前這裡交還瀏覽器,會落在 Radix 關閉動畫期間仍掛在 `<body>` 首尾的隱形焦點護欄上)
-- Space(menu 開啟 + **單選、不可打字**)— **選這一項**,與 Enter 相同:選定反白那一項 → 收起 → 焦點回觸發欄位(2026-09-26 待辦總帳 L7 第 1 條,主線定義「不能打字的選項清單,Enter 與空白鍵都是選這一項」;同意 = 同帳〇節「09-26 同意清單回覆」)。依據:W3C 單選下拉範例「Listbox Popup」表 Space 列與 Enter 列逐字相同「Sets the value to the content of the focused option in the listbox. / Closes the listbox. / Sets visual focus on the combobox.」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-select-only.html#L177-L186>)。可打字時空白鍵是打字,不選;多選(面板)不在本條。實作 `select-menu-keyboard.ts` `useSelectMenuPopupKeys`
+- Space(menu 開啟 + **單選、不可打字**)— **選這一項**,與 Enter 相同:選定反白那一項 → 收起 → 焦點回觸發欄位(2026-09-26 待辦總帳 L7 第 1 條,主線定義「不能打字的選項清單,Enter 與空白鍵都是選這一項」;同意 = 同帳〇節「09-26 同意清單回覆」)。依據:W3C 單選下拉範例「Listbox Popup」表 Space 列與 Enter 列逐字相同「Sets the value to the content of the focused option in the listbox. / Closes the listbox. / Sets visual focus on the combobox.」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-select-only.html#L177-L186>)。可打字時空白鍵是打字,不選。實作 `select-menu-keyboard.ts` `useSelectMenuPopupKeys`
+- Space(menu 開啟 + **多選、不可打字**)— **勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕(2026-12-22;user 對此題回「看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議」)。依據:W3C 多選清單「Space: changes the selection state of the focused option.」(<https://www.w3.org/WAI/ARIA/apg/patterns/listbox/>)。實作同上一條
 - Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**(浮層內搜尋框 → 清單捲動區 → footer 的全選按鈕 → 回到第一格;全選按鈕是真的 `<button>`,天生在 Tab 序裡;它在 CommandList 之外、非 cmdk-item,cmdk 方向鍵導覽不涵蓋)。多選面板裡有搜尋框 / 全選鈕、DOM 焦點會進到面板,是 W3C 的 dialog 型彈出,照對話框規則把 Tab 留在裡面(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/combobox-pattern.html#L391>、<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L29-L30>)。焦點停在開啟時的程式落點(清單 `[cmdk-list]`,tabIndex -1)時也一樣留在面板裡 —— 2026-09-25 前這一格按 Shift+Tab 會照 DOM 順序跳到**頁尾**並關掉面板(浮層掛在 body 最後;R15 實測)。搜尋框在觸發欄位內(Combobox `searchIn='trigger'`)時焦點不在面板裡,Tab 照 DOM 順序走:頁面上觸發欄位後面還有可 Tab 的元素 → 走到那裡、面板隨焦點離開而關;觸發欄位已是頁面最後一格 → 下一格是掛在 body 最後的浮層(清單捲動區 → 全選鈕),進去之後在浮層裡繞圈(2026-09-30 實測,Radix FocusScope `loop`)。清單型的標準形狀(欄位內輸入框自己是 `role="combobox"`、清單不進 Tab 序)是另一件結構工作,已登記:待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` OE27
 - Enter / Space(focus 在全選按鈕)— 切換全選 / 全清。瀏覽器原生按鈕行為,不需自寫 handler;cmdk root 的 Enter 只對 `[cmdk-item]` 的反白項派送,不會重複觸發
 - Esc — 關閉

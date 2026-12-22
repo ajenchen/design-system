@@ -5,9 +5,10 @@
  * (tooltip.spec.md「觸發點是停用的控件」)。
  *
  * ── 消費的 SSOT ──
- * - Button(`aria-disabled` 的停用樣子)、Tooltip:兩個元件原樣用,本檔不自己畫
- * - 位置:面板底左側(`mr-auto`),跟右側的「確認」同一列(time-picker.spec.md「Spacing + 結構」)
- * @story-baseline: packages/design-system/src/components/TimePicker/time-picker.stories.tsx#MeetingSlot
+ * - 鈕: `../Button/button.tsx`(size 固定 sm;單日面板 `text`、時間面板與區間 `tertiary` 由呼叫端傳);靠左 = `mr-auto`,與「確定」分在底列兩端
+ * - 原因提示: `../Tooltip/tooltip.tsx`;字由呼叫端照 `lib/i18n` 解好再傳(`now` / `nowDisabledReason`),本檔不寫字面
+ *
+ * @story-baseline: packages/design-system/src/components/DatePicker/date-picker.stories.tsx#NowUnavailable
  */
 import { Button } from '@/design-system/components/Button/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'

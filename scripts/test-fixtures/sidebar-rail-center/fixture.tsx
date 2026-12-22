@@ -55,7 +55,7 @@ function Fixture() {
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
-      <main style={{ flex: 1, minWidth: 0, padding: 24 }}>
+      <main style={{ flex: 1, minWidth: 0, padding: 24 /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ }}>
         <SidebarTrigger />
       </main>
     </SidebarProvider>

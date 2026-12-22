@@ -18,7 +18,7 @@ import {
 // `patterns/element-anatomy/truncated-text`(`<TruncatedText>` 消費 `useTruncated` hook)。本檔改為
 // 消費 `<TruncatedText display="block" tooltip={fullText}>`,原 file-local shared RO + TruncatedLabel 已移除。
 
-// ── 標籤截斷層(BreadcrumbLink / BreadcrumbPage 共用,breadcrumb.spec.md「都縮到 min-w-0 後 CSS truncate 開啟 + Tooltip 補完整文字」)──
+// ── 標籤截斷層(BreadcrumbLink / BreadcrumbPage 共用,breadcrumb.spec.md「Truncate-on-overflow + tooltip canonical」)──
 // 只有「純文字」內容才自動包 `<TruncatedText>`:字串 / 數字,或只由它們、片段、原生標籤(span / strong …)組成;tooltip = 取出的全文。
 // 取不到全文的內容(含 icon、svg、i18n 元件等自訂元件)不包:包了會把 icon 一起塞進截斷層(連結 gap-2 對齊跑掉),
 // tooltip 也拿不到正確全文 → 照原規則由 consumer 自管截斷(在連結元素裡自己放 `<TruncatedText>`;items 寫法的 asChild 項例外,見下方 itemsLinkLabel)。
@@ -572,10 +572,9 @@ BreadcrumbSeparator.displayName = 'BreadcrumbSeparator'
  * BreadcrumbEllipsis — 折疊路徑的 "⋯" 按鈕
  *
  * 2026-05-10 重寫:消費 `ItemInlineActionButton`(primitive SSOT)取代自刻 `<button>`。
- * Per inline-action.spec.md L106-131 predicate Q1+Q2+Q3 全指向 Inline Action:
+ * 照 inline-action.spec.md「決策樹(2 步)」是 Inline Action:
  *   - Q1 點了要做事嗎?是(展開折疊路徑 dropdown)
  *   - Q2 位置?BreadcrumbList row inline flow(host 內)
- *   - Q3 row 多大?14-16px text row(compact tier)→ Inline Action
  * + 對齊 M1「視覺決策前必消費 SSOT」+ Mindset #2「優先消費既有」。
  *
  * 配合 DropdownMenuTrigger asChild 使用:

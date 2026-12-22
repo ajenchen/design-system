@@ -185,7 +185,6 @@ export const SelectTagField: Story = {
           // edit:同一個 Select 切 edit mode + 立即開選單;選完即 commit 回 view
           renderEdit={(p) => (
             <Select
-              autoFocus
               display="tag"
               size="sm"
               value={p.value}

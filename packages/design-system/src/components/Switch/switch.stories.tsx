@@ -2,6 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Switch } from './switch'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { useState } from 'react'
+import { expect } from 'storybook/test'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 
 const meta: Meta<typeof Switch> = {
   title: 'Design System/Components/Switch/展示',
@@ -67,5 +71,30 @@ export const States: Story = {
         <Switch label="顯示訊息預覽" disabled={!enabled} />
       </div>
     )
+  },
+}
+
+// 開關、勾選框、單選沒寫 size 時跟著 <Field size>,自己寫了照自己的(field-controls.spec.md「Field context cascade」size 列)
+export const SizeFollowsField: Story = {
+  name: '尺寸跟著 Field(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex max-w-sm flex-col gap-[var(--layout-space-loose)]">
+      <Field size="lg"><FieldLabel>到貨通知</FieldLabel><Switch data-size-probe="lg" defaultChecked /></Field>
+      <Field size="lg"><FieldLabel>含稅</FieldLabel><Checkbox data-size-probe="lg" defaultChecked /></Field>
+      <Field size="lg">
+        <FieldLabel>配送方式</FieldLabel>
+        <RadioGroup defaultValue="courier">
+          <RadioGroupItem data-size-probe="lg" value="courier" label="宅配" />
+          <RadioGroupItem data-size-probe="md" size="md" value="pickup" label="門市自取" />
+        </RadioGroup>
+      </Field>
+      <Field><FieldLabel>缺貨通知</FieldLabel><Switch data-size-probe="md" defaultChecked /></Field>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const heights = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-size-probe]'))
+      .map((el) => `${el.getAttribute('role')} ${el.dataset.sizeProbe} ${el.offsetHeight}`)
+    await expect(heights).toEqual(['switch lg 24', 'checkbox lg 20', 'radio lg 20', 'radio md 16', 'switch md 20'])
   },
 }

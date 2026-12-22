@@ -156,7 +156,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 - **2026-12-09**:卡片那一列 —— 2026-12-08 BL-357 實作時列為待 user;user 看過選項後表示沒有意見,協調者照建議的這一個定,結論和判準推出來的相同(「每一列怎麼做到」卡片那一條)。
 - **2026-12-09**:靠上的空狀態下面留多少由 user 定 —— 兩個選項(上下各 96 / 上 96、下 48)裡選了「上下各 96（建議）」;「主體的底內距歸 0」是照 layoutSpace 規則 4 落地的做法【AI 推導 2026-12-09】。
 - **2026-12-09**:「不寫的上下 class」補兩條 —— 自己寫的、沒有框的標籤裡直接放 Empty 要傳 `placement`(BL-357 規格核對建議 S1 甲;協調者決定 0.1.0-beta.162 一起補)【AI 推導:段首「值只住 DS」的落地】;寫在 `style={{…}}` 裡的也算(規格核對建議 S3)。
-- **2026-12-09**:原本的兩張表(「放在哪就怎麼寫」七列、有框 / 無框兩列的「容器類型」表)合成上面那一張;第二張表裡的做法搬到「每一列怎麼做到」,沿革搬到這裡。別處寫的「有框那一列」「無框那一列」= 那一張表「那一塊的四邊」欄寫有框 / 無框的那幾列,加上「每一列怎麼做到」對應的條目。
+- **2026-12-09**:原本的兩張表(「放在哪就怎麼寫」七列、有框 / 無框兩列的「容器類型」表)合成上面那一張;第二張表裡的做法搬到「每一列怎麼做到」,沿革搬到這裡。別處寫的「有框那一列」「無框那一列」= 那一張表管上下兩邊的那一欄寫有框 / 無框的那幾列,加上「每一列怎麼做到」對應的條目。
 
 ## 整頁狀態(404 / 403)
 
@@ -273,11 +273,11 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 
 ## 禁止事項
 
-- ❌ 把 Empty 拿來當 spinner-only loading host — Empty 是「確定沒有」語意;loading 用 `<Skeleton>`，或用具 accessible name 的 `role="status"` wrapper 包 `<CircularProgress>`。只有確實有空狀態解釋時才可在 Empty 內含進度視覺，且仍必須傳 meaningful description
+- ❌ 把 Empty 拿來當 spinner-only loading host — Empty 是「確定沒有」語意;loading 用 `<Skeleton>`，或用具 accessible name 的 `role="status"` wrapper 包 `<CircularProgress>`。只有一句話說明在載入什麼時才可在 Empty 內含進度視覺（例：「正在載入訂單…」）
 - ❌ 把 Empty 拿來顯示 error state(只有 description)— error 需明確 action(重試 / 報告 / 聯絡支援),用 `<Alert>` + 重試 button
 - ❌ Empty title / description 文案太抽象(「Nothing here」「No data」)— 應描述「缺什麼資料」+「為什麼空」+「下一步動作」，讓空狀態本身可以指引恢復路徑
 - ❌ Action button 用 destructive variant — Empty 是引導 onboarding 心境,destructive 視覺敵意衝突
-- ❌ 整頁 Empty 但無 action — user 困惑「我該做什麼」;若該頁本質無 action(等待後台 invite),改用 Alert/Notice 解釋
+- ❌ 整頁 Empty 但無 action — user 困惑「我該做什麼」;若該頁本質無 action(等待後台 invite),改用 `Alert` 解釋
 
 ## 為何無 ColorMatrix / SizeMatrix / StateBehavior
 

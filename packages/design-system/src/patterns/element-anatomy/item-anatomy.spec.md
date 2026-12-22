@@ -9,7 +9,7 @@
 
 本 spec 是 design system **row anatomy(Family 1 + Family 2)的深度 SSOT**——包含:
 
-- **Family 1: Menu item anatomy**(scanning mode,menu 容器內緊湊單列)深度規格
+- **Family 1: Menu item anatomy**(menu 容器內緊湊單列;預設快速找)深度規格
 - **Family 2: List item anatomy**(頁面、對話框裡的單列;字是快速找或閱讀看說明那一行)深度規格
 - **runtime primitive**:`<MenuItem>`(canonical F1 wrapper in `components/Menu/`)+ slot components `<ItemPrefix>` / `<ItemIcon>` / `<ItemAvatar>` / `<ItemLabel>` / `<ItemInlineAction>` / `<ItemSuffix>` + `RowSizeProvider` / `useRowSize` context(實作於 `item-anatomy.tsx`)
 - F1 + F2 共用結構骨架:`[prefix] [content] [suffix]` + `items-start` + `h-[1lh]` wrapper + 24px 閾值 / 前綴比兩行字高規則
@@ -19,7 +19,7 @@
 - **Family 3: Pill anatomy** → `components/Button/button.spec.md`「Pill Layout」章節
 - **Family 4: Field control anatomy** → `components/Field/field-controls.spec.md`
 
-**命名**: folder `item-anatomy/` = spec `item-anatomy.spec.md` = tsx `item-anatomy.tsx`,scope = F1/F2 row anatomy。「item」對齊世界級 idiom(Material `ListItem` / Polaris `ResourceItem` / Ant `List.Item`);slot components 用 `Item{Slot}` 命名(`ItemIcon` / `ItemAvatar` / `ItemLabel` / `ItemSuffix` / `ItemInlineAction`)—— 對齊 Radix compound-component 風格。無 `ItemLayout` 這種帶「Layout」後綴的 export(違反「element-level 不用 layout 字」鐵律)([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/ListItem/ListItem.js)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/lists/resource-item.mdx)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/list/index.en-US.md#L92))。
+**命名**: folder `element-anatomy/` 裡的 spec `item-anatomy.spec.md` = tsx `item-anatomy.tsx`,scope = F1/F2 row anatomy。「item」對齊世界級 idiom(Material `ListItem` / Polaris `ResourceItem` / Ant `List.Item`);slot components 用 `Item{Slot}` 命名(`ItemIcon` / `ItemAvatar` / `ItemLabel` / `ItemSuffix` / `ItemInlineAction`)—— 對齊 Radix compound-component 風格。無 `ItemLayout` 這種帶「Layout」後綴的 export(違反「element-level 不用 layout 字」鐵律)([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/ListItem/ListItem.js)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/lists/resource-item.mdx)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/list/index.en-US.md#L92))。
 
 ---
 
@@ -64,7 +64,7 @@
 | 元件 | 所在檔案 | 備註 |
 |------|---------|------|
 | `StepItem` / `StepLabel` / `StepDescription` | `components/Steps/steps.tsx` | **明文例外**：indicator inline 對齊 label 第一行，不走 24px 閾值（見 `components/Steps/steps.spec.md` 的「對 item-layout 的明文例外」節） |
-| `FileItem`（rich mode） | `components/FileItem/file-item.tsx` | icon/avatar 作 item boundary,不只是 prefix |
+| `FileItem` | `components/FileItem/file-item.tsx` | icon/avatar 作 item boundary,不只是 prefix |
 | `Notice`（→ `Alert` / `Toast`） | `components/Notice/notice.tsx` | 語意為 notification 而非 row collection,但**視覺排版遵循 Family 2**確保跨元件視覺語言一致 |
 | `SelectionItem` variant | `components/SelectionControl/selection-item.tsx` | Prefix 是 selection control（Checkbox / Radio indicator），用於頁面 RadioGroup / Checkbox group |
 
@@ -121,7 +121,7 @@
 | `[avatar] Title\nSubtitle` / `[icon] Label` | **MenuItem / Family 2** | 語意是「一個實體 / 一筆資料」,title 是 item 識別 |
 | `Email:user@x.com` / `Created: 2026-04-22` | **DescriptionList** | 語意是「同一實體的 N 個屬性」,label 是 key,不是 item 識別 |
 | 一排 `[status dot] Project name [count]` | **MenuItem / Family 2** | 實體列表(每個 project 是獨立 item) |
-| ProfileCard 裡 profile 的「職稱 / 部門 / 到期日」 | **DescriptionList(horizontal)** | 同一人的多個 metadata 屬性 |
+| ProfileCard 裡 profile 的「職稱 / 部門 / 到期日」 | **DescriptionList**(方向見 `../../components/DescriptionList/description-list.spec.md`「Orientation」) | 同一人的多個 metadata 屬性 |
 
 ### ❌ 禁止(自刻 = 繞過 anatomy canonical)
 
@@ -359,6 +359,7 @@ Row label / description 的**單行截斷**(`truncate`,或 `line-clamp-1` 單行
 | `TreeView`(獨立使用,如 story demo) | consumer 自己的 wrapper div | **必須自己加** `py-2` |
 | `MenuItem` 集合 | `MenuGroup` | `py-2` + `[&+&]:border-t` 自動分隔 |
 | `DropdownMenuItem` 集合 | `DropdownMenuContent` | `py-2` |
+| 浮層內文撤掉內距時的清單 | 清單外框自己 | `py-2`(`../overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」) |
 
 ### 為什麼
 
@@ -524,7 +525,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 | ✅ 唯讀 metadata | Tag / Badge / time / count / value text | 補充 label 資訊,不搶 row click target |
 | ✅ 方向指示 | ChevronRight / ChevronDown | 純視覺提示,row 本身仍整列可點 |
 | ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效) |
-| ✅ **互動 control(Switch / Checkbox / Select)** | 高度 ≤ 24(sm/md Switch 20×40、Checkbox 16/20) | 要處理點擊語義,見下「互動 control 在 suffix」 |
+| ✅ **互動 control(Switch / Checkbox / Select)** | 開關、勾選框 ≤ 24;欄位高的下拉也可以,對齊見 `row-suffix.spec.md` | 要處理點擊語義,見下「互動 control 在 suffix」 |
 
 ### 互動 control 在 suffix(Switch / Checkbox / Select)
 
@@ -564,9 +565,9 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 | 情境 | 用 | 原因 |
 |------|---|------|
 | **DropdownMenu 內的 toggle 清單**(View menu / Display options / Page toolbar filter menu) | `DropdownMenuCheckboxItem`(`checked` + `onCheckedChange`):單獨一個設定加 `indicator="switch"`(列尾開關,即上方 Canonical 語意),一組裡挑幾個用預設勾選;不在 DropdownMenu 裡的 MenuItem 容器才自己用 `MenuItem` + suffix Switch(上方 Canonical 範例) | 最近的同目的規格勝出(M23(d)):`../../components/DropdownMenu/dropdown-menu.spec.md`「Item 類型」CheckboxItem 列與「禁止事項」(item 內不放 Switch);選哪個外觀只看 `../../components/Checkbox/checkbox.spec.md`「選單裡」(2026-11-27 user 定開關外觀,H41)。MenuItem 容器已在 overlay、整列 row 就是 click target,Switch 是狀態視覺 |
-| **Settings page 的獨立 toggle row**(不在 overlay,是 page layout) | `<Field orientation="horizontal">` + Switch 齊右 | 見 `components/Switch/switch.spec.md`「對齊情境:Settings list vs Form edit」 |
+| **Settings page 的獨立 toggle row**(不在 overlay,是 page layout) | `<Switch label description>` | 見 `components/Switch/switch.spec.md`「對齊情境:Settings list vs Form edit」 |
 
-兩者**結構一致**(label 左 / toggle 右齊),差別只在**容器層級**(menu item = overlay row / Field horizontal = page row)。
+
 
 **世界級對照**:macOS View menu「Show toolbar」+ ✓ / Figma View menu「Show layout grids」+ toggle / VS Code View menu「Toggle sidebar」+ ✓——都是 menu item + trailing toggle/check 的 canonical 應用。 <!-- @benchmark-unverified -->
 
@@ -816,7 +817,7 @@ Label x 位置受 prefix 尺寸影響(icon 16 vs avatar 24,差 8px)。**對齊�
 const slotStyle = getUniformPrefixSlotStyle(size)
 <div
   style={{ "--item-mixed-prefix-slot": slotStyle["--item-prefix-slot"], ...style }}
-  className="has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]"
+  className="has-[[data-自己的列]_[data-prefix-type=icon]]:has-[[data-自己的列]_[data-prefix-type=avatar]]:[&_[data-自己的列]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]"
 >
   {children}
 </div>
@@ -826,7 +827,6 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 
 **禁止**:
 
-- ❌ 拿 escape hatch `uniformPrefix={false}` 配合 mixed prefix 沒有設計理由——這違反使用者視覺直覺,只在「刻意製造視覺斷層」時才該用
 - ❌ 在 row primitive 的某個中層元件再做一次 `:has()` 偵測——應該由頂層容器一次處理,中層不該重複 logic
 
 ## SelectionItem:Control 跟 Prefix 同高度(不歪斜)
@@ -875,9 +875,7 @@ Block 模式時 checkbox 不在 label 第一行——它跟 avatar 在同一高�
 業界零個成功案例。只要左側有兩個元素(control + prefix),它們必須在同一條 baseline 上。
 
 
-所以:有 left checkbox 的列一律 inline(左側 control + prefix 同一條 baseline);要 block(avatar 置中)就不放 left checkbox —— 改成 click row 選取,或 checkbox 放右側 suffix。
-
-**我們的 SelectionItem 兩個都支援**:左 checkbox + block 時,checkbox 跟 avatar 同步下移到 text block center,不歪斜。
+所以:兩者必須同一條線 —— 都對第一行,或都對兩行中間。**我們的 SelectionItem 兩個都支援**:左 checkbox + block 時,checkbox 跟 avatar 同步下移到 text block center,不歪斜。
 
 ---
 
@@ -1174,7 +1172,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 建立新的「prefix + content + suffix」元件時：
 
 1. ✅ 確定閱讀模式（掃描 or 閱讀）→ 決定 typography 策略
-2. ✅ 確定 padding-y（field-height 公式 or 固定值)
+2. ✅ 上下留白照「列的上下留白」那張表
 3. ✅ 確定 padding-x 和 gap
 4. ✅ prefix 對齊容器遵循 24px 閾值(小→inline / 大+desc→block)
 5. ✅ 字後面的東西照 `row-suffix.spec.md`「列後面的東西:三個位置」:名字後面 / 行尾對自己那一行,列尾跟 prefix 同一條線;大 prefix + 說明的列,行尾與列尾不同時出現
@@ -1182,7 +1180,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 7. ✅ Prefix 用 `<ItemIcon>` / `<ItemAvatar>` helper,**禁止**硬寫 `<Avatar size={N} />` 或 `<Icon size={N} />`
 8. ✅ Icon 尺寸用 `ICON_SIZE` 常數 + `size` prop 直接傳給 Lucide,不用 CSS `[&>svg]:size-*` selector
 9. ✅ Label span 有 `min-w-0 flex-1 truncate`(或用 `<ItemLabel>` helper);截斷必配「截斷才顯」tooltip(tooltip.spec.md「何時用」的「截斷文字」條)—— `<ItemLabel>` / `<ItemContent>` 已內建,手刻 span 要自己消費 `useTruncated`(見「單行截斷 → tooltip」節)
-10. ✅ Suffix inline action 用 `<ItemInlineAction>` / `<ItemInlineActionButton>`,**禁止**複製 hover-bg 絕對定位 JSX
+10. ✅ 選單 / 樹 / 側欄的列尾動作用 `<ItemInlineAction>` / `<ItemInlineActionButton>`(頁面清單用 Button xs,`inline-action.spec.md`「決策樹(2 步)」),**禁止**複製 hover-bg 絕對定位 JSX
 11. ✅ Row primitive 容器用 `<RowSizeProvider value={size}>` 包住所有 children,讓 helper 元件能讀到 size
 12. ✅ icon 色彩遵循「代表內容 = label 同色,指示方向 = fg-muted」
 13. ✅ description 字體遵循閱讀模式規則

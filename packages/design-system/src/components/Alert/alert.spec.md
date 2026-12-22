@@ -55,7 +55,7 @@ Alert 是**持久性通知**，嵌入在頁面中。用於系統狀態提示、�
 | 操作結果短暫回饋（儲存成功、刪除失敗）| `Toast` | Toast 自動消失，不佔頁面空間 |
 | 需要阻斷背景互動 | `Dialog` | Alert 是 inline，不阻斷 |
 | 欄位級驗證錯誤 | Field error message | Alert 是頁面級，欄位錯誤靠在欄位下方 |
-| 成功訊息需要使用者確認 | `Toast`（非阻斷）/ `Dialog`（需確認）| Alert 的持久成本對成功訊息太高 |
+| 剛完成一個動作的成功回饋 | `Toast`（非阻斷）/ `Dialog`（需確認）| Alert 的持久成本對成功訊息太高；要一直留在頁上的成功狀態才用 Alert success |
 
 ---
 
@@ -64,7 +64,7 @@ Alert 是**持久性通知**，嵌入在頁面中。用於系統狀態提示、�
 **本節是 SSOT**——Toast spec 反向引用此節，避免兩側漂移。
 
 - **Alert**：持續顯示的 on-page 通知，使用者需主動 dismiss 或永不關閉（如頂部全域警告）
-- **Toast**：短暫浮動通知，自動消失（秒數見 `../Toast/toast.spec.md`「API」`duration`）
+- **Toast**：短暫浮動通知，自動消失（秒數見 `../Toast/toast.spec.md`「API」的 `duration`）
 - **Notice**：兩者共用的內部 layout primitive，consumer **不直接使用**（由 Alert / Toast 消費）
 
 **判斷法**：問「這個訊息重要到需要使用者 acknowledge 嗎？」
@@ -82,7 +82,7 @@ Alert 是**持久性通知**，嵌入在頁面中。用於系統狀態提示、�
 - ❌ **不把 error form validation 做成 Alert**：欄位級錯誤必須貼近發生位置（FieldError）,使用者才能快速定位；頁面級 Alert 只放非欄位的整體錯誤（如提交失敗、權限不足）
 - ❌ **Alert 不疊 Alert**：同區出現多個 Alert 視覺雜訊重,整理成一組 messages 或合併為單一 Alert with list
 - ❌ **destructive 操作確認不用 Alert**：刪除 / 離開等需要明確確認的動作用 Dialog,Alert 無法承載 confirm / cancel 雙按鈕的阻斷流程
-- ❌ **右側操作區(endContent + close X)內不混不同分量的 action**:endContent(CTA / refresh 等)與 close X 同渲染進單一右上 suffix(對齊第一行、靠右);close X 必用 `<Button iconOnly dismiss size="xs" />`(不是 Inline Action、不是自刻 `<button><X /></button>`,見下方 Chrome corner close X canonical);同一 suffix 內所有 action 必同分量(統一 Button iconOnly xs),不可混 Inline Action + Button iconOnly,否則違反 same-row consistency(box size 與視覺分量不同,造成 gap / 對齊錯亂),完整規則見 `patterns/element-anatomy/inline-action.spec.md`「Same-row consistency rule(防混用)」節
+- ❌ **右側操作區(endContent + close X)內不混不同分量的 action**:endContent(CTA / refresh 等)與 close X 同渲染進單一右上 suffix(對齊第一行、靠右);close X 必用 `<Button iconOnly dismiss size="xs" />`(不是 Inline Action、不是自刻 `<button><X /></button>`,見下方 Chrome corner close X canonical);同一 suffix 內所有 action 必同分量(一律 Button xs:CTA 文字鈕,關閉與重新整理圖示鈕),不可混 Inline Action + Button iconOnly,否則違反 same-row consistency(box size 與視覺分量不同,造成 gap / 對齊錯亂),完整規則見 `patterns/element-anatomy/inline-action.spec.md`「Same-row consistency rule(防混用)」節
 
 ---
 
@@ -138,11 +138,11 @@ Alert 右側操作區(單一 suffix,對齊第一行靠右)可承載多個 action
 
 ### Subtle(預設)
 
-淺底色 + 四邊 1px border(邊框採 `--{hue}-text` = icon 同色,2026-06-15 原記 user 拍板〔UD-J16〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。99% 場景用 subtle——視覺重量適中,使用者注意但可繼續主要任務。不設 `data-theme`,元素跟隨頁面 theme。
+淺底色 + 四邊 1px border(邊框採 `--{hue}-text` = icon 同色;neutral 用 `--border`,2026-06-15 原記 user 拍板〔UD-J16〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。99% 場景用 subtle——視覺重量適中,使用者注意但可繼續主要任務。不設 `data-theme`,元素跟隨頁面 theme。
 
 ### Solid
 
-飽和底色,跟 Toast 完全相同的 theme 策略(critical severity 場景:info / success / error 走 dark theme 白字,warning 走 light theme 深字以保對比)。一個頁面最多一個 solid Alert。
+飽和底色(critical severity 場景:info / success / error 走 dark theme 白字,warning 走 light theme 深字以保對比)。info / warning / error 與 Toast 相同;success 不同:Alert 綠底白字、Toast 反色底(`../Toast/toast.spec.md`「Variant × Theme 策略」)。一個頁面最多一個 solid Alert。
 
 Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix` story。
 

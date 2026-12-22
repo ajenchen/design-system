@@ -3315,6 +3315,24 @@ export const RowDragInteractive: Story = {
   },
 }
 
+// 把手跟著滑過瞬間出現與消失,不淡入(tokens/motion/motion.spec.md「hover 回饋不做過渡」;滑過由 JS 算,靜態閘看不到,所以在這裡量)
+export const RowDragHandleInstant: Story = {
+  name: '列拖曳把手瞬間出現(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <DataTable columns={columnsWithPrice} data={sampleData.slice(0, 3)} maxHeight="none" getRowId={(row) => row.sku} enableRowDrag onRowReorder={() => {}} />
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(await within(canvasElement).findByText(sampleData[1].name))
+    await waitFor(() => expect(document.querySelectorAll('[data-row-drag-handle]').length).toBeGreaterThan(0))
+    for (const handle of document.querySelectorAll('[data-row-drag-handle]')) {
+      const { transitionProperty, transitionDuration } = getComputedStyle(handle)
+      const fades = /(^|, )(all|opacity)(,|$)/.test(transitionProperty) && transitionDuration.split(', ').some((d) => d !== '0s')
+      await expect(fades, `把手的 ${transitionProperty} ${transitionDuration}`).toBe(false)
+    }
+  },
+}
+
 // 列拖曳把手在 DS Dialog 裡(test-only,2026-11-26,workspace F 組 F3):給 `scripts/gates/browser/data-table-handle-clip-invariant.mjs` P5 量
 // 「把手中心 = 表格外框左緣、列中心」。Dialog 置中靠 `-translate-x/y-1/2`(獨立的 translate 屬性)→ fixed 把手的定位基準換成 Dialog,
 // 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、當時的 rowHeight="hug";0.1.0-beta.160 起列高只有這一種、參數已移除)。

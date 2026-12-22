@@ -34,12 +34,12 @@
  *          S2 同一刻它四邊中點的像素 = 靜止時同一點的像素(滑過停用的成員畫面不變;左邊那一點就是兩格共用的線)。
  *          這一組兩格都是停用、框色都是 --border-opaque(K12),所以修之前抬到 3 時那條線的顏色也一樣 —— S2 在修前修後都綠,
  *          它守的是「停用的成員被滑過不該有任何變化」;層級對不對只有 S1 量得出來。
- *        T 觸控上啟用的原生 Select 不被當成停用(同一個分頁用 CDP 開觸控模擬,量完關掉:pointer: coarse → Select 走原生 <select>;
- *          story「datatable 展示 › 進階篩選 — 各種狀態」第一個「Select / Select / 欄位」的篩選列,量中間那格「篩選條件」:沒停用、
- *          有 placeholder → 裡面有 <option value="" disabled>)。停用那條規則認的是「成員本身停用」,<option disabled> 只是某個選項不能選
+ *        T 觸控上、裡面有原生 <option disabled> 的啟用成員不被當成停用(同一個分頁用 CDP 開觸控模擬,量完關掉;DS 的 Select 2026-12-22 起不渲原生 <select>,
+ *          所以由量具在成員裡放一顆看不見的原生 <select>,模擬產品自己放的原生控制項;
+ *          story「datatable 展示 › 進階篩選 — 各種狀態」第一個「Select / Select / 欄位」的篩選列,量中間那格「篩選條件」)。停用那條規則認的是「成員本身停用」,<option disabled> 只是某個選項不能選
  *          (field-control-group.spec.md「選擇器覆蓋範圍」)。T0 靜止 → z-index 2(預設層,不是停用的 0);T1 鍵盤聚焦、滑鼠在空白處 → z-index 4、
  *          四邊 computed 與四邊中點像素 = --primary;T2 聚焦又被滑過(= 觸控上點一下:聚焦加上黏住的 :hover)→ 同 T1。
- *          開頭先確認觸控模擬真的生效、那一格真的是「啟用的原生 <select>、裡面有 <option disabled>」、三格相鄰各重疊 1px —— 不是就量不到要量的事 = 儀器失效。
+ *          開頭先確認觸控模擬真的生效、那一格真的是啟用的、裡面有 <option disabled>、三格相鄰各重疊 1px —— 不是就量不到要量的事 = 儀器失效。
  *        X 外面包一層浮層、直接把欄位當觸發點(夾具:導覽提示 × Select、Popover × 日期區間、Tooltip × TimePicker):
  *          X1 外面那層開著、欄位自己沒開 → 外框 = 開之前靜止時的顏色(不是 --primary);X2 同一個欄位自己的浮層開著 → --primary。
  *        Z 欄位裡的小按鈕開選單(FileViewer 縮放):選單開著 → 外框 = 開之前的顏色。
@@ -845,10 +845,10 @@ async function runDisabled(mode) {
   }
 }
 
-// ── T:觸控上啟用的原生 Select 不被當成停用 ──────────────────────────────────────────────────
+// ── T:觸控上啟用的成員(裡面有原生 <option disabled>)不被當成停用 ──────────────────────────────────────────────────
 /**
  * 同一個分頁開觸控模擬跑 fn,量完關掉(fn 裡自己開頁;關掉之後下一段重新開頁就回到桌機)。
- * 用 CDP Emulation.setTouchEmulationEnabled(Playwright 的 hasTouch 底下也是這一條):pointer: coarse、hover: none 成立,Select 走原生 <select>。
+ * 用 CDP Emulation.setTouchEmulationEnabled(Playwright 的 hasTouch 底下也是這一條):pointer: coarse、hover: none 成立。
  * 不另開 context / 分頁:本 repo 的 Chromium 用 --single-process 起(lib/launch-browser.mjs SANDBOX_ARGS),2026-11-18 實跑第二個 context 開分頁就
  * 「Target page, context or browser has been closed」,連帶後面各段全部量不到。
  */
@@ -863,17 +863,20 @@ async function withTouchEmulation(fn) {
   }
 }
 async function runTouch(mode) {
-  const name = 'T 觸控上啟用的原生 Select(裡面有 <option disabled>)不被當成停用(story「datatable 展示 › 進階篩選 — 各種狀態」)'
+  const name = 'T 觸控上啟用的成員(裡面有原生 <option disabled>)不被當成停用(story「datatable 展示 › 進階篩選 — 各種狀態」)'
   planned += rowsOf(mode, 3)
   try {
     await withTouchEmulation(async () => {
-      await openTarget({ story: TOUCH_STORY }, '#storybook-root [data-field-control-group] > [data-field-mode="edit"] select', mode)
+      await openTarget({ story: TOUCH_STORY }, '#storybook-root [data-field-control-group] > [data-field-mode="edit"][role="combobox"]', mode)
       const found = await page.evaluate(({ HOST_EDIT }) => {
-        if (!matchMedia('(pointer: coarse)').matches) return { ok: false, why: '觸控模擬沒有生效(pointer: coarse 不成立),Select 不會走原生 <select>' }
-        // 啟用的原生 Select、裡面有 <option disabled>(= 寬的 :has([disabled]) 會誤認的那種成員)
+        if (!matchMedia('(pointer: coarse)').matches) return { ok: false, why: '觸控模擬沒有生效(pointer: coarse 不成立)' }
+        for (const k of document.querySelectorAll(`#storybook-root [data-field-control-group] > ${HOST_EDIT}[role="combobox"]`)) {
+          k.insertAdjacentHTML('beforeend', '<select hidden tabindex="-1" aria-hidden="true"><option value="" disabled>選擇…</option></select>')
+        }
+        // 啟用的成員、裡面有 <option disabled>(= 寬的 :has([disabled]) 會誤認的那種成員)
         const target = (k) => !!k && k.matches(HOST_EDIT) && !k.matches('[disabled]') && !!k.querySelector('select:not([disabled])') && !!k.querySelector('option[disabled]') && !k.querySelector(':not(option)[disabled]')
         const group = [...document.querySelectorAll('#storybook-root [data-field-control-group]')].find((g) => { const k = [...g.children]; return k.length >= 3 && target(k[0]) && target(k[1]) && k[2].matches(HOST_EDIT) })
-        if (!group) return { ok: false, why: '找不到「啟用的原生 Select / 啟用的原生 Select / 可編輯欄位」的併排欄位組(story 改了?)' }
+        if (!group) return { ok: false, why: '找不到「啟用的 Select / 啟用的 Select / 可編輯欄位」的併排欄位組(story 改了?)' }
         const kids = [...group.children]
         document.querySelectorAll('[data-fob-host], [data-fob-neighbour]').forEach((x) => { x.removeAttribute('data-fob-host'); x.removeAttribute('data-fob-neighbour') })
         kids[0].setAttribute('data-fob-neighbour', 'left')
@@ -883,7 +886,7 @@ async function runTouch(mode) {
         const [a, b, c] = kids.slice(0, 3).map((k) => k.getBoundingClientRect())
         const adjacent = Math.abs(a.top - b.top) < 0.5 && Math.abs(b.top - c.top) < 0.5 && Math.abs(a.right - b.left - 1) < 0.5 && Math.abs(b.right - c.left - 1) < 0.5
         if (!adjacent) return { ok: false, why: `三格沒有相鄰重疊 1px(左 ${a.left}–${a.right}、中 ${b.left}–${b.right}、右 ${c.left}–${c.right})` }
-        return { ok: true, who: kids[1].querySelector('select').getAttribute('aria-label') || '', option: kids[1].querySelector('option[disabled]').outerHTML.slice(0, 60) }
+        return { ok: true, who: kids[1].getAttribute('aria-label') || '', option: kids[1].querySelector('option[disabled]').outerHTML.slice(0, 60) }
       }, { HOST_EDIT })
       if (!found.ok) throw new InstrumentError(found.why)
       const who = `「${found.who}」(${found.option})`

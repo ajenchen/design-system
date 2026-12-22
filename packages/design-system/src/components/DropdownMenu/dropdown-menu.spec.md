@@ -19,7 +19,7 @@ benchmark:
 DropdownMenu 是按鈕觸發的**動作選單**——使用者從中選擇一個動作並立即執行。
 基於 Radix DropdownMenu（shadcn 包裝,https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/dropdown-menu.tsx#L6），item 佈局消費 MenuItem primitive。
 
-**Layout Family**：本元件是 `patterns/element-anatomy/item-anatomy.spec.md` 所擁有的 **Family 1（Menu item layout）** 消費者。結構繼承其「Menu item layout」章節的 scanning-mode 規格。
+**Layout Family**：本元件是 `patterns/element-anatomy/item-anatomy.spec.md` 所擁有的 **Family 1（Menu item layout）** 消費者。結構繼承其「Family 1: Menu item anatomy」章節的 scanning-mode 規格。
 
 ### 與 SelectMenu 的區別
 
@@ -45,7 +45,7 @@ SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行*
 | 選值（選項留在 field 裡）| `Select` / `SelectMenu` | 值要留在欄位裡;按鈕彈出的清單用哪一個照 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」(本檔「與 SelectMenu 的區別」) |
 | 主要 CTA（儲存、送出）| `Button` | 主要動作應該直接可見，不該隱藏在選單裡 |
 | 切換平行視圖 | `Tabs` / `SegmentedControl` | view 切換應該持續可見，不是 one-shot |
-| 少於 3 個動作 | 直接放 Button | 2 個動作用 menu 是多餘的藏匿 |
+| 頁面 / 區塊操作區裡少於 3 個動作 | 直接放 Button | 2 個動作用 menu 是多餘的藏匿。例外:放不下按鈕的窄處(列尾、分頁鈕、卡片角)與要收起的破壞性操作,兩項也用 `⋯` |
 | 複雜表單 / 多步驟流程 | `Dialog` / `Sheet` | menu item 是單次點擊動作，不承載流程 |
 
 ---
@@ -77,17 +77,7 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 `DropdownMenuGroup` 對齊 `MenuGroup` 的 group separation 設計語言——相鄰的 Group 自動透過 `border-divider` 分隔，**consumer 不需要自己加 `DropdownMenuSeparator`**。
 
 **設計語言**（跨 Menu-like 元件統一，SSOT 見 `../../patterns/element-anatomy/item-anatomy.spec.md`「Group auto-separation」）：
-- 每個 group 上下各 **8px padding**
-- 相鄰 group 之間用 **border-divider** 分隔
-- 兩個 group 之間視覺 gap = 8（上一 bottom）+ 8（下一 top）= **16px + border**
-
-**MenuGroup vs DropdownMenuGroup CSS 實作對照**（視覺結果 100% 等價，差別只是 padding 住在哪層）：
-
-| | MenuGroup | DropdownMenuGroup |
-|---|---|---|
-| CSS | `py-2 [&+&]:border-t [&+&]:border-divider` | `[&+&]:mt-2 [&+&]:pt-2 [&+&]:border-t [&+&]:border-divider` |
-| 邊界 padding 來源 | 每個 Group 自己的 py-2（Command.List 無 py） | Content 捲動區內層的 py-2(`dropdown-menu.tsx` ScrollArea 裡那層 div,跟著內容捲;Group 不套 py-2 避免 double） |
-| Group 間 gap | 8 + 8 = 16 + border | 0 + 8 + 8 = 16 + border |
+相鄰群組自動有線與留白,數值與兩種寫法的對照只寫在那裡。
 
 **為什麼不直接套 `py-2`**：`DropdownMenuContent` 的捲動區內層已有 `py-2` 提供 Content 邊界 padding(放在 ScrollArea 裡、跟著內容捲,`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)（純視覺呼吸空間；Radix roving focus 依 collection refs + `element.focus()`，不讀 CSS padding，移除 py-2 不影響鍵盤導覽 / focus offset）。若 Group 再套 `py-2` 會 double padding。改用 `mt-2 pt-2` 只加在第二個 Group 起，視覺等價但不 double。
 
@@ -235,7 +225,7 @@ DropdownMenu 是掃描模式——使用者快速瀏覽選項，所有尺寸使�
 
 ## 破壞性動作
 
-刪除等不可逆動作的 **prefix icon 和 label 都使用 `text-error`**——prefix icon 是 label 的視覺延伸，與 label 同色。Suffix shortcut 維持 `fg-muted`。
+刪除等不可逆動作的 **prefix icon 和 label 都使用 `text-error`**——prefix icon 是 label 的視覺延伸，與 label 同色。做法:`<DropdownMenuItem className="text-error">`(沒有 `danger` 參數)。可以復原的動作(登出、封存)不用紅字,只分到自己的一組。Suffix shortcut 維持 `fg-muted`。
 
 ---
 
@@ -264,7 +254,7 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 - **Loading(async submenu / async items)**:DropdownMenu primitive 不獨立 own loading prop。async submenu 場景應由 consumer 在 `<DropdownMenuSub>` 內條件性渲 `<DropdownMenuItem disabled>` + spinner label(如「載入中...」);或 fetch options 前先 disable 整個 menu trigger。完整 loading body 替換 pattern 屬 SelectMenu scope,不在 DropdownMenu scope。
 - **Empty(no items / async fetch result empty)**:consumer 應條件性渲 `<DropdownMenuItem disabled>` 顯示「無可用動作」字樣;不渲空 menu。
 - **Dark mode / density**:走 MenuItem + Popover SSOT 自動 adapt;density 不鎖、跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;DropdownMenu item 高度 = field-height-{size} 隨密度變,鎖 md 會釘死 md-scale 對不上 lg 觸發點;經 Portal 掛到 body 仍讀得到區塊的密度 —— `lib/overlay-density.tsx`),SSOT 見 `tokens/density/density.spec.md`。
-- **大量 item(> 100)**:建議上游分頁 / 搜尋收斂或考慮 windowing(清單一長,捲動與鍵盤逐項移動都變慢);本元件無虛擬化——action menu 本不該長到這個量級,超過先重想資訊架構(選值場景改用 SelectMenu 系 + searchable)。
+- **大量 item(> 100)**:先重想資訊架構(選值場景改用 SelectMenu 系 + searchable);確定要上千項時開 `virtualScroll`(見「長選單只畫看得到的列」)。
 
 ---
 
@@ -288,13 +278,7 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 
 **Keyboard 行為**:
 
-- Tab — 選單關著:把焦點移到觸發鈕(觸發鈕本身是一站)
-- Enter / Space / ↓ — 開啟
-- ↑/↓ — 導覽 items（Home/End 跳首尾項，PageUp/PageDown 同）
-- 首字 typeahead — 打字元自動跳到 label 符合的 item(比對 `textValue`,見「鍵盤操作」表)
-- Enter / Space — 選擇目前焦點的選項
-- Tab / Shift+Tab — 選單開著:收起全部層,焦點從觸發鈕往下 / 往上走一站(2026-09-25 起,見「鍵盤操作」)
-- Esc — 只關焦點所在的那一層(子選單 → 回上一層那一項;主選單 → 回觸發鈕)
+選單關著:`Tab` 到觸發鈕,`Enter` / `Space` / `↓` 打開;開著的按鍵見「鍵盤操作」。
 
 **Focus**:預設非 modal —— 焦點不鎖在選單裡(`Tab` 會離開,見上)。開啟時焦點進選單:**鍵盤打開**(`Enter` / `Space` / `↓`)→ 第一項;**指標打開**(點觸發鈕)→ 選單本身、不反白任何一項,方向鍵按下去才從第一項開始(2026-12-10 BL-386 補寫;行為沒改,= Radix 預設,同 `../ContextMenu/context-menu.spec.md`「A11y 預設」)。依據:W3C APG 選單鈕(<https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/>,2026-12-10 讀)只規定鍵盤 ——「Enter: opens the menu and places focus on the first menu item.」,指標打開沒有寫(它的範例程式點擊也落第一項,範例不是規範);Radix Menu 原始碼(<https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx>,2026-12-10 讀)的 `onEntryFocus`「only focus first item when using keyboard」、`onMountAutoFocus`「when opening, explicitly focus the content area only」;本 DS 反白是**唯一的游標**、依來歷分流(下一句),指標打開就反白第一項 = 畫出一個使用者沒移動過的游標。閘:`scripts/gates/browser/context-menu-invariant.mjs` O(DropdownMenu 觸發鈕 ⋯:滑鼠點 → 選單本身、反白 0 項;`Enter` → 第一項)與 P / K(右鍵 / `Shift+F10` 同一組);關閉時 `Esc` / 選了項目 → 回觸發鈕,點外面 → 留在點的地方,`Tab` → 下一站(本元件 `onCloseAutoFocus` 在 Tab 離開時擋掉還觸發鈕)。**還的時機 = 關閉的那一刻**,不等收起動畫:淡出中的選單 `inert`(按鍵、點擊都進不去),每次打開都是全新的一份內容(收起中又被打開也照上面的落點:鍵盤 → 第一項、指標 → 選單本身);規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「什麼時候還」,實作同 Popover(`../../lib/overlay-focus-return.ts` `useExitStartFocusReturn`)。2026-12-11 前 Radix 等收起動畫播完才還,Esc 後立刻按 Enter 會執行剛關掉的選單裡反白的那一項(BL-415);閘 `scripts/gates/browser/context-menu-invariant.mjs` OX(只用鍵盤,收起中立刻按 vs 等卸載後按)。反白(Radix `data-highlighted`)是**唯一的游標**,依**反白來歷**分流:滑鼠搬的 = 底色、鍵盤搬的 = 框(兩種長相、滑鼠停留列的底色與疊加規則 owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,本段不重述;user 2026-09-09「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」(登記簿 D11))。本元件的接法:四種項目上都沒有 `hover:` 樣式,`radixCursorClass` 依來歷給反白列 `bg-neutral-hover` 或 `focus-ring-inset`(內描邊,列撐滿選單寬)(Radix Menu 原始碼 `onPointerMove → item.focus()` 就是搶反白 —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx)。來歷由 `hooks/use-input-modality.ts` 的 `useCursorMover` + 各項目 `onPointerMoveCapture → markPointerGrab` 判(本元件刻意用 `data-highlighted` + 模態而非瀏覽器 `:focus-visible`,因 Radix 對 hover 做程式化 focus、各瀏覽器 `:focus-visible` 行為不一 — 見 dropdown-menu.tsx docblock「Hover / highlight canonical」)。**Trigger focus 指示**:Trigger 走全域 `:focus-visible` 外描邊(`styles/base.css`,幾何 SSOT = focus-canonical「框怎麼畫」);asChild 場景由子元件(通常 Button)同樣走全域外描邊。**滑鼠收起不畫框**(2026-12-12,BL-444):點觸發鈕收起、滑鼠點選項收起 → 焦點照上面回觸發鈕,但不畫鍵盤焦點框(focus-canonical「鍵盤游標只由鍵盤移動;滑鼠只上色」);`Esc` / 鍵盤選項收起照畫。接法:觸發鈕掛 `../../lib/pointer-focus-guard.ts` `pointerFocusGuard`(選單在指標按下那一下就收起,關閉那一刻的還焦點落在指標按著的時候 = 該檔第三個差異),還焦點走 `../../lib/overlay-focus-return.ts` `returnFocusToOpener` 的「Radix 有觸發點」那一條(指標收起明說 `focusVisible: false`,同 SelectMenu)。修前:BL-415 起點觸發鈕收起會畫框(關閉那一刻的程式聚焦比瀏覽器的滑鼠聚焦早);滑鼠點選項後畫框更早就有。閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`(PR 閘的選單兩條)。
 
@@ -318,7 +302,6 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 - `menu-item.spec.md`
 - `popover.spec.md`
 - `segmented-control.spec.md`
-- `select-menu.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`
 - `split-button.spec.md`

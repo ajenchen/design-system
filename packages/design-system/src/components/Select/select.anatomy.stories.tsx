@@ -69,7 +69,7 @@ const TOKEN_MAP: Record<ModeKey, Record<StateKey, ColorSpec>> = {
   },
 }
 
-// Error state tokens (edit only) — traced from select.tsx#NativeSelect(兩處)+ select.tsx#CustomSelect(trigger)
+// Error state tokens (edit only) — traced from select.tsx#Select(trigger)
 // border-error hover:border-error-hover, focus-within:border-error
 const ERROR_TOKENS: Record<StateKey, ColorSpec> = {
   default:  { bg: '--surface', text: '--foreground', border: '--error',       icon: '--fg-muted' },
@@ -176,7 +176,7 @@ export const Overview = {
   name: '元件總覽',
   render: () => (
     <div className="flex flex-col gap-8">
-      <ExampleSection title="選取值的顯示方式" description="桌機以 SelectMenu 展開選項。主要指標為觸控時使用原生選擇器，透明的 select 覆蓋在標籤上。">
+      <ExampleSection title="選取值的顯示方式" description="點欄位展開清單，手機與桌機相同。">
         <div className="flex flex-col gap-2">
           {([
             { display: 'plain' as const, desc: '預設顯示文字。startIcon 代表欄位，option.icon 代表所選的值。' },
@@ -794,17 +794,17 @@ export const Accessibility = {
     <div className="max-w-3xl text-body text-fg-secondary">
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>桌機</b>　觸發欄位標記 role="combobox"、aria-expanded 與 aria-haspopup="listbox"。可搜尋時焦點留在輸入框，由 aria-activedescendant 指向反白選項。</p>
-        <p><b>觸控</b>　原生 &lt;select&gt; 透過 FieldLabel 的 htmlFor 取得名稱。兩種介面都由 Field 提供 aria-invalid、aria-required、aria-describedby 與 aria-errormessage。</p>
-        <p><b>鍵盤操作（桌機）</b></p>
+        <p><b>角色</b>　觸發欄位標記 role="combobox"、aria-expanded 與 aria-haspopup="listbox"。可搜尋時焦點留在輸入框，由 aria-activedescendant 指向反白選項。</p>
+        <p><b>欄位狀態</b>　由 Field 提供 aria-invalid、aria-required、aria-describedby 與 aria-errormessage。</p>
+        <p><b>鍵盤操作</b></p>
         <ul className="list-disc pl-5 space-y-1">
           <li>Tab 聚焦欄位，Enter 或空白鍵展開清單，↑ / ↓ 移動反白。</li>
-          <li>可搜尋時直接打字就會展開並篩選。一般桌機清單不支援按字母跳到選項。</li>
+          <li>可搜尋時直接打字就會展開並篩選。不可搜尋的清單不支援按字母跳到選項。</li>
           <li>Enter 選取反白項目並關閉。Tab 或 Shift+Tab 也會選取，再移到下一個或上一個可聚焦元素。</li>
           <li>Esc 關閉清單，保留原值。</li>
           <li>啟用 clearable 且搜尋字為空時，Backspace 清除選取並朗讀移除訊息。不可搜尋時須先收起清單。</li>
         </ul>
-        <p><b>焦點</b>　Field 以主色邊框標示聚焦，原生選擇器另有系統焦點框。</p>
+        <p><b>焦點</b>　Field 以主色邊框標示聚焦。</p>
         <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。</p>
       </div>
     </div>

@@ -1,6 +1,6 @@
 # Steps 狀態視覺設計原則(indicator / 焦點外環 / label / connector 的 state 疊加;獨立 SSOT)
 
-> **本 spec 是 Steps 狀態視覺的獨立 SSOT**(2026-09-27 從 `steps.spec.md` 抽出「State」「自動推導」「Focus marker — Outer ring」「Label 色彩」「Connector 路徑色」五段,避免單一 spec 過長;抽出經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。定位 / Size / Linear vs Non-linear / Expansion / Orientation / API / A11y 仍住 `./steps.spec.md`;「指示點不是命中目標」講的是命中區、不是狀態,也留在 `steps.spec.md`。程式碼對應 `steps.tsx`(`computeState` / `resolveRingColor` / `getOuterRingStyle`)。
+> **本 spec 是 Steps 狀態視覺的獨立 SSOT**(2026-09-27 從 `steps.spec.md` 抽出「State」「自動推導」「Focus marker — Outer ring」「Label 色彩」「Connector 路徑色」五段,避免單一 spec 過長;抽出經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。定位、尺寸、順序與展開、方向、API、讀屏仍住 `./steps.spec.md`;「指示點不是命中目標」講的是命中區、不是狀態,也留在 `steps.spec.md`。程式碼對應 `steps.tsx`(`computeState` / `resolveRingColor` / `getOuterRingStyle`)。
 >
 > **Layout Family**:同 `steps.spec.md`(`patterns/element-anatomy/item-anatomy.spec.md` Family 2 List item 的消費者);本檔不另立 family。
 
@@ -8,8 +8,8 @@
 
 | State | 視覺 | 觸發 |
 |---|---|---|
-| `upcoming` | 灰底(inline `background: var(--muted)`)+ 灰字(`text-fg-disabled`)| 未走到 |
-| `current` | 藍底(`bg-info`)+ 白字數字 | step === `value` 且不在 completedValues / errorValues |
+| `upcoming`(linear) | 灰底(inline `background: var(--muted)`)+ 灰字(`text-fg-disabled`)| 未走到 |
+| `current`(linear;不照順序的見下方 non-linear 矩陣) | 藍底(`bg-info`)+ 白字數字 | step === `value` 且不在 completedValues / errorValues |
 | `completed` | 藍底(`bg-info`)+ 白色 ✓ | step 在 `completedValues` 內 |
 | `reachable` | 藍底(`bg-info`)+ 白字數字(僅 linear;sm 為空心環)| linear 下「下一個未完成」step(非 current / completed / error),可點 |
 | `error` | 紅底(`bg-error`)+ 白色 ✕ | step 在 `errorValues` 內(或單項 `state="error"` override)|
@@ -72,7 +72,7 @@ filled 底色與內容色**完全由 content state 決定,不因 focused 改變*
 
 > **linear vs non-linear upcoming 底色刻意不同**:linear upcoming 用 `bg-muted` + `fg-disabled`(灰、弱字 = 「還到不了/鎖住」);non-linear upcoming 用 `bg-secondary` + `foreground`(中性、可讀 = 「可導覽但非當前」)。因為 non-linear 模式所有 step 都可點(reachable),upcoming 不該呈現 linear 那種「鎖住」的 muted 感。
 >
-> **為何 upcoming 用 `--muted`(locked surface)而非 `--bg-disabled`(互動元件 disabled)**:indicator 是 `aria-hidden` 狀態圖示(非互動 control),填色是「狀態色盤」不是「互動元件背景」;linear upcoming 恰是不可點(`isClickable`=false、無 `role=button`)的 locked 狀態。世界級對照:Atlassian Progress Tracker `unvisited` ≠ `disabled` 為兩個獨立 status(各自一個樣式,[@atlaskit/progress-tracker@11.4.4 marker.js](https://unpkg.com/@atlaskit/progress-tracker@11.4.4/dist/esm/internal/marker.js) L8 / L11);Carbon `incomplete`(`$border-subtle`,[#L202-L208](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/progress-indicator/_progress-indicator.scss#L202-L208))≠ `disabled`(`$icon-disabled`,[#L250-L256](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/progress-indicator/_progress-indicator.scss#L250-L256));Ant Steps `wait` 預設主題用 `colorFillContent`/`colorTextLabel`,只有 wireframe 主題才改用 `colorTextDisabled`([steps/style/index.ts#L205-L207](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/steps/style/index.ts#L205-L207))。三家都以 neutral/locked 語義處理 upcoming。元件真正的 disabled(`disabled` prop)走 `opacity-disabled` 疊加(保留狀態色不換 token)。
+> **為何 upcoming 用 `--muted`(locked surface)而非 `--bg-disabled`(互動元件 disabled)**:indicator 是 `aria-hidden` 狀態圖示(非互動 control),填色是「狀態色盤」不是「互動元件背景」;linear upcoming 恰是不可點(`isClickable`=false、無 `role=button`)的 locked 狀態。世界級對照:Atlassian Progress Tracker `unvisited` ≠ `disabled` 為兩個獨立 status(各自一個樣式,[@atlaskit/progress-tracker@11.4.4 marker.js](https://unpkg.com/@atlaskit/progress-tracker@11.4.4/dist/esm/internal/marker.js) L8 / L11);Carbon `incomplete`(`$border-subtle`,[#L202-L208](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/progress-indicator/_progress-indicator.scss#L202-L208))≠ `disabled`(`$icon-disabled`,[#L250-L256](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/progress-indicator/_progress-indicator.scss#L250-L256));Ant Steps `wait` 預設主題用 `colorFillContent`/`colorTextLabel`,只有 wireframe 主題才改用 `colorTextDisabled`([steps/style/index.ts#L205-L207](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/steps/style/index.ts#L205-L207))。三家都以 neutral/locked 語義處理 upcoming。元件真正的停用(`disabled` prop):圓點疊 `opacity-disabled`(保留狀態色),步驟名與說明換 `text-fg-disabled`。
 
 **注意 linear mode 的 current 永遠 focused**,所以 linear mode 下 current step 永遠帶外環(底色仍是 filled 藍,只是多疊一圈 ring)。
 
@@ -142,7 +142,7 @@ Description 在 error state 下維持 `text-fg-secondary`(跟其他 state 一樣
 藍色代表「實際走過的進度路徑」,必須跟 `completedValues` 一對一對應,才能跟 step 本身的底色邏輯保持一致。非線性模式下:
 
 - 使用者把 `value` 跳到中間未完成的 step 5
-- step 1-4 仍為 upcoming(灰底)
+- step 1-4 仍為 upcoming(中性底)
 - 若藍色延伸到 step 5 前面,會產生「藍線連灰 step」的矛盾視覺
 - 正確做法:藍色 connector 跟 step 的 bg 同步,都只在 completed 區段出現
 

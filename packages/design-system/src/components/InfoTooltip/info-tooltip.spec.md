@@ -45,7 +45,7 @@ benchmark:
 | 情境 | 改用 | 原因 |
 |------|------|------|
 | 欄位標籤旁 | `<FieldLabel info>` | 已內建本元件,自己再放會重複 |
-| 說明要兩句以上、要放連結或圖 | 欄位說明(`FieldDescription`)、頁面文字、`HoverCard` | Tooltip 只放一句、不可互動(`../Tooltip/tooltip.spec.md`「何時不用」「內容完整性」) |
+| 說明要兩句以上、要放連結或圖 | 欄位說明(`FieldDescription`)、頁面文字;只是圖文預覽才用 `HoverCard` | Tooltip 只放一句、不可互動(`../Tooltip/tooltip.spec.md`「何時不用」「內容完整性」) |
 | 不看就會出錯的資訊 | 直接寫在畫面上(欄位說明、`Notice`) | 藏在滑過裡的字容易被略過;EUI:「When possible, surface explanations inline within the UI, and only hide them behind a EuiIconTip as a last resort.」(<https://eui.elastic.co/docs/components/display/tooltip/>) |
 | 按下去要做事(開說明文件、展開面板) | `Button iconOnly` | 本元件點了不做事 |
 
@@ -85,7 +85,7 @@ benchmark:
 - ❌ 自己手刻 `<button><Info /></button>` + Tooltip:長相、游標、讀屏名稱會漂移 —— 用本元件
 - ❌ 拿 `Button iconOnly` 當說明圖示:滑過上底色、手形,跟「點了不做事」不合
 - ❌ 只放一顆不能聚焦的圖示掛 Tooltip:鍵盤永遠打不開說明
-- ❌ 說明寫兩句以上或放連結:改用欄位說明或 `HoverCard`(見「何時不用」)
+- ❌ 說明寫兩句以上或放連結:改用欄位說明或頁面文字(見「何時不用」)
 
 ## 相關
 

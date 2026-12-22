@@ -22,7 +22,7 @@ export default meta
 type Story = StoryObj<typeof Tag>
 
 /* ── Avatar ── */
-// 人員頭像一律帶名片(avatar.spec.md「ALL person avatars」;稽核 M072):照 PeoplePicker 的寫法傳 <Avatar size={16} hoverCard>,名片用 story 共用樣本
+// 人員頭像一律帶名片(avatar.spec.md「Avatar HoverCard 原則」;稽核 M072):照 PeoplePicker 的寫法傳 <Avatar size={16} hoverCard>,名片用 story 共用樣本
 export const WithAvatar: Story = {
   name: '頭像',
   parameters: { docs: { description: { story: '滑過頭像查看名片。保留姓名，照片相似時也能分辨成員。' } } },

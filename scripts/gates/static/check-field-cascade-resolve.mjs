@@ -8,7 +8,7 @@
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」
-// @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**放在 `<Field>` 裡**:兩種外觀的觸發元件都帶 Field 的 `id`,讀屏名稱 = 欄位標籤 + 觸發元件自己的字(dropzone 自己給了 `aria-label` 就以它為準),接上說明(`aria-describedby`)與 `aria-invalid`;`<Field disabled>` / `<Field mode="disabled">` 時跟著停用,自己寫的 `disabled` 優先(`../Field/field-context.ts` `useResolvedFieldDisabled`)。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性。」
+// @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):

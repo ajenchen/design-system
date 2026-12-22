@@ -17,7 +17,7 @@ export const MOTION_DELAY_PLAIN_MS = 500
 /** 內容預覽(HoverCard / ProfileCard)— rich preview。2026-05-20 300→700ms 避免列表掃視誤觸發 fetch */
 export const MOTION_DELAY_RICH_MS = 700
 
-/** 通用關閉延遲(所有 hover overlay)— accidental-hover 容錯 */
+/** 滑過才開的浮層與名片的關閉延遲 — accidental-hover 容錯(哪些元件用見 motion.spec.md) */
 export const MOTION_DELAY_CLOSE_MS = 200
 
 /**

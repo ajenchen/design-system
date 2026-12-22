@@ -113,7 +113,9 @@ const Checkbox = React.forwardRef<
     },
     ref
   ) => {
-    const sizeKey = size ?? 'md'
+    // 尺寸走共用解析(field-controls.spec.md「Field context cascade」size 列):自己的 size > Field > 所在區域 > 'md';不接表格尺寸。
+    // 編輯、唯讀、純顯示同一個值 —— 放進 lg 的 Field,勾選框 / 開關跟著變大。
+    const sizeKey = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
 
     // Field context:Checkbox 單獨塞進 Field(binary toggle)時,忽略自己的 label 讓 FieldLabel 接管
     // 2026-05-31 #35:hooks(useFieldContext / useContext / useId)必在任何 conditional return 前呼叫(Rules of Hooks)。
@@ -163,9 +165,6 @@ const Checkbox = React.forwardRef<
     // 2026-06-12 修:原本只看 resolvedDisabled(prop/fieldCtx),mode='disabled' 無人消費
     // → disabled boolean cell 渲出可 focus 的正常外觀 checkbox(違 field-controls.spec L286)
     const effectiveDisabled = resolvedDisabled || resolvedMode === 'disabled'
-    // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> 'md',
-    // 不接表格尺寸;field-context.ts useResolvedFieldSize,順序住 field-controls.spec.md「Field context cascade」表 size 列)
-    const resolvedBoxSize = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
 
     // 2026-07-04 修:view / readonly-in-Field 分支的裸 span/div 原丟棄剩餘 props
     // (id/data-*/aria-*)且不轉發 forwardRef ref → consumer 的 aria-label 等靜默失效。
@@ -234,7 +233,7 @@ const Checkbox = React.forwardRef<
           aria-label={viewAriaLabel}
           className="inline-flex"
         >
-          <BooleanValueIcon checked={resolvedChecked} size={resolvedBoxSize} />
+          <BooleanValueIcon checked={resolvedChecked} size={sizeKey} />
         </span>
       )
     }
@@ -247,7 +246,7 @@ const Checkbox = React.forwardRef<
     // Scope:僅 Field 內且無 inline label(FieldLabel 接管 label 的表單欄位場景);
     // standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動不變。
     if (effectiveReadOnly && insideField && !hasSlotContent(effectiveLabel)) {
-      const boxSize = resolvedBoxSize
+      const boxSize = sizeKey
       return (
         <div
           {...fieldStateAria}
@@ -292,7 +291,7 @@ const Checkbox = React.forwardRef<
         tabIndex={effectiveReadOnly ? -1 : undefined}
         aria-describedby={fieldCtx?.descriptionId}
         {...fieldStateAria}
-        className={cn(checkboxBoxClass(size, color), className)}
+        className={cn(checkboxBoxClass(sizeKey, color), className)}
         // 沒有框的值:單獨放進 Field 時掛記號(同上方 view 分支;CheckboxGroup 裡的選項不掛)
         {...fieldFramelessValueProps(framelessInField)}
         {...props}

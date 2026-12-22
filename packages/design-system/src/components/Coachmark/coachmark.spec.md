@@ -70,7 +70,7 @@ SSOT 規則:**Coachmark 不重寫 Popover 的任何視覺 token**,只加自己�
 | 錯誤訊息 / 系統通知 | `Notice` / `Alert` / `Toast` | Coachmark 是主動推送「要不要試試」,不是事件回饋 |
 | 靜態 help text(hover 說明) | `Tooltip` | Tooltip 是被動查詢,Coachmark 是主動推送 |
 | 確認破壞性動作 | `Dialog` | Coachmark 可忽略,破壞性動作必須阻斷 |
-| 必要資訊輸入(表單 wizard) | `Dialog` + `Steps`(長流程改用獨立頁面或 Sheet,見 `dialog.spec.md`「禁止事項」) | 必填欄位不能讓使用者 skip |
+| 必要資訊輸入(表單 wizard) | `Dialog` + `Steps`(3 步內;更長 → 獨立頁面) | 必填欄位不能讓使用者 skip |
 | 一般點擊觸發的浮層面板 | `Popover` | Coachmark 是「系統主動出現」,Popover 是使用者點擊才出現 |
 | Hover 觸發可互動浮層 | `HoverCard` | 觸發模型不同(Coachmark 由外部狀態控制) |
 
@@ -190,7 +190,7 @@ const steps = [
 
 **設計建議**:
 - **≤ 5 步**——超過使用者疲勞,改用靜態 onboarding 頁面
-- **略過鍵在傳 `onPrev` 時隱藏**——由 `onPrev` 是否存在決定(非讀 `step.current`):有 `onPrev`(通常為第 2+ 步)即自動隱藏略過鍵;單步驟也不顯示(canonical,見上方「CTA 語義表」)。想退出走 Esc / header Close 按鈕
+- **略過鍵何時出現**——看有沒有傳 `onPrev`(非讀 `step.current`),見上方「CTA 語義表」
 - **最後一步 `isLastStep`**——「下一步」→「完成」語意切換,讓使用者知道「這是最後一步」
 - **每步 anchor 到對應 feature**——不 anchor 或 anchor 到無關元素 = 失去「教 X 怎麼用」的精準性
 - **Multi-step 建議傳 `kind="tips"` 或 `"new-features"`**——header 讓使用者一眼看出 tour 性質 / 何時結束的預期
@@ -209,7 +209,7 @@ const steps = [
 下面三點只說明本 footer 各鍵的語意:
 
 - **上一步**——回到上一步(負方向,tertiary,視覺權重低)
-- **略過**——exit escape hatch,tertiary 不搶焦點;**未傳 `onPrev` 時顯示**(有 `onPrev` 或單步則隱藏,見 CTA 語義表)
+- **略過**——exit escape hatch,tertiary 不搶焦點(何時出現見 CTA 語義表)
 - **下一步 / 完成 最右**——推進主動線(primary;靠右對齊 → 全局排序的 primary 在最右);**Coachmark 抑制 CTA 自動 focus**(`onOpenAutoFocus` preventDefault 後 focus content 容器本身,非第一個 CTA),避免使用者還在讀 body 時按 Enter 誤推進;想推進者按 Tab 即達 CTA 再 Enter(單步無 header 一下即達;有 header 或多步時 Close X / 上一步 / 略過 在推進 CTA 前,需多按幾下;焦點已在 content 內,不觸發 non-modal focus-outside dismiss;2026-07-05 D4 修)
 
 第 1 步通常無上一步;最後步「下一步」改「完成」(由 `isLastStep` 控制)。單步驟 CTA 改 `'知道了'`。
@@ -238,7 +238,7 @@ const steps = [
 - ❌ **Media 區不放互動元件**——按鈕 / 輸入 / checkbox 一律走 footer。Media 是視覺說明不是互動區(畫成按鈕樣子、`inert` + `aria-hidden` 的示意可以,見「Media 區規則」示意圖)
 - ❌ **不強迫完成 tour**——永遠提供退出機制(Esc / header Close / 第一步略過鍵)。沒有退出的 onboarding 讓使用者感到被綁架,反而降低完成率。註:header Close 僅在傳 `kind`(有 header)時才 render;無 `kind` 的 multi-step tour 第 2+ 步退出靠 Esc(永遠可用),multi-step 務必傳 `kind` 以提供 header Close 退出入口
 - ❌ **單步驟 CTA 不叫「下一步」**——沒有下一步就不用這個字眼,用 `'知道了'`(或 consumer 經 `doneLabel` 傳「開始使用」這類完成詞)
-- ❌ **有上一步時不同時顯示略過**——使用者投入進度後兩個退出路徑衝突(見 CTA 語義表)
+- ❌ **有上一步時不同時顯示略過**(見 CTA 語義表)
 - ❌ **不自包視覺 token**——bg / shadow / radius / padding 一律繼承 Popover,改視覺就改 Popover
 - ❌ **不在 Coachmark 內放 nested Popover / Dialog**——tour 的角色是指向功能,不是讓使用者在 tour 內完成任務;複雜互動結束 tour 後再開。2026-11-24 拿掉原本的理由「層級混亂焦點崩壞」:浮層疊浮層時 `Esc` 一層一層關、焦點回開它的那一項(`../../../ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層」),一般浮層裡再開浮層的規則見 `../Popover/popover.spec.md`「禁止事項」
 
@@ -247,7 +247,7 @@ const steps = [
 ## A11y 預設
 
 - **焦點管理**:Coachmark **刻意抑制 CTA 自動 focus**(`onOpenAutoFocus` preventDefault 後 focus content 容器本身,對齊 `dialog.tsx` 的 `?? content` fallback canonical)——避免使用者還在讀 body 時 CTA 被 auto-focus 偷觸發(焦點在容器上按 Enter 無動作);按 Tab 移到 content 內第一個 tabbable(單步無 header 即推進 CTA;有 header 會先到 PopoverHeader 右上 Close X,多步則先經上一步 / 略過;內容區捲得動時,Close X 之後先到內容區,見「高度與捲動」)。焦點**不**停在 trigger:non-modal Popover 焦點在 content 樹外時按 Tab 會觸發 focus-outside dismiss 誤關閉浮層,CTA 鍵盤永遠到不了(2026-07-05 D4 修;dismiss 機制詳 `popover.spec.md` A11y 段)。關閉時焦點 return to trigger(Radix 預設 `onCloseAutoFocus`,未 override)
-- **Esc 關閉**:預設啟用——user 按 Esc 透過 Radix `onOpenChange` 關閉浮層(效果等同退出),**不觸發 `onSkip` callback**(Esc 是「關閉浮層」非「明確 skip」;若需區分 Esc-退出 vs Skip-按鈕 的追蹤事件,consumer 在略過鍵的 `onSkip` 處理)
+- **Esc、×、點外面(僅錨定時)**:都只觸發 `onOpenChange(false)`,**不觸發 `onSkip`**(那是「關閉浮層」,不是「明確略過」);要記錄看過與否請接 `onOpenChange`
 - **ARIA**:trigger 自動 `aria-expanded` / `aria-controls`,content `role="dialog"`(Radix 預設)
 - **不指定錨點(固定在畫面右下角)時**:焦點、`Esc`、鍵盤跳入與播報跟上面不同 —— 開啟不搶焦點、`Esc` 只在焦點在卡片裡才關、`⌥T` / `Alt+T` 跳進卡片、polite 播報,規則見「固定在畫面右下角(不指定錨點)」
 - **Step 計數 tabular-nums**:螢幕閱讀器讀「第 2 步,共 3 步」語意清楚(完整句子,與 Steps 讀屏文字同一句)

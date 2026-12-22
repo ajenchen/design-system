@@ -70,7 +70,7 @@ export const UsageGuidance: Story = {
               <MenuGroup aria-label="身份與功能圖示對照">
                 {/* 人員 → 真實人像;團隊 / 組織 → 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)*/}
                 <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: ada.name, hoverCard: samplePersonCard(ada) }}>Ada Chen 的留言</MenuItem>
-                {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md:78「不代表人員」) */}
+                {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md:79「不代表人員」) */}
                 <MenuItem role="presentation" avatar={{ alt: 'Engineering Team', color: 'blue' }}>Engineering Team 專案</MenuItem>
               </MenuGroup>
             </div>

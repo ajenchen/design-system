@@ -409,5 +409,5 @@ function SelectView({ value, options }: { value: string; options: SelectOption[]
 }
 
 function SelectEdit({ size, value, options, label, onChange }: { size: FieldSize; value: string; options: SelectOption[]; label: string; onChange: (next: string) => void }) {
-  return <Select autoFocus defaultOpen display="tag" size={size} value={value} options={options} aria-label={label} onChange={(next) => onChange(next as string)} />
+  return <Select defaultOpen display="tag" size={size} value={value} options={options} aria-label={label} onChange={(next) => onChange(next as string)} />
 }

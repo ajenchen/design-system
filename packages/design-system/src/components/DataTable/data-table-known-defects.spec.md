@@ -1,5 +1,7 @@
 # DataTable 兩容器架構的捲軸稽核與已知缺陷登記(獨立 SSOT)
 
+> **先看這句**:2026-12-14 起表頭與表身在同一個原生捲動盒裡(`./data-table.spec.md`「三、三區域架構」),沒有程式同步捲動。下面凡提到「兩個容器」、轉發、導回、讓位補償的,都是那之前的紀錄,不是現行做法。
+
 > **本 spec 是 DataTable 缺陷登記的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「六之二之零、2026-09-05 捲軸專項稽核」與「六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)」兩節,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭、檔尾指標,與回指 `data-table.spec.md` 節名的路徑;2026-12-04 同理再搬「列重排的鍵盤與單指標路徑」一段)。三區域架構 / 六之二 Column 寬度 API + 不變條件 (1)–(9) / 捲軸 canonical 仍住 `./data-table.spec.md`;捲動效能住 `./data-table-scroll-performance.spec.md`。**缺陷表是登記,不是規格**:每列「狀態」欄是唯一 truth,「已修 / 不修 / 登記待補」一律改這裡,不在 `data-table.spec.md` 重述。本檔內凡寫「本規格第六節」「第七節」「不變條件 (n)」「上一段 I11b / I12」者,都指 `./data-table.spec.md` 的對應段(六之二「Column 寬度 API + 不變條件」與緊接其後的 I11 / I11b / I12 機械閘段、七「Column Type」、三「三區域架構」)。
 >
 > **本檔文字的修訂沿革**(γ / H / M / N 列依原始碼校正前的原句、B / I / T 列的舊狀態與舊計數、T 列的校正紀錄、拖曳播報那條 2026-10-21 前的待補缺口)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。

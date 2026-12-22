@@ -47,7 +47,7 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 1. **預設** = `tight`;頁面上的卡片 / 示範框裡 = `loose`(規則 4 Note)。控件列(有框區塊自己的工具列 / 分頁列,邊緣標記 `control-row`)、欄位、按鈕、Alert、文字、一個控件裡的一組選項都照預設。
 2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。一整塊 = (a) **格子**:同一種有框的格子橫著並排兩格以上,直著幾排不限、收合也算(看板兩種模式、卡片格);或 (b) **自己有完整外框的一塊**(表格 —— 有沒有垂直分隔線都一樣、卡片、面板、訊息氣泡)。欄位、按鈕、Alert 是控件,有框也不算一整塊。邊緣標記 `bounded`(格子標在格子那一層)。**撐滿剩下高度的欄位**是唯一一格只看底的:它是最後一個時,框(含框下的說明 / 錯誤 / 字數)本身就撐到底,底那一邊跟左右一樣 `loose`(④ 不收尾);頂與欄位間距照舊(它仍是控件,在最前面時頂照第 1 條)。怎麼認它 → 「元件角色」最後一段。
 3. **一串** = 同一種條目直排:每筆有框、或每筆都帶移除 / 取消這類圖示鈕,縫等寬(「加一筆」那排算一筆,只剩一筆也算)。每筆有框也不算一整塊。一串照順序定三件事(2026-12-06 改寫,BL-260):**縫**:元件規格定了就照元件規格,規格附當時的視覺理由 —— 篩選面板群組之間 `tight`、群組框裡的條件 8(`../../components/DataTable/data-table.spec.md`「巢狀群組的間距」),決策卡的選項卡 8(`../../components/AgentPanel/agent-decision-card.spec.md`「選項卡」),表單裡的檔案卡 8、精簡檔案列 4(`../../components/FileItem/file-item.spec.md`「List wrapper canonical」),行事曆「+N」清單 4(`../../components/Calendar/calendar.spec.md`「列距 4」)。元件規格沒定的用預設:這一串單獨是一個貼著內容的面板的主內容(面板裡只有它和「加一筆」那排)→ `tight`,隨密度;其他(跟別的內容放在一起:表單、卡片、頁面裡)→ 8,固定不隨密度。新元件要偏離預設,寫進自己的規格並附理由;產品自己排的一串可以依情境調(例:直排的卡片用 `loose`),只要縫不比上下寬。 **上下**:照預設(第 1 條),但不得比縫窄(縫比預設寬,上下跟著放寬)。例:篩選 / 排序條件、上傳管理面板的檔案列 → 12 / 16;直排的卡片用 `loose` 時 → 上下 `loose`。元件自己的框裡(例:篩選的灰底群組框,四邊 8)照元件規格。 **左右**:`loose`(第 0 條)。 出處:user 原話(160 檢視頁(第二份)C 題引用,2026-12-06 user 在該題留言重貼,逐字)「基本上gap以8為主？但是當條目是overlay裡的主內容時，才特別把 gap 變成tight 吧？否則空間明明很大卻得鎖緊？同時也確保畫面中的韻律」;同一串 user「如果是卡片確實上下用loose比較好…」。三件事的寫法(元件優先、預設兩檔、直排卡片由元件或產品依情境選)是 AI 依此整理的【AI 推導 2026-12-06】;user 2026-12-06 在對話裡有條件同意,逐字「你確保目前原則乾淨整潔、各種情境都一翻兩瞪眼且通用且合理且有邏輯且根據此邏輯目前所有畫面都仍能如我預期的樣子且SSOT且沒有漂移且沒有衝突，那就沒問題」。同日撤回 AI 推的「拿掉一筆是少一部分、還是少一件獨立的東西」判法,user:「…是否獨立還是是否是一部分也無法一翻兩瞪眼吧？例如選項卡的選項到底算是一個獨立選項還是選項一部分？…」。條件的驗證(BL-260):全 DS 範例逐則掃描、`scripts/gates/browser/layout-body-edges-invariant.mjs` 全量,畫面 0 處改變。
-4. **判的順序**:格子 → 一串 → 自己有外框的一塊 → 預設。**不算一串**:每一項各管一件事的一串(表單欄位、設定開關列、DescriptionList)、一個控件裡的選項(RadioGroup / CheckboxGroup)、疊起來的 Alert / 標籤(第 1 條:控件)、文件頁的示範框(規則 3「標題區 → 內容」第 3 題)【後兩項 AI 推導 2026-12-06:照既有兩條寫明,畫面不變】、兩種樣子交替的對話訊息(`../../components/AgentPanel/agent-panel.spec.md`「3. AgentConversation」)。
+4. **判的順序**:格子 → 一串 → 自己有外框的一塊 → 預設。**不算一串**:每一項各管一件事的一串(表單欄位、設定開關列、DescriptionList、主題各不相同的設定卡)、一個控件裡的選項(RadioGroup / CheckboxGroup)、疊起來的 Alert / 標籤(第 1 條:控件)、文件頁的示範框(規則 3「標題區 → 內容」第 3 題)【後兩項 AI 推導 2026-12-06:照既有兩條寫明,畫面不變】、兩種樣子交替的對話訊息(`../../components/AgentPanel/agent-panel.spec.md`「3. AgentConversation」)。
 5. **例外(舊)**:貼內容的小容器(浮層、卡片、示範框:不擋頁面、高度貼內容)那一邊中間沒有標頭 / footer、碰到它自己的框的是看得見框的欄位或按鈕 → `loose`。看得見框 = 欄位外框的編輯 / 唯讀 / 停用三態、按鈕 primary / secondary / tertiary;純顯示的欄位、text / link 按鈕沒有框,照預設。容器自己判(0.1.0-beta.160 BL-082 C2 / C3;認控件的記號住「元件角色」最後一段)。
 6. **不歸這段、照各自規則**:自帶上下內距的清單(選單、nav、Command 清單,邊緣標記 `unbounded`)→ 0(②);讀完一段內容的收尾 48(④);有框撐滿的容器裡垂直置中的狀態放正中、整頁狀態與靠上的空狀態照 Empty「垂直定位」(規則 2「適用範圍與量法三點」(3));結構分區與 AI 面板對話區(同 (1));貼邊的全寬橫條 0;行事曆貼邊擺法與事件詳情(`../../components/Calendar/calendar.spec.md`「外殼」);user 原話定的 Coachmark、AI 面板決策卡(規則 4「2026-11-27 改版」)。內容區裡用字打的小標題不是標頭,照 ①。
 
@@ -66,7 +66,7 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 
 **五條怎麼一起用**(2026-11-28 由原「心智模型」三步併入,問法不變):遇到任何一段距離,照順序問,問到有答案就停。
 1. **這一段已經有人給了嗎?**(②)對方自己帶內距 → 給 0;兩個東西在元件規格裡寫成一組並定了間距(例:FileUpload + FileList、Pagination 內部、`button-group` + SurfaceFooter)→ 照元件規格,本檔一般規則跳過(「親疏 3 級」第一級)。
-2. **是兩個東西之間,還是東西到容器的邊?** 兩個東西之間 → 看關係(①):有直接的交互 / 依賴(操作驅動、替它命名、上下文依賴;例:search → list、toolbar → table、標題 → 它唯一描述的那一張表)→ `tight`;沒有(並列、獨立)→ `loose`;組 ↔ 組 → `loose` × 2。其中一個是 chrome 標頭 → 那是標頭這條邊,照 ③。到容器的邊(含 chrome 標頭的底、footer 的頂)→ 查 ③:照第 4 條的順序判貼著邊的那一層 —— 格子 / 一串 / 自己有完整外框的一塊(第一個是這種時直接照它,不先跑「元件角色」判斷 3 題,InfoPanel 那一例)/ 其餘照預設(自帶內距的清單照第 6 條);拿不準是不是 region 時才跑判斷 3 題(占主導? / 畫布 vs 控件? / 展示主角?)。貼內容的小容器自己的框那一邊照 ③ 第 5 條;底部再問 ④ 要不要收尾。
+2. **是兩個東西之間,還是東西到容器的邊?** 兩個東西之間 → 看關係(①):有直接的交互 / 依賴(操作驅動、替它命名、上下文依賴;例:search → list、toolbar → table、標題 → 它唯一描述的那一張表)→ `tight`(產品畫面內容區裡、內容自己有框 → 8,見「標題塊」);沒有(並列、獨立)→ `loose`;組 ↔ 組 → `loose` × 2。其中一個是 chrome 標頭 → 那是標頭這條邊,照 ③。到容器的邊(含 chrome 標頭的底、footer 的頂)→ 查 ③:照第 4 條的順序判貼著邊的那一層 —— 格子 / 一串 / 自己有完整外框的一塊(第一個是這種時直接照它,不先跑「元件角色」判斷 3 題,InfoPanel 那一例)/ 其餘照預設(自帶內距的清單照第 6 條);拿不準是不是 region 時才跑判斷 3 題(占主導? / 畫布 vs 控件? / 展示主角?)。貼內容的小容器自己的框那一邊照 ③ 第 5 條;底部再問 ④ 要不要收尾。
 3. **這一面是哪一檔?**(⑤)值照那一檔解析。查值:下方「套規則決策表」;推導範例:「具體推導 walkthrough」。
 
 **這些是預設;客製化**:調整原則的目的是找最大公約數,讓新建立的元件大概率直接符合需求與規範;客製化情境避免不了 —— 要客製的部分若很 niche,可評估不推回通則,改寫在該元件規格並附理由(@layout-space-magic-ok)。
@@ -87,7 +87,7 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 
 | 子類 | 條件 | 視覺邏輯 |
 |-----|------|---------|
-| **bounded** | 有視覺邊界:底色 / 邊框 / 明確上下分隔線(Card / Table with borders / Panel with chrome)| 邊界清楚,容器靠 outer padding 給 spacing |
+| **bounded** | 一整塊:格子,或自己有完整外框(總原則 ③ 第 2 條;Card / 有框的 Table / Panel)。只有上下分隔線不算 | 邊界清楚,容器靠 outer padding 給 spacing |
 | **unbounded** | 無視覺邊界:純 vertical collection,**靠 list 自帶 py + item 自帶高度**撐起視覺平衡(Cmd+K menu / Sidebar nav / unstyled list)| 邊界由 list 自帶 py 完成,outer padding = 0 才視覺對稱 |
 
 ### 判斷 3 題(scope-relative)
@@ -123,7 +123,7 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 |------|------|------------|
 | **同範疇 / bundled component family** | 元件 spec 寫成 bundle 並定 inter-component spacing(FileUpload+FileList、Pagination 內部、Toolbar+ButtonGroup) | 元件 spec own,layout rule **跳過** |
 | **跨範疇 + 直接 functional 交互 / 依賴** | search → filter list / toolbar → table / 標題(+ 說明)→ **那個位置只可能放的一個東西**(一張表 / 一張圖 / 一份清單 / 一個元件;規則 3「標題區 → 內容」第 2 題;產品畫面裡那個東西有框、外面沒有文字標籤 → 見規則 3「標題塊」(8))| 規則 3 = **tight** |
-| **跨範疇 + parallel / independent** | form fields stack(parallel inputs)/ unrelated sections / 兩個獨立 functional groups / 標題(+ 說明)→ **會有好幾個的內容**(欄位 / 卡片 / 示範;規則 3「標題區 → 內容」第 3 題:標題到第一個 = 東西之間,至少 loose)| 規則 3 = **loose** |
+| **跨範疇 + parallel / independent** | form fields stack(parallel inputs)/ unrelated sections / 兩個獨立 functional groups / 標題(+ 說明)→ **會有好幾個的內容**(欄位 / 卡片 / 示範;同一種卡片直排成一串照 ③ 第 3 條;規則 3「標題區 → 內容」第 3 題:標題到第一個 = 東西之間,至少 loose)| 規則 3 = **loose** |
 
 「**Bundled component family**」客觀判斷:**有沒有 spec 文件把這些 components 寫成 bundle 並定義它們之間 spacing**(不是「同種類 component instance 多個」)。
 
@@ -137,8 +137,8 @@ owner spec = `components/Dialog/dialog.spec.md`「高度」段。
 
 | Pattern | padding 寫哪 | 適用場景 |
 |---------|------------|---------|
-| **A. 元件自帶**(`px-loose` on root) | 元件 root | 有視覺邊界(border / bg / shadow / chrome):Sidebar / SurfaceHeader / Toolbar / Card / Panel |
-| **B. 父層管**(consumer 或 wrapper) | 父層 div | 純 layout primitive 無邊界:Table / DescriptionList / DataTable(naked structure)|
+| **A. 元件自帶**(`px-loose` on root) | 元件 root | 有視覺邊界(border / bg / shadow / chrome):Sidebar / SurfaceHeader / Card / Panel |
+| **B. 父層管**(consumer 或 wrapper) | 父層 div | 純 layout primitive 無邊界:Table / DescriptionList / DataTable(naked structure)/ `Toolbar`|
 | **C. Item 自帶**(每一列自帶左右內距,清單本身 0)| 每個 item | List with hover row,hover bg 需 flush 容器邊界:Command `gutter="surface"`(Cmd+K 這類浮層清單)/ SortableList / Calendar 日期導覽 / Sidebar nav —— 列吃 `--item-px`(預設 `--field-px` 12 = 裸選單,例 DropdownMenu),這幾個容器把它設成 `loose`(Sidebar 的列直接寫 `loose`);值與客製方式只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」 |
 
 **左右內距由哪一層給，取決於哪一層要貼邊。** 讓內容對齊 `loose`，同一側只給一次。先看上表選擇元件、父層或每列。**內容要最大寬時**(表單、設定頁放在主區或右側面板等情境)，用 `WidthContainer` 置中，寬度公式和窄區塊的行為見 `../../components/WidthContainer/width-container.spec.md`「版面規則」。主區或右側面板原本由父層給左右內距時，改由 `WidthContainer` 給（BL-586，user 2026-12-16 採納甲 / A / 一，原話「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」）。浮層中較窄的一頁若需限寬，`DialogBody`、`SheetBody` 或 `SurfaceBody` 已給左右內距，裡面的 `WidthContainer` 不再加一層（BL-630）。不在 FieldGroup 或外層 div 寫 `max-w-*`。
@@ -169,7 +169,7 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 
 **標題區 → 內容**(2026-11-11 立;2026-11-17 改判法 —— 不再數「標題底下現在剛好有幾塊」;標題區 = 內容區裡的小標題 + 它的說明,不是 chrome header,chrome 標頭照規則 2):**照順序問三題**,前一題答得出來就照它;底下是一段文字 / 清單(段落)→ `tight`(不變)。
 1. **先看這是哪一種版型**:同一種版型,每一頁同一個距離 —— 下面兩題問的是「這種版型的這個位置」,不是這一頁剛好放了幾個。例:表單精靈的每一步同一個距離,某一步剛好只有一個欄位、或是一份核對清單,也照整個精靈(TreeView 展示「步驟引導」6 步都是 `loose`,核對資料那一步是一份 DescriptionList;Steps 的步驟標題區 → 內容寫在 `steps.tsx`,本來就寫死 `loose`、不照塊數分支)。表單只剩一個欄位仍是表單【AI 推導 2026-11-17:這句不在 r12 頁上,頁上第 1 句只有「同一種版型（例如精靈的每一步），每一頁同一個距離。」;文件頁的數法沒有照它改 ——「FieldGroup + 說明」「只剩一個欄位的 FieldGroup」維持一塊(tight),理由見下方邊角表最後一列】。
-2. **那個位置只可能放一個東西**(表格、撐滿剩餘空間的區域、單一元件、一份清單;一張圖【AI 推導 2026-11-17】)→ `tight`:底下沒有「之間」可言,標題就是那個東西的名字。例:DescriptionList 的區段標題(`../../components/DescriptionList/description-list.spec.md`「Section heading 模式」)、只放一張表的區段。
+2. **那個位置只可能放一個東西**(表格、撐滿剩餘空間的區域、單一元件、一份清單;一張圖【AI 推導 2026-11-17】)→ `tight`:底下沒有「之間」可言,標題就是那個東西的名字。例:DescriptionList 的區段標題(`../../components/DescriptionList/description-list.spec.md`「Section heading 模式」)、文件頁裡只放一張表的區段(產品畫面的表自己有框 → 8,見「標題塊」)。
 3. **其他情況**(欄位、卡片、示範這類會有好幾個的)→ **標題到第一個 = 東西之間的距離,至少 `loose`**(那幾個彼此只隔 tight 時,標題到第一個仍是 `loose` —— 下一點 2026-11-12「多塊緊排」= 乙)。一串東西單獨放在一個貼著內容的面板裡時,上下 = 預設、但不得比縫窄(左右照規則 1 = `loose`)= ③ 第 3 條(A72,篩選條件那樣;來由見規則 2「一串同樣的條目」)。卡片:直排的卡片是一串,縫照 ③ 第 3 條(依情境用 `loose` 時,標題到第一張也是 `loose`);橫排成格子的卡片照 ③ 第 2 條;元件裡的一串小卡(例:rich 檔案卡之間 8,`../../patterns/element-anatomy/item-anatomy.spec.md`)→ 元件自己定;同一題的選項卡 → 見 r12 決策頁第 2 題(頁上原文「同一題的選項卡 → 見第 2 題」;那一題問的是決策卡的選項卡之間要不要拉開,user 2026-11-17 選甲 = 維持 8,`../../components/AgentPanel/agent-decision-card.spec.md`「選項卡」;別的元件的選項卡沒有被問過)。東西是**好幾個有自己標題的區塊**時,「之間」= 下方「組 ↔ 組」的 loose × 2:教學頁 = user 2026-10-27「Q2照你建議」②;設計規格頁 / Patterns 文件頁 = A42【AI 推導 2026-11-17】(寫法是 `ExampleStack`,不靠下方數法 —— 數法只會給 tight / loose);產品畫面【AI 推導,產品畫面目前 0 處,出現時再問 user】。Separator 展示「在 DescriptionList 區塊之間」那張卡:卡邊 → 第一段維持 `loose`、不是 loose × 2 —— 卡邊本身就是那條線,照 user 2026-11-06「隱形的分隔線…線的上下間距依然都是loose」的比喻(全文見下方「組 ↔ 組」),線 → 段 = `loose`【AI 推導 2026-11-17】。
 - 出處:user 2026-11-11 逐字「我覺得主要取決於那個標題和說明是否是完完全全在描述下方的東西？若是的話，那就是親近吧？如果是描述下方的多個東西，那確實是用loose沒錯？應該是我上述說的這樣？？」;同日決策頁「說明頁:甲」= 文件頁(設計原則頁、展示頁、設計規格頁)也照這條。「至少 loose」的值 = user 2026-10-21 A4 甲逐字「我認為標題+說明 -> 內容之間的距離應該 loose，畢竟他是所有內容的標題而非內容第一個的小標，所以內容之間是 loose的話，那內容到‘標題＋說明’也是loose吧」—— 2026-10-27 那版把本表 labeling 寫成只有「說明級的字」,只描述一個東西的標題因此落到 loose,2026-11-11 補上。2026-11-11 那版把「是否完完全全在描述下方的東西」寫成「數標題底下現在有幾塊」(一塊 tight / 兩塊以上 loose);2026-11-17 A67 照它把 TreeView「步驟引導」後 3 步改成 `tight`、同日退回 —— user 在成品頁 r11 對該改動的留言(逐字,⏎ = 原文換行;留言時間 2026-11-17T00:51,對話紀錄 96d711a5-00d3-43ef-b37c-7309237e0e6c.jsonl:33296)「你確定這邊是永遠底下只會有一個內容？⏎⏎如果標題下的內容是 table 之類下方不會再放東西的或是那種最大高度就是撐滿容器剩餘空間的，確實永遠只會有一個內容⏎⏎但你改的這個範例感覺是一種表單的 pattern⏎其他步驟可能也有類似的 pattern,有些欄位多有些欄位少⏎，剛好這邊只有一個欄位，結果這邊的間距可能跟其他地方不一樣，那是否就沒韻律了？⏎⏎你仔細研究我上述所說是否合理，以及到底怎樣才是一氣呵成有完整配套的ssot原則，且符合我們一致的設計語言不會造成衝突」(陳述加問句)。上面三題是 AI 在 r12 決策頁(PR #172 第十二批)第 1 題寫的選項乙「看版型，不看數量」的三句;user 2026-11-17 回「都照你建議，你的理由合理」(對話紀錄同檔 :34266)= 第 1 題選乙。三題括號裡的例子與卡片的三種分法是頁上 AI 寫的,user 用這句採納;各題的「例:」、第 1 題的「表單只剩一個欄位仍是表單」、第 2 題的「一張圖」是 AI 補的,第 3 題的「上下等距(…左右照規則 1)」是 AI 把頁上的「四周等距」改窄(頁上那句跟規則 1 的左右 `loose` 不合,原文留在規則 2「一串同樣的條目」)【AI 推導 2026-11-17】。
 - 2026-11-12 兩個決定,user 逐字「第四批成品的問題都照你建議，但清除全部的按鈕用TERTIARY」(第四批成品頁上標「建議」的選項):「原則頁」題 = 「甲：維持，三種頁面同一條規則」—— 設計原則頁、展示頁、設計規格頁同一條,原則頁不是例外;「多塊緊排」題 = 「乙：有兩塊以上就維持遠的距離」—— 標題底下有好幾個示範塊時,即使那幾塊彼此只隔 tight,標題 → 內容仍是 loose(頁上寫的結果:「照你原話的字面：描述多個東西 → 遠。標題跟整組內容明顯分開；兩種密度結果一致。」)= 上面第 3 題的「至少 loose」。
@@ -222,7 +222,7 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 
 **核心**:**「內容 → 按鈕」(規則 3;表單欄位 → 跟在後面的表單按鈕列 = 規則 3「組 ↔ 組」loose × 2)跟「最後一個東西 → 容器底邊」(本表)是兩個不同 spacing 概念**,不可混為一談;容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器。
 
-**容器自己判,不由寫的人挑值**【AI 推導 2026-11-17,工程落地;值與定義不變】:會給上下內距的容器宣告 `data-layout-body="fill"`(擋住頁面或撐滿 = 下方列號對照第 1 列那種容器)或 `"hug"`(不擋頁面、貼內容 = 第 4 列那種;同層後面接 footer 時一般元素照第 1 列,2026-11-27),元件根部宣告自己的邊緣 `data-layout-region="bounded"`(一整塊:格子,或有完整外框的表格 / 卡片 / 面板)、`"unbounded"`(無框、清單自帶上下內距)或 `"control-row"`(控件列:有框區塊自己的工具列 / 分頁列,總原則 ③ 第 1 條;是最後一塊 → `tight`、不收尾,下方列號對照第 1 列)。**`control-row` 的命名**【AI 推導;2026-12-11 BL-090 補依據】:沒有找到兩家世界級逐字用過這個值(命名三重 test 第 (2) 題不足),依據是 DS 內部詞 —— 就是 ③ 第 1 條「控件列」的直譯:`control` = 控件(同 `framed-control` 記號、Layout Family 4「Field control」的字),`row` = 列;DS 內沒有同字不同義(第 (3) 題)。撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。容器看最後一個佔版面的子孫,自己給 ③ / ④ 的值 —— 實作只住 `layoutSpace.css`(`@layer base`,consumer 的 `pt-*` / `pb-*` / `!pb-0` 一律蓋得過),元件與範例不再自己挑底距的值;自帶內距清單把 body 歸 0 的 `!pb-0` 已無(Dialog 展示三則 2026-11-27、Popover 篩選浮層 `stories-helpers/scene/status-filter-popover.tsx` 2026-11-29 起改由容器自判);目前仍手寫的只有:整頁示範把表格外距當底的 `mb-[var(--layout-space-loose)]`(app-shell.stories.tsx:185、agent-panel.stories.tsx#TaskListView、data-table.stories.tsx#WithBulkActions / #RoadmapAllInOne / #RoadmapPerfBudget;是外距、不是容器內距)、示範面板分頁內容的 `pb-[var(--layout-space-tight)]`(header-canonical.stories.tsx:178 / :186 / :194 / :253;右側面板分頁範例的附件清單 app-shell.stories.tsx:368 同理 —— 撐滿的容器最後是一串條目,容器認不出一串,底照 ③ 第 3 條手寫,2026-12-11 BL-427)、Steps 步與步之間(steps.tsx:455,不是容器底)、AgentPanel 規格例外(agent-panel.tsx:1111)。貼內容的小容器最後是看得見框的欄位 / 按鈕 → 底 `loose`、沒有標頭時第一個是這種控件 → 頂 `loose`,這兩格 0.1.0-beta.160 起也由容器自判(BL-082 C2 / C3;修前容器照舊給 `tight`、要寫的人覆寫;見下方「2026-11-27 改版」的「容器自判」)。邊緣標記只描述元件的**邊緣**,不是元件級固定分類(本檔「元件角色」:角色由該層判 —— 容器只問「最後一個東西的下緣是一條框、一串自帶內距的清單,還是一般元素」)。DS 已宣告的容器:`DialogBody` / `SheetBody`(fill)、`SurfaceBody` / `PopoverBody`(hug)、FileViewer 資訊面板(fill);已宣告的邊緣:DataTable 外框(bounded)、DataTable 分頁列(control-row,2026-11-29 BL-081)、看板格子(bounded,`../../components/AppShell/_board-view.tsx` 泳道那一層;主區沒有宣告容器,只給閘認,2026-12-05)、CommandList / SidebarGroup / DataTable 欄位顯示面板的清單(unbounded;後者 2026-11-27 補,後面接 footer 那一列上線後才需要)、Calendar 格子區(不貼邊有框 bounded;貼邊沒有框、格子自帶內距 unbounded,2026-11-29【AI 推導】,`../../components/Calendar/calendar.spec.md`「外殼」)。起因(2026-11-17 Dialog「大檔位:對話框裡放表格」底部寫死 48)與 user 同日原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。頂部(規則 2)2026-11-27 起也由容器自己判(第一個是 unbounded → 0、bounded → loose(2026-12-04 BL-082;修前那一格照舊 tight、由 consumer 覆寫)、其餘 tight;同一套判法、最多穿過四層包層,見規則 2 開頭)。
+**容器自己判,不由寫的人挑值**【AI 推導 2026-11-17,工程落地;值與定義不變】:會給上下內距的容器宣告 `data-layout-body="fill"`(擋住頁面或撐滿 = 下方列號對照第 1 列那種容器)或 `"hug"`(不擋頁面、貼內容 = 第 4 列那種;同層後面接 footer 時一般元素照第 1 列,2026-11-27),元件根部宣告自己的邊緣 `data-layout-region="bounded"`(一整塊:格子,或有完整外框的表格 / 卡片 / 面板)、`"unbounded"`(無框、清單自帶上下內距)或 `"control-row"`(控件列:有框區塊自己的工具列 / 分頁列,總原則 ③ 第 1 條;是最後一塊 → `tight`、不收尾,下方列號對照第 1 列)。**`control-row` 的命名**【AI 推導;2026-12-11 BL-090 補依據】:沒有找到兩家世界級逐字用過這個值(命名三重 test 第 (2) 題不足),依據是 DS 內部詞 —— 就是 ③ 第 1 條「控件列」的直譯:`control` = 控件(同 `framed-control` 記號、Layout Family 4「Field control」的字),`row` = 列;DS 內沒有同字不同義(第 (3) 題)。撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。容器看最後一個佔版面的子孫,自己給 ③ / ④ 的值 —— 實作只住 `layoutSpace.css`(`@layer base`,consumer 的 `pt-*` / `pb-*` / `!pb-0` 一律蓋得過),元件與範例不再自己挑底距的值;自帶內距清單把 body 歸 0 的 `!pb-0` 已無(Dialog 展示三則 2026-11-27、Popover 篩選浮層 `stories-helpers/scene/status-filter-popover.tsx` 2026-11-29 起改由容器自判);目前仍手寫的只有:整頁示範把表格外距當底的 `mb-[var(--layout-space-loose)]`(app-shell.stories.tsx:185、agent-panel.stories.tsx#TaskListView、data-table.stories.tsx#WithBulkActions / #RoadmapAllInOne / #RoadmapPerfBudget;是外距、不是容器內距)、示範面板分頁內容的 `pb-[var(--layout-space-tight)]`(header-canonical.stories.tsx:178 / :186 / :194 / :253;右側面板分頁範例的附件清單 app-shell.stories.tsx:368 同理 —— 撐滿的容器最後是一串條目,容器認不出一串,底照 ③ 第 3 條手寫,2026-12-11 BL-427)、Steps 步與步之間(steps.tsx:455,不是容器底)、AgentPanel 規格例外(agent-panel.tsx:1117)。貼內容的小容器最後是看得見框的欄位 / 按鈕 → 底 `loose`、沒有標頭時第一個是這種控件 → 頂 `loose`,這兩格 0.1.0-beta.160 起也由容器自判(BL-082 C2 / C3;修前容器照舊給 `tight`、要寫的人覆寫;見下方「2026-11-27 改版」的「容器自判」)。邊緣標記只描述元件的**邊緣**,不是元件級固定分類(本檔「元件角色」:角色由該層判 —— 容器只問「最後一個東西的下緣是一條框、一串自帶內距的清單,還是一般元素」)。DS 已宣告的容器:`DialogBody` / `SheetBody`(fill)、`SurfaceBody` / `PopoverBody`(hug)、FileViewer 資訊面板(fill);已宣告的邊緣:DataTable 外框(bounded)、DataTable 分頁列(control-row,2026-11-29 BL-081)、看板格子(bounded,`../../components/AppShell/_board-view.tsx` 泳道那一層;主區沒有宣告容器,只給閘認,2026-12-05)、CommandList / SidebarGroup / DataTable 欄位顯示面板的清單(unbounded;後者 2026-11-27 補,後面接 footer 那一列上線後才需要)、Calendar 格子區(不貼邊有框 bounded;貼邊沒有框、格子自帶內距 unbounded,2026-11-29【AI 推導】,`../../components/Calendar/calendar.spec.md`「外殼」)。起因(2026-11-17 Dialog「大檔位:對話框裡放表格」底部寫死 48)與 user 同日原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。頂部(規則 2)2026-11-27 起也由容器自己判(第一個是 unbounded → 0、bounded → loose(2026-12-04 BL-082;修前那一格照舊 tight、由 consumer 覆寫)、其餘 tight;同一套判法、最多穿過四層包層,見規則 2 開頭)。
 
 **值照總原則 ③「貼邊的是什麼」+ ④「收尾」**(容器的底是一條邊;本規則不另列一份,2026-11-30 BL-082)。**列號對照**(本檔下文、其他檔與閘以「規則 4 第 N 列」引用):
 
@@ -244,7 +244,7 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 | 關聯性 | Gap | 範例 |
 |---|---|---|
 | 緊密相關(同一組值的起迄)| `gap-2`(8) | Sleep start ↔ Sleep end |
-| 非緊密(不同組值並列)| `gap-4`(16) | Sleep 時段 ↔ Work 時段 |
+| 非緊密(不同組值並列)| `gap-4`(16) | Sleep 時段 ↔ Work 時段(互不相干、各有標籤的欄位各占一半 → `../../components/Columns/columns.spec.md`)|
 
 **為什麼固定**:這是 field 級 micro-spacing,跟容器級 macro-spacing 是不同維度。Field gap 由**內容語意**決定(緊密 vs 獨立),不由 density 決定。
 
@@ -258,7 +258,7 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 
 **禁止**:硬寫 `px-4` / 自創值(`px-5`)/ 用 tight 當 chrome inline / 同 surface header/body/footer inline padding 不一致(三層左邊界必對齊)。
 
-**RTL**:本系統水平 padding 一律 `px-*`(左右對稱、無方向性),RTL 下行為不變;方向性 spacing(`ps-*`/`pe-*`)未使用。
+**RTL**:DS 只支援由左到右(`packages/design-system/README.md` 相容矩陣)。
 
 ---
 
@@ -268,8 +268,8 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 
 | 該用 layout-space token(density-scaling) | 刻意固定值 OK(magic number 合法) |
 |---|---|
-| 並列獨立 **卡片 / 表單欄位** 之間(規則 3 parallel = loose)、**區塊 ↔ 區塊**與**表單欄位 → 表單按鈕列**(規則 3「組 ↔ 組」= loose × 2)| **同質 list 的列間距**(一串同類 rows,**且有規格定了列距**,規則 3「同範疇 spec-own」;判準見上方「親疏 3 級」的 Bundled component family 客觀判斷)|
-| **Header → 內容**(規則 2 = tight)| **micro / icon / 控件內部** 間距(gap-1/2、icon padding)|
+| 並列獨立 **卡片 / 表單欄位** 之間(規則 3 parallel = loose;同一種卡片直排成一串照 ③ 第 3 條)、**區塊 ↔ 區塊**與**表單欄位 → 表單按鈕列**(規則 3「組 ↔ 組」= loose × 2)| **同質 list 的列間距**(一串同類 rows,**且有規格定了列距**,規則 3「同範疇 spec-own」;判準見上方「親疏 3 級」的 Bundled component family 客觀判斷)|
+| **Header → 內容**(規則 2 / ③:一般元素 tight、有完整外框 loose、自帶內距的清單 0)| **micro / icon / 控件內部** 間距(gap-1/2、icon padding)|
 | **Chrome 水平內距**(規則 6 = loose)| **為視覺平衡 / 對稱 刻意調的值**(設計裁量)|
 | **body 收尾**(規則 4,容器依最後一個東西自判:element 48 / bounded loose / unbounded 0)| **元件自身刻意固定**(元件內部不對外的微幾何)|
 
@@ -287,10 +287,10 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 
 | 想決定的 | 走哪條規則 | 看哪些變數 | 答案分支 |
 |---------|----------|----------|---------|
-| 容器水平左右 padding | **規則 1** | 元件有無視覺邊界? | 有 → A 元件自帶 `px-loose` / 無 → B 父層管 / list-with-hover-row → C item 自帶 |
+| 容器水平左右 padding | **規則 1** | 它是容器的外殼,還是放在容器裡的內容? | 外殼(標頭、側欄、卡片、面板)→ A 元件自帶 `px-loose` / 內容(含有框的表格)→ B 父層管 / list-with-hover-row → C item 自帶 |
 | Header → 第一個元素 gap | **規則 2** → 總原則 ③ | 貼著標頭底的那一層 | 一整塊(格子 / 有完整外框)→ `loose` / 自帶內距的清單 → **0** / 一串 → 預設、不得比縫窄 / 其餘 → `tight` |
 | 兩元素之間 gap | **規則 3** | 親疏 | 同範疇 → 元件 spec own(跳)/ 跨範疇相關 → `tight` / 跨範疇 parallel → `loose` |
-| 內容區小標題(+ 說明)→ 內容 | **規則 3「標題區 → 內容」** | 照順序三題:哪一種版型 → 那個位置是不是只可能放一個東西 | 只可能放一個 → `tight` / 其他 → 標題到第一個 = 東西之間、至少 `loose` / 段落 → `tight`(文件頁由「幾塊怎麼數」自動判)|
+| 內容區小標題(+ 說明)→ 內容 | **規則 3「標題區 → 內容」** | 照順序三題:哪一種版型 → 那個位置是不是只可能放一個東西 | 只可能放一個 → `tight`(產品畫面、內容自己有框 → 8,見「標題塊」)/ 其他 → 標題到第一個 = 東西之間、至少 `loose` / 段落 → `tight`(文件頁由「幾塊怎麼數」自動判)|
 | 最後內容 → 容器底 | **規則 4** → 總原則 ③ + ④ | 貼著底的那一層;讀得完的內容再看 footer 與容器尺度 | 讀得完的內容最後是一般元素 + 整頁尺度或後面接 footer → `bottom`(48,④)/ 其餘照 ③:一整塊 → `loose`、清單 → **0**、一串 → 預設、不得比縫窄、控件列 → `tight`、直接碰到貼內容小容器自己的框 → 看得見框的欄位 / 按鈕 `loose`、文字 / 勾選列與頂部同值 |
 | 橫排並列 input 之間 gap | **規則 5** | 內容語意緊密度 | 同組值起迄 → `gap-2`(8) / 不同組並列 → `gap-4`(16) |
 | Chrome 表面水平 padding | **規則 6** | (永遠) | `loose` |
@@ -336,7 +336,7 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 ### 範例 6:SurfaceFooter 內 [Cancel] ↔ [Save] gap
 
 - **走範疇判**(在規則 3 之前):
-  - bundled?**是**(`button-group.spec` + `overlay-surface.spec` 都自帶 button arrangement canonical = `gap-2`/8px)
+  - bundled?**是**(`action-bar.spec.md`「五、分隔線規則」的水平間距與 `overlay-surface.spec` 都自帶 button arrangement canonical = `gap-2`/8px)
   - → 同範疇 / bundled 第一級,**layoutSpace 一般規則跳過**
 - **答**:`gap-2`(8)— 由 `button-group.tsx:52` / `overlay-surface.tsx` SurfaceFooter 自帶 canonical own
 
@@ -368,7 +368,7 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 
 ```
 ┌────────────────────────────────────┐
-│ ← loose → [Toolbar items] ← loose →│  ← Toolbar(自帶 py-tight,跨範疇 functional → table 規則 3 tight)
+│ ← loose → [Toolbar items] ← loose →│  ← 工具列那一列(外層 div 給 px-loose / py-tight;`Toolbar` 元件本身不帶內距;跨範疇 functional → table 規則 3 tight)
 │╔══════════════════════════════════╗│
 │║← loose → DataTable       ← loose →║│  ← bounded region(規則 1 內 px = loose)
 │╚══════════════════════════════════╝│
@@ -403,7 +403,7 @@ document.documentElement.setAttribute('data-layout-space', 'lg')
 
 - **不抽 universal LayoutBody / FormLayout primitive**:每元件 own variant + 共享 token 就夠 —— 規則 1-6 universal,但「誰是 body、誰是 header」是 scope-relative 的角色,抽成一個 primitive 容易封錯。獨特 chrome 已在 `overlay-surface.spec.md` + `action-bar.spec.md`。**2026-11-17 的 `data-layout-body` / `data-layout-region` 不是這種 primitive**【AI 推導 2026-11-17】:不做元件、不封裝 header / body,誰是 body 仍由寫的人宣告(屬性),屬性只讓容器照規則 4 自己算底距(見規則 4「容器自己判」)。**2026-12-16 的 `WidthContainer`(BL-586)也不是這種 primitive**【AI 推導 2026-12-16】:它不決定誰是 body / header,只管一塊內容的最大寬、置中與左右 `loose`(規則 1 的 B 那一層);上下照舊由 `data-layout-body` 給
 - **List-as-region in overlay body**(2026-05-01 canonical):Dialog / Sheet / Popover body 內容是一份清單時的寫法(`!px-0` + `data-layout-region="unbounded"` 外層 `py-2` + item 自帶 `px-loose`)、判定條件(hover 底色不是條件)與不做 `flush` body variant 的理由,owner = `overlay-surface.spec.md`「List-as-region in overlay body」;上下由容器自己判(本檔規則 2 開頭 / 規則 4「容器自己判」),不再寫 `!pt-0` / `!pb-0`。另見 `dialog.tsx#DialogBody` JSDoc
-- **Tabs-in-chrome-body 單一 gap owner**(2026-07-01 canonical):`tabsSlot` 模式下 `TabsContent` 放進 `DialogBody`/`SheetBody`/`SurfaceBody`(自帶 `pt-/py-tight`)時**必 `className="mt-0"`** — chrome body 已擁有 header→content gap(規則 2「element → tight」),TabsContent 內建 `mt-tight` 會雙重疊加(md 24 / lg 32)。同「一軸單一 spacing owner」原則(`item-anatomy.spec.md`「垂直 padding 歸屬:row 集合不加 py,由外層容器負責」)。詳 `components/Tabs/tabs.spec.md`「出現在 Dialog」段 + hook `check_tabs_content_chrome_body_double_gap.sh`
+- **Tabs-in-chrome-body 單一 gap owner**(2026-07-01 canonical):`tabsSlot` 模式下 `TabsContent` 放進 `DialogBody`/`SheetBody`/`SurfaceBody`(自帶 `pt-/py-tight`)時**必 `className="mt-0"`**,理由見 `components/Tabs/tabs.spec.md`「TabsContent 與 TabsList 間距」。
 - **v1 → v6**(2026-04-30):block-adjacent 機械 → 親疏判 + bundled-family 分權 + region 二分(bounded/unbounded)+ 多 region 限制。詳 git 歷史(原 memory `feedback_layout_v6_canonical.md` 已 prune)
 
 ---

@@ -69,7 +69,7 @@ export const Overview: Story = {
           {/* 2026-10-01:原為手刻仿製 —— 計數「3」自帶 20px 高 / 6px 內距(真 Badge 是 16px 高、4px 內距,樣本與元件已漂移)、
               「Badge」文字膠囊在 DS 裡根本沒有對應元件(DS 的 Badge 是計數指示器)。改消費真元件,
               並換成 radius.spec.md「rounded-full」列出的 Avatar / Switch */}
-          {/* 人員頭像滑過一律出名片(登記簿 B21「我說所有」;avatar.spec.md「ALL person avatars,無例外」) */}
+          {/* 人員頭像滑過一律出名片(登記簿 B21「我說所有」;avatar.spec.md「Avatar HoverCard 原則」) */}
           <Avatar
             size={32}
             src={SAMPLE_PEOPLE.alice.avatarSrc}
