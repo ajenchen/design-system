@@ -1418,6 +1418,9 @@ test('BL-706 跨版與每包:同一個工作階段跨版 → 後一版只算多�
   assert.deepEqual([account.stops.M13.blocks, account.stops.M13.rewordOnly], [3, 1], '包的擋下帳 = 最後一筆(舊判法 5 / 2)')
   assert.deepEqual([account.reviews.packages, account.reviews.reviewed, account.reviews.requiredFixes, account.reviews.fresh], [2, 1, 3, 160], '核對 1 包、花費 160(舊判法 2 包、260);必修是每個合回點各自判的,照加')
   assert.equal(shareOf(twice).named, 320, '包的花費分類也只算一次(舊判法 520)')
+  // G-14:寫了補不回的理由 → 同一個理由併成一句,整版仍是量不到(有核對者的讀數也不當成那一包的花費)
+  const noted = governanceShare({ merges: [reading('n1', t(1), coordWith('S1', { output: 0 }), [{ ...pkgOf(100, {}, 0), name: 'p1', usageUnmeasured: '那台的紀錄已回收' }, { ...pkgOf(100, {}, 0), name: 'p2', tokens: null, split: null, agents: [], usageUnmeasured: '那台的紀錄已回收' }])], version: BL706, backlogItems: backlogFor })
+  assert.deepEqual([noted.ok, noted.reason], [false, '量不到:2 包次(p1、p2):那台的紀錄已回收'])
   // 技能:同一次執行(同技能、同開始時間)在兩筆都出現 → 只算一次,取最後記到的花費
   assert.deepEqual(versionSkills([{ skills: [{ skill: 's', at: t(1), fresh: 10 }] }, { skills: [{ skill: 's', at: t(1), fresh: 25 }, { skill: 's', at: t(3), fresh: 5 }] }]), { runs: 2, fresh: 30 })
 })

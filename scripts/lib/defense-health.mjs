@@ -1075,6 +1075,7 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
   const items = new Map(backlogItems.map((item) => [item?.id, item]))
   const userNamed = (id) => { const item = items.get(id); return Boolean(item) && (['user-directed', 'user-decision'].includes(item.kind) || ['①', '②', '③'].includes(item.valueGate)) }
   const blind = []
+  const noted = new Map()
   let product = 0
   let named = 0
   let other = 0
@@ -1086,6 +1087,8 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
   for (const reading of ownReadings.filter((item) => item.kind === 'package')) {
     const pkg = pkgOf(reading)
     const split = splitOf(reading)
+    // 帳本寫了補不回的理由(--usage-unmeasured;沒有花費,或只讀到核對者):同一個理由併成一句,仍是量不到
+    if (pkg?.usageUnmeasured) { noted.set(pkg.usageUnmeasured, [...(noted.get(pkg.usageUnmeasured) ?? []), pkg.name]); continue }
     if (reading.gap) { blind.push(`${pkg?.name}(${reading.gap})`); continue }
     if (!split) { blind.push(`${pkg?.name}(花費分類)`); continue }
     if (!Array.isArray(pkg.backlog)) { blind.push(`${pkg.name}(沒有 BL 編號欄,C1 之前的紀錄)`); continue }
@@ -1107,6 +1110,7 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
     if (minus.some((value) => value === null)) { blind.push(`協調者 ${all[reading.merge].id ?? `第 ${reading.merge + 1} 筆`}(被它取代的前一筆沒有讀回)`); continue }
     coordinatorFresh += fresh - minus.reduce((sum, value) => sum + value, 0)
   }
+  for (const [reason, names] of noted) blind.push(`${names.length} 包次(${names.slice(0, 2).join('、')}${names.length > 2 ? ' 等' : ''}):${reason}`)
   if (blind.length) return { ok: false, reason: `量不到:${blind.join('、')}` }
   other += coordinatorFresh
   const total = product + named + other
