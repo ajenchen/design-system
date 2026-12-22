@@ -125,6 +125,8 @@
  *         ω 撐滿容器裡的一串條目(BL-082 ③):Dialog「主體放清單」的「通知設定」(三列設定開關、筆距 loose)→ 不認成條目串、照一般元素 48、綠;
  *           同一份量測改用修前判法(開關算動作鈕、列本身的 <label> 不算)→ 認成條目串、紅「應 loose」;撐滿的對話框主體換成三筆「檔名 + 移除鈕」→ 紅「一串同樣的條目…應 tight」,
  *           修前判法(撐滿的不管條目串)→ 綠;底改成筆距 → 綠;
+ *         β2 點了只換畫面(行事曆切到「議程」)也量得到換出來的分區,只點檢視那幾顆、沒有任何一顆打開浮層;對照組不量換出來的 → 議程那筆登記對不到、判過期;
+ *           拿掉那筆登記 → 紅「第一列離上緣 0px」(換出來的分區真的有判);
  *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線畫在自己最上層(::after),另量那一圈,線寬設 0 → 量不到、不紅。
  *   分片(--shard=i/n,i 從 0 起;CI 兩格 0/2、1/2):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
@@ -284,6 +286,8 @@ const CLICK_STORIES = [
   ['design-system-components-empty-展示--no-tasks', ['建立任務']],
   ['design-system-components-datatable-展示--row-actions', ['編輯', '更多操作 → 刪除']],
 ]
+/** --selftest β2:點了只換畫面(切檢視)的範例 */
+const SWITCH_STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
 /** --selftest ζ:觸發點正中央是欄位裡另一個有自己行為的東西(寬鬆密度第一個「類別 篩選值」正中央是 Tag 的移除鈕;A103) */
 const OWN_SURFACE_STORY = 'design-system-components-datatable-展示--filter-panel-states'
 const OWN_SURFACE_TRIGGER = '類別'
@@ -1246,7 +1250,7 @@ async function measureRound(page, extra, exSel) {
  * waitImages: false 只給 --selftest「圖晚到」(對照組:不等圖就量到圖還沒到的位置)。
  * beforeTrigger(page) 只給 --selftest τ:每個觸發點重開之後、判定蓋住之前注入(普通 div 蓋住 / 拿掉遮罩)。
  */
-export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true, waitImages = true } = {}) {
+export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true, waitImages = true, clickOnly = null, measureSwitch = true } = {}) {
   const rows = [], regions = [], triggerMisses = [], triggerCovered = [], triggerShared = []
   await openAt(page, origin, notFound, id, density)
   if (beforeMeasure) await beforeMeasure(page)
@@ -1296,7 +1300,7 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
   }
   // 一般按鈕 / 選單項目打開的浮層(2026-11-17 A102 審查 MF1:Empty「建立任務」、TreeView「重新命名」、DataTable 列動作 —— 只點 aria-haspopup="dialog" 時量不到、也不報)
   if (!explore) return { rows, regions, triggerMisses, triggerCovered, triggerShared }
-  const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0, waitImages })
+  const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0, waitImages, clickOnly, measureSwitch })
   rows.push(...opened.rows); regions.push(...opened.regions); triggerMisses.push(...opened.triggerMisses)
   return { rows, regions, triggerMisses, triggerCovered, triggerShared }
 }
@@ -1376,7 +1380,7 @@ export const clickAndSee = async ({ sel, menuItem }) => {
  * 浮層裡沒有可辨認的容器時改比浮層名稱去掉數字)= 量過了
  * (月曆每一天打開的都是同一個「新事件」對話框):按 Escape 關掉、等它真的不見了才在同一頁接著點;關不掉 → 回 { opened, dup } 讓呼叫端重開。
  */
-export const clickRun = async ({ initial, tried, budgetMs, sigs = [] }) => {
+export const clickRun = async ({ initial, tried, budgetMs, sigs = [], regions = null }) => {
   const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)))
   if (!window.__lbeGuard) {
     window.__lbeGuard = true
@@ -1408,7 +1412,10 @@ export const clickRun = async ({ initial, tried, budgetMs, sigs = [] }) => {
     target.click()
     await frames()
     const fresh = seenNow().filter((d) => !before.has(d))
-    if (!fresh.length) continue
+    if (!fresh.length) {
+      if (regions && window.__lbeNewRegions?.(regions).length) return { done, switched: label }
+      continue
+    }
     const CONT = '[data-layout-body], [data-slot="surface-body"], [data-dialog-body], [data-sheet-body]'
     const sig = fresh.map((d) => {
       const name = (d.getAttribute('aria-label') || document.getElementById(d.getAttribute('aria-labelledby') ?? '')?.textContent || '').replace(/\d+/g, '#').trim().slice(0, 40)
@@ -1425,18 +1432,52 @@ export const clickRun = async ({ initial, tried, budgetMs, sigs = [] }) => {
 }
 
 /**
+ * 頁面端:裝上「換出來的分區」的判法 —— 看得見、帶 data-layout-region、而且長相(標記、標籤、class、data-*,數字抹掉)不在 known 裡的那幾個。
+ * 用長相不用節點:重畫會換節點,月曆換月、分頁換頁不該每次都算新的。
+ */
+export const installRegionProbe = () => {
+  const sigOf = (el) => [el.tagName, el.getAttribute('class') ?? '', ...[...el.attributes].filter((a) => a.name.startsWith('data-') && !a.name.startsWith('data-lbe')).map((a) => `${a.name}=${a.value}`)].join('|').replace(/\d+/g, '#')
+  window.__lbeNewRegions = (known) => {
+    const out = []
+    for (const el of document.querySelectorAll('[data-layout-region]')) {
+      el.removeAttribute('data-lbe-new')
+      if (el.getBoundingClientRect().height <= 2 || known.includes(sigOf(el))) continue
+      el.setAttribute('data-lbe-new', '')
+      out.push(sigOf(el))
+    }
+    return out
+  }
+}
+
+/**
  * 一般按鈕與選單項目逐一點(每點開一個就量、重開頁面再點下一個;沒打開東西就在同一頁接著點,下一個被重畫掉了才重開)。
+ * 點了沒打開東西、卻換出新的分區(切檢視、切分頁)→ 在這一頁當場驗那幾個分區的邊緣標記(2026-12-22):以前要等後面剛好有按鈕打開新浮層才順便量到,
+ * 前面多一顆開同型對話框的按鈕,後面那顆就被當成同型略過,換出來的分區從此沒人量。clickOnly 只給 --selftest(只點這幾個字)。
  * 點了沒打開東西 = 這個按鈕本來就不開浮層,不報;打開了 → 量新出現的容器(與 aria-haspopup 那一輪同一套量法)。
  * 上限 CLICK_CAP:超過 → 儀器失效(不默默只點前面幾個)。
  */
-async function exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine = false, waitImages = true }) {
+async function exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine = false, waitImages = true, clickOnly = null, measureSwitch = true }) {
   const rows = [], regions = [], triggerMisses = []
+  const knownRegions = []
   // pristine:上面沒點過任何觸發點,頁面還是剛開的樣子(量測只打標記、暫改的樣式都還原)→ 第一次不必重開
   const fresh = async (reuse = false) => {
     if (!reuse) await openAt(page, origin, notFound, id, density)
     await page.evaluate(discoverContainers)
     await page.evaluate(() => { for (const d of document.querySelectorAll('[role=dialog], [role=alertdialog]')) d.setAttribute('data-lbe-seen', '') })
+    await page.evaluate(installRegionProbe)
     return page.evaluate(listClickables)
+  }
+  /** 點了沒打開浮層之後:換出新的分區就驗它的邊緣標記(只驗新的那幾個,不重開頁) */
+  const measureSwitched = async (via, trigger) => {
+    if (!measureSwitch || !(await page.evaluate((known) => window.__lbeNewRegions?.(known).length ?? 0, knownRegions))) return
+    await page.mouse.move(0, 0)
+    await settleOpened(page, id, density, trigger, waitImages)
+    await installPageKit(page)
+    const sigs = await page.evaluate((known) => window.__lbeNewRegions(known), knownRegions) // 停下來之後才認
+    const NEW = '(換出來的)'
+    const got = await page.evaluate(auditRegions, [...exSel, { key: NEW, sel: '[data-lbe-new]' }])
+    for (const x of got) if (x.hits.includes(NEW)) regions.push({ id, density, via, trigger, ...x, hits: x.hits.filter((h) => h !== NEW) })
+    knownRegions.push(...new Set(sigs))
   }
   const measureOpened = async (via, trigger) => {
     await page.mouse.move(0, 0)
@@ -1452,20 +1493,21 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
     try { return await Promise.race([page.evaluate(clickAndSee, arg), timeout]) } catch (e) { return { lost: String(e.message).split('\n')[0].slice(0, 160) } } finally { clearTimeout(timer) }
   }
   let list = await fresh(pristine)
+  knownRegions.push(...await page.evaluate(() => window.__lbeNewRegions([])))
   if (list.buttons.length + list.menus.length > CLICK_CAP) throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'click-cap', reason: `一般按鈕 + 選單觸發點 ${list.buttons.length + list.menus.length} 個(字不重複),超過上限 ${CLICK_CAP}(調高 CLICK_CAP,不默默只點前面幾個)` })
   // 要點的 = 開頁時的按鈕(字不重複)。在頁面裡一口氣接著點(clickRun):點了沒打開東西就在**目前這一頁**找下一個還沒點過的字,
   // 不重開 —— 點了會換掉後面按鈕的頁面(月曆換月、分頁),逐個重開、逐個來回會慢到不能跑;打開了東西就回來量、重開再接著點;
   // 目前這一頁找不到還沒點的字才重開一次,重開之後仍一個都找不到 → 儀器失效。點了頁面不見了(換頁 / 卡住)→ 儀器失效,點名是哪一個。
-  const initial = list.buttons.slice()
+  const initial = clickOnly ? list.buttons.filter((l) => clickOnly.includes(l)) : list.buttons.slice()
   const tried = new Set(), sigs = []
   await page.evaluate(() => { try { sessionStorage.removeItem('lbe-tried') } catch { /* 沒有 sessionStorage 就不記 */ } })
   const run = async () => {
     let timer
     const timeout = new Promise((res) => { timer = setTimeout(() => res({ lost: '點了之後 15 秒沒有回應' }), 15_000) })
-    try { return await Promise.race([page.evaluate(clickRun, { initial, tried: [...tried], budgetMs: 5000, sigs }), timeout]) } catch (e) { return { lost: String(e.message).split('\n')[0].slice(0, 160) } } finally { clearTimeout(timer) }
+    try { return await Promise.race([page.evaluate(clickRun, { initial, tried: [...tried], budgetMs: 5000, sigs, regions: measureSwitch ? knownRegions : null }), timeout]) } catch (e) { return { lost: String(e.message).split('\n')[0].slice(0, 160) } } finally { clearTimeout(timer) }
   }
   let reopened = true
-  for (let guard = 0; guard < initial.length * 2 + 20; guard++) {
+  for (let guard = 0; guard < initial.length * 3 + 20; guard++) {
     const res = await run()
     if (res.lost) {
       list = await fresh(); reopened = true
@@ -1480,6 +1522,7 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
       if (!res.dup) { await measureOpened(`click#${initial.indexOf(res.opened)}`, res.opened); sigs.push(res.sig) }
       list = await fresh(); reopened = true; continue
     }
+    if (res.switched) { await measureSwitched(`switch#${initial.indexOf(res.switched)}`, res.switched); reopened = false; continue }
     if (res.timeUp) { reopened = false; continue }
     const left = initial.filter((l) => !tried.has(l))
     if (!left.length) break
@@ -1502,7 +1545,7 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
       if (!stale && (res.detached || res.noMenu)) { list = await fresh(); res = await see({ sel: `[data-lbe-menu="${t}"]`, menuItem: j }) }
       const label = `${tLabel} → ${probe.items[j]}`
       if (res.detached || res.lost || res.noMenu) { triggerMisses.push({ id, density, trigger: label, kind: 'menu', err: res.lost ? `點了之後頁面不見了(${res.lost})` : '重開之後找不到同一個選單項目' }); stale = true; continue }
-      if (res.opened) { await measureOpened(`menu#${t}.${j}`, label); stale = true } else stale = false
+      if (res.opened) { await measureOpened(`menu#${t}.${j}`, label); stale = true } else { await measureSwitched(`menu-switch#${t}.${j}`, label); stale = false }
     }
   }
   return { rows, regions, triggerMisses }
@@ -2593,6 +2636,20 @@ async function selftestBrowser(browser, server, ex) {
       const ok = !asHeader.length && !nowRed.length && body.length === 1 && bodyRed.some((s) => s.includes('與頂部同值'))
       if (!ok) problems.push(`α @${density}:疊著的兩列標題列應沒有拿 <header> 當容器的列、不紅;第一列後面插一塊 body 應量到、紅「與頂部同值」;實得 ${now.rows.length} 列、拿標頭當容器 ${JSON.stringify(asHeader.map((r) => ({ c: r.containerDesc, bottom: r.bottom })))} 紅 ${JSON.stringify(nowRed)} / 插 body ${JSON.stringify(body.map((r) => ({ c: r.containerDesc, top: r.top, bottom: r.bottom })))} ${JSON.stringify(bodyRed)}`)
       else out(`  ✓ α @${density}:同一寬度上下兩列標題列 → 量到 ${now.rows.length} 個容器、沒有一個是 <header>、不紅;第一列後面插一塊 body → 量到(頂 ${body[0].top} / 底 ${body[0].bottom})、紅「與頂部同值」`)
+    }
+    // β2(2026-12-22):點了只換畫面、沒打開浮層 → 換出來的分區也要驗
+    {
+      const KEY = 'calendar-flush-agenda-sidebar-sources'
+      const clickOnly = ['日', '週', '月', '議程']
+      const run = (measureSwitch) => measureStory(page, server.origin, server.notFound, SWITCH_STORY, 'md', { exSel, triggers: true, clickOnly, measureSwitch })
+      const only = { ...ex, structural: ex.structural.filter((x) => x.key === KEY), exceptions: [], pending: [], triggers: [] }
+      const stale = (got) => { const matched = new Set(); judgeRegions(got.regions, only, matched); return judgeStale(only, matched) }
+      const now = await run(true)
+      const missed = await run(false)
+      const unlisted = judgeRegions(now.regions.filter((r) => r.hits.includes(KEY)))
+      const ok = !stale(now).length && stale(missed).some((s) => s.includes(KEY)) && unlisted.some((s) => s.includes('第一列離上緣 0px'))
+      if (!ok) problems.push(`β2:切到「議程」應量到 ${KEY};不量換出來的應判它過期;拿掉登記應紅「第一列離上緣 0px」;實得 ${JSON.stringify([stale(now), stale(missed), unlisted]).slice(0, 400)}`)
+      else out('  ✓ β2:只點檢視那幾顆(沒打開任何浮層)→ 換到「議程」照樣量到;對照組不量換出來的 → 那筆登記判過期;拿掉登記 → 紅「第一列離上緣 0px」')
     }
   } finally { await page.close().catch(() => {}) }
   return problems

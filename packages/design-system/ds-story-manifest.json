@@ -339,6 +339,7 @@
           "design-system-components-calendar-展示--product-composed-toolbar-priority-probe",
           "design-system-components-calendar-展示--workspace-event-sources",
           "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
+          "design-system-components-calendar-展示--add-source-menu-suggestions-only-probe",
           "design-system-components-calendar-展示--add-event-source-dialog-open-probe",
           "design-system-components-calendar-展示--source-strip-agenda-focus-probe",
           "design-system-components-calendar-展示--source-strip-month-baseline-probe",
@@ -2094,5 +2095,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1142
+  "totalStories": 1143
 }
