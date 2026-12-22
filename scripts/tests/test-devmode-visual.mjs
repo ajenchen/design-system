@@ -40,6 +40,7 @@ import fs from 'fs'
 import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import {
   INSTRUMENT_FAIL_MARKER,
@@ -369,6 +370,7 @@ async function runCase(t) {
 // 用一則只供測試的小流程走完「取景 → 畫布 → 手勢 → 交接」，再量元件名稱與等待時的回饋。
 // 取景寫在建置的暫存副本，不改動共用的 storybook-static。
 const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
+const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
 const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
@@ -386,7 +388,7 @@ function runTool(label, args) {
 }
 
 async function runFlowCases() {
-  if (!indexEntries[FLOW_STORY]) throw new InstrumentStepError(`story「${FLOW_STORY}」不在索引裡`)
+  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
   let server
   try {
@@ -394,10 +396,12 @@ async function runFlowCases() {
     process.env.UI_FLOW_CACHE = path.join(root, '.cache')
     console.log((await runTool('流程取景', [path.join(FLOW_TOOLS, 'sync.mjs'), root, '--write'])).trim().split('\n').at(-1))
     server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'index.html', snapshot: false })
-    const graph = path.join(root, 'ui-flow', FLOW_STORY, 'graph.json')
-    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}`
+    const flow = (story) => [`${server.origin}/iframe.html?id=${encodeURIComponent(story)}`, path.join(root, 'ui-flow', story, 'graph.json')]
+    const [url, graph] = flow(FLOW_STORY)
     const cases = [
       ['畫布版面', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), url, graph])],
+      ['沒有備註的畫布', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(PLAIN_FLOW_STORY)])],
+      ['備註指錯元素時中止', checkNoteTargets],
       ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
@@ -416,6 +420,42 @@ async function runFlowCases() {
   } finally {
     await server?.stop()
     fs.rmSync(root, { recursive: true, force: true })
+  }
+}
+
+/** 改版後找不到備註的元素，取景要中止，不能留下指錯位置的備註。用真的版面逐一量，正確的寫法也要量得到。 */
+async function checkNoteTargets() {
+  const { checkNoteSpecs, measureNotes } = await import(pathToFileURL(path.join(FLOW_TOOLS, 'shots.mjs')).href)
+  const save = { role: 'button', name: '儲存' }
+  const cases = [
+    ['唯一的按鈕', '<button>儲存</button>', save, null],
+    ['同名但指定範圍', '<button>儲存</button><section aria-label="訂單"><button>儲存</button></section>', { ...save, scope: { role: 'region', name: '訂單' } }, null],
+    ['找不到', '<button>送出</button>', save, /找到 0 個/],
+    ['文字找不到', '<p>A-1025</p>', { visibleText: 'A-1026' }, /找到 0 個/],
+    ['有兩個', '<button>儲存</button><button>儲存</button>', save, /找到 2 個/],
+    ['被遮住', '<button>儲存</button><div style="position:fixed;inset:0;background:white"></div>', save, /中心被遮擋/],
+    ['在畫面外', '<button style="position:absolute;top:2000px">儲存</button>', save, /超出畫面/],
+  ]
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查備註的位置。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const wrong = []
+    const outcome = (run) => run().then(() => null, (error) => error.message)
+    const judge = (name, message, expected) => {
+      if (expected ? !expected.test(message ?? '') : message) wrong.push(`${name}:應${expected ? `中止並說明 ${expected.source}` : '量得到'}，實得 ${message ?? '通過'}`)
+    }
+    for (const [name, html, target, expected] of cases) {
+      await page.setContent(html)
+      judge(name, await outcome(() => measureNotes(page, [{ target, text: '說明' }])), expected)
+    }
+    await page.setContent('<button>儲存</button>')
+    const boxes = await measureNotes(page, [{ target: save, text: '說明' }])
+    const spec = (rect) => ({ nodes: [{ spec: { rect } }] })
+    judge('規格有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec(boxes[0]))), null)
+    judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
+    if (wrong.length) throw new AddonStepError(wrong.join('；'))
+  } finally {
+    await browser.close()
   }
 }
 

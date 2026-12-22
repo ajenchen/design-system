@@ -264,6 +264,12 @@ try {
           const width = parseFloat(getComputedStyle(wire).strokeWidth) * wire.getScreenCTM().a
           if (width > 2.3) issues.push('流程線放大後變粗 ' + wire.dataset.wire + ' ' + width.toFixed(1) + 'px')
         }
+        // ⓘ 只在寫了備註的流程出現，而且每張畫面都有。
+        for (const n of task.querySelectorAll('[data-step]')) {
+          const shown = n.querySelectorAll('.uf-info').length
+          const wanted = Object.keys(notes).length ? 1 : 0
+          if (shown !== wanted) issues.push('畫面說明 ⓘ ' + n.dataset.step + ' 應有 ' + wanted + ' 個，實得 ' + shown)
+        }
         // 備註。記號貼著量到的元素，文字展開後不壓到畫面、連線標示或另一則備註。
         const unfolded = document.querySelector('.uf-world').dataset.notes === 'text'
         const cards = []

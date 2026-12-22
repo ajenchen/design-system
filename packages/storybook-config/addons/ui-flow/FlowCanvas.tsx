@@ -498,7 +498,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                                   <Play size={13} fill="currentColor" aria-hidden />
                                   <b>{state.title}</b>
                                 </a>
-                                <ScreenInfo title={state.title} detail={state.detail} />
+                                {annotated && <ScreenInfo title={state.title} detail={state.detail} />}
                               </h3>
                               <button
                                 className="uf-open"

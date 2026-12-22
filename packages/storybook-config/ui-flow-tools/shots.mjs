@@ -394,7 +394,7 @@ const visibleBox = (target, label) =>
     return { x, y, width, height }
   }, label)
 
-async function measureNotes(page, notes = []) {
+export async function measureNotes(page, notes = []) {
   const result = []
   for (const [i, { target: t }] of notes.entries()) {
     const label = '備註 ' + (i + 1) + ' 的 ' + (t.name ?? t.visibleText)
@@ -407,7 +407,7 @@ async function measureNotes(page, notes = []) {
 }
 
 // 點備註要選到同一個元素。規格裡沒有這個外框時，不能退而選取中心點的子元素。
-function checkNoteSpecs(boxes, spec) {
+export function checkNoteSpecs(boxes, spec) {
   for (const [i, box] of boxes.entries())
     if (
       !spec.nodes.some(({ spec: { rect } }) =>

@@ -90,6 +90,33 @@ const flow = defineUiFlow({
   },
 })
 const story = createUiFlow({ ...flow, prototype: OrderFlow })
+// 沒有備註的流程。畫布不留備註的空間，也不顯示備註的按鈕與說明。
+const plain = createUiFlow({
+  ...defineUiFlow({
+    title: '查看訂單',
+    start: 'list',
+    nodes: {
+      list: {
+        title: '訂單清單',
+        detail: '查看處理中的訂單',
+        run: (doc) => see(doc, 'heading', '訂單'),
+      },
+      archive: {
+        title: '確認封存',
+        detail: '確認要封存的訂單',
+        from: 'list',
+        action: '封存',
+        trigger: { ...button('封存 A-1024'), scope: list, hoverText: 'A-1024' },
+        journey: { id: 'view', title: '查看訂單', goal: '移出處理中的清單' },
+        run: async (doc) => {
+          await press(doc, '封存 A-1024')
+          return see(doc, 'dialog', '封存 A-1024')
+        },
+      },
+    },
+  }),
+  prototype: OrderFlow,
+})
 
 export default {
   title: 'Design System/Internal/UiFlow/展示',
@@ -101,4 +128,11 @@ export const ManageOrders = {
   name: '管理訂單',
   tags: ['ui-flow', 'test-only'],
   play: story.play,
+}
+
+export const ViewOrders = {
+  ...plain,
+  name: '查看訂單',
+  tags: ['ui-flow', 'test-only'],
+  play: plain.play,
 }
