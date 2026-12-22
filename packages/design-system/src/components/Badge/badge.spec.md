@@ -321,6 +321,10 @@ Tab / Menu item / Section title 旁邊顯示計數。
 
 Badge 必須讓 screen reader 使用者獲得**同等資訊**——不能只靠視覺（顏色 / 位置）傳達意義。
 
+### 數字變了會自動播報
+
+Badge 預設 `role="status"`:數字改變時讀屏自動念出來。外層已經念出數量,或同一頁有很多顆會一起變時,傳別的 `role`(例 `role="img"`)關掉。
+
 ### aria-label 模式
 
 **Count 模式**：badge 的數字會被讀出，但需要 context 才有意義。在 parent 元件加 aria-label 整合主內容 + 計數：
