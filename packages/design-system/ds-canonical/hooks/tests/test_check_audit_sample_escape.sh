@@ -110,6 +110,12 @@ done
 run_hook "Agent" "audit Dim 12 DS-wide, all components; 這次不能 spot check, 絕對不要 subset"
 expect_pass_silent "6h. 不是問句的「不能 / 不要」→ silent(6g 的另一面)"
 
+# 6i. 「最好不要 / 規則是不得 / 只要不 …」是禁止句,裡面剛好有「好不 / 是不 / 要不」三個字連著,不能當成問句
+for ban in "最好不要 spot check" "規則是不得 spot check" "原則是不做 spot check" "還是不要 spot check" "應該不用 spot check" "只要不 spot check 就好"; do
+  run_hook "Agent" "audit Dim 12 DS-wide, all components; $ban"
+  expect_pass_silent "6i. 禁止句「$ban」→ silent"
+done
+
 # 7. Escape allowlist → silent
 run_hook "Agent" "// @audit-sample-allow: rare integration test scope
 audit Dim 99 sample top 3"

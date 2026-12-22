@@ -1,3 +1,7 @@
+// ── 消費的 SSOT ──
+// - 停用字色 `text-fg-disabled`:tokens/color/color.spec.md;停用降透明 `opacity-disabled`:tokens/opacity/opacity.spec.md
+// - 哪一段換字色、哪一段降透明:./menu-item.spec.md「狀態」disabled
+// - 有沒有東西要畫:../../lib/slot-content.ts `hasSlotContent`
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
