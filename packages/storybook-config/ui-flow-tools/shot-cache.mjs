@@ -124,19 +124,19 @@ export function shotCache(folder, build, scope) {
         // 外部可改的檔案。內容不符、格式不同或讀不到，一律重新取景。
         if (expected !== seal(entry) || entry.context !== sha(JSON.stringify(context))) return
         if (!build.matches(entry.files)) return
-        const { bytes, thumb, anchors, spec } = entry.frame
-        return { bytes: Buffer.from(bytes, 'base64'), thumb: Buffer.from(thumb, 'base64'), anchors, spec }
+        const { bytes, thumb, anchors, notes, spec } = entry.frame
+        return { bytes: Buffer.from(bytes, 'base64'), thumb: Buffer.from(thumb, 'base64'), anchors, notes, spec }
       } catch {
         return
       }
     },
-    async write(story, id, context, { bytes, thumb, anchors, spec, requested }) {
+    async write(story, id, context, { bytes, thumb, anchors, notes, spec, requested }) {
       const files = build.describe(requested)
       if (!files) return
       const entry = {
         context: sha(JSON.stringify(context)),
         files,
-        frame: { bytes: bytes.toString('base64'), thumb: thumb.toString('base64'), anchors, spec },
+        frame: { bytes: bytes.toString('base64'), thumb: thumb.toString('base64'), anchors, notes, spec },
       }
       const path = place(story, id)
       await mkdir(join(folder, story), { recursive: true })

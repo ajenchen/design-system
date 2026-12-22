@@ -138,6 +138,34 @@ test('元件收到會產生內容的函式時，最外層照標，裡面不猜',
   assert.deepEqual(identify(tree(plain, 'div', 'span').span), { within: 'DataTable' })
 })
 
+test('資料再多、層數再深，最外層的元件照標', () => {
+  const rows = Array.from({ length: 2500 }, (_, id) => Object.fromEntries(Array.from({ length: 8 }, (_, k) => ['c' + k, id * k + ' 筆'])))
+  const table = element(DataTable, { data: rows, columns: [{ id: 'name' }] })
+  assert.deepEqual(identify(tree(table, 'div').div), { component: 'DataTable' })
+  // 文字和數字放不了元件，不佔讀取上限，內部也照樣分得出來。
+  assert.deepEqual(identify(tree(table, 'div', 'span').span), { within: 'DataTable' })
+  assert.deepEqual(identify(tree(element(Dialog, { children: table }), 'section', table, 'div').section), { component: 'Dialog' })
+
+  const branch = (depth) => ({ id: 'n' + depth, label: '分類', children: depth ? [branch(depth - 1)] : [] })
+  const menu = element(Field, { items: [branch(8)] })
+  assert.deepEqual(identify(tree(menu, 'nav', 'span').nav), { component: 'Field' })
+  assert.deepEqual(identify(tree(menu, 'nav', 'span').span), { within: 'Field' })
+  // 藏在深處的內容仍屬於使用的人。資料互相引用時不會讀不完。
+  const mine = element('b')
+  const deep = { children: [{ children: [{ children: [{ children: [{ label: mine }] }] }] }] }
+  deep.children[0].parent = deep
+  assert.deepEqual(identify(tree(element(Field, { items: [deep] }), 'nav', mine).b), {})
+})
+
+test('資料多到讀不完時，只有內部不猜，直接包住的內容仍不誤標', () => {
+  const rows = Array.from({ length: 30000 }, (_, id) => ({ id }))
+  const mine = element('p')
+  const table = element(DataTable, { data: rows, children: mine })
+  assert.deepEqual(identify(tree(table, 'div', 'span').div), { component: 'DataTable' })
+  assert.deepEqual(identify(tree(table, 'div', 'span').span), {})
+  assert.deepEqual(identify(tree(table, mine).p), {})
+})
+
 test('不是 React 畫的元素不標；名稱讀取失敗時說得出來，之後可重試', async () => {
   assert.deepEqual(identify({}), {})
   assert.deepEqual([componentsReady(), componentsFailed()], [true, false])

@@ -4,12 +4,14 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ui-flow/scene.ts', import.meta.url)
-const { validMap, scene, hasReturnPaths, labelHeight } = existsSync(source)
-  ? await import(
-      'data:text/javascript;base64,' +
-        Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
-    )
+const strip = (path) => stripTypeScriptTypes(readFileSync(new URL(path, source), 'utf8'))
+const code = (text) => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64')
+const load = existsSync(source)
+const notesUrl = load && code(strip('./notes.ts').replace('../ds-devmode/utils/note-text.js', code(strip('../ds-devmode/utils/note-text.ts'))))
+const { validMap, scene, hasReturnPaths, labelHeight } = load
+  ? await import(code(strip('./scene.ts').replace('./notes.js', notesUrl)))
   : await import('../dist/addons/ui-flow/scene.js')
+const { segments, noteHeight, noteWidth } = load ? await import(notesUrl) : await import('../dist/addons/ui-flow/notes.js')
 
 const journey = { id: 'edit', path: ['list', 'form'] }
 const graph = {
@@ -252,4 +254,153 @@ test('單欄同一畫面分出多條支線時，標示各占一列，返回線�
 test('畫布容器和平面不使用 :has()', () => {
   const css = readFileSync(new URL('../addons/ui-flow/flow.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   assert.deepEqual(css.match(/\.uf-(?:app|pane|scroll|world|extent)[^\s,{]*:has\([^{]*/g) ?? [], [])
+})
+
+test('備註缺少量測位置、數量不符或尺寸無效時不採用這份資料', () => {
+  const box = { x: 0, y: 10, width: 40, height: 20 }
+  const noted = {
+    ...graph,
+    nodes: { ...graph.nodes, form: { ...graph.nodes.form, notes: [{ text: '必填', target: { visibleText: '名稱' } }] } },
+  }
+  assert.ok(validMap(noted, { ...legacy, notes: { form: [box] } }))
+  for (const notes of [undefined, {}, { form: [] }, { form: [box, box] }, { form: [null] }, { form: [{ ...box, width: 0 }] }, { form: [{ ...box, x: -1 }] }])
+    assert.equal(validMap(noted, { ...legacy, notes }), false)
+  assert.equal(validMap(graph, { ...legacy, notes: { form: [box] } }), false)
+})
+
+// 三欄加一條支線，左右都有元素，兩張相鄰畫面共用同一道間距。
+function annotated(texts = {}) {
+  const at = (x, y, width = 90, height = 32) => ({ x, y, width, height })
+  const notes = {
+    list: [at(1180, 420), at(120, 90)],
+    form: [at(80, 440), at(1240, 700), at(700, 430, 120)],
+    done: [at(60, 200)],
+    failed: [at(200, 380), at(200, 440)],
+  }
+  const node = (from, action, id) => ({
+    ...(from && { from, action, trigger: { name: action } }),
+    notes: notes[id].map((_, i) => ({ text: texts[id]?.[i] ?? '送出前先核對名稱與日期。', target: { visibleText: '名稱' } })),
+  })
+  const flow = {
+    start: 'list',
+    journeys: [
+      { id: 'main', path: ['list', 'form', 'done'] },
+      { id: 'fail', path: ['list', 'form', 'failed'], branchOf: 'main' },
+    ],
+    nodes: {
+      list: node(undefined, undefined, 'list'),
+      form: node('list', '修改', 'form'),
+      done: node('form', '儲存', 'done'),
+      failed: node('form', '離線時儲存', 'failed'),
+    },
+    links: [
+      { from: 'form', to: 'list', action: '取消', trigger: { name: '取消' } },
+      { from: 'failed', to: 'done', action: '重試', trigger: { name: '重試' } },
+    ],
+  }
+  const edge = (from, to, action, x, y) => ({ from, to, action, x, y, width: 60, height: 30 })
+  const edges = [
+    edge('list', 'form', '修改', 1190, 420),
+    edge('form', 'done', '儲存', 1250, 700),
+    edge('form', 'failed', '離線時儲存', 1250, 700),
+    edge('form', 'list', '取消', 1100, 700),
+    edge('failed', 'done', '重試', 210, 440),
+  ]
+  return { flow, data: { width: 1440, height: 900, edges, notes } }
+}
+
+test('備註排在畫面外，不互相重疊，不壓到畫面、流程線和標籤', () => {
+  const { flow, data } = annotated({ list: ['依原因顯示：\n- 離線：請檢查網路。\n- 額度用完：說明何時恢復。'] })
+  for (const w of [260, 296, 430, 710]) {
+    const g = scene(flow, data, flow.journeys[0], w, false, true)
+    const width = noteWidth / g.noteScale
+    const cards = g.frames.flatMap((f) =>
+      f.notes.map((n) => {
+        assert.ok(n.card, `${w} ${f.id} ${n.index} 沒有位置`)
+        const left = n.side === 'left' ? n.card.x - width : n.card.x
+        const height = noteHeight(flow.nodes[f.id].notes[n.index].text) / g.noteScale
+        return { id: f.id + n.index, left, right: left + width, top: n.card.y, bottom: n.card.y + height }
+      }),
+    )
+    const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+    const wires = g.lines.flatMap((l) => segments(l.path))
+    for (const [i, card] of cards.entries()) {
+      for (const other of cards.slice(i + 1)) assert.ok(!hit(card, other), `${w} ${card.id} 壓到 ${other.id}`)
+      for (const f of g.frames) assert.ok(!hit(card, { left: f.x, right: f.x + w, top: f.y, bottom: f.y + g.h }), `${w} ${card.id} 壓到畫面 ${f.id}`)
+      for (const [x1, y1, x2, y2] of wires)
+        for (let k = 0; k <= 40; k++) {
+          const x = x1 + ((x2 - x1) * k) / 40
+          const y = y1 + ((y2 - y1) * k) / 40
+          assert.ok(!(x > card.left && x < card.right && y > card.top && y < card.bottom), `${w} ${card.id} 壓到流程線`)
+        }
+      assert.ok(card.left >= 0 && card.right <= g.width, `${w} ${card.id} 超出畫布`)
+    }
+  }
+})
+
+test('左側的元素往左拉，右側的往右拉，欄距一致且開關返回線時不移動', () => {
+  const { flow, data } = annotated()
+  const on = scene(flow, data, flow.journeys[0], 296, false, true)
+  const off = scene(flow, data, flow.journeys[0], 296, false, false)
+  assert.deepEqual(on.frames, off.frames)
+  const side = (id) => on.frames.find((f) => f.id === id).notes.map((n) => n.side)
+  assert.deepEqual(side('list'), ['right', 'left'])
+  assert.deepEqual(side('form').slice(0, 2), ['left', 'right'])
+  assert.equal(side('done')[0], 'left')
+  const row = on.frames.filter((f) => !f.alternate).map((f) => f.x)
+  assert.equal(row[1] - row[0], row[2] - row[1])
+  // 位置晚一點才到時，畫面不移動。
+  const waiting = scene(flow, { ...data, notes: undefined }, flow.journeys[0], 296, false, true)
+  assert.deepEqual(waiting.frames.map(({ x, y }) => [x, y]), on.frames.map(({ x, y }) => [x, y]))
+  // 單欄沒有兩側的空間，只留記號。
+  const narrow = scene(flow, data, flow.journeys[0], 296, true, true)
+  assert.ok(narrow.frames.every((f) => f.notes.length && f.notes.every((n) => !n.card)))
+})
+
+test('流程線從元素出發時，備註記號讓到旁邊，引導線不穿過元素也不疊在流程線上', () => {
+  const { flow, data } = annotated()
+  // 兩顆相鄰的按鈕，各有一條線往右或往下出去，中間只隔 8px。
+  data.edges = data.edges.map((e) =>
+    e.from !== 'form' ? e : { ...e, y: 500, height: 32, ...(e.to === 'done' ? { x: 240, width: 120 } : { x: 368, width: 108 }) },
+  )
+  data.notes.form = [
+    { x: 230, y: 350, width: 480, height: 190 },
+    { x: 368, y: 500, width: 108, height: 32 },
+    { x: 1240, y: 700, width: 90, height: 32 },
+  ]
+  const g = scene(flow, data, flow.journeys[0], 302, false, false)
+  const form = g.frames.find((f) => f.id === 'form')
+  const ratio = 302 / data.width
+  for (const [i, n] of form.notes.entries()) {
+    const box = data.notes.form[i]
+    const top = form.y + box.y * ratio
+    const bottom = top + box.height * ratio
+    // 在元素的側邊或上下緣上。
+    const [left, right] = [box.x, box.x + box.width].map((x) => form.x + x * ratio)
+    const vertical = n.at === 'above' || n.at === 'below'
+    if (vertical) assert.ok(Math.abs(n.py - (n.at === 'above' ? top : bottom)) < 0.01 && n.px > left && n.px < right)
+    else assert.ok(n.py > top && n.py < bottom)
+    if (!vertical) assert.ok(n.at === n.side && Math.abs(n.px - (n.side === 'left' ? left : right)) < 0.01)
+    if (vertical) assert.ok(n.at === 'above' ? n.card.cy < top : n.card.cy > bottom, i + ' 引導線穿過元素')
+    const lines = [...segments(n.card.inside), ...segments(n.card.outside)]
+    let shared = 0
+    for (const [x1, y1, x2, y2] of lines)
+      for (let k = 0; k <= 200; k++) {
+        const x = x1 + ((x2 - x1) * k) / 200
+        const y = y1 + ((y2 - y1) * k) / 200
+        for (const [a, b, c, d] of g.lines.flatMap((l) => segments(l.path))) {
+          const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1)))
+          if (Math.hypot(x - a - t * (c - a), y - b - t * (d - b)) < 1.5) shared += Math.hypot(x2 - x1, y2 - y1) / 200
+        }
+      }
+    assert.ok(shared < 12, i + ' 引導線和流程線重疊 ' + shared)
+  }
+  assert.equal(form.notes[1].at, 'below')
+})
+
+test('沒有備註的流程維持原來的間距', () => {
+  const g = scene(graph, legacy, journey, 296, false, true)
+  assert.equal(g.frames[1].x - g.frames[0].x, 296 + 110)
+  assert.equal(g.frames[0].x, 42)
+  assert.equal(g.noteScale, undefined)
 })

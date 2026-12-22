@@ -40,6 +40,7 @@ import fs from 'fs'
 import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import {
   INSTRUMENT_FAIL_MARKER,
@@ -369,6 +370,7 @@ async function runCase(t) {
 // 用一則只供測試的小流程走完「取景 → 畫布 → 手勢 → 交接」，再量元件名稱與等待時的回饋。
 // 取景寫在建置的暫存副本，不改動共用的 storybook-static。
 const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
+const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
 const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
@@ -386,7 +388,7 @@ function runTool(label, args) {
 }
 
 async function runFlowCases() {
-  if (!indexEntries[FLOW_STORY]) throw new InstrumentStepError(`story「${FLOW_STORY}」不在索引裡`)
+  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
   let server
   try {
@@ -394,10 +396,13 @@ async function runFlowCases() {
     process.env.UI_FLOW_CACHE = path.join(root, '.cache')
     console.log((await runTool('流程取景', [path.join(FLOW_TOOLS, 'sync.mjs'), root, '--write'])).trim().split('\n').at(-1))
     server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'index.html', snapshot: false })
-    const graph = path.join(root, 'ui-flow', FLOW_STORY, 'graph.json')
-    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}`
+    const flow = (story) => [`${server.origin}/iframe.html?id=${encodeURIComponent(story)}`, path.join(root, 'ui-flow', story, 'graph.json')]
+    const [url, graph] = flow(FLOW_STORY)
     const cases = [
       ['畫布版面', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), url, graph])],
+      ['沒有備註的畫布', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(PLAIN_FLOW_STORY)])],
+      ['備註指錯元素時中止', checkNoteTargets],
+      ['畫布文字的對比', () => checkContrast(server.origin)],
       ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
@@ -417,6 +422,76 @@ async function runFlowCases() {
     await server?.stop()
     fs.rmSync(root, { recursive: true, force: true })
   }
+}
+
+/** 改版後找不到備註的元素，取景要中止，不能留下指錯位置的備註。用真的版面逐一量，正確的寫法也要量得到。 */
+async function checkNoteTargets() {
+  const { checkNoteSpecs, measureNotes } = await import(pathToFileURL(path.join(FLOW_TOOLS, 'shots.mjs')).href)
+  const save = { role: 'button', name: '儲存' }
+  const cases = [
+    ['唯一的按鈕', '<button>儲存</button>', save, null],
+    ['同名但指定範圍', '<button>儲存</button><section aria-label="訂單"><button>儲存</button></section>', { ...save, scope: { role: 'region', name: '訂單' } }, null],
+    ['找不到', '<button>送出</button>', save, /找到 0 個/],
+    ['文字找不到', '<p>A-1025</p>', { visibleText: 'A-1026' }, /找到 0 個/],
+    ['有兩個', '<button>儲存</button><button>儲存</button>', save, /找到 2 個/],
+    ['被遮住', '<button>儲存</button><div style="position:fixed;inset:0;background:white"></div>', save, /中心被遮擋/],
+    ['在畫面外', '<button style="position:absolute;top:2000px">儲存</button>', save, /超出畫面/],
+  ]
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查備註的位置。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const wrong = []
+    const outcome = (run) => run().then(() => null, (error) => error.message)
+    const judge = (name, message, expected) => {
+      if (expected ? !expected.test(message ?? '') : message) wrong.push(`${name}:應${expected ? `中止並說明 ${expected.source}` : '量得到'}，實得 ${message ?? '通過'}`)
+    }
+    for (const [name, html, target, expected] of cases) {
+      await page.setContent(html)
+      judge(name, await outcome(() => measureNotes(page, [{ target, text: '說明' }])), expected)
+    }
+    await page.setContent('<button>儲存</button>')
+    const boxes = await measureNotes(page, [{ target: save, text: '說明' }])
+    const spec = (rect) => ({ nodes: [{ spec: { rect } }] })
+    judge('規格有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec(boxes[0]))), null)
+    judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
+    if (wrong.length) throw new AddonStepError(wrong.join('；'))
+  } finally {
+    await browser.close()
+  }
+}
+
+/** 工具列、流程標籤與備註在淺色與深色都要讀得清楚。整站的無障礙掃描只看淺色。 */
+async function checkContrast(origin) {
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  const wrong = []
+  // 測試用的 Chromium 以單一程序執行，開第二個 context 會當掉，所以每個主題各開一個瀏覽器。
+  await Promise.all(['light', 'dark'].map(async (theme) => {
+    const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
+    try {
+      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      const shown = await page.evaluate(() => document.documentElement.dataset.theme)
+      if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
+      const zoom = page.getByRole('button', { name: '放大', exact: true })
+      for (const step of ['總覽', '放大']) {
+        // 放大到備註的文字展開，連結與內文才量得到。
+        if (step === '放大') {
+          for (let i = 0; i < 20 && !(await page.locator('.uf-world[data-notes="text"]').count()); i++) await zoom.click()
+          await addonStep('放大後備註的文字沒有展開', page.locator('.uf-card a').first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+        }
+        await page.waitForFunction(() => !document.querySelector('.uf-scroll').dataset.animating)
+        // 畫布沒有跨網站的內嵌頁，直接在這一頁量，不另開空白頁彙整。
+        const { violations, passes } = await new AxeBuilder({ page }).include('.uf-app').withRules(['color-contrast']).setLegacyMode().analyze()
+        const failed = violations.flatMap((rule) => rule.nodes).map((node) => `${node.html.slice(0, 70)} ${node.any[0].data.contrastRatio}`)
+        const measured = passes.flatMap((rule) => rule.nodes).length
+        if (!measured && !failed.length) throw new InstrumentStepError(`${theme} ${step} 沒有量到任何文字`)
+        wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
+      }
+    } finally {
+      await browser.close()
+    }
+  }))
+  if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
 }
 
 async function withFlow(origin, run, prepare) {
@@ -470,6 +545,8 @@ const OWNERSHIP = [
   ['design-system-components-circularprogress-展示--inline-cell-loading', [['[role="cell"] span.text-fg-muted:not([data-ds-component])', null], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
   ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="帳號與設定"]', { component: 'DropdownMenuTrigger' }], ['button[aria-label="帳號與設定"] [data-sidebar="menu-label"]', null]]],
   ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
+  // 資料再多，表格仍要認得出來。數字與文字不能把讀取的額度用完。
+  ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],
   // 範本 App 用安裝的套件，不是原始碼。
   ['apps-template-appshell-dashboard--default', [['[data-sidebar="menu-button"]', { component: 'SidebarMenuButton' }]]],
 ]
@@ -504,6 +581,7 @@ async function checkOwnership(origin) {
     await browser.close()
   }
 }
+const NAMED_STORY = 'design-system-components-button-展示--default'
 async function checkWaiting(origin) {
   const never = () => {}
   const status = (canvas, text) =>
@@ -526,6 +604,35 @@ async function checkWaiting(origin) {
       await canvas.getByRole('button', { name: '取消', exact: true }).last().click()
       await addonStep('取消後提示仍留著', canvas.locator('.uf-progress').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
     }, (page) => page.route('**/*.spec.bin*', never)),
+    // 元件名稱在第一次選取之後才載入。擋住它，尺寸要照樣出現，面板要說明名稱還沒到；放行後提示消失。
+    (async () => {
+      const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查元件名稱。' })
+      try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+        await page.goto(`${origin}/?path=/story/${encodeURIComponent(NAMED_STORY)}`)
+        const target = page.frameLocator('#storybook-preview-iframe').locator('#storybook-root button').first()
+        await instrumentStep(`「${NAMED_STORY}」沒有按鈕`, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        let release
+        const gate = new Promise((resolve) => (release = resolve))
+        await page.route(/\/assets\/.*\.js/, (route) => gate.then(() => route.continue()))
+        await page.clock.install()
+        await page.locator(DEVMODE_TOGGLE).click()
+        await target.click()
+        const panel = page.locator('.ds-devmode-root')
+        await addonStep('元件名稱還沒到時，尺寸也沒有出現', panel.locator('.path .dims').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await page.clock.runFor(500)
+        const note = panel.locator('.layers > [role="status"]')
+        const says = (text) => addonStep(`沒有顯示「${text}」`, note.filter({ hasText: text }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await says('正在載入設計系統元件名稱…')
+        await page.clock.runFor(10000)
+        await says('元件名稱載入較久')
+        release()
+        await page.clock.resume()
+        await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.path [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
+      } finally {
+        await browser.close()
+      }
+    })(),
     (async () => {
       const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查流程畫布。' })
       try {
