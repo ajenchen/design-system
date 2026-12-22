@@ -143,6 +143,8 @@ artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, url: "https://cla
 artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, description: "要你決定的三件事"}')"; expect_block "Artifact:內文中性、說明寫要你決定" "不是機器產生的檢視頁"
 artifact "$(jq -n --arg r "$WORK" --arg p "$WORK/report.html" '{file_path: $p, root: $r, files: {"decision.html": "decision.html"}}')"; expect_block "Artifact:手寫的決策頁當第二頁一起發(files + root)" "不是機器產生的檢視頁"
 artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, files: {"img/a.png": "/x/a.png", "old.html": null, "lib.js": {artifact: "https://claude.ai/artifact/z", path: "lib.js"}}}')"; expect_pass "Artifact:一般頁帶圖、拿掉舊檔、從別的 artifact 複製"
+artifact "$(jq -n --arg r "$WORK" --arg p "$WORK/report.html" '{file_path: $p, root: $r, files: {"b.html": {from: "report.html", contentType: "text/html"}}}')"; expect_pass "Artifact:附檔寫成 {from, contentType}、內容是一般頁"
+artifact "$(jq -n --arg r "$WORK" --arg p "$WORK/report.html" '{file_path: $p, root: $r, files: {"b.html": {from: "decision.html", contentType: "text/html"}}}')"; expect_block "Artifact:附檔寫成 {from}、內容是手寫的決策頁" "不是機器產生的檢視頁"
 artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, files: {"b.html": 3}}')"; expect_block "Artifact:files 形狀不認得" "review-page-guard.mjs"
 artifact "$(jq -n --arg p "$WORK/absent.html" '{file_path: $p}')"; expect_block "Artifact:讀不到要發的頁(量不到不當成不是檢視頁)" "讀不到"
 artifact "$(jq -n --arg p "$WORK/noted.html" '{file_path: $p, edits: [{old_text: "a", new_text: "b"}]}')"; expect_block "Artifact:用 edits 局部改檢視頁" "局部改"

@@ -53,7 +53,7 @@ export const REVIEW_PAGE_WORDS = /檢視頁|發版前檢視|給你檢視|請你�
 /** ai-note 區塊裡不准出現的東西:圖、連結、內嵌框、媒體(圖與連結只能由產生器放進骨架:--images / --preview)。 */
 export const AI_NOTE_MEDIA = /<\s*(?:img|a|iframe|video|audio|picture|source|svg|object|embed|link|image|use)\b|\b(?:href|src|srcset|poster|data)\s*=|url\s*\(|https?:\/\/|data:[a-z]+\//i
 /**
- * Claude Code 內建的發布工具(BL-725;參數形狀照 @anthropic-ai/claude-code 2.1.354 sdk-tools.d.ts 的 ArtifactInput 與同版工具說明):
+ * Claude Code 內建的發布工具(BL-725;參數形狀照工具說明;files / root / edits 不在同版 sdk-tools.d.ts 的 ArtifactInput 裡):
  * action(不寫 = publish)、file_path(整頁)、title / description、url(蓋掉那個舊網址)、edits(局部改)、
  * files(一起發的檔:發布路徑 → 來源檔;null = 拿掉、{ artifact } = 從別的 artifact 複製)、root(files 相對路徑的起點)。
  * 起因:發布的路逐支寫死在四個地方(這裡、hook 的 case、登記表 matcher、派工入口),內建這一支四處都沒有 ——
@@ -407,13 +407,13 @@ function artifactToolTexts(input, readFile, add, published) {
     const entries = Array.isArray(input.files) ? input.files.map((f) => [typeof f === 'string' ? f : f?.as ?? f?.path, f]) : Object.entries(input.files)
     for (const [served, source] of entries) {
       if (source === null || (typeof source === 'object' && source.artifact !== undefined)) continue // 拿掉 / 從別的 artifact 複製(html 不能這樣複製)
-      const path = typeof source === 'string' ? source : source?.path
+      const path = typeof source === 'string' ? source : (source?.from ?? source?.path)
       if (typeof served !== 'string' || typeof path !== 'string' || !path) return `Artifact.files 的「${String(served)}」沒有本機來源路徑`
       published.set(posix.normalize(served), local(path))
       if (HTML_FILE_RE.test(served) || HTML_FILE_RE.test(path)) pages.push([served, local(path)])
     }
   }
-  // 整頁一定來自 file_path / files(sdk-tools.d.ts「Content always comes from file_path」);都沒有 = 只改名或工具自己會退回,只看標題
+  // 整頁一定來自 file_path / files(工具說明);都沒有 = 只改名或工具自己會退回,只看標題
   for (const [label, path] of pages) {
     const text = readFile(path)
     if (text === null) return `讀不到 ${path}`
