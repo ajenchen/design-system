@@ -129,7 +129,7 @@ export const CustomerReviews = {
         <CarouselContent>
           {reviews.map((review) => (
             <CarouselItem key={review.author}>
-              {/* @layout-space-magic-ok: 評語與署名是同一則話的內容和出處,固定 8(user 2026-12-22「第一行距離其下footnote 8px?」) */}
+              {/* @layout-space-magic-ok: 評語與署名是同一則話的內容和出處,固定 8(user 2026-12-22「第一行距離其下footnote 8px?」);下方 bottom 不跟上方同值,是讓開疊在卡片底緣的指示點(carousel.spec.md「箭頭在外側」) */}
               <div className="flex h-full flex-col gap-2 rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-bottom)]">
                 <p className="text-body-lg">{review.quote}</p>
                 <p className="text-body text-fg-secondary">{review.author}，{review.role}</p>
