@@ -844,18 +844,24 @@ const overlayContent = /^(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|Dropdown
 const overlayPart = /^(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|ContextMenu|Tooltip)(?:Pane)?(?:Content|Header|Body|Footer|Title|Description|Close|Group|Label|Separator|Item|CheckboxItem|RadioGroup|RadioItem|Sub|SubTrigger|SubContent)$/
 const overlayProps = /^Coachmark$/
 const stacks = /^(?:isolate|fixed|sticky|z-.+|transform(?:-gpu)?|-?(?:translate|scale|rotate)-.+|opacity-(?!100$).+|(?:backdrop-)?(?:blur|filter).*|mix-blend-.+|will-change-.+|contain-(?:layout|paint|strict|content)|\[(?:isolation:isolate|contain:.+|transform:.+)\])$/
-/** `after:`, `*:`, `[&>img]:` style something inside this element, so the element's own stacking context holds it. */
-const paintsInside = token => /(?:^|:)(?:before|after|placeholder|marker|file|backdrop|first-letter|first-line|selection|\*{1,2}):|\[&(?![^\]]*[+~])[^\]]*[_>][^\]]*\]:/.test(token)
-/** `md:hover:[&>*:hover]:!z-50` → `z-50`. Only a colon outside brackets ends a variant. */
-function bare(token) {
+/** `md:hover:[&>*:hover]:!z-50` → variants `md`, `hover`, `[&>*:hover]` and the class `z-50`. Only a colon outside brackets ends a variant. */
+function splitVariants(token) {
+  const variants = []
   let depth = 0, cut = 0
   for (let i = 0; i < token.length; i++) {
     if (token[i] === '[' || token[i] === '(') depth++
     else if (token[i] === ']' || token[i] === ')') depth--
-    else if (token[i] === ':' && depth === 0) cut = i + 1
+    else if (token[i] === ':' && depth === 0) { variants.push(token.slice(cut, i)); cut = i + 1 }
   }
-  return token.slice(cut).replace(/^[!-]+|!$/g, '')
+  return { variants, name: token.slice(cut).replace(/^[!-]+|!$/g, '') }
 }
+const bare = token => splitVariants(token).name
+/** `after:`, `*:`, `[&>img]:` style something inside this element, so the element's own stacking context holds it. */
+const paintsInside = token => splitVariants(token).variants.some(variant => {
+  if (/^(?:before|after|placeholder|marker|file|first-letter|first-line|selection|\*{1,2})$/.test(variant)) return true
+  const path = variant.startsWith('[&') ? variant.slice(2, -1).replace(/\[[^\]]*\]|\([^()]*\)/g, '') : ''
+  return /[_>]/.test(path) && !/[+~]/.test(path)
+})
 const layerOf = token => Number(/^(?:z-\[?(\d+)\]?|\[z-index:(\d+)\])$/.exec(token)?.slice(1).find(Boolean) ?? NaN)
 const ms = (n, unit) => Math.round(Number(n) * (unit === 's' ? 1000 : 1))
 /** First time of every comma item is the duration, the second one is the delay. A loop has no end to measure. */
@@ -896,7 +902,7 @@ function holds(root, self) {
     if (at === root.length) { if (i < self.length - 1 && /[\s>]/.test(own.next)) return true; at-- }
   }
   const block = root.length === 1 && root[0].simple.length === 1 && root[0].simple[0]
-  return Boolean(block) && self.at(-1).simple.some(part => part.startsWith(`${block}__`))
+  return Boolean(block) && self.some(own => own.simple.some(part => part.startsWith(`${block}__`)))
 }
 const stacksInCss = (name, value) => (name === 'isolation' && value === 'isolate') || (name === 'position' && /^(?:fixed|sticky)$/.test(value)) || (name === 'z-index' && value !== 'auto') ||
   (/^(?:transform|translate|scale|rotate|filter|backdrop-filter|perspective)$/.test(name) && value !== 'none') || (name === 'opacity' && Number.parseFloat(value) < 1) || (name === 'will-change' && /transform|opacity|filter/.test(value)) || (name === 'contain' && /layout|paint|strict|content/.test(value))
@@ -978,6 +984,8 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
   const tagText = o => o.tagName.getText(source).split('.').at(-1)
   ;(function index(n) {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) consts.set(n.name.text, [...(consts.get(n.name.text) ?? []), n])
+    // A parameter or a destructured name hides the constant outside. Its value comes from the caller.
+    if ((ts.isParameter(n) || ts.isBindingElement(n)) && ts.isIdentifier(n.name)) consts.set(n.name.text, [...(consts.get(n.name.text) ?? []), n])
     const o = opening(n)
     if (o && /^[A-Z]/.test(tagText(o))) uses.set(tagText(o), [...(uses.get(tagText(o)) ?? []), n])
     // `rows.map(badge)`, `{content}`: a render function or a piece of JSX is drawn where its name is used.
@@ -985,14 +993,14 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
     ts.forEachChild(n, index)
   })(source)
   /** The declaration this name points to: the nearest scope around it wins. */
-  const scopeOf = n => { let up = n.parent; while (up && !ts.isBlock(up) && !ts.isSourceFile(up) && !ts.isCaseBlock(up) && !ts.isModuleBlock(up)) up = up.parent; return up }
+  const scopeOf = n => { let up = n.parent; while (up && !ts.isFunctionLike(up) && !ts.isBlock(up) && !ts.isSourceFile(up) && !ts.isCaseBlock(up) && !ts.isModuleBlock(up)) up = up.parent; return up }
   function declared(id) {
     const all = consts.get(id.text)
     if (!all) return undefined
     for (let up = id.parent; up; up = up.parent) { const hit = all.find(d => scopeOf(d) === up); if (hit) return hit }
     return undefined
   }
-  const valueOf = id => declared(id)?.initializer
+  const valueOf = id => { const d = declared(id); return d && ts.isVariableDeclaration(d) ? d.initializer : undefined }
   const key = p => p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : ''
   /** Every string an expression can produce, following constants declared in this file. */
   function strings(n, out = [], guard = new Set()) {
@@ -1072,6 +1080,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
     for (let up = n.parent; up; up = up.parent) {
       if (ts.isCallExpression(up)) return /^(?:cva|cn|clsx|cx|tv|twMerge|twJoin)$/.test(up.expression.getText(source).split('.').at(-1))
       if (ts.isBinaryExpression(up) && /^[=!]==?$/.test(up.operatorToken.getText(source))) return false
+      if (ts.isPropertyAssignment(up) && (up.name === n || key(up) === 'defaultVariants')) return false // a variant's name, not a class
       if (ts.isStatement(up)) return false
     }
     return false

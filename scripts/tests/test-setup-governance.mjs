@@ -3606,6 +3606,10 @@ test('consumer layers and durations stay free until they compete with the whole 
     ['css 容器自己的偽元素', 'a.css', '.card { isolation: isolate; &::after { z-index: 40; } }\n.card::before, .card:hover:after { z-index: 30; }'],
     ['class 容器自己的偽元素與子元素', 'a.tsx', x('<div className="relative isolate after:absolute after:z-[99] [&>img]:z-50 *:z-30"/>')],
     ['同名常數各看各的', 'a.tsx', 'function P(){ const style = { zIndex: 9 }; return <i style={style}/> }\nfunction Q(){ const style = { zIndex: 50 }; return <div className="isolate"><i style={style}/></div> }'],
+    ['css 零件自己的偽元素與零件裡面', 'a.css', '.card { isolation: isolate; }\n.card__badge::after { z-index: 40; }\n.card__body .badge { z-index: 40; }'],
+    ['方括號裡還有方括號', 'a.tsx', x('<div className="isolate [&[data-open]>img]:z-50"/>')],
+    ['變體的名稱不是 class', 'a.ts', "export const slot = cva('p-2', { variants: { slot: { 'duration-30': 'h-4' } }, defaultVariants: { slot: 'duration-30' } })"],
+    ['參數跟外層常數同名', 'a.tsx', 'const style = { zIndex: 9999 }\nexport const Dot = ({ style }) => <i style={style}/>'],
     ['只匯出的單一 class', 'a.ts', "export const SLOW = 'duration-700'"],
     ['減少動態', 'a.css', '* { transition-duration: 1ms !important; animation-duration: 0.01ms !important; }'],
   ]
@@ -3621,6 +3625,7 @@ test('consumer layers and durations stay free until they compete with the whole 
     ['偽元素沒有容器', 'a.tsx', x('<div className="relative after:absolute after:z-[99]"/>'), 'layer:after:z-[99]'],
     ['css 偽元素沒有容器', 'a.css', '.card { position: relative; }\n.card::before { z-index: 30; }', 'layer:z-index: 30'],
     ['自己的狀態不是偽元素', 'a.tsx', x('<div className="isolate [&:hover]:z-50"/>'), 'layer:[&:hover]:z-50'],
+    ['自己含有圖片的狀態', 'a.tsx', x('<div className="isolate [&:has(>img)]:z-50"/>'), 'layer:[&:has(>img)]:z-50'],
     ['cva 的變體', 'a.ts', "export const card = cva('transition-colors', { variants: { slow: { true: 'duration-700' } } })", 'motion:duration-700'],
     ['opacity-100 不成容器', 'a.tsx', x('<div className="relative opacity-100"><i className="absolute z-50"/></div>'), 'layer:z-50'],
     ['css 名字開頭相同', 'a.css', '.app { isolation: isolate; }\n.app-mask { position: fixed; z-index: 999; }', 'layer:z-index: 999'],
