@@ -8,6 +8,8 @@
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「view / readonly / disabled 的格式化數字單行截斷(省略號),滑過看全文」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#極長 URL（邊界） 「link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「人名按空間 ellipsis,放不下時滑過看全名」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「Input 的值放不下時滑過顯示全文(2026-12-22 user「要，滑過顯示全文」,編輯中不出)」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「觸發點是輸入框時,跟它的值同字也不掛,2026-12-22」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷 hover 顯 tooltip。」
  * @gate-contract
  *   保證: 浮層標題區(SurfaceHeader)照 `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」的結構:
@@ -78,8 +80,8 @@ function judgeProbe(p) {
   if (p.kind === 'text-tooltip') {
     const ellipsis = p.expect ? p.ellipsis : true // 放得下的字沒有省略號可談
     return {
-      ok: ellipsis && p.expect === p.got,
-      why: `${p.expect ? `放不下、${p.ellipsis ? '有' : '沒有'}省略號` : '放得下'}、滑過${p.got ? '有' : '沒有'}全文 tooltip(應${p.expect ? '有' : '沒有'})`,
+      ok: ellipsis && p.expect === p.got && !p.doubled,
+      why: `${p.doubled ? '輸入框把同一段字又掛成描述(讀屏念兩次)、' : ''}${p.expect ? `放不下、${p.ellipsis ? '有' : '沒有'}省略號` : '放得下'}、滑過${p.got ? '有' : '沒有'}全文 tooltip(應${p.expect ? '有' : '沒有'})`,
     }
   }
   if (p.kind === 'eyebrow-gap') {
@@ -200,6 +202,7 @@ const JUDGE_TABLE = [
   ['Sheet 標題截斷、滑過沒有 tooltip(修前 sheet.tsx SheetTitle 只有 truncate)', { kind: 'text-tooltip', expect: true, ellipsis: true, got: false }, false],
   ['數字被外層切掉、沒有省略號(修前 number-input.tsx)', { kind: 'text-tooltip', expect: true, ellipsis: false, got: true }, false],
   ['沒截斷卻出 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: true }, false],
+  ['唯讀輸入框的提示又掛成描述(讀屏念兩次)', { kind: 'text-tooltip', expect: true, ellipsis: true, got: true, doubled: true }, false],
   ['截斷且有 tooltip', { kind: 'text-tooltip', expect: true, ellipsis: true, got: true }, true],
   ['放得下、沒有 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: false }, true],
 ]
@@ -281,11 +284,16 @@ async function runTooltip(page, sv, sabotageCss) {
       await page.mouse.move(c.x, c.y, { steps: 2 })
       const got = await page.waitForFunction((full) => [...document.querySelectorAll('[role="tooltip"]')]
         .some((x) => x.textContent === full && x.parentElement.getBoundingClientRect().width > 1), c.full, { timeout: 2500 }).then(() => true, () => false)
+      // 輸入框的提示就是它的值:讀屏已念過,不得再用 aria-describedby 指到提示
+      const doubled = await page.evaluate((n) => {
+        const ids = (document.querySelector(`[data-tooltip-case="${n}"] input`)?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+        return ids.some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip')
+      }, name)
       // 收掉 tooltip 再量下一格(不然它蓋在下一格的字上):Radix 離開觸發點後要再一次指標移動才判定出了 grace 區,所以分步移兩次
       await page.mouse.move(1, 1, { steps: 4 })
       await page.mouse.move(3, 3)
       await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: 4000 }).catch(() => {})
-      const p = { kind: 'text-tooltip', case: name, expect: c.expect, ellipsis: c.ellipsis, got }
+      const p = { kind: 'text-tooltip', case: name, expect: c.expect, ellipsis: c.ellipsis, got, doubled }
       const j = judgeProbe(p)
       rows.push({ ...p, story: target.id, density: 'md', ok: j.ok, why: j.why, label: `${story} / ${name} / ${KIND_NAME[p.kind]}` })
     }
