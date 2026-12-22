@@ -265,7 +265,7 @@
     "packages/design-system/src/components/Pagination/pagination.spec.md": 6,
     "packages/design-system/src/components/PeoplePicker/people-picker.spec.md": 11,
     "packages/design-system/src/components/Popover/popover.spec.md": 6,
-    "packages/design-system/src/components/ProfileCard/profile-card.spec.md": 10,
+    "packages/design-system/src/components/ProfileCard/profile-card.spec.md": 9,
     "packages/design-system/src/components/ProgressBar/progress-bar.spec.md": 12,
     "packages/design-system/src/components/RadioGroup/radio-group.spec.md": 5,
     "packages/design-system/src/components/Rating/rating.spec.md": 11,
