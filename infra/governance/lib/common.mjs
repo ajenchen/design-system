@@ -293,10 +293,6 @@ export function sha256(value) {
   return createHash('sha256').update(value).digest('hex')
 }
 
-export function sha256File(path) {
-  return sha256(readFileSync(path))
-}
-
 export function listFiles(root) {
   if (!existsSync(root)) return []
   const output = []

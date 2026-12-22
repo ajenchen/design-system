@@ -1222,9 +1222,6 @@
         "provider-review-binding-library",
         "provider-compatibility-matrix",
         "provider-surface-certifications",
-        "deep-audit-model-evidence-plan",
-        "deep-audit-model-evidence-plan-schema",
-        "deep-audit-model-result-schema",
         "model-invocation-profiles",
         "model-invocation-profiles-schema",
         "review-capability-registry",
@@ -1236,8 +1233,6 @@
         "model-release-documentation-assertion-schema",
         "deep-audit-evidence-contract",
         "deep-audit-model-evidence-plan-library",
-        "component-dependency-source-inventory",
-        "component-claim-inventory",
         "model-release-registry-library",
         "exact-independent-review-skill",
         "exact-deep-audit-skill",
@@ -1308,13 +1303,8 @@
           "kind": "proves",
           "text": "The model-broker execution layer retired 2026-08-04: judgment and A1b model envelopes fail closed outright, broker or managed receipts are permanently rejected, and the waived self-review route (recorded waiver, self-attested coverage, visible unverifiedModelCoverage) is the only review path a deep-audit run can carry.",
           "sourceIds": [
-            "deep-audit-model-evidence-plan",
-            "deep-audit-model-evidence-plan-schema",
-            "deep-audit-model-result-schema",
             "deep-audit-evidence-contract",
-            "deep-audit-model-evidence-plan-library",
-            "component-dependency-source-inventory",
-            "component-claim-inventory"
+            "deep-audit-model-evidence-plan-library"
           ],
           "executionOwners": [
             {

@@ -212,10 +212,6 @@ export function collectGateMetaTestInventory(root, options = {}) {
   return createGateMetaTestInventory({ root, ...options })
 }
 
-export function collectGateMetaTests(root, options = {}) {
-  return collectGateMetaTestInventory(root, options).runnable
-}
-
 export function formatDuration(ms) {
   const value = Math.max(0, Math.round(Number(ms) || 0))
   if (value < 60_000) return `${(value / 1000).toFixed(1)}s`

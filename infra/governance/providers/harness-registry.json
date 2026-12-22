@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "7083143a837bef9427d150c2c0b6fd65ae67c026dccb2a543dd135b51e19d997",
+    "sha256": "5947a1f32a846f936a47377c10abca9adfe5f50d5837b1756de690c593cd5023",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "4a93e6d7585aa88a358738251bb23b9e9f92f945f3e87ab5e4f505c790d11690",
+    "sha256": "dba3dbf06283304b171cde8871364ae5efca4dd238ce215bee9d2f11627e92dd",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -582,9 +582,6 @@
         "packages/governance/src/provider-review-binding.mjs",
         "infra/governance/providers/compatibility-matrix.json",
         "infra/governance/providers/certifications.json",
-        "infra/governance/model-evidence-plan.json",
-        "infra/governance/schemas/model-evidence-plan.schema.json",
-        "infra/governance/schemas/model-deep-audit-result.schema.json",
         "infra/governance/providers/model-invocation-profiles.json",
         "infra/governance/schemas/model-invocation-profiles.schema.json",
         "infra/governance/providers/review-capability-registry.json",
@@ -596,8 +593,6 @@
         "infra/governance/schemas/model-release-documentation-assertion.schema.json",
         "scripts/lib/deep-audit-evidence-contract.mjs",
         "scripts/lib/model-evidence-plan.mjs",
-        "scripts/lib/component-dependency-source-inventory.mjs",
-        "scripts/lib/component-claim-inventory.mjs",
         "scripts/lib/model-release-registry.mjs",
         "packages/design-system/ds-canonical/skills/independent-review/SKILL.md",
         "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md",

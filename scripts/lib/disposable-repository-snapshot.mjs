@@ -292,32 +292,6 @@ function materializeSnapshotFromManifest(sourceRoot, snapshotRoot, manifest) {
   return shape
 }
 
-function pruneSnapshotDirectory(snapshotRoot, current, shape) {
-  for (const entry of readdirSync(current, { withFileTypes: true })) {
-    if (current === snapshotRoot && (entry.name === '.git' || entry.name === 'node_modules')) continue
-    const path = join(current, entry.name)
-    const rel = relative(snapshotRoot, path).split(sep).join('/')
-    const row = shape.leaves.get(rel)
-    const info = lstatSync(path)
-    if (row) {
-      if (row.kind === 'missing') rmSync(path, { recursive: true, force: true })
-      continue
-    }
-    if (shape.ancestors.has(rel) && info.isDirectory() && !info.isSymbolicLink()) {
-      pruneSnapshotDirectory(snapshotRoot, path, shape)
-      continue
-    }
-    rmSync(path, { recursive: true, force: true })
-  }
-}
-
-export function pruneSnapshotToManifest(snapshotRoot, manifest) {
-  const root = realpathSync(resolve(snapshotRoot))
-  const shape = manifestTreeShape(manifest)
-  pruneSnapshotDirectory(root, root, shape)
-  return shape
-}
-
 export function createDisposableRepositorySnapshot({ root, dependencyRoot = root, prefix = 'governance-repository-snapshot-', manifest = null } = {}) {
   if (typeof prefix !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(prefix)) {
     fail('snapshot prefix is invalid')

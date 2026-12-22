@@ -1,6 +1,4 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, readFileSync, realpathSync } from 'node:fs'
-import { dirname, resolve, sep } from 'node:path'
 
 export const GITHUB_MUTATION_BOUNDARY_CONTRACT_PATH = 'infra/governance/providers/github-mutation-boundary-contract.json'
 export const GITHUB_API_VERSION = '2022-11-28'
@@ -11,7 +9,6 @@ export const GITHUB_MUTATION_BOUNDARY_MAXIMUM_OBSERVATION_AGE_SECONDS = 3600
 // @value-source: infra/governance/providers/github-mutation-boundary-contract.json:114 「"minimumRemainingValiditySeconds": 300,」 —— 本檔載入契約時逐值比對
 export const GITHUB_MUTATION_BOUNDARY_MINIMUM_REMAINING_VALIDITY_SECONDS = 300
 
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/
 const SHA256 = /^[a-f0-9]{64}$/
 
 function invariant(condition, message) {
@@ -45,16 +42,6 @@ export function stableJson(value) {
 
 export function sha256(value) {
   return createHash('sha256').update(value).digest('hex')
-}
-
-function canonicalTimestamp(value, label) {
-  invariant(typeof value === 'string' && TIMESTAMP.test(value), `${label} must be a canonical UTC timestamp`)
-  const normalized = value.includes('.')
-    ? value.replace(/\.(\d{1,3})Z$/, (_, fraction) => `.${fraction.padEnd(3, '0')}Z`)
-    : value.replace(/Z$/, '.000Z')
-  const parsed = new Date(value)
-  invariant(Number.isFinite(parsed.getTime()) && parsed.toISOString() === normalized, `${label} must be a canonical UTC timestamp`)
-  return parsed
 }
 
 export function validateGithubMutationBoundaryContract(contract, { desired = null, inventory = null } = {}) {
@@ -391,57 +378,3 @@ function deriveDesiredBindingsUnchecked({
   return { desiredBindings, projections }
 }
 
-export function deriveGithubMutationBoundaryDesiredBindings({ desired, inventory, contract } = {}) {
-  validateGithubMutationBoundaryContract(contract)
-  const derived = deriveDesiredBindingsUnchecked({ desired, inventory, contract })
-  invariant(stableJson(contract.desiredBindings) === stableJson(derived.desiredBindings), 'committed desired bindings differ from the canonical desired/inventory projection')
-  return derived
-}
-
-export function loadGithubMutationBoundaryContract({ repoRoot, path = GITHUB_MUTATION_BOUNDARY_CONTRACT_PATH } = {}) {
-  invariant(typeof repoRoot === 'string' && repoRoot.length > 0, 'repoRoot is required')
-  const root = realpathSync(repoRoot)
-  const file = resolve(root, path)
-  invariant(file.startsWith(`${root}${sep}`), 'contract path escapes repository root')
-  const info = lstatSync(file)
-  invariant(info.isFile() && !info.isSymbolicLink() && info.nlink === 1, 'contract must be one regular non-symlink file')
-  const parent = realpathSync(dirname(file))
-  invariant(parent === root || parent.startsWith(`${root}${sep}`), 'contract parent escapes repository root')
-  const bytes = readFileSync(file)
-  let contract
-  try { contract = JSON.parse(bytes) } catch (error) { throw new Error(`GitHub mutation-boundary contract invalid:JSON parse failed:${error.message}`) }
-  validateGithubMutationBoundaryContract(contract)
-  return {
-    path,
-    bytes,
-    bytesSha256: sha256(bytes),
-    sha256: sha256(stableJson(contract)),
-    contract,
-  }
-}
-
-export function projectPublicRulesets(rulesets, contract) {
-  validateGithubMutationBoundaryContract(contract)
-  invariant(Array.isArray(rulesets) && rulesets.length > 0, 'public ruleset response must be a non-empty array')
-  const fields = contract.publicRulesetProjection.fields
-  const allowed = new Set([...fields, ...contract.publicRulesetProjection.excludedFields])
-  const projected = rulesets.map((ruleset, index) => {
-    const label = `public ruleset[${index}]`
-    invariant(ruleset && typeof ruleset === 'object' && !Array.isArray(ruleset), `${label} must be an object`)
-    invariant(Object.keys(ruleset).every(key => allowed.has(key)), `${label} has an unreviewed field`)
-    invariant(!Object.hasOwn(ruleset, 'bypass_actors'), `${label} unexpectedly exposed bypass actors to the metadata-only runtime`)
-    invariant(fields.every(field => Object.hasOwn(ruleset, field)), `${label} lacks a contracted public field`)
-    invariant(Number.isSafeInteger(ruleset.id) && ruleset.id > 0, `${label}.id is invalid`)
-    for (const field of ['name', 'target', 'source_type', 'source', 'enforcement', 'node_id']) {
-      invariant(typeof ruleset[field] === 'string' && ruleset[field].length > 0, `${label}.${field} is invalid`)
-    }
-    invariant(ruleset.conditions && typeof ruleset.conditions === 'object' && !Array.isArray(ruleset.conditions), `${label}.conditions is invalid`)
-    invariant(Array.isArray(ruleset.rules) && ruleset.rules.length > 0, `${label}.rules is invalid`)
-    const createdAt = canonicalTimestamp(ruleset.created_at, `${label}.created_at`)
-    const updatedAt = canonicalTimestamp(ruleset.updated_at, `${label}.updated_at`)
-    invariant(updatedAt >= createdAt, `${label}.updated_at precedes created_at`)
-    return Object.fromEntries(fields.map(field => [field, ruleset[field]]))
-  }).sort((left, right) => left.id - right.id)
-  invariant(new Set(projected.map(item => item.id)).size === projected.length, 'public ruleset ids are duplicated')
-  return { projection: projected, sha256: sha256(stableJson(projected)) }
-}

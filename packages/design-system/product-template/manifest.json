@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "86fe23f05a440869d46797378eece55796fd70aea9917bbd4d53e2e54d8f7644",
+      "sha256": "d27631cc824eda0f7bf8490a336017c73c33ba122f153cb3038c273fe5f48ee3",
       "mode": "644"
     },
     {
@@ -1670,7 +1670,7 @@
     },
     {
       "path": "scripts/lib/provider-lifecycle.mjs",
-      "sha256": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
+      "sha256": "b32166f916dda54a07556690c3a058eae0fdc2182bbc093d67bc9b296e314a30",
       "mode": "644"
     },
     {

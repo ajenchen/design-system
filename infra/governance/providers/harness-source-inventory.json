@@ -419,7 +419,6 @@
         "scripts/tests/test-distribute-column-widths.mjs",
         "scripts/tests/test-future-provider-fork-surface.mjs",
         "scripts/tests/test-gate-meta-test-exclusion-inventory.mjs",
-        "scripts/tests/test-governance-baseline-mirrors.mjs",
         "scripts/tests/test-governance-build-graph-transaction.mjs",
         "scripts/tests/test-hover-revealed-affordances.mjs",
         "scripts/tests/test-instruction-mirror-safety.mjs",

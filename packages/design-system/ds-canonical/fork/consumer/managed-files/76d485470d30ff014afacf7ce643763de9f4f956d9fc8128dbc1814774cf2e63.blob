@@ -241,11 +241,6 @@ export function deriveProviderProductManagedInventory(registry) {
   return deriveProviderInventory(registry, 'product')
 }
 
-// Backward-compatible API name with one unambiguous meaning: consumer/product lifecycle only.
-// Registry v6 rejects the legacy `managedTrees` field, so future providers cannot silently choose
-// a scope through this alias.
-export const deriveProviderManagedInventory = deriveProviderProductManagedInventory
-
 function assertGlobalProviderSurfaceOwnership(providers, label) {
   const claims = providers.flatMap((provider) => provider.surfaces.map((surface) => ({
     ...surface,

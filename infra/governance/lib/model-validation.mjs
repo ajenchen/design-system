@@ -895,12 +895,6 @@ function validateDeterministicGovernanceModelCore({
   return true
 }
 
-export function validateDeterministicGovernanceModel(options) {
-  return validateDeterministicGovernanceModelCore(options, {
-    requireWorkflowIdentitySourceRepositories: true,
-  })
-}
-
 function validateGovernanceModelCore({
   inventory,
   desired,

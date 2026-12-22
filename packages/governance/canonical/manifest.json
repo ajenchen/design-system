@@ -393,24 +393,6 @@
       "required": true
     },
     {
-      "id": "deep-audit-model-evidence-plan",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/model-evidence-plan.json",
-      "required": true
-    },
-    {
-      "id": "deep-audit-model-evidence-plan-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/model-evidence-plan.schema.json",
-      "required": true
-    },
-    {
-      "id": "deep-audit-model-result-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/model-deep-audit-result.schema.json",
-      "required": true
-    },
-    {
       "id": "model-invocation-profiles",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/model-invocation-profiles.json",
@@ -493,18 +475,6 @@
       "id": "deep-audit-model-evidence-plan-library",
       "ownerRepo": "design-system",
       "path": "scripts/lib/model-evidence-plan.mjs",
-      "required": true
-    },
-    {
-      "id": "component-dependency-source-inventory",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/component-dependency-source-inventory.mjs",
-      "required": true
-    },
-    {
-      "id": "component-claim-inventory",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/component-claim-inventory.mjs",
       "required": true
     },
     {
@@ -1556,12 +1526,6 @@
       "id": "release-github-release-breaking-notes",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "required": true
-    },
-    {
-      "id": "release-remote-tag-guard",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-remote-tag.mjs",
       "required": true
     },
     {

@@ -2845,11 +2845,6 @@ export function countsAsPublishedFromState(state) {
   return state !== false
 }
 
-/** 這一版**確定沒有**發出去嗎(只有明確 404 才是 true)。讀不到一律回 false = 保守當已發。 */
-export function releaseDefinitelyMissing(repository, tag) {
-  return releasePublishedState(repository, tag) === false
-}
-
 /** 這一版算不算消耗掉一次發布(有 release,或讀不到 → 都算)。 */
 export function releaseCountsAsPublished(repository, tag) {
   return countsAsPublishedFromState(releasePublishedState(repository, tag))

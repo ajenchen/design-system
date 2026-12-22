@@ -1397,30 +1397,6 @@ export function writeClaudePluginHookView({ registry = PROVIDER_REGISTRY, source
 const legacyCodexProviderId = PROVIDER_REGISTRY.canonical.compatibilityProjections.legacyCodexCorpus.providerId
 const codexProjection = buildProviderHookView({ providerId: legacyCodexProviderId })
 export const PROJECTED = [...new Set(codexProjection.projected.map((item) => item.hook).filter((item) => !item.includes(' ')))].sort().map((hook) => ({ hook }))
-export const NOT_PROJECTED = codexProjection.excluded
-
-export function buildHooksJson({ entries = PROJECTED, commandFor, sourceNote = 'provider-neutral hook registry' } = {}) {
-  const allow = new Set(entries.map((item) => item.hook))
-  const registrations = hookRegistry()
-  const hooks = {}
-  for (const [event, groups] of Object.entries(registrations.hooks || {})) {
-    for (const group of groups) {
-      const selected = group.hooks.filter((item) => item.kind === 'hook' && allow.has(item.hook))
-      if (!selected.length) continue
-      hooks[event] ||= []
-      hooks[event].push({
-        ...(group.matcher ? { matcher: group.matcher } : {}),
-        hooks: selected.map((item) => ({ type: 'command', command: commandFor(item.hook) })),
-      })
-    }
-  }
-  return { description: `_generated from ${sourceNote}; native hooks are not a security boundary.`, hooks }
-}
-
-export function buildIndependentReviewSkill({ targetProvider, transform = (value) => value } = {}) {
-  if (!targetProvider) throw new Error('independent review projection requires an explicit targetProvider => ADAPTER-BLOCKED')
-  return transform(buildProviderSkillDriver({ skillName: 'independent-review', targetProvider }))
-}
 
 function treeTargets({ sourceRoot, outputRoot, canonicalDirectory, outputDirectory, excludes = [] }) {
   const sourceDirectory = resolveContained(sourceRoot, canonicalDirectory, 'canonical managed tree')
