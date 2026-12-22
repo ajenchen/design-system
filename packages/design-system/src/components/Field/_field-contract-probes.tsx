@@ -23,6 +23,8 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { Field, FieldLabel } from './field'
 // 區段標題用共用的 SectionTitle(BL-024 DT6;只匯入輕量的 section-heading,不經 tutorial-page,免得 storybook 套件的型別宣告跟著出貨)
 import { SectionTitle } from '@/design-system/stories-helpers/examples/section-heading'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 
 // ── 欄位內搜尋讓位 × 欄寬(test-only 契約 probe,2026-10-07 待辦總帳 K4 驗證回報;2026-10-13 加 K6 / K7) ──────────────────────
 // 欄位上用文字畫的值(只選「不限」、PeoplePicker 多人只選 1 位的名字)打開時讓位給欄位內搜尋框;讓位**不改欄寬**——
@@ -215,7 +217,8 @@ export function ViewAlignmentProbe() {
 // ── 欄位的值截斷時滑過看全文(test-only 契約 probe,2026-12-22 BL-816)──
 // 規則住 tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 第 (3) 層
 // 真的滑過每一格的字、等全文提示畫出來(表格的格子由同一支閘另外量「第一行對齊夾具」的窄欄)。
-// `tooltip` = 這一格的字放不下、必須有全文提示;`none` = 放得下的對照,不得出提示。
+// `tooltip` = 這一格的字放不下、必須有全文提示;`none` = 不得出提示(放得下的對照;編輯中與密碼則是放不下也不出);
+// `reason` = 整格外面再包一個說明停用原因的提示(field-controls.spec.md「disabled 的停用原因」),字放不下也只准出原因那一個。
 // 唯讀 / 停用的格仍是一個讀螢幕軟體會念的控件,各給名稱(純顯示是一般文字,不用)。
 // 每一格刻意窄(w-24 / w-44),值用真的會這麼長的內容;`plain-*` = TruncatedText 直接放在一般區塊 / 已截斷的外層裡(產品自己的用法)。
 const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
@@ -223,10 +226,16 @@ const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支�
 const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/installment-payment'
 const TRUNCATION_URL_LABEL = '結帳流程改版規格:信用卡分期與行動支付' // 沒給 label 的網址只顯示主機名,放得下
 const truncationPlans = [{ value: 'enterprise', label: '企業方案(含單一登入、稽核紀錄與專屬客服)' }]
-const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boolean; control: React.ReactNode }[] = [
+const truncationPerson: PersonValue = { name: '歐陽明月 Alexandra Montgomery', avatarUrl: demoPersonPhoto('Alice Chen', 48) } // 給頭像圖:沒圖會畫縮寫字,量到的就不是名字
+/** 停用原因:`text` 給空字串 = 這一筆沒有原因(產品常把原因寫成變數),外層提示不畫 → 裡面的全文照出 */
+function DisabledReason({ text = '專案已封存,解除封存後才能修改', children }: { text?: string; children: React.ReactNode }) {
+  return <Tooltip><TooltipTrigger asChild><div data-reason={text}>{children}</div></TooltipTrigger><TooltipContent>{text}</TooltipContent></Tooltip>
+}
+const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason'; narrow?: boolean; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   // 唯讀有值是原生輸入框(可選取、複製),觸發點就是輸入框本身
   { key: 'input-readonly', expect: 'tooltip', control: <Input aria-label="工作項目標題" mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
+  { key: 'input-disabled', expect: 'tooltip', control: <Input aria-label="工作項目標題" mode="disabled" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view', expect: 'tooltip', narrow: true, control: <NumberInput mode="view" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput aria-label="核准預算" mode="readonly" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput aria-label="核准預算" mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
@@ -248,6 +257,15 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boole
   { key: 'input-edit-long', expect: 'none', control: <Input aria-label="工作項目標題" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view-short', expect: 'none', control: <NumberInput mode="view" value={42} onChange={() => {}} /> },
   { key: 'link-disabled-short', expect: 'none', control: <LinkInput aria-label="規格連結" mode="disabled" value="https://acme.example" onChange={() => {}} /> },
+  { key: 'input-disabled-password', expect: 'none', control: <Input aria-label="API 金鑰" type="password" mode="disabled" value="demo-key-0123456789-0123456789-0123456789" onChange={() => {}} /> },
+  { key: 'input-disabled-short', expect: 'none', control: <Input mode="disabled" aria-label="工作項目標題" value="結帳流程改版" onChange={() => {}} /> },
+  { key: 'input-reason', expect: 'reason', control: <DisabledReason><Input mode="disabled" aria-label="工作項目標題" value={TRUNCATION_TITLE} onChange={() => {}} /></DisabledReason> },
+  { key: 'number-reason', expect: 'reason', narrow: true, control: <DisabledReason><NumberInput mode="disabled" aria-label="核准預算" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /></DisabledReason> },
+  { key: 'link-reason', expect: 'reason', control: <DisabledReason><LinkInput mode="disabled" aria-label="規格連結" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /></DisabledReason> },
+  { key: 'person-reason', expect: 'reason', narrow: true, control: <DisabledReason><PeoplePicker mode="disabled" aria-label="負責人" value={truncationPerson} people={[truncationPerson]} /></DisabledReason> },
+  { key: 'select-reason', expect: 'reason', control: <DisabledReason><Select mode="disabled" aria-label="方案" options={truncationPlans} value="enterprise" /></DisabledReason> },
+  { key: 'date-reason', expect: 'reason', narrow: true, control: <DisabledReason><DatePicker mode="disabled" aria-label="上線時間" showTime value="2026-06-20T14:30" onChange={() => {}} /></DisabledReason> },
+  { key: 'number-reason-empty', expect: 'tooltip', narrow: true, control: <DisabledReason text=""><NumberInput mode="disabled" aria-label="核准預算" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /></DisabledReason> },
   { key: 'plain-in-block-short', expect: 'none', control: <div className="text-body"><TruncatedText>結帳流程改版</TruncatedText></div> },
 ]
 // 每一個欄位都要有讀屏名稱(沒有包 Field、畫面上也沒有標籤);`plain-*` 不是欄位,不給

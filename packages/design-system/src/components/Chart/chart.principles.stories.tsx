@@ -12,7 +12,7 @@ import {
   type ChartConfig,
 } from './chart'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { PIE_ANIMATION_BEGIN } from './_chart-style'
 
 const meta: Meta = {
@@ -78,10 +78,10 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>只看今天的訂單總數就直接顯示數字。要逐筆核對或排序時用 DataTable。</p>
+        <DocText>只看今天的訂單總數就直接顯示數字。要逐筆核對或排序時用 DataTable。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>要顯示單一工作的完成程度，用 ProgressBar 或 CircularProgress。</p>
+        <DocText>要顯示單一工作的完成程度，用 ProgressBar 或 CircularProgress。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

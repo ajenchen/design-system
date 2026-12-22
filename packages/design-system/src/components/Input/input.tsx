@@ -201,15 +201,16 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       return () => form.removeEventListener('reset', handleReset)
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
     // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
-    // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」):只有唯讀量;編輯中不量、不出提示。輸入框的字不在 textContent 裡,換值靠 deps 重量
+    // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出提示。
+    // 輸入框的字不在 textContent 裡,換值靠 deps 重量
     // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
     const isMasked = props.type === 'password'
-    const isReadonlyValue = resolvedMode === 'readonly' && displayValue != null && !isMasked
+    const isLockedValue = !isEditable && displayValue != null && !isMasked
     const { ref: truncationRef, isTruncated } = useTruncated<HTMLInputElement>({
-      measure: (el) => isReadonlyValue && el.scrollWidth > el.clientWidth,
-      deps: [isReadonlyValue ? displayValue : null, showDisplaySpan],
+      measure: (el) => isLockedValue && el.scrollWidth > el.clientWidth,
+      deps: [isLockedValue ? displayValue : null, showDisplaySpan],
     })
-    const valueTruncated = isReadonlyValue && isTruncated
+    const valueTruncated = isLockedValue && isTruncated
     const setRef = useComposedRefs<HTMLInputElement>(innerRef, truncationRef, ref)
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
@@ -293,7 +294,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         aria-busy={loading || undefined}
       >
         {startSlot}
-        {/* 唯讀的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點。
+        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點。
             一律包著、平常壓住不開(同 TruncatedText):模式切換時輸入框不重掛。讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
         <Tooltip open={valueTruncated ? undefined : false}>
           <TooltipTrigger asChild>

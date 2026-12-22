@@ -89,7 +89,7 @@ function FindInNotes() {
       <p className="text-caption text-fg-muted" aria-live="polite">
         {!query ? '輸入要找的字' : total > 0 ? `第 ${index + 1} 筆，共 ${total} 筆` : '沒有相符的結果'}
       </p>
-      <p className="rounded-md border border-border bg-surface p-[var(--layout-space-loose)] text-body">
+      <p className="rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-body">
         {pieces.map((piece, i) => (
           <React.Fragment key={i}>
             {piece}

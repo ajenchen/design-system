@@ -5,6 +5,8 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500)」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#何時用 「**截斷文字 → 用 tooltip 顯示完整內容。** 但只有當文字實際被截斷時才顯示」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點 「放不下時由這段字自己出省略號、滑過看全文」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「外層已經有提示時,裡面的截斷提示不出」
+ * @implements packages/design-system/src/components/Input/input.spec.md#View 「純顯示、唯讀、停用的值放不下時單行截斷，滑過看全文」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「view / readonly / disabled 的格式化數字單行截斷(省略號),滑過看全文」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#極長 URL（邊界） 「link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「人名按空間 ellipsis,放不下時滑過看全名」
@@ -22,6 +24,7 @@
  *       該量到的東西少於下限 = 儀器失效(INSTRUMENT-FAIL),exit 1,不讀成通過。
  *         (3) **放不下的字有省略號、滑過看全文**:浮層標題(Dialog / Sheet / Popover 真元件)、欄位的純顯示 / 唯讀 / 停用值、
  *             `TruncatedText` 直接放在區塊裡、DataTable 文字類格子鎖在最窄欄寬,每一種各一格 + 放得下的對照(不得出提示)。
+ *             欄位外面再包一個停用原因的提示時只出原因那一個(兩個同時開會互相蓋住);密碼放不下也不出。
  *             省略號 = 那段字自己的區塊容器在裁切而且 text-overflow: ellipsis(外層裁切層的省略號畫不到裡層區塊的字);
  *             提示 = Playwright 真的滑過那段字、等全文畫出來。
  *       2026-11-10 修前(b1-overlay d3c92e47):Sheet 標題截斷後滑過沒有 tooltip(n7 第六節 1;Dialog / Popover 07-29 b644488f 已補、Sheet 漏)。
@@ -74,6 +77,7 @@ const KIND_NAME = {
   'eyebrow-gap': '小標下緣 → 標題上緣(應 2)',
   'eyebrow-type': '小標字樣(12 / 500 / fg-secondary / 一行)',
   'text-tooltip': '放不下的字有省略號、滑過看全文',
+  'one-tooltip': '外面包著停用原因時只出原因那一個提示',
 }
 
 // ── 判定(純函式;selftest (a) 直接吃實測數字)──
@@ -82,8 +86,11 @@ function judgeProbe(p) {
     const ellipsis = p.expect ? p.ellipsis : true // 放得下的字沒有省略號可談
     return {
       ok: ellipsis && p.expect === p.got && !p.doubled,
-      why: `${p.doubled ? '輸入框把同一段字又掛成描述(讀屏念兩次)、' : ''}${p.expect ? `放不下、${p.ellipsis ? '有' : '沒有'}省略號` : '放得下'}、滑過${p.got ? '有' : '沒有'}全文 tooltip(應${p.expect ? '有' : '沒有'})`,
+      why: `${p.doubled ? '輸入框把同一段字又掛成描述(讀屏念兩次)、' : ''}${p.expect ? `放不下、${p.ellipsis ? '有' : '沒有'}省略號` : p.quiet ? '放不下但不該出(密碼 / 編輯中)' : '放得下'}、滑過${p.got ? '有' : '沒有'}全文 tooltip(應${p.expect ? '有' : '沒有'})`,
     }
+  }
+  if (p.kind === 'one-tooltip') {
+    return { ok: p.reason && p.others.length === 0, why: `停用原因${p.reason ? '有' : '沒有'}出、同時開的其他提示 ${p.others.length} 個${p.others[0] ? `(「${p.others[0].slice(0, 24)}」)` : ''}(應 0)` }
   }
   if (p.kind === 'eyebrow-gap') {
     const ok = Math.abs(p.value - 2) <= TOL_GAP
@@ -205,6 +212,9 @@ const JUDGE_TABLE = [
   ['沒截斷卻出 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: true }, false],
   ['唯讀輸入框的提示又掛成描述(讀屏念兩次)', { kind: 'text-tooltip', expect: true, ellipsis: true, got: true, doubled: true }, false],
   ['截斷且有 tooltip', { kind: 'text-tooltip', expect: true, ellipsis: true, got: true }, true],
+  ['停用原因與全文同時開(修前 number-input.tsx / link-input.tsx / person-display.tsx / select.tsx / date-picker.tsx)', { kind: 'one-tooltip', reason: true, others: ['NT$ 128,450,000.00'] }, false],
+  ['包了停用原因卻一個都沒出', { kind: 'one-tooltip', reason: false, others: [] }, false],
+  ['只出停用原因', { kind: 'one-tooltip', reason: true, others: [] }, true],
   ['放得下、沒有 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: false }, true],
 ]
 
@@ -216,7 +226,7 @@ const NARROW = Number(readFileSync(join(ROOT, 'packages/design-system/src/compon
 const TABLE_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_person', 't_url', 't_title']
 const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, longValues: true, width: 1400 })
 const TOOLTIP_PAGES = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 27 },
+  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 37 },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table', cols: TABLE_COLS, cfg: tableConfig(false), min: TABLE_COLS.length },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table-editable', cols: TABLE_COLS, cfg: tableConfig(true), min: TABLE_COLS.length },
 ]
@@ -224,15 +234,17 @@ const TOOLTIP_PAGES = [
 function readTexts({ cols }) {
   const hosts = cols
     ? cols.map((c) => [c, document.querySelector(`[data-first-line-fixture] :is([role="cell"], [role="gridcell"])[data-column-id="${c}"]`), true])
-    : [...document.querySelectorAll('[data-tooltip-case]')].map((e) => [e.dataset.tooltipCase, e, e.dataset.expect === 'tooltip'])
+    : [...document.querySelectorAll('[data-tooltip-case]')].map((e) => [e.dataset.tooltipCase, e, e.dataset.expect === 'tooltip' || e.dataset.expect === 'reason'])
   // 行內元素的 overflow 不作用,不算裁切層
   const clips = (e) => { const cs = getComputedStyle(e); return cs.display !== 'inline' && cs.overflowX !== 'visible' }
   return hosts.filter(([, host]) => host).map(([name, host, expect]) => {
+    const mode = host.dataset.expect
+    const reason = host.querySelector('[data-reason]')?.dataset.reason
     // 原生輸入框的字不是文字節點:看輸入框自己放不放得下。編輯中與密碼放不下也不出提示(quiet)
     const input = host.querySelector('input:not([type="hidden"])')
     if (input?.value) {
       const b = input.getBoundingClientRect(); const cs = getComputedStyle(input)
-      return { name, expect, full: input.value, fits: input.scrollWidth <= input.clientWidth, quiet: (!input.readOnly && !input.disabled) || input.type === 'password', ellipsis: cs.textOverflow === 'ellipsis', x: b.left + Math.min(8, b.width / 2), y: b.top + b.height / 2 }
+      return { name, expect, mode, reason, full: input.value, fits: input.scrollWidth <= input.clientWidth, quiet: (!input.readOnly && !input.disabled) || input.type === 'password', ellipsis: cs.textOverflow === 'ellipsis', x: b.left + Math.min(8, b.width / 2), y: b.top + b.height / 2 }
     }
     const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
     for (let t = walker.nextNode(); t; t = walker.nextNode()) {
@@ -247,13 +259,24 @@ function readTexts({ cols }) {
       while (getComputedStyle(box).display === 'inline') box = box.parentElement
       const cs = getComputedStyle(box)
       return {
-        name, expect, full: t.textContent, fits: r.right <= right + 0.5 && r.left >= left - 0.5,
+        name, expect, mode, reason, full: t.textContent, fits: r.right <= right + 0.5 && r.left >= left - 0.5,
         ellipsis: clips(box) && cs.textOverflow === 'ellipsis' && /^(block|inline-block|flow-root|list-item)$/.test(cs.display),
         x: left + Math.min(8, (right - left) / 2), y: r.top + r.height / 2,
       }
     }
     return { name, expect, full: null }
   })
+}
+/** 停用原因出來之後再看一個開啟延遲那麼久(兩個計時器在同一次滑過排下,慢機器上可能前後腳到):期間出過的提示全部記下(瀏覽器內執行) */
+async function watchTooltips(reason) {
+  const seen = new Set()
+  const read = () => {
+    for (const tip of document.querySelectorAll('[role="tooltip"]')) if (tip.parentElement.getBoundingClientRect().width > 1) seen.add(tip.textContent)
+  }
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  for (let waited = 0; waited < 2500 && !seen.has(reason); waited += 50) { await wait(50); read() }
+  for (let waited = 0; waited < 700; waited += 50) { await wait(50); read() }
+  return { reason: seen.has(reason), others: [...seen].filter((text) => text !== reason) }
 }
 async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
   const rows = []
@@ -286,7 +309,8 @@ async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
       if (c.quiet ? c.fits || c.expect : c.expect === c.fits) { instrument.push(`${story} / ${name}:字${c.fits ? '放得下' : '放不下'},夾具前提不成立`); continue }
       await page.mouse.move(c.x - 1, c.y)
       await page.mouse.move(c.x, c.y, { steps: 2 })
-      const got = await page.waitForFunction((full) => [...document.querySelectorAll('[role="tooltip"]')]
+      const oneOnly = c.mode === 'reason' ? await page.evaluate(watchTooltips, c.reason) : null
+      const got = oneOnly ? oneOnly.reason : await page.waitForFunction((full) => [...document.querySelectorAll('[role="tooltip"]')]
         .some((x) => x.textContent === full && x.parentElement.getBoundingClientRect().width > 1), c.full, { timeout: 2500 }).then(() => true, () => false)
       // 輸入框的提示就是它的值:讀屏已念過,不得再用 aria-describedby 指到提示
       const doubled = await page.evaluate((n) => {
@@ -297,7 +321,9 @@ async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
       await page.mouse.move(1, 1, { steps: 4 })
       await page.mouse.move(3, 3)
       await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: 4000 }).catch(() => {})
-      const p = { kind: 'text-tooltip', case: name, expect: c.expect, ellipsis: c.ellipsis, got, doubled }
+      const p = oneOnly
+        ? { kind: 'one-tooltip', case: name, expect: true, ...oneOnly }
+        : { kind: 'text-tooltip', case: name, expect: c.expect, quiet: c.quiet, ellipsis: c.ellipsis, got, doubled }
       const j = judgeProbe(p)
       rows.push({ ...p, story: target.id, density: 'md', ok: j.ok, why: j.why, label: `${story} / ${name} / ${KIND_NAME[p.kind]}` })
     }
@@ -345,6 +371,8 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
   'packages/design-system/src/hooks/use-truncated.ts',
   'packages/design-system/src/patterns/element-anatomy/truncated-text.tsx',
+  'packages/design-system/src/components/Tooltip/tooltip.tsx',
+  'packages/design-system/src/components/PeoplePicker/person-display.tsx',
   'packages/design-system/src/components/Field/_field-contract-probes.tsx',
   'packages/design-system/src/components/Input/input.tsx',
   'packages/design-system/src/components/NumberInput/number-input.tsx',

@@ -6,8 +6,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, FolderInput, Link } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './context-menu'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/ContextMenu/設計規格',
@@ -20,20 +20,18 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>觸發區與選單</H3>
-        <Desc>
-          <code>ContextMenu</code> 管理開關與位置。用 <code>ContextMenuTrigger</code> 指定觸發區，將選項放入 <code>ContextMenuContent</code>。
-          選項沿用 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">狀態色彩</StoryLink>。
-        </Desc>
-        <pre className="text-caption text-fg-secondary">{`ContextMenu
+      <ExampleSection
+        title="觸發區與選單"
+        description={<><code>ContextMenu</code> 管理開關與位置。用 <code>ContextMenuTrigger</code> 指定觸發區，將選項放入 <code>ContextMenuContent</code>。
+          選項沿用 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">狀態色彩</StoryLink>。</>}
+      >
+        <pre className="document-pre">{`ContextMenu
   ContextMenuTrigger asChild → <列 / 分頁鈕 / 卡片>
   ContextMenuContent
     DropdownMenuItem / CheckboxItem / RadioGroup / Sub / Label / Separator / Group`}</pre>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>零件</Th><Th>Prop</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -44,7 +42,7 @@ export const Overview: Story = {
               <tr><Td mono>ContextMenuContent</Td><Td mono>size / minWidth / maxHeight</Td><Td mono>同 DropdownMenuContent</Td><Td>位置由元件決定，無法指定 side、align 或 sideOffset。</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -54,8 +52,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>打開方式與位置</H3>
+      <ExampleSection title="打開方式與位置">
         <DocTable>
             <thead><tr><Th>打開方式</Th><Th>錨點</Th><Th>選單位置</Th><Th>焦點</Th></tr></thead>
             <tbody>
@@ -64,15 +61,12 @@ export const StateBehavior: Story = {
               <tr><Td>Shift+F10 / 選單鍵</Td><Td>焦點元素的起始邊</Td><Td mono>side=bottom · sideOffset=8 · align=start</Td><Td>第一項</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>收起</H3>
-        <Desc>選擇一般動作、點擊外部或在外部捲動，都會收起選單。捲動時收起能避免選單停在原處，指向另一筆資料。</Desc>
-      </div>
+      <ExampleSection title="收起" description="選擇一般動作、點擊外部或在外部捲動，都會收起選單。捲動時收起能避免選單停在原處，指向另一筆資料。">
+      </ExampleSection>
 
-      <div>
-        <H3>在卡片上按右鍵，或聚焦後按 Shift+F10</H3>
+      <ExampleSection title="在卡片上按右鍵，或聚焦後按 Shift+F10">
         <ContextMenu>
           <ContextMenuTrigger asChild>
             <div
@@ -80,7 +74,7 @@ export const StateBehavior: Story = {
               role="group"
               aria-label="任務卡片:結帳頁加入 Apple Pay"
               data-probe="task-card"
-              className="flex w-72 flex-col gap-1 rounded-md border border-border bg-surface-raised p-[var(--layout-space-loose)]"
+              className="flex w-72 flex-col gap-1 rounded-md border border-border bg-surface-raised px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]"
             >
               <span className="text-body font-medium text-foreground">結帳頁加入 Apple Pay</span>
               <span className="text-caption text-fg-secondary">Alan Chen · 截止 2026-07-18</span>
@@ -92,7 +86,7 @@ export const StateBehavior: Story = {
             <DropdownMenuItem startIcon={Archive}>封存</DropdownMenuItem>
           </ContextMenuContent>
         </ContextMenu>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }

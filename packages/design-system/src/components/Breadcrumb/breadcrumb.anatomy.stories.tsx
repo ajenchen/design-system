@@ -16,8 +16,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Desc, DocTable, H3, Swatch, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 type InspectorArgs = {
   size: 'sm' | 'md' | 'lg'
@@ -39,10 +40,8 @@ type InspectorStory = StoryObj<InspectorArgs>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>結構</H3>
-        <Desc>上層用連結，末項顯示目前頁面。可傳入 <code>items</code> 陣列，或逐項組合下列元件。</Desc>
+    <ExampleStack>
+      <ExampleSection title="結構" description={<>上層用連結，末項顯示目前頁面。可傳入 <code>items</code> 陣列，或逐項組合下列元件。</>}>
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -58,10 +57,9 @@ export const Overview: Story = {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>結構元件</H3>
+      <ExampleSection title="結構元件">
         <DocTable>
             <thead><tr><Th>元件</Th><Th>作用</Th><Th>HTML</Th></tr></thead>
             <tbody>
@@ -74,8 +72,8 @@ export const Overview: Story = {
               <tr><Td mono>BreadcrumbEllipsis</Td><Td>中間層過多時可點擊展開的省略符</Td><Td mono>&lt;button type="button"&gt;</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -153,12 +151,8 @@ export const Inspector: InspectorStory = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>節點類型 × 狀態色彩對照</H3>
-        <Desc>
-          目前頁面用較深的文字，不額外加粗。滑過上層連結會變成主色，滑過省略按鈕則顯示中性底色。
-        </Desc>
+    <ExampleStack>
+      <ExampleSection title="節點類型 × 狀態色彩對照" description="目前頁面用較深的文字，不額外加粗。滑過上層連結會變成主色，滑過省略按鈕則顯示中性底色。">
         <DocTable>
             <thead>
               <tr>
@@ -172,38 +166,37 @@ export const ColorMatrix: Story = {
             <tbody>
               <tr>
                 <Td mono>BreadcrumbLink(ancestor)</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--primary-hover" size="sm" /><span className="font-mono">--primary-hover</span></span></Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td><TokenCell token="--primary-hover" /></Td>
                 <Td mono>:focus-visible(全域規則,無 class)</Td>
                 <Td>—</Td>
               </tr>
               <tr>
                 <Td mono>BreadcrumbPage(current)</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--foreground" size="sm" /><span className="font-mono">--foreground</span></span></Td>
+                <Td><TokenCell token="--foreground" /></Td>
                 <Td>—(non-interactive)</Td>
                 <Td>—</Td>
                 <Td mono>aria-current="page"</Td>
               </tr>
               <tr>
                 <Td mono>BreadcrumbSeparator</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
                 <Td>—(decoration)</Td>
                 <Td>—</Td>
                 <Td mono>role="presentation"</Td>
               </tr>
               <tr>
                 <Td mono>BreadcrumbEllipsis</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
                 <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span> + neutral hover bg</span></Td>
                 <Td mono>:focus-visible(全域規則,無 class)</Td>
                 <Td mono>aria-label="顯示折疊路徑"</Td>
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>視覺對照</H3>
+      <ExampleSection title="視覺對照">
         <div className="border border-dashed border-divider rounded-md p-5">
           <Breadcrumb>
             <BreadcrumbList size="md">
@@ -243,17 +236,16 @@ export const ColorMatrix: Story = {
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>與頁面標題配對</H3>
+    <ExampleStack>
+      <ExampleSection title="與頁面標題配對">
         <DocTable>
             <thead><tr><Th>Size</Th><Th>字體 Token</Th><Th>Separator icon</Th><Th>配對 title</Th><Th>使用場景</Th></tr></thead>
             <tbody>
@@ -264,8 +256,8 @@ export const SizeMatrix: Story = {
           </DocTable>
         <div className="flex flex-col gap-6">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <div key={size} className="border border-dashed border-divider rounded-md p-4">
-              <div className="text-caption text-fg-muted mb-2 font-mono">size="{size}"</div>
+            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md p-4">
+              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
               <Breadcrumb>
                 <BreadcrumbList size={size}>
                   <BreadcrumbItem><BreadcrumbLink href="#">專案</BreadcrumbLink></BreadcrumbItem>
@@ -275,20 +267,18 @@ export const SizeMatrix: Story = {
                   <BreadcrumbItem><BreadcrumbPage>電子報設計</BreadcrumbPage></BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
-            </div>
+            </ExampleGroup>
           ))}
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div>
-      <H3>上層連結與目前頁面</H3>
-      <Desc>滑過「團隊空間」或「設計系統」可看到連結變色。按 Tab 只會停在這兩個連結，略過目前的「元件規格」。</Desc>
+    <ExampleSection title="上層連結與目前頁面" description="滑過「團隊空間」或「設計系統」可看到連結變色。按 Tab 只會停在這兩個連結，略過目前的「元件規格」。">
       <div className="border border-dashed border-divider rounded-md p-4">
         <Breadcrumb>
           <BreadcrumbList>
@@ -306,35 +296,38 @@ export const StateBehavior: Story = {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const CollapseMatrix: Story = {
   name: '長路徑收合（Ellipsis）',
   render: () => (
-    <div className="flex flex-col gap-6">
-      <div>
-        <H3>自動收合條件</H3>
-        <Desc>當層數超過 <code>maxItems</code>（預設 4），只保留首尾各一層。用 <code>itemsBeforeCollapse</code> 和 <code>itemsAfterCollapse</code> 調整兩端保留的層數。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="自動收合條件"
+        description={<>當層數超過 <code>maxItems</code>（預設 4），只保留首尾各一層。用 <code>itemsBeforeCollapse</code> 和 <code>itemsAfterCollapse</code> 調整兩端保留的層數。</>}
+      >
         {/* 用 items 傳路徑,收合與 ⋯ 的選單由元件自己接(稽核 L029:原本手寫 ⋯ 沒接選單、點了沒反應;說明寫「最後兩層」與預設不符) */}
-        <Breadcrumb>
-          <BreadcrumbList
-            items={[
-              { label: '首頁', href: '#' },
-              { label: '專案', href: '#' },
-              { label: 'Q1 行銷活動', href: '#' },
-              { label: '電子報', href: '#' },
-              { label: '設定' },
-            ]}
-          />
-        </Breadcrumb>
-        <p className="text-footnote text-fg-muted mt-3">
-          可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。
-          在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
-        </p>
-      </div>
-    </div>
+        <ExampleGroup>
+          <Breadcrumb>
+            <BreadcrumbList
+              items={[
+                { label: '首頁', href: '#' },
+                { label: '專案', href: '#' },
+                { label: 'Q1 行銷活動', href: '#' },
+                { label: '電子報', href: '#' },
+                { label: '設定' },
+              ]}
+            />
+          </Breadcrumb>
+          <SpecLabel as="p">
+            可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。
+            在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
+          </SpecLabel>
+        </ExampleGroup>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -343,22 +336,15 @@ export const CollapseMatrix: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(純文字的內容之間是 tight,A4;原本寫死 mb-2 = 8、不跟密度) */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      {/* 段落之間 = tight(純文字 / 清單的內容之間);原本是一整段帶 Markdown 記號的純文字,改成真的段落與清單(同 Tabs 設計規格「無障礙與鍵盤」) */}
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>
-          導覽區的預設名稱是「麵包屑」。末項帶有 <code>aria-current="page"</code>，分隔符號會從讀屏內容中略過。
-        </p>
-        <div>
-          <p><strong>鍵盤</strong>:</p>
-          <TutorialList>
-            <li>按 Tab 依序聚焦上層連結與省略按鈕，焦點框向外延伸 2px。沒有連結的層級只顯示文字，Tab 會跳過。</li>
-            <li>按 Enter 前往連結或開啟選單，按 Esc 關閉選單。</li>
-          </TutorialList>
-        </div>
-      </div>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>
+        導覽區的預設名稱是「麵包屑」。末項帶有 <code>aria-current="page"</code>，分隔符號會從讀屏內容中略過。
+      </DocText>
+      <DocText><strong>鍵盤</strong>:</DocText>
+      <TutorialList>
+        <li>按 Tab 依序聚焦上層連結與省略按鈕，焦點框向外延伸 2px。沒有連結的層級只顯示文字，Tab 會跳過。</li>
+        <li>按 Enter 前往連結或開啟選單，按 Esc 關閉選單。</li>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

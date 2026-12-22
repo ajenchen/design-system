@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/設計原則',
@@ -13,7 +13,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>把次要動作收進選單。複製檔案等一次性操作選完就收起。調整設定時選單保持開啟，變更立即生效。</p>
+        <DocText>把次要動作收進選單。複製檔案等一次性操作選完就收起。調整設定時選單保持開啟，變更立即生效。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">挑選多個欄位</StoryLink>用勾選框，<StoryLink kind="Design System/Components/DropdownMenu/展示" name="開關項">全寬顯示</StoryLink>用開關，<StoryLink kind="Design System/Components/DropdownMenu/展示" name="單選">排序方式</StoryLink>只能選一項，用單選。關閉後仍要看見的設定可寫在按鈕上。</li>
           <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="群組">不同用途分組</StoryLink>後會自動分隔。同組的刪除動作排最後，另加分隔線。圖示和文字一起標紅，快捷鍵維持次要色。</li>
@@ -21,7 +21,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>儲存、送出等主要動作直接放按鈕。需要持續看見各個檢視時，用 Tabs。要按「套用」才生效，用 <StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">Popover</StoryLink>。</p>
+        <DocText>儲存、送出等主要動作直接放按鈕。需要持續看見各個檢視時，用 Tabs。要按「套用」才生效，用 <StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">Popover</StoryLink>。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

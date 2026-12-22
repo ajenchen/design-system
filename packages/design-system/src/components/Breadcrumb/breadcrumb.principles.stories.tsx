@@ -8,7 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from './breadcrumb'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Breadcrumb/設計原則',
@@ -56,12 +56,12 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <p>只有一兩層時，頁面標題搭配返回按鈕通常就夠了。搜尋和帳號切換放在路徑外。</p>
+        <DocText>只有一兩層時，頁面標題搭配返回按鈕通常就夠了。搜尋和帳號切換放在路徑外。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <p>訂單、顧客和產品沒有上下層關係，切換這些並列的內容用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink>。</p>
-        <p>跨區導覽用 Sidebar，標示結帳進度用 Steps。</p>
+        <DocText>訂單、顧客和產品沒有上下層關係，切換這些並列的內容用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink>。</DocText>
+        <DocText>跨區導覽用 Sidebar，標示結帳進度用 Steps。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

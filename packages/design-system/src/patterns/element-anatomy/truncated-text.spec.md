@@ -57,7 +57,9 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 `<TruncatedText>` props:`children` / `className`(align passthrough)/ `tooltip`(預設 = children;Breadcrumb 傳 `fullText`)/ `display`(`'inline'` 預設 / `'block'` 自己佔一整行寬,Breadcrumb 與浮層標題用)。
 
-**放在哪裡都截得斷、量得到**(2026-12-22 BL-816):`'inline'` 是**行內方塊**(寬 = 字寬、最寬到父層,只裁左右所以基線不變),不是純行內。父層是 flex、一般區塊、或外層自己已經截斷都一樣:放得下時長相與純行內逐像素相同,放不下時由這段字自己出省略號、滑過看全文。修前是純行內,只有父層是 flex 才量得到;單行輸入框的純顯示與唯讀(外層已截斷)滑過永遠沒有全文。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs` 第 (3) 層。
+**放在哪裡都截得斷、量得到**(2026-12-22 BL-816):`'inline'` 是**行內方塊**(寬 = 字寬、最寬到父層,只裁左右所以基線不變),不是純行內。父層是 flex、一般區塊、或外層自己已經截斷都一樣:放得下時長相與純行內逐像素相同,放不下時由這段字自己出省略號、滑過看全文。修前是純行內,只有父層是 flex 才量得到;單行輸入框的純顯示(外層已截斷)滑過永遠沒有全文。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs` 第 (3) 層。
+
+**原生輸入框也算**(2026-12-22 BL-816):單行輸入框有值的唯讀與停用,畫的是 `<input>`(要保留選取、複製),沒有文字節點可以包 `<TruncatedText>` → 用 hook 自組:輸入框自己既是量測元素也是觸發點。可編輯時不出(點進去就能捲著看);密碼不出。
 
 ## A11y 預設
 
@@ -84,6 +86,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - `date-picker.spec.md`
 - `dialog.spec.md`
 - `inline-edit.spec.md`
+- `input.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
 - `steps.spec.md`

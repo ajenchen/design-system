@@ -109,6 +109,8 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 - 有值：原樣輸出
 - null / undefined / 空字串：半形 `-`（hyphen），`text-foreground`（view/readonly 供檢視值同色;disabled → fg-disabled）
 
+純顯示、唯讀、停用的值放不下時單行截斷，滑過看全文（`../Tooltip/tooltip.spec.md`「何時用」；怎麼量住 `../../patterns/element-anatomy/truncated-text.spec.md`「消費者變異點」）。可編輯時不出提示：點進去就能捲著看。密碼例外，見「密碼不外露」。
+
 ---
 
 ## Loading

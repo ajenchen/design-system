@@ -7,7 +7,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { fn } from 'storybook/test'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof AccountMenu> = {
   title: 'Design System/Components/AccountMenu/設計規格',
@@ -26,20 +27,17 @@ const DEMO_USER = {
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8 max-w-3xl">
-      <section>
-        <H3>帳號入口</H3>
-        <Desc>頭像按鈕固定為 24px，選單預設與按鈕右緣對齊。開啟後先顯示 user.name。</Desc>
+    <ExampleStack className="max-w-3xl">
+      <ExampleSection title="帳號入口" description="頭像按鈕固定為 24px，選單預設與按鈕右緣對齊。開啟後先顯示 user.name。">
         <AccountMenu
           user={DEMO_USER}
           onViewProfile={fn().mockName('個人資料')}
           onOpenSettings={fn().mockName('設定')}
           onSignOut={fn().mockName('登出')}
         />
-      </section>
+      </ExampleSection>
 
-      <section>
-        <H3>固定結構</H3>
+      <ExampleSection title="固定結構">
         <DocTable>
             <thead><tr><Th>部位</Th><Th>設定</Th><Th>作用</Th></tr></thead>
             <tbody>
@@ -49,8 +47,8 @@ export const Overview: Story = {
               <tr><Td>自訂動作</Td><Td mono>children</Td><Td>取代預設動作，保留姓名。</Td></tr>
             </tbody>
           </DocTable>
-      </section>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -84,13 +82,12 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     // 標題 → 清單 = tight(純文字 / 清單的內容之間是 tight,A4;原本寫死 space-y-4 = 16、不跟密度)
-    <div className="max-w-3xl space-y-[var(--layout-space-tight)] text-body">
-      <h3 className="text-h5">開合與動作</h3>
-      <ul className="list-disc space-y-2 pl-5 text-fg-secondary">
+    <ExampleSection title="開合與動作" paragraph>
+      <TutorialList>
         <li><code>defaultOpen</code> 只設定初始狀態。由外部控制時搭配 <code>open</code> 和 <code>onOpenChange</code>。</li>
         <li>選取個人資料、設定或登出，分別執行 <code>onViewProfile</code>、<code>onOpenSettings</code> 或 <code>onSignOut</code>，隨後關閉選單。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }
 
@@ -98,13 +95,12 @@ export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
     // 標題 → 清單 = tight(同上)
-    <div className="max-w-3xl space-y-[var(--layout-space-tight)] text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground">鍵盤操作與讀屏名稱</h3>
-      <ul className="list-disc space-y-2 pl-5">
+    <ExampleSection title="鍵盤操作與讀屏名稱" paragraph>
+      <TutorialList>
         <li>頭像按鈕預設讀作「帳號與設定」，可用 <code>triggerAriaLabel</code> 修改。</li>
         <li>按 Enter、空白鍵或向下鍵開啟。開啟時頭像暫時退出 Tab 順序。</li>
         <li>方向鍵逐項移動，也可輸入文字定位。焦點略過姓名，落在 <code>menuitem</code>。按 Esc 關閉並回到頭像。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

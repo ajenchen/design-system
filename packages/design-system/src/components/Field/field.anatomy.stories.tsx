@@ -10,8 +10,9 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Slider } from '@/design-system/components/Slider/slider'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Field/設計規格',
@@ -24,9 +25,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>欄位結構</H3>
-        <Desc>每欄有標籤和輸入區，可加上說明或錯誤訊息。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。</Desc>
+      <ExampleSection title="欄位結構" description="每欄有標籤和輸入區，可加上說明或錯誤訊息。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。">
         <div className="border border-border rounded-md p-6 max-w-xl bg-muted/20">
           <FieldGroup>
             <Field required>
@@ -41,9 +40,8 @@ export const Overview: Story = {
             </Field>
           </FieldGroup>
         </div>
-      </div>
-      <div>
-        <H3>Field 屬性</H3>
+      </ExampleSection>
+      <ExampleSection title="Field 屬性">
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -62,10 +60,9 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>FieldLabel 屬性</H3>
+      <ExampleSection title="FieldLabel 屬性">
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -78,7 +75,7 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -169,9 +166,7 @@ export const OrientationMatrix: Story = {
   name: '方向與控制元件對照',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>垂直排列（預設）</H3>
-        <Desc>標籤在輸入區上方，兩者相隔 4 px。</Desc>
+      <ExampleSection title="垂直排列（預設）" description="標籤在輸入區上方，兩者相隔 4 px。">
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
           <div className="border border-dashed border-divider rounded-md p-4">
             <FieldGroup>
@@ -198,11 +193,12 @@ export const OrientationMatrix: Story = {
             </FieldGroup>
           </div>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>水平排列</H3>
-        <Desc>標籤在輸入區左側，預設依內容決定寬度。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。</Desc>
+      <ExampleSection
+        title="水平排列"
+        description={<>標籤在輸入區左側，預設依內容決定寬度。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。</>}
+      >
         <div className="border border-dashed border-divider rounded-md p-4 max-w-2xl">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required>
@@ -234,7 +230,7 @@ export const OrientationMatrix: Story = {
             </Field>
           </FieldGroup>
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -243,13 +239,14 @@ export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>輸入區最小高度</H3>
-        <Desc><code>--field-height-*</code> 在密度 md 下依序為 28、32、36 px，密度 lg 下為 32、36、40 px。輸入框填滿單行高度，開關和勾選框保留自己的尺寸並垂直置中。</Desc>
+      <ExampleSection
+        title="輸入區最小高度"
+        description={<><code>--field-height-*</code> 在密度 md 下依序為 28、32、36 px，密度 lg 下為 32、36、40 px。輸入框填滿單行高度，開關和勾選框保留自己的尺寸並垂直置中。</>}
+      >
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-3">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <div key={size} className="border border-dashed border-divider rounded-md p-4">
-              <div className="text-caption text-fg-muted mb-3 font-mono">size="{size}"</div>
+            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md p-4">
+              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
               <FieldGroup>
                 <Field size={size}>
                   <FieldLabel>姓名</FieldLabel>
@@ -267,10 +264,10 @@ export const SizeMatrix: Story = {
                   />
                 </Field>
               </FieldGroup>
-            </div>
+            </ExampleGroup>
           ))}
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -279,9 +276,10 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>必填（required）</H3>
-        <Desc>標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</Desc>
+      <ExampleSection
+        title="必填（required）"
+        description={<>標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</>}
+      >
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field required>
             <FieldLabel>姓名</FieldLabel>
@@ -289,11 +287,12 @@ export const StateBehavior: Story = {
             <FieldDescription>本欄位為必填</FieldDescription>
           </Field>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>錯誤（invalid）</H3>
-        <Desc>輸入框顯示紅框並設定 <code>aria-invalid</code>。<code>FieldError</code> 有內容時才顯示，可與 <code>FieldDescription</code> 並存。</Desc>
+      <ExampleSection
+        title="錯誤（invalid）"
+        description={<>輸入框顯示紅框並設定 <code>aria-invalid</code>。<code>FieldError</code> 有內容時才顯示，可與 <code>FieldDescription</code> 並存。</>}
+      >
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field invalid>
             <FieldLabel>Email</FieldLabel>
@@ -301,11 +300,9 @@ export const StateBehavior: Story = {
             <FieldError>請輸入有效的電子郵件地址</FieldError>
           </Field>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>停用（disabled）</H3>
-        <Desc>整欄無法修改，標籤、輸入區和說明一起變淡。</Desc>
+      <ExampleSection title="停用（disabled）" description="整欄無法修改，標籤、輸入區和說明一起變淡。">
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field disabled>
             <FieldLabel>方案升級</FieldLabel>
@@ -313,21 +310,21 @@ export const StateBehavior: Story = {
             <FieldDescription>目前方案不可手動修改</FieldDescription>
           </Field>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>唯讀（readonly）</H3>
-        <Desc>輸入框維持原高，底色改為 <code>--bg-readonly</code>。有值時可用鍵盤聚焦並複製。</Desc>
+      <ExampleSection
+        title="唯讀（readonly）"
+        description={<>輸入框維持原高，底色改為 <code>--bg-readonly</code>。有值時可用鍵盤聚焦並複製。</>}
+      >
         <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
           <Field mode="readonly">
             <FieldLabel>註冊時間</FieldLabel>
             <Input defaultValue="2026-04-18 10:35" />
           </Field>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>水平排列的必填欄位（md）</H3>
+      <ExampleSection title="水平排列的必填欄位（md）">
         <div className="border border-dashed border-divider rounded-md p-4 max-w-2xl">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required size="md">
@@ -345,7 +342,7 @@ export const StateBehavior: Story = {
             </Field>
           </FieldGroup>
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -354,9 +351,10 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>表單色彩</H3>
-        <Desc>一般表單的標籤用 <code>--foreground</code>。整組欄位含就地編輯或 Field 設為 <code>mode="view"</code> 時，標籤改用 <code>--fg-secondary</code>。</Desc>
+      <ExampleSection
+        title="表單色彩"
+        description={<>一般表單的標籤用 <code>--foreground</code>。整組欄位含就地編輯或 Field 設為 <code>mode="view"</code> 時，標籤改用 <code>--fg-secondary</code>。</>}
+      >
         <DocTable>
             <thead>
               <tr>
@@ -405,45 +403,44 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>欄位對照</H3>
+      <ExampleSection title="欄位對照">
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
-          <div>
-            <div className="text-caption text-fg-muted mb-2 font-mono">default</div>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">default</SpecLabel>
             <Field>
               <FieldLabel>電子郵件</FieldLabel>
               <Input type="email" placeholder="name@example.com" />
               <FieldDescription>我們不會公開您的電子郵件</FieldDescription>
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-2 font-mono">required</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">required</SpecLabel>
             <Field required>
               <FieldLabel>姓名</FieldLabel>
               <Input placeholder="請輸入姓名" />
               <FieldDescription>本欄位為必填(label 前有星號 *)</FieldDescription>
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-2 font-mono">invalid</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">invalid</SpecLabel>
             <Field invalid>
               <FieldLabel>Email</FieldLabel>
               <Input type="email" defaultValue="invalid@" />
               <FieldError>請輸入有效的電子郵件地址</FieldError>
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-2 font-mono">disabled</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">disabled</SpecLabel>
             <Field disabled>
               <FieldLabel>方案</FieldLabel>
               <Input defaultValue="Pro 方案" />
               <FieldDescription>目前方案不可手動修改</FieldDescription>
             </Field>
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -452,12 +449,13 @@ export const FieldGroupBehavior: Story = {
   name: 'FieldGroup — 多 Field 堆疊',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>欄位間距</H3>
-        <Desc><code>FieldGroup</code> 用 <code>--layout-space-loose</code> 控制欄位間距，密度 md 為 16 px，lg 為 24 px。</Desc>
+      <ExampleSection
+        title="欄位間距"
+        description={<><code>FieldGroup</code> 用 <code>--layout-space-loose</code> 控制欄位間距，密度 md 為 16 px，lg 為 24 px。</>}
+      >
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
-          <div className="border border-dashed border-divider rounded-md p-4">
-            <div className="text-caption text-fg-muted mb-3 font-mono">垂直排列</div>
+          <ExampleGroup className="border border-dashed border-divider rounded-md p-4">
+            <SpecLabel as="div" className="font-mono">垂直排列</SpecLabel>
             <FieldGroup>
               <Field required>
                 <FieldLabel>姓名</FieldLabel>
@@ -472,9 +470,9 @@ export const FieldGroupBehavior: Story = {
                 <Input placeholder="選填" />
               </Field>
             </FieldGroup>
-          </div>
-          <div className="border border-dashed border-divider rounded-md p-4">
-            <div className="text-caption text-fg-muted mb-3 font-mono">水平排列</div>
+          </ExampleGroup>
+          <ExampleGroup className="border border-dashed border-divider rounded-md p-4">
+            <SpecLabel as="div" className="font-mono">水平排列</SpecLabel>
             {/* labelWidth:同表單 horizontal Field 必統一 label 寬(field-group.spec.md「FieldGroup labelWidth cascade」;硬規則在 field.spec.md「horizontal」)*/}
             <FieldGroup labelWidth={120}>
               <Field orientation="horizontal" required>
@@ -493,9 +491,9 @@ export const FieldGroupBehavior: Story = {
                 />
               </Field>
             </FieldGroup>
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -548,13 +546,12 @@ function CustomControlWiringDemo() {
 export const CustomControlWiring: Story = {
   name: '自訂控件接上 Field',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <div>
-        <H3>自訂編輯器的標籤和錯誤訊息</H3>
-        <Desc>用 <code>useFieldState()</code> 取得欄位狀態與識別碼。將 <code>labelId</code> 和 <code>descriptionId</code> 分別接到 <code>aria-labelledby</code> 和 <code>aria-describedby</code>。留空後離開編輯器，<code>aria-errormessage</code> 會指向 <code>errorId</code>。</Desc>
-      </div>
+    <ExampleSection
+      title="自訂編輯器的標籤和錯誤訊息"
+      description={<>用 <code>useFieldState()</code> 取得欄位狀態與識別碼。將 <code>labelId</code> 和 <code>descriptionId</code> 分別接到 <code>aria-labelledby</code> 和 <code>aria-describedby</code>。留空後離開編輯器，<code>aria-errormessage</code> 會指向 <code>errorId</code>。</>}
+    >
       <CustomControlWiringDemo />
-    </div>
+    </ExampleSection>
   ),
 }
 

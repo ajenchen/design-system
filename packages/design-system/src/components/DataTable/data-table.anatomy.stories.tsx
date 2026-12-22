@@ -12,9 +12,10 @@ import { createDataTableColumnHelper } from './data-table'
 import { DataTable } from './data-table'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import './column-types'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { productCatalog, type ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/DataTable/設計規格',
@@ -61,14 +62,11 @@ export const Overview: Story = {
 
     return (
       <ExampleStack>
-        <div>
-          <H3>表格結構</H3>
-          <Desc>一列代表一件商品。從左到右可核對品名、分類、庫存、單價、供貨狀態與上架日期。</Desc>
+        <ExampleSection title="表格結構" description="一列代表一件商品。從左到右可核對品名、分類、庫存、單價、供貨狀態與上架日期。">
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>各區行為</H3>
+        <ExampleSection title="各區行為">
           <DocTable>
               <thead><tr><Th>區域</Th><Th>行為</Th><Th>相關設定</Th></tr></thead>
               <tbody>
@@ -78,7 +76,7 @@ export const Overview: Story = {
                 <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時可自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
               </tbody>
             </DocTable>
-        </div>
+        </ExampleSection>
       </ExampleStack>
     )
   },
@@ -171,14 +169,14 @@ export const ColumnTypes: Story = {
 
     return (
       <ExampleStack>
-        <div>
-          <H3>同一列的五種格式</H3>
-          <Desc>用 <code>meta.type</code> 指定欄位類型。這裡的庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</Desc>
+        <ExampleSection
+          title="同一列的五種格式"
+          description={<>用 <code>meta.type</code> 指定欄位類型。這裡的庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</>}
+        >
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>欄位類型與檢視元件</H3>
+        <ExampleSection title="欄位類型與檢視元件">
           <DocTable>
               <thead><tr><Th>meta.type</Th><Th>檢視元件</Th><Th>預設對齊</Th><Th>用途</Th></tr></thead>
               <tbody>
@@ -196,7 +194,7 @@ export const ColumnTypes: Story = {
                 <tr><Td mono>url</Td><Td>LinkInput</Td><Td>靠左</Td><Td>供應商網站</Td></tr>
               </tbody>
             </DocTable>
-        </div>
+        </ExampleSection>
       </ExampleStack>
     )
   },
@@ -212,9 +210,7 @@ export const RowHeightMatrix: Story = {
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
     ]
     return (
-      <div>
-        <H3>標準列高</H3>
-        <Desc><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變。</Desc>
+      <ExampleSection title="標準列高" description={<><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變。</>}>
         <DocTable>
             <thead><tr><Th>size</Th><Th>列高 token</Th><Th>標準密度</Th><Th>寬鬆密度</Th><Th>字級</Th><Th>用途</Th></tr></thead>
             <tbody>
@@ -225,13 +221,13 @@ export const RowHeightMatrix: Story = {
           </DocTable>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <div key={size}>
-              <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)] font-mono">size="{size}"</div>
+            <ExampleGroup key={size}>
+              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
               <DataTable size={size} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-            </div>
+            </ExampleGroup>
           ))}
         </div>
-      </div>
+      </ExampleSection>
     )
   },
 }
@@ -248,14 +244,14 @@ export const AlignmentRule: Story = {
     ]
     return (
       <ExampleStack>
-        <div>
-          <H3>先看單價，再看品名</H3>
-          <Desc>金額靠右方便逐列比較大小，品名靠左方便從頭閱讀。要調整某一欄時，可用 <code>meta.align</code> 指定對齊方式。</Desc>
+        <ExampleSection
+          title="先看單價，再看品名"
+          description={<>金額靠右方便逐列比較大小，品名靠左方便從頭閱讀。要調整某一欄時，可用 <code>meta.align</code> 指定對齊方式。</>}
+        >
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>預設對齊方式</H3>
+        <ExampleSection title="預設對齊方式">
           <DocTable>
               <thead><tr><Th>資料類型</Th><Th>對齊</Th><Th>理由</Th></tr></thead>
               <tbody>
@@ -264,7 +260,7 @@ export const AlignmentRule: Story = {
                 <tr><Td mono>rowActions</Td><Td>固定在右側</Td><Td>橫向捲動時仍能操作這一列</Td></tr>
               </tbody>
             </DocTable>
-        </div>
+        </ExampleSection>
       </ExampleStack>
     )
   },
@@ -291,21 +287,18 @@ export const Features: Story = {
     }))
     return (
       <ExampleStack>
-        <div>
-          <H3>單欄與多欄排序</H3>
-          <Desc>
-            開啟 <code>enableSorting</code> 後，點 Product 依品名升冪排列，再按住 Shift 點 Price 加入第二個排序條件。
+        <ExampleSection
+          title="單欄與多欄排序"
+          description={<>開啟 <code>enableSorting</code> 後，點 Product 依品名升冪排列，再按住 Shift 點 Price 加入第二個排序條件。
             箭頭表示方向，數字表示順位，超過第九順位顯示「9+」。
-            點已排序的欄只會切換方向。要移除該欄，從欄位選單選「取消排序」。直接點未排序的欄則改用該欄單獨排序。
-          </Desc>
+            點已排序的欄只會切換方向。要移除該欄，從欄位選單選「取消排序」。直接點未排序的欄則改用該欄單獨排序。</>}
+        >
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>虛擬捲動</H3>
-          <Desc>這張表有 500 筆商品，表身高度上限為 400px。未分頁、有高度上限且超過 30 筆時，表格只繪製畫面內及附近的列。</Desc>
+        <ExampleSection title="虛擬捲動" description="這張表有 500 筆商品，表身高度上限為 400px。未分頁、有高度上限且超過 30 筆時，表格只繪製畫面內及附近的列。">
           <DataTable columns={columns} data={virtualData} maxHeight={400} />
-        </div>
+        </ExampleSection>
       </ExampleStack>
     )
   },
@@ -315,8 +308,7 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>表頭</H3>
+      <ExampleSection title="表頭">
         <DocTable>
             <thead>
               <tr>
@@ -353,11 +345,12 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>資料列</H3>
-        <Desc>勾選框或單選鈕表示選取狀態。選取後底色不變，滑過時仍會反白。<code>isRowSelectable</code> 回傳 false 時，只有選取功能停用。</Desc>
+      <ExampleSection
+        title="資料列"
+        description={<>勾選框或單選鈕表示選取狀態。選取後底色不變，滑過時仍會反白。<code>isRowSelectable</code> 回傳 false 時，只有選取功能停用。</>}
+      >
         <DocTable>
             <thead>
               <tr>
@@ -388,11 +381,9 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>唯讀儲存格</H3>
-        <Desc>各欄沿用對應元件的檢視色彩。</Desc>
+      <ExampleSection title="唯讀儲存格" description="各欄沿用對應元件的檢視色彩。">
         <DocTable>
             <thead>
               <tr>
@@ -410,7 +401,7 @@ export const ColorMatrix: Story = {
               <tr><Td mono>boolean</Td><Td>勾與叉都用 <TokenCell token="--foreground" />。</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -425,11 +416,12 @@ export const EmptyState: Story = {
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
     ]
     return (
-      <div>
-        <H3>保留表頭，讓人知道缺少哪種資料</H3>
-        <Desc>預設由 <code>Empty</code> 顯示「沒有資料」。正式頁面可用 <code>emptyState</code> 說明原因和下一步。</Desc>
+      <ExampleSection
+        title="保留表頭，讓人知道缺少哪種資料"
+        description={<>預設由 <code>Empty</code> 顯示「沒有資料」。正式頁面可用 <code>emptyState</code> 說明原因和下一步。</>}
+      >
         <DataTable columns={columns} data={[]} maxHeight="none" />
-      </div>
+      </ExampleSection>
     )
   },
 }
@@ -444,20 +436,18 @@ export const BorderedProp: Story = {
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
     ]
     return (
-      <div>
-        <H3>何時隱藏外框</H3>
-        <Desc>表格放在已有外框的卡片內，且資料少到不必捲動時，可關閉外框以免出現兩層框線。</Desc>
+      <ExampleSection title="何時隱藏外框" description="表格放在已有外框的卡片內，且資料少到不必捲動時，可關閉外框以免出現兩層框線。">
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)] font-mono">bordered=&#123;true&#125;（預設）</div>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">bordered=&#123;true&#125;（預設）</SpecLabel>
             <DataTable columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)] font-mono">bordered=&#123;false&#125;</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">bordered=&#123;false&#125;</SpecLabel>
             <DataTable bordered={false} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
     )
   },
 }
@@ -468,9 +458,7 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>一般模式</H3>
-        <Desc>用 Tab 依序走到可操作的表頭、勾選框和可編輯的格子。表身可以捲動時，也可用 Tab 移入捲動區。</Desc>
+      <ExampleSection title="一般模式" description="用 Tab 依序走到可操作的表頭、勾選框和可編輯的格子。表身可以捲動時，也可用 Tab 移入捲動區。">
         <DocTable>
             <thead><tr><Th>位置</Th><Th>鍵盤操作</Th></tr></thead>
             <tbody>
@@ -483,10 +471,11 @@ export const Accessibility = {
               <tr><Td>列尾操作</Td><Td>透過 <code>rowActions</code> 提供三個以上的動作時，建議將較少用的收進「更多」選單，讓鍵盤也能操作。</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-      <div>
-        <H3>試算表模式</H3>
-        <Desc>開啟 <code>spreadsheetMode</code> 後，焦點框會跟著目前操作的格子或控制項移動，同一時間只顯示一個。</Desc>
+      </ExampleSection>
+      <ExampleSection
+        title="試算表模式"
+        description={<>開啟 <code>spreadsheetMode</code> 後，焦點框會跟著目前操作的格子或控制項移動，同一時間只顯示一個。</>}
+      >
         <DocTable>
             <thead><tr><Th>目的</Th><Th>鍵盤操作</Th></tr></thead>
             <tbody>
@@ -495,9 +484,8 @@ export const Accessibility = {
               <tr><Td>回到表格</Td><Td>在格內控制項按 F2 或 Esc 回到格子，再按 Esc 清除游標。若表格放在對話框或側邊面板，繼續按 Esc 才會關閉外層。</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-      <div>
-        <H3>螢幕報讀器</H3>
+      </ExampleSection>
+      <ExampleSection title="螢幕報讀器">
         <DocTable>
             <thead><tr><Th>項目</Th><Th>報讀內容</Th></tr></thead>
             <tbody>
@@ -507,7 +495,7 @@ export const Accessibility = {
               <tr><Td>排序與拖曳</Td><Td>排序變更時播報方向與順位。拖曳列或欄時播報移動位置及結果。</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
