@@ -221,7 +221,7 @@ Panel 展開後的 column picker 結構:
 
 ### 驗證時機
 - **每次欄位選取(時 / 分 / 秒任一改變)當下即 commit value 給 `onChange`**(eager commit,非 OK 才送)。OK 鈕(「確定」)只負責關閉 Panel,不另行 commit。`此刻` 按鈕則一次 commit 當前時間並關閉 Panel;依 `minuteStep` / `secondStep` 取最近一格,不跨小時
-- `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」(做法同 DatePicker,`../DatePicker/date-picker.spec.md`「不可選日期」)【這句字 AI 推導】
+- `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」(做法同 DatePicker,`../DatePicker/date-picker.spec.md`「不可選日期」)。按不得的依據:[rc-picker(Ant 的面板)](https://github.com/react-component/picker/blob/ce15063aee1c9dde9155fa98531d0a14d93360f7/src/PickerInput/Popup/Footer.tsx#L73-L91)「disabled={nowDisabled}」、[Element Plus](https://github.com/element-plus/element-plus/blob/2d4feb2952e68bc07a2a109fdda0ab3f2ff47b07/packages/components/date-picker-panel/src/date-picker-com/panel-date-pick.vue#L212)「:disabled="disabledNow"」、[MUI X 捷徑](https://github.com/mui/mui-x/blob/4dd2a2eb1ab206288b2095a99a0117adf9c20bb4/packages/x-date-pickers/src/PickersShortcuts/PickersShortcuts.tsx#L85)「disabled: !isValidValue(newValue)」,三家都在那個值不可選時停用。【原因那句字 AI 推導:同三家停用時都不附原因,沒有現成的字可照;附原因照 `../Tooltip/tooltip.spec.md`「觸發點是停用的控件」】
 - 若 consumer 需要 form-level 必填驗證 → 外層 `<Field>` + `<FieldError>` 承擔(不是 TimePicker 本體責任)
 
 ### Loading

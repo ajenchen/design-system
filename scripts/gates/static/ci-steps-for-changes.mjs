@@ -178,14 +178,21 @@ const PATH_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\
  */
 const TAG_NAME_ARG = /\bcreateElement\(\s*(['"`])[A-Za-z][\w-]*\1/g
 /**
+ * `end: 'template'` / `mode === 'generated'` / `type: 'docs'` 這類:單一個字、當類別名稱用(欄位或變數叫 type / mode / kind / state / phase / end / id / status / value),
+ * 剛好跟頂層資料夾同名,不是路徑 —— 收字面之前先拿掉。錨(0.1.0-beta.168):scripts/lib/source-comments.mjs 的剖析狀態 `end: 'template'` 讓三個瀏覽器 job
+ * 只改範本 package.json 也被選到。只認這幾個欄位名:掃描根清單(陣列)裡的單字是真的要讀的資料夾,照收;
+ * 帶 `/` 的一律照收(寧可多列)。
+ */
+const CATEGORY_WORD = /\b(type|mode|kind|state|phase|end|id|status|value)(\s*(?::|[!=]==?|=(?![=>]))\s*)(['"`])(?:packages|scripts|infra|governance|apps|template|\.github|\.claude|\.agents|\.codex|generated|docs)\3/g
+/**
  * 規則宣告與核對紀錄(`@implements` / `@implements-reviewed` 那一行,連同它縮排的續行):逐字引別份檔的句子、寫給人看的出處,
  * 不是這支腳本會讀的路徑 —— 收路徑字面與整庫掃描之前先拿掉(0.1.0-beta.168:header-tabs-slot-invariants.mjs 的核對紀錄寫了
  * 「原話在 `governance/backlog/items.json` BL-651 的 evidence」,只改待辦也選到兩個瀏覽器 job;同族前例 be077f407 是說明字串)。
  * 續行 = 緊接著、註解記號後至少兩個空白、不是另一個 @ 標記的註解行。註解裡其餘的字照舊收(寧可多列)。
  */
 const ANNOTATION_BLOCK = /^[ \t]*(?:\/\/|\*|#)[ \t]*@implements(?:-reviewed)?\b[^\n]*(?:\n[ \t]*(?:\/\/|\*|#)[ \t]{2,}(?!@)[^\n]*)*/gm
-/** 收路徑字面 / 整庫掃描用的原始碼:拿掉規則宣告與核對紀錄、HTML 標籤名參數(footprint 與 wholeRepoScripts 共用) */
-export const scannableSource = (text) => text.replace(ANNOTATION_BLOCK, '').replace(TAG_NAME_ARG, 'createElement(')
+/** 收路徑字面 / 整庫掃描用的原始碼:拿掉規則宣告與核對紀錄、HTML 標籤名參數、當類別名稱用的單字(footprint 與 wholeRepoScripts 共用) */
+export const scannableSource = (text) => text.replace(ANNOTATION_BLOCK, '').replace(TAG_NAME_ARG, 'createElement(').replace(CATEGORY_WORD, '$1$2null')
 const GLOB_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\.github|\.claude|\.agents|\.codex|generated|docs)\/[^'"`\s$()]*[*?{[][^'"`\s$()]*)['"`]/g
 
 /** glob 樣式 → 錨定的 RegExp(比到資料夾 = 底下全部);寫法不完整(大括號 / 中括號沒收尾)→ 退回萬用字元前的固定前綴(寧可多列) */

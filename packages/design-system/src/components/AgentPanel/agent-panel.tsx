@@ -478,7 +478,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 判定全 DS 一支 lib/overlay-escape.ts `useEscapeRegion`(含 Tooltip 特例、輸入法、欄位自己那一層);面板永不進 Radix DismissableLayer(負向鐵律)。
     useEscapeRegion(rootRef, { onEscapeClose: overlayActive ? onClose : undefined })
 
-    // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,AI 推導 WCAG 2.4.3)。
+    // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,出處也在那裡;WCAG 2.4.3)。
     // 「開啟」= 面板從看不到變看得到;已開著、只因版面變窄而變成浮層的不算。
     // 並排另外要求是**從關到開**:頁面載入時就開著、版面讓它重新露出來,都不搶頁面的焦點。
     // 掛上時就開著的也不算 —— 分不出是使用者按的還是換頁帶進來的;開關交給 AgentPanelDock(關著也掛著)就看得到「關」。
