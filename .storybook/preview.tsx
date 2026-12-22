@@ -4,10 +4,10 @@
 import '../src/globals.css'
 import preview, { sharedParameters } from '@qijenchen/storybook-config/preview'
 import { DocumentLevelProvider } from '@/design-system/stories-helpers/examples/section-heading'
-import { setComponentSource } from '@qijenchen/storybook-config/dist/addons/ds-devmode/utils/component.js'
+import { addComponentSource } from '@qijenchen/storybook-config/dist/addons/ds-devmode/utils/component.js'
 
-// 這裡的 story 直接載入原始碼，不經過安裝的套件。Dev Mode 要用同一份公開匯出才認得出元件。
-setComponentSource(() => import('@/design-system/index'))
+// 設計系統的 story 直接載入原始碼，apps 的畫面用安裝的套件。兩份都登記，Dev Mode 才都認得出元件。
+addComponentSource(() => import('@/design-system/index'))
 
 // Keep the default export statically object-shaped so Storybook's config parser can inspect it
 // without emitting a false CSF parsing warning for an imported identifier.

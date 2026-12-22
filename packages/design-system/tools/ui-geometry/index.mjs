@@ -16,6 +16,13 @@ import { readFileSync } from 'node:fs'
 
 export const UI_GEOMETRY_CONTRACT_URL = new URL('./contract.json', import.meta.url)
 export const UI_GEOMETRY_CONTRACT_VERSION = 2
+/** 設計系統自己畫、對比已被規格明文接受的元素(手寫,不是產生的);形狀不對就丟錯,不讀成空清單 */
+export function loadAcceptedContrast(url = new URL('./accepted-contrast.json', import.meta.url)) {
+  const { version, elements, token, minContrast } = JSON.parse(readFileSync(url, 'utf8'))
+  if (version !== 1 || !/^--[a-z-]+$/.test(token) || !(minContrast >= 3) || !Array.isArray(elements) || !elements.length ||
+      elements.some(({ id, selector }) => !id || !selector)) throw new Error('accepted-contrast.json 形狀不對')
+  return { token, minContrast, selectors: elements.map(({ selector }) => selector) }
+}
 /** 對照表每一列的量法;量具(UI_GEOMETRY_PROBE)與判定(judgeUiGeometry)各有一段 */
 export const UI_GEOMETRY_KINDS = Object.freeze(['radius', 'box-height-token', 'row-height-tier', 'compressible-action-gap'])
 
