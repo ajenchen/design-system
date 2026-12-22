@@ -59,9 +59,8 @@ Example:
 <!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#搬動規則的雙向處理 「**規則有家、也有路標**,不可只搬走不留索引」 -->
 
 Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 provider cache 當 authority):
-- 6 月無 git log 變動 + **現況已不符** + 不在 `governance/memory/MEMORY.md` index head = stale candidate(per SKILL.md `# Retire rules` Memory file 列)
-- file 存在但 MEMORY.md 沒 entry = orphan(可能 retire 漏刪)
-- entry 存在但 file 不在 = broken pointer
+- **現況已不符**(對照現行檔案與規則逐句看)= stale candidate(per SKILL.md `# Retire rules` Memory file 列)
+- 檔與索引對不上(orphan / broken pointer)由 `node scripts/tools/validate-memory-contract.mjs` 判,CI 會紅,不人工重查
 - **Planning 狀態**(2026-11-17 改判法):以 `node scripts/tools/validate-planning-registry.mjs` 為準 —— 每份 planning 都要登記在 `governance/planning/registry.json` 並有 status;只檢查 `status: active` 的計畫有沒有入口指標(MEMORY.md「Project (active work)」或 AGENTS 導航)。舊判法(逐檔拿檔名去 memory 搜)會把已登記的 reference / completed 文件誤報成孤兒(2026-11-17 實測 48 份裡 44 份誤報)。
 
 **Output**:stale / orphan / broken pointer 3-class list
