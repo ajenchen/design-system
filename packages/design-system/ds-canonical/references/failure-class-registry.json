@@ -3220,7 +3220,7 @@
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#視覺規則","sha":"9f100b1be02b","reason":"指示點那條改成「顏色見「配色」,現張加寬」,不再重講顏色,由 PhotoColorsStayFixed 的 play 量"},
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#為何 dots 不用 tabs 模型(canonical,2026-06-12)","sha":"ce57ce20205d","rest":true,"reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況(這次拿掉「3. **compound API**:`CarouselItem`」)(這次拿掉「3. **compound API**:`CarouselItem`」)"},
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設","sha":"e11681d89f5e","rest":true,"reason":"文字收斂:改後「(I18nProvider `carousel.slideLabel` 可換;傳 `aria-label` 時用傳的)」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#視覺規格","sha":"a9c8b76822cc","reason":"箭頭那條「**疊在照片上**(靜止、滑過、按住)」只指到配色與 color.spec,取代原本不分位置都換底色的寫法;由 PhotoColorsStayFixed 的 play 量"},
+  {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#視覺規格","sha":"2c33a160d365","reason":"箭頭那條「**疊在照片上的底色與邊框**(靜止、滑過、按住)」只指到配色與 color.spec,取代原本不分位置都換底色的寫法;由 PhotoColorsStayFixed 的 play 量"},
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#hover-only 顯示(本 DS 視覺慣例)","sha":"cdcec6c50337","reason":"文字收斂:改後「- **邊界**(沒開循環 `opts.loop` 時):`canScrollPre」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#何時用","sha":"acc2aeede649","reason":"文字收斂:改後「官網首頁的客戶推薦;文字卡的箭頭不能壓在字上,照」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#定位","sha":"c083bc8b6bff","reason":"文字收斂:改後「透過箭頭 / 指示點 / 拖曳切換至同類的其他視覺（圖片、」;沒有新增可機器判的數值,行為照程式現況"},

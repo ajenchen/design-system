@@ -153,7 +153,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 - 尺寸:`size="md"` 對應 `--field-height-md`(default/md 32px / lg 36px),iconOnly 正方形
 - 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
 - hover / focus-visible:繼承 Button tertiary variant 的 token,不自訂
-- **疊在照片上**(靜止、滑過、按住):顏色見「配色」,為什麼可以半透明、對比多少住 `../../tokens/color/color.spec.md`「Surface 分層」。產品換了 `variant` 就照那個 variant 自己的底與框
+- **疊在照片上的底色與邊框**(靜止、滑過、按住):見「配色」,為什麼可以半透明、對比多少住 `../../tokens/color/color.spec.md`「Surface 分層」。產品換了 `variant` 就照那個 variant 自己的底與框
 - 圖標:`startIcon={ChevronLeft}` / `startIcon={ChevronRight}`,尺寸由 Button 內部程式化決定
 - **絕對定位 wrapper**:Button 外層 `<div>` 負責 `absolute` 定位 + hover-only opacity(`group-hover/carousel:opacity-100` / `has-[:focus-visible]:opacity-100`);Button 本身不做任何定位或可見性邏輯(職責分離)
 
