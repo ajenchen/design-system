@@ -5,7 +5,7 @@ import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody } f
 import { EDITABLE_TITLE_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
@@ -37,7 +37,7 @@ export const Overview: Story = {
         <Desc>Popover / PopoverTrigger / PopoverContent 沿用 Radix Popover 的同名 prop（定位 / 開關 / modal 等 props 與 Radix 一致），並接上設計系統 token。唯一例外:PopoverContent 覆寫兩處 a11y 行為(<code>onOpenAutoFocus</code> 讓開啟焦點落 body 首個互動元素、自動接線 <code>aria-labelledby</code>),故行為非全等 Radix，詳「A11y 預設」段。Props 依宣告元件分開寫——定位類(align / side / sideOffset / collisionPadding)寫在 {'<PopoverContent>'} 上,開關 / modal 類(open / onOpenChange / defaultOpen / modal)寫在最外層 {'<Popover>'}(Root)上,× 的讀屏名稱(closeAriaLabel)寫在 {'<PopoverHeader>'} 上;寫錯元件不會生效(見「所屬元件」欄)。完整 API 見 <a href="https://www.radix-ui.com/primitives/docs/components/popover" className="text-primary underline hover:text-primary-hover" target="_blank" rel="noreferrer">Radix Popover 官方文件</a>。</Desc>
         <ScrollArea>
           {/* @anatomy-exempt-next: Props 速查表為純文件對照(prop/type/default),非元件資料展示;DataTable 過重 */}
-          <table className="text-caption border-collapse">
+          <DocTable>
             <thead><tr><Th>Prop</Th><Th>所屬元件</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td mono>align</Td><Td mono>PopoverContent</Td><Td mono>'start' | 'center' | 'end'</Td><Td mono>'center'</Td><Td>相對觸發點的對齊</Td></tr>
@@ -49,7 +49,7 @@ export const Overview: Story = {
               <tr><Td mono>modal</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td><code>true</code> 時鎖定背景捲動與互動，焦點留在面板內</Td></tr>
               <tr><Td mono>closeAriaLabel</Td><Td mono>PopoverHeader</Td><Td mono>string</Td><Td mono>「關閉」</Td><Td>右上 × 的讀屏名稱。沒傳時先看 <code>I18nProvider</code> 的 <code>popover.close</code>,再沒有才念「關閉」</Td></tr>
             </tbody>
-          </table>
+          </DocTable>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
       </div>
@@ -129,8 +129,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>面板外觀</H3>
         <Desc>Popover 和 Dialog 共用背景、邊框、圓角與陰影。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>層</Th><Th>Token</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td>背景</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td><Td>浮層背景(比 surface 高一階)</Td></tr>
@@ -143,9 +142,7 @@ export const ColorMatrix: Story = {
               <tr><Td>標題列與底部列內距</Td><Td mono>px-[loose] py-[tight]</Td><Td>中間區域另依內容調整內距</Td></tr>
               <tr><Td>Portal z-index</Td><Td mono>z-50</Td><Td>Radix Portal 統一層級,避開一般頁面內容</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -160,17 +157,14 @@ export const SizeMatrix: Story = {
         {/* 2026-11-29 前這裡另放兩顆內容不同的篩選浮層(勾選群組自組、className="w-96" 改寬)示範寬度,與檢閱器的 width 切換重複 → 改成對照表;
             值與用途照 popover.spec.md「邊界案例」寬度(width)那一條 */}
         <Desc>寬度走 <code>PopoverContent</code> 的 <code>width</code>(不用 className 改寬)。實際寬度在「元件檢閱器」切 <code>width</code> 看(288 / 320 / 384)。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>width</Th><Th>寬度</Th><Th>用在</Th></tr></thead>
             <tbody>
               <tr><Td mono>未指定</Td><Td mono>18rem(288px)</Td><Td>簡短的篩選 / 設定面板</Td></tr>
               <tr><Td mono>數字(例 384)</Td><Td mono>固定像素寬，左右各保留 1rem</Td><Td>長選項或多欄條件</Td></tr>
               <tr><Td mono>{"'hug'"}</Td><Td mono>跟內容</Td><Td>由排序、進階篩選等內容決定寬度</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
@@ -186,7 +180,7 @@ export const StateBehavior: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3 paragraph>開啟與關閉</H3>
+        <H3>開啟與關閉</H3>
         <Desc>點擊觸發點後，面板從對應方向滑入，搭配 <code>fade-in</code> 和 <code>zoom-in-95</code>。關閉時只淡出與縮小。</Desc>
         <ul className="text-caption text-fg-muted list-disc pl-5 space-y-1">
           <li>按 Esc 或按右上角的關閉按鈕收起面板。</li>

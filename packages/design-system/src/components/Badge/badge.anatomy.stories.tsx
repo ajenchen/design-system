@@ -7,9 +7,8 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Badge } from './badge'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Badge/設計規格',
@@ -42,21 +41,6 @@ const VARIANT_DESC: Record<VariantKey, string> = {
   low:      '被動計數——總數、已完成數量',
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   小標 + 說明 + 內容 = 共用 `ExampleSection`(tutorial-page.tsx;A4:標題 ↔ 說明 2px、標題區 → 內容 loose);
-   TkVal / Swatch / PropRow / BpZone = anatomy-utils 共用版(原本逐字抄一份;Swatch 共用版預設 sm,本頁的色塊照舊傳 md)。
-   Th / Td 留在本頁:列樣式 `p-2 border-b border-divider` 跟共用版(四邊框 + 底色表頭)不同。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
@@ -87,36 +71,36 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Count mode */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">Count 模式</span>
+            <SpecLabel className="font-medium">Count 模式</SpecLabel>
             <div className="flex gap-4">
               <div className="flex flex-col items-center gap-1">
                 <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2">
-                  <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>count</span>
                 </div>
-                <span className="text-[10px] text-fg-muted font-mono">個位數 → 正圓</span>
+                <SpecLabel className="font-mono">個位數 → 正圓</SpecLabel>
               </div>
               <div className="flex flex-col items-center gap-1">
                 <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2 gap-1">
-                  <span className="rounded px-1 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-1 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>px</span>
-                  <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>count</span>
-                  <span className="rounded px-1 py-1 text-[11px] font-mono border border-dashed"
+                  <span className="rounded px-1 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>px</span>
                 </div>
-                <span className="text-[10px] text-fg-muted font-mono">多位數 → 膠囊</span>
+                <SpecLabel className="font-mono">多位數 → 膠囊</SpecLabel>
               </div>
             </div>
           </div>
           {/* Dot mode */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">Dot 模式</span>
+            <SpecLabel className="font-medium">Dot 模式</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full p-3">
-              <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+              <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                 style={{ borderColor: 'var(--warning)', backgroundColor: 'var(--warning-subtle)', color: 'var(--warning-text)' }}>dot</span>
             </div>
-            <span className="text-[10px] text-fg-muted font-mono">6×6px · 無文字</span>
+            <SpecLabel className="font-mono">6×6px · 無文字</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -136,8 +120,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -149,9 +132,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -178,13 +159,13 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Variant</span>
+          <SpecLabel className="w-16 shrink-0">Variant</SpecLabel>
           <SegmentedControl size="sm" aria-label="Variant" value={variant} onValueChange={(v) => setVariant(v as VariantKey)}>
             {(isDot ? VARIANTS.filter((v) => v === 'critical' || v === 'high') : VARIANTS).map((v) => <SegmentedControlItem key={v} value={v}>{v}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Mode</span>
+          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
           <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => { setMode(v as ModeKey); if (v === 'dot' && variant !== 'critical' && variant !== 'high') setVariant('critical') }}>
             <SegmentedControlItem value="count">count</SegmentedControlItem>
             <SegmentedControlItem value="dot">dot</SegmentedControlItem>
@@ -192,7 +173,7 @@ const InspectorInner = () => {
         </div>
         {!isDot && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-fg-muted w-16 shrink-0">Count</span>
+            <SpecLabel className="w-16 shrink-0">Count</SpecLabel>
             <SegmentedControl size="sm" aria-label="Count" value={String(count)} onValueChange={(v) => setCount(Number(v))}>
               {[1, 5, 12, 99, 150].map((n) => <SegmentedControlItem key={n} value={String(n)}>{n}</SegmentedControlItem>)}
             </SegmentedControl>
@@ -219,20 +200,20 @@ const InspectorInner = () => {
                 <div className="flex items-center justify-center rounded-full overflow-hidden"
                   style={{ width: 40, height: 40, background: Z.dim.bg, border: `2px solid ${Z.dim.outline}` }}>
                   <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-[11px] font-mono font-bold" style={{ color: Z.dim.text }}>6px</span>
+                    <span className="text-caption font-mono font-bold" style={{ color: Z.dim.text }}>6px</span>
                     {/* 淡化的次要標註 = 色彩 token(不用數字透明度;opacity.spec.md 只有 disabled 一個 role) */}
-                    <span className="text-[9px] font-mono text-fg-muted">dot</span>
+                    <SpecLabel className="font-mono">dot</SpecLabel>
                   </div>
                 </div>
                 <div className="ml-3 flex flex-col gap-0.5">
                   <TkVal token="w-1.5 h-1.5" value="6×6px" />
-                  <span className="font-mono text-[10px] text-fg-muted">rounded-full · 無文字</span>
+                  <SpecLabel className="font-mono">rounded-full · 無文字</SpecLabel>
                 </div>
               </div>
             ) : (
               /* Count blueprint */
               <>
-                <div className="flex items-center gap-4 text-[10px]">
+                <div className="flex items-center gap-4 text-caption">
                   {[{ c: Z.pad, l: '左右內距' }, { c: Z.label, l: 'Count 文字' }].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -255,12 +236,12 @@ const InspectorInner = () => {
                     <div className="ml-1.5"><TkVal token="h-4" value="16px" /></div>
                   </div>
                 </div>
-                <p className="text-[10px] text-fg-muted">
+                <SpecLabel as="p">
                   {isMultiDigit
                     ? '多位數：px-1 左右 padding → 膠囊形'
                     : '個位數：min-w-4 = 寬高 16px → 正圓'
                   }
-                </p>
+                </SpecLabel>
               </>
             )}
           </div>
@@ -269,19 +250,19 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[280px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             {!isDot && <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>}
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             {isDot ? (
               <>
                 <PropRow label="尺寸"><TkVal token="w-1.5 h-1.5" value="6×6px" /></PropRow>
@@ -298,7 +279,7 @@ const InspectorInner = () => {
           {/* TYPOGRAPHY */}
           {!isDot && (
             <div className="px-4 py-1">
-              <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
+              <PropGroupTitle>Typography</PropGroupTitle>
               <PropRow label="Font"><TkVal token="text-[10px]" value="10px" /></PropRow>
               <PropRow label="Weight"><TkVal token="font-medium" value="500" /></PropRow>
               <PropRow label="Line-h"><TkVal token="leading-none" value="1" /></PropRow>
@@ -307,7 +288,7 @@ const InspectorInner = () => {
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
+            <PropGroupTitle>Style</PropGroupTitle>
             <PropRow label="Radius"><TkVal token="rounded-full" value="9999px" /></PropRow>
           </div>
         </div>
@@ -337,78 +318,71 @@ export const ColorMatrix = {
       <ExampleSection title="Variant 色彩對照" description="數字有四種強度，圓點只提供 high 和 critical。" />
     {/* Count mode */}
     <ExampleSection title="Count 模式">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th><Th>Text</Th></tr></thead>
           <tbody>
             {VARIANTS.map((v) => {
               const c = TOKEN_MAP[v]
               return (
                 <tr key={v}>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  <Td mono>{v}</Td>
+                  <Td>
                     <div className="flex items-center gap-2">
                       <Badge count={3} variant={v} />
                       <Badge count={42} variant={v} />
                       <Badge count={150} variant={v} max={99} />
                     </div>
-                  </td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.bg} size="md" />
-                      <span className="font-mono text-[12px] text-fg-secondary">{c.bg}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{c.bg}</SpecLabel>
                     </span>
-                  </td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.text} size="md" />
-                      <span className="font-mono text-[12px] text-fg-secondary">{c.text}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{c.text}</SpecLabel>
                     </span>
-                  </td>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Dot mode */}
     <ExampleSection title="Dot 模式">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th></tr></thead>
           <tbody>
             {VARIANTS.map((v) => {
               const c = TOKEN_MAP[v]
               return (
                 <tr key={v}>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  <Td mono>{v}</Td>
+                  <Td>
                     {(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}
-                  </td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  </Td>
+                  <Td>
                     {(v === 'critical' || v === 'high') ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
-                        <span className="font-mono text-[12px] text-fg-secondary">{c.bg}</span>
+                        <SpecLabel tone="secondary" className="font-mono">{c.bg}</SpecLabel>
                       </span>
                     ) : <span className="text-fg-muted text-caption">—</span>}
-                  </td>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Button pairing guidance */}
     <ExampleSection title="底色與最低強度" description="依底色找出最容易看清的最低強度。訊息若更急迫，保留較高的強度。">
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr><Th>容器</Th><Th>Contrast floor（最低層級）</Th></tr></thead>
           <tbody>
             {[
@@ -421,9 +395,7 @@ export const ColorMatrix = {
               <tr key={container}><Td>{container}</Td><Td>{floor}</Td></tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -440,8 +412,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="尺寸 Token 對照" description="Badge 只有兩種固定尺寸模式，不隨 density 變化。Count 模式高 16px，Dot 模式 6×6px。" />
     {/* Token comparison */}
-    <ScrollArea>
-      <table className="border-collapse text-caption">
+    <DocTable>
         <thead><tr>
           <Th>屬性</Th>
           <Th>Count 模式</Th>
@@ -463,7 +434,7 @@ export const SizeMatrix = {
                 {row.count.token !== '—' ? (
                   <div className="flex flex-col gap-0.5">
                     <span className="text-fg-secondary">{row.count.token}</span>
-                    {row.count.value && <span className="text-fg-muted text-[10px]">{row.count.value}</span>}
+                    {row.count.value && <SpecLabel>{row.count.value}</SpecLabel>}
                   </div>
                 ) : (
                   <span className="text-fg-muted">—</span>
@@ -473,7 +444,7 @@ export const SizeMatrix = {
                 {row.dot.token !== '—' ? (
                   <div className="flex flex-col gap-0.5">
                     <span className="text-fg-secondary">{row.dot.token}</span>
-                    {row.dot.value && <span className="text-fg-muted text-[10px]">{row.dot.value}</span>}
+                    {row.dot.value && <SpecLabel>{row.dot.value}</SpecLabel>}
                   </div>
                 ) : (
                   <span className="text-fg-muted">{row.dot.value || '—'}</span>
@@ -482,14 +453,11 @@ export const SizeMatrix = {
             </tr>
           ))}
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead><tr>
             <Th>Variant</Th>
             <Th>個位數</Th>
@@ -500,17 +468,15 @@ export const SizeMatrix = {
           <tbody>
             {VARIANTS.map((v) => (
               <tr key={v}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                <td className="p-3 border-b border-divider align-middle"><Badge count={3} variant={v} /></td>
-                <td className="p-3 border-b border-divider align-middle"><Badge count={42} variant={v} /></td>
-                <td className="p-3 border-b border-divider align-middle"><Badge count={150} variant={v} max={99} /></td>
-                <td className="p-3 border-b border-divider align-middle">{(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}</td>
+                <Td mono>{v}</Td>
+                <Td><Badge count={3} variant={v} /></Td>
+                <Td><Badge count={42} variant={v} /></Td>
+                <Td><Badge count={150} variant={v} max={99} /></Td>
+                <Td>{(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}</Td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),

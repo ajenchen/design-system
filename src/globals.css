@@ -18,6 +18,8 @@
 /* DS runtime SSOT: tokens + component CSS + base/runtime utilities.
    Keep repo-root Storybook and consumers on the same aggregator to prevent drift. */
 @import "../packages/design-system/src/styles/tokens.css";
+/* 文件樣式的正本:說明頁只在這個 Storybook 渲染,所以從這裡匯入,不進上面那份給消費端的彙總檔。 */
+@import "../packages/design-system/src/styles/document.css";
 
 /* 說明頁的行內程式碼字樣(`<code>`)一律不斷行(2026-11-21,SIB-PV)。
    為什麼:瀏覽器允許在「-」後面換行,`--field-height-*`、`opacity-disabled`、`--bg-disabled` 這類 token / class 名

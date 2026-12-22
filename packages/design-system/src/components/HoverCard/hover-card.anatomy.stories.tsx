@@ -12,10 +12,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/設計規格',
@@ -47,32 +46,26 @@ export const Overview: Story = {
 
       <div>
         <H3>定位與動畫</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>職責</Th><Th>實作</Th></tr></thead>
             <tbody>
               <tr><Td>浮層層級</Td><Td mono>z-50</Td></tr>
               <tr><Td>進出場動畫</Td><Td>淡入淡出、縮放，並依實際方向滑動</Td></tr>
               <tr><Td>sideOffset（距觸發點）</Td><Td mono>8px</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
               <tr><Td mono>HoverCard</Td><Td mono>openDelay = 700ms，closeDelay = 200ms</Td></tr>
               <tr><Td mono>HoverCardTrigger</Td><Td mono>asChild（沿用可聚焦的子元素）</Td></tr>
               <tr><Td mono>HoverCardContent</Td><Td mono>side = bottom，align = center，collisionPadding = 8px</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -83,7 +76,7 @@ export const VisualVariants: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3 paragraph>跟隨主題的名片</H3>
+        <H3>跟隨主題的名片</H3>
         <Desc><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200。ProfileCard 自帶內距。</Desc>
         <div className="flex items-center gap-6">
           <p className="text-body">

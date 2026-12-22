@@ -1,9 +1,8 @@
 // @anatomy-rationale: 見 dialog.spec.md「anatomy story 結構」。
 //   Inspector N/A — 設計規格頁不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);可調的 props 列在元件總覽的 Props 速查,開起來的樣子在展示頁。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 設計規格頁只留表格與量測,不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);開起來的樣子在「展示」頁。
 // 2026-10-28 前這頁還留著元件檢閱器(一進頁就開著的對話框)、高度行為兩則、尺寸表四顆開啟鈕、狀態行為兩則對話框,
@@ -27,8 +26,7 @@ export const Overview: Story = {
 
       <div>
         <H3>結構說明</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>區塊</Th><Th>CSS</Th><Th>用途</Th></tr></thead>
             <tbody>
               <tr><Td mono>DialogHeader</Td><Td mono>border-b, px-loose py-tight</Td><Td>左側顯示標題，右側放操作與關閉鈕。</Td></tr>
@@ -36,15 +34,12 @@ export const Overview: Story = {
               <tr><Td mono>DialogFooter</Td><Td mono>border-t, px-loose py-tight</Td><Td>操作按鈕靠右，間距為 <code>gap-2</code>。</Td></tr>
               <tr><Td mono>DialogPaneHeader</Td><Td mono>同 DialogHeader</Td><Td>單欄標頭含 DialogPaneTitle，可加右側操作（actions）或下方分頁（tabsSlot）。closable 的 × 只關閉該欄，onBack 在標題前加返回鈕。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -56,9 +51,7 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -75,8 +68,7 @@ export const SizeMatrix: Story = {
           比較<StoryLink kind="Design System/Components/Dialog/展示" name="大檔位:對話框裡放表格">表格預覽</StoryLink>與
           <StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>。內容放不下時加寬，避免水平捲動。
         </Desc>
-        <ScrollArea className="mb-4">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>檔位</Th>
@@ -91,9 +83,7 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>640</Td><Td mono>608 / 592</Td><Td>表格、拖放上傳區或圖片預覽</Td></tr>
               <tr><Td mono>xl</Td><Td mono>960</Td><Td mono>928 / 912</Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <p className="text-footnote text-fg-muted">
           四邊各留 <code>--layout-space-viewport-inset</code>（48 px）。可用寬度以視窗或指定的 <code>portalContainer</code> 為準。
           容器窄於 496、576、736、1056 px 時，sm、md、lg、xl 分別開始內縮。超過 xl 的內容優先考慮改用整頁或側板。
@@ -112,8 +102,7 @@ export const StateBehavior: Story = {
         <Desc>
           點遮罩或按 Esc 等同返回。即使是刪除確認框，也不會執行刪除。
         </Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>關閉方式</Th>
@@ -126,24 +115,19 @@ export const StateBehavior: Story = {
               <tr><Td>點遮罩</Td><Td>關閉 = 返回</Td></tr>
               <tr><Td>程式關閉</Td><Td mono>setOpen(false)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>焦點移動</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>階段</Th><Th>行為</Th></tr></thead>
             <tbody>
               <tr><Td>開啟</Td><Td>先找主體中第一個可聚焦的輸入框、選單欄位或按鈕，略過停用項和關閉鈕。找不到就移到頁尾第一個可用按鈕，再退到對話框本身。可用 <code>onOpenAutoFocus</code> 指定起點。</Td></tr>
               <tr><Td>Tab / Shift+Tab</Td><Td>在對話框內向前或向後循環。</Td></tr>
               <tr><Td>關閉</Td><Td>焦點回到原本開啟對話框的元素。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -160,8 +144,7 @@ export const ColorMatrix: Story = {
 
       <div>
         <H3>間距 token</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>區域</Th><Th>Token</Th><Th>數值</Th></tr></thead>
             <tbody>
               <tr><Td>標頭、主體和頁尾的左右內距</Td><Td mono>--layout-space-loose</Td><Td>16 / 24 px</Td></tr>
@@ -173,15 +156,12 @@ export const ColorMatrix: Story = {
               <tr><Td>對話框到視窗四邊</Td><Td mono>--layout-space-viewport-inset</Td><Td>48 px</Td></tr>
               <tr><Td>頁尾按鈕間距</Td><Td mono>gap-2</Td><Td>8 px</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>視覺 token</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>屬性</Th><Th>Token</Th></tr></thead>
             <tbody>
               <tr><Td>遮罩</Td><Td mono>bg-overlay</Td></tr>
@@ -192,15 +172,12 @@ export const ColorMatrix: Story = {
               <tr><Td>標頭與頁尾分隔線</Td><Td mono>border-divider</Td></tr>
               <tr><Td>標題</Td><Td mono>text-body-lg font-medium truncate</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>動畫</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>階段</Th><Th>幾何</Th><Th>時長 / 曲線(motion token)</Th></tr></thead>
             <tbody>
               <tr><Td>進場</Td><Td mono>fade-in-0 + zoom-in-95(從中心淡入 + 輕微縮放,不位移)</Td><Td mono>--motion-duration-surface / --motion-easing-enter</Td></tr>
@@ -208,9 +185,7 @@ export const ColorMatrix: Story = {
               <tr><Td>切換寬度</Td><Td mono>max-width，從中央向兩側伸縮</Td><Td mono>--motion-duration-surface (250ms) / --motion-easing-standard</Td></tr>
               <tr><Td>減少動態</Td><Td>直接切換，不播放動畫</Td><Td>—</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),

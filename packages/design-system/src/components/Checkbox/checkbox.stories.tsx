@@ -80,7 +80,7 @@ export const PartialReadOnly: Story = {
     docs: { description: { story: '五項通知只開了兩項。欄位可以改、唯讀、純檢視時，部分勾選都是同一條橫槓。' } },
   },
   render: () => (
-    <ExampleStack className="max-w-sm">
+    <ExampleStack className="max-w-sm">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
       <ExampleSection title="edit">
         <Field><FieldLabel>專案通知</FieldLabel><Checkbox defaultChecked="indeterminate" /></Field>
       </ExampleSection>

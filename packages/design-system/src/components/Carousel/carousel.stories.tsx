@@ -128,6 +128,7 @@ export const CustomerReviews = {
         <CarouselContent>
           {reviews.map((review) => (
             <CarouselItem key={review.author}>
+              {/* @layout-space-magic-ok: 評語與署名是同一則話的內容和出處,固定 8(user 2026-12-22「第一行距離其下footnote 8px?」) */}
               <div className="flex h-full flex-col gap-2 rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-bottom)]">
                 <p className="text-body-lg">{review.quote}</p>
                 <p className="text-body text-fg-secondary">{review.author}，{review.role}</p>

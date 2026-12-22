@@ -18,8 +18,7 @@ import {
 } from '@/design-system/tokens/categorical-color'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { TkVal, PropRow, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
 // 名片裡的頭像與觸發點是同一張臉(或同樣沒有圖)。實體頭像(icon / 組織)照 avatar.spec.md:79 不接;沒有任何身分資料的頭像
@@ -77,21 +76,6 @@ function getTextSize(size: number): number {
   return Math.round(size * 0.5)
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   區段標題 / 說明走共用 ExampleSection(標題 ↔ 說明 2px、標題區 → 內容 loose;2026-10-28 A4,之前本檔自帶 H3 / Desc,
-   外層 gap-1 / gap-4 寫死 4 / 16)。TkVal / PropRow 走 anatomy-utils 共用版(2026-10-28 OV-dedup,原本逐字抄一份)。
-   Th / Td 仍留本檔:Button 家族檢閱器的表格是 `p-2 border-b` 列樣式,與共用版的格線表不同。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
 const Swatch = ({ value, size = 'md' }: { value: string; size?: 'sm' | 'md' }) => {
   const s = size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'
   return <span className={`${s} rounded-md shrink-0 border border-black/10`} style={{ backgroundColor: `var(${value})` }} />
@@ -122,8 +106,8 @@ export const Overview = {
                 {el}
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <span className="text-[12px] font-mono font-semibold text-fg-secondary">{mode}</span>
-                <span className="text-[10px] text-fg-muted text-center max-w-[140px]">{desc}</span>
+                <SpecLabel tone="secondary" className="font-mono font-semibold">{mode}</SpecLabel>
+                <SpecLabel className="text-center max-w-40">{desc}</SpecLabel>
               </div>
             </div>
           ))}
@@ -136,21 +120,20 @@ export const Overview = {
           <div className="flex flex-col items-center gap-2">
             {/* circle = 人物 → 真實人像(2026-07-08 demo 人像真實化);square = 實體 → icon */}
             <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} shape="circle" hoverCard={samplePersonCard(alice)} />
-            <span className="text-[11px] font-mono text-fg-muted">circle（預設）</span>
-            <span className="text-[10px] text-fg-muted">rounded-full</span>
+            <SpecLabel className="font-mono">circle（預設）</SpecLabel>
+            <SpecLabel>rounded-full</SpecLabel>
           </div>
           <div className="flex flex-col items-center gap-2">
             <Avatar size={40} icon={Building2} color="purple" shape="square" alt="Acme Inc" />
-            <span className="text-[11px] font-mono text-fg-muted">square</span>
-            <span className="text-[10px] text-fg-muted">rounded-md (4px)</span>
+            <SpecLabel className="font-mono">square</SpecLabel>
+            <SpecLabel>rounded-md (4px)</SpecLabel>
           </div>
         </div>
       </ExampleSection>
 
       {/* Props Table */}
       <ExampleSection title="Props">
-        <ScrollArea aria-label="Avatar 屬性表(可橫向捲動)">
-          <table className="text-caption border-collapse">
+        <DocTable aria-label="Avatar 屬性表(可橫向捲動)">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -169,9 +152,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -213,26 +194,26 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Mode</span>
+          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
           <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {(['image', 'icon', 'text'] as const).map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Shape</span>
+          <SpecLabel className="w-16 shrink-0">Shape</SpecLabel>
           <SegmentedControl size="sm" aria-label="Shape" value={shape} onValueChange={(v) => setShape(v as ShapeKey)}>
             {(['circle', 'square'] as const).map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={String(size)} onValueChange={(v) => setSize(Number(v))}>
             {PRESET_SIZES.map((s) => <SegmentedControlItem key={s} value={String(s)}>{s}px</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         {mode !== 'image' && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-fg-muted w-16 shrink-0">Color</span>
+            <SpecLabel className="w-16 shrink-0">Color</SpecLabel>
             {/* > 5 個選項不用 SegmentedControl(segmented-control.spec.md 禁止事項「超過 5 個 item」)→ ChipGroup 單選
                 (chip.spec.md「與 SegmentedControl 的差異」:規模可多、wrap 換行)。Radix 單選再點已選項回傳空字串 → 忽略,維持恆有一值 */}
             <ChipGroup type="single" aria-label="Color" value={color} onValueChange={(v) => { if (v) setColor(v as ColorKey) }}>
@@ -242,7 +223,7 @@ const InspectorInner = () => {
         )}
         {mode !== 'image' && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-fg-muted w-16 shrink-0">Solid</span>
+            <SpecLabel className="w-16 shrink-0">Solid</SpecLabel>
             <SegmentedControl size="sm" aria-label="Solid" value={solid ? 'on' : 'off'} onValueChange={(v) => setSolid(v === 'on')}>
               <SegmentedControlItem value="off">off</SegmentedControlItem>
               <SegmentedControlItem value="on">on</SegmentedControlItem>
@@ -261,7 +242,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <div className="flex items-center gap-4 text-caption">
               {[{ c: Z.container, l: '容器' }, { c: Z.content, l: '內容' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -286,11 +267,11 @@ const InspectorInner = () => {
                     background: Z.content.bg,
                     border: `1.5px dashed ${Z.content.border}`,
                   }}>
-                  <span className="text-[11px] font-mono font-bold leading-none" style={{ color: Z.content.text }}>
+                  <span className="text-caption font-mono font-bold" style={{ color: Z.content.text }}>
                     {mode === 'text' ? `${textPx}px` : `${iconPx}px`}
                   </span>
-                  {/* 次標籤靠字級(9px vs 11px 粗體)分層,不另加數字透明度(DS 沒有 opacity token;登記簿 B10,OV-opacity) */}
-                  <span className="text-[9px] font-mono leading-none" style={{ color: Z.content.text }}>
+                  {/* 次標籤靠字重(主標粗體)分層,不另加數字透明度(DS 沒有 opacity token;登記簿 B10,OV-opacity) */}
+                  <span className="text-caption font-mono" style={{ color: Z.content.text }}>
                     {mode === 'text' ? 'font' : 'icon'}
                   </span>
                 </div>
@@ -304,26 +285,26 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${size}px`} value="width = height" /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">容器為示意比例，實際尺寸由 size prop 決定</p>
+            <SpecLabel as="p">容器為示意比例，實際尺寸由 size prop 決定</SpecLabel>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="Size" dot={Z.dim.text}><TkVal token={`${size}px`} value="width = height" /></PropRow>
             <PropRow label="Border Radius"><TkVal token={radius} /></PropRow>
           </div>
 
           {/* CONTENT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Content</span></div>
+            <PropGroupTitle>Content</PropGroupTitle>
             {mode === 'image' ? (
               <PropRow label="Content">圖片填滿（object-cover）</PropRow>
             ) : mode === 'icon' ? (
@@ -343,7 +324,7 @@ const InspectorInner = () => {
           {/* COLOR */}
           {mode !== 'image' && (
             <div className="px-4 py-1 pb-3">
-              <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+              <PropGroupTitle>Color</PropGroupTitle>
               <PropRow label="Background"><TokenValue value={colors.bg} /></PropRow>
               <PropRow label="Foreground"><TokenValue value={colors.text} /></PropRow>
             </div>
@@ -375,8 +356,7 @@ export const ColorMatrix = {
 
     {/* Subtle */}
     <ExampleSection title="Subtle（預設）">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>Color</Th>
@@ -392,37 +372,34 @@ export const ColorMatrix = {
               return (
                 <tr key={c}>
                   <Td mono>{c}{c === 'neutral' ? '（預設）' : ''}</Td>
-                  <td className="p-3 border-b border-divider">
+                  <Td>
                     <Avatar size={32} icon={Globe} color={c} />
-                  </td>
-                  <td className="p-3 border-b border-divider">
+                  </Td>
+                  <Td>
                     <Avatar size={32} alt={ada.name} color={c} hoverCard={samplePersonCard({ ...ada, avatarSrc: undefined })} />
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} />
-                      <span className="font-mono text-[12px] text-fg-secondary">{tokens.bg}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.text} />
-                      <span className="font-mono text-[12px] text-fg-secondary">{tokens.text}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
                     </span>
-                  </td>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Solid */}
     <ExampleSection title="Solid">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>Color</Th>
@@ -438,28 +415,26 @@ export const ColorMatrix = {
               return (
                 <tr key={c}>
                   <Td mono>{c}</Td>
-                  <td className="p-3 border-b border-divider">
+                  <Td>
                     <Avatar size={32} icon={Globe} color={c} solid />
-                  </td>
-                  <td className="p-3 border-b border-divider">
+                  </Td>
+                  <Td>
                     <Avatar size={32} alt={ada.name} color={c} solid hoverCard={samplePersonCard({ ...ada, avatarSrc: undefined })} />
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} />
-                      <span className="font-mono text-[12px] text-fg-secondary">{tokens.bg}</span>
+                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
-                  </td>
-                  <td className="p-2 border-b border-divider">
-                    <span className="font-mono text-[12px] text-fg-secondary">{tokens.text}</span>
-                  </td>
+                  </Td>
+                  <Td>
+                    <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -476,8 +451,7 @@ export const SizeMatrix = {
       <ExampleSection title="尺寸對照表" description="以 px 指定 size，或用 fill 填滿父容器。圖示和首字會等比例縮放。" />
 
     {/* Token calculation table */}
-    <ScrollArea>
-      <table className="border-collapse text-caption">
+    <DocTable>
         <thead>
           <tr>
             <Th>屬性</Th>
@@ -491,10 +465,10 @@ export const SizeMatrix = {
             {PRESET_SIZES.map((s) => (
               <Td key={s} mono>
                 <div className="text-fg-secondary">{s}px</div>
-                <div className="text-fg-muted text-[10px]">width = height</div>
+                <SpecLabel as="div">width = height</SpecLabel>
               </Td>
             ))}
-            <Td mono><span className="text-fg-muted text-[10px]">= size</span></Td>
+            <Td mono><SpecLabel>= size</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Icon 尺寸</Td>
@@ -503,11 +477,11 @@ export const SizeMatrix = {
               return (
                 <Td key={s} mono>
                   <div className="text-fg-secondary">{iPx}px</div>
-                  <div className="text-fg-muted text-[10px]">{Math.round(iPx / s * 100)}%</div>
+                  <SpecLabel as="div">{Math.round(iPx / s * 100)}%</SpecLabel>
                 </Td>
               )
             })}
-            <Td mono><span className="text-fg-muted text-[10px]">round_even(size x 0.6)</span></Td>
+            <Td mono><SpecLabel>round_even(size x 0.6)</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Text 字體</Td>
@@ -516,35 +490,32 @@ export const SizeMatrix = {
               return (
                 <Td key={s} mono>
                   <div className="text-fg-secondary">{textPx}px</div>
-                  <div className="text-fg-muted text-[10px]">{Math.round(textPx / s * 100)}%</div>
+                  <SpecLabel as="div">{Math.round(textPx / s * 100)}%</SpecLabel>
                 </Td>
               )
             })}
-            <Td mono><span className="text-fg-muted text-[10px]">round(size x 0.5)</span></Td>
+            <Td mono><SpecLabel>round(size x 0.5)</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Border Radius (circle)</Td>
             {PRESET_SIZES.map((s) => (
               <Td key={s} mono><div className="text-fg-secondary">9999px</div></Td>
             ))}
-            <Td mono><span className="text-fg-muted text-[10px]">rounded-full</span></Td>
+            <Td mono><SpecLabel>rounded-full</SpecLabel></Td>
           </tr>
           <tr>
             <Td>Border Radius (square)</Td>
             {PRESET_SIZES.map((s) => (
               <Td key={s} mono><div className="text-fg-secondary">4px</div></Td>
             ))}
-            <Td mono><span className="text-fg-muted text-[10px]">rounded-md</span></Td>
+            <Td mono><SpecLabel>rounded-md</SpecLabel></Td>
           </tr>
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>模式</Th>
@@ -555,47 +526,45 @@ export const SizeMatrix = {
             <tr>
               <Td>Image</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} src={demoPersonPhoto('Ada Chen', s * 2)} alt={ada.name} hoverCard={samplePersonCard(ada)} />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Icon (circle)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} icon={Folder} color="blue" />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Icon (square)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} icon={Building2} color="purple" shape="square" alt="Acme Inc" />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Text (circle)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} alt={alice.name} color="green" hoverCard={samplePersonCard({ ...alice, avatarSrc: undefined })} />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Text (square)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} alt="Org" color="magenta" shape="square" />
-                </td>
+                </Td>
               ))}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -626,36 +595,33 @@ export const StateBehavior = {
       {/* 刻意示範 fallback chain:失敗 URL / 無 src 各列**必須**維持原樣(降級行為規格,
           2026-07-08 demo 人像真實化 sweep 豁免保留;ColorMatrix / SizeMatrix 的 Text 列同理 —
           color / text-mode 軸只在無圖時可見) */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable align="middle">
           <thead><tr><Th>來源</Th><Th>渲染</Th><Th>條件</Th></tr></thead>
           <tbody>
             <tr>
               <Td mono>src 載入成功</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} src={demoPersonPhoto('Alice Chen', 64)} alt={alice.name} hoverCard={samplePersonCard(alice)} /></td>
+              <Td><Avatar size={32} src={demoPersonPhoto('Alice Chen', 64)} alt={alice.name} hoverCard={samplePersonCard(alice)} /></Td>
               <Td>{'有 src + 載入成功 → 圖片'}</Td>
             </tr>
             {/* icon 這一列代表組織(Building2):alt 寫組織名、方形(avatar.spec.md「人用 circle,東西用 square」)。
                 2026-11-21 前 alt 寫人名 "Bob"、圓形 —— 讀屏唸人名,畫面卻是大樓(A75 ①) */}
             <tr>
               <Td mono>src 失敗 → icon</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} src="https://invalid.local/x.jpg" alt="Acme Inc" icon={Building2} color="blue" shape="square" /></td>
+              <Td><Avatar size={32} src="https://invalid.local/x.jpg" alt="Acme Inc" icon={Building2} color="blue" shape="square" /></Td>
               <Td>{'有 icon prop → 圖片失敗時顯示 icon'}</Td>
             </tr>
             <tr>
               <Td mono>src 失敗 → alt 首字</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} src="https://invalid.local/y.jpg" alt={carol.name} color="purple" hoverCard={samplePersonCard({ ...carol, avatarSrc: undefined })} /></td>
+              <Td><Avatar size={32} src="https://invalid.local/y.jpg" alt={carol.name} color="purple" hoverCard={samplePersonCard({ ...carol, avatarSrc: undefined })} /></Td>
               <Td>{'無 icon → 取 alt 第一個字大寫'}</Td>
             </tr>
             <tr>
               <Td mono>無 src 無 alt</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} /></td>
+              <Td><Avatar size={32} /></Td>
               <Td>{'最終 fallback → 預設 User icon(neutral 底色)'}</Td>
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
       </ExampleSection>
 
       <ExampleSection
@@ -668,7 +634,7 @@ export const StateBehavior = {
             {/* 名片的狀態跟頭像右下角的點同一個值,狀態訊息跟著狀態換(線上不寫休假);alt 帶狀態 = 讀屏念得到(avatar.spec.md「A11y 預設」) */}
             <Avatar size={40} src={demoPersonPhoto('Ada Chen', 80)} alt={`${ada.name}(${PRESENCE_LABEL[s]})`} status={s} hoverCard={samplePersonCard({ ...ada, status: s, statusMessage: PRESENCE_MESSAGE[s] })} />
             <span className="text-caption text-fg-muted">{PRESENCE_LABEL[s]}</span>
-            <span className="text-[11px] font-mono text-fg-muted">{s}</span>
+            <SpecLabel className="font-mono">{s}</SpecLabel>
           </div>
         ))}
       </div>
