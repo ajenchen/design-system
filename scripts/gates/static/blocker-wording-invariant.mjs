@@ -86,9 +86,10 @@ export function wordingOf(source, hook = '') {
     }
     // printf '固定字\n…' 變數:%s 那一行帶變數,其餘照固定字看
     const printed = [...line.matchAll(/(^|[;{&|)]|\bthen|\bdo|\belse)\s*printf\s+(?:'([^']*)'|"((?:[^"\\]|\\.)*)")([^;|]*)/g)]
-      .filter((m) => m[1] === '' || m[4].includes('>&2')).map((m) => m[2] ?? m[3]).filter((format) => !/"governanceContext"/.test(format))
-    for (const format of printed) for (const part of format.split('\\n')) {
-      if (/%[sdq]/.test(part) || isDynamic(part)) { dynamic.add(normalizeWording(part)); continue }
+      .filter((m) => m[1] === '' || m[4].includes('>&2')).map((m) => ({ format: m[2] ?? m[3], shell: m[2] === undefined })).filter(({ format }) => !/"governanceContext"/.test(format))
+    // 單引號裡的反引號與 $ 是字面字;行尾的 %b 自己帶換行,前面那段是獨立一行
+    for (const { format, shell } of printed) for (const part of format.replace(/%b(?=\\n|$)/g, '').split('\\n')) {
+      if (/%[sdqb]/.test(part) || (shell && isDynamic(part))) { dynamic.add(normalizeWording(part)); continue }
       const text = normalizeWording(part.replace(/%%/g, '%'))
       if (/[^\x00-\x7f]|[A-Za-z]{4}/.test(text)) fixed.add(text)
     }
@@ -99,6 +100,9 @@ export function wordingOf(source, hook = '') {
   for (const text of fixed) if (/GOVERNANCE_INTEGRITY:|without diagnostic$/.test(text)) fixed.delete(text)
   return { fixed, dynamic }
 }
+
+/** 登記不了也不用看的行:儀器失效的回報、整行只有一個變數 */
+const NOISE = /GOVERNANCE_INTEGRITY:|^%[sdqb]$/
 
 /** 固定字改成「變數 + 同一段字」:代進變數印得出原來那一行就算沒變(例 `DS primitive production …` → `%s production …`);變數以外要有字,整行都是變數的不算 */
 const stillPrintable = (text, dynamic) => [...dynamic].some((line) => {
@@ -121,7 +125,7 @@ export function judgeWording({ before, after, rows }) {
       else problems.push(`${hook}:上一版會印「${text}」,現在不印了,卻沒有登記 from`)
     }
     for (const text of now.fixed) if (!old.fixed.has(text) && !rows.some((row) => row.hook === hook && [row.to].flat().includes(text))) added.push(`${hook}:${text}`)
-    dynamicChanged.push(...[...old.dynamic].filter((text) => !now.dynamic.has(text)).map((text) => `${hook}:${text}`))
+    dynamicChanged.push(...[...old.dynamic].filter((text) => !now.dynamic.has(text) && !NOISE.test(text)).map((text) => `${hook}:${text}`))
   }
   for (const row of rows) {
     const now = wordingOf(after.get(row.hook) ?? '', row.hook)
@@ -171,6 +175,7 @@ function selftest() {
     ['一串裡有一行印不出來 → 紅', hook(["echo '一行字'"]), hook(["echo '前半'"]), [{ hook: 'a.sh', from: '一行字', to: ['前半', '後半'] }], 1],
     ['add_violation 改字沒登記 → 紅', hook(["  add_violation '手刻選單列;改用選單元件'"]), hook(["  add_violation '手刻選單列;改用 MenuItem'"]), [], 1],
     ['跨行累加改字沒登記 → 紅', hook(['  WHY="${WHY}', '  - 自己寫開著的框色"']), hook(['  WHY="${WHY}', '  - 自己寫打開時的框色"']), [], 1],
+    ['單引號 printf 帶反引號、改字沒登記 → 紅', hook(["  printf '真的例外:加 `@gap-allow` 註解。\\n' >&2"]), hook(["  printf '特例:加 `@gap-allow` 註解。\\n' >&2"]), [], 1],
     ['分支裡的 printf 改字沒登記 → 紅', hook(["  x) printf '固定的說明\\n' >&2 ;;"]), hook(["  x) printf '改過的說明\\n' >&2 ;;"]), [], 1],
     ['固定字換成帶行號的一行、to 寫 # → 綠', hook(["echo '分隔線黏按鈕,請改用分隔元件'"]), hook(['echo "分隔線旁邊是按鈕(第 ${LINE} 行),請改用分隔元件"']), [{ hook: 'a.sh', from: '分隔線黏按鈕,請改用分隔元件', to: '分隔線旁邊是按鈕(第 # 行),請改用分隔元件' }], 0],
     ['to 寫錯字 → 紅', old, old, [{ hook: 'a.sh', from: '更早的字', to: '現在印不出的字' }], 1],
