@@ -137,10 +137,10 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
     await page.addInitScript((scrollEndMs) => {
       const slowRedraw = { ms: 0 }
       // 慢重畫那一趟:停捲計時器到期後再讓一個畫面更新先走(連續手勢的順序;為什麼見檔頭「A7 時序的對照組」)。後面沒有新位置時照樣會停,只晚一個畫面更新
-      const nativeSetTimeout = window.setTimeout.bind(window)
+      const realTimer = window.setTimeout.bind(window)
       window.setTimeout = (fn, delay, ...args) => (delay === scrollEndMs && slowRedraw.ms > 0
-        ? nativeSetTimeout(() => requestAnimationFrame(() => fn(...args)), delay)
-        : nativeSetTimeout(fn, delay, ...args))
+        ? realTimer(() => requestAnimationFrame(() => fn(...args)), delay)
+        : realTimer(fn, delay, ...args))
       window.__A7_SLOW_REDRAW = slowRedraw
       Object.defineProperty(window, '__DT_DEBUG_SHELL', {
         configurable: true,
