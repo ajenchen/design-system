@@ -59,7 +59,10 @@
  *   (R7) 「loose × 2」(calc(var(--layout-space-loose) * 2))在 story 檔與 stories-helpers 都不寫:說明頁的標題與段落距離由文件樣式給(2026-12-22;
  *        之前這是教學頁段落 / 規則之間的距離,唯一住所是 tutorial-page.tsx),寫了 = 手寫段落 / 規則 / 範例堆疊間距。
  *        元件 / pattern 原始碼(非 story、非 stories-helpers)不在 R7 範圍:產品畫面的區塊 ↔ 區塊本來就是這一級(layoutSpace 規則 3「組 ↔ 組」,user 2026-11-06 #18)。
- *        唯一放行(2026-11-11):範例裡的**表單按鈕列** —— `<ButtonGroup>`,或子層只有 `<Button>` 的容器 —— 自己 className(字面字串)上的
+ *        放行兩種,其餘照紅。(一)(2026-12-22,BL-826)**檢視頁的左右兩欄**:className(字面字串)同時有 `grid`、一個
+ *        「彈性欄 + 固定寬檢視欄」的兩欄樣板(例:`grid-cols-[1fr_320px]`,可帶斷點前綴)與 `gap-[calc(var(--layout-space-loose)*2)]`。兩欄各有小標、
+ *        是兩組內容(layoutSpace.spec.md 規則 3「組 ↔ 組」= loose × 2),不是上下段落的距離。
+ *        (二)(2026-11-11)範例裡的**表單按鈕列** —— `<ButtonGroup>`,或子層只有 `<Button>` 的容器 —— 自己 className(字面字串)上的
  *        `mt-[calc(var(--layout-space-loose)*2)]`。依據 layoutSpace.spec.md 規則 3「表單欄位 → 跟在後面的表單按鈕列 = loose × 2」(user 2026-11-10
  *        PR #172 決策頁留言);那是範例畫面本身(consumer 照抄的產品寫法),不是教學頁的段落間距,值由 section-gap-invariant 表單 8 列量像素在守。
  *        其他形狀(gap / 帶前綴 / 容器混了非按鈕 / className 不是字面字串 / 包的是 ButtonGroup 而非按鈕)照紅。
@@ -804,17 +807,24 @@ function isFormActionRow(sf, el) {
   const kids = el.children.filter((c) => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression))
   return kids.length > 0 && kids.every((c) => isJsx(c) && tagName(sf, c) === 'Button')
 }
+/** (R7) 檢視頁左右兩欄的欄距 —— 放行的只有這一個 class 本體,不帶 variant 前綴 */
+const INSPECTOR_COLUMNS_GAP = 'gap-[calc(var(--layout-space-loose)*2)]'
+/** 剛好兩欄:前一欄彈性(1fr / minmax(0,1fr))、後一欄固定 px */
+const INSPECTOR_COLUMNS_RE = /^(?:[a-z0-9]+:)?grid-cols-\[(?:1fr|minmax\(0,1fr\))_\d+px\]$/
+const isInspectorColumns = (words) => words.includes('grid') && words.some((w) => INSPECTOR_COLUMNS_RE.test(w))
 /** 放行範圍:表單按鈕列的 className 是字面字串,且裡面每個含 loose × 2 的 class 都正好是 FORM_ACTION_TOP */
-function formActionRanges(file, text) {
+function looseTimesTwoAllowedRanges(file, text) {
   if (!file.endsWith('.tsx')) return []
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const ranges = []
   const walk = (n) => {
-    if (isJsx(n) && isFormActionRow(sf, n)) {
+    if (isJsx(n)) {
       const a = attrs(n).find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'className')
       if (a?.initializer && ts.isStringLiteral(a.initializer)) {
-        const hot = a.initializer.text.split(/\s+/).filter((t) => LOOSE_TIMES_TWO.test(t))
-        if (hot.length && hot.every((t) => t === FORM_ACTION_TOP)) ranges.push([a.initializer.getStart(sf), a.initializer.end])
+        const words = a.initializer.text.split(/\s+/)
+        const hot = words.filter((t) => LOOSE_TIMES_TWO.test(t))
+        const only = hot.length && isFormActionRow(sf, n) ? FORM_ACTION_TOP : isInspectorColumns(words) ? INSPECTOR_COLUMNS_GAP : null
+        if (hot.length && hot.every((t) => t === only)) ranges.push([a.initializer.getStart(sf), a.initializer.end])
       }
     }
     ts.forEachChild(n, walk)
@@ -823,11 +833,11 @@ function formActionRanges(file, text) {
   return ranges
 }
 
-/** (R7) story 與 stories-helpers 不寫 loose × 2(唯一放行:表單按鈕列的上外距,見檔頭 R7) */
+/** (R7) story 與 stories-helpers 不寫 loose × 2(放行兩種:表單按鈕列的上外距、檢視頁左右兩欄的欄距,見檔頭 R7) */
 export function checkLooseTimesTwo(file, text) {
   if (!/\.stories\.tsx$/.test(file) && !file.includes('/stories-helpers/')) return [] // 產品原始碼:區塊 ↔ 區塊(section-gap-invariant 量)
   if (!LOOSE_TIMES_TWO.test(text)) return []
-  const allowed = formActionRanges(file, text)
+  const allowed = looseTimesTwoAllowedRanges(file, text)
   const lineStarts = [0]
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1)
   const lineAt = (pos) => { let lo = 0; let hi = lineStarts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lineStarts[mid] <= pos) lo = mid; else hi = mid - 1 } return lo + 1 }
@@ -839,7 +849,7 @@ export function checkLooseTimesTwo(file, text) {
     const line = lineAt(m.index)
     if (seen.has(line)) continue
     seen.add(line)
-    out.push({ rule: 'R7', file, line, message: '手寫「loose × 2」= 手寫段落 / 規則 / 範例堆疊間距 —— 改用 TutorialPage / TutorialSection / ExampleStack(stories-helpers/examples/tutorial-page.tsx),標題與段落的距離由文件樣式給;唯一放行的是範例裡表單按鈕列(<ButtonGroup> 或只包 <Button> 的容器)字面 className 上的 mt-[calc(var(--layout-space-loose)*2)](layoutSpace.spec.md 規則 3,user 2026-11-10)' })
+    out.push({ rule: 'R7', file, line, message: '手寫「loose × 2」= 手寫段落 / 規則 / 範例堆疊間距 —— 改用 TutorialPage / TutorialSection / ExampleStack(stories-helpers/examples/tutorial-page.tsx),標題與段落的距離由文件樣式給;放行的只有檢視頁左右兩欄的欄距(grid + grid-cols-[1fr_320px] 這種兩欄樣板)與範例裡表單按鈕列(<ButtonGroup> 或只包 <Button> 的容器)字面 className 上的 mt-[calc(var(--layout-space-loose)*2)](layoutSpace.spec.md 規則 3,user 2026-11-10)' })
   }
   return out
 }
@@ -1432,7 +1442,19 @@ export function runSelftest(root = SCRIPT_ROOT) {
   expect(checkLooseTimesTwo(`${SRC}/components/FileViewer/file-viewer.stories.tsx`, LT2).length === 1, 'story 檔手寫 loose × 2 → R7 仍紅')
   expect(checkLooseTimesTwo(`${SRC}/stories-helpers/examples/other-helper.tsx`, LT2).length === 1, 'stories-helpers 其他檔手寫 loose × 2 → R7 仍紅')
   expect(checkLooseTimesTwo(HELPER, helper).length === 0 && checkLooseTimesTwo(HELPER, LT2).length === 1, 'tutorial-page.tsx 現況 0 筆;寫回 loose × 2 → R7(2026-12-22 起它不再是例外)')
-  // R7 唯一放行:表單按鈕列的上外距(layoutSpace 規則 3「表單欄位 → 表單按鈕列 = loose × 2」,user 2026-11-10)—— 兩面都要成立
+  // R7 放行:檢視頁左右兩欄的欄距(layoutSpace 規則 3「組 ↔ 組」)—— 兩面都要成立
+  {
+    const at = `${SRC}/components/Accordion/accordion.anatomy.stories.tsx`
+    const G2 = 'gap-[calc(var(--layout-space-loose)*2)]'
+    const n = (cls) => checkLooseTimesTwo(at, `const V = () => <div className="${cls}"><p>左</p><p>右</p></div>\n`).length
+    expect(n(`grid grid-cols-[1fr_320px] ${G2}`) === 0, 'R7 放行:彈性欄 + 固定寬檢視欄的欄距')
+    expect(n(`grid ${G2} p-8 xl:grid-cols-[minmax(0,1fr)_340px]`) === 0, 'R7 放行:帶斷點的同一種兩欄')
+    for (const [cls, why] of [[`grid ${G2}`, '單欄直排'], [`flex flex-col ${G2}`, '上下疊的段落'], [`grid grid-cols-2 ${G2}`, '等寬兩欄(不是檢視頁版型)'],
+      [`grid grid-cols-[1fr_1fr_320px] ${G2}`, '三欄'], [`grid grid-cols-[1fr_320px] mt-[calc(var(--layout-space-loose)*2)]`, '兩欄上的上外距'], [`grid-cols-[1fr_320px] flex ${G2}`, '沒有 grid']]) {
+      expect(n(cls) === 1, `R7 紅:${why}`)
+    }
+  }
+  // R7 放行:表單按鈕列的上外距(layoutSpace 規則 3「表單欄位 → 表單按鈕列 = loose × 2」,user 2026-11-10)—— 兩面都要成立
   const STORY = `${SRC}/components/Demo/demo.stories.tsx`
   const MT2 = 'mt-[calc(var(--layout-space-loose)*2)]'
   const r7 = (t) => checkLooseTimesTwo(STORY, t).map((h) => h.line)

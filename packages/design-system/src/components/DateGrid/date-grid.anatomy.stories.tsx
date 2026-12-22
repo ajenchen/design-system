@@ -190,8 +190,8 @@ export const Inspector = {
   render: () => {
     return (
       <ExampleSection title="元件檢閱器" description="選另一個日期，比較今天的底線與選取底色。切換密度時，日格與星期標頭一起縮放。">
-        <div className="flex flex-wrap items-start gap-6">
-          <div className="flex flex-col items-start gap-5">
+        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+          <div className="flex flex-col items-start gap-[var(--layout-space-loose)]">
             <div className="bg-surface-raised border border-border rounded-md">
               <SelectableMonth initialDay={15} />
             </div>

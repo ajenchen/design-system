@@ -202,7 +202,7 @@ check('同一個反例只有在原則頁加上標記才可使用固定間距', (
 const TIME_PICKER_ANATOMY = 'packages/design-system/src/components/TimePicker/time-picker.anatomy.stories.tsx'
 // 錨點(2026-11-05 整合改):原本在 time-picker.anatomy 找單行 h4 標題 —— fields 44a1c83f 把那些標題收進共用 ExampleSection,
 // 全庫設計規格檔已沒有「字級 + 字重」的單行標題可突變(git grep 0 筆)。突變改用展示層真檔 description-list.stories.tsx 的
-// h3「訂單摘要」;「規格層真檔的寫死間距照樣 0 筆」仍量 time-picker.anatomy(55 處寫死間距類 class,判定 0 筆 = 規格層不收)。
+// h3「訂單摘要」;「規格層真檔的寫死間距照樣 0 筆」仍量 time-picker.anatomy(寫死間距類 class 都是並排或小距離,判定 0 筆 = 規格層只收上下疊的大距離)。
 const HEADING_REAL = 'packages/design-system/src/components/DescriptionList/description-list.stories.tsx'
 check('突變:真檔 description-list 展示的 h3 標題改回 div → (c) 在那一行紅;規格層真檔 time-picker.anatomy 的寫死間距照樣 0 筆', () => {
   // 這裡只問間距;那一檔的說明文字還沒換文件樣式之前有 (f) 的命中,由棘輪記帳
@@ -312,6 +312,7 @@ const FIXTURE_FILES = [
   ...globSync('packages/design-system/ds-canonical/hooks/lib/*.sh', { cwd: REPO }),
   'packages/design-system/src/tokens/utility-registry.json',
   'packages/design-system/src/tokens/typography/typography.css',
+  'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
   // (d) 2026-10-20 擴充:DS 顏色集合從 tokens 的 @theme --color-* 讀
   ...globSync('packages/design-system/src/tokens/**/*.css', { cwd: REPO }).filter((f) => /@theme/.test(readFileSync(join(REPO, f), 'utf8'))),
   ...new Set([...Object.values(SUBMIT_INTENTS).map((d) => d.spec), ...COUNTER_EXAMPLE_SOURCES.map((d) => d.spec)]),

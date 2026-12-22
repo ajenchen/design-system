@@ -85,6 +85,7 @@ import { constants as osConstants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
+import { hasParallelMarker } from '../../lib/ci-parallel-lines.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 export const WORKFLOW_COMMAND = /^::(error|warning|notice)( [^:]*)?::/
@@ -112,6 +113,8 @@ export const TAIL_LINE_LIMIT = 40
 export const LINE_CHAR_LIMIT = 400
 /** runner 會當成 error 指令的行(先 trimStart,同 TryParseV2) */
 export const RUNNER_ERROR_COMMAND = /^::error(?:[ \t][^\n]*)?::/
+/** 標了 `# ci-parallel: <N>` 的步驟交給它跑(規則在該檔檔頭) */
+const PARALLEL_RUNNER = fileURLToPath(new URL('../../lib/ci-parallel-lines.mjs', import.meta.url))
 const RING_LIMIT = 200
 const RAW_LINE_LIMIT = 4096
 const DRAIN_MS = 2000
@@ -201,7 +204,11 @@ export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) 
     }
   }
   return new Promise((resolve) => {
-    const child = spawn(bash, [...SHELL_ARGS, scriptPath], { stdio: ['inherit', 'pipe', 'pipe'], env })
+    // 標了 `# ci-parallel: <N>` 的步驟由 ci-parallel-lines 跑(標記後的每一行同時跑 N 支);輸出、結束碼與註解照這裡同一條路
+    const [command, commandArgs] = hasParallelMarker(script)
+      ? [process.execPath, [PARALLEL_RUNNER, scriptPath, ...SHELL_ARGS]]
+      : [bash, [...SHELL_ARGS, scriptPath]]
+    const child = spawn(command, commandArgs, { stdio: ['inherit', 'pipe', 'pipe'], env })
     const out = lineSplitter()
     const err = lineSplitter()
     child.stdout.on('data', (chunk) => {
@@ -366,6 +373,32 @@ function selftest() {
     const progressNote = parse(progress.notes[0])
     // stdout / stderr 兩條管線的到達順序不保證(同上)→ 比「錯誤行在註解裡」,不比它是不是最後一行
     check('CLI 進度列:註解 ≤ 4096 位元組、GitHub 存下來的 = 原文、stderr 的錯誤行在註解裡', progress.status === 1 && progress.stdout.includes(bar(10, '112 MiB')) && progressNote && messageBytes(progressNote.message) <= ANNOTATION_MESSAGE_LIMIT && githubStored(progressNote.message) === progressNote.message && progressNote.message.includes(`\n${lastLine}`), progressNote ? messageBytes(progressNote.message) : progress.stdout.slice(-300))
+    // ── `# ci-parallel: <N>`(ci-parallel-lines.mjs)──:三支互相等對方開始的指令 —— 依序跑永遠等不到,同時跑才會過(不看時鐘)
+    const meet = join(dir, 'meet.mjs')
+    writeFileSync(meet, `import { existsSync, writeFileSync } from 'node:fs'
+const [me, others, code] = process.argv.slice(2)
+writeFileSync(${JSON.stringify(dir)} + '/at-' + me, '')
+const until = Date.now() + 20000
+while (!others.split(',').every((o) => existsSync(${JSON.stringify(dir)} + '/at-' + o))) { if (Date.now() > until) { console.log(me + ' alone'); process.exit(9) } await new Promise((r) => setTimeout(r, 20)) }
+console.log('done ' + me)
+process.exit(Number(code ?? 0))
+`)
+    const line = (me, others, code = 0) => `node "${meet}" ${me} ${others} ${code}`
+    const together = run('together', `echo prelude\n# ci-parallel: 3\n# 說明\n${line('a', 'b,c')}\n${line('b', 'a,c')}\n${line('c', 'a,b')}\n`)
+    const order = ['prelude', 'done a', 'done b', 'done c'].map((text) => together.stdout.indexOf(text))
+    check('並行:三支真的同時在跑、輸出照行序、標記前的行先跑', together.status === 0 && together.notes.length === 0 && order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), together.stdout)
+    const oneRed = run('one-red', `# ci-parallel: 2\n${line('d', 'd')}\n${line('e', 'e', 5)}\n${line('f', 'f', 6)}\n${line('g', 'g')}\n`)
+    const redNote = parse(oneRed.notes[0])
+    check('並行:中間紅了,後面照跑;結束碼 = 第一支失敗的', oneRed.status === 5 && oneRed.stdout.includes('done g'), `${oneRed.status} ${oneRed.stdout}`)
+    check('並行:註解點名失敗的兩支,不是最後跑完的那一支', redNote?.message.includes(' e e 5') && redNote.message.includes(' f f 6') && redNote.message.trimEnd().endsWith('done e'), redNote?.message)
+    const preludeRed = run('prelude-red', `exit 7\n# ci-parallel: 2\n${line('h', 'h')}\n${line('i', 'i')}\n`)
+    check('並行:標記前的行失敗 → 後面不跑、結束碼原樣', preludeRed.status === 7 && !preludeRed.stdout.includes('done'), `${preludeRed.status} ${preludeRed.stdout}`)
+    for (const [why, body] of [['串接', 'node a.mjs && node b.mjs\nnode c.mjs\n'], ['管線', 'node a.mjs | tail -1\nnode c.mjs\n'], ['不是 node / npm run', 'cd apps\nnode c.mjs\n'], ['只有一支', 'node a.mjs\n']]) {
+      const bad = run('bad', `# ci-parallel: 2\n${body}`)
+      check(`並行:寫法不合規則(${why})→ 整步紅、什麼都不跑`, bad.status === 2 && bad.stdout.includes('✗ ci-parallel:') && !bad.stdout.includes('▶'), `${bad.status} ${bad.stdout}`)
+    }
+    const badCount = run('bad-count', '# ci-parallel: 兩支\nnode a.mjs\nnode b.mjs\n')
+    check('並行:N 不是整數 → 紅', badCount.status === 2, badCount.status)
     const usage = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shell'], { encoding: 'utf8' })
     check('--shell 沒給檔案:exit 2', usage.status === 2, usage.status)
   } finally {
