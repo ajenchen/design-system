@@ -30,13 +30,14 @@
 
 **Loading(明文 N/A)**:inline action **無 loading 態**——icon 級靶子沒有空間承載 spinner 且換渲會位移幾何,故不設 `aria-busy` / spinner surface。async 動作(row approve / retry / API delete)兩條路:(a) 觸發後由宿主層呈現 in-flight 結果(row pending 樣式 / Toast / optimistic update);(b) 需要使用者可感知的進行中狀態 → **升級為 `<Button loading>`**(行為見 `components/Button/button.spec.md`「loading」段),不用 inline action。double-trigger 防護由 consumer handler 冪等 / 重入 guard 承擔(對齊 `form-validation.spec.md`「Double-submit 防護」)。
 
-**Overlay trigger canonical**(2026-04-29 訂 / 2026-05-02 改 / 2026-05-05 prop 化):trigger 透過 `asChild` 作 DropdownMenu / Popover / HoverCard trigger 時,**trigger 維持 host hover 樣式**直到浮層關閉。採**狀態極簡**(不另開「開著」的第 4 個 token);避免 state 增生 + 跨 host(neutral / colored)規則同步。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(2026-12-02,BL-173;修前透明度 0、選單指向一顆看不見的鈕)。判準認 trigger 的 `aria-haspopup` + `aria-expanded="true"`(浮層才寫、就地展開的 Collapsible 不寫 `aria-haspopup`),一份住 `item-anatomy.tsx` `REVEAL_WHILE_POPUP_OPEN`;閘 `scripts/gates/browser/hover-reveal-open-menu-invariant.mjs`。
+**Overlay trigger canonical**(2026-04-29 訂 / 2026-05-02 改 / 2026-05-05 prop 化):trigger 透過 `asChild` 作 DropdownMenu / Popover / Dialog / Sheet / HoverCard trigger 時,**trigger 維持 host hover 樣式**直到浮層關閉。採**狀態極簡**(不另開「開著」的第 4 個 token);避免 state 增生 + 跨 host(neutral / colored)規則同步。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(2026-12-02,BL-173;修前透明度 0、選單指向一顆看不見的鈕)。判準認 trigger 的 `aria-haspopup` + `aria-expanded="true"`(浮層才寫、就地展開的 Collapsible 不寫 `aria-haspopup`),一份住 `item-anatomy.tsx` `REVEAL_WHILE_POPUP_OPEN`;閘 `scripts/gates/browser/hover-reveal-open-menu-invariant.mjs`。
 
 **誰算浮層的觸發鈕:元件自己認,不用使用端宣告**(2026-12-22 起;之前要自己寫 `overlayTrigger`,產品漏寫很常見)。`ItemInlineActionButton` 認自己身上的 `aria-haspopup` + `aria-expanded="true"` —— 跟上一段「維持看得見」同一個判準。包了它的 `SidebarMenuAction`、`SidebarGroupAction`、`BreadcrumbEllipsis` 一併有效。就地展開的(`Collapsible.Trigger`、樹與表格的展開箭頭)只寫 `aria-expanded`,內容**接在下方非 floating**、不需追溯來源,不套。只有 HoverCard 的觸發鈕要自己宣告 `overlayTrigger`:它不寫 `aria-haspopup`,只寫跟 Collapsible 一樣的 `data-state="open"`(事故經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段):
 
 | Consumer 場景 | 開著時維持滑過的樣子 | `overlayTrigger` |
 |---|---|---|
 | `<DropdownMenuTrigger asChild>` / `<PopoverTrigger asChild>` | 會 | 不用寫 |
+| `<DialogTrigger asChild>` / `<SheetTrigger asChild>` | 會 | 不用寫 |
 | `<HoverCardTrigger asChild>` | 會 | 要寫 |
 | `<CollapsiblePrimitive.Trigger asChild>`、自己寫 `aria-expanded` 的展開箭頭 | 不會 | 不寫 |
 | 純 onClick handler / drag handle / dismiss X | 不會 | 不寫 |
