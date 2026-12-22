@@ -226,7 +226,6 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
   ]
   const output = new Map()
   const anchors = new Map()
-  const notes = new Map()
   // 每格獨立重播。呼叫端決定同時取幾格，這裡只負責收齊並依流程順序回報。
   const failures = new Map()
   async function shoot(id) {
@@ -235,9 +234,6 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
       const frame = await replay(id, outgoing, record)
       if (frame.anchors.length !== outgoing.length) throw Error('連線量測不完整')
       outgoing.forEach((edge, index) => anchors.set(edge, frame.anchors[index]))
-      const noted = graph.nodes[id].notes?.length ?? 0
-      if ((frame.notes?.length ?? 0) !== noted) throw Error('備註量測不完整')
-      if (noted) notes.set(id, frame.notes)
       if (checking && !previous.get(id + '.png').equals(frame.bytes)) throw Error('畫面已改變，請檢查差異')
       output.set(id + '.png', frame.bytes)
       // 早期清單和舊版重播工具只提供原圖。已含縮圖的批次不得無聲降級。
@@ -276,7 +272,6 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
   // 按 graph 的原始順序輸出，保留 DOMRect 的小數。
   const measured = edges.map((edge) => anchors.get(edge))
   const manifest = { ...viewport, edges: measured }
-  if (notes.size) manifest.notes = Object.fromEntries(ids.flatMap((id) => (notes.has(id) ? [[id, notes.get(id)]] : [])))
   // A title or an illustration can change without moving a single trigger.
   if (!checking || Object.hasOwn(prior, 'images'))
     manifest.images = Object.fromEntries(ids.map((id) => [id, digest(output.get(id + '.png'))]))
@@ -381,42 +376,6 @@ async function measureHovered(page, outgoing) {
   }
 }
 
-// 與連線共用同一套可見性檢查。改版後找不到元素就中止，不留下指錯位置的備註。
-const visibleBox = (target, label) =>
-  target.evaluate((el, label) => {
-    const { x, y, width, height } = el.getBoundingClientRect()
-    if (!(width > 0 && height > 0) || x < 0 || y < 0 || x + width > innerWidth || y + height > innerHeight)
-      throw Error(label + ' 尺寸為零或超出畫面')
-    if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) throw Error(label + ' 看不見')
-    const hit = document.elementFromPoint(x + width / 2, y + height / 2)
-    if (!el.contains(hit))
-      throw Error(label + ' 中心被遮擋，命中 ' + (hit?.outerHTML.slice(0, 110) ?? '畫面外'))
-    return { x, y, width, height }
-  }, label)
-
-export async function measureNotes(page, notes = []) {
-  const result = []
-  for (const [i, { target: t }] of notes.entries()) {
-    const label = '備註 ' + (i + 1) + ' 的 ' + (t.name ?? t.visibleText)
-    const root = within(page, t.scope)
-    if (t.scope) await unique(root, label + ' 的 scope')
-    const target = t.visibleText ? byText(root, t.visibleText) : byRole(root, t).filter({ visible: true })
-    result.push(await visibleBox(await unique(target, label), label))
-  }
-  return result
-}
-
-// 點備註要選到同一個元素。規格裡沒有這個外框時，不能退而選取中心點的子元素。
-export function checkNoteSpecs(boxes, spec) {
-  for (const [i, box] of boxes.entries())
-    if (
-      !spec.nodes.some(({ spec: { rect } }) =>
-        ['x', 'y', 'width', 'height'].every((key) => Math.abs(rect[key] - box[key]) < 0.5),
-      )
-    )
-      throw Error('備註 ' + (i + 1) + ' 的元素沒有可檢閱的規格')
-}
-
 async function measure(page, outgoing) {
   const result = []
   for (const { from, to, action, trigger: t } of outgoing) {
@@ -438,7 +397,18 @@ async function measure(page, outgoing) {
     if (!(await control.isEnabled())) throw Error(label + ' 無法操作')
     // 有些可排序列的按鈕僅供鍵盤使用。此時必須明確指定同一範圍內可見的列文字。
     const target = t.visibleText ? await unique(byText(root, t.visibleText), label + ' 的文字') : control
-    result.push({ ...edge, ...(await visibleBox(target, label)) })
+    const rect = await target.evaluate((el, label) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      if (!(width > 0 && height > 0) || x < 0 || y < 0 || x + width > innerWidth || y + height > innerHeight)
+        throw Error(label + ' 尺寸為零或超出畫面')
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+        throw Error(label + ' 看不見')
+      const hit = document.elementFromPoint(x + width / 2, y + height / 2)
+      if (!el.contains(hit))
+        throw Error(label + ' 中心被遮擋，命中 ' + (hit?.outerHTML.slice(0, 110) ?? '畫面外'))
+      return { x, y, width, height }
+    }, label)
+    result.push({ ...edge, ...rect })
   }
   return result
 }
@@ -566,19 +536,16 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
       })
     for (let attempt = 0; attempt < 3; attempt++) {
       const anchors = await triggers()
-      const notes = await measureNotes(page, graph.nodes[id].notes)
       const bytes = await screenshot()
       const spec = record ? JSON.parse(await page.evaluate(async () => JSON.stringify(await window.__ufCapture()))) : null
       const same =
-        bytes.equals(await screenshot()) && isDeepStrictEqual(anchors, await triggers()) &&
-        isDeepStrictEqual(notes, await measureNotes(page, graph.nodes[id].notes))
+        bytes.equals(await screenshot()) && isDeepStrictEqual(anchors, await triggers())
       if (errors.length) throw Error(errors[0])
       if (graph.nodes[id].keepToast && !(await toast.isVisible())) throw Error('通知在取景期間消失')
       if (!graph.nodes[id].keepToast && (await toast.count())) throw Error('取景期間出現暫時通知')
       if (same) {
-        if (spec) checkNoteSpecs(notes, spec)
         const thumb = await thumbnail(page, bytes)
-        return { bytes, anchors, notes, spec, thumb, requested: loadedFiles(page) }
+        return { bytes, anchors, spec, thumb, requested: loadedFiles(page) }
       }
       await settle(page)
     }

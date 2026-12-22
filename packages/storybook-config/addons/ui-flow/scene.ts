@@ -1,4 +1,3 @@
-import { noteGap, noteScale, placeBadges, placeNotes, segments, type NotePlace } from './notes.js'
 import type { Flow } from './replay'
 
 export type Anchor = {
@@ -18,10 +17,7 @@ export type MapData = {
   images?: Record<string, string>
   specs?: Record<string, string>
   thumbs?: Record<string, string>
-  /** Measured note targets, in the order each state declares them. */
-  notes?: Record<string, Box[]>
 }
-export type Box = { x: number; y: number; width: number; height: number }
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -48,20 +44,6 @@ export function validMap(graph: Flow, value: unknown): value is MapData {
       const hash = hashes[id]
       if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) return false
     }
-  }
-  // A note without a measured target must never be drawn at a guessed position.
-  const notes = record(value.notes) ? value.notes : {}
-  for (const id of ids) {
-    const boxes = notes[id] ?? []
-    if (!Array.isArray(boxes) || boxes.length !== (graph.nodes[id].notes?.length ?? 0)) return false
-    for (const box of boxes)
-      if (
-        !record(box) ||
-        !positive(box.width) ||
-        !positive(box.height) ||
-        ![box.x, box.y].every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0)
-      )
-        return false
   }
   // The same endpoints can have multiple actions. Don't depend on array order.
   const key = (from: string, to: string, action: string) => JSON.stringify([from, to, action])
@@ -105,7 +87,6 @@ type Frame = {
   y: number
   number: string
   alternate: boolean
-  notes: NotePlace[]
 }
 type Line = {
   edge: Anchor
@@ -144,22 +125,6 @@ export function hasReturnPaths(graph: Flow) {
   )
 }
 
-/** The first number on each screen. One count runs through the whole flow in
- * reading order, so a number never means two notes. */
-export function noteNumbers(graph: Flow, scenes: { frames: Frame[] }[]) {
-  const first: Record<string, number> = {}
-  let next = 1
-  for (const { frames } of scenes)
-    for (const { id } of [...frames].sort((a, b) => (a.number < b.number ? -1 : 1))) {
-      if (first[id]) continue
-      first[id] = next
-      next += graph.nodes[id].notes?.length ?? 0
-    }
-  return first
-}
-
-export const hasNotes = (graph: Flow) => Object.values(graph.nodes).some((node) => node.notes?.length)
-
 // The strip above a frame that holds its counter-scaled title.
 const titleHeight = 51
 // Labels counter-scale up to this ratio, so reserve their largest height.
@@ -179,10 +144,8 @@ export function scene(
   narrow: boolean,
   returns: boolean,
 ) {
-  // Every column of a flow with notes gets the same gap, wide enough for text.
-  const noted = !narrow && hasNotes(graph)
-  const gap = narrow ? 156 : noted ? noteGap(w) : 110
-  const pad = narrow ? 19 : noted ? gap : 42
+  const pad = narrow ? 19 : 42
+  const gap = narrow ? 156 : 110
   const { keys, branches, links } = routes(graph, task)
   const main = keys.length
   // Every wire is anchored to the same unrounded image as the live preview.
@@ -201,7 +164,6 @@ export function scene(
       y: 40 + (narrow ? dy * i : 0),
       number: number(i),
       alternate: false,
-      notes: [],
     })
     if (i) paths.push({ from: keys[i - 1], to: id, kind: 'go' })
   }
@@ -220,7 +182,6 @@ export function scene(
         y: 40 + dy * (narrow ? rows++ : row),
         number: root.number + String.fromCharCode(96 + row) + (i ? String(i + 1) : ''),
         alternate: true,
-        notes: [],
       })
       paths.push({
         from: i ? tail[i - 1] : root.id,
@@ -273,7 +234,7 @@ export function scene(
   }
   const width = Math.max(...frames.map((f) => f.x + w)) + pad
   const lines: Line[] = []
-  for (const p of every) {
+  for (const p of paths) {
     const src = frames.find((f) => f.id === p.from)!
     const dst = frames.find((f) => f.id === p.to)!
     const action = actionOf(p)
@@ -289,7 +250,7 @@ export function scene(
     if ((narrow && p.kind === 'go') || (!narrow && p.kind === 'branch')) {
       // The entire strip above a frame belongs to its independently scaled
       // Play link. Use the existing gutter and enter the side of the image.
-      const lane = dst.x - (narrow ? 18 : 34)
+      const lane = dst.x - Math.min(pad - 1, 34)
       const ty = dst.y + h * 0.44
       lx = dst.x + w / 2
       ly = dst.y - (narrow ? titleHeight + labelHeight(action) / 2 : 84)
@@ -407,58 +368,12 @@ export function scene(
     }
     lines.push({ edge, path, sx, sy, lx, ly, src, dst, kind: p.kind })
   }
-  const shown = returns ? lines : lines.filter((line) => line.kind !== 'return')
-  // Hidden returns count as obstacles too. Toggling them moves nothing.
-  const drawn = data.notes ? lines.map((line) => segments(line.path)) : []
-  const wires = drawn.flat()
-  const dots = drawn.flatMap((route) => [
-    { x: route[0][0], y: route[0][1] },
-    { x: route.at(-1)![2], y: route.at(-1)![3] },
-  ])
-  // From where labels stop growing to where the text unfolds, or to the closest look.
-  const zooms = [1 / maxLabelScale]
-  while (zooms.at(-1)! < (noted ? noteScale(w) : 8)) zooms.push(zooms.at(-1)! * 1.3)
-  const badges = (frame: Frame) =>
-    placeBadges({ frame, w, h, ratio: scale, boxes: data.notes![frame.id] }, dots, wires, zooms)
-  if (noted && data.notes) {
-    const zoom = noteScale(w)
-    const taken = lines.map(({ lx, ly, edge }) => ({
-      left: lx - 48 / zoom,
-      right: lx + 48 / zoom,
-      top: ly - labelHeight(edge.action) / maxLabelScale / zoom / 2 - 8,
-      bottom: ly + labelHeight(edge.action) / maxLabelScale / zoom / 2 + 8,
-    }))
-    for (const frame of frames) {
-      const texts = graph.nodes[frame.id].notes ?? []
-      const boxes = data.notes[frame.id]
-      if (!texts.length || !boxes) continue
-      const notes = texts.map(({ text }, i) => ({ text, box: boxes[i] }))
-      const badge = badges(frame)
-      frame.notes = placeNotes({ frame, w, h, ratio: scale, notes, wires, taken }).map((place) => ({
-        ...place,
-        badge: badge[place.index],
-      }))
-    }
-  } else if (data.notes) {
-    // One column has no room beside a frame. The numbers alone point at the elements.
-    for (const frame of frames)
-      if (data.notes[frame.id])
-        frame.notes = badges(frame).map((badge, index) => ({
-          index,
-          side: 'right' as const,
-          at: badge.at,
-          px: badge.x,
-          py: badge.y,
-          badge,
-        }))
-  }
   return {
     width,
     height: Math.max(...frames.map((f) => f.y + h)) + (returns ? 102 : 48),
     w,
     h,
     frames,
-    lines: shown,
-    noteScale: noted ? noteScale(w) : undefined,
+    lines,
   }
 }

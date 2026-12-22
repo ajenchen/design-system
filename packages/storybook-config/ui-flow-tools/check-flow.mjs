@@ -35,26 +35,6 @@ function checkTrigger(trigger, source) {
   }
 }
 
-// 備註綁在元素上，不收座標。元素是否存在、唯一且看得見，由 shots.mjs 到該畫面查證。
-function checkNotes(notes, id) {
-  requireThat(Array.isArray(notes) && notes.length, `節點 ${id} 的 notes 必須是非空陣列`)
-  for (const [i, note] of notes.entries()) {
-    const where = `節點 ${id} 的 notes[${i}]`
-    requireThat(record(note) && text(note.text) && record(note.target)
-      && Object.keys(note).every(key => ['text', 'target'].includes(key)), where + ' 只收 text 與 target')
-    for (const [, href] of note.text.matchAll(/\[[^\]\n]+\]\(([^)\s]*)\)/g))
-      requireThat(/^(https:\/\/[^\s]+|\?path=\/(story|docs)\/[^\s]+)$/.test(href), where + ` 的連結「${href}」請用 https:// 或同一個 Storybook 的 ?path=/story/、?path=/docs/`)
-    const { visibleText, scope, ...rest } = note.target
-    if ('visibleText' in note.target) {
-      requireThat(text(visibleText) && !Object.keys(rest).length, where + ' 的 target 請擇一使用 visibleText 或 role 與 name')
-      checkTrigger({ role: 'text', name: visibleText, ...('scope' in note.target && { scope }) }, where)
-    } else {
-      requireThat(!('hoverText' in rest || 'key' in rest), where + ' 的 target 不支援按鍵或 hoverText')
-      checkTrigger(note.target, where)
-    }
-  }
-}
-
 // 每張畫布只顯示主線裁切後的畫面與其分支尾段。回跳開啟時，兩端必須同時出現。
 function checkScenes({ start, nodes, journeys, links }) {
   const scenes = new Map()
@@ -124,7 +104,6 @@ export function checkFlow(graph) {
     requireThat(slug(id), `無效的節點代號「${id}」，請用小寫英文字母開頭，只含小寫英文字母、數字或連字號`)
     requireThat(record(node) && text(node.title) && text(node.detail), `節點 ${id} 需要 title 與 detail`)
     if ('keyboardDemo' in node) requireThat(typeof node.keyboardDemo === 'boolean', `節點 ${id} 的 keyboardDemo 必須是布林值`)
-    if ('notes' in node) checkNotes(node.notes, id)
     if (id === start) {
       requireThat(!('from' in node || 'action' in node || 'trigger' in node), `起點 ${id} 不可有 from、action 或 trigger`)
     } else {

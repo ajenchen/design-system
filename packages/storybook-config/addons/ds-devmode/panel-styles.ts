@@ -85,16 +85,6 @@ export const panelStyles = `
   & [data-ds-spacing] .edges > span {flex:none}
   & [data-ds-spacing] .edges > div {display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--dist);font-weight:650}
   & [data-ds-spacing] [data-side] {flex:none}
-  & .notes {display:grid;gap:2px;padding:6px calc(var(--gutter) - 8px)}
-  & .notes > div {display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:6px;font-size:13px;line-height:20px;color:var(--sub)}
-  & .notes > [data-on=true] {background:var(--selected);color:var(--ink)}
-  & .notes button {flex:none;min-width:24px;min-height:24px;margin:-2px 0 0 -4px;padding:0;color:inherit;background:none;box-shadow:none}
-  & .notes b {display:grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:4px;background:var(--ink);color:var(--paper);font-size:10px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
-  & .notes button[aria-pressed=true] b {background:var(--link)}
-  & .notes :is(p,ul,ol) {margin:0}
-  & .notes :is(p,ul,ol) + * {margin-top:4px}
-  & .notes :is(ul,ol) {padding-left:18px}
-  & .notes a {color:var(--link)}
   & .props {display:grid;grid-template-columns:minmax(68px,27%) minmax(0,1fr);align-items:baseline;column-gap:8px}
   & .key {color:var(--sub)}
   & .note {color:var(--sub);font-size:12px}

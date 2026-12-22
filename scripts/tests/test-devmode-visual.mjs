@@ -40,7 +40,6 @@ import fs from 'fs'
 import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
-import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import {
   INSTRUMENT_FAIL_MARKER,
@@ -370,7 +369,6 @@ async function runCase(t) {
 // 用一則只供測試的小流程走完「取景 → 畫布 → 手勢 → 交接」，再量元件名稱與等待時的回饋。
 // 取景寫在建置的暫存副本，不改動共用的 storybook-static。
 const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
-const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
 const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
@@ -388,7 +386,7 @@ function runTool(label, args) {
 }
 
 async function runFlowCases() {
-  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+  if (!indexEntries[FLOW_STORY]) throw new InstrumentStepError(`story「${FLOW_STORY}」不在索引裡`)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
   let server
   try {
@@ -396,13 +394,10 @@ async function runFlowCases() {
     process.env.UI_FLOW_CACHE = path.join(root, '.cache')
     console.log((await runTool('流程取景', [path.join(FLOW_TOOLS, 'sync.mjs'), root, '--write'])).trim().split('\n').at(-1))
     server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'index.html', snapshot: false })
-    const flow = (story) => [`${server.origin}/iframe.html?id=${encodeURIComponent(story)}`, path.join(root, 'ui-flow', story, 'graph.json')]
-    const [url, graph] = flow(FLOW_STORY)
+    const graph = path.join(root, 'ui-flow', FLOW_STORY, 'graph.json')
+    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}`
     const cases = [
       ['畫布版面', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), url, graph])],
-      ['沒有備註的畫布', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(PLAIN_FLOW_STORY)])],
-      ['備註指錯元素時中止', checkNoteTargets],
-      ['畫布文字的對比', () => checkContrast(server.origin)],
       ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
@@ -422,76 +417,6 @@ async function runFlowCases() {
     await server?.stop()
     fs.rmSync(root, { recursive: true, force: true })
   }
-}
-
-/** 改版後找不到備註的元素，取景要中止，不能留下指錯位置的備註。用真的版面逐一量，正確的寫法也要量得到。 */
-async function checkNoteTargets() {
-  const { checkNoteSpecs, measureNotes } = await import(pathToFileURL(path.join(FLOW_TOOLS, 'shots.mjs')).href)
-  const save = { role: 'button', name: '儲存' }
-  const cases = [
-    ['唯一的按鈕', '<button>儲存</button>', save, null],
-    ['同名但指定範圍', '<button>儲存</button><section aria-label="訂單"><button>儲存</button></section>', { ...save, scope: { role: 'region', name: '訂單' } }, null],
-    ['找不到', '<button>送出</button>', save, /找到 0 個/],
-    ['文字找不到', '<p>A-1025</p>', { visibleText: 'A-1026' }, /找到 0 個/],
-    ['有兩個', '<button>儲存</button><button>儲存</button>', save, /找到 2 個/],
-    ['被遮住', '<button>儲存</button><div style="position:fixed;inset:0;background:white"></div>', save, /中心被遮擋/],
-    ['在畫面外', '<button style="position:absolute;top:2000px">儲存</button>', save, /超出畫面/],
-  ]
-  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查備註的位置。' })
-  try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-    const wrong = []
-    const outcome = (run) => run().then(() => null, (error) => error.message)
-    const judge = (name, message, expected) => {
-      if (expected ? !expected.test(message ?? '') : message) wrong.push(`${name}:應${expected ? `中止並說明 ${expected.source}` : '量得到'}，實得 ${message ?? '通過'}`)
-    }
-    for (const [name, html, target, expected] of cases) {
-      await page.setContent(html)
-      judge(name, await outcome(() => measureNotes(page, [{ target, text: '說明' }])), expected)
-    }
-    await page.setContent('<button>儲存</button>')
-    const boxes = await measureNotes(page, [{ target: save, text: '說明' }])
-    const spec = (rect) => ({ nodes: [{ spec: { rect } }] })
-    judge('規格有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec(boxes[0]))), null)
-    judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
-    if (wrong.length) throw new AddonStepError(wrong.join('；'))
-  } finally {
-    await browser.close()
-  }
-}
-
-/** 工具列、流程標籤與備註在淺色與深色都要讀得清楚。整站的無障礙掃描只看淺色。 */
-async function checkContrast(origin) {
-  const { default: AxeBuilder } = await import('@axe-core/playwright')
-  const wrong = []
-  // 測試用的 Chromium 以單一程序執行，開第二個 context 會當掉，所以每個主題各開一個瀏覽器。
-  await Promise.all(['light', 'dark'].map(async (theme) => {
-    const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
-    try {
-      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
-      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
-      const shown = await page.evaluate(() => document.documentElement.dataset.theme)
-      if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
-      const zoom = page.getByRole('button', { name: '放大', exact: true })
-      for (const step of ['總覽', '放大']) {
-        // 放大到備註的文字展開，連結與內文才量得到。
-        if (step === '放大') {
-          for (let i = 0; i < 20 && !(await page.locator('.uf-world[data-notes="text"]').count()); i++) await zoom.click()
-          await addonStep('放大後備註的文字沒有展開', page.locator('.uf-card a').first().waitFor({ timeout: STEP_TIMEOUT_MS }))
-        }
-        await page.waitForFunction(() => !document.querySelector('.uf-scroll').dataset.animating)
-        // 畫布沒有跨網站的內嵌頁，直接在這一頁量，不另開空白頁彙整。
-        const { violations, passes } = await new AxeBuilder({ page }).include('.uf-app').withRules(['color-contrast']).setLegacyMode().analyze()
-        const failed = violations.flatMap((rule) => rule.nodes).map((node) => `${node.html.slice(0, 70)} ${node.any[0].data.contrastRatio}`)
-        const measured = passes.flatMap((rule) => rule.nodes).length
-        if (!measured && !failed.length) throw new InstrumentStepError(`${theme} ${step} 沒有量到任何文字`)
-        wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
-      }
-    } finally {
-      await browser.close()
-    }
-  }))
-  if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
 }
 
 async function withFlow(origin, run, prepare) {

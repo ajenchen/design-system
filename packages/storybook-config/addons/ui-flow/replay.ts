@@ -1,10 +1,4 @@
 type Trigger = { name?: string; key?: string; hoverText?: string }
-type Named = { role: string; name: string }
-/** A long-lived note about one element of a state. The capture tool locates it like a trigger. */
-export type FlowNote = {
-  text: string
-  target: (Named | { visibleText: string }) & { scope?: Named | { heading: string } }
-}
 export type Flow = {
   title: string
   start: string
@@ -17,7 +11,6 @@ export type Flow = {
       action?: string
       trigger?: Trigger
       keyboardDemo?: boolean
-      notes?: FlowNote[]
     }
   >
   journeys: {

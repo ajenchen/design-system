@@ -2079,8 +2079,7 @@
     "uiflow": {
       "tiers": {
         "展示": [
-          "design-system-internal-uiflow-展示--manage-orders",
-          "design-system-internal-uiflow-展示--view-orders"
+          "design-system-internal-uiflow-展示--manage-orders"
         ],
         "設計規格": [],
         "設計原則": []
@@ -2090,5 +2089,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1138
+  "totalStories": 1137
 }
