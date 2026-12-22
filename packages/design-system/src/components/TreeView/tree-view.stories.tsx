@@ -1040,6 +1040,19 @@ function LateTree({ label, selected }: { label: string; selected?: string }) {
     </section>
   )
 }
+/** 一次選中很多列:停靠點要整棵樹重算,一輪只准算一次(每列各算一次時,2000 列全選慢三倍) */
+const BATCH_ROWS = Array.from({ length: 40 }, (_, index) => `批次文件 ${index + 1}`)
+function SelectAllTree() {
+  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  return (
+    <section className="flex flex-col gap-2">
+      <Button variant="tertiary" size="sm" onClick={() => setSelected(new Set(BATCH_ROWS))}>全選批次文件</Button>
+      <TreeView aria-label="批次文件" selectionMode="multiple" selectedIds={selected} onSelectedChange={setSelected}>
+        {BATCH_ROWS.map((name) => <TreeItem key={name} id={name} icon={Folder} label={name} />)}
+      </TreeView>
+    </section>
+  )
+}
 export const RowsArriveLate: Story = {
   name: '資料晚到 — Tab 停靠點',
   tags: ['test-only'],
@@ -1047,6 +1060,7 @@ export const RowsArriveLate: Story = {
     <div className="flex w-[300px] flex-col gap-4">
       <LateTree label="專案文件" />
       <LateTree label="已選的文件" selected="invoices" />
+      <SelectAllTree />
     </div>
   ),
   play: async ({ canvasElement }) => {
@@ -1067,6 +1081,16 @@ export const RowsArriveLate: Story = {
     await waitFor(() => expect(stops('已選的文件'), '開放之後落在選中的那一列').toEqual(['invoices']))
     await userEvent.tab()
     await expect(canvasElement.ownerDocument.activeElement).toHaveAttribute('data-tree-row', 'invoices')
+
+    // 量次數不量毫秒:掃整棵樹 = 對樹根叫一次 querySelectorAll
+    const batch = canvas.getByRole('treegrid', { name: '批次文件' })
+    const scan = batch.querySelectorAll.bind(batch)
+    let scans = 0
+    batch.querySelectorAll = ((selector: string) => { scans += 1; return scan(selector) }) as typeof batch.querySelectorAll
+    await userEvent.click(canvas.getByRole('button', { name: '全選批次文件' }))
+    await waitFor(() => expect(scan('[role="row"][aria-selected="true"]')).toHaveLength(BATCH_ROWS.length))
+    await expect(scans, '全選 40 列,掃整棵樹的次數跟列數無關').toBeLessThanOrEqual(3)
+    await expect(stops('批次文件')).toEqual([BATCH_ROWS[0]])
   },
 }
 
