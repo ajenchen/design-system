@@ -48,7 +48,6 @@
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
 import * as React from 'react'
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Slot } from '@radix-ui/react-slot'
 import { MoreVertical, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
