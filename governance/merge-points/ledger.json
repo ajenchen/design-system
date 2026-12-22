@@ -33558,7 +33558,9 @@
         "G15",
         "G16",
         "G17",
-        "G18"
+        "G18",
+        "G19",
+        "G20"
       ],
       "packages": [
         {
@@ -35137,6 +35139,189 @@
             "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
           },
           "at": "2026-12-22T19:16:01.473Z"
+        },
+        {
+          "pkg": "bl872",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "不適用",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 3,
+            "derived": [
+              {
+                "decision": "長型別不換行,最後一欄的說明至少 160;放元件示範的格子不加寬,短表照舊放得下",
+                "item": "BL-872"
+              },
+              {
+                "decision": "Calendar 範例維持最小寬 480、橫向捲",
+                "item": "BL-872"
+              },
+              {
+                "decision": "Pagination「元件總覽」與「不同語系的筆數格式」在手機寬留住完整形態、橫向捲;元件的窄容器階梯不變",
+                "item": "BL-872"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 9,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "bl872-states.json",
+                "diffs": 0,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 600000,
+            "metric": "fresh",
+            "wallMinutes": 90,
+            "governanceSharePercent": 40,
+            "source": "代理數與 60 萬 token 出自派工訊息;牆鐘取自目標 20:15Z;治理佔比是實作者估的"
+          },
+          "usage": {
+            "agents": [
+              "862662ed-9452-5434-9f32-da0c878c987a",
+              "a0cf88131053ec3c7",
+              "afca12aad85fb7369"
+            ],
+            "tokens": {
+              "input": 508,
+              "output": 304284,
+              "cacheRead": 69472959,
+              "cacheWrite": 2306052,
+              "total": 72083803,
+              "fresh": 2610844
+            },
+            "wallMinutes": 258.9,
+            "roles": {
+              "implement": 3,
+              "review": 0
+            },
+            "perRole": {
+              "implement": {
+                "fresh": 2610844,
+                "total": 72083803
+              },
+              "review": {
+                "fresh": 0,
+                "total": 0
+              }
+            },
+            "split": {
+              "product": 2499599,
+              "tool": 0,
+              "readOnly": 111245
+            },
+            "stops": {
+              "untagged": {
+                "blocks": 3,
+                "amended": 0,
+                "acted": 1,
+                "rewordOnly": 0,
+                "noReply": 2,
+                "fresh": 39012
+              },
+              "M13": {
+                "blocks": 1,
+                "amended": 1,
+                "acted": 0,
+                "rewordOnly": 0,
+                "noReply": 0,
+                "fresh": 159749
+              },
+              "M6": {
+                "blocks": 2,
+                "amended": 1,
+                "acted": 1,
+                "rewordOnly": 0,
+                "noReply": 0,
+                "fresh": 573562
+              },
+              "M17": {
+                "blocks": 1,
+                "amended": 1,
+                "acted": 0,
+                "rewordOnly": 0,
+                "noReply": 0,
+                "fresh": 140728
+              }
+            },
+            "preToolStops": {
+              "check_story_invariants": {
+                "blocks": 2,
+                "retried": 0,
+                "switched": 0,
+                "acted": 2,
+                "rewordOnly": 0,
+                "noReply": 0,
+                "fresh": 11896
+              },
+              "check_substantive_edit_approval_preflight": {
+                "blocks": 6,
+                "retried": 0,
+                "switched": 0,
+                "acted": 6,
+                "rewordOnly": 0,
+                "noReply": 0,
+                "fresh": 16503
+              },
+              "check_audit_sample_escape": {
+                "blocks": 1,
+                "retried": 0,
+                "switched": 0,
+                "acted": 1,
+                "rewordOnly": 0,
+                "noReply": 0,
+                "fresh": 7120
+              },
+              "check_solo_workflow": {
+                "blocks": 1,
+                "retried": 1,
+                "switched": 0,
+                "acted": 0,
+                "rewordOnly": 0,
+                "noReply": 0,
+                "fresh": 8100,
+                "fixed": 1,
+                "reworded": 0
+              }
+            }
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T19:35:06.358Z"
         },
         {
           "pkg": "browser-red",

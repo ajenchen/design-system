@@ -41911,7 +41911,7 @@
     {
       "id": "BL-872",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "valueGate": "①",
       "rootCause": "doc-table-columns-squeezed-at-phone-width",
@@ -41923,9 +41923,12 @@
       "orderReason": "排 0.1.0-beta.168。①:用手機看說明頁的人看得到;該做的項照排程規則排這一版",
       "suggestion": "做法已經試完:DocTable 本來就能橫向捲,只是手機寬時表格跟外框一樣窄,說明欄先被壓扁。讓表格照內容要的寬排、最多 760(typography.spec.md「表格至少這麼寬」),放不下在框裡捲;390 寬 27 則剩 2 則(Field、FileViewer 總覽,型別欄太長,要另定),桌機 571 頁不變。同一筆也把 Calendar「近午夜的短事件」改成維持最小寬 480、橫向捲,並把手機寬兩格加進 scroll-area-tab-stop 閘(修前建置會紅)。成品在 workspace 交件夾 next/phone-tables.bundle,那裡還有一處寫死 48rem 要改成 max-md。另把「窄畫面並排改上下、不能縮的示範用 WideFigure」寫進範例規則;Pagination 兩則在手機寬會收起每頁筆數選單,一起看",
       "evidence": [
-        "2026-12-22 在 390 寬掃 415 則設計規格頁:有文字被擠到寬 60px 以下、四行以上的有 27 則(改前就有)。清單在交件的 overflow-390.tsv 第三欄。展示與設計原則頁沒有全掃"
+        "2026-12-22 在 390 寬掃 415 則設計規格頁:有文字被擠到寬 60px 以下、四行以上的有 27 則(改前就有)。清單在交件的 overflow-390.tsv 第三欄。展示與設計原則頁沒有全掃",
+        "2026-12-22 起點與修後各掃 415 則設計規格頁(390 寬):擠扁的 26 則變 0;Calendar「近午夜的短事件」整頁 400 變 390。Field 與 FileViewer 總覽的長型別欄:型別不換行,說明欄至少 160,表格在框裡捲。閘在修前建置上 5 項紅、修後全綠",
+        "說明欄至少 160 是 AI 推導,參考 https://github.com/ant-design/ant-design/blob/master/.dumi/theme/common/styles/Markdown.tsx 、 https://github.com/mui/material-ui/blob/v6.4.0/docs/src/modules/components/ApiPage/table/PropertiesTable.tsx 、 https://unpkg.com/github-markdown-css@5.8.1/github-markdown.css"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-873",
