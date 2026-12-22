@@ -144,6 +144,7 @@ Item-level default / hover / checked / disabled **色彩**與 Checkbox 共用同
 
 - `checkbox.spec.md`
 - `field-control-group.spec.md`
+- `segmented-control.spec.md`
 - `select.spec.md`
 - `selection-item.spec.md`
 - `steps.spec.md`

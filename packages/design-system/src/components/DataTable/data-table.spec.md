@@ -794,7 +794,6 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `calendar.spec.md`
 - `carousel.spec.md`
 - `checkbox.spec.md`
-- `circular-progress.spec.md`
 - `context-menu.spec.md`
 - `data-table-known-defects.spec.md`
 - `data-table-scroll-performance.spec.md`

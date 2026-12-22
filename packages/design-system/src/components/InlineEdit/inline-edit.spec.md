@@ -209,6 +209,7 @@ InlineEdit 是 **composite 編排層**(view 對齊盒 + 隱形 Pressable + 動�
 
 - `calendar.spec.md`
 - `date-picker.spec.md`
+- `field-controls.spec.md`
 - `field.spec.md`
 - `link-input.spec.md`
 - `overlay-chrome-sizing.spec.md`

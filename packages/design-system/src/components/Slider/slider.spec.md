@@ -293,4 +293,3 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 - `elevation.spec.md`
 - `number-input.spec.md`
 - `rating.spec.md`
-- `switch.spec.md`

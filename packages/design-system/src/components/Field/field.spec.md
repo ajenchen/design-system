@@ -516,7 +516,6 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 - `info-tooltip.spec.md`
 - `inline-action.spec.md`
 - `inline-edit.spec.md`
-- `input.spec.md`
 - `link-input.spec.md`
 - `people-picker.spec.md`
 - `radio-group.spec.md`

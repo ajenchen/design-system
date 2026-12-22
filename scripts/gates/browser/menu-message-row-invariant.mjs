@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「非互動:`role="presentation"` + `pointer-events-none`;次要色 `text-fg-muted`」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Loading 「**只在選單內**:清單裡沒有任何可顯示的選項時,Empty 槽渲 `<CommandLoading label={loadingText} />`」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#Message row 「md 一列訊息 = 8 + 32 + 8 = 48px,與 1 筆選項等高;沒有任何最小高度」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「| 非空 | true | **不顯示舊選項** | 「載入選項中」 |」
  * 選單訊息列閘(2026-09-08 user 拍板;2026-09-09 user 拍板改版:兩個字兩件事 / 遠端清舊清單 / 建議群組)
  *

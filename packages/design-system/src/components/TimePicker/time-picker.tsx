@@ -288,7 +288,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
         setDraft(currentParts ?? emptyStart())
       }
       // emptyStart 不列:停用規則在開著時換了,不該把使用者的草稿重設
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- 複查 2026-12-22
     }, [open, currentParts])
 
     const disabledForColumns: TimeColumnsDisabled | undefined = React.useMemo(() => {

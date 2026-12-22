@@ -492,6 +492,8 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `account-menu.spec.md`
 - `agent-panel-fab.spec.md`
 - `agent-panel.spec.md`
+- `avatar.spec.md`
+- `breadcrumb.spec.md`
 - `calendar.spec.md`
 - `columns.spec.md`
 - `dialog.spec.md`

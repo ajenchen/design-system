@@ -1,4 +1,4 @@
-// code-quality-allow: file-size — Select 含觸發欄位內容、ReadonlyDisplay 與本體+ helpers + 4-mode renderer + Field SSOT consumption,split-into-files 會破壞 file-local helper closure
+// code-quality-allow: file-size — Select 含觸發欄位內容、ReadonlyDisplay 與本體+ helpers + 4-mode renderer + Field SSOT consumption,split-into-files 會破壞 file-local helper closure(複查 2026-12-22)
 // @renderer-symmetry-allow: 2026-07-08 WM 戰役 A 案回歸修正 — ReadonlyDisplay 現已消費 selectedItemRenderer(view bare-span / D-path / readonly / disabled 四分支),對齊 field-controls.spec.md 共享 contract (a)「view/readonly/disabled/edit 4 mode 共享同一 renderer」。前 note「display→edit unify deferred」已兌現(值內容層);chrome 結構 unify(D-path)仍為 opt-in showDisplayEndIcon。
 import * as React from 'react'
 import { flushSync } from 'react-dom'
@@ -826,7 +826,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         // (Pick<SelectHTMLAttributes>,見 SelectProps docblock)承諾的 data-* / onFocus /
         // onBlur 等 attrs 都要到得了 DOM。rest 先 spread —— component 契約 attrs(role / aria-* /
         // id / tabIndex / onKeyDown / className)在後,不可被覆寫;consumer onKeyDown 經
-        // onKeyDownProp 在 handler 內先跑(見下)。
+        // onKeyDownProp 在 handler 內先跑(見下)。型別轉換複查 2026-12-22。
         {...(rest as unknown as React.HTMLAttributes<HTMLDivElement>)}
         ref={ref}
         id={idProp ?? fieldCtx?.id}

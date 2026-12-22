@@ -140,7 +140,7 @@ Contrast floor **是下限不是上限**——不限制 semantic 繼續往上。
 |------|---------|----------------|------|------|
 | **Case 1：semantic ≥ floor** | `high` | `low`（text button）| `high` | 用 semantic，contrast 不是問題 |
 | **Case 2：semantic < floor** | `low`（passive count）| `critical`（primary button）| `critical` | 被迫 bump 到 floor——**設計錯配訊號** |
-| **Case 3：後來業務升級** | 原 `high` → 新 `critical` | `high` | `critical` | semantic 升，最終跟著升，不受 floor 封頂 |
+| **Case 3：後來業務升級** | 原 `high` → 新 `critical` | `low` / `medium`（按下的淺灰底）| `critical` | semantic 升，最終跟著升，不受 floor 封頂 |
 
 ### 各容器的 contrast floor 對照
 

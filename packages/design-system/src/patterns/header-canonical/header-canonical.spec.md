@@ -92,11 +92,10 @@ benchmark:
 
 ---
 
-### 世界級對照(8 家 DS 同一 split pattern)
+### 世界級對照(同一種兩分法)
 
 | DS | Fixed-height 實例 | Padding-based 實例 |
 |----|-------------------|-------------------|
-| Material M3 | AppBar 56/64 dp | Dialog min-height + padding | <!-- @benchmark-unverified -->
 | Polaris | TopBar 56px | Modal padding-based |
 | Atlassian | global nav / top bar | Modal padding |
 | Carbon(IBM)| UIShell 48px | Modal |
@@ -105,7 +104,7 @@ benchmark:
 | GitHub Primer | PageHeader | Dialog padding |
 | VS Code / Figma | Activity Bar / toolbar | — |
 
-**結論**:我方 "fixed / padding split" 是 8 家中 7 家的共通 pattern。
+**結論**:頁首用固定高、對話框用內距撐高,Polaris、Atlassian、Carbon、Ant Design、Apple HIG、GitHub Primer 都是這樣分;VS Code / Figma 只有固定高的工具列。
 
 ---
 
@@ -442,7 +441,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 ## 跨元件參考
 
 - `patterns/overlay-surface/overlay-surface.spec.md` — A 家族 SurfaceHeader / SurfaceBody / SurfaceFooter SSOT
-- `tokens/uiSize/uiSize.spec.md`「Chrome Header Height」段(含「Chrome header 選型 canonical」)— `--chrome-header-height` token canonical + Padding-based vs Fixed-h decision tree
+- `tokens/uiSize/uiSize.spec.md`「Chrome Header Height」段 — `--chrome-header-height` 高度 token(選型住本檔)
 - `components/Tabs/tabs.spec.md`「Size」(size 階梯)+「Underline 與 TabsList border 的視覺關係」「出現在 Dialog / Sidebar / 任何 header」(border 視覺契約)
 - `components/Button/button.spec.md` — size="sm" close X / inline action canonical
 

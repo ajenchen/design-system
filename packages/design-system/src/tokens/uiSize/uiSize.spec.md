@@ -3,7 +3,7 @@
 # UiSize 設計原則
 
 > **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
-> 尺寸 token SSOT。定義 field-height family `md` default / chrome-header 選型 decision tree(fixed-h vs padding-based + 8 家對照)/ icon-only padding-free canonical。Button / Input / Select / Checkbox / Slider / Tabs 等皆消費,scope 本質 > 單一 token 檔。
+> 尺寸 token SSOT。定義 field-height family `md` default / `--chrome-header-height`(選型見 `../../patterns/header-canonical/header-canonical.spec.md`)/ icon-only padding-free canonical。Button / Input / Select / Checkbox / Slider / Tabs 等皆消費,scope 本質 > 單一 token 檔。
 
 元件高度的語義 token，rem 單位。透過 `data-density`（或 `data-ui-size`）切換。
 
@@ -70,7 +70,7 @@ Button、Input、Checkbox/Radio SelectionItem 等互動元件。
 2. 三個欄位(現況 / Rationale / 世界級對照)**都要填**,缺一不可——特別是「世界級對照」不能省,mindset #1 要求對標
 3. 位置:必須在 spec 的「尺寸」主章節之下(不是埋在「何時不用」或「禁止事項」等其他章節)
 
-**現有已遵循此格式的元件**:Chip(本檔上表已寫)/ Checkbox / RadioGroup / Switch / Textarea / Rating(2026-04-21 批次補齊,三欄格式;Rating 2026-09-27 改寫為「為什麼不完全對齊 `--field-height-*`」)。Slider 的理由是 `slider.spec.md`「一種視覺,多種容器尺寸」段的散文,沒有用這個子標題(2026-09-27 核對)。
+**現有已遵循此格式的元件**:Chip(本檔上表已寫)/ Checkbox(RadioGroup 同它)/ Switch / Textarea / Rating(2026-04-21 批次補齊,三欄格式;Rating 2026-09-27 改寫為「為什麼不完全對齊 `--field-height-*`」)。Slider 的理由是 `slider.spec.md`「一種視覺,多種容器尺寸」段的散文,沒有用這個子標題(2026-09-27 核對)。
 **需補齊 rationale 段的元件**:(無 — Phase 2 已全部補齊)。未來新增偏離 field-height 的元件 → 必須按本格式寫(三欄格式為本 spec 約定,非機械 enforce;`/design-system-audit` 僅經 audit-prompts 通用 rationale-grep + Rule B density flag 間接把關)。
 
 **audit hook 未來擴展**:若 cva `defaultVariants.size` 不是 `md`,或 `size` variants 的數值不命中 `--field-height-*`,hook 可要求 spec.md 必有符合格式的 rationale 段,否則 block merge(列為 post-Phase-2 可考慮加上的 mechanical gate)。
@@ -408,12 +408,10 @@ const ICON_ONLY_PX = {
 - `app-shell.spec.md`
 - `breadcrumb.spec.md`
 - `button.spec.md`
-- `dialog.spec.md`
 - `field-controls.spec.md`
 - `header-canonical.spec.md`
 - `info-tooltip.spec.md`
 - `overlay-chrome-sizing.spec.md`
-- `popover.spec.md`
 - `segmented-control.spec.md`
 - `selection-item.spec.md`
 - `slider.spec.md`

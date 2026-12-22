@@ -83,7 +83,7 @@ export const Default: Story = {
 //   邏輯 gap 回歸鎖。play() 開摺疊選單並斷言摺疊項目為可點 <a href>(role=menuitem 落在 anchor 上,
 //   非外層 div = 無 nested-interactive)。此處以 `<a onClick prevent>` 模擬 React Router / Next Link。
 //   2026-12-18 加:沒摺疊的 asChild 項(首頁)截斷層必須在消費者的 <a> 裡面、連結樣式合併到 <a> 上
-//   (breadcrumb.spec.md「都縮到 min-w-0 後 CSS truncate 開啟 + Tooltip 補完整文字」;修前截斷層不存在,元素 child 不截斷);
+//   (breadcrumb.spec.md「Truncate-on-overflow + tooltip canonical」;修前截斷層不存在,元素 child 不截斷);
 //   摺疊進選單的 <a> 本身是 menuitem、點得到(修前點了不導航)。
 export const IntegrateRouterLinkAutoCollapse: Story = {
   name: '整合 Router Link — 自動摺疊保留導航',
