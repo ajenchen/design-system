@@ -72,7 +72,7 @@
         {
           "kind": "hook",
           "ref": "check_layout_space_magic_numbers.sh## .css(2026-12-19,BL-713)",
-          "note": ".css 的 @apply 與原生 padding / margin / gap 寫死的值換成同義 utility,走同一條判準;Tailwind 主題入口檔不判(BL-713)"
+          "note": ".css 的 @apply 與原生 padding / margin / gap 寫死的值換成同義 utility,走同一條判準;主題入口檔只略過 @theme / @import / @source"
         },
         {
           "kind": "step",
@@ -145,7 +145,7 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## .css(2026-12-19,BL-713)",
-          "note": ".css 的 @apply text-[…] 與原生 font-size 寫死的值(換成 text-[值])照 Pattern 8 擋;Tailwind 主題入口檔不判(BL-713)"
+          "note": ".css 的 @apply text-[…] 與原生 font-size 寫死的值(換成 text-[值])照 Pattern 8 擋;主題入口檔只略過 @theme / @import / @source"
         },
         {
           "kind": "hook",
@@ -186,7 +186,7 @@
         {
           "kind": "hook",
           "ref": "check_opacity_token_usage.sh## .css 的原生宣告(2026-12-19,BL-713)",
-          "note": ".css 的原生 border-radius 寫死的值換成 rounded-[值],交 registry 圓角規則判;@apply rounded-… 照舊全文判;Tailwind 主題入口檔不換算(BL-713)"
+          "note": ".css 的原生 border-radius 寫死的值換成 rounded-[值],交 registry 圓角規則判;@apply rounded-… 照舊全文判;主題入口檔同一個判定"
         },
         {
           "kind": "step",

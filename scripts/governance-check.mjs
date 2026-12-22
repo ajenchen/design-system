@@ -2698,7 +2698,7 @@ if (
   || !isRegularFile(commonInstructionDestination)
   || fileSha(commonInstructionArtifact) !== fileSha(commonInstructionDestination)
   || bom?.payload?.commonInstructionSha256 !== fileSha(commonInstructionArtifact)
-) add('GOV-ADAPTER-003', 'BLOCKER', 'common instruction is not the exact locked consumer projection')
+) add('GOV-ADAPTER-003', 'BLOCKER', `common instruction is not the exact locked consumer projection:${commonInstruction?.destination} was edited or is missing. It is generated — restore the installed copy(node_modules/@qijenchen/design-system/ds-canonical/fork/${commonInstruction?.artifact})and put product rules in governance/overlay.md`)
 // Provider-native discovery roots are closed surfaces. Exact hook files and recursively verified
 // skill/launcher trees are the only leaves allowed below each generated dot-directory; otherwise a
 // sibling settings.local.json/command/skill can become an unsigned executable policy source even
@@ -2863,7 +2863,8 @@ for (const [providerId, surface] of Object.entries(providerSurfaces || {}).sort(
     registerProviderPath(instructionDestination, 'file')
   }
   if (!instructionArtifact || !instructionDestination || !isRegularFile(instructionArtifact) || !isRegularFile(instructionDestination) || fileSha(instructionArtifact) !== fileSha(instructionDestination)) {
-    add('GOV-ADAPTER-002', 'BLOCKER', `${providerId} instruction is not the exact installed regular-file projection`)
+    // 訊息指名檔案與該改哪裡(2026-12-22,考題 q61:原本只說 instruction,看不出是哪個檔、產品規則要寫到哪)
+    add('GOV-ADAPTER-002', 'BLOCKER', `${providerId} instruction is not the exact installed regular-file projection:${surface.instructionDestination} was edited or is missing. It is generated — put product rules in governance/overlay.md`)
   }
 
   if (surface.capabilities.hookEnforcement !== (nativeHooks ? 'native-feedback-plus-ci' : 'ci-only')) {
@@ -5534,6 +5535,8 @@ else {
     console.log(`   exemptions: ${evidence.exemptions.total} 個豁免標記、${evidence.exemptions.files} 個檔(${counts});逐筆(檔:行 + 理由)在 --json 的 evidence.exemptions`)
   }
   for (const item of diagnostics) console.log(`   ${item.severity} ${item.ruleId}: ${item.message}${item.evidence ? ` (${item.evidence})` : ''}`)
+  // 前置問題會讓整段內容檢查不跑;不講的話,修完一條又冒出一批像是新壞的
+  if (replaySkippedForPreexistingBlocker) console.log('   content checks NOT run: the blockers above stop them. Fix those first, then run npm run governance:check again — it may report more.')
 }
 // 2026-11-27(產品 canary 回報):stdout 是管線時 process.stdout.write 是非同步的,寫完立刻 process.exit() 會丟掉
 // 還沒送出的部分 —— workspace 的 --json 報告 182,001 bytes,governance:debt 經 spawnSync 只收到 146,176 bytes,

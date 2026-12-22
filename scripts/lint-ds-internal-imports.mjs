@@ -12,6 +12,7 @@
 //
 // Pre-commit guard / CI check. Exits 1 on violation.
 
+import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname, relative, resolve } from 'node:path'
@@ -64,6 +65,15 @@ const actionWrapper = /^(?:div|span|nav|section|ButtonGroup|Toolbar(?:Group|Item
 const dropdownItem = /^DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)$/
 const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
+// Hand-made controls and dialogs (2026-12-22). Cheap text filters only decide whether to parse. The AST below decides.
+const handmade = [
+  /<(?:div|span|p|li|section|article|img|td)\b(?:[^>]|=>)*?\bonClick=/,
+  /<input\b/,
+  /[*＊]\s*(?:<\/span>\s*)?<\/(?:DS\.)?FieldLabel>/,
+  /DialogContent\b(?![\s\S]*(?:DialogTitle|DialogPaneHeader)\b)/,
+  /role=["'{]+(?:alert)?dialog\b/,
+]
+const textInputs = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number', 'date', 'time', 'datetime-local', 'month', 'week'])
 
 // Read real comment tokens only. A string, template, or JSX text is never a permit.
 // Only the matched reasons are reported to consumers.
@@ -112,7 +122,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
   const standalone = includeAdvisories && /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
-  if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') &&
+  if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') && !handmade.some(re => re.test(content)) &&
       (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
   const parse = text => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -623,6 +633,68 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       return
     }
   }
+  // Every tag drawn below this element. null = something here cannot be read (a call, {children}, a component of the app).
+  function drawnTags(n) {
+    const tags = []
+    let unknown = false
+    ts.forEachChild(n, function walk(c) {
+      if (ts.isJsxAttribute(c)) return
+      if (ts.isJsxExpression(c) && c.expression) {
+        const x = unwrapValue(c)
+        if (ts.isIdentifier(x) || (ts.isPropertyAccessExpression(x) && /children|content|body|render/i.test(x.name.text)) || (ts.isCallExpression(x) && !/\.map$/.test(x.expression.getText(source)))) unknown = true
+      }
+      if (opening(c)) {
+        const tag = opening(c).tagName
+        if (!name(c) && !/^[a-z]/.test(tag.getText(source))) unknown = true
+        tags.push(name(c) ?? tag.getText(source))
+      }
+      ts.forEachChild(c, walk)
+    })
+    return { tags, unknown }
+  }
+  const spread = n => opening(n).attributes.properties.some(p => ts.isJsxSpreadAttribute(p))
+  const swallowOnly = /^\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*(?:\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*)+\}?$/
+  function checkHandmade(n, tag) {
+    const raw = opening(n).tagName.getText(source)
+    if (tag === 'DialogContent' && ts.isJsxElement(n) && !spread(n) && !attr(n, 'aria-label') && !attr(n, 'aria-labelledby')) {
+      const { tags, unknown } = drawnTags(n)
+      if (!unknown && !tags.some(t => t === 'DialogTitle' || t === 'DialogPaneHeader')) {
+        add(n, 'dialog-title', '對話框要有 <DialogTitle>，讀屏才念得出它是什麼。畫面不顯示標題時用 VisuallyHidden 包住(dialog.spec.md「A11y 預設」)。')
+      }
+    }
+    if (tag === 'FieldLabel' && ts.isJsxElement(n)) {
+      const last = n.children.filter(c => !ts.isJsxText(c) || c.text.trim()).at(-1)
+      const text = last && (ts.isJsxText(last) ? last.text : ts.isJsxElement(last) && opening(last).tagName.getText(source) === 'span' ? captionParts(last) ?? '' : str(unwrapValue(last)) ?? '')
+      if (/[*＊]\s*$/.test(text ?? '')) add(n, 'label-required-star', '必填星號由元件畫。拿掉手打的 *，改寫 <Field required>(field.spec.md「Required 星號」)。')
+    }
+    if (tag || !/^[a-z]/.test(raw)) return
+    // A transparent input is the typing cell of a composed control (a tag field, a document title), not a bare field.
+    if (raw === 'input' && !spread(n) && !attr(n, 'ref') && !/(?:^|\s)bg-transparent(?:\s|$)/.test(attr(n, 'className')?.getText(source).replace(/[`"'{}]/g, ' ') ?? '') && !content.includes('fieldWrapperStyles')) {
+      const type = prop(n, 'type')
+      if (!attr(n, 'type') || textInputs.has(str(type))) add(n, 'raw-input', '文字輸入用 <Input>、<NumberInput> 或 <DatePicker>，有標籤時外面包 <Field>(build-ui-canonicals.md「Input 欄位」列)。')
+    }
+    if (/^(?:alert)?dialog$/.test(str(prop(n, 'role')) ?? '')) {
+      for (let p = n; p; p = p.parent) {
+        const cls = opening(p) ? classText(prop(p, 'className')) ?? '' : ''
+        if (/(?:^|\s)fixed(?:\s|$)/.test(cls) && /(?:^|\s)inset-0(?:\s|$)/.test(cls)) {
+          add(n, 'raw-dialog', '遮罩加對話框用 <Dialog> 與 <DialogContent>，焦點圈、Esc 與返回焦點由元件處理(build-ui-canonicals.md「確認對話框」列)。')
+          break
+        }
+      }
+    }
+    const click = prop(n, 'onClick')
+    if (click && /^(?:div|span|p|li|section|article|img|td)$/.test(raw) && !spread(n) &&
+        !attr(n, 'role') && !attr(n, 'tabIndex') && !attr(n, 'onKeyDown') && !attr(n, 'aria-hidden') &&
+        !swallowOnly.test(click.getText(source).trim())) {
+      // A wrapper around real controls or app components may only widen their hit area. Decide plain text and images only.
+      // `{view}` can hold anything, so a wrapper around it is not decided either.
+      const { tags, unknown } = drawnTags(n)
+      const text = raw === 'img' || (ts.isJsxElement(n) && n.children.some(c => ts.isJsxText(c) ? c.text.trim() : !ts.isJsxExpression(c) || c.expression))
+      if (text && !unknown && tags.every(t => t === '$icon' || /^(?:b|i|em|strong|span|p|img|br|small|h[1-6])$/.test(t))) {
+        add(n, 'click-without-button', '可點的東西要能用鍵盤按到。改用 <Button variant="text">，或整列可點時用 MenuItem 家族(product-ui-audit「Check 6.2」)。')
+      }
+    }
+  }
   const reportedPrimary = new Set()
   function visit(n, inRow = false, inCell = false, inTitle = false) {
     // JSX passed as props (e.g. startIcon) has its own contract, not that of the host.
@@ -650,6 +722,12 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       }
       if (menuChecks) checkMenuControl(n, tag)
       if (menuOnly) return ts.forEachChild(n, child => visit(child))
+      checkHandmade(n, tag)
+      // button.spec.md: one primary per action area. Two sibling buttons in one plain row are the same area.
+      if (ts.isJsxElement(n) && !actions.has(tag) && !titleRows.has(tag) && actionWrapper.test(tag ?? opening(n).tagName.getText(source))) {
+        const row = n.children.filter(c => opening(c) && name(c) === 'Button').flatMap(primaryButtons)
+        if (row.length > 1 && !reportedPrimary.has(row[1]) && reportedPrimary.add(row[1])) add(row[1], 'primary-per-action', '同一操作區只保留一個主要動作，其他按鈕使用次要樣式。')
+      }
       if (ts.isJsxElement(n) && (actions.has(tag) || titleRows.has(tag))) {
         const slot = titleRows.has(tag) && prop(n, 'actions')
         const primary = [...n.children, ...(slot ? [slot] : [])].flatMap(primaryButtons)
@@ -750,6 +828,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SCRIPT_PAT
     process.exit(2)
   }
 
+  // The CSS entry check ships with the product but nothing ran it, so a missing @source passed every gate (2026-12-22).
+  const entryArgs = [join(dirname(SCRIPT_PATH), 'verify-consumer-css-entry.mjs'), '--repo', resolve(parseRepoArgument(process.argv.slice(2)))]
+  const entry = spawnSync(process.execPath, entryArgs, { encoding: 'utf8' })
+  if (entry.status !== 0) console.error((entry.stderr || entry.error?.message || 'CSS entry check did not run').trimEnd())
+
   const review = new Map()
   for (const v of uiIssues.filter(issue => issue.advisory)) {
     const entry = review.get(v.rule) ?? { first: v, count: 0 }
@@ -773,6 +856,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SCRIPT_PAT
     process.exit(1)
   }
 
-  if (uiIssues.some(issue => !issue.advisory)) process.exit(1)
+  if (uiIssues.some(issue => !issue.advisory) || entry.status !== 0) process.exit(1)
   console.log(`✓ 0 DS internal import violations across apps/ + packages/`)
 }

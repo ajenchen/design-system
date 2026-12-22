@@ -67,6 +67,7 @@ expected_keys = {
     "field_control_elements",
     "assist_chip_row",
     "tag_row",
+    "inline_label",
     "chain",
     "title_block",
     "rationale",
@@ -142,7 +143,7 @@ for pattern in spec_patterns:
     if not isinstance(pattern["source"], str) or not pattern["source"]:
         raise ValueError("canonical micro-geometry spec pattern source is invalid")
 
-array_keys = expected_keys - {"assist_chip_row", "tag_row", "chain", "title_block", "rationale", "rationale_path", "spec_registered_patterns"}
+array_keys = expected_keys - {"assist_chip_row", "tag_row", "inline_label", "chain", "title_block", "rationale", "rationale_path", "spec_registered_patterns"}
 for key in array_keys:
     value = policy[key]
     if (
@@ -198,6 +199,23 @@ if not isinstance(tag_row["item_component"], str) or not re.fullmatch(r"[A-Z][A-
     not isinstance(tag_row[key], str) or not tag_row[key] for key in ("rationale", "rationale_path")
 ):
     raise ValueError("canonical micro-geometry tag_row field is invalid")
+
+# item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(2026-12-22):一行字與它自己的圖示 / 色點(判準見 inline_label.rationale)。
+inline_label = policy["inline_label"]
+INLINE_LABEL_LISTS = {"gap_utilities", "icon_modules", "glyph_components", "dot_size_utilities", "text_elements"}
+if not isinstance(inline_label, dict) or set(inline_label) != INLINE_LABEL_LISTS | {"rationale", "rationale_path"}:
+    raise ValueError("canonical micro-geometry inline_label is invalid")
+for key in INLINE_LABEL_LISTS:
+    value = inline_label[key]
+    if (
+        not isinstance(value, list) or not value or len(value) != len(set(value))
+        or any(not isinstance(item, str) or not item for item in value)
+    ):
+        raise ValueError(f"canonical micro-geometry inline_label list is invalid:{key}")
+if not set(inline_label["gap_utilities"]) <= set(policy["gap_utilities"]) or any(
+    not isinstance(inline_label[key], str) or not inline_label[key] for key in ("rationale", "rationale_path")
+):
+    raise ValueError("canonical micro-geometry inline_label field is invalid")
 
 # layoutSpace.spec.md 總原則 ③ 第 3 條「一串」(2026-12-06,BL-278):判準只住規格,這裡只認寫入檢查拿得出的結構證據(見 chain.rationale)。
 chain = policy["chain"]
@@ -1170,9 +1188,39 @@ def is_tag_row(lines, node):
     return len(tags) + len(typing) == len(cells) and (any(tags) or len(tags) >= 2)
 
 
+def is_label_glyph(lines, node):
+    """一顆圖示(icon_modules 匯入的)、狀態點元件,或自己沒有內容的小圓點(rounded-full + 小尺寸)。"""
+    name = node["name"]
+    if name.removeprefix("DS.") in inline_label["glyph_components"] or icon_original(lines, name) is not None:
+        return True
+    return (
+        name in ("span", "i", "div") and has_utility(node["attrs"], "rounded-full")
+        and has_any_utility(node["attrs"], inline_label["dot_size_utilities"])
+        and not node["children"] and not node_inner_text(lines, node).strip()
+    )
+
+
+def is_inline_label(lines, node):
+    """一行字與它自己的圖示 / 色點(判準與出處見 registry inline_label.rationale)。"""
+    attrs = node["attrs"]
+    if not has_utility(attrs, "flex") or has_utility(attrs, "flex-col") or not has_any_utility(attrs, alignments):
+        return False
+    inner = node_inner_text(lines, node)
+    kids = [kid for kid, _ in dom_children(node)]
+    glyphs = [kid for kid in kids if is_label_glyph(lines, kid)]
+    texts = [kid for kid in kids if kid not in glyphs]
+    if len(glyphs) != 1 or ".map(" in inner or any(kid["name"] not in inline_label["text_elements"] for kid in texts):
+        return False
+    if any(sub["name"] not in inline_label["text_elements"] for kid in texts for sub in iter_subtree(kid)):
+        return False
+    # 圖示以外要有字:一個文字元素,或直接寫在裡面的字 / 運算式
+    return bool(texts) or bool(re.search(r"[^\s{}]", inner[:glyphs[0]["start_offset"] - node["open_end"] - 1]
+                                         + inner[glyphs[0]["end_offset"] - node["open_end"] - 1:]))
+
+
 def owner_is_micro(lines, node, tokens):
     """一個帶寫死間距的元素(owner)自己符合哪一條結構(gap-1 / gap-2 那幾條):
-    inline item / 按鈕內部(inline-flex,或 span 自己 flex + 對齊)、role="toolbar" 的控件群、語意清單、assist chip 列、一排 Tag、
+    inline item / 按鈕內部(inline-flex,或 span 自己 flex + 對齊)、role="toolbar" 的控件群、語意清單、assist chip 列、一排 Tag、一行字與它的圖示、
     清單的一列(li / role="listitem" 自己 flex + 對齊)、規則 5 同組起迄(gap-2)。只看 owner 自己的開標籤與它的子樹,不看同一行的別的元素。"""
     attrs = node["attrs"]
     if not has_class_attr(node):
@@ -1191,6 +1239,8 @@ def owner_is_micro(lines, node, tokens):
     if set(tokens) <= chip_row_gaps and is_assist_chip_row(lines, node):
         return True
     if set(tokens) <= set(tag_row["gap_utilities"]) and is_tag_row(lines, node):
+        return True
+    if set(tokens) <= set(inline_label["gap_utilities"]) and is_inline_label(lines, node):
         return True
     if aligned and flex and (node["name"] in list_items or has_role(attrs, list_item_roles)):
         return True

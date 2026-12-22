@@ -1007,7 +1007,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "29eec9e87c94f17a415caa7bf5c9d36d4b172f798243a81f7d334f7c79519950",
+      "sha256": "e4cd9ec2f95b37e844247f0fb03bf45fc5b3e14cb3dbc47edcc1129bbae0cdd4",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1151,7 +1151,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "da747ddc2a840c7bf0a81db7385df9be919945115aeedc7f957a75a0e0e4a71f",
+      "sha256": "0132c34092eb70ff646d7296c9c1624ff44d34cd8638882ec8f8570bf5268145",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -1263,7 +1263,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "1d67be56f06ca09678d03de998da93755d5f46bd530076b65d5cccb35bbeb949",
+      "sha256": "bc35b05d934ec50b6c5b1d5268613e6a43306fa639b750dabd41fb224fd3ec8f",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1447,7 +1447,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/c4aa767f11714467de0038a2149cf78074baddc17fc6a9e074b6aed7544c6f3c.blob",
-      "sha256": "ee19846f83f2e004ae2322e937c9fbc9cd30be4894cb26df6a13a0265e2cd7a1",
+      "sha256": "2240229c2fb0ed5d8718adb789d87637f62fa89cfc262bc62c2af3c7cc9c5d8b",
       "source": "scripts/verify-consumer-css-entry.mjs",
       "classification": null,
       "destination": "scripts/verify-consumer-css-entry.mjs"
@@ -1599,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "ebf80b04103c7cc4b330cfc9f853898b0d02d43ed1253dbaebe2fd7736288517",
+      "sha256": "aed14935dddef847e32aceaa2f04c90f080251c14f78b20c70a10f8a101a0bce",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_dynamic_tailwind_class.sh",
-      "sha256": "b277a35c91b0c6b9c92353e08d419808fa5b2504bdc4e3ceda3f307b80b73659",
+      "sha256": "a17593a07bc80a6de67ec27b1134c5ba2d03984545e98421a4c5a710c04b5bdb",
       "source": "check_dynamic_tailwind_class.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1663,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "0b2e8279804eafb0d6ab6fd931d60d191fe56a6127625626e701095ff988cb78",
+      "sha256": "6356fdd42cf80c1698696f53c4cf022e6fba42ae3584d1352d23ac406ddccc13",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1671,7 +1671,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_opacity_token_usage.sh",
-      "sha256": "f3fcc9f424cfdb607d0ad2a85c57fc21b26ab64396c5462150c8c2f3b9eaca41",
+      "sha256": "82492b31f4c5ef52d14c63ccfdf5177b51cc6c219857891c16eb7d62264a3912",
       "source": "check_opacity_token_usage.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1743,7 +1743,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_css_utility_view.sh",
-      "sha256": "b05cf6e7e2bf6bd80d555ccbf2d9c476336fc9c39fe2fc5bbbfe2a1958f0eb4e",
+      "sha256": "9a6a2f9c41ab9ec4773b867857ec69b226d538689665aec7e897164ae26f3cab",
       "source": "lib/_css_utility_view.sh",
       "classification": "HELPER",
       "destination": null
@@ -1767,7 +1767,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "ee7d2d1788f920fa137ffe5229e89744c70be3e39f0408a4eee8ef67b31bc174",
+      "sha256": "b9c62b7edb029bccda0a45562bc1e33eb2b14eb6da53c1bfcb6d04d271c4b1de",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -3871,7 +3871,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "7569902a6d7226dac933477c5e6316a0ead88ac90b7e19228d376bbb5694beab",
+      "sha256": "e78aa5d0d6db352ece56ea973593445dbec3549ca844352bb158e0768a737dce",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3879,7 +3879,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "0cdc3a8c223a180e58d4ba15c73d1802025d3937c1218c1c5d19e3fadc5ec9b4",
+      "sha256": "92c66e1359ff61ad997ed4ff56a9f13b853e9baaf63ddc9f53e8890e2b94a5b3",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null
@@ -3911,7 +3911,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "1d67be56f06ca09678d03de998da93755d5f46bd530076b65d5cccb35bbeb949",
+      "sha256": "bc35b05d934ec50b6c5b1d5268613e6a43306fa639b750dabd41fb224fd3ec8f",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null
