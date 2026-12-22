@@ -301,6 +301,8 @@ API 形狀對照:MUI X `singleSelect` 的 `valueOptions` 可以是函式,參數�
 | multiPerson | 照格上由左到右的順序逐人比名字;前面都相同時人少的在前;沒有人最小 | **AI 推導**:單人規則的延伸 + AG Grid 物件型「照顯示內容比」;多人格只畫頭像,順序就是畫面上的順序 |
 | select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序;例:未開始 → 進行中 → 受阻 → 完成 → 取消);multiSelect 照格上順序逐項比,前面都相同時項目少的在前;不在選項裡的值排在所有選項之後、彼此照原始值文字比;沒給 `options` 照原始值。修前照程式值(受阻 → 取消 → 完成 → 進行中 → 未開始),使用者看不出規則 | **AI 依規格推導、不是 user 拍板**:DS 欄型對齊 Notion / Airtable(`column-types.ts` 的 `type` 欄註解),兩家一手出處都照選項順序;選項順序 consumer 控制得了。Airtable 照選項順序(「Single and multiple select fields are sorted according to the order of the options in the field's customization menu」,[Sorting records](https://support.airtable.com/articles/8716174546-sorting-records-in-airtable-views))、Notion 照選項順序(「For Select and Multi-select properties, you get to define what sorting order means.」,[Views, filters & sorts](https://www.notion.com/help/views-filters-and-sorts));表格元件庫 MUI X v7 `singleSelect` 照原始值([gridSingleSelectColDef.tsx#L22](https://github.com/mui/mui-x/blob/v7.29.0/packages/x-data-grid/src/colDef/gridSingleSelectColDef.tsx#L22) `sortComparator: gridStringOrNumberComparator`),不採:原始值使用者看不到 |
 
+**給資料時**:改到的列給新物件;自訂格只讀這一列的資料,要用別列的先算進這一列(不然別列變了這一格不更新;`data-table-scroll-performance.spec.md`)。
+
 空值:`undefined` 由 TanStack `sortUndefined`(預設 1,升冪排最後)先處理;`null`、空字串、空陣列在各型比法裡當最小(與修前文字欄一致)。consumer 自己寫的 `sortFn` 照 consumer 的。閘:判定表 `scripts/tests/test-data-table-column-sorting.mjs`(真的用 TanStack 排、≤ 10 列與 > 10 列同序、呼叫端有掛)+ 瀏覽器 `scripts/gates/browser/data-table-column-sorting-invariant.mjs`(專案排程 500 列捲過一遍逐列比;含狀態欄照選項順序)。
 
 ### 八、Row 狀態
@@ -365,6 +367,8 @@ DataTable 管「column + data」與「還沒有資料列時的載入中」;Error
 ## 捲軸(pinned header / column + scroll canonical)
 
 表頭與表身的三個面板(left-pinned / center / right-pinned)都在同一個 **native `overflow: auto`** 捲動盒裡(非 ScrollArea);直 / 橫捲軸是兩條原生代理捲動元素,直的在整表最右、從表頭下緣開始,橫的在表身下方一整條、跨過左右釘選區不分段;header 與表身在同一個捲動盒裡,scrollLeft 只有一個,不需要同步(2026-12-14 BL-011 照 AG Grid 37.0.0,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyComp.ts#L38-L100;2026-12-13 的 F2 是代理經 `applyScrollX` 寫表頭與表身,更早是 center body `overflow-x-auto`、header 透過 JS `onScroll` 同步,結構見「三、三區域架構」)。**不用 `<ScrollArea>` 的理由**:它的 viewport 是巢狀 div、拇指是自繪 DOM(拖曳、鍵盤、外觀不由瀏覽器處理);本表的捲軸是瀏覽器原生捲動元素當代理,拖曳、鍵盤、外觀都是瀏覽器的。
+
+**捲動與人員名片**:捲動一開始就收起開著的名片,捲動中不打開(名片會移到指標底下把滾輪接走)。
 
 **Tech debt**:macOS auto-hide vs Windows/Linux 常駐 scrollbar,cross-OS 視覺寬度差異。**consumer 不得以 `::-webkit-scrollbar` override**(2026-09-05 撤回原「consumer 可 override」建議):裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的 classic 捲軸,正是缺陷 H 選用標準屬性 `scrollbar-width: thin` + `scrollbar-color` 的理由;捲軸顏色只由語意色 `--scrollbar-thumb` / `--scrollbar-track` 決定;產品不寫這兩顆(`../../tokens/token-system.spec.md`「誰可以讀」主題甲),要換色由設計系統改值。ScrollArea 重構列 post-v1。**機械閘**(2026-09-08):`scripts/gates/browser/data-table-scrollbar-visibility.mjs` 在任何機器上重現 Windows 幾何(拿掉 headless 的 `--hide-scrollbars` + 根規則造 17px / 11px 傳統捲軸、DPR 1–1.5、另跑原生 CSS 組),對每支 DataTable story 驗「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」;`scripts/gates/browser/data-table-scroll-cost.mjs` 量每捲一步的強制排版次數。**未結**:user 在 Windows 回報兩軸捲軸各有一半看不到(轉述)(2026-09-08),Mac 模擬重現不了,已修的是填滿高度時漏扣外框邊框的 2px(自 2026-04-30 起),完整歸因待 Windows 截圖與環境資料(Chrome/Edge 版本、OS 縮放、瀏覽器縮放、哪支 story)。
 
@@ -502,19 +506,7 @@ interface DataTableFilterPanelProps<TData> {
 
 `ValueShape` 是 DataTable 篩選編輯器的封閉內部命名空間；其中 `text` 只表示以 `<Input>` 編輯篩選值，與 Button 等元件各自命名空間中的同名視覺 variant 無關，不可跨 namespace 合併或推導語意。
 
-ValueShape ↔ DS picker 對照(canonical 2026-05-02):
-
-| Shape | Picker | 備註 |
-|------|--------|------|
-| `text` | `<Input>` | |
-| `number` | `<NumberInput>` | |
-| `date_single` | `<DatePicker>` | |
-| `date_range` | `<DatePickerRange>` | Ant-style split-input(起訖兩個 input,https://github.com/react-component/picker/blob/9ecb0508645e1c0d9f3181263eecafdd1e262f6b/src/PickerInput/Selector/RangeSelector.tsx#L257-L274)|
-| `date_relative` | `<Select groups>` 13 option × 3 group | 過去 / 目前 / 未來三個時間方向群組 |
-| `datetime_single` | `<DatePicker showTime>` | `meta.includeTime=true` 時 promote |
-| `datetime_range` | `<DatePickerRange showTime>` | 同上 |
-| `select_multi` | `<Combobox>` | |
-| `person_multi` | `<PeoplePicker>` 多選 | 2026-05-07 升級為真 picker,吃 `column.meta.people` |
+種類對到哪個輸入元件:`filter-operators.spec.md` 第 1 節。
 
 ### 四、UI canonical
 

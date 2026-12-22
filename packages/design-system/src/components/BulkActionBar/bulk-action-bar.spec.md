@@ -123,7 +123,7 @@ benchmark:
 | 前綴圖示 | `icon={Info}`(顏色照 neutral = `text-fg-muted`) | 同一句原話「提示要有前綴 info icon」;`icon` 的規則住 `../Notice/notice.spec.md`「前綴圖示」 |
 | 動作 | 放在 `title` 句子裡的 `<Button variant="link" inline>`,**不用 `endContent`**(那會把動作推到最右邊、離開句子) | 同一句原話「句中連結」;`inline` 的規則住 `../Button/button.spec.md`「連結的三種樣子」 |
 | 位置 | `placement="fixed"`(直角、無框)黏在 BulkActionBar 正上方 | 下方「Placement」 |
-| 關閉 | `dismissible={false}` —— 提示跟著選取狀態出現 / 消失,沒有「關掉」這件事 | 「禁止事項」最後兩條 |
+| 關閉 | `dismissible={false}` —— 提示跟著選取狀態出現 / 消失,沒有「關掉」這件事 | 本檔「Placement」 |
 
 ❌ 手刻 `<div>` 當提示列(沒有 `role="status"`、字級與內距跟 Alert 不一致)/ 原生 `<button>` 自己加連結色 class / 用 `variant="info"` 藍底 / 動作放 `endContent`。
 
@@ -138,7 +138,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
   <Toolbar />                                    {/* 永遠保留,selection 期間可用 */}
   <DataTable selection={...} ... />
   {showHint && <Alert variant="neutral" icon={Info} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />}
-  {selection.length > 0 && <BulkActionBar selection={...} actions={...} />}
+  <BulkActionBar selection={...} totalSelected={...} actions={...} />   {/* 恆掛:沒有選取時它自己不畫,外層拆掉它就不會還焦點 */}
 </div>
 ```
 
@@ -202,7 +202,7 @@ interface BulkActionBarLabels {
 
 ### Extend dataset pattern(totalSelected)
 
-「本頁全選 → hint 點擊 → 擴選整個 dataset」2-step 後,consumer 把 `totalSelected` 設為 dataset 真總數,count 區改顯示該值(否則 fallback `selection.length`)——避免 Alert 顯「已選 5370」但 bar 仍顯「已選 50」的不同步(2026-05-13 ship)。
+「本頁全選 → hint 點擊 → 擴選整個 dataset」2-step 後,consumer 把 `totalSelected` 設為 dataset 真總數(有套篩選時 = 符合目前篩選的筆數,`../DataTable/data-table.spec.md`「六、Selection × filter / sort 互動」),count 區改顯示該值(否則 fallback `selection.length`)——避免 Alert 顯「已選 5370」但 bar 仍顯「已選 50」的不同步(2026-05-13 ship)。
 
 **可見性與反向選取(DataTable all 模式,2026-06-22)**:顯示判準 = `selection.length > 0 || (totalSelected ?? 0) > 0`。反向選取(`{ mode:'all', excluded }`)下若可見列全被 excluded、`selection`(可見代表)為空但 `totalSelected > 0`(全集仍有選取),bar **仍顯示**(否則「已選 N 個但 bar 消失」矛盾)。對應 `data-table.spec.md`「L2 選取」inverted 模型。
 
@@ -226,7 +226,7 @@ interface BulkActionBarLabels {
 - **底色**:**無底色 contrast**,跟 page 同色(`bg-canvas` / `bg-surface` 視 placement 繼承)。Selection mode 由 count、clear 與 actions 的內容變化表達，不另用底色製造第二個狀態訊號。
 - **邊界**:**無外框邊界**(融入 page chrome)— 恆 **`border-top` border-divider 切割 layout**(bar 是 page 結構,不是 floating overlay,不用 box-shadow 製造「浮層」誤導)。top-toolbar 變體為未來項(見「Size canonical」)
 - **與 table 的關係**:inline composition — bar 接在 DataTable 下方,toolbar 永遠保留(見「Placement」)
-- **Action variant**:**一律 `tertiary`**(含 destructive,icon+label 辨識危險)— **不用 primary、不用 danger 紅填色**(紅色強調留給 dialog 內確認最終 action,見「Slot」rationale)
+- **Action variant**:一律 `tertiary`,見「Slot」
 
 ---
 
@@ -236,8 +236,8 @@ interface BulkActionBarLabels {
 - ❌ 不直接擴 dataset 全選(必須 2-step:本頁全選 → hint 點擊 → 擴 dataset)
 - ❌ 不在 selection.length === 0 仍佔 layout(必須完全藏 OR consumer 自擺 placeholder)
 - ❌ 不藏 disabled action(顯示 disabled 比藏起來易理解,user 知道為何不能用)
-- ❌ 不替代既有 toolbar 永久(只在 selection > 0 期間,clear 後恢復)
-- ❌ 批次 action **不用 `variant="primary"` 或 `danger`**(留給 dialog 內最終不可逆 action);批次 destructive 仍用 `tertiary`,由 Trash icon + 動作文字表達語意(對齊上方 Slot / Action variant canonical)
+- ❌ 不替換原本的 toolbar(選取期間也要在,見「Placement」)
+- ❌ 批次 action **不用 `variant="primary"` 或 `danger`**(理由見「Slot」)
 - ❌ 不用 contrast 底色 / box-shadow 製造「浮層」感(footer 是 layout 結構切割,不是 overlay)
 - ❌ 擴選提示列不在「全可見已選 + dataset 還有更多」之外的場景顯示(小 dataset 顯示提示是 noise);擴到全部後同一列改成「已選取全部 M 個項目。清除選取項目」
 - ❌ count 不另標「被篩選隱藏幾個」—— 篩選後保留的選取照樣算進總數(見「Slot」count 區;依據見「API」`hiddenByFilter` 那段)
@@ -255,8 +255,8 @@ BulkActionBar 高度由內容自然撐高(`py-[var(--layout-space-tight)]` + md 
 ## 相關
 
 - `../DataTable/data-table.spec.md`「L2 選取」段 — DataTable 端 selection state + 整合方式
-- `../../patterns/action-bar/action-bar.spec.md` — toolbar 操作排列規則,本元件繼承 batch action 排序原則
+- `../../patterns/action-bar/action-bar.spec.md` — 工具列的收合與方向鍵
 - `../Button/button.spec.md` — Action button variant 規則
 - `../Notice/notice.spec.md` — 擴選提示列視覺繼承(role / aria-live 同源;前綴圖示 `icon`)
 - `../Button/button.spec.md`「連結的三種樣子」— 擴選提示列的句中連結(`inline`)
-- `../../tokens/color/color.spec.md` — toolbar bg / divider semantic token
+- `../../tokens/color/color.spec.md` — divider semantic token

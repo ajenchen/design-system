@@ -1,4 +1,5 @@
 # DataTable 捲動效能設計原則(虛擬捲動 / 預掛緩衝 / 列殼 / 捲動中的 hover;獨立 SSOT)
+> **現行規則**:上下各預掛固定 10 列(「預掛緩衝」現況段)、捲動零空白、同時只有一列有滑過底色(「指標底下那一列永遠有 hover 反應」)、快速捲動時新列先畫輕量版、捲動開始就收起人員名片。自適應緩衝與列殼已停用,下面標了停用的段落是紀錄。
 
 > **本 spec 是 DataTable 捲動效能的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「預掛緩衝(overscan)— 隨機器能力自適應」與「六之三、Runtime perf budget canonical」兩段,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭與檔尾指標)。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 仍住 `./data-table.spec.md`,缺陷登記住 `./data-table-known-defects.spec.md`;程式碼對應 `data-table.tsx`(虛擬化、`decideShell`(列殼,2026-09-16 起停用,見「快速捲動的列殼」段首)、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs` / `runtime-perf-datatable.mjs`。
 >
@@ -60,7 +61,7 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
 
 `scripts/tools/runtime-perf-datatable.mjs`(Playwright,cooldown 60-90s)+ 60fps 16.67ms canonical(web.dev / MDN long-task >50ms)。**4 test cases**:
 
-| Case | Story | Avg / p95 / long-task | Gate |
+| Case | Story | Avg / p95 / long-task | 目標(沒有自動檢查) |
 |---|---|---|---|
 | A Plain virt | `VirtualScroll` | ≤16.67/≤33/0 | hard |
 | B Rich budget | `RoadmapPerfBudget`(500×13 rich+inline-edit,fixed 600px;2026-05-17 整併誤 retire → 2026-06-12 R2 重建,gate 恢復可跑) | ≤50/≤80/≤1 | hard |
@@ -69,7 +70,7 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
 
 **2026-06-12 重建後實測**(static build,3 runs/case):1x CPU — A 16.56/16.8/0、B 24.0/33.4/0、C 16.67/16.8/0 全過 gate;script 預設 4x throttle 在有背景負載機器上全 case 一致 ~2.3x 超標(含未動過的對照組 A)→ 本表門檻實證對應 1x/閒置條件,4x 門檻是否重校 = user 決策(本表數字不動)。
 
-**Anti-pattern**:`RoadmapAllInOne`(全 features stack)≈117ms 不達 B,因 SortableRowProvider/column reorder/resize/selection/overlay 同時開。Consumer:13+ cols rich-cell → 拆 detail drawer / column visibility 預設 hide,不該期 60fps + 全 feature stack。Cite + Phase 1/2 history → `cell-registry.tsx` perf-fix JSDoc(`buildCellWithSurface` 上方)+ commits log。
+**Anti-pattern**:`RoadmapAllInOne`(全 features stack)當時 ≈117ms 不達 B(2026-09-08 重量 17.7ms,見下段;以下建議依舊數字,尚未重定)。Consumer:13+ cols rich-cell → 拆 detail drawer / column visibility 預設 hide,不該期 60fps + 全 feature stack。Cite + Phase 1/2 history → `cell-registry.tsx` perf-fix JSDoc(`buildCellWithSurface` 上方)+ commits log。
 
 **捲動的結構不變條件(2026-09-08,fiber 歸因實測後 codify)**:虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。修前 `RoadmapAllInOne` 每步舊列 2754 + 表頭 593 個元件重繪;修後舊列 ≈2(Avatar 圖片載入失敗的 fallback state,沙箱擋外網)、表頭 0。同一支 canonical 儀器(上表,1x CPU)前後:RoadmapAllInOne 平均每幀 57.3 → 17.7ms、p95 66.7 → 33.3、最長任務 87 → 0;VirtualScroll 39.5 → 16.5;RoadmapPerfBudget 21.3 → 16.7;RowDrag 19.9 → 16.6。三個根因與對應的守法(Codex R7 對抗審查校正後):
 - **dnd-kit sensor options 必須身分穩定**:`useSensor(Sensor, options)` 是 `useMemo(…, [sensor, options])`,options 寫成 render 內的字面值就每次換新 → `useSensors` → DndContext activators → 每列 `useDraggable().listeners` → 每列 ctxValue → render-prop `children(ctxValue)` 重產整列。守法 = `dndSensorOptions` useMemo + Provider 內 `useMemo(() => children(ctxValue), [children, ctxValue])`。(useDraggable / useDroppable 整個消費 InternalContext、無 selector;列掛卸造成的 droppable 集合換身分是 PublicContext 那條鏈,列層不得訂閱它。)
@@ -96,7 +97,7 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
 > 「捲動時不要看到空白」改由上方「零空白不變條件」的骨架帶(`[data-row-shell-band]`)負責:它在幾何上恆蓋住未掛載區、由合成執行緒貼圖,不需要主執行緒趕上捲動;列殼相反,要主執行緒先畫出殼,在慢機器上一路輸。
 > 停用依據逐字住該常數上方註解(dpr2 + CPU×6,同一台機器交錯三組):列殼開「空白 0/1/2 幀,同時 61-67 列灰殼,停捲後 518-681ms 才補完(有一次沒補完)」、列殼關「空白 0/0/1 幀,灰殼 0 列,補齊 0ms,長工最長還比 main 短」。
 > 程式碼留著供回退(該註解寫「保留程式碼一個版本供回退,下一輪連同 aheadRows / budgetRows / prevShells 一併清除」,到 0.1.0-beta.162 還沒清)。
-> **還在作用的**只有:預掛緩衝自適應(上方;每列成本 `costPerRow` / 固定成本 `fixedCost` 的學習仍每次 commit 更新,緩衝公式要用)、`scrollTop` 讀 DOM 現值(判「還在捲」,緩衝只在捲動中重算)、指標底下那一列的 hover 同步(下方「指標底下那一列永遠有 hover 反應」第 2 點)。
+> **還在作用的**只有:預掛緩衝自適應(上方;每列成本 `costPerRow` / 固定成本 `fixedCost` 的學習仍每次 commit 更新,列殼停用後只供回退)、`scrollTop` 讀 DOM 現值(判「還在捲」,緩衝只在捲動中重算)、指標底下那一列的 hover 同步(下方「指標底下那一列永遠有 hover 反應」第 2 點)。
 > 下面到「每列成本」之前是機制作用期間(2026-09-09 → 09-16)的設計與量測紀錄,不是現行行為;CI 仍跑的兩條相關斷言 `--assert-max-shell-frames=0`、`--assert-max-fill-ms=1000` 在停用後恆為 0 幀 / 0ms(見下一段「2026-12-11 重量」)。
 > **2026-12-11 重量**(本機 `node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --gesture-speed=6000`;量的當下 load average 47–72,機器被別的工作佔滿,所以只拿「殼」兩欄下結論):
 > 列殼幀數與停捲後補齊時間在四組條件全是 0 —— 1400×800 不節流 3 趟殼 0/0/0 幀、補齊 0/0/0ms;1400×400(CI `--assert-max-shell-frames=0` 那組)2 趟 0/0;CPU×4 3 趟 0/0/0、CPU×6 + dpr2 3 趟 0/0/0。後兩組閘自己判「一個視窗要 692ms / 910ms > 60ms,畫不動」—— 列殼還在作用的話這兩組會出殼,實測沒有 = 停用確實生效。

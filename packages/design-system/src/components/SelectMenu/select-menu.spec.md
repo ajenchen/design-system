@@ -48,21 +48,21 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 | 場景 | 正確做法 |
 |------|---------|
 | 人員選擇器（搜尋 + Avatar）| 用 `PeoplePicker`（內部消費 SelectMenu）|
-| 大量選項單選 + 搜尋 | 用 `Select` with `searchable`（內部會切換到 SelectMenu 模式）|
-| 大量選項多選 + 搜尋 | 用 `Combobox` with `searchable`（內部會切換到 SelectMenu 模式）|
-| 可建立新選項（creatable tag）| 用 `Combobox` + `creatable` prop |
+| 大量選項單選 + 搜尋 | 用 `Select` with `searchable`|
+| 大量選項多選 + 搜尋 | 用 `Combobox` with `searchable`|
+| 可建立新選項（creatable tag）| 多選 `Combobox` + `creatable`;單選 `Select` + `searchable` + `creatable` |
 | **按鈕觸發、從一組值裡挑、勾了就生效,而且需要選單項以外的東西**(搜尋框、底部按鈕)| **直接用 `<SelectMenu>`**,`children` = 觸發按鈕(`Button`);底部的附加動作走 `footer`,全選沒有意義時 `showSelectAll={false}`,勾選框要當顏色圖例時選項帶 `checkboxColor`。例:行事曆「來源」(`../Calendar/calendar.stories.tsx`「多個來源」—— 每一列顯示 / 隱藏一個來源,底部「新增來源」開對話框)。對照 Primer 非 modal SelectPanel「saves the user's selections automatically」「the footer can include a link or button for additional actions」(<https://primer.style/product/components/select-panel/guidelines/>)|
 | 欄位觸發卻直接用 `<SelectMenu>` | ❌ **禁止**——失去外層 Select / Combobox / PeoplePicker 的 Field 整合、trigger 行為、state 管理 |
 
 ### 消費者
 
-- `../Select/select.tsx` — `searchable` 模式會切換到 SelectMenu 浮層（直接 import）
-- `../Combobox/combobox.tsx` — `searchable` 模式會切換到 SelectMenu 浮層（直接 import）
+- `../Select/select.tsx` — 桌機的清單（直接 import）;觸控走原生選單
+- `../Combobox/combobox.tsx` — 清單（直接 import）
 - `../PeoplePicker/people-picker.tsx` — 人員選擇（永遠 searchable;**間接消費** — wrap Select / Combobox,不直接 import SelectMenu,見 `people-picker.spec.md`「實作基礎」）
 
 - `../Calendar/calendar.stories.tsx` —「多個來源」範例的「來源」(按鈕觸發、直接用;2026-12-03 BL-213)
 
-**常見誤解**:(1)「要下拉浮層就 import SelectMenu」— 欄位觸發一律經 Select / Combobox / PeoplePicker 消費,只有按鈕觸發的選值清單直接用(見上表);(2)「SelectMenu = DropdownMenu」— SelectMenu 是**選值**(值留在 field),DropdownMenu 是**執行動作**(點完即關)— 分界 SSOT 見 `dropdown-menu.spec.md`「與 SelectMenu 的區別」。
+**常見誤解**:(1)「要下拉浮層就 import SelectMenu」— 欄位觸發一律經 Select / Combobox / PeoplePicker 消費,只有按鈕觸發的選值清單直接用(見上表);(2)「SelectMenu = DropdownMenu」— SelectMenu 是**選值**(值留在 field),DropdownMenu 是**執行動作**(點完即關)— 按鈕彈出的清單怎麼選見 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」。
 
 ### 何時開搜尋
 
@@ -171,7 +171,7 @@ Popover（浮動容器，handle 展開 / 定位）
 - 選項少於 6 個（分組反而增加視覺雜訊）
 - 選項本質平行（沒有自然分組）
 
-**群組之間的分隔線由 CommandGroup 自己畫**(item-anatomy.spec.md「Group auto-separation」:consumer 不手插 Separator):CommandGroup 用「前面還有另一個看得見的群組」的兄弟選擇器畫上邊線(cmdk 把被搜尋濾掉的群組留在 DOM、加 `hidden`,所以排除 `[hidden]`)。不手插 `<CommandSeparator>`:cmdk 在搜尋字非空時不渲 Separator,搜尋時可見群組之間會沒線(2026-09-08 修正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。機械閘 M9:兩組可見恰好一條線、搜尋剩一組沒有線。
+**群組之間的分隔線由 CommandGroup 自己畫**(item-anatomy.spec.md「Group auto-separation」:consumer 不手插 Separator):怎麼畫、為什麼不手插見 `../Command/command.spec.md`「A11y 預設」分隔線。機械閘 M9:兩組可見恰好一條線、搜尋剩一組沒有線。
 
 ---
 
@@ -337,7 +337,7 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - **API 邊界明確**:SelectMenu 暴露「選值」語意(value / onValueChange / options / mode),不暴露 DOM 細節
 - **`className` 合併到 PopoverContent**(contextually 最接近 user-facing surface)
 
-`displayName = 'SelectMenu'` 保留。若 consumer 需要 DOM-level 控制(custom trigger / portal / search input ref),改用底層 Popover + Command 自組。
+`displayName = 'SelectMenu'` 保留。自訂觸發點用 `children`;SelectMenu 裝不下的內容(拖曳排序、列內按鈕、要草稿)才改用面板(`../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」)。
 
 `asChild` 不支援(composite 非 Slot-compat)。
 
@@ -357,8 +357,8 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - `../Popover/popover.tsx` — 浮動容器（SelectMenu 消費）
 - `../Command/command.tsx` — cmdk 搜尋 + 鍵盤導覽（SelectMenu 消費）
 - `../Empty/empty.spec.md` — 2026-09-08 起 SelectMenu **不再消費 Empty**(選單訊息列走 MenuItem message);留此連結只為近親分界(Empty = 頁面 / 區塊層級空狀態)
-- `../Select/select.spec.md` — 主要消費者之一（searchable 時切換到 SelectMenu）
-- `../Combobox/combobox.spec.md` — 主要消費者之一（searchable 多選時切換到 SelectMenu）
+- `../Select/select.spec.md` — 主要消費者之一
+- `../Combobox/combobox.spec.md` — 主要消費者之一
 - `../PeoplePicker/people-picker.spec.md` — 永遠使用 SelectMenu 的消費者
 - `../../patterns/element-anatomy/item-anatomy.spec.md` — item-layout pattern（MenuItem 繼承）
 

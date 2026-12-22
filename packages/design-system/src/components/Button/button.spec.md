@@ -41,7 +41,7 @@ sizes:
     reason: "Dismiss 是功能弱化 fg-muted,非破壞性"
     反例: "<Button iconOnly variant=destructive startIcon={X} />"
 related:
-  近親: [SegmentedControl, IconButton, Link]
+  近親: [SegmentedControl, SplitButton]
   SSOT-anchor: "button.spec.md → Pill Layout(Family 3 SSOT)"
 benchmark:
   - Ant Design Button: github.com/ant-design/ant-design/tree/master/components/button
@@ -76,12 +76,13 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 純 navigation 跨頁(無 state change)| `Link` / HTML `<a>`;要連結的外觀 → `<Button variant="link" asChild>` 包 `<a href>`(三種樣子都可以,見「連結的三種樣子」) | Button 語義是「觸發動作」,navigation 用 anchor SR 朗讀「link」而非「button」;`asChild` 時底層就是那個 `<a>`,外觀借 Button |
+| 純 navigation 跨頁(無 state change)| HTML `<a>` / 路由的連結元件;要連結的外觀 → `<Button variant="link" asChild>` 包 `<a href>`(三種樣子都可以,見「連結的三種樣子」) | Button 語義是「觸發動作」,navigation 用 anchor SR 朗讀「link」而非「button」;`asChild` 時底層就是那個 `<a>`,外觀借 Button |
 | 句子裡的導覽(換頁 / 開網址)| `<Button variant="link" inline asChild>` 包 `<a href>` | 底層是真連結,外觀同句中連結;句子裡的**動作**(不換頁)不包 `<a>`,見「連結的三種樣子」 |
 | Tab-style 同層切換(總覽 / 成員 / 設定)| `Tabs` / `SegmentedControl` | 「多選一」radio 語義,不是動作觸發 |
 | Toggle filter / view-mode 多選一,工具列尺度(列表 / 看板 / 時間軸,跟其他控件並排)| `SegmentedControl`;頁面層級、使用者自建的檢視分頁(尾端「+」新增一個檢視)用 `Tabs` | 同上,不是 `pressed` button;分界照 `../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」與「尾端插槽」 |
 | Status / data indicator(non-action,例「3 件待處理」label)| `Tag` / `Badge` | Indicator passive 語義(font-normal / cursor-text),Button 是 action(font-medium / cursor-pointer) |
-| Avatar / icon 純展示(non-clickable)| `Avatar` / `Icon` | 無 interactive 語義不應 Button |
+| 一鍵主動作,另有兩三種同一件事的其他做法(建立 / 從範本建立)| `SplitButton` | 兩顆併一組、間隔與焦點框已處理 |
+| Avatar / icon 純展示(non-clickable)| `Avatar` / 直接放 lucide 圖示 | 無 interactive 語義不應 Button |
 
 ---
 
@@ -115,9 +116,9 @@ Members: **Button, SegmentedControlItem, Chip**。
 
 **特徵**：padding 較鬆（xs=px-2、sm+=px-3）、font-medium 強調視覺重量、`cursor: pointer`——**因為需要命中區 + 視覺重量搶點擊焦點**。
 
-#### xs 的專屬用途：icon-only toolbar utility
+#### xs 的用途：icon-only 的工具列與列內操作
 
-`xs` size 在系統中**不是一般 button**——它是為 **toolbar 的 icon-only compact button** 而存在：
+`xs` 是給 **編輯器工具列與列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）的 icon-only 小按鈕**（逐處見 `../../patterns/element-anatomy/inline-action.spec.md`「Real case 表」）：
 - **24px 固定**（不隨 density 縮放），配合工具列密集排佈
 - **主要用法**: icon-only（無 label 或極短 label），text editor / design canvas toolbar 情境
 - **不配對 Field**（Field 家族用 sm/md/lg），純 standalone utility
@@ -137,7 +138,7 @@ Members: **Tag**。
 | `md` | `px-1`（4px） | `text-body`（14px） | `font-normal` | 16px | 隱性（靠 label `px-1`） |
 | `lg` | `px-1`（4px） | `text-body`（14px） | `font-normal` | 16px | 隱性（靠 label `px-1`） |
 
-**特徵**：padding 較緊（全部 `px-1`）、font-normal（indicator passive 語意）、`cursor: text`——**因為是 data indicator 不是 action，視覺是配角不搶焦點**。
+**特徵**：padding 較緊（全部 `px-1`）、md / lg 用 font-normal（indicator passive 語意；sm 字小,用 font-medium）、`cursor: text`——**因為是 data indicator 不是 action，視覺是配角不搶焦點**。
 
 ### Action vs Indicator 為什麼不統一
 
@@ -157,7 +158,7 @@ Tag md 和 Button xs 同 24px，但：
 | Pairing | 邏輯 |
 |---------|------|
 | Tag md ↔ Field md, Tag sm ↔ Field sm | Tag 出現在 Field 內（Combobox 已選 tag、DataTable cell）時視覺對齊 Field 字級 |
-| Button sm / md / lg ↔ Field sm / md / lg | Button 配對 Field 時同名對應 |
+| Button sm / md / lg ↔ Field sm / md / lg | Button 配對 Field 時同名對應;在 `<Field>` 裡沒傳 `size` 自動跟 Field,都沒有 = md |
 | Button xs = 獨立 utility | 不配對 Field,用於 toolbar compact button |
 
 ---
@@ -256,8 +257,8 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 
 | Size | 何時使用 |
 |------|----------|
-| `xs` | 密集 UI、tag、inline 動作。固定尺寸，不隨 density 縮放 |
-| `sm` | 工具列、表格行內 |
+| `xs` | 列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）、編輯器工具列的圖示鈕。固定尺寸，不隨 density 縮放 |
+| `sm` | 一般工具列 |
 | `md` | **預設**。表單、對話框 |
 | `lg` | 頁面主要 CTA |
 
@@ -474,6 +475,7 @@ N/A(action trigger,無資料層)。
 
 ## 相關
 
+- `../SplitButton/split-button.spec.md` — 一鍵主動作 + 同一件事的其他做法
 - `../Badge/badge.spec.md` — Button 內 badge slot 計數標記
 - `../../patterns/action-bar/action-bar.spec.md` — 按鈕排列 / gap-2 分組規則 SSOT
 - `../Tabs/tabs.spec.md` — tab 與 `pressed` button group 的分界
@@ -483,7 +485,7 @@ N/A(action trigger,無資料層)。
 
 **ARIA / Pattern**:預設渲染原生 `<button>`,自動繼承瀏覽器原生按鈕語意(button role / Enter / Space 觸發 / Tab 聚焦),無需額外 ARIA。`asChild` 時改用 Radix `Slot` 把 props 合併到 consumer child element(Slot 為純 prop-merger,a11y 仍由該 child 自負)。icon-only 模式傳入 `aria-label` 描述用途;**僅在非 `asChild` 時**自動包 Tooltip(`asChild` 因 Radix Slot 單 child 限制不包,consumer 需自管 child 的 `aria-label` 與 Tooltip)。`pressed` 定義時自動寫 `aria-pressed` + `data-state`。
 
-**Focus**:鍵盤聚焦時(`focus-visible`)顯示全域外描邊焦點框(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不另寫 ring;幾何規則見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」);滑鼠點擊不觸發。Button 為單一互動元件,**不含** focus trap / focus restoration(那是 Dialog / 浮層的概念)。
+**Focus**:鍵盤聚焦時(`focus-visible`)顯示全域外描邊焦點框(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不另寫 ring;例外:句中與獨立連結往內畫,見「連結的三種樣子」;幾何規則見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」);滑鼠點擊不觸發。Button 為單一互動元件,**不含** focus trap / focus restoration(那是 Dialog / 浮層的概念)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

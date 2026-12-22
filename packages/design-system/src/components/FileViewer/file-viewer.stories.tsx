@@ -102,7 +102,7 @@ export const NotionGallery: Story = {
 
     return (
       <>
-        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:269 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:268 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 w-full max-w-md">
           {notionInlinePics.map((f, i) => (
             <FileItem
