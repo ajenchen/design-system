@@ -1901,16 +1901,17 @@ export const CARD_DECISION_MAX = 200
  * 樣式、標記、圖檔規則跟逐項頁同一套(PAGE_STYLE、ds-review-page、img/<sha256>.png),所以發布前的檢查不用另寫一套。
  * card = { id, title, where, now, change, why?, measured?(量到的數字對哪一條規則,白話), noBefore?, shots: [{ before?, after, caption, beforeLabel?, afterLabel?, width?(圖畫幾像素寬;圖比手機寬就縮到頁寬) }], source: [字串] };
  * before 不給 = 上一版沒有得比,只放一張(noBefore 寫原因,預設「那時還沒有這個」)。
+ * nowLabel / changeLabel = 兩段開頭的字;決策題比兩個做法時寫「甲」「乙」,圖的 beforeLabel / afterLabel 也用同一組字。
  * decisions = [{ id, title, now, change, why?, ask }](字由協調者給;沒有就寫「還在整理」或「沒有」)。
  */
 export function renderCards({ heading, version = '', base = '', head = '', repo = '', decisions = [], decisionsPending = false, approve = [], alsoApprove = [], cards, textOnlyCount = 0, operate = [], notes = [] }) {
   const block = (cls, label, text) => (text ? `<div class="${cls}"><strong>${label}</strong> ${esc(text)}</div>` : '')
-  const said = (c) => `<div class="note"><!--ai-note:${esc(c.id)}-->${block('now', '現在', c.now)}${block('change', '改成', c.change)}${block('why', '為什麼', c.why)}${block('measured hint', '量到', c.measured)}${block('suggest', '建議', c.suggest)}${block('ask', '要你回', c.ask)}<!--/ai-note:${esc(c.id)}--></div>`
+  const said = (c) => `<div class="note"><!--ai-note:${esc(c.id)}-->${block('now', c.nowLabel ?? '現在', c.now)}${block('change', c.changeLabel ?? '改成', c.change)}${block('why', '為什麼', c.why)}${block('measured hint', '量到', c.measured)}${block('suggest', '建議', c.suggest)}${block('ask', '要你回', c.ask)}<!--/ai-note:${esc(c.id)}--></div>`
   const size = (s) => (Number.isFinite(s.width) && s.width > 0 ? ` width="${Math.round(s.width)}"` : '')
   // 標籤一律在圖的上方:手機上前後圖上下排,寫在下方會像是下一張的標題
   const cap = (text) => `<p class="cap">${esc(text)}</p>`
   const figure = (s) => (s.before
-    ? `<figure class="shot" data-review-shot="${esc(s.file)}">${s.caption ? `<figcaption><strong>${esc(s.caption)}</strong></figcaption>` : ''}<div class="pair"><div>${cap(s.beforeLabel ?? '改之前(上一版)')}<img src="${esc(s.before.src)}" alt="改之前"${size(s)}></div><div>${cap(s.afterLabel ?? '改之後(這一版)')}<img src="${esc(s.after.src)}" alt="改之後"${size(s)}></div></div></figure>`
+    ? `<figure class="shot" data-review-shot="${esc(s.file)}">${s.caption ? `<figcaption><strong>${esc(s.caption)}</strong></figcaption>` : ''}<div class="pair"><div>${cap(s.beforeLabel ?? '改之前(上一版)')}<img src="${esc(s.before.src)}" alt="${esc(s.beforeLabel ?? '改之前')}"${size(s)}></div><div>${cap(s.afterLabel ?? '改之後(這一版)')}<img src="${esc(s.after.src)}" alt="${esc(s.afterLabel ?? '改之後')}"${size(s)}></div></div></figure>`
     : `<figure class="shot" data-new-shot="${esc(s.file)}"><figcaption><strong>${esc(s.caption ?? '這一版新增')}</strong></figcaption><img src="${esc(s.after.src)}" alt="${esc(s.caption ?? '這一版新增')}"${size(s)}></figure>`)
   const card = (c, decision = false) => `<section ${'data-review-item'}="${esc(c.id)}" ${decision === true ? 'data-card data-decision' : 'data-card'}>
 <h3>${esc(c.title ?? '(標題待補)')}</h3>
@@ -3067,6 +3068,9 @@ function selftest() {
     red(decide({ suggest: '' }), '要寫「建議」和「要你回」', '決策題沒寫建議 → 紅')
     red(decide({ noFigure: undefined }), '沒有圖也沒寫為什麼沒有', '決策題沒圖又沒說原因 → 紅')
     red(decide({ change: '很長'.repeat(110) }), '正文', '決策題超過上限 → 紅')
+    const two = make({ shots: [{ after: 'wide.png', caption: '新元件' }] }, { decisions: [{ ...asked, nowLabel: '甲', changeLabel: '乙', noFigure: undefined, shots: [{ before: 'a.png', after: 'b.png', beforeLabel: '甲:直接開', afterLabel: '乙:先出選單' }] }] })
+    eq(check(two), [], '決策題比兩個做法:文字與圖都標甲、乙 → 綠')
+    eq([two.html.includes('<strong>甲</strong> 甲'), two.html.includes('<strong>乙</strong> 乙'), two.html.includes('alt="甲:直接開"'), two.html.includes('alt="改之前"')], [true, true, true, false], '甲、乙的字與圖的替代文字照給的寫,不寫成「改之前」')
     eq(make().html.indexOf('改之前(上一版)') < make().html.indexOf('alt="改之前"'), true, '前後標籤寫在圖的上方')
     eq(make({}, { approve: [{ ...good, id: 'a1', baseline: ['x.png'], shots: [{ after: 'wide.png' }] }], alsoApprove: ['外觀沒變的 3 張'] }).html.includes('<li>外觀沒變的 3 張</li>'), true, '一起換、不用看圖的標準圖列得出來')
   })
