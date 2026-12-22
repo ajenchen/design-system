@@ -74,8 +74,8 @@ export async function localPage(browser, input, options, errors) {
       }
       await route.fulfill({ response })
       files.add(decodeURIComponent(url.pathname.slice(base.length)))
-    } catch {
-      errors.push('無法讀取本機資源 ' + url.pathname)
+    } catch (error) {
+      errors.push('無法讀取本機資源 ' + url.pathname + '，' + String(error?.message).split('\n')[0].slice(0, 160))
       await route.abort().catch(() => {})
     } finally {
       try {

@@ -33,7 +33,7 @@ export function steady(body) {
       else if (c === '{') depth++
       else if (c === '}') depth--
     }
-    out += body.slice(from, at) + mark + body.slice(at + mark.length, end).split(/[\s,|{}[\]<>]+/).sort().join()
+    out += body.slice(from, at) + mark + body.slice(at + mark.length, end).split(/[\s,|{}[\]<>'"`]+/).sort().join()
     from = end
   }
   return out + body.slice(from)
@@ -54,11 +54,15 @@ export async function openBuild(root) {
     if (!item) {
       const bytes = readFileSync(join(root, path))
       const body = text.test(path) ? steady(bytes.toString('utf8')) : undefined
-      const refs = new Set()
-      if (body !== undefined)
-        for (const [name] of body.matchAll(token)) for (const ref of named.get(name) ?? []) refs.add(ref)
-      const print = (name) => (named.has(name) ? plain(name) : name)
-      item = { bytes, body, refs, shallow: plain(path) + ' ' + sha(body?.replace(token, print) ?? bytes) }
+      // 引用依出現順序記下。內容只在這裡掃一次，之後每格只比這份清單，不會佔住同時進行的取景。
+      const names = []
+      const print = (name) => {
+        if (!named.has(name)) return name
+        names.push(name)
+        return plain(name)
+      }
+      const shallow = plain(path) + ' ' + sha(body?.replace(token, print) ?? bytes)
+      item = { names, refs: new Set(names.flatMap((name) => named.get(name))), shallow }
       files.set(path, item)
     }
     return item
@@ -71,13 +75,13 @@ export async function openBuild(root) {
     const seen = new Set(['iframe.html'])
     for (const path of seen) for (const ref of file(path).refs) if (wanted.has(file(ref).shallow)) seen.add(ref)
     const print = (name) => {
-      const loaded = (named.get(name) ?? []).filter((path) => seen.has(path))
-      return loaded.length ? loaded.map((path) => file(path).shallow).join() : named.has(name) ? plain(name) : name
+      const loaded = named.get(name).filter((path) => seen.has(path))
+      return loaded.length ? loaded.map((path) => file(path).shallow).join() : plain(name)
     }
-    const parts = [...seen].map((path) => plain(path) + sha(file(path).body?.replace(token, print) ?? file(path).bytes))
+    const parts = [...seen].map((path) => sha(file(path).shallow, ...file(path).names.map(print)))
     for (const path of loose) {
       if (!known.has(path)) return
-      parts.push(path + sha(file(path).bytes))
+      parts.push(path + sha(readFileSync(join(root, path))))
     }
     return { key: sha(...parts.sort()), seen }
   }
