@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "32c0e2f3c6210587310dcc566b842889378212c241a8c415958e13aeec1b61d8",
+    "forkCorpusLockSha256": "5e947a9729462612ee6d28845e6cf26fc54b7f0559bd87e83889b08a561f3b0d",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -148,7 +148,7 @@
       "scripts/setup-workspace.mjs": "3f6fcb054221e267f4269a0b8dc14898861707d7c7b1a037c7e150847fcfad46",
       "scripts/sync-all.mjs": "92daa6839d56e82941aa1ba7da383cc884cbe16d9f86a25bf760073133c6d25c",
       "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
-      "scripts/verify-consumer-css-entry.mjs": "78ea9af1e64c3ad228b289d80b9481f660659c5e5c01af24477c3fdbf3a7846c",
+      "scripts/verify-consumer-css-entry.mjs": "e978489c2e1d60e9d17e243e468aeb0251380126fd3d12279a44db14041094be",
       "scripts/verify-registry-install.mjs": "68a258d5863aad5ead1bcaa926cb4afa2de072526f8c1d859aeff587674bb1a5",
       "scripts/verify-upgrade-evidence.mjs": "10570d36870a4562abec053a0b2f4ffd44af6f01fe844658689f24a3a4c37d32",
       "scripts/verify-upgrade-provenance.mjs": "2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b",

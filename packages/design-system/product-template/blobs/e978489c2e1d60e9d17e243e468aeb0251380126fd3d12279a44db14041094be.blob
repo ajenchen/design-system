@@ -6,7 +6,7 @@
 //     1. `@import 'tailwindcss'`            — Tailwind v4 引擎(缺 → 完全沒 utility class)
 //     2. `@import '@qijenchen/design-system/styles/tokens'` — tokens + base 層(缺 → 字體/底色/間距退預設,即字體 drift bug)
 //        (base 層 2026-05-29 已併入 tokens aggregator,故單一 import 即拿 tokens+base)
-//     3. `@source '...design-system...src...'` — Tailwind scan DS 元件原始碼產對應 utility(缺 → DS 元件 unstyled「沒吃到元件」bug)
+//     3. `@source '...design-system/src'`(或 dist)— Tailwind scan DS 元件原始碼產對應 utility(缺 → DS 元件 unstyled「沒吃到元件」bug)
 //   過去這 3 個都各 drift 過(font / 沒吃到元件)。本 script = 那層缺失的機械保證。
 //
 // Scan:遞迴掃 apps/ + .storybook/ + template/ + src/ 全部 .css,抓所有 Tailwind 入口(`@import 'tailwindcss'`),
@@ -14,18 +14,21 @@
 //   2026-05-29 加固:從固定候選路徑改遞迴掃描 → 非標準路徑/檔名的 consumer 入口也抓得到(codex Q4 boundary #1 閉合)。
 //   只用 tokens 的入口(2026-12-11,BL-377):不渲染 DS 元件的 Tailwind 入口(例:產品宣傳影片技能的影片引擎)不需要第 3 片段,
 //   登記在 TOKENS_ONLY_ENTRIES(每筆寫理由)。登記不是放行:閘照樣要求第 1、2 片段,並且直接量「不渲染 DS 元件」這件事 ——
+//   apps/<app> 的入口不用登記(2026-12-22):直接量整個 app 與它用到的 packages/* 有沒有匯入 DS 元件,沒有就免第 3 片段。
 //   入口所在資料夾底下任何程式 import 了 `@qijenchen/design-system` 的 JS(`/styles/` 以外)就紅;登記的入口找不到檔也紅(例外不得腐爛)。
 // 用法:node scripts/verify-consumer-css-entry.mjs [--repo <路徑>](CI:ci.yml verify-static;手動)。
 //   產品端由 `npm run lint:imports` 呼叫(verify:consumer 的一步);2026-12-22 前出貨了但沒有任何步驟跑它,漏 @source 整批全綠。
 //
-// @implements packages/design-system/ds-canonical/rules/ui-development.md#消費端 CSS 入口三片段 「每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`;只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。」(DS repo 專用;使用端同一條規則在 node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md)
+// @implements packages/design-system/ds-canonical/rules/ui-development.md#消費端 CSS 入口三片段 「每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`(`src`,或套件附的 `dist`);只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。」(DS repo 專用;使用端同一條規則在 node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md)
 // @gate-contract
 //   保證: apps/ .storybook/ template/ src/ 底下每個 Tailwind 入口(DS-internal 開發入口除外)都有三片段 —— tailwind、tokens、
 //        掃 DS 原始碼的 @source;登記在 TOKENS_ONLY_ENTRIES 的入口免第三片段,但前兩片段照樣要、它的資料夾不得 import DS 的 JS
-//        (/styles/ 以外),登記的檔也必須存在
+//        (/styles/ 以外),登記的檔也必須存在;apps/<app> 沒有匯入 DS 元件(含經 packages/* 間接用到)時也免第三片段
 //   紅: 2026-12-11 逐項弄壞再還原過(BL-377):拿掉 apps/template/src/globals.css 的 @source → 指名該檔缺 @source 並 exit 1;
 //       在影片引擎 src/main.tsx 加 import DS 元件 → 指名「登記成只用 tokens 的入口,但它的資料夾 import 了 DS 元件」與 main.tsx:行號並 exit 1;
 //       拿掉引擎 styles.css 的 tokens import → 指名缺 tokens 片段並 exit 1;登記一個不存在的路徑 → 指名「找不到檔」並 exit 1
+//       2026-12-22:app 直接、在子資料夾、經產品自己的套件匯入 DS 元件而缺 @source → 三種都紅;只用 token 但缺 tokens 片段 → 紅
+//       (scripts/tests/test-setup-governance.mjs「lint:imports runs the CSS entry check」)
 //   綠: 同一天還原後 exit 0,現行四個入口(apps/template globals.css、範本 .storybook/storybook.css、影片引擎 .claude / .agents 兩份)
 //       各印一行 ✓;fork / 產品 repo 沒有 template/ds-product-template 時登記整筆跳過、不會誤紅。本檔沒有 --selftest,
 //       上面「紅」那四種弄壞與還原的實跑結果記在 DS 待辦 BL-377 的證據
