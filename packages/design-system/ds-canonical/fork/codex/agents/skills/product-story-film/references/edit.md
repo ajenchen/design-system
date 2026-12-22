@@ -45,6 +45,7 @@
 - **產品 repo 的治理檢查**：產品 repo 的 `governance:check`（和 CI 的 Verify consumer）會掃 repo 裡的原始碼，包括收進 `docs/film/<片名>/` 的引擎原始碼，套用的是產品介面的規則（skill 自己的資料夾是設計系統鏡像過來的，另外整份比對雜湊，不在這個掃描範圍）。所以引擎裡影片專用的字級和圓角，每一行都加了一個標記，例如 `/* @token-registry-ok: 影片片尾：品牌字的字級來自這支片的風格檔，是影片標題字級… */`。
   - 原因：這些值用在 1080p 影片畫面上，或要跟著鏡頭縮放；設計系統的介面字級和圓角 token 都不涵蓋。
   - 新增一行有 `fontSize` 或 `borderRadius` 的樣式時，也要照做。每一行的理由要具體，至少 10 個字，而且不能跟其他行重複（`governance/consumer-governance.md`「Reasoned exemptions」）。
+  - 間距（padding、margin、gap）不用加標記：影片裡是 1080p 畫面的座標，間距檢查不看 `docs/film/<片名>/video/`。
   - 不要把這些值改藏到別的副檔名或資料夾。治理刻意不允許用改名的方式躲過檢查。
 - **風格**（`src/style/<名稱>.ts`，欄位在 `src/core/style.ts`）：真實介面以外，所有畫上去的東西的樣子：顏色和氛圍、字型和字級、章節字卡的版面和形式、轉場的手法和長度、動態的節奏。**引擎本身不帶任何一套外觀，也沒有備用值。** 一支片先定風格（story.md 第 6 節：2–3 個方向附定格，負責人選定），再把故事檔的 `style` 寫成選定的名稱。
   - 沒指定、找不到那個檔、缺欄位（含下面每一個欄位），或鏡頭用到風格裡沒定義的氛圍時，引擎開機就停下，畫面和 console 都寫出缺哪一欄；`lint.cjs`、`stills.cjs`、`cues.cjs`、`render.cjs` 也會印出原因並結束（exit 1）。2026-12 以前寫的風格檔只有顏色：照 `src/style/example.ts` 的形狀補上新欄位，原本的 `cjkDisplay` 搬到 `fonts.display`（開機檢查會提示）。

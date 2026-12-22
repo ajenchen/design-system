@@ -70,6 +70,7 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, globSync }
 import { join, dirname, relative } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { inlineActionButtons } from '../../lint-ds-internal-imports.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const argv = process.argv.slice(2)
@@ -82,17 +83,6 @@ const SPEC = 'packages/design-system/src/patterns/element-anatomy/inline-action.
 
 /** primitive 自己的實作檔:它那顆 <button> 就是 (A) 要守護的形狀,排除;selftest 會解除排除證明偵測看得到它。 */
 const PRIMITIVE_FILE = 'src/patterns/element-anatomy/item-anatomy.tsx'
-
-/**
- * 行內動作由宿主宣告式渲染的元件(inline-action.spec.md「Predicate:Inline Action vs Button iconOnly(canonical)」Real case 表「Inline Action」列 + 同檔「Inline action 共用元件」已遷移清單)。
- * 子樹裡出現 icon-only 的 <Button> / 原生 <button> = 手刻。**不放** DataTable / FileItem / DialogHeader / Notice
- * —— 那些位置 spec 明寫 Button(data-table.spec.md「九、Row Actions」與「四、UI canonical」;notice.spec.md:72;inline-action.spec.md Real case 表的 Button 列)。
- */
-const ROW_HOSTS = new Set([
-  'MenuItem', 'DropdownMenuItem', 'DropdownMenuCheckboxItem', 'DropdownMenuRadioItem', 'DropdownMenuSubTrigger', 'ContextMenuItem',
-  'TreeItem', 'SidebarMenuButton', 'SidebarMenuSubButton', 'SidebarGroupLabel', 'SelectionItem',
-  'Tag', 'Chip', 'BreadcrumbItem', 'BreadcrumbEllipsis', 'PersonAvatarTag',
-])
 
 /**
  * 合法例外。每筆:`key` = `<相對 src 的檔案路徑>#<圖示元件名>`、`reason`(為什麼不是手刻)、`spec`(owner 出處,檔名:行)。
@@ -112,91 +102,7 @@ const ALLOWLIST = [
   },
 ]
 
-// ── 分析器(純函式:給檔名 + 原文,回命中清單;CLI 與 selftest 都走這一支)─────────────
-
-const tagOf = (node) => (ts.isJsxElement(node) ? node.openingElement.tagName : node.tagName).getText()
-const attrsOf = (node) => {
-  const open = ts.isJsxElement(node) ? node.openingElement : node
-  const out = new Map()
-  for (const a of open.attributes.properties) if (ts.isJsxAttribute(a)) out.set(a.name.getText(), a.initializer ? a.initializer.getText() : true)
-  return out
-}
-const isElement = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
-// 名字以 Icon 結尾的 PascalCase 元件,含裸的 `Icon`(primitive 把 `icon` prop 解構成 `Icon` 再 <Icon /> —— 抄它形狀的手刻也會這樣寫)
-const isPascalIconName = (name) => /^(Icon|[A-Z][A-Za-z0-9]*Icon)$/.test(name)
-
-/** 有效子節點:去掉純空白文字、純註解 / 空的 {} 表達式、以及純裝飾的空 <span>(primitive 的底色層形狀)。 */
-function meaningfulChildren(node) {
-  if (!ts.isJsxElement(node)) return []
-  return node.children.filter((c) => {
-    if (ts.isJsxText(c)) return c.getText().trim() !== ''
-    if (ts.isJsxExpression(c)) return c.expression !== undefined
-    if (isElement(c) && tagOf(c) === 'span' && meaningfulChildren(c).length === 0) return false
-    return true
-  })
-}
-
-function lucideImports(sf) {
-  const names = new Set()
-  for (const st of sf.statements) {
-    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier) || st.moduleSpecifier.text !== 'lucide-react') continue
-    const nb = st.importClause?.namedBindings
-    if (nb && ts.isNamedImports(nb)) for (const el of nb.elements) names.add(el.name.getText())
-  }
-  return names
-}
-
-const isIconElement = (child, icons) => isElement(child) && (icons.has(tagOf(child)) || tagOf(child) === 'svg' || isPascalIconName(tagOf(child)))
-
-/** (A) 形狀:原生 <button>,有效子節點 ≥ 1 且全部是圖示。回圖示名(第一顆)或 null。 */
-function nativeIconOnly(node, icons) {
-  if (tagOf(node) !== 'button') return null
-  const kids = meaningfulChildren(node)
-  if (kids.length === 0 || !kids.every((k) => isIconElement(k, icons))) return null
-  return tagOf(kids[0])
-}
-
-/** icon-only 的 <Button>:有 iconOnly,或沒有子節點但有 startIcon / endIcon。回圖示表達式文字或 'iconOnly'。 */
-function buttonIconOnly(node) {
-  if (tagOf(node) !== 'Button') return null
-  const attrs = attrsOf(node)
-  if (attrs.has('iconOnly')) return String(attrs.get('startIcon') ?? attrs.get('endIcon') ?? 'iconOnly').replace(/^\{|\}$/g, '')
-  if (meaningfulChildren(node).length === 0 && (attrs.has('startIcon') || attrs.has('endIcon'))) return String(attrs.get('startIcon') ?? attrs.get('endIcon')).replace(/^\{|\}$/g, '')
-  return null
-}
-
-/** 框內 / 列內的宿主 slot(inline-action.spec.md「Escape hatch」):裡面的小圖示鈕用 ItemInlineAction / ItemInlineActionButton,不放 Button iconOnly。 */
-const ROW_SLOTS = { endSlot: new Set(['Input', 'NumberInput']), inlineActionsSlot: new Set(['TreeItem', 'SidebarMenuButton', 'SidebarMenuSubButton']) }
-/** (E):這顆寫在哪個宿主 slot 的屬性值裡(往上第一個碰到的屬性;同名的 slot 掛在別的元件上不算)。回「宿主.slot」或 null。 */
-function rowSlotOf(node) {
-  for (let p = node.parent; p; p = p.parent) {
-    if (!ts.isJsxAttribute(p)) continue
-    const name = p.name.getText()
-    const host = p.parent.parent.tagName.getText()
-    return Object.hasOwn(ROW_SLOTS, name) && ROW_SLOTS[name].has(host) ? `${host}.${name}` : null
-  }
-  return null
-}
-
-/** (B):往上找 ROW_HOSTS;碰到 JSX 屬性就停(slot 逃生口);宿主 asChild 直接包的那顆不算。回宿主標籤名或 null。 */
-function rowHostAncestor(node) {
-  let child = node
-  let p = node.parent
-  while (p) {
-    if (ts.isJsxAttribute(p)) return null
-    if (ts.isJsxElement(p)) {
-      const tag = p.openingElement.tagName.getText()
-      if (ROW_HOSTS.has(tag)) {
-        const direct = p.children.filter((c) => !(ts.isJsxText(c) && c.getText().trim() === '')).length === 1 && p.children.includes(child)
-        if (direct && attrsOf(p).has('asChild')) return null
-        return tag
-      }
-    }
-    if (isElement(p)) child = p
-    p = p.parent
-  }
-  return null
-}
+// ── 分析器(判定在 scripts/lint-ds-internal-imports.mjs#inlineActionButtons,產品的 lint:imports 用同一份;CLI 與 selftest 都走這一支)──
 
 /**
  * @param {string} rel   相對 design-system 根的檔案路徑(進 key 用)
@@ -209,30 +115,13 @@ export function analyzeSource(rel, text, { includePrimitive = false } = {}) {
   let buttonsSeen = 0
   if (rel === PRIMITIVE_FILE && !includePrimitive) return { findings, buttonsSeen }
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const icons = lucideImports(sf)
-  const visit = (node) => {
-    if (isElement(node)) {
-      const tag = tagOf(node)
-      if (tag === 'button' || tag === 'Button') buttonsSeen++
-      const nativeIcon = nativeIconOnly(node, icons)
-      const buttonIcon = buttonIconOnly(node)
-      const icon = nativeIcon ?? buttonIcon
-      if (icon) {
-        const kind = []
-        if (nativeIcon) kind.push('native-icon-only')
-        const host = rowHostAncestor(node)
-        if (host) kind.push('row-host-button')
-        const slot = buttonIcon ? rowSlotOf(node) : null
-        if (slot) kind.push(`slot-button:${slot}`)
-        if (kind.length) {
-          const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
-          findings.push({ file: rel, line, kind, tag, icon, host, key: `${rel}#${icon}`, snippet: node.getText().split('\n')[0].slice(0, 100) })
-        }
-      }
-    }
-    ts.forEachChild(node, visit)
+  const { buttons, found } = inlineActionButtons(ts, sf)
+  buttonsSeen = buttons
+  for (const { node, tag, icon, native, host, slot } of found) {
+    const kind = [...(native ? ['native-icon-only'] : []), ...(host ? ['row-host-button'] : []), ...(slot ? [`slot-button:${slot.host.getText()}.${slot.name}`] : [])]
+    const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
+    findings.push({ file: rel, line, kind, tag, icon, host: host?.getText() ?? null, key: `${rel}#${icon}`, snippet: node.getText().split('\n')[0].slice(0, 100) })
   }
-  visit(sf)
   return { findings, buttonsSeen }
 }
 

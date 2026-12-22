@@ -587,7 +587,7 @@ export function renderStoryMovesSection(storyMoves, version, { short = false } =
   const lines = [
     `## ${RELEASE_NOTE_STORY_HEADING}(${moves.length} 則)`,
     '',
-    `舊名 → 現在看哪一則。產品的 \`@story-baseline\` 標記寫舊名照樣算數,不用為了升版改。${short ? shortenedLine(version, STORY_MOVES_PACKAGE_PATH, '這一版太多,這裡不列;') : `來源:套件內 \`${STORY_MOVES_PACKAGE_PATH}\`。`}`,
+    `舊名 → 現在看哪一則;整則拿掉的指到最接近的。產品的 \`@story-baseline\` 標記寫舊名照樣算數,不用為了升版改。${short ? shortenedLine(version, STORY_MOVES_PACKAGE_PATH, '這一版太多,這裡不列;') : `來源:套件內 \`${STORY_MOVES_PACKAGE_PATH}\`。`}`,
   ]
   if (short) return lines.join('\n')
   const byFile = new Map()

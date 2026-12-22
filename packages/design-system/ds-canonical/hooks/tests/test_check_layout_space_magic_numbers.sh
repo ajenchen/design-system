@@ -252,6 +252,14 @@ style_case block '<Tabs><p style={{ gap: 12 }} className="flex items-center gap-
 style_case silent '<div style={{ width: `${W}%`, height: 240, padding: pad, margin: "0 auto", gap, transform: "translateX(16px)" }} />' "ST5. 資料算出來的值、尺寸、位移 → silent"
 style_case silent '<div style={{ padding: "var(--layout-space-loose)", marginTop: "calc(100% - 12px)", paddingLeft: 1 }} />' "ST6. token、calc、1px → silent"
 style_case silent '<div style={{ display: "flex", alignItems: "center", gap: 8 }}><Truck />運送中</div>' "ST7. gap 8 在 style 裡看不出是不是微間距 → 不擋"
+# 影片專案的數字是 1080p 畫面座標;同一份內容放在產品 app 裡、或放在 docs/film 但不是影片專案的資料夾 → 照擋
+FILM_ROW='export const Card = () => <div style={{ position: "absolute", left: 168, top: 384, display: "flex", gap: 16 }}>片名</div>'
+run_hook "Write" "/Users/x/my-project/docs/film/every-promise-kept/video/src/Film.tsx" "content" "$FILM_ROW"
+expect_silent "FM1. 影片專案的畫面座標 → silent"
+run_hook "Write" "/Users/x/my-project/apps/docs/src/Film.tsx" "content" "$FILM_ROW"
+expect_block "FM2. 同一份內容在產品 app 裡 → BLOCK"
+run_hook "Write" "/Users/x/my-project/docs/film/Notes.tsx" "content" "$FILM_ROW"
+expect_block "FM3. docs/film 底下但不是影片專案 → BLOCK"
 style_case silent '<p style={{ padding: `${x}px 12px`, gap: `${x}px` }}>x</p>' "ST9. 含插值的樣板字串 → silent"
 style_case block '<p style={{ padding: `12px 16px` }}>x</p>' "ST10. 沒有插值的樣板字串 = 寫死 → BLOCK"
 style_case silent '<Chart style={{ data: { padding: 16 } }} margin={{ top: 16 }} />' "ST8. 巢狀設定物件、不是 style 的參數 → silent"
