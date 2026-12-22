@@ -3531,8 +3531,8 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
 // 2026-12-22(BL-842):看字面就能確定的錯,錯的要抓、對的一個都不能抓。
 test('plain mistakes are reported only when the text settles them', async () => {
   const { findPlainMistakes } = await import('../lint-ds-internal-imports.mjs')
-  const { createRequire } = await import('node:module')
-  const ts = () => createRequire(import.meta.url)('typescript')
+  const { default: parser } = await import('typescript')
+  const ts = () => parser
   const rules = (code, file = 'apps/orders/src/App.tsx', options) => findPlainMistakes(file, code, ts, options).map(i => i.rule).join()
   const page = body => `import { Avatar, Button, CircularProgress, DataTable } from '@qijenchen/design-system'\nexport const App = ({ name, loading, action }) => ${body}\n`
   for (const [want, code, file] of [
@@ -3576,8 +3576,8 @@ test('plain mistakes are reported only when the text settles them', async () => 
 // 2026-12-22(BL-844):選擇器選到 DS 畫的元素要寫理由;自己的元素、放進去的內容、只當條件的選擇器放行。
 test('consumer styles stay free until they reach an element the DS drew', async () => {
   const { findLayerMotionIssues } = await import('../lint-ds-internal-imports.mjs')
-  const { createRequire } = await import('node:module')
-  const ts = () => createRequire(import.meta.url)('typescript')
+  const { default: parser } = await import('typescript')
+  const ts = () => parser
   const drawn = new Set(['role=columnheader', 'role=row', 'role=checkbox', 'data-row-index', 'data-col-menu', 'data-prefix-type', 'data-orientation', 'data-state', 'data-slot'])
   const owner = {
     drawn: h => drawn.has(h.name) || drawn.has(`${h.name}=${h.value}`),
