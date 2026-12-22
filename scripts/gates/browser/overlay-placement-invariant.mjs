@@ -926,9 +926,8 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
         steps.push(await page.evaluate(([s, m]) => ({ mode: m, same: document.querySelector(s) === window.__tNode, focused: document.activeElement === window.__tNode }), [at, mode]))
       }
       const errors = await page.evaluate((n) => window.__tErrors.slice(n).map((e) => e.slice(0, 120)), errorsBefore)
-      const effects = await page.evaluate((h) => window.__tEffects[h] ?? 0, id)
       await unmount(id)
-      return { id, present, shown, steps, errors, effects, ok: present && shown && errors.length === 0 && steps.length === 5 && steps.every((s) => s.same) && steps.slice(0, 3).every((s) => s.focused) }
+      return { id, present, shown, steps, errors, ok: present && shown && errors.length === 0 && steps.length === 5 && steps.every((s) => s.same) && steps.slice(0, 3).every((s) => s.focused) }
     }
     const bareRuns = [await runBare(false), await runBare(true)]
     check('T-provider-missing', 'contract', '外層沒有 TooltipProvider:放不下的唯讀 Input 畫得出來、滑過看得到全文;切換可編輯 / 唯讀 / 停用時輸入框是同一個元素、焦點還在(一般模式與 StrictMode;BL-816)',
@@ -957,7 +956,8 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened }) => ({ id, first, second, opened })))
     const react = await page.evaluate(() => window.__tReact)
     if (react19 && !(Number.parseInt(react, 10) >= 19)) throw new InstrumentError(`React 19 那一趟打包到的是 React ${react}`)
-    const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns, ...bareRuns, ...scanRuns].map((r) => [r.id, r.effects]))
+    // 沒包 Provider 那兩掛不列入:修前整棵樹在掛上時就被卸掉、effect 一次都不跑,那是契約紅,不是 harness 壞了
+    const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns, ...scanRuns].map((r) => [r.id, r.effects]))
     check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
       Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), { react, ...effects })
     // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
