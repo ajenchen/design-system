@@ -160,7 +160,7 @@ function AppSidebar() {
 function PageHeader({ title, rightSlot }: { title: string; rightSlot?: ReactElement<any, any> }) {
   return (
     <ChromeHeader className="bg-surface">
-      <h1 className={`text-body-lg font-medium flex-1 min-w-40${rightSlot ? ' me-[calc(var(--layout-space-loose)_-_var(--spacing)_*_2)]' : ''}`}><TruncatedText display="block">{title}</TruncatedText></h1>
+      <h1 className={`text-body-lg font-medium flex-1 min-w-40 ${rightSlot ? 'me-[calc(var(--layout-space-loose)_-_var(--spacing)_*_2)]' : ''}`}><TruncatedText display="block">{title}</TruncatedText></h1>
       {rightSlot}
     </ChromeHeader>
   )

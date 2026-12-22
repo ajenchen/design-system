@@ -379,6 +379,43 @@ type Priority = { important: boolean; order: number; choices: Choice[] }
 // sheet contains numeric IDs, never an author value or a visual property.
 // No attributes, CSS rules or pseudo states of the inspected UI are changed.
 let probeId = 0
+
+// Matches this element alone. The path needs no attribute on the inspected UI.
+function itself(el: Element) {
+  let path = ''
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    const index = Array.prototype.indexOf.call(node.parentNode?.children ?? [], node)
+    const step = node === node.ownerDocument.documentElement ? ':root' : `:nth-child(${index + 1})`
+    path = path ? `${step} > ${path}` : step
+  }
+  return `:where(${path})`
+}
+
+// `.a, .b:is(.c, .d)` has two selectors, not three.
+export function splitSelectors(list: string) {
+  const parts = []
+  let from = 0
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === '\\') i++
+    else if (list[i] === '(' || list[i] === '[') i = closing(list, i)
+    else if (list[i] === ',') {
+      parts.push(list.slice(from, i).trim())
+      from = i + 1
+    }
+  }
+  return [...parts, list.slice(from).trim()]
+}
+
+// A probe with a bare `.flex` restyles every match on the page, twice. That is
+// most of the first click on a large table. Adding :where() narrows each
+// selector to one element and leaves its specificity unchanged. A part that
+// cannot take it ends in a pseudo-element, which never matches the element.
+function narrow(list: string, target: string) {
+  const parts = splitSelectors(list)
+    .map(part => part + target)
+    .filter(part => CSS.supports(`selector(${part})`))
+  return parts.length ? parts.join(',') : list
+}
 type Probes = { sheet: CSSStyleSheet; names: Map<string, string> }
 function resolveTies(el: Element, entries: Map<string, Priority>, batch?: Probes) {
   const ties = []
@@ -398,13 +435,15 @@ function resolveTies(el: Element, entries: Map<string, Priority>, batch?: Probes
     const sheet = batch?.sheet ?? (probe = new CSSStyleSheet())
     // Equal selector lists can share the same numeric probe. Always ask
     // the browser for the winner on this element, even during a recording.
+    const target = batch ? '' : itself(el)
     const keys = ties.map(({ choices }) => {
       const list = JSON.stringify(choices.map(choice => choice.fromSelector))
       const seen = batch?.names.get(list)
       if (seen) return seen
       const key = '--ds-inspect-' + ++probeId
       for (const [id, choice] of choices.entries()) {
-        sheet.insertRule(choice.fromSelector + '{' + key + ':' + id + '}', sheet.cssRules.length)
+        const selector = target ? narrow(choice.fromSelector, target) : choice.fromSelector
+        sheet.insertRule(selector + '{' + key + ':' + id + '}', sheet.cssRules.length)
       }
       batch?.names.set(list, key)
       return key

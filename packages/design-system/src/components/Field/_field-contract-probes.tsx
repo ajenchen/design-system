@@ -226,12 +226,13 @@ const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支�
 const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/installment-payment'
 const TRUNCATION_URL_LABEL = '結帳流程改版規格:信用卡分期與行動支付' // 沒給 label 的網址只顯示主機名,放得下
 const truncationPlans = [{ value: 'enterprise', label: '企業方案(含單一登入、稽核紀錄與專屬客服)' }]
+const truncationAny = { unrestricted: true, unrestrictedLabel: '不限類別(含日後新增與季節限定)', options: yieldCategoryOptions, value: ['__unrestricted__'], onChange: () => {} }
 const truncationPerson: PersonValue = { name: '歐陽明月 Alexandra Montgomery', avatarUrl: demoPersonPhoto('Alice Chen', 48) } // 給頭像圖:沒圖會畫縮寫字,量到的就不是名字
 /** 停用原因:`text` 給空字串 = 這一筆沒有原因(產品常把原因寫成變數),外層提示不畫 → 裡面的全文照出 */
 function DisabledReason({ text = '專案已封存,解除封存後才能修改', children }: { text?: string; children: React.ReactNode }) {
   return <Tooltip><TooltipTrigger asChild><div data-reason={text}>{children}</div></TooltipTrigger><TooltipContent>{text}</TooltipContent></Tooltip>
 }
-const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason'; narrow?: boolean; /** 畫面上應該看到的字(跟值不一樣時才寫) */ text?: string; control: React.ReactNode }[] = [
+const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason' | 'action'; narrow?: boolean; /** 畫面上應該看到的字(跟值不一樣時才寫) */ text?: string; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   // 唯讀有值是原生輸入框(可選取、複製),觸發點就是輸入框本身
   { key: 'input-readonly', expect: 'tooltip', control: <Input aria-label="工作項目標題" mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
@@ -244,6 +245,13 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason'; nar
   { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput aria-label="規格連結" mode="disabled" icon={Globe} value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
   { key: 'select-view', expect: 'tooltip', control: <Select mode="view" options={truncationPlans} value="enterprise" /> },
   { key: 'select-disabled', expect: 'tooltip', control: <Select aria-label="方案" mode="disabled" options={truncationPlans} value="enterprise" /> },
+  // 多選只選「不限」:純文字的值,不是標籤(select-menu-unrestricted.spec.md「欄位顯示」);每條畫法各一格
+  { key: 'unrestricted-edit', expect: 'tooltip', control: <Combobox {...truncationAny} aria-label="商品類別" /> },
+  { key: 'unrestricted-inline-search', expect: 'tooltip', control: <Combobox {...truncationAny} searchable searchIn="trigger" aria-label="商品類別" /> },
+  { key: 'unrestricted-readonly', expect: 'tooltip', control: <Combobox {...truncationAny} mode="readonly" aria-label="商品類別" /> },
+  { key: 'unrestricted-disabled', expect: 'tooltip', control: <Combobox {...truncationAny} mode="disabled" aria-label="商品類別" /> },
+  { key: 'unrestricted-view', expect: 'tooltip', control: <Combobox {...truncationAny} mode="view" /> },
+  { key: 'unrestricted-view-icon', expect: 'tooltip', control: <Combobox {...truncationAny} mode="view" showDisplayEndIcon /> },
   { key: 'date-view', expect: 'tooltip', narrow: true, control: <DatePicker mode="view" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
   { key: 'date-disabled', expect: 'tooltip', narrow: true, control: <DatePicker aria-label="上線時間" mode="disabled" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
   { key: 'range-view', expect: 'tooltip', narrow: true, control: <DatePicker.Range mode="view" formatRange value={['2026-06-01', '2026-07-20']} onChange={() => {}} /> },
@@ -268,6 +276,11 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason'; nar
   { key: 'select-reason', expect: 'reason', control: <DisabledReason><Select mode="disabled" aria-label="方案" options={truncationPlans} value="enterprise" /></DisabledReason> },
   { key: 'date-reason', expect: 'reason', narrow: true, control: <DisabledReason><DatePicker mode="disabled" aria-label="上線時間" showTime value="2026-06-20T14:30" onChange={() => {}} /></DisabledReason> },
   { key: 'number-reason-empty', expect: 'tooltip', narrow: true, control: <DisabledReason text=""><NumberInput mode="disabled" aria-label="核准預算" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /></DisabledReason> },
+  // 滑鼠直接落在清除 × 上:只出 × 自己的提示,值的全文不疊上來(tooltip.spec.md「邊界狀態」)
+  { key: 'select-clear', expect: 'action', control: <Select clearable aria-label="方案" options={truncationPlans} value="enterprise" onChange={() => {}} /> },
+  { key: 'date-clear', expect: 'action', narrow: true, control: <DatePicker clearable aria-label="上線時間" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
+  { key: 'unrestricted-clear', expect: 'action', control: <Combobox {...truncationAny} clearable aria-label="商品類別" /> },
+  { key: 'unrestricted-edit-short', expect: 'none', control: <Combobox {...truncationAny} unrestrictedLabel="不限" aria-label="商品類別" /> },
   { key: 'plain-in-block-short', expect: 'none', control: <div className="text-body"><TruncatedText>結帳流程改版</TruncatedText></div> },
 ]
 // 每一個欄位都要有讀屏名稱(沒有包 Field、畫面上也沒有標籤);`plain-*` 不是欄位,不給

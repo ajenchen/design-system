@@ -3528,6 +3528,110 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(rules('const sample = \'<B variant="primary" />\''), [])
 })
 
+// 2026-12-22(BL-842):看字面就能確定的錯,錯的要抓、對的一個都不能抓。
+test('plain mistakes are reported only when the text settles them', async () => {
+  const { findPlainMistakes } = await import('../lint-ds-internal-imports.mjs')
+  const { default: parser } = await import('typescript')
+  const ts = () => parser
+  const rules = (code, file = 'apps/orders/src/App.tsx', options) => findPlainMistakes(file, code, ts, options).map(i => i.rule).join()
+  const page = body => `import { Avatar, Button, CircularProgress, DataTable } from '@qijenchen/design-system'\nexport const App = ({ name, loading, action }) => ${body}\n`
+  for (const [want, code, file] of [
+    ['color-dot-only', page('<td><span className="size-2 rounded-full bg-error" />SO-0412</td>')],
+    ['color-dot-only', page("<td><i className={cn('h-2 w-2 rounded-full', 'bg-status-busy')} /></td>")],
+    ['hand-made-row', page('<li className="flex gap-2 px-3 hover:bg-neutral-hover"><Avatar alt={name} size={24} /><span>{name}</span><Button>移除</Button></li>')],
+    ['name-pushes-row', page('<div className="flex gap-2"><span className="whitespace-nowrap">{file.name}</span>{action}</div>')],
+    ['table-loading', page('loading ? <div className="flex"><CircularProgress size={64} aria-label="載入" /></div> : <DataTable columns={C} data={D} />')],
+    ['table-loading', "import { CircularProgress, DataTable } from '@qijenchen/design-system'\nexport function App() { if (loading) return <CircularProgress />; return <main><DataTable columns={C} data={D} /></main> }"],
+    ['copied-license', '/* SPDX-License-Identifier: GPL-3.0-or-later */\nexport const pad = n => n\n', 'apps/orders/src/vendor/pad.ts'],
+    ['copied-license', '// This program is free software under the GNU Affero General Public License.\nexport const a = 1\n', 'packages/ui/src/a.ts'],
+    ['placeholder-example', page('<ul><li>Option A</li><li>Option B</li></ul>'), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page("<Select options={[{ value: 'a', label: 'Option A' }, { value: 'b', label: 'Option B' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page('<><Tab title="Item 1" /><Tab title="Item 2" /></>'), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page("<ul>{['選項 A', '選項 B'].map(name => <li key={name}>{name}</li>)}</ul>"), 'apps/orders/src/App.stories.tsx'],
+  ]) assert.equal(rules(code, file), want, code)
+  for (const [code, file] of [
+    [page('<td><span aria-hidden className="size-2 rounded-full bg-error" />付款失敗</td>')],
+    [page('<td><span role="img" aria-label="付款失敗" className="size-2 rounded-full bg-error" /></td>')],
+    [page('<td><span {...label} className="size-2 rounded-full bg-error" /></td>')],
+    [page('<span className="size-2 rounded-full bg-muted" />')],
+    [page('<span className="size-2 rounded-full bg-error">3</span>')],
+    [page('<div className="flex gap-2"><Avatar alt={name} size={24} /><span>{name}</span></div>')],
+    [page('<div className="flex gap-2"><span className="min-w-0 flex-1 truncate whitespace-nowrap">{file.name}</span>{action}</div>')],
+    [page('<div className="flex flex-wrap gap-2"><span className="whitespace-nowrap">{file.name}</span>{action}</div>')],
+    [page('<div className="flex gap-2"><span className="whitespace-nowrap">{file.size}</span>{action}</div>')],
+    [page('loading ? <CircularProgress label="正在匯入" /> : <DataTable columns={C} data={D} />')],
+    [page('loading ? <CircularProgress size={16} aria-label="載入" /> : <span>{name}</span>')],
+    ['/* SPDX-License-Identifier: MIT */\nexport const pad = n => n\n', 'apps/orders/src/vendor/pad.ts'],
+    ['/* SPDX-License-Identifier: (MIT OR GPL-3.0) */\nexport const pad = n => n\n', 'apps/orders/src/vendor/pad.ts'],
+    ["export const banned = ['GPL-3.0', 'GNU General Public License']\n", 'apps/orders/src/license.ts'],
+    [page('<ul><li>A 棟倉庫</li><li>B 棟倉庫</li></ul>'), 'apps/orders/src/App.stories.tsx'],
+    [page('<h2>Option A</h2>'), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'Option A', label: 'A 棟倉庫' }, { value: 'Option B', label: 'B 棟倉庫' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'a', label: 'Option A' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'a', label: 'Option A' }, { value: 'b', label: 'Option B' }]} />")],
+    [page('<ul><li>Option A</li><li>Option B</li></ul>')],
+    [page('<td>{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n<span className="size-2 rounded-full bg-error" /></td>')],
+  ]) assert.equal(rules(code, file), '', code)
+  // 理由太短、寫在字串裡都不算豁免;圖示奇數尺寸只判 DS 自己的原始碼,產品那邊由畫面稽核看。
+  assert.equal(rules(page('<td>{/* @ds-misuse-allow: 暫時 */}\n<span className="size-2 rounded-full bg-error" /></td>')), 'color-dot-only')
+  const icon = "import { ChevronDown } from 'lucide-react'\nexport const A = () => <ChevronDown size={15} />\n"
+  assert.equal(rules(icon, 'src/a.tsx', { ds: true }), 'icon-odd-size')
+  assert.equal(rules(icon), '')
+})
+
+// 2026-12-22(BL-844):選擇器選到 DS 畫的元素要寫理由;自己的元素、放進去的內容、只當條件的選擇器放行。
+test('consumer styles stay free until they reach an element the DS drew', async () => {
+  const { findLayerMotionIssues } = await import('../lint-ds-internal-imports.mjs')
+  const { default: parser } = await import('typescript')
+  const ts = () => parser
+  const drawn = new Set(['role=columnheader', 'role=row', 'role=checkbox', 'data-row-index', 'data-col-menu', 'data-prefix-type', 'data-orientation', 'data-state', 'data-slot'])
+  const owner = {
+    drawn: h => drawn.has(h.name) || drawn.has(`${h.name}=${h.value}`),
+    written: h => h.name === 'data-gpos' || h.name === 'data-prefix-type' || (h.name === 'role' && h.value === 'checkbox'),
+    known: name => !name.startsWith('rf-'),
+  }
+  const t = (name, file, content, want) => assert.equal(findLayerMotionIssues(file, content, ts, { durations: [150], owner }).map(i => i.text).join(' | '), want, name)
+  const css = (name, content, want) => t(name, 'a.css', content, want)
+  const x = (name, body, want) => t(name, 'a.tsx', `import { Avatar, Button, DialogBody, DataTable, ScrollArea, TreeItem as Node } from '@qijenchen/design-system'\nexport function A(){ return (${body}) }`, want)
+
+  css('表頭格', '.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  css('沒引號、單引號、多空白', ".a [ role = 'row' ] { color: red } .a [role=row]:hover { color: red }", ".a [ role = 'row' ] | .a [role=row]:hover")
+  css('沒有自己的 class、只圈範圍', "body:has([data-gpos]) [role='columnheader'] { color: red }", "body:has([data-gpos]) [role='columnheader']")
+  css('一串選擇器裡有一個', '.a, .a [role="row"] { color: red }', '.a [role="row"]')
+  css('巢狀寫法', '.orders { [role="columnheader"] { color: red } }', '.orders [role="columnheader"]')
+  css(':is 裡面', '.a :is([role="row"], [role="columnheader"]) { color: red }', '.a :is([role="row"], [role="columnheader"])')
+  css('條件疊在 DS 元素上', ':is(.a, .b) [role="row"]:is(:has([data-gpos="last"]), :has([data-gpos="solo"])) { color: red }', ':is(.a, .b) [role="row"]:is(:has([data-gpos="last"]), :has([data-gpos="solo"]))')
+  css('@media 裡面', '@media (min-width: 640px) { .a [data-col-menu] { display: none } }', '.a [data-col-menu]')
+  css('自己的外框', '.orders { border: 1px solid }', '')
+  css('只當條件', '.orders:has([role="row"]) { color: red } [data-theme="dark"] .card { color: red } [role="row"] .mine { color: red } [data-state="open"] > .mine { color: red }', '')
+  css('自己寫過的屬性', '.a [data-gpos="last"] { color: red } .a [role="checkbox"] { color: red }', '')
+  css('自己的 class 加屬性', '.mine[data-state="open"] { color: red } .a .mine[role="row"] { color: red } .a :is(.mine, [role="row"]) { color: red }', '')
+  css('到處都有的狀態屬性,分不出是誰的', '.panel [data-state="open"] { color: red }', '')
+  css('標籤名分不出是誰的', '.card td { color: red } .card > * { margin: 0 }', '')
+  css('別的套件的區塊', '.rf-pane [role="row"] { color: red }', '')
+  css('沒有宣告只有巢狀', '.orders [role="row"] { .mine { color: red } }', '')
+  css('理由', '/* @ds-inside-allow: 沒有表頭底色的參數 */\n.orders [role="columnheader"] { background: red }', '')
+  css('空理由', '/* @ds-inside-allow: */\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+
+  x('頭像裡面', '<Avatar alt="a" className="[&>div]:!rounded-none" />', '[&>div]:!rounded-none')
+  x('只放文字的按鈕', '<Button className="[&>span]:!px-0">{t("remove")} {n.length}</Button>', '[&>span]:!px-0')
+  x('*: 與 **:', '<Avatar alt="a" className="*:border **:data-[slot=x]:flex" />', '*:border | **:data-[slot=x]:flex')
+  x('疊了別的條件', '<Avatar alt="a" className="md:[&_div]:hover:flex" />', 'md:[&_div]:hover:flex')
+  x('捲動區的軸', '<ScrollArea className="[&>[data-orientation=vertical]]:hidden">{rows}</ScrollArea>', '[&>[data-orientation=vertical]]:hidden')
+  x('從外層選表格列', '<div className="[&_[data-row-index]]:cursor-pointer"><DataTable /></div>', '[&_[data-row-index]]:cursor-pointer')
+  x('改了名的元件;沒放元素進去就一定是 DS 的', '<Node id="a" className="[&_[data-prefix-type=icon]]:text-fg-disabled" />', '[&_[data-prefix-type=icon]]:text-fg-disabled')
+  t('同檔的常數', 'a.tsx', 'import { Avatar } from "@qijenchen/design-system"\nconst FRAME = "[&>div]:border"\nexport const A = () => <Avatar alt="a" className={FRAME} />', '[&>div]:border')
+  t('放在 cn() 裡匯出', 'a.ts', 'export const row = cn("[&_[data-row-index]]:cursor-pointer")', '[&_[data-row-index]]:cursor-pointer')
+  x('圖示是自己傳進去的', '<Button startIcon={I} className="[&_svg]:rotate-90">x</Button>', '')
+  x('放進去的內容', '<DialogBody className="[&>p]:mt-2 *:mt-2"><p>x</p></DialogBody>', '')
+  x('放進去什麼看不出來', '<div><DialogBody className="[&>p]:mt-2">{paragraphs}</DialogBody><Button {...rest} className="[&>span]:px-0">x</Button><Avatar alt="a" fallback={<div />} className="[&>div]:border" /></div>', '')
+  x('元件自己與條件', '<Button className="w-full [&:has([data-state=open])]:flex [&[data-state=open]]:flex group-data-[state=open]:flex has-[[role=row]]:flex [.dark_&]:flex">x</Button>', '')
+  x('自己的元素', '<div className="[&_a]:underline [&>span]:mt-1 [&+&]:border-t [&_[data-gpos]]:flex"><a href="/">x</a></div>', '')
+  x('不是 DS 的元件', '<Two className="[&>span:last-child]:whitespace-normal" />', '')
+  x('理由', '<Avatar alt="a" className="[&>div]:!rounded-none" /* @ds-inside-allow: 拼貼頭像要直角 */ />', '')
+  x('querySelector 不是樣式', '<b onClick={() => document.querySelector("[data-row-index]")} />', '')
+})
+
 // 2026-12-22(BL-732):局部疊放與 DS 出貨的時長放行,只擋「自己排到整頁那一層」與「DS 沒有的時長」。每格 = 名稱、檔名、內容、應得的命中。
 test('consumer layers and durations stay free until they compete with the whole page', async () => {
   const { findLayerMotionIssues, LOCAL_LAYER_MAX } = await import('../lint-ds-internal-imports.mjs')

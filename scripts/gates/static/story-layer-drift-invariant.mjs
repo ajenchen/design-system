@@ -164,9 +164,15 @@
 //         · 每一層:原生 <table>(包在元件裡的不算)、帶 list-disc / list-decimal 的清單、10px 的標籤、
 //           <p> 用 12px 淡色字(圖說 / 附註),<div> / <span> 用文件字級 + 淡色又自己寫上下距或最大寬;
 //         · 每一層:原生 <pre>(→ DocPre),與直接套文件樣式的 class(document-*)—— 那些 class 只給共用小工具套;
-//         · 每一層:好幾則有標題的區塊(ExampleSection / H3 …)上下疊,距離卻由外層盒子自己寫(flex-col + gap-* / space-y-*)→ ExampleStack;
+//         · 每一層:好幾則有標題的區塊(ExampleSection / TutorialRule …)上下疊,距離卻由外層盒子自己寫(flex-col + gap-* / space-y-*)→ ExampleStack;
 //         · 每一層:說明 / 標籤小工具(DocText、SpecLabel、TutorialList)自己、或它裡面那幾個字,又另外配了 text-fg-muted / text-fg-disabled ——
 //           字色由文件樣式給;比它更淡的只有圖說;
+//         · 每一層:共用小工具的 className / style 自己寫粗細、字體、字級、行高、字距、字色或上下距(說明與標籤裡那幾個字的粗細、字體、字級、
+//           上下距也算)—— 小標是 SpecLabel 的 strong、token 名與值是 mono,距離由 ExampleGroup / ExampleSection 給;寬度、排版、
+//           對齊、換行、區塊外框(有底色或框線的標籤自己的內距)照寫(2026-12-22:標籤加粗 64 處、上下距 11 處,規格說頁面不寫、
+//           小工具的說明卻准,本條當時只看原生標籤)。
+//           表格格子裡那幾個字自己寫字體或粗細也算 —— 色票加 token 名是 TokenCell、整格是 token 名或值是 Td 的 mono;
+//           格子裡寫標題或內文大字的是產品樣本,不算);
 //         · 每一層:教學頁骨架(TutorialPage / TutorialSection / UsageSection / createTutorialRule 的規則)底下沒寫 class 的 <ul> / <ol>,與頁、
 //           段落底下沒寫 class 的 <p>(2026-12-22:沒寫 class 不是沒問題 —— 字級落回 14,旁邊的清單是 16;裡面裝著元件的句子也算);
 //         · 設計規格頁與 tokens / patterns 的說明頁:整頁就是說明 —— 裸的 <p>、帶 text-h1–h6 的標題、直接裝著字的 <div> 都算;
@@ -241,8 +247,8 @@ export const LAYER_BEFORE_FIXTURES = Object.freeze([
     fixture: 'scripts/test-fixtures/story-layer-drift/hover-card.anatomy.a89b6610.tsx.txt',
     blob: 'f2e3badfd6604a21ad5dafecd95928882a2c6bbb',
     expected: [
-      'hardcoded-spacing@27:gap-10', 'document-text@27:<div gap-10>', 'div-heading@38:<div text-body font-medium>', 'document-text@51:<table text-caption>', 'document-text@60:<p text-footnote text-fg-muted mt-3>', 'document-text@68:<table text-caption>',
-      'hardcoded-spacing@85:gap-8', 'document-text@85:<div gap-8>', 'div-heading@96:<div text-body font-medium>', 'document-text@127:<table text-caption>', 'document-text@147:<h3 text-h5 mb-2>', 'document-text@148:<p>',
+      'hardcoded-spacing@27:gap-10', 'div-heading@38:<div text-body font-medium>', 'document-text@51:<table text-caption>', 'document-text@60:<p text-footnote text-fg-muted mt-3>', 'document-text@68:<table text-caption>',
+      'hardcoded-spacing@85:gap-8', 'div-heading@96:<div text-body font-medium>', 'document-text@127:<table text-caption>', 'document-text@147:<h3 text-h5 mb-2>', 'document-text@148:<p>',
     ],
   },
 ])
@@ -2033,12 +2039,12 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   const stack = (open, close, second = '<ExampleSection title="尺寸一覽">x</ExampleSection>') => `export const Overview = () => (${open}<ExampleSection title="外觀">x</ExampleSection>${second}${close})\n`
   const stackCases = [
     ['gap-8 疊兩則 ExampleSection', stack('<div className="flex flex-col gap-8">', '</div>'), '1 <ExampleStack>'],
-    ['space-y-10 疊「盒子裡第一個是 H3」', stack('<div className="space-y-10">', '</div>', '<div><H3>Props</H3><DocTable /></div>'), '1 <ExampleStack>'],
+    ['space-y-10 疊「盒子裡第一個是小標」', stack('<div className="space-y-10">', '</div>', '<div><SectionTitle>Props</SectionTitle><DocTable /></div>'), '1 <ExampleStack>'],
     ['條件 / map 裡的標題也算', stack('<div className="flex flex-col gap-8">', '</div>', '{sizes.map((s) => <ExampleSection key={s} title={s}>x</ExampleSection>)}'), '1 <ExampleStack>'],
     ['ExampleStack', stack('<ExampleStack>', '</ExampleStack>'), ''],
     ['左右並排', stack('<div className="flex gap-8">', '</div>'), ''],
     ['一則標題底下疊兩塊範例', stack('<div className="flex flex-col gap-3">', '</div>', '<div><Button>儲存</Button></div>'), ''],
-    ['後面那則的標題在卡片裡', stack('<div className="flex flex-col gap-3">', '</div>', '<div className="rounded-md border border-border"><H3>本月帳單</H3></div>'), ''],
+    ['後面那則的標題在卡片裡', stack('<div className="flex flex-col gap-3">', '</div>', '<div className="rounded-md border border-border"><SectionTitle>本月帳單</SectionTitle></div>'), ''],
   ]
   for (const [why, src, want] of stackCases) expect(docKeys(SYNTHETIC_ANATOMY, src) === want, `(f) ${why} 應「${want}」,實得「${docKeys(SYNTHETIC_ANATOMY, src)}」`)
   // 程式碼區塊與文件樣式的 class(2026-12-22:兩頁直接寫 <pre className="document-pre">、一頁直接寫 document-flow)
@@ -2058,11 +2064,11 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   const inside = (jsx) => `export const Overview = () => (<ExampleSection title="外觀">${jsx}</ExampleSection>)\n`
   const FADED = (tag) => `1 <${tag}> 的字色由文件樣式給,拿掉這個字色;要更淡的一句附註用 <ExampleCaption>`
   const colorCases = [
-    ['SpecLabel 另外配淡色', inside('<SpecLabel className="font-mono text-fg-muted">--fg-muted</SpecLabel>'), FADED('SpecLabel')],
-    ['SpecLabel 裡面的字另外配淡色', inside('<SpecLabel><span className="font-mono">高度</span><span className="text-fg-muted">預設</span></SpecLabel>'), FADED('SpecLabel')],
+    ['SpecLabel 另外配淡色', inside('<SpecLabel mono className="text-fg-muted">--fg-muted</SpecLabel>'), FADED('SpecLabel')],
+    ['SpecLabel 裡面的字另外配淡色', inside('<SpecLabel><span>高度</span><span className="text-fg-muted">預設</span></SpecLabel>'), FADED('SpecLabel')],
     ['DocText 裡面的字配停用色', inside('<DocText>先存檔。<strong className="text-fg-disabled">再關閉</strong></DocText>'), FADED('DocText')],
     ['清單項配淡色', inside('<TutorialList><li className="text-fg-muted">按 Tab 進入</li></TutorialList>'), FADED('TutorialList')],
-    ['標籤用自己的字色', inside('<SpecLabel className="font-mono">--fg-muted</SpecLabel>'), ''],
+    ['標籤用自己的字色', inside('<SpecLabel mono>--fg-muted</SpecLabel>'), ''],
     ['面板標題用主要文字色', inside('<SpecLabel tone="foreground">目前規格</SpecLabel>'), ''],
     ['標籤裡的淡色圖示', inside('<SpecLabel><ChevronDown className="text-fg-muted" />展開</SpecLabel>'), ''],
     ['標籤裡的元件帶淡色字', inside('<SpecLabel><Tag><span className="text-fg-muted">草稿</span></Tag></SpecLabel>'), ''],
@@ -2070,6 +2076,35 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
     ['圖說', inside('<ExampleCaption>寬度為示意</ExampleCaption>'), ''],
   ]
   for (const [why, src, want] of colorCases) for (const rel of [SYNTHETIC_DRIFT, SYNTHETIC_PRINCIPLES, SYNTHETIC_ANATOMY]) expect(docKeys(rel, src) === want, `(f) ${why}(${rel})應「${want}」,實得「${docKeys(rel, src)}」`)
+  // 小工具的 className 自己寫樣式(2026-12-22:標籤加粗 64 處、上下距 11 處)
+  const OWN = (tag) => `1 <${tag}> 的粗細、字體、字級、字色與上下距由文件樣式給:標籤要當小標寫 strong、token 名與值寫 mono,距離交給 <ExampleGroup> / <ExampleSection>;className 只放寬度、排版與區塊外框`
+  const CELL = '1 <Td> 裡的字體與粗細由文件樣式給:色票加 token 名用 <TokenCell>、整格是 token 名或值寫 <Td mono>、一格裡只有幾個字用 <code> / <strong>'
+  const ownCases = [
+    ['標籤自己加粗', inside('<SpecLabel className="font-medium">預覽</SpecLabel>'), OWN('SpecLabel')],
+    ['標籤自己換字體', inside('<SpecLabel className="w-8 font-mono">md</SpecLabel>'), OWN('SpecLabel')],
+    ['標籤自己寫上方距離', inside('<SpecLabel mono className="mt-1">asChild</SpecLabel>'), OWN('SpecLabel')],
+    ['標籤用 token 寫下方距離', inside('<SpecLabel as="p" className="mb-[var(--layout-space-tight)]">已套用篩選</SpecLabel>'), OWN('SpecLabel')],
+    ['沒有框的標籤用內距當距離', inside('<SpecLabel className="pt-2">md</SpecLabel>'), OWN('SpecLabel')],
+    ['標籤配錯誤色', inside('<SpecLabel className="text-error">刪除</SpecLabel>'), OWN('SpecLabel')],
+    ['cn() 裡條件式加粗', inside("<SpecLabel className={cn('w-20', active && 'font-semibold')}>高度</SpecLabel>"), OWN('SpecLabel')],
+    ['標籤裡的字自己加粗', inside('<SpecLabel><span className="font-medium">內距</span></SpecLabel>'), OWN('SpecLabel')],
+    ['標籤用 style 寫粗細', inside('<SpecLabel style={{ fontWeight: 500 }}>高度</SpecLabel>'), OWN('SpecLabel')],
+    ['表格的格子自己加粗', inside('<Td className="font-medium">高度</Td>'), CELL],
+    ['格子裡的 token 名自己換字體', inside('<Td><span className="inline-flex items-center gap-1"><Swatch value="--fg-muted" /><span className="font-mono">--fg-muted</span></span></Td>'), CELL],
+    ['格子裡的字自己加粗', inside('<Td><span className="font-medium">隨密度縮放</span></Td>'), CELL],
+    ['標籤裡隔著範例組的清單自己換字體', inside('<SpecLabel as="div"><ExampleGroup><ul className="flex flex-col"><li><span className="font-mono">gap-2</span></li></ul></ExampleGroup></SpecLabel>'), OWN('SpecLabel')],
+    ['範例組自己寫上方距離', inside('<ExampleGroup className="mt-4"><Button>儲存</Button></ExampleGroup>'), OWN('ExampleGroup')],
+    ['小標與 token 名用選項', inside('<SpecLabel strong mono>size</SpecLabel>'), ''],
+    ['寬度、排版、對齊與換行', inside('<SpecLabel as="div" className="flex w-20 shrink-0 items-center gap-1 text-center text-nowrap ml-3">高度</SpecLabel>'), ''],
+    ['結構圖的區塊自己有底色與內距', inside('<SpecLabel className="bg-muted px-2 py-1">頁首</SpecLabel>'), ''],
+    ['圖例用區塊色', inside('<SpecLabel strong style={{ color: zone.text }}>內距</SpecLabel>'), ''],
+    ['標籤裡的元件自己的字', inside('<SpecLabel><Tag><span className="font-medium">草稿</span></Tag></SpecLabel>'), ''],
+    ['格子裡用共用寫法', inside('<Td mono>gap-2</Td><Td><TokenCell token="--fg-muted" /> + <code>8px</code>,<strong>不變</strong></Td>'), ''],
+    ['格子裡的產品樣本', inside('<Td><span className="text-body-lg font-medium">本月訂單</span></Td>'), ''],
+    ['句子裡的重點', inside('<DocText>先<strong>存檔</strong>再關閉</DocText>'), ''],
+    ['範例組留給浮層的內距', inside('<ExampleGroup className="max-w-xs pb-[420px]"><DatePicker /></ExampleGroup>'), ''],
+  ]
+  for (const [why, src, want] of ownCases) for (const rel of [SYNTHETIC_DRIFT, SYNTHETIC_PRINCIPLES, SYNTHETIC_ANATOMY]) expect(docKeys(rel, src) === want, `(f) ${why}(${rel})應「${want}」,實得「${docKeys(rel, src)}」`)
   // 教學頁骨架底下沒寫 class 的段落與清單:掃「手寫字級」看不到,字級卻落回 14(2026-12-22)
   const tutorial = (jsx) => `const Rule = createTutorialRule('h3')\nexport const Guide = () => (<TutorialPage>${jsx}</TutorialPage>)\n`
   const bareCases = [

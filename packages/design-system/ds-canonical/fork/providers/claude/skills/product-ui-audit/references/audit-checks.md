@@ -260,10 +260,15 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 | (字級層級) | 合法字級 token 用錯層級(頁面標題用 text-body、內文用 text-h3) | `typography.spec.md`「同尺寸但不同角色的選法」與 Token 表 |
 | (主要動作) | 手刻標題列、包裝元件、條件或動態 variant 讓同一個操作區同時出現兩個主要動作(DS 頁尾、批次動作列、標題列直接並列的由 lint:imports 擋) | `button.spec.md`「Variant — 視覺強調等級」 |
 | (浮層密度) | 包裝元件、props 轉傳或執行期算出的 `data-density` 把整個浮層鎖成一種密度(直接寫固定值的由 lint:imports 擋) | `density.spec.md`「Canonical 情境 1」 |
-| (截字) | 手刻標題列、自組列與沒走欄位輔助函式的格子,文字被截斷時滑過能不能讀到全文 | `tooltip.spec.md`「何時用」截斷文字那一條、`data-table.spec.md`「十一、Cell 單行截斷原則」、`action-bar.spec.md`「搜尋框 / 標題」 |
-| (載入中) | 表格第一次載入只放一個轉圈或在外層自畫骨架(載入完版面會跳),或已經有資料時重新載入把舊的列清掉 | `data-table.spec.md`「十三、狀態處理職責邊界」、`skeleton.spec.md`「Skeleton vs CircularProgress」 |
+| (截字) | 手刻標題列、自組列與沒走欄位輔助函式的格子,文字被截斷時滑過能不能讀到全文;長內容會不會把同一列的按鈕擠出去(名字直接寫 `whitespace-nowrap` 又沒讓它縮的由 lint:imports 擋) | `tooltip.spec.md`「何時用」截斷文字那一條、`data-table.spec.md`「十一、Cell 單行截斷原則」、`action-bar.spec.md`「搜尋框 / 標題」 |
+| (載入中) | 表格第一次載入只放一個轉圈或在外層自畫骨架(載入完版面會跳;跟 `<DataTable>` 寫在同一段條件裡的由 lint:imports 擋,轉圈自己一個元件、一個路由的由這裡看),或已經有資料時重新載入把舊的列清掉 | `data-table.spec.md`「十三、狀態處理職責邊界」、`skeleton.spec.md`「Skeleton vs CircularProgress」 |
 | (日期格式) | 外部回呼、動態選項或跨檔組出的日期文字,檢視時跟編輯時是不是同一種寫法 | `inline-edit.spec.md`「互動模型」、`date-picker.spec.md`「格式化」 |
-| (圖示尺寸) | 產品自組的列與執行期算出的圖示尺寸,有沒有跟著列的大小走 | `item-anatomy.spec.md`「asChild pattern 的責任」 |
+| (圖示尺寸) | 產品自組的列與執行期算出的圖示尺寸,有沒有跟著列的大小走;寫死的數字是不是 DS 有的尺寸(15、18 這種夾在中間的不是) | `item-anatomy.spec.md`「asChild pattern 的責任」、`uiSize.spec.md`「Icon 尺寸 Tier」 |
+| (只有顏色) | 狀態只靠顏色分:顏色來自變數、style 或包裝元件的點與底色,旁邊有沒有字(固定寫法的色點由 lint:imports 擋) | `badge.spec.md`「禁止事項」、`avatar.spec.md` 狀態點的形狀 |
+| (自組列) | 自己拼的「頭像+名字+操作」列,包括點了才換底色、頭像不在最前面的(滑過變色、頭像在最前面的由 lint:imports 擋) | `item-anatomy.spec.md`「第一層(設計)」與列尾移除 |
+| (改到 DS 裡面) | 選擇器選到 DS 元件自己畫的元素(`.orders [role=columnheader]`、`<Avatar className="[&>div]:…">`):有參數就改用參數,沒有參數就寫一句理由(寫入當下只提醒、不擋) | `token-system.spec.md`「產品可以改到 DS 元件的哪裡」 |
+| (範例內容) | 範例有沒有用真的業務內容;範例檔裡兩個以上的 `Option A` 一類佔位字,寫在標籤裡、`label` / `title` 這類欄位或字串清單裡的由 lint:imports 擋;用樣板字串一次產生好幾個、從別檔匯入、換了名字的佔位(測試一、範例資料)由這裡看 | 七條工作原則第 4 條:用真的業務情境 |
+| (抄進來的程式) | 從別處抄來、檔頭沒寫授權的程式碼,要問出處(檔頭寫 GPL 的由 lint:imports 擋) | 只收不要求公開原始碼的授權(MIT、Apache、BSD 等) |
 
 同一種操作只判一次。對有歧義的選擇，沿用本次報告，寫出實際情境、規格定位，以及改變哪個條件就該換做法。遇到覆蓋或動效提示，重播開啟、關閉、再次操作與減少動態效果偏好，確認焦點和點擊都能到達目標。缺實測或規格衝突時列待確認，不以引用存在推定畫面正確。
 

@@ -11,7 +11,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
@@ -398,6 +398,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 規則住 field-controls.spec.md「原生屬性與 mode」。
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay()
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: controlId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const isEditable = resolvedMode === 'edit'
     // 值的前綴圖示:尺寸 = 這個欄位的圖示尺寸(ICON_SIZE:sm / md 16、lg 20,同 Select 欄位上的值圖示)
     const valueIcon: LinkValueIcon | undefined = icon ? { Icon: icon, size: ICON_SIZE[size] } : undefined
@@ -608,7 +610,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
           style={fieldWidthStyle(width)}
           // 與編輯態的 input 同一個 id:FieldLabel 的 <label for>、錯誤摘要的 #id 連結換成唯讀 / 停用外殼後照樣指得到(BL-414)
-          id={idProp ?? fieldCtx?.id}
+          id={controlId}
           data-field-mode={resolvedMode}
           // 2026-09-29 a11y(待辦總帳 OE21):disabled 的純展示殼明告 inactive(對齊 FieldLabel 2026-06-10 同修),
           // 否則 axe 把灰化連結文字當一般文字誤報 color-contrast(modes / 色彩對照 / 尺寸對照三則 story)
@@ -642,7 +644,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 2026-09-26 – 11-06 這裡是「外框空白處 = 按 Pencil」(文字游標 + onClick 進編輯)。外框滑過變深是 Field 家族共用外觀,照留(變色的地方點得開)。
           className={cn(fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }), 'relative', className)}
           style={fieldWidthStyle(width)}
-          id={idProp ?? fieldCtx?.id}
+          id={controlId}
           data-field-mode="edit"
           data-error={error ? '' : undefined}
         >
@@ -706,7 +708,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         <input
           ref={setRef}
           type="url"
-          id={idProp ?? fieldCtx?.id}
+          id={controlId}
+          aria-labelledby={inputLabelledBy}
           placeholder={placeholder}
           aria-invalid={error || undefined}
           aria-required={fieldCtx?.required || undefined}

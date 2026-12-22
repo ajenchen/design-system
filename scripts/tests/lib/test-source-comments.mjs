@@ -201,9 +201,12 @@ test('shell 檢查共用的遮罩:字串裡的註解記號不算、後面看得�
   assert.equal(mask('governance_mask_css_comments', css), css.replace(/\/\* zq\n二 \*\//, '     \n      ').replace('/* zq */', ' '.repeat(8)))
   const tsx = '<input accept="image/*" />\nconst bad = 1 // zq\n{/* zq */}'
   assert.equal(mask('governance_mask_comments', tsx), '<input accept="image/*" />\nconst bad = 1      \n          ')
-  const quality = readFileSync(join(dir, 'check_consumer_code_quality.sh'), 'utf8').match(/^BODY=\$\(perl -0777 -pe '([^']+)'/m)?.[1]
+  const quality = readFileSync(join(dir, 'check_consumer_code_quality.sh'), 'utf8').match(/^BODY=\$\(perl -0777 -pe '([^']+)'/m)?.[1].match(/^s\{(.+)\}\{defined \$1 \? \$1 : ""\}gsme$/)?.[1]
   assert.ok(quality, 'check_consumer_code_quality.sh 的剝註解那一行換了寫法,這一格要跟著改')
-  assert.equal(execFileSync('perl', ['-0777', '-pe', quality], { input: tsx, encoding: 'utf8' }).includes('const bad = 1'), true)
+  // 同一條規則直接用 JS 跑(測試檔不准另外叫起 perl):比對式兩邊語法相同,旗標 gsm、第一組(字串)原樣放回
+  const stripped = tsx.replace(new RegExp(quality, 'gsm'), (_, str) => str ?? '')
+  assert.equal(stripped.includes('const bad = 1'), true)
+  assert.equal(stripped.includes('{/*'), false)
 })
 
 test('引用不到這一支的出貨程式:註解記號在字串裡、東西在後面照樣看得到', async () => {

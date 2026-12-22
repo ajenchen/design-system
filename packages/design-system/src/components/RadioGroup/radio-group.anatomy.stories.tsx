@@ -83,18 +83,18 @@ export const Overview = {
         <div className="flex gap-8">
           {/* RadioGroupItem standalone */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">RadioGroupItem（控件）</SpecLabel>
+            <SpecLabel strong>RadioGroupItem（控件）</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2.5 gap-2">
               {[{ name: 'border', color: 'info' }, { name: 'dot (indicator)', color: 'warning' }].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel className="font-mono">rounded-full · grid place-content-center</SpecLabel>
+            <SpecLabel mono>rounded-full · grid place-content-center</SpecLabel>
           </div>
           {/* With SelectionItem */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">搭配 SelectionItem</SpecLabel>
+            <SpecLabel strong>搭配 SelectionItem</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {/* magenta 為 primitive(無 --magenta semantic token)→ 顯式 --color-magenta-{6,1,7}(ProgressBar 同款修法) */}
               {[
@@ -106,7 +106,7 @@ export const Overview = {
                   style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel className="font-mono">flex items-start gap-2 · control 在一行文字高度的容器內置中</SpecLabel>
+            <SpecLabel mono>flex items-start gap-2 · control 在一行文字高度的容器內置中</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -159,7 +159,7 @@ const BpZone = ({ w, h, color, label, sub, round }: { w: number; h?: number; col
   <div className={`flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap ${round ? 'rounded-full' : ''}`}
     style={{ minWidth: w, height: h ?? '100%', background: color.bg, border: `1.5px dashed ${color.border}` }}>
     <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
-    {sub && <SpecLabel className="font-mono">{sub}</SpecLabel>}
+    {sub && <SpecLabel mono>{sub}</SpecLabel>}
   </div>
 )
 
@@ -240,7 +240,7 @@ const InspectorInner = () => {
               {[{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -251,7 +251,7 @@ const InspectorInner = () => {
                   style={{ width: 56, height: 56, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-caption font-mono font-bold" style={{ color: Z.control.text }}>{s.controlToken.split(' ')[0]}</span>
-                    <SpecLabel className="font-mono">{s.controlPx}px</SpecLabel>
+                    <SpecLabel mono>{s.controlPx}px</SpecLabel>
                     {checked === 'checked' && (
                       <div className="mt-0.5 rounded-full" style={{ width: 10, height: 10, background: Z.dot.bg, border: `1px dashed ${Z.dot.border}` }} />
                     )}
@@ -279,7 +279,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -439,7 +439,7 @@ export const SizeMatrix = {
         <div className="flex gap-8">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-2">
-              <SpecLabel className="font-mono">size="{sz}" ({SIZE_SPECS[sz].controlPx}px)</SpecLabel>
+              <SpecLabel mono>size="{sz}" ({SIZE_SPECS[sz].controlPx}px)</SpecLabel>
               <RadioGroup aria-label="摘要頻率" defaultValue="a">
                 <RadioGroupItem size={sz} value="a" label="即時" />
                 <RadioGroupItem size={sz} value="b" label="每日摘要" description="每天晚上 9 點寄一次" />

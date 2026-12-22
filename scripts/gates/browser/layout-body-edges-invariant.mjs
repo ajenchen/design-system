@@ -300,8 +300,8 @@ const DECISION_HEADER = '公告要用哪種語氣'
 const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dialog-open'
 /** --selftest π:右側面板標頭分頁(分頁內容包在 TabsContent 裡,放在面板的 ScrollArea 裡;app-shell.spec.md「Aside 標頭」接法) */
 const ASIDE_TABS_STORY = 'design-system-components-appshell-展示--aside-header-tabs'
-/** --selftest τ (2):同一個頁面、一開頁沒有開對話框(「篩選」照常點得到) */
 const LATE_IMAGE_STORY = 'design-system-components-fileviewer-展示--jira-attachments'
+/** --selftest τ (2):同一個頁面、一開頁沒有開對話框(「篩選」照常點得到) */
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
 /** --selftest α:同一層疊著兩列 chrome 標頭(action-bar「溢出機制」的「標題列空間不足」:同一寬度上下兩列標題列,BL-183) */
 const STACKED_HEADER_STORY = 'design-system-patterns-action-bar--overflow'

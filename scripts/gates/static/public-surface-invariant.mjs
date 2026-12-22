@@ -533,7 +533,7 @@ function selftest() {
   try {
     const ledgerText = readFileSync(join(PS_ROOT, LEDGER_REPO_PATH), 'utf8')
     const head = '0'.repeat(40)
-    const fakeGit = (args) => (args[0] === 'show' && args[1] === `${head}:${LEDGER_REPO_PATH}` ? { status: 0, stdout: ledgerText, stderr: '' } : { status: 128, stdout: '', stderr: 'fatal: bad object' })
+    const fakeGit = (args) => (args[0] === 'show' && args[1] === `${head}:${LEDGER_REPO_PATH}` ? { status: 0, stdout: ledgerText, stderr: '' } : { status: 128, stdout: '', stderr: args[1]?.startsWith(head) ? `fatal: path '${args[1].slice(41)}' does not exist in '${head}'` : 'fatal: bad object' })
     const notes = releaseLedgerNotes(head, 'v0.1.0-beta.148', fakeGit)
     expect(notes.entries.length > 0 && notes.section.includes('ds-changes.json') && releaseNotesMissing(notes, notes.section).length === 0,
       `發版端:v0.1.0-beta.148 那一節 ${notes.entries.length} 條全部寫進說明、三段都在`)

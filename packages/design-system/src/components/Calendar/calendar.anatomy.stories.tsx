@@ -454,9 +454,9 @@ export const MoreListOpen: Story = {
 // 點「設計審查」= 內建詳情浮層(calendar.spec.md「事件詳情浮層」):照 DS 子選單擺法開在事件右側、頂端對齊(右邊放不下才翻左);標題列放事件名稱、
 // 可改時內文第一欄「標題」就地改;欄位垂直排(閱讀情境:標籤次要色);被點的那一段在詳情開著時維持滑過色。
 const detailEvents: CalendarEvent[] = [
-  { id: 'd1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
+  { id: 'd1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: 'd2', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
-  { id: 'd3', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
+  { id: 'd3', title: '客戶會議', start: `${thisMonth}-24T15:00`, end: `${thisMonth}-24T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
   // 有時段、過夜(開始 / 結束兩列各寫一天;2026-12-08 BL-353 起訖拆兩列,閘 DT-split 三種之一)
   { id: 'd4', title: '夜間部署', start: `${thisMonth}-09T22:00`, end: `${thisMonth}-10T01:00`, color: 'blue', categoryId: 'meeting' },
 ]
@@ -472,7 +472,7 @@ export const DetailOpen: Story = {
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div data-story-notes>
         <TutorialList>
-          <li><b>位置</b>:與選單的子選單同一種擺法 —— 開在事件右側、頂端對齊、與事件隔 8;右邊放不下才翻到左側(例:最右一欄 7/25 的「客戶會議」)</li>
+          <li><b>位置</b>:與選單的子選單同一種擺法 —— 開在事件右側、頂端對齊、與事件隔 8;右邊放不下才翻到左側(例:靠右的 7/24「客戶會議」)</li>
           <li><b>寬與標題列</b>:寬 = 360(版面間距用大檔;開始、結束各一列,進編輯也放得下);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</li>
           <li><b>間距</b>:標題到第一欄 24、欄與欄 16、最後一欄到底 16(兩種密度相同;按鈕與欄位大小跟著頁面密度)</li>
           <li><b>欄位</b>:標題(可改時才有;改完標題列跟著換)、開始、結束(各一列;改開始整筆跟著移)、全天(開關直接切)、地點、說明、類別,標籤在上;產品可依事件只留其中幾欄、再接自己的欄位;Esc 一次關一層,焦點回打開它的那一段</li>

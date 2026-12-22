@@ -7,6 +7,8 @@
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「DS 的 `PopoverAnchor` 每次接上之後(掛上、React 19 開發模式的 StrictMode 重放、`<Activity>` 由藏到顯)再把元素交給 Radix 一次,所以消費端照範圍裝到哪一版都貼元素錨點、寫的順序不限」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor virtualRef` 時,React 19 開發模式(StrictMode 掛載重放)與 `<Activity>` 由藏到顯之後也一樣貼 PopoverAnchor,不得停在已卸下的第一顆觸發鈕上(量成 0×0,浮層畫在視窗左上角 `(0, sideOffset)`)」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「提示照樣能用、畫面不壞。`Tooltip` 在外層一份都沒有時就地補一份」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「外層有就一律用外層的,不另包」
  * @gate-contract
  *   保證: 錨定浮層的擺放照 `packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」(BL-352;user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」),
  *         在 DS 原始碼打包進空白頁的夾具上量畫面:
@@ -35,6 +37,10 @@
  *            T-focus-on-mount = 觸發點掛上那一個 commit 裡收到焦點(同 hooks/use-overflow-items.ts 在新元素的 ref 掛上當下還焦點)→ 焦點在它身上、
  *            提示打開念原本的字;程式聚焦不是 :focus-visible = 儀器失效。修法讓「掛上時就活著」的觸發點照修前直接包、不走轉接,
  *            所以 T-trigger-style 另加「掛上時壓住、放開後才掛 Radix」那一型(轉接比 style 只在這一型跑得到),兩型 × 一般 / StrictMode。
+ *            2026-12-22(BL-816;tooltip.spec.md「邊界狀態」「外層沒有 TooltipProvider」):T-provider-missing = 外層一份 Provider 都沒有時,
+ *            放不下的唯讀 Input 照樣畫得出來、滑過看得到全文,可編輯 ↔ 唯讀 ↔ 停用來回切換輸入框是同一個元素、焦點還在;
+ *            T-provider-shared = 外層有一份時一律用外層的:剛離開一個提示、滑到下一個立刻出現(instant-open)。每個提示各補一份
+ *            (= 自包、劫持應用層設定)時掃描窗口不共用,第二個要重新等 0.5 秒(delayed-open)。
  *         A  Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(2026-12-18 BL-665,workspace 回報;popover.spec.md「邊界案例」
  *            「PopoverAnchor 與 PopoverTrigger 並存」):另打包一支 **React 19 開發版** harness(StrictMode 重放與 `<Activity>` 由藏到顯會重掛 ref 是 React 19 才有的;
  *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
@@ -243,6 +249,20 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-focus-on-mount'],
     apply: (src) => replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
+  },
+  {
+    id: 'tooltip-no-fallback-provider',
+    what: '外層沒有 TooltipProvider 時不補(BL-816 修前):Radix 丟錯,整棵樹卸掉、欄位不見',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-provider-missing'],
+    apply: (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>\{tooltip\}<\/TooltipProvider>/, 'return tooltip'),
+  },
+  {
+    id: 'tooltip-always-own-provider',
+    what: '每個提示一律自包一份 Provider(劫持應用層的設定):外層的掃描窗口用不到,滑到下一個又要等 0.5 秒',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-provider-shared'],
+    apply: (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>/, 'return <TooltipProvider>'),
   },
   {
     id: 'popover-anchor-no-reconnect-wrap',
@@ -713,8 +733,10 @@ const TRIGGER_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { Input } from '@/design-system/components/Input/input'
 
 window.__tErrors = []
+window.__tMode = {}
 window.__tReact = React.version
 window.addEventListener('error', (e) => window.__tErrors.push(String(e.message || e.error)))
 window.__tEffects = {}
@@ -779,14 +801,34 @@ function SuppressedThenOpen({ id }) {
     </Tooltip>
   )
 }
+/** 外層一份 Provider 都沒有:唯讀 Input 的值放不下(寬 120),模式由測試切換 */
+function BareInputCase({ id }) {
+  const [mode, setMode] = React.useState('readonly')
+  window.__tMode[id] = setMode
+  return <div style={{ width: 120 }}><Input data-t="" mode={mode} aria-label="合約名稱" defaultValue="北區門市三年期設備維護合約" style={{ width: 100, minWidth: 0 }} /></div>
+}
+/** 外層一份 Provider、兩顆相鄰的圖示鈕(工具列逐一掃描) */
+function ScanCase() {
+  return (
+    <div style={{ display: 'flex', gap: 40 }}>
+      {['匯出', '列印'].map((name) => (
+        <Tooltip key={name}>
+          <TooltipTrigger asChild><button data-t={name} style={{ width: 40, height: 28 }} aria-label={name} /></TooltipTrigger>
+          <TooltipContent>{name + '這份報表'}</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
+  )
+}
 window.__tMount = (which, strict) => {
   const id = which + (strict ? '-strict' : '-normal')
   const host = document.createElement('div')
   host.setAttribute('data-t-host', id)
   host.style.cssText = 'position:fixed;left:200px;top:' + (40 + Object.keys(window.__tEffects).length * 60) + 'px'
   document.body.appendChild(host)
-  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen }[which]
-  const el = <TooltipProvider><EffectProbe id={id} /><Case id={id} /></TooltipProvider>
+  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase }[which]
+  const parts = <><EffectProbe id={id} /><Case id={id} /></>
+  const el = which === 'bare' ? parts : <TooltipProvider>{parts}</TooltipProvider>
   const root = createRoot(host)
   root.render(strict ? <React.StrictMode>{el}</React.StrictMode> : el)
   window.__tRoots[id] = { root, host }
@@ -863,9 +905,59 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     const focusRuns = [await runCase('focus', false), await runCase('focus', true)]
     check('T-focus-on-mount', 'contract', '觸發點掛上那一個 commit 裡收到鍵盤焦點(工具列收成只剩圖示、焦點還給新元素;一般模式與 StrictMode):焦點在它身上、提示打開念原本的字(0.1.0-beta.165 action-bar-toolbar F2)',
       focusRuns.every((r) => r.ok), focusRuns.map(({ id, shown, triggerPresent, focusOnTrigger, errors }) => ({ id, shown, triggerPresent, focusOnTrigger, errors })))
+    // 外層有沒有 TooltipProvider(BL-816):沒有 = 就地補、有 = 一律用外層的
+    const unmount = async (id) => { await page.mouse.move(5, 5); await page.evaluate((h) => window.__tUnmount(h), id) }
+    const runBare = async (strict) => {
+      const errorsBefore = await page.evaluate(() => window.__tErrors.length)
+      const id = await page.evaluate((s) => window.__tMount('bare', s), strict)
+      await frames(6)
+      const at = `[data-t-host="${id}"] [data-t]`
+      const full = '北區門市三年期設備維護合約'
+      const present = await page.$(at) != null
+      if (present && !await page.$eval(at, (el) => el.scrollWidth > el.clientWidth)) throw new InstrumentError(`${id}:唯讀的值放得下,量不到全文提示`)
+      if (present) await page.hover(at)
+      const shown = present && await page.waitForFunction((t) => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), full, { timeout: WAIT_CAP_MS }).then(() => true, () => false)
+      // 切換模式:輸入框是同一個元素,可編輯 ↔ 唯讀時焦點還在
+      if (present) await page.$eval(at, (el) => { window.__tNode = el; el.focus() })
+      const steps = []
+      for (const mode of present ? ['edit', 'readonly', 'edit', 'disabled', 'edit'] : []) {
+        await page.evaluate(([h, m]) => window.__tMode[h](m), [id, mode])
+        await frames(4)
+        steps.push(await page.evaluate(([s, m]) => ({ mode: m, same: document.querySelector(s) === window.__tNode, focused: document.activeElement === window.__tNode }), [at, mode]))
+      }
+      const errors = await page.evaluate((n) => window.__tErrors.slice(n).map((e) => e.slice(0, 120)), errorsBefore)
+      await unmount(id)
+      return { id, present, shown, steps, errors, ok: present && shown && errors.length === 0 && steps.length === 5 && steps.every((s) => s.same) && steps.slice(0, 3).every((s) => s.focused) }
+    }
+    const bareRuns = [await runBare(false), await runBare(true)]
+    check('T-provider-missing', 'contract', '外層沒有 TooltipProvider:放不下的唯讀 Input 畫得出來、滑過看得到全文;切換可編輯 / 唯讀 / 停用時輸入框是同一個元素、焦點還在(一般模式與 StrictMode;BL-816)',
+      bareRuns.every((r) => r.ok), bareRuns.map(({ id, present, shown, steps, errors }) => ({ id, present, shown, steps, errors })))
+    const runScan = async (strict) => {
+      const id = await page.evaluate((s) => window.__tMount('scan', s), strict)
+      await frames(6)
+      const stateOf = (name) => page.evaluate(([h, n]) => document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)?.getAttribute('data-state') ?? null, [id, name])
+      const waitOpen = (name) => page.waitForFunction(([h, n]) => /open$/.test(document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)?.getAttribute('data-state') ?? ''), [id, name], { timeout: WAIT_CAP_MS }).then(() => true, () => false)
+      const at = (name) => `[data-t-host="${id}"] [data-t="${name}"]`
+      await page.hover(at('匯出'))
+      if (!await waitOpen('匯出')) throw new InstrumentError(`${id}:第一顆的提示沒打開,量不到掃描窗口`)
+      const first = await stateOf('匯出')
+      // 連續移動(跟真的滑鼠一樣):瞬移只送一次 pointermove,那一次還在 Radix「正往提示內容移動」的保護期內、不算進觸發點
+      const box = await (await page.$(at('列印'))).boundingBox()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
+      await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2, { steps: 3 })
+      const opened = await waitOpen('列印')
+      const second = await stateOf('列印')
+      const effects = await page.evaluate((h) => window.__tEffects[h] ?? 0, id)
+      await unmount(id)
+      return { id, first, second, opened, effects, ok: first === 'delayed-open' && second === 'instant-open' }
+    }
+    const scanRuns = [await runScan(false), await runScan(true)]
+    check('T-provider-shared', 'contract', '外層有一份 TooltipProvider:第一顆等 0.5 秒才出、滑到相鄰那顆立刻出(掃描窗口共用外層那一份,沒有自包;一般模式與 StrictMode;BL-816)',
+      scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened }) => ({ id, first, second, opened })))
     const react = await page.evaluate(() => window.__tReact)
     if (react19 && !(Number.parseInt(react, 10) >= 19)) throw new InstrumentError(`React 19 那一趟打包到的是 React ${react}`)
-    const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns].map((r) => [r.id, r.effects]))
+    // 沒包 Provider 那兩掛不列入:修前整棵樹在掛上時就被卸掉、effect 一次都不跑,那是契約紅,不是 harness 壞了
+    const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns, ...scanRuns].map((r) => [r.id, r.effects]))
     check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
       Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), { react, ...effects })
     // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
@@ -1034,7 +1126,7 @@ function report({ label, checks }) {
   }
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
-const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」${red.some((id) => id.startsWith('T-')) ? ';T 列 = tooltip.spec.md「受控開關」/ tooltip.tsx 觸發點轉接' : ''}${red.some((id) => id.startsWith('A-')) ? ';A 列 = popover.spec.md「PopoverAnchor 與 PopoverTrigger 並存」/ popover.tsx「重新接上 = 也換一個包裝」「元素錨點交回自己」' : ''}`
+const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」${red.some((id) => id.startsWith('T-')) ? ';T 列 = tooltip.spec.md「受控開關」「邊界狀態」/ tooltip.tsx 觸發點轉接、就地補 Provider' : ''}${red.some((id) => id.startsWith('A-')) ? ';A 列 = popover.spec.md「PopoverAnchor 與 PopoverTrigger 並存」/ popover.tsx「重新接上 = 也換一個包裝」「元素錨點交回自己」' : ''}`
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, ANCHOR_HARNESS] })
 let browser

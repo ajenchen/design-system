@@ -158,7 +158,7 @@ export const Overview = {
                 <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} defaultValue="active" size="md" />
               </div>
               <SpecLabel>
-                <span className="font-mono font-medium">display="{display}"</span> — {desc}
+                <SpecLabel strong mono>display="{display}"</SpecLabel> — {desc}
               </SpecLabel>
             </div>
           ))}
@@ -315,7 +315,7 @@ const InspectorInner = () => {
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
                 </SpecLabel>
@@ -353,7 +353,7 @@ const InspectorInner = () => {
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
                 </SpecLabel>
@@ -385,7 +385,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}

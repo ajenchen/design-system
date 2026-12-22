@@ -113,7 +113,7 @@ const InspectorView = () => {
         </div>
         {/* 寬度滑桿 = DS Slider(原本是原生 <input type="range">;範例依據 native-control) */}
         <div className="flex items-center gap-3">
-          <SpecLabel className="font-mono">width</SpecLabel>
+          <SpecLabel mono>width</SpecLabel>
           <Slider
             min={320}
             max={700}
@@ -122,7 +122,7 @@ const InspectorView = () => {
             className="flex-1"
             aria-label="面板寬度"
           />
-          <SpecLabel className="font-mono">
+          <SpecLabel mono>
             設定 {width} px → 傳入 {clamped} px
             {width !== clamped ? '（已達預設界限）' : ''}
           </SpecLabel>
@@ -249,7 +249,7 @@ function StateBehaviorView() {
   return (
     <>
     <Toaster />
-    <ExampleStack className="p-8 text-body">
+    <ExampleStack className="p-8">
       <div className="flex gap-12">
         <ExampleGroup className="w-72">
           <SpecLabel as="div">處理中，自動展開</SpecLabel>
@@ -297,7 +297,7 @@ function StateBehaviorView() {
 export const FabPlacements: Story = {
   name: '入口鈕:位置與狀態',
   render: () => (
-    <ExampleStack className="p-8 text-body">
+    <ExampleStack className="p-8">
       <div className="flex gap-8">
       <ExampleGroup>
         <SpecLabel as="div">右下角，直徑 40 px</SpecLabel>

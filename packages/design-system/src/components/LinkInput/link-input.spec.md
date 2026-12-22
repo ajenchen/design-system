@@ -198,7 +198,7 @@ LinkInput 是 **Field Controls family 成員**——互動狀態(focus / invalid
 
 ## A11y 預設
 
-**ARIA / Pattern**:native `<input type="url">` element 預設 a11y;label 關聯靠 `id`(`fieldCtx.id`)+ FieldLabel `<label htmlFor>`(native `for` 機制);input 上另設 `aria-invalid` / `aria-describedby`(error 時 `aria-errormessage`)。自己驗出不合法時 `aria-describedby` 另加錯誤說明那一行的 id(見「驗證」段「錯誤說明」)。
+**ARIA / Pattern**:native `<input type="url">` element 預設 a11y;label 關聯靠 `id`(`fieldCtx.id`)+ FieldLabel `<label htmlFor>`(native `for` 機制;同一個 Field 的第二個以後改接 `aria-labelledby`,`../Field/field.spec.md`「一個 Field 放一組控件」);input 上另設 `aria-invalid` / `aria-describedby`(error 時 `aria-errormessage`)。自己驗出不合法時 `aria-describedby` 另加錯誤說明那一行的 id(見「驗證」段「錯誤說明」)。
 
 **Keyboard 行為**:
 

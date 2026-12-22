@@ -22,6 +22,7 @@ import {
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
 import {
+  alignmentRowLines, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
   hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
@@ -1417,6 +1418,9 @@ test('BL-706 跨版與每包:同一個工作階段跨版 → 後一版只算多�
   assert.deepEqual([account.stops.M13.blocks, account.stops.M13.rewordOnly], [3, 1], '包的擋下帳 = 最後一筆(舊判法 5 / 2)')
   assert.deepEqual([account.reviews.packages, account.reviews.reviewed, account.reviews.requiredFixes, account.reviews.fresh], [2, 1, 3, 160], '核對 1 包、花費 160(舊判法 2 包、260);必修是每個合回點各自判的,照加')
   assert.equal(shareOf(twice).named, 320, '包的花費分類也只算一次(舊判法 520)')
+  // G-14:寫了補不回的理由 → 同一個理由併成一句,整版仍是量不到(有核對者的讀數也不當成那一包的花費)
+  const noted = governanceShare({ merges: [reading('n1', t(1), coordWith('S1', { output: 0 }), [{ ...pkgOf(100, {}, 0), name: 'p1', usageUnmeasured: '那台的紀錄已回收' }, { ...pkgOf(100, {}, 0), name: 'p2', tokens: null, split: null, agents: [], usageUnmeasured: '那台的紀錄已回收' }])], version: BL706, backlogItems: backlogFor })
+  assert.deepEqual([noted.ok, noted.reason], [false, '量不到:2 包次(p1、p2):那台的紀錄已回收'])
   // 技能:同一次執行(同技能、同開始時間)在兩筆都出現 → 只算一次,取最後記到的花費
   assert.deepEqual(versionSkills([{ skills: [{ skill: 's', at: t(1), fresh: 10 }] }, { skills: [{ skill: 's', at: t(1), fresh: 25 }, { skill: 's', at: t(3), fresh: 5 }] }]), { runs: 2, fresh: 30 })
 })
@@ -2314,4 +2318,109 @@ test('BL-279 GitHub 端保護設定每輪唯讀讀回:讀到相同 / 不同 / �
   assert.match(text, /量不到.*o\/b/)
   assert.match(text, /🔴 o\/c .*fleet\/x/)
   assert.match(formatDefenseHealthLines({ protections: [rows[0]] }).join('\n'), /1 個 repo 都跟登記的相同/)
+})
+
+// 合成的待辦編號(拼出來的,不進「指向不存在的項」)
+const NO = 'BL-'
+test('G-09 這一版走到哪(兩面):各段數量、卡在哪、最久三包、推估從既有資料算;讀不到 = 量不到', () => {
+  const version = '0.1.0-beta.168'
+  const item = (id, over = {}) => ({ id, status: 'open', orderReason: `排 ${version}`, source: [{ date: '2026-12-10' }], ...over })
+  const done = Array.from({ length: 10 }, (_, i) => ({ id: `${NO}8${i}`, status: 'done', doneRef: version }))
+  const items = [item(`${NO}901`), item(`${NO}902`, { askUser: true, source: [{ date: '2026-12-01' }] }), item(`${NO}903`, { orderReason: '排 0.1.0-beta.169' }), ...done]
+  const pkg = (name, wallMinutes, requiredFixes) => ({ name, wallMinutes, requiredFixes })
+  const ledger = { merges: [
+    { id: 'm1', version, packages: [pkg('a', 600, null), pkg('b', 60, 1)], ci: { rounds: 2, firstReadback: 'failure' }, ciCost: { after: { wallMinutes: 30 } } },
+    { id: 'm2', version, packages: [pkg('a', null, 3), pkg('c', null, null)], ci: { rounds: null, firstReadback: 'success', roundsRead: { state: 'pending' } } },
+  ] }
+  const read = (over = {}) => versionProgress({ version, backlogItems: items, ledger, releasedAt: '2026-12-15T00:00:00Z', now: new Date('2026-12-20T00:00:00Z'), ...over })
+  const progress = read()
+  assert.deepEqual(progress.stages, { implement: 1, review: 1, ci: 1, user: 1 }, 'a 後來核對過、c 沒有;排別版的那一項不算')
+  assert.equal(progress.at, 'implement')
+  assert.deepEqual([progress.days, progress.open, progress.done, progress.etaDays], [5, 2, 10, 1])
+  assert.deepEqual(progress.asked, { medianDays: 14.5, oldest: { id: `${NO}902`, on: '2026-12-01', days: 19 }, undated: 0 })
+  assert.deepEqual([progress.slowest.map((x) => x.name), progress.untimed], [['a', 'b'], 1], '後一筆沒量到時間 → 沿用前一筆,不丟掉')
+  assert.deepEqual(progress.ci, { merges: 2, waitHours: 1, cancelled: 0, unmeasured: 1 })
+  const cut = read({ ledger: { merges: [ledger.merges[0], { ...ledger.merges[1], ci: { rounds: null, firstReadback: 'failure', roundsRead: { state: 'cancelled' } } }] } })
+  assert.deepEqual([cut.ci.cancelled, cut.ci.unmeasured, cut.stages.ci], [1, 0, 0], '被取消的單獨一欄,不混進量不到')
+  // 對照:實作做完就往後一段;全結了 = 可以收尾
+  assert.equal(read({ backlogItems: [items[1], ...done] }).at, 'review')
+  assert.equal(read({ backlogItems: [items[1], ...done], ledger: { merges: [ledger.merges[0]].map((m) => ({ ...m, packages: [pkg('a', 1, 0)] })) } }).at, 'user')
+  assert.equal(read({ backlogItems: done, ledger: { merges: [] } }).at, null)
+  assert.equal(read({ ciRedUnread: { state: 'green' } }).stages.ci, 0, '帳本還沒收、但最新一次推送已讀到終局 = 不在等 CI')
+  assert.match(formatVersionProgressLines(progress).join('\n'), new RegExp(`現在卡在等實作.*等使用者 1 項:${NO}902`))
+  assert.match(formatVersionProgressLines(read({ releasedAt: null })).join('\n'), /第 量不到 天[\s\S]*還要約 量不到/)
+  assert.match(formatVersionProgressLines(read({ backlogItems: null })).join('\n'), /走到哪:量不到/)
+})
+
+test('BL-313 交付節奏(兩面):兩版並排;取消不進分母;壓成一筆的不當成 1 個;讀不到標籤寫量不到、不當 0', () => {
+  const version = '0.1.0-beta.90'
+  const replies = {
+    'rev-list --count v0.1.0-beta.89..HEAD': '40', 'rev-list --count --no-merges v0.1.0-beta.89..HEAD': '30', 'log --format=%s v0.1.0-beta.89..HEAD': Array(40).fill('fix: 對齊').join('\n'),
+    'rev-list --count v0.1.0-beta.88..v0.1.0-beta.89': '1', 'rev-list --count --no-merges v0.1.0-beta.88..v0.1.0-beta.89': '1', 'log --format=%s v0.1.0-beta.88..v0.1.0-beta.89': '0.1.0-beta.89 (#12)',
+    'log -1 --format=%cI v0.1.0-beta.89': '2026-12-15T00:00:00Z', 'log -1 --format=%cI v0.1.0-beta.88': '2026-12-13T12:00:00Z', 'log -1 --format=%cI v0.1.0-beta.90': '2026-12-18T00:00:00Z',
+    'rev-list --count v0.1.0-beta.89..v0.1.0-beta.90': '2', 'rev-list --count --no-merges v0.1.0-beta.89..v0.1.0-beta.90': '2', 'log --format=%s v0.1.0-beta.89..v0.1.0-beta.90': 'a (#13)\nb',
+  }
+  const git = (args) => (args.join(' ') in replies ? { ok: true, stdout: `${replies[args.join(' ')]}\n` } : { ok: false })
+  const tags = (...names) => names.map((n) => ({ version: `0.1.0-beta.${n}` }))
+  const item = (id, kind, doneRef, date) => ({ id, kind, status: 'done', doneRef, source: [{ date }] })
+  const backlogItems = [item('u1', 'user-directed', version, '2026-12-10'), item('u2', 'user-decision', version, '2026-12-18'), item('e1', 'engineering', version, '2026-01-01'), item('u0', 'user-directed', '0.1.0-beta.89', '2026-12-14')]
+  const merge = (firstReadback, v = version) => ({ version: v, packages: [], ci: { firstReadback } })
+  const ledger = { merges: [merge('success'), merge('failure'), merge('failure'), merge('cancelled'), merge(null)] }
+  const read = (list) => versionProgress({ version, backlogItems, ledger, releasedAt: null, spans: readReleaseCadence({ git, tags: list, version }), now: new Date('2026-12-20T00:00:00Z') })
+  const { current, previous } = read(tags(88, 89)).cadence
+  assert.deepEqual([current.commits, current.noMerges, current.days, current.released, current.squashed], [40, 30, 5, false, false])
+  assert.deepEqual(current.firstRead, { green: 1, judged: 3, percent: 33, cancelled: 1, unread: 1 })
+  assert.deepEqual(current.lead, { items: 2, medianDays: 6, longest: { id: 'u1', days: 10 }, undated: 0 }, '工程項不算')
+  assert.deepEqual([previous.days, previous.squashed, previous.lead.medianDays], [1.5, true, 1])
+  const text = formatVersionProgressLines(read(tags(88, 89))).join('\n')
+  assert.match(text, /累積 commit 40 個\(扣掉合併 30\),上一版 0\.1\.0-beta\.89 比不了\(合進主線時壓成 1 筆\)/)
+  assert.match(text, /第一次讀回就綠 1 ÷ 3 = 33%,另取消 1,沒讀回 1,上一版 0\.1\.0-beta\.89 沒有紀錄/)
+  // 發布之後改用兩版標籤的時間差,天數不再跟著今天長
+  const after = read(tags(88, 89, 90)).cadence.current
+  assert.deepEqual([after.released, after.days, after.commits, after.squashed, after.lead.longest.days], [true, 3, 2, false, 8])
+  // 有標籤但 git 讀不到:量不到,不是 0
+  const broken = readReleaseCadence({ git: () => ({ ok: false }), tags: tags(88, 89), version }).current
+  assert.deepEqual([broken.commits, broken.noMerges, broken.since], [null, null, null])
+  assert.match(broken.reason, /git 讀不到/)
+  // 對照:沒有標籤(淺複製)
+  const none = read([])
+  assert.deepEqual([none.cadence.current.commits, none.cadence.current.days, none.cadence.previous], [null, null, null])
+  assert.match(formatVersionProgressLines(none).join('\n'), /累積 commit 量不到\(讀不到前一版的標籤[^)]*\),上一版 沒有紀錄;距前一版 量不到/)
+})
+
+test('G-05 沒載入 hook 要講出來(兩面):起點沒掛 = 沒載入;跑過結束前檢查 = 有載入;證據不足 = 量不到;舊筆只在四個條件都成立時推定', () => {
+  assert.deepEqual([hookLoadState({ start: false, stopRuns: 0 }), hookLoadState({ start: true, stopRuns: 0 }), hookLoadState({ start: null, stopRuns: 2 }), hookLoadState({})], ['absent', 'unknown', 'loaded', 'unknown'])
+  const old = { id: 'm1', version: 'v', coordinator: { stops: {} }, contextCost: { toolCalls: 9, hookContext: { chars: 0 }, hookLatency: { byEvent: { SessionStart: {} } } } }
+  assert.equal(hookLoadOf(old), 'absent')
+  assert.equal(hookLoadOf({ ...old, contextCost: { ...old.contextCost, hookContext: { chars: 5 } } }), 'unknown')
+  assert.equal(hookLoadOf({ ...old, coordinator: { stops: { M10: { blocks: 1 } } } }), 'unknown')
+  assert.equal(hookLoadOf({ ...old, contextCost: { ...old.contextCost, hookLoad: { start: true, stopRuns: 3 } } }), 'loaded')
+  assert.equal(hookLoadOf({ id: 'x' }), 'unknown')
+  assert.match(formatHookLoadLines([old, { ...old, version: 'w' }], 'v').join(''), /沒載入 hook 的合回點 1 筆\(m1\)/)
+  assert.deepEqual(formatHookLoadLines([{ ...old, contextCost: null }], 'v'), [])
+  // 擋下帳:那一段的 0 次不得讀成沒犯
+  const stops = { M10: { blocks: 2, amended: 2, acted: 0, rewordOnly: 0, noReply: 0, fresh: 1 } }
+  const seen = { id: 'm0', version: 'v', at: '2026-12-01T00:00:00Z', coordinator: { session: 's0', stops, tokens: {} }, packages: [] }
+  assert.match(versionStops([seen, old].map((m) => ({ packages: [], ...m })), countLedgerReadings([seen, { packages: [], ...old }]), 'v').M10.unmeasured ?? '', /m1 的工作階段沒載入 hook/)
+  const dir = mkdtempSync(join(tmpdir(), 'hook-load-'))
+  try {
+    assert.equal(startLoadsHooks(dir), false)
+    mkdirSync(join(dir, '.claude/projects/p'), { recursive: true })
+    writeFileSync(join(dir, '.claude/settings.json'), '{"hooks":{"Stop":[{"command":"node run-provider-hook.mjs"}]}}')
+    assert.equal(startLoadsHooks(dir), true)
+    assert.equal(startLoadsHooks(join(dir, 'gone')), null)
+    writeFileSync(join(dir, '.claude/projects/p/s1.jsonl'), '{}\n')
+    assert.equal(currentSessionFile({ env: { CLAUDE_CODE_SESSION_ID: 's1' }, home: dir }), join(dir, '.claude/projects/p/s1.jsonl'))
+    assert.equal(currentSessionFile({ env: {}, home: dir }), null)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+  const latency = (session) => formatHookLatencyLines({ ok: false, reason: 'x', session }).join('\n')
+  assert.match(latency({ state: 'absent', stopRuns: 0 }), /這個工作階段沒載入本 repo 的 hook/)
+  assert.match(latency({ state: 'loaded', stopRuns: 2 }), /有載入本 repo 的 hook/)
+  assert.match(latency(null), /量不到\(找不到/)
+})
+
+test('G-33 AI 推導的設計決定印得出是哪一個;只有個數的舊列 = 列出包名,不說成沒有', () => {
+  const rows = (basis) => alignmentRowLines(alignmentReadings({ version: 'v', backlogItems: [{ id: `${NO}901`, status: 'open' }], ledger: { alignments: [{ version: 'v', packages: [{ pkg: 'p', basis }] }] } }).table.rows).at(-1)
+  assert.match(rows({ a: 0, b: 0, c: 1, derived: [{ decision: '間距取 8', item: `${NO}901` }] }), new RegExp(`1 個有記是哪一個\\(p「間距取 8」→${NO}901 open\\)、只存個數的舊列 0 包`))
+  assert.match(rows({ a: 0, b: 0, c: 1 }), /0 個有記是哪一個、只存個數的舊列 1 包\(p\)/)
 })

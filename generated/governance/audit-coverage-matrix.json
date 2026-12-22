@@ -10,8 +10,8 @@
     "CI-ENFORCED": 2
   },
   "hook_enforcement_counts": {
-    "block": 26,
-    "block-and-warn": 7,
+    "block": 25,
+    "block-and-warn": 8,
     "warn": 2,
     "prevents_landing": 14
   },
@@ -569,7 +569,7 @@
       "tier": "HOOK-ENFORCED",
       "mechanism": "check_consumer_app_invariants.sh r1_no_ds_catalog PostToolUse BLOCKER(原 check_consumer_no_ds_catalog.sh,2026-06-11 prune merge)",
       "enforcement": "block",
-      "enforcement_source": "registrations.outputMode",
+      "enforcement_source": "rule:check_consumer_app_invariants.sh r1_no_ds_catalog:命中 → exit 2;沒有只提醒的路徑",
       "hook_events": [
         "PostToolUse"
       ],
@@ -581,7 +581,7 @@
       "tier": "HOOK-ENFORCED",
       "mechanism": "check_consumer_app_invariants.sh r2_story_baseline PostToolUse BLOCKER + ds-story-manifest.json(原 check_consumer_story_baseline.sh)",
       "enforcement": "block",
-      "enforcement_source": "registrations.outputMode",
+      "enforcement_source": "rule:check_consumer_app_invariants.sh r2_story_baseline:命中 → exit 2;沒有只提醒的路徑",
       "hook_events": [
         "PostToolUse"
       ],
@@ -592,8 +592,8 @@
     "71": {
       "tier": "HOOK-ENFORCED",
       "mechanism": "check_consumer_app_invariants.sh r3_ds_primitive_misuse BLOCKER(原 check_consumer_ds_primitive_misuse.sh)",
-      "enforcement": "block",
-      "enforcement_source": "registrations.outputMode",
+      "enforcement": "block-and-warn",
+      "enforcement_source": "rule:check_consumer_app_invariants.sh r3_ds_primitive_misuse:命中 → exit 2;只有 C34(改到 DS 元件裡面,BL-844)在 R3_REACH_BLOCKS=0 時只列 governanceContext",
       "hook_events": [
         "PostToolUse"
       ],
@@ -707,7 +707,7 @@
       "tier": "HOOK-ENFORCED",
       "mechanism": "check_consumer_app_invariants.sh r4_app_story_title P0 BLOCKER(原 check_consumer_app_story_title.sh)",
       "enforcement": "block",
-      "enforcement_source": "registrations.outputMode",
+      "enforcement_source": "rule:check_consumer_app_invariants.sh r4_app_story_title:命中 → exit 2;沒有只提醒的路徑",
       "hook_events": [
         "PostToolUse"
       ],

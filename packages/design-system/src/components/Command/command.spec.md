@@ -96,6 +96,8 @@ cmdk 自動處理(`aria-activedescendant`、指標、收起還焦點三條由本
   | `Tab` / `Shift+Tab` | 照舊 | 回 home 再往下 / 往上走一站 = 一下離開這一串 |
   | `Enter` / `Space` | `Enter` 選反白列;`Space` 在搜尋框是打字(不可打字的清單見 `../SelectMenu/select-menu.spec.md`「A11y 預設」) | 屬於那個東西(按鈕照常啟動),**不**選這一列 |
 
+  焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列(2026-12-22;修前按鈕沒反應、反而勾掉一列)。
+
   焦點在列裡的東西上時,反白列的鍵盤框讓給那個東西(一個項目一個指示器,`focus-canonical.md`)。`Esc` 不規定、照舊交給外殼。實作 = `command.tsx` `routeCommandRowKeys`(Command 根的 keydown,consumer 的 `onKeyDown` 先跑、擋了預設就不接)+ `command-row-roles.ts` `syncCommandRows`(MutationObserver);**判定**與 Sidebar / TreeView / FileUpload 同一份 = `../../lib/roving-list-keyboard.ts` `resolveRovingKey`(2026-09-26 四份合一,待辦總帳〇節「按鍵規則合併」;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只負責執行(反白由 cmdk 自己搬,所以換項類與 Tab 是「回 home、不擋預設」)。列裡東西上的 `Enter` / `Space` 全 DS 只在這裡處理一次(AgentPanel 歷史列原本另寫一份同樣的 onKeyDown,2026-09-26 收回);列裡的輸入框保留自己的方向鍵與打字。
 - **分隔線**:群組之間的線由 `<CommandGroup>` 自己畫(前面還有另一個看得見的群組才畫上邊線;cmdk 隱藏群組留在 DOM 加 `hidden`,已排除),consumer **不手插** `<CommandSeparator>`(cmdk 在搜尋字非空時不渲 Separator,手插版會讓搜尋時可見群組之間沒線,2026-09-08 修)。`<CommandSeparator>` 只留給非群組內容之間的純視覺分線,固定 `role="presentation"`;不冒充 listbox 選項或其他可導覽項目
 

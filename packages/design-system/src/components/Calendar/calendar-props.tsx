@@ -43,9 +43,9 @@ export interface CalendarEvent {
    * 與 Tag / Avatar 共用同一組色相;neutral 的長條 / 色條在 `CAT_EVENT_NEUTRAL`(calendar.spec.md「事件的兩種長相」)。沒傳 → 所屬來源的顏色(`eventSourceId`)→ 都沒有才是 blue。
    * 2026-11-25 前只收 12 色相(`CategoricalHue`);在 `renderEventTile` 裡拿 `event.color` 去查 12 色相的表(例 `CAT_SUBTLE[event.color]`)的,
    * 要先處理 `'neutral'`。2026-06-04 修:原 `orange` 與 `red` 都誤接 deep-orange;改消費 SSOT 後 orange→`--color-orange-*`、red→`--color-red-*`
-   *(品牌紅 hue 25),各自獨立。
+   *(品牌紅 hue 25),各自獨立。`null` = 沒有自己的顏色,同沒傳(詳情清空類別時交回 `null`,2026-12-22)。
    */
-  color?: CategoricalColor
+  color?: CategoricalColor | null
   /**
    * 只有這一筆唯讀(例:可點的團隊月曆裡的公司假日):不是按鈕、不亮、不進格內導覽,點了什麼都不發生(也不在這天新增)。
    * 整個月曆的事件都唯讀用 `readOnlyEvents`(calendar.spec.md「日期格與事件方塊:可點或唯讀」單筆事件那一列【AI 推導】)。
@@ -55,8 +55,8 @@ export interface CalendarEvent {
   location?: string
   /** 說明(詳情「說明」欄,多行) */
   description?: string
-  /** 類別(`eventDetail.categories` 裡某一個的 id;詳情「類別」欄,沒傳清單時不顯示)【COLORFIELD(定)】 */
-  categoryId?: string
+  /** 類別(`eventDetail.categories` 裡某一個的 id;詳情「類別」欄,沒傳清單時不顯示)【COLORFIELD(定)】;`null` = 沒有類別,同沒傳(清空時交回)【COLOR-CLEAR(定)】 */
+  categoryId?: string | null
   /**
    * 這一筆從哪個來源來(`eventSources` 裡某一個的 id;BL-112,2026-12-01;calendar.spec.md「來源」)。來源給:沒指定 `color` 時的顏色、
    * 整個來源唯讀、顯示 / 隱藏(`eventSourceVisibility`)。沒寫 / 對不到 = 不屬於任何來源,照舊。類別(`categoryId`)與來源並存、不互相取代。

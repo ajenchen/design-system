@@ -31,10 +31,9 @@
  *   兜底族的 claim 不收引用字眼(spec.md / 規格 / SSOT / 待辦編號 / commit / PR):產品規則常引別份規格,引用不等於「是 DS 自己的寫法」;
  *   ds-builtin 另 exclude 明寫給產品的句子(產品不要 / 產品自己 / 使用端 …),沒有主族收就紅,逼主族補句型(0.1.0-beta.168 規格核對必修 1)。
  * 錨點(anchors,anchorProblems):已判過的條文(file + 逐字片段)該歸 / 不得歸哪一族;正規式改動把它拉回錯的族、或規格改了找不到那一句 → 紅。
- * 每道防線兩欄(defenseCost / defenseCatches,表與 --json 都印):花費只讀紀錄、不現場計時 —— 寫入當下的 hook = 表 costs.hooks 的單次耗時
+ * 每道防線三欄(defenseCost / defenseCatches / defenseEscapes,表與 --json 都印):花費只讀紀錄、不現場計時 —— 寫入當下的 hook = 表 costs.hooks 的單次耗時
  *   (沒記 → 紅),PR CI 那一半 = 合回點帳本(LEDGER)costs.prCi.job 那個 job 的分鐘中位(同一串 verify:consumer 各道共用;帳本沒有 → 印量不到),
- *   元件本身 = 渲染時、不另花;抓到真問題在 BL-711(產品擋下 / 誤擋 / 漏的帳回到 DS)之前一律「量不到(等 BL-711)」,不留白、不寫 0;
- *   BL-711 結了這欄還沒接上讀數 → 紅(標籤不會比它的來源活得久)。
+ *   元件本身 = 渲染時、不另花;抓到真問題 / 漏擋讀 consumer-exemptions.mjs 的帳,沒收到印「沒收到」、不寫 0;收據壞、BL-711 結了還沒收到 → 紅。
  * 族的狀態:covered(有自動防線、沒有缺口)/ partial(有自動防線,也有缺口或沒防線管的規格)/ none(沒有自動防線,必有缺口)/ not-product(理由:不影響產品畫面)。
  * 缺口(gaps)每筆寫 what、item(未結待辦編號,可為陣列)或 reason、defended(none / partial);item 指到已結 / 不存在的項 → 紅(表沒跟上)。
  * 缺口排序(rankGaps)= 每一塊缺口的 screenProbe 在「產品畫面代理語料」出現的次數(曝露量:可能出這個錯的地方幾處,不是違規數;
@@ -45,6 +44,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { npmRunChain } from './registry-install-verification.mjs'
+import { UNDEFINED_UTILITY_CHECK, readConsumerLedger } from './consumer-exemptions.mjs'
 import { discoverRuleFiles, ruleUnits, unitSentences } from './implements-trace.mjs'
 
 export const DATA_PATH = 'scripts/data/consumer-uiux-coverage.json'
@@ -60,9 +60,9 @@ export const REGISTRY = 'packages/design-system/ds-canonical/references/failure-
 export const BACKLOG = 'governance/backlog/items.json'
 /** 合回點帳本:每個合回點 CI 各 job 的分鐘數(ciCost.after.jobs),PR CI 那幾種防線的花費從這裡取中位。 */
 export const LEDGER = 'governance/merge-points/ledger.json'
-/** 「抓到真問題」的讀數來源:產品 repo 擋下 / 誤擋 / 漏的帳回到 DS 之前(BL-711)一律標量不到;那一項結了這一欄還沒接上讀數 → 紅。 */
+/** 「抓到真問題」的讀數來源 = 產品回傳的收據(BL-711);一份都沒有印「沒收到」,那一項結了還沒收到 → 紅。 */
 export const CATCH_SOURCE_ITEM = 'BL-711'
-export const CATCH_PENDING = `量不到(等 ${CATCH_SOURCE_ITEM})`
+export const CATCH_PENDING = `沒收到(等 ${CATCH_SOURCE_ITEM} 的產品收據)`
 export const RENDER_COST = '渲染時、不另花'
 
 /** 規範字眼:有這些字的句子才算「規定」(描述性的句子不算條文)。上下限寫法(最多 / 至少 / ≤ / ≥ …)也是規定 —— 「每個操作區最多一個」沒有「必 / 禁」也要切得出來。 */
@@ -191,9 +191,9 @@ function prRunsVerify(source) {
 
 /**
  * 產品端防線的環境(讀檔;純函式的輸入)。
- * @returns {{ hooks: Map<string, { native: boolean, replay: boolean, text: string|null }>, govText: string, verifySteps: Set<string>, stepScripts: Record<string,string>, devWarnings: Set<string>, registry: object, backlog: Map<string, string> }}
+ * @returns {{ hooks: Map<string, { native: boolean, replay: boolean, text: string|null }>, govText: string, verifySteps: Set<string>, stepScripts: Record<string,string>, devWarnings: Set<string>, registry: object, backlog: Map<string, string>, consumer?: object }}  root 有給才讀產品收據
  */
-export function readEnvironment(read) {
+export function readEnvironment(read, root) {
   const manifest = JSON.parse(read(FORK_MANIFEST) ?? '{}')
   const hooks = shippedHooks(manifest)
   for (const [name, row] of hooks) row.text = read(`${FORK_HOOKS_DIR}/hooks/${name}`)
@@ -206,7 +206,7 @@ export function readEnvironment(read) {
   const registry = JSON.parse(read(REGISTRY) ?? '{}')
   const items = JSON.parse(read(BACKLOG) ?? '{"items":[]}')
   const backlog = new Map((items.items ?? items).map((item) => [item.id, item.status]))
-  return { hooks, govText: read(CONSUMER_GOVERNANCE_CHECK) ?? '', verifySteps, ciRunsVerify, stepScripts, devWarnings, registry, backlog, ciJobs: ciJobMinutes(read(LEDGER)) }
+  return { hooks, govText: read(CONSUMER_GOVERNANCE_CHECK) ?? '', verifySteps, ciRunsVerify, stepScripts, devWarnings, registry, backlog, ciJobs: ciJobMinutes(read(LEDGER)), consumer: root ? readConsumerLedger(root) : undefined }
 }
 
 /** 合回點帳本各 CI job 的分鐘數中位(純函式):Map<job, { median, n }>;帳本讀不到或不是 JSON → 空(花費欄印量不到,不是 0)。 */
@@ -253,10 +253,33 @@ export function defenseCost(defense, triggers, env, costs = {}) {
   return parts.length ? parts.join(';') : '沒有自動觸發,不計'
 }
 
-/** 一道防線抓到真問題的紀錄:讀數來源(BL-711)回到 DS 之前一律量不到 —— 不留白、不寫 0(work-process「量不到 ≠ 通過」)。 */
-export function defenseCatches(defense) {
-  return defense.kind === 'registry' ? '不算防線(兜底紀錄)' : CATCH_PENDING
+/** 一道防線在產品帳上的名字:hook = 檔名(帳只到整支,分不到規則標記);gov = 規則 id 與它在 blockedByCheck 的鍵;其他 = ref。 */
+export function ledgerNames(defense) {
+  if (defense.kind === 'hook') return [splitHookRef(defense.ref).file]
+  if (defense.kind === 'gov') return [defense.ref, ...(defense.ref === 'GOV-UNDEFINED-UTILITY-001' ? [UNDEFINED_UTILITY_CHECK] : [])]
+  return [defense.ref, ...(defense.writeHook ? [splitHookRef(defense.writeHook).file] : [])]
 }
+
+/** 一道防線抓到真問題的紀錄(consumer = readConsumerLedger 的結果):沒收據印「沒收到」、收據量不到印量不到,都不寫 0(work-process「量不到 ≠ 通過」)。 */
+export function defenseCatches(defense, consumer) {
+  if (defense.kind === 'registry') return '不算防線(兜底紀錄)'
+  const ledger = consumer?.ledger
+  if (ledger?.status !== 'received') return CATCH_PENDING
+  const rows = ledgerNames(defense).map((name) => ledger.checks[name]).filter(Boolean)
+  const row = rows.find((r) => r.blocked) ?? rows[0]
+  if (!row) return '量不到(收據沒有這一道的讀數)'
+  const blocked = row.blocked ? `擋 ${row.blocked.cells} 格 ${row.blocked.lines} 行(${row.blockedMeasuredIn} 份收據)` : '擋了幾次沒量到'
+  return `${blocked};豁免 ${row.exempted} 處(誤擋候選)`
+}
+
+/** 一道防線漏擋幾次:事後找到、本來該它擋的漂移(來源只有分流紀錄的 escapedDrift);沒有判過的紀錄印「沒收到」。 */
+export function defenseEscapes(defense, consumer) {
+  if (defense.kind === 'registry') return '不算防線(兜底紀錄)'
+  const escaped = consumer?.ledger?.escaped
+  if (!escaped?.judged) return ESCAPE_PENDING
+  return `漏 ${ledgerNames(defense).reduce((n, name) => n + (escaped.byCheck[name] ?? 0), 0)} 次`
+}
+export const ESCAPE_PENDING = '沒收到(沒有判過 escapedDrift 的分流紀錄)'
 
 /** 一道防線管哪些規格(covers):寫了就照寫的('*' = 全族);hook 沒寫 → 由出貨 hook 原文引用的 *.spec.md 檔名算;其他種類沒寫 = 全族。 */
 export function defenseCovers(defense, env) {
@@ -357,13 +380,14 @@ export function judgeTable({ table, clauses, env }) {
   }
   problems.push(...anchorProblems(table.anchors ?? [], clauses, classified.assigned, ids))
   const catchStatus = env.backlog.get(CATCH_SOURCE_ITEM)
-  if (catchStatus && !OPEN_STATUSES.has(catchStatus)) problems.push(`${CATCH_SOURCE_ITEM} 已結(${catchStatus}),「抓到真問題」這一欄還標「${CATCH_PENDING}」—— 把產品回傳的讀數接進 defenseCatches`)
+  if (catchStatus && !OPEN_STATUSES.has(catchStatus) && env.consumer?.ledger?.status !== 'received') problems.push(`${CATCH_SOURCE_ITEM} 已結(${catchStatus}),「抓到真問題」這一欄還標「${CATCH_PENDING}」—— 收到產品收據才能結`)
+  for (const problem of env.consumer?.problems ?? []) problems.push(`產品回傳的紀錄讀不進來:${problem}`)
   if (!String(table.costs?.prCi?.job ?? '').trim()) problems.push(`${DATA_PATH} 沒寫 costs.prCi.job(PR CI 那幾種防線的花費取帳本哪一個 job)`)
   const out = []
   for (const family of families) {
     const resolved = (family.defenses ?? []).map((defense) => {
       const r = resolveDefense(defense, env)
-      return { ...defense, ...r, covers: defenseCovers(defense, env), cost: defenseCost(defense, r.triggers, env, table.costs), catches: defenseCatches(defense) }
+      return { ...defense, ...r, covers: defenseCovers(defense, env), cost: defenseCost(defense, r.triggers, env, table.costs), catches: defenseCatches(defense, env.consumer), escapes: defenseEscapes(defense, env.consumer) }
     })
     for (const d of resolved) if (d.problem) problems.push(`族 ${family.id} 的防線 ${d.kind}:${d.ref ?? ''}:${d.problem}`)
     for (const d of resolved) if (d.cost === null) problems.push(`族 ${family.id} 的防線 ${d.kind}:${d.ref ?? ''}:沒有花費紀錄(${DATA_PATH} costs.hooks 缺 ${splitHookRef(d.ref).file} 的單次耗時)`)
@@ -397,7 +421,10 @@ export function judgeTable({ table, clauses, env }) {
     }
     out.push({ ...family, status, defensesResolved: resolved, clauseCount: byFamily.get(family.id).length, members, undefended })
   }
-  return { problems, families: out, unclaimed: classified.unclaimed.length, clauses: clauses.length }
+  // 漏擋指到表上沒有的檢查('none' = 沒有任何一道管)也要看得到,不默默丟掉
+  const known = new Set(families.flatMap((f) => (f.defenses ?? []).filter((d) => d.kind !== 'registry').flatMap(ledgerNames)))
+  const escapedElsewhere = Object.entries(env.consumer?.ledger?.escaped?.byCheck ?? {}).filter(([name]) => !known.has(name))
+  return { problems, families: out, unclaimed: classified.unclaimed.length, clauses: clauses.length, escapedElsewhere }
 }
 
 /**
@@ -491,10 +518,11 @@ export function formatTable(result, occurrences) {
     `規格條文 ${result.clauses} 條(${SPEC_ROOT}/**/*.spec.md 標題段裡有規範字眼的句子),沒有族收 ${result.unclaimed} 條;根不變式 ${result.families.length} 族。`,
     '觸發:寫入當下 = 出貨 hook 原生事件;PR CI = 範本 verify:consumer(governance:check 重播 / typecheck / audit:a11y …);元件本身 = 用元件就拿到;只在 user 叫 = 不算自動。',
     '',
-    `花費與抓到真問題逐道對齊「產品端防線」那一格(同一順序,以 <br> 分行):花費只讀紀錄(hook = 表 costs.hooks 的單次耗時;PR CI = ${LEDGER} 的 job 分鐘中位;元件本身 = ${RENDER_COST});抓到真問題在 ${CATCH_SOURCE_ITEM} 回傳產品讀數前一律「${CATCH_PENDING}」。`,
+    `花費、抓到真問題、漏擋逐道對齊「產品端防線」那一格(同一順序,以 <br> 分行):花費只讀紀錄(hook = 表 costs.hooks 的單次耗時;PR CI = ${LEDGER} 的 job 分鐘中位;元件本身 = ${RENDER_COST});抓到真問題讀產品回傳的收據(hook 的數字是整支、不分規則),漏擋讀分流紀錄的 escapedDrift;沒收到印「沒收到」、不印 0。`,
+    ...((result.escapedElsewhere ?? []).length ? [`漏擋但表上沒有那一道(none = 沒有任何檢查管):${result.escapedElsewhere.map(([name, n]) => `${name} ×${n}`).join('、')}`] : []),
     '',
-    '| 族 | 面向 | 根不變式 | 狀態 | 產品端防線(觸發 / 判法) | 花費(逐道) | 抓到真問題(逐道) | 兜底紀錄(failure-class-registry) | 缺口交給 | 條文數 | 管的規格數 | 沒有自動防線管的規格 | 畫面代理次數 |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| 族 | 面向 | 根不變式 | 狀態 | 產品端防線(觸發 / 判法) | 花費(逐道) | 抓到真問題(逐道) | 漏擋(逐道) | 兜底紀錄(failure-class-registry) | 缺口交給 | 條文數 | 管的規格數 | 沒有自動防線管的規格 | 畫面代理次數 |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ]
   for (const f of result.families) {
     const own = f.defensesResolved.filter((d) => d.kind !== 'registry')
@@ -502,10 +530,11 @@ export function formatTable(result, occurrences) {
     const defenses = own.map((d) => `${d.kind}:${d.ref ?? '-'}(${d.triggers.map(triggerLabel).join('+') || '無'} / ${judgeLabel(d.judge)})`).join('<br>') || '—'
     const costs = own.map((d) => d.cost ?? '沒有花費紀錄').join('<br>') || none
     const catches = own.map((d) => d.catches).join('<br>') || none
+    const escapes = own.map((d) => d.escapes).join('<br>') || none
     const registry = f.defensesResolved.filter((d) => d.kind === 'registry').map((d) => `${d.ref}:${d.registryStatus ?? '?'}(${(d.catchers ?? []).join(', ')})`).join('<br>') || '—'
     const gaps = f.notProduct !== undefined ? clip(f.notProduct, 80) : ((f.gaps ?? []).map((g) => `${[g.item].flat().filter(Boolean).join('+') || '理由'}:${clip(g.what, 60)}`).join('<br>') || '—')
     const undefended = f.undefended.map((m) => m.split('/').pop().replace(/\.spec\.md$/, '')).join(', ')
-    lines.push(`| ${f.id} | ${f.dimension} | ${cell(f.invariant)} | ${statusLabel(f.status)} | ${cell(defenses)} | ${cell(costs)} | ${cell(catches)} | ${cell(registry)} | ${cell(gaps)} | ${f.clauseCount} | ${f.members.length} | ${cell(clip(undefended, 300)) || '—'} | ${occurrences.get(f.id) ?? 0} |`)
+    lines.push(`| ${f.id} | ${f.dimension} | ${cell(f.invariant)} | ${statusLabel(f.status)} | ${cell(defenses)} | ${cell(costs)} | ${cell(catches)} | ${cell(escapes)} | ${cell(registry)} | ${cell(gaps)} | ${f.clauseCount} | ${f.members.length} | ${cell(clip(undefended, 300)) || '—'} | ${occurrences.get(f.id) ?? 0} |`)
   }
   return lines.join('\n')
 }

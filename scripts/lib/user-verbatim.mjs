@@ -70,6 +70,11 @@ export function isQuestion(verbatim) {
   return QUESTION_MARKS.some((mark) => verbatim.includes(mark))
 }
 
+/** 整則不全是問句(逐個子句判,句末與逗號、分號後斷):「可以照你建議，但是…吧？」有答到,「這樣可以嗎？」沒有。 */
+export function hasAnswerClause(quote) {
+  return String(quote).split(/(?<=[，,；;。！!？?\n])/u).some((clause) => clause.trim() && !isQuestion(clause))
+}
+
 /**
  * 引文在原話裡是不是問句的一部分:引文本身有問句標記,或原話裡緊接在引文後面、到句子結束前有問句標記
  *(「…的情境吧？你可以研究一下」截掉「？」引成「…的情境吧」仍是問句)。判定一律走 isQuestion。

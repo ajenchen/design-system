@@ -126,7 +126,7 @@ export const SizeMatrix: Story = {
       <div className="flex flex-col gap-4">
         {(['xs', 'sm', 'md', 'lg'] as const).map(size => (
           <div key={size} className="flex items-center gap-4">
-            <SpecLabel className="font-mono w-14">{size}</SpecLabel>
+            <SpecLabel mono className="w-14">{size}</SpecLabel>
             <SegmentedControl size={size} defaultValue="a">
               <SegmentedControlItem value="a">日</SegmentedControlItem>
               <SegmentedControlItem value="b">週</SegmentedControlItem>

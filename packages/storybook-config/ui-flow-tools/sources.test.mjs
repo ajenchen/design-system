@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ds-devmode/utils/token-reverse-lookup.ts', import.meta.url)
-const { subjectKeys } = existsSync(source)
+const { splitSelectors, subjectKeys } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
         Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
@@ -38,4 +38,18 @@ test('依選擇器最後一段分組，不能確定的一律保留給瀏覽器�
     ['.card ', ['.card']],
   ])
     assert.deepEqual(subjectKeys(selector), keys, selector)
+})
+
+// 逐段加上「只限這個元素」再問瀏覽器哪條規則贏。拆錯一段，那條規則就不算數，面板會指錯來源。
+test('選擇器清單只在最外層的逗號拆開', () => {
+  for (const [list, parts] of [
+    ['.card', ['.card']],
+    ['.a, .b', ['.a', '.b']],
+    ['.a:is(.b, .c), .d', ['.a:is(.b, .c)', '.d']],
+    ['.a:not(:is(.b, .c), .d)', ['.a:not(:is(.b, .c), .d)']],
+    ['[title="a, b"], .c', ['[title="a, b"]', '.c']],
+    ['[title="a\\", b"]:hover, .c', ['[title="a\\", b"]:hover', '.c']],
+    ['.grid-\\[1fr\\,2fr\\], .c', ['.grid-\\[1fr\\,2fr\\]', '.c']],
+  ])
+    assert.deepEqual(splitSelectors(list), parts, list)
 })

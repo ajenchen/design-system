@@ -34,7 +34,7 @@ function ShadowSamples({ raised }: { raised: boolean }) {
           style={{ boxShadow: `var(${name})` }}
         >
           <SpecLabel tone="foreground">{label}</SpecLabel>
-          <SpecLabel className="font-mono">{name}</SpecLabel>
+          <SpecLabel mono>{name}</SpecLabel>
         </div>
       ))}
     </div>

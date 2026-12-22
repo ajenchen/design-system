@@ -222,7 +222,7 @@ export const RowHeightMatrix: Story = {
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size}>
-              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
               <DataTable size={size} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
             </ExampleGroup>
           ))}
@@ -439,11 +439,11 @@ export const BorderedProp: Story = {
       <ExampleSection title="何時隱藏外框" description="表格放在已有外框的卡片內，且資料少到不必捲動時，可關閉外框以免出現兩層框線。">
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">bordered=&#123;true&#125;（預設）</SpecLabel>
+            <SpecLabel as="div" mono>bordered=&#123;true&#125;（預設）</SpecLabel>
             <DataTable columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">bordered=&#123;false&#125;</SpecLabel>
+            <SpecLabel as="div" mono>bordered=&#123;false&#125;</SpecLabel>
             <DataTable bordered={false} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
           </ExampleGroup>
         </div>

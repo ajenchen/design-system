@@ -12,6 +12,15 @@ import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 
+// ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
+// Radix Root 找不到 Provider 就丟錯、整棵樹卸掉。愈來愈多元件自己帶提示(圖示鈕、截斷文字、唯讀與停用的 Input),
+// 產品漏包時升版就整頁壞掉。所以由 Tooltip 根一處補,元件與產品都不必另寫。
+// 「元件不得自包全域 Provider」(ds-canonical/rules/ui-development.md)擋的是自包那一份蓋掉應用層的設定(components/Sidebar/sidebar.tsx:
+// 原版自包的預設延遲是 0)。這裡外層有一份就一律用外層的;一份都沒有才補,沒有設定可蓋。補的那一份只管這一個提示(與它裡面的提示),
+// 「剛關一個、滑到下一個立刻出現」仍要靠應用層那一份(README「App-level Provider」)。
+// 外層有沒有,掛上時就定了(多包一層祖先 = 整棵重掛),所以補不補不會中途改變、觸發點不會因此重掛。
+const InsideTooltipProviderContext = React.createContext(false)
+
 // 2026-05-18 ship per user 拍板 #3A:Tooltip Provider 預設 delayDuration 對齊 motion token SSOT。
 // Radix 預設 700ms 偏保守(MUI 預設 100ms、Atlassian 300ms、Material Components Web 500ms),DS 統一用(來源:https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Tooltip/Tooltip.js#L247 https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.3/dist/es2019/tooltip.js https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-tooltip/constants.ts#L42-L43)
 // plain 檔 500ms = `MOTION_DELAY_PLAIN_MS`(tokens/motion/motion.ts,值的唯一住處;2026-11-15 前另有 CSS 名
@@ -20,7 +29,9 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 // 掃描窗口 skipDelayDuration 同樣由 DS 給(`MOTION_DELAY_SKIP_MS` = 300,與 Radix 預設同值,畫面與行為不變;2026-12-01 BL-148:
 // 修前 DS 不帶、README 還叫產品自己寫 300)。產品端照樣可以傳數字覆寫,不傳 = DS 的值。
 const TooltipProvider = ({ delayDuration = MOTION_DELAY_PLAIN_MS, skipDelayDuration = MOTION_DELAY_SKIP_MS, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) => (
-  <TooltipPrimitive.Provider delayDuration={delayDuration} skipDelayDuration={skipDelayDuration} {...props} />
+  <InsideTooltipProviderContext.Provider value={true}>
+    <TooltipPrimitive.Provider delayDuration={delayDuration} skipDelayDuration={skipDelayDuration} {...props} />
+  </InsideTooltipProviderContext.Provider>
 )
 
 // 2026-07-30 WM patch-package 吸收:Tooltip 恆以受控模式掛 Radix Root。
@@ -118,6 +129,9 @@ const TooltipLiveContext = React.createContext(true)
 // - 兩個出在同一側才會互相蓋住。停用選項的原因出在行尾那一側(DropdownMenu / Command 的 `side="right"`)、選項全名出在上方,兩個都讀得到,照舊都開;
 // - 裡面的元素真的在外層觸發點的 DOM 裡(欄位的選單、日曆畫在 Portal,React 事件雖然冒泡得到,看起來卻不在外層裡面);
 // - 聚焦時外層只在自己就是聚焦的那個元素才開(下方 TooltipTrigger onFocus),所以焦點落在裡面的元素時由裡面的開。
+// 反過來也一樣(2026-12-22,BL-846):外層是截斷提示、滑鼠直接落在裡面一顆有自己提示的按鈕上(選單 / 日期 / 多選欄位放不下的值包住整個欄位,
+// 裡面有清除 ×),兩個計時器同一次滑過排下、一起到期 → 值的全文蓋住「清除選取」。這一次滑過由按鈕那一個接手,外層的截斷提示不排開啟;
+// 滑回字上時照常排。同側、真的在 DOM 裡面兩項同上。
 // 只在事件當下判,不訂閱外層的狀態:表格每一格都有截斷提示,外層開關不該讓它們重畫。
 type TooltipLayer = {
   outer: TooltipLayer | null
@@ -141,6 +155,17 @@ function yieldsToOuterTooltip(self: TooltipLayer | null, el: HTMLElement, by: "h
     if (by === "hover" ? trigger.contains(el) : trigger === el) return true
   }
   return false
+}
+
+/** 這一次滑過由裡面哪些提示接手(出在哪一側);裡面的 onPointerMove 先跑、外層的後跑,同一顆事件 */
+const hoverClaims = new WeakMap<Event, TooltipLayer["contentSide"][]>()
+function claimHover(self: TooltipLayer | null, event: React.PointerEvent<HTMLElement>) {
+  if (!self || self.yields || self.contentSide === null) return
+  hoverClaims.set(event.nativeEvent, [...(hoverClaims.get(event.nativeEvent) ?? []), self.contentSide])
+}
+function yieldsToInnerTooltip(self: TooltipLayer | null, event: React.PointerEvent<HTMLElement>): boolean {
+  if (!self?.yields || !hoverClaims.get(event.nativeEvent)?.includes(self.contentSide)) return false
+  return event.target instanceof Node && event.currentTarget.contains(event.target)
 }
 
 /** 空內容不掛浮層(tooltip.spec.md「邊界狀態」);外層提示有沒有東西可說也用同一個判法 */
@@ -253,8 +278,9 @@ const Tooltip = ({
   // Radix 的觸發點與內容:從一開始就壓住的先不掛,第一次不壓住起一直掛著(見上方 TooltipLiveContext;render 中設 state = React 的「由 props 推導」寫法)
   const [everLive, setEverLive] = React.useState(!suppressed)
   if (!suppressed && !everLive) setEverLive(true)
+  const insideProvider = React.useContext(InsideTooltipProviderContext)
 
-  return (
+  const tooltip = (
     <FocusScrollGuardContext.Provider value={guardRef}>
       <TooltipDescriptionEchoContext.Provider value={descriptionEcho}>
         <TooltipSuppressedContext.Provider value={suppressed}>
@@ -275,6 +301,7 @@ const Tooltip = ({
       </TooltipDescriptionEchoContext.Provider>
     </FocusScrollGuardContext.Provider>
   )
+  return insideProvider ? tooltip : <TooltipProvider>{tooltip}</TooltipProvider>
 }
 
 /** 元素此刻是不是「看得見的焦點」;環境不認 :focus-visible(舊版 jsdom)時當成是,維持 Radix 原行為 */
@@ -479,9 +506,13 @@ const TooltipTrigger = React.forwardRef<
         onPointerMove?.(event)
         // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方 TooltipSuppressedContext)
         // 外層的提示這一次也會開:截斷提示讓位,同樣不進 Radix 的打開流程(見上方「外層已經有自己的提示時…」)
-        if (suppressed || yieldsToOuterTooltip(layer, event.currentTarget, "hover")) hideFromRadixOpen(event)
-        // 觸控也走滑過(BL-006):Radix 讀到觸控指標就不排開啟計時器,這裡讓它照滑鼠那條路走(lib/touch-hover.ts)
-        else treatTouchAsHover(event)
+        // 滑鼠落在裡面一顆有自己提示的按鈕上:這一次由它接手,外層的截斷提示讓位
+        if (suppressed || yieldsToOuterTooltip(layer, event.currentTarget, "hover") || yieldsToInnerTooltip(layer, event)) hideFromRadixOpen(event)
+        else {
+          claimHover(layer, event)
+          // 觸控也走滑過(BL-006):Radix 讀到觸控指標就不排開啟計時器,這裡讓它照滑鼠那條路走(lib/touch-hover.ts)
+          treatTouchAsHover(event)
+        }
       }}
       onFocus={(event) => {
         onFocus?.(event)
