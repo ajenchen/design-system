@@ -723,7 +723,7 @@ registerFileRenderer({
 })`}</code>
         </pre>
         <p className="text-footnote text-fg-muted mt-2 leading-normal">
-          預覽元件透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 回報能否縮放。支援時才顯示縮放控制項，並啟用 +、−、0 和 F 鍵。
+          預覽元件透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 回報能否縮放。支援時才顯示縮放控制項，並啟用 +、−、0 和 F 鍵。內容最外層加上 <code>data-file-content</code>，點內容或選取文字時就不會關閉檢視器。
         </p>
       </div>
     </div>

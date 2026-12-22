@@ -654,6 +654,9 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
       return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={options} value={value} display={display} startIcon={StartIcon} className={className} placeholder={placeholder} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={(props as { 'aria-label'?: string })['aria-label']} id={idProp} />
     }
 
+    // 沒傳 placeholder 也要有佔位那一項(同桌機預設字):原生 <select> 找不到 value 對應的選項時會自己顯示第一個選項,
+    // 沒選卻看起來已選,而且點那一項不會觸發 onChange(它已經是「目前選的」)
+    const nativePlaceholder = placeholder ?? t('select', 'placeholder', '選擇…')
     const selectedOpt = options?.find(o => o.value === value)
     const selectEl = (
       <select
@@ -671,7 +674,9 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         className={cn(bareInputStyles, 'cursor-pointer appearance-none', !value && 'text-fg-muted', value && (!isTextDisplay || (selectedItemRenderer && selectedOpt)) && 'absolute inset-0 w-full h-full opacity-0 z-0')}
         {...props}
       >
-        {placeholder && <option value="" disabled>{placeholder}</option>}
+        <option value="" disabled>{nativePlaceholder}</option>
+        {/* 選項還沒到、查無這個值時照桌機顯示值本身(否則原生 <select> 改選第一個選項 = 顯示成別的值) */}
+        {value && !selectedOpt && <option value={value} disabled>{value}</option>}
         {/* disabled forward(2026-07-04):對齊桌機 path menuOptions disabled forward — 觸控原生 option 同樣不可選(spec「disabled 選項」邊界案例) */}
         {options.map(opt => <option key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</option>)}
       </select>
@@ -719,7 +724,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         <div className={cn(fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error }), value && tagPadding[size], 'relative',
           className)}
           style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode="edit" data-error={error ? '' : undefined}>
-          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 relative z-10 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{label}</Tag> :<span className="text-fg-muted">{placeholder ?? t('select', 'placeholder', '選擇…')}</span>}
+          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 relative z-10 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{label}</Tag> :<span className="text-fg-muted">{nativePlaceholder}</span>}
           {selectEl}
           <span className="flex-1" />
           {clearEl}

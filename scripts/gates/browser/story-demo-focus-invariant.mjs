@@ -2,6 +2,13 @@
 /**
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點 「等 `data-demo-focus-settled` 對應到當前範例再量測。」
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點 「以滑鼠看範例時，不應先看見鍵盤焦點框。」
+ * play 的斷言(每支 test-only 範例的 play 丟錯 = 本閘紅)守的規格句子;改到這幾段時一起看對應那支範例:
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#位置與互動 「底部中央:水平置中、貼齊媒體底緣疊於其上(定位 class 見 `.tsx`);垂直輪播改在右側中央直排(見「Orientation」)」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Orientation 「`vertical` 時 `CarouselPrevious` / `CarouselNext` 自動旋轉 90° 並改為 `top-3` / `bottom-3`;`CarouselDots` 改到右側中央直排(`right-3`)、現張改成加高,命中區兩軸對調 —— 底部中央是「下一張」的位置,留在那裡會被箭頭蓋住、按不到(Swiper 垂直方向的分頁點同樣放右側中央直排,[pagination.css#L100-L122](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L99-L122))。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Renderer Registry(延伸機制) 「**內容範圍**:預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框)。點在範圍內、或從範圍內按下拖出去(選文字、拖曳放大的圖)都不關檢視器,點範圍外的暗色處才關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的圖片與後備畫面已標好。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應 「**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己選的比例一律打破為 manual —— wheel / pinch、工具列 ± 與輸入框、選單的比例、`+` `-` `0` 鍵都算(分辨方式:不是 renderer 自己回報的 zoom 變動);programmatic `centerView`/`setTransform` 期間以 flag 防誤標。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#A11y 預設 「實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)」
  * @gate-contract
  *   保證: 每一支 story 載入(含 play)之後,若沒有宣告 `parameters.demoFocus = 'keep'`,畫面上不會留著一個被瀏覽器判成
  *        鍵盤焦點(`:focus-visible`)而且真的畫出 outline 的元素 —— 示範 = 滑鼠使用者(user 2026-09-23:「我不要用滑鼠看
