@@ -214,7 +214,13 @@ Carousel 常疊在圖片上,沿用 Ant Carousel 的「白點於照片上」慣�
 
 **為什麼 active 加寬而非變色**:寬度變化比顏色變化更易辨識,對色弱使用者友善;Ant Design 採此法(選中加寬到 `dotActiveWidth`,[style/index.ts#L327-L331](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L327-L331));Swiper 相反,選中只換色與不透明度、寬度不變([pagination.css#L95-L98](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L95-L98))。
 
-**底下是頁面或卡片底色時**:`<CarouselDots surface="page">`,點改用 `foreground`(未選 60%、滑過 80%、現張 100%),跟著頁面走 —— 淺色模式深點、深色模式淺點。預設 `media` 固定白點,因為照片不會跟著深淺色模式變。大小、加寬、命中區兩者相同。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-015)。
+**顏色只有一種寫法**:點一律用 `foreground`(未選 60%、滑過 80%、現張 100%),差別只在它站在哪個主題裡。
+- **底下是照片或影片**(`surface="media"`,預設):指示點那一塊固定 `data-theme="dark"`,所以是白點。照片不跟著深淺色模式變,把它當成深色模式的底;跟 FileViewer、Toast 用同一套主題邊界。疊在照片上的文字同樣標 `data-theme="dark"` 加 `text-foreground`。
+- **底下是頁面或卡片底色**(`<CarouselDots surface="page">`):不設主題,跟著頁面走 —— 淺色模式深點、深色模式淺點。
+
+元件本身不替照片加遮罩。範例「首頁主視覺橫幅」的漸層是範例為了文字自己畫的。
+
+大小、加寬、命中區兩者相同。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-015);同日「但底下是照片其實就是跟深色模式一樣用淺色點吧？這樣是否更ssot?」。
 
 完整尺寸 / 不透明度 / class 對照見 anatomy `ColorMatrix`(Dots 三態)+ `SizeMatrix`。
 
@@ -283,7 +289,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 視覺規則
 
 - **Arrow**:見「視覺規格」「hover-only 顯示」,疊於照片 / media 上仍清晰可見
-- **Dots**:照片上白點、頁面底色上跟著頁面走(`surface`),active 加寬不變色(對色弱友善)
+- **Dots**:照片上固定深色模式、頁面底色上跟著頁面走(`surface`),active 加寬不變色(對色弱友善)
 - **焦點框**:箭頭與指示點都走全域外描邊(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不寫任何 class);幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」(2026-09-24 訂正,原「走 ring token」是已退役的機制)
 
 完整 state × token / class 對照見 anatomy(`ColorMatrix` Arrow + Dots 兩組 + `SizeMatrix`)。

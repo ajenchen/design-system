@@ -415,8 +415,8 @@ CarouselNext.displayName = 'CarouselNext'
 
 export interface CarouselDotsProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
-   * 指示點底下是什麼:`media`(預設)= 照片、影片,固定白點,不跟深淺色模式變;
-   * `page` = 頁面或卡片的底色,點跟著頁面走(淺色模式深點、深色模式淺點)。
+   * 指示點底下是什麼:`media`(預設)= 照片、影片,這一塊固定用深色模式的顏色(白點);
+   * `page` = 頁面或卡片的底色,跟著頁面的深淺色模式走。點的顏色只有一種寫法(`foreground`),差別只在主題。
    */
   surface?: 'media' | 'page'
 }
@@ -452,6 +452,9 @@ const CarouselDots = React.forwardRef<
       // 「視覺項導航 + 現張標記」已 codify group + button + aria-current。
       role="group"
       aria-label={t('carousel', 'dotsLabel', '輪播指示器')}
+      // 照片上 = 深色模式(同 FileViewer、Toast 的做法):carousel.spec.md「視覺規格(photo overlay convention)」
+      // @theme-boundary-ok: 指示點沒有文字,data-theme 只讓點的 --foreground 解析成深色模式的白
+      data-theme={surface === 'media' ? 'dark' : undefined}
       {...props}
     >
       {scrollSnaps.map((_, i) => (
@@ -473,12 +476,11 @@ const CarouselDots = React.forwardRef<
             // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
             'relative before:absolute before:content-[""]',
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
-            // Dots 疊在 media(image/video)之上,不是 token color 底——用 --on-emphasis 保持語義
-            // 跟其他「於飽和色底上的淺色前景」一致
-            surface === 'media' ? 'bg-on-emphasis/60 hover:bg-on-emphasis/80' : 'bg-foreground/60 hover:bg-foreground/80',
+            // 只有一種顏色;照片上的白由外層的 data-theme="dark" 給,不另外指定白色
+            'bg-foreground/60 hover:bg-foreground/80',
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
-            i === selectedIndex && (surface === 'media' ? 'bg-on-emphasis hover:bg-on-emphasis' : 'bg-foreground hover:bg-foreground'),
+            i === selectedIndex && 'bg-foreground hover:bg-foreground',
             orientation === 'horizontal' ? (i === selectedIndex ? 'w-6' : 'w-1.5') : (i === selectedIndex ? 'h-6' : 'h-1.5'),
           )}
         />
@@ -500,7 +502,7 @@ export const carouselMeta = {
 
   },
   // 'active' 移除 — 全檔無按壓視覺(prev/next 按壓屬內嵌 Button meta,同 Notice/Alert 排除慣例;
-  // 2026-07-07 詞彙統一 DS-wide 交叉掃補修)。dot hover 為自有 hover 態(bg-on-emphasis alpha 變體)。
+  // 2026-07-07 詞彙統一 DS-wide 交叉掃補修)。dot hover 為自有 hover 態(bg-foreground alpha 變體)。
   states: ['default', 'hover', 'focus-visible', 'disabled'],
   tokens: {
     bg: [],

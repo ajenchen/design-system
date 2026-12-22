@@ -38,7 +38,7 @@ const PRODUCT_NAME = LAPTOP_NAME
 
 // ── Stories ─────────────────────────────────────────────────────────────────
 
-// 兩則的情境說明放 docs(之前印在畫布上方);圖上的字用 on-emphasis(壓在照片 + 深色漸層上的白字),不用 text-white / opacity-*
+// 兩則的情境說明放 docs(之前印在畫布上方);圖上的字用 foreground,照片那一塊標 data-theme="dark"(照片上 = 深色模式,carousel.spec.md「視覺規格(photo overlay convention)」),不用 text-white / opacity-*
 export const HomepageHeroBanner = {
   name: '首頁主視覺橫幅',
   parameters: {
@@ -56,7 +56,7 @@ export const HomepageHeroBanner = {
                 style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${b.image})` }}
               >
                 {/* @layout-space-magic-ok: 主視覺圖上小字 ↔ 城市名 ↔ 標語各 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 是各一個 mb-1,同值) */}
-                <div className="text-on-emphasis relative z-10 flex flex-col gap-1">
+                <div data-theme="dark" className="text-foreground relative z-10 flex flex-col gap-1">
                   <div className="text-caption font-medium">推薦目的地</div>
                   <div className="text-h2 font-bold">{b.city}</div>
                   <div className="text-body-lg">{b.tagline}</div>
@@ -194,6 +194,14 @@ export const VerticalDotsClearArrows = {
       await expect(apart, `「${dot.getAttribute('aria-label')}」疊到「${arrow.getAttribute('aria-label')}」`).toBe(true)
     }
     await expect(new Set(dots.map((dot) => Math.round(box(dot).left))).size, '指示點排成一直排').toBe(1)
+    // 照片上固定用深色模式的字色,頁面是淺色模式時也一樣(carousel.spec.md「視覺規格(photo overlay convention)」)
+    const probe = document.createElement('span')
+    probe.dataset.theme = 'dark'
+    probe.style.color = 'var(--foreground)'
+    canvasElement.append(probe)
+    const darkInk = getComputedStyle(probe).color
+    probe.remove()
+    await expect(getComputedStyle(dots[0]).backgroundColor, '照片上的現張指示點用深色模式的字色').toBe(darkInk)
     await userEvent.click(dots[1])
     await waitFor(() => expect(dots.findIndex((dot) => dot.getAttribute('aria-current') === 'true'), '點第 2 個指示點,現張跟著變').toBe(1))
   },
