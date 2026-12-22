@@ -1146,9 +1146,9 @@ ask_case_one() {
 }
 ask_case "Test 113: 「要你決定」沒有 scope id 與出處 → block" 1 '這兩種做法要你決定。'
 # 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-605;Tests 171a-171h)
-ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:298、toast.spec.md:91,都沒有寫這件事。'
+ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:299、toast.spec.md:91,都沒有寫這件事。'
 # 同段另要「它改的規格:」(0.1.0-beta.168,BL-753 ⑤;Tests 180a-180h)
-ASK_SPEC_CHANGED='它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md:298。'
+ASK_SPEC_CHANGED='它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md:299。'
 ask_case "Test 114: 同一句寫出 scope id 與出處(同段列了 DS 查過與它改的規格)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}${ASK_SPEC_CHANGED}"
 ask_case "Test 115: 否定句(目前沒有需要你決定的事)→ no block" 0 '目前沒有需要你決定的事,我照規格做完了。'
 ask_case "Test 116: 講過去(當時請你點頭的兩條)→ no block" 0 '當時請你點頭的兩條已經結案。'
@@ -2365,7 +2365,7 @@ ask_case "Test 180b: 同 114 拿掉它改的規格 → block" 1 "這兩種做法
 ask_case "Test 180c: 它改的規格寫 spec 檔「段名」(段名逐字在檔裡)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「何時不用」。"
 # @deadlink-allow: Test 180d 的夾具故意指到 dialog.spec.md 沒有的段名,驗「它改的規格的段名不在那個檔 → block」
 ask_case "Test 180d: 它改的規格的段名不在那個檔 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「並沒有這一段」。"
-ask_case "Test 180e: 它改的規格指到範例檔(不是 *.spec.md)→ block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Rating/rating.stories.tsx:10。"
+ask_case "Test 180e: 它改的規格指到範例檔(不是 *.spec.md)→ block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Rating/rating.stories.tsx:11。"
 ask_case "Test 180f: 它改的規格寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_CHANGED")"
 ASK_SPEC_WHY=$(printf '%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" | node -- "$ASK_ROUTE" --root "$REPO_ROOT" 2>/dev/null || true)
 if printf '%s' "$ASK_SPEC_WHY" | grep -qF '改由 AI 自查'; then echo "  PASS  Test 180g: 擋下的原因提示改 AI 自查"; PASS=$((PASS+1)); else echo "  FAIL  Test 180g: 擋下的原因沒提示改 AI 自查(${ASK_SPEC_WHY:0:160})"; FAIL=$((FAIL+1)); fi

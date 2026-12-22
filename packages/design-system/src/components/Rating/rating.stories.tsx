@@ -2,6 +2,7 @@
 // @story-baseline: packages/design-system/src/components/Field/field.stories.tsx#FormValidation — 包在 Field 內:CreateProjectForm 同款 useFormValidation 建立表單
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+import { expect, fireEvent } from 'storybook/test'
 import { Rating } from './rating'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
@@ -119,6 +120,32 @@ export const InField: Story = {
       <ServiceRatingForm />
     </>
   ),
+}
+
+// 選填再點同一顆清除、必填不能清(rating.spec.md「清除」)
+export const ClearOnlyWhenOptional: Story = {
+  name: '選填可清除、必填不能清(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <>
+      <Field><FieldLabel>餐點滿意度</FieldLabel><Rating defaultValue={3} /></Field>
+      <Field required><FieldLabel>服務滿意度</FieldLabel><Rating defaultValue={3} /></Field>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const [optional, required] = [...canvasElement.querySelectorAll<HTMLElement>('[role="slider"]')]
+    const now = (el: HTMLElement) => el.getAttribute('aria-valuenow')
+    for (const [el, after] of [[optional, '0'], [required, '3']] as const) {
+      const third = el.children[2]
+      await fireEvent.mouseEnter(third)
+      await fireEvent.click(third)
+      await expect(now(el), '再點第 3 顆').toBe(after)
+      await fireEvent.click(el.children[1])
+      await expect(now(el), '改點第 2 顆').toBe('2')
+      await fireEvent.keyDown(el, { key: 'Home' })
+      await expect(now(el), '按 Home').toBe(after === '0' ? '0' : '1')
+    }
+  },
 }
 
 /* @story-history: AllSizes retired per F migration 2026-05-15 — anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。 */

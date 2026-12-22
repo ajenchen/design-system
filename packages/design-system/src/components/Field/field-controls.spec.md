@@ -88,7 +88,7 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 
 三種模式共用同一個 wrapper 結構（`fieldWrapperStyles`），只有底色、邊框、文字色不同。
 
-**Boolean / 單選控件的 readonly(2026-06-12 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:Field 內 readonly 的 Checkbox / Switch = 同一 `fieldWrapperStyles` readonly 灰框 + 勾 / 叉圖示(true = Check、false = X、Checkbox 部分勾選 = Minus 橫槓,中性前景色;view 同款值語言,圖示 SSOT = `../SelectionControl/boolean-value.tsx` 的 `BooleanValueIcon`;2026-07-09 起由 ✓/— 字形改成圖示);RadioGroup = 灰框 + 選中項 label(= Select readonly 同款呈現)。理由:同一張 readonly 表單中,文字控件有灰框鎖定訊號、boolean 保留全彩控件會誤導「仍可操作」。standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動。**邊界**:Rating readonly = 精簡版「★ 4.7 (12,843)」(一顆實心星 + 數值 + 選填評論數,`role="img"`;不畫 max 顆星、不包灰框 —— 2026-09-26 user 拍板「唯讀直接一律給精簡版」,規則與世界級對照見 `../Rating/rating.spec.md`「整顆與精簡版」規則 2);Slider 在 `<Field mode="readonly">` 內 = 鎖互動保留正常視覺(value 可讀不降色,pointer-events-none + thumb tabIndex=-1)。
+**Boolean / 單選控件的 readonly(2026-06-12 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:Field 內 readonly 的 Checkbox / Switch = 同一 `fieldWrapperStyles` readonly 灰框 + 勾 / 叉圖示(true = Check、false = X、Checkbox 部分勾選 = Minus 橫槓,中性前景色;view 同款值語言,圖示 SSOT = `../SelectionControl/boolean-value.tsx` 的 `BooleanValueIcon`;2026-07-09 起由 ✓/— 字形改成圖示);RadioGroup = 灰框 + 選中項 label(= Select readonly 同款呈現),SegmentedControl 同;Slider = 灰框 + 數值。view = 同一個值、沒有灰框(user 2026-12-22,原話見 `../Slider/slider.spec.md`「Readonly 與 View」)。理由:同一張 readonly 表單中,文字控件有灰框鎖定訊號、boolean 保留全彩控件會誤導「仍可操作」。standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動。**邊界**:Rating readonly = 精簡版「★ 4.7 (12,843)」(一顆實心星 + 數值 + 選填評論數,`role="img"`;不畫 max 顆星、不包灰框 —— 2026-09-26 user 拍板「唯讀直接一律給精簡版」,規則與世界級對照見 `../Rating/rating.spec.md`「整顆與精簡版」規則 2);Slider 在 `<Field mode="readonly">` 內 = 鎖互動保留正常視覺(value 可讀不降色,pointer-events-none + thumb tabIndex=-1)。
 
 ### Loading state(這個值在讀取 / 驗證 / 儲存)
 
@@ -185,7 +185,7 @@ Field wrapper 透過 context 注入的 key 是 `invalid`(**非 `error`**;`field.
 - **欄位內的展示元素**（Avatar）→ 跟隨 `<Field disabled>` / `<Field mode="disabled">` **變淡**（視覺一致），用 fieldCtx 存在性 scope（DataTable cell 無 fieldCtx → 不影響）。
 - **獨立 action 元件**（Button）→ **不**自動 cascade；由 consumer 自控 `disabled`（對齊 MUI Button 無 FormControl 整合([Button.js](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Button/Button.js) 全檔不讀 FormControl)+ Ant 排除 custom／非表單控件([form/index.en-US.md#L73](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/form/index.en-US.md#L73)「only available for antd components」)）。
 
-注：有 view 渲染分支者（Input 家族 / Select / Combobox / DatePicker / TimePicker / PeoplePicker / **Checkbox** / **Switch**，後二者 view = 勾 / 叉圖示 `BooleanValueIcon`）完整響應 `<Field mode="view"/"readonly">` + `<Field disabled>`；**Slider / Rating 無 view 態但有 readonly cascade**（2026-06-12 補:Slider readonly = 鎖互動保留視覺;Rating readonly = 唯讀精簡版「★ 數值」role=img(2026-09-26 起)）+ 響應 `<Field disabled>`;**SegmentedControl 無 view/readonly 態**（僅 enabled/disabled）→ 只響應 `<Field disabled>`。**group 控件（Checkbox/RadioGroup/Switch/SegmentedControl）雖非 fieldWrapperStyles 消費者，仍一律經 resolver hook 解析**（gate Check 1b/2 強制）。
+注：有 view 渲染分支者（Input 家族 / Select / Combobox / DatePicker / TimePicker / PeoplePicker / **Checkbox** / **Switch**，後二者 view = 勾 / 叉圖示 `BooleanValueIcon`）完整響應 `<Field mode="view"/"readonly">` + `<Field disabled>`；**Rating / Slider / SegmentedControl** 的 view 與 readonly 用同一種值(Rating「★ 4」、Slider 數值、SegmentedControl 選中項文字;長相見上方「Mode」)+ 響應 `<Field disabled>`。**group 控件（Checkbox/RadioGroup/Switch/SegmentedControl）雖非 fieldWrapperStyles 消費者，仍一律經 resolver hook 解析**（gate Check 1b/2 強制）。
 
 **機械強制**：`scripts/gates/static/check-field-cascade-resolve.mjs`（required CI:`ci.yml` verify-static 直呼主判定,再跑配對測試 `scripts/tests/gates/static/test-check-field-cascade-resolve.mjs` 證明它會紅）—— 消費 `fieldWrapperStyles` 的控件若散落手刻 `fieldCtx?.{disabled,mode}` 解析（而非走 resolver hook）= fail，防新控件重演 cascade 漏接。
 
@@ -321,8 +321,8 @@ Select 支援兩種顯示模式（`display` prop）：
 
 | 模式 | edit | readonly / disabled | 適用場景 |
 |------|------|---------------------|---------|
-| `plain`(預設) | 原生 select 純文字 + ChevronDown | 跟 Input 一致（純文字 + 標準 padding） | 狀態、類別等文字選項 |
-| `tag` | Tag + 隱藏 select overlay + ChevronDown | Tag + tagPadding | 需要視覺標記的選項（顏色標籤等） |
+| `plain`(預設) | 純文字 + ChevronDown | 跟 Input 一致（純文字 + 標準 padding） | 狀態、類別等文字選項 |
+| `tag` | Tag + ChevronDown | Tag + tagPadding | 需要視覺標記的選項（顏色標籤等） |
 
 `plain` 模式可搭配 `startIcon`(代表 value 的圖示,如狀態 icon;2026-05-01 由 `text` 改名 `plain`,rationale 見 `select.spec.md`)。
 
@@ -476,7 +476,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 |---|---|---|
 | Combobox、DatePicker 單日、TimePicker | 外層持有，編輯時成對傳 `value` 與 `onChange` | 控件管理，`defaultOpen` 設初始值，`onOpenChange` 通知 |
 | DatePicker.Range | 同上 | 只收 `defaultOpen`，兩端焦點與開關由控件協調 |
-| Select | 可由外層持有，也可用 `defaultValue` 初始化 | 自建選單同第一列，原生選單由系統管理 |
+| Select | 可由外層持有，也可用 `defaultValue` 初始化 | 同第一列 |
 | SelectMenu | 外層持有，回呼名為 `onValueChange` | 可傳 `open` 控制，也可只給 `defaultOpen`，兩種都能接 `onOpenChange` |
 
 - **誰保存選值？** 只有外層持有時（controlled-only），表單或應用程式保存唯一的選取結果，控件只需管理搜尋、草稿等暫態，不用跟第二份選值雙向同步。這幾個控件的 `value` 與回呼在型別上都能省略，省略時仍然不提供 `defaultValue` 後備值。Select 的例外及兩種值同傳時的優先順序見 `../Select/select.spec.md`「Controlled / Uncontrolled dual-mode」。

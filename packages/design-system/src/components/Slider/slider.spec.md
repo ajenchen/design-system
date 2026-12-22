@@ -206,9 +206,11 @@ Slider 沒有獨立的 error 視覺——拖曳選值本身不太會「無效」
 
 Slider 是**同步輸入 primitive**,thumb 上不加 spinner。值本身即為當前狀態,沒有「載入中的值」這種中間態。若資料尚未就緒(例如初始範圍要等 API 回),loading 由父層或 `Field` 擁有(在 Field 層顯示 skeleton / spinner),Slider 本身只在值到位後渲染——不在 thumb / track 疊加載入視覺。
 
-### Readonly(僅 Field cascade,無獨立 prop)
+### Readonly 與 View(僅 Field cascade,無獨立 prop)
 
-Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)= **鎖互動、保留正常視覺**(pointer-events-none + thumb tabIndex=-1 + aria-readonly on thumb;值仍可讀、不降色——readonly ≠ disabled)。理由:readonly 表單中 Slider 的值(thumb 位置 + range 長度)本身就是 value 呈現。若要在非表單情境顯示「歷史值」,用純文字或另一個 display 元件。
+Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Field mode="view">` 時**不畫軌道與把手,只顯示數值**,區間寫「20 – 60」。兩者的值一樣,差別只有唯讀那圈灰底框(跟 RadioGroup、Checkbox 同一條;規則住 `../Field/field-controls.spec.md`「Mode」),唯讀按 Tab 停得到。數值照 `value` 原樣,單位寫在欄位標籤(「完成度(%)」)。
+
+來源:user 2026-12-22「02-003研究一下純顯示是否直接跟唯讀一樣的顯示值的方式即可,不延伸其他問題包括對齊問題似乎就可以一致？可能更ssot?然後滑桿按照類似邏輯應該也是顯示值即可？」;唯讀加灰框是照家族既有規則推得【AI 推導】。
 
 ---
 

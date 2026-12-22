@@ -38,6 +38,11 @@ interface CarouselProps {
   opts?: CarouselOptions
   plugins?: CarouselPlugin
   orientation?: 'horizontal' | 'vertical'
+  /**
+   * 箭頭放哪:`inside`(預設)疊在內容上、滑過或鍵盤聚焦才出現;
+   * `outside` 放在內容外側(左右各讓出一顆箭頭的位置)、一直看得到,到端點顯示停用。投影片以文字為主時用。
+   */
+  arrowPlacement?: 'inside' | 'outside'
   setApi?: (api: CarouselApi) => void
 }
 
@@ -52,6 +57,7 @@ interface CarouselContextProps extends CarouselProps {
   selectedIndex: number
   scrollSnaps: number[]
   orientation: 'horizontal' | 'vertical'
+  arrowPlacement: 'inside' | 'outside'
 }
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null)
@@ -75,6 +81,7 @@ const Carousel = React.forwardRef<
   (
     {
       orientation = 'horizontal',
+      arrowPlacement = 'inside',
       opts,
       setApi,
       plugins,
@@ -153,6 +160,7 @@ const Carousel = React.forwardRef<
         api,
         opts,
         orientation,
+        arrowPlacement,
         scrollPrev,
         scrollNext,
         scrollTo,
@@ -166,6 +174,7 @@ const Carousel = React.forwardRef<
         api,
         opts,
         orientation,
+        arrowPlacement,
         scrollPrev,
         scrollNext,
         scrollTo,
@@ -181,7 +190,7 @@ const Carousel = React.forwardRef<
         <div
           ref={ref}
           onKeyDownCapture={handleKeyDown}
-          className={cn('group/carousel relative', className)}
+          className={cn('group/carousel relative', arrowPlacement === 'outside' && (orientation === 'horizontal' ? 'px-[calc(var(--field-height-md)+0.75rem)]' : 'py-[calc(var(--field-height-md)+0.75rem)]'), className)}
           role="region"
           aria-roledescription="carousel"
           aria-label={t('carousel', 'regionLabel', '輪播')}
@@ -289,6 +298,10 @@ type ArrowProps = Omit<React.ComponentPropsWithoutRef<typeof Button>, 'iconOnly'
   wrapperClassName?: string
 }
 
+// 放在內容外側:不蓋內容 → 一直看得到,到端點顯示停用、不消失(user 2026-12-22「我認為輪播元件可以照你建議」)
+const arrowOutsideWrapperClass = 'absolute z-10'
+// 深色模式的 --surface 是半透明白,疊在淺色照片上看不見 → 箭頭自己鋪不透明底(淺色同色,長相不變)
+const arrowButtonClass = 'rounded-full bg-surface-raised'
 const arrowWrapperClass = cn(
   'absolute z-10',
   'opacity-0 group-hover/carousel:opacity-100',
@@ -313,17 +326,18 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
     },
     ref,
   ) => {
-    const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+    const { orientation, arrowPlacement, scrollPrev, canScrollPrev } = useCarousel()
+    const outside = arrowPlacement === 'outside'
     const { t } = useI18n()
     // aria-label prop → I18nProvider `carousel.previous` → DS 預設
     const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
     return (
       <div
         className={cn(
-          arrowWrapperClass,
+          outside ? arrowOutsideWrapperClass : arrowWrapperClass,
           orientation === 'horizontal'
-            ? 'left-3 top-1/2 -translate-y-1/2'
-            : 'top-3 left-1/2 -translate-x-1/2 rotate-90',
+            ? cn(outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
+            : cn(outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
           wrapperClassName,
         )}
       >
@@ -340,7 +354,7 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
           // documented exception:視覺取向的 media carousel 箭頭用 rounded-full 圓形,
           // 不用 DS default rounded-md:圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
           // consumer className 疊加在後可覆寫(決策14)。
-          className={cn('rounded-full', className)}
+          className={cn(arrowButtonClass, className)}
         />
       </div>
     )
@@ -363,17 +377,18 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
     },
     ref,
   ) => {
-    const { orientation, scrollNext, canScrollNext } = useCarousel()
+    const { orientation, arrowPlacement, scrollNext, canScrollNext } = useCarousel()
+    const outside = arrowPlacement === 'outside'
     const { t } = useI18n()
     // aria-label prop → I18nProvider `carousel.next` → DS 預設
     const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
     return (
       <div
         className={cn(
-          arrowWrapperClass,
+          outside ? arrowOutsideWrapperClass : arrowWrapperClass,
           orientation === 'horizontal'
-            ? 'right-3 top-1/2 -translate-y-1/2'
-            : 'bottom-3 left-1/2 -translate-x-1/2 rotate-90',
+            ? cn(outside ? 'right-0' : 'right-3', 'top-1/2 -translate-y-1/2')
+            : cn(outside ? 'bottom-0' : 'bottom-3', 'left-1/2 -translate-x-1/2 rotate-90'),
           wrapperClassName,
         )}
       >
@@ -388,7 +403,7 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
           disabled={!canScrollNext || disabled}
           onClick={(e) => { scrollNext(); onClick?.(e) }}
           // documented exception:同 Previous,媒體導向 carousel 箭頭圓形;consumer className 疊加可覆寫。
-          className={cn('rounded-full', className)}
+          className={cn(arrowButtonClass, className)}
         />
       </div>
     )
@@ -398,10 +413,18 @@ CarouselNext.displayName = 'CarouselNext'
 
 // ── Dots indicator(水平:底部中央;垂直:右側中央直排)───────────────────────────────────────────────
 
+export interface CarouselDotsProps extends React.HTMLAttributes<HTMLDivElement> {
+  /**
+   * 指示點底下是什麼:`media`(預設)= 照片、影片,固定白點,不跟深淺色模式變;
+   * `page` = 頁面或卡片的底色,點跟著頁面走(淺色模式深點、深色模式淺點)。
+   */
+  surface?: 'media' | 'page'
+}
+
 const CarouselDots = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
+  CarouselDotsProps
+>(({ className, surface = 'media', ...props }, ref) => {
   const { orientation, scrollSnaps, selectedIndex, scrollTo } = useCarousel()
   const { t } = useI18n()
   if (scrollSnaps.length <= 1) return null
@@ -452,10 +475,10 @@ const CarouselDots = React.forwardRef<
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
             // Dots 疊在 media(image/video)之上,不是 token color 底——用 --on-emphasis 保持語義
             // 跟其他「於飽和色底上的淺色前景」一致
-            'bg-on-emphasis/60 hover:bg-on-emphasis/80',
+            surface === 'media' ? 'bg-on-emphasis/60 hover:bg-on-emphasis/80' : 'bg-foreground/60 hover:bg-foreground/80',
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
-            i === selectedIndex && 'bg-on-emphasis hover:bg-on-emphasis',
+            i === selectedIndex && (surface === 'media' ? 'bg-on-emphasis hover:bg-on-emphasis' : 'bg-foreground hover:bg-foreground'),
             orientation === 'horizontal' ? (i === selectedIndex ? 'w-6' : 'w-1.5') : (i === selectedIndex ? 'h-6' : 'h-1.5'),
           )}
         />

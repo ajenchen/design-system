@@ -57,12 +57,15 @@ DYNAMIC_CLASS='`[^`]*\b(h|w|min-h|max-h|min-w|max-w|size|gap|space-[xy]|p[xytblr
 DYNAMIC_CLASS="$DYNAMIC_CLASS"'|(\bclass(Name)?=|\b(cn|cva|clsx|twMerge)\().*`([^`]*[^A-Za-z0-9_`-])?(bg|text|border|ring|outline|fill|stroke|rounded|shadow)-[a-z0-9-]*\$\{'
 governance_hook_grep_capture hits_candidates 'dynamic Tailwind matcher failed' "$content" -nE "$DYNAMIC_CLASS"
 # BL-317:兩種不是 class 的命中不算 —— 註解裡的說明文字(data-table.tsx 寫病史那行),與 CSS 自訂屬性名 `--item-gap-…-${x}`
-# (token 名,不是 utility)。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。
+# (token 名,不是 utility)。2026-12-22 再加一種:key、id、name、htmlFor、href、data-*、aria-* 與名字以 Id / Key 結尾的欄位或變數,
+# 值是識別字不是 class(產品寫 `{ id: `p-${i}` }`、`key={`w-${i}`}` 被誤擋)。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。
 if [ -n "$hits_candidates" ]; then
   # 接在完整 class 後面、整段加或不加的三元(`bg-canvas${open ? ' h-full' : ''}`)也不算:兩個分支都是空字串或以空白開頭,前後的 class 都是完整字面。
   # 前一個字要是字母或數字(`bg-${…}` 照擋)、後面要是空白或結尾;巢狀三元照擋。`&&` 照擋(條件不成立會接出 `bg-canvasfalse`)。
   whole_class_branch="('( [^'{}\`]*)?'|\"( [^\"{}\`]*)?\")"
   masked=$(printf '%s' "$content" | governance_mask_comments | sed -E -e 's/--[A-Za-z0-9_-]+\$\{/--var{/g' \
+    -e 's/(^|[^A-Za-z0-9_-])(key|id|[A-Za-z0-9_]+(Id|Key))[[:space:]]*[=:][[:space:]]*\{?[[:space:]]*`[^`]*`/\1\2/g' \
+    -e 's/(^|[^A-Za-z0-9_-])(name|htmlFor|href|(data|aria)-[a-z-]+)=\{[[:space:]]*`[^`]*`/\1\2/g' \
     -e "s/([A-Za-z0-9])\\$\\{([^{}?\`]|\\?\\.|\\?\\?)*\\?[[:space:]]*${whole_class_branch}[[:space:]]*:[[:space:]]*${whole_class_branch}[[:space:]]*\\}([[:space:]\`]|$)/\\1 \\9/g") \
     || governance_hook_integrity_fail 'dynamic Tailwind comment mask failed'
   governance_hook_grep_capture masked_hits 'dynamic Tailwind masked matcher failed' "$masked" -nE "$DYNAMIC_CLASS"

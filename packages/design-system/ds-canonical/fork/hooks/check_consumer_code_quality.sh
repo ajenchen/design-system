@@ -76,8 +76,9 @@ VIOLATIONS=""
 
 # ── 1. consumer code quality(原範圍 apps/*/src 的 js/ts/jsx/tsx;含登記過的共用層)──
 if [ "$QUALITY" = 1 ]; then
+# 字串先跳過再剝註解(2026-12-22):`accept="image/*"` 的 /* 以前被當成註解開頭,後面整段程式沒判到。
 # Remove comments before structural signatures. Escape markers are checked against the original.
-BODY=$(perl -0777 -pe 's{\{/\*.*?\*/\}}{}gs; s{/\*.*?\*/}{}gs; s{^[ \t]*//.*$}{}gm' "$FILE_PATH" 2>/dev/null) \
+BODY=$(perl -0777 -pe 's{((?<![A-Za-z0-9_])\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\{/\*.*?\*/\}|/\*.*?\*/|^[ \t]*//[^\n]*$}{defined $1 ? $1 : ""}gsme' "$FILE_PATH" 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality target could not be parsed'
 add_violation() { VIOLATIONS="${VIOLATIONS}\n- $1"; }
 has_rationale() {
@@ -171,6 +172,7 @@ fi
 
 # TypeScript escape hatch requires a concrete rationale on the same or immediately preceding line.
 # 2026-11-27(上游判定 E16 + E14 (1)):`any` 對遮罩後的行判(行尾 //、{/* … */} 裡的字不算),any-allow 豁免仍對原文判。
+# 2026-12-22:同一行的單、雙引號字串先清空,`: any` 後面接著另一個字的是說明文字(「Allowed: any file」),都不是型別。
 # 遮罩後沒有 any 這三個字母就一定沒有命中,不開 perl(BL-626;下面 STRUCTURE / OVERLAY / RAW_ROW 同法:先比對該條一定要有的字)。
 ANY_HITS=''
 [[ "$CODE_MASKED" != *any* ]] || ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
@@ -183,8 +185,9 @@ ANY_HITS=''
   for my $i (0 .. $#orig) {
     my $line = $orig[$i];
     my $code = defined $masked[$i] ? $masked[$i] : "";
+    $code =~ s/(?<![A-Za-z0-9])\x27(?:[^\x27\\]|\\.)*\x27|"(?:[^"\\]|\\.)*"/""/g;
     my $allow = ($marks[$i] // "") =~ /\@any-allow:\s*.{8,}/; next if $line =~ /^\s*(\/\/|\*|\/\*)/;
-    if (!$prev && !$allow && ($code =~ /(:\s*any\b|\bas\s+any\b|<any>|\bany\[\]|Record<[^,]+,\s*any>)/)) {
+    if (!$prev && !$allow && ($code =~ /(:\s*any\b(?!\s+[A-Za-z])|\bas\s+any\b|<any>|\bany\[\]|Record<[^,]+,\s*any>)/)) {
       print(($i + 1) . ":$line");
       $hit_count++;
       last if $hit_count >= 5;

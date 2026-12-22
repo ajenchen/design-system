@@ -505,7 +505,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "47fc15a7e82ca310e503ba009e2c8d74b1779892a94678fa398f0502362b8f25",
+      "sha256": "4d49b03f0260b08da1ad5602584fb496ce2f61716f7f8fef748f001ecaa4a067",
       "mode": "644"
     },
     {
@@ -515,12 +515,12 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "1584c00055a9808c934595cba8e0e69b12a29916912b0e3a97e15d6d03cf838c",
+      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/report-template.md",
-      "sha256": "e91fc723c0b06297db1c255f1f113dfa3782adaae617b1d1edd53eddbc9a4e55",
+      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
       "mode": "644"
     },
     {
@@ -1120,7 +1120,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "e224554876892cfec928ed6dac8cdb8affb85c1654e1520f705e724987785f60",
+      "sha256": "7d75d2f38e9ea96d7dae21ceb80d7fcdcea94ce0c5f7905be382bed11b22bc9d",
       "mode": "644"
     },
     {
@@ -1130,12 +1130,12 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "1584c00055a9808c934595cba8e0e69b12a29916912b0e3a97e15d6d03cf838c",
+      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/report-template.md",
-      "sha256": "e91fc723c0b06297db1c255f1f113dfa3782adaae617b1d1edd53eddbc9a4e55",
+      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "6c0571be5e3e57cc634a135efc52d1e138f4ecdee4911c9ccfbe9a158f61fb72",
+      "sha256": "44096ab7736e2fd6153ec43c0295c0ef6397e4402751902a2b4b7ce3a26c6446",
       "mode": "644"
     },
     {

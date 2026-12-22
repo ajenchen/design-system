@@ -1751,6 +1751,7 @@
         {"id":"0.1.0-beta.168/useOverflowCollapse","surface":"export","change":"narrowed","target":"useOverflowCollapse","do":"直向的圖示欄(例:App Bar)放不下時,用 useOverflowCollapse({ orientation: 'vertical' }) 量高度把後面的收進「更多」,自己量高度的程式可以拿掉;不給參數照舊量寬,原用法不用改。容器裡沒註冊的內容變寬、或直屬子項增減時,現在會自動重收,為此手動重新掛載的可以拿掉。","spec":"src/patterns/action-bar/action-bar.spec.md「群組溢出的操作列」","paths":["packages/design-system/src/hooks/use-overflow-items.ts","packages/design-system/src/lib/layout-box.ts"],"backlog":["BL-633"]}
       ],
       "errata": [
+        {"supersedes":"0.1.0-beta.160/product-story-film.golden-exact","spec":"ds-canonical/skills/product-story-film/references/edit.md「改引擎：golden test」"},
         {"supersedes":"0.1.0-beta.151/storybook-10","spec":"ds-canonical/rules/story-rules.md「Storybook 版本與匯入路徑」"},
         {"supersedes":"0.1.0-beta.151/Field.view-usage","spec":"src/components/Field/field-controls.spec.md「Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)」"}
       ],

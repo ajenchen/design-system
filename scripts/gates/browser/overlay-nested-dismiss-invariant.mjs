@@ -347,13 +347,13 @@ function Field({ ctl }) {
     case 'inline': return (
       <InlineEdit label="狀態" value={v ?? 'todo'} onCommit={setV}
         renderRead={(x) => <Select mode="view" display="tag" value={x} options={STATUS} />}
-        renderEdit={(p) => <Select autoFocus display="tag" value={p.value} options={STATUS} defaultOpen onChange={(next) => { p.onChange(next); p.commit() }} />} />
+        renderEdit={(p) => <Select display="tag" value={p.value} options={STATUS} defaultOpen onChange={(next) => { p.onChange(next); p.commit() }} />} />
     )
     // 同一個 InlineEdit、編輯控件不開選單:焦點在編輯控件上按 Tab = 鍵盤 focusout 那條路(I-*-tab)
     case 'inline-tab': return (
       <InlineEdit label="狀態" value={v ?? 'todo'} onCommit={setV}
         renderRead={(x) => <Select mode="view" display="tag" value={x} options={STATUS} />}
-        renderEdit={(p) => <Select autoFocus display="tag" value={p.value} options={STATUS} onChange={(next) => { p.onChange(next); p.commit() }} />} />
+        renderEdit={(p) => <Select display="tag" value={p.value} options={STATUS} onChange={(next) => { p.onChange(next); p.commit() }} />} />
     )
     default: throw new Error('未知欄位 ' + ctl)
   }
