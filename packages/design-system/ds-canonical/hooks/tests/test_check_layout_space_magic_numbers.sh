@@ -2548,10 +2548,13 @@ code = {
     "unseen-needs-list": ("if listed and own_component else None", "if own_component else None"),
     "row-direction": ('or own_component) and not has_utility(attrs, "flex-col")', "or own_component)"),
     "row-component": ('(name in list_cell["row_elements"] or own_component)', 'name in list_cell["row_elements"]'),
+    "tree-row": ('if node["name"] in drawing:', "if False:"),
+    "control-row": ('return [("control-row" if any(is_field_control(kid) for kid in kids) else "row", False)]', 'return None if any(is_field_control(kid) for kid in kids) else [("row", False)]'),
+    "control-row-several": ('"control-row" if any(is_field_control(kid) for kid in kids) else "row"', '"row"'),
     "nested-list": ("if is_list_element(node) and name[:1].islower():", "if False:"),
     "item": ('if name in list_items or has_role(attrs, list_item_roles | {"option"}):', "if False:"),
     "listbox": ('list_container_roles | {"listbox"}', "list_container_roles"),
-    "same-file": ("    if inside is not None:\n        return rows_of(", "    if False:\n        return rows_of("),
+    "same-file": ("    if inside is not None:\n        # 樹狀", "    if False:\n        # 樹狀"),
     "same-file-wrapped": ("wrap = _COMPONENT_WRAP_RE.match(text, lo, hi)", "wrap = None"),
     "unseen": ("return [(name, False)] if listed and own_component else None", "return None"),
     "screen-reader-only": ('if "sr-only" in (jsx_prop(node, "className")[1] or "").split():', "if False:"),
@@ -2623,6 +2626,7 @@ lc silent "LC4. 子選單:開在旁邊的內容不算這一格" floating_compone
 lc silent "LC5. Item 零件組的列" row_parts "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
 lc silent "LC6. 同上,列的元素" row_elements "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
 lc silent "LC6b. 同上,整列是路由的 Link" row-component "$(lc_scroll "$LC_DIV" '{members.map((m) => <Link key={m.id} to={m.url} className="flex items-start"><ItemAvatar src={m.src} /><ItemContent label={m.name} /></Link>)}')"
+lc silent "LC6c. 同上,列尾端放角色選單" control-row "$(lc_scroll "$LC_DIV" '{members.map((m) => <div key={m.id} className="flex items-start gap-3 px-4"><ItemAvatar src={m.src} /><ItemContent label={m.name} /><Select options={roles} /></div>)}')"
 lc silent "LC7. 裡面一份 ul" nested-list "$(lc_scroll "$LC_DIV" "<ul>$LC_LI</ul>")"
 lc silent "LC8. 這一格自己就是 ul" item "$(lc_scroll "$LC_UL" "$LC_LI")"
 lc silent "LC9. role=listbox + role=option(同 TimePicker 的欄)" listbox "$(lc_scroll 'div role="listbox" className="flex flex-col py-2"' '{hours.map((h) => <button key={h} role="option">{h}</button>)}')"
@@ -2632,6 +2636,9 @@ lc silent "LC11. 列寫成同檔元件" same-file "$(lc_scroll "$LC_DIV" '{membe
   return ($LC_PARTS)
 }")"
 lc silent "LC12. 同上,包在 memo / forwardRef 裡" same-file-wrapped "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <SpaceItem key={s.id} s={s} />)}' 'const SpaceItem = React.memo(forwardRef<HTMLDivElement, Props>(({ s }, ref) => <DropdownMenuItem ref={ref}>{s.name}</DropdownMenuItem>))')"
+lc silent "LC12b. 樹狀清單:列元件裡面畫自己" tree-row "$(lc_scroll "$LC_DIV" '{pages.map((p) => <PageRow key={p.id} p={p} />)}' 'function PageRow({ p }: { p: Page }) {
+  return <><DropdownMenuItem>{p.name}</DropdownMenuItem>{p.children.map((c) => <PageRow key={c.id} p={c} />)}</>
+}')"
 lc silent "LC13. 捲到底才載入的定位點" anchor "$(lc_scroll "$LC_DIV" "$LC_MENU<div ref={sentinelRef} aria-hidden />")"
 lc silent "LC14. 只給讀屏的狀態" screen-reader-only "$(lc_scroll "$LC_DIV" "$LC_MENU<div role=\"status\" className=\"sr-only\">{message}</div>")"
 lc silent "LC15. 換了名字匯入" import-alias "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <Item key={s.id}>{s.name}</Item>)}')"
@@ -2655,8 +2662,9 @@ lc block "LCX10. 清單項裡只有輸入框" field-in-item "$(lc_scroll "$LC_UL
 lc block "LCX11. 清單只有一項" several "$(lc_scroll "$LC_UL" '<li><section><Input /></section></li>')"
 lc block "LCX12. li 不在清單裡" item-needs-list "$(lc_scroll "$LC_DIV" "$LC_LI")"
 lc block "LCX13. 別檔的列元件,這一格沒標成清單" unseen-needs-list "$(lc_scroll "$LC_DIV" "$LC_ROWS")"
-lc block "LCX14. 直排的零件(不是一列)" row-direction "$(lc_scroll "$LC_DIV" '<div className="flex flex-col"><ItemLabel>名稱</ItemLabel><Input /></div>')"
+lc block "LCX14. 直排的零件(不是一列)" row-direction "$(lc_scroll "$LC_DIV" '<div className="flex flex-col"><ItemLabel>名稱</ItemLabel><p>說明</p></div>')"
 # 擋:標成清單,裡面不是
+lc block "LCX14b. 只有一列「名稱 + 輸入框」" control-row-several "$(lc_scroll "$LC_DIV" '<div className="flex items-start"><ItemLabel>名稱</ItemLabel><Input value={name} /></div>')"
 lc block "LCX15. 標了清單,其實是輸入框" every-one "$(lc_body "$LC_REGION" "<Input value={q} />$LC_ROWS")"
 lc block "LCX16. 標了清單,其實是一段說明" see-through "$(lc_body "$LC_REGION" "請先選擇範圍$LC_ROWS")"
 lc block "LCX17. 列的後面接一張表單" several "$(lc_body "$LC_REGION" "$LC_ROWS<InviteForm />")"

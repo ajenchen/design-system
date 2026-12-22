@@ -1242,6 +1242,9 @@ def is_stacked(node):
     return not has_any_utility(attrs, {"grid"} | inline_displays) and (not has_utility(attrs, "flex") or has_utility(attrs, "flex-col"))
 
 
+drawing = []
+
+
 def component_draws(lines, node):
     """同檔定義的元件真正畫出來的東西;不是同檔的,或看不出來 = None。"""
     name, text = node["name"], jsx_tree(lines)["text"]
@@ -1300,7 +1303,14 @@ def row_kinds(lines, node, listed, depth):
         return []
     inside = component_draws(lines, node)
     if inside is not None:
-        return rows_of(lines, inside, listed, depth)
+        # 樹狀清單的列會畫自己:裡面那一份跟外面同一種,看過就不再往下
+        if node["name"] in drawing:
+            return []
+        drawing.append(node["name"])
+        try:
+            return rows_of(lines, inside, listed, depth)
+        finally:
+            drawing.pop()
     attrs, imports = node["attrs"], imports_from(lines, "ds_imports", r"[^'\"\n]*design-system[^'\"\n]*")
     head, _, tail = node["name"].partition(".")
     name = imports.get(node["name"]) or (tail if tail and (head == "DS" or head + "." in imports) else node["name"])
@@ -1324,7 +1334,8 @@ def row_kinds(lines, node, listed, depth):
         (name in list_cell["row_elements"] or own_component) and not has_utility(attrs, "flex-col")
         and any(kid["name"].removeprefix("DS.") in list_cell["row_parts"] for kid in kids)
     ):
-        return [("row", False)]
+        # 成員列尾端放角色選單是列;只有「名稱 + 輸入框」一列的是表單
+        return [("control-row" if any(is_field_control(kid) for kid in kids) else "row", False)]
     if name in list_items or has_role(attrs, list_item_roles | {"option"}):
         return [("item", False)] if listed and not (kids and all(is_field_control(kid) for kid in kids)) else None
     return [(name, False)] if listed and own_component else None
