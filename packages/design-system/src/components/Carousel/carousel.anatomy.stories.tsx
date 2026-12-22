@@ -24,15 +24,15 @@ type Story = StoryObj
 // 展示 / 設計原則 / 設計規格三層用同一組真實照片,資料只住 ./_carousel-demo.ts(為什麼用真實照片、seed 怎麼找的都寫在那裡)。
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址:展示頁因稽核 A113 換了照片,這裡沒跟上(「推薦目的地 京都」配海鷗照,PV2 反駁 #2);
 // 這段註解原本還寫「設計原則層刻意用輕量 gradient placeholder、media 來源與此二層不同」—— 原則頁早已改用同一組照片,一併刪。
-// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(bg-foreground)——那是 token 色票
-// 非 slide 內容,用純色才能精準標 dot 的 bg-on-emphasis/60 · /80 · 全(--on-emphasis = white)token。
-// 外框固定 data-theme="light":--foreground 會隨主題翻成白、--on-emphasis 不翻,不固定的話深色主題會變成白點疊白底。
+// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色模式的 bg-canvas)——那是 token 色票
+// 非 slide 內容,用純色才能精準標 dot 的 bg-foreground/60 · /80 · 全。外框固定 data-theme="dark",跟元件在照片上的做法相同。
 
 const slides = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 720, 360) }))
 
 const SampleSlide = ({ label, image, height = 240 }: { label: string; image: string; height?: number }) => (
   <div
-    className="rounded-md overflow-hidden flex items-end p-6 text-on-emphasis bg-cover bg-center"
+    data-theme="dark"
+    className="rounded-md overflow-hidden flex items-end p-6 text-foreground bg-cover bg-center"
     style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${image})`, height }}
   >
     <div className="relative z-10">
@@ -228,7 +228,7 @@ export const ColorMatrix: Story = {
 
       <div>
         <H3>照片上的指示點</H3>
-        <Desc>目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
+        <Desc>照片上固定使用深色模式的顏色。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
         <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
@@ -236,30 +236,33 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>inactive</Td>
                 <Td mono>6 × 6 px</Td>
-                <Td mono>bg-on-emphasis/60</Td>
+                <Td mono>bg-foreground/60</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-on-emphasis/60" />
+                  {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
+                  <div data-theme="dark" className="bg-canvas p-4 rounded-md inline-block">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-foreground/60" />
                   </div>
                 </Td>
               </tr>
               <tr>
                 <Td mono>hover</Td>
                 <Td mono>6 × 6 px</Td>
-                <Td mono>bg-on-emphasis/80</Td>
+                <Td mono>bg-foreground/80</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-on-emphasis/80" />
+                  {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
+                  <div data-theme="dark" className="bg-canvas p-4 rounded-md inline-block">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-foreground/80" />
                   </div>
                 </Td>
               </tr>
               <tr>
                 <Td mono>active</Td>
                 <Td mono>24 × 6 px</Td>
-                <Td mono>bg-on-emphasis</Td>
+                <Td mono>bg-foreground</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-6 h-1.5 rounded-full bg-on-emphasis" />
+                  {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
+                  <div data-theme="dark" className="bg-canvas p-4 rounded-md inline-block">
+                    <span className="inline-block w-6 h-1.5 rounded-full bg-foreground" />
                   </div>
                 </Td>
               </tr>
