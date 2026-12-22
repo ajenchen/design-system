@@ -1675,6 +1675,7 @@ suite: try {
       ['登記的是另一條規則', [[invoiceCell, /^- 手刻 raw <table>/, '- native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:#)']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
       ['這一處沒登記', [[invoiceCell, /^- 手刻 raw <table>/, null]], ['GOV-CONTENT-001']],
       ['登記過的那一處修好了', [[refundCell, null, '#:<p className="mt-#">Refund closed</p>']], ['GOV-CONTENT-DEBT-002']],
+      ['同一支檢查、另一段的標題', [[refundCell, /^🚨 /, '🚨 COLOR-TOKEN BLOCKER(P#) — 這一格登記的是另一段']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
       ['規則一樣、位置不同', [[invoiceCell, /^- 手刻 raw <table>/, '- 手刻 raw <table><thead>/<tbody> 資料表(第 # 行 <table>)→ 必用 <DataTable>']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
     ]) {
       writeFileSync(debtBaselinePath, recordedAs(edits))
@@ -1759,7 +1760,7 @@ suite: try {
     const extraCount = 1000
     const extra = Array.from({ length: extraCount }, (_, index) => ({
       fingerprint: sha(`historical-finding-${index}`).slice(0, 16),
-      text: `${target.file}: inline style padding 13px / color #ff0000 on a hand-built table cell (historical finding #, fixed in a later release; padding text so the report exceeds the pipe buffer)`,
+      text: '#: <td style={{ padding: "#px", color: "#ff#" }}>historical finding #, fixed in a later release; shaped like the source line a check quotes, and long enough that the whole report exceeds the pipe buffer</td>',
       registration,
     }))
     target.items = [...target.items, ...extra].sort((left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)

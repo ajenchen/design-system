@@ -501,7 +501,8 @@ DisabledState / DisabledGroup 請用 Disabled。"
     {
       echo ""
       echo "╔═══ R2 slot_split — manual story 拆分違規 ═══"
-      printf '%s\n' "$violations"
+      # 每一筆發現帶「• 」:登記比對靠記號分辨發現與說明(governance-check.mjs contentDebtFinding)
+      printf '%s\n' "$violations" | sed '/./s/^/• /'
       echo "只有情境拆分可在檔首用 // @story-split-rationale: 說明原因。"
     } >&2
     record_worst 2

@@ -4315,13 +4315,15 @@ if (pathEntryExists(contentDebtBaselineFile)) {
 }
 // ── 登記對的是「哪條規則 + 哪一行內容」,不是檢查印的字 ──────────────────────────────────
 // 逐字相同的先配掉;剩下的行分兩種:
-//   發現 = 引到原始碼的行(`12: <程式>`、`[標籤] class`)、規則那一句(`- …`)、每一段的標題(`🚨` / `┄┄┄`)、任何檢查自己沒寫死的字;
-//   說明 = 檢查原始碼裡固定的字(怎麼改、規格在哪),只差這一檔的路徑也算。
+//   發現 = 引到原始碼的行(`12: <程式>`、`> <程式>`、`[標籤] class`)、規則那一句(`- …`、`• …`)、每一段的標題(`🚨` / `┄┄┄` / `╔═══` / `❌ R9`)、任何檢查自己沒寫死的字;
+//   說明 = 檢查原始碼裡固定的一整行(怎麼改、規格在哪),只差這一檔的路徑也算;只有一個英文字串的行不算(那是抓到的 class、變數名)。
+// 所以檢查印的每一筆發現都要帶上面那些記號之一;沒有記號的固定句子會被當成說明。
 // 說明改字、增減都不算新發現,也不算登記過的消失;發現才會擋。沒有任何發現可以對的報告照舊逐字比。
 // 以前每改一次說明就要手寫一列「舊字 → 新字」,漏寫就讓產品登記過的檔在升版時重新被擋(0.1.0-beta.168 候選版:16 個檔 18 筆)。
+// 放寬只准放到這裡:同一支檢查的兩份不同報告,後一份有登記裡沒有的發現就要擋(拿 15 支檢查自己測試的輸出兩兩交叉比過)。
 const contentDebtHookText = new Map()
-const plainHookText = (text) => text.replace(/\\/g, '').replace(/[0-9]+/g, '#').replace(/\s+/g, ' ')
-/** 這支檢查的原始碼 + 共用程式庫,正規化成跟報告行同一種寫法 */
+const plainHookText = (text) => text.replace(/\\n/g, '\n').replace(/\\/g, '').replace(/[0-9]+/g, '#').replace(/[^\S\n]+/g, ' ')
+/** 這支檢查的原始碼 + 共用程式庫,正規化成跟報告行同一種寫法(換行留著,才分得出一整行) */
 const hookTextOf = (hookName) => {
   if (!contentDebtHookText.has(hookName)) {
     const hook = (manifest?.ciReplay || []).find((item) => (item.sourceHook || item.file) === hookName)
@@ -4331,32 +4333,49 @@ const hookTextOf = (hookName) => {
   }
   return contentDebtHookText.get(hookName)
 }
-/** 一行報告說的是哪條規則(rule)、哪裡(at);null = 看不出是發現的行 */
+/** 檢查裡有沒有寫死這一整句:前後要到行首尾、引號或變數為止。只是某一行裡的一小段(例如註解裡的例子)不算 —— 那可能是抓到的內容剛好同字 */
+const isFixedHookText = (text, hookText) => {
+  const wanted = plainHookText(text).trim()
+  if (!wanted) return true
+  for (let at = hookText.indexOf(wanted); at >= 0; at = hookText.indexOf(wanted, at + 1)) {
+    if (/(?:^|[\n"'`}]|\$\w+) *$/.test(hookText.slice(Math.max(0, at - 48), at)) && /^ *(?:$|[\n"'`$%])/.test(hookText.slice(at + wanted.length, at + wanted.length + 48))) return true
+  }
+  return false
+}
+/** 一行報告說的是哪條規則(rule;parts = 括號外的每一段)、哪裡(at)、括號裡還寫了什麼(asides);null = 看不出是發現的行 */
 const contentDebtFinding = (text) => {
-  const quoted = /^(?:#+ ?[:：]|\[[^\]]+\]) ?(\S.*)$/u.exec(text)
-  if (quoted) return { rule: '', at: quoted[1] }
-  if (/^(?:🚨|⚠|┄)/u.test(text)) return { rule: '', at: '<section>' }
+  const quoted = /^(L?#+ ?[:：]|>|\[[^\]]+\]) ?(\S.*)$/u.exec(text)
+  if (quoted) return { rule: quoted[1].startsWith('[') ? quoted[1] : '', parts: [quoted[1]], at: quoted[2], asides: [] }
+  if (/^(?:🚨|⚠|┄|╔|❌ [A-Z]+\.?#)/u.test(text)) return { rule: text, parts: [text], at: '<section>', asides: [] }
+  if (text.startsWith('• ')) return { rule: text, parts: null, at: '', asides: [] } // 缺哪一項寫在句子裡,只認逐字相同
   if (!/^(?:- |🔍|\[)/u.test(text)) return null
   // 規則句 = 括號外、第一個「→」之前(後面是怎麼改);括號裡帶數字的是位置(第 # 行 …),引規格(.md)或教豁免的不是
   const at = []
-  let rule = ''
+  const asides = []
+  const parts = ['']
   let group = ''
   let depth = 0
-  for (const char of text) {
+  for (const char of text.replace(/^- /, '')) {
     if ('(（'.includes(char) && depth++ === 0) group = ''
     if (depth) group += char
     else if (char === '→') break
-    else rule += char
-    if (')）'.includes(char) && depth && --depth === 0 && group.includes('#') && !group.includes('.md')) at.push(group)
+    else parts[parts.length - 1] += char
+    if (')）'.includes(char) && depth && --depth === 0) {
+      parts.push('')
+      if (!group.includes('.md')) (group.includes('#') ? at : asides).push(group)
+    }
   }
-  return { rule: rule.replace(/\s+/g, ' ').trim(), at: at.join('') }
+  return { rule: parts.join('').replace(/\s+/g, ' ').trim(), parts: parts.map((part) => part.trim()).filter(Boolean), at: at.join(''), asides }
 }
-/** 同一條規則換了說法:舊的那句檢查裡已經找不到,而且兩句有一半以上的字(相鄰兩字)相同 */
+/**
+ * 同一條規則換了說法:舊的那句檢查裡已經找不到、新的這句整句寫死在檢查裡,而且兩句有一半以上的字(相鄰兩字)相同。
+ * 新的這句夾著抓到的內容(名字、class)就不算換說法 —— 分不出是改字還是抓到別的東西,照擋。
+ */
 const isRewordedRule = (from, to, hookText) => {
-  if (from === to) return true
-  if (!from || !to || hookText.includes(plainHookText(from))) return false
+  if (from.rule === to.rule) return true
+  if (!from.rule || !to.rule || !from.parts || !to.parts || from.parts.every((part) => hookText.includes(plainHookText(part))) || !to.parts.every((part) => hookText.includes(plainHookText(part)))) return false
   const pairs = (value) => new Set([...value].slice(0, -1).map((char, index) => char + [...value][index + 1]))
-  const [left, right] = [pairs(from), pairs(to)]
+  const [left, right] = [pairs(from.rule), pairs(to.rule)]
   return 4 * [...left].filter((pair) => right.has(pair)).length > left.size + right.size
 }
 /**
@@ -4374,17 +4393,19 @@ const compareContentDebt = ({ file, hook, rows }, recorded) => {
   if (!recorded.length || !rows.length || !rows.some((row) => contentDebtFinding(row.text))) return { fresh: left, stale: available, kept, notes: [] }
   const hookText = hookTextOf(hook)
   const fileText = normalizeContentDebtText(file, [])
-  const fixedText = (row) => row.text.split(fileText).every((part) => hookText.includes(plainHookText(part).trim()))
+  const fixedText = (row) => !/^[!-~]+$/.test(row.text) && row.text.split(fileText).every((part) => isFixedHookText(part, hookText))
   const fresh = []
   const notes = []
   for (const row of left) {
     const finding = contentDebtFinding(row.text)
     if (!finding) { (fixedText(row) ? notes : fresh).push(row); continue }
+    const quotes = finding.asides.filter((aside) => !hookText.includes(plainHookText(aside)))
     // 登記檔只存前 240 字:存不下的那幾行看不出後面有沒有多東西,只認逐字相同
     const at = available.findIndex((item) => {
       const known = item.text.length < 240 ? contentDebtFinding(item.text) : null
       // 登記時沒報位置(at 是空的)= 那時就是整檔算一筆;之後開始報位置,還是同一筆
-      return known !== null && (known.at === finding.at || (known.rule !== '' && known.at === '')) && isRewordedRule(known.rule, finding.rule, hookText)
+      return known !== null && (known.at === finding.at || (known.rule !== '' && known.at === ''))
+        && quotes.every((quote) => item.text.includes(quote)) && isRewordedRule(known, finding, hookText)
     })
     if (at >= 0) kept.push([available.splice(at, 1)[0], row])
     else fresh.push(row)
