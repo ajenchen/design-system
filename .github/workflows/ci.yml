@@ -1,9 +1,6 @@
-# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」 sha:c1bed065ce5e
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496);本宣告引的那一句仍留在 AGENTS.md、一字未改,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:a2e73f262aad
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);PR 判定就在本檔已跑的 test:gate-reachability,本檔宣告的 PR CI 必過那一層沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#Preconditions 「會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的」 sha:e211b3bd0cb9
+# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」
+# @implements packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#Preconditions 「會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的」
 name: CI
 
 on:
@@ -695,9 +692,9 @@ jobs:
           # 規格那一段寫「機械強制」,2026-11-17 對帳時它其實只在夜間跑(8f824bc7 把規格改成照實寫);這裡讓那句話成真。純靜態,約 1 秒。
           node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs
           # 以下 17 支同一批接上(2026-11-20 逐支在 HEAD 上跑過,主判定與紅面都 exit 0;本機主判定逐支 0–1 秒、紅面逐支 0–2 秒)。
+          # 只列配對測試的那幾支,第一步就是對真實原始碼跑閘本身(runGateBaseline,輸出照印),不另列一行(0.1.0-beta.168 起)。
           # 會暫時改 repo 檔的紅面都在 finally 寫回;最慢的兩支(audit-orphan-tokens 與它的紅面)在平行的 governance-control-plane job。
           # DataTable 列高只有一套(0.1.0-beta.160 BL-168 (3)(7)):程式裡不得再出現第二種行高模式的記號(autoRowHeight / effectiveAutoRow / rowHeight 參數 / 'hug');配對測試注入必紅、只寫在註解裡不紅。
-          node scripts/gates/static/audit-data-table-row-mode-ssot.mjs
           node scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs
           # 每一類病根都有防線 / 具體計畫 / 稽核維度兜底(ds-canonical/references/failure-class-registry.json,deep-audit dim 91)。
           node scripts/gates/static/audit-failure-class-coverage.mjs --check
@@ -721,23 +718,16 @@ jobs:
           node scripts/gates/static/audit-linkto-integrity.mjs --check
           node scripts/tests/gates/static/test-audit-linkto-integrity.mjs
           # hover 延遲三檔只住 motion.ts、四個消費者的檔位凍結、正式程式不寫數字延遲(motion.spec.md「適用對照表」)。
-          node scripts/gates/static/audit-motion-delay-invariants.mjs
           node scripts/tests/gates/static/test-audit-motion-delay-invariants.mjs
           # spec 之間 `<name>.spec.md` 的指標都指到存在的檔(改名 / 刪 spec 後漏改的死指標)。
-          node scripts/gates/static/audit-spec-deadlinks.mjs --check
           node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs
           # 資料夾 / story 標題 / 主 spec 的 isInternal 三個分類訊號一致、Autodocs 照分類、側欄順序照 story-governance/category-matrix.json。
           node scripts/tests/gates/static/test-category-classification-invariant.mjs
           # 隨 npm 出貨的兩個套件沒有 preinstall / install / postinstall(consumer 用 --ignore-scripts 或離線安裝 = 普通安裝)。
-          node scripts/gates/static/check-clean-install-safety.mjs --check
           node scripts/tests/gates/static/test-check-clean-install-safety.mjs
           # 治理文件不寫「CLAUDE.md 第 N 行」、不引用已改名的章節,產品 spec 不提 CLAUDE.md(原本只在每週一的 packaging-canary 跑)。
-          node scripts/gates/static/check-skill-deadref.mjs --check
           node scripts/tests/gates/static/test-check-skill-deadref.mjs
-          # 舊指令已共用上方連結掃描，保留相容入口的測試。
-          node scripts/tests/gates/static/test-check-story-linkto-targets.mjs
           # 每個公開元件都有展示 / 設計規格 / 設計原則三層 story(--check 不寫報告檔)。
-          node scripts/gates/static/check-three-layer-stories.mjs --check
           node scripts/tests/gates/static/test-check-three-layer-stories.mjs
           # 列 / 項目宿主裡不得手刻行內動作鈕(patterns/element-anatomy/inline-action.spec.md)。
           node scripts/gates/static/inline-action-hand-craft-invariant.mjs
@@ -775,8 +765,7 @@ jobs:
           # 一組選項的 Checkbox 一律包 <CheckboxGroup>(zero-gap canonical,checkbox.spec.md),不手刻 <div flex|grid|space-y-N>;
           # 各自獨立的「單一同意」勾選框用逐行豁免 @checkbox-group-handcraft-ok,出處要引得出 spec 原文。
           # 2026-11-21(knowledge-prune WP-21b)接上:11-20 那批時它在 HEAD 上紅(3 筆手刻開關列),WP-17(904d00b4、c2d35677)修好後
-          # 主判定、--selftest 判定表、配對 meta-test 都 exit 0。純靜態,本機三條合計約 2 秒。
-          node scripts/gates/static/checkbox-group-handcraft-invariant.mjs
+          # --selftest 判定表、配對 meta-test(含主判定)都 exit 0。純靜態。
           node scripts/gates/static/checkbox-group-handcraft-invariant.mjs --selftest
           node scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs
           # 豁免標記到期複查(2026-11-21,knowledge-prune WP-24;2026-11-20 那時它在 HEAD 上紅,所以列在下一段沒接):配對 meta-test 把時鐘釘在
@@ -787,10 +776,10 @@ jobs:
           node scripts/tests/tools/test-exemption-expiry-invariant.mjs
           # 同一份「只在夜間可達」清單裡刻意沒接的(2026-11-20 逐支在 HEAD 上跑過;接紅閘等於讓每個 PR 一起紅,所以紅的先留在夜間、原因記在這裡):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(audit-a11y 2026-11-26 已接進 verify-browser-a11y;它的欠債清單判定表 2026-11-30 起在上面
-          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境的真查 —— check-branch-protection(GitHub API)、
+          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境的真查 —— check-branch-protection(GitHub API,真查由 release:status / release:auto 每輪讀)、
           #     check-src-republish(npm registry)、check-codex-freshness(讀寫本機 ~/.codex 設定)—— 仍不在 PR;
-          #   工具 / 報告 —— audit-hook-quality、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、run-gate-meta-tests、check-plugin-installed。
-          #   2026-12-07(BL-279 trig2b):上面兩類九支裡,除了 run-gate-meta-tests(夜間執行器本身)以外八支的配對 meta-test(不連網、注入假函式 / 本機夾具)改在 governance-control-plane 的
+          #   工具 / 報告 —— audit-hook-quality、dispatch-audit-dims、prepare-deep-audit-run、run-gate-meta-tests、check-plugin-installed。
+          #   2026-12-07(BL-279 trig2b):上面兩類八支裡,除了 run-gate-meta-tests(夜間執行器本身)以外七支的配對 meta-test(不連網、注入假函式 / 本機夾具)改在 governance-control-plane 的
           #   「Deterministic checks that used to run only in skills / weekly / hooks」每個 PR 跑,改壞它們的判法 PR 上就紅。
           #   audit-coverage-matrix 的主判定本來就在下面「Focused governance…」那一步經 governance-build-graph --check
           #     → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
@@ -912,7 +901,6 @@ jobs:
           # 這支原本只在每週一的 packaging canary 跑,PR #169 寫進 historical-bugs.md 的裸檔名 PR CI 沒有這道閘、抓不到,合併後隔週才會紅。
           # 本機 < 1 秒;meta-test 逐面驗:裸檔名指到 scripts / hooks / 根目錄以外、完整路徑檔案不在、workflow 呼叫不存在的腳本 → 紅;
           # 完整路徑或帶簽出前綴(`$GITHUB_WORKSPACE/`、`trusted/`)而檔案在 → 綠;宣告要掃的目錄 0 份收進來 → 儀器失效。
-          node scripts/gates/static/check-dangling-infra-ref.mjs --check
           node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs
           # governance:check 重播的副檔名預篩(2026-12-04,BL-152 第 3 步):每支出貨重播 hook 的宣告 = 下一行的提早結束條件(少一個 /
           # 多一個 / 沒宣告 / 兩行宣告 → 必紅,突變表直接套在每支真 hook 上)、fork manifest 的 pathSuffixes = 原始碼宣告、
@@ -3971,10 +3959,12 @@ jobs:
     # 0.1.0-beta.167:那段空等 = Playwright browser.close() 每個關不掉的 --single-process 瀏覽器等滿 30 秒才強制關(2 / 3 個 × 30 秒),
     # 收尾改 lib/launch-browser.mjs closeBrowsersAtExit(同時關、最多等 5 秒就結束行程;兩面 scripts/tests/test-close-browsers-at-exit.mjs)。
     # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
+    # 0.1.0-beta.168 六格 → 十格(同一做法,不調高上限):突變長到 84 個時六格是 21.8–21.9 分(三格)與跑滿 25 分被切掉(另三格,run 50984931553),
+    # 之後又加到 93 個。估:每格約 9–10 個 ≈ 16 分,第 0 格再加基準約 4 分 ≈ 20 分(80%)。讓每個突變變快的做法另做,做到就把格數收回。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
+        shard: ['0/10', '1/10', '2/10', '3/10', '4/10', '5/10', '6/10', '7/10', '8/10', '9/10']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -4666,7 +4656,7 @@ jobs:
           node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs
           # 2026-12-07(BL-279 trig2b,凍結名單 nightlyOnly 9 支收掉 8 支):下面幾支是那 8 支的配對 meta-test,以前只在夜間 harness(run-gate-meta-tests)跑,
           # 改壞它們要隔天才紅。全部不連網(注入的假函式 / 本機夾具),本機秒數(負載 45–88):hook-quality 4、branch-protection 1、
-          # codex-freshness 7 + 0、plugin-installed 0、src-republish 1、neutral-audit-evidence 3(consolidate-audit-material / dispatch-audit-dims)、
+          # codex-freshness 7 + 0、plugin-installed 0、src-republish 1、neutral-audit-evidence 3(dispatch-audit-dims)、
           # verify-deep-audit-coverage 32(prepare-deep-audit-run;CI_ATTESTED 的驗收由上面 test-deep-audit-ci-attestation 守)。run-gate-meta-tests 的隔離測試刻意不接:
           # gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,PR 跑隔離測試 ≠ PR 跑整條夜間 lane(M37),接了會把全部
           # 夜間 meta-test 誤算成 PR 可達。這個 job 不在 PR 關鍵路徑上

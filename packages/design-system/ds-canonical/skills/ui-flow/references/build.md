@@ -4,7 +4,7 @@
 
 ## 從產品狀態產生流程
 
-一個功能沿用一則 story。新接入時，依已安裝的 `@qijenchen/storybook-config/README.md`「讓流程跟著產品更新」，用 `defineUiFlow` 重用產品狀態與操作。標記 `ui-flow`，由當次建置用 `sync.mjs --write` 產生取景，驗收時用 `--check`。只修改 JSX 無法推斷新增的任務。監看重建完成後請重新整理。
+一個功能沿用一則 story。新接入時，依已安裝的 `@qijenchen/storybook-config/README.md`「讓流程跟著產品更新」，用 `defineUiFlow` 重用產品狀態與操作。標記 `ui-flow`，由當次建置用 `$FLOW/sync.mjs --write` 產生取景，驗收時用 `--check`。只修改 JSX 無法推斷新增的任務。監看重建完成後請重新整理。
 
 ## 既有 graph 與 steps
 
@@ -39,7 +39,7 @@ Storybook 建索引時只讀取靜態宣告。保持 name 與 graph.title 相同
 ## 流程資料與操作
 
 - `sections.json` 有 title、start、nodes、journeys、links。節點 ID 用穩定的短英文，保留 overview 給畫布使用。節點包含 title 和 detail。除入口外，每個節點用 from、action 和 trigger 說明如何重播。
-- 例如從清單進入表單的節點可寫成 `{"title":"填寫名稱","detail":"名稱必填。","from":"list","action":"新增區段","trigger":{"role":"button","name":"New section"}}`。角色和名稱以頁面實際的無障礙資訊為準。重名時可加 scope 限定對話框或標題，懸停後出現的操作加 hoverText。一般返回線指向實際可點的按鈕或選項。
+- 例如從清單進入表單的節點可寫成 `{"title":"填寫名稱","detail":"名稱必填。","from":"list","action":"新增區段","trigger":{"role":"button","name":"New section"}}`。角色和名稱以頁面實際的無障礙資訊為準。重名時可加 scope 限定對話框或標題，懸停後出現的操作加 hoverText，填同一列看得到且只出現一次的文字。同一畫面可以有多個。一般返回線指向實際可點的按鈕或選項。
 - journeys 逐條指定 id、title、goal、從起點開始的 path。可用 displayFrom 收起共用前段，用 branchOf 將例外路徑接回主線。其他連線放在 links，每筆包含 from、to、action 和 trigger。沒有回跳時用空陣列。
 - 若 `links` 用 `{"key":"Escape"}` 回跳，畫布與 Mermaid 只在來源節點標記 `keyboardDemo: true` 時畫出。主路徑的必要步驟仍保留。鍵盤示範在重播與快速進入時須重現相同焦點。
 - `steps(doc)` 回傳以節點 ID 為鍵的操作。每個非同步函式從上一狀態開始，只做該步操作，回傳能證明新狀態的真實可見元素。用 `storybook/test` 的 within、userEvent 和 waitFor。用傳入的 doc 取得原型內的元素，含掛在 body 的浮層。不要使用固定延遲。

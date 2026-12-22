@@ -21,7 +21,7 @@
 #   - 讀不懂輸入(jq / awk 失敗)→ GOVERNANCE_INTEGRITY exit 70,不當成「沒命中」放行。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/references/principle-dim-map.json#hooks.story_determinism.note 「story 禁 Date.now/Math.random 非決定性」 sha:33ebe681c72b
+# @implements packages/design-system/ds-canonical/references/principle-dim-map.json#hooks.story_determinism.note 「story 禁 Date.now/Math.random 非決定性」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

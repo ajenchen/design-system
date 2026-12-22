@@ -18,7 +18,7 @@
  * 互斥的 JSX 分支不互比。各條件分別比對分支內部與同列常駐區塊，不推測獨立條件能否同時成立。
  * 量不了的寫法(色名不是字面字串、hue 列的 callback 沒經 CAT_SUBTLE_TOKENS)→ 儀器失效,exit 2,不是通過。
  *
- * @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#設計規格品質規則 「淺色與深色展開到底都必須是不同的顏色」 sha:014ef2bb6ed7
+ * @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#設計規格品質規則 「淺色與深色展開到底都必須是不同的顏色」
  * @gate-contract
  *   保證: 結構圖同一列裡,作者用不同色名(或色相)標的零件,畫出來的字色與底色真的不同(淺色、深色都是)
  *   紅: 任一列有兩個不同色名在淺色或深色展開成同一組顏色 → 指名檔案:行號、兩個色名與展開結果,exit 1;

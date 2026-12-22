@@ -1,13 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit Button 狀態 「**新建**(Create) | **不看填了沒、填對沒,一律 enabled**」 sha:859facb25fdc
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「是「並列/區塊/chrome/header→content/content→action 的 macro 結構間距、規則說該縮放」→ 用 token」 sha:07dceb13de8c
- * @implements-reviewed 2026-12-22: layoutSpace 的「機械強制」段只補兩句(一排 Tag 也認得;`.css` 用同一份判定),本檔引用的那一句一字未改,判定不用改
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「字級 + 上下留白一起給,以零件自組的列一律用它」 sha:a4fff7b0de83
- * @implements-reviewed 2026-12-10: 同段最後一句「列跟著頭像長高」把「目前只有 MenuItem 內建」改成「以零件自組的列由 ItemAvatar 設」(BL-390);本檔引用的「字級 + 上下留白一起給」一字未改,(e) 列留白的判定不用改
- * @implements-reviewed 2026-12-12: 同段最後一句「列跟著頭像長高」的設值者補上 CheckboxGroup / RadioGroup 裡的 SelectionItem(BL-441,寫入者清單照實補齊);本檔引用的「字級 + 上下留白一起給,以零件自組的列一律用它」一字未改,(e) 列留白的判定不用改
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#可以調的地方 「裸的 `var(--field-px)` 是欄位控件的左右,不是列的」 sha:2321740e7d8e
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」 sha:056ed8b2f4ab
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit Button 狀態 「**新建**(Create) | **不看填了沒、填對沒,一律 enabled**」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「是「並列/區塊/chrome/header→content/content→action 的 macro 結構間距、規則說該縮放」→ 用 token」
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「字級 + 上下留白一起給,以零件自組的列一律用它」
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#可以調的地方 「裸的 `var(--field-px)` 是欄位控件的左右,不是列的」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」
  * @gate-contract
  *   保證: DS 的 story 三層(展示 / 設計規格 / 設計原則,不含 test-only 夾具)不會「新增」四種範例層漂移 ——
  *         (a) 新建表單停用主送出鈕、(b) 寫死間距、(c) 用 div / p 做標題、(d) DS 沒有的字級 / 顏色 class(含任意字級 text-[Npx]);

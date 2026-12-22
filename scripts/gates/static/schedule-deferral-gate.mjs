@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
+ * @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」
  * @gate-contract
  *   保證: (a) 待辦正本相對 --base(預設 origin/main)沒有任何一項「預定版本往後移 / 從這一版拿掉」而沒有合格延後理由
  *         (user 原話逐字附出處 / 依賴另一項未完成 / human-only scope / 外部依賴 / 發布後 / 分診不符(逐條寫 ①②③ 為什麼不符、這一項只記錄、

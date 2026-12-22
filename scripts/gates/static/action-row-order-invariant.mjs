@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#二、標準結構 「**對齊方向的決定**：操作列有標題時，標題在左、按鈕靠右（最常見）。操作列沒有標題時，按鈕靠左」 sha:31b999703c18
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左」 sha:496b22e3e639
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「同 variant 內，danger 排在非 danger 之後（遠離主要焦點）」 sha:496b22e3e639
-// @implements-reviewed 2026-12-22: action-bar.spec.md「三、Variant 與排序」拿掉沒有來源的「World-class consensus(2026-05-20 WebFetch verified)」清單與「Gmail 的教訓：Delete 從預設可見改為隱藏」括號(BL-025);留下「頻率不夠高或不可逆的破壞性操作，攤開只會增加誤觸風險」與「**Variant 選擇 narrow scope**(2026-05-20)」;排序、danger 在後與 pressed 那張表一字未改,判定不用改
-// @implements-reviewed 2026-12-11: action-bar.spec.md「三、Variant 與排序」這版只把「允許 variant」列的括號從「`link` 是導覽語意」改成指向 button.spec.md Variant 表與「連結的三種樣子」(BL-432;link 仍不屬於操作列);本檔實作的全局排序與同 variant 內 danger 在後兩句沒變,判定不用改
-// @implements packages/design-system/src/components/Button/button.spec.md#垂直排列 「**最希望被點擊的按鈕放最上方**——視覺動線由上往下。」 sha:4baed58fa866
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#二、標準結構 「**對齊方向的決定**：操作列有標題時，標題在左、按鈕靠右（最常見）。操作列沒有標題時，按鈕靠左」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「同 variant 內，danger 排在非 danger 之後（遠離主要焦點）」
+// @implements packages/design-system/src/components/Button/button.spec.md#垂直排列 「**最希望被點擊的按鈕放最上方**——視覺動線由上往下。」
 /**
  * @gate-contract
  *   保證: DS 裡每一列按鈕(stories / 元件原始碼 / 範本裡的 ButtonGroup、手寫 flex 按鈕列、Dialog / Sheet / Popover / Surface footer、
@@ -42,7 +40,7 @@
  *     Button:它本身不算一列,裡面的按鈕算進它所在的那一列(2026-10-20 獨立複核 R1b-T6:原本 Dialog 頁腳的「取消」包在 DialogClose
  *     裡,整列只剩一顆 primary,順序從來沒比過)。
  *     有字的 Button 才排序(排序規則 action-bar.spec.md:117;iconOnly 是工具層 / 溢出,:121「溢出按鈕（···）排除在全局排序之外」/ 第二節「工具層永遠在業務層右側」不參與全局排序);
- *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(:115)。
+ *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(action-bar.spec.md「業務操作」)。
  *     子節點帶 `mr-auto` 的那顆把列切成左右兩群(左群靠左、右群靠右且左群就是它的「標題」—— DatePicker footer「此刻 | 確定」)。
  *   · 對齊:SurfaceFooter / DialogFooter / SheetFooter / PopoverFooter = 靠右(owner 已規定,不需標題);ButtonGroup align="end" /
  *     className 有 justify-end / 自己帶 ml-auto / self-end = 靠右;justify-center 或在 Empty 的 action 裡 = 置中(SSOT 沒定順序,不比);
@@ -222,7 +220,7 @@ export const SLOT_OWNERS = {
   'Alert.endContent': { align: 'end', titled: true, cite: 'components/Alert/alert.spec.md:94 / :113「右側操作區」' },
   'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md「Layout」[title + description] [endContent] [dismiss X]' },
   // 列的尾端操作(名稱在左)
-  'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:320 / :430(trailing actions)' },
+  'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:317 / :430(trailing actions)' },
   // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:105 / :117 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判
   'ProfileCard.actions': { align: 'fill', titled: false, cite: 'components/ProfileCard/profile-card.spec.md「Action 行」等寬均分' },
   // 置中的空狀態(SSOT 沒定順序)

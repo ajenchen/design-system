@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @takes-over packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目、列出其餘的 檔:行 / 做法 / 規格);寫入當下另有 fork hook `check_consumer_code_quality.sh` 的已移除名字檢查(`../hooks/lib/_ds_removed_names.sh`)擋「已刪除或改名的名字」(程式與 docs / overlay;名單由帳本投影)。」
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目、列出其餘的 檔:行 / 做法 / 規格);寫入當下另有 fork hook `check_consumer_code_quality.sh` 的已移除名字檢查(`../hooks/lib/_ds_removed_names.sh`)擋「已刪除或改名的名字」(程式與 docs / overlay;名單由帳本投影)。」
 // qijenchen-ds-codemod —— 消費端升版指令(讀已裝 DS 套件裡的變更帳本 ds-changes.json)。
 //
 //   upgrade [--from <版>] [--root <dir>] [--source <路徑>]... [--dry-run] [--force] [--report <檔>]

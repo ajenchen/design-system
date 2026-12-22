@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」 sha:5343a066d2c9
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」 sha:5343a066d2c9
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用 「**焦點留在那顆按鈕上,不掉到 `<body>`**」 sha:67ccd793d799
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「**預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」 sha:288c9272ccd4
- * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」 sha:d940e46b16a7
- * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」 sha:14b5fad83147
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」 sha:c84648e93993
- * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」 sha:6818fd1422c5
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」 sha:0f4c3e423fee
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用 「**焦點留在那顆按鈕上,不掉到 `<body>`**」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「**預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
+ * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上
@@ -149,6 +150,13 @@
  *   F-toast-leave      通知的動作鈕把焦點交給頁面欄位 / 點過通知再點別的欄位 / 兩則通知收掉一則 → 焦點在使用者要去的地方(修前前兩種被搬回、第三種落 body)
  *   F-toast-outside    並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知本體與 × → 不關、焦點回詳情裡(toast.spec.md「層級」;修前點一下就關)
  *   F-toast-shortcut   焦點在通知裡時用快捷鍵開 Dialog(並存 / modal)、Popover → 留著開、焦點在第一欄;Esc 後焦點回進通知之前的鈕
+ *   F-toast-modal-key  modal Dialog / Sheet / FileViewer 開著時按 Alt+T → 焦點進通知、Tab 走得到動作鈕與 ×、離開後回對話框裡(修前被焦點鎖拉回,按不到)
+ *   F-toast-modal-esc  同上、焦點在通知裡按 Esc → 只離開通知,對話框留著;再按一下才關
+ *   F-combobox-field-list  搜尋框位置設在欄位、沒開搜尋的 Combobox:焦點留在欄位,↑ ↓ 時欄位的 aria-activedescendant 指到反白那一項(修前恆空)
+ *   S-tree-twin-drop   同一頁兩棵 id 相同的樹:在第二棵拖曳,落點照第二棵的列算(修前拿第一棵的列)
+ *   S-tree-empty-child TreeItem 的子項是 false / null / 空 Fragment → 葉節點(修前多出展開箭頭)
+ *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
+ *   S-select-touch-empty   觸控裝置的 Select 沒選值 / 清除後 → 「選擇…」;值不在選項裡 → 顯示那個值(修前都畫成第一項)
  *   F-create-single / F-create-multi 可搜尋可新建:單選(Select、直接用 SelectMenu)選建立列(滑鼠 / Enter)→ 收起、關鍵字清空、焦點回欄位(同選既有選項;修前清單不收);
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
@@ -190,7 +198,7 @@
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
- *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm;選單關閉不問移除接力 → F-remove-menu;對話框還焦點不問移除接力 → F-remove-confirm;
+ *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
@@ -199,7 +207,7 @@
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
  *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
- *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut;非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
+ *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut / F-toast-modal-esc;非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
  *   單選選建立列不收起 → F-create-single;多選選建立列也收起 → F-create-multi;沒有 href 的麵包屑照樣輸出 <a> → F-breadcrumb-no-href
  *
  * 用法:
@@ -512,14 +520,16 @@ const MUTANTS = [
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-menu', 'F-remove-confirm'],
+    // F-remove-table-own 的第二步也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
     id: 'menu-close-no-relay',
     what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-remove-menu'],
+    // F-remove-table-own 的第二步也從 ⋯ 選單移除,產品給的退路就是在選單關閉這一步交焦點 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-table-own'],
     apply: (src) => replaceOnce(src, /\n {6}const replacement = takeRemovedOpenerReplacement\([^\n]*\n {6}if \(!replacement\) return\n {6}event\.preventDefault\(\)\n {6}replacement\.focus\(\)\n/, '\n'),
   },
   {
@@ -802,7 +812,8 @@ const MUTANTS = [
     id: 'virtual-ends-unpinned',
     what: 'virtualScroll:頭尾不釘在 DOM 裡(End / Home 只走到畫出來的最後 / 第一列)',
     file: 'lib/windowed-rows.tsx',
-    expectRed: ['V-virtual-keys'],
+    // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll
+    expectRed: ['V-virtual-keys', 'V-virtual-scroll'],
     apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
   },
   {
@@ -890,7 +901,7 @@ const MUTANTS = [
     id: 'toast-no-hand-back',
     what: '不先請通知清單把焦點還回去(2026-12-22 前:sonner 在焦點離開時一律搬回進清單之前的元素 —— 動作鈕開的對話框當場被關、焦點停在遮罩底下;產品端回報)',
     file: 'lib/toast-focus.ts',
-    expectRed: ['F-toast-action', 'F-toast-leave', 'F-toast-shortcut'],
+    expectRed: ['F-toast-action', 'F-toast-leave', 'F-toast-shortcut', 'F-toast-modal-esc'],
     apply: (src) => replaceOnce(src, /if \(!\(active instanceof HTMLElement\) \|\| !inToastList\(active\)\) return/, 'if (active !== undefined) return'),
   },
   {
@@ -920,6 +931,69 @@ const MUTANTS = [
     file: 'components/Breadcrumb/breadcrumb.tsx',
     expectRed: ['F-breadcrumb-no-href'],
     apply: (src) => replaceOnce(src, /\(props\.href == null \? 'span' : 'a'\) as 'a'/, "'a' as const"),
+  },
+  {
+    id: 'toast-modal-trap-steals',
+    what: 'modal 的焦點鎖照舊把進通知的焦點搬回去(2026-12-22 前:Alt+T 沒反應)',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-modal-key', 'F-toast-modal-esc'],
+    apply: (src) => replaceOnce(src, /    event\.stopPropagation\(\)\n/, ''),
+  },
+  {
+    id: 'toast-modal-escape-closes-dialog',
+    what: '焦點在通知裡按 Esc 直接關掉對話框(沒有先認領這一下)',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-modal-esc'],
+    apply: (src) => replaceOnce(src, /    claimEscape\(event\)\n/, ''),
+  },
+  {
+    id: 'combobox-field-no-active-option',
+    what: '沒開搜尋、焦點留在欄位的 Combobox 不接反白(2026-12-22 前:↑ ↓ 時報讀軟體不知道走到哪一項)',
+    file: 'components/Combobox/combobox.tsx',
+    expectRed: ['F-combobox-field-list'],
+    apply: (src) => replaceOnce(src, /searchable \? onInputActiveOptionChange : onFieldActiveOptionChange/, 'searchable ? onInputActiveOptionChange : undefined'),
+  },
+  {
+    id: 'combobox-field-loses-controls',
+    what: '清單收起後欄位的 aria-controls 被清掉、沒有還回去',
+    file: 'components/Combobox/combobox.tsx',
+    expectRed: ['F-combobox-field-list'],
+    apply: (src) => replaceOnce(src, /    if \(!active\) fieldRef\.current\?\.setAttribute\('aria-controls', listboxId\)\n/, ''),
+  },
+  {
+    id: 'tree-drop-reads-first-tree',
+    what: '拖曳落點在整份文件裡找列(2026-12-22 前:第二棵樹拿到第一棵的列,落點算錯)',
+    file: 'components/TreeView/tree-view.tsx',
+    expectRed: ['S-tree-twin-drop'],
+    apply: (src) => replaceOnce(src, /treeRef\.current\?\.querySelector<HTMLElement>\(rowSelector\(String\(over\.id\)\)\)/, 'document.querySelector<HTMLElement>(rowSelector(String(over.id)))'),
+  },
+  {
+    id: 'tree-counts-false-child',
+    what: '子項是 false / 空 Fragment 也算有子項(2026-12-22 前:葉節點多出展開箭頭)',
+    file: 'components/TreeView/tree-view.tsx',
+    expectRed: ['S-tree-empty-child'],
+    apply: (src) => replaceOnce(src, /flattenChildren\(children\)\.length > 0/, 'React.Children.count(children) > 0'),
+  },
+  {
+    id: 'breadcrumb-fragment-dropped',
+    what: '麵包屑不展開 Fragment(2026-12-22 前:包起來的項目整段消失)',
+    file: 'components/Breadcrumb/breadcrumb.tsx',
+    expectRed: ['S-breadcrumb-fragment'],
+    apply: (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'),
+  },
+  {
+    id: 'touch-select-unlisted-value',
+    what: '原生選單的值不在選項裡 → 瀏覽器把第一項畫成已選',
+    file: 'components/Select/select.tsx',
+    expectRed: ['S-select-touch-empty'],
+    apply: (src) => replaceOnce(src, /\{value && !selectedOpt && <option value=\{value\} disabled>\{value\}<\/option>\}/, ''),
+  },
+  {
+    id: 'touch-select-first-option',
+    what: '原生選單沒傳 placeholder 就沒有空的那一列(2026-12-22 前:沒選值卻顯示第一項)',
+    file: 'components/Select/select.tsx',
+    expectRed: ['S-select-touch-empty'],
+    apply: (src) => replaceOnce(src, /<option value="" disabled>\{placeholder \?\? t\('select', 'placeholder', '選擇…'\)\}<\/option>/, '{placeholder && <option value="" disabled>{placeholder}</option>}'),
   },
 ]
 
@@ -954,7 +1028,8 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
-import { Breadcrumb, BreadcrumbList } from '@/design-system/components/Breadcrumb/breadcrumb'
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from '@/design-system/components/Breadcrumb/breadcrumb'
+import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
@@ -1871,13 +1946,13 @@ function ToastScene({ kind }) {
           <DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>任務詳情</DialogTitle></DialogHeader><DialogBody>{fields}</DialogBody></DialogContent>
         </Dialog>
       ) : null}
-      {kind === 'sheet' ? (
-        <Sheet open={open} onOpenChange={setOpen} modal={false}>
+      {kind === 'sheet' || kind === 'modalSheet' ? (
+        <Sheet open={open} onOpenChange={setOpen} modal={kind === 'modalSheet'}>
           <SheetContent id="scene-dialog"><SheetHeader><SheetTitle>任務詳情</SheetTitle></SheetHeader><SheetBody>{fields}</SheetBody></SheetContent>
         </Sheet>
       ) : null}
-      {kind === 'viewer' ? (
-        <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'about:blank', name: '合約.zip', mimeType: 'application/zip', size: 2048 }]} />
+      {kind === 'viewer' || kind === 'modalViewer' ? (
+        <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen} {...(kind === 'viewer' ? { persistentElements: keep } : {})} files={[{ id: 'f1', url: 'about:blank', name: '合約.zip', mimeType: 'application/zip', size: 2048 }]} />
       ) : null}
       {kind === 'popover' ? (
         <Popover open={open} onOpenChange={setOpen}>
@@ -1928,11 +2003,64 @@ function BreadcrumbDialogScene() {
   )
 }
 
+// F-combobox-field-list:搜尋框放在欄位裡(searchIn="trigger")、但沒開搜尋 —— 焦點留在欄位,清單在另一層
+function ComboFieldListScene() {
+  const [value, setValue] = React.useState([])
+  return <div style={{ width: 240 }}><Combobox aria-label="通路" searchIn="trigger" value={value} onChange={setValue}
+    options={[{ value: 'store', label: '門市' }, { value: 'online', label: '網路商店' }, { value: 'agent', label: '經銷商' }]} /></div>
+}
+// S-tree-twin-drop:搬移頁左右兩棵同一份資料的樹(項目 id 相同);S-tree-empty-child:條件渲染的子項沒成立
+const twinNodes = <><TreeItem id="plan" label="年度計畫" /><TreeItem id="docs" label="交付文件"><TreeItem id="spec" label="規格書" /></TreeItem><TreeItem id="notes" label="會議記錄" /></>
+function TreeScene() {
+  const [drops, setDrops] = React.useState([])
+  const drop = (tree) => (e) => setDrops((prev) => [...prev, tree + ':' + e.position + ':' + e.targetId])
+  return (
+    <div>
+      <div data-twin="left" style={{ width: 300 }}><TreeView aria-label="來源資料夾" draggable moveActions={[]} defaultExpandedIds={['docs']} onDragEnd={drop('left')}>{twinNodes}</TreeView></div>
+      <div style={{ height: 40 }} />
+      <div data-twin="right" style={{ width: 300 }}><TreeView aria-label="目的資料夾" draggable moveActions={[]} defaultExpandedIds={['docs']} onDragEnd={drop('right')}>{twinNodes}</TreeView></div>
+      <p data-drops>{JSON.stringify(drops)}</p>
+      <div data-empty>
+        <TreeView aria-label="專案檔案">
+          <TreeItem id="off" label="報價單">{false}</TreeItem>
+          <TreeItem id="none" label="合約">{null}</TreeItem>
+          <TreeItem id="fragment" label="驗收單"><>{false}{null}</></TreeItem>
+          <TreeItem id="folder" label="附件"><>{false}<TreeItem id="photo" label="現場照片" /></></TreeItem>
+        </TreeView>
+      </div>
+    </div>
+  )
+}
+// S-breadcrumb-fragment:用 map 產生「項目 + 分隔」成對的 Fragment(組合寫法);第二條超過 maxItems 會收進 ⋯
+function BreadcrumbFragmentScene() {
+  const trail = (names) => (
+    <Breadcrumb><BreadcrumbList>
+      <BreadcrumbItem><BreadcrumbLink href="#home">首頁</BreadcrumbLink></BreadcrumbItem><BreadcrumbSeparator />
+      {names.map((name) => <React.Fragment key={name}><BreadcrumbItem><><BreadcrumbLink href={'#' + name}>{name}</BreadcrumbLink></></BreadcrumbItem><BreadcrumbSeparator /></React.Fragment>)}
+      <BreadcrumbItem><BreadcrumbPage>電子報</BreadcrumbPage></BreadcrumbItem>
+    </BreadcrumbList></Breadcrumb>
+  )
+  return <div><div data-trail="short">{trail(['專案', '官網改版'])}</div><div data-trail="long">{trail(['行銷', '專案', '官網改版'])}</div></div>
+}
+// S-select-touch-empty:觸控裝置(原生選單)還沒選值、沒傳 placeholder
+function TouchSelectScene() {
+  const [value, setValue] = React.useState(null)
+  return <div style={{ width: 240 }}><Select aria-label="出貨倉庫" clearable value={value} onChange={setValue} options={[{ value: 'taipei', label: '台北倉' }, { value: 'taichung', label: '台中倉' }]} /><p data-touch-value>{JSON.stringify(value)}</p>
+    <div data-gone><Select aria-label="退貨倉庫" value="south" options={[{ value: 'taipei', label: '台北倉' }]} /></div>
+    <div data-touch-tag><Select aria-label="倉別" display="tag" placeholder="選倉別" options={[{ value: 'taipei', label: '台北倉' }]} /></div></div>
+}
+
 const SCENES = {
+  comboFieldList: () => <ComboFieldListScene />,
+  tree: () => <TreeScene />,
+  breadcrumbFragment: () => <BreadcrumbFragmentScene />,
+  touchSelect: () => <TouchSelectScene />,
   toastModal: () => <ToastScene kind="modal" />,
   toastCoexist: () => <ToastScene kind="coexist" />,
   toastSheet: () => <ToastScene kind="sheet" />,
   toastViewer: () => <ToastScene kind="viewer" />,
+  toastModalSheet: () => <ToastScene kind="modalSheet" />,
+  toastModalViewer: () => <ToastScene kind="modalViewer" />,
   toastJump: () => <ToastScene kind="jump" />,
   toastPopover: () => <ToastScene kind="popover" />,
   create: () => <CreateScene />,
@@ -3085,7 +3213,8 @@ async function runChecks(page) {
         await d.press('Enter')
         await waitSel(kind === 'menu' ? '[role="menuitem"]' : '[role="option"]', `${sceneName}:${kind} 沒開`)
         got.opened = await listState()
-        needs(got.opened.scrollable > 5000, `${sceneName}:${kind} 的清單沒有 600 列高,量不到捲動`, got.opened)
+        // 600 列高只有「全部都在 DOM」的對照那一份是量具前提;開 virtualScroll 的總高靠空白撐出來,短了是產品錯(V-virtual-scroll)
+        needs(mode === 'off' ? got.opened.scrollable > 5000 : got.opened.scrollable > 0, `${sceneName}:${kind} 的清單${mode === 'off' ? '沒有 600 列高' : '不能捲'},量不到捲動`, got.opened)
         await d.press('End'); got.end = await listState()
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
@@ -3110,7 +3239,10 @@ async function runChecks(page) {
     everyLong('on', (g) => realEnds(g) && g.opened.drawn < 200 && g.end.drawn < 200 && g.middle.drawn < 200), { menu: long['on-menu'], select: long['on-select'] })
   check('V-virtual-typeahead', 'contract', '開了 virtualScroll 的選單:打字跳得到還沒畫出來的項目(e59 → E590),並捲進畫面',
     long['on-menu'].typed.active === 'E590 貨位' && long['on-menu'].typed.activeSeen, long['on-menu'].typed)
-  check('V-virtual-scroll', 'contract', '開了 virtualScroll:捲到中間,看得到的範圍裡沒有空白', everyLong('on', noBlank), { menu: long['on-menu'].middle, select: long['on-select'].middle })
+  // 列高是量到的實數,加總後捲動高只差捨入
+  const sameHeight = (kind) => Math.abs(long[`on-${kind}`].opened.scrollable - long[`off-${kind}`].opened.scrollable) <= 2
+  check('V-virtual-scroll', 'contract', '開了 virtualScroll:捲動總高與不開時相同(沒畫的列有空白撐著),捲到中間,看得到的範圍裡沒有空白', everyLong('on', noBlank) && sameHeight('menu') && sameHeight('select'),
+    { menu: long['on-menu'].middle, select: long['on-select'].middle, scrollable: Object.fromEntries(Object.entries(long).map(([key, g]) => [key, g.opened.scrollable])) })
   check('V-virtual-position', 'contract', '開了 virtualScroll:每一列都標「第幾項、共 600 項」(aria-posinset / aria-setsize)',
     everyLong('on', (g) => g.opened.placed && g.end.placed && g.middle.placed), { menu: long['on-menu'].middle, select: long['on-select'].middle })
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
@@ -3190,9 +3322,12 @@ async function runChecks(page) {
   const TOAST = '[data-sonner-toast]:not([data-removed="true"])'
   const showToast = async (name) => {
     await scene(name)
-    // sonner 把還開著的通知補發給新掛上的清單(dist/index.mjs `subscribe`)→ 先收掉前一段留下的
-    await page.evaluate(() => document.querySelectorAll('[data-sonner-toast] button[aria-label="關閉通知"]').forEach((b) => b.click()))
-    await page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('前一段留下的通知收不掉') })
+    // sonner 把還開著的通知補發給新掛上的清單(dist/index.mjs `subscribe`,隔一個計時器才畫)→ 等的時候看到一則收一則;每則只按一次(重按會把它的收起往後延)
+    await page.waitForFunction(() => {
+      const left = [...document.querySelectorAll('[data-sonner-toast]')]
+      for (const el of left) if (!el.dataset.gateClosed) { el.dataset.gateClosed = '1'; el.querySelector('button[aria-label="關閉通知"]')?.click() }
+      return left.length === 0
+    }, null, { timeout: WAIT_CAP_MS }).catch((error) => { throw new InstrumentError(`前一段留下的通知收不掉(${String(error?.message ?? error).split('\n')[0]})`) })
     await d.click('[data-create]')
     await waitSel(TOAST, `${name}:按「建立任務」後沒跳通知`)
   }
@@ -3291,6 +3426,122 @@ async function runChecks(page) {
   check('F-breadcrumb-no-href', 'contract', 'Dialog 標題列的麵包屑第一層沒有 href:焦點在頁尾最後一顆鈕按 Tab → 繞回第一個連結「官網改版」(不停在原地);再按 Shift+Tab → 回到那顆鈕',
     wrapped.active === 'A:官網改版' && back.active === 'BUTTON:儲存', { wrapped, back })
   await closeOverlay()
+
+  // ── F-toast-modal-key(一般對話框開著時鍵盤也到得了通知;toast.spec.md「A11y 預設」「層級」畫在上面就操作得到)──
+  const toastModalKey = {}
+  for (const kind of ['Modal', 'ModalSheet', 'ModalViewer']) {
+    await showToast(`toast${kind}`)
+    await page.evaluate(() => document.querySelector('[data-open]').click())
+    await waitSel(`${DIALOG}[data-state="open"]`, `${kind}:詳情沒開`)
+    const before = await snap('toast')
+    await d.press('Alt+KeyT')
+    const jumped = await snap('toast')
+    let action = jumped
+    for (let i = 0; i < 4 && action.active !== 'BUTTON:檢視'; i += 1) { await d.press('Tab'); action = await snap('toast') }
+    // 走過通知的最後一顆(×)→ 焦點回對話框裡,不落到遮罩底下的頁面
+    await d.press('Tab'); const x = await snap('toast')
+    await d.press('Tab'); const out1 = await snap('toast')
+    await d.press('Alt+KeyT')
+    for (let i = 0; i < 4 && (await snap('toast')).active !== 'BUTTON:關閉通知'; i += 1) await d.press('Tab')
+    const onX = await snap('toast')
+    await d.press('Enter')
+    const closed = await snap('toast')
+    const inside = await page.evaluate(() => !!document.querySelector('#scene-dialog')?.contains(document.activeElement))
+    toastModalKey[kind] = { before, jumped, action, x, out: out1, onX, closed, inside }
+  }
+  check('F-toast-modal-key', 'contract', 'modal Dialog / Sheet / FileViewer 開著時按 Alt+T → 焦點進通知,Tab 走得到動作鈕與「關閉通知」;再 Tab 離開 → 回對話框裡(不落到遮罩底下);在 × 上按 Enter → 通知收起、對話框還開著、焦點回對話框裡',
+    Object.values(toastModalKey).every((r) => r.jumped.onToast && r.jumped.dialog && r.action.active === 'BUTTON:檢視' && r.x.active === 'BUTTON:關閉通知' && !r.out.onToast && r.out.active === r.before.active
+      && r.onX.onToast && r.closed.toasts === 0 && r.closed.dialog && r.inside), toastModalKey)
+
+  // 焦點在通知裡按 Esc:只離開通知(焦點回對話框裡),對話框留著;再按一下才關
+  const toastModalEsc = {}
+  for (const kind of ['Modal', 'ModalSheet', 'ModalViewer']) {
+    await showToast(`toast${kind}`)
+    await page.evaluate(() => document.querySelector('[data-open]').click())
+    await waitSel(`${DIALOG}[data-state="open"]`, `${kind}:詳情沒開`)
+    await d.press('Alt+KeyT')
+    const inToast = await snap('toast')
+    await d.press('Escape')
+    const first = { ...await snap('toast'), inside: await page.evaluate(() => !!document.querySelector('#scene-dialog')?.contains(document.activeElement)) }
+    await d.press('Escape')
+    toastModalEsc[kind] = { inToast, first, second: await snap('toast') }
+  }
+  check('F-toast-modal-esc', 'contract', 'modal 開著、焦點在通知裡按 Esc → 焦點回對話框裡、對話框還開著、通知還在;再按一下 Esc → 對話框才關',
+    Object.values(toastModalEsc).every((r) => r.inToast.onToast && r.first.dialog && r.first.inside && !r.first.onToast && r.first.toasts === 1 && !r.second.dialog), toastModalEsc)
+
+  // ── F-combobox-field-list(搜尋框位置設在欄位、但沒開搜尋:焦點留在欄位,反白靠欄位上的 aria-activedescendant;combobox.spec.md「A11y 預設」)──
+  await scene('comboFieldList')
+  const comboRow = () => page.evaluate(() => {
+    const field = document.querySelector('main [role="combobox"]')
+    const id = field.getAttribute('aria-activedescendant')
+    return { focus: document.activeElement === field, open: field.getAttribute('aria-expanded'), points: id ? document.getElementById(id)?.textContent?.trim() ?? '(指到不存在的項目)' : null,
+      highlighted: document.querySelector('[cmdk-item][data-selected="true"]')?.textContent?.trim() ?? null,
+      controls: field.getAttribute('aria-controls'), controlsRole: document.getElementById(field.getAttribute('aria-controls'))?.getAttribute('role') ?? null }
+  })
+  await d.focus('main [role="combobox"]')
+  const comboClosed = await comboRow()
+  await d.press('Enter'); await waitSel('[cmdk-item]', '通路清單沒開')
+  const comboOpened = await comboRow()
+  await d.press('ArrowDown'); const comboMoved = await comboRow()
+  await d.press('Escape'); const comboEnd = await comboRow()
+  check('F-combobox-field-list', 'contract', 'Combobox 搜尋框位置設在欄位、沒開搜尋:Enter 打開 → 焦點留在欄位,欄位指到反白的「門市」;↓ → 指到「網路商店」;開著時 aria-controls = 那份 listbox(ARIA 1.2:aria-activedescendant 的必要條件);Esc 收起 → 不再指到任何一項、aria-controls 回到原來的浮層',
+    comboOpened.focus && comboOpened.points === '門市' && comboMoved.focus && comboMoved.highlighted === '網路商店' && comboMoved.points === '網路商店'
+      && comboEnd.open === 'false' && comboEnd.points === null && [comboOpened, comboMoved].every((r) => r.controlsRole === 'listbox') && comboEnd.controls === comboClosed.controls, { comboClosed, comboOpened, comboMoved, comboEnd })
+
+  // ── S-*(子項與空值怎麼認:同頁兩棵樹、條件渲染的子項、Fragment 包的項目、還沒選的原生選單)──
+  await scene('tree')
+  const dropOn = async (twin, target, ratio) => {
+    const from = await page.locator(`[data-twin="${twin}"] [data-tree-row="notes"]`).boundingBox()
+    const to = await page.locator(`[data-twin="${twin}"] [data-tree-row="${target}"]`).boundingBox()
+    needs(from && to, `${twin} 那棵樹找不到要拖的列`, { from, to })
+    const x = from.x + 60
+    await page.mouse.move(x, from.y + from.height / 2)
+    await page.mouse.down()
+    try {
+      for (let i = 1; i <= 10; i += 1) await page.mouse.move(x, from.y + from.height / 2 + ((to.y + to.height * ratio) - (from.y + from.height / 2)) * (i / 10))
+      await d.settle()
+    } finally { await page.mouse.up() }
+    await d.settle()
+  }
+  for (const twin of ['left', 'right']) { await dropOn(twin, 'plan', 0.2); await dropOn(twin, 'docs', 0.1) }
+  const drops = JSON.parse(await page.textContent('[data-drops]'))
+  check('S-tree-twin-drop', 'contract', '同一頁兩棵樹、項目 id 相同:在每一棵都把「會議記錄」拖到「年度計畫」上緣、「交付文件」上緣 → 兩棵都是放在它之前(第二棵不拿第一棵的列算位置)',
+    JSON.stringify(drops) === '["left:before:plan","left:before:docs","right:before:plan","right:before:docs"]', { drops })
+  const emptyRows = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-empty] [data-tree-row]')].map((r) => [r.dataset.treeRow, { expanded: r.getAttribute('aria-expanded'), chevron: !!r.querySelector('button') }])))
+  check('S-tree-empty-child', 'contract', 'TreeItem 的子項是 false / null / 只包著它們的 Fragment → 是葉節點(沒有展開鈕、沒有 aria-expanded);Fragment 裡有真的子項 → 是資料夾',
+    ['off', 'none', 'fragment'].every((id) => emptyRows[id]?.expanded === null && !emptyRows[id].chevron) && emptyRows.folder?.expanded === 'false' && emptyRows.folder.chevron, emptyRows)
+
+  await scene('breadcrumbFragment')
+  const trailText = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-trail]')].map((t) => [t.dataset.trail, [...t.querySelectorAll('li:not([role="presentation"])')].map((li) => li.textContent.trim() || '⋯')])))
+  // 項目整段消失時連 ⋯ 都沒有 → 選單讀成空的、這一列紅(不是量具失效)
+  if (await page.$('[data-trail="long"] button')) {
+    await d.click('[data-trail="long"] button')
+    await waitSel('[role="menuitem"]', '麵包屑的 ⋯ 選單沒開')
+  }
+  const crumbMenu = await page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].map((m) => `${m.tagName}:${m.textContent.trim()}:${m.getAttribute('href')}`))
+  await d.press('Escape')
+  check('S-breadcrumb-fragment', 'contract', '麵包屑的項目用 Fragment 包(map 出「項目 + 分隔」)→ 每一層都在;超過上限時中段收進 ⋯,選單裡每一項是連結',
+    JSON.stringify(trailText) === '{"short":["首頁","專案","官網改版","電子報"],"long":["首頁","⋯","電子報"]}' && JSON.stringify(crumbMenu) === '["A:行銷:#行銷","A:專案:#專案","A:官網改版:#官網改版"]', { trailText, crumbMenu })
+
+  // 原生選單只在觸控裝置畫(hooks/use-is-touch-device.ts 讀 pointer: coarse);這一格換掉 matchMedia 的回答,量完換回
+  await page.evaluate(() => { window.__matchMedia = window.matchMedia; window.matchMedia = (query) => { const m = window.__matchMedia.call(window, query); return /pointer:\s*coarse/.test(query) ? new Proxy(m, { get: (t, k) => k === 'matches' ? true : typeof t[k] === 'function' ? t[k].bind(t) : t[k] }) : m } })
+  let touch
+  try {
+    await scene('touchSelect')
+    const read = () => page.evaluate(() => { const s = document.querySelector('main select'); return s ? { shown: s.selectedOptions[0]?.textContent ?? null, value: s.value, state: document.querySelector('[data-touch-value]').textContent } : null })
+    const empty = await read()
+    needs(empty, '觸控裝置沒有畫出原生選單', empty)
+    await page.selectOption('main select', 'taipei'); await d.settle()
+    const picked = await read()
+    await d.click('main button'); const cleared = await read()
+    // 可見字 = 看得見的 <select>(疊在上面、透明的那一種不算;這一段沒掛樣式,認 class)+ 外框裡其他字
+    const seen = (sel) => page.evaluate((q) => { const box = document.querySelector(q + ' [data-field-mode]'); const s = box.querySelector('select')
+      return [...[...box.querySelectorAll('span')].map((n) => n.textContent.trim()), s.classList.contains('opacity-0') ? '' : s.selectedOptions[0]?.textContent ?? ''].filter(Boolean) }, sel)
+    touch = { empty, picked, cleared, gone: await seen('[data-gone]'), tag: await seen('[data-touch-tag]') }
+  } finally { await page.evaluate(() => { window.matchMedia = window.__matchMedia }) }
+  check('S-select-touch-empty', 'contract', '觸控裝置的 Select 還沒選值、沒傳 placeholder → 顯示「選擇…」、值是空的;選第一項選得到;清除後又回到「選擇…」;值不在選項裡 → 顯示那個值、不是第一項;標籤顯示的空值只畫一次提示字',
+    touch.empty.shown === '選擇…' && touch.empty.value === '' && touch.picked.shown === '台北倉' && touch.picked.state === '"taipei"' && touch.cleared.shown === '選擇…' && touch.cleared.value === ''
+      && JSON.stringify(touch.gone) === '["south"]' && JSON.stringify(touch.tag) === '["選倉別"]', touch)
 
   // ── K-cmdb(⌘B 只歸可收合、而且不在 modal 背景的側欄;sidebar.spec.md「持久化與快捷鍵」;產品 canary 回報 C13)──
   // 每一下前在 window 掛一個**最後註冊**的監聽(晚於兩個 SidebarProvider)→ 讀得到它們處理完的 defaultPrevented;cookie 量「寫了沒」(harness 的 document.cookie 換成記錄器)

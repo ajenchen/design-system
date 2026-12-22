@@ -14,8 +14,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const REPO = process.cwd()
+const GATE_ARGS = ['scripts/gates/static/check-dangling-infra-ref.mjs', '--check']
 const CHECKER = resolve(REPO, 'scripts/gates/static/check-dangling-infra-ref.mjs')
 const run = (root) => {
   const r = spawnSync(process.execPath, ['--', CHECKER, '--check', '--root', root], {
@@ -26,10 +28,8 @@ const run = (root) => {
   return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
 }
 
-if (run(REPO).code !== 0) {
-  console.error('✗ baseline run 應 PASS 卻 FAIL — repo 有 dangling LIVE infra ref')
-  process.exit(1)
-}
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ caller repo baseline PASS')
 
 let ok = true

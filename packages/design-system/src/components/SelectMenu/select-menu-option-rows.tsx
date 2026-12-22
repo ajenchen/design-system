@@ -4,6 +4,10 @@
  * 平常每一列都畫。`virtualScroll`(BL-505)開了只畫看得到的:規則與取捨 `select-menu.spec.md`「長清單只畫看得到的列(`virtualScroll`)」,
  * 畫哪幾列與讀屏的「第幾項」在 `lib/windowed-rows.tsx`,本檔只告訴它「反白在哪一列、哪一列最寬、哪些列到不了」。
  */
+// ── 消費的 SSOT ──
+// - 列:../Command/command.tsx 的 CommandItem;選項資料形狀:./select-menu-option.ts
+// - 只畫看得到的列:lib/windowed-rows.tsx
+// - 設計規則:./select-menu.spec.md
 import * as React from 'react'
 import { defaultFilter, useCommandState } from 'cmdk'
 import { CommandItem } from '@/design-system/components/Command/command'

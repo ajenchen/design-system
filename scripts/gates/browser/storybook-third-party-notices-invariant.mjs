@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/third-party-licenses.md#規則 「打包了哪個第三方套件的程式,就要隨產物附上那個套件的授權聲明」 sha:2b9d4b230cfd
+// @implements packages/design-system/ds-canonical/references/third-party-licenses.md#規則 「打包了哪個第三方套件的程式,就要隨產物附上那個套件的授權聲明」
 /**
  * @gate-contract
  *   保證: 對外散布的 Storybook 建置(storybook-static)打包進去的每一個第三方套件與字型,THIRD_PARTY_NOTICES.txt 都有它的一節,

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#範例小工具只有一個住所 「不同範例檔不可重複六行以上的相同頂層宣告，忽略空白，既有重複只准減少。」 sha:da1a586b4184
- * @implements-reviewed 2026-12-20: 「不同範例檔不可重複六行以上的相同頂層宣告」保留原比較範圍、下限及空白處理。
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#範例小工具只有一個住所 「不同範例檔不可重複六行以上的相同頂層宣告，忽略空白，既有重複只准減少。」
  * @gate-contract
  *   保證: DS 的 story 檔(packages/design-system/src、apps/template/src 的 *.stories.tsx)之間,逐字相同(空白正規化後)的頂層宣告
  *         —— 範例小工具元件、範例資料表、資料產生器、型別,6 行以上 —— 只准減少:同一個用途只有一個住所(要共用就放進

@@ -2,8 +2,10 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#ColumnVisibilityPanelStates
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CalendarDays, Eye, EyeOff, List, Plus, SquareKanban, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Eye, EyeOff, List, MoreVertical, Plus, SquareKanban, type LucideIcon } from 'lucide-react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { SortableList, SortableListItem } from './sortable-list'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { Popover, PopoverBody, PopoverFooter, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -218,4 +220,49 @@ export const WithEndContent: Story = {
     },
   },
   render: () => <DashboardWidgetsPanel />,
+}
+
+// 可點的列 + 後綴 ⋯ 選單:點 ⋯、點選單項都不是「點這一列」(sortable-list.spec.md「行為」點整列);對照組 = 點名稱照常切換。
+function ViewsWithMenu() {
+  const [log, setLog] = React.useState<string[]>([])
+  const add = (entry: string) => setLog((current) => [...current, entry])
+  return (
+    <div className="w-[320px]" data-testid="views-log" data-log={log.join(',')}>
+      <SortableList items={['due', 'all']} onReorder={() => {}} getItemName={(id) => (id === 'due' ? '本週到期' : '全部任務')} itemKind={{ text: '檢視' }}>
+        <SortableListItem
+          id="due"
+          dragHandleLabel="拖曳重排「本週到期」"
+          selectLabel="切到「本週到期」"
+          onSelect={() => add('切換')}
+          endContent={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} size="md" aria-label="「本週到期」的更多操作" /></DropdownMenuTrigger>
+              <DropdownMenuContent><DropdownMenuItem onSelect={() => add('複製')}>複製檢視</DropdownMenuItem></DropdownMenuContent>
+            </DropdownMenu>
+          }
+        >
+          本週到期
+        </SortableListItem>
+        <SortableListItem id="all" dragHandleLabel="拖曳重排「全部任務」" selectLabel="切到「全部任務」" onSelect={() => add('切換全部')}>全部任務</SortableListItem>
+      </SortableList>
+    </div>
+  )
+}
+
+export const EndContentPressIsNotRowPress: Story = {
+  name: '點後綴的選單不會切換這一列(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <ViewsWithMenu />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const log = () => canvas.getByTestId('views-log').dataset.log
+    await userEvent.click(canvas.getByRole('button', { name: '「本週到期」的更多操作' }))
+    const item = await within(document.body).findByRole('menuitem', { name: '複製檢視' })
+    await expect(log(), '點 ⋯ 不切換這一列').toBe('')
+    await userEvent.click(item)
+    await waitFor(() => expect(log(), '點選單項只做那一項的事').toBe('複製'))
+    await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
+    await userEvent.click(canvas.getByText('本週到期'))
+    await waitFor(() => expect(log(), '點名稱照常切換').toBe('複製,切換'))
+  },
 }

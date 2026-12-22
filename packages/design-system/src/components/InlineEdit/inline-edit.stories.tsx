@@ -206,6 +206,7 @@ export const SelectTagField: Story = {
 
 // 量測夾具(test-only;BL-105,scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs):傳了 renderRead 的欄位值是空的 —— view 態照
 // inline-edit.spec.md「空值」顯示 placeholder(text-fg-muted),不呼叫 renderRead。對照:同一欄有值時照常委派(畫 Tag)。
+// 鎖定(editable={false})的兩欄 —— 一欄純值、一欄委派 —— 空值是「-」、正常字色,不顯示叫人填的 placeholder。
 export const EmptyDelegatedReadContract: Story = {
   name: '空值:委派讀取的欄位照樣顯示佔位字',
   tags: ['test-only'],
@@ -222,6 +223,14 @@ export const EmptyDelegatedReadContract: Story = {
         <Field orientation="horizontal" labelWidth="128px" data-probe="filled">
           <FieldLabel>狀態</FieldLabel>
           <InlineEdit<string> value={status} onCommit={setStatus} label="狀態" size="sm" placeholder="設定狀態…" renderRead={renderStatusRead} />
+        </Field>
+        <Field orientation="horizontal" labelWidth="128px" data-probe="locked-plain">
+          <FieldLabel>結案備註</FieldLabel>
+          <InlineEdit value="" onCommit={() => {}} label="結案備註" size="sm" placeholder="新增備註…" editable={false} />
+        </Field>
+        <Field orientation="horizontal" labelWidth="128px" data-probe="locked-delegated">
+          <FieldLabel>結案狀態</FieldLabel>
+          <InlineEdit<string> value="" onCommit={() => {}} label="結案狀態" size="sm" placeholder="設定狀態…" renderRead={renderStatusRead} editable={false} />
         </Field>
       </FieldGroup>
     )

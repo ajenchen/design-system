@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「選填單選題有選取時,footer 左側出現「清除選取」」 sha:1c57b516229b
-// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「按了清掉答案與「其他」的字、鈕消失、焦點交給第一個圓(同 `../Select/select.spec.md`「Clearable」清除後焦點),右側的鈕不動;」 sha:1c57b516229b
-// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「必答題沒有(「何時開 clearable」:必須有選擇不開),複選題沒有(方框本來就能取消)。」 sha:1c57b516229b
-// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「- 關閉:header × 恆渲染,= **取消**(`onCancel()`,**不帶任何答案**」 sha:1c57b516229b
-// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「**Esc = 同一個動作**:焦點在卡片裡按 Esc → 取消。」 sha:1c57b516229b
-// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「焦點在卡片裡時交給**面板的對話輸入框**(`AgentPromptInput` 的輸入格),不掉到 body」 sha:1c57b516229b
-// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-decision-card.spec.md#8. AgentDecisionCard 規範字沒變,判定不用改;改到的字:「- 選項卡(2026-09-02 user 定的樣張;user 原話(逐字)」「決策卡的樣式根本跟我定義的不一樣啊」「(2026-09-02,對話紀錄 b1e3fe19 第 55233 行)、」「你他媽灰底內的radio 包刮title包刮description」「所有定義都應該不偏移就是完全按照ds的ssot」「(原文兩行)(2026-09-01,第 48602 行);原話講到的是灰底卡、卡內照 DS,下面的數值照樣張抄,樣張原檔查不到):每個選項=灰底卡 `bg-secondary rounded-md px-3 py-2`,」「- 選項=**RadioGroup md 包裝不改造**(user 2026-09-01 原話(逐字)」「以及你確認目前決策卡所用到的radio是md嗎?」「應該要md」「(對話紀錄 b1e3fe19 第 48486 行)、」「應該是拿既有元件去包裝」「而不應該動既有元件吧???」「然後我要你使用md size的radio」「(原文兩行)(第 48602 行〔UD-B16〕);寫成」「Popover all-sm 律之豁免」「是 AI 的定位;footer 鈕維持 sm 守律);」
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「選填單選題有選取時,footer 左側出現「清除選取」」
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「按了清掉答案與「其他」的字、鈕消失、焦點交給第一個圓(同 `../Select/select.spec.md`「Clearable」清除後焦點),右側的鈕不動;」
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「必答題沒有(「何時開 clearable」:必須有選擇不開),複選題沒有(方框本來就能取消)。」
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「- 關閉:header × 恆渲染,= **取消**(`onCancel()`,**不帶任何答案**」
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「**Esc = 同一個動作**:焦點在卡片裡按 Esc → 取消。」
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「焦點在卡片裡時交給**面板的對話輸入框**(`AgentPromptInput` 的輸入格),不掉到 body」
 /**
  * @gate-contract
  *   保證: AgentDecisionCard 選填(`optional`)單選題有選取時,footer 左側出現「清除選取」;沒有選取、必答題、複選題都沒有。

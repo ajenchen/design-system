@@ -150,6 +150,10 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
           }
           const title = graph.nodes[args.node].title
           if (standalone) {
+            // From here on timedEntry bounds each step and reports a failure.
+            const launch = document.getElementById('uf-launch')
+            if (launch) launch.dataset.owned = ''
+            document.getElementById('uf-stalled')?.remove()
             if (!parameters.themes?.disable) setDocumentTheme(globals.theme ?? 'light')
             document.documentElement.setAttribute('data-density', globals.density ?? 'md')
           }

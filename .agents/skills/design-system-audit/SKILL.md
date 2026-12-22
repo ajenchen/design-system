@@ -5,7 +5,7 @@ description: Systematic audit of this design system for world-class quality. Run
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=78; assumptionFingerprint=sha256:f4d800b6e01cd63d16823761ce3f81a24e9b46b1f1c796d819995390e444689b; evidence=packages/governance/canonical/providers.json#codex -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=85; assumptionFingerprint=sha256:8c0e6b2cb9c4293d45ab93b5834cd3a77ad22d079847253a476f15a70092b1b2; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 
@@ -14,12 +14,10 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - `provider-identity`: Treat historical provider names as provenance labels, never as the current runtime identity.
 - `provider-surface-path`: Resolve legacy repository paths through generated views while treating ds-canonical as the semantic owner.
 - `provider-transport`: Use only the registered transport binding and retain provider/context identity evidence.
-<!-- @implements AGENTS.md#稽核 canonical 「| 3 Periodic deep | release / token 大改 / 季度 | full DS | `/design-system-audit --deep` |」 sha:899ed713ee1e -->
-<!-- @implements AGENTS.md#稽核 canonical 「**Consistency 類稽核必 Phase 0 全掃再判**」 sha:899ed713ee1e -->
-<!-- @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板;**禁**途中逐元件問」 sha:899ed713ee1e -->
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 sha:a2e73f262aad -->
-<!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
-<!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠這支技能執行,本技能宣告的觸發那一層沒變,判定不用改 -->
+<!-- @implements AGENTS.md#稽核 canonical 「| 3 Periodic deep | release / token 大改 / 季度 | full DS | `/design-system-audit --deep` |」 -->
+<!-- @implements AGENTS.md#稽核 canonical 「**Consistency 類稽核必 Phase 0 全掃再判**」 -->
+<!-- @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板;**禁**途中逐元件問」 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 -->
 
 # Design System Audit (Groups A–Q + Future-proof preflight; dim count canonical per `dispatch-audit-dims.mjs` SSOT — 下游寫死的 dim 數由 `sync-governance-counters.mjs --check` 比對實數)
 

@@ -26,21 +26,16 @@
 #   R5: @story-name-canonical-allow:(與 R4 同一個標記、同一句 SSOT;逐行,該行或上一行)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't 「不要在本元件外包 `absolute inset-0 flex items-center justify-center`」 sha:0c5bc9c77f57
-# @implements packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法 「命中 `antiPatterns` 一律攔下。」 sha:5e5101d49dae
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Hook `check_story_invariants.sh R8` write-time enforce(antiPattern 命中 = P0 BLOCKER,2026-06-02 升級;2026-12-20 BL-760 起 registry 只收 severity block,原本只出聲的 warn 兩條升擋),本 dim batch verify。」 sha:929f7d403403
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」 sha:2392c7369504
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」 sha:2392c7369504
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「R8 **+ R9 hand_craft_overlay_header(零誤判 px-loose+border-divider 簽名,BLOCKER)**」 sha:c47a80dba104
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「展示層使用設計系統控制項。禁用原生 `<button>`、`<input>`、`<textarea>`、`<select>`，僅限 Radix `asChild` 觸發外殼、`sr-only` 測試輔助或 `@anatomy-exempt-next` 標記的情形例外。」 sha:e5c3ada96c1b
-# @implements-reviewed 2026-12-20: A.5 的四種標籤與三種例外沿用原檢查。asChild 依上下文判斷，不推測任意封裝的元件身分。
-# @implements-reviewed 2026-12-20: 「依 `components/Button/button.spec.md` 選擇強調程度。」「單獨觸發、取消與一般輔助動作用 `tertiary`。」「按鈕本身的樣式對照依規格呈現。」R12 按原規格保留 Button 自身對照及可反悔的 danger 選項，擋未成對的 secondary。操作意圖仍由範例作者按對應負面選項覆核。
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「輔助元件定義在 `render()` 外，避免每次更新都卸載重建。」 sha:8082a8fc9bca
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` 只代表正負選項並存時的正面選項，用 `// @secondary-pair:` 註明對應的負面選項。」 sha:1d3831189c58
-# @implements-reviewed 2026-12-11: 「按鈕 variant」這版只把出處的檔名加行號改成「`button.tsx` `buttonVariants` 的 `defaultVariants`」(舊行號早已指錯行,BL-411 位移後改宣告名);規則句與本檔 R 判定不變
-# @implements-reviewed 2026-12-22: 「禁止自製控制項」加「不手寫 `overflow-x-auto`」那兩句(BL-780),由 audit-story-quality 擋;本 hook 守的自製控件判定沒變
+# @implements packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't 「不要在本元件外包 `absolute inset-0 flex items-center justify-center`」
+# @implements packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法 「命中 `antiPatterns` 一律攔下。」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Hook `check_story_invariants.sh R8` write-time enforce(antiPattern 命中 = P0 BLOCKER,2026-06-02 升級;2026-12-20 BL-760 起 registry 只收 severity block,原本只出聲的 warn 兩條升擋),本 dim batch verify。」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「R8 **+ R9 hand_craft_overlay_header(零誤判 px-loose+border-divider 簽名,BLOCKER)**」
+# @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「展示層使用設計系統控制項。禁用原生 `<button>`、`<input>`、`<textarea>`、`<select>`，僅限 Radix `asChild` 觸發外殼、`sr-only` 測試輔助或 `@anatomy-exempt-next` 標記的情形例外。」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「輔助元件定義在 `render()` 外，避免每次更新都卸載重建。」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` 只代表正負選項並存時的正面選項，用 `// @secondary-pair:` 註明對應的負面選項。」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -240,7 +235,7 @@ rule_anatomy() {
   FIRST_LINES=$(sed -n '1,3p;3q' <<< "$NEW_CONTENT")
   grep -qE '//[[:space:]]*@anatomy-exempt:' <<< "$FIRST_LINES" && return 0
   if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
-    ON_DISK=$(sed -n '1,3p' "$FILE_PATH" 2>/dev/null || true)
+    ON_DISK=$(governance_real_markers "$(sed -n '1,3p' "$FILE_PATH" 2>/dev/null || true)")
     grep -qE '//[[:space:]]*@anatomy-exempt:' <<< "$ON_DISK" && return 0
   fi
 
@@ -260,11 +255,13 @@ rule_anatomy() {
   # CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)磁碟 = 同一份,相減會全歸零 → 重播照舊整份判。
   BEFORE_SRC="-"; BEFORE_MASKED="-"  # 不用 local:RETURN trap 要讀得到
   if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = "runner-v1" ] && [ "${GOVERNANCE_STATIC_REPLAY:-0}" != "1" ] && [ -f "$FILE_PATH" ] \
-    && ! sed -n '1,3p' "$FILE_PATH" 2>/dev/null | grep -qE '//[[:space:]]*@anatomy-exempt:'; then
+    && ! grep -qE '//[[:space:]]*@anatomy-exempt:' <<< "$(governance_real_markers "$(sed -n '1,3p' "$FILE_PATH" 2>/dev/null)")"; then
     BEFORE_SRC=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before.XXXXXX") || governance_hook_integrity_fail 'story invariant anatomy before-image scratch file unavailable'
     BEFORE_MASKED=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before-masked.XXXXXX") || { rm -f -- "$BEFORE_SRC"; governance_hook_integrity_fail 'story invariant anatomy before-image masked scratch file unavailable'; }
     trap 'rm -f -- "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED"' RETURN
-    cat -- "$FILE_PATH" > "$BEFORE_SRC" || governance_hook_integrity_fail 'story invariant anatomy before-image read failed'
+    local before_text
+    before_text=$(cat -- "$FILE_PATH") || governance_hook_integrity_fail 'story invariant anatomy before-image read failed'
+    governance_real_markers "$before_text" > "$BEFORE_SRC" || governance_hook_integrity_fail 'story invariant anatomy before-image marker scan failed'
     governance_mask_comments < "$BEFORE_SRC" > "$BEFORE_MASKED" \
       || governance_hook_integrity_fail 'story invariant anatomy before-image comment mask failed'
   fi
@@ -642,7 +639,7 @@ ${rationale_trait}"
   local anatomy="${FILE_PATH%.stories.tsx}.anatomy.stories.tsx" anatomy_exports="" anatomy_header=""
   if [ -f "$anatomy" ]; then
     anatomy_exports=$(story_reader_exports "$(cat "$anatomy")") || governance_hook_integrity_fail 'R3 anatomy exports unavailable'
-    anatomy_header=$(awk '/^import[[:space:]]/{exit} /@anatomy-rationale:/{scope=1} scope{print}' "$anatomy")
+    anatomy_header=$(awk '/^import[[:space:]]/{exit} /@anatomy-rationale:/{scope=1} scope{print}' <<< "$(governance_real_markers "$(cat "$anatomy")")")
   fi
   anatomy_has_or_rationale() {
     grep -qxF "$1" <<< "$anatomy_exports" ||

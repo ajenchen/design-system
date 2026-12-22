@@ -31,7 +31,7 @@ const LOCALE = 'zh-TW'
 // 原則頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
 // 規則外框(標題 / 說明 / 間距)= 共用教學頁元件。
-// 說明的字級 / 字色由共用元件擁有(text-caption + text-fg-muted,tutorial-page.tsx 檔頭;字色 = color.spec.md:96 caption 列),本頁不另選。
+// 說明的字級 / 字色由共用元件擁有(text-caption + text-fg-muted,tutorial-page.tsx 檔頭;字色 = color.spec.md:97 caption 列),本頁不另選。
 const TutorialRule = createTutorialRule()
 
 // 範例只限寬度、不再包框:月曆自己的外殼已經有框線與圓角(calendar.spec.md「外殼」;外面再包一層 = 框中框,同 DataTable 設計原則頁直接放元件)
@@ -217,7 +217,7 @@ function FullEditExample() {
         events={[
           { id: 'f1', title: '季度業務檢討', start: `${thisMonth}-21T14:00`, end: `${thisMonth}-21T16:00`, color: 'green', location: '台北辦公室 5F 董事會議室' },
         ] as CalendarEvent[]}
-        // 「開完整編輯」放在標題列操作位,「⋯」之前(action-bar.spec.md:121 / :125:可見操作在前、溢出永遠在末端)
+        // 「開完整編輯」放在標題列操作位,「⋯」之前(action-bar.spec.md:117 / :125:可見操作在前、溢出永遠在末端)
         extraActions={(event) => <Button variant="text" size="sm" onClick={() => { setDraft(settings); setEditing(event) }}>開完整編輯</Button>}
       />
       <Dialog open={editing != null} onOpenChange={(open) => { if (!open) setEditing(null) }}>

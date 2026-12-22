@@ -1,31 +1,30 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「五種狀態各有一個形狀、顏色不變」 sha:003c40840a68
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「畫法只有一份:`avatar-presence.tsx` 的 `PresenceDotShape`」 sha:003c40840a68
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「取 `CAT_SOLID_TOKENS[色相].text`,色相 = 該 status token 指到的類別色 step-6」 sha:003c40840a68
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**離線的圈中間不填色**」 sha:003c40840a68
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**請勿打擾不另開 token**:用的就是忙碌的顏色,兩者靠橫槓分辨」 sha:003c40840a68
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「`dotSize = clamp(8, round(avatarSize × 0.28), 16)`」 sha:f8487f851e17
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「**`size="fill"` 照同一條**」 sha:f8487f851e17
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「量到之前(伺服器渲染、第一次 layout 前)照 fill 模式的基準 32 算(= 9)」 sha:f8487f851e17
- * @implements-reviewed 2026-12-20: 「Status dot 尺寸與比例」這版只在段尾加「**位置**」一條(圓形頭像點中心在圓周 45°、方形貼右下直角,BL-758;由 scripts/gates/browser/avatar-presence-dot-position-invariant.mjs 守);本檔守的 dotSize 算式、fill 照同一條、量到之前照基準 32 三句字沒變,判定不用改;「Overlay」段的雜湊跟著變只因為它包住這個子段,「`PresenceDotShape`;非 Badge」那句字也沒變
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「圖示格 `ICON_SIZE[列尺寸]`(16 / 16 / 20)− 2,放在圖示格正中間」 sha:a6a2b2815596
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「**外框 = 圖示格**」 sha:a6a2b2815596
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「不傳 `size` = 跟所在的列(DropdownMenu / SelectMenu 等選單容器已給);不在選單容器裡 = md」 sha:a6a2b2815596
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「ProfileCard 狀態列固定傳 `md`」 sha:a6a2b2815596
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「點 `aria-hidden`」 sha:a6a2b2815596
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「**狀態點與 Avatar 右下角的點是同一份畫法**」 sha:d16c0242017a
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「**狀態列用公開零件 `PresenceDot`(`size="md"`):16 的圖示格、點 14 放在格子正中間**」 sha:d16c0242017a
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Overlay:Status dot + Count badge(可並存,不同角) 「`avatar-presence.tsx` `PresenceDotShape`;非 Badge」 sha:d9756a47d574
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#禁止事項 「不要自己拿 `--status-*` 畫在線狀態點」 sha:6061af5e9a38
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#startIcon vs avatar vs startContent(怎麼選) 「在線狀態點用 `PresenceDot`,外框自帶圖示格大小」 sha:75916d1efcb3
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#A11y 預設 「status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`」 sha:eea14704a0e1
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `busy` / `do-not-disturb` / `away` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)」 sha:d16c0242017a
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#文案(DS 預設 = 中文,全部可覆寫) 「線上 / 忙碌 / 請勿打擾 / 離開 / 離線」 sha:33074ea00616
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#文案(DS 預設 = 中文,全部可覆寫) 「`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`」 sha:33074ea00616
- * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#禁止事項 「❌ Status section 的狀態點不要自訂色或自畫——走 `PresenceDot`(`--status-online/busy/away/offline` presence token,請勿打擾沿用 busy),與 Avatar status 同一份畫法,改色或另畫會跨元件漂移」 sha:cee921218f7b
- * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換)」 sha:cdca8903e3e3
- * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`」 sha:cdca8903e3e3
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「五種狀態各有一個形狀、顏色不變」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「畫法只有一份:`avatar-presence.tsx` 的 `PresenceDotShape`」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「取 `CAT_SOLID_TOKENS[色相].text`,色相 = 該 status token 指到的類別色 step-6」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**離線的圈中間不填色**」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status 形狀(五態) 「**請勿打擾不另開 token**:用的就是忙碌的顏色,兩者靠橫槓分辨」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「`dotSize = clamp(8, round(avatarSize × 0.28), 16)`」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「**`size="fill"` 照同一條**」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Status dot 尺寸與比例 「量到之前(伺服器渲染、第一次 layout 前)照 fill 模式的基準 32 算(= 9)」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「圖示格 `ICON_SIZE[列尺寸]`(16 / 16 / 20)− 2,放在圖示格正中間」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「**外框 = 圖示格**」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「不傳 `size` = 跟所在的列(DropdownMenu / SelectMenu 等選單容器已給);不在選單容器裡 = md」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「ProfileCard 狀態列固定傳 `md`」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#PresenceDot(公開零件) 「點 `aria-hidden`」
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「**狀態點與 Avatar 右下角的點是同一份畫法**」
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「**狀態列用公開零件 `PresenceDot`(`size="md"`):16 的圖示格、點 14 放在格子正中間**」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Overlay:Status dot + Count badge(可並存,不同角) 「`avatar-presence.tsx` `PresenceDotShape`;非 Badge」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#禁止事項 「不要自己拿 `--status-*` 畫在線狀態點」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#startIcon vs avatar vs startContent(怎麼選) 「在線狀態點用 `PresenceDot`,外框自帶圖示格大小」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#A11y 預設 「status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`」
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#Status 區 「狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `busy` / `do-not-disturb` / `away` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)」
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#文案(DS 預設 = 中文,全部可覆寫) 「線上 / 忙碌 / 請勿打擾 / 離開 / 離線」
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#文案(DS 預設 = 中文,全部可覆寫) 「`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`」
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#禁止事項 「❌ Status section 的狀態點不要自訂色或自畫——走 `PresenceDot`(`--status-online/busy/away/offline` presence token,請勿打擾沿用 busy),與 Avatar status 同一份畫法,改色或另畫會跨元件漂移」
+ * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換)」
+ * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`」
  * @gate-contract
  *   保證: 在線狀態點(畫法 `packages/design-system/src/components/Avatar/avatar-presence.tsx` PresenceDotShape,BL-425;
  *         公開零件 `avatar-presence-dot.tsx` PresenceDot,BL-426)

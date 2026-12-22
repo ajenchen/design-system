@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」 sha:29945ec3f06a
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」
 // 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點)的判定表與兩面對照:scripts/lib/deep-audit-ci-attestation.mjs 的
 // 對應 / 接受規則、scripts/tools/run-deterministic-deep-audit.mjs --from-ci 的收據、scripts/tools/verify-deep-audit-coverage.mjs 的驗收、
 // scripts/schemas/deep-audit-evidence-contract.schema.json 的收據形狀。每一格都是兩面:該接受的接受、該擋的擋並指名原因 ——
@@ -15,7 +15,7 @@ import test from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import {
-  EXIT_IMPLIES_COMPLETION, SHARD_PARTITIONS, ciAttestableDimension, exitCodeImpliesCompletion, jobCheckoutKind, judgeCiAttestation, loadCiAttestationContext, mapPlanCommandsToCiSteps, readBaseBranchTips, readCiRunForHead, treeBindingOf,
+  EXIT_IMPLIES_COMPLETION, SHARD_PARTITIONS, ciAttestableDimension, exitCodeImpliesCompletion, jobCheckoutKind, judgeCiAttestation, loadCiAttestationContext, mapPlanCommandsToCiSteps, readBaseBranchTips, readCiRunForHead, treeBindingOf, withPairedBaselines,
 } from '../../lib/deep-audit-ci-attestation.mjs'
 import { captureDeepAuditSnapshot, ciTreeBindingMatchesEvent } from '../../lib/deep-audit-evidence-contract.mjs'
 import { canonicalDeterministicCiRunnerArgv, expandDeterministicCoverage, loadDeterministicDeepAuditPlan } from '../../lib/deep-audit-deterministic-plan.mjs'
@@ -350,6 +350,17 @@ test('真 ci.yml:準備步驟(build:lib / build-storybook)、續行(composition-
   assert.ok(real.get('composition-fidelity').every((place) => place.onlyCell?.key === 'part'), 'composition-fidelity 只在第 b 格跑')
   assert.ok(context.steps.every((step) => ['default', 'other'].includes(step.checkout)))
   assert.ok(!real.get('spec-deadlinks').some((place) => place.job === 'verify-authority-candidate'), '簽出 base / 候選的 job 不得替指令作證')
+})
+
+test('接受規則 4c:CI 只列配對測試時,測試用 runGateBaseline 跑的那條指令也算(兩面)', () => {
+  const read = (source) => () => source
+  const line = 'node scripts/tests/gates/static/test-x.mjs'
+  const good = "const GATE_ARGS = ['scripts/gates/static/x.mjs', '--check']\nrunGateBaseline(GATE_ARGS.slice())\n"
+  assert.deepEqual(withPairedBaselines([line], read(good)), [line, 'node scripts/gates/static/x.mjs --check'])
+  assert.deepEqual(withPairedBaselines([line], read(good.replace('runGateBaseline(', '// runGateBaseline('))), [line], '呼叫被註解掉 = 沒跑')
+  assert.deepEqual(withPairedBaselines([line], read(good.replace(", '--check'", ', ...rest'))), [line], '參數讀不出來 = 不算')
+  assert.deepEqual(withPairedBaselines([line], read('')), [line], '測試檔讀不到 = 不算')
+  assert.deepEqual(withPairedBaselines(['node scripts/gates/static/y.mjs'], read(good)), ['node scripts/gates/static/y.mjs'], '不是配對測試的行不展開')
 })
 
 test('接受規則 7:CI 讀回只有結束碼 —— 計畫完成條件看輸出的指令,沒有「結束碼 0 ⇒ 成立」的出處就不得由 CI 作證(兩面)', () => {

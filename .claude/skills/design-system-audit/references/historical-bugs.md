@@ -324,9 +324,9 @@ repo 根的治理 bootstrap 檔,其 root→cwd 合併鏈超過預設 32KiB 上�
 (6) 迴圈變數取名 `path`(2026-12-13 0.1.0-beta.162 收尾實測,0.1.0-beta.163 開工時寫進開場檔的「失敗記憶索引」(5cbf2f25);zsh 5.9)—— zsh 的小寫 `path` 是綁在 `PATH` 上的陣列,`for path in a.txt b.txt` 跑完 `PATH` 就變成 `b.txt`,之後**這次呼叫的每一個外部指令**都是 `command not found`、結束碼 127(`zsh -f -c 'for path in a.txt b.txt; do :; done; ls'` 印 `command not found: ls`;換成 `for p in …` 照常);報錯只有一行,看起來像工具沒裝。同族:`cdpath` / `fpath` / `manpath` / `module_path` 也綁著對應的大寫變數。
 判準:在 zsh 裡跑 sh 寫法,第一行先 `emulate sh`;要失敗即停,整串交 `bash -e -s`;兩份輸出要比,先各自存成檔再比兩個檔;任何「0 筆 / 不支援 / 空」,先證明那個工具真的跑過(M32「回 0 筆先證明它拿得到資料」)。同族在 repo 裡的實例:`hooks/tests/run-all.sh` 的覆蓋率閉包原本是 `comm -23 <(…) <(…)`,comm 一失敗 UNTESTED 就是空字串 =「每支 hook 都有測試」,零報錯 —— 改成純 shell 集合差,`scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs` B14 在 PATH 放一支必定失敗的 comm,閉包照樣紅(舊寫法在同一格印 `Without: 0`)。
 **同族盤點(2026-11-20 PROC 修正段更正:上一版只掃了 `hooks/tests/`,卻寫成「hook 樹內全掃」,commit 訊息還把 run-all 寫成「repo 內唯一一處」,兩句都不對)**。對整個 repo 全文掃 `<(`(`git grep -n -F '<(' HEAD`,不截斷,271 行;`.sh` 的 97 行逐行分開「真的 `<(…)`」與「regex / 字串 / 註解裡的 `<(`」;真的 `>(…)` 0 處):還會被執行的 `<(…)` 全是 `while … done < <(…)` 這一種讀法,共 30 處,都沒改(不在 PROC 範圍,交主線指派)。逐處「讀到 0 筆會怎樣」:
-- 正式 hook 3 處:`hooks/check_naming_and_abstraction.sh:134`(D.2 sibling stories namespace BLOCKER,`find` 列同目錄的 stories)—— 0 筆 = `INCONSISTENT` 維持空字串,**BLOCKER 靜默放行**;`hooks/check_story_invariants.sh` 讀 `@story-trait-rationale` 宣告的那一行(`grep '@story-trait-rationale:'`)—— 0 筆 = 合法宣告拿不到抵免,該 trait 被要求補 story(這一半偏嚴、會假紅),但「格式錯」「理由是延後」兩種 P0 **靜默消失**;`hooks/stop_passive_logging.sh` 的 R4(`git diff --name-only HEAD` 判 gov_edited)—— 0 筆而且這一輪沒有新 commit = 那次 Stop 不寫 governance-drift.jsonl,只少一筆軟性紀錄,不擋任何東西(這段 R4 已於 2026-12-05 退役,理由見該檔 R4 段)。
+- 正式 hook 3 處:`hooks/check_naming_and_abstraction.sh:130`(D.2 sibling stories namespace BLOCKER,`find` 列同目錄的 stories)—— 0 筆 = `INCONSISTENT` 維持空字串,**BLOCKER 靜默放行**;`hooks/check_story_invariants.sh` 讀 `@story-trait-rationale` 宣告的那一行(`grep '@story-trait-rationale:'`)—— 0 筆 = 合法宣告拿不到抵免,該 trait 被要求補 story(這一半偏嚴、會假紅),但「格式錯」「理由是延後」兩種 P0 **靜默消失**;`hooks/stop_passive_logging.sh` 的 R4(`git diff --name-only HEAD` 判 gov_edited)—— 0 筆而且這一輪沒有新 commit = 那次 Stop 不寫 governance-drift.jsonl,只少一筆軟性紀錄,不擋任何東西(這段 R4 已於 2026-12-05 退役,理由見該檔 R4 段)。
 - fork 啟動器 21 處(兩支 × 三份,三份內容逐位元相同:`ds-canonical/fork/launchers/`、`ds-canonical/templates/product-launchers/`、`template/ds-product-template/governance/bin/`):`fork-governance-dispatcher.sh:29 / :47` 與 SessionStart 前導啟動器(檔名 `inject_fork_governance_preamble` 加 `.sh`;不寫成一個字,是因為 hook-citation-liveness 閘把 `inject_` 開頭的 `.sh` 一律當 hook 名去 hook 樹找,這支是啟動器、不在 hook 樹)`:21 / :33`(`compgen -e` 清 GIT_* / LD_* / DYLD_* / BASH_ENV / NODE_OPTIONS 等注入變數與 *_TOOL_INPUT)、`dispatcher :33` 與 `preamble :25`(`compgen -A function` 清繼承函式)—— 0 筆 = **一個都沒清、照常往下跑**(只有 PATH 例外:迴圈後無條件重設);`dispatcher :97`(jq 讀 manifest 的 provider 環境對照)—— 0 筆 = 不做別名對照,jq 失敗也被 `2>/dev/null` 吃掉。兩支在迴圈上方的註解都寫這段是縱深防線,前面還有生成的 hook 指令自帶的清環境前綴(dispatcher :17–:22、preamble :11–:14),所以 0 筆是少一道,不是全沒有。
-- 測試 6 處:`hooks/tests/test_check_consumer_code_quality.sh`(讀 shadcn 舊別名名單的迴圈)、`test_check_opacity_token_usage.sh:193 / :210`、`test_check_token_hygiene.sh:76`(jq 讀登記清單產生測試格)—— 0 筆 = 那幾格沒跑、suite 照綠;`packages/governance/test/product-launcher-runtime.test.mjs:54 / :66`(假 hook 用 `compgen -e` 查注入變數有沒有漏進來)—— 0 筆 = 漏了也查不到、測試照綠。
+- 測試 6 處:`hooks/tests/test_check_consumer_code_quality.sh`(讀 shadcn 舊別名名單的迴圈)、`test_check_opacity_token_usage.sh:193 / :210`、`test_check_token_hygiene.sh:76`(jq 讀登記清單產生測試格)—— 0 筆 = 那幾格沒跑、suite 照綠;`packages/governance/test/product-launcher-runtime.test.mjs:55 / :66`(假 hook 用 `compgen -e` 查注入變數有沒有漏進來)—— 0 筆 = 漏了也查不到、測試照綠。
 另有 1 處在 `hooks/tests/` 裡是 printf 印出來當測資的字串(`< <(cat <<'EOF'`),不會被執行。
 
 ### 量 focus 顏色不等 transition
@@ -1800,3 +1800,94 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 - `<Spinner size={N}/>` → `<CircularProgress size={N}/>`(indeterminate 行為相同)
 - `<Spinner size={N} aria-label="..."/>` → `<CircularProgress size={N} aria-label="..."/>`
 - 新增能力:`<CircularProgress value={N}/>` 支援 determinate
+
+## 常駐規則搬出的經過原文(2026-12-22,BL-494)
+
+`rules/meta-patterns.md` 每次對話都載入;下面是夾在條文裡的日期、合併沿革、錨例與只重述標題的欄位,逐字搬來,條文的要求一字未動。寫或改量具前先讀「M32 儀器錨例」。
+
+### 常駐規則搬出:檔頭:@watch 標記與歷次合併 / 降級的沿革
+
+- `@watch` 標記(2026-05-15)= 該 M-rule 目前 absorbs 1-2 bugs(charter 要 ≥3)。1 quarter 觀察:無新 bug → demote 為既有 M-rule 子規則;有新 bug → 升 sharp keep。判法(怎麼數觀察期內提到它的 commit、先跑對照查詢)→ `skills/knowledge-prune/references/prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」;2026-11-21(M25 升 sharp keep、M21 併入 M18)與 2026-11-22(M16 降成 item-anatomy.spec.md 子規則)兩次判定的逐筆依據在 `meta-pattern-history.md`。歷次合併 / 降級分析(2026-05-10 Task #19 / #20、2026-05-22 fold prune、skills 數量評估)不是規則本身,搬到 `skills/knowledge-prune/references/meta-pattern-history.md`(2026-11-17)。
+
+### 常駐規則搬出:檔頭:cluster 表第三欄「共同主軸」(各條標題的重述)
+
+- 視覺決策前必消費既有 SSOT;DS canonical 優先;spec.md 先 grep 找 owner;wrapper schema extends primitive;nearest same-purpose canonical wins / 訂 rule ≥3 家對照 / 寫 spec 含 cite / propose 前 WebFetch / 對話結論 5-layer / trigger phrase auto-pipeline / claude-codex 5-step / proactive scan / user 第 2 次截圖 / visual-audit-coverable / M18 自檢題 / 新元件抽象前 prop variant test / sharp invariant(M30 歸 cluster A,曾誤雙列)
+
+### 常駐規則搬出:M10
+
+- (2026-05-12 per-fix → batch-end 重構)
+- ;沿革見 historical-bugs.md「核心規則與記憶搬出的經過原文」)。
+- dismiss migration 漏 FileViewer / 7 題 silent tech debt user 一次炸;2026-08-07 grep 接 head 截斷 = 假陰性鎖死升級路線;2026-08-09 結論未入總帳 → 兩輪無謂辯論(詳 historical-bugs.md);2026-09-18/19 只修同族一條、commit 寫「另一條不變」→ 隔天 frameGap 誤紅(詳 historical-bugs.md);2026-11-19 只拿已知問題清單由下往上驗、漏了最大的塊(目標覆蓋,詳 historical-bugs.md)
+
+### 常駐規則搬出:M12
+
+- (2026-05-12 absorbs 原 M32(b))
+
+### 常駐規則搬出:M20
+
+- **Threshold 數值 SSOT**:`session_start_governance_check.sh`(檔頭「Checks + thresholds」註解 + Check 1 / 7)+ `governance/memory/contract.json`(memory 索引上限)+ `check_file_size_budget.sh` case 表(各檔行數上限);本 M-rule 不重述具體 cap,避免多 home 漂移。
+- user 10 次問 best-practice / 2026-05-13 stop hook overfire → 自動 hedge / 2026-11-17 回報只剩兩件就請 user 發版、追問後才自查出 24 項 →
+
+### 常駐規則搬出:M18
+
+- (2026-05-18 加,absorbs Sheet/inline-action/SurfaceBody 三題誤判)
+- (2026-11-21 由 @watch 降級併入;判定依據與原列 → `skills/knowledge-prune/references/meta-pattern-history.md`)
+- 2026-05-18 Sheet / inline-action / SurfaceBody 三題全錯誤 propose,grep 後 0 個真 gap(詳 historical-bugs.md,含 user verbatim);M21:DateTimePicker 從 DatePicker 拆 → 撤回合併 `<DatePicker showTime>`(2026-05-02);DataTableFilterPanel 5-file → 撤回 sub-file pattern
+
+### 常駐規則搬出:M23
+
+- (former M27,2026-05-15 collapsed)
+- (former M35,2026-05-22 folded)
+- (codex 2026-05-20 verdict)
+- ;錨例 → historical-bugs.md「核心規則與記憶搬出的經過原文」。**「向後相容」
+- 2026-05-03 chevron / 2026-05-06 column width / 2026-05-20 AppShell drift / 2026-06-04 upload-manager 手刻殼(詳 historical-bugs.md)。Hook `check_datatable_invariants.sh`(r2 folded)+ `check_story_invariants.sh` R8/R9
+
+### 常駐規則搬出:M24
+
+- 2026-05-04 5+ violation:`bareInputStyles` 永遠 muted / `select.tsx` 3 處 plain&tag empty 不分 mode / `textarea.tsx` 同;Input.tsx 唯一做對。User 5+ 次糾正才 codify
+
+### 常駐規則搬出:M25
+
+- 2026-05-04:Filter / Sort panel root `<div w-[640px]>` 無 flex-col → user 縮 viewport 時 body 不 scroll。NameCard 因自設 max-h flex-col 才繞過(無中間 wrapper)
+
+### 常駐規則搬出:M26
+
+- 2026-05-05:user 反覆糾「為什麼每次都沒 webfetch 只憑印象」— Jira drag handle / cell display 兩題我憑印象 propose 多輪;升級成硬規範
+- (2026-05-26 backfill — 前期 doc claim 但 file missing;UserPromptSubmit 偵測
+
+### 常駐規則搬出:M28
+
+- 2026-05-08 的 branch/PR sprawl促成機械化；2026-07-20 保留一任務一分支與 protected PR；2026-07-26 淘汰 chat-keyword gate，2026-08-02 再移除 retired local tag-preflight branch。
+
+### 常駐規則搬出:M29
+
+- 2026-05-08:Claude+Codex 連 5 round 跳過 spec anchor pre-grep,直覺加 primitive(D path / Path A);user 抓「為何沒研讀設計原則」
+
+### 常駐規則搬出:M31
+
+- legacy-named compatibility hook `check_codex_collab_5step.sh` 只檢查流程證據，不是 provider 或 transport authority。
+- 2026-05-10 的 pass-through 事故證明「拿 peer 結論代替 primary 驗證」會造成 drift；後續 cite battle 以 `field-controls.spec.md` + `item-anatomy.spec.md` 找回雙 owner，現已抽象成 provider-neutral second-opinion invariant。
+
+### 常駐規則搬出:M32 儀器錨例
+
+- 流程住處 = `deep-audit-cross-codex/references/phase-a-workflow.md`「Triage and verify」的 adversarial source verification;機械面只有 `check_audit_post_report_validator.sh` Validator F 的關鍵字檢查,而且只在有 peer-review-binding 的 run 才執行。錨:2026-05-30 adversarial 抓 202 FALSE_CLAIM;deterministic detector 會 over-flag,此類必須讀 source。
+- 錨(一案一行,經過詳 historical-bugs.md):(a) 缺沙箱參數 → 瀏覽器腳本永遠 `SKIPPED-ENV`;(b) C5/G2 測試假綠;(c) `transition-colors` 含 `outline-color`,聚焦後立刻量 = 過渡中間值;(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫;(e) headless 預設 `--hide-scrollbars`,量捲軸厚度恆 0 → `ignoreDefaultArgs` 拿掉 + `::-webkit-scrollbar{width:17px}` 造 Windows 幾何;(f) 逐一 `scrollIntoView` 後拿舊座標截圖全白 → 截圖前一刻重算;(g) headless rAF 釘在 16.7ms,「每幀時間」量具一律無效 → 真瀏覽器可見分頁,或 CDP `Tracing` / `LayerTree.profileSnapshot`。
+- 第四題錨(2026-09-20):`action-bar-toolbar` 閘以固定睡 900ms 當「已渲染」,前三題全過,仍在沒動 `.tsx` 的 commit 上假紅、指控不存在的問題 —— **指控一個不存在的問題,比沉默更貴**。
+- (現行唯一實作 = `scripts/lib/launch-browser.mjs` 的 `openStory`;晚到元素的兩面對照組在 `scripts/tests/test-open-story.mjs` 第 4 題;同族修補經過 → historical-bugs.md「核心規則與記憶搬出的經過原文」)。
+- (2026-09-19,一天內三犯)**:錨:`head_sha=` 用短 SHA 回 0 筆兩次、捏造 40 碼 SHA 一次,三次差點把空結果當事實;
+- 其餘舊子規則的去處(M12 / `/bug-fix-rhythm` / `# 稽核 canonical` / M31)見 historical-bugs.md。
+- 2026-05-12 4 audit-vs-visual gap absorbed:cell-align / divider 2px / breadcrumb tooltip / row-alignment 全 audit「Δ=0 ALL PASS」但 user 抓視覺壞(詳 historical-bugs.md)。
+
+### 常駐規則搬出:M36
+
+- (錨:2026-11-15 `--brand`,經過詳 historical-bugs.md「M36」)
+- 錯例:Combobox tagPadding 的理由被我自己編成「把字推回 `--field-px` 那條線」,據此造出假議題丟給 user(經過詳 historical-bugs.md M36)。
+- (2026-09-27 依待辦總帳 N14(c) 寫入正本)
+- (2026-08-11 codify、(4) 2026-08-28 加;任何模型任何環境)
+- 再犯經過與更正沿革 → historical-bugs.md「核心規則與記憶搬出的經過原文」。
+- 2026-08-08 4 次 provenance 升格 + policy 自鎖;2026-08-11 一日連環五鎖全是自家機制,逐層拆除後 release 全自動走通;2026-08-28 平台鎖誤判自家鎖 + 指 `!` 同沙箱死路給 user,正解 skip-worktree 一行(詳 historical-bugs.md,含 user 原話)
+
+### 常駐規則搬出:M37
+
+- 2026-09-20 一日七犯:①consent↔commit / ②required check↔名字 / ③provenance↔job 名 / ④閘存在↔檔案存在 / ⑤回傳形狀假設 / ⑥已渲染↔900ms / ⑦已派工↔已處理(全部有 commit + 兩面對照組 receipt;原文詳 historical-bugs.md「M37 七個同日錨例」)。
+

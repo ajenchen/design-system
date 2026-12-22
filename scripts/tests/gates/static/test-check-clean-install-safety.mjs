@@ -8,12 +8,14 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { RELEASE_PACKAGE_NAMES, RELEASE_PUBLISH_ORDER } from '../../../release-bom-contract.mjs'
 
-const gate = 'scripts/gates/static/check-clean-install-safety.mjs'
-const run = (cwd) => spawnSync(process.execPath, ['--', gate, '--check'], { cwd, encoding: 'utf8' })
-const baseline = run()
-assert.equal(baseline.status, 0, baseline.stderr)
+const GATE_ARGS = ['scripts/gates/static/check-clean-install-safety.mjs', '--check']
+const [gate] = GATE_ARGS
+const run = (cwd) => spawnSync(process.execPath, ['--', ...GATE_ARGS], { cwd, encoding: 'utf8' })
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 assert.deepEqual([...RELEASE_PUBLISH_ORDER].sort(), [...RELEASE_PACKAGE_NAMES].sort())
 
 const root = mkdtempSync(join(tmpdir(), 'clean-install-'))

@@ -18,14 +18,17 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
+const GATE_ARGS = ['scripts/gates/static/audit-motion-delay-invariants.mjs']
 const GATE = join(ROOT, 'scripts/gates/static/audit-motion-delay-invariants.mjs')
 const run = () => spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe' }).status ?? 1
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS(exit 0)')
 
 // 2) 注入違規 → 必 FAIL → 還原

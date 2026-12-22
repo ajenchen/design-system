@@ -306,7 +306,7 @@ function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, d
       {hasSlotContent(back) && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
       <div className="flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]">{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
       {hasSlotContent(actions) ? (
-        // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md:296「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
+        // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md:285「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
         <div data-slot="surface-header-actions" className={cn('flex items-center gap-2 shrink-0 self-start', ACTIONS_GROUP_SLOT)}>
           {actions}
           {hasSlotContent(dismiss) && <ButtonDivider />}

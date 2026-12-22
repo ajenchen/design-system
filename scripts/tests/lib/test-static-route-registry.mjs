@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「(3)**這條傳輸不通,有沒有已驗證可通的等價傳輸?**——有就換傳輸,不是邊界。」 sha:85332b8248b2
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「(3)**這條傳輸不通,有沒有已驗證可通的等價傳輸?**——有就換傳輸,不是邊界。」
  * @gate-contract
  *   保證: 本機開不了連接埠(listen 回 EPERM)時,startA11yStaticServer 改由瀏覽器請求攔截供檔(lib/static-route-registry.mjs),
  *         而且只在「EPERM + 不在 CI」才改 —— CI 開不起伺服器照樣丟出;攔截供的檔與伺服器同一支判定(respondA11yStaticRequest:

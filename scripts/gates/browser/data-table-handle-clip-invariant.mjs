@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**捲動即藏、真實移動才顯**:任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏」 sha:c202619a4aa9
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「24px 把手置中於列中心,上下任一邊超出可視帶就不顯示(部分露出的列沒有把手,捲進一點就有);把手永遠不出現在 body 可視帶之外。」 sha:c202619a4aa9
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**整顆放得進 body 可視帶才顯示**:可視帶 = 表身捲動盒的 client box 扣掉盒裡黏頂的表頭(不含水平捲軸;傳統 17px 捲軸下把手不得坐在捲軌上、也不得疊在表頭上)。」 sha:c202619a4aa9
- * @implements-reviewed 2026-12-22: Row drag 段底下的「列拖曳的落點」只補列界在小數像素時怎麼選列;本閘量的是捲動即藏與把手可視帶,引的三句一字沒改,判定不用改
- * @implements-reviewed 2026-12-11: Row drag 段這版(BL-296)在「樹狀搬移」(b) 補了「而且只念最新一趟」與 T12 / T15 閘清單;本閘量的是捲動即藏與把手可視帶,兩句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-011 結構照 37.0.0,Row drag 段把「可視帶」改成「表身捲動盒的 client box 扣掉盒裡黏頂的表頭」(把手也不得疊在表頭上);引的兩句沒變,
- * @implements-reviewed 2026-12-17: Row drag 段這版在「Virtualization 整合」那一條加「**拖曳中表身捲到哪裡就停在哪裡**」(關掉 dnd-kit 的版面位移補償,BL-011);本閘量的是捲動即藏與把手可視帶,引的三句一字未改,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**捲動即藏、真實移動才顯**:任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「24px 把手置中於列中心,上下任一邊超出可視帶就不顯示(部分露出的列沒有把手,捲進一點就有);把手永遠不出現在 body 可視帶之外。」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**整顆放得進 body 可視帶才顯示**:可視帶 = 表身捲動盒的 client box 扣掉盒裡黏頂的表頭(不含水平捲軸;傳統 17px 捲軸下把手不得坐在捲軌上、也不得疊在表頭上)。」
  *   本閘的量法跟著改:可視帶上緣 = 盒內黏頂表頭下緣、列取每列中間 lane 的 row(geometry);判定式不變
  * DataTable 列拖曳把手「可視帶 + 捲動閂鎖」閘(2026-09-10 取代 2026-09-09 的 clip-path 閘;檔名沿用,CI 已接)
  *

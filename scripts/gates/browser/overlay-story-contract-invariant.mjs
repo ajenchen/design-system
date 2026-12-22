@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: R13 / R14 先把英文探針寫進欄位(長 email、「Engineering / Platform」「Senior Product Designer」)再量換行與溢出,沒換行就報失敗;截斷的標籤那一格也是英文長標籤,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」 sha:334a668e52c4
- * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」 sha:9c32448765e3
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」
  * @gate-contract
  *   保證: 浮層家族(Toast / Tooltip / Popover / Dialog / Sheet / FileViewer / Coachmark / HoverCard / DropdownMenu)的
  *         元件與範例遵守 2026-10-20 獨立驗證(r1b overlays)抓到的 22 條裡、沒有別的閘看得到的那幾條 ——
@@ -73,6 +73,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 /** 量哪一棵原始碼(預設本 repo;`--root=<修改前的整棵樹>` = 靜態的天然對照組) */
@@ -224,7 +225,7 @@ function runStatic(files, { quiet = false } = {}) {
           themeBoundaries++
           const tagText = src.slice(opening.getStart(), opening.getEnd())
           const near = `${lines[line - 2] ?? ''}\n${tagText}`
-          if (!classNameHasTextColor(attrs.get('className')) && !THEME_OK.test(near)) {
+          if (!classNameHasTextColor(attrs.get('className')) && !THEME_OK.test(realMarkers(near))) {
             add('S1', `${where} <${tag} data-theme=…> 沒有宣告字色(text-foreground 等)—— color 從外面繼承的是已解析的值,換了主題的子樹文字仍是外層主題的顏色;沒有文字的元素在上一行寫 @theme-boundary-ok: 理由`)
           }
         }

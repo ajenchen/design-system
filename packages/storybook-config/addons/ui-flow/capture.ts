@@ -1,5 +1,6 @@
 import { measureSpec } from '../ds-devmode/utils/spec'
 import { hasLayer, label, pick } from '../ds-devmode/utils/layers'
+import { componentOf, loadComponents } from '../ds-devmode/utils/component'
 import { recordSources } from '../ds-devmode/utils/token-reverse-lookup'
 import { measureSpacing } from '../ds-devmode/utils/spacing'
 import { hitRegions } from './hits'
@@ -10,7 +11,8 @@ function safe(value: string) {
   return !/url\s*\(|image-set\s*\(|attr\s*\(|\/\*|[\\{};:]|[\r\n]/i.test(value)
 }
 
-export function capture() {
+export async function capture() {
+  await loadComponents()
   const ids = new Map<Element, number>()
   const elements: Element[] = []
   const index = (el: Element) => {
@@ -45,6 +47,7 @@ export function capture() {
     spec.guides = measureSpacing(el, null).guides
     spec.id = spec.className = ''
     spec.recorded = label(el, spec.tag, true)
+    Object.assign(spec, componentOf(el, elements[hosts[i]]))
     for (const [property, value] of Object.entries(spec.computed))
       if (!safe(value)) delete spec.computed[property]
     spec.tokenUsage = spec.tokenUsage.filter((t) => safe(t.raw) && safe(t.resolved))

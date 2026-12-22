@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「確無適用範例才用 `@story-baseline-allow:` 寫明原因。」 sha:b463157415b8
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「沿用真實結構，在檔頭標明 `// @story-baseline: <path>#<StoryName>`。」 sha:b463157415b8
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「公開範例只能連到讀者可見的頁面或範例，改名、刪除或改為測試專用時一併更新所有連結。」 sha:98de739f1fe9
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「確無適用範例才用 `@story-baseline-allow:` 寫明原因。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#整頁情境 「沿用真實結構，在檔頭標明 `// @story-baseline: <path>#<StoryName>`。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「公開範例只能連到讀者可見的頁面或範例，改名、刪除或改為測試專用時一併更新所有連結。」
 // @gate-contract
 //   保證: 用 Storybook 的索引核對 DS 和 apps 的 LinkTo、StoryLink。公開來源不可指向 test-only 或 !dev。標頭量測及本輪畫面比對可使用測試範例，但 ID 必須存在。
 //   紅: --check 遇到連結不完整、不能解析、目標消失或被隱藏，列出來源行號並 exit 1。

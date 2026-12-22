@@ -9,11 +9,11 @@
 #      doc = docs/**/*.md or governance/overlay.md; node_modules / dist excluded; names only from the corpus.
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」 sha:7e3afe9d5fa3
-# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」 sha:d867267bb1f0
-# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」 sha:bfdef1483333
-# @implements packages/design-system/src/components/Columns/columns.spec.md#禁止事項 「**兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下」 sha:fd28be744943
-# @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」 sha:f5dfe7d5fbf8
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」
+# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」
+# @implements packages/design-system/src/components/Columns/columns.spec.md#禁止事項 「**兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下」
+# @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」
 
 set -uo pipefail
 QUALITY_HOOK_DIR=$(dirname "$0") || exit 70

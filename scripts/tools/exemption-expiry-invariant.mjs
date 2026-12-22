@@ -29,7 +29,7 @@
  *   | 待辦總帳項 | 同一窗格有「總帳」/「待辦」字樣 + 項號(如 `C5`、`OE23`、待辦編號 `BL-080`;BL-109) | 本閘自己的檔頭(OE23);file-viewer.tsx 的 `@theme-boundary-ok`(待辦 BL-080) |
  *   | PR / issue | `#` + 2〜5 位數字(前面是空白或括號;後面不是十六進位字母,避免色碼) | 現況 0 筆(對照組驗) |
  *   | commit | 7〜40 位十六進位、含至少一個字母與一個數字 | 現況 0 筆(對照組驗) |
- *   | URL | `http(s)://…`、`www.…`、`github.com/…` | field-control-group.tsx:1 的 `github.com/ant-design/…/compact-item.ts` |
+ *   | URL | `http(s)://…`、`www.…`、`github.com/…` | field-control-group.tsx 檔頭的 `github.com/ant-design/…/compact-item.ts` |
  *
  * ## 掃哪些標記(2026-09-27 盤點:repo 內實際存在的格式;數字 = 產品 + apps + scripts 的命中,盤點命令在檔尾)
  *
@@ -130,8 +130,8 @@ export const REGISTRIES = [
 const ESCAPE_TOKEN = '@[a-z][a-z0-9-]*-(?:allow|exempt-next|exempt|skip|rationale|ok|unverified-blanket|unverified|customized|exception)\\b|@no-layout-family\\b'
 const ESLINT_TOKEN = 'eslint-disable(?:-next-line|-line)?\\b'
 const TS_TOKEN = '@ts-(?:ignore|expect-error|nocheck)\\b'
-// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/gates/static/code-quality-audit.mjs :127、
-// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :95 消費;它就是那個 `as any` 的豁免記錄)。
+// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/gates/static/code-quality-audit.mjs :150、
+// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :118 消費;它就是那個 `as any` 的豁免記錄)。
 const CQ_TOKEN = '(?:code-quality|any)-allow\\b'
 const CQ_RE = new RegExp(CQ_TOKEN)
 // 註解開頭:`//`、`{/*`、`/*`、`/**`、block 註解的續行 ` *`。前一個字不能是字 / `@` / `$`(排除 URL 的 `//`、識別字裡的 `*`)。

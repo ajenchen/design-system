@@ -11,7 +11,7 @@
  *       「build-info 被換成 commit A」那格紅;兩道都拿掉 →「舊 artifact」也紅(共 3 格)。兩道各有一格只有它擋得到
  *   綠: 暫存 git repo 兩個 commit、夾具建置樹(三棵、各有幾個小檔),消費端是同一個 repo 的本機 clone;不建真的 Storybook、不連網
  *
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「任何旗標／欄位／名稱／時間,若它**不是**那個性質本身、只是當時剛好跟它一起成立,就是代理」 sha:9b2e8a1a6b26
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「任何旗標／欄位／名稱／時間,若它**不是**那個性質本身、只是當時剛好跟它一起成立,就是代理」
  *   (要保證的是「這份建置是這一格簽出的 HEAD 建的」;artifact 名字 browser-build、下載後的 mtime 都只是代理,所以 stamp 與 build-info 各記 commit、逐一比 HEAD)
  *
  *   node scripts/tests/lib/test-browser-build-artifact.mjs               # 驗目前的 lib

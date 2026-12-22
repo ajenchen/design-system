@@ -11,15 +11,9 @@
 # Allow escape:dispatch prompt 加 `// @audit-sample-allow: <rationale>` 整 prompt 豁免(極罕見場景)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」 sha:7c53d307c3b7
-# @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」 sha:a605cdb47e58
-# @implements-reviewed 2026-12-22: 「每一包」v27 只在第 1 點逐狀態對照的觸發範圍加「新元件不算」;本檔引的派工單只引編號那句一字未改,判定不用改
-# @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「每一包」第 1 點把逐狀態對照那一句的範圍移到句首(「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼」,句尾的「(DS repo 專用)」拿掉,BL-676),句末加「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」(BL-744);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
-# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(`check_audit_sample_escape.sh` 擋)」 sha:1e1725c6ca6f
-# @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
-# @implements-reviewed 2026-12-15: 「每一包」v16 只改第 6 點(非必修發現以合回草稿交件、報告標「記追蹤」的每條寫草稿裡的編號;BL-537);本檔宣告的第 1 點那一句沒變,判定不用改
-# @implements-reviewed 2026-12-15: 全盤稽核後第 6 點再加「DS repo 專用;使用端記進待辦一列」(本檔隨套件出貨,使用端沒有合回草稿工具);本檔宣告的第 1 點那一句沒變,判定不用改
-# @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」(goalAlignment / consumerImpact / basis)、第 2 點逐列判三欄、第 6 點「新項要寫排程」與同族;本 hook 負責的「實作者照該包規格(--brief 輸出)、派工單不另寫摘要」那一句沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」
+# @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」
+# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(`check_audit_sample_escape.sh` 擋)」
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 # 同族第三條(2026-12-15,BL-571):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
@@ -312,7 +306,7 @@ fi
 #   門檻 fixture 是 0.1.0-beta.168 交接 state/schedule.json 原樣,EV12 / EV12b / EV12c 拿掉接縫用真的量測)。
 # 抓不到(照實寫):maxConcurrentNew(一次最多新派幾位)—— 一次派工看不到同一批別的派工;SendMessage 續派(不經本 hook);
 #   schedule.json 不在交接檔往上 4 層內;門檻寫在別的檔名或別的鍵。
-# @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 sha:fd0b54ecd656
+# @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」
 if [ "${EVENT:-}" != "PostToolUse" ] && ! grep -qE '@dispatch-env-allow:[[:space:]]*[^[:space:]]' <<<"$PROMPT"; then
   ENV_TEXT="${BRIEF_TEXT:-$PROMPT}"
   ENV_SCHEDULE=''

@@ -327,9 +327,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
   // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
+  // 0.1.0-beta.168 六格 → 十格:突變長到 84 個,三格跑滿 25 分被切掉(run 50984931553)。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6'] } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/10', '1/10', '2/10', '3/10', '4/10', '5/10', '6/10', '7/10', '8/10', '9/10'] } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
@@ -2763,8 +2764,8 @@ test('每個 workflow 的 run 步驟都在 pipefail 下跑:管線不准接會提
 })
 
 test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著靜態 import 走到底,不得碰到任何套件', () => {
-  // 0.1.0-beta.162(2026-12-07 排程 packaging-canary run 47904799887):「Rule-provenance debt due dates」job 沒有安裝步驟,
-  // 跑 scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import 'playwright' → 起不來。
+  // 0.1.0-beta.162(2026-12-07 排程 packaging-canary run 47904799887):一個沒有安裝步驟的 job(168 已退場)
+  // 跑 scripts/lib/implements-trace.mjs → direct-run.mjs → launch-browser.mjs → import 'playwright' → 起不來。
   // PR CI 每個 job 都先裝套件,所以 161 的 CI 全綠、第一次排程才紅。標記值搬到 browser-gate-markers.mjs(不 import 任何東西)。
   const INSTALLS = /\bnpm\s+(?:ci|install|i)\b|setup:dependencies|setup:all/
   const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^'"`;]*?from\s+['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g

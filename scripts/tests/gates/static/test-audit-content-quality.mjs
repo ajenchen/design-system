@@ -482,6 +482,10 @@ const localRow = tableOnly.replace('<tr><td>屬性</td></tr>', '<Attribute label
 const rowRenderer = 'function Attribute({ label }) { return <tr><td>{label}</td></tr> }\n'
 // 新增、修改、刪除都看實際匯出的欄位。註解、資料列和鄰近的 story 不能替代它。
 const page = (tags, body = first) => `export default { title: 'Design System/Components/Checkout/展示', tags: [${tags}] } as const\n${body}`
+const helperTarget = join(fixtureRoot, 'packages/design-system/src/stories-helpers/flow/order-flow.stories.tsx')
+mkdirSync(dirname(helperTarget), { recursive: true })
+const helperPage = (kind, tags) => `export default { title: 'Design System/${kind}/OrderFlow/展示' } as const\n${first.replace('render:', tags + 'render:')}`
+writeFileSync(helperTarget, helperPage('Internal', "tags: ['test-only'], "))
 const copy = "export const Backup = { ...Save, name: '另存' }"
 const excluded = page('', first + copy).replace('tags: []', "excludeStories: ['Backup']")
 const checks = [
@@ -512,6 +516,10 @@ const checks = [
   [anatomyTarget, '// @anatomy-rationale:\n// SizeMatrix N/A —\n// ColorMatrix N/A — 此元件完全沿用外層的配色。\n' + missingSize,
     'missing SizeMatrix without scoped'],
   [anatomyTarget, '// @anatomy-rationale:\n// SizeMatrix N/A — 此範例只接受由外層提供的固定尺寸。\n' + missingSize, ''],
+  // stories-helpers:整檔 test-only 又掛 Internal 才過;漏標或掛到公開群組各紅一次。
+  [helperTarget, helperPage('Internal', "tags: ['test-only'], "), ''],
+  [helperTarget, helperPage('Internal', ''), 'Save 放在 stories-helpers,只供自動量測,須標 test-only'],
+  [helperTarget, helperPage('Components', "tags: ['test-only'], "), 'Story title 與來源或子頁不符：Design System/Components/OrderFlow/展示'],
 ]
 for (const [file, next, expected] of checks) {
   const prev = readFileSync(file, 'utf8')

@@ -1,17 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:7d2ed183dc21
- * @implements-reviewed 2026-12-22: 預掛緩衝加一段「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5)」與「黏頂表頭蓋住的那幾列算進下方的緩衝」,由捲動成本閘 S4 數;捲過之後仍是 10,本檔都在捲動後才讀,判定不用改
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:7d2ed183dc21
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側也是 10 列**」 sha:7d2ed183dc21
- * @implements-reviewed 2026-12-20: 預掛緩衝「現況」把捲動方向那一側改回「捲動中,捲動方向那一側也是 10 列」(BL-709 ③,與 AG 相同);本檔 SCROLL_LEAD_ROW_BUFFER 跟著改成 10,A6 / A7 的判定式不變(lead 應為 max(緩衝, 捲動方向緩衝) = 10;A7 快的一面靠 trail=0 與慢的一面 trail=10 分開兩面),快的一面每步位移跟著常數變小
- * @implements-reviewed 2026-12-17: 預掛緩衝「現況」加一句:捲動中捲動方向那一側掛到 20 列、反向仍 10 列;本檔加 A6(回報的 lead、畫面外實際掛的列數兩面都驗),A1–A5 不變
- * @implements-reviewed 2026-12-17: 預掛緩衝「現況」同日再加半句,指到「捲得比重畫快時不多掛」這個例外;本檔 A6 改成認得那個狀態(曾經進入過時,停下後回報基本緩衝也對),另加 A7 守那一段(下兩條宣告)
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」 sha:618ad35ba375
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「停下的那一次重畫把兩側補回基本緩衝」 sha:618ad35ba375
- * @implements-reviewed 2026-12-20: 規則句的多掛高度改寫成「2026-12-20 起 10 列、與基本緩衝相同」(BL-709 ③);進入 / 退出門檻與兩側掛幾列的判法沒變,本檔判定不用改
- * @implements-reviewed 2026-12-18: 這一段只在已知限制第一條補現況(新字「雲端 CI 讀回這一格是紅的(合回第 45 輪)」與結構換代時上限 1.6 倍的指向);進入 / 退出的判準與掛的列數沒動,本檔判定不用改
- * @implements-reviewed 2026-12-19: 這一段只改「閘」那一句裡本檔 A7 的走法說明(BL-507 A7:原句「所以與機器快慢無關」不成立);本檔同一筆改成快的一面每一步從停住出發、另跑一趟慢重畫、--selftest 多一個對照組,引的兩句規則與期望值沒動
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側也是 10 列**」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「停下的那一次重畫把兩側補回基本緩衝」
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
  *
  * ## 背景

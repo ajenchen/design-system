@@ -1,5 +1,6 @@
 /**
- * @internal — 勾選框的長相(框 + 勾 / 半選橫槓 + 類別色),唯一一份(2026-12-22,BL-791)。
+ * 內部檔(`@internal`,元件的出口不帶它)。這個標記刻意不寫在行首:`checkboxVariants` 經 `checkbox.tsx` 照舊公開,寫在行首會連它一起收掉。
+ * 勾選框的長相(框 + 勾 / 半選橫槓 + 類別色),唯一一份(2026-12-22,BL-791)。
  *
  * 兩個消費者:
  *   - `checkbox.tsx` 真的勾選框:Radix 管狀態與鍵盤,長相用這裡的 class 與圖示;
@@ -7,6 +8,11 @@
  *     看得見的節點跟 Radix 停在同一個狀態時一樣(同一組 class、`data-state`、停用);少的是 Radix 給表單用的隱形 `<input>`、`value` 與自動編的 `id`,也不帶 Radix 的狀態、表單橋接與本元件的 Field 接線 ——
  *     修前每一列掛一整顆 Checkbox:Combobox 打包多帶勾選框與開關兩個元件,而且選單開在 `<Field>` 裡時每一顆都沿用 Field 的 id(重複 id)。
  */
+// @story-baseline: packages/design-system/src/components/Checkbox/checkbox.stories.tsx#States
+// ── 消費的 SSOT ──
+// - 色與圓角:語意 token(primary / border / surface);類別色 tokens/categorical-color.ts
+// - 圖示:lucide Check / Minus;整塊不可互動:lib/inert.ts
+// - 設計規則:./checkbox.spec.md
 import { Check, Minus } from "lucide-react"
 import { cva } from "class-variance-authority"
 

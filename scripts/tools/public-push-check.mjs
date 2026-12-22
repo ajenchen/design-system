@@ -2,11 +2,11 @@
 /**
  * 推上公開 repo 之前的禁用字檢查(`.husky/pre-push` 叫它;沒過 = 這次推送不送出去)。
  *
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「公開 repo 一推上去就算公開,所以在推送之前查,沒過就不送出去」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「結果只看第幾條與位置」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「- **推送**:`.husky/pre-push` 自動叫 `scripts/tools/public-push-check.mjs`,只掃公開 repo 還沒有的 commit(訊息、路徑、內容、新圖片上的字);同一個 head 掃過就沿用。」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「600 秒內沒有結論就當掃不了;掃不了不算過。」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「從 fork 來的 PR 由維護者以 `--head=<commit>` 補掃」 sha:55fde770b24e
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「公開 repo 一推上去就算公開,所以在推送之前查,沒過就不送出去」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「結果只看第幾條與位置」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「- **推送**:`.husky/pre-push` 自動叫 `scripts/tools/public-push-check.mjs`,只掃公開 repo 還沒有的 commit(訊息、路徑、內容、新圖片上的字);同一個 head 掃過就沿用。」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「600 秒內沒有結論就當掃不了;掃不了不算過。」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「從 fork 來的 PR 由維護者以 `--head=<commit>` 補掃」
  *
  * 為什麼在推送前:推上去那一刻就已經公開,事後 CI 才紅來不及。禁用字清單是私密的,只放在私有 repo 的 Actions secret,
  * 這裡讀不到也不該讀到;所以把「公開 repo 還沒有的 commit」包成一份 git bundle,推到私有 repo 的暫存分支 `outgoing`

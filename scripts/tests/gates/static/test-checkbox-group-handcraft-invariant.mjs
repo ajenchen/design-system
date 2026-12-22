@@ -13,19 +13,20 @@
 //   綠: 每一步都照預期時 exit 0;badge.tsx 與每支被拿掉豁免的檔都在 finally 寫回原文,豁免出處的行號從 checkbox.spec.md 現場算(不寫死),不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync, globSync } from 'node:fs'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
-const GATE = 'scripts/gates/static/checkbox-group-handcraft-invariant.mjs'
+const GATE_ARGS = ['scripts/gates/static/checkbox-group-handcraft-invariant.mjs']
 const MARKER = '@checkbox-group-handcraft-ok'
 const run = () => {
-  const r = spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe', encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe', encoding: 'utf8' })
   return { code: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}` }
 }
 let ok = true
 const check = (cond, pass, fail) => { if (cond) console.log(`✓ ${pass}`); else { console.error(`✗ ${fail}`); ok = false } }
 
 // 1) 現況必 PASS
-const base = run()
-if (base.code !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL(repo 已有真實違規)\n' + base.out); process.exit(1) }
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS(0 個手刻選項組)')
 
 // 豁免出處:引文所在的行號從 spec 現場算,不寫死(spec 改動讓行號跑掉時 meta-test 不跟著腐爛)

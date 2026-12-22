@@ -1,91 +1,62 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size 「對齊第一行字」 sha:c8ec97a70b74
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:c07d8b2f1944
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己」 sha:fb28deeb8904
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Suffix block formula 的 `2px` 也 tokenize(2026-04-23) 「第一行行尾的純文字跟說明同一級字級」 sha:d35f8bb7f634
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「行尾的純文字(時間、人數、狀態這類)預設弱化色(`text-fg-muted`)」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級掛在裝字的那一層、不掛那一格(格子的一行高仍是名字那一行,對中線不變)」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:c07d8b2f1944
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」 sha:c07d8b2f1944
- * @implements-reviewed 2026-12-12: BL-449(user 選乙)「列尾對哪裡」改成也看列尾自己多大 —— 判定跟著改:位置段的列尾目標線在
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size 「對齊第一行字」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己」
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Suffix block formula 的 `2px` 也 tokenize(2026-04-23) 「第一行行尾的純文字跟說明同一級字級」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「行尾的純文字(時間、人數、狀態這類)預設弱化色(`text-fg-muted`)」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級掛在裝字的那一層、不掛那一格(格子的一行高仍是名字那一行,對中線不變)」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」
  *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
  *   item-anatomy.spec.md「24px 閾值對齊規則」核心原則同步一句(列尾大也照「> 24px」兩列算),公式與文字塊中心那句未改。
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段段首多一句引言指向正本:「對第一行中線、比那一行高的溢出不撐高」「這條本身的原則正本(含兩個例外、程式兩層寫法)= `element-anatomy.spec.md`」「第一行中線」「;本節寫三個位置各對哪一條線。」;本檔宣告實作的句子一字未改,量的性質不變(找列尾格的選擇器同一批改認 line-slot)
- * @implements-reviewed 2026-12-19: 0.1.0-beta.168 BL-370 只改「怎麼寫」:MenuItem 欄的名字後面 / 第二行行尾由「尚未提供」改成 `labelEndContent` / `descriptionLineEndContent`,
  *   MenuItem 那條加「有第二行行尾的列」怎麼排,DropdownMenu `badge` 改放第一行行尾,「尚未提供」只剩成組切換;本檔宣告實作的三句一字未改,判定不用改。
  *   量測跟著加:位置段加 Command「跳到對話」(名字後面 × 2 / 第一行行尾 × 5 / 第二行行尾 × 3)、DropdownMenu「大頭像選項的 Badge」(badge 在第一行行尾 × 2 + 列尾 × 1;
  *   修前 badge 組進列尾 → 這一則第一行行尾 0 個 = 儀器失效)、MenuItem 探針第五 / 六列;水平段加「跳到對話」的行尾(兩條排法都量)
- * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-370 成組切換:「怎麼寫」表加一列、「尚未提供」那條改成成組切換的規則、MenuItem 那條末尾加一句例外
  *   (`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列走成組切換)、「一條限制」倒數第二列拿掉「尚未提供」;menu-item.spec.md
  *   「後綴的位置與對齊」第一條末尾加同一句例外、「仍未提供」改成成組切換的寫法;本檔宣告實作的句子一字未改,
  *   本檔量的範例沒有滑過才出現的列尾,判定不用改。成組切換本身由 hover-reveal-no-reserve-invariant 的 swap 表面量(滑過 / 鍵盤,對照組 --control-swap)
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級跟這一列的說明同一級:快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表」 sha:a902d79c9ef2
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「圖示不改顏色:直接傳進來的圖示照名字的顏色,不跟著變弱化色。沒寫顏色的元素跟著弱化色」 sha:a902d79c9ef2
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「圖示不改顏色(直接傳的圖示照名字的顏色);沒寫顏色的元素跟著弱化色」 sha:fb28deeb8904
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這是預設,傳入的元素自帶字級 / 顏色時照它自己」 sha:a902d79c9ef2
- * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-754 改「怎麼寫」行尾的純文字那一條(字級由「同那一行」改成同這一列的說明,user 2026-12-19 核准);
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 也在這裡」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut` 組進 `endContent`) |」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級跟這一列的說明同一級:快速找的列 12、閱讀的列 14、大尺寸的列 14,沒有說明的列也照這張表」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「圖示不改顏色:直接傳進來的圖示照名字的顏色,不跟著變弱化色。沒寫顏色的元素跟著弱化色」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「圖示不改顏色(直接傳的圖示照名字的顏色);沒寫顏色的元素跟著弱化色」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這是預設,傳入的元素自帶字級 / 顏色時照它自己」
  *   判定跟著加:行尾字級段(measureLineEndFont / judgeLineEndFont,對照組 t / u / v 與判定表 w)。本檔其餘宣告的「怎麼寫」句子一字未改;位置段的 pieces 攤平 display:contents
  *   (行尾的字現在包在一層 contents 裡,不攤平就量不到行尾裡的每一樣東西),量的東西不變
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」 sha:fb28deeb8904
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」 sha:fb28deeb8904
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」 sha:fb28deeb8904
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」 sha:fb28deeb8904
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 是第一行行尾的東西(未讀數要上下比較),跟 `tag` 同一個位置」 sha:4bfcd60c0387
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「大頭像 + 說明的列 `badge` 留在第一行行尾」 sha:a03bdaf24d9a
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 在「三個位置」多一段指向直式 DescriptionList:「直式 DescriptionList 的值沒有列的上內距」——
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 是第一行行尾的東西(未讀數要上下比較),跟 `tag` 同一個位置」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「大頭像 + 說明的列 `badge` 留在第一行行尾」
  *   講的是直式 DescriptionList 的值(收法住 description-list.spec.md、由 description-item-first-line-invariant 量),不是清單列;本檔宣告實作的三句一字未改,判定不用改。
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:61d0d91d5cdb
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:61d0d91d5cdb
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:61d0d91d5cdb
- * @implements-reviewed 2026-12-19: 0.1.0-beta.168 BL-714 (a) 只改子段「Avatar 尺寸選擇」「列裡怎麼放頭像和圖示」那句括號裡的機械面(舊「(現無機械閘,靠 review)」改成指 `check_sidebar_avatar_canonical.sh` r3 與 `/product-ui-audit`);
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」
  *   本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-616 只改本段的「Uniform prefix slot」「機制細節」:uniformPrefix 的固定槽改成偵測**自己的列**、只套 Sidebar 選單列(「偵測**自己的列**」「條件化把候選值賦給**每一顆選單列**的」),
  *   放在 Sidebar 裡的 TreeView 與主內容區不繼承;本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
- * @implements-reviewed 2026-12-12: 「同一份選單 / 名單只用一種頭像」補上 CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列也自動做到(BL-441),「消費元件預設」SelectionItem 頭像那一列跟著改。
  *   判定跟著改:前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」一則、對照組 (q),(p) 加勾選列群組閱讀那一份;對齊的兩句一字未改
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 只在本段「asChild pattern 的責任」禁止事項把手刻格子的兩種寫法並列:「asChild consumer 裡手刻 `h-[1lh] shrink-0 flex items-center` 或 `line-slot shrink-0` wrapper(helper 內部已包)」;本檔宣告的三句一字未改,判定不用改
- * @implements-reviewed 2026-12-10: 「同一份選單 / 名單只用一種頭像」把「自組清單沒有說明的列,列高目前不會跟著頭像長高」改成「一樣跟著長高(ItemAvatar 在列上設最矮高度)」(BL-390)。判定跟著改:前綴段加「沒有說明的大頭像列,頭像不超出列」與 test-only「自組名單:有的列沒有說明」一則、對照組 (p);對齊的那一句一字未改
- * @implements-reviewed 2026-12-10: 「列的右端後綴與內容的最小距離」加一段「列距不是 8 的列也一樣」(BL-371),實作段改寫成「右內距 − 列距」、使用處表加頁面列表列;
  *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)
- * @implements-reviewed 2026-12-10: 這一段底下的「Avatar 尺寸選擇」改成六格表(「大頭像・閱讀」36 / 40 / 44,依字的種類查)、加「同一份選單 / 名單只用一種頭像」;本檔引用的「label + gap + description 文字塊的垂直中心」一字未改,大頭像照舊對文字塊中線、列尾跟著它,判定不用改
- * @implements-reviewed 2026-12-10: 同一段再改(核對必修 6 / 11):「列裡怎麼放頭像和圖示」改白話、`ItemAvatar size` 改成換一欄查表(`size="lg"`);對齊仍是「label + gap + description 文字塊的垂直中心」,判定不用改
- * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:572eb2c0897a
- * @implements-reviewed 2026-12-12: 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「label + gap + description 文字塊的垂直中心」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「列尾不跟著靠上」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-09: 同段兩處字面照實作改正(公式表 `desc-font-size*1.3` → desc_1lh = 說明一行的行高;ItemAvatar mode="block" 包 `<ItemPrefix align="block">` 的說明與範例),協調者決定、意思不變;前綴段量的仍是「label + gap + description 文字塊的垂直中心」,suffix 段一字未改,判定不用改
- * @implements-reviewed 2026-12-09: 規格核對必修:公式表 desc_1lh 括號補「掃描式 lg 為 body × 1.3」(實作本來就是這個值),意思不變;前綴段四種字級的說明行高照舊,suffix 段一字未改,判定不用改
- * @implements-reviewed 2026-12-09: user 定「列後面的東西:三個位置」,取代「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」(只有一個後綴位置)。判定跟著改:
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」
  *   新增位置段(名字後面 / 行尾 / 列尾 / 擇一)與對照組 (i)–(n);垂直段原本量的每一處都在「沒有大前綴或沒有說明」的列上,新規則下列尾仍對第一行,判定不用改;
  *   「24px 閾值對齊規則」段改寫了核心原則一句、公式表補「掃描式 lg 為 body × 1.3」,前綴段量的仍是「label + gap + description 文字塊的垂直中心」;
  *   「列的右端後綴與內容的最小距離」段補一句「沒有列尾時行尾算最右端」,水平段量的那批列尾不變
- * @implements-reviewed 2026-12-09: 「列後面的東西:三個位置」的「來由」補一句下一節的舊標題(「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名;變更帳本較早的條目寫舊標題),規則一字未改,判定不用改
- * @implements-reviewed 2026-12-09: user 定 FileItem 大縮圖版的列尾照通則 —— 規格那句例外改成「唯一的例外在前綴、不在列尾」,file-item.spec.md「Suffix 24px 閾值」改寫成三列的表(「列尾不跟著靠上」)。
  *   判定跟著改:位置段加 FileItem 三則(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度;縮圖在內容外一層 → 這幾則往上找前綴(outerPrefix);判定表加修前 / 修後兩列。
  *   垂直段「圖示動作通用零件決策」的第一列就是 FileItem 大縮圖版 + 說明:不再拿它對第一行(下限 8 → 5),整則加進位置段。其餘各段量的東西與判定不變
- * @implements-reviewed 2026-12-09: 「列後面的東西:三個位置」把「這樣東西放哪」重排成一張四題的表(第 1 題:大前綴 + 說明的列、右邊有行尾的東西 → 整列的操作排第一行行尾,不放列尾),
  *   「建議放」欄、限制表、各種列的表都改成由題號推出;「擇一」兩個字拿掉,限制本身(不以不同的基準同時出現)一字未改;
  *   一句話的「屬於某一行 / 屬於整列的東西」改成「放在某一行 / 放在列尾的東西」(對齊看的是位置:排在第一行行尾的操作對那一行)。判定跟著改:
  *   MenuItem 大頭像 + 說明的列同時有 tag 與箭頭 → 箭頭由「tag 併進列尾、對頭像那條線」改成「排在第一行行尾」(探針第三列改量第一行);
  *   「列後面的三個位置」加通知列表三列(時間 + 更多,都在第一行行尾),第一行行尾下限 4 → 10。紅的說明文字跟著改;其餘各段量的東西與判定不變
- * @implements-reviewed 2026-12-20: 同上 BL-754 —— row-suffix.spec.md「列後面的東西:三個位置」的世界級對照補「行尾字級」一條、menu-item.spec.md「後綴的位置與對齊」補 tag 純文字弱化色與字級一條(子選單觸發項的值照舊同名字);本檔宣告的這兩段句子一字未改,位置段量的東西不變,字級段見上一條
- * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-770 只改 row-suffix.spec.md「列後面的東西:三個位置」列尾表下那一句的說法(縮圖靠上的歸屬照 item-anatomy BL-620 的新說法,畫面規則不變),舊句「唯一的例外在前綴、不在列尾:FileItem 大縮圖版的縮圖靠上,不置中在兩行字中間」改成「FileItem 大縮圖版的縮圖靠上不是例外:48 縮圖比兩行字高,前綴照 `item-anatomy.spec.md`」「前綴比兩行字高:字對前綴置中」「(列 `items-start`、縮圖靠上,文字欄對縮圖置中),有進度條時文字欄改兩端對齊才是那一節的例外(2026-04-23 user 校準,見 `../../components/FileItem/file-item.spec.md`」「Rich Avatar 對齊的明文例外」;後半「它的列尾照上表」一字未改,位置段量 FileItem 大縮圖列的列尾對兩行字中間,判定不用改
- * @implements-reviewed 2026-12-20: 0.1.0-beta.168 BL-770 只改 file-item.spec.md「Suffix 24px 閾值」表下那一句的前半(縮圖靠上的歸屬照 BL-620 新說法,畫面規則不變),舊句「rich 的縮圖靠上是**前綴**的例外」改成「rich 的縮圖靠上是 `../../patterns/element-anatomy/item-anatomy.spec.md`」「前綴比兩行字高:字對前綴置中」「的寫法(48 縮圖比兩行字高:列 `items-start`、縮圖靠上),有進度條時文字欄改兩端對齊才是那一節的例外(上方」「Rich Avatar 對齊的明文例外」「,2026-04-23 user 校準);列尾不跟著靠上」;本檔引用的「列尾不跟著靠上」一字未改,位置段量的 FileItem 三則與判定不用改
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中 「文字欄 minHeight = 頭像直徑 + 置中,前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)」 sha:56603df81582
- * @implements-reviewed 2026-12-22: 0.1.0-beta.168 BL-787 改兩段的行尾那一條:「圖示不改顏色」補一句「直接傳進來的圖示照名字的顏色」、加「沒寫顏色的元素跟著弱化色」(兩條寫法相同);
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中 「文字欄 minHeight = 頭像直徑 + 置中,前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)」
  *   判定跟著加:行尾字級段的顏色探針(沒寫顏色 → 弱化色、自帶顏色 → 照它自己、圖示 → 照名字,對照組 v / vc / vi)。本檔其餘宣告的句子一字未改,判定不用改。
  * @gate-contract
  *   保證(行尾字級段,2026-12-20 BL-754): 第一行行尾裝字的那一層([data-line-end-text])字級 = 這一列說明的字級(期望值由名字字級與字的種類推)、
@@ -1449,7 +1420,8 @@ function measureLineEndFont({ controls, scope }) {
       if (!content) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到這一列的內容欄 [data-item-text]`); continue }
       const label = (content.textContent || '').trim().slice(0, 14)
       const text = slot.textContent.trim()
-      // 合成的行尾(DropdownMenuItem 的 `tag` + `badge`)是一層裝好幾樣東西(BL-787 起字串與元素同一層、顏色靠繼承),parts = 那一層裝了幾樣
+      // 合成的行尾(DropdownMenuItem 的 `tag` + `badge`):每一樣各一層(字那一段成盒、元素那一段不成盒,menu-item.tsx lineEndText),或一層裝好幾樣;
+      // parts = 這一格行尾總共幾樣 —— 只數「一層裡幾樣」,拆成各一層後合成的行尾會一個都認不到(0 個 → 儀器失效)
       const layers = [...slot.querySelectorAll('[data-line-end-text]')].filter((l) => !l.parentElement.closest('[data-line-end-text]'))
       if (!layers.length) { out.push({ label, text: text.slice(0, 12), hasLayer: false, hasText: !!text }); continue }
       if (sabotage) for (const layer of layers) {
@@ -1459,7 +1431,7 @@ function measureLineEndFont({ controls, scope }) {
         }
       }
       for (const layer of layers) {
-        const parts = [...layer.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())).length
+        const parts = layers.flatMap((l) => [...l.childNodes]).filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())).length
         const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
         // (x) 打回修前:合成的行尾整段當成元素(字串那一段不弱化,顏色跟著名字)。只動直接裝字的合成行尾 —— 修前弄丟弱化色的就是那段字串;
         // 裝的全是元素的合成行尾(ItemContent 傳時間 + Badge)修前修後一樣,動它會紅在另一條(沒寫顏色的元素;BL-787 起才判),那條由 (v) 證明

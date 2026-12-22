@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Inline action 共用元件 「**Host 走宣告式 API**(`inlineActions?: InlineActionConfig[]` / `endAction?: InlineActionConfig | InlineActionConfig[]` prop)— 不自刻 button JSX。」 sha:f2ecc08d860c
- * @implements-reviewed 2026-12-18: 這段改了三處 ——「`endAction?: InlineActionConfig | InlineActionConfig[]` prop」(Field 收一顆或陣列)、「`ItemInlineAction` / `ItemInlineActionButton` 自 0.1.0-beta.168 起公開(root 入口匯出)」、「用途只有一個:使用端在宿主 slot 裡畫框內小鈕」;本閘判的是宿主子樹裡手刻的圖示鈕,宣告式陣列與公開零件都不是手刻(--selftest 7 種合法寫法 0 筆照舊),判定不用改
- * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Dismiss canonical 「自刻 `<button><X /></button>` — 繞過 `ItemInlineAction` / Button `dismiss` 的 a11y + 尺寸自動化」 sha:2b54525e04c4
- * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**`Button` 不放進宿主的這兩種 slot(`endSlot` / `inlineActionsSlot`)**」 sha:31b29370cc7b
- * @implements packages/design-system/src/components/Input/input.spec.md#endAction 的常見模式 「**不要改用 `endSlot` + `Button`**」 sha:e20828fa2184
+ * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Inline action 共用元件 「**Host 走宣告式 API**(`inlineActions?: InlineActionConfig[]` / `endAction?: InlineActionConfig | InlineActionConfig[]` prop)— 不自刻 button JSX。」
+ * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Dismiss canonical 「自刻 `<button><X /></button>` — 繞過 `ItemInlineAction` / Button `dismiss` 的 a11y + 尺寸自動化」
+ * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**`Button` 不放進宿主的這兩種 slot(`endSlot` / `inlineActionsSlot`)**」
+ * @implements packages/design-system/src/components/Input/input.spec.md#endAction 的常見模式 「**不要改用 `endSlot` + `Button`**」
  * @gate-contract
  *   保證: DS 原始碼(packages/design-system/src/**\/*.tsx,含 stories)裡沒有「手刻的行內動作鈕」——
  *         (A) 只放圖示的原生 `<button>`(inline-action.spec.md「Dismiss canonical — X close only」的「❌ 禁止」:「自刻 `<button><X /></button>`」);

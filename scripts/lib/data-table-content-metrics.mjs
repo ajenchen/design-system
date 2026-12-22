@@ -45,10 +45,10 @@ export function captureGapLimitMs(dpr, env = process.env) {
  *   - 位移容許值(例 ≤ 8px 當沒動):同兩批紀錄上容許 0px 與 8px 放行的嘗試一樣多(22 份裡 21 份、22 份裡 20 份),8px 多放過 2 個真掉幀,所以不留。
  * 代價:等待結束後第一張幀已經帶位移(等待期間主執行緒的工作沒有改變畫面,沒有同位置的那一張幀)的嘗試照舊作廢、由閘重試。
  * 門檻(captureGapLimitMs)一格不動。判定表與兩面對照:scripts/tests/gates/browser/test-data-table-scroll-perception.mjs (1b)。
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「送幀缺口 = **畫面有動、卻沒被擷取到的那一段時間**,不是所有兩張擷取幀之間的牆鐘時間。」 sha:f7f8992c4bee
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「相鄰兩個點(輸入起點、輸入期間每一張擷取幀、輸入終點)之間:兩端解碼出來的捲動位置完全相同 → 這一段不算缺口(畫面沒動,沒有東西可擷取);位置有任何差別 → 照這一段的牆鐘時間算(中間動了多久從兩端看不出來,取最長的可能);終點位置讀不到 → 照牆鐘時間。」 sha:f7f8992c4bee
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「判定用各段的最大值,門檻照下一句不動;牆鐘最長的那一段照舊記在每次嘗試的紀錄裡(`maxActiveWallGapMs`)。」 sha:f7f8992c4bee
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「不用位移除以前後的速率去換算時間,也不留位移容許值。」 sha:f7f8992c4bee
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「送幀缺口 = **畫面有動、卻沒被擷取到的那一段時間**,不是所有兩張擷取幀之間的牆鐘時間。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「相鄰兩個點(輸入起點、輸入期間每一張擷取幀、輸入終點)之間:兩端解碼出來的捲動位置完全相同 → 這一段不算缺口(畫面沒動,沒有東西可擷取);位置有任何差別 → 照這一段的牆鐘時間算(中間動了多久從兩端看不出來,取最長的可能);終點位置讀不到 → 照牆鐘時間。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「判定用各段的最大值,門檻照下一句不動;牆鐘最長的那一段照舊記在每次嘗試的紀錄裡(`maxActiveWallGapMs`)。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「不用位移除以前後的速率去換算時間,也不留位移容許值。」
  */
 export function captureMotionGaps(samples, { inputStart, inputEnd, finalY }) {
   const sorted = [...samples].sort((a, b) => a.timestampMs - b.timestampMs)

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/color/color.spec.md#`--on-emphasis` / `--on-emphasis-dark` 配對:飽和 / 填色底的對比文字 「**實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。」 sha:855b7e68868d
-// @implements-reviewed 2026-12-11: 「`--on-emphasis` / `--on-emphasis-dark` 配對」段在引的那句原則後面補「中性 step-6 實心底同樣適用」(--surface-strong,PeoplePicker 頭像移除 ×,BL-248)與三家對照,深字用例 / 消費者清單補這一處;本檔判的是類別色 12 色相的分桶(I4)與類別色實心底不准寫死字色(I6),引的那句原則一字未改,判定不用改 —— 中性底不在本檔範圍(消費者清單已寫明 I4 只掃類別色)。
+// @implements packages/design-system/src/tokens/color/color.spec.md#`--on-emphasis` / `--on-emphasis-dark` 配對:飽和 / 填色底的對比文字 「**實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。」
 /**
  * @gate-contract
  *   保證: 12 色相的 categorical map 名實一致、無漏色相、引用的 token 都存在;實心底字色照「實心底字色原則」分桶
@@ -34,6 +33,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SSOT = join(ROOT, 'packages/design-system/src/tokens/categorical-color.ts')
@@ -350,7 +350,7 @@ const hardcoded = []
 for (const file of scanFiles) {
   scannedFiles++
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-    if (SOLID_BG_RE.test(line) && HARD_TEXT_RE.test(line) && !line.includes('@cat-solid-ok:')) hardcoded.push(`${file.startsWith(ROOT) ? file.slice(ROOT.length + 1) : file}:${i + 1}`)
+    if (SOLID_BG_RE.test(line) && HARD_TEXT_RE.test(line) && !realMarkers(line).includes('@cat-solid-ok:')) hardcoded.push(`${file.startsWith(ROOT) ? file.slice(ROOT.length + 1) : file}:${i + 1}`)
   })
 }
 rec('I6', `類別色實心底的字色不寫死(掃 ${scannedFiles} 個檔)`, scannedFiles > 0 && hardcoded.length === 0,

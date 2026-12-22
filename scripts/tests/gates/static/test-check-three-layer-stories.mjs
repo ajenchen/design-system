@@ -9,7 +9,9 @@ import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
+const GATE_ARGS = ['scripts/gates/static/check-three-layer-stories.mjs', '--check']
 const gate = fileURLToPath(new URL('../../../gates/static/check-three-layer-stories.mjs', import.meta.url))
 function check(cwd, missing = '') {
   const r = spawnSync(process.execPath, ['--', gate, '--check'], { cwd, encoding: 'utf8' })
@@ -18,7 +20,8 @@ function check(cwd, missing = '') {
   if (missing) assert.ok(r.stderr.includes(missing), r.stderr)
 }
 
-check(process.cwd())
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 const matrixFile = 'packages/design-system/src/story-governance/category-matrix.json'
 const real = JSON.parse(readFileSync(matrixFile, 'utf8'))
 const temp = mkdtempSync(join(tmpdir(), 'three-layers-'))

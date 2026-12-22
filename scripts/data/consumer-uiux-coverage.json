@@ -1093,7 +1093,7 @@
         },
         {
           "what": "舊版或自組列可明列 DOM id 和尺寸。未標記的側欄按鈕可從自身唯一的 DS 列內距辨識尺寸。沒有標記、宣告或可辨識內距的列只比對三種合法列高。",
-          "item": "BL-739",
+          "reason": "DS 的列自己標 data-sidebar-size,只認自己那一檔(BL-739 已做);產品自己手刻、又不用 DS 列內距的列,畫面上沒有任何東西說它是哪一檔,判不出該比哪一個高度,所以只擋三檔都不是的高。改用 SidebarMenuButton,或在 audit-states.json 明列 DOM id 和尺寸就量得到",
           "defended": "partial",
           "screenProbe": "<(?:SidebarMenuButton|SidebarHeader)\\b"
         }

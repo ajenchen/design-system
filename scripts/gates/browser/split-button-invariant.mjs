@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#定位 「主鈕永遠直接執行最常用的那個動作;只有箭頭那一半開選單」 sha:42f9afc8ee5f
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**外側維持 Button 的圓角**(`rounded-md`),只有交接處兩邊是直角」 sha:e433c1ceef0e
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**共用的那一條框只畫一次**」 sha:e433c1ceef0e
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**往上疊的先後:滑過 < 聚焦 = 選單開著**」 sha:e433c1ceef0e
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**整組的寬 = 兩半的寬**」 sha:e433c1ceef0e
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#箭頭 「盒 xs / sm / md **10px**、lg **12px**,線粗 = 旁邊主圖示的實畫線粗」 sha:f49c8c5e7fda
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#選單 「**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8」 sha:58717fc61f92
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#狀態 「兩半一起停用(Button `disabled`);不提供只停一半」 sha:703200e05368
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#狀態 「聚焦的那一半在上,焦點框四邊完整」 sha:703200e05368
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「**兩個 Tab 停點**:先主鈕、再箭頭鈕」 sha:31363ce4cfc1
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整條只有一個 Tab 停點,主鈕與箭頭鈕各是 ← → 的一格」 sha:31363ce4cfc1
- * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整組一起收,不拆成兩半」 sha:31363ce4cfc1
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#定位 「主鈕永遠直接執行最常用的那個動作;只有箭頭那一半開選單」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**外側維持 Button 的圓角**(`rounded-md`),只有交接處兩邊是直角」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**共用的那一條框只畫一次**」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**往上疊的先後:滑過 < 聚焦 = 選單開著**」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**整組的寬 = 兩半的寬**」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#箭頭 「盒 xs / sm / md **10px**、lg **12px**,線粗 = 旁邊主圖示的實畫線粗」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#選單 「**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#狀態 「兩半一起停用(Button `disabled`);不提供只停一半」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#狀態 「聚焦的那一半在上,焦點框四邊完整」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「**兩個 Tab 停點**:先主鈕、再箭頭鈕」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整條只有一個 Tab 停點,主鈕與箭頭鈕各是 ← → 的一格」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整組一起收,不拆成兩半」
  * @gate-contract
  *   保證: 分割按鈕四型的接縫(primary 空 1、其餘貼齊;secondary / tertiary 共用的那一條框只由一半畫,兩個主題都與外框同色;交接處直角、
  *         外側有圓角)、箭頭盒與箭頭鈕寬、四個尺寸、選單以整組為基準(起始邊、間距、最窄 = max(180, 整組寬))、往上疊的先後(滑過 < 聚焦 = 開著)、

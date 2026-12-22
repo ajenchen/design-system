@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」 sha:a605cdb47e58
- * @implements-reviewed 2026-12-22: 「每一包」v27 只在觸發範圍加「新元件不算」(起點沒有那個元件,由 merge-point.mjs 判);本檔引的拍法與每處差異寫原因一字未改,判定不用改
- * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「每一包」第 1 點把逐狀態對照那一句的範圍移到句首(「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼」,句尾的「(DS repo 專用)」拿掉,BL-676),句末加「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」(BL-744);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @takes-over packages/design-system/ds-canonical/rules/work-process.md#每一包 「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據:`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」
  * @gate-contract
  *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
  *         淺色與深色),每一格記整頁截圖、讀屏樹(Playwright ariaSnapshot)與焦點落點;--diff 逐格比三種(逐像素 / 讀屏樹文字 / 焦點落點),
@@ -55,6 +54,9 @@ function measurementProblem(state) {
   return null
 }
 
+/** 讀屏樹裡的連結網址帶本機靜態站的連接埠,每次 --shoot 都換一個 —— 那是拍的人不同、不是畫面不同,比之前拿掉(只拿掉連接埠,路徑照比)。 */
+const withoutLocalPort = (aria) => aria.replace(/(http:\/\/127\.0\.0\.1):\d+/g, '$1')
+
 /** 兩份 --shoot 輸出的 states.json(加上圖的像素差函式)比成收據內容。純函式:pixelDiff(base 檔, head 檔) → 不同的像素數。 */
 export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} }) {
   const reasonOf = (key) => {
@@ -80,8 +82,9 @@ export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} 
     const px = pixelDiff(a.shot, b.shot)
     if (px === 0) counts.same++
     else { counts.differ++; diffs.push({ key: `${key}|pixel`, detail: px < 0 ? '尺寸不同' : `${px} 像素不同`, reason: reasonOf(`${key}|pixel`) }) }
-    if (a.aria === b.aria) counts.aria.same++
-    else { counts.aria.differ++; diffs.push({ key: `${key}|aria`, detail: firstLineDiff(a.aria, b.aria), reason: reasonOf(`${key}|aria`) }) }
+    const [ariaA, ariaB] = [withoutLocalPort(a.aria), withoutLocalPort(b.aria)]
+    if (ariaA === ariaB) counts.aria.same++
+    else { counts.aria.differ++; diffs.push({ key: `${key}|aria`, detail: firstLineDiff(ariaA, ariaB), reason: reasonOf(`${key}|aria`) }) }
     if (a.focus === b.focus) counts.focus.same++
     else { counts.focus.differ++; diffs.push({ key: `${key}|focus`, detail: `${a.focus} → ${b.focus}`, reason: reasonOf(`${key}|focus`) }) }
   }
@@ -256,6 +259,11 @@ async function selftest() {
   expect(r.diffs.length === 1 && r.diffs[0].key === 's|light|hover-c0|pixel' && r.unexplained === 1, '滑過那張差 1 像素 → 報那一格、沒寫原因')
   r = compareShoots(st(), st({ 's|light|static': { shot: 'a', aria: '- button "儲存"', focus: 'body' } }), { pixelDiff: same })
   expect(r.diffs.length === 1 && /aria$/.test(r.diffs[0].key) && /存檔.*儲存/.test(r.diffs[0].detail), '讀屏樹改一個字 → 報讀屏樹、指出那一行')
+  const linkTo = (port, path) => ({ 's|light|static': { shot: 'a', aria: `- /url: http://127.0.0.1:${port}/${path}`, focus: 'body' } })
+  r = compareShoots(st(linkTo(39143, 'a')), st(linkTo(41591, 'a')), { pixelDiff: same })
+  expect(r.diffs.length === 0, '連結只差本機連接埠 → 0 差異')
+  r = compareShoots(st(linkTo(39143, 'a')), st(linkTo(41591, 'b')), { pixelDiff: same })
+  expect(r.diffs.length === 1 && /aria$/.test(r.diffs[0].key), '連結的路徑不同 → 照樣報讀屏樹')
   r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same })
   expect(r.diffs.length === 1 && /focus$/.test(r.diffs[0].key), '焦點落點不同 → 報焦點')
   r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same, explain: { 's|light|tab*': '預期:停點順序改了(合成說明)' } })

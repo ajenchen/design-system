@@ -18,7 +18,7 @@
  *       沒有清單 → 綠、略過;PR 檢查全部已套用 → 綠;變動表列出每一張 changed / added、每則 ≤ 4096 位元組;
  *       判定只比 sha256 與 git 樹,不碰網路、不依機器速度
  *
- * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」 sha:ca7e5f2b251f
+ * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」
  *
  * 為什麼(BL-309,2026-12-08):0.1.0-beta.161 的審核包(Visual Regression run 47721841311 的 artifact `visual-baselines-recaptured`)
  * 在本機下載時被 auto mode 分類器擋下(Undermining Oversight),BL-270 的 5 張基準沒換就發版 → main 每週排程會因這 5 張紅。

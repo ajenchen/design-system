@@ -4,12 +4,9 @@ description: Auto-invoke when listing options / 建議 / 候選方案. Forces in
 ---
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
-<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M18 「列 option / 建議前必 inline 跑 **Q0 Pre-ASK self-verify problem 真存在**」 sha:aa7a00c0bbfa -->
-<!-- @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);本技能宣告的是 Q0 那一句,後綴清單不在 Q0 判準裡,Q0 步驟不用改 -->
-<!-- @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改 -->
-<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「提建議也算定 pattern,給 option 必對照 DS canonical + ≥3 家世界級,**禁憑印象列部分家**」 sha:bf5d58ccf74c -->
-<!-- @implements AGENTS.md#自主執行 canonical 「**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)」 sha:ca7e5f2b251f -->
-<!-- @implements-reviewed 2026-12-08: 這段這版把派工預算改成「代理數/花費/牆鐘/治理佔比」(加治理佔比,BL-338);本檔宣告實作的那一句沒變,判定不用改 -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M18 「列 option / 建議前必 inline 跑 **Q0 Pre-ASK self-verify problem 真存在**」 -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「提建議也算定 pattern,給 option 必對照 DS canonical + ≥3 家世界級,**禁憑印象列部分家**」 -->
+<!-- @implements AGENTS.md#自主執行 canonical 「**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)」 -->
 
 # /propose-options — Propose-time 7-Q Gate
 
@@ -176,6 +173,10 @@ description: Auto-invoke when listing options / 建議 / 候選方案. Forces in
 4. 查證頁 / 對照頁 / 研究頁同一條範圍:只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目;畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放(完整清單留在交接資料夾或前一份頁)。這幾種頁與檢視頁同樣由 `perform the equivalent check described in the common product instruction (user-review-page.mjs is DS-author-only)` 產生骨架、AI 只填說明區塊;手寫的頁發布時被 hook the installed immutable governance checker 擋;用傳檔工具送頁也擋(手機的檔案檢視只顯示原始碼,圖也帶不過去)。派代理做頁時,派工單直接寫這條產生器指令,不讓代理自己手刻。發布後在 artifact 網址用手機寬度看一次,不拿桌面瀏覽器或本機檔代替。
 5. 基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查,頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。基準圖候選也由同一支 `perform the equivalent check described in the common product instruction (user-review-page.mjs is DS-author-only)` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。
 6. 整頁的字(產生器寫死的字與 AI 填的說明都算)照 DS 規範寫言簡意賅、具體的中文人話,不用術語,讓人一看就懂;非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。字要夠大:內文至少 16px,圖說與出處等小字至少 14px。圖照手機寬度畫,圖裡的字在手機上顯示時至少 14px,不畫寬了再縮小。重點要一眼看得到:決策題的「要你回」放進醒目的黃底區塊。其餘照「現在 → 改成 → 為什麼不用你選」分區塊,現在用灰底、改成用左邊色條,不整頁同一種純文字。交件前由沒參與做頁的代理看手機(375 寬)與桌機兩種截圖,照本段逐條判做到或沒做到並附位置,有沒做到的先改再交。依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。
+
+### 給 user 看的待辦視圖:只列要你做與要你拍板的,寫人話(2026-12-20,BL-328)
+**規則**:給 user 看的待辦視圖只列 user 交代過要做的與要 user 拍板的,照建議順序排;AI 自己處理的只印一行總數,user 說先不用管的不列進表格、只在最後一行列編號。產生器寫死的字照 DS 規範寫言簡意賅、具體的中文人話,不用術語;檔名、指令、查證版本只放最後的出處摺疊段,待辦編號只當每一項的名字,放在「編號」欄與「先不用管」那一行。
+**做法**:表格裡「這件事」「為什麼排這裡」「暫停理由」照抄待辦正本裡 AI 寫的欄位,AI 寫那幾欄時就照 DS 規範寫言簡意賅、具體的中文人話,不用術語,非寫不可的識別碼緊跟中文解釋。DS repo 專用:這一頁(`governance/backlog/user-view.md`)由 `perform the equivalent check described in the common product instruction (backlog.mjs is DS-author-only)` 從待辦正本產生、不手改,寫死的字由 `--check` 擋;使用端沒有這支產生器,由 AI 照本段整理給 user 看的待辦。依據:user 2026-12-07 對檢視頁說的「請確保所有此類情況都要修正好」(待辦正本 BL-328 source[0])。
 
 ### 引原話或規格行當依據前,先比原題與所在段落(原 Sub-rule 8)
 **規則**:拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」(原話回答的是哪一題:哪個元件、誰蓋在誰上面、在解什麼問題)再對照這次情境;條件不同就不准當依據,改從規格推,推不出就問 user。原話只用來證明「user 定過這件事」,不用來替新情境找撐腰;拿原話當範圍 / 限制時,範圍只從原話字面 + 它回答的那一題推,AI 解讀欄、帳本摘要、交接轉述都不是範圍;「不要改壞 X」≠「不要改 X」。規格行(spec / rules / references)當理由去建議 / 擋 / 撤回 / 擴大時同一套:主線自己讀原文,把該行放回它所在的段落(何時用 / 何時不用 / 適用對象)比對,對象不同就不准拿它當理由。子代理的引文或待決題,主線轉述給 user(含寫進題目或選項說明)前必親自核對;待決題先 grep DS 既有裁示,立場外的不問、照立場收掉,剩下的才過 memory 同檔 Sub-rule 6 四道篩。

@@ -1,7 +1,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, waitFor } from 'storybook/test'
-import { FileViewer, type FileInfo } from './file-viewer'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { FileViewer, registerFileRenderer, type FileInfo, type FileRendererProps } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
@@ -102,7 +102,7 @@ export const NotionGallery: Story = {
 
     return (
       <>
-        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:269 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 w-full max-w-md">
           {notionInlinePics.map((f, i) => (
             <FileItem
@@ -413,5 +413,102 @@ export const CoexistenceContract: Story = {
         </SimulatedBrowser>
       </div>
     )
+  },
+}
+
+// 使用者選的縮放比例不因開資訊面板而變(file-viewer.spec.md「Resize 時的行為分流」「Mode 追蹤」)。
+// 對照組在同一支裡:還沒改比例(符合頁面)時開面板,比例要跟著變 —— 證明開面板真的讓畫布變窄、量得到重算。
+const floorPlan: FileInfo[] = [{
+  id: 'plan',
+  name: '展場平面圖.svg',
+  mimeType: 'image/svg+xml',
+  url: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="900"><rect width="2400" height="900" fill="#7a9"/></svg>')}`,
+}]
+const frames = async (count: number) => { for (let i = 0; i < count; i++) await new Promise((done) => requestAnimationFrame(done)) }
+
+export const ChosenZoomSurvivesInfoPanel: Story = {
+  name: '選好的縮放比例不因開資訊面板而變(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <FileViewer files={floorPlan} open onOpenChange={() => {}} readOnly />,
+  play: async () => {
+    const viewer = within(await within(document.body).findByRole('dialog'))
+    const zoom = () => viewer.getByRole<HTMLInputElement>('textbox', { name: '縮放比例' }).value
+    const toggleInfo = () => userEvent.keyboard('i')
+    await waitFor(() => expect(zoom()).not.toBe('100%'))
+    const fitted = zoom()
+    await toggleInfo()
+    await waitFor(() => expect(zoom(), '符合頁面時,面板打開要跟著縮小').not.toBe(fitted))
+    await toggleInfo()
+    await waitFor(() => expect(zoom()).toBe(fitted))
+    for (const [how, choose] of [
+      ['按放大', () => userEvent.click(viewer.getByRole('button', { name: '放大' }))],
+      ['按 0', () => userEvent.keyboard('0')],
+    ] as const) {
+      const before = zoom()
+      await choose()
+      await waitFor(() => expect(zoom()).not.toBe(before))
+      const chosen = zoom()
+      const stage = document.querySelector('.react-transform-wrapper')!
+      const width = stage.clientWidth
+      await toggleInfo()
+      await waitFor(() => expect(stage.clientWidth).toBeLessThan(width))
+      await frames(12)
+      await expect(zoom(), `${how}之後開資訊面板,比例要維持`).toBe(chosen)
+      await toggleInfo()
+      await waitFor(() => expect(stage.clientWidth).toBe(width))
+      await frames(12)
+    }
+  },
+}
+
+// 點在預覽內容上、從內容上拖選文字都不關檢視器,點內容外的暗色處才關(file-viewer.spec.md「內容範圍」)
+registerFileRenderer({
+  id: 'story-contract',
+  canRender: (file) => file.mimeType === 'application/x-story-contract',
+  component: function ContractRenderer({ onCapabilitiesChange }: FileRendererProps) {
+    React.useEffect(() => { onCapabilitiesChange({ zoom: false }) }, [onCapabilitiesChange])
+    return (
+      <div className="flex h-full items-center justify-center">
+        <article data-file-content="" className="w-[320px] bg-surface p-6 text-body text-foreground">第一條 甲方應於簽約後七日內付款。</article>
+      </div>
+    )
+  },
+})
+const pressTargets: { file: FileInfo; content: string }[] = [
+  { file: { id: 'contract', name: '租賃合約', mimeType: 'application/x-story-contract', url: 'about:blank' }, content: '第一條 甲方應於簽約後七日內付款。' },
+  { file: { id: 'zip', name: '備份.zip', mimeType: 'application/zip', url: 'about:blank' }, content: '無法在瀏覽器中預覽此檔案類型（application/zip）。請下載後檢視。' },
+]
+
+function PressContentDemo() {
+  const [target, setTarget] = React.useState<FileInfo | null>(null)
+  return (
+    <div className="flex gap-2">
+      {pressTargets.map(({ file }) => <Button key={file.id} onClick={() => setTarget(file)}>{file.name}</Button>)}
+      <FileViewer files={target ? [target] : []} open={!!target} onOpenChange={(open) => { if (!open) setTarget(null) }} readOnly />
+    </div>
+  )
+}
+
+export const PressContentKeepsOpen: Story = {
+  name: '點預覽內容不關檢視器(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <PressContentDemo />,
+  play: async ({ canvasElement }) => {
+    const dialog = () => document.querySelector('[role="dialog"]')
+    for (const { file, content } of pressTargets) {
+      await userEvent.click(within(canvasElement).getByRole('button', { name: file.name }))
+      const text = await within(document.body).findByText(content)
+      const r = text.getBoundingClientRect()
+      const inside = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }
+      const outside = { clientX: 40, clientY: inside.clientY }
+      await userEvent.pointer([{ keys: '[MouseLeft]', target: text, coords: inside }])
+      await frames(4)
+      await expect(dialog(), `${file.name}:點內容不關`).not.toBeNull()
+      await userEvent.pointer([{ keys: '[MouseLeft>]', target: text, coords: inside }, { target: text, coords: outside }, { keys: '[/MouseLeft]', target: text, coords: outside }])
+      await frames(4)
+      await expect(dialog(), `${file.name}:從內容拖選到外面不關`).not.toBeNull()
+      await userEvent.pointer([{ keys: '[MouseLeft]', target: text.closest('.h-full') ?? text, coords: outside }])
+      await waitFor(() => expect(dialog(), `${file.name}:點內容外的暗色處關閉`).toBeNull())
+    }
   },
 }

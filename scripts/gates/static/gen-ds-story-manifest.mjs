@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @takes-over packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)」
+ * @implements packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest」
  * gen-ds-story-manifest.mjs — SSOT generator(per 2026-05-27 M31 codex synthesis)
  *
  * Reads `storybook-static/index.json`(produced by `npm run build-storybook`)

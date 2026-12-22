@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#關閉不等於卸載 「但捲到哪、展開了哪些、面板內部的狀態全部留著」 sha:aa8f5a8a7fc1
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」 sha:3f46191765f4
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」 sha:3f46191765f4
-// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-panel.spec.md#4. AgentMessage 規範字沒變,判定不用改;改到的字:「(combobox.tsx Tag area gap 預設 4;2026-09-02 user 拍板,原話(逐字)」「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」「(原文兩行),對話紀錄 b1e3fe19 第 54454 行;非 ChipGroup filter 的 gap-2))。」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#關閉不等於卸載 「但捲到哪、展開了哪些、面板內部的狀態全部留著」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
@@ -95,7 +94,7 @@ async function openProse(density) {
     await br.close(); await sv.stop(); process.exit(2)
   }
 }
-/** 頁面上量一次(先把那一則捲到畫面中間再量:截圖要量標記那一格,座標必須是捲完之後的 —— M32(f)) */
+/** 頁面上量一次(先把那一則捲到畫面中間再量:截圖要量標記那一格,座標必須是捲完之後的 —— M32 儀器錨例 (f)) */
 async function measureProse() {
   const scrolled = await pg.evaluate(() => { const q = document.querySelector('[role="log"] blockquote'); q?.parentElement?.scrollIntoView({ block: 'center' }); return !!q })
   if (!scrolled) return { err: '找不到含 blockquote 的代理那一則(範例沒有畫出來)' }

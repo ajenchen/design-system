@@ -229,8 +229,8 @@
         "provider-surface-path",
         "provider-transport"
       ],
-      "assumptionFindingCount": 78,
-      "assumptionFingerprint": "sha256:f4d800b6e01cd63d16823761ce3f81a24e9b46b1f1c796d819995390e444689b"
+      "assumptionFindingCount": 85,
+      "assumptionFingerprint": "sha256:8c0e6b2cb9c4293d45ab93b5834cd3a77ad22d079847253a476f15a70092b1b2"
     },
     {
       "name": "ensure-canonical",
@@ -297,8 +297,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 23,
-      "assumptionFingerprint": "sha256:80f0ff9b89944fc648af557c1345e37fd478118019077f2d5290c853e48d98c9"
+      "assumptionFindingCount": 21,
+      "assumptionFingerprint": "sha256:2b13f8b8be10cb46da77bcdbbe2c610f67b16c77140d3a7ae54957e09017a934"
     },
     {
       "name": "new-component",

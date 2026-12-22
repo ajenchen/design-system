@@ -1,19 +1,13 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:25159822fd83
-// @implements-reviewed 2026-12-10: 表 size 列照 useResolvedFieldSize 更正成「控件傳的 fallback > Field 預設 md」(BL-381 M-23);本檔的 size 判定只查「有沒有呼叫 resolver / 有沒有直讀 fieldCtx.size」,不判優先序,不用改;mode 列的改動由 Check 3 判定表量(BL-364)
-// @implements-reviewed 2026-12-18: 表 size 列加「所在區域的預設尺寸」一層(PopoverBody / PopoverFooter 給 sm,排在控件的 fallback 之前);本檔 Check 3 加 REGION_SIZE_TABLE 量這一層的順序與邊界、BOUNDARY_SITES 量各浮層真的掛了邊界,判定跟著改了
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔」 sha:25159822fd83
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback」 sha:25159822fd83
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 的畫法也只看解析結果)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。」 sha:75e6fcc67b52
-// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「收了也算明確指定、控件跟著」 sha:68b335de9575
-// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」 sha:68b335de9575
-// @implements-reviewed 2026-12-18: 兩份 Field 規格的這次改動只有「所在區域」那一層由上面的引文守(REGION_SIZE_TABLE);同句其餘沒變的部分看過、判定不用改 ——「prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或」「> Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;」「在 FieldGroup 裡、自己沒寫 `size` 的 Field 再把控件偏好登記給範圍(最外層 FieldGroup),整組沒寫 `size` 的列共用範圍的偏好 —— 解析順序是 **Field 自己寫的 → 範圍的同組偏好 → 自己控件的偏好 →」「規則與理由住下方」「閱讀情境」「效果第 3 條;所在區域(2026-12-18:」「)住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`」「沒寫 size 時由區域給」「,不登記給範圍(它是容器給的預設,不是哪一列控件的偏好)。」
-// @implements-reviewed 2026-12-18: 規格核對必修 4 —— field.spec.md「Control 偏好尺寸」同段第一句改成與段末一致(多範圍同組偏好與所在區域兩層、改指向 field-controls.spec.md size 列);所在區域那一層由上面的引文與 REGION_SIZE_TABLE 守,範圍同組偏好與 control 偏好的順序照舊,本檔判定不用改 ——「Field 的 `size` 依序取 **顯式 prop → 範圍的同組偏好 → control 宣告的 `fieldPreferredSize` → 所在區域的預設尺寸 → `md`**(`field.tsx`;control 偏好由 `detectPreferredSize` 讀,範圍與所在區域見本段末;Field 裡外的控件自己怎麼解析 → `field-controls.spec.md`」「Field context cascade」「表 size 列)。」
-// @implements-reviewed 2026-12-20: 三份規格的區域清單(field-controls.spec.md size 列、field.spec.md「Control 偏好尺寸」、overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)改成只住 overlay-chrome-sizing.spec.md 那張表,並加 HoverCard 內容與標頭兩種區域(BL-688 / BL-689),解析順序一字未改;本檔跟著改判定 —— REGION_SIZE_TABLE 加真的 ChromeHeader / SurfaceHeader 九格、BOUNDARY_SITES 拿掉 HoverCard(內容根改成區域)、新增 REGION_SITES 數每一種區域真的掛了,配對測試多兩個突變
-// @implements-reviewed 2026-12-20(BL-684): 「沒寫 size 時由區域給」那句「明寫的 size 永遠優先」後補「寫在控件上的 size 只管那個控件:水平排的 Field 標籤列跟 Field 的尺寸、整欄要 md 就寫在 Field 上」—— 記現行解析順序(field.tsx 的 Field 尺寸不看控件上單獨寫的 size),行為沒變;本支判的區域預設與明寫優先都沒變,判定不動
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」 sha:0f222a81caf9
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」 sha:e1ec3c6ef750
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」 sha:0f222a81caf9
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 的畫法也只看解析結果)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。」
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「收了也算明確指定、控件跟著」
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):

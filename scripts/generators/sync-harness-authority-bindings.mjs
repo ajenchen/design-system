@@ -88,6 +88,9 @@ function synchronizeHarnessAuthorityBindings() {
   )
   const nextRegistry = structuredClone(registry)
   nextRegistry.sourceInventory.sha256 = sha256(inventoryBytes)
+  // claim 契約與它的 schema 的指紋一樣由位元組推導,不手抄(validateHarnessRegistry 照驗)
+  nextRegistry.authorityContract.sha256 = sha256(readFileSync(resolve(ROOT, registry.authorityContract.path)))
+  nextRegistry.authorityContract.schemaSha256 = sha256(readFileSync(resolve(ROOT, registry.authorityContract.schemaPath)))
   // suite / lane 指令的外層上限不手抄:由 inventory 的預算推導(deriveHarnessOuterDeadlines;validateHarnessRegistry 用同一支驗)。
   // 改 lane / suite 預算只改 harness-source-inventory.json,governance:generate 帶過來 —— 合回時不會再有一份被蓋回舊值(2026-12-08)
   invariant(Array.isArray(registry.runner?.timeoutOverrides), 'Harness registry runner.timeoutOverrides is missing')

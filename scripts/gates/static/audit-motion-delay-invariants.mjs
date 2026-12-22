@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/motion/motion.spec.md#消費者 「- 任何 future overlay hover consumer 必 import `tokens/motion/motion.ts` 的常數(per M17 SSOT 必可傳播;值只住那裡)」 sha:5488b8f90a5f
-// @implements packages/design-system/src/tokens/motion/motion.spec.md#三層 tier 系統 「> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`」 sha:2374fd0c1644
-// @implements-reviewed 2026-12-12: 段內「上表第一欄就是這四個常數」是把帳本 0.1.0-beta.149 已退場的 CSS 名改成現行程式常數名、更正對標文字(BL-378 L-08);同段兩個豁免標記補複查日與待辦指標;值與規則沒改,判定不用改
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#消費者 「- 任何 future overlay hover consumer 必 import `tokens/motion/motion.ts` 的常數(per M17 SSOT 必可傳播;值只住那裡)」
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#三層 tier 系統 「> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`」
 /**
  * Motion hover-delay invariants(2026-06-11,user verbatim「確保有SSOT且未來不會再偏移」)
  *
@@ -31,6 +30,7 @@
 import { readFileSync, globSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = join(ROOT, 'packages/design-system/src')
@@ -48,7 +48,7 @@ for (const f of prodFiles) {
     if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return // 註解不是 code
     if (/(openDelay|closeDelay|delayDuration)\s*[=:]\s*\{?\s*\d+/.test(line)) {
       const prev = lines[i - 1] ?? ''
-      if (line.includes('@motion-delay-allow') || prev.includes('@motion-delay-allow')) return
+      if (realMarkers(`${prev}\n${line}`).includes('@motion-delay-allow')) return
       fails.push(`R1 ${f.replace(ROOT + '/', '')}:${i + 1} — numeric literal delay(必走 MOTION_DELAY_*_MS token;escape: @motion-delay-allow: <理由>)`)
     }
   })
