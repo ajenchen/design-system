@@ -228,10 +228,21 @@ SplitButton.displayName = 'SplitButton'
 /** Story Auto-Compile meta(keys 對齊 split-button.spec.md frontmatter) */
 export const splitButtonMeta = {
   component: 'SplitButton',
-  family: 3,
-  variants: ['primary', 'secondary', 'tertiary', 'text'],
-  sizes: ['xs', 'sm', 'md', 'lg'],
+  family: 3, // Pill Layout
+  variants: {
+    primary: { purpose: '頁面或區塊唯一的主要動作,有幾種同類的其他做法' },
+    secondary: { purpose: '正負選項並存時的正面選項,有幾種同類的其他做法' },
+    tertiary: { purpose: '有字的預設:一般輔助動作' },
+    text: { purpose: '只有圖示(iconOnly):工具列裡的格式工具' },
+  },
+  sizes: {
+    xs: { fieldHeight: 24, iconSize: 16, typography: 'caption' },
+    sm: { fieldHeight: 28, iconSize: 16, typography: 'body' },
+    md: { fieldHeight: 32, iconSize: 16, typography: 'body' },
+    lg: { fieldHeight: 36, iconSize: 20, typography: 'body-lg' },
+  },
   states: ['default', 'hover', 'open', 'focus-visible', 'disabled'],
+  tokens: { bg: [], fg: [], ring: [] }, // 兩半都是 Button,顏色與焦點框全由 Button 出(見 buttonMeta)
 } as const
 
 export { SplitButton }
