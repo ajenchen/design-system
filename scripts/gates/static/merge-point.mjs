@@ -221,6 +221,7 @@
 //       budget(BL-338 G-04)= 草稿 budget 原樣 { agents, tokens, metric?, wallMinutes, governanceSharePercent, source? };草稿必填(budgetProblems,
 //         --check-draft 與 --apply 同一套),agent-token-readback --record 讀它判超預算(packages[].budget.from = 'draft'),不再從派工 prompt 文字猜。
 //       usage(G-04 / G-14)= 草稿 usage 原樣:這一包實際花的 token、牆鐘、實作與核對各幾支(agent-token-readback --usage-for 自動寫;讀不到 = { unmeasured: 理由 });沒帶只提醒。
+//       returns(G-22)= 草稿 returns 原樣:規格核對判必修 > 0、退回實作者重做、再交一次的次數 { count } 或 { unmeasured: 理由 };沒寫只提醒(讀者記量不到)。
 //       review(G-33 前半,overreachRecord)= { reports: 份數, overreach: 規格核對判「做多」幾處 | null, reason? } —— 從 manifest 指的規格核對報告
 //         讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、`…` 裡的不算);沒寫 / 寫兩行 / 沒有報告 → null(量不到,不擋)。
 //     同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
@@ -2043,6 +2044,8 @@ export function alignmentTable(drafts, idMaps = new Map()) {
     ...(raw.budget !== undefined ? { budget: raw.budget } : {}),
     // 實際花費與核對者(G-04 / G-14;做這一包的那台跑 agent-token-readback --usage-for 寫進草稿;--record 在這台讀不到對話紀錄時用它)
     ...(raw.usage !== undefined ? { usage: raw.usage } : {}),
+    // 退回實作者重做幾次(G-22;草稿 returns 原樣;agent-token-readback --record 讀它寫進 packages[].returns;沒寫 = 量不到)
+    ...(raw.returns !== undefined ? { returns: raw.returns } : {}),
     // 規格核對判「做多」幾處(G-33 前半;overreachRecord 的結果,呼叫端從 manifest 的報告算好傳進來;沒傳 = 不寫這一欄)
     ...(review !== undefined ? { review } : {}),
   }))
@@ -2267,6 +2270,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   else for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
   // 花費沒帶(G-04):只提醒、不紅 —— 在做這一包的那台跑才讀得到,這裡不代跑
   if (raw.usage === undefined) out(`  ⓘ ${pkg ?? file}:草稿沒帶實際花費 —— 在做這一包的那台跑 node scripts/tools/agent-token-readback.mjs --usage-for=${file}(自動算好寫進 usage,讀不到會寫理由)`)
+  if (raw.returns === undefined) out(`  ⓘ ${pkg ?? file}:草稿沒寫退回重做幾次(returns;第一次交 = { "count": 0 },核對判必修、退回重做後再交一次就加 1)—— 帳本會記量不到`)
   for (const step of raw.localChecks?.baseRed ?? []) out(`  ⓘ ${pkg ?? file}:${step} 在包的基底就紅,不算這一包的 —— 在整合分支修`)
   // 回寫(item 3):這一包自己的 commit(收據 base..HEAD)提到的未結項,套上草稿之後要有回寫 —— 同 backlog-reconcile R1,整合分支的 CI 也這樣判
   // 區間起點 = 收據的 base;一次合一包、收據由 PR CI 取代(work-process.md「本機檢查」)時沒有收據,交件帶 --base=<包基底>
@@ -4092,8 +4096,8 @@ async function selftest() {
     // 包 × 目標表
     const tbl = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }], basis: basisOk, consumerImpact: [row(hookA)] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }], basis: [] }, waived: true }])
     // G-33 / G-04:推導的是哪一個決定、草稿帶的花費,都要留在表上
-    const kept = alignmentTable([{ pkg: 'a', raw: { basis: [{ decision: '間距取 8', kind: 'c', ref: `AI 推導;補來源 BL-NEW-1` }, { decision: '沿用正本', kind: 'b', ref: '檔 「句」' }], usage: { unmeasured: '紀錄讀不到' } } }, { pkg: 'b', raw: {} }], new Map([['a', new Map([['BL-NEW-1', fid(901)]])]])).packages
-    expect(isDeepStrictEqual(kept[0].basis, { a: 0, b: 1, c: 1, derived: [{ decision: '間距取 8', item: fid(901) }] }) && kept[0].usage?.unmeasured === '紀錄讀不到' && !('usage' in kept[1]), `包 × 目標表:AI 推導的決定存是哪一個(佔號換成取到的號)、花費原樣存;沒帶 = 不寫(實得 ${JSON.stringify(kept)})`)
+    const kept = alignmentTable([{ pkg: 'a', raw: { basis: [{ decision: '間距取 8', kind: 'c', ref: `AI 推導;補來源 BL-NEW-1` }, { decision: '沿用正本', kind: 'b', ref: '檔 「句」' }], returns: { count: 1 }, usage: { unmeasured: '紀錄讀不到' } } }, { pkg: 'b', raw: {} }], new Map([['a', new Map([['BL-NEW-1', fid(901)]])]])).packages
+    expect(isDeepStrictEqual(kept[0].basis, { a: 0, b: 1, c: 1, derived: [{ decision: '間距取 8', item: fid(901) }] }) && kept[0].usage?.unmeasured === '紀錄讀不到' && !('usage' in kept[1]) && kept[0].returns?.count === 1 && !('returns' in kept[1]), `包 × 目標表:AI 推導的決定存是哪一個(佔號換成取到的號)、花費原樣存;沒帶 = 不寫(實得 ${JSON.stringify(kept)})`)
     const tblSame = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '違反', ref: '還差', item: fid(901) }] } }])
     expect(tbl.conflicts.length === 1 && tbl.conflicts[0].goal === 'G2' && tblSame.conflicts.length === 0 && tbl.packages[0].basis.c === 1 && tbl.packages[0].consumerImpact.files === 1 && tbl.packages[1].consumerImpact.unmeasured, '包 × 目標:同一個目標兩包指到不同項 → 標出;同一項 → 不標;basis / 使用端讀數照實')
     expect(formatAlignmentTable(tbl, ['G2']).some((line) => line.includes('⚠ G2') && line.includes('只標出、不擋')), '包 × 目標:印出的表點名同目標不同項,寫明只標出、不擋(work-process.md v20)')
