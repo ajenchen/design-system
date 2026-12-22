@@ -1,6 +1,7 @@
 // @story-baseline: patterns/header-canonical/header-canonical.stories.tsx#SingleRow — 標題列(ChromeHeader + TruncatedText 標題 text-body-lg font-medium + 右側 sm 按鈕)
 import { createContext, Fragment, useContext, useState, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import {
   Plus, Trash2, Settings, RefreshCw, MoreVertical,
   Save, Maximize2, Upload, Download, Filter,
@@ -573,6 +574,25 @@ export const VerticalOverflow: Story = {
       </TutorialRule>
     </TutorialPage>
   ),
+}
+
+/* 開啟狀態(test-only):矮視窗的 app 列收合後打開「更多」,看得到收進去的 app,而且選單開在欄的右側、不蓋住圖示。
+   文件頁照上一則「按了才開」;這一則給截圖、無障礙與互動測試用。 */
+export const VerticalOverflowOpenSnapshot: Story = {
+  name: '直向溢出:開啟狀態',
+  tags: ['test-only'],
+  render: () => <AppRail label="矮視窗的 app 列" className="h-[256px]" />,
+  play: async ({ canvasElement }) => {
+    const rail = within(canvasElement)
+    const more = await rail.findByRole('button', { name: /^更多 app/ })
+    // 收進去的 = 欄上沒有露出來的釘選 app(順序照原本的排列)
+    const collapsed = PINNED_APPS.filter((app) => !rail.queryByRole('button', { name: app.label })).map((app) => app.label)
+    await expect(collapsed.length, '矮視窗放不下,至少要收起一個 app').toBeGreaterThan(0)
+    await userEvent.click(more)
+    const menu = await within(canvasElement.ownerDocument.body).findByRole('menu')
+    await expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(collapsed)
+    await waitFor(() => expect(menu.getBoundingClientRect().left, '選單要開在圖示欄的右側').toBeGreaterThanOrEqual(more.getBoundingClientRect().right))
+  },
 }
 
 export const DismissVsDanger: Story = {

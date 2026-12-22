@@ -65,6 +65,10 @@
  *
  * A7 時序的對照組(2026-12-19):「慢重畫」那一趟改回舊走法(上一步的重畫一提交就給下一步、不等停住)→ 快的一面必須紅。
  * 沒紅 = 慢重畫沒有造出「先不畫」成立的條件,那麼判定那邊「慢重畫那一趟也綠」就什麼都沒證明,`--selftest` 以 exit 1 結束。
+ * **慢重畫要連停捲計時器的順序一起造(2026-12-22)**:一次重畫超過停捲判定(150ms)時,計時器在重畫期間就到期,排在下一筆捲動事件之前先跑,
+ * 產品以為停了、把算速率的位置樣本清掉,「先不畫」永遠不成立。真的連續手勢每一個畫面更新都有新位置,不會這樣。先前對照組紅得起來,
+ * 靠的是代理捲軸把舊位置寫回捲動盒的錯(commit 4c0f927ef 修掉):讀到的是反向緩衝忽有忽無,不是「先不畫」的 lead=2。
+ * 現在慢重畫兩趟(判定與對照)都讓到期的停捲計時器晚一個畫面更新;實測每次重畫多等 0 / 60 / 150 / 400ms,舊走法四種都讀得到 lead=2。
  * 2026-12-19 本機實測(定稿建置;探針與原始輸出在待辦 BL-709 evidence 指到的交接夾):舊走法 不節流 10 → 2 → 2 → 2、
  * 每次重畫多等 150ms 10 → 2 → 10 → 2、CPU 4 倍節流 10 → 2 → 10 → 2(都紅);每一步從停住出發,三種條件都是 10 → 10 → 10 → 10。
  *
@@ -82,6 +86,7 @@
  */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
@@ -109,6 +114,9 @@ const A7_SLOW_REDRAW_MS = 400
 // @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=緩衝、trail=0)
 const A7_FAST_STEP_LEAD_ROWS = 20
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
+// 停捲判定(ms):讀產品原始碼的常數,不抄數字。A7 慢重畫那一趟用它認出虛擬化器的停捲計時器(檔頭「A7 時序的對照組」);讀不到就停
+const SCROLL_END_MS = Number(readFileSync(join(REPO, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/const SCROLL_END_MS = (\d+)/)?.[1])
+if (!(SCROLL_END_MS > 0)) { console.error('✗ 讀不到 data-table.tsx 的 SCROLL_END_MS —— A7 慢重畫那一趟造不出來'); process.exit(1) }
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 let fail = 0
@@ -126,8 +134,13 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
     // 打開可觀測出口(`data-shell-state`)。產品每次 render 讀一次這個旗標(data-table.tsx「殼列決策的可觀測出口」),
     // 所以做成 getter 就能讓「每一次表格重畫固定多花 N ms」—— A7 慢重畫那一趟用(只在逐步量測時設成 > 0,開 story 不受影響)。
-    await page.addInitScript(() => {
+    await page.addInitScript((scrollEndMs) => {
       const slowRedraw = { ms: 0 }
+      // 慢重畫那一趟:停捲計時器到期後再讓一個畫面更新先走(連續手勢的順序;為什麼見檔頭「A7 時序的對照組」)。後面沒有新位置時照樣會停,只晚一個畫面更新
+      const nativeSetTimeout = window.setTimeout.bind(window)
+      window.setTimeout = (fn, delay, ...args) => (delay === scrollEndMs && slowRedraw.ms > 0
+        ? nativeSetTimeout(() => requestAnimationFrame(() => fn(...args)), delay)
+        : nativeSetTimeout(fn, delay, ...args))
       window.__A7_SLOW_REDRAW = slowRedraw
       Object.defineProperty(window, '__DT_DEBUG_SHELL', {
         configurable: true,
@@ -136,7 +149,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           return true
         },
       })
-    })
+    }, SCROLL_END_MS)
     // 對照組:持續把元件寫出來的 overscan 欄位竄改成壞值。閘照常走 `data-shell-state` 的讀取路徑,
     // 所以這驗的是「儀器真的讀得到、而且讀到壞值會紅」,不是「比較運算子會算」。
     if (forcedOverscan != null) {

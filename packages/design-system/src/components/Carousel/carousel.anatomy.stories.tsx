@@ -27,6 +27,12 @@ type Story = StoryObj
 // 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(bg-foreground)——那是 token 色票
 // 非 slide 內容,用純色才能精準標 dot 的 bg-on-emphasis/60 · /80 · 全(--on-emphasis = white)token。
 // 外框固定 data-theme="light":--foreground 會隨主題翻成白、--on-emphasis 不翻,不固定的話深色主題會變成白點疊白底。
+const PhotoDotSample = ({ className }: { className: string }) => (
+  // @theme-boundary-ok: 只有一顆裝飾圓點、沒有文字;data-theme 只讓 --foreground 固定解析成深色底
+  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
+    <span className={`inline-block h-1.5 rounded-full ${className}`} />
+  </div>
+)
 
 const slides = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 720, 360) }))
 
@@ -236,9 +242,7 @@ export const ColorMatrix: Story = {
                 <Td mono>6 × 6 px</Td>
                 <Td mono>bg-on-emphasis/60</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-on-emphasis/60" />
-                  </div>
+                  <PhotoDotSample className="w-1.5 bg-on-emphasis/60" />
                 </Td>
               </tr>
               <tr>
@@ -246,9 +250,7 @@ export const ColorMatrix: Story = {
                 <Td mono>6 × 6 px</Td>
                 <Td mono>bg-on-emphasis/80</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-on-emphasis/80" />
-                  </div>
+                  <PhotoDotSample className="w-1.5 bg-on-emphasis/80" />
                 </Td>
               </tr>
               <tr>
@@ -256,9 +258,7 @@ export const ColorMatrix: Story = {
                 <Td mono>24 × 6 px</Td>
                 <Td mono>bg-on-emphasis</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-6 h-1.5 rounded-full bg-on-emphasis" />
-                  </div>
+                  <PhotoDotSample className="w-6 bg-on-emphasis" />
                 </Td>
               </tr>
             </tbody>
