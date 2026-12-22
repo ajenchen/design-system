@@ -311,7 +311,7 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
         const png = PNG.sync.read(await page.screenshot({ clip: { x: m[0].x, y: m[0].y, width: m[1].right - m[0].x, height: m[0].h } }))
         const at = (x, y) => { const k = (y * png.width + x) * 4; return [...png.data.subarray(k, k + 3)] }
         const seam = m[1].x - m[0].x, mid = Math.round((m[owner].x + m[owner].right) / 2) - m[0].x, quarter = Math.round(png.height / 4)
-        const where = `${theme} ${name} 第 ${i} 條 ${state}`, inside = at(seam + 3, quarter)
+        const where = `${theme} ${name} 第 ${i} 條 ${state}`, inside = at(seam + 6, quarter) // 往內 6px:避開鄰居伸過來的焦點框(外擴 4px)
         if (m[0].framed && m[1].framed) out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside })
         else if (m[0].framed || m[1].framed) out.push({ kind: 'line', where, seam: at(seam, quarter), before: at(seam - 3, quarter), inside })
       }
