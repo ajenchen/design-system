@@ -91,7 +91,7 @@ fi
 
 SELF_PROVIDER="${GOVERNANCE_SELF_PROVIDER:-${GOVERNANCE_PROVIDER:-}}"
 
-if ! printf '%s' "$SELF_PROVIDER" | grep -qE '^[a-z][a-z0-9-]*$'; then
+if ! grep -qE '^[a-z][a-z0-9-]*$' <<<"$SELF_PROVIDER"; then
   governance_hook_integrity_fail 'self-audit registry-resolved self runtime context is missing or invalid'
 fi
 
@@ -1551,7 +1551,7 @@ BASELINE_CALC="$PROJECT_DIR/scripts/tools/calc-self-audit-baseline.mjs"
 if [ "$STATE_WRITES" = "1" ] && [ -f "$STATE_DIR/self-audit-baseline-counts.jsonl" ] \
   && [ -f "$BASELINE_CALC" ] && [ ! -L "$BASELINE_CALC" ]; then
   BASELINE_DYNAMIC=$(GOVERNANCE_STATE_DIR="$STATE_DIR" node "$BASELINE_CALC" --thresholds 2>/dev/null || true)
-  if printf '%s' "$BASELINE_DYNAMIC" | grep -qE '^[0-9]+ [0-9]+ [0-9]+$'; then
+  if grep -qE '^[0-9]+ [0-9]+ [0-9]+$' <<<"$BASELINE_DYNAMIC"; then
     read -r _BASELINE_SAMPLES _DYNAMIC_TRIGGER _DYNAMIC_TOPIC <<< "$BASELINE_DYNAMIC"
     [ "$_DYNAMIC_TRIGGER" -gt "$TRIGGER_THRESHOLD" ] && TRIGGER_THRESHOLD="$_DYNAMIC_TRIGGER"
     [ "$_DYNAMIC_TOPIC" -gt "$TOPIC_THRESHOLD" ] && TOPIC_THRESHOLD="$_DYNAMIC_TOPIC"
@@ -1595,7 +1595,7 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
 
   TOP_TOPIC=$(awk 'NR == 1 { print $2 }' <<< "$TOPIC_KEYWORDS")
   if [ -n "$TOP_COUNT" ] && [ "$TOP_COUNT" -gt "$TOPIC_THRESHOLD" ] && [ "$M3_FRESH_HUMAN" = "1" ] \
-    && tr -s '[:space:]' '\n' <<< "$M3_LATEST_HUMAN" | grep -qixF "$TOP_TOPIC"; then
+    && grep -qixF "$TOP_TOPIC" <<< "$(tr -s '[:space:]' '\n' <<< "$M3_LATEST_HUMAN")"; then
     WARNINGS="${WARNINGS}\n  • Topic「${TOP_TOPIC}」repeated ${TOP_COUNT}x — likely user 第 N 次提示同主題,可能 prior turns 落地不徹底。"
   fi
 

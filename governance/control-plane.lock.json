@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0e4b067e75a8284afc26f88a43ffb542b450a12b814283960c2cac2e96bb6f7f",
   "files": [
     {
-      "hash": "sha256:f9dc2b017639ae018c834b760418ab43162eae6e7de0180449c3a2cdddac9249",
+      "hash": "sha256:fe477f493cbf65e3c46220d49e258b2de89c87bb3dd9629244bba0a34bb007ef",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57761,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d1f04f3db4104c68b95db273d7e6472a72f44d190507fe6784dad94219e7bdd7",
+      "hash": "sha256:b0ae75e3a6184c0e3181871ef2355574ecb15e039aa2c8bf19ad54e8ef721b22",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 138499,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:48e10f1d5c47650f5f85bb6c948ff56ffa891bf7633a7103a7d4610ddba878d3",
+  "inputDigest": "sha256:77ae0535435a6e159ec01794f1880a8c34274ca6c3e09d6fc4eb1601b4867dc8",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:bd964b1294055d8336fa91e95087e679b6e7542f3575566bf7b4f291efd54025",
+  "snapshotDigest": "sha256:1ce8397c6ab58792ec02ecf6069b33bc559409cfdab4106bf4bf0a0aea156ad1",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -677,7 +677,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:80dd53a91dfa194a1535a14de23c3846c344362131150e185b009358dcc51ee4",
+      "hash": "sha256:e39e0ba6f74bc231a5abca360f0e9b41fe776892dddec2f070068112da96f70b",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3525,7 +3525,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:f831a88c40a026e367af8f8015427e97269d5f8eff94789743bcdfa1b5e6192e",
+      "hash": "sha256:3603a6702c8dd1a349c40ef73b0d7af044c024e9df9c1835c3d7c682773db9ba",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

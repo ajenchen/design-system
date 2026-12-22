@@ -82,7 +82,7 @@ run_hook "$PROD_TSX" '  // 舊 `h-table-row-${size}` 說明
 const token = `--item-gap-label-desc-${mode}`
 const cls = `h-table-row-${size}`'
 expect_block "7f. 同一份裡真的動態 class → 照擋"
-if printf '%s' "$STDERR_TEXT" | grep -qE '^    [12]:'; then EXIT=1; STDERR_TEXT='註解行或 token 名那行也被列出來'; else EXIT=0; STDERR_TEXT=''; fi
+if grep -qE '^    [12]:' <<<"$STDERR_TEXT"; then EXIT=1; STDERR_TEXT='註解行或 token 名那行也被列出來'; else EXIT=0; STDERR_TEXT=''; fi
 expect_silent "7g. 只列真的那一行"
 
 # 8. NEGATIVE:非 production path(tests/)→ silent

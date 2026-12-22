@@ -381,6 +381,10 @@ printf 'tampered\n' > "$TMPDIR_TEST/.fixture-review-mode"
 printf '%s\n' "${DECISION_REPORT/RECEIPT_LINE/second opinion: not required by task}" > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
 expect_silent "14. decision items + 『not required by task』 → no peer required"
+# 14b. 決策題在最前面、後面還有 20 萬字 → 一樣認得出有決策題、沒寫審查狀態照擋(改前 `printf | grep -q` 提早關管線,被讀成沒有決策題而放行)。
+{ printf '%s\n' "${DECISION_REPORT/RECEIPT_LINE/}"; awk 'BEGIN { for (i = 1; i <= 10000; i++) print "- 這一列是報告的其他說明,第 " i " 列" }'; } > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+expect_block_stderr "14b. decision items first, 200k characters after → still blocks" "卻沒寫審查狀態"
 
 # 15. 照實寫「沒做完」不是宣稱做過(改前三句都被擋);真的宣稱照擋。
 for honest in 'second opinion: REVIEW-BLOCKED|獨立審查尚未完成' 'second opinion: REVIEW-BLOCKED|Phase B 沒跑完成' 'second opinion: not required by task|Phase B 沒有完成' 'second opinion: REVIEW-BLOCKED|Phase B was not completed'; do

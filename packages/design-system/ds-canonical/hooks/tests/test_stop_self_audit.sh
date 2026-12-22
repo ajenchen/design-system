@@ -471,6 +471,13 @@ expect_m3 "Test 27h: 壓縮後的接續摘要不是 user 的新一句 → 不提
 expect_m3 "Test 27i: 排程 / 宿主合成 / 背景通知(只有來源欄位)不是 user 的新一句 → 不提醒" 0 "trigger-phrase 累計"
 { for i in $(seq 1 11); do rec_m3_user "hook 第 $i 次"; rec_m3_reply '好'; done; } > "$M3_SRC"; run_m3_case "m3-topic-human"
 expect_m3 "Test 27g: user 本人 11 次提到 hook、最後一句也提到 → 照舊提醒(對照組的另一面)" 1 "Topic「hook」repeated 11x"
+# 27j:最後一句第一個字就是主題、後面還有 4 萬字、約 100 KB(改前 `tr | grep -q` 提早關管線,被讀成這一句沒提到 → 不提醒)。
+#   長度要大過管線緩衝區 64 KiB;再長過 128 KiB 會先撞到環境變數上限(ASK_ROUTE_USER_TEXT),量不到這一處。
+{ for i in $(seq 1 10); do rec_m3_user "hook 第 $i 次"; rec_m3_reply '好'; done
+  { printf 'hook 第 11 次\n'; awk 'BEGIN { for (i = 1; i <= 2200; i++) print "這一列是貼上來的其他內容,第 " i " 列" }'; } \
+    | jq -Rsc '{type:"user",message:{role:"user",content:[{type:"text",text:.}]}}'
+  rec_m3_reply '好'; } > "$M3_SRC"; run_m3_case "m3-topic-long"
+expect_m3 "Test 27j: 最後一句先提到 hook、後面還有 4 萬字 → 照舊提醒" 1 "Topic「hook」repeated 11x"
 
 # Tests 28-32: Mechanism 8b —— 引原話當限制理由卻沒寫原題(M36(a) / Sub-rule 8,2026-11-15)。
 # 28 與 29 只差一行「原題:」= 對照組:紅燈只可能來自 8b。30-32 是三種必須放行的形狀。

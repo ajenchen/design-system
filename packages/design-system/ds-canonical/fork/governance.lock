@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/_log-fire.sh",
-      "sha256": "dc6cc7fb77b3f7445ebef97e9cfba53674f2b8df2cbe7f3657911297f2f8c4ed",
+      "sha256": "7cd80fe69bc22be70065138341659f2344c38f7a13d27b6e17264e21484c19bd",
       "source": "_log-fire.sh",
       "classification": "HELPER",
       "destination": null
@@ -1631,7 +1631,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "b86024b2cf272a5f42a7f2e4afc498fe44f319cf6404b233cf908b81849ce9c4",
+      "sha256": "886157b7116b01baff67abeb6ef9408c4479243cd73b3697dcafb7943460a12f",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "18f8ee3c138a38e4caaef93c4c20523848d01c38c3fe9abe6a90aaf54896e8d7",
+      "sha256": "6d24d1d99660c0e1de7c60660e9d12e1d50e89c8af4d871d292b8165a1adcf8c",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1679,7 +1679,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_fork_product_quality.sh",
-      "sha256": "8852d965974423ddfa7d07bcbcca3786aa117de18b384da5254109267f674b61",
+      "sha256": "abf080e522fbddeee92f65b3091e1bd17114162a1fdc2d8c15b9fbf737381702",
       "source": "check_substantive_edit_approval_preflight.sh",
       "classification": "REPLACE",
       "destination": null
@@ -1759,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/inject_deploy_url_after_push.sh",
-      "sha256": "d0a992811f3108e608bfcc8e6a6f9166b08bfea431d6f03913d2f6c9cd700fa2",
+      "sha256": "46e6c29f3fa1634285ddf5c9a351a230a1ef63862ad45ab57e9b251544650f69",
       "source": "inject_deploy_url_after_push.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1807,7 +1807,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_provider_paths.sh",
-      "sha256": "8e97b85a8e02eb3f5b934bb4cf69d8570c53806dd07c298dd6c2f81478b270c0",
+      "sha256": "62c3c47320b2fae1054b1c9b087783b3c26d431b10fd2f3beabf503223ed3cfc",
       "source": "lib/_provider_paths.sh",
       "classification": "HELPER",
       "destination": null

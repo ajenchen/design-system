@@ -228,7 +228,7 @@ governance_size_cell_budget() {
 governance_size_oversized_cells() {
   local file="$1" limit="$2"
   [ -f "$file" ] || return 1
-  printf '%s' "$limit" | grep -qE '^[0-9]+$' || return 1
+  grep -qE '^[0-9]+$' <<<"$limit" || return 1
   python3 - "$file" "$limit" <<'PY'
 import re
 import sys

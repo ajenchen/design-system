@@ -87,10 +87,10 @@ r1_no_ds_catalog() {
 set -uo pipefail
 
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+if ! grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' <<<"$FILE" \
   && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 # Skip DS source
-if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
+if grep -qE 'packages/design-system/src/' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
@@ -106,7 +106,7 @@ VIOLATIONS=""
 basename=$(basename "$FILE" .stories.tsx)
 # 2026-11-27(上游判定 E18):範本的 import smoke 改名 DsImportSmoke.stories.tsx(不再是 catalog 檔名),
 # AllDsComponents 的 portal 專屬例外一併拿掉 —— catalog 檔名一律擋,真有需要走上方 @consumer-catalog-allow。
-if echo "$basename" | grep -qE '^(EveryDsComponent|AllDsComponents|AllComponents|DsCatalog|EveryComponent)$'; then
+if grep -qE '^(EveryDsComponent|AllDsComponents|AllComponents|DsCatalog|EveryComponent)$' <<<"$basename"; then
   VIOLATIONS="${VIOLATIONS}  - File basename '$basename' = catalog pattern. PW 不該重寫 DS catalog.\n"
 fi
 
@@ -156,9 +156,9 @@ r2_story_baseline() {
 set -uo pipefail
 
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+if ! grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' <<<"$FILE" \
   && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
-if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
+if grep -qE 'packages/design-system/src/' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
@@ -238,10 +238,10 @@ r3_ds_primitive_misuse() {
 set -uo pipefail
 
 # Cover BOTH stories AND production .tsx in consumer apps;.css 只跑 Pattern 8(字級 / 色值 / shadow,BL-713,下方 R3_CSS 段)
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts|css)$' \
+if ! grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts|css)$' <<<"$FILE" \
   && ! { case "$FILE" in *.tsx|*.ts|*.css) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 case "$FILE" in *.css) R3_CSS=1 ;; *) R3_CSS=0 ;; esac
-if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
+if grep -qE 'packages/design-system/src/|node_modules/' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
@@ -1610,7 +1610,7 @@ fi
 # (Skip in production .tsx; only enforce in .stories.tsx where visual snapshot matters)
 # 只管非模態浮層。Dialog / Sheet 是模態:規格要讀者操作後才開,開啟快照集中在 test-only 的 OpenSnapshot(BL-818;本檔頭 @implements)。
 # 寫入後的 Edit / MultiEdit 只收到改到的片段,開啟狀態常寫在別行:片段沒有時再看磁碟上寫完的整檔(註解裡提到的不算)。
-if echo "$FILE" | grep -qE '\.stories\.tsx$'; then
+if grep -qE '\.stories\.tsx$' <<<"$FILE"; then
   P6_OPEN_RE='(defaultOpen|open=\{(true|isOpen)\})'
   P6_DISK=''
   for overlay in Tooltip Popover DropdownMenu; do
@@ -1638,7 +1638,7 @@ r4_app_story_title() {
 set -uo pipefail
 
 # Scope:apps/<name>/**/*.stories.(tsx|ts|mdx);以及登記過的共用層 packages/<name>/**/*.stories.(tsx|ts|mdx)(BL-153,下方判定)
-if ! echo "$FILE" | grep -qE '(^|/)(apps|packages)/[^/]+/.+\.stories\.(tsx|ts|mdx)$'; then exit 0; fi
+if ! grep -qE '(^|/)(apps|packages)/[^/]+/.+\.stories\.(tsx|ts|mdx)$' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
 
