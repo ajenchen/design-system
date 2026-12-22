@@ -76,11 +76,11 @@ benchmark:
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
 - 自然高度 57md / 69lg(md Button `--field-height-md` 32/36 + `py-[var(--layout-space-tight)]` 12/16 ×2 + 恆在的上框線 `border-t` 1px(見「視覺與動畫」邊界);不含框線的內容高 56 / 68 對齊 SurfaceFooter / DataTable toolbar canonical;2026-12-10 BL-379 L-13 更正,修前寫 56 / 68 沒算框線)
 - `selection.length === 0` **且** `totalSelected` 為 0/未設 → 回 null 不佔 layout(反向選取 all 模式 `totalSelected > 0` 但可見列全 excluded 時仍顯示,見「Extend dataset pattern」)
-- **寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」(2026-12-22 BL-633);全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣。單行、不折行。本列就是一條 `<Toolbar size="md">`(`../../patterns/action-bar/toolbar.tsx`):收合順序、「⋯」圖示與選單、量法都照 `../../patterns/action-bar/action-bar.spec.md` 第六、七節,這裡不另訂。寬由外層給(放在 block 或直排 flex 裡);清除鈕與「已選 N 項」永遠不收
+- **寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」(2026-12-22 BL-633);全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣。單行、不折行。本列就是一條 `<Toolbar size="md">`(`../../patterns/action-bar/toolbar.tsx`):收合順序、「⋯」圖示與選單、量法都照 `../../patterns/action-bar/action-bar.spec.md` 第六、七節,這裡不另訂。寬由外層給(放在 block 或直排 flex 裡);清除鈕與「已選 N 項」永遠不收。選取途中「已選 N 項」變長、動作增減,都會重新收合
   - **不用改寫法**:直接給 `<Button>`(可包 Fragment)就會收,選單項的圖示、字、角標、停用與停用原因照那顆按鈕;按選單項 = 按那顆按鈕,`onClick` 照樣執行。重要的動作放前面(最後收)。
   - **要自己決定先後**:用 `<ToolbarItem priority menuItem>` 包那一顆(0 以上都比沒包的晚收)。
   - **推不出選單項的不收、照原樣畫**:包了一層的自訂元件、會開選單的按鈕、切換鈕(`pressed`)、`asChild` 連結 → 要收就用 `<ToolbarItem>` 給 `menuItem`。
-  - 閘:`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs`(390 / 768 / 1280 × 4 / 6 顆)。修前 390 寬、4–6 顆時有 2–4 顆按不到。
+  - 閘:`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs`(390 / 768 / 1280 × 4 / 6 顆;同一次掛載裡計數變長、多一顆動作)。修前 390 寬、4–6 顆時有 2–4 顆按不到。
 
 ### Slot
 
@@ -159,7 +159,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
 | 1️⃣ Page 中一段 | `maxHeight="none"` | BulkActionBar 自然接在 table 下方 ✓ |
 | 2️⃣ Container fill(dialog body 等)| `maxHeight="100%"` | flex column,table flex-1,BulkActionBar 接尾 ✓ |
 | 3️⃣ Viewport-fill app | `maxHeight="100%"` 配 flex-1 | table 自動讓位 ✓ |
-| 4️⃣ 長 page scroll(BulkActionBar 不可 scroll 走)| `maxHeight="none"` | consumer **自行套** `<div className="sticky bottom-0">` 或 `fixed bottom-0` wrapper |
+| 4️⃣ 長 page scroll(BulkActionBar 不可 scroll 走)| `maxHeight="none"` | consumer **自行套** `<div className="sticky bottom-0">` 或 `fixed inset-x-0 bottom-0` wrapper(`fixed` 的寬預設由內容決定,少了 `inset-x-0` 就不會橫跨整寬、也量不出放不放得下) |
 
 case 4 比較少見,consumer 知道自己 layout 時自加 wrapper 即可,DS primitive 不該替消費者決定 positioning。
 
@@ -189,6 +189,8 @@ interface BulkActionBarLabels {
   ariaLabel: string                     // default 「批次操作」(root role="toolbar" 的 aria-label)
 }
 ```
+
+「⋯」的讀屏名稱(預設「更多操作」)是 Toolbar 的字,不在本列的 `labels` 裡:只能從 I18nProvider 的 `toolbar.more` 換。
 
 舊 key `toolbarAriaLabel`(role 2026-07-06 降級 "group" 時改名 `ariaLabel`)2026-11-15 移除,不留舊名(0.x 相容政策 = `ds-canonical/references/props-naming.md`「相容政策」)。升版對照:`labels={{ toolbarAriaLabel: '…' }}` → `labels={{ ariaLabel: '…' }}`。
 
