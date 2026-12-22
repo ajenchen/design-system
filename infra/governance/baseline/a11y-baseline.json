@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-21T17:02:25.424Z",
-    "stories": 1181,
+    "stories": 1182,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -141,6 +141,7 @@
       "design-system-components-breadcrumb-設計規格--overview",
       "design-system-components-breadcrumb-設計規格--size-matrix",
       "design-system-components-breadcrumb-設計規格--state-behavior",
+      "design-system-components-bulkactionbar-展示--collapses-when-narrow",
       "design-system-components-bulkactionbar-展示--default",
       "design-system-components-bulkactionbar-展示--focus-returns-after-clear",
       "design-system-components-bulkactionbar-展示--with-extend-dataset-hint",

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import { Archive, Download, Info } from 'lucide-react'
+import { Archive, Download, FolderInput, Info, Tag, Trash2, UserPlus } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 
 const meta: Meta<typeof BulkActionBar> = {
   title: 'Design System/Components/BulkActionBar/展示',
@@ -42,6 +43,52 @@ export const Default: Story = {
             <>
               <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${READ_MAIL.length} 封郵件` })}>下載</Button>
               <Button variant="tertiary" size="md" startIcon={Archive} onClick={archive}>封存</Button>
+            </>
+          }
+        />
+        <Toaster />
+      </div>
+    )
+  },
+}
+
+interface Issue { id: string; title: string; assignee: string }
+const ISSUES: Issue[] = [
+  { id: 'WEB-218', title: '結帳頁在手機上看不到折扣碼欄位', assignee: '林怡君' },
+  { id: 'WEB-221', title: '匯出報表缺少時區', assignee: '陳柏翰' },
+  { id: 'WEB-224', title: '通知信標題出現亂碼', assignee: '未指派' },
+  { id: 'WEB-230', title: '搜尋結果排序不穩定', assignee: '未指派' },
+  { id: 'WEB-233', title: '登入後沒有回到原頁', assignee: '張雅婷' },
+]
+const ISSUE_COLUMNS: DataTableColumnDef<Issue>[] = [
+  { accessorKey: 'id', header: '編號', size: 100 },
+  { accessorKey: 'title', header: '標題', size: 280 },
+  { accessorKey: 'assignee', header: '負責人', size: 120 },
+]
+
+// 放不下就收進「⋯」(bulk-action-bar.spec.md「寬度邊界」):actions 照平常寫一串 Button,不用另外設定
+export const CollapsesWhenNarrow: Story = {
+  name: '表格批次操作放不下時收進選單',
+  render: () => {
+    const [selection, setSelection] = useState<string[]>(['WEB-218', 'WEB-221', 'WEB-224'])
+    const run = (done: string) => () => {
+      toast({ variant: 'success', title: `已將 ${selection.length} 個議題${done}` })
+      setSelection([])
+    }
+    return (
+      <div className="flex flex-col w-full max-w-[400px]">
+        <DataTable data={ISSUES} columns={ISSUE_COLUMNS} getRowId={(row) => row.id} selectable selection={{ mode: 'include', ids: selection }} onSelectionChange={(next) => setSelection(next.mode === 'include' ? next.ids : ISSUES.map((issue) => issue.id).filter((id) => !next.excluded.includes(id)))} maxHeight="none" />
+        <BulkActionBar
+          selection={selection}
+          onClearSelection={() => setSelection([])}
+          actions={
+            <>
+              <Button variant="tertiary" size="md" startIcon={UserPlus} onClick={run('指派給我')}>指派給我</Button>
+              <Button variant="tertiary" size="md" startIcon={Tag} onClick={run('加上「本週處理」標籤')}>加標籤</Button>
+              <Button variant="tertiary" size="md" startIcon={FolderInput} onClick={run('移到「官網改版」')}>移到專案</Button>
+              <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${selection.length} 個議題` })}>下載</Button>
+              <Button variant="tertiary" size="md" startIcon={Archive} onClick={run('封存')}>封存</Button>
+              <Button variant="tertiary" size="md" startIcon={Trash2} disabled disabledReason="只有專案管理員可以刪除議題">刪除</Button>
             </>
           }
         />

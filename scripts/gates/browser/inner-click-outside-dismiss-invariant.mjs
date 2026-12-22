@@ -506,6 +506,7 @@ const ALLOWED_STOPS = {
   'components/Calendar/calendar-time-grid.tsx': { n: 4, why: '鍵盤(時間格方向鍵 / Enter):不是 click' },
   'components/Coachmark/coachmark.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
   'components/DataTable/data-table.tsx': { n: 1, why: '鍵盤(編輯中的 Tab,handleEditTab):不是 click' },
+  'lib/toast-focus.ts': { n: 1, why: '焦點事件(focusin / focusout,modal 開著時讓鍵盤進得了通知清單):不是 click' },
 }
 const STOP_LINE = /\bstopPropagation\(\)/
 const isCommentLine = (line) => /^\s*(\/\/|\*|\/\*)/.test(line)
