@@ -293,10 +293,11 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
         const target = state.endsWith('左') ? left : right
         const off = (cell) => cell.evaluate((el) => el.matches(':disabled, [aria-disabled="true"], [data-field-mode="disabled"]'))
         const focusing = state.startsWith('聚焦')
-        // SegmentedControl 的焦點框是外描邊,不動邊框;停用的格聚焦不了
-        if (focusing && (segmented || await off(target))) continue
+        // 停用的格聚焦不了。SegmentedControl 的焦點框是外描邊、不動框色,所以誰畫那條線看聚焦前的疊放;淺色的底不透明,聚焦那項蓋在上面,不量
+        if (focusing && ((segmented && theme === 'light') || await off(target))) continue
         await page.evaluate(() => document.activeElement?.blur()); await page.mouse.move(0, 0)
         if (state.startsWith('滑過')) await target.hover({ force: true })
+        const calm = segmented && focusing ? await left.evaluate((a, b) => [a, b].map((el) => Number(getComputedStyle(el).zIndex) || 0), await right.elementHandle()) : null
         if (focusing) await target.evaluate((el) => (el.matches('input,button,[tabindex]') ? el : el.querySelector('input,button,[tabindex]')).focus())
         await settle(page)
         const m = await left.evaluate((a, [b, rest]) => {
@@ -306,7 +307,7 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
           }
           return [read(a), read(b)]
         }, [await right.elementHandle(), segmented ? 0 : 2])
-        const owner = m[0].z > m[1].z ? 0 : 1
+        const [zLeft, zRight] = calm ?? m.map((cell) => cell.z), owner = zLeft > zRight ? 0 : 1
         const png = PNG.sync.read(await page.screenshot({ clip: { x: m[0].x, y: m[0].y, width: m[1].right - m[0].x, height: m[0].h } }))
         const at = (x, y) => { const k = (y * png.width + x) * 4; return [...png.data.subarray(k, k + 3)] }
         const seam = m[1].x - m[0].x, mid = Math.round((m[owner].x + m[owner].right) / 2) - m[0].x, quarter = Math.round(png.height / 4)

@@ -234,10 +234,10 @@ const itemVariants = cva(
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
-    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由疊在上面的那一項畫(聚焦 z-20 > 選中 z-10 > 滑過 z-5 > 右邊那一項),
+    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由選中 > 滑過 > 右邊那一項畫(聚焦的 z-20 只為了焦點框,框色沒變,不換人畫),
     //   被蓋住的那一項把自己那 1px 整欄裁掉(框與底一起)。只有深色會裁,理由住 styles/base.css `seam-yield-*`
-    '[&:not(:last-child,:hover,:focus-visible,[data-state=on])]:seam-yield-right [&:has(+button:focus-visible)]:seam-yield-right [&:not([data-state=on],:focus-visible):has(+button[data-state=on])]:seam-yield-right',
-    '[button:is(:focus-visible,[data-state=on])+&:not(:focus-visible)]:seam-yield-left [button:hover+&:not(:focus-visible,[data-state=on])]:seam-yield-left',
+    '[&:not(:last-child,:hover,[data-state=on])]:seam-yield-right [&:not([data-state=on]):has(+button[data-state=on])]:seam-yield-right',
+    '[button[data-state=on]+&]:seam-yield-left [button:hover+&:not([data-state=on])]:seam-yield-left',
   ],
   {
     variants: {
