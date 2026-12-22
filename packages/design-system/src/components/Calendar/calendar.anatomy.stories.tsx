@@ -110,14 +110,12 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
         </ExampleSection>
-        <ExampleSection title="參數速查">
-          <DocTable>
-            <tbody>
-              {OVERVIEW_PROPS.map(([prop, note]) => (
-                <tr key={prop}><Td className="font-mono">{prop}</Td><Td>{note}</Td></tr>
-              ))}
-            </tbody>
-          </DocTable>
+        <ExampleSection title="參數速查" paragraph>
+          <TutorialList>
+            {OVERVIEW_PROPS.map(([prop, note]) => (
+              <li key={prop}><code>{prop}</code> {note}</li>
+            ))}
+          </TutorialList>
         </ExampleSection>
       </ExampleStack>
     </div>
