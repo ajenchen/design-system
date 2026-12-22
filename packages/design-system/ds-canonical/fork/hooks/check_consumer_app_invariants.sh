@@ -390,8 +390,8 @@ CODE_CONTENT=$(neutralize_local_tags "$CODE_CONTENT") || governance_hook_integri
 # this hook must not reject the public API's canonical examples.
 
 # Pattern 1: <RadioGroupItem> NOT wrapped in <SelectionItem control={...}>
-# Approximation: file uses RadioGroupItem but doesn't reference SelectionItem
-if _r3_has RadioGroupItem && grep -qE '<(DS\.)?RadioGroupItem\b' <<<"$CODE_CONTENT" && ! grep -qE 'SelectionItem|<(DS\.)?RadioGroupItem[^>]+label=' <<<"$CODE_CONTENT"; then
+# Approximation: file uses RadioGroupItem but renders no <SelectionItem>(只匯入、沒畫出來不算:整檔幾乎都有匯入)
+if _r3_has RadioGroupItem && grep -qE '<(DS\.)?RadioGroupItem\b' <<<"$CODE_CONTENT" && ! grep -qE '<(DS\.|LOCAL_)?SelectionItem\b|<(DS\.)?RadioGroupItem[^>]+label=' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - <RadioGroupItem> 沒 wrap <SelectionItem control={<RadioGroupItem>}> (per selection-item.spec.md:23 SSOT spacing/padding)\n"
 fi
 
@@ -1245,7 +1245,7 @@ for m in re.finditer(r"<(?:span|a|button|div)(?![A-Za-z0-9_.-])", src):
 
 # ── C18 標題與計數寫成一個樣板字串(子元素 {`${title} (${count})`};屬性 aria-label={`…`} 不算)──
 for m in re.finditer(r"\{\s*`([^`]*)`\s*\}", src):
-    if src[:m.start()].rstrip()[-1:] != "=" and re.search(r"\$\{[A-Za-z0-9_.]+\} *\(\$\{[A-Za-z0-9_.]*(?:count|Count|length|total)[A-Za-z0-9_.]*\}\)", m.group(1)):
+    if src[:m.start()].rstrip()[-1:] != "=" and re.search(r"\$\{[^{}`]+\} *\(\$\{[^{}`]*(?:count|Count|length|total)[^{}`]*\}\)", m.group(1)):
         hits.append("C18:%d:%s" % (line_of(m.start()), "`"))
 
 # ── C26 頁尾的取消 / 返回鈕 ──

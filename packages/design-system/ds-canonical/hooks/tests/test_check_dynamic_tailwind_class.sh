@@ -156,6 +156,8 @@ run_hook "$PROD_TSX" 'const cell = cache[`w-${id}`]; const ids = [`p-${a}`, `p-$
 expect_silent "VR7. 索引與識別字陣列不是 class → silent"
 run_hook "$PROD_TSX" 'const cell = cache[`w-${id}`]; const cls = `h-${x}`'
 expect_block "VR8. 同一行索引之外的 class 照擋(VR7 的另一面)"
+run_hook "$PROD_TSX" 'const a = <div className={gaps[`gap-${g}`]}>x</div>'
+expect_silent "VR9. className 裡查對照表的 key → silent(另一面 = VR4)"
 
 echo ""
 echo "=== Summary ==="

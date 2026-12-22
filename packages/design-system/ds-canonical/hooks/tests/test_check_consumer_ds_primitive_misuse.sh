@@ -1247,6 +1247,9 @@ run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />'
 expect_silent "95a. 片段只有 RadioGroupItem,整檔已包在 SelectionItem → silent"
 run_whole_edit "${WHOLE_RADIO//SelectionItem/Row}" '      <RadioGroupItem value="mail" />'
 expect_block "95b. 整檔也沒有 SelectionItem → BLOCK" '沒 wrap <SelectionItem'
+run_whole_edit "import { SelectionItem, RadioGroupItem } from '@qijenchen/design-system'
+${WHOLE_RADIO//<SelectionItem/<Row}" '      <RadioGroupItem value="mail" />'
+expect_block "95m. 整檔只匯入 SelectionItem、沒包 → BLOCK" '沒 wrap <SelectionItem'
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />' PreToolUse
 expect_block "95c. 寫入前磁碟還是舊檔,不拿來放行 → BLOCK" '沒 wrap <SelectionItem'
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="sms" />'
@@ -1341,6 +1344,8 @@ run_hook "$PROD_TSX" 'export const A = () => <h3>{`${title} (${items.length})`}<
 expect_block "94e. 標題與計數寫成樣板字串 → BLOCK" '計數括號串接'
 run_hook "$PROD_TSX" 'export const A = () => <section aria-label={`${title} (${items.length})`} onClick={() => go()}><h3>{title}</h3><p>{`${name} (${unit})`}</p></section>'
 expect_silent "94f. 讀屏名稱、括號裡不是計數 → silent"
+run_hook "$PROD_TSX" 'export const F = () => <Chip value={f}>{`${labels[f]} (${count(f)})`}</Chip>'
+expect_block "94m. 標題用索引、計數用呼叫 → BLOCK" '計數括號串接'
 run_hook "$PROD_TSX" '// @count-in-label-ok: 匯出成純文字
 export const A = () => <h3>{`${title} (${items.length})`}</h3>'
 expect_silent "94g. 有理由的豁免 → silent"

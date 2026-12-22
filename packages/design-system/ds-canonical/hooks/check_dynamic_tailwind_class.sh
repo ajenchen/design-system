@@ -71,7 +71,8 @@ governance_class_value_view() {
 }
 # 判過遮罩與識別字之後的文字 → 每一行有沒有「class 名裡有插值」(BL-836:原本整行只要有 `var(` 或 `[…${` 就放過,
 # `h-${x} px-[var(--layout-space-loose)]` 的 h-${x} 因此漏掉)。一個命中只在下列情形不算:
-#   在還沒關的 `var(` 裡;在還沒關的 `[` 裡,而且是任意值(中括號與命中之間沒有反引號),或是 class 值以外的陣列、索引(cache[`w-${id}`])。
+#   在還沒關的 `var(` 裡;在還沒關的 `[` 裡,而且是任意值(中括號與命中之間沒有反引號),或是 class 值以外的陣列;
+#   是索引的 key(cache[`w-${id}`]),在不在 class 值裡都一樣:查到的才是 class。
 governance_dynamic_class_lines() {
   { printf '%s\0' "$1"; printf '%s' "$1" | governance_class_value_view; } | perl -e '
     use strict; use warnings;
@@ -86,6 +87,7 @@ governance_dynamic_class_lines() {
         (my $calls = $before) =~ s/`[^`]*`//g;
         1 while $calls =~ s/\([^()]*\)//;
         next if $calls =~ /\bvar\(/;
+        next if $before =~ /[A-Za-z0-9_)\]]\[\s*`[^`]*\z/; # 查對照表的 key:gaps[`gap-${g}`]
         1 while $before =~ s/\[[^\[\]]*\]//;
         next if $before =~ /\[([^\[]*)\z/ && ($1 !~ /`/ || !$in_class);
         print $n + 1, "\n"; last;

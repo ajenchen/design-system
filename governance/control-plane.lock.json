@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0e4b067e75a8284afc26f88a43ffb542b450a12b814283960c2cac2e96bb6f7f",
   "files": [
     {
-      "hash": "sha256:40c392c17826e7bbe8e40e29ca6326a4fe9cd6a27b59400b813dfe8626c36b61",
+      "hash": "sha256:8a6eca3b19c308fda6898be148af1ffff8fd1260c7f44cfd569d91f6313ab470",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57761,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:97b35fad9a58d0af5757c88ba2c22c87ba3d0565a1f7911b9ba483f3800d5c0d",
+      "hash": "sha256:3da36d13f3b3a0c49897025c3e4451e5efa1662a31a36add7f57683918c82a7e",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 138499,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b01fb015dbb852715481e7a2b1586709683970188790735104da94915163a6cd",
+  "inputDigest": "sha256:4ea956b0801d93d6c80497b3ef41a2cf1fbcb67ae3a51fb4df4f02d73299818d",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:5120f72216e507fb0961e3c58f2403faf5b07ec188a01c2db2447e5a83e2e6c7",
+  "snapshotDigest": "sha256:1de995f354c9d2e4155571dce3f16e04338a3cfba9c2e97759e9a70e9ad60b3e",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -677,7 +677,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:fe317f3fb5d5f1e51bbdca6c69b387a936c131a3c7b80d1fc5997c9a7fae5998",
+      "hash": "sha256:118b5330f71c4a621bfecf0dd66aeb5fdbeed13bae61423f829bac5f8f8fb44d",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -688,7 +688,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:c03d2e5dffe7618a1f433cab3f736e1883477ab150a85d965fc514ff48150b6c",
+      "hash": "sha256:438f75d8b64de4421da6aa4387ce9e98c011f4a834b1e8c9624f5d6a92acac3f",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",

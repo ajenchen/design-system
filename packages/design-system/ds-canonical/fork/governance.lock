@@ -1631,7 +1631,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "d793eb4adb54c6dd53f2d3eb3b991a5833c4922191c48847a018e0376a597f06",
+      "sha256": "2594c313a93479b3fec26a55bfcf2c8204f4d8df761629d7051d9eee740cc9f4",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_dynamic_tailwind_class.sh",
-      "sha256": "c05f8b695c95aeeef3e9409d776b66a1e00db38fa843f5d898ef097a2b3450a8",
+      "sha256": "e2622235398a168ba0042f611fdbe59536d9b989b7abac37ca07ee262ba150c6",
       "source": "check_dynamic_tailwind_class.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
