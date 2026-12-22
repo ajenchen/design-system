@@ -2496,12 +2496,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a533281df407b0b46d0947a7a7f41ece3c08a7de9565fe188e97af1c3a1ef107",
+      "hash": "sha256:eee62a02550ae0113d0b85f3299ec022ee6f9b297ff1a95bfe01c0afab0a0e8e",
       "id": "provider-hook-output-transport-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/tests/lib/test-provider-hook-output-transport.mjs",
-      "size": 64020,
+      "size": 64527,
       "type": "file"
     },
     {
@@ -2523,12 +2523,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1774cc09ce7be10ec8db45f77b0d90e1941f23229bdf64bd99cfc9a97a249ecc",
+      "hash": "sha256:364ef034ed9567204a701d0b04a2204bce12f57cb598fe9ebca684cb3c804e37",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 168085,
+      "size": 168105,
       "type": "file"
     },
     {
@@ -2902,7 +2902,7 @@
         "scripts/generated/"
       ],
       "files": 1011,
-      "hash": "sha256:656f20f466bbf55e00d045794f7f2d545f300105bc117aac5db12f0c321c3429",
+      "hash": "sha256:9b54960f7102451c53321759c09ac0d795e037cdb3a98193a765b40727c501d6",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

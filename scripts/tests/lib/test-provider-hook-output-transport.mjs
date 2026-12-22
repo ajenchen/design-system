@@ -488,7 +488,8 @@ console.log('✓ hook launch finds the project root from any subdirectory and sa
     const entry = resolve(ROOT, 'scripts/run-provider-hook.mjs')
     const silentEntry = copyEntry('silent-entry.mjs', without(entrySource, /:這次沒檢查:\$\{why\}[^`\n]*/g, 1))
     const unannouncedEntry = copyEntry('unannounced-entry.mjs', without(entrySource, /\n  failureNoticeEvent = requestedEvent(?=\n  fail\(`provider hook adapter blocked:\$\{code\})/g, 1))
-    // AI 讀得到的那一份:stdout 上那一筆 JSON 的內容(claude 工具事件 = additionalContext;Stop 與 codex = systemMessage)
+    // stdout 上那一筆通知的內容。claude 的 PreToolUse / PostToolUse / UserPromptSubmit / SessionStart 走 additionalContext,AI 讀得到;
+    // Stop 走 systemMessage,只給使用者看(專案根判定時還不知道是不是續跑);codex 走它既有的通知欄位 systemMessage
     const announced = (result) => {
       if (!result.stdout) return ''
       const output = JSON.parse(result.stdout)
@@ -521,13 +522,16 @@ console.log('✓ hook launch finds the project root from any subdirectory and sa
         assert.equal(unannounced.status, current.status, `${label}: ${unannounced.stderr}`)
         assert.ok(unannounced.stderr.includes(`${code}:這次沒檢查:`), `${label}: ${unannounced.stderr}`)
         assert.equal(unannounced.stdout, '', `${label}: control must turn red`)
+        assert.ok(JSON.parse(current.stdout).hookSpecificOutput?.additionalContext, `${label}: ${current.stdout}`)
+        assert.equal(current.stdout.includes('。。'), false, current.stdout)
         for (const event of ['PostToolUse', 'UserPromptSubmit', 'SessionStart', 'Stop']) {
           const other = start(entry, event)
           assert.equal(other.status, 0, `${label} ${event}: ${other.stderr}`)
           assert.ok(tells(announced(other), code, returnTo), `${label} ${event}: ${other.stdout}`)
+          assert.equal(Boolean(JSON.parse(other.stdout).hookSpecificOutput?.additionalContext), event !== 'Stop', `${label} ${event}: ${other.stdout}`)
         }
         if (env.CLAUDE_PROJECT_DIR) continue
-        // 專案根變數只有 claude 有自己的;不靠變數的那一種,codex 也要讀得到
+        // 專案根變數只有 claude 有自己的;不靠變數的那一種,codex 也要送出同一句
         const codex = start(entry, 'PreToolUse', 'codex')
         assert.equal(codex.status, 0, `${label} codex: ${codex.stderr}`)
         assert.ok(tells(announced(codex), code, returnTo), `${label} codex: ${codex.stdout}`)

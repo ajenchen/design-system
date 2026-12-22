@@ -576,7 +576,7 @@ function fail(message) {
     if (failureNoticeEvent && !providerStdoutCommitted) {
       emitGovernanceNotice(
         failureNoticeEvent,
-        `⚠️ 治理檢查這次整批沒有執行(執行入口出錯,依一般模式放行):${reason.slice(0, 600)}。`
+        `⚠️ 治理檢查這次整批沒有執行(執行入口出錯,依一般模式放行):${reason.slice(0, 600).replace(/。$/, '')}。`
           + '這一批 hook 的檢查等於沒做,不能當成「檢查通過」。',
         { stderr: false },
       )
