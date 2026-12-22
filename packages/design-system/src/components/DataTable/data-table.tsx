@@ -3997,12 +3997,23 @@ function DataTableInner<TData extends RowData>(
    * 所以三區與表頭恆在同一個捲動位移上,沒有任何 JS 同步捲動。使用者看得到的兩條捲軸是原生代理捲動元素(`hProxyRef` / `vProxyRef`,
    * AG `fakeHScrollComp` / `fakeVScrollComp`),捲動盒動了代理跟上、代理被拖了寫回捲動盒 —— 同 AG
    * `gridBodyScrollFeature.ts`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L320-L338)。
-   * 不會互相回打:寫入前比對值,相同就不寫(瀏覽器對沒變的值不發 scroll 事件);兩邊可捲範圍相同,所以不會被夾成不同值。
+   * 不會互相回打:scroll 事件晚一拍才到,到的時候**另一邊可能已經又往前捲了**,所以「兩邊現在的值不同」不代表使用者動了這一邊。
+   * 要分辨的是「這一邊停在我們上次寫進去的地方」還是「使用者把它帶到別處」—— 記住每次寫進去、讀回來的值(`syncedScrollRef`),
+   * 事件到時跟它比:一樣 = 我們自己寫的,不傳回去;不一樣 = 使用者捲的,才帶動另一邊。
+   * (2026-12-22:直向原本比的是捲動盒現在的位置,每一格滾輪都可能被寫回上一格,同樣的輸入少捲兩成。)
    */
   const writeScroll = React.useCallback((el: HTMLElement | null, axis: 'x' | 'y', value: number) => {
     if (!el) return
     if (axis === 'x') { if (el.scrollLeft !== value) el.scrollLeft = value }
     else if (Math.abs(el.scrollTop - value) >= 1) el.scrollTop = value
+  }, [])
+  /** 我們上次替那一邊寫的位置(讀回的實際值);使用者把那一邊捲到別處之後 = null。 */
+  const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null>>({ proxyX: null, proxyY: null, boxY: null })
+  const isOwnScroll = React.useCallback((side: 'proxyX' | 'proxyY' | 'boxY', now: number) => {
+    const synced = syncedScrollRef.current[side]
+    if (synced != null && Math.abs(now - synced) < 1) return true
+    syncedScrollRef.current[side] = null
+    return false
   }, [])
   const hProxyRef = React.useRef<HTMLDivElement>(null)
   /** 空表時的中間區(列區只有一列空狀態);有資料時的列在 rowsContainerRef(renderLaneBody)。 */
@@ -4064,6 +4075,7 @@ function DataTableInner<TData extends RowData>(
     // 捲動盒被瀏覽器夾住 / 取整之後的實際值才是真相(縮放時 scrollLeft 可能是小數)
     const actual = cb.scrollLeft
     writeScroll(hProxyRef.current, 'x', actual)
+    syncedScrollRef.current.proxyX = hProxyRef.current?.scrollLeft ?? null
     if (actual !== scrollXRef.current) markOverlayProxyScrolling('x')
     scrollXRef.current = actual
   }, [writeScroll, markOverlayProxyScrolling])
@@ -4076,7 +4088,11 @@ function DataTableInner<TData extends RowData>(
     if (cb.scrollTop !== scrollAnchorRef.current?.top) {
       scrollAnchorRef.current = readTopAnchor(virtualizerRef.current, cb)
       // 直向代理跟上(AG `gridBodyScrollFeature.ts` onVScroll 先同步代理捲軸,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L320-L338)
-      writeScroll(vProxyRef.current, 'y', cb.scrollTop)
+      // 這個位置是代理帶過來的就不寫回去:使用者還在拖,代理可能已經又往前了
+      if (!isOwnScroll('boxY', cb.scrollTop)) {
+        writeScroll(vProxyRef.current, 'y', cb.scrollTop)
+        syncedScrollRef.current.proxyY = vProxyRef.current?.scrollTop ?? null
+      }
       markOverlayProxyScrolling('y')
       // 指標底下那一列在捲動事件當下就標好 hover(2026-12-14 規格核對再驗 M-1):`useFlushSync: false`(B-9)之後列的重畫排在事件之後,
       // 原本「每次捲動 commit 後對一次」晚了一幀 —— 指標不動、列從它底下捲過去,那一幀底下那列沒有底色
@@ -4088,17 +4104,19 @@ function DataTableInner<TData extends RowData>(
     }
     // 橫向:捲動盒原生橫捲(滾輪、觸控、瀏覽器的焦點捲動)→ 代理跟上
     if (cb.scrollLeft !== scrollXRef.current) applyScrollX(cb.scrollLeft)
-  }, [applyScrollX, writeScroll, markOverlayProxyScrolling, syncHoverUnderPointer])
-  // 代理捲軸:使用者拖曳 / 點軌道 → 寫捲動盒(代理的值與盒子相同 = 我們自己寫進去的那一筆,不回寫)
+  }, [applyScrollX, writeScroll, isOwnScroll, markOverlayProxyScrolling, syncHoverUnderPointer])
+  // 代理捲軸:使用者拖曳 / 點軌道 → 寫捲動盒;停在我們上次寫的位置 = 自己寫的那一筆,不回寫
   const onHProxyScroll = React.useCallback(() => {
     const p = hProxyRef.current
-    if (p && p.scrollLeft !== scrollXRef.current) applyScrollX(p.scrollLeft)
-  }, [applyScrollX])
+    if (p && !isOwnScroll('proxyX', p.scrollLeft)) applyScrollX(p.scrollLeft)
+  }, [applyScrollX, isOwnScroll])
   const onVProxyScroll = React.useCallback(() => {
     const p = vProxyRef.current
     const cb = centerBodyRef.current
-    if (p && cb && Math.abs(p.scrollTop - cb.scrollTop) >= 1) cb.scrollTop = p.scrollTop
-  }, [])
+    if (!p || !cb || isOwnScroll('proxyY', p.scrollTop)) return
+    writeScroll(cb, 'y', p.scrollTop)
+    syncedScrollRef.current.boxY = cb.scrollTop
+  }, [writeScroll, isOwnScroll])
   // (單盒結構:滾輪 / 觸控橫滑不再轉發 —— 表頭、釘選 lane、中間區都在同一個 `overflow:auto` 捲動盒裡,直 / 橫都由瀏覽器原生捲;
   // 原本的 `makeBindWheelForward` / `onHeaderScroll` / `onSecondaryScroll` 隨表頭自己的捲動盒與面板一起退場。)
 
