@@ -8,7 +8,7 @@
  *     舊檔有、這次讀不到的列照留並標 unread,點名第幾則。還有要補或要確認的 → exit 1。
  *     沒給 --session / --transcript:取這台最近有動靜的那一份。印出還沒對到待辦的是第幾則;人只補這幾則。
  *     --comments:使用者也會在成品頁、決策頁上留言,那些字不在對話紀錄裡。讀到留言的那一台(通常是協調者)逐字存進私人資料夾的留言檔,
- *     每一則 = 一行「## <送出時間>」標題,底下第一段「> 」引用 = 逐字原話;清點時帶上,每一則就是一列(comment = 來源:留言),照樣要對到待辦、進總帳。
+ *     每一則 = 一行「## <送出時間>」標題(前後可以有別的字),底下第一段「> 」引用 = 逐字原話;清點時帶上,每一則就是一列(comment = 來源:留言),照樣要對到待辦、進總帳。
  *   node scripts/lib/session-asks.mjs --before-asking=<BL-###,…> <清點檔…>
  *     把題目交給使用者之前跑:題目對到的待辦,清點裡使用者已經說過話(不是純問句)→ 指名那幾則並停(exit 1)。
  *     清點不完整也停:有一則沒對到待辦(短句與「可以」也算)、紀錄在這台而檔案少一則。別台的檔印出清點到幾點,出題前先請它重跑。
@@ -81,7 +81,7 @@ export function asksOfTranscript(text) {
 export function asksOfComments(text, name) {
   return String(text).split(/^## /m).slice(1).map((block, i) => {
     const [head, ...body] = block.split('\n')
-    const sentAt = /^\d{4}-\d\d-\d\dT[\d:.]+Z/.exec(head)?.[0]
+    const sentAt = /\d{4}-\d\d-\d\dT[\d:.]+Z/.exec(head)?.[0]
     const start = body.findIndex((l) => l.startsWith('>'))
     const rest = start < 0 ? [] : body.slice(start)
     const end = rest.findIndex((l) => !l.startsWith('>'))
@@ -311,7 +311,7 @@ function selftest() {
   expect(kept.length === 1 && kept[0].unread === true && kept[0].backlog[0] === 'BL-101', '清點:舊檔多一則、這次讀不到 → 還在,標成要人確認')
   expect(carryOver([], [{ ...kept[0], unread: '翻過畫面確認' }])[0].unread === '翻過畫面確認' && !('unread' in carryOver(rows, kept)[0]), '清點:確認過的保留那一句;之後又讀得到 → 標記拿掉')
 
-  const NOTE = `# 留言\n\n## 2026-01-01T07:00:00Z,thread x\n\n位置:第一張圖\n\n> 可以\n> ${LOST}\n\n協調者的解讀:照做\n> 這一段不是原話\n`
+  const NOTE = `# 留言\n\n## 6. 2026-01-01T07:00:00Z(舊頁,thread x)\n\n位置:第一張圖\n\n> 可以\n> ${LOST}\n\n協調者的解讀:照做\n> 這一段不是原話\n`
   const notes = asksOfComments(NOTE, 'page.md')
   expect(notes.length === 1 && notes[0].quote === `可以\n${LOST}` && notes[0].comment === 'page.md 第 1 則', '留言:只取標題底下第一段引用當原話,標明來源')
   expect((() => { try { asksOfComments('## 2026-01-01T07:00:00Z\n忘了抄', 'page.md'); return false } catch (e) { return e.message.includes('第 1 則') } })(), '留言:標題底下沒有原話 → 停,不當成沒說過')
