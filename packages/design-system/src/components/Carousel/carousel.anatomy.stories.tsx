@@ -23,8 +23,8 @@ type Story = StoryObj
 // 展示 / 設計原則 / 設計規格三層用同一組真實照片,資料只住 ./_carousel-demo.ts(為什麼用真實照片、seed 怎麼找的都寫在那裡)。
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址:展示頁因稽核 A113 換了照片,這裡沒跟上(「推薦目的地 京都」配海鷗照,PV2 反駁 #2);
 // 這段註解原本還寫「設計原則層刻意用輕量 gradient placeholder、media 來源與此二層不同」—— 原則頁早已改用同一組照片,一併刪。
-// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色主題的 bg-surface-raised = 指示點自己的底)——那是 token 色票
-// 非 slide 內容,用純色才能精準標 dot 的 bg-foreground/60 · /80 · 全。外框固定 data-theme="dark",跟照片輪播的預設主題相同。
+// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色、淺色主題的 bg-surface-raised = 指示點自己的底)——那是 token 色票
+// 非 slide 內容,用純色才能精準標 dot 的 bg-foreground/60 · /80 · 全。深色那塊跟照片輪播的預設主題相同,淺色那塊是 theme="light"。
 
 const slides = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 720, 360) }))
 
@@ -166,6 +166,18 @@ export const Inspector: Story = {
    3. 色彩對照表
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/** 指示點自己的底,深色、淺色主題各一塊 */
+const DotSwatches = ({ dot }: { dot: string }) => (
+  <div className="flex gap-2">
+    {(['dark', 'light'] as const).map((theme) => (
+      // @theme-boundary-ok: 色樣沒有文字,只看點的顏色
+      <div key={theme} data-theme={theme} className="bg-surface-raised p-4 rounded-md">
+        <span className={`block ${dot}`} />
+      </div>
+    ))}
+  </div>
+)
+
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
@@ -216,8 +228,8 @@ export const ColorMatrix: Story = {
       </div>
 
       <div>
-        <H3>照片上的指示點</H3>
-        <Desc>指示點的底跟箭頭同色，用 --surface-raised。照片輪播固定深色主題。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
+        <H3>指示點</H3>
+        <Desc>指示點的底跟箭頭同色，用 --surface-raised。照片輪播固定深色主題（樣本左邊），亮底素材可固定淺色主題（樣本右邊）。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
         <DocTable>
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
@@ -226,10 +238,7 @@ export const ColorMatrix: Story = {
                 <Td mono>6 × 6 px</Td>
                 <Td mono>bg-foreground/60</Td>
                 <Td>
-                  {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
-                  <div data-theme="dark" className="bg-surface-raised p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-foreground/60" />
-                  </div>
+                  <DotSwatches dot="w-1.5 h-1.5 rounded-full bg-foreground/60" />
                 </Td>
               </tr>
               <tr>
@@ -237,10 +246,7 @@ export const ColorMatrix: Story = {
                 <Td mono>6 × 6 px</Td>
                 <Td mono>bg-foreground/80</Td>
                 <Td>
-                  {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
-                  <div data-theme="dark" className="bg-surface-raised p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-foreground/80" />
-                  </div>
+                  <DotSwatches dot="w-1.5 h-1.5 rounded-full bg-foreground/80" />
                 </Td>
               </tr>
               <tr>
@@ -248,10 +254,7 @@ export const ColorMatrix: Story = {
                 <Td mono>24 × 6 px</Td>
                 <Td mono>bg-foreground</Td>
                 <Td>
-                  {/* @theme-boundary-ok: 色樣沒有文字,只看點的顏色 */}
-                  <div data-theme="dark" className="bg-surface-raised p-4 rounded-md inline-block">
-                    <span className="inline-block w-6 h-1.5 rounded-full bg-foreground" />
-                  </div>
+                  <DotSwatches dot="w-6 h-1.5 rounded-full bg-foreground" />
                 </Td>
               </tr>
             </tbody>
