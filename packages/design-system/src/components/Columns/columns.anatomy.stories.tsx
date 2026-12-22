@@ -1,7 +1,7 @@
 // @anatomy-rationale:(依據 columns.spec.md)
 //   ColorMatrix N/A — Columns 本身不畫任何東西(沒有底色、邊框),沒有 color token。
 //   SizeMatrix N/A — 每塊下限 240 與間距 loose 是 DS 的值,不是元件檔位;loose 跟密度走。
-//     版面關係由元件特有的 WidthStates(門檻兩側、剛好門檻、比下限還窄)涵蓋。
+//     版面關係由元件特有的 WidthStates(剛好門檻、比下限還窄)涵蓋;門檻少 1px 看互動檢視(元件檢閱器)。
 //   StateBehavior N/A — 非互動容器,沒有 hover / focus / active / disabled。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

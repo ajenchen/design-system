@@ -4308,9 +4308,9 @@
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成",
-   "sha": "9ab3c566b559",
+   "sha": "e433c1ceef0e",
    "rest": true,
-   "reason": "接縫、圓角、箭頭鈕寬、往上疊由 split-button-invariant.mjs 量;「字、主圖示、內距、高度都是 Button 的」與不另開 token 是寫法約束,審查時看"
+   "reason": "接縫、共用框的顏色、圓角、箭頭鈕寬、往上疊的先後、直向容器裡不撐開由 split-button-invariant.mjs 量;「字、主圖示、內距、高度都是 Button 的」與不另開 token 是寫法約束,審查時看"
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#箭頭",
@@ -4320,7 +4320,7 @@
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#選單",
-   "sha": "cc7fc7084917",
+   "sha": "58717fc61f92",
    "rest": true,
    "reason": "起始邊、間距、最窄由 split-button-invariant.mjs 量;翻轉與推回照 DropdownMenu 自己的檢查,其餘是實作說明與選單內容的指標"
   },
@@ -4331,7 +4331,7 @@
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#何時不用",
-   "sha": "b15143f7ef10",
+   "sha": "99f96ae1630c",
    "reason": "該改用哪個元件要讀選單項目的語意;危險動作由型別擋(variant 不收 danger)"
   },
   {
@@ -4346,9 +4346,9 @@
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#狀態",
-   "sha": "19fd1a47bc52",
+   "sha": "703200e05368",
    "rest": true,
-   "reason": "滑過往上疊、開著往上疊、整組停用、直排撐滿由 split-button-invariant.mjs 量;各半的顏色是 Button 自己的狀態,不提供只停一半與載入中的理由是說明"
+   "reason": "滑過往上疊、開著往上疊、聚焦疊在滑過之上、整組停用、直排撐滿、深色交接處同色由 split-button-invariant.mjs 量;停用時的提示、放不下與密度照 Button / DropdownMenu 自己的檢查;各半的顏色是 Button 自己的狀態,不提供只停一半與載入中的理由是說明"
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#世界級對照(2026-12-21 讀過原始碼)",
@@ -4367,9 +4367,9 @@
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設",
-   "sha": "9af6834fb0ac",
+   "sha": "31363ce4cfc1",
    "rest": true,
-   "reason": "兩個停點、名字、aria 屬性、Enter / ↓ / Esc 由 split-button-invariant.mjs 用真鍵盤量;提示文字與選單內的鍵盤照 Tooltip、DropdownMenu 的檢查"
+   "reason": "兩個停點、名字、aria 屬性、Enter / ↓ / Esc、放進 Toolbar 的停點與收合由 split-button-invariant.mjs 用真鍵盤量;提示文字與選單內的鍵盤照 Tooltip、DropdownMenu 的檢查"
   },
   {
    "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#相關",

@@ -1,11 +1,14 @@
 // @story-baseline: patterns/header-canonical/header-canonical.stories.tsx#SingleRow — 清單標題列(ChromeHeader + 標題 + 右側 sm 按鈕)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
-import { Bold, CalendarClock, FileSpreadsheet, FileText, Highlighter, Italic, LayoutTemplate, List, ListOrdered, Plus, Underline, Upload } from 'lucide-react'
+import { Bold, CalendarClock, FileSpreadsheet, FileText, Highlighter, Italic, LayoutTemplate, List, ListOrdered, Plus, Underline, Upload, type LucideIcon } from 'lucide-react'
 import { SplitButton } from './split-button'
 import { Button } from '@/design-system/components/Button/button'
-import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
-import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import {
+  DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
+} from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Toolbar, ToolbarGroup, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
@@ -24,8 +27,8 @@ export default meta
 type Story = StoryObj<typeof SplitButton>
 
 /** 有框的面板(清單或文件的外殼)—— 標題列在上、內容在下 */
-function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="w-full max-w-[640px] rounded-md border border-border bg-surface">{children}</section>
+function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <section className={cn('w-full max-w-[640px] rounded-md border border-border bg-surface', className)}>{children}</section>
 }
 
 const INITIAL_TASKS = ['確認 Q3 預算表', '更新供應商合約', '安排新人訓練']
@@ -60,7 +63,7 @@ function TaskListDemo({ defaultOpen }: { defaultOpen?: boolean }) {
           建立任務
         </SplitButton>
       </ChromeHeader>
-      <ul className="flex flex-col gap-1 px-[var(--layout-space-loose)] pb-[var(--layout-space-tight)] text-body text-foreground" aria-label="任務">
+      <ul className="flex flex-col gap-1 px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-body text-foreground" aria-label="任務">
         {tasks.map((t, i) => <li key={`${t}-${i}`}>{t}</li>)}
       </ul>
     </Panel>
@@ -116,62 +119,80 @@ export const ExportReport: Story = {
   },
 }
 
-type ListStyle = 'disc' | 'circle' | 'square'
-const LIST_STYLE_LABEL: Record<ListStyle, string> = { disc: '實心圓點', circle: '空心圓點', square: '方塊' }
-type Mark = 'yellow' | 'green' | 'pink'
-const MARK_LABEL: Record<Mark, string> = { yellow: '黃色', green: '綠色', pink: '粉紅色' }
+const MARK_COLORS = ['黃色', '綠色', '粉紅色']
+const BULLET_STYLES = ['實心圓點', '空心圓點', '方塊']
 
-/** 文件編輯器工具列:只有圖示的兩組(螢光筆、清單),主鈕套用上次選的樣式,箭頭換樣式 */
-function EditorToolbarDemo() {
-  const [mark, setMark] = React.useState<Mark>('yellow')
-  const [listStyle, setListStyle] = React.useState<ListStyle>('disc')
+/** 按一下就套用的格式;放不下時收進「⋯」 */
+function FormatButton({ label, icon, priority, onApply }: { label: string; icon: LucideIcon; priority: number; onApply: (format: string) => void }) {
+  return (
+    <ToolbarItem priority={priority} menuItem={<DropdownMenuItem startIcon={icon} onSelect={() => onApply(label)}>{label}</DropdownMenuItem>}>
+      <Button iconOnly variant="text" size="sm" startIcon={icon} aria-label={label} onClick={() => onApply(label)} />
+    </ToolbarItem>
+  )
+}
+
+/**
+ * 記得住樣式的格式:主鈕套用目前的樣式,箭頭換樣式。放不下時整組收成「⋯」裡的子選單、放同一份選單 ——
+ * 點已勾選的那一項就是主鈕的動作(split-button.spec.md「A11y 預設」放進 Toolbar 那一條)。
+ */
+function StyledFormatSplit({ label, menuLabel, icon, options, priority, onApply }: {
+  label: string; menuLabel: string; icon: LucideIcon; options: string[]; priority: number; onApply: (format: string) => void
+}) {
+  const [style, setStyle] = React.useState(options[0])
+  const name = `${label}(${style})`
+  const menu = (
+    <DropdownMenuRadioGroup value={style} onValueChange={(next) => { setStyle(next); onApply(`${label}:${next}`) }}>
+      {options.map((o) => <DropdownMenuRadioItem key={o} value={o}>{o}</DropdownMenuRadioItem>)}
+    </DropdownMenuRadioGroup>
+  )
+  return (
+    <ToolbarItem
+      priority={priority}
+      menuItem={
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger startIcon={icon}>{name}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>{menu}</DropdownMenuSubContent>
+        </DropdownMenuSub>
+      }
+    >
+      <SplitButton iconOnly size="sm" startIcon={icon} aria-label={name} onClick={() => onApply(`${label}:${style}`)} menuLabel={menuLabel} menu={menu} />
+    </ToolbarItem>
+  )
+}
+
+/** 文件編輯器:工具列在上、套用結果在下。`className` 給面板寬 */
+function EditorPanel({ label, className }: { label: string; className?: string }) {
   const [applied, setApplied] = React.useState('尚未套用格式')
   return (
-    <Panel>
+    <Panel className={className}>
       <ChromeHeader>
-        <ButtonGroup className="shrink-0">
-          <Button iconOnly variant="text" size="sm" startIcon={Bold} aria-label="粗體" onClick={() => setApplied('粗體')} />
-          <Button iconOnly variant="text" size="sm" startIcon={Italic} aria-label="斜體" onClick={() => setApplied('斜體')} />
-          <Button iconOnly variant="text" size="sm" startIcon={Underline} aria-label="底線" onClick={() => setApplied('底線')} />
-          <ButtonDivider />
-          <SplitButton
-            iconOnly
-            size="sm"
-            startIcon={Highlighter}
-            aria-label={`螢光筆(${MARK_LABEL[mark]})`}
-            onClick={() => setApplied(`螢光筆:${MARK_LABEL[mark]}`)}
-            menuLabel="螢光筆顏色"
-            menu={
-              <DropdownMenuRadioGroup value={mark} onValueChange={(v) => { setMark(v as Mark); setApplied(`螢光筆:${MARK_LABEL[v as Mark]}`) }}>
-                {(Object.keys(MARK_LABEL) as Mark[]).map((m) => <DropdownMenuRadioItem key={m} value={m}>{MARK_LABEL[m]}</DropdownMenuRadioItem>)}
-              </DropdownMenuRadioGroup>
-            }
-          />
-          <SplitButton
-            iconOnly
-            size="sm"
-            startIcon={List}
-            aria-label="項目符號清單"
-            onClick={() => setApplied(`項目符號清單:${LIST_STYLE_LABEL[listStyle]}`)}
-            menuLabel="清單樣式"
-            menu={
-              <DropdownMenuRadioGroup value={listStyle} onValueChange={(v) => { setListStyle(v as ListStyle); setApplied(`項目符號清單:${LIST_STYLE_LABEL[v as ListStyle]}`) }}>
-                {(Object.keys(LIST_STYLE_LABEL) as ListStyle[]).map((k) => <DropdownMenuRadioItem key={k} value={k}>{LIST_STYLE_LABEL[k]}</DropdownMenuRadioItem>)}
-              </DropdownMenuRadioGroup>
-            }
-          />
-          <Button iconOnly variant="text" size="sm" startIcon={ListOrdered} aria-label="編號清單" onClick={() => setApplied('編號清單')} />
-        </ButtonGroup>
+        <Toolbar aria-label={label}>
+          <ToolbarGroup>
+            <FormatButton label="粗體" icon={Bold} priority={6} onApply={setApplied} />
+            <FormatButton label="斜體" icon={Italic} priority={5} onApply={setApplied} />
+            <FormatButton label="底線" icon={Underline} priority={4} onApply={setApplied} />
+          </ToolbarGroup>
+          <ToolbarGroup>
+            <StyledFormatSplit label="螢光筆" menuLabel="螢光筆顏色" icon={Highlighter} options={MARK_COLORS} priority={3} onApply={setApplied} />
+            <StyledFormatSplit label="項目符號清單" menuLabel="清單樣式" icon={List} options={BULLET_STYLES} priority={2} onApply={setApplied} />
+            <FormatButton label="編號清單" icon={ListOrdered} priority={1} onApply={setApplied} />
+          </ToolbarGroup>
+        </Toolbar>
       </ChromeHeader>
-      <p className="px-[var(--layout-space-loose)] pb-[var(--layout-space-tight)] text-body text-fg-secondary" aria-live="polite">{applied}</p>
+      <p className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-body text-fg-secondary" aria-live="polite">{applied}</p>
     </Panel>
   )
 }
 
 export const EditorToolbar: Story = {
   name: '編輯器工具列',
-  render: () => <EditorToolbarDemo />,
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <EditorPanel label="文件格式" />
+      <EditorPanel label="留言格式" className="max-w-[240px]" />
+    </div>
+  ),
   parameters: {
-    docs: { description: { story: '只有圖示的兩組：主鈕套用目前的樣式，箭頭換樣式。箭頭半邊寬同箭頭，兩半之間沒有間隔。' } },
+    docs: { description: { story: '主鈕套用目前的樣式，箭頭換樣式。整條工具列一個 Tab 停點，用左右鍵走到每一半。下面的留言面板比較窄，放不下的整組收進「⋯」，點目前勾選的樣式就會套用。' } },
   },
 }
