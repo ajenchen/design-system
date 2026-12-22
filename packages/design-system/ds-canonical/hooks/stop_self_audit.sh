@@ -57,10 +57,11 @@ PROJECT_DIR="${GOVERNANCE_PROJECT_DIR:-$(pwd)}"
 cd "$PROJECT_DIR" 2>/dev/null \
   || governance_hook_integrity_fail "self-audit project root is unavailable:$PROJECT_DIR"
 # 兩種寫入、兩道開關(_log-fire.sh 檔頭同名段;2026-11-21 WP-06):
-#   遙測 STATE_DIR(要 GOVERNANCE_TELEMETRY_OPT_IN=1):Mechanism 3 的基線樣本、各 BLOCKER 的 .last-blocked-* 防重擋紀錄。
+#   遙測 STATE_DIR(要 GOVERNANCE_TELEMETRY_OPT_IN=1):Mechanism 3 的基線樣本。
 #   功能狀態 WARN_STATE_DIR(adapter 啟動、非 READ_ONLY 就有,不看遙測開關):self-audit-warnings.jsonl ——
 #     inject_pending_self_audit.sh 下一回合讀它注入(Mechanism 3 / 14 / 15 等提醒都靠這一份送到下一回合;Mechanism 8 / 9 / 11 2026-12-20 退場);
-#     Mechanism 14 另外讀它去重(同一筆平台提醒不記兩次)。
+#     Mechanism 14 另外讀它去重(同一筆平台提醒不記兩次);
+#     stop-blocked-<對話>.txt —— 「同一段話擋過幾次」,只給 stop_block_allowed 用。
 STATE_DIR="$(governance_runtime_state_dir 2>/dev/null || true)"
 STATE_WRITES=0
 [ -n "$STATE_DIR" ] && STATE_WRITES=1
@@ -1655,6 +1656,25 @@ if [ -n "$WARN_STATE_DIR" ] && [ "$WARN_REPEATED" = 0 ]; then
       "$(printf '%b' "$WARNINGS" | jq -Rs .)")" || true
 fi
 
+# 同一段話最多擋幾次(M1 / M8b / M10 / M10b / M6 / M7 / M7c 共用):次數記在這次對話自己的檔(功能狀態,不看遙測開關)。
+# 以前記在遙測檔,正式預設不寫,各段註解寫的上限從沒生效 —— 同一段話每次都擋(D-16)。
+# 鍵 = 代號 + 本回合起點 + 那段話末 200 字的雜湊:下一回合再講同一句照擋。讀不到對話代號或檔 → 照擋,不當成擋過。
+stop_block_allowed() { # <id> <text> <最多擋幾次>;0 = 可以擋(並記一次),1 = 已到上限
+  local text="$2" key name file prior
+  [ -n "$SESSION_ID" ] && [ -n "$WARN_STATE_DIR" ] || return 0
+  key="$1 ${LAST_USER_LINE:-0} $(printf '%s' "${text: -200}" | governance_hash_prefix)"
+  name="stop-blocked-$(printf '%s' "$SESSION_ID" | governance_hash_prefix).txt"
+  file="$(GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL=1
+    export GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL
+    governance_runtime_file_path "$name" "$WARN_STATE_DIR" 2>/dev/null)" || return 0
+  prior=0
+  [ -f "$file" ] && prior=$(grep -cxF -- "$key" "$file" 2>/dev/null)
+  case "$prior" in (''|*[!0-9]*) prior=0 ;; esac
+  [ "$prior" -lt "$3" ] || return 1
+  governance_append_enforcement_record "$name" "$key" || true
+  return 0
+}
+
 # ── BLOCKER upgrade(2026-04-30):Mechanism 1 claim-verify gap 升 block ──
 # Neutral Stop decision 經 adapter 轉為當前 provider native contract,強制 turn
 # 不結束,AI 必先處理 reason 再能完成。這修補 100+ 次重複 failure:AI claim done →
@@ -1663,14 +1683,7 @@ fi
 # 防 infinite loop:同一 claim hash 已 block 過 1 次 → 該 turn 不再 block(降 warn)。
 # 假設同一 claim hash:assistant text 末 200 char 的 sha256 prefix。
 if [ "${CRITICAL_CLAIM_VERIFY:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  CLAIM_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_FILE="$STATE_DIR/.last-blocked-claim.txt"
-  LAST_BLOCKED=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_FILE" ] && LAST_BLOCKED=$(cat "$LAST_BLOCKED_FILE" 2>/dev/null || echo "")
-
-  if [ "$CLAIM_HASH" != "$LAST_BLOCKED" ]; then
-    # 第一次 block,記 hash 防 loop
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$CLAIM_HASH" > "$LAST_BLOCKED_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M1 "$LAST_ASSISTANT" 1; then
     REASON=$(printf '%s' \
       "🚨 CLAIM-VERIFY GAP BLOCKER:你 claim「verified / done / 完成」但本 turn 沒跑任何真驗證(型別 / 測試 / 閘 / 稽核 / 視覺)。立刻 (a) 跑對應驗證(型別證明 = npm run build:lib;本 repo 的 tsc -b 不檢查 DS 原始碼,不算),OR (b) 在本 turn 明確撤回 claim(打「撤回 claim」/「未驗證」)。否則 turn 不結束。" \
       "本機制 = M20 100+ 次 failure mode 升 BLOCKER(原 silent inject → block)。")
@@ -1682,12 +1695,7 @@ fi
 # 升級邏輯同 M1:第一次 block 阻 turn,同 hash 降 warn 防 loop。
 # 2026-12-14(BL-515):傳訊被拒沒換管道(CRITICAL_PEER_RELAY)走同一個出口與同一個 id;兩者同時成立時理由前後接起來。
 if { [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] || [ "${CRITICAL_PEER_RELAY:-0}" = "1" ]; } && [ -n "$HANDOFF_SOURCE" ]; then
-  LOCK_HASH=$(printf '%s' "${HANDOFF_SOURCE: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_LOCK_FILE="$STATE_DIR/.last-blocked-self-lock.txt"
-  LAST_BLOCKED_LOCK=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_LOCK_FILE" ] && LAST_BLOCKED_LOCK=$(cat "$LAST_BLOCKED_LOCK_FILE" 2>/dev/null || echo "")
-  if [ "$LOCK_HASH" != "$LAST_BLOCKED_LOCK" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$LOCK_HASH" > "$LAST_BLOCKED_LOCK_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M10 "$HANDOFF_SOURCE" 1; then
     SELF_LOCK_LEAD="本輪(交辦 '!' 指令或叫 user 在對話框貼上的,含上一輪)有工具被擋,而你在回覆、推播或提問選項裡請 user 自己跑指令。"
     [ "${SELF_LOCK_DIRECT:-0}" = "1" ] && SELF_LOCK_LEAD="你在回覆、推播或提問選項裡把 git / npm / node / sh 指令交給 user 在自己的終端機或 '!' 跑 —— 不論本輪有沒有工具被擋,寫了 scope id 或「登入」字樣也不算豁免;唯一豁免是交出去的每一條都是互動登入 / 授權(gh auth login / gh auth refresh / npm login / npm adduser / gcloud auth login / claude 的 /login);請 user 把接手訊息貼進新 session 不算。user 要做的只有產品／UI／UX 真取捨、視覺基準「可以改」、發版同意與真 human-only(登入 / 付費 / 帳號權限);被平台鎖住的路徑先查 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的等價做法(例:主資料夾切分支 / 同步 main 用兩樹更新自己做、被鎖的檔 skip-worktree;平台鎖住寫不進的 provider view 缺檔 → 報缺哪些與正本位置 packages/design-system/ds-canonical/<類>/<名稱>,不交指令 —— 與 session_start_governance_check.sh Check 13 / 14 同一個說法,BL-282)。"
     REASON=""
@@ -1701,12 +1709,7 @@ fi
 
 # ── BLOCKER for Mechanism 10b 分類器擋下卻沒講(2026-11-18)── 升級邏輯同 M10:第一次擋,同 hash 降 warn 防 loop。
 if [ "${CRITICAL_CLASSIFIER_SILENT:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  SILENT_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_SILENT_FILE="$STATE_DIR/.last-blocked-classifier-silent.txt"
-  LAST_BLOCKED_SILENT=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_SILENT_FILE" ] && LAST_BLOCKED_SILENT=$(cat "$LAST_BLOCKED_SILENT_FILE" 2>/dev/null || echo "")
-  if [ "$SILENT_HASH" != "$LAST_BLOCKED_SILENT" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$SILENT_HASH" > "$LAST_BLOCKED_SILENT_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M10b "$LAST_ASSISTANT" 1; then
     governance_stop_block M10b "🚨 CLASSIFIER-SILENT BLOCKER(governance/memory/reference_auto_mode_sandbox_boundaries.md 第四節第 4 條「分類器擋下 = 停在該處並回報」):本 turn 有動作被 auto mode 分類器擋下,但回覆沒有交代。在回覆寫明:哪一個動作被擋、分類器給的理由、這件事因此停在哪裡;不換工具或寫法重做同一件事、不下一 turn 再試,也不把指令交給 user 去跑。"
   fi
 fi
@@ -1740,12 +1743,7 @@ fi
 
 # ── BLOCKER for Mechanism 8b 引原話當限制理由卻沒寫原題(2026-11-15)── 升級邏輯同 M10。
 if [ "${CRITICAL_QUOTE_SCOPE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  QUOTE_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_QUOTE_FILE="$STATE_DIR/.last-blocked-quote-scope.txt"
-  LAST_BLOCKED_QUOTE=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_QUOTE_FILE" ] && LAST_BLOCKED_QUOTE=$(cat "$LAST_BLOCKED_QUOTE_FILE" 2>/dev/null || echo "")
-  if [ "$QUOTE_HASH" != "$LAST_BLOCKED_QUOTE" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$QUOTE_HASH" > "$LAST_BLOCKED_QUOTE_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M8b "$LAST_ASSISTANT" 1; then
     governance_stop_block M8b "🚨 QUOTE-SCOPE BLOCKER(M36a / feedback_propose_discipline.md Sub-rule 8):你拿 user 原話當不動 / 撤回 / 擱置的理由,補一行「原題:<那句原話回答的是哪一題>」,範圍只取字面最窄讀法(「不要改壞 X」≠「不要改 X」),原題撐不住這個限制就照規格做。"
   fi
 fi
@@ -1770,19 +1768,9 @@ fi
 # ── BLOCKER for Mechanism 6 PushNotification gap(2026-09-06 user-authorized)──
 # 升級邏輯同 M1:第一次 block 阻 turn,同 hash 降 warn 防 loop。
 if [ "${CRITICAL_PUSH_GAP:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  PUSH_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_PUSH_FILE="$STATE_DIR/.last-blocked-push.txt"
-  PUSH_STREAK_FILE="$STATE_DIR/.blocked-push-streak.txt"
-  LAST_BLOCKED_PUSH=""
-  PUSH_STREAK=0
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_PUSH_FILE" ] && LAST_BLOCKED_PUSH=$(cat "$LAST_BLOCKED_PUSH_FILE" 2>/dev/null || echo "")
-  [ "$STATE_WRITES" = "1" ] && [ -f "$PUSH_STREAK_FILE" ] && PUSH_STREAK=$(cat "$PUSH_STREAK_FILE" 2>/dev/null || echo 0)
-  case "$PUSH_STREAK" in (*[!0-9]*|'') PUSH_STREAK=0 ;; esac
   # 2026-09-10:同 hash 就降 warn 的舊規則等於「回覆改一個字就能逃掉」——實測今天連續五小時零 call。
-  # 改成:同一段回覆最多擋 3 次(改寫也照擋),第 4 次才降 warn 防死鎖。真的 call 過就整個重置。
-  if [ "$PUSH_HASH" != "$LAST_BLOCKED_PUSH" ] || [ "$PUSH_STREAK" -lt 3 ]; then
-    if [ "$PUSH_HASH" = "$LAST_BLOCKED_PUSH" ]; then PUSH_STREAK=$((PUSH_STREAK + 1)); else PUSH_STREAK=1; fi
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$PUSH_HASH" > "$LAST_BLOCKED_PUSH_FILE" 2>/dev/null || true; echo "$PUSH_STREAK" > "$PUSH_STREAK_FILE" 2>/dev/null || true; }
+  # 改成:同一段回覆最多擋 3 次(改寫也照擋),第 4 次才降 warn 防死鎖。
+  if stop_block_allowed M6 "$LAST_ASSISTANT" 3; then
     REASON=$(printf '%s' \
       "🚨 PUSH-NOTIFICATION BLOCKER(M6):本 turn 是 substantive output 但沒有 PushNotification tool call trace。" \
       "工作流程規範(memory/feedback_push_always_call.md):registered runtime 具 push-notification capability 時,substantive turn 結尾**必 call**。" \
@@ -1794,12 +1782,7 @@ fi
 
 # ── BLOCKER for Mechanism 7 completeness-claim-without-scan(2026-06-03 user-authorized)──
 if [ "${CRITICAL_COMPLETENESS:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  COMPLETE_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_COMPLETE_FILE="$STATE_DIR/.last-blocked-completeness.txt"
-  LAST_BLOCKED_COMPLETE=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_COMPLETE_FILE" ] && LAST_BLOCKED_COMPLETE=$(cat "$LAST_BLOCKED_COMPLETE_FILE" 2>/dev/null || echo "")
-  if [ "$COMPLETE_HASH" != "$LAST_BLOCKED_COMPLETE" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$COMPLETE_HASH" > "$LAST_BLOCKED_COMPLETE_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M7 "$LAST_ASSISTANT" 1; then
     REASON=$(printf '%s' \
       "🚨 COMPLETENESS-CLAIM-WITHOUT-SCAN BLOCKER(M7,2026-06-03 user-authorized):你宣告「全做完/全部完成」+ 本 turn 實質多檔改動,但無「全庫掃描」證據。per self-verify.md Pre-final + M10「改一處看三處」+ mindset #6:宣告全做完前必先自己跑 (1) DS-wide stale-ref grep(對你改的東西掃連帶 reference)(2) claim-verify 表(每『done』對應證據)。立刻補跑 OR 把『全做完』改成『核心做完,完整性掃描待跑』。否則 turn 不結束。" \
       "本機制起因:重複 failure — user 每次問『真的全做完?』我才補掃出 loose end(CF model 漏 3 ref / iceberg)。觸發器改成『宣告完成』本身,非 user pushback。")
@@ -1809,12 +1792,7 @@ fi
 
 # ── BLOCKER for Mechanism 7c deep-audit coverage(2026-07-12 user-authorized)──
 if [ "${CRITICAL_DEEPAUDIT_COVERAGE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  DACOV_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_DACOV_FILE="$STATE_DIR/.last-blocked-deepaudit-coverage.txt"
-  LAST_BLOCKED_DACOV=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_DACOV_FILE" ] && LAST_BLOCKED_DACOV=$(cat "$LAST_BLOCKED_DACOV_FILE" 2>/dev/null || echo "")
-  if [ "$DACOV_HASH" != "$LAST_BLOCKED_DACOV" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$DACOV_HASH" > "$LAST_BLOCKED_DACOV_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M7c "$LAST_ASSISTANT" 1; then
     COVERAGE_OUTPUT=$(run_deep_audit_coverage_verify 2>/dev/null || true)
     GAPLINE=$(awk '/個 dim-證據缺口/ && !found { print; found=1 }' <<< "$COVERAGE_OUTPUT")
     REASON=$(printf '%s' \

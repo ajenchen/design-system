@@ -98,8 +98,10 @@ grep -qiE 'second[ -]opinion[[:space:]]*[:：][[:space:]]*(waived by (the )?user
 grep -qiE 'second[ -]opinion[[:space:]]*[:：][[:space:]]*not required by (the )?(task|deliverable)|independent review[[:space:]]*[:：][[:space:]]*not required by (the )?(task|deliverable)|第二意見.*(任務|交付).*(未要求|不需要)' "$FILE_PATH" 2>/dev/null && REVIEW_NOT_REQUIRED=1
 REVIEW_BLOCKED_RE='(second[ -]opinion|independent review|peer review|第二意見|獨立審查)[[:space:]]*[:：][[:space:]]*(required[^[:alnum:]]*)?REVIEW-BLOCKED'
 grep -qiE "$REVIEW_BLOCKED_RE" "$FILE_PATH" 2>/dev/null && REVIEW_BLOCKED=1
-# 宣稱做過審查:回執寫 required / complete…,或內文說 Phase B / 比稿已完成。先拿掉明記「沒做」的那幾行再找。
+# 宣稱做過審查:回執寫 required / complete…,或內文說 Phase B / 比稿已完成。先拿掉明記「沒做」的那幾行,
+# 再拿掉「尚未完成 / 沒有通過 / not completed」這類否定的字,剩下的才算宣稱。
 grep -viE "$REVIEW_BLOCKED_RE"'|not required|waived|未要求|不需要|豁免|免除' "$FILE_PATH" 2>/dev/null \
+  | sed -E 's/(尚未|還沒|沒有|沒|未|無法)(跑|執行|通過)?(完成|跑|執行|通過)//g; s/(not|never)( yet)?( been)? (complete|completed|pass|passed|done)//Ig; s/incomplete//Ig' \
   | grep -iE 'second[ -]opinion[[:space:]]*[:：][[:space:]]*(required|complete|completed|pass|done)|independent review[[:space:]]*[:：][[:space:]]*(required|complete|completed|pass|done)|peer review[[:space:]]*[:：][[:space:]]*(required|complete|completed|pass|done)|第二意見.*(必須|要求|已完成|已執行)|獨立審查.*(必須|要求|已完成|已執行)|(Phase B|peer 比稿|獨立審查|cite battle|dual-track).*(complete|completed|pass|done|完成|已跑|已執行|通過)' >/dev/null && REVIEW_CLAIMED=1
 
 if [ "$REVIEW_CLAIMED" -eq 1 ]; then
@@ -250,7 +252,7 @@ fi
 
 # ─ Validator K: 決策品質四要件(2026-07-13 user verbatim「需我拍板的議題,不是應該確保你和 codex 來回
 #   討論辯論出來的共識與解法有研究過世界級的設計且符合我們需求與一致設計語言和設計原則並確保 SSOT?
-#   現在跟未來都應該要確保這件事永遠成立」;SSOT = deep-audit SKILL C.1「🔒 決策品質四要件」。
+#   現在跟未來都應該要確保這件事永遠成立」;判準就寫在本段。
 #   命名注:SKILL 2026-07-13 初稿寫「Validator I」,但 I 已被 D3/D4/D5 chain(2026-07-04)佔用 → 定 K)─
 #   那句話裡「你和 codex 來回討論辯論出來的共識」這一件,後來由 AGENTS.md:66(「Independent second opinion」)
 #   「**只有 task／deliverable 明確要求時才啟動**」收窄:沒要求審查時,不要求每題附另一家的結論。其他三件照擋。
@@ -267,7 +269,7 @@ if [ "$_HAS_DECISION_ITEMS" -eq 1 ]; then
   )
   if [ -n "$_K_MISSING" ]; then
     CRITICAL_FAIL=1
-    WARNINGS="${WARNINGS}\n  🔴 [K] 決策品質要件不全:${_K_MISSING} — 每個送 user 拍板的決策必含 (1)SSOT-check(先 grep 既有 canonical/已拍板)(2)≥3 世界級 cite(真 source + URL)(3)設計語言/原則 fit。缺 = 該題不成熟,退回研究(deep-audit SKILL C.1),禁送 user。"
+    WARNINGS="${WARNINGS}\n  🔴 [K] 決策品質要件不全:${_K_MISSING} — 每個送 user 拍板的決策必含 (1)SSOT-check(先 grep 既有 canonical/已拍板)(2)≥3 世界級 cite(真 source + URL)(3)設計語言/原則 fit。缺 = 該題不成熟,退回研究,禁送 user。"
   fi
 fi
 

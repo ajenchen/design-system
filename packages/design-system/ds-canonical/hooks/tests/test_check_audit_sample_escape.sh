@@ -595,10 +595,11 @@ fi
 
 # CW:正式入口要把派工事件的 cwd 交給 hook(2026-12-22)。上面 br_cwd_hook 直接餵 hook 的 payload 帶 cwd,正式入口以前只替 Bash 轉交,
 # 所以那些格全綠、正式環境卻讀不到子資料夾裡的交接檔。這兩格走真入口,一正一反。
+# 真入口不收上面的假負載,量到的是真機器;機器忙時環境閘會先擋,所以提示帶它自己的豁免行。
 CW_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 cw_runner() { # <cwd> <prompt>
   local payload
-  payload=$(jq -n --arg cwd "$1" --arg p "$(with_budget Agent "$2")" '{hook_event_name:"PreToolUse", session_id:"cwd-test", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
+  payload=$(jq -n --arg cwd "$1" --arg p "$(with_budget Agent "$2")"$'\n''@dispatch-env-allow: 測試只驗 cwd 轉交' '{hook_event_name:"PreToolUse", session_id:"cwd-test", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:$p}}')
   set +e
   STDERR_TEXT=$(cd "$CW_ROOT" && printf '%s' "$payload" | CLAUDE_PROJECT_DIR="$CW_ROOT" node scripts/run-provider-hook.mjs --provider claude --hook check_audit_sample_escape.sh 2>&1 >/dev/null)
   EXIT=$?
