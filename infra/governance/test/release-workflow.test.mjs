@@ -2747,7 +2747,7 @@ test('發布授權與記帳是**行為**,不是字串比對 —— 一行 false 
     const head = execFileSync('git', ['rev-parse', 'HEAD^{commit}'], { cwd: ROOT, encoding: 'utf8' }).trim()
     // 0.1.0-beta.168 包 consentrel ⑤:手動落地要對過對話紀錄 —— 這裡只要「有一份同意」,注入「對過了、是 user 打的」
     const receipt = writeReleaseConsent({ headSha: head, branch: 'claude/authz', quote: '發版', source: 'test',
-      prompt: { promptId: 'authz-prompt-0001', sessionId: 'authz-session-0001' }, provenanceLookup: () => ({ status: 'user', reason: '測試注入:對話紀錄那一則是 user 打的' }), withdrawalLookup: () => null })
+      prompt: { promptId: 'authz-prompt-0001', sessionId: 'authz-session-0001' }, provenanceLookup: () => ({ status: 'user', reason: '測試注入:對話紀錄那一則是 user 打的' }), withdrawalLookup: () => null, contentLookup: () => null })
     assert.deepEqual(consentReleaseLedger(receipt.authorizationId), [])
     assert.equal(authorizeDeepAuditPublish(workflow, { completedFinalReleases: 0 }).authorization, 'final-release')
 
@@ -2923,6 +2923,19 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   assert.equal(cut.rerun, false, 'job 清單不完整 → 不自動重跑')
   assert.match(cut.note, /完整 job 清單/)
   assert.equal(truncated.calls.filter(call => call.method === 'POST').length, 0)
+  // 第 2 頁讀得到:裡面有裁決的紅 → 不重跑;對照:第 2 頁只是另一個安裝失敗 → 照樣重跑(BL-522 補審 (a))
+  const twoPages = (secondPage) => {
+    const base = fake([])
+    const curl = (method, path, options = {}) => (path.includes('/jobs?')
+      ? { ok: true, code: 200, text: JSON.stringify({ total_count: 3, jobs: path.endsWith('&page=2') ? [secondPage] : [installDied, fanIn] }) }
+      : base.curl(method, path, options))
+    return { curl, calls: base.calls }
+  }
+  const redOnPageTwo = twoPages(gateRed)
+  assert.deepEqual(planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: redOnPageTwo.curl, readToken: () => 'github_pat_abc', requested: new Set() }), { rerun: false, note: null })
+  assert.equal(redOnPageTwo.calls.filter(call => call.method === 'POST').length, 0, '第 2 頁有真的紅 → 不送重跑')
+  const installOnPageTwo = twoPages(installDied)
+  assert.equal(planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: installOnPageTwo.curl, readToken: () => 'github_pat_abc', requested: new Set() }).rerun, true, '對照:第 2 頁也只是安裝失敗 → 重跑')
 
   // 憑證值不出現在任何輸出 / 錯誤訊息:被拒(403)的 note、送不出去(curl 例外帶 spawnargs)的例外,兩面
   const secret = 'github_pat_SECRET_VALUE_123'
@@ -3782,7 +3795,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   // GitHub 截短超長的 job 名(0.1.0-beta.164 實測 100 bytes → 97 bytes +「...」):展開後超過上限 → 展不開並指名,不默默判成「這一輪少了 job」;
   // 剛好上限照常;以 UTF-8 bytes 算(中文一字 3 bytes)
   const fill = (bytes) => 'A'.repeat(bytes - Buffer.byteLength(' (x)'))
-  assert.match(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES + 1), strategy: { matrix: { m: ['x'] } } }).why ?? '', /bytes/, 'matrix 展開後超過上限 → 展不開')
+  assert.equal(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES + 1), strategy: { matrix: { m: ['x'] } } }).reason, 'job-name-too-long', 'matrix 展開後超過上限 → 展不開')
   assert.deepEqual(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES), strategy: { matrix: { m: ['x'] } } }).names, [`${fill(GITHUB_JOB_NAME_MAX_BYTES)} (x)`], '剛好上限 → 照常')
   assert.equal(one({ name: '驗'.repeat(33) }).names, null, '中文 33 字 = 99 bytes → 展不開')
   assert.deepEqual(one({ name: '驗'.repeat(32) }).names, ['驗'.repeat(32)], '中文 32 字 = 96 bytes → 照常')
@@ -4173,6 +4186,13 @@ test('readRunJobs:jobs API 一頁 100 筆,照 total_count 逐頁讀全(BL-499 �
   assert.equal(readRunJobs(short, 'x?per_page=100'), null, '第 2 頁空的、仍少於 total_count → null')
   const small = () => ({ ok: true, code: 200, text: JSON.stringify({ jobs: [job(1), job(2)] }) })
   assert.equal(readRunJobs(small, 'x?per_page=100').length, 2, '沒有 total_count、不滿 100 筆 = 最後一頁')
+  // BL-522 補審 (b):沒有 total_count 但剛好 100 筆 → 再問一頁(空的才算剛好 100 筆讀全);頁數到上限還沒讀全 → null
+  const noTotal = (last) => (path) => ({ ok: true, code: 200, text: JSON.stringify({ jobs: /&page=1$/.test(path) ? pages[1].jobs : last }) })
+  assert.equal(readRunJobs(noTotal([job(100)]), 'x?per_page=100').length, 101, '沒有 total_count、剛好 100 筆 → 讀第 2 頁')
+  assert.equal(readRunJobs(noTotal([]), 'x?per_page=100').length, 100, '第 2 頁是空的 = 剛好 100 筆,讀全了')
+  const endless = (path) => ({ ok: true, code: 200, text: JSON.stringify({ total_count: 1000, jobs: pages[1].jobs.map((item) => ({ ...item, page: /page=(\d+)$/.exec(path)[1] })) }) })
+  assert.equal(readRunJobs(endless, 'x?per_page=100', { maxPages: 2 }), null, '頁數上限內讀不全 → null')
+  assert.equal(readRunJobs(endless, 'x?per_page=100', { maxPages: 10 }).length, 1000, '對照:上限夠 → 讀全')
 })
 
 test('shimCheckRows:check-runs 403 時由 runs → jobs 推導;jobs 超過 100 筆要讀到第 2 頁(第 101 個紅不能消失);第 2 頁讀不到 → null', () => {
@@ -4188,7 +4208,7 @@ test('shimCheckRows:check-runs 403 時由 runs → jobs 推導;jobs 超過 100 �
   }
   const rows = shimCheckRows('o/r', sha, transport(false))
   assert.equal(rows.length, 101, '兩頁合起來 101 列')
-  assert.ok(rows.some(row => JSON.stringify(row).includes('Verify browser(page two)') && JSON.stringify(row).includes('fail')), '第 2 頁的紅 job 有列出來')
+  assert.deepEqual(rows.filter(row => row.bucket === 'fail').map(row => row.name), ['Verify browser(page two)'], '第 2 頁的紅 job 有列出來,而且只有它是紅的')
   assert.equal(shimCheckRows('o/r', sha, transport(true)), null, '第 2 頁讀不到 → 整份讀不到(fail closed)')
 })
 

@@ -728,7 +728,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
             >
               {skipToMain && <SkipToMain />}{/* skipToMain={false}:產品把根出口的 <SkipToMain /> 放在 AppShell 外的 App Bar 之前(Tab 第一站,BL-140) */}
               <AppShellCoexistenceFrame ref={frameRef} />{/* 並存定位框:捲動容器外、釘在看得到的範圍(z-40,規則見元件說明)。下一行:唯一的捲動容器:水平可捲、垂直不捲(垂直捲動在各區自己裡面;不會出現兩條垂直捲軸)。不設定位,理由同上 */}
-              <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" data-app-shell-scroll="">
+              <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" /* @native-overflow-ok: 整個版面的水平原生捲動區(app-shell.spec.md「Scroll ownership」水平那列) */ data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
                   // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲;data-app-shell-header 同上一欄
                   <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>

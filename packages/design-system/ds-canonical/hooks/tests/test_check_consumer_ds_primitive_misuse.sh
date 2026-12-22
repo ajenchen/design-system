@@ -34,7 +34,7 @@ FAIL=0
 FAILED_TESTS=""
 
 # Override GOVERNANCE_PROJECT_DIR so _log-fire.sh 寫進 TMP_DIR,不污染 repo .claude/logs/
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 export GOVERNANCE_PROJECT_DIR="$TMP_DIR"
@@ -57,7 +57,7 @@ run_hook() {
     payload=$(jq -n --arg fp "$file_path" --arg c "$content" --arg t "$tool" \
       '{tool_name:$t, tool_input:{file_path:$fp, content:$c}}')
   fi
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -94,7 +94,7 @@ echo "=== check_consumer_ds_primitive_misuse tests ==="
 
 # 1. 非觸發 tool(Read)→ silent
 payload_read=$(jq -n --arg fp "$PROD_TSX" '{tool_name:"Read", tool_input:{file_path:$fp}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload_read" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?

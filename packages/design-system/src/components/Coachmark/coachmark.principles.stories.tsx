@@ -64,14 +64,14 @@ const TOUR: { anchor: string; icon: LucideIcon; media: { from: string; to: strin
   {
     anchor: '邀請成員',
     icon: Users,
-    media: { from: 'var(--color-yellow-6)', to: 'var(--color-deep-orange-6)', label: '團隊' },
+    media: { from: 'var(--color-yellow-6)', to: 'var(--color-deep-orange-6)', label: '團隊' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '邀請成員',
     description: '用電子郵件邀請同事加入工作區。',
   },
   {
     anchor: '建立專案',
     icon: Sparkles,
-    media: { from: 'var(--color-green-6)', to: 'var(--color-green-7)', label: '專案' },
+    media: { from: 'var(--color-green-6)', to: 'var(--color-green-7)', label: '專案' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '建立你的第一個專案',
     description: '專案用來組織相關的任務、文件和討論。',
   },
@@ -125,7 +125,7 @@ export const UsageGuidance: Story = {
         <p>使用者可能還不知道新功能在哪裡時，在入口旁主動介紹。讀完就能試，略過也能繼續工作。</p>
         <TutorialRule title="指出新功能的位置" note="試按「AI 助理」預覽卡片。實際產品可在使用者首次開啟文件時顯示。">
           <SingleCoachmarkExample
-            image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />}
+            image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
             title="試試新的 AI 助理"
             description="選取會議記錄，按「AI 助理」整理待辦事項。"
             anchor={<Button variant="tertiary" startIcon={Bot}>AI 助理</Button>}

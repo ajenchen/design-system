@@ -13,7 +13,7 @@ PASS=0; FAIL=0; FAILED_TESTS=""
 
 run_hook() {
   local file_path="$1" content="$2"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$content" \
     | jq -Rs --arg fp "$file_path" \
@@ -26,7 +26,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -190,7 +190,7 @@ else
 fi
 
 # 11. Composite integrity:an undefined child status must not be rewritten as advisory success.
-FAULT_DIR=$(mktemp -d)
+FAULT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FAULT_DIR:-}" ] && [ -d "$FAULT_DIR" ] || { echo "❌ mktemp -d failed(FAULT_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf -- "$FAULT_DIR"' EXIT
 awk '
@@ -310,7 +310,7 @@ run_hook "/r/src/app/products.tsx" '
 '
 expect_silent "H3B-DT6. 同一行 @datatable-row-drag-skip → 放行"
 # 只擋這次新增:檔案裡早就有的 size: 240,這次只改別的欄 → 不擋;這次新加的才擋
-H3B_DT_DIR=$(mktemp -d)
+H3B_DT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${H3B_DT_DIR:-}" ] && [ -d "$H3B_DT_DIR" ] || { echo "❌ mktemp -d failed(H3B_DT_DIR)" >&2; exit 1; }
 printf '%s\n' 'const cols = [' '  { accessorKey: "name", size: 240 },' '  { accessorKey: "owner", meta: { width: 120 } },' ']' > "$H3B_DT_DIR/orders.tsx"
 run_raw "$(jq -cn --arg fp "$H3B_DT_DIR/orders.tsx" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"width: 120",new_string:"width: 160",content:"width: 160"}}')"
@@ -318,7 +318,7 @@ expect_silent "H3B-DT7. 既有的 size: 240 不是這次寫的 → 寫入當下�
 run_raw "$(jq -cn --arg fp "$H3B_DT_DIR/orders.tsx" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"meta: { width: 120 }",new_string:"size: 120",content:"size: 120"}}')"
 expect_block "H3B-DT8. 這次把 meta.width 改成 size: 120 → 擋(片段拼回整份檔再比)" "L3:"
 STATIC_PAYLOAD=$(jq -cn --arg fp "$H3B_DT_DIR/orders.tsx" --rawfile c "$H3B_DT_DIR/orders.tsx" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c,new_string:$c}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$STATIC_PAYLOAD" | GOVERNANCE_STATIC_REPLAY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -326,7 +326,7 @@ set -e
 STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
 expect_block "H3B-DT9. CI 靜態重播整份判:既有的 size: 240 照擋(CI 那一份 = hook-ci-replay-invariant)" "L2:"
 B3_PAYLOAD=$(jq -cn '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:"/r/packages/design-system/src/components/DataTable/data-table-sort-manager.tsx",content:"const x = 1",new_string:"const x = 1"}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$B3_PAYLOAD" | GOVERNANCE_STATIC_REPLAY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?

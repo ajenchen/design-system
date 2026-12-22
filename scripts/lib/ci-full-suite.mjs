@@ -1,10 +1,10 @@
 /**
  * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:3a69dde4e80f
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:cb2492b9eccb
  * @implements-reviewed 2026-12-15: 「合回點」v17 把合併前全套的判法從規則句拿掉、改成只引本檔(全盤稽核 167 P7 / C3);本檔本來就是判定,判法不用改。
  * @implements-reviewed 2026-12-16: 合回 placement(v18)後「合回點」共用檔那一句加「交件前先合整合分支最新 HEAD」與「派工前查各包手寫檔交集(有就串行派或併包)」(BL-322,判定在 merge-point.mjs --overlap);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」一字未改,判定不用改
  * @implements-reviewed 2026-12-15: 「合回點」v19 加了「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」與搬段落的落地處例外(0.1.0-beta.167 quotes 包);本檔引的「怎樣算過只住」那句沒變,判法不用改。
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」 sha:3a69dde4e80f
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」 sha:cb2492b9eccb
  * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「合回點」段因 quotes 加包 × 目標表與搬段落例外而換雜湊,本檔引的「合併前 exact head 要過「合併前全套」」逐字仍在(work-process.md「合回點」第一段),判定不用改
  * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句的「合併前 exact head 要過」合併前全套,就是本檔 classifyFullSuite(release:auto pr-checks 完成條件)與 fullSuiteVerdict(必過的 Full suite)判的那件事,補宣告;判定沒改
  * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」與「合併前 exact head 要過「合併前全套」」兩句沒變,判法不用改
@@ -13,6 +13,7 @@
  * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔宣告的合併前全套兩句字沒變、意思沒變,判定不用改
  * @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「合回點」只在每版目標覆蓋核對那一句加「用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出」(BL-523 (3));本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
  *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
@@ -83,13 +84,13 @@ export const fullSuiteNameExpression = (scopeJob = SCOPE_JOB) =>
  *   沒 matrix:name(沒寫用 key);有 matrix:name 裡有 `${{ matrix.x }}` 就代換,沒有就在後面加 ` (值, 值)`;
  *   matrix 的組合照軸的宣告順序展開(第一軸在外層)。名字逐字等於 fullSuiteNameExpression() 的 job → 全套那一輪的名字 FULL_SUITE_CHECK_NAME。
  * gating = 必過檢查的 job(verify、full-suite)與它們 needs 的閉包;ci.yml 裡兩個都沒有(只有測試的小 fixture)→ 全部都算 gating(最嚴)。
- * 展不開就回 { names: null, gating: null, why }(include / exclude、軸不是純量陣列、名字裡有 matrix 以外的運算式、
+ * 展不開就回 { names: null, gating: null, why, reason }(reason 只有「名字超過 GitHub 能完整保留的長度」填 'job-name-too-long',其餘 null;why 是給人看的字,不要比對它。include / exclude、軸不是純量陣列、名字裡有 matrix 以外的運算式、
  * job 的 if 不是「一定跑」或「依改動選」那兩種)—— 讀不懂 ≠ 沒有要求,呼叫端當 unreadable。
  */
 export function expectedCiJobNames(doc, { scopeCondition = ciScopeCondition } = {}) {
   const names = []
   const namesOf = {}
-  const unreadable = (why) => ({ names: null, gating: null, why })
+  const unreadable = (why, reason = null) => ({ names: null, gating: null, why, reason })
   const PR_ONLY = "github.event_name == 'pull_request'"
   const jobs = doc?.jobs ?? {}
   for (const [key, job] of Object.entries(jobs)) {
@@ -130,7 +131,7 @@ export function expectedCiJobNames(doc, { scopeCondition = ciScopeCondition } = 
   }
   // 展開後超過 GitHub 能完整保留的長度 → 展不開(呼叫端當 unreadable、指名是哪一個),不默默判成「這一輪少了 job」
   const tooLong = names.find((name) => Buffer.byteLength(name, 'utf8') > GITHUB_JOB_NAME_MAX_BYTES)
-  if (tooLong) return unreadable(`job 名「${tooLong}」${Buffer.byteLength(tooLong, 'utf8')} bytes,超過 GitHub 能完整保留的 ${GITHUB_JOB_NAME_MAX_BYTES} bytes(GitHub 會截短成尾巴「...」,跟這裡展開的對不上):把 job 名縮短`)
+  if (tooLong) return unreadable(`job 名「${tooLong}」${Buffer.byteLength(tooLong, 'utf8')} bytes,超過 GitHub 能完整保留的 ${GITHUB_JOB_NAME_MAX_BYTES} bytes(GitHub 會截短成尾巴「...」,跟這裡展開的對不上):把 job 名縮短`, 'job-name-too-long')
   const roots = Object.keys(jobs).filter((key) => key === FAN_IN_JOB || key === FULL_SUITE_JOB || String(jobs[key]?.name ?? '') === fullSuiteNameExpression())
   // jobs:每個 job 鍵 → 展開後的名字、與 job 整個被 if 略過時 GitHub 給的那一個名字(skippedName = name 原字,沒有 matrix 後綴;
   // 0.1.0-beta.166 run 49488141664 讀回 27 個 skipped job 全是這個形狀)。名字裡有運算式的 job 被略過時叫什麼沒量過 → null(不准略過)

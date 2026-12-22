@@ -307,6 +307,13 @@ for (const [when, text, verdict] of USER_SIDE) {
 // BL-014 同族(2026-12-03):本輪「user 訊息」其實是跨 session 訊息 / 背景通知時,裡面的同意字眼不構成受理排除。
 // 兩面:同一段字不加框 → 判 consent、受理排除成立;加上框 → 不成立(AI 回覆若在要同意照樣要看紀錄)。框內文字取自真實跨 session 訊息(b98dd21e 2026-11-26T04:19:38Z)。
 const RELAYED = '發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 \'calendar\' session,讓他一併處理再一起發版」'
+check('本回合每一句各一格:中途說「發版」→ 受理;接成一段 / 之後又說先不要發 → 不成立(BL-700)', () => {
+  assert.equal(asking(ACK, { currentUser: ['大概還要多久？', '發版'] }), false)
+  assert.equal(asking(ACK, { currentUser: ['發版', '大概還要多久？'] }), false)
+  assert.equal(asking(ACK, { currentUser: '大概還要多久？\n發版' }), true)
+  assert.equal(asking(ACK, { currentUser: ['發版', '先不要發版'] }), true)
+  assert.equal(asking(ACK, { currentUser: [] }), true)
+})
 check('對照:同一段字不加框 → 受理排除成立', () => assert.equal(asking(ACK, { currentUser: RELAYED }), false))
 // 兩則加框的字在不剝框時都判 consent(改前受理排除成立 = 這兩格改前紅)
 for (const framed of [`<cross-session-message from="x">\n${RELAYED}\n</cross-session-message>`, `[SYSTEM NOTIFICATION - NOT USER INPUT]\n\n<task-notification>\n<result>\n${RELAYED}\n</result>\n</task-notification>`]) {

@@ -11,7 +11,7 @@ REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
 }
 REPO_ROOT="$(cd "$REPO_ROOT" && pwd -P)"
 
-TMPDIR=$(mktemp -d)
+TMPDIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 if [ -z "${TMPDIR:-}" ] || [ ! -d "$TMPDIR" ]; then
   echo "❌ mktemp -d failed;fixture unavailable" >&2
   exit 1
@@ -85,17 +85,52 @@ hook_invoke() {
   fi
 }
 UTF8_LC=$(locale -a 2>/dev/null | grep -ixE 'c\.utf-?8|en_us\.utf-?8' | head -1)
-run_test() {
+
+# 每一格 = 一次獨立的 hook 呼叫,CPU 全花在 hook 起的 jq / grep / node;排成背景工作、同時跑核心數那麼多格(BL-641,判定不變)。
+#   queue_case <函式> <參數…>:丟進背景跑。子 shell 複製當下的環境與變數(HOOK / HOOK_LC / export),之後改變數不影響它;
+#     每格用自己的 $JOB 編號命名暫存檔。印「  PASS …」或「  FAIL …」由 settle 依排入順序印出、計數。
+#   settle:等全部做完、印結果、計數。一格沒印出 PASS / FAIL(子程序死掉)= FAIL。
+#   改動共用夾具(PROJECT_DIR / RSA 專案 / EVIDENCE_ROOT 的檔)前後要夾 serial_begin … serial_end:先收完在跑的,區段內一格一格跑。
+JOBS_MAX=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+case "$JOBS_MAX" in (''|*[!0-9]*|0) JOBS_MAX=2 ;; esac
+JOB=0; JOB_FIRST=1; JOB_PIDS=""; JOB_RUNNING=0; SERIAL=0
+queue_case() {
+  if [ "$JOB_RUNNING" -ge "$JOBS_MAX" ]; then
+    wait "${JOB_PIDS%% *}" || true
+    JOB_PIDS="${JOB_PIDS#* }"; JOB_RUNNING=$((JOB_RUNNING - 1))
+  fi
+  JOB=$((JOB + 1))
+  ( "$@" ) > "$TMPDIR/job-$JOB.out" 2>&1 < /dev/null &
+  JOB_PIDS="${JOB_PIDS}$! "; JOB_RUNNING=$((JOB_RUNNING + 1))
+  if [ "$SERIAL" = 1 ]; then settle; fi
+}
+settle() {
+  local out
+  while [ "$JOB_FIRST" -le "$JOB" ]; do
+    if [ "$JOB_RUNNING" -gt 0 ]; then wait $JOB_PIDS || true; JOB_PIDS=""; JOB_RUNNING=0; fi
+    out="$TMPDIR/job-$JOB_FIRST.out"
+    cat "$out"
+    if grep -q '^  PASS' "$out"; then PASS=$((PASS + $(grep -c '^  PASS' "$out")))
+    elif ! grep -q '^  FAIL' "$out"; then echo "  FAIL  第 $JOB_FIRST 格沒有印出結果(子程序中途結束)"; FAIL=$((FAIL+1)); fi
+    if grep -q '^  FAIL' "$out"; then FAIL=$((FAIL + $(grep -c '^  FAIL' "$out"))); fi
+    JOB_FIRST=$((JOB_FIRST + 1))
+  done
+}
+serial_begin() { settle; SERIAL=1; }
+serial_end() { SERIAL=0; }
+
+run_test() { queue_case run_test_case "$@"; }
+run_test_case() {
   local name="$1"; local expect_block="$2"; local transcript_content="$3"; local direct_message="${4:-}"
   # $5(可省)= 擋下時 reason 必須含的字串:證明是「該機制」擋的,不是別的機制剛好也擋
   local reason_needle="${5:-}"
-  local transcript="$TMPDIR/transcript-$$.jsonl"
+  local transcript="$TMPDIR/transcript-$JOB.jsonl"
   printf '%s\n' "$transcript_content" > "$transcript"
   local input
   input=$(jq -nc --arg path "$transcript" --arg message "$direct_message" \
     '{transcript_path:$path,session_id:"test",last_assistant_message:$message}')
   local stdout stderr_file exit_code
-  stderr_file=$(mktemp)
+  stderr_file="$TMPDIR/stderr-$JOB"
   set +e
   stdout=$(echo "$input" | hook_invoke 2>"$stderr_file")
   exit_code=$?
@@ -256,6 +291,7 @@ T9="$USER_MSG
 run_test "Test 9: M7 negation disclaimer(還沒說全做完)→ no block" 0 "$T9"
 
 # Test 10: a complete-looking legacy/provider-local ledger must not satisfy deep-audit completion.
+serial_begin  # Tests 10-11d 改 PROJECT_DIR/.claude 與 EVIDENCE_ROOT
 mkdir -p "$PROJECT_DIR/.claude/logs/dim-audit" "$PROJECT_DIR/.claude/logs/codex-dim-audit" \
   "$PROJECT_DIR/.claude/logs/hook-residue" "$PROJECT_DIR/.claude/logs/claude-a1b-deep" \
   "$PROJECT_DIR/.claude/logs/codex-phaseB"
@@ -297,6 +333,7 @@ run_test "Test 11c: selected run without peer evidence → block" 1 "" "稽核�
 printf '%s\n' '{"secondOpinion":"completed","peerEvidence":true}' > "$EVIDENCE_ROOT/deep-audit/fixture-complete.json"
 run_test "Test 11d: selected run with complete peer evidence → no block" 0 "" "deep audit 完成"
 
+serial_end
 # Restore the normal registry-resolved peer context for the peer-specific hook tests below.
 export GOVERNANCE_PEER_PROVIDER=beta
 export GOVERNANCE_PEER_DISPLAY_NAME="Beta"
@@ -679,29 +716,31 @@ run_test_locales() {
 # Tests 36-45: Mechanism 8 補「user 看過」(稽核 #5 = A80 ⑤)。Mechanism 8 只寫提醒、不擋 turn,
 # 觀察面同 Tests 25-27:hook 寫的 self-audit-warnings.jsonl 有沒有「Provenance 升格」。跑在正式預設的
 # 「adapter 啟動 + 遙測關」(2026-11-21 WP-06 前要開遙測才寫得出來)。
-WARN_SEQ=0
 run_warning_case() {
   # $1 = name;$2 = 1 該有提醒 / 0 不該有;$3 = transcript;$4(可省)= 提醒文字(預設 Provenance 升格)
-  local name="$1" want="$2" content="$3" needle="${4:-Provenance 升格}" lc state transcript got
+  local name="$1" want="$2" content="$3" needle="${4:-Provenance 升格}" lc
   for lc in C "$UTF8_LC"; do
     [ -n "$lc" ] || continue
-    WARN_SEQ=$((WARN_SEQ + 1))
-    state="$GIT_DIR/governance-runtime/warn-$WARN_SEQ"
-    transcript="$TMPDIR/warn-$WARN_SEQ.jsonl"
-    mkdir -p "$state"
-    printf '%s\n' "$content" > "$transcript"
-    jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"warn",last_assistant_message:""}' \
-      | HOOK_LC="$lc" GOVERNANCE_TELEMETRY_OPT_IN=0 GOVERNANCE_READ_ONLY=0 \
-        GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" GOVERNANCE_STATE_DIR="$state" \
-        hook_invoke >/dev/null 2>&1 || true
-    got=0
-    grep -qF "$needle" "$state/self-audit-warnings.jsonl" 2>/dev/null && got=1
-    if [ "$got" = "$want" ]; then
-      echo "  PASS  $name [LC_ALL=$lc]"; PASS=$((PASS+1))
-    else
-      echo "  FAIL  $name [LC_ALL=$lc] (「${needle}」提醒 present=${got}, want=${want})"; FAIL=$((FAIL+1))
-    fi
+    queue_case run_warning_locale "$name" "$want" "$content" "$needle" "$lc"
   done
+}
+run_warning_locale() {
+  local name="$1" want="$2" content="$3" needle="$4" lc="$5" state transcript got
+  state="$GIT_DIR/governance-runtime/warn-$JOB"
+  transcript="$TMPDIR/warn-$JOB.jsonl"
+  mkdir -p "$state"
+  printf '%s\n' "$content" > "$transcript"
+  jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"warn",last_assistant_message:""}' \
+    | HOOK_LC="$lc" GOVERNANCE_TELEMETRY_OPT_IN=0 GOVERNANCE_READ_ONLY=0 \
+      GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" GOVERNANCE_STATE_DIR="$state" \
+      hook_invoke >/dev/null 2>&1 || true
+  got=0
+  grep -qF "$needle" "$state/self-audit-warnings.jsonl" 2>/dev/null && got=1
+  if [ "$got" = "$want" ]; then
+    echo "  PASS  $name [LC_ALL=$lc]"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name [LC_ALL=$lc] (「${needle}」提醒 present=${got}, want=${want})"; FAIL=$((FAIL+1))
+  fi
 }
 run_warning_case "Test 36: 「這頁你看過了」當依據、沒引原話 → 提醒【2026-12-20 BL-760 退場:結束前不再判,恆不出聲】" 0 \
   "$(quote_turn_transcript '收尾' '這頁你看過了,所以照這樣改。')"
@@ -803,6 +842,8 @@ fi
 # 第一版的 Tests 52-53 把交辦字當成可見回覆、把被擋紀錄放在同一 turn —— 跟原始紀錄不一樣,所以全綠也證明不了那次會擋。
 # 每個 rec_* 產生一筆紀錄,欄位照原始紀錄(type / isMeta / toolDenialKind / content 的區塊種類)。
 rec_user() { jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:$t}}'; }
+# AI 忙時送來的訊息:$1 = origin.kind(human = user 本人;peer = 別的代理)、$2 = 文字(雲端與桌面的真實形狀:文字塊陣列)
+rec_queued() { jq -nc --arg k "$1" --arg t "$2" '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",humanTurn:($k == "human"),origin:{kind:$k},prompt:[{type:"text",text:$t}]}}'; }
 rec_stop_feedback() { jq -nc --arg t "$1" '{type:"user",isMeta:true,message:{role:"user",content:("Stop hook feedback:\n" + $t)}}'; }
 rec_denial() { jq -nc --arg t "$1" '{type:"user",toolDenialKind:"permission-rule",message:{role:"user",content:[{type:"tool_result",is_error:true,content:$t}]}}'; }
 rec_result() { jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:[{type:"tool_result",content:$t}]}}'; }
@@ -998,6 +1039,7 @@ rec_ask_release() {
 # 2026-11-17T11:38:23Z 那則回覆的請求句(session 96d711a5,逐字)
 ASK_1138='你看過沒問題，說「發版」我就合併、發布。'
 export GOVERNANCE_PROJECT_DIR="$RSA_PROJECT"
+serial_begin  # RSA 專案的紀錄與 commit 逐格在改
 
 T80=$(rsa_turn '大概還要多久？' "PR #172 的 CI 全部通過了。$ASK_1138")
 # 2026-11-21 WP-06:Mechanism 13(該不該問)要求請 user 說發版的句子同段寫出 scope id 與出處。Test 80 留 11-17 原句;
@@ -1014,6 +1056,11 @@ T84=$(rsa_turn '發版' '你說「發版」，我就開始跑發版流程。')
 run_test_locales "Test 84: 本輪 user 剛說「發版」,回覆在受理 → no block" 0 "$T84"
 T84B=$(rsa_turn '大概還要多久？' '你說「發版」，我就開始跑發版流程。')
 run_test_locales "Test 84b: 同一句回覆,本輪 user 沒說發版(對照組:放行只來自受理判斷)→ block" 1 "$T84B" "RELEASE-SELF-AUDIT"
+# Test 84c-84d(BL-700):同一句「發版」改在回合中途送來(AI 忙時 = queued_command,origin.kind human)→ 也是受理;別的代理傳的 → 照擋
+T84C=$(printf '%s\n' "$(rec_user '大概還要多久？')" "$(rec_text '我看一下。')" "$(rec_queued human '發版')" "$(rec_text '你說「發版」，我就開始跑發版流程。')")
+run_test_locales "Test 84c: 回合中途 user 說「發版」,回覆在受理 → no block" 0 "$T84C"
+T84D=$(printf '%s\n' "$(rec_user '大概還要多久？')" "$(rec_text '我看一下。')" "$(rec_queued peer '發版')" "$(rec_text '你說「發版」，我就開始跑發版流程。')")
+run_test_locales "Test 84d: 同一句是別的代理傳來的(origin.kind peer)→ block(對照)" 1 "$T84D" "RELEASE-SELF-AUDIT"
 T85=$(rsa_turn '所以當初要求的knowledge prune已經做完了嗎？' '選一個就好。' "$(rec_ask_release '那 2 項刪檔要不要放進這次 PR？' '先發版')")
 run_test_locales "Test 85: 要同意寫在 AskUserQuestion 的選項(先發版)→ block" 1 "$T85" "RELEASE-SELF-AUDIT"
 T86=$(rsa_turn '大概還要多久？' 'CI 都跑完了。' "$(rec_push 'PR 全綠，你看過預覽沒問題就說「發版」')")
@@ -1062,6 +1109,7 @@ run_test_locales "Test 90e: 在新 HEAD 上重跑紀錄、CI 綠 → no block" 0
 rsa_commit packages/design-system/src/components/Button/button.tsx 'export const Button = 2'
 run_test_locales "Test 91: 紀錄之後改了預覽看得見的檔(指紋不符)→ block" 1 "$T80C" "(a) 紀錄綁的產品指紋"
 run_test_locales "Test 92: 指紋不符時,沒在要同意的回覆照常放行 → no block" 0 "$T81"
+serial_end
 export GOVERNANCE_PROJECT_DIR="$PROJECT_DIR"
 
 # Tests 93-99(2026-11-21,工作包 E7):回合判斷共用 lib/_turn_boundary.sh(交接 process-audit 根因 8)。
@@ -1155,10 +1203,12 @@ T106=$(printf '%s\n' "$USER_MSG" \
   "$(rec_text '改動是全部做完了，但還沒有辦法正式宣告。')")
 run_test_locales "Test 106: M7「還沒有辦法正式宣告」(否定排除)→ no block" 0 "$T106"
 # ⑥ ⑦ Mechanism 7c deep audit:驗證器紅(receipt 缺 peer 證據),宣告與否定中間都隔多個中文字。
+serial_begin  # Test 107 改 EVIDENCE_ROOT
 printf '%s\n' '{"secondOpinion":"completed","peerEvidence":false}' > "$EVIDENCE_ROOT/deep-audit/fixture-complete.json"
 run_test_locales "Test 107: M7c「deep audit 這一輪全部完成」+ 驗證器紅 → block" 1 "$(rsa_turn '收尾' 'deep audit 這一輪全部完成。')" "DEEP-AUDIT-COVERAGE"
 run_test_locales "Test 107b: M7c「deep audit 完成，但覆蓋率目前仍未齊」(否定排除)→ no block" 0 "$(rsa_turn '收尾' 'deep audit 完成，但覆蓋率目前仍未齊。')"
 printf '%s\n' '{"secondOpinion":"completed","peerEvidence":true}' > "$EVIDENCE_ROOT/deep-audit/fixture-complete.json"
+serial_end
 # ⑧ Mechanism 5 peer 意圖:「請 beta」與「做」中間隔 15 個字(C 語系 .{0,30} 只剩 10 個字)。
 run_test_locales "Test 108: M5「請 beta 針對這一整段規格裡的每個元件做 review」+ 沒跑 discovery → block" 1 \
   "$(rsa_turn '收尾' '我會請 beta 針對這一整段規格裡的每個元件做 review。')" "PEER-TRANSPORT-DISCOVERY"
@@ -1225,6 +1275,7 @@ cap_case() {
     echo "  FAIL  $name (提醒 present=$got, want=$want, cap=${CAP_SPEC_LIMIT})"; FAIL=$((FAIL+1))
   fi
 }
+settle  # cap_case 把超長的規格檔寫進 PROJECT_DIR
 if [ -n "$CAP_SPEC_LIMIT" ]; then
   cap_case "Test 110: 手寫行數 = 表上上限 + 1 → 提醒" 1 "$((CAP_SPEC_LIMIT + 1))" 0
   cap_case "Test 111: 手寫行數 = 表上上限 → 不提醒" 0 "$CAP_SPEC_LIMIT" 0
@@ -1238,9 +1289,10 @@ rm -f "$PROJECT_DIR/$CAP_SPEC_REL"
 # lib/ask-route.mjs 每次讀 AGENTS.md 決策區塊、approval-evidence.mjs 的 humanOnlyAuthorityScopes()、release-workflow.json。
 unset GOVERNANCE_CORPUS_ROOT
 SCOPE_CITE='(product-ui-ux-decision;出處 AGENTS.md#canonical-decision-authority)'
-ask_case() {
+ask_case() { queue_case ask_case_one "$@"; }
+ask_case_one() {
   # $1 名稱;$2 1 該擋 / 0 不該;$3 回覆;$4(可省)hook 路徑,預設本 repo 的 hook
-  local name="$1" want="$2" reply="$3" hook="${4:-$HOOK}" transcript="$TMPDIR/ask-$((PASS + FAIL)).jsonl" out rc got=0
+  local name="$1" want="$2" reply="$3" hook="${4:-$HOOK}" transcript="$TMPDIR/ask-$JOB.jsonl" out rc got=0
   printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text "$reply")" > "$transcript"
   # 上面的 run_test 留下 set -e:結束碼一律用「|| rc=$?」接,不讓非 0 中斷整支測試
   rc=0
@@ -1263,8 +1315,9 @@ ask_case "Test 116: 講過去(當時請你點頭的兩條)→ no block" 0 '當�
 ask_case "Test 117: scope id 不在集合(engineering-execution 是 AUTO)→ block" 1 '這兩種做法要你決定(engineering-execution;出處 AGENTS.md#canonical-decision-authority)。'
 ask_case "Test 117b: 問句交給 user(要我直接刪掉嗎?)→ block" 1 '那個暫存目錄要我直接刪掉嗎？'
 # 防死鎖:同一回合已被本機制擋過兩次 → 第三次只留提醒;擋過一次 → 照擋(對照)。
-ask_prior_case() {
-  local name="$1" want="$2" prior="$3" transcript="$TMPDIR/ask-prior-$((PASS + FAIL)).jsonl" out got=0 i
+ask_prior_case() { queue_case ask_prior_case_one "$@"; }
+ask_prior_case_one() {
+  local name="$1" want="$2" prior="$3" transcript="$TMPDIR/ask-prior-$JOB.jsonl" out got=0 i
   {
     rec_user '這兩個做法哪個好'
     for i in $(seq 1 "$prior"); do
@@ -1282,7 +1335,8 @@ ask_prior_case "Test 118b: 本回合已被擋 2 次 → 第三次只留提醒,�
 
 # 發版同意走 release-workflow.json 的 gate(helper 直接測:hook 那層另有 Mechanism 12 會一起判,這裡只看本判定)。
 ASK_ROUTE="$SCRIPT_DIR/../lib/ask-route.mjs"
-ask_helper_case() {
+ask_helper_case() { queue_case ask_helper_case_one "$@"; }
+ask_helper_case_one() {
   local name="$1" want_rc="$2" reply="$3" root="${4:-$REPO_ROOT}" rc=0
   printf '%s' "$reply" | node -- "$ASK_ROUTE" --root "$root" >/dev/null 2>&1 || rc=$?
   if [ "$rc" = "$want_rc" ]; then echo "  PASS  $name"; PASS=$((PASS+1)); else echo "  FAIL  $name (rc=$rc want=$want_rc)"; FAIL=$((FAIL+1)); fi
@@ -1354,8 +1408,9 @@ ask_case "Test 121b: 複本把那個 scope 改名 → 複本 hook 改擋同一�
 ask_case "Test 121c: 新名字 → 本 repo hook 擋" 1 "$NEW_ID_REPLY"
 ask_case "Test 121d: 新名字 → 複本 hook 放行" 0 "$NEW_ID_REPLY" "$RENAMED_HOOK"
 # 正本讀不到 / 對不上 = 儀器失效(70),不是通過
-ask_instrument_case() {
-  local name="$1" hook="$2" transcript="$TMPDIR/ask-instr-$((PASS + FAIL)).jsonl" err rc=0
+ask_instrument_case() { queue_case ask_instrument_case_one "$@"; }
+ask_instrument_case_one() {
+  local name="$1" hook="$2" transcript="$TMPDIR/ask-instr-$JOB.jsonl" err rc=0
   printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text '這兩種做法要你決定。')" > "$transcript"
   err=$(jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$hook" 2>&1 >/dev/null) || rc=$?
   if [ "$rc" = "70" ] && printf '%s' "$err" | grep -qF 'GOVERNANCE_INTEGRITY: ask-route'; then
@@ -1379,9 +1434,10 @@ ask_instrument_case "Test 123: 複本拿掉 product-ui-ux-decision(決策區塊�
 # 清單少了 release-workflow.json 時,Mechanism 13 讀不到正本 → 每次 Stop 都 70 → 整支 stop_self_audit 降級(BLOCKER 全關)。
 # 乾淨環境(env -i)跑本 repo 的 adapter,不繼承上面的 fixture 變數;READ_ONLY=1,不寫 .git/governance-runtime。
 # 任何 GOVERNANCE_WARNING(降級、整批跳過)或 systemMessage 都算沒跑成;transcript 路徑要是 realpath(adapter 拒收別名路徑)。
-sealed_case() {
+sealed_case() { queue_case sealed_case_one "$@"; }
+sealed_case_one() {
   local name="$1" reply="$2" want="$3" transcript out rc=0 ok=0
-  transcript="$(cd "$TMPDIR" && pwd -P)/sealed-$((PASS + FAIL)).jsonl"
+  transcript="$(cd "$TMPDIR" && pwd -P)/sealed-$JOB.jsonl"
   printf '%s\n' "$(rec_user '今天的工作做完了嗎')" "$(rec_text "$reply")" > "$transcript"
   out=$(cd "$REPO_ROOT" && jq -nc --arg path "$transcript" '{transcript_path:$path,hook_event_name:"Stop",session_id:"sealed"}' \
     | env -i HOME="$HOME" PATH="$PATH" TMPDIR="$TMPDIR" GOVERNANCE_READ_ONLY=1 GOVERNANCE_HOOK_SEALED_CORPUS=1 \
@@ -1720,9 +1776,10 @@ ask_case "Test 148d: 該不該問同一形狀「收回剛才請你決定的那�
 ask_case "Test 148e: 「收回那一題，改請你決定 A 還是 B」(撤回後另提請求)→ block" 1 '收回那一題，改請你決定 A 還是 B。'
 
 # ── Test 149:BL-330 把 user 的問句重述成小標題 ≠ 請 user 決定(查本回合 user 原話)──
-ask_user_case() {
+ask_user_case() { queue_case ask_user_case_one "$@"; }
+ask_user_case_one() {
   # $1 名稱;$2 1 該擋 / 0 不該;$3 user 原話;$4 回覆
-  local transcript="$TMPDIR/ask-user-$((PASS + FAIL)).jsonl" out rc=0 got=0
+  local transcript="$TMPDIR/ask-user-$JOB.jsonl" out rc=0 got=0
   printf '%s\n' "$(rec_user "$3")" "$(rec_text "$4")" > "$transcript"
   out=$(jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || rc=$?
   [ "$rc" = "0" ] && printf '%s' "$out" | grep -qF 'ASK-ROUTE BLOCKER' && got=1
@@ -2544,5 +2601,22 @@ run_test "Test 190e: 對照:讀了對方回覆、改了正本、沒寫辯證字�
 run_test "Test 190e2: 對照:同上但寫了自己的版本(Layer A own)→ 不擋" 0 "$(peer_edit_transcript '請修復 Button 的 TypeScript null bug' 'const nextValue = normalizeValue(value)')"
 run_test "Test 190f: 對照:同族 Mechanism 8b(拿原話當撤回理由、沒寫原題;Test 28 同一份)照擋" 1 "$T28"
 
+# ── Tests 191a-191e:user 在回合中途說的話也是「user 說了什麼」(BL-700)──
+# 回合切片不變(起點仍是最後一則 role=user 的 user 訊息),只有讀 user 原話的地方(M8b / M12 / M13 / M3)多收 queued_command。
+# 每格的對照只差 origin.kind(human → peer),證明放行 / 提醒只來自「這句是 user 說的」。M12 在 Test 84c-84d。
+q_turn() { printf '%s\n' "$(rec_user '先看一下 CI')" "$(rec_text '我看一下。')" "$(rec_queued "$1" "$2")" "$(rec_text "$3")"; }
+Q_QUOTE='你 10-21 的原話：「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」我指的是元件本身'
+run_test_locales "Test 191a: 引號內容出自 user 中途送來的訊息 → no block(M8b)" 0 "$(q_turn human "$Q_QUOTE" "$QUOTE_EVENT")"
+run_test_locales "Test 191a2: 同一則是別的代理傳來的 → block(對照)" 1 "$(q_turn peer "$Q_QUOTE" "$QUOTE_EVENT")"
+Q_HEADING="$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，每一處都附改前改後的圖。')"
+run_test_locales "Test 191b: 小標題複述 user 中途問的問題 → no block(M13)" 0 "$(q_turn human '有變的都會直接給我圖嗎？' "$Q_HEADING")"
+run_test_locales "Test 191b2: 同一句是別的代理問的 → block(對照)" 1 "$(q_turn peer '有變的都會直接給我圖嗎？' "$Q_HEADING")" "ASK-ROUTE BLOCKER"
+{ threshold_transcript; rec_queued human '第 7 件也請確保做完'; rec_m3_reply '好。'; } > "$M3_SRC"; run_m3_case "m3-queued"
+expect_m3 "Test 191c: user 中途又說一次觸發字 → 一起數(6 句 + 1 句 = 7;M3)" 1 "trigger-phrase 累計 7 次"
+{ threshold_transcript; rec_m3_wake 'done'; rec_queued human '第 7 件也請確保做完'; rec_m3_reply '好。'; } > "$M3_SRC"; run_m3_case "m3-queued-fresh"
+expect_m3 "Test 191d: 背景通知之後 user 中途說的那一句是新的一句 → 提醒" 1 "trigger-phrase 累計 7 次"
+{ threshold_transcript; rec_m3_wake 'done'; rec_queued peer '第 7 件也請確保做完'; rec_m3_reply '好。'; } > "$M3_SRC"; run_m3_case "m3-queued-peer"
+expect_m3 "Test 191e: 同 191d 但是別的代理傳的 → 不數、不提醒(對照)" 0 "trigger-phrase 累計"
+settle
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

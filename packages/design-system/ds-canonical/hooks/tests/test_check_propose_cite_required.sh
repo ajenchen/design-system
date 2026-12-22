@@ -33,7 +33,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -60,7 +60,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg e "$event" --arg tp "$transcript" \
     '{hook_event_name:$e, transcript_path:$tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -163,7 +163,7 @@ expect_pass_silent "N7. PreToolUse event(非 Stop)→ silent (event scope guard)
 
 # N8. transcript_path 缺失 / 不存在 → silent (defensive exit 0)
 payload_no_tx=$(jq -n '{hook_event_name:"Stop", transcript_path:"/nonexistent/path/tx.jsonl"}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload_no_tx" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?

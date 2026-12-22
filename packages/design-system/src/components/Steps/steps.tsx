@@ -843,7 +843,7 @@ function MdLgIndicator({
         background: fillBg,
         color: contentColor,
         // 2026-06-11 R2:對齊 spec canonical「indicator 數字與 label 同級」(steps.spec.md 狀態表 md=14/lg=16;spec 明文「之前寫小一號(md=12,lg=14)是錯的」)
-        fontSize: size === 'lg' ? 'var(--font-body-lg-size)' : 'var(--font-body-size)',
+        fontSize: size === 'lg' ? 'var(--font-body-lg-size)' : 'var(--font-body-size)', // @token-registry-ok: 值就是字級 token(steps.spec.md 狀態表 md 14 / lg 16),跟這個圓的幾何同一個 style 物件
         ...getOuterRingStyle(resolveRingColor(state, linear), focused),
       }}
     >
@@ -928,7 +928,7 @@ const StepDescription = React.forwardRef<HTMLSpanElement, StepDescriptionProps>(
           className,
         )}
         style={{
-          fontSize: size === 'lg' ? 'var(--font-body-size)' : 'var(--font-caption-size)',
+          fontSize: size === 'lg' ? 'var(--font-body-size)' : 'var(--font-caption-size)', // @token-registry-ok: 值就是字級 token;寫成 class 會被 tailwind-merge 跟文字色 class 判成同一組而吃掉(同 selection-item.tsx)
           ...style,
         }}
         {...props}
