@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「import `@qijenchen/design-system/src/**` 或 `/dist/**`」
+// @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(a) 它靠 `data-*` 或 `role` 選,而且已安裝的 DS 會寫這個屬性、你的程式沒有;或 (b) class 掛在 DS 元件上,用標籤名往下選,而你沒有放任何元素進去。」
+// @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(去掉這類套話後至少要剩 6 個不同的字,英文一個詞算 3 個)」
 // scripts/lint-ds-internal-imports.mjs — guard against importing DS internal paths
 //
 // Rule: consumer apps should only import from public DS surface:
@@ -84,6 +86,20 @@ function layerMotionReasons(comment) {
     const m = /^\s*(?:\/\/|\/\*+|\*+)?\s*@(layer|motion|ds-inside)-allow:\s*(\S.*)$/.exec(text)
     return m ? [{ kind: m[1], line: i + 1, reason: m[2].trim() }] : []
   })
+}
+
+/** Does a `@ds-inside-allow` reason say what this place changes? The example copied without filling it in, filler words and repeated characters
+ *  do not (token-system.spec.md「產品可以改到 DS 元件的哪裡」). Counts what is left: one Latin word = 3, one letter of any other script = 1, 6 is enough. */
+const REASON_FILLER = new RegExp([
+  'DS\\s*(?:元件)?\\s*(?:沒有|缺)(?:提供|這個|對應的)*參數(?:可以用|可用)?',
+  '(?:設計師|設計稿|設計圖|設計|使用者|客戶|主管|產品|業務|畫面|樣式|特殊)(?:上)?(?:的)?(?:需要|需求|要求|規定)?',
+  '暫時|臨時|目前|先這樣|這樣|之後|以後|再(?:改|說|處理|調整)|沒辦法|不得已|必須|必要|需要|需求|因為|所以|理由|原因|如題|同上|見上|好看|美觀|漂亮|客製化?|覆寫|調整|修正|修復|問題',
+  '\\b(?:todo|fixme|tbd|hack|temp|temporary|temporarily|now|later|legacy|workaround|custom|customi[sz]ed?|styles?|styling|override|overrides|needed?|needs|required?|because|design|designer|reason|why|allow|allowed|fix|ok|none|test|just|only|must|have|it|is|as|be|for|by|the|an?|to|of|on|in|this|that|we|n/?a)\\b',
+].join('|'), 'gi')
+function saysWhatChanges(reason) {
+  if (/<(?:哪裡|什麼|改什麼)[^<>]*>/.test(reason)) return false
+  const left = new Set(reason.replace(REASON_FILLER, ' ').toLowerCase().match(/\p{Script=Latin}[\p{Script=Latin}\w-]*|\p{L}/gu) ?? [])
+  return [...left].reduce((sum, unit) => sum + (/^\p{Script=Latin}/u.test(unit) ? 3 : 1), 0) >= 6
 }
 
 // Read real comment tokens only. A string, template, or JSX text is never a permit.
@@ -1049,18 +1065,25 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
   const issues = [], seen = new Set()
   const lines = content.split('\n')
   // The reason sits on the same line, in the comment right above, or right above the element or the CSS rule. Only a real comment with a reason counts.
-  const permits = new Set()
-  const comment = n => /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
-  const allowed = (kind, ...at) => at.some(line => {
-    if (permits.has(`${kind}:${line}`)) return true
-    for (let up = line - 1; comment(up); up--) if (permits.has(`${kind}:${up}`)) return true
-    return false
-  })
+  const permits = new Set(), vague = new Map()
+  // The second and later lines of a block comment, with or without a leading `*`.
+  const inside = new Set((/-allow:/.test(content) ? commentRanges(content, { path: file }) : []).flatMap(([start, end]) => {
+    const first = content.slice(0, start).split('\n').length, more = content.slice(start, end).split('\n').slice(1).map((_, i) => first + 1 + i)
+    return /^[ \t]*\}?[ \t]*(?:\r?\n|$)/.test(content.slice(end)) ? more : more.slice(0, -1)
+  }))
+  const comment = n => inside.has(n) || /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
+  const permit = (kind, line, reason) => {
+    let whole = reason // a reason may run on into the next comment lines
+    for (let next = line + 1; comment(next) && !/@[\w-]+:/.test(lines[next - 1]); next++) whole += ` ${lines[next - 1]}`
+    if (kind === 'ds-inside' && !saysWhatChanges(whole)) vague.set(`${kind}:${line}`, reason); else permits.add(`${kind}:${line}`)
+  }
+  const beside = (kept, kind, at) => at.flatMap(line => { const keys = [`${kind}:${line}`]; for (let up = line - 1; comment(up); up--) keys.push(`${kind}:${up}`); return keys }).find(key => kept.has(key))
   const report = (kind, line, text, detail, ...near) => {
     const key = `${kind}:${line}:${text}`
-    if (seen.has(key) || allowed(kind, line, ...near)) return
+    if (seen.has(key) || beside(permits, kind, [line, ...near])) return
     seen.add(key)
-    issues.push({ kind, line, text, detail })
+    const weak = vague.get(beside(vague, kind, [line, ...near]))
+    issues.push({ kind, line, text, detail, ...(weak === undefined ? {} : { weak }) })
   }
   const motion = (times, line, text, ...near) => {
     for (const time of times) if (time > 1 && !durations.includes(time)) report('motion', line, text, `${time}ms`, ...near)
@@ -1069,7 +1092,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
     // 註解認得字串:產品樣式檔的 `@source '../src/*.tsx'` 裡的 /* 不是註解開頭,它後面的樣式照樣要看(BL-817 同族)
     for (const [start, end] of commentRanges(content, { kind: 'css' })) {
       const c = content.slice(start, end), first = content.slice(0, start).split('\n').length
-      for (const m of layerMotionReasons(c)) for (let line = m.line; line <= c.split('\n').length; line++) permits.add(`${m.kind}:${first + line - 1}`)
+      for (const m of layerMotionReasons(c)) for (let line = m.line; line <= c.split('\n').length; line++) permit(m.kind, first + line - 1, m.reason)
     }
     const code = maskComments(content, { kind: 'css' })
     const lineAt = offset => content.slice(0, offset).split('\n').length
@@ -1113,7 +1136,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
   const ts = loadParser()
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   if (source.parseDiagnostics.length) return [] // compilation reports syntax errors
-  for (const m of uiExemptions(ts, source)) if (m.colon && m.reason) permits.add(`${m.kind.replace('-allow', '')}:${m.line}`)
+  for (const m of uiExemptions(ts, source)) if (m.colon && m.reason) permit(m.kind.replace('-allow', ''), m.line, m.reason)
   const lineOf = n => source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
   const consts = new Map(), uses = new Map(), claimed = new Set()
   const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null

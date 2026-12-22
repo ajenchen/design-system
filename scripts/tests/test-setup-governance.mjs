@@ -3669,6 +3669,21 @@ test('consumer styles stay free until they reach an element the DS drew', async 
   x('自己的元素', '<div className="[&_a]:underline [&>span]:mt-1 [&+&]:border-t [&_[data-gpos]]:flex"><a href="/">x</a></div>', '')
   x('不是 DS 的元件', '<Two className="[&>span:last-child]:whitespace-normal" />', '')
   x('理由', '<Avatar alt="a" className="[&>div]:!rounded-none" /* @ds-inside-allow: 拼貼頭像要直角 */ />', '')
+  css('理由寫成兩行,第二行沒打星號', '/* @ds-inside-allow: 要把表頭底色改成淺灰,\n   DS 沒有這個參數 */\n.orders [role="columnheader"] { background: red }', '')
+  css('理由接到第二行才說完', '/* @ds-inside-allow: 表頭底色\n * 要改成淺灰 */\n.orders [role="columnheader"] { background: red }', '')
+  css('兩行都是套話', '/* @ds-inside-allow: 暫時\n * 設計需要 */\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  css('理由在別條規則上面不算', '/* @ds-inside-allow: 要把表頭底色改成淺灰 */\n.mine { color: red }\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  x('程式註解的理由接到第二行', '\n// @ds-inside-allow: 拼貼頭像\n// 要改成直角\n<Avatar alt="a" className="[&>div]:!rounded-none" />', '')
+  x('同一個元素上面才算;註解寫在字串裡不算', '<Avatar alt="/* @ds-inside-allow: 要把拼貼頭像改成直角 */" className="[&>div]:!rounded-none" />', '[&>div]:!rounded-none')
+  // 敷衍的理由不算理由;說得出改什麼的短句算。指出的那一句要帶回訊息裡。
+  const reason = (text, want) => {
+    const [hit] = findLayerMotionIssues('a.css', `/* @ds-inside-allow: ${text} */\n.orders [role="columnheader"] { background: red }`, ts, { durations: [150], owner })
+    assert.equal(hit?.weak, want ? undefined : text, text)
+    assert.equal(Boolean(hit), !want, text)
+  }
+  for (const text of ['暫時', '先這樣,之後再改', '設計需要', '因為設計師要求這樣做', '客製化樣式', '畫面需要,必須覆寫', 'TODO', 'n/a', 'needed for the design', 'temporary style override', '。。。。。。。。', '改改改改改改改改', 'xxxxxxxxxxxx',
+    'DS 沒有這個參數', 'DS 沒有對應的參數可以用', '要把<哪裡>改成<什麼>,DS 沒有這個參數', '<改什麼、DS 缺哪個參數>', '要把 改成 ,DS 沒有這個參數']) reason(text, false)
+  for (const text of ['沒有表頭底色的參數', '拼貼頭像要直角', '要把 div 改成直角', '同上,滑過時再深一階', '要把表頭底色改成淺灰,DS 沒有這個參數', 'hide the checkbox', 'square corners for the stacked avatars', '照設計稿把捲軸藏起來,DS 沒有這個參數', 'ヘッダーの背景を薄い灰色にする', '표 머리글 배경을 연한 회색으로']) reason(text, true)
   x('querySelector 不是樣式', '<b onClick={() => document.querySelector("[data-row-index]")} />', '')
 })
 

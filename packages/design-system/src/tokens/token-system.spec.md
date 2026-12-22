@@ -95,15 +95,16 @@
 ## 產品可以改到 DS 元件的哪裡(2026-12-22)
 
 給產品用。上一段「產品要『設定』元件的值,走元件參數」講的是值,這一段講選擇器與 class 能選到哪個元素。
-【AI 推導 2026-12-22,BL-844】從 4甲,和 user 2026-12-22 對疊放那一題的原話「消費者要有足夠的客製化空間」推出來:自己的東西自由,DS 畫的東西留一句理由。「留一句理由」這一條是 AI 建議,尚未得到使用者回覆;回覆前檢查只提醒、不擋(結束碼 0),`governance:check` 不會因此變紅。
+**自己的東西自由改;DS 畫在元件裡面的東西,寫一句理由才放行**(user 2026-12-22 對這一題逐字回「照你建議」,BL-844;選的選項原文,AI 擬:「寫一句理由才放行。一樣能改，只多一行；升級時照著理由逐條檢查。」)。「自己的東西自由」的範圍依 user 同一天對疊放那一題的原話「消費者要有足夠的客製化空間」。
+【AI 推導 2026-12-22】下表怎麼分「自己的」與「DS 畫的」、怎樣才算一句理由,是照這兩句推的。
 
 | 你要改的 | 怎麼寫 |
 |---|---|
 | 自己寫的元素、放進元件裡的內容(含傳進去的圖示) | 自由。class 掛在自己的元素上 |
-| 元件最外層:寬、外距、位置、在版面裡怎麼排 | 元件的 `className`,自由 |
+| 元件最外層:外距、位置、在版面裡怎麼排、寬 | 元件的 `className`,自由。只有一種例外:元件自己有寬度參數(例:Button 的 `width`),寬用參數 |
 | 元件的顏色、大小、形狀 | 元件的參數。先查該元件的 spec |
 | 看狀態換樣子:開著、選到、深色、裡面有某個東西 | 自由。`group-data-[state=open]:…`、`[data-theme='dark'] .my-card`、`[&:has([data-state=open])]:…` 都只是條件,改到的還是自己的元素 |
-| DS 畫在元件**裡面**的元素 | DS 沒有參數、又真的需要,在那一行或上一行寫 `@ds-inside-allow: <改什麼、DS 缺哪個參數>`,檢查就不再提醒 |
+| DS 畫在元件**裡面**的元素 | DS 沒有參數、又真的需要,在那一行或上一行寫 `@ds-inside-allow: 要把<哪裡>改成<什麼>,DS 沒有這個參數`,檢查就放行;沒寫就擋 |
 
 **對外保證的掛點**:DS 元件裡面的 `data-*`、`role`、標籤名,目前一個都不保證 —— 它們是 DS 自己用的,下一版可能改名、換層、拿掉。要開放哪一個,就加進這一段。
 
@@ -111,20 +112,21 @@
 /* 自由:自己的外框 */
 .orders { border: 1px solid var(--border); }
 
-/* 建議寫理由:表頭那一格是 DataTable 畫的 */
+/* 要寫理由:表頭那一格是 DataTable 畫的 */
 /* @ds-inside-allow: 欄位多時要分兩段看,表頭要有底色;DataTable 沒有表頭底色的參數 */
 .orders [role='columnheader'] { background: var(--surface-raised); }
 ```
 
 ```tsx
-// 建議寫理由:Avatar 裡那個 div 是 DS 畫的
+// 要寫理由:Avatar 裡那個 div 是 DS 畫的
 // @ds-inside-allow: 群組拼貼頭像要直角;Avatar 的 shape 沒有這一種
 <Avatar size="fill" src={src} alt={name} className="[&>div]:!rounded-none" />
 ```
 
+- **怎樣才算一句理由**:看得出改哪裡、改成什麼。空白、把上面那句照抄沒填、只寫「暫時」「設計需要」「TODO」或重複的字,都不算(去掉這類套話後至少要剩 6 個不同的字,英文一個詞算 3 個)。每一處寫自己的那一句,同一份檔不要重複貼同一句:豁免很多的產品,重複的會被豁免額度那支檢查擋下(`check_escape_marker_abuse.sh`)。
 - **寫理由換到什麼**:升級時搜 `@ds-inside-allow` 就是要逐處看的清單;同一個理由出現多次,就是 DS 該補的參數。
-- **檢查怎麼判**(寫入當下提醒,`.css`、`.tsx`、`.ts` 都判):只看選擇器最後選到的那個元素。(a) 它靠 `data-*` 或 `role` 選,而且已安裝的 DS 會寫這個屬性、你的程式沒有;或 (b) class 掛在 DS 元件上,用標籤名往下選,而你沒有放任何元素進去。兩種之外都放行。
-- **檢查看不出來的**(以及提醒過沒處理的,結束前的畫面稽核照看):你的程式也寫了同一個屬性;從外面用標籤名選(`.card td`);元件裡放了你自己的元素,又用標籤名選;執行時用程式改樣式。
+- **檢查怎麼判**(寫入當下與 `governance:check` 都擋,`.css`、`.tsx`、`.ts` 都判):只看選擇器最後選到的那個元素。(a) 它靠 `data-*` 或 `role` 選,而且已安裝的 DS 會寫這個屬性、你的程式沒有;或 (b) class 掛在 DS 元件上,用標籤名往下選,而你沒有放任何元素進去。兩種之外都放行。
+- **檢查看不出來的**(結束前的畫面稽核照看):你的程式也寫了同一個屬性;從外面用標籤名選(`.card td`);元件裡放了你自己的元素,又用標籤名選;執行時用程式改樣式。
 - **別家怎麼做**(2026-12-22 開網頁核對):Primer 同一套 —— 產品程式用了元件的 `data-component` 選擇器就提示,「Consumers must **explicitly override** the rule on a per-usage basis」,理由寫在那一行([ADR-023](https://github.com/primer/react/blob/main/contributor-docs/adrs/adr-023-stable-selectors-api.md));它保證屬性存在,不保證旁邊的結構。Atlassian 更嚴,往下選一律不行(「Blocks nested selectors in style declarations.」,[no-nested-selectors](https://atlassian.design/components/eslint-plugin-ui-styling-standard/no-nested-selectors/usage))。MUI 更寬,公開每個零件的 class 給人選(「you can use the class name provided by Material UI」,[How to customize](https://mui.com/material-ui/customization/how-to-customize/))。
 
 ---
