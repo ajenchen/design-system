@@ -5,6 +5,7 @@
  *   2. Canvas redline at small distance(< 8px)— no number label, line only
  *   3. Compact red label visual width verification
  *   4. Sibling distance(pin one element, hover another)
+ *   5. UI flow canvas(只供測試的小流程:取景、版面、手勢、交接、元件名稱、等待回饋;只在靜態建置上量)
  *
  * Each case:
  *   1. Open the story itself(Storybook iframe)and prove it rendered + the target exists(shared openStory)
@@ -36,7 +37,9 @@
  *     換掉(far-sibling 截到的是別的元素)—— 現在先把滑鼠停到 manager 左上角,sibling hover 放在最後一次版面變動之後。
  */
 import fs from 'fs'
+import os from 'node:os'
 import path from 'node:path'
+import { spawn } from 'node:child_process'
 import ts from 'typescript'
 import {
   INSTRUMENT_FAIL_MARKER,
@@ -107,6 +110,7 @@ if (process.argv.includes('--selftest-panel')) {
 // CI 沒有就 ECONNREFUSED —— 綠燈是「別人剛好開著」的代理(M37)。現在:明給 SB_URL / SB_PORT 才用外部的;
 // 沒給就跟其他瀏覽器閘一樣,從本次獨佔的 storybook-static 建置快照起本機靜態站(lib/a11y-static-server.mjs)。
 let staticServer = null
+let STATIC_DIR = null
 let BASE
 if (process.env.SB_URL) BASE = process.env.SB_URL.replace(/\/+$/, '')
 else if (process.env.SB_PORT) BASE = `http://localhost:${process.env.SB_PORT}`
@@ -114,6 +118,7 @@ else {
   // `--static=<dir>`(與其他瀏覽器閘同名旗標)可指到別的建置目錄;預設 repo 根的 storybook-static(必須是真目錄,不接受 symlink)
   const staticArg = process.argv.find((a) => a.startsWith('--static='))
   const staticDir = path.resolve(staticArg ? staticArg.slice('--static='.length) : 'storybook-static')
+  STATIC_DIR = staticDir
   staticServer = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'index.html' })
   BASE = staticServer.origin
 }
@@ -360,6 +365,143 @@ async function runCase(t) {
   }
 }
 
+// ── 流程畫布 ──────────────────────────────────────────────────────────────────────
+// 用一則只供測試的小流程走完「取景 → 畫布 → 手勢 → 交接」，再量元件名稱與等待時的回饋。
+// 取景寫在建置的暫存副本，不改動共用的 storybook-static。
+const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
+const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
+
+function runTool(label, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    let text = ''
+    child.stdout.on('data', (data) => (text += data))
+    child.stderr.on('data', (data) => (text += data))
+    child.on('error', reject)
+    child.on('exit', (code) => {
+      if (code === 0) return resolve(text)
+      reject(new AddonStepError(`${label} exit ${code}\n${text.trim().slice(-1500)}`))
+    })
+  })
+}
+
+async function runFlowCases() {
+  if (!indexEntries[FLOW_STORY]) throw new InstrumentStepError(`story「${FLOW_STORY}」不在索引裡`)
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
+  let server
+  try {
+    fs.cpSync(staticServer.snapshot?.dir ?? STATIC_DIR, root, { recursive: true })
+    process.env.UI_FLOW_CACHE = path.join(root, '.cache')
+    console.log((await runTool('流程取景', [path.join(FLOW_TOOLS, 'sync.mjs'), root, '--write'])).trim().split('\n').at(-1))
+    server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'index.html', snapshot: false })
+    const graph = path.join(root, 'ui-flow', FLOW_STORY, 'graph.json')
+    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}`
+    const cases = [
+      ['畫布版面', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), url, graph])],
+      ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
+      ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
+      ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
+      ['等待時的回饋', () => checkWaiting(server.origin)],
+    ]
+    const settled = await Promise.allSettled(cases.map(([, run]) => run()))
+    return cases.map(([name], i) => {
+      const { status, reason } = settled[i]
+      if (status === 'fulfilled') console.log(`  ✓ ${name}`)
+      else console.error(`  ✗ ${name}:${reason?.message ?? reason}`)
+      return status === 'fulfilled'
+        ? { t: { name, storyId: FLOW_STORY }, ok: true, shots: [] }
+        : { t: { name, storyId: FLOW_STORY }, ok: false, kind: reason instanceof InstrumentStepError ? 'instrument' : 'addon', reason: firstLine(reason) }
+    })
+  } finally {
+    await server?.stop()
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+}
+
+async function withFlow(origin, run, prepare) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查流程畫布。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    await prepare?.(page)
+    await page.goto(`${origin}/?path=/story/${encodeURIComponent(FLOW_STORY)}`)
+    return await run(page, page.frameLocator('#storybook-preview-iframe'))
+  } finally {
+    await browser.close()
+  }
+}
+
+/** 名稱取自公開匯出。正式建置壓縮過，產品包裝過的按鈕仍要認得出來，原生標籤不能誤標。 */
+async function checkComponentNames(page, canvas) {
+  const pick = async (step, box) => {
+    const image = canvas.locator(`[data-step="${step}"] img`).first()
+    await image.waitFor()
+    await page.waitForFunction(() => !!document.querySelector('#storybook-preview-iframe').contentDocument.querySelector('.uf-dot, .uf-transition'))
+    const { x, y, width, height } = await image.boundingBox()
+    await page.mouse.click(x + (width * (box.x + box.width / 2)) / 1440, y + (height * (box.y + box.height / 2)) / 900)
+  }
+  const spec = async (step) => {
+    const file = await page.evaluate(async ([story, id]) => {
+      const response = await fetch(`./ui-flow/${story}/${id}.spec.bin`)
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
+    }, [FLOW_STORY, step])
+    return file.nodes.map((node) => node.spec)
+  }
+  const nodes = await spec('list')
+  const buttons = nodes.filter((node) => node.tag === 'button')
+  const wrong = buttons.filter((node) => node.component !== 'Button')
+  if (buttons.length < 3 || wrong.length) throw new AddonStepError(`按鈕應標為 Button，實得 ${JSON.stringify(buttons.map((node) => node.component))}`)
+  const plain = nodes.filter((node) => ['main', 'ul', 'li', 'h1'].includes(node.tag) && (node.component || node.within))
+  if (plain.length) throw new AddonStepError(`產品自己的標籤誤標為 ${plain.map((node) => `${node.tag}=${node.component ?? node.within}`).join('、')}`)
+  const inner = nodes.find((node) => node.tag === 'svg' && node.within === 'Button')
+  if (!inner) throw new AddonStepError('按鈕裡的圖示沒有標出所屬的 Button')
+  await pick('list', buttons[0].rect)
+  const label = page.locator('.ds-devmode-root .path [data-ds-component]')
+  await addonStep('面板沒有顯示元件名稱', label.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+  const shown = await label.first().getAttribute('data-ds-component')
+  if (shown !== 'Button') throw new AddonStepError(`面板應顯示 Button，實得 ${shown}`)
+}
+
+/** 每個等待點都要有回饋，正常速度下不得閃出提示，卡住時說得出原因和下一步。 */
+async function checkWaiting(origin) {
+  const never = () => {}
+  const status = (canvas, text) =>
+    addonStep(`沒有顯示「${text}」`, canvas.getByText(text).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+  await Promise.all([
+    withFlow(origin, async (_, canvas) => {
+      await status(canvas, '正在載入流程連線…')
+    }, (page) => page.route('**/anchors.json', never)),
+    withFlow(origin, async (_, canvas) => {
+      await status(canvas, '正在載入畫面…')
+    }, (page) => page.route(/\/ui-flow\/.*\.(png|webp)/, never)),
+    withFlow(origin, async (page, canvas) => {
+      const image = canvas.locator('[data-step="list"] img').first()
+      await image.waitFor()
+      await canvas.locator('.uf-transition').first().waitFor({ state: 'attached' })
+      if (await canvas.locator('[data-uf-waiting]').count()) throw new AddonStepError('資料到齊後仍顯示載入提示')
+      await page.route('**/iframe.html*', never)
+      await image.click()
+      await status(canvas, '的規格…')
+      await canvas.getByRole('button', { name: '取消', exact: true }).last().click()
+      await addonStep('取消後提示仍留著', canvas.locator('.uf-progress').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
+    }, (page) => page.route('**/*.spec.bin*', never)),
+    (async () => {
+      const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查流程畫布。' })
+      try {
+        const page = await browser.newPage()
+        await page.clock.install()
+        await page.route(/order-flow.*\.js/, never)
+        await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&args=node:form&uf=play`, { waitUntil: 'commit' })
+        await page.waitForFunction(() => document.getElementById('uf-launch') && document.body?.className)
+        await page.clock.fastForward(21000)
+        await addonStep('原型卡住時沒有說明，也沒有重新開啟的方法',
+          page.getByRole('dialog', { name: '無法開啟原型' }).getByRole('link', { name: '重新開啟' }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+      } finally {
+        await browser.close()
+      }
+    })(),
+  ])
+}
+
 const results = []
 for (const t of tests) {
   console.log(`\n=== ${t.name}: ${t.desc} ===`)
@@ -373,10 +515,21 @@ for (const t of tests) {
   }
 }
 
+console.log(`\n=== 流程畫布:${FLOW_STORY} ===`)
+if (!staticServer) console.log('  未執行:取景要寫進建置副本,外部指定的 Storybook 量不到。請改用靜態建置(--static=<dir>)。')
+else {
+  try {
+    results.push(...await runFlowCases())
+  } catch (error) {
+    console.error(`  ✗ ${error?.message ?? error}`)
+    results.push({ t: { name: '流程取景', storyId: FLOW_STORY }, ok: false, kind: error instanceof AddonStepError ? 'addon' : 'instrument', reason: firstLine(error) })
+  }
+}
+
 const instrument = results.filter((r) => !r.ok && r.kind === 'instrument')
 const addon = results.filter((r) => !r.ok && r.kind === 'addon')
 const passed = results.filter((r) => r.ok)
-console.log(`\n=== ${passed.length}/${tests.length} 個案例產出截圖(${passed.reduce((n, r) => n + r.shots.length, 0)} 張,${OUT_DIR}/)===`)
+console.log(`\n=== ${passed.length}/${results.length} 個案例通過(${passed.reduce((n, r) => n + r.shots.length, 0)} 張,${OUT_DIR}/)===`)
 if (addon.length > 0) {
   console.error(`✗ ${addon.length} 個案例是 DS Devmode addon 自己沒有反應(產品失敗):`)
   for (const r of addon) console.error(`   - ${r.t.name}(${r.t.storyId}):${r.reason}`)
@@ -386,4 +539,4 @@ if (instrument.length > 0) {
   for (const r of instrument) console.error(`   - ${r.t.name}(${r.t.storyId}):${r.reason}`)
 }
 if (staticServer) await staticServer.stop()
-process.exit(passed.length === tests.length ? 0 : 1)
+process.exit(passed.length === results.length ? 0 : 1)

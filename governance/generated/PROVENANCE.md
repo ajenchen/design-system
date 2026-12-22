@@ -30,7 +30,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:7a4a62c4ce8d209c5785ce0ff202a083d7ce8e1de06f096e4953a5672ab5e193` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:5071bf8ce02cb4a54cc74c5b470cddfb37b3dbe7c4939645228b26a6634c1708` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:7184108d51d1571e9aa2376c400b0ff6d002f567c46ee9e0546a0e8e46cefba2` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:1a88a1fc010e3185b57ae6f536e91ad91eab0eec135a54e1b8fb7a40b337a7a0` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:26bcb43e35574862fac67e2f5db2d4ad060b369b910ef5e46193427ecece9df6` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:7a721c9e503c20df9b45b9712a6bf6676d7168f410dd84030531165b299390fe` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |
@@ -336,7 +336,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:4e714b8f030edb3ea7ab343f5452972e34088b0f5e6a6dae61ca73c988fbbe64` |
-| repository-automation-corpus | `scripts` | `sha256:985b80b575eb5d101421e95575662dac8b63cb1d8b6aa545613a813b152bae8f` |
+| repository-automation-corpus | `scripts` | `sha256:189fdb0b8c99cf08f3ec9cea072d5c3c5fc2ada79ce0d9de0a801d1f0708d0b5` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

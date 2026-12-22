@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { X } from 'lucide-react'
 import { actions, connectFrame, exitPreview, type Visit } from './inspect'
 import type { InspectPayload } from '../ds-devmode/constants'
@@ -44,6 +44,14 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
   const bridge = useRef<ReturnType<typeof connectFrame> | null>(null)
   const node = visit.id
   const failed = !['ready', 'loading'].includes(phase)
+  // The manager panel may be closed. After a second the canvas says so too.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    setSlow(false)
+    if (phase !== 'loading' || recorded) return
+    const timer = window.setTimeout(() => setSlow(true), 1000)
+    return () => window.clearTimeout(timer)
+  }, [phase, recorded, visit, rev])
   useLayoutEffect(() => {
     // Storybook sends every preview event to its immediate parent. Give the
     // replay a blank parent so args, story lifecycle and Dev Mode cannot echo.
@@ -270,6 +278,12 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
         <div ref={border} className="uf-frame-border" aria-hidden="true" />
         <div ref={redlines} data-uf-measures="" aria-hidden="true" />
       </div>
+      {slow && phase === 'loading' && !recorded && (
+        <div className="uf-progress" role="status">
+          正在讀取「{title}」的規格…
+          <Control onClick={close}>取消</Control>
+        </div>
+      )}
       {failed && (
         <div className="uf-progress" role="alert">
           {phase}

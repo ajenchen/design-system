@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ui-flow/scene.ts', import.meta.url)
-const { validMap, scene, hasReturnPaths } = existsSync(source)
+const { validMap, scene, hasReturnPaths, labelHeight } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
         Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
@@ -205,4 +205,42 @@ test('分支及單欄垂直路線沿畫面側邊進入，不穿過任何播放�
       for (const line of vertical) clearTitles(line, layout)
     }
   }
+})
+
+test('單欄同一畫面分出多條支線時，標示各占一列，返回線開關不移動畫面', () => {
+  const names = ['invalid', 'expired', 'denied']
+  const flow = {
+    ...graph,
+    nodes: { ...graph.nodes, ...Object.fromEntries(names.map((id) => [id, { from: 'list', action: id }])) },
+    journeys: [journey, ...names.map((id) => ({ id, branchOf: journey.id, path: ['list', id] }))],
+    links: [
+      { from: 'form', to: 'list', action: '取消', trigger: { name: '取消' } },
+      { from: 'form', to: 'list', action: '儲存', trigger: { name: '儲存' } },
+    ],
+  }
+  const edges = [
+    edit,
+    ...names.map((to) => ({ ...edit, to, action: to })),
+    ...flow.links.map(({ from, to, action }) => ({ ...edit, from, to, action })),
+  ]
+  const draw = (narrow, returns) => scene(flow, { ...legacy, edges }, journey, 260, narrow, returns)
+  const layout = draw(true, true)
+  // 單欄全圖會把標示放大到 2.35 倍，比畫面還寬，所以任兩個只能靠上下錯開。主線的標示也算在內。
+  assert.equal(layout.lines.length, 6)
+  for (const [i, a] of layout.lines.entries())
+    for (const b of layout.lines.slice(i + 1))
+      assert.ok(
+        Math.abs(a.ly - b.ly) >= (labelHeight(a.edge.action) + labelHeight(b.edge.action)) / 2 - 0.01,
+        a.edge.action + ' 與 ' + b.edge.action + ' 重疊',
+      )
+  // 往下移的畫面仍要留出完整的標題列，每列標示也不能壓到下一格。
+  const ordered = [...layout.frames].sort((a, b) => a.y - b.y)
+  ordered.slice(1).forEach((frame, i) => assert.ok(frame.y - ordered[i].y >= layout.h + 156))
+  assert.deepEqual(draw(true, false).frames, layout.frames)
+  for (const line of layout.lines.filter((l) => l.dst.y > l.src.y)) clearTitles(line, layout)
+  // 多欄時，取消和儲存回到同一畫面也不能疊在一起。
+  const wide = draw(false, true).lines
+  for (const [i, a] of wide.entries())
+    for (const b of wide.slice(i + 1))
+      assert.ok(Math.abs(a.lx - b.lx) >= 92 || Math.abs(a.ly - b.ly) >= 56, a.edge.action + ' 與 ' + b.edge.action)
 })

@@ -44,6 +44,8 @@ export const panelStyles = `
   & .path > svg {color:var(--token)}
   & .path button {white-space:nowrap;font-weight:500;flex:none;padding:3px 4px;color:var(--sub);gap:3px}
   & .path strong {font-weight:670;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
+  & .component {flex:0 1 auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & .path .component {min-width:56px}
   & .dims {color:var(--sub);white-space:nowrap;flex:none}
   & .trail {display:grid;gap:1px;max-height:195px;overflow:auto;margin-block:6px;border:1px solid var(--line);border-radius:7px;padding:4px}
   & .trail button, & .trail [aria-current] {display:flex;align-items:center;justify-content:start;gap:6px;text-align:left;padding:5px 8px}

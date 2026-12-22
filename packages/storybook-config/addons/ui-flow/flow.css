@@ -356,6 +356,9 @@ html:not([data-uf-pointer]) .uf-play:focus,
 .uf-dot,
 .uf-action {
   position: absolute;
+  /* Shrink-to-fit measures the space left of the plane's edge and would wrap
+     a label that is centered near it. Only max-width decides where to wrap. */
+  width: max-content;
   translate: -50% -50%;
   z-index: 3;
 }
@@ -654,6 +657,21 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   white-space: normal;
   border: 1px solid var(--uf-rule);
   font-size: var(--font-body-size);
+}
+/* Blank screens breathe while their images are still on the way. */
+.uf-app:has([data-uf-waiting]) .uf-open {
+  animation: uf-waiting 1.6s ease-in-out infinite alternate;
+}
+@keyframes uf-waiting {
+  to {
+    background-color: var(--uf-bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-app:has([data-uf-waiting]) .uf-open {
+    animation: none;
+    background-color: var(--uf-bg);
+  }
 }
 .uf-app[data-inspect='true'] .uf-toolbar {
   position: relative;
