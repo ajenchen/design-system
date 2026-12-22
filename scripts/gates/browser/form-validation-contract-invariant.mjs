@@ -223,7 +223,7 @@ function rhfFloorEnv(src) {
 
 const MUTANTS = [
   {
-    id: 'errors-identity-memo',
+    id: 'errors-identity-memo', file: HOOK_FILE,
     what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154;在 RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡 —— 新版每次換身分看不到這個錯,見 rhfFloorEnv)',
     // T-update 的業務錯誤對照(名稱重複 → FieldError)、T-dialog / T-sheet 的空白送出報錯同樣讀 errors,同一個根因連帶紅
     expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'R8-stale', 'T-dialog', 'T-sheet', 'T-update'],
@@ -235,14 +235,14 @@ const MUTANTS = [
       + '      if (msg) out[key as keyof T] = msg\n    }\n    return out\n  }, [rhfErrors])\n'),
   },
   {
-    id: 'errors-rhf-floor-clean',
+    id: 'errors-rhf-floor-clean', file: HOOK_FILE,
     what: '乾淨對照:RHF 範圍下緣 7.80 的 setError / clearErrors 環境、hook 不動 → 必須全綠(證明上一個突變紅是因為 memo,不是環境本身)',
     clean: true,
     expectRed: [],
     apply: rhfFloorEnv,
   },
   {
-    id: 'escape-reset-field',
+    id: 'escape-reset-field', file: HOOK_FILE,
     what: 'Escape 改回 form.resetField(修正前 :188)',
     // 對話框裡那三列走同一個回復(R4-dialog / R4-one-layer 的第二下 / 存檔後的 R4-saved),同一個根因一起紅
     expectRed: ['R4-dialog', 'R4-one-layer', 'R4-saved', 'R4a', 'R4b-value'],
@@ -251,7 +251,7 @@ const MUTANTS = [
       'form.resetField(path)'),
   },
   {
-    id: 'focus-document-wide',
+    id: 'focus-document-wide', file: HOOK_FILE,
     what: '規則 8 改回整頁 getElementsByName 第一個(修正前 :120)',
     expectRed: ['R2d-footer', 'R2d-submit', 'R2d-touch', 'R8', 'R8b', 'R8c'],
     apply: (src) => replaceOnce(src,
@@ -259,13 +259,13 @@ const MUTANTS = [
       '.map((name) => document.getElementsByName(name)[0] as HTMLElement | undefined)'),
   },
   {
-    id: 'no-owner-marker',
+    id: 'no-owner-marker', file: HOOK_FILE,
     what: 'getInputProps 不掛歸屬標記,只剩被送出的 <form> 界定(2026-10-01 第一版修法)',
     expectRed: ['R2d-footer', 'R8b'],
     apply: (src) => replaceOnce(src, /\n +\[OWNER_ATTR\]: owner,\n/, '\n'),
   },
   {
-    id: 'no-form-scope',
+    id: 'no-form-scope', file: HOOK_FILE,
     what: '沒標記的元素不以被送出的 <form> 界定(scope 恆為 null)',
     expectRed: ['R8c'],
     apply: (src) => replaceOnce(src,
@@ -273,7 +273,7 @@ const MUTANTS = [
       'const scope = null as HTMLFormElement | null'),
   },
   {
-    id: 'no-blur-deferral',
+    id: 'no-blur-deferral', file: HOOK_FILE,
     what: '拿掉按壓中的延後:指標按著時離開也當場驗(2026-10-01 第一輪修好後的 hook,待辦總帳 N67)',
     expectRed: ['R2d-cancel', 'R2d-footer', 'R2d-submit', 'R2d-touch'],
     apply: (src) => replaceOnce(src,
@@ -297,7 +297,7 @@ const MUTANTS = [
       'void due'),
   },
   {
-    id: 'no-refocus-skip',
+    id: 'no-refocus-skip', file: HOOK_FILE,
     what: '延後的驗證不管焦點是否已回到那一格',
     expectRed: ['R1-refocus'],
     apply: (src) => replaceOnce(src,
@@ -324,7 +324,7 @@ const MUTANTS = [
   },
   // ── 2026-10-01 下午(對話框裡的表單 / 送出鈕焦點 / Toast)──
   {
-    id: 'escape-no-layer-marker',
+    id: 'escape-no-layer-marker', file: HOOK_FILE,
     what: 'getInputProps 在欄位改過時不掛 data-escape-layer(浮層守門看不到 → Esc 直接關對話框)',
     // R4-one-layer 的第二下(回復)、存檔後的 R4-saved 也是「對話框裡改過的欄位按 Esc」,一起紅
     expectRed: ['R4-dialog', 'R4-one-layer', 'R4-saved'],
@@ -369,13 +369,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /onBlur: React\.useCallback\(\(\) => setHoldsFocus\(false\), \[\]\)/, 'onBlur: React.useCallback(() => {}, [])'),
   },
   {
-    id: 'sole-required-field-ignored',
+    id: 'sole-required-field-ignored', file: HOOK_FILE,
     what: 'hook 不看 soleRequiredField(需要填的欄位只有一個卻空白也可按 = 2026-11-17 前「新建一律可按」)',
     expectRed: ['R-sole'],
     apply: (src) => replaceOnce(src, /\(intent === 'update' \? !isDirty : false\) \|\| soleEmpty \|\| isSubmitting/, "(intent === 'update' ? !isDirty : false) || isSubmitting"),
   },
   {
-    id: 'submit-keeps-stale-errors',
+    id: 'submit-keeps-stale-errors', file: HOOK_FILE,
     what: '送出時不先清掉上一次的錯誤(業務錯誤掛在沒有 validate 的欄位,改好另一欄再送出成功仍留著;2026-12-22 前)',
     expectRed: ['R8-stale'],
     apply: (src) => replaceOnce(src, /\n      if \(stale\.length > 0\) form\.clearErrors\(stale\)\n/, '\n'),
@@ -437,7 +437,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /ctx && ctx\.id !== outsideCell \? ctx : null/, 'ctx'),
   },
   {
-    id: 'no-rebaseline',
+    id: 'no-rebaseline', file: HOOK_FILE,
     what: '更新表單送出成功後不重設比對基準(存檔後仍 dirty、Esc 回到存檔前的舊值)',
     // 存檔後仍 dirty → 送出鈕一直可按:R9-saved(不是可聚焦的停用)、R9-leave(Tab 之後也不是原生停用)一起紅;
     // Sheet「編輯成員詳情」再打開時 reset() 回到存檔前的舊值(T-sheet)也是同一個根因

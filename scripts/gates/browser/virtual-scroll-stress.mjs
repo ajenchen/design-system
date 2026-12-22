@@ -70,13 +70,13 @@ for (const id of ['design-system-components-datatable-展示--virtual-scroll','d
   for (const frac of [0.5, 0.8, 0.2, 0.95, 0.35]) {
     await p.evaluate((f) => { const e=document.querySelector('[data-vs]'); e.scrollTop = e.scrollHeight*f }, frac)
     // 刻意的短間隔(壓力手法本身):捲動後虛擬列還在重畫時就排序,不是「已渲染」的代理
-    await p.waitForTimeout(90)
+    await p.waitForTimeout(90) // 固定等待:壓力手法本身
     const sorted = await p.evaluate(() => {
       const h=[...document.querySelectorAll('[role="columnheader"] button, [role="columnheader"]')].find(x=>x.textContent?.trim())
       if(h){ h.click(); return h.textContent.trim().slice(0,12) } return null
     })
     // 給排序後的重排一小段時間再取樣(量的是「重排中/剛重排完」會不會空掉,刻意不等到完全靜止)
-    await p.waitForTimeout(220)
+    await p.waitForTimeout(220) // 固定等待:壓力手法本身
     if (sorted) process.stdout.write(`  捲到 ${Math.round(frac*100)}% 後點欄頭「${sorted}」`)
     const st = await p.evaluate(() => {
       const sc=document.querySelector('[data-vs]')
@@ -96,7 +96,7 @@ for (const id of ['design-system-components-datatable-展示--virtual-scroll','d
     await p.setViewportSize({ width: 1280, height: h })
     await p.evaluate(() => { const e=document.querySelector('[data-vs]'); e.scrollTop = e.scrollHeight*0.7 })
     // 刻意的短間隔(壓力手法本身):視窗高度改變的重新量測還沒收斂就下一次改變
-    await p.waitForTimeout(200)
+    await p.waitForTimeout(200) // 固定等待:壓力手法本身
   }
   console.log(`  視窗高度 400→900→300→1000 捲動中改變 → 累計錯誤 ${errs.length - before}`)
 }

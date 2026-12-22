@@ -228,7 +228,7 @@ async function withChunkRoute(entry, mode, fn) {
   await page.route(pattern, async (route) => {
     hits++
     if (mode === 'abort') { await route.abort().catch(() => {}); return }
-    await new Promise((resolve) => setTimeout(resolve, 3000))
+    await new Promise((resolve) => setTimeout(resolve, 3000)) // 固定等待:對照組:刻意讓檔案晚 3 秒到
     await route.continue().catch(() => {}) // 請求可能已隨下一次導覽取消
   })
   try { return { result: await fn(), hits: () => hits } } finally { await page.unroute(pattern) }
@@ -259,7 +259,7 @@ try {
       // B-1 延遲有效嗎:用修前的寫法(load + 固定 600ms)必須看不到 —— 否則這組對照不構成證據。
       const b1 = await withChunkRoute(target, 'delay', async () => {
         await page.goto(storyUrl(target.id), { waitUntil: 'load', timeout: 90000 })
-        await page.waitForTimeout(600)
+        await page.waitForTimeout(600) // 固定等待:對照組:被淘汰的「載入後睡 600ms」
         return page.evaluate(PROBE, { headings: MODE_HEADINGS, kind: 'measure', wait: true })
       })
       // B-2 本閘在同樣的延遲下必須等到、量到、而且綠。

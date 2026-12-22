@@ -1781,6 +1781,7 @@
      "test-canonical-path-containment.mjs",
      "test-check-agents-bootstrap.mjs",
      "test-check-bundle-size.mjs",
+     "test-ci-control-scope.mjs",
      "test-closed-git-foreign-owner-invariant.mjs",
      "test-coachmark-corner-invariant.mjs",
      "test-code-pointer-liveness-invariant.mjs",

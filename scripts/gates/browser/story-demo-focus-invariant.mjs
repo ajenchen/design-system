@@ -166,7 +166,7 @@ async function runSelftest(browser) {
       waitFor: '#storybook-root > *', requireRenderFinished: false, health: false, fonts: false, notFound: server.notFound,
       navigationTimeoutMs: 90_000, timeoutMs: 20_000, // 與原本 gotoStory 的上限相同(只是等不到的天花板)
     })
-    await page.waitForTimeout(900) // 對照組:被淘汰的「根節點出現 + 900ms」代理(見上),不是「已渲染」的判定
+    await page.waitForTimeout(900) // 對照組:被淘汰的「根節點出現 + 900ms」代理(見上),不是「已渲染」的判定 —— 固定等待:對照組
     const early = await page.evaluate(() => document.documentElement.dataset.demoFocusSettled ?? null)
     earlyOk = early === null
     console.log(`${earlyOk ? '✓' : '✗'} 對照組 節流:根節點出現 + 900ms 時收尾章還沒蓋(章=${early})—— 固定睡眠量不到 play 跑完`)

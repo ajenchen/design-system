@@ -107,3 +107,36 @@ export async function waitForStory(page, selector, timeout) {
   if (error) throw Error('Storybook 無法顯示畫面，' + error.trim().slice(0, 240))
   return page.locator(selector)
 }
+
+// 等畫布停下來，取代固定毫秒。連續 15 格沒有節點變動、捲動或進行中的有限動畫才算停。
+// 捲動停下 70 毫秒後才更新選取的任務，15 格至少 250 毫秒，機器慢時格子也跟著變慢，所以不會提早量。
+export async function settle(page, timeout = 15000) {
+  const quiet = await page.evaluate(
+    ({ frames, timeout }) =>
+      new Promise((resolve) => {
+        const started = performance.now()
+        let still = 0
+        const reset = () => (still = 0)
+        const seen = new MutationObserver(reset)
+        seen.observe(document, { subtree: true, childList: true, attributes: true, characterData: true })
+        document.addEventListener('scroll', reset, true)
+        const done = (ok) => {
+          seen.disconnect()
+          document.removeEventListener('scroll', reset, true)
+          resolve(ok)
+        }
+        const next = () => {
+          const moving = document
+            .getAnimations()
+            .some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+          if (moving) still = 0
+          if (++still > frames) return done(true)
+          if (performance.now() - started > timeout) return done(false)
+          requestAnimationFrame(next)
+        }
+        requestAnimationFrame(next)
+      }),
+    { frames: 15, timeout },
+  )
+  if (!quiet) throw Error('畫布一直在變，等不到停下來')
+}

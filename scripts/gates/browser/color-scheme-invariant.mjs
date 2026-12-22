@@ -35,7 +35,7 @@ import { join, dirname } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
@@ -53,6 +53,7 @@ const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${nam
 
 try {
   const page = await browser.newPage({ viewport: { width: 600, height: 400 }, deviceScaleFactor: 2 })
+  await installPendingTimerLedger(page, { currentDocument: true })
   const index = JSON.parse(await (await fetch(`${server.origin}/index.json`)).text())
   const anyStory = Object.entries(index.entries).find(([, e]) => e.type === 'story')?.[0]
   if (!anyStory) throw new StoryRenderInstrumentError({ storyId: '(index.json)', kind: 'no-preview', reason: '建置的 index.json 裡沒有任何 story' })
@@ -84,7 +85,7 @@ try {
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
     // 等切 theme 之後觀測框背後 story 內容的 transition-colors 走完再截圖(頁面早已渲染完成,等的是顏色過渡,別截到中間值)
-    await page.waitForTimeout(320)
+    await untilSettled(page)
     const cs = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
     ck(`C1 ${theme}:根層 color-scheme = ${theme}`, cs === theme, `實際 ${cs}`)
     seen[theme] = await dominant()

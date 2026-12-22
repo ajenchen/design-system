@@ -121,68 +121,69 @@ const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(12 格縮排;單日 DatePicker 那一處縮排不同,不會命中) */
 const OPEN_MARK_ANCHOR = /\n {12}\{\.\.\.fieldOpenProps\(open\)\}/
 
+const MUTANT_FILE = 'components/DatePicker/date-picker.tsx'
 const kindIs = (...kinds) => (row) => kinds.includes(row.kind)
 const MUTANTS = [
   {
-    id: 'no-focus-ring',
+    id: 'no-focus-ring', file: MUTANT_FILE,
     what: '拿掉那一顆自己的焦點框(focus-visible:focus-ring-inset)—— 面板關著時起訖兩顆又分不出來',
     redWhen: kindIs('ring'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = 'rounded-md "),
   },
   {
-    id: 'no-open-fill',
+    id: 'no-open-fill', file: MUTANT_FILE,
     what: '面板開著那一端不鋪底(一般與錯誤都不鋪)',
     redWhen: (row) => (row.kind === 'fill' && !row.forced) || row.kind === 'hover',
     apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? '' : ''", 2),
   },
   {
-    id: 'error-fill-stays-primary',
+    id: 'error-fill-stays-primary', file: MUTANT_FILE,
     what: '欄位錯誤時作用端仍鋪淺藍(沒跟外框換成錯誤淡色)',
     redWhen: (row) => row.kind === 'fill' && row.error,
     apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? 'data-[active-end=true]:bg-primary-subtle' : 'data-[active-end=true]:bg-primary-subtle'", 2),
     scope: { cases: ['md-md', 'md-md-error', 'lg-md-error'] },
   },
   {
-    id: 'forced-fill-vanishes',
+    id: 'forced-fill-vanishes', file: MUTANT_FILE,
     what: '高對比模式不換系統色(背景色被強制換成底色,作用端看不出來)',
     redWhen: (row) => row.kind === 'fill' && row.forced,
     apply: (src) => replaceOnce(src, FORCED_ANCHOR, "'"),
     scope: { cases: ['md-md'], forced: true },
   },
   {
-    id: 'box-full-height',
+    id: 'box-full-height', file: MUTANT_FILE,
     what: '盒子撐滿欄位高(不是 Tag 高、上下不內縮)',
     redWhen: kindIs('geom'),
     apply: (src) => replaceOnce(src, HEIGHT_ANCHOR, "const RANGE_END_HEIGHT = { sm: 'self-stretch', md: 'self-stretch', lg: 'self-stretch' } as const"),
   },
   {
-    id: 'bar-back',
+    id: 'bar-back', file: MUTANT_FILE,
     what: '放回作用端那條線(2026-11-26 RANGE-FOCUS-BAR 的位置:壓在框下邊、2px 主色)',
     redWhen: kindIs('noline'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR,
       "const RANGE_END_BOX = 'relative overflow-visible after:absolute after:inset-x-0 after:-bottom-[calc(var(--range-end-inset)_+_var(--field-border-width))] after:h-0.5 data-[active-end=true]:after:bg-primary focus-visible:after:bg-primary rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
   },
   {
-    id: 'frame-not-lit-ii',
+    id: 'frame-not-lit-ii', file: MUTANT_FILE,
     what: '面板關著 Tab 到一端時外框不亮(選項 (ii):焦點落在起訖鈕上時外框蓋回一般框色)',
     redWhen: kindIs('kframe'),
     apply: (src) => replaceOnce(src, INSET_USE_ANCHOR, "RANGE_END_INSET[size ?? 'md'], 'has-[[data-range-end]:focus-visible]:!border-border',"),
   },
   {
-    id: 'open-mark-missing',
+    id: 'open-mark-missing', file: MUTANT_FILE,
     what: 'Range 外框不掛「自己的浮層開著」記號(拿掉 fieldOpenProps)—— 焦點進日曆後外框退回一般框色',
     redWhen: kindIs('oframe', 'hover'),
     apply: (src) => replaceOnce(src, OPEN_MARK_ANCHOR, '\n'),
   },
   {
-    id: 'hover-fill',
+    id: 'hover-fill', file: MUTANT_FILE,
     what: '起訖兩半加滑過底色(hover:bg-primary-subtle)',
     redWhen: kindIs('hover'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = 'hover:bg-primary-subtle rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
     scope: { cases: [...HOVER_CASES, 'md-sm'] },
   },
   {
-    id: 'span-no-horizontal-clip',
+    id: 'span-no-horizontal-clip', file: MUTANT_FILE,
     what: '文字段水平不裁(只剩 nowrap)—— 長日期溢出按鈕',
     redWhen: kindIs('truncate'),
     apply: (src) => replaceOnce(src, TEXT_CLASS_ANCHOR, "const RANGE_END_TEXT_CLASS = 'min-w-0 whitespace-nowrap'"),
@@ -192,7 +193,6 @@ const MUTANTS = [
 // scope(選填):只跑這幾欄(forced = 是否也跑高對比段)—— 只給「該紅的列只出現在少數幾欄」的突變用,
 // 省 CI 時間(25 分上限);範圍裡必須同時有該紅與不該紅的列,「剛好紅該紅的」才有意義。沒有 scope = 全部跑。
 // 覆蓋率照舊對全部契約列算:每一種列都至少有一個不帶 scope 的突變能讓它全部紅(F、H、T 列由帶 scope 的突變負責,範圍已含全部那種列)。
-const MUTANT_FILE = 'components/DatePicker/date-picker.tsx'
 
 const HARNESS = `
 import * as React from 'react'

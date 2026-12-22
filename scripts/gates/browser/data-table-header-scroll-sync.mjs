@@ -269,7 +269,7 @@ async function runSyncLane(context, page, lane) {
         const at = await page.evaluate((i) => { const b = document.querySelectorAll('[data-datatable-hscroll]')[i]; return b.scrollLeft >= (b.querySelector('[data-datatable-rows]')?.offsetWidth ?? b.scrollWidth) - b.clientWidth - 0.5 }, t.index)
         if (at) break
         await page.mouse.wheel(200, 0)
-        await page.waitForTimeout(16)
+        await page.waitForTimeout(16) // 固定等待:滾輪的輸入節奏
       }
       await settle(page)
       const atEnd = await page.evaluate(finalState, t.index)
@@ -291,8 +291,8 @@ async function runSyncLane(context, page, lane) {
       const phases = []
       const waitFrames = async (phase, since, minimumMs) => {
         const started = Date.now()
-        await page.waitForTimeout(minimumMs)
-        while (frames.length - since < FRAMES_PER_PHASE && Date.now() - started < PHASE_FRAME_DEADLINE_MS) await page.waitForTimeout(10)
+        await page.waitForTimeout(minimumMs) // 固定等待:滾輪的最短間隔(節奏不變),收幀另以幀數為條件
+        while (frames.length - since < FRAMES_PER_PHASE && Date.now() - started < PHASE_FRAME_DEADLINE_MS) await page.waitForTimeout(10) // 固定等待:輪詢間隔,等的是幀數
         phases.push({ phase, frames: frames.length - since })
       }
       await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
@@ -336,13 +336,13 @@ async function runSyncLane(context, page, lane) {
       await page.evaluate(startSampler, t.index)
       for (let k = 0; k < 80; k++) {
         await page.mouse.wheel(25, 0)
-        await page.waitForTimeout(12)
+        await page.waitForTimeout(12) // 固定等待:滾輪的輸入節奏
         if (k % 10 === 9) {
           const done = await page.evaluate((i) => { const b = document.querySelectorAll('[data-datatable-hscroll]')[i]; return b.scrollLeft >= (b.querySelector('[data-datatable-rows]')?.offsetWidth ?? b.scrollWidth) - b.clientWidth - 0.5 }, t.index)
-          if (done) { for (let j = 0; j < 4; j++) { await page.mouse.wheel(25, 0); await page.waitForTimeout(12) } break }
+          if (done) { for (let j = 0; j < 4; j++) { await page.mouse.wheel(25, 0); await page.waitForTimeout(12) } break } // 固定等待:滾輪的輸入節奏
         }
       }
-      await page.waitForTimeout(400)
+      await settle(page)
       const samples3 = await page.evaluate(() => window.__dtSync.stop())
       const after3 = await page.evaluate(finalState, t.index)
       if (Math.abs(after3.b - after3.bodyMax) > 0.5) { instrument(`H3 ${tag}`, `指標在表頭上捲不到最右(${after3.b} / ${after3.bodyMax})`); continue }

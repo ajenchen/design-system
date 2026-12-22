@@ -44,7 +44,7 @@
 
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
-import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError } from '../lib/launch-browser.mjs'
+import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../lib/launch-browser.mjs'
 
 const S = join(process.cwd(), 'storybook-static')
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -57,16 +57,16 @@ const report404 = () => { if (server.notFound.length) console.error('同源 404:
 const br = await launchBrowserOrSkip()
 
 const pg = await br.newPage({ viewport: { width: 1280, height: 900 } })
+await installPendingTimerLedger(pg, { currentDocument: true })
 const probe = async (id) => {
   await openStory(pg, `${B}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
     waitFor: '#poc-popover-trigger', settleFrames: 10, notFound: server.notFound,
   })
-  const before = await pg.evaluate(async () => {
+  await pg.evaluate(() => document.getElementById('poc-popover-trigger')?.focus())
+  await untilSettled(pg) // 等 FocusScope 的 focusin / focusout 守衛把焦點拉回 Dialog(觸發鈕早已在畫面上,等的是焦點事件的處理)
+  const before = await pg.evaluate(() => {
     const t = document.getElementById('poc-popover-trigger')
     const bodyPE = getComputedStyle(document.body).pointerEvents
-    t?.focus()
-    // 等 FocusScope 的 focusin / focusout 守衛把焦點拉回 Dialog(觸發鈕早已在畫面上,等的是焦點事件的處理)
-    await new Promise((r) => setTimeout(r, 150))
     const hidden = t?.closest('[aria-hidden="true"],[inert]')
     return {
       bodyPointerEvents: bodyPE,
@@ -77,7 +77,7 @@ const probe = async (id) => {
   })
   await pg.keyboard.press('Enter')
   // 等選單的開啟過渡(Radix Presence 掛載 + 進場動畫);選單一直沒出現就是「開不起來」—— 那正是要記錄的結果
-  await pg.waitForTimeout(500)
+  await untilSettled(pg)
   const opened = await pg.evaluate(() => !!document.querySelector('[role="menu"][data-state="open"]'))
   return { ...before, 選單開得起來: opened }
 }

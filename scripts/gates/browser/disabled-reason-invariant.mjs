@@ -28,7 +28,7 @@
  * Run: `node scripts/gates/browser/disabled-reason-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
  */
 import { join } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, waitForFocusStable } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, waitForFocusStable, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const STATIC = join(process.cwd(), 'storybook-static')
@@ -276,10 +276,10 @@ async function runOnce(page, mutant) {
     const menuIsOpen = () => page.evaluate(() => !!document.querySelector('[role="menu"][data-state="open"]'))
     await page.keyboard.press('Escape')
     const tipClosed = await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 1000 }).then(() => true, () => false)
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     check('MENU-E 第一下 Esc 只收提示、選單照開', tipClosed && await menuIsOpen())
     await page.keyboard.press('Enter')
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     const menuAfter = await page.evaluate(() => {
       const el = [...document.querySelectorAll('[role="menuitemcheckbox"]')].find((x) => (x.textContent ?? '').includes('自動翻譯訊息'))
       return { checked: el?.getAttribute('aria-checked') ?? null, menuOpen: !!document.querySelector('[role="menu"][data-state="open"]') }
@@ -334,7 +334,7 @@ async function runOnce(page, mutant) {
     await page.keyboard.press(' ')
     // 點擊是刺激不是被量的東西:對照組把它改回原生 disabled 時 Playwright 點不到,點不到 = handler 本來就不會被呼叫,不讓它中斷整趟
     await page.locator('button[aria-label="讚"]').click({ force: true, timeout: 2000 }).catch(() => {})
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     check('BTN-V Enter / 空白 / 點擊不呼叫 handler(沒跳 Toast)', !(await bodyHas('已送出評分')))
     // CHIP:從下一顆附件 Shift+Tab 回到它
     await page.locator('button[aria-label="附件:客戶名單.csv"]').focus()
@@ -344,7 +344,7 @@ async function runOnce(page, mutant) {
     check('CHIP-T 聚焦 → Tooltip = 原因', chipFocus === '附件:Q3-營收報表.xlsx' && await waitTooltip(page, [FILE_DELETED_REASON], 800), await tooltipText(page))
     await page.keyboard.press('Enter')
     await page.locator('button[aria-label="附件:Q3-營收報表.xlsx"]').click({ force: true, timeout: 2000 }).catch(() => {})
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     check('CHIP-V Enter / 點擊不呼叫 handler(沒跳「開啟」Toast)', !(await bodyHas('開啟「Q3-營收報表.xlsx」')))
     // H:滑鼠滑過倒讚 → 出原因(先移到別處收掉前一顆的提示)
     await page.mouse.move(0, 0)
@@ -374,6 +374,7 @@ try {
   try {
     // 沙箱參數(--single-process)下一個 browser 只能開一個 context:整支只開一頁,每一趟換 story 時導覽(注入的樣式 / 監聽隨導覽清掉)
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    await installPendingTimerLedger(page, { currentDocument: true })
     const base = await runOnce(page, null)
     for (const r of base) console.log(`${r.ok ? '✓' : '✗'} ${r.id}${r.detail ? ` | ${r.detail}` : ''}`)
     fail = base.filter((r) => !r.ok).length

@@ -90,6 +90,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
@@ -1129,11 +1130,18 @@ const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」${red.some((id) => id.startsWith('T-')) ? ';T 列 = tooltip.spec.md「受控開關」「邊界狀態」/ tooltip.tsx 觸發點轉接、就地補 Provider' : ''}${red.some((id) => id.startsWith('A-')) ? ';A 列 = popover.spec.md「PopoverAnchor 與 PopoverTrigger 並存」/ popover.tsx「重新接上 = 也換一個包裝」「元素錨點交回自己」' : ''}`
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, ANCHOR_HARNESS] })
+/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
+const LANES = lanesFromArgs()
+// 截圖用 2 倍像素(手機上看得清楚);版面以 CSS px 量,倍率不影響判定
+const openPage = async (b) => (await b.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()
+const mutantLanes = pageLanes({
+  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+  openPage,
+})
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  // 截圖用 2 倍像素(手機上看得清楚);版面以 CSS px 量,倍率不影響判定
-  const page = await (await browser.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()
+  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null, { shotsDir: SHOTS, label: SOURCE_ROOT === REPO_ROOT ? 'after' : 'before' })
@@ -1155,21 +1163,25 @@ try {
     }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      if (m.react18Only && !REACT19_FROM) {
-        console.log(`\n── 突變 ${m.id}:不跑 —— 這棵樹是 React ${RADIX_TREE.react},這個根因只在 React 18 發生 ──`)
-        continue
-      }
-      const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      report(result)
-      const red = redIds(result.checks)
-      const want = wantedRed(m)
-      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
-      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
-      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
-      for (const id of red) covered.add(id)
-    }
+    const skipped = (m) => m.react18Only && !REACT19_FROM
+    await runLanes({
+      items: MUTANTS, lanes: LANES, ...mutantLanes,
+      run: (m, { page: lanePage }) => (skipped(m) ? null : runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))),
+      onResult: (result, m) => {
+        if (skipped(m)) {
+          console.log(`\n── 突變 ${m.id}:不跑 —— 這棵樹是 React ${RADIX_TREE.react},這個根因只在 React 18 發生 ──`)
+          return
+        }
+        report(result)
+        const red = redIds(result.checks)
+        const want = wantedRed(m)
+        const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+        if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+        if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+        if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+        for (const id of red) covered.add(id)
+      },
+    })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {

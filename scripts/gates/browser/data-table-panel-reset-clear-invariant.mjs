@@ -76,7 +76,7 @@
  *   node scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs --root=<dir> 改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import {
   InstrumentError,
   REPO_ROOT,
@@ -1247,7 +1247,7 @@ async function runChecks(page) {
     await page.mouse.down()
     for (const dy of [3, 10, 20, Math.round(box.rowHeight * 1.2)]) {
       await page.mouse.move(box.x, box.y + dy, { steps: 3 })
-      await page.waitForTimeout(70)
+      await untilSettled(page)
     }
     await page.mouse.up()
     await d.settle()
@@ -1571,15 +1571,21 @@ const verdictRedLine = (red) => `\n✗ 面板「恢復預設 / 清除全部」�
 
 /** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
 const LANES = lanesFromArgs()
+/** 判定與對照組的每個分頁都一樣開:互動之前就裝計時器帳本,untilSettled 才看得到排隊中的計時器 */
+const openPage = async (b) => {
+  const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
+  return page
+}
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
-  openPage: async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+  openPage,
 })
 
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)

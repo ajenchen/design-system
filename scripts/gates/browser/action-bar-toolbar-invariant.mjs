@@ -145,7 +145,7 @@ import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -593,7 +593,7 @@ async function measureLabel(patch) {
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
       await page.evaluate((s) => document.querySelector(s)?.focus(), sel)
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wIcon)
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
+      await untilSettled(page)
       const toIcon = await page.evaluate(where, sel)
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
       const back = await page.evaluate(where, sel)
@@ -1337,6 +1337,7 @@ async function measureVertical(patch) {
 const verticalCoverage = (cells) => [['全部放得下', /^(?!.*hidden)/u], ['收一部分', /full.*hidden/u], ['全部收掉', /^(?!.*full)/u]].filter(([, re]) => !cells.some((c) => re.test(c.expect))).map(([name]) => name)
 
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
+await installPendingTimerLedger(page)
 let failed = 0
 /** 沒量到的格子(story 開不起來 / 等不到工具列):儀器失效,不是產品裁決,也絕不算通過 */
 const instrumentFails = []
@@ -1526,6 +1527,7 @@ if (SELFTEST) {
     // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;init script 也不能汙染正式那一頁)
     const vbrowser = await launchBrowser()
     const vpage = await vbrowser.newPage({ viewport: { width: 1280, height: 900 } })
+    await installPendingTimerLedger(vpage)
     await vpage.addInitScript(VISUAL_WIDTH_INIT)
     const got = await measureScaleMount(vpage, widths)
     await vbrowser.close()

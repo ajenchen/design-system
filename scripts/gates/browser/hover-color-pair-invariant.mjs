@@ -46,7 +46,7 @@
  */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -164,8 +164,8 @@ async function measureStory(page, id, acc, mask = null) {
     // 注入後**必須等過渡走完**才量:`transition-colors` 的 transition-property 含 border-color,
     // 注入完立刻讀 computed 會拿到動畫中間值(實測 oklab(0 0 0 / 0.026),既不是注入值也不是原值),
     // 於是對照組永遠造不出「靜止同色」的配對、看起來像儀器失效。這是 M32 記過的同一個陷阱。
-    // (這 500ms 等的是注入之後的顏色過渡,元素早已渲染完成,不是「已渲染」的代理。)
-    if (SELFTEST) await page.waitForTimeout(500)
+    // (這裡等的是注入之後的顏色過渡,元素早已渲染完成,不是「已渲染」的代理。)
+    if (SELFTEST) await untilSettled(page)
     acc.scanned++
     const rest = await page.evaluate(PROBE)
     if (!rest.length) return // story 已渲染完成、真的沒有 switch / checkbox / radio → 不是這條不變式的對象
@@ -185,7 +185,7 @@ async function measureStory(page, id, acc, mask = null) {
       // hover 做不下去 = 沒看到 hover 狀態,不能讀成「hover 後仍同色」(原本 .catch(() => {}) 之後照量,等於量靜止態)
       const hovered = await roots[i].hover({ timeout: 3000 }).then(() => null, (error) => error)
       if (hovered) { acc.broken.push({ story: id, detail: `第 ${i} 個 ${ROOT_SELECTOR} 的配對 hover 做不下去:${firstLine(hovered)}` }); continue }
-      await page.waitForTimeout(500) // 同上:等 transition-colors 走完再量 hover 後的值(互動之後的過渡,不是「已渲染」的代理)
+      await untilSettled(page) // 同上:等 transition-colors 走完再量 hover 後的值(互動之後的過渡,不是「已渲染」的代理)
       const after = (await page.evaluate(PROBE))[i]
       if (!after) { acc.broken.push({ story: id, detail: `hover 後找不到第 ${i} 個 ${ROOT_SELECTOR}` }); continue }
       if (after.parentBg !== after.childBorder) {
@@ -199,6 +199,7 @@ async function measureStory(page, id, acc, mask = null) {
 }
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   for (const id of targets) await measureStory(page, id, main)
   // 遮罩對照組(BL-649,只在 --selftest):注入後一定有配對的那一則(Switch 狀態行為)上蓋一層開著的 modal 遮罩。
   // 四面:遮罩吃指標 → 被蓋住的配對記成「被遮罩蓋住」、不 hover、不記儀器失效;同一面換成矮視窗(配對在折線以下,

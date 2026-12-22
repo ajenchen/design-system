@@ -235,7 +235,7 @@ if (SELFTEST) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
     const slow = []
     for (const w of PROBE_WIDTHS) slow.push(await visit(storyUrl(CANDIDATES[0]), w))
-    await page.goto(storyUrl(CANDIDATES[0]), { waitUntil: 'load' }); await page.waitForTimeout(320)
+    await page.goto(storyUrl(CANDIDATES[0]), { waitUntil: 'load' }); await page.waitForTimeout(320) // 固定等待:對照組:被淘汰的「載入後睡 320ms」
     const oldWay = await page.evaluate(countPlus)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     check(slow.some((r) => r.ok && r.plus > 0) && slow.every((r) => r.ok),

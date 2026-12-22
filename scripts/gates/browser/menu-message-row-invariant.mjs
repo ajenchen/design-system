@@ -61,7 +61,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length)
@@ -125,6 +125,7 @@ if (broken) { console.log('✗ 靜態站缺 story,先 build storybook'); await s
 const story = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+await installPendingTimerLedger(page)
 
 // 頁內量尺(全部走 getBoundingClientRect / offsetWidth / elementFromPoint,不看 class)
 await page.addInitScript(() => {
@@ -208,6 +209,21 @@ async function section(fn) {
 
 // 假時鐘暫停後才為 true(見下方假時鐘段)
 let clockPaused = false
+/** 等畫面停下來(取代固定毫秒):平常 = untilSettled。假時鐘暫停時,頁面自己的 requestAnimationFrame 與計時器都停著,
+ *  untilSettled 等不到影格 → 改由 Playwright 的輪詢(不吃假時鐘)逐格看同一件事:連續 10 格沒有 DOM 變動、沒有進行中的有限動畫。
+ *  排隊中的計時器只由 clock.runFor 推進,撥之前不會自己到,不必等。 */
+async function settled() {
+  if (!clockPaused) return untilSettled(page)
+  const quiet = await page.waitForFunction((frames) => {
+    const w = (window.__mmQuiet ??= (() => { const q = { n: 0 }; new MutationObserver(() => { q.n = 0 }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true }); return q })())
+    const moving = document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+    if (moving) w.n = 0
+    if (++w.n <= frames) return false
+    w.n = 0
+    return true
+  }, 10, { polling: 'raf', timeout: 10_000 }).then(() => true, () => false)
+  if (!quiet) throw new StoryRenderInstrumentError({ storyId: '(假時鐘段)', url: page.url(), kind: 'dom-not-settled', reason: '10 秒內版面沒有停下來' })
+}
 /** openStory 的選項:平常 = 等 Storybook 回報渲染完成(finished)。假時鐘暫停時 afterEach 的 a11y 檢查(axe)靠計時器推進、
  *  永遠走不到 finished(實測停在 afterEach)→ 以 lib 的 finishedPhases 額外接受 'afterEach'(play 跑完之後才會走到的 phase:
  *  story 渲染與 play 都已完成,同一個性質)。判定仍是 openStory 第 3 步同一份實作 —— 錯誤頁 / 無預覽頁 / 別的 story 當場以儀器失效停;
@@ -234,7 +250,7 @@ async function open(id, waitSel = '[cmdk-list]') {
     ok = await page.waitForSelector(waitSel, { timeout: 15000, state: 'attached' }).then(() => true).catch(() => false)
   }
   // Popover / Dialog 開啟動畫(zoom-in-95)結束後才量:動畫中量到的 rect 是 0.95 倍(實測 45.6 而非 48)
-  await page.waitForTimeout(600)
+  await settled()
   return ok
 }
 const rows = (size = 'md') => page.evaluate((s) => window.__mm.rows().map((el) => window.__mm.info(el, s)), size)
@@ -267,12 +283,12 @@ function assertRow(label, r, { kind, size = 'md', text, role }) {
   ck(`${label} M7 hit-test 打不到訊息列`, !r.hitIsRow, `列中心點打到 ${r.hitTag}`)
 }
 
-/** M7 hover:滑鼠移到第 i 列訊息列上,等 transition-colors(150ms)過完再量底色 */
+/** M7 hover:滑鼠移到第 i 列訊息列上,等底色過渡過完再量 */
 async function hoverCheck(label, i = 0) {
-  await page.mouse.move(2, 2); await page.waitForTimeout(250)
+  await page.mouse.move(2, 2); await settled()
   const a = await page.evaluate((k) => { const r = window.__mm.rows()[k]; if (!r) return null; const b = r.getBoundingClientRect(); return { bg: getComputedStyle(r).backgroundColor, x: b.left + b.width / 2, y: b.top + b.height / 2 } }, i)
   if (!a) { bad(`${label} M7 hover 前提:找得到訊息列`); return }
-  await page.mouse.move(a.x, a.y); await page.waitForTimeout(300)
+  await page.mouse.move(a.x, a.y); await settled()
   const after = await page.evaluate((k) => getComputedStyle(window.__mm.rows()[k]).backgroundColor, i)
   ck(`${label} M7 滑鼠移上去沒有 hover 底色`, a.bg === after, `${a.bg} → ${after}`)
 }
@@ -299,11 +315,11 @@ async function assertInputNoSpinner(label, { type = true } = {}) {
   ck(`${label} M4 搜尋列沒有 aria-busy`, (w.busy !== 'true') === EXPECT.spinnerAbsent, String(w.busy))
   if (!type) return
   const inp = page.locator('[cmdk-input]')
-  // 150ms:等受控輸入的 state 提交(React commit)後再讀值 / 清空
-  await inp.fill('a'); await page.waitForTimeout(150)
+  // 等受控輸入的 state 提交(React commit)後再讀值 / 清空
+  await inp.fill('a'); await settled()
   const v = await inp.inputValue()
   ck(`${label} M4 載入中 input 仍可輸入`, v === 'a', `打「a」後 value=「${v}」`)
-  await inp.fill(''); await page.waitForTimeout(150)
+  await inp.fill(''); await settled()
 }
 
 /** M10:建議群組 —— 恰一個可見群組、標題「建議」、id ↔ aria-labelledby、標題列 role=presentation、字重 medium、標題列高 = 一列 */
@@ -325,8 +341,8 @@ async function remoteFlow(label, { inputSel, hit, hitLabel, emptyText, suggestio
   assertSuggestionGroup(label, gs0, suggestionCount)
   const before = await list()
   const inp = page.locator(inputSel)
-  // 200 / 250ms:等打字觸發的 cmdk 過濾與受控 state 提交;runFor(900) 把 800ms 的假後端撥過去,後面的 250ms 等回應寫回清單的那次提交
-  await inp.fill(hit); await page.waitForTimeout(200)
+  // 每一步等 cmdk 過濾與受控 state 提交;runFor(900) 把 800ms 的假後端撥過去,再等回應寫回清單的那次提交
+  await inp.fill(hit); await settled()
   const during = await list(); const rs = await rows()
   ck(`${label} M8 打「${hit}」抓資料中 → 舊清單(建議 ${before?.items} 筆)不顯示`, !!during && during.items === 0 && during.empty, `${during?.items} 筆,empty=${during?.empty}`)
   ck(`${label} M8 抓資料中 listbox aria-busy`, during?.busy === 'true', String(during?.busy))
@@ -334,7 +350,7 @@ async function remoteFlow(label, { inputSel, hit, hitLabel, emptyText, suggestio
   else assertRow(`${label} 抓資料中`, rs[0], { kind: 'loading', text: TEXT.loading })
   await assertTriggerNoSpinner(`${label} 抓資料中`)
   { const w = await inputSpin(); if (w.scope) ck(`${label} M4 抓資料中 → 搜尋列沒有轉圈`, (!w.spinner) === EXPECT.spinnerAbsent, w.spinner ? '搜尋列還有轉圈' : '沒有') }
-  await page.clock.runFor(900); await page.waitForTimeout(250)
+  await page.clock.runFor(900); await settled()
   const after = await list(); const gs1 = await groups()
   ck(`${label} M8 後端回來 → 1 筆「${hitLabel}」`, !!after && after.items === 1 && !after.empty, `${after?.items} 筆,empty=${after?.empty}`)
   ck(`${label} M8 結果不是部分清單 → 沒有「${TEXT.suggestions}」標題`, gs1.length === 1 && gs1[0].heading === '', `${gs1.map((g) => g.heading || '(無標題)').join(' / ')}`)
@@ -345,13 +361,13 @@ async function remoteFlow(label, { inputSel, hit, hitLabel, emptyText, suggestio
     ck(`${label} M1 1 筆結果 [cmdk-list] = ${EXPECT.pad} + 列高 + ${EXPECT.pad}`, near(after.height, EXPECT.pad * 2 + itemH), `${fmt(after.height)}(列高 ${fmt(itemH)})`)
     if (plainRow) ck(`${label} M1 純文字列 1 筆結果 [cmdk-list] = ${emptyH('md')}(= 沒有選項時的 [cmdk-list])`, near(after.height, emptyH('md')), `${fmt(after.height)}`)
   }
-  await inp.fill(NONSENSE); await page.waitForTimeout(200)
-  await page.clock.runFor(900); await page.waitForTimeout(250)
+  await inp.fill(NONSENSE); await settled()
+  await page.clock.runFor(900); await settled()
   const none = await list(); const rs2 = await rows()
   ck(`${label} M8 後端回空 → 0 筆、訊息列`, !!none && none.items === 0 && none.empty, `${none?.items} 筆,empty=${none?.empty}`)
   if (rs2.length !== 1) bad(`${label} M8 前提:後端回空恰好 1 列訊息列`, `${rs2.length} 列`)
   else assertRow(`${label} 後端回空`, rs2[0], { kind: 'empty', text: emptyText })
-  await inp.fill(''); await page.waitForTimeout(250)
+  await inp.fill(''); await settled()
   const back = await list(); const gs2 = await groups()
   ck(`${label} M8 清掉關鍵字 → 建議回來(${suggestionCount} 筆 + 標題)`, !!back && back.items === suggestionCount && !back.empty && gs2.length === 1 && gs2[0].heading === EXPECT.suggestions, `${back?.items} 筆,標題「${gs2[0]?.heading ?? ''}」`)
 }
@@ -450,7 +466,7 @@ await section(async () => {
     else { assertRow(L, rs[0], { kind: 'empty' }); await hoverCheck(L) }
     const l = await list(); measured.push(l.height)
     ck(`${L} 整個 [cmdk-list] = ${emptyH('md')}`, near(l.height, emptyH('md')), `${fmt(l.height)}`)
-    const inp = page.locator('[cmdk-input]'); await inp.fill(''); await page.waitForTimeout(250)
+    const inp = page.locator('[cmdk-input]'); await inp.fill(''); await settled()
     const back = await list()
     ck(`${L} 清掉關鍵字 → 結果回來、[cmdk-empty] 不顯示`, back.items > 0 && !back.empty, `${back.items} 筆,empty=${back.empty}`)
   }
@@ -472,14 +488,14 @@ for (const [key, L] of [['commandInline', 'Command 行內搜尋清單'], ['comma
   if (key === 'commandPalette') {
     await page.locator('#storybook-root button').first().click()
     const ok = await page.waitForSelector('[cmdk-list]', { timeout: 5000 }).then(() => true).catch(() => false)
-    // 600ms:等指令面板(Dialog)開啟動畫走完再量(同 open())
-    await page.waitForTimeout(600)
+    // 等指令面板(Dialog)開啟動畫走完再量(同 open())
+    await settled()
     if (!ok) { bad(`${L} 前提:點按鈕後指令面板有打開`); return }
   }
   const l0 = await list()
   ck(`${L} 有結果時 [cmdk-empty] 不顯示`, l0.items > 0 && !l0.empty, `${l0.items} 筆,empty=${l0.empty}`)
-  // 250ms:等 cmdk 依關鍵字重新過濾後的提交
-  const inp = page.locator('[cmdk-input]'); await inp.fill(NONSENSE); await page.waitForTimeout(250)
+  // 等 cmdk 依關鍵字重新過濾後的提交
+  const inp = page.locator('[cmdk-input]'); await inp.fill(NONSENSE); await settled()
   const zero = { list: await list(), rows: await rows() }
   if (!zero.list || zero.list.items !== 0 || zero.rows.length !== 1) { bad(`${L} 前提:打不存在的字 → 0 筆、1 列訊息列`, `${zero.list?.items} 筆 / ${zero.rows.length} 列`); return }
   assertRow(L, zero.rows[0], { kind: 'empty' }); await hoverCheck(L)
@@ -510,13 +526,13 @@ await section(async () => {
     ck(`${L} M9 兩個可見群組`, g0.length === 2, `${g0.length} 組(${g0.map((g) => g.heading).join(' / ')})`)
     ck(`${L} M9 第一個可見群組沒有上邊線、第二個有 1px`, g0.length === 2 && g0[0].bt === 0 && g0[1].bt === 1, g0.map((g) => g.bt).join(','))
     await page.keyboard.type('日圓')
-    // 200ms:等 cmdk 依關鍵字重新過濾、群組分隔線重算後的提交
-    await page.waitForTimeout(200)
+    // 等 cmdk 依關鍵字重新過濾、群組分隔線重算後的提交
+    await settled()
     const g1 = await groups()
     ck(`${L} M9 搜尋只剩「亞洲」一組 → 沒有線`, g1.length === 1 && g1[0].bt === 0, `${g1.length} 組,線 ${g1.map((g) => g.bt).join(',')}`)
     for (let i = 0; i < 2; i++) await page.keyboard.press('Backspace')
     await page.keyboard.type('元')
-    await page.waitForTimeout(200)
+    await settled()
     const g2 = await groups()
     ck(`${L} M9 「元」同時命中兩組 → 恰好一條線在第二組`, g2.length === 2 && g2[0].bt === 0 && g2[1].bt === 1, `${g2.length} 組,線 ${g2.map((g) => g.bt).join(',')}`)
   }
@@ -540,8 +556,8 @@ await section(async () => {
     const box = await page.evaluate(() => { const r = document.querySelector('#storybook-root [role="combobox"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
     await page.mouse.click(box.x, box.y)
     const opened = await page.waitForSelector('[cmdk-list]', { timeout: 5000, state: 'attached' }).then(() => true).catch(() => false)
-    // 600ms:等 Popover 開啟動畫(zoom-in-95)走完再量(同 open())
-    await page.waitForTimeout(600)
+    // 等 Popover 開啟動畫(zoom-in-95)走完再量(同 open())
+    await settled()
     if (!opened) bad(`${L} 前提:點觸發點後選單有打開`)
     else {
       const rs = await rows()
@@ -549,7 +565,7 @@ await section(async () => {
       else assertRow(`${L}(名錄未到)`, rs[0], { kind: 'loading', text: TEXT.loading })
       await assertInputNoSpinner(`${L}(名錄未到)`, { type: false })
       // 名錄抵達(story 的 1.5 秒 setTimeout 由假時鐘撥過去)
-      await page.clock.runFor(1600); await page.waitForTimeout(300)
+      await page.clock.runFor(1600); await settled()
       const after = await list()
       ck(`${L}(名錄到了)訊息列消失、人員列長出來`, !!after && !after.empty && after.items > 0, `${after?.items} 筆,empty=${after?.empty}`)
     }

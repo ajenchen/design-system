@@ -32,7 +32,7 @@
 import { statSync } from 'node:fs'
 import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -55,6 +55,7 @@ let browser
 try {
   browser = await launchBrowser()
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
   await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
     waitFor: '[data-datatable-hscroll] [role="row"]', settleFrames: 10, notFound: server.notFound,
   })
@@ -80,19 +81,19 @@ try {
   const ok = (s) => Math.abs(s.hpW - s.sum) <= 1 && Math.abs(s.bpW - s.sum) <= 1 && Math.abs(s.centerHeaderLeft - s.hpRight) <= 1 && Math.abs(s.centerBodyLeft - s.hpRight) <= 1
   const s0 = await snap()
   check('R0 起始:面板寬 = 欄寬總和、中央區左緣 = 面板右緣', ok(s0), JSON.stringify({ hpW: s0.hpW, bpW: s0.bpW, sum: s0.sum }))
-  // R4 之一:懸停(不按)把手線 = border-hover(先等 350ms 過渡)
-  await page.mouse.move(s0.sx - 2, s0.sy); await page.waitForTimeout(350); const hovering = await lineColor()
+  // R4 之一:懸停(不按)把手線 = border-hover(先等過渡跑完)
+  await page.mouse.move(s0.sx - 2, s0.sy); await untilSettled(page); const hovering = await lineColor()
   await page.mouse.down()
   const steps = []
   for (let i = 1; i <= 4; i++) { await page.mouse.move(s0.sx - 2 + i * 20, s0.sy, { steps: 4 }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); const s = await snap(); steps.push({ dx: i * 20, lastW: Math.round(s.lastW), sum: Math.round(s.sum), hpW: Math.round(s.hpW), bpW: Math.round(s.bpW), centerLeft: Math.round(s.centerBodyLeft), ok: ok(s) }) }
   const liveOk = steps.every((x) => x.ok) && steps[3].lastW >= s0.lastW + 70
   check('R1 拖拉中每一步:面板寬與中央區左緣即時跟著欄寬變', SELFTEST ? !liveOk : liveOk, JSON.stringify(steps))
-  // R4:拖拉中把手線 = primary(`transition-colors` 會過渡,先等 350ms 再量 —— 量到過渡中間值會誤判,M32)
-  await page.waitForTimeout(350); const holding = await lineColor()
+  // R4:拖拉中把手線 = primary(`transition-colors` 會過渡,先等它跑完再量 —— 量到過渡中間值會誤判,M32)
+  await untilSettled(page); const holding = await lineColor()
   // 放開後等欄寬寫回狀態、面板寬重算那一輪重畫(把手早已在畫面上,等的是放開之後的狀態提交)
-  await page.mouse.up(); await page.waitForTimeout(400); const s1 = await snap()
+  await page.mouse.up(); await untilSettled(page); const s1 = await snap()
   // 放開後指標仍在把手上 = hover 色;移開再等過渡才是 idle(透明:idle 線由凍結邊界線畫)
-  await page.mouse.move(5, 5); await page.waitForTimeout(350); const released = await lineColor()
+  await page.mouse.move(5, 5); await untilSettled(page); const released = await lineColor()
   const r4ok = !!hovering.line && hovering.line === hovering.hover && !!holding.line && holding.line === holding.primary && holding.resizing === true && released.line === 'rgba(0, 0, 0, 0)' && released.resizing === false
   check('R4 釘選面板邊界欄的把手線:懸停 = border-hover、拖拉中 = primary、放開移開後回透明(idle 線由凍結邊界線畫)', SELFTEST ? !r4ok : r4ok, JSON.stringify({ hovering, holding, released }))
   // R3:中央區第一個「右邊還有欄」的可調欄,欄界兩側各 2px 都必須打到把手(或它的 1px 線)

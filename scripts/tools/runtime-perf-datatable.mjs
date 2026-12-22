@@ -190,7 +190,7 @@ async function measureRun(origin, storyId, { firstRowTimeoutMs = FIRST_ROW_TIMEO
       return { ok: false, reason: 'did-not-scroll', detail: `捲動容器沒有移動(scrollTop ${scrollResult.startScrollTop} → ${scrollResult.finalScrollTop})—— 量到的會是靜止頁面的幀` }
     }
 
-    await page.waitForTimeout(300) // 等最後幾幀的 rAF 與 longtask 觀察結果送達(PerformanceObserver 是非同步回報)
+    await page.waitForTimeout(300) // 等最後幾幀的 rAF 與 longtask 觀察結果送達(PerformanceObserver 是非同步回報) —— 固定等待:量測窗的尾端:PerformanceObserver 非同步回報
 
     const perfData = await page.evaluate(() => {
       const frames = window.__perf.frames

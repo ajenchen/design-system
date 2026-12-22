@@ -70,7 +70,7 @@ const run=async(label,mode,rows)=>{
   // 並且加逾時 —— 沒有逾時的等待在這裡卡過一次整趟(2026-09-15)。
   let layers=null
   cdp.on('LayerTree.layerTreeDidChange',e=>{if(e.layers&&e.layers.length)layers=e.layers})
-  for(let i=0;i<40 && !layers;i++){ await p.evaluate(()=>{document.body.style.zoom=document.body.style.zoom==='1'?'':'1'}); await new Promise(r=>setTimeout(r,250)) }
+  for(let i=0;i<40 && !layers;i++){ await p.evaluate(()=>{document.body.style.zoom=document.body.style.zoom==='1'?'':'1'}); await new Promise(r=>setTimeout(r,250)) } // 固定等待:輪詢間隔,等的是 layerTreeDidChange
   if(!layers){ console.log(`  ${label.padEnd(34)}   (拿不到圖層樹,略過)`); await b.close(); return }
   const main=layers.filter(l=>l.width>1000&&l.height>1000).sort((a,b)=>b.height-a.height)[0]||layers.sort((a,b)=>b.height-a.height)[0]
   const {snapshotId}=await cdp.send('LayerTree.makeSnapshot',{layerId:main.layerId})

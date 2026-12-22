@@ -1292,6 +1292,22 @@ export async function settleAfterInteraction(target, { frames = 10, capMs = 10_0
   return target.evaluate(waitForQuietFrames, { frames, capMs, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null })
 }
 
+/**
+ * 同一份靜止判定,等不到直接丟儀器失效(BL-821:取代「互動之後固定睡 N 毫秒」)。預設連排隊中的短計時器一起等 ——
+ * 「過一段時間再看有沒有反應」也用這一支:沒有計時器在排隊、沒有動畫在跑、連續 frames 格沒變,就是不會再有反應。
+ * 帳本要在互動之前就裝:openStory 帶 pendingTimers: true,或開分頁後先 installPendingTimerLedger(page)。
+ * @param {object} target  Playwright 的 Page 或 Frame
+ * @param {string} [what]  剛做了什麼(寫進錯誤訊息)
+ * @param {{ frames?: number, capMs?: number, pendingTimers?: boolean }} [options]
+ */
+export async function untilSettled(target, what = '互動', { frames = 10, capMs = 10_000, pendingTimers = true } = {}) {
+  const r = await settleAfterInteraction(target, { frames, capMs, pendingTimers })
+  if (r.ok) return r
+  const why = r.timerLedgerMissing ? TIMER_LEDGER_MISSING_REASON : `${capMs}ms 內版面沒有停下來${describePendingTimers(r.pendingTimers)}`
+  const url = typeof target.url === 'function' ? target.url() : ''
+  throw new StoryRenderInstrumentError({ storyId: storyIdOf(url) ?? '(畫面)', url, kind: r.timerLedgerMissing ? 'timer-ledger' : 'dom-not-settled', reason: `${what}之後${why}` })
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 截圖前的確定性 —— 「同一個建置、同一台機器、同一個最終畫面,拍兩次逐位元組相同」(2026-10-14)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1835,7 +1851,7 @@ export async function openStory(page, url, options = {}) {
         if (Date.now() > deadline) {
           throw instrument('requests-timeout', `請求 ${timeoutMs / 1000} 秒未結束:${[...inflight].slice(0, 3).map((r) => describe(r.url())).join(', ')}`)
         }
-        await page.waitForTimeout(50)
+        await page.waitForTimeout(50) // 固定等待:輪詢間隔,等的是請求結束
       }
     }
 

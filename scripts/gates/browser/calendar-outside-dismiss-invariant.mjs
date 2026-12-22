@@ -367,7 +367,9 @@ async function runTitleChecks(page, checks) {
     Object.defineProperty(window.__title, 'scrollWidth', { configurable: true, get() { window.__reads++; return own.get.call(this) } })
   })
   await nextFrames(page)
-  await page.waitForTimeout(150) // 掛載後那兩次補量(下一幀、100ms)先跑完
+  // 掛載後那兩次補量(下一幀、100ms)先跑完。不能等整頁靜止:突變 truncation-every-render 量了又重畫、重畫又量,永遠不會停,
+  // 等靜止會把該紅的突變讀成沒量到。元件的 100ms 計時器先排,這裡後排一個同樣長的,一定比它晚到。固定等待:對齊 use-truncated 的 100ms 補量
+  await page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => r()), 100))) // 固定等待:對齊 use-truncated 的 100ms 補量
   const idle = await page.evaluate(async () => {
     const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
     window.__reads = 0
@@ -439,15 +441,17 @@ const versions = radixOverlayVersions(SOURCE_ROOT)
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 /** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
 const LANES = lanesFromArgs()
+/** 判定與對照組的每個分頁都一樣開 */
+const openPage = async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
-  openPage: async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+  openPage,
 })
 
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  const page = await openPage(browser)
   const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'})`
   if (!versions.popover || !versions.layer) throw new InstrumentError(`這棵樹解析不到 Radix 版本(popover ${versions.popover} / dismissable-layer ${versions.layer})`)
   if (!SELFTEST) {

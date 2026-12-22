@@ -51,6 +51,8 @@ jobs:
       verified-base: ${{ steps.select.outputs.verified-base }}
       prior: ${{ steps.select.outputs.prior }}
       skip-names: ${{ steps.select.outputs.skip-names }}
+      # 草稿依改動那一輪可以不跑的對照組(scripts/lib/ci-control-scope.mjs);其他輪次是空物件
+      controls: ${{ steps.select.outputs.controls }}
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -489,6 +491,15 @@ jobs:
           # 教學頁共用元件(2026-10-14,user 2026-10-07 拍板段落層級 ②;待辦總帳 P7):設計原則頁與 Patterns 教學框一律由
           # stories-helpers/examples/tutorial-page.tsx 組成 —— 自抄 Rule / Section、手寫 <h2> / <section>、規則被別的容器包著、
           # 「loose × 2」寫在別處、共用元件被改成借 --layout-space-bottom 都紅。對照組 = c6c192a1 的真檔 + 合成違規。純靜態,約 1 秒。
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs
+          # DS 提供的英文字表 EN_US_LABELS(2026-12-01 BL-128;lib/i18n/en-us.ts):每個鍵都有英文;篩選運算子 = 覆蓋表 lib/i18n/en-us-filter-operators.json
+          # = 記錄的 AG Grid release-36.3.0 advancedFilter 原文(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵;字串與函式樣本呼叫都沒有中文、
+          # 包 <I18nProvider labels={EN_US_LABELS}> SSR 一批元件畫面與讀屏屬性沒有中文(對照組:不包 provider 每個場景都看得到中文);
+          # meta-test 跑 --selftest(值改中文 / 少鍵 / 多鍵 / 運算子改一個字 / 多一個沒列的例外 / 覆蓋表與 AG Grid 原文不符 / 寫死不經 t() 各自紅)。
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
+          # 以下彼此獨立,同時跑 3 支(4 核的機器;0.1.0-beta.168)
+          # ci-parallel: 3
           npm run test:tutorial-page
           # 按鈕列的順序與對齊(2026-10-20,教學頁稽核 XF-01):SSOT = action-bar.spec.md:109(列裡有標題 → 按鈕靠右;沒標題 → 靠左)
           # + :121(靠右 primary 最右、靠左 primary 最左)。TreeView 引導頁 / Steps 結構頁把「上一步」放在主按鈕前面,
@@ -579,13 +590,6 @@ jobs:
           # (b) 出貨原始碼裡寫死、不在任何鍵預設位置的中文 → 紅(stories / demo / console / Error / componentMeta 不算);
           # (a) 「全部可換的鍵」型別 I18nLabelCatalog 與 README 鍵清單跟原始碼不一致 → 紅(跑 --write 重產)。meta-test 各跑 --selftest(合成樹上該紅的紅、該綠的綠)。約 15 秒。
           # 這三個 meta-test 都執行現況與對照組，限這三行把缺建置或環境略過視為失敗。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs
-          # DS 提供的英文字表 EN_US_LABELS(2026-12-01 BL-128;lib/i18n/en-us.ts):每個鍵都有英文;篩選運算子 = 覆蓋表 lib/i18n/en-us-filter-operators.json
-          # = 記錄的 AG Grid release-36.3.0 advancedFilter 原文(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵;字串與函式樣本呼叫都沒有中文、
-          # 包 <I18nProvider labels={EN_US_LABELS}> SSR 一批元件畫面與讀屏屬性沒有中文(對照組:不包 provider 每個場景都看得到中文);
-          # meta-test 跑 --selftest(值改中文 / 少鍵 / 多鍵 / 運算子改一個字 / 多一個沒列的例外 / 覆蓋表與 AG Grid 原文不符 / 寫死不經 t() 各自紅)。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
 
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'
@@ -1045,6 +1049,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1270,6 +1275,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-pinned')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1404,6 +1410,7 @@ jobs:
         shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1473,6 +1480,7 @@ jobs:
     # 2026-10-14(待辦總帳 G10;照主題拆平行 job、不調高上限):最近 15 次 CI p50 20.3 / p90 23.0 / 最大 23.9 分(上限 25,p90 佔 92%)。
     # 逐支計時(job log 時間戳,289bce76 / 21e25346 / 38346602 / a91dfe7c 四次):兩支「按預算放」的對照組合計 513–583 秒、
     # 其餘 DataTable 感知 327–623 秒 —— 對照組搬到 verify-browser-control-groups,兩邊各約 12–13 分。
+    # 2026-12-22(縮短一輪總時間):這一步 14.9 分(run 51074009080)→ 量時間的單獨跑、其餘同時跑三支。
     name: Verify browser(DataTable perception gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1480,6 +1488,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-perception')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1512,6 +1521,21 @@ jobs:
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
+          # 量時間 / 量影格的四支先一支一支單獨跑(同機並行會改變它們量的東西);其餘不量時間,標記之後同時跑三支。
+          node scripts/gates/browser/data-table-hover-latency.mjs --rows=8 --selftest
+          node scripts/gates/browser/data-table-hover-latency.mjs --rows=10 --assert=on --assert-median=60 --assert-max=600
+          # 預掛緩衝要隨機器能力自適應(2026-09-12)。TanStack 的 rangeExtractor 沒有「保留舊列」機制,
+          # 緩衝固定 5 列 = 200px 而一次滾輪 1000px,結構上差 5 倍;AG Grid 預設每側 10 列,文件逐字說
+          # 那是為了「on some slower machines and browsers, a blank space can be seen as the user scrolls」。
+          # 2026-12-14 起(BL-011,結構照 AG Grid 37.0.0)緩衝固定 max(consumer overscan, 10):舊的「按每列成本自適應」公式
+          # 在新結構上兩面量測反而較差,退場(檔名保留;spec「預掛緩衝」現況)。這支驗 A1 / A2 / A3 / A5(= max(consumer, 10))。
+          # 對照組把緩衝竄改成 0 / 99 → A1 / A2 / A3 / A5 必須紅。
+          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
+          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
+          # Content readiness and still-visible fading handles need separate gates from frame cadence.
+          node scripts/tests/gates/browser/test-data-table-scroll-perception.mjs --out=tmp/datatable-content-controls
+          # 把手捲動閂鎖(2026-09-10,data-table.spec.md「捲動與可視帶」):指標不動的捲動 → 第一個 scroll 事件後零把手;對照組 unlatch(每次 scroll 派發座標遞增的
+          # ci-parallel: 3
           # 虛擬游標模態與 useFormValidation 契約兩支對照組(--selftest)2026-10-14 搬到 verify-browser-control-groups(待辦總帳 G10:本 job 最近 15 次 CI p90 23.0 分 / 上限 25)。
           # 網址欄 / 表格連結格(2026-10-13 user 拍板乙「照你建議做到完美並自行驗證到完美」,待辦總帳 Q3a–Q3f):連結只有網址文字那麼寬
           # (LinkInput 各模式 + 三則表格)、連結格四個點擊區 × 一般 / 試算表的結果、Enter / F2 進格內控件 + F2 / Esc 出格、一般模式編輯結束
@@ -1549,19 +1573,7 @@ jobs:
           # DataTable I31 區間格 × 列滑過的判定表(純函式;待辦總帳 C12⑦ / K16):產品沒釘住 / 儀器看不到 / 真的釘住三種分得開,
           # 判定表的像素全部來自實測;I31 本身在 data-table-invariants.mjs(同一支 lib,量之前先跑這張表)。
           npm run test:data-table-range-hover
-          node scripts/gates/browser/data-table-hover-latency.mjs --rows=8 --selftest
-          node scripts/gates/browser/data-table-hover-latency.mjs --rows=10 --assert=on --assert-median=60 --assert-max=600
-          # 預掛緩衝要隨機器能力自適應(2026-09-12)。TanStack 的 rangeExtractor 沒有「保留舊列」機制,
-          # 緩衝固定 5 列 = 200px 而一次滾輪 1000px,結構上差 5 倍;AG Grid 預設每側 10 列,文件逐字說
-          # 那是為了「on some slower machines and browsers, a blank space can be seen as the user scrolls」。
-          # 2026-12-14 起(BL-011,結構照 AG Grid 37.0.0)緩衝固定 max(consumer overscan, 10):舊的「按每列成本自適應」公式
-          # 在新結構上兩面量測反而較差,退場(檔名保留;spec「預掛緩衝」現況)。這支驗 A1 / A2 / A3 / A5(= max(consumer, 10))。
-          # 對照組把緩衝竄改成 0 / 99 → A1 / A2 / A3 / A5 必須紅。
-          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
-          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
-          # Content readiness and still-visible fading handles need separate gates from frame cadence.
-          node scripts/tests/gates/browser/test-data-table-scroll-perception.mjs --out=tmp/datatable-content-controls
-          # 把手捲動閂鎖(2026-09-10,data-table.spec.md「捲動與可視帶」):指標不動的捲動 → 第一個 scroll 事件後零把手;對照組 unlatch(每次 scroll 派發座標遞增的
+
       - name: Preserve DataTable scroll perception evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -1594,6 +1606,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1692,6 +1705,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1829,6 +1843,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-dpr2')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1926,7 +1941,7 @@ jobs:
     # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 第 b 格 56–83%(整個 job 14.0–20.9 分;那一步 12.4–18.5 分,其中 --selftest 約 1 分),
     # PR #189 47627429168 16.6 分。閘加 --shard(單位 = 一則 story 在一種時序下的那一趟或一段改寬,編號取模;腳本檔頭),
     # 判定拆成第 b / c 兩格各一半、--selftest 跟第 b 格 → 每格約 2.5 分準備 + 7–9 分(b 再加 1 分)≈ 10–12.5 分(40–50%)。
-    # 2026-12-22(縮短一輪總時間):run 51036597044 第 b / c 格 16.1 / 13.2 分(Tag 列那一步 15.1 / 12.3)→ 判定改三片:b = 0/3 + 對照組、c = 1/3、d = 2/3。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 第 b / c 格 16.1 / 13.2 分(Tag 列那一步 15.1 / 12.3)→ 判定改三片:b = 0/3、c = 1/3、d = 2/3 + 對照組。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1938,6 +1953,7 @@ jobs:
         part: ['a', 'b', 'c', 'd']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -1993,7 +2009,7 @@ jobs:
           # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/3 + selftest)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/3)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
@@ -2003,9 +2019,8 @@ jobs:
           # 依內容寬欄位父層 192 → 400 → 120 → 400px(空間回來要放回去)。看哪些 story:import 圖走得到 OverflowTagList 的全部 story(本機 208 則)逐則開,
           # 有 Tag 列卻沒列進清單就紅。--selftest:判定表 + 在修好的建置上疊一份 RDM-101 修前畫面必紅 + 強制時序真的生效。
           # 修前 0fe34e2e 兩種時序都紅(RDM-101 / RDM-105 編輯格,一般時序另有空白格與數字錯的格)。本機主跑 2.5–3 分、selftest 6 秒。
-          # 判定分三片(第 b 格 0/3、c 格 1/3、d 格 2/3,聯集 = 不分片那一趟;2026-12-06 起分片),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
+          # 判定分三片(第 b 格 0/3、c 格 1/3、d 格 2/3,聯集 = 不分片那一趟;2026-12-06 起分片),--selftest 在第 d 格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
           node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest
 
       - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/3)
         if: matrix.part == 'c'
@@ -2018,6 +2033,7 @@ jobs:
         run: |
           # 同上,判定的第三片。
           node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest
 
   verify-browser-searchable-menu-focus:
     # 2026-10-14 拆自 verify-browser-searchable-fields(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
@@ -2034,6 +2050,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2114,6 +2131,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2223,6 +2241,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2349,9 +2368,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/5', '1/5', '2/5', '3/5', '4/5']
+        shard: ['0/7', '1/7', '2/7', '3/7', '4/7', '5/7', '6/7']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2442,6 +2462,7 @@ jobs:
         part: ['normal', 'strict']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2493,7 +2514,7 @@ jobs:
     # 2026-12-05(BL-261):pkg/b160 第 b 格 22.0 分(run 47496013765)→ 25.3 分撞上限被取消(run 47501827662,沒有裁決)。逐支計時(job log 時間戳,
     # 47496013765):AppShell 218 / 選單鍵盤 58 / 停用說明原因 139 / 行事曆工具列零件 706 / 月曆標頭 42 / 左欄對齊 10 / Pagination 32 秒 —— 工具列零件
     # 12-04 加了逐 1px 窄寬段,44 → 706 秒,其中 245 秒是 npm 別名先跑一趟主判定、--selftest 又把同一趟當基準重跑。別名改成只跑 --selftest(基準 =
-    # 一趟完整判定,紅就是產品裁決,同 data-table-click-outside),並搬到同主題、最輕的 verify-browser-calendar-month 第 0/3 片(同兩輪該片
+    # 一趟完整判定,紅就是產品裁決,同 data-table-click-outside),並搬到同主題、最輕的 verify-browser-calendar-month 第 0 片(同兩輪該片
     # 344 / 376 秒);本格剩約 500 秒。
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
@@ -2504,6 +2525,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2569,7 +2591,7 @@ jobs:
           # 停用但說明原因(2026-12-01 BL-096 / BL-003 收尾):分段控制、行事曆檢視切換、選單 —— 有原因的停用項方向鍵停得到、不改值、
           # 聚焦 / 滑過出原因、讀屏(無障礙樹)念得到;--selftest 6 個對照組(改回原生 disabled、拿掉描述 / aria-disabled、Tooltip 不出、值被切走、Tooltip 在下方)。
           npm run test:disabled-reason
-          # 行事曆工具列零件閘(test:calendar-toolbar-parts)2026-12-05 搬到 verify-browser-calendar-month 第 0/3 片(見本 job 檔頭)。
+          # 行事曆工具列零件閘(test:calendar-toolbar-parts)2026-12-05 搬到 verify-browser-calendar-month 第 0 片(見本 job 檔頭)。
           # 月曆標頭排法(2026-12-04 D16):單月標題靠左、‹ › 相鄰靠右、Tab 順序 = 看到的順序;多月維持兩端各一顆。兩種密度;--selftest 5 個對照組。
           npm run test:date-grid-header
           # 行事曆頁左欄小月曆對齊工具列中線、左欄直線接上頁首(2026-12-04 D15 乙)。兩種密度;--selftest 2 個對照組。
@@ -2615,6 +2637,7 @@ jobs:
         part: ['a', 'b', 'c']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2765,6 +2788,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2879,6 +2903,7 @@ jobs:
     # 2026-11-28 再拆成兩格 matrix(同一做法:拆平行、不調高上限;job id 不變,verify 的 needs 照舊等兩格都成功):
     # protected main 66c5139c 這一 job 21.6 分(上限 87%),PR #178(6e066254)跑滿 25 分被取消 → 0.1.0-beta.152 發布又停一次。
     # 第 a 格跑前六支(列尾小圖形 → 浮層密度跟觸發點),第 b 格跑後六支(區塊間距 → 側欄字 = 標頭字);兩格都先做同一份準備步驟。
+    # 2026-12-22(縮短一輪總時間):run 51074009080 第 a 格 23.6 分(十支依序跑:列尾對齊 6.0、浮層標題區 7.6,其餘各數秒到兩分)→ 兩格都改成同時跑三支。
     name: Verify browser(layout spacing and density gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2890,6 +2915,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -2926,6 +2952,7 @@ jobs:
       - name: Layout spacing and density invariants (browser)
         if: matrix.part == 'a'
         run: |
+          # ci-parallel: 3
           # 列上的小圖形中線 = 第一行文字中線(2026-10-27,user 抓側欄「所有專案」右邊的 + 偏上):SidebarGroupAction / 收合箭頭量 sm / md / lg,
           # 加 Switch 帶標籤、示範列的列尾動作與列首轉圈、Slider 原則頁的開關狀態矩陣、DropdownMenu 元件檢閱器的快捷鍵後綴、
           # SidebarMenuAction / 列尾 inlineActions / DateGrid 上下月箭頭,以及 Alert / Toast(共用底座 Notice)多行時的前置狀態圖示、
@@ -2970,6 +2997,7 @@ jobs:
       - name: Layout spacing and density invariants (browser, part b)
         if: matrix.part == 'b'
         run: |
+          # ci-parallel: 3
           # 區塊 ↔ 區塊(2026-11-06 user #18):一條分隔線的位置、上下各 loose —— 不畫線 = loose × 2(FileViewer 資訊面板 說明 → 檔案資訊),
           # 畫 Separator = 線兩側各 loose;表單欄位 → 表單按鈕列 8 處;標題塊(字列 8 / 有框控件列 tight / 塊與塊 loose)。md / lg 量像素。
           # selftest:判定表(修前實測必紅、量不到判儀器失效)+ 標題塊在頁面上 8 → 12 只紅那一段、還原回綠(這一段要建置)。
@@ -3025,6 +3053,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-horizontal-overflow')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3081,6 +3110,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datepicker-range-underline')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3133,7 +3163,7 @@ jobs:
     # 對照組在第 0 片的 --selftest(拿掉任一塊 / 重複 / 不存在的名字各自必被點名)。matrix 剛好 0/n … (n−1)/n 由 ci-workflow-scope 驗。
     # 每一格都過 needs.<job>.result 才是 success(fan-in 不變)。
     # 2026-12-05(BL-261):行事曆工具列零件閘(test:calendar-toolbar-parts,只跑 --selftest,約 460 秒)自 verify-browser-interaction 第 b 格搬來,
-    # 只在第 0/3 片跑(pkg/b160 兩輪月檢視那一步:第 0 片 344 / 376、第 1 片 435 / 375、第 2 片 632 / 751 秒;第 0 片最輕)。
+    # 只在第 0 片跑(pkg/b160 兩輪月檢視那一步:第 0 片 344 / 376、第 1 片 435 / 375、第 2 片 632 / 751 秒;第 0 片最輕)。
     # 月檢視那一步紅了它照跑(always() + 片號),兩支各自的裁決都留得下。
     name: Verify browser(calendar month skeleton gate)
     runs-on: ubuntu-24.04
@@ -3143,9 +3173,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/3', '1/3', '2/3']
+        shard: ['0/4', '1/4', '2/4', '3/4']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3204,7 +3235,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
 
       - name: Calendar toolbar parts invariant (browser)
-        if: always() && matrix.shard == '0/3'
+        if: always() && matrix.shard == '0/4'
         run: |
           # 行事曆工具列拆成零件(2026-12-01 BL-137):不傳 toolbar 的預設排法 = 拆之前的形狀、用零件組的預設排法逐字同 DOM;--selftest 改一處排法必紅。
           # 2026-12-04 加窄寬段(D14 乙 + BL-183 延伸):逐 1px 縮放兩種密度 × 同月 / 跨月 + 放寬回來 + 產品組的工具列,標題 ≥ 下限、按鈕不被擠、
@@ -3214,7 +3245,7 @@ jobs:
           npm run test:calendar-toolbar-parts
 
       - name: Calendar event detail stays in viewport (browser)
-        if: always() && matrix.shard == '0/3'
+        if: always() && matrix.shard == '3/4'
         run: |
           # 行事曆事件詳情浮層挑有空間的一側長、整塊留在視窗內(2026-12-08 BL-351;elevation.spec.md「擺放」第 3 條左右兩側都放不下):
           # 月 / 週 / 日 × 6 種視窗(390×844 / 768×1024 / 1024×600 / 1280×600 / 1366×768 / 1440×700),點開四角與中間的事件與 user 點名的
@@ -3223,27 +3254,27 @@ jobs:
           node scripts/gates/browser/calendar-detail-viewport-invariant.mjs
 
       - name: Calendar event detail stays in viewport —— control group (browser)
-        if: always() && matrix.shard == '1/3'
+        if: always() && matrix.shard == '2/4'
         run: |
           # 上一支閘的對照組(證明它該紅的時候會紅;audit-gate-meta-test-coverage 的配對 scripts/tests/gates/browser/test-calendar-detail-viewport-invariant.mjs):
           # DS 原始碼連同一頁行事曆範例打包進空白頁、同一組判定,原始碼上各造一個根因突變(拿掉整條改擺 = 修前、左右放不下直接推回首選側、
           # 推回不留 8、上下側不留間隔、下方放不下不試上方、首選側放得下也改擺、內文區不捲),每個必須剛好紅它負責的列;清單以腳本 MUTANTS 為準。
-          # 不需要 storybook,放第 1/3 片(本機約 35 秒;判定那一步在第 0/3 片)。
+          # 不需要 storybook,放第 2/4 片(本機約 35 秒;判定那一步在第 3/4 片)。
           node scripts/gates/browser/calendar-detail-viewport-invariant.mjs --selftest
 
       - name: Overlay placement SSOT (browser)
-        if: always() && matrix.shard == '1/3'
+        if: always() && matrix.shard == '1/4'
         run: |
           # 錨定浮層擺放(2026-12-08 BL-352;user「確保浮層彈出的位置有ssot,不要漂移」;elevation.spec.md「擺放」):欄位類選單比欄位寬、欄位在容器右三分之一
           # → 選單右緣 = 欄位右緣(1440×900 XL 兩欄對話框右欄 w-72 的 PeoplePicker / Select / Combobox / DatePicker / TimePicker,md 對話框量「容器 = 對話框」);
           # 不比欄位寬 → 左緣對齊(同改動前);Popover / DropdownMenu / 子選單 / HoverCard / Tooltip / 右鍵選單在小視窗左右都放不下 → 開在下方、整塊在視窗內;
           # HoverCard 與子選單碰撞邊距 8。不需要 storybook(原始碼打包進空白頁)。npm 別名不設,只跑 --selftest:它的基準就是一趟完整判定(紅 = 產品裁決),
           # 對照組清單以腳本 MUTANTS 為準(這裡不抄數字)。範圍內最新依賴上的判定在 verify-browser-range-latest(scripts/gates/static/ds-range-latest-root.mjs lane)。
-          # Chromium 由本 job 第一個瀏覽器步驟裝。本機時間見 BL-352 報告;放第 1/3 片(月檢視那一步最輕的兩片之一,另有詳情對照組約 35 秒)。
+          # Chromium 由本 job 第一個瀏覽器步驟裝。本機時間見 BL-352 報告;放第 1/4 片(月檢視那一步最輕的兩片之一,另有詳情對照組約 35 秒)。
           node scripts/gates/browser/overlay-placement-invariant.mjs --selftest
 
       - name: Measurement page theme variables match Storybook (browser)
-        if: always() && matrix.shard == '2/3'
+        if: always() && matrix.shard == '2/4'
         run: |
           # 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)產出原始碼用 var(--x) 讀的每個主題變數,沒照片的頭像圓角與 Storybook 相等
           #(2026-12-12 BL-394:修前只在 TS 字串裡用 var(--radius-full) 的變數沒被產出,量測頁上的頭像變方形)。
@@ -3271,6 +3302,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-sidebar-keyboard')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3347,6 +3379,7 @@ jobs:
         part: ['a', 'b', 'c', 'd']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3426,6 +3459,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-cursor')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3503,6 +3537,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅(capture.cjs 起不了瀏覽器直接 exit 1,不會印成略過)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3674,6 +3709,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3753,6 +3789,7 @@ jobs:
         part: ['a', 'b', 'c', 'd']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3838,6 +3875,7 @@ jobs:
         shard: ['0/5', '1/5', '2/5', '3/5', '4/5']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3897,6 +3935,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -3954,6 +3993,7 @@ jobs:
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows-control')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -4017,6 +4057,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -4124,6 +4165,7 @@ jobs:
         shard: ['0/3', '1/3', '2/3']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -4185,6 +4227,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -4296,6 +4339,7 @@ jobs:
         part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
@@ -4367,6 +4411,7 @@ jobs:
     # 2026-12-01(BL-046)拆兩格 matrix(--shard,不調高上限、job id 不變):pkg/b158 最近四輪這個 job 19.9 / 20.0 / 23.9 / 24.9 分(上限 25 的 80–99%,
     # 掃描那一步 1077 秒;run 46661381967 / 46650663010 / 46639662358 / 46627922740)。分片 = story id 的 sha256 前 8 碼 mod n(scripts/lib/a11y-gate.mjs
     # a11yShardIndex):基線 1196 則切成 615 / 581,每格各自對上基線的同一片(故事清單與指紋都切),聯集 = 全掃對上整份基線;寫基線照舊整份全掃。
+    # 2026-12-22(縮短一輪總時間):兩格 12.5 / 12.0 分(run 51074009080)→ 三格,切法與判準不變,每格約 8–9 分。
     name: Verify browser(a11y axe baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -4375,9 +4420,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/2', '1/2']
+        shard: ['0/3', '1/3', '2/3']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
     steps:
       - name: Checkout reviewed source
