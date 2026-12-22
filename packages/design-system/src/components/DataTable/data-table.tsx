@@ -2969,7 +2969,7 @@ function DataTableInner<TData extends RowData>(
     }
     const scrollable = max > 1 || body.scrollHeight - body.clientHeight > 1
     setCenterScrollable(scrollable)
-  }, [])
+  }, [setAgHeaderH, setCenterBodyWidth, setCenterScrollable, setEmptyVisibleWidth, setHScrollThickness, setHasHOverflow, setHasVOverflow, setVScrollbarSpacer])
   // 兩個觸發源缺一不可:
   // (1) 每次 render 後量 — 列數變(分頁 / 篩選 / 展開巢狀 / 載入資料)時捲軸出現或消失,
   //     這類變化不一定改變被觀察元素的 box size,ResizeObserver 未必送通知。
@@ -3131,7 +3131,7 @@ function DataTableInner<TData extends RowData>(
       dropAnchorUnless(px)
     }
     read()
-  }, [estimateRowHeight, size, standardRowHeight, densityEpoch])
+  }, [estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate])
   // 標準列高小於這張表那一區最矮的一檔 → 開發期警告。下限讀這張表那裡 `--table-row-sm` 的生效值(寬鬆密度 40、標準 32),
   // 2026-12-10 BL-379 L-02 前讀模組常數(恆 32),寬鬆密度下 32–39 不會警告;切密度(densityEpoch)重判。
   React.useEffect(() => {
@@ -3989,7 +3989,7 @@ function DataTableInner<TData extends RowData>(
       if (rafId != null) cancelAnimationFrame(rafId)
       if (stableTimer != null) clearTimeout(stableTimer)
     }
-  }, [isFillHeight])
+  }, [isFillHeight, setBodyMaxHeight])
 
   /**
    * 捲動結構(單盒結構,照 AG Grid 37.0.0;data-table.spec.md「三、三區域架構」):表身與表頭在**同一個**原生捲動盒裡
@@ -4375,7 +4375,7 @@ function DataTableInner<TData extends RowData>(
     const obs = new ResizeObserver(measure)
     obs.observe(el)
     return () => obs.disconnect()
-  }, [hasRowActions, rightCols, rows.length, actionsPlaceholderIdxKey])
+  }, [hasRowActions, rightCols, rows.length, actionsPlaceholderIdxKey, setMeasuredRightWidth])
   const rightWidth = hasRowActions ? measuredRightWidth : rightColsWidth
   // 給捲動路徑讀的最新值(鍵盤移格的可視窗計算;不在 render 以外的地方讀 state)
   const leftWidthRef = React.useRef(leftWidth)
@@ -4398,7 +4398,7 @@ function DataTableInner<TData extends RowData>(
     const obs = new ResizeObserver(measure)
     obs.observe(el)
     return () => obs.disconnect()
-  }, [hasRequestedLeftPins])
+  }, [hasRequestedLeftPins, setFrameWidth])
   React.useLayoutEffect(() => {
     // 不用 table.getColumn:產品傳了不存在的欄 id 時它在開發模式印錯誤;不存在 / 藏起的欄算 0
     const byId = new Map(table.getAllLeafColumns().map((c) => [c.id, c]))
@@ -4409,7 +4409,7 @@ function DataTableInner<TData extends RowData>(
     const fitted = fitPinnedLeft(requestedPinnedLeft, { frameWidth, rightWidth, widthOf, keep: (id) => id === SELECT_COL_ID })
     const next = fitted.length === requestedPinnedLeft.length ? null : fitted.length
     setPinnedLeftKept(next)
-  }, [table, requestedPinnedLeft, frameWidth, rightWidth, columnSizingState, columnVisibility, columnsWithSelection])
+  }, [table, requestedPinnedLeft, frameWidth, rightWidth, columnSizingState, columnVisibility, columnsWithSelection, setPinnedLeftKept])
   // 中間捲動區要不要當 Tab 停點(BL-360;規格 data-table.spec.md「A11y 預設」ARIA / Pattern 與 Focus 兩段):
   // **真的捲得動、且這張表沒有走遍每一格的鍵盤導覽**才給 —— 同 ScrollArea「內容真的放不下才加 tabIndex=0」(scroll-area.tsx `useViewportOverflows`,BL-042)。
   // 只有 `spreadsheetMode` 的方向鍵走得到每一格(游標格會被捲進畫面)→ 不需要;勾選模式不算:勾選欄釘在左區、不在捲動區裡,
