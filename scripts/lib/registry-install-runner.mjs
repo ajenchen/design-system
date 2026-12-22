@@ -1268,24 +1268,50 @@ export function withNoticesPlugin(source) {
 }
 
 /**
- * 升級回合代替產品做這一步並提交,再跑它的 CI 步驟:sync-all 不代寫產品維護的 vite.config.ts,上一版範本沒有這個外掛,
- * 少了它 audit:a11y 會以 third-party-notices 擋下(audit-consumer-a11y.mjs buildNoticesViolations)—— 那是對的,判定不放寬。
+ * 升級說明教產品自己做的另一步(變更帳本 `title-row-ui-rules`):標題列的標題截斷時要讀得到全文,`truncate` 換成包一層 TruncatedText。
+ * 只改「標題元素、class 是一段字、內容只有一個變數」這一種(上一版範本的寫法);回改好的全文,沒有這種寫法 → null。
  */
-function adoptNoticesPlugin(cell, dir, env) {
-  const changed = []
-  for (const name of listDirs(join(dir, 'apps'))) {
-    const path = `apps/${name}/vite.config.ts`
-    if (!existsSync(join(dir, path))) continue
-    try {
-      const next = withNoticesPlugin(readFileSync(join(dir, path), 'utf8'))
-      if (next === null) continue
-      writeFileSync(join(dir, path), next)
-      changed.push(path)
-    } catch (error) { cell.fail(`(upgrade)照升級說明補聲明外掛失敗:${path} ${error.message}`); return false }
+export function withReadableTitles(source) {
+  let next = source.replace(/<(h[1-6]) className="([^"]*)">(\{\w+\})<\/\1>/g, (whole, tag, className, title) => {
+    const names = className.split(/\s+/)
+    return names.includes('truncate')
+      ? `<${tag} className="${names.filter((name) => name !== 'truncate').join(' ')}"><TruncatedText display="block">${title}</TruncatedText></${tag}>`
+      : whole
+  })
+  if (next === source) return null
+  if (!/^\s*TruncatedText,$/m.test(next)) {
+    const imported = next.replace(/,?\n\} from '@qijenchen\/design-system'/, ",\n  TruncatedText,\n} from '@qijenchen/design-system'")
+    if (imported === next) throw new Error('找不到 @qijenchen/design-system 的匯入')
+    next = imported
   }
-  if (!changed.length) { cell.note('(upgrade)上一版的 vite.config.ts 已有聲明外掛,不用補'); return true }
-  if (!gitCommit(cell, dir, env, 'product: add the third-party notices plugin (upgrade note)')) return false
-  cell.note(`(upgrade)照升級說明在 ${changed.join('、')} 補上聲明外掛並提交,再跑 CI 步驟`)
+  return next
+}
+
+/** 產品檔不由 sync-all 代寫,所以升級說明寫了要產品自己改的,升級回合照說明改。 */
+const UPGRADE_NOTES = [
+  // 上一版範本沒有這個外掛,少了它 audit:a11y 會以 third-party-notices 擋下(audit-consumer-a11y.mjs buildNoticesViolations)
+  { what: '補聲明外掛', files: (app) => [`${app}/vite.config.ts`], apply: withNoticesPlugin },
+  // 上一版範本的頁首標題只截斷,lint:imports 以 truncated-label 擋下
+  { what: '讓頁首標題讀得到全文', files: (app) => [`${app}/src/App.tsx`, `${app}/src/PrimaryHeaderApp.tsx`], apply: withReadableTitles },
+]
+
+/** 升級回合代替產品照說明改並提交,再跑它的 CI 步驟:擋下它的那些判定是對的,不放寬。 */
+function applyUpgradeNotes(cell, dir, env) {
+  const done = []
+  for (const { what, files, apply } of UPGRADE_NOTES) {
+    for (const path of listDirs(join(dir, 'apps')).flatMap((name) => files(`apps/${name}`))) {
+      if (!existsSync(join(dir, path))) continue
+      try {
+        const next = apply(readFileSync(join(dir, path), 'utf8'))
+        if (next === null) continue
+        writeFileSync(join(dir, path), next)
+        done.push(`${path}(${what})`)
+      } catch (error) { cell.fail(`(upgrade)照升級說明${what}失敗:${path} ${error.message}`); return false }
+    }
+  }
+  if (!done.length) { cell.note('(upgrade)上一版範本已照升級說明寫,不用改'); return true }
+  if (!gitCommit(cell, dir, env, 'product: apply the upgrade notes')) return false
+  cell.note(`(upgrade)照升級說明改了 ${done.join('、')} 並提交,再跑 CI 步驟`)
   return true
 }
 
@@ -1319,7 +1345,7 @@ async function upgradeRound(cell, ctx, state) {
     cell.item(4, 'upgrade', upgraded, upgraded
       ? `升級交易 ${ctx.previousVersion} → ${ctx.plan.init.version} 整段跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、patch 已套上提交`
       : '升級交易沒有走完(原因見上面的失敗)')
-    if (!upgraded || !adoptNoticesPlugin(cell, base.dir, envs.base)) return
+    if (!upgraded || !applyUpgradeNotes(cell, base.dir, envs.base)) return
   }
   const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
   if (!ci) return

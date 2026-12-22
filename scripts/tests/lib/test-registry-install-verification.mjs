@@ -77,11 +77,12 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
-import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
 import { buildNoticesViolations } from '../../audit-consumer-a11y.mjs'
+import { findConsumerUiIssues } from '../../lint-ds-internal-imports.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -144,6 +145,24 @@ test('DS fresh starter matches installed notices without assuming old Vite setti
     rmSync(dir, { recursive: true, force: true })
   }
 })
+test('升級回合照升級說明讓頁首標題讀得到全文:上一版範本 → lint:imports 紅,改了 → 綠;別的寫法不動、不猜', () => {
+  // 0.1.0-beta.167 範本 apps/template/src/App.tsx 的頁首原文
+  const previous = "import {\n  ChromeHeader,\n  type DataTableProps,\n} from '@qijenchen/design-system'\nexport const Header = ({ title }) => (\n    <ChromeHeader className=\"bg-surface\">\n      <h1 className=\"text-body-lg font-medium flex-1 truncate\">{title}</h1>\n    </ChromeHeader>\n)\n"
+  const rules = (source) => findConsumerUiIssues('apps/template/src/App.tsx', source).map((item) => item.rule)
+  assert.deepEqual(rules(previous), ['truncated-label'])
+  const upgraded = withReadableTitles(previous)
+  assert.deepEqual(rules(upgraded), [])
+  assert.ok(upgraded.includes('<h1 className="text-body-lg font-medium flex-1"><TruncatedText display="block">{title}</TruncatedText></h1>'))
+  assert.ok(upgraded.includes("  type DataTableProps,\n  TruncatedText,\n} from '@qijenchen/design-system'"))
+  assert.equal(withReadableTitles(upgraded), null)
+  for (const name of ['App', 'PrimaryHeaderApp']) {
+    const current = readFileSync(join(ROOT, `apps/template/src/${name}.tsx`), 'utf8')
+    assert.equal(withReadableTitles(current), null, '現行範本已照說明寫')
+    assert.ok(!rules(current).includes('truncated-label'))
+  }
+  assert.equal(withReadableTitles('<h1 className="truncate">固定文字</h1>'), null)
+  assert.throws(() => withReadableTitles('<h1 className="truncate">{title}</h1>'), /找不到 @qijenchen\/design-system 的匯入/)
+})
 test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設定沒補 → 紅,補了 → 綠;保留原有外掛、不猜', () => {
   // 0.1.0-beta.167 範本的 apps/template/vite.config.ts 原文
   const previous = "import { defineConfig } from 'vite'\nimport react from '@vitejs/plugin-react'\nimport tailwindcss from '@tailwindcss/vite'\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss()],\n})\n"
@@ -184,7 +203,7 @@ test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設�
   // 呼叫端:升級交易走完、提交之後,先補再跑 CI 步驟
   const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
   const round = runner.slice(runner.indexOf('async function upgradeRound('), runner.indexOf('/** 在消費端跑升級交易本身'))
-  const adopt = round.indexOf('adoptNoticesPlugin(cell, base.dir, envs.base)')
+  const adopt = round.indexOf('applyUpgradeNotes(cell, base.dir, envs.base)')
   assert.ok(adopt > round.indexOf('designSystemFullUpgrade(') && adopt < round.indexOf('runRepoCi('))
 })
 const TEMPLATE = join(ROOT, 'template/ds-product-template')

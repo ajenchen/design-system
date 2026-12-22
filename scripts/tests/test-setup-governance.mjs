@@ -3235,6 +3235,11 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
     assert.deepEqual(inRow(longTitle), ['truncated-label'], header)
     assert.deepEqual(inRow('<h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{project.name}</TruncatedText></h1>'), [], header)
   }
+  // Classes in a template literal count when the literal always writes them.
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium truncate${wide ? " me-2" : ""}`}>{title}</h1></ChromeHeader>'), ['truncated-label'])
+  assert.deepEqual(row('<ChromeHeader><h1 className={`truncate ${size}`}>{title}</h1></ChromeHeader>'), ['truncated-label'])
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium truncate${suffix}`}>{title}</h1></ChromeHeader>'), [], 'a name glued to an unknown part is not that class')
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium${wide ? " truncate" : ""}`}>{title}</h1></ChromeHeader>'), [], 'a conditional class is not always there')
   assert.deepEqual(row(`<ChromeHeader><h1/><ButtonGroup>${primary}</ButtonGroup>${primary}</ChromeHeader>`), ['primary-per-action'])
   assert.deepEqual(row(`<SurfaceHeader actions={<>${primary}${primary}</>}>{title}</SurfaceHeader>`), ['primary-per-action'])
   assert.deepEqual(row(`<Toolbar><ToolbarGroup><ToolbarItem menuItem={${primary}}>${primary}</ToolbarItem></ToolbarGroup><ToolbarItem>{({ itemProps }) => <B {...itemProps} variant="primary" />}</ToolbarItem></Toolbar>`), ['primary-per-action'])
