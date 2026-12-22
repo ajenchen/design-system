@@ -3,10 +3,12 @@
  * 使用者對任何一台說的每一則,都要對到待辦並追到收尾(BL-839)。
  * 多台同時工作時,使用者可能直接對某一台說話;那一台的對話紀錄不在合回的那台,合回工具原本只收一句「不在本機」的理由。
  *
- *   node scripts/lib/session-asks.mjs --out=<user-asks.json> [--session=<編號 8 碼>] [--transcript=<對話紀錄.jsonl>]
+ *   node scripts/lib/session-asks.mjs --out=<user-asks.json> [--session=<編號 8 碼>] [--transcript=<對話紀錄.jsonl>] [--comments=<留言檔.md>]
  *     在那一台跑:列出使用者親手送的每一則,寫成清點檔。重跑保留已補的欄位(舊的清點格式也讀得進來);
  *     舊檔有、這次讀不到的列照留並標 unread,點名第幾則。還有要補或要確認的 → exit 1。
  *     沒給 --session / --transcript:取這台最近有動靜的那一份。印出還沒對到待辦的是第幾則;人只補這幾則。
+ *     --comments:使用者也會在成品頁、決策頁上留言,那些字不在對話紀錄裡。讀到留言的那一台(通常是協調者)逐字存進私人資料夾的留言檔,
+ *     每一則 = 一行「## <送出時間>」標題(前後可以有別的字),底下第一段「> 」引用 = 逐字原話;清點時帶上,每一則就是一列(comment = 來源:留言),照樣要對到待辦、進總帳。
  *   node scripts/lib/session-asks.mjs --before-asking=<BL-###,…> <清點檔…>
  *     把題目交給使用者之前跑:題目對到的待辦,清點裡使用者已經說過話(不是純問句)→ 指名那幾則並停(exit 1)。
  *     清點不完整也停:有一則沒對到待辦(短句與「可以」也算)、紀錄在這台而檔案少一則。別台的檔印出清點到幾點,出題前先請它重跑。
@@ -25,7 +27,7 @@
  *       --ledger:沒對到待辦、沒有狀態、做完卻沒證據 → 逐列列出並紅。
  *   綠: 全部對到,或只有一台;題目沒人答過、只反問過、或寫了 stillAsk。純確認詞(「繼續」「可以」)不用對。
  *   對照組: --selftest 每一種壞法各造一份必紅、正常的一份必綠;約 1 秒,不開瀏覽器。
- *   不涵蓋: 沒對到這一題的待辦編號、卻其實答了它的那一句(對錯編號要人看);清點檔是不是真的從那一台的紀錄產出(合回這台讀不到別台的紀錄);待辦做完了沒(只印出還沒收尾的,紅不紅由待辦正本與發版檢查判)。
+ *   不涵蓋: 沒對到這一題的待辦編號、卻其實答了它的那一句(對錯編號要人看);留言有沒有全部存進留言檔(工具讀不到成品頁,靠讀留言的那一台);清點檔是不是真的從那一台的紀錄產出(合回這台讀不到別台的紀錄);待辦做完了沒(只印出還沒收尾的,紅不紅由待辦正本與發版檢查判)。
  *
  * 「誰說的」的判定只有一份:scripts/lib/user-prompt-quotes.mjs(排除通知、別台轉來的、代理、壓縮摘要)。這裡只多讀排隊紀錄
  *(queue-operation 的 enqueue):送出的時間,以及送出後有沒有進到對話。
@@ -75,6 +77,20 @@ export function asksOfTranscript(text) {
   return rows.sort((a, b) => a.sentAt.localeCompare(b.sentAt))
 }
 
+/** 留言檔 → 跟對話同一種列,多一個 comment(來源)。標題底下沒有引用原話就丟錯:漏抄不是沒說過。 */
+export function asksOfComments(text, name) {
+  return String(text).split(/^## /m).slice(1).map((block, i) => {
+    const [head, ...body] = block.split('\n')
+    const sentAt = /\d{4}-\d\d-\d\dT[\d:.]+Z/.exec(head)?.[0]
+    const start = body.findIndex((l) => l.startsWith('>'))
+    const rest = start < 0 ? [] : body.slice(start)
+    const end = rest.findIndex((l) => !l.startsWith('>'))
+    const quote = (end < 0 ? rest : rest.slice(0, end)).map((l) => l.replace(/^> ?/, '')).join('\n').trim()
+    if (!sentAt || !quote) throw new Error(`${name} 第 ${i + 1} 則留言沒有${sentAt ? '「> 」引用的原話' : '送出時間(標題寫 ## 2026-01-01T00:00:00Z)'}`)
+    return { sentAt, at: sentAt, quote, comment: `${name} 第 ${i + 1} 則` }
+  })
+}
+
 /** 一段字裡的待辦編號:BL-###、<包名>:BL-NEW-<n>、別的 repo 的編號(例 UP-78)。 */
 const BACKLOG_IDS = /(?<![\w-])(?:[\w-]+:BL-NEW-\d+|[A-Z]{2,6}-\d+)/g
 const elsewhere = (id) => !/BL-/.test(id)
@@ -93,13 +109,13 @@ export function carryOver(rows, old) {
     return { ...row, ...(ids.length ? { backlog: ids } : {}), ...(hit.answered === true || hit.state === 'answered' ? { answered: true } : {}), ...(['done', 'doing', 'waiting-owner'].includes(hit.state) ? { state: hit.state } : {}), ...kept, ...(row.at === null && hit.caughtUp ? { caughtUp: hit.caughtUp } : {}) }
   }
   const fresh = rows.map((row) => {
-    const same = olds.filter((o) => !used.has(o) && quoteKey(o.quote) === quoteKey(row.quote))
+    const same = olds.filter((o) => !used.has(o) && quoteKey(o.quote) === quoteKey(row.quote) && Boolean(o.comment) === Boolean(row.comment))
     const hit = same.find((o) => sameSecond(o.sentAt, row.sentAt) || sameSecond(o.at, row.at)) ?? (same.length === 1 ? same[0] : null)
     if (!hit) return row
     used.add(hit)
     return fill(row, hit)
   })
-  const left = olds.filter((o) => !used.has(o)).map((o) => ({ ...fill({ sentAt: o.sentAt ?? o.at ?? '時間不明(舊檔沒寫)', at: o.at ?? null, quote: o.quote }, o), unread: typeof o.unread === 'string' ? o.unread : true }))
+  const left = olds.filter((o) => !used.has(o)).map((o) => ({ ...fill({ sentAt: o.sentAt ?? o.at ?? '時間不明(舊檔沒寫)', at: o.at ?? null, quote: o.quote }, o), ...(o.comment ? { comment: o.comment } : { unread: typeof o.unread === 'string' ? o.unread : true }) }))
   return [...fresh, ...left].sort((a, b) => a.sentAt.localeCompare(b.sentAt))
 }
 
@@ -187,7 +203,7 @@ export function alreadyAnswered(ids, files) {
 /** 紀錄就在這台的:清點檔少了哪幾則(檔案產生之後又說的、漏產的)→ 各台送出時間。紀錄不在這台 → 空(比不到,由 generatedAt 給人看)。 */
 function missingFromFile(raw, files) {
   // 一則對一則:同一句話(「可以」「照你建議」)再說一次是新的一則。先對同一秒的,剩下的才只看字
-  const left = [...raw.asks]
+  const left = raw.asks.filter((a) => !a?.comment) // 留言不在對話紀錄裡,不能拿去抵對話的一則
   const take = (match) => { const i = left.findIndex(match); if (i >= 0) left.splice(i, 1); return i >= 0 }
   return files.flatMap((f) => asksOfTranscript(readFileSync(f, 'utf8')))
     .filter((a) => !take((o) => quoteKey(o?.quote) === quoteKey(a.quote) && sameSecond(o.sentAt, a.sentAt)))
@@ -243,7 +259,7 @@ export function ledgerOf(files, statusOf) {
       if (kind === '做完' && !a.evidence && (open.length || !local.length)) problems.push(`${at}:寫做完,沒有證據`)
       if (kind === '做完') for (const id of open) wide.set(id, (wide.get(id) ?? 0) + 1)
       count[kind] += 1
-      return `| ${a.sentAt.slice(5, 16).replace('T', ' ')} | ${cell(a.quote)} | ${ids.map((id) => (open.includes(id) ? `${id}(未收尾)` : id)).join('、') || '—'} | ${kind === '進行中' ? `進行中:${cell(a.owner ?? name)}` : kind} | ${cell(a.evidence)} |`
+      return `| ${a.sentAt.slice(5, 16).replace('T', ' ')} | ${a.comment ? '(留言)' : ''}${cell(a.quote)} | ${ids.map((id) => (open.includes(id) ? `${id}(未收尾)` : id)).join('、') || '—'} | ${kind === '進行中' ? `進行中:${cell(a.owner ?? name)}` : kind} | ${cell(a.evidence)} |`
     })
     return `## ${name}(${asks.length} 則)\n\n${rows.length ? `| 時間(UTC) | 原話 | 待辦 | 狀態 | 證據 |\n|---|---|---|---|---|\n${rows.join('\n')}` : '使用者沒有直接說話。'}`
   })
@@ -295,6 +311,13 @@ function selftest() {
   expect(kept.length === 1 && kept[0].unread === true && kept[0].backlog[0] === 'BL-101', '清點:舊檔多一則、這次讀不到 → 還在,標成要人確認')
   expect(carryOver([], [{ ...kept[0], unread: '翻過畫面確認' }])[0].unread === '翻過畫面確認' && !('unread' in carryOver(rows, kept)[0]), '清點:確認過的保留那一句;之後又讀得到 → 標記拿掉')
 
+  const NOTE = `# 留言\n\n## 6. 2026-01-01T07:00:00Z(舊頁,thread x)\n\n位置:第一張圖\n\n> 可以\n> ${LOST}\n\n協調者的解讀:照做\n> 這一段不是原話\n`
+  const notes = asksOfComments(NOTE, 'page.md')
+  expect(notes.length === 1 && notes[0].quote === `可以\n${LOST}` && notes[0].comment === 'page.md 第 1 則', '留言:只取標題底下第一段引用當原話,標明來源')
+  expect((() => { try { asksOfComments('## 2026-01-01T07:00:00Z\n忘了抄', 'page.md'); return false } catch (e) { return e.message.includes('第 1 則') } })(), '留言:標題底下沒有原話 → 停,不當成沒說過')
+  const noted = carryOver([], [{ ...notes[0], backlog: ['BL-101'] }])
+  expect(noted.length === 1 && noted[0].comment && !('unread' in noted[0]) && noted[0].backlog[0] === 'BL-101', '留言:沒帶 --comments 重跑 → 照留,不當成讀不到的舊列')
+  expect(ledgerOf([{ name: '甲', asks: notes }], () => null).problems.some((p) => p.includes('沒對到待辦')), '留言:沒對到待辦 → 總帳照樣列出來')
   const good = { version: 1, session: 'aaaaaaaa', generatedAt: '2026-01-01T08:00:00Z', asks: carried.map((r) => (r.at === null ? { ...r, backlog: ['ui:BL-NEW-1'], caughtUp: '2026-01-01 07:00 重跑清點時看到' } : r)) }
   const statusOf = (id) => ({ 'BL-101': 'done', 'ui:BL-NEW-1': 'open' })[id] ?? null
   const judge = (file, sessions = null) => {
@@ -344,6 +367,8 @@ function selftest() {
   writeFileSync(join(dir, 'roots', 'p', '12345678-0000.jsonl'), `${user('2026-01-01T02:00:00Z', SAID)}\n${user('2026-01-01T10:00:00Z', SAID)}`)
   const again = ready({})
   expect(again.length === 1 && again[0].includes('10:00'), '出題前:同一句話後來又說一次、檔案只有一則 → 停,指名後來那一則')
+  const swap = missingFromFile({ asks: [{ sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: SAID }, { sentAt: '2026-01-01T09:00:00Z', at: 'x', quote: SAID, comment: 'page.md 第 1 則' }] }, [join(dir, 'roots', 'p', '12345678-0000.jsonl')])
+  expect(swap.length === 1 && swap[0].includes('10:00'), '留言跟對話說了同一句 → 留言不能抵掉對話少的那一則')
   // 總帳
   const book = ledgerOf([{ name: '甲', asks: [
     { sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: SAID, backlog: ['BL-101'] }, { sentAt: '2026-01-01T03:00:00Z', at: 'x', quote: LOST, backlog: ['ui:BL-NEW-1'] },
@@ -385,12 +410,14 @@ if (isDirectRun(import.meta.url)) {
     process.exit(problems.length ? 1 : 0)
   }
   const out = value('out')
-  if (!out) { console.error('用法:session-asks.mjs --out=<user-asks.json> [--session=<編號>] [--transcript=<對話紀錄.jsonl>] | --selftest'); process.exit(2) }
+  if (!out) { console.error('用法:session-asks.mjs --out=<user-asks.json> [--session=<編號>] [--transcript=<對話紀錄.jsonl>] [--comments=<留言檔.md>] | --selftest'); process.exit(2) }
   const session = value('session')?.toLowerCase()
   const file = value('transcript') ?? (session ? findSessionTranscripts([session])[0] : latestTranscript(transcriptRoots()))
   if (!file || !existsSync(file)) { console.error('✗ 找不到對話紀錄 —— 沒清點過不是沒說過'); process.exit(1) }
+  let comments = []
+  try { comments = (value('comments')?.split(',') ?? []).flatMap((f) => asksOfComments(readFileSync(f, 'utf8'), basename(f))) } catch (e) { console.error(`✗ 讀不到留言檔:${e.message}`); process.exit(2) }
   const old = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null
-  const asks = carryOver(asksOfTranscript(readFileSync(file, 'utf8')), old)
+  const asks = carryOver([...asksOfTranscript(readFileSync(file, 'utf8')), ...comments], old)
   writeFileSync(out, `${JSON.stringify({ version: 1, session: basename(file, '.jsonl'), generatedAt: new Date().toISOString(), asks }, null, 2)}\n`)
   const todo = unmapped(asks)
   const lost = asks.map((a, i) => (a.at === null && !a.caughtUp ? i + 1 : 0)).filter(Boolean)
