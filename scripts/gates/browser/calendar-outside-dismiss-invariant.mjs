@@ -49,7 +49,7 @@
  *   node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -367,7 +367,9 @@ async function runTitleChecks(page, checks) {
     Object.defineProperty(window.__title, 'scrollWidth', { configurable: true, get() { window.__reads++; return own.get.call(this) } })
   })
   await nextFrames(page)
-  await untilSettled(page) // 掛載後那兩次補量(下一幀、100ms)先跑完
+  // 掛載後那兩次補量(下一幀、100ms)先跑完。不能等整頁靜止:突變 truncation-every-render 量了又重畫、重畫又量,永遠不會停,
+  // 等靜止會把該紅的突變讀成沒量到。元件的 100ms 計時器先排,這裡後排一個同樣長的,一定比它晚到。固定等待:對齊 use-truncated 的 100ms 補量
+  await page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => r()), 100))) // 固定等待:對齊 use-truncated 的 100ms 補量
   const idle = await page.evaluate(async () => {
     const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
     window.__reads = 0
@@ -439,12 +441,8 @@ const versions = radixOverlayVersions(SOURCE_ROOT)
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 /** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
 const LANES = lanesFromArgs()
-/** 判定與對照組的每個分頁都一樣開:互動之前就裝計時器帳本,untilSettled 才看得到排隊中的計時器 */
-const openPage = async (b) => {
-  const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
-  await installPendingTimerLedger(page, { currentDocument: true })
-  return page
-}
+/** 判定與對照組的每個分頁都一樣開 */
+const openPage = async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
   openPage,

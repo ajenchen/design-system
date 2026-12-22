@@ -564,16 +564,21 @@ if (inventory.length) { for (const p of inventory) console.log(`  ✗ ${p}`); pr
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 /** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
 const LANES = lanesFromArgs()
+/** 判定與對照組的每個分頁都一樣開:互動之前就裝計時器帳本,untilSettled 才看得到排隊中的計時器 */
+const openPage = async (b) => {
+  const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
+  return page
+}
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
-  openPage: async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+  openPage,
 })
 
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
-  await installPendingTimerLedger(page, { currentDocument: true })
+  const page = await openPage(browser)
   const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'} / react ${versions.react ?? '?'})`
   if (!versions.popover || !versions.layer || !versions.react) throw new InstrumentError(`這棵樹解析不到 Radix / React 版本(popover ${versions.popover} / dismissable-layer ${versions.layer} / react ${versions.react})`)
   if (!SELFTEST) {

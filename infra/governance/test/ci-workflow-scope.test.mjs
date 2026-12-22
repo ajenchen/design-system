@@ -139,9 +139,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const raw = loadYaml(source).jobs['verify-browser-a11y']
     const run = raw.steps.map((s) => s.run ?? '').join('\n')
     // 2026-12-01(BL-046):拆兩格 matrix(--shard;切法與「每格對上基線的同一片、聯集 = 全掃」住 scripts/lib/a11y-gate.mjs a11yShardIndex)。
-    // 兩格合起來仍是全 story 基線回歸判定;每格上傳的報告名字帶格的序號(同一輪重名,第二格的上傳會失敗)。
-    assert.match(run, /^\s*npm run a11y:check -- --gate --shard="\$SHARD"\s*$/m, 'PR 的 a11y 閘必須是基線回歸判定、每格帶 --shard(兩格合起來 = 全掃)')
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/2', '1/2'] } })
+    // 2026-12-22 改三格(兩格各約 12 分)。各格合起來仍是全 story 基線回歸判定;每格上傳的報告名字帶格的序號(同一輪重名,第二格的上傳會失敗)。
+    assert.match(run, /^\s*npm run a11y:check -- --gate --shard="\$SHARD"\s*$/m, 'PR 的 a11y 閘必須是基線回歸判定、每格帶 --shard(各格合起來 = 全掃)')
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
     assert.deepEqual(raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => s.with?.name), ['a11y-audit-report-${{ strategy.job-index }}'])
     assert.equal(raw.env?.GOVERNANCE_BROWSER_REQUIRED, '1')
