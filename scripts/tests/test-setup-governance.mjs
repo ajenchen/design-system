@@ -3233,7 +3233,7 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
     assert.deepEqual(inRow(`<div className="flex gap-2">${primary}${primary}</div>`), ['primary-per-action'], header)
     assert.deepEqual(inRow(`<div className="flex gap-2"><B variant="tertiary" />${primary}</div>`), [], header)
     assert.deepEqual(inRow(longTitle), ['truncated-label'], header)
-    assert.deepEqual(inRow('<h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText>{project.name}</TruncatedText></h1>'), [], header)
+    assert.deepEqual(inRow('<h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{project.name}</TruncatedText></h1>'), [], header)
   }
   assert.deepEqual(row(`<ChromeHeader><h1/><ButtonGroup>${primary}</ButtonGroup>${primary}</ChromeHeader>`), ['primary-per-action'])
   assert.deepEqual(row(`<SurfaceHeader actions={<>${primary}${primary}</>}>{title}</SurfaceHeader>`), ['primary-per-action'])

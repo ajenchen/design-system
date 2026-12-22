@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 234,
-      "hash": "sha256:06b83f21ad0fc9b4e2fa177b2d87d75872f90dbde8dfc5202db7c35df0e3e46d",
+      "hash": "sha256:bdd0a5b1efa3c511fa17ef3a1d28ff1d775733b63cc7c6a4b88842b6d254b72f",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1035,
-      "hash": "sha256:d7d72347602eca89295fb2c9b5c378272faf2a769d1c08b0af14389d15a8c7b0",
+      "hash": "sha256:15e01db3498a52e5f1f9c9a559501626601d6e6ac2662bd62766bd44a4270e66",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
