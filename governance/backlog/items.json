@@ -5978,7 +5978,7 @@
         "packages/design-system/src/components/AppShell/app-shell.tsx:170 PLACEHOLDER_RANGE {min:1, initial:1, max:1}、:212-221 INITIAL_MODEL availableWidth null —— 寬度要等登記與量測後才定(推論:第一次定寬前後的寬度變化會吃到過渡;未實跑)",
         "下游原文第 13 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:22;平台殼 NO_MOUNT_PANEL_TRANSITION 掛載後 300ms 才開轉場)",
         "下游原文:tmp/work-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 13 條",
-        "2026-12-22 fix2 包:這支檢查原本是假綠 —— 拿掉 sidebar.tsx 的防護,開範例頁量仍是一開始就 240。成因:範例外框第一次寫主題時 tokens/color/document-theme.ts 會暫停全頁過渡到下一個影格,剛好蓋住第一次定寬。同一份建置拿掉防護:範例頁原樣寬度過渡啟動 0 次,主題先寫好就 1 次。改成打包原始碼的專用場景(scripts/gates/browser/app-shell-first-mount-width-invariant.mjs):拿掉防護 → 48 滑到 240 / 300、兩列紅;另補展開、⌘B、視窗縮窄再放寬、拖寬四列,6 個突變各自剛好紅該紅的列。範圍內最新依賴(React 19.3.1)一般與開發模式都綠"
+        "2026-12-22 fix2 包:這支檢查原本是假綠 —— 拿掉 sidebar.tsx 的防護,開範例頁量仍是一開始就 240。成因:範例外框第一次寫主題時 tokens/color/document-theme.ts 會暫停全頁過渡到下一個影格,剛好蓋住第一次定寬。同一份建置拿掉防護:範例頁原樣寬度過渡啟動 0 次,主題先寫好就 1 次。改成打包原始碼的專用場景(scripts/gates/static/app-shell-first-mount-width-invariant.mjs):拿掉防護 → 48 滑到 240 / 300、兩列紅;另補展開、⌘B、視窗縮窄再放寬、拖寬四列,6 個突變各自剛好紅該紅的列。範圍內最新依賴(React 19.3.1)一般與開發模式都綠"
       ],
       "doneRef": "0.1.0-beta.158"
     },

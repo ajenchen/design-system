@@ -233,7 +233,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   display: flex;
   align-items: center;
   background: var(--uf-bg);
-  border-radius: var(--uf-overlay-radius);
+  border-radius: var(--radius-md);
 }
 .uf-journey {
   position: relative;

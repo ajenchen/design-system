@@ -9,7 +9,7 @@
 //
 // 每一列記兩件事:Menu 外框寬度過渡啟動幾次(transitionrun;影格再慢也不會漏)、每個影格的寬(過渡以外的做法也看得到中間值)。
 //
-// Run: `node scripts/gates/browser/app-shell-first-mount-width-invariant.mjs [--selftest] [--root=<dir>]`(不需要 storybook 建置)
+// Run: `node scripts/gates/static/app-shell-first-mount-width-invariant.mjs [--selftest] [--root=<dir>]`(不需要 storybook 建置)
 //
 // @gate-contract
 //   保證: 兩種佈局第一次掛上時 Menu 直接是該有的寬(240 / 產品存的 300),沒有寬度過渡、沒有中間值;掛上之後按開關收合與展開、⌘B、視窗縮窄再放寬

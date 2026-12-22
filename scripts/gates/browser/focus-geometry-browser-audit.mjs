@@ -336,6 +336,17 @@ const DETECT = `(() => {
     for (const n of o.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true
     return false
   }
+  //     被自己那一層蓋住的不算(2026-12-22):浮層面板疊在頁面上,頁面那塊底色的邊剛好落在面板裡某顆鈕的框外 4px 內,
+  //     可是面板有不透明的底,那條邊畫面上看不到。判法 = 重疊處由上往下疊的順序裡,包著這顆鈕、有不透明底的祖先排在鄰居前面;
+  //     讀不到順序(指標事件關掉的元素)就照算撞到。
+  const opaque = (c) => c && c !== 'transparent' && !/^rgba\\(.*,\\s*0?(?:\\.\\d+)?\\)$|\\//.test(c)
+  const coveredByOwnLayer = (b, o) => {
+    const x = (Math.max(b.left, box.left) + Math.min(b.right, box.right)) / 2, y = (Math.max(b.top, box.top) + Math.min(b.bottom, box.bottom)) / 2
+    const stack = document.elementsFromPoint(x, y)
+    const own = stack.findIndex((n) => n.contains(el) && n !== document.documentElement && !n.contains(o) && opaque(getComputedStyle(n).backgroundColor))
+    const other = stack.indexOf(o)
+    return own >= 0 && other > own
+  }
   for (const o of document.querySelectorAll('*')) {
     if (o === el || el.contains(o) || o.contains(el)) continue
     const ocs = getComputedStyle(o)
@@ -346,12 +357,33 @@ const DETECT = `(() => {
     // 疊層的不算鄰居(user 2026-09-07:疊起來的徽章不算)
     const already = b.left < r.right-EPS && b.right > r.left+EPS && b.top < r.bottom-EPS && b.bottom > r.top+EPS
     if (already) continue
-    const hit = b.left < box.right-EPS && b.right > box.left+EPS && b.top < box.bottom-EPS && b.bottom > box.top+EPS
+    const hit = b.left < box.right-EPS && b.right > box.left+EPS && b.top < box.bottom-EPS && b.bottom > box.top+EPS && !coveredByOwnLayer(b, o)
     if (hit) { problems.push({ kind: '撞鄰居', by: o.tagName.toLowerCase()+'.'+String(o.className).split(/\\s+/).filter(Boolean).slice(0,2).join('.'), detail: '' }); break }
   }
   return { desc, drawn, style: cs.outlineStyle+' '+cs.outlineWidth+' @'+cs.outlineOffset, color: cs.outlineColor,
     size: ${SIZE_EXPR}, problems, insetSite, boxShadow: cs.boxShadow==='none'?'':'有', carrier, flIdx }
 })()`
+
+// 撞鄰居的判定表(真瀏覽器、真的 DETECT):底下那塊的下緣離鈕的框 2px。面板不透明 → 邊被蓋住、不算;透明面板 → 看得到、要算;同一層的鄰居 → 要算
+async function neighbourSelfCheck(pg, selfCheck) {
+  // 鈕不能用絕對定位:DETECT 把脫離文件流的元素自己當浮層、不判碰撞
+  const base = '<div style="position:absolute;left:0;top:0;width:300px;height:48px;background:#ddd"></div>'
+  const panel = (background, inner = '') => base + '<div style="position:fixed;left:20px;top:30px;width:200px;height:100px;background:' + background + '">'
+    + inner + '<button style="margin:20px;outline:2px solid blue;outline-offset:2px">關閉</button></div>'
+  const cases = [
+    ['面板不透明、頁面那塊在底下', panel('#fff'), false], ['面板透明', panel('transparent'), true], ['面板半透明', panel('rgba(255, 255, 255, 0.5)'), true],
+    ['同一層的鄰居', panel('#fff', '<div style="position:absolute;left:20px;top:0;width:60px;height:18px;background:#ddd"></div>'), true],
+  ]
+  let ok = 0
+  for (const [label, html, want] of cases) {
+    await pg.setContent(`<body style="margin:0">${html}</body>`)
+    await pg.evaluate(() => document.querySelector('button').focus())
+    const got = (await pg.evaluate(DETECT)).problems.some((p) => p.kind === '撞鄰居')
+    if (got === want) ok++
+    else selfCheck.problems.push(`撞鄰居判定表「${label}」:得 ${got ? '撞' : '沒撞'}、要 ${want ? '撞' : '沒撞'}`)
+  }
+  selfCheck.lines.push(`${ok === cases.length ? '✓' : '✗'} 撞鄰居判定表 ${ok}/${cases.length}(被自己那一層不透明的底蓋住的不算,透明或同一層的照算)`)
+}
 
 const idx = JSON.parse(readFileSync(INDEX,'utf8'))
 // **元件清單從 storybook 索引自動推導,不寫死。**
@@ -404,6 +436,7 @@ try {
   const pg = await br.newPage({ viewport:{width:1440,height:900} })
   await installPendingTimerLedger(pg, { currentDocument: true })
   selfCheck = instrumentSelfCheck()
+  await neighbourSelfCheck(pg, selfCheck)
   console.log('儀器自檢(判定表,每次執行都跑):')
   selfCheck.lines.forEach((l) => console.log('  ' + l))
   selfCheck.problems.forEach((p) => console.log('  ✗ ' + p))
@@ -600,12 +633,15 @@ const JUSTIFIED_INSET = [
   { comp: 'Tabs', match: /^button\[tab\]/, why:
     'TabsList 的 overflow=scroll / menu 兩種模式下,tab 高 = 可捲視窗高 → 實測上 0 / 下 1 / 左 0(2026-09-10,' +
     'overflow-scroll 與 overflow-menu 兩個 story);預設模式下四周有餘(最小 13)但同一個元件只有一種畫法' },
+  { comp: 'FileUpload', match: /^div\[row\]/, why:
+    '緊湊清單裡傳送中 / 失敗的列,列底就是進度條(下 0;2026-12-22 同一則範例第二、三列:列底 239.4 = 條底 239.4);' +
+    '傳完的列沒有進度條、四周有餘,但同一份清單只有一種畫法(file-upload.spec.md「身分」那一段:同 FileItem 整列焦點框)' },
 ]
 console.log('\n══ 宣告內描邊、但往外也放得下 → 應改回外描邊(判準:淨空 ≥ 4px)══')
 const insetUnjustified = []
 for (const [c,v] of Object.entries(report)) {
   for (const r of (v.light||[])) if (r.insetSite && !r.problems.length) {
-    const waiver = JUSTIFIED_INSET.find((w) => w.comp === c && w.match.test(r.desc))
+    const waiver = JUSTIFIED_INSET.find((w) => w.comp === c.split('#')[0] && w.match.test(r.desc))
     if (waiver) { console.log(`  ${c.padEnd(18)} ${r.desc.slice(0,46)} ${r.size}  ← 已登記:${waiver.why.slice(0,60)}…`); continue }
     insetUnjustified.push(`${c} ${r.desc.slice(0,46)} ${r.size}`)
     console.log(`  ${c.padEnd(18)} ${r.desc.slice(0,46)} ${r.size}`)
@@ -633,8 +669,8 @@ if (instrumentProblems.length) {
   report404()
   process.exit(1)
 }
-// 基準線:1 站 —— Combobox story 裡那顆與欄位相鄰的 <Button>。它是共用 primitive,
-// 外描邊壓到鄰接控件外緣 2px 是各家(Material / Atlassian)都接受的,不是元件缺陷。
+// 基準線:1 站 —— AppShell 主側欄那則的表格,1440 寬時最後一欄表頭離可捲動區右緣只剩 2px,框的右邊被裁 2px
+// (2026-12-22 量:表頭 999–1061、可捲動區右緣 1063;字與鈕都完整看得到,瀏覽器因此不會自己捲過去)。
 if (SELFTEST) {
   console.log(noCarrier.length
     ? `\n✓ selftest:把焦點視覺全部釘死時,${noCarrier.length} 處承擔者證明確實變紅`

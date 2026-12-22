@@ -759,7 +759,7 @@ Item-level default / hover / selected / disabled **色彩**完全共用 item-ana
 ## 邊界案例
 
 - **Disabled item**:SidebarMenuButton `disabled` prop 走 native button disabled(`text-fg-disabled` + 不觸發 onClick + 不可聚焦,`↑` `↓` / `Home` `End` 自動跳過、不會成為這一串的 Tab 停靠點);**不自動設 `aria-disabled`**——cva 另備 `aria-disabled:` 樣式,consumer 自傳 `aria-disabled`(如 asChild 非 button host)時同樣式生效。
-- **第一次掛上不滑開**(2026-12-01,BL-145):展開 / 收合的寬度過渡(`transition-[width] 200ms`)只給掛上之後的寬度改變(按開關、⌘B、版面切換);第一次定寬那幾格不過渡 —— 掛上後第一個畫面畫完才掛過渡(`sidebar.tsx` 的 `Sidebar`:狀態 widthMotionArmed 在掛上後兩個畫面才設為 true)。修前 AppShell 在掛上時量版面、登記面板,寬度的「改變前樣式」被定在細列 48,主側欄佈局一載入 Menu 就從 48 滑到 240(約 90ms;workspace 平台殼為此掛載後 300ms 才開轉場,現在可以拿掉)。同下一條「持續存在的 chrome」:載入時不讓 shell 改形。閘 `scripts/gates/browser/app-shell-first-mount-width-invariant.mjs`(第一次掛上寬度序列沒有中間值;按開關仍有過渡)。
+- **第一次掛上不滑開**(2026-12-01,BL-145):展開 / 收合的寬度過渡(`transition-[width] 200ms`)只給掛上之後的寬度改變(按開關、⌘B、版面切換);第一次定寬那幾格不過渡 —— 掛上後第一個畫面畫完才掛過渡(`sidebar.tsx` 的 `Sidebar`:狀態 widthMotionArmed 在掛上後兩個畫面才設為 true)。修前 AppShell 在掛上時量版面、登記面板,寬度的「改變前樣式」被定在細列 48,主側欄佈局一載入 Menu 就從 48 滑到 240(約 90ms;workspace 平台殼為此掛載後 300ms 才開轉場,現在可以拿掉)。同下一條「持續存在的 chrome」:載入時不讓 shell 改形。閘 `scripts/gates/static/app-shell-first-mount-width-invariant.mjs`(第一次掛上寬度序列沒有中間值;按開關仍有過渡)。
 - **Loading(nav data-fetch)**:async nav tree fetch 時 consumer 應在對應 group 內渲 3–5 條 `SidebarMenuSkeleton`(列高跟著側欄尺寸)而非 Empty + spinner — Sidebar 是持續存在的 chrome 不是 panel，skeleton 能保留導覽列的空間與節奏，不讓內容載入時整個 shell 改形。
 - **Empty(no nav items)**:罕見場景(用戶無權限 / 全空 workspace)。若整個 group 無 item,consumer 應 conditional 不渲該 group(不渲空 group label);若整個 sidebar 無 item,可能該 hide sidebar(走 layout context 不渲)。不渲空白 sidebar。
 - **Dark mode / density**:Sidebar 為 chrome surface,走 chrome-header token 自動 adapt;density 預設 lock 跟隨 app density chrome token,不獨立 own。

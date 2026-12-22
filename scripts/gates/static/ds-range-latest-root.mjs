@@ -103,9 +103,6 @@ export const RANGE_LATEST_LANE = [
 export const NOT_IN_LANE = {
   'ds-range-latest-root.mjs': '本檔(造樹與跑 lane 的工具,不是閘)',
   'section-gap-invariant.mjs': '要 storybook 建置(讀 storybook-static/index.json 找範例),不是只讀原始碼就能量的閘',
-  // 2026-12-07(0.1.0-beta.161 rangefix):BL-279(9c640cfc)把等證據的天花板 WAIT_CAP_MS 收成只住 ds-source-harness 一份,這支因此 import 它 ——
-  // 沒歸類 → CI 第 8、9 輪 verify-browser-range-latest 在造樹前就紅(註解被 GitHub 依位元組截斷,錯誤行看不到;經過見 ci-tail-keep-annotations.mjs 檔頭)
-  'select-tab-leave-invariant.mjs': '要 storybook 建置(--build 預設 storybook-static,開範例量 Tab 走法);從 ds-source-harness 只借常數 WAIT_CAP_MS,不打包原始碼、不認 --root',
   // 2026-12-08(0.1.0-beta.162 合回點 4):BL-351 新閘沒歸類 → CI 48010296584 verify-static「Focused governance and release SSOT checks」與 verify-browser-range-latest 同紅
   'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
   // 2026-12-10(0.1.0-beta.162 field 包,BL-364 / BL-381):Check 3 的 mode / size 判定表改成真的打包原始碼做 SSR 探針 → 開始 import ds-source-harness
@@ -133,6 +130,16 @@ export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
   return Object.hasOwn(parts, part) ? parts[part] : null
 }
 
+/** 只借共用常數、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
+const HARNESS_CONSTANTS = new Set(['WAIT_CAP_MS'])
+/** 這份原始碼有沒有用到 ds-source-harness 打包 / 掛載原始碼的部分(整包 import、認不出寫法都算有) */
+export function bundlesDsSource(source) {
+  return [...source.matchAll(/^(?:import|export)\s+(\{[^{}]*\}|[^\n{}]+)\s+from '(?:\.\/|(?:\.\.\/)+)lib\/ds-source-harness\.mjs'/gm)].some(([, what]) => {
+    const names = /^\{([^{}]*)\}$/.exec(what.trim())?.[1].split(',').map((n) => n.trim().split(/\s+as\s+/)[0]).filter(Boolean)
+    return !names?.length || names.some((n) => !HARNESS_CONSTANTS.has(n))
+  })
+}
+
 /** lane 歸類的問題(空陣列 = 齊全) */
 // 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
 export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT), lane = RANGE_LATEST_LANE) {
@@ -141,7 +148,7 @@ export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)
     if (strict !== true && !(typeof strict === 'string' && strict.trim())) problems.push(`${gate} 沒寫 strict:要不要在使用端開發模式(--react19-strict)再跑一趟 —— true 或一句不用的理由`)
   }
   const harnessUsers = [...byName].filter(([f]) => f.endsWith('.mjs'))
-    .filter(([, rel]) => /from '(?:\.\/|(?:\.\.\/)+)lib\/ds-source-harness\.mjs'/.test(readFileSync(join(REPO_ROOT, rel), 'utf8')))
+    .filter(([, rel]) => bundlesDsSource(readFileSync(join(REPO_ROOT, rel), 'utf8')))
     .map(([f]) => f)
   if (!harnessUsers.length) problems.push('scripts/ 裡找不到任何 import ./lib/ds-source-harness.mjs 的檔 —— 掃描本身壞了')
   const inLane = new Set(lane.map((g) => g.gate))
@@ -282,6 +289,20 @@ export function auditSignaturesSelftest() {
   return problems
 }
 
+/** 「要不要歸類」的判定表:只借常數不用,打包原始碼、整包 import 都要 */
+function bundlesSelftest() {
+  const from = "from '../../lib/ds-source-harness.mjs'"
+  return [
+    [`import { WAIT_CAP_MS } ${from} // 同值只留一份`, false],
+    [`import { WAIT_CAP_MS, bundleDsHarness } ${from}`, true],
+    [`import {\n  InstrumentError,\n  replaceOnce,\n} ${from}`, true],
+    [`import * as harness ${from}`, true],
+    [`import { readFileSync } from 'node:fs'\nimport { WAIT_CAP_MS } ${from}`, false],
+    [`import { WAIT_CAP_MS } ${from}\nimport {\n  a,\n} from './x.mjs'\nexport { mountHarness } ${from}`, true],
+    [`import { WAIT_CAP_MS } from '../../lib/other.mjs'`, false],
+  ].filter(([source, want]) => bundlesDsSource(source) !== want).map(([source, want]) => `${JSON.stringify(source)} 應判${want ? '要' : '不用'}歸類`)
+}
+
 /** `strict` 那一格的兩面:現在的表過;拿掉其中一支的 `strict` → 剛好指名那一支。另驗那一趟帶的參數 */
 function strictColumnSelftest() {
   const now = laneClassificationProblems().filter((p) => p.includes('strict'))
@@ -305,6 +326,9 @@ if (isMain && process.argv.includes('--selftest')) {
   const strictProblems = strictColumnSelftest()
   if (strictProblems.length) { console.error(`✗ lane 的 strict 欄對照組失敗:\n  - ${strictProblems.join('\n  - ')}`); process.exit(1) }
   console.log('✓ lane 的 strict 欄:現在的表每支都有寫;拿掉一支 → 指名那一支')
+  const lane = bundlesSelftest()
+  if (lane.length) { console.error(`✗ 要不要歸類的對照組失敗:\n  - ${lane.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ 要不要歸類:只借共用常數不用;打包原始碼或整包 import 都要')
   const problems = auditSignaturesSelftest()
   if (problems.length) { console.error(`✗ npm audit signatures 重試分類的對照組失敗:\n  - ${problems.join('\n  - ')}`); process.exit(1) }
   const floor = rangeFloorSelftest()

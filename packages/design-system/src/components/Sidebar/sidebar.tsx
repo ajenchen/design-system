@@ -544,7 +544,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 讀了版面,寬度的「改變前樣式」被定在掛上那一刻的寬(例:細列 48),接著同一個工作就定成展開寬 —— 有過渡就從 48 滑到 240
     // (修前實測主側欄佈局約 90ms 滑開;sidebar.spec.md「Sidebar 是持續存在的 chrome」不讓載入時整個 shell 改形)。
     // 掛上後第一個畫面畫完才掛過渡(兩個影格:第一個影格的樣式計算以定好的寬為「改變前樣式」);之後的開關、版面切換照常有過渡。
-    // 閘 scripts/gates/browser/app-shell-first-mount-width-invariant.mjs
+    // 閘 scripts/gates/static/app-shell-first-mount-width-invariant.mjs
     const [widthMotionArmed, setWidthMotionArmed] = React.useState(false)
     React.useEffect(() => {
       let second = 0
