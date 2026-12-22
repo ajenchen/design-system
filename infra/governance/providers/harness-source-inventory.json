@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "fd842ae0ecef0d9282ce0aae6797f3fe3ba237924c77104630b522509e01e57a",
+        "sha256": "d93c1141fc634e1a1be574d2e18ee0a39b939ff748e579b10171bcfc1e24d9fe",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -38,7 +38,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "69714ca2ec0b8fd30e3448fca27bddbf3d2376573cc81fde61158cf622b51cef",
+        "sha256": "9b17ffca486b88fcd0ea37fb4537d08e35ba633fbf35497483ba6f41524139b6",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",

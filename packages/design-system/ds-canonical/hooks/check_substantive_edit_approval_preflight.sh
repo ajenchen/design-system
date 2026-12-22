@@ -84,6 +84,7 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # `--output=` / `-fprint` / `ln` 與「目的地由迴圈變數決定」(`> "$f"`、`> "./$f"`、`> "$PWD/$f"`、`> <目錄>/$f`)這幾種漏擋。
 # 已知漏擋(照實):目的地整個或目錄那一段是由指令替換指派的變數(`f=$(…); … > "$f"`、`ROOT=$(git rev-parse --show-toplevel); … > "$ROOT/$f"`)、
 # 執行時才組出來的路徑(eval、printf 組字)。判準看的是指令文字,這幾種的值要跑了才知道。
+# 清單由指令產生的迴圈裡,只認重導到迴圈變數;`| tee "$f"`、`cp <檔> "$f"`、`mv "$f.new" "$f"`、變數帶改寫的 `> "${f%.tsx}.tsx"` 仍看不到。
 # 刻意不涵蓋:刪除(rm / git rm / find -delete)—— Edit / Write 工具無法刪檔,擋下就沒有任何授權途徑可走,
 # 屬於另一個政策問題,見 historical-bugs.md「M37 第十二種形狀」(待辦總帳 N47)那一段。
 # N20(裸子字串誤擋純讀)2026-09-29 已修,見下方 bash_cmd_writes;§18f 改為放行期望。
