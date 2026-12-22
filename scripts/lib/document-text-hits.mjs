@@ -24,6 +24,8 @@ const HEADING_HELPER = /^(?:ExampleSection|TutorialRule|TutorialSection|UsageSec
 /** 說明與標籤的字色由樣式給(內文 = 主要文字,標籤 = 次要文字);比它更淡的只有圖說用 */
 const OWN_COLOR_HELPER = /^(?:DocText|SpecLabel|TutorialList)$/
 const FAINT_COLOR = /^text-fg-(?:muted|disabled)$/
+/** 教學頁的骨架:底下直接寫的段落與清單就是這一頁的說明(規則框 = createTutorialRule 做出來的那幾個名字) */
+const TUTORIAL_PART = /^(?:TutorialPage|TutorialSection|UsageSection)$/
 const STACK_GAP = /^(?:gap(?:-y)?|space-y)-(?!0$)/
 
 const isElement = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
@@ -53,12 +55,13 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
   const explains = layer === 'anatomy' || documentPage
   // 檔內常數裡的 class(const note = 'text-caption …')
   const constants = new Map()
+  const rules = new Set()
   // createTutorialRule('…') 做出來的規則框也是小工具
   const helpers = new Set(DOCUMENT_HELPERS)
   const collect = (n) => {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
       if (ts.isStringLiteralLike(n.initializer)) constants.set(n.name.text, n.initializer.text)
-      if (ts.isCallExpression(n.initializer) && n.initializer.expression.getText() === 'createTutorialRule') helpers.add(n.name.text)
+      if (ts.isCallExpression(n.initializer) && n.initializer.expression.getText() === 'createTutorialRule') { helpers.add(n.name.text); rules.add(n.name.text) }
     }
     ts.forEachChild(n, collect)
   }
@@ -110,6 +113,18 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     return false
   }
 
+  /** 最近的那一層教學頁骨架:'section' = 頁 / 段落底下(直接寫的字就是說明),'rule' = 規則框裡(可能是範例),null = 不在教學頁骨架裡 */
+  const tutorialPart = (n) => {
+    for (let p = n.parent; p; p = p.parent) {
+      if (!isElement(p)) continue
+      if (rules.has(tagOf(p))) return 'rule'
+      if (TUTORIAL_PART.test(tagOf(p))) return 'section'
+    }
+    return null
+  }
+  /** 沒寫 class 也沒寫 style:字級、行距、清單記號都落回瀏覽器與頁面的預設,不是文件樣式 */
+  const bare = (n) => !attributeOf(n, 'className') && !attributeOf(n, 'style')
+
   /** 這個子節點的第一樣東西是不是文件標題(往下只穿過不帶框的原生盒子與 {條件 / map} 運算式) */
   const startsWithHeading = (n) => {
     if (isElement(n)) {
@@ -147,11 +162,13 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     if (!/^[a-z]/.test(tag)) return null
     if (stacksHeadings(n)) return 'ExampleStack'
     const cls = classesOf(n)
+    if (/^[uo]l$/.test(tag) && bare(n) && tutorialPart(n) && !inScene(n)) return 'TutorialList'
     if (/^[uo]l$/.test(tag)) return cls.some((c) => LIST_STYLE.test(c)) && !framed(n) && !inScene(n) ? 'TutorialList' : null
     const size = cls.some((c) => DOCUMENT_SIZE.test(c))
     const quiet = cls.some((c) => QUIET_COLOR.test(c))
     if (/^h[1-6]$/.test(tag)) return layer !== 'showcase' || documentPage ? (cls.some((c) => HEADING_SIZE.test(c)) && !framed(n) && !inScene(n) ? 'ExampleSection' : null) : null
     if (tag === 'p') {
+      if (bare(n) && tutorialPart(n) === 'section' && !inScene(n)) return 'DocText'
       if (framed(n) || cls.some((c) => CLIPPED.test(c)) || announces(n) || holdsComponent(n) || inScene(n)) return null
       const caption = cls.includes('text-caption') && quiet
       if (explains) return caption || (quiet && cls.includes('text-footnote')) ? 'ExampleCaption' : 'DocText'

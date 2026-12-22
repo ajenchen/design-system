@@ -163,6 +163,8 @@
 //         · 每一層:好幾則有標題的區塊(ExampleSection / H3 …)上下疊,距離卻由外層盒子自己寫(flex-col + gap-* / space-y-*)→ ExampleStack;
 //         · 每一層:說明 / 標籤小工具(DocText、SpecLabel、TutorialList)自己、或它裡面那幾個字,又另外配了 text-fg-muted / text-fg-disabled ——
 //           字色由文件樣式給;比它更淡的只有圖說;
+//         · 每一層:教學頁骨架(TutorialPage / TutorialSection / UsageSection / createTutorialRule 的規則)底下沒寫 class 的 <ul> / <ol>,與頁、
+//           段落底下沒寫 class 的 <p>(2026-12-22:沒寫 class 不是沒問題 —— 字級落回 14,旁邊的清單是 16;裡面裝著元件的句子也算);
 //         · 設計規格頁與 tokens / patterns 的說明頁:整頁就是說明 —— 裸的 <p>、帶 text-h1–h6 的標題、直接裝著字的 <div> 都算;
 //         · 設計原則頁:帶 text-h1–h6 的標題、共用小工具裡裸的 <p>;
 //         · 展示頁:標題與內文多半是產品畫面自己的字,不收。
@@ -1957,11 +1959,11 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
     '',
   ].join('\n')
   const docKeys = (rel, src) => analyzeSource(rel, src, instruments).hits.filter((h) => h.rule === 'document-text').map((h) => `${h.line} ${h.note.replace(/^改用 /, '')}`).join(',')
-  const everyLayer = '6 <TutorialList>,7 <DocTable>,8 <ExampleCaption>,9 <ExampleCaption>,10 <SpecLabel>'
+  const everyLayer = '3 <DocText>,6 <TutorialList>,7 <DocTable>,8 <ExampleCaption>,9 <ExampleCaption>,10 <SpecLabel>'
   const wholePage = '3 <DocText>,4 <DocText>,5 <ExampleSection>,6 <TutorialList>,7 <DocTable>,8 <ExampleCaption>,9 <ExampleCaption>,10 <SpecLabel>,11 <DocText>'
   for (const [name, rel, want] of [
     ['展示頁', SYNTHETIC_DRIFT, everyLayer],
-    ['設計原則頁', SYNTHETIC_PRINCIPLES, `3 <DocText>,5 <ExampleSection>,${everyLayer}`],
+    ['設計原則頁', SYNTHETIC_PRINCIPLES, everyLayer.replace(',6', ',5 <ExampleSection>,6')],
     ['設計規格頁', SYNTHETIC_ANATOMY, wholePage],
     ['tokens 說明頁', SYNTHETIC_TOKENS, wholePage],
   ]) expect(docKeys(rel, docSource) === want, `(f) ${name}應恰好 ${want},實得 ${docKeys(rel, docSource)}`)
@@ -2009,6 +2011,20 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
     ['圖說', inside('<ExampleCaption>寬度為示意</ExampleCaption>'), ''],
   ]
   for (const [why, src, want] of colorCases) for (const rel of [SYNTHETIC_DRIFT, SYNTHETIC_PRINCIPLES, SYNTHETIC_ANATOMY]) expect(docKeys(rel, src) === want, `(f) ${why}(${rel})應「${want}」,實得「${docKeys(rel, src)}」`)
+  // 教學頁骨架底下沒寫 class 的段落與清單:掃「手寫字級」看不到,字級卻落回 14(2026-12-22)
+  const tutorial = (jsx) => `const Rule = createTutorialRule('h3')\nexport const Guide = () => (<TutorialPage>${jsx}</TutorialPage>)\n`
+  const bareCases = [
+    ['使用指引裡裸的 <p>', tutorial('<UsageSection kind="when"><p>單一工作的完成程度用 ProgressBar。</p></UsageSection>'), '2 <DocText>'],
+    ['裸的 <p> 裡裝著元件', tutorial('<UsageSection kind="when"><p>需要取消時加上<Button>取消</Button>。</p></UsageSection>'), '2 <DocText>'],
+    ['頁根底下裸的 <p>', tutorial('<p>先選任務,再選元件。</p>'), '2 <DocText>'],
+    ['裸的 <ul>', tutorial('<UsageSection kind="when"><ul><li>上傳檔案</li></ul></UsageSection>'), '2 <TutorialList>'],
+    ['規則裡裸的 <ol>', tutorial('<Rule title="順序"><ol><li>上傳檔案</li></ol></Rule>'), '2 <TutorialList>'],
+    ['共用小工具', tutorial('<UsageSection kind="when"><DocText>單一工作的完成程度用 ProgressBar。</DocText><TutorialList><li>上傳檔案</li></TutorialList></UsageSection>'), ''],
+    ['對話框內文', tutorial('<Rule title="刪除"><Dialog><DialogBody><p>刪除後無法復原。</p><ul><li>12 個檔案</li></ul></DialogBody></Dialog></Rule>'), ''],
+    ['有框的頁首說明', tutorial('<Rule title="頁首"><div className="border-b border-border bg-surface"><p>本季合併營收 4.82 億。</p><ol><li>北區</li></ol></div></Rule>'), ''],
+    ['排成一列一列的範例清單', tutorial('<Rule title="載入中"><ul aria-label="載入中的項目" className="flex flex-col gap-2"><li>本月訂單</li></ul></Rule>'), ''],
+  ]
+  for (const [why, src, want] of bareCases) for (const rel of [SYNTHETIC_DRIFT, SYNTHETIC_PRINCIPLES, SYNTHETIC_TOKENS]) expect(docKeys(rel, src) === want, `(f) ${why}(${rel})應「${want}」,實得「${docKeys(rel, src)}」`)
   // 範例裡產品畫面自己的字:標了理由才放行,而且記進基準;別條規則不吃這個標記
   const marked = (comment, line = '<p className="text-body">合計 12,800 元</p>') => `export const Bill = () => (\n  <ExampleSection title="本月帳單">\n    ${comment}\n    ${line}\n  </ExampleSection>\n)\n`
   const productHits = (src) => { const { hits, stats } = analyzeSource(SYNTHETIC_ANATOMY, src, instruments); return `${hits.filter((h) => h.rule === 'document-text').length} 紅 / ${stats.productTextHits.length} 放行` }
@@ -2056,7 +2072,8 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log('  · (e) 列留白兩面:列裡有 ItemAvatar / ItemContent 又寫 py-2(含逃生口、cn() 裡的任意值、包在運算式裡的零件)→ 紅;ROW_TEXT_PADDING、面板內距、py-0、DS 元件卡片、設計規格層、原生 Avatar → 0 筆')
   log('  · (e) 列左右兩面(BL-456):修前精簡列 / 載入列的 px-[var(--field-px)]、逃生口下的 pl-[var(--field-px)] → 紅;修後 px-4、選單的 var(--item-px,var(--field-px))、欄位控件、設計規格層 → 0 筆')
   log('  · (d) 寫死字級的其他寫法兩面:style fontSize(含展開的常數)、text-[length:11px]、[font-size:11px]、text-[11px]!、常數與物件常數 → 三層與 stories-helpers 各 8 筆;text-caption、leading-compact、text-[var(--x)]、讀 token 的 style、當資料寫的 text-[10px] → 0 筆')
-  log('  · (f) 說明文字兩面:同一段在展示頁 5 筆、設計原則頁 7 筆、設計規格頁與 tokens 說明頁 9 筆,各點名該用的小工具;共用小工具、元件與有框畫面裡的字、裝著元件的句子、會朗讀的狀態字、截斷的列標籤、產品的標題 + 內文 + 小字 → 0 筆')
+  log('  · (f) 說明文字兩面:同一段在展示頁 6 筆、設計原則頁 7 筆、設計規格頁與 tokens 說明頁 9 筆,各點名該用的小工具;共用小工具、元件與有框畫面裡的字、裝著元件的句子、會朗讀的狀態字、截斷的列標籤、產品的標題 + 內文 + 小字 → 0 筆')
+  log('  · (f) 教學頁骨架底下沒寫 class 的 <p> / <ul> / <ol> 兩面:使用指引、頁根、規則裡、裝著元件的句子 → 紅並點名小工具;共用小工具、對話框內文、有框的頁首說明、排成列的範例清單 → 0 筆')
   log('  · (f) 字色兩面:SpecLabel / DocText / TutorialList 自己或裡面的字配 text-fg-muted、text-fg-disabled → 紅;自己的字色、foreground、圖示、包在元件裡的字、token 名資料、圖說 → 0 筆')
   log('  · (f) 產品畫面標記:有理由放行並記進基準、沒理由 / 寫在字串裡 / 別條規則照紅、新增要隨基準檔送審')
   log(`  · 掃除前真檔(a89b6610):${LAYER_BEFORE_FIXTURES.map((fx) => `${fx.story.split('/').pop()} ${fx.expected.map((k) => k.slice(0, k.indexOf(':'))).join(' ')}`).join(';')} 全紅,對基準比都是新增`)
