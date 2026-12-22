@@ -75,7 +75,7 @@ function Region({ width, maxWidth, children }: { width: string; maxWidth: number
           ? <div className="px-[var(--layout-space-loose)]">{form}</div>
           : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
       </div>
-      <SpecLabel as="p" className="font-mono">
+      <SpecLabel as="p" mono>
         {children}
         {g && maxWidth !== null && ` · 可用 ${g.region}px，內容 ${g.content}px，左側 ${g.left}px，右側 ${g.right}px，置中門檻 ${maxWidth + 2 * g.loose}px`}
       </SpecLabel>

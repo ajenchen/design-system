@@ -105,15 +105,15 @@ export const SizeMatrix: Story = {
         <div className="flex items-center gap-8 border border-border rounded-md p-4">
           <ExampleGroup align="center">
             <Switch size="sm" defaultChecked aria-label="sm 尺寸開啟狀態 Switch" />
-            <SpecLabel className="font-mono">sm</SpecLabel>
+            <SpecLabel mono>sm</SpecLabel>
           </ExampleGroup>
           <ExampleGroup align="center">
             <Switch size="md" defaultChecked aria-label="md 尺寸開啟狀態 Switch" />
-            <SpecLabel className="font-mono">md</SpecLabel>
+            <SpecLabel mono>md</SpecLabel>
           </ExampleGroup>
           <ExampleGroup align="center">
             <Switch size="lg" defaultChecked aria-label="lg 尺寸開啟狀態 Switch" />
-            <SpecLabel className="font-mono">lg</SpecLabel>
+            <SpecLabel mono>lg</SpecLabel>
           </ExampleGroup>
         </div>
     </ExampleSection>

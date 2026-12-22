@@ -49,7 +49,7 @@ export const DocumentHeading = React.forwardRef<HTMLHeadingElement, DocumentHead
   return <Tag ref={ref} className={cn(HEADING_CLASS[level], className)} {...rest} />
 })
 
-/** 規則標題、展示頁的範例小標、設計規格頁的 `H3` 都是這一個。 */
+/** 規則標題、展示頁與設計規格頁的範例小標都是這一個。 */
 export const SectionTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(function SectionTitle(props, ref) {
   return <DocumentHeading ref={ref} level={useRuleLevel()} {...props} />
 })

@@ -53,7 +53,7 @@
  *                                                               commit;同一天要有時刻)—— 已拍板 ≠ 看過成品(SKILL 第 4 點)
  *   docs-only      { skip }                                     說明頁(非元件非範例):每個候選檔都是 *.anatomy / *.principles.stories.tsx /
  *                                                               *.mdx,改動的行不在元件標籤裡(<大寫開頭 … > 整段,含多行標籤只改屬性的那一行;
- *                                                               從 stories-helpers/ 匯入的說明排版標籤 Td / H3 … 不算元件,它包的 DS 元件照算);
+ *                                                               從 stories-helpers/ 匯入的說明排版標籤 Td / SpecLabel … 不算元件,它包的 DS 元件照算);
  *                                                               或只動了 test-only 範例
  *   imperceptible  { skip }                                     肉眼看不出:機器自己量,不收 AI 填的數字 —— 讀同機量測(--measure:同一台機器、
  *                                                               同一支 visual-audit 拍上一個發布 tag 與 head 的 Storybook 建置,commit 取建置自己的
@@ -1462,7 +1462,7 @@ export function componentTagLineSet(text, docHelpers = new Set()) {
 }
 
 /**
- * 說明頁排版用的標籤名:只收說明頁版面模組匯入的(anatomy-utils 的 H3 / Desc / Td / Th、example-captions、tutorial-page 的
+ * 說明頁排版用的標籤名:只收說明頁版面模組匯入的(anatomy-utils 的 SpecLabel / Td / Th、example-captions、tutorial-page 的
  * StoryLink / ExampleSection …)—— 說明頁的版面,不是元件也不是範例(user 原話「說明頁上非元件也非真實範例的內容」);
  * 它們裡面包的 DS 元件標籤照樣算元件。stories-helpers 的 scene/(DemoConversation、DataToolbar …)與 examples/demo-actions
  *(DemoToggle、ConfirmDelete …)是真實範例的場景元件,不收(收了會把範例改動當成說明、少給;規格核對 N8)。
@@ -2711,8 +2711,8 @@ function selftest() {
     eq(docsVerdict(multi('md', '舊說明').replace('      size="md"\n', '      size="md"\n      disabled\n'), multi('md', '舊說明')), 'show', '多行標籤只刪一行屬性')
     eq(componentTagLineSet('<Button\n  size="lg"\n  onClick={() => a > b}\n>\n  x\n</Button>').has(2), true, '大括號裡的 > 不算標籤結束')
     // 說明頁排版標籤(從 stories-helpers/ 匯入的 Td 等)裡的字 = 說明文字;它包的 DS 元件仍算元件;同名但不是從 stories-helpers 匯入 → 算元件
-    const helperPage = (cell, from = '@/design-system/stories-helpers/anatomy/anatomy-utils') => `import { H3, Td as Cell } from '${from}'\nimport { Button } from '@/design-system/components/Button'\nexport const A = () => (\n  <table><tbody><tr>\n    ${cell}\n  </tr></tbody></table>\n)\n`
-    eq([...docHelperNames(helperPage('')).values()].sort(), ['Cell', 'H3'], 'stories-helpers 匯入名(含 as)')
+    const helperPage = (cell, from = '@/design-system/stories-helpers/anatomy/anatomy-utils') => `import { SpecLabel, Td as Cell } from '${from}'\nimport { Button } from '@/design-system/components/Button'\nexport const A = () => (\n  <table><tbody><tr>\n    ${cell}\n  </tr></tbody></table>\n)\n`
+    eq([...docHelperNames(helperPage('')).values()].sort(), ['Cell', 'SpecLabel'], 'stories-helpers 匯入名(含 as)')
     eq(docsVerdict(helperPage('<Cell mono>h-tag-md · rounded-full</Cell>'), helperPage('<Cell mono>h-[var(--tag-height-md)] · rounded-full</Cell>')), 'skip', '說明表格的字')
     eq(docsVerdict(helperPage('<Cell><Button size="md">送出</Button></Cell>'), helperPage('<Cell><Button size="lg">送出</Button></Cell>')), 'show', '說明表格裡包的元件改了')
     eq(docsVerdict(helperPage('<Cell mono>h-tag-md</Cell>', './local-cell'), helperPage('<Cell mono>h-[var(--tag-height-md)]</Cell>', './local-cell')), 'show', '不是 stories-helpers 匯入的標籤 = 元件')

@@ -246,7 +246,7 @@ export const SizeMatrix: Story = {
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-3">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
               <FieldGroup>
                 <Field size={size}>
                   <FieldLabel>姓名</FieldLabel>
@@ -408,7 +408,7 @@ export const ColorMatrix: Story = {
       <ExampleSection title="欄位對照">
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">default</SpecLabel>
+            <SpecLabel as="div" mono>default</SpecLabel>
             <Field>
               <FieldLabel>電子郵件</FieldLabel>
               <Input type="email" placeholder="name@example.com" />
@@ -416,7 +416,7 @@ export const ColorMatrix: Story = {
             </Field>
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">required</SpecLabel>
+            <SpecLabel as="div" mono>required</SpecLabel>
             <Field required>
               <FieldLabel>姓名</FieldLabel>
               <Input placeholder="請輸入姓名" />
@@ -424,7 +424,7 @@ export const ColorMatrix: Story = {
             </Field>
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">invalid</SpecLabel>
+            <SpecLabel as="div" mono>invalid</SpecLabel>
             <Field invalid>
               <FieldLabel>Email</FieldLabel>
               <Input type="email" defaultValue="invalid@" />
@@ -432,7 +432,7 @@ export const ColorMatrix: Story = {
             </Field>
           </ExampleGroup>
           <ExampleGroup>
-            <SpecLabel as="div" className="font-mono">disabled</SpecLabel>
+            <SpecLabel as="div" mono>disabled</SpecLabel>
             <Field disabled>
               <FieldLabel>方案</FieldLabel>
               <Input defaultValue="Pro 方案" />
@@ -455,7 +455,7 @@ export const FieldGroupBehavior: Story = {
       >
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
           <ExampleGroup className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-            <SpecLabel as="div" className="font-mono">垂直排列</SpecLabel>
+            <SpecLabel as="div" mono>垂直排列</SpecLabel>
             <FieldGroup>
               <Field required>
                 <FieldLabel>姓名</FieldLabel>
@@ -472,7 +472,7 @@ export const FieldGroupBehavior: Story = {
             </FieldGroup>
           </ExampleGroup>
           <ExampleGroup className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-            <SpecLabel as="div" className="font-mono">水平排列</SpecLabel>
+            <SpecLabel as="div" mono>水平排列</SpecLabel>
             {/* labelWidth:同表單 horizontal Field 必統一 label 寬(field-group.spec.md「FieldGroup labelWidth cascade」;硬規則在 field.spec.md「horizontal」)*/}
             <FieldGroup labelWidth={120}>
               <Field orientation="horizontal" required>

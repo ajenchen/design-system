@@ -169,25 +169,25 @@ export const ColorMatrix: Story = {
       <ExampleSection title="視覺並列對照" description="比較一般、已選、停用與已選後停用的差異。">
         <div className="flex flex-wrap items-center gap-8 px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider">
           <ExampleGroup align="start">
-            <SpecLabel className="font-mono">default</SpecLabel>
+            <SpecLabel mono>default</SpecLabel>
             <ChipGroup type="multiple" defaultValue={[]}>
               <Chip value="electronics">電子產品</Chip>
             </ChipGroup>
           </ExampleGroup>
           <ExampleGroup align="start">
-            <SpecLabel className="font-mono">selected</SpecLabel>
+            <SpecLabel mono>selected</SpecLabel>
             <ChipGroup type="multiple" defaultValue={['electronics']}>
               <Chip value="electronics">電子產品</Chip>
             </ChipGroup>
           </ExampleGroup>
           <ExampleGroup align="start">
-            <SpecLabel className="font-mono">disabled</SpecLabel>
+            <SpecLabel mono>disabled</SpecLabel>
             <ChipGroup type="multiple" defaultValue={[]}>
               <Chip value="electronics" disabled>電子產品</Chip>
             </ChipGroup>
           </ExampleGroup>
           <ExampleGroup align="start">
-            <SpecLabel className="font-mono">selected + disabled</SpecLabel>
+            <SpecLabel mono>selected + disabled</SpecLabel>
             <ChipGroup type="multiple" defaultValue={['electronics']}>
               <Chip value="electronics" disabled>電子產品</Chip>
             </ChipGroup>

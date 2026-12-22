@@ -138,7 +138,7 @@ const InspectorInner = () => {
                 : `為這次體驗評分，目前 ${value} 星，共 5 星`}
             />
           </div>
-          <SpecLabel as="div" className="font-mono">
+          <SpecLabel as="div" mono>
             當前值：{value} / 5
           </SpecLabel>
         </div>
@@ -146,7 +146,7 @@ const InspectorInner = () => {
         {/* Right panel */}
         <div className="w-[320px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           <div className="px-4 py-1">
