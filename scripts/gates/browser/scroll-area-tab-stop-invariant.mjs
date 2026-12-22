@@ -15,6 +15,8 @@
 //      同一頁另量說明頁(視窗 1440,內容區比範例頁窄,2026-12-18 實量 938)與範例頁 1440:哪一張表放不放得下隨內容變,
 //      所以這兩格不預設結果,逐塊判兩面 —— 捲得動 ⇔ 是停點(BL-656 原本就是說明頁溢出卻沒有停點、範例頁放得下仍多一站)。
 //   N. 名稱(BL-781):傳給 ScrollArea 的 aria-label 跟 role="region" 一起掛在捲得動的 viewport 上;放得下時兩者都不掛;名稱不落在沒有角色的根層。
+//      指名量「第幾個捲動區、叫什麼」:那一頁三張表只有第 1 張給了名稱,在 700 寬就放得下(2026-12-22 PR #201:別張表捲得動、沒給名稱,
+//      被當成「名稱不見了」);受測的那一個在這個寬度放得下 = 視窗寬不對、沒量到,跟「名稱不見了」分開講。
 // 修前(0.1.0-beta.157):viewport 一律 tabindex="0" → A 在四則範例都紅(對照組實跑紀錄見 BL-042 的 commit 訊息)。
 //   C. 框畫出來(BL-510,2026-12-16):捲動區(ScrollArea viewport、AppShell 主內容區)鍵盤聚焦後,焦點框四邊每一點都真的畫在畫面上
 //      (lib/ring-edge-probe.mjs:`--ring` 換洋紅、沿四邊逐點判)。修前:捲動區裡放 DataTable 時,有定位的格 / 表頭畫在 Viewport 的 outline
@@ -52,7 +54,7 @@ import { ringEdgeGaps } from '../../lib/ring-edge-probe.mjs'
 const SLACK = 1
 
 /**
- * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: boolean, bothWays?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
+ * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: { index: number, label: string }, bothWays?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
  * @returns {string[]} 不符的那幾條
  */
 export function judge(cases) {
@@ -69,7 +71,13 @@ export function judge(cases) {
       if (v.role === 'region' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下卻標成具名區域`)
     }
     if (c.axis === 'x' && c.mustScroll && !c.viewports.some((v) => v.dx > SLACK && v.tabindex === '0')) bad.push(`${c.name}:橫向放不下應是 Tab 停點,量到 ${JSON.stringify(c.viewports)}`)
-    if (c.named && !c.viewports.some((v) => (v.dy > SLACK || v.dx > SLACK) && v.role === 'region' && v.label)) bad.push(`${c.name}:有名稱的捲動區捲得動時應是具名區域,一個都沒量到`)
+    if (c.named) {
+      const v = c.viewports[c.named.index]
+      const which = `${c.name}:第 ${c.named.index + 1} 個捲動區(名稱「${c.named.label}」)`
+      if (!v) bad.push(`${which}量不到(範例改了?)`)
+      else if (!(v.dy > SLACK || v.dx > SLACK)) bad.push(`${which}在這個寬度放得下(橫 ${v.dx}px),這一格沒量到「捲得動時具名」那一面 —— 視窗寬不對,換更窄的寬`)
+      else if (v.role !== 'region' || v.label !== c.named.label) bad.push(`${which}捲得動時應是具名區域,量到 role=${v.role ?? '沒有'}、名稱=${v.label ?? '沒有'}`)
+    }
     if (c.mustScroll && !c.viewports.some((v) => (v.dy > SLACK || v.dx > SLACK) && v.tabindex === '0')) {
       bad.push(`${c.name}:長內容應捲得動且是 Tab 停點,量到 ${JSON.stringify(c.viewports)}`)
     }
@@ -89,10 +97,12 @@ const SELFTEST_TABLE = [
   ['橫向放得下仍是停點(手寫 tabIndex 的修前形狀)', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: '0', dy: 0, dx: 0 }] }], false],
   ['寬視窗仍放不下 = 沒量到放得下那一面', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: '0', dy: 0, dx: 40 }] }], false],
   ['正確:同一則窄的是停點而且具名、寬的不是', [
-    { name: '教學表格(窄)', mustScroll: true, axis: 'x', named: true, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: 'region', label: '決策樹' }] },
+    { name: '教學表格(窄)', mustScroll: true, axis: 'x', named: { index: 0, label: '決策樹' }, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: 'region', label: '決策樹' }, { tabindex: '0', dy: 0, dx: 140, role: null, label: null }] },
     { name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: null, dy: 0, dx: 0, role: null, label: null }] },
   ], true],
-  ['名稱落在沒有角色的根層(BL-781 修前)', [{ name: '教學表格(窄)', mustScroll: true, axis: 'x', named: true, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: null, label: null, rootLabel: '決策樹' }] }], false],
+  ['名稱落在沒有角色的根層(BL-781 修前)', [{ name: '教學表格(窄)', mustScroll: true, axis: 'x', named: { index: 0, label: '決策樹' }, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: null, label: null, rootLabel: '決策樹' }] }], false],
+  ['給了名稱、捲得動卻沒有角色與名稱', [{ name: '教學表格(窄)', mustScroll: true, axis: 'x', named: { index: 0, label: '決策樹' }, viewports: [{ tabindex: '0', dy: 0, dx: 300, role: null, label: null }] }], false],
+  ['給了名稱的那張放得下、捲得動的是別張 = 沒量到(2026-12-22 PR #201)', [{ name: '教學表格(700)', mustScroll: true, axis: 'x', named: { index: 0, label: '決策樹' }, viewports: [{ tabindex: null, dy: 0, dx: 0, role: null, label: null }, { tabindex: '0', dy: 0, dx: 140, role: null, label: null }] }], false],
   ['放得下卻標成具名區域', [{ name: '教學表格(寬)', mustScroll: false, mustFit: true, viewports: [{ tabindex: null, dy: 0, dx: 0, role: 'region', label: '決策樹' }] }], false],
   ['說明頁有一張表放不下卻沒有停點(BL-656 修前形狀)', [{ name: '說明頁', mustScroll: false, bothWays: true, viewports: [{ tabindex: null, dy: 0, dx: 0 }, { tabindex: null, dy: 0, dx: 297 }] }], false],
   ['正確:說明頁放得下的不是停點、放不下的是', [{ name: '說明頁', mustScroll: false, bothWays: true, viewports: [{ tabindex: null, dy: 0, dx: 0 }, { tabindex: '0', dy: 0, dx: 297 }] }], true],
@@ -158,18 +168,19 @@ const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
 const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
 const VP = '[data-radix-scroll-area-viewport]'
 
-/** 橫向那一對:教學表格欄不換行,最寬的一張 1235px → 700 寬一定放不下、1920 寬一定放得下 */
+/** 橫向那一對:教學表格欄不換行,三張表 2026-12-22 實量寬 525(給了名稱的那張)/ 780 / 572px → 手機寬 390 每張都放不下、1920 寬每張都放得下。
+ *  範例的字改短改長會改這三個寬度;對不上時判定會說「視窗寬不對」,不會安靜地沒量到 */
 const TABLE_PAGE = 'design-system-patterns-item-anatomy--icon-action-primitive-decision'
 /** 同一頁的說明頁:這一則在說明頁裡的容器是 `#story--<id>`(它最後才畫,等它的捲動區出現才量) */
 const TABLE_DOCS = 'design-system-patterns-item-anatomy--docs'
-/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 有名稱 / 逐塊判兩面 / 說明頁] */
+/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 給了名稱的是第幾個、叫什麼 / 逐塊判兩面 / 說明頁] */
 const STORIES = [
   ['對話框「開啟狀態」(短表單)', 'design-system-components-dialog-展示--open-snapshot', false, null],
   ['側邊面板「開啟狀態」', 'design-system-components-sheet-展示--open-snapshot', false, null],
   ['AgentPanel「新對話(空狀態)」', 'design-system-components-agentpanel-展示--new-conversation', false, null],
   ['FileViewer「不支援的檔案類型」', 'design-system-components-fileviewer-展示--fallback-unknown-type', false, '#storybook-root button'],
   ['對話框「長內容:開啟狀態」', 'design-system-components-dialog-展示--long-content-open', true, null],
-  ['教學表格「圖示動作通用零件決策」(視窗寬 700)', TABLE_PAGE, true, null, { width: 700, axis: 'x', named: true }],
+  ['教學表格「圖示動作通用零件決策」(視窗寬 390)', TABLE_PAGE, true, null, { width: 390, axis: 'x', named: { index: 0, label: '圖示動作 3 步決策樹(可橫向捲動)' } }],
   ['教學表格「圖示動作通用零件決策」(視窗寬 1920)', TABLE_PAGE, false, null, { width: 1920, mustFit: true }],
   ['教學表格「圖示動作通用零件決策」(視窗寬 1440)', TABLE_PAGE, false, null, { width: 1440, bothWays: true }],
   ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],

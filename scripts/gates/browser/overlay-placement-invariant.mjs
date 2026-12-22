@@ -36,6 +36,7 @@
  *            每次重繪都產生新的 style 物件)→ 沒有例外、觸發點還在、滑過打開提示;T-suppressed-open = 從壓住(`open={false}`、沒有
  *            onOpenChange)直接變 `open={true}`(tooltip.spec.md「受控開關」的受控用法)→ 沒有例外、觸發點還在、提示打開。
  *            T 列在 DS 鎖檔的 React 與產品範本的 React 19 各跑一趟(後者 id 加 `-react19`;2026-12-22 BL-650)。
+ *            突變也要在兩趟都紅;只在 React 18 發生的根因標 `react18Only`,React 19 那一列另有突變(tooltip-suppressed-open-not-live)證明會紅(2026-12-22 PR #201)。
  *            對照列 C-trigger-strict-dev:StrictMode 那一掛的掛載 layout effect 跑 2 次、一般模式 1 次 —— 證明 harness 真的是開發版、
  *            StrictMode 真的有重跑(否則 T-suppressed-open 的綠燈是零證據,M37)。
  *            2026-12-15(0.1.0-beta.165 合回點 CI 讀回:action-bar-toolbar F2 收成只剩圖示、鍵盤焦點在它身上時提示是空的):
@@ -227,9 +228,21 @@ const MUTANTS = [
     what: 'Tooltip 觸發點轉接改回 updater 函式比 prev(BL-481 7f4219c2):StrictMode 重跑的 layout effect 在 passive 階段送出、優先序較低,'
       + '之後的更新每次重繪都從舊 base 重放、updater 每次回傳新物件 → 停不下來',
     file: 'components/Tooltip/tooltip.tsx',
+    // 只有 React 18:低優先序的更新在同步重繪時被跳過、之後重放,才會停不下來。React 19 一次重繪就把 Sync / InputContinuous / Default 三級一起做完
+    //(react-dom 19.3.1 getHighestPriorityLanes 的 `lanes & 42`;18.3.1 同名函式三級各自回傳),沒有「跳過再重放」這一步 —— 2026-12-22 CI 實測照綠。
+    // React 19 那一列由 tooltip-suppressed-open-not-live 證明會紅
+    react18Only: true,
     expectRed: ['T-suppressed-open'],
     apply: (src) => replaceOnce(src, /      const prev = lastRelayed\.current\n      if \(prev && sameRelayed\(prev, attrs, handlerKeys\)\) return\n      const changed = \{ attrs, handlerKeys \}\n      lastRelayed\.current = changed\n      setRelayed\(changed\)\n/,
       '      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))\n'),
+  },
+  {
+    id: 'tooltip-suppressed-open-not-live',
+    what: '壓住過的提示只有改回不受控(open 不傳)才接上 Radix,漏接「直接變 open={true}」:觸發點與內容都沒掛上 → 提示不打開(不分 React 版本)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-suppressed-open'],
+    apply: (src) => replaceOnce(replaceOnce(src, /  if \(!suppressed && !everLive\) setEverLive\(true\)\n/, '  if (openProp === undefined && !everLive) setEverLive(true)\n'),
+      /value=\{everLive \|\| !suppressed\}/, 'value={everLive}'),
   },
   {
     id: 'tooltip-live-at-mount-relayed',
@@ -451,6 +464,8 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
 const treeReactMajor = Number.parseInt(RADIX_TREE.react ?? '0', 10)
 const REACT19_FROM = treeReactMajor >= 19 ? null : REACT19_TEMPLATE
+/** 突變該紅的列:T 列在 React 18 的樹上另有 `-react19` 那一趟,同一個突變兩趟都要紅;`react18Only` 的突變只紅 React 18 那一趟 */
+const wantedRed = (m) => m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
 
 /**
  * A 列的 harness:Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(workspace 回報的寫法),一般模式 / StrictMode / Activity 由藏到顯
@@ -995,10 +1010,11 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
 
 async function runVariant(page, label, mutate, opts) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
-  const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV })
+  // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
+  const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
   // DS 鎖檔是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
-  const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
-  const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
+  const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
+  const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
   let checks
@@ -1056,10 +1072,14 @@ try {
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
     for (const m of MUTANTS) {
+      if (m.react18Only && !REACT19_FROM) {
+        console.log(`\n── 突變 ${m.id}:不跑 —— 這棵樹是 React ${RADIX_TREE.react},這個根因只在 React 18 發生 ──`)
+        continue
+      }
       const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
       report(result)
       const red = redIds(result.checks)
-      const want = m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM ? [id, `${id}-react19`] : [id])).sort()
+      const want = wantedRed(m)
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
@@ -1073,7 +1093,7 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+      console.log(`\n✓ selftest:${MUTANTS.filter((m) => REACT19_FROM || !m.react18Only).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
     }
   }
 } catch (error) {
