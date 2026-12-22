@@ -7,7 +7,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ScrollArea, ScrollBar } from './scroll-area'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { STRIPE_PRODUCTS, PRODUCT_COLUMNS } from '@/design-system/stories-helpers/data/stripe-products'
 
@@ -58,8 +58,7 @@ export const Overview: Story = {
         <H3>捲動區 ScrollArea</H3>
         <Desc>外層決定可用尺寸，內容在內層捲動。捲軸疊在內容上方，不會改變欄寬。</Desc>
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -75,16 +74,13 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>捲軸 ScrollBar</H3>
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -94,9 +90,7 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),
@@ -112,7 +106,7 @@ export const Inspector: Story = {
         <ScrollArea className="h-[200px] w-[320px] max-w-full border border-border rounded-md bg-surface">
           <PreviewList />
         </ScrollArea>
-        <table className="text-caption border-collapse">
+        <DocTable>
           <thead><tr><Th>部位</Th><Th>樣式</Th></tr></thead>
           <tbody>
             <tr><Td>可視區</Td><Td mono>flex-1 min-h-0 w-full rounded-[inherit]</Td></tr>
@@ -120,7 +114,7 @@ export const Inspector: Story = {
             <tr><Td>滑塊</Td><Td mono>rounded-full</Td></tr>
             <tr><Td>鍵盤焦點</Td><Td mono>focus-visible:focus-ring-inset</Td></tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </div>
   ),
@@ -134,7 +128,7 @@ export const ColorMatrix: Story = {
       <Desc>軌道保持透明。只有指標移到滑塊上時，滑塊才會加深。</Desc>
       <ScrollArea>
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <table className="border-collapse">
+        <DocTable>
           <thead><tr><Th>元素</Th><Th>預設</Th><Th>指標移入</Th></tr></thead>
           <tbody>
             <tr>
@@ -148,7 +142,7 @@ export const ColorMatrix: Story = {
               <Td><TokenCell token="--scrollbar-thumb-hover" /></Td>
             </tr>
           </tbody>
-        </table>
+        </DocTable>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
     </div>
@@ -161,8 +155,7 @@ export const SizeMatrix: Story = {
     <div>
       <H3>捲軸尺寸</H3>
       <Desc>兩個方向的捲軸厚度都固定為 10px，不隨內容字級或頁面密度改變。</Desc>
-      <ScrollArea>
-        <table className="text-caption border-collapse">
+      <DocTable>
           <thead><tr><Th>部位</Th><Th>尺寸</Th><Th>樣式</Th></tr></thead>
           <tbody>
             <tr><Td>垂直捲軸</Td><Td>寬 10px</Td><Td mono>w-2.5</Td></tr>
@@ -170,9 +163,7 @@ export const SizeMatrix: Story = {
             <tr><Td>滑塊與軌道邊緣的內距</Td><Td>1px</Td><Td mono>p-[1px]</Td></tr>
             <tr><Td>滑塊端點</Td><Td>全圓角</Td><Td mono>rounded-full</Td></tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </div>
   ),
 }
@@ -192,7 +183,7 @@ export const OrientationBehavior: Story = {
 
       <div>
         <H3>捲軸顯示時機</H3>
-        <table className="text-caption border-collapse">
+        <DocTable>
           <thead><tr><Th>type</Th><Th>顯示條件</Th></tr></thead>
           <tbody>
             <tr><Td mono>hover（預設）</Td><Td>內容溢出且指標在區域內。只用鍵盤捲動時不會浮出。</Td></tr>
@@ -200,7 +191,7 @@ export const OrientationBehavior: Story = {
             <tr><Td mono>always</Td><Td>持續顯示軌道。</Td></tr>
             <tr><Td mono>auto</Td><Td>只要內容溢出就顯示。</Td></tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </ExampleStack>
   ),

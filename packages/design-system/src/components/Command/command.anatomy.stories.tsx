@@ -15,9 +15,8 @@ import {
   CommandGroup,
   CommandItem,
 } from './command'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { fn } from 'storybook/test'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/設計規格',
@@ -57,8 +56,7 @@ export const Overview: Story = {
 
       <div>
         <H3>結構元件</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>元件</Th><Th>作用</Th></tr></thead>
             <tbody>
               <tr><Td mono>Command</Td><Td>管理搜尋文字與鍵盤反白位置。</Td></tr>
@@ -68,9 +66,7 @@ export const Overview: Story = {
               <tr><Td mono>CommandItem</Td><Td>可執行的項目，透過 onSelect 回報選擇。</Td></tr>
               <tr><Td mono>CommandEmpty</Td><Td>與 CommandList 同層，沒有結果時顯示訊息。載入時可在此放 CommandLoading。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
     </div>

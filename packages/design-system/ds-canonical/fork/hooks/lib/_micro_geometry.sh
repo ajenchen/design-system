@@ -1200,22 +1200,49 @@ def is_label_glyph(lines, node):
     )
 
 
+# 名字就說它裝的是元件、不是一段字的運算式:{children}、{actions}、{renderToolbar()}、{row.icon}
+opaque_name = re.compile(r"(?i)^(?:render\w*|\w*(?:children|content|body|actions?|buttons?|toolbar|slot|extra|prefix|suffix|header|footer|icon|nodes?|elements?|view|items|controls?|links|tags|badges?|component))$")
+
+
+def is_text_expression(expr):
+    """運算式只會畫出一段字:裡面沒有元素、沒有 .map(,也沒有名字說它裝的是元件的變數或函式。"""
+    bare = re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'", '""', expr)
+    if not bare.strip() or "<" in bare or re.search(r"\.map\s*\(", bare):
+        return False
+    # 後面接 . 的只是資料的來源(items.length、row.name),看最後一段
+    return not any(opaque_name.match(word) for word in re.findall(r"[A-Za-z_$][\w$]*(?!\s*\??\.|[\w$])", bare))
+
+
 def is_inline_label(lines, node):
-    """一行字與它自己的圖示 / 色點(判準與出處見 registry inline_label.rationale)。"""
+    """一行字與它自己的圖示 / 色點(判準與出處見 registry inline_label.rationale)。看不出畫什麼的運算式 = 不放行。"""
     attrs = node["attrs"]
     if not has_utility(attrs, "flex") or has_utility(attrs, "flex-col") or not has_any_utility(attrs, alignments):
         return False
-    inner = node_inner_text(lines, node)
-    kids = [kid for kid, _ in dom_children(node)]
+    if node["self_closing"] or node.get("close_start") is None:
+        return False
+    drawn_steps[0] = 0
+    text, starts, at = jsx_tree(lines)["text"], node_starts(lines), node["open_end"] + 1
+    kids, words = [], False
+    while at < node["close_start"]:
+        if text[at] == "<" and at in starts:
+            end = starts[at].get("end_offset")
+            got = drawn(lines, at, end, 1) if end else None
+        elif text[at] == "{":
+            end = close_of(lines, at, node["close_start"])
+            got = drawn(lines, at + 1, end - 1, 1) if end else None
+            if end and got is None and is_text_expression(text[at + 1:end - 1]):
+                got, words = [], True
+        else:
+            words, end, got = words or not text[at].isspace(), at + 1, []
+        if end is None or got is None or any(many for _, many in got):
+            return False
+        kids, at = kids + [kid for kid, _ in got], end
     glyphs = [kid for kid in kids if is_label_glyph(lines, kid)]
-    texts = [kid for kid in kids if kid not in glyphs]
-    if len(glyphs) != 1 or ".map(" in inner or any(kid["name"] not in inline_label["text_elements"] for kid in texts):
+    texts = [kid for kid in kids if not is_label_glyph(lines, kid)]
+    # 文字元素最多一個:圖示接三個連結或三段數值是一排並列的東西,不是一行字
+    if len(glyphs) != 1 or len(texts) > 1 or not (texts or words):
         return False
-    if any(sub["name"] not in inline_label["text_elements"] for kid in texts for sub in iter_subtree(kid)):
-        return False
-    # 圖示以外要有字:一個文字元素,或直接寫在裡面的字 / 運算式
-    return bool(texts) or bool(re.search(r"[^\s{}]", inner[:glyphs[0]["start_offset"] - node["open_end"] - 1]
-                                         + inner[glyphs[0]["end_offset"] - node["open_end"] - 1:]))
+    return all(sub["name"] in inline_label["text_elements"] for kid in texts for sub in [kid, *iter_subtree(kid)])
 
 
 def owner_is_micro(lines, node, tokens):
@@ -1740,8 +1767,12 @@ def spec_pattern_owner_ok(lines, node, pattern):
     if "ancestor_any" in pattern and not has_ancestor(node, set(pattern["ancestor_any"])):
         return False
     if "direct_children_all" in pattern:
-        kids = [kid for kid, _ in dom_children(node)]
-        if len(kids) < pattern["direct_children_min"] or any(kid["name"] not in pattern["direct_children_all"] for kid in kids):
+        # 跟一排 Tag 同一個判法:展開運算式與 .map(,有文字或看不出畫什麼({children}、{items.map(renderCard)})= 不放行
+        drawn_steps[0] = 0
+        kids = drawn_children(lines, node)
+        if kids is None or len(kids) < pattern["direct_children_min"] or any(
+            kid["name"].removeprefix("DS.") not in pattern["direct_children_all"] for kid, _ in kids
+        ):
             return False
     if "field_children_min" in pattern and not is_rule5_field_row(node, pattern["field_children_min"]):
         return False

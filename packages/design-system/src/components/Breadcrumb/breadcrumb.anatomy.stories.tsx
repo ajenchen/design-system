@@ -16,9 +16,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { H3, Desc, Td, Th, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Swatch, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 type InspectorArgs = {
   size: 'sm' | 'md' | 'lg'
@@ -63,8 +62,7 @@ export const Overview: Story = {
 
       <div>
         <H3>結構元件</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>元件</Th><Th>作用</Th><Th>HTML</Th></tr></thead>
             <tbody>
               <tr><Td mono>Breadcrumb</Td><Td>外層 nav,aria-label="麵包屑"</Td><Td mono>&lt;nav&gt;</Td></tr>
@@ -75,9 +73,7 @@ export const Overview: Story = {
               <tr><Td mono>BreadcrumbSeparator</Td><Td>ChevronRight 分隔符</Td><Td mono>&lt;li role="presentation"&gt;</Td></tr>
               <tr><Td mono>BreadcrumbEllipsis</Td><Td>中間層過多時可點擊展開的省略符</Td><Td mono>&lt;button type="button"&gt;</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -163,8 +159,7 @@ export const ColorMatrix: Story = {
         <Desc>
           目前頁面用較深的文字，不額外加粗。滑過上層連結會變成主色，滑過省略按鈕則顯示中性底色。
         </Desc>
-        <ScrollArea className="mb-4">
-          <table className="text-caption border-collapse min-w-[640px]">
+        <DocTable>
             <thead>
               <tr>
                 <Th>節點類型</Th>
@@ -204,9 +199,7 @@ export const ColorMatrix: Story = {
                 <Td mono>aria-label="顯示折疊路徑"</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
@@ -261,17 +254,14 @@ export const SizeMatrix: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>與頁面標題配對</H3>
-        <ScrollArea className="mb-4">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Size</Th><Th>字體 Token</Th><Th>Separator icon</Th><Th>配對 title</Th><Th>使用場景</Th></tr></thead>
             <tbody>
               <tr><Td mono>sm</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td mono>text-h4(20px)</Td><Td>Dialog / panel / drawer header</Td></tr>
               <tr><Td mono>md ★default</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td mono>text-h3(24px)</Td><Td>一般頁面 header</Td></tr>
               <tr><Td mono>lg</Td><Td mono>text-body-lg(16px)</Td><Td mono>20px</Td><Td mono>text-h2(32px)</Td><Td>Detail page hero / landing</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <div className="flex flex-col gap-6">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <div key={size} className="border border-dashed border-divider rounded-md p-4">

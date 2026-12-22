@@ -16,29 +16,14 @@ import { fn } from 'storybook/test'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, SectionDescription } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { DocTable, DocText, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, SectionDescription, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Tooltip/設計規格',
   parameters: { layout: 'padded' },
 }
 export default meta
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   區段標題 / 說明走共用 ExampleSection(標題 ↔ 說明 2px、標題區 → 內容 loose 跟密度;2026-10-28 A4,
-   之前本檔自帶 H3 / Desc,標題 ↔ 說明 4px、標題區 → 內容寫死 12 / 16)。Th / Td 是本檔表格的列樣式,留在本檔。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 /* Zone colors for blueprint */
 const Z = {
@@ -50,10 +35,10 @@ const Z = {
 }
 
 const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typeof Z.pad; label: string; sub?: string }) => (
-  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5"
-    style={{ width: w, height: h ?? '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none" style={{ color: color.text }}>{sub}</span>}
+  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
+    style={{ minWidth: w, height: h ?? '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
+    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    {sub && <span className="text-caption font-mono" style={{ color: color.text }}>{sub}</span>}
   </div>
 )
 
@@ -75,27 +60,27 @@ export const Overview = {
               {[
                 { name: 'Content', color: 'info' },
               ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             {/* sideOffset */}
             <div className="flex flex-col items-center py-1">
-              <span className="text-[10px] font-mono text-fg-muted">sideOffset 8px</span>
+              <SpecLabel className="font-mono">sideOffset 8px</SpecLabel>
               <div className="w-px h-3 bg-divider" />
             </div>
             {/* Trigger */}
             <div className="inline-flex items-center border-2 border-dashed rounded-md px-3 py-2"
               style={{ borderColor: 'var(--success)' }}>
-              <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+              <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                 style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>Trigger</span>
             </div>
-            <span className="text-[10px] text-fg-muted font-mono mt-1">asChild — 套用至子元件</span>
+            <SpecLabel className="font-mono mt-1">asChild — 套用至子元件</SpecLabel>
           </div>
 
           {/* Live example */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">即時預覽</span>
+            <SpecLabel className="font-medium">即時預覽</SpecLabel>
             {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「Tooltip — 純文字」那則) */}
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
@@ -110,8 +95,7 @@ export const Overview = {
 
       {/* Composition parts */}
       <ExampleSection title="組合零件">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable align="middle">
             <thead><tr><Th>零件</Th><Th>元素</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -123,15 +107,12 @@ export const Overview = {
                 <tr key={part}><Td mono>{part}</Td><Td mono>{el}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Props */}
       <ExampleSection title="Props（TooltipContent）">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -144,13 +125,11 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       <ExampleSection title="連續查看提示" paragraph>
-        <p>首次停留 500ms 後顯示（<code>delayDuration</code>）。關閉後 300ms 內移到下一個觸發點，提示立即出現（<code>skipDelayDuration</code>）。超過這段時間就要重新等待。</p>
+        <DocText>首次停留 500ms 後顯示（<code>delayDuration</code>）。關閉後 300ms 內移到下一個觸發點，提示立即出現（<code>skipDelayDuration</code>）。超過這段時間就要重新等待。</DocText>
       </ExampleSection>
     </div>
   ),
@@ -171,7 +150,7 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Side</span>
+          <SpecLabel className="w-16 shrink-0">Side</SpecLabel>
           <SegmentedControl size="sm" aria-label="Side" value={side} onValueChange={(v) => setSide(v as SideKey)}>
             {(['top', 'right', 'bottom', 'left'] as const).map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
@@ -193,15 +172,15 @@ const InspectorInner = () => {
 
           {/* Blueprint: Content internal structure */}
           <div className="flex flex-col gap-2">
-            <span className="text-[11px] text-fg-muted font-medium">Content 內部結構</span>
-            <div className="flex items-center gap-4 text-[10px]">
+            <SpecLabel className="font-medium">Content 內部結構</SpecLabel>
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.pad, l: '水平內距' }, { c: Z.content, l: '文字' }, { c: Z.gap, l: '垂直內距' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 44, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
@@ -223,7 +202,7 @@ const InspectorInner = () => {
         {/* Right: token panel */}
         <div className="flex flex-col gap-0 min-w-[260px] border border-divider rounded-md overflow-hidden">
           <div className="px-3 py-2 bg-surface-raised border-b border-divider">
-            <span className="text-[12px] font-semibold text-fg-secondary">Token Details</span>
+            <SpecLabel tone="secondary" className="font-semibold">Token Details</SpecLabel>
           </div>
 
           <div className="px-3 py-1">
@@ -232,8 +211,8 @@ const InspectorInner = () => {
                 <Swatch value="--tooltip" size="md" />
                 <span>--tooltip</span>
               </span>
-              <div className="text-[10px] text-fg-muted mt-0.5">light: --color-neutral-9-opaque</div>
-              <div className="text-[10px] text-fg-muted">dark: --color-neutral-5-opaque</div>
+              <SpecLabel as="div" className="mt-0.5">light: --color-neutral-9-opaque</SpecLabel>
+              <SpecLabel as="div">dark: --color-neutral-5-opaque</SpecLabel>
             </PropRow>
             <PropRow label="text">
               <TkVal token="text-on-emphasis" value="白色（深底反白文字）" />
@@ -301,7 +280,7 @@ export const PlacementReference = {
       <div className="grid grid-cols-2 gap-6 max-w-[600px]">
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
           <div key={s} className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] font-mono text-fg-muted font-medium">side="{s}"</span>
+            <SpecLabel className="font-mono font-medium">side="{s}"</SpecLabel>
             <div className="px-8 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
               <Tooltip defaultOpen>
                 <TooltipTrigger asChild>
@@ -320,8 +299,7 @@ export const PlacementReference = {
       <ExampleSection title="動畫" description="依實際顯示方向滑入。">
         {/* 表格與它下方那句說明是 labeling(說明級的字替緊鄰的表格補一句)→ tight(layoutSpace.spec.md「親疏 3 級」Functional 交互的 labeling) */}
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Side</Th><Th>進場動畫</Th><Th>出場動畫</Th></tr></thead>
             <tbody>
               {[
@@ -334,9 +312,7 @@ export const PlacementReference = {
               ))}
               <tr><Td mono>共通</Td><Td mono>fade-in-0 + zoom-in-95</Td><Td mono>fade-out-0 + zoom-out-95</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <SectionDescription>縮放原點由 --radix-tooltip-content-transform-origin 決定。</SectionDescription>
         </div>
       </ExampleSection>
@@ -351,12 +327,12 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleSection title="鍵盤與讀屏" paragraph>
-      <ul className="list-disc pl-5">
+      <TutorialList>
         <li>按 Tab 聚焦時顯示提示，焦點和焦點框都留在觸發點。按 Esc 關閉，或按 Tab 移往下一項。</li>
         <li>觸發點以 <code>aria-describedby</code> 連到 <code>role="tooltip"</code>。若提示與讀屏名稱相同，省略這份描述，保留原有描述。</li>
         <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
-      </ul>
-      <a className="text-primary underline hover:text-primary-hover" href="https://www.radix-ui.com/primitives/docs/components/tooltip#accessibility" target="_blank" rel="noreferrer">Radix 鍵盤操作說明</a>
+      </TutorialList>
+      <DocText><a href="https://www.radix-ui.com/primitives/docs/components/tooltip#accessibility" target="_blank" rel="noreferrer">Radix 鍵盤操作說明</a></DocText>
     </ExampleSection>
   ),
 }

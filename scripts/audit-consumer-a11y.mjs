@@ -830,7 +830,8 @@ export async function loadInstalledUiGeometry({ resolveFrom = SCRIPT_PATH, modul
   for (const name of ['UI_GEOMETRY_PROBE', 'judgeUiGeometry', 'describeUiGeometryViolation', 'loadUiGeometryContract']) {
     if (typeof mod[name] !== 'function') throw new Error(`${modulePath} 沒有 ${name}`)
   }
-  return { probe: mod.UI_GEOMETRY_PROBE, judge: mod.judgeUiGeometry, describe: mod.describeUiGeometryViolation, contract: mod.loadUiGeometryContract(), path: modulePath }
+  if (typeof mod.loadAcceptedContrast !== 'function') throw new Error(`${modulePath} 沒有 loadAcceptedContrast`)
+  return { acceptedContrast: mod.loadAcceptedContrast(), probe: mod.UI_GEOMETRY_PROBE, judge: mod.judgeUiGeometry, describe: mod.describeUiGeometryViolation, contract: mod.loadUiGeometryContract(), path: modulePath }
 }
 
 /**
@@ -1256,16 +1257,41 @@ export async function auditUrlWithAxe({
       await assertTarget()
       // axe 會因其他元素出現而為同一節點改寫 selector。用頁內物件辨識，不改 DOM；
       // 跨 frame 沒有 elementRef，保留 axe 的完整 target 路徑。
-      const probe = await sample.evaluateHandle(() => {
+      const probe = await sample.evaluateHandle(({ accepted, overlay }) => {
         const ids = new WeakMap()
         let serial = 0
+        // 1. 浮層打開時,背後 aria-hidden 的內容正被遮罩蓋住,那個當下的字色不判(入口頁已經量過它平常的樣子)。
+        // 2. DS 自己畫、規格已接受對比的元素不判(accepted-contrast.json):認元素,也認字色真的是那顆 token。
+        //    浮層自己裡面標 aria-hidden 的字仍然看得到、照判。
+        const behindOverlay = (el) => {
+          const hidden = overlay && el?.closest('[aria-hidden="true"]')
+          return Boolean(hidden) && !hidden.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]')
+        }
+        const skipContrast = (node) => {
+          const el = node.element
+          if (!el) return false
+          if (behindOverlay(el)) return true
+          if (!accepted || !accepted.selectors.some((selector) => el.matches(selector))) return false
+          const ratio = Math.max(0, ...(node.any ?? []).map((check) => check.data?.contrastRatio ?? 0))
+          if (ratio < accepted.minContrast) return false
+          const swatch = document.createElement('span')
+          swatch.style.color = `var(${accepted.token})`
+          el.append(swatch)
+          const same = getComputedStyle(swatch).color === getComputedStyle(el).color && getComputedStyle(el).getPropertyValue(accepted.token).trim() !== ''
+          swatch.remove()
+          return same
+        }
         return async () => {
-          const { violations, incomplete } = await window.axe.run({
+          const { violations: raw, incomplete } = await window.axe.run({
             runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations', 'incomplete'], elementRef: true,
           })
+          const violations = raw
+            .map((rule) => rule.id === 'color-contrast' ? { ...rule, nodes: rule.nodes.filter((node) => !skipContrast(node)) } : rule)
+            .filter((rule) => rule.nodes.length)
           // axe 判不出的項目只傳回規則與原因。避免把背景重疊、文字太短等情況算成通過或既有欠債。
           const review = new Set()
           for (const { id, nodes } of incomplete) for (const node of nodes) {
+            if (id === 'color-contrast' && behindOverlay(node.element)) continue
             const reason = node.any?.find((check) => check.data?.messageKey)?.data.messageKey
             review.add(typeof reason === 'string' && /^[a-z0-9_-]+$/i.test(reason) ? `${id}/${reason}` : id)
           }
@@ -1277,7 +1303,7 @@ export async function auditUrlWithAxe({
           }
           return { violations, review: [...review] }
         }
-      })
+      }, { accepted: uiGeometry?.acceptedContrast ?? null, overlay: target !== null })
       const review = new ManualReview()
       const scan = async (width) => {
         const result = await probe.evaluate((run) => run())

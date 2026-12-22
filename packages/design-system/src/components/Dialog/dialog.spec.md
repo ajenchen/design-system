@@ -44,6 +44,7 @@ Modal 對話框，基於 Radix Dialog。用於**需要使用者注意力、阻�
 | 短暫的操作回饋（成功 / 失敗訊息）| `Toast` | Dialog 會阻斷流程，Toast 非阻斷 |
 | 持久的頁面內通知 | `Alert` | Alert 是 inline 嵌入，不浮起 |
 | 要邊看背後的清單邊編輯其中一項（看得到、點不到）| `Sheet` | Sheet 從側邊滑入，視覺更輕、常搭配列表 detail |
+| 開著時背後某一塊還要能操作 | 仍用 Dialog,該塊交給 `persistentElements`(見「並存」) | 不自己傳 `modal={false}`:少了遮罩、背景隔離與框外事件守衛 |
 | 浮動的精簡選單 | `DropdownMenu` / `Popover` | Dialog 是 modal,DropdownMenu/Popover 是輕量浮層 |
 | Hover 才出現的輔助資訊 | `Tooltip` / `HoverCard` | Dialog 需要明確觸發,hover 不該是 modal 觸發 |
 

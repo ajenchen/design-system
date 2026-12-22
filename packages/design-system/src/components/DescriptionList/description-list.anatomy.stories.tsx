@@ -9,8 +9,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DescriptionList, DescriptionItem } from './description-list'
 import { ExampleStack, ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/DescriptionList/設計規格',
@@ -34,23 +33,19 @@ export const Overview: Story = {
       <div>
         <H3>文字樣式</H3>
         <Desc>標籤與值都用 14px 字級、1.5 倍行高，以顏色區分層級。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Part</Th><Th>HTML</Th><Th>Typography</Th></tr></thead>
             <tbody>
               <tr><Td mono>label</Td><Td mono>&lt;dt&gt;</Td><Td mono>text-body(14px)+ text-fg-secondary(neutral-8)</Td></tr>
               <tr><Td mono>value</Td><Td mono>&lt;dd&gt;</Td><Td mono>text-body(14px)+ text-foreground(neutral-9)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>間距</H3>
         <Desc>同一組標籤和值的距離比兩組之間更近。切換密度時，列距會跟著改變。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Orientation</Th><Th>位置</Th><Th>Value</Th><Th>Rationale</Th></tr></thead>
             <tbody>
               <tr><Td>直式</Td><Td>標籤到值</Td><Td mono>--item-gap-label-desc-reading</Td><Td>一般文字間距 2px</Td></tr>
@@ -59,9 +54,7 @@ export const Overview: Story = {
               <tr><Td>橫式</Td><Td>標籤到值</Td><Td mono>justify-between gap-4</Td><Td>至少 16px</Td></tr>
               <tr><Td>橫式加分隔線</Td><Td>每列上下內距</Td><Td mono>py-[var(--layout-space-tight)]</Td><Td>最後一列移除下內距與底線</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),
