@@ -1248,6 +1248,47 @@ export function remediateBaseOwnCritical(cell, envs, state, base, ctx) {
   return true
 }
 
+const NOTICES_PLUGIN_IMPORT = "import { thirdPartyNoticesPlugin } from '@qijenchen/storybook-config/addons/third-party-notices/preset'"
+/**
+ * 升級說明教產品自己做的那一步(@qijenchen/storybook-config README「一般 Vite 網站要隨建置附上聲明時」):保留原有設定與外掛,只加匯入與呼叫。
+ * 回加好的全文;已經有 → null;找不到 plugins 陣列 → 丟例外(不猜)。
+ */
+export function withNoticesPlugin(source) {
+  if (/\bthirdPartyNoticesPlugin\s*\(/.test(source)) return null
+  const open = /\bplugins\s*:\s*\[/.exec(source)
+  let end = -1
+  for (let index = open ? open.index + open[0].length : source.length, depth = 1; index < source.length; index++) {
+    if ('[({'.includes(source[index])) depth++
+    else if ('])}'.includes(source[index]) && --depth === 0) { end = index; break }
+  }
+  if (end < 0) throw new Error('找不到 plugins 陣列')
+  const plugins = source.slice(0, end).trimEnd()
+  const glue = /[[,]$/.test(plugins) ? (plugins.endsWith(',') ? ' ' : '') : ', '
+  return `${NOTICES_PLUGIN_IMPORT}\n${plugins}${glue}thirdPartyNoticesPlugin()${source.slice(plugins.length)}`
+}
+
+/**
+ * 升級回合代替產品做這一步並提交,再跑它的 CI 步驟:sync-all 不代寫產品維護的 vite.config.ts,上一版範本沒有這個外掛,
+ * 少了它 audit:a11y 會以 third-party-notices 擋下(audit-consumer-a11y.mjs buildNoticesViolations)—— 那是對的,判定不放寬。
+ */
+function adoptNoticesPlugin(cell, dir, env) {
+  const changed = []
+  for (const name of listDirs(join(dir, 'apps'))) {
+    const path = `apps/${name}/vite.config.ts`
+    if (!existsSync(join(dir, path))) continue
+    try {
+      const next = withNoticesPlugin(readFileSync(join(dir, path), 'utf8'))
+      if (next === null) continue
+      writeFileSync(join(dir, path), next)
+      changed.push(path)
+    } catch (error) { cell.fail(`(upgrade)照升級說明補聲明外掛失敗:${path} ${error.message}`); return false }
+  }
+  if (!changed.length) { cell.note('(upgrade)上一版的 vite.config.ts 已有聲明外掛,不用補'); return true }
+  if (!gitCommit(cell, dir, env, 'product: add the third-party notices plugin (upgrade note)')) return false
+  cell.note(`(upgrade)照升級說明在 ${changed.join('、')} 補上聲明外掛並提交,再跑 CI 步驟`)
+  return true
+}
+
 async function upgradeRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx)
   authLine(cell, envs, state.registry)
@@ -1278,7 +1319,7 @@ async function upgradeRound(cell, ctx, state) {
     cell.item(4, 'upgrade', upgraded, upgraded
       ? `升級交易 ${ctx.previousVersion} → ${ctx.plan.init.version} 整段跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、patch 已套上提交`
       : '升級交易沒有走完(原因見上面的失敗)')
-    if (!upgraded) return
+    if (!upgraded || !adoptNoticesPlugin(cell, base.dir, envs.base)) return
   }
   const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
   if (!ci) return

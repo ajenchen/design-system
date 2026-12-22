@@ -1502,6 +1502,22 @@ suite: try {
     rmSync(workaroundFile)
     writeFileSync(backlogPath, seededBacklog)
     console.log('✅ negative: an invalid product backlog (GOV-BACKLOG-001) or an extra file in governance/backlog/ (GOV-EXTENSION-001) blocks')
+
+    // 結束前畫面稽核的收據與報告(BL-714 (a)):hook 指定寫在 governance/product-ui-audit/,治理檢查要收得下;多放別種檔 → 照擋
+    const auditDirectory = join(mirror, 'governance/product-ui-audit')
+    mkdirSync(auditDirectory, { recursive: true })
+    writeFileSync(join(auditDirectory, 'receipt.json'), JSON.stringify({ fingerprint: 'sample', report: 'governance/product-ui-audit/2026-12-22-orders.md' }))
+    writeFileSync(join(auditDirectory, '2026-12-22-orders.md'), '# Orders page audit\n')
+    const auditHome = runCheck()
+    if (auditHome.status !== 0) throw new Error(`the stop-time audit receipt and its report must pass:${auditHome.status}\n${JSON.stringify(auditHome.report.diagnostics)}`)
+    const strayAuditFile = join(auditDirectory, 'policy.mjs')
+    writeFileSync(strayAuditFile, 'export default {}\n')
+    const strayAudit = expectFailure('GOV-EXTENSION-001')
+    if (!strayAudit.report.diagnostics.some((d) => d.ruleId === 'GOV-EXTENSION-001' && d.message.includes('policy.mjs'))) {
+      throw new Error(`governance/product-ui-audit/ must hold only the receipt and .md reports:${JSON.stringify(strayAudit.report.diagnostics)}`)
+    }
+    rmSync(auditDirectory, { recursive: true })
+    console.log('✅ positive: governance/product-ui-audit/ holds the stop-time audit receipt and its reports;negative: any other file there (GOV-EXTENSION-001) blocks')
   }
 
   const newPayout = join(mirror, 'apps/template/src/NewPayoutCard.tsx')

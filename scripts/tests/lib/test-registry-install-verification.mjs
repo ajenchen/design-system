@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import * as net from 'node:net'
 import { tmpdir } from 'node:os'
@@ -77,10 +77,11 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
-import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
+import { buildNoticesViolations } from '../../audit-consumer-a11y.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -142,6 +143,49 @@ test('DS fresh starter matches installed notices without assuming old Vite setti
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設定沒補 → 紅,補了 → 綠;保留原有外掛、不猜', () => {
+  // 0.1.0-beta.167 範本的 apps/template/vite.config.ts 原文
+  const previous = "import { defineConfig } from 'vite'\nimport react from '@vitejs/plugin-react'\nimport tailwindcss from '@tailwindcss/vite'\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss()],\n})\n"
+  const readme = readFileSync(join(ROOT, 'packages/storybook-config/README.md'), 'utf8')
+  const upgraded = withNoticesPlugin(previous)
+  assert.ok(readme.includes(upgraded.split('\n')[0]), '補的那一行匯入要跟 README 教產品的一字不差')
+  assert.ok(upgraded.includes('plugins: [react(), tailwindcss(), thirdPartyNoticesPlugin()],'))
+  assert.equal(withNoticesPlugin(upgraded), null)
+  assert.equal(withNoticesPlugin(readFileSync(join(ROOT, 'apps/template/vite.config.ts'), 'utf8')), null, '現行範本已有,不補第二次')
+  assert.ok(withNoticesPlugin('x({ plugins: [\n  react({ babel: { plugins: ["a"] } }),\n] })').endsWith('plugins: [\n  react({ babel: { plugins: ["a"] } }), thirdPartyNoticesPlugin()\n] })'))
+  assert.ok(withNoticesPlugin('x({ plugins: [] })').endsWith('plugins: [thirdPartyNoticesPlugin()] })'))
+  assert.throws(() => withNoticesPlugin('export default defineConfig(base)'), /找不到 plugins 陣列/)
+
+  // 真的 vite build + 真的外掛 + audit:a11y 同一個判定
+  const app = mkdtempSync(join(tmpdir(), 'ri-notices-upgrade-'))
+  const put = (path, text) => { mkdirSync(dirname(join(app, path)), { recursive: true }); writeFileSync(join(app, path), text) }
+  try {
+    put('package.json', JSON.stringify({ type: 'module', scripts: { build: 'tsc -b && vite build' }, dependencies: { '@qijenchen/design-system': '*' }, devDependencies: { vite: '*' } }))
+    put('index.html', '<script type="module" src="./main.js"></script>')
+    put('main.js', "import { clsx } from 'clsx'\nconsole.log(clsx('a'))\n")
+    for (const name of ['vite', '@vitejs/plugin-react', '@tailwindcss/vite', 'clsx']) {
+      mkdirSync(dirname(join(app, 'node_modules', name)), { recursive: true })
+      symlinkSync(join(ROOT, 'node_modules', name), join(app, 'node_modules', name))
+    }
+    put('node_modules/@qijenchen/storybook-config/package.json', JSON.stringify({ name: '@qijenchen/storybook-config', type: 'module', exports: { './addons/third-party-notices/preset': './preset.js' } }))
+    put('node_modules/@qijenchen/storybook-config/preset.js', `export { thirdPartyNoticesPlugin } from ${JSON.stringify(join(ROOT, 'packages/storybook-config/addons/third-party-notices/plugin.ts'))}\n`)
+    const audit = (config) => {
+      put('vite.config.ts', config)
+      const built = spawnSync(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error'], { cwd: app, encoding: 'utf8' })
+      assert.equal(built.status, 0, built.stderr)
+      return buildNoticesViolations(app)
+    }
+    assert.deepEqual(audit(previous).map((item) => item.id), ['third-party-notices'])
+    assert.deepEqual(audit(upgraded), [])
+    assert.match(readFileSync(join(app, 'dist/THIRD_PARTY_NOTICES.txt'), 'utf8'), /^clsx \d/m)
+  } finally { rmSync(app, { recursive: true, force: true }) }
+
+  // 呼叫端:升級交易走完、提交之後,先補再跑 CI 步驟
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  const round = runner.slice(runner.indexOf('async function upgradeRound('), runner.indexOf('/** 在消費端跑升級交易本身'))
+  const adopt = round.indexOf('adoptNoticesPlugin(cell, base.dir, envs.base)')
+  assert.ok(adopt > round.indexOf('designSystemFullUpgrade(') && adopt < round.indexOf('runRepoCi('))
 })
 const TEMPLATE = join(ROOT, 'template/ds-product-template')
 

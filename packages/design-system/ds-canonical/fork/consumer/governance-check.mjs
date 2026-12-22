@@ -91,6 +91,8 @@ const CONTENT_DEBT_COMMAND = 'npm run governance:debt'
 // 產品自有的待辦正本(2026-12-01,BL-066):唯一住處,資料夾裡只准這一個檔;形狀與對 DS 帳本的檢查在下方「DS 待辦與暫時做法」。
 const PRODUCT_BACKLOG_DIRECTORY = 'backlog'
 const PRODUCT_BACKLOG_PATH = `governance/${PRODUCT_BACKLOG_DIRECTORY}/items.json`
+const PRODUCT_AUDIT_DIRECTORY = 'product-ui-audit'
+const PRODUCT_AUDIT_REPORT_NAME = /^[a-z0-9][a-z0-9._-]*\.md$/
 const contentDebtProposalMode = args.includes('--content-debt-proposal') ? valueOf('--content-debt-proposal') : undefined
 const contentDebtRegistrant = valueOf('--by')
 const contentDebtReason = valueOf('--reason')
@@ -1671,6 +1673,8 @@ canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.js
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/ds-dev-warning-claims.txt'))
 // 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
+// 結束前畫面稽核的收據與報告(BL-714 (a)):報告會引用被判有問題的寫法,是資料不是產品原始碼;放得進什麼檔由下方 GOV-EXTENSION-001 驗。
+canonicalReplayExcludedRoots.add(resolve(repo, `governance/${PRODUCT_AUDIT_DIRECTORY}`))
 // 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
 
@@ -3789,6 +3793,21 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
       || (lstatSync(backlogFile).mode & 0o111) !== 0
     ) {
       add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_BACKLOG_DIRECTORY} must be one real directory holding only the regular non-executable ${PRODUCT_BACKLOG_PATH}`)
+    }
+  }
+  // governance/product-ui-audit/:結束前畫面稽核的收據與報告(BL-714 (a);收據位置由 check_fork_product_quality.sh 指定,寫法見
+  // product-ui-audit 技能「判斷類逐類判」)。只准 receipt.json 與小寫檔名的 .md 報告,都是不可執行的一般檔;其他檔照擋。
+  const productAuditDirectory = join(governanceRoot, PRODUCT_AUDIT_DIRECTORY)
+  if (!allowedGovernanceEntries.has(PRODUCT_AUDIT_DIRECTORY) && pathEntryExists(productAuditDirectory)) {
+    allowedGovernanceEntries.add(PRODUCT_AUDIT_DIRECTORY)
+    const info = lstatSync(productAuditDirectory)
+    const children = !info.isSymbolicLink() && info.isDirectory() ? readdirSync(productAuditDirectory).sort() : null
+    const stray = children?.filter((name) => {
+      const file = join(productAuditDirectory, name)
+      return (name !== 'receipt.json' && !PRODUCT_AUDIT_REPORT_NAME.test(name)) || !isRegularFile(file) || (lstatSync(file).mode & 0o111) !== 0
+    })
+    if (!children || stray.length) {
+      add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_AUDIT_DIRECTORY} must be one real directory holding only non-executable receipt.json and lowercase .md reports${stray?.length ? `:${stray.join(',')}` : ''}`)
     }
   }
   const unexpected = readdirSync(governanceRoot).filter((name) => !allowedGovernanceEntries.has(name)).sort()

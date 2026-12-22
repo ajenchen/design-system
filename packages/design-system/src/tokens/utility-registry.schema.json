@@ -248,6 +248,7 @@
             "field_group_roles",
             "field_control_elements",
             "assist_chip_row",
+            "tag_row",
             "chain",
             "title_block",
             "rationale",
@@ -317,6 +318,28 @@
                 "wrap_utilities": { "$ref": "#/$defs/tokenArray" },
                 "item_component": { "$ref": "#/$defs/nonEmptyString" },
                 "item_variant": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
+              }
+            },
+            "tag_row": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gap_utilities",
+                "item_component",
+                "item_wrappers",
+                "overlay_components",
+                "typing_cells",
+                "rationale",
+                "rationale_path"
+              ],
+              "properties": {
+                "gap_utilities": { "$ref": "#/$defs/tokenArray" },
+                "item_component": { "$ref": "#/$defs/nonEmptyString" },
+                "item_wrappers": { "$ref": "#/$defs/tokenArray" },
+                "overlay_components": { "$ref": "#/$defs/tokenArray" },
+                "typing_cells": { "$ref": "#/$defs/tokenArray" },
                 "rationale": { "$ref": "#/$defs/nonEmptyString" },
                 "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
               }

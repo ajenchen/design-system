@@ -197,7 +197,7 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
 // 對不上(版本 / 聲明全文)→ 一筆 third-party-notices,併進同一份欠債清單:聲明由部署端另附這類情況用 --record 寫明是誰、為什麼。
 // 逐套件齊不齊、授權種類可不可以隨產物散布,由外掛在建置當下判(不合就中止建置);產品自製的聲明檔只看在不在,內容由產品負責。
 const NOTICES_RULE = 'third-party-notices'
-function buildNoticesViolations(appPath) {
+export function buildNoticesViolations(appPath) {
   const manifest = resolveA11yStaticFile(appPath, '/package.json')
   if (!manifest) return []
   let pkg
@@ -905,6 +905,15 @@ function entryLayoutPlan(contract, layout) {
   return plan
 }
 
+// 每次、每個 app 都說清楚這次沒量到哪裡(BL-734)。產品沒有一份頁面清單可以逐頁打開:其他網址(例 #/projects)列不出名字,
+// 建出來的其他 html 列得出來就點名。綠燈只代表量到的那些畫面。
+export function unmeasuredPages(distPath, stateCount) {
+  const pages = readdirSync(distPath, { recursive: true }).map((path) => String(path).replaceAll('\\', '/'))
+    .filter((path) => path.endsWith('.html') && path !== 'index.html').sort()
+  return `本次只量入口頁${stateCount ? `與它打得開的 ${stateCount} 個宣告狀態` : '，未宣告互動情境 (audit-states.json)'}。沒量到：這個 app 的其他頁面與網址`
+    + (pages.length ? `，含建出來的 ${pages.slice(0, 5).join('、')}${pages.length > 5 ? ` 等 ${pages.length} 個` : ''}` : '')
+}
+
 function bindEntryLayout(measurements, layout) {
   for (const { width } of UI_GEOMETRY_VIEWPORTS) {
     const measured = measurements.find(m => m.viewport?.width === width)?.result?.measured
@@ -1583,7 +1592,7 @@ export async function runConsumerA11yAudit({
       const geometryVerdict = uiGeometryAxeViolations({ measurements: measured.geometry, geometry: uiGeometry })
       logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
       const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations, ...buildNoticesViolations(join(appsDir, app))])
-      if (!auditStates.length) logger.log('  本次只量入口頁，未宣告互動情境 (audit-states.json)')
+      logger.log(`  ${unmeasuredPages(distPath, auditStates.length)}`)
       const reportReview = (sample, label) => {
         const review = reviewEntries(sample.review, label)
         if (!review.length) return
