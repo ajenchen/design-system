@@ -1035,12 +1035,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e51ee9da59629fa8981ed6e2170c8536f986dec8e457d9bd9821b1dd0bbbc53e",
+      "hash": "sha256:8b22f8c88decc75a5312b27395813663a77c7eba3e99d46db73640ffa13ad448",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 154379,
+      "size": 155633,
       "type": "file"
     },
     {
@@ -2678,7 +2678,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 105,
-      "hash": "sha256:302b5fb5c15da1c10de69be56b1cc87f2a0e11c24410a257f63898291e80674f",
+      "hash": "sha256:dcb1cd8f58698b366782e6efdfb992a68393b0cce4a47f1bc3f40596f38a6153",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1018,
-      "hash": "sha256:816c074cb14b1f274e0da6298a37e2f35c6cf8dead083281652b862a0de2dabe",
+      "hash": "sha256:34959aab5ee80a3fb6bfc7f794299f88d76f6ebc8ca1c415ae0b198058f43642",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
