@@ -396,8 +396,7 @@ View 的消費者:
 
 **例外表**(唯一去處,禁散落各元件 spec):
 - **boolean** → 顯示 unchecked 狀態(非空白非 dash)
-- **disabled** → 同該情境上文字(`-` 或空白)+ `text-fg-disabled`(M24:disabled 顯著性 > muted)
-- **Select display 傳 `placeholder`** → 顯 placeholder 而非 dash/空白(`select.tsx` `emptyText = placeholder ?? emptyDisplay`,2026-07-08 codify — 原為 spec 未載明的 code 行為)
+- **disabled** → 顏色一律 `text-fg-disabled`(M24:disabled 顯著性 > muted)。文字寫「同該情境的上文(`-` 或空白)」是 AI 2026-07-14 補記,上面的 user 原話沒有講停用;現在 Input / Textarea / 有 `placeholder` 的 Select 畫提示字,其他欄位畫 `-`,各欄位不同是已知的不一致,先不改畫面(BL-NEW-1)
 
 ### DataTable 整合
 
@@ -455,7 +454,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 - **開關預設關**:只設 `maxLength` 不會自動出現計數,要 `showCount`。【AI 推導 2026-11-26:Carbon `enableCounter = false`(<https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/react/src/components/TextArea/TextArea.tsx>)、Polaris `showCharacterCount`(<https://raw.githubusercontent.com/Shopify/polaris/main/polaris-react/src/components/TextField/TextField.tsx>)、Ant `showCount` 預設 false(<https://ant.design/components/input>)三家要另外打開;Material Web 設了上限就自動出現(計數條件只看字數與上限,<https://raw.githubusercontent.com/material-components/material-web/main/field/internal/field.ts>)】
 - **讀屏**:輸入元素的 `aria-describedby` 依序接說明、計數(計數那一格的 id = FieldContext `countId`)、「超過上限」那一行(出現時;同時是 `aria-errormessage`);那一格裡看得見的「12 / 100」對讀屏隱藏,念整句「已輸入 12 字,上限 100 字」,超過上限時念「已輸入 120 字,超過上限 20 字」(跟錯誤色同一個判斷)。字數變了、停下來 1 秒而且焦點還在這個輸入元素上,才以禮貌模式念一次目前的整句;播報區照 DS 既有形狀(sr-only + `role="status"` + `aria-live="polite"`,一直掛著只換字,`../SelectMenu/select-menu-removal-status.tsx`),放在計數那一格**外面**(放裡面的話描述會連播報一起念兩次)。「焦點還在」以輸入元素的 id 判斷:單獨用(不在 Field 裡)又沒給 `id` 時,開了計數的控件自動給輸入元素一個 id,單獨用一樣會念;沒開計數照舊不給。【AI 推導 2026-11-26:停頓 1 秒取 Carbon TextArea 字元模式的延遲(`counterMode === 'word' ? 2000 : 1000`,<https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/react/src/components/TextArea/TextArea.tsx>;Carbon 用 assertive,DS 照既有播報區一律 polite,理由同 `../../lib/drag-announcements.ts`「播報的禮貌等級 = polite」);只在聚焦時念同 Polaris(`aria-live={focus ? 'polite' : 'off'}`,<https://raw.githubusercontent.com/Shopify/polaris/main/polaris-react/src/components/TextField/TextField.tsx>)】
 - **機制**:控件經 FieldContext `registerControlCount` 把字數交給 Field(同 `registerControlError` 的做法,`./field.spec.md`「FieldContext」表),Field 把說明那一行換成「說明 + 計數」;「超過上限 N 字」那一行經 `registerControlError`;實作 `./field-count.tsx`(`useControlCharCount` / `useControlOverLimit`)。送出時的判斷:輸入元素掛 `data-over-limit`(值 = 那一句),`useFormValidation` 讀它。沒開計數的 Field,說明照舊是欄裡的直接子元素,DOM 與畫面都不變。
-- **閘**:`scripts/gates/browser/link-input-error-text-invariant.mjs` C 組(同一支閘守「控件交給 Field 畫在欄裡的一行」:錯誤說明是 E 組)—— C1 說明那一行右端 / C2 沒有說明只有計數 / C3 打字更新與上限擋字 / C4 讀屏關聯與禮貌播報 / C5 單獨用(含沒給 id 也會念)/ C6 超過上限:可以超打、計數當下變色、讀屏句、還在欄位裡不報錯、擋住模式的外部超過值同一種樣子 / C7 離開欄位才報錯(Field 錯誤區一行、紅框、aria) / C8 開始編輯收掉、刪回上限恢復 / C9 單獨用那一行、`useFormValidation` 送出時算錯;`--selftest` 對照組 M6–M20 必紅。範例:`../Textarea/textarea.stories.tsx`「在 Field 內」(有說明 + 計數、沒有說明只有計數、「分享摘要」先貼再刪 = `allowOverLimit`)。
+- **閘**:`scripts/gates/browser/link-input-error-text-invariant.mjs` C 組(同一支閘守「控件交給 Field 畫在欄裡的一行」:錯誤說明是 E 組)—— C1 說明那一行右端 / C2 沒有說明只有計數 / C3 打字更新與上限擋字 / C4 讀屏關聯與禮貌播報 / C5 單獨用(含沒給 id 也會念)/ C6 超過上限:可以超打、計數當下變色、讀屏句、還在欄位裡不報錯、擋住模式的外部超過值同一種樣子 / C7 離開欄位才報錯(Field 錯誤區一行、紅框、aria) / C8 開始編輯收掉、刪回上限恢復 / C9 單獨用那一行、`useFormValidation` 送出時算錯;`--selftest` 對照組 M6–M20 必紅。範例:`../Textarea/textarea.stories.tsx`「多行輸入與字數限制」(有說明 + 計數、沒有說明只有計數、「分享摘要」先貼再刪 = `allowOverLimit`)。
 
 ---
 

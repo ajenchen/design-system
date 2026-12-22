@@ -600,7 +600,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "mode": "644"
     },
     {
@@ -1215,7 +1215,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "mode": "644"
     },
     {
@@ -1375,7 +1375,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.tsx",
-      "sha256": "ff088c9085cffd9a8c7a2aedaebf1e82ee8e3d84228709d81134c4adcfa1e800",
+      "sha256": "5af813e4b042980fc3575fa117608ba54583b19f639f8644157c2e5a6da6cc4e",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "21bf6dbcaddb7d6d2e82c25705301de967620bf13f8bf7757f3291e0e5aabbd4",
+      "sha256": "75b545b80bf3cf7845c9d394d131864733b766881352a46780eba7498423623f",
       "mode": "644"
     },
     {
