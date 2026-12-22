@@ -97,7 +97,7 @@
 //     「新建表單停用送出鈕」在規格頁一樣是錯的(盤到 hover-card.anatomy :38 :96、time-picker.anatomy :60 :121 四筆 div 標題)。
 //     **上下疊的大距離例外**(2026-12-22,BL-826):一塊與一塊之間(控制列 ↔ 預覽 ↔ 藍圖、窄畫面疊起來的兩欄)不是量測鷹架,是版面 ——
 //     整層不收時寫死了 200 多處,密度換了也不變。收的是「上下排(flex-col、單欄 grid)的 gap、gap-y、space-y、上下外距」而且比一般密度的
-//     loose 大的固定值(STACK_OVER_PX);並排的 gap、矩陣列之間的小距離照舊是範例自己的排法。帶小標的區塊上下疊由 (f) 指到 ExampleStack。
+//     loose 大的固定值(值讀 layoutSpace.css);並排的 gap、矩陣列之間的小距離照舊是範例自己的排法。帶小標的區塊上下疊由 (f) 指到 ExampleStack。
 //   · Tokens / Patterns 只有單檔展示(story-rules.md「Title 命名與顯示」),它們就是展示層,在範圍內。
 //   · 標 tags:['test-only'] 的 story 不在範圍(連同只被它們用到的模組層小元件):story-rules.md「Technical probe visibility」
 //     說它們只服務自動化、不進側欄與 Autodocs —— 讀者看不到、消費者不會照抄,掃進來只會逼閘的夾具去貼豁免(2026-10-01 收斂)。
@@ -331,18 +331,17 @@ const ARBITRARY_SPACING_PROPERTY = /^\[(?:gap|row-gap|column-gap|padding|margin)
 /** 名字不帶 class 的變數 / 屬性裡的字串,至少兩個字、而且有一個是版面 utility,才當 class 字串(一般資料字串不會這樣長) */
 const LAYOUT_UTILITY = /^(?:[a-z0-9-]+:)*!?(?:flex|inline-flex|grid|inline-grid|block|inline-block|hidden|items-|justify-|content-|self-|place-|gap-|space-[xy]-|-?p[xytblrse]?-|-?m[xytblrse]?-|rounded|border|bg-|text-|font-|w-|h-|size-|min-|max-|overflow|relative|absolute|sticky|shrink|grow|basis-)/
 /**
- * 設計規格層的 (b) 只收「上下疊、而且比一般密度的 loose(16)大」的固定距離:那是一塊與一塊之間,該讀 --layout-space-loose(兩塊各有小標 = × 2)、跟著密度走。
+ * 設計規格層的 (b) 只收「上下疊、而且比一般密度的 loose 大」的固定距離(loose = instruments.looseMdPx,讀 layoutSpace.css):那是一塊與一塊之間,該讀 --layout-space-loose(兩塊各有小標 = × 2)、跟著密度走。
  * inline style 的 gap 看不出方向,只收明寫上下的屬性。
  */
-const STACK_OVER_PX = 16
 const STACK_WORD = /^(gap|gap-y|space-y|my|mt|mb)-(?:([0-9.]+)|\[([0-9.]+)(px|rem|em)\])$/
 const STACK_STYLE = /^style\.(?:rowGap|margin(?:Top|Bottom|Block|BlockStart|BlockEnd)):([0-9.]+)(px|rem|em)?$/
 const inPx = (n, unit) => Number(n) * (unit === 'rem' || unit === 'em' ? 16 : 1)
-function isStackDistance(token, siblings) {
+function isStackDistance(token, looseMdPx, siblings) {
   const style = STACK_STYLE.exec(token)
-  if (style) return inPx(style[1], style[2]) > STACK_OVER_PX
+  if (style) return inPx(style[1], style[2]) > looseMdPx
   const word = STACK_WORD.exec(token)
-  if (!word || (word[2] ? Number(word[2]) * 4 : inPx(word[3], word[4])) <= STACK_OVER_PX) return false
+  if (!word || (word[2] ? Number(word[2]) * 4 : inPx(word[3], word[4])) <= looseMdPx) return false
   if (word[1] !== 'gap') return true
   return siblings.has('flex-col') || (siblings.has('grid') && ![...siblings].some((w) => /^grid-cols-(?!1$)/.test(w)))
 }
@@ -902,7 +901,7 @@ function isHookSubmitState(expr, callsHook) {
  * 單檔分析 = 收集 + 分類器 + 定案。全樹掃描走 scanTree(同一套 collect / finalize,分類器一次叫完)。
  * @param {string} rel  repo 相對路徑
  * @param {string} text 原文
- * @param {{ typography: ReturnType<typeof loadTypography>, micro: ReturnType<typeof loadMicroPolicy>, classify: (text: string, lines: number[]) => Set<number> }} instruments
+ * @param {{ typography: ReturnType<typeof loadTypography>, micro: ReturnType<typeof loadMicroPolicy>, classify: (text: string, lines: number[]) => Set<number>, looseMdPx: number }} instruments
  */
 export function analyzeSource(rel, text, instruments) {
   const collected = collect(rel, text, instruments)
@@ -950,7 +949,7 @@ function styleTextLiterals(sf, excluded = () => false) {
 }
 
 function collect(rel, text, instruments) {
-  const { typography, micro } = instruments
+  const { typography, micro, looseMdPx } = instruments
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const lines = text.split('\n')
   const layer = layerOf(rel)
@@ -1074,7 +1073,7 @@ function collect(rel, text, instruments) {
   if (stackSpacingOnly) for (const w of words) siblings.set(w.owner, (siblings.get(w.owner) ?? new Set()).add(w.word))
   for (const w of words) {
     // 分隔線元件自己的 class(<Separator className="my-2" /> 的 my-2)是分隔線的幾何,照 hook 放行;同一行別的元素的字照算
-    if (!w.divider && (SPACING_WORD.test(w.base) || ARBITRARY_SPACING_PROPERTY.test(w.base)) && (!stackSpacingOnly || isStackDistance(w.base, siblings.get(w.owner)))) {
+    if (!w.divider && (SPACING_WORD.test(w.base) || ARBITRARY_SPACING_PROPERTY.test(w.base)) && (!stackSpacingOnly || isStackDistance(w.base, looseMdPx, siblings.get(w.owner)))) {
       if (!spacingByLine.has(w.line)) spacingByLine.set(w.line, [])
       spacingByLine.get(w.line).push(w.base)
     }
@@ -1084,7 +1083,7 @@ function collect(rel, text, instruments) {
   // (f) 頁面自己寫說明文字的樣式
   for (const d of documentTextHits(sf, { layer, documentPage: isDocumentPage(rel), excluded })) hit('document-text', lineStartingAt(sf, d.pos), d.token, d.note ?? `改用 <${d.use}>`)
   for (const st of styleSpacing) {
-    if (stackSpacingOnly && !isStackDistance(st.token)) continue
+    if (stackSpacingOnly && !isStackDistance(st.token, looseMdPx)) continue
     stats.styleSpacing++
     if (!spacingByLine.has(st.line)) spacingByLine.set(st.line, [])
     spacingByLine.get(st.line).push(st.token)
@@ -1164,9 +1163,18 @@ export function verifyMarkerSources(read) {
   }
 }
 
+/** 一般密度的 --layout-space-loose(px):layoutSpace.css 的 :root 那一格 */
+function loadLooseMd(repo) {
+  const css = 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css'
+  const text = existsSync(join(repo, css)) ? readFileSync(join(repo, css), 'utf8') : ''
+  const px = Number(/:root\s*\{[^}]*--layout-space-loose:\s*([0-9]+)px/.exec(text)?.[1])
+  if (!px) throw new InstrumentError(`${css} 讀不到一般密度的 --layout-space-loose`)
+  return px
+}
+
 export function loadInstruments(repo = REPO) {
   verifyMarkerSources((rel) => { const at = join(repo, rel); return existsSync(at) ? readFileSync(at, 'utf8') : null })
-  return { typography: loadTypography(repo), micro: loadMicroPolicy(repo), classify: microClassifier(repo) }
+  return { typography: loadTypography(repo), micro: loadMicroPolicy(repo), classify: microClassifier(repo), looseMdPx: loadLooseMd(repo) }
 }
 
 export function listScope(repo = REPO) {
