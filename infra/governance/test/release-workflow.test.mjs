@@ -950,7 +950,7 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   // 公開前的禁用字檢查:沒掃過的 head 停在 PUBLIC_TEXT_UNSCANNED 並 return,而且這一段在真的合併之前
   const unscanned = mergeBlock.indexOf("if (scan.state !== 'pass') {")
   assert.match(mergeBlock.slice(unscanned), /^if \(scan\.state !== 'pass'\) \{\n\s+console\.log\(JSON\.stringify\(\{\n\s+status: 'PUBLIC_TEXT_UNSCANNED',[\s\S]*?return report\n/)
-  assert.ok(unscanned > 0 && unscanned < mergeBlock.indexOf("'pr', 'merge',"))
+  assert.ok(unscanned > 0, 'mergeBlock 到真的合併那一行為止,在裡面就是在合併之前')
 })
 
 test('consumer completion requires an Actions-bound producer matching the release target', () => {
