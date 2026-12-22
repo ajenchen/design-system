@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
@@ -51,13 +52,23 @@ const INLINE_BOX = 'inline-block max-w-full overflow-x-clip overflow-y-visible'
  * 規則 `truncated-text.spec.md`;2026-12-05 前標 @internal、只經子路徑取用,而 0.1.0-beta.151 / 160 的規則已要求消費端用它(下游回報)。
  */
 export function TruncatedText({ children, className, tooltip, display = 'inline' }: TruncatedTextProps) {
-  const { ref, isTruncated } = useTruncated<HTMLSpanElement>()
+  // 指標進到這段字之前不量、不掛提示的觸發層:一次掛上一整批(表格篩選、排序、捲動、首次渲染)時,沒有人滑過的字不必為了提示再重畫一輪。
+  // 在「指標移動」的捕獲階段同步量完、掛好(flushSync):同一個事件到冒泡階段時 Radix 的 onPointerMove 已經在這段字上,只動一下就停住也照樣出提示。
+  // 不用 pointerenter:指標不動、字從底下捲過去時瀏覽器也會補送它,捲動中每經過一段字就重畫一次(閘 data-table-scroll-cost R4 紅)。
+  const [engaged, setEngaged] = React.useState(false)
+  const { ref, isTruncated } = useTruncated<HTMLSpanElement>({ enabled: engaged, timing: 'layoutEffect' })
+  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 畫完就量
+  React.useEffect(() => {
+    if (!ref.current?.firstElementChild) return
+    const raf = requestAnimationFrame(() => setEngaged(true))
+    return () => cancelAnimationFrame(raf)
+  }, [ref])
   return (
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
-        <span ref={ref} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
+        <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
           {children}
         </span>
       </TooltipTrigger>
