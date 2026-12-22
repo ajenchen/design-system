@@ -9,7 +9,8 @@
  *         收據只描述量到的事:拍不到的格、讀屏樹讀取失敗或焦點紀錄缺失都記在 missing,不算相同。
  *   紅: --selftest 兩面對照 —— (1) 純函式:兩份輸出完全相同 → 0 差異;改一張圖的一個像素 / 讀屏樹一個字 / 焦點落點一個欄位 → 各報一處、
  *       沒寫原因;寫了原因 → 0 處沒寫原因;一邊少一格 → missing;(2) 有 --storybook 時:同一份建置拍兩次 → 0 差異(儀器穩定);
- *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅。
+ *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅;
+ *       換掉提示的底色 → 滑過格紅(延後才開的提示真的有拍到)。
  *   綠: 同一份建置拍兩次、或兩份建置真的看不出差,0 差異;每一處差異都寫了原因 → unexplained 0。
  */
 // 逐狀態對照(BL-509 (2);0.1.0-beta.168):「改壞沒有」不只看靜止圖 —— 滑過、點進編輯、鍵盤焦點才出現的改動,靜止圖拍不到
@@ -24,7 +25,8 @@
 //   node scripts/tools/state-compare.mjs --selftest [--storybook=<storybook-static>](沒給建置只跑純函式那一半,並印「瀏覽器那一半沒量到」)
 //
 // 格的命名:static / hover-c<欄> / click-c<欄> / tab-<第幾下>;有 `[role=row][data-row-index=0]` 的範例滑過 / 點擊第 0 列的格,
-// 其他範例滑過 / 點擊根節點內前幾個看得見的可互動元素。截圖前把文字游標設成透明、指標停到左上角、等版面靜止(settleAfterInteraction)。
+// 其他範例滑過 / 點擊根節點內前幾個看得見的可互動元素。截圖前把文字游標設成透明、指標停到左上角、等版面靜止而且沒有排隊中的短計時器
+// (settleAfterInteraction 的 pendingTimers;滑過要等 500 毫秒才開的提示與名片也拍得到)。
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { createRequire } from 'node:module'
@@ -138,8 +140,14 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
   const page = await ctx.newPage()
   const states = {}
-  const settle = (frames = 6) => settleAfterInteraction(page, { frames })
+  // pendingTimers:提示、名片滑過後要等 500 毫秒才開,只等幾個影格永遠拍不到。等不到靜止 = 這一格沒量到(記進 states 的 error),不當成拍到
+  let unsettled = null
+  const settle = async (frames = 6) => {
+    const r = await settleAfterInteraction(page, { frames, pendingTimers: true })
+    unsettled = r.ok ? null : `版面沒有靜止${r.pendingTimers?.length ? `(還有 ${r.pendingTimers.join(' / ')} 毫秒的計時器在排隊)` : ''}`
+  }
   const record = async (key, file) => {
+    if (unsettled) { states[key] = { error: unsettled }; return }
     await page.screenshot({ path: join(out, file) })
     let aria
     try {
@@ -158,7 +166,7 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
     states[key] = { shot: file, aria, focus }
   }
   const open = async (id, theme) => {
-    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { timeout: 20000, notFound: server.notFound })
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { timeout: 20000, notFound: server.notFound, settleFrames: 10, pendingTimers: true })
     await page.evaluate((t) => { document.documentElement.dataset.theme = t }, theme)
     await page.addStyleTag({ content: SHOT_CSS + injectCss })
     if (injectJs) await page.evaluate(injectJs)
@@ -319,6 +327,16 @@ async function selftest() {
     await shoot({ ...opt, out: join(tmp, 'f'), injectJs: FIRST_TAB_STOP_REMOVER })
     d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'f') })
     expect(d.diffs.some((x) => /\|tab-1\|focus$/.test(x.key)), '拿掉第一個停點 → 第 1 下 Tab 的焦點落點紅')
+  }
+  // (3) 滑過要等 500 毫秒才開的提示:換掉提示的底色 → 滑過格紅(只等幾個影格的寫法拍不到提示,這一格會是 0 差異)
+  if (sb) {
+    const tmp = mkdtempSync(join(tmpdir(), 'state-compare-tip-'))
+    if (!existsSync(tmp)) throw new Error('mktemp 失敗')
+    const opt = { storybook: sb, filter: ['design-system-components-infotooltip-展示--metric-label'], themes: ['light'], cells: 1, tabs: 1, log: () => {} }
+    await shoot({ ...opt, out: join(tmp, 'a') })
+    await shoot({ ...opt, out: join(tmp, 'g'), injectCss: '[role=tooltip][data-side]{background:rgb(255,0,0)!important}' })
+    const d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'g') })
+    expect(d.diffs.some((x) => /\|hover-c0\|pixel$/.test(x.key)) && !d.diffs.some((x) => x.key.includes('|static|')), '換掉提示的底色 → 滑過格紅、靜止格不紅')
   }
   console.log(fails ? `✗ selftest FAIL ${fails}` : '✓ selftest PASS')
   return fails ? 1 : 0
