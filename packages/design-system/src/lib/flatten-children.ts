@@ -5,6 +5,7 @@
  * 容器靠子項做決定時(哪些是自己的項目、有沒有子項、第幾個)兩種都會錯:用 Fragment 包的項目整段看不到、條件渲染沒成立的子項被當成有。
  * 這裡把 Fragment 遞迴攤平,其餘照 toArray 的順序與 key(攤平出來的 key 帶上層的 key,不同 Fragment 裡的同名 key 不相撞)。
  */
+
 import * as React from 'react'
 
 export function flattenChildren(children: React.ReactNode): Exclude<React.ReactNode, boolean | null | undefined>[] {
