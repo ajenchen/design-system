@@ -32333,7 +32333,8 @@
         "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— user 2026-12-19 自己在手機上看到決策頁沒有圖、追問「到底…要做幾次才可以一次到位？root cause」才登記(source[0]、source[1]),協調者自查在後",
         "found-by/user-followup",
         "2026-12-22 hooks 包:傳檔也進同一道檢查(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs「const SEND_FILE_TOOL = 'SendUserFile'」):送出的網頁檔是檢視頁 / 決策頁、讀不到或形狀不認得 → 擋;帶舊網址發布檢視頁 → 擋。兩面測試在 test_check_review_page_publish.sh「傳檔(BL-725)與舊網址」",
-        "2026-12-22 hooks 包:evidence 建議 (4) 四道篩紀錄、(5) 量圖裡的字:機器判不準(圖檔沒有像素比、篩的對錯要讀內容)→ 留在 propose-options SKILL 第 6 點由沒參與做頁的代理逐條判,登記在 failure-class-registry.json textOnlyRules"
+        "2026-12-22 hooks 包:evidence 建議 (4) 四道篩紀錄、(5) 量圖裡的字:機器判不準(圖檔沒有像素比、篩的對錯要讀內容)→ 留在 propose-options SKILL 第 6 點由沒參與做頁的代理逐條判,登記在 failure-class-registry.json textOnlyRules",
+        "2026-12-22 規格核對的必修(分支 pkg/b168-725):手寫的決策頁用 Claude Code 內建的 Artifact 發布不會被擋(同一頁 SendUserFile exit 2、Artifact exit 0)。根因:發布的路逐支寫死在四個地方(hook 的 case、registrations.json 的 matcher、lib/review-page-guard.mjs 的 PUBLISH_TOOLS、run-provider-hook.mjs 的前置判斷與轉交欄位),四處都漏了內建這一支。修法:工具與要讀的參數收成一張表 PUBLISH_TOOL_FIELDS,派工入口照表轉交;Artifact 的 file_path、files 對照表、root、url、edits 都判。測試照這張表逐支跑三面(手寫頁擋、產生器的頁放行、一般頁放行),連傳檔與 Docs 共 8 支,設定檔命令經入口真的跑;四處各改壞一次與漏轉交 file_path 都紅。延遲(新舊交錯各 14 次):publish_files 中位 379 → 390 毫秒、傳檔 392 → 375、一般 Bash 1058 → 1036,都在雜訊內;Artifact 從沒檢查變成一次約 390 毫秒。照實:同一段對話裡用 Artifact 重發同一個檔案路徑會蓋掉舊網址,參數上看不出來,列在 hook 檔頭"
       ],
       "quoteCoverage": [
         {
@@ -42101,6 +42102,12 @@
       "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
       "quote": "產品端的驗證要做到什麼地步？是否會適得其反？",
       "reason": "問產品端驗證的界線與會不會拖慢;照既有規則(infra/governance/release-workflow.json productCandidateVerification 引擁有者 2026-12-15 的要求)答三件做到就停,同時收掉中間版重驗與發布前補產品標記;沒有新規則",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "你目前這樣所有session總共用到多少核心多少記憶體",
+      "reason": "問目前開著的機器合計資源;當場答完,沒有要做的事",
       "goal": false
     }
   ]

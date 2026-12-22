@@ -55193,6 +55193,164 @@
           "at": "2026-12-20T00:28:25.084Z"
         },
         {
+          "pkg": "b168-725",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 6,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 250000,
+            "metric": "fresh",
+            "wallMinutes": 40,
+            "governanceSharePercent": 100,
+            "source": "派工單給的時間是約 14:35Z 前交件;代理 1 個,改的全是發布檢查與它的測試"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對報告在核對機 2 分支 b168-review2,必修 0)"
+          },
+          "at": "2026-12-22T14:39:54.266Z"
+        },
+        {
+          "pkg": "b168-fix2-opener",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 4,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 150000,
+            "metric": "fresh",
+            "wallMinutes": 30,
+            "governanceSharePercent": 40,
+            "source": "使用者:token 沒有上限但要有效率使用;這裡填的是這一件從插單到交件的估計用量(沒有另派代理)"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對報告在核對機分支 b168-review/fix2-opener.md,必修 0)"
+          },
+          "at": "2026-12-22T14:39:54.266Z"
+        },
+        {
+          "pkg": "b168-fix2-speed",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G12": "BL-804"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 500000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 90,
+            "source": "使用者:token 沒有上限但要有效率使用;這裡填的是第一版到這一版的估計用量(沒有另派代理),時間大半是機器跑新舊對照"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對進行中,對照組由這一輪 CI 量)"
+          },
+          "at": "2026-12-22T14:39:54.266Z"
+        },
+        {
           "pkg": "bl751",
           "goals": {
             "G1": "滿足",
@@ -57564,13 +57722,13 @@
         {
           "pkg": "coordinator",
           "goals": {
-            "G1": "滿足",
+            "G1": "不適用",
             "G2": "不適用",
             "G3": "滿足",
             "G4": "不適用",
-            "G5": "滿足",
+            "G5": "不適用",
             "G6": "不適用",
-            "G7": "滿足",
+            "G7": "不適用",
             "G8": "不適用",
             "G9": "不適用",
             "G10": "不適用",
@@ -57611,7 +57769,7 @@
             "overreach": null,
             "reason": "沒有規格核對報告(manifest noReport:協調者的登記,由下一輪核對者一起看)"
           },
-          "at": "2026-12-22T14:02:16.287Z"
+          "at": "2026-12-22T14:39:54.266Z"
         },
         {
           "pkg": "coordtk",
@@ -61095,6 +61253,55 @@
           ]
         },
         {
+          "goal": "G12",
+          "packages": [
+            {
+              "pkg": "b168-fix2-speed",
+              "item": "BL-804"
+            },
+            {
+              "pkg": "film-style",
+              "item": "BL-216"
+            },
+            {
+              "pkg": "goal",
+              "item": "BL-719"
+            },
+            {
+              "pkg": "hook3a",
+              "item": "BL-760"
+            },
+            {
+              "pkg": "lg2",
+              "item": "BL-780"
+            },
+            {
+              "pkg": "mem",
+              "item": "BL-760"
+            },
+            {
+              "pkg": "newcomp",
+              "item": "BL-814"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-711"
+            },
+            {
+              "pkg": "strip",
+              "item": "BL-837"
+            },
+            {
+              "pkg": "takeover",
+              "item": "BL-328"
+            },
+            {
+              "pkg": "tblb-r3",
+              "item": "BL-011"
+            }
+          ]
+        },
+        {
           "goal": "G6",
           "packages": [
             {
@@ -61212,51 +61419,6 @@
             {
               "pkg": "writers",
               "item": "BL-279"
-            }
-          ]
-        },
-        {
-          "goal": "G12",
-          "packages": [
-            {
-              "pkg": "film-style",
-              "item": "BL-216"
-            },
-            {
-              "pkg": "goal",
-              "item": "BL-719"
-            },
-            {
-              "pkg": "hook3a",
-              "item": "BL-760"
-            },
-            {
-              "pkg": "lg2",
-              "item": "BL-780"
-            },
-            {
-              "pkg": "mem",
-              "item": "BL-760"
-            },
-            {
-              "pkg": "newcomp",
-              "item": "BL-814"
-            },
-            {
-              "pkg": "prod",
-              "item": "BL-711"
-            },
-            {
-              "pkg": "strip",
-              "item": "BL-837"
-            },
-            {
-              "pkg": "takeover",
-              "item": "BL-328"
-            },
-            {
-              "pkg": "tblb-r3",
-              "item": "BL-011"
             }
           ]
         },
