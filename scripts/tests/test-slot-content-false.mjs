@@ -389,8 +389,8 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
 
   test('(A) 對照組:攤平看不進 Fragment 時,Fragment 那幾格逐一紅、其他格不變', async () => {
     const out = await measure({ mutate: 'fragment' })
-    const expected = out.cases.map((c) => c.name).filter((name) => name.startsWith('Fragment '))
-    assert.equal(expected.length, 4, `Fragment 的格數 ${expected.length}(應 4)`)
+    const expected = out.cases.map((c) => c.name).filter((name) => name.includes('Fragment ')) // Steps / Carousel 也用同一支 flattenChildren
+    assert.equal(expected.length, 7, `Fragment 的格數 ${expected.length}(應 7)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 
