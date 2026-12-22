@@ -25,7 +25,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-benchmark-citation-helper | `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` | `sha256:e5523873972561c0e65344c4b74ec07c9d28a3db01b1311625dd6c91410980ae` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:463f1d83329a84e9c3692b014e20f5f1a538ee5119a0f1b85f9ff38582e56d18` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:5e9d7298d01040d7e6e115f1a2074807aa5465f06fbe26613ca639f3025f3789` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:f4f865d1f9215b72dbd2c8b0ce6fb08a19ef4cdfbac6d135c4f21236656da304` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:c03d2e5dffe7618a1f433cab3f736e1883477ab150a85d965fc514ff48150b6c` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:15a6c0d5241a8746baa59fd8fb627e69fa2d66e612846ec2442c78ebe8816d2e` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:a4136dc92e1b3af3ee9a673a9022c52f55fab67047289bb14091e9c9aebe6bcb` |
@@ -301,7 +301,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:60687ee4256209ffc58339137c24f6adb2c80f1924de81984c38cb1bb2a760ad` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:997e9365dc0fecd42b981b51c3eef11201947a0394234f36cbfd9f260fd3de2f` |
 | provider-neutral-memory | `governance/memory` | `sha256:00be5e963de65587f20b2c2305fc1580fb2a01cb8d2ceb46bd5b98355d32a8b5` |
-| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:67deb5a18d95e7fcc39733a9322a935cdb6e231a6b2a03d6f4c833165bf99cbb` |
+| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:95cd8f7284f15342e05ebaafafd27ef2e196d9eb8f63287d046a01a99a44b59a` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:302b5fb5c15da1c10de69be56b1cc87f2a0e11c24410a257f63898291e80674f` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c0ce05e92ff996937f3b316a8feb447036045dab04f63a81d19a71d7f45a1c65` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:360f4155127637a3455d13f924a7bf19b7e1f237ba59f252d1d6f62f9946d882` |

@@ -82,6 +82,12 @@ do
 done
 expect_integrity 'block_prototype_imports malformed JSON → 70' '{' \
   env GOVERNANCE_PROJECT_DIR="$REPO_ROOT" python3 "$HOOK_DIR/block_prototype_imports.py"
+# 收尾函式住在共用檔:共用檔不見時也要說得出原因,不能只有一個 70
+mkdir -p "$TMP_ROOT/no-lib"
+for hook in $(grep -l 'governance_hook_finalize_context' "$HOOK_DIR"/*.sh); do
+  cp "$hook" "$TMP_ROOT/no-lib/"
+  expect_integrity "$(basename "$hook") 的共用檔不見 → 70 並印出原因" '{}' bash "$TMP_ROOT/no-lib/$(basename "$hook")"
+done
 expect_integrity 'multiple JSON documents are not one envelope → 70' $'{}\n{}' \
   env GOVERNANCE_PROJECT_DIR="$REPO_ROOT" bash "$HOOK_DIR/check_dynamic_tailwind_class.sh"
 expect_integrity 'NUL-bearing strings are rejected before shell extraction → 70' \

@@ -1024,3 +1024,4 @@ SSOT → `../orphan-tokens.spec.md`(保留 / 退場分類的唯一住處,2026-11
 - `switch.spec.md`
 - `tag.spec.md`
 - `token-system.spec.md`
+- `typography.spec.md`

@@ -1017,14 +1017,30 @@ expect_block "84b. C28 DataTable 欄 cell 回傳 '—' → BLOCK" '空值自己�
 run_hook "$PROD_TSX" "import { DescriptionItem } from '@qijenchen/design-system'
 export const D = () => <><DescriptionItem label=\"Owner\">{owner}</DescriptionItem><span>{note ?? 'N/A'}</span></>"
 expect_silent "84c. C28 傳原值、一般內文 <span> 的 N/A → 不報"
-run_hook "$PROD_TSX" "import { Select, SelectItem } from '@qijenchen/design-system'
-export const D = () => <Select defaultValue=\"n/a\"><SelectItem value=\"n/a\">不適用</SelectItem></Select>"
-expect_silent "84d. C28 選項的識別值 n/a → 不報"
+KIND_OPTIONS="const KINDS: SelectOption[] = [{ value: 'home', label: '住家 [1]' }, { value: 'n/a', label: '不適用' }]"
+for picked in "<Select defaultValue=\"n/a\" options={[{ value: 'n/a', label: '不適用' }]} />" \
+  "<Select value={kind ?? 'n/a'} options={KINDS} />" \
+  "<Select value={kind ?? 'n/a'} groups={[{ label: '其他', options: [{ value: 'n/a', label: '不適用' }] }]} />" \
+  "<Combobox value={kinds ?? ['n/a']} options={KINDS} onChange={setKinds} />" \
+  "<SelectMenu value={kind ?? 'n/a'} options={KINDS}><Button>類別</Button></SelectMenu>" \
+  "<ChipGroup defaultValue=\"n/a\"><Chip value=\"n/a\">不適用</Chip></ChipGroup>"; do
+  run_hook "$PROD_TSX" "import { Button, Select, Combobox, SelectMenu, Chip, ChipGroup, type SelectOption } from '@qijenchen/design-system'
+$KIND_OPTIONS
+export const D = () => $picked"
+  expect_silent "84d. C28 選項的識別值 n/a $picked → 不報"
+done
+for shown in "<Select value={owner ?? 'N/A'} options={PEOPLE} />" "<Select value={owner ?? 'N/A'} options={KINDS} />" "<Combobox value={owners ?? ['—']} options={[{ value: 'a', label: '—' }]} />"; do
+  run_hook "$PROD_TSX" "import { Select, Combobox, type SelectOption } from '@qijenchen/design-system'
+$KIND_OPTIONS
+const PEOPLE = [{ value: 'a', label: 'N/A' }]
+export const D = () => $shown"
+  expect_block "84d1. C28 選項裡沒有這個值 $shown → BLOCK" '空值自己寫'
+done
 run_hook "$PROD_TSX" "import { SelectionItem, RadioGroupItem } from '@qijenchen/design-system'
 export const D = () => <SelectionItem control={<RadioGroupItem value=\"n/a\" />} label=\"不適用\" />"
 expect_silent "84d2. C28 單選的識別值 n/a → 不報"
-run_hook "$PROD_TSX" "import { Input, SelectItem } from '@qijenchen/design-system'
-export const D = () => <><SelectItem value=\"none\">不適用</SelectItem><Input value={owner ?? 'N/A'} /></>"
+run_hook "$PROD_TSX" "import { Input, Select } from '@qijenchen/design-system'
+export const D = () => <><Select options={[{ value: 'none', label: '不適用' }]} /><Input value={owner ?? 'N/A'} /></>"
 expect_block "84e. C28 欄位顯示值寫 'N/A' → BLOCK" '空值自己寫'
 for shown in "<StatItem label=\"Owner\" value={owner ?? '—'} />" "<InfoItem value=\"N/A\" />" "<MetricContent value={owner ?? 'N/A'} />"; do
   run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
@@ -1033,8 +1049,8 @@ const StatItem = show, InfoItem = show, MetricContent = show
 export const D = () => <><Button>編輯</Button>$shown</>"
   expect_block "84f. C28 名字像選項的顯示元件 $shown → BLOCK" '空值自己寫'
 done
-run_hook "$PROD_TSX" "import { Input, Select, SelectItem } from '@qijenchen/design-system'
-export const D = () => <><Select value={kind}><SelectItem value=\"N/A\">不適用</SelectItem></Select><Input value={owner ?? 'N/A'} /></>"
+run_hook "$PROD_TSX" "import { Input, Select, Chip } from '@qijenchen/design-system'
+export const D = () => <><Select value={kind} options={[{ value: 'N/A', label: '不適用' }]} /><Chip value=\"N/A\">不適用</Chip><Input value={owner ?? 'N/A'} /></>"
 expect_block "84g. C28 同檔有同名選項,欄位顯示值照判 → BLOCK" '空值自己寫'
 run_hook "$PROD_TSX" "import { Tabs, TabsTrigger, TabsContent, SegmentedControl, SegmentedControlItem } from '@qijenchen/design-system'
 export const D = () => <><Tabs value={tab ?? 'n/a'}><TabsTrigger value=\"n/a\">不適用</TabsTrigger><TabsContent value=\"n/a\">x</TabsContent></Tabs><SegmentedControl defaultValue=\"n/a\"><SegmentedControlItem value=\"n/a\">不適用</SegmentedControlItem></SegmentedControl></>"

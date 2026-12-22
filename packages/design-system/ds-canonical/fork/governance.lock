@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "ed7306c5a210a5c29b729f8c5191245bc74a9fce5e2df4ee03e9c23f24e938b7",
+      "sha256": "ce7227c01ad82c45b48c6bcec115efbe373e036916064f6717f14b8096ebbe3c",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "d80f132af91a39a695dc9eaddfd854f6ba19b3745e8996d822c1546d0d23ab1d",
+      "sha256": "d752f32eee38bb7b8baad09a19823177fad0dcdf9e238886ecdae460483a9d05",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1695,7 +1695,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "07b7cf87712b3c78b537e59befa289942d2c5bfb8ca2025c948007fdadbe7e64",
+      "sha256": "b13a8aabbfb8e4be99bc0c36dcd32e377e0bf811e237d563c295295a2dd609d1",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1711,7 +1711,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_determinism.sh",
-      "sha256": "b472c4d1a7dd266433f5ad7ff43d728964f92b10290564572a6d79b562db15c8",
+      "sha256": "f7bc01ff63a083c99381151f4fcab3bcdc029c11911efc0e70aa7ff91495340c",
       "source": "check_story_determinism.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1783,7 +1783,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "64927f3b93d24a6b062b0aeea09ce8ae41f8f499b8dd54be29e3d7ba463c0570",
+      "sha256": "10e29210d9ac1d9211b5ffb7ad356bbd17ec5f1ef122333a9cecc9a864505954",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
