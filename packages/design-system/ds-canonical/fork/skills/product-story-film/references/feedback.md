@@ -12,7 +12,7 @@
 
 ## 0. 先讀回饋紀錄
 
-- 打開 `docs/film/<片名>/owner-feedback.md`。
+- 打開 `notes/owner-feedback.md`（工作夾裡的這一份是修改用的；`docs/film/<片名>/owner-feedback.md` 是收檔後的存檔，工作夾沒有時先拷過來）。
 - 每一則回饋都記成一列：日期、原話、你的理解、修法、狀態。
 - 過去的原話都是持續有效的限制，修改之前先讀一次。
 
@@ -86,4 +86,4 @@
 
 其他也被影響到的地方要明說。例：「AI 段變長 0.5 秒，所以後面整段往後移了 0.5 秒，畫面沒有變。」
 
-最後更新 `notes/owner-feedback.md`。
+最後更新 `notes/owner-feedback.md`，再用 `scripts/bundle_project.sh` 收檔。

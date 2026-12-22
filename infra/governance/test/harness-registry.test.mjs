@@ -1053,7 +1053,6 @@ test('product-template classification keeps every DS-author workflow out of the 
     'canonical-reviewer',
     'governance-status',
     'codify-corrections',
-    'codify-principle',
     'consumer-feedback-triage',
     'ensure-canonical',
     'codex-collab',

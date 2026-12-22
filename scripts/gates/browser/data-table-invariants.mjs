@@ -3648,14 +3648,14 @@ const loadRah = (d, switching = false) => loadStory(`${BASE}/iframe.html?id=${en
   const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
     && (t.match(/attributeFilter: \['data-density', 'data-ui-size'\]/g) ?? []).length === 1
     && /setDensityEpoch\(\(n\) => n \+ 1\)/.test(t)
-    && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch\]\)/.test(t)
+    && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate\]\)/.test(t)
   record('I15', '原始碼|三區等高全量重量依賴密度訊號(+ standardRowHeight / cellErrors / 產品宣告的額外內容 / 欄顯示 / 釘選 / 分配後欄寬),密度只有一支觀察者', holds(src))
   // 全量重量的依賴每拿掉一個鍵 = 一個對照組(同族判定表實測過的五種輸入 + 密度訊號;2026-12-02 協調者:一次性量測頁之外要有閘守)
   const FULL_DEPS = 'syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey'
   const withoutDep = (dep) => src.replace(`[${FULL_DEPS}]`, `[${FULL_DEPS.split(', ').filter((d) => d !== dep).join(', ')}]`)
   for (const [name, broken] of [
     ...['densityEpoch', 'standardRowHeight', 'cellErrorsKey', 'extraContentKey', 'columnVisibilityKey', 'columnPinningKey', 'resolvedWidthsKey'].map((dep) => [`全量重量拿掉 ${dep}`, withoutDep(dep)]),
-    ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch])', '}, [estimateRowHeight, size, standardRowHeight])')],
+    ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate])', '}, [estimateRowHeight, size, standardRowHeight, setTokenEstimate])')],
   ]) record('I15', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 /* I15 續 2(2026-12-02,BL-176 同族):掛載後執行期改四種輸入,多區自動行高表照樣三區等高、而且 = 三區自然高度的最大值(±0.5)。
@@ -6426,7 +6426,7 @@ function i61Measure(scope) {
 // 試算表模式讀游標:點名片的按鈕焦點會移到按鈕上,格游標框只在焦點在格線區時才畫(gridHasFocus)→ 點完把焦點還給表格根節點
 //   (程式 focus,不命中 :focus-visible → 不會替空游標放第一格)再讀 `[data-selected-cell-id]`。修好後點外清除會先把游標清掉,
 //   所以斷言寫「不是頭像那一格」,不寫「保留原格」(點外清除本身在 data-table.spec.md 試算表段標【待確認】)。
-// 對照組:建置複本把 `pressLandedInDom` 的判斷改成恆真(等同修前)→ 本段一般模式 8 條與試算表 2 條必紅、對照列照綠。
+// 對照組:建置複本把 `pressLandedInDom` 的判斷改成恆真(等同修前)→ 本段一般模式 6 條與試算表 2 條必紅、對照列照綠。
 {
   const INLINE_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--inline-edit&viewMode=story`
   const CURSOR_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--spreadsheet-cursor-contract&viewMode=story`
@@ -6441,12 +6441,12 @@ function i61Measure(scope) {
     }
   }, id)
   const entered = (s) => s.listboxes > 0 || s.comboboxInCell > 0 || s.expandedInCell > 0 || s.activeEditor > 0
-  /** 滑過格裡的頭像 → 等名片元素本身可見(含「查看更多」的 popper);等不到回 null(呼叫端記 INSTRUMENT-FAIL) */
+  /** 滑過格裡的頭像 → 等名片元素本身可見(有「傳訊息」鈕的 popper;沒接 onViewProfile 的格子名片不畫「查看更多」);等不到回 null(呼叫端記 INSTRUMENT-FAIL) */
   const openCard = async (id) => {
     await page.mouse.move(2, 2)
     try {
       await page.locator(`[data-cell-id="${id}"] [role="img"][tabindex="0"]`).first().hover({ timeout: 5000 })
-      const card = page.locator('[data-radix-popper-content-wrapper]').filter({ hasText: '查看更多' }).first()
+      const card = page.locator('[data-radix-popper-content-wrapper]').filter({ has: page.getByRole('button', { name: '傳訊息' }) }).first()
       await card.waitFor({ state: 'visible', timeout: 5000 })
       return card
     } catch { return null }
@@ -6467,7 +6467,7 @@ function i61Measure(scope) {
     await page.mouse.click(x, y)
     return ''
   }
-  const TARGETS = ['傳訊息', '語音通話', '查看更多', '名片空白']
+  const TARGETS = ['傳訊息', '語音通話', '名片空白']
 
   // (a)(b) 一般模式:InlineEdit 的 Owner(person)/ Reviewers(multiPerson)
   for (const id of ['PRD-001:owner', 'PRD-001:reviewers']) {

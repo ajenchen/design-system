@@ -60,7 +60,7 @@ function pureJudgmentCount() {
 }
 
 function missingDecisionEvidence() {
-  const [reportPath, peerProvider, peerDisplayName, reviewMode] = exactArgs(4)
+  const [reportPath] = exactArgs(1)
   try {
     const text = readFileSync(reportPath, 'utf8')
     const marker = text.search(/待你拍板|拍板清單/)
@@ -86,22 +86,6 @@ function missingDecisionEvidence() {
       ['世界級cite', (block) => /世界級|https?:\/\//.test(block)],
       ['design-fit', (block) => /設計語言|設計原則|design-fit/.test(block)],
     ]
-    if (reviewMode === 'required') {
-      requirements.splice(2, 0, ['peer-verdict', (block) => {
-        const terms = [
-          peerProvider,
-          peerDisplayName,
-          'independent peer',
-          'peer verdict',
-          '獨立審查',
-          '辯論共識',
-        ].filter(Boolean).map((value) => value.toLocaleLowerCase())
-        const normalized = block.toLocaleLowerCase()
-        return terms.some((term) => normalized.includes(term))
-      }])
-    } else if (!['waived', 'not-required'].includes(reviewMode)) {
-      process.exit(2)
-    }
     const missing = []
     blocks.forEach((block, index) => {
       const absent = requirements

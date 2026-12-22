@@ -84,13 +84,6 @@ const ALLOWED_PROVIDER_HOOK_ENVIRONMENT_NAMES = Object.freeze([
   'GOVERNANCE_HOOK_CORPUS_SHA256',
   'GOVERNANCE_INSTRUCTION_ENTRY',
   'GOVERNANCE_MEMORY_SYNC_SCRIPT',
-  'GOVERNANCE_PEER_BRIEF_MARKERS_JSON',
-  'GOVERNANCE_PEER_CLI',
-  'GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON',
-  'GOVERNANCE_PEER_DISPLAY_NAME',
-  'GOVERNANCE_PEER_LOCAL_EXECUTABLE',
-  'GOVERNANCE_PEER_PROVIDER',
-  'GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX',
   'GOVERNANCE_PLUGIN_ROOT',
   'GOVERNANCE_PROJECT_DIR',
   'GOVERNANCE_PROVIDER',
@@ -1074,9 +1067,6 @@ const BLIND_GATE_SCOPES = Object.freeze({
   // 這裡放寬到「git 指令裡出現 push / checkout / switch」,只會多擋、不會漏擋。
   'check_solo_workflow.sh': ({ tool, command }) =>
     tool === 'Bash' && /\bgit\b[\s\S]*\b(?:push|checkout|switch)\b/u.test(String(command || '')),
-  // 同儕簡報閘只判呼叫同儕 CLI 的 Bash(hooks/check_codex_brief_invariants.sh);不知道 CLI 名稱 → 保守在範圍內
-  'check_codex_brief_invariants.sh': ({ tool, command, peerCli }) =>
-    tool === 'Bash' && (!peerCli || String(command || '').includes(peerCli)),
 })
 
 export const blindGateScopedHooks = Object.freeze(Object.keys(BLIND_GATE_SCOPES))

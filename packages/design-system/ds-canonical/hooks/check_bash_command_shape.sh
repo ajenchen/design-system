@@ -88,7 +88,7 @@ if [[ "$FIRST_LINE" =~ ^[[:space:]]*emulate[[:space:]]+sh([[:space:]]*$|[[:space
 BASH_HEREDOC_RE="^[[:space:]]*(bash|sh)[[:space:]][^<]*<<-?[[:space:]]*['\"]"
 if [[ "$FIRST_LINE" =~ $BASH_HEREDOC_RE ]]; then EMULATED=1; fi
 if [ "$SHAPE" = 1 ] && [ "$EMULATED" = 0 ]; then
-  HINT="提示(emulate sh):這則 Bash 指令有 \`\$\`、\`*\` 或以 \`=\` 開頭的字,第一行卻不是 \`emulate sh\`。Bash 工具底下是 zsh:\`\$V\` 不拆字、萬用字元沒匹配整行不跑、\`=字\` 會被當成指令路徑展開(\`[ a == b ]\` 直接報錯)。第一行加 \`emulate sh\` 就照 sh 的規則跑。"
+  HINT="提示(emulate sh):這則 Bash 指令有 \`\$\`、\`*\` 或以 \`=\` 開頭的字,第一行卻不是 \`emulate sh\`。Bash 工具底下是 zsh 時(macOS 預設):\`\$V\` 不拆字、萬用字元沒匹配整行不跑、\`=字\` 會被當成指令路徑展開(\`[ a == b ]\` 直接報錯)。第一行加 \`emulate sh\` 就照 sh 的規則跑。"
   NOTICES="${NOTICES:+$NOTICES
 
 }$HINT"

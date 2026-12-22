@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「變體列、尺寸列」
-// @implements packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md#Story Auto-Compile 「`compile-stories.mjs` 只在 stdout 編譯 canonical rows並驗 drift」
+// @implements packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 4 「`variants` 與 `sizes` 的名稱必須與 spec 檔頭一一對上。」
 /**
  * Story Auto-Compile — Phase 4(2026-04-24)
  *
@@ -40,7 +40,7 @@ const isCheck = args.includes('--check')
 const isAll = args.includes('--all')
 const isRatchet = args.includes('--migration-debt-ratchet')
 // 還沒遷移(沒有 componentMeta / frontmatter)的元件 = 凍結名單,只准縮(BL-279)。2026-12-06 實測是 AgentPanel、SortableList 兩支;
-// 0.1.0-beta.161 兩支補上 componentMeta 後清空 —— 之後任何元件被略過都紅,不得再加回名單(新元件照 /story-auto-compile-migrate 補)
+// 0.1.0-beta.161 兩支補上 componentMeta 後清空 —— 之後任何元件被略過都紅,不得再加回名單(新元件照 /new-component Phase 3、Phase 4 補)
 const MIGRATION_DEBT = []
 const componentArgs = args.filter(a => !a.startsWith('--'))
 
@@ -237,7 +237,7 @@ if (isCheck) {
     for (const item of skipped) {
       const debt = /未 migration/.test(item.reason)
       if (!debt) problems.push(`${item.component}:略過原因不是遷移欠債(${item.reason})—— 修量具或元件,不得進名單`)
-      else if (!MIGRATION_DEBT.includes(item.component)) problems.push(`${item.component}:新增未遷移的元件(${item.reason})—— 補 componentMeta / frontmatter(/story-auto-compile-migrate)`)
+      else if (!MIGRATION_DEBT.includes(item.component)) problems.push(`${item.component}:新增未遷移的元件(${item.reason})—— 補 componentMeta / frontmatter(/new-component Phase 3、Phase 4)`)
     }
     for (const name of MIGRATION_DEBT) {
       if (!skipped.some(item => item.component === name)) problems.push(`${name}:已不再略過 —— 從 scripts/gates/static/compile-stories.mjs 的 MIGRATION_DEBT 移除(名單只准縮)`)

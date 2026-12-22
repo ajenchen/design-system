@@ -33,7 +33,7 @@
  *   - `--run`:造好後在這棵樹上跑 RANGE_LATEST_LANE 的每支閘(`--root=<這棵樹>`),一支紅 = 整條紅。標 `strict: true` 的同一棵樹上再跑一趟
  *     `--react19-strict`(React 開發版 + StrictMode = 使用端開發時的樣子;BL-666,2026-12-22)。
  *     每支 import scripts/lib/ds-source-harness.mjs 的閘都必須在 RANGE_LATEST_LANE 或 NOT_IN_LANE(附理由)—— 新閘沒歸類就紅,
- *     免得「lane 全綠」只是因為新閘根本沒進來;表裡的閘必須認 `--root=`(原始碼呼叫 resolveSourceRoot),不認的在這棵樹上跑 = 量本 repo 的鎖檔版本
+ *     免得「lane 全綠」只是因為新閘根本沒進來;表裡的閘必須認 `--root=`(原始碼呼叫 resolveSourceRoot,或經 lib/ds-source-rows.mjs 的 runSourceRows),不認的在這棵樹上跑 = 量本 repo 的鎖檔版本
  *     (M37:跑了 ≠ 量了那棵樹)。兩項都在安裝之前驗(--check 只驗這兩項與範圍下緣、不安裝)。
  *   - 範圍下緣 = 鎖檔版本(2026-12-22 BL-294):鎖檔往前推而宣告沒跟著改時,消費端仍可能裝到沒有任何 CI lane 跑過的舊版。
  *     推鎖檔的那個 commit 把 packages/design-system/package.json 的 `^` 下緣改成同一版;Radix 的內部套件由 Radix 自己釘確切版本,跟著對齊。
@@ -91,6 +91,11 @@ export const RANGE_LATEST_LANE = [
   { gate: 'field-view-font-size-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'i18n-en-us-labels-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'i18n-labels-override-invariant.mjs', args: [], strict: '判的是每一句文案換不換得掉;字直接從參數畫出來,不靠 ref 或掛載 effect 記的東西' },
+  // 主段要 storybook 建置,這裡只跑它們打包原始碼的那一段(2026-12-22):開關浮層、換日、拖曳與鍵盤都靠 Radix / react-day-picker / @dnd-kit / embla
+  { gate: 'datepicker-typeable-open.mjs', args: ['--source'], strict: true },
+  { gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true },
+  { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source'], strict: true },
+  { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
@@ -111,11 +116,6 @@ export const NOT_IN_LANE = {
   'agent-panel-reopen-state.mjs': '主段要 storybook 建置(從 ds-source-harness 只借 replaceOnce 與 InstrumentError);原始碼段(W 列)量的是 AgentPanel 自己的拖曳調寬與寬度過渡,不經任何第三方依賴',
   'overflow-reveal-selected-invariant.mjs': '主段要 storybook 建置;原始碼段量的是 DS 自己呼叫 scrollTo 時選哪一種 behavior(減少動態),不經任何第三方依賴',
   'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',
-  // 下面四支的原始碼段會經過第三方依賴(Radix、react-day-picker、@dnd-kit、embla、recharts),該進 lane;進 lane 前要先在這棵樹上連同 --react19-strict 跑綠
-  'datepicker-typeable-open.mjs': '主段要 storybook 建置;H 段(--source)還沒在這棵樹上跑過,跑綠就移進 lane',
-  'drag-runtime-contract.mjs': '主段要 storybook 建置;鍵盤段(--sortable-only)還沒在這棵樹上跑過,跑綠就移進 lane',
-  'overlay-shortcut-scope-invariant.mjs': '主段要 storybook 建置;原始碼段(--source)還沒在這棵樹上跑過,跑綠就移進 lane',
-  'people-picker-sole-person-parity-invariant.mjs': '主段要 storybook 建置;原始碼段(--source)還沒在這棵樹上跑過,跑綠就移進 lane',
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */
@@ -136,7 +136,8 @@ export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)
   for (const gate of inLane) {
     const p = byName.has(gate) ? join(REPO_ROOT, byName.get(gate)) : join(REPO_ROOT, 'scripts', gate)
     if (!existsSync(p)) { problems.push(`${gate} 在 RANGE_LATEST_LANE 裡、檔案不存在`); continue }
-    if (!/\bresolveSourceRoot\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot):在這棵樹上跑等於量本 repo 的鎖檔版本`)
+    // runSourceRows(lib/ds-source-rows.mjs)替呼叫端認 --root
+    if (!/\b(?:resolveSourceRoot|runSourceRows)\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot / runSourceRows):在這棵樹上跑等於量本 repo 的鎖檔版本`)
   }
   for (const f of Object.keys(NOT_IN_LANE)) if (inLane.has(f)) problems.push(`${f} 同時在 lane 與 NOT_IN_LANE`)
   return problems

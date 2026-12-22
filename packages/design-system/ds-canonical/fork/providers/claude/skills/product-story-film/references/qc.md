@@ -17,14 +17,14 @@
 | 交付前 | `python3 scripts/filmcheck.py video out/film.mp4 --cues out/cues.json` | 見下表 |
 | 交付前，每個移動較多的段落 | `python3 scripts/motioncheck.py out/film.mp4 <開始秒> <長度> [x0 x1]` | 「卡頓」：同方向的「動→停→再動」；每格移動峰值超過約 25px。只是影片端的輔助：只量垂直方向、解析度 2px／格，所以在下面這些段落會誤報——鏡頭每格動不到 2px 時、原地淡入淡出進行中時（例：任務段的對話框淡入）、很多元素各自在動時（通知湧入）。鏡頭路徑有沒有停頓，以 camlint 直接算出來的速度為準 |
 | 修改後 | `python3 scripts/filmcheck.py regress old.mp4 new.mp4 --allow 28-32` | 改到沒被要求改的地方 |
-| 改引擎程式後 | `node node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑），再跑 `bash scripts/tests/golden_engine.sh <old> <new>`（兩個工作夾用 the installed immutable governance checker 建，見 edit.md「遷移步驟」；在設計系統 repo 裡用 the installed immutable governance checker 一行做完） | 重構時改到畫面：前者不開瀏覽器，比範例故事的總格數、cue 清單、camlint 報告；後者用真的瀏覽器逐像素比定格。設計系統 repo 的 CI 每個 PR 都跑這兩支（`verify-browser-film`） |
+| 改引擎程式後 | `node node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑），再跑 `bash scripts/tests/golden_engine.sh <old> <new>`（兩個工作夾用 the installed immutable governance checker 建，見 edit.md「改引擎：golden test」；在設計系統 repo 裡用 the installed immutable governance checker 一行做完） | 重構時改到畫面：前者不開瀏覽器，比範例故事的總格數、cue 清單、camlint 報告；後者用真的瀏覽器逐像素比定格。設計系統 repo 的 CI 每個 PR 都跑這兩支（`verify-browser-film`） |
 
 `filmcheck video` 會檢查：
 
 | 檢查 | 通過條件 | 對應的負責人回饋 |
 |---|---|---|
 | format | 1920×1080、60fps、yuv420p（故事的 `output` 是別的尺寸時，加 `--size`，例：9:16 用 `--size 1080x1920`） | — |
-| snaps | 單格突跳 = 0（原本的 jumpcheck，門檻不變） | 「畫面突然突兀地變了一下」 |
+| snaps | 單格突跳 = 0 | 「畫面突然突兀地變了一下」 |
 | flicker | 某個區域在幾格之內變了又變回來 = 0 | 「這個地方一直閃動」（追蹤者選單） |
 | black frames | 沒有黑畫面（片頭片尾可以用 `--allow-black` 例外） | — |
 | loudness | -14 ± 1 LUFS，true peak ≤ -1 dBTP | 人聲被配樂蓋住 |
