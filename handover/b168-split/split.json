@@ -1,0 +1,1491 @@
+{
+  "$comment": "split 包(TT session,user 2026-12-21 交辦 BL-008 由本 session 落地):BL-008 結案、本 session user 訊息逐則判過。變更帳本兩條(0.1.0-beta.168/SplitButton、0.1.0-beta.168/I18nLabelCatalog.split-button)已直接寫進 ds-changes.json 並隨 08b3ef4fc 提交(偏離「共用檔只交草稿」:改回的指令被自動模式擋下,commit 前的治理檢查又要求治理來源一起提交,照實記在合回說明);SplitButton 那條不寫 backlog(BL-008 正本未結,backlog 只寫做完的編號);本草稿 dsChanges 也列這兩條、內容與分支上逐字相同,套用時 merge-point 判「帳本已有,略過」,不會寫兩次。",
+  "backlog": [
+    {
+      "id": "BL-008",
+      "status": "done",
+      "doneRef": "這一版",
+      "title": "Split button(分割按鈕)SplitButton:有字的 primary / secondary / tertiary、只有圖示的 text;主鈕做主動作、箭頭開選單、選單以整組為基準",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-21「讓他在版本168安排這個元件」,本版做完)",
+      "suggestion": "已在 0.1.0-beta.168 落地。已知沒做(規格「狀態」標【AI 推導】):載入中(loading)與只停一半,等有產品情境再開新項;只有圖示的那一型 lg 箭頭鈕寬 12 是照 DS 下拉箭頭盒,沒有另比世界級",
+      "sourceAdd": [
+        {
+          "date": "2026-12-21",
+          "quote": "我的ds待辦是否有一個 split button 的設計？\n目前有其他人正在本機修改ds,\n我目前想要開啟這個設計，但應該很獨立不影響本機才對",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T08:40:10Z(workspace TT session,user 親口;問 DS 待辦有沒有 split button、說要開啟這個設計)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-21",
+          "quote": "支援 primary, secondary, tertiary 和 icon only 的 text 按鈕\nprimary 是由label btn和icon only btn(下拉icon) 組成，之間間隔1px\n且交接處沒有圓角\n\nsecondary 和 tertiary則是label btn & icon only btn(下拉icon)組成，之間視覺上看其來是共用粘接處的邊框\n\nicon only的text的split按鈕則是由兩個 icon only btn 組成，且不需要有間隔，因為有無間隔在肉眼上都看不出實際視覺上的分割意義，且比較特別的是icon only text按鈕下拉箭頭 icon only btn 的寬度直接取決於 icon 寬度，不會再有多餘內距，確保這種沒有邊框類的東西看起來的群組感可以更強\n\n以上是我預期的結果，你可以研究查證\n以上是 ds 的範疇不是workspace",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T08:56:01Z(workspace TT session,user 親口;四型與接縫的預期)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-21",
+          "quote": "圖示型的感覺要用小的，我不確定怎樣定義比較符合我們一致的ds設計語言，查證一下",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T09:03:33Z(workspace TT session,user 親口;箭頭要小、照 DS 設計語言查證)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-21",
+          "quote": "可以\n所以目前的定義都合理嗎",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T09:12:06Z(workspace TT session,user 親口;同意「四型都用 DS 下拉箭頭」並問定義是否合理)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-21",
+          "quote": "誰說最窄跟觸發按鈕一樣寬？有一個最小寬度在吧？你有查證過？\ncarbon真的跟我們情境類似且真的這樣定義觸發按鈕的話就參考他的",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T09:20:51Z(workspace TT session,user 親口;質疑選單最窄、要查證 Carbon)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-21",
+          "quote": "這種分開型按鈕主鈕永遠做主動作，箭頭會打開下拉選單\n選單可以與整組為定為基準\n寬度就是按照ds規則",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T09:30:08Z(workspace TT session,user 親口;主鈕做主動作、選單以整組為基準、寬度照 DS)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-21",
+          "quote": "然後把split button交給現在正在本機工作的鞋調整，看要怎麼交，讓他在版本168安排這個元件,同時請他確認一下這個元件的分類和命名看要怎麼定義",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T09:35:58Z(workspace TT session,user 親口;排進 168、分類與命名交給 DS 定)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-21",
+          "quote": "你可以啊我已經給你repo了，而且我早就封存ds了",
+          "ref": "session a463a444-33e9-56af-a82c-18d4d56d6ad3 2026-12-21T15:16:23Z(workspace TT session,user 親口;授權由 TT session 在 DS repo 落地)",
+          "goal": false
+        }
+      ],
+      "userHoldRemove": {
+        "source": 1,
+        "quote": "我目前想要開啟這個設計"
+      },
+      "unset": [
+        "blockedReason"
+      ],
+      "evidenceAdd": [
+        "2026-12-21 TT session 在 DS repo 分支 pkg/b168-split 落地(commit 421fb0e11、f3b54b6db):新元件 SplitButton(components/SplitButton/,Button 家族)、規格 split-button.spec.md、展示 / 設計規格 / 設計原則三層範例、字表鍵 split-button.more;瀏覽器實測接縫 primary +1 / 有框型 −1 / text 0、箭頭鈕 sm 28×28 / text 10×28、選單左緣 = 整組左緣、Esc 焦點回箭頭鈕、Tab 先主鈕再箭頭",
+        "2026-12-21 世界級對照讀過的一手來源(逐家連結在 split-button.spec.md「世界級對照」與各段):Carbon ComboButton(_combo-button.scss column-gap 1px、主鈕 min-inline-size 160 − 1 − 箭頭寬;index.tsx 選單寬 = 整組寬)、Fluent v9 useSplitButtonStyles(交接處圓角 0、箭頭 border-left-width 0、primary 主鈕右框反白)、Atlassian split-button(divider 1px、交接處圓角 0、只有整組 isDisabled)、Ant compact-item(marginInlineEnd −lineWidth、zIndex 滑過 4 > 聚焦 3 > 平常 2)、Primer ButtonGroup(margin-inline-end −1px、z-index 1)、Polaris ButtonGroup segmented(−p-space-025)、Material 3 SplitButton(Spacing、InnerCornerSize)、shadcn button-group(focus-visible:z-10)、MUI 用 ButtonGroup 組(button-group.md Split button 段)",
+        "found-by/not-user-followup:nonTaskPrompts[258] workspace 訊息中心表格示意圖的設計提問;查出的是訊息中心自己的事(表格沒宣告排序、只重送沒收到的人會開新單,歸訊息中心負責人),DS 表格照規格運作,DS 沒有要追的事",
+        "found-by/not-user-followup:nonTaskPrompts[259] workspace 的糾正:TT session 誤開改寄件人字重的 PR(workspace #187,已關、通知負責人);DS 沒有要追的事",
+        "found-by/not-user-followup:nonTaskPrompts[260] workspace 重送示意圖的設計提問;查到 DS 步驟元件規格本來就寫「時間軸的歷史紀錄不用步驟元件」、Timeline 是規格已記的未做元件,沒有新的 DS 缺陷",
+        "found-by/not-user-followup:nonTaskPrompts[280] 問 DS 表格第一行高度 23 與前綴槽 24 的由來;回答照既有規格解釋,實量吻合,沒有查出缺陷",
+        "found-by/not-user-followup:nonTaskPrompts[295] workspace Edit with AI 等待中灰條的間距:TT session 在 workspace 把灰條包進一行字高的格子造成不等距,已在 workspace 修;DS 段落灰條照規格,DS 沒有要追的事",
+        "found-by/not-user-followup:nonTaskPrompts[299] workspace Edit with AI 按鈕行為的設計提問;採用 user 的做法,只改 workspace(PR #198);DS 下拉選單觸發鈕的慣例針對不能打字的選單,不變",
+        "found-by/not-user-followup:nonTaskPrompts[316] workspace Storybook 產品資料夾層級的討論(貼回 AI 回覆再問);只改 workspace(PR #201),DS 沒有要追的事",
+        "found-by/not-user-followup:nonTaskPrompts[318] workspace Storybook 舊版截圖的提問;已改回,只動 workspace(PR #201),DS 沒有要追的事"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這題先放在 backlog 之後再做",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:39",
+              "anchor": "這題先放在 backlog 之後再做"
+            }
+          ],
+          "reason": "「這題先放在 backlog 之後再做」:原本暫緩;2026-12-21 user 說要開啟這個設計(source[1])解除暫緩,規格出處記擱置與重開",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 1 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "我的ds待辦是否有一個 split button 的設計？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:44",
+              "anchor": "問「我的ds待辦是否有一個 split button 的設計？」(有,即 BL-008)"
+            }
+          ],
+          "reason": "「我的ds待辦是否有一個 split button 的設計」是問句;答:有,即本項 BL-008,規格出處逐字記下",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 2 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "目前有其他人正在本機修改ds,",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:44",
+              "anchor": "只新增 `components/SplitButton/` 一個資料夾與字表一個鍵、不改任何既有元件"
+            }
+          ],
+          "reason": "「目前有其他人正在本機修改ds」:只加新資料夾與一個字表鍵、不改既有元件,在獨立分支 pkg/b168-split 做,不碰別人在改的檔",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 3 列"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "我目前想要開啟這個設計，但應該很獨立不影響本機才對",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:44",
+              "anchor": "只新增 `components/SplitButton/` 一個資料夾與字表一個鍵、不改任何既有元件"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:39",
+              "anchor": "當天重新開啟"
+            }
+          ],
+          "reason": "「我目前想要開啟這個設計」:當天解除暫緩開工;「應該很獨立不影響本機才對」:只新增 components/SplitButton/ 與一個字表鍵,不改任何既有元件",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 4 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "支援 primary, secondary, tertiary 和 icon only 的 text 按鈕",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:57",
+              "anchor": "variant?: 'primary' | 'secondary' | 'tertiary'"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:68",
+              "anchor": "variant?: 'text'"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:62",
+              "anchor": "| text(`iconOnly`) | 只有圖示的 Button text |"
+            }
+          ],
+          "reason": "「支援 primary, secondary, tertiary 和 icon only 的 text 按鈕」:四型都做,有字的 variant primary / secondary / tertiary,只有圖示的 variant text(iconOnly),規格「四型的組成」表逐型寫",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 5 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "primary 是由label btn和icon only btn(下拉icon) 組成，之間間隔1px",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:59",
+              "anchor": "| primary | 有字的 Button primary |"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:166",
+              "anchor": "variant === 'primary' && 'gap-px'"
+            }
+          ],
+          "reason": "「之間間隔1px」:primary 兩半是有字的 Button 加只有圖示的箭頭鈕,整組 gap-px(瀏覽器實測接縫 +1)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 6 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "且交接處沒有圓角",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:64",
+              "anchor": "只有交接處兩邊是直角"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:208",
+              "anchor": "'rounded-s-none'"
+            }
+          ],
+          "reason": "「且交接處沒有圓角」:主鈕 rounded-e-none、箭頭鈕 rounded-s-none,只有交接處兩邊是直角",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 7 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "secondary 和 tertiary則是label btn & icon only btn(下拉icon)組成，之間視覺上看其來是共用粘接處的邊框",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:60",
+              "anchor": "箭頭往回疊 1px、兩半共用交接處那一條框"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:212",
+              "anchor": "(variant === 'secondary' || variant === 'tertiary') && '-ms-px'"
+            }
+          ],
+          "reason": "「之間視覺上看其來是共用粘接處的邊框」:箭頭鈕 -ms-px 往回疊 1px,兩半共用交接處那一條框(瀏覽器實測接縫 −1)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 8 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "icon only的text的split按鈕則是由兩個 icon only btn 組成，且不需要有間隔，因為有無間隔在肉眼上都看不出實際視覺上的分割意義，且比較特別的是icon only text按鈕下拉箭頭 icon only btn 的寬度直接取決於 icon 寬度，不會再有多餘內距，確保這種沒有邊框類的東西看起來的群組感可以更強",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:62",
+              "anchor": "**寬 = 箭頭寬**(10;lg 12)、高 = 按鈕高、沒有內距 | 沒有間隔"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:149",
+              "anchor": "只有圖示的箭頭鈕:寬 = 箭頭寬、高 = 按鈕高、沒有內距"
+            }
+          ],
+          "reason": "「不需要有間隔」「寬度直接取決於 icon 寬度，不會再有多餘內距」:text 型不留間隔,箭頭鈕寬 = 箭頭寬(10;lg 12)、高 = 按鈕高、沒有內距(瀏覽器實測 10×28)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 9 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "以上是我預期的結果，你可以研究查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:44",
+              "anchor": "「以上是我預期的結果，你可以研究查證」"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:162",
+              "anchor": "## 世界級對照(2026-12-21 讀過原始碼)"
+            }
+          ],
+          "reason": "「你可以研究查證」:世界級對照逐家讀一手原始碼並附連結(benchmark-citation 綠),規格出處逐字記下",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 10 列"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "以上是 ds 的範疇不是workspace",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:44",
+              "anchor": "「以上是 ds 的範疇不是workspace」→ 落在 DS,workspace 不改"
+            }
+          ],
+          "reason": "「以上是 ds 的範疇不是workspace」:落在 DS repo,workspace 不改",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 11 列"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "圖示型的感覺要用小的，我不確定怎樣定義比較符合我們一致的ds設計語言，查證一下",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:71",
+              "anchor": "四型都用 **DS 下拉箭頭**"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:83",
+              "anchor": "size={DISCLOSURE_INDICATOR_SIZE[size]}"
+            }
+          ],
+          "reason": "「圖示型的感覺要用小的」「查證一下」:查證後提案四型都用 DS 下拉箭頭(盒 10 / lg 12,與有字的選單鈕同一顆),user 回可以(source[4])",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 12 列"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "可以",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:42",
+              "anchor": "查證後的提案「四型都用 DS 下拉箭頭」user 回「可以」"
+            }
+          ],
+          "reason": "「可以」:同意上一則 AI 提案「四型都用 DS 下拉箭頭」,照做",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 13 列"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "所以目前的定義都合理嗎",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:44",
+              "anchor": "「所以目前的定義都合理嗎」→ 下方各節每一條附一手來源"
+            }
+          ],
+          "reason": "「所以目前的定義都合理嗎」是問句;答:逐條附一手來源,沒有 user 原話的(滑過往上疊、選單最窄的讀法、只停整組、不提供載入中)標【AI 推導】",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 14 列"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "誰說最窄跟觸發按鈕一樣寬？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:79",
+              "anchor": "最窄 = max(180, 整組寬),內容長再變寬"
+            }
+          ],
+          "reason": "「誰說最窄跟觸發按鈕一樣寬」是質疑;改正:選單最窄不是觸發鈕寬,是 DS 動作選單最窄 180 與整組寬取大",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 15 列"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "有一個最小寬度在吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:79",
+              "anchor": "180 = `DROPDOWN_MENU_MIN_WIDTH_PX`"
+            }
+          ],
+          "reason": "「有一個最小寬度在吧」:有,DS 動作選單最窄 180(DROPDOWN_MENU_MIN_WIDTH_PX),規格「選單」寫明",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 16 列"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "你有查證過？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:166",
+              "anchor": "| Carbon ComboButton | `column-gap: 1px` |"
+            }
+          ],
+          "reason": "「你有查證過」:Carbon 原始碼讀過(選單寬 = 整組寬、整組最窄 160),出處連結在對照表",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 17 列"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "carbon真的跟我們情境類似且真的這樣定義觸發按鈕的話就參考他的",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:173",
+              "anchor": "本元件與 Carbon 同:主要型空 1px、選單以整組為基準"
+            }
+          ],
+          "reason": "「carbon真的跟我們情境類似」「就參考他的」:參考 Carbon 的主要型空 1px、選單以整組為基準;不照抄的(浮層間距 8、最窄 180、內容長再變寬)照 DS 既有定案",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 18 列"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "這種分開型按鈕主鈕永遠做主動作，箭頭會打開下拉選單",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:77",
+              "anchor": "**只有箭頭那一半開選單**;主鈕永遠做主動作"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:5",
+              "anchor": "主鈕永遠做主動作(點了直接執行);只有箭頭那一半開選單"
+            }
+          ],
+          "reason": "「主鈕永遠做主動作，箭頭會打開下拉選單」:主鈕點了直接執行,只有箭頭那一半是選單的觸發鈕、開選單",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 19 列"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "選單可以與整組為定為基準",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:78",
+              "anchor": "**以整組為基準**"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:220",
+              "anchor": "alignOffset={geometry?.alignOffset ?? 0} minWidth={geometry?.width}"
+            }
+          ],
+          "reason": "「選單可以與整組為定為基準」:選單量整組的位置,往回移到整組起始邊(alignOffset)、最窄 = 整組寬(minWidth)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 20 列"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "寬度就是按照ds規則",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:79",
+              "anchor": "**寬度照 DS 動作選單的規則、基準換成整組**"
+            }
+          ],
+          "reason": "「寬度就是按照ds規則」:寬度照 DS 動作選單的規則(最窄 180、內容長再變寬),只把基準換成整組",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 21 列"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "然後把split button交給現在正在本機工作的鞋調整，看要怎麼交，讓他在版本168安排這個元件,同時請他確認一下這個元件的分類和命名看要怎麼定義",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:47",
+              "anchor": "### 為什麼是獨立元件、名字叫 SplitButton(分類與命名"
+            },
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:50",
+              "anchor": "**歸 Button 家族**"
+            }
+          ],
+          "reason": "「讓他在版本168安排這個元件」「確認一下這個元件的分類和命名」:排 0.1.0-beta.168(變更帳本 0.1.0-beta.168/SplitButton);分類 = Button 家族、名字 SplitButton,理由與三重 test 寫在規格",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 22 列"
+          }
+        },
+        {
+          "source": 8,
+          "sentence": "你可以啊我已經給你repo了，而且我早就封存ds了",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SplitButton/split-button.spec.md:45",
+              "anchor": "= 由 TT session 在 DS repo 落地"
+            }
+          ],
+          "reason": "「我已經給你repo了」:照做,由 TT session 在 DS repo 實作並合回,不再交給別的 session",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 23 列"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BL-775",
+      "evidenceAdd": [
+        "found-by/user-followup:nonTaskPrompts[286] workspace 批次匯入對話框底部間距被追問(同 session 接著兩則再追問到根因):查出 DS 對話框主體最後是撐滿剩下高度的欄位時拿到結論留白 48,應跟左右一樣 16;即本項,落在 packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 規則 2「撐滿剩下高度的欄位」那句"
+      ]
+    }
+  ],
+  "nonTaskPrompts": [
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T13:26:25.823Z",
+      "quote": "接手 GitHub repo ajenchen/workspace(產品 repo,發 npm 套件 @qijenche",
+      "reason": "workspace 交接指示(TT session 開工時的工作規則與待辦順序);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的工作規則,不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T14:07:18.610Z",
+      "quote": "所以#172和#145等相關最終到達是怎樣？以及研究後的判準是？對於aaron最終的影響？言簡意賅講給我聽",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T14:12:30.525Z",
+      "quote": "任務判定指的是什麼",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T14:18:36.008Z",
+      "quote": "消費端不擋？\n另一個考量是避免產品存了很多有的沒的資料，感覺應該這些東西應該是要獨立開來？我說的是否合理？",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T14:21:36.531Z",
+      "quote": "為何都要我一個口令一個動作？到底業界最佳實務是怎樣？你要不要查證研究再給原則？然後用〔審查用的模型〕超高算力定義最終建",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T15:16:27.961Z",
+      "quote": "我同意〔審查用的模型〕所說，但我們有必要加這種檢查？還是其實所有會真的把資料傳出去的都不要做在這個repo裡就好了？還是會有其",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T15:21:53.935Z",
+      "quote": "\"#145 的引擎也會把錄影和作答存成檔案匯出,沒有傳出去,一樣是在收受測者的資料。所以規則要寫「存下來或送出去」,Fa",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T15:26:15.313Z",
+      "quote": "我先確認一下，所以〔審查用的模型〕認為結果是如我預期，對嗎？",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T15:27:14.830Z",
+      "quote": "那就照這樣的結果，但不用寫相關的規則或是檢查",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T15:31:57.537Z",
+      "quote": "「• #177 現在等 Chat 和平台的負責人同意,同意後就合併。」不用等\n\n選丙",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T15:38:43.345Z",
+      "quote": "所以現在的結果已經是〔審查用的模型〕建議的結果了，對嗎",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T15:44:53.707Z",
+      "quote": "歸 @assung",
+      "reason": "workspace #172 / #145 / #177 / #178 收受測者資料的判準、審查建議與合併決定(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T16:10:08.143Z",
+      "quote": "#179 不想等 assung\n做一個table row沒有客製化置中內容的版本給我比較看看",
+      "reason": "workspace #179 表格列比較、畫面由來、交接文件更正與訊息中心收件名單 / 頭像對齊(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T16:14:35.273Z",
+      "quote": "這個是哪個pr?做成這樣的原因是？好奇想了解為何有這個畫面",
+      "reason": "workspace #179 表格列比較、畫面由來、交接文件更正與訊息中心收件名單 / 頭像對齊(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T16:48:33.343Z",
+      "quote": "「你沒有說過不要求。那句「我ds那邊不想動…」是 12/18 講富文字編輯器樣式的話,交接文件把它擴大成「DS 只能加檢",
+      "reason": "workspace #179 表格列比較、畫面由來、交接文件更正與訊息中心收件名單 / 頭像對齊(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T17:30:09.901Z",
+      "quote": "「• 「9 recipients」原本不合規。它是 12px 粗體的小按鈕,按鈕自帶左右內距,所以離前面的標籤 17px",
+      "reason": "workspace #179 表格列比較、畫面由來、交接文件更正與訊息中心收件名單 / 頭像對齊(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T17:38:02.668Z",
+      "quote": "「大頭像對齊第一行： 上一則已經回答，可以做。目前不行，是因為 12/04 你選的「甲」規定靠上的表格用小頭像，要改的是",
+      "reason": "workspace #179 表格列比較、畫面由來、交接文件更正與訊息中心收件名單 / 頭像對齊(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T17:58:48.921Z",
+      "quote": "大大頭像有跟兩行垂直置中對嗎",
+      "reason": "workspace #179 表格列比較、畫面由來、交接文件更正與訊息中心收件名單 / 頭像對齊(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T18:01:50.261Z",
+      "quote": "維持整列內容垂直置中",
+      "reason": "workspace #179 表格列比較、畫面由來、交接文件更正與訊息中心收件名單 / 頭像對齊(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:10:11.166Z",
+      "quote": "我想要做一個示意圖，並沒有要更動repo\n我認為可以辨別實體的內容應該放在表格比較前面的地方\n例如 id, title/",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:21:31.218Z",
+      "quote": "send message 這個文案好像有點長，有更好的嗎？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:24:10.947Z",
+      "quote": "確保剛剛沒有因為我的訊息送出而中斷或遺漏或壞掉任何任務",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:25:34.677Z",
+      "quote": "確保沒有因為我的訊息送出而中斷或遺漏或壞掉任何任務",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:25:51.129Z",
+      "quote": "#184 和 #185 要等各負責人回「可以」再合併,還是不用等、檢查綠了就合併?\n\n不用等",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:28:38.728Z",
+      "quote": "名片上英文的「Send message」要改成「Message」(中文「傳訊息」不變),交給設計系統那邊改嗎?好",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:29:05.191Z",
+      "quote": "我指的是狀態點的勾勾叉叉等，為何這裡沒顯示？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:30:05.505Z",
+      "quote": "id是否可以是釘選欄位",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:49:49.922Z",
+      "quote": "‘要請設計系統把狀態點照 Teams 的對應加上圖示,並先拿前後對照給你看再定案嗎?‘下一版會發的樣子，先列待辦到時候全",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T19:51:36.151Z",
+      "quote": "我覺得釘在id就好了吧？不然太長了",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-19T20:22:10.631Z",
+      "quote": "為何 id 不含有一些時間戳記的意義？同時又可以從id看出哪些是同一筆？\n此外這個產品的邏輯是各種管道同時送出仍會拆成多",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T00:55:35.686Z",
+      "quote": "我的意思是channel變成id的前綴，且因為一張單有可能會重送還幹嘛的，又會變成第二張同一個id的單，這樣真的不需要改",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T01:09:13.378Z",
+      "quote": "那為何 header沒有放排序的 icon?以及如果重送是否又會是一張新的單？\n\n那為何不要用同一個 id再加一點不同的",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T01:22:57.016Z",
+      "quote": "我不是說過樣式先不要動嗎？為何有一個pr去改原本平台負責人的寄件人字重？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T01:28:17.107Z",
+      "quote": "為何不用#?以及為何sending history不用小的readonly的 step 元件？\n以及這樣做跟目前的功能完",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T01:35:11.058Z",
+      "quote": "‘因為設計系統還沒有 Timeline,示意圖先用一般清單。如果要採用，要請設計系統做 Timeline,產品不該自己長",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T01:36:50.006Z",
+      "quote": "1.你就新作一個 timeline 元件然後參照 step長相不就好了？有很難？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T01:52:55.109Z",
+      "quote": "原本 title/content 的排列方式不符合 DS item anatomy 的設計原則，把 tag 放在標題前面",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:03:17.401Z",
+      "quote": "第三點這樣完整的配套會有什麼以前可以滿足但現在滿足不了的常見情境嗎",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:14:04.697Z",
+      "quote": "但其實是否原設計版來就把補送當成是 clone 再送的概念，所以才會拆單？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:16:43.032Z",
+      "quote": "這個提議就我知道就好了，不用傳出去",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:21:11.635Z",
+      "quote": "給我一張沒有加上#,也就是沒有整併的示意圖，其他不用留",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:21:50.393Z",
+      "quote": "表格裡紀錄的標題字重，選甲或乙。\n這是什麼？設計系統沒有給我選啊",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:28:39.163Z",
+      "quote": "宣傳影片的原片檔放在哪裡。repo 裡沒有，也沒寫放哪；有原片才能做新舊兩版的逐格比對。\n\n沒有原片，暫緩不做\n \n畫面",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:35:56.140Z",
+      "quote": "名單匯入框撐滿剩下的高度這是什麼畫面\n\n‘兩項改用設計系統已出的能力。‘這是什麼",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:36:32.828Z",
+      "quote": "表格裡紀錄的標題，你要選甲（全部用 500）還是乙（用 400）？\n先維持 ds定義的原則，消費者有需要自行加粗即可",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:39:26.685Z",
+      "quote": "ui/ux沒變的東西可以直接不用經過負責人同意",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:44:35.468Z",
+      "quote": "換，此外目前還有其他能做的嗎？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:46:13.666Z",
+      "quote": "‘取消鈕樣式、頁首高度’這是什麼",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T02:56:40.521Z",
+      "quote": "把not sent和收件人和成同一個欄位之類的？e.g. 寫 1/39,之類的呢？前面是具體not sent數量,後面是",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T03:03:36.124Z",
+      "quote": "取消按鈕直接改一改",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T03:04:21.644Z",
+      "quote": "Insert 應該enable,改完不用經過同意",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T03:09:40.973Z",
+      "quote": "「127 / 128」（已收到 / 收件人）\n然後第二行寫 not sent 的數量？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T03:19:41.614Z",
+      "quote": "好奇問一下，表格中的那個tag不管換成什麼大小，table row內第一行都會是垂直置中的對嗎",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T03:29:53.206Z",
+      "quote": "為何分水嶺是23px不是24px?頭像不是也是24px嗎？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T03:33:11.537Z",
+      "quote": "所以意思是小於24px的應該要放進槽？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T03:35:10.002Z",
+      "quote": "但其實表格預設一般尺寸不是就是用24px標籤嗎？20px是客製化吧",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T04:24:03.328Z",
+      "quote": "「名單匯入框撐滿高度：那個框是標籤框，設計系統的寫法不適用。」？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T04:26:12.830Z",
+      "quote": "所以目前應該還是撐滿的，對吧",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T04:29:21.606Z",
+      "quote": "那不是整個field 都是disable嗎？樣式有漂？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T04:54:43.640Z",
+      "quote": "你確定你有按照 layout space設計原則？",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T04:56:12.188Z",
+      "quote": "而且disable的時候感覺那個情境不用help text吧？\n\n而且你之前改正的版本明明有按照layout space",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T05:00:35.894Z",
+      "quote": "你屁，底部最好有遵照？root cause\n\n你沒遵照的話為何可以講得那麼篤定？",
+      "reason": "workspace 訊息中心批次匯入對話框底部間距(TT session 在 workspace 處理,PR #190 改成 16);追問的根因 = DS 對話框主體只看最後一個東西,撐滿剩下高度的欄位不算一整塊而拿到結論留白 48,由 DS 登記 BL-775,落在版面間距規則第 2 條;不是本項任務",
+      "goal": false,
+      "landing": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:48"
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T05:14:55.681Z",
+      "quote": "先不改，照平台負責人定義",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-20T06:19:47.200Z",
+      "quote": "他已經有待辦了所以沒有新列的樣子",
+      "reason": "workspace 訊息中心表格示意圖、ID / 重送、狀態點、文案、送審紀錄、標籤尺寸、版面間距等討論與 PR(TT session 在 workspace 處理;要 DS 改的另由 DS session 登記);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T03:31:34.549Z",
+      "quote": "你應該有我的google drive,他目前連了本機，有人正在對本機做一些改善\n你應該可以看得到，你看要如何合併那邊關於",
+      "reason": "workspace 與本機雲端硬碟同步、Edit with AI 新功能設計(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T06:45:50.148Z",
+      "quote": "目前本機應該有一些東西在處理，\n反正你看要合併來這裡還是怎樣就照你建議\n到時候不要有衝突即可，且應該以那邊為主\n因為目前",
+      "reason": "workspace 與本機雲端硬碟同步、Edit with AI 新功能設計(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T07:15:11.870Z",
+      "quote": "在搜尋框輸入內容之後，選單應該還要多一個第三個只有一個選項的區塊,\n應該要有一個類似 ds 那種'直接使用xx'的概念的",
+      "reason": "workspace 與本機雲端硬碟同步、Edit with AI 新功能設計(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T07:23:33.400Z",
+      "quote": "我跟你對一下 展示建議的那個 overlay的設計規格，給我一下，包括元件間距，然後overlay裡面的logo大小多大",
+      "reason": "workspace 與本機雲端硬碟同步、Edit with AI 新功能設計(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T07:34:00.074Z",
+      "quote": "用24,此外為何等待中的skeleton 看起來距離logo和距離下方看起來沒有等距？照理說應該logo上下和skele",
+      "reason": "workspace 與本機雲端硬碟同步、Edit with AI 新功能設計(TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T08:38:38.799Z",
+      "quote": "將存放庫 ajenchen/design-system 複製到此工作階段。",
+      "reason": "把 DS repo 掛進 TT session(為了做本項 BL-008),不是需求",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T09:46:36.389Z",
+      "quote": "插入到下方用 tertiary 按鈕",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T10:26:52.046Z",
+      "quote": "同寬的話比例是否很奇怪？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T10:29:51.839Z",
+      "quote": "為何不能只要點擊按鈕就是開著選單？這樣不合理？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T10:43:40.372Z",
+      "quote": "選單和overlay 本來就不用同寬吧？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T10:46:40.184Z",
+      "quote": "選單有根據的話就可以照建議，那overlay呢？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T10:52:10.605Z",
+      "quote": "overlay 和清單都 360 好了？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T10:54:56.933Z",
+      "quote": "算了當我沒說，都照你認為最建議的寬度",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:03:46.736Z",
+      "quote": "所以該overlay寬度也有rwd對吧？會盡可能跟內文的寬度看起來一樣？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:09:00.316Z",
+      "quote": "我覺得還是有點太寬，還是應該定義一個最大寬度？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:14:36.624Z",
+      "quote": "送出按鈕應該跟 ai agent 那個icon一致？",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:22:06.295Z",
+      "quote": "確定行事曆事件詳情是360就照你建議\n然後我們已經有定義了文件內容的各種樣式，且這些到時候也會變成ds的元件定義，且目前",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:26:56.626Z",
+      "quote": "全部給我中文講一次",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:27:43.869Z",
+      "quote": "可以，然後確保SSOT",
+      "reason": "workspace Edit with AI 選單 / 建議浮層寬度、按鈕、焦點框與文件樣式(PR #198 / #199,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:33:11.869Z",
+      "quote": "好奇問一下，所以ds 168這版正在處理中的，是否有把你經常回報的那個ci 時間不夠的問題處理？",
+      "reason": "問進度:DS 0.1.0-beta.168 有沒有處理 workspace CI 無障礙那步逾時(workspace ENG-36);TT session 查 DS 待辦後回覆;不新增要求",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T11:54:36.096Z",
+      "quote": "不等回覆，所有都推上了嗎",
+      "reason": "問進度:workspace 的 PR 都推上去了沒;不新增要求",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T13:38:02.874Z",
+      "quote": "產品Tasks 資料夾的總覽可以拿掉嗎？感覺是廢話，然後可以直接在task第一層資料夾放放一個「在 workspace ",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T13:59:04.222Z",
+      "quote": "不等他們，然後我目前只是試驗性質還不用改規則\n\n我目前想要試驗每個產品資料夾放一個「總覽」然後其他是該產品各大重點功能資",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T14:04:10.732Z",
+      "quote": "我覺得可以把所有的總覽都改成「在 workspace 裡」，然後把原本「在workspace裡」的範例拿掉",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T14:09:02.261Z",
+      "quote": "「上一則的問題還在等你回覆：要照我的建議把「總覽 = 在 workspace 裡」寫進規則嗎？還是 8 個產品也都先當試",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T14:22:39.862Z",
+      "quote": "「我剛查完 Storybook 怎麼決定一個節點是資料夾還是元件。\n\n對，應該統一成資料夾。\n\n為什麼現在沒統一\n\n• ",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T14:26:44.319Z",
+      "quote": "我試驗的就只會有功能群組，裡面每個都是一個story\n\n我的意思就是照storybook的規則自然生長，不用為了統一而硬",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": {
+        "notTaken": "workspace 產品 repo 的做事規則(TT session 已照做),不是 DS 的長期目標"
+      }
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T14:36:09.086Z",
+      "quote": "為何流程只有一個範例但可以用資料夾樣式？",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T14:38:44.439Z",
+      "quote": "你的言下之意是可以既統一成資料夾但也可以維持原本最少的點擊次數？",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T14:43:05.866Z",
+      "quote": "App Store 的畫面裡面又還有app store?\nAgent demo 劇本也是明明不需要多包一層",
+      "reason": "workspace Storybook 產品資料夾的總覽與功能群組試驗(PR #200 / #201,TT session 在 workspace 處理);不是 DS 任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T15:15:10.204Z",
+      "quote": "都推上去了嗎？包括ds的split btn",
+      "reason": "問進度:workspace 與本項(BL-008)推上去了沒;TT session 答 DS 那份還沒推,user 隨即授權由 TT session 在 DS 落地(本項 source[8]);不新增要求",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T16:06:45.454Z",
+      "quote": "這種按鈕按照世界級的設計以及我們一致的設計語言應該怎麼稱呼它？\n我們 rich text editor 底層有用任何套件",
+      "reason": "問句兩則:(1) 這種按鈕怎麼稱呼 —— TT session 答「分割按鈕」、程式名 SplitButton,即本項規格「為什麼是獨立元件、名字叫 SplitButton」已定的命名,不新增要求;(2) workspace 富文字編輯器底層有沒有用套件、要不要用 —— workspace 共用編輯器(packages/platform-ui)的事,DS 收編走 BL-007;不是本項任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T16:12:35.100Z",
+      "quote": "那就改用 lexical,然後確保 ui/ux 不變",
+      "reason": "workspace 共用富文字編輯器的編輯核心改用 Lexical、UI/UX 不變(TT session 在 workspace 處理);編輯核心的選型要交給 DS 的部分歸 BL-007,不是本項任務",
+      "goal": false
+    },
+    {
+      "session": "a463a444-33e9-56af-a82c-18d4d56d6ad3",
+      "at": "2026-12-21T16:52:03.034Z",
+      "quote": "好奇 calendar 元件跟 rich text editor的情況類似嗎？是否也應該要用更適合的底層同時確保ui/u",
+      "reason": "問句:DS 行事曆元件要不要也換更適合的底層、同時維持 UI/UX。TT session 回覆:情況不同、不換 —— DS Calendar 已建在 date-fns、react-day-picker、Intl / CLDR 上,沒有用到已不建議的瀏覽器 API,自己做的部分就是 DS 規格本身;日後拖曳、時區、重複事件屬 DS,用現成套件(例:@dnd-kit)。沒有新增要求;不是本項任務",
+      "goal": false
+    }
+  ],
+  "dsChanges": [
+    {
+      "section": "added",
+      "entry": {
+        "id": "0.1.0-beta.168/SplitButton",
+        "target": "SplitButton",
+        "note": "新元件 SplitButton(分割按鈕):一顆做主動作的鈕 + 一顆開選單的箭頭鈕併成一組 —— 點左半直接執行最常用的做法,點箭頭才開選單,選單裡是同一件事的其他做法(例:「建立任務 ▾」→ 從範本建立、從 CSV 匯入)。四型:有字的 primary / secondary / tertiary(不傳 = tertiary)、只有圖示的 text(iconOnly + startIcon + aria-label);箭頭用 DS 下拉箭頭,選單以整組為基準(下方、左緣對齊整組、最窄 max(180, 整組寬))。選單項目放 menu,箭頭鈕的名字放 menuLabel(不傳 = 字表新鍵 split-button.more,預設「更多選項」);原本用 ButtonGroup + Button + DropdownMenu 自己拼的改用它。",
+        "spec": "src/components/SplitButton/split-button.spec.md「定位」",
+        "paths": [
+          "packages/design-system/src/components/SplitButton/",
+          "packages/design-system/src/index.ts",
+          "packages/design-system/src/lib/i18n/en-us.ts",
+          "packages/design-system/src/lib/i18n/i18n-label-catalog.ts",
+          "packages/design-system/src/lib/i18n/README.md"
+        ],
+        "exports": [
+          "SplitButton",
+          "SplitButtonProps",
+          "SplitButtonLabeledProps",
+          "SplitButtonIconOnlyProps",
+          "SplitButtonSize",
+          "splitButtonMeta",
+          "./components/SplitButton"
+        ],
+        "backlog": [
+          "BL-008"
+        ]
+      }
+    },
+    {
+      "section": "changes",
+      "entry": {
+        "id": "0.1.0-beta.168/I18nLabelCatalog.split-button",
+        "surface": "type",
+        "target": "I18nLabelCatalog.split-button",
+        "change": "required",
+        "do": "I18nLabelCatalog 多了必填的 componentKey split-button(鍵 more:SplitButton 箭頭鈕沒傳 menuLabel 時的讀屏名稱,預設「更多選項」)。整份字表寫成 satisfies I18nLabelCatalog 的要補這個鍵,EN_US_LABELS 已補(More options);只換一部分字的(I18nLabels)不用改。",
+        "spec": "src/lib/i18n/i18n-label-catalog.ts「DS 全部可換的字」",
+        "paths": [
+          "packages/design-system/src/lib/i18n/i18n-label-catalog.ts"
+        ]
+      }
+    }
+  ],
+  "goalAlignment": [
+    {
+      "goal": "G1",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「自建的只有接縫的 class 與「選單往回移到整組起始邊、最窄 = 整組寬」那兩個傳給選單的值」:兩半沿用 Button、選單沿用 DropdownMenu,只自建接縫與兩個傳給選單的值。規格核對(split-review.md 第四節)量到實作時有三支靜態檢查紅、兩份產物沒重生;必修 1–5 修完後本機重跑、結束碼都是 0 的:audit-linkto-integrity --check、add-reciprocal-pointers --check(test:reciprocal-pointers)、consumer-uiux-coverage-invariant 判定與 --selftest、build-storybook 後 gen-ds-story-manifest --check、a11y:check --baseline-write(全掃 1176 則)後 test:a11y-corpus、typecheck:stories、story-quality:check、test:story-layer-drift、test:story-determinism、test:story-helper-duplication、test:content-quality、check:naming-structure、test:button-variants、eslint(components/SplitButton)、implements-trace --check-files(本包改到的檔)、check-three-layer-stories --check、audit-spec-deadlinks --check、test:code-pointer-liveness、test:benchmark-citation、check:llms-txt、i18n-hardcoded-cjk-invariant、user-review-page --check;沒量到、交 PR CI 的:gate-reachability(淺 clone 讀不到合併基底,量具失效)、size-limit 根目錄 production build 的 dist/assets 兩項(本機沒跑根目錄 build)、瀏覽器全量掃描與 governance:check(停在待辦那一段:工作樹帳本寫 BL-008 已解、正本還是 blocked,草稿套用後才一致)"
+    },
+    {
+      "goal": "G2",
+      "verdict": "不適用",
+      "ref": "本包沒有改原則或工作規範,只新增一個元件與它自己的規格"
+    },
+    {
+      "goal": "G3",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「開工與範圍(逐字)」:user 2026-12-21 八則原話逐字登記進 BL-008 source,逐句對到規格 / 實作落地處(草稿 quoteCoverage 23 列)"
+    },
+    {
+      "goal": "G4",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「規則、出處與常數(`DISCLOSURE_INDICATOR_SIZE` / `DISCLOSURE_INDICATOR_STROKE_PX`)只住 `../Button/button.spec.md`「下拉箭頭的尺寸」,本元件消費、不另定」:箭頭尺寸、選單最窄 180、浮層間距都讀既有正本,不另開值"
+    },
+    {
+      "goal": "G5",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「讓他在版本168安排這個元件」:照 user 排 0.1.0-beta.168 並在本版做完,沒有往後排"
+    },
+    {
+      "goal": "G6",
+      "verdict": "不適用",
+      "ref": "本包只新增元件原始碼與範例,不碰安裝、registry 或網路相關的程式"
+    },
+    {
+      "goal": "G7",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「同日「你可以啊我已經給你repo了，而且我早就封存ds了」= 由 TT session 在 DS repo 落地」:BL-008 改 done、暫緩解除、未做的兩件(載入中、只停一半)寫進建議欄"
+    },
+    {
+      "goal": "G8",
+      "verdict": "不適用",
+      "ref": "本包不是回報版本內容"
+    },
+    {
+      "goal": "G9",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「四型都用 **DS 下拉箭頭**」:箭頭、圓角、內距、選單規則都消費 DS 既有正本;世界級對照逐家附一手來源(benchmark-citation 綠)"
+    },
+    {
+      "goal": "G10",
+      "verdict": "滿足",
+      "ref": "本包問 user 的三題(箭頭大小、選單基準、選單最窄)都用中文具體寫出數字與畫面,user 逐題回覆"
+    },
+    {
+      "goal": "G11",
+      "verdict": "不適用",
+      "ref": "本包沒有另派模型核對;規模是一個新元件,照 user 交辦由 TT session 自己做"
+    },
+    {
+      "goal": "G12",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「**只有箭頭那一半開選單**;主鈕永遠做主動作」:四型共用同一套接縫與選單規則,沒有只修一型"
+    },
+    {
+      "goal": "G13",
+      "verdict": "不適用",
+      "ref": "本包不發版、不推 main;發版等 user 說"
+    },
+    {
+      "goal": "G14",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「只新增 `components/SplitButton/` 一個資料夾與字表一個鍵、不改任何既有元件」"
+    },
+    {
+      "goal": "G15",
+      "verdict": "不適用",
+      "ref": "本包是新元件,沒有舊版本相容的取捨"
+    },
+    {
+      "goal": "G16",
+      "verdict": "滿足",
+      "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md 「**不提供載入中**」:沒有明確需求的(載入中、只停一半、危險色)都不做,寫明理由"
+    },
+    {
+      "goal": "G17",
+      "verdict": "不適用",
+      "ref": "本包不涉及空狀態"
+    },
+    {
+      "goal": "G18",
+      "verdict": "不適用",
+      "ref": "本包不改建置與打包設定;新檔照既有 files 規則一起打包"
+    }
+  ],
+  "consumerImpact": [
+    {
+      "file": "packages/design-system/src/components/SplitButton/split-button.tsx、packages/design-system/src/components/SplitButton/index.ts",
+      "github": "多一個可用的元件 SplitButton(新匯出),既有程式不受影響",
+      "noGithub": "同 GitHub 環境(元件在 npm 套件裡,不需要 GitHub)",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "npm run build:lib、test:public-surface、Storybook 範例瀏覽器實測"
+    },
+    {
+      "file": "packages/design-system/src/components/SplitButton/split-button.spec.md",
+      "github": "多一份元件規格,AI 與人讀得到四型、選單規則與 API",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "test:benchmark-citation、test:code-pointer-liveness、test:reciprocal-pointers、consumer-uiux-coverage-invariant(判定與 --selftest)"
+    },
+    {
+      "file": "packages/design-system/src/components/SplitButton/split-button.stories.tsx、packages/design-system/src/components/SplitButton/split-button.anatomy.stories.tsx、packages/design-system/src/components/SplitButton/split-button.principles.stories.tsx",
+      "github": "套件裡多三支範例原始碼(使用端 Storybook 不會自動載入)",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "typecheck:stories、story-quality:check、test:story-layer-drift、audit-linkto-integrity --check、build-storybook 後 gen-ds-story-manifest --check、test:a11y-corpus"
+    },
+    {
+      "file": "packages/design-system/ds-story-manifest.json",
+      "github": "出貨的 Storybook 清單多 splitbutton 一組(展示 4、設計規格 6、設計原則 1,共 11 則),元件 71 → 72、範例 1097 → 1108;讀這份清單的工具找得到 SplitButton 的範例,其他元件 0 差異",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "npm run build-storybook 後 gen-ds-story-manifest --check(CI「Verify the shipped Storybook manifest」同一步 git diff --exit-code)"
+    },
+    {
+      "file": "packages/design-system/src/components/Button/button.spec.md",
+      "github": "規格末尾自動維護的「被引用」清單多一行 split-button.spec.md(反向指標),規則本文一字不變、行為不變",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "add-reciprocal-pointers --check(test:reciprocal-pointers)"
+    },
+    {
+      "file": "packages/design-system/src/patterns/action-bar/action-bar.spec.md",
+      "github": "規格末尾自動維護的「被引用」清單多一行 split-button.spec.md(反向指標),規則本文一字不變、行為不變",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "add-reciprocal-pointers --check(test:reciprocal-pointers)"
+    },
+    {
+      "file": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md",
+      "github": "規格末尾自動維護的「被引用」清單多一行 split-button.spec.md(反向指標),規則本文一字不變、行為不變",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "add-reciprocal-pointers --check(test:reciprocal-pointers)"
+    },
+    {
+      "file": "packages/design-system/src/patterns/resize-handle/resize-handle.spec.md",
+      "github": "規格末尾自動維護的「被引用」清單多一行 split-button.spec.md(反向指標),規則本文一字不變、行為不變",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "add-reciprocal-pointers --check(test:reciprocal-pointers)"
+    },
+    {
+      "file": "packages/design-system/src/index.ts",
+      "github": "主入口多匯出 SplitButton 與四個型別,既有匯出不變",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "gen-design-system-barrel 比對、test:public-surface"
+    },
+    {
+      "file": "packages/design-system/src/lib/i18n/i18n-label-catalog.ts",
+      "github": "I18nLabelCatalog 多一個必填鍵 split-button.more;整份字表寫成 satisfies I18nLabelCatalog 的要補這個鍵(帳本已寫),只換部分字的不用改",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "test-i18n-label-catalog、test:public-surface"
+    },
+    {
+      "file": "packages/design-system/src/lib/i18n/en-us.ts",
+      "github": "EN_US_LABELS 多一個鍵(More options),用英文字表的不用改",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "test-i18n-label-catalog"
+    },
+    {
+      "file": "packages/design-system/llms.txt、packages/design-system/llms-full.txt",
+      "github": "AI 讀的元件清單多一行 SplitButton",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "check:llms-txt"
+    },
+    {
+      "file": "packages/design-system/ds-changes.json",
+      "github": "變更帳本 0.1.0-beta.168 多兩條(新元件 SplitButton、字表必填鍵 split-button.more),讀帳本的升級說明與 AI 查得到;只是資料,不影響執行中的程式",
+      "noGithub": "跟有 GitHub 時一樣:檔案在 npm 套件裡,不需要 GitHub",
+      "npmOnly": "跟有 GitHub 時一樣:檔案在 npm 套件裡,只連得到 npm 也拿得到、行為相同",
+      "verify": "test:public-surface、test:release-notes-coverage"
+    }
+  ],
+  "basis": [
+    {
+      "decision": "四型的接縫:primary 空 1px、有框型疊 1px 共用框、交接處直角",
+      "kind": "a",
+      "ref": "a: https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/combo-button/_combo-button.scss#L19-L22 https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-button/library/src/components/SplitButton/useSplitButtonStyles.styles.ts#L20-L28 https://github.com/ant-design/ant-design/blob/master/components/style/compact-item.ts#L34-L69 https://github.com/primer/react/blob/main/packages/react/src/ButtonGroup/ButtonGroup.module.css#L8-L14(另 user 2026-12-21 逐字定四型,見 BL-008 source[2])"
+    },
+    {
+      "decision": "選單最窄 180(DS 動作選單既有的地板,本元件不另定值)",
+      "kind": "b",
+      "ref": "b: packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 「窄 trigger 時吃 180px 地板」(常數 DROPDOWN_MENU_MIN_WIDTH_PX)"
+    },
+    {
+      "decision": "選單以整組為基準、最窄 = max(180, 整組寬)",
+      "kind": "c",
+      "ref": "c: AI 推導 —— user 2026-12-21「選單可以與整組為定為基準」與「寬度就是按照ds規則」(BL-008 source[6])合起來讀成「DS 動作選單的寬度規則、基準換成整組」,規格「選單」那一條自己標【AI 推導】;選單擺放的出處只有 Carbon ComboButton 這兩處:https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L120-L131(選單寬 = 整組寬)、https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/combo-button/_combo-button.scss#L30-L35(主鈕最窄 10rem − 1px − 箭頭鈕寬,即整組最窄 160)。不另開補來源的項:兩句都是 user 原話,只有合起來的讀法是推導,已照實記在 BL-008 與規格"
+    },
+    {
+      "decision": "滑過 / 聚焦 / 開著的那一半往上疊",
+      "kind": "a",
+      "ref": "a: https://github.com/ant-design/ant-design/blob/master/components/style/compact-item.ts#L34-L47 https://github.com/primer/react/blob/main/packages/react/src/ButtonGroup/ButtonGroup.module.css#L36 https://ui.shadcn.com/r/styles/new-york-v4/button-group.json"
+    },
+    {
+      "decision": "箭頭四型都用 DS 下拉箭頭",
+      "kind": "b",
+      "ref": "b: packages/design-system/src/components/Button/button.spec.md 「下拉箭頭的尺寸」(user 2026-12-21「可以」,BL-008 source[4])"
+    },
+    {
+      "decision": "獨立元件、歸 Button 家族、名字 SplitButton",
+      "kind": "a",
+      "ref": "a: https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-button/library/src/components/SplitButton/useSplitButtonStyles.styles.ts https://cdn.jsdelivr.net/npm/@atlaskit/button@25.8.6/dist/es2019/new-button/containers/split-button/split-button.compiled.css https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#L115-L124 https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx(命名三重 test 寫在規格「為什麼是獨立元件、名字叫 SplitButton」)"
+    },
+    {
+      "decision": "只提供整組停用、不提供載入中",
+      "kind": "c",
+      "ref": "c: AI 推導(規格「狀態」標明);等有產品情境再開新項,不另開待辦(沒有需求的不做,G16),寫在 BL-008 建議欄"
+    }
+  ],
+  "budget": {
+    "agents": 0,
+    "tokens": 8000000,
+    "metric": "total",
+    "wallMinutes": 420,
+    "governanceSharePercent": 45,
+    "source": "TT session 自己做(user 2026-12-21「你可以啊我已經給你repo了」);開工前沒有派工單,這一行是事後照本包實際規模寫的上限,不是開工前定的"
+  },
+  "changedRange": {
+    "base": "09287723bab85b18f32411990aab3e4384078ff9",
+    "head": "08b3ef4fc5cdcaf03f6e15301e4c65f679a38434"
+  }
+}

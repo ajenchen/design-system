@@ -1,0 +1,14 @@
+{
+  "version": "0.1.0-beta.168",
+  "sessions": [
+    "a463a444-33e9-56af-a82c-18d4d56d6ad3"
+  ],
+  "drafts": [
+    {
+      "pkg": "split",
+      "path": "split.json",
+      "localChecksWaiver": "協調者自己的草稿(TT session 實作並合回):f3b54b6db 時本包會觸發的靜態檢查有三支紅、兩份產物沒重生(規格核對 split-review.md 第四節);必修 1–5 修完後本機重跑、結束碼 0 的清單寫在草稿 goalAlignment G1。瀏覽器那批與全庫檢查交 pkg/b168 合併後的 CI 讀回",
+      "report": "split-review.md"
+    }
+  ]
+}
