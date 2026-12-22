@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { withPermissionBits } from '../lib/permission-bits.mjs'
+import { runNodeWherePermissionBitsBind } from '../lib/permission-bits.mjs'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { compareVersions } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles, shippedDsSourceFilter } from '../lib/shipped-token-files.mjs'
@@ -792,8 +792,7 @@ suite: try {
     chmodSync(deniedDir, 0o000)
     let denied
     try {
-      const { command, args } = withPermissionBits(process.execPath, ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'])
-      denied = spawnSync(command, args, { cwd: root, encoding: 'utf8' })
+      denied = runNodeWherePermissionBitsBind({ command: process.execPath, args: ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'], cwd: root })
     } finally {
       chmodSync(deniedDir, 0o755)
     }

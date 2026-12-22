@@ -95,11 +95,18 @@ import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/sta
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
-import { withPermissionBits } from '../../../lib/permission-bits.mjs'
+import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
+
+// 本檔叫自己:只刪一棵樹、不補權限(「成員收尾」那格的對照組;要在權限位元擋得住的行程裡刪,所以另開一個 Node)。刪不掉就照樣丟錯、結束碼非 0
+const REMOVE_WITHOUT_REPAIR = '--remove-tree-without-repair'
+if (process.argv[2] === REMOVE_WITHOUT_REPAIR) {
+  rmSync(process.argv[3], { recursive: true, force: true })
+  process.exit(0)
+}
 let passed = 0
 const check = (label, fn) => {
   try {
@@ -1431,8 +1438,7 @@ for (const [list, bad] of [
       // 對照組:舊寫法的刪法(不補權限)→ 清不掉,但 runner 記成這一支 FAIL、不崩潰。
       // 刪在「權限位元擋得住」的行程裡做:root 會略過 0500,原本以 root 跑時這一格只能印沒量到
       plain = runNightlyHarnessMember(member, { harnessEnv, removeHome: (home) => {
-        const { command, args } = withPermissionBits('/bin/rm', ['-rf', home])
-        const removal = spawnSync(command, args, { encoding: 'utf8' })
+        const removal = runNodeWherePermissionBitsBind({ command: process.execPath, args: ['--', fileURLToPath(import.meta.url), REMOVE_WITHOUT_REPAIR, home] })
         if (removal.status !== 0) throw new Error(removal.stderr.trim())
         return { removed: true }
       } })

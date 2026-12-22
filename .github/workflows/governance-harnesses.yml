@@ -103,7 +103,7 @@ jobs:
           - { part: browser-1, timeout: 233 }
           - { part: browser-2, timeout: 172 }
           - { part: browser-3, timeout: 183 }
-          - { part: browser-4, timeout: 193 }
+          - { part: browser-4, timeout: 198 }
           - { part: browser-5, timeout: 181 }
           - { part: browser-6, timeout: 177 }
           - { part: core, timeout: 110 }
