@@ -8,6 +8,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { STEP_STATUS_TEXT } from './step-status-text'
 import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 
 // ── 消費的 SSOT ──
 // - patterns/element-anatomy/item-anatomy(ItemPrefix):indicator 欄 h-[1lh] 對齊 label 第一行
@@ -443,7 +444,7 @@ const StepItem = React.forwardRef<HTMLLIElement, StepItemProps>(
 
     const isVertical = steps.orientation === 'vertical'
     // 這一步底下現在有沒有畫出內容區(垂直 + 目前那一步 + 寫了 <StepContent>;同 VerticalLayout 的 showContent)
-    const showsContent = isVertical && focused && React.Children.toArray(children).some(
+    const showsContent = isVertical && focused && flattenChildren(children).some(
       (child) => React.isValidElement(child) && child.type === StepContent,
     )
 
@@ -491,7 +492,8 @@ function StepItemLayout({ children }: { children: React.ReactNode }) {
   let labelNode: React.ReactNode = null
   let descNode: React.ReactNode = null
   let contentNode: React.ReactNode = null
-  React.Children.forEach(children, child => {
+  // Fragment 包起來的名稱 / 說明 / 內容跟直接寫一樣(lib/flatten-children.ts)
+  flattenChildren(children).forEach(child => {
     if (!React.isValidElement(child)) return
     if (child.type === StepLabel) labelNode = child
     else if (child.type === StepDescription) descNode = child

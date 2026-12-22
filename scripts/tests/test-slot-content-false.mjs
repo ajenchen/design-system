@@ -13,7 +13,7 @@
  *             AppShell 右側面板標頭 actions、行事曆來源列 actions、Command 的 shortcut、Checkbox / Switch / RadioGroup 的 label、
  *             Switch 的 description、MenuItem 的 tag、DropdownMenuItem 的 badge / tag、SelectMenu 的 footer、思考過程的 currentStep、
  *             AppShell 的 agent 與右側面板 footer;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
- *             ChipGroup 溢出選單、RadioGroup 檢視文字、AgentConversation 最後一則、Field 的標籤與說明:用 Fragment 包起來跟直接寫一樣;
+ *             ChipGroup 溢出選單、RadioGroup 檢視文字、AgentConversation 最後一則、Field 的標籤與說明、一個步驟的名稱 / 說明 / 內容:用 Fragment 包起來跟直接寫一樣;
  *             Select 檢視 / 唯讀沒有值時,有沒有寫 placeholder 都畫「-」。
  *             Steps / Carousel 的條件步驟、條件圖片同樣逐字相同(序號與總數不數空位;包在 Fragment 裡的攤平來數)。
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
@@ -65,7 +65,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { AgentConversation, AgentMessage, AgentThinking, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
-import { Steps, StepItem, StepLabel } from '@/design-system/components/Steps/steps'
+import { Steps, StepItem, StepLabel, StepDescription, StepContent } from '@/design-system/components/Steps/steps'
 import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
 import { ProfileCard } from '@/design-system/components/ProfileCard/profile-card'
 import { Select } from '@/design-system/components/Select/select'
@@ -83,6 +83,8 @@ const FILES = [{ id: 'f1', name: '2026 Q4 營收報告.pdf', size: 1048576, stat
 const step = (value, label) => <StepItem key={value} value={value}><StepLabel>{label}</StepLabel></StepItem>
 const INFO = step('info', '基本資料'), ACCOUNT = step('account', '帳號設定'), REVIEW = step('review', '確認並送出')
 const steps = (orientation, ...children) => <Steps orientation={orientation} value="account" completedValues={['info']}>{children}</Steps>
+const stepParts = (orientation, ...parts) => <Steps orientation={orientation} defaultValue="info"><StepItem value="info">{parts}</StepItem>{ACCOUNT}</Steps>
+const PARTS = [<StepLabel key="l">基本資料</StepLabel>, <StepDescription key="d">公司與聯絡人</StepDescription>, <StepContent key="c">公司名稱欄位</StepContent>]
 const slide = (name) => <CarouselItem key={name}>{name}</CarouselItem>
 const slides = (...children) => <Carousel aria-label="商品照片"><CarouselContent>{children}</CarouselContent></Carousel>
 const chips = (...children) => <ChipGroup layout="menu" type="multiple" aria-label="狀態" value={[]} onValueChange={noop}>{children}</ChipGroup>
@@ -138,6 +140,7 @@ const CASES = [
   ['Fragment AgentConversation 最後一則的工具列', talk(TALK), talk(wrapped(TALK))],
   ['Fragment Field 的標籤與說明', <Field><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></Field>,
     <Field><><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button></><><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></></Field>],
+  ...['vertical', 'horizontal'].map((o) => ['Fragment Steps ' + o + ' 的名稱、說明與內容', stepParts(o, PARTS), stepParts(o, wrapped(PARTS))]),
   // 只供檢視的 Select 沒有值時畫「-」,欄位上寫了提示字也一樣(field-controls.spec.md「null / undefined 值」)
   ...['view', 'readonly'].flatMap((mode) => [['文字', {}], ['標籤', { display: 'tag' }], ...(mode === 'view' ? [['有箭頭', { showDisplayEndIcon: true }]] : [])]
     .map(([n, props]) => ['Select ' + mode + ' 空值有提示字(' + n + ')', statusSelect(mode, props), statusSelect(mode, { ...props, placeholder: '選擇類型' })])),
@@ -153,7 +156,7 @@ const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge=
 // 浮層與面板那幾格真的畫出了內容(浮層沒展開 / 面板回 null 時,不傳與傳 false 當然相同 = 沒有眼睛)
 const VISIBLE = {
   'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
-  'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Select readonly 空值有提示字(文字)': '>-<',
+  'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Fragment Steps vertical 的名稱、說明與內容': '公司名稱欄位', 'Fragment Steps horizontal 的名稱、說明與內容': '基本資料', 'Select readonly 空值有提示字(文字)': '>-<',
   'Carousel 條件圖片': '共 2 張', 'Steps vertical 中間的條件步驟': '確認並送出',
   'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
 }
@@ -390,7 +393,7 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
   test('(A) 對照組:攤平看不進 Fragment 時,Fragment 那幾格逐一紅、其他格不變', async () => {
     const out = await measure({ mutate: 'fragment' })
     const expected = out.cases.map((c) => c.name).filter((name) => name.startsWith('Fragment '))
-    assert.equal(expected.length, 4, `Fragment 的格數 ${expected.length}(應 4)`)
+    assert.equal(expected.length, 6, `Fragment 的格數 ${expected.length}(應 6)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 
