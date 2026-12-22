@@ -1040,7 +1040,7 @@ const MUTANTS = [
     id: 'popover-anchor-no-return',
     what: 'PopoverContent 沒有觸發點時不記開啟者、不還焦點(2026-11-27 前:只還給 PopoverTrigger,錨點型浮層 Esc / 選完收起焦點掉到 body;產品 canary 回報 H20)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['F-popover-anchor'],
+    expectRed: ['F-popover-anchor', 'F-toast-shortcut'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false, \{ preferLiveOpener: true \}\)/, 'const focusReturn = { onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {

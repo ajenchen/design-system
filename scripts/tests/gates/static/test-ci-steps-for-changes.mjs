@@ -545,9 +545,9 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
   // 0.1.0-beta.168 wp21:便宜全庫靜態(check-placement cheapStaticThreshold / cheapLineVerdict / cheapStaticSelection)。
   // 門檻 = 合回後第一輪 CI 最快 job 的中位數;一行的本機秒數 = 帳本逐行樣本。逐行樣本照 0.1.0-beta.168 mpstatic 量測輪(HEAD 3e5761b9e)的實測
   const cheapRound = (id, fastestMinutes, seconds = {}) => ({ id, [LEDGER_FIELD]: { after: { basis: 'merge-point-run', runIds: ['50393262551'], wallMinutes: 20.85, machineMinutes: 121.23, jobs: { 'container-closed-git': fastestMinutes, 'verify-static': 12 } }, before: null, delta: null, local: Object.keys(seconds).length ? { receipts: 1, heads: [null], seconds, vsCi: null } : null, unmeasured: [] } })
-  // 協調者過渡清單(cheap-static.sh)的 10 支在真 ci.yml 上的那一行與 mpstatic 量測輪的秒數;其餘收行給量測輪最慢的 127.6 秒
-  const TEN = { 'npm run test:owner-claims': 8.2, 'npm run test:gate-reachability': 27.2, 'npm run test:release-notes-coverage': 26.6, 'node scripts/gates/static/code-quality-audit.mjs --scope=all --check': 2.8, 'node scripts/gates/static/backlog-reconcile.mjs auto': 4.4, 'node scripts/gates/static/audit-spec-deadlinks.mjs --check': 3.4, 'npm run test:code-pointer-liveness': 7.6, 'node --test infra/governance/test/ci-workflow-scope.test.mjs': 18.5, 'npm run check:agents-bootstrap': 3.7, [TREE]: 11.3 }
-  const realCheapLedger = (fastest = 1.07) => [cheapRound('a', 1.47), cheapRound('b', 1.05), cheapRound('c', fastest, Object.fromEntries(collected.map(({ line, key }) => [key, [TEN[line] ?? 127.6]])))]
+  // 協調者過渡清單(cheap-static.sh)的 9 支(audit-spec-deadlinks 已併進別的檢查)在真 ci.yml 上的那一行與 mpstatic 量測輪的秒數;其餘收行給量測輪最慢的 127.6 秒
+  const CHEAP = { 'npm run test:owner-claims': 8.2, 'npm run test:gate-reachability': 27.2, 'npm run test:release-notes-coverage': 26.6, 'node scripts/gates/static/code-quality-audit.mjs --scope=all --check': 2.8, 'node scripts/gates/static/backlog-reconcile.mjs auto': 4.4, 'npm run test:code-pointer-liveness': 7.6, 'node --test infra/governance/test/ci-workflow-scope.test.mjs': 18.5, 'npm run check:agents-bootstrap': 3.7, [TREE]: 11.3 }
+  const realCheapLedger = (fastest = 1.07) => [cheapRound('a', 1.47), cheapRound('b', 1.05), cheapRound('c', fastest, Object.fromEntries(collected.map(({ line, key }) => [key, [CHEAP[line] ?? 127.6]])))]
   check('便宜門檻(判定表):合回後第一輪 CI 最快 job 的中位數;不是第一輪 / 沒有 jobs 不進窗;沒有任何一筆 → 量不到;一行 ≤ 門檻便宜、超過不便宜、沒樣本量不到', () => {
     assert.equal(fastestJobSeconds(cheapRound('x', 1.07)), 64.2)
     assert.equal(fastestJobSeconds({ id: 'x', [LEDGER_FIELD]: { after: { ...cheapRound('x', 1).ciCost?.after, ...cheapRound('x', 1)[LEDGER_FIELD].after, attempt: 2 } } }), null, '只重跑紅的那一次(attempt 2)不算第一輪')
@@ -630,7 +630,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     const grStep = steps.find((x) => x.commands.includes('npm run test:gate-reachability'))
     const over = runnerUnits([{ ...grStep, reasons: ['x'], wholeReasons: [] }], { ...mpOpts, packageOnly: true, measurements: meas, cheapPlacement: pkgPlacement(grStep, small) })
     assert.ok(over.find((u) => u.script.split('\n').includes('npm run test:gate-reachability'))?.skip?.startsWith(PACKAGE_TO_CI), '超過上限 → 交 PR CI')
-    assert.ok(over.filter((u) => !u.skip && String(u.part ?? '').startsWith('全庫行 ')).reduce((n, u) => n + (TEN[u.part.slice(4)] ?? 127.6), 0) <= 10, '包收據本機跑的全庫行合計 ≤ 上限')
+    assert.ok(over.filter((u) => !u.skip && String(u.part ?? '').startsWith('全庫行 ')).reduce((n, u) => n + (CHEAP[u.part.slice(4)] ?? 127.6), 0) <= 10, '包收據本機跑的全庫行合計 ≤ 上限')
     // 不便宜的(127.6 秒)照舊跨包交 PR CI;沒有可讀回的 CI → 全部本機(完整檢查)
     const slowLine = 'npm run test:public-surface'
     const slowStep = steps.find((x) => x.commands.includes(slowLine))
@@ -638,7 +638,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     assert.ok(slow.find((u) => u.script.split('\n').includes(slowLine))?.skip?.startsWith(PACKAGE_TO_CI), '127.6 秒 > 64.2 秒 → 交 PR CI')
     assert.ok(runnerUnits([{ ...slowStep, reasons: ['x'], wholeReasons: [] }], { ...mpOpts, packageOnly: true, measurements: measurementsOf([]), cheapPlacement: pkgPlacement(slowStep) }).every((u) => !u.skip), '沒有可讀回的 CI → 全部本機')
   })
-  check('--merge-point --cheap-static:只跑便宜全庫靜態、合計不超過總量上限 —— 上限夠時過渡清單 10 支都在本機;不便宜的全庫行、hook replay、瀏覽器、改到的檔對應的檢查一律交 CI;上限小時超過的交 CI;上限量不到 → 0 行;收據 placement 記門檻與上限', () => {
+  check('--merge-point --cheap-static:只跑便宜全庫靜態、合計不超過總量上限 —— 上限夠時過渡清單都在本機;不便宜的全庫行、hook replay、瀏覽器、改到的檔對應的檢查一律交 CI;上限小時超過的交 CI;上限量不到 → 0 行;收據 placement 記門檻與上限', () => {
     const ledger = capLedger()
     const meas = measurementsOf(ledger)
     const cheap = cheapStaticThreshold(ledger)
@@ -649,23 +649,23 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
     const own = step('改到的檔對應的檢查', ['node scripts/gates/static/hover-instant-invariant.mjs --selftest'])
     const units = runnerUnits([...mp.picked, own], { ...mpOpts, mergePoint: true, measurements: meas, mergePointPlacement: sel, cheapOnly: true })
     const unitFor = (line) => units.find((u) => u.part === mergePointPart(line))
-    for (const line of Object.keys(TEN)) {
+    for (const line of Object.keys(CHEAP)) {
       assert.ok(collected.some((c) => c.line === line), `量具:合回點收「${line}」`)
       assert.equal(unitFor(line)?.skip ?? null, null, `本機跑「${line}」`)
     }
-    for (const { line } of collected.filter((c) => !(c.line in TEN))) assert.ok(unitFor(line)?.skip?.startsWith(MERGE_POINT_TO_CI), `不便宜交 CI:${line}`)
+    for (const { line } of collected.filter((c) => !(c.line in CHEAP))) assert.ok(unitFor(line)?.skip?.startsWith(MERGE_POINT_TO_CI), `不便宜交 CI:${line}`)
     assert.ok(units.find((u) => u.step === '改到的檔對應的檢查')?.skip?.includes(CHEAP_ONLY_WHY), '改到的檔對應的檢查交 CI')
     const local = units.filter((u) => !u.skip).map((u) => u.script).join('\n')
     for (const re of [/hook-ci-replay-invariant\.mjs --shard/, /dogfood-prepublish-verify/, /\btsc\b/, /test:public-surface/]) assert.ok(!re.test(local), `不在本機:${re}`)
     assert.ok(units.filter((u) => u.job.startsWith('verify-browser')).every((u) => u.skip), '瀏覽器 job 不在本機')
-    const sum = Object.values(TEN).reduce((a, b) => a + b, 0)
-    assert.equal(units.filter((u) => !u.skip).length, Object.keys(TEN).length, `本機只有那 10 行(合計 ${sum.toFixed(1)} 秒)`)
+    const sum = Object.values(CHEAP).reduce((a, b) => a + b, 0)
+    assert.equal(units.filter((u) => !u.skip).length, Object.keys(CHEAP).length, `本機只有那幾行(合計 ${sum.toFixed(1)} 秒)`)
     assert.ok(sum <= cheapCap.budgetSeconds, `合計 ${sum.toFixed(1)} 秒 ≤ 上限 ${cheapCap.budgetSeconds} 秒`)
     // 超過上限的交 CI:上限 39.1 秒(P 1/10 × 391 秒)→ 本機合計 ≤ 39.1 秒,其餘便宜行交 CI 並寫明累計與上限
     const smallCap = capOf(capLedger(1, 391))
     const tight = cheapStaticSelection(keys, meas, cheap, smallCap)
     const tightLocal = [...tight.values()].filter((v) => v.place === LOCAL)
-    assert.ok(tightLocal.length > 0 && tightLocal.length < Object.keys(TEN).length, `上限小:本機 ${tightLocal.length} 行`)
+    assert.ok(tightLocal.length > 0 && tightLocal.length < Object.keys(CHEAP).length, `上限小:本機 ${tightLocal.length} 行`)
     assert.ok(tightLocal.reduce((n, v) => n + v.seconds, 0) <= smallCap.budgetSeconds, '本機合計 ≤ 上限')
     assert.ok([...tight.values()].some((v) => v.place === GITHUB && /超過便宜全庫靜態的總量上限/.test(v.why)), '超過上限的便宜行交 CI')
     // 上限量不到(帳本沒有首輪紅步驟 —— 現況)→ 照實 0 行本機,印出原因
