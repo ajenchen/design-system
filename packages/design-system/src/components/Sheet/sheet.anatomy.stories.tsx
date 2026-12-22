@@ -66,7 +66,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="側滑面板結構" description="SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。">
-        <div><TaskDetailSheet /></div>
+        <TaskDetailSheet />
       </ExampleSection>
       <ExampleSection title="屬性速查">
         <DocTable aria-label="Sheet 屬性表">
@@ -124,26 +124,24 @@ export const SideMatrix: Story = {
   name: '滑入方向',
   render: () => (
     <ExampleSection title="從右側滑入" description={<><code>side</code> 預設為 right。產品的詳情與編輯面板都沿用此方向。</>}>
-      <div>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="tertiary">查看第一季財報</Button>
-          </SheetTrigger>
-          <SheetContent side="right">
-            <SheetHeader>
-              <SheetTitle>Q1 財報</SheetTitle>
-            </SheetHeader>
-            <SheetBody>
-              <p className="text-body text-fg-secondary">本季營收新臺幣 4,820 萬元，較上季成長 12%，毛利率為 38.5%。</p>
-            </SheetBody>
-            <SheetFooter>
-              <SheetClose asChild>
-                <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送交財務複核' })}>送交複核</Button>
-              </SheetClose>
-            </SheetFooter>
-          </SheetContent>
-        </Sheet>
-      </div>
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="tertiary">查看第一季財報</Button>
+        </SheetTrigger>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Q1 財報</SheetTitle>
+          </SheetHeader>
+          <SheetBody>
+            <p className="text-body text-fg-secondary">本季營收新臺幣 4,820 萬元，較上季成長 12%，毛利率為 38.5%。</p>
+          </SheetBody>
+          <SheetFooter>
+            <SheetClose asChild>
+              <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送交財務複核' })}>送交複核</Button>
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </ExampleSection>
   ),
 }

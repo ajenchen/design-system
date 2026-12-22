@@ -90,11 +90,9 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="計數與預覽" description={<><code>count</code> 是未顯示的項目數。滑過或聚焦計數時，<code>HoverCard</code> 會顯示傳入的 <code>children</code>。</>}>
-        <div>
-          <OverflowIndicator count={3} shape="tag" size="md">
-            <HiddenItems shape="tag" count={3} />
-          </OverflowIndicator>
-        </div>
+        <OverflowIndicator count={3} shape="tag" size="md">
+          <HiddenItems shape="tag" count={3} />
+        </OverflowIndicator>
       </ExampleSection>
 
       <ExampleSection title="結構">
@@ -224,20 +222,15 @@ function OverflowInspector() {
         </ExampleSection>
 
         <ExampleSection title="尺寸藍圖">
-          <SpecLabel as="div" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
-              <dt><SpecLabel tone="foreground" className="font-medium">設定</SpecLabel></dt>
-              <dd><code>shape={shape}</code>、<code>size={size}</code></dd>
-              <dt><SpecLabel tone="foreground" className="font-medium">觸發器</SpecLabel></dt>
-              <dd><code>+{count}</code> pill；高度與最小寬度皆為 <code>{spec.height}</code>（{spec.heightPx}px）</dd>
-              <dt><SpecLabel tone="foreground" className="font-medium">字級</SpecLabel></dt>
-              <dd><code>{textClass}</code>（{textPx}px，{shape} shape）</dd>
-              <dt><SpecLabel tone="foreground" className="font-medium">展開內容</SpecLabel></dt>
-              <dd><code>HoverCardContent</code> 使用 dark tooltip surface；清單以 <code>flex-wrap gap-1 p-2 max-w-[280px]</code> 收斂</dd>
-              <dt><SpecLabel tone="foreground" className="font-medium">互動</SpecLabel></dt>
-              <dd>滑鼠移入或鍵盤聚焦觸發器後顯示完整隱藏項目清單</dd>
-            </dl>
-          </SpecLabel>
+          <DocTable>
+            <tbody>
+              <tr><Th scope="row">設定</Th><Td><code>shape={shape}</code>、<code>size={size}</code></Td></tr>
+              <tr><Th scope="row">觸發器</Th><Td><code>+{count}</code> pill；高度與最小寬度皆為 <code>{spec.height}</code>（{spec.heightPx}px）</Td></tr>
+              <tr><Th scope="row">字級</Th><Td><code>{textClass}</code>（{textPx}px，{shape} shape）</Td></tr>
+              <tr><Th scope="row">展開內容</Th><Td><code>HoverCardContent</code> 使用 dark tooltip surface；清單以 <code>flex-wrap gap-1 p-2 max-w-[280px]</code> 收斂</Td></tr>
+              <tr><Th scope="row">互動</Th><Td>滑鼠移入或鍵盤聚焦觸發器後顯示完整隱藏項目清單</Td></tr>
+            </tbody>
+          </DocTable>
         </ExampleSection>
       </ExampleStack>
 

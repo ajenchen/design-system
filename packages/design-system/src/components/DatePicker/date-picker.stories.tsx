@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { DatePicker } from './date-picker'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof DatePicker> = {
@@ -503,7 +504,7 @@ export const TypedDateOnlyIsMidnight: Story = {
     return (
       <div className="flex max-w-xs flex-col gap-[var(--layout-space-tight)]">
         <DatePicker typeable showTime value={value} onChange={setValue} aria-label="預約時間" />
-        <output className="text-caption text-fg-secondary">{value}</output>
+        <output><SpecLabel>{value}</SpecLabel></output>
       </div>
     )
   },

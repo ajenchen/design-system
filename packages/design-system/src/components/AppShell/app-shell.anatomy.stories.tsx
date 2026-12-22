@@ -33,7 +33,7 @@ import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-pane
 import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 import { ExampleSection, ExampleStack, TutorialList, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
-import { DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocText, SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof AppShell> = {
@@ -107,14 +107,14 @@ export const LayoutModeDiagram: Story = {
                 不可操作、只佔位 → bg-muted;同目的前例:FileViewer 設計規格頁示意圖的縮圖佔位、AspectRatio 原則頁「灰底占位與 Skeleton 的分界」。
                 --muted 是半透明色,所以分隔線改畫在方塊自己的邊框(border-divider),不再讓容器的 bg-divider 從 gap-px 透出來 ——
                 否則方塊會疊在分隔線色上、變成比 --muted 深的另一個灰。 */}
-            <div className="flex border border-divider rounded overflow-hidden text-caption">
-              <div className="w-32 bg-muted px-2 py-8 text-center">側欄</div>
+            <div className="flex border border-divider rounded overflow-hidden">
+              <SpecLabel as="div" className="w-32 bg-muted px-2 py-8 text-center">側欄</SpecLabel>
               <div className="flex-1 flex flex-col border-l border-divider">
-                <div className="bg-muted px-2 py-1">頁面工具列</div>
-                <div className="bg-canvas flex-1 px-2 py-6 text-fg-muted">主內容</div>
+                <SpecLabel as="div" className="bg-muted px-2 py-1">頁面工具列</SpecLabel>
+                <SpecLabel as="div" className="bg-canvas flex-1 px-2 py-6">主內容</SpecLabel>
               </div>
-              <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted border-l border-divider">詳情</div>
-              <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted border-l border-divider">任務助理</div>
+              <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">詳情</SpecLabel>
+              <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">任務助理</SpecLabel>
             </div>
             <ExampleCaption>頁面工具列只在主內容上方，側欄從畫面頂部開始。</ExampleCaption>
           </ExampleGroup>
@@ -122,16 +122,16 @@ export const LayoutModeDiagram: Story = {
         <ExampleSection title="主標頭（primary-header）">
           <ExampleGroup>
             {/* 底色與分隔線的畫法同上一張圖 */}
-            <div className="flex flex-col border border-divider rounded overflow-hidden text-caption">
-              <div className="bg-muted px-2 py-1 text-center">全站標頭</div>
+            <div className="flex flex-col border border-divider rounded overflow-hidden">
+              <SpecLabel as="div" className="bg-muted px-2 py-1 text-center">全站標頭</SpecLabel>
               <div className="flex border-t border-divider">
-                <div className="w-32 bg-muted px-2 py-8 text-center">側欄</div>
+                <SpecLabel as="div" className="w-32 bg-muted px-2 py-8 text-center">側欄</SpecLabel>
                 <div className="flex-1 flex flex-col">
-                  <div className="bg-muted px-2 py-1">頁面工具列</div>
-                  <div className="bg-canvas flex-1 px-2 py-6 text-fg-muted">主內容</div>
+                  <SpecLabel as="div" className="bg-muted px-2 py-1">頁面工具列</SpecLabel>
+                  <SpecLabel as="div" className="bg-canvas flex-1 px-2 py-6">主內容</SpecLabel>
                 </div>
-                <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted">詳情</div>
-                <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted">任務助理</div>
+                <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center">詳情</SpecLabel>
+                <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center">任務助理</SpecLabel>
               </div>
             </div>
             <ExampleCaption>全站標頭橫跨整個畫面，頁面工具列仍在主內容上方。</ExampleCaption>

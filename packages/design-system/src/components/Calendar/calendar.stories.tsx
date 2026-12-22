@@ -44,6 +44,7 @@ import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Select } from '@/design-system/components/Select/select'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/展示',
@@ -1592,8 +1593,8 @@ function DetailChangeLogDemo() {
   const [log, setLog] = React.useState<{ id: string; patch: Partial<CalendarEvent> }[]>([])
   return (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
-      <output data-calendar-change-log={JSON.stringify(log)} className="text-body text-fg-secondary">
-        onEventChange 呼叫 {log.length} 次{log.length ? `,最後一次:${JSON.stringify(log[log.length - 1].patch)}` : ''}
+      <output data-calendar-change-log={JSON.stringify(log)}>
+        <SpecLabel>onEventChange 呼叫 {log.length} 次{log.length ? `,最後一次:${JSON.stringify(log[log.length - 1].patch)}` : ''}</SpecLabel>
       </output>
       <div className="flex-1 min-h-0">
         <CalendarDemo

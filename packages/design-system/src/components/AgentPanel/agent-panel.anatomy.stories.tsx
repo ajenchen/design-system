@@ -13,7 +13,7 @@ import { AgentFab, AgentPanelDock } from './agent-panel-fab'
 import { AgentThinking } from './agent-panel'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { DocTable, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { useAgentDemo, toolbarActions, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -265,9 +265,7 @@ function StateBehaviorView() {
           最後的代理訊息,各 agent 才會一致)。規格層 story 是讀者照抄的樣板,示範被規格禁止的
           寫法等於教錯用法 —— 改成讓真實機制自己產生差異,順便把「憑什麼是這一則」也講清楚。 */}
       <ExampleGroup className="w-[34rem]">
-        <SpecLabel as="div">
-          最後一則回覆保留工具列。將滑鼠移到較早的回覆或按 Tab 聚焦，就能顯示另一組工具。
-        </SpecLabel>
+        <DocText>最後一則回覆保留工具列。將滑鼠移到較早的回覆或按 Tab 聚焦，就能顯示另一組工具。</DocText>
         <div className="h-64 border border-divider rounded-md">
           <AgentConversation>
             <AgentMessage role="agent" toolbar={<AgentToolbar {...toolbarActions(EARLIER_REPLY)} />}>

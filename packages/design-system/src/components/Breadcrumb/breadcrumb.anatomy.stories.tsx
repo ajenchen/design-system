@@ -254,9 +254,9 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>text-body-lg(16px)</Td><Td mono>20px</Td><Td mono>text-h2(32px)</Td><Td>Detail page hero / landing</Td></tr>
             </tbody>
           </DocTable>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md p-4">
+            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
               <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
               <Breadcrumb>
                 <BreadcrumbList size={size}>
@@ -321,10 +321,10 @@ export const CollapseMatrix: Story = {
               ]}
             />
           </Breadcrumb>
-          <SpecLabel as="p">
+          <DocText>
             可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。
             在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
-          </SpecLabel>
+          </DocText>
         </ExampleGroup>
       </ExampleSection>
     </ExampleStack>

@@ -95,9 +95,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="通知結構" description="圖示、右側操作和關閉按鈕都與標題對齊。說明換行時，只有中間的文字區增高。">
-        <div>
-          <DraftArchiveNotice />
-        </div>
+        <DraftArchiveNotice />
       </ExampleSection>
 
       <ExampleSection title="Slot 對照">
@@ -233,50 +231,40 @@ function NoticeInspector() {
       {/* Left: live preview */}
       <ExampleStack>
         <ExampleSection title="即時預覽">
-          <div>
-            {/* 切任何設定就重新掛上(key),按過「封存草稿」或 × 移除後切一下就回來 */}
-            <DraftArchiveNotice
-              key={[variant, hasDescription, hasEndContent, dismissible].join('|')}
-              variant={variant}
-              withDescription={hasDescription}
-              withAction={hasEndContent}
-              dismissible={dismissible}
-            />
-          </div>
+          {/* 切任何設定就重新掛上(key),按過「封存草稿」或 × 移除後切一下就回來 */}
+          <DraftArchiveNotice
+            key={[variant, hasDescription, hasEndContent, dismissible].join('|')}
+            variant={variant}
+            withDescription={hasDescription}
+            withAction={hasEndContent}
+            dismissible={dismissible}
+          />
         </ExampleSection>
 
         <ExampleSection title="目前規格">
-          <SpecLabel as="div" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
-              <dt><SpecLabel tone="foreground" className="font-medium">內距</SpecLabel></dt>
-              <dd>左右 <code>--notice-px</code>（16px），上下 <code>py-3</code>（12px）</dd>
+          <DocTable>
+            <tbody>
+              <tr><Th scope="row">內距</Th><Td>左右 <code>--notice-px</code>（16px），上下 <code>py-3</code>（12px）</Td></tr>
               {VARIANT_ICON[variant] && (
-                <>
-                  <dt><SpecLabel tone="foreground" className="font-medium">前置圖示</SpecLabel></dt>
-                  <dd>16px，<code>{SUBTLE_ICON_COLOR[variant]}</code>，距標題 <code>gap-2</code>（8px）</dd>
-                </>
+                <tr><Th scope="row">前置圖示</Th><Td>16px，<code>{SUBTLE_ICON_COLOR[variant]}</code>，距標題 <code>gap-2</code>（8px）</Td></tr>
               )}
-              <dt><SpecLabel tone="foreground" className="font-medium">標題</SpecLabel></dt>
-              <dd><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}</dd>
+              <tr><Th scope="row">標題</Th><Td><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}</Td></tr>
               {hasDescription && (
-                <>
-                  <dt><SpecLabel tone="foreground" className="font-medium">說明</SpecLabel></dt>
-                  <dd><code>text-body</code>、<code>text-fg-secondary</code>，與標題間距用 <code>--item-gap-label-desc-reading</code></dd>
-                </>
+                <tr><Th scope="row">說明</Th><Td><code>text-body</code>、<code>text-fg-secondary</code>，與標題間距用 <code>--item-gap-label-desc-reading</code></Td></tr>
               )}
               {(hasEndContent || dismissible) && (
-                <>
-                  <dt><SpecLabel tone="foreground" className="font-medium">右側操作</SpecLabel></dt>
-                  <dd>
+                <tr>
+                  <Th scope="row">右側操作</Th>
+                  <Td>
                     {hasEndContent && <span>封存按鈕 <code>xs</code>。</span>}
                     {hasEndContent && dismissible && '兩個按鈕之間有分隔線。'}
                     {dismissible && '關閉按鈕 24px，圖示 16px。'}
                     與文字至少隔 <code>--notice-px</code>（16px）。
-                  </dd>
-                </>
+                  </Td>
+                </tr>
               )}
-            </dl>
-          </SpecLabel>
+            </tbody>
+          </DocTable>
         </ExampleSection>
       </ExampleStack>
 

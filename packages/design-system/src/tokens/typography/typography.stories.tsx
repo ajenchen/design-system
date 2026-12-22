@@ -107,7 +107,7 @@ export const LineHeight: Story = {
     <div className="flex max-w-2xl flex-wrap gap-[var(--layout-space-loose)]">
       <ExampleGroup className="w-64 max-w-full">
         <ExampleCaption>段落 · 預設行高 1.5</ExampleCaption>
-        <p className="text-body rounded-md bg-neutral-hover p-[var(--layout-space-loose)]">
+        <p className="text-body rounded-md bg-neutral-hover px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
           匯出完成後，我們會將下載連結寄到你的信箱。連結有效期限為七天。
         </p>
       </ExampleGroup>

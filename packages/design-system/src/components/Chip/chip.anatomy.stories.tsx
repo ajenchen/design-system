@@ -167,7 +167,7 @@ export const ColorMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="視覺並列對照" description="比較一般、已選、停用與已選後停用的差異。">
-        <div className="flex flex-wrap items-center gap-8 px-6 py-5 rounded-md bg-canvas border border-divider">
+        <div className="flex flex-wrap items-center gap-8 px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider">
           <ExampleGroup align="start">
             <SpecLabel className="font-mono">default</SpecLabel>
             <ChipGroup type="multiple" defaultValue={[]}>
@@ -262,9 +262,7 @@ export const StateBehavior: Story = {
         </ChipGroup>
       </ExampleSection>
       <ExampleSection title="失效的附件" description="附件不能開啟時，滑過或按 Tab 聚焦仍能讀到原因。">
-        <div>
-          <Chip variant="assist" disabled disabledReason="寄件人已移除這份附件">商品報價單.pdf</Chip>
-        </div>
+        <Chip variant="assist" disabled disabledReason="寄件人已移除這份附件">商品報價單.pdf</Chip>
       </ExampleSection>
     </ExampleStack>
   ),

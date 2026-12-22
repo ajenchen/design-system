@@ -849,7 +849,8 @@ for (const file of walk(STORIES_DIR)) {
     { re: /Variant\s+[A-Z](?:\s|<|"|')/g, label: 'Variant X' },
     { re: /\bLorem ipsum/gi, label: 'Lorem ipsum' },
     { re: /\bfoo\s*bar\b/gi, label: 'foo bar' },
-    { re: /按鈕[一二三四五]/g, label: '按鈕一/二/三' },
+    // 序號後面還接著中文字的不是序號名(「跟一般按鈕一樣」「按鈕一直顯示」)
+    { re: /按鈕[一二三四五](?![\u4e00-\u9fa5])/g, label: '按鈕一/二/三' },
   ];
   for (const { re, label } of forbiddenPatterns) {
     const matches = stripped.match(re);

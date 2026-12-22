@@ -1590,7 +1590,7 @@ if grep -q '^C26:' <<<"$JSX_RULE_HITS" && ! grep -q '@footer-cancel-variant-ok:'
   VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\"(button.spec.md Variant 表 tertiary 列「取消、關閉、一般輔助操作都用這個」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
 fi
 if grep -q '^C27:' <<<"$JSX_RULE_HITS" && ! grep -q '@size-param-classname-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 元件有尺寸參數卻用 className 改同一軸($(_JSX_LIST C27))→ 改傳那個參數(例:<DialogContent width={440}> / width=\"sm\";<Avatar size={36}>;width=\"fill\" / \"hug\"),值照舊可以是任意數字(props-naming.md「尺寸參數」;實測 <Avatar className=\"size-9\"> 外框 36、可見圓 32,破 avatar.spec.md「外框 = 可見圓」;<DialogContent className=\"max-w-[440px]\"> 量到 480 寬,className 沒作用)。特例 → @size-param-classname-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 元件有尺寸參數卻用 className 改同一軸($(_JSX_LIST C27))→ 改傳那個參數(例:<DialogContent width={440}> / width=\"sm\";<Avatar size={36}>;width=\"fill\" / \"hug\");收數字的(浮層、頭像這類)照舊可以是任意數字,只收 fill / hug 的(Button、SegmentedControl 的 width)不收數字,要變高矮改 size(props-naming.md「尺寸參數」;實測 <Avatar className=\"size-9\"> 外框 36、可見圓 32,破 avatar.spec.md「外框 = 可見圓」;<DialogContent className=\"max-w-[440px]\"> 量到 480 寬,className 沒作用)。特例 → @size-param-classname-ok: <rationale>\n"
 fi
 if grep -q '^C28:' <<<"$JSX_RULE_HITS" && ! grep -q '@empty-value-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 空值自己寫 'N/A' / '—'($(_JSX_LIST C28))→ 傳 null / undefined / 空字串,元件自動顯示半形「-」(field-controls.spec.md「null / undefined 值」user 原話:表格不可編輯格、單獨不可編輯 display、readonly 的空值都用 \"-\";description-list.spec.md「空值呈現」)。特例 → @empty-value-ok: <rationale>\n"

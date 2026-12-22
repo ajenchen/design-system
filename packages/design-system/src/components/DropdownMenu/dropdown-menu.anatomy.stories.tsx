@@ -775,10 +775,9 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="flex flex-col gap-2 max-w-[280px]">
-          <DocText>打開「檔案操作」，滑過「匯出為」。</DocText>
+        <ExampleSection paragraph className="max-w-[280px]" description="打開「檔案操作」，滑過「匯出為」。">
           <DocText>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</DocText>
-        </div>
+        </ExampleSection>
       </div>
     </ExampleSection>
 
@@ -814,7 +813,7 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="flex flex-col gap-2 max-w-[280px]">
+        <div className="max-w-[280px]">
           <DocText>連續勾選兩項，觀察「欄位」按鈕上的數字。</DocText>
         </div>
       </div>

@@ -1,9 +1,8 @@
 // @anatomy-rationale: 見 dialog.spec.md「anatomy story 結構」。
 //   Inspector N/A — 設計規格頁不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);可調的 props 列在元件總覽的 Props 速查,開起來的樣子在展示頁。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 // 設計規格頁只留表格與量測,不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);開起來的樣子在「展示」頁。
 // 2026-10-28 前這頁還留著元件檢閱器(一進頁就開著的對話框)、高度行為兩則、尺寸表四顆開啟鈕、狀態行為兩則對話框,
@@ -67,28 +66,26 @@ export const SizeMatrix: Story = {
           比較<StoryLink kind="Design System/Components/Dialog/展示" name="大檔位:對話框裡放表格">表格預覽</StoryLink>與
           <StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>。內容放不下時加寬，避免水平捲動。</>}
       >
-        <ExampleGroup>
-          <DocTable>
-              <thead>
-                <tr>
-                  <Th>檔位</Th>
-                  <Th>寬</Th>
-                  <Th>內容寬(md / lg 密度)</Th>
-                  <Th>放什麼</Th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><Td mono>sm</Td><Td mono>400</Td><Td mono>368 / 352</Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
-                <tr><Td mono>md（預設）</Td><Td mono>480</Td><Td mono>448 / 432</Td><Td>單欄表單、成員清單</Td></tr>
-                <tr><Td mono>lg</Td><Td mono>640</Td><Td mono>608 / 592</Td><Td>表格、拖放上傳區或圖片預覽</Td></tr>
-                <tr><Td mono>xl</Td><Td mono>960</Td><Td mono>928 / 912</Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
-              </tbody>
-            </DocTable>
-          <SpecLabel as="p">
-            四邊各留 <code>--layout-space-viewport-inset</code>（48 px）。可用寬度以視窗或指定的 <code>portalContainer</code> 為準。
-            容器窄於 496、576、736、1056 px 時，sm、md、lg、xl 分別開始內縮。超過 xl 的內容優先考慮改用整頁或側板。
-          </SpecLabel>
-        </ExampleGroup>
+        <DocTable>
+            <thead>
+              <tr>
+                <Th>檔位</Th>
+                <Th>寬</Th>
+                <Th>內容寬(md / lg 密度)</Th>
+                <Th>放什麼</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><Td mono>sm</Td><Td mono>400</Td><Td mono>368 / 352</Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td mono>480</Td><Td mono>448 / 432</Td><Td>單欄表單、成員清單</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>640</Td><Td mono>608 / 592</Td><Td>表格、拖放上傳區或圖片預覽</Td></tr>
+              <tr><Td mono>xl</Td><Td mono>960</Td><Td mono>928 / 912</Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
+            </tbody>
+          </DocTable>
+        <DocText>
+          四邊各留 <code>--layout-space-viewport-inset</code>（48 px）。可用寬度以視窗或指定的 <code>portalContainer</code> 為準。
+          容器窄於 496、576、736、1056 px 時，sm、md、lg、xl 分別開始內縮。超過 xl 的內容優先考慮改用整頁或側板。
+        </DocText>
       </ExampleSection>
     </ExampleStack>
   ),

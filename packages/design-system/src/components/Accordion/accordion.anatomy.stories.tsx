@@ -7,7 +7,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from './accordion'
-import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -127,9 +127,7 @@ const InspectorView = () => {
                   </AccordionItem>
                 </Accordion>
               </div>
-              <SpecLabel as="p">
-                目前展開的項目為 <code>{open || '無'}</code>。
-              </SpecLabel>
+              <DocText>目前展開的項目為 <code>{open || '無'}</code>。</DocText>
             </ExampleGroup>
           </ExampleSection>
 
@@ -140,26 +138,26 @@ const InspectorView = () => {
                   <span className="text-body font-medium text-foreground">如何更改訂閱方案？</span>
                   <ChevronDown size={16} className="text-fg-muted shrink-0" aria-hidden />
                 </div>
-                <p className="text-footnote text-fg-muted mt-1 font-mono">
+                <SpecLabel as="p" className="mt-1 font-mono">
                   py-4 · text-body · font-medium · flex items-center justify-between · gap-2
-                </p>
+                </SpecLabel>
               </div>
               <div className="border border-dashed border-fg-muted py-2 px-2 rounded">
                 <p className="text-body text-fg-secondary">在帳單設定中選擇新方案。</p>
-                <p className="text-footnote text-fg-muted mt-1 font-mono">
+                <SpecLabel as="p" className="mt-1 font-mono">
                   pb-4 · text-body · text-fg-secondary · overflow-hidden(打開且動畫停下後 overflow-visible)
-                </p>
+                </SpecLabel>
               </div>
-              <p className="text-footnote text-fg-muted mt-3 font-mono">
+              <SpecLabel as="p" className="mt-3 font-mono">
                 AccordionItem: border-b border-divider
-              </p>
+              </SpecLabel>
             </div>
           </ExampleSection>
         </ExampleStack>
 
         {/* 右:Inspect 面板 */}
         <ExampleSection title="Inspect 面板">
-          <SpecLabel as="div" tone="foreground" className="border border-border rounded-md p-4 flex flex-col gap-4">
+          <SpecLabel as="div" tone="foreground" className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-4">
             <ExampleGroup>
               <SpecLabel as="p" className="font-mono">LAYOUT</SpecLabel>
               <ul className="flex flex-col gap-1">

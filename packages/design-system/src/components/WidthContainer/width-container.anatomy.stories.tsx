@@ -69,7 +69,7 @@ function Region({ width, maxWidth, children }: { width: string; maxWidth: number
   )
   return (
     <ExampleGroup>
-      <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">
+      <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
         {maxWidth === null
           // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
           ? <div className="px-[var(--layout-space-loose)]">{form}</div>

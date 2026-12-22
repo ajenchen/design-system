@@ -21,6 +21,9 @@ export function DocumentLevelProvider({ level, children }: { level: DocumentLeve
   return <ParentLevel.Provider value={level}>{children}</ParentLevel.Provider>
 }
 
+/** 上面那個標題的級數,照原樣往下傳(沒有自己標題的一段用)。 */
+export const useParentLevel = (): DocumentLevel => React.useContext(ParentLevel)
+
 const clampLevel = (n: number) => Math.min(4, n) as DocumentLevel
 
 /** 段落標題的級數:上一級的下一級(單頁 2、文件頁 3)。 */

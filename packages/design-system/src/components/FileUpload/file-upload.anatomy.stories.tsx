@@ -98,13 +98,11 @@ export const Inspector: Story = {
         {/* 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項)。取代手刻 pill:
             它在不透明的 bg-surface 上換成透明底專用的 neutral-hover,深色主題滑過反而變暗(#1D1D1D→#141414,
             color.spec.md 成對 token 錯配);SegmentedControl 底色恆為 surface、滑過只換邊框與字色 */}
-        <div>
-          <SegmentedControl size="sm" aria-label="拖放區狀態" value={state} onValueChange={(v) => setState(v as StateKey)}>
-            {(['idle', 'drag-over', 'disabled'] as StateKey[]).map((s) => (
-              <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </div>
+        <SegmentedControl size="sm" aria-label="拖放區狀態" value={state} onValueChange={(v) => setState(v as StateKey)}>
+          {(['idle', 'drag-over', 'disabled'] as StateKey[]).map((s) => (
+            <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>
+          ))}
+        </SegmentedControl>
 
         <div className="grid grid-cols-2 gap-6">
           <ExampleGroup>
@@ -113,7 +111,7 @@ export const Inspector: Story = {
           </ExampleGroup>
           <ExampleGroup>
             <SpecLabel as="div">Layout + Token 藍圖</SpecLabel>
-            <SpecLabel as="div" tone="foreground" className="border border-border rounded-md p-4 font-mono flex flex-col gap-1">
+            <SpecLabel as="div" tone="foreground" className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] font-mono flex flex-col gap-1">
               <div>wrapper: p-[var(--layout-space-loose)] rounded-md border-2 border-dashed</div>
               <div>default children: &lt;Empty icon={'{Upload}'} title description /&gt;</div>
               <div>&nbsp;&nbsp;icon: Avatar 48px neutral (via Empty)</div>

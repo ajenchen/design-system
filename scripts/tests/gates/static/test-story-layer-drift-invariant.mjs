@@ -32,6 +32,7 @@ import { dirname, join } from 'node:path'
 import {
   BASELINE_PATH,
   COUNTER_KEY,
+  PRODUCT_TEXT_KEY,
   ESCAPE_KEY,
   COUNTER_EXAMPLE_SOURCES,
   SUBMIT_INTENTS,
@@ -140,21 +141,18 @@ check('「基準不得比 base 寬」用真資料走一遍:git 讀得到 HEAD �
   assert.ok(audit.problems.length === 0 && audit.review.length === 1, JSON.stringify(audit))
 })
 
-// 2026-10-01 掃除時另有工作進行、留待下一輪的九個資料夾。下一輪掃完後這份清單清空,基準裡就不准再有任何漂移數字(只剩反例標記)。
-const NOT_YET_SWEPT = ['Field', 'Rating', 'TreeView', 'Steps', 'AgentPanel', 'Dialog', 'Sheet', 'Toast', 'Button'].map((d) => `packages/design-system/src/components/${d}/`)
-// document-text(2026-12-22 新增的第 (f) 條)正在逐頁換:每一檔的數字由閘自己跟 base 比(上面幾題驗過),不看資料夾
-const RELEASED = new Set([COUNTER_KEY, ESCAPE_KEY, 'document-text'])
-check('基準只剩「還沒輪到的九個資料夾」的漂移;其他檔在基準裡只准出現被標記放行的數字(反例標記 / 逃生口)與正在逐頁換的 (f)', () => {
+// 五條規則在每一檔都是 0(2026-10-01 掃完間距與字級,2026-12-22 說明文字全部換成共用小工具):基準裡只准剩被標記放行的數字
+const RELEASED = new Set([COUNTER_KEY, ESCAPE_KEY, PRODUCT_TEXT_KEY])
+check('基準裡沒有漂移:只准出現被標記放行的數字(反例標記 / 逃生口 / 產品畫面自己的字)', () => {
   const stray = []
   for (const [rel, entry] of Object.entries(baseline.files)) {
-    if (NOT_YET_SWEPT.some((dir) => rel.startsWith(dir))) continue
     for (const [key, v] of Object.entries(entry)) if (!RELEASED.has(key) && v.count > 0) stray.push(`${rel} ${key} ${v.count}`)
   }
   assert.deepEqual(stray, [], '掃過的檔不得在基準裡留漂移數字(改用 token 或在該行寫逃生口 / 反例標記)')
   // 對照組:同一份基準替一個掃過的檔記 1 筆 → 上面那條必須抓得到
   const probe = structuredClone(baseline)
   probe.files['packages/design-system/src/components/Tag/tag.stories.tsx'] = { 'hardcoded-spacing': { count: 1, hits: ['0123456789ab'] } }
-  const caught = Object.entries(probe.files).filter(([rel, entry]) => !NOT_YET_SWEPT.some((dir) => rel.startsWith(dir)) && Object.entries(entry).some(([key, v]) => !RELEASED.has(key) && v.count > 0))
+  const caught = Object.entries(probe.files).filter(([, entry]) => Object.entries(entry).some(([key, v]) => !RELEASED.has(key) && v.count > 0))
   assert.equal(caught.length, 1, '對照組沒被抓到 —— 這條檢查本身壞了')
 })
 
@@ -207,7 +205,7 @@ const TIME_PICKER_ANATOMY = 'packages/design-system/src/components/TimePicker/ti
 const HEADING_REAL = 'packages/design-system/src/components/DescriptionList/description-list.stories.tsx'
 check('突變:真檔 description-list 展示的 h3 標題改回 div → (c) 在那一行紅;規格層真檔 time-picker.anatomy 的寫死間距照樣 0 筆', () => {
   // 這裡只問間距;那一檔的說明文字還沒換文件樣式之前有 (f) 的命中,由棘輪記帳
-  assert.deepEqual(analyzeSource(TIME_PICKER_ANATOMY, readFileSync(join(REPO, TIME_PICKER_ANATOMY), 'utf8'), instruments).hits.filter((h) => h.rule !== 'document-text'), [], `${TIME_PICKER_ANATOMY} 目前應 0 筆`)
+  assert.deepEqual(analyzeSource(TIME_PICKER_ANATOMY, readFileSync(join(REPO, TIME_PICKER_ANATOMY), 'utf8'), instruments).hits, [], `${TIME_PICKER_ANATOMY} 目前應 0 筆`)
   const text = readFileSync(join(REPO, HEADING_REAL), 'utf8')
   const lines = text.split('\n')
   const at = lines.findIndex((l) => /<h([1-6]) className="text-h6 font-(?:semibold|medium)[^"]*">[^<]+<\/h\1>/.test(l)) + 1

@@ -67,6 +67,7 @@ function SwatchText({
   return (
     // @layout-space-magic-ok: 文字色票同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
     <ExampleGroup className="border-b border-border py-3 last:border-0">
+      {/* @story-product-text: 文字色票示範的那一句警告(看的就是這句字的顏色) */}
       <p className={`text-body ${className}`}>
         此專案將永久刪除。
       </p>

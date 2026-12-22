@@ -22,11 +22,9 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="觸發通知" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示。</>}>
-        <div>
-          <Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '專案已儲存', description: '變更已同步至雲端' })}>
-            儲存專案
-          </Button>
-        </div>
+        <Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '專案已儲存', description: '變更已同步至雲端' })}>
+          儲存專案
+        </Button>
       </ExampleSection>
 
       <ExampleSection title="通知參數（ToastOptions）">
@@ -210,33 +208,29 @@ export const StateBehavior: Story = {
       </ExampleSection>
 
       <ExampleSection title="拖曳關閉" description="拖曳右下角的通知，未達關閉門檻時會彈回原位。">
-        <div>
-          <Button
-            variant="tertiary"
-            onClick={() => toast({ variant: 'neutral', title: '報表已匯出', description: '「Q3 營收報表.csv」已下載' })}
-          >
-            匯出報表
-          </Button>
-        </div>
+        <Button
+          variant="tertiary"
+          onClick={() => toast({ variant: 'neutral', title: '報表已匯出', description: '「Q3 營收報表.csv」已下載' })}
+        >
+          匯出報表
+        </Button>
       </ExampleSection>
 
       <ExampleSection title="按下動作後關閉" description={<>按「復原」會先執行 <code>action.onClick</code>，再關閉原通知，避免重複執行。</>}>
-        <div>
-          <Button
-            variant="tertiary"
-            onClick={() => toast({
-              variant: 'success',
-              title: '已刪除 3 則訊息',
-              description: '訊息已移至「已刪除」',
-              action: {
-                label: '復原',
-                onClick: () => toast({ variant: 'info', title: '已復原' }),
-              },
-            })}
-          >
-            刪除 3 則訊息
-          </Button>
-        </div>
+        <Button
+          variant="tertiary"
+          onClick={() => toast({
+            variant: 'success',
+            title: '已刪除 3 則訊息',
+            description: '訊息已移至「已刪除」',
+            action: {
+              label: '復原',
+              onClick: () => toast({ variant: 'info', title: '已復原' }),
+            },
+          })}
+        >
+          刪除 3 則訊息
+        </Button>
       </ExampleSection>
       <Toaster />
     </ExampleStack>

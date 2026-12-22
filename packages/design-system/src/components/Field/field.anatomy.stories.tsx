@@ -26,7 +26,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="欄位結構" description="每欄有標籤和輸入區，可加上說明或錯誤訊息。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。">
-        <div className="border border-border rounded-md p-6 max-w-xl bg-muted/20">
+        <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-xl bg-muted/20">
           <FieldGroup>
             <Field required>
               <FieldLabel>電子郵件</FieldLabel>
@@ -139,7 +139,7 @@ export const Inspector: Story = {
   render: (args) => {
     const { orientation, size, mode, required, invalid, disabled, labelWidth } = args as InspectorArgs
     return (
-      <div className="border border-dashed border-divider rounded-md p-4 max-w-xl">
+      <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-xl">
         <Field
           orientation={orientation}
           size={size}
@@ -168,7 +168,7 @@ export const OrientationMatrix: Story = {
     <ExampleStack>
       <ExampleSection title="垂直排列（預設）" description="標籤在輸入區上方，兩者相隔 4 px。">
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
-          <div className="border border-dashed border-divider rounded-md p-4">
+          <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <FieldGroup>
               <Field required>
                 <FieldLabel>姓名</FieldLabel>
@@ -180,7 +180,7 @@ export const OrientationMatrix: Story = {
               </Field>
             </FieldGroup>
           </div>
-          <div className="border border-dashed border-divider rounded-md p-4">
+          <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <FieldGroup>
               <Field>
                 <FieldLabel>簡介</FieldLabel>
@@ -199,7 +199,7 @@ export const OrientationMatrix: Story = {
         title="水平排列"
         description={<>標籤在輸入區左側，預設依內容決定寬度。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。</>}
       >
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-2xl">
+        <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required>
               <FieldLabel>電子郵件</FieldLabel>
@@ -245,7 +245,7 @@ export const SizeMatrix: Story = {
       >
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-3">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md p-4">
+            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
               <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
               <FieldGroup>
                 <Field size={size}>
@@ -280,7 +280,7 @@ export const StateBehavior: Story = {
         title="必填（required）"
         description={<>標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</>}
       >
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <Field required>
             <FieldLabel>姓名</FieldLabel>
             <Input placeholder="請輸入姓名" />
@@ -293,7 +293,7 @@ export const StateBehavior: Story = {
         title="錯誤（invalid）"
         description={<>輸入框顯示紅框並設定 <code>aria-invalid</code>。<code>FieldError</code> 有內容時才顯示，可與 <code>FieldDescription</code> 並存。</>}
       >
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <Field invalid>
             <FieldLabel>Email</FieldLabel>
             <Input type="email" defaultValue="invalid-email@" />
@@ -303,7 +303,7 @@ export const StateBehavior: Story = {
       </ExampleSection>
 
       <ExampleSection title="停用（disabled）" description="整欄無法修改，標籤、輸入區和說明一起變淡。">
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <Field disabled>
             <FieldLabel>方案升級</FieldLabel>
             <Input defaultValue="Pro 方案" />
@@ -316,7 +316,7 @@ export const StateBehavior: Story = {
         title="唯讀（readonly）"
         description={<>輸入框維持原高，底色改為 <code>--bg-readonly</code>。有值時可用鍵盤聚焦並複製。</>}
       >
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <Field mode="readonly">
             <FieldLabel>註冊時間</FieldLabel>
             <Input defaultValue="2026-04-18 10:35" />
@@ -325,7 +325,7 @@ export const StateBehavior: Story = {
       </ExampleSection>
 
       <ExampleSection title="水平排列的必填欄位（md）">
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-2xl">
+        <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required size="md">
               <FieldLabel>姓名</FieldLabel>
@@ -454,7 +454,7 @@ export const FieldGroupBehavior: Story = {
         description={<><code>FieldGroup</code> 用 <code>--layout-space-loose</code> 控制欄位間距，密度 md 為 16 px，lg 為 24 px。</>}
       >
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
-          <ExampleGroup className="border border-dashed border-divider rounded-md p-4">
+          <ExampleGroup className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <SpecLabel as="div" className="font-mono">垂直排列</SpecLabel>
             <FieldGroup>
               <Field required>
@@ -471,7 +471,7 @@ export const FieldGroupBehavior: Story = {
               </Field>
             </FieldGroup>
           </ExampleGroup>
-          <ExampleGroup className="border border-dashed border-divider rounded-md p-4">
+          <ExampleGroup className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <SpecLabel as="div" className="font-mono">水平排列</SpecLabel>
             {/* labelWidth:同表單 horizontal Field 必統一 label 寬(field-group.spec.md「FieldGroup labelWidth cascade」;硬規則在 field.spec.md「horizontal」)*/}
             <FieldGroup labelWidth={120}>

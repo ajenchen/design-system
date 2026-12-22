@@ -51,7 +51,7 @@ export const UsageGuidance: Story = {
                 使用者手冊 <ExternalLink size={12} />
               </a>
             </HoverCardTrigger>
-            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'p-[var(--layout-space-loose)]')}>
+            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}>
               <ItemContent className="w-64" label="使用者手冊" description="完整操作指南與常見問題" mode="scanning" labelClassName="text-body font-medium" descriptionTone="muted" />
             </HoverCardContent>
           </HoverCard>
@@ -85,7 +85,7 @@ export const UsageGuidance: Story = {
             <HoverCardTrigger asChild>
               <Button variant="secondary" danger onClick={() => toast({ variant: 'success', title: '帳號已刪除' })}>刪除帳號</Button>
             </HoverCardTrigger>
-            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'p-[var(--layout-space-loose)]')}>
+            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}>
               <ItemContent className="w-64" label="永久刪除警告" description="此動作會永久刪除所有資料" mode="scanning" />
             </HoverCardContent>
           </HoverCard>

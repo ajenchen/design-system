@@ -70,7 +70,7 @@ function FilmstripScrollDemo() {
           {SLIDE_TITLES.map((title, i) => (
             <div
               key={title}
-              // @layout-space-magic-ok: 投影片縮圖內距 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+              // @layout-space-magic-ok: 產品畫面裡 96×64 的縮圖,不是範例框的內距(複查 2026-12-22)
               className="flex h-16 w-24 shrink-0 flex-col justify-between rounded-md border border-border bg-surface p-2"
             >
               <span className="truncate text-caption text-foreground">{title}</span>

@@ -40,6 +40,7 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 // Issue 3 cleanup(2026-05-10):ScrollArea / ButtonDivider / ItemPrefix / ItemLabel /
 // ItemInlineActionButton / ROW_PADDING_BY_SIZE / cn / DnD / dragSourceStyle imports retired —
 // 全 column visibility row state machine 移到 <DataTableColumnVisibilityPanel> primitive。
@@ -523,7 +524,7 @@ function CellHoverActionsDemo() {
     <div className="flex max-w-3xl flex-col gap-[var(--layout-space-loose)]">
       {/* 標題會換行:每一列從第一行對齊比較好讀(自訂格不算換行欄,不寫會整列置中) */}
       <DataTable columns={cols} data={TEAM_DOCS} maxHeight="none" verticalAlign="top" getRowId={(r) => r.id} />
-      <output className="text-caption text-fg-secondary">{log.length ? log.join('、') : '還沒有按過鈕'}</output>
+      <output><SpecLabel>{log.length ? log.join('、') : '還沒有按過鈕'}</SpecLabel></output>
     </div>
   )
 }
@@ -3183,9 +3184,9 @@ const FilterPanelLabelsAndLimitHarness = () => {
       </ExampleSection>
 
       <ExampleSection data-testid="filter-limit-prefill" title="Prefill at capacity">
-        <p data-testid="prefill-consumed" className="text-caption text-fg-secondary mb-[var(--layout-space-tight)]">
+        <SpecLabel as="p" data-testid="prefill-consumed" className="mb-[var(--layout-space-tight)]">
           Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
-        </p>
+        </SpecLabel>
         <Popover><DataTableFilterPanel
           columns={[...FILTER_COLUMNS_ENGLISH]}
           value={prefillValue}
@@ -3540,7 +3541,7 @@ export const ColumnMenuItems: Story = {
               enableColumnResize
               onColumnFilterTrigger={setFilterColumn}
             />
-            <p data-filter-requested={filterColumn ?? ''} className="mt-2 text-body text-fg-secondary">{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</p>
+            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''} className="mt-[var(--layout-space-tight)]">{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
           </div>
         </ExampleSection>
         <ExampleSection title="I18nProvider" description="只包 I18nProvider:字串鍵(升冪 / 降冪 / 隱藏欄位)換掉,其餘照 DS 預設">

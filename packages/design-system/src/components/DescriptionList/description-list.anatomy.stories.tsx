@@ -73,7 +73,7 @@ export const Inspector: Story = {
     divided: { control: 'boolean', description: '橫式清單的列間分隔線' },
   },
   render: (args) => (
-    <div className="border border-border rounded-md p-4 max-w-lg">
+    <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-lg">
       <DescriptionList {...args}>
         <DescriptionItem label="Email">ada.chen@example.com</DescriptionItem>
         <DescriptionItem label="團隊">Engineering</DescriptionItem>
@@ -111,7 +111,7 @@ export const StateBehavior: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="空值與數字零" description={<>未定義的值、null、false、空字串與純空白都顯示半形連字號 <code>-</code>。數字 0 會保留。</>}>
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <DescriptionList cols={2}>
             <DescriptionItem label="姓名">Ada Chen</DescriptionItem>
             <DescriptionItem label="職稱">{EMPTY_PROFILE.title}</DescriptionItem>
@@ -127,7 +127,7 @@ export const StateBehavior: Story = {
         title="長文字換行"
         description={<>同列標籤靠上對齊，長文字會撐高整列。直式中沒有空格的長信箱可加 <code>min-w-0 break-all</code>，避免超出欄寬。</>}
       >
-        <div className="border border-dashed border-divider rounded-md p-4 max-w-md">
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <DescriptionList cols={2}>
             <DescriptionItem label="姓名">Ada Chen</DescriptionItem>
             <DescriptionItem label="職稱">設計系統團隊資深前端工程師</DescriptionItem>

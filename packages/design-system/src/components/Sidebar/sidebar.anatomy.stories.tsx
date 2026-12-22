@@ -20,7 +20,7 @@ import {
 import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { DocTable, DocText, SpecLabel, Td, Th, TkVal, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TkVal, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { MAIN_NAV, navLabel } from '@/design-system/stories-helpers/data/sidebar-nav'
@@ -152,7 +152,7 @@ export const Overview: Story = {
           </ExampleGroup>
           <ExampleGroup>
             <SpecLabel>結構樹</SpecLabel>
-            <pre className="bg-canvas px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] rounded-md border border-divider"><SpecLabel className="block font-mono">{`SidebarProvider
+            <DocPre>{`SidebarProvider
   Sidebar
     SidebarHeader          ← h-[var(--chrome-header-height)]
     SidebarContent         ← flex-1 + ScrollArea 捲動
@@ -164,8 +164,7 @@ export const Overview: Story = {
             SidebarMenuItem
               SidebarMenuButton  ← item-layout row
     SidebarFooter          ← shrink-0 py-2 border-t (高度由內容決定)
-  SidebarTrigger           ← 放主內容 header
-`}</SpecLabel></pre>
+  SidebarTrigger           ← 放主內容 header`}</DocPre>
           </ExampleGroup>
         </div>
       </ExampleSection>

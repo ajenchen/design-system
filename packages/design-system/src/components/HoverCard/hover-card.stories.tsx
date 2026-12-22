@@ -95,7 +95,7 @@ export const LinkPreview: Story = {
             </a>
           </HoverCardTrigger>
           <HoverCardContent
-            className={cn(HOVER_CARD_SURFACE_CLASS, 'p-[var(--layout-space-loose)]')}
+            className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}
             style={{ width: 320 }}
           >
             {/* 預覽卡各段之間 = tight(layoutSpace 規則 3:來源與 meta 都在說明同一則標題);

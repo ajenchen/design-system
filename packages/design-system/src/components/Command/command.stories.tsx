@@ -36,6 +36,7 @@ import { demoPersonPhoto, samplePersonCard, type DemoPersonName } from '@/design
 import { ItemInlineAction, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
@@ -419,7 +420,7 @@ function DisabledUnderPointerDemo() {
         </CommandList>
       </Command>
     </InlineFrame>
-    <p className="text-caption text-fg-muted" data-vc-log>最近執行:{lastRun}</p>
+    <SpecLabel as="p" data-vc-log>最近執行:{lastRun}</SpecLabel>
     </>
   )
 }

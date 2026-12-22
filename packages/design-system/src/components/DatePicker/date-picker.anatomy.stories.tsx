@@ -714,11 +714,14 @@ export const CalendarTokens = {
               <DatePicker value={deadline} onChange={setDeadline} aria-label="專案截止日" />
             </div>
 
-            <div className="document-flow min-w-0 flex-1 basis-96">
-              <DocText>
+            <ExampleSection
+              paragraph
+              className="min-w-0 flex-1 basis-96"
+              description={<>
                 日期格的<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="色彩對照表">狀態色</StoryLink>與<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="尺寸對照表">格距、內距</StoryLink>沿用 DateGrid。
                 選取日期時，實心底色跟著選取移動，底線留在今天。
-              </DocText>
+              </>}
+            >
               <DocText>
                 選取範圍時，灰底表示已選日期，細框表示<StoryLink kind="Design System/Components/DatePicker/展示" name="範圍預覽｜提早結束">套用後的新範圍</StoryLink>。今天如果是端點，底線會換成 on-emphasis。
               </DocText>
@@ -819,7 +822,7 @@ export const CalendarTokens = {
                   </ExampleSection>
                 </ExampleStack>
               </DocDetails>
-            </div>
+            </ExampleSection>
           </div>
         </ExampleSection>
       </ExampleStack>

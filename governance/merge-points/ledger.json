@@ -58773,6 +58773,64 @@
           "at": "2026-12-22T12:40:41.485Z"
         },
         {
+          "pkg": "strip-3",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 2
+          },
+          "consumerImpact": {
+            "files": 6,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare-notices.json",
+                "diffs": 0,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 400000,
+            "metric": "fresh",
+            "wallMinutes": 62,
+            "governanceSharePercent": 100,
+            "source": "實際值,從對話紀錄算:第二份推送後 2026-12-22 11:57 UTC 起到交件;代幣是這段時間新讀與輸出的合計(不含快取重讀)。第三份有一部分跟第二份同時做,那一段算在第二份。派工訊息沒有給預算數字"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:交件報告在交接夾;獨立核對排在這一輪,判定由下一批寫回)"
+          },
+          "at": "2026-12-22T13:03:58.943Z"
+        },
+        {
           "pkg": "table",
           "goals": {
             "G1": "滿足",
