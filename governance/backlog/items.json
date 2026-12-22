@@ -18447,7 +18447,7 @@
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:82",
-              "anchor": "有月而且月沒停用 → 月,否則第一個沒停用的"
+              "anchor": "`defaultView` 的預設見 `./calendar-views.spec.md`「API」預設檢視"
             }
           ],
           "review": {

@@ -32,9 +32,9 @@ Modal 對話框，基於 Radix Dialog。用於**需要使用者注意力、阻�
 
 ## 何時用
 
-- **需要專注的操作流程**：建立 / 編輯複雜表單、多步驟精靈、付款結帳
+- **需要專注的操作流程**：建立 / 編輯複雜表單（不需對照原清單）、多步驟精靈、付款結帳
 - **破壞性動作確認**：刪除、離開不儲存、登出多個裝置
-- **短暫但重要的資訊**：首次引導、重要公告必須被看到才能繼續
+- **不處理就不能繼續的事**：重要公告、同意條款（介紹新功能 → `Coachmark`）
 - **需要阻斷背景互動的脈絡**：使用者必須完成或取消此流程才能回到頁面
 
 ## 何時不用
@@ -43,7 +43,7 @@ Modal 對話框，基於 Radix Dialog。用於**需要使用者注意力、阻�
 |------|------|------|
 | 短暫的操作回饋（成功 / 失敗訊息）| `Toast` | Dialog 會阻斷流程，Toast 非阻斷 |
 | 持久的頁面內通知 | `Alert` | Alert 是 inline 嵌入，不浮起 |
-| 側邊操作面板（不需完全阻斷）| `Sheet` | Sheet 從側邊滑入，視覺更輕、常搭配列表 detail |
+| 要邊看背後的清單邊編輯其中一項（看得到、點不到）| `Sheet` | Sheet 從側邊滑入，視覺更輕、常搭配列表 detail |
 | 浮動的精簡選單 | `DropdownMenu` / `Popover` | Dialog 是 modal,DropdownMenu/Popover 是輕量浮層 |
 | Hover 才出現的輔助資訊 | `Tooltip` / `HoverCard` | Dialog 需要明確觸發,hover 不該是 modal 觸發 |
 
@@ -65,13 +65,13 @@ DialogContent (fixed, centered)
 
 ## Density(2026-06-16 定論:全繼承 page,不鎖)
 
-Dialog **不自設任何 density attribute**,layout-space + ui-size 全繼承 page。效果:md page → body `px-loose`=16 / header `py-tight`=12(header 48);lg page → 24 / 16(header 56),隨 page。
+Dialog **不自設任何 density attribute**,layout-space + ui-size 全繼承 page。效果:md page → body `px-loose`=16;lg page → 24,隨 page(標頭高見「Header 高度」)。
 
 **為何不鎖**:`../../tokens/density/density.spec.md` 開頭維度表的 Layout Space 列親自定義 layout-space 管「dialog body padding」—— Dialog 若鎖死 layout-space,等於 override 我們自家 dial 對它點名要管的對象失效 = **自相矛盾**。有同類 padding-density dial 的 AWS Cloudscape,compact 模式明文「propagate the reduced spacing scale to all components, in all view types」,只對說明性元件(help panel / alert / flashbar / 表單驗證訊息)與小目標(select 下拉等)不完全套用,modal 不在例外內([content density](https://cloudscape.design/foundation/visual-foundation/content-density/),2026-11-05 讀回)—— 也就是讓 **modal 跟 page dial 走**,不把 modal 釘固定 tier。固定 24 只是我方 lg 那一檔。
 
 **「modal 要寬鬆呼吸」怎麼滿足**:lg 產品自動拿 24;md 產品本就要緊湊(資訊密集),16 仍留得出內容與外框之間的呼吸空間,是本 DS modal 內距的下限。**「button 不撐高 header」**由 ui-size 繼承 page 解決(button = page sm),與 layout-space 鎖不鎖無關 → 故不需鎖。
 
-**Header 高度**:padding-based = title line-box 24 + `py-tight`×2 → md 48 / lg 56,**隨 page tier**(= `--chrome-header-height` 同 tier 對齊)。
+**Header 高度**:md 48 / lg 56,**隨 page tier**(= `--chrome-header-height` 同 tier 對齊);算法見 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
 
 **對照本 DS 兩檔**:modal 內距 24 = lg、16 = md 下限,都由 layout-space 繼承 page dial 決定,不另釘固定 tier。
 
@@ -79,7 +79,7 @@ Dialog **不自設任何 density attribute**,layout-space + ui-size 全繼承 pa
 
 - **水平 padding**：`px-[var(--layout-space-loose)]`（header / body / footer 統一）
 - **Header / Footer 垂直 padding**：`py-[var(--layout-space-tight)]`
-- **Body 垂直 padding**:由容器自己給,本規格不寫值 —— DialogBody 宣告 `data-layout-body="fill"`(對話框擋住頁面 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 1 列那種容器):上 = `tight`;底依最後一個東西,值只住規則 4 表(本規格不重述;有沒有 footer 都是第 1 列 —— 沒有 footer 的對話框維持 48 = user 2026-11-27 T7 甲,出處在規則 4 表後;有完整外框的表格靠邊緣標記 `data-layout-region="bounded"`,DataTable 已帶;最後是撐滿剩下高度的欄位(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)時底給 `loose`、不收尾,Field 根自己帶記號 `data-field-fill`(0.1.0-beta.168 BL-775);實作 `layoutSpace.css`)。2026-11-17 前這一行寫死 `pb-[var(--layout-space-bottom)]`,「大檔位:對話框裡放表格」的表格底下因此是 48、照規則應 16 / 24【AI 推導 2026-11-17:照規則 4 既有的表落地,不是新規則】
+- **Body 垂直 padding**:由容器自己給,本規格不寫值 —— DialogBody 宣告 `data-layout-body="fill"`(對話框擋住頁面 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 1 列那種容器):上依第一個東西、底依最後一個東西,值只住規則 4 表(本規格不重述;有沒有 footer 都是第 1 列 —— 沒有 footer 的對話框維持 48 = user 2026-11-27 T7 甲,出處在規則 4 表後;有完整外框的表格靠邊緣標記 `data-layout-region="bounded"`,DataTable 已帶;最後是撐滿剩下高度的欄位(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)時底給 `loose`、不收尾,Field 根自己帶記號 `data-field-fill`(0.1.0-beta.168 BL-775);實作 `layoutSpace.css`)。2026-11-17 前這一行寫死 `pb-[var(--layout-space-bottom)]`,「大檔位:對話框裡放表格」的表格底下因此是 48、照規則應 16 / 24【AI 推導 2026-11-17:照規則 4 既有的表落地,不是新規則】
 
 ## Viewport Inset
 
@@ -187,7 +187,7 @@ DS 自己的元件、範例、規格只寫檔位名,不寫數字(閘 `scripts/ga
 
 各家最小檔集中在 380–416、有封頂的最大檔集中在 960–980;本 DS 四檔都是 80 的倍數,md : lg : xl = 3 : 4 : 6,xl 扣掉兩側內距正好是兩個 md 的內容寬加一組內距(兩欄各自是一個 md)【AI 推導 2026-11-15】—— 數字對得上而已,不拿來當理由。
 
-**閘**:`scripts/gates/browser/dialog-width-invariant.mjs`(夾具 `scripts/test-fixtures/dialog-width/fixture.tsx`):W1 1440×900 量到 400 / 480 / 640 / 960、不傳 = 480、數字與舊名照給的寬、兩個都傳時 `width` 勝;W2 視窗 700 寬時 lg、xl 都是 604;W3 600×700 的 `portalContainer` 舞台裡 lg、xl 都是 504、四邊至少 48、`fill` 高 = 舞台高 − 96;`--selftest` 把檔位表改壞、把寬改回 `100vw`、把高改回 `100svh`,三種各自必紅。
+**閘**:`scripts/gates/browser/dialog-width-invariant.mjs`(夾具 `scripts/test-fixtures/dialog-width/fixture.tsx`):W1 1440×900 量到 400 / 480 / 640 / 960、不傳 = 480、數字照給的寬;W2 視窗 700 寬時 lg、xl 都是 604;W3 600×700 的 `portalContainer` 舞台裡 lg、xl 都是 504、四邊至少 48、`fill` 高 = 舞台高 − 96;`--selftest` 把檔位表改壞、把寬改回 `100vw`、把高改回 `100svh`,三種各自必紅。
 
 ## 父層契約
 
@@ -211,8 +211,8 @@ Radix Tabs Root 是裸 `display: block` + `min-height: auto`,夾在中間時整�
 
 永遠存在於 DialogHeader 右側。使用 `<Button data-dismiss iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />`(讀屏名稱可經 `I18nProvider` 的 `dialog.close` 換字,`../../lib/i18n/README.md`「Fallback chain」),不可移除——使用者永遠需要明確的關閉手段。關掉整個對話框的 × 只有這一顆;對話框裡能單獨關掉的並排面板,在它自己的欄內標頭另有一顆、只關那一欄;不能單獨關的右欄沒有 ×(本檔「欄內標頭(DialogPaneHeader)」)。
 
-**Size canonical(v5 chrome-unbounded)**:Button native size **sm**(隨 page density:28 md / 32 lg),命中區亦同(命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;尺寸不以觸控門檻推導,見同檔「本 DS 不採納觸控尺寸建議」)。SurfaceHeader 的 `[data-unbounded]` CSS rule 自動對 text variant / dismiss 套負 my → **layout 佔位 = title line-box**(slot 衍生自 `--font-body-lg-size`×1.5=24,見 `overlay-surface.spec.md` slot 段)。效果:
-- Header 只有 title + close X → max layout = 24 → header = 24 + 2×`py-tight`(隨 page:md 12 / lg 16)= **48 md / 56 lg**(= `--chrome-header-height` 同 tier 對齊)✓
+**Size canonical(v5 chrome-unbounded)**:Button native size **sm**(隨 page density:28 md / 32 lg),命中區亦同(命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;尺寸不以觸控門檻推導,見同檔「本 DS 不採納觸控尺寸建議」)。SurfaceHeader 的 `[data-unbounded]` CSS rule 自動對 text variant / dismiss 套負 my → **layout 佔位 = title line-box**(slot 衍生自 `--font-body-lg-size`×1.5=24,見 `overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」)。效果:
+- Header 只有 title + close X → 48 md / 56 lg(見「Header 高度」)✓
 - Header 塞 bounded primary(無 `data-unbounded`)→ header 自然長高
 
 **Canonical 來源**:Dialog 是 overlay chrome，corner close X 屬 action group region，必用 Button(非 Inline Action / 非自刻 button)。詳見 `patterns/element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」+ `patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
@@ -228,7 +228,7 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 
 `text-body-lg font-medium truncate`——單行截斷，不換行；截斷時 hover 顯 tooltip 補完整標題（僅實際截斷才顯——rule owner `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容」；實作消費 `patterns/element-anatomy/truncated-text.spec.md` `<TruncatedText>`）。
 
-**Header 可成長**:標題下方可放 `<DialogDescription>`(說明);小標 / 說明的字樣、間距、何時用與 × 的位置住 `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題區,本處不重述。Consumer 傳 title + description 時 header 自然長高(這也是為何 Dialog / Sheet / Popover 的 SurfaceHeader 刻意 **padding-based 而非 fixed-h** — 宣告 chrome 可成長)。詳見 `patterns/overlay-surface/overlay-surface.spec.md`「為什麼 SurfaceHeader 是 padding-based」+ `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」節(含「2 種 pattern 對照」)。
+**Header 可成長**:標題下方可放 `<DialogDescription>`(說明);小標 / 說明的字樣、間距、何時用與 × 的位置住 `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題區,本處不重述。Consumer 傳 title + description 時 header 自然長高(這也是為何 Dialog / Sheet / Popover 的 SurfaceHeader 刻意 **padding-based 而非 fixed-h** — 宣告 chrome 可成長)。詳見 `patterns/overlay-surface/overlay-chrome-sizing.spec.md`「為什麼 SurfaceHeader 是 padding-based」+ `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」節(含「2 種 pattern 對照」)。
 
 ## Footer 按鈕
 
@@ -279,7 +279,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
 | 狀態 | 處理方式 |
 |------|---------|
-| **Loading**(內容載入中) | Consumer 在 `DialogContent` 內渲染 Skeleton / CircularProgress,不是讓 Dialog 本身等待開啟 |
+| **Loading**(內容載入中) | Consumer 在 `DialogContent` 內渲染 `<Skeleton>` 行組;有文字解釋時用 `<Empty icon={<CircularProgress size={48}/>} description="正在載入…"/>`(只有轉圈不得用 Empty,`../Empty/empty.spec.md`「禁止事項」)。不是讓 Dialog 本身等待開啟 |
 | **Empty**（如步驟 dialog 還沒資料）| Consumer 在 content 區用 `Empty` primitive |
 | **Error**（操作失敗）| Consumer 在 content 區用 `Alert` |
 | **Disabled**（整個 dialog）| N/A——dialog 要麼開著（可互動）要麼關著（不存在）。要鎖操作請 disable 內部個別 Button / Field |
@@ -311,7 +311,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
 量測與對標住 `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`(headless trace 的事件處理時間與整頁重算次數;**不是**每幀時間)。以下數字都是背景頁 2000 列(約 2.2 萬個元素)、同一份量測頁:
 
-- **開啟時不在掛載當下讀版面。** 開啟那一下,Radix 自己會讓整頁失效兩批(捲動鎖寫在 body 上會繼承的 CSS 變數、外層的 `pointer-events`;前者 2026-12-16 起只在捲軸佔寬時發生,見下);子元件若在這兩批之間同步讀 `scrollWidth` / `scrollHeight`,整頁樣式重算就從 1 次拆成 2 次(每次約 48ms)。所以 `DialogTitle` 的截斷量測(`../../hooks/use-truncated.ts` 預設時機)與 `DialogBody` 的溢位量測(`../ScrollArea/scroll-area.tsx` `useViewportOverflows`)都把首次量測交給 ResizeObserver 的首次回呼。修前 → 修後:點擊處理中位數 114.8 → 70.5ms(裸 Radix 63.0ms,N=5);程式強制的整頁重算 3 → 2 次(裸 Radix 1 次);CPU 降速 4 倍時修後 287ms 對裸 Radix 255ms(N=3)。之後新放進對話框內容的元件也照這條:要量版面就等 ResizeObserver 或下一幀,不在掛載時同步讀。Sheet、FileViewer 走同一條路(同一支截斷量測與 ScrollArea),一起受惠。
+- **開啟時不在掛載當下讀版面。** 開啟那一下,Radix 自己會讓整頁失效兩批(捲動鎖寫在 body 上會繼承的 CSS 變數、外層的 `pointer-events`;前者 2026-12-16 起只在捲軸佔寬時發生、後者同日起不再發生,見下);子元件若在這兩批之間同步讀 `scrollWidth` / `scrollHeight`,整頁樣式重算就從 1 次拆成 2 次(每次約 48ms)。所以 `DialogTitle` 的截斷量測(`../../hooks/use-truncated.ts` 預設時機)與 `DialogBody` 的溢位量測(`../ScrollArea/scroll-area.tsx` `useViewportOverflows`)都把首次量測交給 ResizeObserver 的首次回呼。修前 → 修後:點擊處理中位數 114.8 → 70.5ms(裸 Radix 63.0ms,N=5);程式強制的整頁重算 3 → 2 次(裸 Radix 1 次);CPU 降速 4 倍時修後 287ms 對裸 Radix 255ms(N=3)。之後新放進對話框內容的元件也照這條:要量版面就等 ResizeObserver 或下一幀,不在掛載時同步讀。Sheet、FileViewer 走同一條路(同一支截斷量測與 ScrollArea),一起受惠。
 - **關閉時多的那一次是刻意的。** 剩下比裸 Radix 多的那一次強制重算,是按下 Esc 那一刻就把焦點還給開啟者(`../../lib/overlay-focus-return.ts`;規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」):裸 Radix 等收起動畫播完才還,那次重算只是挪到之後的影格,關閉的樣式總量兩邊相同(97.7 對 98.3ms)。不為了這一次改回「動畫播完才還焦點」。
 - **open state 放在離對話框最近的那一層。** 放在頁面層,開和關都會讓整頁背景跟著重渲:2000 列時開 +29ms、關 +47ms。
 - **進出場動畫在合成器跑。** 只動不透明度與位移,規則與量測住 `../../tokens/motion/motion.spec.md`「進出場只動不透明度與位移,不動 filter」。
@@ -387,7 +387,7 @@ Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `Vi
 
 ## anatomy story 結構
 
-Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× `destructive` × open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「大檔位:對話框裡放表格」「超大檔位:兩欄記錄詳情」)。
+Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「大檔位:對話框裡放表格」「超大檔位:兩欄記錄詳情」)。
 
 對應 anatomy story:`Overview`(Props 速查)+ `SizeMatrix`(四檔寬度表)+ `StateBehavior` + `ColorMatrix` + `Accessibility`。
 

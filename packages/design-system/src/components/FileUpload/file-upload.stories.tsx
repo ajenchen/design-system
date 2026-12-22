@@ -257,7 +257,7 @@ export const OpenAndFileActionsContract = {
 export const FileListRemoveFocusContract = {
   name: '移除焦點接力驗證',
   // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:129「移除焦點:在 callback 前把 focus 交給下一項 remove button」
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:129「本元件的退路 = 上傳鈕或拖放區」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo />,
