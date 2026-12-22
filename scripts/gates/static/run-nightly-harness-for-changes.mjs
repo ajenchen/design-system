@@ -70,6 +70,7 @@ import { fileURLToPath } from 'node:url'
 import { changedFiles, ciSteps, importClosure, scannableSource } from './ci-steps-for-changes.mjs'
 import { gateMetaLaneMemberBudgets } from '../../lib/gate-meta-test-inventory.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const INVENTORY = 'infra/governance/providers/harness-source-inventory.json'
@@ -201,7 +202,7 @@ let trackedCache = null
 const spawnedCache = new Map()
 function defaultSpawnedOf(path) {
   if (!spawnedCache.has(path)) {
-    trackedCache ??= execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean)
+    trackedCache ??= splitNulPaths(execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
     const readText = (p) => { try { return readFileSync(join(ROOT, p), 'utf8') } catch { return null } }
     spawnedCache.set(path, spawnedScripts(path, { readText, tracked: trackedCache }))
   }

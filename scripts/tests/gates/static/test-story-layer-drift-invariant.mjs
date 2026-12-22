@@ -305,6 +305,8 @@ const FIXTURE_FILES = [
   'scripts/lib/git-path-at-rev.mjs',
   // git-path-at-rev.mjs 的緩衝上限常數住這支(0.1.0-beta.168 enobufs2 包),import 鏈少了它閘在夾具裡載入就失敗
   'scripts/lib/git-output-cap.mjs',
+  // 列檔名帶 -z 之後怎麼切(0.1.0-beta.168 BL-832)
+  'scripts/lib/git-nul-paths.mjs',
   // (f) 頁面自己寫說明文字的樣式:判斷式(2026-12-22)
   'scripts/lib/document-text-hits.mjs',
   // hook 的共用 lib 整個資料夾帶過去:分類器(_micro_geometry.sh)會再載別支,手列漏過兩次(2026-12-01 _comment_mask.sh、2026-12-22 _hook_integrity.sh)

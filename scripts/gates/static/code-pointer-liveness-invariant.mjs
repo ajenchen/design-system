@@ -149,7 +149,7 @@ export function findMissingSymbols(text, words) {
 
 // ── 第三條:帳本已移除的名字不在現在式出現(BL-378 L-06 / L-08)──
 const REMOVED_HISTORY = new RegExp(SYMBOL_HISTORY.source + '|原 |原\\(|原\\uFF08|原 `|原表|收回|退場|已刪|升版對照|帳本|ds-changes|前叫|前是|前只|前另有|0\\.1\\.0-beta\\.\\d+|歷史|原話|`[0-9a-f]{7,40}`')
-const HISTORY_PARAGRAPH = /歷史[::]/
+const HISTORY_PARAGRAPH = /歷史[:\uFF1A]/
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** 帳本 → 要查的名字與寫法(每筆 { name, id, re })。ledger = ds-changes.json 的內容 */
@@ -228,7 +228,7 @@ export function findMissingStoryNames(text, stories) {
 
 /** 指標所在的那一句(以 。;;( ) 等分句;規格常把整段寫成一行,整行看「歷史」字樣會讓同一行別處的「修前」放行無關的指標) */
 function sentenceAround(line, start, end) {
-  const STOP = /[。;;\n]/
+  const STOP = /[。;\uFF1B\n]/
   let a = start
   while (a > 0 && !STOP.test(line[a - 1])) a -= 1
   let b = end

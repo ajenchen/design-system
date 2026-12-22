@@ -207,7 +207,7 @@ check('判定:同路徑同內容在某條分支上才算;同路徑不同內容�
   assert.deepEqual(missingWorkflowFiles(tag, branches).map(item => item.path), ['.github/workflows/a.yml', '.github/workflows/c.yml'])
   assert.deepEqual(missingWorkflowFiles(tag, [...branches, { name: 'release-source/v1.2.3', files: new Map(tag) }]), [])
   assert.deepEqual(missingWorkflowFiles(new Map(), branches), [], 'tag 上沒有 workflow 檔 → 沒有缺')
-  const tree = parseWorkflowTree(`100644 blob ${BLOB('1')}\t.github/workflows/a.yml\n040000 tree ${BLOB('4')}\t.github/workflows/sub\n100644 blob ${BLOB('5')}\tREADME.md\n`)
+  const tree = parseWorkflowTree(`100644 blob ${BLOB('1')}\t.github/workflows/a.yml\x00040000 tree ${BLOB('4')}\t.github/workflows/sub\x00100644 blob ${BLOB('5')}\tREADME.md\x00`)
   assert.deepEqual([...tree], [['.github/workflows/a.yml', BLOB('1')]], '只收 .github/workflows/ 底下的 blob')
   const red = formatCoverageVerdict({ tag: 'v1.2.3', commit: BLOB('a'), tagFileCount: 3, branchCount: 2, missing: [{ path: '.github/workflows/a.yml', blob: BLOB('1') }] })
   assert.match(red, /不在任何分支/)

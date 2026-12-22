@@ -30,6 +30,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
@@ -110,7 +111,7 @@ export function checkSource(src, file = '<source>') {
 }
 
 function scopeFiles() {
-  const listed = execFileSync('git', ['ls-files', '--', ...SCOPE], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
+  const listed = splitNulPaths(execFileSync('git', ['ls-files', '-z', '--', ...SCOPE], { cwd: ROOT, encoding: 'utf8' }))
   return listed.filter((f) => f.endsWith('.tsx')
     && !/\.(stories|test)\.tsx$/.test(f)
     && !/(^|\/)_demo[-\w]*\.tsx$/.test(f)

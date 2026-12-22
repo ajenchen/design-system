@@ -113,6 +113,7 @@ import { fileURLToPath } from 'node:url'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { cheapLineVerdict, cheapStaticSelection, cheapStaticThreshold, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
@@ -322,10 +323,10 @@ export function changedFiles({ base = null, head = null, files = null } = {}) {
   const to = head ?? 'HEAD'
   const from = base ?? git('merge-base', to, 'origin/main').trim()
   // --no-renames:改名 = 刪舊檔 + 加新檔,兩個路徑都要列(BL-340;預設的改名偵測只印新路徑,讀舊路徑的步驟會漏掉)
-  const committed = git('diff', '--name-only', '--no-renames', `${from}...${to}`).split('\n')
+  const committed = splitNulPaths(git('diff', '--name-only', '-z', '--no-renames', `${from}...${to}`))
   // --head 指定別的 commit(回放過去的一段)時不算工作樹
-  const dirty = head ? [] : git('status', '--porcelain', '--untracked-files=all').split('\n').map((l) => l.slice(3).replace(/^.* -> /, ''))
-  return [...new Set([...committed, ...dirty].map((f) => f.trim()).filter(Boolean))].sort()
+  const dirty = head ? [] : parseStatusPathsZ(git('status', '--porcelain', '-z', '--untracked-files=all'))
+  return [...new Set([...committed, ...dirty])].sort()
 }
 
 /**
@@ -439,7 +440,7 @@ const GIT_WITH_PATHS = new Set(['diff', 'show', 'log', 'status'])
 
 let topLevel = null
 /** repo 頂層的項目(資料夾或檔):判一個字是不是 repo 路徑用 —— 只看第一段,所以已刪掉的檔照樣認得 */
-const topLevelEntries = () => (topLevel ??= new Set(git('ls-files').split('\n').filter(Boolean).map((f) => f.split('/')[0])))
+const topLevelEntries = () => (topLevel ??= new Set(splitNulPaths(git('ls-files', '-z')).map((f) => f.split('/')[0])))
 
 /** 指令裡的一個字 → repo 路徑字面(`$` / 萬用字元之前的固定前綴;`--x=` 與 `$GITHUB_WORKSPACE/` 先拿掉);不是 repo 路徑回 null */
 export function repoPathOfWord(word, top = topLevelEntries()) {
@@ -456,7 +457,7 @@ let trackedFiles = null
  * `node --test` 後面的參數(Node 21+ 把每個參數當樣式自己展開)→ git 追蹤的、符合樣式的 .js / .mjs / .cjs 檔;
  * 任一參數是變數、不是 repo 路徑、或展開不到任何檔 → null(呼叫端照舊判對不出)
  */
-export function nodeTestGlobFiles(words, tracked = (trackedFiles ??= git('ls-files').split('\n').filter(Boolean))) {
+export function nodeTestGlobFiles(words, tracked = (trackedFiles ??= splitNulPaths(git('ls-files', '-z')))) {
   const out = []
   const positional = words.filter((w) => !w.startsWith('-'))
   if (!positional.length) return null
@@ -1115,7 +1116,7 @@ export function ciScopeInputs({ event, draft, markerText = null, gitRun = git })
   const verified = { head, base }
   const prior = parseScopeMarker(markerText)
   const lines = (...a) => gitRun(...a).split('\n').map((x) => x.trim()).filter(Boolean)
-  const diff = (a, b) => lines('diff', '--name-only', '--no-renames', a, b)
+  const diff = (a, b) => splitNulPaths(gitRun('diff', '--name-only', '-z', '--no-renames', a, b))
   // 正式 PR = 合併前 exact head 那一輪(BL-578 附加,0.1.0-beta.167):只跟 main 比(這個 PR 在 main 上的全部改動),不跟上次驗過的狀態比 ——
   // 依改動略過的 job 的等價證據是「main 上那一輪綠」,release:auto 合併前逐個讀回(scripts/lib/ci-full-suite.mjs baseEvidenceVerdict)。
   // CI 設定改了 / 分類不到 / 共用設定 / 選 job 的程式改了 → 全套(selectForGroups premerge)
@@ -1807,7 +1808,7 @@ export function selectHookSuites({ files, suites, refsOf, fullReasons = [] }) {
  */
 export function hookSuiteInputs(files, readText, root = ROOT) {
   const exists = (f) => { try { return statSync(join(root, f)).isFile() } catch { return false } }
-  const tree = [...new Set([...git('ls-files', '--', HOOK_TREE).split('\n'), ...files.filter((f) => f.startsWith(`${HOOK_TREE}/`))])].filter((f) => f && exists(f))
+  const tree = [...new Set([...splitNulPaths(git('ls-files', '-z', '--', HOOK_TREE)), ...files.filter((f) => f.startsWith(`${HOOK_TREE}/`))])].filter((f) => f && exists(f))
   const byName = new Map()
   for (const f of tree) { const name = f.split('/').pop(); if (!byName.has(name)) byName.set(name, []); byName.get(name).push(f) }
   const suites = readdirSync(join(root, HOOK_SUITE_DIR)).filter((n) => /^test_.*\.sh$/.test(n) && exists(`${HOOK_SUITE_DIR}/${n}`)).sort()

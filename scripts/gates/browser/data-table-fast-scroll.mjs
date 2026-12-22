@@ -108,6 +108,7 @@ import { tmpdir, cpus, loadavg, platform, release } from 'node:os'
 import { join, dirname, basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 import { spawnSync } from 'node:child_process'
@@ -132,9 +133,9 @@ function runtimeSourceDiffers(ref) {
     spawnSync('git', ['rev-parse', '--verify', '--quiet', `${candidate}^{commit}`], { encoding: 'utf8' }).status === 0
   ))
   if (!resolved) return true
-  const run = spawnSync('git', ['diff', '--name-only', `${resolved}...HEAD`], { encoding: 'utf8' })
+  const run = spawnSync('git', ['diff', '--name-only', '-z', `${resolved}...HEAD`], { encoding: 'utf8' })
   if (run.status !== 0 || typeof run.stdout !== 'string') return true
-  return run.stdout.split('\n').some((f) => /^(packages|src)\/.*\.(tsx?|jsx?|css)$/.test(f.trim()))
+  return splitNulPaths(run.stdout).some((f) => /^(packages|src)\/.*\.(tsx?|jsx?|css)$/.test(f))
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
@@ -661,7 +662,7 @@ const summarizeProfile = (profile, staticDir) => {
     const seenKeys = new Set(); let cur = id; const seen = new Set()
     while (cur != null && !seen.has(cur)) { seen.add(cur); const k = key(cur); if (!seenKeys.has(k)) { seenKeys.add(k); inc.set(k, (inc.get(k) || 0) + dt) } cur = parent.get(cur) }
   }
-  const snippet = (url, line, col) => { try { const src = readFileSync(join(staticDir, new URL(url).pathname), 'utf8').split('\n')[line] || ''; return src.slice(Math.max(0, col - 70), col + 150).replace(/\s+/g, ' ') } catch { return '' } }
+  const snippet = (url, line, col) => { try { const src = readFileSync(join(staticDir, decodeURIComponent(new URL(url).pathname)), 'utf8').split('\n')[line] || ''; return src.slice(Math.max(0, col - 70), col + 150).replace(/\s+/g, ' ') } catch { return '' } }
   const agg = new Map()
   for (const [id, dt] of self) { const f = byId.get(id).callFrame; const k = key(id); const e = agg.get(k) || { key: k, self: 0, url: f.url, line: f.lineNumber, col: f.columnNumber, fn: f.functionName }; e.self += dt; agg.set(k, e) }
   const cats = {}

@@ -81,6 +81,7 @@ import { INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory,
 import { installShiftedDate } from '../lib/shifted-date.mjs'
 import { activeDeclarations, activeRewrites, judgeBaselineRun, parseDeclarations, readExpectedChanges, parseRewrites, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
+import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 import { readFileAtRev } from '../lib/git-path-at-rev.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -157,7 +158,7 @@ function loadDeclared() {
   try { return { declared: activeDeclarations(candidate, base), rewrites: activeRewrites(candidateRewrites, baseRewrites) } } catch (error) { return fail(1, `✗ ${error.message}`) }
 }
 function changedStoryFiles() {
-  try { return new Set(git('diff', '--name-only', mergeBase(), '--', '*.stories.tsx').split('\n').filter(Boolean).map((p) => `./${p}`)) } catch { return new Set() }
+  try { return new Set(splitNulPaths(git('diff', '--name-only', '-z', mergeBase(), '--', '*.stories.tsx')).map((p) => `./${p}`)) } catch { return new Set() }
 }
 
 // ── --selftest 第一段:判定表(不開瀏覽器;judge / 宣告清單的取差 / 清單檔的形狀)──────────────────────────────
