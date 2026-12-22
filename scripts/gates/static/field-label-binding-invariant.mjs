@@ -23,6 +23,7 @@
  * @implements packages/design-system/src/components/Switch/switch.spec.md#A11y 預設 「**Field 內**:`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required` 自動接,唯讀灰框同樣接;`view` 的名稱 = 欄位標籤 + 是 / 否(同 `../Checkbox/checkbox.spec.md`「A11y 預設」)。」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「**Field 內**:名稱、`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required` 自動接在 `radiogroup` 上。唯讀灰框與 `view` 是 `role="group"`(裡面沒有 radio),`aria-errormessage` / `aria-required` 不在它的適用角色,不接;名稱照樣是欄位標籤。」
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#何時用 / 何時不用 「**裸用禁止；內部由 Checkbox / RadioGroup 組合消費允許**——consumer 與展示範例一律走公開 `<Checkbox label>` / `<RadioGroupItem label>` 路徑（自動 wire id/htmlFor）；primitive 自家 stories 展示自身 API 為唯一裸用豁免,裸用時仍要把 `htmlFor` 接到控件的 id(點文字會觸發控件,見「A11y 預設」;閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(七))。」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「提示照樣能用、畫面不壞。`Tooltip` 在外層一份都沒有時就地補一份」
  * @gate-contract
  *   保證: `<Field>` 內的可編輯控件不得自帶 `id` —— 否則 FieldLabel 的 htmlFor 會指向不存在的元素,
  *         標籤與控件的關聯**沉默斷掉**(畫面正常,只有輔助技術壞掉;axe 報 label,critical)。
@@ -56,7 +57,10 @@
  *   紅(六): 任一格不符 → 指名哪一格 exit 1;--selftest 逐一造回修前的寫法(CONTROL_MUTANTS),各自必紅在它負責的那一條。
  *   保證(七) 直接用 `<SelectionItem>` 的地方要給 `htmlFor`(selection-item.spec.md「A11y 預設」:點文字會觸發控件),沒給 = 點名字沒反應。
  *        原始碼掃描,範圍同保證(一);還沒修的檔登記在 UNBOUND_PENDING(處數對不上就紅)。紅(七): 列出檔名行號 exit 1(--selftest 以合成片段驗兩面)。
- *   綠(二 / 三 / 四 / 五 / 六 / 七): 現行原始碼都 0 條。
+ *   保證(八,BL-816) 外層沒包 TooltipProvider,帶提示的元件照樣畫得出來(tooltip.spec.md「邊界狀態」):(五)那一批控件的可編輯 / 唯讀 / 停用 / 純顯示,
+ *        加多選選人欄位與只有圖示的按鈕,逐格各畫一次有包與沒包,沒包不丟錯、畫出來的 HTML 跟有包的一字不差。
+ *   紅(八): 任一格丟錯或不同 → 指名控件與狀態 exit 1;--selftest 拿掉 Tooltip 就地補的那一份必紅(Input / Select / Combobox / PeoplePicker / 圖示鈕)。
+ *   綠(二 / 三 / 四 / 五 / 六 / 七 / 八): 現行原始碼都 0 條。
  * Field 內的控件不得自帶 `id` —— 否則標籤與控件的關聯會**沉默斷掉**(2026-09-21)
  *
  * 形狀:
@@ -259,9 +263,8 @@ const SHELL_CONTROLS = {
   Combobox: `<Combobox options={OPTIONS} value={['open']} />`, DatePicker: `<DatePicker value="2026-05-01" />`, DatePickerRange: `<DatePickerRange />`,
   TimePicker: `<TimePicker value="10:00" />`, PeoplePicker: `<PeoplePicker people={PEOPLE} value="lin" />`, Checkbox: `<Checkbox checked />`, Switch: `<Switch checked />`,
 }
-const SHELL_HARNESS = `${RENDER}
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { Input } from '@/design-system/components/Input/input'
+/** (五)(八)共用:SHELL_CONTROLS 用到的元件與資料 */
+const CONTROL_IMPORTS = `import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
@@ -273,7 +276,10 @@ import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-pic
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 const OPTIONS = [{ value: 'open', label: '處理中' }]
-const PEOPLE = [{ id: 'lin', name: '林怡君' }]
+const PEOPLE = [{ id: 'lin', name: '林怡君' }]`
+const SHELL_HARNESS = `${RENDER}
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+${CONTROL_IMPORTS}
 const warn = console.warn
 console.warn = () => {}
 const controls = { ${Object.entries(SHELL_CONTROLS).map(([name, jsx]) => `${name}: ${jsx}`).join(',\n  ')} }
@@ -303,6 +309,49 @@ async function renderedShellProblems(mutate) {
 /** BL-414 前:唯讀 / 停用外殼不帶 id */
 const mutantShellWithoutId = () => mutantFor(SOURCE_ROOT, 'components/Field/field-wrapper.tsx',
   (src) => replaceOnce(replaceOnce(src, /if \(mode !== 'readonly'\) return name\.id \? \{ id: name\.id \} : \{\}/u, "if (mode !== 'readonly') return {}"), /\n    id: name\.id,\n/u, '\n'))
+
+// ── 保證(八):外層沒包 TooltipProvider 照樣畫得出來(tooltip.spec.md「邊界狀態」;BL-816)──
+const BARE_STATES = ['edit', 'readonly', 'disabled', 'view']
+const BARE_CONTROLS = {
+  ...SHELL_CONTROLS,
+  PeoplePickerMultiple: `<PeoplePicker multiple people={PEOPLE} value={['lin']} />`,
+  IconButton: `<Button iconOnly startIcon={Download} aria-label="匯出報表" />`,
+}
+const BARE_HARNESS = `${RENDER}
+import { Download } from 'lucide-react'
+import { Button } from '@/design-system/components/Button/button'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+${CONTROL_IMPORTS}
+const warn = console.warn
+console.warn = () => {}
+const controls = { ${Object.entries(BARE_CONTROLS).map(([name, jsx]) => `${name}: ${jsx}`).join(',\n  ')} }
+const attempt = (draw) => { try { return { html: draw() } } catch (error) { return { error: String(error?.message ?? error).split('\\n')[0] } } }
+globalThis.__withoutProvider = Object.fromEntries(Object.entries(controls).flatMap(([name, control]) => ${JSON.stringify(BARE_STATES)}.map((state) => {
+  const field = <Field mode={state === 'readonly' || state === 'view' ? state : undefined} disabled={state === 'disabled'}><FieldLabel>欄位名稱</FieldLabel>{control}</Field>
+  return [name + ':' + state, { wrapped: attempt(() => render(field)), bare: attempt(() => renderToStaticMarkup(field)) }]
+})))
+console.warn = warn
+`
+/** 純函式:每格有包 / 沒包的結果 → 違反清單(空陣列 = 綠) */
+export function bareProviderProblems(cells) {
+  const problems = []
+  for (const name of Object.keys(BARE_CONTROLS)) for (const state of BARE_STATES) {
+    const cell = cells?.[`${name}:${state}`]
+    if (!cell?.wrapped?.html) throw new InstrumentError(`保證(八)的 ${name}:${state} 有包 TooltipProvider 也沒畫出來:${cell?.wrapped?.error ?? '沒有這一格'}`)
+    if (cell.bare.error) problems.push(`(八)${name} ${state}:沒包 TooltipProvider 就丟錯(${cell.bare.error})`)
+    else if (cell.bare.html !== cell.wrapped.html) problems.push(`(八)${name} ${state}:沒包 TooltipProvider 畫出來的內容跟有包的不同`)
+  }
+  return problems
+}
+async function renderedBareProblems(mutate) {
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: BARE_HARNESS, harnessName: 'field-without-tooltip-provider-harness.tsx', mutate })
+  delete globalThis.__withoutProvider
+  try { new Function(code)() } catch (error) { throw new InstrumentError(`保證(八)harness 執行失敗:${String(error?.message ?? error).split('\n')[0]}`) }
+  return bareProviderProblems(globalThis.__withoutProvider)
+}
+/** 0.1.0-beta.168 補這一段之前:Tooltip 找不到 Provider 就讓 Radix 丟錯 */
+const mutantNoFallbackProvider = () => mutantFor(SOURCE_ROOT, 'components/Tooltip/tooltip.tsx',
+  (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>\{tooltip\}<\/TooltipProvider>/u, 'return tooltip'))
 
 // ── 保證(六):選取類 / 滑桿類控件在 Field 裡的讀屏資訊 ──
 const CONTROL_HARNESS = `${RENDER}
@@ -600,6 +649,19 @@ if (SELFTEST) {
       ['(五)現行原始碼必綠', shellCurrent.length === 0],
       ['(五)突變「非編輯外殼不帶 id」必紅在 NumberInput 唯讀與 Select 停用', ['NumberInput readonly', 'Select disabled'].every((key) => shellMutant.some((p) => p.includes(key)))],
     )
+    // 保證(八)的對照組:現行必綠;拿掉就地補的那一份,帶提示的每一種都要紅在自己那一格,而且只紅在(八)
+    const bareMutate = mutantNoFallbackProvider()
+    const bareMutant = await renderedBareProblems(bareMutate)
+    bareMutate.assertApplied()
+    const bareCurrent = await renderedBareProblems()
+    for (const p of bareCurrent) console.error(`   現行:${p}`)
+    const bareExpected = ['Input edit', 'Input readonly', 'Input disabled', 'Select edit', 'Combobox edit', 'PeoplePicker readonly', 'PeoplePickerMultiple edit', 'IconButton edit']
+    const bareMissed = bareExpected.filter((key) => !bareMutant.some((p) => p.startsWith(`(八)${key}:`) && p.includes('丟錯')))
+    if (bareMissed.length) console.error(`   突變下沒紅的格:${bareMissed.join(' / ')}`)
+    results.push(
+      ['(八)現行原始碼必綠', bareCurrent.length === 0],
+      [`(八)突變「沒有 Provider 就讓 Radix 丟錯」必紅在 ${bareExpected.join(' / ')}`, bareMissed.length === 0],
+    )
     const controlCurrent = await renderedControlProblems()
     for (const p of controlCurrent) console.error(`   現行:${p}`)
     results.push(['(六)現行原始碼必綠', controlCurrent.length === 0])
@@ -612,7 +674,7 @@ if (SELFTEST) {
       results.push([`(六)突變「${name}」剛好紅在「${expect.join(' / ')}」`, pass])
     }
   } catch (error) {
-    if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三/四/五/六):${error.message}`); process.exit(2) }
+    if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三/四/五/六/八):${error.message}`); process.exit(2) }
     throw error
   }
   let ok = true
@@ -650,10 +712,10 @@ for (const file of files.sort()) {
 let labelProblems
 let actionProblems
 try {
-  labelProblems = [...await renderedLabelProblems(), ...await renderedShellProblems(), ...await renderedControlProblems()]
+  labelProblems = [...await renderedLabelProblems(), ...await renderedShellProblems(), ...await renderedBareProblems(), ...await renderedControlProblems()]
   actionProblems = await renderedLabelActionProblems()
 } catch (error) {
-  if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三/四/五/六):${error.message}`); process.exit(2) }
+  if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三/四/五/六/八):${error.message}`); process.exit(2) }
   throw error
 }
 
@@ -674,13 +736,13 @@ if (violations.length || unbound.length || labelProblems.length || actionProblem
     console.error('   正解:把 id 給 <Field id="...">,控件經 fieldCtx 繼承同一個 id,FieldLabel 的 htmlFor 才對得上。')
   }
   if (labelProblems.length) {
-    console.error(`❌ 欄位的標籤或讀屏關聯不合規(${labelProblems.length} 條;(六)在該控件自己的檔,其餘在 packages/design-system/src/components/Field/field.tsx):`)
+    console.error(`❌ 欄位的標籤或讀屏關聯不合規(${labelProblems.length} 條;(六)在該控件自己的檔,(八)在 packages/design-system/src/components/Tooltip/tooltip.tsx,其餘在 packages/design-system/src/components/Field/field.tsx):`)
     for (const p of labelProblems) console.error(`   - ${p}`)
-    console.error('   見 field.spec.md「FieldLabel `info` icon」與「驗證與 aria 屬性」。')
+    console.error('   見 field.spec.md「FieldLabel `info` icon」與「驗證與 aria 屬性」;(八)見 tooltip.spec.md「邊界狀態」。')
   }
   process.exit(1)
 }
-console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字，說明與錯誤 id 接線正確;唯讀 / 停用外殼照樣帶 Field 的 id;選取類 / 滑桿類控件的讀屏名稱、說明、錯誤、必填齊全;直接用的 <SelectionItem> 都接了 htmlFor(${Object.entries(UNBOUND_PENDING).map(([f, n]) => `已知未接 ${n} 處:${f}`).join('、') || '沒有例外'});<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫)`)
+console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字，說明與錯誤 id 接線正確;唯讀 / 停用外殼照樣帶 Field 的 id;選取類 / 滑桿類控件的讀屏名稱、說明、錯誤、必填齊全;直接用的 <SelectionItem> 都接了 htmlFor(${Object.entries(UNBOUND_PENDING).map(([f, n]) => `已知未接 ${n} 處:${f}`).join('、') || '沒有例外'});<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫;外層沒包 TooltipProvider 的 ${Object.keys(BARE_CONTROLS).length} 種控件 × ${BARE_STATES.length} 種狀態都畫得出來、內容跟有包的相同)`)
 // 明寫結束碼:harness 在本程序裡渲染(new Function),React 19(範圍內最新依賴的樹,CI verify-browser-range-latest)的 react-dom/server
 // 留著事件迴圈裡的東西,印完 PASS 程序不結束 —— 2026-12-03 本機實測 field-label-binding 在那棵樹上掛 20 分以上(BL-214 (C))。
 process.exit(0)
