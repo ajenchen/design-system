@@ -158,7 +158,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 ## 預設值（不必問）
 
 - 1920×1080、60fps；長度由旁白決定，一般 45–75 秒；只做一個版本。
-- 旁白用負責人的語言（中文預設 zh-TW），**用免費的 edge-tts**（repo 擁有者 2026-11-30：「旁白先用免費的就好」；影片都只在內部觀看，所以交付時不必註明）。要對外公開，或換成付費服務，由他另外決定。產品 repo 的 `docs/film/product-facts.md` 另有決定時，以它為準。字幕做成可開關的軌道，只有社群靜音版才燒進畫面。
+- 旁白用負責人的語言（中文預設 zh-TW）；用哪個服務照 sound.md「旁白服務」目前的決定。字幕做成可開關的軌道，只有社群靜音版才燒進畫面。
 - 風格沒有固定的預設，引擎也不帶任何一套外觀：每支片依產品的視覺調性和故事，從 2–3 個方向裡選定（story.md 第 6 節）；內建範例故事和上一支片的風格都只是例子。配樂由程式生成，不需要授權。
 - 只出 16:9。要出 9:16 或 1:1 時，負責人會說；畫面尺寸由故事檔的 `output` 決定，引擎內建一支 9:16 的範例（edit.md「畫面尺寸」）。
 
@@ -177,7 +177,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `references/product-facts-template.md` | 上面那份檔案的範本，以及從舊的複製版搬過來的步驟 |
 | `references/story.md` | 研究、選題評分、簡報、段落表、旁白、tagline 的寫法和自檢題 |
 | `references/capture.md` | 素材需求表、布景、產品的錯（找出來、在副本修好、回報）、擷取 API、take 事件清單、版面體檢、從源頭修正 |
-| `references/edit.md` | 剪輯引擎、故事檔、鏡頭類型、畫面尺寸、camlint 與校準、遷移步驟與 golden test |
+| `references/edit.md` | 剪輯引擎、故事檔、鏡頭類型、畫面尺寸、camlint 與校準、改引擎時的 golden test |
 | `references/sound.md` | 旁白服務、試音、寫稿規則、字幕、配樂、混音 |
 | `references/qc.md` | 自動驗收和人工自審清單；哪些可以自動擋、哪些一定要人看 |
 | `references/feedback.md` | 修改模式：定位、根因、鎖定、證明 |
@@ -188,7 +188,6 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `scripts/capture.cjs` | 真實介面擷取（glide、rect、stage、mark、cutout） |
 | `scripts/filmcheck.py` | `video` 成片驗收、`events` 找出變化、`cadence` 找自己會動的東西動得不規律、`layout` 列出拍攝時的版面體檢、`regress` 證明只改了該改的 |
 | `scripts/motioncheck.py` | 逐格量測移動，抓「動→停→再動」造成的卡頓，以及太快的移動 |
-| `scripts/jumpcheck.py` | 保留舊名稱；跟 filmcheck 的 snaps 用同一個偵測器 |
 | `scripts/lint.cjs` | 在剪輯引擎頁面裡跑 camlint |
 | `scripts/render.cjs` `stills.cjs` `cues.cjs` | 逐格算圖（worker 數、總格數自動決定）、出定格、匯出 cue（用 `PORT` 指定引擎的 port） |
 | `scripts/clip.sh` | 只算某一段時間（2 秒大約 10 秒），用來看動作、跑檢查 |
