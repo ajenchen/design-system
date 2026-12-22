@@ -86,7 +86,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "0eb195e4f92a12a60815d968f6777c83b386c264294033494161b51daa2540a3",
+        "sha256": "cc73c3c88eef6d99efd7150750f98efa31d20770b3aa8f7f30a2ac02d1c9b49c",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
