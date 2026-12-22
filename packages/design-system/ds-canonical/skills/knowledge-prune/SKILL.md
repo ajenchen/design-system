@@ -10,13 +10,15 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 **目的**:本 DS governance 自身是活的知識庫,若只 append 會讓 provider-neutral canonical 載入成本失控、MEMORY.md 條目爆炸、hook 變殭屍、spec.md 重複。本 skill 依 `design-system-audit/references/rule-placement.md` 的 Level 1–9 taxonomy 與 provider registry 動態枚舉 canonical homes 找冗贅,提議 retire 候選,加嚴執行 Rule-of-3 SSOT + 行數預算;`.claude/**` / `.agents/**` 只是 generated provider delivery/discovery view,不參與 authority 枚舉或 retire 決策。
 
-**🔒 核心前提(每次必遵,不需 user 提醒 — mindset #6「tell me once」)**:prune 唯一目的是**移除噪音以銳化 signal、提升遵循正確率**,**絕不以犧牲品質換行數 / 條目下降**。每次跑同時必滿足:(a) 品質不可因 prune 打折;(b) 以**提升品質**(清晰度↑ / drift 風險↓ / recall 精度↑)為目標。故:① 只 retire 真冗餘 / stale / 已被上游完整吸收的條目(這類本身是噪音,清掉反提升正確率);② consolidate 重複(同概念多 home → 選 SSOT + pointer);③ **每條真實 invariant / 機械防線必完整保留 — retire 前必 grep 確認保護已被別處覆蓋,否則不動**;④ distinct 條目強合成大條目會降 recall 精度 = 反 pattern,不做。**retire rate 是結果指標非目標**:湊 % 傷品質 = 違本前提;寧可 retire rate < 5% + report 明寫「成熟無冗餘」rationale,也不強刪真保護。本前提 override 下方所有 Phase / Checkpoint 的數值 target。
+**🔒 核心前提(每次必遵,不需 user 提醒 — mindset #6「tell me once」)**:prune 唯一目的是**移除噪音以銳化 signal、提升遵循正確率**,**絕不以犧牲品質換行數 / 條目下降**。每次跑同時必滿足:(a) 品質不可因 prune 打折;(b) 以**提升品質**(清晰度↑ / drift 風險↓ / recall 精度↑)為目標。故:① 只 retire 真冗餘 / stale / 已被上游完整吸收的條目(這類本身是噪音,清掉反提升正確率);② consolidate 重複(同概念多 home → 選 SSOT + pointer);③ **每條真實 invariant / 機械防線必完整保留 — retire 前必 grep 確認保護已被別處覆蓋,否則不動**;④ distinct 條目強合成大條目會降 recall 精度 = 反 pattern,不做;⑤ **使用者原話不刪、不改寫**,搬家時跟著走;⑥ 不得靠放寬檢查、調高上限或更新基準來變少。②③⑤⑥ 的做法住 references/scope-and-proof.md。**retire rate 是結果指標非目標**:湊 % 傷品質 = 違本前提;寧可 retire rate < 5% + report 明寫「成熟無冗餘」rationale,也不強刪真保護。本前提 override 下方所有 Phase / Checkpoint 的數值 target。
 
 **對齊 `AGENTS.md` `# 治理 canonical`**:本 skill 是 L3(Periodic deep)實作。L1(pre-write hook)自動執行;L2(fire log)要 `GOVERNANCE_TELEMETRY_OPT_IN=1` 才寫(預設關,見 D2)。
 
 **分權(本檔只寫這一次,以下各 Phase / Gate 都照這句)**:照 `AGENTS.md`「# 自主執行 canonical」—— canonical substantive 本身不是 human gate;只有 resolution 會改變產品／UI／UX SSOT、且 evidence 收斂後仍有真實取捨才 **STOP**(= P2H),其餘(L3 的 retire／consolidate、治理 ownership、hook/skill lifecycle、架構與表達／duplicate／pointer)依 evidence 與最高可用工程能力 **AUTO**、不得用 user sign-off 代替工程判斷;independent review 只在 task／deliverable 明確要求時才加,明確 waiver 必記錄且不得冒充已做。
 
 ## When to run
+
+範圍照觸發的原因決定,不是每次十維全跑:references/scope-and-proof.md「做多大」。沒有原生 hook 的 agent、讀不到 GitHub 時怎麼做:同檔「缺工具時怎麼做」。
 
 - Bootstrap instructions(`AGENTS.md` + provider import shell) 超過 800 行(由 `session_start_governance_check.sh` Check 1 判,超過 800 才出 BLOCKER context)
 - memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(由 `scripts/tools/validate-memory-contract.mjs` 判,CI 會紅)
@@ -31,7 +33,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 ## Non-goals
 
-- 不動 code(`.tsx` / `.css` / `.ts`)— 只動 governance 文件
+- 不動產品 code(`.tsx` / `.css` / `.ts`)— 只動 governance 文件、hook 與檢查腳本
 - 不 retire 被 hook / skill 仍引用的 rule(先改 consumer,再 retire)
 - 不刪歷史 commit / git log
 - 不 rewrite spec.md 內容(只刪 duplicate / 提議合併,實質改寫走 `/design-system-audit`)
@@ -45,12 +47,10 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 ```
 Home              Size           Over-budget?
 ─────────────────────────────────────────────
-Bootstrap         N lines        [AGENTS.md + provider import shell;target ≤ 250 / transition ≤ 400 / hard cap 800]
-MEMORY.md         N entries      [≤20]
-spec.md total     N files        per-file 分級(check_file_size_budget.sh case 表,非一律 300)
-SKILL.md total    N files        per-file ≤250
-hooks             N scripts      (count only, D2 看 fire log;數法 = hooks/lib/_hook_count.sh)
-memory files      N              per-file ≤100
+Bootstrap         N lines        總行數上限 = session_start Check 1;單檔 = 上限表
+MEMORY.md         N entries      `validate-memory-contract.mjs --index-budget` 同時印條數與上限
+rules / spec / SKILL / memory    各檔的量與上限:hooks/lib/_size_budget.sh(rules 算字數,其餘算行數)
+hooks             N scripts      數法 = hooks/lib/_hook_count.sh
 每次固定載入      N 字元         DS 端與產品端分開量(指引 + 不帶 paths 的 rules;產品端量 template 的同一組)
 檢查總量          job / .mjs / hook   防線健康的 check-total 與 Check 7 同一數法
 機器時間          分鐘 / 牆鐘    一輪 PR CI,讀防線健康「CI 各檢查的成本」;讀不到 = 量不到
@@ -75,7 +75,7 @@ memory files      N              per-file ≤100
 
 ### Phase 1 — 10 維 scan(D1–D10,並行 sub-agent)
 
-先讓程式列候選(計數、重複、孤兒、大檔),AI 只判候選;各維共用 Phase 0 那一份清單,不各自重讀。要平行時才分 sub-agent(D5–D10 細節在 references/prune-dimensions-d5-d10.md);**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
+先讓程式列候選(計數、重複、孤兒、大檔),AI 只判候選;各維共用 Phase 0 那一份清單,不各自重讀。能平行時才分 sub-agent,不能就依序做(D5–D10 細節在 references/prune-dimensions-d5-d10.md);**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
 
 #### D1 — Duplicate across homes(Rule-of-3)
 <!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 -->
@@ -97,9 +97,9 @@ Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完
   - 要讓這一維真的能用:`GOVERNANCE_TELEMETRY_OPT_IN=1` 讓 hook 開始記錄,累積滿一個分類窗(6 個月)之後再跑。判準與兩面對照組:`scripts/lib/hook-fire-observability.mjs` + `scripts/tests/tools/test-audit-hook-quality.mjs`(紅面:空 log → 0 提名;綠面:健康 log → 仍然標得出 dead)。錨:2026-09-24 這一維把全部 60 支 hook 標成 `dead`,而同一天 Stop hook 才剛擋過我好幾次 —— 典型 M37「沒觀察到」被當成「沒發生」。
 - **Stale memories**:只枚舉 repository SSOT `governance/memory/*.md`；以 `git log -- governance/memory/<file>`、`governance/memory/MEMORY.md` index 與 `governance/memory/contract.json` 判斷。不得讀取或回寫任何 provider home/cache 來決定 authority。
 - **Unused skills**:`skill-invokes.jsonl` 3 月 0 invoke(除非是 rare-event skill,例 `delivery-handoff`)。前提同 Dead hooks:這份 log 也要開遙測才寫,而且收不到 user 打 `/name` 的 slash 呼叫;log 不存在或沒涵蓋 3 個月 = 儀器全盲,本項記「無候選」
-- **Commands / context-fork agents**(2026-07-10 hunt 補,原零掃描):先讀 `packages/governance/canonical/providers.json` 的 `canonical.roots.commands` 與 `canonical.roots.contextForkAgents`,再對這兩個 canonical tree 做 enumeration。Commands 對照 `skill-invokes.jsonl`(命令同走 registered skill invocation log);context-fork agents 無 invoke log → 用 canonical file 的 git log recency + transcript grep 判 dead。Provider views 只驗 generated projection,不參與 dead/retire 決策。
-- **References orphan**(2026-07-10 hunt 補):枚舉 `packages/design-system/ds-canonical/references/*.md`,rg 檔名 across `packages/design-system/ds-canonical/{skills,hooks,rules,references}/`(扣掉檔案自己與 README 索引)+ `AGENTS.md` + `packages/**/src/**`(含 `*.spec.md` 與程式註解)+ `scripts/` + `infra/governance/`,排除 generated provider view / planning / archive;0 cite = retire 候選(2026-11-17:只搜 skills / AGENTS / spec / hooks 會把 drag-canonical、certified-surfaces、tailwind-gotchas 誤報成孤兒)。Provider views 僅可用 mirror-check 驗交付完整性,不能反向證明 canonical 在使用。
-- **Stale marker 兌現**(2026-07-10 hunt 補):`marker='stale''-pending-prune'; rg -l "$marker" packages/design-system/ds-canonical/ governance/ AGENTS.md` → 命中即列 update/retire 候選；命令與教學文字不得直接含 marker literal 造成自命中；generated provider view 的同源命中不重複計數。
+- **Commands / context-fork agents**(2026-07-10 hunt 補,原零掃描):先讀 `packages/governance/canonical/providers.json` 的 `canonical.roots.commands` 與 `canonical.roots.contextForkAgents`,再對這兩個 canonical tree 做 enumeration。Commands 對照 `skill-invokes.jsonl`(命令同走 registered skill invocation log);context-fork agents 無 invoke log → 用 canonical file 的 git log recency + 讀者清單判 dead(對話紀錄每家 agent 格式不同、換機器就沒有,不當證據)。Provider views 只驗 generated projection,不參與 dead/retire 決策。
+- **References orphan**:枚舉 `packages/design-system/ds-canonical/references/*.md`,照 references/scope-and-proof.md「列完整的讀者清單」查整個 repo,扣掉檔案自己與 README 索引。執行與指引的讀者都是 0 才是候選。不自己挑資料夾:2026-11-17 只搜 skills / AGENTS / spec / hooks,把 drag-canonical、certified-surfaces、tailwind-gotchas 誤報成孤兒。Provider views 只驗交付完整性,不能反向證明 canonical 在使用。
+- **Stale marker 兌現**(2026-07-10 hunt 補):`marker='stale''-pending-prune'; git grep -lF -e "$marker" -- packages/design-system/ds-canonical governance AGENTS.md` → 命中即列 update/retire 候選；命令與教學文字不得直接含 marker literal 造成自命中；generated provider view 的同源命中不重複計數。
 
 **Output**:retire 候選 + rationale(`fire=0 / last_edit=2025-10 / 被 M14 吸收`)
 
@@ -137,7 +137,7 @@ Phase 1 findings(D1-D10):
 
 Priority:
 - P0 (AUTO): 對齊 SSOT / 補 pointer / 刪 confirmed dead hook / retire unused skill — 表達層調整,不動 canonical 意思
-- P1 (AUTO with brief report): 合併 duplicate(保 semantic)/ 刪 6+ 月 stale memory(非 critical)/ 編號 renumber
+- P1 (AUTO with brief report): 合併 duplicate(保 semantic)/ 刪內容已不符的 memory(條件見「Retire rules」)/ 編號 renumber
 - P2E (AUTO):抽工程治理 meta / 解 governance contradiction / 撤工程 Meta-Pattern / 改治理 SSOT ownership
 - P2H (HUMAN-ONLY):resolution 會改變產品／UI／UX SSOT，且 evidence 收斂後仍有真實選擇或取捨
 
@@ -159,8 +159,8 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 - 每個 cluster 一個 commit(`prune: duplicate X → SSOT owner Y / pointers elsewhere`)
 - 每個 prune commit(含 Phase 4 的 P2 commit)訊息末尾都要帶 `Prune-Items: <Phase 1 ID>` 與 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`;P2 項再加 `Prune-Priority: P2E|P2H` 且只准 1 個 ID。格式見 references/phase5-report-template.md「prune commit 訊息」,`validate-knowledge-prune-run.mjs --commits-only` 會驗;歷史不改寫,漏了事後補不回來
 - 每個 commit:跑跟這個 commit 改到的檔有關的檢查,並重量 Phase 0 寫進 `Phase0-After`(確認 size 有下降;validator 只驗格式、不重算數字)。第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量;第四格是 Check 8 的 memory 索引增量基準,用 `validate-memory-contract.mjs --index-budget` 的 `entries` 量(寫數字、不讀樹:release squash 合回後樹是整版收尾的樹)
-- 合併或改寫規則、檢查之後,用四個案例驗行為沒變:舊錯例仍會紅、合法例外仍放行、無關案例不變,再加一個規則沒列出的近似情境,只讀新規則仍推得出同一個答案。少一個就不算做完;會改到 user 已核准的畫面就從本輪拆出去
-- 全套(`npm run governance:generate` 後 `npm run governance:check` + `node scripts/tools/validate-memory-contract.mjs` + `npm run test:reciprocal-pointers`)在最終狀態跑一次,再推 CI(prune 不動 code;要防的是治理檔與指標斷鏈,`tsc -b` 根本不看這些)。依據:`governance/memory/feedback_propose_discipline.md` Sub-rule 9 How to apply —— 本機 / CI 各跑什麼照 `rules/work-process.md`
+- 合併或改寫規則、檢查之後,用四個案例驗行為沒變:舊錯例仍會紅、合法例外仍放行、無關案例不變,再加一個規則沒列出的近似情境,只讀新規則仍推得出同一個答案。少一個就不算做完;規則還要答得出 references/scope-and-proof.md 的「四件事」;會改到 user 已核准的畫面就從本輪拆出去
+- 全套(`npm run governance:generate` 後 `npm run governance:check` + `node scripts/tools/validate-memory-contract.mjs` + `npm run test:reciprocal-pointers`)在最終狀態跑一次,再推 CI(prune 不動產品 code;要防的是治理檔與指標斷鏈,`tsc -b` 根本不看這些)。依據:`governance/memory/feedback_propose_discipline.md` Sub-rule 9 How to apply —— 本機 / CI 各跑什麼照 `rules/work-process.md`
 
 ### Phase 4 — P2 resolution + apply
 
@@ -194,7 +194,7 @@ retire_rate = retired_this_quarter / total_governance_items_before
 
 **報告格式**:照 references/phase5-report-template.md(段落、Metric delta 五列、逐維三選一、逐項結局、被擋的指令;範本只有那一個住所,validator 讀同一份)。
 
-**完成條件**:完成 = `node scripts/gates/static/validate-knowledge-prune-run.mjs …`(參數見範本檔「怎麼跑」)exit 0;push、CI 綠都**不是**完成條件。
+**完成條件**:完成 = `node scripts/gates/static/validate-knowledge-prune-run.mjs …`(參數見範本檔「怎麼跑」)exit 0,它同時驗原話還在、刪掉的檔沒有讀者(各項與看不到的範圍:references/scope-and-proof.md「做完怎麼證明」);push、CI 綠都**不是**完成條件。
 
 Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git telemetry state;`tag` 寫 `knowledge-prune`、`base` 寫這輪起點 commit,validator 比對的是最後一筆這個 tag 的行,認 base 不認日期;計數欄位名照 `stop_passive_logging.sh` R3 的 v3):
 
@@ -228,10 +228,10 @@ Phase 1 D3 發現 5+ 條下游條目可被新 meta 吸收 → 建立新 Meta-Pat
 | Hook 判定收窄 | 加豁免、縮小比對範圍 = 放掉一部分保護,照退場審:(1) commit 寫出「收窄後哪一種真違規會被放行」;(2) 附一格「同樣寫法、放在違規情境」的測試(預期判違規),這格在收窄後的版本要紅 —— hook 照樣擋或警告;收窄後這格若放行,代表拿寫法當情境的代理(M37),不准合。錨例:8671e55c 收窄 `check_story_determinism` 只測誤報那幾行,連初次渲染資料的 id 一起放行;7c95b095 撤回並補上這種格(拿到 8671e55c 版會失敗) |
 | Skill | 3 月 0 invoke + 非 rare-event skill(release-cut 類可例外)。**前提同 Hook 列**:skill-invokes 要開遙測才寫、收不到 slash 呼叫,全盲時零筆不是證據 |
 | Meta-Pattern 條目 | 被新上游 meta 完全吸收 + grep 無引用 |
-| Memory file | 6 月未更新 + 現況已不符 + MEMORY.md 無 head pointer |
+| Memory file | 現況已不符,或已被規則完整吸收;檔與 `MEMORY.md` 那一列同一個 commit 拿掉(索引契約要求每檔恰好一列)。久沒更新只是線索,不是理由 |
 | Spec 段落 | 被 SSOT pointer 取代 + grep 無外部引用 |
 
-**Hard rule**:retire 前必 grep 全 repo 無 reference,避免斷鏈。
+**Hard rule**:retire 前必照 references/scope-and-proof.md 列完整讀者清單,執行與指引的讀者都改完才動;`git grep` 查整個 repo、不截斷。
 
 ---
 
