@@ -165,7 +165,7 @@ restamp "$NO_LINE"; write_manifest "$ALT_DIGEST" "$NO_FIG"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "沒圖也沒寫「沒有圖:」理由" "沒寫機器理由"
 # 圖是頁面旁的獨立檔:內建 Artifact 要從 files 一起發(相對 root),少帶 = 頁上的圖會破
 printf '%s' "$B64" | base64 -d > "$WORK/side.png"
-SIDE="img/$(node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync(process.argv[1])).digest("hex"))' "$WORK/side.png").png"
+SIDE="img/$(shasum -a 256 "$WORK/side.png" | cut -d' ' -f1).png"
 SIDE_FIGURE=$(printf '%s' "$FIGURE" | sed "s#data:image/png;base64,$B64#$SIDE#g")
 mkdir -p "$WORK/img" && cp "$WORK/side.png" "$WORK/$SIDE"
 restamp "${NO_LINE/<div class=\"note\">/$SIDE_FIGURE
@@ -304,7 +304,8 @@ if [ -n "$P_GROUP" ]; then
     expect_pass "三面:$TN 送一般頁 → 放行(閘判的)"
   done
   # 相對路徑也要經入口讀得到(相對 session 的工作目錄)
-  run_view_entry Artifact "$(jq -n --arg p "$(node -e 'process.stdout.write(require("node:path").relative(process.argv[1], process.argv[2]))' "$REPO_ROOT" "$FAKE")" '{file_path: $p}')"
+  FAKE_REL="$(printf '%s' "${REPO_ROOT#/}" | sed 's#[^/]\{1,\}#..#g')$FAKE" # 從 repo 根走到 / 再走進暫存夾
+  run_view_entry Artifact "$(jq -n --arg p "$FAKE_REL" '{file_path: $p}')"
   expect_block "三面:Artifact 用相對路徑送手寫的決策頁 → 擋" "不是機器產生的檢視頁"
   case "$VIEW_CMD" in *--group-id*) ;; *) EXIT=1; STDERR_TEXT="設定檔那一組沒帶 --group-id:$VIEW_CMD"; expect_pass "設定檔命令帶 --group-id" ;; esac
   run_view_entry "$REAL_DOCS"__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.168 發版前檢視"}')"
