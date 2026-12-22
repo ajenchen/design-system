@@ -6,7 +6,7 @@ import { useFileDemo, type DemoFile } from './_demo-files'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { SurfaceBody } from '@/design-system/patterns/overlay-surface/overlay-surface'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/FileItem/設計原則',
@@ -62,7 +62,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>一列代表一個檔案，先看讀者靠什麼辨認。</p>
+        <DocText>一列代表一個檔案，先看讀者靠什麼辨認。</DocText>
         <TutorialList>
           <li>看檔名和進度就能核對報表，用<StoryLink kind="Design System/Components/FileItem/展示" name="緊湊樣式">緊湊樣式</StoryLink>，失敗時再說明原因。</li>
           <li>照片要靠縮圖區分，用<StoryLink kind="Design System/Components/FileItem/展示" name="豐富樣式">豐富樣式</StoryLink>。</li>
@@ -70,10 +70,10 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>要找照片時，用縮圖總覽或 Carousel。要展開資料夾層級時，用 TreeView。</p>
+        <DocText>要找照片時，用縮圖總覽或 Carousel。要展開資料夾層級時，用 TreeView。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>用 FileUpload 接收新檔案，用 FileItem 列出結果。若需要預覽，點擊檔案列後再開啟 FileViewer。</p>
+        <DocText>用 FileUpload 接收新檔案，用 FileItem 列出結果。若需要預覽，點擊檔案列後再開啟 FileViewer。</DocText>
       </UsageSection>
     </TutorialPage>
   ),
@@ -149,7 +149,7 @@ export const ActionsRule: Story = {
         />
       </TutorialRule>
 
-      <p>取消和移除要一直看得見。下載或重試可以在<StoryLink kind="Design System/Components/FileItem/展示" name="懸停替換">指標移入或鍵盤聚焦時取代狀態圖示</StoryLink>。</p>
+      <DocText>取消和移除要一直看得見。下載或重試可以在<StoryLink kind="Design System/Components/FileItem/展示" name="懸停替換">指標移入或鍵盤聚焦時取代狀態圖示</StoryLink>。</DocText>
     </TutorialPage>
   ),
 }

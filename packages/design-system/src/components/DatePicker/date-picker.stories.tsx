@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { DatePicker } from './date-picker'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof DatePicker> = {
   title: 'Design System/Components/DatePicker/展示',
@@ -56,18 +57,18 @@ export const TypedInput: Story = {
     const [showTimeValue, setShowTimeValue] = React.useState('2026-04-02T14:30:00')
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
-        <div>
-          <p className="text-caption text-fg-secondary mb-[var(--layout-space-tight)]">
+        <ExampleGroup>
+          <ExampleCaption>
             到期日可輸入 2026-04-02 或 2026/04/02。
-          </p>
+          </ExampleCaption>
           <DatePicker typeable value={value} onChange={setValue} />
-        </div>
-        <div>
-          <p className="text-caption text-fg-secondary mb-[var(--layout-space-tight)]">
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>
             預約時間可輸入 2026-04-02 14:30，也可照欄位顯示的格式輸入。
-          </p>
+          </ExampleCaption>
           <DatePicker typeable showTime value={showTimeValue} onChange={setShowTimeValue} />
-        </div>
+        </ExampleGroup>
       </div>
     )
   },
@@ -135,20 +136,20 @@ export const RangePicker: Story = {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-04-15', '2026-04-20'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">
+        <ExampleGroup>
+          <ExampleCaption>
             來回機票（先選出發日，再選回程日）
-          </p>
+          </ExampleCaption>
           <DatePicker.Range value={range} onChange={setRange} clearable />
-        </div>
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">住宿日期</p>
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>住宿日期</ExampleCaption>
           <LiveDatePickerRange
             value={[null, null]}
             placeholder={['入住日期', '退房日期']}
             clearable
           />
-        </div>
+        </ExampleGroup>
       </div>
     )
   },
@@ -160,19 +161,19 @@ export const WithError: Story = {
   parameters: { docs: { description: { story: '以下固定顯示送出出差申請時的三種錯誤。' } } },
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup>
+        <ExampleCaption>
           出發日須晚於申請日（4 月 2 日）
-        </p>
+        </ExampleCaption>
         <LiveDatePicker error value="2026-04-02" />
-      </div>
+      </ExampleGroup>
       <LiveDatePicker error value={null} placeholder="請填寫出發日期" />
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup>
+        <ExampleCaption>
           出差天數超過 14 天，請縮短行程。
-        </p>
+        </ExampleCaption>
         <LiveDatePickerRange error value={['2026-04-01', '2026-04-20']} placeholder={['出發日期', '返回日期']} />
-      </div>
+      </ExampleGroup>
     </div>
   ),
 }
@@ -217,13 +218,13 @@ export const NeedConfirmDateOnlyOpen: Story = {
     const [effectiveDate, setEffectiveDate] = React.useState('2026-08-01')
     return (
       // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 420)
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[420px]">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup className="max-w-xs pb-[420px]">
+        <ExampleCaption>
           合約生效日
-        </p>
+        </ExampleCaption>
         {/* 不在欄位下方放「已提交值」讀數:產品裡提交的值就在欄位本身(與 DateGrid 範例同一條,user 2026-11-27 確認頁「不可能會在元件內出現吧？」) */}
         <DatePicker needConfirm value={effectiveDate} onChange={setEffectiveDate} />
-      </div>
+      </ExampleGroup>
     )
   },
   play: openPopoverPlay('[role="combobox"]'),
@@ -243,10 +244,10 @@ export const DisabledDates: Story = {
   parameters: { docs: { description: { story: '週末和 12 月 25 日無法點選。若直接輸入休息日，欄位會標出錯誤並保留原文供修改。' } } },
   render: () => (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「確認合約生效日」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-26 新增,C33 範例)
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[420px]">
-      <p className="text-caption text-fg-muted">預約到店維修(週末與 12/25 不開放)</p>
+    <ExampleGroup className="max-w-xs pb-[420px]">
+      <ExampleCaption>預約到店維修(週末與 12/25 不開放)</ExampleCaption>
       <LiveDatePicker typeable value="2026-12-08" disabledDate={isStoreClosed} aria-label="預約日期" />
-    </div>
+    </ExampleGroup>
   ),
   // 斷言 disabledDate 真的生效(C33):週六 12/5、週日 12/6、12/25 不可選,週一 12/7 可選;打進 2026-12-25 → 標錯、保留打的字。
   // 最後改回 2026-12-08、月曆開著 = 快照與 a11y 基線量的畫面(與只打開浮層時相同)
@@ -284,10 +285,10 @@ export const NowUnavailable: Story = {
   parameters: { docs: { description: { story: '今天不可預約，因此「此刻」也會停用。移入滑鼠或用鍵盤聚焦，便能查看原因。' } } },
   render: () => (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「選擇會議開始時間」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-28 新增,範例出處 date-picker.spec.md「不可選日期」BL-027 那一條)
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[480px]">
-      <p className="text-caption text-fg-muted">預約到店時間(門市今天盤點,暫停預約)</p>
+    <ExampleGroup className="max-w-xs pb-[480px]">
+      <ExampleCaption>預約到店時間(門市今天盤點,暫停預約)</ExampleCaption>
       <LiveDatePicker showTime value="2026-12-08T10:00:00" disabledDate={isToday} aria-label="預約時間" />
-    </div>
+    </ExampleGroup>
   ),
   // 斷言:「此刻」是可聚焦的停用(aria-disabled,不是原生 disabled)、按了值不變;聚焦後原因出現
   play: async ({ canvasElement }) => {
@@ -451,14 +452,14 @@ export const ShowTime: Story = {
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p className="text-caption text-fg-muted">會議開始時間（可選到分鐘）</p>
+      <ExampleGroup>
+        <ExampleCaption>會議開始時間（可選到分鐘）</ExampleCaption>
         <LiveDatePicker showTime value="2026-04-15T14:35:00" clearable aria-label="會議開始時間" />
-      </div>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p className="text-caption text-fg-muted">會議室預約（每 15 分鐘一格）</p>
+      </ExampleGroup>
+      <ExampleGroup>
+        <ExampleCaption>會議室預約（每 15 分鐘一格）</ExampleCaption>
         <LiveDatePicker showTime minuteStep={15} value="2026-04-15T14:30:00" aria-label="會議室預約時間" />
-      </div>
+      </ExampleGroup>
     </div>
   ),
 }
@@ -468,8 +469,8 @@ export const ShowTimeRange: Story = {
   name: '日期加時間範圍:活動時段',
   tags: ['test-only'],
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-lg">
-      <p className="text-caption text-fg-muted">活動起訖時間（每 15 分鐘一格）</p>
+    <ExampleGroup className="max-w-lg">
+      <ExampleCaption>活動起訖時間（每 15 分鐘一格）</ExampleCaption>
       <LiveDatePickerRange
         showTime
         minuteStep={15}
@@ -477,7 +478,7 @@ export const ShowTimeRange: Story = {
         placeholder={['活動開始', '活動結束']}
         clearable
       />
-    </div>
+    </ExampleGroup>
   ),
 }
 

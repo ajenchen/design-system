@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { InlineEdit } from './inline-edit'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { DocTable, ExampleSection, ExampleStack, Td, Th, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-
+import { DocDetails, DocTable, DocText, ExampleSection, ExampleStack, Td, Th, TutorialList, TutorialPage } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 // 就地編輯無 disabled 態的世界級對照(cite,per M22):
 //   MUI X isCellEditable/cellMode https://mui.com/x/react-data-grid/editing/
 //   AG Grid editable https://www.ag-grid.com/react-data-grid/cell-editing/
@@ -23,11 +23,11 @@ type Story = StoryObj<typeof InlineEdit>
 // ── shared UI ────────────────────────────────────────────────────────────────
 function PropRow({ name, type, def, desc }: { name: string; type: string; def: string; desc: string }) {
   return (
-    <tr className="border-b border-divider align-top">
-      <td className="py-2 pr-4 font-mono text-caption text-foreground">{name}</td>
-      <td className="py-2 pr-4 font-mono text-caption text-fg-secondary">{type}</td>
-      <td className="py-2 pr-4 font-mono text-caption text-fg-muted">{def}</td>
-      <td className="py-2 text-caption text-fg-secondary">{desc}</td>
+    <tr>
+      <Td mono>{name}</Td>
+      <Td className="font-mono">{type}</Td>
+      <Td className="font-mono">{def}</Td>
+      <Td>{desc}</Td>
     </tr>
   )
 }
@@ -73,10 +73,9 @@ export const Inspector: StoryObj<InspectorArgs> = {
         >
           <InlineEdit {...args} label="任務摘要" placeholder="加上摘要…" onCommit={value => updateArgs({ value })} />
         </ExampleSection>
-        <details>
-          <summary className="cursor-pointer text-body font-medium text-primary">查看全部屬性與預設值</summary>
+        <DocDetails summary="查看全部屬性與預設值">
           <PropertyTable />
-        </details>
+        </DocDetails>
       </ExampleStack>
     )
   },
@@ -84,7 +83,7 @@ export const Inspector: StoryObj<InspectorArgs> = {
 
 function PropertyTable() {
   return (
-    <DocTable aria-label="InlineEdit 屬性表" align="middle">
+    <DocTable aria-label="InlineEdit 屬性表">
         <thead>
           <tr>
             <Th>Prop</Th>
@@ -113,10 +112,10 @@ function PropertyTable() {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="max-w-[860px] space-y-6">
-      <p className="text-body text-fg-secondary">
+    <TutorialPage>
+      <DocText>
         檢視時滑過只改底色，鍵盤聚焦才顯示邊框。編輯時沿用對應欄位的色彩。
-      </p>
+      </DocText>
       <DocTable aria-label="InlineEdit 色彩表">
           <thead>
             <tr>
@@ -131,17 +130,17 @@ export const ColorMatrix: Story = {
             <tr><Td mono>edit</Td><Td mono>--surface</Td><Td mono>--border / --primary focus</Td><Td mono>--foreground</Td></tr>
           </tbody>
         </DocTable>
-    </div>
+    </TutorialPage>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="max-w-[860px] space-y-6">
-      <p className="text-body text-fg-secondary">
+    <TutorialPage>
+      <DocText>
         單獨使用或外層 Field 未指定尺寸時，預設為 <code>sm</code>。點選下方任一列可比較進入編輯前後的高度。
-      </p>
+      </DocText>
       <DocTable>
         <thead>
           <tr>
@@ -154,15 +153,15 @@ export const SizeMatrix: Story = {
           <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td mono>--field-px</Td><Td mono>text-body-lg</Td></tr>
         </tbody>
       </DocTable>
-      <div className="grid grid-cols-[80px_1fr] items-center gap-x-6 gap-y-4">
+      <div className="grid max-w-[860px] grid-cols-[80px_1fr] items-center gap-x-6 gap-y-4">
         {(['sm', 'md', 'lg'] as const).map(size => (
           <React.Fragment key={size}>
-            <span className="font-mono text-caption text-fg-muted">{size}</span>
+            <SpecLabel className="font-mono">{size}</SpecLabel>
             <Stateful value="季度營運報告" label={`${size} 尺寸標題`} size={size} />
           </React.Fragment>
         ))}
       </div>
-    </div>
+    </TutorialPage>
   ),
 }
 
@@ -186,7 +185,7 @@ function CascadeDemo() {
   const [title, setTitle] = React.useState('修正 Safari 偶爾無法完成結帳的問題')
   const [owner, setOwner] = React.useState('')
   return (
-    <div className="w-[420px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+    <div className="w-[420px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       {/* Field 偵測 InlineEdit 靜態 fieldPreferredSize='sm' → 未指定 size 自動收 sm;
           vertical orientation → InlineEdit -mx 讓 view 值落 FieldLabel 同左緣 */}
       <Field className="mb-4">

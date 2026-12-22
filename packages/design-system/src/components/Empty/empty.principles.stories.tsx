@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Inbox } from 'lucide-react'
 import { Empty } from './empty'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Empty/設計原則',
@@ -17,7 +17,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>確認沒有可顯示的內容後，說明原因，提供下一步。</p>
+        <DocText>確認沒有可顯示的內容後，說明原因，提供下一步。</DocText>
         <TutorialList>
           <li>查無結果，讓人<StoryLink kind="Design System/Components/Empty/展示" name="搜尋無結果">清除搜尋條件</StoryLink>。</li>
           <li>清單尚未使用，讓人<StoryLink kind="Design System/Components/Empty/展示" name="空清單">建立第一筆任務</StoryLink>。</li>
@@ -25,7 +25,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>查詢還沒結束或連線中斷時，無法判斷有沒有資料。過早顯示「沒有訂單」可能讓人誤以為訂單遺失。</p>
+        <DocText>查詢還沒結束或連線中斷時，無法判斷有沒有資料。過早顯示「沒有訂單」可能讓人誤以為訂單遺失。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

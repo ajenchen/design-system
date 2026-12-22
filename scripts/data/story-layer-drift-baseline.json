@@ -17,69 +17,12 @@
     "hardcoded-spacing": 0,
     "div-heading": 0,
     "unknown-typography": 0,
-    "document-text": 209,
+    "document-text": 1,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 175,
+    "layout-space-magic-ok": 177,
     "story-product-text": 0
   },
   "files": {
-    "packages/design-system/src/components/Accordion/accordion.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 5,
-        "hits": [
-          "0c53f234c72c",
-          "122d00b6ada8",
-          "a2bae70657f2",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Accordion/accordion.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "734a0a78fa37"
-        ]
-      }
-    },
-    "packages/design-system/src/components/AccountMenu/account-menu.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 5,
-        "hits": [
-          "0a52b2a69542",
-          "161067188f42",
-          "2987bc053de2",
-          "4867f3fe33cd",
-          "9b56be2a26fd"
-        ]
-      }
-    },
-    "packages/design-system/src/components/AccountMenu/account-menu.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "2e6e965d0356",
-          "5f767e64e0bc",
-          "687ea0967491"
-        ]
-      }
-    },
-    "packages/design-system/src/components/AgentPanel/agent-panel.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 8,
-        "hits": [
-          "0254a7d1c212",
-          "093dcdc997ff",
-          "0a680fc88177",
-          "1dba4f2636cc",
-          "74929fb10a84",
-          "aea91d644a62",
-          "c9cf8dd3213d",
-          "f34b866f30f8"
-        ]
-      }
-    },
     "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 3,
@@ -90,77 +33,12 @@
         ]
       }
     },
-    "packages/design-system/src/components/Alert/alert.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "0b5c6a453683",
-          "2c730da23380",
-          "960ffb7ca0f1"
-        ]
-      }
-    },
-    "packages/design-system/src/components/AppShell/app-shell.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 12,
-        "hits": [
-          "007c02ac1ecc",
-          "3f878bd30539",
-          "5987ed850340",
-          "5aa10b15bed5",
-          "61ffcc9b75ca",
-          "824d5d9317c9",
-          "824d5d9317c9",
-          "a03b9348662b",
-          "ad5ae47ae88d",
-          "e3c60dc1a77a",
-          "f229bbc2ae4f",
-          "fa8a49ab5cb5"
-        ]
-      }
-    },
-    "packages/design-system/src/components/AppShell/app-shell.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "722e2ea28509",
-          "be720273f65f",
-          "c0dfca1deb50"
-        ]
-      }
-    },
-    "packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "0c53f234c72c",
-          "8a9187b2a44e"
-        ]
-      }
-    },
-    "packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "93cf2daef66c",
-          "c75299df20b9",
-          "dfae21904664"
-        ]
-      }
-    },
     "packages/design-system/src/components/Avatar/avatar.principles.stories.tsx": {
-      "document-text": {
+      "layout-space-magic-ok": {
         "count": 4,
         "hits": [
-          "2c7668ea64c0",
-          "5ca5455c0a77",
-          "6f24c011e511",
-          "c599a39e6008"
-        ]
-      },
-      "layout-space-magic-ok": {
-        "count": 2,
-        "hits": [
+          "ed0d4093a9b6",
+          "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6"
         ]
@@ -180,80 +58,11 @@
         ]
       }
     },
-    "packages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "0c53f234c72c",
-          "5dcd923f7dd2",
-          "8d489b499ce8",
-          "c2500b804b49",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Breadcrumb/breadcrumb.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "47ba2c3fe592",
-          "e64fcb5e6585",
-          "f0775f1dec31"
-        ]
-      }
-    },
-    "packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 4,
-        "hits": [
-          "4867f3fe33cd",
-          "68be371b34e0",
-          "c077ae313bc3",
-          "c077ae313bc3"
-        ]
-      }
-    },
-    "packages/design-system/src/components/BulkActionBar/bulk-action-bar.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "171f197e87bb",
-          "bb554f00bc1a",
-          "d54c64171661"
-        ]
-      }
-    },
     "packages/design-system/src/components/Button/button.principles.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
           "fdc11a475418"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 10,
-        "hits": [
-          "0c53f234c72c",
-          "7a98727d6795",
-          "84a46a3a7e4c",
-          "8eefd1162175",
-          "8eefd1162175",
-          "a23b430fc8a4",
-          "b27b0c3e03fa",
-          "b921d44f401e",
-          "ecfbd23e4f21",
-          "eded0e6bece4"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Calendar/calendar.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "9c451010cf6b"
         ]
       }
     },
@@ -266,27 +75,7 @@
         ]
       }
     },
-    "packages/design-system/src/components/Carousel/carousel.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "0c53f234c72c",
-          "1964fa828f50",
-          "279b13ea3638",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
     "packages/design-system/src/components/Carousel/carousel.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "1be00c558eaa",
-          "218f5c95a47c"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
@@ -305,82 +94,12 @@
         ]
       }
     },
-    "packages/design-system/src/components/Chart/chart.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "0c53f234c72c",
-          "1343bfae3eef",
-          "392df5f0b28d"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Chart/chart.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "02cbe992655a",
-          "f33109ce0f1a"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Chip/chip.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 7,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "1f05c12e8dbe",
-          "8eefd1162175",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/CircularProgress/circular-progress.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "0c53f234c72c",
-          "9766ab6d4923",
-          "d87d1aa16b45"
-        ]
-      }
-    },
     "packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "ce1d2a3ec42c"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
           "5beb1ac7cae1",
           "c0ec5192421b"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Coachmark/coachmark.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 4,
-        "hits": [
-          "0c53f234c72c",
-          "848f8fc39508",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Coachmark/coachmark.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "38cb66702eb3",
-          "9f11540a2ac5",
-          "b5386634709b"
         ]
       }
     },
@@ -395,64 +114,6 @@
         ]
       }
     },
-    "packages/design-system/src/components/Columns/columns.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "060c8d0fa9e3",
-          "0c53f234c72c",
-          "99855d3ba537"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Columns/columns.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "ec0dc13cb508"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Combobox/combobox.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "3b4803cda806",
-          "932ad6bd9269",
-          "b25e874def68"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Command/command.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 4,
-        "hits": [
-          "0c53f234c72c",
-          "0deb4f736540",
-          "848f8fc39508",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Command/command.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "beb0e1637a04",
-          "fec93a1f620d"
-        ]
-      }
-    },
-    "packages/design-system/src/components/ContextMenu/context-menu.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "46257718a745",
-          "8dde47abfea5",
-          "b681ae16804d"
-        ]
-      }
-    },
     "packages/design-system/src/components/ContextMenu/context-menu.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
@@ -461,130 +122,24 @@
         ]
       }
     },
-    "packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "1e2bb63da557",
-          "32e33c1eafe6",
-          "4ba2dac29c0a"
-        ]
-      }
-    },
-    "packages/design-system/src/components/DataTable/data-table.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "102fe1e657cb",
-          "852668ae3ae1"
-        ]
-      }
-    },
-    "packages/design-system/src/components/DataTable/data-table.stories.tsx": {
-      "document-text": {
-        "count": 9,
-        "hits": [
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "54208ab4b48f",
-          "54208ab4b48f",
-          "54208ab4b48f"
-        ]
-      }
-    },
-    "packages/design-system/src/components/DateGrid/date-grid.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "594c6447b417"
-        ]
-      }
-    },
-    "packages/design-system/src/components/DatePicker/date-picker.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "194d181a10f5",
-          "8a05a1992825"
-        ]
-      }
-    },
     "packages/design-system/src/components/DatePicker/date-picker.stories.tsx": {
-      "document-text": {
-        "count": 9,
-        "hits": [
-          "16071c6c25f9",
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "4e5a94a3ecff",
-          "53b75a6f842b",
-          "c54a9988fd24",
-          "deb17b12ce98",
-          "deb17b12ce98"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 6,
         "hits": [
+          "033b5aac9313",
+          "033b5aac9313",
           "3057f162bad8",
           "3057f162bad8",
           "3057f162bad8",
-          "396ee0a18203",
-          "bb4001c50269",
-          "bb4001c50269"
-        ]
-      }
-    },
-    "packages/design-system/src/components/DescriptionList/description-list.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "0c53f234c72c",
-          "639d47e465bd"
+          "9b714200fa0b"
         ]
       }
     },
     "packages/design-system/src/components/DescriptionList/description-list.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "2644490b8814",
-          "b3f1ff584be8"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
           "ed0d4093a9b6"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 7,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "38199c0cd76d",
-          "5195ce8ab389",
-          "848f8fc39508",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Dialog/dialog.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "1bced35e30c0",
-          "665b68f5ac8f",
-          "de51d58595a7"
         ]
       }
     },
@@ -596,33 +151,6 @@
         ]
       }
     },
-    "packages/design-system/src/components/DropdownMenu/dropdown-menu.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "30e7aaeefce5",
-          "4f3a0f3083d7"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Empty/empty.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "0c53f234c72c",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Empty/empty.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "1c13ea08185a",
-          "b2e9eabba30f"
-        ]
-      }
-    },
     "packages/design-system/src/components/Empty/empty.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
@@ -631,105 +159,7 @@
         ]
       }
     },
-    "packages/design-system/src/components/Field/field.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 4,
-        "hits": [
-          "158832764ffe",
-          "47937aaff254",
-          "b31edc163008",
-          "d258fb9701a7"
-        ]
-      }
-    },
-    "packages/design-system/src/components/FileItem/file-item.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 5,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "4eb303c3618a",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/FileItem/file-item.principles.stories.tsx": {
-      "document-text": {
-        "count": 4,
-        "hits": [
-          "7b58d4851547",
-          "a92039541f78",
-          "bd3d64f17ea9",
-          "d694760a75fd"
-        ]
-      }
-    },
-    "packages/design-system/src/components/FileUpload/file-upload.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "41bc56efcb3b",
-          "5fc463248a6e",
-          "8eefd1162175",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/FileUpload/file-upload.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "47aa70e3453a",
-          "fbcbcf02e916"
-        ]
-      }
-    },
-    "packages/design-system/src/components/FileViewer/file-viewer.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 10,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "9c7dc2c6cc7d",
-          "9c7dc2c6cc7d",
-          "a28e56e5c4ac",
-          "b7e193b5ad39",
-          "cb14e9290961",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/FileViewer/file-viewer.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "6c7a06027690"
-        ]
-      }
-    },
-    "packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "1f05c12e8dbe",
-          "848f8fc39508",
-          "d87d1aa16b45"
-        ]
-      }
-    },
     "packages/design-system/src/components/HoverCard/hover-card.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "4e5a94a3ecff",
-          "4e5a94a3ecff"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 5,
         "hits": [
@@ -738,15 +168,6 @@
           "636d860773c4",
           "7257f09b0745",
           "f1474d938ee1"
-        ]
-      }
-    },
-    "packages/design-system/src/components/InlineEdit/inline-edit.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "9766ab6d4923",
-          "9766ab6d4923"
         ]
       }
     },

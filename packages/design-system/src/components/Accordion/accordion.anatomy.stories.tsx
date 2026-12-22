@@ -7,8 +7,9 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from './accordion'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Accordion/設計規格',
@@ -24,12 +25,11 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>結構</H3>
-        <Desc>
-          每個 <code>AccordionItem</code> 包含標題按鈕 <code>AccordionTrigger</code> 與展開內容 <code>AccordionContent</code>。每段底部都有分隔線，包括最後一段。
-        </Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="結構"
+        description={<>每個 <code>AccordionItem</code> 包含標題按鈕 <code>AccordionTrigger</code> 與展開內容 <code>AccordionContent</code>。每段底部都有分隔線，包括最後一段。</>}
+      >
         <div className="border border-border rounded-md p-4 max-w-[640px]">
           <Accordion type="single" collapsible defaultValue="anatomy">
             <AccordionItem value="anatomy">
@@ -44,10 +44,9 @@ export const Overview: Story = {
             </AccordionItem>
           </Accordion>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead>
               <tr>
@@ -83,8 +82,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -107,35 +106,34 @@ const InspectorView = () => {
       <div className="grid grid-cols-[1fr_320px] gap-6">
         {/* 左:即時預覽 + 藍圖 */}
         <ExampleStack>
-          <div>
-            <H3>即時預覽</H3>
-            <div className="border border-border rounded-md p-4">
-              <Accordion
-                type="single"
-                collapsible
-                value={open}
-                onValueChange={(v) => setOpen(v)}
-              >
-                <AccordionItem value="item-1">
-                  <AccordionTrigger>如何更改訂閱方案？</AccordionTrigger>
-                  <AccordionContent>
-                    在帳單設定中選擇新方案。升級立即生效，降級從下一個帳單週期開始。
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-2">
-                  <AccordionTrigger>支援 SSO 嗎?</AccordionTrigger>
-                  <AccordionContent>企業方案支援 SAML 2.0。</AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </div>
-            <p className="text-footnote text-fg-muted mt-2">
-              目前展開的項目為 <code>{open || '無'}</code>。
-            </p>
-          </div>
+          <ExampleSection title="即時預覽">
+            <ExampleGroup>
+              <div className="border border-border rounded-md p-4">
+                <Accordion
+                  type="single"
+                  collapsible
+                  value={open}
+                  onValueChange={(v) => setOpen(v)}
+                >
+                  <AccordionItem value="item-1">
+                    <AccordionTrigger>如何更改訂閱方案？</AccordionTrigger>
+                    <AccordionContent>
+                      在帳單設定中選擇新方案。升級立即生效，降級從下一個帳單週期開始。
+                    </AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="item-2">
+                    <AccordionTrigger>支援 SSO 嗎?</AccordionTrigger>
+                    <AccordionContent>企業方案支援 SAML 2.0。</AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </div>
+              <SpecLabel as="p">
+                目前展開的項目為 <code>{open || '無'}</code>。
+              </SpecLabel>
+            </ExampleGroup>
+          </ExampleSection>
 
-          <div>
-            <H3>藍圖(Blueprint)</H3>
-            <Desc>標題左右各留 4px，再用負外距維持文字和箭頭對齊底線兩端。鍵盤焦點框與文字相隔 2px。</Desc>
+          <ExampleSection title="藍圖(Blueprint)" description="標題左右各留 4px，再用負外距維持文字和箭頭對齊底線兩端。鍵盤焦點框與文字相隔 2px。">
             <div className="border border-border rounded-md p-4 max-w-[520px] bg-muted/40">
               <div className="border border-dashed border-primary-hover py-1 px-2 rounded mb-2">
                 <div className="flex items-center justify-between gap-2">
@@ -156,15 +154,14 @@ const InspectorView = () => {
                 AccordionItem: border-b border-divider
               </p>
             </div>
-          </div>
+          </ExampleSection>
         </ExampleStack>
 
         {/* 右:Inspect 面板 */}
-        <div>
-          <H3>Inspect 面板</H3>
-          <div className="border border-border rounded-md p-4 flex flex-col gap-4 text-caption">
-            <section>
-              <p className="font-mono text-fg-muted mb-2">LAYOUT</p>
+        <ExampleSection title="Inspect 面板">
+          <SpecLabel as="div" tone="foreground" className="border border-border rounded-md p-4 flex flex-col gap-4">
+            <ExampleGroup>
+              <SpecLabel as="p" className="font-mono">LAYOUT</SpecLabel>
               <ul className="flex flex-col gap-1">
                 <li><span className="font-mono">trigger padding-y</span> · <span className="font-mono">py-4</span> (16px)</li>
                 <li><span className="font-mono">trigger padding-x</span> · 4px(焦點框位置,負外距借回)</li>
@@ -173,9 +170,9 @@ const InspectorView = () => {
                 <li><span className="font-mono">chevron size</span> · <span className="font-mono">16px</span></li>
                 <li><span className="font-mono">item border</span> · <span className="font-mono">border-b</span></li>
               </ul>
-            </section>
-            <section>
-              <p className="font-mono text-fg-muted mb-2">COLOR</p>
+            </ExampleGroup>
+            <ExampleGroup>
+              <SpecLabel as="p" className="font-mono">COLOR</SpecLabel>
               <ul className="flex flex-col gap-1">
                 <li><TokenCell token="--foreground" display="trigger · text-foreground" /></li>
                 <li><TokenCell token="--fg-secondary" display="hover · text-fg-secondary" /></li>
@@ -184,24 +181,24 @@ const InspectorView = () => {
                 <li><TokenCell token="--divider" display="item border · border-divider" /></li>
                 <li><TokenCell token="--ring" display="focus ring · focus-ring-inset" /></li>
               </ul>
-            </section>
-            <section>
-              <p className="font-mono text-fg-muted mb-2">TYPOGRAPHY</p>
+            </ExampleGroup>
+            <ExampleGroup>
+              <SpecLabel as="p" className="font-mono">TYPOGRAPHY</SpecLabel>
               <ul className="flex flex-col gap-1">
                 <li><span className="font-mono">trigger</span> · <span className="font-mono">text-body</span> + <span className="font-mono">font-medium</span></li>
                 <li><span className="font-mono">content</span> · <span className="font-mono">text-body</span> (regular)</li>
               </ul>
-            </section>
-            <section>
-              <p className="font-mono text-fg-muted mb-2">MOTION</p>
+            </ExampleGroup>
+            <ExampleGroup>
+              <SpecLabel as="p" className="font-mono">MOTION</SpecLabel>
               <ul className="flex flex-col gap-1">
                 <li><span className="font-mono">chevron rotate</span> · <span className="font-mono">200ms --motion-easing-standard</span>(同內容)</li>
                 <li><span className="font-mono">content open / close</span> · <span className="font-mono">disclosureMotion 200ms</span></li>
                 <li><span className="font-mono">reduced motion</span> · <span className="font-mono">不播</span></li>
               </ul>
-            </section>
-          </div>
-        </div>
+            </ExampleGroup>
+          </SpecLabel>
+        </ExampleSection>
       </div>
     </div>
   )
@@ -214,12 +211,8 @@ const InspectorView = () => {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Trigger 五態色彩</H3>
-        <Desc>
-          標題會在原處展開內容。滑過時只改字色，避免讓人誤以為是連結。
-        </Desc>
+    <ExampleStack>
+      <ExampleSection title="Trigger 五態色彩" description="標題會在原處展開內容。滑過時只改字色，避免讓人誤以為是連結。">
         <DocTable>
             <thead>
               <tr>
@@ -253,7 +246,7 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
                 <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
                 <Td>
-                  外加內描邊 <span className="font-mono">focus-visible:focus-ring-inset</span>(往內 2px)
+                  外加內描邊 <code>focus-visible:focus-ring-inset</code>(往內 2px)
                 </Td>
               </tr>
               <tr>
@@ -268,10 +261,9 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>結構 token</H3>
+      <ExampleSection title="結構 token">
         <DocTable>
             <thead>
               <tr>
@@ -298,8 +290,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -310,12 +302,8 @@ export const ColorMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-6">
-      <div>
-        <H3>固定尺寸</H3>
-        <Desc>
-          標題和內容都使用 <code>text-body</code>，間距不隨密度改變。
-        </Desc>
+    <ExampleStack>
+      <ExampleSection title="固定尺寸" description={<>標題和內容都使用 <code>text-body</code>，間距不隨密度改變。</>}>
         <DocTable>
             <thead>
               <tr>
@@ -352,8 +340,8 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -364,10 +352,11 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>展開、收合與停用</H3>
-        <Desc>按標題切換 <code>data-state</code>（open 或 closed）。箭頭旋轉 180°，與內容同步在 200ms 內完成切換。開啟「減少動態」時直接切換。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="展開、收合與停用"
+        description={<>按標題切換 <code>data-state</code>（open 或 closed）。箭頭旋轉 180°，與內容同步在 200ms 內完成切換。開啟「減少動態」時直接切換。</>}
+      >
         <div className="border border-border rounded-md p-4 max-w-[640px]">
           <Accordion type="single" collapsible defaultValue="a">
             <AccordionItem value="a">
@@ -384,8 +373,8 @@ export const StateBehavior: Story = {
             </AccordionItem>
           </Accordion>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -394,14 +383,13 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="ml-5 list-disc space-y-1">
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
         <li><kbd>Tab</kbd> 與 <kbd>Shift + Tab</kbd> 依序走訪標題和展開區內的控制項。</li>
         <li><kbd>↑</kbd>、<kbd>↓</kbd> 在標題之間移動，<kbd>Home</kbd>、<kbd>End</kbd> 前往首尾。停用的標題會被跳過。</li>
         <li><kbd>Enter</kbd> 或 <kbd>Space</kbd> 切換展開狀態。收合後焦點留在標題。</li>
         <li>ARIA:標題列帶 <code>aria-expanded</code> / <code>aria-controls</code>,內容區是 <code>role="region"</code> + <code>aria-labelledby</code>(由 Radix Accordion 處理,用的時候不用另外加)。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

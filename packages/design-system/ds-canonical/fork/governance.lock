@@ -951,7 +951,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ux-audit/SKILL.md",
-      "sha256": "33a9e9c4e24b360e3453b8fe79d15cbbc4b29eb82d15943eed033ec827744d8a",
+      "sha256": "f1bf7b4c2ae7f1c157c3c6f4808256f323c8d8e17610a49ceeffd7d2ab276ecc",
       "source": "providers/codex/skills/ux-audit",
       "classification": null,
       "destination": null
@@ -1279,7 +1279,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "c5536a0f5919b5653a563d3b4f57c83b24e8d20154a41e4d8bfa203f6a576b8e",
+      "sha256": "d0eedc3c6b8337912a556f6040ea2a23e1743079ca248fb50adf2308df2d822c",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "fefcde30ca2bfb5a1496215e9dc5fe97cf2b479a5e374e59e0864e088a0268bb",
+      "sha256": "ed7306c5a210a5c29b729f8c5191245bc74a9fce5e2df4ee03e9c23f24e938b7",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1807,7 +1807,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/tsx-governance-analysis.mjs",
-      "sha256": "022b7e527cc7a76e9cda3b02a7ad05d8a5e57c36646755448a2ff68fd9afa7c5",
+      "sha256": "463f1d83329a84e9c3692b014e20f5f1a538ee5119a0f1b85f9ff38582e56d18",
       "source": "lib/tsx-governance-analysis.mjs",
       "classification": "HELPER",
       "destination": null
@@ -2863,7 +2863,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ux-audit/SKILL.md",
-      "sha256": "246c80a324c495aa0ef777aa2743341eac58a4e5eb3e3e7a7f5b096fd108bb68",
+      "sha256": "ab8aece264ad150fc9b1075177d7fe9129f51cf99f94150e6017f99edccd21fd",
       "source": "skills/ux-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3847,7 +3847,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ux-audit/SKILL.md",
-      "sha256": "33a9e9c4e24b360e3453b8fe79d15cbbc4b29eb82d15943eed033ec827744d8a",
+      "sha256": "f1bf7b4c2ae7f1c157c3c6f4808256f323c8d8e17610a49ceeffd7d2ab276ecc",
       "source": "skills/ux-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3919,7 +3919,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "19e8dd35a31aa207e1f1e5ad3d92f6b98ff30f0df60dc292f2d3dcf485f32947",
+      "sha256": "28c9cc061d708393ccbb1532ea5a59726e110689c3bf08811d06650d99995877",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3959,7 +3959,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "c5536a0f5919b5653a563d3b4f57c83b24e8d20154a41e4d8bfa203f6a576b8e",
+      "sha256": "d0eedc3c6b8337912a556f6040ea2a23e1743079ca248fb50adf2308df2d822c",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null
@@ -4895,7 +4895,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ux-audit/SKILL.md",
-      "sha256": "e5d09ab5363a220fde90a96d8b71528db3845ab3b006b2a9965f613371d2be8f",
+      "sha256": "6d8f0a90a2ec172b6368f61f07fb50d48a282579bd1c11fe56db7e166fe2d70c",
       "source": null,
       "classification": null,
       "destination": null

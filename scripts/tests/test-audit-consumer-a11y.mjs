@@ -1760,7 +1760,7 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(row(40, { allowedPx: tiers.map((tier) => ({ ...tier, px: Math.max(tier.px, 40) })) })), [], '大頭像把列撐到 40(--item-row-min-h)→ 綠')
   // 可壓縮的項目 ↔ 後面第一個操作(量具量的是「項目行尾 → 第一顆看得見的按鈕 / 連結行首」;按鈕有沒有包一層由真瀏覽器那一份判定表驗,
   // scripts/gates/browser/radius-usage-invariant.mjs --selftest ④)
-  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, surface: false, framed: false, attached: false, submits: false, series: false, inActionGroup: false, ...over }] })
+  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, surface: false, opener: false, framed: false, attached: false, submits: false, series: false, inActionGroup: false, ...over }] })
   assert.deepEqual(ids(gap(16)), [], '搜尋框到「新增任務」16 = loose → 綠')
   assert.deepEqual(ids(gap(15.6)), [], '容差 0.5 內 → 綠')
   assert.deepEqual(ids(gap(4)), ['compressible-action-gap'], '搜尋框到單一顆「新增任務」gap-1(4px)< loose → 紅(user 2026-09-16 原話那一型)')
@@ -1773,6 +1773,8 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(gap(8, { series: false })), ['compressible-action-gap'], '同樣 8,不成一串 → 紅')
   assert.deepEqual(ids(gap(8, { inActionGroup: true })), [], '整對在不縮、寬度由內容決定的操作群裡(FileViewer 縮放組)→ 項目不會被擠窄,不判')
   assert.deepEqual(ids(gap(8, { inActionGroup: false })), ['compressible-action-gap'], '同樣 8,外層會被擠(有指定寬)→ 紅')
+  assert.deepEqual(ids(gap(8, { opener: true, minPx: 8 })), [], '唯讀、只開對話框的搜尋框:跟旁邊按鈕 8(gap-2)→ 綠')
+  assert.deepEqual(ids(gap(2, { opener: true, minPx: 8 })), ['compressible-action-gap'], '同一種搜尋框貼到 2 → 紅(放寬的是門檻,不是不量)')
   assert.deepEqual(ids(gap(8, { kind: 'title', framed: true, attached: true, submits: true, series: true })), ['compressible-action-gap'], '標題沒有外框、不是表單欄位、不成一串:四種性質都不適用,只看距離 → 8 < 16 紅')
   assert.deepEqual(ids(gap(8, { kind: 'title', inActionGroup: true })), [], '標題整對在不縮、照內容寬的那一組裡 → 標題不會被擠窄,不判')
   assert.deepEqual(ids(gap(16, { kind: 'title' })), [], '頁首標題補了行尾外距(gap-2 + 8)= 16 → 綠')

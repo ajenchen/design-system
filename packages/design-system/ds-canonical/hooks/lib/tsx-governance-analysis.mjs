@@ -18,6 +18,7 @@ const modes = new Set([
   'consumer-separator',
   'consumer-ui',
   'consumer-menu-shadow',
+  'consumer-layer-motion',
 ])
 const consumer = mode.startsWith('consumer-')
 if (extra.length !== (consumer ? 1 : 0) || !modes.has(mode)) process.exit(2)
@@ -58,7 +59,16 @@ if (consumer) {
   // Only the runner's authenticated corpus supplies executable policy. The
   // product supplies its installed TypeScript as for the other modes above.
   const script = join(process.env.GOVERNANCE_CORPUS_ROOT, 'scripts/lint-ds-internal-imports.mjs')
-  const { findConsumerUiIssues } = await import(pathToFileURL(script).href)
+  const { findConsumerUiIssues, findLayerMotionIssues } = await import(pathToFileURL(script).href)
+  if (mode === 'consumer-layer-motion') {
+    // 時長只認已安裝的 DS 出貨的值,不抄一份:值改了,判準跟著改。
+    const css = readFileSync(join(process.env.R3_DS_SRC, 'tokens/motion/motion.css'), 'utf8')
+    const durations = [...css.matchAll(/^\s*--motion-duration-[\w-]+:\s*(\d+)ms/gm)].map(m => Number(m[1]))
+    if (!durations.length) throw new Error('DS 動畫時長讀不到')
+    const issues = findLayerMotionIssues(extra[0], source, loadProjectParser, { durations })
+    await new Promise(resolve => process.stdout.write(issues.map(i => [i.kind, i.line, i.detail, i.text].join('\t') + '\n').join('') || 'clean', resolve))
+    process.exit(0)
+  }
   if (mode === 'consumer-separator') {
     const [hit] = findConsumerUiIssues(extra[0], source, loadProjectParser, { separatorsOnly: true })
     await new Promise(resolve => process.stdout.write(hit ? 'violation:' + hit.line : 'clean', resolve))

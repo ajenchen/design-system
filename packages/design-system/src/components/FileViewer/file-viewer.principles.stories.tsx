@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FolderOpen } from 'lucide-react'
 import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/FileViewer/設計原則',
@@ -35,7 +35,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>裁切或標註會改變原圖，請另開編輯器。檢視器只能修改檔案說明。</p>
+        <DocText>裁切或標註會改變原圖，請另開編輯器。檢視器只能修改檔案說明。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

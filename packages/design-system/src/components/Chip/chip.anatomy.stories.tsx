@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { useArgs } from 'storybook/preview-api'
 import { Star, Tag as TagIcon } from 'lucide-react'
 import { Chip, ChipGroup } from './chip'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocText, ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 type InspectorArgs = {
   type: 'single' | 'multiple'
@@ -26,10 +28,11 @@ type InspectorStory = StoryObj<InspectorArgs>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Anatomy</H3>
-        <Desc>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="Anatomy"
+        description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。</>}
+      >
         <ChipGroup type="multiple" defaultValue={['electronics', 'food']}>
           <Chip value="electronics">電子產品</Chip>
           <Chip value="furniture">家具</Chip>
@@ -37,10 +40,9 @@ export const Overview: Story = {
           <Chip value="clothing">服飾</Chip>
           <Chip value="books">書籍</Chip>
         </ChipGroup>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
@@ -48,10 +50,9 @@ export const Overview: Story = {
               <tr><Td mono>Chip</Td><Td mono>value(必填),startIcon,badge(計數指示器,ReactNode),endIcon(如 ChevronDown),disabled</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>與 SegmentedControl 的差異</H3>
+      <ExampleSection title="與 SegmentedControl 的差異">
         <DocTable>
             <thead><tr><Th></Th><Th>Chip</Th><Th>SegmentedControl</Th></tr></thead>
             <tbody>
@@ -61,8 +62,8 @@ export const Overview: Story = {
               <tr><Td>溢出處理</Td><Td>layout="scroll" / "menu"(共用 horizontal-overflow pattern)</Td><Td>不支援 overflow</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -142,10 +143,8 @@ export const Inspector: InspectorStory = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>各狀態的色彩</H3>
-        <Desc>底色固定為 <code>--surface</code>，圖示跟隨文字變色。停用時即使已選取，也會移除選取色。</Desc>
+    <ExampleStack>
+      <ExampleSection title="各狀態的色彩" description={<>底色固定為 <code>--surface</code>，圖示跟隨文字變色。停用時即使已選取，也會移除選取色。</>}>
         <DocTable>
             <thead><tr><Th>狀態</Th><Th>底色</Th><Th>邊框</Th><Th>文字與圖示</Th></tr></thead>
             <tbody>
@@ -165,76 +164,69 @@ export const ColorMatrix: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>視覺並列對照</H3>
-        <Desc>比較一般、已選、停用與已選後停用的差異。</Desc>
+      <ExampleSection title="視覺並列對照" description="比較一般、已選、停用與已選後停用的差異。">
         <div className="flex flex-wrap items-center gap-8 px-6 py-5 rounded-md bg-canvas border border-divider">
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-footnote text-fg-muted font-mono">default</span>
+          <ExampleGroup align="start">
+            <SpecLabel className="font-mono">default</SpecLabel>
             <ChipGroup type="multiple" defaultValue={[]}>
               <Chip value="electronics">電子產品</Chip>
             </ChipGroup>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-footnote text-fg-muted font-mono">selected</span>
+          </ExampleGroup>
+          <ExampleGroup align="start">
+            <SpecLabel className="font-mono">selected</SpecLabel>
             <ChipGroup type="multiple" defaultValue={['electronics']}>
               <Chip value="electronics">電子產品</Chip>
             </ChipGroup>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-footnote text-fg-muted font-mono">disabled</span>
+          </ExampleGroup>
+          <ExampleGroup align="start">
+            <SpecLabel className="font-mono">disabled</SpecLabel>
             <ChipGroup type="multiple" defaultValue={[]}>
               <Chip value="electronics" disabled>電子產品</Chip>
             </ChipGroup>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-footnote text-fg-muted font-mono">selected + disabled</span>
+          </ExampleGroup>
+          <ExampleGroup align="start">
+            <SpecLabel className="font-mono">selected + disabled</SpecLabel>
             <ChipGroup type="multiple" defaultValue={['electronics']}>
               <Chip value="electronics" disabled>電子產品</Chip>
             </ChipGroup>
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const SelectionMatrix: Story = {
   name: '多選與單選',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>Multiple</H3>
-        <Desc>再按一次可取消，選取值以陣列保存。</Desc>
+    <ExampleStack>
+      <ExampleSection title="Multiple" description="再按一次可取消，選取值以陣列保存。">
         <ChipGroup type="multiple" defaultValue={['zh', 'en']}>
           <Chip value="zh">中文</Chip>
           <Chip value="en">英文</Chip>
           <Chip value="ja">日文</Chip>
           <Chip value="ko">韓文</Chip>
         </ChipGroup>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Single(單選)</H3>
-        <Desc>選取值為單一字串。切換項目會取消前一項。</Desc>
+      <ExampleSection title="Single(單選)" description="選取值為單一字串。切換項目會取消前一項。">
         <ChipGroup type="single" defaultValue="all">
           <Chip value="all">全部</Chip>
           <Chip value="active">進行中</Chip>
           <Chip value="done">已完成</Chip>
         </ChipGroup>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>高度跟隨 h-field-sm</H3>
+    <ExampleStack>
+      <ExampleSection title="高度跟隨 h-field-sm">
         <DocTable>
             <thead><tr><Th>項目</Th><Th>值</Th><Th>Token / 對齊</Th></tr></thead>
             <tbody>
@@ -253,30 +245,28 @@ export const SizeMatrix: Story = {
           <Chip value="active">進行中</Chip>
           <Chip value="done">已完成</Chip>
         </ChipGroup>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>篩選條件</H3>
-        <Desc>滑過「新品」和已選取的「精選」，再按一下切換選取。停用的「下架」不會跟著變色，也不能選取。</Desc>
+    <ExampleStack>
+      <ExampleSection title="篩選條件" description="滑過「新品」和已選取的「精選」，再按一下切換選取。停用的「下架」不會跟著變色，也不能選取。">
         <ChipGroup type="multiple" aria-label="商品狀態" defaultValue={['featured']}>
           <Chip value="new">新品</Chip>
           <Chip value="featured">精選</Chip>
           <Chip value="discontinued" disabled>下架</Chip>
         </ChipGroup>
-      </div>
-      <div>
-        <H3>失效的附件</H3>
-        <Desc>附件不能開啟時，滑過或按 Tab 聚焦仍能讀到原因。</Desc>
-        <Chip variant="assist" disabled disabledReason="寄件人已移除這份附件">商品報價單.pdf</Chip>
-      </div>
-    </div>
+      </ExampleSection>
+      <ExampleSection title="失效的附件" description="附件不能開啟時，滑過或按 Tab 聚焦仍能讀到原因。">
+        <div>
+          <Chip variant="assist" disabled disabledReason="寄件人已移除這份附件">商品報價單.pdf</Chip>
+        </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -296,10 +286,8 @@ function MenuLayoutExample({ className }: { className?: string }) {
 export const LayoutMatrix: Story = {
   name: '排版（換行 vs 捲動 vs 選單）',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>wrap(預設)</H3>
-        <Desc>寬度不足時依序換行，容器隨列數增高。</Desc>
+    <ExampleStack>
+      <ExampleSection title="wrap(預設)" description="寬度不足時依序換行，容器隨列數增高。">
         <div className="max-w-md border border-border rounded-md p-3">
           {/* defaultValue 必對應真實 chip value(chip value=中文 label);原 'a' 無對應 → 初始 0 選取的死示範 */}
           <ChipGroup type="multiple" defaultValue={['電子產品']}>
@@ -308,11 +296,9 @@ export const LayoutMatrix: Story = {
             ))}
           </ChipGroup>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>scroll</H3>
-        <Desc>單行捲動，邊緣淡出提示還有其他選項。水平內距設在捲動內容上。</Desc>
+      <ExampleSection title="scroll" description="單行捲動，邊緣淡出提示還有其他選項。水平內距設在捲動內容上。">
         {/* 捲動區撐到框線:框只留上下內距,左右那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
         <div className="max-w-md border border-border rounded-md py-3">
           {/* defaultValue 必對應真實 chip value(chip value=中文 label);原 'a' 無對應 → 初始 0 選取的死示範 */}
@@ -322,17 +308,18 @@ export const LayoutMatrix: Story = {
             ))}
           </ChipGroup>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>menu</H3>
-        <Desc>單行保留所有選項，溢出時才顯示選單。以 <code>value</code> 與 <code>onValueChange</code> 同步選單與列上的狀態。</Desc>
+      <ExampleSection
+        title="menu"
+        description={<>單行保留所有選項，溢出時才顯示選單。以 <code>value</code> 與 <code>onValueChange</code> 同步選單與列上的狀態。</>}
+      >
         {/* 捲動區撐到框線:框只留上下與右邊(⌄ 外側)內距,左邊那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
         <div className="max-w-md border border-border rounded-md py-3 pr-3">
           <MenuLayoutExample className="pl-3" />
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -341,16 +328,13 @@ export const LayoutMatrix: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <ul className="list-disc pl-5 space-y-1">
-          <li>按 Tab 進入群組，左右方向鍵移動焦點，再按 Tab 離開。</li>
-          <li>按 Enter 或空白鍵切換選取。單選以 <code>aria-checked</code> 表示，多選以 <code>aria-pressed</code> 表示。</li>
-          <li>鍵盤焦點框使用 <code>--ring</code>，線寬 2px，向外偏移 2px。文字對比至少 4.5:1（WCAG AA）。</li>
-        </ul>
-        <a href="https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility" target="_blank" rel="noopener noreferrer">Radix 群組鍵盤操作說明</a>
-      </div>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
+        <li>按 Tab 進入群組，左右方向鍵移動焦點，再按 Tab 離開。</li>
+        <li>按 Enter 或空白鍵切換選取。單選以 <code>aria-checked</code> 表示，多選以 <code>aria-pressed</code> 表示。</li>
+        <li>鍵盤焦點框使用 <code>--ring</code>，線寬 2px，向外偏移 2px。文字對比至少 4.5:1（WCAG AA）。</li>
+      </TutorialList>
+      <DocText><a href="https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility" target="_blank" rel="noopener noreferrer">Radix 群組鍵盤操作說明</a></DocText>
+    </ExampleSection>
   ),
 }

@@ -11,8 +11,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CircularProgress } from './circular-progress'
 import { Button } from '@/design-system/components/Button/button'
-import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 /**
  * CircularProgress 是整個設計系統「圓形進度」的單一來源——同時支援兩種模式:
@@ -37,15 +37,15 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>圓弧與軌道</H3>
-        <Desc>軌道使用 <code>--secondary</code>，圓弧使用 <code>currentColor</code>，預設為 <code>text-info</code>。線寬為 <code>Math.max(2, Math.round(size / 10))</code>。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="圓弧與軌道"
+        description={<>軌道使用 <code>--secondary</code>，圓弧使用 <code>currentColor</code>，預設為 <code>text-info</code>。線寬為 <code>Math.max(2, Math.round(size / 10))</code>。</>}
+      >
         <CircularProgress value={60} aria-label="報表下載進度" />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -60,8 +60,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -69,14 +69,15 @@ export const UsageInButton: Story = {
   name: '按鈕載入狀態',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>文字與純圖示按鈕</H3>
-        <Desc>Button 設定 <code>loading</code> 後，圓弧沿用按鈕的圖示尺寸和文字顏色。純圖示按鈕要提供可朗讀的名稱。</Desc>
+      <ExampleSection
+        title="文字與純圖示按鈕"
+        description={<>Button 設定 <code>loading</code> 後，圓弧沿用按鈕的圖示尺寸和文字顏色。純圖示按鈕要提供可朗讀的名稱。</>}
+      >
         <div className="flex items-center gap-3">
           <Button variant="primary" loading>儲存變更</Button>
           <Button variant="tertiary" size="md" iconOnly loading aria-label="重新整理中" />
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -85,19 +86,16 @@ export const UsageInline: Story = {
   name: '行內使用',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>儲存格與輸入欄</H3>
-        <p className="text-body text-fg-secondary">
+      <ExampleSection title="儲存格與輸入欄" paragraph>
+        <DocText>
           <StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">同步中的檔案</StoryLink>用 16px 圓環搭配文字。
           <StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>設定 <code>loading</code> 後，圓環會自動靠右，取代尾端操作。欄位尺寸 sm、md 用 16px，lg 用 20px。
-        </p>
-      </div>
+        </DocText>
+      </ExampleSection>
 
-      <div>
-        <H3>顯示百分比</H3>
-        <Desc>設定 <code>affix="value"</code> 後，圓弧右側會顯示完成比例。</Desc>
+      <ExampleSection title="顯示百分比" description={<>設定 <code>affix="value"</code> 後，圓弧右側會顯示完成比例。</>}>
         <CircularProgress value={60} affix="value" aria-label="報表下載進度" />
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -107,13 +105,12 @@ export const UsageInline: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
         <li>有 value 時，使用 <code>role="progressbar"</code>，提供 aria-valuenow、aria-valuemin（0）及 aria-valuemax（100）。請替工作命名。</li>
         <li>沒有 value 時，有 aria-label 或 label 就使用 <code>role="status"</code>，優先採用 aria-label。兩者都省略時，元件會加上 aria-hidden，由外層傳達忙碌狀態。</li>
         <li>圓環不取得焦點。偏好減少動態效果時，旋轉由每圈 1 秒放慢至 3 秒，已知進度的 300ms 過渡動畫則會取消。</li>
       </TutorialList>
-    </div>
+    </ExampleSection>
   ),
 }

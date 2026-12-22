@@ -3,11 +3,11 @@
 //   (平常 fg-muted、滑過 fg-secondary、聚焦用全域焦點框,info-tooltip.spec.md「長相與互動」),寫在 Overview 的狀態表裡就夠;
 //   沒有可調的視覺參數給 Inspector。
 //   本檔保留 Overview + SizeMatrix + Accessibility 三則。
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { InfoTooltip } from './info-tooltip'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/InfoTooltip/設計規格',
@@ -20,17 +20,14 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>圖示位置</H3>
-        <Desc>標題與圖示並排置中，由外層的 <code>gap-1</code> 留出 4px。圖示本身沒有外距。</Desc>
+      <ExampleSection title="圖示位置" description={<>標題與圖示並排置中，由外層的 <code>gap-1</code> 留出 4px。圖示本身沒有外距。</>}>
         <span className="inline-flex items-center gap-1">
           <span className="text-body text-foreground">帳單收件信箱</span>
           <InfoTooltip info="每月帳單與付款收據會寄到這個信箱" />
         </span>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -38,10 +35,9 @@ export const Overview: Story = {
               <tr><Td mono>size</Td><Td mono>{"'sm' | 'md' | 'lg'"}</Td><Td mono>列尺寸，預設 md</Td><Td>指定後會覆蓋列尺寸</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>狀態</H3>
+      <ExampleSection title="狀態">
         <DocTable>
             <thead><tr><Th>狀態</Th><Th>圖示色</Th><Th>底色</Th><Th>游標</Th></tr></thead>
             <tbody>
@@ -50,7 +46,7 @@ export const Overview: Story = {
               <tr><Td>鍵盤聚焦</Td><Td mono>fg-muted</Td><Td>無，顯示全域焦點框</Td><Td>—</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -59,9 +55,7 @@ export const Overview: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div>
-      <H3>尺寸</H3>
-      <Desc>未指定尺寸時跟隨所在列，列外預設 md，FieldLabel 固定 md。切換密度不會改變圖示大小。</Desc>
+    <ExampleSection title="尺寸" description="未指定尺寸時跟隨所在列，列外預設 md，FieldLabel 固定 md。切換密度不會改變圖示大小。">
       <DocTable align="middle">
           <thead><tr><Th>size</Th><Th>圖示</Th><Th>用在</Th><Th>範例</Th></tr></thead>
           <tbody>
@@ -79,7 +73,7 @@ export const SizeMatrix: Story = {
             </tr>
           </tbody>
         </DocTable>
-    </div>
+    </ExampleSection>
   ),
 }
 

@@ -5,7 +5,7 @@ import { ExampleCaption } from '@/design-system/stories-helpers/examples/example
 import { createDataTableColumnHelper, DataTable } from './data-table'
 import { productCatalog, type CatalogItem, type ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { StoryLink, TutorialList, TutorialPage, UsageSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/DataTable/設計原則',
@@ -28,10 +28,10 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>少量靜態資料用清單，看圖挑選商品用卡片。需要計算公式、合併儲存格或建立樞紐分析表時，改用試算表工具。</p>
+        <DocText>少量靜態資料用清單，看圖挑選商品用卡片。需要計算公式、合併儲存格或建立樞紐分析表時，改用試算表工具。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>單筆資料用 DescriptionList，逐層瀏覽資料夾用 TreeView，觀察趨勢或占比用 Chart。</p>
+        <DocText>單筆資料用 DescriptionList，逐層瀏覽資料夾用 TreeView，觀察趨勢或占比用 Chart。</DocText>
       </UsageSection>
     </TutorialPage>
   ),
