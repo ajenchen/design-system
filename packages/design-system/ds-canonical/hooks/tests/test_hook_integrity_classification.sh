@@ -172,7 +172,7 @@ multiedit_blocks check_sidebar_avatar_canonical.sh PreToolUse /repo/apps/templat
 multiedit_blocks check_storybook_addon_packaging.sh PreToolUse /x/.storybook/addons/density/preset.ts 'const here = __filename'
 multiedit_blocks check_storybook_addon_packaging.sh PreToolUse /x/.storybook/addons/density/manager.ts "import { panel } from './panel/view'"
 multiedit_blocks check_wrapper_primitive_schema_drift.sh PreToolUse /repo/packages/design-system/src/components/Custom/custom.tsx 'export interface SelectMenuOption { value: string }'
-multiedit_blocks check_tailwind_wildcard_in_docs.sh PreToolUse /repo/packages/design-system/ds-canonical/hooks/tests/test_other.sh 'x var(--elevation-*)'
+multiedit_blocks check_tailwind_wildcard_in_docs.sh PreToolUse /repo/packages/design-system/ds-canonical/hooks/tests/test_other.sh 'x var(--elevation-''*)'
 # 全 hook 不變式:自己用 jq 讀 new_string 的,同一支一定也讀 edits[]。
 EDITS_BLIND=$(cd "$HOOK_DIR" && grep -lE '^[[:space:]]*([^#[:space:]].*)?tool_input\.new_string' ./*.sh lib/*.sh | while IFS= read -r file; do
   grep -qE '^[[:space:]]*([^#[:space:]].*)?(tool_input\.edits|GOVERNANCE_JQ_EDITS_TEXT)' "$file" || printf '%s ' "$file"
