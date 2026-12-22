@@ -12,6 +12,7 @@ import {
   normalizeVisualInteraction,
 } from '../../lib/visual-audit-interaction.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
+import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
   createStorybookRenderHealthMonitor,
@@ -202,6 +203,41 @@ test('review targets: one per kind, popup triggers first, disabled / off-screen 
   await page.setContent(html)
   const plain = await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] })
   assert.deepEqual([plain.targets, await page.locator('[data-review-click], [data-review-root]').count()], [undefined, 0])
+})
+
+test('review example outline:示範文字、說明字、位移不改骨架;元件的顏色、內距、圖示、少一塊會改(BL-540)', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+  // React 會在元素上掛 __reactFiber$;這裡手掛,說明字與範例各有自己的元件
+  const measure = async ({ intro = '說明', introSize = 12, name = '無線耳機', color = 'rgb(0, 0, 255)', pad = 8, icon = 'M0 0h8', extra = '', track = 200, shell = '', width = 'auto', row = 'row' }) => {
+    await page.setContent(`<div id="storybook-root"><div data-story>
+      <p class="document-text" style="font-size:${introSize}px;line-height:1.37">${intro}</p>
+      <div data-story style="${shell}"><button style="display:inline-flex;width:${width};flex-direction:${row};background:${color};color:#fff;padding:${pad}px;border:0;border-radius:4px"><svg width="16" height="16" viewBox="0 0 16 16"><path d="${icon}"/></svg>${name}</button></div>
+      <div data-own style="width:${track}px;height:4px;background:#ddd"></div>${extra}</div></div>`)
+    await page.evaluate(() => {
+      const story = { tag: 0, type: () => null, return: null }
+      const own = { tag: 0, type: () => null, return: story }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('button, [data-own]') && !el.matches('[data-story]') ? own : story }
+    })
+    return page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] })
+  }
+  const base = await measure({})
+  assert.ok(base.docText > 0 && base.roots.length >= 2, '說明字與範例分得開')
+  const kept = async (over) => examplesKept(base, await measure(over)).kept
+  assert.equal(await kept({ intro: '改寫過而且長很多的說明'.repeat(6), introSize: 17 }), true, '說明字變大變長、範例往下推')
+  assert.equal(await kept({ name: '降噪耳機 Pro' }), true, '只換示範文字')
+  assert.equal(await kept({ shell: 'margin-top:12px;display:flex' }), true, '只換範例檔自己的排列')
+  assert.equal(await kept({ color: 'rgb(0, 0, 200)' }), false, '元件換色')
+  assert.equal(await kept({ pad: 10 }), false, '元件換內距')
+  assert.equal(await kept({ icon: 'M0 0h12' }), false, '換圖示')
+  assert.equal(await kept({ track: 160 }), false, '沒有字的元件變窄')
+  assert.equal(await kept({ width: '240px' }), false, '元件寫死的寬度變了')
+  assert.equal(await kept({ row: 'row-reverse' }), false, '圖示與字左右對調')
+  assert.equal(await kept({ extra: '<button data-own style="background:red">多一顆</button>' }), false, '多一個元件')
+  const more = await measure({ extra: '<button data-own style="background:red">多一顆</button>' })
+  assert.equal(examplesKept(more, base).kept, false, '舊版有的範例被拿掉')
+  assert.equal(examplesKept({ ...base, outline: null }, base).kept, null, '沒量到不當成沒變')
 })
 
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {

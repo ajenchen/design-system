@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:1a74f52ac2a03450ca3253f792e43514390f5735c49933b2acb437732c5bb606",
+      "hash": "sha256:b915a5af76cb7baac4daff42a0784a23f04132be10867bb2df900c922c164046",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 158,
-      "hash": "sha256:13cb7582c8cc527debad2b1507f0a539b8b40c8f3390c5c29bd846e5a63266f7",
+      "hash": "sha256:33d20e5569ab1671eba6b2ada364ed6256587309af1ec408687efaffc4836c95",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2991,8 +2991,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1020,
-      "hash": "sha256:e5b892920cdb0e00d816a565145f85977bd7153475c9331c6350f2202a76f36d",
+      "files": 1021,
+      "hash": "sha256:e3025a8e272ef63b15455021a897e51e86745fe996d4c0f8dcb348e36a1fcb5c",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3432,10 +3432,10 @@
           "targetDigest": "sha256:f0e2e6da57312c277cf42ef03e6461c8804d95b2435ef037dd01142968d76a58"
         },
         {
-          "expectedTargetDigest": "sha256:3171abbc0d2d40e6bc60fc0d4260ab806303f189181dc809c05976705815d218",
+          "expectedTargetDigest": "sha256:add9cb9fe4d80aa999587a071829b55a0b7dd2dce144a3c7001251337a6f0fed",
           "name": "propose-options",
-          "sourceDigest": "sha256:044e2039ea96c0fdda10ac5229c2ad252c8afc334b90bbb9e2604ade90a42733",
-          "targetDigest": "sha256:3171abbc0d2d40e6bc60fc0d4260ab806303f189181dc809c05976705815d218"
+          "sourceDigest": "sha256:23fdd5ebbbd1725634f50980b602fac5896306b0cfca833be56bb921f0096991",
+          "targetDigest": "sha256:add9cb9fe4d80aa999587a071829b55a0b7dd2dce144a3c7001251337a6f0fed"
         },
         {
           "expectedTargetDigest": "sha256:f17e8b0d8c0d165e8a70170a13a73ae8b644b5a794e31d421c6c6b9168eb25a0",
@@ -3671,10 +3671,10 @@
           "targetDigest": "sha256:071d214209561c3532307ff0e201e373017e109ce5da15997c987f1c46faf889"
         },
         {
-          "expectedTargetDigest": "sha256:54a1def2da941ad197f967a8b56ad3d53d3212c4b9797e1a521d14c5ff9fcb48",
+          "expectedTargetDigest": "sha256:32e4e96259aef55236fb098befc9964583ad52d26c5a5dfa0d53fd7539c9b9f8",
           "name": "propose-options",
-          "sourceDigest": "sha256:044e2039ea96c0fdda10ac5229c2ad252c8afc334b90bbb9e2604ade90a42733",
-          "targetDigest": "sha256:54a1def2da941ad197f967a8b56ad3d53d3212c4b9797e1a521d14c5ff9fcb48"
+          "sourceDigest": "sha256:23fdd5ebbbd1725634f50980b602fac5896306b0cfca833be56bb921f0096991",
+          "targetDigest": "sha256:32e4e96259aef55236fb098befc9964583ad52d26c5a5dfa0d53fd7539c9b9f8"
         },
         {
           "expectedTargetDigest": "sha256:2b30e3cad104dd51d8333f4353c1c23940ff682bb8ab6ad38e4e44f611a3b1b1",
