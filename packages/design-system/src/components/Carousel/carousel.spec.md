@@ -130,10 +130,10 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 
 ### 視覺規格
 
-- **基於 DS Button**:`<Button variant="tertiary" size="md" iconOnly />`(variant/size 為 **default,可覆寫**——見「Arrow Props」)——對齊 DS 規則,只有形狀例外(見下一條);其餘視覺全繼承 Button tertiary,不另自訂
+- **基於 DS Button**:`<Button variant="tertiary" size="md" iconOnly />`(variant/size 為 **default,可覆寫**——見「Arrow Props」)——對齊 DS 規則,只有形狀例外(見下一條);其餘視覺(底色除外,見下方「底色」)全繼承 Button tertiary,不另自訂
 - **形狀 documented 例外**:override `rounded-md` → **`rounded-full`**(圓形)。理由:media carousel 的 overlay control 需要與矩形媒體 frame 清楚分層，圓形也讓 icon 在各方向保持相同 inset。本 DS 內 Button default 是 `rounded-md`,這裡是唯一文明 override,documented 例外記錄即為本段(同步 `carousel.tsx` Button `className="rounded-full"` 旁 inline 註解)。**不傳染**:其他元件的 Button 仍走 rounded-md。
 - 尺寸:`size="md"` 對應 `--field-height-md`(default/md 32px / lg 36px),iconOnly 正方形
-- 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
+- 為什麼 tertiary:`border-border`、無陰影(底色見下一條),hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
 - **底色**:`bg-surface-raised`(不透明)。Button tertiary 的 `bg-surface` 在深色模式是半透明,疊在淺色照片上會透出照片、看不清箭頭;淺色模式兩者同色,長相不變。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-021)
 - 邊框 / hover / focus-visible:全部繼承 Button tertiary variant 的 token,不自訂
 - 圖標:`startIcon={ChevronLeft}` / `startIcon={ChevronRight}`,尺寸由 Button 內部程式化決定
@@ -322,7 +322,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 - **零 items**:consumer 應在 items 為空時不 render Carousel(改用 `<Empty>`),本元件不自帶 empty state UI
 - **Loading**:Carousel API 無 loading prop；slide 內容與其遠端資料生命週期由 consumer own。
 - **Autoplay 單 item**:autoplay 在 single item 時無作用(`canScrollNext=false`)— embla-carousel 自動處理,consumer 不用加特判
-- **Dark mode**:由 semantic token(arrow bg `--surface` / border `--border`,繼承 Button tertiary)自動切換,詳見 `../../tokens/color/color.spec.md`
+- **Dark mode**:由 semantic token(箭頭底色 `--surface-raised`;邊框 `--border` 繼承 Button tertiary)自動切換,詳見 `../../tokens/color/color.spec.md`
 
 ---
 

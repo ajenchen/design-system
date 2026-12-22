@@ -180,35 +180,35 @@ export const ColorMatrix: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>切換箭頭</H3>
-        <Desc>預設使用圓形 tertiary 按鈕，底色和邊框沿用 Button，沒有額外陰影。</Desc>
+        <Desc>預設使用圓形 tertiary 按鈕，邊框沿用 Button，底色改用不透明的 --surface-raised，沒有額外陰影。</Desc>
         <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Shadow</Th><Th>Opacity</Th></tr></thead>
             <tbody>
               <tr>
                 <Td mono>default</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono><TokenCell token="--surface-raised" /></Td>
                 <Td mono><TokenCell token="--border" /></Td>
                 <Td mono>—</Td>
                 <Td mono>0(隱藏)</Td>
               </tr>
               <tr>
                 <Td mono>group-hover</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono><TokenCell token="--surface-raised" /></Td>
                 <Td mono><TokenCell token="--border" /></Td>
                 <Td mono>—</Td>
                 <Td mono>1(顯示)</Td>
               </tr>
               <tr>
                 <Td mono>hover(button 自身)</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono><TokenCell token="--surface-raised" /></Td>
                 <Td mono>text/border → --primary-hover</Td>
                 <Td mono>—</Td>
                 <Td mono>1</Td>
               </tr>
               <tr>
                 <Td mono>focus-visible</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono><TokenCell token="--surface-raised" /></Td>
                 <Td mono>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
                 <Td mono>—</Td>
                 <Td mono>1(強制顯示 / a11y)</Td>
