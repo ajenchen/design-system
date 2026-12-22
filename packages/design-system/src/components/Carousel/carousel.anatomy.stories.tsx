@@ -183,42 +183,37 @@ export const ColorMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>切換箭頭</H3>
-        <Desc>預設使用圓形 tertiary 按鈕，邊框沿用 Button，底色改用不透明的 --surface-raised，沒有額外陰影。</Desc>
+        <H3>疊在照片上的箭頭</H3>
+        <Desc>圓形的 tertiary 按鈕，底色改用不透明的 --surface-raised，沒有邊框，也沒有陰影。</Desc>
         <DocTable>
-            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Shadow</Th><Th>Opacity</Th></tr></thead>
+            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th></tr></thead>
             <tbody>
               <tr>
                 <Td mono>default</Td>
                 <Td mono><TokenCell token="--surface-raised" /></Td>
-                <Td mono><TokenCell token="--border" /></Td>
                 <Td mono>—</Td>
                 <Td mono>0(隱藏)</Td>
               </tr>
               <tr>
                 <Td mono>group-hover</Td>
                 <Td mono><TokenCell token="--surface-raised" /></Td>
-                <Td mono><TokenCell token="--border" /></Td>
                 <Td mono>—</Td>
                 <Td mono>1(顯示)</Td>
               </tr>
               <tr>
                 <Td mono>hover(button 自身)</Td>
                 <Td mono><TokenCell token="--surface-raised" /></Td>
-                <Td mono>text/border → --primary-hover</Td>
-                <Td mono>—</Td>
+                <Td mono>icon → --primary-hover</Td>
                 <Td mono>1</Td>
               </tr>
               <tr>
                 <Td mono>focus-visible</Td>
                 <Td mono><TokenCell token="--surface-raised" /></Td>
                 <Td mono>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
-                <Td mono>—</Td>
                 <Td mono>1(強制顯示 / a11y)</Td>
               </tr>
               <tr>
                 <Td mono>disabled(邊界)</Td>
-                <Td mono>—</Td>
                 <Td mono>—</Td>
                 <Td mono>—</Td>
                 <Td mono>0 + pointer-events-none</Td>
@@ -228,8 +223,42 @@ export const ColorMatrix: Story = {
       </div>
 
       <div>
+        <H3>放在頁面上的箭頭</H3>
+        <Desc>除了圓形，其餘跟一般的 tertiary 按鈕一樣，跟著頁面的深淺色走。</Desc>
+        <DocTable>
+            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th></tr></thead>
+            <tbody>
+              <tr>
+                <Td mono>default</Td>
+                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono><TokenCell token="--border" /></Td>
+                <Td mono>1</Td>
+              </tr>
+              <tr>
+                <Td mono>hover(button 自身)</Td>
+                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono>text/border → --primary-hover</Td>
+                <Td mono>1</Td>
+              </tr>
+              <tr>
+                <Td mono>focus-visible</Td>
+                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
+                <Td mono>1</Td>
+              </tr>
+              <tr>
+                <Td mono>disabled(邊界)</Td>
+                <Td mono>transparent</Td>
+                <Td mono><TokenCell token="--border" /></Td>
+                <Td mono>1(停用，不消失)</Td>
+              </tr>
+            </tbody>
+          </DocTable>
+      </div>
+
+      <div>
         <H3>指示點</H3>
-        <Desc>指示點的底跟箭頭同色，用 --surface-raised。照片輪播固定深色主題（樣本左邊），亮底素材可固定淺色主題（樣本右邊）。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
+        <Desc>疊在照片上時，指示點墊一塊跟箭頭同色的底，用 --surface-raised。照片輪播固定深色主題（樣本左邊），亮底素材可固定淺色主題（樣本右邊）。放在頁面或卡片上時不墊底，點的顏色不變。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
         <DocTable>
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
@@ -310,7 +339,7 @@ export const SizeMatrix: Story = {
                 <Td>dot 間距與 dot 尺寸同值,視覺節奏平均</Td>
               </tr>
               <tr>
-                <Td mono>Dots 底</Td>
+                <Td mono>Dots 底(照片上)</Td>
                 <Td mono>p-1.5(四邊 6px)</Td>
                 <Td>跟點、點距同值，頭尾的點到邊緣每個方向等距</Td>
               </tr>
