@@ -228,6 +228,7 @@
             "field_control_elements",
             "assist_chip_row",
             "tag_row",
+            "list_cell",
             "inline_label",
             "chain",
             "title_block",
@@ -264,6 +265,7 @@
                     "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
                   },
                   "ancestor_any": { "$ref": "#/$defs/tokenArray" },
+                  "rows_only": { "const": true },
                   "direct_children_all": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_min": { "type": "integer", "minimum": 1, "maximum": 8 },
                   "dialog_opener": { "$ref": "#/$defs/tokenArray" },
@@ -321,6 +323,34 @@
                 "item_wrappers": { "$ref": "#/$defs/tokenArray" },
                 "overlay_components": { "$ref": "#/$defs/tokenArray" },
                 "typing_cells": { "$ref": "#/$defs/tokenArray" },
+                "rationale": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
+              }
+            },
+            "list_cell": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "menu_items",
+                "menu_companions",
+                "list_components",
+                "row_parts",
+                "row_elements",
+                "wrappers",
+                "floating_components",
+                "unpainted_members",
+                "rationale",
+                "rationale_path"
+              ],
+              "properties": {
+                "menu_items": { "$ref": "#/$defs/tokenArray" },
+                "menu_companions": { "$ref": "#/$defs/tokenArray" },
+                "list_components": { "$ref": "#/$defs/tokenArray" },
+                "row_parts": { "$ref": "#/$defs/tokenArray" },
+                "row_elements": { "$ref": "#/$defs/tokenArray" },
+                "wrappers": { "$ref": "#/$defs/tokenArray" },
+                "floating_components": { "$ref": "#/$defs/tokenArray" },
+                "unpainted_members": { "$ref": "#/$defs/tokenArray" },
                 "rationale": { "$ref": "#/$defs/nonEmptyString" },
                 "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
               }

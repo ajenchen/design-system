@@ -1695,7 +1695,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "e9d6d9b1d16de66f5378528b3c6a2836d5de7e1a1c4b4ddb6a93943bdd1e83d1",
+      "sha256": "bd44efd40badb0aab3d7fa2ebff5424d34c96952f426ba8e011b007c60de7fc3",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1799,7 +1799,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "bcd7d54658f8033fe5cf8bbd2eda4513fdfbbd65be18bb6a258405950ebc9441",
+      "sha256": "df9fe3b2fe385bfc5bbfc092cd88a96b1518260955c06914a17f869ccbff1140",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -3935,7 +3935,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "ce4eb3918c69bcbe7ccef40cbaee7d4d3a2705798d312fdaeb18281c3a6fb67e",
+      "sha256": "2fc3f61fcd8a50fe6e031e51d49c6aec5761f1531fc71ee243e1cd1f842ac3a0",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3943,7 +3943,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "4c09cfdeab025d2ccbbbf2d3dd2d2349776e200d4cef69ce3580c945b0a6186d",
+      "sha256": "eed218d5fad817f203c73233565afd3767ade2179d736dc92ce6d5a9d563f519",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null

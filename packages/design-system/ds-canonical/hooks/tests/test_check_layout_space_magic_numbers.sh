@@ -2525,6 +2525,145 @@ sv_case block "SVC2. 拿掉登記:只寫 $SV_SIDE" "$(sv_row "flex items-start $
 sv_case block "SVC3. 拿掉登記:有框清單 $SV_OUTER" "$SV_LIST"
 unset GOVERNANCE_CORPUS_ROOT
 
+# ── BL-869:自帶上下 8px 的清單格,直屬畫出來的東西每一個都要是列(registry list_cell)──
+# 每一格跑兩次:現行版照預期,弄壞那一條之後要翻面(第三個參數 = 弄壞哪一條)。翻不了面 = 這一格沒有在量它說的事。
+LC="$TMP_DIR/list-cell"
+python3 - "$SCRIPT_DIR/.." "$LC" <<'PY'
+import json, os, re, shutil, sys
+hooks, out = sys.argv[1:]
+lib = open(f"{hooks}/lib/_micro_geometry.sh", encoding="utf-8").read()
+registry = open(f"{hooks}/../../src/tokens/utility-registry.json", encoding="utf-8").read()
+# 程式的每一條:(原文, 弄壞成)
+code = {
+    "every-one": ("        if got is None:\n            return None\n        out += [(kind, many or again)", "        if got is None:\n            continue\n        out += [(kind, many or again)"),
+    "see-through": ("    return None if kids is None else rows_of(lines, kids, listed, depth)", "    kids = [(kid, True) for kid, _ in dom_children(node)] if kids is None else kids\n    return rows_of(lines, kids, listed, depth)"),
+    "label-only": ('any(kind != "label" for kind in kinds)', "bool(kinds)"),
+    "several": ("several = lambda kind: kinds.count(kind) >= 2 or (kind, True) in rows", "several = lambda kind: True"),
+    "one-owner": ("own = _OWN_VERTICAL_RE.search(attrs) is None and is_stacked(node)", "own = is_stacked(node)"),
+    "stacked": ("rows = rows_in(lines, node, listed, depth) if is_stacked(node) else None", "rows = rows_in(lines, node, listed, depth)"),
+    "field-in-item": (" if listed and not (kids and all(is_field_control(kid) for kid in kids)) else None", " if listed else None"),
+    "known-design-system": ('known = node["name"] in imports or name != node["name"] or name.endswith', "known = name.endswith"),
+    "known-field-name": (" or name.endswith(tuple(field_controls))", ""),
+    "item-needs-list": ('return [("item", False)] if listed and not', 'return [("item", False)] if not'),
+    "unseen-needs-list": ("if listed and name[:1].isupper() and not known", "if name[:1].isupper() and not known"),
+    "row-direction": ('name in list_cell["row_elements"] and not has_utility(attrs, "flex-col")', 'name in list_cell["row_elements"]'),
+    "nested-list": ("if is_list_element(node) and name[:1].islower():", "if False:"),
+    "item": ('if name in list_items or has_role(attrs, list_item_roles | {"option"}):', "if False:"),
+    "listbox": ('list_container_roles | {"listbox"}', "list_container_roles"),
+    "same-file": ("    if inside is not None:\n        return rows_of(", "    if False:\n        return rows_of("),
+    "same-file-wrapped": ("wrap = _COMPONENT_WRAP_RE.match(text, lo, hi)", "wrap = None"),
+    "unseen": ("return [(name, False)] if listed and name[:1].isupper() and not known else None", "return None"),
+    "screen-reader-only": ('if "sr-only" in (jsx_prop(node, "className")[1] or "").split():', "if False:"),
+    "anchor": ('return node["self_closing"] and node["name"] in ("div", "span") and all(', "return False and all("),
+    "import-alias": ('name = imports.get(node["name"]) or (', "name = ("),
+    "namespace": ('head == "DS" or head + "." in imports', "False"),
+}
+# 登記的每一份名單:換成對不到的名字
+lists = ["menu_items", "menu_companions", "list_components", "row_parts", "row_elements", "wrappers", "floating_components", "unpainted_members"]
+def edit(change):
+    data = json.loads(registry)
+    change(data["spacing"]["canonical_micro_geometry"])
+    return json.dumps(data, ensure_ascii=False)
+def patterns(policy, change):
+    for p in policy["spec_registered_patterns"]:
+        if p["id"] in ("scroll-area-list", "overlay-list-region"):
+            change(p)
+corpora = {name: edit(lambda policy, name=name: policy["list_cell"].update({name: ["LaneRemoved"]})) for name in lists}
+corpora["double-inset"] = edit(lambda policy: policy["list_cell"]["wrappers"].append("MenuGroup"))
+corpora["marked"] = edit(lambda policy: patterns(policy, lambda p: p.pop("owner_any", None)))
+corpora["ancestor"] = edit(lambda policy: patterns(policy, lambda p: p.pop("ancestor_any")))
+for name in sorted({*code, *corpora}):
+    target = f"{out}/{name}"
+    shutil.copytree(f"{hooks}/lib", f"{target}/hooks/lib")
+    for item in ("check_layout_space_magic_numbers.sh", "_log-fire.sh"):
+        if os.path.exists(f"{hooks}/{item}"):
+            shutil.copy(f"{hooks}/{item}", f"{target}/hooks/{item}")
+    text = lib
+    if name in code:
+        before, after = code[name]
+        assert lib.count(before) == 1, (name, lib.count(before))
+        text = lib.replace(before, after)
+    open(f"{target}/hooks/lib/_micro_geometry.sh", "w", encoding="utf-8").write(text)
+    os.makedirs(f"{target}/corpus/references")
+    os.makedirs(f"{target}/corpus/packages/design-system/src/tokens/layoutSpace")
+    shutil.copy(f"{hooks}/../../src/tokens/layoutSpace/layoutSpace.css", f"{target}/corpus/packages/design-system/src/tokens/layoutSpace/")
+    open(f"{target}/corpus/references/utility-registry.json", "w", encoding="utf-8").write(corpora.get(name, registry))
+PY
+LC_IMPORTS="import { Alert, DropdownMenuItem, Empty, Input, MenuItem as Item, SortableList } from '@qijenchen/design-system'
+import * as Kit from '@qijenchen/design-system'
+import { MemberRow } from './member-row'"
+# lc_scroll / lc_body <格子的開標籤> <裡面> [同檔的其他宣告]
+# 裡面另起一行:寫著 Separator 的那一行整行不判,寫在同一行會把格子一起放掉
+lc_scroll() { printf '%s\n%s\nconst Panel = () => (\n  <ScrollArea className="max-h-60">\n    <%s>\n      %s\n    </%s>\n  </ScrollArea>\n);' "$LC_IMPORTS" "${3:-}" "$1" "$2" "${1%% *}"; }
+lc_body() { printf '%s\n%s\nconst Panel = () => (\n  <DialogBody className="!px-0">\n    <%s>\n      %s\n    </%s>\n  </DialogBody>\n);' "$LC_IMPORTS" "${3:-}" "$1" "$2" "${1%% *}"; }
+lc() {
+  local want="$1" name="$2" broken="$3" content="$4" hook="$HOOK"
+  run_hook "Write" "$APP_TSX" "content" "$content"
+  "expect_$want" "$name"
+  HOOK="$LC/$broken/hooks/check_layout_space_magic_numbers.sh"; export GOVERNANCE_CORPUS_ROOT="$LC/$broken/corpus"
+  run_hook "Write" "$APP_TSX" "content" "$content"
+  HOOK="$hook"; unset GOVERNANCE_CORPUS_ROOT
+  if [ "$want" = silent ]; then expect_block "${name%%.*} 弄壞 $broken → 擋"; else expect_silent "${name%%.*} 弄壞 $broken → 放行"; fi
+}
+LC_DIV='div className="py-2"'
+LC_REGION='div data-layout-region="unbounded" className="py-2"'
+LC_LIST='div role="list" className="flex flex-col py-2"'
+LC_UL='ul className="py-2"'
+LC_MENU='{spaces.map((s) => <DropdownMenuItem key={s.id}>{s.name}</DropdownMenuItem>)}'
+LC_LI='{members.map((m) => <li key={m.id}>{m.name}</li>)}'
+LC_ROWS='{members.map((m) => <MemberRow key={m.id} member={m} />)}'
+LC_PARTS='<div key={m.id} className="flex items-start"><ItemAvatar src={m.src} /><ItemContent label={m.name} /></div>'
+
+# 放行:捲動區
+lc silent "LC1. 選單項目" menu_items "$(lc_scroll "$LC_DIV" "$LC_MENU")"
+lc silent "LC2. 選單項目,中間夾小標題與分隔線" menu_companions "$(lc_scroll "$LC_DIV" "<DropdownMenuLabel>我的</DropdownMenuLabel>$LC_MENU<DropdownMenuSeparator />$LC_MENU")"
+lc silent "LC3. 選單項目分組(群組自己不帶上下內距)" wrappers "$(lc_scroll "$LC_DIV" "<DropdownMenuGroup>$LC_MENU</DropdownMenuGroup>")"
+lc silent "LC4. 子選單:開在旁邊的內容不算這一格" floating_components "$(lc_scroll "$LC_DIV" '<DropdownMenuSub><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent><Input /></DropdownMenuSubContent></DropdownMenuSub>')"
+lc silent "LC5. Item 零件組的列" row_parts "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
+lc silent "LC6. 同上,列的元素" row_elements "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
+lc silent "LC7. 裡面一份 ul" nested-list "$(lc_scroll "$LC_DIV" "<ul>$LC_LI</ul>")"
+lc silent "LC8. 這一格自己就是 ul" item "$(lc_scroll "$LC_UL" "$LC_LI")"
+lc silent "LC9. role=listbox + role=option(同 TimePicker 的欄)" listbox "$(lc_scroll 'div role="listbox" className="flex flex-col py-2"' '{hours.map((h) => <button key={h} role="option">{h}</button>)}')"
+lc silent "LC10. 導覽清單 SidebarMenu" list_components "$(lc_scroll "$LC_DIV" '<SidebarMenu>{links}</SidebarMenu>')"
+lc silent "LC11. 列寫成同檔元件" same-file "$(lc_scroll "$LC_DIV" '{members.map((m) => <PersonRow key={m.id} m={m} />)}' "function PersonRow({ m }: { m: Member }) {
+  if (!m) return null
+  return ($LC_PARTS)
+}")"
+lc silent "LC12. 同上,包在 memo / forwardRef 裡" same-file-wrapped "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <SpaceItem key={s.id} s={s} />)}' 'const SpaceItem = React.memo(forwardRef<HTMLDivElement, Props>(({ s }, ref) => <DropdownMenuItem ref={ref}>{s.name}</DropdownMenuItem>))')"
+lc silent "LC13. 捲到底才載入的定位點" anchor "$(lc_scroll "$LC_DIV" "$LC_MENU<div ref={sentinelRef} aria-hidden />")"
+lc silent "LC14. 只給讀屏的狀態" screen-reader-only "$(lc_scroll "$LC_DIV" "$LC_MENU<div role=\"status\" className=\"sr-only\">{message}</div>")"
+lc silent "LC15. 換了名字匯入" import-alias "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <Item key={s.id}>{s.name}</Item>)}')"
+lc silent "LC16. 整包匯入(Kit.MenuItem)" namespace "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <Kit.MenuItem key={s.id}>{s.name}</Kit.MenuItem>)}')"
+# 放行:對話框主體裡標成清單的那一格
+lc silent "LC17. 別檔的列元件" unseen "$(lc_body "$LC_REGION" "$LC_ROWS")"
+lc silent "LC18. 可拖曳的清單(拖曳外層與讀屏播報不畫東西)" unpainted_members "$(lc_body "$LC_REGION" "<DndContext onDragEnd={end}>{drag.liveRegion}<SortableContext items={ids}>$LC_ROWS</SortableContext></DndContext>")"
+lc silent "LC19. ol" item "$(lc_body 'ol className="py-2"' "$LC_LI")"
+
+# 擋:混了別的內容
+lc block "LCX1. 說明 + 輸入框 + 一個選單項目" every-one "$(lc_scroll "$LC_DIV" '<p>先選範圍</p><Input value={q} /><DropdownMenuItem>全部</DropdownMenuItem>')"
+lc block "LCX2. 一行字 + 選單項目" see-through "$(lc_scroll "$LC_DIV" "共 3 個$LC_MENU")"
+lc block "LCX3. 選單項目 + 看不出畫什麼的運算式" see-through "$(lc_scroll "$LC_DIV" "$LC_MENU{footer}")"
+lc block "LCX4. 沒有資料時換成空狀態" every-one "$(lc_scroll "$LC_DIV" '{spaces.length ? spaces.map((s) => <DropdownMenuItem key={s.id}>{s.name}</DropdownMenuItem>) : <Empty title="沒有 space" />}')"
+lc block "LCX5. 分組裡混了輸入框" every-one "$(lc_scroll "$LC_DIV" "<DropdownMenuGroup><Input />$LC_MENU</DropdownMenuGroup>")"
+lc block "LCX6. 只有小標題,沒有項目" label-only "$(lc_scroll "$LC_DIV" '<DropdownMenuLabel>我的</DropdownMenuLabel>')"
+lc block "LCX7. MenuGroup 自己帶上下 8,再包一層變 16" double-inset "$(lc_scroll "$LC_DIV" "<MenuGroup>$LC_MENU</MenuGroup>")"
+lc block "LCX8. 裡面的 ul 自己又帶上下內距" one-owner "$(lc_scroll "$LC_DIV" "<ul className=\"py-[var(--layout-space-tight)]\">$LC_LI</ul>")"
+lc block "LCX9. 橫排的 ul" stacked "$(lc_scroll 'ul className="flex py-2"' "$LC_LI")"
+lc block "LCX10. 清單項裡只有輸入框" field-in-item "$(lc_scroll "$LC_UL" '{fields.map((f) => <li key={f}><Input /></li>)}')"
+lc block "LCX11. 清單只有一項" several "$(lc_scroll "$LC_UL" '<li><section><Input /></section></li>')"
+lc block "LCX12. li 不在清單裡" item-needs-list "$(lc_scroll "$LC_DIV" "$LC_LI")"
+lc block "LCX13. 別檔的列元件,這一格沒標成清單" unseen-needs-list "$(lc_scroll "$LC_DIV" "$LC_ROWS")"
+lc block "LCX14. 直排的零件(不是一列)" row-direction "$(lc_scroll "$LC_DIV" '<div className="flex flex-col"><ItemLabel>名稱</ItemLabel><Input /></div>')"
+# 擋:標成清單,裡面不是
+lc block "LCX15. 標了清單,其實是輸入框" every-one "$(lc_body "$LC_REGION" "<Input value={q} />$LC_ROWS")"
+lc block "LCX16. 標了清單,其實是一段說明" see-through "$(lc_body "$LC_REGION" "請先選擇範圍$LC_ROWS")"
+lc block "LCX17. 列的後面接一張表單" several "$(lc_body "$LC_REGION" "$LC_ROWS<InviteForm />")"
+lc block "LCX18. 一排設計系統的 Alert" known-design-system "$(lc_body "$LC_LIST" '{alerts.map((a) => <Alert key={a.id} title={a.title} />)}')"
+lc block "LCX19. 一排產品自己的輸入框" known-field-name "$(lc_body "$LC_REGION" '{fields.map((f) => <NameInput key={f} />)}')"
+lc block "LCX20. 清單元件自己帶上下 8(SortableList)" known-design-system "$(lc_body "$LC_REGION" '{groups.map((g) => <SortableList key={g.id} items={g.items} />)}')"
+lc block "LCX21. 對話框裡沒標成清單" marked "$(lc_body "$LC_DIV" "$LC_MENU")"
+lc block "LCX22. 不在捲動區也不在浮層主體" ancestor "$(lc_scroll "$LC_DIV" "$LC_MENU" | sed 's/ScrollArea/section/')"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

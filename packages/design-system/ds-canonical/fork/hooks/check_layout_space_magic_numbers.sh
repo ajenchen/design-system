@@ -19,6 +19,7 @@
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「帶間距的那一層用 `<fieldset>`,或寫 `role="group"` 並給 `aria-label`;裡面直接放輸入元件或 `Field` 都可以。」
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「**例外:只開搜尋對話框、不在原地打字的搜尋框是按鈕**」
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region in overlay body 「當 overlay body(Dialog / Sheet / Popover)**內容是一個 unbounded list**」
+# @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界(留白放進捲動內容) 「**寫死的 `py-2`(8px)只給清單**:第一種寫法裡帶 `py-2` 的那一格,直屬內容要全是選單項目、語意清單或 Item 零件組的列」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「`.css` 用同一份判定:同一塊宣告的 `display` / `align-items` / `gap` 先換成同義的 class 再判,同一個值不會在 `.tsx` 放行、在 `.css` 擋下。」
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」
@@ -199,8 +200,7 @@ if [ -z "$UNJUSTIFIED" ]; then
 fi
 
 # 被擋的每一行都列(行號:原文)。2026-12-01(BL-157)以前只列前 10 行:CI 重播(governance-check.mjs)的欠債
-# 指紋取自這段輸出,第 11 行以後的違規在 CI 看不見、也記不進基準。下面的說明文字是基準指紋的一部分,改字 = 每個產品的
-# 這支 hook 欠債全部失效,不要動。
+# 指紋取自這段輸出,第 11 行以後的違規在 CI 看不見、也記不進基準。下面寫死的說明文字不參與登記比對(BL-837),改字不會讓產品的欠債失效。
 cat >&2 << EOF
 🚨 LAYOUT-SPACE-MAGIC-NUMBER BLOCKER(P0,2026-05-27 user verbatim「機械無強制就不會做?
 為何不全部 ssot 都要強制吻合?」永久 codify)
@@ -231,6 +231,8 @@ $(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /')
   [標題, 有框內容] 同包一層 flex flex-col gap-2、標題(或一個標題 + 無框 / 連結樣式按鈕、ⓘ、連結的標題列)上 mb-2、
   有框內容(DataTable、搜尋列 / 工具列、自帶 border、每張都帶框的選項卡群組)上 mt-2,兩邊不疊用;
   標題列裡有其他東西(輸入控件、Chip、有框按鈕…)/ 搜尋列 / 工具列 → 表用 gap-[var(--layout-space-tight)],塊與塊用 loose。
+  捲動區(ScrollArea)與對話框主體裡自帶 py-2 的清單格:直屬內容全是選單項目、清單(ul / ol / role="list",每筆 li / role="listitem")
+  或 Item 零件組的列才放行。說明、輸入框、空狀態移到這一格外面;列元件寫在別的檔時,給這一格 role="list"。
   一般 flex/grid/section 的 gap-1/2 沒有這些語意證據時仍是 blocker(手刻 div 排一排 chip 也是)。
 
   完整 6 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md
