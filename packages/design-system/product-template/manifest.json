@@ -615,7 +615,7 @@
     },
     {
       "path": ".claude/settings.json",
-      "sha256": "f6ef472d25179a2af6865ec6e8db68544559cffb35118edf756fa5368394f209",
+      "sha256": "015d61d1fdcaacdd62f0f9fb923cf3951f305f19946750c87c849f32d9409eb8",
       "mode": "644"
     },
     {
@@ -1230,7 +1230,7 @@
     },
     {
       "path": ".codex/hooks.json",
-      "sha256": "642beeccda674a6a1400726787d0b454b8d74ea7d6005bb8e6386d7640cfef2f",
+      "sha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
       "mode": "644"
     },
     {
@@ -1480,22 +1480,22 @@
     },
     {
       "path": "governance/bin/provider-hook-normalization.mjs",
-      "sha256": "fe7dffbd9e3dd8a2b423765c48ef9200bbd5705870eedcae8a088575d5dd4e1a",
+      "sha256": "3092e6c6e375a1dca82b6db86571546d1ad8ad18eeac9584029e53308523e889",
       "mode": "644"
     },
     {
       "path": "governance/bin/provider-hook-output-transport.mjs",
-      "sha256": "4e1aa46ae8155dc5cd77fcfb7bd8013fbc00c9b6655a05e64848e55d4e4959d3",
+      "sha256": "4f9a9258a9128ff58bfe6b9c040364680d507750d9833cc6f8f23f3ac847b2a6",
       "mode": "644"
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "6494c97cc34d295a98d4a1e08315e40f70db34f402db546b67579b20ac6a64e5",
+      "sha256": "8f4584212a8c982c819bf18a425d6c101ccae775d4630eb64138641aa6ede451",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "58d4fd0ca424f8832044e456f7256684bdf6c069cf642ed99709135ffe24e68c",
+      "sha256": "8358784aeba2e609943a1fa9e953ddb26becb555970d2a922226e23b9f94e3bf",
       "mode": "644"
     },
     {

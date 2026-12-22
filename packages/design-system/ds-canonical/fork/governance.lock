@@ -999,7 +999,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/hooks.json",
-      "sha256": "642beeccda674a6a1400726787d0b454b8d74ea7d6005bb8e6386d7640cfef2f",
+      "sha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
       "source": "providers/codex/hook-config.json",
       "classification": null,
       "destination": null
@@ -1343,7 +1343,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "6494c97cc34d295a98d4a1e08315e40f70db34f402db546b67579b20ac6a64e5",
+      "sha256": "8f4584212a8c982c819bf18a425d6c101ccae775d4630eb64138641aa6ede451",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1903,7 +1903,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/provider-hook-normalization.mjs",
-      "sha256": "fe7dffbd9e3dd8a2b423765c48ef9200bbd5705870eedcae8a088575d5dd4e1a",
+      "sha256": "3092e6c6e375a1dca82b6db86571546d1ad8ad18eeac9584029e53308523e889",
       "source": "packages/governance/src/provider-hook-normalization.mjs",
       "classification": null,
       "destination": null
@@ -1911,7 +1911,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/provider-hook-output-transport.mjs",
-      "sha256": "4e1aa46ae8155dc5cd77fcfb7bd8013fbc00c9b6655a05e64848e55d4e4959d3",
+      "sha256": "4f9a9258a9128ff58bfe6b9c040364680d507750d9833cc6f8f23f3ac847b2a6",
       "source": "scripts/lib/provider-hook-output-transport.mjs",
       "classification": null,
       "destination": null
@@ -1935,7 +1935,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/hook-config.json",
-      "sha256": "f6ef472d25179a2af6865ec6e8db68544559cffb35118edf756fa5368394f209",
+      "sha256": "015d61d1fdcaacdd62f0f9fb923cf3951f305f19946750c87c849f32d9409eb8",
       "source": "packages/design-system/ds-canonical/templates/product-provider-wiring.json + providers.json:claude",
       "classification": null,
       "destination": null
@@ -2927,7 +2927,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/hook-config.json",
-      "sha256": "642beeccda674a6a1400726787d0b454b8d74ea7d6005bb8e6386d7640cfef2f",
+      "sha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
       "source": "packages/design-system/ds-canonical/templates/product-provider-wiring.json + providers.json:codex",
       "classification": null,
       "destination": null

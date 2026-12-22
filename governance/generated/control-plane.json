@@ -144,7 +144,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:c03d2e5dffe7618a1f433cab3f736e1883477ab150a85d965fc514ff48150b6c",
+      "hash": "sha256:900cebf6194dc3fe8f6cd8d19edeedefca102eafc607495acdcc121f4ec7ab37",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1224,12 +1224,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fe7dffbd9e3dd8a2b423765c48ef9200bbd5705870eedcae8a088575d5dd4e1a",
+      "hash": "sha256:3092e6c6e375a1dca82b6db86571546d1ad8ad18eeac9584029e53308523e889",
       "id": "exact-provider-hook-normalization-module",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/src/provider-hook-normalization.mjs",
-      "size": 64591,
+      "size": 66410,
       "type": "file"
     },
     {
@@ -1938,7 +1938,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 12,
-      "hash": "sha256:b93015333692b4bf18fe8aa82918f4054c942598464c79732eacced2ec2e040f",
+      "hash": "sha256:624cff85c5be18cd553e91f634d50732bdcdd51d57191792c65f35b79fab772a",
       "id": "governance-package-runtime-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1949,7 +1949,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:4c6f89498057369356ca4b4050f0750f0b9ed32abb869246e310899b0547bdbb",
+      "hash": "sha256:4067996210a9d193f18bd20541a8b60285659f7549741665085ce48a9aee4c0c",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2559,12 +2559,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4e1aa46ae8155dc5cd77fcfb7bd8013fbc00c9b6655a05e64848e55d4e4959d3",
+      "hash": "sha256:4f9a9258a9128ff58bfe6b9c040364680d507750d9833cc6f8f23f3ac847b2a6",
       "id": "provider-hook-output-transport",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/provider-hook-output-transport.mjs",
-      "size": 58830,
+      "size": 59079,
       "type": "file"
     },
     {
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1018,
-      "hash": "sha256:928ba9d57a20c4f9b2b4d57b05ce37c104c9af1b1db11ffa963dbb54357d361c",
+      "hash": "sha256:d0c612a16e0c90aded5c1610f485bfc9e2c092179276bde4f31a6a9c904c7158",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

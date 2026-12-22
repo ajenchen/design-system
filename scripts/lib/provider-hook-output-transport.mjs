@@ -277,7 +277,9 @@ export function buildProviderHookLaunchArgv(argv) {
 // ── 從專案的任何子資料夾都啟動得到(2026-12-22,user 同意;同族 BL-457)────────────────────────────────────────────
 // 設定檔的入口是相對路徑(scripts/run-provider-hook.mjs、governance/bin/…),而 provider 用 session 當下的資料夾跑 hook:
 // AI 停在子資料夾時找不到入口,整組檢查不跑、模型也看不到任何提醒(root cause = 拿「目前資料夾」當「專案根」的代理,M37)。
-// 啟動前先定位專案根,依序試:往上第一個有 .git 的資料夾(停在另一份 checkout 時就跑那一份,BL-457)→ 目前資料夾本身
+// 啟動後還要查對檔:寫檔工具的相對檔名以 payload 的 cwd 為準(packages/governance/src/provider-hook-normalization.mjs payloadPathBase)。
+// 啟動前先定位專案根,依序試:往上第一個有 .git 的資料夾(停在另一份 checkout 時就跑那一份,BL-457;產品範本的派工器另有專案根比對,
+// 兩個根不同就以 PROJECT_ROOT_MISMATCH 結束)→ 目前資料夾本身
 // (沒有 .git 的副本,行為照舊)→ provider 給的專案根變數。找到入口、執行它的程式也在,就切到那個根再跑(hook 看到的
 // 目前資料夾恆為專案根,與改前在根目錄跑一樣);都沒有 → 送一段「這次沒檢查」並放行,不擋動作。
 // 只用 bash 內建語法、不做命令替換;`-p` 讓 bash 不讀啟動檔、不匯入環境裡的函式。外掛的啟動指令是絕對路徑,不走這一段。
@@ -296,7 +298,7 @@ function repositoryHookLaunchScript(rootVariables) {
 }
 
 function hookNotRunNotice({ provider, event, entry, executable }) {
-  const message = `這次沒檢查:從目前資料夾往上、以及專案根,都找不到檢查程式 ${entry}(或執行它的 ${executable}),`
+  const message = `這次沒檢查:在目前資料夾所屬的專案根找不到檢查程式 ${entry}(或執行它的 ${executable}),`
     + '這一步的規則檢查沒有跑。請回到專案資料夾再做,並告訴使用者這次沒檢查。'
   const output = formatProviderHookContext({
     transport: provider?.runtime?.contextOutputTransport || 'system-message',

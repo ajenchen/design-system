@@ -906,6 +906,25 @@ test('N47 ①: the Bash working directory reaches the approval gate through the 
   }
 })
 
+// 2026-12-22:寫檔工具同一條 —— 停在 apps/demo、檔名寫 `src/Bad.tsx` 時,檢查要查到 apps/demo/src/Bad.tsx。改前入口把它當成
+// 專案根底下的 src/Bad.tsx,對不到規則、靜靜放行。三格:專案根 + 完整檔名、子資料夾 + 絕對檔名、子資料夾 + 相對檔名。
+// (Codex 補丁的同一條在 provider-hook-normalization.test.mjs;入口之後兩家走同一條路,這道閘沒有登記給 Codex。)
+test('a relative write path is judged as the file under the payload working directory', async (t) => {
+  const { data, group, ui } = await approvalGateFixture(t)
+  const target = await realpath(data.target)
+  for (const [name, cwd, path] of [
+    ['project root', target, 'apps/demo/src/Bad.tsx'],
+    ['subfolder, absolute path', resolve(target, 'apps/demo'), resolve(target, 'apps/demo/src/Bad.tsx')],
+    ['subfolder, relative path', resolve(target, 'apps/demo'), 'src/Bad.tsx'],
+  ]) {
+    const result = directGroupRun(data, {
+      event: 'PreToolUse', group, payload: { ...ui, cwd, tool_input: { ...ui.tool_input, file_path: path } },
+    })
+    assert.equal(result.status, 2, `${name}: the violation must be blocked\n${result.stderr}`)
+    assert.match(result.stderr, /BLOCKER: Pre-action gate/, name)
+  }
+})
+
 // ── G4 複核二(2026-10-07):缺工具時只擋「這道閘本來要判的寫入」,不得把 AI 鎖死 ──
 // 上一版把「這支閘跑不起來」直接換成「這次工具呼叫一律擋」:缺 jq 時 ls、git status、連 `brew install jq`
 // 都被擋,AI 沒辦法自己把工具裝回來(M36(b) 自鎖)。現在的判準(scripts/lib/provider-hook-output-transport.mjs

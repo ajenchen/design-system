@@ -74,7 +74,9 @@ hosts fail before dependency installation or repository mutation.
 
 `AGENTS.md` is the shared instruction authority. Claude, Codex, and future registered providers
 receive generated projections of the same instructions, hooks, skills, and independent-review
-contract. Provider-native hooks accelerate feedback but do not grant authority. A missing provider
+contract. Provider-native hooks accelerate feedback but do not grant authority. Hooks also start when the
+agent works in a subfolder of the project, and relative file names are judged from that folder; when no
+checker is found, the hook says so in plain words instead of staying silent. A missing provider
 event falls back to the exact hooks-off checker and protected CI; an unregistered provider remains
 fail-closed instead of inventing a local policy surface.
 
