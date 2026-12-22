@@ -2069,9 +2069,9 @@ for (const [list, bad] of [
     const panelFp = footprint(new Set([panel]))
     assert.ok(!panelFp.paths.includes('template'), `${panel} 的 footprint 不該有 template`)
     assert.ok(panelFp.paths.includes('packages/design-system/src/components/AgentPanel/agent-panel.tsx'), '對照組:同檔真的路徑字面照收')
-    // 單字當類別名稱用(`end: 'template'`)不是路徑;掃描根清單裡的同一個單字、寫到底下某個檔的,照收(0.1.0-beta.168)
-    const parser = 'scripts/lib/source-comments.mjs'
-    assert.match(readFileSync(join(ROOT, parser), 'utf8'), /end: 'template'/, '證據:原文仍有這一句(拿掉 → 換一個證據)')
+    // 單字當類別名稱用(`phase: 'template'`)不是路徑;掃描根清單裡的同一個單字、寫到底下某個檔的,照收(0.1.0-beta.168)
+    const parser = 'scripts/lib/published-template-provider-surfaces.mjs'
+    assert.match(readFileSync(join(ROOT, parser), 'utf8'), /phase: 'template'/, '證據:原文仍有這一句(拿掉 → 換一個證據)')
     assert.ok(!footprint(new Set([parser])).paths.includes('template'), `${parser} 的 footprint 不該有 template`)
     for (const reader of ['scripts/gates/static/categorical-color-invariants.mjs', 'scripts/verify-consumer-css-entry.mjs']) assert.ok(footprintHit('template/ds-product-template/package.json', footprint(new Set([reader]))), `對照組:${reader} 真的掃範本 → 照選`)
   })
