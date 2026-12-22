@@ -188,17 +188,16 @@ export function openItemsNaming(backlogItems, key) {
 
 /**
  * 排程最近一次紅在哪(純函式;T3)。monitor = readScheduledMonitors 的一筆(failedJobs = 最近一次跑完的那次裡沒成功的 job)。
- * 回傳鍵尾清單 ['<job 名>/<第一個沒過的步驟>'];有真的紅的 job 時,被連帶取消的不列(同一個紅因會變成一長串)。
+ * 回傳鍵尾清單 ['<job 名>/<第一個沒過的步驟>'];沒成功的 job 每個各一條,被取消的也列:job 跑到逾時,GitHub 給的結論就是 cancelled,
+ * 分不出「逾時」與「連帶取消」時當成紅(分片都設 fail-fast: false,一片失敗不會連帶取消別片)。
  * M37 三問:(1) 要保證:有人知道並在處理最近這一次的紅。(2) 拿來判:job 名 + 步驟名。(3) 會分開:同一步裡換了另一支檢查紅,鍵一樣 ——
  * 看不出來(步驟以下要讀 log);所以大包的 job 依分片名分開列,不合成一族。讀不到 job 明細 → ['unreadable'](量不到不當成有人接手);
  * 沒有任何 job 跑起來 → ['no-job']。不用 run 編號當鍵:每晚都會變,同一個紅因每晚要重點名、合併前永遠追不上。
  */
 export function scheduleCauses(monitor) {
   if (!Array.isArray(monitor?.failedJobs)) return ['unreadable']
-  const broken = monitor.failedJobs.filter((job) => ['failure', 'timed_out', 'startup_failure', 'action_required'].includes(lower(job?.conclusion)))
-  const list = broken.length ? broken : monitor.failedJobs
-  if (!list.length) return ['no-job']
-  return [...new Set(list.map((job) => `${job?.name || '?'}/${job?.failedStep || '沒有步驟'}`))].sort()
+  if (!monitor.failedJobs.length) return ['no-job']
+  return [...new Set(monitor.failedJobs.map((job) => `${job?.name || '?'}/${job?.failedStep || '沒有步驟'}`))].sort()
 }
 
 /**

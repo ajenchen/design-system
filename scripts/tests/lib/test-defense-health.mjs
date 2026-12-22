@@ -55,16 +55,22 @@ test('排程紅因:連 3 次沒綠、最近一次的紅因沒人點名 → 停;�
     return { stop: stopOf(health, backlog), lines: formatDefenseHealthLines({ ...health, findings: defenseFindings(health, backlog) }).join('\n') }
   }
   const named = (...keys) => [{ id: 'BL-9', status: 'open', evidence: ['defense-health/schedule/nightly.yml', ...keys] }]
-  const jobs = [failed('Harness(browser)', 'Run suite'), failed('Harness(static)', null, 'cancelled')]
+  const jobs = [failed('Harness(browser)', 'Run suite')]
   const key = 'defense-health/schedule-cause/nightly.yml/Harness(browser)/Run suite'
   const unnamed = run(3, jobs, named())
-  assert.deepEqual(unnamed.stop.findings.map((item) => item.key), [key], '只點名 workflow 檔 → 停,指名紅因;被連帶取消的 job 不列')
+  assert.deepEqual(unnamed.stop.findings.map((item) => item.key), [key], '只點名 workflow 檔 → 停,指名紅因')
   assert.ok(unnamed.lines.includes(key), '防線健康印出要點名的鍵')
   const taken = run(3, jobs, named(key))
   assert.equal(taken.stop.stop, false, '有人接手最近一次的紅因 → 不停')
   assert.match(taken.lines, /連續 3 次沒綠/, '不停但照印')
   assert.deepEqual(run(4, [failed('Harness(static)', 'Lint')], named(key)).stop.findings.map((item) => item.key), ['defense-health/schedule-cause/nightly.yml/Harness(static)/Lint'], '紅因換了 → 舊點名不算')
   assert.deepEqual(run(3, [...jobs, failed('Harness(static)', 'Lint')], named(key)).stop.findings.map((item) => item.key), ['defense-health/schedule-cause/nightly.yml/Harness(static)/Lint'], '兩個紅因只接手一個 → 停在另一個')
+  // GitHub 把跑到逾時的 job 記成 cancelled:同一次另有 job 失敗時也要列,否則沒人知道它逾時
+  const withTimeout = [...jobs, failed('Harness(deep)', 'Deep sweep', 'cancelled')]
+  const timeoutKey = 'defense-health/schedule-cause/nightly.yml/Harness(deep)/Deep sweep'
+  assert.deepEqual(run(3, withTimeout, named()).stop.findings.map((item) => item.key).sort(), [key, timeoutKey].sort(), '一個失敗、一個逾時 → 兩條都列')
+  assert.deepEqual(run(3, withTimeout, named(key)).stop.findings.map((item) => item.key), [timeoutKey], '只接手失敗那條 → 停在逾時那條')
+  assert.equal(run(3, withTimeout, named(key, timeoutKey)).stop.stop, false, '兩條都接手 → 不停')
   assert.equal(run(2, jobs, named()).stop.stop, false, '連 2 次:照舊只要點名 workflow 檔')
   assert.deepEqual(run(2, jobs, []).stop.findings.map((item) => item.key), ['defense-health/schedule/nightly.yml'], '連 2 次沒人點名:照舊停(沒有放寬)')
   assert.equal(run(1, jobs, []).stop.stop, false, '紅一次不停')
