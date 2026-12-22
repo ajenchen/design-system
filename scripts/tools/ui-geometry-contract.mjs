@@ -132,10 +132,11 @@ export const SOURCES = [
     // 標題 = B 家族頁首(ChromeHeader、AppShell 的頁首欄 / 全域頁首欄)裡的標題元素;浮層的 A 家族標題列照 overlay-surface.spec.md,不在這一列
     titleSelect: ':is([data-slot="chrome-header"], [data-app-shell-header]) :is(h1, h2, h3, h4, h5, h6, [role="heading"])',
     actionSelect: 'button, [role="button"], a[href]',
-    // 只開對話框的搜尋框是按鈕(同一列「例外」那一句):唯讀(打不進字)而且值是空的才算,跟按鈕至少留按鈕間距;
-    // 打得進字的(還沒打字的搜尋框、產品自己寫的日期欄)照可壓縮的項目量。日期 / 下拉的觸發器是 role=combobox,不在內
+    // 只開對話框的搜尋框是按鈕(同一列「例外」那一句):寫的人用 data-opens-dialog 明講、而且值是空的才算,跟按鈕至少留按鈕間距;
+    // 沒有標記的(還沒打字的搜尋框、產品自己寫的日期欄)照可壓縮的項目量 —— 從外面看不出一個空的框打不打得進字。
+    // 不看唯讀:DS 的 Input 唯讀又沒有值時改畫「-」、頁面上沒有輸入框,照唯讀判就沒有合法寫法。日期 / 下拉的觸發器是 role=combobox,不在內
     opener: {
-      select: 'input[aria-haspopup="dialog"]:read-only:not([role="combobox"])',
+      select: 'input[data-opens-dialog][aria-haspopup="dialog"]:not([role="combobox"])',
       spec: 'packages/design-system/src/patterns/action-bar/action-bar.spec.md', section: '搜尋框 / 標題', quote: '跟旁邊的按鈕用 `gap-2`',
     },
     markers: [

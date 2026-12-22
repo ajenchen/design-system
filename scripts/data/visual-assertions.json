@@ -944,7 +944,7 @@
     {
       "id": "design-system-components-widthcontainer-設計規格--width-states",
       "file": "widthcontainer-width-states.png",
-      "rationale": "WidthContainer(BL-757):四態對照 —— 寬於門檻(停在最大寬、置中)、剛好等於門檻、窄於門檻(跟著縮、兩側內距不變)、沒有最大寬(撐滿)。",
+      "rationale": "WidthContainer(BL-757):截圖第一屏的三態 —— 寬於門檻(停在最大寬、置中)、剛好等於門檻、窄於門檻(跟著縮、兩側內距不變)。第四態「沒有最大寬(撐滿)」在第一屏之外,由 header-content-sides-invariant 版心段量。",
       "assertions": [
         {
           "name": "寬於、等於、窄於門檻時兩側內距都是 loose(16)",

@@ -110,7 +110,7 @@
  *   node scripts/gates/static/user-review-page.mjs --selftest
  *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption", "width"? }]}(width = 顯示寬,兩倍解析度的圖填像素寬的一半) 補充的圖只能這樣放進骨架(ai-note 不准放圖)
  * 寫入當下另有 check_review_page_publish.sh(發布前同一套判定,hooks/lib/review-page-guard.mjs)。
- * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create、
+ * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Code 內建的 Artifact、Claude Docs batch / update / create、
  * 傳檔工具 SendUserFile(BL-725:像檢視頁的 .html 一律擋,產生器出的也擋 —— 手機的檔案檢視只顯示原始碼)。
  * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材與傳檔送的圖
  * (只是圖檔,要進頁面仍得經產生器的 --images)、Netlify 預覽連結本身(那是產品,不是檢視頁)。hook 只在 Claude Code 生效,且要合進 main、

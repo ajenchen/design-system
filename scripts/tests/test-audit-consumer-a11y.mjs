@@ -1314,9 +1314,9 @@ async function runUiGeometryBrowserProbe() {
     // BL-710：同一個只有圖示的列尾按鈕，表格的篩選鈕須留 loose，逐筆移除仍可貼近欄位。
     const searchRow = `<div style="display:flex;gap:8px"><input aria-label="Find" type="search"><button type="button" aria-label="Filter"><svg width="16" height="16" aria-hidden="true"></svg></button></div>`
     const searchToolbar = `<section>${searchRow}<div style="border:1px solid"><div role="table" aria-label="Results"><div role="row"><div role="cell">Results</div></div></div></div></section>`
-    // 只開搜尋對話框的搜尋框(唯讀、aria-haspopup=dialog、值空)是按鈕 → 8 放行、不到 8 照紅;打得進字的(裝了字、還沒打字、產品自己寫的日期欄)照欄位量
+    // 只開搜尋對話框的搜尋框(data-opens-dialog、aria-haspopup=dialog、值空)是按鈕 → 8 放行、不到 8 照紅;沒有標記的(還沒打字、唯讀、產品自己寫的日期欄)與有標記但裝了字的照欄位量
     const opener = (label, attrs, gap = 8) => `<div style="display:flex;gap:${gap}px"><input aria-label="${label}" aria-haspopup="dialog" ${attrs}><button type="button">${label} AI</button></div>`
-    const entries = `${opener('Opener', 'type="search" readonly')}${opener('Tight', 'type="search" readonly', 2)}${opener('Typed', 'type="search" value="abc"')}${opener('Typeable', 'type="search"')}${opener('Date', 'type="text"')}<section><div style="display:flex;gap:8px"><input aria-label="Name" type="text"><button type="button" aria-label="Remove"><svg width="16" height="16" aria-hidden="true"></svg></button></div><button type="button">Add</button></section>`
+    const entries = `${opener('Opener', 'type="search" data-opens-dialog=""')}${opener('Tight', 'type="search" data-opens-dialog=""', 2)}${opener('Typed', 'type="search" data-opens-dialog="" value="abc"')}${opener('Typeable', 'type="search"')}${opener('ReadOnly', 'type="search" readonly')}${opener('Date', 'type="text"')}<section><div style="display:flex;gap:8px"><input aria-label="Name" type="text"><button type="button" aria-label="Remove"><svg width="16" height="16" aria-hidden="true"></svg></button></div><button type="button">Add</button></section>`
     writeDiv(legacy('56px', '36px') + button('wrong-tier', tier('md'), 36) + button('right-tier', tier('md'), 32)
       + searchToolbar + entries
       + button('conflicting', tier('md') + ' ' + tier('sm'), 36) + button('unrelated', 'h-[var(--field-height-md)]', 36)
@@ -1326,9 +1326,9 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(checked.status, 1, log)
     assert.match(log, /ui-geometry-sidebar-row-height:2 node/)
     assert.match(log, /量到 36px,應為 md 32px.*#wrong-tier/)
-    assert.match(log, /ui-geometry-compressible-action-gap:7 node/)
+    assert.match(log, /ui-geometry-compressible-action-gap:12 node/)
     assert.match(log, /量到 8px,應為 ≥ 16px.*「Filter」/)
-    for (const label of ['Typed', 'Typeable', 'Date']) assert.match(log, new RegExp(`量到 8px,應為 ≥ 16px.*「${label} AI」`))
+    for (const label of ['Typed', 'Typeable', 'ReadOnly', 'Date']) assert.match(log, new RegExp(`量到 8px,應為 ≥ 16px.*「${label} AI」`))
     assert.match(log, /量到 2px,應為 ≥ 8px.*「Tight AI」/)
     assert.doesNotMatch(log, /「Opener AI」/)
     assert.doesNotMatch(log, /量到 8px,應為 ≥ 16px.*「Remove」/)

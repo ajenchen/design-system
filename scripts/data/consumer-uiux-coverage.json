@@ -24,7 +24,7 @@
           "間距|[Gg]ap|[Pp]adding|留白|breathing|垂直定位|親疏"
         ],
         "sentences": [
-          "layout-space|layoutSpace|間距|間隔|留白|breathing|\\bgap\\b|gap-|padding|\\bp[xytblr]?-\\[|\\bm[xytblr]?-\\[|margin|親疏|貼邊|雙重 ?gap|距離|內距|外距|盒對盒"
+          "layout-space|layoutSpace|間距|間隔|留白|breathing|\\bgap\\b|gap-|padding|\\bp[xytblr]?-\\[|\\bm[xytblr]?-\\[|margin|親疏|貼邊|雙重 ?gap|距離|內距|外距|盒對盒|修前固定 ?\\d"
         ]
       },
       "defenses": [
@@ -608,7 +608,7 @@
           "消費範例|使用範例|何時用|何時不用|禁止|常見誤解|近親|分界|選用|替代|Consumer 紀律|消費端|產品端|邊界案例|vs\\.?\\s|不要用|用哪個|決策樹|與 .{1,24}(?:的)?(?:分界|差別|區別|關係)|Do\\b|Don't|正確做法|錯誤|快速判斷|判斷|出現條件|不設|不做|不採|Case"
         ],
         "sentences": [
-          "改用|→ ?用|何時開|不用它|不要把.+放進|放進 ?\\x60?<?[A-Z]|(?:改|改成|換成) ?\\x60?<?[A-Z][a-z]+[A-Z]|不另畫|另畫|自己畫|何時不用|禁止事項|常見誤解|手刻|hand-?craft|自刻|自己刻|自己做|raw HTML|原生 ?<|<(?:table|button|input|select|hr|ul|div)\\b|不用 ?\\x60?<?[A-Z]|不混用|不混放|混用|自己發明|escape hatch|禁[^。,,]{0,10}用 ?\\x60?<?[A-Z]|別用|代替|取代|選 ?<|消費端|consumer|Consumer"
+          "改用|→ ?用|何時開|不用它|不要把.+放進|放進 ?\\x60?<?[A-Z]|(?:改|改成|換成) ?\\x60?<?[A-Z][a-z]+[A-Z]|不另畫|另畫|自己畫|何時不用|禁止事項|常見誤解|手刻|hand-?craft|自刻|自己刻|自己做|raw HTML|原生 ?<|<(?:table|button|input|select|hr|ul|div)\\b|不用 ?\\x60?<?[A-Z]|不混用|不混放|混用|自己發明|escape hatch|禁[^。,,]{0,10}用 ?\\x60?<?[A-Z]|別用|代替|取代|選 ?<|照片一律用|消費端|consumer|Consumer"
         ]
       },
       "defenses": [
