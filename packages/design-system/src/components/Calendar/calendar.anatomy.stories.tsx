@@ -6,9 +6,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/設計規格',
@@ -104,13 +103,13 @@ export const Overview: Story = {
       <div className="w-full lg:w-80 shrink-0 flex flex-col gap-[var(--layout-space-loose)] wrap-anywhere">
         <div>
           <H3>部位</H3>
-          <table className="text-caption border-collapse">
+          <DocTable>
             <tbody>
               {OVERVIEW_PARTS.map(([part, note]) => (
                 <tr key={part}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>
               ))}
             </tbody>
-          </table>
+          </DocTable>
         </div>
         <div>
           <H3>參數速查</H3>
@@ -230,8 +229,7 @@ export const ColorMatrix: Story = {
         <div>
           <H3>日期格視覺 token</H3>
           <Desc>月檢視各週等高，每格至少 61px。事件列高 24px，格內間距為 --calendar-gap（4px）。</Desc>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead>
                 <tr>
                   <Th>區塊</Th>
@@ -306,16 +304,13 @@ export const ColorMatrix: Story = {
                   <Td>星期縮成一個字(Intl weekday narrow,zh-TW「日」)、每月 1 號只顯示「1」、有時段事件拿掉開始時間(只留色條與標題);只看欄寬、不看視窗寬</Td>
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
 
         <div>
           <H3>事件視覺 token</H3>
           <Desc>長條用 CAT_EVENT，唯讀用 CAT_SUBTLE，時段色條用 CAT_ACCENT。兩種事件的文字都從左側 8px 處開始。</Desc>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead>
                 <tr>
                   <Th>情境</Th>
@@ -355,9 +350,7 @@ export const ColorMatrix: Story = {
                   <Td>每格放幾列(k)依格高;放不下時最後一列換成「+N」(N = 這一格沒畫出來的筆數,看車道不看筆數),與事件列同高 24。點它以那一格為中心展開當天全部事件,不會在這天新增;鍵盤從日期按 F2 進格,方向鍵走到「+N」(排在這一天的事件之後)再按 Enter</Td>
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
       </div>
     )

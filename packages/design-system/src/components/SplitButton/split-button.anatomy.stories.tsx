@@ -12,9 +12,8 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 /**
  * SplitButton 設計規格 —— 四型的接縫、箭頭鈕的寬、選單以整組為基準。
@@ -206,13 +205,10 @@ export const SizeMatrix: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="四個尺寸" description="高度、字級、主圖示與內距都是 Button 的。有字的箭頭鈕是正方形；只有圖示的箭頭鈕寬同箭頭（xs、sm、md 是 10，lg 是 12）。" />
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable align="middle">
           <thead><tr><Th>尺寸</Th><Th>有字(tertiary)</Th><Th>箭頭鈕 寬 × 高</Th><Th>只有圖示(text)</Th><Th>箭頭鈕 寬 × 高</Th><Th>箭頭盒</Th></tr></thead>
           <tbody>{SIZES.map((s) => <SizeRow key={s} size={s} />)}</tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleStack>
   ),
 }
@@ -278,8 +274,7 @@ export const StateBehavior: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過的那一半往上疊，四邊的框才完整；鍵盤聚焦和選單開著再高一層，焦點框畫在那一半裡面、不會被另一半蓋住。" />
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable align="middle">
           <thead><tr><Th>狀態</Th><Th>主鈕</Th><Th>箭頭鈕</Th><Th>範例</Th></tr></thead>
           <tbody>
             <tr><Td>滑過主鈕</Td><Td>Button 的滑過,往上疊</Td><Td>不變</Td><Td>把滑鼠移到下方範例的左半</Td></tr>
@@ -289,9 +284,7 @@ export const StateBehavior: Story = {
             <tr><Td>直排 ButtonGroup 裡</Td><Td>整組撐滿,主鈕吃剩下的寬</Td><Td>照舊(寬高不變)</Td><Td>看下方直排的「送出申請」</Td></tr>
             <tr><Td>停用</Td><Td>停用(兩半一起)</Td><Td>停用(兩半一起;不提供只停一半)</Td><Td><SplitButton variant="tertiary" size="sm" disabled disabledReason="報表還在產生中" menuLabel="其他匯出格式" menu={EXPORT_MENU}>匯出 Excel</SplitButton></Td></tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
       <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
         <SplitButton variant="tertiary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>
       </div>

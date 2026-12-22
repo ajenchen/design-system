@@ -241,6 +241,12 @@ item_row = re.compile(
     r'[^>]*>\s*<([A-Z][a-zA-Z]*)',
 )
 raw_table = re.compile(r'<table\b')
+# 說明文字(description: { story: '…不用 <table>…' })裡的不是程式(2026-12-22);__html 真的會畫出來,那種行不清字串。
+quoted_text = re.compile(r'''(?<![A-Za-z0-9_])'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`$]*`''')
+
+
+def code_only(line):
+    return line if '__html' in line else quoted_text.sub("''", line)
 loading_surface = re.compile(
     r'<div[^>]*className="[^"]*\babsolute\b[^"]*\binset-0\b[^"]*\bflex\b',
 )
@@ -337,7 +343,7 @@ def scan(source_path, masked_path):
                 '  改用 <MenuItem> + slot components'
             ))
 
-        if '/DataTable/' not in file_path and raw_table.search(masked(index)):
+        if '/DataTable/' not in file_path and raw_table.search(code_only(masked(index))):
             findings.append((
                 'A.2 raw <table>\t' + line.strip(),
                 f'\n[A.2 raw <table>] {file_path}:{row}\n'
@@ -672,8 +678,25 @@ COMMON_JARGON = re.compile(r'\b(row|overlay|per-row|tree-table|chrome|offcanvas|
 LAYER = re.compile(r"\bL[0-9]\b")
 CANON = re.compile(r"\bcanonical\b")
 SPEC = re.compile(r"\(spec\b")
+def excluded_exports(text):
+    # Storybook 的 excludeStories(字串陣列或正規式):列在裡面的匯出不是 story(2026-12-22)
+    m = re.search(r"\bexcludeStories\s*:\s*(\[[^\]]*\]|/(?:\\.|[^/\n])+/[a-z]*)", text)
+    if not m:
+        return lambda name: False
+    if m.group(1).startswith("["):
+        names = set(re.findall(r"[\x27\"]([^\x27\"]+)[\x27\"]", m.group(1)))
+        return lambda name: name in names
+    body, flags = m.group(1)[1:].rsplit("/", 1)
+    try:
+        pattern = re.compile(body, re.I if "i" in flags else 0)
+    except re.error:
+        return lambda name: False
+    return lambda name: bool(pattern.search(name))
 def story_names(text):
-    for m in re.finditer(r"export\s+const\s+[A-Za-z_$][\w$]*\s*(?::[^=\n]*)?=\s*(?:\(\s*)?\{", text):
+    excluded = excluded_exports(text)
+    for m in re.finditer(r"export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]*)?=\s*(?:\(\s*)?\{", text):
+        if excluded(m.group(1)):
+            continue
         i, depth, quote, n, expect_key = m.end(), 1, "", len(text), True
         while i < n and depth > 0:
             c = text[i]

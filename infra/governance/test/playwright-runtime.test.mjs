@@ -383,7 +383,7 @@ test('closed network declared + browser download fails → setup continues with 
     assert.deepEqual(value.calls[0].args.slice(-2), ['install', 'chromium'], label)
     assert.equal(value.calls[0].options.env.PLAYWRIGHT_BROWSERS_PATH, '0', label)
     assert.equal(result.notice.includes('\n'), false, `${label}:the notice is exactly one line`)
-    for (const needle of [PLAYWRIGHT_BROWSER_NOTICE_CODE, 'governance/npm-registry.json', 'closedNetwork', 'revision 1217', '沒量到:', 'npm run audit:a11y', PLAYWRIGHT_BROWSER_INSTALL_COMMAND]) {
+    for (const needle of [PLAYWRIGHT_BROWSER_NOTICE_CODE, 'governance/npm-registry.json', 'closedNetwork', 'revision 1217', '這次未安裝成功', 'npm run audit:a11y', PLAYWRIGHT_BROWSER_INSTALL_COMMAND]) {
       assert.ok(result.notice.includes(needle), `${label}:notice must name ${needle}\n${result.notice}`)
     }
   }
@@ -573,7 +573,7 @@ test('BL-587 同族:root(容器)直接帶 APT_CONFIG;沒有發行版簽章來源
   const closedResult = closed.run({ registryPolicy: { closedNetwork: true, configPath: 'governance/npm-registry.json' } })
   assert.equal(closedResult.status, 'unavailable')
   assert.match(closedResult.notice, new RegExp(PLAYWRIGHT_BROWSER_NOTICE_CODE))
-  assert.match(closedResult.notice, /沒量到:/, '宣告封閉網路時照「下載不到不讓 setup 失敗」,但要印出沒量到、不默默當綠(BL-589 (3))')
+  assert.match(closedResult.notice, /這次未安裝成功.*npm run audit:a11y 的實際結果為準/, '宣告封閉網路時照「下載不到不讓 setup 失敗」,但要印出沒裝成、量不量得到看 audit:a11y,不默默當綠(BL-589 (3))')
 
   // 改後那條路的系統函式庫失敗也照 closedNetwork 取捨:宣告了 → 提醒;沒宣告 → 丟錯並指名是哪一步
   const depsFailClosed = aptSystem(t, { sources: { 'ubuntu.sources': UBUNTU_SOURCES.replace('archive.ubuntu.com', 'packages.microsoft.com') } })

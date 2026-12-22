@@ -11,8 +11,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { TimePicker } from './time-picker'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { DocTable, ExampleSection, ExampleStack, Td, Th } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * TimePicker 設計規格 — 完整技術規格。anatomy 7 story(6-canonical 去 StateBehavior,
@@ -60,51 +59,48 @@ export const ColorMatrix: Story = {
     return (
       <ExampleStack>
         <ExampleSection title="時間欄位" description="焦點移到面板時，欄位維持主色框線。有錯誤時維持錯誤色。">
-          <ScrollArea>
-            <table className="text-caption border-collapse min-w-[640px]">
+          <DocTable>
               <thead>
                 <tr>
-                  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium">State</th>
-                  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium">Background</th>
-                  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium">Border</th>
-                  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium">Foreground</th>
+                  <Th>State</Th>
+                  <Th>Background</Th>
+                  <Th>Border</Th>
+                  <Th>Foreground</Th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">default</td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--surface" /><span className="font-mono">--surface</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--border" /><span className="font-mono">--border</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--foreground" /><span className="font-mono">--foreground</span></td>
+                  <Td mono>default</Td>
+                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
+                  <Td><Swatch value="--border" /><span className="font-mono">--border</span></Td>
+                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
                 </tr>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">hover</td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--surface" /><span className="font-mono">--surface</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--border-hover" /><span className="font-mono">--border-hover</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--foreground" /><span className="font-mono">--foreground</span></td>
+                  <Td mono>hover</Td>
+                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
+                  <Td><Swatch value="--border-hover" /><span className="font-mono">--border-hover</span></Td>
+                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
                 </tr>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">focus / open</td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--surface" /><span className="font-mono">--surface</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--primary" /><span className="font-mono">--primary</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--foreground" /><span className="font-mono">--foreground</span></td>
+                  <Td mono>focus / open</Td>
+                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
+                  <Td><Swatch value="--primary" /><span className="font-mono">--primary</span></Td>
+                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
                 </tr>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">disabled</td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--bg-disabled" /><span className="font-mono">--bg-disabled</span></td>
-                  <td className="p-2 border-b border-divider"><span className="font-mono">transparent</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--fg-disabled" /><span className="font-mono">--fg-disabled</span></td>
+                  <Td mono>disabled</Td>
+                  <Td><Swatch value="--bg-disabled" /><span className="font-mono">--bg-disabled</span></Td>
+                  <Td><span className="font-mono">transparent</span></Td>
+                  <Td><Swatch value="--fg-disabled" /><span className="font-mono">--fg-disabled</span></Td>
                 </tr>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">error</td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--surface" /><span className="font-mono">--surface</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--error" /><span className="font-mono">--error</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--foreground" /><span className="font-mono">--foreground</span></td>
+                  <Td mono>error</Td>
+                  <Td><Swatch value="--surface" /><span className="font-mono">--surface</span></Td>
+                  <Td><Swatch value="--error" /><span className="font-mono">--error</span></Td>
+                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
           <div className="flex gap-3">
             <LiveTimePicker value="09:00" aria-label="時間欄位配色(預設)" />
             <LiveTimePicker value="09:00" error aria-label="時間欄位配色(錯誤狀態)" />
@@ -114,40 +110,37 @@ export const ColorMatrix: Story = {
 
         {/* Panel layer */}
         <ExampleSection title="面板選項" description="選中的時、分、秒和上下午各自保留灰底，滑鼠移入也不變色。">
-          <ScrollArea>
-            <table className="text-caption border-collapse min-w-[640px]">
+          <DocTable>
               <thead>
                 <tr>
-                  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium">State</th>
-                  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium">Background</th>
-                  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium">Foreground</th>
+                  <Th>State</Th>
+                  <Th>Background</Th>
+                  <Th>Foreground</Th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">default</td>
-                  <td className="p-2 border-b border-divider"><span className="font-mono">transparent</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--foreground" /><span className="font-mono">--foreground</span></td>
+                  <Td mono>default</Td>
+                  <Td><span className="font-mono">transparent</span></Td>
+                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
                 </tr>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">hover</td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--neutral-hover" /><span className="font-mono">--neutral-hover</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--foreground" /><span className="font-mono">--foreground</span></td>
+                  <Td mono>hover</Td>
+                  <Td><Swatch value="--neutral-hover" /><span className="font-mono">--neutral-hover</span></Td>
+                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
                 </tr>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">selected</td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--neutral-selected" /><span className="font-mono">--neutral-selected</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--foreground" /><span className="font-mono">--foreground</span></td>
+                  <Td mono>selected</Td>
+                  <Td><Swatch value="--neutral-selected" /><span className="font-mono">--neutral-selected</span></Td>
+                  <Td><Swatch value="--foreground" /><span className="font-mono">--foreground</span></Td>
                 </tr>
                 <tr>
-                  <td className="p-2 border-b border-divider font-mono">disabled(disabledTime)</td>
-                  <td className="p-2 border-b border-divider"><span className="font-mono">transparent</span></td>
-                  <td className="p-2 border-b border-divider"><Swatch value="--fg-disabled" /><span className="font-mono">--fg-disabled + cursor-not-allowed</span></td>
+                  <Td mono>disabled(disabledTime)</Td>
+                  <Td><span className="font-mono">transparent</span></Td>
+                  <Td><Swatch value="--fg-disabled" /><span className="font-mono">--fg-disabled + cursor-not-allowed</span></Td>
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </ExampleSection>
       </ExampleStack>
     )

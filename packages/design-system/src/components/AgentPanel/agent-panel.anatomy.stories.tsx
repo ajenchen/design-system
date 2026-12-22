@@ -13,7 +13,7 @@ import { AgentFab, AgentPanelDock } from './agent-panel-fab'
 import { AgentThinking } from './agent-panel'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { H3, Desc, Td, Th, Swatch, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { useAgentDemo, toolbarActions, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 
@@ -133,7 +133,7 @@ const InspectorView = () => {
       <div>
         <H3>寬度設定</H3>
         <Desc>滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。並排放不下就改用浮層，左側至少留 48 px。</Desc>
-        <table className="w-full text-body">
+        <DocTable>
           <thead><tr><Th>屬性</Th><Th>用途</Th></tr></thead>
           <tbody>
             <tr><Td mono>widthRange</Td><Td>設定最小、初始、最大寬度</Td></tr>
@@ -143,7 +143,7 @@ const InspectorView = () => {
             <tr><Td mono>onWidthCommit</Td><Td>放開把手或按鍵調整後，儲存新寬度</Td></tr>
             <tr><Td mono>resizable</Td><Td>預設可調寬，設為 false 可隱藏把手</Td></tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </div>
     </>
@@ -170,7 +170,7 @@ export const SizeMatrix: Story = {
         </section>
         <section>
           <H3>尺寸來源</H3>
-          <table className="mt-2 w-full text-body">
+          <DocTable>
             <thead>
               <tr><Th>用途</Th><Th>尺寸（px）</Th><Th>來源或計算方式</Th></tr>
             </thead>
@@ -185,7 +185,7 @@ export const SizeMatrix: Story = {
               <tr><Td>使用者氣泡</Td><Td mono>8 / 12</Td><Td>上下 / 左右內距，靠右且寬度不超過 85%</Td></tr>
               <tr><Td>最後一則 → 輸入盒</Td><Td mono>48</Td><Td mono>--layout-space-bottom</Td></tr>
             </tbody>
-          </table>
+          </DocTable>
         </section>
       </ExampleStack>
     </div>
@@ -202,17 +202,17 @@ export const ColorMatrix: Story = {
         <section>
           <H3>入口鈕外框與光圈</H3>
           <Desc>外框和光圈共用這兩種顏色，切換深淺主題時維持不變。</Desc>
-          <table className="mt-2 w-full text-body">
+          <DocTable>
             <thead><tr><Th /><Th>值</Th><Th>色階</Th></tr></thead>
             <tbody>
               <tr><Td><Swatch value={AGENT_BRAND.blue} /> 藍</Td><Td mono>{AGENT_BRAND.blue}</Td><Td><TokenCell token="--color-blue-4" /></Td></tr>
               <tr><Td><Swatch value={AGENT_BRAND.purple} /> 紫</Td><Td mono>{AGENT_BRAND.purple}</Td><Td><TokenCell token="--color-purple-4" /></Td></tr>
             </tbody>
-          </table>
+          </DocTable>
         </section>
         <section>
           <H3>面與訊息</H3>
-          <table className="mt-2 w-full text-body">
+          <DocTable>
             <thead><tr><Th>用途</Th><Th>Token</Th></tr></thead>
             <tbody>
               <tr><Td>並排面板</Td><Td><TokenCell token="--surface" /></Td></tr>
@@ -222,7 +222,7 @@ export const ColorMatrix: Story = {
               <tr><Td>左緣分隔線</Td><Td><TokenCell token="--divider" /></Td></tr>
               <tr><Td>停靠帶底 / 邊框</Td><Td><TokenCell token="--drop-target" display="--drop-target / --drop-target-border" /></Td></tr>
             </tbody>
-          </table>
+          </DocTable>
         </section>
       </ExampleStack>
     </div>
@@ -342,7 +342,7 @@ export const FabPlacements: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <table className="w-full text-body">
+    <DocTable>
       <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
       <tbody>
         <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>開啟時焦點移入輸入框，並排與浮層相同；頁面載入時就開著的不會搶焦點。並排時 Esc 不會收起面板。浮層有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
@@ -356,6 +356,6 @@ export const Accessibility: Story = {
         <tr><Td>AgentLogo / AgentFab</Td><Td>標誌有名稱時為 role=img，否則 aria-hidden。入口鈕名為「開啟智慧代理」。</Td><Td>Enter 或空白鍵開啟面板。</Td></tr>
         <tr><Td>AgentFabDock</Td><Td>button，aria-label，aria-haspopup=menu，aria-expanded</Td><Td>→ 貼邊，↑ / ↓ 每次移動 16 px，← 或 Home 回右下角。Shift+F10 開選單，拖曳時按 Esc 取消。</Td></tr>
       </tbody>
-    </table>
+    </DocTable>
   ),
 }

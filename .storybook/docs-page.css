@@ -1,108 +1,61 @@
-/* BL-007 移交前只在此處對應 Workspace 的 document 外觀。
-   依據 workspace/apps/repo-health/rich-text-principles.json，實作見 platform-ui 的 RichTextContent。
-   DS 提供文件外觀後，改用同一入口並刪除對應值。Storybook 只保留容器、錨點和預覽隔離。 */
+/* 自動「文件」頁:只寫 Storybook 的哪個節點套文件樣式的哪個樣式名。
+   樣子與數值的唯一正本 = packages/design-system/src/styles/document.css,這裡不寫字級、顏色、距離。
+   除此之外只留三件 Storybook 專屬的事:頁面底色與頁首距離、把 Storybook 預設樣式歸零、Markdown 多包的那層 div。 */
 @reference "tailwindcss";
 @reference "../packages/design-system/src/tokens/typography/typography.css";
+@reference "../packages/design-system/src/tokens/color/semantic.css";
+@reference "../packages/design-system/src/tokens/radius/radius.css";
+@reference "../packages/design-system/src/styles/document.css";
 
 #storybook-docs .sbdocs-wrapper:has(> .sbdocs-content > [data-ds-docs]) {
   background-color: var(--canvas);
-  --document-title-gap: calc(var(--font-body-lg-size) * 2.5);
-  padding-block-start: var(--document-title-gap);
+  /* 頁名上方 = 標題 1 上方;用 padding,捲到頂時底色才蓋得到 */
+  padding-block-start: calc(var(--font-body-lg-size) * 2.5);
 }
 
 #storybook-docs [data-ds-docs] {
-  /* 只排文件標題和正文。Markdown 有多個區塊時會多包一層 div。 */
+  /* 文件標題和正文。Markdown 有多個區塊時會多包一層 div。 */
   &,
   & > :is(header, .sb-anchor),
   & > :is(header, .sb-anchor) > [data-ds-prose],
   & > :is(header, .sb-anchor) > [data-ds-prose] > div {
     & > :is(h1, h2, h3, h4, p, ul, ol, blockquote, pre, table, hr) {
-      @apply text-body-lg;
-      max-inline-size: min(100%, 760px);
-      margin-block: var(--layout-space-tight) 0;
-      font-family: var(--font-sans);
-      color: var(--foreground);
-      overflow-wrap: anywhere;
-    }
-
-    & > :is(h1, h2, h3, h4) {
       border: 0;
       padding: 0;
+      margin: 0;
       letter-spacing: normal;
       text-transform: none;
     }
 
-    & > h1 {
-      @apply text-h2 font-bold;
-      margin-block-start: 0;
-    }
-
-    & > h1:not(:first-child) {
-      margin-block-start: var(--document-title-gap);
-    }
-
-    & > h2 {
-      @apply text-h3 font-bold;
-      margin-block-start: calc(var(--font-body-lg-size) * 2);
-    }
-
-    & > h3 {
-      @apply text-h4 font-medium;
-      margin-block-start: calc(var(--font-body-lg-size) * 1.5);
-    }
-
-    & > h4 {
-      @apply text-h5 font-medium;
-      margin-block-start: calc(var(--font-body-lg-size) * 1.25);
-    }
+    & > p { @apply document-text document-gap; }
+    & > :is(ul, ol) { @apply document-list document-gap; }
+    & > blockquote { @apply document-quote document-gap; }
+    & > pre { @apply document-pre document-gap; }
+    & > table { @apply document-table document-measure document-gap; }
+    & > hr { @apply document-rule; }
+    & > h1 { @apply document-h1; }
+    & > h2 { @apply document-h2 document-gap-h2; }
+    & > h3 { @apply document-h3 document-gap-h3; }
+    & > h4 { @apply document-h4 document-gap-h4; }
   }
 
   & > :is(header, .sb-anchor) > [data-ds-prose] {
     display: contents;
 
+    /* 項目、引言、格子裡的段落:沿用外層的字,彼此照文件的塊距 */
     & li,
     & :is(li, blockquote, td, th) p {
       font: inherit;
       color: inherit;
       margin: 0;
     }
+    & :is(li, blockquote, td, th) > p:not(:first-child) { @apply document-gap; }
+    & li + li,
+    & li > :is(ul, ol) { @apply document-gap-tight; }
+    & li > :is(ul, ol) { @apply document-list; margin-block-end: 0; }
+    & tr { border: 0; background: none; }
 
-    /* 內文沿用 agent-panel.spec.md「代理回覆的內文」與 Workspace RichTextContent。
-       清單縮排、相鄰項目間距及引言縮排不隨版面密度改變。 */
-    --document-list-indent: calc(var(--spacing, 0.25rem) * 5);
-    --document-list-gap: var(--spacing, 0.25rem);
-    --document-quote-indent: calc(var(--spacing, 0.25rem) * 3);
-
-    & ul { list-style-type: disc; }
-    & ol { list-style-type: decimal; }
-    & :is(ul, ol) { padding-inline-start: var(--document-list-indent); }
-    & li + li { margin-top: var(--document-list-gap); }
-    & a {
-      color: var(--primary);
-      text-decoration: underline;
-      text-underline-offset: 0.125em;
-    }
-    & a:hover { color: var(--primary-hover); }
-    & a:active { color: var(--primary-active); }
-    & code {
-      font-family: var(--font-mono);
-      @apply text-body;
-      color: var(--foreground);
-      background-color: var(--muted);
-      border-color: var(--divider);
-    }
-    & blockquote {
-      padding-inline-start: var(--document-quote-indent);
-      border-inline-start: 2px solid var(--border);
-      color: var(--fg-secondary);
-    }
-    & pre {
-      @apply text-body;
-      overflow-x: auto;
-      padding: var(--field-px);
-      border-radius: var(--radius-md);
-      font-family: var(--font-mono);
-      background-color: var(--muted);
-    }
+    /* Storybook 給行內程式碼的外框與外距 */
+    & :not(pre) > code { border: 0; margin: 0; }
   }
 }

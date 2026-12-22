@@ -3,9 +3,9 @@
  *
  * ── 消費的 SSOT ──
  * - components: [Storybook Title, Description, Primary, Controls, Stories]
- * - patterns: [文件正文暫接 Workspace 文件版，移交條件見 docs-page.css]
- * - tokens: [--font-h2-size, --font-body-lg-size, --layout-space-tight, --foreground, --canvas]
- * - spec refs: ds-canonical/rules/story-rules.md、tokens/color/color.spec.md「主題」
+ * - 文件樣式: packages/design-system/src/styles/document.css，docs-page.css 只寫節點對應
+ * - 標題幾級: 元件名 = 標題 1、每一則範例名稱 = 標題 2，範例裡的說明由 stories-helpers/examples/section-heading.tsx 往下接
+ * - spec refs: tokens/typography/typography.spec.md「文件樣式」、ds-canonical/rules/story-rules.md、tokens/color/color.spec.md「主題」
  */
 import { useContext, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import {
@@ -15,11 +15,9 @@ import {
   Description,
   DocsContext,
   DocsStory,
-  HeaderMdx,
   Heading,
   Primary,
   Stories,
-  Subheading,
   Subtitle,
   Title,
   anchorBlockIdFromId,
@@ -56,11 +54,30 @@ export function DocumentDescription(props: ComponentProps<typeof Description>) {
 
 // Docs 不會自動執行 play。共用起點只畫一次，個別結果連回可操作的 Story。
 // 須明確指定相同的 docs.previewGroup 和 render，避免把不同參數的範例自動歸在一起。
+// 每一則範例名稱都是同一級標題，範例裡的段落與規則才有兩級可以往下排。
+function StoryBlock(props: ComponentProps<typeof DocsStory>) {
+  const { story } = useOf(props.of, ['story'])
+  // 首則由 Examples 自己排標題與說明
+  if (props.expanded === false) return <DocsStory {...props} />
+  return (
+    <Anchor storyId={story.id}>
+      <Heading>{story.name}</Heading>
+      <Description of={props.of} />
+      <Canvas
+        of={props.of}
+        withToolbar={story.parameters.docs?.canvas?.withToolbar ?? props.withToolbar}
+        story={{ __forceInitialArgs: props.__forceInitialArgs, __primary: props.__primary }}
+        source={{ __forceInitialArgs: props.__forceInitialArgs }}
+      />
+    </Anchor>
+  )
+}
+
 export function DocumentStory(props: ComponentProps<typeof DocsStory>) {
   const { story } = useOf(props.of, ['story'])
   const stories = useContext(DocsContext).componentStories()
   const group = story.parameters.docs?.previewGroup
-  if (!group) return <DocsStory {...props} />
+  if (!group) return <StoryBlock {...props} />
 
   const keys = Object.keys(story.initialArgs)
   const variants = stories.filter(item =>
@@ -72,13 +89,13 @@ export function DocumentStory(props: ComponentProps<typeof DocsStory>) {
   )
   // 主範例有自己的標題與 Controls，保留 Storybook 原本的呈現。
   if (variants.length < 2 || variants[0] === stories[0] || !variants.includes(story)) {
-    return <DocsStory {...props} />
+    return <StoryBlock {...props} />
   }
   if (variants[0] !== story) return null
 
   return (
     <Anchor storyId={story.id}>
-      <Subheading>{group}</Subheading>
+      <Heading>{group}</Heading>
       <div data-ds-prose="" data-layout-space="md">
         <ul>
           {variants.map(item => (
@@ -111,7 +128,7 @@ function Examples({ onlyPrimary }: { onlyPrimary: boolean }) {
   const { story } = useOf('story', ['story'])
   // Primary 不套用 Stories 的篩選。第一則若只供測試，交給 Stories 列出公開範例。
   if (!sharedParameters.docs.stories.filter(story) || story.usesMount) {
-    return <Stories title={onlyPrimary ? '範例' : <HeaderMdx as="h2" id="stories">範例</HeaderMdx>} />
+    return <Stories title={onlyPrimary ? <></> : <span id="stories" />} />
   }
 
   return (
@@ -125,7 +142,8 @@ function Examples({ onlyPrimary }: { onlyPrimary: boolean }) {
       <Controls />
       <Stories
         includePrimary={false}
-        title={<HeaderMdx as="h2" id="stories">其他範例</HeaderMdx>}
+        // 每一則範例名稱已經是標題 2，這裡只留 #stories 連結的落點
+        title={<span id="stories" />}
       />
     </>
   )
@@ -137,7 +155,7 @@ export default function DesignSystemDocs() {
 
   // 側欄中的「展示」是頁面類型。頁首保留元件、模式或設計變數本身的名稱。
   const name = title.replace(/\/展示$/, '').split('/').pop()
-  // 僅剩首則時沒有「其他範例」段落。原來的 #stories 連結仍可回到這頁的範例。
+  // 僅剩首則時沒有其他範例。原來的 #stories 連結仍可回到這頁的範例。
   const stories = Object.values(csfFile.stories)
   const onlyPrimary = stories.filter(sharedParameters.docs.stories.filter).length === 1
   return (

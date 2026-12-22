@@ -3,9 +3,8 @@ import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
-import { H3, Desc, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/DateGrid/設計規格',
@@ -73,7 +72,7 @@ const AnatomyBox = ({
   children?: React.ReactNode
 }) => (
   <div
-    className="rounded-md px-2 py-1 text-[11px] font-mono border border-dashed flex items-center justify-center"
+    className="rounded-md px-2 py-1 text-caption font-mono border border-dashed flex items-center justify-center"
     style={{
       borderColor: `var(--${color})`,
       backgroundColor: `var(--${color}-subtle)`,
@@ -137,8 +136,7 @@ export const Overview = {
 
       <div>
         <H3>屬性速查</H3>
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable align="middle">
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -169,9 +167,7 @@ export const Overview = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -189,17 +185,10 @@ const Z = {
 }
 
 const Legend = ({ c, label }: { c: typeof Z.pad; label: string }) => (
-  <span className="inline-flex items-center gap-1 text-[10px]">
+  <span className="inline-flex items-center gap-1 text-caption">
     <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
     <span className="font-medium" style={{ color: c.text }}>{label}</span>
   </span>
-)
-
-const PropRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
-    <span className="text-[11px] text-fg-muted font-medium w-[84px] shrink-0 pt-0.5">{label}</span>
-    <div className="flex-1 text-[12px] font-mono text-fg-secondary">{children}</div>
-  </div>
 )
 
 export const Inspector = {
@@ -240,13 +229,11 @@ export const Inspector = {
           {/* Right: Inspect panel */}
           <div className="w-[340px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
             <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-              <span className="text-[12px] font-semibold text-foreground">日期格規格</span>
+              <SpecLabel tone="foreground" className="font-semibold">日期格規格</SpecLabel>
             </div>
 
             <div className="px-4 py-1">
-              <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">尺寸與間距</span>
-              </div>
+              <PropGroupTitle>尺寸與間距</PropGroupTitle>
               <PropRow label="每張月曆內距">左右 --item-px、上下 --field-px · md 12</PropRow>
               <PropRow label="月份並排">不設 gap · 兩張各自的內距相加(md 24)</PropRow>
               <PropRow label="日格尺寸">h-field-sm · 28×28 (md) / 32×32 (lg)</PropRow>
@@ -256,18 +243,14 @@ export const Inspector = {
             </div>
 
             <div className="px-4 py-1">
-              <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">字體</span>
-              </div>
+              <PropGroupTitle>字體</PropGroupTitle>
               <PropRow label="月份標題">text-body · font-medium</PropRow>
               <PropRow label="星期標頭">text-body · font-medium</PropRow>
               <PropRow label="日格">text-body · font-normal</PropRow>
             </div>
 
             <div className="px-4 py-1">
-              <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">狀態色</span>
-              </div>
+              <PropGroupTitle>狀態色</PropGroupTitle>
               <PropRow label="選取底色"><TokenCell token={PARTS.daySelected.bg} /></PropRow>
               <PropRow label="選取文字"><TokenCell token={PARTS.daySelected.text} /></PropRow>
               <PropRow label="今天底線"><TokenCell token="--primary" /></PropRow>
@@ -276,9 +259,7 @@ export const Inspector = {
             </div>
 
             <div className="px-4 py-1 pb-3">
-              <div className="py-2 border-b border-divider">
-                <span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">外觀</span>
-              </div>
+              <PropGroupTitle>外觀</PropGroupTitle>
               <PropRow label="日格圓角">rounded-full · 圓形</PropRow>
               <PropRow label="鍵盤焦點">一般格內描邊 2px，選中格向內 3px 畫 1px 白線</PropRow>
               <PropRow label="滑過時">立即換色</PropRow>
@@ -302,8 +283,7 @@ export const ColorMatrix = {
         <H3>日格狀態 × Token 對照</H3>
         <Desc>選中今天時，實心底色保留，底線改用 on-emphasis。</Desc>
       </div>
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead>
             <tr>
               <Th>狀態</Th>
@@ -323,21 +303,18 @@ export const ColorMatrix = {
                   <Td mono>
                     <div className="flex flex-col gap-0.5">
                       <TokenCell token={p.border} />
-                      {p.extra && <span className="text-fg-muted text-[10px]">{p.extra}</span>}
+                      {p.extra && <SpecLabel>{p.extra}</SpecLabel>}
                     </div>
                   </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       <div>
         <H3>其他區塊 Token</H3>
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -359,9 +336,7 @@ export const ColorMatrix = {
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -382,8 +357,7 @@ export const SizeMatrix = {
         </Desc>
       </div>
 
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead>
             <tr>
               <Th>區塊</Th>
@@ -430,9 +404,7 @@ export const SizeMatrix = {
               <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距(date-grid.spec.md「Spacing canonical」)</Td>
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       <div className="flex flex-wrap gap-6 items-start">
         <div className="flex flex-col gap-2">
@@ -550,7 +522,7 @@ export const Accessibility = {
   render: () => (
     <ExampleStack className="max-w-3xl text-body">
       <section>
-        <H3 paragraph>讀屏標記</H3>
+        <H3>讀屏標記</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><code>role="grid"</code> 標示日期表格</li>
           <li><code>role="gridcell"</code> + <code>aria-selected</code> 標示日期格和選取狀態</li>
@@ -560,7 +532,7 @@ export const Accessibility = {
         </ul>
       </section>
       <section>
-        <H3 paragraph>鍵盤導覽</H3>
+        <H3>鍵盤導覽</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><kbd>←</kbd> <kbd>→</kbd> 移動一天，焦點移動時不會選取</li>
           <li><kbd>↑</kbd> <kbd>↓</kbd> 切週</li>

@@ -10,8 +10,7 @@ import {
 } from './carousel'
 import { CITY_PHOTOS, demoPhoto } from './_carousel-demo'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Carousel/設計規格',
@@ -71,8 +70,7 @@ export const Overview: Story = {
 
       <div>
         <H3>結構說明</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>區塊</Th><Th>角色</Th><Th>關鍵 CSS</Th></tr></thead>
             <tbody>
               <tr><Td mono>Carousel</Td><Td>根容器(role=region),onKeyDownCapture 鍵盤導覽,提供 context</Td><Td mono>relative · group/carousel</Td></tr>
@@ -82,15 +80,12 @@ export const Overview: Story = {
               <tr><Td mono>CarouselNext</Td><Td>右箭頭,移入指標或鍵盤聚焦時顯示</Td><Td mono>absolute right-3 top-1/2 · opacity-0 → hover 100%</Td></tr>
               <tr><Td mono>CarouselDots</Td><Td>底部中央指示器(scrollSnaps &gt; 1 才渲染)</Td><Td mono>absolute bottom-3 left-1/2</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>屬性速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -104,9 +99,7 @@ export const Overview: Story = {
                 <tr key={p as string}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -146,13 +139,13 @@ const InspectorInner = () => {
         <CarouselNext wrapperClassName={simulateHover ? 'opacity-100' : undefined} />
         <CarouselDots />
       </Carousel>
-      <table className="text-caption border-collapse">
+      <DocTable>
         <thead><tr><Th>部位</Th><Th>位置與顯示條件</Th></tr></thead>
         <tbody>
           <tr><Td>切換箭頭</Td><Td>左右各內縮 12px，垂直置中。{simulateHover ? '目前固定顯示。' : '指標移入或鍵盤聚焦時顯示。'}</Td></tr>
           <tr><Td>指示點</Td><Td>底部內縮 12px，水平置中，選中時寬度增加至 24px。</Td></tr>
         </tbody>
-      </table>
+      </DocTable>
     </div>
   )
 }
@@ -181,8 +174,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>切換箭頭</H3>
         <Desc>預設使用圓形 tertiary 按鈕，邊框沿用 Button，底色改用不透明的 --surface-raised，沒有額外陰影。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Shadow</Th><Th>Opacity</Th></tr></thead>
             <tbody>
               <tr>
@@ -221,16 +213,13 @@ export const ColorMatrix: Story = {
                 <Td mono>0 + pointer-events-none</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>照片上的指示點</H3>
         <Desc>照片上固定使用深色模式的顏色。目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
               <tr>
@@ -267,9 +256,7 @@ export const ColorMatrix: Story = {
                 </Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -286,8 +273,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>固定尺寸</H3>
         <Desc>箭頭沿用按鈕尺寸，指示點維持固定大小。圖片高度由外層版面或長寬比決定。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>元素</Th><Th>Size</Th><Th>理由</Th></tr></thead>
             <tbody>
               <tr>
@@ -327,9 +313,7 @@ export const SizeMatrix: Story = {
                 <Td>與 arrow offset 對稱</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),

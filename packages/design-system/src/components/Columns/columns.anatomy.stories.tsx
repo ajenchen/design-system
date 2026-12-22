@@ -11,7 +11,7 @@ import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
@@ -101,13 +101,13 @@ export const Overview: Story = {
       </div>
       <div>
         <H3>屬性速查</H3>
-        <table className="text-caption border-collapse">
+        <DocTable>
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
           <tbody>
             <tr><Td mono>children</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>兩個子元素依序從左到右或從上到下排列。只顯示一組時會占滿整行。</Td></tr>
             <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>套用到外層容器，例如 <code>aria-label</code></Td></tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </ExampleStack>
   ),

@@ -27,10 +27,9 @@ import {
   ChartLegendContent,
   type ChartConfig,
 } from './chart'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { AREA_FILL_OPACITY, AREA_STROKE_WIDTH, PIE_ANIMATION_BEGIN } from './_chart-style'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Chart/設計規格',
@@ -100,8 +99,7 @@ export const Overview: Story = {
 
       <div>
         <H3>API 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Export</Th><Th>角色</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td mono>ChartContainer</Td><Td>容器</Td><Td>自動產生各系列的顏色變數 --color-{'{key}'}</Td></tr>
@@ -112,9 +110,7 @@ export const Overview: Story = {
               <tr><Td mono>ChartLegendContent</Td><Td>legend 視覺</Td><Td>顯示各系列名稱和色塊</Td></tr>
               <tr><Td mono>ChartStyle</Td><Td>系列配色</Td><Td>由 ChartContainer 自動套用</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),
@@ -215,8 +211,7 @@ export const CategoryTokens: Story = {
       <div>
         <H3>五種系列色</H3>
         <Desc>使用圖表專屬色，避免按鈕等互動元件換色時改變資料系列的意義。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Token</Th><Th>淺色</Th><Th>深色</Th><Th>建議</Th></tr></thead>
             <tbody>
               <tr><Td><TokenCell token="--chart-1" display="fill-chart-1" /></Td><Td mono>blue-6</Td><Td mono>blue-6</Td><Td>第一類別(主要)</Td></tr>
@@ -225,9 +220,7 @@ export const CategoryTokens: Story = {
               <tr><Td><TokenCell token="--chart-4" display="fill-chart-4" /></Td><Td mono>yellow-7</Td><Td mono>yellow-6</Td><Td>第四類別</Td></tr>
               <tr><Td><TokenCell token="--chart-5" display="fill-chart-5" /></Td><Td mono>deep-orange-6</Td><Td mono>deep-orange-6</Td><Td>第五類別</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -240,8 +233,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>座標、提示與圖例</H3>
         <Desc>長條圖以色帶標示指向的區域，折線圖則顯示一條比網格更深的線。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>區塊</Th><Th>Token / utility</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td>整體文字</Td><Td mono>text-caption</Td><Td>所有 chart 內部文字(axis / legend / tooltip)預設 caption 大小</Td></tr>
@@ -257,9 +249,7 @@ export const ColorMatrix: Story = {
               <tr><Td>滑過指示(長條圖的帶)</Td><Td><TokenCell token="--neutral-hover" display="fill-neutral-hover" /></Td><Td>與資料表格列的滑過同色</Td></tr>
               <tr><Td>滑過指示(折線等的線)</Td><Td><TokenCell token="--border" display="stroke-border" /></Td><Td>比網格線高一階,看得出是滑過指示、不是網格</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
     </div>

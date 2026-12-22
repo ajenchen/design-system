@@ -445,7 +445,7 @@ const CONTROL_MUTANTS = [
   ['沒有名稱時明寫 aria-label={undefined},蓋掉把手名稱', controlMutant('components/Slider/slider.tsx', /return \{ 'aria-label': ownName \}/u, "return { 'aria-label': undefined }"),
     ['範圍滑桿(沒有任何名稱)', '三把手滑桿']],
   ['Field 內兩顆把手都只指欄位標籤', controlMutant('components/Slider/slider.tsx', /'aria-labelledby': `\$\{fieldLabelId\} \$\{id\}`/u, "'aria-labelledby': fieldLabelId"), ['範圍滑桿(Field 內)']],
-  ['非唯讀一律 tabIndex 0(停用也停 Tab)', controlMutant('components/Slider/slider.tsx', /\{\.\.\.\(fieldReadonly \? \{ tabIndex: -1 \} : \{\}\)\}/u, 'tabIndex={fieldReadonly ? -1 : 0}'),
+  ['把手一律 tabIndex 0(停用也停 Tab)', controlMutant('components/Slider/slider.tsx', /\{\.\.\.thumbNameProps\(i\)\}\n/u, '{...thumbNameProps(i)}\n          tabIndex={0}\n'),
     ['Field 停用的滑桿', 'disabled 的滑桿']],
   ['滑桿不接說明', controlMutant('components/Slider/slider.tsx', / +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, ''), ['滑桿 的 aria-describedby']],
   ['可以點的 / 停用的評分不接說明', controlMutant('components/Rating/rating.tsx', /(\{\.\.\.nameProps\}\n) +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, '$1'), ['評分 的 aria-describedby', '停用的評分 的 aria-describedby']],
@@ -472,7 +472,7 @@ const CONTROL_MUTANTS = [
     [`${name} 的欄位標籤蓋掉自帶的 aria-label`, controlMutant(file, /\((?:props|rest)\['aria-label'\] \? undefined : fieldLabelId\)/u, 'fieldLabelId'), keys.map((key) => `${key}(自帶 aria-label)`)],
     [`${name} 的欄位標籤蓋掉自帶的 aria-labelledby`, controlMutant(file, /(?:props|rest)\['aria-labelledby'\] \?\? \(/u, '('), keys.map((key) => `${key}(自帶 aria-labelledby)`)],
   ]),
-  ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : isChecked\}/u, 'aria-checked={isChecked}'), ['唯讀半選']],
+  ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : resolvedChecked\}/u, 'aria-checked={resolvedChecked === true}'), ['唯讀半選']],
 ]
 
 const FIELD_TSX = 'components/Field/field.tsx'

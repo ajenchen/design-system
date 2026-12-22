@@ -43,7 +43,7 @@
  * - components: [Button(text iconOnly:觸發鈕、⋯;尺寸 = `size`,預設 sm), ButtonGroup + ButtonDivider(分隔線幾何 = action-bar.spec.md「分隔線幾何」唯一實作),
  *   DropdownMenu(Content / Separator;選單鍵盤與浮層由它 own)]
  * - hooks: [useOverflowCollapse(registerItem / registerTrigger / registerDivider / overflowIndicesOf / iconOnlyIndices / menuIndices / overflowsAfterCollapse)]
- * - lib: [toolbar-keyboard(useToolbarKeyboard、ToolbarRadiosContext;判定在 roving-list-keyboard)、flatten-fragments(攤平 children)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
+ * - lib: [toolbar-keyboard(useToolbarKeyboard、ToolbarRadiosContext;判定在 roving-list-keyboard)、flatten-children(攤平 children)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
  * - patterns: [action-bar(第五、六、七節), header-canonical(ChromeHeader 只排版、不收合)]
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
@@ -56,7 +56,7 @@ import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/bu
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { flattenFragments } from '@/design-system/lib/flatten-fragments'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
@@ -125,7 +125,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
   const collapse = useOverflowCollapse<HTMLDivElement>()
   const labels = useI18nLabels('toolbar', TOOLBAR_DEFAULT_LABELS, labelsOverride)
   // 攤平 Fragment:要看到直屬的 ToolbarGroup / ToolbarOverflowMenu 才能放線、判模式
-  const flat = flattenFragments(children)
+  const flat = flattenChildren(children)
   const isGroup = (c: React.ReactNode): c is React.ReactElement<ToolbarGroupProps> => React.isValidElement(c) && c.type === ToolbarGroup
   const mode: 'end' | 'group' = flat.some((c) => isGroup(c) && c.props.overflow != null) ? 'group' : 'end'
   const hasProductMenu = flat.some((c) => React.isValidElement(c) && c.type === ToolbarOverflowMenu)

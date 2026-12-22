@@ -1113,34 +1113,27 @@ try {
     }
   } else {
     const problems = []
-    // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋兩項也由第 0 片驗
+    // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
-    if (!SHARD || SHARD.k === 0) {
-      const baseline = await runVariant(page, '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)', null)
-      report(baseline)
-      const baseRed = redIds(baseline.checks)
-      if (baseRed.length) {
-        console.log(verdictRedLine(baseRed))
-        problems.push(`現行原始碼本身就紅(${baseRed.join(' / ')}),突變的紅燈無法歸因`)
-      }
-      contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
-    } else console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
+    const withBaseline = !SHARD || SHARD.k === 0
+    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
-    for (const env of new Set(RUN.map((m) => m.env).filter(Boolean))) {
-      const clean = await runVariant(page, `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, null, env)
-      report(clean)
-      const cleanRed = redIds(clean.checks)
-      if (cleanRed.length) problems.push(`依賴環境「${env.title}」的乾淨基準就紅(${cleanRed.join(' / ')}):在這個環境裡做的突變,紅燈無法歸因`)
-    }
-    // 突變彼此獨立:分 LANES 條 lane 並行跑(第一條沿用上面那個分頁),結果依 MUTANTS 的順序回報
-    const results = new Array(RUN.length)
+    const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
+    // 每一趟彼此獨立:基準、環境基準、突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條沿用上面那個分頁),再照佇列的順序回報。
+    // 基準原本單獨先跑,只用一個核;多帶基準的那幾格因此跑滿 25 分被切掉(run 51017998333)
+    const queue = [
+      ...(withBaseline ? [{ title: '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)' }] : []),
+      ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env })),
+      ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
+    ]
+    const results = new Array(queue.length)
     const lanePages = [page]
-    for (let i = 1; i < Math.min(LANES, RUN.length); i += 1) {
+    for (let i = 1; i < Math.min(LANES, queue.length); i += 1) {
       const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
       laneBrowsers.push(b)
       lanePages.push(await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage())
@@ -1148,12 +1141,12 @@ try {
     let next = 0
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
-      for (let i = next++; i < RUN.length && !laneFailure; i = next++) {
-        const m = RUN[i]
+      for (let i = next++; i < queue.length && !laneFailure; i = next++) {
+        const { title, m, env } = queue[i]
         try {
-          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, mutantFor(SOURCE_ROOT, m.file, m.apply), m.env)
+          results[i] = await runVariant(lanePage, title, m ? mutantFor(SOURCE_ROOT, m.file, m.apply) : null, env)
         } catch (error) {
-          if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
+          if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
           laneFailure ??= error
           throw error
         }
@@ -1161,9 +1154,20 @@ try {
     }))
     const rejected = settled.find((r) => r.status === 'rejected')
     if (rejected) throw rejected.reason
-    for (const [i, m] of RUN.entries()) {
+    for (const [i, { m, env }] of queue.entries()) {
       const result = results[i]
       report(result)
+      if (!m) {
+        const baseRed = redIds(result.checks)
+        if (!env) contractIds = result.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+        if (baseRed.length) {
+          console.log(verdictRedLine(baseRed))
+          problems.push(env
+            ? `依賴環境「${env.title}」的乾淨基準就紅(${baseRed.join(' / ')}):在這個環境裡做的突變,紅燈無法歸因`
+            : `現行原始碼本身就紅(${baseRed.join(' / ')}),突變的紅燈無法歸因`)
+        }
+        continue
+      }
       const red = redIds(result.checks)
       const want = [...m.expectRed].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
