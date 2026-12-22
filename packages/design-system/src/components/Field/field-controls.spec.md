@@ -396,7 +396,7 @@ View 的消費者:
 
 **例外表**(唯一去處,禁散落各元件 spec):
 - **boolean** → 顯示 unchecked 狀態(非空白非 dash)
-- **disabled** → 顏色一律 `text-fg-disabled`(M24:disabled 顯著性 > muted)。文字寫「同該情境的上文(`-` 或空白)」是 AI 2026-07-14 補記,上面的 user 原話沒有講停用;現在 Input / Textarea / 有 `placeholder` 的 Select 畫提示字,其他欄位畫 `-`,各欄位不同是已知的不一致,先不改畫面(BL-NEW-1)
+- **disabled** → 顏色一律 `text-fg-disabled`(M24:disabled 顯著性 > muted)。文字寫「同該情境的上文(`-` 或空白)」是 AI 2026-07-14 補記,上面的 user 原話沒有講停用;現在 Input / Textarea / 有 `placeholder` 的 Select 畫提示字,其他欄位畫 `-`,各欄位不同是已知的不一致,先不改畫面(BL-835)
 
 ### DataTable 整合
 
