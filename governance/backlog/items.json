@@ -11546,7 +11546,7 @@
         }
       ],
       "order": 51,
-      "orderReason": "排 0.1.0-beta.168(goals 包);寫入與讀取都在,剩這一版最後一個合回點記帳後讀回,和「如期」的讀數",
+      "orderReason": "排 0.1.0-beta.168:CI 輪數、退回重做、說好的時間都有地方記也讀得到;剩退回重做還沒有一包記過(下一個合回點起帶 returns)、說好的時間要在做完時補 --done-at,和這一版最後一個合回點記帳後讀回",
       "suggestion": "讀本機對話紀錄的 usage 欄位,每個合回點記一次各包實際 token / 牆鐘 / 必修數 / CI 第一次讀回;預算對實際有讀回與超支動作;防線健康的發現自動開待辦或停下,不只印。",
       "evidence": [
         "tmp/work-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
@@ -11578,7 +11578,12 @@
         "2026-12-22 goals 包(2bca18e87):帳本收「量不到」(3cb621961)、到綠的輪數與涵蓋範圍由記帳自己算,都在整合分支;這一版合完後讀 release:status 的合回點趨勢",
         "還沒結的兩段原話:「盡可能地加速且最有效率」已有落地處(依改動選 job);「品質如期完美完整為前提」裡的「如期」還沒有讀數,接手就是本項",
         "2026-12-22 業界對照(governance/planning/2026-12-22-governance-practice-benchmark.md「真正的差距」A、E):發布批次偏大(167 之後約 6 天、1,708 個 commit 未發),這一版 72 次第一次讀回只有 10 次綠。release:status 只印不擋,加三行:上一版到現在幾天;每個使用者交代的項從登記到發布幾天(中位數與最久);第一次讀回的綠燈率。讀數出來後再問使用者以後要不要分批連續發",
-        "2026-12-22 release:status 在 f9febe3c6 的輸出(只讀,exit 0):G-09 花多久與卡在哪讀得到(第 44–48 行),有沒有趕上說好的時間沒有正本可比;G-22 首讀綠 10 ÷ 69(第 48 行),帳本 68 筆裡 32 筆有輪數、4 筆被取消、32 筆(2026-12-16 到 2026-12-19)沒有;G-31 還有 65 個合回 commit 沒記(第 95 行)。這一項要等 168-mp-next13 之後的合回記進帳本才算完"
+        "2026-12-22 release:status 在 f9febe3c6 的輸出(只讀,exit 0):G-09 花多久與卡在哪讀得到(第 44–48 行),有沒有趕上說好的時間沒有正本可比;G-22 首讀綠 10 ÷ 69(第 48 行),帳本 68 筆裡 32 筆有輪數、4 筆被取消、32 筆(2026-12-16 到 2026-12-19)沒有;G-31 還有 65 個合回 commit 沒記(第 95 行)。這一項要等 168-mp-next13 之後的合回記進帳本才算完",
+        "2026-12-22 g22-rounds 包:scripts/tools/agent-token-readback.mjs --backfill-rounds 把沒有輪數的 50 筆讀回來 —— 49 筆有數、168-mp29 那一輪被取消,寫「讀不到」的 0 筆;重跑補 0 筆、檔案雜湊不變。結果在 governance/merge-points/ledger.json 的 ci.rounds 與 ci.roundsRead",
+        "2026-12-22 g22-rounds 包:記帳那個 commit 之前就推過、讀回過的輪另記在 ci.roundsRead.earlier(earlierRounds),已讀過的 26 筆一起補這一欄。這一版 75 筆:自己算出來 57 筆共 63 輪、之前另讀回 20 輪、只有手填 12 筆共 18 輪、被取消 5 筆、還沒收 1 筆、量不到 0 筆(scripts/lib/defense-health.mjs mergePointCounts 讀這份帳本)",
+        "2026-12-22 g22-rounds 包:退回重做次數 = 草稿 returns(scripts/schemas/shared-drafts.schema.json)→ merge-point --apply 帶進包 × 目標表 → --record 寫 packages[].returns;沒寫記量不到、不當 0。舊的 385 包次沒有紀錄,沒有回頭猜",
+        "2026-12-22 g22-rounds 包:說好的時間 = 帳本 promises(--promise 寫、改期加一筆要寫原因、--done-at 只寫一次),release:status「這一版走到哪」印說好 / 趕上 / 晚了 / 還沒到;這一版已記 2 筆(其中改期 1 次),都還沒做完",
+        "2026-12-22 g22-rounds 包:2026-12-19 記追蹤的兩句過時訊息(--record 的「CI 紅修正再推用 --ci-rounds」「涵蓋 N 個合回 merge commit」)已改"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [

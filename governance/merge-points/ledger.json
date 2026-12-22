@@ -42713,6 +42713,81 @@
           "at": "2026-12-22T07:15:01.909Z"
         },
         {
+          "pkg": "g22-rounds",
+          "goals": {
+            "G1": "部分",
+            "G2": "滿足",
+            "G3": "部分",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {
+            "G1": "BL-313",
+            "G3": "BL-313",
+            "G4": "BL-313"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 2,
+            "derived": [
+              {
+                "decision": "說好的時間記在合回點帳本,改期加一筆、舊的照它自己的時間判",
+                "item": "BL-313",
+                "shown": "看不到:只多帳本一欄與 release:status 一行,產品與範例畫面不變"
+              },
+              {
+                "decision": "同一批合回在記帳那個 commit 之前讀回過的輪另外印,不加進到綠的輪數",
+                "item": "BL-313",
+                "shown": "看不到:只影響帳本與 release:status 的文字,產品與範例畫面不變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 600000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 100,
+            "source": "派工單:新處理 60 萬 token、牆鐘 60 分鐘(加派 G-09 後目標改 21:25Z)。代理 1 與治理 100% 派工單沒寫,是實作者照內容填的"
+          },
+          "returns": {
+            "count": 0
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 1,
+            "where": [
+              "g22-rounds.md"
+            ]
+          },
+          "at": "2026-12-22T20:58:24.152Z"
+        },
+        {
           "pkg": "gapclose",
           "goals": {
             "G1": "不適用",
@@ -48067,6 +48142,10 @@
               "item": "BL-807"
             },
             {
+              "pkg": "g22-rounds",
+              "item": "BL-313"
+            },
+            {
               "pkg": "goals",
               "item": "BL-279"
             },
@@ -48155,6 +48234,10 @@
             {
               "pkg": "consumer",
               "item": "BL-525"
+            },
+            {
+              "pkg": "g22-rounds",
+              "item": "BL-313"
             },
             {
               "pkg": "prod",
@@ -48421,6 +48504,10 @@
             {
               "pkg": "coord-mpalign",
               "item": "BL-773"
+            },
+            {
+              "pkg": "g22-rounds",
+              "item": "BL-313"
             },
             {
               "pkg": "menus",
