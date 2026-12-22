@@ -3,7 +3,8 @@
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間預覽 「停留(滑鼠 / 看得見的鍵盤焦點)在某一天 d 時,依正在選的那一端算出「點下去會變成」的區間,交給 DateGrid 以藍色細框畫出」
  * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#區間預覽框 「用**單日 hover 圈同一條藍色細框**(1.5px `primary-hover`)把「現在點下去,區間會變成從哪到哪」框起來」
  * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#縫與角裡的點擊 「區間預覽框亮著、指標停在縫或角裡(框仍停在上一天)時,**點下去 = 點那一天**」
- * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#鄰月日子:一條原則 「一張月曆 → 淡字顯示(月界脈絡,前後幾天可直接點);兩張以上並排 → 不渲染」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#鄰月日子:一條原則 「一張月曆 → 淡字顯示」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#鄰月日子:一條原則 「兩張以上並排 → 不渲染」
  * @gate-contract
  *   保證: DatePicker.Range 停留在某一天時,DateGrid 用單日 hover 圈同一種筆觸(1.5px primary-hover 的 ring / inset 陰影,
  *        不是會被取整的 border)在 td ::after 框出「點下去會變成」的區間:選結束日 → [開始日, 停留日]、選開始日 →

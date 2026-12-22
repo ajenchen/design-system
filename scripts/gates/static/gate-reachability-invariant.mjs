@@ -129,7 +129,7 @@ import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
 import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
-import { REGISTRY_FILE, changedRuleUnits, extraDeclaredUnits, judgeChangedRules, judgeSectionText, logicOf, markdownRange, pendingUnitCounts, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, tripwireFiles, hashSection, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
+import { REGISTRY_FILE, changedRuleUnits, extraDeclaredUnits, judgeChangedRules, judgeSectionText, judgedUnits, logicOf, markdownRange, pendingUnitCounts, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, tripwireFiles, hashSection, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ownSection, sectionOf, takeOverCoverage, vanishedRules, verifyDeclarations } from '../../lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
@@ -1263,7 +1263,7 @@ const ruleCoverageNowClean = [...ruleCoveragePendingListed].filter((file) => !ru
 const pendingUnits = pendingUnitCounts(unitsJudged.units, ruleCoveragePendingListed)
 // (k)改到就要判:規則段跟合併基底比(story-layer-drift-invariant.mjs 的 resolveBase,同一條規則不另寫)。
 // CI 找不到 base = 量具失效(沒比到不是通過);本機找不到只印「量不到」,判定交給 CI。
-const traceDiff = { status: 'skipped', changedRuleErrors: [], changedUnits: 0 }
+const traceDiff = { status: 'skipped', changedRuleErrors: [], changedUnits: 0, vanished: [] }
 if (!SELFTEST && !UPDATE) {
   const git = (args) => { const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' } }
   let mergeBase = null
@@ -1300,10 +1300,11 @@ if (!SELFTEST && !UPDATE) {
       return { program, decls: [...decls, ...(base === null ? [] : parseImplements(base, kindOf(path)).decls)], touched }
     })
     // 規則 = rule-placement.md「規則出處的存量」;判定 = lib changedRuleUnits / judgeChangedRules
-    const units = [...unitsJudged.units, ...extraDeclaredUnits(ruleFiles, allDecls, readCanonical)]
-    const changedUnits = changedRuleUnits(units, (path) => atBase(path), changedFiles, readCanonical)
+    const units = [...judgedUnits(unitsJudged), ...extraDeclaredUnits(ruleFiles, allDecls, readCanonical)]
+    const { changed: changedUnits, vanished } = changedRuleUnits(units, (path) => atBase(path), changedFiles, readCanonical)
     traceDiff.changedUnits = changedUnits.length
     traceDiff.changedRuleErrors = judgeChangedRules({ changed: changedUnits, pendingFiles: ruleCoveragePendingListed, fragments: sentenceFragments, programs, read: readCanonical, skip: inTakeOver }).errors
+    traceDiff.vanished = vanishedRules(vanished, programs, atBase)
     traceDiff.status = `合併基底 ${mergeBase.slice(0, 9)};改到 ${changedFiles.size} 個檔`
   }
 }
@@ -1466,6 +1467,8 @@ if (ruleCoverageNowClean.length) console.log(`↓ 反方向已判完、可移出
 console.log(`  反方向名單:既有規則檔還沒逐段判完 ${[...ruleCoveragePendingListed].filter((f) => !f.includes('/Synthetic/')).length} 份、${Object.values(pendingUnits).reduce((a, b) => a + b, 0)} 段;名單外的檔(含新增)照常判`)
 console.log(`  改到就要判:PR 改到的規則單位 ${traceDiff.changedUnits} 個(加、改、刪一句才算;搬位置不算);還沒判 / 還有實作沒跟上 ${traceDiff.changedRuleErrors.length} 筆${traceDiff.status === 'skipped' ? '(這次沒有和合併基底比)' : ''}`)
 for (const error of traceDiff.changedRuleErrors) console.log(`  ✗ ${error}`)
+if (traceDiff.vanished.length) console.log(`  整段拿掉或改寫到別處、原本有人實作的段 ${traceDiff.vanished.length} 個(上層沒有人宣告,掛不上去判;只列出來,不擋):`)
+for (const { ref, lost, programs } of traceDiff.vanished) console.log(`  · ${ref}(${lost} 句哪裡都找不到;實作:${programs.join('、')})`)
 const pendingUnitErrors = SELFTEST ? [] : [...ruleCoveragePendingListed].sort().flatMap((file) => {
   const recorded = baseline.ruleCoveragePending[file]
   const now = pendingUnits[file] ?? 0
@@ -1833,11 +1836,12 @@ if (SELFTEST) {
   const klJudge = ({ head = klBase, base = klBase, json = kjBase, decls = [klDecl], textOnly = [], pending = [KL], touched = [], extra = [], history = '', baseHistory = '', registry = '' }) => {
     const read = (path) => (path === KL ? head : path === KJ ? json : path === KH ? `# 沿革\n\n${history}\n` : path === REGISTRY_FILE ? JSON.stringify({ textOnlyRules: [{ reason: registry }] }) : null)
     const all = [...decls, kjDecl]
-    const { units } = ruleUnits([{ file: KL }], read, new Set(all.map((d) => d.ref)), new Set(textOnly.filter((e) => !('quote' in e) && e.rest !== true).map((e) => e.ref)))
-    const changedUnits = changedRuleUnits([...units, ...extraDeclaredUnits([{ file: KL }], all, read)], (path) => (path === KL ? base : path === KJ ? kjBase : path === KH ? `# 沿革\n\n${baseHistory}\n` : null), new Set([KL, KJ, KH, REGISTRY_FILE]), read)
+    const units = judgedUnits(ruleUnits([{ file: KL }], read, new Set(all.map((d) => d.ref)), new Set(textOnly.filter((e) => !('quote' in e) && e.rest !== true).map((e) => e.ref))))
+    const readBase = (path) => (path === KL ? base : path === KJ ? kjBase : path === KH ? `# 沿革\n\n${baseHistory}\n` : null)
+    const { changed: changedUnits, vanished } = changedRuleUnits([...units, ...extraDeclaredUnits([{ file: KL }], all, read)], readBase, new Set([KL, KJ, KH, REGISTRY_FILE]), read)
     // 兩支實作 a / b 都宣告同一段;extra = 合併基底有、這個 PR 拿掉的宣告
     const programs = ['a.mjs', 'b.mjs'].map((program) => ({ program, decls: all, touched: touched.includes(program) })).concat(extra)
-    return { changed: changedUnits.map(({ unit }) => unit.ref.split('#')[1]), errors: judgeChangedRules({ changed: changedUnits, pendingFiles: new Set(pending), fragments: { decls: all, textOnly: textOnlyFragments(textOnly), rest: textOnlyRest(textOnly) }, programs, read }).errors }
+    return { changed: changedUnits.map(({ unit }) => unit.ref.split('#')[1]), vanished: vanishedRules(vanished, programs, readBase).map((row) => `${row.ref.split('#')[1]}:${row.lost}`), errors: judgeChangedRules({ changed: changedUnits, pendingFiles: new Set(pending), fragments: { decls: all, textOnly: textOnlyFragments(textOnly), rest: textOnlyRest(textOnly) }, programs, read }).errors }
   }
   const addThird = klBase.replace('第二句只是說明。', '第二句只是說明。第三句是新規定。')
   const dropSecond = klBase.replace('第二句只是說明。', '')
@@ -1850,6 +1854,11 @@ if (SELFTEST) {
   const TITLED = klBase.replace('有實作的一段', '列尾可以比 24 高')
   const RENAMED = addThird.replace('## 有實作的一段', '## 改名的一段')
   const rest = (reason, ref = KL_REF) => [{ ref, rest: true, reason }]
+  const EMPTIED = klBase.replace('第一句有檢查在守。第二句只是說明。', '')
+  const GONE = klBase.replace('## 有實作的一段\n\n第一句有檢查在守。第二句只是說明。\n\n', '')
+  const droppedDecl = [{ program: 'dropped.mjs', decls: [klDecl], touched: false }]
+  // 最上層標題自己沒有本文、宣告指在它:底下每一段都算有實作
+  const topDecl = { file: KL, anchor: '合成規則', quote: '原本的一句', ref: `${KL}#合成規則` }
   const klCases = [
     ['同名標題的第二段:定位帶上層標題,判定記得進去', { head: `${klBase}\n## 甲\n\n### 規則\n\n甲的規則。\n\n## 乙\n\n### 規則\n\n乙的規則。\n`, textOnly: [{ ref: `${KL}#規則` }, { ref: `${KL}#乙 > 規則` }] }, ['規則', '乙 > 規則'], []],
     ['只改空白', { head: klBase.replace('第一句有檢查在守。', '第一句有檢查 在守。') }, [], []],
@@ -1883,6 +1892,11 @@ if (SELFTEST) {
     ['標題裡的規則改了數字、兩支都改了判定', { head: TITLED.replace('24', '36'), base: TITLED, decls: [{ ...klDecl, anchor: '列尾可以比 36 高', ref: `${KL}#列尾可以比 36 高` }], touched: both }, ['列尾可以比 36 高'], ['多了「列尾可以比 36 高」', '少了「列尾可以比 24 高」']],
     ['只改標題的階層', { head: klBase.replace('## 有實作的一段', '### 有實作的一段') }, [], []],
     ['有實作的段底下整個子段拿掉:掛到上層', { base: `${klBase.replace('\n\n## 還沒判', '\n\n### 子段\n\n子段的規定。\n\n## 還沒判')}` }, ['有實作的一段'], ['少了「子段的規定。」', 'a.mjs、b.mjs']],
+    ['有實作的段本文清空、標題留著(整段的句子都少了)', { head: EMPTIED }, ['有實作的一段'], ['少了「第一句有檢查在守', 'a.mjs、b.mjs']],
+    ['同上、整段判過、引出拿掉的字', { head: EMPTIED, textOnly: rest('「第一句有檢查在守」整段退場') }, ['有實作的一段'], []],
+    ['整段拿掉、上層標題自己沒有本文(宣告指在上層那個標題)', { head: GONE, decls: [topDecl] }, ['合成規則'], ['少了「第一句有檢查在守', 'a.mjs、b.mjs']],
+    ['整段拿掉、上層沒有人宣告、宣告也一起拿掉(只列出來)', { head: GONE, decls: [], extra: droppedDecl }, [], [], ['有實作的一段:2']],
+    ['整段搬到同一份檔的別段(一句都沒少,不列)', { head: GONE.replace('沒改的一句。', '沒改的一句。第一句有檢查在守。第二句只是說明。'), decls: [], extra: droppedDecl }, [], []],
     ['規則改了的同時把宣告拿掉(判定沒動)', { head: addThird, decls: [klDecl, third], touched: both, extra: [{ program: 'dropped.mjs', decls: [klDecl], touched: false }] }, ['有實作的一段'], ['dropped.mjs']],
     ['名單上的檔、沒判的段加一句', { head: addPending }, ['還沒判的一段'], ['改到就要判']],
     ['名單上的檔、沒判的段刪一句', { head: klBase.replace('另一句說明。', '') }, ['還沒判的一段'], ['改到就要判']],
@@ -1897,10 +1911,10 @@ if (SELFTEST) {
     ['JSON contract 別的段改了', { json: kjBase.replace('"steps"', '"other":"別段的字。","steps"') }, [], []],
   ]
   let klPass = true
-  for (const [label, input, wantChanged, wantPhrases] of klCases) {
+  for (const [label, input, wantChanged, wantPhrases, wantVanished = []] of klCases) {
     const got = klJudge(input)
-    const pass = JSON.stringify(got.changed) === JSON.stringify(wantChanged) && got.errors.length === (wantPhrases.length ? 1 : 0) && wantPhrases.every((phrase) => got.errors[0].includes(phrase))
-    if (!pass) { klPass = false; console.log(`    ✗ 「${label}」:改到 ${JSON.stringify(got.changed)}、紅 ${got.errors.length} 筆(應 ${JSON.stringify(wantChanged)}、${wantPhrases.length ? `一筆且含 ${wantPhrases.join(' / ')}` : '0 筆'})${got.errors.length ? `:${got.errors.join(' | ')}` : ''}`) }
+    const pass = JSON.stringify(got.changed) === JSON.stringify(wantChanged) && JSON.stringify(got.vanished) === JSON.stringify(wantVanished) && got.errors.length === (wantPhrases.length ? 1 : 0) && wantPhrases.every((phrase) => got.errors[0].includes(phrase))
+    if (!pass) { klPass = false; console.log(`    ✗ 「${label}」:改到 ${JSON.stringify(got.changed)}、紅 ${got.errors.length} 筆(應 ${JSON.stringify(wantChanged)}、${wantPhrases.length ? `一筆且含 ${wantPhrases.join(' / ')}` : '0 筆'})、整段拿掉 ${JSON.stringify(got.vanished)}${got.errors.length ? `:${got.errors.join(' | ')}` : ''}`) }
   }
   // 「有改判定」= 去掉註解、空白、宣告之後真的不同(只動這些不算跟上)
   const code = '// 說明\nconst LIMIT = 1 // 上限\n'
@@ -1920,7 +1934,7 @@ if (SELFTEST) {
   try { judgeSectionText(added, { ref: 'a.md#x', reason: '整段判過', rest: true, sha: '8' }) } catch (error) { copied = String(error.message) }
   if (!copied.includes('理由卻照抄上次的') || judgeSectionText(added, { ref: 'a.md#x', reason: '整段判過', rest: true, sha: '9' }) !== added) { klPass = false; console.log(`    ✗ --judge 照抄舊理由:段落又改過 → 要拒絕(實得「${copied}」);沒改過再跑一次 → 原樣`) }
   if (!klPass) ok = false
-  console.log(`  ${klPass ? '✓' : '✗'} selftest 改到就要判 ${klCases.length} 格 + 判定有沒有變 ${logicCases.length} 格:加 / 改 / 刪一句、改標題、改 JSON 的布林或數字 → 列出全部實作並紅;只多了句子而且實作都跟上、列只有文字、整段判過 → 綠;刪句只有整段判過而且引出拿掉的字才綠;--judge 照抄舊理由 → 拒絕;只補引文、只跟上一支、判定理由沒引改了的字、拿掉宣告、搬進沿革檔 → 紅;在規則之間搬位置 → 不算`)
+  console.log(`  ${klPass ? '✓' : '✗'} selftest 改到就要判 ${klCases.length} 格 + 判定有沒有變 ${logicCases.length} 格:加 / 改 / 刪一句、本文清空、整段拿掉(上層標題沒有本文也掛得上)、改標題、改 JSON 的布林或數字 → 列出全部實作並紅;只多了句子而且實作都跟上、列只有文字、整段判過 → 綠;刪句只有整段判過而且引出拿掉的字才綠;--judge 照抄舊理由 → 拒絕;只補引文、只跟上一支、判定理由沒引改了的字、拿掉宣告、搬進沿革檔 → 紅;在規則之間搬位置 → 不算`)
   const wrongRef = '@implements 指的檔#那一段 「引文」'
   const checkFilesOf = (...files) => spawnSync(process.execPath, [join(ROOT, 'scripts/lib/implements-trace.mjs'), `--check-files=${files.join(',')}`], { encoding: 'utf8' })
   const quoted = mkdtempSync(join(tmpdir(), 'implements-check-'))

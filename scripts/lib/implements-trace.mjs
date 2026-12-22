@@ -399,10 +399,12 @@ export function ruleCoverage(ruleFiles, read, coveredRefs, textOnlyRefs = new Se
  * 反方向的單位與它的著落(ruleCoverage、(k) 改到就要判、半守句數共用這一份,不各算一次)。
  * 單位 = 標題自己的文字(到下一個任何級標題,扣掉 M-rule 列)/ 每一列 M-rule;own = 單位自己的文字(同 ownSection)。
  * by = 'implements'(有宣告實作它或它的上層標題;列只認指到那一列的)/ 'textOnly'(textOnlyRefs 指到這一段自己)/ null(沒著落)。
- * @returns {{ units: { ref, file, kind, start, ownEnd, own, by }[], missing: string[] }}
+ * 沒有本文的標題不是單位(沒有字要著落),另放 bare:本文被清空的段、底下整段被拿掉的上層靠它找得到人判(changedRuleUnits)。
+ * @returns {{ units: { ref, file, kind, start, ownEnd, own, by }[], bare: units 同形(只有 heading), missing: string[] }}
  */
 export function ruleUnits(ruleFiles, read, coveredRefs, textOnlyRefs = new Set()) {
   const units = []
+  const bare = []
   const missing = []
   for (const { file, section } of ruleFiles) {
     const text = read(file)
@@ -419,10 +421,10 @@ export function ruleUnits(ruleFiles, read, coveredRefs, textOnlyRefs = new Set()
       // add-reciprocal-pointers.mjs 自動維護的「被引用」清單不是規則(內容只取決於誰指向本檔;同 _size_budget.sh 量手寫量時扣掉它)
       if (AUTO_MAINTAINED_HEADING.test(h.title.trim())) continue
       const ownLines = outline.lines.slice(h.start, h.ownEnd).filter((line, i) => !rowLines.has(h.start + i))
-      if (!ownLines.slice(1).some((line) => line.trim() && !/^\s*<!--.*-->\s*$/.test(line))) continue
+      const hasBody = ownLines.slice(1).some((line) => line.trim() && !/^\s*<!--.*-->\s*$/.test(line))
       const encloses = ({ range }) => range.kind !== 'row' && range.start <= h.start && h.ownEnd <= range.end
       const by = implRanges.some(encloses) ? 'implements' : textRanges.some(({ range }) => range.kind !== 'row' && range.start === h.start) ? 'textOnly' : null
-      units.push({ ref: `${file}#${headingRef(text, outline.headings, h)}`, file, kind: 'heading', level: h.level, start: h.start, ownEnd: h.ownEnd, own: ownLines.join('\n'), by })
+      ;(hasBody ? units : bare).push({ ref: `${file}#${headingRef(text, outline.headings, h)}`, file, kind: 'heading', level: h.level, start: h.start, ownEnd: h.ownEnd, own: ownLines.join('\n'), by })
     }
     for (const r of outline.rows) {
       if (r.start < scope.start || r.start >= scope.end) continue
@@ -431,8 +433,10 @@ export function ruleUnits(ruleFiles, read, coveredRefs, textOnlyRefs = new Set()
       units.push({ ref: `${file}#${r.id}`, file, kind: 'row', start: r.start, ownEnd: r.end, own: outline.lines[r.start], by })
     }
   }
-  return { units, missing }
+  return { units, bare, missing }
 }
+/** 改到就要判(k)看的單位:全部單位 + 有宣告實作、但沒有本文的標題(本文清空照樣要判;沒有人宣告的沒有字可判,不進來)。 */
+export const judgedUnits = ({ units, bare }) => [...units, ...bare.filter((unit) => unit.by === 'implements')]
 
 // ── 改到就要判(k);半守的句子(rule-placement.md「規則出處的存量」)──
 /** 一個單位的句子(splitSentences;標題行、整行 HTML 註解不算,只留有字的;JSON 段每個值各自切)。比對前先做 scriptPathInvariant(腳本搬子資料夾不是規則改了)。 */
@@ -448,7 +452,7 @@ export function extraDeclaredUnits(ruleFiles, decls, read) {
   const listed = new Set(ruleFiles.filter((entry) => !entry.section).map((entry) => entry.file))
   const refs = new Map(decls.map((d) => [d.ref, d]))
   const otherMd = [...new Set(decls.filter((d) => /\.md$/.test(d.file) && !listed.has(d.file) && read(d.file) !== null).map((d) => d.file))]
-  const out = ruleUnits(otherMd.map((file) => ({ file })), read, new Set(refs.keys())).units.filter((unit) => unit.by === 'implements')
+  const out = judgedUnits(ruleUnits(otherMd.map((file) => ({ file })), read, new Set(refs.keys()))).filter((unit) => unit.by === 'implements')
   for (const [ref, { file, anchor }] of refs) {
     const text = read(file)
     if (text === null) continue
@@ -504,11 +508,13 @@ const jsonPieces = (leaves) => leaves.flatMap(({ path, value }) => {
  *   登記簿不進這一批:判定的理由會照抄拿掉的那一句,算進來就變成「還在」。
  * - 句子中間只插了字 → 只算多了;有字被換掉或拿掉 → 兩邊都算。
  * - 標題的字也是規則:標題改了 = 少了舊標題、多了新標題。改名前是哪一段 = 同一份檔裡已經不在的段、跟這段共用句子最多的那一段。
- * - 整個子段拿掉:少掉的句子掛到還在的最近一層上層(宣告指在上層的檢查才會被叫到);直接指那一段的宣告由 (a) 找不到段落紅。
+ * - 標題還在、本文清空:照樣是這一段自己少了那幾句(units 帶 judgedUnits 的 bare)。
+ * - 整個子段拿掉:少掉的句子掛到還在的、最近一層有人宣告的上層(那個標題自己有沒有本文都算);直接指那一段的宣告由 (a) 找不到段落紅。
+ *   上層沒有人宣告、掛不上去的放 vanished(vanishedRules 列出原本有人實作的那幾段,只印不擋)。
  * - JSON:用「鍵路徑 + 值」比(jsonLeaves),布林、數字、空值也算。
  * readBase(檔) = null → 新檔,整份都算多的。
- * @param {{ ref, file, kind, start, ownEnd, own, by }[]} units  ruleUnits + extraDeclaredUnits 的結果
- * @returns {{ unit, added: { key, text, sentence? }[], removed: { key, text }[], dropped: 整句拿掉的(removed 裡不是改寫的), before: string, after: string, isNew: boolean }[]}
+ * @param {{ ref, file, kind, start, ownEnd, own, by }[]} units  judgedUnits(ruleUnits(…)) + extraDeclaredUnits 的結果
+ * @returns {{ changed: { unit, added: { key, text, sentence? }[], removed: { key, text }[], dropped: 整句拿掉的(removed 裡不是改寫的), before: string, after: string, isNew: boolean }[], vanished: { unit, lost: number }[] }}
  *   before / after = 理由的引文拿來比的整段字(JSON 是每一行「鍵路徑 = 值」);isNew = 合併基底沒有這一段、每一句都是新的
  */
 export function changedRuleUnits(units, readBase, changedFiles, read) {
@@ -526,11 +532,12 @@ export function changedRuleUnits(units, readBase, changedFiles, read) {
   const baseOf = (file) => {
     if (!bases.has(file)) {
       const text = readBase(file)
-      const list = text === null || text === undefined ? [] : ruleUnits([{ file }], () => text, new Set()).units
+      const { units: list, bare } = text === null || text === undefined ? { units: [], bare: [] } : ruleUnits([{ file }], () => text, new Set())
       const owns = new Map()
       for (const base of list) owns.set(base.ref, `${owns.has(base.ref) ? `${owns.get(base.ref)}\n` : ''}${base.own}`)
       const here = new Set(headRefs.get(file).map((unit) => unit.ref))
-      bases.set(file, { text, list, owns, gone: new Map(list.filter((base) => base.kind === 'heading' && !here.has(base.ref)).map((base) => [base.ref, base])) })
+      const headings = [...list, ...bare].filter((base) => base.kind === 'heading').sort((a, b) => a.start - b.start)
+      bases.set(file, { headings, owns, gone: new Map(list.filter((base) => base.kind === 'heading' && !here.has(base.ref)).map((base) => [base.ref, base])) })
     }
     return bases.get(file)
   }
@@ -544,19 +551,25 @@ export function changedRuleUnits(units, readBase, changedFiles, read) {
     if (shared) renamedFrom.set(unit, shared.old)
   }
   const orphaned = new Map() // head 單位 → 底下整段拿掉的那幾段
-  for (const [file, { list, gone }] of bases) {
+  const vanished = []
+  const lostOf = (own, history) => sentencesOf(own).filter(({ key }) => !corpus('head', history).includes(key))
+  for (const [file, { headings, gone }] of bases) {
     const renamed = new Map([...renamedFrom].filter(([unit]) => unit.file === file).map(([unit, old]) => [old.ref, unit]))
     for (const old of gone.values()) {
       if (renamed.has(old.ref)) continue
-      const upper = list.filter((base) => base.kind === 'heading' && base.start < old.start && base.level < old.level)
+      const upper = headings.filter((base) => base.start < old.start && base.level < old.level)
+      let hosted = false
       for (let level = old.level, at = upper.length - 1; at >= 0; at -= 1) {
         if (upper[at].level >= level) continue
         level = upper[at].level
         const host = renamed.get(upper[at].ref) ?? markdownUnits.find((unit) => unit.file === file && unit.ref === upper[at].ref)
-        if (!host) continue
-        if (host.by === 'implements') orphaned.set(host, [...(orphaned.get(host) ?? []), old])
+        if (host?.by !== 'implements') continue
+        orphaned.set(host, [...(orphaned.get(host) ?? []), old])
+        hosted = true
         break
       }
+      const lost = hosted ? 0 : lostOf(old.own, isHistoryPath(file)).length
+      if (lost) vanished.push({ unit: old, lost })
     }
   }
   const out = []
@@ -579,14 +592,24 @@ export function changedRuleUnits(units, readBase, changedFiles, read) {
     if (!orphans.length && squashInv(before) === squashInv(unit.own)) continue
     const history = isHistoryPath(unit.file)
     const added = sentencesOf(unit.own).filter(({ key }) => !corpus('base', history).includes(key))
-    const removed = trulyRemoved([before, ...orphans.map((gone) => gone.own)].flatMap(sentencesOf).filter(({ key }) => !corpus('head', history).includes(key)), added)
+    const removed = trulyRemoved([before, ...orphans.map((gone) => gone.own)].flatMap((own) => lostOf(own, history)), added)
     const isNew = !before && added.length === unitSentences(unit.own).length
     const titles = [old, unit].map((side) => { const text = titleOf(side?.own); return { key: squashInv(text), text } })
     if (old && titles[0].key !== titles[1].key) { added.unshift(titles[1]); removed.unshift(...trulyRemoved([titles[0]], [titles[1]])) }
     for (const gone of orphans) { const text = titleOf(gone.own); if (!corpus('head', history).includes(squashInv(text))) removed.push({ key: squashInv(text), text }) }
     if (added.length || removed.length) out.push({ unit, added, removed, dropped: droppedOf(removed, added, sentencesOf(unit.own)), before: [before, ...orphans.map((gone) => gone.own)].join('\n'), after: unit.own, isNew })
   }
-  return out
+  return { changed: out, vanished }
+}
+
+/**
+ * 這個 PR 整段拿掉(或改寫到別處)、原本有人實作、上層又沒有人宣告的段(changedRuleUnits 的 vanished 裡,合併基底有宣告指到的那幾段):只列出來給人看,不擋 ——
+ * 直接指那一段的宣告找不到段落會先紅,動宣告的人已經看過它。programs 同 judgeChangedRules(含這個 PR 拿掉的宣告)。
+ * @returns {{ ref: string, lost: number, programs: string[] }[]}  lost = 哪裡都找不到的句子數
+ */
+export function vanishedRules(vanished, programs, readBase) {
+  const rangeOf = rangeCache((file) => readBase(file) ?? null)
+  return vanished.map(({ unit, lost }) => ({ ref: unit.ref, lost, programs: programs.filter((p) => p.decls.some((d) => enclosesUnit(unit, d, rangeOf))).map((p) => p.program) })).filter((row) => row.programs.length)
 }
 
 /** markdownRange 的快取(同一份檔、同一個定位只解析一次;半守句數要對每個單位查每條宣告)。 */
@@ -944,7 +967,7 @@ if (isDirectRun(import.meta.url)) {
     if (own === null) { console.error(`✗ 找不到這一段:${judge}`); process.exit(2) }
     if (reason.trim().length < 10) { console.error('✗ --reason 要寫出怎麼判的(規則改了的,用「」引出改了的字)'); process.exit(2) }
     const decls = (await declaringFiles()).flatMap((path) => parseImplements(readCanonical(path), kindOf(path)).decls)
-    const unit = [...ruleUnits([{ file }], readCanonical, new Set(decls.map((d) => d.ref))).units, ...extraDeclaredUnits([], decls.filter((d) => d.file === file), readCanonical)].find((u) => u.own === own)
+    const unit = [...judgedUnits(ruleUnits([{ file }], readCanonical, new Set(decls.map((d) => d.ref)))), ...extraDeclaredUnits([], decls.filter((d) => d.file === file), readCanonical)].find((u) => u.own === own)
     const same = (other) => { const at = refParts(other); return at.file === file && ownSection(readCanonical(file), file, at.anchor) === own }
     try {
       writeFileSync(join(ROOT, REGISTRY_FILE), judgeSectionText(readCanonical(REGISTRY_FILE), { ref: unit?.ref ?? judge, reason, rest: unit?.by === 'implements', sha: hashSection(own), same }))

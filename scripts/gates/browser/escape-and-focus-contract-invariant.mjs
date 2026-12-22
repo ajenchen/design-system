@@ -17,7 +17,7 @@
  * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「這時按 `Esc` 只離開 Toast(同一下 sonner 收合展開的清單),對話框留著,再按一下才關」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「沒開搜尋 = 沒有輸入框,寫在觸發區本身」
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#結構 「條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children」
- * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法),也可以條件渲染;DS 攤平後只認 `BreadcrumbItem`」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法)」
  * @implements packages/design-system/src/components/Select/select.spec.md#邊界案例 「**值不在選項裡**(選項還沒載入、或那一項已經下架):觸控原生選單顯示那個值本身」
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
