@@ -6909,7 +6909,8 @@
         "2026-12-02 更正(user 指出「有時段的事件有吧？」):curated 三張行事曆場景**有**有時段事件的色條(沒設來源、用事件自己的顏色,例「上午10:00 設計審查」),BAR-2PX 改色條幾何後這三張會變;本列沒涵蓋的只有「有底色長相上的來源色條」與週 / 日 / 議程縮短後的標題",
         "2026-12-12 cal2 包:scripts/visual-assertions.json 加兩則場景(design-system-components-calendar-展示--sidebar-date-navigator-and-sources → calendar-event-sources-month.png;新 test-only 夾具 SourceStripWeekBaselineProbe → calendar-event-sources-week.png,週 7/5–7/11 含時間格方塊與全天列的來源色條);本機 visual-audit --static --scope=component:Calendar --no-diff --no-a11y exit 0(5 個場景、對比 / 幾何 / 渲染錯誤皆 0);候選圖 notes/b162/reports/cal2-shots/bl186-candidate-*.png(1440×900,macOS,只供預覽,不是 Ubuntu 基準)。新場景在基準寫入前,每週 Visual Regression 會記 diff error。",
         "2026-12-22 ci 包:重拍包已備好:run 50600984562(commit 967026409)的審查包含這兩張行事曆;沒有找到 user 對這組圖說「可以改」的紀錄,所以沒有寫入基準。",
-        "2026-12-22 月檢視那張標準圖的場景改指「多個來源」那一則:原本的「側欄:導覽小月曆與來源」明寫開日檢視,拍出來是日檢視;本機重拍確認是 2026年7月 的月檢視、有跨週色條與來源色條。重拍審查包 run 50600984562 裡那張月圖是日檢視,要重產才能給 user 看"
+        "2026-12-22 月檢視那張標準圖的場景改指「多個來源」那一則:原本的「側欄:導覽小月曆與來源」明寫開日檢視,拍出來是日檢視;本機重拍確認是 2026年7月 的月檢視、有跨週色條與來源色條。重拍審查包 run 50600984562 裡那張月圖是日檢視,要重產才能給 user 看",
+        "2026-12-22 月檢視那張標準圖再換一次場景:「多個來源」那一則開頁就打開「來源」選單,會蓋住兩格日期,而且不能改成不打開(overlay-story-contract-invariant.mjs R27 量的就是它開著時勾選框的讀屏狀態)。加一則 test-only 的月檢視 SourceStripMonthBaselineProbe,跟週檢視那則同一個寫法;本機重拍確認沒有東西蓋住、說明點名的六個事件都看得到。無障礙基線補這一則 6 個 color-contrast,逐一對過,都是「多個來源」已登記的同一批日期與事件"
       ],
       "orderReason": "排 0.1.0-beta.168(②:CI 紅 —— visual-regression push run 50438367272 第 14 步 Visual regression diff(scope=all)紅,其中 calendar-展示--source-strip-week-baseline-probe 與 calendar-展示--sidebar-date-navigator-and-sources 兩張 baseline-missing(BL-212 evidence 2026-12-19 sched 包讀回;main 12-16 run 49821155498 同樣);跟 BL-212 同一份收尾重拍審查包;重判 2026-12-20,AGENTS.md「分診與預算」)"
     },
@@ -24488,6 +24489,14 @@
           "quote": "我覺得你他媽又曲解我的原話了，又去脈絡了\n我他媽沒有說成品頁只能放當版的內容\n\n我的意思是我要你給我當版的內容你他媽就給我當版的內容不要給我其他版的\nroot cause 是你聽不懂人話，你有懂嗎？\n\n你是不是邏輯不好？",
           "ref": "DS 0.1.0-beta.166 協調者 session ad1ba21e(2026-12-15T06:35:41.767Z,user 訊息逐字;糾正協調者把 source[1] 寫成「成品頁只列當版的題目」)",
           "goal": "G8"
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "按照工作流程規範，非元件也非元件範例的地方，例如Storybook說明頁的說明文字，這些造成的畫面變動按照規範不需要給我看吧？規範裡面有寫吧？查證。如果有寫的話，還跟我看的root cause是什麼？然後把不用給我看的移除",
+          "ref": "檢視頁上的留言 2026-12-22T15:34:43Z(thread 4867d5b2-c5d2-4daa-b554-ae5bd1ece3b3,user 逐字;位置:「說明頁的字換成同一套」那一組的標題)",
+          "goal": {
+            "notTaken": "規範本來就寫了,這次是把漏判修掉;不要拿不用他決定的東西問他已是既有目標,不另開"
+          }
         }
       ],
       "evidence": [
@@ -24502,7 +24511,10 @@
         "2026-12-15 順手修(價值閘 ②):user-review-page.mjs --json 改 process.stdout.write(…, () => process.exit(0));原本 console.log 後立刻 exit,macOS 上接管線截斷 → 發版閘的 reviewSinceConsent 一律讀到「不是 JSON」而 fail closed",
         "2026-12-15 非必修(價值閘:記錄,交協調者與 defer 包):目標版本現在由 user-review-page.mjs plannedVersion 讀待辦標題的「目標 版號」;全盤稽核 P1 定唯一正本 = orderReason,協調者指示先維持、合回後由 defer 包改 import schedule-deferral.mjs 的 scheduledVersion。缺口:infra/governance/schemas/backlog.schema.json 禁 engineering / consumer-report 項帶 orderReason(kind 是這兩種就 not required orderReason)—— BL-507 是 engineering,改讀 orderReason 後它的版本計畫寫不進去,檢視頁會標「沒標目標版本」、發版閘照算(fail closed);共同規則 §2「每個新項的 orderReason」對 engineering 新項也寫不進去。收斂前先放行這兩種 kind 的 orderReason(或另給結構欄),再拿掉本包給 BL-507 補的標題那一段",
         "2026-12-15 全盤稽核共同規則 §3(出貨檔不指使用端沒有的東西):出貨的 propose-options 第 1 點原本要使用端 AI 用「產生器印的『它改的規格』」與待辦標題「目標 版號」,使用端沒有那支產生器(投影只改寫反引號裡的指令)。第 1 點末加一句,同一行寫「DS repo 專用」、同一段給使用端做法;failure-class-registry textOnlyRules 加這一句(使用端那一半 AI 做)。gate-reachability-invariant 改前紅(新句沒機器擋也沒列 textOnlyRules)、改後綠",
-        "2026-12-15 依據 (c) AI 推導(全盤稽核 §1 依據欄):發版閘(release-orchestrator.mjs consentReviewCoverage)算這一版 + 沒標目標版本的待決題、別版的不算 —— 理由三條寫在 consentReviewCoverage 註解(同意綁看過的內容、BL-507 那句 user 原話、沒標版本 fail closed),不是 user 的要求;這是本 repo 自有的發版同意閘,沒有可比的一手外部規範,保留 AI 推導。碰的檔與本項同一批(user-review-page.mjs / release-orchestrator.mjs / test-release-consent.mjs),併在本項、不另開"
+        "2026-12-15 依據 (c) AI 推導(全盤稽核 §1 依據欄):發版閘(release-orchestrator.mjs consentReviewCoverage)算這一版 + 沒標目標版本的待決題、別版的不算 —— 理由三條寫在 consentReviewCoverage 註解(同意綁看過的內容、BL-507 那句 user 原話、沒標版本 fail closed),不是 user 的要求;這是本 repo 自有的發版同意閘,沒有可比的一手外部規範,保留 AI 推導。碰的檔與本項同一批(user-review-page.mjs / release-orchestrator.mjs / test-release-consent.mjs),併在本項、不另開",
+        "2026-12-22 查證結果:改之前的技能文件「給 user 的決策頁」第 2 點就寫「純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖」,第 5 點就寫「Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查」。漏在:docs-only 只收 *.anatomy / *.principles / *.mdx 與舊的說明排版檔;--cards 的「請你說可以改」沒有機器判定;第 5 點後半「頁上寫明回可以改時一起換」被讀成要問。當天的新頁由協調者重出,說明頁那一組(47 張)已拿掉,只剩 11 件「要你看」",
+        "2026-12-22 說明文字造成的畫面變動不上頁:docs-only 收說明頁排版模組、只定義 document-* 的共用樣式檔、範例骨架沒變的標準圖;同一台機器拍 0.1.0-beta.167 與這一版,套文件樣式的 47 張裡 34 張範例沒變、13 張範例有變(逐張原因在交接報告)。兩面測試:說明字、示範字、排列、位移 → 沒變;顏色、內距、外距、圖示、寬度、左右對調、多一塊、少一塊、表格裡自己畫的色塊 → 變",
+        "2026-12-22 推的改動一定上頁:檢視頁的卡片與不放清單都要寫依據(使用者原話 / 上一版就有的規則 / 推的);元件畫面有變而依據是推的,不放上頁就紅,放上頁印「這是推的,不是你說的」;引的規則標【AI 推導】不算規則依據。user-review-page --selftest 44 格過"
       ],
       "quoteCoverage": [
         {
@@ -24646,6 +24658,98 @@
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process 第 2 點;沒參與這一項的實作;Claude Sonnet 5.5 claude-sonnet-5-5,2026-12-16):逐列讀落地處原文判定,依據見 tmp/work-2026-11-25-backup/notes/b163/review-540-167.json"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "按照工作流程規範，非元件也非元件範例的地方，例如Storybook說明頁的說明文字，這些造成的畫面變動按照規範不需要給我看吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:206",
+              "anchor": "由 AI 逐張自查後自己換,不放上頁、不問 user、也不請 user 順便一起答應"
+            },
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:695",
+              "anchor": "function verifyDocsBaseline("
+            }
+          ],
+          "reason": "「不需要給我看吧？」→ 對,規範有寫;第 5 點改成 AI 自查後自己換,機器用範例骨架判,範例沒變就不上頁",
+          "review": {
+            "verdict": "做到",
+            "by": "獨立核對者(沒有參與實作)2026-12-22,對 f823e3fa4:propose-options/SKILL.md:206 寫明說明文字造成的圖 AI 自己換、不放上頁;f823e3fa4 上 user-review-page --selftest 44/44(含「docs-only」幾格)、test-visual-audit-interaction.mjs 的 review example outline 通過。已發布的頁(3C4Ass…)上沒有說明頁那一組。誤藏的漏法是範例改動,另列。"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "規範裡面有寫吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:206",
+              "anchor": "由 AI 逐張自查後自己換,不放上頁、不問 user、也不請 user 順便一起答應"
+            }
+          ],
+          "reason": "「規範裡面有寫吧？」→ 有:第 2 點「純文字改動、說明頁…不截圖」、第 5 點「說明文字…由 AI 逐張自查」",
+          "review": {
+            "verdict": "做到",
+            "by": "獨立核對者(沒有參與實作)2026-12-22,對 f823e3fa4:git show 787af66d9 的 SKILL 第 2 點已有「純文字改動、說明頁…不截圖、不產對照圖」,第 5 點已有「Storybook 說明文字…由 AI 逐張自查」,回答「有」成立。"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "查證。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:206",
+              "anchor": "由 AI 逐張自查後自己換,不放上頁、不問 user、也不請 user 順便一起答應"
+            }
+          ],
+          "reason": "「查證。」→ 查了技能文件與產生器,查到的舊文字逐句寫在證據「查證結果」那一則",
+          "review": {
+            "verdict": "做到",
+            "by": "獨立核對者(沒有參與實作)2026-12-22,對 f823e3fa4:草稿 evidenceAdd「查證結果」現在逐句引了改之前第 2、5 點舊字與漏在哪,我對 787af66d9 核過兩句引文與 docs-only 舊行為都相符。"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "如果有寫的話，還跟我看的root cause是什麼？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:695",
+              "anchor": "function verifyDocsBaseline("
+            },
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:2145",
+              "anchor": "export function cardJudge("
+            }
+          ],
+          "reason": "「還跟我看的root cause是什麼？」→ docs-only 不收共用樣式檔與標準圖、「請你說可以改」那組不經機器判、第 5 點的字被讀成要特地問;三處都改了",
+          "review": {
+            "verdict": "做到",
+            "by": "獨立核對者(沒有參與實作)2026-12-22,對 f823e3fa4:對 787af66d9:docs-only 只收 type==='file' 的說明頁檔(共用樣式、標準圖收不進)、buildCards 沒有 judge、舊第 5 點要頁上寫「回『可以改』時一起換」;三處在現碼都改了(verifyDocsBaseline、cardJudge.baseline、SKILL:206)。"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "然後把不用給我看的移除",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:2145",
+              "anchor": "export function cardJudge("
+            },
+            {
+              "at": "scripts/lib/example-kept.mjs:21",
+              "anchor": "export function examplesKept("
+            }
+          ],
+          "reason": "「把不用給我看的移除」→ 當天出的新頁已拿掉那一組(證據「查證結果」);之後產頁時逐張過同一支判定,不該給看的整組擋下",
+          "review": {
+            "verdict": "做到",
+            "by": "獨立核對者(沒有參與實作)2026-12-22,對 f823e3fa4:讀了已發布頁 當天的新頁 :只有「要你看(11 件)」,沒有「請你說可以改」與說明頁那一組;現碼 cardJudge.baseline 之後會擋。注意:16.csv 判「給看」的三張範例有變(notice-inline-variants、aspectratio 商品圖、selectioncontrol 通知偏好)不在這頁的卡片上。"
           }
         }
       ],
@@ -32336,7 +32440,7 @@
       "id": "BL-722",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-declared-interaction-without-behavior",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.168(①:產品看得到的錯 —— workspace ENG-32 二④3 / ④6 回報產品畫面的 toolbar 每顆鈕各一個 Tab 停點、沒有方向鍵,選單項顯示 ⌘K 卻沒綁鍵,DS 的 shortcut 規格沒寫產品要自己綁;拆兩段(協調者核定 notes/b168/rejudge/coord-rulings.md):(甲)照既有規格就做得到的(toolbar 方向鍵等)這一版做;(乙)要不要讓 DS 輸出 aria-keyshortcuts 是可感知的 a11y 改動,列進收尾決策頁(product-ui-ux-decision,AGENTS.md#canonical-decision-authority);檢查那一半併 BL-804 傘項;重判 2026-12-20,AGENTS.md「分診與預算」)",
@@ -32353,10 +32457,13 @@
         "同族建議(eng32c):併進 BL-722 的產品端鍵盤量測(同一趟瀏覽器、同一支 scripts/audit-consumer-a11y.mjs):量 [role=toolbar] 與快捷鍵時,順便走產品自己接了 onKeyDown / tabIndex 的元素的 Tab 序與 Esc 關閉;依據 resize-handle.spec.md:55 這類鍵盤規定現在只在 DS 範例被量。",
         "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)interaction-state 族的缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),初版併進 BL-710;0.1.0-beta.168 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md 3(a)、T6)指出 BL-710 由 eng32g 照原範圍(四列幾何)結案,而且 BL-722(宣告了互動卻沒有行為,管鍵盤契約)比 BL-710(尺寸與間距的數字判準)近 —— 協調者定改併進 BL-722,覆蓋表那一塊在 eng32c commit 1ef95be40 改指 item BL-722。代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。",
         "2026-12-20 重判拆兩段(notes/b168/rejudge/coord-rulings.md):(甲)照既有規格就做得到的部分 —— 產品自組 role=\"toolbar\" 的方向鍵與 Tab 停點、選單 shortcut 規格寫明產品要自己綁鍵 —— 排 0.1.0-beta.168 做;(乙)DS 的 shortcut 要不要輸出 aria-keyshortcuts,是可感知的 a11y 行為改變,AI 不定,列進收尾決策頁(product-ui-ux-decision,AGENTS.md#canonical-decision-authority),本項 askUser。DS 既有立場:packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:71「快捷鍵提示 API(只有一條)」—— shortcut 只渲染進 endContent 當提示,沒寫綁鍵也沒寫 aria-keyshortcuts。為什麼收斂不了:兩邊看得到的畫面都不變,差在報讀 —— 甲 照現狀只畫提示,報讀軟體聽不到快捷鍵、產品要自己綁;乙 DS 輸出 aria-keyshortcuts,報讀會唸出快捷鍵,但產品沒綁鍵時等於唸出一個按了沒反應的鍵,是 a11y 行為取捨",
-        "2026-12-22 consumer 包 b37af8e5f:(甲)做完 —— audit:a11y 的 audit-states.json 可宣告工具列(role: toolbar),量 Tab 只停一次、方向鍵移到下一顆(scripts/audit-consumer-a11y.mjs toolbar-tab;edf48c1ca);dropdown-menu.spec.md「快捷鍵提示 API」寫明只畫提示、DS 不綁鍵、不輸出 aria-keyshortcuts、產品要自己綁而且選單關著也要能用。(乙)各家:Primer https://primer.style/accessibility/patterns/keyboard-shortcuts「aria-keyshortcuts only advertises the shortcut to assistive technology—it does not implement the behavior.」並要求放在作用的元素上;React Aria https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/menu/useMenuItem.ts 把提示文字接到 aria-describedby、不輸出 aria-keyshortcuts;shadcn https://ui.shadcn.com/docs/components/radix/dropdown-menu「Add `DropdownMenuShortcut` to show keyboard hints.」只畫提示。"
+        "2026-12-22 consumer 包 b37af8e5f:(甲)做完 —— audit:a11y 的 audit-states.json 可宣告工具列(role: toolbar),量 Tab 只停一次、方向鍵移到下一顆(scripts/audit-consumer-a11y.mjs toolbar-tab;edf48c1ca);dropdown-menu.spec.md「快捷鍵提示 API」寫明只畫提示、DS 不綁鍵、不輸出 aria-keyshortcuts、產品要自己綁而且選單關著也要能用。(乙)各家:Primer https://primer.style/accessibility/patterns/keyboard-shortcuts「aria-keyshortcuts only advertises the shortcut to assistive technology—it does not implement the behavior.」並要求放在作用的元素上;React Aria https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/menu/useMenuItem.ts 把提示文字接到 aria-describedby、不輸出 aria-keyshortcuts;shadcn https://ui.shadcn.com/docs/components/radix/dropdown-menu「Add `DropdownMenuShortcut` to show keyboard hints.」只畫提示。",
+        "2026-12-22T17:21:16Z 使用者在確認頁那張卡「選單右邊的快捷鍵（例如 ⌘K），要不要讓報讀軟體也唸出來」回:「照你建議」(建議 = 報讀軟體唸到那一項時也會唸出快捷鍵,畫面不變)",
+        "2026-12-22 實測(Chromium 無障礙樹):選單項名稱「複製 ⌘C」「刪除 ⌘⌫」,指令選單「建立 issue ⌘N」—— 快捷鍵本來就算在名稱裡,頁上寫「聽不到」是錯的,已在留言更正。程式不改;不輸出 aria-keyshortcuts,免得讀兩次",
+        "結案:packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md「快捷鍵提示 API」寫明提示字算在名稱裡、不加 aria-hidden、不輸出 aria-keyshortcuts"
       ],
       "verifiedAt": "2f991b841",
-      "askUser": true
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-723",
@@ -36941,7 +37048,8 @@
         "手勢提早結束:讓同一個瀏覽器的繪圖很忙可穩定重現,修前 6 次全紅、修後 4 次全過;降速 4 倍連跑 5 輪共 20 次全過。原因是第一次量版面太晚,不是結束的判斷",
         "2500 列 × 8 欄的資料與 4 層以上的巢狀資料,最外層元件都標得出來;真實範例 virtual-scroll 進常設檢查,舊版會紅",
         "產品把元件包成觸發器(Tooltip、Popover 這類借子元素當觸發點)時,Dev Mode 照舊標子元件自己的名稱,不再被觸發器搶走;對照組有自訂元件回傳觸發器與內部觸發器兩種,修前紅、修後綠",
-        "2026-12-22 追蹤(核 cc0ad33b6 時量到,改前就這樣):Dev Mode 面板還有 188 個元素顯示觸發器的名稱,不是真正的元件。575 個範例合計:行事曆的行程 155 個、行程清單與「還有 N 筆」32 個標成 TooltipTrigger 或 PopoverTrigger,檔案檢視器的頁碼輸入框 1 個標成 TooltipTrigger。原因:寫這個元素的元件收到會產生內容的函式時,規則不猜作者(component.ts 的 owns),最後退回觸發器名稱。要定的是:認不出作者時照舊標觸發器,還是不標。"
+        "2026-12-22 追蹤(核 cc0ad33b6 時量到,改前就這樣):Dev Mode 面板還有 188 個元素顯示觸發器的名稱,不是真正的元件。575 個範例合計:行事曆的行程 155 個、行程清單與「還有 N 筆」32 個標成 TooltipTrigger 或 PopoverTrigger,檔案檢視器的頁碼輸入框 1 個標成 TooltipTrigger。原因:寫這個元素的元件收到會產生內容的函式時,規則不猜作者(component.ts 的 owns),最後退回觸發器名稱。要定的是:認不出作者時照舊標觸發器,還是不標。",
+        "輸入框自己包的提示觸發器不再搶走名稱:devmode:test 在 6e2e09166 是 11/12,修後 12/12。外層沒有替元素多加樣式時,名稱給寫這個元素的元件;按鈕接手連結仍標按鈕,單元測試兩面都守。側欄「帳號與設定」的期望值因此由 DropdownMenuTrigger 改成 SidebarMenuButton"
       ],
       "quoteCoverage": [
         {
@@ -36995,14 +37103,26 @@
         {
           "source": 0,
           "sentence": "反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
-          "state": "landed",
-          "landed": [
+          "state": "split",
+          "parts": [
             {
-              "at": "packages/storybook-config/addons/ui-flow/Waiting.tsx:6",
-              "anchor": "export function Waiting("
+              "text": "反正你要確保整個都要合乎目標確保可以滿足各種使用情境",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/storybook-config/addons/ui-flow/Waiting.tsx:6",
+                  "anchor": "export function Waiting("
+                }
+              ],
+              "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境」:觸控、鍵盤、窄畫面、慢網路與斷線都有對應行為與檢查;實體裝置沒量到"
+            },
+            {
+              "text": "且各種使用情境的體驗都良好",
+              "state": "out-of-scope",
+              "to": "BL-861",
+              "reason": "「且各種使用情境的體驗都良好」:部分做到。一般電腦第一次點選約 0.13 秒看到規格;慢電腦(降速 4 倍)約 0.5 秒,超過 0.2 秒目標。試過先畫選取框再補面板,到不了,要改寫點選時重畫的範圍,由 BL-861 接"
             }
-          ],
-          "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」:觸控、鍵盤、窄畫面、慢網路與斷線都有對應行為與檢查;實體裝置沒量到"
+          ]
         },
         {
           "source": 1,
@@ -37186,10 +37306,14 @@
         "none": "這是流程畫布的新功能,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.168。原排 0.1.0-beta.169 是等研究結論;研究由做 Dev Mode 與流程畫布的那台機器做完,協調者 2026-12-22 派工說 user 已選定形式、實作併進這一版(user 的原話由交實作的那一包補進 source)",
-      "suggestion": "先研究再做:比較至少三家(例 Figma 的註記、Zeplin、Storybook)怎麼把說明掛在元素上,對照 ui-flow 與 Dev Mode 現有的資料來源。需求:備註能指到元素、也能指整個畫面;看畫布就讀得到;點了選到那個元素並打開 Dev Mode;不手填座標,畫面改版後不會指錯或默默過期。要回答的題:沒有角色或名稱的區塊怎麼指、元素在捲動區外或被蓋住怎麼顯示、同一元素出現在很多格要不要重複、跟必填的 detail 怎麼分工、Mermaid 與交接輸出要不要帶。會改變使用者看得到的畫面,做法要給 user 選",
+      "suggestion": "成品圖因少了一則備註重拍過,新圖給 user 看。合回後產品流程照 README「備註」一節補備註。",
       "evidence": [
         "2026-12-22 產品端回報 UP-78:流程節點的 detail 畫布不顯示,只給讀屏念,看畫布的人看不到",
-        "found-by/not-user-followup: user 提出新功能,不是追問已回報的事"
+        "found-by/not-user-followup: user 提出新功能,不是追問已回報的事",
+        "2026-12-22 實作:備註用角色與名稱指名元素,取景時量位置;找不到、重複、看不見或被遮住時取景中止。沒有角色或名稱的區塊用 visibleText 加 scope 指名;捲動區外或被蓋住的元素要先在原型操作裡露出來;同一元素只在寫的那一格顯示;detail 由標題旁的 ⓘ 顯示;Mermaid 與交接輸出不帶備註",
+        "驗證:17 條真實流程的 canvas、gestures、handoff 共 51 項 0 失敗(canvas 與 gestures 在 0a61a591a、handoff 在 11e949a99 跑;head 只再改說明文字)。拿掉備註的那條流程在 head 重跑三項,全過;以下都在 head 上:DS 測試流程的 canvas、gestures、handoff、tokens 全過;devmode:test 15/15;單元測試 249 項;無障礙掃描 2 則 0 違規(在 11e949a99 掃,head 只再改說明文字);狀態比對 236 格全部相同。弄壞對照 14 項全紅(編號前的版本 10 項,編號 3 項,面板內容 1 項)。106 格取景在換底前跑過,換底沒有改到取景程式。check-handoff 原本點備註後沒等面板畫出來就核對,4 次紅 2 次;改成等到那一則,連跑 12 次全過",
+        "縮放速度(DS 測試流程「管理訂單」,新舊兩個建置同一輪交錯量,每格時間的 95 百分位中間值,單位毫秒):一般電腦各 6 次,第一次縮放 17.5→18.6、再一次 17.3→18;降速 4 倍各 9 次,22.3→31.4、21.2→30。沒寫備註時降速 4 倍各 5 次,30.8→29.4、29→32.9,看不出差別(這一輪機器較忙,不能和前一組相減)。多花的時間來自畫面上的備註,主要在瀏覽器每格排版,平均分在每一則,沒有單一可修的點。量測程式在 workspace devmode-ux/bl-815/measure/",
+        "平移與拖曳(降速 4 倍,新舊交錯各 3 組、每組 3 次):平移 95 百分位 20→23.3,拖曳 19.9→19.8 毫秒"
       ],
       "source": [
         {
@@ -37223,32 +37347,404 @@
           "goal": {
             "notTaken": "一個產品功能的範圍,跟 G12 同向;不另開目標"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "圖面中的第二個備注拿掉，第一個備註是否反而應該確認到底哪些錯誤訊息是使用者會需要清楚知道的，若有的話備註內應該去寫說各種情境應該顯示什麼內容？研究一下世界級的設計針對類似情境都怎麼處理，再看我們備注要怎麼寫？\n\n此外好奇備注裡面是可以放連結或是bullet/numbered item的嗎？例如把其他文件連結放在備注裡面之類的？",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T09:45:15.165Z user 訊息(看成品圖後的回饋)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "你有確保整體視覺美觀清楚好閱讀且容易被理解嗎？確保重點一目了然？確保輔助資訊也沒有喧賓奪主？\n\n反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T09:47:15.251Z user 訊息(看成品圖後的回饋)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "為何要那麼多1？",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T10:42:09.376Z user 訊息(看成品圖後的回饋)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "這黑色和藍色的實色大方塊是什麼？Figma 是這樣做的嗎？\n\n你有確保整體視覺美觀清楚好閱讀且容易被理解嗎？確保重點一目了然？確保輔助資訊也沒有喧賓奪主？\n\n反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T10:58:42.716Z user 訊息(看成品圖後的回饋)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "確保整體視覺美觀清楚好閱讀容易理解，確保重點一目瞭然，確保輔助資訊也沒有喧賓奪主\n\n我猜你應該都有做到，我只是提醒你要注意\n\n反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T13:32:51.698Z user 訊息(看成品圖後的回饋)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "註解看不到的時候會變成一個黑方塊是嗎？若是的話，我覺得很不明所以。如是的話，方塊裡面塞一個編號都會看起來合理很多\n\n確保整體視覺美觀清楚好閱讀容易理解，確保重點一目瞭然，確保輔助資訊也沒有喧賓奪主\n\n反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T14:38:05.804Z user 訊息(看成品圖後的回饋)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "這個情境先不用有備注，因為可能就是同一句就夠了",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T17:14:54.875Z user 訊息(看成品圖後的回饋)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "確定這是按照目標做出來的最終版的話，可以",
+          "ref": "使用者 2026-12-22T15:31:22Z 在成品彙整頁的留言,討論串 d9c88e5a-3e2a-4b73-8153-eb8b814a2e52;由 session_01HSRtrCJcFeguGwtw73NBGf 轉述,本 session 沒有直接看到",
+          "goal": false
         }
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？",
-          "state": "open",
-          "reason": "「確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？」:現在只能寫在節點的 detail,畫布不顯示,只給讀屏念;要研究出正式做法。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:127",
+              "anchor": "### 備註"
+            }
+          ],
+          "reason": "「確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？」:寫在節點的 notes,做法與格式在 README「備註」"
         },
         {
           "source": 1,
           "sentence": "可是這種備註可能相對於某個元素和元件之類的吧",
-          "state": "open",
-          "reason": "「可是這種備註可能相對於某個元素和元件之類的吧」:備註要能指到畫面裡的元素或元件,不只整個畫面。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/notes.ts:221",
+              "anchor": "export function placeNotes("
+            }
+          ],
+          "reason": "「可是這種備註可能相對於某個元素和元件之類的吧」:target 用角色與名稱指名元素,位置取景時量"
         },
         {
           "source": 2,
           "sentence": "所以點備注點應該同時開dev mode呈現該元素的規格的意思",
-          "state": "open",
-          "reason": "「所以點備注點應該同時開dev mode呈現該元素的規格的意思」:點備註同時打開 Dev Mode、選到那個元素並看到規格。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-handoff.mjs:618",
+              "anchor": "async function checkNotes()"
+            }
+          ],
+          "reason": "「所以點備注點應該同時開dev mode呈現該元素的規格的意思」:點編號或文字會選取該元素並打開 Dev Mode,有檢查逐則核對"
         },
         {
           "source": 3,
           "sentence": "登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標",
-          "state": "open",
-          "reason": "「登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標」:先研究、比較、定案再做。接手 BL-815(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:127",
+              "anchor": "### 備註"
+            }
+          ],
+          "reason": "「登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標」:比較 Figma、Zeplin 與邊界標註做法後定案,參考來源寫在草稿 basis;做法與分工寫在 README「備註」"
+        },
+        {
+          "source": 4,
+          "sentence": "圖面中的第二個備注拿掉，第一個備註是否反而應該確認到底哪些錯誤訊息是使用者會需要清楚知道的，若有的話備註內應該去寫說各種情境應該顯示什麼內容？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:43",
+              "anchor": "錯誤畫面的備註"
+            }
+          ],
+          "reason": "「圖面中的第二個備注拿掉，第一個備註是否反而應該確認到底哪些錯誤訊息是使用者會需要清楚知道的，若有的話備註內應該去寫說各種情境應該顯示什麼內容？」:第二則已拿掉;第一則曾依使用者接下來能做什麼分類寫過,17:14 使用者決定同一句可能就夠,也拿掉;真的要分情境時的寫法收進技能"
+        },
+        {
+          "source": 4,
+          "sentence": "研究一下世界級的設計針對類似情境都怎麼處理，再看我們備注要怎麼寫？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:43",
+              "anchor": "使用者接下來能做什麼"
+            }
+          ],
+          "reason": "「研究一下世界級的設計針對類似情境都怎麼處理，再看我們備注要怎麼寫？」:比較 Atlassian、NN/g、Google PAIR、Carbon 後定出寫法"
+        },
+        {
+          "source": 4,
+          "sentence": "此外好奇備注裡面是可以放連結或是bullet/numbered item的嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/utils/note-text.ts:22",
+              "anchor": "export function noteBlocks("
+            }
+          ],
+          "reason": "「此外好奇備注裡面是可以放連結或是bullet/numbered item的嗎？」:可以,支援項目清單、編號清單與連結"
+        },
+        {
+          "source": 4,
+          "sentence": "例如把其他文件連結放在備注裡面之類的？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:139",
+              "anchor": "?path=/docs/guides-errors"
+            }
+          ],
+          "reason": "「例如把其他文件連結放在備注裡面之類的？」:可連到 https 網址或同一個 Storybook 的頁面,在新分頁開"
+        },
+        {
+          "source": 5,
+          "sentence": "你有確保整體視覺美觀清楚好閱讀且容易被理解嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:308",
+              "anchor": "記號太大"
+            }
+          ],
+          "reason": "「你有確保整體視覺美觀清楚好閱讀且容易被理解嗎？」:總覽、放大、深色與單欄都實際看圖修過"
+        },
+        {
+          "source": 5,
+          "sentence": "確保重點一目了然？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/flow.css:753",
+              "anchor": "stroke-width: calc(2.2px"
+            }
+          ],
+          "reason": "「確保重點一目了然？」:畫面與流程線在前,放大後流程線不再變粗蓋住文字"
+        },
+        {
+          "source": 5,
+          "sentence": "確保輔助資訊也沒有喧賓奪主？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/flow.css:479",
+              "anchor": "background: #20242e"
+            }
+          ],
+          "reason": "「確保輔助資訊也沒有喧賓奪主？」:備註縮小時只有 16px 高的編號,文字在畫面外"
+        },
+        {
+          "source": 5,
+          "sentence": "反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:327",
+              "anchor": "編號被蓋住"
+            }
+          ],
+          "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」:滑鼠、鍵盤、觸控、深色、窄寬都有對應行為與檢查;實體裝置沒量到"
+        },
+        {
+          "source": 6,
+          "sentence": "為何要那麼多1？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/scene.ts:149",
+              "anchor": "noteNumbers("
+            }
+          ],
+          "reason": "「為何要那麼多1？」:整條流程連續編號,同一個編號不重複"
+        },
+        {
+          "source": 7,
+          "sentence": "這黑色和藍色的實色大方塊是什麼？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:308",
+              "anchor": "記號太大"
+            }
+          ],
+          "reason": "「這黑色和藍色的實色大方塊是什麼？」:是沒畫出來的備註圖示,改成有編號的小標;超過 24×17px 檢查會紅"
+        },
+        {
+          "source": 7,
+          "sentence": "Figma 是這樣做的嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/NoteMarks.tsx:68",
+              "anchor": "<span className=\"uf-number\">"
+            }
+          ],
+          "reason": "「Figma 是這樣做的嗎？」:Figma 公開說明沒寫縮小時的樣子,已據實回答;小標參考 Zeplin"
+        },
+        {
+          "source": 7,
+          "sentence": "你有確保整體視覺美觀清楚好閱讀且容易被理解嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:308",
+              "anchor": "記號太大"
+            }
+          ],
+          "reason": "「你有確保整體視覺美觀清楚好閱讀且容易被理解嗎？」:同一句再次提出,改完重新看圖"
+        },
+        {
+          "source": 7,
+          "sentence": "確保重點一目了然？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/flow.css:753",
+              "anchor": "stroke-width: calc(2.2px"
+            }
+          ],
+          "reason": "「確保重點一目了然？」:同一句再次提出,流程線與畫面比編號醒目"
+        },
+        {
+          "source": 7,
+          "sentence": "確保輔助資訊也沒有喧賓奪主？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/flow.css:479",
+              "anchor": "background: #20242e"
+            }
+          ],
+          "reason": "「確保輔助資訊也沒有喧賓奪主？」:同一句再次提出,拿掉實色大方塊"
+        },
+        {
+          "source": 7,
+          "sentence": "反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:327",
+              "anchor": "編號被蓋住"
+            }
+          ],
+          "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」:同一句再次提出,各情境重跑檢查"
+        },
+        {
+          "source": 8,
+          "sentence": "確保整體視覺美觀清楚好閱讀容易理解，確保重點一目瞭然，確保輔助資訊也沒有喧賓奪主",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/tests/test-devmode-visual.mjs:484",
+              "anchor": "setLegacyMode"
+            }
+          ],
+          "reason": "「確保整體視覺美觀清楚好閱讀容易理解，確保重點一目瞭然，確保輔助資訊也沒有喧賓奪主」:九張圖重看一次:沒寫備註的流程不多出 ⓘ,深色的文字與連結都到 4.5,深色流程線沒有亮邊"
+        },
+        {
+          "source": 8,
+          "sentence": "我猜你應該都有做到，我只是提醒你要注意",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/flow.css:479",
+              "anchor": "background: #20242e"
+            }
+          ],
+          "reason": "「我猜你應該都有做到，我只是提醒你要注意」:當作要再看一次,看完又改了上面幾處"
+        },
+        {
+          "source": 8,
+          "sentence": "反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/tests/test-devmode-visual.mjs:484",
+              "anchor": "setLegacyMode"
+            }
+          ],
+          "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」:同一句再次提出,深色與淺色各量一次對比"
+        },
+        {
+          "source": 9,
+          "sentence": "註解看不到的時候會變成一個黑方塊是嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/NoteMarks.tsx:68",
+              "anchor": "<span className=\"uf-number\">"
+            }
+          ],
+          "reason": "「註解看不到的時候會變成一個黑方塊是嗎？」:是,當下已回答;現在改成有編號的小標"
+        },
+        {
+          "source": 9,
+          "sentence": "若是的話，我覺得很不明所以。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:327",
+              "anchor": "編號被蓋住"
+            }
+          ],
+          "reason": "「若是的話，我覺得很不明所以。」:縮小時也能滑過或點編號讀內容"
+        },
+        {
+          "source": 9,
+          "sentence": "如是的話，方塊裡面塞一個編號都會看起來合理很多",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/scene.ts:149",
+              "anchor": "noteNumbers("
+            }
+          ],
+          "reason": "「如是的話，方塊裡面塞一個編號都會看起來合理很多」:整條流程連續編號,元素旁、文字前與面板用同一個編號"
+        },
+        {
+          "source": 9,
+          "sentence": "確保整體視覺美觀清楚好閱讀容易理解，確保重點一目瞭然，確保輔助資訊也沒有喧賓奪主",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/notes.ts:148",
+              "anchor": "placeBadges("
+            }
+          ],
+          "reason": "「確保整體視覺美觀清楚好閱讀容易理解，確保重點一目瞭然，確保輔助資訊也沒有喧賓奪主」:編號不壓流程起點、不互疊,並讓開流程線與畫面標題"
+        },
+        {
+          "source": 9,
+          "sentence": "反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:351",
+              "anchor": "編號疊到流程的起點"
+            }
+          ],
+          "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」:同一句再次提出,滑鼠、鍵盤、深色、窄寬與 400% 都重看"
+        },
+        {
+          "source": 10,
+          "sentence": "這個情境先不用有備注，因為可能就是同一句就夠了",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:43",
+              "anchor": "錯誤畫面用同一句訊息就夠時"
+            }
+          ],
+          "reason": "「這個情境先不用有備注，因為可能就是同一句就夠了」:產品流程的那一則已拿掉;技能寫明同一句訊息就夠時不寫備註"
+        },
+        {
+          "source": 11,
+          "sentence": "確定這是按照目標做出來的最終版的話，可以",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/NoteMarks.tsx:68",
+              "anchor": "<span className=\"uf-number\">"
+            }
+          ],
+          "reason": "「確定這是按照目標做出來的最終版的話，可以」:有條件的同意:條件是逐句做到,而且看到的就是最後成品。逐句核對與成品圖重拍寫在 workspace devmode-ux/bl-815/GOAL-CHECK.md。之後依 17:14 的話少了一則備註,成品圖已重拍,新圖交給使用者看"
         }
       ],
       "order": 133,
@@ -37393,7 +37889,7 @@
     {
       "id": "BL-821",
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "oldIds": [],
       "rootCause": "browser-gates-fixed-waits",
       "valueGate": "recordOnly",
@@ -37402,13 +37898,15 @@
         "component": "quality-regress"
       },
       "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
-      "title": "瀏覽器檢查裡的固定毫秒等待改成等版面靜止:只剩還沒換的約 40 支(選單訊息列用假時鐘、捲動成本與快速捲動量的就是時間,換之前要先判能不能換)",
+      "title": "瀏覽器檢查裡的固定毫秒等待改成等版面靜止或等狀態出現",
       "suggestion": "改等「版面靜止」或等元素出現(既有 settleAfterInteraction);逐支換、每支跑對照組",
       "evidence": [
         "2026-12-22 發版前稽核:agent-panel-reopen-state 固定等 100 毫秒在忙的機器上誤紅,已改;同寫法還有其他支",
-        "2026-12-22 第一批五支改完(虛擬游標、代理整頁示範、日期區間預覽、拖曳播報、「不限」選項),同機改前改後判定相同、對照組照樣紅;版面永遠不停時虛擬游標結束碼 2、代理整頁示範與日期區間預覽結束碼 1(都算沒量到)。單支時間幾乎沒變(代理示範 109 → 101 秒、「不限」對照組 59 → 55 秒),好處是機器忙時不會提早量"
+        "2026-12-22 第一批五支改完(虛擬游標、代理整頁示範、日期區間預覽、拖曳播報、「不限」選項),同機改前改後判定相同、對照組照樣紅;版面永遠不停時虛擬游標結束碼 2、代理整頁示範與日期區間預覽結束碼 1(都算沒量到)。單支時間幾乎沒變(代理示範 109 → 101 秒、「不限」對照組 59 → 55 秒),好處是機器忙時不會提早量",
+        "2026-12-22 併入另一包的全面改寫(約 90 支檢查與工具),固定等待沒寫「固定等待:<理由>」就紅(gate-control-group-invariant,正反對照都綠);逐支在瀏覽器跑過,跑時修了兩處:月曆點外面關閉的突變會讓標題不停重量、等靜止會讀成沒量到,改成對齊元件自己的補量;三支同時開多個分頁的對照組補上每頁的計時器帳本"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-822",
@@ -38308,7 +38806,8 @@
         "found-by/user-followup",
         "2026-12-22 重排:未結 83 項逐項對到人與時間(交接夾 TRACK.md);一輪跑完前不再推送,因為新推送會取消上一輪(4d4b015a0 那輪被取消 44 格)",
         "2026-12-22 產品端驗證收斂成三件(兩種環境裝得起來、167 能用的 168 還能用、檢查不判錯),中間版不再整套重驗,產品舊問題不擋發版",
-        "2026-12-22 269a8007e:suggestion 四件都有工具 —— ① 清點 scripts/lib/session-asks.mjs;② merge-point --apply 逐台驗清點檔;③ --before-asking 與決策頁產生器 --asks=,答過的題指名那一則並停;④ --ledger 產收尾總帳。每一種壞法各紅一次、正常綠。還沒收尾:合回後各台重跑清點、補上沒對到待辦的列,協調者用 --ledger 產最後一份"
+        "2026-12-22 269a8007e:suggestion 四件都有工具 —— ① 清點 scripts/lib/session-asks.mjs;② merge-point --apply 逐台驗清點檔;③ --before-asking 與決策頁產生器 --asks=,答過的題指名那一則並停;④ --ledger 產收尾總帳。每一種壞法各紅一次、正常綠。還沒收尾:合回後各台重跑清點、補上沒對到待辦的列,協調者用 --ledger 產最後一份",
+        "2026-12-22 128e33ff9:使用者在成品頁、決策頁上的留言也收進來 —— 讀到留言的那一台逐字存進私人資料夾的留言檔,session-asks.mjs --comments= 一則一列、標明來源、照樣要對到待辦並進總帳;標題底下沒有原話就停;留言不能抵掉對話紀錄裡少的那一則。工具讀不到成品頁,有沒有抄全要靠讀留言的那一台"
       ],
       "quoteCoverage": [
         {
@@ -40279,7 +40778,7 @@
     {
       "id": "BL-848",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "control-groups-run-on-unrelated-product-change",
       "valueGate": "recordOnly",
@@ -40291,9 +40790,11 @@
       "title": "只改元件時,瀏覽器檢查的對照組仍整批重跑",
       "suggestion": "在各支檢查裡逐個突變判「它改的原始碼、檢查本身、共用程式有沒有變」,只在草稿 PR 略過沒受影響的突變;正式 PR 與合併前那一次照樣全跑。不能整格略過:有好幾支的基準判定只跑在 --selftest 裡,略過整格等於不檢查",
       "evidence": [
-        "2026-12-22 用選格工具實測:改任何一支元件原始碼(含範例與規格)34 個瀏覽器 job 全選;只改一支檢查選 4 個;改共用的開瀏覽器程式選 33 個"
+        "2026-12-22 用選格工具實測:改任何一支元件原始碼(含範例與規格)34 個瀏覽器 job 全選;只改一支檢查選 4 個;改共用的開瀏覽器程式選 33 個",
+        "2026-12-22 scripts/lib/ci-control-scope.mjs + ci-control-targets.mjs:草稿依改動那一輪,對照組只有在每一筆突變都用 file: 宣告了原始碼檔、而且這次沒改到那些檔與檢查本身和它引用的程式時才不跑;推不出目標檔的一律照跑。合併前、main 與夜間照跑。ci.yml 140 支有對照組的瀏覽器檢查逐支過一次,目前 16 支推得出;102 個目標檔逐個改都不漏。實際省下的分鐘數要等下一個只改元件的草稿那一輪讀回"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-849",
@@ -41005,6 +41506,232 @@
         "2026-12-22 upgnotes 包:對照 —— 照 npm 自己印的 npm audit fix --force 做,根目錄的 npm 從 11.19.0 變成 ^9.6.2,setup:all 停在「package.json must pin npm」;所以訊息與說明都寫明不要照做",
         "2026-12-22 upgnotes 包:TypeScript 比對兩版的 I18nLabelCatalog,461 → 471 鍵,新增十鍵,說明附的四種語言各十句都對得上;簡中、日文、德文還沒有母語者看過",
         "failure-class/downstream-install-upgrade-broken"
+      ]
+    },
+    {
+      "id": "BL-861",
+      "title": "慢電腦在流程畫布第一次點選元素,要在 0.2 秒內看到選取框與規格",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.168(①:user 看得到的慢:慢電腦第一次點選要等約 0.5 秒;小改試過到不了目標,另開一包接著做,不擋這一包先合)",
+      "rootCause": "uiflow-first-pick-redraws-whole-canvas",
+      "goalLink": {
+        "none": "要補的是流程畫布這個產品功能的回應速度;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "evidence": [
+        "2026-12-22 量測(DS 測試流程「管理訂單」,重新開頁後第一次點選,從放開滑鼠算起的中間值):降速 4 倍 5 次,選取框 261 毫秒、面板有內容 501 毫秒;一般電腦 2 次,38 與 126 毫秒。降速 4 倍時第二次以後的點選不在此列",
+        "時間花在兩塊:① 放開滑鼠那一刻同步做完的約 170 毫秒,包含打開 Dev Mode、整張流程畫布重畫一次(單次量測約 130 毫秒)與選取框的圖層(約 40 毫秒);② 面板第一次畫出內容約 230 毫秒,其中瀏覽器排版約 100 毫秒",
+        "試過先畫選取框、下一格才通知面板(在建置副本上改,4 次):選取框 248、面板 575 毫秒。選取框只快一點,面板更慢,所以沒有採用"
+      ],
+      "suggestion": "① 點選時只更新被點的那張畫面,其他畫面與流程線不重畫。② 打開 Dev Mode 時先把面板的空架構畫好,點選時只填內容。兩個都還沒試。做完用同一個量法再量:降速 4 倍時選取框與面板都要在 200 毫秒內。量法在 workspace devmode-ux/bl-815/measure/firstpick.mjs",
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-862",
+      "title": "AI 從原話推的畫面改動,沒給使用者看過就混進發版:交件每個推的決定寫明給他看過沒有,彙成一張清單,發版前要清到 0",
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "inferred-visible-change-not-shown",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-page"
+      },
+      "oldIds": [],
+      "order": 142,
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 16:44 派工)。這一版做交件那一欄與檢視頁的判定;彙總清單與發版件數還沒做",
+      "suggestion": "剩兩件:① 合回時把各草稿 basis c 類裡 shown 寫「還沒」的彙成一張清單,每列帶包名、決定、畫面上哪裡變;② release:status 列件數,不是 0 就不說可以發版,附弄壞會紅的測試。0.1.0-beta.168 已經合進去的 36 件先用交接清單逐件給使用者看,不整批當成看過",
+      "evidence": [
+        "2026-12-22 查證:主頁首收合按鈕右側的分隔線原本高 28,這一版改成 48(從頁首頂畫到底線)。使用者的原話只講要有分隔線、收合時跟側欄的線連成一線;「撐滿」是 AI 從後半句推的,規格那一句標了【AI 推導】。使用者看圖後選短線",
+        "2026-12-22 根因:檢視頁的「不放上頁」只要寫一句理由就過,沒問依據是使用者說的還是推的;交件草稿的推導決定也沒有一欄寫給他看過沒有",
+        "2026-12-22 掃完整個 0.1.0-beta.168:更新清單 453 條、元件 commit 239 個;推的、看得到、還沒給他看的 36 件,逐件附改前改後圖交給協調者",
+        "found-by/user-followup"
+      ],
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "我記得收合按鈕右側的分隔線的高度不是撐滿容器chrome header的吧？查證？有問題的話，root cause?",
+          "ref": "檢視頁上的留言 2026-12-22T15:50:29Z(thread f251ef87,user 逐字)",
+          "goal": {
+            "notTaken": "問一條線的高度與為什麼沒被抓到,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "我記得收合按鈕右側的分隔線的高度不是撐滿容器chrome header的吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:497",
+              "anchor": "export function inferredRule("
+            }
+          ],
+          "reason": "「高度不是撐滿容器chrome header的吧？」→ 他記得對:上一版高 28,撐滿是 AI 推的;他看圖後選短線,改回由另一包做。引的規則標了【AI 推導】,現在一定上頁"
+        },
+        {
+          "source": 0,
+          "sentence": "查證？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:497",
+              "anchor": "export function inferredRule("
+            }
+          ],
+          "reason": "「查證？」→ 查了兩版的高度與規格出處,結果寫在證據第一則"
+        },
+        {
+          "source": 0,
+          "sentence": "有問題的話，root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:2145",
+              "anchor": "export function cardJudge("
+            },
+            {
+              "at": "scripts/gates/static/merge-point.mjs:1223",
+              "anchor": "判 c 要寫 shown"
+            }
+          ],
+          "reason": "「root cause?」→ 不放上頁沒問依據、推的決定沒寫給他看過沒有;兩處都補了檢查"
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-863",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "consumer-page-audit-silent-about-click-only-pages",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "產品的逐頁無障礙檢查量不到「只能從按鈕進去、網址不會變」的頁,也沒有每次說出來",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:使用者看不到,產品畫面沒有錯;② 不符:沒有檢查紅,也沒有弄壞已做好的,清單裡列得出來的頁都照量;③ 不符:沒有使用者針對這一項的要求,是規格核對指出的洞",
+      "suggestion": "(1) scripts/audit-consumer-a11y.mjs 每次多印一行:清單外看得到的頁有幾個、只能從按鈕進去的頁這支看不到。(2) 再判要不要讓狀態清單收一般按鈕當步驟;現在只收開選單、開對話框的按鈕、搜尋框與分頁,因為按一般按鈕可能會改到資料",
+      "evidence": [
+        "2026-12-22 替 8 個產品 app 寫第一份清單:3 個 app 的內頁有網址,列得出來;5 個只有入口頁有網址,內頁一頁都列不進去",
+        "現在會點名的只有兩種:建出來的其他 html、量到的畫面上沒列進清單的站內連結。按鈕進去的頁兩種都不是,所以沒有任何提示"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-864",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "accepted-tag-contrast-registered-by-every-product",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-downstream-ai"
+      },
+      "title": "淡底彩色標籤的字色對比已定案維持,產品的無障礙檢查卻每次報,每個產品都要自己登記一次",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:標籤的畫面照定案,沒有錯;② 不符:產品登記一次就過,不擋升版;③ 不符:使用者定的是顏色維持,沒有要求改檢查",
+      "suggestion": "判要不要把淡底彩色標籤加進 packages/design-system/tools/ui-geometry/accepted-contrast.json。這會放寬全部產品的檢查,所以要限定 Tag 自己畫的元素、照現在的 token 值、每個顏色各自的最低對比,產品自己寫的同色字照樣紅。現在那份清單只認一個 token、一個最低值,要先改成一列一組。0.1.0-beta.168 先由產品登記",
+      "evidence": [
+        "2026-12-22 產品清單試跑:一個表格的橘色淡底標籤 8 個都被報,對比 3.82(字 #c36100、底 #fff3e7),產品改不了這個顏色",
+        "定案的原話與實測範圍 2.46–3.82 住 packages/design-system/src/tokens/color/color.spec.md「文字色 Step 原則」:淡底上 yellow / lime / amber / green / orange 維持 step-7(2026-09-29 重新確認);tag.spec.md 的驗證那一條也寫明從寬、照記帳"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-865",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "valueGate": "①",
+      "title": "產品升版後,升級說明要產品改的事沒做也沒人發現;零件自組列的留白檢查只掃設計系統自己的範例",
+      "rootCause": "upgrade-required-changes-not-accounted-and-row-check-not-shipped",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:產品畫面上看得到的漂移(名單列的頭像、留白沒跟上規格),而且升版當下沒有任何提示",
+      "suggestion": "升版那一步逐條交代(已改 / 不適用加理由 / 待辦編號),機器答得出來的自動判;列留白的判定跟 DS 範例共用一支,出貨給產品;兩者都擋,列的特例逐行寫理由",
+      "evidence": [
+        "產品端回報(下游資料,不是使用者原話):0.1.0-beta.162 的 item-anatomy.list-row-rules 逐條寫了名單列要怎麼改,產品升到 0.1.0-beta.167 時兩處成員名單還是舊寫法,也沒有任何紀錄",
+        "根因:要做的事只寫在升級說明,靠人記得讀;列留白的檢查(story-layer-drift-invariant 的 (e))只掃 DS 範例,不出貨,而且連 DS 自己也只認手寫的數字,認不得「有分隔線卻用沒有分隔線的公式」—— 這正是產品那兩處的寫法",
+        "實測(產品 main,apps + packages):0.1.0-beta.167 → 168 共 88 條,要人交代 17、自動判不適用 23、由檢查把關 48;162 → 168 共 107 條,18 / 27 / 62;161 → 168(含原本漏掉的那一條)共 151 條,36 / 42 / 73,那一條列在要交代裡。跑一次約 3 秒",
+        "列的判定拿產品 main 274 支畫面檔量:4 筆 —— 有分隔線用錯公式 2(就是回報的兩處)、手寫上下留白 2;修掉的誤判 2 筆(有分隔線的區塊標頭用緊湊間距;單獨一排大頭像的個人卡標頭)。DS 範例 232 支、DS 元件 166 支都是 0 筆。lint:imports 判定整體 2.0 → 2.1 秒",
+        "只看一部分路徑:沒看到的 27 條(只給 apps/docs 時)標成沒看完、列出沒看的資料夾、紀錄不動、結束碼 1;不帶 --source 看整個產品,數字與 apps + packages 相同",
+        "兩面:test-design-system-codemod 的 account 6 條、test-consumer-governance 的升版交代一段、test-setup-governance 的自組列一條(含個人卡標頭的反例與逐行豁免)、story-layer-drift-invariant --selftest 的 (e) 都有弄壞會紅與改回會綠",
+        "第一次升版:還沒有紀錄時從 git 讀升版前的版本。CI 只抓一個 commit 看不到,不擋但印「這次看不到舊版號,沒有查升版交代」;完整 clone 擋,有了紀錄之後 CI 也擋",
+        "交代沒寫完時 setup:all 會停並移除 node_modules,交代用的指令就在裡面:GOV-DS-UPGRADE-001 / 002 的訊息與升級說明都先講 npm ci --legacy-peer-deps --ignore-scripts,測試守住兩條訊息都有這一句",
+        "範本倉庫自己:每一版由發版整份換新,沒有產品自己的程式;比對已裝版本附的範本清單,全部相同才放行(實際產出的範本鏡像 157 個程式檔都相同),多一個產品自己的檔、清單是別的版本都照擋。不能用套件名判斷:產品的套件名也可能還是範本的名字",
+        "看不到的:頭像或留白經由產品自己的包裝元件、變數傳進來;升級條目的分類靠條目文字,寫得不清楚的一律當成要交代"
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-866",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "valueGate": "②",
+      "title": "規格寫的頁面列間距(頭像到文字 gap-3),產品照寫卻被間距檢查擋下",
+      "rootCause": "spec-value-not-registered-in-spacing-check",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "orderReason": "排 0.1.0-beta.168。②:照規格寫會被必過檢查擋下,產品只能改寫成別的值才過",
+      "suggestion": "規格是主人:檢查補認規格表寫的值,測試直接讀規格表來跑;規格同時寫清楚 gap-3 與會隨密度變的 token 哪個才對",
+      "evidence": [
+        "產品端回報(下游資料,不是使用者原話):成員名單照規格改成頭像到文字 gap-3、左右 px-[var(--layout-space-loose)],被 check_layout_space_magic_numbers.sh 擋下(GOV-CONTENT-001),改用同值的 gap-[var(--layout-space-tight)] 才過",
+        "根因:登記只認 gap-3 配 px-4,或左右由容器給;左右寫成 token 的同一種列沒有登記。逐列對照規格表,另外找到三個同族:只有名字零件的列只寫 px-4、獨立使用的 TreeView 外層 py-2、有框清單的外框 py-2",
+        "判定:照規格是 gap-3(固定 12);gap-[var(--layout-space-tight)] 標準密度同值、寬鬆密度變 16,不是這一格的值。已寫進規格",
+        "沒有放行的:MenuItem / SelectionItem 兩張表的值是元件自己帶好的,產品手寫照擋",
+        "實測:產品 main 274 支畫面檔改前 282 行、改後 282 行,沒有新放行也沒有新擋;產品候選分支把 token 換回 gap-3 後,只有回報的那一行由擋變放行",
+        "兩面:test_check_layout_space_magic_numbers.sh 新增放行 7、反例 12、拿掉登記就紅 3,全檔 392 條通過"
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-867",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "rootCause": "ci-long-jobs-not-splittable",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:檢查不紅、使用者看不到;先讀回這一版推上去那一輪的實際分鐘數)",
+      "title": "總檢查還有幾格超過 12 分:版面間距、表格像素、表格手感",
+      "suggestion": "版面間距先看同時跑三支之後的實際分鐘數再決定要不要拆片;表格像素那格要先把 data-table-invariants.mjs 從頭跑到尾的寫法拆成可分片;表格手感那格 test:data-table-link-cell 一支就要 400 秒,先拆它",
+      "evidence": [
+        "2026-12-22 run 51091757939:版面間距 (a) 22.8 分、表格手感 15.9 分、表格像素 (a) 13.6 分(其中一支 10.6 分);版面間距已改成同時跑三支,本機 1300 → 445 秒"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-868",
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "oldIds": [],
+      "title": "新增或改名範例後,無障礙基線要全庫重掃才能登記;產品頁頁首下面的內容被當成手刻浮層標頭擋下",
+      "rootCause": "baseline-registration-needs-full-scan",
+      "valueGate": "②",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-local"
+      },
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 15:52Z 指示這一版做)。每位作者改一則範例名稱就多等一次全掃",
+      "suggestion": "只掃清單的差異;其他則的數字不動,全庫回歸照舊由 CI 判",
+      "evidence": [
+        "跨 AI 實測 12 次作答裡,改範例那一題兩次都卡在登記:一次在本機跑了三片全掃(約 28 分鐘,機器有別的工作),一次自己寫程式補登",
+        "修後真瀏覽器實測:新增一則、沒有違規 2.0 秒,只動 3 列;只有已定案淡灰字的照數登記;淡灰字混別的顏色拒寫、檔案不動",
+        "同一次作答照出 R9 誤擋兩次(搜尋框疊篩選列、會捲動的案件摘要):同樣兩份檔,舊判法擋、新判法放行;單列標題列、浮層裡、前面沒有頁首的照擋;DS、真實產品與作答成品 802 個檔前後判定相同"
       ]
     }
   ],
@@ -43583,6 +44310,48 @@
       "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
       "quote": "你這樣全面加速預計何時可以做完",
       "reason": "問預計完成時間;當場答時間表與會讓它變晚的兩件事,沒有新的要做的事",
+      "goal": false
+    },
+    {
+      "session": "fbdc862f-c107-5476-aa04-19bedead5ad3",
+      "at": "2026-12-22T05:35",
+      "quote": "哪邊？具體給我看",
+      "reason": "追問上一則訊息指的是哪裡;當場給位置與圖,沒有新的要做的事",
+      "goal": false
+    },
+    {
+      "session": "fbdc862f-c107-5476-aa04-19bedead5ad3",
+      "at": "2026-12-22T13:16",
+      "quote": "所以照片上的按鈕還是基於ds的按鈕來改的對吧？",
+      "reason": "確認輪播按鈕的來源與字級;當場查證回答,沒有改動",
+      "goal": false
+    },
+    {
+      "session": "fbdc862f-c107-5476-aa04-19bedead5ad3",
+      "at": "2026-12-22T13:17",
+      "quote": "照片上非選中圓點是有透明度的對嗎？",
+      "reason": "確認圓點透明度;當場回答,沒有改動",
+      "goal": false
+    },
+    {
+      "session": "fbdc862f-c107-5476-aa04-19bedead5ad3",
+      "at": "2026-12-22T13:39",
+      "quote": "我上面可能問錯了，想問的是跟行事曆的事件是否類似？我都只是好奇而已，沒有要調動",
+      "reason": "使用者自己寫只是好奇、不調整;當場回答",
+      "goal": false
+    },
+    {
+      "session": "fbdc862f-c107-5476-aa04-19bedead5ad3",
+      "at": "2026-12-22T13:41",
+      "quote": "那好奇是怎樣的情境會使用bg interaction那個token",
+      "reason": "問 token 的使用情境,當場回答;同一則後半「確保基於結論…」跟 BL-841 source[27] 是同一句,已在那裡登記與落實",
+      "goal": false
+    },
+    {
+      "session": "fbdc862f-c107-5476-aa04-19bedead5ad3",
+      "at": "2026-12-22T14:34",
+      "quote": "你有回答我剛剛的問題嗎",
+      "reason": "追問上一題有沒有回答;14:57 完整重答一次",
       "goal": false
     }
   ]
