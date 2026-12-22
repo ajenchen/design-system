@@ -219,22 +219,6 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 
 ---
 
-## 已知但未採納的 Claude Code adapter 能力(future-ready)
-
-僅供 provider adapter 參考,**目前專案未使用，亦不構成 authority/edit target**——寫新規則仍先用上述 Level 1–9 canonical taxonomy。
-
-| 能力 | 路徑 | 何時該採納 |
-|------|------|-----------|
-| Custom sub-agent | Claude generated delivery view(非 authority、禁止手改) | 需要 persona 化的 specialized agent,且會重複使用(目前用 generic + 客製 prompt 就夠) |
-| MCP server | 外部 server | 需要對接外部工具 / 資料(e.g., Figma token sync)——屬整合層,非規則放置 |
-| Output style | `.claude/output-styles/*.md` | 特定場合需要自訂輸出格式(對 DS 工作無關) |
-| Custom statusline | settings.json `statusLine` | 需要持續在狀態列顯示 session health(如 audit progress / 未解 tech debt 數) |
-| ScheduleWakeup / CronCreate | 內建 tool | 需要 scheduled recurring task(目前無此需求) |
-
-採納新能力前先走:能力真的解決問題嗎? → 目前 Level 1–9 taxonomy 是否已涵蓋?(若是 → 不加) → 採納成本 vs 收益?
-
----
-
 ## Shared bootstrap vs canonical Skill 的 signal-to-noise 原則
 
 - **Shared bootstrap 每次對話都載入**——只放最小 canonical pointer 與每次都需要的 signal；固定內容仍由 `packages/design-system/ds-canonical/` 擁有。
