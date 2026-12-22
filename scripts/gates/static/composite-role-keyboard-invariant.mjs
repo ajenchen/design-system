@@ -94,6 +94,7 @@ function insideString(source, index) {
 export function findEmptyCompositePromises(files) {
   const problems = []
   for (const { path, source: raw } of files) {
+    if (!raw.includes('role')) continue // 整檔沒有 role,不必判讀註解
     const source = stripNonCode(raw, path)
     const lines = raw.split('\n')
     const hasEvidence = EVIDENCE_RE.test(source)
