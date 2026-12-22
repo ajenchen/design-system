@@ -435,7 +435,7 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 六、Selection × filter / sort 互動
 
-- **`include` 模式**:filter 套用 → filtered-out 的 selected rows 預設清掉，避免使用者對目前看不見的列執行批次操作。**只有被篩掉(或資料裡沒有了)才清**:收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留
+- **`include` 模式**:filter 套用 → filtered-out 的 selected rows 預設清掉，避免使用者對目前看不見的列執行批次操作。**只有被篩掉(或資料裡沒有了)才清**:收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留【AI 推導 2026-12-22:tree-view.spec.md「展開/收合」把展開與選取當成兩件獨立的事】
 - **`all`(反向)模式**:語意 = 「全部**符合當前 filter**的列 − excluded」→ filter 變動時 selection set 隨 filter **自然重算**(M 跟著變),`excluded` 保留不清(被 filter 掉的 excluded 列無害,回到該 filter 時仍排除);**不**套用上面的 include-mode 清除。consumer 計數用更新後的全集筆數 M(consumer 自持)。
 - **opt-in `preserveSelectionOnFilter={true}`**(僅 include 模式)→ 給 productivity scope(使用者篩選後仍要對先前選的列做批次操作),保留 hidden selected;BulkActionBar 的 count 顯示選取總數(`selection.ids.length`,篩選後看不到的已選列也算,例:已選 5 列、篩選後看得到其中 3 列 → 「已選 5 項」),不另標被篩選隱藏幾個(`../BulkActionBar/bulk-action-bar.spec.md`「結構」Slot 的 count 區;那串字 0.1.0-beta.162 拿掉,依據在同檔「API」)
 - sort 套用 → selection 全保留(sort 不影響可見性,兩 mode 同)

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
@@ -376,7 +377,7 @@ const MenuChipGroup = React.forwardRef<
   const menuMaskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: 0 })
 
   const items = React.useMemo(
-    () => React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[],
+    () => flattenChildren(children).filter(React.isValidElement) as React.ReactElement[],
     [children]
   )
 

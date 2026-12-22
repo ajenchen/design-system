@@ -381,6 +381,7 @@ Button 的 height 與 `field-height` 共用同一組 token,放進 inline control
 
 ## 邊界案例
 
+- **用 Fragment 包起來或條件渲染的子項**:標籤、控件、說明各自回到自己的位置,跟直接寫一樣(`lib/flatten-children.ts`)。
 - **空 Field(無 control children)**:code 不擋——control area 渲染成空容器。Field 是佈局容器,無 control 即無意義,屬 consumer 誤用
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。horizontal label / suffix alignment 不在本檔另立支援決策。
 

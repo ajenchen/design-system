@@ -200,6 +200,7 @@ Chip 的 overflow 處理有三種模式：
 - 容器可捲動時（`canScroll`），右側渲染 canonical `<OverflowMenuTriggerButton />`（= `<Button variant="text" size="sm" iconOnly startIcon={ChevronDown} />`，跟 Tabs menu trigger 共用同一 primitive，見 `horizontal-overflow.spec.md`）
 - 點擊開 DropdownMenu，內容是**全部 chip**:多選(`type="multiple"`)是 `DropdownMenuCheckboxItem` 陣列、checked 跟 ChipGroup 當前 value 同步;單選(`type="single"`,預設)是 `DropdownMenuItem` + `selected`(選中底色、選了就關,同 Tabs 溢出選單)—— 依 `../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」(單選 in dropdown 禁方塊勾);2026-11-27 前單選也畫勾選框
 - 點 menu item 時呼叫 ChipGroup 的 `onValueChange` toggle 選取；更新的值同時反映到可見 chips 和 menu checked state
+- 用 Fragment 包起來或條件渲染的 chip 逐一列進選單,跟可見的那一排相同(`lib/flatten-children.ts`)
 - **選到就露出來**(與 scroll 模式同一條):選單選取、直接點 chip、鍵盤方向鍵、容器尺寸改變 → 剛動到的那一顆**置中**,兩端到底時夾住。2026-11-11 前捲動只寫在選單的處理程式裡,直接點同一顆半露的 chip 不會捲 —— user 回報(逐字)「點擊選單的項目會直接調整chip的捲軸，使其更好被閱讀 然而直接在同樣的情況在非選單的地方點擊相同的項目卻不會有任何捲動」;根修與對齊 B 的出處見 `horizontal-overflow.spec.md`「選到就露出來」
 
 **a11y 保留機制**：所有 chip 都在 DOM 且視覺可見，Radix ToggleGroup 的 roving tabindex 可以 focus 全部 chip。鍵盤使用者可以透過 Tab 進入 ChipGroup，用方向鍵在所有 chips 之間導覽（焦點移到的 chip 由 `useRevealSelected` 置中;2026-11-11 前這裡寫「焦點移動時 chip 隨 scroll 進入視圖」,實測不成立:Chromium 對水平部分可見的 chip 不捲，焦點可停在淡出區裡），或用 Tab 到 dropdown 觸發按鈕用 menu 介面。兩條互動路徑同時可用。

@@ -30,7 +30,7 @@
  * 就不搶;離開通知時 sonner 把焦點還給進清單之前的那一格 = 對話框裡。只在有 modal 遮罩時做,而且只管鍵盤:指標按在通知上焦點照舊留在對話框。
  * 從對話框裡的輕量浮層(選單、下拉)進通知不停:它們照舊收起。
  * 這時按 `Esc` 只離開通知、不關對話框(`ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層」:焦點所在的通知清單
- * 自己有一層 —— 展開的清單,sonner 用同一下收合);下一下才輪到對話框。
+ * 自己有一層 —— 展開的清單,sonner 用同一下收合);下一下才輪到對話框。沒有遮罩的非 modal Dialog / Sheet / FileViewer 同一條(user 2026-12-22 拍板)。
  *
  * 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-*。
  */
@@ -62,11 +62,13 @@ export function handBackToastFocusOnOutsidePress(doc: Document = document): () =
   return () => doc.removeEventListener('pointerdown', onPointerDown, { capture: true })
 }
 
-/** modal 開著時讓鍵盤進得了通知清單、`Esc` 只離開清單(檔頭「modal 開著時鍵盤也到得了通知」)。回傳解除函式。 */
+/** modal 開著時讓鍵盤進得了通知清單;有對話框開著時 `Esc` 只離開清單(檔頭「modal 開著時鍵盤也到得了通知」)。回傳解除函式。 */
 export function letKeyboardReachToastOverModal(doc: Document = document): () => void {
   const root = doc.documentElement
   const view = doc.defaultView ?? window
   const modalOpen = () => doc.querySelector(`[${MODAL_MASK_ATTR}]`) !== null
+  // Esc 的對象:任何開著的對話框,有沒有遮罩都算
+  const dialogOpen = () => doc.querySelector('[role="dialog"][data-state="open"]') !== null
   let pressing = false
   const hideFromFocusTrap = (event: FocusEvent, from: EventTarget | null, to: EventTarget | null) => {
     if (pressing || !inToastList(to) || !modalOpen()) return
@@ -80,7 +82,7 @@ export function letKeyboardReachToastOverModal(doc: Document = document): () => 
   // Esc:window 捕獲階段先認領(早於 Radix 在 document 捕獲的監聽)→ sonner 在 document 冒泡時收合清單 → window 冒泡時把焦點還給對話框
   let leaving: KeyboardEvent | null = null
   const onEscapeCapture = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !inToastList(doc.activeElement) || !modalOpen()) return
+    if (event.key !== 'Escape' || !inToastList(doc.activeElement) || !dialogOpen()) return
     claimEscape(event)
     leaving = event
   }

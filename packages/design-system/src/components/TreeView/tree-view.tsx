@@ -1524,13 +1524,18 @@ export interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   status?: StepResult
   /** 是否停用 */
   disabled?: boolean
-  /** 子 TreeItem(有 children = expandable,沒有 = leaf) */
+  /**
+   * 宣告「這是資料夾」:底下一個子項都沒有時照樣有展開箭頭、收得下拖進來或搬進來的東西(tree-view.spec.md「結構」;user 2026-12-22 拍板)。
+   * 資料夾清得空的樹才需要;不給 = 照 children 判(有 = 資料夾,沒有 = 葉節點)。
+   */
+  expandable?: boolean
+  /** 子 TreeItem(有 children = expandable,沒有 = leaf;空的資料夾用 `expandable` 宣告) */
   children?: React.ReactNode
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
-  ({ id, label, icon: Icon, checkbox, inlineActions, inlineActionsSlot, actionsReveal = 'hover', indicator, selectable = true, status, disabled, children, className, style, onClick, ...props }, ref) => {
+  ({ id, label, icon: Icon, checkbox, inlineActions, inlineActionsSlot, actionsReveal = 'hover', indicator, selectable = true, status, disabled, expandable = false, children, className, style, onClick, ...props }, ref) => {
     const ctx = useTreeView()
     const depth = React.useContext(DepthContext)
     // 列上的讀屏字(展開鈕、步驟結果;I18nProvider `tree-view` / `steps`,BL-087)
@@ -1564,8 +1569,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       unregisterNode,
     } = ctx
 
-    // 條件渲染沒成立的子項(false / null / 只包著它們的 Fragment)不算有子項 = 葉節點
-    const hasChildren = flattenChildren(children).length > 0
+    // 條件渲染沒成立的子項(false / null / 只包著它們的 Fragment)不算有子項 = 葉節點;產品宣告是資料夾的,空著也算
+    const hasChildren = expandable || flattenChildren(children).length > 0
     const isExpanded = expandedIds.has(id)
     // 沒有自己頁面的大步驟(selectable={false})永遠不是「選中的列」—— consumer 誤把它放進 selectedIds 也不算
     const isSelected = selectable && selectedIds.has(id)
@@ -2204,12 +2209,7 @@ function openingAnimations(row: HTMLElement): Animation[] {
  */
 function readStepNodes(children: React.ReactNode, ownerId: string): StepNode[] {
   const nodes: StepNode[] = []
-  React.Children.forEach(children, (child) => {
-    if (child == null || typeof child === 'boolean') return
-    if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) {
-      nodes.push(...readStepNodes(child.props.children, ownerId))
-      return
-    }
+  flattenChildren(children).forEach((child) => {
     if (React.isValidElement<TreeItemProps>(child) && child.type === TreeItem) {
       const p = child.props
       nodes.push({

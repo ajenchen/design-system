@@ -72,7 +72,7 @@ TreeView 本身負責四件事:
 ```
 
 - `TreeView`:外層容器,`role="treegrid"`,管理 expand state + 唯一的 Tab 停靠點 + keyboard
-- `TreeItem`:唯一的 node 元件。**有 children = expandable,沒有 = leaf**。條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children。DOM 是「無角色的 node 容器 → 一列 `role="row"`(主格 `gridcell` + 有按鈕時的動作格 `gridcell`)→ 子項容器」:樹狀表格的列只能擁有格、不能包住子列,所以層級 / 展開 / 選取屬性都在 `row` 上(見「ARIA」)
+- `TreeItem`:唯一的 node 元件。**有 children = expandable,沒有 = leaf**。條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children。**清得空的資料夾用 `expandable` 宣告**:一個子項都沒有時照樣有展開箭頭、收得下拖進來或搬進來的東西;沒宣告的照 children 判(user 2026-12-22 拍板)。DOM 是「無角色的 node 容器 → 一列 `role="row"`(主格 `gridcell` + 有按鈕時的動作格 `gridcell`)→ 子項容器」:樹狀表格的列只能擁有格、不能包住子列,所以層級 / 展開 / 選取屬性都在 `row` 上(見「ARIA」)
 
 ---
 
@@ -526,6 +526,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 | `actionsReveal` | `false \| "hover"` | 預設 `"hover"`,`false` 常駐 |
 | `indicator` | `ReactNode` | 取代 **icon** 位置(chevron 永存),consumer 自訂的前方記號。**步驟結果不走這裡**,用下面的 `status`(本列舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)|
 | `selectable` | `boolean`(預設 `true`)| `false` = 這一列不能被選。步驟導覽樹的**沒有自己頁面的大步驟**(見「步驟導覽樹」);只用在有子步驟的列 |
+| `expandable` | `boolean`(預設 `false`)| 宣告這一列是資料夾,空著也是(見「結構」)。各家也由使用端宣告:rc-tree 5.13.1 `lib/TreeNode.js:172` `isLeaf === false`、react-aria-components 1.13.0 `src/Tree.tsx:513` `hasChildItems`、VS Code 樹項目 `collapsibleState` |
 | `status` | `'completed' \| 'error'` | 步驟導覽樹:這一列**自己那一頁**的結果;不給 = 還沒有結果(不畫)。只給有自己頁面的列(見「步驟結果」)。與 FileItem `status` 同一組字(`ds-canonical/references/props-naming.md`「lifecycle」那一族)|
 
 **情境消費範例**(Sidebar nav / File browser / Stepper)由 stories.tsx 承載,不在本 spec 重複貼 code。列的 ⋯ 搬移項(TreeView `moveActions`、`TreeItemMoveItems`)→「點得到的替代路徑」。

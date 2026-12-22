@@ -111,6 +111,13 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           '[&>*[disabled]:hover]:z-0 [&>*:has(:not(option)[disabled]):hover]:z-0',
           // border overlap(重疊一個欄位框寬,讀 --field-border-width;2026-11-25 前寫死 -ml-px,值不變)
           '[&>*+*]:-ml-[var(--field-border-width)]',
+          // 共用的那條線只畫一次(field-control-group.spec.md「共用的那條線只畫一次」;深色的框與底都是半透明,兩格各畫一條疊起來會比外框亮):
+          // 底只畫到框內緣;左邊那格不畫右框,由右邊那格的左框畫。滑過 / 聚焦 / 開著 / 驗證錯誤的那格四邊自己畫,右邊那格讓出左框。
+          // 只認兩邊都有看得見的框(`framed-control`):唯讀欄位、文字鈕的框是透明的,旁邊那格照樣畫滿四邊。
+          '[&>.framed-control]:bg-clip-padding',
+          '[&>.framed-control:has(+.framed-control):not(:hover,:focus-within,[data-field-open],[data-error]:not(:has(+:hover)))]:border-r-transparent',
+          '[&>.framed-control:has(+.framed-control):is([data-field-mode=disabled],[disabled])]:border-r-transparent',
+          '[&>.framed-control:is(:hover,[data-error]):not([data-field-mode=disabled],[disabled])+.framed-control:not(:hover)]:border-l-transparent',
           // border radius — 中間 0,首/尾保留外側 radii
           '[&>*:not(:first-child):not(:last-child)]:rounded-none',
           '[&>*:first-child:not(:last-child)]:rounded-r-none',

@@ -1,4 +1,5 @@
 import * as React from "react"
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group"
 import { Circle } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -59,7 +60,7 @@ const RadioGroupDisabledContext = React.createContext(false)
 // walk children 找 control.value === selectedValue 的 SelectionItem label(view / readonly-in-Field 共用)
 function findSelectedRadioLabel(children: React.ReactNode, selectedValue: string | undefined): React.ReactNode {
   let selectedLabel: React.ReactNode = null
-  React.Children.forEach(children, (child) => {
+  flattenChildren(children).forEach((child) => {
     if (!React.isValidElement(child)) return
     const cProps = child.props as { control?: unknown; label?: React.ReactNode; value?: unknown }
     // 形狀 1:<RadioGroupItem value label>(主用法)— value/label 直掛 props

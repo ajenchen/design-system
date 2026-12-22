@@ -212,6 +212,12 @@ const itemVariants = cva(
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
+    // 共用的那條線只畫一次(深色的框與底都是半透明,兩項各畫一條疊起來會比外框亮;segmented-control.spec.md「Item 連體」,原則同 SplitButton):
+    //   底只畫到框內緣;靜止與停用的項目不畫右框,由右邊那一項的左框畫;滑過的項目四邊自己畫,右邊那一項讓出左框(選中的不讓 —— 它在最上面)
+    'bg-clip-padding',
+    '[&:not(:last-child):not(:hover):not([data-state=on])]:border-r-transparent',
+    '[&:not(:last-child):is(:disabled,[aria-disabled=true])]:!border-r-transparent',
+    '[button:hover:not(:disabled):not([aria-disabled=true])+&:not([data-state=on])]:border-l-transparent',
   ],
   {
     variants: {

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -196,14 +197,6 @@ Carousel.displayName = 'Carousel'
 
 // ── Content / Item ──────────────────────────────────────────────────────────
 
-/** 攤平成一張一個:條件渲染的 `false` / `null` 由 toArray 丟掉、Fragment 展開(同 steps.tsx `flattenSteps`),位置與總數只數真的會畫出來的圖。 */
-function flattenSlides(children: React.ReactNode): React.ReactNode[] {
-  return React.Children.toArray(children).flatMap((child) =>
-    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
-      ? flattenSlides(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
-      : [child])
-}
-
 const CarouselContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -212,7 +205,7 @@ const CarouselContent = React.forwardRef<
   // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張,共 M 張」a11y 位置名
   //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。total 數
   //   children(可靠,不依賴 embla init 後的 scrollSnaps),不數條件渲染的空位。
-  const slides = flattenSlides(children)
+  const slides = flattenChildren(children) // 一張一個:位置與總數只數真的會畫出來的圖
   const total = slides.filter((child) => React.isValidElement(child)).length
   let slideIndex = 0
   return (

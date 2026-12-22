@@ -12,17 +12,20 @@
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「**兩個 Tab 停點**:先主鈕、再箭頭鈕」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整條只有一個 Tab 停點,主鈕與箭頭鈕各是 ← → 的一格」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整組一起收,不拆成兩半」
+ * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#Item 連體手法 「**共用的那條線只畫一次**,兩個主題都跟外框同色」
+ * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「**共用的那條線只畫一次**,兩個主題都跟畫它的那一格同色」
  * @gate-contract
  *   保證: 分割按鈕四型的接縫(primary 空 1、其餘貼齊;secondary / tertiary 共用的那一條框只由一半畫,兩個主題都與外框同色;交接處直角、
  *         外側有圓角)、箭頭盒與箭頭鈕寬、四個尺寸、選單以整組為基準(起始邊、間距、最窄 = max(180, 整組寬))、往上疊的先後(滑過 < 聚焦 = 開著)、
  *         焦點框往內而且滑鼠停在另一半時四邊仍畫得出來、整組一起停用(至少一組真的兩半都停)、直向容器裡不撐開、直排 ButtonGroup 裡撐滿,
  *         以及真鍵盤:兩個 Tab 停點、主鈕按 Enter 不開選單、箭頭按 Enter / ↓ 開選單且焦點到第一項、Esc 焦點回箭頭;
  *         放進 Toolbar:整條一個 Tab 停點、主鈕與箭頭鈕各是 ← → 的一格,放不下時整組收起、收起後從「⋯」點得到主動作。
+ *         SegmentedControl 與 FieldControlGroup 的每一條接縫(兩個主題 × 靜止 / 滑過左右 / 聚焦左右,範例含選中、停用、驗證錯誤)跟該畫它的那一格的上框同色。
  *   紅: 任一格不符 → 指名哪一則、哪一型、量到多少,exit 1。
  *   綠: 四型 × 量測全部相符。期望值從 icon-size.ts / overlay-geometry.ts / dropdown-menu.tsx 讀,不在這裡另寫一份。
  *   量法: 靜態站開 story,讀 getBoundingClientRect 與 computed style;接縫的顏色與焦點框讀畫面像素(焦點框的量法住 lib/ring-edge-probe.mjs)。
  *         無動畫,重複跑恆等。
- *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開)必紅。
+ *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開、另外兩個元件各畫一條)必紅。
  *
  * Run: `node scripts/gates/browser/split-button-invariant.mjs [--static=<dir>] [--selftest]`
  */
@@ -242,6 +245,51 @@ async function readSeamColors(page, origin, { inject = null } = {}) {
   return out
 }
 
+// 另外兩個把框接在一起的元件:同一條規則「共用的那條線只畫一次」(segmented-control.spec.md「Item 連體」、field-control-group.spec.md「共用的那條線只畫一次」)
+const JOINED = [
+  { story: 'design-system-components-segmentedcontrol-設計規格--state-behavior', cells: '#storybook-root [role="radiogroup"] > button, #storybook-root [role="group"] > button[data-state]' },
+  { story: 'design-system-components-fieldcontrolgroup-設計規格--state-behavior', cells: '#storybook-root [data-field-control-group] > *' },
+]
+const JOINED_STATES = ['靜止', '滑過左', '滑過右', '聚焦左', '聚焦右']
+
+/** 每一對相鄰的格 × 兩個主題 × 五種狀態:共用的那條線,跟「該由誰畫」的那一格自己的上框同色(在上面的那格;一樣高時錯誤的那格;都不是就右邊那格)。 */
+async function readJoinedSeams(page, origin, { inject = null } = {}) {
+  const { PNG } = createRequire(path.join(REPO, 'package.json'))('pngjs')
+  const out = []
+  for (const theme of ['light', 'dark']) for (const { story, cells } of JOINED) {
+    await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=theme:${theme}`, { waitFor: cells, label: story })
+    if (inject) await page.evaluate(inject)
+    const all = page.locator(cells)
+    const count = await all.count()
+    const segmented = story.includes('segmented')
+    for (let i = 1; i < count; i++) {
+      const left = all.nth(i - 1), right = all.nth(i)
+      if (!(await right.evaluate((el, prev) => el.previousElementSibling === prev, await left.elementHandle()))) continue
+      for (const state of JOINED_STATES) {
+        const target = state.endsWith('左') ? left : right
+        const off = (cell) => cell.evaluate((el) => el.matches(':disabled, [aria-disabled="true"], [data-field-mode="disabled"]'))
+        const focusing = state.startsWith('聚焦')
+        // SegmentedControl 的焦點框是外描邊,不動邊框;停用的格聚焦不了
+        if (focusing && (segmented || await off(target))) continue
+        await page.evaluate(() => document.activeElement?.blur()); await page.mouse.move(0, 0)
+        if (state.startsWith('滑過')) await target.hover({ force: true })
+        if (focusing) await target.evaluate((el) => (el.matches('input,button,[tabindex]') ? el : el.querySelector('input,button,[tabindex]')).focus())
+        await settle(page)
+        const m = await left.evaluate((a, b) => {
+          const read = (el) => { const q = el.getBoundingClientRect(), dead = el.matches(':disabled, [aria-disabled="true"], [data-field-mode="disabled"]'); return { x: Math.round(q.x), y: Math.round(q.y), right: Math.round(q.right), h: Math.round(q.height), z: dead ? 0 : Number(getComputedStyle(el).zIndex) || 0, error: el.hasAttribute('data-error') } }
+          return [read(a), read(b)]
+        }, await right.elementHandle())
+        const owner = m[0].z !== m[1].z ? (m[0].z > m[1].z ? 0 : 1) : (m[0].error && !m[1].error ? 0 : 1)
+        const png = PNG.sync.read(await page.screenshot({ clip: { x: m[0].x, y: m[0].y, width: m[1].right - m[0].x, height: m[0].h } }))
+        const at = (x, y) => { const k = (y * png.width + x) * 4; return [...png.data.subarray(k, k + 3)] }
+        const seam = m[1].x - m[0].x, mid = Math.round((m[owner].x + m[owner].right) / 2) - m[0].x, quarter = Math.round(png.height / 4)
+        out.push({ where: `${theme} ${segmented ? 'SegmentedControl' : 'FieldControlGroup'} 第 ${i} 條 ${state}`, outer: at(mid, 0), seam: at(seam, quarter), inside: at(seam + 3, quarter) })
+      }
+    }
+  }
+  return out
+}
+
 /** 一半用鍵盤聚焦、滑鼠停在另一半(secondary / tertiary 各兩種) */
 async function readStack(page, origin, { inject = null } = {}) {
   const out = []
@@ -362,10 +410,13 @@ async function check(page, origin, expected, { inject = null } = {}) {
   }
   failures.push(...judgeKeyboard(k))
 
+  const joined = await readJoinedSeams(page, origin)
+  if (joined.length < 40) failures.push(`${INSTRUMENT_FAIL_MARKER}:相鄰兩格的接縫只量到 ${joined.length} 條`)
+  failures.push(...judgeSeamColor(joined))
   failures.push(...judgeSeamColor(await readSeamColors(page, origin)), ...judgeStack(await readStack(page, origin)))
   await open(page, origin, STATIC_STORIES[0])
   failures.push(...judgeHug(await readHug(page)), ...judgeToolbar(await readToolbar(page, origin)))
-  return { failures, seen: seen.size }
+  return { failures, seen: seen.size, joined: joined.length }
 }
 
 /** 判定表:每種錯各自必紅(純函式)。 */
@@ -408,6 +459,8 @@ const INJECT = {
 // 像素與疊放的注入:[說明, 注入, 量, 判, 應出現的字]
 const PIXEL_INJECT = [
   ['框畫兩次', () => { for (const g of document.querySelectorAll('[data-variant="tertiary"]')) { const [m, a] = g.querySelectorAll('button'); m.style.borderRightWidth = '1px'; a.style.marginLeft = '-1px' } }, readSeamColors, judgeSeamColor, '不同色'],
+  ['SegmentedControl 兩項各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[role="radiogroup"]>button:not([data-state=on]):not(:hover),[role="group"]>button[data-state]:not([data-state=on]):not(:hover){border-color:var(--border)!important;background-clip:border-box!important}' })) }, readJoinedSeams, judgeSeamColor, 'SegmentedControl'],
+  ['FieldControlGroup 兩格各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>:not(:hover,:focus-within,[data-error],[data-field-mode=disabled]){border-color:var(--border)!important;background-clip:border-box!important}' })) }, readJoinedSeams, judgeSeamColor, 'FieldControlGroup'],
   ['聚焦不往上疊', () => { for (const b of document.querySelectorAll('[data-split-button] > button')) b.style.zIndex = '10' }, readStack, judgeStack, '沒有疊在滑過之上'],
 ]
 
@@ -415,7 +468,7 @@ async function main() {
   const expected = loadExpected()
   const selftest = process.argv.includes('--selftest')
   const problems = selftest ? selftestTable(expected) : []
-  if (!staticArg) requireFreshStorybookBuild(STATIC, [`${DS}/components/SplitButton/split-button.tsx`, `${DS}/components/SplitButton/split-button.stories.tsx`, `${DS}/components/SplitButton/split-button.anatomy.stories.tsx`, `${DS}/components/Button/button.tsx`, `${DS}/components/DropdownMenu/dropdown-menu.tsx`])
+  if (!staticArg) requireFreshStorybookBuild(STATIC, [`${DS}/components/SplitButton/split-button.tsx`, `${DS}/components/SplitButton/split-button.stories.tsx`, `${DS}/components/SplitButton/split-button.anatomy.stories.tsx`, `${DS}/components/Button/button.tsx`, `${DS}/components/DropdownMenu/dropdown-menu.tsx`, `${DS}/components/SegmentedControl/segmented-control.tsx`, `${DS}/components/FieldControlGroup/field-control-group.tsx`])
   const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
   const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
   try {
@@ -435,9 +488,9 @@ async function main() {
       console.log(`✅ split-button selftest PASS(判定表 + 真頁面注入 ${Object.keys(INJECT).length + PIXEL_INJECT.length + 1} 種)`)
       return 0
     }
-    const { failures, seen } = await check(page, server.origin, expected)
+    const { failures, seen, joined } = await check(page, server.origin, expected)
     if (failures.length) { console.error(`❌ split-button FAIL(split-button.spec.md):\n  ${failures.join('\n  ')}`); return 1 }
-    console.log(`✅ split-button PASS(${seen} 種型 × 尺寸的接縫 / 箭頭 / 停用、選單基準 2 組、鍵盤一輪、接縫顏色兩個主題、聚焦 + 滑過、直向容器、Toolbar)`)
+    console.log(`✅ split-button PASS(${seen} 種型 × 尺寸的接縫 / 箭頭 / 停用、選單基準 2 組、鍵盤一輪、接縫顏色兩個主題、SegmentedControl 與 FieldControlGroup 的接縫 ${joined} 條、聚焦 + 滑過、直向容器、Toolbar)`)
     return 0
   } finally { await browser.close(); await server.stop() }
 }

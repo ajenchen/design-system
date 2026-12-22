@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(Field + FieldLabel + FieldDescription + FieldError + context + 8 layout variants),拆檔會讓 Field 家族互相 import 循環
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { cn } from '@/lib/utils'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
@@ -243,7 +244,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const descriptionNodes: React.ReactElement<{ id?: string }>[] = []
     const errorNodes: React.ReactNode[] = []
 
-    React.Children.forEach(children, (child) => {
+    flattenChildren(children).forEach((child) => {
       const slot = resolveSlotKind(child)
       if (slot === 'label') labelNodes.push(child)
       else if (slot === 'labelAction') labelActionNodes.push(child)
