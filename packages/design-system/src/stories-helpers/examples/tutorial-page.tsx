@@ -2,7 +2,7 @@ import * as React from 'react'
 import LinkTo from '@storybook/addon-links/react'
 import { cn } from '@/lib/utils'
 import { CaptionedExamples, type CaptionedExamplesProps } from './example-captions'
-import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescription, useRuleLevel, useSectionLevel } from './section-heading'
+import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescription, useParentLevel, useRuleLevel, useSectionLevel } from './section-heading'
 
 /**
  * 教學頁的共用版面(2026-10-14):頁 → 段落 → 規則 → 範例。全 DS 的教學頁(設計原則頁 `*.principles.stories.tsx`,
@@ -33,7 +33,7 @@ import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescriptio
  * 機械:`scripts/gates/static/tutorial-page-invariant.mjs`(教學頁沒用本支、自抄 Section / Rule、手寫段落 / 規則間距、頁根自帶寬度 → 紅)。
  */
 
-export { DocDetails, DocText, DocTable, Td, Th } from './document'
+export { DocDetails, DocPre, DocText, DocTable, Td, Th } from './document'
 export { DocList as TutorialList, type DocListProps as TutorialListProps } from './document'
 export { SectionTitle, SectionDescription } from './section-heading'
 
@@ -113,32 +113,47 @@ export function ExampleStack({ className, ...rest }: React.HTMLAttributes<HTMLDi
   return <div data-example-stack="" className={cn('document-flow', level === 4 ? '[&>:where(*+*)]:document-gap-h4' : '[&>:where(*+*)]:document-gap-h3', className)} {...rest} />
 }
 
-export interface ExampleSectionProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
-  title: React.ReactNode
-  description?: React.ReactNode
+export type ExampleSectionProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> & {
   /** 底下是文字 / 清單(段落)→ `true`:內容之間也照文件的塊距。不給 = 範例,範例之間 loose。 */
   paragraph?: boolean
-}
+} & (
+    | { title: React.ReactNode; description?: React.ReactNode }
+    /** 沒有小標的一段「說明 + 內容」:說明必給。 */
+    | { title?: undefined; description: React.ReactNode }
+  )
 
 /**
- * 範例區段:小標 + 說明 + 內容。展示頁 / 原則頁 / 設計規格頁裡「一個小標 + 說明 + 一塊範例」一律用這支;
+ * 內容每一塊各包一層:直向的 flex 會把按鈕、標籤這類元件拉成滿寬,包一層就照它自己的寬度(表格、欄位照樣撐滿),各頁不用自己包 div。
+ * 裡面又是一段有小標的範例時不包 —— 它的上方距離要由外層直接看到標題級數才給得出來。
+ */
+const contentBlocks = (children: React.ReactNode) =>
+  React.Children.toArray(children).map((child, index) =>
+    React.isValidElement(child) && (child.type === ExampleSection || child.type === ExampleStack)
+      ? child
+      // empty:hidden:關著的對話框這類什麼都不畫的,不佔一段距離
+      : <div key={React.isValidElement(child) ? child.key : index} className="empty:hidden">{child}</div>,
+  )
+
+/**
+ * 範例區段:小標 + 說明 + 內容。展示頁 / 原則頁 / 設計規格頁裡「(小標 +)說明 + 一塊範例」一律用這支;
  * `TutorialRule` 就是它加上範例區。
  */
 export function ExampleSection({ title, description, paragraph, className, children, ...rest }: ExampleSectionProps) {
-  const level = useRuleLevel()
+  const ruleLevel = useRuleLevel()
+  const parentLevel = useParentLevel()
   return (
     <div
       data-example-section=""
-      data-document-level={level}
-      // 第一塊內容離標題區照文件的塊距,第二塊起是範例之間的 loose。只數看得到的:DataTable 前面有一個只給讀屏的播報節點
-      className={cn('document-flow', !paragraph && '[&>:where(:nth-child(n+3_of_:not(.sr-only)))]:mt-[var(--layout-space-loose)]', className)}
+      data-document-level={title ? ruleLevel : undefined}
+      // 第一塊內容離標題區照文件的塊距,第二塊起是範例之間的 loose
+      className={cn('document-flow', !paragraph && '[&>:where(:nth-child(n+3))]:mt-[var(--layout-space-loose)]', className)}
       {...rest}
     >
       <div className="document-flow">
-        <SectionTitle>{title}</SectionTitle>
+        {title && <SectionTitle>{title}</SectionTitle>}
         {description && <SectionDescription>{description}</SectionDescription>}
       </div>
-      <DocumentLevelProvider level={level}>{children}</DocumentLevelProvider>
+      <DocumentLevelProvider level={title ? ruleLevel : parentLevel}>{contentBlocks(children)}</DocumentLevelProvider>
     </div>
   )
 }

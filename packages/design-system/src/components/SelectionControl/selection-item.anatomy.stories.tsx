@@ -219,7 +219,7 @@ function SelectionInspector() {
     <div className="grid gap-8 max-w-5xl lg:grid-cols-[minmax(0,1fr)_320px]">
       <ExampleStack>
         <ExampleSection title="即時預覽">
-          <div className="border border-divider rounded-md p-4 bg-muted">
+          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
             <Checkbox
               size={size}
               defaultChecked
@@ -369,7 +369,7 @@ export const PrefixAlignment: Story = {
             <SpecLabel className="font-mono">
               姓名 · {AVATAR_SIZE.inline.md}px
             </SpecLabel>
-            <div className="border border-divider rounded-md p-4 bg-muted">
+            <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
               <Checkbox
                 defaultChecked
                 avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
@@ -381,7 +381,7 @@ export const PrefixAlignment: Story = {
             <SpecLabel className="font-mono">
               姓名和職稱 · {blockAvatarSize('reading', 'md')}px
             </SpecLabel>
-            <div className="border border-divider rounded-md p-4 bg-muted">
+            <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
               <Checkbox
                 defaultChecked
                 avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
@@ -395,14 +395,14 @@ export const PrefixAlignment: Story = {
 
       <ExampleSection title="圖示不隨說明移動">
         <div className="grid grid-cols-2 gap-6 max-w-4xl">
-          <div className="border border-divider rounded-md p-4 bg-muted">
+          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
             <Checkbox
               defaultChecked
               icon={Folder}
               label="存取 Drive 檔案"
             />
           </div>
-          <div className="border border-divider rounded-md p-4 bg-muted">
+          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
             <Checkbox
               defaultChecked
               icon={Folder}
@@ -462,7 +462,7 @@ export const SizeMatrix: Story = {
           {SIZES.map((s) => (
             <div key={s} className="flex flex-col gap-2">
               <SpecLabel className="font-mono">{s}</SpecLabel>
-              <div className="border border-divider rounded-md p-4 bg-muted">
+              <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
                 <CheckboxGroup aria-label={`通知偏好（${s}）`}>
                   <Checkbox
                     size={s}

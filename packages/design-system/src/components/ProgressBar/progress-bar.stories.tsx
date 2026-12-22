@@ -96,9 +96,7 @@ export const BatchTask: Story = {
         title="批次匯入"
         description={<>匯入途中關閉視窗，再按一次按鈕可查看進度。到<StoryLink kind="Design System/Components/ProgressBar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整比例、狀態與右側內容。</>}
       >
-        <div>
-          <CustomerImport />
-        </div>
+        <CustomerImport />
       </ExampleSection>
     </>
   ),

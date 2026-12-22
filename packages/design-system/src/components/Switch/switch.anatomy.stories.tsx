@@ -151,7 +151,7 @@ export const LabelIntegration: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="獨立的設定列" description={<>傳入 <code>label</code> 和選填的 <code>description</code>，開關靠右對齊第一行，點整列都能切換。獨立設定列之間用 <code>--layout-space-loose</code>。</>}>
-        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md border border-dashed border-divider rounded-md p-4">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md border border-dashed border-divider rounded-md p-[var(--layout-space-loose)]">
           <Switch label="啟用藍牙" defaultChecked />
           <Switch
             label="啟用通知"

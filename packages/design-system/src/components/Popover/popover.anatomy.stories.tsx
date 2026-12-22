@@ -203,9 +203,7 @@ export const EditableTitleHeader: Story = {
   name: '可編輯標題的標題列',
   render: () => (
     <ExampleSection title="標題可以就地修改時" description={<>用 <code>InlineEdit</code>（sm、font-medium）取代標題，並在 <code>PopoverHeader</code> 套用 <code>EDITABLE_TITLE_HEADER_SLOT</code>，讓關閉按鈕對齊欄位且不與編輯區重疊。把標題傳給面板的 <code>aria-label</code>。</>}>
-      <div>
-        <TaskQuickViewPopover />
-      </div>
+      <TaskQuickViewPopover />
     </ExampleSection>
   ),
 }

@@ -3,7 +3,7 @@ import React from 'react'
 import { cn } from '@/lib/utils'
 import { SectionTitle, SectionDescription } from '../examples/section-heading'
 
-export { DocDetails, DocText, DocTable, Td, Th } from '../examples/document'
+export { DocDetails, DocPre, DocText, DocTable, Td, Th } from '../examples/document'
 
 /**
  * Shared helper components for all `*.anatomy.stories.tsx` files.

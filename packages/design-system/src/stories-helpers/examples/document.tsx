@@ -9,7 +9,7 @@ import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scr
  *
  * ── 消費的 SSOT ──
  * - 樣子:stories-helpers/document.css(文件樣式的唯一正本),這裡只套樣式名
- * - 表格橫向捲動:components/ScrollArea(捲得動時才是鍵盤停點,由 ScrollArea 量)
+ * - 表格與程式碼區塊的橫向捲動:components/ScrollArea(捲得動時才是鍵盤停點,由 ScrollArea 量)
  */
 
 /** 一段說明文字。 */
@@ -27,6 +27,23 @@ export interface DocListProps {
 export function DocList({ ordered, children }: DocListProps) {
   const Tag = ordered ? 'ol' : 'ul'
   return <Tag className="document-list">{children}</Tag>
+}
+
+export interface DocPreProps {
+  /** 念給讀屏聽的名稱(捲得動時它是一個停點);同一頁有兩塊以上時給。 */
+  'aria-label'?: string
+  /** 多行程式碼,或用縮排表示階層的純文字結構。 */
+  children: React.ReactNode
+}
+
+/** 一塊程式碼或純文字結構:換行與縮排照原文,放不下時橫向捲動。 */
+export function DocPre({ children, 'aria-label': ariaLabel }: DocPreProps) {
+  return (
+    <ScrollArea aria-label={ariaLabel} className="document-pre-frame">
+      <pre className="document-pre-text">{children}</pre>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  )
 }
 
 export interface DocDetailsProps {
