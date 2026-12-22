@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T05:46:36.441Z"
+    "generatedAt": "2026-12-22T07:22:07.017Z"
   },
   "components": {
     "accordion": {
@@ -430,6 +430,7 @@
         "展示": [
           "design-system-components-checkbox-展示--modes",
           "design-system-components-checkbox-展示--states",
+          "design-system-components-checkbox-展示--partial-read-only",
           "design-system-components-checkbox-展示--vertical-group",
           "design-system-components-checkbox-展示--horizontal",
           "design-system-components-checkbox-展示--categorical-solid-parity"
@@ -1667,6 +1668,7 @@
           "design-system-components-sidebar-展示--icon-collapse",
           "design-system-components-sidebar-展示--action-hover-state",
           "design-system-components-sidebar-展示--group-action",
+          "design-system-components-sidebar-展示--long-group-titles",
           "design-system-components-sidebar-展示--nav-count-badge",
           "design-system-components-sidebar-展示--mixed-content",
           "design-system-components-sidebar-展示--offcanvas",
@@ -2055,8 +2057,19 @@
         "design-system-components-widthcontainer-展示--popover-body-open"
       ],
       "exception": null
+    },
+    "uiflow": {
+      "tiers": {
+        "展示": [
+          "design-system-internal-uiflow-展示--manage-orders"
+        ],
+        "設計規格": [],
+        "設計原則": []
+      },
+      "openSnapshotIds": [],
+      "exception": null
     }
   },
-  "totalComponents": 72,
-  "totalStories": 1117
+  "totalComponents": 73,
+  "totalStories": 1120
 }
