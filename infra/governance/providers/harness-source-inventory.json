@@ -360,6 +360,7 @@
       },
       "members": [
         "scripts/tests/lib/test-browser-build-artifact.mjs",
+        "scripts/tests/lib/test-browser-lanes.mjs",
         "scripts/tests/lib/test-canonical-path-containment.mjs",
         "scripts/tests/lib/test-cdp-trace-summary.mjs",
         "scripts/tests/lib/test-claude-permission-policy.mjs",

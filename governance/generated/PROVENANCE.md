@@ -184,7 +184,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | github-mutation-boundary-contract | `infra/governance/providers/github-mutation-boundary-contract.json` | `sha256:fab980731bdc2e9d7a36654411d91bf9c60641bd5d752f451dcc60aea045b39c` |
 | github-mutation-boundary-contract-schema | `infra/governance/schemas/github-mutation-boundary-contract.schema.json` | `sha256:4dcb67ba79814a0afa7ee4f520de231d4fa1bba82faab932d6b90045698827b9` |
 | github-mutation-boundary-library | `scripts/lib/github-mutation-boundary.mjs` | `sha256:4c20fd09a7f3f61a79db525cbdc4ac43c78e05f507628ce8bf9232d6d060a241` |
-| github-repository-governance | `.github/` | `sha256:4d9998e64c36b43a57b2f3b09a12c28fe92976330c52cd9f3fde44e5baa8c439` |
+| github-repository-governance | `.github/` | `sha256:37b3460bd68bf6d096dfd47ceead815313f21dd920c0997e6d50ff6848f0dd93` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:5e8526e13fe02b951845f4a9b299291ea527299f746c05fa19aa66b1cdf2cda6` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:a0f9cf362ff12bf4b0f1ccda99ce98d642a82033ff5f4bf5458e306c064fe05a` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e9a7a2abe1a33cf910f74861897d85358a81c3a88af0eb9bbea97e33c60e1be8` |
@@ -196,7 +196,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:5e770b8e6e8130f606585e90f659d210f742f77ca195c9e279c36ee5f158f5f6` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:8d4c3d460658177affb310d39abcd989b8fc7e9acc9edb714a56d7fbb0f4dd34` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:f87c6f2612ecc60f9e3333a4631114951c75206cc9b6a79b01b3b9860563a982` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:66074cc78db8a4d3d16f985cfa001bb0a25cb2aebdc5f4c079e8ab6fa1120882` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:c494e6846800f4a6f4beb5e866f70dcbc539cb8988b49dbe3e89ff7de8878803` |
 | governance-counter-metadata | `generated/governance/governance-counters.json` | `sha256:6519b870bba001afd8bc975662e61ac9d66ed73bf57e40a13594a67fd26513a4` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:e010996f4d03655f6110103b3eadb53237416dce99c2b33f24a6f67704628839` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:fe610176e424c370977ac625c878ce95e8bce0c80eff66e4f8847123ee01d030` |
@@ -204,14 +204,14 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-harness-authority-contracts-schema | `infra/governance/schemas/harness-authority-contracts.schema.json` | `sha256:bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce` |
 | governance-harness-non-governance-exclusions | `infra/governance/providers/harness-non-governance-exclusions.json` | `sha256:dcb389c87c4baa076f8ccb816f74c7573c8173364a61190b42bd7b40c05793be` |
 | governance-harness-non-governance-exclusions-schema | `infra/governance/schemas/harness-non-governance-exclusions.schema.json` | `sha256:0d73fc69915e54332be4194a0fd4b9ec21da94f75bed57ab07b0300d72480850` |
-| governance-harness-registry | `infra/governance/providers/harness-registry.json` | `sha256:4a3459f705c94a133f574715e06ccc324ba4e9b4158b952655e2447cb052f29f` |
+| governance-harness-registry | `infra/governance/providers/harness-registry.json` | `sha256:45450faf2fedd2a50ccc387569a2aab5f6ede9ab88c09f01f50c4ae298193ba0` |
 | governance-harness-registry-library | `infra/governance/lib/harness-registry.mjs` | `sha256:846d86b2a542a8723a9c9de4e1a52c129063750f9ae93829c2d000e4ebfd371a` |
 | governance-harness-registry-schema | `infra/governance/schemas/harness-registry.schema.json` | `sha256:1cc317a6f7b11cec5543e6e483cf7258cf305b569c3c794abf3f2a9fd1dcd615` |
 | governance-harness-registry-tests | `infra/governance/test/harness-registry.test.mjs` | `sha256:4dd014609ff25dd7bfcbfc266f6e783d6d6283983319f8423601c5eef8506b59` |
 | governance-harness-runner-cli | `infra/governance/bin/run-harnesses.mjs` | `sha256:6d13f63d3adf4610b97206496fdda26192dce1bf458802057bd14b229dfce7db` |
 | governance-harness-runner-library | `infra/governance/lib/harness-runner.mjs` | `sha256:5558d3f08aec7f2fa77bd2c46002cc79437ce05379aafbca0ca9900d22c6428f` |
 | governance-harness-runner-tests | `infra/governance/test/harness-runner.test.mjs` | `sha256:fc93ee305ffd61ded6f0326979215a2157993268ddbe552acc38bfbfccf76c54` |
-| governance-harness-source-inventory | `infra/governance/providers/harness-source-inventory.json` | `sha256:2f6e65254c10576658b295a2317d10bc5f757c08ed773e0cebf4d653b08315c2` |
+| governance-harness-source-inventory | `infra/governance/providers/harness-source-inventory.json` | `sha256:59a1bc615ced47df62b17369302dd5018cc9abbc79c6e0877a1d3ebb7278b010` |
 | governance-harness-source-inventory-library | `infra/governance/lib/harness-source-inventory.mjs` | `sha256:1b5f2d8d40c14e8cc011c0532fa1eda3868e18b65a3268beb6caa181b0699dfe` |
 | governance-harness-source-inventory-schema | `infra/governance/schemas/harness-source-inventory.schema.json` | `sha256:9d04a7e7999efd918a2ee31fe4c114260917336fa9692e81d9058c42299a618b` |
 | governance-harness-source-inventory-tests | `infra/governance/test/harness-source-inventory.test.mjs` | `sha256:c3617e06658618f619013eb03abcf6eaeb6267bd85c16355b3de956d39891e59` |
@@ -286,7 +286,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-cli-toolchain-exact-lock | `infra/governance/providers/provider-cli-toolchain.package-lock.json` | `sha256:d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb` |
 | provider-cli-toolchain-schema | `infra/governance/schemas/provider-cli-toolchain.schema.json` | `sha256:7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d` |
 | provider-compatibility-library | `infra/governance/lib/provider-compatibility.mjs` | `sha256:4d1440596b95ed2c4ed147d36c1154d137a957d67d8a96387a4a27718655bdbd` |
-| provider-compatibility-matrix | `infra/governance/providers/compatibility-matrix.json` | `sha256:a4ba8f0bcb590d6268070e5e253c5d851a23dd538cf34e3bf2ec7c4f4d99b876` |
+| provider-compatibility-matrix | `infra/governance/providers/compatibility-matrix.json` | `sha256:fc5c3d10a8562f00d7af32e1dd467cf6e6bb5d6515230c5b5ec54aa0ea7b321a` |
 | provider-compatibility-matrix-schema | `infra/governance/schemas/compatibility-matrix.schema.json` | `sha256:12baa615f248ec728ade8965e11faa984fb0f82e2d8f08bb243768cceb98c213` |
 | provider-hook-coverage-artifact | `generated/governance/provider-hook-coverage.json` | `sha256:c57b1fd57fbbbe563ae89aeb4c6d0f97d1b8d1b8313b85f2bac88fbba37beed2` |
 | provider-hook-coverage-schema | `packages/governance/canonical/schemas/provider-hook-coverage.schema.json` | `sha256:1bcbedc7c49792bbe317476614f265981350e88699994cd2149a9b394828560c` |
@@ -335,7 +335,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:bab38130fd195c8bb260fcfc0e924d7f53f5e79e14e489147113b62fb6396cda` |
-| repository-automation-corpus | `scripts` | `sha256:34ad4c401b19929d7663d57434d7fc0b240b3fbc79d70e787020809eec82b253` |
+| repository-automation-corpus | `scripts` | `sha256:a36b4293a096169024fe75f9f60a904f9ef452bb96c4a249e53abe559b35dda9` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

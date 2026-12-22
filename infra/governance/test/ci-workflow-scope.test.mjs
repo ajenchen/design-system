@@ -279,8 +279,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-2$/, 'd')
     assert.ok(Object.values(agent.commands).every((lines) => !lines.some((line) => /^npm run test:action-bar-toolbar$/.test(line))),
       'verify-browser-agent:不得再跑整支 test:action-bar-toolbar(三段已分格,再跑一次 = 同一支 CI 跑兩次)')
-    const docHeadings = splitJob('verify-browser-doc-headings')
-    docHeadings.onlyIn(/^npm run test:doc-heading-inventory$/, 'a')
+    // 2026-12-22:標題盤點一格 25.2 分撞上限被取消 → 分三片(a = 0/3 + 對照組、c、d);少一片、兩格跑同一片、改回不分片的整趟都紅在這裡
+    const docHeadings = splitJob('verify-browser-doc-headings', ['a', 'b', 'c', 'd'])
+    for (const [k, part] of ['a', 'c', 'd'].entries()) docHeadings.onlyIn(new RegExp(`^node scripts/gates/browser/doc-heading-inventory-invariant\\.mjs --shard=${k}/3$`), part)
+    docHeadings.onlyIn(/^node scripts\/gates\/browser\/doc-heading-inventory-invariant\.mjs --selftest$/, 'a')
+    assert.deepEqual(source.split('\n').map((line) => line.trim().replace(/^run: /, '')).filter((line) => !line.startsWith('#') && /doc-heading-inventory/.test(line)),
+      ['--shard=0/3', '--selftest', '--shard=1/3', '--shard=2/3'].map((arg) => `node scripts/gates/browser/doc-heading-inventory-invariant.mjs ${arg}`),
+      'ci.yml 只准這四行跑標題盤點(三片判定的聯集 = 整趟、對照組一次)')
     docHeadings.onlyIn(/^npm run test:radius-usage$/, 'b')
     // verify-browser-footer-gutter(最近四輪 64–87%):package.json 的 test:overlay-footer-gutter 拆成 -scan / -breaks 兩段,兩格各跑一段
     const footerGutter = splitJob('verify-browser-footer-gutter')
@@ -743,7 +748,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const commands = jobBlock('verify-browser-range-latest').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
     assert.doesNotMatch(commands, /npm run build:lib|npm run build-storybook/, 'verify-browser-range-latest 的閘全走原始碼 harness,不得建 build:lib / storybook')
     assert.equal(installSteps('verify-browser-range-latest'), installSteps('verify-browser-overlay'), 'verify-browser-range-latest 的準備步驟(到安裝為止)必須與 verify-browser-overlay 逐字相同')
-    assert.match(commands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑整條 lane(--run)')
+    assert.match(commands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run --part="\$PART"(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑 lane(--run),每格帶 --part')
+    // 2026-12-22:兩格合起來 = 整條 lane(ds-range-latest-root.mjs --selftest 驗 normal ∪ strict = 全部);少一格 = 那一半沒人跑、每格照樣綠
+    const rangeLatest = loadYaml(source).jobs['verify-browser-range-latest']
+    assert.deepEqual(rangeLatest.strategy, { 'fail-fast': false, matrix: { part: ['normal', 'strict'] } })
+    assert.ok(rangeLatest.steps.some((step) => step.env?.PART === '${{ matrix.part }}'))
     // 2026-12-08(BL-323):上面那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」;歸類那一項另在必過的靜態 job 跑一行不帶 CI 變數的 --check,本機清單列得到
     const staticCommands = jobBlock('verify-static').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
     assert.match(staticCommands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --check\s*$/m, 'verify-static 必須跑 ds-range-latest-root.mjs --check(本機清單才列得到 lane 歸類;BL-323)')
