@@ -616,6 +616,15 @@ export type {
   SortableListProps,
 } from './components/SortableList/index'
 export {
+  SplitButton,
+} from './components/SplitButton/index'
+export type {
+  SplitButtonIconOnlyProps,
+  SplitButtonLabeledProps,
+  SplitButtonProps,
+  SplitButtonSize,
+} from './components/SplitButton/index'
+export {
   StepContent,
   StepDescription,
   StepItem,

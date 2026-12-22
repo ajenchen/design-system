@@ -572,6 +572,10 @@ export const EN_US_LABELS = {
     toggleAriaLabel: 'Expand or collapse',
     trigger: 'Toggle sidebar',
   },
+  'split-button': {
+    // 分割按鈕箭頭那一半的名字(產品沒傳 menuLabel 時)
+    more: 'More options',
+  },
   steps: {
     statusCompleted: 'Completed',
     statusCurrent: 'In progress',

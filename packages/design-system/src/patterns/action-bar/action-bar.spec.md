@@ -514,6 +514,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - `popover.spec.md`
 - `segmented-control.spec.md`
 - `separator.spec.md`
+- `split-button.spec.md`
 - `steps.spec.md`
 - `toast.spec.md`
 - `truncated-text.spec.md`

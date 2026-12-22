@@ -1,7 +1,7 @@
 # @qijenchen/design-system
 
 > World-class React design system(Radix/shadcn + Tailwind v4 + 自訂 design token)。
-> 65 components + 5 public patterns + design tokens。版號 = 本 npm 包的 package.json version。
+> 66 components + 5 public patterns + design tokens。版號 = 本 npm 包的 package.json version。
 
 本檔由 source(spec.md frontmatter)build-time 自動生成,**禁手改**(CI --check drift gate 守)。
 每元件 / pattern 的完整 variants / sizes / 禁止事項 全文見 [llms-full.txt](./llms-full.txt)。
@@ -64,6 +64,7 @@
 - [Skeleton](https://ajenchen-design-system.netlify.app): 見 Storybook / spec — src:components/Skeleton
 - [Slider](https://ajenchen-design-system.netlify.app): sizes:sm/md/lg — src:components/Slider
 - [SortableList](https://ajenchen-design-system.netlify.app): 見 Storybook / spec — src:components/SortableList
+- [SplitButton](https://ajenchen-design-system.netlify.app): variants:primary/secondary/tertiary/text;sizes:xs/sm/md/lg — src:components/SplitButton
 - [Steps](https://ajenchen-design-system.netlify.app): sizes:sm/md/lg — src:components/Steps
 - [Switch](https://ajenchen-design-system.netlify.app): sizes:sm/md/lg — src:components/Switch
 - [Tabs](https://ajenchen-design-system.netlify.app): sizes:sm/md/lg — src:components/Tabs
