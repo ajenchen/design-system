@@ -8,7 +8,7 @@ import ts from 'typescript'
  */
 export const DOCUMENT_HELPERS = new Set([
   'TutorialPage', 'TutorialSection', 'TutorialRule', 'TutorialList', 'UsageSection', 'UsageGuidance', 'ExampleStack', 'ExampleSection', 'ExampleGroup', 'ExampleCaption',
-  'CaptionedExamples', 'DocText', 'DocTable', 'DocDetails', 'DocumentLevelProvider', 'SectionTitle', 'SectionDescription', 'StoryLink',
+  'CaptionedExamples', 'DocText', 'DocTable', 'DocPre', 'DocDetails', 'DocumentLevelProvider', 'SectionTitle', 'SectionDescription', 'StoryLink',
   'H3', 'Desc', 'Td', 'Th', 'TkVal', 'TokenCell', 'TokenAnnotation', 'PropRow', 'PropGroupTitle', 'SpecLabel', 'BpZone', 'Swatch', 'Fragment', 'React.Fragment',
 ])
 /** 樣子由小工具自己給的位置(表格格子、標籤、清單項):裡面的 <p> 不是「頁面自己排一段說明」 */
@@ -27,6 +27,9 @@ const FAINT_COLOR = /^text-fg-(?:muted|disabled)$/
 /** 教學頁的骨架:底下直接寫的段落與清單就是這一頁的說明(規則框 = createTutorialRule 做出來的那幾個名字) */
 const TUTORIAL_PART = /^(?:TutorialPage|TutorialSection|UsageSection)$/
 const STACK_GAP = /^(?:gap(?:-y)?|space-y)-(?!0$)/
+/** 文件樣式的 class 只給共用小工具套:頁面自己套,標籤、捲動、標題級數就不是小工具給的那一套 */
+const DOCUMENT_CLASS = /^document-/
+const HELPER_OF_CLASS = [[/^document-pre/, 'DocPre'], [/^document-(?:flow|figure)$/, 'ExampleSection'], [/^document-(?:h\d|heading)$/, 'SectionTitle'], [/^document-list$/, 'TutorialList'], [/^document-table/, 'DocTable'], [/^document-caption$/, 'ExampleCaption'], [/^document-label$/, 'SpecLabel']]
 
 const isElement = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
 const openingOf = (n) => (ts.isJsxElement(n) ? n.openingElement : n)
@@ -158,6 +161,9 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
 
   const judge = (n) => {
     const tag = tagOf(n)
+    const styled = classesOf(n).find((c) => DOCUMENT_CLASS.test(c))
+    if (styled) return (HELPER_OF_CLASS.find(([re]) => re.test(styled)) ?? [null, 'DocText'])[1]
+    if (tag === 'pre') return inComponent(n) ? null : 'DocPre'
     if (tag === 'table') return inComponent(n) ? null : 'DocTable'
     if (!/^[a-z]/.test(tag)) return null
     if (stacksHeadings(n)) return 'ExampleStack'
@@ -190,7 +196,7 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
       const faded = fadesDocumentText(n)
       const use = faded ?? judge(n)
       if (use) {
-        const shown = classesOf(n).filter((c) => (faded ? FAINT_COLOR.test(c) : HEADING_SIZE.test(c) || DOCUMENT_SIZE.test(c) || QUIET_COLOR.test(c) || LIST_STYLE.test(c) || OWN_SPACING.test(c) || (use === 'ExampleStack' && STACK_GAP.test(c))))
+        const shown = classesOf(n).filter((c) => (faded ? FAINT_COLOR.test(c) : HEADING_SIZE.test(c) || DOCUMENT_SIZE.test(c) || QUIET_COLOR.test(c) || LIST_STYLE.test(c) || DOCUMENT_CLASS.test(c) || OWN_SPACING.test(c) || (use === 'ExampleStack' && STACK_GAP.test(c))))
         hits.push({ pos: n.getStart(sf), token: `<${[tagOf(n), ...shown].join(' ')}>`, use, ...(faded && { note: `<${faded}> 的字色由文件樣式給,拿掉這個字色;要更淡的一句附註用 <ExampleCaption>` }) })
       }
     }

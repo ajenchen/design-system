@@ -160,6 +160,7 @@
 //       scripts/lib/document-text-hits.mjs,判的是「這段字是不是說明」,三層分開看:
 //         · 每一層:原生 <table>(包在元件裡的不算)、帶 list-disc / list-decimal 的清單、10px 的標籤、
 //           <p> 用 12px 淡色字(圖說 / 附註),<div> / <span> 用文件字級 + 淡色又自己寫上下距或最大寬;
+//         · 每一層:原生 <pre>(→ DocPre),與直接套文件樣式的 class(document-*)—— 那些 class 只給共用小工具套;
 //         · 每一層:好幾則有標題的區塊(ExampleSection / H3 …)上下疊,距離卻由外層盒子自己寫(flex-col + gap-* / space-y-*)→ ExampleStack;
 //         · 每一層:說明 / 標籤小工具(DocText、SpecLabel、TutorialList)自己、或它裡面那幾個字,又另外配了 text-fg-muted / text-fg-disabled ——
 //           字色由文件樣式給;比它更淡的只有圖說;
@@ -230,7 +231,7 @@ export const LAYER_BEFORE_FIXTURES = Object.freeze([
     story: 'packages/design-system/src/components/Command/command.principles.stories.tsx',
     fixture: 'scripts/test-fixtures/story-layer-drift/command.principles.a89b6610.tsx.txt',
     blob: 'a65c58f38eed3769be5e723be3e9e77c1d2ae232',
-    expected: ['hardcoded-spacing@21:gap-12', 'hardcoded-spacing@25:space-y-1', 'hardcoded-spacing@39:mt-3', 'hardcoded-spacing@60:gap-12', 'unknown-typography@74:text-xs'],
+    expected: ['hardcoded-spacing@21:gap-12', 'hardcoded-spacing@25:space-y-1', 'hardcoded-spacing@39:mt-3', 'hardcoded-spacing@60:gap-12', 'unknown-typography@74:text-xs', 'document-text@74:<pre>'],
   },
   {
     story: 'packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx',
@@ -1996,6 +1997,19 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
     ['後面那則的標題在卡片裡', stack('<div className="flex flex-col gap-3">', '</div>', '<div className="rounded-md border border-border"><H3>本月帳單</H3></div>'), ''],
   ]
   for (const [why, src, want] of stackCases) expect(docKeys(SYNTHETIC_ANATOMY, src) === want, `(f) ${why} 應「${want}」,實得「${docKeys(SYNTHETIC_ANATOMY, src)}」`)
+  // 程式碼區塊與文件樣式的 class(2026-12-22:兩頁直接寫 <pre className="document-pre">、一頁直接寫 document-flow)
+  const directCases = [
+    ['裸的 <pre>', '<pre>{tree}</pre>', '1 <DocPre>'],
+    ['<pre> 直接套文件樣式', '<pre className="document-pre">{tree}</pre>', '1 <DocPre>'],
+    ['盒子直接套文件的排法', '<div className="document-flow min-w-0"><DocText>先選日期。</DocText></div>', '1 <ExampleSection>'],
+    ['共用小工具', '<DocPre>{tree}</DocPre>', ''],
+    ['元件裡自己的 <pre>', '<ScrollArea><pre className="text-body">{log}</pre></ScrollArea>', ''],
+    ['名字裡有 document 的別的 class', '<div className="flex data-[document-open]:hidden">附件</div>', ''],
+  ]
+  for (const [why, jsx, want] of directCases) for (const rel of [SYNTHETIC_DRIFT, SYNTHETIC_PRINCIPLES, SYNTHETIC_ANATOMY]) {
+    const got = docKeys(rel, `export const Overview = () => (<ExampleSection title="外觀">${jsx}</ExampleSection>)\n`)
+    expect(got === want, `(f) ${why}(${rel})應「${want}」,實得「${got}」`)
+  }
   // 說明與標籤的字色由文件樣式給(2026-12-22:SpecLabel 原本跟圖說同一個淡色,列名跟旁邊的 token 值深淺不一);更淡的只有圖說
   const inside = (jsx) => `export const Overview = () => (<ExampleSection title="外觀">${jsx}</ExampleSection>)\n`
   const FADED = (tag) => `1 <${tag}> 的字色由文件樣式給,拿掉這個字色;要更淡的一句附註用 <ExampleCaption>`

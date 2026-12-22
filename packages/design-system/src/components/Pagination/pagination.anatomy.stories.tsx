@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { Pagination } from './pagination'
-import { Desc, DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 type InspectorArgs = {
@@ -39,10 +39,9 @@ export const Inspector: InspectorStory = {
   render: function Render({ page, total }) {
     const [, updateArgs] = useArgs<InspectorArgs>()
     return (
-      <div>
-        <Desc>每頁 20 筆。翻頁時 page 會同步更新。試著把 total 從 140 改為 141，觀察第八頁出現後的省略號。頁碼超出範圍時顯示最近的一頁，總筆數為零時隱藏整列。</Desc>
+      <ExampleSection description="每頁 20 筆。翻頁時 page 會同步更新。試著把 total 從 140 改為 141，觀察第八頁出現後的省略號。頁碼超出範圍時顯示最近的一頁，總筆數為零時隱藏整列。">
         <Pagination page={page} onPageChange={(next) => updateArgs({ page: next })} total={total} />
-      </div>
+      </ExampleSection>
     )
   },
 }
@@ -50,69 +49,68 @@ export const Inspector: InspectorStory = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div>
-      <Desc>目前頁的文字和框線同色。一般頁碼預留透明框線，換頁時按鈕不會位移。</Desc>
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
-        {/* 選中樣式的出處:semantic.css「選中狀態」段 */}
-        <DocTable>
-          <thead>
-            <tr><Th>State</Th><Th>text</Th><Th>border</Th><Th>bg</Th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <Td>default</Td>
-              <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
-              <Td mono>transparent</Td>
-              <Td mono>transparent</Td>
-            </tr>
-            <tr>
-              <Td>hover</Td>
-              <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
-              <Td mono>transparent</Td>
-              <Td><TokenCell token="--neutral-hover" display="bg-neutral-hover" /></Td>
-            </tr>
-            <tr>
-              <Td>selected（目前頁）</Td>
-              <Td><TokenCell token="--primary" display="text-primary" /></Td>
-              <Td><TokenCell token="--primary" display="border-primary" /></Td>
-              <Td><TokenCell token="--surface" display="bg-surface" /></Td>
-            </tr>
-            <tr>
-              <Td>disabled（首尾箭頭）</Td>
-              <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
-              <Td mono>transparent</Td>
-              <Td mono>transparent</Td>
-            </tr>
-          </tbody>
-        </DocTable>
-        <Pagination defaultPage={1} total={100} />
-      </div>
-    </div>
+    <ExampleSection description="目前頁的文字和框線同色。一般頁碼預留透明框線，換頁時按鈕不會位移。">
+      {/* 選中樣式的出處:semantic.css「選中狀態」段 */}
+      <DocTable>
+        <thead>
+          <tr><Th>State</Th><Th>text</Th><Th>border</Th><Th>bg</Th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <Td>default</Td>
+            <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
+            <Td mono>transparent</Td>
+            <Td mono>transparent</Td>
+          </tr>
+          <tr>
+            <Td>hover</Td>
+            <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
+            <Td mono>transparent</Td>
+            <Td><TokenCell token="--neutral-hover" display="bg-neutral-hover" /></Td>
+          </tr>
+          <tr>
+            <Td>selected（目前頁）</Td>
+            <Td><TokenCell token="--primary" display="text-primary" /></Td>
+            <Td><TokenCell token="--primary" display="border-primary" /></Td>
+            <Td><TokenCell token="--surface" display="bg-surface" /></Td>
+          </tr>
+          <tr>
+            <Td>disabled（首尾箭頭）</Td>
+            <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
+            <Td mono>transparent</Td>
+            <Td mono>transparent</Td>
+          </tr>
+        </tbody>
+      </DocTable>
+      <Pagination defaultPage={1} total={100} />
+    </ExampleSection>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div>
-      <Desc>
+    <ExampleSection
+      description={<>
         一般頁碼和箭頭沿用 Button 的 text 互動色。目前頁移入用 primary-hover，按下用 primary-active。
         再按目前頁也會呼叫 onPageChange，頁碼維持不變。按上一頁到達首頁時，箭頭停用，焦點留在原處。末頁同理。
-      </Desc>
+      </>}
+    >
       <Pagination total={100} defaultPage={2} />
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div>
-      <Desc>
+    <ExampleSection
+      description={<>
         用 Tab 逐一聚焦按鈕，按 Enter 或空白鍵翻頁。導覽區預設名稱為「分頁」，可用 aria-label 區分同頁的多份清單。
         箭頭預設讀作「上一頁」和「下一頁」。目前頁標記 aria-current="page"，省略號設為 aria-hidden，無法點選。
-      </Desc>
+      </>}
+    >
       <Pagination total={180} defaultPage={3} aria-label="客服工單分頁" />
-    </div>
+    </ExampleSection>
   ),
 }

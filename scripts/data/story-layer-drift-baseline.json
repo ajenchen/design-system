@@ -17,10 +17,10 @@
     "hardcoded-spacing": 0,
     "div-heading": 0,
     "unknown-typography": 0,
-    "document-text": 1,
+    "document-text": 0,
     "story-counter-example": 0,
     "layout-space-magic-ok": 177,
-    "story-product-text": 0
+    "story-product-text": 1
   },
   "files": {
     "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx": {
@@ -407,12 +407,6 @@
       }
     },
     "packages/design-system/src/tokens/color/color.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "57067efa8732"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 21,
         "hits": [
@@ -437,6 +431,12 @@
           "d0bf2d4c66e7",
           "e7724323469d",
           "feb53b34028a"
+        ]
+      },
+      "story-product-text": {
+        "count": 1,
+        "hits": [
+          "57067efa8732"
         ]
       }
     },

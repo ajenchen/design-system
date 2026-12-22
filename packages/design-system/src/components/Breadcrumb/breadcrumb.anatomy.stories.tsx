@@ -18,7 +18,7 @@ import {
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DocTable, DocText, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 type InspectorArgs = {
   size: 'sm' | 'md' | 'lg'
@@ -321,10 +321,10 @@ export const CollapseMatrix: Story = {
               ]}
             />
           </Breadcrumb>
-          <SpecLabel as="p">
+          <ExampleCaption>
             可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。
             在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
-          </SpecLabel>
+          </ExampleCaption>
         </ExampleGroup>
       </ExampleSection>
     </ExampleStack>

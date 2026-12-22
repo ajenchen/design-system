@@ -71,9 +71,9 @@
 |---|---|
 | 頁面、段落 | `TutorialPage` 直接包 `TutorialSection` 或規則。使用指引專用 `UsageSection`。不手寫段落外框、標題或額外間距，不傳樣式給頁根。 |
 | 規則 | 在模組頂層用 `createTutorialRule()` 建立 `TutorialRule`。標題寫選擇，`note` 說理由。含操作範例時傳 `{ examples: true }`，需要自然寬度加 `naturalWidth`，限寬用 `examplesClassName`。範例區不得留空。 |
-| 文字與導覽 | 段落用 `DocText`，清單用 `TutorialList`，表格用 `DocTable` 配 `Th`、`Td`，收合的補充用 `DocDetails`。樣本旁的短標籤用 `SpecLabel`，寫成完整一句的說明用 `DocText`。程式碼用 `<code>`，連結用 `StoryLink`。工具列示範用 `ChromeHeader`。 |
+| 文字與導覽 | 段落用 `DocText`，清單用 `TutorialList`，表格用 `DocTable` 配 `Th`、`Td`，收合的補充用 `DocDetails`。樣本旁的短標籤用 `SpecLabel`，寫成完整一句的說明用 `DocText`。行內程式碼用 `<code>`，多行程式碼或縮排的結構用 `DocPre`，連結用 `StoryLink`。工具列示範用 `ChromeHeader`。 |
 | 範例與說明 | `examples: true` 內建 `CaptionedExamples`。緊接範例放 `ExampleCaption`，反例加 `warn`。另組一格用 `ExampleGroup`。對錯記號只用 ✅ / ❌，只放規則標題或說明。 |
-| 多則各有標題的展示或規格 | 用 `ExampleStack` 排列 `ExampleSection`。若段落標題下還有帶標題的區段，把段落標題也放進同一個堆疊。 |
+| 多則各有標題的展示或規格 | 用 `ExampleStack` 排列 `ExampleSection`。沒有小標的「說明 + 內容」也用 `ExampleSection`，不給 `title`。若段落標題下還有帶標題的區段，把段落標題也放進同一個堆疊。 |
 
 說明文字的字級、粗細、顏色與上下距照文件樣式，由共用小工具套上。各頁不另設字級或重算距離。數值見 `typography.spec.md`「文件樣式」。
 

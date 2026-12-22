@@ -3,9 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/FileViewer/設計規格',
@@ -200,9 +200,7 @@ export const Inspector: Story = {
               readOnly={readOnly}
               allowDownload={allowDownload}
             />
-            <SpecLabel as="p">
-              只有一個檔案時，縮圖與換檔箭頭都會隱藏。按 I 讀取或編輯說明，修改只保留在這個頁面。
-            </SpecLabel>
+            <ExampleCaption>只有一個檔案時，縮圖與換檔箭頭都會隱藏。按 I 讀取或編輯說明，修改只保留在這個頁面。</ExampleCaption>
           </ExampleGroup>
         </ExampleSection>
 
@@ -670,21 +668,17 @@ export const RendererRegistry: Story = {
       </ExampleSection>
 
       <ExampleSection title="註冊 PDF 預覽元件">
-        <ExampleGroup>
-          <pre className="document-pre">
-          <code>{`import { registerFileRenderer } from '@/design-system/components/FileViewer/file-viewer'
+        <DocPre>{`import { registerFileRenderer } from '@/design-system/components/FileViewer/file-viewer'
 import { PDFRenderer } from './pdf-renderer'
 
 registerFileRenderer({
   id: 'pdf',
   canRender: (f) => f.mimeType === 'application/pdf',
   component: PDFRenderer,
-})`}</code>
-        </pre>
-          <SpecLabel as="p">
-            預覽元件透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 回報能否縮放。支援時才顯示縮放控制項，並啟用 +、−、0 和 F 鍵。內容最外層加上 <code>data-file-content</code>，點內容或選取文字時就不會關閉檢視器。
-          </SpecLabel>
-        </ExampleGroup>
+})`}</DocPre>
+        <DocText>
+          預覽元件透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 回報能否縮放。支援時才顯示縮放控制項，並啟用 +、−、0 和 F 鍵。內容最外層加上 <code>data-file-content</code>，點內容或選取文字時就不會關閉檢視器。
+        </DocText>
       </ExampleSection>
     </ExampleStack>
   ),
