@@ -90,7 +90,7 @@ function layerMotionReasons(comment) {
 // Only the matched reasons are reported to consumers.
 function uiExemptions(ts, source) {
   const markers = []
-  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow|layer-allow|motion-allow|ds-inside-allow)/.test(source.text)) return markers
+  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|row-parts-ok|ds-misuse-allow|layer-allow|motion-allow|ds-inside-allow)/.test(source.text)) return markers
   const seen = new Set()
   function read(start, end) {
     if (seen.has(start)) return
@@ -99,7 +99,7 @@ function uiExemptions(ts, source) {
     // 整檔豁免照共用判法逐行判:註解的任一行開頭(可有 *),或緊接在另一個標記後面(同 eslint-plugin 的 class-string.js)
     if (/^[ \t]*(?:\*[ \t]*)?(?:@[a-z][a-z0-9-]*[ \t]+)*@ds-misuse-allow:/m.test(comment.slice(2))) markers.push({ kind: 'ds-misuse-allow' })
     for (const m of layerMotionReasons(comment)) for (let line = m.line; line <= comment.split('\n').length; line++) markers.push({ kind: `${m.kind}-allow`, line: source.getLineAndCharacterOfPosition(start).line + line, colon: true, reason: m.reason })
-    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok)\b(.*)$/u.exec(comment.slice(2))
+    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok|row-parts-ok)\b(.*)$/u.exec(comment.slice(2))
     if (match) markers.push({
       kind: match[1],
       line: source.getLineAndCharacterOfPosition(start).line + 1,
@@ -120,6 +120,97 @@ function uiExemptions(ts, source) {
   return markers
 }
 
+// ── 以零件自組的列(item-anatomy.spec.md「列的上下留白」「可以調的地方」)────────────────────────────
+// 唯一的判定:DS 範例(scripts/gates/static/story-layer-drift-invariant.mjs 的 (e),擋)與產品(下面 findConsumerUiIssues 的 lint:imports,也擋)
+// 都呼叫 rowPartIssues,不另寫一份。
+// 列 = 直接子層(含 `{cond && <ItemAvatar />}` 這種包在運算式裡的)有頭像 / 名字零件的原生元素(div / li / a …);DS 元件(HoverCardContent)的內距
+// 是卡片的,不是列的。單獨一排大頭像(不是名單,名字那一欄用 style.minHeight 撐到頭像高,同檔「前綴比兩行字高:字對前綴置中」)是個人卡的標頭,內距也是卡片的。
+// 只看它的 className 字面上寫了什麼;用識別字傳進來的值看不到,ROW_TEXT_PADDING / ROW_PADDING_BY_SIZE 兩個名字除外。
+//   vertical      手寫上下留白(p / py / pt / pb 的任何值;0 = 不留,合法)。列和列之間有分隔線時 --layout-space-tight 合法(同一段表格第二列)
+//   divided       有分隔線的列用了沒有分隔線那一條公式
+//   field-px      左右直接借欄位控件的 --field-px(BL-456)。選單吃 --item-px、預設才落回 --field-px,寫成 var(--item-px,var(--field-px)) 不算
+//   avatar        名單裡(li,或 map 出來的)有說明的列,頭像不是 mode="block"(同檔「Avatar 尺寸選擇」)
+// 「有分隔線」= 外層元素 divide-y,或這一列自己有上 / 下框線。看不到外層(列是元件的最外層)= 當作沒有。
+const ROW_PARTS = new Set(['ItemAvatar', 'ItemContent', 'ItemLabel'])
+const ROW_VERTICAL_PADDING = /^-?(?:p|py|pt|pb)-(?!0$)\S+$/
+const ROW_TIGHT = /^(?:py|pt|pb)-(?:\[var\(--layout-space-tight\)\]|\(--layout-space-tight\))$/
+const ROW_FIELD_PX = /^-?(?:p|px|pl|pr|ps|pe)-\[var\(--field-px\)\]$/
+const ROW_FORMULA = /^ROW_(?:TEXT_PADDING|PADDING_BY_SIZE)$/
+
+/** 去掉 `!`(前綴或 Tailwind v4 的後綴)與 variant 前綴(md: / hover: / [&>*]:),回 utility 本體。 */
+export function utilityBase(word) {
+  let depth = 0
+  let cut = 0
+  for (let i = 0; i < word.length; i++) {
+    if (word[i] === '[') depth++
+    else if (word[i] === ']') depth--
+    else if (word[i] === ':' && depth === 0) cut = i + 1
+  }
+  return word.slice(cut).replace(/^!|!$/g, '')
+}
+
+/** node 是一列 → 它的問題 [{ kind, token, at }](at = 指名位置的節點)。tagOf(元素) = 元件名;產品端傳認得匯入別名的版本。 */
+export function rowPartIssues(ts, node, tagOf) {
+  const isElement = n => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
+  const opening = n => ts.isJsxElement(n) ? n.openingElement : n
+  const native = n => ts.isJsxElement(n) && /^[a-z]/.test(n.openingElement.tagName.getText())
+  if (!native(node)) return []
+  const parts = []
+  const collect = n => { if (isElement(n)) parts.push(n); else ts.forEachChild(n, collect) }
+  for (const c of node.children) {
+    if (isElement(c)) parts.push(c)
+    else if (ts.isJsxExpression(c) && c.expression) collect(c.expression)
+  }
+  if (!parts.some(p => ROW_PARTS.has(tagOf(p)))) return []
+  const attribute = (n, key) => opening(n).attributes.properties.find(a => ts.isJsxAttribute(a) && a.name.getText() === key)
+  const read = n => {
+    const words = []
+    const names = []
+    const visit = x => {
+      if (ts.isStringLiteral(x) || ts.isNoSubstitutionTemplateLiteral(x) || ts.isTemplateHead(x) || ts.isTemplateMiddle(x) || ts.isTemplateTail(x)) words.push(...x.text.split(/\s+/).filter(Boolean))
+      else if (ts.isIdentifier(x)) names.push(x.text)
+      ts.forEachChild(x, visit)
+    }
+    const value = attribute(n, 'className')?.initializer
+    if (value) visit(value)
+    return { words: words.map(utilityBase), names }
+  }
+  let outer = node.parent
+  let repeated = tagOf(node) === 'li' || opening(node).tagName.getText() === 'li'
+  while (outer && !isElement(outer)) {
+    if (ts.isCallExpression(outer) && ts.isPropertyAccessExpression(outer.expression) && outer.expression.name.text === 'map') repeated = true
+    outer = outer.parent
+  }
+  const tall = p => {
+    const style = attribute(p, 'style')?.initializer?.expression
+    return tagOf(p) === 'ItemContent' && style && ts.isObjectLiteralExpression(style) && style.properties.some(x => x.name?.getText() === 'minHeight')
+  }
+  if (!repeated && parts.some(tall)) return []
+  const { words, names } = read(node)
+  const divided = words.some(w => /^border-[tb](?!-0$)(?:-|$)/.test(w)) || Boolean(outer && read(outer).words.some(w => /^divide-y(?!-0$)(?:-(?:\d|\[)|$)/.test(w)))
+  const found = []
+  for (const token of words) {
+    if (ROW_VERTICAL_PADDING.test(token) && !(divided && ROW_TIGHT.test(token))) found.push({ kind: 'vertical', token, at: node })
+    else if (ROW_FIELD_PX.test(token)) found.push({ kind: 'field-px', token, at: node })
+  }
+  const formula = divided && names.find(name => ROW_FORMULA.test(name))
+  if (formula) found.push({ kind: 'divided', token: formula, at: node })
+  if (repeated && parts.some(p => tagOf(p) === 'ItemContent' && attribute(p, 'description'))) {
+    for (const p of parts) {
+      if (tagOf(p) !== 'ItemAvatar' || opening(p).attributes.properties.some(ts.isJsxSpreadAttribute)) continue
+      const mode = attribute(p, 'mode')?.initializer
+      if (!mode || (ts.isStringLiteral(mode) && mode.text !== 'block')) found.push({ kind: 'avatar', token: mode ? `mode="${mode.text}"` : 'ItemAvatar', at: p })
+    }
+  }
+  return found
+}
+const ROW_FIX = {
+  vertical: '列的上下留白用 ROW_TEXT_PADDING[scanning | reading][sm | md | lg]；列和列之間有分隔線時用 --layout-space-tight；外層已留白的標頭用 0。',
+  divided: '列和列之間有分隔線時，上下留白用 --layout-space-tight，最後一列下面不留。',
+  'field-px': '列的左右用 16（px-4）；容器已有左右留白時用 0；選單用 --item-px。',
+  avatar: '名單裡有說明的列，頭像用 <ItemAvatar mode="block">，同一份名單每一列都一樣。',
+}
+
 export function findConsumerUiIssues(file, content, loadParser = () => requireTool('typescript'), { includeAdvisories = true, onFooterExemption, onMenuExemption, shadowedMenuTags, separatorsOnly = false } = {}) {
   if (!separatorsOnly && !/\.[jt]sx$/.test(file)) return []
   const menuOnly = /\.(?:spec|test|stories)\.[jt]sx$/.test(file)
@@ -133,7 +224,8 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   if (!separatorsOnly && menuOnly && !menuChecks && !footerUsage) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
-  const standalone = includeAdvisories && /\btransition-(?:all|transform)|\banimate-/.test(content)
+  const rowParts = !menuOnly && content.includes('@qijenchen/design-system') && /\bItem(?:Avatar|Content|Label)\b/.test(content)
+  const standalone = rowParts || (includeAdvisories && /\btransition-(?:all|transform)|\banimate-/.test(content))
   if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') && !handmade.some(re => re.test(content)) &&
       (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
@@ -612,6 +704,14 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     onMenuExemption?.({ line, reason: reason.reason })
     return true
   }
+  // A row reason covers that line (or the line below it): one row can break two of the same table's rules.
+  const rowReasons = exemptions.filter(m => m.kind === 'row-parts-ok')
+  function exemptRowPart(node) {
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
+    const reason = rowReasons.find(r => r.line === line) ?? rowReasons.find(r => r.line === line - 1)
+    if (reason) reason.used = true
+    return Boolean(reason?.reason)
+  }
   // C25 owns literal tags and their product debt fingerprints. The same
   // consumer AST covers aliases and sites masked by the old file-wide escape.
   function checkMenuControl(node, tag) {
@@ -814,6 +914,11 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
           /(?:^|\s)truncate(?:\s|$)/.test(cls) && !prop(n, 'ref')) {
         add(n, 'truncated-label', '自訂儲存格截斷時要能讀到全文。純文字直接回傳值，或用 TruncatedText。')
       }
+      if (rowParts && ts.isJsxElement(n)) {
+        for (const issue of rowPartIssues(ts, n, p => name(p) ?? '')) {
+          if (!exemptRowPart(issue.at)) add(issue.at, `row-${issue.kind}`, `${ROW_FIX[issue.kind]}（item-anatomy.spec.md「列的上下留白」）特例在那一行或正上方一行註明 @row-parts-ok: 與具體理由。`)
+        }
+      }
       if (tag === 'InlineEdit') {
         const render = prop(n, 'renderRead')
         if (render && (ts.isArrowFunction(render) || ts.isFunctionExpression(render))) {
@@ -832,6 +937,9 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   for (const { line, used } of reasons) {
     if (!used) findings.push({ file, line, rule: 'dropdown-item-control', advisory: false,
       fix: '這處 @dropdown-item-control-ok 沒有對應到違規的控制項，請移除或移到該處。' })
+  }
+  if (rowParts) for (const { line, used } of rowReasons) {
+    if (!used) findings.push({ file, line, rule: 'row-parts-exemption', advisory: false, fix: '這處 @row-parts-ok 沒有對應到不合規格的列，請移除或移到該列。' })
   }
   return findings
 }
@@ -1365,12 +1473,12 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SCRIPT_PAT
 
   const review = new Map()
   for (const v of uiIssues.filter(issue => issue.advisory)) {
-    const entry = review.get(v.rule) ?? { first: v, count: 0 }
-    entry.count++
+    const entry = review.get(v.rule) ?? { first: v, places: [] }
+    entry.places.push(`${v.file}:${v.line}`)
     review.set(v.rule, entry)
   }
-  for (const { first, count } of review.values()) {
-    console.warn(`ⓘ [${first.rule}] ${count} 處，例 ${first.file}:${first.line}。${first.fix} 僅提示。`)
+  for (const { first, places } of review.values()) {
+    console.warn(`ⓘ [${first.rule}] ${places.length} 處，例 ${places.slice(0, 5).join('、')}。${first.fix} 僅提示。`)
   }
   for (const v of uiIssues.filter(issue => !issue.advisory)) console.error(`✗ ${v.file}:${v.line} [${v.rule}] ${v.fix}`)
   if (violations.length > 0) {

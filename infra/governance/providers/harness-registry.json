@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "7083143a837bef9427d150c2c0b6fd65ae67c026dccb2a543dd135b51e19d997",
+    "sha256": "0a2b113b632d45daeb0c36f39ff734b2e76ad91abf0e505544561ed75d5a9283",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -298,6 +298,7 @@
         "infra/governance/schemas/managed-repos.schema.json",
         "infra/governance/inventory/managed-repos.json",
         "infra/governance/release-rings.json",
+        "packages/design-system/tools/codemods/accounting.mjs",
         "packages/design-system/tools/codemods/index.mjs",
         "packages/design-system/tools/codemods/cli.mjs",
         "packages/design-system/tools/shared/safe-filesystem.mjs",

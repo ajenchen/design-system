@@ -302,11 +302,44 @@ place itself without waiting for DS approval:
   reads the receipts products send back (`docs/04-ds-upgrade.md`, Report the checks back to the design
   system) and turns recurring reasons into spec cases.
 
+## Accounting for an upgrade
+
+Every required change in the design-system change ledger (`changes` in `ds-changes.json`) needs an outcome in the
+product: changed, not applicable with the reason, or a backlog row. An upgrade is finished when each one has it.
+After `npm run ds:migrate -- upgrade`, `typecheck`, `lint:imports`, and `build`, run:
+
+```text
+npm run ds:migrate -- account --root . [--from <old-version>] [--report account.md]
+```
+
+- It looks at the whole product. Only a look at everything can say that something is not used, so with `--source` (a
+  preview of some paths) the report names the paths it looked at and the rest, lists what it did not find as not finished
+  instead of not applicable, leaves the record alone, and exits 1.
+- It covers every version crossed, in one list. `--from` is needed the first time when the version bump is already
+  committed; later runs continue from the previous record, and entries left unanswered by an earlier upgrade stay on the list.
+- It answers what a machine can: `clear` = the product does not use it (no use found, or nothing it names is imported)
+  or the entry says nothing needs to change; `checked` = `typecheck`, `governance:check`, `lint:imports`, or
+  `audit:a11y` fails while the old form remains, so a green run is the proof. The report prints the reason for each.
+  Anything it cannot tell is asked, never assumed.
+- The rest it writes to `dsUpgrade.entries` in `governance/backlog/items.json` as `pending`, with the files to look at in
+  the report. Answer each one there, then run the command again:
+  `{ "id": "…", "outcome": "changed", "note": "<commit, PR, or file>" }`,
+  `{ "id": "…", "outcome": "not-applicable", "note": "<why>" }`, or
+  `{ "id": "…", "outcome": "backlog", "item": "TASK-12" }` (a row in `items`).
+- Exit code 1 means entries are still unanswered: the upgrade is not finished. Exit code 0 means it is. Commit the record in the upgrade PR.
+- `dsUpgrade` is `{ from, to, entries, auto: { clear, checked } }` and holds the latest upgrade only; Git keeps earlier ones.
+- `governance:check` reads the record and blocks: `GOV-DS-UPGRADE-001` when an entry has no valid answer,
+  `GOV-DS-UPGRADE-002` when the installed version is newer than the record, or an upgrade in Git history has no record. A
+  repository that never upgraded and a rollback to an older version have nothing to account for. The first upgrade without a
+  record is visible only in a full clone (the shallow checkout in CI cannot see the version before it), so run the check
+  locally; once there is a record, CI blocks too. A record with the wrong shape blocks as `GOV-BACKLOG-001`.
+
 ## Backlog and handoff
 
 `governance/backlog/items.json` is product-owned and is the one home for this repository's open work:
 requests, decisions, bugs, and everything waiting on the design system. The template ships it empty; a
-missing file is the same as an empty one, and `governance/backlog/` holds only this file. Handoff
+missing file is the same as an empty one, and `governance/backlog/` holds only this file. Its optional top-level
+`dsUpgrade` is the record described in "Accounting for an upgrade" above. Handoff
 folders, planning documents, specs, and code comments never keep a second list; they cite the row id
 (for example `TASK-12`). Update the row in the same PR as the work: finished → `done` with `doneRef`
 (the commit or PR), not doing it → `dropped` with `droppedReason`, partly done → rewrite the title and

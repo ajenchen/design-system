@@ -489,6 +489,46 @@
           "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」左右內距只由一方給。列不可點、無整列底色，直屬有頭像或 Item 零件，祖先為帶左右留白的主體或明寫 layout-space 左右留白的容器。列本身不再加左右內距，保留前綴與內容的間距。"
         },
         {
+          "id": "page-list-row-token-inset",
+          "utilities": ["flex"],
+          "utilities_any": ["items-start", "items-center"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["gap-3"],
+          "owner_any": ["^<(?:li|div|button|a|label)\\b(?=[\\s\\S]*(?<![\\w:!-])px-\\[var\\(--layout-space-loose\\)\\](?![\\w-]))(?![\\s\\S]*(?<![\\w-])p[xlrse]-0(?![\\w.-]))"],
+          "item_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
+          "item_min": 1,
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」同 page-list-row 的那一列,左右寫成 px-[var(--layout-space-loose)](標準密度同為 16;寬鬆密度 24,頭像到文字 12 仍不超過它)。頭像到文字照規格寫 gap-3,固定 12、不隨密度變。證據 = 左右這個 class 沒有斷點前綴、沒有被 p*-0 收掉,而且直屬子元素有頭像或 Item 零件(頭像用產品自己的包裝時,由 ItemContent / ItemLabel 作證)"
+        },
+        {
+          "id": "page-list-row-inset-only",
+          "utilities": ["px-4"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["px-4"],
+          "owner_any": ["^<(?:li|div|button|a|label)\\b"],
+          "item_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
+          "item_min": 1,
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」padding-x 16(px-4):列上只有名字零件、沒有前綴與列尾時,列距用不到,只剩左右 px-4。證據 = 直屬子元素有頭像或 Item 零件"
+        },
+        {
+          "id": "tree-wrapper",
+          "utilities": ["py-2"],
+          "utilities_none": ["flex-row"],
+          "magic_tokens_exact": ["py-2"],
+          "direct_children_all": ["TreeView"],
+          "direct_children_min": 1,
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「垂直 padding 歸屬:row 集合不加 py,由外層容器負責」表「TreeView(獨立使用)」列:外層自己加 py-2。證據 = 直屬子元素全是 TreeView"
+        },
+        {
+          "id": "framed-row-list",
+          "utilities": ["border", "py-2"],
+          "utilities_none": ["divide-y"],
+          "magic_tokens_exact": ["py-2"],
+          "owner_any": ["\\brole\\s*=\\s*['\"]list['\"]", "^<(?:ul|ol)\\b"],
+          "subtree_components": ["ItemLabel", "ItemContent", "MenuItem"],
+          "subtree_min": 1,
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「垂直 padding 歸屬:row 集合不加 py,由外層容器負責」實作規則:有框的容器裝一份列的集合時,容器自己加 py-2,否則列會貼邊(列與列之間有分隔線時不適用,列自己給 tight)。證據 = 帶 py-2 的元素本身是有外框的語意清單(ul / ol / role=list),裡面有 Item 零件的列"
+        },
+        {
           "id": "overlay-list-region",
           "utilities": ["flex", "flex-col"],
           "magic_tokens_exact": ["py-2"],

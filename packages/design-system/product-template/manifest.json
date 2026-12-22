@@ -1335,7 +1335,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "6aec749994349ab605db0f09b4fd7989c0d29303dc4e24473d5bd715b928d952",
+      "sha256": "832f4d3e6e8b42a527eb318ee4e1e164da27d52f971b463879ada0cf995cbb72",
       "mode": "644"
     },
     {
@@ -1415,7 +1415,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "b502119d8ba67fa6e2fc8859c6796cdaecc66c07aa270cc0407098af03d7bcb7",
+      "sha256": "8f6df4fde66b0fcb8168ef0a8709fecbcd55008e05c326a158d78f686bba9ae6",
       "mode": "644"
     },
     {
@@ -1490,12 +1490,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "6494c97cc34d295a98d4a1e08315e40f70db34f402db546b67579b20ac6a64e5",
+      "sha256": "f033a78cc93e632e652e7250c767c91391f10252dd904011e6e03a18051028f9",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "45cbe6be3753b53878ee57bab5b036f75e4c3fc5e9dc5ef7a7e99fc06901dade",
+      "sha256": "bdf9ecb7cabfe39eeac8d2be2b37936e8346ce4cf89ef9f5001804110bb629a1",
       "mode": "644"
     },
     {
@@ -1600,7 +1600,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "75296b9ff00df06f32a45c14b253e33e33cdc7575b396c345ecc7bd5993b2be8",
+      "sha256": "edc741abc8f2607f30e5f449e745c382e066694780fa4fd071952838503bc8b3",
       "mode": "755"
     },
     {
@@ -1680,7 +1680,7 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "53f837d8ab05a28b791ce045b5f09eed4a05c36ceb7080efcffd5bde7d84ac3e",
+      "sha256": "92b801ee0e39b287cdb30a8d15b0227564a9e0707578772c2af7bd1ee303e9ac",
       "mode": "644"
     },
     {
@@ -1740,7 +1740,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "1315340397cba9ae4d51cfaa5fd48e4cb110e03b3d4b05500e5548de4aac1bba",
+      "sha256": "e47b390b61b895622e77e6af5de488acb65a6a44192b2dae8cd15db7e247b627",
       "mode": "644"
     },
     {
@@ -1795,7 +1795,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "92daa6839d56e82941aa1ba7da383cc884cbe16d9f86a25bf760073133c6d25c",
+      "sha256": "a19901f731ca5ce5638dcd0537d940725626cfae111f6bb4ab405a35398c32b7",
       "mode": "644"
     },
     {

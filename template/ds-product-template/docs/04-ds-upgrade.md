@@ -48,7 +48,7 @@ Two limits. GitHub refuses workflow-file changes pushed with `GITHUB_TOKEN`, so 
 changes `.github/workflows/**` the receiver stops before pushing; run that upgrade on a local terminal
 (Manual proposal below). And the automated branch carries only the upgrade transaction: when
 `ds-changes.json` lists entries for the versions crossed, check out the branch and run
-`npm run ds:migrate` there before merging (see Manual proposal).
+`npm run ds:migrate` there (`upgrade`, then `account`) before merging (see Manual proposal).
 
 Every upgrade PR, automated or manual, must pass exactly one required context, `Verify consumer`, from `audit.yml`. That job performs
 one `npm ci --ignore-scripts` followed by the hooks-off `npm run governance:check` (with the product's
@@ -173,10 +173,11 @@ Apply on a clean upgrade branch:
 ```text
 git checkout -b governance/upgrade-0-1-0-beta-94
 npm run sync-all -- --apply --to X.Y.Z
-npm run governance:check -- --hooks-off
 ```
 
-Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Finish with `npm run typecheck`, `npm run lint:imports`, `npm run governance:check`, and `npm run build`.
+Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then run `npm run typecheck`, `npm run lint:imports`, and `npm run build`, and `npm run ds:migrate -- account --root .` with the same `--from` and no `--source`, so that it looks at the whole product: it lists the required changes a machine cannot answer for your code, across every version crossed. The upgrade is finished when each has an outcome, the command exits 0, and `npm run governance:check` passes; until then `governance:check` blocks (`governance/consumer-governance.md`, Accounting for an upgrade).
+
+If you work in Codex, run `/hooks` in the Codex CLI after an upgrade that changes a hook in `.codex/hooks.json` and trust the listed hooks once: Codex ties trust to the hash of each hook, and skips a new or changed one, including the session-start check, until you trust it ([official documentation](https://learn.chatgpt.com/docs/hooks)).
 
 Review all generated changes, run product CI, then open a PR. Mutable values such as `beta`, `latest`, `^0.1.0`, or `*` are rejected in a consumer release.
 
@@ -314,6 +315,7 @@ That transaction is pre-merge recovery, not a way to republish or silently downg
 
 ```text
 npm run sync-all -- --apply --to <newer-corrected-exact-version>
+npm run ds:migrate -- account --root . [--from <old-version>]
 npm run governance:check -- --hooks-off
 ```
 

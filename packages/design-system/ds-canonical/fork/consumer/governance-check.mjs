@@ -5059,6 +5059,7 @@ evidence.exemptions = {
 //   GOV-DS-WORKAROUND-002 標記格式不對,或編號不在任何未結列的 dsBacklog(沒登記的暫時做法)→ 擋
 //   GOV-DS-WORKAROUND-003 等上游的列沒有 DS 編號(waiting-upstream 沒有 dsBacklog,或其他未結列的字寫「等上游」卻沒有 dsBacklog)→ 擋
 //   GOV-BACKLOG-001 產品待辦檔形狀不對 → 擋
+//   GOV-DS-UPGRADE-001 / 002 升版逐條交代(同一個檔的 dsUpgrade)沒寫完 / 沒做 → 擋,見下方該段
 // 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs。
 const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
 const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
@@ -5076,11 +5077,33 @@ const dsWorkaroundMarkerRest = (line) => {
 const DS_WORKAROUND_FORM = /^\s+(BL-\d{3}):\s*(\S.*)$/
 const WAITING_ON_DS_TEXT = /等上游|等\s*DS|等設計系統|waiting (?:on|for) (?:the )?(?:upstream|design[ -]?system|DS)\b/i
 const productBacklogFile = join(repo, PRODUCT_BACKLOG_PATH)
+// 升版逐條交代的紀錄(寫的人 = 套件 tools/codemods/accounting.mjs `account`;格式的唯一住處 = consumer-governance.md「Accounting for an upgrade」)。
+// 形狀不對 = 待辦檔形狀不對(GOV-BACKLOG-001);答案沒寫完由下面的 GOV-DS-UPGRADE-001 擋,不是形狀問題。
+const DS_UPGRADE_OUTCOMES = ['changed', 'not-applicable', 'backlog', 'pending']
+const dsUpgradeShapeProblems = (account) => {
+  const text = (value) => typeof value === 'string' && value.trim().length > 0
+  if (!account || typeof account !== 'object' || Array.isArray(account)) return ['dsUpgrade must be an object']
+  const problems = Object.keys(account).filter((key) => !['from', 'to', 'entries', 'auto'].includes(key)).map((key) => `dsUpgrade has an unknown key ${key}`)
+  if (!text(account.from) || !text(account.to)) problems.push('dsUpgrade.from and dsUpgrade.to must name the two versions')
+  for (const state of ['clear', 'checked']) if (!Array.isArray(account.auto?.[state]) || account.auto[state].some((id) => !text(id))) problems.push(`dsUpgrade.auto.${state} must be a list of ledger ids`)
+  if (!Array.isArray(account.entries)) return [...problems, 'dsUpgrade.entries must be an array']
+  const seen = new Set()
+  account.entries.forEach((row, index) => {
+    const at = `dsUpgrade.entries[${index}]`
+    if (!row || typeof row !== 'object' || Array.isArray(row)) { problems.push(`${at} must be an object`); return }
+    for (const key of Object.keys(row)) if (!['id', 'outcome', 'note', 'item'].includes(key)) problems.push(`${at} has an unknown key ${key}`)
+    if (!text(row.id)) problems.push(`${at}.id is empty`)
+    else if (seen.has(row.id)) problems.push(`${at}.id ${row.id} is duplicated`)
+    seen.add(row.id)
+    if (!DS_UPGRADE_OUTCOMES.includes(row.outcome)) problems.push(`${at}.outcome must be one of ${DS_UPGRADE_OUTCOMES.join(' / ')}`)
+  })
+  return problems
+}
 const productBacklogProblems = (document) => {
   const problems = []
   const text = (value) => typeof value === 'string' && value.trim().length > 0
   if (!document || typeof document !== 'object' || Array.isArray(document)) return ['the top level must be an object { schemaVersion: 1, items: [...] }']
-  for (const key of Object.keys(document)) if (!['$comment', 'schemaVersion', 'items'].includes(key)) problems.push(`unknown top-level key ${key}`)
+  for (const key of Object.keys(document)) if (!['$comment', 'schemaVersion', 'items', 'dsUpgrade'].includes(key)) problems.push(`unknown top-level key ${key}`)
   if (document.schemaVersion !== 1) problems.push('schemaVersion must be 1')
   if (!Array.isArray(document.items)) return [...problems, 'items must be an array']
   const ids = new Set()
@@ -5106,9 +5129,11 @@ const productBacklogProblems = (document) => {
     if (item.status === 'done' && !text(item.doneRef)) problems.push(`${at} is done without doneRef (the commit or PR that finished it)`)
     if (item.status === 'dropped' && !text(item.droppedReason)) problems.push(`${at} is dropped without droppedReason`)
   })
+  if (document.dsUpgrade !== undefined) problems.push(...dsUpgradeShapeProblems(document.dsUpgrade))
   return problems
 }
 let productBacklogItems = []
+let dsUpgradeAccount = null
 let productBacklogValid = true
 if (pathEntryExists(productBacklogFile)) {
   let problems
@@ -5116,13 +5141,88 @@ if (pathEntryExists(productBacklogFile)) {
     if (!repositoryPathIsSafe(productBacklogFile) || !isRegularFile(productBacklogFile)) throw new Error('it must be one regular repository file')
     const document = JSON.parse(readFileSync(productBacklogFile, 'utf8'))
     problems = productBacklogProblems(document)
-    if (!problems.length) productBacklogItems = document.items
+    if (!problems.length) {
+      productBacklogItems = document.items
+      dsUpgradeAccount = document.dsUpgrade ?? null
+    }
   } catch (error) {
     problems = [error?.message || String(error)]
   }
   if (problems.length) {
     productBacklogValid = false
     add('GOV-BACKLOG-001', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} is invalid (format: governance/consumer-governance.md, Backlog and handoff)`, problems.slice(0, 8).join(' | '))
+  }
+}
+/** 兩個版號的先後(-1 / 0 / 1);不是 semver → 丟錯。 */
+const parseReleaseVersion = (value) => /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(value))
+const compareReleaseVersions = (left, right) => {
+  const a = parseReleaseVersion(left)
+  const b = parseReleaseVersion(right)
+  if (!a || !b) throw new Error(`not a semver version:${a ? right : left}`)
+  for (let index = 1; index <= 3; index += 1) if (Number(a[index]) !== Number(b[index])) return Number(a[index]) < Number(b[index]) ? -1 : 1
+  if (!a[4] || !b[4]) return a[4] === b[4] ? 0 : a[4] ? -1 : 1
+  const x = a[4].split('.')
+  const y = b[4].split('.')
+  for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
+    if (index >= x.length) return -1
+    if (index >= y.length) return 1
+    if (x[index] === y[index]) continue
+    const xn = /^\d+$/.test(x[index])
+    const yn = /^\d+$/.test(y[index])
+    if (xn && yn) return Number(x[index]) < Number(y[index]) ? -1 : 1
+    if (xn !== yn) return xn ? -1 : 1
+    return x[index] < y[index] ? -1 : 1
+  }
+  return 0
+}
+// ── 升版逐條交代 ──
+// 只讀紀錄,不重算哪些要交代(那要掃全部程式,由 `account` 做)。
+//   GOV-DS-UPGRADE-001 紀錄裡還有沒交代的條目、答案缺理由、或待辦編號不在清單上 → 擋
+//   GOV-DS-UPGRADE-002 已裝版本比紀錄新,或 git 裡看得到升過版卻沒有紀錄 → 擋
+// 不擋:從沒升過版;退版(已裝版本比紀錄或前一版舊,沒有要交代的);讀不到升版前的版本(淺層 clone,例:CI 的 checkout 只抓一個 commit)——
+// 所以第一次升版只有完整 clone 擋得到,有了紀錄之後每次升版在 CI 也擋。
+const accountDsUpgradeCommand = (from) => `npm run ds:migrate -- account --root .${from ? ` --from ${from}` : ''}`
+const upgradedFromInGit = (installed) => {
+  if (!closedRepositoryGitReady || !installed) return null
+  const git = (args) => {
+    try {
+      const result = runClosedGit(args, { cwd: repo, timeoutMs: 3000 })
+      return result?.status === 0 ? String(result.stdout ?? '').trim() : null
+    } catch { return null }
+  }
+  const declared = (revision) => {
+    try {
+      const manifest = JSON.parse(git(['show', `${revision}:package.json`]) || 'null')
+      return manifest?.dependencies?.['@qijenchen/design-system'] ?? manifest?.devDependencies?.['@qijenchen/design-system'] ?? null
+    } catch { return null }
+  }
+  const head = declared('HEAD')
+  const older = (version) => { try { return Boolean(version) && compareReleaseVersions(version, installed) < 0 } catch { return false } }
+  if (head && head !== installed) return older(head) ? head : null
+  const commit = git(['log', '-1', '--format=%H', `-S"@qijenchen/design-system": "${installed}"`, '--', 'package.json'])
+  const before = commit ? declared(`${commit}^`) : null
+  return older(before) ? before : null
+}
+evidence.dsUpgradeAccount = dsUpgradeAccount && {
+  from: dsUpgradeAccount.from,
+  to: dsUpgradeAccount.to,
+  entries: dsUpgradeAccount.entries.length,
+  unanswered: [],
+}
+if (productBacklogValid && dsPkg?.version) {
+  const how = '(governance/consumer-governance.md, Accounting for an upgrade)'
+  const recordIsAhead = () => { try { return compareReleaseVersions(dsUpgradeAccount.to, dsPkg.version) > 0 } catch { return false } }
+  if (dsUpgradeAccount && recordIsAhead()) evidence.dsUpgradeAccount.aheadOfInstalled = true
+  else if (dsUpgradeAccount) {
+    const ids = new Set(productBacklogItems.map((item) => item.id))
+    const answered = (row) => row.outcome === 'backlog' ? ids.has(row.item) : row.outcome !== 'pending' && typeof row.note === 'string' && row.note.trim().length > 0
+    const unanswered = dsUpgradeAccount.entries.filter((row) => !answered(row)).map((row) => row.id)
+    evidence.dsUpgradeAccount.unanswered = unanswered
+    if (unanswered.length) add('GOV-DS-UPGRADE-001', 'BLOCKER', `the upgrade ${dsUpgradeAccount.from} → ${dsUpgradeAccount.to} is not finished: ${unanswered.length} of ${dsUpgradeAccount.entries.length} change-ledger entries in ${PRODUCT_BACKLOG_PATH} dsUpgrade have no answer; write changed or not-applicable with a note, or backlog with a row id ${how}`, `${unanswered.slice(0, 6).join('; ')}${unanswered.length > 6 ? `; and ${unanswered.length - 6} more` : ''}`)
+    if (dsUpgradeAccount.to !== dsPkg.version) add('GOV-DS-UPGRADE-002', 'BLOCKER', `@qijenchen/design-system is ${dsPkg.version} but the upgrade record stops at ${dsUpgradeAccount.to}; run ${accountDsUpgradeCommand(null)} ${how}`)
+  } else {
+    const before = upgradedFromInGit(dsPkg.version)
+    if (before) add('GOV-DS-UPGRADE-002', 'BLOCKER', `this repository upgraded @qijenchen/design-system ${before} → ${dsPkg.version} without recording what it did about each required change; run ${accountDsUpgradeCommand(before)} ${how}`)
   }
 }
 const dsWorkaroundMarkers = []
@@ -5153,30 +5253,9 @@ if (dsWorkaroundMarkers.length || productWaitsOnDs) {
     if (!isRegularFile(installedLedgerPath)) throw new Error('node_modules/@qijenchen/design-system/ds-changes.json is missing')
     const ledger = JSON.parse(readFileSync(installedLedgerPath, 'utf8'))
     if (!ledger?.releases || typeof ledger.releases !== 'object' || Array.isArray(ledger.releases)) throw new Error('the ledger has no releases object')
-    const parse = (value) => /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(value))
-    const compareVersions = (left, right) => {
-      const a = parse(left)
-      const b = parse(right)
-      if (!a || !b) throw new Error(`not a semver version:${a ? right : left}`)
-      for (let index = 1; index <= 3; index += 1) if (Number(a[index]) !== Number(b[index])) return Number(a[index]) < Number(b[index]) ? -1 : 1
-      if (!a[4] || !b[4]) return a[4] === b[4] ? 0 : a[4] ? -1 : 1
-      const x = a[4].split('.')
-      const y = b[4].split('.')
-      for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
-        if (index >= x.length) return -1
-        if (index >= y.length) return 1
-        if (x[index] === y[index]) continue
-        const xn = /^\d+$/.test(x[index])
-        const yn = /^\d+$/.test(y[index])
-        if (xn && yn) return Number(x[index]) < Number(y[index]) ? -1 : 1
-        if (xn !== yn) return xn ? -1 : 1
-        return x[index] < y[index] ? -1 : 1
-      }
-      return 0
-    }
     const sections = Object.entries(ledger.releases)
-      .filter(([version]) => compareVersions(version, dsPkg?.version) <= 0)
-      .sort(([left], [right]) => compareVersions(left, right))
+      .filter(([version]) => compareReleaseVersions(version, dsPkg?.version) <= 0)
+      .sort(([left], [right]) => compareReleaseVersions(left, right))
     const entryVersion = new Map()
     for (const [version, section] of sections) {
       for (const kind of ['changes', 'added', 'updated']) for (const entry of section?.[kind] || []) if (typeof entry?.id === 'string') entryVersion.set(entry.id, version)

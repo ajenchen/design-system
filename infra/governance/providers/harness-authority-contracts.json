@@ -301,6 +301,7 @@
         "consumer-bootstrap-managed-repos-schema",
         "consumer-managed-repos-inventory",
         "managed-host-release-binding",
+        "exact-codemod-accounting",
         "exact-codemod-library",
         "exact-codemod-cli",
         "exact-safe-filesystem-library",
@@ -437,6 +438,7 @@
           "kind": "proves",
           "text": "The beta.84 package-shipped codemod changes only TypeScript AST bindings proven to originate from the design-system API, binds its exact parser and source inventory, is idempotent, and rejects ambiguity, dynamic field modes, DataTable meta.disabled, stale modes, links, lock contention, and partial publication.",
           "sourceIds": [
+            "exact-codemod-accounting",
             "exact-codemod-library",
             "exact-codemod-cli",
             "exact-safe-filesystem-library",
@@ -507,6 +509,7 @@
           "kind": "does-not-prove",
           "text": "The codemod does not infer semantic replacements for unresolved wrappers or DataTable meta.disabled, prove storage power-loss durability, or prove that an external consumer applied its reviewed proposal.",
           "sourceIds": [
+            "exact-codemod-accounting",
             "exact-codemod-library",
             "exact-codemod-cli",
             "design-system-package-contract"

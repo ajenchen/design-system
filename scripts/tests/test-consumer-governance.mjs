@@ -196,6 +196,82 @@ const expectFailure = (ruleId) => {
   console.log(`✅ control: fixture DS sources follow package.json files(${placed.length} 檔;多一條 !src/**/*.stories.tsx → ${narrowed.length},少 ${stories.length} 個範例檔;判讀不了的寫法丟錯)`)
 }
 
+// 升版逐條交代(dsUpgrade):沒寫完 / 沒做 → 擋(GOV-DS-UPGRADE-001 / 002)、形狀不對 → 擋(GOV-BACKLOG-001);寫完、沒升過版、退版 → 不擋。
+// 單獨跑:--upgrade-account。每一格都有對照:交代完 → 沒有提醒;升過版沒紀錄 → 提醒,從沒升過 → 沒有。
+const upgradeAccountCases = async (dsDest) => {
+  const { runClosedGit } = await import('../lib/closed-tool-execution.mjs')
+  const backlogPath = join(mirror, 'governance/backlog/items.json')
+  const manifestPath = join(mirror, 'package.json')
+  const seeded = readFileSync(backlogPath)
+  const manifestBytes = readFileSync(manifestPath)
+  const installed = JSON.parse(readFileSync(join(dsDest, 'package.json'), 'utf8')).version
+  const write = (dsUpgrade) => writeFileSync(backlogPath, JSON.stringify({ schemaVersion: 1, items: [{ id: 'ORD-1', title: '北區訂單清單的列距', status: 'open' }], dsUpgrade }, null, 2) + '\n')
+  const findings = (result) => result.report.diagnostics.filter((d) => d.ruleId.startsWith('GOV-DS-UPGRADE-'))
+  const auto = { clear: [], checked: [] }
+  const finished = [
+    { id: '0.1.0-beta.2/order-list.rows', outcome: 'changed', note: 'apps/template/src/OrderList.tsx' },
+    { id: '0.1.0-beta.2/panel.flush', outcome: 'not-applicable', note: '這個產品沒有整頁面板' },
+    { id: '0.1.0-beta.2/map.zoom', outcome: 'backlog', item: 'ORD-1' },
+  ]
+  try {
+    write({ from: '0.1.0-beta.1', to: installed, entries: finished, auto })
+    const complete = runCheck()
+    if (complete.status !== 0 || findings(complete).length || complete.report.evidence?.dsUpgradeAccount?.entries !== 3) {
+      throw new Error(`a finished upgrade record must pass:${complete.status}\n${JSON.stringify(complete.report.diagnostics)}`)
+    }
+    write({ from: '0.1.0-beta.1', to: '0.1.0-beta.2', entries: [
+      { id: '0.1.0-beta.2/order-list.rows', outcome: 'pending' },
+      { id: '0.1.0-beta.2/panel.flush', outcome: 'not-applicable' },
+      { ...finished[2], item: 'ORD-9' },
+      { ...finished[0], id: '0.1.0-beta.2/notify.duration' },
+    ], auto })
+    const open = runCheck()
+    const openIds = open.report.evidence?.dsUpgradeAccount?.unanswered
+    const byRule = Object.fromEntries(findings(open).map((d) => [d.ruleId, d]))
+    if (open.status === 0 || JSON.stringify(openIds) !== JSON.stringify(['0.1.0-beta.2/order-list.rows', '0.1.0-beta.2/panel.flush', '0.1.0-beta.2/map.zoom'])
+      || byRule['GOV-DS-UPGRADE-001']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-001'].message.includes('3 of 4')
+      || byRule['GOV-DS-UPGRADE-002']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-002'].message.includes(installed)) {
+      throw new Error(`unanswered entries and an outdated record must block:${open.status}\n${JSON.stringify(open.report.diagnostics)}\n${JSON.stringify(openIds)}`)
+    }
+    write({ from: '0.1.0-beta.1', to: '9.9.9', entries: [{ id: '9.9.9/order-list.rows', outcome: 'pending' }], auto })
+    const rolledBack = runCheck()
+    if (rolledBack.status !== 0 || findings(rolledBack).length) throw new Error(`a rollback below the recorded version has nothing to account for:${rolledBack.status}\n${JSON.stringify(rolledBack.report.diagnostics)}`)
+    write({ from: '0.1.0-beta.1', to: installed, entries: [{ id: '0.1.0-beta.2/order-list.rows', outcome: 'later' }], auto })
+    const shape = expectFailure('GOV-BACKLOG-001')
+    if (!JSON.stringify(shape.report.diagnostics).includes('dsUpgrade.entries[0].outcome')) throw new Error(`a malformed upgrade record must block by field:${JSON.stringify(shape.report.diagnostics)}`)
+    writeFileSync(backlogPath, seeded)
+
+    const git = (...argv) => {
+      const at = '2026-01-01T00:00:00Z'
+      const result = runClosedGit(argv, { cwd: mirror, gitIdentity: { authorName: 'Template', committerName: 'Template', authorEmail: 'fixture@example.invalid', committerEmail: 'fixture@example.invalid', authorDate: at, committerDate: at } })
+      if (result.status !== 0) throw new Error(`fixture git ${argv[0]} failed:${result.stderr}`)
+      return result.stdout.trim()
+    }
+    const commit = (...parent) => { git('add', '-A'); const id = git('commit-tree', git('write-tree'), ...parent.flatMap((p) => ['-p', p]), '-m', 'fixture'); git('update-ref', 'HEAD', id); return id }
+    git('init', '-q')
+    try {
+      const only = commit()
+      const fresh = runCheck()
+      if (findings(fresh).length) throw new Error(`a repository that never upgraded must not be blocked:${JSON.stringify(findings(fresh))}`)
+      writeFileSync(manifestPath, manifestBytes.toString('utf8').replace(`"@qijenchen/design-system": "${installed}"`, '"@qijenchen/design-system": "0.1.0-beta.1"'))
+      const old = commit(only)
+      writeFileSync(manifestPath, manifestBytes)
+      commit(old)
+      const upgraded = runCheck()
+      const [finding] = findings(upgraded)
+      if (fresh.status !== 0 || upgraded.status === 0 || finding?.ruleId !== 'GOV-DS-UPGRADE-002' || finding.severity !== 'BLOCKER' || !finding.message.includes('--from 0.1.0-beta.1')) {
+        throw new Error(`an upgrade in Git history without a record must block and name its start version:${upgraded.status}\n${JSON.stringify(upgraded.report.diagnostics)}`)
+      }
+    } finally {
+      rmSync(join(mirror, '.git'), { recursive: true, force: true })
+    }
+  } finally {
+    writeFileSync(backlogPath, seeded)
+    writeFileSync(manifestPath, manifestBytes)
+  }
+  console.log('✅ upgrade accounting: a finished record passes; unanswered / outdated / missing records block (GOV-DS-UPGRADE-001/002); a repository that never upgraded or rolled back passes; a malformed record blocks (GOV-BACKLOG-001)')
+}
+
 suite: try {
   const build = spawnSync(process.execPath, ['--', join(root, 'scripts/tools/build-published-template-mirror.mjs'), `--out=${mirror}`], { cwd: root, encoding: 'utf8' })
   if (build.status !== 0) throw new Error(`mirror build failed:${build.stdout}\n${build.stderr}`)
@@ -272,6 +348,10 @@ suite: try {
   // 2026-11-27(上游判定 B2(a) / B3):Verify consumer 的 timeout-minutes 要依一次 hooks-off 全量重播的實測秒數定,這裡印出來(template 規模)。
   // Opt-in local replay regression. Uses the same isolated template, shipped checker,
   // manifest and purity check as the full suite, without another release-gate run.
+  if (process.argv.includes('--upgrade-account')) {
+    await upgradeAccountCases(dsDest)
+    break suite
+  }
   if (process.argv.includes('--preview-smoke')) {
     const { default: assert } = await import('node:assert/strict')
     const { runClosedGit } = await import('../lib/closed-tool-execution.mjs')
@@ -1526,6 +1606,8 @@ suite: try {
     rmSync(auditDirectory, { recursive: true })
     console.log('✅ positive: governance/product-ui-audit/ holds the stop-time audit receipt and its reports;negative: any other file there (GOV-EXTENSION-001) blocks')
   }
+
+  await upgradeAccountCases(dsDest)
 
   const newPayout = join(mirror, 'apps/template/src/NewPayoutCard.tsx')
   writeFileSync(newPayout, `export const NewPayoutCard = () => <table style={{ padding: '13px', color: '#ff0000' }}><tbody><tr><td>PO-118</td></tr></tbody></table>\n`)

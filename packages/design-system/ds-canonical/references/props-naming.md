@@ -211,7 +211,7 @@ DataTable 依列取值的參數一律 `get` + `Row` + 取的東西,收 `row: TDa
 <!-- release-notes:start -->
 **發布說明與消費端**(2026-11-16 接上;2026-11-24 擴成三段):GitHub Release 說明依序「新增 / 行為與畫面變更 / 破壞性變更」三段(沒有條目的段寫「帳本這一節沒有登記」,不省略),由 `scripts/tools/release-github-release.mjs` 從帳本那一節產生(renderer 與讀回驗收 = `../../tools/changes/ledger.mjs`),讀回的說明少任何一個段名、順序不對,或少任何一條 id 就不發布。
 <!-- release-notes:end -->
-消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目、列出其餘的 檔:行 / 做法 / 規格);寫入當下另有 fork hook `check_consumer_code_quality.sh` 的已移除名字檢查(`../hooks/lib/_ds_removed_names.sh`)擋「已刪除或改名的名字」(程式與 docs / overlay;名單由帳本投影)。
+消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目、列出其餘的 檔:行 / 做法 / 規格),再跑 `account` 逐條交代(機器答不出來的每一條要有已改 / 不適用 / 待辦編號,沒交代完結束碼 1;`../templates/consumer-governance.md`「Accounting for an upgrade」;寫 `do` 時一句話講清楚不合會不會被檢查擋下、要不要改,機器靠這句少問產品);寫入當下另有 fork hook `check_consumer_code_quality.sh` 的已移除名字檢查(`../hooks/lib/_ds_removed_names.sh`)擋「已刪除或改名的名字」(程式與 docs / overlay;名單由帳本投影)。
 
 ## 常用 icon canonical
 
