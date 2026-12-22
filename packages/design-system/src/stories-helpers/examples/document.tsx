@@ -1,3 +1,4 @@
+// @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 stories-helpers/document.css(複查 2026-12-22)
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
@@ -7,8 +8,8 @@ import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scr
  * 展示 / 設計原則 / 設計規格頁裡「給讀者看的說明」一律用這裡與 section-heading.tsx / tutorial-page.tsx 的零件,各頁不自己寫 class。
  *
  * ── 消費的 SSOT ──
- * - 樣子:styles/document.css(文件樣式的唯一正本),這裡只套樣式名
- * - 表格橫向捲動:components/ScrollArea(捲得動時才是鍵盤停點,由 ScrollArea 量)
+ * - 樣子:stories-helpers/document.css(文件樣式的唯一正本),這裡只套樣式名
+ * - 表格與程式碼區塊的橫向捲動:components/ScrollArea(捲得動時才是鍵盤停點,由 ScrollArea 量)
  */
 
 /** 一段說明文字。 */
@@ -26,6 +27,23 @@ export interface DocListProps {
 export function DocList({ ordered, children }: DocListProps) {
   const Tag = ordered ? 'ol' : 'ul'
   return <Tag className="document-list">{children}</Tag>
+}
+
+export interface DocPreProps {
+  /** 念給讀屏聽的名稱(捲得動時它是一個停點);同一頁有兩塊以上時給。 */
+  'aria-label'?: string
+  /** 多行程式碼,或用縮排表示階層的純文字結構。 */
+  children: React.ReactNode
+}
+
+/** 一塊程式碼或純文字結構:換行與縮排照原文,放不下時橫向捲動。 */
+export function DocPre({ children, 'aria-label': ariaLabel }: DocPreProps) {
+  return (
+    <ScrollArea aria-label={ariaLabel} className="document-pre-frame">
+      <pre className="document-pre-text">{children}</pre>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  )
 }
 
 export interface DocDetailsProps {

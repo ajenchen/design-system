@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/ContextMenu/設計原則',
@@ -13,7 +13,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>點一下有主要用途，右鍵就能留給同一個項目的其他動作。</p>
+        <DocText>點一下有主要用途，右鍵就能留給同一個項目的其他動作。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/ContextMenu/展示" name="檔案清單右鍵">檔案</StoryLink>點一下開啟，右鍵複製連結。</li>
           <li>在<StoryLink kind="Design System/Components/ContextMenu/展示" name="表格列右鍵">訂單列</StoryLink>上按右鍵，封存該筆訂單。</li>
@@ -21,10 +21,10 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>別把動作只藏在右鍵裡。一般文字和輸入框要保留瀏覽器的複製、貼上和拼字選單。</p>
+        <DocText>別把動作只藏在右鍵裡。一般文字和輸入框要保留瀏覽器的複製、貼上和拼字選單。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>在列尾或分頁上放「更多」按鈕，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink> 開啟。兩個入口共用同一組選單項目，停用原因和鍵盤操作也會一致。</p>
+        <DocText>在列尾或分頁上放「更多」按鈕，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink> 開啟。兩個入口共用同一組選單項目，停用原因和鍵盤操作也會一致。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

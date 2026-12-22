@@ -310,10 +310,8 @@ interface TreeViewContextValue {
   planMove: (action: TreeMoveAction, id: string) => TreeMovePlan | null
   expandedIds: Set<string>
   selectedIds: Set<string>
-  /** 焦點最後停在哪一列(真 DOM 焦點,由容器 onFocus 同步) */
-  focusedId: string | null
-  /** 整棵樹在 Tab 路上唯一的那一站(roving tabindex;總帳 B9) */
-  tabStopId: string | null
+  /** 焦點列與 Tab 停靠點(值會隨每一下方向鍵變,所以只放 store 的參照;列用 `useRowFocus` 讀自己那一份) */
+  rowFocus: RowFocusStore
   /** 目前拖曳中的 node id(null = 沒在拖) */
   draggingId: string | null
   /** 目前 drop indicator 的位置 + depth(用於 line indent) */
@@ -339,6 +337,67 @@ interface TreeViewContextValue {
   registerNode: (id: string, parentId: string | null, hasChildren: boolean, label?: React.ReactNode, icon?: LucideIcon, step?: NodeStepInfo) => void
   getNodeInfo: (id: string) => NodeInfo | undefined
   unregisterNode: (id: string) => void
+}
+
+// ── 焦點列與 Tab 停靠點的 store(BL-819)──
+// 這兩個值每按一下方向鍵就變。放進 TreeViewContext 時整棵樹的列都訂閱同一個值 → 每一列都重畫,而且焦點、停靠點分兩次改 = 重畫兩次。
+// 這裡改成按列 id 訂閱:一次寫入兩個值,只通知「離開」與「進入」的那兩列。
+interface RowFocusState {
+  /** 焦點最後停在哪一列(真 DOM 焦點,由容器 onFocus 同步) */
+  readonly focusedId: string | null
+  /** 整棵樹在 Tab 路上唯一的那一站(roving tabindex;總帳 B9) */
+  readonly tabStopId: string | null
+}
+
+interface RowFocusStore {
+  get: () => RowFocusState
+  set: (next: RowFocusState) => void
+  /** 這一列的焦點或停靠點狀態變了才叫 */
+  subscribe: (id: string, listener: () => void) => () => void
+}
+
+function createRowFocusStore(): RowFocusStore {
+  let state: RowFocusState = { focusedId: null, tabStopId: null }
+  const listeners = new Map<string, Set<() => void>>()
+  return {
+    get: () => state,
+    set: (next) => {
+      const prev = state
+      state = next
+      const changed = new Set<string | null>()
+      if (prev.focusedId !== next.focusedId) changed.add(prev.focusedId).add(next.focusedId)
+      if (prev.tabStopId !== next.tabStopId) changed.add(prev.tabStopId).add(next.tabStopId)
+      for (const id of changed) if (id !== null) listeners.get(id)?.forEach((listener) => listener())
+    },
+    subscribe: (id, listener) => {
+      const own = listeners.get(id) ?? new Set()
+      listeners.set(id, own.add(listener))
+      return () => {
+        own.delete(listener)
+        if (own.size === 0 && listeners.get(id) === own) listeners.delete(id)
+      }
+    },
+  }
+}
+
+/**
+ * 這一列是不是焦點列 / Tab 停靠點。
+ * 用 layout effect 訂閱、不用 useSyncExternalStore:後者在 passive 階段才訂閱,而 TreeView 在 layout 階段算出第一個停靠點 ——
+ * 首次渲染會先畫出一格沒有任何 Tab 停靠點的樹。子列的 layout effect 先跑,所以 TreeView 寫入時列已經訂閱好、畫面出來前就更新。
+ */
+function useRowFocus(store: RowFocusStore, id: string): { isFocused: boolean; isTabStop: boolean } {
+  const [isFocused, setIsFocused] = React.useState(() => store.get().focusedId === id)
+  const [isTabStop, setIsTabStop] = React.useState(() => store.get().tabStopId === id)
+  React.useLayoutEffect(() => {
+    const sync = () => {
+      const { focusedId, tabStopId } = store.get()
+      setIsFocused(focusedId === id)
+      setIsTabStop(tabStopId === id)
+    }
+    sync()
+    return store.subscribe(id, sync)
+  }, [store, id])
+  return { isFocused, isTabStop }
 }
 
 const TreeViewContext = React.createContext<TreeViewContextValue | null>(null)
@@ -519,7 +578,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 為何改:樹狀表格要讓 → 把焦點**真的**交給列裡的按鈕、← 再交回列 —— 這一步本來就是真焦點,
     // 列若維持虛擬焦點,同一棵樹就有兩種焦點模型。W3C 樹狀表格範例與 Adobe 的樹都是列上真焦點(Adobe:「By default, TreeView uses arrow key navigation to move focus into rows.」https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/dev/s2-docs/pages/s2/TreeView.mdx#L391)
     // (來源見 tree-view.spec.md「A11y 預設」)。
-    const [focusedId, setFocusedId] = React.useState<string | null>(null)
+    // 值住 rowFocus store、不是 state:換焦點時 TreeView 不重畫,只有換焦點的那兩列重畫(BL-819;見 createRowFocusStore)。
+    const [rowFocus] = React.useState(createRowFocusStore)
     const treeRef = React.useRef<HTMLDivElement>(null)
     // 打字跳位的累積字串(見下方 typeahead)
     const typeaheadRef = React.useRef({ buffer: '', at: 0 })
@@ -531,16 +591,9 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // ── 唯一的 Tab 停靠點(roving tabindex)──
     // 順序:焦點最後停的那一列(仍看得到)→ 選中的第一列 → 第一個可用列
     // (W3C keyboard-interface「進入組合元件時落在選中項,沒有就第一項」;來源見 spec)。
-    // 在 layout 階段從真 DOM 重算,相同就不 setState,不會迴圈:答案只看列的存在 / 開合 / aria-selected / aria-disabled 與 focusedId,
-    // 不看 tabStopId 本身(它只影響列的 tabIndex),所以 set 之後那一次重算必然相等。
-    const [tabStopId, setTabStopId] = React.useState<string | null>(null)
-    // 值本身不讀,只當下方 layout effect 的相依:列卸載時 TreeView 自己不一定 re-render,靠它讓 effect 重算停靠點
-    const [rowRepairTick, setRowRepairTick] = React.useState(0)
-    const tabStopRef = React.useRef<string | null>(null)
-    tabStopRef.current = tabStopId
-    const focusedIdRef = React.useRef<string | null>(null)
-    focusedIdRef.current = focusedId
-    React.useLayoutEffect(() => {
+    // 從真 DOM 算:答案只看列的存在 / 開合 / aria-selected / aria-current / aria-disabled 與焦點停過的那一列。
+    // 寫入有三處:換焦點(setFocusedId,焦點與停靠點一次寫)、列的 DOM 變了(下方 layout effect)、列卸載(onRowUnmount)。
+    const setFocusedId = React.useCallback((focusedId: string | null) => {
       const tree = treeRef.current
       if (!tree) return
       const rows = Array.from(tree.querySelectorAll<HTMLElement>(ROW_SELECTOR)).filter(isInOpenBranch)
@@ -554,18 +607,21 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         //(W3C「落在選中項」的那一項;tree-view.spec.md「步驟結果」的「灰底(「你在哪」)與代顯」)。其他樹沒有 aria-current,行為不變。
         isCurrent: (row) => row.getAttribute('aria-selected') === 'true' || row.getAttribute('aria-current') === 'step',
       })
-      const next = stop?.dataset.treeRow ?? null
-      if (next !== tabStopId) setTabStopId(next)
-      // 相依 = 會改變「哪些列存在 / 在開著的分支裡 / aria-selected / aria-current / aria-disabled」的 render 輸入,加上 remembered(focusedId)與比對用的 tabStopId:
-      // children(節點增刪 / disabled)、expandedIds(子樹掛載與開合)、selectedIds + selectionMode + stepNavigation(aria-selected / aria-current)、rowRepairTick(列卸載通知)。
-      // 2026-09-29 前沒有相依清單(每次 render 都跑);列 DOM 只會因這幾個輸入而變,其餘 render(拖曳落點 / 播報文字 / 無關 prop)重算結果必相同,
-      // 跳過不改行為。日後新增會影響列 DOM 的輸入時要一併列進來。
-    }, [children, expandedIds, selectedIds, selectionMode, stepNavigation, focusedId, tabStopId, rowRepairTick])
+      rowFocus.set({ focusedId, tabStopId: stop?.dataset.treeRow ?? null })
+    }, [rowFocus])
+    React.useLayoutEffect(() => {
+      setFocusedId(rowFocus.get().focusedId)
+      // 相依 = 會改變「哪些列存在 / 在開著的分支裡 / aria-selected / aria-current / aria-disabled」的 render 輸入:
+      // children(節點增刪 / disabled)、expandedIds(子樹掛載與開合)、selectedIds + selectionMode + stepNavigation(aria-selected / aria-current)。
+      // 列 DOM 只會因這幾個輸入而變,其餘 render(拖曳落點 / 播報文字 / 無關 prop)重算結果必相同,跳過不改行為。
+      // 日後新增會影響列 DOM 的輸入時要一併列進來。
+    }, [children, expandedIds, selectedIds, selectionMode, stepNavigation, rowFocus, setFocusedId])
     // 列被卸載(例:consumer 收合了焦點所在列的上一層,關閉動畫結束後子樹才卸載 —— 那一刻 TreeView 本身不會 re-render)
-    // → 若它是停靠點或焦點所在,觸發一次重算,否則整棵樹會從 Tab 路上消失。
+    // → 若它是停靠點或焦點所在,重算一次,否則整棵樹會從 Tab 路上消失。
     const onRowUnmount = React.useCallback((id: string) => {
-      if (id === tabStopRef.current || id === focusedIdRef.current) setRowRepairTick((tick) => tick + 1)
-    }, [])
+      const { focusedId, tabStopId } = rowFocus.get()
+      if (id === tabStopId || id === focusedId) setFocusedId(focusedId)
+    }, [rowFocus, setFocusedId])
 
     // ── DOM id prefix(重排操作說明節點的 id)──
     // useId 確保多棵 TreeView 同頁時 DOM id 不撞。
@@ -892,7 +948,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       setFocusedId(id)
       const row = treeRef.current?.querySelector<HTMLElement>(rowSelector(id))
       if (row) { row.focus({ preventScroll: true }); pendingFocusRef.current = null }
-    }, [])
+    }, [setFocusedId])
     React.useLayoutEffect(() => {
       const pending = pendingFocusRef.current
       if (pending == null) return
@@ -1147,8 +1203,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         dropTarget,
         expandedIds,
         selectedIds,
-        focusedId,
-        tabStopId,
+        rowFocus,
         toggleExpand,
         expandIds,
         select,
@@ -1175,8 +1230,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         dropTarget,
         expandedIds,
         selectedIds,
-        focusedId,
-        tabStopId,
+        rowFocus,
         toggleExpand,
         expandIds,
         select,
@@ -1332,7 +1386,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
           // React 合成的 focus 事件也會穿過 portal 冒泡;只認 DOM 上在這棵樹裡的
           if (!tree || !tree.contains(target)) return
           const id = target.closest<HTMLElement>(ROW_SELECTOR)?.dataset.treeRow
-          if (id && id !== focusedIdRef.current) setFocusedId(id)
+          if (id && id !== rowFocus.get().focusedId) setFocusedId(id)
         }}
       >
         {children}
@@ -1553,8 +1607,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       moveActions,
       expandedIds,
       selectedIds,
-      focusedId,
-      tabStopId,
+      rowFocus,
       draggingId,
       dropTarget,
       toggleExpand,
@@ -1575,7 +1628,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     const isExpanded = expandedIds.has(id)
     // 沒有自己頁面的大步驟(selectable={false})永遠不是「選中的列」—— consumer 誤把它放進 selectedIds 也不算
     const isSelected = selectable && selectedIds.has(id)
-    const isFocused = focusedId === id
+    // isTabStop = 整棵樹唯一的 Tab 停靠點(roving tabindex;總帳 B9)
+    const { isFocused, isTabStop } = useRowFocus(rowFocus, id)
 
     // ── 步驟導覽樹(tree-view.spec.md「步驟導覽樹」「步驟結果」;判定 = ./tree-step-navigation.ts)──
     // 沒有自己頁面的大步驟要知道收起來的子樹裡有誰(收起的子樹不掛載、不在 registry),所以從 children 讀;
@@ -1624,8 +1678,6 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     }
     const activateRef = React.useRef(activate)
     activateRef.current = activate
-    // 整棵樹唯一的 Tab 停靠點(roving tabindex;總帳 B9)
-    const isTabStop = tabStopId === id
     const isDragging = draggingId === id
     const isDropTarget = dropTarget?.id === id
     // 列名只取 label(aria-labelledby 指過來)。用 useId 而非 node id 組:node id 可能含空白,會把 IDREF 清單拆開
@@ -2211,12 +2263,7 @@ function openingAnimations(row: HTMLElement): Animation[] {
  */
 function readStepNodes(children: React.ReactNode, ownerId: string): StepNode[] {
   const nodes: StepNode[] = []
-  React.Children.forEach(children, (child) => {
-    if (child == null || typeof child === 'boolean') return
-    if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) {
-      nodes.push(...readStepNodes(child.props.children, ownerId))
-      return
-    }
+  flattenChildren(children).forEach((child) => {
     if (React.isValidElement<TreeItemProps>(child) && child.type === TreeItem) {
       const p = child.props
       nodes.push({

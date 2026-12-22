@@ -119,7 +119,7 @@ declare module '@tanstack/react-table' {
      */
     resizable?: boolean
     /**
-     * Explicit opt-out from filter UI(預設 accessor column 有 type 即 filterable;`time` 欄例外,一律不進篩選清單 —— 還沒有時間專用的條件)。
+     * Explicit opt-out from filter UI(預設 accessor column 有 type 即 filterable;`time` 欄例外,不能新選 —— 還沒有時間專用的條件;已經存下來的條件那一列照樣看得到欄名)。
      *
      * 用於:有 `type` 但不想在 filter UI 出現的 accessor column
      * (例如:internal sorting key、composite display 用的 hidden column)。

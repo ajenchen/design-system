@@ -58,6 +58,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SELFTEST_STALE_MARKER } from '../lib/selftest-stale-marker.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const DIR = 'packages/design-system/src/components/DatePicker'
@@ -444,6 +445,9 @@ function checkWiring(picker) {
   if (!/placeholder \?\? \(showTime \? `YYYY\/MM\/DD \$\{timePlaceholder\(timePanelFormat, false, getDateTimeFormatter\)\}`/.test(picker)) bad.push('[W14] showTime 的空白提示字沒經 timePlaceholder(12 小時語系仍寫 HH:MM)')
   return bad
 }
+const writesHourCycle = (src) => /hour12\s*:|hourCycle\s*:/.test(maskComments(src, { kind: 'tsx' }))
+// 對照組(BL-817 同族):註解記號在字串裡、違規在後面 → 照抓;區塊註解中段(行首沒有 *)提到 → 不算,以前會誤擋
+if (!writesHourCycle("const accept = 'image/*'\nconst o = { hour12: true }\n/* 說明 */") || writesHourCycle('/* 說明\n   hour12: true 是舊寫法 */')) instrumentFail('剝註解的判法壞了(writesHourCycle 對照組)')
 function checkConsumers({ timePicker, timeColumns, calendar, detail }) {
   const bad = []
   // 下拉面板(TIME-12H-PANEL):時欄的值與字、上下午欄、容器寬都經 range-format / timeColumnsWidthClass
@@ -458,7 +462,7 @@ function checkConsumers({ timePicker, timeColumns, calendar, detail }) {
     || !/const defaultPlaceholder = timePlaceholder\(panelFormat, showSeconds, getDateTimeFormatter\)/.test(timePicker)) bad.push('[C6] time-picker.tsx 的面板格式沒從欄位寫法算、沒把 clock 傳給面板,或空白提示字沒經 timePlaceholder')
   const formatTime = functionBody(timePicker, 'formatTime') ?? ''
   if (!/from '@\/design-system\/components\/DatePicker\/range-format'/.test(timePicker) || !/formatOptions = resolveTimeFormatOptions\(options\.showSeconds\)/.test(formatTime)) bad.push('[C1] time-picker.tsx 的顯示預設沒讀 range-format.ts resolveTimeFormatOptions(showSeconds)')
-  if (/hour12\s*:|hourCycle\s*:/.test(timePicker.replace(/\/\/.*$|^\s*\*.*$/gm, ''))) bad.push('[C2] time-picker.tsx 程式碼裡寫了 hour12 / hourCycle 字面(12 / 24 應交給語系)')
+  if (writesHourCycle(timePicker)) bad.push('[C2] time-picker.tsx 程式碼裡寫了 hour12 / hourCycle 字面(12 / 24 應交給語系)')
   if (!/import \{[^}]*\bDEFAULT_TIME_FORMAT_OPTIONS\b[^}]*\} from '@\/design-system\/components\/DatePicker\/range-format'/.test(calendar) || !/const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl\.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS$/m.test(calendar)) bad.push('[C3] calendar-formatters.ts 月格時間預設沒讀 DEFAULT_TIME_FORMAT_OPTIONS(另寫了一份)')
   // C4:詳情開始 / 結束兩欄(2026-12-08 BL-353 起訖拆兩欄)平常與編輯中交給 DatePicker 同一份 readFormat —— 寫法是先算成一個常數,
   // 再把同一個常數交給檢視(mode="view")與編輯中那兩處;常數只算一次、兩處都讀它,看和改才不會是兩種寫法

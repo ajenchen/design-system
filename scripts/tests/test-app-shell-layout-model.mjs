@@ -35,6 +35,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import * as real from '../../packages/design-system/src/components/AppShell/layout-model.ts'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const MODEL = join(ROOT, 'packages/design-system/src/components/AppShell/layout-model.ts')
@@ -477,13 +478,16 @@ const APP_SHELL_TSX = join(ROOT, 'packages/design-system/src/components/AppShell
 const AGENT_PANEL_TSX = join(ROOT, 'packages/design-system/src/components/AgentPanel/agent-panel.tsx')
 /** 任何一個「自己算版面」的跡象:固定門檻、比例上限、自己的並排判斷 */
 const PARALLEL = [/\b960\b/, /\b768\b/, /\b1280\b/, /\* ?3 ?\/ ?8/, /useIsNarrowViewport/, /matchMedia\(/, /SIDE_BY_SIDE_MIN/, /function placePanels|function computeSideBySideCaps|function computeOverlayRange/]
+const ownsLayout = (src) => PARALLEL.some((re) => re.test(maskComments(src, { kind: 'tsx' })))
+// 對照組(BL-817 同族):註解記號在字串裡、違規在後面 → 照抓;只在註解裡提到 → 不算
+if (!ownsLayout("const accept = 'image/*'\nconst w = 960\n/* 說明 */") || ownsLayout('// 舊的門檻 960\n/* 960 */ const a = 1')) { console.error('✗ 對照組失效:剝註解的判法壞了'); process.exit(1) }
 function callerChecks(appShellSrc, agentPanelSrc) {
   const appShell = /from '\.\/layout-model'/.test(appShellSrc) && /reduceLayout\(/.test(appShellSrc) && /deriveLayout\(/.test(appShellSrc)
     && /menuDefaultRange: defaultMenuWidthRange\(/.test(appShellSrc)
-    && !PARALLEL.some((re) => re.test(appShellSrc.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
+    && !ownsLayout(appShellSrc)
   const agent = /from '@\/design-system\/components\/AppShell\/layout-model'/.test(agentPanelSrc) && /computeStandaloneAgentLayout\(/.test(agentPanelSrc)
     && /useAppShellPanel\(\s*'agent'/.test(agentPanelSrc)
-    && !PARALLEL.some((re) => re.test(agentPanelSrc.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
+    && !ownsLayout(agentPanelSrc)
   const unreached = modelActionTypes(readFileSync(MODEL, 'utf8')).filter((type) => !OWNER_HELD[type] && !appShellSrc.includes(`type: '${type}'`))
   return [
     { code: 'C1', ok: appShell, name: 'app-shell.tsx 經 layout-model 的 reduceLayout / deriveLayout 排四區、Menu 預設範圍經 defaultMenuWidthRange(A13),沒有自己的門檻、比例或並排判斷' },

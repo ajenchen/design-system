@@ -91,6 +91,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import {
   INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, parkPointer, requireFreshStorybookBuild, requireStorybookBuild, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
@@ -121,7 +122,7 @@ const COMPENSATION = [
 const STATIC_FILES = [...new Set([...FRAME_FILES, ...COMPENSATION.map((c) => c.file),
   `${DS}/components/Field/field.tsx`, `${DS}/components/Field/field-context.ts`, `${DS}/components/Field/field.css`, `${DS}/styles/tokens.css`,
   `${DS}/patterns/overlay-surface/overlay-surface.tsx`])]
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
+const codeOf = (files, file) => maskComments(files.get(file) ?? '', { path: file })
 /** 讀樹裡所有 .tsx / .ts / .css(S3 判斷只住一處用;stories / 測試不算) */
 function scanSources(dir = path.join(REPO, DS), out = new Map()) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -137,14 +138,14 @@ function staticChecks(files) {
   const put = (id, ok, detail) => out.push({ id, ok, detail })
   // B1 裸寬度的 border
   for (const file of FRAME_FILES) {
-    const code = stripComments(files.get(file) ?? '')
+    const code = codeOf(files, file)
     const hits = [...code.matchAll(/(?<=['"`\s:!])border(?:-[xytrbl])?(?:-(?:px|0|2|4|8))?(?=['"`\s,\]])/g)].map((m) => m[0])
     const arbitrary = [...code.matchAll(/(?<=['"`\s:!])border(?:-[xytrbl])?-\[(?!length:var\(--field-border-width\)\])[^\]]*\]/g)].map((m) => m[0])
     put(`B1:${path.basename(file)}`, hits.length + arbitrary.length === 0, hits.length + arbitrary.length ? `寫死寬度的 border:${[...hits, ...arbitrary].join(' / ')}(改讀 border-[length:var(--field-border-width)])` : '框寬都讀 --field-border-width')
   }
   // B2 框寬補位寫死
   for (const c of COMPENSATION) {
-    const n = [...stripComments(files.get(c.file) ?? '').matchAll(c.re)].length
+    const n = [...codeOf(files, c.file).matchAll(c.re)].length
     put(`B2:${path.basename(c.file)}`, n === 0, n ? `${c.what} ${n} 處(改讀 --field-border-width)` : '讀 --field-border-width')
   }
   // S2 屬性名兩邊同名
@@ -154,7 +155,7 @@ function staticChecks(files) {
     attr ? `field-context.ts 記號 ${attr};field.tsx 內縮規則${fieldTsx.includes(`[&_[${attr}]]`) ? '同名' : '不同名'}` : '找不到 FIELD_FRAMELESS_VALUE_ATTR')
   // 檢視態按鈕(2026-11-26 C9):Button 掛的記號(field-context.ts)= field.css 那條認的記號
   const actionAttr = (files.get(`${DS}/components/Field/field-context.ts`) ?? '').match(/FIELD_FRAMELESS_ACTION_ATTR = '([^']+)'/)?.[1]
-  const fieldCssSrc = stripComments(files.get(`${DS}/components/Field/field.css`) ?? '')
+  const fieldCssSrc = codeOf(files, `${DS}/components/Field/field.css`)
   put('S2:沒有框的按鈕記號同名', Boolean(actionAttr) && fieldCssSrc.includes(`[data-field-slot="control"] > [${actionAttr}]`),
     actionAttr ? `field-context.ts 記號 ${actionAttr};field.css 檢視態按鈕那條${fieldCssSrc.includes(`> [${actionAttr}]`) ? '同名' : '不同名'}` : '找不到 FIELD_FRAMELESS_ACTION_ATTR')
   // S3 判斷只住一處 + 進彙總檔。field.css 的效果分兩條規則寫在讀者身上(標籤 / 沒有框的值,理由在該檔檔頭),
@@ -165,7 +166,7 @@ function staticChecks(files) {
   const VIEW_JUDGES = ['[data-field-scope]:has([data-field-orientation][data-field-mode="view"])', '[data-field-scope][data-field-mode="view"]']
   const LABEL_JUDGES = [JUDGE, ...VIEW_JUDGES]
   const owner = `${DS}/components/Field/field.css`
-  const judged = [...stripComments(files.get(owner) ?? '').matchAll(/([^{}]+)\{[^{}]*\}/g)]
+  const judged = [...codeOf(files, owner).matchAll(/([^{}]+)\{[^{}]*\}/g)]
     .flatMap((m) => m[1].split(',').map((s) => s.trim())).filter((s) => /data-field-(?:reading|mode)/.test(s))
   const opens = (s, judges) => judges.some((j) => s.startsWith(`${j} `))
   const labelSel = judged.filter((s) => s.endsWith('[data-field-slot="label"]'))
@@ -186,7 +187,7 @@ function staticChecks(files) {
     ...(actionSel.includes(ACTION_JUDGE) ? [] : [`檢視態按鈕那條缺「${ACTION_JUDGE}」`]),
   ]
   const elsewhere = [...files].filter(([f, src]) => f !== owner && !f.startsWith(CELL_KEY)
-    && /(:has\(\[data-field-reading|has-\[\[data-field-reading|:has\(\[data-field-scope|:has\(\[data-field-orientation\]\[data-field-mode|has-\[\[data-field-orientation\]\[data-field-mode|\[data-field-scope\]\[data-field-mode)/.test(stripComments(src))).map(([f]) => f)
+    && /(:has\(\[data-field-reading|has-\[\[data-field-reading|:has\(\[data-field-scope|:has\(\[data-field-orientation\]\[data-field-mode|has-\[\[data-field-orientation\]\[data-field-mode|\[data-field-scope\]\[data-field-mode)/.test(maskComments(src, { path: f }))).map(([f]) => f)
   const aggregated = (files.get(`${DS}/styles/tokens.css`) ?? '').includes("@import './../components/Field/field.css';")
   put('S3:判斷只住 field.css', judged.length > 0 && drift.length === 0 && missing.length === 0 && elsewhere.length === 0 && aggregated,
     `field.css 用到判斷的選擇器 ${judged.length} 條${drift.length ? `,其中開頭不是允許的判斷:${drift.join(' / ')}` : '(標籤那條 = 就地編輯 + 純顯示、內縮那條 = 只有就地編輯、檢視態按鈕那條 = 這一個 Field 自己是純顯示)'}${missing.length ? `;${missing.join(';')}` : ''};別處 ${elsewhere.length ? elsewhere.join(', ') : '0'};彙總檔${aggregated ? '有' : '沒有'}匯入`)
@@ -203,7 +204,7 @@ function staticChecks(files) {
   put('S4:token 公式與讀者', s4.length === 0, s4.length ? s4.join(';') : '框寬 1px、bleed = 框寬 + 內距、外伸與標題讓位都讀 bleed')
   // S5 DataTableCellContent 裡的第二行說明 = caption 12px + fg-secondary(2026-12-04;字色出自 user「cell內的說明文字的顏色有符合 ssot 嗎？…應該都是 secondary」,
   // 字級出自 user 看過前後對照圖後的「只改顏色，字維持 12px」;data-table.spec.md「十一之一」):
-  // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md:93-98 fg-muted 只給 placeholder / caption / 弱化圖示);
+  // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md:94-99 fg-muted 只給 placeholder / caption / 弱化圖示);
   // (b) 不在格裡另放 item-anatomy 的 ItemContent —— 它預設閱讀模式,說明行 14px;格裡的兩行字由 DataTableCellContent 自己用 ItemContent 快速找畫
   //     (BL-409,2026-12-10;data-table.tsx 不在本段範圍,由瀏覽器段 G10 量)。
   // 兩行字用 `description`;會換行的產品提示(description 單行截斷)照 description 的字級字色與間距 token 手寫
@@ -217,7 +218,7 @@ function staticChecks(files) {
       const close = src.indexOf('</DataTableCellContent>', m.index)
       const next = src.indexOf('<DataTableCellContent', m.index + 1)
       const end = close >= 0 && (next < 0 || close < next) ? close : next < 0 ? m.index + 400 : next
-      const body = stripComments(src.slice(m.index, end))
+      const body = maskComments(src, { path: key }).slice(m.index, end)
       const why = [/\btext-fg-muted\b/.test(body) && '寫死 text-fg-muted', /<ItemContent\b/.test(body) && '用 ItemContent(閱讀模式 14px)'].filter(Boolean)
       if (why.length) cellHits.push(`${key.slice(CELL_KEY.length)}:${src.slice(0, m.index).split('\n').length} ${why.join('、')}`)
     }
@@ -252,6 +253,8 @@ const STATIC_MUTANTS = [
   { name: '--field-control-py-md 寫回 − 1px', expect: 'B2:uiSize.css', file: `${DS}/tokens/uiSize/uiSize.css`, from: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - var(--field-border-width));', to: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - 1px);' },
   { name: '內縮規則的屬性名跟記號不同名', expect: 'S2:沒有框的值記號同名', file: `${DS}/components/Field/field.tsx`, from: '[&_[data-field-frameless-value]]', to: '[&_[data-field-frameless]]' },
   { name: '判斷多寫一份在 InlineEdit', expect: 'S3:判斷只住 field.css', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: "'relative flex min-w-0 rounded-md", to: "'[[data-field-scope]:has([data-field-reading])_&]:text-fg-secondary relative flex min-w-0 rounded-md" },
+  // 2026-12-22(BL-817 同族):註解記號在字串裡、違規在後面照抓(以前從 'image/*' 剝到下一個註解結尾,多寫的那一份看不到)
+  { name: '判斷多寫一份,前面有帶註解記號的字串', expect: 'S3:判斷只住 field.css', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: "'relative flex min-w-0 rounded-md", to: "'image/*', '[[data-field-scope]:has([data-field-reading])_&]:px-0', /* 說明 */ 'relative flex min-w-0 rounded-md" },
   { name: 'field.css 兩條規則的判斷不一致(只改了沒有框的值那一條)', expect: 'S3:判斷只住 field.css', file: `${DS}/components/Field/field.css`, from: '[data-field-scope]:has([data-field-reading]) [data-field-frameless-value]', to: '[data-field-scope]:has([data-field-reading][data-editing="false"]) [data-field-frameless-value]' },
   // 2026-11-26 純顯示進閱讀情境(只動標籤色):內縮那條不准認純顯示、標籤那條三句判斷缺一不可、純顯示的判斷也只住 field.css
   { name: '內縮那條也認純顯示(純顯示的開關 / 勾選框被推到框內字線)', expect: 'S3:判斷只住 field.css', file: `${DS}/components/Field/field.css`,

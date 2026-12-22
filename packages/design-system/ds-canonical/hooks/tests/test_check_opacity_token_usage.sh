@@ -240,7 +240,7 @@ EOF_PATTERN_FIXTURES
 run_hook "$FP71" 'const a = <div className="bg-surface text-fg whitespace-nowrap"><span className="text-on-emphasis">ok</span></div>'
 expect_pass_silent "white / black 只擋色值 utility:whitespace / text-on-emphasis → silent"
 run_hook "$FP71" 'const a = <button className="bg-on-emphasis/60 hover:bg-on-emphasis/80 hover:bg-primary-hover" />'
-expect_pass_silent "疊在圖片上的點 hover:bg-on-emphasis/80(Carousel)與 -hover token → silent"
+expect_pass_silent "疊在圖片上的 hover:bg-on-emphasis/80 與 -hover token → silent"
 # BL-713:產品 .css 的寫死圓角 / 字級換算成等價 utility 再判(lib/_css_utility_view.sh);var() / theme 入口不算
 run_hook "/repo/apps/web/src/doc.css" '.doc-chip { border-radius: 6px; font-size: 13px; }'
 expect_warn ".css 寫死 border-radius: 6px → block" "[radius arbitrary] rounded-[6px]"
@@ -290,15 +290,14 @@ run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
 .card { @apply shadow-md; }"
 expect_warn ".css 主題入口檔裡 @apply shadow-md → 照舊 block(既有範圍)" "shadow-md"
 
-# 2026-12-22:CSS 變數沒包 var()(Tailwind v4 靜默失效)、層級寫到提示之上(elevation.spec.md 層級表)
+# 2026-12-22:CSS 變數沒包 var()(Tailwind v4 靜默失效)
 run_hook "$FP71" 'const a = <section className="pt-[--layout-space-loose]" />'
 expect_warn "pt-[--token] 沒包 var() → block" "css variable without var()"
 run_hook "$FP71" 'const a = <section className="[--row-gap:4px] pt-[var(--layout-space-loose)]" />'
 expect_pass_silent "定義變數、包了 var() → silent"
-run_hook "$FP71" 'const a = <div className="sticky z-[9999]" />'
-expect_warn "z-[9999] 蓋過提示 → block" "z-index above the tooltip layer"
-run_hook "$FP71" 'const a = <div className="isolate z-10 z-[60]" />'
-expect_pass_silent "提示以下的層級 → silent"
+# 疊放層級改由 check_consumer_app_invariants.sh C32 判(BL-732):isolate 圈住的大數字是合法寫法,這支看不到容器,不判
+run_hook "$FP71" 'const a = <div className="isolate"><i className="absolute z-[9999]" /></div>'
+expect_pass_silent "isolate 裡的 z-[9999] → silent(C32 判)"
 
 run_hook "$FP71" 'const a = <div className="rounded-[inherit]" />'
 expect_pass_silent "registry pattern exclusion: rounded-[inherit] remains allowed"
@@ -405,6 +404,23 @@ expect_pass_silent "27c. Edit manager 工具列片段(磁碟原檔有 import)→
 run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/design-system/src/components/NumberInput/number-input.tsx" \
   '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"x", new_string:"<div className=\"rounded\" />"}}')"
 expect_warn "27d. Edit 一般元件片段(磁碟原檔沒有 import)→ block" "[radius ambiguous default] rounded"
+
+# ── 2026-12-22:DS 元件的 class 寫死字級 / 色值(修前只有產品端會擋)──
+FP28="/repo/packages/design-system/src/components/Foo/foo.tsx"
+run_hook "$FP28" '<h3 className="text-[#333333]">標題</h3>'
+expect_warn "28. DS 元件 text-[#333333] → block" "[color literal in a class] text-[#333333"
+run_hook "$FP28" '<div className="hover:bg-[rgba(0,0,0,0.4)] border-t-[#eee]" />'
+expect_warn "28b. DS 元件 rgba / 單邊框色 → block" "[color literal in a class]"
+run_hook "$FP28" '<span className="text-[13px] tabular-nums">42%</span>'
+expect_warn "28c. DS 元件 text-[13px] → block" "[typography size arbitrary] text-[13px]"
+run_hook "/repo/packages/design-system/src/components/Foo/foo.css" '.foo { font-size: 13px; }'
+expect_warn "28d. DS 元件 .css 的 font-size: 13px → block" "[typography size arbitrary] text-[13px]"
+run_hook "$FP28" '<path className="text-[var(--foreground)] text-[length:var(--font-caption)] w-[13px] text-caption" fill="#fff" />'
+expect_pass_silent "28e. token 變數、非字級的尺寸、SVG 屬性 → silent"
+run_hook "$FP28" "const a = 'text-[10px] leading-none' // @token-registry-ok: badge.spec.md「字體例外」"
+expect_pass_silent "28f. 行尾寫了理由的例外 → silent"
+run_hook "/repo/apps/web/src/order-page.tsx" '<span className="text-[13px] text-[#333333]">42%</span>'
+expect_pass_silent "28g. 產品檔由 check_consumer_app_invariants Pattern 8 判,這裡不重複報"
 
 echo ""
 echo "=== Summary ==="

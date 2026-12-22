@@ -11,6 +11,7 @@ import {
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/DatePicker/設計規格',
@@ -111,7 +112,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="欄位結構" description="可編輯時，點日期或月曆圖示展開面板。唯讀時只顯示日期，停用時保留月曆圖示。">
         <div className="flex gap-8">
@@ -165,7 +166,7 @@ export const Overview = {
                 <div className="w-64 shrink-0">
                   <LiveDatePicker mode={m} value="2026-04-02" />
                 </div>
-                <SpecLabel tone="secondary">{MODE_DESC[m]}</SpecLabel>
+                <SpecLabel>{MODE_DESC[m]}</SpecLabel>
               </div>
             ))}
           </div>
@@ -175,7 +176,7 @@ export const Overview = {
               <div className="w-64 shrink-0">
                 <LiveDatePicker error value="2026-04-02" />
               </div>
-              <SpecLabel tone="secondary">border-error — 錯誤訊息由 Form help text 提供</SpecLabel>
+              <SpecLabel>border-error — 錯誤訊息由 Form help text 提供</SpecLabel>
             </div>
           </div>
         </div>
@@ -204,7 +205,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -324,14 +325,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">寬度為示意比例，trigger 文字 span 實際 flex-1 填滿剩餘空間</SpecLabel>
+            <ExampleCaption>寬度為示意比例，trigger 文字 span 實際 flex-1 填滿剩餘空間</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -349,10 +350,10 @@ const InspectorInner = () => {
               <PropRow label="X clear">
                 <span className="flex flex-col gap-0.5">
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span className="text-fg-muted">default</span>
+                    <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span>default</span>
                   </SpecLabel>
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span className="text-fg-muted">hover</span>
+                    <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span>hover</span>
                   </SpecLabel>
                 </span>
               </PropRow>
@@ -600,7 +601,7 @@ export const StateBehavior = {
               <SpecLabel>→</SpecLabel>
               <DatePicker mode="disabled" value="2026-04-02" width={224} />
             </div>
-            <SpecLabel>左：edit（有 X）→ 中：readonly（無 X、無 Calendar，純文字）→ 右：disabled（無 X，保留 Calendar，與文字切 fg-disabled）</SpecLabel>
+            <ExampleCaption>左：edit（有 X）→ 中：readonly（無 X、無 Calendar，純文字）→ 右：disabled（無 X，保留 Calendar，與文字切 fg-disabled）</ExampleCaption>
           </div>
         </ExampleSection>
 
@@ -667,7 +668,7 @@ export const StateBehavior = {
                 ))}
               </tbody>
             </DocTable>
-          <SpecLabel>合併與退回兩段時日期都寫成兩位數月日（瀏覽器在區間裡丟掉的零補回）、時間 12 / 24 小時跟語系（zh-TW「上午10:00」、en-US「10:00 AM」）—— 與預設兩段同一套寫法；判定表見 date-picker.spec.md「區間檢視合併（formatRange）」。結束日照舊是「含」。</SpecLabel>
+          <DocText>合併與退回兩段時日期都寫成兩位數月日（瀏覽器在區間裡丟掉的零補回）、時間 12 / 24 小時跟語系（zh-TW「上午10:00」、en-US「10:00 AM」）—— 與預設兩段同一套寫法；判定表見 date-picker.spec.md「區間檢視合併（formatRange）」。結束日照舊是「含」。</DocText>
         </ExampleSection>
 
         {/* Empty value display */}
@@ -707,17 +708,20 @@ export const CalendarTokens = {
           <div className="flex flex-wrap gap-8 items-start">
             {/* 真的 DatePicker 浮層(play 點開,同展示頁「浮層展開狀態」那幾則),不手刻浮層外殼(稽核 L058;overlay-surface 外殼屬 Popover);
                 下方留出浮層落點的畫布空間 */}
-            {/* @layout-space-magic-ok: 展開快照在欄位下方保留 360px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距;layoutSpace.spec.md:278 判準) */}
+            {/* @layout-space-magic-ok: 展開快照在欄位下方保留 360px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距;layoutSpace.spec.md「判準一句話」) */}
             <div className="flex flex-col gap-2 w-[300px] pb-[360px]">
-              <SpecLabel tone="secondary" className="font-medium">實際渲染</SpecLabel>
+              <SpecLabel className="font-medium">實際渲染</SpecLabel>
               <DatePicker value={deadline} onChange={setDeadline} aria-label="專案截止日" />
             </div>
 
-            <div className="document-flow min-w-0 flex-1 basis-96">
-              <DocText>
+            <ExampleSection
+              paragraph
+              className="min-w-0 flex-1 basis-96"
+              description={<>
                 日期格的<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="色彩對照表">狀態色</StoryLink>與<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="尺寸對照表">格距、內距</StoryLink>沿用 DateGrid。
                 選取日期時，實心底色跟著選取移動，底線留在今天。
-              </DocText>
+              </>}
+            >
               <DocText>
                 選取範圍時，灰底表示已選日期，細框表示<StoryLink kind="Design System/Components/DatePicker/展示" name="範圍預覽｜提早結束">套用後的新範圍</StoryLink>。今天如果是端點，底線會換成 on-emphasis。
               </DocText>
@@ -818,7 +822,7 @@ export const CalendarTokens = {
                   </ExampleSection>
                 </ExampleStack>
               </DocDetails>
-            </div>
+            </ExampleSection>
           </div>
         </ExampleSection>
       </ExampleStack>

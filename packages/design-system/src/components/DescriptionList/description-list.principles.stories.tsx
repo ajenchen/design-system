@@ -6,7 +6,7 @@ import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable, createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
-import { TutorialPage, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -64,7 +64,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>讀者只需要查一筆資料的內容時，用 DescriptionList。即使只剩一組屬性，仍能保留標籤和值的關係。</p>
+        <DocText>讀者只需要查一筆資料的內容時，用 DescriptionList。即使只剩一組屬性，仍能保留標籤和值的關係。</DocText>
         <div className="max-w-md">
           <DescriptionList orientation="horizontal">
             <DescriptionItem label="最後更新">2026 年 4 月 18 日</DescriptionItem>
@@ -72,7 +72,7 @@ export const UsageGuidance: Story = {
         </div>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>若按下「編輯」就會原地變成表單，平時用 <code>Field mode="view"</code>，切換時能保留同一組欄位。</p>
+        <DocText>若按下「編輯」就會原地變成表單，平時用 <code>Field mode="view"</code>，切換時能保留同一組欄位。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialRule

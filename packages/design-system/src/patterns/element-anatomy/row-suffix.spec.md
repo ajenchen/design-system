@@ -39,7 +39,7 @@
 
 **直式 DescriptionList 的值沒有列的上內距**:值上方只有標籤 → 值的 2px,24px 頭像的上溢出(1.5px)落不進去、會吃掉這段間距,所以那裡改由值往下推上溢出量、下溢出落在 item 之間的間距 —— `../../components/DescriptionList/description-list.spec.md`「間距 › Vertical orientation」。
 
-FileItem 大縮圖版的縮圖靠上不是例外:48 縮圖比兩行字高,前綴照 `item-anatomy.spec.md`「前綴比兩行字高:字對前綴置中」(列 `items-start`、縮圖靠上,文字欄對縮圖置中),有進度條時文字欄改兩端對齊才是那一節的例外(2026-04-23 user 校準,見 `../../components/FileItem/file-item.spec.md`「Rich Avatar 對齊的明文例外」)。它的列尾照上表,對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定)。
+FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../components/FileItem/file-item.spec.md`「Rich Avatar 對齊的明文例外」。它的列尾照上表,對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定)。
 
 ### 一條限制:行尾和列尾不以不同的基準同時出現
 
@@ -176,7 +176,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 
 ## 格內滑過才出現的鈕:浮在字上、被蓋住的字淡出(2026-12-06)
 
-**規則(格,全 DS)**:表格格子裡滑過 / 鍵盤焦點 / 裡面選單開著才出現的鈕(`ItemSuffix hoverReveal hoverGroup="cell"`:網址格與標題格的編輯鉛筆 = LinkInput `viewEditAction` `revealGroup: 'cell'`,以及產品自訂格的動作)—— **收起同上一節(寬 0、不佔位);出現時浮在字上:不讓位、字不重新換行、整列高度不變**。鈕貼著內容右緣、對第一行(`h-[1lh]`);被蓋住的第一行字尾用遮罩淡出:鈕底下透明、往左 16px 漸淡(= Tabs 溢出的淡出寬,`../horizontal-overflow/horizontal-overflow.tsx` `FADE_WIDTH`;用遮罩、不疊底色,同 `../../components/Tabs/tabs.spec.md`「Mask 不用 gradient overlay」),第二行以後不淡出。**一格最多兩顆**(Button text xs iconOnly,`./inline-action.spec.md` 實例表),第三顆起收進「⋯」選單(那一顆算在兩顆裡)。鍵盤 / 觸控照上一節(鍵盤焦點 = `:focus-visible:not([data-pointer-focus])`;觸控 = 點到的格就是滑過,BL-006)。**實作(一份)**:出現條件與兩塊的樣子只住 `../../styles/base.css` 的 `hover-reveal-overlay`(鈕:寬仍 0、不裁、往回挪一個列 gap,從內容右緣往左長)與 `hover-reveal-overlay-content`(鈕前一格內容:遮罩;出現時往外多長 `--stack-gap + 2px` 再用負外距抵回,焦點框不被裁);`ItemSuffix` 在 `hoverGroup="cell"` 時掛前者,宿主只要在鈕前一個元素(撐滿的內容)掛後者(LinkInput 檢視外殼已掛;自訂格範例 = DataTable 展示「自訂儲存格 × 滑過才出現的鈕」)。
+**規則(格,全 DS)**:表格格子裡滑過 / 鍵盤焦點 / 裡面選單開著才出現的鈕(`ItemSuffix hoverReveal hoverGroup="cell"`:網址格與標題格的編輯鉛筆 = LinkInput `viewEditAction` `revealGroup: 'cell'`,以及產品自訂格的動作)—— **收起同上一節(寬 0、不佔位);出現時浮在字上:不讓位、字不重新換行、整列高度不變**。鈕貼著內容右緣、對第一行(`h-[1lh]`);被蓋住的第一行字尾用遮罩淡出:鈕底下透明、往左 16px 漸淡(= Tabs 溢出的淡出寬,`../horizontal-overflow/horizontal-overflow.tsx` `FADE_WIDTH`;用遮罩、不疊底色,同 `../../components/Tabs/tabs.spec.md`「Mask 不用 gradient overlay」),第二行以後不淡出。**一格最多兩顆**(Button text xs iconOnly,`./inline-action.spec.md` 實例表),第三顆起收進「⋯」選單(那一顆算在兩顆裡)。鍵盤 / 觸控照上一節(鍵盤焦點 = `:focus-visible:not([data-pointer-focus])`;觸控 = 點到的格就是滑過,BL-006)。**實作(一份)**:出現條件與兩塊的樣子只住 `../../styles/base.css` 的 `hover-reveal-overlay`(鈕:寬仍 0、不裁、往回挪一個列 gap,從內容右緣往左長)與 `hover-reveal-overlay-content`(鈕前一格內容:遮罩;出現時往外多長 `--stack-gap + 2px` 再用負外距抵回,焦點框不被裁);`ItemSuffix` 在 `hoverGroup="cell"` 時掛前者,宿主只要在鈕前一個元素(撐滿的內容)掛後者(LinkInput 檢視外殼已掛;自訂格範例 = DataTable 展示「滑過或聚焦時顯示操作」)。
 
 **鈕在字的上層,滑鼠與點擊都落在鈕上**(2026-12-10):鈕出現時,每顆鈕中心最上層的元素是那顆鈕、游標是手指、按下去按到的是鈕。被蓋住的那一格掛了遮罩就自成一層,蓋在沒定位的東西上面(滑鼠命中照畫的順序),所以鈕本身要定位(`hover-reveal-overlay` 的 `position: relative`,不設 z-index)。實測(user 2026-12-10 逐字「滑過才出現的按鈕的範例的按鈕是連cursor 都沒出現」):0.1.0-beta.160–161 的自訂格範例,滑到「新進工程師入職指南」那一格再移到「在側邊預覽」鈕中心,`document.elementFromPoint` 是前面那段字(`span.hover-reveal-overlay-content`,游標 auto);鈕本身 cursor pointer、看得見,卻沒有滑過底色、按了範例紀錄不寫入。同一份建置拿掉遮罩、或把鈕外框改成 `position: relative`,兩種都量到鈕本身、紀錄寫入「預覽 DOC-2」。LinkInput 鉛筆(網址格 / 標題格)外殼本來就自己加了 `relative`,當時量到的是鉛筆本身。
 

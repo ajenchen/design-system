@@ -77,6 +77,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { foreignModulesInMetafile, repoScratchDir } from '../../lib/repo-scratch.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ROOT = join(REPO, 'packages/design-system/src')
@@ -97,7 +98,7 @@ const DISCLOSURE_END_ICON = /\bendIcon=\{\s*Chevron(Down|Up|Right|Left)(Icon)?\s
 const DECLARES_POPUP = /\baria-(haspopup|expanded)\b/
 /** `<Button` 前面緊貼的那個開標籤(略過 JSX 註解與空白);不是緊貼開標籤(前面是兄弟元素的關標籤、文字…)→ null */
 function enclosingOpenTag(src, index) {
-  const before = src.slice(Math.max(0, index - 2000), index).replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+  const before = maskComments(src, { kind: 'tsx' }).slice(Math.max(0, index - 2000), index).replace(/\{\s*\}/g, '')
   const m = before.match(/<([A-Z][\w.]*)((?:[^<>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)>\s*$/)
   return m ? { name: m[1], props: m[2] } : null
 }

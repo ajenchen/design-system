@@ -12,9 +12,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/設計規格',
@@ -26,10 +27,8 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>觸發點與卡片</H3>
-        <Desc>滑過或聚焦頭像即可預覽名片。卡片由 ProfileCard 排版，HoverCard 負責顯示與定位。</Desc>
+    <ExampleStack>
+      <ExampleSection title="觸發點與卡片" description="滑過或聚焦頭像即可預覽名片。卡片由 ProfileCard 排版，HoverCard 負責顯示與定位。">
         {/* 人員頭像一律走 Avatar 的 hoverCard(avatar.spec.md「Avatar HoverCard 原則」;頭像因此可用 Tab 聚焦開卡),
             內容是真的 ProfileCard(預設動作 + 查看更多,avatar.spec.md「onViewMore 為 hover context 必含」)—— 2026-10-20 前這裡是手刻的
             ItemContent 卡、頭像不可聚焦(獨立驗證 OV-06 / OV-V02) */}
@@ -42,10 +41,9 @@ export const Overview: Story = {
             hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
           />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>定位與動畫</H3>
+      <ExampleSection title="定位與動畫">
         <DocTable>
             <thead><tr><Th>職責</Th><Th>實作</Th></tr></thead>
             <tbody>
@@ -54,10 +52,9 @@ export const Overview: Story = {
               <tr><Td>sideOffset（距觸發點）</Td><Td mono>8px</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
@@ -66,18 +63,19 @@ export const Overview: Story = {
               <tr><Td mono>HoverCardContent</Td><Td mono>side = bottom，align = center，collisionPadding = 8px</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const VisualVariants: Story = {
   name: '使用方的兩種常見視覺',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>跟隨主題的名片</H3>
-        <Desc><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200。ProfileCard 自帶內距。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="跟隨主題的名片"
+        description={<><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200。ProfileCard 自帶內距。</>}
+      >
         <div className="flex items-center gap-6">
           <p className="text-body">
             設計稿請找
@@ -101,11 +99,12 @@ export const VisualVariants: Story = {
             確認。
           </p>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>固定深色的溢出清單</H3>
-        <Desc>OverflowIndicator 在同一層套用 <code>HOVER_CARD_TOOLTIP_SURFACE_CLASS</code> 與 <code>data-theme="dark"</code>，讓 bg-tooltip 和 text-foreground 一起切換，維持對比。</Desc>
+      <ExampleSection
+        title="固定深色的溢出清單"
+        description={<>OverflowIndicator 在同一層套用 <code>HOVER_CARD_TOOLTIP_SURFACE_CLASS</code> 與 <code>data-theme="dark"</code>，讓 bg-tooltip 和 text-foreground 一起切換，維持對比。</>}
+      >
         {/* 消費元件本身(M23(d) 最相近的同目的 canonical):2026-10-20 前這裡手仿一張深色卡,連同 OverflowIndicator 一起漏了字色,
             淺色頁上清單 1.92:1(獨立驗證 OV-02) */}
         <div className="flex items-center gap-6">
@@ -119,8 +118,8 @@ export const VisualVariants: Story = {
             </div>
           </OverflowIndicator>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -129,14 +128,13 @@ export const VisualVariants: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <H3>焦點留在觸發點</H3>
-      <ul className="list-disc pl-5">
+    <ExampleSection title="焦點留在觸發點" paragraph>
+      <TutorialList>
         <li>按 Tab 聚焦時開卡，按 Esc 關卡。觸發點須可聚焦，焦點框為 2px 實線（<code>--ring</code>）。</li>
         <li>Avatar 提供 <code>tabIndex=0</code>、<code>role="img"</code> 和 <code>aria-label</code>。沒有按鍵動作時，不宣告按鈕或 <code>aria-haspopup</code>。</li>
         <li>Radix 不設定彈出角色或 ARIA 關聯。卡內連結與按鈕設為 <code>tabIndex=-1</code>，仍可能被讀屏讀到，但無法按 Tab 進入。必要操作須在卡外也能完成。</li>
         <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

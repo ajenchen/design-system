@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { BLOCKING_VERDICTS, PIXEL_DIFF_PCT_BUDGET, classifyDiff } from './visual-baseline-diff-report.mjs'
 import { REBAKE_REQUEST_PATH, readRebakeRequest } from './visual-rebake-request.mjs'
 
@@ -351,8 +352,8 @@ function main(argv) {
   if (!existsSync(reportPath)) fail(`歸因報告不在:${reportPath}(歸因那一步沒跑完 —— 沒有歸因的審核包不得產出)`)
   const report = JSON.parse(readFileSync(reportPath, 'utf8'))
   const scenarios = JSON.parse(readFileSync(join(ROOT, 'scripts/data/visual-assertions.json'), 'utf8')).scenarios || []
-  const committedFiles = closedGit(['ls-tree', '--name-only', 'HEAD', `${CURATED_DIR}/`], 'capture')
-    .split('\n').map((line) => line.trim()).filter(Boolean).map((path) => path.slice(CURATED_DIR.length + 1))
+  const committedFiles = splitNulPaths(closedGit(['ls-tree', '-z', '--name-only', 'HEAD', `${CURATED_DIR}/`], 'capture'))
+    .map((path) => path.slice(CURATED_DIR.length + 1))
   if (!committedFiles.length) fail(`git HEAD 的 ${CURATED_DIR}/ 是空的 —— 讀不到已提交基準(不是「全部都是新增」)`)
   const committedSet = new Set(committedFiles)
   const readCommitted = (file) => (committedSet.has(file) ? closedGit(['show', `HEAD:${CURATED_DIR}/${file}`], 'buffer') : null)

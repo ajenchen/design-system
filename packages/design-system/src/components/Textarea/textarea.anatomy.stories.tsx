@@ -3,7 +3,8 @@
 //   共用欄位狀態見 textarea.spec.md「為何無 StateBehavior」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -17,16 +18,13 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>多行文字輸入區</H3>
-        <Desc>原生 <code>&lt;textarea&gt;</code> 預留三行。按 Enter 換行，框內不放圖示或操作按鈕。</Desc>
+      <ExampleSection title="多行文字輸入區" description={<>原生 <code>&lt;textarea&gt;</code> 預留三行。按 Enter 換行，框內不放圖示或操作按鈕。</>}>
         <div className="border border-border rounded-md p-4 max-w-md">
           <Textarea rows={3} placeholder="請輸入留言..." aria-label="留言" />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>常用屬性</H3>
+      <ExampleSection title="常用屬性">
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -46,7 +44,7 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -89,11 +87,9 @@ export const SizeMatrix: Story = {
         description={<>左右都用 <code>--field-px</code>，上下依尺寸調整。小和標準尺寸共用字級，輸入高度仍有差異。</>}
       />
       {(['sm', 'md', 'lg'] as const).map((size) => (
-        <div key={size}>
-          <H3>{size} · {size === 'lg' ? 'text-body-lg（16 px）' : 'text-body（14 px）'}</H3>
-          <Desc>上下內距 <code>--field-control-py-{size}</code></Desc>
+        <ExampleSection key={size} title={`${size} · ${size === 'lg' ? 'text-body-lg（16 px）' : 'text-body（14 px）'}`} description={<>上下內距 <code>--field-control-py-{size}</code></>}>
           <Textarea size={size} rows={3} placeholder="請填寫審查意見…" aria-label={`審查意見（${size}）`} />
-        </div>
+        </ExampleSection>
       ))}
     </ExampleStack>
   ),
@@ -103,52 +99,45 @@ export const ModeMatrix: Story = {
   name: '模式對照（編輯 / 展示 / 唯讀 / 停用）',
   render: () => (
     <ExampleStack className="max-w-md">
-      <div>
-        <H3>編輯（edit，預設）</H3>
+      <ExampleSection title="編輯（edit，預設）">
         <Textarea
           rows={3}
           defaultValue="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（可編輯）"
         />
-      </div>
-      <div>
-        <H3>檢視（view）</H3>
-        <Desc>顯示純文字，保留換行，高度隨內容調整。</Desc>
+      </ExampleSection>
+      <ExampleSection title="檢視（view）" description="顯示純文字，保留換行，高度隨內容調整。">
         <Textarea
           mode="view"
           rows={3}
           value="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（展示）"
         />
-      </div>
-      <div>
-        <H3>唯讀（readonly）</H3>
-        <Desc>保留底色和內距。文字可以選取、複製。</Desc>
+      </ExampleSection>
+      <ExampleSection title="唯讀（readonly）" description="保留底色和內距。文字可以選取、複製。">
         <Textarea
           mode="readonly"
           rows={3}
           defaultValue="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（唯讀）"
         />
-      </div>
-      <div>
-        <H3>停用（disabled）</H3>
+      </ExampleSection>
+      <ExampleSection title="停用（disabled）">
         <Textarea
           mode="disabled"
           rows={3}
           defaultValue="建議在第一次登入時，示範如何建立專案。"
           aria-label="專案意見（停用）"
         />
-      </div>
-      <div>
-        <H3>編輯時出錯（error）</H3>
+      </ExampleSection>
+      <ExampleSection title="編輯時出錯（error）">
         <Textarea
           error
           rows={3}
           defaultValue="資料不全"
           aria-label="退件原因（錯誤狀態）"
         />
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -157,9 +146,7 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>各狀態色彩</H3>
-        <Desc>聚焦以邊框換色表示。欄位有錯誤時，聚焦仍保留 <code>--error</code> 邊框。</Desc>
+      <ExampleSection title="各狀態色彩" description={<>聚焦以邊框換色表示。欄位有錯誤時，聚焦仍保留 <code>--error</code> 邊框。</>}>
         <DocTable>
             <thead>
               <tr>
@@ -215,29 +202,28 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>實際外觀</H3>
+      <ExampleSection title="實際外觀">
         <div className="grid grid-cols-1 gap-4 max-w-md">
-          <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">edit default</div>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">edit default</SpecLabel>
             <Textarea rows={2} placeholder="開始輸入..." aria-label="意見（預設狀態）" />
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">readonly</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">readonly</SpecLabel>
             <Textarea mode="readonly" rows={2} defaultValue="已送出的意見 — 謝謝您的回饋" aria-label="意見（唯讀狀態）" />
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">disabled</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">disabled</SpecLabel>
             <Textarea mode="disabled" rows={2} defaultValue="建議在第一次登入時，示範如何建立專案。" aria-label="意見（停用狀態）" />
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">error</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">error</SpecLabel>
             <Textarea error rows={2} defaultValue="資料不全" aria-label="退件原因（錯誤狀態）" />
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -246,28 +232,25 @@ export const RowsResizeMatrix: Story = {
   name: '行數與縮放',
   render: () => (
     <ExampleStack className="max-w-md">
-      <div>
-        <H3>初始行數</H3>
-        <Desc><code>rows</code> 決定一開始能看到幾行。一般表單可從右下角垂直調整高度，<code>min-height</code> 可限制最小高度。</Desc>
+      <ExampleSection title="初始行數" description={<><code>rows</code> 決定一開始能看到幾行。一般表單可從右下角垂直調整高度，<code>min-height</code> 可限制最小高度。</>}>
         <div className="flex flex-col gap-3">
-          <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">rows=2</div>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">rows=2</SpecLabel>
             <Textarea rows={2} placeholder="短留言..." aria-label="短留言（兩行）" />
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-1 font-mono">rows=3(預設)</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div" className="font-mono">rows=3(預設)</SpecLabel>
             <Textarea rows={3} placeholder="詳細描述..." aria-label="詳細描述（三行）" />
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>自動調整高度</H3>
+      <ExampleSection title="自動調整高度" paragraph>
         <TutorialList>
           <li><code>autoSize</code> 依內容增高。設定 <code>maxRows</code> 後，超過行數就改為捲動。</li>
           <li><StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">撐滿對話框</StoryLink>用 <code>height="fill"</code>，優先於 <code>autoSize</code>。輸入區最少保留 <code>rows</code> 行，右下角沒有拖曳把手。</li>
         </TutorialList>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }

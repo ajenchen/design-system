@@ -41,6 +41,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIR = join(__dirname, '../../../packages/design-system/src/components/DataTable')
@@ -56,43 +57,8 @@ const MARKERS = [
   { re: /['"`]hug['"`]/, why: '行高模式值字串(hug)' },
 ]
 
-/**
- * 把註解換成等長空白(保留行號),字串內容保留(`'hug'` 這種模式值本身就在字串裡)。
- * 逐字元走:處理 // 行註解、塊註解、'…' "…" `…` 字串(含跳脫);JSX 文字裡的 `//` 少見,誤判只會多刪不會多報。
- */
-function stripComments(src) {
-  let out = ''
-  let i = 0
-  const n = src.length
-  while (i < n) {
-    const c = src[i]
-    const d = src[i + 1]
-    if (c === '/' && d === '/') {
-      while (i < n && src[i] !== '\n') { out += ' '; i += 1 }
-      continue
-    }
-    if (c === '/' && d === '*') {
-      out += '  '; i += 2
-      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) { out += src[i] === '\n' ? '\n' : ' '; i += 1 }
-      if (i < n) { out += '  '; i += 2 }
-      continue
-    }
-    if (c === "'" || c === '"' || c === '`') {
-      const q = c
-      out += c; i += 1
-      while (i < n && src[i] !== q) {
-        if (src[i] === '\\' && i + 1 < n) { out += src[i] + src[i + 1]; i += 2; continue }
-        if (q !== '`' && src[i] === '\n') break
-        out += src[i]; i += 1
-      }
-      if (i < n && src[i] === q) { out += q; i += 1 }
-      continue
-    }
-    out += c; i += 1
-  }
-  return out
-}
-
+// 註解換成等長空白(保留行號),字串內容保留(`'hug'` 這種模式值本身就在字串裡);判法只住 scripts/lib/source-comments.mjs(BL-817 同族)
+const stripComments = (src) => maskComments(src, { kind: 'tsx' })
 let instrumentFail = false
 const violations = []
 const scanned = []
@@ -168,7 +134,7 @@ for (const file of FILES) {
 //   ⑧ 非 0 線寬只宣告一次(`--table-row-divider-width`);`--table-row-divider:` 只准 0px 或 var(--table-row-divider-width);
 //      列的線、表頭偽元素的高讀同一個值;表頭列底部留的線寬是 `pb-[var(--table-row-divider-width)]`(data-table.tsx 不准 `pb-px`)。
 const SSOT3 = { css: 'data-table.css', tsx: 'data-table.tsx', layer: 'data-table-interaction-layer.tsx', lib: 'lib/row-divider.ts', field: '../Field/field-wrapper.tsx', ta: '../Textarea/textarea.tsx' }
-const stripCss = (src) => src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+const stripCss = (src) => maskComments(src, { kind: 'css' })
 const raw3 = {}; const code3 = {}
 for (const [k, f] of Object.entries(SSOT3)) {
   try { raw3[k] = readFileSync(join(DIR, f), 'utf8').split('\n') } catch (e) { console.error(`✗ 讀不到 ${f}:${e.message}`); instrumentFail = true; continue }

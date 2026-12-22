@@ -33,6 +33,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 import {
   INSTRUMENT_FAIL_MARKER,
   openStory,
@@ -53,8 +54,8 @@ const STATIC_MIN_BLOCKS = 20 // 2026-11-10 全樹 SurfaceHeader 家族標題列 
 
 // ── (1) 靜態:children 不得自刻分隔線 / hideClose 後自塞 × ─────────────────────────
 const HEADER_TAGS = ['SurfaceHeader', 'DialogHeader', 'DialogPaneHeader', 'SheetHeader', 'PopoverHeader']
-const blank = (m) => m.replace(/[^\n]/g, '') // 註解換成同樣多的換行:行號照原檔
-const stripComments = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, blank).replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^\s*\/\/.*$/gm, '').replace(/`[^`\n]*`/g, '``')
+// 註解換成等長空白(行號照原檔);單行樣板字串的內容也拿掉(範例碼不是真的標題列)
+const codeOnly = (text, file) => maskComments(text, { path: file }).replace(/`[^`\n]*`/g, '``')
 
 // 開頭標籤結尾:第一個不在 {…} / 字串裡的 `>`(屬性值可任意巢狀,如 actions={<Button onClick={() => f({ a: 1 })} />})
 function openTagEnd(code, start) {
@@ -72,9 +73,10 @@ function openTagEnd(code, start) {
 }
 
 export function scanSource(text, file = '<memory>') {
-  const code = stripComments(text)
   const found = []
   let blocks = 0
+  if (!HEADER_TAGS.some((tag) => text.includes(`<${tag}`))) return { found, blocks }
+  const code = codeOnly(text, file)
   for (const tag of HEADER_TAGS) {
     const open = new RegExp(`<${tag}\\b`, 'g')
     let m
@@ -136,7 +138,8 @@ function scanTree() {
 
 const STATIC_TABLE = [
   ['children 裡自刻分隔線(修前 data-table-sort-manager.tsx 的寫法)', '<SurfaceHeader className={X}>\n  <PopoverTitle>排序</PopoverTitle>\n  {r && <ButtonDivider />}\n  <PopoverClose asChild><Button dismiss /></PopoverClose>\n</SurfaceHeader>', 1],
-  ['分隔線只出現在註解裡', '<SurfaceHeader>\n  {/* 含 ButtonDivider 對齊 */}\n  // <ButtonDivider />\n  <PopoverTitle>排序</PopoverTitle>\n</SurfaceHeader>', 0],
+  ['分隔線只出現在註解裡', '<SurfaceHeader>\n  {/* 含 ButtonDivider 對齊 */}\n  {/* <ButtonDivider /> */}\n  <PopoverTitle>排序</PopoverTitle>\n</SurfaceHeader>', 0],
+  ['字串裡有註解記號(image/*),自刻分隔線寫在它後面', 'const accept = "image/*"\n<SurfaceHeader>\n  <PopoverTitle>排序</PopoverTitle>\n  <ButtonDivider />\n</SurfaceHeader>\n/* 說明 */', 1],
   ['hideClose 後自塞 ×(修前 data-table-column-visibility-panel.tsx 的寫法)', '<PopoverHeader hideClose>\n  <div><PopoverTitle>欄位顯示</PopoverTitle><PopoverClose asChild><Button dismiss /></PopoverClose></div>\n</PopoverHeader>', 1],
   ['走 actions / dismiss 位', '<SurfaceHeader actions={<Button />} dismiss={<PopoverClose asChild><Button dismiss /></PopoverClose>}>\n  <PopoverTitle>排序</PopoverTitle>\n</SurfaceHeader>', 0],
   ['屬性值三層巢狀照樣讀完', '<SurfaceHeader actions={<Button onClick={() => f({ a: 1 })} />}>\n  <ButtonDivider />\n</SurfaceHeader>', 1],

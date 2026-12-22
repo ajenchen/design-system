@@ -60,6 +60,8 @@ import {
 // BL-431:「寫在 class 裡、看起來是 utility 的字串,Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」的唯一判定處;corpus 也出貨同一支
 //(consumer/lib/tailwind-utility.cjs + 它的 worker),ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的那一份。
 import tailwindUtility from './lib/tailwind-utility.cjs'
+// 註解的唯一判法(BL-817 同族);corpus 也出貨同一支(consumer/lib/source-comments.mjs)
+import { maskComments } from './lib/source-comments.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -743,10 +745,11 @@ function readWorkflowRepositoryText(repoRoot, relativePath) {
 
 // node 執行的 repo 內 JS 檔:原始碼裡有沒有呼叫 npm 發布。只認呼叫的形狀(引數陣列 / exec 系列字串 / zx / libnpmpublish),
 // 訊息或註解裡的「npm publish」字樣、拒絕清單(!['publish', …].includes)都不算。
-function javascriptPublishesToNpm(source) {
-  const code = String(source)
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/(^|[^:\\'"`])\/\/.*$/gm, '$1')
+function javascriptPublishesToNpm(source, path) {
+  let code = String(source)
+  // 註解的判法只住 lib/source-comments.mjs(認得字串:'src/*' 不會把後面的程式一路當註解吃掉,BL-817 同族)。
+  // 判讀收尾對不起來、產品又載不到 TypeScript 時不剝註解:寧可多擋一個寫在註解裡的發布,不漏掉真的發布。
+  try { code = maskComments(code, { path }) } catch { /* 原文照判 */ }
   const publishCommand = String.raw`(?:npx\s+(?:-\S+\s+)*)?(?:(?:npm|pnpm|bun)\s+(?:stage\s+)?publish|yarn\s+(?:npm\s+)?publish)\b`
   return [
     /[\w$)\]]\s*\(\s*(?:[^()[\]{};]*?,\s*)?\[\s*(['"`])publish\1/,
@@ -812,7 +815,7 @@ function analyzeShellForNpmPublish(source, context) {
     // 不存在 = 不是 repo 內的檔(照一般指令);存在卻讀不了(符號連結、過大)= 丟出,該步以儀器失效擋下
     const text = readWorkflowRepositoryText(repoRoot, path)
     if (text === null) return null
-    if (kind === 'javascript') return { events: javascriptPublishesToNpm(text) ? [{ kind: 'publish', form: `node ${path} (calls npm publish)`, protectedLocal: false }] : [], failsScript: false }
+    if (kind === 'javascript') return { events: javascriptPublishesToNpm(text, path) ? [{ kind: 'publish', form: `node ${path} (calls npm publish)`, protectedLocal: false }] : [], failsScript: false }
     seen.add(key)
     const result = nested(text, { errexit: Boolean(options.errexit), directory })
     seen.delete(key)
@@ -3895,7 +3898,7 @@ const validReplayPathSuffixes = (value) => Array.isArray(value)
   && value.every((suffix) => typeof suffix === 'string' && replayPathSuffixPattern.test(suffix))
   && new Set(value).size === value.length
 // 內容預篩宣告(BL-626):null = 沒宣告;否則整份檔要含其中一個字才啟動那支 hook。字面規則與 lib 的 CONTENT_WORD_PATTERN 是同一條手抄(同上測試對)。
-const replayContentWordPattern = /^[!-&(-[\]-~]+$/
+const replayContentWordPattern = /^(?:[!-[\]-~]|—)+$/
 const validReplayContentAny = (value) => value === null || (Array.isArray(value)
   && value.length > 0
   && value.every((word) => typeof word === 'string' && replayContentWordPattern.test(word))
@@ -4182,6 +4185,7 @@ const interpretReplayResult = ({ hook, status, stdout, stderr }) => {
 // 記下違規的「定位指紋」—— hook 輸出逐行正規化(路徑去掉 repo / 暫存根、數字一律換成 #,不靠行號),
 // 以多重集合比對。基準內的不擋;多出來的照擋;基準裡已經不存在的要求移除(只准縮小)。
 // 基準檔只能經 `npm run governance:debt` 改:entriesSha256 對不上 = 手改 → 擋。沒有基準檔 = 行為同以前(全擋)。
+const contentDebtFingerprint = (text) => sha256(text).slice(0, 16)
 const contentDebtByFingerprint = (left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
   || compareUtf8Bytes(left.text, right.text)
   || (left.registration ?? 0) - (right.registration ?? 0)
@@ -4222,7 +4226,7 @@ const contentDebtItems = (detail) => {
   const lines = String(detail || '').split(/\r?\n/).map((line) => normalizeContentDebtText(line, roots)).filter(Boolean)
   const texts = lines.length ? lines : ['<no detail>']
   return texts
-    .map((text) => ({ fingerprint: sha256(text).slice(0, 16), text: text.slice(0, 240) }))
+    .map((text) => ({ fingerprint: contentDebtFingerprint(text), text: text.slice(0, 240) }))
     .sort(contentDebtByFingerprint)
 }
 // 同一份報告的顯示版(只進訊息,不進基準):逐行與 contentDebtItems 同一個指紋,但保留報告順序與原文
@@ -4234,9 +4238,9 @@ const contentDebtReportLines = (detail) => {
     if (!text) return []
     let line = String(raw)
     for (const root of roots) line = line.split(`${root}/`).join('').split(root).join('<root>')
-    return [{ fingerprint: sha256(text).slice(0, 16), line: line.replace(/\s+/g, ' ').trim() }]
+    return [{ fingerprint: contentDebtFingerprint(text), line: line.replace(/\s+/g, ' ').trim() }]
   })
-  return rows.length ? rows : [{ fingerprint: sha256('<no detail>').slice(0, 16), line: '<no detail>' }]
+  return rows.length ? rows : [{ fingerprint: contentDebtFingerprint('<no detail>'), line: '<no detail>' }]
 }
 // 多重集合差:left 中多於 right 的那些(依指紋計數)。
 const contentDebtMinus = (left, right) => {
@@ -4331,7 +4335,38 @@ if (pathEntryExists(contentDebtBaselineFile)) {
     contentDebtBaselineError = error?.message || String(error)
   }
 }
-const contentDebtBaselineByKey = new Map((contentDebtBaseline?.entries || []).map((entry) => [contentDebtEntryKey(entry), entry]))
+// 檢查的固定說明行改過字(from → to;to = null 是整行拿掉)時,登記過的基準照新字比:違規沒變,只是說明換字,
+// 不該讓產品升級被「基準裡已不存在」或「基準外的新行」擋住。檔案本身不改,下一次 --prune / --record 寫檔時才換成新字。
+// 字 = 正規化後那一行(數字換成 #)。清單只放「上一個 npm 版還會印舊字」的改動:升級只保證從上一版上來
+//(ds-canonical/references/props-naming.md「相容政策」規則 4),含這次改字的版本發布後,再下一版刪掉那幾列。
+// 0.1.0-beta.168(BL-818):兩行指到作者電腦的暫存檔,別人的電腦沒有那個檔。
+const CONTENT_DEBT_REWORDED_LINES = [
+  {
+    hook: 'check_consumer_app_invariants.sh',
+    from: '完整 SSOT → DS package ds-story-manifest.json + codex M# synthesis output /tmp/codex-ssot-output.txt',
+    to: '完整 SSOT → DS package ds-story-manifest.json',
+  },
+  {
+    hook: 'check_consumer_app_invariants.sh',
+    from: 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)',
+    to: null,
+  },
+]
+const rewordContentDebtEntry = (entry) => {
+  const reworded = new Map(CONTENT_DEBT_REWORDED_LINES
+    .filter((line) => line.hook === entry.hook)
+    .map((line) => [contentDebtFingerprint(line.from), line.to]))
+  if (!entry.items.some((item) => reworded.has(item.fingerprint))) return entry
+  const items = entry.items.flatMap((item) => {
+    if (!reworded.has(item.fingerprint)) return [item]
+    const to = reworded.get(item.fingerprint)
+    return to === null ? [] : [{ ...item, fingerprint: contentDebtFingerprint(to), text: to.slice(0, 240) }]
+  })
+  return { ...entry, items: items.sort(contentDebtByFingerprint) }
+}
+const contentDebtRecordedEntries = (contentDebtBaseline?.entries || []).map(rewordContentDebtEntry)
+const contentDebtRewordedCells = contentDebtRecordedEntries.filter((entry, index) => entry !== contentDebtBaseline.entries[index]).length
+const contentDebtBaselineByKey = new Map(contentDebtRecordedEntries.map((entry) => [contentDebtEntryKey(entry), entry]))
 // 有基準或要算提案 / 列清單(--list 也要完整,才會等於 --record 登記的集合)時,每個檔案的每支 hook 都要
 // 重播完(不能停在第一個違規),比對才完整。
 const completeContentReplay = Boolean(contentDebtBaseline) || contentDebtProposalMode !== undefined
@@ -4905,7 +4940,7 @@ const contentReplayComplete = Boolean(verifiedReplayCorpus)
 const sourceFileSet = new Set(sourceFiles.map((file) => relative(repo, file).replaceAll('\\', '/')))
 const contentDebtStale = []
 if (contentDebtBaseline && contentReplayComplete) {
-  for (const entry of contentDebtBaseline.entries) {
+  for (const entry of contentDebtRecordedEntries) {
     const pairKnown = !sourceFileSet.has(entry.file) || contentDebtReplayedPairs.has(contentDebtPairKey(entry.file, entry.hook, entry.event))
     if (!pairKnown) continue
     const stale = contentDebtMinus(entry.items, contentDebtObserved.get(contentDebtEntryKey(entry))?.items || [])
@@ -5341,6 +5376,7 @@ if (contentDebtProposalMode === 'list') {
       summary: {
         added,
         removed,
+        reworded: contentDebtRewordedCells,
         entries: entries.length,
         findings: entries.reduce((total, entry) => total + entry.items.length, 0),
         registration: added ? registrations.at(-1) : null,

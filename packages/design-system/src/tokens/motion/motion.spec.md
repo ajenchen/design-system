@@ -279,6 +279,41 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 - 2026-09-10(底色,一次改完):MenuItem / DropdownMenu 四種項目 / TreeView 列與展開箭頭 / DataTable 列 / Sidebar 選單鈕與兩個動作鈕 / 行內動作鈕與其底色層 / TimePicker 欄 / Calendar 格 / DateGrid 日期 / Button / ScrollArea 捲軸 / InlineEdit / FileItem 兩種列 / Carousel 指示點 / 欄寬把手。箭頭旋轉(`transition-transform`)與指示點寬度(`transition-[width]`)不是顏色,保留。
 - 2026-09-26(字色 / 外框 / 滑過淡入):Accordion 標題字色 / Breadcrumb 連結 / Chip / SegmentedControl / Textarea / LinkInput 連結 / DataTable 表頭排序區字色與連結格編輯鈕 / Slider 把手外框 / ItemSuffix `hoverReveal`(三種列:選單項、樹、列)/ FileItem 狀態換鈕 / PeoplePicker 頭像移除鈕;Radio 補登例外。同規則的其餘宿主(Tabs 標籤字色、Field 外框、Sidebar 行內動作鈕、FileUpload 拖放區外框、FileViewer 縮圖外框(同一條 ring 也畫選中框,選中切換一併瞬間)、Carousel 箭頭、AgentPanel 訊息工具列)同日全部落地;閘 `hover-instant-invariant` 綠 = 全 DS 落地。
 
+## 產品怎麼寫動效(2026-12-22)
+
+產品可以自己做任何轉場和動畫。只有一條規則:時間用 DS 的值。user 2026-12-22 決定,原話:「第四題可以照你建議，但消費者要有足夠的客製化空間」。他同意的建議是:「動畫時間用 DS 定義的值」。
+
+| 情境 | 時間 | 曲線(建議,不檢查) |
+|---|---|---|
+| 小東西出現、消失、換顏色:提示、標記、泡泡 | `--motion-duration-overlay`(150ms) | 出現 `--motion-easing-enter`,消失 `--motion-easing-exit` |
+| 原地展開收合、箭頭轉向 | `--motion-duration-disclosure`(200ms) | `--motion-easing-standard` |
+| 大面板進出 | `--motion-duration-surface`(250ms) | 進 `--motion-easing-enter`,出 `--motion-easing-exit` |
+| 已經在畫面上的大塊換大小、換位置 | `--motion-duration-surface`(250ms) | `--motion-easing-standard` |
+| 一直重複的:轉圈、閃爍(`infinite`) | 自己定 | 自己定 |
+| 滑過時的底色、字色、外框 | 建議不加過渡,跟 DS 元件一樣瞬間切換(「hover 回饋不做過渡」);要加就用 150ms | — |
+| 上面都不合用,例如定位到訊息後的底色提示要停久一點 | 自己定,在那一行、上一行,或整個元素的上一行寫 `@motion-allow: <為什麼要這個時間>`,檢查就放行 | 自己定 |
+
+```tsx
+// 淡入淡出
+<div className="transition-opacity duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)]" />
+// 會移動或縮放:要求減少動態時不播
+<div className="transition-transform duration-[var(--motion-duration-surface)] ease-[var(--motion-easing-standard)] motion-reduce:transition-none" />
+```
+
+```css
+.hint { transition: opacity var(--motion-duration-overlay) var(--motion-easing-enter); }
+```
+
+- **值從哪來**:這些名字在 `@qijenchen/design-system/styles/tokens` 裡,產品本來就有載入。用 `data-state` 開合的,可以直接拿 `@qijenchen/design-system` 匯出的 `overlayMotion`、`surfaceMotion`、`disclosureMotion`。
+- **程式要數字時**:讀 `getComputedStyle(document.documentElement).getPropertyValue('--motion-duration-overlay')`,再看單位換算。開發時是 `150ms`,建置後會被壓成 `.15s`。
+- **寫 `duration-150` 也放行**:檢查比的是時間,不是寫法。寫名字比較好,DS 改值時會一起改。
+- **延遲(`delay-*`)不管**。
+- **減少動態**:會移動或縮放的,使用者在系統裡要求減少動態時不播。過渡加 `motion-reduce:transition-none`,關鍵影格動畫寫成 `motion-safe:animate-…`。不要只在 `transition-*` 前面加 `motion-safe:`:時長還在,瀏覽器會改成過渡全部屬性。只淡入淡出的可以照播。
+
+世界級做法相同:Atlassian 的 [`use-tokens-motion`](https://atlassian.design/components/eslint-plugin-design-system/usage) 要求用時長與曲線 token,不寫死數字;Carbon 的 [motion](https://carbondesignsystem.com/elements/motion/overview/) 讓產品自己做動效,用它的時長與曲線。
+
+閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C33。允許的時間從已安裝的 `motion.css` 現讀。看同一個檔裡寫死的時間,含這個檔有用到的常數與條件式。算出來的值、自訂的 CSS 變數、`el.animate()` 的參數不判。只匯出、這個檔沒用到的,旁邊有 `transition` 或 `animate` 類的 class 才判。
+
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。

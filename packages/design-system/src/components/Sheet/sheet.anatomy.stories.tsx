@@ -14,7 +14,8 @@ import {
 } from './sheet'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Sheet/設計規格',
@@ -63,15 +64,12 @@ function TaskDetailSheet({ width, showFooter = true }: { width?: number; showFoo
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>側滑面板結構</H3>
-        <Desc>SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。</Desc>
+    <ExampleStack>
+      <ExampleSection title="側滑面板結構" description="SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。">
         <TaskDetailSheet />
-      </div>
-      <div>
-        <H3>屬性速查</H3>
-        <DocTable>
+      </ExampleSection>
+      <ExampleSection title="屬性速查">
+        <DocTable aria-label="Sheet 屬性表">
             <thead><tr><Th>屬性</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td mono>side</Td><Td mono>'right'</Td><Td mono>'right'</Td><Td>預設從右側滑入，產品可直接省略</Td></tr>
@@ -82,8 +80,8 @@ export const Overview: Story = {
               <tr><Td mono>onPointerDownOutside</Td><Td mono>(e) =&gt; void</Td><Td mono>—</Td><Td>點擊外部 callback,preventDefault 阻止關閉</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -125,88 +123,77 @@ export const Inspector: Story = {
 export const SideMatrix: Story = {
   name: '滑入方向',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>從右側滑入</H3>
-        <Desc><code>side</code> 預設為 right。產品的詳情與編輯面板都沿用此方向。</Desc>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="tertiary">查看第一季財報</Button>
-          </SheetTrigger>
-          <SheetContent side="right">
-            <SheetHeader>
-              <SheetTitle>Q1 財報</SheetTitle>
-            </SheetHeader>
-            <SheetBody>
-              <p className="text-body text-fg-secondary">本季營收新臺幣 4,820 萬元，較上季成長 12%，毛利率為 38.5%。</p>
-            </SheetBody>
-            <SheetFooter>
-              <SheetClose asChild>
-                <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送交財務複核' })}>送交複核</Button>
-              </SheetClose>
-            </SheetFooter>
-          </SheetContent>
-        </Sheet>
-      </div>
-    </div>
+    <ExampleSection title="從右側滑入" description={<><code>side</code> 預設為 right。產品的詳情與編輯面板都沿用此方向。</>}>
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="tertiary">查看第一季財報</Button>
+        </SheetTrigger>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Q1 財報</SheetTitle>
+          </SheetHeader>
+          <SheetBody>
+            <p className="text-body text-fg-secondary">本季營收新臺幣 4,820 萬元，較上季成長 12%，毛利率為 38.5%。</p>
+          </SheetBody>
+          <SheetFooter>
+            <SheetClose asChild>
+              <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送交財務複核' })}>送交複核</Button>
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </ExampleSection>
   ),
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>遮罩與面板色彩</H3>
-        <DocTable>
-            <thead><tr><Th>層</Th><Th>Token</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              <tr><Td>Overlay</Td><Td><TokenCell token="--overlay" display="bg-overlay" /></Td><Td>背景遮罩 semi-transparent</Td></tr>
-              <tr><Td>Sheet 背景</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td><Td>比 surface 高一階</Td></tr>
-              <tr><Td>容器邊框</Td><Td><TokenCell token="--divider" display="border-divider" /></Td><Td>側緣描邊,較 Dialog 的 border-border 淡一階</Td></tr>
-              <tr><Td>分隔線（header / footer）</Td><Td><TokenCell token="--divider" display="border-divider" /></Td><Td>區隔 section</Td></tr>
-              <tr><Td>主要文字</Td><Td><TokenCell token="--foreground" display="text-foreground" /></Td><Td>Title</Td></tr>
-              <tr><Td>次要文字</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>Description</Td></tr>
-              <tr><Td>Shadow</Td><Td mono>--elevation-200</Td><Td>浮層 elevation</Td></tr>
-            </tbody>
-          </DocTable>
-      </div>
-    </div>
+    <ExampleSection title="遮罩與面板色彩">
+      <DocTable aria-label="Sheet 色彩表">
+          <thead><tr><Th>層</Th><Th>Token</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            <tr><Td>Overlay</Td><Td><TokenCell token="--overlay" display="bg-overlay" /></Td><Td>背景遮罩 semi-transparent</Td></tr>
+            <tr><Td>Sheet 背景</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td><Td>比 surface 高一階</Td></tr>
+            <tr><Td>容器邊框</Td><Td><TokenCell token="--divider" display="border-divider" /></Td><Td>側緣描邊,較 Dialog 的 border-border 淡一階</Td></tr>
+            <tr><Td>分隔線（header / footer）</Td><Td><TokenCell token="--divider" display="border-divider" /></Td><Td>區隔 section</Td></tr>
+            <tr><Td>主要文字</Td><Td><TokenCell token="--foreground" display="text-foreground" /></Td><Td>Title</Td></tr>
+            <tr><Td>次要文字</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>Description</Td></tr>
+            <tr><Td>Shadow</Td><Td mono>--elevation-200</Td><Td>浮層 elevation</Td></tr>
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>面板寬度</H3>
-        <Desc>右側面板占滿可用高度。調整寬度時，畫布至少保留四分之一給遮罩。</Desc>
-        <DocTable>
-            <thead><tr><Th>設定</Th><Th>實際寬度</Th></tr></thead>
-            <tbody>
-              <tr><Td>預設</Td><Td>畫布的 75%。視窗寬 640px 起，上限為 28rem。</Td></tr>
-              <tr><Td mono>{'width={512}'}</Td><Td>取 512px 和畫布寬度 75% 之中較小的值，不受 28rem 限制。</Td></tr>
-            </tbody>
-          </DocTable>
-      </div>
-    </div>
+    <ExampleSection title="面板寬度" description="右側面板占滿可用高度。調整寬度時，畫布至少保留四分之一給遮罩。">
+      <DocTable aria-label="Sheet 寬度表">
+          <thead><tr><Th>設定</Th><Th>實際寬度</Th></tr></thead>
+          <tbody>
+            <tr><Td>預設</Td><Td>畫布的 75%。視窗寬 640px 起，上限為 28rem。</Td></tr>
+            <tr><Td mono>{'width={512}'}</Td><Td>取 512px 和畫布寬度 75% 之中較小的值，不受 28rem 限制。</Td></tr>
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>進場與離場</H3>
-        <Desc>面板滑入時遮罩淡入，關閉時反向播放。兩者使用 <code>--motion-duration-surface</code>（250ms），偏好減少動態效果時停用。開啟期間背景無法捲動。</Desc>
-      </div>
-      <div>
-        <H3>內容狀態</H3>
-        <Desc>在 SheetBody 內依情況顯示 Skeleton、Empty 或 Alert。只有空狀態時，由面板決定上下位置。沒有底部列時靠上，有底部列時置中。</Desc>
-      </div>
-    </div>
+    <ExampleStack>
+      <ExampleSection
+        title="進場與離場"
+        description={<>面板滑入時遮罩淡入，關閉時反向播放。兩者使用 <code>--motion-duration-surface</code>（250ms），偏好減少動態效果時停用。開啟期間背景無法捲動。</>}
+      />
+      <ExampleSection
+        title="內容狀態"
+        description="在 SheetBody 內依情況顯示 Skeleton、Empty 或 Alert。只有空狀態時，由面板決定上下位置。沒有底部列時靠上，有底部列時置中。"
+      />
+    </ExampleStack>
   ),
 }
 
@@ -215,11 +202,10 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>面板使用對話框語意，請用 SheetTitle 提供可見的標題。開啟時焦點移入面板，Tab 和 Shift+Tab 在面板內循環。</p>
-      <p>按 Esc 一次只關閉最上層。也可按關閉按鈕或點擊遮罩。關閉後焦點回到觸發按鈕。</p>
-      <p>文字對比至少 4.5:1，介面元素至少 3:1。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>面板使用對話框語意，請用 SheetTitle 提供可見的標題。開啟時焦點移入面板，Tab 和 Shift+Tab 在面板內循環。</DocText>
+      <DocText>按 Esc 一次只關閉最上層。也可按關閉按鈕或點擊遮罩。關閉後焦點回到觸發按鈕。</DocText>
+      <DocText>文字對比至少 4.5:1，介面元素至少 3:1。</DocText>
+    </ExampleSection>
   ),
 }

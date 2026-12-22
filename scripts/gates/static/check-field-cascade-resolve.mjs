@@ -63,6 +63,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { InstrumentError, REPO_ROOT, bundleDsHarness } from '../../lib/ds-source-harness.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const COMPONENTS = join(__dirname, '../../../packages/design-system/src/components')
@@ -77,10 +78,8 @@ function walk(dir) {
   return out
 }
 
-// 逐行剝行尾(含整行)// 註解後回傳 code-only 文本(避免 SSOT 註解 prose 的 'fieldCtx.mode' 誤判)
-function codeOnly(src) {
-  return src.split('\n').map((l) => l.replace(/\/\/.*$/, '')).join('\n')
-}
+// 註解換成等長空白後的 code-only 文本(避免 SSOT 註解 prose 的 'fieldCtx.mode' 誤判)
+const codeOnly = (src) => maskComments(src, { kind: 'tsx' })
 
 const FIELD_STYLE_IMPORT = /(fieldWrapperStyles|bareInputStyles)/
 const v1 = []           // Check 1:fieldWrapperStyles 控件缺 size/mode resolver call
@@ -120,11 +119,10 @@ for (const f of walk(COMPONENTS)) {
   }
 
   // ── Check 2(全 components 掃):散落直讀 fieldCtx.size / .mode / .disabled(該走 resolver hook)──
-  for (const rawLine of raw.split('\n')) {
-    // 剝 `//` 行註解 + 單行 `/* */` block/JSDoc 註解 —— 本 gate 只查「code 直讀 fieldCtx.size」,
-    // 註解裡描述性提及 fieldCtx.size(如 InlineEdit JSDoc 說明 resolver fallback 行為)非違規。
-    // (2026-07-18:原僅剝 `//`,漏 `/** … */` 單行 JSDoc → InlineEdit:84 誤報;補剝 block 註解修根。)
-    const c = rawLine.replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, '')
+  const codeRows = code.split('\n')
+  for (const [row, rawLine] of raw.split('\n').entries()) {
+    // 本 gate 只查「code 直讀 fieldCtx.size」,註解裡描述性提及 fieldCtx.size(如 InlineEdit JSDoc 說明 resolver fallback 行為)非違規。
+    const c = codeRows[row]
     if (/fieldCtx\??\.size/.test(c)) { scatteredSize.push(`${rel}: ${rawLine.trim().slice(0, 80)}`); }
     if (/fieldCtx\??\.(mode|disabled)\b/.test(c)) { scatteredCascade.push(`${rel}: ${rawLine.trim().slice(0, 80)}`); }
   }
@@ -441,7 +439,7 @@ function countBoundarySites() {
   for (const file of Object.keys(BOUNDARY_SITES)) {
     const fp = join(COMPONENTS, file)
     if (!existsSync(fp)) continue
-    const code = codeOnly(readFileSync(fp, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))
+    const code = codeOnly(readFileSync(fp, 'utf8'))
     counts[file] = code.split('<FieldSurfaceSizeBoundary>').length - 1
   }
   return counts
@@ -453,7 +451,7 @@ function countRegionSites() {
   for (const [file, { tag }] of Object.entries(REGION_SITES)) {
     const fp = join(COMPONENTS, file)
     if (!existsSync(fp)) continue
-    const code = codeOnly(readFileSync(fp, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))
+    const code = codeOnly(readFileSync(fp, 'utf8'))
     counts[file] = code.split(tag).length - 1
   }
   return counts

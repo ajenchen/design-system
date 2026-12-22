@@ -6,8 +6,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { toast, Toaster } from './toast'
 import { Button } from '@/design-system/components/Button/button'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Toast/設計規格',
@@ -19,18 +20,14 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>觸發通知</H3>
-        <Desc>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示。</Desc>
+    <ExampleStack>
+      <ExampleSection title="觸發通知" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示。</>}>
         <Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '專案已儲存', description: '變更已同步至雲端' })}>
           儲存專案
         </Button>
-      </div>
-      <Toaster />
+      </ExampleSection>
 
-      <div>
-        <H3>通知參數（ToastOptions）</H3>
+      <ExampleSection title="通知參數（ToastOptions）">
         <DocTable>
             <thead><tr><Th>Field</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -45,8 +42,9 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+      <Toaster />
+    </ExampleStack>
   ),
 }
 
@@ -123,10 +121,7 @@ export const Inspector: Story = {
 export const ContainerArchitecture: Story = {
   name: '容器三層架構',
   render: () => (
-    <ExampleStack>
-      <div>
-        <H3>陰影跟著頁面，文字配合底色</H3>
-        <Desc>把陰影放在最外層，可避免亮色頁面上的深色通知套用過重的陰影。</Desc>
+    <ExampleSection title="陰影跟著頁面，文字配合底色" description="把陰影放在最外層，可避免亮色頁面上的深色通知套用過重的陰影。">
         <DocTable>
             <thead><tr><Th>Layer</Th><Th>Class</Th><Th>作用</Th></tr></thead>
             <tbody>
@@ -135,8 +130,7 @@ export const ContainerArchitecture: Story = {
               <tr><Td>3. Theme layer</Td><Td mono>data-theme + text-foreground</Td><Td>依內容主題決定圖示與文字顏色</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </ExampleStack>
+    </ExampleSection>
   ),
 }
 
@@ -144,8 +138,8 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>各類通知的底色與內容主題</H3>
+      <ExampleSection title="各類通知的底色與內容主題">
+        <ExampleGroup>
         <DocTable>
             <thead><tr><Th>Variant</Th><Th>Bg</Th><Th>data-theme</Th><Th>視覺</Th></tr></thead>
             <tbody>
@@ -156,11 +150,11 @@ export const ColorMatrix: Story = {
               <tr><Td mono>error</Td><Td><TokenCell token="--error" display="bg-error(outer)" /></Td><Td mono>"dark"(inner)</Td><Td>橘底白字</Td></tr>
             </tbody>
           </DocTable>
-        <p className="text-footnote text-fg-muted mt-3">neutral/success 的 bg + data-theme 在同一層,因為 <code>bg-surface-raised</code> 需要跟 data-theme 一起翻轉。</p>
-      </div>
+        <ExampleCaption>neutral/success 的 bg + data-theme 在同一層,因為 <code>bg-surface-raised</code> 需要跟 data-theme 一起翻轉。</ExampleCaption>
+        </ExampleGroup>
+      </ExampleSection>
 
-      <div>
-        <H3>預覽各類通知</H3>
+      <ExampleSection title="預覽各類通知">
         <div className="flex flex-wrap gap-2">
           {([
             { variant: 'neutral', label: 'neutral', title: '已複製到剪貼簿', description: '連結已加入剪貼簿' },
@@ -175,7 +169,7 @@ export const ColorMatrix: Story = {
           ))}
         </div>
         <Toaster />
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -183,9 +177,8 @@ export const ColorMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>顯示與關閉</H3>
+    <ExampleStack>
+      <ExampleSection title="顯示與關閉">
         <DocTable>
             <thead><tr><Th>階段</Th><Th>觸發</Th><Th>行為</Th><Th>Token / 數值</Th></tr></thead>
             <tbody>
@@ -195,11 +188,9 @@ export const StateBehavior: Story = {
               <tr><Td mono>Pause on hover</Td><Td>Hover 任一 toast</Td><Td>暫停倒數，移開後繼續</Td><Td mono>sonner 預設開啟</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>多則通知堆疊</H3>
-        <Desc>每秒送出一則，共四則。預設只顯示最近三則，滑鼠移入可展開這三則，最舊的一則仍會隱藏。</Desc>
+      <ExampleSection title="多則通知堆疊" description="每秒送出一則，共四則。預設只顯示最近三則，滑鼠移入可展開這三則，最舊的一則仍會隱藏。">
         <div className="flex flex-wrap gap-2">
           <Button
             variant="tertiary"
@@ -214,22 +205,18 @@ export const StateBehavior: Story = {
             同步工作區
           </Button>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>拖曳關閉</H3>
-        <Desc>拖曳右下角的通知，未達關閉門檻時會彈回原位。</Desc>
+      <ExampleSection title="拖曳關閉" description="拖曳右下角的通知，未達關閉門檻時會彈回原位。">
         <Button
           variant="tertiary"
           onClick={() => toast({ variant: 'neutral', title: '報表已匯出', description: '「Q3 營收報表.csv」已下載' })}
         >
           匯出報表
         </Button>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>按下動作後關閉</H3>
-        <Desc>按「復原」會先執行 <code>action.onClick</code>，再關閉原通知，避免重複執行。</Desc>
+      <ExampleSection title="按下動作後關閉" description={<>按「復原」會先執行 <code>action.onClick</code>，再關閉原通知，避免重複執行。</>}>
         <Button
           variant="tertiary"
           onClick={() => toast({
@@ -244,9 +231,9 @@ export const StateBehavior: Story = {
         >
           刪除 3 則訊息
         </Button>
-      </div>
+      </ExampleSection>
       <Toaster />
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -255,8 +242,7 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <H3>朗讀與鍵盤操作</H3>
+    <ExampleSection title="朗讀與鍵盤操作" paragraph>
       <TutorialList>
         <li>一般通知（neutral、info、success）由 <code>role="status"</code>、<code>aria-live="polite"</code> 的區域依序朗讀。</li>
         <li>警告與錯誤（warning、error）由 <code>role="alert"</code>、<code>aria-live="assertive"</code> 的區域立即朗讀。</li>
@@ -264,6 +250,6 @@ export const Accessibility = {
         <li>可見通知設為 <code>role="group"</code> 與 <code>aria-live="off"</code>，避免重複朗讀。按 Alt+T（Mac 用 Option+T）移到通知區，按 Tab 移到動作或「關閉通知」。</li>
         <li>按動作或「關閉通知」後，焦點先回到原本的位置。動作若開啟對話框，焦點移到對話框內，關閉後再回到原本的位置。</li>
       </TutorialList>
-    </div>
+    </ExampleSection>
   ),
 }

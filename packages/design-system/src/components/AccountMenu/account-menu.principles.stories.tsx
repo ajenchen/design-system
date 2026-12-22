@@ -5,7 +5,7 @@ import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { fn } from 'storybook/test'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/AccountMenu/設計原則',
@@ -26,17 +26,17 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>登入者從固定入口管理帳號。選單先列姓名，方便登出前核對身分。每個畫面只留一個入口。</p>
+        <DocText>登入者從固定入口管理帳號。選單先列姓名，方便登出前核對身分。每個畫面只留一個入口。</DocText>
         <TutorialList>
           <li>以標頭為主時，品牌靠左，<StoryLink kind="Design System/Components/AccountMenu/展示" name="全域標頭帳號入口">頭像靠右</StoryLink>。左側選單蓋住標頭時，把入口移到選單右上角，關閉後回到標頭。</li>
           <li>以側欄為主時，用<StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">側欄底部的帳號列</StoryLink>，點整列都能開啟選單。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>留言旁的頭像代表留言者。要看他的資料或聯絡他，用 ProfileCard。</p>
+        <DocText>留言旁的頭像代表留言者。要看他的資料或聯絡他，用 ProfileCard。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>只需標示身分時用 Avatar。排序和匯出等動作跟著資料走，用 DropdownMenu。</p>
+        <DocText>只需標示身分時用 Avatar。排序和匯出等動作跟著資料走，用 DropdownMenu。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

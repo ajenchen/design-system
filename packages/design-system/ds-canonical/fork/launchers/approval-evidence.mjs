@@ -513,10 +513,25 @@ const UI_DECISION_MARKERS = [
  * (user 2026-09-12 原話:「不是說過只有跟 ssot 相關的 ui/ux 需要我拍版決策嗎…其餘不要作繭自縛」)。
  * **這不是放寬**:真的改到樣式的程式碼照樣命中,只是不再因為文字說明而誤判。
  * 只剝 `//` 行註解與 `/* *​/` 區塊註解;JSX 文字、字串字面值都不動(那些是真的會被使用者看到的東西)。
+ *
+ * 這裡刻意不用 scripts/lib/source-comments.mjs(BL-817 同族,2026-12-22):那支要一份完整的檔,這裡拿到的多半是改動片段,
+ * 片段可能從字串中間開始(`image/*" className=…`),逐字判讀會把後面整段當註解 —— 對核准閘是少擋。所以逐欄看的時候留兩份,
+ * 任一份命中就算 UI,只會比以前多擋:
+ *   - 註解記號前面要是空白、行首或括號分號逗號才算註解:字串裡的 `image/*`、`src/**`、`"//cdn…"` 不會誤開,後面的 className 看得到;
+ *   - 先認完整的引號字串再認註解:`title="見 // 說明" className=…` 後面看得到。
+ * stripCodeComments 只留給整行 JSON 那個舊視圖(operationTouchesUi),它原來命中的要照舊命中,所以一個字都不改。
  */
 const stripCodeComments = (value) => String(value || '')
   .replaceAll(/\/\*[\s\S]*?\*\//gu, ' ')
   .replaceAll(/(^|[^:])\/\/[^\r\n]*/gu, '$1 ')
+const stripSpacedComments = (value) => String(value || '')
+  .replaceAll(/(^|[\s{}()[\],;])\/\*[\s\S]*?\*\//gu, '$1 ')
+  .replaceAll(/(^|[\s{}()[\],;])\/\/[^\r\n]*/gu, '$1 ')
+const QUOTED = String.raw`"(?:[^"\\\r\n]|\\[\s\S])*"|'(?:[^'\\\r\n]|\\[\s\S])*'`
+const QUOTED_OR_COMMENT = new RegExp(String.raw`${QUOTED}|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*`, 'gu')
+const QUOTED_OR_BLOCK_COMMENT = new RegExp(String.raw`${QUOTED}|\/\*[\s\S]*?\*\/`, 'gu')
+const stripCommentsOutsideStrings = (value, { css = false } = {}) => String(value || '')
+  .replaceAll(css ? QUOTED_OR_BLOCK_COMMENT : QUOTED_OR_COMMENT, (part) => (part[0] === '/' ? ' ' : part))
 
 /**
  * 判 UI 用的「操作程式碼」視圖(N47 ②,2026-10-07):`operationText` 是每筆操作一行
@@ -526,7 +541,7 @@ const stripCodeComments = (value) => String(value || '')
  * 這裡先解回每個字串欄位的原文(真的換行),再逐欄剝註解;`edits` 陣列不重複展開(每筆 edit 本身就是
  * 獨立一行 candidate)。解不開的行原樣保留、不剝 —— 文字只會更多,UI 判定只會更嚴。
  */
-function operationCodeView(operationText) {
+function operationCodeView(operationText, strip) {
   const parts = []
   for (const line of String(operationText || '').split('\n')) {
     if (!line.trim()) continue
@@ -543,7 +558,7 @@ function operationCodeView(operationText) {
     }
     for (const [key, value] of Object.entries(candidate)) {
       if (key === 'edits') continue
-      if (typeof value === 'string') parts.push(stripCodeComments(value))
+      if (typeof value === 'string') parts.push(strip(value))
       else if (value !== null && typeof value === 'object') parts.push(JSON.stringify(value))
     }
   }
@@ -555,13 +570,15 @@ function operationCodeView(operationText) {
  * - 舊視圖 = 呼叫端原本的寫法(整行 JSON 直接剝註解):它把換行看成 `\n` 兩個字元,所以多行 JSX 文字
  *   `<Button>⏎  儲存變更⏎</Button>` 在它眼裡是同一行、會命中「標籤之間的文字」;它的洞是 `//` 吃掉整行。
  * - 新視圖 = operationCodeView(逐欄解回原文再剝註解):補上 `//` 那個洞,但換行變真的換行。
+ *   2026-12-22 起逐欄視圖有兩份(兩種剝註解的寫法,見 stripCodeComments 上方),分開比、不接在一起。
  * 只換成新視圖會讓多行 JSX 文案改動變成「工程」放行(複核實測:改前擋、改後放行)—— 修一個洞開另一個洞。
  * 聯集保證**改後不會比改前鬆**:舊視圖命中的照舊命中,新視圖只會多抓(UI_OPERATION_MARKERS 第 4 條
  * 同時允許跨行,讓「註解在前 + 多行 JSX 文字」這種兩個視圖各缺一半的寫法也命中)。
  */
 function operationTouchesUi(rawOperationView, operationText) {
   return matchesAny(UI_OPERATION_MARKERS, stripCodeComments(rawOperationView))
-    || matchesAny(UI_OPERATION_MARKERS, operationCodeView(operationText))
+    || matchesAny(UI_OPERATION_MARKERS, operationCodeView(operationText, stripSpacedComments))
+    || matchesAny(UI_OPERATION_MARKERS, operationCodeView(operationText, (value) => stripCommentsOutsideStrings(value)))
 }
 
 /**
@@ -594,7 +611,6 @@ function loadTypescript() {
   }
   return typescriptModule
 }
-const stripCssComments = (value) => String(value || '').replaceAll(/\/\*[\s\S]*?\*\//gu, ' ')
 const collapseWhitespace = (value) => String(value || '').replace(/\s+/gu, ' ').trim()
 
 function commentOnlyOperation(hookInput, target) {
@@ -618,7 +634,8 @@ function commentOnlyOperation(hookInput, target) {
   } catch {
     return false
   }
-  const strip = isCss ? stripCssComments : stripCodeComments
+  // 字串先認再認註解:`.css` 只有第 (1) 道,`content: "/*"` 到下一個註解結尾之間的真改動不能被當成註解(BL-817 同族)
+  const strip = (source) => stripCommentsOutsideStrings(source, { css: isCss })
   let after = before
   for (const edit of edits) {
     // 替換文字必須**拿得到**,拿不到不准當成空字串(2026-10-07,N47 同族):經 scripts/run-provider-hook.mjs

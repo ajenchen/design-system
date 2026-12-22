@@ -90,19 +90,23 @@ const SELFTEST = process.argv.includes('--selftest')
 
 // ── 保證(二):FieldLabel info 渲染出的 <label> 不含可被標籤的元素 ──
 const INFO_TEXT = '開立公司發票才需要填寫;個人發票可以留空'
-const LABEL_HARNESS = `
+// 四段 harness 共用的開頭:根層包 TooltipProvider,跟產品一樣(packages/design-system/README.md「App-level Provider(必要)」)。
+// 截斷字、標籤、輸入框都可能掛 Tooltip;逐段自己記得包會漏(Input 唯讀 / 停用看全文上線後,沒包的兩段整支當掉,run 51069486243)。
+const RENDER = `
 import { renderToStaticMarkup } from 'react-dom/server'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+const render = (element) => renderToStaticMarkup(<TooltipProvider>{element}</TooltipProvider>)`
+const LABEL_HARNESS = `${RENDER}
 import { Field, FieldLabel, FieldDescription, FieldError, useFieldState } from '@/design-system/components/Field/field'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Input } from '@/design-system/components/Input/input'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 function PublicId() {
   return <span data-public-description={useFieldState()?.descriptionId} />
 }
-globalThis.__fieldLabelMarkup = renderToStaticMarkup(
-  <TooltipProvider><Field id="tax-id"><FieldLabel info=${JSON.stringify(INFO_TEXT)}>統一編號</FieldLabel><Input placeholder="8 碼數字" /></Field></TooltipProvider>
+globalThis.__fieldLabelMarkup = render(
+  <Field id="tax-id"><FieldLabel info=${JSON.stringify(INFO_TEXT)}>統一編號</FieldLabel><Input placeholder="8 碼數字" /></Field>
 )
-globalThis.__fieldReferences = renderToStaticMarkup(<>
+globalThis.__fieldReferences = render(<>
   <Field id="plain"><Input /><PublicId /></Field>
   <Field id="bad" invalid><Input /><FieldError>已有同名範本</FieldError></Field>
   <Field id="both" invalid><Input /><FieldDescription>僅供團隊使用</FieldDescription><FieldError>請更名</FieldError></Field>
@@ -177,17 +181,16 @@ const mutantInfoInsideLabel = () => mutantFor(SOURCE_ROOT, 'components/Field/fie
 // ── 保證(三):標籤行的次要動作 <FieldLabelAction>(field.spec.md「Field 次要 action 的預留位置」;0.1.0-beta.158,BL-016)──
 // 四格:一般(desc)/ 停用的 Field(rem)/ 沒有 FieldLabel(nolabel)/ 水平排(hz)。各自渲染成一段 HTML。
 const ACTION_TEXT = '從範本帶入'
-const ACTION_HARNESS = `
-import { renderToStaticMarkup } from 'react-dom/server'
+const ACTION_HARNESS = `${RENDER}
 import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 const warn = console.warn
 console.warn = () => {}
 globalThis.__fieldLabelActionMarkup = {
-  desc: renderToStaticMarkup(<Field id="desc" required><FieldLabel>描述</FieldLabel><FieldLabelAction>${ACTION_TEXT}</FieldLabelAction><Input placeholder="這個任務要完成什麼" /></Field>),
-  rem: renderToStaticMarkup(<Field id="rem" disabled><FieldLabel>提醒</FieldLabel><FieldLabelAction>重設</FieldLabelAction><Input placeholder="截止前 1 天" /></Field>),
-  nolabel: renderToStaticMarkup(<Field id="nolabel"><FieldLabelAction>全選</FieldLabelAction><Input placeholder="輸入姓名搜尋" /></Field>),
-  hz: renderToStaticMarkup(<Field id="hz" orientation="horizontal"><FieldLabel>提醒</FieldLabel><FieldLabelAction>重設</FieldLabelAction><Input placeholder="截止前 1 天" /></Field>),
+  desc: render(<Field id="desc" required><FieldLabel>描述</FieldLabel><FieldLabelAction>${ACTION_TEXT}</FieldLabelAction><Input placeholder="這個任務要完成什麼" /></Field>),
+  rem: render(<Field id="rem" disabled><FieldLabel>提醒</FieldLabel><FieldLabelAction>重設</FieldLabelAction><Input placeholder="截止前 1 天" /></Field>),
+  nolabel: render(<Field id="nolabel"><FieldLabelAction>全選</FieldLabelAction><Input placeholder="輸入姓名搜尋" /></Field>),
+  hz: render(<Field id="hz" orientation="horizontal"><FieldLabel>提醒</FieldLabel><FieldLabelAction>重設</FieldLabelAction><Input placeholder="截止前 1 天" /></Field>),
 }
 console.warn = warn
 `
@@ -256,10 +259,8 @@ const SHELL_CONTROLS = {
   Combobox: `<Combobox options={OPTIONS} value={['open']} />`, DatePicker: `<DatePicker value="2026-05-01" />`, DatePickerRange: `<DatePickerRange />`,
   TimePicker: `<TimePicker value="10:00" />`, PeoplePicker: `<PeoplePicker people={PEOPLE} value="lin" />`, Checkbox: `<Checkbox checked />`, Switch: `<Switch checked />`,
 }
-const SHELL_HARNESS = `
-import { renderToStaticMarkup } from 'react-dom/server'
+const SHELL_HARNESS = `${RENDER}
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
@@ -278,7 +279,7 @@ console.warn = () => {}
 const controls = { ${Object.entries(SHELL_CONTROLS).map(([name, jsx]) => `${name}: ${jsx}`).join(',\n  ')} }
 globalThis.__fieldShells = Object.fromEntries(Object.entries(controls).flatMap(([name, control]) => ['edit', 'readonly', 'disabled'].map((state) => [
   name + ':' + state,
-  renderToStaticMarkup(<TooltipProvider><Field id="shell" mode={state === 'readonly' ? 'readonly' : undefined} disabled={state === 'disabled'}><FieldLabel>欄位名稱</FieldLabel>{control}</Field></TooltipProvider>),
+  render(<Field id="shell" mode={state === 'readonly' ? 'readonly' : undefined} disabled={state === 'disabled'}><FieldLabel>欄位名稱</FieldLabel>{control}</Field>),
 ])))
 console.warn = warn
 `
@@ -304,8 +305,7 @@ const mutantShellWithoutId = () => mutantFor(SOURCE_ROOT, 'components/Field/fiel
   (src) => replaceOnce(replaceOnce(src, /if \(mode !== 'readonly'\) return name\.id \? \{ id: name\.id \} : \{\}/u, "if (mode !== 'readonly') return {}"), /\n    id: name\.id,\n/u, '\n'))
 
 // ── 保證(六):選取類 / 滑桿類控件在 Field 裡的讀屏資訊 ──
-const CONTROL_HARNESS = `
-import { renderToStaticMarkup } from 'react-dom/server'
+const CONTROL_HARNESS = `${RENDER}
 import { Field, FieldLabel, FieldDescription, FieldError } from '@/design-system/components/Field/field'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Rating } from '@/design-system/components/Rating/rating'
@@ -315,11 +315,10 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 const TOGGLES = {
-  segmented: (props) => <TooltipProvider><SegmentedControl type="single" defaultValue="list" {...props}><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl></TooltipProvider>,
+  segmented: (props) => <SegmentedControl type="single" defaultValue="list" {...props}><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl>,
   ...Object.fromEntries(['wrap', 'scroll', 'menu'].map((layout) => ['chip-' + layout,
-    (props) => <TooltipProvider><ChipGroup type="multiple" layout={layout} {...props}><Chip value="bug">錯誤</Chip></ChipGroup></TooltipProvider>])),
+    (props) => <ChipGroup type="multiple" layout={layout} {...props}><Chip value="bug">錯誤</Chip></ChipGroup>])),
 }
 const CONTROLS = {
   slider: <Slider defaultValue={[2000, 8000]} max={10000} />,
@@ -329,22 +328,22 @@ const CONTROLS = {
   radio: <RadioGroup defaultValue="email"><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>,
   group: <CheckboxGroup><Checkbox label="電子郵件" /></CheckboxGroup>,
 }
-const inField = (control, props = {}) => renderToStaticMarkup(<Field id="f" {...props}><FieldLabel>欄位</FieldLabel>{control}<FieldDescription>說明</FieldDescription>{props.invalid && <FieldError>錯誤</FieldError>}</Field>)
+const inField = (control, props = {}) => render(<Field id="f" {...props}><FieldLabel>欄位</FieldLabel>{control}<FieldDescription>說明</FieldDescription>{props.invalid && <FieldError>錯誤</FieldError>}</Field>)
 const all = (props) => Object.fromEntries(Object.entries(CONTROLS).map(([name, control]) => [name, inField(control, props)]))
 globalThis.__fieldControls = {
   plain: all({}), error: all({ invalid: true, required: true }), view: all({ mode: 'view' }), disabled: all({ disabled: true }),
   readonlyError: all({ mode: 'readonly', invalid: true, required: true }),
-  sliderOne: inField(<Slider defaultValue={[60]} />), sliderAlone: renderToStaticMarkup(<Slider defaultValue={[20, 80]} />),
-  sliderThree: renderToStaticMarkup(<Slider defaultValue={[20, 50, 80]} />), sliderNamed: renderToStaticMarkup(<Slider aria-label="價格" defaultValue={[20, 80]} />),
-  sliderDisabled: renderToStaticMarkup(<Slider aria-label="音量" defaultValue={[60]} disabled />),
-  ratingLoading: inField(<Rating value={3} loading />), ratingAlone: renderToStaticMarkup(<Rating value={3} disabled />),
-  ratingNamed: renderToStaticMarkup(<Rating value={3} disabled aria-label="已超過評分期限，評分 3 星" />),
+  sliderOne: inField(<Slider defaultValue={[60]} />), sliderAlone: render(<Slider defaultValue={[20, 80]} />),
+  sliderThree: render(<Slider defaultValue={[20, 50, 80]} />), sliderNamed: render(<Slider aria-label="價格" defaultValue={[20, 80]} />),
+  sliderDisabled: render(<Slider aria-label="音量" defaultValue={[60]} disabled />),
+  ratingLabelled: inField(<Rating value={3} disabled aria-label="欄位" />), ratingLoading: inField(<Rating value={3} loading />), ratingAlone: render(<Rating value={3} disabled />),
+  ratingNamed: render(<Rating value={3} disabled aria-label="已超過評分期限，評分 3 星" />),
   viewEmptyRadio: inField(<RadioGroup><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>, { mode: 'view' }),
   viewNamed: inField(<Checkbox checked aria-label="已同意服務條款" />, { mode: 'view' }),
-  viewAlone: renderToStaticMarkup(<Checkbox checked mode="view" />),
+  viewAlone: render(<Checkbox checked mode="view" />),
   mixed: inField(<Checkbox checked="indeterminate" />, { mode: 'readonly' }),
   toggles: Object.fromEntries(Object.entries(TOGGLES).map(([name, make]) => [name, {
-    field: inField(make({})), label: inField(make({ 'aria-label': '自訂名稱' })), alone: renderToStaticMarkup(make({})),
+    field: inField(make({})), label: inField(make({ 'aria-label': '自訂名稱' })), alone: render(make({})),
     labelledby: inField(<><span id="own">自訂標題</span>{make({ 'aria-labelledby': 'own' })}</>),
   }])),
 }
@@ -383,6 +382,7 @@ export function controlAriaProblems(cases) {
   names(cases.sliderNamed, 'slider', ['價格 (1)', '價格 (2)'], '範圍滑桿(自帶 aria-label)')
   names(cases.disabled.rating, 'img', ['欄位 3 星,共 5 星'], '停用的評分')
   names(cases.ratingLoading, 'img', ['欄位 3 星,共 5 星'], '載入中的評分')
+  names(cases.ratingLabelled, 'img', ['欄位 3 星,共 5 星'], '停用的評分(欄位裡又自帶 aria-label)')
   names(cases.ratingAlone, 'img', ['3 星,共 5 星'], '停用的評分(沒有任何名稱)')
   names(cases.ratingNamed, 'img', ['已超過評分期限，評分 3 星'], '停用的評分(自帶 aria-label)')
   names(cases.view.checkbox, 'img', ['欄位 是'], '純顯示的 Checkbox')
@@ -450,7 +450,8 @@ const CONTROL_MUTANTS = [
   ['滑桿不接說明', controlMutant('components/Slider/slider.tsx', / +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, ''), ['滑桿 的 aria-describedby']],
   ['可以點的 / 停用的評分不接說明', controlMutant('components/Rating/rating.tsx', /(\{\.\.\.nameProps\}\n) +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, '$1'), ['評分 的 aria-describedby', '停用的評分 的 aria-describedby']],
   ['停用 / 載入的評分只指欄位標籤', controlMutant('components/Rating/rating.tsx', /const nameProps = isInteractive\n/u, 'const nameProps = true\n'),
-    ['停用的評分 的讀屏名稱', '載入中的評分', '停用的評分(沒有任何名稱)']],
+    ['停用的評分 的讀屏名稱', '停用的評分(欄位裡又自帶 aria-label)', '載入中的評分', '停用的評分(沒有任何名稱)']],
+  ['欄位裡的停用評分被自帶的 aria-label 蓋掉分數', controlMutant('components/Rating/rating.tsx', / +\{\.\.\.\(!isInteractive && fieldCtx\?\.labelId \? [^\n]+\n/u, ''), ['停用的評分(欄位裡又自帶 aria-label) 的讀屏名稱']],
   ['Checkbox 不接錯誤與必填', controlMutant('components/Checkbox/checkbox.tsx', /const fieldStateAria: React\.AriaAttributes = \{/u, 'const fieldStateAria: React.AriaAttributes = {}; void {'),
     ['Checkbox 的 aria-invalid', 'Checkbox 的 aria-errormessage', 'Checkbox 的 aria-required', 'CheckboxGroup 的選項 的 aria-invalid', 'CheckboxGroup 的選項 的 aria-errormessage',
       '唯讀的 Checkbox 的 aria-invalid', '唯讀的 Checkbox 的 aria-errormessage', '唯讀的 Checkbox 的 aria-required']],

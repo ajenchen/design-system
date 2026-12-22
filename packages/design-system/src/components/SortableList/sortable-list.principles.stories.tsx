@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SortableList/設計原則',
@@ -14,7 +14,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>面板裡有一份同層級的短清單，使用者需要自行安排先後順序。先決定拖曳以外還能做什麼。</p>
+        <DocText>面板裡有一份同層級的短清單，使用者需要自行安排先後順序。先決定拖曳以外還能做什麼。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/SortableList/展示" name="專案檢視清單">切換專案檢視</StoryLink>時，保留整列點擊，把手只負責排序。</li>
           <li>只需調整<StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink>時，點名稱不觸發動作。</li>
@@ -23,7 +23,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <p>順序固定、只需點選項目時，用 DropdownMenu 或 SelectMenu。需要保留父子關係時，用 TreeView。</p>
+        <DocText>順序固定、只需點選項目時，用 DropdownMenu 或 SelectMenu。需要保留父子關係時，用 TreeView。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">

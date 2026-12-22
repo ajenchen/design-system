@@ -65,6 +65,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
@@ -243,13 +244,14 @@ const unselectedItemBox = (page, t) => page.evaluate(({ items, cursorAttr, truly
 
 // ── 靜態前置:會搶反白的項目上不得有 `hover:bg-*`(反白只有一個主人;內層 MenuItem 的 `hover:!bg-transparent` 是中和,不算)──
 // 這條用 grep 就能守,不必等瀏覽器;瀏覽器段負責「畫出來真的是那樣」。
+const stealsHighlight = (source, path) => maskComments(source, { path }).split('\n').flatMap((code, i) => (/\bhover:bg-/.test(code) && !/hover:!bg-transparent/.test(code) ? [{ line: i + 1, text: code.trim().slice(0, 100) }] : []))
+// 對照組(BL-817 同族):同一行網址後面、字串裡有註解記號的後面 → 照抓;只在註解裡提到 → 不算
+// 不標 'new':'new' 的列是 --selftest 注入 CSS 後必須變紅的畫面斷言,這一條量的是字串判法、注入改不到它(標了 → 對照組 121/122,run 51069486243)
+ck('靜態對照組:註解記號在字串裡、hover:bg-* 在後面也抓得到;註解裡提到不算',
+  stealsHighlight(`<a href="https://x.co/a" className="hover:bg-a" />`, 'a.tsx').length === 1 && stealsHighlight("const accept = 'image/*'\ncn('hover:bg-a')\n/* 說明 */", 'a.tsx').length === 1 && stealsHighlight('{/* 說明\n hover:bg-a */}', 'a.tsx').length === 0)
 for (const f of ['packages/design-system/src/components/Command/command.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx']) {
   if (!existsSync(f)) continue
-  readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-    const code = line.replace(/\/\/.*$/, '')
-    if (/^\s*(\/\/|\*|\/\*)/.test(line)) return
-    if (/\bhover:bg-/.test(code) && !/hover:!bg-transparent/.test(code)) ck(`靜態 ${f}:${i + 1} 會搶反白的項目不得有 hover:bg-*`, false, code.trim().slice(0, 100), 'new')
-  })
+  for (const hit of stealsHighlight(readFileSync(f, 'utf8'), f)) ck(`靜態 ${f}:${hit.line} 會搶反白的項目不得有 hover:bg-*`, false, hit.text, 'new')
 }
 
 const browser = await launchBrowser()

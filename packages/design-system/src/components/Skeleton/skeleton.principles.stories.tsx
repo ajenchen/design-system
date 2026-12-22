@@ -4,7 +4,7 @@ import { Skeleton } from './skeleton'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Skeleton/設計原則',
@@ -22,8 +22,8 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>如果知道載入後的內容會佔多少空間，先保留主要輪廓，讓文字或圖片出現時不會推動周圍內容。</p>
-        <p>等候超過 3 秒，建議說明正在做什麼。最晚到 10 秒時，改用<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">載入指示與文字</StoryLink>，讓人知道作業仍在進行。</p>
+        <DocText>如果知道載入後的內容會佔多少空間，先保留主要輪廓，讓文字或圖片出現時不會推動周圍內容。</DocText>
+        <DocText>等候超過 3 秒，建議說明正在做什麼。最晚到 10 秒時，改用<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">載入指示與文字</StoryLink>，讓人知道作業仍在進行。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialRule

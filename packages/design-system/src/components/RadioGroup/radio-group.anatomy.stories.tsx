@@ -4,6 +4,7 @@ import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/RadioGroup/設計規格',
@@ -76,7 +77,7 @@ const Z = {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="群組與選項" description="RadioGroup 管理目前的選擇。每個 RadioGroupItem 提供一個值、標籤與選填說明。">
         {/* Anatomy diagram */}
         <div className="flex gap-8">
@@ -146,7 +147,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -271,14 +272,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token="一行文字高度" value="控件容器高度" /></div>
               </div>
             </div>
-            <SpecLabel as="p">控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</SpecLabel>
+            <ExampleCaption>控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}

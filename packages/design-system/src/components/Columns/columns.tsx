@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 
 import { cn } from '@/lib/utils'
 import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
@@ -37,7 +38,7 @@ export interface ColumnsProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const Columns = React.forwardRef<HTMLDivElement, ColumnsProps>(
   ({ className, style, children, ...props }, ref) => {
-    const count = React.Children.toArray(children).length
+    const count = flattenChildren(children).length
     React.useEffect(() => {
       if (process.env.NODE_ENV === 'production') return
       if (count > 2) dsDevWarn('columns/child-count', `[Columns] 只排左右兩塊,這裡放了 ${count} 塊;三塊以上怎麼換排沒有定義(columns.spec.md「為什麼只收兩塊」)。`)

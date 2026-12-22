@@ -86,7 +86,7 @@ export const ShopBusinessHours: Story = {
     return (
       <Field>
         <FieldLabel>營業時段</FieldLabel>
-        {/* @layout-space-magic-ok: 營業時段 開店 → 關店兩個時間欄位 = 同一組值的起迄,規則 5 gap 8px(layoutSpace.spec.md:246 規則 5) */}
+        {/* @layout-space-magic-ok: 營業時段 開店 → 關店兩個時間欄位 = 同一組值的起迄,規則 5 gap 8px(layoutSpace.spec.md「規則 5:橫排 Input Gap」) */}
         <div className="flex items-center gap-2">
           {/* width="hug"(field-controls.spec.md「寬度軸」:依內容收縮):預設 fill 在這一列被平分,macOS 字型下「22:00」被截成「22:…」 */}
           <TimePicker value={open} onChange={setOpen} placeholder="開店時間" width="hug" />
@@ -177,7 +177,7 @@ export const Disabled: Story = {
 export const NowIsSecondaryButton: Story = {
   name: '「此刻」是帶框的次要按鈕(回歸鎖)',
   tags: ['test-only'],
-  render: () => <LiveTimePicker value="14:35" />,
+  render: () => <LiveTimePicker value="14:35" aria-label="面試開始時間" />,
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('combobox'))
     const now = await within(document.body).findByRole('button', { name: '此刻' })

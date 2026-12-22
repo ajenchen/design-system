@@ -31,6 +31,7 @@ import { readFileSync, globSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = join(ROOT, 'packages/design-system/src')
@@ -43,10 +44,10 @@ const prodFiles = globSync('**/*.{tsx,ts}', { cwd: DS })
 for (const f of prodFiles) {
   const src = readFileSync(f, 'utf-8')
   const lines = src.split('\n')
+  if (!/openDelay|closeDelay|delayDuration/.test(src)) continue
+  const code = maskComments(src, { path: f }).split('\n') // 註解不是 code
   lines.forEach((line, i) => {
-    const trimmed = line.trim()
-    if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return // 註解不是 code
-    if (/(openDelay|closeDelay|delayDuration)\s*[=:]\s*\{?\s*\d+/.test(line)) {
+    if (/(openDelay|closeDelay|delayDuration)\s*[=:]\s*\{?\s*\d+/.test(code[i])) {
       const prev = lines[i - 1] ?? ''
       if (realMarkers(`${prev}\n${line}`).includes('@motion-delay-allow')) return
       fails.push(`R1 ${f.replace(ROOT + '/', '')}:${i + 1} — numeric literal delay(必走 MOTION_DELAY_*_MS token;escape: @motion-delay-allow: <理由>)`)
@@ -72,7 +73,7 @@ for (const [rel, needles] of TIER_FREEZE) {
 // 三個值只住 motion.ts。motion.css 那份 --motion-delay-* 鏡像執行期沒有任何 CSS 讀者(Radix 只吃數字)、產品不讀,
 // 2026-11-15 退場(稽核 P09;orphan-tokens.spec.md 原 §8 同日撤掉)。這裡守兩件事:常數三個都在、CSS 沒有再長出第二份。
 const ts = readFileSync(join(DS, 'tokens/motion/motion.ts'), 'utf-8')
-const css = readFileSync(join(DS, 'tokens/motion/motion.css'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, ' ')
+const css = maskComments(readFileSync(join(DS, 'tokens/motion/motion.css'), 'utf-8'), { kind: 'css' })
 for (const jsName of ['MOTION_DELAY_PLAIN_MS', 'MOTION_DELAY_RICH_MS', 'MOTION_DELAY_CLOSE_MS', 'MOTION_DELAY_SKIP_MS']) {
   if (!new RegExp(`export\\s+const\\s+${jsName}\\s*=\\s*\\d+`).test(ts)) fails.push(`R3 tokens/motion/motion.ts 讀不到 ${jsName}(值的唯一住處被改名或刪了)`)
 }

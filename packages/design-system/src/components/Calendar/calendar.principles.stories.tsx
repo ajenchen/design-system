@@ -12,7 +12,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { toast } from '@/design-system/components/Toast/toast'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { TutorialPage, TutorialList, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Calendar/設計原則',
@@ -31,7 +31,7 @@ const LOCALE = 'zh-TW'
 // 原則頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
 // 規則外框(標題 / 說明 / 間距)= 共用教學頁元件。
-// 說明的字級 / 字色由共用元件擁有(text-caption + text-fg-muted,tutorial-page.tsx 檔頭;字色 = color.spec.md:97 caption 列),本頁不另選。
+// 說明的字級 / 字色由共用元件擁有(text-caption + text-fg-muted,tutorial-page.tsx 檔頭;字色 = color.spec.md:98 caption 列),本頁不另選。
 const TutorialRule = createTutorialRule()
 
 // 範例只限寬度、不再包框:月曆自己的外殼已經有框線與圓角(calendar.spec.md「外殼」;外面再包一層 = 框中框,同 DataTable 設計原則頁直接放元件)
@@ -53,7 +53,7 @@ export const UsageGuidance: Story = {
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
-          <p>要依負責人排序、篩選或批次處理任務，用 DataTable。</p>
+          <DocText>要依負責人排序、篩選或批次處理任務，用 DataTable。</DocText>
         </UsageSection>
         <UsageSection kind="siblings">
           <TutorialRule
@@ -92,10 +92,10 @@ export const ColorSemantic: Story = {
               locale={LOCALE}
               today={now}
               events={[
-                { id: '1', title: '設計組:設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue' },
+                { id: '1', title: '設計組:設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
                 { id: '2', title: '工程組:衝刺規劃', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'orange' },
-                { id: '3', title: '工程組:緊急修正結帳頁金額', start: `${thisMonth}-12T18:00`, end: `${thisMonth}-12T18:00`, color: 'orange' },
-                { id: '4', title: '業務組:季度檢討', start: `${thisMonth}-18T14:00`, end: `${thisMonth}-18T16:00`, color: 'green' },
+                { id: '3', title: '工程組:緊急修正結帳頁金額', start: `${thisMonth}-13T18:00`, end: `${thisMonth}-13T18:00`, color: 'orange' },
+                { id: '4', title: '業務組:季度檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green' },
                 { id: '5', title: '行銷組:行銷週會', start: `${thisMonth}-22T10:00`, end: `${thisMonth}-22T11:00`, color: 'purple' },
               ] as CalendarEvent[]}
             />

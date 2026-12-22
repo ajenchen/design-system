@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/設計原則',
@@ -19,10 +19,10 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>只有複製、編輯等少數固定動作，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink>，省去搜尋步驟。</p>
+        <DocText>只有複製、編輯等少數固定動作，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink>，省去搜尋步驟。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>選完立即<StoryLink kind="Design System/Internal/Command/展示" name="純動作指令">執行指令</StoryLink>才用 Command。要填入欄位，單選用 <StoryLink kind="Design System/Components/Select/展示" name="搜尋">Select</StoryLink>，多選用 <StoryLink kind="Design System/Components/Combobox/展示" name="四模式">Combobox</StoryLink>，選人用 PeoplePicker。</p>
+        <DocText>選完立即<StoryLink kind="Design System/Internal/Command/展示" name="純動作指令">執行指令</StoryLink>才用 Command。要填入欄位，單選用 <StoryLink kind="Design System/Components/Select/展示" name="搜尋">Select</StoryLink>，多選用 <StoryLink kind="Design System/Components/Combobox/展示" name="四模式">Combobox</StoryLink>，選人用 PeoplePicker。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

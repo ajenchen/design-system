@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Check } from 'lucide-react'
 import { CircularProgress } from './circular-progress'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 import { ItemContent, ItemPrefix, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
@@ -67,7 +67,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <p>已知清單或卡片的版面時，用 Skeleton 預留空間。要讓人讀取整批工作的完成比例，用 ProgressBar。</p>
+        <DocText>已知清單或卡片的版面時，用 Skeleton 預留空間。要讓人讀取整批工作的完成比例，用 ProgressBar。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

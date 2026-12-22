@@ -16,8 +16,8 @@ import { Empty } from './empty'
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { orderColumns, type OrderRow } from '@/design-system/stories-helpers/data/order-table'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 // 範例裡的按鈕做它說的那件事(稽核 L020;user 2026-09-08 F-S2 看得到的按鈕都要能動)
@@ -64,10 +64,8 @@ type InspectorStory = StoryObj<InspectorArgs>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>空狀態結構</H3>
-        <Desc>說明必填。圖示、標題和動作可依情境省略。</Desc>
+    <ExampleStack>
+      <ExampleSection title="空狀態結構" description="說明必填。圖示、標題和動作可依情境省略。">
         <div className="border border-border rounded-md px-8">
           <Empty
             placement="framed"
@@ -77,10 +75,9 @@ export const Overview: Story = {
             action={<Button variant="primary" onClick={copyInviteLink}>複製邀請連結</Button>}
           />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>內容與間距</H3>
+      <ExampleSection title="內容與間距">
         <DocTable>
             <thead><tr><Th>Slot</Th><Th>可選</Th><Th>Typography</Th><Th>上方間距</Th></tr></thead>
             <tbody>
@@ -90,10 +87,9 @@ export const Overview: Story = {
               <tr><Td mono>action</Td><Td>選填</Td><Td>CTA Button</Td><Td>固定 24px(mt-6)</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -110,8 +106,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -164,15 +160,17 @@ export const ScenarioMatrix: Story = {
     <ExampleStack>
       {/* 上下的位置由 DS 擺(empty.spec.md「垂直定位」那一張表,BL-357)。下面兩則各是表裡的一列:
           表格沒有資料 → 置中,DataTable emptyState,表格擺;頁面區段 → 靠上,placement="page",Empty 擺。兩則都不寫上下 class。 */}
-      <div>
-        <H3>Table 空資料</H3>
-        <Desc>空狀態那一塊的四邊是表頭和表格的框,都是表格自己的邊 → 置中。寫法:放進 DataTable 的 <code>emptyState</code>,上下由表格給。</Desc>
+      <ExampleSection
+        title="Table 空資料"
+        description={<>空狀態那一塊的四邊是表頭和表格的框,都是表格自己的邊 → 置中。寫法:放進 DataTable 的 <code>emptyState</code>,上下由表格給。</>}
+      >
         <DataTable columns={orderColumns} data={NO_ORDERS} getRowId={(r) => r.id} maxHeight="none" emptyState="還沒有訂單" />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>頁面區段的初次引導</H3>
-        <Desc>無框區域靠上排列，使用 <code>placement="page"</code>，上下各留 2 × <code>--layout-space-bottom</code>。</Desc>
+      <ExampleSection
+        title="頁面區段的初次引導"
+        description={<>無框區域靠上排列，使用 <code>placement="page"</code>，上下各留 2 × <code>--layout-space-bottom</code>。</>}
+      >
         <Empty
           placement="page"
           icon={FileText}
@@ -180,7 +178,7 @@ export const ScenarioMatrix: Story = {
           description="建立第一個專案，開始追蹤任務。"
           action={<Button variant="primary" onClick={done('專案已建立')}>建立專案</Button>}
         />
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -189,13 +187,10 @@ export const SlotCombinations: Story = {
   name: '說明與圖示的組合',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>省略標題時，圖示直接接說明</H3>
-        <Desc>加上圖示而沒有標題或按鈕時，說明仍使用 <code>fg-muted</code>。</Desc>
+      <ExampleSection title="省略標題時，圖示直接接說明" description={<>加上圖示而沒有標題或按鈕時，說明仍使用 <code>fg-muted</code>。</>}>
         <Empty placement="page" icon={SearchX} description="找不到「運費明細」，請縮短關鍵字再試一次。" />
-      </div>
-      <div>
-        <H3>內容間距</H3>
+      </ExampleSection>
+      <ExampleSection title="內容間距">
         <DocTable>
             <thead>
               <tr>
@@ -210,7 +205,7 @@ export const SlotCombinations: Story = {
               <tr><Td>description → action</Td><Td mono>mt-6</Td><Td>固定 24px(展示性元件,不隨密度變)</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -220,13 +215,12 @@ export const SlotCombinations: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
         <li>整頁 404 或 403 用 <code>titleAs="h1"</code>，頁面區段可用 <code>titleAs="h2"</code>。需要區域名稱時，替外層 section 加上 aria-label。</li>
         <li>搜尋結果變動時，可在結果容器設定 <code>aria-live="polite"</code>，說明中帶上搜尋詞。表格也可以用 aria-describedby 連到空狀態文字。</li>
         <li>空狀態本身不取得焦點，按 Tab 可以移到操作按鈕。</li>
       </TutorialList>
-    </div>
+    </ExampleSection>
   ),
 }

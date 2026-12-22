@@ -20,6 +20,7 @@ import { cpSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'nod
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { setOutput, W, H } from '../../assets/engine/src/core/camera.ts'
 import { cutCues, lintShots, timeline } from '../../assets/engine/src/core/cues.ts'
@@ -34,7 +35,7 @@ const scratch = process.argv[2]
 if (!scratch) { console.error('usage: node test_story_engine.mjs <empty scratch dir>'); process.exit(2) }
 const capOut = `${scratch}/cap/out`
 mkdirSync(capOut, { recursive: true })
-execFileSync('python3', ['-I', new URL('./make_synthetic_takes.py', import.meta.url).pathname, capOut], { stdio: 'ignore' })
+execFileSync('python3', ['-I', fileURLToPath(new URL('./make_synthetic_takes.py', import.meta.url)), capOut], { stdio: 'ignore' })
 const metas = Object.fromEntries(example.takes.map((t) => [t, JSON.parse(readFileSync(`${capOut}/${t}/meta.json`, 'utf8'))]))
 const golden = JSON.parse(readFileSync(new URL('../../assets/engine/test/example-story.golden.json', import.meta.url), 'utf8'))
 
@@ -158,7 +159,7 @@ try {
 if (vite) {
   const { renderToStaticMarkup } = req('react-dom/server')
   const work = `${scratch}/engine`
-  cpSync(new URL('../../assets/engine/src', import.meta.url).pathname, `${work}/src`, { recursive: true })
+  cpSync(fileURLToPath(new URL('../../assets/engine/src', import.meta.url)), `${work}/src`, { recursive: true })
   // the repo's node_modules, as golden_prepare.sh GOLDEN_DEPS does
   symlinkSync(dirname(dirname(req.resolve('react/package.json'))), `${work}/node_modules`)
   PROBES.forEach(([path, v], i) => writeFileSync(`${work}/src/style/probe${i}.ts`,

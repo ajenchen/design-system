@@ -270,13 +270,35 @@ micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><B
 micro_case block '<div className="flex items-center gap-2"><Truck size={16} />{rows.map((r) => <span key={r}>{r}</span>)}</div>' "IL9. 後面是一串 → BLOCK"
 micro_case block '<div className="flex items-center gap-2"><Avatar size={24} />運送中</div>' "IL10. 不是圖示 → BLOCK"
 micro_case block '<p className="flex items-center gap-2 p-4"><Truck size={16} />運送中</p>' "IL11. 同一個元素混了 p-4 → BLOCK"
-for opaque in '{children}' '{actions}' '{renderToolbar()}' '{row.actions}' '{open && children}'; do
+for opaque in '{children}' '{actions}' '{renderToolbar()}' '{row.actions}' '{open && children}' '{cards}' '{rows}' '{menu}' '{left}{right}' '{props.left}' '{this.props.right}' '{props?.card}' '{[a, b, c]}' '{open ? [a, b] : label}' '{[a, b].filter(Boolean)}' '{([a, b])}' '{[actions, a][0]}' '{data.map(renderCard)[0]}' '{data.map(renderCard).at(-1)}' '{[<b>x</b>, a].at(0)}'; do
   micro_case block "<div className=\"flex items-center gap-2\"><Truck size={16} />$opaque</div>" "IL12. 圖示 + 看不出畫什麼的 $opaque → BLOCK"
 done
 micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><a href="/a">A</a><a href="/b">B</a><a href="/c">C</a></div>' "IL13. 圖示 + 三個連結是一排並列 → BLOCK"
-for text in '{label}' '{row.name}' '{rows.length} 筆' '{formatDate(row.at)}' '{open ? "展開" : "收合"}' '<span>{label}</span>'; do
+for text in '{label}' '{row.name}' '{rows.length} 筆' '{formatDate(row.at)}' '{open ? "展開" : "收合"}' '<span>{label}</span>' \
+  "{[user.dept, user.title].filter(Boolean).join(' · ')}" '{[a, b].join(" / ")}' '{([a, b]).join(" / ")}' '{[...new Set(tags)].join("、")}' '{open ? [a, b].join("、") : label}' \
+  '{data.map((d) => d.name)[0]}' '{data.map((d) => d.name).at(-1)}' '{data.map((d) => d.name).find(Boolean)}' '{data.map((d) => d.name)?.[0] ?? label}' '{[a, b][step]}' '{["draft", "sent"].includes(state) ? "未完成" : "完成"}' '{[a, b].toString()}' '{[start, end].map(fmt).join(" – ")}' '{Math.max(...data.map((d) => d.count))} 筆' '{user.group}' '{range.left}'; do
   micro_case silent "<div className=\"flex items-center gap-2\"><Truck size={16} />$text</div>" "IL14. 圖示 + 單純文字 $text → silent"
 done
+# 名字像一串東西,但同一份檔裡的定義寫著一段字 → 放;定義看不出來 → 照名字擋
+named_case() { run_hook "Write" "$APP_TSX" "content" "import { Truck } from 'lucide-react'
+export const A = ({ data, open }: P) => {
+  const $2 = $3
+  return <div className=\"flex items-center gap-2\"><Truck size={16} />{$2}</div>
+}"; "expect_$1" "IL16. 圖示 + {$2},定義是 $3 → $1"; }
+named_case silent right '`${data.length} 筆`'
+named_case silent group 'open ? "展開" : "收合"'
+named_case silent options '[data.size, data.color].join(" / ")'
+named_case block actions 'useSlot("actions")'
+named_case block rows 'useRows(data)'
+named_case block content 'open ? <b>x</b> : "收合"'
+# 名字看不出來時,看同一份檔裡的定義
+inline_case() { run_hook "Write" "$APP_TSX" "content" "import { Truck } from 'lucide-react'
+export const A = ({ data, renderCard }: P) => {
+  const info = $2
+  return <div className=\"flex items-center gap-2\"><Truck size={16} />{info}</div>
+}"; "expect_$1" "IL15. 圖示 + 變數,定義是 $2 → $1"; }
+for made in 'data.map(renderCard)' 'useMemo(() => data.map(renderCard), [data])' 'Array.from({ length: 3 }, renderCard)' '<Badge>3</Badge>' '[a, b]' '[a, b].slice(0, 1)' 'data.map(renderCard)[0]' 'open ? <Badge>3</Badge> : null'; do inline_case block "$made"; done
+for made in '"運送中"' 'useMemo(() => formatDate(data.at), [data])' 'useMemo<string>(() => label(data), [data])' 'data.map((d) => d.name).join("、")' 'data.map((d) => d.id).filter(Boolean).length' 'data[0]' '[data.dept, data.title].filter(Boolean).join(" · ")' '[...new Set(data.tags)].join("、")' 'data.map((d) => d.name)[0]' 'open ? "展開" : "收合"' 'open ? <b>x</b> : null'; do inline_case silent "$made"; done
 micro_case silent '<div className="flex gap-2"><Button variant="tertiary">存成草稿</Button><Button variant="primary">送出訂單</Button></div>' "BR1. 一排按鈕 gap-2 → silent"
 micro_case block '<div className="flex items-center gap-2"><Input aria-label="搜尋訂單" /><Button>篩選</Button><Button>建立訂單</Button></div>' "BR2. 搜尋框與按鈕同一個 gap-2 → BLOCK"
 micro_case block '<div className="flex gap-4"><Button>存成草稿</Button><Button>送出訂單</Button></div>' "BR3. 按鈕間 16px → BLOCK"
@@ -288,6 +310,8 @@ for opaque in '{children}' '{rows.map(renderCard)}'; do
   micro_case block "<div className=\"flex flex-col gap-2\">{open && <Skeleton />}$opaque</div>" "SK4. 骨架 + $opaque → BLOCK"
 done
 micro_case silent '<div role="status" className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>' "SK1. 骨架直排 gap-2 → silent"
+micro_case silent '<div className="flex flex-col gap-2">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>' "SK5. Array.from 的第二個參數畫骨架 → silent"
+micro_case block '<div className="flex flex-col gap-2">{Array.from({ length: 5 }, (_, i) => <section key={i}>訂單</section>)}</div>' "SK6. Array.from 畫的是內容塊 → BLOCK"
 micro_case block '<div className="flex flex-col gap-2"><Skeleton className="h-8" /><p>訂單</p></div>' "SK2. 骨架混內容 → BLOCK"
 micro_case block '<div className="flex flex-col gap-2"><section>A</section><section>B</section></div>' "SK3. 一般內容塊 → BLOCK"
 run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \

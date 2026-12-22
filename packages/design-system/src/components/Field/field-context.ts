@@ -411,11 +411,11 @@ export function FieldSurfaceEditableProvider({
  * |------------------------------------------------|----------|
  * | table-cell **可編輯** 的 view 靜止態        | **空白 `''`**(不佔位,affordance = hover outline)|
  * | table-cell **不可編輯**(readonly cell)        | **半形 `-`** |
- * | standalone view / readonly / form / toolbar | **半形 `-`** |
+ * | standalone view / readonly / disabled / form / toolbar | **半形 `-`**(有寫 placeholder 也不畫)|
  *
  * 收斂式:`surface==='table-cell' && isEditable ? '' : EMPTY_DISPLAY`。
- * 可編輯 form / edit 輸入框走 native placeholder(不經此 hook)。boolean → unchecked / disabled →
- * 同上文字 + text-fg-disabled(M24),各控件自理。
+ * 可編輯 form / edit 輸入框走 native placeholder(不經此 hook)。boolean → unchecked,各控件自理;
+ * disabled 的「-」用 text-fg-disabled(M24)。
  * 世界級對照:table-cell blank = MUI X / AG Grid / Ant core / Notion / Airtable grid 域共識;
  * 非 table `-` = Ant ProTable `columnEmptyText`(見 field-wrapper.tsx EMPTY_DISPLAY 註)。
  * SSOT 條文 → field-controls.spec.md「null / undefined 值」;全 Field family view/readonly/disabled

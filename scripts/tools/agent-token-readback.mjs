@@ -626,11 +626,11 @@ export function backlogIdsOf(promptText) {
  */
 export function packageOf(promptText, description, parentPackage = null) {
   const head = String(promptText ?? '').slice(0, PROMPT_HEAD)
-  const fromPrompt = new RegExp(`包名\\s*[::]?\\s*${NAME}`).exec(head) ?? new RegExp(`「${NAME}」包`).exec(head) ?? new RegExp(`(?:^|[\\s,,。、])${NAME}\\s*包(?:的|實作者|核對者|再驗者)`).exec(head)
+  const fromPrompt = new RegExp(`包名\\s*[:\\uFF1A]?\\s*${NAME}`).exec(head) ?? new RegExp(`「${NAME}」包`).exec(head) ?? new RegExp(`(?:^|[\\s,\\uFF0C。、])${NAME}\\s*包(?:的|實作者|核對者|再驗者)`).exec(head)
   if (fromPrompt) return { name: fromPrompt[1].replace(/[.,]+$/, ''), source: 'prompt' }
   if (parentPackage) return { name: parentPackage, source: 'parent' }
   const text = String(description ?? '')
-  const match = /^\s*([a-z][\w.-]*)(?:\s+review)?\s*[::]/.exec(text) ?? /^\s*([A-Za-z][\w.-]*) package\b/i.exec(text)
+  const match = /^\s*([a-z][\w.-]*)(?:\s+review)?\s*[:\uFF1A]/.exec(text) ?? /^\s*([A-Za-z][\w.-]*) package\b/i.exec(text)
     ?? /^\s*(?:Fable )?spec review of ([A-Za-z][\w.-]*)/i.exec(text) ?? /^\s*([a-z][\w.-]*)\b.*\b(?:implementer|reviewer)\s*$/.exec(text)
   return match ? { name: match[1], source: 'description' } : { name: null, source: null }
 }

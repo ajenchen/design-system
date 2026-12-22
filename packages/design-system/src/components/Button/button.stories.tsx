@@ -5,7 +5,7 @@ import { Plus, Trash2, Search, ChevronDown, Settings, Download, Bell, Maximize2,
 import { Button } from './button'
 import { ButtonGroup } from './button-group'
 import { Badge } from '@/design-system/components/Badge/badge'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { done, DemoToggle, DemoMenu, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
@@ -160,7 +160,7 @@ export const IconOnly: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <ExampleGroup>
-        <p className="text-caption text-fg-muted">小尺寸 · 各強調等級</p>
+        <ExampleCaption>小尺寸 · 各強調等級</ExampleCaption>
         <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
           <Button size="sm" iconOnly variant="primary"   startIcon={Plus}     aria-label="新增" onClick={done('已新增「未命名文件」')} />
           <Button size="sm" iconOnly variant="secondary" startIcon={Download}  aria-label="下載" onClick={done('已下載「2026 Q3 營收報告.pdf」')} />
@@ -171,7 +171,7 @@ export const IconOnly: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption text-fg-muted">小尺寸 · 危險動作</p>
+        <ExampleCaption>小尺寸 · 危險動作</ExampleCaption>
         <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
           <Button size="sm" iconOnly variant="primary"    danger startIcon={Trash2} aria-label="永久刪除" onClick={done('已永久刪除「2026 Q3 營收報告.pdf」')} />
           <ConfirmDelete noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button size="sm" iconOnly variant="secondary" danger startIcon={Trash2} aria-label="刪除（有確認）" onClick={open} />}</ConfirmDelete>
@@ -179,7 +179,7 @@ export const IconOnly: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption text-fg-muted">文字按鈕 · 由小到大四種尺寸</p>
+        <ExampleCaption>文字按鈕 · 由小到大四種尺寸</ExampleCaption>
         <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
           {/* 同上:這一列靠左 → align="start" */}
           <DemoMenu align="start" items={SETTINGS_MENU}><Button size="xs" iconOnly variant="text" startIcon={Settings} aria-label="設定 xs" /></DemoMenu>
@@ -238,7 +238,7 @@ export const DismissHoverState: Story = {
   render: () => (
     // 關閉鈕住列尾槽 ItemSuffix,對齊標題第一行(row-suffix.spec.md「列後面的東西:三個位置」:沒有大前綴的列,列尾對第一行;
     // 同 Notice / Alert / Toast 的關閉鈕);容器設 text-body 讓 1lh = 標題行高。2026-10-27 前是 items-center,× 落在兩行字塊正中、比標題中線低約 8px
-    <div className="flex items-start gap-3 rounded-md border border-divider bg-surface p-4 text-body">
+    <div className="flex items-start gap-3 rounded-md border border-divider bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-body">
       <div className="min-w-0 flex-1">
         <p className="text-body font-medium text-foreground">付款方式已更新</p>
         <p className="text-caption text-fg-secondary">此通知可直接關閉。</p>

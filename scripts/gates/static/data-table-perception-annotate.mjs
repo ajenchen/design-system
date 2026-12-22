@@ -62,10 +62,10 @@ if (attempts)
       attempts.attempts
         .map((x) =>
           x.attempt === 'diag'
-            ? `診斷趟(不計分)最長送幀缺口 ${ms(x.maxActiveGapMs)}`
+            ? `診斷趟(不計分)最長送幀缺口 ${ms(x.judgedGapMs ?? x.maxActiveGapMs)}`
             : x.summary
               ? `#${x.attempt} ${x.summary}`
-              : `#${x.attempt} exit ${x.exit} 停頓 ${x.stalled} 最大單步 ${x.maxScrollEventJumpPx}px 擷取有效 ${x.captureCoverageValid} 最長送幀缺口 ${ms(x.maxActiveGapMs)}`,
+              : `#${x.attempt} exit ${x.exit} 停頓 ${x.stalled} 最大單步 ${x.maxScrollEventJumpPx}px 擷取有效 ${x.captureCoverageValid} 最長送幀缺口 ${ms(x.judgedGapMs ?? x.maxActiveGapMs)} 最長沒有新畫面 ${ms(x.captureLoss?.maxStillMs ?? x.maxActiveGapMs)}`,
         )
         .join(' ; '),
   )

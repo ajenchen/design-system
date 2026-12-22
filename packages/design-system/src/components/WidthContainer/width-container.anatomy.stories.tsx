@@ -9,7 +9,8 @@ import { WidthContainer } from './width-container'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
@@ -67,18 +68,18 @@ function Region({ width, maxWidth, children }: { width: string; maxWidth: number
     </FieldGroup>
   )
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">
+    <ExampleGroup>
+      <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
         {maxWidth === null
           // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
           ? <div className="px-[var(--layout-space-loose)]">{form}</div>
           : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
       </div>
-      <p className="text-caption text-fg-muted font-mono">
+      <SpecLabel as="p" className="font-mono">
         {children}
         {g && maxWidth !== null && ` · 可用 ${g.region}px，內容 ${g.content}px，左側 ${g.left}px，右側 ${g.right}px，置中門檻 ${maxWidth + 2 * g.loose}px`}
-      </p>
-    </div>
+      </SpecLabel>
+    </ExampleGroup>
   )
 }
 
@@ -88,13 +89,10 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>結構</H3>
-        <Desc>內容寬度取 <code>maxWidth</code> 與扣除兩側內距後的可用寬度兩者中較小的值。每側至少保留 <code>--layout-space-loose</code>，多出的空間左右平分。</Desc>
+      <ExampleSection title="結構" description={<>內容寬度取 <code>maxWidth</code> 與扣除兩側內距後的可用寬度兩者中較小的值。每側至少保留 <code>--layout-space-loose</code>，多出的空間左右平分。</>}>
         <Region width="720px" maxWidth={480}>工作區設定</Region>
-      </div>
-      <div>
-        <H3>屬性速查</H3>
+      </ExampleSection>
+      <ExampleSection title="屬性速查">
         <DocTable>
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
           <tbody>
@@ -102,7 +100,7 @@ export const Overview: Story = {
             <tr><Td mono>其餘 div 屬性</Td><Td mono>HTMLAttributes</Td><Td mono>—</Td><Td>套用到容器。例如 <code>data-layout-body="fill"</code> 可交由版面決定上下內距。</Td></tr>
           </tbody>
         </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -134,11 +132,9 @@ function InspectorDemo() {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <div>
-      <H3>切換區塊寬度</H3>
-      <Desc>表單上限為 480px。切到「剛好門檻」後改變密度，觀察兩側內距如何影響容器所需的最小寬度。虛線框左右各占 1px，量測值已扣除框線。</Desc>
+    <ExampleSection title="切換區塊寬度" description="表單上限為 480px。切到「剛好門檻」後改變密度，觀察兩側內距如何影響容器所需的最小寬度。虛線框左右各占 1px，量測值已扣除框線。">
       <InspectorDemo />
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -170,9 +166,8 @@ export const WidthStates: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>容器不新增角色、地標或鍵盤停留點。需要為表單命名時，在 <code>form</code> 上使用 <code>aria-labelledby</code> 指向標題，或用 <code>aria-label</code> 提供名稱。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>容器不新增角色、地標或鍵盤停留點。需要為表單命名時，在 <code>form</code> 上使用 <code>aria-labelledby</code> 指向標題，或用 <code>aria-label</code> 提供名稱。</DocText>
+    </ExampleSection>
   ),
 }

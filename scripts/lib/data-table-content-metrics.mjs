@@ -49,6 +49,7 @@ export function captureGapLimitMs(dpr, env = process.env) {
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「相鄰兩個點(輸入起點、輸入期間每一張擷取幀、輸入終點)之間:兩端解碼出來的捲動位置完全相同 → 這一段不算缺口(畫面沒動,沒有東西可擷取);位置有任何差別 → 照這一段的牆鐘時間算(中間動了多久從兩端看不出來,取最長的可能);終點位置讀不到 → 照牆鐘時間。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「判定用各段的最大值,門檻照下一句不動;牆鐘最長的那一段照舊記在每次嘗試的紀錄裡(`maxActiveWallGapMs`)。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「不用位移除以前後的速率去換算時間,也不留位移容許值。」
+ * 2026-12-22 起這一支只在拿不到合成器端的擷取紀錄時才是判準(見 assessContentCoverage 的 gapBasis);拿得到時它的結果是產品數字「捲動中最長多久沒有新畫面」。
  */
 export function captureMotionGaps(samples, { inputStart, inputEnd, finalY }) {
   const sorted = [...samples].sort((a, b) => a.timestampMs - b.timestampMs)
@@ -78,7 +79,7 @@ export function captureMotionGaps(samples, { inputStart, inputEnd, finalY }) {
 // claim that unobserved content latencies below that bound were measured.
 export function assessContentCoverage(
   rawSamples,
-  { inputStart, inputEnd, inputDistance, finalY, dpr }
+  { inputStart, inputEnd, inputDistance, finalY, dpr, captureLoss = null }
 ) {
   // 依時間戳排序後評估;亂序只記數(CDP 幀送達順序不保證),非有限值才是無效樣本
   const reorderedSamples = rawSamples.reduce(
@@ -143,8 +144,13 @@ export function assessContentCoverage(
   // 需要調的原因:dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線
   // (50ee1d3b 五次的最長缺口是 114 / 110 / 116 / 103 / 109ms,而同 job 的固定工作量對照顯示那台機器慢 ~40%)。
   // 其餘覆蓋率守衛(≥10 幀、≥10 個解碼位置、涵蓋 90% 輸入區間與行程、首尾偏移準確)一條都沒動。
+  // 2026-12-22:有合成器端的擷取紀錄時(lib/cdp-trace-summary.mjs captureLoss)直接判「畫面更新了、擷取漏掉多久」;畫面自己沒有更新的那段
+  // 沒有漏看任何東西,不算缺口 —— 那是產品數字(maxActiveGapMs 照舊記、照舊印),由 data-table-fast-scroll.mjs 跟 main 同輪比。門檻同一個。
+  // 沒有擷取紀錄(追蹤沒收到)→ 照舊用兩張幀之間的時間,不當成「沒有漏」。
   const GAP_LIMIT_MS = captureGapLimitMs(dpr);
-  if (maxActiveGapMs == null || maxActiveGapMs > GAP_LIMIT_MS)
+  const gapBasis = captureLoss?.basis === "trace" ? "trace" : "wall";
+  const judgedGapMs = gapBasis === "trace" ? captureLoss.maxUnseenMs : maxActiveGapMs;
+  if (judgedGapMs == null || !(judgedGapMs <= GAP_LIMIT_MS))
     reasons.push(`active PNG gap exceeds ${GAP_LIMIT_MS} ms`);
   if (!first || Math.abs(first.scrollY) > 2)
     reasons.push("initial PNG does not show the starting offset");
@@ -167,6 +173,9 @@ export function assessContentCoverage(
     lastActiveLagMs,
     maxActiveGapMs,
     maxActiveWallGapMs,
+    // 判定用的缺口與它怎麼來的:trace = 畫面更新了、擷取漏掉多久;wall = 兩張幀之間的時間(沒有擷取紀錄)
+    judgedGapMs,
+    gapBasis,
     // 判定用缺口最長的那一段(牆鐘起訖、位移、進判定的值):追蹤診斷看的就是這一段(閘不另算一份)
     longestActiveGap: motion.longest ? { startMs: motion.longest.startMs, endMs: motion.longest.endMs, gapMs: motion.longest.wallMs, motionGapMs: motion.longest.motionMs, jumpPx: motion.longest.jumpPx } : null,
     firstDecodedScrollY: first?.scrollY ?? null,
@@ -287,6 +296,7 @@ export function analyzeContent(rawPixels, setup, inputEnd, input = {}) {
     inputDistance: input.inputDistance,
     finalY: input.finalY,
     dpr: setup.dpr,
+    captureLoss: input.captureLoss ?? null,
   });
   return {
     rows,

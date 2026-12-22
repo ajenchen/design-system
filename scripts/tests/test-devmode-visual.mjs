@@ -468,7 +468,8 @@ async function checkComponentNames(page, canvas) {
 // 用真的表格、觸發器與輪播，確認使用者自己的內容不被說成元件的內部。每則都有一個該認出的元件當對照。
 const OWNERSHIP = [
   ['design-system-components-circularprogress-展示--inline-cell-loading', [['[role="cell"] span.text-fg-muted:not([data-ds-component])', null], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
-  ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="帳號與設定"]', { component: 'DropdownMenuTrigger' }], ['button[aria-label="帳號與設定"] [data-sidebar="menu-label"]', null]]],
+  // 選單列按鈕接手觸發器，觸發器再接手一般按鈕。樣子來自選單列按鈕，觸發器只加行為。
+  ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="帳號與設定"]', { component: 'SidebarMenuButton' }], ['button[aria-label="帳號與設定"] [data-sidebar="menu-label"]', null]]],
   ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
   // 資料再多，表格仍要認得出來。數字與文字不能把讀取的額度用完。
   ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],

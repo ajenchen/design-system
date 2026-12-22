@@ -87,7 +87,7 @@ End: `N components checked, M mismatches.` Under 400 words. Don't fix.
 **Type**: Absolute
 **Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` SSOT anchors list; every pointer must resolve to an actual `##`/`###` heading OR actual filesystem path
 **Rationale home**: N/A — dead link is never acceptable
-**另外兩種指標(2026-12-15 補進本段,原本只住閘檔頭)**:同一行裡反引號包住的檔名(`.ts` / `.tsx` / `.mjs`)緊接反引號包住的識別字 = 程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算(閘 `scripts/gates/static/code-pointer-liveness-invariant.mjs`)。治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在那幾行明講它是舊名 / 已併入別支 / 已退役 / 未實作(閘 `scripts/gates/static/hook-citation-liveness-invariant.mjs`)。兩支閘都是 DS repo 專用,消費端照 Part B 的手動查法。
+**另外兩種指標(2026-12-15 補進本段,原本只住閘檔頭)**:同一行裡反引號包住的檔名(`.ts` / `.tsx` / `.mjs`)緊接反引號包住的識別字 = 程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算(閘 `scripts/gates/static/code-pointer-liveness-invariant.mjs`)。規格提到的範例名稱必須在範例檔裡找得到,寫明是舊名或外部來源的不算(同一支閘)。治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在那幾行明講它是舊名 / 已併入別支 / 已退役 / 未實作(閘 `scripts/gates/static/hook-citation-liveness-invariant.mjs`)。兩支閘都是 DS repo 專用,消費端照 Part B 的手動查法。
 
 **程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=2`;讀不到才 `--execute`。不要另寫搜尋重做一次。
 
@@ -202,7 +202,7 @@ End: `N specs checked, V violations, top offenders: [list]` Under 500 words. Don
 ## 7. Spec Rule B 邊界案例
 
 **Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` → 邊界案例覆蓋 + Scope 預設 (Field family delegates to field-controls, Separator/Skeleton/CircularProgress/ProgressBar claim 無互動狀態, etc.)
+**Canonical source**: `packages/design-system/ds-canonical/references/spec-rules.md`「邊界案例覆蓋(Scope 預設 — 減少重複)」 (Field family delegates to field-controls, Separator/Skeleton/CircularProgress/ProgressBar claim 無互動狀態, etc.)
 **Rationale home**: element .spec.md —「本元件無 X 狀態」/「由 {family} spec 繼承」 one-liner acceptable
 
 ```
@@ -348,7 +348,7 @@ Checks:
 1. Component folder = PascalCase (e.g., `DatePicker/`)
 2. Component file = kebab-case (e.g., `date-picker.tsx`)
 3. Pattern folder + file = kebab-case (e.g., `element-anatomy/item-anatomy.spec.md`)
-4. Hook file = kebab-case (e.g., `use-is-mobile.ts`)
+4. Hook file = kebab-case (e.g., `use-is-touch-device.ts`)
 5. Token folder: single word lowercase / multi camelCase (`color/` / `uiSize/`)
 6. Spec H1 = `# {元件名} 設計原則` pattern
 7. Storybook title = `Design System/{Components|Internal|Patterns|Tokens}/{Name}/{子頁中文}`
@@ -520,11 +520,11 @@ End: `N folders audited, M rename candidates, top 3: [list]`. Under 400 words. D
 ## 20. Spec 硬寫機械化值檢查
 
 **Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` →「spec 只記錄設計原則,可程式化規則寫 .tsx」
+**Canonical source**: `packages/design-system/ds-canonical/references/spec-rules.md`「spec.md 與 .tsx 職責分離」
 **Rationale home**: element/pattern .spec.md — token spec 本身 / pattern rationale 節 / historical bug anchor 可合法保留具體數值,需有一行說明為何在此
 
 ```
-Your job: grep spec.md files for mechanical values that should live in .tsx, not spec. Per canonical `rules/spec-rules.md`「spec 只記錄設計原則,可程式化規則寫 .tsx」.
+Your job: grep spec.md files for mechanical values that should live in .tsx, not spec. Per canonical `references/spec-rules.md`「spec.md 與 .tsx 職責分離」.
 
 Forbidden in spec.md(should migrate to tsx/cva):
 - Hardcoded px values: `\d+px` outside of「藍圖」/「尺寸對照表」/ pattern explanation contexts
@@ -843,13 +843,13 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 ## 41. Story name jargon(spec 內部代號)
 
-**Type**: Absolute / **Canonical**: story-rules.md「禁止」 / **Home**: 無 escape
+**Type**: Absolute / **Canonical**: `skills/story-writing/references/example-selection.md`「把理由寫給讀者」 / **Home**: 無 escape
 
 **MUST chain `node scripts/gates/static/audit-story-quality.mjs --check`**(SKILL.md Dim 41;jargon 清單以該 script 為準,禁 sub-agent 抽樣)。Grep story `name:` field 含 spec 內部代號(例:`L1-L9 | canonical | spec X | Stream Y | W1-W6 | Phase N | Dim N | M-rule`)。Hook `check_story_invariants.sh` R5(post-write)同源。本 dim DS-wide batch verify。
 
 ## 42. 範例佔位符 / 抽象代號
 
-**Type**: Absolute / **Canonical**: story-rules.md「禁止」 / **Home**: 無 escape(用真實業務情境替代)
+**Type**: Absolute / **Canonical**: `skills/story-writing/references/example-selection.md`「把理由寫給讀者」 / **Home**: 無 escape(用真實業務情境替代)
 
 **MUST chain `node scripts/gates/static/audit-story-quality.mjs --check`**(SKILL.md Dim 42;禁 sub-agent 抽樣)。Grep `.stories.tsx` body 含 `Option A/B/C` / `按鈕一` / `Foo/Bar/Baz` / `Lorem ipsum` / `Hello World` / `Test 1/2` 等。對齊 Polaris/Carbon 共識用 Jira/Stripe/Notion 真情境。
 
@@ -1035,7 +1035,7 @@ Enumerate + Read:protected-main `release.yml` exact-tag build-once/publish/readb
 ```
 Your job(NO-SAMPLE 全 component):驗 stories 教的 pattern 與 spec.md「禁止事項」+ story-baseline-registry.json
 antiPatterns 一致(marker 為建議性輔助,存在時順驗其與 spec 一致;缺 marker 非 finding),
-且 anatomy/principles 教的 pattern 未與 spec「禁止事項」矛盾。同一次也照「L1.」的五種信號找手刻繞過 DS 元件的寫法。Enumerate 全 83 component。Report file:line drift。
+且 anatomy/principles 教的 pattern 未與 spec「禁止事項」矛盾。同一次也照「L1.」的五種信號找手刻繞過 DS 元件的寫法。Enumerate 全部 component。Report file:line drift。
 End:`N components, M drift`。Don't fix.
 ```
 

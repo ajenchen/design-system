@@ -32,7 +32,7 @@ export const OVERFLOW_INDICATOR_CIRCLE_PX: Record<'sm' | 'md' | 'lg', number> = 
 
 const triggerText: Record<string, string> = {
   // leading-none 寫在字級後面,行高才不看 tailwind-merge 裝到哪一版(同 Badge/badge.tsx)
-  sm: 'text-[10px] leading-none',
+  sm: 'text-[10px] leading-none', // @token-registry-ok: 20px 圓裡的 +N 用 10px(overflow-indicator.spec.md「sm 用 `text-[10px]` 的理由」)
   md: 'text-caption',
   lg: 'text-caption',
 }

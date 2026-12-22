@@ -12,7 +12,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ProfileCard, ProfileCardDefaultActions } from './profile-card'
 import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence-dot'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, demoPersonActions, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { cn } from '@/lib/utils'
@@ -58,18 +59,15 @@ type InspectorStory = StoryObj<InspectorArgs>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>名片結構</H3>
-        <Desc>卡寬固定為 320px。姓名、聯絡按鈕與底部的「查看更多」保持可見，中間的狀態和資訊欄位可捲動。</Desc>
+    <ExampleStack>
+      <ExampleSection title="名片結構" description="卡寬固定為 320px。姓名、聯絡按鈕與底部的「查看更多」保持可見，中間的狀態和資訊欄位可捲動。">
         <InHoverCardShell>
           {samplePersonCard(ada)}
         </InHoverCardShell>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>區段與顯示條件</H3>
-        <DocTable>
+      <ExampleSection title="區段與顯示條件">
+        <DocTable aria-label="ProfileCard 區段表">
             <thead><tr><Th>區段</Th><Th>內容</Th><Th>觸發條件</Th><Th>分隔</Th></tr></thead>
             <tbody>
               <tr><Td>個人資料</Td><Td>64px 頭像、姓名與副標</Td><Td>永遠顯示</Td><Td>—</Td></tr>
@@ -79,11 +77,10 @@ export const Overview: Story = {
               <tr><Td>查看更多</Td><Td>滿寬的連結按鈕</Td><Td mono>onViewMore 有值</Td><Td mono>border-t border-divider</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <DocTable align="middle">
+      <ExampleSection title="Props 速查">
+        <DocTable aria-label="ProfileCard 屬性表">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -103,11 +100,10 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Layout Token</H3>
-        <DocTable>
+      <ExampleSection title="Layout Token">
+        <DocTable aria-label="ProfileCard 版面 token 表">
             <thead><tr><Th>位置</Th><Th>Token / Value</Th></tr></thead>
             <tbody>
               <tr><Td>Card 寬度</Td><Td mono>w-[320px]</Td></tr>
@@ -120,8 +116,8 @@ export const Overview: Story = {
               <tr><Td>Section 分隔</Td><Td mono>border-t border-divider</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -199,13 +195,11 @@ export const Inspector: InspectorStory = {
 export const SectionMatrix: Story = {
   name: '完整結構',
   render: () => (
-    <div>
-      <H3>核對同一人的資料</H3>
-      <Desc>副標依序列出部門、ID 和員工編號。後兩項應與下方欄位一致，頭像的狀態點也應和狀態標籤相符。</Desc>
+    <ExampleSection title="核對同一人的資料" description="副標依序列出部門、ID 和員工編號。後兩項應與下方欄位一致，頭像的狀態點也應和狀態標籤相符。">
       <InHoverCardShell>
         {samplePersonCard(ada)}
       </InHoverCardShell>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -216,11 +210,9 @@ export const SectionMatrix: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>聯絡狀態</H3>
-        <Desc>頭像和狀態標籤共用同一組形狀與顏色。忙碌與請勿打擾同色，靠白色橫槓區分。</Desc>
-        <DocTable align="middle">
+    <ExampleStack>
+      <ExampleSection title="聯絡狀態" description="頭像和狀態標籤共用同一組形狀與顏色。忙碌與請勿打擾同色，靠白色橫槓區分。">
+        <DocTable aria-label="聯絡狀態色彩表" align="middle">
             <thead><tr><Th>status</Th><Th>顯示文字</Th><Th>形狀</Th><Th>狀態點</Th><Th>語意</Th></tr></thead>
             <tbody>
               <tr><Td mono>online</Td><Td>線上</Td><Td><PresenceDot status="online" size="md" /></Td><Td><TokenCell token="--status-online" /></Td><Td>正常可聯絡</Td></tr>
@@ -230,11 +222,10 @@ export const ColorMatrix: Story = {
               <tr><Td mono>offline</Td><Td>離線</Td><Td><PresenceDot status="offline" size="md" /></Td><Td><TokenCell token="--status-offline" /></Td><Td>離線</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>文字與標籤</H3>
-        <DocTable>
+      <ExampleSection title="文字與標籤">
+        <DocTable aria-label="文字與標籤色彩表">
             <thead><tr><Th>區域</Th><Th>Token / Class</Th><Th>色彩</Th></tr></thead>
             <tbody>
               <tr><Td>Name</Td><Td mono>text-body-lg font-medium</Td><Td><TokenCell token="--foreground" /></Td></tr>
@@ -246,8 +237,8 @@ export const ColorMatrix: Story = {
               <tr><Td>查看更多</Td><Td mono>Button variant=link size=sm</Td><Td><TokenCell token="--primary" /></Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -258,10 +249,8 @@ export const ColorMatrix: Story = {
 export const HoverCardIntegration: Story = {
   name: 'HoverCard 整合（觸發行為）',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>從頭像開啟名片</H3>
-        <Desc>把名片傳給 Avatar 的 <code>hoverCard</code>。滑過或按 Tab 聚焦，確認名片和頭像的狀態一致。</Desc>
+    <ExampleStack>
+      <ExampleSection title="從頭像開啟名片" description={<>把名片傳給 Avatar 的 <code>hoverCard</code>。滑過或按 Tab 聚焦，確認名片和頭像的狀態一致。</>}>
         <div className="border border-border rounded-md p-6 flex items-center gap-8">
           {/* 2026-10-28 前這裡手組 HoverCard + 可聚焦 span + ProfileCard(稽核 M078):Avatar hoverCard 已內建同一組
               (可聚焦、外殼、延遲),手組一份就多一個會漂的地方;名片內容走全 DS 同一支建構器 */}
@@ -270,10 +259,9 @@ export const HoverCardIntegration: Story = {
             <Avatar key={p.id} src={p.avatarSrc} alt={`${p.name}(${label})`} size={40} status={p.status} hoverCard={samplePersonCard(p)} />
           ))}
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>互動分工</H3>
+      <ExampleSection title="互動分工">
         <DocTable>
             <thead><tr><Th>行為</Th><Th>負責元件</Th></tr></thead>
             <tbody>
@@ -284,8 +272,8 @@ export const HoverCardIntegration: Story = {
               <tr><Td>固定 320px 寬</Td><Td mono>ProfileCard</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -298,10 +286,8 @@ const loadingActions = demoPersonActions(ada.name)
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>長姓名換行</H3>
-        <Desc>文字欄最小高度等於頭像高度。單行文字垂直置中，多行文字撐高標頭，頭像維持 64px。</Desc>
+    <ExampleStack>
+      <ExampleSection title="長姓名換行" description="文字欄最小高度等於頭像高度。單行文字垂直置中，多行文字撐高標頭，頭像維持 64px。">
         <InHoverCardShell>
           <ProfileCard
             name="Alexander Benjamin Christopher Davidson-Williams III"
@@ -309,11 +295,9 @@ export const StateBehavior: Story = {
             avatar={{ src: demoPersonPhoto('Alexander Benjamin Christopher Davidson-Williams III', 128), alt: 'Alexander Benjamin Christopher Davidson-Williams III' }}
           />
         </InHoverCardShell>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>長訊息可捲動</H3>
-        <Desc>狀態訊息不截斷。捲動中間區域時，姓名和底部動作維持在原位。</Desc>
+      <ExampleSection title="長訊息可捲動" description="狀態訊息不截斷。捲動中間區域時，姓名和底部動作維持在原位。">
         <InHoverCardShell>
           <ProfileCard
             name={ada.name}
@@ -326,11 +310,9 @@ export const StateBehavior: Story = {
             statusMessage="本週在台北參加客戶工作坊，白天無法即時回覆訊息。付款服務若有異常，請先聯絡 Alice Chen，其他問題我會在每天下午五點後依序回覆。"
           />
         </InHoverCardShell>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>狀態載入中</H3>
-        <Desc>未取得 status 前先隱藏整個狀態區，其他區段照常顯示。</Desc>
+      <ExampleSection title="狀態載入中" description="未取得 status 前先隱藏整個狀態區，其他區段照常顯示。">
         {/* 2026-10-28 前這則是「無 status、只有 actions」+ 自訂「傳訊 / 加入團隊」(稽核 H06):規格說 status 沒值只會是載入空檔,
             動作一律用預設的傳訊息 + 語音通話(spec「Status section v12 conditional rule」「Action 行」) */}
         <InHoverCardShell>
@@ -343,16 +325,14 @@ export const StateBehavior: Story = {
             onViewMore={loadingActions.onViewProfile}
           />
         </InHoverCardShell>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>預設欄位缺值</H3>
-        <Desc>未傳 defaultFieldValues 時，ID 與員工編號仍保留欄名，值顯示半形「-」。</Desc>
+      <ExampleSection title="預設欄位缺值" description="未傳 defaultFieldValues 時，ID 與員工編號仍保留欄名，值顯示半形「-」。">
         <InHoverCardShell>
           <ProfileCard name="Bob Chen" subtitle="Guest User" status="offline" fields={[]} />
         </InHoverCardShell>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -361,17 +341,16 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計" paragraph>
       {/* 原本一整段 whitespace-pre-line 字串(開頭「詳 profile-card.spec.md」是內部檔名、清單是 markdown 字、還夾一段改名紀錄)→ 改成真的清單 */}
-      <ul className="list-disc pl-5">
+      <TutorialList>
         <li>滑過頭像或按 Tab 聚焦就會展開名片。移開滑鼠、移走焦點或按 Esc 可關閉。</li>
         <li>焦點留在頭像。浮層內的按鈕設為 <code>tabindex="-1"</code>，若需鍵盤操作，改用 Popover 或 Dialog。</li>
         <li>預覽名片時無須主動播報，省略 <code>aria-live</code></li>
         <li>資訊欄位用 DescriptionList(<code>{'<dl> / <dt> / <dd>'}</code>),讀屏器讀成「欄名、值」</li>
         <li>只有圖示的動作鈕必帶讀屏名稱(例:「傳訊息給 Ada Chen」)</li>
         <li>狀態以形狀及文字輔助辨識，對比應符合 WCAG AA。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

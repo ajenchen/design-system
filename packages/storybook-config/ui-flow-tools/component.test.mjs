@@ -92,6 +92,38 @@ test('複合元件以直接描述這個元素的公開元件為準', () => {
   assert.deepEqual(identify(tree(element(forward, { asChild: true, children: link }), link).a), { component: 'Button' })
 })
 
+test('元件用觸發器包住自己寫的標籤時，標在寫它的元件，不標成觸發器', () => {
+  // 輸入框自己替 <input> 加提示。觸發器只加事件和識別碼，不改樣子。
+  const field = element('input', { className: 'field', style: { width: 80 }, value: '甲' })
+  const inner = element(DialogTrigger, { asChild: true, children: field })
+  const copy = (props) => element('input', { ...field.props, style: { width: 80 }, onFocus: a, 'aria-describedby': 'tip', ...props })
+  assert.deepEqual(identify(tree(Field, 'div', inner, copy()).input), { within: 'Field' })
+  // 外框本身就是被包住的標籤時，標元件本身。
+  assert.deepEqual(identify(tree(Field, inner, copy()).input), { component: 'Field' })
+  // 產品自己寫的仍標觸發器，放進別的元件裡也一樣。
+  assert.deepEqual(identify(tree(Product, 'div', inner, copy()).input), { component: 'DialogTrigger / SheetTrigger' })
+  assert.deepEqual(identify(tree(element(Dialog, { children: inner }), 'div', inner, copy()).input), { component: 'DialogTrigger / SheetTrigger' })
+  // 改過值、畫面還留著上一次的內容時，答案不變。
+  const { input } = tree(Field, 'div', inner, copy())
+  const now = element('input', { ...field.props, value: '乙' })
+  const fiber = input.__reactFiber$x1.return
+  fiber.alternate = { ...fiber, memoizedProps: { asChild: true, children: field } }
+  fiber.memoizedProps = { asChild: true, children: now }
+  assert.deepEqual(identify(input), { within: 'Field' })
+})
+
+test('按鈕接手連結時仍標按鈕，寫在別的元件裡或再包一層觸發器也一樣', () => {
+  const link = element('a', { href: '#', className: 'mine' })
+  const button = element(forward, { asChild: true, children: link })
+  const styled = element('a', { ...link.props, className: 'button mine' })
+  assert.deepEqual(identify(tree(Field, 'div', button, styled).a), { component: 'Button' })
+  const trigger = element(DialogTrigger, { asChild: true, children: link })
+  const around = element(forward, { asChild: true, children: trigger })
+  assert.deepEqual(identify(tree(Field, 'div', around, element(DialogTrigger, { ...trigger.props, className: 'button' }), styled).a), { component: 'Button' })
+  // 只用 style 給樣子的元件也算。
+  assert.deepEqual(identify(tree(Field, 'div', button, element('a', { ...link.props, style: { color: 'red' } })).a), { component: 'Button' })
+})
+
 test('使用者傳入的圖示依點選到的控制項說明位置', () => {
   const Icon = () => {}
   const { button, svg } = tree(element(forward, { startIcon: Icon }), 'button', Icon, 'svg')

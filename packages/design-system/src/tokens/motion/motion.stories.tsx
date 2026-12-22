@@ -11,11 +11,11 @@ import {
   HoverCardContent,
   HOVER_CARD_SURFACE_CLASS,
 } from '@/design-system/components/HoverCard/hover-card'
-import { TutorialPage, TutorialSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, Td, TutorialPage, TutorialSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS, MOTION_DELAY_SKIP_MS } from '@/design-system/tokens/motion/motion'
 
-// 規則的內容是一段示範,子節點照順序以 tight 排
+// 規則的內容是一段示範
 const TutorialRule = createTutorialRule()
 
 const meta: Meta = {
@@ -44,13 +44,11 @@ function MotionRow({ label, token, value }: { label: string; token: string; valu
   }, [token, value])
 
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-[var(--layout-space-tight)] border-b border-border py-[var(--layout-space-tight)] last:border-0">
-      <div className="min-w-0">
-        <p>{label}</p>
-        <code className="block whitespace-normal wrap-anywhere text-caption text-fg-secondary">{token}</code>
-      </div>
-      <span ref={readout} className="font-mono text-caption">{value ?? (computed || '未定義')}</span>
-    </div>
+    <tr>
+      <Td>{label}</Td>
+      <Td mono>{token}</Td>
+      <Td mono><span ref={readout}>{value ?? (computed || '未定義')}</span></Td>
+    </tr>
   )
 }
 
@@ -59,27 +57,33 @@ export const Overview: Story = {
   render: () => (
     <TutorialPage>
       <TutorialSection title="等多久才顯示或關閉">
-        <div className="max-w-2xl">
-          <MotionRow label="顯示文字提示" token="MOTION_DELAY_PLAIN_MS" value={`${MOTION_DELAY_PLAIN_MS}ms`} />
-          <MotionRow label="顯示預覽卡" token="MOTION_DELAY_RICH_MS" value={`${MOTION_DELAY_RICH_MS}ms`} />
-          <MotionRow label="移出預覽卡後，等一會再關閉" token="MOTION_DELAY_CLOSE_MS" value={`${MOTION_DELAY_CLOSE_MS}ms`} />
-          <MotionRow label="文字提示關閉後，這段時間內移到下一個提示可立即顯示" token="MOTION_DELAY_SKIP_MS" value={`${MOTION_DELAY_SKIP_MS}ms`} />
-        </div>
+        <DocTable aria-label="等多久才顯示或關閉">
+          <tbody>
+            <MotionRow label="顯示文字提示" token="MOTION_DELAY_PLAIN_MS" value={`${MOTION_DELAY_PLAIN_MS}ms`} />
+            <MotionRow label="顯示預覽卡" token="MOTION_DELAY_RICH_MS" value={`${MOTION_DELAY_RICH_MS}ms`} />
+            <MotionRow label="移出預覽卡後，等一會再關閉" token="MOTION_DELAY_CLOSE_MS" value={`${MOTION_DELAY_CLOSE_MS}ms`} />
+            <MotionRow label="文字提示關閉後，這段時間內移到下一個提示可立即顯示" token="MOTION_DELAY_SKIP_MS" value={`${MOTION_DELAY_SKIP_MS}ms`} />
+          </tbody>
+        </DocTable>
       </TutorialSection>
       <TutorialSection title="動畫持續多久">
-        <div className="max-w-2xl">
-          <MotionRow label="提示、選單等小浮層進出" token="--motion-duration-overlay" />
-          <MotionRow label="樹狀清單或摺疊區塊展開與收合" token="--motion-duration-disclosure" />
-          <MotionRow label="對話框、側板進出或對話框變寬" token="--motion-duration-surface" />
-        </div>
-        <p>系統開啟「減少動態」時，略過這些動畫。</p>
+        <DocTable aria-label="動畫持續多久">
+          <tbody>
+            <MotionRow label="提示、選單等小浮層進出" token="--motion-duration-overlay" />
+            <MotionRow label="樹狀清單或摺疊區塊展開與收合" token="--motion-duration-disclosure" />
+            <MotionRow label="對話框、側板進出或對話框變寬" token="--motion-duration-surface" />
+          </tbody>
+        </DocTable>
+        <DocText>系統開啟「減少動態」時，略過這些動畫。</DocText>
       </TutorialSection>
       <TutorialSection title="速度怎麼變">
-        <div className="max-w-2xl">
-          <MotionRow label="進場時先快後慢" token="--motion-easing-enter" />
-          <MotionRow label="離場時加速" token="--motion-easing-exit" />
-          <MotionRow label="原地展開或調整寬度時，起步和結束都較慢" token="--motion-easing-standard" />
-        </div>
+        <DocTable aria-label="速度怎麼變">
+          <tbody>
+            <MotionRow label="進場時先快後慢" token="--motion-easing-enter" />
+            <MotionRow label="離場時加速" token="--motion-easing-exit" />
+            <MotionRow label="原地展開或調整寬度時，起步和結束都較慢" token="--motion-easing-standard" />
+          </tbody>
+        </DocTable>
       </TutorialSection>
     </TutorialPage>
   ),

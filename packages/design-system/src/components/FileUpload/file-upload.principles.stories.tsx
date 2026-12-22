@@ -7,7 +7,7 @@ import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Button } from '@/design-system/components/Button/button'
 import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/FileUpload/設計原則',
@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>從裝置選檔或接收拖放時，先決定一次收幾個檔案，再決定下一批如何處理。</p>
+        <DocText>從裝置選檔或接收拖放時，先決定一次收幾個檔案，再決定下一批如何處理。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/FileUpload/展示" name="單檔上傳">履歷</StoryLink>只取第一個合格檔案，新檔取代舊檔。</li>
           <li><StoryLink kind="Design System/Components/FileUpload/展示" name="批次上傳">相簿</StoryLink>允許多選，每批照片接在原有清單後。要換拖放區圖示也可參考此例。</li>
@@ -38,7 +38,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>已有附件只需要查看時，用 FileViewer。只需列出檔名、進度或提供移除操作時，用 FileItem。</p>
+        <DocText>已有附件只需要查看時，用 FileViewer。只需列出檔名、進度或提供移除操作時，用 FileItem。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialRule
