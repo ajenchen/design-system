@@ -55,6 +55,7 @@ import type {
   FileRendererProps,
 } from './file-viewer-types'
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { pressLandedInDom } from "@/design-system/lib/pointer-press"
@@ -94,6 +95,8 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
 
 /** shell 解析好的 labels,給 FallbackRenderer 讀(renderer 由 registry 解析,props 是公開契約,不經 props 傳) */
 const FileViewerLabelsContext = React.createContext<Required<FileViewerLabels> | null>(null)
+/** 有沒有下載鈕(`allowDownload`);兜底畫面用它決定要不要叫人下載 */
+const FileViewerAllowDownloadContext = React.createContext(true)
 
 /**
  * Fallback renderer — 無 renderer 能處理時兜底。
@@ -103,6 +106,7 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
   // 說明字 = shell 解析好的 labels(`labels` prop → I18nProvider `file-viewer.previewUnavailable` → 預設),經檔內 context 傳下來;
   // renderer 的公開契約(FileRendererProps)不加欄位
   const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
+  const allowDownload = React.useContext(FileViewerAllowDownloadContext)
   // Contract(file-viewer-types.ts `onCapabilitiesChange` doc):「第一個 renderer mount
   // 時必須 emit」。fallback 不支援 zoom → emit { zoom: false };不 emit 的話 shell 會沿用
   // 上一個 renderer 的 capability(image → 未知檔切換時 toolbar 殘留 zoom controls,
@@ -125,7 +129,7 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
         data-file-content=""
         icon={FileText}
         title={file.name}
-        description={labels.previewUnavailable(file.mimeType || 'unknown')}
+        description={(allowDownload ? labels.previewUnavailable : labels.previewUnavailableNoDownload)(file.mimeType || 'unknown')}
       />
     </ScrollArea>
   )
@@ -808,6 +812,8 @@ export interface FileViewerLabels {
   scrollRight?: string
   /** 沒有 renderer 能預覽時(兜底畫面)的說明;參數 = 檔案的 MIME 類型(沒有時是 `unknown`) */
   previewUnavailable?: (mimeType: string) => string
+  /** 同上,但 `allowDownload={false}`(沒有下載鈕)時用 —— 不叫人下載 */
+  previewUnavailableNoDownload?: (mimeType: string) => string
   /** InfoPanel 說明欄位的標籤 */
   descriptionLabel?: string
   /** InfoPanel 檔案資訊「檔名」列 */
@@ -846,6 +852,7 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   // 縮圖列左右箭頭:預設字住 horizontal-overflow(三個消費者同一句)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   previewUnavailable: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。請下載後檢視。`,
+  previewUnavailableNoDownload: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。`,
   descriptionLabel: '說明',
   fileNameLabel: '檔名',
   fileTypeLabel: '類型',
@@ -1276,7 +1283,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                   setOpen(false)
                 }}
               >
-                {showArrows && activeIndex > 0 && (
+                {showArrows && (
                   <div
                     className={cn(
                       'absolute left-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
@@ -1285,6 +1292,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
                       armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
                       'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
+                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
+                      HIDE_AT_END_UNLESS_KEYBOARD,
                     )}
                   >
                     <Button
@@ -1293,6 +1302,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       iconOnly
                       startIcon={ChevronLeft}
                       aria-label={labels.previousFile}
+                      disabled={activeIndex <= 0}
                       onClick={() => setIndex(activeIndex - 1)}
                     />
                   </div>
@@ -1303,6 +1313,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       loading 由 renderer 自理;chunk 載入期間的空 viewport 與 <img> 載入期間視覺一致。 */}
                   <React.Suspense fallback={null}>
                     <FileViewerLabelsContext.Provider value={labels}>
+                    <FileViewerAllowDownloadContext.Provider value={allowDownload}>
                       <Renderer.component
                         file={file}
                         zoom={zoom}
@@ -1310,16 +1321,19 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                         fitRequest={fitRequest}
                         onCapabilitiesChange={setCapabilities}
                       />
+                    </FileViewerAllowDownloadContext.Provider>
                     </FileViewerLabelsContext.Provider>
                   </React.Suspense>
                 </div>
-                {showArrows && activeIndex < files.length - 1 && (
+                {showArrows && (
                   <div
                     className={cn(
                       'absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
                       'transition-opacity duration-150 motion-reduce:duration-0',
                       armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
                       'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
+                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
+                      HIDE_AT_END_UNLESS_KEYBOARD,
                     )}
                   >
                     <Button
@@ -1328,6 +1342,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       iconOnly
                       startIcon={ChevronRight}
                       aria-label={labels.nextFile}
+                      disabled={activeIndex >= files.length - 1}
                       onClick={() => setIndex(activeIndex + 1)}
                     />
                   </div>

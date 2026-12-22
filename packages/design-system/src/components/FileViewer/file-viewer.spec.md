@@ -155,7 +155,7 @@ viewport 左右的 `<` `>` 切檔案箭頭**預設 opacity-0**,由 React state `
 
 - **理由**:常駐箭頭干擾 media(檔案)閱讀。**用 JS idle-timer 而非純 CSS `group-hover`**:CSS hover 在滑鼠停留時箭頭恆顯,idle-timer 才能做到「停留也淡出」的世界級沉浸體驗
 - **a11y**:鍵盤聚焦時強制顯示(`has-[:focus-visible]:opacity-100` + `pointer-events-auto`,不 hover 也知道有箭頭可用)。不用 `focus-within`(2026-10-21,r1b DT-06 同族):滑鼠點過箭頭也會成立,箭頭就不再隨 2.5s idle 淡出(理由的住所 = `../../patterns/element-anatomy/item-anatomy.tsx` `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
-- **邊界**:第一/最後一張時直接不 render(非 disabled state,避免視覺噪音)
+- **邊界**:第一/最後一張時收起、不佔點擊(滑鼠按到底立刻不見,避免視覺噪音);用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收 —— 同 `../Carousel/carousel.spec.md`「Arrow 行為」與 `../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」
 - 對齊 `components/Carousel/carousel.spec.md`「Arrow 行為」canonical
 
 ---
@@ -342,7 +342,7 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 | **Loading**(圖片載入中) | 由 renderer 自己處理(例:`<img>` 的自然 loading,未來 PDFRenderer 可在內部秀 skeleton)。shell 不提供全頁 loading state(shell / renderer 分工見「Renderer Registry」+「ImageRenderer 規則」) |
 | **Empty**(`files.length === 0`) | 不渲染整個 viewer(return null);consumer 透過 `open=false` 控制 |
 | **Error**(圖片載入失敗 / renderer crash) | MVP 不處理——renderer 自己處理;未來可加 error boundary 幫 Fallback 兜底 |
-| **Unknown file type** | FallbackRenderer 自動兜底,顯示 Empty + 下載提示(resolution 順序見「Renderer Registry」) |
+| **Unknown file type** | FallbackRenderer 自動兜底,顯示 Empty + 「請下載後檢視」;`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)(resolution 順序見「Renderer Registry」) |
 
 **Dark mode**:整個 viewer chrome 鎖 dark,不隨頁面 theme 切。
 

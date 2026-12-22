@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 45 個 componentKey、465 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 45 個 componentKey、466 個鍵(其中 75 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -113,7 +113,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `field` | `characterCount()` · `characterCountOverLimit()` · `characterCountWithMax()` · `overLimitError()` |
 | `file-item` | `actionAriaLabel()` · `download()` · `retry()` · `uploadProgress()` |
 | `file-upload` | `buttonLabel` · `descriptionMultiple` · `descriptionSingle` · `fileListLabel` · `loadingTitle` · `removeAriaLabel()` · `title` |
-| `file-viewer` | `close` · `descriptionLabel` · `descriptionPlaceholderEdit` · `descriptionPlaceholderReadOnly` · `detailPanel` · `detailPanelClose` · `detailsHeading` · `dialogTitle()` · `download` · `extensionFallback` · `fileInfoHeading` · `fileNameLabel` · `fileSizeLabel` · `fileTypeLabel` · `filmstripLabel` · `fitPage` · `fitWidth` · `infoToggleCollapse` · `infoToggleExpand` · `nextFile` · `previewUnavailable()` · `previousFile` · `scrollLeft` · `scrollRight` · `zoomIn` · `zoomInput` · `zoomMenu` · `zoomOut` |
+| `file-viewer` | `close` · `descriptionLabel` · `descriptionPlaceholderEdit` · `descriptionPlaceholderReadOnly` · `detailPanel` · `detailPanelClose` · `detailsHeading` · `dialogTitle()` · `download` · `extensionFallback` · `fileInfoHeading` · `fileNameLabel` · `fileSizeLabel` · `fileTypeLabel` · `filmstripLabel` · `fitPage` · `fitWidth` · `infoToggleCollapse` · `infoToggleExpand` · `nextFile` · `previewUnavailable()` · `previewUnavailableNoDownload()` · `previousFile` · `scrollLeft` · `scrollRight` · `zoomIn` · `zoomInput` · `zoomMenu` · `zoomOut` |
 | `inline-edit` | `edit()` |
 | `link-input` | `clear` · `editLink` · `errorText` · `opensInNewTab` |
 | `notice` | `dismissAriaLabel` |
