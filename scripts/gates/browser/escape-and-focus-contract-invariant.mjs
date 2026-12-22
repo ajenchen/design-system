@@ -566,8 +566,8 @@ const MUTANTS = [
     id: 'menu-close-no-relay',
     what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    // F-remove-table-own 的第二步也從 ⋯ 選單移除,產品給的退路就是在選單關閉這一步交焦點 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-table-own'],
+    // F-remove-table-own 的第二步與「混合內容」範例的取消收藏也從 ⋯ 選單移除,產品給的退路就是在選單關閉這一步交焦點 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus'],
     apply: (src) => replaceOnce(src, /\n {6}const replacement = takeRemovedOpenerReplacement\([^\n]*\n {6}if \(!replacement\) return\n {6}event\.preventDefault\(\)\n {6}replacement\.focus\(\)\n/, '\n'),
   },
   {
