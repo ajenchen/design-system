@@ -129,6 +129,7 @@ export function validateUiGeometryContract(contract) {
       if (!TOKEN.test(rule.token ?? '')) fail(`${rule.id} 的 token 不對`)
       if (!nonEmpty(rule.surface?.spec) || !Number.isInteger(rule.surface.units) || rule.surface.units < 1) fail(`${rule.id} 的 surface 不對`)
       for (const key of ['fieldSelect', 'fieldRootSelect', 'actionSelect']) if (!nonEmpty(rule[key])) fail(`${rule.id} 缺 ${key}`)
+      if ('openerSelect' in rule && !nonEmpty(rule.openerSelect)) fail(`${rule.id} 的 openerSelect 是空的(沒有例外就不要寫這個欄位)`)
       if ('titleSelect' in rule && !nonEmpty(rule.titleSelect)) fail(`${rule.id} 的 titleSelect 是空的(不量標題就不要寫這個欄位)`)
     }
   }
@@ -439,6 +440,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
       const starts = []
       for (const control of document.querySelectorAll(rule.fieldSelect)) {
         if (chrome(control) || !shown(control)) continue
+        if (rule.openerSelect && control.matches(rule.openerSelect) && !control.value) continue // 只開對話框、不在原地打字的搜尋框 = 按鈕(規格同一列「例外」)
         starts.push({ kind: 'field', item: control.closest(rule.fieldRootSelect) || control })
       }
       for (const title of rule.titleSelect ? document.querySelectorAll(rule.titleSelect) : []) {
