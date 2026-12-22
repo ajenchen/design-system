@@ -348,7 +348,8 @@ const DialogContent = React.forwardRef<
         "outline-none",
         // 進出場 = 從中心淡入 + 輕微縮放,**不位移**(dialog.spec.md「動畫」段;何時播 / 時長 / 曲線 / 收尾 / reduced-motion 由
         // surfaceMotion 消費 --motion-duration-surface / --motion-easing-enter / --motion-easing-exit,這裡只寫幾何)。
-        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:早期抄來的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
+        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
+        // (https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/dialog.tsx#L41)
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。這兩組 class 已拿掉。
