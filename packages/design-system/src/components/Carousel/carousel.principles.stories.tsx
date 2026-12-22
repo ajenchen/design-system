@@ -118,6 +118,7 @@ export const ArrowHoverOnly: Story = {
         note="箭頭只疊在照片或背景上。把標題放在下緣，切換圖片時就能讀完城市名稱。"
       >
         <ExampleGroup className="w-[480px] max-w-full">
+          <DocText>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</DocText>
           <Carousel opts={{ loop: true }}>
             <CarouselContent>
               {cityPhotos.map((c) => (
@@ -130,7 +131,6 @@ export const ArrowHoverOnly: Story = {
             <CarouselNext />
             <CarouselDots />
           </Carousel>
-          <ExampleCaption>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
       <TutorialRule title="以寬度標示目前位置" note="即使照片底色使色差不明顯，仍然能從指示點的形狀辨認目前是哪張。">
