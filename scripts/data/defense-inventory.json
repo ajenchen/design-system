@@ -524,7 +524,6 @@
     "gate:scripts/gates/static/gen-llms-txt.mjs": "generated-sync",
     "gate:scripts/gates/static/governance-build-graph.mjs": "gov-ssot",
     "gate:scripts/gates/static/hook-ci-replay-invariant.mjs": "gov-reach",
-    "gate:scripts/gates/static/hook-citation-liveness-invariant.mjs": "spec-links",
     "gate:scripts/gates/static/hook-test-fixture-guard-invariant.mjs": "gov-reach",
     "gate:scripts/gates/static/hover-instant-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/hover-own-pair-invariant.mjs": "ui-source",

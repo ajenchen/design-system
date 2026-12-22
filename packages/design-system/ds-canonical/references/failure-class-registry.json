@@ -1831,7 +1831,6 @@
      "test-header-first-gap-invariant.mjs",
      "test-header-tabs-slot-invariants.mjs",
      "test-hook-ci-replay-invariant.mjs",
-     "test-hook-citation-liveness-invariant.mjs",
      "test-hook-test-fixture-guard-invariant.mjs",
      "test-hover-color-pair-invariant.mjs",
      "test-hover-instant-invariant.mjs",
@@ -2067,6 +2066,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group M — Overlay body API discipline(2026-05-01 新增)","sha":"0844738991d9","rest":true,"reason":"只拿掉括號裡的舊檔名沿革「;原 check_overlay_handcraft.sh 2026-05-13 fold」,留「對應 hook `lib/_overlay_handcraft.sh` Check 6(`post_edit_dispatcher.sh` 消費)」;維度、判準與擋法沒變,dispatch-audit-dims 只分派維度,不用改。"},
   {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-adaptive-independent-review","sha":"cc08089f663f","rest":true,"reason":"依據檔清單拿掉五個已退場的來源:「authoritySourceIds[] = deep-audit-model-evidence-plan」、「authoritySourceIds[] = deep-audit-model-evidence-plan-schema」、「authoritySourceIds[] = deep-audit-model-result-schema」、「authoritySourceIds[] = component-dependency-source-inventory」、「authoritySourceIds[] = component-claim-inventory」。兩支測試逐支看過:審查資格的判定、組請求與未認證就擋,都不讀這五個檔,斷言不用改。"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#元件高度地板","sha":"f1c21a2da9fc","reason":"BL-808 規格整理(2026-12-22):出處改指「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;高度地板沒變,只有文字"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#Family 成員","sha":"882ae1a59a08","reason":"BL-808 規格整理(2026-12-22):表格補漏列的 `PeoplePicker`(「| `PeoplePicker` | sm / md / lg |」),尺寸與預設照程式;成員清單,只有文字"},
@@ -3453,7 +3453,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md#Phase 4.5 — 進階稽核 6 維(強制 chain,對齊 shared governance `# 稽核 canonical` M6)","sha":"c688c8f1fd19","reason":"D6 改成「跑該檔列的每一個子維」,不再自己寫數目;要讀內容才判得出"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group K — Code quality hygiene(2026-04-24 新增,補 clean code 缺口)","sha":"07621e454028","rest":true,"reason":"「讀 CI 在同一個 commit 的 scope=all 結果、不重跑」只改讀的地方;門檻與判定仍在 code-quality-audit.mjs"},
   {"ref":"packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#References","sha":"0a90edb1c67c","reason":"檔案導覽表:jumpcheck.py 退場那一列刪掉,「改引擎時的 golden test」對上新標題;只有文字,導覽由做片的 AI 讀"},
-  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#2. SSOT dead link","sha":"4cebe9d65209","rest":true,"reason":"「**程式判的部分只讀結果**」與「不要另寫搜尋重做一次。」改的是稽核者怎麼用結果;死連結與程式註解指標仍由 code-pointer-liveness、hook-citation-liveness 等檢查判,條件沒變(這次拿掉「Your job: verify all SSOT pointers in .s」、換成「**程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `nod」) / 2026-12-22:加一句「規格提到的範例名稱必須在範例檔裡找得到」,由 code-pointer-liveness-invariant.mjs 第四條判(對照組 7 格),其他指標的判法不變"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#2. SSOT dead link","sha":"4e6c4a7ae6d7","rest":true,"reason":"「**程式判的部分只讀結果**」與「不要另寫搜尋重做一次。」改的是稽核者怎麼用結果;死連結與程式註解指標仍由 code-pointer-liveness 等檢查判,條件沒變(這次拿掉「Your job: verify all SSOT pointers in .s」、換成「**程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `nod」) / 2026-12-22:加一句「規格提到的範例名稱必須在範例檔裡找得到」,由 code-pointer-liveness-invariant.mjs 第四條判(對照組 7 格),其他指標的判法不變 / 2026-12-22:hook 檔名由兩支各查一半併成 check-dangling-infra-ref.mjs 一支(引文已換新句),放行收緊成「在同一行寫明已不存在 / 未實作,或直接改寫成現在的檔名」"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#References","sha":"464307f23b96","rest":true,"reason":"只刪退場的「- [references/checkpoints.md](references/checkpoints.md)」那一列,內容已搬到本檔「「先不管」語意表」與七道關卡;dispatch-audit-dims.mjs 讀的是維度編號,不讀這份清單"},
   {"ref":"packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#預設值（不必問）","sha":"62835841dad7","reason":"「用哪個服務照 sound.md「旁白服務」目前的決定」只把決定收回一處,決定與原話沒變;選哪個服務由做片的 AI 照做"},
   {"ref":"packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#When to run","sha":"fcf76aa77a44","reason":"重建步驟寫明先套回副本的修改與回饋紀錄:「用 `docs/film/<片名>/` 重建」由做片的 AI 照做;收齊與擋下由 bundle_project.sh 執行,test_bundle_project.sh 驗"},

@@ -2,8 +2,7 @@
 // 檔案也真的在 packages/design-system/ds-canonical/fork/ 底下的那幾支(例:BL-714 (a) 的 check_fork_product_quality.sh,
 // 正本 scripts/fork-hook-overrides/,產品端由 product launcher 依事件觸發)。只認 manifest 登記、而且檔案在的:
 // 出貨了但沒登記的不會被叫到,登記了但檔案不在的是死名,兩種都不算存在。
-// 判定只住這裡(0.1.0-beta.168 起):hook-citation-liveness-invariant.mjs 與 check-dangling-infra-ref.mjs 共用 ——
-// 兩支閘原本都只認 ds-canonical/hooks,1720ec267 起同一個出貨 hook 名在兩支都誤紅;ci3 只修了前一支、判法寫在它檔內,後一支照紅。
+// 用它的閘:check-dangling-infra-ref.mjs(文件引用的 hook 名)、gate-reachability-invariant.mjs(出貨 hook 算進觸發面)。
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 

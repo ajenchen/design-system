@@ -917,7 +917,6 @@
           "scripts/tests/gates/static/test-gen-design-system-barrel.mjs",
           "scripts/tests/gates/static/test-governance-build-graph.mjs",
           "scripts/tests/gates/static/test-hook-ci-replay-invariant.mjs",
-          "scripts/tests/gates/static/test-hook-citation-liveness-invariant.mjs",
           "scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs",
           "scripts/tests/gates/static/test-hover-instant-invariant.mjs",
           "scripts/tests/gates/static/test-hover-own-pair-invariant.mjs",

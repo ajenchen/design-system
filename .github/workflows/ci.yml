@@ -637,11 +637,7 @@ jobs:
           # 2026-09-18 盤點:大量閘/測試腳本沒有任何執行面。棘輪鎖 baseline,新增孤兒立刻紅。
           # 數字以 scripts/data/gate-reachability-baseline.json 為準,不在註解硬寫(會隨棘輪往下走)。
           npm run test:gate-reachability
-          # 同一個病的另一面:上面那支查「閘會不會被呼叫」,這支查「文件講的那道防線,檔案在不在」。
-          # 2026-09-19 錨例 —— hook home 自己的 README 在 Stop 區列 5 支 hook,其中 3 支早在 2026-05-13
-          # 就折進 stop_passive_logging.sh、檔名已不存在,而「折進去」這件事就寫在同一張表的上一列。
-          npm run test:hook-citation-liveness
-          # 同一種病的程式符號版:文件裡「`檔名` `符號`」的指標,符號必須真的定義在那支檔裡(2026-10-21 r1b fields F4:
+          # 同一個病的另一面(文件講的東西,實物在不在)。hook 與腳本檔名由 test-check-dangling-infra-ref.mjs 查,這支查程式符號:文件裡「`檔名` `符號`」的指標,符號必須真的定義在那支檔裡(2026-10-21 r1b fields F4:
           # useOverflowCount 搬到 overflow-tag-list.tsx 後,combobox.spec.md 仍指 combobox.tsx;TreeView 規格仍指早已收進 Command 根的 SelectMenuLiveStatus)。
           npm run test:code-pointer-liveness
           # 同族第三面,也是最根本的一面:閘**宣告不出自己保證什麼**,就不會發現自己用的是代理。

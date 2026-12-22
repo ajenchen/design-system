@@ -118,7 +118,6 @@
     "test:rsync-checksum": "node scripts/gates/static/rsync-checksum-invariant.mjs && node scripts/gates/static/rsync-checksum-invariant.mjs --selftest",
     "test:consumer-pr-merge-evidence": "node scripts/tests/test-consumer-pr-merge-evidence.mjs",
     "test:gate-reachability": "node scripts/gates/static/gate-reachability-invariant.mjs && node scripts/gates/static/gate-reachability-invariant.mjs --selftest",
-    "test:hook-citation-liveness": "node scripts/gates/static/hook-citation-liveness-invariant.mjs && node scripts/gates/static/hook-citation-liveness-invariant.mjs --selftest",
     "test:code-pointer-liveness": "node scripts/gates/static/code-pointer-liveness-invariant.mjs && node scripts/gates/static/code-pointer-liveness-invariant.mjs --selftest",
     "test:anatomy-chip-palette": "node scripts/gates/static/anatomy-chip-palette-invariant.mjs && node scripts/gates/static/anatomy-chip-palette-invariant.mjs --selftest",
     "test:gate-control-group": "node scripts/gates/static/gate-control-group-invariant.mjs && node scripts/gates/static/gate-control-group-invariant.mjs --selftest",
