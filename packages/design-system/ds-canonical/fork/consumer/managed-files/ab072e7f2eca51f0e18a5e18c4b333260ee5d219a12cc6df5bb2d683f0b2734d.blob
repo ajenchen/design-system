@@ -2772,6 +2772,11 @@ try {
     severity: 'INFO',
     message: 'exact release 已由 protected-base 在 disposable checkout 重建、驗證並以已綁定 after-image 套用；請檢視 diff 後透過受保護 PR 合併。',
   })
+  report.diagnostics.push({
+    ruleId: 'GOV-UPGRADE-005',
+    severity: 'INFO',
+    message: `升級還沒完成:接著跑 npm run ds:migrate -- upgrade --root . --source <產品程式路徑> --from ${current.designSystem}，再跑 npm run ds:migrate -- account --root . --from ${current.designSystem}（不帶 --source = 看整個產品）；account 結束碼 0 才算完成，在那之前 governance:check 會擋（governance/consumer-governance.md「Accounting for an upgrade」）。`,
+  })
   cleanupTransaction({ commit: true })
   report.ready = true
   emit()

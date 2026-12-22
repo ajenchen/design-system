@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "75296b9ff00df06f32a45c14b253e33e33cdc7575b396c345ecc7bd5993b2be8",
+      "sha256": "caf8a6373a2561874f2d750fbbb3e8066727576e0f055d6262fccf44a0963b09",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1287,7 +1287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "630e653cb32a604b840e241ae4db1c41d8ab6dab73243fe4b58c532b3881e66b",
+      "sha256": "f2be0e616059636563dd11ed4388367d6face4a4d041c70af6b8f1848d81b15e",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1343,7 +1343,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "797d273b210c88eb234a7d995815c9f968df9996055bbc0e153b59e7d569ff19",
+      "sha256": "337fb7b444d3dec5bdc04b7c5c4a9be22b8d88c4214ce564d5e8069f79a764db",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1423,7 +1423,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ab072e7f2eca51f0e18a5e18c4b333260ee5d219a12cc6df5bb2d683f0b2734d.blob",
-      "sha256": "92daa6839d56e82941aa1ba7da383cc884cbe16d9f86a25bf760073133c6d25c",
+      "sha256": "a19901f731ca5ce5638dcd0537d940725626cfae111f6bb4ab405a35398c32b7",
       "source": "scripts/sync-all.mjs",
       "classification": null,
       "destination": "scripts/sync-all.mjs"
@@ -1599,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "5468ca8a4c1328e1c0e672f6709d697d545ef81204d96c2ff540d29bbfa3fc5e",
+      "sha256": "7a55361a6dfed06d94b93f4e926776d6df89321eb7f3d775c778079409c2b495",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"
@@ -3935,7 +3935,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "7ffac7d3deafbee63e72034b31d6df3f51ae6fcc35c82e66f9b54c06eaa729f1",
+      "sha256": "3a33e4c35c11be16beba20535bed27cdfa9b84cae6b1b2fa01be084862610a42",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3983,7 +3983,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "630e653cb32a604b840e241ae4db1c41d8ab6dab73243fe4b58c532b3881e66b",
+      "sha256": "f2be0e616059636563dd11ed4388367d6face4a4d041c70af6b8f1848d81b15e",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null

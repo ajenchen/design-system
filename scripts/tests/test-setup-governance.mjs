@@ -3297,6 +3297,41 @@ test('lint:imports runs the CSS entry check that ships with the product (2026-12
   assert.equal(run().status, 1, 'tokens are still required')
 })
 
+// 以零件自組的列:產品跟 DS 範例檢查(story-layer-drift-invariant (e))同一支 rowPartIssues,產品由 lint:imports 擋,可以逐行寫理由。DS 那邊的兩面對照在該檢查的 --selftest。
+test('consumer rows built from item parts block on row spacing and avatar mode; a line reason exempts one row', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import { ItemAvatar as Face, ItemContent, ROW_TEXT_PADDING, ROW_PADDING_BY_SIZE, cn } from '@qijenchen/design-system'; "
+  const at = (body, imports = head, file = 'src/members.tsx') => findConsumerUiIssues(file, imports + body)
+  const rules = (...args) => at(...args).map(i => i.rule)
+  const list = (listClass, rowClass, face = '<Face mode="block"/>') => `const l = <ul className="${listClass}">{people.map(p => <li key={p.id} className={cn('flex gap-3 px-4', ${rowClass})}>${face}<ItemContent label={p.name} description={p.team}/></li>)}</ul>`
+  // 弄壞會列、照規格就不列
+  assert.deepEqual(rules(list('flex flex-col', "'py-2'")), ['row-vertical'])
+  assert.deepEqual(rules(list('flex flex-col', 'ROW_TEXT_PADDING.scanning.md')), [])
+  assert.deepEqual(rules(list('flex flex-col divide-y divide-divider', 'ROW_PADDING_BY_SIZE.md')), ['row-divided'])
+  assert.deepEqual(rules(list('flex flex-col divide-y divide-divider', "'py-[var(--layout-space-tight)]'")), [])
+  assert.deepEqual(rules(list('flex flex-col', 'ROW_TEXT_PADDING.scanning.md', '<Face/>')), ['row-avatar'])
+  assert.deepEqual(rules('const r = <div className="flex px-[var(--field-px)]"><ItemContent label="a"/></div>'), ['row-field-px'])
+  // 有分隔線的區塊標頭:tight 是規格寫的
+  assert.deepEqual(rules('const b = <section className="divide-y divide-divider"><div className="flex gap-2 py-[var(--layout-space-tight)]"><Face/><ItemContent label="a" description={d}/></div>{fields}</section>'), [])
+  // 單獨一排大頭像(個人卡標頭,名字那一欄用 minHeight 撐到頭像高)是卡片的內距,不是列;同樣的寫法放進名單、或沒有 minHeight,照舊是列
+  const face = '<Avatar size={64} src={p.src}/><ItemContent label={p.name} description={p.title} style={{ minHeight: 64 }}/>'
+  assert.deepEqual(rules(`const c = <div className="flex flex-col"><div className="flex items-start gap-3 px-4 py-3">${face}</div></div>`), [])
+  assert.deepEqual(rules(`const c = <ul>{people.map(p => <li key={p.id} className="flex items-start gap-3 px-4 py-3">${face}</li>)}</ul>`), ['row-vertical'])
+  assert.deepEqual(rules(`const c = <div className="flex items-start gap-3 px-4 py-3">${face.replace(' style={{ minHeight: 64 }}', '')}</div>`), ['row-vertical'])
+  // 擋:編輯當下的檢查也列;故事檔不列;同名但不是 DS 的元件不算
+  assert(at(list('flex', "'py-2'")).every(i => !i.advisory))
+  assert.deepEqual(findConsumerUiIssues('src/members.tsx', head + list('flex', "'py-2'"), undefined, { includeAdvisories: false }).map(i => i.rule), ['row-vertical'])
+  // 逐行豁免:同一行或正上方一行、要有理由;只放行那一列;沒有對應到的豁免要拿掉
+  const row = '<li className="flex px-4 py-2"><ItemContent label="a"/></li>'
+  const rows = note => `const l = <ul>\n${note}\n${row}\n<li><ItemContent label="b"/></li>\n${row}\n</ul>`
+  assert.deepEqual(at(rows('{/* @row-parts-ok: 對齊旁邊的地圖圖例,負責人指定 */}')).map(i => [i.rule, i.line]), [['row-vertical', 5]])
+  assert.deepEqual(at(rows('{/* @row-parts-ok: */}')).map(i => [i.rule, i.line]), [['row-vertical', 3], ['row-vertical', 5]])
+  assert.deepEqual(at(rows('{/* @layout-space-magic-ok: 上下 8 沿用舊畫面 */}')).map(i => i.line), [3, 5])
+  assert.deepEqual(rules('const r = <ul>\n{/* @row-parts-ok: 對齊旁邊的地圖圖例 */}\n<li className="flex px-4"><ItemContent label="a"/></li></ul>'), ['row-parts-exemption'])
+  assert.deepEqual(rules(list('flex', "'py-2'"), head, 'src/members.stories.tsx'), [])
+  assert.deepEqual(rules(list('flex', "'py-2'"), "import { Button } from '@qijenchen/design-system'; import { ItemAvatar as Face, ItemContent } from './rows'; "), [])
+})
+
 test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {
   const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
   const head = `import { Button as B, DialogFooter, DialogTitle, PopoverContent, SidebarMenuButton, ItemIcon, TruncatedText, InlineEdit, DatePicker, createDataTableColumnHelper } from '@qijenchen/design-system'

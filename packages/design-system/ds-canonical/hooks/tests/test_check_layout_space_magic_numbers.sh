@@ -2172,6 +2172,91 @@ expect_silent "CSS2. @apply inline-flex items-center gap-1 → silent"
 run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { @apply grid gap-1; }'
 expect_block "CSS3. @apply grid gap-1 → BLOCK"
 
+# ── 規格每一列寫的值,檢查都認得(2026-12-22,產品回報:頁面列表的頭像到文字規格寫 gap-3,左右用 token 時卻被擋)──
+# 值直接讀 item-anatomy.spec.md 的表,不在這裡抄一份:規格改了值而登記沒跟上,放行那幾格就紅。
+ITEM_SPEC="$SCRIPT_DIR/../../../src/patterns/element-anatomy/item-anatomy.spec.md"
+SPEC_VALUES=$(python3 - "$ITEM_SPEC" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+page = text.split("### 頁面列表", 1)[1].split("\n## ", 1)[0]
+row = lambda name: next(line for line in page.split("\n") if line.startswith(f"| {name} |")).split("|")[2]
+side = re.findall(r"`(px-[^`]+)`", row("padding-x"))
+gap = re.findall(r"`(gap-[^`]+)`", row("prefix ↔ content gap"))
+owner = text.split("## 垂直 padding 歸屬", 1)[1].split("\n## ", 1)[0]
+tree = next(line for line in owner.split("\n") if line.startswith("| `TreeView`(獨立使用"))
+outer = re.findall(r"`(py-[^`]+)`", tree)
+if len(side) != 2 or len(gap) != 1 or len(outer) != 1:
+    raise SystemExit(f"規格表的值讀不到:{side} {gap} {outer}")
+print(side[0], side[1], gap[0], outer[0])
+PY
+) || { echo "  FAIL  SV0. 規格表的值讀不到"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - SV0"; SPEC_VALUES="x x x x"; }
+read -r SV_SIDE SV_SIDE_TOKEN SV_GAP SV_OUTER <<< "$SPEC_VALUES"
+SV_PARTS='<ItemAvatar mode="block" src={m.photo} alt={m.name} /><ItemContent mode="scanning" label={m.name} description={m.role} />'
+# sv_row <列的 class> [<列裡面的東西>] [<標籤與屬性>]
+sv_row() {
+  local kids="${2:-$SV_PARTS}" tag="${3:-li}"
+  printf 'const Members = () => (\n  <ul className="flex flex-col">\n    {members.map((m) => (\n      <%s className="%s">\n        %s\n      </%s>\n    ))}\n  </ul>\n);' \
+    "$tag" "$1" "$kids" "${tag%% *}"
+}
+sv_case() { # sv_case silent|block <名稱> <內容>
+  run_hook "Write" "$APP_TSX" "content" "$3"
+  if [ "$1" = silent ]; then expect_silent "$2 → silent"; else expect_block "$2 → BLOCK"; fi
+}
+SV_TIGHT='py-[var(--layout-space-tight)]'
+sv_case silent "SV1. 頁面列表列:$SV_GAP + $SV_SIDE" "$(sv_row "flex items-start $SV_GAP $SV_SIDE $SV_TIGHT")"
+sv_case silent "SV2. 頁面列表列:$SV_GAP + $SV_SIDE_TOKEN" "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN $SV_TIGHT")"
+sv_case silent "SV3. 同上,整列可點、滑過有底色" "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN hover:bg-neutral-hover" "" 'button onClick={open}')"
+sv_case silent "SV4. 同上,頭像是產品自己的包裝(由 ItemContent 作證)" \
+  "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN" '<PersonAvatar person={m} /><ItemContent label={m.name} />')"
+sv_case silent "SV5. 列上只有名字零件:只寫 $SV_SIDE" "$(sv_row "flex items-start $SV_SIDE" '<ItemContent label={m.name} />')"
+sv_case silent "SV6. 獨立使用的 TreeView 外層 $SV_OUTER" "const Folders = () => (
+  <div className=\"rounded-md border border-divider $SV_OUTER\"><TreeView items={folders} /></div>
+);"
+SV_LIST="const Members = () => (
+  <ul className=\"flex flex-col rounded-md border border-divider $SV_OUTER\">
+    {members.map((m) => (
+      <li key={m.id} className={cn('flex items-start', ROW_TEXT_PADDING.scanning.md)}>$SV_PARTS</li>
+    ))}
+  </ul>
+);"
+sv_case silent "SV7. 有框的語意清單外層 $SV_OUTER" "$SV_LIST"
+# 反例:每一條都差一個條件
+sv_case block "SVX1. 沒有頭像也沒有 Item 零件" "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN" '<Info size={16} /><span>北區本週五維護</span>')"
+sv_case block "SVX2. 零件在更深一層,不是這一列的" "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN" '<Card><ItemAvatar /></Card><Card />')"
+sv_case block "SVX3. 直排" "$(sv_row "flex flex-col items-start $SV_GAP $SV_SIDE_TOKEN")"
+sv_case block "SVX4. 列距不是規格的值(gap-4)" "$(sv_row "flex items-start gap-4 $SV_SIDE_TOKEN")"
+sv_case block "SVX5. 左右只在寬螢幕才有" "$(sv_row "flex items-start $SV_GAP md:$SV_SIDE_TOKEN")"
+sv_case block "SVX6. 左邊又收成 0" "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN pl-0")"
+sv_case block "SVX7. 上下寫死 py-3" "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN py-3")"
+sv_case block "SVX8. 只有左右、裡面不是列" "$(sv_row "$SV_SIDE" '<p>{m.note}</p>')"
+sv_case block "SVX9. TreeView 旁邊還有別的東西" "const Folders = () => (
+  <div className=\"$SV_OUTER\"><h3>北區資料夾</h3><TreeView items={folders} /></div>
+);"
+sv_case block "SVX10. 有分隔線的清單(列自己給上下)" "${SV_LIST/flex flex-col rounded/flex flex-col divide-y rounded}"
+sv_case block "SVX11. 沒有框的清單" "${SV_LIST/ rounded-md border border-divider/}"
+sv_case block "SVX12. 有框但不是清單" "const Card = () => (
+  <div className=\"border $SV_OUTER\"><ItemContent label={name} /></div>
+);"
+# 對照:拿掉這四筆登記,放行那幾格就紅(證明放行真的來自登記)
+SV_OFF_CORPUS="$TMP_DIR/spec-values-off"
+mkdir -p "$SV_OFF_CORPUS/references" "$SV_OFF_CORPUS/packages/design-system/src/tokens/layoutSpace"
+cp "$SCRIPT_DIR/../../../src/tokens/layoutSpace/layoutSpace.css" "$SV_OFF_CORPUS/packages/design-system/src/tokens/layoutSpace/layoutSpace.css"
+python3 - "$SCRIPT_DIR/../../../src/tokens/utility-registry.json" "$SV_OFF_CORPUS/references/utility-registry.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+policy = data["spacing"]["canonical_micro_geometry"]
+drop = {"page-list-row-token-inset", "page-list-row-inset-only", "tree-wrapper", "framed-row-list"}
+kept = [p for p in policy["spec_registered_patterns"] if p["id"] not in drop]
+assert len(policy["spec_registered_patterns"]) - len(kept) == len(drop)
+policy["spec_registered_patterns"] = kept
+json.dump(data, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)
+PY
+export GOVERNANCE_CORPUS_ROOT="$SV_OFF_CORPUS"
+sv_case block "SVC1. 拿掉登記:$SV_GAP + $SV_SIDE_TOKEN" "$(sv_row "flex items-start $SV_GAP $SV_SIDE_TOKEN")"
+sv_case block "SVC2. 拿掉登記:只寫 $SV_SIDE" "$(sv_row "flex items-start $SV_SIDE" '<ItemContent label={m.name} />')"
+sv_case block "SVC3. 拿掉登記:有框清單 $SV_OUTER" "$SV_LIST"
+unset GOVERNANCE_CORPUS_ROOT
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

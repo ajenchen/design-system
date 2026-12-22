@@ -78,7 +78,7 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
-import { CONTROL_E_REGISTRY, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, accountForUpgrade, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
@@ -206,6 +206,26 @@ test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設�
   const round = runner.slice(runner.indexOf('async function upgradeRound('), runner.indexOf('/** 在消費端跑升級交易本身'))
   const adopt = round.indexOf('applyUpgradeNotes(cell, base.dir, envs.base)')
   assert.ok(adopt > round.indexOf('designSystemFullUpgrade(') && adopt < round.indexOf('runRepoCi('))
+  const account = round.indexOf('commitUpgradeAccount(cell, ctx, base.dir, envs.base)')
+  assert.ok(account > adopt && account < round.indexOf('runRepoCi('), '補完、交代完才跑 CI 步驟')
+})
+
+test('升級回合代替產品逐條交代:寫成 governance:check 收的紀錄,每一條都有理由;原本的待辦照留', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'upgrade-account-'))
+  try {
+    mkdirSync(join(dir, 'apps/template/src'), { recursive: true })
+    mkdirSync(join(dir, 'governance/backlog'), { recursive: true })
+    writeFileSync(join(dir, 'package.json'), '{"name":"fixture","dependencies":{"@qijenchen/design-system":"0.1.0-beta.167"}}\n')
+    writeFileSync(join(dir, 'apps/template/src/App.tsx'), "import { DataTable } from '@qijenchen/design-system'\nexport const App = () => <DataTable />\n")
+    writeFileSync(join(dir, 'governance/backlog/items.json'), '{"schemaVersion":1,"items":[]}\n')
+    const { version } = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/package.json'), 'utf8'))
+    const { to, answered } = await accountForUpgrade(dir, '0.1.0-beta.161')
+    const { dsUpgrade, items } = JSON.parse(readFileSync(join(dir, 'governance/backlog/items.json'), 'utf8'))
+    assert.equal(to, version)
+    assert.ok(answered > 0 && dsUpgrade.entries.length === answered)
+    assert.ok(dsUpgrade.entries.every((row) => row.outcome === 'not-applicable' && row.note))
+    assert.deepEqual([dsUpgrade.from, dsUpgrade.to, items], ['0.1.0-beta.161', version, []])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 const TEMPLATE = join(ROOT, 'template/ds-product-template')
 
