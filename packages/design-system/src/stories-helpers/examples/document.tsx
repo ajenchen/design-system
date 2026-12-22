@@ -8,7 +8,7 @@ import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scr
  * 展示 / 設計原則 / 設計規格頁裡「給讀者看的說明」一律用這裡與 section-heading.tsx / tutorial-page.tsx 的零件,各頁不自己寫 class。
  *
  * ── 消費的 SSOT ──
- * - 樣子:styles/document.css(文件樣式的唯一正本),這裡只套樣式名
+ * - 樣子:stories-helpers/document.css(文件樣式的唯一正本),這裡只套樣式名
  * - 表格橫向捲動:components/ScrollArea(捲得動時才是鍵盤停點,由 ScrollArea 量)
  */
 

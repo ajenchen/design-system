@@ -17,7 +17,7 @@ export { DocDetails, DocText, DocTable, Td, Th } from '../examples/document'
  */
 
 /**
- * 設計規格頁的小標與說明 = 文件樣式的標題與內文(styles/document.css,跟 `ExampleSection` 同一份)。
+ * 設計規格頁的小標與說明 = 文件樣式的標題與內文(stories-helpers/document.css,跟 `ExampleSection` 同一份)。
  * 這兩個跟內容是兄弟節點、各頁直接排在內容前面,所以由它們自己給下一個節點文件的塊距。
  */
 export const H3 = ({ children }: { children: React.ReactNode }) => (
@@ -82,7 +82,7 @@ export interface SpecLabelProps extends React.HTMLAttributes<HTMLElement> {
 
 /**
  * 設計規格頁的說明小字:列名、小標、附註、token 名與解析值都用這一個。
- * 樣子 = 文件樣式的圖說(styles/document.css `document-caption`)。
+ * 樣子 = 文件樣式的圖說(stories-helpers/document.css `document-caption`)。
  * 之前各頁手寫 9 / 10 / 11 / 12px 四種任意值共四百多處,同一種標籤在同一頁就有兩種大小。
  * `className` 只放寬度、排版與字重,不放字級(scripts/gates/static/story-layer-drift-invariant.mjs (d) 擋)。
  */

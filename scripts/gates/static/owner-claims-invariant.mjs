@@ -93,23 +93,46 @@ export function tokenUsesTs(file, text, re) {
   return out
 }
 
-/** 一個 CSS 檔裡命中 re 的自訂屬性宣告(`--x: …`)→ 名字;註解先拿掉(保留行數)。`--color-*` 是 @theme 橋接別名,不算消費者。 */
-export function tokenUsesCss(text, re) {
-  const clean = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+/** CSS 註解換成空白(保留行數與位置) */
+const blankCssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+/** `@utility 名字 { … }` 整段 → [{ name, start, end }](CSS 的樣式名也是頂層宣告;2026-12-22 文件樣式 stories-helpers/document.css) */
+function cssUtilities(clean) {
   const out = []
+  for (const m of clean.matchAll(/^@utility\s+([\w-]+)\s*\{/gm)) {
+    let depth = 0
+    let end = clean.length
+    for (let i = m.index + m[0].length - 1; i < clean.length; i++) {
+      if (clean[i] === '{') depth++
+      else if (clean[i] === '}' && --depth === 0) { end = i + 1; break }
+    }
+    out.push({ name: m[1], start: m.index, end })
+  }
+  return out
+}
+
+/** 一個 CSS 檔裡命中 re 的自訂屬性宣告(`--x: …`)或樣式名(`@utility x { … }`)→ 名字;註解先拿掉。`--color-*` 是 @theme 橋接別名,不算消費者。 */
+export function tokenUsesCss(text, re) {
+  const clean = blankCssComments(text)
+  const utilities = cssUtilities(clean)
+  const out = []
+  let at = 0
   clean.split('\n').forEach((l, i) => {
+    const start = at
+    at += l.length + 1
     if (!re.test(l)) return
     const m = l.match(/^\s*(--[\w-]+)\s*:/)
     if (m && m[1].startsWith('--color-')) return
-    out.push({ line: i + 1, decl: m ? m[1] : null })
+    out.push({ line: i + 1, decl: m ? m[1] : utilities.find((u) => start >= u.start && start < u.end)?.name ?? null })
   })
   return out
 }
 
-/** 某個登記的宣告的原文(TS:頂層宣告整段;CSS:那一行)。找不到 → null */
+/** 某個登記的宣告的原文(TS:頂層宣告整段;CSS:變數那一行、`@utility` 整段)。找不到 → null */
 export function declarationText(file, text, name) {
   if (file.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const clean = blankCssComments(text)
+    const utility = cssUtilities(clean).find((u) => u.name === name)
+    if (utility) return clean.slice(utility.start, utility.end)
     const line = clean.split('\n').find((l) => new RegExp(`^\\s*${name.replace(/[$-]/g, '\\$&')}\\s*:`).test(l))
     return line ?? null
   }
@@ -563,7 +586,7 @@ export function parseBlamePorcelain(text) {
   return out
 }
 
-/** 一個 TS / JS 檔裡具名的宣告(任何深度)+ import 進來的名字;CSS 檔:宣告的自訂屬性與 class 名 */
+/** 一個 TS / JS 檔裡具名的宣告(任何深度)+ import 進來的名字;CSS 檔:宣告的自訂屬性、class 名與 `@utility` 樣式名 */
 export function declaredNames(file, text) {
   const names = new Set()
   if (file.endsWith('.css')) {
@@ -571,6 +594,7 @@ export function declaredNames(file, text) {
     for (const m of clean.matchAll(/(--[\w-]+)\s*:/g)) names.add(m[1])
     for (const m of clean.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) names.add(m[1])
     for (const m of clean.matchAll(/@keyframes\s+([\w-]+)/g)) names.add(m[1])
+    for (const m of clean.matchAll(/@utility\s+([\w-]+)/g)) names.add(m[1])
     return names
   }
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
@@ -783,6 +807,14 @@ export function runSelftest() {
   expect(checkSubtleRegistry(stale, read, srcs).some((p) => p.msg.includes('c.tsx#C') && p.msg.includes('登記過期')), 'C1:登記的宣告沒用 token(bg-secondary-hover 不算 bg-secondary)→ 登記過期')
   const gone = spec('A(`components/A/a.tsx#A`)/ 捲軸(`tokens/t.css#--scrollbar-track`)/ 沒了(`components/A/a.tsx#Gone`)', 'B(`components/B/b.tsx#bVariants`)/ 借用(`components/B/b.tsx#tag`)')
   expect(checkSubtleRegistry(gone, read, srcs).some((p) => p.msg.includes('找不到這個頂層宣告')), 'C1:登記的宣告不存在 → 紅')
+  // CSS 的樣式名(@utility)也是頂層宣告:登記了 → 0 筆;沒登記 → 指名那一段的名字;登記的樣式名沒用 token / 不存在 → 紅
+  const cssFiles = { ...files, 'styles/d.css': '/* bg-muted */\n@utility d-code {\n  @apply px-1 bg-muted;\n}\n@utility d-text {\n  & a {\n    color: red;\n  }\n}\n' }
+  const readCss = (f) => cssFiles[f] ?? null
+  const withCss = (extra) => checkSubtleRegistry(good.replace('捲軸(', `${extra}捲軸(`), readCss, Object.keys(cssFiles)).map((p) => p.msg)
+  expect(withCss('程式碼(`styles/d.css#d-code`)/ ').length === 0, 'C1:CSS 樣式名登記了 → 0 筆')
+  expect(withCss('').some((m) => m.includes('宣告 d-code') && m.includes('沒登記')), 'C1:CSS 樣式名用了 token 卻沒登記 → 紅並指名樣式名')
+  expect(withCss('程式碼(`styles/d.css#d-code`)/ 內文(`styles/d.css#d-text`)/ ').some((m) => m.includes('d.css#d-text') && m.includes('登記過期')), 'C1:登記的樣式名沒用 token → 登記過期')
+  expect(withCss('程式碼(`styles/d.css#d-code`)/ 沒了(`styles/d.css#d-gone`)/ ').some((m) => m.includes('d.css#d-gone') && m.includes('找不到')), 'C1:登記的樣式名不存在 → 紅')
   let threw = false
   try { checkSubtleRegistry('沒有表', read, srcs) } catch (e) { threw = e instanceof InstrumentError }
   expect(threw, 'C1:讀不到登記簿那一列 → 儀器失效,不是 0 筆')
