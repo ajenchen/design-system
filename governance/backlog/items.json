@@ -7091,6 +7091,14 @@
           "goal": {
             "notTaken": "一次性的答覆:同意延期、兩組標準圖可以改"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "「安裝工具的安全例外延到 2027-04-13(約三個月),可以嗎? 你之前同意延期,但當時沒告訴你日期。另外,產品最晚要在 2027-01-06 升到這一版,隔天起上一版的安裝會被擋。」照你建議",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T15:57:50.085Z(雲端 session,user 親口;同一則還答了別的題,這裡只取這一題。引號內是協調者的題目)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
         }
       ],
       "suggestion": "每週查 registry 的 tar 7.x 版本清單與 npm 最新版宣告的 tar 範圍;有修正版就照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑後換掉 TAR_ADVISORY_DISPOSITIONS 的 accepted-risk 列。",
@@ -7223,6 +7231,54 @@
               "reason": "「可以改」只涵蓋兩組新元件的標準圖,歸 BL-757"
             }
           ]
+        },
+        {
+          "source": 4,
+          "sentence": "「安裝工具的安全例外延到 2027-04-13(約三個月),可以嗎?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/governance-dependency-bootstrap.mjs:441",
+              "anchor": "quoteSource 前段(都是有條件的同意);到期 2027-04-13 自動擋"
+            }
+          ],
+          "reason": "「「安裝工具的安全例外延到 2027-04-13(約三個月),可以嗎?」:到期日已改成 2027-04-13,到期當天放行、隔天自動擋"
+        },
+        {
+          "source": 4,
+          "sentence": "你之前同意延期,但當時沒告訴你日期。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/governance-dependency-bootstrap.mjs:441",
+              "anchor": "quoteSource 前段(都是有條件的同意);到期 2027-04-13 自動擋"
+            }
+          ],
+          "reason": "「你之前同意延期,但當時沒告訴你日期。」:到期日已改成 2027-04-13,到期當天放行、隔天自動擋"
+        },
+        {
+          "source": 4,
+          "sentence": "另外,產品最晚要在 2027-01-06 升到這一版,隔天起上一版的安裝會被擋。」",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/governance-dependency-bootstrap.mjs:441",
+              "anchor": "quoteSource 前段(都是有條件的同意);到期 2027-04-13 自動擋"
+            }
+          ],
+          "reason": "「另外,產品最晚要在 2027-01-06 升到這一版,隔天起上一版的安裝會被擋。」」:到期日已改成 2027-04-13,到期當天放行、隔天自動擋"
+        },
+        {
+          "source": 4,
+          "sentence": "照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/governance-dependency-bootstrap.mjs:441",
+              "anchor": "quoteSource 前段(都是有條件的同意);到期 2027-04-13 自動擋"
+            }
+          ],
+          "reason": "「照你建議」:到期日已改成 2027-04-13,到期當天放行、隔天自動擋"
         }
       ]
     },
@@ -32498,7 +32554,35 @@
         "結案:packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md「快捷鍵提示 API」寫明提示字算在名稱裡、不加 aria-hidden、不輸出 aria-keyshortcuts"
       ],
       "verifiedAt": "2f991b841",
-      "doneRef": "0.1.0-beta.168"
+      "doneRef": "0.1.0-beta.168",
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "照你建議",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 「選單右邊的快捷鍵,要不要讓報讀軟體也唸出來」那張卡的留言 2026-12-22T17:21:16Z(user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:71",
+              "anchor": "**快捷鍵提示 API(只有一條)**"
+            }
+          ],
+          "reason": "「照你建議」:快捷鍵本來就在選單項的名稱裡(瀏覽器實測是「複製 ⌘C」),卡片寫聽不到是寫錯;畫面與程式都沒改,規格寫明。沒有用真的報讀軟體聽過",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的規格核對機(報告:ajenchen/workspace claude/b168-review 的 b168-review/user-words-841.md)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-723",
@@ -36953,6 +37037,14 @@
           "goal": {
             "notTaken": "要查證整理做到哪裡,查證結果在 evidence;不另開目標"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "然後檢查所有待辦並清理整理",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T00:32(接手指示,補充;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
         }
       ],
       "evidence": [
@@ -36988,7 +37080,8 @@
         "2026-12-22 開場固定載入檔省 689 bytes(76,961 → 76,272):CLAUDE.md 重講 AGENTS.md 開頭的三處改成指過去;上限 76,970 不動,空位留給同版其他包",
         "2026-12-22 `.claude/logs` 到期前要先改指向的 6 份:failure-class-coverage-matrix.json(failure-class-registry.json 引)、D2-decision.txt(select.spec.md)、a11y-audit.json(tabs.spec.md)、treeview-keyboard-dnd-design.md(tree-view.spec.md、tree-view.tsx)、enter-commit-navigation-benchmark.json(data-table.spec.md 與兩支檢查)、dim74-overlay-backlog.md(scripts/generators/backlog.mjs)",
         "2026-12-22 判不做、理由:夜間同一支檢查多跑一次(約 9 秒,拿掉要多加一條例外);各檔自帶的位元組排序與欄位封閉小函式(有的回布林、有的丟錯,或檔案要能單獨出貨);--brief 縮短(原話與逐句表是規格基準,work-process 第 1 點);已完成的待辦拆檔(約 40 支程式直接讀,Git 壓縮後不大);其餘 .claude/logs(已有到期日 2027-06-05,到期前先改指向的 6 份在上一句)",
-        "2026-12-22 併項判定(12 項 6 組):BL-287 併入 BL-122;BL-047 已結;其餘四組只有「等的那件事」相同、根因不同,不併"
+        "2026-12-22 併項判定(12 項 6 組):BL-287 併入 BL-122;BL-047 已結;其餘四組只有「等的那件事」相同、根因不同,不併",
+        "2026-12-22 user 接手指示裡的「然後檢查所有待辦並清理整理」就是這一輪的待辦與計畫檔部分,原話補進 source;核對過才改成已落地"
       ],
       "quoteCoverage": [
         {
@@ -37035,6 +37128,12 @@
           "state": "out-of-scope",
           "to": "BL-789",
           "reason": "「查證一下」:查證結果寫在本項 evidence 2026-12-22,並在對話回答"
+        },
+        {
+          "source": 3,
+          "sentence": "然後檢查所有待辦並清理整理",
+          "state": "open",
+          "reason": "「然後檢查所有待辦並清理整理」:待辦與計畫檔那一輪做完:過期狀態、重複項與沒人讀的檔逐筆處理,判定都在本項證據;等沒參與的人核對。接手 BL-808(本項,排 0.1.0-beta.168)"
         }
       ],
       "oldIds": [],
@@ -37451,6 +37550,14 @@
           "quote": "確定這是按照目標做出來的最終版的話，可以",
           "ref": "使用者 2026-12-22T15:31:22Z 在成品彙整頁的留言,討論串 d9c88e5a-3e2a-4b73-8153-eb8b814a2e52;由 session_01HSRtrCJcFeguGwtw73NBGf 轉述,本 session 沒有直接看到",
           "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "1. 還是其實這些備註點應該畫在畫面外面，用引導線去連結要備注的元件？跟figma的備注一樣？\n2. 照你建議\n3. 照你建議",
+          "ref": "session session_01HSRtrAcTjkzqjmt7LoMyC8 2026-12-22T06:56:52.757Z(雲端 session,user 親口;由那一台的清點檔轉述);第 2、3 題的題目見那一台的 tasks-ui-flow/BL-815.md「使用者的決定」",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
         }
       ],
       "quoteCoverage": [
@@ -37801,6 +37908,54 @@
             }
           ],
           "reason": "「確定這是按照目標做出來的最終版的話，可以」:有條件的同意:條件是逐句做到,而且看到的就是最後成品。逐句核對與成品圖重拍寫在 workspace devmode-ux/bl-815/GOAL-CHECK.md。之後依 17:14 的話少了一則備註,成品圖已重拍,新圖交給使用者看"
+        },
+        {
+          "source": 12,
+          "sentence": "1. 還是其實這些備註點應該畫在畫面外面，用引導線去連結要備注的元件？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/notes.ts:6",
+              "anchor": "A number stays beside its element. Once there is room, the text sits outside"
+            }
+          ],
+          "reason": "「1. 還是其實這些備註點應該畫在畫面外面，用引導線去連結要備注的元件？」:放大到放得下時,備註文字排在畫面外,用細線接到元素;縮小時只留元素旁的編號"
+        },
+        {
+          "source": 12,
+          "sentence": "跟figma的備注一樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/notes.ts:6",
+              "anchor": "A number stays beside its element. Once there is room, the text sits outside"
+            }
+          ],
+          "reason": "「跟figma的備注一樣？」:Figma 的說明頁沒有描述位置與引導線,做法是照使用者這一句與可讀性定的"
+        },
+        {
+          "source": 12,
+          "sentence": "2. 照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:147",
+              "anchor": "整張畫面的說明寫在 `detail`"
+            }
+          ],
+          "reason": "「2. 照你建議」:標題旁的 ⓘ 顯示整張畫面的說明,寫在節點的 detail"
+        },
+        {
+          "source": 12,
+          "sentence": "3. 照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:147",
+              "anchor": "備註只出現在寫的那一格"
+            }
+          ],
+          "reason": "「3. 照你建議」:備註只顯示在寫的那一格;每次都成立的規則寫在元件規格"
         }
       ],
       "order": 133,
@@ -37836,7 +37991,35 @@
         "2026-12-22 元件驗收:這一項讓 Input 不分模式都掛提示,外層漏包 TooltipProvider 時整棵樹卸掉(0.1.0-beta.167 的 Input 畫得出來);Select、Combobox、PeoplePicker、圖示鈕本來就有同一個洞。改在 Tooltip 根一處:外層一份都沒有才就地補,有就一律用外層的。field-label-binding-invariant 第八項量 16 種控件 × 4 種狀態,沒包也畫得出來、HTML 跟有包的一字不差;overlay-placement-invariant 加 T-provider-missing(滑過看得到全文、切換模式輸入框不重掛)與 T-provider-shared(有外層時掃描窗口共用),React 18 與 19 各一趟;拿掉就地補或改成一律自包,各自必紅"
       ],
       "verifiedAt": "2f991b841",
-      "doneRef": "0.1.0-beta.168"
+      "doneRef": "0.1.0-beta.168",
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "要，滑過顯示全文",
+          "ref": "session e07a0613-0f38-558c-8731-94db97f50a9a 2026-12-22T11:35:00.792Z(雲端 session,user 親口;由那一台的清點檔轉述);回答「唯讀的單行輸入框放不下時,滑過要不要顯示全文」",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "要，滑過顯示全文",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:394",
+              "anchor": "readonly **有值** 仍走 native input"
+            }
+          ],
+          "reason": "「要，滑過顯示全文」:唯讀的單行輸入框放不下時截斷,滑過或聚焦顯示全文。停用的也會顯示,那是照既有的提示框規則,不是這句話決定的",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的規格核對機(報告:ajenchen/workspace claude/b168-review 的 b168-review/user-words-841.md)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-817",
@@ -38106,7 +38289,7 @@
     {
       "id": "BL-828",
       "oldIds": [],
-      "title": "設計規格 / 設計原則 / 展示三種單頁範例全部換成文件樣式,樣式只留一份正本(user 2026-12-22 拍板)—— 正本、共用小工具、檢查與逐頁換都做完,剩 18 句圖說改內文、輪播三則、重拍視覺基準與給 user 看成品圖",
+      "title": "設計規格 / 設計原則 / 展示三種單頁範例全部換成文件樣式,樣式只留一份正本(user 2026-12-22 拍板)—— 正本、共用小工具、檢查與逐頁換都做完,18 句圖說與輪播也改完,剩重拍視覺基準與給 user 看成品圖",
       "kind": "user-directed",
       "status": "in-progress",
       "order": 134,
@@ -38150,7 +38333,7 @@
           }
         }
       ],
-      "suggestion": "① 18 句寫成圖說的整句說明改內文;② 輪播三則合回;③ 統一重拍視覺基準(清單在 tmp/merge168/anatomy-type/anatomy-type-handin.md);④ 給 user 看成品圖,說明「其他範例」那行標題拿掉與表格換樣式兩件事。①② 都合完才結項",
+      "suggestion": "① 統一重拍視覺基準;② 給 user 看成品圖,說明「其他範例」那行標題拿掉與表格換樣式兩件事。兩件都完才結項",
       "evidence": [
         "2026-12-22 查:第 63 批(9ee3eb6a6)只改 .storybook/docs-page.css、.storybook/docs-page.tsx 與 .storybook/preview.tsx,套在自動產生的「文件」總頁;單頁範例由 packages/design-system/src/stories-helpers 的共用排版零件畫,沒有套。原因是那一批把「所有範例」收窄成「文件總頁」,回報沒講清楚,檢查也只看總頁",
         "2026-12-22 查:19 個設計規格檔手寫 text-[10px] / text-[11px] / text-[12px] 共 494 處,共用零件另 9 處,沒有檢查擋",
@@ -38172,14 +38355,15 @@
         "2026-12-22 核對必修(合到 26b345d3a 之後):規格說頁面不自己寫粗細與上下距,標籤小工具的說明卻准自己加粗,兩種說法收成一種。標籤多兩個固定選項 —— 小標(strong)與等寬字(mono),樣式只寫在 packages/design-system/src/stories-helpers/document.css;面板標題的字色與反例圖說的紅字也收進去。核對點名的加粗 64 處、上下距 11 處都換完,同一族(等寬字、標籤裡那幾個字、表格格子裡手寫的 token 名、自己配的字色)一起換,共 51 檔 302 處;元件自己帶的讀屏播報區不再佔一格範例距離,表格離它的標籤 12 → 4",
         "2026-12-22 核對必修的檢查:story-layer-drift-invariant.mjs (f) 補判共用小工具的 className / style 、標籤與表格格子裡那幾個字(粗細、字體、字級、行高、字距、字色、上下距),tutorial-page-invariant.mjs (R14) 補判小工具自己寫粗細與字色。沒有新開閘。對照組兩面 23 種寫法 × 三種頁,真檔突變 2 種;拿 4d4b015a0 那棵樹量 = 302 處,改完 0",
         "2026-12-22 核對必修一起收:設計規格頁都改用 ExampleSection 後,anatomy-utils 的 H3、Desc 沒有任何頁面匯入,連同只給它們用的 document-gap-next 移除,寫標題的方法只剩一種",
-        "2026-12-22 readout 包:合回點帳本 0.1.0-beta.168 的 anatomy-type 包原本沒寫待辦編號,補上這一項,它的花費從此算得到這裡;這一項本身的狀態與剩下的工作沒有變"
+        "2026-12-22 readout 包:合回點帳本 0.1.0-beta.168 的 anatomy-type 包原本沒寫待辦編號,補上這一項,它的花費從此算得到這裡;這一項本身的狀態與剩下的工作沒有變",
+        "2026-12-22 核對現況:18 句圖說都已改成內文(6f33fd159 改 17 句,5b55dd64a 改輪播那一句並移到範例上面),輪播三則也已合回(1ec844310、12e264e77)"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？",
           "state": "open",
-          "reason": "「codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？」:當時只有自動「文件」總頁套了。頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;還剩 18 句圖說改內文與輪播三則合完才算全部。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？」:當時只有自動「文件」總頁套了。頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 0,
@@ -38205,7 +38389,7 @@
             {
               "text": "一律全部換成文件樣式，",
               "state": "open",
-              "reason": "「一律全部換成文件樣式」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;還剩 18 句圖說改內文與輪播三則合完才算全部。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+              "reason": "「一律全部換成文件樣式」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
             },
             {
               "text": "確保樣式SSOT",
@@ -38232,7 +38416,7 @@
           "source": 2,
           "sentence": "我不是說所有都要套用嗎？",
           "state": "open",
-          "reason": "「我不是說所有都要套用嗎？」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;還剩 18 句圖說改內文與輪播三則合完才算全部。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「我不是說所有都要套用嗎？」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 2,
@@ -38258,7 +38442,7 @@
           "source": 3,
           "sentence": "這個問題就是全部storybook都要套用",
           "state": "open",
-          "reason": "「這個問題就是全部storybook都要套用」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;還剩 18 句圖說改內文與輪播三則合完才算全部。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「這個問題就是全部storybook都要套用」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -38291,6 +38475,14 @@
           "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T10:09:34.061Z(雲端 session,user 親口,回「要不要變成所有卡片的規則」)",
           "goal": {
             "notTaken": "卡片上緣的間距規則,住 layoutSpace.spec.md,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "卡片也算是一種小body那應該跟layout space的排版原則大同小異吧？感覺就是同一套不用再定義了",
+          "ref": "轉述自確認頁 https://claude.ai/artifact/7EANXjKotLdhnAxdraCJGc 「卡片最下面也是文字時,下方要不要也留 12」那張卡的留言 2026-12-22T17:20:33Z(user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
           }
         }
       ],
@@ -38347,6 +38539,30 @@
           "sentence": "文字在最上面時（靠上對齊），預設建議可以距離上方tight",
           "state": "open",
           "reason": "「文字在最上面時（靠上對齊），預設建議可以距離上方tight」:已寫進 layoutSpace.spec.md 五條之 ③ 第 1 條;設計系統範例裡同樣的卡片跟文件樣式逐頁改一起調。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 2,
+          "sentence": "卡片也算是一種小body那應該跟layout space的排版原則大同小異吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:214",
+              "anchor": "- 第 4 列(**Spatial 邊界,上下對稱**)"
+            }
+          ],
+          "reason": "「卡片也算是一種小body那應該跟layout space的排版原則大同小異吧？」:是同一套:卡片屬於貼內容的小容器,底跟頂同值"
+        },
+        {
+          "source": 2,
+          "sentence": "感覺就是同一套不用再定義了",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:214",
+              "anchor": "- 第 4 列(**Spatial 邊界,上下對稱**)"
+            }
+          ],
+          "reason": "「感覺就是同一套不用再定義了」:沒有新增卡片專用的規則"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -38923,7 +39139,8 @@
         "2026-12-22 重排:未結 83 項逐項對到人與時間(交接夾 TRACK.md);一輪跑完前不再推送,因為新推送會取消上一輪(4d4b015a0 那輪被取消 44 格)",
         "2026-12-22 產品端驗證收斂成三件(兩種環境裝得起來、167 能用的 168 還能用、檢查不判錯),中間版不再整套重驗,產品舊問題不擋發版",
         "2026-12-22 269a8007e:suggestion 四件都有工具 —— ① 清點 scripts/lib/session-asks.mjs;② merge-point --apply 逐台驗清點檔;③ --before-asking 與決策頁產生器 --asks=,答過的題指名那一則並停;④ --ledger 產收尾總帳。每一種壞法各紅一次、正常綠。還沒收尾:合回後各台重跑清點、補上沒對到待辦的列,協調者用 --ledger 產最後一份",
-        "2026-12-22 128e33ff9:使用者在成品頁、決策頁上的留言也收進來 —— 讀到留言的那一台逐字存進私人資料夾的留言檔,session-asks.mjs --comments= 一則一列、標明來源、照樣要對到待辦並進總帳;標題底下沒有原話就停;留言不能抵掉對話紀錄裡少的那一則。工具讀不到成品頁,有沒有抄全要靠讀留言的那一台"
+        "2026-12-22 128e33ff9:使用者在成品頁、決策頁上的留言也收進來 —— 讀到留言的那一台逐字存進私人資料夾的留言檔,session-asks.mjs --comments= 一則一列、標明來源、照樣要對到待辦並進總帳;標題底下沒有原話就停;留言不能抵掉對話紀錄裡少的那一則。工具讀不到成品頁,有沒有抄全要靠讀留言的那一台",
+        "2026-12-22 109f1bfa0:收尾總帳產了一版,每一則再拆到每一個要求。補登正本漏掉的(BL-193、BL-815、BL-816、BL-722、BL-829、BL-844、BL-807、BL-808,另開一項刪舊遠端分支 各一則);改正 6 則的舊佔號。整則對得到待辦、裡面卻有單句沒人接的,列表交協調者。之後各台再有新訊息要重跑一次"
       ],
       "quoteCoverage": [
         {
@@ -38935,20 +39152,38 @@
         {
           "source": 1,
           "sentence": "那五件事我不是都回答過你了嗎？",
-          "state": "open",
-          "reason": "「那五件事我不是都回答過你了嗎？」:查證屬實:答案早就送出,協調者晚了約五小時才收到。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:176",
+              "anchor": "出題前先讀各台的訊息清點"
+            }
+          ],
+          "reason": "「那五件事我不是都回答過你了嗎？」:查證屬實:答案早就送出,協調者晚了約五小時才收到。現在出題前要先讀各台的使用者訊息,答過的會停"
         },
         {
           "source": 1,
           "sentence": "你要不要查證？",
-          "state": "open",
-          "reason": "「你要不要查證？」:已查,根因寫在 evidence 第一條。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:176",
+              "anchor": "出題前先讀各台的訊息清點"
+            }
+          ],
+          "reason": "「你要不要查證？」:已查,根因寫在 evidence 第一條。現在出題前要先讀各台的使用者訊息,答過的會停"
         },
         {
           "source": 1,
           "sentence": "你是不是都把我的話當耳邊風",
-          "state": "open",
-          "reason": "「你是不是都把我的話當耳邊風」:出題前先讀完佇列並重跑清點,寫進 suggestion ③。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:176",
+              "anchor": "出題前先讀各台的訊息清點"
+            }
+          ],
+          "reason": "「你是不是都把我的話當耳邊風」:出題前先讀完佇列並重跑清點,寫進 suggestion ③。現在出題前要先讀各台的使用者訊息,答過的會停"
         },
         {
           "source": 2,
@@ -38977,26 +39212,50 @@
         {
           "source": 5,
           "sentence": "我有傳很多訊息給tt session,確保他有看",
-          "state": "open",
-          "reason": "「我有傳很多訊息給tt session,確保他有看」:當時轉達過產品那台;訊息送出卻沒進到對話時,還要靠人發現。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/session-asks.mjs:150",
+              "anchor": "送出了卻沒進到那一台的對話"
+            }
+          ],
+          "reason": "「我有傳很多訊息給tt session,確保他有看」:當時轉達過產品那台;訊息送出卻沒進到對話時,還要靠人發現。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
         },
         {
           "source": 6,
           "sentence": "我指的是要他趕快看還在佇列中的訊息",
-          "state": "open",
-          "reason": "「我指的是要他趕快看還在佇列中的訊息」:同一件事第二次催:轉達過,對方仍沒讀到排隊的訊息。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/session-asks.mjs:150",
+              "anchor": "送出了卻沒進到那一台的對話"
+            }
+          ],
+          "reason": "「我指的是要他趕快看還在佇列中的訊息」:同一件事第二次催:轉達過,對方仍沒讀到排隊的訊息。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
         },
         {
           "source": 7,
           "sentence": "叫tt看我佇列中的訊息",
-          "state": "open",
-          "reason": "「叫tt看我佇列中的訊息」:同一件事第三次催:要對方先結束那一輪才讀得到。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/session-asks.mjs:150",
+              "anchor": "送出了卻沒進到那一台的對話"
+            }
+          ],
+          "reason": "「叫tt看我佇列中的訊息」:同一件事第三次催:要對方先結束那一輪才讀得到。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
         },
         {
           "source": 8,
           "sentence": "叫tt看佇列訊息",
-          "state": "open",
-          "reason": "「叫tt看佇列訊息」:同一件事第四次催:沒有清點就不知道哪幾則還排著。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/session-asks.mjs:150",
+              "anchor": "送出了卻沒進到那一台的對話"
+            }
+          ],
+          "reason": "「叫tt看佇列訊息」:同一件事第四次催:沒有清點就不知道哪幾則還排著。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -39271,7 +39530,8 @@
         "約 100 份規格逐份讀過,467 條只改文字的重複、過期、互相矛盾已收斂,對照表隨交件;檢查 governance:check、owner-claims 通過",
         "found-by/not-user-followup: 使用者逐題回覆我列出的規格取捨,不是追問已回報的事",
         "2026-12-22 輪播定案後重交:照片上的箭頭與點固定白色、不墊底、不設主題;原話從 15 則補到 27 則,逐句重對落地處;逐狀態對照 308 格、291 處差異都有原因",
-        "2026-12-22 輪播再清一次:重複的漸層、手抄的箭頭樣本、規格重講顏色的句子各收成一處;五則展示範例清理前後逐格 0 像素差異;hover-own-pair 看得到照片上箭頭的半透明底,改成直接換色會紅"
+        "2026-12-22 輪播再清一次:重複的漸層、手抄的箭頭樣本、規格重講顏色的句子各收成一處;五則展示範例清理前後逐格 0 像素差異;hover-own-pair 看得到照片上箭頭的半透明底,改成直接換色會紅",
+        "2026-12-22 109f1bfa0:整張逐句表重對一次 —— 29 則、100 句都有落地處,錨點在這一版逐一找得到;各台清點裡屬於這一項的每一則都在 source 或非任務標記裡,沒有漏的"
       ],
       "quoteCoverage": [
         {
@@ -40794,7 +41054,35 @@
       ],
       "verifiedAt": "2f991b841",
       "askUser": true,
-      "doneRef": "0.1.0-beta.168"
+      "doneRef": "0.1.0-beta.168",
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "照你建議",
+          "ref": "轉述自彙整頁的留言:使用者 2026-12-22T15:32:06Z 在「產品要改元件裡面的樣子,要不要寫一句理由?」那題的留言(建議 = 甲,寫一句理由才放行);逐字,原文存 handoff evidence/review-page-comments.md",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/token-system.spec.md:98",
+              "anchor": "DS 畫在元件裡面的東西,寫一句理由才放行"
+            }
+          ],
+          "reason": "「照你建議」:寫一句理由才放行;寫入當下與整庫檢查都擋",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的規格核對機(報告:ajenchen/workspace claude/b168-review 的 b168-review/user-words-841.md)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-845",
@@ -42636,6 +42924,52 @@
         "同一個需求兩版各做一次:167 那份客服案件的兩處附件都沒接 onClick,點了沒反應;五項檢查全過",
         "file-item.spec.md「surface=\"form\"」:onClick 是主要動作,預設用 FileViewer 打開",
         "全掃:真實產品 1 處(只傳 onDownload、沒有 status);DS 只有展示頁 3 處、都是在畫樣子;168 那份有接。照這個判法不會誤擋任何真的能點的附件"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-887",
+      "oldIds": [],
+      "title": "只有 user 能動手的:刪掉已經合併過的舊遠端分支",
+      "kind": "user-directed",
+      "status": "blocked",
+      "rootCause": "remote-branch-delete-not-permitted-for-ai",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "4. 核對所有最新遠端分支，包括 Storybook、Dev Mode、UI Flow、split、glob 等相關成果，辨別已整合、待整合及重複內容。確認完整保留成果後再安全清理，確保本機與 GitHub 乾淨且一致。",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T00:32(接手指示,第 4 點;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "4. 核對所有最新遠端分支，包括 Storybook、Dev Mode、UI Flow、split、glob 等相關成果，辨別已整合、待整合及重複內容。",
+          "state": "open",
+          "reason": "「4. 核對所有最新遠端分支，包括 Storybook、Dev Mode、UI Flow、split、glob 等相關成果，辨別已整合、待整合及重複內容。」:已逐條比對清單:所列的合併紀錄都查得到,其中一條後來又有還沒合併的提交,不能刪;整項等 user 動手才算完。接手 BL-887(本項;只有帳號擁有者能刪)"
+        },
+        {
+          "source": 0,
+          "sentence": "確認完整保留成果後再安全清理，確保本機與 GitHub 乾淨且一致。",
+          "state": "open",
+          "reason": "「確認完整保留成果後再安全清理，確保本機與 GitHub 乾淨且一致。」:清單已備好,AI 的環境不准刪遠端分支(回 403),等 user 自己刪;刪之前照本項建議留下還有新內容的分支。接手 BL-887(本項;只有帳號擁有者能刪)"
+        }
+      ],
+      "order": 147,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 接手指示第 4 點);AI 的環境不准刪遠端分支,等 user 用自己的帳號刪",
+      "blockedReason": "只有 user 能做:遠端分支要在 GitHub 或 user 自己的電腦上刪,AI 的環境回 403;不換方法繞過",
+      "suggestion": "清單在私人交接分支。刪之前先看每條現在的提交跟清單上寫的是不是同一個:一樣才刪;不一樣代表後來又有新內容,留著。不在清單上的分支不刪",
+      "evidence": [
+        "2026-12-22 逐條比對清單的 158 條:都還在遠端,所列的合併紀錄全部查得到;157 條的提交跟清單一致,可以刪;1 條在列完之後又有新提交、那次的 PR 沒有合併就關閉,不能照清單刪",
+        "2026-12-22 清單以外還有 51 條,沒有核對過,不在這次可刪的範圍",
+        "found-by/not-user-followup: user 在接手指示裡交代的工作,不是追問"
       ],
       "verifiedAt": "2f991b841"
     }
