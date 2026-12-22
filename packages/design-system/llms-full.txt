@@ -53,9 +53,9 @@ Source(AI 讀此看官方範例): src/components/Badge/
 
 ### Variants
 - **critical**: 最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀通知紅點）
-- **high**: 高優先級通知 — 主要計數（訊息未讀數 / 待審 PR 數）
-- **medium**: 中優先級提示 — 次級計數（議題數 / 側欄頁面上的提示點）
-- **low**: 低強度指示 — 使用者切 tab 才看（側欄靜默標記 / 分頁「已修改」小點）
+- **high**: 高優先級通知 — 主要計數（待審 PR 數）與提示點
+- **medium**: 中優先級提示 — 次級計數（議題數）
+- **low**: 低強度指示 — 使用者切 tab 才看的計數（側欄、分頁上的總數）
 
 ## Breadcrumb(family composite)
 
@@ -312,7 +312,7 @@ Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/SegmentedControl/
 
 ### Sizes
-- **xs**: row-embedded inline action(DataTable row inline action / Toolbar 內塞 segmented filter);text-caption
+- **xs**: row-embedded inline action(DataTable row inline action / Toolbar 內的純圖示切換);text-caption
 - **sm**: form field-height 28 / compact chrome bar(Filter bar / dense Toolbar)
 - **md**: 預設 — 跟 Button / Input / 所有 field-height 系列一致;通用 form 內 toggle
 - **lg**: prominent 切換(landing 主視覺切 chart 維度、marketing form);text-body-lg;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
@@ -441,7 +441,7 @@ Source(AI 讀此看官方範例): src/components/Tag/
 ### Sizes
 - **sm**: form field-height 28 / compact chrome / dialog / panel context
 - **md**: default general UI
-- **lg**: prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
+- **lg**: 放在 field lg 裡(與 md 同值);不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## Textarea(family 4)
 
