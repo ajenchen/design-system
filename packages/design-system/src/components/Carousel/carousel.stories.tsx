@@ -150,7 +150,7 @@ const reviews = [
 export const CustomerReviews = {
   name: '顧客評語輪播',
   parameters: {
-    docs: { description: { story: '投影片是文字時，箭頭放在卡片外側並一直顯示，不會蓋住內容。切到深色模式，指示點會跟著頁面底色變淺。' } },
+    docs: { description: { story: '投影片是文字時，箭頭放在卡片外側並一直顯示，不會蓋住內容。箭頭和指示點沒有疊在照片上，配色跟頁面上的按鈕一樣，切到深色模式會跟著變。' } },
   },
   render: () => (
     <div className="max-w-[640px]">
@@ -238,21 +238,22 @@ export const VerticalDotsClearArrows = {
   },
 }
 
-// 主題設在根容器一次,箭頭與指示點一起跟著走,不受外面的主題影響(carousel.spec.md「主題」)
+// 主題只設一次;站在照片上的才客製(不透明的底、箭頭沒有邊框),站在頁面上的照 DS(carousel.spec.md「主題」)
 const THEME_CASES = [
-  { label: '照片(預設)', page: 'light', theme: undefined, ink: 'dark' },
-  { label: '亮底照片', page: 'dark', theme: 'light', ink: 'light' },
-  { label: '跟著頁面', page: 'dark', theme: 'inherit', ink: 'dark' },
+  { label: '照片(預設)', page: 'light', theme: undefined, arrows: 'inside', ink: 'dark', dotsOnPhoto: true, arrowOnPhoto: true },
+  { label: '亮底照片', page: 'dark', theme: 'light', arrows: 'inside', ink: 'light', dotsOnPhoto: true, arrowOnPhoto: true },
+  { label: '跟著頁面', page: 'dark', theme: 'inherit', arrows: 'inside', ink: 'dark', dotsOnPhoto: false, arrowOnPhoto: false },
+  { label: '照片,箭頭在外側', page: 'light', theme: 'dark', arrows: 'outside', ink: 'dark', dotsOnPhoto: true, arrowOnPhoto: false },
 ] as const
 
 export const ThemeCoversWholeCarousel = {
-  name: '主題:箭頭與指示點一起跟著走(回歸鎖)',
+  name: '主題:站在照片上才客製(回歸鎖)',
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
       {THEME_CASES.map((c) => (
         <div key={c.label} data-theme={c.page} className="text-foreground bg-canvas p-[var(--layout-space-loose)]">
-          <Carousel aria-label={c.label} theme={c.theme} className="w-[240px]">
+          <Carousel aria-label={c.label} theme={c.theme} arrowPlacement={c.arrows} className="w-[240px]">
             <CarouselContent>
               {productImages.map((photo) => (
                 <CarouselItem key={photo.label}><img src={photo.image} alt={photo.label} className="h-[160px] w-full object-cover" /></CarouselItem>
@@ -274,17 +275,22 @@ export const ThemeCoversWholeCarousel = {
         if (!found) throw new Error(`「${c.label}」的指示點還沒出現`)
         return found
       })
-      const probe = document.createElement('span')
-      probe.dataset.theme = c.ink
-      probe.style.color = 'var(--foreground)'
-      probe.style.backgroundColor = 'var(--surface-raised)'
-      canvasElement.append(probe)
-      const { color, backgroundColor } = getComputedStyle(probe)
-      probe.remove()
-      await expect(getComputedStyle(root).color, `「${c.label}」疊在照片上的字`).toBe(color)
-      await expect(getComputedStyle(dot).backgroundColor, `「${c.label}」的指示點`).toBe(color)
-      await expect(getComputedStyle(dot.parentElement!).backgroundColor, `「${c.label}」指示點的底`).toBe(backgroundColor)
-      await expect(getComputedStyle(root.querySelector('[aria-label="下一張"]')!).backgroundColor, `「${c.label}」的箭頭底色`).toBe(backgroundColor)
+      const tokenColor = (theme: string, token: string) => {
+        const probe = document.createElement('span')
+        probe.dataset.theme = theme
+        probe.style.backgroundColor = `var(${token})`
+        canvasElement.append(probe)
+        const value = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return value
+      }
+      const ink = tokenColor(c.ink, '--foreground')
+      const arrow = getComputedStyle(root.querySelector('[aria-label="下一張"]')!)
+      await expect(getComputedStyle(root.querySelector('[aria-roledescription="slide"]')!).color, `「${c.label}」疊在照片上的字`).toBe(ink)
+      await expect(getComputedStyle(dot).backgroundColor, `「${c.label}」的指示點`).toBe(ink)
+      await expect(getComputedStyle(dot.parentElement!).backgroundColor, `「${c.label}」指示點的底`).toBe(c.dotsOnPhoto ? tokenColor(c.ink, '--surface-raised') : 'rgba(0, 0, 0, 0)')
+      await expect(arrow.backgroundColor, `「${c.label}」的箭頭底色`).toBe(c.arrowOnPhoto ? tokenColor(c.ink, '--surface-raised') : tokenColor(c.page, '--surface'))
+      await expect(arrow.borderTopWidth, `「${c.label}」的箭頭邊框`).toBe(c.arrowOnPhoto ? '0px' : '1px')
     }
   },
 }
