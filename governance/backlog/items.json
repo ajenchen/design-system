@@ -40752,7 +40752,7 @@
         "block": "self-improve",
         "component": "self-defense"
       },
-      "orderReason": "排 0.1.0-beta.169。同一台機器開兩份 checkout、又從另一份叫檢查才會遇到;目前是以錯誤結束(有擋、只是看不懂),不是靜靜放行,所以不排這一版",
+      "orderReason": "排 0.1.0-beta.168。該做的項照排程規則排這一版;同一台機器開兩份 checkout、又從另一份叫檢查才會遇到,目前以錯誤結束(有擋、只是看不懂),不是靜靜放行",
       "suggestion": "fork-governance-dispatcher.sh 的 PROJECT_ROOT_MISMATCH 與 PROJECT_ROOT_UNVERIFIED 兩個結束點,在代碼後面多印一句白話(這次沒檢查、該回到哪個資料夾),結束碼不變;scripts/run-provider-hook.mjs 同名的那一個一起改",
       "evidence": [
         "packages/design-system/ds-canonical/fork/launchers/fork-governance-dispatcher.sh:63 —— 只印代碼,沒有白話",

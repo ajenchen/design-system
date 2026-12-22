@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "29f8a3628eea541ccff04013f85867585dfda7dc0ceb2fcdcb2b959f20a6e3d9",
+    "forkCorpusLockSha256": "d3b59c0f67c3c7679f123fdc9549c79cc5ae408a0a38e150a714ec5df791ce8d",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -53,13 +53,13 @@
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "015d61d1fdcaacdd62f0f9fb923cf3951f305f19946750c87c849f32d9409eb8",
-        "skillsSha256": "a16afa6d09b53e2408ef55ac6b9684efb5e56b9da168fa248cd95b2263471714",
+        "skillsSha256": "e2bd3423fa9554e8b8bda9f78d76625047349095477e3440d2026906a069d2d3",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "3787d4754022f2fbc47d32215f44d11135680a33129b77e16e30ee9f6f0ec7a6",
         "hookSha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
-        "skillsSha256": "4dbfcc96a46757a8cbc4af0aacf3ba8fa0c294ef2327585d53d4c531281ce1f1",
+        "skillsSha256": "5b01de43e4f6491cc676055723a26a6ff7f80c7542b2dc30c31f5859dd2db411",
         "treeDigests": {}
       },
       "generic": {
@@ -74,7 +74,7 @@
     },
     "governanceCheckSha256": "caf8a6373a2561874f2d750fbbb3e8066727576e0f055d6262fccf44a0963b09",
     "utilityRegistrySha256": "3a33e4c35c11be16beba20535bed27cdfa9b84cae6b1b2fa01be084862610a42",
-    "sharedSkillsSha256": "c958c30f551b046c9809c3add7df265f52a746a8aa15d9e16fe0202a28fe451e",
+    "sharedSkillsSha256": "c05100949ac017dec27af66eff7822145d8e8df2e236242dfd88bf8688658f39",
     "sharedSkillCount": 13,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
