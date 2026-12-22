@@ -88,7 +88,7 @@
  *                                                                               --base=<同意當下那一版> 跑這一支,「要你看 / 要你決定 / 已定案」都 0 才覆蓋(BL-458);
  *                                                                               decisions = 目標是這一版的 + 沒標目標版本的決策題(decisionsByVersion,BL-540);
  *                                                                               目標是別版的在 otherDecisions,不擋這一版;每題的目標版本在 decisionVersions
- *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --same-machine=<目錄> [--preview=<網址>]
+ *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --same-machine=<目錄> (--asks=<清點檔,…> | --single-session) [--preview=<網址>]
  *                                                                               產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest;
  *                                                                               「要你看」每一項由產生器自己從同機量測放前後圖(pageFigures:
  *                                                                               超過門檻的場景與狀態圖,裁出變了的那塊、圖說寫差異 %
@@ -98,8 +98,10 @@
  *                                                                               同一張圖只放一次,後面的項目寫指向;發布時頁面與 img/ 一起用 publish_files);
  *                                                                               同機量測目錄裡另有 <commit>-repeat(同一份建置再量一次)→ 重拍差超過門檻的圖判「量具不穩」,
  *                                                                               改前改後點到的名字不同的狀態圖判「點的不是同一個」,都不當成畫面改動(BL-446)
- *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>] [--follows=<user 看過的上一份網址>]
+ *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> (--asks=<清點檔,…> | --single-session) [--images=<json>] [--follows=<user 看過的上一份網址>]
  *                                                                               只出決策頁:正本的決策題(版本中途先問決策時;不限版本,逐題標是不是這一版改動碰到的,BL-540),不放「要你看」與「已定案」,頁首寫要你看的另出一頁
+ *   (兩種頁有「要你決定」的題目時)--asks=[<名稱>=]<清點檔>,…            各台的使用者訊息清點(scripts/lib/session-asks.mjs):題目在裡面已有答覆 → 指名那一則、不出頁(BL-839);
+ *                                                                               只有這一台在工作 → 改寫 --single-session。兩個都沒寫 → 停(沒讀清點不是沒答過)
  *   node scripts/gates/static/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期、要你看的前後圖或「沒有圖:理由」、
  *                                                                               圖檔都在頁面旁且內容雜湊 = 檔名、同一張圖只放一次
  *   node scripts/gates/static/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
@@ -127,7 +129,8 @@ import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invarian
 import { decisionCandidates } from '../../generators/backlog.mjs'
 import { scheduledVersionLabel } from '../../lib/schedule-deferral.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from '../../lib/reader-visible-story.mjs'
-import { isQuestion, isQuestionInContext, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
+import { hasAnswerClause, isQuestion, isQuestionInContext, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
+import { beforeAskingProblems, readAskFiles } from '../../lib/session-asks.mjs'
 import { PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
 import pixelmatch from 'pixelmatch'
 import { PNG as PngImage } from 'pngjs'
@@ -579,15 +582,14 @@ function placeOf(item, found) {
 
 /**
  * user 已答、還沒做完的 user 類待辦:回最後一則「不全是問句」的 source(原話整則只有問句 = 還沒答,問句 ≠ 定案,M36)。
- * 判問句只用 lib/user-verbatim.mjs 的 isQuestion,逐個子句判(句末與逗號、分號後斷):
+ * 判問句只用 lib/user-verbatim.mjs 的 hasAnswerClause,逐個子句判:
  * 「可以照你建議，但是…吧？」的「可以照你建議，」不是問句 → 算答了;「這樣可以嗎？」整則是問句 → 不算。
  */
 const ANSWERED_KINDS = new Set(['user-directed', 'user-decision'])
 const UNFINISHED = new Set(['open', 'in-progress', 'blocked'])
 export function userAnswer(item) {
   if (!item || !ANSWERED_KINDS.has(item.kind) || !UNFINISHED.has(item.status) || item.userHold) return null
-  const answers = (Array.isArray(item.source) ? item.source : []).filter((x) => typeof x?.quote === 'string'
-    && x.quote.split(/(?<=[，,；;。！!？?\n])/u).some((clause) => clause.trim() && !isQuestion(clause)))
+  const answers = (Array.isArray(item.source) ? item.source : []).filter((x) => typeof x?.quote === 'string' && hasAnswerClause(x.quote))
   return answers.length ? answers[answers.length - 1] : null
 }
 
@@ -2487,6 +2489,20 @@ function selftest() {
     eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外一頁給你')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
   })
+  t('BL-839:出決策頁之前先讀各台清點,答過的題不再問', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'review-asks-')), 'asks.json')
+    const said = (row) => writeFileSync(file, JSON.stringify({ version: 1, session: 'aaaaaaaa', generatedAt: '2026-01-01T08:00:00Z', asks: [{ sentAt: '2026-01-01T02:00:00Z', at: '2026-01-01T07:00:00Z', quote: '合成的答覆:照第二個做法', backlog: [B5], ...row }] }))
+    said({})
+    const hit = askedBefore([B5, B8], { asks: `甲=${file}` })
+    eq([hit.length, hit[0]?.includes(B5), hit[0]?.includes('「甲」說過(第 1 則'), hit[0]?.includes('合成的答覆')].join(), '1,true,true,false', '已有答覆 → 指名那一則並停,不印原話')
+    eq(askedBefore([B8], { asks: file }).length, 0, '那一句答的是別題 → 放行')
+    said({ quote: '這樣可以嗎？' })
+    eq(askedBefore([B5], { asks: file }).length, 0, '只反問過 → 放行')
+    eq([askedBefore([B5]).length, askedBefore([B5], { single: true }).length, askedBefore([]).length].join(), '1,0,0', '沒讀清點 → 停;只有一台、或沒有題目 → 不用讀')
+    let threw = false
+    try { askedBefore([B5], { asks: `${file}.none` }) } catch { threw = true }
+    eq(threw, true, '清點檔讀不到 → 丟錯,不當成沒答過')
+  })
   t('BL-540:每題標目標版本(165 的頁上 167 的題看不出是 167 的);頁面照舊放全部,發版閘算這一版 + 沒標的、不算別版的', () => {
     const B10 = `BL-${910}`
     const B11 = `BL-${911}`
@@ -3239,6 +3255,15 @@ function selftest() {
   return failed.length === 0
 }
 
+/** 出題前先讀各台清點(BL-839):題目已有答覆 → 指名那一則;沒給清點、也沒說只有一台 → 停。空 = 可以出頁。 */
+export function askedBefore(ids, { asks = null, single = false } = {}) {
+  if (!ids.length || (single && !asks)) return []
+  if (!asks) return ['有「要你決定」的題目,卻沒讀各台的使用者訊息清點 —— 加 --asks=<各台的 user-asks.json,逗號分開>;只有這一台在工作就加 --single-session']
+  const files = readAskFiles(asks.split(','))
+  for (const f of files) console.log(`清點\t「${f.name}」到 ${f.generatedAt} 為止`)
+  return beforeAskingProblems(ids, files)
+}
+
 // ── CLI ──────────────────────────────────────────────────────────────────────────
 // 比 realpath 不比字面路徑:經 symlink(macOS /tmp → /private/tmp)呼叫時字面不等,main 會靜默不跑、結束碼 0 —— 那是假綠
 const isMain = (() => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false } })()
@@ -3279,6 +3304,9 @@ if (isMain) {
       // 「要你看」每一項的前後圖由產生器自己從同機量測放(--images 只是補充);沒帶 --same-machine → 每項寫「沒有圖:沒有同機量測」,驗頁紅
       // --decisions-only:只出正本的決策題(版本中途先問決策;要你看的另出一頁),不量、不放「要你看」與「已定案」
       const decisionsOnly = args.includes('--decisions-only')
+      const asked = askedBefore(r.allDecisions.map((d) => d.id), { asks: opt('asks'), single: args.includes('--single-session') })
+      for (const p of asked) console.error(`✘ ${p}`)
+      if (asked.length) process.exit(1)
       const { figures, sameMachine } = pageFigures(decisionsOnly ? [] : r.items, r.ctx)
       // BL-540:檢視頁與決策頁都放正本全部的決策題,逐題標目標版本(targetVersion,這一版的在前)。每題帶它改的規格(decisionSpecs)
       const pageDecisions = r.allDecisions.map((d) => ({ ...d, specs: decisionSpecs(d.id, r) }))
