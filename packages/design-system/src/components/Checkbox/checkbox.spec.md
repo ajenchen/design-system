@@ -256,7 +256,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 - **勾號 / 半選橫槓的顏色 = 類別色實心底前景那一條(與 Tag 實心款同一張表)**:`categorical-color.ts`「實心底字色原則」—— 白色前景對比不低於綠色基準就白、低於就深(green / orange / turquoise 兩個模式都是白,amber / lime / yellow 深;實測表在該檔)。那條原則管的是 step-6 實心底上的一切前景(字、圖示、勾號 / 半選橫槓、移除 ×),**不另立勾號專用的表、不以 WCAG 1.4.11 的 3:1 為由改色**;原則要改只有 user 主動提(user 2026-12-01 逐字原話與已定案紀錄:`../../tokens/color/color.spec.md`「已定案(禁再問):類別色實心底的前景以綠色為基準」)。機械:`scripts/gates/static/categorical-color-invariants.mjs` I4「勾號接線」格(`--checkbox-accent-fg` = `CAT_SOLID_TOKENS[color].text`)。
 - **框與底對白底**(淺色模式):未勾的框線 step-6 1.49(yellow)– 7.19(red),12 色相全部 ≥ 一般勾選框框線 `--border`(neutral-5 = 黑 15%)的 1.43;已勾的底對白底,淺的五個色相(yellow 1.49 / lime 1.73 / amber 1.98 / green 2.47 / orange 2.51)不到 3:1 —— 勾了沒有由勾號分辨【AI 推導;整顆染色的取捨同下一條世界級】。
 - 世界級:MUI X Event Calendar 來源樹的勾選框不分狀態都染成來源色 `color: 'var(--event-main)'`(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/resources-tree/ResourcesTree.tsx>);Google 日曆在左側清單逐本勾選顯示「uncheck the calendar you want to hide」(<https://support.google.com/calendar/answer/37100?hl=en>)、每一本有自己的顏色「Pick the color for your calendar」(<https://support.google.com/calendar/answer/37095?hl=en>)。
-- 實作:三個元件內變數(`--checkbox-accent` / `--checkbox-accent-fg` / `--checkbox-accent-hover`)掛在勾選框上,class 只寫一份(`checkbox.tsx` `COLORED_CHECKBOX_CLASS`),不為 12 色相各寫一套。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
+- 實作:三個元件內變數(`--checkbox-accent` / `--checkbox-accent-fg` / `--checkbox-accent-hover`)掛在勾選框上,class 只寫一份(`checkbox-box.tsx` `COLORED_CHECKBOX_CLASS`),不為 12 色相各寫一套。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
 
 ### Indeterminate（半選）
 
