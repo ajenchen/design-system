@@ -2555,7 +2555,9 @@ if (event === 'SessionStart' && typeof input.source === 'string' && /^[a-z]{1,32
 // cwd,hook 只能退回專案根目錄 —— 於是在 packages/design-system 底下下 `sed -i … src/x.tsx` 經正式入口放行、
 // 直接呼叫 hook 才擋(測試繞過入口 = 假綠)。只轉交「絕對路徑、無 NUL、有長度上限」的字串;其餘一律不轉交
 //(hook 視為沒有 cwd,退回專案根目錄 —— 與改前相同,不會更鬆)。
-if (tool === 'Bash' && input.cwd !== undefined && input.cwd !== null) {
+// 派工(Agent / Task / Workflow)同樣要轉交(2026-12-22):check_audit_sample_escape.sh 依 cwd 讀派工單指到的交接檔;沒轉交時
+// 工作目錄不在專案根的派工,相對路徑的交接檔一律讀不到、不判。形狀、長度檢查相同。
+if (['Bash', 'Agent', 'Task', 'Workflow'].includes(tool) && input.cwd !== undefined && input.cwd !== null) {
   if (typeof input.cwd !== 'string') fail('provider hook adapter blocked:cwd must be a string')
   if (Buffer.byteLength(input.cwd, 'utf8') > MAX_PROVIDER_HOOK_CWD_BYTES) {
     fail(`provider hook adapter blocked:cwd exceeds ${MAX_PROVIDER_HOOK_CWD_BYTES} bytes`)

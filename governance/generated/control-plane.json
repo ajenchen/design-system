@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 226,
-      "hash": "sha256:5c0214326fe244e3af300db87fc4c8bf83770ef18eb52089d0a42a09f9ad93ad",
+      "hash": "sha256:45f63a4517cf8b49641c97d7024eefaf0aece6c09a4098329eb5a694071ba564",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2595,12 +2595,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7513353aa1f995550238f301350668a0fbf302d6cde689d342f38a85c6e9bc29",
+      "hash": "sha256:fd7fba7adc49e434c40c24fd0f071ca20d8259f5c0a0a38220afcd95f54f78d8",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 167937,
+      "size": 168239,
       "type": "file"
     },
     {
@@ -2678,7 +2678,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 103,
-      "hash": "sha256:508abd6f3d3f7ddd18466f5ba86b06a6892b66d1c10e8f996c193862c5ecc0ba",
+      "hash": "sha256:20215701a5d4518ec4c10325f5bfa5b5b07773e57ab518c299443edbdf19aacc",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1005,
-      "hash": "sha256:91fbc64f883843865e426d1c884812ec984d6c75dd46fccf924f56456cf5cfa2",
+      "hash": "sha256:6edad7a3720424c5ad0aedfdcdad481858ccaa4c943ca4a45d716f768a840ec5",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
