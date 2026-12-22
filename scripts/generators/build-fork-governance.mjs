@@ -718,6 +718,8 @@ function validateCanonicalClassifications({ hooksDir, committedCategories, provi
     const stale = items.filter((item) => !actual.includes(item.name))
     if (missing.length || nonDrop.length || stale.length) throw new Error(`FORK-GOVERNANCE PROVIDER-ONLY CLASSIFICATION FAIL(${home}):provider adapter entries must be explicit DROP and exact`)
   }
+  const shippedEventsByHook = new Map(['SHIP_AS_IS', 'SHIP_REWRITTEN'].flatMap((bucket) => cls[bucket])
+    .filter((entry) => 'events' in entry).map((entry) => [entry.hook, entry.events]))
   return (hookName) => {
     const contracts = []
     for (const [event, groups] of Object.entries(hookRegistrations.hooks || {})) for (const group of groups) for (const descriptor of group.hooks || []) {
@@ -741,7 +743,16 @@ function validateCanonicalClassifications({ hooksDir, committedCategories, provi
       }
       contracts.push({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement })
     }
-    return contracts
+    // 出貨版只在部分時機有規則時,分類表那一筆寫 `events`(2026-12-22:check_story_invariants.sh 的產品版在 PostToolUse 一進去就結束,
+    // 132 個 app 的重播白白啟動 281 次)。只能從 DS 登記的時機裡挑、而且要真的少一個;寫錯就擋建置。
+    const events = shippedEventsByHook.get(hookName)
+    if (events === undefined) return contracts
+    const registered = new Set(contracts.map((contract) => contract.event))
+    if (!Array.isArray(events) || !events.length || new Set(events).size !== events.length
+      || events.some((event) => !registered.has(event)) || events.length >= registered.size) {
+      throw new Error(`fork hook classification events must be a proper non-empty subset of the registered events:${hookName}:${JSON.stringify(events)}`)
+    }
+    return contracts.filter((contract) => events.includes(contract.event))
   }
 }
 

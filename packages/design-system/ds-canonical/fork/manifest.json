@@ -1217,16 +1217,6 @@
         "outputMode": "governance-context",
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
-      },
-      {
-        "file": "hooks/check_story_invariants.sh",
-        "sourceHook": "check_story_invariants.sh",
-        "bucket": "SHIP_REWRITTEN",
-        "matcher": "Write|Edit|MultiEdit",
-        "runtime": "bash",
-        "outputMode": "governance-context-or-block",
-        "inputContract": "event-v1",
-        "transcriptRequirement": "none"
       }
     ],
     "PreToolUse": [
@@ -1422,7 +1412,24 @@
         ".tsx",
         ".ts"
       ],
-      "contentAny": null
+      "contentAny": [
+        "naked",
+        "<FieldControlGroup",
+        "shadow-[inset",
+        ":outline-",
+        "border-primary",
+        "data-[state=open]",
+        "[data-state=",
+        "field-open",
+        "FIELD_OPEN_ATTR",
+        "dataset.fieldOpen",
+        "placeholder:text-fg-muted",
+        "\"text-fg-muted\"",
+        "GroupContext)",
+        "EMPTY_DISPLAY",
+        "—'",
+        "—\""
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1615,20 +1622,6 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "proposed-text-v1",
-      "transcriptRequirement": "none",
-      "pathSuffixes": [
-        ".tsx"
-      ],
-      "contentAny": null
-    },
-    {
-      "event": "PostToolUse",
-      "file": "hooks/check_story_invariants.sh",
-      "sourceHook": "check_story_invariants.sh",
-      "interpreter": "bash",
-      "matcher": "Write|Edit|MultiEdit",
-      "outputMode": "governance-context-or-block",
-      "inputContract": "event-v1",
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"

@@ -534,7 +534,9 @@ const TooltipContentImpl = React.forwardRef<
     if (!forScreenReader) return
     const description = flatText(forScreenReader.textContent ?? "")
     // 同值時 React 不重繪(useState 的 bail-out),所以每次都設不必先比
-    setEchoed(description !== "" && description === flatText(accessibleNameOf(trigger)))
+    // 觸發點是輸入框時,讀屏念完名稱接著念整個值 → 提示就是那個值(唯讀 Input 放不下時的全文)也算同字
+    const value = trigger instanceof HTMLInputElement ? flatText(trigger.value) : ""
+    setEchoed(description !== "" && (description === flatText(accessibleNameOf(trigger)) || description === value))
   }, [registry, setEchoed])
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached, collisionPadding)

@@ -674,7 +674,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     return { tags, unknown }
   }
   const spread = n => opening(n).attributes.properties.some(p => ts.isJsxSpreadAttribute(p))
-  const swallowOnly = /^\(?\s*(\w+)(?:\s*:\s*[\w.<>[\]| ]+)?\s*\)?\s*=>\s*\{?\s*(?:\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*)+\}?$/
+  const swallowOnly = /^\(?\s*(\w+)(?:\s*:\s*[\w.<>[\]|, ]+)?\s*\)?\s*=>\s*\{?\s*(?:\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*)+\}?$/
   function checkHandmade(n, tag) {
     const raw = opening(n).tagName.getText(source)
     if (tag === 'DialogContent' && ts.isJsxElement(n) && !spread(n) && !attr(n, 'aria-label') && !attr(n, 'aria-labelledby')) {
@@ -704,10 +704,13 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       }
     }
     // A transparent input is the typing cell of a composed control (a tag field, a document title), not a bare field.
-    // A hidden input (e.g. the account name a password manager reads) has no component to replace it.
-    const inputClass = ` ${classText(prop(n, 'className')) ?? ''} `
-    const hiddenInput = attr(n, 'hidden') || inputClass.includes(' hidden ') ||
-      (inputClass.includes(' sr-only ') && prop(n, 'aria-hidden')?.getText(source).replace(/["']/g, '') !== 'false' && attr(n, 'aria-hidden'))
+    // An input that is always hidden (e.g. the account name a password manager reads) has no component to replace it.
+    // `hidden={!editing}`, `hidden md:block` and `focus:not-sr-only` show it again, so they are judged like any other input.
+    const always = name => attr(n, name) && (!attr(n, name).initializer || /^["']?true["']?$/.test(prop(n, name)?.getText(source) ?? ''))
+    const inputClass = (classText(prop(n, 'className')) ?? '').split(/\s+/)
+    const shownAgain = inputClass.some(c => /:(?:block|inline|inline-block|flex|inline-flex|grid|inline-grid|table|contents|flow-root|list-item|not-sr-only)$/.test(c))
+    const hiddenInput = always('hidden') || (!shownAgain &&
+      (inputClass.includes('hidden') || (inputClass.includes('sr-only') && always('aria-hidden'))))
     if (raw === 'input' && !hiddenInput && !spread(n) && !attr(n, 'ref') && !/(?:^|\s)bg-transparent(?:\s|$)/.test(attr(n, 'className')?.getText(source).replace(/[`"'{}]/g, ' ') ?? '') && !content.includes('fieldWrapperStyles')) {
       const type = prop(n, 'type')
       if (!attr(n, 'type') || textInputs.has(str(type))) add(n, 'raw-input', '文字輸入用 <Input>、<NumberInput> 或 <DatePicker>，有標籤時外面包 <Field>(build-ui-canonicals.md「Input 欄位」列)。')

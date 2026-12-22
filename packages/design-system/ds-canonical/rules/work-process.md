@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v29(2026-12-22)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v30(2026-12-22)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -50,7 +50,7 @@
 
 ## 合回點
 
-本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static --run`,便宜的門檻與總量上限同「本機檢查」)→ 推送 → 讀回 CI。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
+本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static --run`,便宜的門檻與總量上限同「本機檢查」)→ 推送 → 讀回 CI。上一輪 CI 還沒讀完不推新版(推了會取消那一輪、拿不到完整的紅燈清單),後面的包先在本機合好、收成下一次推送。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -81,3 +81,4 @@
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
 | v29 | 2026-12-22 | 推送前那條指令補 `--run`;派工檢查寫明只在 DS repo | `governance/planning/2026-12-22-work-process-evidence-v29.md` |
+| v30 | 2026-12-22 | 合回點:上一輪 CI 還沒讀完不推新版 | `governance/planning/2026-12-22-work-process-evidence-v30.md` |

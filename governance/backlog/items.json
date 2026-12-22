@@ -6723,8 +6723,10 @@
         "DataTable 欄位重排:表頭格沒有 transform,矩形本身對;但表頭的水平位置是 JS 寫 scrollLeft(packages/design-system/src/components/DataTable/data-table.tsx:3117 writeScroll(centerHeaderRef.current, 'x', …))、容器是 overflow-hidden(data-table.tsx 表頭 center panel 的 className),@dnd-kit/core 6.3.1 core.esm.js:673-684 isScrollable 只認 auto / scroll / overlay → 不當成可捲動祖先、拖曳中水平捲動時矩形不補正(讀程式,沒測)",
         "出處:N8 框架(交接資料夾 fable-r4/framing-N8.md 第 5 節)",
         "2026-12-02 驗證者第五輪非必修(BL-177 同族,只記):拖曳開始時重建拖影失敗(packages/design-system/src/lib/drag-visual.ts:256 tableRoot 為 null、:263 找不到 data-sortable-row-id 那一列,都回 null)的那一次,落點判定略過拖影要靠那個節點 —— 結果是整趟沒有落點、放開不重排,不會排錯(讀程式,沒測)",
-        "2026-12-22 table 包:兩處都實測。TreeView 重現(修前:拖到容器下緣外 20 / 60 / 110px 放開 → 落在看不見的第 9 / 12 / 19 列;往下拖到資料夾正中 → 判成插在前面),改成看畫面上指標底下、看得見的那一列(packages/design-system/src/components/TreeView/tree-view.tsx dropCollisionDetection);修後同一支探針:容器外 → 沒有落點、正中 → 放進資料夾、停在收合資料夾上會展開。DataTable 欄位重排沒有重現:拖曳中水平捲 0 / 300 / 560px 放下都落在指標底下那一欄。規則住 packages/design-system/src/components/TreeView/tree-view.spec.md「Drag and Drop」,閘擴在 scripts/gates/browser/drag-runtime-contract.mjs C7。產品行為修前修後都實測過;C7 那幾格還沒在瀏覽器跑過(要 storybook 建置),CI 綠了才翻 done。"
-      ]
+        "2026-12-22 table 包:兩處都實測。TreeView 重現(修前:拖到容器下緣外 20 / 60 / 110px 放開 → 落在看不見的第 9 / 12 / 19 列;往下拖到資料夾正中 → 判成插在前面),改成看畫面上指標底下、看得見的那一列(packages/design-system/src/components/TreeView/tree-view.tsx dropCollisionDetection);修後同一支探針:容器外 → 沒有落點、正中 → 放進資料夾、停在收合資料夾上會展開。DataTable 欄位重排沒有重現:拖曳中水平捲 0 / 300 / 560px 放下都落在指標底下那一欄。規則住 packages/design-system/src/components/TreeView/tree-view.spec.md「Drag and Drop」,閘擴在 scripts/gates/browser/drag-runtime-contract.mjs C7。產品行為修前修後都實測過;C7 那幾格還沒在瀏覽器跑過(要 storybook 建置),CI 綠了才翻 done。",
+        "2026-12-22 tree 包:9de11fabc 的乾淨建置在本機跑 scripts/gates/browser/drag-runtime-contract.mjs,結束碼 0,C7 五格全綠(被裁掉的列沒有落點、看得見時的對照組、按住不動不算拖曳、拖到資料夾正中、指標收到最外層);BL-819 改完再跑一次也是結束碼 0。環境附的 Chromium,不是鎖定版;剩 CI 綠了翻 done。"
+      ],
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。"
     },
     {
       "id": "BL-180",
@@ -9154,7 +9156,8 @@
       "evidence": [
         "2026-12-05 同一份 storybook-static 只量 FileViewer 18 則兩次(--only):50 列裡 top 不同 15 列(例:設計規格 inspector -26.8 / -114.7),bottom / padTop / role 0 列不同;全 DS 前後對照(改動沒碰 FileViewer)同樣只有這幾列 top 不同",
         "2026-12-22 table 包:scripts/gates/browser/layout-body-edges-invariant.mjs 量 FileViewer 前先等開場動畫跑完、圖片到齊,不再量到過渡中間值。這次改完還沒在瀏覽器跑過,唯一 PR 的 CI 綠了才翻 done。"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。"
     },
     {
       "id": "BL-263",
@@ -9974,7 +9977,7 @@
           "source": 2,
           "sentence": "可以這一版做嗎？",
           "state": "open",
-          "reason": "「可以這一版做嗎？」:還差兩件,接手就是本項:寫死的門檻 116 個沒寫出處(要逐個找規格那一句或判成量具參數)、人為觸發 2 列沒寫什麼時候該由人看(bug-fix-rhythm、story-writing,條件用路徑寫不出)。其餘在這一版做完"
+          "reason": "「可以這一版做嗎？」:還差兩件,接手 BL-279(本項,排 0.1.0-beta.168、該做的項):寫死的門檻 116 個沒寫出處(要逐個找規格那一句或判成量具參數)、人為觸發 2 列沒寫什麼時候該由人看(bug-fix-rhythm、story-writing,條件用路徑寫不出)。其餘在這一版做完"
         },
         {
           "source": 2,
@@ -9984,7 +9987,7 @@
             {
               "text": "確保完整完美，",
               "state": "open",
-              "reason": "「確保完整完美，」:同上一列,還差 116 個門檻的出處與 2 列人為觸發的條件,接手本項"
+              "reason": "「確保完整完美，」:同上一列,還差 116 個門檻的出處與 2 列人為觸發的條件,接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
             },
             {
               "text": "你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，",
@@ -10000,7 +10003,7 @@
             {
               "text": "確保整個是有被聰明的模型驗證看過的",
               "state": "open",
-              "reason": "「確保整個是有被聰明的模型驗證看過的」:每包有一位沒參與實作的人逐項核對,每版有一位沒參與規劃的模型從目標往下重拆;還差的是記帳分不出「誰實作、誰核對」(目標缺口 G-14),接手本項"
+              "reason": "「確保整個是有被聰明的模型驗證看過的」:每包有一位沒參與實作的人逐項核對,每版有一位沒參與規劃的模型從目標往下重拆;還差的是記帳分不出「誰實作、誰核對」(目標缺口 G-14),接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
             }
           ]
         },
@@ -10569,7 +10572,8 @@
         "2026-12-22 table 包:找到根因:Radix 的浮層掛上後要等一個計時器才開始聽「按在外面」,瀏覽器讓輸入先於計時器,主執行緒忙時緊接在打開之後的那一下沒有人收到,選單就留著、焦點已經離開。固定時序(同一個工作裡打開、畫完、計時器還沒跑就按外面)在這一輪修前的兩份建置 8 / 8 次都留著不關(檔案清單與表格列兩則範例、第一次開與開著時再開)。同一個根因 Popover(含下拉、日曆)也有。改法:packages/design-system/src/lib/overlay-early-press.ts 補上 Radix 還沒開始聽的那一下,照它本來的順序處理;規則住 overlay-surface.spec.md「A11y 預設」的「剛打開就按在外面也算」;既有的閘 overlay-nested-dismiss-invariant.mjs 加四列(*-blank-at-open)與突變 early-press-unheard。修後的建置同一套固定時序 8 格都會關(0 / 8 留著)。真滑鼠的試跑每格只有 2 次:原速兩份都沒留著,降速 4 倍時修這一條之前的兩份建置 2 / 2、1 / 2 留著;修後還沒量。等安靜機器的結果:真滑鼠同一序列新舊建置各 60 次以上、原速與降速 4 倍(舊紀錄 1 / 16、1 / 17、2 / 18)。",
         "2026-12-22 table 包:規格核對的非必修,記追蹤:「右鍵甲列、右鍵乙列、左鍵點外面」的真滑鼠腳本只在實作時的暫存夾,overlay-nested-dismiss-invariant.mjs 也沒有右鍵選單自己的一列(右鍵選單走同一段 overlay-early-press.ts)。真滑鼠各 60 次量完、下次動這支閘時補右鍵選單那一列。",
         "2026-12-22 發版前稽核:只補突變對照的預期紅列,右鍵選單收起邏輯沒改;沒有重跑重開再點外面的多輪序列,仍照原建議不修"
-      ]
+      ],
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。"
     },
     {
       "id": "BL-306",
@@ -11466,7 +11470,7 @@
             {
               "text": "並確保所有都是以確保產出品質如期完美完整為前提之下",
               "state": "open",
-              "reason": "「並確保所有都是以確保產出品質如期完美完整為前提之下」:品質那一半有讀數(失效類別 × 儀器 × 紅燈證明,audit-failure-class-coverage.mjs,印在防線健康);「如期」還沒有讀數(從提出到發出去花多久、卡在哪,目標缺口 G-09),接手本項,跟合回點記帳一起做"
+              "reason": "「並確保所有都是以確保產出品質如期完美完整為前提之下」:品質那一半有讀數(失效類別 × 儀器 × 紅燈證明,audit-failure-class-coverage.mjs,印在防線健康);「如期」還沒有讀數(從提出到發出去花多久、卡在哪,目標缺口 G-09),接手 BL-313(本項,排 0.1.0-beta.168、該做的項),跟合回點記帳一起做"
             },
             {
               "text": "盡可能地加速且最有效率且",
@@ -11585,7 +11589,7 @@
         }
       ],
       "order": 52,
-      "orderReason": "排 0.1.0-beta.168(goals 包);剩下的 12 句由 BL-719 的目標覆蓋核對一起判",
+      "orderReason": "排 0.1.0-beta.168(goals 包);剩下的 12 句由 BL-719 的目標覆蓋核對一起判。延後理由(user 原話):「所有北極星目標及其必要改善均屬於 beta.168 的工作範圍。不得擅自延期、縮減目標或把尚未驗證的項目算作完成。」(出處:session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T00:32:38.545Z)",
       "suggestion": "user 類待辦加「原話逐句覆蓋」欄:source 每一句逐字對到落地處(檔:行)或寫明不在範圍的理由,機器驗每一句都有對到、對到的路徑存在;規格核對以 source 與這張表為基準(work-process 第 2 點)。",
       "evidence": [
         "tmp/work-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
@@ -18775,7 +18779,8 @@
         "2026-12-12 cifix10 掃描(git grep -l '[role=\"menu\"]\\|[role=menu]' -- scripts 共 20 支,其中 7 支有 data-state=open 篩選):沒有篩選的 13 支裡,同一形狀的 11 支閘 = agent-url-registry-demo-invariant(有 closingGone 等收起的卸載)、data-table-header-scroll-sync(只看有無)、data-table-invariants(關後等 hidden)、data-table-multi-sort-invariant(取最後一份)、dialog-focus-trap-poc(只看有無)、layout-body-edges-invariant(用高度 > 2 判開著)、open-close-motion-invariant、overflow-reveal-selected-invariant(關後等 detached)、sidebar-menu-keyboard-invariant(關後等 detached)、tree-view-move-menu-invariant、virtual-cursor-modality-invariant;另 2 支共用模組(lib/hover-reveal-probe.mjs:17 清單容器選擇器、lib/storybook-render-health.mjs:8 浮層選擇器)不判選單開關,不是同一形狀;在 6ff7bd82 的 CI 都不紅,也不是使用者看得到的錯 → recordOnly(work-process 第 6 點)",
         "2026-12-22 table 包:11 支瀏覽器閘找「開著的選單」一律加 data-state=open,收起動畫中還掛著的那一份不再被當成開著。清單外還有兩支沒分,規格核對列為非必修、記在這裡,下次動到時一起改:scripts/gates/browser/split-button-invariant.mjs:201(menuOpen 只看有沒有選單)、scripts/gates/browser/sidebar-label-matches-header-invariant.mjs:373(自己寫的對照頁,頁面上只有一份選單)。這次改完還沒在瀏覽器跑過,唯一 PR 的 CI 綠了才翻 done。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。"
     },
     {
       "id": "BL-444",
@@ -21793,7 +21798,8 @@
         "2026-12-20 user 追問「到底為何要那麼久？這些東西真的要那麼久？」之後,協調者用 agent-token-readback --session --since=2026-12-19T14:00Z 實測:快取讀取以十分之一折算仍約佔花費八成(新代理重讀同一批規則與檔案);同日 user 要求避免重讀(source[0]),寫進編排記憶「交接常備與額度」第 4 條",
         "2026-12-22 goals 包(2bca18e87):context 成本門檻已在 governance-health SKILL §2e(取這一版所有合回點的中位數)",
         "壓縮線這一版沒做,接手就是本項:autoCompactWindow 可以放進版控的專案設定檔(https://code.claude.com/docs/en/settings-reference#autocompactwindow),所以不是「不在 repo、做不到」;沒做的理由是它會套到這個 repo 的每一個 session,要先有前後對照。現有回放估省約 12%(可能高估),壓縮次數 118 → 178",
-        "做前後對照時一起量兩件:兩段該壓縮卻一次都沒壓縮的 session(evidence 記過的 e2943ac1、fe86e1c2),與派出去的代理是不是也照同一條線壓縮"
+        "做前後對照時一起量兩件:兩段該壓縮卻一次都沒壓縮的 session(evidence 記過的 e2943ac1、fe86e1c2),與派出去的代理是不是也照同一條線壓縮",
+        "2026-12-22 rounds 包:工具更新說明讀到 2.1.355(兩個新版本),沒有要改的;新模型上線一則 → 照 prune-dimensions-d5-d10.md「新模型上線:同任務對照」排一次。context 成本照合回點中位數:固定載入 55,876 → 56,913 token(+1.9%)、超過 30 萬佔比 4.0% → 3.4%、子代理佔比 71.6% → 46.7%、hook 注入字元 ÷ 呼叫 29.7 → 25.9 都沒過門檻;hook 延遲 p90 1,506 → 2,487 毫秒(+65%,上一版只有 4 筆、這一版 28 筆)過門檻 → 候選"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.168(goals 包);門檻那一件做完,壓縮線要先有前後對照",
@@ -35939,7 +35945,17 @@
         "同一個判定有 bash 與 python 兩份\n- 證據:登記過的共用層:`packages/design-system/ds-canonical/hooks/lib/_provider_paths.sh:182` 與 `packages/design-system/ds-canonical/hooks/block_prototype_imports.py:188`;執行期狀態資料夾:`packages/design-system/ds-canonical/hooks/_log-fire.sh:120` 與 `packages/design-system/ds-canonical/hooks/block_prototype_imports.py:34`。\n- 建議:block_prototype_imports 改由薄 bash 外殼算好再傳入。shell 指令解析(approval-evidence.mjs 與 `_deny_norm.py`)目的不同(找寫入目標 / 對拒絕清單),不建議併。\n- 拿掉會影響誰、怎麼證明沒壞:兩份對同一組路徑先比對輸出,再收。",
         "稽核報告檢查讀不到清單時,退回過期的數字\n- 證據:`packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs:24` 退回 91、`:58` 退回 23;現行清單人工判斷項是 27(`.claude/logs/audit-coverage-matrix.json`)與 26(`generated/governance/audit-coverage-matrix.json`)。唯一使用者是 D-01 的 validator。\n- 建議:讀不到就報量具失效,不退回寫死的數字;與 D-01 一起做。",
         "normalize-provider-event.mjs 的整個命令列入口沒有人呼叫\n- 證據:`packages/design-system/ds-canonical/templates/product-launchers/normalize-provider-event.mjs:253`(`runChildInterpreterCli`)、`:268`(`runNormalizerCli`)、`:312`(`GOVERNANCE_HOOK_CONTRACTS_JSON`)、`:337-353`(`--interpret-child` 分派)。這四個名稱在 repo 內(排除產生檢視)只出現在本檔。檔案本身的讀者都不走命令列:`product-hook-dispatch-runtime.mjs:31` 與 `infra/governance/lib/managed-host-assurance.mjs:1528` 是 import 函式;`build-fork-governance.mjs:149`、`managed-repos.json:166`、三支測試(product-launcher-runtime、managed-host-assurance、test-verify-upgrade-evidence)是複製或列檔名。\n- 建議:刪命令列入口,保留匯出的 `normalizeProviderEventPayload`。\n- 影響與證明:反駁過「下游可能直接執行」:它裝在下游 `governance/bin/`,repo 內查不到這種用法,但下游 repo 沒查,刪前要查一次。改後重產範本,跑 product-launcher-runtime 與 managed-host-assurance 兩支測試。",
-        "產品派發器與 Codex 受管派發器各有一份,同名函式已分岔\n- 證據:`infra/governance/lib/managed-host-assurance.mjs:785-1784` 用字串內嵌約 1,000 行派發器,與 `packages/design-system/ds-canonical/templates/product-launchers/product-hook-dispatch-runtime.mjs` 有 24 個同名函式;6 個逐字相同(如 signalChildTree、shutdownForSignal),invocationForFile、runHook、canonicalDescriptor 已不同。\n  - 交給 hook 的內容不同:產品版(`:667`)只放行白名單欄位,依 Write / MultiEdit / Edit 分別組 `tool_input`,並處理 `notebook_path`;內嵌版(`:1465`)整包展開,同時帶 `content`、`new_string`、`edits`,沒有 `notebook_path`。\n  - 子程序逾時不同:產品版 30 秒(`:47`),內嵌版預設 45 秒(`:780`),`scripts/run-provider-hook.mjs:98` 也是 45 秒。\n  - `scripts/run-provider-hook.mjs:141/177/291` 另有 makePrivateTreeRemovable、signalChildTree、shutdownForSignal 的第三份。\n- 建議:先定哪些差異是刻意的;共用部分由產生器從一份來源投影進兩邊,或先加一組「同一事件,兩邊交給 hook 的內容相同」的對照測試。\n- 影響與證明:反駁過「內嵌版必須自足」:自足只要求產物是單檔,不要求手寫兩份;它本來就 import 語料裡的 normalizer。沒有實測到因分岔而誤判的 hook,所以列 P2。"
+        "產品派發器與 Codex 受管派發器各有一份,同名函式已分岔\n- 證據:`infra/governance/lib/managed-host-assurance.mjs:785-1784` 用字串內嵌約 1,000 行派發器,與 `packages/design-system/ds-canonical/templates/product-launchers/product-hook-dispatch-runtime.mjs` 有 24 個同名函式;6 個逐字相同(如 signalChildTree、shutdownForSignal),invocationForFile、runHook、canonicalDescriptor 已不同。\n  - 交給 hook 的內容不同:產品版(`:667`)只放行白名單欄位,依 Write / MultiEdit / Edit 分別組 `tool_input`,並處理 `notebook_path`;內嵌版(`:1465`)整包展開,同時帶 `content`、`new_string`、`edits`,沒有 `notebook_path`。\n  - 子程序逾時不同:產品版 30 秒(`:47`),內嵌版預設 45 秒(`:780`),`scripts/run-provider-hook.mjs:98` 也是 45 秒。\n  - `scripts/run-provider-hook.mjs:141/177/291` 另有 makePrivateTreeRemovable、signalChildTree、shutdownForSignal 的第三份。\n- 建議:先定哪些差異是刻意的;共用部分由產生器從一份來源投影進兩邊,或先加一組「同一事件,兩邊交給 hook 的內容相同」的對照測試。\n- 影響與證明:反駁過「內嵌版必須自足」:自足只要求產物是單檔,不要求手寫兩份;它本來就 import 語料裡的 normalizer。沒有實測到因分岔而誤判的 hook,所以列 P2。",
+        "2026-12-22 rounds 包:scripts 下 .mjs 895 → 908 逐支判過。BL-442 判到 929 之後退場 27 支、新增 6 支(批次操作列收合檢查與它的測試、ag-grid-demo、ds-source-rows、permission-bits、real-marker),6 支都有讀者、沒有可併進既有的",
+        "defense-health/zero-catch",
+        "2026-12-22 rounds 包:零捕獲候選剩 1 步,名稱只在讀得到 GitHub 的那台印得出來(release:status --full);照那一步的內容判,判完跑 node scripts/lib/defense-health.mjs --record-verdict=zero-catch --key=<鍵> --verdict=<判定> --reason=<理由> --prs=3 --runs=<次數>",
+        "defense-health/unmeasured/ci-headroom",
+        "2026-12-22 rounds 包:CI 時間餘裕量不到是 GitHub 回 HTTP 502(讀 run 49742779283 的 job 清單),重跑 release:status 就會再讀一次;不是檢查壞",
+        "2026-12-22 rounds 包:兩筆檢查重疊候選(選單與指標焦點那一步、版面間距與密度那一步)逐支對過,都判「留」並記進 governance/defense-verdicts/verdicts.json",
+        "defense-health/unmeasured/stop-reword/M13",
+        "defense-health/unmeasured/stop-reword/r2",
+        "2026-12-22 rounds 包:M13、r2 兩個鍵原本只掛在 BL-338,那一項標 recordOnly 不算點名,所以一直列出來;量不到的原因同 ID / M10(合回點時間窗交錯)",
+        "2026-12-22 rounds 包:/governance-health、/scan-similar-bugs、/code-quality-audit(scope=all)、/canonical-reviewer 都跑完並記錄;沒修的發現各開一筆待辦"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -36447,7 +36463,7 @@
     {
       "id": "BL-817",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "title": "剝註解的正規式各寫一份,9 支檢查看不到幾十行真程式",
       "rootCause": "comment-stripping-regex-duplicated-with-blind-spots",
@@ -36459,14 +36475,17 @@
       "orderReason": "排 0.1.0-beta.168。②:現在插一句違規進盲區,檢查是綠的;要改 9 支檢查程式與它們的測試",
       "suggestion": "收成一支會剖析語法、保留行號的共用零件(scripts/lib 已有 TypeScript 剖析可用),證據表裡判「有盲區」的 9 支改用它;每支附一格「字串裡有註解記號、違規在後面」的紅綠對照,再對真原始碼重跑,不得多出或少掉任何一筆",
       "evidence": [
-        "剝註解的正規式各寫一份,9 支檢查現在看不到幾十行真程式(第二輪改判)\n- 證據:\n  - 成因:先剝 `/* … */` 再剝 `//`,不認字串與行註解。`data-table.tsx:3365` 行註解裡的 `0/0/**1**` 被當成區塊註解開頭,一路吃到 :3404;`file-upload.anatomy.stories.tsx:65` 字串裡的 `image/*` 吃到約 :109。全庫只有這兩檔有整段被吃。\n  - 逐支實測(只在記憶體插入;同一句違規放對照行、放盲區、再把那支的剝註解換成 TypeScript 剖析重跑):\n| 檢查 | 對照行 | 盲區 | 盲區 + 正確剝法 | 判定 |\n|---|---|---|---|---|\n| focus-suppression-registry:143 | 紅 | **綠** | 紅 | 有盲區;不避網址,同行 `https://` 後面也看不到(共 131 行、36 檔) |\n| tools/motion-ssot-invariant:210 | 紅 | **綠** | 紅 | 有盲區 |\n| composite-role-keyboard-invariant:72 | 紅 | **綠** | 紅 | 有盲區(在 file-upload.anatomy;data-table.tsx 整檔有鍵盤證據,本來就不會紅) |\n| audit-content-quality:829 | 紅 | **綠** | 紅 | 有盲區(只掃範例;同行網址後面也看不到) |\n| dialog-coexistence-invariant:136 | 點名 | **沒點名** | 點名 | 有盲區(靜態段) |\n| toast-viewport-placement-invariant:85 | 點名 | **沒點名** | 點名 | 有盲區(靜態段) |\n| overlay-header-actions-invariant:59(第一輪漏列) | 點名 | **沒點名** | 點名 | 有盲區(靜態段) |\n| checkbox-group-handcraft-invariant:62 | 紅 | 紅 | 紅 | 違規本身看得到;`</CheckboxGroup>` 落在盲區時,後面的違規由紅變**綠** |\n| nested-header-background-invariant:96 | 紅 | – | – | 只看單一開頭標籤,不受那兩段影響;標籤內字串有 `https://` 或 `image/*` 時,後面的 `bg-surface` 看不到(合成樣本 1 → 0) |\n| item-content-leading-coherence:45 | 量不到 | 量不到 | 量不到 | 我的樣本在對照行也沒紅,不能下結論 |\n| code-pointer-liveness-invariant:77、:102 | – | – | – | 沒插入。讀碼:吃掉程式只會讓符號「找不到」,方向是誤紅 |\n| reading-context-invariant:127 | – | – | – | 沒插入。讀碼:固定名單加小片段,格子那條明文排除 data-table.tsx |\n| check-field-cascade-resolve:86 | 紅 | 紅 | 紅 | 逐行剝,不受影響 |\n| overlay-height-ssot:135、owner-claims:98、layer-order:157 | – | – | – | **第一輪判錯,移除**:那條式子只用在 .css,tsx 走語法樹 |\n  - 漏看的真程式裡有沒有真違規:12 支把剝註解換成 TypeScript 剖析後對真原始碼重跑,沒有多出任何一筆紅;nested-header 另掃過標籤內有註解記號又有 `bg-` 的,只有 file-viewer.tsx:391,是註解裡的字。瀏覽器閘只跑到靜態段(本機沒有 storybook-static)。\n  - 已有較好的寫法:`audit-data-table-row-mode-ssot.mjs:68`、`hover-revealed-affordances` 測試裡的逐字元狀態機。BL-465 記過 user-review-page 的同類問題,沒涵蓋這一族。\n- 建議:合併到一支 `scripts/lib/` 的剝註解(TypeScript 剖析,保留行號),上表有盲區的 9 支(含 checkbox-group 與 nested-header)和 code-pointer 改 import;純 CSS 的不動。\n- 拿掉會影響誰、怎麼證明沒壞:各支 --selftest 照跑;共用支加三格對照(行註解裡的 `/**`、字串裡的 `https://`、`accept=\"image/*\"`)。上表盲區那一欄要全部變紅。"
+        "剝註解的正規式各寫一份,9 支檢查現在看不到幾十行真程式(第二輪改判)\n- 證據:\n  - 成因:先剝 `/* … */` 再剝 `//`,不認字串與行註解。`data-table.tsx:3365` 行註解裡的 `0/0/**1**` 被當成區塊註解開頭,一路吃到 :3404;`file-upload.anatomy.stories.tsx:65` 字串裡的 `image/*` 吃到約 :109。全庫只有這兩檔有整段被吃。\n  - 逐支實測(只在記憶體插入;同一句違規放對照行、放盲區、再把那支的剝註解換成 TypeScript 剖析重跑):\n| 檢查 | 對照行 | 盲區 | 盲區 + 正確剝法 | 判定 |\n|---|---|---|---|---|\n| focus-suppression-registry:143 | 紅 | **綠** | 紅 | 有盲區;不避網址,同行 `https://` 後面也看不到(共 131 行、36 檔) |\n| tools/motion-ssot-invariant:210 | 紅 | **綠** | 紅 | 有盲區 |\n| composite-role-keyboard-invariant:72 | 紅 | **綠** | 紅 | 有盲區(在 file-upload.anatomy;data-table.tsx 整檔有鍵盤證據,本來就不會紅) |\n| audit-content-quality:829 | 紅 | **綠** | 紅 | 有盲區(只掃範例;同行網址後面也看不到) |\n| dialog-coexistence-invariant:136 | 點名 | **沒點名** | 點名 | 有盲區(靜態段) |\n| toast-viewport-placement-invariant:85 | 點名 | **沒點名** | 點名 | 有盲區(靜態段) |\n| overlay-header-actions-invariant:59(第一輪漏列) | 點名 | **沒點名** | 點名 | 有盲區(靜態段) |\n| checkbox-group-handcraft-invariant:62 | 紅 | 紅 | 紅 | 違規本身看得到;`</CheckboxGroup>` 落在盲區時,後面的違規由紅變**綠** |\n| nested-header-background-invariant:96 | 紅 | – | – | 只看單一開頭標籤,不受那兩段影響;標籤內字串有 `https://` 或 `image/*` 時,後面的 `bg-surface` 看不到(合成樣本 1 → 0) |\n| item-content-leading-coherence:45 | 量不到 | 量不到 | 量不到 | 我的樣本在對照行也沒紅,不能下結論 |\n| code-pointer-liveness-invariant:77、:102 | – | – | – | 沒插入。讀碼:吃掉程式只會讓符號「找不到」,方向是誤紅 |\n| reading-context-invariant:127 | – | – | – | 沒插入。讀碼:固定名單加小片段,格子那條明文排除 data-table.tsx |\n| check-field-cascade-resolve:86 | 紅 | 紅 | 紅 | 逐行剝,不受影響 |\n| overlay-height-ssot:135、owner-claims:98、layer-order:157 | – | – | – | **第一輪判錯,移除**:那條式子只用在 .css,tsx 走語法樹 |\n  - 漏看的真程式裡有沒有真違規:12 支把剝註解換成 TypeScript 剖析後對真原始碼重跑,沒有多出任何一筆紅;nested-header 另掃過標籤內有註解記號又有 `bg-` 的,只有 file-viewer.tsx:391,是註解裡的字。瀏覽器閘只跑到靜態段(本機沒有 storybook-static)。\n  - 已有較好的寫法:`audit-data-table-row-mode-ssot.mjs:68`、`hover-revealed-affordances` 測試裡的逐字元狀態機。BL-465 記過 user-review-page 的同類問題,沒涵蓋這一族。\n- 建議:合併到一支 `scripts/lib/` 的剝註解(TypeScript 剖析,保留行號),上表有盲區的 9 支(含 checkbox-group 與 nested-header)和 code-pointer 改 import;純 CSS 的不動。\n- 拿掉會影響誰、怎麼證明沒壞:各支 --selftest 照跑;共用支加三格對照(行註解裡的 `/**`、字串裡的 `https://`、`accept=\"image/*\"`)。上表盲區那一欄要全部變紅。",
+        "2026-12-22 做法:scripts/lib/source-comments.mjs 逐字判讀(認得字串、巢狀樣板、正規式、JSX 標籤與內文),註解換成等長空白,行號與欄位不變;收尾對不起來才改問 TypeScript。packages / apps / src 每一份 .ts / .tsx 的註解位置跟 TypeScript 逐段相同、沒有一份走後備(scripts/tests/lib/test-source-comments.mjs,CI verify-static 跑,約 4 秒)。",
+        "2026-12-22 十支改用它:每支加「註解記號在字串裡、違規在後面」對照;把共用零件換回舊正規式,靜態七支的新對照全部變紅。真實原始碼上十支改前改後的結果逐字相同(瀏覽器三支比靜態那一段,另外整支與 --selftest 都綠)。舊正規式看不到的行:data-table.tsx 第 3398–3426 行裡 13 行、file-upload.anatomy.stories.tsx 第 66–107 行裡 41 行,現在都看得到,沒有藏著的違規。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-818",
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "oldIds": [],
       "title": "三支 hook 的收尾整理與產品範例的浮層判法還沒收進來",
       "rootCause": "three-boundary-hooks-cleanup-pending",
@@ -36482,14 +36501,17 @@
         "同一段「收輸出、驗 exit code、包成 context」抄了 8 份,另有 4 份規則派發迴圈與 3 支 dispatcher\n- 證據:`_finalize_hook_output()` 在 check_canonical_propagation:46、check_codex_collab_5step:52、check_datatable_invariants:49、check_field_family_invariants:61、check_opacity_token_usage:57、check_pattern_invariants:81、check_story_determinism:38、check_story_invariants:73;七份 45 行、一份 49 行。逐行比過 opacity 與 story_invariants 兩份,只差訊息裡的名稱與一個空格。`for _rule in` 迴圈:check_consumer_app_invariants:1623、check_datatable_invariants:332、check_propose_discipline、check_storybook_addon_packaging;後兩支連 2026-09-25 的長註解都一樣。`post_edit_dispatcher`、`post_edit_contract_dispatcher`、`chrome_header_dispatcher` 各自再寫一份合併邏輯。\n- 建議:抽進 `packages/design-system/ds-canonical/hooks/lib/_hook_integrity.sh`(名稱當參數)。迴圈與 dispatcher 的契約有真差異(能不能出 context、遇 70 停不停),先列差異表再決定共用到哪;規則本身不併。\n- 拿掉會影響誰、怎麼證明沒壞:出貨的 hook 也受影響;test_registration_output_contracts 加上每支 exit 0 / 2 / 70 三態前後逐位元組比對。",
         "產品 story 用 Dialog / Sheet 沒預設開啟會被擋,規則卻要求按了才開\n- 證據:`packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:1495-1503` 對 `Tooltip Popover Dialog Sheet DropdownMenu` 沒有 `defaultOpen` 就擋。`rules/story-rules.md:71`「讀者操作後才開啟模態浮層」;design-system-audit SKILL Group P「Dialog / Sheet(模態浮層)不在此列:讀者看的 story 按了才開」。同一份「按鈕開 Dialog」的 apps story:這支 exit 2,`check_overlay_open_focus_escape_probe.sh` exit 0。BL-318 只改了後者。`packages/design-system/ds-canonical/hooks/tests/test_check_consumer_ds_primitive_misuse.sh:181` 把舊判法釘住。\n- 自我反駁:同檔若另有帶 `defaultOpen` 的 OpenSnapshot 就會過;但 Group P 明寫模態不在此列。\n- 建議:刪 Pattern 6 的 Dialog 與 Sheet;其餘三種與 probe 是同一件事,判定抽成一份共用(probe 只在 DS repo 跑,不能直接刪 consumer 那份)。\n- 拿掉會影響誰、怎麼證明沒壞:測試 17 改成放行,另留 Popover 沒開照擋;fork/hooks 副本要重產。",
         "只看這次改的片段,整檔合格也擋(浮層 story)\n- 證據:`packages/design-system/ds-canonical/hooks/check_overlay_open_focus_escape_probe.sh:53` 只取 `new_string // content`。整檔有 `defaultOpen`、這次只改 `<PopoverTrigger>` 那一行 → exit 2;整檔送 → exit 0。它是寫入後才跑,磁碟上就有完整檔。檔頭寫「consumer apps/**」,實作看所有 `*.stories.tsx`。D-18 的 Pattern 6 也只看片段。\n- 建議:讀寫完的整檔判;範圍說明改成現況。\n- 拿掉會影響誰、怎麼證明沒壞:加片段對照兩格(整檔有開 → 放、整檔沒開 → 擋)。",
-        "擋下訊息叫產品去看一個不存在的暫存檔\n- 證據:`packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:154`、`:307` 指 `/tmp/codex-ssot-output.txt`(2026-05-27 某次工作的本機暫存);出貨副本 `fork/hooks/check_consumer_app_invariants.sh` 同兩行。\n- 建議:刪這兩句,每條違規本來就附規格位置。\n- 拿掉會影響誰、怎麼證明沒壞:只有訊息文字;副本重產。"
+        "擋下訊息叫產品去看一個不存在的暫存檔\n- 證據:`packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:154`、`:307` 指 `/tmp/codex-ssot-output.txt`(2026-05-27 某次工作的本機暫存);出貨副本 `fork/hooks/check_consumer_app_invariants.sh` 同兩行。\n- 建議:刪這兩句,每條違規本來就附規格位置。\n- 拿掉會影響誰、怎麼證明沒壞:只有訊息文字;副本重產。",
+        "2026-12-22 (1) check_field_family_invariants.sh 與 check_canonical_propagation.sh 刪掉自己的收尾函式,改用 governance_hook_finalize_context;兩支的測試全過,共用檔缺席時的回報與改前相同。",
+        "2026-12-22 (2) check_consumer_app_invariants.sh Pattern 6 只管 Tooltip / Popover / DropdownMenu,拿掉 Dialog 與 Sheet;Edit / MultiEdit 寫入後,片段沒有開啟狀態時再看磁碟上的整檔(註解裡寫的不算)。test_check_consumer_ds_primitive_misuse.sh 案例 17–19 兩面都驗,全過。",
+        "2026-12-22 (3) 沒做:check_consumer_app_invariants.sh 第 145、298 行的擋下訊息還寫著 /tmp/codex-ssot-output.txt。派工限定這支只動 Pattern 6,而且訊息是欠債指紋的一部分,要跟升級說明一起改。"
       ],
       "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-819",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "treeview-arrow-key-rerenders-all-rows",
       "valueGate": "recordOnly",
@@ -36497,18 +36519,23 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
       "title": "TreeView 按方向鍵時全部的列都重畫兩次(500 列約 138 毫秒)",
       "suggestion": "先查反白狀態為什麼傳到每一列,只讓離開與進入的兩列重畫;修後用同一個 500 列情境再量",
       "evidence": [
-        "2026-12-22 發版前稽核:真瀏覽器量 500 列的樹,按一次方向鍵每一列重畫 2 次、約 138 毫秒"
+        "2026-12-22 發版前稽核:真瀏覽器量 500 列的樹,按一次方向鍵每一列重畫 2 次、約 138 毫秒",
+        "2026-12-22 tree 包:根因 = 焦點列與 Tab 停靠點兩個值都放在 TreeViewContext,按一次方向鍵先改焦點、commit 之後的 layout effect 再改停靠點,兩次都讓訂閱 context 的每一列重畫。改成按列 id 訂閱的 store(tree-view.tsx createRowFocusStore / useRowFocus),一次寫入兩個值、只通知離開與進入的那兩列。",
+        "2026-12-22 tree 包:500 列、按 ↓ 25 次取中位數(環境附的 Chromium、React 18.3.1)。正式建置 103.1ms → 4.7ms,開發建置 263.0 → 5.9ms;開了拖曳的樹正式 683.6 → 15.0ms、開發 1173.8 → 14.3ms。重畫次數四種情況都是 1000 → 2,commit 2 → 1。",
+        "2026-12-22 tree 包:行為對照 —— TreeView 有樹的 20 則範例、各 2 組隨機操作(方向鍵、Home / End、打字、Tab、鍵盤重排、點列、點箭頭),改前改後兩份建置逐步比對焦點、tabindex、aria 狀態、列的位置、捲動、播報,1800 步都相同;首次畫面的停靠點數也相同。對照組(故意拿掉停靠點)比得出差異。",
+        "2026-12-22 tree 包:檢查接進 scripts/gates/browser/tree-view-keyboard-route-invariant.mjs 的 P1(按一次 ↓ 只重畫兩列、各一次);--selftest 讓整棵樹共用的 context 換一份 → P1 紅。沒有處理的:選取、展開 / 收合、拖曳落點還在共用 context,那幾種操作每一列仍會重畫一次。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-820",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "spec-cites-renamed-example-names",
       "valueGate": "recordOnly",
@@ -36516,13 +36543,16 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
-      "title": "範例改名後,規格裡還有約 20 處寫舊的範例名稱,沒有檢查會發現",
-      "suggestion": "逐處改成現在的名稱;擴充既有的範例引用檢查,比對規格提到的範例名在 Storybook 索引裡存不存在",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 改排這一版,一次做完)",
+      "title": "規格提到的範例名稱在 Storybook 裡存不存在,沒有檢查會發現",
+      "suggestion": "擴充既有的範例引用檢查:規格與註解裡「展示 / 設計規格 / 設計原則『名稱』」這種指路,名稱要在 Storybook 索引裡找得到",
       "evidence": [
-        "2026-12-22 發版前稽核:逐份對照規格與範例索引,約 20 處寫的是已不存在的名稱"
+        "2026-12-22 發版前稽核:逐份對照規格與範例索引,約 20 處寫的是已不存在的名稱",
+        "2026-12-22 發版前稽核:BL-789 改範例名稱後,規格與註解約 50 處還寫舊名,逐處改完(第三份,基底 802148e29);現在沒有檢查擋下一次",
+        "2026-12-22 rounds 第二包:scripts/gates/static/code-pointer-liveness-invariant.mjs 第四條在 6edc26860 的規格上紅 22 處、改完 0 處,173 個範例名稱都找得到;對照組 7 格(名稱不存在紅、指定的檔裡沒有就紅、連寫的第二個也查、只在註解提到仍紅;歷史、外部來源、刻意展示放行)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-821",
@@ -36535,7 +36565,7 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
       "title": "部分瀏覽器檢查用固定毫秒等待,機器忙時會誤紅",
       "suggestion": "改等「版面靜止」或等元素出現(既有 settleAfterInteraction);逐支換、每支跑對照組",
       "evidence": [
@@ -36546,7 +36576,7 @@
     {
       "id": "BL-822",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "steps-carousel-duplicate-child-flatten",
       "valueGate": "recordOnly",
@@ -36554,18 +36584,25 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
-      "title": "Steps 與 Carousel 各有一份「攤平子項」的小函式",
-      "suggestion": "兩份抽成一支內部共用函式,Tabs、Toolbar 的同類做法一起看能不能併",
+      "orderReason": "排 0.1.0-beta.168:Steps、Carousel、Tabs 由稽核包做,Columns、TreeView 由 fix2 包做,分段控制與兩個沒人用的匯出由協調者做,都已合回",
+      "title": "Steps、Carousel、Tabs、TreeView 各自寫了一份攤平子項,改用共用的 flattenChildren",
+      "suggestion": "留 lib/flatten-children.ts 一支。steps.tsx flattenSteps、carousel.tsx、tabs.tsx 的攤平改用它;columns.tsx 的欄數改用它(現在把一個 Fragment 算成一塊);tree-view.tsx 那支還會建節點並警告不認得的子項,只換「走過子項」那一段。順便刪兩個沒人用的匯出。Steps、Carousel 改用後,test-slot-content-false 的 FRAGMENT_MUTANT 對照組會多紅幾格,預期清單一起改",
       "evidence": [
-        "2026-12-22 發版前稽核:兩份在這一版為了修條件渲染的空位各自新增"
+        "2026-12-22 發版前稽核:兩份在這一版為了修條件渲染的空位各自新增",
+        "2026-12-22:Steps、Carousel、Tabs 改用 packages/design-system/src/lib/flatten-children.ts 同一支,node scripts/tests/test-slot-content-false.mjs 結束碼 0",
+        "同族漏列一處:packages/design-system/src/components/SegmentedControl/segmented-control.tsx:96",
+        "packages/design-system/src/components/Steps/steps.tsx flattenSteps、packages/design-system/src/components/Carousel/carousel.tsx、packages/design-system/src/components/Tabs/tabs.tsx、packages/design-system/src/components/TreeView/tree-view.tsx 各有一份;packages/design-system/src/components/Columns/columns.tsx 直接數 toArray",
+        "只有定義、沒有使用的匯出:category-matrix.ts ruleFor、drag-visual.ts DropPosition",
+        "2026-12-22 rounds 第二包:Steps 一個步驟的名稱、說明、內容用 Fragment 包起來會整段不見,已改用 flattenChildren(steps.tsx 的 showsContent 與 StepItemLayout)。Toolbar 與 BulkActionBar 那一支已由 BL-633 併掉",
+        "2026-12-22:packages/design-system/src/components/SegmentedControl/segmented-control.tsx 改用同一支;category-matrix.ts ruleFor 與 drag-visual.ts DropPosition 已刪;Menu 的 disabled-parts.tsx 與 menu-item.tsx 那兩處是逐段換顏色、不是攤平,留著。node scripts/tests/test-slot-content-false.mjs 8/8"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-823",
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "oldIds": [],
       "rootCause": "app-shell-header-spec-height-off-by-one",
       "valueGate": "recordOnly",
@@ -36573,18 +36610,20 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
       "title": "AppShell 頁首高度:規格寫 48 / 56,實際量到 49 / 57(含下框線),沒有檢查",
       "suggestion": "確認規格指的是含不含框線,改準寫法後補一條量測",
       "evidence": [
-        "2026-12-22 發版前稽核:真瀏覽器量頁首高 49 / 57"
+        "2026-12-22 發版前稽核:真瀏覽器量頁首高 49 / 57",
+        "2026-12-22 tree 包:重現不出來。9de11fabc 建置實量 AppShell / Sidebar / AgentPanel / Sheet 範例裡看得到的 ChromeHeader,標準密度 48、寬鬆 56,都含 1px 底線;規格 packages/design-system/src/patterns/header-canonical/header-canonical.spec.md「3. Vertical rhythm」B 家族已寫「總高含 1px 底線」(BL-634),scripts/gates/browser/header-tabs-slot-invariants.mjs H3 在守、本機結束碼 0。量得到 49 / 57 的是對話框那一族的 SurfaceHeader(內容 48 / 56 + 1px 底線);原證據沒寫量的是哪個元素。待辦 source 用「頁首 / 標頭 / header + 高 / 48 / 56」找,沒有 user 講含不含框線的原話。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "droppedReason": "重現不出來:實作者與核對者各量一次,AppShell、Sidebar、AgentPanel、Sheet 範例的頁首都是 48 / 56,已含底線。規格 header-canonical.spec.md「3. Vertical rhythm」與 header-tabs-slot-invariants.mjs H3 都在守。量得到 49 / 57 的是對話框那一族(內容 48 / 56 加 1px 底線),那是另一條規格"
     },
     {
       "id": "BL-824",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "select-combobox-anatomy-hardcoded-colors",
       "valueGate": "recordOnly",
@@ -36592,18 +36631,20 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
+      "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
       "title": "Select、Combobox 設計規格頁有 13 處寫死的深字色,深色主題看不清",
       "suggestion": "改用 anatomy-utils 的 ZONE_COLORS,同檔外框改 Z.dim.outline,再刪掉檢查裡 KNOWN_UNFIXED 的兩列與登記",
       "evidence": [
-        "2026-12-22 發版前稽核:anatomy-chip-palette-invariant 列出 Combobox 6 處、Select 7 處;兩檔當時由另一包在改,所以先登記(到期 2027-03-07)"
+        "2026-12-22 發版前稽核:anatomy-chip-palette-invariant 列出 Combobox 6 處、Select 7 處;兩檔當時由另一包在改,所以先登記(到期 2027-03-07)",
+        "2026-12-22:兩頁改用 ZONE_COLORS,閘的已知未修名單清空,node scripts/gates/static/anatomy-chip-palette-invariant.mjs --selftest 結束碼 0"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-825",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "oldIds": [],
       "rootCause": "canonical-docs-drift-batch-168",
       "valueGate": "recordOnly",
@@ -36611,13 +36652,16 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 改排這一版):稽核包(a98a1aa8c)做了 20 處,rounds 第二包做了剩下的 toast.spec.md 與另外 11 處;兩包都合回就可以結案",
       "title": "規則、技能與規格有 21 處文字過時或互相對不上(指到搬走的段、舊的數量、兩份寫法不同)",
       "suggestion": "照報告 R1 第 06–23、25、26 條逐處改;多數是改一句並指回正本,不改規範語意。改完跑 gate-reachability 判那一段",
       "evidence": [
-        "2026-12-22 發版前稽核:一條一條讀檔並對過另一邊的正本;例:slider.spec.md 說 NumberInput 有 ±step,number-input.spec.md 說沒有"
+        "2026-12-22 發版前稽核:一條一條讀檔並對過另一邊的正本;例:slider.spec.md 說 NumberInput 有 ±step,number-input.spec.md 說沒有",
+        "2026-12-22 rounds 第二包:packages/design-system/src/components/Toast/toast.spec.md 的「由 user 決定的」清單拿掉「有 action 預設 10 秒」,跟同檔 API 段「查無 user 原話」一致",
+        "2026-12-22 rounds 第二包另改 11 處:packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md 五處(範例名稱兩維的正本、spec-rules 路徑兩處、元件總數)、AGENTS.md「對照組自問」、governance/memory/reference_perf_validation_same_host.md 的 M32、packages/design-system/ds-canonical/rules/work-process.md v29 的 --run 與派工檢查適用範圍、packages/design-system/ds-canonical/skills/propose-options/SKILL.md 的 --out、preview.tsx / coachmark.anatomy.stories.tsx / PrimaryHeaderApp.tsx / audit-architecture.md 的段名"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-826",
@@ -36630,7 +36674,7 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
+      "orderReason": "排 0.1.0-beta.168(看得到,只在設計規格說明頁:段落間距跟規格差 8 到 16 像素,不影響元件。會動到約 100 則的視覺基準圖,由文件樣式那兩包逐頁改時一次重拍)",
       "title": "設計規格頁段落之間的距離有 103 處(49 檔)寫死 40 / 32 / 24,沒有跟著密度走(規格是 32 / 48);沒有檢查會紅",
       "suggestion": "容器改用 ExampleStack;H3 / Desc 後面沒有內容時不加下方間距;把標題盤點檢查擴到規格頁。會動到約 100 則說明頁的視覺基準,排在沒有其他人改範例的時候一次做完",
       "evidence": [
@@ -36649,22 +36693,23 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯、使用者沒要求;發版前全庫稽核時新查到,只記錄)",
+      "orderReason": "排 0.1.0-beta.168(看得到,只在範例內容:日期不合常理,功能沒錯。會動到 3 張行事曆視覺基準圖,事件詳情那一則的 7/5 與 7/25 還是「開在右側 / 翻到左側」量測的前提,要跟量測一起改;由文件樣式那兩包逐頁改時一起收)",
       "title": "行事曆與時間欄範例有會議排在週末的日期",
       "suggestion": "把那幾則的日期移到平日;重拍受影響的基準",
       "evidence": [
-        "2026-12-22 發版前稽核:逐則對日期與星期"
+        "2026-12-22 發版前稽核:逐則對日期與星期",
+        "2026-12-22 發版前稽核:calendar.stories.tsx 的團隊行事曆、共享、工作區來源三組資料,calendar.anatomy.stories.tsx 的 sampleEvents 與 detailEvents,calendar.principles.stories.tsx 的設計組審查與業務組檢討;日期 7/5、7/12、7/18、7/25 都是週末"
       ],
       "verifiedAt": "2f991b841"
     },
     {
       "id": "BL-828",
       "oldIds": [],
-      "title": "單頁範例(設計規格 / 設計原則 / 展示)的文字樣式:手寫的過小字改回設計系統字級並由檢查擋住;要不要整頁換成 workspace 的文件樣式由 user 看對照圖決定",
+      "title": "設計規格 / 設計原則 / 展示三種單頁範例全部換成 workspace 的文件樣式,樣式只留一份正本(user 2026-12-22 拍板)",
       "kind": "user-directed",
       "status": "in-progress",
       "order": 134,
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-22「codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？」)",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22「一律全部換成文件樣式，確保樣式SSOT」)",
       "rootCause": "example-page-text-style-handwritten-outside-ds-type-scale",
       "goalLink": {
         "block": "ssot",
@@ -36678,27 +36723,295 @@
           "goal": {
             "notTaken": "範例頁的文字樣式這一件事;樣式跟著正本走與 G2 同向,不另開目標"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "一律全部換成文件樣式，確保樣式SSOT",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T09:27:44.300Z(雲端 session,user 親口,看過三版對照圖後回)",
+          "goal": {
+            "notTaken": "範例頁的文字樣式這一件事;樣式只留一份正本與 G2 同向,不另開目標"
+          }
         }
       ],
-      "suggestion": "① 設計規格頁手寫的 10 / 11 / 12px 字全部改用 text-caption,教學頁字級的檢查一併擋再犯;② 三種單頁範例要不要換成 workspace 文件樣式,把現在 / 只改字級 / 整頁換三種各截圖給 user 選,選了照做",
+      "suggestion": "① 正本 packages/design-system/src/styles/document.css(標題 1–4、內文、清單、連結、程式碼、引言、表格、圖說),值全部來自 token;② 文件總頁與單頁範例的共用零件只套樣式名,不另寫一份;③ 逐頁換完,量測把「範例頁的字級、行高、間距都跟正本一樣」擋住;④ 一起收同族:說明表的捲動外殼(BL-780、BL-656)、段落距離(BL-826)、週末日期(BL-827)、看不清的深字色(BL-824);⑤ 給 user 看成品圖,不再逐張問基準",
       "evidence": [
         "2026-12-22 查:第 63 批(9ee3eb6a6)只改 .storybook/docs-page.css、.storybook/docs-page.tsx 與 .storybook/preview.tsx,套在自動產生的「文件」總頁;單頁範例由 packages/design-system/src/stories-helpers 的共用排版零件畫,沒有套。原因是那一批把「所有範例」收窄成「文件總頁」,回報沒講清楚,檢查也只看總頁",
         "2026-12-22 查:19 個設計規格檔手寫 text-[10px] / text-[11px] / text-[12px] 共 494 處,共用零件另 9 處,沒有檢查擋",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-22 決定:三種單頁範例全部換文件樣式,取代 10-07、10-27、11-11、11-12 對範例頁標題與間距的舊定值,以及產品端 12-21「故事不用」(只限設計系統的範例頁)"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？",
           "state": "open",
-          "reason": "「codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？」:已回答 —— 只有文件總頁套了。單頁範例的過小字先改回設計系統字級,要不要整頁換由 user 看圖決定。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？」:已回答 —— 只有文件總頁套了;user 看對照圖後決定全部換。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
         },
         {
           "source": 0,
           "sentence": "不是的話,ｒｏｏｔ cause是？",
           "state": "open",
-          "reason": "「不是的話,ｒｏｏｔ cause是？」:根因在 evidence 第一條,對話已回答;檢查補上範例頁字級這一段後才算收。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「不是的話,ｒｏｏｔ cause是？」:根因在 evidence 第一條,對話已回答;檢查補上單頁範例這一段後才算收。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "一律全部換成文件樣式，確保樣式SSOT",
+          "state": "open",
+          "reason": "「一律全部換成文件樣式，確保樣式SSOT」:正本、共用零件與檢查先做,再逐頁換。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
         }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-829",
+      "oldIds": [],
+      "title": "輪播外側箭頭到投影片的距離改用 loose;頁面上的卡片最上面是文字、靠上對齊時上方預設建議 tight",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 135,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22「文字在最上面時（靠上對齊），預設建議可以距離上方tight」)",
+      "rootCause": "carousel-outside-arrow-gap-hardcoded-12-and-card-top-optical-gap",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-copied"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "這種卡片應該都是固定高度比較合理？\n然後感覺卡片內距上tight,左右loose，\n第一行距離其下footnote 8px?\n然後左右箭頭距離卡片loose?\n這樣感覺比較合理？\n\n但這個應該算是手刻範例不在我們管轄範圍？\n因為通常卡片內的內容都是比較消費者客製化的東西？",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T10:06:44.176Z(雲端 session,user 親口,看過輪播間距圖後回)",
+          "goal": {
+            "notTaken": "一則範例與一個元件的間距值,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "文字在最上面時（靠上對齊），預設建議可以距離上方tight",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T10:09:34.061Z(雲端 session,user 親口,回「要不要變成所有卡片的規則」)",
+          "goal": {
+            "notTaken": "卡片上緣的間距規則,住 layoutSpace.spec.md,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "元件與規格已改;文件樣式逐頁改時,把設計系統範例裡最上面是文字的卡片一併改成上 tight",
+      "evidence": [
+        "2026-12-22 協調者:carousel.tsx 外側箭頭距離 0.75rem → --layout-space-loose;carousel.spec.md「箭頭在外側」與 layoutSpace.spec.md 五條之 ③ 第 1 條同步;顧客評語範例上 tight、左右 loose、評語到署名 8",
+        "found-by/user-followup"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這種卡片應該都是固定高度比較合理？",
+          "state": "open",
+          "reason": "「這種卡片應該都是固定高度比較合理？」:已回答:同一組輪播的卡片都跟最高的那張一樣高;不寫死數字,免得字多被切掉,產品要固定可以自己設。由核對的人看過才算收。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "然後感覺卡片內距上tight,左右loose，",
+          "state": "open",
+          "reason": "「然後感覺卡片內距上tight,左右loose，」:顧客評語範例已改,第二則原話再把它定成卡片的預設建議;由核對的人看過才算收。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "第一行距離其下footnote 8px?",
+          "state": "open",
+          "reason": "「第一行距離其下footnote 8px?」:顧客評語範例評語到署名改成 8。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "然後左右箭頭距離卡片loose?",
+          "state": "open",
+          "reason": "「然後左右箭頭距離卡片loose?」:carousel.tsx 外側箭頭的距離改用 --layout-space-loose。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "這樣感覺比較合理？",
+          "state": "open",
+          "reason": "「這樣感覺比較合理？」:已回答同意,照這組數值改。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "但這個應該算是手刻範例不在我們管轄範圍？",
+          "state": "open",
+          "reason": "「但這個應該算是手刻範例不在我們管轄範圍？」:已回答:箭頭距離與圓點歸元件管,卡片裡面由產品自己放;範例會被照抄,所以一起改好。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "因為通常卡片內的內容都是比較消費者客製化的東西？",
+          "state": "open",
+          "reason": "「因為通常卡片內的內容都是比較消費者客製化的東西？」:同上一句,已回答。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "文字在最上面時（靠上對齊），預設建議可以距離上方tight",
+          "state": "open",
+          "reason": "「文字在最上面時（靠上對齊），預設建議可以距離上方tight」:已寫進 layoutSpace.spec.md 五條之 ③ 第 1 條;設計系統範例裡同樣的卡片跟文件樣式逐頁改一起調。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-830",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "rootCause": "calendar-time-decision-people-ai-derived-sources-short",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "title": "議程焦點、時間不可選、決策卡捲動與同名的人四條 AI 推導的行為,一手出處還不到三家",
+      "suggestion": "逐條補到三家讀過的一手出處;補得到的規格拿掉「AI 推導」、依據改成 a,補不到的寫明",
+      "evidence": [
+        "2026-12-22 發版前稽核:calendar-views.spec.md 關掉議程詳情後的焦點順序、time-picker.spec.md「現在的時間不可選」、agent-decision-card.spec.md 選項區自己捲、people-picker.spec.md 同名的人每一位都要給 id;四處規格都標了 AI 推導"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-831",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "rootCause": "backlog-quote-fullwidth-punctuation",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "title": "待辦引文比對不認全形標點,同一句寫成全形就對不上",
+      "suggestion": "比對前把全形與半形標點正規化成同一種,再補一筆全形的對照",
+      "evidence": [
+        "2026-12-22 發版前稽核:scripts/generators/backlog.mjs 切句時只認半形標點;現在帳本裡沒有因此判錯的一筆"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-832",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "rootCause": "git-name-list-without-z",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "title": "還有幾支用 git 列檔名時沒加 -z,檔名有中文或空白就讀錯",
+      "suggestion": "改用 -z 並以 NUL 切開(同 ci-steps-for-changes、merge-point 已改的寫法)",
+      "evidence": [
+        "2026-12-22 發版前稽核(讀程式推得,未實跑):scripts/gates/static/gate-reachability-invariant.mjs:1278、story-layer-drift-invariant.mjs:1845、token-creation-invariant.mjs:143、compat-policy-invariant.mjs:159、composite-role-keyboard-invariant.mjs:120、nested-header-background-invariant.mjs:111,scripts/tools/release-self-audit.mjs:795、data-table-baseline-invariant.mjs:160;現在沒有會踩到的檔名"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-833",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "rootCause": "film-engine-test-url-pathname",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "title": "影片技能的引擎測試放在含空白或中文的路徑下跑不起來",
+      "suggestion": "路徑改用 fileURLToPath",
+      "evidence": [
+        "2026-12-22 發版前稽核(實跑):packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs:37、:161 用 new URL(…).pathname,放在含空白或中文的路徑下 python 收到跳脫過的路徑而失敗;不影響元件套件"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-834",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "rootCause": "panel-checkbox-filter-ai-derived-sources-short",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在檢查不紅、使用者看不到錯;發版前全庫稽核查到。user 要求這一版做完所有必要改善,協調者 2026-12-22 已另派一位實作,做完就在 0.1.0-beta.168 結案)",
+      "title": "面板焦點、部分勾選與時間欄條件四條 AI 推導的行為,一手出處還不到三家",
+      "suggestion": "逐條補到三家讀過的一手出處;補得到的規格拿掉「AI 推導」、依據改成 a,補不到的寫明",
+      "evidence": [
+        "2026-12-22 發版前稽核:AgentPanel 並排打開後移焦點、藏著時打開不搶焦點、Checkbox 部分勾選畫橫槓、DataTable 已存的時間欄條件看得到欄名;規格都標了 AI 推導"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-835",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "title": "停用又沒有值的欄位,有的畫提示字、有的畫「-」",
+      "rootCause": "disabled-empty-value-display-differs-across-fields",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:同一張停用的表單裡兩種空值並存,看得到;沒有 user 原話可依,要 user 選",
+      "suggestion": "現行規則有兩條互相矛盾,都沒有 user 原話:field-controls.spec.md「null / undefined 值」例外表寫停用時跟同情境的上文一樣(「-」);input.spec.md「邊界案例」寫停用又沒值時提示字改用停用色。出題讓 user 選一種:(甲)一律「-」—— 停用的欄位這時不能填,跟唯讀一致;(乙)一律提示字 —— 停用多半是暫時的,留著「這格要填什麼」。選定後把畫法收進 useFieldEmptyDisplay 一處、兩份規格改成同一句,test-slot-content-false 加停用那幾格",
+      "evidence": [
+        "2026-12-22 逐個實測,停用而且沒有值:Input、Textarea、有寫 placeholder 的 Select 畫提示字;NumberInput、LinkInput、Combobox、DatePicker、TimePicker、PeoplePicker、沒寫 placeholder 的 Select 畫「-」",
+        "packages/design-system/src/components/Field/field-controls.spec.md「null / undefined 值」—— user 2026-07-08 原話點名的是不可編輯的表格格子、單獨純顯示、單獨唯讀、可編輯輸入框、可編輯格子,沒有停用;例外表的停用那一列是 9b7234bdf(2026-07-14)補的,commit 與待辦正本都查不到原話",
+        "packages/design-system/src/components/Input/input.spec.md「邊界案例」—— 「disabled + empty 時 placeholder 切 text-fg-disabled」",
+        "packages/design-system/src/components/Select/select.tsx emptyText",
+        "DS 既有立場:packages/design-system/src/components/Field/field-controls.spec.md:399(停用跟同情境一樣畫「-」)與 packages/design-system/src/components/Input/input.spec.md:136(停用又沒值時提示字改用停用色),兩份相反、都沒有 user 原話。為什麼收斂不了:一律「-」→ 停用的 Input、Textarea、Select 原本看得到的提示字會消失;一律提示字 → 其他欄位現在的「-」會換成提示字",
+        "2026-12-22 讀五家原始碼,停用又沒有值時都留著提示字:Ant Design components/input/style/variants.ts(停用只改 color,提示字色不動)、MUI InputBase.js(停用沒有覆寫提示字)、Carbon _text-input.scss「.text-input:disabled::placeholder { color: $text-disabled; opacity: 1; }」、Polaris TextField.module.css(&:disabled 只改 color)、Primer TextInputWrapper.module.css([data-disabled] 只改 color)。沒查下拉選單"
+      ],
+      "askUser": true,
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-836",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "title": "產品程式檢查用 Edit 改檔時看不到整檔、註解當程式,換個寫法又漏擋",
+      "rootCause": "consumer-write-hook-judges-fragment-or-text",
+      "valueGate": "②",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-consumer"
+      },
+      "orderReason": "排 0.1.0-beta.168。②:每次用 Edit 改檔都可能遇到;(1) 到 (5) 那支正由另一包修同一支的誤擋,合回後接著改",
+      "suggestion": "(1) check_consumer_app_invariants.sh:PostToolUse 的 Edit / MultiEdit 且檔案在磁碟時,標記、豁免與需要整檔的規則改讀磁碟上的整檔(check_overlay_open_focus_escape_probe.sh 已這樣做)。(2) 同檔 Pattern 8 改對檔內已算好的遮罩內容判,不用原文。(3) C28 排除名字以 Item / Trigger / Content / Option 結尾的元件(DescriptionItem 除外),它們的 value 是識別值。(4) C7 的觸發點認得三元運算式,兩支都是 Button 就放行。(5) className 包一層 cn(…)、標題寫成樣板字串、行內樣式寫死框線與陰影也要擋。(6) DataTable 欄定義:同一個物件有 id 加 cell 或 header 也算欄,寫死 size 要擋。(7) 動態 class:var( 的排除改成逐個 class 判,不是整行。每一處附修前紅的測試與另一面",
+      "evidence": [
+        "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:207、:278、:347、:675、:721 —— 磁碟是合規整檔,用 Write 送整檔放行、用 Edit 送片段被擋:檔頭已有 @story-baseline 標記;RadioGroupItem 已包在 SelectionItem 裡;SelectMenu 已有 Button 觸發點",
+        "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:363 —— 註解「不要用 shadow-md,改 elevation token」加合規程式被擋",
+        "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:1313-1333 —— <SelectionItem control={<RadioGroupItem value=\"n/a\" />} label=\"不適用\" /> 被當成把空值寫死;這一版才出現。修法是在取 value 之前加一個判斷:名字符合 (Item|Trigger|Content|Option)$ 且不是 DescriptionItem 就跳過;<Input mode=\"readonly\" value=\"N/A\" /> 照擋",
+        "漏擋(實測放行):className={cn(\"underline text-primary\")}、<Select className={cn(\"w-40\")}>、{`${title} (${count})`}、行內樣式 border:\"1px solid #ccc\" 與 boxShadow:\"0 1px 2px …\"",
+        "packages/design-system/ds-canonical/hooks/check_datatable_invariants.sh:160 —— { id:\"actions\", header:\"\", size:48, cell } 放行,同樣內容寫成 col.display({…}) 會擋",
+        "packages/design-system/ds-canonical/hooks/check_dynamic_tailwind_class.sh —— className={`h-${x} px-[var(--layout-space-loose)]`} 放行,因為同一行有 var( 就整行排除",
+        "2026-12-22 已修的同族:key 與 id 的樣板字串、字串與說明文字裡的 any、字串裡的 enableRowDrag、派工單的「不得取樣」、註解裡的外距反例、說明字串裡的 <table>、excludeStories、accept=\"image/*\" 之後的程式漏判"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-837",
+      "kind": "engineering",
+      "status": "in-progress",
+      "oldIds": [],
+      "rootCause": "comment-stripping-reimplemented-per-check",
+      "valueGate": "②",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168。②:字串裡有註解記號時,檢查看不到後面的違規(governance-check.mjs:746 看不到中間的 npm publish,產品端也用這支);同一台機器接著做第二份",
+      "title": "還有 25 處檢查各自剝註解,字串裡有註解記號時會看不到後面的違規",
+      "suggestion": "照核對報告 A、B、C 三張表逐處改用 scripts/lib/source-comments.mjs;最先修 scripts/governance-check.mjs:746(中間的 npm publish 會看不到,產品端也用這支);每處補「註解記號在字串裡、違規在後面」的對照",
+      "evidence": [
+        "2026-12-22 獨立核對 BL-817 時全庫盤點:A、B、C 三張表共 25 處還自己寫,D 表不用處理",
+        "scripts/governance-check.mjs:746"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -39249,6 +39562,43 @@
       "quote": "叫「DS beta.168 規格文件收斂:重複、矛盾、過期、適用條件」立刻讀我佇列訊息",
       "reason": "只是請另一台讀訊息,當下已轉達;沒有新的要求",
       "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "確保所有任務全速前進，你看機器怎樣分配最有效率就怎樣分配",
+      "reason": "重申全速與機器分配,已照做:閒置的機器都派了工作,另開一台收瀏覽器紅燈",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "好奇兩邊的按鈕距離卡片多遠？以及卡片的內容的間距如何",
+      "reason": "問輪播範例的間距,已回圖解與數值;沒有要改",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "給我具體數值或是圖解",
+      "reason": "前一則的補充,已給圖解",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "「DS beta.168 收 GitHub 瀏覽器紅燈(第二台)」這個環境壞掉了",
+      "reason": "回報一台機器開不起來;當下用一般環境重開,壞的收起來",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "大概還要再多久",
+      "reason": "問還要多久;已照實重估並回覆",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "第七題是什麼？我都讓你任意看機器調配資源用最有效率的方式跑了，到底為何還要那麼久？root cause?",
+      "reason": "問第 7 題內容與為什麼還要那麼久;已用當天的輪數與原因回覆,並改成收齊一批才推",
+      "goal": false,
+      "landing": "packages/design-system/ds-canonical/rules/work-process.md:53"
     }
   ]
 }

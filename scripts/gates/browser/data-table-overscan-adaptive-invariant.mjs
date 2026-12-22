@@ -64,6 +64,10 @@
  * 讓閘走**完整的讀取路徑**拿到壞值 → A1(低於下限)/ A2(高於 AG Grid 值)/ A3(能力越強反而更小)三條都必須紅。
  *
  * A7 時序的對照組(2026-12-19):「慢重畫」那一趟改回舊走法(上一步的重畫一提交就給下一步、不等停住)→ 快的一面必須紅。
+ * 這一趟同時把虛擬化器的停捲計時器延後(2026-12-22):它從最後一筆捲動事件起算 150ms,重畫多等 400ms 時早就到期,重畫一結束就跟下一步的捲動事件搶先後;
+ * 它先跑,產品就清掉算速率的位置樣本,「先不畫」這一步不成立 —— 對照組紅不紅變成看運氣(表格原始碼沒變,run 51017998333 綠、51028164095 紅;
+ * 同機同一份建置:不延後 4 趟 12 步只成立 1 步,延後 2 趟 6 步全成立;步距 21 列與 84 列結果一樣,所以不是步距的問題)。
+ * 延後 = 使用者還在捲,這正是舊走法要造的情境;判定那幾趟不延後。
  * 沒紅 = 慢重畫沒有造出「先不畫」成立的條件,那麼判定那邊「慢重畫那一趟也綠」就什麼都沒證明,`--selftest` 以 exit 1 結束。
  * 2026-12-19 本機實測(定稿建置;探針與原始輸出在待辦 BL-709 evidence 指到的交接夾):舊走法 不節流 10 → 2 → 2 → 2、
  * 每次重畫多等 150ms 10 → 2 → 10 → 2、CPU 4 倍節流 10 → 2 → 10 → 2(都紅);每一步從停住出發,三種條件都是 10 → 10 → 10 → 10。
@@ -98,7 +102,13 @@ const LONG_TASK_MS = 50
 const SCROLL_LEAD_ROW_BUFFER = 10
 // 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
 const ROW_COUNT_SLACK = 2
-// A7「慢重畫」那一趟每次表格 render 固定多等多久(ms)。要大於虛擬化器的停捲判定(150ms;data-table.tsx `SCROLL_END_MS`),
+// 虛擬化器的停捲判定(ms):最後一筆捲動事件之後多久當成停住
+// @value-source: packages/design-system/src/components/DataTable/data-table.tsx 「const SCROLL_END_MS = 150」
+const SCROLL_END_MS = 150
+// A7 時序的對照組把停捲計時器延到多久(ms):只要比四步走完還久
+// @value-role: fixture — 造「還在捲」情境的輸入;判定不讀它
+const A7_CONTROL_STOP_DELAY_MS = 60_000
+// A7「慢重畫」那一趟每次表格 render 固定多等多久(ms)。要大於虛擬化器的停捲判定(SCROLL_END_MS),
 // 也要大到舊走法一定踩得到「先不畫」。照產品的條件推算(推算,不是量測):連續兩步隔 R + δ(R = 重畫時間、δ = 排到下一個畫面更新的空檔),
 // 速率 × 預估重畫時間 ≈ 每步位移 × R ÷ (R + δ),要 ≥ 可視高度 + 10 列 → δ ≤ 約 0.39R。實證不靠這個推算:`--selftest` 每次實跑舊走法,沒紅就以 exit 1 結束。
 // @value-role: fixture — 造「慢重畫」情境的輸入(每次表格 render 多等多久);A7 的判定(每步的 outrun / lead / trail)不讀它,改它不會放寬判定
@@ -126,9 +136,12 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
     // 打開可觀測出口(`data-shell-state`)。產品每次 render 讀一次這個旗標(data-table.tsx「殼列決策的可觀測出口」),
     // 所以做成 getter 就能讓「每一次表格重畫固定多花 N ms」—— A7 慢重畫那一趟用(只在逐步量測時設成 > 0,開 story 不受影響)。
-    await page.addInitScript(() => {
-      const slowRedraw = { ms: 0 }
+    await page.addInitScript(({ stopDelayMs, CONTROL_STOP_DELAY_MS }) => {
+      const slowRedraw = { ms: 0, keepScrolling: false }
       window.__A7_SLOW_REDRAW = slowRedraw
+      // 對照組「還在捲」:虛擬化器的停捲計時器(stopDelayMs)延到跑完才會到期(理由見檔頭「A7 時序的對照組」);只在 keepScrolling 開著時動它,判定那幾趟不受影響
+      const nativeSetTimeout = window.setTimeout.bind(window)
+      window.setTimeout = (fn, ms, ...rest) => nativeSetTimeout(fn, slowRedraw.keepScrolling && ms === stopDelayMs ? CONTROL_STOP_DELAY_MS : ms, ...rest)
       Object.defineProperty(window, '__DT_DEBUG_SHELL', {
         configurable: true,
         get() {
@@ -136,7 +149,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           return true
         },
       })
-    })
+    }, { stopDelayMs: SCROLL_END_MS, CONTROL_STOP_DELAY_MS: A7_CONTROL_STOP_DELAY_MS })
     // 對照組:持續把元件寫出來的 overscan 欄位竄改成壞值。閘照常走 `data-shell-state` 的讀取路徑,
     // 所以這驗的是「儀器真的讀得到、而且讀到壞值會紅」,不是「比較運算子會算」。
     if (forcedOverscan != null) {
@@ -249,11 +262,17 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           const stepsFor = (px) => Math.min(4, Math.floor((room - box.scrollTop) / px))
           // 快的一面:每一步從停住出發(backToBack = --selftest 對照組的舊走法:上一步的重畫一提交就給下一步)
           const fast = []; const rests = []
+          window.__A7_SLOW_REDRAW.keepScrolling = backToBack
           for (let i = 0, n = stepsFor(fastStep); i < n; i += 1) {
             fast.push(await stepAndRead(fastStep))
             if (!backToBack) rests.push(await rest())
           }
-          if (backToBack) rests.push(await rest())
+          if (backToBack) {
+            // 停捲計時器改回產品的值,再送一次捲動事件讓它重新起算 —— 接著等得到「停住」
+            window.__A7_SLOW_REDRAW.keepScrolling = false
+            box.dispatchEvent(new Event('scroll'))
+            rests.push(await rest())
+          }
           // 慢的一面:連續給(為什麼這一面不用等停住,見檔頭 A7)
           const slow = []
           for (let i = 0, n = stepsFor(slowStep); i < n; i += 1) slow.push(await stepAndRead(slowStep))
@@ -261,6 +280,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           return { rowHeight, viewportPx, slowStep, fastStep, room, slowRedrawMs, backToBack, setup, start, fast, rests, slow, afterSlow }
         } finally {
           window.__A7_SLOW_REDRAW.ms = 0
+          window.__A7_SLOW_REDRAW.keepScrolling = false
         }
       }, { leadRows: SCROLL_LEAD_ROW_BUFFER, fastStepLeadRows: A7_FAST_STEP_LEAD_ROWS, slowRedrawMs: a7.slowRedrawMs, backToBack: a7.backToBack })
     }

@@ -24,8 +24,8 @@ export const REPLAY_PATH_SCOPE_MARKER = '# @replay-path-suffixes:'
 // 不 import repo 腳本;兩份字串與旗標相等由 scripts/tests/lib/test-replay-path-scope.mjs 對(不同 → 指名紅)。
 export const SUFFIX_PATTERN = /^[A-Za-z0-9_-]*\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
 export const REPLAY_CONTENT_SCOPE_MARKER = '# @replay-content-any:'
-// 內容字面:可列印 ASCII,不含空白(分隔用)、單引號與反斜線(要能原樣放進 bash 單引號與 python 字串)。手抄規矩同上(replayContentWordPattern)。
-export const CONTENT_WORD_PATTERN = /^[!-&(-[\]-~]+$/
+// 內容字面:可列印 ASCII 加全形破折號(空值寫死的那個字面),不含空白(分隔用)與反斜線;單引號在 bash 那一行寫成 '\''。手抄規矩同上(replayContentWordPattern)。
+export const CONTENT_WORD_PATTERN = /^(?:[!-[\]-~]|—)+$/
 const BASH_VARIABLE = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 /** bash 提早結束條件的唯一寫法(宣告的下一行必須逐字等於它)。 */
@@ -42,7 +42,7 @@ export function pythonReplayPathConstant(suffixes) {
 /** bash 內容預篩的唯一寫法(宣告的下一行必須逐字等於它)。 */
 export function bashReplayContentGate(variable, words) {
   if (!BASH_VARIABLE.test(variable || '')) throw new Error(`replay content gate variable is invalid:${variable}`)
-  return `case "$${variable}" in ${words.map((word) => `*'${word}'*`).join('|')}) ;; *) exit 0 ;; esac`
+  return `case "$${variable}" in ${words.map((word) => `*'${word.replaceAll("'", `'\\''`)}'*`).join('|')}) ;; *) exit 0 ;; esac`
 }
 
 /** python 內容預篩常數的唯一寫法。 */
@@ -61,7 +61,7 @@ function parseReplayContentScope(source, lines, pathScopeAt, { label, kind }) {
   const words = lines[at].slice(REPLAY_CONTENT_SCOPE_MARKER.length).trim().split(/\s+/).filter(Boolean)
   if (!words.length) throw new Error(`${label}:${at + 1} @replay-content-any 沒有列任何字`)
   for (const word of words) {
-    if (!CONTENT_WORD_PATTERN.test(word)) throw new Error(`${label}:${at + 1} @replay-content-any 的「${word}」不是可列印 ASCII 字面(不收單引號與反斜線)`)
+    if (!CONTENT_WORD_PATTERN.test(word)) throw new Error(`${label}:${at + 1} @replay-content-any 的「${word}」不是可列印的字面(收 ASCII 與全形破折號,不收反斜線)`)
   }
   if (new Set(words).size !== words.length) throw new Error(`${label}:${at + 1} @replay-content-any 有重複的字`)
   const next = lines[at + 1] ?? ''
