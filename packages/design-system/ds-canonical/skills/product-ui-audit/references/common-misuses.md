@@ -278,7 +278,7 @@
 </ScrollArea>
 ```
 
-DataTable 不外包 ScrollArea —— center-body 自帶唯一的水平捲動容器(`components/DataTable/data-table.spec.md`「三、三區域架構」)。
+DataTable 不外包 ScrollArea —— 它自己就是捲動容器(`components/DataTable/data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」)。
 
 ---
 
