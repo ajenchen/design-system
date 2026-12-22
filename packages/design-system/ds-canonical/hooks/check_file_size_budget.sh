@@ -153,6 +153,8 @@ FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty') || {
 [ -z "$FILE_PATH" ] && exit 0
 [ -d "$FILE_PATH" ] && exit 0
 REL_PATH="$(governance_project_relative_path "$FILE_PATH" 2>/dev/null)" || exit 0
+# 上限表的檔全是 .md(tests/test_check_file_size_budget.sh Test 49 守 registry 那幾類);其他檔不查表,每次編輯省約 0.2 秒。
+case "$REL_PATH" in *.md) ;; *) exit 0 ;; esac
 
 if BUDGET_ROW="$(governance_size_budget "$REL_PATH")"; then
   :
