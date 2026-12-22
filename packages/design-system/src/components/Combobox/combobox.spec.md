@@ -240,7 +240,7 @@ Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。
 
 **開著時按 Tab + 觸發區宣告的彈出型別**(2026-09-25 待辦總帳 B11「多選下拉(有全選)行為不變、只改宣告」):
 (開啟時焦點落點的全家族規則住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三;下列是本元件的落地。)`searchIn='menu'`(預設,可搜尋與否皆同)時,開啟後 DOM 焦點進到浮層,Tab / Shift+Tab 在面板裡繞圈(浮層內搜尋框(有的話)→ 清單 → 全選鈕),
-觸發區宣告 `aria-haspopup="dialog"`;`searchIn='trigger'` 時焦點留在觸發區(可搜尋時在欄位內的搜尋框;它恆在,空值也一樣)、清單靠該輸入框上的 `aria-activedescendant`,
+觸發區宣告 `aria-haspopup="dialog"`;`searchIn='trigger'` 時焦點留在觸發區(可搜尋時在欄位內的搜尋框;它恆在,空值也一樣)、清單靠該輸入框上的 `aria-activedescendant`(沒開搜尋 = 沒有輸入框,寫在觸發區本身),
 宣告 `aria-haspopup="listbox"`;Tab 照 DOM 順序走 —— 頁面上觸發區後面還有可 Tab 的元素就走到那裡、浮層隨之收起,觸發區已是頁面最後一格時會走進掛在 body 最後的浮層(清單捲動區、全選鈕)並在裡面繞圈(2026-09-30 實測;完整說明與已登記的結構工作見 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 多選 Tab 列)。宣告與 `onOpenAutoFocus` 用同一個條件(`combobox.tsx`)。
 滑鼠點選與 `Enter` 選完,焦點都不離開開啟時的落點(兩種 `searchIn` 皆同)。
 **欄位內搜尋框的名字 = 欄位的名字**(2026-10-21,r1b fields N2):有 Field label 時 `aria-labelledby` 指向它、consumer `aria-label` 優先,兩者都沒有才用 `searchAriaLabel`(預設「搜尋選項」)—— 與 Select 欄位內搜尋框同一條(`../Select/select.spec.md`「ARIA / Pattern」)。焦點在觸發區上打字會把焦點搬進這顆輸入框(K3),名字不同就聽不出還在哪個欄位(修前:「文章標籤」→「搜尋選項」;WCAG 2.4.6 / 4.1.2)。浮層內搜尋框(`searchIn='menu'`)在浮層那一層裡,仍用 `searchAriaLabel`。
