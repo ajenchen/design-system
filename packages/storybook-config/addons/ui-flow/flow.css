@@ -474,8 +474,8 @@ html:not([data-uf-pointer]) .uf-action:focus {
   place-items: center;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
-  border-radius: 4px;
+  padding: 0 var(--uf-icon-gap);
+  border-radius: var(--radius-md);
   background: #20242e;
   color: white;
   font-size: 10px;
@@ -490,7 +490,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   --at-x: var(--badge-x);
   --at-y: var(--badge-y);
   z-index: 3;
-  padding: 3px;
+  padding: calc(var(--uf-compact) / 2);
 }
 .uf-pin > .uf-number {
   box-shadow: 0 0 0 1px white;
@@ -505,7 +505,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   width: 7px;
   height: 7px;
   padding: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   font-size: 0;
 }
 /* Fingers need more room, except from afar where the screens are small too. */
@@ -553,14 +553,14 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-app .uf-card {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--uf-compact);
   cursor: pointer;
   position: absolute;
   left: 0;
   top: 0;
   translate: var(--x) var(--y);
   z-index: 3;
-  padding: 8px;
+  padding: var(--uf-inset);
   text-align: start;
   color: var(--uf-ink);
   background: var(--surface-raised);
@@ -576,7 +576,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-card :is(ul, ol) {
   margin: 0;
-  padding-inline-start: 16px;
+  padding-inline-start: calc(2 * var(--uf-inset));
 }
 .uf-card ul {
   list-style: disc;
@@ -585,7 +585,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   list-style: decimal;
 }
 .uf-app .uf-card > div > * + * {
-  margin-top: 4px;
+  margin-top: var(--uf-icon-gap);
 }
 .uf-card > .uf-number {
   flex: none;
@@ -620,7 +620,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   z-index: 4;
 }
 .uf-app .uf-info {
-  padding: 5px;
+  padding: calc(var(--uf-compact) - 1px);
   color: var(--uf-dim);
 }
 .uf-app .uf-info:hover {

@@ -4,6 +4,7 @@ import { Settings, Bell, Home, FaceSlightlySmiling, CircleUser } from 'lucide-re
 import { Avatar } from './avatar'
 import { PresenceDot } from './avatar-presence-dot'
 import { MenuItem, MenuGroup } from '@/design-system/components/Menu/menu-item'
+import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -70,10 +71,10 @@ export const UsageGuidance: Story = {
             <div className="border border-divider rounded-md bg-surface">
               <MenuGroup aria-label="身份與功能圖示對照">
                 {/* 人員 → 真實人像;團隊 / 組織 → 方形 + 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)。
-                    `avatar` 參數只畫圓形(人員),方形放 `startContent`;尺寸同選單的小頭像 24,兩列文字對齊 */}
+                    `avatar` 參數只畫圓形(人員),方形用 `ItemAvatar` 放 `startContent`;尺寸跟著這一列(24),兩列文字對齊 */}
                 <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: ada.name, hoverCard: samplePersonCard(ada) }}>Ada Chen 的留言</MenuItem>
                 {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md:79「不代表人員」) */}
-                <MenuItem role="presentation" startContent={<Avatar alt="Engineering Team" size={24} shape="square" color="blue" />}>Engineering Team 專案</MenuItem>
+                <MenuItem role="presentation" startContent={<ItemAvatar alt="Engineering Team" shape="square" color="blue" />}>Engineering Team 專案</MenuItem>
               </MenuGroup>
             </div>
             {/* 視覺圖例(legend),非 list item;四個並列圖例 → loose */}
