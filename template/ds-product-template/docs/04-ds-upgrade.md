@@ -173,8 +173,9 @@ Apply on a clean upgrade branch:
 ```text
 git checkout -b governance/upgrade-0-1-0-beta-94
 npm run sync-all -- --apply --to X.Y.Z
-npm run governance:check -- --hooks-off
 ```
+
+Do not run `governance:check` yet: from 0.1.0-beta.168 on it stops with `GOV-DS-UPGRADE-002` until you have answered every required change (next paragraph). `setup:all` at the end runs it for you.
 
 Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then answer every required change with `npm run ds:migrate -- account --root . --from <old-version>` (`governance/consumer-governance.md`, "Accounting for an upgrade"): until each one has an answer, `setup:all` stops and removes the `node_modules` it installed. Finish with `npm run setup:all` and then `npm run verify:consumer`. When one of your own dependencies has a critical advisory, `setup:all` stops and, from 0.1.0-beta.168 on, prints the version to move to and the command to run. `verify:consumer` runs the checks of the required CI job: governance check, typecheck, import lint, build, and `audit:a11y`.
 
@@ -370,8 +371,9 @@ That transaction is pre-merge recovery, not a way to republish or silently downg
 
 ```text
 npm run sync-all -- --apply --to <newer-corrected-exact-version>
-npm run governance:check -- --hooks-off
 ```
+
+Then answer the required changes and finish with `npm run setup:all`, as in "Manual proposal" above.
 
 The upgrade client intentionally rejects version downgrade and one-package rollback. Do not hand-edit generated adapters/BOM or move npm dist-tags backward.
 

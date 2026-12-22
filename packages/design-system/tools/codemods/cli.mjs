@@ -84,17 +84,19 @@ function readProposal(root, value) {
 export function runCodemodCli(argv = process.argv.slice(2), { installed = null, readGit } = {}) {
   const options = parse(argv)
   const sourceRoots = options.sources.length ? options.sources : ['.']
+  // 輸出路徑先驗,才開始改檔或寫紀錄:路徑不合就什麼都沒動
+  const reportPath = options.report ? relativeOutput(options.root, options.report) : null
   if (options.command === 'upgrade') {
     if (options.proposal || options.expectedDigest || options.output) fail('upgrade does not accept --proposal / --expected-proposal-digest / --output')
     const result = upgradeConsumer({ repoRoot: options.root, sourceRoots, from: options.from, installed, readGit, dryRun: options.dryRun, force: options.force })
-    if (options.report) writeAtomicFile(resolve(options.root), relativeOutput(options.root, options.report), Buffer.from(result.report), 'upgrade report', fail)
+    if (reportPath) writeAtomicFile(resolve(options.root), reportPath, Buffer.from(result.report), 'upgrade report', fail)
     process.stdout.write(result.report)
     return 0
   }
   if (options.command === 'account') {
     if (options.proposal || options.expectedDigest || options.output || options.force) fail('account does not accept --proposal / --expected-proposal-digest / --output / --force')
     const result = accountUpgrade({ repoRoot: options.root, sourceRoots, from: options.from, installed, readGit, dryRun: options.dryRun })
-    if (options.report) writeAtomicFile(resolve(options.root), relativeOutput(options.root, options.report), Buffer.from(result.report), 'upgrade account report', fail)
+    if (reportPath) writeAtomicFile(resolve(options.root), reportPath, Buffer.from(result.report), 'upgrade account report', fail)
     process.stdout.write(result.report)
     return result.complete ? 0 : 1
   }
