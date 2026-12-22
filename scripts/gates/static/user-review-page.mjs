@@ -88,7 +88,7 @@
  *                                                                               --base=<同意當下那一版> 跑這一支,「要你看 / 要你決定 / 已定案」都 0 才覆蓋(BL-458);
  *                                                                               decisions = 目標是這一版的 + 沒標目標版本的決策題(decisionsByVersion,BL-540);
  *                                                                               目標是別版的在 otherDecisions,不擋這一版;每題的目標版本在 decisionVersions
- *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --same-machine=<目錄> [--preview=<網址>]
+ *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --same-machine=<目錄> (--asks=<清點檔,…> | --single-session) [--preview=<網址>]
  *                                                                               產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest;
  *                                                                               「要你看」每一項由產生器自己從同機量測放前後圖(pageFigures:
  *                                                                               超過門檻的場景與狀態圖,裁出變了的那塊、圖說寫差異 %
@@ -98,7 +98,7 @@
  *                                                                               同一張圖只放一次,後面的項目寫指向;發布時頁面與 img/ 一起用 publish_files);
  *                                                                               同機量測目錄裡另有 <commit>-repeat(同一份建置再量一次)→ 重拍差超過門檻的圖判「量具不穩」,
  *                                                                               改前改後點到的名字不同的狀態圖判「點的不是同一個」,都不當成畫面改動(BL-446)
- *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>] [--follows=<user 看過的上一份網址>]
+ *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> (--asks=<清點檔,…> | --single-session) [--images=<json>] [--follows=<user 看過的上一份網址>]
  *                                                                               只出決策頁:正本的決策題(版本中途先問決策時;不限版本,逐題標是不是這一版改動碰到的,BL-540),不放「要你看」與「已定案」,頁首寫要你看的另出一頁
  *   (兩種頁有「要你決定」的題目時)--asks=[<名稱>=]<清點檔>,…            各台的使用者訊息清點(scripts/lib/session-asks.mjs):題目在裡面已有答覆 → 指名那一則、不出頁(BL-839);
  *                                                                               只有這一台在工作 → 改寫 --single-session。兩個都沒寫 → 停(沒讀清點不是沒答過)
@@ -130,7 +130,7 @@ import { decisionCandidates } from '../../generators/backlog.mjs'
 import { scheduledVersionLabel } from '../../lib/schedule-deferral.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from '../../lib/reader-visible-story.mjs'
 import { hasAnswerClause, isQuestion, isQuestionInContext, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
-import { alreadyAnswered, readAskFiles } from '../../lib/session-asks.mjs'
+import { beforeAskingProblems, readAskFiles } from '../../lib/session-asks.mjs'
 import { PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
 import pixelmatch from 'pixelmatch'
 import { PNG as PngImage } from 'pngjs'
@@ -2491,7 +2491,7 @@ function selftest() {
   })
   t('BL-839:出決策頁之前先讀各台清點,答過的題不再問', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'review-asks-')), 'asks.json')
-    const said = (row) => writeFileSync(file, JSON.stringify({ version: 1, session: 'aaaaaaaa', asks: [{ sentAt: '2026-01-01T02:00:00Z', at: '2026-01-01T07:00:00Z', quote: '合成的答覆:照第二個做法', backlog: [B5], ...row }] }))
+    const said = (row) => writeFileSync(file, JSON.stringify({ version: 1, session: 'aaaaaaaa', generatedAt: '2026-01-01T08:00:00Z', asks: [{ sentAt: '2026-01-01T02:00:00Z', at: '2026-01-01T07:00:00Z', quote: '合成的答覆:照第二個做法', backlog: [B5], ...row }] }))
     said({})
     const hit = askedBefore([B5, B8], { asks: `甲=${file}` })
     eq([hit.length, hit[0]?.includes(B5), hit[0]?.includes('「甲」說過(第 1 則'), hit[0]?.includes('合成的答覆')].join(), '1,true,true,false', '已有答覆 → 指名那一則並停,不印原話')
@@ -3259,7 +3259,9 @@ function selftest() {
 export function askedBefore(ids, { asks = null, single = false } = {}) {
   if (!ids.length || (single && !asks)) return []
   if (!asks) return ['有「要你決定」的題目,卻沒讀各台的使用者訊息清點 —— 加 --asks=<各台的 user-asks.json,逗號分開>;只有這一台在工作就加 --single-session']
-  return alreadyAnswered(ids, readAskFiles(asks.split(',')))
+  const files = readAskFiles(asks.split(','))
+  for (const f of files) console.log(`清點\t「${f.name}」到 ${f.generatedAt} 為止`)
+  return beforeAskingProblems(ids, files)
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────────

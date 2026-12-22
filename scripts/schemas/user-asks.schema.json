@@ -5,10 +5,11 @@
   "description": "由 scripts/lib/session-asks.mjs 從那一台的對話紀錄產出;人只補 backlog 或 answered。內有使用者原話 —— 只放私人交接資料夾,不進公開 repo。merge-point --apply 由 manifest.sessions[].asks 讀",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "session", "asks"],
+  "required": ["version", "session", "generatedAt", "asks"],
   "properties": {
     "version": { "const": 1 },
     "session": { "type": "string", "pattern": "^[0-9a-f]{8}", "description": "對話紀錄的編號(工具填)" },
+    "generatedAt": { "type": "string", "minLength": 10, "description": "清點的時間(工具填);這之後說的話不在檔裡" },
     "asks": {
       "type": "array",
       "items": {

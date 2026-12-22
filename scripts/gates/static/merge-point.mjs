@@ -3567,8 +3567,8 @@ async function selftest() {
   {
     const away = (extra) => ({ session: '0badc0de', quotesUnverified: '紀錄在另一台', ...extra })
     const other = { session: '0badc0df', asks: 'asks-b.json' }
-    writeFileSync(join(mdir, 'asks-b.json'), JSON.stringify({ version: 1, session: '0badc0df', asks: [] }))
-    const asksFile = (backlog) => writeFileSync(join(mdir, 'asks-a.json'), JSON.stringify({ version: 1, session: '0badc0de', asks: [{ sentAt: '2026-01-01T00:00:00Z', at: '2026-01-01T00:00:01Z', quote: '合成的一句話,不是真的有人說過', ...(backlog ? { backlog: [backlog] } : {}) }] }))
+    writeFileSync(join(mdir, 'asks-b.json'), JSON.stringify({ version: 1, session: '0badc0df', generatedAt: '2026-01-01T08:00:00Z', asks: [] }))
+    const asksFile = (backlog) => writeFileSync(join(mdir, 'asks-a.json'), JSON.stringify({ version: 1, session: '0badc0de', generatedAt: '2026-01-01T08:00:00Z', asks: [{ sentAt: '2026-01-01T00:00:00Z', at: '2026-01-01T00:00:01Z', quote: '合成的一句話,不是真的有人說過', ...(backlog ? { backlog: [backlog] } : {}) }] }))
     sr = await sessionApply({}, [away(), other])
     expect(sr.code === 1 && sr.said.includes('要附它自己的清點檔'), `清點檔:兩台、一台沒附 → 紅(實得 exit ${sr.code})`)
     asksFile(null)
