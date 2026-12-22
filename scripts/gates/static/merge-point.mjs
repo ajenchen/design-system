@@ -125,7 +125,8 @@
 //       --report 只在有人記得帶時才跑,這裡是強制點;只在合回強制(實作者交件時核對報告還不存在)。
 //       新登記的 user 原話(sourceAdd、newItems 的 source / userHold)逐則對本機對話紀錄(BL-314 (1)):ref 寫了 session 編號(8 碼起頭)就到
 //       本機對話紀錄資料夾找那一份,--transcript= 可另給;quotesUnverified = "<理由>"(manifest 那份草稿)只豁免「紀錄不在本機、量不到」,照印。
-//       manifest.sessions(必填)= 這一版 user 說過話的 session:["<編號 8 碼起頭>" | { "session": "<編號>", "quotesUnverified": "<理由>" }]。
+//       manifest.sessions(必填)= 這一版 user 說過話的 session:["<編號 8 碼起頭>" | { "session": "<編號>", "quotesUnverified": "<理由>", "asks": "<清點檔>" }]。
+//       兩台以上:紀錄不在這台的每一台都要附 asks = 那一台跑 node scripts/lib/session-asks.mjs --out=<檔> 產的清點檔(相對 manifest;含原話,不進公開 repo)。
 //       逐則取 user 本人的訊息,沒登記進正本任何 source / userHold、也沒標非任務的 → 紅並列全句(BL-314 第 3 列,不判不收);
 //       跟任務有關 → 草稿 sourceAdd / newItems 登記;無關 → 草稿 nonTaskPrompts: [{ session, quote(逐字,至少 8 字或整則), reason }]。
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
@@ -242,6 +243,7 @@ import { askSpans, readAskRouteSsot } from '../../../packages/design-system/ds-c
 import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } from '../../lib/schedule-deferral.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
+import { sessionAsksProblems } from '../../lib/session-asks.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -1011,7 +1013,8 @@ export function quoteProvenanceProblems(newQuotes, verification, { waivers = new
  * user 說過的話沒進任何一項(BL-314 第 3 列「確保所有任務的目標都有涵括我的原話」;規格核對 2026-12-15 M1):
  * manifest.sessions 指名的每一個 session,找本機對話紀錄(--transcript= 另給的也算,檔名以 session 編號起頭),
  * 逐則取 user 本人的訊息,沒登記進正本任何 source / userHold、也沒標 nonTaskPrompts 的 → 紅並列出全句(不判不收)。
- * 紀錄不在本機 → 那一個 session 寫 quotesUnverified 理由才放行、照印。sessions = ['<編號>' | { session, quotesUnverified }]。
+ * 紀錄不在本機 → 那一個 session 寫 quotesUnverified 理由或附清點檔(asks)才放行、照印。sessions = ['<編號>' | { session, quotesUnverified?, asks? }]。
+ * 兩台以上時,紀錄不在這台的都要附清點檔:scripts/lib/session-asks.mjs sessionAsksProblems(BL-839)。
  */
 export function sessionPromptProblems(sessions, doc, { transcripts = [], roots = defaultTranscriptRoots() } = {}) {
   const problems = []
@@ -1021,7 +1024,8 @@ export function sessionPromptProblems(sessions, doc, { transcripts = [], roots =
     const waiver = typeof entry === 'string' ? null : entry.quotesUnverified
     const files = [...new Set([...findSessionTranscripts([id], roots), ...transcripts.filter((f) => f.split('/').pop().toLowerCase().startsWith(id))])]
     if (!files.length) {
-      if (waiver) logs.push(`session ${id} 的對話紀錄不在本機,沒逐則比對 user 訊息;quotesUnverified:${waiver}`)
+      if (entry.asks) logs.push(`session ${id} 的對話紀錄不在本機,改驗它附的清點檔`)
+      else if (waiver) logs.push(`session ${id} 的對話紀錄不在本機,沒逐則比對 user 訊息;quotesUnverified:${waiver}`)
       else problems.push(`session ${id}:本機找不到這個 session 的對話紀錄 —— 沒比對過不是都登記了;--transcript=<對話紀錄.jsonl> 給那一份,或紀錄真的不在本機(雲端 / 別台)就在 manifest.sessions 寫 { "session": "${id}", "quotesUnverified": "<理由>" }(照印)`)
       continue
     }
@@ -2355,8 +2359,11 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   if (!Array.isArray(manifest.sessions) || !manifest.sessions.length) mProblems.push('manifest.sessions 要列這一版 user 說過話的 session 編號(8 碼起頭;紀錄不在本機寫 { session, quotesUnverified: "<理由>" })—— 合回時逐則比對 user 訊息有沒有登記(BL-314)')
   else for (const [i, s] of manifest.sessions.entries()) {
     const ok = typeof s === 'string' ? /^[0-9a-f]{8}/i.test(s)
-      : (s && typeof s === 'object' && Object.keys(s).every((k) => ['session', 'quotesUnverified'].includes(k)) && /^[0-9a-f]{8}/i.test(s.session ?? '') && typeof s.quotesUnverified === 'string' && s.quotesUnverified.trim().length >= 6)
-    if (!ok) mProblems.push(`manifest.sessions[${i}]:要是 session 編號(8 碼起頭),或 { session, quotesUnverified: "<理由,至少 6 個字>" }`)
+      : (s && typeof s === 'object' && Object.keys(s).every((k) => ['session', 'quotesUnverified', 'asks'].includes(k)) && /^[0-9a-f]{8}/i.test(s.session ?? '')
+        && ('quotesUnverified' in s || 'asks' in s)
+        && (!('quotesUnverified' in s) || (typeof s.quotesUnverified === 'string' && s.quotesUnverified.trim().length >= 6))
+        && (!('asks' in s) || (typeof s.asks === 'string' && s.asks.trim())))
+    if (!ok) mProblems.push(`manifest.sessions[${i}]:要是 session 編號(8 碼起頭),或 { session, asks: "<那一台的清點檔>" } / { session, quotesUnverified: "<理由,至少 6 個字>" }`)
   }
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(manifest.version || '')) mProblems.push('manifest.version 不是版號')
   if (!Array.isArray(manifest.drafts)) mProblems.push('manifest.drafts 要是陣列')
@@ -2429,6 +2436,12 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     const s = sessionPromptProblems(manifest.sessions, res.doc, { transcripts, ...(transcriptRoots ? { roots: transcriptRoots } : {}) })
     res.logs.push(...s.logs)
     res.problems.push(...s.problems)
+    // 使用者對別台說的每一則(BL-839):兩台以上時驗各台附的清點檔;只有一台整段略過
+    const statuses = new Map((res.doc?.items ?? inputs.itemsDoc.items).map((item) => [item.id, item.status]))
+    const statusOf = (id) => { const [, pkg, fresh] = /^([\w-]+):(BL-NEW-\d+)$/.exec(id) ?? []; return statuses.get(pkg ? res.idMaps?.get(pkg)?.get(fresh) : id) ?? null }
+    const asks = sessionAsksProblems(manifest.sessions, { manifestDir: dirname(resolve(manifestPath)), statusOf, transcripts, ...(transcriptRoots ? { roots: transcriptRoots } : {}) })
+    res.logs.push(...asks.logs)
+    res.problems.push(...asks.problems)
   }
   // 包 × 目標表(holistic §5「合回點」):印出來,寫進合回點帳本的 alignments(防線健康讀)
   const goalIds = (appliedCoverage?.goals ?? []).filter(goalIsActive).map((goal) => goal.id)
@@ -3639,6 +3652,21 @@ async function selftest() {
   expect(sr.code === 1 && sr.said.includes('本機找不到這個 session'), `未登記:manifest 指名的 session 紀錄不在本機、沒寫理由 → 紅(實得 exit ${sr.code})`)
   sr = await sessionApply({}, [{ session: '0badc0de', quotesUnverified: '雲端 session,紀錄不在本機' }])
   expect(sr.code === 0 && sr.said.includes('quotesUnverified:雲端 session'), `未登記:紀錄不在本機 + quotesUnverified 理由 → 收並照印(實得 exit ${sr.code})`)
+  // 使用者對別台說的話(BL-839):兩台以上、紀錄不在這台的要附清點檔(逐種壞法在 scripts/lib/session-asks.mjs --selftest)
+  {
+    const away = (extra) => ({ session: '0badc0de', quotesUnverified: '紀錄在另一台', ...extra })
+    const other = { session: '0badc0df', asks: 'asks-b.json' }
+    writeFileSync(join(mdir, 'asks-b.json'), JSON.stringify({ version: 1, session: '0badc0df', asks: [] }))
+    const asksFile = (backlog) => writeFileSync(join(mdir, 'asks-a.json'), JSON.stringify({ version: 1, session: '0badc0de', asks: [{ sentAt: '2026-01-01T00:00:00Z', at: '2026-01-01T00:00:01Z', quote: '合成的一句話,不是真的有人說過', ...(backlog ? { backlog: [backlog] } : {}) }] }))
+    sr = await sessionApply({}, [away(), other])
+    expect(sr.code === 1 && sr.said.includes('要附它自己的清點檔'), `清點檔:兩台、一台沒附 → 紅(實得 exit ${sr.code})`)
+    asksFile(null)
+    sr = await sessionApply({}, [away({ asks: 'asks-a.json' }), other])
+    expect(sr.code === 1 && sr.said.includes('第 1 則') && !sr.said.includes('合成的一句話'), `清點檔:一則沒對到待辦 → 紅,而且不印原話(實得 exit ${sr.code})`)
+    asksFile(engOpen.id)
+    sr = await sessionApply({}, [away({ asks: 'asks-a.json' }), other])
+    expect(sr.code === 0 && sr.said.includes(`對到待辦 1 則(${engOpen.id};還沒收尾:${engOpen.id})`), `清點檔:都對到了 → 收(實得 exit ${sr.code})`)
+  }
   sr = await sessionApply({}, undefined)
   expect(sr.code === 2 && sr.said.includes('manifest.sessions'), `未登記:manifest 沒寫 sessions → 用法錯(沒比對不是都登記了;實得 exit ${sr.code})`)
   const marked = run({ nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務', goal: false }], backlog: [markConfirm('問本機效能')] })
