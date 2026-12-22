@@ -405,7 +405,7 @@ globalThis.__fieldControls = {
     '唯讀的 Switch': [inField(<Switch checked aria-label="自訂名稱" />, { mode: 'readonly' }), 'switch'],
   },
   uploads: Object.fromEntries([['按鈕', <FileUpload variant="button" buttonLabel="附上照片" />], ['拖放區', <FileUpload>把照片拖到這裡</FileUpload>]].map(([name, upload]) => [name, {
-    alone: inField(<TooltipProvider>{upload}</TooltipProvider>), afterInput: inField(<TooltipProvider><div><Input placeholder="A123456789" />{upload}</div></TooltipProvider>),
+    alone: inField(upload), afterInput: inField(<div><Input placeholder="A123456789" />{upload}</div>),
   }])),
   toggles: Object.fromEntries(Object.entries(TOGGLES).map(([name, make]) => [name, {
     field: inField(make({})), label: inField(make({ 'aria-label': '自訂名稱' })), alone: render(make({})),
