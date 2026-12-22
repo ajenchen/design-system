@@ -3184,21 +3184,23 @@ const FilterPanelLabelsAndLimitHarness = () => {
       </ExampleSection>
 
       <ExampleSection data-testid="filter-limit-prefill" title="Prefill at capacity">
-        <SpecLabel as="p" data-testid="prefill-consumed" className="mb-[var(--layout-space-tight)]">
-          Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
-        </SpecLabel>
-        <Popover><DataTableFilterPanel
-          columns={[...FILTER_COLUMNS_ENGLISH]}
-          value={prefillValue}
-          onChange={setPrefillValue}
-          prefilledColumnId={prefilledColumnId}
-          onPrefillConsumed={() => {
-            setPrefilledColumnId(undefined)
-            setPrefillConsumed(true)
-          }}
-          maxConditions={1}
-          labels={FILTER_PANEL_ENGLISH_LABELS}
-        /></Popover>
+        <ExampleGroup>
+          <SpecLabel as="p" data-testid="prefill-consumed">
+            Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
+          </SpecLabel>
+          <Popover><DataTableFilterPanel
+            columns={[...FILTER_COLUMNS_ENGLISH]}
+            value={prefillValue}
+            onChange={setPrefillValue}
+            prefilledColumnId={prefilledColumnId}
+            onPrefillConsumed={() => {
+              setPrefilledColumnId(undefined)
+              setPrefillConsumed(true)
+            }}
+            maxConditions={1}
+            labels={FILTER_PANEL_ENGLISH_LABELS}
+          /></Popover>
+        </ExampleGroup>
       </ExampleSection>
     </ExampleStack>
   )
@@ -3485,12 +3487,20 @@ export const RowActionsVaryingWidth: Story = {
 // 第一張照 workspace 回報的設定:關掉欄位隱藏(tableOptions.enableHiding: false)、SKU 不可排序 —— 修前 SKU 滑過仍出現 ⌄、點開是空選單,
 // 可排序欄的選單底部多一條分隔線;第二張同一份欄、開著隱藏(對照:分隔線在排序與「隱藏欄位」之間);
 // 第三張是英文介面,經 `labels` 換字(含帶參數的讀屏名與播報句);第四張只包 I18nProvider(字串鍵);
-// 第五張整張表 `enableColumnMenu={false}`(workspace 2026-11-27 追加:產品表頭一律不要 ⌄,排序只靠點表頭)。
+// 第五張整張表 `enableColumnMenu={false}`(workspace 2026-11-27 追加:產品表頭一律不要 ⌄,排序只靠點表頭);
+// 第六張逐欄關掉篩選或調整寬度。
 const COLUMN_MENU_COLUMNS = [
   col.accessor('sku', { header: 'SKU', enableSorting: false, meta: { type: 'string', width: 110, minWidth: 80 } }),
   col.accessor('name', { header: 'Product', meta: { type: 'string', width: 280, minWidth: 120 } }),
   col.accessor('category', { header: 'Category', meta: { type: 'select', width: 140 } }),
   col.accessor('stock', { header: 'Stock', meta: { type: 'select', width: 130 } }),
+]
+// 逐欄關掉能力(2026-12-22):每一欄各關一種,那一欄的 ⌄ 選單少那一項,其他欄不受影響。
+const COLUMN_SWITCH_COLUMNS = [
+  col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200, minWidth: 120 } }),
+  col.accessor('sku', { header: 'SKU', enableColumnFilter: false, meta: { type: 'string', width: 140, minWidth: 80 } }),
+  col.accessor('category', { header: 'Category', meta: { type: 'select', width: 160, filterable: false } }),
+  col.accessor('stock', { header: 'Stock', meta: { type: 'select', width: 130, resizable: false } }),
 ]
 const COLUMN_MENU_ENGLISH_LABELS: Partial<DataTableLabels> = {
   columnMenu: (column) => `${column} column menu`,
@@ -3531,7 +3541,7 @@ export const ColumnMenuItems: Story = {
           </div>
         </ExampleSection>
         <ExampleSection title="English labels" description="labels prop: menu items, the ⌄ accessible name, priority description and sort announcements">
-          <div data-case="labels" style={{ maxWidth: 760 }}>
+          <ExampleGroup data-case="labels" style={{ maxWidth: 760 }}>
             <DataTable
               columns={COLUMN_MENU_COLUMNS}
               data={rows}
@@ -3541,8 +3551,8 @@ export const ColumnMenuItems: Story = {
               enableColumnResize
               onColumnFilterTrigger={setFilterColumn}
             />
-            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''} className="mt-[var(--layout-space-tight)]">{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
-          </div>
+            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''}>{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
+          </ExampleGroup>
         </ExampleSection>
         <ExampleSection title="I18nProvider" description="只包 I18nProvider:字串鍵(升冪 / 降冪 / 隱藏欄位)換掉,其餘照 DS 預設">
           <div data-case="i18n" style={{ maxWidth: 760 }}>
@@ -3554,6 +3564,11 @@ export const ColumnMenuItems: Story = {
         <ExampleSection title="整張表關掉欄位選單" description="enableColumnMenu={false}:每一欄都沒有 ⌄,點表頭照常排序(只在升冪 / 降冪之間切)">
           <div data-case="menu-off" style={{ maxWidth: 760 }}>
             <DataTable columns={COLUMN_MENU_COLUMNS} data={rows} maxHeight="none" getRowId={(row) => row.sku} enableColumnMenu={false} enableColumnResize onColumnFilterTrigger={setFilterColumn} />
+          </div>
+        </ExampleSection>
+        <ExampleSection title="逐欄關掉" description="SKU 與 Category 不能篩選,Stock 不能調整寬度:各自的選單少那一項">
+          <div data-case="switches" style={{ maxWidth: 760 }}>
+            <DataTable columns={COLUMN_SWITCH_COLUMNS} data={rows} maxHeight="none" getRowId={(row) => row.sku} enableColumnResize onColumnFilterTrigger={setFilterColumn} />
           </div>
         </ExampleSection>
       </ExampleStack>

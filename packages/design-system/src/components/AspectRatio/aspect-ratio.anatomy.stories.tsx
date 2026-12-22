@@ -105,7 +105,7 @@ export const StandardRatios: Story = {
       <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
         {RATIO_PRESETS.map(r => (
           <ExampleGroup key={r.label} className="w-[160px] max-w-full">
-            <SpecLabel as="p" className="font-mono">{r.label}</SpecLabel>
+            <SpecLabel as="p" mono>{r.label}</SpecLabel>
             <AspectRatio ratio={r.value} className="bg-muted rounded-md overflow-hidden">
               <img src={PHOTO} alt="黑膠唱盤" className="w-full h-full object-cover" />
             </AspectRatio>

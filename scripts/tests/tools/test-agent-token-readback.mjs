@@ -18,8 +18,7 @@ import {
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
   fillMergeEntry, requiredFixesOf, requiredFixesProblems,
-  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK,
-} from '../../tools/agent-token-readback.mjs'
+  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles } from '../../tools/agent-token-readback.mjs'
 import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
@@ -1165,7 +1164,7 @@ test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文�
   const acc = createUsageAccumulator()
   for (const line of lines) acc.add(parseTranscriptLine(line))
   const stops = acc.result().preToolStops
-  assert.deepEqual(stops.check_substantive_edit_approval_preflight, { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 122 }, "同檔重試 1、只回文字 1;花費 = 擋下後到第一個工具呼叫為止的回覆(每則新處理 61)")
+  assert.deepEqual(stops.check_substantive_edit_approval_preflight, { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 122, fixed: 0, reworded: 1 }, "同檔重試 1(只多一句註解 = 換寫法,不是照改)、只回文字 1;花費 = 擋下後到第一個工具呼叫為止的回覆(每則新處理 61)")
   assert.deepEqual(stops.check_bash_command_shape, { blocks: 1, retried: 0, switched: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 61 }, "Bash 被擋改用 Write = 換工具")
   assert.deepEqual(stops.check_file_size_budget, { blocks: 1, retried: 0, switched: 0, acted: 0, rewordOnly: 0, noReply: 1, fresh: 0 }, '紀錄到這裡就結束 = 沒回覆')
   // 對照組:沒有擋下那一則 → 沒有這一欄的列(不是 0 次的假列)
@@ -1298,4 +1297,79 @@ test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒�
     assert.match(cli('--fill=m1', `--session=${sessionFile}`, '--assign=x1:a').stderr, /沒有 unmeasured.transcript\),不覆寫/)
     assert.match(fillMergeEntry(after, { fixes: { c: 1 } }).problems.join(), /沒有「c」這一包/)
   } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+test('G-21 再送一次時交付物有沒有變(兩面):只改註解 / 引號 / 空白 = 只換寫法;內容真的不同 = 照改;讀不到 = null', () => {
+  const ts = { tool: 'Edit', path: '/r/a.ts' }
+  assert.equal(workChanged('const a = 1', 'const a = 1 // 已讀規格', ts), false)
+  assert.equal(workChanged("const a = 'x'", 'const a = "x"', ts), false)
+  assert.equal(workChanged('const a = 1', 'const a = 2', ts), true)
+  assert.equal(workChanged("const u = 'http://a/x'", "const u = 'http://a/y'", ts), true, '字串裡的 // 不是註解')
+  assert.equal(workChanged('ls -la', 'ls  -la # 只看', { tool: 'Bash' }), false)
+  assert.equal(workChanged('git push --force', 'git push', { tool: 'Bash' }), true)
+  assert.equal(workChanged(null, 'x', ts), null)
+  assert.match(preToolStopsProblems({ h: { blocks: 1, retried: 1, switched: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 0, fixed: 0, reworded: 0 } }, 'w').join(''), /要等於 retried/)
+})
+
+test('G-04 / G-14 / G-31 草稿帶進來的花費與預算:這台沒有紀錄時用草稿的;兩邊都沒有 → 寫理由,不留空;先記帳後交草稿的預算補得回來', () => {
+  const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }
+  const agent = (id, role) => ({ id, role, tokens: { ...tokens, total: 10, fresh: 7 }, category: 'tool', models: ['m'], stops: {}, preToolStops: {}, firstAt: '2026-12-22T00:00:00Z', lastAt: '2026-12-22T01:00:00Z', backlog: [] })
+  const usage = usageForDraft({ session: 's1', main: agent('s1'), mainCategory: 'tool', agents: [agent('r1', 'review')] })
+  assert.deepEqual([usage.roles, usage.perRole.review, usage.tokens.fresh, usage.wallMinutes], [{ implement: 1, review: 1 }, { fresh: 7, total: 10 }, 14, 60])
+  assert.ok(!JSON.stringify(usage).includes('"m"'), '模型名稱不寫進草稿')
+  const budget = { agents: 1, tokens: 10, wallMinutes: 90, governanceSharePercent: 0 }
+  const ledger = { merges: [{ id: 'm1', at: '2026-12-22T01:00:00Z', version: 'v', packages: [{ name: 'p', budget: null, tokens: { ...tokens, total: 10, fresh: 7 }, wallMinutes: 60, over: [], unmeasured: ['budget'] }, { name: 'q', budget: null, tokens: null, unmeasured: ['transcript'], over: [] }] }],
+    alignments: [{ version: 'v', packages: [{ pkg: 'p', usage, budget }, { pkg: 'q', usage: { unmeasured: '紀錄已隨那台回收' } }, { pkg: 'r' }] }] }
+  const { groups, reasons } = draftUsageOf(ledger, 'v')
+  assert.deepEqual([groups.map((g) => g.name), groups[0].judgement.over, reasons.q], [['p'], ['tokens'], '紀錄已隨那台回收'])
+  assert.match(reasons.r, /沒帶花費/)
+  const { entry } = buildMergeEntry({ id: 'x', at: '2026-12-22T00:00:00Z', version: 'v', groups, usageReasons: reasons, packageNames: ['p', 'q'], requiredFixes: {}, ciRunId: null, ciFirst: null })
+  assert.equal(entry.packages[0].tokens.fresh, 14)
+  assert.equal(entry.packages[1].tokens, null)
+  assert.equal(entry.packages[1].usageUnmeasured, '紀錄已隨那台回收')
+  const { next, filled } = fillDraftBudgets(ledger, 'v')
+  assert.deepEqual([filled, next.merges[0].packages[0].unmeasured, next.merges[0].packages[0].over, next.merges[0].packages[1].budget], [['m1/p'], [], [], null])
+  assert.deepEqual(fillDraftBudgets(next, 'v').filled, [], '補過的不重補')
+  assert.deepEqual(fillDraftBudgets(ledger, 'w').filled, [])
+  assert.deepEqual(fillDraftBudgets({ ...ledger, merges: ledger.merges.map((m) => ({ ...m, at: '2026-12-21T23:00:00Z' })) }, 'v').filled, [], '更早記的不追補')
+})
+
+test('G-04 用指令改檔的分類(兩面):認得出有寫 → 量不到,不當成只讀;存 log、看檔不算寫', () => {
+  for (const command of ['git commit -qF msg', 'git -C /repo apply x.patch', "sed -i 's/a/b/' src/a.ts", 'echo x > src/a.ts', 'cat a | tee docs/b.md', "python3 -c \"open('a.json','w')\"", 'node -e "fs.writeFileSync(f, x)"']) assert.equal(bashWritesFiles(command), true, command)
+  for (const command of ['git log --grep=commit', 'npm test > /tmp/a.log 2>&1', 'npm test > $S/a.log', 'ls 2>/dev/null', "node -e 'xs.map((x)=>x.y)'", 'sed -n 1,5p a.ts', "awk '$1 > 5' a.txt"]) assert.equal(bashWritesFiles(command), false, command)
+  assert.deepEqual([categoryOf([], [], true), categoryOf([], [], false), categoryOf(['scripts/a.mjs'], [], true)], ['unknown', 'read-only', 'tool'])
+  const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 1, total: 3, fresh: 3 }
+  const split = (category) => groupByPackage([{ id: 'a', package: 'p', role: 'implement', tokens, category }, { id: 'b', package: 'p', role: 'review', tokens, category: 'read-only' }])[0].split
+  assert.deepEqual([split('unknown'), split('tool')], [null, { product: 0, tool: 3, readOnly: 3 }])
+  const line = (command) => JSON.stringify({ type: 'assistant', timestamp: '2026-12-22T00:00:00Z', message: { id: 'm', usage: { input_tokens: 1 }, content: [{ type: 'tool_use', id: 't', name: 'Bash', input: { command } }] } })
+  const wrote = (command) => { const acc = createUsageAccumulator(); acc.add(parseTranscriptLine(line(command))); return acc.result().bashWrote }
+  assert.deepEqual([wrote('git commit -m x'), wrote('git status')], [true, false])
+})
+
+test('G-14 花費補不回的理由(兩面):沒讀到實作的收,量到的、沒理由的、不存在的、要改寫舊理由的都不寫', () => {
+  const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }
+  const ledger = { merges: [{ id: 'm1', packages: [{ name: 'none', tokens: null }, { name: 'review', tokens, roles: { implement: 0, review: 1 } }, { name: 'full', tokens, roles: { implement: 1, review: 0 } }] }] }
+  const good = noteUsageUnmeasured(ledger, ['m1/none,m1/review:那台的紀錄已回收'])
+  assert.deepEqual([good.problems, good.noted, good.next.merges[0].packages.map((pkg) => pkg.usageUnmeasured)], [[], ['m1/none', 'm1/review'], ['那台的紀錄已回收', '那台的紀錄已回收', undefined]])
+  assert.deepEqual(good.next.merges[0].packages.map((pkg) => pkg.tokens), [null, tokens, tokens], '數字不動')
+  assert.deepEqual(noteUsageUnmeasured(good.next, ['m1/none:那台的紀錄已回收']).noted, [], '寫過的不重寫')
+  const bad = (ledgerIn, note) => noteUsageUnmeasured(ledgerIn, [note]).problems.join('')
+  assert.match(bad(ledger, 'm1/full:那台的紀錄已回收'), /已經量到/)
+  assert.match(bad(ledger, 'm1/none:短'), /至少 6 個字/)
+  assert.match(bad(ledger, 'm9/none:那台的紀錄已回收'), /帳本沒有/)
+  assert.match(bad(good.next, 'm1/none:換一個別的理由'), /不覆寫/)
+})
+
+test('G-22 被取消的那一輪單獨列(兩面):不算輪數、不算紅、不算量到;範圍還沒收 = pending', () => {
+  const run = (id, conclusion, at) => ({ id, event: 'pull_request', status: 'completed', conclusion, created_at: at, run_attempt: 1, head_sha: 'a' })
+  const cut = run(1, 'cancelled', '2026-12-22T00:00:00Z')
+  const event = 'pull_request'
+  const only = countCiRounds([cut], { event, closed: true })
+  assert.deepEqual([only.state, only.rounds, only.cancelled], ['cancelled', null, ['1']])
+  assert.deepEqual(roundsReadProblems(only, null, 'x'), [])
+  assert.equal(countCiRounds([cut], { event }).state, 'pending')
+  const both = countCiRounds([cut, run(2, 'success', '2026-12-22T01:00:00Z')], { event })
+  assert.deepEqual([both.state, both.rounds, both.cancelled], ['measured', 1, ['1']])
+  assert.equal(countCiRounds([], { event, closed: true }).state, 'unmeasured')
+  assert.ok(!('cancelled' in countCiRounds([run(2, 'success', '2026-12-22T01:00:00Z')], { event })))
 })

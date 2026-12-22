@@ -106,7 +106,7 @@ export function reasonOf(item) {
 export const DEFERRAL_KINDS = Object.freeze(['user 原話', '依賴', 'human-only', '外部依賴', '發布後', '分診不符'])
 // AGENTS.md「分診與預算」的三種開工條件(① user / 產品看得到的錯、② CI 紅或弄壞已做好的、③ user 明確要求並附原話)
 export const TRIAGE_GATES = Object.freeze(['①', '②', '③'])
-const USER_ITEM_KINDS = new Set(['user-directed', 'user-decision'])
+export const USER_ITEM_KINDS = new Set(['user-directed', 'user-decision'])
 // BL-720 (1):該做的項沒排這一版時收的例外(另加 userHold 欄位);依賴 / human-only 不是這一題的例外(依賴的那一項自己要排這一版)
 export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依賴', '發布後'])
 const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)

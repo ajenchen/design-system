@@ -27,7 +27,7 @@ const sampleFiles: FileInfo[] = [
 // 定義在模組層:元件函式定義在 render() 裡會每次 setState 都換身分、整棵樹卸載重掛(2026-09-17 全 DS 掃描抓到的同一類)。
 const InspectorControl = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-2">
-    <SpecLabel tone="foreground" className="font-mono w-28 shrink-0">{label}</SpecLabel>
+    <SpecLabel tone="foreground" mono className="w-28 shrink-0">{label}</SpecLabel>
     {children}
   </div>
 )

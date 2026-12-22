@@ -377,7 +377,7 @@ fi
 #   標籤列 gap-1)、components/DataTable/data-table.tsx(錯誤訊息清單 flex-col gap-1)、components/Tabs/tabs.tsx
 #   (徽章 + 結尾圖示 gap-1)—— 全是同一檔裡跟 inline action 無關的 gap,升成擋會擋錯。這是收窄;
 #   違規形狀(同一個容器裡的 inline action 用非 gap-2)仍擋 —— 測試 C.2.1 / C.2.4 / C.2.5 / C.2.6。
-# JSX 掃描用 perl(C.3 已依賴 perl,缺 perl 同樣 fail-closed 擋);純註解行與 /* */ 先剝掉(保留行號)。
+# JSX 掃描用 perl(C.3 已依賴 perl,缺 perl 同樣 fail-closed 擋);註解先遮成等長空白(共用 _comment_mask.sh)。
 case "$FILE_PATH" in
   *components/*.tsx|*patterns/*.tsx)
     case "$FILE_PATH" in
@@ -389,11 +389,11 @@ case "$FILE_PATH" in
             echo '🚨 check_pattern_invariants: required interpreter perl is unavailable — C.2 gate cannot run(fail-closed)' >&2
             exit 2
           fi
-          WRONG_GAP=$(printf '%s' "$NEW_CONTENT" | perl -MEncode -0777 -ne '
+          # 註解用共用遮罩換成等長空白(行號對得上);認得字串,accept="image/*" 後面的程式照樣看得到(BL-837)
+          C2_TEXT=$(source "$(dirname "$0")/lib/_comment_mask.sh" && printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
+            || governance_hook_integrity_fail 'C.2 comment mask failed'
+          WRONG_GAP=$(printf '%s' "$C2_TEXT" | perl -MEncode -0777 -ne '
             my $src = $_;
-            # 剝註解但保留換行(行號才對得上)
-            $src =~ s{/\*.*?\*/}{ (my $m = $&) =~ s/[^\n]//g; $m }gse;
-            $src =~ s{^[ \t]*//[^\n]*}{}gm;
             my @stack;
             my %seen;
             # 不產生 DOM 的包裝:Fragment、Radix Root(Context provider)、asChild 觸發點
@@ -665,13 +665,12 @@ case "$FILE_PATH" in
         echo '🚨 check_pattern_invariants: required interpreter perl is unavailable — C.8 gate cannot run(fail-closed)' >&2
         exit 2
       fi
-      C8_OUT=$(printf '%s' "$NEW_CONTENT" | perl -0777 -ne '
+      # 註解用共用遮罩換成等長空白(位置與行號都對得上;認得字串,BL-837);豁免標記另外對原文判,所以兩份一起送、中間隔一個 NUL
+      C8_TEXT=$(source "$(dirname "$0")/lib/_comment_mask.sh" && printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
+        || governance_hook_integrity_fail 'C.8 comment mask failed'
+      C8_OUT=$(printf '%s\0%s' "$NEW_CONTENT" "$C8_TEXT" | perl -0777 -ne '
         use strict;
-        my $orig = $_;
-        my $src = $orig;
-        # 剝註解:換成等長空白(位置與行號都對得上);豁免標記另外對原文判
-        $src =~ s{/\*.*?\*/}{ (my $m = $&) =~ s/[^\n]/ /g; $m }gse;
-        $src =~ s{^([ \t]*)(//[^\n]*)}{ $1 . (" " x length($2)) }gme;
+        my ($orig, $src) = split /\0/, $_, 2;
         my @lines = split /\n/, $orig, -1;
         my $len = length $src;
         my @hits;

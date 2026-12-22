@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, pinnedRowStats, centerBoxDiffers, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -441,6 +441,37 @@ const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], 
   cell('捲了卻一張新畫面都沒有 → 整個觀測窗', stillPictureStats(toStill([[0, 0.13, 1], [500, 0.13, 1]]), 3), { stillMaxMs: 3000, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
   cell('舊紀錄沒有簽章 → 量不到(呼叫端要明說,不可當 0)', stillPictureStats([{ ts: 0, centerInk: 0.13 }, { ts: 0.1, centerInk: 0.13 }]), { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN })
 }
+// ── 釘選欄畫的是不是中央區那一列(2026-12-22,BL-709;lib pinnedRowStats,消費者 data-table-pinned-alignment.mjs)─────
+{
+  // 一列 40px、看得見 8 列。釘選欄 / 中央區各自從第幾列開始;off = 釘選欄往下錯開幾 px;bare = 中央區沒有列、只剩骨架底
+  const H = 320, rowsAt = (first, off = 0) => Array.from({ length: H }, (_, y) => (y - off < 0 ? first - 1 : first + Math.floor((y - off) / 40)))
+  const none = Array(H).fill(-1)
+  const cell = (name, input, want) => {
+    const got = pinnedRowStats(input), ok = Object.entries(want).every(([k, v]) => got[k] === v)
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} 釘選欄列號|${name} → ${got.usable ? (got.misaligned ? `對不上(差 ${got.rowsOff} 列)` : '同一列') : '量不到'}${ok ? '' : `(應為 ${JSON.stringify(want)},得 ${JSON.stringify(got)})`}`)
+  }
+  const at = (n) => rowsAt(n)
+  cell('同一列', { pinned: at(100), scroll: at(100), cell: at(100) }, { usable: true, misaligned: false, ruler: 0 })
+  cell('中央區只剩骨架底、釘選欄同一列(表格先畫釘選欄)', { pinned: at(100), scroll: at(100), cell: none }, { usable: true, misaligned: false })
+  // 兩容器的表格快捲時的樣子:中央區捲到第 100 列、只剩骨架底,釘選欄還停在第 0 列。舊算法只比釘選欄與中央區自己的格 → 一個像素都比不到、整張丟掉
+  cell('中央區只剩骨架底、釘選欄停在捲動前的舊列', { pinned: at(0), scroll: at(100), cell: none }, { usable: true, misaligned: true, rowsOff: -100, bare: true })
+  cell('錯開剛好 10 列(舊算法只看個位數,看不出來)', { pinned: at(90), scroll: at(100), cell: at(100) }, { misaligned: true, rowsOff: -10, bare: false })
+  cell('上下錯開 13px', { pinned: rowsAt(100, 13), scroll: at(100), cell: at(100) }, { misaligned: true, rowsOff: -1 })
+  cell('跟尺差 1px(兩層各自取整)、跟中央區的格同一條線', { pinned: rowsAt(100, 1), scroll: at(100), cell: rowsAt(100, 1) }, { misaligned: false, ruler: 1 })
+  cell('釘選欄也只剩骨架底 → 沒有列號可比,不當成對得上', { pinned: none, scroll: at(100), cell: none }, { usable: false, misaligned: false })
+  cell('尺放錯 → 尺跟中央區自己的格差一整列高', { pinned: at(100), scroll: at(101), cell: at(100) }, { ruler: 40 * 8 })
+  const boxes = [
+    ['兩份一樣大', { w: 1178, h: 690 }, { w: 1178, h: 690 }, false],
+    ['差 1px(取整)', { w: 1178, h: 690 }, { w: 1177, h: 690 }, false],
+    ['參考把釘選欄也量進來(寬 140)', { w: 1178, h: 690 }, { w: 1318, h: 690 }, true],
+    ['高度不同', { w: 1178, h: 690 }, { w: 1178, h: 650 }, true],
+  ]
+  for (const [name, a, b, want] of boxes) { const got = centerBoxDiffers(a, b), ok = !!got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 中央區那一塊|${name} → ${got ?? '可以比'}`) }
+  const unknown = centerBoxDiffers({ w: undefined, h: 690 }, { w: 1178, h: 690 })
+  if (unknown !== null) fail++
+  console.log(`${unknown === null ? '✓' : '✗'} 中央區那一塊|舊資料沒有大小 → 不判`)
+}
 // ── 長工歸因(2026-10-14 R1d;lib/long-frame-attribution.mjs)──────────────────────────────────────────
 // 閘每次跑都印「長工裡的時間花在哪個檔的哪個進入點」。這裡驗:檔名 key 在兩份建置之間對得起來、一個影格拆成的各格
 // 加總 = 影格長度(不重算、不漏算)、量測樁不混進產品程式碼、並排表取中位數、CPU 取樣只算落在長影格裡的樣本。
@@ -689,6 +720,13 @@ const CB = {
       (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面[^\n]*落在灰區但分不開/.test(r.out), '當年讓這個統計量退場的誤紅不得回來'],
     ['最長一次 1.58×,但同一份參考自己就差 1.4×、對另一份參考不紅 → 不指控', maxRuns([345, 360, 390], [222, 218, 217], [310, 305, 330], [100, 100]),
       (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面[^\n]*A\/A 不乾淨/.test(r.out), 'A/A 不乾淨時要兩份參考都紅才紅'],
+    ['只有一趟跳高 2.25 倍(run 50579184578 釘選欄:222 / 506 / 225 對 237 / 236 / 224)→ 綠,判的是三趟的中位', maxRuns([222, 506, 225], [237, 236, 224], [404, 237, 222], [100, 100]),
+      (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面/.test(r.out), '單獨一趟跳高不得變成紅'],
+    // 跟參考比的那一塊(中央區)兩份建置要一樣大:參考把 140px 的釘選欄也量進來 → 儀器失效,不當成變慢也不放行(lib centerBoxDiffers)
+    ['兩份建置量的中央區不一樣大(1178 對 1318px)→ 儀器失效紅', gapRuns([100, 100, 100], [100, 100, 100]).map((r) => ({ ...r, setup: { H: 690 }, g: { ...r.g, bodyUsable: { left: true, right: true, widths: [140, r.build === 'branch' ? 1178 : 1318, 48] } } })),
+      (r) => ran(r) && r.status === 1 && /不一樣大[^\n]*INSTRUMENT-FAIL/.test(r.out), '兩版量的不是同一塊時,比值不得當證據'],
+    ['兩份建置量的中央區一樣大 → 照常判,綠', gapRuns([100, 100, 100], [100, 100, 100]).map((r) => ({ ...r, setup: { H: 690 }, g: { ...r.g, bodyUsable: { left: true, right: true, widths: [140, 1178, 48] } } })),
+      (r) => ran(r) && r.status === 0 && !/不一樣大/.test(r.out), '同一塊時不得誤紅'],
   )
   for (const [name, runs, want, why] of gapCases) {
     const r = runGate(runs, GAP_ARGS)

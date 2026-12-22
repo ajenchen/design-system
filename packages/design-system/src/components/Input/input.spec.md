@@ -216,7 +216,7 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 
 ## A11y 預設
 
-**ARIA / Pattern**:native `<input>` element 預設 a11y。Label 關聯走原生 `<label htmlFor={fieldCtx.id}>` ↔ input `id`(FieldLabel 提供,非 `aria-labelledby`)。Input 自身在 `<input>` 上設 `aria-invalid`(error 時)/ `aria-required` / `aria-describedby`(說明、字數計數與超過上限那行)/ `aria-errormessage`(error 時指向 errorId)。
+**ARIA / Pattern**:native `<input>` element 預設 a11y。Label 關聯走原生 `<label htmlFor={fieldCtx.id}>` ↔ input `id`(FieldLabel 提供,非 `aria-labelledby`;同一個 Field 的第二個以後才改接 `aria-labelledby`,`../Field/field.spec.md`「一個 Field 放一組控件」)。Input 自身在 `<input>` 上設 `aria-invalid`(error 時)/ `aria-required` / `aria-describedby`(說明、字數計數與超過上限那行)/ `aria-errormessage`(error 時指向 errorId)。
 
 **Keyboard 行為**:
 
@@ -237,6 +237,7 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 - `date-picker.spec.md`
 - `field-controls.spec.md`
 - `form-validation.spec.md`
+- `inline-edit.spec.md`
 - `link-input.spec.md`
 - `number-input.spec.md`
 - `select-menu.spec.md`

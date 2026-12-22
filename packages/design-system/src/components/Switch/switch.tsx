@@ -3,7 +3,7 @@ import * as SwitchPrimitives from '@radix-ui/react-switch'
 import type { VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
-import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
+import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
@@ -155,9 +155,11 @@ const Switch = React.forwardRef<
     const ownDescId = React.useId()
     const consumerNamed = (props as { 'aria-label'?: string })['aria-label'] != null || (props as { 'aria-labelledby'?: string })['aria-labelledby'] != null
 
-    // Id 連結：優先使用 prop，再退到 Field context 的 id，最後用 useId 生成
+    // Id 連結：優先使用 prop，再退到 Field 的 id，最後用 useId 生成
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const generatedId = React.useId()
-    const inputId = idProp ?? fieldCtx?.id ?? generatedId
+    const identity = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
+    const inputId = identity.id ?? generatedId
 
     // Field 的錯誤與必填;只在成立時帶 key,理由同 checkbox.tsx fieldStateAria
     const fieldStateAria: React.AriaAttributes = {
@@ -245,7 +247,7 @@ const Switch = React.forwardRef<
           role="switch"
           aria-checked={isChecked}
           aria-readonly="true"
-          aria-labelledby={fieldCtx?.labelId}
+          aria-labelledby={identity.labelledBy}
           data-readonly="true"
           // Field 家族控件宿主標記:唯讀焦點只認鍵盤的判斷靠它(lib/pointer-focus-guard.ts isInReadonlyField;同 checkbox.tsx)
           data-field-mode="readonly"
@@ -274,7 +276,7 @@ const Switch = React.forwardRef<
         aria-readonly={effectiveReadOnly || undefined}
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}
-        aria-labelledby={hasSlotContent(effectiveLabel) && !consumerNamed ? ownTitleId : undefined}
+        aria-labelledby={hasSlotContent(effectiveLabel) && !consumerNamed ? ownTitleId : identity.inputLabelledBy}
         aria-describedby={hasSlotContent(effectiveLabel) && hasSlotContent(effectiveDescription) ? ownDescId : fieldCtx?.descriptionId}
         {...fieldStateAria}
         // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)

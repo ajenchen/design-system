@@ -4351,6 +4351,12 @@ const CONTENT_DEBT_REWORDED_LINES = [
     from: 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)',
     to: null,
   },
+  // 規格路徑改成產品裝得到的位置(BL-837:少了這一列,產品 18 個登記過的檔升版會重新被擋)
+  {
+    hook: 'check_layout_space_magic_numbers.sh',
+    from: '完整 # 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md',
+    to: '完整 # 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md',
+  },
 ]
 const rewordContentDebtEntry = (entry) => {
   const reworded = new Map(CONTENT_DEBT_REWORDED_LINES

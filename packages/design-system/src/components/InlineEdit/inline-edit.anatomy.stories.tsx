@@ -25,8 +25,8 @@ function PropRow({ name, type, def, desc }: { name: string; type: string; def: s
   return (
     <tr>
       <Td mono>{name}</Td>
-      <Td className="font-mono">{type}</Td>
-      <Td className="font-mono">{def}</Td>
+      <Td mono className="whitespace-normal">{type}</Td>
+      <Td mono className="whitespace-normal">{def}</Td>
       <Td>{desc}</Td>
     </tr>
   )
@@ -156,7 +156,7 @@ export const SizeMatrix: Story = {
       <div className="grid max-w-[860px] grid-cols-[80px_1fr] items-center gap-x-6 gap-y-4">
         {(['sm', 'md', 'lg'] as const).map(size => (
           <React.Fragment key={size}>
-            <SpecLabel className="font-mono">{size}</SpecLabel>
+            <SpecLabel mono>{size}</SpecLabel>
             <Stateful value="季度營運報告" label={`${size} 尺寸標題`} size={size} />
           </React.Fragment>
         ))}

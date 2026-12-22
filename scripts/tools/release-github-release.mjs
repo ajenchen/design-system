@@ -9,7 +9,7 @@
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { captureClosedGitHubToken, runClosedGh, runClosedGit } from '../lib/closed-tool-execution.mjs'
-import { LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, releaseNotesMissingFromText, renderReleaseNotes } from '../../packages/design-system/tools/changes/ledger.mjs'
+import { LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, RELEASE_BODY_HARD_MAX, STORY_MOVES_REPO_PATH, releaseNotesMissingFromText, renderReleaseNotes } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { inspectReleaseSet } from './release-set.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
@@ -158,10 +158,18 @@ export function releaseLedgerNotes(gitHead, tag, git = gitRead) {
   }
   let ledger
   try { ledger = JSON.parse(String(shown.stdout)) } catch (error) { throw new Error(`release notes: ${LEDGER_REPO_PATH} is not valid JSON: ${error.message}`) }
-  const section = renderReleaseNotes(ledger, version)
+  // 範例舊名對照(0.1.0-beta.168 起):這個 head 還沒有這個檔 = 那一版沒有登記;其他讀不到的情況一律丟錯
+  const shownMoves = git(['show', `${gitHead}:${STORY_MOVES_REPO_PATH}`])
+  let storyMoves = null
+  if (shownMoves?.status === 0) {
+    try { storyMoves = JSON.parse(String(shownMoves.stdout)) } catch (error) { throw new Error(`release notes: ${STORY_MOVES_REPO_PATH} is not valid JSON: ${error.message}`) }
+  } else if (!/does not exist in|exists on disk, but not in/.test(String(shownMoves?.stderr ?? ''))) {
+    throw new Error(`release notes: cannot read ${String(gitHead).slice(0, 12)}:${STORY_MOVES_REPO_PATH} (git show exit ${shownMoves?.status}: ${String(shownMoves?.stderr ?? '').trim().slice(0, 200)})`)
+  }
+  const section = renderReleaseNotes(ledger, version, { storyMoves })
   const sectionData = ledger.releases?.[version] ?? {}
   const entries = [...(sectionData.changes ?? []), ...Object.keys(LEDGER_NOTE_KINDS).flatMap((kind) => sectionData[kind] ?? [])]
-  return { version, ledger, entries, section }
+  return { version, ledger, storyMoves, entries, section }
 }
 
 // ── 受管 workflow 檔變更(BL-254,2026-12-05)──────────────────────────────────────────────────────────────
@@ -249,6 +257,8 @@ export function withManagedWorkflowNotes(ledgerNotes, changes) {
 export const ARGV_SINGLE_ARG_LIMIT_BYTES = 131072
 export function releaseNotesInputArgs(notesText) {
   if (typeof notesText !== 'string' || !notesText.trim()) throw new Error('release notes: the ledger sections are required (三段一段都不省)')
+  // PR CI 的 release-notes-coverage 已經擋過帳本那一部分;這裡擋的是加上其他段之後的整份,講明原因,不讓 GitHub 回一句 422
+  if (notesText.length > RELEASE_BODY_HARD_MAX) throw new Error(`release notes: 說明 ${notesText.length} 字元,超過 GitHub Release 的上限 ${RELEASE_BODY_HARD_MAX}`)
   return { args: ['--notes-file', '-'], input: notesText }
 }
 export function releaseCreateArgs(expected, notesSection) {
@@ -269,7 +279,7 @@ export function releaseCreateArgs(expected, notesSection) {
  */
 export function releaseNotesMissing(notes, body) {
   const text = typeof body === 'string' ? body : ''
-  const missing = releaseNotesMissingFromText(notes.ledger, notes.version, text)
+  const missing = releaseNotesMissingFromText(notes.ledger, notes.version, text, { storyMoves: notes.storyMoves ?? null })
   const changed = notes.managedWorkflows?.changed ?? []
   if (changed.length) {
     if (!text.includes(`## ${MANAGED_WORKFLOW_HEADING}`)) missing.push(`## ${MANAGED_WORKFLOW_HEADING}`)

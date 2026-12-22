@@ -115,11 +115,13 @@ declare module '@tanstack/react-table' {
      * System cols(__select__ / __drag__ / __actions__)自動 false(內部 hard-code,
      * consumer 不需設)— 永遠固定寬。
      *
+     * 欄寬把手與 ⌄ 選單的「自動調整寬度」一起收起(TanStack 的 `enableResizing: false` 同效)。
+     *
      * 典型 use case:custom 圖示欄、status indicator 欄、密度太緊不該 user 動的欄。
      */
     resizable?: boolean
     /**
-     * Explicit opt-out from filter UI(預設 accessor column 有 type 即 filterable;`time` 欄例外,不能新選 —— 還沒有時間專用的條件;已經存下來的條件那一列照樣看得到欄名)。
+     * Explicit opt-out from filter UI,包含篩選面板與 ⌄ 選單的「依此欄篩選」(TanStack 的 `enableColumnFilter: false` 同效;預設 accessor column 有 type 即 filterable;`time` 欄例外,不能新選 —— 還沒有時間專用的條件;已經存下來的條件那一列照樣看得到欄名)。
      *
      * 用於:有 `type` 但不想在 filter UI 出現的 accessor column
      * (例如:internal sorting key、composite display 用的 hidden column)。

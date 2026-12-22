@@ -81,7 +81,7 @@ function Region({ width, children }: { width: string; children?: React.ReactNode
           </Field>
         </Columns>
       </div>
-      <SpecLabel as="p" className="font-mono">
+      <SpecLabel as="p" mono>
         {children}
         {g && ` · 可用 ${g.region}px，${g.stacked ? "上下排" : "並排"}，兩組各寬 ${g.first}px、${g.second}px，間距 ${g.gap}px，並排門檻 ${2 * MIN + g.loose}px`}
       </SpecLabel>

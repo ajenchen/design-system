@@ -3,7 +3,7 @@
 // The helper resolves TypeScript from the governed project so consumers use
 // their pinned parser dependency instead of a provider-specific installation.
 
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -54,19 +54,89 @@ function loadProjectParser() {
   return requireFromProject('typescript')
 }
 
+// 誰畫的元素(BL-844):`data-*` / `role` 由已安裝的 DS 寫、產品自己沒寫過 → 那個元素是 DS 畫的。
+// 兩邊都從檔案現讀,不抄名單;只有檔裡真的有這種選擇器才會讀(都是用到才算)。
+function elementOwner(file, current, dsSource, loadParser) {
+  const read = (dir, keep) => {
+    const out = []
+    for (const entry of existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
+      if (entry.name.startsWith('.') || /^(?:node_modules|dist|build|storybook-static|coverage)$/.test(entry.name)) continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) out.push(...read(full, keep))
+      else if (keep.test(entry.name) && !/\.(?:stories|test|spec)\.\w+$/.test(entry.name)) out.push({ full, text: readFileSync(full, 'utf8') })
+    }
+    return out
+  }
+  const once = make => { let value; return () => value ??= make() }
+  const quote = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const ds = once(() => read(dsSource, /\.tsx?$/))
+  const product = once(() => [...(/\.css$/.test(file) ? [] : [current]), ...['apps', 'packages', 'src'].flatMap(dir => read(join(process.cwd(), dir), /\.(?:[jt]sx?|html)$/)).map(f => f.text)])
+  const written = ({ name, value }) => product().some(text => {
+    if (!text.includes(name) && !text.includes('dataset.')) return false
+    const camel = name.replace(/^data-/, '').replace(/-(\w)/g, (_, c) => c.toUpperCase())
+    if (name.startsWith('data-') && new RegExp(`dataset\\.${camel}\\s*=[^=]`).test(text)) return true
+    if (!text.includes(name)) return false
+    const ts = loadParser(), tree = ts.createSourceFile('product.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    let hit = false
+    ;(function visit(n) {
+      if (hit) return
+      const own = (ts.isJsxAttribute(n) ? n.name.getText(tree) : ts.isPropertyAssignment(n) && (ts.isStringLiteral(n.name) || ts.isIdentifier(n.name)) ? n.name.text
+        : ts.isCallExpression(n) && /(?:^|\.)setAttribute$/.test(n.expression.getText(tree)) && n.arguments[0] && ts.isStringLiteralLike(n.arguments[0]) ? n.arguments[0].text : '') === name
+      if (own) {
+        const words = []
+        ;(function look(c) { if (ts.isStringLiteralLike(c)) words.push(c.text); ts.forEachChild(c, look) })(ts.isJsxAttribute(n) || ts.isPropertyAssignment(n) ? n.initializer ?? n.name : n.arguments[1] ?? n)
+        // 值寫死而且跟選擇器要的不同,就不是這個元素。算出來的值一律當成可能是(role 例外:每一頁都有 role={role} 這種轉手)。
+        if (value === undefined || words.includes(value) || (!words.length && name !== 'role')) hit = true
+      }
+      ts.forEachChild(n, visit)
+    })(tree)
+    return hit
+  })
+  const memo = (make, key = JSON.stringify) => { const seen = new Map(); return hook => { const k = key(hook); if (!seen.has(k)) seen.set(k, make(hook)); return seen.get(k) } }
+  const drawers = memo(({ name, value }) => {
+    const mark = new RegExp(name === 'role' ? `\\brole[=:]\\s*\\{?[^\\n]*["']${quote(value ?? '')}["']` : `(?<![\\w-])${quote(name)}(?![\\w-])`)
+    return ds().filter(f => mark.test(f.text))
+  })
+  return {
+    drawn: hook => /^(?:data-radix-|cmdk-)/.test(hook.name) || drawers(hook).length > 0,
+    // 只有一個元件寫這個屬性才說得出是誰。
+    partOf: hook => { const names = new Set(drawers(hook).map(f => /[\\/]components[\\/]([^\\/]+)/.exec(f.full)?.[1]).filter(Boolean)); return names.size === 1 ? [...names][0] : '' },
+    /** 「Avatar 畫的,參數有 size、shape…」:參數從已安裝的 DS 讀;太多就只給規格檔名。 */
+    describe(part) {
+      if (!part) return ''
+      const home = ds().find(f => new RegExp(`export (?:interface|type)\\s+${quote(part)}Props\\b`).test(f.text)) ?? ds().find(f => new RegExp(`[\\\\/]${quote(part)}[\\\\/][^\\\\/]+$`).test(f.full))
+      if (!home) return `${part} 畫的`
+      const ts = loadParser(), tree = ts.createSourceFile('ds.tsx', home.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), names = new Set()
+      const keep = m => m.name && !ts.getJSDocTags(m).some(tag => tag.tagName.text === 'internal') && !/^(?:on[A-Z]|children$|className$|id$|style$|ref$|asChild$|aria|["'])/.test(m.name.getText(tree))
+      ;(function visit(n) {
+        if (ts.isInterfaceDeclaration(n) && n.name.text === `${part}Props`) for (const m of n.members) if (keep(m)) names.add(m.name.getText(tree))
+        if (ts.isPropertyAssignment(n) && n.name.getText(tree) === 'variants' && ts.isObjectLiteralExpression(n.initializer) && ts.isCallExpression(n.parent.parent)) for (const m of n.initializer.properties) if (keep(m)) names.add(m.name.getText(tree))
+        ts.forEachChild(n, visit)
+      })(tree)
+      const spec = readdirSync(dirname(home.full)).find(name => name.replace(/-/g, '') === `${part.toLowerCase()}.spec.md`)
+      return `${part} 畫的${names.size > 0 && names.size <= 20 ? `,參數有 ${[...names].join('、')}` : ''}${spec ? `,見 ${spec}` : ''}`
+    },
+    written: memo(written),
+    // `.mc-g-band` 在程式裡可能是 `mc-g-${style}` 或 'mc-g-' + style 組出來的。
+    known: memo(name => product().some(text => text.includes(name) ||
+      name.split('-').some((_, i, all) => i > 0 && new RegExp(`(?<![\\w-])${quote(all.slice(0, i).join('-'))}-(?:\\$\\{|["'\`])`).test(text))), String),
+  }
+}
+
 const source = readFileSync(0, 'utf8')
 if (consumer) {
   // Only the runner's authenticated corpus supplies executable policy. The
   // product supplies its installed TypeScript as for the other modes above.
   const script = join(process.env.GOVERNANCE_CORPUS_ROOT, 'scripts/lint-ds-internal-imports.mjs')
-  const { findConsumerUiIssues, findLayerMotionIssues } = await import(pathToFileURL(script).href)
+  const { findConsumerUiIssues, findLayerMotionIssues, findPlainMistakes } = await import(pathToFileURL(script).href)
   if (mode === 'consumer-layer-motion') {
     // 時長只認已安裝的 DS 出貨的值,不抄一份:值改了,判準跟著改。
     const css = readFileSync(join(process.env.R3_DS_SRC, 'tokens/motion/motion.css'), 'utf8')
     const durations = [...css.matchAll(/^\s*--motion-duration-[\w-]+:\s*(\d+)ms/gm)].map(m => Number(m[1]))
     if (!durations.length) throw new Error('DS 動畫時長讀不到')
-    const issues = findLayerMotionIssues(extra[0], source, loadProjectParser, { durations })
-    await new Promise(resolve => process.stdout.write(issues.map(i => [i.kind, i.line, i.detail, i.text].join('\t') + '\n').join('') || 'clean', resolve))
+    const owner = elementOwner(extra[0], source, process.env.R3_DS_SRC, loadProjectParser)
+    const issues = findLayerMotionIssues(extra[0], source, loadProjectParser, { durations, owner })
+    await new Promise(resolve => process.stdout.write(issues.map(i => [i.kind, i.line, i.kind === 'ds-inside' ? owner.describe(i.detail) || '-' : i.detail, i.text].join('\t') + '\n').join('') || 'clean', resolve))
     process.exit(0)
   }
   if (mode === 'consumer-separator') {
@@ -84,7 +154,7 @@ if (consumer) {
     }
     process.exit(0)
   }
-  const issues = findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false })
+  const issues = [...findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false }), ...findPlainMistakes(extra[0], source, loadProjectParser)]
   for (const issue of issues) {
     console.log(`[${issue.rule}] L${issue.line} ${issue.fix}`)
   }

@@ -69,6 +69,9 @@ export interface FieldContextValue {
   /** Control 宣告撐滿(`'fill'`;`null` = 收回;2026-12-01 BL-154,目前只有 Textarea `height="fill"`):Field 的根在所在的 flex 直欄裡長高、
    *  控件那一層跟著長高讓控件撐滿(`./field.spec.md`「FieldContext」表、`../Textarea/textarea.spec.md`「Rows / 高度控制」)。沒有 control 宣告時 Field 畫面不變。 */
   registerControlHeight?: (height: 'fill' | null) => void
+  /** 控件掛載時來領 Field 的 id:同一格第一個領到、其餘用自己的(`useFieldControlIdentity`;field.spec.md「一個 Field 放一組控件」)。
+   *  `setTaken(true)` = 已經給了別的控件;回傳的函式在卸載時還回去,由下一個控件接手。 */
+  claimControlId?: (setTaken: (taken: boolean) => void) => () => void
   orientation: FieldOrientation
   controlLayout: FieldControlLayout
   hasFieldWrapper: true
@@ -98,6 +101,9 @@ export function useFieldContext(): FieldContextValue | null {
  * 只能影響 surface signal,不能假冒 Field wrapper 身份。
  */
 const FieldSurfaceContext = React.createContext<FieldSurface | null>(null)
+
+/** 表格格子外面那個 Field 的 id(只有表格放在 Field 裡時才有值;FieldSurfaceProvider 給、useFieldControlIdentity 讀) */
+const FieldOutsideCellContext = React.createContext<string | null>(null)
 
 /**
  * Helper: 取當前 surface,fall back 'form'。
@@ -138,7 +144,12 @@ export function FieldSurfaceProvider({
   surface: FieldSurface
   children: React.ReactNode
 }): React.ReactElement {
-  return React.createElement(FieldSurfaceContext.Provider, { value: surface }, children)
+  const outerFieldId = React.useContext(FieldContext)?.id
+  const provided = React.createElement(FieldSurfaceContext.Provider, { value: surface }, children)
+  // 表格放在 Field 裡:記住「格子外面那個 Field」,格子裡的控件不拿它的 id 與標籤(useFieldControlIdentity)。不在 Field 裡的表格不多一層
+  return surface === 'table-cell' && outerFieldId != null
+    ? React.createElement(FieldOutsideCellContext.Provider, { value: outerFieldId }, provided)
+    : provided
 }
 
 /**
@@ -494,4 +505,32 @@ export function useFieldFillHeight(active: boolean = true): void {
     registerControlHeight('fill')
     return () => registerControlHeight(null)
   }, [registerControlHeight, active])
+}
+
+/**
+ * DS 控件在 `<Field>` 裡用哪個 id、名字接到哪裡(2026-12-22,0.1.0-beta.168 稽核;規則 field.spec.md「一個 Field 放一組控件」)。
+ * 一個 Field 可以放一組控件(FieldControlGroup 的國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間),但 Field 的 id 只有一個:
+ * - 第一個控件拿 Field 的 id —— `<FieldLabel>` 的 `for`、錯誤摘要的 `#id` 連結指到它。
+ * - 其餘用自己的 id、名字改由 `aria-labelledby` 接欄位標籤;修前每個控件都掛同一個 id,`for` 只認第一個,後面的原生輸入框就沒有名字。
+ * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先。
+ * - 表格放在 Field 裡時,格子裡的控件不是這個 Field 的控件:不拿它的 id 與標籤(名字由表格給)。
+ *
+ * `labelledBy` 給不是原生表單元素的觸發欄位(`role="combobox"` 的 div 等);`inputLabelledBy` 給原生輸入框與按鈕(拿到 Field 的 id 時由
+ * `<label for>` 命名,不用再接)。`claims` = false:這個模式畫面上沒有掛 id 的元素(例:Select 的純顯示),不佔 Field 的 id。
+ * 一次 layout effect 內定案(繪製前),同一格第二個以後的控件多重繪一次;只有一個控件的 Field 不多重繪。
+ */
+export function useFieldControlIdentity(
+  own: { id?: string; ariaLabel?: string; ariaLabelledBy?: string },
+  claims: boolean = true,
+): { id: string | undefined; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
+  const ctx = React.useContext(FieldContext)
+  const outsideCell = React.useContext(FieldOutsideCellContext)
+  const fallbackId = React.useId()
+  const [taken, setTaken] = React.useState(false)
+  const field = ctx && ctx.id !== outsideCell ? ctx : null
+  const claim = own.id == null && claims ? field?.claimControlId : undefined
+  React.useLayoutEffect(() => claim?.(setTaken), [claim])
+  const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
+  const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : field?.labelId)
+  return { id, labelledBy, inputLabelledBy: field && id === field.id ? own.ariaLabelledBy : labelledBy }
 }

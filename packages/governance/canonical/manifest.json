@@ -83,6 +83,12 @@
       "required": true
     },
     {
+      "id": "provider-neutral-consumer-receipts",
+      "ownerRepo": "design-system",
+      "path": "governance/consumer-receipts",
+      "required": true
+    },
+    {
       "id": "governance-audit-coverage-metadata",
       "ownerRepo": "design-system",
       "path": "generated/governance/audit-coverage-matrix.json",

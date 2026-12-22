@@ -62,7 +62,7 @@ import { ItemAvatar, ItemContent, ItemInlineActionButton, ItemPrefix, ItemSuffix
 import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
-import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
+import { columnAllowsFilter, columnAllowsResize, columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { useMeasuredState } from './lib/use-measured-state'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
@@ -222,11 +222,11 @@ export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabel
   columnMenu: (column: string) => string
   /** 欄寬把手的讀屏名(「調整 {欄名} 欄寬」;`enableColumnResize` 才有;2026-12-01 起可換,BL-150) */
   columnResizeHandle: (column: string) => string
-  /** ⌄ 選單項:依此欄篩選(有 `onColumnFilterTrigger` 才出現) */
+  /** ⌄ 選單項:依此欄篩選(有 `onColumnFilterTrigger`、而且這一欄沒關掉篩選才出現) */
   filterByColumn: string
   /** ⌄ 選單項:隱藏這一欄(`column.getCanHide()` 才出現) */
   hideColumn: string
-  /** ⌄ 選單項:自動調整欄寬(`enableColumnResize` 才出現) */
+  /** ⌄ 選單項:自動調整欄寬(`enableColumnResize`、而且這一欄沒關掉調整寬度才出現) */
   autoFitColumnWidth: string
   /** 列勾選框 / 單選鈕的讀屏名(沒傳 `getRowAriaLabel` 時;2026-12-01 起可換,BL-087) */
   selectRow: string
@@ -5752,6 +5752,7 @@ function DataTableInner<TData extends RowData>(
     //   右區:⌄ 欄位選單(排序 / 篩選 / 隱藏 / 自動調整寬度;滑過或鍵盤焦點才展開,一直在 Tab 順序裡)
     // Indicator inline collapse:已套才顯;未套不顯(任何混雜組合不推)
     const canSort = header.column.getCanSort()
+    const canResizeColumn = (column: typeof header.column) => enableColumnResize && !isSystemColumn(column.id) && columnAllowsResize(column.columnDef)
     const sortDir = header.column.getIsSorted() // false | 'asc' | 'desc'
     // 多重排序(≥2 欄)時每個被排序的欄顯示「箭頭 + 順位數字」(2026-11-03;user 2026-10-30 規格,data-table.spec.md「Multi-sort header」列)。
     // 2026-05-04 的 K7 在多重排序時把箭頭與「取消排序」藏起來,理由是「沒有順位編號的箭頭是片段資訊」—— 有了順位數字,箭頭恢復;
@@ -5773,10 +5774,10 @@ function DataTableInner<TData extends RowData>(
     const columnMenu = columnMenuGroups(canSort ? columnMenuSortItems(sortingState, header.column.id) : [], {
       // `enableColumnMenu={false}` = 整張表關掉選單 → 清單恆空、每一欄都不畫 ⌄(排序區不受影響)
       enabled: enableColumnMenu,
-      canFilter: Boolean(onColumnFilterTrigger),
+      canFilter: Boolean(onColumnFilterTrigger) && columnAllowsFilter(header.column.columnDef, table.options),
       canHide: header.column.getCanHide(),
       // 2026-05-06 v11:Auto-fit 放 more menu(不綁 double-click,避免跟 click-to-sort 衝突);System columns 永遠 fixed 不顯此 item。
-      canAutoFit: enableColumnResize && !isSystemColumn(header.column.id),
+      canAutoFit: canResizeColumn(header.column),
     })
     // 「自動調整寬度」:scan column body cells max scrollWidth + cellPadding → reset column.size。
     const autoFitColumnWidth = () => {
@@ -5956,7 +5957,6 @@ function DataTableInner<TData extends RowData>(
                 icon={ChevronDown}
                 size="md"
                 aria-label={tableLabels.columnMenu(columnAccessibleName(header.column))}
-                overlayTrigger
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -5990,11 +5990,10 @@ function DataTableInner<TData extends RowData>(
         {(() => {
           const colId = header.column.id
           const colMeta = header.column.columnDef.meta as
-            | { resizable?: boolean; minWidth?: number; maxWidth?: number }
+            | { minWidth?: number; maxWidth?: number }
             | undefined
-          // H3: meta.resizable === false 顯式 opt-out(default true)
-          const colOptIn = colMeta?.resizable !== false
-          const isResizable = enableColumnResize && !isSystemColumn(colId) && colOptIn
+          // 逐欄關掉(`meta.resizable: false` / `enableResizing: false`)→ 沒有把手,⌄ 選單也沒有「自動調整寬度」(同一支判定)
+          const isResizable = canResizeColumn(header.column)
           // 下限讀**公開契約** `meta.minWidth`(spec 六之二:「`minWidth` = 拖拉下限(default 80)」)。
           // **不可讀 `columnDef.minSize`**:TanStack v8 的 `defaultColumnSizing.minSize = 20` 會 merge
           // 進每一個 columnDef,所以 `columnDef.minSize ?? MIN_COLUMN_WIDTH` 永遠拿到 20,那個 `??`

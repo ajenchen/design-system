@@ -590,8 +590,7 @@ BreadcrumbSeparator.displayName = 'BreadcrumbSeparator'
  * </DropdownMenu>
  * ```
  *
- * `overlayTrigger=true` 視覺鎖:DropdownMenu open 期間 button 維持 hover bg(inline-action.spec.md
- * 「Overlay trigger canonical」段)。
+ * 選單開著時這顆維持滑過的底色,元件自動做(inline-action.spec.md「Overlay trigger canonical」段)。
  */
 type BreadcrumbEllipsisProps = Omit<React.ComponentPropsWithoutRef<typeof ItemInlineActionButton>, 'icon' | 'size'>
 
@@ -605,7 +604,6 @@ const BreadcrumbEllipsis = React.forwardRef<HTMLButtonElement, BreadcrumbEllipsi
         icon={MoreHorizontal}
         size="md"  // Breadcrumb 不在 RowSizeProvider 樹內,固定 md(16px icon + 18px hover bg,對齊 inline-action.spec.md 尺寸表)
         aria-label={ariaLabel ?? t('breadcrumb', 'showCollapsed', '顯示折疊路徑') /* i18n-allow: DS 預設 */}
-        overlayTrigger
         {...props}
       />
     )
