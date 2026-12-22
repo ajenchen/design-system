@@ -109,6 +109,7 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 - **標題與描述接成一句播報**:有描述時,朗讀區的字 = 標題 + 接字 + 描述;接字預設全形句號「。」,可經 I18nProvider `toast.announcementSeparator` 換(英文產品例:句點加空白;`<Toaster>` 要在 I18nProvider 裡)。
 - **連續相同訊息仍會播報**：`toast()` 每次呼叫都產生單調遞增 sequence，announcer 會 replace live region 的 text node；即使文案完全相同也有可觀察的 child-list mutation，不會因 React 相同 string 而被略過。
 - **SSR-safe**：module scope 只保留 listener / sequence，render 期間不讀 `window` / `document`；DOM text-node 更新只在 client `useEffect` 訂閱後執行。`Toaster` 尚未 mount 前呼叫 `toast()` 不會製造 server-side DOM side effect，app-level 合約仍是先在 root 安裝單一 `Toaster`。
+- **焦點交接:離開 Toast 時,焦點去使用者要去的地方**(2026-12-22,產品端回報;DS 其他浮層早有的規則「焦點已經被別的東西接走就不搶」`../../lib/overlay-focus-return.ts`,Toast 補齊):sonner 2.0.8 的清單在焦點離開時一律搬回進清單之前的元素(`dist/index.mjs` 清單的 `onBlur`,沒有參數可關),所以 DS 在別人要拿焦點之前先請它還回去(`../../lib/toast-focus.ts` `handBackToastFocus`)——(1) 按 `action` 或 ×:先把焦點還給進 Toast 之前的元素,再執行動作。動作開對話框 → 焦點留在對話框裡、關閉後回到觸發 Toast 的地方;動作把焦點交給某一欄 → 停在那一欄;收掉其中一則而還有別則 → 焦點在頁面上,不掉到 `body`。(2) 點過 Toast 再點頁面別處 → 第一下就到位。(3) 焦點在 Toast 裡時用快捷鍵開對話框 → 同 (1)。改動前三種都被搬回去:並存對話框當場關掉、一般對話框的焦點停在遮罩底下。閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-action / -leave / -shortcut
 - **action 與關閉鈕之間的分隔線**（2026-08-06 補；原本未定義）：由 Notice 基座自動放，與 Alert 完全一致——兩者共用同一個 suffix 容器與同一顆 X（`notice.tsx`）。語意 SSOT → `patterns/action-bar/action-bar.spec.md` 第五節理由 3（誤觸保護）：有 `action` 時加，只有 X 時不加。**不因 action 的 variant（tertiary 有框 / text 無框）而改變**——結構相同就該行為相同
 - **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,DS 預設「通知」(sonner 在後面接跳進清單的快捷鍵,讀成「通知 alt+T」);DS 預設文案 = 中文(`../../lib/i18n/README.md`「Fallback chain」3),consumer 要別的語言就傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(0.1.0-beta.158 起;prop 勝過 I18nProvider)。(本條與上條的修前狀態 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **關閉按鈕**：畫面上可見的 X 關閉鈕由 Notice 渲染（`<Button dismiss aria-label="關閉通知">`，見 `../Notice/notice.tsx`），已自帶 `aria-label`，不是 sonner 內建 close 鈕（本 DS 用 `sonner.custom` + `unstyled`，未開 `closeButton`）。若 consumer 自訂 `action`，務必為自訂互動元素提供 `aria-label`。
@@ -205,6 +206,8 @@ Toast 在所有 modal 與浮層(Dialog、Sheet、FileViewer、Popover、Dropdown
 層級只管「誰畫在上面」,不動落點:入口鈕在家時 Toast 照上方「落點」疊在入口鈕上(不避讓);入口鈕的提示「問我或推走我」(鍵盤聚焦入口鈕,或指標指到入口鈕露在 Toast 外的那一小塊時打開)與 Toast 重疊時,提示在上、整塊看得到。閘:`scripts/gates/browser/layer-order-invariant.mjs`(A 入口鈕的提示、B Dialog 裡的提示蓋在 Toast 上;C Toast 蓋在一般 Dialog 與 AI agent 浮層上)。
 
 **畫在上面就操作得到**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數,點它不算點外面、不關 modal;遮罩底下的照舊點不到。改動前 Radix 把整頁設成點不到,Toast 畫在最上層卻跟著點不到、點它還穿到遮罩把 modal 關掉 = 程式與本節「Toast 在所有 modal 與浮層之上」的意思不一致。出處 user 2026-12-16 原話「那 toast 不是應該要可以正常被點擊嗎？？」;規則、世界級與 `portalContainer` 舞台的例外 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」。閘:`scripts/gates/browser/layer-order-invariant.mjs` C3。
+
+**沒有遮罩的那幾種同一條**(2026-12-22 補,產品端回報;同一條規則的漏網之處,不是新規則):並存的 Dialog / FileViewer(`persistentElements`)與 `modal={false}` 的 Dialog / Sheet 開著時,點 Toast、焦點進到 Toast 都不算點外面、不關它們。改動前只有 modal 那半做到:Radix 的非 modal 內容把「按在外面」與「焦點在外面」都當成關閉訊號,點一下 Toast 的 × 詳情就關了。點外面就收起的輕量浮層(Popover、選單、下拉)不在這條裡,點 Toast 照舊收起。實作 `../../lib/toast-focus.ts` `withToastInteraction`;閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-outside。
 
 ## 寬度（元件級常數）
 

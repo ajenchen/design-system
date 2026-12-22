@@ -42,6 +42,7 @@
 
 import * as React from 'react'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
+import { handBackToastFocus } from '@/design-system/lib/toast-focus'
 
 /**
  * 「焦點掉了沒」的唯一判準(2026-11-27,workspace H 組 H16):元件裡握著焦點的東西卸載之後,要不要把焦點收回來。
@@ -58,8 +59,13 @@ export function isFocusLost(now: Element | null, host: Element | null): boolean 
   return !!host && now !== host && now.contains(host)
 }
 
-/** 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。 */
+/**
+ * 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。
+ * 焦點在通知(Toast)裡 → 先請通知把焦點還給頁面再記(`lib/toast-focus.ts`):否則浮層一把焦點接走,通知清單又把它搬回頁面 ——
+ * 非 modal 的對話框當場關掉、modal 的焦點停在遮罩底下;而且記到的會是等一下就消失的通知按鈕,關閉後還不回去。
+ */
 export function captureFocusOrigin(doc: Document = document): HTMLElement | null {
+  handBackToastFocus(doc)
   const active = doc.activeElement
   return active instanceof HTMLElement && active !== doc.body ? active : null
 }

@@ -7,6 +7,10 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」 sha:288c9272ccd4
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」 sha:288c9272ccd4
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」 sha:288c9272ccd4
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」 sha:d940e46b16a7
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」 sha:14b5fad83147
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」 sha:c84648e93993
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」 sha:6818fd1422c5
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」 sha:0f4c3e423fee
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
@@ -140,6 +144,15 @@
  *   F-popover-anchor   錨點型 Popover(PopoverAnchor 定位、普通按鈕開,沒有 PopoverTrigger):鍵盤開 → Esc → 焦點回開啟鈕;滑鼠開 → 點選項選完收起 → 焦點回開啟鈕
  *                      (popover.spec.md「A11y 預設」關閉返回;2026-11-27 產品 canary 回報 H20:修前 Radix 沒東西可還,焦點落 body)
  *   F-popover-anchor-outside 同一個錨點型 Popover,滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal 不搶)
+ *   F-toast-action     按通知的動作鈕開詳情(並存 Dialog / 非 modal Sheet / 並存 FileViewer / modal Dialog,滑鼠與鍵盤)→ 詳情留著開、焦點在詳情裡;Esc 收起後
+ *                      焦點回觸發通知的鈕(toast.spec.md「A11y 預設」焦點交接;2026-12-22 產品端回報:修前 sonner 把焦點搬回頁面 → 非 modal 當場關、modal 的焦點停在遮罩底下)
+ *   F-toast-leave      通知的動作鈕把焦點交給頁面欄位 / 點過通知再點別的欄位 / 兩則通知收掉一則 → 焦點在使用者要去的地方(修前前兩種被搬回、第三種落 body)
+ *   F-toast-outside    並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知本體與 × → 不關、焦點回詳情裡(toast.spec.md「層級」;修前點一下就關)
+ *   F-toast-shortcut   焦點在通知裡時用快捷鍵開 Dialog(並存 / modal)、Popover → 留著開、焦點在第一欄;Esc 後焦點回進通知之前的鈕
+ *   F-create-single / F-create-multi 可搜尋可新建:單選(Select、直接用 SelectMenu)選建立列(滑鼠 / Enter)→ 收起、關鍵字清空、焦點回欄位(同選既有選項;修前清單不收);
+ *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
+ *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
+ *                      2026-12-22 產品端回報:修前輸出沒有 href 的 <a>,焦點鎖把它當第一格、放不上去,Tab 停住)
  *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505)。
@@ -186,6 +199,8 @@
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
  *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
+ *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut;非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
+ *   單選選建立列不收起 → F-create-single;多選選建立列也收起 → F-create-multi;沒有 href 的麵包屑照樣輸出 <a> → F-breadcrumb-no-href
  *
  * 用法:
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼)
@@ -871,6 +886,41 @@ const MUTANTS = [
     expectRed: ['F-popover-anchor-outside'],
     apply: (src) => replaceOnce(src, /useTriggerlessFocusReturn\(false, \{ preferLiveOpener: true \}\)/, 'useTriggerlessFocusReturn(true, { preferLiveOpener: true })'),
   },
+  {
+    id: 'toast-no-hand-back',
+    what: '不先請通知清單把焦點還回去(2026-12-22 前:sonner 在焦點離開時一律搬回進清單之前的元素 —— 動作鈕開的對話框當場被關、焦點停在遮罩底下;產品端回報)',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-action', 'F-toast-leave', 'F-toast-shortcut'],
+    apply: (src) => replaceOnce(src, /if \(!\(active instanceof HTMLElement\) \|\| !inToastList\(active\)\) return/, 'if (active !== undefined) return'),
+  },
+  {
+    id: 'toast-counts-as-outside',
+    what: '非 modal 浮層把通知當成點外面(2026-12-22 前:並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知就關)',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-outside', 'F-toast-shortcut'],
+    apply: (src) => replaceOnce(src, /if \(!event\.defaultPrevented && \(handingBack \|\| /, 'if (false && !event.defaultPrevented && (handingBack || '),
+  },
+  {
+    id: 'create-single-stays-open',
+    what: '單選選建立列只清關鍵字、不收清單(2026-12-22 前;產品端回報)',
+    file: 'components/SelectMenu/select-menu.tsx',
+    expectRed: ['F-create-single'],
+    apply: (src) => replaceOnce(src, /if \(multiple\) setSearch\(''\)\n\s+else setOpen\(false\)/, "setSearch('')"),
+  },
+  {
+    id: 'create-multi-closes',
+    what: '多選選建立列也收起清單(單選那條誤套到多選)',
+    file: 'components/SelectMenu/select-menu.tsx',
+    expectRed: ['F-create-multi'],
+    apply: (src) => replaceOnce(src, /if \(multiple\) setSearch\(''\)\n\s+else setOpen\(false\)/, 'setOpen(false)'),
+  },
+  {
+    id: 'breadcrumb-anchor-without-href',
+    what: '沒有 href 的 BreadcrumbLink 照樣輸出 <a>(2026-12-22 前:聚焦不了、tabIndex 卻讀到 0,對話框的焦點鎖把它當第一格 → Tab 走到最後一格就停住;產品端回報)',
+    file: 'components/Breadcrumb/breadcrumb.tsx',
+    expectRed: ['F-breadcrumb-no-href'],
+    apply: (src) => replaceOnce(src, /\(props\.href == null \? 'span' : 'a'\) as 'a'/, "'a' as const"),
+  },
 ]
 
 // ─── harness(打包進空白頁)──────────────────────────────────────────────────
@@ -904,6 +954,9 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { Breadcrumb, BreadcrumbList } from '@/design-system/components/Breadcrumb/breadcrumb'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
@@ -1793,7 +1846,97 @@ function LongListScene({ virtual }) {
   )
 }
 
+// F-toast-*:建立任務後跳通知,通知的動作鈕開詳情(四種殼)或把焦點交給頁面上的欄位(jump);F2 = 產品自己的「開詳情」快捷鍵
+function ToastScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  const aside = React.useRef(null)
+  const jump = React.useRef(null)
+  const keep = React.useCallback(() => [aside.current].filter(Boolean), [])
+  window.__closeScene = () => setOpen(false)
+  React.useEffect(() => {
+    const onKey = (e) => { if (e.key === 'F2') setOpen(true) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const onClick = () => { if (kind === 'jump') jump.current.focus(); else setOpen(true) }
+  const fields = <><label>標題<input name="title" /></label><label>備註<input name="note" /></label></>
+  return (
+    <div>
+      <button type="button" data-create onClick={() => toast({ title: '已建立任務', action: { label: '檢視', onClick }, duration: 60000 })}>建立任務</button>
+      <button type="button" data-open onClick={() => setOpen(true)}>開啟詳情</button>
+      <label>搜尋<input name="search" /></label>
+      <label>目前任務<input name="jump" ref={jump} /></label>
+      {kind === 'modal' || kind === 'coexist' ? (
+        <Dialog open={open} onOpenChange={setOpen} {...(kind === 'coexist' ? { persistentElements: keep } : {})}>
+          <DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>任務詳情</DialogTitle></DialogHeader><DialogBody>{fields}</DialogBody></DialogContent>
+        </Dialog>
+      ) : null}
+      {kind === 'sheet' ? (
+        <Sheet open={open} onOpenChange={setOpen} modal={false}>
+          <SheetContent id="scene-dialog"><SheetHeader><SheetTitle>任務詳情</SheetTitle></SheetHeader><SheetBody>{fields}</SheetBody></SheetContent>
+        </Sheet>
+      ) : null}
+      {kind === 'viewer' ? (
+        <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'about:blank', name: '合約.zip', mimeType: 'application/zip', size: 2048 }]} />
+      ) : null}
+      {kind === 'popover' ? (
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverAnchor asChild><span>狀態</span></PopoverAnchor>
+          <PopoverContent id="scene-popover" aria-label="任務詳情"><PopoverBody>{fields}</PopoverBody></PopoverContent>
+        </Popover>
+      ) : null}
+      <aside ref={aside}>AI 助理</aside>
+      <Toaster />
+    </div>
+  )
+}
+// F-create-*:單選(Select;直接用 SelectMenu)與多選(Combobox,兩種搜尋框位置)都開可新建
+function CreateScene() {
+  const [labels, setLabels] = React.useState([{ value: 'bug', label: '缺陷' }, { value: 'feature', label: '功能' }])
+  const [single, setSingle] = React.useState(null)
+  const [menu, setMenu] = React.useState(null)
+  const [multi, setMulti] = React.useState([])
+  const add = (pick) => (q) => { setLabels((prev) => [...prev, { value: q, label: q }]); pick(q) }
+  return (
+    <div>
+      <div data-create-field="select" style={{ width: 240 }}><Select aria-label="標籤" options={labels} value={single} onChange={setSingle} searchable creatable onCreate={add(setSingle)} /></div>
+      <SelectMenu aria-label="分類" options={labels} value={menu} onValueChange={setMenu} searchable creatable onCreate={add(setMenu)}><button type="button" data-create-field="menu">分類</button></SelectMenu>
+      <div data-create-field="trigger" style={{ width: 240 }}><Combobox aria-label="多標籤" options={labels} value={multi} onChange={setMulti} searchable searchIn="trigger" creatable onCreate={add((q) => setMulti((v) => [...v, q]))} /></div>
+      <div data-create-field="panel" style={{ width: 240 }}><Combobox aria-label="多標籤(清單內搜尋)" options={labels} value={multi} onChange={setMulti} searchable creatable onCreate={add((q) => setMulti((v) => [...v, q]))} /></div>
+      <p data-created>{JSON.stringify({ single, menu, multi })}</p>
+    </div>
+  )
+}
+// F-breadcrumb-no-href:對話框標題列的麵包屑,第一層只是分類名、沒有自己的頁面(沒有 href)
+function BreadcrumbDialogScene() {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>開啟任務</button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={720}>
+          <DialogHeader>
+            <Breadcrumb><BreadcrumbList size="sm" items={[{ label: '行銷' }, { label: '官網改版', href: '#website' }, { label: '首頁文案' }]} /></Breadcrumb>
+            <DialogTitle>首頁文案</DialogTitle>
+          </DialogHeader>
+          <DialogBody><label>標題<input name="title" /></label></DialogBody>
+          <DialogFooter><Button data-save>儲存</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
 const SCENES = {
+  toastModal: () => <ToastScene kind="modal" />,
+  toastCoexist: () => <ToastScene kind="coexist" />,
+  toastSheet: () => <ToastScene kind="sheet" />,
+  toastViewer: () => <ToastScene kind="viewer" />,
+  toastJump: () => <ToastScene kind="jump" />,
+  toastPopover: () => <ToastScene kind="popover" />,
+  create: () => <CreateScene />,
+  breadcrumbDialog: () => <BreadcrumbDialogScene />,
   leave: () => <LeaveScene />,
   modalExit: () => <ModalExitScene />,
   confirmParentDialog: () => <ConfirmParentScene kind="dialog" prevent />,
@@ -1921,6 +2064,12 @@ window.__extra = {
     errors: Array.from(document.querySelectorAll('[data-error-for]')).map((e) => e.getAttribute('data-error-for')).sort(),
     blur: Object.fromEntries(Object.entries(window.__calls).filter(([k]) => k.startsWith('blur:')).map(([k, v]) => [k.slice(5), v])),
   }),
+  // toasts = 還沒收起的通知數;onToast = 焦點在通知清單裡
+  toast: () => ({ toasts: document.querySelectorAll('[data-sonner-toast]:not([data-removed="true"])').length, onToast: !!document.activeElement?.closest?.('[data-sonner-toaster]') }),
+  create: () => ({ list: !!q('[cmdk-root]'), query: Array.from(document.querySelectorAll('[role="combobox"] input:not([type="hidden"]):not([aria-hidden="true"]), [cmdk-input]')).map((i) => i.value).join(''), created: q('[data-created]')?.textContent ?? null,
+    field: document.activeElement?.closest?.('[data-create-field]')?.getAttribute('data-create-field') ?? null }),
+  // anchors = 沒有 href 的 <a> 數(聚焦不了、tabIndex 卻讀到 0)
+  crumb: () => ({ anchors: document.querySelectorAll('#scene-dialog a:not([href])').length }),
   overflow: () => {
     const trigger = q('form[aria-label="標籤表單"] [role="combobox"]')
     return {
@@ -3036,6 +3185,112 @@ async function runChecks(page) {
   needs(!anchorOut.popover, '錨點型 Popover 點頁面空白處後沒收起', anchorOut)
   check('F-popover-anchor-outside', 'contract', '錨點型 Popover 用滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal:使用者把注意力移到別處;returnFocusToOpener 非 modal 規則)',
     !anchorOpener(anchorOut), anchorOut)
+
+  // ── F-toast-*(通知與頁面 / 浮層之間的焦點交接;toast.spec.md「A11y 預設」焦點交接、「層級」;2026-12-22 產品端回報)──
+  const TOAST = '[data-sonner-toast]:not([data-removed="true"])'
+  const showToast = async (name) => {
+    await scene(name)
+    // sonner 把還開著的通知補發給新掛上的清單(dist/index.mjs `subscribe`)→ 先收掉前一段留下的
+    await page.evaluate(() => document.querySelectorAll('[data-sonner-toast] button[aria-label="關閉通知"]').forEach((b) => b.click()))
+    await page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('前一段留下的通知收不掉') })
+    await d.click('[data-create]')
+    await waitSel(TOAST, `${name}:按「建立任務」後沒跳通知`)
+  }
+  const inTarget = (st) => st.dialog && !st.onToast && (st.active === 'INPUT:title' || st.active === 'SHELL:scene-dialog') // FileViewer 沒有欄位,開啟落點是殼
+  const toastAction = {}
+  for (const kind of ['Coexist', 'Sheet', 'Viewer', 'Modal']) {
+    await showToast(`toast${kind}`)
+    await d.click(`${TOAST} button:has-text("檢視")`)
+    const mouse = await snap('toast')
+    const [close] = await escapeUntilClosed(null, 1)
+    await showToast(`toast${kind}`)
+    await d.focus(`${TOAST} button:has-text("檢視")`)
+    await d.press('Enter')
+    toastAction[kind] = { mouse, close, key: await snap('toast') }
+  }
+  check('F-toast-action', 'contract', '按通知的動作鈕開詳情(並存 Dialog / 非 modal Sheet / 並存 FileViewer / modal Dialog,滑鼠與鍵盤):詳情留著開、焦點在詳情裡;Esc 收起後焦點回觸發通知的那顆鈕',
+    Object.values(toastAction).every((r) => inTarget(r.mouse) && inTarget(r.key) && !r.close.dialog && r.close.active === 'BUTTON:建立任務'), toastAction)
+
+  await showToast('toastJump')
+  await d.click(`${TOAST} button:has-text("檢視")`)
+  const jumped = await snap('toast')
+  await showToast('toastJump')
+  await d.click(`${TOAST} >> text=已建立任務`)
+  const onBody = await snap('toast')
+  await d.click('input[name="search"]')
+  const left = await snap('toast')
+  // 兩則通知時按其中一則的 ×:清單還在,焦點也要回頁面(不是落到 body)
+  await showToast('toastJump')
+  await d.click('[data-create]')
+  await page.waitForFunction(() => window.__snap('toast').toasts === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('第二則通知沒跳出來') })
+  await d.settle()
+  await d.click(`${TOAST}[data-front="true"] button[aria-label="關閉通知"]`)
+  const closedOne = await snap('toast')
+  check('F-toast-leave', 'contract', '離開通知時焦點去使用者要去的地方:動作鈕把焦點交給頁面欄位 → 停在那裡;點過通知本體再點別的欄位 → 第一下就停在那裡;兩則通知時按 × 收掉一則 → 焦點回進通知之前的鈕,不落 body',
+    jumped.active === 'INPUT:jump' && left.active === 'INPUT:search' && closedOne.toasts === 1 && closedOne.active === 'BUTTON:建立任務', { jumped, onBody, left, closedOne })
+
+  const toastOutside = {}
+  for (const kind of ['Coexist', 'Sheet', 'Viewer']) {
+    await showToast(`toast${kind}`)
+    await page.evaluate(() => document.querySelector('[data-open]').click()) // 通知可能蓋在開啟鈕上;要量的是開著之後,不是怎麼開
+    await waitSel(`${DIALOG}[data-state="open"]`, `${kind}:詳情沒開`)
+    await d.click(`${TOAST} >> text=已建立任務`)
+    const body = await snap('toast')
+    await d.click(`${TOAST} button[aria-label="關閉通知"]`)
+    toastOutside[kind] = { body, x: await snap('toast') }
+  }
+  check('F-toast-outside', 'contract', '並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時,點通知本體、按通知的 × → 通知照常反應,詳情不關、焦點回詳情裡(通知不算點外面;modal 那半由 layer-order 的閘量)',
+    Object.values(toastOutside).every((r) => r.body.dialog && r.body.toasts === 1 && r.x.dialog && r.x.toasts === 0 && inTarget(r.x)), toastOutside)
+
+  const toastShortcut = {}
+  for (const kind of ['Coexist', 'Modal', 'Popover']) {
+    await showToast(`toast${kind}`)
+    await d.click(`${TOAST} >> text=已建立任務`)
+    const before = await snap('toast')
+    needs(before.onToast, `${kind}:點通知本體後焦點不在通知裡(量不到快捷鍵那一格)`, before)
+    await d.press('F2')
+    const opened = await snap('toast')
+    const [close] = await escapeUntilClosed(null, 1)
+    toastShortcut[kind] = { opened: { ...opened, dialog: opened.dialog || opened.popover }, close: { ...close, dialog: close.dialog || close.popover } }
+  }
+  check('F-toast-shortcut', 'contract', '焦點在通知裡時用快捷鍵開 Dialog(並存 / modal)、Popover → 留著開、焦點在第一欄;Esc 收起後焦點回進通知之前的鈕(不是等一下就消失的通知)',
+    Object.values(toastShortcut).every((r) => inTarget(r.opened) && !r.close.dialog && r.close.active === 'BUTTON:建立任務'), toastShortcut)
+
+  // ── F-create-*(可搜尋可新建:選建立列跟選既有選項走同一條收尾;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」)──
+  const CREATE_ROW = '[cmdk-item]:has-text("直接使用")'
+  const pickCreate = async (field, word, how) => {
+    await d.click(field === 'menu' ? '[data-create-field="menu"]' : `[data-create-field="${field}"] [role="combobox"]`)
+    await waitSel('[cmdk-item]', `${field}:選單沒開`)
+    await d.type(word)
+    await waitSel(CREATE_ROW, `${field}:打「${word}」後沒有建立列`)
+    if (how === 'key') await d.press('Enter'); else await d.click(CREATE_ROW)
+    const st = await snap('create')
+    if (st.list) await d.press('Escape')
+    return st
+  }
+  const created = {}
+  for (const field of ['select', 'menu', 'trigger', 'panel']) {
+    await scene('create')
+    created[field] = { mouse: await pickCreate(field, '急件', 'mouse'), key: await pickCreate(field, '待釐清', 'key') }
+  }
+  const singleDone = (r, key, field) => [[r.mouse, '急件'], [r.key, '待釐清']].every(([st, v]) => !st.list && st.query === '' && JSON.parse(st.created)[key] === v && st.field === field)
+  check('F-create-single', 'contract', '單選(Select;直接用 SelectMenu)打一個沒有的字、選建立列(滑鼠 / Enter)→ 值是新的那一項、清單收起、關鍵字清空、焦點在欄位上(同選既有選項)',
+    singleDone(created.select, 'single', 'select') && singleDone(created.menu, 'menu', 'menu'), { select: created.select, menu: created.menu })
+  const multiDone = (r) => r.mouse.list && r.key.list && r.mouse.query === '' && r.key.query === '' && JSON.stringify(JSON.parse(r.key.created).multi) === '["急件","待釐清"]'
+  check('F-create-multi', 'contract', '多選(Combobox,搜尋框在欄位裡 / 在清單裡)選建立列(滑鼠 / Enter)→ 加進已選、清單不收、關鍵字清空,可以接著挑',
+    multiDone(created.trigger) && multiDone(created.panel), { trigger: created.trigger, panel: created.panel })
+
+  // ── F-breadcrumb-no-href(麵包屑裡沒有 href 的那一層不能是「讀起來可 Tab、其實聚焦不了」的元素;breadcrumb.spec.md「邊界案例」)──
+  await scene('breadcrumbDialog'); await openDialog()
+  needs(await page.evaluate(() => document.querySelector('#scene-dialog nav ol')?.textContent?.includes('行銷')), '對話框標題列沒有麵包屑第一層', await snap('crumb'))
+  await d.focus('#scene-dialog [data-save]')
+  await d.press('Tab')
+  const wrapped = await snap('crumb')
+  await d.press('Shift+Tab')
+  const back = await snap('crumb')
+  check('F-breadcrumb-no-href', 'contract', 'Dialog 標題列的麵包屑第一層沒有 href:焦點在頁尾最後一顆鈕按 Tab → 繞回第一個連結「官網改版」(不停在原地);再按 Shift+Tab → 回到那顆鈕',
+    wrapped.active === 'A:官網改版' && back.active === 'BUTTON:儲存', { wrapped, back })
+  await closeOverlay()
 
   // ── K-cmdb(⌘B 只歸可收合、而且不在 modal 背景的側欄;sidebar.spec.md「持久化與快捷鍵」;產品 canary 回報 C13)──
   // 每一下前在 window 掛一個**最後註冊**的監聽(晚於兩個 SidebarProvider)→ 讀得到它們處理完的 defaultPrevented;cookie 量「寫了沒」(harness 的 document.cookie 換成記錄器)

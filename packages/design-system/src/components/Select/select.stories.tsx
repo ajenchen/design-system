@@ -177,7 +177,7 @@ export const ThousandsOfOptions: Story = {
 /* ── Creatable(搜尋 + 建立新選項）── */
 export const Creatable: Story = {
   name: '建立新選項',
-  parameters: { docs: { description: { story: '輸入「Research」，再選清單底部的新增列。新標籤會加入選項並成為目前的值。' } } },
+  parameters: { docs: { description: { story: '輸入「Research」，再選清單底部的新增列。新標籤會加入選項並成為目前的值，清單隨即收起。' } } },
   render: () => {
     const [labels, setLabels] = React.useState([
       { value: 'bug', label: 'Bug' },
