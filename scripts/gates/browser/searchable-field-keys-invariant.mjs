@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // @font-independent: Range 量的是選中人名的字寬與左緣,人名是英文(Alice Chen),而且拿同寬單人欄位的同一個名字當對照,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」 sha:c66bf5a6b431
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」 sha:af6922f67a63
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選」「全選」「/ 已全選」「取消全選」「)、**不加 `aria-pressed`** —— W3C 按鈕規範(<https://www.w3.org/WAI/ARIA/apg/patterns/button/>)逐字」「it is critical the label on a toggle does not change when its state changes」「,標籤會變與 `aria-pressed` 兩條路互斥,本 DS 選前者(標籤隨狀態變 = 2026-09-17 user 自己的提案,原話(逐字)」「只是該按鈕只會有兩種狀態，一種是選取全部，一種是取消選取全部，視情況調整該按鈕的狀態」「,對話紀錄 b1e3fe19 第 155469 行;同日 user」「選A」「〔UD-H15〕,前一則 AI 訊息寫的 A 案 = 照 user 的提案」「`SurfaceFooter` + 左側一顆兩態按鈕(全選 / 取消全選)」「不加 `aria-pressed`、兩條路取前者是 AI 推導)。」
  * @implements-reviewed 2026-12-12: 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-22: 只改出處標示(BL-057:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「**焦點所在的那個搜尋框必須帶 `aria-activedescendant`,指向目前反白選項的 id**(兩種位置都一樣;依據同上 W3C #L211 / #L420;2026-09-30 user 同意」「其他部分我覺得”可以”」「):浮層開著且有反白時必為該選項的 id,清單 0 筆、沒有反白時不寫,浮層關閉(清單卸載)時移除 —— id 必須指向 DOM 裡真的存在的節點。」
  * @gate-contract
  *   保證: 可搜尋的選單欄位(Select / Combobox / PeoplePicker;欄位內搜尋與浮層內搜尋兩條路)在「欄位上的按鍵與值的顯示」這五件事上照規格走
  *        —— 待辦總帳 2026-09-25-interaction-and-hover-remediation.md K1–K4:
