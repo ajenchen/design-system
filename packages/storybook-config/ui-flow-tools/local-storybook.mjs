@@ -17,6 +17,9 @@ export function storyUrl(input) {
 // flight after every DOM image is complete. Keep the route in force until
 // those requests finish so closing the test tab cannot manufacture an error.
 const reads = new WeakMap()
+// 這一頁成功讀到的本機檔案，相對於靜態站根目錄。
+const loaded = new WeakMap()
+export const loadedFiles = (page) => [...(loaded.get(page) ?? [])]
 export async function finishReads(page) {
   const pending = reads.get(page)
   // A completing image can schedule another read before this batch drains.
@@ -39,6 +42,9 @@ export async function localPage(browser, input, options, errors) {
   })
   const pending = new Set()
   reads.set(page, pending)
+  const files = new Set()
+  loaded.set(page, files)
+  const base = new URL('.', storyUrl(input)).pathname
   await context.route('**/*', async (route) => {
     const task = serve(route)
     pending.add(task)
@@ -59,11 +65,15 @@ export async function localPage(browser, input, options, errors) {
     let response
     try {
       response = await route.fetch({ maxRedirects: 0, timeout: 15000 })
-      if (!response.ok()) {
+      // 瀏覽器帶著條件重新確認快取時，304 代表原本那份仍可用。
+      const fresh = () =>
+        response.status() === 304 && /if-(none-match|modified-since)/i.test(Object.keys(req.headers()).join())
+      if (!response.ok() && !fresh()) {
         errors.push('本機資源讀取失敗 ' + response.status() + ' ' + url.pathname)
         return await route.abort()
       }
       await route.fulfill({ response })
+      files.add(decodeURIComponent(url.pathname.slice(base.length)))
     } catch {
       errors.push('無法讀取本機資源 ' + url.pathname)
       await route.abort().catch(() => {})

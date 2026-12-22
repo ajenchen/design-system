@@ -129,10 +129,10 @@ for (const dpr of DPRS) {
           <span style="display:inline-flex"><button>Next</button></span>
         </main>
       </body>`)
-      await page.evaluate(() => {
+      await page.evaluate(async () => {
         const { capture, recordedPeer, recordedPick, recordedSpacing, measureSpacing } = window.__dsGeometryHarness
         const [a, b] = document.querySelectorAll('button')
-        const frame = JSON.parse(JSON.stringify({ ...capture(), width: innerWidth, height: innerHeight }))
+        const frame = JSON.parse(JSON.stringify({ ...(await capture()), width: innerWidth, height: innerHeight }))
         const point = el => {
           const { x, y, width, height } = el.getBoundingClientRect()
           return { x: (x + width / 2) / innerWidth, y: (y + height / 2) / innerHeight }
@@ -151,7 +151,7 @@ for (const dpr of DPRS) {
         // Overlap by 4px. Both endpoints stay visible, without a fictitious
         // distance to an unrelated neighbour, until the pointer moves away.
         b.style.transform = 'translateX(-16px)'
-        const overlap = JSON.parse(JSON.stringify({ ...capture(), width: innerWidth, height: innerHeight }))
+        const overlap = JSON.parse(JSON.stringify({ ...(await capture()), width: innerWidth, height: innerHeight }))
         const selected = recordedPick(overlap, point(a))
         const peer = recordedPeer(overlap, selected, point(b))
         const live = measureSpacing(a, b)

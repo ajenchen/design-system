@@ -94,7 +94,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -365,7 +365,7 @@ async function scan(list, { inject = null, stopOnBad = false } = {}) {
             new Promise((resolve) => setTimeout(resolve, 5_000)),
           ]))
           const settled = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
-          if (!settled.ok) { result.instrumentFailures.push({ story: s.id, detail: `動畫結束後 ${settled.framesWaited} 格內版面沒有靜止(變動 ${settled.lateChanges} 次)` }); continue }
+          if (!settled.ok) { result.instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 動畫結束後 ${settled.framesWaited} 格內版面沒有靜止(變動 ${settled.lateChanges} 次)` }); continue }
           // 對照組:動手腳後等 30ms 讓樣式生效(量測本身的 getBoundingClientRect 也會強制同步排版,這步只是保險)
           if (inject) { await page.evaluate(INJECT[inject]); await page.waitForTimeout(30) }
           const probed = await page.evaluate(PROBE)
@@ -376,7 +376,7 @@ async function scan(list, { inject = null, stopOnBad = false } = {}) {
           }
         } catch (error) {
           // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-          result.instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+          result.instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
           console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
         }
         if (result.scanned % 250 === 0) console.error(`… ${result.scanned}/${list.length} 支掃完`)

@@ -4,6 +4,9 @@ import './watch.test.mjs'
 import './sync.test.mjs'
 import './definition.test.mjs'
 import './shots.test.mjs'
+import './sources.test.mjs'
+import './component.test.mjs'
+import './shot-cache.test.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
@@ -282,18 +285,20 @@ test('同源靜態讀取才可交付，阻止轉址、跨站、寫入與即時�
   await ws({ close() { closed = true } })
   assert.ok(closed)
   assert.match(errors.pop(), /WebSocket/)
-  for (const [method, origin, status, expected] of [
+  for (const [method, origin, status, expected, headers = {}] of [
     ['GET', root, 200, ['read', 'serve', 'release']],
     ['HEAD', root, 200, ['read', 'serve', 'release']],
     ['POST', root, 200, ['abort']],
     ['GET', root + '0', 200, ['abort']],
     ['GET', root, 302, ['read', 'abort', 'release']],
     ['GET', root, 404, ['read', 'abort', 'release']],
+    ['GET', root, 304, ['read', 'abort', 'release']],
+    ['GET', root, 304, ['read', 'serve', 'release'], { 'if-none-match': 'v1' }],
     ['GET', root, 0, ['read', 'abort']],
   ]) {
     const actions = []
     await http({
-      request: () => ({ url: () => origin + '/asset', method: () => method }),
+      request: () => ({ url: () => origin + '/asset', method: () => method, headers: () => headers }),
       async fetch({ maxRedirects }) {
         assert.equal(maxRedirects, 0)
         actions.push('read')
@@ -301,7 +306,7 @@ test('同源靜態讀取才可交付，阻止轉址、跨站、寫入與即時�
         return { status: () => status, ok: () => status === 200, dispose: () => actions.push('release') }
       },
       async abort() { actions.push('abort') },
-      async fulfill({ response }) { assert.equal(response.status(), 200); actions.push('serve') },
+      async fulfill({ response }) { assert.equal(response.status(), status); actions.push('serve') },
     })
     assert.deepEqual(actions, expected)
     assert.equal(errors.length, expected.includes('abort') ? 1 : 0)

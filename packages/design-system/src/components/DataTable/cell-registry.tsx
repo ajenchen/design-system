@@ -545,7 +545,7 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
  *   edit branch = plain `<Input variant="naked">`(LinkInput edit 預設顯示成連結,格子需要直接打字 —— data-table.spec.md 編輯表 url 列寫明);
  *   URL 驗證留給 consumer 的 onCellCommit(data-table.spec.md cellErrors,表格不另加內建驗證)。
  */
-function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit, onCancel, ariaLabel }: CellComponentProps) {
+function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit, onCancel, onDraft, ariaLabel }: CellComponentProps) {
   if (mode === 'view') {
     // showDisplayEndIcon ← D path Phase 2(2026-05-08):Field naked wrapper 包 anchor,與 Input edit 同 chrome。
     // 修 I1:原無條件 true 違反「= isEditable」knob 等式(field-controls.spec.md cell 例外),改等式。
@@ -583,6 +583,8 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
       aria-label={ariaLabel}
       size={sizeForInput(size)}
       defaultValue={value != null ? String(value) : ''}
+      // 按 Tab 換格時存的是表格手上的草稿(不是 onBlur)—— 沒接這一條,打的字會被舊值蓋回去
+      onChange={(e) => onDraft?.(e.target.value)}
       onBlur={(e) => onCommit?.(e.target.value)}
       {...makeKeyHandler(onCommit, onCancel)}
     />

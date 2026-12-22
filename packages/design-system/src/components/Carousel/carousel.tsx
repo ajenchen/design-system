@@ -3,7 +3,7 @@ import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-reac
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
-import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
+import { isTextEntryElement, nestedCompositeOf } from '@/design-system/lib/roving-list-keyboard'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
@@ -63,6 +63,10 @@ function useCarousel() {
 
 // ── Root ────────────────────────────────────────────────────────────────────
 
+/** 焦點所在的東西自己要用方向鍵 → 根容器不接手。組合元件用全 DS 那一份判斷;原生單選 / 滑桿與下拉的觸發欄位不是組合元件的角色,另列。 */
+const ownsArrowKeys = (root: Element, el: Element) =>
+  !root.contains(el) || nestedCompositeOf(root, el) !== null || el.matches('input[type="radio"], input[type="range"], [role="combobox"], [role="menu"], [role="menu"] *')
+
 const Carousel = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & CarouselProps
@@ -80,7 +84,8 @@ const Carousel = React.forwardRef<
     ref,
   ) => {
     const [carouselRef, api] = useEmblaCarousel(
-      { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y' },
+      // 減少動態:換張直接到位、不滑(motion.spec.md);使用端自己的斷點照留
+      { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
       plugins,
     )
     const [canScrollPrev, setCanScrollPrev] = React.useState(false)
@@ -130,6 +135,10 @@ const Carousel = React.forwardRef<
       // 根容器在捕獲階段搶走等於讓表單打不了字(carousel.spec.md「A11y 預設」鍵盤條;判斷式 = 全 DS 唯一那份
       // isTextEntryElement,與「列上有小按鈕的一串」的「項目裡的輸入框保留自己的方向鍵」同一條)。
       if (isTextEntryElement(e.target as Element)) return
+      // 其他本來就用方向鍵的控件(單選鈕、滑桿、分頁列、清單…)與投影片開出來的浮層(React 事件會穿過 portal 冒上來)也一樣
+      if (ownsArrowKeys(e.currentTarget, e.target as Element)) return
+      // 帶修飾鍵的組合留給瀏覽器(例:Alt+← 上一頁)
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       // 鍵盤方向對齊內容捲動方向:horizontal → ←/→;vertical → ↑/↓
       const prevKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
       const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown'
@@ -187,15 +196,25 @@ Carousel.displayName = 'Carousel'
 
 // ── Content / Item ──────────────────────────────────────────────────────────
 
+/** 攤平成一張一個:條件渲染的 `false` / `null` 由 toArray 丟掉、Fragment 展開(同 steps.tsx `flattenSteps`),位置與總數只數真的會畫出來的圖。 */
+function flattenSlides(children: React.ReactNode): React.ReactNode[] {
+  return React.Children.toArray(children).flatMap((child) =>
+    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
+      ? flattenSlides(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
+      : [child])
+}
+
 const CarouselContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, children, ...props }, ref) => {
   const { carouselRef, orientation } = useCarousel()
   // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張,共 M 張」a11y 位置名
-  //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。count 取
-  //   React.Children.count(可靠,不依賴 embla init 後的 scrollSnaps)。
-  const total = React.Children.count(children)
+  //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。total 數
+  //   children(可靠,不依賴 embla init 後的 scrollSnaps),不數條件渲染的空位。
+  const slides = flattenSlides(children)
+  const total = slides.filter((child) => React.isValidElement(child)).length
+  let slideIndex = 0
   return (
     <div ref={carouselRef} className="overflow-hidden">
       <div
@@ -207,9 +226,9 @@ const CarouselContent = React.forwardRef<
         )}
         {...props}
       >
-        {React.Children.map(children, (child, index) =>
+        {slides.map((child) =>
           React.isValidElement(child)
-            ? React.cloneElement(child as React.ReactElement<CarouselItemInternalProps>, { _slideIndex: index, _slideTotal: total })
+            ? React.cloneElement(child as React.ReactElement<CarouselItemInternalProps>, { _slideIndex: slideIndex++, _slideTotal: total })
             : child,
         )}
       </div>
@@ -379,13 +398,13 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
 )
 CarouselNext.displayName = 'CarouselNext'
 
-// ── Dots indicator(底部中央)───────────────────────────────────────────────
+// ── Dots indicator(水平:底部中央;垂直:右側中央直排)───────────────────────────────────────────────
 
 const CarouselDots = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => {
-  const { scrollSnaps, selectedIndex, scrollTo } = useCarousel()
+  const { orientation, scrollSnaps, selectedIndex, scrollTo } = useCarousel()
   const { t } = useI18n()
   if (scrollSnaps.length <= 1) return null
   const goToSlide = t('carousel', 'goToSlide', (position: number) => `跳至第 ${position} 張`)
@@ -393,8 +412,9 @@ const CarouselDots = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        'absolute bottom-3 left-1/2 -translate-x-1/2 z-10',
-        'flex items-center gap-1.5',
+        'absolute z-10 flex items-center gap-1.5',
+        // 垂直:底部中央是「下一張」箭頭的位置(CarouselNext bottom-3),疊著會互相遮住、按不到 → 改到右側中央、直排(carousel.spec.md「Orientation」)
+        orientation === 'horizontal' ? 'bottom-3 left-1/2 -translate-x-1/2' : 'right-3 top-1/2 -translate-y-1/2 flex-col',
         className,
       )}
       // 2026-06-12 a11y(deep-audit R2 verdict b):APG grouped carousel 模型,非 tabs 模型。
@@ -423,16 +443,22 @@ const CarouselDots = React.forwardRef<
           onClick={() => scrollTo(i)}
           className={cn(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」);只留選中指示點的寬度變化 —— 在畫面上變化的兩頭緩曲線(motion.spec.md「在畫面上變化」,BL-083);150ms = 改前 Tailwind 預設時長、只有指示點讀,不開 token;只在 motion-safe 底下過渡
-            'h-1.5 rounded-full motion-safe:[transition:width_150ms_var(--motion-easing-standard)]',
+            'rounded-full',
+            orientation === 'horizontal'
+              ? 'h-1.5 motion-safe:[transition:width_150ms_var(--motion-easing-standard)]'
+              : 'w-1.5 motion-safe:[transition:height_150ms_var(--motion-easing-standard)]',
             // 2026-06-11 a11y(R2;Phase B codex 修重疊):hit-area 垂直擴至 24px、水平 ±3px(dot 6px+gap 6px → 中心距 12px,±3 恰相切零重疊;再寬必互搶點擊)
             // — 視覺 dot 維持 6×6 不變,僅點擊目標擴大(anatomy story 原宣稱的 hit-area 機制補真)
-            'relative before:absolute before:-inset-y-[9px] before:-inset-x-[3px] before:content-[""]',
+            // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
+            'relative before:absolute before:content-[""]',
+            orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
             // Dots 疊在 media(image/video)之上,不是 token color 底——用 --on-emphasis 保持語義
             // 跟其他「於飽和色底上的淺色前景」一致
             'bg-on-emphasis/60 hover:bg-on-emphasis/80',
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
-            i === selectedIndex ? 'w-6 bg-on-emphasis hover:bg-on-emphasis' : 'w-1.5',
+            i === selectedIndex && 'bg-on-emphasis hover:bg-on-emphasis',
+            orientation === 'horizontal' ? (i === selectedIndex ? 'w-6' : 'w-1.5') : (i === selectedIndex ? 'h-6' : 'h-1.5'),
           )}
         />
       ))}

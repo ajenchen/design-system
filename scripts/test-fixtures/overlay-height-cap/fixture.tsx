@@ -15,6 +15,8 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { ProfileCard } from '@/design-system/components/ProfileCard/profile-card'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
+import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
+import { Tag } from '@/design-system/components/Tag/tag'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 
 const params = new URLSearchParams(window.location.search)
@@ -23,13 +25,22 @@ const capParam = params.get('cap')
 /** ?cap=<數字> → px;其他字串照原樣(例 12rem) */
 const cap = capParam == null ? undefined : /^\d+$/.test(capParam) ? Number(capParam) : capParam
 
-const rows = (n: number, label: (i: number) => string) => Array.from({ length: n }, (_, i) => label(i))
+const rows = <T,>(n: number, label: (i: number) => T) => Array.from({ length: n }, (_, i) => label(i))
 const PROJECTS = rows(60, (i) => `專案 ${String(i + 1).padStart(2, '0')}・行動版改版`)
 const ISSUES = rows(40, (i) => `PLAT-${1200 + i} 匯出報表逾時`)
 /** W 列:選項字比手機視窗還長(閘從第一列的字量截斷,改這裡要改閘的 LONG_LABEL) */
 const LONG_ISSUES = ['PLAT-1204 匯出報表在資料量超過十萬筆時逾時並回傳空白檔案,需調整查詢分頁與背景佇列', 'PLAT-1205 行動版結帳頁在 iOS Safari 捲不到付款按鈕', 'PLAT-1206 權限設定']
 // 觸發點固定在左上附近:可用高 = 視窗高 − 觸發點底 − sideOffset − collisionPadding,夠大才看得出「上限」與「可用高」的差別
 const triggerStyle = { position: 'absolute' as const, left: 80, top: 64, padding: '4px 12px' }
+
+/** +N 沒有 open 參數:聚焦觸發點就會打開(與鍵盤使用者同一條路) */
+const OverflowNames = ({ count }: { count: number }) => (
+  <div style={{ position: 'absolute', left: 80, top: 64 }} ref={(el) => el?.querySelector<HTMLElement>('[data-overflow-indicator]')?.focus()}>
+    <OverflowIndicator count={count} shape="tag" contentId="oh-content">
+      {rows(count, (i) => <Tag key={i}>{`${PROJECTS[i % PROJECTS.length]} ${i + 1}`}</Tag>)}
+    </OverflowIndicator>
+  </div>
+)
 
 function Case() {
   switch (kase) {
@@ -107,6 +118,11 @@ function Case() {
           <button type="button" style={triggerStyle}>指派給</button>
         </SelectMenu>
       )
+    // 「+N」的名單:60 個放不下、4 個放得下
+    case 'overflow-long':
+      return <OverflowNames count={60} />
+    case 'overflow-short':
+      return <OverflowNames count={4} />
     case 'profile-card':
       return (
         <Popover open>

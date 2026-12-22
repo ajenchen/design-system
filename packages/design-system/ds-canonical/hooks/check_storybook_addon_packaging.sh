@@ -57,8 +57,8 @@ CONTENT=$(governance_real_markers "$CONTENT")
 # Escape clause
 if grep -qE '@addon-subdir-skip:' <<<"$CONTENT"; then exit 0; fi
 
-# Find relative subdir imports `./<dir>/*`
-RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "from[[:space:]]+['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^from[[:space:]]+['\"]\./([^/]+)/.*['\"]\$|\\1|" | sort -u)
+# Find relative subdir imports `./<dir>/*`:`… from './x/y'`、只求副作用的 `import './x/y'`、動態 `import('./x/y')` 三種寫法
+RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "(from[[:space:]]*|import[[:space:]]*\(?[[:space:]]*)['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^[^'\"]*['\"]\./([^/]+)/.*\$|\\1|" | sort -u)
 
 [ -z "$RELATIVE_IMPORTS" ] && exit 0
 
@@ -84,7 +84,7 @@ $(printf '%b' "$MISSING")
     才抓到 ds-devmode 搬家漏帶 utils/ 6 files(燒 6 prior iterations debug)。
 
   修方向:
-    1. Copy 缺漏 dir 過來:`cp -r <source>/<dir> $ADDON_DIR/<dir>`
+    1. Copy 缺漏 dir 過來:\`cp -r <source>/<dir> $ADDON_DIR/<dir>\`
     2. 跑 npm run build-storybook local 過再 commit
     3. 或:改 import 路徑 to existing location
 

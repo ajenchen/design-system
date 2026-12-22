@@ -5,13 +5,13 @@ import { once } from 'node:events'
 import { createReadStream, realpathSync } from 'node:fs'
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { createRequire } from 'node:module'
 import { extname, join, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 import { isDeepStrictEqual } from 'node:util'
 import { checkFlow } from './check-flow.mjs'
 import { localPage, waitForStory } from './local-storybook.mjs'
-import { capture, syncShots } from './shots.mjs'
+import { environment, openBuild, pool, shotCache } from './shot-cache.mjs'
+import { capture, launch, syncShots, workers } from './shots.mjs'
 
 const json = (value) => JSON.stringify(value, null, 2) + '\n'
 const digest = (data) => createHash('sha256').update(data).digest('hex')
@@ -141,10 +141,13 @@ export async function syncBuild(root, mode, render) {
   const out = writing ? join(stage, 'next') : target
   try {
     if (writing) await mkdir(out)
-    for (const story of stories) {
-      const dest = join(out, story)
-      await render(story, dest, mode)
-    }
+    // 各則流程互不相依。全部跑完才判斷，一次列出所有失敗，也不在別則還在寫時清掉暫存。
+    const results = await Promise.allSettled(stories.map((story) => render(story, join(out, story), mode)))
+    const failed = stories.flatMap((story, i) =>
+      results[i].status === 'rejected' ? [story + ' ' + (results[i].reason?.message ?? results[i].reason)] : [],
+    )
+    if (failed.length)
+      throw Error(failed.join('\n'), { cause: results.find((r) => r.status === 'rejected').reason })
     const files = writing ? await inventory(out) : before
     if (writing) await writeFile(join(out, 'flows.json'), json({ version: 1, files }))
     if (
@@ -175,33 +178,54 @@ export async function syncBuild(root, mode, render) {
   }
 }
 
-async function main([dir, mode, extra]) {
-  if (!dir || extra !== undefined || !['--write', '--check'].includes(mode))
-    throw Error('node sync.mjs storybook-static --write 或 --check')
+async function main([dir, mode, ...flags]) {
+  const fresh = flags.length === 1 && flags[0] === '--fresh' && mode === '--write'
+  if (!dir || (flags.length && !fresh) || !['--write', '--check'].includes(mode))
+    throw Error('node sync.mjs storybook-static --write [--fresh] 或 --check')
   const root = await realpath(dir)
   const server = await serve(root)
   let browser
   try {
+    browser = await launch()
+    const take = pool(workers())
+    // 沿用只用於產生。--check 的用途是重播並核對交付檔，每一格都要真的重取。
+    const cache =
+      mode === '--write' &&
+      shotCache(
+        resolve(process.env.UI_FLOW_CACHE || 'node_modules/.cache/ui-flow'),
+        await openBuild(root),
+        environment(browser.version()),
+      )
+    const { entries } = JSON.parse(await readFile(join(root, 'index.json'), 'utf8'))
+    let taken = 0
+    let reused = 0
     await syncBuild(root, mode, async (story, dest) => {
-      const { chromium } = createRequire(resolve('package.json'))('playwright')
-      browser ??= await chromium.launch({ args: ['--disable-partial-raster'] })
       const origin = new URL('http://127.0.0.1:' + server.address().port + '/iframe.html?viewMode=story')
       origin.searchParams.set('id', story)
-      console.log(story)
-      const graph = await definition(browser, origin, story)
+      const graph = await take(() => definition(browser, origin, story))
       const diagram = checkFlow(graph) + '\n'
-      await syncShots({ graph, story, dest, mode }, (id, outgoing, record) =>
-        capture(browser, origin, graph, id, outgoing, record, true),
-      )
+      await syncShots({ graph, story, dest, mode }, async (id, outgoing, record) => {
+        const context = { graph, outgoing, record, entry: entries[story] }
+        const saved = cache && !fresh && (await cache.read(story, id, context))
+        if (saved) {
+          reused++
+          return { ...saved, reused: true }
+        }
+        const frame = await take(() => capture(browser, origin, graph, id, outgoing, record, true))
+        taken++
+        if (cache) await cache.write(story, id, context, frame)
+        return frame
+      })
       for (const [name, data] of [
         ['graph.json', json(graph)],
         ['flow.mmd', diagram],
       ]) {
         const file = join(dest, name)
         if (mode === '--write') await writeFile(file, data)
-        else if ((await readFile(file, 'utf8')) !== data) throw Error(story + ' 的 ' + name + ' 已過期')
+        else if ((await readFile(file, 'utf8')) !== data) throw Error(name + ' 已過期')
       }
     })
+    console.log('取景完成，重取 ' + taken + ' 格，沿用 ' + reused + ' 格')
   } finally {
     server.close()
     await browser?.close()

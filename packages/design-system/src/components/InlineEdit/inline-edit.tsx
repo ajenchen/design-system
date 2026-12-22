@@ -28,11 +28,12 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
-import { useFieldContext, useResolvedFieldSize, useRegisterFieldPreferredSize, FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useResolvedFieldSize, useRegisterFieldPreferredSize, useFieldEmptyDisplay, fieldEmptyColorClass, FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
 import { fieldDisplayTextClass, fieldViewGeometry } from '@/design-system/components/Field/field-wrapper'
 import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
@@ -182,11 +183,12 @@ function InlineEditImpl<T = string>(
 
   // commit(returnFocus):鍵盤結算傳 true(焦點回 view 按鈕);滑鼠 blur 傳 false(不搶焦、純 view)
   const commit = React.useCallback(
-    (returnFocus: boolean) => {
+    (returnFocus: boolean, next?: EventTarget | null) => {
       if (finalizedRef.current) return
       finalizedRef.current = true
       returnFocusRef.current = returnFocus
-      setEditing(false)
+      // `next` = 失焦時焦點要去的元素:輸入框等它拿到焦點才卸載(lib/focus-landing.ts)
+      afterFocusLands(next, () => setEditing(false))
       if (draftRef.current !== value) onCommit(draftRef.current)
     },
     [value, onCommit],
@@ -249,6 +251,9 @@ function InlineEditImpl<T = string>(
 
   const isEmpty =
     value == null || (value as unknown) === '' || (Array.isArray(value) && value.length === 0)
+  // 空值依能不能改分兩種(spec「空值」):能改 = placeholder(還沒填、點來填);鎖定(editable=false)= 被檢視的值,
+  // 照 Field 家族唯讀空值「-」+ 正常字色(field-controls.spec.md「null / undefined 值」同一支 hook)
+  const readonlyEmptyDisplay = useFieldEmptyDisplay()
   const Tag = as as React.ElementType
 
   // 單行純值 view 的截斷 tooltip:量測內層值 span,但 **trigger = 整個 view 容器**。
@@ -380,7 +385,7 @@ function InlineEditImpl<T = string>(
         size={size}
         aria-label={label}
         onChange={(e) => setDraftValue(e.target.value as unknown as T)}
-        onBlur={() => commit(false)}
+        onBlur={(e) => commit(false, e.relatedTarget)}
         // 多行:plain Enter=換行、Esc=cancel、Cmd/Ctrl+Enter=commit —— 全走 editSettleKeyProps SSOT(含 Esc 層宣告:
         // 編輯中是焦點所在控件自己的一層,放在 Dialog / Sheet 裡第一下 Esc 只取消編輯、不關浮層;lib/overlay-escape.ts)。
         {...editSettleKeyProps({ onCommit: () => commit(true), onCancel: cancel, commitOnEnter: false })}
@@ -393,7 +398,7 @@ function InlineEditImpl<T = string>(
         size={size}
         aria-label={label}
         onChange={(e) => setDraftValue(e.target.value as unknown as T)}
-        onBlur={() => commit(false)}
+        onBlur={(e) => commit(false, e.relatedTarget)}
         {...editSettleKeyProps({ onCommit: () => commit(true), onCancel: cancel })}
       />
     )
@@ -420,7 +425,7 @@ function InlineEditImpl<T = string>(
   }
 
   // view 態:外框只承載對齊盒 + (editable 時) hover bg + 鍵盤 focus 藍框;幾何由內容(委派控件 view / fieldViewGeometry)提供。
-  // 空值不分路徑(spec「空值」):傳了 renderRead 也照 placeholder 規則畫,不呼叫 renderRead(BL-105,2026-12-01;修前委派路徑直接
+  // 空值不分路徑(spec「空值」):傳了 renderRead 也照上面 readonlyEmptyDisplay 那兩種畫,不呼叫 renderRead(BL-105,2026-12-01;修前委派路徑直接
   // renderRead(空值) → 委派控件畫自己的空樣子、placeholder 不出,下游只好「有值才傳 renderRead」繞過)
   const viewNode = renderRead && !isEmpty ? (
     // 格式化 view(consumer 傳 <Control mode="view"> 等)。**對齊 SSOT(2026-07-17)**:委派控件的
@@ -446,11 +451,11 @@ function InlineEditImpl<T = string>(
         // 多行:保留換行(pre-wrap)+ 長字斷行 —— view 忠實呈現 Textarea 內容(長文描述欄)。
         multiline && 'whitespace-pre-wrap break-words',
         readClassName,
-        isEmpty && 'text-fg-muted',
+        isEmpty && (editable ? 'text-fg-muted' : fieldEmptyColorClass('view')),
       )}
     >
       {isEmpty || multiline
-        ? (isEmpty ? placeholder : String(value))
+        ? (isEmpty ? (editable ? placeholder : readonlyEmptyDisplay) : String(value))
         // 單行 view 恆一行:溢出改 ellipsis(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」);
         // tooltip 掛在外層 view 容器(見 truncationRef 註解——隱形 Pressable 吞 hover)。
         : <span ref={truncationRef} className="truncate min-w-0">{String(value)}</span>}
@@ -496,7 +501,7 @@ function InlineEditImpl<T = string>(
               // 讀屏名稱:I18nProvider `inline-edit.edit`(沒有 label 時參數是 undefined)→ DS 預設
               aria-label={t('inline-edit', 'edit', (name?: string) => (name ? `編輯 ${name}` : '編輯'))(label || undefined)}
               onClick={enterEdit}
-              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:480 的 `[&:has(button:focus-visible)]:border-primary`)
+              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:485 的 `[&:has(button:focus-visible)]:border-primary`)
               className="absolute -inset-[var(--field-border-width)] cursor-text rounded-md focus-visible:outline-none"
             />
           )}

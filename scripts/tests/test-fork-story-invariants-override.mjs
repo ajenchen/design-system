@@ -346,6 +346,21 @@ try {
     })),
     '>256KiB early allow marker → exact silent pass',
   )
+  // 字串、說明文字裡提到標記不是豁免(BL-289);寫入內容與磁碟檔頭兩個讀取點各一格
+  for (const mention of ["const hint = '// @story-baseline-allow: reason'", '// 需要豁免時檔頭加 @story-baseline-allow: 理由']) {
+    assertBlock(
+      await runHook(eventPayload({ tool: 'Write', content: `${mention}\n${sidebarViolation}\n` })),
+      `mentioned marker in proposed content → block(${mention.slice(0, 5)})`,
+      'R8 story_archetype_registry',
+    )
+    writeFileSync(APP_FILE, `${mention}\nexport const App = () => null\n`)
+    assertBlock(
+      await runHook(eventPayload({ content: sidebarViolation })),
+      `mentioned marker in disk header → block(${mention.slice(0, 5)})`,
+      'R8 story_archetype_registry',
+    )
+  }
+  writeFileSync(APP_FILE, 'export const App = () => null\n')
   assertBlock(
     await runHook(eventPayload({
       content: `${sidebarViolation}\n// ${largeFiller}`,

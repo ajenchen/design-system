@@ -499,3 +499,33 @@ export const SizeAlignment: Story = {
     </div>
   ),
 }
+
+// 觸控裝置走原生 <select>:沒傳 placeholder、還沒選時要顯示「選擇…」;值還查不到選項時顯示值本身。原生 <select> 對不到 value 時會自己選第一個選項
+// (看起來已經選了「In stock」,而且點它不會觸發 onChange),所以兩種都量 selectedOptions[0]。
+export const NativeUnselected: Story = {
+  name: '觸控:還沒選時不顯示第一個選項(回歸鎖)',
+  tags: ['test-only'],
+  beforeEach: () => {
+    const original = window.matchMedia
+    window.matchMedia = (query: string) => {
+      const list = original.call(window, query)
+      return query === '(pointer: coarse)' ? new Proxy(list, { get: (target, key) => {
+        if (key === 'matches') return true
+        const value = Reflect.get(target, key, target)
+        return typeof value === 'function' ? value.bind(target) : value
+      } }) : list
+    }
+    return () => { window.matchMedia = original }
+  },
+  render: () => (
+    <div className="flex max-w-xs flex-col gap-[var(--layout-space-loose)]">
+      <Select aria-label="庫存狀態" options={statusOptions} value="" />
+      <Select aria-label="庫存狀態(標籤)" display="tag" options={statusOptions} value="" />
+      <Select aria-label="庫存狀態(選項還沒載入)" options={statusOptions} value="discontinued" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const shown = [...canvasElement.querySelectorAll('select')].map((el) => el.selectedOptions[0]?.text)
+    await expect(shown, '原生選單顯示的字').toEqual(['選擇…', '選擇…', 'discontinued'])
+  },
+}

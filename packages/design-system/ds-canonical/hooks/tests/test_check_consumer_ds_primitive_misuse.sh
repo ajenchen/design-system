@@ -678,6 +678,13 @@ expect_silent "64a. P10 bounded rich-text document inserts table via template li
 # 64b:沒有 contentEditable / 清理器的 app 檔用模板字串組資料表 → 照擋(走證明,證明不成立)。
 run_hook "$PROD_TSX" 'export function MemberGrid({ members }) { const html = `<table><thead><tr><th>Name</th></tr></thead><tbody>${memberRows(members)}</tbody></table>`; return <div dangerouslySetInnerHTML={{ __html: html }} /> }'
 expect_block "64b. P10 app template-literal data table without document evidence → BLOCK" "手刻 raw <table>"
+# 2026-12-22:固定的文件 HTML(表格那一段沒有插值、一個字串有頭有尾、只交給 dangerouslySetInnerHTML)不是資料表
+run_hook "$PROD_TSX" 'const DOC = `<h2>${quarter} 檢討</h2><table><tbody><tr><td>準時率</td><td>94%</td></tr></tbody></table>`; export const A = () => <article dangerouslySetInnerHTML={{ __html: DOC }} />'
+expect_silent "64c. 固定的文件表格 HTML → 不報"
+run_hook "$PROD_TSX" 'const DOC = `<table><tbody>${rows}</tbody></table>`; export const A = () => <article dangerouslySetInnerHTML={{ __html: DOC }} />'
+expect_block "64d. 表格裡有插值 → BLOCK" "手刻 raw <table>"
+run_hook "$PROD_TSX" 'const DOC = "<table><tbody><tr><td>A</td></tr></tbody></table>"; export const A = () => <article dangerouslySetInnerHTML={{ __html: rows.map(r => DOC.replace("A", r)).join("") }} />'
+expect_block "64e. 固定字串再用資料列改寫 → BLOCK" "手刻 raw <table>"
 
 # ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 sm(header-canonical.spec.md「4. Dismiss icon button」)──
 # 2026-12-20(BL-689):沒寫 size 的由標頭給 sm(ChromeHeader / SurfaceHeader 是區域)→ C24 只擋明寫了 sm 以外的字面值;
@@ -1011,11 +1018,11 @@ run_hook "$PROD_CSS" '@import "tailwindcss";
 @theme { --font-display: var(--font-sans); }
 .doc-title { font-size: var(--text-body); padding: 0; }'
 expect_silent "88b. theme 入口 / var() / 0 → 不報"
-# eng32h 修正輪(BL-713「主題入口檔不紅」):入口檔裡的一般規則寫死字級 → 不報;同一行在一般 .css → 照擋
+# 主題入口檔只略過 @theme / @import / @source(2026-12-22):一般規則寫死字級與一般 .css 同一個判定
 run_hook "/Users/x/proj/apps/web/src/globals.css" "@import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 .scroll-hover { font-size: 13px; }"
-expect_silent "88c. 主題入口檔裡一般規則 font-size: 13px → 不報"
+expect_block "88c. 主題入口檔裡一般規則 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
 expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 
@@ -1037,7 +1044,7 @@ run_hook "$PROD_CSS" '.doc { --font: 600 15px/22px serif; content: "font: 15px A
   /* font: 15px serif; */ @supports (font: 15px serif) { .doc { font: inherit; } }'
 expect_silent "88k. 自訂屬性、字串、註解與支援度條件"
 run_hook "$PROD_CSS" '@theme { --font-ui: serif; } .doc { font: 600 15px/22px serif; }'
-expect_silent "88l. 既有主題入口範圍不變"
+expect_block "88l. 有 @theme 的檔,一般規則照判" '硬寫色值/字級/shadow'
 run_hook "$PROD_CSS" '/* @theme */
 .b { font: 600 15px/22px serif; }'
 expect_block "88m. 主題宣告只在註解裡，正文簡寫字級仍要判" '硬寫色值/字級/shadow'
@@ -1067,13 +1074,34 @@ expect_silent "89h. 相對色、參照、變數"
 run_hook "$PROD_CSS" '.demo::after { content: ".doc { color: #00f; }"; background: url("data:image/svg+xml;fill:#abc;"); } @supports (color: #abc) { .x { color: inherit; } }'
 expect_silent "89i. 內容字串、圖片資料與支援度條件"
 run_hook "$PROD_CSS" '@theme { --color-ink: #222; } .doc { color: #111; }'
-expect_silent "89j. 主題入口內的一般規則"
+expect_block "89j. 主題入口內的一般規則" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" "@import 'tailwindcss';
+@theme { --color-ink: #222; --text-x: 13px; }
+.doc { color: var(--color-ink); }"
+expect_silent "89j2. 主題區塊裡定義 token → 不報"
 run_hook "$PROD_CSS" '/* @ds-misuse-allow: external print palette */ .doc { color: #111; }'
 expect_silent "89k. 既有檔案豁免"
 run_hook "$PROD_CSS" '.doc { color: #111; }' Edit
 expect_silent "89l. 獨立片段可能在字串或註解中，留待整檔驗"
 run_hook "$PROD_CSS" '.doc { --theme-map: { color: #abc; }; background: linear-gradient(#fff,#000); color: #12345; }'
 expect_silent "89m. 變數內區塊、複合漸層與非法 hex"
+
+# style={{ … }} 寫死的色值(2026-12-22;同一條判準的第三種寫法)
+PROD_TSX="/Users/x/proj/apps/web/src/screens/Orders.tsx"
+run_hook "$PROD_TSX" "export const A = () => (
+  <p className=\"text-body\" style={{ color: '#d32f2f' }}>付款失敗</p>
+)"
+expect_block "90a. style 文字色 hex,指出行號" '第 2 行'
+run_hook "$PROD_TSX" "export const A = ({ on }: P) => <p style={{ display: 'flex', backgroundColor: on ? 'rgb(1, 2, 3)' : undefined }}>x</p>"
+expect_block "90b. 三元式其中一邊寫死 rgb" 'style={{ … }} 寫死色值'
+run_hook "$PROD_TSX" "export const A = () => <p style={{ fontSize: 13 }}>x</p>"
+expect_silent "90c. style 字級由 typography-inline-style 擋,這裡不重報"
+run_hook "$PROD_TSX" "// style={{ color: '#fff' }}
+export const A = ({ tag }: P) => <p style={{ color: tag.color, background: 'var(--surface, #fff)', width: 13, borderColor: 'currentColor' }}>訂單 #1024 {'#fff'}</p>"
+expect_silent "90d. 資料帶進來的顏色、token、註解、內文的 #1024"
+run_hook "$PROD_TSX" "// @ds-misuse-allow: external print palette
+export const A = () => <p style={{ color: '#111' }}>x</p>"
+expect_silent "90e. 既有檔案豁免"
 
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

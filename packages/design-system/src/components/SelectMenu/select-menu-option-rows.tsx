@@ -9,8 +9,9 @@
 // - 只畫看得到的列:lib/windowed-rows.tsx
 // - 設計規則:./select-menu.spec.md
 import * as React from 'react'
-import { defaultFilter, useCommandState } from 'cmdk'
+import { useCommandState } from 'cmdk'
 import { CommandItem } from '@/design-system/components/Command/command'
+import { commandFilter } from '@/design-system/components/Command/command-search'
 import { WindowedRows, useWindowedRowAttributes, widestTextIndex } from '@/design-system/lib/windowed-rows'
 import type { SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu-option'
 
@@ -90,11 +91,11 @@ function VirtualOptionRows({ options, size, positionOffset, setSize, ...shared }
 
 /**
  * `virtualScroll` 時的本機搜尋:cmdk 是「每一列都掛著、各自算分、再搬 DOM」,列不在 DOM 就算不到,所以由資料算 —— 用同一支
- * `defaultFilter`、同一份關鍵字,分數高的排前面(cmdk 1.1.1 `sort()` 同樣依分數排列、再依組內最高分排群組)。
+ * `commandFilter`、同一份關鍵字,分數高的排前面(cmdk 1.1.1 `sort()` 同樣依分數排列、再依組內最高分排群組)。
  */
 export function rankOptions(options: SelectMenuOption[], search: string): SelectMenuOption[] {
   return options
-    .map((option) => ({ option, score: defaultFilter(option.value, search, searchKeywords(option)) }))
+    .map((option) => ({ option, score: commandFilter(option.value, search, searchKeywords(option)) }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
     .map(({ option }) => option)

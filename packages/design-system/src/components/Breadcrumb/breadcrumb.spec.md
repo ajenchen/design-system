@@ -215,6 +215,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 ## 邊界案例
 
 - **空值**:`items={[]}` 渲染空容器、空 label 渲染空節點(元件皆不 guard)— 沒有項目時 consumer 應條件性不渲染
+- **組合寫法的 Fragment 與條件渲染**:`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法),也可以條件渲染;DS 攤平後只認 `BreadcrumbItem`,分隔照自己的規則重排(`../../lib/flatten-children.ts`)
 - **中段項無 `href`**:declarative mode 僅末位自動轉 `BreadcrumbPage`;中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`(長相不變,不可 focus / 不可導覽;2026-12-22 起,產品端回報;組合寫法 `<BreadcrumbLink>` 不給 `href` 同)。只給 `onClick` 鍵盤到不了 —— 要能點就給 `href`,或用 `asChild` 放自己的 router Link
   - 為什麼不輸出沒有 `href` 的 `<a>`:它聚焦不了,DOM 的 `tabIndex` 卻讀到 0。對話框的焦點鎖(Radix FocusScope)用 `tabIndex >= 0` 找第一個與最後一個可 Tab 的元素([react-focus-scope 1.1.7 index.mjs](https://cdn.jsdelivr.net/npm/@radix-ui/react-focus-scope@1.1.7/dist/index.mjs) `getTabbableCandidates`),把它當成第一個 → 走到最後一欄按 Tab 要繞回它、放不上去,焦點停住
   - 報讀不變:沒有 `href` 的 `<a>` 本來就不是連結(HTML 規格:「If the a element has no href attribute, then the element represents a placeholder for where a link might otherwise have been placed」,<https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element>),報讀只念文字,與 `<span>` 相同;不加 `role="link"`(那是當前頁 `BreadcrumbPage` 的語意)

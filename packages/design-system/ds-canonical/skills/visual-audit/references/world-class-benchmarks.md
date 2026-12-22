@@ -133,7 +133,7 @@
 - **圖片 / 設計工具的滾輪 zoom 介於 1.1×–1.25×**
 - **跳大步(1.5× / 2×)只適合 tile-based 地圖**,不適合 image viewer
 - **跳太小(1.02×)user 要滑很久**
-- 本 DS:元件 spec 有定 step 的以 spec 為準 —— FileViewer 滾輪見 `components/FileViewer/file-viewer.spec.md`「Wheel step canonical 為 `0.03`」(加法線性、每 tick ~3%,原 0.1 嫌跳幅過大);spec 沒定的才用上列區間
+- 本 DS:元件 spec 有定 step 的以 spec 為準 —— FileViewer 滾輪見 `components/FileViewer/file-viewer.spec.md`「滑鼠滾一格約 3%」(加法線性、每 tick ~3%,原 0.1 嫌跳幅過大);spec 沒定的才用上列區間
 
 ---
 

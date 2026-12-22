@@ -58,7 +58,7 @@ FILE=$HOOK_FILE
 
 # Only check .tsx / .ts / .css in app code(也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
 # .css(2026-12-19,BL-713):產品樣式表的 @apply 與原生 padding / margin / gap 宣告,經 lib/_css_utility_view.sh 換成同義 utility 後
-# 交給下面同一條正規式判(不另寫 css 版);自訂屬性與 var() 值不換,Tailwind 主題入口檔(@theme / @import tokens)整份不判。
+# 交給下面同一條正規式判(不另寫 css 版);自訂屬性與 var() 值不換,Tailwind 設定區(@theme / @import / @source)不判、同一份檔的一般規則照判。
 # @replay-path-suffixes: .tsx .ts .css
 case "$FILE" in *.tsx|*.ts|*.css) ;; *) exit 0 ;; esac
 # Skip DS source (DS components have their own spacing logic via cva)
@@ -92,11 +92,20 @@ SPACING_VIEW=$MASKED_CONTENT
 GEOMETRY_TEXT=$NEW_CONTENT
 case "$FILE" in
   *.css)
-    # Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進來的範圍,入口檔不在內)
-    if printf '%s' "$MASKED_CONTENT" | governance_css_theme_entry "${TOOL:-}" "$FILE"; then exit 0; fi
-    SPACING_VIEW=$(printf '%s' "$MASKED_CONTENT" | governance_css_utility_view --owner-class) \
+    # 主題入口檔只略過 @theme / @import / @source,其餘一般規則照判(lib 的 governance_css_theme_mask)
+    SPACING_VIEW=$(printf '%s' "$MASKED_CONTENT" | governance_css_theme_mask | governance_css_utility_view --owner-class) \
       || governance_hook_integrity_fail 'layout-space css utility view failed'
     GEOMETRY_TEXT=$SPACING_VIEW
+    ;;
+  *.tsx)
+    # style={{ padding: 16 }} 寫死的間距換成同義 utility 交給同一條判準(lib 的 governance_jsx_style_view);沒有 style 的檔不多開行程
+    case "$MASKED_CONTENT" in
+      *style*=*{*{*)
+        SPACING_VIEW=$(printf '%s' "$MASKED_CONTENT" | governance_jsx_style_view --spacing) \
+          || governance_hook_integrity_fail 'layout-space jsx style view failed'
+        [ "$SPACING_VIEW" = "$MASKED_CONTENT" ] || GEOMETRY_TEXT=$SPACING_VIEW
+        ;;
+    esac
     ;;
 esac
 governance_hook_grep_capture MAGIC_LINES 'layout-space matcher failed' "$SPACING_VIEW" -nE \

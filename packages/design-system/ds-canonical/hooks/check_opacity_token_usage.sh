@@ -142,28 +142,26 @@ NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments "$T
 NEW_CONTENT="$NEW_CONTENT_FILTERED"
 # .css 的原生宣告(2026-12-19,BL-713):border-radius / font-size 寫死的值換成同義 utility(rounded-[6px] / text-[14px])接在同一行,
 # 交給下面同一份 registry 規則判(lib/_css_utility_view.sh;var() 值與自訂屬性不換)。@apply 那一行原本就照全文比對。
-# Tailwind 主題入口檔不換算(BL-713「主題入口檔 … 不擋」):這支本來就判 .css 的 @apply(既有範圍照舊),只有換算是這一版加的。
+# Tailwind 主題入口檔也換算(2026-12-22):@theme 裡是自訂屬性(本來就不換)、@import / @source 不是宣告,其餘一般規則照判。
 case "$FILE_PATH" in
   *.css)
-    if ! printf '%s' "$NEW_CONTENT" | governance_css_theme_entry "$TOOL" "$FILE_PATH"; then
-      if [[ "$HOOK_CONTENT" = *"$TOKEN_MARKER"* ]]; then
-        # 逐行豁免不能先刪掉分隔宣告的分號或大括號。保留語法做換算，再依原文行號略過豁免行。
-        NEW_CONTENT_FILTERED=$(printf '%s' "$HOOK_CONTENT" | governance_mask_comments | governance_css_utility_view |
-          perl -e '
-            open my $raw, "<&=5" or die;
-            while (defined(my $line = <STDIN>)) {
-              my $original = <$raw>;
-              die unless defined $original;
-              print index($original, $ARGV[0]) < 0 ? $line : "\n";
-            }
-          ' "$TOKEN_MARKER" 5<<<"$HOOK_CONTENT") \
-          || governance_hook_integrity_fail 'token registry css line exemption failed'
-      else
-        NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_css_utility_view) \
-          || governance_hook_integrity_fail 'token registry css utility view failed'
-      fi
-      NEW_CONTENT="$NEW_CONTENT_FILTERED"
+    if [[ "$HOOK_CONTENT" = *"$TOKEN_MARKER"* ]]; then
+      # 逐行豁免不能先刪掉分隔宣告的分號或大括號。保留語法做換算，再依原文行號略過豁免行。
+      NEW_CONTENT_FILTERED=$(printf '%s' "$HOOK_CONTENT" | governance_mask_comments | governance_css_utility_view |
+        perl -e '
+          open my $raw, "<&=5" or die;
+          while (defined(my $line = <STDIN>)) {
+            my $original = <$raw>;
+            die unless defined $original;
+            print index($original, $ARGV[0]) < 0 ? $line : "\n";
+          }
+        ' "$TOKEN_MARKER" 5<<<"$HOOK_CONTENT") \
+        || governance_hook_integrity_fail 'token registry css line exemption failed'
+    else
+      NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_css_utility_view) \
+        || governance_hook_integrity_fail 'token registry css utility view failed'
     fi
+    NEW_CONTENT="$NEW_CONTENT_FILTERED"
     ;;
 esac
 case "$NEW_CONTENT" in *[![:space:]]*) ;; *) exit 0 ;; esac

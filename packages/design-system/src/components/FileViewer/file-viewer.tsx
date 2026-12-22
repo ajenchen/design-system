@@ -57,6 +57,7 @@ import type {
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
@@ -121,12 +122,31 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
       <Empty
         placement="framed"
         className="p-8"
+        data-file-content=""
         icon={FileText}
         title={file.name}
         description={labels.previewUnavailable(file.mimeType || 'unknown')}
       />
     </ScrollArea>
   )
+}
+
+/**
+ * 點的位置是不是落在預覽內容上(file-viewer.spec.md「內容範圍」)。範圍由預覽元件用 `data-file-content` 標,標幾個就取合起來的外框;
+ * 一個都沒標 = 不知道哪裡是空白,整塊都當內容(點錯一下就整個關掉,比少一個關閉捷徑嚴重)。
+ * 用座標、不用 `closest`:縮放套件在圖片上面蓋了一層收拖曳,事件目標永遠不是 <img>。
+ */
+function pressedOnFileContent(stage: Element, x: number, y: number): boolean {
+  const rects = Array.from(stage.querySelectorAll('[data-file-content]'), (el) => {
+    // 撐滿舞台的 Empty(後備畫面):它自己的框 = 整個舞台,範圍取裡面的圖示與文字
+    if (!el.matches('[data-empty]')) return el.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return range.getBoundingClientRect()
+  })
+  if (rects.length === 0) return true
+  return x >= Math.min(...rects.map((r) => r.left)) && x <= Math.max(...rects.map((r) => r.right))
+    && y >= Math.min(...rects.map((r) => r.top)) && y <= Math.max(...rects.map((r) => r.bottom))
 }
 
 const fallbackRenderer: FileRenderer = {
@@ -1047,6 +1067,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       const insideViewer = !!content && !!target && (content === target || content.contains(target))
       const nothingFocused = !document.activeElement || document.activeElement === document.body
       if (!insideViewer && !nothingFocused) return
+      // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
+      if (e.ctrlKey || e.metaKey || e.altKey) return
 
       if (e.key === 'ArrowLeft' && files.length > 1) {
         e.preventDefault()
@@ -1082,6 +1104,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit])
+
+  // 這一下是不是從預覽內容上按下的(下方 backdrop click-to-close 用)
+  const pressStartedOnContentRef = React.useRef(false)
 
   // Arrows idle auto-hide
   // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)
@@ -1240,23 +1265,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                 className="relative flex-1 min-w-0"
                 onMouseMove={handleViewportMouseMove}
                 onMouseLeave={handleViewportMouseLeave}
-                // Backdrop click-to-close:
-                // 點擊 image 周圍的暗色 backdrop 區關閉,跟 modal mask 同 idiom。
-                //
-                // 為何 geometric check 而非 closest('img')?
-                // react-zoom-pan-pinch 的 TransformComponent 是 wrapper div 蓋在 image 之上(absorb
-                // pan/zoom events),click target 是該 wrapper div 不是 <img>。closest('img') 檢查
-                // ancestor 永遠 false。改 geometric check:看 click 座標是否落在 <img> 視覺 rect 內。
+                // Backdrop click-to-close:點預覽內容以外的暗色處關閉,跟 modal mask 同 idiom。內容在哪由預覽元件標(pressedOnFileContent)。
+                // 按下時在內容上、放開時在外面(拖選文字、拖曳放大的圖)也不關 —— 瀏覽器仍會送 click,所以按下那一刻就記
+                onPointerDownCapture={(e) => { pressStartedOnContentRef.current = pressedOnFileContent(e.currentTarget, e.clientX, e.clientY) }}
                 onClick={(e) => {
-                  const t = e.target as HTMLElement
+                  // 預覽元件自己的浮層(portal)照元件樹冒上來的點擊不算點這裡
+                  if (!pressLandedInDom(e)) return
                   // 互動元素(side arrows / chrome buttons 透過冒泡)→ 不關
-                  if (t.closest('button, [role="button"]')) return
-                  // 點到 image 視覺範圍 → 不關(image 本體 click ≠ close)
-                  const img = e.currentTarget.querySelector('img')
-                  if (img) {
-                    const r = img.getBoundingClientRect()
-                    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return
-                  }
+                  if ((e.target as HTMLElement).closest('button, a[href], [role="button"]')) return
+                  if (pressStartedOnContentRef.current || pressedOnFileContent(e.currentTarget, e.clientX, e.clientY)) return
                   // 否則 = 點到 backdrop(outer 不設 bg,半透明 bg-overlay 透出 — 見 Q1 註解)→ close
                   setOpen(false)
                 }}

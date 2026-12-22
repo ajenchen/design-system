@@ -159,6 +159,7 @@
     ([NN/g wizards self-sufficient steps](https://www.nngroup.com/articles/wizards/))
 13. **每步不需捲動即可讀完**(面板寬內 4 選項+描述皆單行);描述過長=精簡,不截斷
     (`../Checkbox/checkbox.spec.md`「Clamp 政策」;ScrollArea 僅兜底)。
+    **面板太矮、整張卡放不下時**【AI 推導 2026-12-22】:標題列與按鈕留著、選項區自己捲(高度上限 = 卡片底到面板頂,`./agent-decision-card-bounds.ts`);放得下時畫面不變。
 14. **內容真實**:題目與選項必是可辨識業務情境(檔名、頻道、客戶名);禁 Option A/B/C、Lorem(`AGENTS.md` mindset #4)。
 
 #### 接 AI 的產品端:使用者取消之後(2026-11-15,A16)

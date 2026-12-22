@@ -6,6 +6,9 @@
  *        把本表裝在格子裡的外層表格 —— 本表的格游標與區間都清掉;按在本表自己的格上照本表的點格規則走(Shift+點延伸區間,不被當成外面)。
  *        規則:`components/DataTable/data-table.tsx` 點外清除那段(「pointerdown 落在 table outer 外 → clear selection + range」,2026-05-12 起的既有行為)、
  *        `components/DataTable/data-table.spec.md`「試算表模式」段表下第一條(滑鼠按在本表以外 = 清掉;用 Tab 離開 = 保留)。
+ *        2026-12-22 起同一份 harness 另量兩件「使用者做了一件不相干的事,表格不可以把他剛做的丟掉」(不另開一支閘):
+ *        (S)選取只在列被篩掉(或資料裡沒有了)時清 —— 收合父列、換頁、展開回來都不清(data-table.spec.md「六、Selection × filter / sort 互動」、「L5:分頁」Selection 交互);
+ *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
  *   綠: 現行原始碼每列都量到且符合;對照列(點頁面空白清掉、Shift+點本表延伸區間 —— 修前就對)在現行原始碼與每個突變上都綠 ——
@@ -22,8 +25,17 @@
  *   T-inner-range-click-outer  出貨單表第 1 列的格子裡裝著零件表:零件表選區間 → 點出貨單表第 2 列的格 → 零件表清掉
  *   C-a-range-click-blank  [對照] 台北倉選區間 → 點頁面標題空白處 → 清掉(修前就對;證明量具看得到「清掉」)
  *   C-a-shift-extend       [對照] 台北倉選區間 → Shift+點台北倉第 3 列 → 區間延伸成 3×2(按在本表上不是外面;證明量具看得到「區間長大」)
+ *   S-collapse-keeps-child   勾一個子任務 → 收合父列 → 選取還在(再展開,勾選框還是勾著)
+ *   S-page-keeps-selection   第 1 頁勾一列 → 換到第 2 頁再勾一列 → 兩列都還選著
+ *   S-filter-clears          勾兩列 → 篩選把其中一列篩掉 → 只剩看得到的那一列
+ *   S-filter-clears-child    勾一個子任務、父列收合著 → 篩選把那個子任務篩掉 → 清掉(收合不是護身符)
+ *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
+ *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
+ *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
+ *   篩選時完全不清 → S-filter-clears / S-filter-clears-child
+ *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
  *   點外清除回到「按在任何一張表的外框裡都不是外面」(修前的寫法)→ T-a-range-click-b / T-b-range-click-a / T-inner-range-click-outer
  *   (反方向的錯 ——「不看按在哪、一律清」—— 不列突變:那樣連本表 Shift+點都會被清,每一列「建區間」那一步就建不起來,
  *    整支閘以 INSTRUMENT-FAIL 紅,不會綠;2026-11-03 實測過一次,訊息「a 表的 2×2 區間沒建起來:{"range":0,"cursor":true}」)
@@ -72,6 +84,10 @@ const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--sho
 const GRACE_MS = 3000
 const SOURCE_ROOT = resolveSourceRoot()
 const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{/
+const DATA_TABLE = 'components/DataTable/data-table.tsx'
+const FILTERED_IDS_ANCHOR = /JSON\.stringify\(filteredFlatRows\.map\(r => r\.id\)\), \[filteredFlatRows\]/
+const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
+const URL_DRAFT_ANCHOR = /(會被舊值蓋回去\n\s+)onChange=\{\(e\) => onDraft\?\.\(e\.target\.value\)\}\n\s+/
 
 const MUTANTS = [
   {
@@ -80,6 +96,27 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['T-a-range-click-b', 'T-b-range-click-a', 'T-inner-range-click-outer'],
     apply: (src) => replaceOnce(src, CLICK_OUTSIDE_ANCHOR, "if (!target.closest('[data-data-table-outer]')) {"),
+  },
+  {
+    id: 'selection-follows-rendered-rows',
+    what: '清選取比的是「此刻畫出來的列」(分頁後、收合後;2026-12-22 前的寫法)',
+    file: DATA_TABLE,
+    expectRed: ['S-collapse-keeps-child', 'S-page-keeps-selection'],
+    apply: (src) => replaceOnce(src, FILTERED_IDS_ANCHOR, 'JSON.stringify(rows.map(r => r.id)), [rows]'),
+  },
+  {
+    id: 'selection-ignores-filter',
+    what: '篩選時完全不清選取(把上一條修過頭)',
+    file: DATA_TABLE,
+    expectRed: ['S-filter-clears', 'S-filter-clears-child'],
+    apply: (src) => replaceOnce(src, FILTER_CLEAR_ANCHOR, 'if (enabled || !enabled) return'),
+  },
+  {
+    id: 'url-no-draft',
+    what: '網址格不回報正在打的字(2026-12-22 前的寫法)→ Tab 換格時沒東西可存',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-url-tab-commits'],
+    apply: (src) => replaceOnce(src, URL_DRAFT_ANCHOR, '$1'),
   },
 ]
 
@@ -130,6 +167,61 @@ const ORDERS = [
   { order: 'SO-1002', customer: '光寶科技' },
 ]
 
+// ── (S)選取 / (E)Tab 離開存檔 ──
+const TASK_COLS = [
+  { accessorKey: 'title', header: '任務', meta: { type: 'string', width: 260 } },
+  { accessorKey: 'owner', header: '負責人', meta: { type: 'string', width: 140 } },
+]
+const TASKS = [
+  { id: 'T-1', title: '結帳流程改版', owner: '林怡君', children: [
+    { id: 'T-1-1', title: '串接金流', owner: '陳志明' },
+    { id: 'T-1-2', title: '發票頁面', owner: '林怡君' },
+  ] },
+  { id: 'T-2', title: '會員中心', owner: '林怡君' },
+]
+const INVOICES = [
+  { id: 'INV-1', title: '一月租金', owner: '林怡君' },
+  { id: 'INV-2', title: '一月電費', owner: '陳志明' },
+  { id: 'INV-3', title: '二月租金', owner: '林怡君' },
+  { id: 'INV-4', title: '二月電費', owner: '陳志明' },
+]
+const PAGED = { pageSize: 2 }
+const VENDOR_COLS = [
+  { accessorKey: 'name', header: '供應商', meta: { type: 'string', editable: true, width: 200 } },
+  { accessorKey: 'site', header: '網站', meta: { type: 'url', editable: true, width: 300 } },
+  { accessorKey: 'note', header: '備註', meta: { type: 'string', editable: true, width: 160 } },
+]
+const VENDORS = [{ id: 'V-1', name: '宏達電子', site: 'https://example.com/old', note: '月結' }]
+
+function Pick({ id, data, tree, pagination }) {
+  const [selection, setSelection] = React.useState({ mode: 'include', ids: [] })
+  const [expanded, setExpanded] = React.useState({ 'T-1': true })
+  const [owner, setOwner] = React.useState(undefined)
+  window.__pick = { ...window.__pick, [id]: { ids: selection.ids, setOwner } }
+  return (
+    <section data-sheet={id} aria-label={id}>
+      <DataTable columns={TASK_COLS} data={data} maxHeight="none" selectable pagination={pagination}
+        selection={selection} onSelectionChange={setSelection} getRowId={(r) => r.id} getRowAriaLabel={(r) => '選取 ' + r.title}
+        tableOptions={{
+          getRowId: (r) => r.id,
+          ...(tree ? { getSubRows: (r) => r.children, getRowCanExpand: (row) => Boolean(row.original.children?.length), onExpandedChange: setExpanded } : {}),
+          state: { ...(tree ? { expanded } : {}), globalFilter: owner },
+          globalFilterFn: (row, _id, want) => row.original.owner === want,
+        }} />
+    </section>
+  )
+}
+function Vendors() {
+  const [data, setData] = React.useState(VENDORS)
+  window.__vendor = data[0]
+  return (
+    <section data-sheet="vendors" aria-label="供應商">
+      <DataTable columns={VENDOR_COLS} data={data} maxHeight="none" inlineEdit experimentalActiveEditorController experimentalSpreadsheetOverlay getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }}
+        onCellCommit={(rowId, colId, value) => setData((prev) => prev.map((r) => r.id === rowId ? { ...r, [colId]: value } : r))} />
+    </section>
+  )
+}
+
 function App() {
   const [key, setKey] = React.useState(0)
   window.__remount = () => setKey((k) => k + 1)
@@ -143,6 +235,9 @@ function App() {
           <DataTable columns={ORDER_COLS} data={ORDERS} maxHeight="none" spreadsheetMode
             getRowId={(r) => r.order} tableOptions={{ getRowId: (r) => r.order }} />
         </section>
+        <Pick id="tree" data={TASKS} tree />
+        <Pick id="paged" data={INVOICES} pagination={PAGED} />
+        <Vendors />
       </main>
     </TooltipProvider>
   )
@@ -250,6 +345,73 @@ async function runChecks(page, label) {
     await d.settle()
   }
   check('C-a-range-click-blank', 'control', '台北倉選了 2×2 區間 → 點頁面標題空白處 → 清掉', await becomes('a', { range: 0, cursor: false }), { a: await sheet('a') })
+
+  // ── (S)選取:收合 / 換頁不清、篩掉才清 ──
+  const picked = (id) => page.evaluate((x) => window.__pick[x].ids, id)
+  const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
+  const box = (id, title) => `[data-sheet="${id}"] [role="checkbox"][aria-label="選取 ${title}"]`
+  const tick = async (id, title, rowId) => {
+    await d.click(box(id, title))
+    if (!(await picked(id)).includes(rowId)) throw new InstrumentError(`勾了「${title}」卻沒選到 ${rowId}`)
+  }
+  const filterBy = async (id, owner) => { await page.evaluate(([x, o]) => window.__pick[x].setOwner(o), [id, owner]); await d.settle() }
+
+  await fresh()
+  await tick('tree', '串接金流', 'T-1-1')
+  await d.click('[data-sheet="tree"] button[aria-label="收合"]')
+  if (await page.$(box('tree', '串接金流'))) throw new InstrumentError('按了收合,子任務還在畫面上')
+  {
+    const collapsed = await picked('tree')
+    await d.click('[data-sheet="tree"] button[aria-label="展開"]')
+    const state = await page.getAttribute(box('tree', '串接金流'), 'aria-checked')
+    check('S-collapse-keeps-child', 'contract', '勾子任務 → 收合父列 → 選取還在,再展開勾選框還是勾著', same(collapsed, ['T-1-1']) && state === 'true', { collapsed, checkedAfterExpand: state })
+  }
+
+  await fresh()
+  await tick('paged', '一月租金', 'INV-1')
+  await d.click('[data-sheet="paged"] button[aria-label="下一頁"]')
+  await tick('paged', '二月電費', 'INV-4')
+  {
+    const ids = await picked('paged')
+    check('S-page-keeps-selection', 'contract', '第 1 頁勾一列 → 第 2 頁再勾一列 → 兩列都選著', same(ids, ['INV-1', 'INV-4']), { ids })
+  }
+
+  await fresh()
+  await tick('paged', '一月租金', 'INV-1')
+  await tick('paged', '一月電費', 'INV-2')
+  await filterBy('paged', '林怡君')
+  {
+    const ids = await picked('paged')
+    check('S-filter-clears', 'contract', '勾兩列 → 篩選把其中一列篩掉 → 只剩看得到的那一列', same(ids, ['INV-1']), { ids })
+  }
+
+  await fresh()
+  await tick('tree', '會員中心', 'T-2')
+  await tick('tree', '串接金流', 'T-1-1')
+  await d.click('[data-sheet="tree"] button[aria-label="收合"]')
+  await filterBy('tree', '林怡君')
+  {
+    const ids = await picked('tree')
+    check('S-filter-clears-child', 'contract', '父列收合著、篩選把勾著的子任務篩掉 → 清掉那一列', !ids.includes('T-1-1') && ids.includes('T-2'), { ids })
+  }
+
+  // ── (E)打字的格按 Tab 離開 = 存檔 ──
+  const typeInto = async (text) => {
+    if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="vendors"] input')))) throw new InstrumentError('供應商表的格沒有進編輯(焦點不在輸入框)')
+    await page.keyboard.press('ControlOrMeta+A')
+    await d.type(text)
+    await d.press('Tab')
+  }
+  await fresh()
+  await d.click('[data-cell-id="V-1:name"]')
+  await typeInto('宏碁資訊')
+  check('C-text-tab-commits', 'control', '文字格打完按 Tab → 存進去', (await page.evaluate(() => window.__vendor.name)) === '宏碁資訊', await page.evaluate(() => window.__vendor))
+  await fresh()
+  await page.hover('[data-cell-id="V-1:site"]')
+  await d.settle()
+  await d.click('[data-cell-id="V-1:site"] [data-link-edit]')
+  await typeInto('https://example.com/new')
+  check('E-url-tab-commits', 'contract', '網址格打完按 Tab → 存進去的是新網址', (await page.evaluate(() => window.__vendor.site)) === 'https://example.com/new', await page.evaluate(() => window.__vendor))
   return { label, checks }
 }
 
@@ -279,7 +441,7 @@ function report({ label, checks }) {
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(npm 別名與 CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
-const verdictRedLine = (red) => `\n✗ 試算表點外清除:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md「試算表模式」、data-table.tsx 點外清除`
+const verdictRedLine = (red) => `\n✗ 試算表點外清除 / 選取保留 / Tab 存檔:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md「試算表模式」、data-table.tsx 點外清除`
 
 let browser
 try {
@@ -295,7 +457,7 @@ try {
       console.log(verdictRedLine(red))
       process.exitCode = 1
     } else {
-      console.log(`\n✓ 試算表點外清除:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+      console.log(`\n✓ 試算表點外清除 / 選取保留 / Tab 存檔:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)

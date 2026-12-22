@@ -3,7 +3,7 @@ import { Toaster as SonnerToaster, toast as sonnerToast } from 'sonner'
 import { Notice, useInverseTheme, type NoticeVariant } from '@/design-system/components/Notice/notice'
 import { Button } from '@/design-system/components/Button/button'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { handBackToastFocus, handBackToastFocusOnOutsidePress } from '@/design-system/lib/toast-focus'
+import { handBackToastFocus, handBackToastFocusOnOutsidePress, letKeyboardReachToastOverModal } from '@/design-system/lib/toast-focus'
 
 /**
  * Toast — 非阻斷式浮動通知
@@ -209,6 +209,8 @@ const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
     const containerAriaLabel = containerAriaLabelProp ?? t('toast', 'containerAriaLabel', '通知')
     // 點過通知再點頁面別處:焦點先還、再交給被按的那一格(lib/toast-focus.ts)
     React.useEffect(() => handBackToastFocusOnOutsidePress(), [])
+    // modal 開著時 Alt+T 也進得來(同檔)
+    React.useEffect(() => letKeyboardReachToastOverModal(), [])
     return (
       <>
         <SonnerToaster

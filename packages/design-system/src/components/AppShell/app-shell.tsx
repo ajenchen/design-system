@@ -26,7 +26,6 @@ import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/pa
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -53,6 +52,8 @@ import {
 } from './app-shell-context'
 import { AppShellAgentHost, AppShellCoexistenceFrame, useAppShellCoexistence, type AppShellCoexistence } from './app-shell-coexistence'
 import { SkipToMain } from './app-shell-skip-link'
+import { AsideFocusReturn, recordAsideOpener } from './app-shell-aside-focus'
+import { useAsideShortcut } from './app-shell-aside-shortcut'
 import { AppShellAsideHeaderContent } from './app-shell-aside-header'; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行:本檔在凍結名單(行數只准縮)
 
 export type { PanelDisplay, PanelWidthRange, AppShellCoexistence }
@@ -315,7 +316,9 @@ function useAppShellLayoutEngine(options: {
   // K7 焦點後備在**動作當下**判定(用模型算出的下一個狀態):開關的主人要再 render 一次才回報新開關,等 render 後再看會看到舊的。
   // 記的是「焦點原本在哪一區」,搬的時候才分得出焦點還在那一區(該搬)還是已經被別的東西接走(不搶)
   const focusMainFromRef = React.useRef<AppShellPanelId | null>(null)
+  const asideOpenerRef = React.useRef<HTMLElement | null>(null)
   const dispatch = React.useCallback((action: LayoutAction) => {
+    if (action.type === 'request-right') recordAsideOpener(asideOpenerRef)
     const before = stateRef.current
     const next = reduceLayout(before, action)
     stateRef.current = next
@@ -454,6 +457,7 @@ function useAppShellLayoutEngine(options: {
   React.useEffect(() => () => { if (revealFrameRef.current) cancelAnimationFrame(revealFrameRef.current) }, [])
 
   const registry = React.useMemo<AppShellRegistry>(() => ({
+    asideOpenerRef,
     registerWidth: (panel, registration, callbacks) => {
       const problem = validatePanelWidthRange(registration.widthRange)
       if (problem) {
@@ -657,18 +661,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
 
     // ── Keyboard: cmd+. toggle Right panel(打開算使用者主動要求,走 §4)──
     // ⌘B Menu toggle by Sidebar SSOT(本 component 不重覆 register)
-    React.useEffect(() => {
-      const onKey = (e: KeyboardEvent) => {
-        // 輸入法組字中不接(與 Sidebar ⌘B 同一條;判準 lib/ime-composition.ts)
-        if (isImeComposing(e)) return
-        if (e.key === '.' && (e.metaKey || e.ctrlKey)) {
-          e.preventDefault()
-          setAsideOpen(!asideOpen)
-        }
-      }
-      window.addEventListener('keydown', onKey)
-      return () => window.removeEventListener('keydown', onKey)
-    }, [asideOpen, setAsideOpen])
+    useAsideShortcut(rootRef, asideOpen, setAsideOpen)
 
     const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
       [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
@@ -754,7 +747,7 @@ AppShell.displayName = 'AppShell'
  */
 const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
   ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, tabsSlot, actions, titleMinWidth, children, footer, className }, ref) => {
-    const { setAsideOpen } = useAppShell()
+    const { setAsideOpen } = useAppShell(), registry = React.useContext(AppShellRegistryContext)
     const range = widthRange ?? {
       min: PANEL_WIDTH_MIN_DEFAULT,
       initial: ASIDE_WIDTH_DEFAULT,
@@ -781,6 +774,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
         )}
         style={{ width: panel.width }}
       >
+        <AsideFocusReturn asideId={asideId} openerRef={registry?.asideOpenerRef} />
         {/* 分隔線只有一個 owner:左緣把手的 1px line(DataTable 欄間 / AgentPanel 同款);2026-10-14 前是 `border-l border-divider` */}
         <ResizeHandle
           direction="horizontal"

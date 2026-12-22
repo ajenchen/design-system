@@ -3966,10 +3966,12 @@ jobs:
     # 0.1.0-beta.167:那段空等 = Playwright browser.close() 每個關不掉的 --single-process 瀏覽器等滿 30 秒才強制關(2 / 3 個 × 30 秒),
     # 收尾改 lib/launch-browser.mjs closeBrowsersAtExit(同時關、最多等 5 秒就結束行程;兩面 scripts/tests/test-close-browsers-at-exit.mjs)。
     # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
+    # 0.1.0-beta.168 六格 → 十格(同一做法,不調高上限):突變長到 84 個時六格是 21.8–21.9 分(三格)與跑滿 25 分被切掉(另三格,run 50984931553),
+    # 之後又加到 93 個。估:每格約 9–10 個 ≈ 16 分,第 0 格再加基準約 4 分 ≈ 20 分(80%)。讓每個突變變快的做法另做,做到就把格數收回。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
+        shard: ['0/10', '1/10', '2/10', '3/10', '4/10', '5/10', '6/10', '7/10', '8/10', '9/10']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'

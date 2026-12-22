@@ -195,9 +195,9 @@ size variant，也不應寫入 consumer recipe。
 Radix `Progress.Root` 自動提供：
 - `role="progressbar"`
 - `aria-valuenow={value}` / `aria-valuemin={0}` / `aria-valuemax={100}`
-- 如需客製 announce（e.g.「上傳中 45%」）,在 parent 傳 `aria-valuetext="上傳中 45%"` override
+- 如需客製 announce（e.g.「上傳中 45%」）,把 `aria-valuetext="上傳中 45%"` 直接傳給 `<ProgressBar>`(`role="progressbar"` 在它自己的節點上,放在父層無效)
 
-**Consumer 需補**:若此 ProgressBar 代表特定語境任務,在 parent 加 `aria-label`(e.g.「檔案上傳進度」)讓螢幕閱讀器能辨認。
+**Consumer 需補**:若此 ProgressBar 代表特定語境任務,把 `aria-label`(e.g.「檔案上傳進度」)直接傳給 `<ProgressBar>`,讓螢幕閱讀器能辨認。
 
 ---
 

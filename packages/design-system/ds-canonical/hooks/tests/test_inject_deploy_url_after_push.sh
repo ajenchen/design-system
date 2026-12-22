@@ -281,6 +281,79 @@ else
 fi
 rm -f "$TMP/scripts/tools/verify-preview-head.mjs"
 
+# ── 28–31:網址存不存在、是誰的(假 curl:HEAD 回 $FAKE_HTTP_CODE,連過的網址逐行記在 $FAKE_CURL_LOG)──
+cat >"$TMP/fake-bin/curl" <<'EOF'
+#!/bin/bash
+for a in "$@"; do case "$a" in http*) printf '%s\n' "$a" >>"$FAKE_CURL_LOG" ;; esac; done
+case " $* " in *" -I "*) printf '%s' "${FAKE_HTTP_CODE:-404}" ;; esac
+EOF
+export FAKE_CURL_LOG="$TMP/curl.log"
+run_http() { # run_http <狀態碼> <command>
+  : >"$FAKE_CURL_LOG"
+  OLD_PATH="$PATH"; PATH="$TMP/fake-bin:$PATH"; export FAKE_HTTP_CODE="$1"
+  run_hook "$2"
+  PATH="$OLD_PATH"
+}
+expect_out() { # expect_out <name> <要出現的字> <不准出現的字>
+  if [ "$EXIT" = 0 ] && injected && echo "$STDOUT" | grep -qF -- "$2" && ! echo "$STDOUT" | grep -qF -- "$3"; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1 (exit=$EXIT out=${STDOUT:0:600})"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - $1"
+  fi
+}
+TARGETS="$TMP/home/.config/qijenchen-governance/deploy-targets.json"
+# 28. 範本的站預設要帳密(basic-auth.ts):使用者自己設定的網址回 401 = 站在;503 = 站在、帳密沒設好;404 照舊是未命中,並印實際狀態碼
+run_http 401 "git push origin main"
+expect_out "28a 設定的網址回 401(正式站)→ 站在、要帳密" 'https://neutral-site.netlify.app  ✅ 站在、要帳密(401)' '未驗'
+run_http 401 "git push origin feat-x"
+expect_out "28b 設定的網址回 401(分支預覽)→ 站在、要帳密" 'https://feat-x--neutral-site.netlify.app  ✅ 站在、要帳密(401)' '未命中'
+run_http 503 "git push origin main"
+expect_out "28c 設定的網址回 503(正式站)→ 站在、帳密沒設好" 'STORYBOOK_BASIC_AUTH' '未驗'
+run_http 503 "git push origin feat-x"
+expect_out "28d 設定的網址回 503(分支預覽)→ 站在、帳密沒設好" 'STORYBOOK_BASIC_AUTH' '未命中'
+run_http 500 "git push origin main"
+expect_out "28e 其他狀態碼 → 未驗,印實際狀態碼、不寫「全 404」" 'https://neutral-site.netlify.app 回 500' '全 404'
+run_http 404 "git push origin feat-x"
+expect_out "28f 分支預覽 404 → 照舊未命中" '未命中' '站在'
+# 29. 猜出來的網址回 401 不算數(可能是別人的站):標未確認
+printf '{}\n' >"$TARGETS"
+run_http 401 "git push origin main"
+expect_out "29 猜的網址回 401 → 未確認,不當成使用者的站" 'https://repo.netlify.app 回 401' '✅'
+# 30. 遠端不是 github.com:不猜網址、不連任何 netlify.app;使用者設定過(鍵 = 印出來的 <群組>/<repo>)才用;遠端網址裡的帳密不印出來
+mkdir -p "$TMP/.github/workflows"; printf 'uses: actions/deploy-pages@v4\n' >"$TMP/.github/workflows/pages.yml"
+for remote in https://gitlab.corp.example/team/order.git git@gitlab.corp.example:team/order.git https://bot:hunter2@gitlab.corp.example/team/order.git https://notgithub.com/team/order.git; do
+  git -C "$TMP" remote set-url origin "$remote"
+  run_http 200 "git push origin main"
+  expect_out "30 遠端 ${remote#*//} → 不猜網址" '{\"team/order\"' '://order.netlify.app'
+  if [ -s "$FAKE_CURL_LOG" ] || echo "$STDOUT" | grep -qE 'hunter2|https?:-|github\.io'; then
+    echo "  FAIL  30b 連了猜出來的網址,或把遠端網址當成帳號($(tr '\n' ' ' <"$FAKE_CURL_LOG"))"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - 30b $remote"
+  else echo "  PASS  30b 沒有連任何猜出來的網址"; PASS=$((PASS+1)); fi
+done
+git -C "$TMP" remote set-url origin https://gitlab.corp.example/team/order.git
+printf '{"team/order":"https://order-real.netlify.app"}\n' >"$TARGETS"
+run_http 200 "git push origin main"
+expect_out "30c 遠端不是 github.com、使用者設定過 → 用設定的網址" 'https://order-real.netlify.app  ✅' '不猜網址'
+# 30d(另一面). github.com 的各種寫法照舊推得出 owner/repo
+printf '{"owner/my.repo":"https://dotted-site.netlify.app"}\n' >"$TARGETS"
+for remote in https://github.com/owner/my.repo.git git@github.com:owner/my.repo.git ssh://git@github.com/owner/my.repo ssh://git@ssh.github.com:443/owner/my.repo.git; do
+  git -C "$TMP" remote set-url origin "$remote"
+  run_http 200 "git push origin main"
+  expect_out "30d $remote → owner/my.repo" 'https://dotted-site.netlify.app  ✅' '不猜網址'
+  expect_out "30e $remote → GitHub Pages 網址" 'https://owner.github.io/my.repo/' '不猜網址'
+done
+rm -rf "$TMP/.github"
+# 31. 刪遠端分支不是部署:四種寫法都跳過;同一條指令裡還有真的推送 → 照吐那一次的網址
+for cmd in "git push --delete origin feat/x" "git push -d origin feat/x" "git push origin -d feat/x" "git push origin feat/x --delete" "git push origin :feat/x"; do
+  run_http 200 "$cmd"
+  check "31 $cmd → skip" skip
+done
+run_http 200 "git push origin --delete old-one && git push origin feat-y"
+expect_out "31b 先刪再推 → 吐推的那一支" 'https://feat-y--dotted-site.netlify.app' 'old-one'
+run_http 200 "git push origin :old-two feat-z"
+expect_out "31d 同一段刪一支、推一支 → 吐推的那一支" 'https://feat-z--dotted-site.netlify.app' 'old-two'
+run_http 200 "git push origin fix-d"
+expect_out "31c 分支名含 -d → 不當成刪除" 'https://fix-d--dotted-site.netlify.app' 'zzz'
+
 teardown
 
 echo ""

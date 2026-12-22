@@ -218,7 +218,7 @@ const InspectorInner = () => {
             <PropRow label="aria-valuemax">{readOnly || disabled ? '—' : '5'}</PropRow>
             <PropRow label="aria-valuetext">{readOnly || disabled ? '—' : `${value} 星,共 5 星`}</PropRow>
             <PropRow label="aria-label">{readOnly ? '獨立使用時提供分數與評論數' : '獨立使用時提供評分項目'}</PropRow>
-            <PropRow label="aria-labelledby">Field 內指向 FieldLabel，唯讀時同時指向分數</PropRow>
+            <PropRow label="aria-labelledby">Field 內指向 FieldLabel，唯讀、停用與載入時同時指向分數</PropRow>
           </div>
         </div>
       </div>
@@ -390,7 +390,7 @@ export const Accessibility = {
       <li>可評分時，整列是單一 <code>slider</code>。<code>aria-valuenow</code> 是整星數，<code>aria-valuetext</code> 同時說出分數與滿分。</li>
       <li>Tab 聚焦整列，向上或向右加一星，向下或向左減一星。Home 回到 0，End 設為滿分。</li>
       <li>唯讀、停用與載入時改用 <code>role="img"</code>，不佔 Tab 停留點。停用時宣告 <code>aria-disabled</code>，載入時宣告 <code>aria-busy</code>。</li>
-      <li>獨立使用唯讀評分時，提供完整名稱，例如 <code>aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"</code>。Field 內的唯讀評分會自動讀出標籤與分數。</li>
+      <li>獨立使用唯讀評分時，提供完整名稱，例如 <code>aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"</code>。Field 內的唯讀、停用與載入中評分會自動讀出標籤與分數。</li>
     </TutorialList>
   ),
 }

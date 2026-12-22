@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T06:29:43.541Z"
+    "generatedAt": "2026-12-22T07:03:36.986Z"
   },
   "components": {
     "accordion": {
@@ -383,7 +383,8 @@
       "tiers": {
         "展示": [
           "design-system-components-carousel-展示--homepage-hero-banner",
-          "design-system-components-carousel-展示--product-image-gallery"
+          "design-system-components-carousel-展示--product-image-gallery",
+          "design-system-components-carousel-展示--vertical-dots-clear-arrows"
         ],
         "設計規格": [
           "design-system-components-carousel-設計規格--overview",
@@ -1063,7 +1064,9 @@
           "design-system-components-fileviewer-展示--event-photos-collection",
           "design-system-components-fileviewer-展示--fallback-unknown-type",
           "design-system-components-fileviewer-展示--open-snapshot",
-          "design-system-components-fileviewer-展示--coexistence-contract"
+          "design-system-components-fileviewer-展示--coexistence-contract",
+          "design-system-components-fileviewer-展示--chosen-zoom-survives-info-panel",
+          "design-system-components-fileviewer-展示--press-content-keeps-open"
         ],
         "設計規格": [
           "design-system-components-fileviewer-設計規格--overview",
@@ -1081,7 +1084,8 @@
         ]
       },
       "openSnapshotIds": [
-        "design-system-components-fileviewer-展示--open-snapshot"
+        "design-system-components-fileviewer-展示--open-snapshot",
+        "design-system-components-fileviewer-展示--press-content-keeps-open"
       ],
       "exception": null
     },
@@ -1541,7 +1545,8 @@
           "design-system-components-select-展示--option-prefix",
           "design-system-components-select-展示--option-prefix-across-modes",
           "design-system-components-select-展示--in-data-table",
-          "design-system-components-select-展示--size-alignment"
+          "design-system-components-select-展示--size-alignment",
+          "design-system-components-select-展示--native-unselected"
         ],
         "設計規格": [
           "design-system-components-select-設計規格--overview",
@@ -1745,7 +1750,8 @@
         "展示": [
           "design-system-components-sortablelist-展示--project-views",
           "design-system-components-sortablelist-展示--board-columns",
-          "design-system-components-sortablelist-展示--with-end-content"
+          "design-system-components-sortablelist-展示--with-end-content",
+          "design-system-components-sortablelist-展示--end-content-press-is-not-row-press"
         ],
         "設計規格": [
           "design-system-components-sortablelist-設計規格--overview",
@@ -2050,8 +2056,19 @@
         "design-system-components-widthcontainer-展示--popover-body-open"
       ],
       "exception": null
+    },
+    "uiflow": {
+      "tiers": {
+        "展示": [
+          "design-system-internal-uiflow-展示--manage-orders"
+        ],
+        "設計規格": [],
+        "設計原則": []
+      },
+      "openSnapshotIds": [],
+      "exception": null
     }
   },
-  "totalComponents": 72,
-  "totalStories": 1113
+  "totalComponents": 73,
+  "totalStories": 1119
 }

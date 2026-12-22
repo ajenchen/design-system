@@ -699,7 +699,10 @@ suite: try {
   const claudeAdapter = join(mirror, 'CLAUDE.md')
   const originalClaudeAdapter = readFileSync(claudeAdapter)
   writeFileSync(claudeAdapter, Buffer.concat([originalClaudeAdapter, Buffer.from('\nprovider-specific override\n')]))
-  expectFailure('GOV-ADAPTER-002')
+  const editedAdapter = expectFailure('GOV-ADAPTER-002')
+  if (!editedAdapter.report.diagnostics.some((item) => item.ruleId === 'GOV-ADAPTER-002' && item.message.includes('CLAUDE.md') && item.message.includes('governance/overlay.md'))) {
+    throw new Error(`edited adapter message must name the file and governance/overlay.md:${JSON.stringify(editedAdapter.report.diagnostics)}`)
+  }
   writeFileSync(claudeAdapter, originalClaudeAdapter)
   console.log('✅ negative: Claude-only instruction override blocked; neutral overlay remains separate')
 
@@ -1975,6 +1978,8 @@ suite: try {
   const proposedReplay = proposedReplayManifest.ciReplay.find((entry) => (
     entry.event === 'PreToolUse'
     && entry.matcher.split('|').includes('Write')
+    // 有 contentAny 的 hook 只在檔案含那幾個字時才重播;鏡像裡沒有那種檔就一次都不跑,下面的替身等於沒驗到
+    && !entry.contentAny
   ))
   if (!proposedReplay) throw new Error('proposed replay fixture has no PreToolUse write hook')
   const proposedNative = (proposedReplayManifest.hooks[proposedReplay.event] || []).find((entry) => (

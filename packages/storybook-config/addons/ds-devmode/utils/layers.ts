@@ -1,4 +1,5 @@
 import { LAYER_PAGE_SIZE as pageSize, type Layer, type LayerContext, type PickMode } from '../constants'
+import { componentOf } from './component'
 
 // Stop at the story or portal boundary. Never walk into manager or overlay nodes.
 export function isLayer(t: EventTarget | null): t is Element {
@@ -154,6 +155,7 @@ function describe(el: Element): Layer {
     key: layerKey(el),
     tag,
     name: label(el, tag),
+    ...componentOf(el, pick(el, 'component')),
     box: rect && { width: rect.width, height: rect.height },
   }
 }

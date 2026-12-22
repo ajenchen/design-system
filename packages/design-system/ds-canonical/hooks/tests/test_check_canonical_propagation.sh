@@ -113,6 +113,14 @@ const meta = { title: 'Design System/Components/Foo/設計原則' }
 export default meta
 " Write
 expect_exit "E.1.5 allowlist → silent" 0 ""
+run_hook "/r/packages/design-system/src/components/Foo/foo.principles.stories.tsx" "
+const NOTE = '檔頭寫 @principles-rationale: 理由 就放行'
+const meta = { title: 'Design System/Components/Foo/設計原則' }
+export default meta
+export const ForbiddenPatterns = () => <div />
+export const WhenToUse = () => <div />
+" Write
+expect_exit "E.1.5b 標記寫在字串裡(BL-289)→ 照擋" 2 "principles canonical"
 
 echo ""
 echo "=== E.2 L3 primitive import ==="
@@ -239,6 +247,11 @@ run_hook "$E3_SPEC" '## Size
 <!-- @spec-impl-allow: 寫在正文不算 -->
 ' Write
 expect_exit "E.3.3c 標記寫在正文(不是檔頭)→ 照擋" 2 "spec 預設 ≠ 實作預設"
+run_hook "$E3_SPEC" '檔頭可以寫 `<!-- @spec-impl-allow: 理由 -->` 整檔放行。
+## Size
+`size` 預設 `md`
+' Write
+expect_exit "E.3.3d 檔頭的說明文字提到標記(BL-289)→ 照擋" 2 "spec 預設 ≠ 實作預設"
 
 # 13. 違規對照格(knowledge-prune「Hook 判定收窄」(2)):spec 寫 `size` 預設 `md`、tsx 的 defaultVariants 是 'sm' → 擋
 run_hook "$E3_SPEC" '

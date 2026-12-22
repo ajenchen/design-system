@@ -1072,7 +1072,8 @@ try {
     const stripped = writers.map(([name, text]) => [name, text.replace(/demoImages\s*:\s*[^,}\n]+,?\s*/g, '')])
     const controlCaught = stripped.every(([, text]) => callOptions(text).some((call) => !/demoImages\s*:/.test(call)))
     check('寫已提交基準圖的程式(呼叫 prepareVisualBaselineFile)每個 openStory 都明寫 demoImages;拿掉之後的副本會被抓到(對照組)',
-      writers.length >= 2 && implicit.length === 0 && controlCaught,
+      // 查法沒壞的下限 = 查得到現役寫基準的那一支;另一支 peoplepicker-baseline 與它那組截圖 0.1.0-beta.168 一起退場,PeoplePicker 改由 visual-audit 的 curated 兩張守
+      writers.some(([name]) => name === 'visual-audit.mjs') && implicit.length === 0 && controlCaught,
       `寫基準的程式:${writers.map(([name]) => name).join(', ') || '(無 —— 查法壞了)'};沒明寫:${implicit.join(', ') || '無'};對照組抓到=${controlCaught}`)
   }
 

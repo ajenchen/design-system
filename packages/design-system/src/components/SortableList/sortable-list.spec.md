@@ -123,7 +123,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 
 - **拖曳**:按住把手移動 8px 才算開始(只是點一下不會變成拖曳,`DRAG_ACTIVATION_DISTANCE_PX`);其他列即時讓出位置;被拖的列跟著指標、原位半透明(`--opacity-disabled`)。放在原位 = 不呼叫 `onReorder`。
 - **點把手**:不觸發列的動作(把手在可點的列裡時也一樣,含拖完放開那一下)。
-- **點整列**(可點的列):呼叫 `onSelect`。點後綴裡的按鈕只做那顆按鈕的事(後綴自己停止冒泡由按鈕決定;眼睛鈕只切顯示)。
+- **點整列**(可點的列):呼叫 `onSelect`。點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。
 - **選中**:選中底色;滑鼠移到選中列上底色釘住不變(item-anatomy.spec.md「選中 × 互動疊加」)。
 - **焦點框**:可點的列,鍵盤控件聚焦時框畫在整列上(內描邊);把手、後綴按鈕各畫自己的框。
 
@@ -142,7 +142,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 |---|---|---|
 | `Tab` / `Shift+Tab` | — | 每一列依序:鍵盤控件(可點的列)→ 把手 → 後綴按鈕 |
 | `Enter` / 空白鍵 | 鍵盤控件 | `onSelect` |
-| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 移 → 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |
+| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 按一下移一格(要捲動才到得了的也是;跳過鎖定的列)→ 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |
 | `Esc` | 拖曳中(鍵盤或指標) | 只取消拖曳,外層 Popover / Dialog 不關(drag-canonical.md invariant 8)。`SortableList` 拖曳中掛 `Esc` 層:預設掛在清單上;傳 `escapeLayerElement` 就掛在那個元素(面板根)上。浮層守門是從**焦點**往上找這一層(`lib/overlay-escape.ts`),而指標拖曳時焦點可能還在面板裡清單外的控件上(Safari / macOS Firefox 點按鈕不移焦點),所以面板還有別的可聚焦控件時一律傳面板根(DataTable 兩個面板、Tabs 範例都這樣) |
 
 Tab 停靠點是每一列各自的控件(不是「一串一站 + 方向鍵」):`keyboard-model-canonical.md`「列上有小按鈕的一串」的適用範圍只列了側欄、樹、FileUpload 檔案清單等,並明文「其他元件都不在本條」;要套到本元件是新的設計主張,不在本元件決定。

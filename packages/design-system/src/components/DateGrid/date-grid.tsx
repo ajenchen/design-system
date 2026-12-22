@@ -244,7 +244,7 @@ const GAP_CONFIRMS_ATTR = 'data-gap-confirms'
 // ⚠️ **必須定義在 module 層,不能寫成 render 內的 inline 箭頭函式。** 寫成 inline 時每次 render 都是一個
 // 新的 component type,React 會把整個格陣 unmount 再 mount,RDP 內部的焦點/動畫 effect 因此重新設 state,
 // 立刻撞上「Maximum update depth exceeded」(React #185)—— 2026-09-24 第一版就是這樣寫的,storybook
-// 整個 DatePicker range 故事白畫面。同檔的 PreviousMonthButton / NextMonthButton 是葉節點按鈕,沒有這個問題。
+// 整個 DatePicker range 故事白畫面。傳進 RDP `components` 的每一個都一樣,下方 ‹ › 與它們的容器也是。
 // handler 走 context 而不是 props,正是因為 RDP 只給 MonthGrid 固定的那組 props,塞不進額外的。
 interface GridPointerHandlers {
   onMouseOver?: (event: React.MouseEvent<HTMLTableElement>) => void
@@ -268,6 +268,29 @@ function AnchoredMonthGrid(props: React.TableHTMLAttributes<HTMLTableElement>) {
       onClick={onClick}
     />
   )
+}
+
+// ── ‹ › 與單月的容器(date-grid.spec.md「Nav button canonical」)──
+// 必須定義在 module 層,同上方 AnchoredMonthGrid:寫在 render 裡時每次重畫都是新的元件型別,React 把按鈕卸載重建,
+// 鍵盤焦點掉到 <body> —— 按 Enter 翻一個月就得從頁首重新 Tab(2026-12-22 前)。
+//
+// 走 Button 預設 text-foreground(neutral-9;User 2026-05-03 audit:icon-only 的 icon 都用 neutral-9,只有 dismiss 用 45%)。
+// children 必丟棄:RDP 把 <Chevron> 當 children 傳,會跟 startIcon 疊成兩個箭頭。
+// 不 hardcode aria-label:中文走 labels API 正門,RDP 算好後經 {...props} 流入;寫死會蓋掉 consumer 的 labels(2026-07-05)。
+type MonthNavButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>
+
+function PreviousMonthNavButton({ children: _children, ...props }: MonthNavButtonProps) {
+  return <Button variant="text" size="xs" iconOnly startIcon={ChevronLeft} {...props} />
+}
+
+function NextMonthNavButton({ children: _children, ...props }: MonthNavButtonProps) {
+  return <Button variant="text" size="xs" iconOnly startIcon={ChevronRight} {...props} />
+}
+
+// 單月的 ‹ › 容器(navLayout="after"):沿用 RDP 的 Nav(到頭到尾的停用、點擊轉發都在它裡面),但**不當 landmark** ——
+// 否則讀屏地標清單多一筆英文名「Navigation bar」。role="none" 帶著 aria-label 會被瀏覽器還原成地標,所以名稱一起拿掉。
+function MonthNav({ 'aria-label': _ariaLabel, ...props }: React.ComponentProps<typeof Nav>) {
+  return <Nav {...props} role="none" />
 }
 
 // ── 格陣的 class:唯一住處(2026-12-11 從 DayPicker 的 `classNames` 抽到模組層)──
@@ -717,30 +740,14 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       components={{
         // 月曆格陣的錨點(module 層 AnchoredMonthGrid,不可寫成 inline —— 見該處註解)
         MonthGrid: AnchoredMonthGrid,
-        // ── Prev/Next nav(canonical 2026-05-03 v9,DS 一致設計語言)──
-        // User 2026-05-03 audit:icon-only Button 的 icon 都用 neutral-9,只有 dismiss 用 45%
-        // → chevron 不是 dismiss,**走 Button 預設 text-foreground**(neutral-9;2026-12-01 起實色,BL-141),
-        // 不開新 tier 自打嘴(撤銷 v6-v8 用 fg-muted override 的 mistake)。
-        // RDP `PreviousMonthButton / NextMonthButton` override(node_modules/react-day-picker/dist/esm/components/Nav.js)
-        // ⚠️ children: _ 必丟棄(RDP 把 <Chevron> 當 children 傳 → 跟 Button startIcon 重疊變 double chevron)
-        // 2026-07-05 修:此處**不** hardcode aria-label — 中文走上方 labels API 正門,
-        // RDP 算好 labelPrevious()/labelNext() 後經 {...props} 流入 Button;
-        // spread 後 hardcode(07-04 舊修法)= 蓋死 consumer labels 覆寫通道。
-        PreviousMonthButton: ({ className, children: _children, ...props }) => (
-          <Button variant="text" size="xs" iconOnly startIcon={ChevronLeft}
-            className={className} {...props} />
-        ),
-        NextMonthButton: ({ className, children: _children, ...props }) => (
-          <Button variant="text" size="xs" iconOnly startIcon={ChevronRight}
-            className={className} {...props} />
-        ),
-        // 單月的 ‹ › 容器(navLayout="after"):沿用 react-day-picker 的 Nav(到頭到尾不能翻時的停用、點擊轉發都在它裡面),
-        // 但**不當 landmark**:2026-12-04 前兩顆按鈕直接放在月曆裡、沒有 nav 地標;日期選單 / 導覽小月曆裡多一個名叫
-        // 「Navigation bar」(react-day-picker 預設英文名)的地標,讀屏地標清單會多一筆、而且中英夾雜。
-        // role="none" + 拿掉 aria-label:<nav> 允許 role="none"(ARIA in HTML),而帶著 aria-label 的 role="none" 會被瀏覽器還原成地標,所以名稱一起拿掉。
-        Nav: ({ 'aria-label': _ariaLabel, ...props }) => <Nav {...props} role="none" />,
+        // ‹ › 與它們的容器:同樣只能指到模組層元件(見 PreviousMonthNavButton 上方註解)
+        PreviousMonthButton: PreviousMonthNavButton,
+        NextMonthButton: NextMonthNavButton,
+        Nav: MonthNav,
       }}
       {...props}
+      // 根的 lang = 實際用的語系:字串語系不交給 RDP(見上方 locale),它會自己填 en-US,讀屏就用英文語音念中文日期
+      lang={props.lang ?? localeCode}
       // 放在 {...props} 之後:語系字串寫的字與 consumer 的 formatters 已在上方合併(consumer 逐鍵勝過),不被整支蓋掉
       formatters={formatters}
       // 放在 {...props} 之後:本元件對 enter/leave/focus 的記錄與過濾是格陣幾何的不變條件,不可被 consumer 的同名 prop 蓋掉

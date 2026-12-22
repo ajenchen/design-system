@@ -74,6 +74,8 @@ export interface AppShellRegistry {
    * 含 AppShell 外的平台 App Bar(2026-12-01,BL-100;AgentPanel 讀不到 AppShell 的 context,同 portalContainer 的接法)。
    */
   maskContainer?: HTMLElement | null
+  /** 開啟 Right panel 的那個元素(收起時焦點還給它;`./app-shell-aside-focus.ts`)。 */
+  asideOpenerRef: React.MutableRefObject<HTMLElement | null>
 }
 
 export const AppShellRegistryContext = React.createContext<AppShellRegistry | null>(null)

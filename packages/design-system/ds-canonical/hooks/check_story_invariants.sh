@@ -235,7 +235,7 @@ rule_anatomy() {
   FIRST_LINES=$(sed -n '1,3p;3q' <<< "$NEW_CONTENT")
   grep -qE '//[[:space:]]*@anatomy-exempt:' <<< "$FIRST_LINES" && return 0
   if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
-    ON_DISK=$(sed -n '1,3p' "$FILE_PATH" 2>/dev/null || true)
+    ON_DISK=$(governance_real_markers "$(sed -n '1,3p' "$FILE_PATH" 2>/dev/null || true)")
     grep -qE '//[[:space:]]*@anatomy-exempt:' <<< "$ON_DISK" && return 0
   fi
 
@@ -255,11 +255,13 @@ rule_anatomy() {
   # CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)磁碟 = 同一份,相減會全歸零 → 重播照舊整份判。
   BEFORE_SRC="-"; BEFORE_MASKED="-"  # 不用 local:RETURN trap 要讀得到
   if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = "runner-v1" ] && [ "${GOVERNANCE_STATIC_REPLAY:-0}" != "1" ] && [ -f "$FILE_PATH" ] \
-    && ! sed -n '1,3p' "$FILE_PATH" 2>/dev/null | grep -qE '//[[:space:]]*@anatomy-exempt:'; then
+    && ! grep -qE '//[[:space:]]*@anatomy-exempt:' <<< "$(governance_real_markers "$(sed -n '1,3p' "$FILE_PATH" 2>/dev/null)")"; then
     BEFORE_SRC=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before.XXXXXX") || governance_hook_integrity_fail 'story invariant anatomy before-image scratch file unavailable'
     BEFORE_MASKED=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before-masked.XXXXXX") || { rm -f -- "$BEFORE_SRC"; governance_hook_integrity_fail 'story invariant anatomy before-image masked scratch file unavailable'; }
     trap 'rm -f -- "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED"' RETURN
-    cat -- "$FILE_PATH" > "$BEFORE_SRC" || governance_hook_integrity_fail 'story invariant anatomy before-image read failed'
+    local before_text
+    before_text=$(cat -- "$FILE_PATH") || governance_hook_integrity_fail 'story invariant anatomy before-image read failed'
+    governance_real_markers "$before_text" > "$BEFORE_SRC" || governance_hook_integrity_fail 'story invariant anatomy before-image marker scan failed'
     governance_mask_comments < "$BEFORE_SRC" > "$BEFORE_MASKED" \
       || governance_hook_integrity_fail 'story invariant anatomy before-image comment mask failed'
   fi
@@ -637,7 +639,7 @@ ${rationale_trait}"
   local anatomy="${FILE_PATH%.stories.tsx}.anatomy.stories.tsx" anatomy_exports="" anatomy_header=""
   if [ -f "$anatomy" ]; then
     anatomy_exports=$(story_reader_exports "$(cat "$anatomy")") || governance_hook_integrity_fail 'R3 anatomy exports unavailable'
-    anatomy_header=$(awk '/^import[[:space:]]/{exit} /@anatomy-rationale:/{scope=1} scope{print}' "$anatomy")
+    anatomy_header=$(awk '/^import[[:space:]]/{exit} /@anatomy-rationale:/{scope=1} scope{print}' <<< "$(governance_real_markers "$(cat "$anatomy")")")
   fi
   anatomy_has_or_rationale() {
     grep -qxF "$1" <<< "$anatomy_exports" ||

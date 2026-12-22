@@ -19,7 +19,7 @@
 
 `.claude/settings.json` 只登記單一入口 `scripts/run-provider-hook.mjs`,由它依 `packages/design-system/ds-canonical/hooks/registrations.json` 執行 canonical hooks(`packages/design-system/ds-canonical/hooks/`;`.claude/hooks/` 鏡像 2026-08-04 已退役),於 Claude Code lifecycle(PreToolUse / PostToolUse / Stop / SessionStart / UserPromptSubmit)提供**最早的回饋**(寫入當下攔截)。它是 Claude 專屬加速器；最終判定來自 provider-neutral verifier、受保護 CI 與外部 required check，且只有遠端保護已驗證時才可宣稱不可繞過。Hook 計數/預算 SSOT = `session_start_governance_check.sh` Check 7。
 
-**推播(`PushNotification`)**:有能力時每個有實質產出的回合結尾都要推(`stop_self_audit.sh` 推播閘 M6 擋);推播在寫正文**之前**呼叫,正文只寫一次、工具回來後不重述;被 hook 擋下只補缺的那一步、只送更正的那一句,不重送整段。user 原話(2026-12-05)、偏好與閘的判準 → `governance/memory/feedback_push_always_call.md`。
+**推播(`PushNotification`)**:有能力時每個有實質產出的回合結尾都要推(`stop_self_audit.sh` 推播閘 M6 擋);先寫完正文再推播,正文只寫一次,推播之後最多一句、不重述;被 hook 擋下只補缺的那一步、只送更正的那一句,不重送整段。user 原話(2026-12-05)、偏好與閘的判準 → `governance/memory/feedback_push_always_call.md`。
 
 ## Skills / Commands / Memory(Claude 專屬 discovery)
 

@@ -1759,6 +1759,11 @@ if (SELFTEST) {
     !textOnlyErrors.some((e) => e.includes('#第五條')) && !textOnlyErrors.some((e) => e.includes('#第一條')) && textOnlyErrors.some((e) => e.includes('#第三條') && e.includes('沒有任何宣告'))
   if (!coveragePass) ok = false
   console.log(`  ${coveragePass ? '✓' : '✗'} selftest 反方向:沒實作也沒列只有文字的段 → 紅;有實作 / 照實列了的不紅;只有文字的段改過 → 紅;有實作卻列只有文字 → 紅;上層列了只有文字、底下新增一段 → 紅`)
+  // 「檔名:行號」只換行號 = 同一段規則(行號由 owner-claims-invariant C6 守);換檔名、換沒有檔名的數字 = 規則改了
+  const cited = hashSection('主人是 `button/button.tsx:87`,寬度 480。')
+  const citePass = cited === hashSection('主人是 `button/button.tsx:85-90,102`,寬度 480。') && cited !== hashSection('主人是 `button/link.tsx:87`,寬度 480。') && cited !== hashSection('主人是 `button/button.tsx:87`,寬度 640。')
+  if (!citePass) ok = false
+  console.log(`  ${citePass ? '✓' : '✗'} selftest 行號引用:只換行號 → 同一段;換檔名 / 換別的數字 → 規則改了`)
   // 接手不取代(M7 子規則,BL-328):合成產生器接手 TAKE_RULES 三段;TAKE_RULES 也在 ruleCoveragePending 名單上(被接手的段不吃豁免)
   const takeErrs = takeOver.errors.filter((e) => e.includes(TAKE_RULES))
   const takeRedPass = takeErrs.some((e) => e.includes('#產出的寫法') && e.includes('「產出要附前後圖」')) &&

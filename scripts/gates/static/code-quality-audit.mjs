@@ -38,6 +38,7 @@ import { globSync } from 'node:fs'
 import { execFileSync, execSync } from 'node:child_process'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const args = process.argv.slice(2)
 if (args.includes('--selftest')) {
@@ -73,7 +74,7 @@ const FUNCTION_LENGTH_BUDGET = 80
 // 同一條政策,這裡是 CI 那一份。
 // 2026-12-08 select-menu.tsx 拆出 select-menu-unrestricted.ts 後 787 行,降到 cap 以下移除(名單只准縮)。
 const FILE_SIZE_FROZEN = {
-  'AppShell/app-shell.tsx': 838, // 2026-12-22 844 → 838(版面改兩列格線與共用 ref 合成後變短);2026-12-12 846 → 844(BL-382 M-01:標頭外層那段 4 行註解縮成 2 行,改寫成整頁只有一個 banner);2026-12-11 847 → 846(BL-429:多一行 import;一處開發提醒的 if 外層併成同一行 if (process.env.NODE_ENV !== 'production') dsDevWarn(…))
+  'AppShell/app-shell.tsx': 832, // 2026-12-22 838 → 832(⌘. 的登記拆成 app-shell-aside-shortcut.ts);2026-12-22 844 → 838(版面改兩列格線與共用 ref 合成後變短);2026-12-12 846 → 844(BL-382 M-01:標頭外層那段 4 行註解縮成 2 行,改寫成整頁只有一個 banner);2026-12-11 847 → 846(BL-429:多一行 import;一處開發提醒的 if 外層併成同一行 if (process.env.NODE_ENV !== 'production') dsDevWarn(…))
   'AgentPanel/agent-panel-fab.tsx': 957,
 }
 const frozenKey = (f) => path.relative(`${DS_ROOT}/components`, f).split(path.sep).join('/')
@@ -121,9 +122,9 @@ function checkAny(f) {
     const line = lines[i]
     // Skip comments at line start / line-allow marker present
     if (/^\s*\/\//.test(line) || /^\s*\*/.test(line)) continue
-    if (/any-allow/.test(line)) continue
+    if (/any-allow/.test(realMarkers(line))) continue
     // Look 1 line above for any-allow marker
-    if (i > 0 && /any-allow/.test(lines[i - 1])) continue
+    if (i > 0 && /any-allow/.test(realMarkers(lines[i - 1]))) continue
 
     // Patterns: `: any` or `as any` or `<any>` or `any[]` or `Record<string, any>`
     const matches = [
@@ -155,7 +156,7 @@ function checkFileSize(f) {
   const content = fs.readFileSync(f, 'utf-8')
   // Exemption marker:前 20 行有 `// code-quality-allow: file-size {rationale}` → skip
   const head = content.split('\n').slice(0, 20).join('\n')
-  if (/code-quality-allow:\s*file-size/i.test(head)) return
+  if (/code-quality-allow:\s*file-size/i.test(realMarkers(head))) return
   // `wc -l` 口徑(SKILL 表列 2):以換行結尾的檔,split 會多出最後一個空字串 —— 舊寫法把剛好 800 行的檔算成 801(量具差一)
   const lineCount = content.split('\n').length - (content.endsWith('\n') ? 1 : 0)
   const key = frozenKey(f)
@@ -195,7 +196,7 @@ function checkLongFunctions(f) {
     // (2026-05-18 widened from 3 → 20 per codex Phase B F6: Tabs marker:242 命中:247 distance 5+ /
     //  Chip marker:220 命中:225 distance 5+ — 原 3-line window 漏抓)
     const exemptWindow = lines.slice(Math.max(0, i - 20), i).join('\n')
-    if (/code-quality-allow:\s*long-function/i.test(exemptWindow)) continue
+    if (/code-quality-allow:\s*long-function/i.test(realMarkers(exemptWindow))) continue
     // Look for opening { on this line or within next 5 lines
     let openLine = -1
     for (let j = i; j < Math.min(lines.length, i + 5); j++) {
@@ -263,7 +264,7 @@ function checkDeadExports() {
       const lines = content.split('\n')
       let exempted = false
       for (let i = 0; i < lines.length; i++) {
-        if (/code-quality-allow:\s*dead-export/i.test(lines[i])) {
+        if (/code-quality-allow:\s*dead-export/i.test(realMarkers(lines[i]))) {
           for (let j = i; j < Math.min(lines.length, i + 4); j++) {
             if (new RegExp(`export[^\\n]*\\b${name}\\b`).test(lines[j])) {
               exempted = true

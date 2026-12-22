@@ -148,6 +148,13 @@ const Checkbox = React.forwardRef<
     const generatedId = React.useId()
     const inputId = idProp ?? (insideGroup ? generatedId : (fieldCtx?.id ?? generatedId))
 
+    // Field 的錯誤與必填(field.spec.md「驗證與 aria 屬性」)。只在成立時帶 key:明寫 undefined 會蓋掉 Radix 由 required 算出的 aria-required。
+    // 群組裡的選項不帶必填 —— 必填是整組的,每格各帶會變成「每一項都要勾」(同 agent-panel.tsx 複選題)
+    const fieldStateAria: React.AriaAttributes = {
+      ...(fieldCtx?.invalid ? { 'aria-invalid': true, 'aria-errormessage': fieldCtx.errorId } : {}),
+      ...(fieldCtx?.required && !insideGroup ? { 'aria-required': true } : {}),
+    }
+
     // 2026-06-08 SSOT cascade:disabled + mode 經 resolver hook(原 raw prop → <Field disabled>/<Field mode="view"> 漏 cascade)
     const resolvedDisabled = useResolvedFieldDisabled(disabled)
     const resolvedMode = useResolvedFieldMode({ mode, disabled, readOnly })
@@ -209,10 +216,17 @@ const Checkbox = React.forwardRef<
       const isChecked = resolvedChecked === true
       // a11y(2026-07-17 d10i2):BooleanValueIcon 帶 aria-hidden → 裸 span 在 a11y tree 無名,
       // 布林值對螢幕閱讀器完全消失。給 view 容器 role="img" + aria-label 承載值語意;consumer 若自帶 aria-label 則優先。
-      const viewAriaLabel = (restDomProps as { 'aria-label'?: string })['aria-label'] ?? booleanValueLabel(isChecked)
+      const consumerLabel = (restDomProps as { 'aria-label'?: string })['aria-label']
+      const viewAriaLabel = consumerLabel ?? booleanValueLabel(isChecked)
+      // Field 裡:欄位標籤 + 值(aria-labelledby 指回自己 = 接上自己的 aria-label)→「已同意條款 是」。
+      // 群組裡的選項不接:欄位標籤是整組的名字,已由群組帶
+      const namedByField = shouldSuppressLabel && consumerLabel == null && fieldCtx?.labelId != null
+      const viewId = idProp ?? (namedByField ? generatedId : undefined)
       return (
         <span
+          {...(namedByField ? { 'aria-labelledby': `${fieldCtx.labelId} ${viewId}` } : {})}
           {...restDomProps}
+          id={viewId}
           // 沒有框的值:單獨放進 Field 時掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」);
           // CheckboxGroup 裡的選項不掛(那是一組選項列,不是這一欄的值)
           {...fieldFramelessValueProps(framelessInField)}
@@ -238,14 +252,15 @@ const Checkbox = React.forwardRef<
       const boxSize = resolvedBoxSize
       return (
         <div
+          {...fieldStateAria}
+          aria-describedby={fieldCtx?.descriptionId}
           {...(restDomProps as React.HTMLAttributes<HTMLDivElement>)}
           ref={ref as React.Ref<HTMLDivElement>}
           id={inputId}
           role="checkbox"
-          aria-checked={isChecked}
+          aria-checked={resolvedChecked === 'indeterminate' ? 'mixed' : isChecked}
           aria-readonly="true"
           aria-labelledby={fieldCtx?.labelId}
-          aria-invalid={fieldCtx?.invalid || undefined}
           data-readonly="true"
           // Field 家族控件宿主標記(同 Input / Select 等 wrapper):唯讀焦點只認鍵盤的判斷靠它認出「這是唯讀欄位」(lib/pointer-focus-guard.ts isInReadonlyField)
           data-field-mode="readonly"
@@ -278,6 +293,7 @@ const Checkbox = React.forwardRef<
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}
         aria-describedby={fieldCtx?.descriptionId}
+        {...fieldStateAria}
         className={cn(checkboxBoxClass(size, color), className)}
         // 沒有框的值:單獨放進 Field 時掛記號(同上方 view 分支;CheckboxGroup 裡的選項不掛)
         {...fieldFramelessValueProps(framelessInField)}

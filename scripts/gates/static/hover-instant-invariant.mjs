@@ -72,6 +72,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
 /** escape 註解要寫在過渡那一行上方幾行內 */
@@ -265,7 +266,7 @@ const parse = (source, path) => {
   return sf
 }
 
-const isEscaped = (lines, line) => lines.slice(Math.max(0, line - LOOKBACK), line + 1).some((l) => ESCAPE.test(l))
+const isEscaped = (lines, line) => lines.slice(Math.max(0, line - LOOKBACK), line + 1).some((l) => ESCAPE.test(realMarkers(l)))
 
 /**
  * 一個檔裡:
