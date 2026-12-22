@@ -17,7 +17,7 @@ import {
   type CategoricalHue,
 } from '@/design-system/tokens/categorical-color'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Tag/設計規格',
@@ -168,7 +168,7 @@ export const Overview = {
           {VARIANTS.map((v) => (
             <div key={v} className="flex items-center gap-4">
               <div className="w-28 shrink-0"><Tag color={v}>Design</Tag></div>
-              <span className="text-caption text-fg-secondary">{VARIANT_DESC[v]}</span>
+              <SpecLabel tone="secondary">{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
         </div>
@@ -270,7 +270,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[
                 { c: Z.pad, l: 'Tag 內距' },
                 ...(withIcon ? [{ c: Z.icon, l: 'Icon' }] : []),
@@ -283,7 +283,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={28} color={Z.pad} label="px-1" sub={`${s.tagPxVal}px`} />
@@ -369,9 +369,9 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="淡色與實心的字色" description="淡色標籤的有色文字用色階 7，中性色用 foreground。實心底用色階 6，yellow、amber、lime 配深色文字，其餘配白字。" />
-
-      {/* Subtle */}
+      <ExampleSection title="淡色與實心的字色" description="淡色標籤的有色文字用色階 7，中性色用 foreground。實心底用色階 6，yellow、amber、lime 配深色文字，其餘配白字。">
+        {/* Subtle */}
+      </ExampleSection>
       <ExampleSection title="Subtle（預設）">
         <DocTable align="middle">
             <thead>
@@ -392,16 +392,16 @@ export const ColorMatrix = {
                       <Tag color={v} icon={Hash}>Frontend</Tag>
                     </Td>
                     <Td>
-                      <span className="inline-flex items-center gap-1.5 text-caption">
+                      <SpecLabel className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
                         <span className="font-mono text-fg-secondary">{c.bg}</span>
-                      </span>
+                      </SpecLabel>
                     </Td>
                     <Td>
-                      <span className="inline-flex items-center gap-1.5 text-caption">
+                      <SpecLabel className="inline-flex items-center gap-1.5">
                         <Swatch value={c.text} size="md" />
                         <span className="font-mono text-fg-secondary">{c.text}</span>
-                      </span>
+                      </SpecLabel>
                     </Td>
                   </tr>
                 )
@@ -431,15 +431,15 @@ export const ColorMatrix = {
                       <Tag color={v} icon={Hash} solid>Bug</Tag>
                     </Td>
                     <Td>
-                      <span className="inline-flex items-center gap-1.5 text-caption">
+                      <SpecLabel className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
                         <span className="font-mono text-fg-secondary">{c.bg}</span>
-                      </span>
+                      </SpecLabel>
                     </Td>
                     <Td>
-                      <span className="inline-flex items-center gap-1.5 text-caption">
+                      <SpecLabel className="inline-flex items-center gap-1.5">
                         <span className="font-mono text-fg-secondary">{c.text}</span>
-                      </span>
+                      </SpecLabel>
                     </Td>
                   </tr>
                 )
@@ -490,51 +490,51 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="搭配欄位時選擇同名尺寸。lg 與 md 的標籤等大，高度獨立於欄位。" />
-
-      {/* Token comparison table */}
-      <DocTable>
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : sz === 'lg' ? '（= md alias）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            {([
-              { label: '高度', tokenKey: undefined as string | undefined, valFn: (s: SizeSpec, sz: SizeKey) => ({ token: sz === 'sm' ? 'h-5' : 'h-6', value: s.height }) },
-              { label: 'Tag 內距', tokenKey: 'tagPx', valFn: (s: SizeSpec) => ({ token: s.tagPx, value: `${s.tagPxVal}px` }) },
-              { label: 'Text 內距', tokenKey: 'textPx', valFn: (s: SizeSpec) => ({ token: s.textPx, value: `${s.textPxVal}px` }) },
-              { label: '字體', tokenKey: undefined, valFn: (s: SizeSpec) => ({ token: s.fontToken, value: s.font }) },
-              { label: '字重', tokenKey: undefined, valFn: (s: SizeSpec) => ({ token: s.weightToken, value: s.weight }) },
-              { label: 'Icon', tokenKey: undefined, valFn: (s: SizeSpec) => ({ token: `${s.icon}px`, value: '統一不分 size' }) },
-            ]).map((row) => (
-              <tr key={row.label}>
-                <Td>{row.label}</Td>
-                {SIZES.map((sz) => {
-                  const spec = SIZE_SPECS[sz]
-                  const { token, value } = row.valFn(spec, sz)
-                  return (
-                    <Td key={sz} mono>
-                      <div className="text-fg-secondary">{token}</div>
-                      {value && <SpecLabel as="div">{value}</SpecLabel>}
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-            {/* Dismiss specs */}
-            <tr>
-              <Td>Dismiss hover 背景</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">18px</div>
-                  <SpecLabel as="div">呼吸空間 {sz === 'sm' ? '1px' : '3px'}</SpecLabel>
-                </Td>
+      <ExampleSection title="Size Token 對照" description="搭配欄位時選擇同名尺寸。lg 與 md 的標籤等大，高度獨立於欄位。">
+        {/* Token comparison table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : sz === 'lg' ? '（= md alias）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {([
+                { label: '高度', tokenKey: undefined as string | undefined, valFn: (s: SizeSpec, sz: SizeKey) => ({ token: sz === 'sm' ? 'h-5' : 'h-6', value: s.height }) },
+                { label: 'Tag 內距', tokenKey: 'tagPx', valFn: (s: SizeSpec) => ({ token: s.tagPx, value: `${s.tagPxVal}px` }) },
+                { label: 'Text 內距', tokenKey: 'textPx', valFn: (s: SizeSpec) => ({ token: s.textPx, value: `${s.textPxVal}px` }) },
+                { label: '字體', tokenKey: undefined, valFn: (s: SizeSpec) => ({ token: s.fontToken, value: s.font }) },
+                { label: '字重', tokenKey: undefined, valFn: (s: SizeSpec) => ({ token: s.weightToken, value: s.weight }) },
+                { label: 'Icon', tokenKey: undefined, valFn: (s: SizeSpec) => ({ token: `${s.icon}px`, value: '統一不分 size' }) },
+              ]).map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const spec = SIZE_SPECS[sz]
+                    const { token, value } = row.valFn(spec, sz)
+                    return (
+                      <Td key={sz} mono>
+                        <div className="text-fg-secondary">{token}</div>
+                        {value && <SpecLabel as="div">{value}</SpecLabel>}
+                      </Td>
+                    )
+                  })}
+                </tr>
               ))}
-            </tr>
-          </tbody>
-        </DocTable>
+              {/* Dismiss specs */}
+              <tr>
+                <Td>Dismiss hover 背景</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">18px</div>
+                    <SpecLabel as="div">呼吸空間 {sz === 'sm' ? '1px' : '3px'}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+            </tbody>
+          </DocTable>
 
-      {/* Visual preview */}
+        {/* Visual preview */}
+      </ExampleSection>
       <ExampleSection title="預覽">
         <DocTable align="middle">
             <thead><tr>
@@ -570,13 +570,12 @@ export const SizeMatrix = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="list-disc pl-5">
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
         <li>一般標籤不佔 Tab 順序。文字截斷時可按 Tab 聚焦，查看完整名稱。</li>
         <li>傳入 <code>onRemove</code> 後，移除鈕的讀屏名稱包含標籤文字。可用 Tab 聚焦，以 Enter 或空白鍵移除。</li>
         <li>狀態須有文字或圖示輔助辨識。實際使用時檢查字色和底色的對比，有色標籤並非每種組合都達到 4.5:1。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

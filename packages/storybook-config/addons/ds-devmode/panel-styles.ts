@@ -50,6 +50,7 @@ export const panelStyles = `
   & .trail {display:grid;gap:1px;max-height:195px;overflow:auto;margin-block:6px;border:1px solid var(--line);border-radius:7px;padding:4px}
   & .trail button, & .trail [aria-current] {display:flex;align-items:center;justify-content:start;gap:6px;text-align:left;padding:5px 8px}
   & .trail [aria-current] {color:var(--token);background:var(--chip);border-radius:5px;font-weight:600}
+  & .trail [aria-current] .component {background:var(--paper)}
   & .trail small {color:var(--sub);margin-left:auto;white-space:nowrap;font-size:11px}
   & .trail code {color:var(--sub);font-size:11px}
   & .parts {margin-top:7px;gap:9px}

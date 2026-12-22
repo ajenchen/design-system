@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0e4b067e75a8284afc26f88a43ffb542b450a12b814283960c2cac2e96bb6f7f",
   "files": [
     {
-      "hash": "sha256:8858dc24122dcdc25c4efbb260726761500d28120e0add813ef2a06097f0991a",
+      "hash": "sha256:9339d44d069bde62a462ce957f083894c9d903814382c2e97f834e74d86fdcf9",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 57761,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d833b649e0e345696a517e7ed48fd32b065411b25565ea10fdcabda6930d6cbf",
+      "hash": "sha256:f9f46204a2925e4573f107d37640538c048a2ab0709b254581bcf8dffcda334d",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 138499,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:e2ba90a8742182c51ee682038bed650d6034ea37b11d436b2abacf5c23e5519a",
+  "inputDigest": "sha256:455a0a3b9114d7e1dcd1527f8158d052b551dd29e28fb1791c83749f0cd844c0",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:ef710ec132c1149f5ecd7a4a6fcd53d4425bc320d76741bd271bdc6a78d30de5",
+  "snapshotDigest": "sha256:56192358a668efb9c38950efbd3d6722a46b30488617228a0ee2d52d5e4116cd",
   "sources": [
     {
       "hash": "sha256:a6c8e8b043fe9f6e6b00c5869eb3d6177fd93db8b887b846165996c04151a3a4",
@@ -677,7 +677,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:4ddd9910f434c50904c9b57c46d1542b4ce8ed9193a6879f7a26c5642d9176a9",
+      "hash": "sha256:a9702785e31f1d3e51313911c0b56005a2fa69467174af38bdc199a073c14827",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:57cf6836c725256975bd3c0d515e725555188db16704385f89bfb37f70b99867",
+      "hash": "sha256:20df0a8be8abf175c3682cc672358a34386ad361d0051eda1cd153469eb72c5d",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:f7549a14e3c01e9a6df4c00d8119ab4a9ef406d07bfb964d8a2bbd6e01d771e0",
+      "hash": "sha256:3b7f9e42eccc99c5c85d7e169a93eb56d99d0f97890bf133604e89f67667933d",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1244,8 +1244,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 29,
-      "hash": "sha256:57bf3ee1a5a33860d46a59bb8610cd715a545124de1d407f316189825ef2277b",
+      "files": 30,
+      "hash": "sha256:c1a13f47a47d76b6b32bea602fcd7fe098a9cb66895c890d6b5e5d7aa11980dc",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1262,12 +1262,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e78aa5d0d6db352ece56ea973593445dbec3549ca844352bb158e0768a737dce",
+      "hash": "sha256:8c14c71c71a55b2d8fa5c518fd457eb6e9d03b288b310ae3b92d2ba1808b99fd",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 37571,
+      "size": 37747,
       "type": "file"
     },
     {
@@ -2122,7 +2122,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:e0dcc982605131d691bed71e48796d121016ea50da0a8db3b41ad0e664f6f870",
+      "hash": "sha256:188e01446056dcd0c1cec2cc7020e426e56bb2bdcb3132d19a6ed5bcdca55cc9",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3525,7 +3525,7 @@
         "scripts/generated/"
       ],
       "files": 1009,
-      "hash": "sha256:2eb7675bff3547f0a29be696e829598c20a80192b3266a66ad3b9b682b5f2c46",
+      "hash": "sha256:6b55ace66539510f5391897999171e15b74ee034052fdb1dfa006f02eb64d8ea",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

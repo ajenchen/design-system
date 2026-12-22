@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { lstat, mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { basename, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { checkFlow } from './check-flow.mjs'
 import { pool } from './shot-cache.mjs'
+import { launchBrowser } from './browser.mjs'
 import { loadedFiles, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 
 const viewport = { width: 1440, height: 900 }
@@ -563,9 +563,8 @@ export function workers(value = process.env.UI_FLOW_WORKERS) {
 }
 
 export function launch() {
-  const { chromium } = createRequire(resolve('package.json'))('playwright')
   // 關閉局部重繪，避免重播時相鄰圓角邊框的反鋸齒相差一階。
-  return chromium.launch({ args: ['--disable-partial-raster'] })
+  return launchBrowser({ args: ['--disable-partial-raster'] })
 }
 
 async function main([url, source, dest, mode, extra]) {

@@ -139,6 +139,10 @@
     @apply document-gap-tight;
   }
 }
+/* 可展開的段落:開關是一行連結,內容照一疊說明排 */
+@utility document-summary {
+  @apply document-measure document-link font-sans text-body-lg;
+}
 @utility document-quote {
   @apply document-text border-s-2 border-border ps-3 text-fg-secondary;
 }
@@ -179,11 +183,9 @@
   & > :where(thead, tbody, tfoot) > :where(tr) > :where(th) {
     @apply bg-muted font-normal text-fg-secondary;
   }
-  & > :is(thead, tbody, tfoot) > tr > :is(th, td) {
-    @apply document-inline;
-  }
+  /* 只管格子裡的程式碼;連結不管 —— 單頁的格子會放元件範例(連結按鈕、麵包屑),說明用的連結由 StoryLink / document-inline 給 */
   & > :is(thead, tbody, tfoot) > tr > :is(th, td) code {
-    @apply text-caption;
+    @apply document-code text-caption;
     line-height: inherit;
   }
 }

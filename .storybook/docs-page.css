@@ -54,8 +54,9 @@
     & li > :is(ul, ol) { @apply document-gap-tight; }
     & li > :is(ul, ol) { @apply document-list; margin-block-end: 0; }
     & tr { border: 0; background: none; }
+    & :is(td, th) a { @apply document-link; }
 
-    /* Storybook 給行內程式碼的外框與外距 */
-    & :not(pre) > code { border: 0; margin: 0; }
+    /* Storybook 給行內程式碼的外框、外距與上下內距 */
+    & :not(pre) > code { border: 0; margin: 0; padding-block: 0; }
   }
 }

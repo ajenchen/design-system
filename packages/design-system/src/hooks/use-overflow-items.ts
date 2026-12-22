@@ -548,7 +548,7 @@ function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): bo
  *
  * ── 直向 ──
  *   `useOverflowCollapse({ orientation: 'vertical' })`:直排的圖示欄(App Bar)量高度收進「更多」(2026-12-22 workspace UP-54)。常駐的項目
- *   (內建 app、永遠看得到的商店入口)不註冊就好,照常量、不收。範例 `action-bar.stories.tsx`「直向:放不下時收進更多」。
+ *   (內建 app、永遠看得到的商店入口)不註冊就好,照常量、不收;自己寫死高度的加 `shrink-0`。範例 `action-bar.stories.tsx`「直向:放不下時收進更多」。
  *
  * ── 前提 ──
  *   - 項目、觸發鈕、分隔線都是容器的**直接子項**,同一排 flex、間距用 `gap`(`ButtonGroup` 就是)。中間不得夾 `display: contents` 的包裝。

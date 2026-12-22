@@ -252,6 +252,8 @@ style_case block '<Tabs><p style={{ gap: 12 }} className="flex items-center gap-
 style_case silent '<div style={{ width: `${W}%`, height: 240, padding: pad, margin: "0 auto", gap, transform: "translateX(16px)" }} />' "ST5. 資料算出來的值、尺寸、位移 → silent"
 style_case silent '<div style={{ padding: "var(--layout-space-loose)", marginTop: "calc(100% - 12px)", paddingLeft: 1 }} />' "ST6. token、calc、1px → silent"
 style_case silent '<div style={{ display: "flex", alignItems: "center", gap: 8 }}><Truck />運送中</div>' "ST7. gap 8 在 style 裡看不出是不是微間距 → 不擋"
+style_case silent '<p style={{ padding: `${x}px 12px`, gap: `${x}px` }}>x</p>' "ST9. 含插值的樣板字串 → silent"
+style_case block '<p style={{ padding: `12px 16px` }}>x</p>' "ST10. 沒有插值的樣板字串 = 寫死 → BLOCK"
 style_case silent '<Chart style={{ data: { padding: 16 } }} margin={{ top: 16 }} />' "ST8. 巢狀設定物件、不是 style 的參數 → silent"
 
 # 一行字與它自己的圖示 / 色點、一排按鈕、文字骨架(2026-12-22;registry inline_label / button-row / skeleton-lines)
@@ -268,9 +270,23 @@ micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><B
 micro_case block '<div className="flex items-center gap-2"><Truck size={16} />{rows.map((r) => <span key={r}>{r}</span>)}</div>' "IL9. 後面是一串 → BLOCK"
 micro_case block '<div className="flex items-center gap-2"><Avatar size={24} />運送中</div>' "IL10. 不是圖示 → BLOCK"
 micro_case block '<p className="flex items-center gap-2 p-4"><Truck size={16} />運送中</p>' "IL11. 同一個元素混了 p-4 → BLOCK"
+for opaque in '{children}' '{actions}' '{renderToolbar()}' '{row.actions}' '{open && children}'; do
+  micro_case block "<div className=\"flex items-center gap-2\"><Truck size={16} />$opaque</div>" "IL12. 圖示 + 看不出畫什麼的 $opaque → BLOCK"
+done
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><a href="/a">A</a><a href="/b">B</a><a href="/c">C</a></div>' "IL13. 圖示 + 三個連結是一排並列 → BLOCK"
+for text in '{label}' '{row.name}' '{rows.length} 筆' '{formatDate(row.at)}' '{open ? "展開" : "收合"}' '<span>{label}</span>'; do
+  micro_case silent "<div className=\"flex items-center gap-2\"><Truck size={16} />$text</div>" "IL14. 圖示 + 單純文字 $text → silent"
+done
 micro_case silent '<div className="flex gap-2"><Button variant="tertiary">存成草稿</Button><Button variant="primary">送出訂單</Button></div>' "BR1. 一排按鈕 gap-2 → silent"
 micro_case block '<div className="flex items-center gap-2"><Input aria-label="搜尋訂單" /><Button>篩選</Button><Button>建立訂單</Button></div>' "BR2. 搜尋框與按鈕同一個 gap-2 → BLOCK"
 micro_case block '<div className="flex gap-4"><Button>存成草稿</Button><Button>送出訂單</Button></div>' "BR3. 按鈕間 16px → BLOCK"
+for opaque in '{children}' '{actions}' '{rows.map(renderAction)}'; do
+  micro_case block "<div className=\"flex gap-2\"><Button>存成草稿</Button><Button>送出訂單</Button>$opaque</div>" "BR4. 按鈕 + $opaque → BLOCK"
+done
+micro_case silent '<div className="flex gap-2"><Button>存成草稿</Button>{open && <Button variant="primary">送出訂單</Button>}</div>' "BR5. 有條件的按鈕 → silent"
+for opaque in '{children}' '{rows.map(renderCard)}'; do
+  micro_case block "<div className=\"flex flex-col gap-2\">{open && <Skeleton />}$opaque</div>" "SK4. 骨架 + $opaque → BLOCK"
+done
 micro_case silent '<div role="status" className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>' "SK1. 骨架直排 gap-2 → silent"
 micro_case block '<div className="flex flex-col gap-2"><Skeleton className="h-8" /><p>訂單</p></div>' "SK2. 骨架混內容 → BLOCK"
 micro_case block '<div className="flex flex-col gap-2"><section>A</section><section>B</section></div>' "SK3. 一般內容塊 → BLOCK"

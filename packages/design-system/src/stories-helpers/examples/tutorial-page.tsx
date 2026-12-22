@@ -33,7 +33,7 @@ import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescriptio
  * 機械:`scripts/gates/static/tutorial-page-invariant.mjs`(教學頁沒用本支、自抄 Section / Rule、手寫段落 / 規則間距、頁根自帶寬度 → 紅)。
  */
 
-export { DocText, DocTable, Td, Th } from './document'
+export { DocDetails, DocText, DocTable, Td, Th } from './document'
 export { DocList as TutorialList, type DocListProps as TutorialListProps } from './document'
 export { SectionTitle, SectionDescription } from './section-heading'
 

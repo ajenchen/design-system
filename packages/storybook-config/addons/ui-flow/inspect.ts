@@ -378,7 +378,6 @@ export function connectFrame(
       inner.emit(event('pick-point'), {
         ...target,
         expectedName: layers?.spec.recorded,
-        ancestor: layers && target !== point ? { tag: layers.spec.tag, rect: layers.spec.rect } : undefined,
       })
       const doc = frame.contentDocument
       // Native smooth scrolling can outlast fonts and CSS transitions.
