@@ -2,6 +2,11 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「兩顆按鈕是兩件事、兩個位置。「恢復預設」= 回到**產品存的那一份**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「「清除全部」= 清掉全部條件(篩選回到 `createEmptyFilterTree(mode)`、排序回到 `[]`),「加篩選 / 加排序」那一排**靠最右**(左右兩端對齊,右緣貼 SurfaceBody 內距右緣)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「**鍵盤刪掉一條後焦點**(篩選面板、排序面板同一條;順序的 owner = `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」):下一條的刪除鈕 → 上一條的 → 刪光 =「加篩選 / 加排序」;巢狀只在同一個群組裡接,群組刪光 = 那個群組的「加入巢狀篩選」;移除空群組 = 下一個群組(→ 上一個)的第一顆刪除鈕 →「加入篩選器」。」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「篩選值的標籤 × 不是落點」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件的值選了又全部取消(`[]`)= 沒填,照上一條 pass-through」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
  *        `packages/design-system/src/components/DataTable/data-table.spec.md` L4「Header 恢復預設 / 清除全部」:

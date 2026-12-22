@@ -21,6 +21,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「都沒有:10 列」 value:I61_UNBOUNDED_ROWS
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline create row 「- **高度** = 這張表的標準列高 `dataTableStandardRowHeight(size, standardRowHeight)`(與 data row 精確同高」
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta

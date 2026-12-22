@@ -13,6 +13,12 @@
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「開著時按 ⌥T / Alt+T,焦點進 Toast、`Tab` 走到 `action` 與 ×,離開後回對話框裡原本那一格」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「這時按 `Esc` 只離開 Toast(同一下 sonner 收合展開的清單),對話框留著,再按一下才關」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「沒開搜尋 = 沒有輸入框,寫在觸發區本身」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#結構 「條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法),也可以條件渲染;DS 攤平後只認 `BreadcrumbItem`」
+ * @implements packages/design-system/src/components/Select/select.spec.md#邊界案例 「**值不在選項裡**(選項還沒載入、或那一項已經下架):觸控原生選單顯示那個值本身」
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上

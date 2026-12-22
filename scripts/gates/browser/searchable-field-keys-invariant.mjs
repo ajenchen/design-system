@@ -2,6 +2,7 @@
 // @font-independent: Range 量的是選中人名的字寬與左緣,人名是英文(Alice Chen),而且拿同寬單人欄位的同一個名字當對照,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「hug 欄位打開前後、打的字沒超過那段值之前欄寬不變」
  * @gate-contract
  *   保證: 可搜尋的選單欄位(Select / Combobox / PeoplePicker;欄位內搜尋與浮層內搜尋兩條路)在「欄位上的按鍵與值的顯示」這五件事上照規格走
  *        —— 待辦總帳 2026-09-25-interaction-and-hover-remediation.md K1–K4:

@@ -1826,14 +1826,15 @@ if (SELFTEST) {
   const KL_REF = `${KL}#有實作的一段`
   const klDecl = { file: KL, anchor: '有實作的一段', quote: '第一句有檢查在守', ref: KL_REF }
   const KJ = 'infra/governance/synthetic-kl.json'
-  const kjBase = JSON.stringify({ steps: [{ id: 'merge', done: ['合併前要有同意。', '合併後讀回。'] }] })
+  const kjBase = JSON.stringify({ steps: [{ id: 'merge', done: ['合併前要有同意。', '合併後讀回。'], enforce: true, retries: 3 }, { id: 'publish', enforce: false }] })
   const KH = 'packages/design-system/ds-canonical/skills/synthetic-kl/references/historical-bugs.md'
+  const kjWhole = { file: KJ, anchor: 'steps.id=merge', quote: '合併前要有同意。', ref: `${KJ}#steps.id=merge` }
   const kjDecl = { file: KJ, anchor: 'steps.id=merge.done', quote: '合併前要有同意。', ref: `${KJ}#steps.id=merge.done` }
-  const klJudge = ({ head = klBase, json = kjBase, decls = [klDecl], textOnly = [], pending = [KL], touched = [], extra = [], history = '', baseHistory = '' }) => {
-    const read = (path) => (path === KL ? head : path === KJ ? json : path === KH ? `# 沿革\n\n${history}\n` : null)
+  const klJudge = ({ head = klBase, base = klBase, json = kjBase, decls = [klDecl], textOnly = [], pending = [KL], touched = [], extra = [], history = '', baseHistory = '', registry = '' }) => {
+    const read = (path) => (path === KL ? head : path === KJ ? json : path === KH ? `# 沿革\n\n${history}\n` : path === REGISTRY_FILE ? JSON.stringify({ textOnlyRules: [{ reason: registry }] }) : null)
     const all = [...decls, kjDecl]
     const { units } = ruleUnits([{ file: KL }], read, new Set(all.map((d) => d.ref)), new Set(textOnly.filter((e) => !('quote' in e) && e.rest !== true).map((e) => e.ref)))
-    const changedUnits = changedRuleUnits([...units, ...extraDeclaredUnits([{ file: KL }], all, read)], (path) => (path === KL ? klBase : path === KJ ? kjBase : path === KH ? `# 沿革\n\n${baseHistory}\n` : null), new Set([KL, KJ, KH]), read)
+    const changedUnits = changedRuleUnits([...units, ...extraDeclaredUnits([{ file: KL }], all, read)], (path) => (path === KL ? base : path === KJ ? kjBase : path === KH ? `# 沿革\n\n${baseHistory}\n` : null), new Set([KL, KJ, KH, REGISTRY_FILE]), read)
     // 兩支實作 a / b 都宣告同一段;extra = 合併基底有、這個 PR 拿掉的宣告
     const programs = ['a.mjs', 'b.mjs'].map((program) => ({ program, decls: all, touched: touched.includes(program) })).concat(extra)
     return { changed: changedUnits.map(({ unit }) => unit.ref.split('#')[1]), errors: judgeChangedRules({ changed: changedUnits, pendingFiles: new Set(pending), fragments: { decls: all, textOnly: textOnlyFragments(textOnly), rest: textOnlyRest(textOnly) }, programs, read }).errors }
@@ -1846,6 +1847,7 @@ if (SELFTEST) {
   const NEW_SECTION = `${klBase}\n## 新的一段\n\n新的規定要檢查。新的說明。\n`
   const NEW_REF = `${KL}#新的一段`
   const newDecl = { file: KL, anchor: '新的一段', quote: '新的規定要檢查', ref: NEW_REF }
+  const TITLED = klBase.replace('有實作的一段', '列尾可以比 24 高')
   const RENAMED = addThird.replace('## 有實作的一段', '## 改名的一段')
   const rest = (reason, ref = KL_REF) => [{ ref, rest: true, reason }]
   const klCases = [
@@ -1870,15 +1872,28 @@ if (SELFTEST) {
     ['沿革檔的一句搬進有實作的段(= 新規定)', { head: addThird, baseHistory: '第三句是新規定。' }, ['有實作的一段'], ['多了「第三句是新規定', 'a.mjs、b.mjs']],
     ['全新的一段有實作、整段判過(沒有改前的字可引)', { head: NEW_SECTION, decls: [klDecl, newDecl], textOnly: rest('兩支只看新句的前半', NEW_REF) }, ['新的一段'], []],
     ['改名的段順手改一句、整段判過沒引改了的字', { head: RENAMED, decls: [{ ...klDecl, anchor: '改名的一段', ref: `${KL}#改名的一段` }], textOnly: rest('只是改名', `${KL}#改名的一段`) }, ['改名的一段'], ['沒有用「」引出']],
-    ['有實作的段刪一句、兩支都改了判定', { head: dropSecond, touched: both }, ['有實作的一段'], []],
+    ['有實作的段刪一句、兩支都改了判定(改過別的地方證明不了看過這一句)', { head: dropSecond, touched: both }, ['有實作的一段'], ['少了「第二句只是說明', '整句拿掉的一律整段判一次']],
     ['有實作的段刪一句、整段判過', { head: dropSecond, textOnly: rest('拿掉的「第二句只是說明」沒有人在查') }, ['有實作的一段'], []],
+    ['有實作的段刪一句、那一句只剩在登記簿的理由裡(照樣是拿掉了)', { head: dropSecond, registry: '第二句只是說明。' }, ['有實作的一段'], ['少了「第二句只是說明', 'a.mjs、b.mjs']],
+    ['句子只削掉前頭、剩下原樣留著(不是整句拿掉,引新字就算)', { base: klBase.replace('第一句', '舊稱;第一句'), head: klBase.replace('只是說明。', '只是說明,新稱照舊。'), textOnly: rest('「新稱照舊」只換了說法') }, ['有實作的一段'], []],
+    ['有實作的段刪一句又加一句、理由只引新句', { head: dropSecond.replace('有檢查在守。', '有檢查在守。改由維護者決定要不要發佈新版本。'), textOnly: rest('「改由維護者決定要不要發佈新版本」不歸它們判') }, ['有實作的一段'], ['沒有用「」引出這次拿掉的字']],
+    ['有實作的段改寫一句、兩支都改了判定', { head: klBase.replace('只是說明', '只是補充說明'), touched: both }, ['有實作的一段'], ['沒有引文的新句子']],
+    ['有實作的段換掉一個字、理由引新字', { head: klBase.replace('只是說明', '只算說明'), textOnly: rest('「第二句只算說明」不歸它們判') }, ['有實作的一段'], []],
+    ['有實作的段換掉一個字、兩支都改了判定', { head: klBase.replace('只是說明', '只算說明'), touched: both }, ['有實作的一段'], ['少了「第二句只是說明']],
+    ['標題裡的規則改了數字、兩支都改了判定', { head: TITLED.replace('24', '36'), base: TITLED, decls: [{ ...klDecl, anchor: '列尾可以比 36 高', ref: `${KL}#列尾可以比 36 高` }], touched: both }, ['列尾可以比 36 高'], ['多了「列尾可以比 36 高」', '少了「列尾可以比 24 高」']],
+    ['只改標題的階層', { head: klBase.replace('## 有實作的一段', '### 有實作的一段') }, [], []],
+    ['有實作的段底下整個子段拿掉:掛到上層', { base: `${klBase.replace('\n\n## 還沒判', '\n\n### 子段\n\n子段的規定。\n\n## 還沒判')}` }, ['有實作的一段'], ['少了「子段的規定。」', 'a.mjs、b.mjs']],
     ['規則改了的同時把宣告拿掉(判定沒動)', { head: addThird, decls: [klDecl, third], touched: both, extra: [{ program: 'dropped.mjs', decls: [klDecl], touched: false }] }, ['有實作的一段'], ['dropped.mjs']],
     ['名單上的檔、沒判的段加一句', { head: addPending }, ['還沒判的一段'], ['改到就要判']],
     ['名單上的檔、沒判的段刪一句', { head: klBase.replace('另一句說明。', '') }, ['還沒判的一段'], ['改到就要判']],
     ['同上、那段列只有文字', { head: addPending, textOnly: [{ ref: `${KL}#還沒判的一段` }] }, ['還沒判的一段'], []],
     ['名單外的檔、沒判的段改了(交給 (h),這裡不重複報)', { head: addPending, pending: [] }, ['還沒判的一段'], []],
     ['名單上的檔、新增一段', { head: `${klBase}\n## 新的一段\n\n新的規定。\n` }, ['新的一段'], ['改到就要判']],
-    ['JSON contract 的段改一句', { json: kjBase.replace('合併後讀回。', '合併後讀回兩次。') }, ['steps.id=merge.done'], [kjDecl.ref, 'a.mjs、b.mjs', '少了「合併後讀回。」']],
+    ['JSON contract 的段改一句', { json: kjBase.replace('合併後讀回。', '合併後讀回兩次。') }, ['steps.id=merge.done'], [kjDecl.ref, 'a.mjs、b.mjs', '多了「合併後讀回兩次。」']],
+    ['JSON contract 的段改一個布林(別處也有同樣的值)', { json: kjBase.replace('"enforce":true', '"enforce":false'), decls: [klDecl, kjWhole] }, ['steps.id=merge'], [kjWhole.ref, 'a.mjs、b.mjs', '多了「enforce = false」', '少了「enforce = true」']],
+    ['同上、整段判過、引出改了的值', { json: kjBase.replace('"enforce":true', '"enforce":false'), decls: [klDecl, kjWhole], textOnly: rest('「enforce = false」不歸它們判', kjWhole.ref) }, ['steps.id=merge'], []],
+    ['JSON contract 的段改一個數字、兩支都改了判定', { json: kjBase.replace('"retries":3', '"retries":4'), decls: [klDecl, kjWhole], touched: both }, ['steps.id=merge'], ['少了「retries = 3」']],
+    ['JSON contract 的陣列前面插一項(後面的不算改)', { json: kjBase.replace('["合併前', '["合併前先看 CI。","合併前'), textOnly: rest('「合併前先看 CI」不歸它們判', kjDecl.ref) }, ['steps.id=merge.done'], []],
     ['JSON contract 別的段改了', { json: kjBase.replace('"steps"', '"other":"別段的字。","steps"') }, [], []],
   ]
   let klPass = true
@@ -1901,8 +1916,11 @@ if (SELFTEST) {
   const replaced = judgeSectionText(added, { ref: 'a.md#y 全名', reason: '改了又判一次', rest: false, sha: '3', same: (other) => other.startsWith('a.md#y') })
   const judged = JSON.parse(replaced).textOnlyRules
   if (JSON.stringify(judged) !== JSON.stringify([{ ref: 'a.md#x', sha: '9', rest: true, reason: '整段判過' }, { ref: 'a.md#x', sha: '1', quote: '逐字 { 的一句', reason: 'AI 仍要做' }, { ref: 'a.md#y 全名', sha: '3', reason: '改了又判一次' }]) || !replaced.includes('{"ref":"a.md#x","sha":"1","quote":"逐字 { 的一句","reason":"AI 仍要做"}')) { klPass = false; console.log(`    ✗ --judge 寫進 textOnlyRules:實得 ${JSON.stringify(judged)}`) }
+  let copied = ''
+  try { judgeSectionText(added, { ref: 'a.md#x', reason: '整段判過', rest: true, sha: '8' }) } catch (error) { copied = String(error.message) }
+  if (!copied.includes('理由卻照抄上次的') || judgeSectionText(added, { ref: 'a.md#x', reason: '整段判過', rest: true, sha: '9' }) !== added) { klPass = false; console.log(`    ✗ --judge 照抄舊理由:段落又改過 → 要拒絕(實得「${copied}」);沒改過再跑一次 → 原樣`) }
   if (!klPass) ok = false
-  console.log(`  ${klPass ? '✓' : '✗'} selftest 改到就要判 ${klCases.length} 格 + 判定有沒有變 ${logicCases.length} 格:加 / 改 / 刪一句(md 與 JSON)→ 列出全部實作並紅;實作都跟上、列只有文字、整段判過 → 綠;只補引文、只跟上一支、判定理由沒引改了的字、拿掉宣告、搬進沿革檔 → 紅;在規則之間搬位置 → 不算`)
+  console.log(`  ${klPass ? '✓' : '✗'} selftest 改到就要判 ${klCases.length} 格 + 判定有沒有變 ${logicCases.length} 格:加 / 改 / 刪一句、改標題、改 JSON 的布林或數字 → 列出全部實作並紅;只多了句子而且實作都跟上、列只有文字、整段判過 → 綠;刪句只有整段判過而且引出拿掉的字才綠;--judge 照抄舊理由 → 拒絕;只補引文、只跟上一支、判定理由沒引改了的字、拿掉宣告、搬進沿革檔 → 紅;在規則之間搬位置 → 不算`)
   const wrongRef = '@implements 指的檔#那一段 「引文」'
   const checkFilesOf = (...files) => spawnSync(process.execPath, [join(ROOT, 'scripts/lib/implements-trace.mjs'), `--check-files=${files.join(',')}`], { encoding: 'utf8' })
   const quoted = mkdtempSync(join(tmpdir(), 'implements-check-'))
