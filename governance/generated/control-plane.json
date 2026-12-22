@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:63da7647af8dd4fb01d54d6ca9ab07e276d6d134a30a6e14f8aa0eda835caba3",
+      "hash": "sha256:8d36fa6fb404fef1e96114dc038e879ba0a974aa3e7af9dda3707a2c8660585f",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1578,7 +1578,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:040c820b5264358929b2b36a648c6a630699f93d92197a02e128ae57c2a55662",
+      "hash": "sha256:2035070139db6400c0dbb80a24471c17d173066311e0ebc62a63553eb99f34cd",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1771,7 +1771,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:79ea408b6e8a5ddc782c62b84097134b04a62114ae45d09d96066261dc8ef8ef",
+      "hash": "sha256:2a9888c5b83f54b26f19db0974523e9d966b2d4f944894c4e2de9b54211a78a4",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1834,12 +1834,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b675b0af2f4498aecb1b580cdf62eee29cd4f7e81bdcef4da06832a97413dacf",
+      "hash": "sha256:e54bccfb78005f58b6fcd2b92a4c8ca5771c955f4594464e7a6db992cab772bb",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 55734,
+      "size": 55659,
       "type": "file"
     },
     {
@@ -2523,7 +2523,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d2fd03123df9ac8a266ca1e2924cceda582184eaa54e14429381801108318ddc",
+      "hash": "sha256:87b332cb147b95ba055218c0f9fab8f1ec846ba078c1c981700e8903e752574c",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2980,8 +2980,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1020,
-      "hash": "sha256:36174010f2b0db7a52163869e2380ef92d14f31dd17946544c36b37e08b7ff76",
+      "files": 1018,
+      "hash": "sha256:d92394bd76d51f07c55a39786bc50612ef4df40993716c5ebbc50c4ebf938dbe",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

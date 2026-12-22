@@ -185,7 +185,6 @@ DataTable 依列取值的參數一律 `get` + `Row` + 取的東西,收 `row: TDa
 3. **不在這條政策裡的**:token「要不要退場」仍由 user 逐字決定(改的是對外的 token 組,屬產品 / UI SSOT;那是授權,不是相容)—— 這條政策只拿掉「先保留一版、下一版才刪」的程序。擋舊名寫回的守衛(禁用清單、型別 `Omit`)不是相容,保留。外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名,DS 不替它留轉接;但 DS 換掉底下的外部套件、消費端照外部套件舊寫法寫的那幾行要跟著改時,照規則 1 登記帳本,能機械改寫的附 `replace-import` / `add-type-argument` / `remove-option-keys`。
 4. **升級路徑**(0.x 或帶預發布標籤;2026-12-14 user 原話,逐字:「不用管那些舊版本能不能正常運作，確保新出的版本可以即可」「我們就是beta幹嘛去維護舊的？⏎確保最有效率」):
    - **只保證新出的這一版**:在共用安裝驗證的兩種環境(一般網路;只能經 http registry 網址安裝、此外完全斷網 —— `scripts/lib/registry-install-verification.mjs` 的 `INSTALL_MODES`)從零建得起,而且這一版自帶的升級交易能把上一個 npm 版建的專案升到這一版(同一支的升級回合);**這一版自帶的升級程式之後能把它建的專案升到下一版** —— 下一版還不存在,用候選只改版號重新打包的模擬下一版,在一般網路那一格由全新專案升上去(`scripts/lib/registry-install-runner.mjs` 全新回合的「前進」,判定 `advanceProblems`)。
-   - **擋人訊息改字要登記舊新對照**:產品登記內容欠債時,指紋取自檢查印出來的每一行字。出貨 hook 的說明字改了、拆了或拿掉,同一個 commit 在 `scripts/governance-check.mjs` 的 `CONTENT_DEBT_REWORDED_LINES` 加一列;不登記,產品登記過的欠債會對不上、升級被擋。只改行號不用登記(指紋不看數字)。閘 `scripts/gates/static/blocker-wording-invariant.mjs`;變數只有數字的行,對照寫 `#`;變數是別的內容的行登記不了,盡量不改。
    - **不維護更舊的**:不為更舊版本建的專案補升級路徑、不補文件、不驗更舊版本的程式;那些專案的路 = 用新版重建、再把產品檔搬進去。
    - **新版要送得到的那一格照驗**【AI 推導 2026-12-15】:範本 repo 與產品是用它們已裝的那一版程式升上來的,所以上一個已發布版本的升級程式要收得下這一版的套件(`scripts/gates/static/previous-release-upgrade-compat.mjs`)—— 驗的是新版送不送得到,不是舊版還能不能用。
    - 1.0 以後的升級路徑 user 還沒說過,升 1.0 時要再確認(同規則 2)。
