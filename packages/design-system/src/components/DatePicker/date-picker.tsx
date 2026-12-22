@@ -1462,7 +1462,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
         : null
       if (mergedText !== null) {
         return (
-          <span className={cn('inline-flex items-center min-w-0', nakedCellRowModeAlign, className)}>
+          <span className={cn('inline-flex max-w-full items-center min-w-0', nakedCellRowModeAlign, className)}>
             {/* 截斷必附 tooltip(tooltip.spec.md:30)— 合併後只有一段,一個 TruncatedText */}
             <TruncatedText>{mergedText}</TruncatedText>
           </span>
@@ -1473,7 +1473,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
         (formatRange ? formatDateRangeEndpoint({ date, hasTime: !!isoToTimeParts(iso), ...rangeTextOptions }) : null)
         ?? formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format })
       return (
-        <span className={cn('inline-flex items-center min-w-0', nakedCellRowModeAlign, className)}>
+        <span className={cn('inline-flex max-w-full items-center min-w-0', nakedCellRowModeAlign, className)}>
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— start / end 各自獨立截斷、各自量測 */}
           <TruncatedText className={cn(!startIso && 'text-fg-muted')}>
             {startIso ? viewEndpointText(startIso, startDate) : resolvedPlaceholder[0]}

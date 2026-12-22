@@ -105,6 +105,8 @@ export interface FirstLineFixtureConfig {
   wrapMaxLines?: number
   /** 這幾列的 note 換成長字(其他列照 rows 的規則)。BL-428:只讓指定那一列的換行欄撐高 */
   longNoteRows?: string[]
+  /** 名字、數量、金額換成長值(最窄欄寬放不下;量「省略號 + 滑過看全文」,overlay-header-title-area-invariant 第 (3) 層,BL-816) */
+  longValues?: boolean
   /** 表格的 aria-label —— DS 開發提醒記下的「哪一個」就是這個名字(BL-429 認領檔的兩面對照) */
   label?: string
 }
@@ -134,6 +136,7 @@ const LONG = 'This product requires special packaging for international shipping
 // longNoteRows 用的更長備註(BL-428 夾具):換行欄 220px 寬時約四到五行 —— 上限兩行時被截成兩行(撐不過三行的 c_threeline),
 // 上限放寬到四行就畫滿四行、比別列高(LONG 在這個寬度只有兩行,兩種上限都撐不過三行的格,量不到列高變)
 const LONG_NOTE_ROW = `${LONG} Fragile items must be double-boxed and labelled on every side; lithium batteries ship separately under the carrier's dangerous-goods rules.`
+const LONG_NAME = '結帳流程改版:信用卡分期與行動支付'
 const SHORT = 'Standard delivery.'
 const CATEGORY_OPTIONS = [
   { value: 'Electronics', label: 'Electronics' },
@@ -397,7 +400,8 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   const [data, setData] = React.useState<FixtureRow[]>(() => {
     const made = makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true)
     const long = new Set(cfg.longNoteRows ?? [])
-    return long.size ? made.map((r) => (long.has(r.id) ? { ...r, note: LONG_NOTE_ROW } : r)) : made
+    const rows = cfg.longValues ? made.map((r) => ({ ...r, name: LONG_NAME, qty: r.qty * 12_345_678, price: r.price * 12_345 })) : made
+    return long.size ? rows.map((r) => (long.has(r.id) ? { ...r, note: LONG_NOTE_ROW } : r)) : rows
   })
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0

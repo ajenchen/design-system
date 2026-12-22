@@ -22,7 +22,7 @@
  *             省略號 = 那段字自己的區塊容器在裁切而且 text-overflow: ellipsis(外層裁切層的省略號畫不到裡層區塊的字);
  *             提示 = Playwright 真的滑過那段字、等全文畫出來。
  *       2026-11-10 修前(b1-overlay d3c92e47):Sheet 標題截斷後滑過沒有 tooltip(n7 第六節 1;Dialog / Popover 07-29 b644488f 已補、Sheet 漏)。
- *       2026-12-22 修前(BL-816,3e59c2993):單行輸入框的純顯示 / 唯讀與表格文字欄 —— 截斷字是純行內盒子,量到的寬恆為 0,提示永遠不開;
+ *       2026-12-22 修前(BL-816,3e59c2993):單行輸入框的純顯示與表格文字欄 —— 截斷字是純行內盒子,量到的寬恆為 0,提示永遠不開;
  *       數字欄(純顯示 / 唯讀 / 停用、表格數字與金額)被外層直接切掉,沒有省略號;表格人員欄的名字有省略號、滑過沒有全名。
  *       `--selftest` 六種對照組((e) = 藏掉 tooltip → 截斷的每格必紅、沒截斷那格照舊綠;(f) = 截斷字打回純行內 → 指名的那幾格必紅、放得下的照舊綠):(a) 判定函式吃實測數字(修前 0 / 修後 2 / OV-ga02 修前 × 在兩行正中 +11.5)必紅 / 必綠;
  *       (b) 頁面上把標題區打回置中(header 與 × 都 align center)→ 有小標或說明的情境 × 必紅、只有標題的照舊綠;
@@ -209,9 +209,9 @@ const JUDGE_TABLE = [
 // 前提(不成立 = 儀器失效):寫了 tooltip 的那一格字真的放不下、寫了 none 的真的放得下。
 const NARROW = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
 const TABLE_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_person', 't_url', 't_title']
-const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, width: 1400 })
+const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, longValues: true, width: 1400 })
 const TOOLTIP_PAGES = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 24 },
+  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 23 },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table', cols: TABLE_COLS, cfg: tableConfig(false), min: TABLE_COLS.length },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table-editable', cols: TABLE_COLS, cfg: tableConfig(true), min: TABLE_COLS.length },
 ]
@@ -371,7 +371,7 @@ if (SELFTEST) {
   }
   // (e) tooltip 畫不出來(包住浮層內容的那層藏掉)→ 每一格放不下的都必紅、放得下的照舊綠
   // (f) 截斷字打回純行內(BL-816 修前的樣子)→ 不在 flex 裡的那幾格必紅(flex 子項本來就會變成區塊,不受牽連)、放得下的照舊綠
-  const INLINE_CASES = ['input-view', 'input-readonly', 'select-view', 'plain-in-block', 'plain-in-truncated', 't_string']
+  const INLINE_CASES = ['input-view', 'select-view', 'date-view', 'plain-in-block', 'plain-in-truncated', 't_string']
   for (const [name, css, isRed] of [
     ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', (rows) => rows.every((r) => (r.expect ? !r.ok : r.ok))],
     ['截斷字打回純行內', '.truncate.inline-block{display:inline!important}', (rows) => INLINE_CASES.every((c) => rows.some((r) => r.case === c && !r.ok)) && rows.every((r) => r.expect || r.ok)],

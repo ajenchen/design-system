@@ -500,7 +500,7 @@ function ReadonlyDisplay({
       // 對齊 field-controls.spec.md 共享 contract (a)「4 mode 共享同一 renderer(禁 edit-only)」。
       if (selectedItemRenderer && selectedOpt) {
         return (
-          <span className={cn(fieldDisplayTextClass(sz), 'inline-flex items-center min-w-0', nakedCellRowModeAlign, className)}>
+          <span className={cn(fieldDisplayTextClass(sz), 'inline-flex max-w-full items-center min-w-0', nakedCellRowModeAlign, className)}>
             {selectedItemRenderer(selectedOpt)}
           </span>
         )
