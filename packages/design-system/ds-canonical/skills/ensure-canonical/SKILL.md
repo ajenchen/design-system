@@ -79,21 +79,21 @@ Output:
 
 ### Phase 4 — 5-Layer enforcement plan(必跑)
 
-對應 M14 pipeline,plan 對齊以下 5+1 層,**至少 3 層真落地**:
+五層照 M14 那一份,**至少 3 層真落地**;hook 測試、稽核維度、build 與視覺驗證是下面的「落地後驗證」,不算層數:
 
 | Layer | 用途 | 範例 |
 |------|------|------|
-| **1 ds-canonical rule / spec.md** | Canonical SSOT,文字規則 | 在 `packages/design-system/ds-canonical/rules/` 或 owning spec 加段、加 row,定義 rule + rationale |
-| **2 Hook** | Write-time mechanical block | exit 2 + 訊息 + allowlist |
-| **3 Hook test** | Regression 防護 | 8+ scenario test_*.sh |
-| **4 Skill workflow** | invoke 時 phase gate | `/story-writing`「決定怎麼改」 |
-| **5 Audit dim** | Periodic mechanical batch verify | /design-system-audit Group X |
-| **6 Memory / verify** | Cross-session state + 每次 verify | tsc / build / visual / hook test |
+| **1 Spec** | 元件、token、pattern 的規則正本 | owning `spec.md` 加段、加 row,寫規則與理由 |
+| **2 Code** | 讓錯的寫法寫不出來 | 型別、cva variant、共用元件 |
+| **3 Hook** | 寫檔當下擋 | exit 2 + 訊息 + allowlist |
+| **4 共用指令檔與 rules、skills** | 跨元件的規則與流程 | `packages/design-system/ds-canonical/rules/` 加 row;`/story-writing`「決定怎麼改」 |
+| **5 Memory** | user 原話與跨對話的紀錄 | `governance/memory/feedback_*.md` |
+
+**落地後驗證**(每一次都做,不算層數):動到 hook → 測試至少一放一擋;既有元件也要符合 → 加稽核維度(`/design-system-audit`);動到 code → build 與視覺驗證。
 
 **選擇邏輯**:
 - 機械可判斷 + 高頻寫 → 必加 Hook
 - 多步驟或含平台 human-only action → 必加 Skill；human action 不轉移工程決策權
-- 既有元件需驗 → 必加 Audit dim
 - 規則本身 → 必加 canonical rule / owning spec.md,寫四樣:規則、為什麼、怎麼套用、世界級依據;像能力宣告的(例:可不可以多選)寫進 spec 檔頭的 `traits`
 - 無 user-reported pain 的層 → 跳過(M6 反 vanity)
 
@@ -106,13 +106,13 @@ Rule(索引,不是基準): <Phase 0 結構化;沒蓋到的句子 → 去處>
 Benchmark: <Phase 1 3 家對照>
 SSOT: <Phase 2 home + 是否 SSOT 本身>
 下游影響: <Phase 3 retire 候選>
-落地 plan(5+1 層,至少 3 落地):
-  1. Canonical rule/spec: ✓ <加哪個 ds-canonical/spec owner>
-  2. Hook: ✓ <檔名 + 抓什麼 pattern>
-  3. Hook test: ✓ <case 數>
-  4. Skill: ✓ / ✗ <為什麼>
-  5. Audit dim: ✓ / ✗
-  6. Verify: ✓ <tsc / build / visual>
+落地 plan(M14 五層,至少 3 落地):
+  1. Spec: ✓ / ✗ <哪一份 spec.md>
+  2. Code: ✓ / ✗ <型別 / variant / 共用元件>
+  3. Hook: ✓ / ✗ <檔名 + 抓什麼 pattern>
+  4. 共用指令檔與 rules、skills: ✓ / ✗ <哪一份>
+  5. Memory: ✓ / ✗ <哪一份>
+落地後驗證(不算層數): <hook 測試 case 數 / 稽核維度 / build / 視覺>
 Authority: <ENGINEERING-AUTO | PRODUCT-UIUX-DECISION | HUMAN-PLATFORM-ACTION>
 Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取捨 → batch-at-end decision>
 ```
@@ -167,7 +167,7 @@ Plan 與 scope classifier 必記錄，但純工程不得停等 user 拍板。只
 
 ### Gate 3 — Layer 數不足
 
-至少 3 層落地。若計算只有 2 層(e.g. 只 spec + hook,無 skill / audit / verify)→ 重 Phase 4 plan 補。
+五層裡至少 3 層落地。只有 2 層(例:spec + hook,再加稽核與驗證)→ 回 Phase 4 補一層;稽核與驗證不能湊數。
 
 ### Gate 4 — User 沒明確 trigger phrase但有 implicit ensure 意圖
 
@@ -207,4 +207,4 @@ Plan 與 scope classifier 必記錄，但純工程不得停等 user 拍板。只
 | **Material 3** | Rule docs + linter + test suite + design token |
 | **Carbon** | Storybook + a11y test + style lint + contribution check |
 
-我們的 5-layer 對齊 + 加 audit dim(periodic verify drift)。
+我們照 M14 五層,落地後另外驗證(hook 測試、稽核維度、build、視覺)。

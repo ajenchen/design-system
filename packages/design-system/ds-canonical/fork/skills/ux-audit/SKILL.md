@@ -21,6 +21,7 @@ description: UX behavior audit for design-system components and product UI. Chec
 |------|------|----------------|
 | 新元件 merge 前 | 進階強制 | 全面(kb / focus / ARIA / animation / interaction) |
 | 元件新功能 | 進階強制 | scoped to 新 interaction 路徑 |
+| 產品 demo 前 | 進階強制 | 全流程 keyboard-only walkthrough |
 | 日常 dev | 高效 | 主要 kb path 手動過一次 |
 
 ## Preconditions
