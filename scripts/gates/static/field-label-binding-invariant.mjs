@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#Focus 行為 「**換成唯讀 / 停用外殼,`id` 照帶**(BL-414):有原生輸入或觸發欄位的控件(Input / Textarea / NumberInput / LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker / Checkbox / Switch)三種狀態都剛好一個元素帶同一個 id(自己的 `id` > Field 的),`<FieldLabel>` 的 `for` 與錯誤摘要的 `#id` 連結才不會指空。」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Focus 行為 「**換成唯讀 / 停用外殼,`id` 照帶**(BL-414):有原生輸入或觸發欄位的控件(Input / Textarea / NumberInput / LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker / Checkbox / Switch)三種狀態都剛好一個元素帶同一個 id(自己的 `id` > Field 的;一格放一組控件時 Field 的 id 只給第一個,`./field.spec.md`「一個 Field 放一組控件」),`<FieldLabel>` 的 `for` 與錯誤摘要的 `#id` 連結才不會指空。」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Focus 行為 「Slider、Rating、選項群組不帶:它們靠 `aria-labelledby` 命名,帶了會搶走同一格裡輸入框的 `for`。閘:`scripts/gates/static/field-label-binding-invariant.mjs` 保證(五)。」
- * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |」
+ * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id`;一格放一組控件時只給第一個(見「一個 Field 放一組控件」) |」
  * @implements packages/design-system/src/components/Field/field.spec.md#Field 次要 action 的預留位置 「硬約束：**不得增加 label 行高度**（避免 field 被撐高）。」
  * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#Size — 直接複用 `--field-height-*` 「**名稱**:放在 `<Field>` 裡時,群組名稱自動接 `FieldLabel`(`aria-labelledby` = `fieldCtx.labelId`,同 RadioGroup;`../Field/field-controls.spec.md`「Focus 行為」:選項群組靠 `aria-labelledby` 命名);自己給了 `aria-label` / `aria-labelledby` 就用自己的。不在 Field 裡時由使用端給 `aria-label`。」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#A11y 預設 「**名稱**:ChipGroup 若放在 `<Field>` 裡(一般不放,見「禁止事項」),群組名稱自動接 `FieldLabel`(`aria-labelledby` = `fieldCtx.labelId`,同 RadioGroup;`../Field/field-controls.spec.md`「Focus 行為」:選項群組靠 `aria-labelledby` 命名);自己給了 `aria-label` / `aria-labelledby` 就用自己的。不在 Field 裡時由使用端給 `aria-label`。」
@@ -53,6 +53,9 @@
  *        名稱 = 欄位標籤 + 分得出彼此的那一段(範圍滑桿的最小 / 最大、停用與載入評分的分數、純顯示的是 / 否);說明、錯誤、必填接在
  *        真正帶角色的那個元素上,而且只給 WAI-ARIA 1.2 支援的角色;停用的滑桿把手不佔 Tab;唯讀半選是 aria-checked="mixed"。
  *        SegmentedControl 與 ChipGroup(換行 / 捲動 / 選單三種排法)的群組名稱同樣接欄位標籤,自己給了 aria-label / aria-labelledby 就不蓋。
+ *        FileUpload 兩種觸發外觀的名稱 = 欄位標籤 + 自己的字,同一格前面還有輸入框時也一樣(file-upload.spec.md「放進 Field」名稱與說明列)。
+ *        評分、選項群組、唯讀的 Checkbox / Switch 自己給了 aria-label 也不被欄位標籤蓋掉(field.spec.md「一個 Field 放一組控件」)。
+ *        一格兩個控件掛載後的 id 與名稱要真的跑效果,由 scripts/gates/browser/form-validation-contract-invariant.mjs 的 G- 四列量。
  *   紅(六): 任一格不符 → 指名哪一格 exit 1;--selftest 逐一造回修前的寫法(CONTROL_MUTANTS),各自必紅在它負責的那一條。
  *   保證(七) 直接用 `<SelectionItem>` 的地方要給 `htmlFor`(selection-item.spec.md「A11y 預設」:點文字會觸發控件),沒給 = 點名字沒反應。
  *        原始碼掃描,範圍同保證(一);還沒修的檔登記在 UNBOUND_PENDING(處數對不上就紅)。紅(七): 列出檔名行號 exit 1(--selftest 以合成片段驗兩面)。
@@ -62,7 +65,7 @@
  * 形狀:
  *   <Field>                       ← Field 自己 useId() 產生 id,FieldLabel 的 htmlFor 指向它
  *     <FieldLabel>標題</FieldLabel>
- *     <Input id="my-input" />     ← 控件用自己的 id(`idProp ?? fieldCtx?.id`),覆蓋掉 Field 的
+ *     <Input id="my-input" />     ← 控件用自己的 id(自己的 `id` 優先,field-context.ts useFieldControlIdentity),覆蓋掉 Field 的
  *   </Field>
  * 結果:label 的 htmlFor 指向一個**不存在的元素**,axe 報 `label`(critical,WCAG 1.3.1 / 4.1.2),
  * 螢幕閱讀器唸不出欄位名稱,點標籤也不會聚焦到輸入框。
@@ -315,6 +318,8 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
+import { Input } from '@/design-system/components/Input/input'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 const TOGGLES = {
   segmented: (props) => <TooltipProvider><SegmentedControl type="single" defaultValue="list" {...props}><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl></TooltipProvider>,
@@ -343,6 +348,17 @@ globalThis.__fieldControls = {
   viewNamed: inField(<Checkbox checked aria-label="已同意服務條款" />, { mode: 'view' }),
   viewAlone: renderToStaticMarkup(<Checkbox checked mode="view" />),
   mixed: inField(<Checkbox checked="indeterminate" />, { mode: 'readonly' }),
+  owned: {
+    '評分': [inField(<Rating defaultValue={3} aria-label="自訂名稱" />), 'slider'],
+    RadioGroup: [inField(<RadioGroup aria-label="自訂名稱"><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>), 'radiogroup'],
+    '唯讀的 RadioGroup': [inField(<RadioGroup aria-label="自訂名稱"><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>, { mode: 'readonly' }), 'group'],
+    CheckboxGroup: [inField(<CheckboxGroup aria-label="自訂名稱"><Checkbox label="電子郵件" /></CheckboxGroup>), 'group'],
+    '唯讀的 Checkbox': [inField(<Checkbox checked aria-label="自訂名稱" />, { mode: 'readonly' }), 'checkbox'],
+    '唯讀的 Switch': [inField(<Switch checked aria-label="自訂名稱" />, { mode: 'readonly' }), 'switch'],
+  },
+  uploads: Object.fromEntries([['按鈕', <FileUpload variant="button" buttonLabel="附上照片" />], ['拖放區', <FileUpload>把照片拖到這裡</FileUpload>]].map(([name, upload]) => [name, {
+    alone: inField(<TooltipProvider>{upload}</TooltipProvider>), afterInput: inField(<TooltipProvider><div><Input placeholder="A123456789" />{upload}</div></TooltipProvider>),
+  }])),
   toggles: Object.fromEntries(Object.entries(TOGGLES).map(([name, make]) => [name, {
     field: inField(make({})), label: inField(make({ 'aria-label': '自訂名稱' })), alone: renderToStaticMarkup(make({})),
     labelledby: inField(<><span id="own">自訂標題</span>{make({ 'aria-labelledby': 'own' })}</>),
@@ -350,10 +366,10 @@ globalThis.__fieldControls = {
 }
 `
 const attrOf = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`, 'u'))?.[1]
-/** 帶指定角色的開標籤;一個都沒有 = harness 沒畫出來(不讀成通過) */
-function roleTags(html, role, where) {
-  const tags = [...(html ?? '').matchAll(new RegExp(`<[a-z]+\\b[^>]*\\srole="${role}"[^>]*>`, 'gu'))].map((m) => m[0])
-  if (!tags.length) throw new InstrumentError(`保證(六)的 ${where} 沒有渲染出 role="${role}"`)
+/** 帶指定角色的開標籤(原生元素沒有 role 屬性時,用 `attr` 改認它身上的標記);一個都沒有 = harness 沒畫出來(不讀成通過) */
+function roleTags(html, role, where, attr = `role="${role}"`) {
+  const tags = [...(html ?? '').matchAll(new RegExp(`<[a-z]+\\b[^>]*\\s${attr}[^>]*>`, 'gu'))].map((m) => m[0])
+  if (!tags.length) throw new InstrumentError(`保證(六)的 ${where} 沒有渲染出 ${attr}`)
   return tags
 }
 /** 讀屏名稱:aria-labelledby 逐個 id 取(那個元素的 aria-label,沒有就取文字),否則自己的 aria-label */
@@ -372,8 +388,8 @@ function nameOf(html, tag) {
 export function controlAriaProblems(cases) {
   if (!cases) throw new InstrumentError('保證(六)harness 沒有渲染出任何 HTML')
   const problems = []
-  const names = (html, role, want, where) => {
-    const got = roleTags(html, role, where).map((tag) => nameOf(html, tag))
+  const names = (html, role, want, where, attr) => {
+    const got = roleTags(html, role, where, attr).map((tag) => nameOf(html, tag))
     if (JSON.stringify(got) !== JSON.stringify(want)) problems.push(`(六)${where} 的讀屏名稱應為 ${JSON.stringify(want)},實際 ${JSON.stringify(got)}`)
   }
   names(cases.plain.slider, 'slider', ['欄位 最小', '欄位 最大'], '範圍滑桿(Field 內)')
@@ -392,6 +408,13 @@ export function controlAriaProblems(cases) {
   names(cases.viewEmptyRadio, 'group', ['欄位'], '純顯示、沒選的 RadioGroup')
   names(cases.viewNamed, 'img', ['已同意服務條款'], '純顯示的 Checkbox(自帶 aria-label)')
   names(cases.viewAlone, 'img', ['是'], '純顯示的 Checkbox(不在 Field)')
+
+  for (const [name, [html, role]] of Object.entries(cases.owned)) names(html, role, ['自訂名稱'], `${name}(Field 內自帶 aria-label)`)
+
+  // 上傳的觸發外觀:欄位標籤 + 自己的字;同一格前面還有輸入框(證號 + 附上照片)時,自己的字仍要念得到
+  for (const [name, own] of [['按鈕', '附上照片'], ['拖放區', '把照片拖到這裡']]) for (const [key, where] of [['alone', '上傳'], ['afterInput', '輸入框旁的上傳']]) {
+    names(cases.uploads[name][key], 'button', [`欄位 ${own}`], `${where}${name}`, 'data-file-upload-owner')
+  }
 
   for (const [name, html] of Object.entries(cases.toggles)) {
     const role = '(?:radiogroup|toolbar|group)' // Radix ToggleGroup 的角色隨版本與單選 / 多選不同
@@ -465,7 +488,7 @@ const CONTROL_MUTANTS = [
   ['純顯示的 Checkbox 只念是 / 否', controlMutant('components/Checkbox/checkbox.tsx', /const namedByField = [^\n]+/u, 'const namedByField = false'), ['純顯示的 Checkbox 的']],
   ['純顯示的 Switch 只念是 / 否', controlMutant('components/Switch/switch.tsx', /const namedByField = [^\n]+/u, 'const namedByField = false'), ['純顯示的 Switch 的']],
   ['純顯示的 RadioGroup 沒有名稱', () => mutantFor(SOURCE_ROOT, 'components/RadioGroup/radio-group.tsx', (src) => {
-    const out = src.replaceAll('<div aria-labelledby={fieldCtx?.labelId} {...restDomProps}', '<div {...restDomProps}')
+    const out = src.replaceAll('<div aria-labelledby={labelledBy} {...restDomProps}', '<div {...restDomProps}')
     if (out === src) throw new InstrumentError('突變錨點對不到:RadioGroup 純顯示分支的 aria-labelledby')
     return out
   }), ['純顯示的 RadioGroup', '純顯示、沒選的 RadioGroup']],
@@ -474,6 +497,14 @@ const CONTROL_MUTANTS = [
     [`${name} 的欄位標籤蓋掉自帶的 aria-label`, controlMutant(file, /\((?:props|rest)\['aria-label'\] \? undefined : fieldLabelId\)/u, 'fieldLabelId'), keys.map((key) => `${key}(自帶 aria-label)`)],
     [`${name} 的欄位標籤蓋掉自帶的 aria-labelledby`, controlMutant(file, /(?:props|rest)\['aria-labelledby'\] \?\? \(/u, '('), keys.map((key) => `${key}(自帶 aria-labelledby)`)],
   ]),
+  ['上傳的觸發外觀用 Field 的 id 指自己的字(前面有輸入框時指到輸入框)', controlMutant('components/FileUpload/file-upload.tsx', /\$\{fieldCtx\.labelId\} \$\{ownTextId\}/u, '${fieldCtx.labelId} ${triggerId}'),
+    ['輸入框旁的上傳按鈕', '輸入框旁的上傳拖放區']],
+  ['評分的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Rating/rating.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['評分(Field 內自帶 aria-label)']],
+  ['RadioGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/RadioGroup/radio-group.tsx', /\(props\['aria-label'\] \? undefined : fieldCtx\?\.labelId\)/u, 'fieldCtx?.labelId'),
+    ['RadioGroup(Field 內自帶 aria-label)', '唯讀的 RadioGroup(Field 內自帶 aria-label)']],
+  ['CheckboxGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox-group.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['CheckboxGroup(Field 內自帶 aria-label)']],
+  ['唯讀 Checkbox 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Checkbox(Field 內自帶 aria-label)']],
+  ['唯讀 Switch 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Switch/switch.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Switch(Field 內自帶 aria-label)']],
   ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : resolvedChecked\}/u, 'aria-checked={resolvedChecked === true}'), ['唯讀半選']],
 ]
 

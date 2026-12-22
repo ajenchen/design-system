@@ -11,12 +11,14 @@
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點);使用端換了 `value` 時也一起消失 —— 紅框說的是舊草稿,框裡已經是新的值。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先。」
  * @gate-contract
  *   保證: useFormValidation(packages/design-system/src/components/Field/use-form-validation.ts)真的照
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
  *        (每一列見下方「判定表」):錯誤會顯示也會清掉、Escape 回原值、送出失敗時焦點只落在被送出那張表的第一個錯誤、
  *        打了不合法的值直接按下方的按鈕時,錯誤長出來不會把這一下 click 推離那顆按鈕;原生拖曳之後「按著」不會卡住。
- *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(三十一個:hook 十三個 + 欄位自己的值與錯誤三個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
+ *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(三十五個:hook 十三個 + 欄位自己的值與錯誤三個 + 一個 Field 放一組控件四個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
  *        「突變」與 MUTANTS),每個突變都必須**剛好**紅它負責的那幾條(多紅少紅都算量具不可信),契約列每一條都要被某個突變弄紅過。
  *   綠: 現行 hook 每條都量到且符合,且對照列(C2 剛掛載就空送出看得到錯誤、C3 第一張表的焦點搬家、
  *        C5 只清被編輯那欄、C6 改成仍不合法再離開錯誤回來、C9 reset 清空、C8b / C8c 那一下送出真的有跑驗證)
@@ -61,6 +63,11 @@
  * 欄位自己的值與錯誤(同一張畫面 field-family;2026-12-22):
  *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
  *   L-external LinkInput 打錯變紅後使用端換 value → 紅框與說明消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
+ * 一個 Field 放一組控件(畫面 field-group;field.spec.md 同名段,2026-12-22):
+ *   G-one-id 輸入框後面各接一種控件(下面 GROUP_SECONDS)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
+ *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
+ *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
+ *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
  *   R9-busy 忙碌鈕本身(不經 hook 的最小表單,只接 loading;hook 的重入防護與 submitDisabled 會掩蓋 Button 的 loading 路徑)用滑鼠按下 →
  *     忙碌期間焦點仍在它上面、aria-busy、原生 disabled=false;同一張表的欄位裡按 Enter(隱含送出)與再按一次都不送出(submit 事件 1 次、
  *     consumer onClick 1 次)。忙碌多久由量具放行(window.__releaseBusy),不用固定毫秒;
@@ -94,6 +101,7 @@
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
+ * Field 的 id 每個控件都給 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
  * ── 為什麼測 hook 本身、不測 story ──
@@ -155,7 +163,7 @@ const HOOK_OVERRIDE = process.argv.find((a) => a.startsWith('--hook='))?.slice('
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
 
-// ─── 三十一個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
+// ─── 三十五個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
 // 錨點找不到 = 原始碼改了、突變沒套上 → 儀器失效(不得讓「沒突變」看起來像「突變也綠」)。
 
 /**
@@ -394,6 +402,34 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
   },
   {
+    id: 'field-id-for-every-control',
+    what: 'Field 的 id 每個控件都給(2026-12-22 前:同一格第二個輸入框沒有名字、上傳按鈕念成前面輸入框的)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-one-id'],
+    apply: (src) => replaceOnce(src, /setTaken\(controlIdQueue\.current\[0\] !== setTaken\)/, 'setTaken(false)'),
+  },
+  {
+    id: 'field-id-no-takeover',
+    what: '拿著 Field id 的控件卸載後不交給下一個(標籤指到不存在的元素)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-takeover'],
+    apply: (src) => replaceOnce(src, /if \(wasFirst\) controlIdQueue\.current\[0\]\?\.\(false\)/, 'void wasFirst'),
+  },
+  {
+    id: 'field-label-beats-own-name',
+    what: '欄位標籤蓋掉控件自帶的 aria-label(2026-12-22 前的 DatePicker / TimePicker)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-own-name'],
+    apply: (src) => replaceOnce(src, /own\.ariaLabelledBy \?\? \(own\.ariaLabel \? undefined : field\?\.labelId\)/, 'own.ariaLabelledBy ?? field?.labelId'),
+  },
+  {
+    id: 'field-owns-table-cells',
+    what: '表格放在 Field 裡時,格子裡的控件也當成這個 Field 的控件',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-cell'],
+    apply: (src) => replaceOnce(src, /ctx && ctx\.id !== outsideCell \? ctx : null/, 'ctx'),
+  },
+  {
     id: 'no-rebaseline',
     what: '更新表單送出成功後不重設比對基準(存檔後仍 dirty、Esc 回到存檔前的舊值)',
     // 存檔後仍 dirty → 送出鈕一直可按:R9-saved(不是可聚焦的停用)、R9-leave(Tab 之後也不是原生停用)一起紅;
@@ -477,6 +513,17 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Button } from '@/design-system/components/Button/button'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
+import { Input } from '@/design-system/components/Input/input'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
+import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
 import { WithForm as DialogWithForm } from '@/design-system/components/Dialog/dialog.stories'
@@ -651,8 +698,36 @@ function FieldFamily() {
 }
 window.__prices = []
 
+const CODES = [{ value: '+886', label: '+886' }, { value: '+81', label: '+81' }]
+// 輸入框後面各接一種控件:名字 = 欄位標籤(上傳按鈕再加自己的字);角色與期望值在量具的 GROUP_SECONDS
+const SECONDS = {
+  Input: <Input />, Textarea: <Textarea />, NumberInput: <NumberInput />, LinkInput: <LinkInput />, Select: <Select options={CODES} />,
+  Combobox: <Combobox options={CODES} />, DatePicker: <DatePicker />, TimePicker: <TimePicker />, PeoplePicker: <PeoplePicker people={[]} />,
+  Checkbox: <Checkbox />, Switch: <Switch />, FileUpload: <FileUpload variant="button" buttonLabel="附上照片" />,
+}
+function FieldGroupPairs() {
+  const [withCode, setWithCode] = React.useState(true)
+  window.__dropFirst = () => setWithCode(false)
+  return (
+    <>
+      {Object.entries(SECONDS).map(([kind, second]) => (
+        <div key={kind} data-pair={kind}><Field><FieldLabel>證號 {kind}</FieldLabel><div><Input />{second}</div></Field></div>
+      ))}
+      <div data-pair="own-name"><Field><FieldLabel>聯絡方式</FieldLabel><div>
+        <Select aria-label="國碼" options={CODES} /><Input aria-label="電話號碼" />
+        <DatePicker aria-label="可聯絡日期" /><TimePicker aria-label="可聯絡時間" />
+      </div></Field></div>
+      <div data-pair="takeover"><Field><FieldLabel>手機</FieldLabel><div>{withCode && <Input />}<Input data-second="" /></div></Field></div>
+      <div data-pair="cell"><Field><FieldLabel>明細</FieldLabel><div>
+        <FieldSurfaceProvider surface="table-cell"><Input data-cell="" /></FieldSurfaceProvider><Input data-after-table="" />
+      </div></Field></div>
+    </>
+  )
+}
+
 function App({ mount, view }) {
   if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
+  if (view === 'field-group') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldGroupPairs /></main></TooltipProvider>
   // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
   if (view === 'story-rating') return <TooltipProvider><main data-mount={mount} data-view={view}>{InField.render()}</main></TooltipProvider>
@@ -706,6 +781,12 @@ async function bundle(mutate) {
 }
 
 // ─── 量具 ────────────────────────────────────────────────────────────────────
+// 「一個 Field 放一組控件」輸入框後面那一個:[種類, 角色, 名稱在欄位標籤之後還接什麼]
+const GROUP_SECONDS = [
+  ['Input', 'textbox'], ['Textarea', 'textbox'], ['NumberInput', 'textbox'], ['LinkInput', 'textbox'], ['Select', 'combobox'], ['Combobox', 'combobox'],
+  ['DatePicker', 'combobox'], ['TimePicker', 'combobox'], ['PeoplePicker', 'combobox'], ['Checkbox', 'checkbox'], ['Switch', 'switch'], ['FileUpload', 'button', ' 附上照片'],
+]
+const GROUP_ROLES = new Set(['textbox', 'combobox', 'checkbox', 'switch', 'button'])
 const UPDATE = '專案設定'
 const CREATE = '建立專案'
 const formSel = (label) => `form[aria-label="${label}"]`
@@ -1124,6 +1205,52 @@ async function runChecks(page) {
   check('L-external', 'contract', 'LinkInput 打錯變紅後使用端換成合法網址 → 紅框與說明消失、回連結狀態(空欄位打錯 / 按鉛筆改錯);焦點還在輸入框時換 → 焦點在鉛筆,不掉到 body',
     settled(fromEmpty, 'https://ok.com') && settled(fromEditing, 'https://new.acme.com') && settled(whileFocused, 'https://ok.com') && whileFocused.active === '編輯連結',
     { fromEmpty, fromEditing, whileFocused })
+
+  // ═══ 一個 Field 放一組控件(field.spec.md 同名段)═══
+  await view(page, 'field-group', '[data-pair="cell"]')
+  const pair = (id) => page.locator(`[data-pair="${id}"]`)
+  // harness 不載 DS 樣式:上傳用的檔案輸入框靠 class 藏起來,這裡補原生 hidden,跟真畫面一樣不進無障礙樹
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-pair] input[type="file"]')) el.hidden = true })
+  // 名稱讀瀏覽器算好的無障礙樹(CDP),不自己重算
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Accessibility.enable')
+  const spokenNames = async (id) => {
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-pair="${id}"]` })
+    const { nodes } = await cdp.send('Accessibility.queryAXTree', { nodeId })
+    return nodes.filter((n) => !n.ignored && GROUP_ROLES.has(n.role?.value)).map((n) => `${n.role.value}:${n.name?.value ?? ''}`)
+  }
+  const labelTarget = async (id) => {
+    await pair(id).locator('label').click(); await focusStable(page)
+    return pair(id).evaluate((box) => [...box.querySelectorAll('input, textarea, button, [role]')].indexOf(document.activeElement))
+  }
+  const duplicateIds = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('[data-pair] [id]')].map((el) => el.id)
+    return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))]
+  })
+  const seconds = []
+  for (const [kind, role, own = ''] of GROUP_SECONDS) {
+    const names = await spokenNames(kind)
+    const want = [`textbox:證號 ${kind}`, `${role}:證號 ${kind}${own}`]
+    const focused = await labelTarget(kind)
+    if (names.join('|') !== want.join('|') || focused !== 0) seconds.push({ kind, names, want, focused })
+  }
+  check('G-one-id', 'contract', `輸入框後面接 ${GROUP_SECONDS.length} 種控件:沒有重複的 id、名稱都對、點標籤到第一個`,
+    duplicateIds.length === 0 && seconds.length === 0, { duplicateIds, seconds })
+  const ownNames = await spokenNames('own-name')
+  check('G-own-name', 'contract', '自帶 aria-label 的控件用自己的名稱,不被欄位標籤蓋掉',
+    ownNames.join('|') === 'combobox:國碼|textbox:電話號碼|combobox:可聯絡日期|combobox:可聯絡時間', ownNames)
+  const cell = await page.evaluate(() => {
+    const id = (sel) => document.querySelector(`[data-pair="cell"] ${sel}`).id
+    return { label: document.querySelector('[data-pair="cell"] label').htmlFor, cell: id('[data-cell]'), after: id('[data-after-table]') }
+  })
+  const cellNames = await spokenNames('cell')
+  check('G-cell', 'contract', '表格格子裡的控件不拿 Field 的 id 與標籤;格子後面的輸入框才是第一個',
+    cell.cell === '' && cell.after === cell.label && cellNames.join('|') === 'textbox:|textbox:明細', { cell, cellNames })
+  await page.evaluate(() => window.__dropFirst()); await settle(page)
+  const takeover = await page.evaluate(() => ({ label: document.querySelector('[data-pair="takeover"] label').htmlFor, second: document.querySelector('[data-second]').id }))
+  check('G-takeover', 'contract', '第一個控件卸載 → 第二個接手 Field 的 id', takeover.second === takeover.label, takeover)
+  await cdp.detach()
   await remount(page)
 
   // ═══ 對話框裡的更新表單(2026-10-01 下午)═══

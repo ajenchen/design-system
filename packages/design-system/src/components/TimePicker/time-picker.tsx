@@ -18,7 +18,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { NowButton } from '@/design-system/components/TimePicker/now-button'
@@ -238,6 +238,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay()
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const isEditable = resolvedMode === 'edit'
@@ -363,7 +365,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段)
-          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
+          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           style={fieldWidthStyle(width, props.style)}
         >
@@ -413,11 +415,11 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           onClick={(e) => { if (pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
           <div
             ref={ref}
-            id={idProp ?? fieldCtx?.id}
+            id={controlId}
             role="combobox"
             tabIndex={disabled ? -1 : 0}
             aria-disabled={disabled || undefined}
-            aria-labelledby={fieldCtx?.labelId}
+            aria-labelledby={labelledBy}
             aria-invalid={error || undefined}
             aria-required={fieldCtx?.required || undefined}
             aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}

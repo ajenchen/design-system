@@ -133,6 +133,8 @@ const RadioGroup = React.forwardRef<
     asChild: _asChild,
     ...restDomProps
   } = props as RadioGroupProps & { asChild?: boolean }
+  // 使用端自己給名稱時不接欄位標籤(aria-labelledby 會蓋過 aria-label);同 SegmentedControl / ChipGroup
+  const labelledBy = props['aria-labelledby'] ?? (props['aria-label'] ? undefined : fieldCtx?.labelId)
 
   if (resolvedMode === 'view') {
     const selectedValue = resolvedValue || undefined
@@ -145,11 +147,11 @@ const RadioGroup = React.forwardRef<
     // 沿用同一個選項列幾何(selectionItemStyles),值的中線才會跟同排其他欄位的值同高(修前高 5.5 / lg 7.5px)。
     const viewRowClass = fieldCtx?.hasFieldWrapper === true ? selectionItemStyles({ size: resolvedBoxSize }) : undefined
     if (!selectedValue) {
-      return <div aria-labelledby={fieldCtx?.labelId} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}><span className={cn(viewRowClass, viewTextClass, fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span></div>
+      return <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}><span className={cn(viewRowClass, viewTextClass, fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span></div>
     }
     const selectedLabel = findSelectedRadioLabel(children, selectedValue)
     return (
-      <div aria-labelledby={fieldCtx?.labelId} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>
+      <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>
         <span className={cn(viewRowClass, viewTextClass, 'text-foreground')}>{selectedLabel ?? selectedValue}</span>
       </div>
     )
@@ -181,7 +183,7 @@ const RadioGroup = React.forwardRef<
         // 規則 → ds-canonical/references/keyboard-model-canonical.md「宣告了 composite 角色,
         // 就必須真的實作那套鍵盤」;機械閘 scripts/gates/static/composite-role-keyboard-invariant.mjs。
         role="group"
-        aria-labelledby={fieldCtx?.labelId}
+        aria-labelledby={labelledBy}
         aria-invalid={fieldCtx?.invalid || undefined}
         data-readonly="true"
         // Field 家族控件宿主標記:唯讀焦點只認鍵盤的判斷靠它(lib/pointer-focus-guard.ts isInReadonlyField;同 checkbox.tsx)
@@ -217,7 +219,7 @@ const RadioGroup = React.forwardRef<
           // aria-labelledby / aria-invalid / aria-describedby(field-context.ts「下游 control 需自讀
           // labelId」;對齊 slider.tsx / Rating / TimePicker 的 fieldLabelId 接線 + 上方 readonly-in-Field 分支)。
           // standalone(無 Field)時皆 undefined,consumer 的 {...props} aria-* 照舊生效(置於 spread 前故可被覆蓋)。
-          aria-labelledby={fieldCtx?.labelId}
+          aria-labelledby={labelledBy}
           aria-invalid={fieldCtx?.invalid || undefined}
           aria-errormessage={fieldCtx?.invalid ? fieldCtx.errorId : undefined}
           aria-describedby={fieldCtx?.descriptionId}

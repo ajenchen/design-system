@@ -86,7 +86,8 @@ const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
           <div
             ref={ref}
             role="group"
-            aria-labelledby={fieldCtx?.labelId}
+            // 使用端自己給名稱時不接欄位標籤(aria-labelledby 會蓋過 aria-label);同 SegmentedControl / ChipGroup
+            aria-labelledby={props['aria-label'] ? undefined : fieldCtx?.labelId}
             aria-describedby={fieldCtx?.descriptionId}
             // aria-errormessage / aria-required 不在 role=group 的適用角色(WAI-ARIA 1.2):錯誤由每個方框各自帶(checkbox.tsx fieldStateAria)
             aria-invalid={fieldCtx?.invalid || undefined}

@@ -204,7 +204,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // standalone 有給 aria-label 的照 consumer 的({...props} 在後)
     const staticId = props.id ?? valueTextId
     const nameProps = isInteractive
-      ? { 'aria-labelledby': fieldCtx?.labelId }
+      ? { 'aria-labelledby': props['aria-label'] ? undefined : fieldCtx?.labelId } // 使用端自己給名稱時不接欄位標籤
       : {
           id: staticId,
           'aria-label': valueText(wholeValue, max),
@@ -222,7 +222,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         // a11y(#30):role=slider 必有 accessible name(WAI-ARIA APG slider pattern,https://www.w3.org/WAI/ARIA/apg/patterns/slider/)。
         //   Field 內 → 自動 aria-labelledby 指向 FieldLabel 的 id(fieldCtx.labelId,免填);
         //   Standalone → 仍需 consumer 傳 aria-label。對齊 TimePicker / DatePicker 同 canonical
-        //   (time-picker.tsx#TimePicker / date-picker.tsx#DatePicker:aria-labelledby={fieldCtx?.labelId})。
+        //   (field-context.ts useFieldControlIdentity 的 labelledBy)。
         //   置於 {...props} 前,consumer 顯式傳的 aria-labelledby 仍可覆寫。
         {...nameProps}
         aria-describedby={fieldCtx?.descriptionId}
