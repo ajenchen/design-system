@@ -532,6 +532,7 @@ function AppRail({ label, className }: { label: string; className: string }) {
   })
   return (
     <nav aria-label={label} className={cn('flex w-14 flex-col border-r border-divider py-[var(--layout-space-tight)]', className)}>
+      {/* @layout-space-magic-ok: 鈕與鈕之間固定 8px,直向同橫向(action-bar.spec.md 第五節「水平間距」gap-2) */}
       <div ref={containerRef} data-app-rail="" className="flex min-h-0 flex-1 flex-col items-center gap-2">
         {BUILT_IN_APPS.map((app) => <Button key={app.id} {...appProps(app)} />)}
         {PINNED_APPS.map((app, i) => <Button key={app.id} ref={registerItem(i, { priority: current === app.id ? 1 : 0 })} {...appProps(app)} />)}

@@ -7,12 +7,12 @@
  *       字級集合讀成空的)selftest 必須自己回 false;在重建後的 Rating 原文裡把送出鈕改回「給分前停用」必須在那一行紅;
  *       突變:在真檔的示範容器加入固定間距，拿掉 `@story-counter-example` → 那一行紅;同一段連標記搬進展示層 → 仍紅;
  *       description-list 展示的 h3 標題改回 div → (c) 在那一行紅(規格層真檔 time-picker.anatomy 照樣 0 筆);
- *       spec 出處行(typography.spec.md:49、sidebar.spec.md:267、story-rules.md「三層定位」與測試範例可見性等)被改掉、
+ *       spec 出處原句(typography.spec.md、sidebar.spec.md、story-rules.md「三層定位」與測試範例可見性等)被改掉、
  *       ci.yml 出現 --write-baseline、CI 不再呼叫 test:story-layer-drift → 紅;
  *       「基準不得比 base 寬」以 HEAD 那棵樹的真資料走:多記一筆 / 替新檔預留 → 紅,反例標記多 → 只列 review;--base 打錯 → 儀器失效;
  *       基準裡出現「還沒輪到的九個資料夾」以外的漂移數字(反例標記 / 逃生口放行除外)→ 紅;任一個 story 標記引用的 `*.spec.md:N` 指到不存在的檔或
- *       超出檔尾、或 2026-10-01 掃除標記最常引用的那幾行(layoutSpace.spec.md :166 :246 :271–:274 :282、tag.spec.md:234、
- *       file-item.spec.md:264、category-templates.md 正反例分工)內容被改掉 → 紅。
+ *       超出檔尾、或 2026-10-01 掃除標記最常引用的那幾句(layoutSpace.spec.md、tag.spec.md、
+ *       file-item.spec.md、category-templates.md 正反例分工)內容被改掉 → 紅。
  *       CLI 接線端到端(2026-10-06 審查:13 個突變只碰純函式,把「有新增就紅」改成 if (false) 沒有任何檢查發現):在臨時 git repo
  *       (閘 + 分類器 + 字級 token + 出處原文 + 三層各一支夾具 story,基準由閘自己寫、提交成 base)裡跑 runCli 與真的 `node 閘`:
  *       乾淨 → 0;三層各注入一筆 → 1(展示層那筆同時驗 gap-x / inline style margin / cn() 參數都被點名);數字一致的手改基準
@@ -227,26 +227,22 @@ check('突變:重建後的 Rating 把送出鈕改回手寫的「給分前停用�
   assert.deepEqual(analyzeSource(RATING_STORY, hookState, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled'), [])
 })
 
-check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', () => {
-  const line = (rel, n) => readFileSync(join(REPO, rel), 'utf8').split('\n')[n - 1] ?? ''
+check('規則出處仍在(原句被改掉,閘的說明就會指錯地方)', () => {
+  // 核對原句在不在那一份規格裡,不核對行號 —— 規格只是上下搬動、意思沒變時不該紅(2026-12-22 文字收斂搬動三處就紅)
   const cites = [
-    ['packages/design-system/src/tokens/typography/typography.spec.md', 49, '視覺標題 ≠ 語義標題'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 385, '元素間 gap 硬寫'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 265, '刻意固定'],
-    ['packages/design-system/src/components/Field/form-validation.spec.md', 15, '不看填了沒、填對沒,一律 enabled'],
-    ['packages/design-system/src/components/Field/form-validation.spec.md', 140, 'disabled-until-dirty'],
-    // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 span + text-body-lg font-medium
-    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 265, 'text-body-lg font-medium'],
-    // 2026-10-01 掃除留下的 @layout-space-magic-ok 標記最常引用的幾行(右欄「刻意固定」的各類 + 判準一句話)
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 166, '同範疇 / bundled'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 246, '緊密相關(同一組值的起迄)'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 271, '同質 list 的列間距'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 272, 'micro / icon / 控件內部'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 273, '為視覺平衡 / 對稱 刻意調的值'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 274, '元件自身刻意固定'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 278, '判準一句話'],
-    ['packages/design-system/src/components/Tag/tag.spec.md', 234, 'Tag 與 Tag 之間：`gap-1`'],
-    ['packages/design-system/src/components/FileItem/file-item.spec.md', 268, 'compact form `gap-1`'],
+    ['packages/design-system/src/tokens/typography/typography.spec.md', '視覺標題 ≠ 語義標題（一律用 `h1–h6`'],
+    ['packages/design-system/src/tokens/typography/typography.spec.md', 'token 決定，不可繞過'],
+    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', '元素間 gap 硬寫'],
+    ['packages/design-system/src/components/Field/form-validation.spec.md', '不看填了沒、填對沒,一律 enabled'],
+    ['packages/design-system/src/components/Field/form-validation.spec.md', '❌ 對 Create form 用 disabled-until-dirty Submit button'],
+    ['packages/design-system/src/components/Field/form-validation.spec.md', 'Create always-enabled / Update disabled-until-dirty 不對稱'],
+    // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 text-body-lg font-medium
+    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', '**一律使用 `text-body-lg font-medium`**'],
+    // @layout-space-magic-ok 標記最常引用的幾列(右欄「刻意固定」的各類 + 判準一句話)
+    ...['同範疇 / bundled', '緊密相關(同一組值的起迄)', '同質 list 的列間距', 'micro / icon / 控件內部', '為視覺平衡 / 對稱 刻意調的值', '元件自身刻意固定', '判準一句話']
+      .map((needle) => ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', needle]),
+    ['packages/design-system/src/components/Tag/tag.spec.md', 'Tag 與 Tag 之間：`gap-1`'],
+    ['packages/design-system/src/components/FileItem/file-item.spec.md', 'compact form `gap-1`'],
   ]
   // 範例規則會重新編排。直接核對決定分層和可見性的原句，換行號不影響判定。
   const rule = readFileSync(join(REPO, 'packages/design-system/ds-canonical/rules/story-rules.md'), 'utf8')
@@ -258,8 +254,8 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
   ]) assert.ok(rule.includes(fragment), 'story-rules.md 缺少「' + fragment + '」')
   const guide = readFileSync(join(REPO, 'packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md'), 'utf8')
   assert.ok(guide.includes('正反例只在設計原則頁並列'))
-  for (const [rel, n, needle] of cites) assert.ok(line(rel, n).includes(needle), `${rel}:${n} 應含「${needle}」,實得「${line(rel, n).slice(0, 80)}」`)
-  for (const rule of Object.values(RULES)) if (rule.owner.includes('.spec.md:')) assert.match(rule.owner, /spec\.md:\d+/)
+  for (const [rel, needle] of cites) assert.ok(readFileSync(join(REPO, rel), 'utf8').includes(needle), `${rel} 找不到「${needle}」`)
+  for (const [id, rule] of Object.entries(RULES)) assert.doesNotMatch(rule.owner, /\.md:\d/, `${id} 的出處要引原句,不引行號`)
 })
 
 check('story 標記引用的每一個 `*.spec.md:N` 都指得到(檔在、行號沒超出檔尾)', () => {
@@ -305,10 +301,8 @@ const FIXTURE_FILES = [
   'scripts/lib/git-path-at-rev.mjs',
   // git-path-at-rev.mjs 的緩衝上限常數住這支(0.1.0-beta.168 enobufs2 包),import 鏈少了它閘在夾具裡載入就失敗
   'scripts/lib/git-output-cap.mjs',
-  'packages/design-system/ds-canonical/hooks/lib/_provider_paths.sh',
-  'packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh',
-  // 分類器建 JSX 樹前用它遮註解(_micro_geometry.sh 找不到就失敗);2026-12-01 前夾具漏了這一支
-  'packages/design-system/ds-canonical/hooks/lib/_comment_mask.sh',
+  // hook 的共用 lib 整個資料夾帶過去:分類器(_micro_geometry.sh)會再載別支,手列漏過兩次(2026-12-01 _comment_mask.sh、2026-12-22 _hook_integrity.sh)
+  ...globSync('packages/design-system/ds-canonical/hooks/lib/*.sh', { cwd: REPO }),
   'packages/design-system/src/tokens/utility-registry.json',
   'packages/design-system/src/tokens/typography/typography.css',
   // (d) 2026-10-20 擴充:DS 顏色集合從 tokens 的 @theme --color-* 讀
