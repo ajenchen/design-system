@@ -1450,7 +1450,7 @@
     },
     {
       "path": "governance/bin/fork-governance-dispatcher.sh",
-      "sha256": "4491ca49af38f09c7d8bd1972aa114d0f4f9d33e88f3d8a850b1b7ee9264df27",
+      "sha256": "ccbb9c77d7d5a4b65a3327992f9d6a442385a0cf1db0dd567d9ea08eab92480c",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "9245287cf645506273fe4bca81c1de067593dc931e23b5cf42c4b9099885f8e3",
+      "sha256": "a86a51a2f4f0cfb00789ea5a651f6ec95971143ad1b78f259d1064d8fca52c41",
       "mode": "644"
     },
     {

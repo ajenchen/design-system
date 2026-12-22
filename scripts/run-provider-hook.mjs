@@ -1686,16 +1686,29 @@ const explicitProjectHints = [
 // batch — the current working directory remains the authoritative fallback. The
 // strict integrity lane keeps the historical hard failure.
 const projectRoots = []
+// 代碼後面接白話:只多說明,結束的條件與結束碼不變。代碼留在最前面、用冒號隔開(recordAdapterFailure 的 cause 取冒號前那一段)。
+const projectRootFailure = (code, why, returnTo) =>
+  `provider hook adapter blocked:${code}:這次沒檢查:${why}。請回到 ${returnTo || '專案的 git 資料夾'} 再做,並告訴使用者這次沒檢查。`
 for (const hint of explicitProjectHints) {
   const verifiedHint = verifiedProjectRoot(hint)
   if (verifiedHint) projectRoots.push(verifiedHint)
-  else if (hookStrictIntegrity) fail('provider hook adapter blocked:PROJECT_ROOT_UNVERIFIED')
+  else if (hookStrictIntegrity) fail(projectRootFailure('PROJECT_ROOT_UNVERIFIED', `專案根變數指到 ${hint},那裡讀不到 git 專案`, verifiedProjectRoot(process.cwd())))
   else warnDegraded(`ignoring unverifiable project root hint:${hint}`)
 }
-if (new Set(projectRoots).size > 1) fail('provider hook adapter blocked:PROJECT_ROOT_MISMATCH')
+if (new Set(projectRoots).size > 1) {
+  // 兩個都驗過才會超過一個:第一個是 GOVERNANCE_PROJECT_DIR,第二個是 provider 自己給的(開工作階段的資料夾)。
+  fail(projectRootFailure(
+    'PROJECT_ROOT_MISMATCH',
+    `GOVERNANCE_PROJECT_DIR 指到 ${projectRoots[0]},${legacyProjectVariable} 卻指到 ${projectRoots[1]},兩個是不同的 checkout`,
+    projectRoots[1],
+  ))
+}
 // let:一般模式下改到「同一個專案的另一份 git 副本」時,後段 siblingCheckoutRoot 會把它換成副本的根目錄。
 let PROJECT_ROOT = projectRoots[0] || verifiedProjectRoot(process.cwd())
-if (!PROJECT_ROOT) fail('provider hook adapter blocked:PROJECT_ROOT_UNVERIFIED')
+if (!PROJECT_ROOT) {
+  // 經外掛派工時入口在外掛快取,不是要回去的專案,不報它的位置。
+  fail(projectRootFailure('PROJECT_ROOT_UNVERIFIED', `目前資料夾 ${process.cwd()} 不在 git 專案裡`, targetRole ? '' : verifiedProjectRoot(CORPUS_ROOT)))
+}
 
 // ── BL-457(2026-12-12):提示指向的副本 ≠ 正在執行的這份入口所在的副本 ────────────────────────────────────────
 // session 用 change_directory 換到同一專案的另一份 checkout 之後,CLAUDE_PROJECT_DIR 仍是開 session 時的資料夾,
