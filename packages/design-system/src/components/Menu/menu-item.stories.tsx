@@ -190,7 +190,7 @@ export const DisabledRowDimsOnce: Story = {
   render: () => (
     <MenuContainer><MenuGroup>
       {[false, true].map((disabled) => (
-        <MenuItem key={String(disabled)} disabled={disabled} startIcon={FileText} description="第三季"
+        <MenuItem role="presentation" key={String(disabled)} disabled={disabled} startIcon={FileText} description="第三季"
           tag={<span data-dim="tag">草稿</span>} endContent={<span data-dim="end">3 份</span>}>
           採購合約
         </MenuItem>

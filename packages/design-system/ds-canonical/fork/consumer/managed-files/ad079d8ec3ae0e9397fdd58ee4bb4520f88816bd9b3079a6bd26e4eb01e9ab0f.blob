@@ -930,6 +930,24 @@ export function unnamedInReverseIsolation(verdict) {
   return MUST_FAIL_PROBE_LABELS.filter((label) => !verdict.problems.some((problem) => problem.includes(`連上了 ${label}:`)))
 }
 
+/**
+ * 主機端(連得到外網)那兩趟用:要證明的是「這條路連得到」,連上一次就成立;外面的站偶爾慢過探針的 5 秒
+ *(CI run 51012103424:同一趟 playwright-ip 連上、playwright-name 逾時 → 整格判儀器失效),所以沒連上的再量,最多 attempts 次。
+ * 每次都連不上 = 照樣沒連上。**命名空間那一面不准用**:那一面要證明的是連不到,只量一次。
+ * probeOnce(targets) = 跑一次探針,回結果陣列;讀不懂回 null → 這裡也回 null(呼叫端判量不到)。
+ */
+export function probeReachable(probeOnce, targets, attempts = 3) {
+  const best = new Map()
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const pending = targets.filter((target) => !best.get(target.label)?.ok)
+    if (!pending.length) break
+    const results = probeOnce(pending)
+    if (!Array.isArray(results)) return null
+    for (const result of results) best.set(result.label, result)
+  }
+  return targets.flatMap((target) => best.get(target.label) ?? [])
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 一般網路那一格的對照組 (offline) 與各形狀裝出的內容
 // ─────────────────────────────────────────────────────────────────────────────
