@@ -30818,7 +30818,14 @@
           "backlog": [],
           "models": [],
           "stops": {},
-          "budget": null,
+          "budget": {
+            "agents": 4,
+            "tokens": 2500000,
+            "metric": "total",
+            "wallMinutes": 240,
+            "governanceSharePercent": 95,
+            "from": "draft"
+          },
           "over": [],
           "unmeasured": [
             "transcript"
@@ -33085,341 +33092,7 @@
         },
         "before": {
           "basis": "previous-merge-point",
-          "runIds": [
-            "51036597044"
-          ],
-          "wallMinutes": 35.82,
-          "machineMinutes": 1060.68,
-          "jobs": {
-            "build-browser-artifact": 1.58,
-            "container-closed-git": 1.8,
-            "governance-control-plane": 7.22,
-            "hooks-ci-replay": 19.17,
-            "hooks-linux": 12.82,
-            "pack-release-candidate": 3.6,
-            "verify-authority-candidate": 1.2,
-            "verify-browser-a11y": 21.1,
-            "verify-browser-agent": 20.95,
-            "verify-browser-calendar-month": 45.65,
-            "verify-browser-control-groups": 22.35,
-            "verify-browser-cursor": 10.7,
-            "verify-browser-datatable": 22.68,
-            "verify-browser-datatable-baseline": 59.22,
-            "verify-browser-datatable-dpr2": 7.17,
-            "verify-browser-datatable-handles": 24.87,
-            "verify-browser-datatable-perception": 8.78,
-            "verify-browser-datatable-pinned": 13.08,
-            "verify-browser-datepicker-range-underline": 17.02,
-            "verify-browser-doc-headings": 34.38,
-            "verify-browser-escape-focus-control": 203.12,
-            "verify-browser-field-dialog-steps": 22.85,
-            "verify-browser-field-edges": 13.88,
-            "verify-browser-film": 14.23,
-            "verify-browser-focus-inputs": 34.17,
-            "verify-browser-footer-gutter": 9.45,
-            "verify-browser-horizontal-overflow": 5.63,
-            "verify-browser-interaction": 21.25,
-            "verify-browser-layout": 3.33,
-            "verify-browser-layout-edges": 46.53,
-            "verify-browser-nested-dismiss": 82.23,
-            "verify-browser-overlay": 22.32,
-            "verify-browser-overlay-rows": 16.9,
-            "verify-browser-overlay-rows-control": 8.03,
-            "verify-browser-range-latest": 21.82,
-            "verify-browser-searchable-fields": 40.67,
-            "verify-browser-searchable-menu-focus": 15.12,
-            "verify-browser-select-all": 14.93,
-            "verify-browser-sidebar-keyboard": 13.68,
-            "verify-browser-sweeps": 25.27,
-            "verify-browser-tree-navigation": 13.95,
-            "verify-fresh-consumer": 13.05,
-            "verify-nightly-harness-for-changes": 36.75,
-            "verify-static": 4.42
-          },
           "from": "168-mp-next11"
-        },
-        "delta": {
-          "sameJobs": 44,
-          "sameJobsBefore": 1058.92,
-          "sameJobsAfter": 792.94,
-          "sameJobsDelta": -265.98,
-          "onlyBefore": [],
-          "onlyAfter": [
-            "build-reference-artifact"
-          ],
-          "wallMinutes": 0.21,
-          "jobs": [
-            {
-              "key": "verify-browser-escape-focus-control",
-              "before": 203.12,
-              "after": 27.3,
-              "delta": -175.82
-            },
-            {
-              "key": "verify-browser-layout",
-              "before": 3.33,
-              "after": 35.4,
-              "delta": 32.07
-            },
-            {
-              "key": "verify-browser-nested-dismiss",
-              "before": 82.23,
-              "after": 58.67,
-              "delta": -23.56
-            },
-            {
-              "key": "verify-browser-datatable-baseline",
-              "before": 59.22,
-              "after": 38.6,
-              "delta": -20.62
-            },
-            {
-              "key": "verify-static",
-              "before": 4.42,
-              "after": 22.18,
-              "delta": 17.76
-            },
-            {
-              "key": "verify-browser-doc-headings",
-              "before": 34.38,
-              "after": 20.82,
-              "delta": -13.56
-            },
-            {
-              "key": "verify-browser-overlay-rows",
-              "before": 16.9,
-              "after": 6.4,
-              "delta": -10.5
-            },
-            {
-              "key": "verify-browser-datepicker-range-underline",
-              "before": 17.02,
-              "after": 6.63,
-              "delta": -10.39
-            },
-            {
-              "key": "verify-browser-focus-inputs",
-              "before": 34.17,
-              "after": 24.3,
-              "delta": -9.87
-            },
-            {
-              "key": "verify-browser-overlay",
-              "before": 22.32,
-              "after": 12.68,
-              "delta": -9.64
-            },
-            {
-              "key": "verify-browser-sweeps",
-              "before": 25.27,
-              "after": 15.7,
-              "delta": -9.57
-            },
-            {
-              "key": "verify-browser-datatable-perception",
-              "before": 8.78,
-              "after": 15.92,
-              "delta": 7.14
-            },
-            {
-              "key": "verify-browser-interaction",
-              "before": 21.25,
-              "after": 14.33,
-              "delta": -6.92
-            },
-            {
-              "key": "verify-browser-layout-edges",
-              "before": 46.53,
-              "after": 39.9,
-              "delta": -6.63
-            },
-            {
-              "key": "verify-browser-field-dialog-steps",
-              "before": 22.85,
-              "after": 16.48,
-              "delta": -6.37
-            },
-            {
-              "key": "verify-browser-sidebar-keyboard",
-              "before": 13.68,
-              "after": 8.32,
-              "delta": -5.36
-            },
-            {
-              "key": "verify-browser-calendar-month",
-              "before": 45.65,
-              "after": 41.25,
-              "delta": -4.4
-            },
-            {
-              "key": "verify-browser-cursor",
-              "before": 10.7,
-              "after": 6.33,
-              "delta": -4.37
-            },
-            {
-              "key": "verify-browser-datatable-pinned",
-              "before": 13.08,
-              "after": 9.22,
-              "delta": -3.86
-            },
-            {
-              "key": "verify-browser-range-latest",
-              "before": 21.82,
-              "after": 18.27,
-              "delta": -3.55
-            },
-            {
-              "key": "verify-browser-control-groups",
-              "before": 22.35,
-              "after": 19.23,
-              "delta": -3.12
-            },
-            {
-              "key": "verify-browser-searchable-fields",
-              "before": 40.67,
-              "after": 43.73,
-              "delta": 3.06
-            },
-            {
-              "key": "verify-browser-field-edges",
-              "before": 13.88,
-              "after": 10.97,
-              "delta": -2.91
-            },
-            {
-              "key": "verify-browser-overlay-rows-control",
-              "before": 8.03,
-              "after": 5.47,
-              "delta": -2.56
-            },
-            {
-              "key": "verify-browser-film",
-              "before": 14.23,
-              "after": 16.57,
-              "delta": 2.34
-            },
-            {
-              "key": "verify-browser-agent",
-              "before": 20.95,
-              "after": 23.18,
-              "delta": 2.23
-            },
-            {
-              "key": "verify-nightly-harness-for-changes",
-              "before": 36.75,
-              "after": 38.7,
-              "delta": 1.95
-            },
-            {
-              "key": "verify-browser-tree-navigation",
-              "before": 13.95,
-              "after": 12.05,
-              "delta": -1.9
-            },
-            {
-              "key": "pack-release-candidate",
-              "before": 3.6,
-              "after": 5.4,
-              "delta": 1.8
-            },
-            {
-              "key": "verify-browser-searchable-menu-focus",
-              "before": 15.12,
-              "after": 16.87,
-              "delta": 1.75
-            },
-            {
-              "key": "verify-browser-datatable",
-              "before": 22.68,
-              "after": 24.33,
-              "delta": 1.65
-            },
-            {
-              "key": "verify-browser-select-all",
-              "before": 14.93,
-              "after": 13.35,
-              "delta": -1.58
-            },
-            {
-              "key": "verify-browser-datatable-dpr2",
-              "before": 7.17,
-              "after": 5.75,
-              "delta": -1.42
-            },
-            {
-              "key": "hooks-ci-replay",
-              "before": 19.17,
-              "after": 20.25,
-              "delta": 1.08
-            },
-            {
-              "key": "governance-control-plane",
-              "before": 7.22,
-              "after": 6.22,
-              "delta": -1
-            },
-            {
-              "key": "verify-browser-datatable-handles",
-              "before": 24.87,
-              "after": 23.98,
-              "delta": -0.89
-            },
-            {
-              "key": "verify-fresh-consumer",
-              "before": 13.05,
-              "after": 13.87,
-              "delta": 0.82
-            },
-            {
-              "key": "build-browser-artifact",
-              "before": 1.58,
-              "after": 2.1,
-              "delta": 0.52
-            },
-            {
-              "key": "verify-browser-horizontal-overflow",
-              "before": 5.63,
-              "after": 6.08,
-              "delta": 0.45
-            },
-            {
-              "key": "container-closed-git",
-              "before": 1.8,
-              "after": 1.37,
-              "delta": -0.43
-            },
-            {
-              "key": "verify-browser-a11y",
-              "before": 21.1,
-              "after": 21.53,
-              "delta": 0.43
-            },
-            {
-              "key": "hooks-linux",
-              "before": 12.82,
-              "after": 12.43,
-              "delta": -0.39
-            },
-            {
-              "key": "verify-authority-candidate",
-              "before": 1.2,
-              "after": 1.38,
-              "delta": 0.18
-            },
-            {
-              "key": "verify-browser-footer-gutter",
-              "before": 9.45,
-              "after": 9.43,
-              "delta": -0.02
-            },
-            {
-              "key": "build-reference-artifact",
-              "before": null,
-              "after": 3.13,
-              "delta": null
-            }
-          ]
         },
         "local": null,
         "unmeasured": [
@@ -33465,6 +33138,1517 @@
               "job": "verify-static",
               "jobName": "Verify static(tsc + tests + build) (a)",
               "step": "Focused governance and release SSOT checks"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "168-mp-next15",
+      "at": "2026-12-22T19:45:49.429Z",
+      "version": "0.1.0-beta.168",
+      "head": "f9febe3c67ba6410176cfb3fe4cf5d5b6eb93c4a",
+      "covers": [
+        "81e78345f3b54006c1e0d24b4217b7ac69166f3f",
+        "a2e66a425dcff8a8085152fcb50d7c2165b6b35c",
+        "f79fa6aa4562c6dd03bba15d2025cb7724f8a5a3",
+        "f8f2a3706b17529792e8ab63581a61a08c999fb3",
+        "0d4c113692e2e5338913e2c856c24c3c8e588962",
+        "1fd3b87d879c66d8da2b4216ef4f56ba5dde71db",
+        "2cef3ce1677ab2c1b1974fd84f77fcba765847b6",
+        "61be238519f9a87d630eaa6e6e3a19673dbfe900",
+        "a4c2c2573bfebece58f01687db64cbc2b81a42ce",
+        "a74eb479d5ccad2329bc2ffcde5b1ae3a2d73b3a",
+        "5534c2c36fbb6c8ce117430cf754a5add73388d5",
+        "5150e7723923b8ad104e3908f251909c9e2f2bbe",
+        "8cf339aa44fbd6860a449c7cec18a5ef96ab9ba8",
+        "e6340c9d1710eeba6b5e048af192b697b98e8b74",
+        "c554865319aa172e0dbeffb990a0be36fcaf4a5a",
+        "d0a57b9b31aa928e791a7fd83164c2b3395c7ab7",
+        "9dda80ea0e14a43d9fa9c6a3e7482a1f5d223084",
+        "99e9b2df8b98bb5903d700ee52e0cede501b8d22",
+        "ffd96f81911b3c512cf81c0b1f90e4c4225e879d",
+        "cefdd380ae124535c706bd9382dcbb2c79fc726a",
+        "46c012eb3326635e28174f0a07d88fda65dd2be3",
+        "610eb12a8b7252400a903b8df2f1ac82eea3b65d",
+        "ed9ec6714f6435940b1e926986d3ba30e309da2e",
+        "0bf76b421fc14962b87b8808b01d31d55de65975",
+        "22f0a15a92121d6b9e549baafb25b983c78e9637",
+        "5e1a03ace871d9e7936e0c62e8fbebe137192224",
+        "269a8007e6e5f81c178ddf95ba92fe917b720f0b",
+        "c60d75dd35a07a0da44924bcdbb47dd9bcb653f3",
+        "b3db14ae49336dbbe713a16e9acd9b8c5593cd86",
+        "4542a2172a8cf795675272a6c8acd0237957ca6a",
+        "80361d68faa2fa5cd758137055b4ce2035c0326d",
+        "4115a7906d096c602db4ebab1b9340dd1d1c0541",
+        "51f64e3453b0f2de076ab47009b4e28e4dfb5485",
+        "ff2e72d987889d73b3ef167844104c64c039e0a9",
+        "85ce39bb530405056668801aba1eb7425c32e8c8",
+        "41c02d052a2d48bc08c1de82ba79ba08d969ecf4",
+        "cce8bf40b2454efac8b6fb0d575e9c53c5289a80",
+        "2529a6101a410594842249ed900499a98fb31cfd",
+        "6e324251189adb1315d29123a202c0863f607b24",
+        "d0a6d3d4a0e237148b602e020b448bee2c692b07",
+        "e56b75b14a6a94a7c71562e31f82b792a0925468",
+        "52a151b55ac0b34c87f4a7847dba3017b7010758",
+        "b98de4bca5e0cb34e66b47932b1f228f6ac0491d",
+        "8acd4a369ef8b9448286431bdb3870929590ab7f",
+        "208439dec1d64590c1206b27430a61ce6785b85a",
+        "4bc381d17d510ebb2130f24f38f4e847e9d10874",
+        "f4b4d92b1cecbc3b87903763c004b30cd20270ea",
+        "3f973b44823beed2f5cd7950e639843d91c6038a",
+        "2467f749b3bb5d1b3dc496accca4ec00a2b19cbd",
+        "ba0a61ec7f49b882f70560e6440fa8ca01c7f43d",
+        "0c5806c4d2437b15fca2c78361fa64d7f3dfa976",
+        "448a2b650f7d36b344098da3a20fcd046a80f28a",
+        "89e71dad55ffe8b91b102d7018c1a53ddf37d078",
+        "c9866546219d7e3c70d3be457899c63e8d0624ec",
+        "08b9ac70898d9037b316972154391628ee050ade"
+      ],
+      "packages": [
+        {
+          "name": "compare7",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 4
+        },
+        {
+          "name": "strip-final",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "calendar-838",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 3
+        },
+        {
+          "name": "provider-816",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "surface-check",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "沒有逐包對到核對報告裡的必修數"
+        },
+        {
+          "name": "goalrev",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": 600000,
+            "metric": "total",
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "readout-2",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "沒有逐包對到核對報告裡的必修數"
+        },
+        {
+          "name": "treeview-840",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 3
+        },
+        {
+          "name": "asks-839",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 3
+        },
+        {
+          "name": "audit6",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 0,
+            "tokens": 400000,
+            "metric": "total",
+            "wallMinutes": 45,
+            "governanceSharePercent": 30,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "沒有逐包對到核對報告裡的必修數",
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "devmode-809-815",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "fix2-opener",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "shell-text",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "pin-709",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "label-weight-828",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "trunc-846",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "product-check-fixes",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1
+        },
+        {
+          "name": "coord-page",
+          "agents": [
+            "a38c9acbc8d3ec08b",
+            "a755896d46a2f8ce4",
+            "a75d86c80c6445776",
+            "affe963138be1e544"
+          ],
+          "tokens": {
+            "input": 90,
+            "output": 73896,
+            "cacheRead": 7306723,
+            "cacheWrite": 988265,
+            "total": 8368974,
+            "fresh": 1062251
+          },
+          "wallMinutes": 63.05,
+          "roles": {
+            "implement": 4,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 1062251,
+              "total": 8368974,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 300000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 30,
+            "from": "draft"
+          },
+          "over": [
+            "tokens",
+            "wall"
+          ],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "協調者自己的頁工具,沒有派核對"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 6399,
+          "output": 2861185,
+          "cacheRead": 874045394,
+          "cacheWrite": 22483697,
+          "total": 899396675,
+          "fresh": 25351281
+        },
+        "since": null,
+        "until": null,
+        "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 4017718
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a38c21ab06e1db24c",
+        "a40d92852c8d9cd46",
+        "a7cfd153569c4af51",
+        "ab414f869bf80ce42",
+        "af83d85c6e02525d1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 11747,
+        "toolCalls": 17916,
+        "contextTokens": 3178232611,
+        "over300kTokens": 151319832,
+        "subagentContextTokens": 2281697121,
+        "fixedLoad": {
+          "at": "2026-12-22T19:39:08.817Z",
+          "files": [
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md",
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md"
+          ],
+          "instructionsChars": 68288,
+          "instructionsCjk": 13604,
+          "skillListingChars": 28275,
+          "skillListingCjk": 1023,
+          "estTokens": 59143
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 282,
+          "p50Ms": 11,
+          "p90Ms": 25,
+          "byEvent": {
+            "SessionStart": {
+              "calls": 282,
+              "p50Ms": 11,
+              "p90Ms": 25
+            }
+          }
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51115900600"
+          ],
+          "wallMinutes": 35.88,
+          "machineMinutes": 808.52,
+          "jobs": {
+            "build-browser-artifact": 2.28,
+            "build-reference-artifact": 2.75,
+            "container-closed-git": 1.57,
+            "governance-control-plane": 5.32,
+            "hooks-ci-replay": 19.38,
+            "hooks-linux": 16.07,
+            "pack-release-candidate": 3.5,
+            "verify-authority-candidate": 1.53,
+            "verify-browser-a11y": 24.43,
+            "verify-browser-agent": 21.23,
+            "verify-browser-calendar-month": 46.68,
+            "verify-browser-control-groups": 25.42,
+            "verify-browser-cursor": 8.18,
+            "verify-browser-datatable": 24.08,
+            "verify-browser-datatable-baseline": 38.3,
+            "verify-browser-datatable-dpr2": 6.38,
+            "verify-browser-datatable-handles": 26.88,
+            "verify-browser-datatable-perception": 13.65,
+            "verify-browser-datatable-pinned": 10.97,
+            "verify-browser-datepicker-range-underline": 7.48,
+            "verify-browser-doc-headings": 16.67,
+            "verify-browser-escape-focus-control": 28.43,
+            "verify-browser-field-dialog-steps": 15.47,
+            "verify-browser-field-edges": 11.27,
+            "verify-browser-film": 21.93,
+            "verify-browser-focus-inputs": 22.88,
+            "verify-browser-footer-gutter": 8.17,
+            "verify-browser-horizontal-overflow": 6.92,
+            "verify-browser-interaction": 15.88,
+            "verify-browser-layout": 35.9,
+            "verify-browser-layout-edges": 39.42,
+            "verify-browser-nested-dismiss": 56.6,
+            "verify-browser-overlay": 11.6,
+            "verify-browser-overlay-rows": 5.82,
+            "verify-browser-overlay-rows-control": 8.67,
+            "verify-browser-range-latest": 19.35,
+            "verify-browser-searchable-fields": 43.82,
+            "verify-browser-searchable-menu-focus": 17.95,
+            "verify-browser-select-all": 12.67,
+            "verify-browser-sidebar-keyboard": 8.8,
+            "verify-browser-sweeps": 13.38,
+            "verify-browser-tree-navigation": 12.52,
+            "verify-fresh-consumer": 13.77,
+            "verify-nightly-harness-for-changes": 39.32,
+            "verify-static": 13.58
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next14"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51115900600",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "51115900600",
+              "sha": "f9febe3c67ba6410176cfb3fe4cf5d5b6eb93c4a",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "f9febe3c67ba6410176cfb3fe4cf5d5b6eb93c4a"
+          ],
+          "closed": true
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(0/6)",
+              "step": "Replay blocking hooks over the DS tree(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(3/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-interaction",
+              "jobName": "Verify browser(component + interaction gates) (b)",
+              "step": "AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-browser-field-dialog-steps",
+              "jobName": "Verify browser(field, dialog and steps gates + changed-component visual audit) (a)",
+              "step": "Field and dialog invariants (browser)"
+            },
+            {
+              "job": "verify-browser-layout-edges",
+              "jobName": "Verify browser(layout body edges sweep) (2/5)",
+              "step": "Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Registered test scripts nothing was running"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "168-mp-next16",
+      "at": "2026-12-22T19:46:05.168Z",
+      "version": "0.1.0-beta.168",
+      "head": "a33d3c33fc6c989dc0eb196169702391b3cdbe22",
+      "covers": [
+        "7c01dbd66df8c77766612ddfaa3b84962333c8e0",
+        "71250afeb62eb0a58830eef31987ee7ea90a7743",
+        "d11cb8cfc3b1bf8f7bfcc0429595fd2d24485960",
+        "95d7882d8633e267baf71e89ff93f6f30e805a67",
+        "fe2a239d2c06a4ed268f8eb5d8dac03a17a908eb",
+        "eb5809110ea989ea2ca62c1ed06ff1eec07d305f",
+        "9b42f76848e8aef98954f58106638a15c03cf602",
+        "8cd8c3543b0ffdeaafa54d5a508ff0b480af6983",
+        "9064e42890cf062320038171eb5f8278fa5cc3f7",
+        "4618b129fb29654bae3e4b4d50aab20e1f86e494",
+        "0a61a591a29e64b28ef0e7670c8ab42ddc439922",
+        "fde2f29d1df7052d564497b52504e526cc7cd63a",
+        "6cc4350a2ff40685a332228ca00446e7a0ac7d48",
+        "e827e50f3b67c016af6b1f5b8d957883b0bd380a",
+        "562ca032719fffb12a240aa726599151746919cb",
+        "157f7ae15d2da89b16653986f731003542cf3dd2",
+        "9b6ce2a5ceec6c970115455488ec2ea3f4539907",
+        "3955c3c1e4ab4f625238ec347e429798a1cefd7a",
+        "e6e4ba9cff99335f9ca17fa0b88f0d3fe2d57967",
+        "e8939a8c0256a7cc03b905f16769006ec6d62e6c",
+        "ecf00ad01a4275c3fc17ce4d6bc0d3cb4ae18b02",
+        "6dca377818d94fa84ac06d2dca6acbdcc2a1b7e0",
+        "f830bc0e4b73a4d116a798de2c30e83f1153c417",
+        "0bf21a920fe3c82877b6851a41063063289e9d00",
+        "95425eacd39e90d9f917851e35fdb6799c2abcb1",
+        "13d4d6a6d0512e44dd2978e47c3062b08f2ab1a6",
+        "682fb4ca998b2e62deb05b91d8815bae2b1a4e39",
+        "5fbaae7782aff3ade6b76295dac76c2255ab9b34",
+        "b6e7ca994fd1cf84ea3e91cb1cf82c38e6ece269",
+        "39f9e50aac19fd58d445064b24801e9b6f65823a",
+        "a11b27aba2cfb4da5642c88d799baac5c3cd332a",
+        "5fdb15a18116324d83bc1eac2faa78d8bee9bf95",
+        "655592c2753a5830905c61b684cc9353858bac8b",
+        "451c2e9c6f663ec2ce7f1dcefbd94ed75772b7ef",
+        "7e8e50c604fb7b83855c2118f24ff943f710703f",
+        "9a1ce02bf6c0a2fa404f2f7694dd3f22f8d782d6",
+        "c2954be566c0d39e8f83f39ab4698d09413475c0",
+        "c6858e3a25bc14c32dd5e6efb78f2e6d4a76a3bd",
+        "7b76443ed4922450ac0624666cfc3d8fdc5c8301",
+        "fda5a66695e8aec03fba2d5818a894b5cd4b4daf",
+        "0de2b7a14d88843a1ad1190afbe24baa9d9928fc",
+        "96d8919c51dccee34524fce82ac8336cdd73d43c",
+        "b11ff9906b19da98203043548e629419e4bb332a",
+        "c749d07b06595efcf8f31d3cce7e3a299c1cfafe",
+        "b652fc4c9c9e94ce32a6b91d73e422205594e008",
+        "bd86601b24f055c8725c05b931b4b245924fbdeb",
+        "c9140ff6e84d93bc30f494799e2b3fecb7633305",
+        "7e1e7ed74701535b16aed7f781407f713d55bd86",
+        "8702a53edb50efe62f5414e247734769686448da",
+        "1ddfce00bd78424bc5f911f209ffc3283b0811ba",
+        "0eca0a68e3db7e0a1b07e4ed93f0ef9bdb258c16",
+        "2c1bf4b605c7459ff3e5a93739162450b2f4a6ef",
+        "2ca1b00ed0e30c702d1b8d564a5f98e345b0541e",
+        "ec0ed87dff0cfa1e23b9e2e84188e0bce914c6e8",
+        "732ab2d2ef1a41755367c2a22b1259e008a8b472",
+        "7914855695d6fc7527d2471fe90c2d5345ab30ca",
+        "8743c11f125d7af6b265630298d6a641c039d200",
+        "950a29c2686411b2fa5e7574b9069861538210a8",
+        "a83b7409786b650f5e1b4e5d57f8576b34c663fd",
+        "a43400f31b137baf62dc5c6898852a04a0e4b984",
+        "2de540ebcd660f2345388a09d49f7eab281eccac",
+        "093ff46aaf55a25adaa99a59f657941df7111afb",
+        "47331fe841539e05e3fcab0aa8d25b5b64ec1146",
+        "44e043c78093607cb94887f77921450329eb2f68",
+        "a33d3c33fc6c989dc0eb196169702391b3cdbe22"
+      ],
+      "packages": [
+        {
+          "name": "hookroot",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 800000,
+            "metric": "total",
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "findbar",
+          "agents": [
+            "afe27500aa12df97f"
+          ],
+          "tokens": {
+            "input": 124,
+            "output": 86633,
+            "cacheRead": 13859465,
+            "cacheWrite": 898592,
+            "total": 14844814,
+            "fresh": 985349
+          },
+          "wallMinutes": 32.01,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 985349,
+              "total": 14844814,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": {
+            "product": 985349,
+            "tool": 0,
+            "readOnly": 0
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 200000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 30,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 1
+        },
+        {
+          "name": "separator-852",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "tar-extension",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "eng47",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 3000000,
+            "metric": "fresh",
+            "wallMinutes": 90,
+            "governanceSharePercent": 25,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "limits-279",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "drift",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 1500000,
+            "metric": "fresh",
+            "wallMinutes": 135,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "bl844",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 0,
+            "tokens": 417876,
+            "metric": "fresh",
+            "wallMinutes": 75,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "docs-540",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "ci-time2",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 3000000,
+            "metric": "total",
+            "wallMinutes": 245,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "compare8",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 1500000,
+            "metric": "total",
+            "wallMinutes": 130,
+            "governanceSharePercent": 90,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "color-check",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "rules-2",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "rules-3",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "three-fixes",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 0,
+            "tokens": 1370739,
+            "metric": "fresh",
+            "wallMinutes": 145,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "mobile-width",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "audit7-8",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1
+        },
+        {
+          "name": "quality-recheck",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1
+        },
+        {
+          "name": "coord-page",
+          "agents": [
+            "a38c9acbc8d3ec08b",
+            "a755896d46a2f8ce4",
+            "a75d86c80c6445776",
+            "affe963138be1e544"
+          ],
+          "tokens": {
+            "input": 90,
+            "output": 73896,
+            "cacheRead": 7306723,
+            "cacheWrite": 988265,
+            "total": 8368974,
+            "fresh": 1062251
+          },
+          "wallMinutes": 63.05,
+          "roles": {
+            "implement": 4,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 1062251,
+              "total": 8368974,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 300000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 30,
+            "from": "draft"
+          },
+          "over": [
+            "tokens",
+            "wall"
+          ],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "使用者看圖後選的四件由協調者派,核對以總檢查與逐狀態對照為準"
+        },
+        {
+          "name": "prune",
+          "agents": [
+            "a37c85489268b25d2"
+          ],
+          "tokens": {
+            "input": 36,
+            "output": 34688,
+            "cacheRead": 3693172,
+            "cacheWrite": 317353,
+            "total": 4045249,
+            "fresh": 352077
+          },
+          "wallMinutes": 15.11,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 352077,
+              "total": 4045249,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [
+            "BL-808"
+          ],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 4,
+            "tokens": 2000000,
+            "metric": "total",
+            "wallMinutes": 180,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "規則瘦身第六份沒有逐包對到核對報告裡的必修數"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 6399,
+          "output": 2861185,
+          "cacheRead": 874045394,
+          "cacheWrite": 22483697,
+          "total": 899396675,
+          "fresh": 25351281
+        },
+        "since": null,
+        "until": null,
+        "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 4017718
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a38c21ab06e1db24c",
+        "a40d92852c8d9cd46",
+        "a7cfd153569c4af51",
+        "ab414f869bf80ce42",
+        "af83d85c6e02525d1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 11747,
+        "toolCalls": 17916,
+        "contextTokens": 3178232611,
+        "over300kTokens": 151319832,
+        "subagentContextTokens": 2281697121,
+        "fixedLoad": {
+          "at": "2026-12-22T19:39:08.817Z",
+          "files": [
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md",
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md"
+          ],
+          "instructionsChars": 68288,
+          "instructionsCjk": 13604,
+          "skillListingChars": 28275,
+          "skillListingCjk": 1023,
+          "estTokens": 59143
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 282,
+          "p50Ms": 11,
+          "p90Ms": 25,
+          "byEvent": {
+            "SessionStart": {
+              "calls": 282,
+              "p50Ms": 11,
+              "p90Ms": 25
+            }
+          }
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51145298797"
+          ],
+          "wallMinutes": 25.97,
+          "machineMinutes": 771.18,
+          "jobs": {
+            "build-browser-artifact": 2.4,
+            "build-reference-artifact": 2.43,
+            "container-closed-git": 1.68,
+            "governance-control-plane": 5.35,
+            "hooks-ci-replay": 21.83,
+            "hooks-linux": 13.25,
+            "pack-release-candidate": 3.6,
+            "verify-authority-candidate": 1.55,
+            "verify-browser-a11y": 24.93,
+            "verify-browser-agent": 23.7,
+            "verify-browser-calendar-month": 38.4,
+            "verify-browser-control-groups": 19.3,
+            "verify-browser-cursor": 6.98,
+            "verify-browser-datatable": 27.12,
+            "verify-browser-datatable-baseline": 37.55,
+            "verify-browser-datatable-dpr2": 6.08,
+            "verify-browser-datatable-handles": 19.88,
+            "verify-browser-datatable-perception": 15.58,
+            "verify-browser-datatable-pinned": 13.43,
+            "verify-browser-datepicker-range-underline": 6.53,
+            "verify-browser-doc-headings": 16.23,
+            "verify-browser-escape-focus-control": 30.92,
+            "verify-browser-field-dialog-steps": 14.43,
+            "verify-browser-field-edges": 10.5,
+            "verify-browser-film": 13.27,
+            "verify-browser-focus-inputs": 26.7,
+            "verify-browser-footer-gutter": 9.18,
+            "verify-browser-horizontal-overflow": 6.3,
+            "verify-browser-interaction": 12.73,
+            "verify-browser-layout": 16.38,
+            "verify-browser-layout-edges": 42.05,
+            "verify-browser-nested-dismiss": 64.38,
+            "verify-browser-overlay": 12.75,
+            "verify-browser-overlay-rows": 5.87,
+            "verify-browser-overlay-rows-control": 6.8,
+            "verify-browser-range-latest": 1.87,
+            "verify-browser-searchable-fields": 51.67,
+            "verify-browser-searchable-menu-focus": 18.38,
+            "verify-browser-select-all": 13.37,
+            "verify-browser-sidebar-keyboard": 9.03,
+            "verify-browser-sweeps": 14.08,
+            "verify-browser-tree-navigation": 12.18,
+            "verify-fresh-consumer": 14.42,
+            "verify-nightly-harness-for-changes": 39.4,
+            "verify-static": 14.97
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next15"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51145298797",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "pending",
+          "rounds": null,
+          "green": false,
+          "runs": [
+            {
+              "id": "51145298797",
+              "sha": "a33d3c33fc6c989dc0eb196169702391b3cdbe22",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "reason": "還沒綠,這個合回點之後還可能再推",
+          "shas": [
+            "a33d3c33fc6c989dc0eb196169702391b3cdbe22"
+          ],
+          "closed": false
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "hooks-ci-replay",
+              "jobName": "Hook CI replay(0/6)",
+              "step": "Replay propose-discipline r3 over PR planning docs(BL-279)"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (0/3)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (1/3)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-doc-headings",
+              "jobName": "Verify browser(doc heading inventory sweep) (b)",
+              "step": "Radius usage sweep —— 每一則 story 的每個有圓角的元素照 radius.spec.md「四檔」的用途(browser,全 story)"
+            },
+            {
+              "job": "verify-browser-escape-focus-control",
+              "jobName": "Verify browser(escape and focus contract control group) (2/3)",
+              "step": "Escape and focus contract — control group (browser)"
+            },
+            {
+              "job": "verify-browser-layout-edges",
+              "jobName": "Verify browser(layout body edges sweep) (0/5)",
+              "step": "Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)"
+            },
+            {
+              "job": "verify-browser-nested-dismiss",
+              "jobName": "Verify browser(overlay nested dismiss) (0/7)",
+              "step": "Nested overlay dismiss + spreadsheet click-outside (browser)"
+            },
+            {
+              "job": "verify-browser-nested-dismiss",
+              "jobName": "Verify browser(overlay nested dismiss) (1/7)",
+              "step": "Nested overlay dismiss + spreadsheet click-outside (browser)"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies) (normal)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies) (strict)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
             },
             {
               "job": "verify",
