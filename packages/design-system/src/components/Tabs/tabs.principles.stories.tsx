@@ -73,7 +73,7 @@ export const UsageGuidance: Story = {
         </TutorialRule>
         <TutorialRule
           title="❌ 把網站導覽做成分頁"
-          note="首頁和產品列表各有自己的網址，用導覽連結才能直接開啟或分享。"
+          note="首頁和產品列表是不同的主功能，不是同一個對象的不同面向，用側邊導覽切換。"
         >
           <Tabs defaultValue="home">
             <TabsList>

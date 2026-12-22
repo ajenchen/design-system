@@ -74,7 +74,7 @@ export type WithFieldVariantInternal<C> = C extends (props: infer P) => infer R
 // 寬度軸(2026-07-08 user 拍板,正交於 mode / variant / size — 只改寬度,chrome 與互動不變):
 //   fill — `w-full` 填滿容器(default;form 直欄對齊 / DataTable cell 滿格)
 //   hug  — `w-fit max-w-full` 依內容收縮:value 寬 + 各 slot 元素寬 + gap + field 內 padding
-//          (detail pane inline metadata / toolbar 內 field 場景)
+//          (什麼時候用:field-controls.spec.md「寬度軸(width: fill / hug)」)
 //
 // Benchmark(M22 verified):
 //   shadcn v4 SelectTrigger 預設 `w-fit`

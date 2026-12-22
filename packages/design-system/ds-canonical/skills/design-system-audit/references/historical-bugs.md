@@ -1306,7 +1306,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 ### PeoplePicker:欄位顯示與觸控分支的修訂沿革(2026-09-18 / 09-30 / 10-07 / 10-21)
 
-規則句留在 `packages/design-system/src/components/PeoplePicker/people-picker.spec.md`「Trigger display SSOT canonical table」與「觸控裝置(native 分支)」;下面是原處的修訂沿革原文。
+規則句留在 `packages/design-system/src/components/PeoplePicker/people-picker.spec.md`「Trigger display SSOT canonical table」與「觸控裝置」(2026-12-22 前的段名是「觸控裝置(native 分支)」);下面是原處的修訂沿革原文。
 
 - §C closed 列(名字那一格只拿自己要的寬):「2026-10-07 前那一格是 `flex-1`(基準寬 0),跟搜尋框那一格**平分**剩下的空間 —— 192px 寬的欄位名字只拿到 37px(要 69px)、被切成「Alice C…」,旁邊空著一大段,與單人 closed 不同」
 - §E Empty-state inline-search placeholder 列句尾:「2026-09-30 修 —— 此前空值分支沒有輸入框,這一格自 2026-05-15 起引用的是走不到的程式碼」
@@ -1802,6 +1802,12 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 - `<Spinner size={N}/>` → `<CircularProgress size={N}/>`(indeterminate 行為相同)
 - `<Spinner size={N} aria-label="..."/>` → `<CircularProgress size={N} aria-label="..."/>`
 - 新增能力:`<CircularProgress value={N}/>` 支援 determinate
+
+### DataTable:指標停在表頭上滾輪的兩套說法
+
+規則句留在 `packages/design-system/src/components/DataTable/data-table.spec.md`「Focus」(現況是單一捲動盒);下面是 2026-12-22 從那裡搬出的舊結構說明原文(BL-102)。
+
+**表頭中間區不是捲動區**(2026-11-30,BL-102;workspace 0.1.0-beta.155 回報):`overflow:hidden`(axe 只把 overflow auto / scroll 當捲動區),全欄不排序、`enableColumnMenu={false}`、沒開欄寬拖拉時表頭裡沒有可聚焦內容,也不再被判 scrollable-region-focusable;水平位置照舊由 center body 同步,指標停在表頭上的橫向滾輪 / Shift+滾輪 / 觸控橫滑由 `data-table.tsx` `makeBindWheelForward(…, 'x')` 轉給 center body,垂直滾輪照舊冒泡給頁面,畫面不變;滾輪只接橫向為主的那一筆(\|dx\| > \|dy\|,同 AG Grid v33 [`gridBodyCtrl.ts#L395`](https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyCtrl.ts#L395)「isHorizontalScroll = shiftKey \|\| Math.abs(deltaX) > Math.abs(deltaY)」),直向為主整筆放手 —— 修前只要 dx ≠ 0 就吞,觸控板斜著往下滑頁面不捲(2026-12-04 BL-107)(修前 2026-09-03 起是橫向 auto + 隱藏捲軸)。對照:AG Grid v33 表頭 viewport 是 overflow-x auto + 隱藏捲軸(https://unpkg.com/ag-grid-community@33.3.2/styles/ag-grid.css 第 1447–1456 行),同一個盒子 `role="presentation"` + `tabindex="-1"`(https://unpkg.com/ag-grid-community@33.3.2/dist/package/main.esm.mjs `headerRowContainerComp.ts` CenterElement);MUI X v8 沒有表頭自己的捲動盒,表頭在唯一捲動容器裡黏頂(https://unpkg.com/@mui/x-data-grid@8.5.0/esm/components/virtualization/GridVirtualScroller.js `TopContainer`)。我們表頭與表身分開捲(「三、三區域架構」Header 條的 Q2b 註記),取「不是捲動區 + 轉發」【AI 推導,行為不變的修正】。閘 `scripts/gates/browser/data-table-header-scroll-sync.mjs` A1–A4(test-only「表頭沒有可聚焦內容:量測頁」;A4 直向為主的斜向滾輪不被吞;`--selftest` 改回 auto / 攔下轉發必紅)
 
 ## 常駐規則搬出的經過原文(2026-12-22,BL-494)
 
