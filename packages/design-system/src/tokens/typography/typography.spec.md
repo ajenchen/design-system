@@ -18,7 +18,7 @@ Typography 由三個獨立維度組成，分開疊加：
 
 **line-height 的選擇基於「是否適合多行閱讀」：**
 - `1.5`：適合連續閱讀的段落（14px / 16px）
-- `1.3`：標題、短文字、截斷場景、不需要閱讀行距
+- `1.3`：標題、短文字、單行截斷、不需要閱讀行距
 - 12px 以下不適合作為連續閱讀內文，一律 1.3
 
 **font-weight 等同 `<strong>` 的疊加邏輯：**
@@ -76,7 +76,7 @@ Typography 由三個獨立維度組成，分開疊加：
 - `text-caption`（12px）/ `text-footnote`（10px）：全部 lh 1.3 固定（小字不適合 1.5）
 - `text-body` / `text-body-lg`：**唯二**可覆蓋（預設 lh 1.5 閱讀段落，可 `leading-compact` 覆蓋為 1.3）
 
-唯一合理覆蓋情境：`text-body` / `text-body-lg` 用於**單行固定高度容器**（Button / Tabs trigger / Chip / Notice banner / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移：
+唯一合理覆蓋情境：`text-body` / `text-body-lg` 用於**單行固定高度容器**（Button / Tabs trigger / Chip / Notice banner / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移。另一種是快速找的清單列(可換行),行高照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」：
 
 ```tsx
 {/* ✅ Button 文字（單行 28/32/36px chrome height）*/}
@@ -86,7 +86,7 @@ Typography 由三個獨立維度組成，分開疊加：
 <span className="text-body leading-compact">已儲存</span>
 ```
 
-單行保證由容器自身承擔（Button / SegmentedControl item 等套 `whitespace-nowrap`）——`leading-compact` 不處理 2 行以上的 label；多行截斷是 `line-clamp-*` + 預設行高的職責（見下方反 pattern）。
+單行保證由容器自身承擔（Button / SegmentedControl item 等套 `whitespace-nowrap`）——除了快速找的清單列,`leading-compact` 不處理 2 行以上的 label；多行截斷是 `line-clamp-*` + 預設行高的職責（見下方反 pattern）。
 
 可用的 override utility(只有這兩個;Tailwind 預設的 `leading-tight` / `snug` / `relaxed` / `loose` 與數字行高一律擋):
 <!-- typography-allow-leading:start -->
@@ -113,7 +113,7 @@ Typography 由三個獨立維度組成，分開疊加：
 | 16px | `text-body-lg`（lh 1.5） | `text-h5`（lh 1.3，加 `font-medium`） |
 | 14px | `text-body`（lh 1.5） | `text-h6`（lh 1.3，加 `font-medium`） |
 
-**結論**：90% 情境用 token 預設就對；唯一覆寫 = body/body-lg 進單行固定高度容器套 `leading-compact`。
+**結論**：90% 情境用 token 預設就對；覆寫只有兩種:body/body-lg 進單行固定高度容器、快速找的清單列,都套 `leading-compact`。
 
 
 ## 組合範例
@@ -134,12 +134,11 @@ Typography 由三個獨立維度組成，分開疊加：
 </p>
 
 {/* 截斷副標 */}
-<p className="text-body leading-compact line-clamp-2 text-fg-secondary">
+<p className="text-body line-clamp-2 text-fg-secondary">
   這是一段較長的副標說明，超過兩行會被截斷顯示。
 </p>
 
-{/* 欄位附屬說明 */}
-<span className="text-caption text-fg-muted">最多 200 字元</span>
+{/* 欄位說明一律用 FieldDescription(字級見 field.spec.md) */}
 ```
 
 
@@ -176,6 +175,8 @@ Typography 由三個獨立維度組成，分開疊加：
 <!-- typography-allow-tracking:end -->
 
 ### 新增 role 流程
+
+先照 `../token-system.spec.md`「新增 / 搬家 / 退場時要做的事」登記分類表,再:
 
 1. typography.css `:root` 加 `--tracking-<role>: <value>;`
 2. typography.css 加 `@utility tracking-<role> { letter-spacing: var(--tracking-<role>); }`

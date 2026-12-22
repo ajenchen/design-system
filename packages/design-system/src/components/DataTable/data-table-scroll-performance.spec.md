@@ -1,5 +1,5 @@
 # DataTable 捲動效能設計原則(虛擬捲動 / 預掛緩衝 / 列殼 / 捲動中的 hover;獨立 SSOT)
-> **現行規則**:上下各預掛固定 10 列(「預掛緩衝」現況段)、捲動零空白、同時只有一列有滑過底色(「指標底下那一列永遠有 hover 反應」)、快速捲動時新列先畫輕量版、捲動開始就收起人員名片。自適應緩衝與列殼已停用,下面標了停用的段落是紀錄。
+> **現行規則**:上下各預掛固定 10 列(「預掛緩衝」現況段;`overscan` 傳小於 10 沒有作用)、捲動零空白、同時只有一列有滑過底色(「指標底下那一列永遠有 hover 反應」)、快速捲動時新列先畫輕量版、捲動開始就收起人員名片。自適應緩衝與列殼已停用,下面標了停用的段落是紀錄。
 
 > **本 spec 是 DataTable 捲動效能的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「預掛緩衝(overscan)— 隨機器能力自適應」與「六之三、Runtime perf budget canonical」兩段,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭與檔尾指標)。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 仍住 `./data-table.spec.md`,缺陷登記住 `./data-table-known-defects.spec.md`;程式碼對應 `data-table.tsx`(虛擬化、`decideShell`(列殼,2026-09-16 起停用,見「快速捲動的列殼」段首)、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs` / `runtime-perf-datatable.mjs`。
 >

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「左右內距由頁首給(各一份 `var(--layout-space-loose)`,見下方「實作機制」),產品不自己在 TabsList 加。」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「展開時線一樣是整條」
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「展開時線一樣是整條」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`

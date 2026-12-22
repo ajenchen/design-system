@@ -250,7 +250,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 
 ---
 
-## Size
+## Size（各檔用在哪）
 
 尺寸有四種，高度隨 `data-ui-size` 自動縮放（`xs` 除外）。
 icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正方形。

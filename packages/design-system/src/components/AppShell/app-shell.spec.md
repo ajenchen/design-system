@@ -36,7 +36,7 @@ benchmark:
 
 - 多頁 web service 主結構(議題追蹤、文件協作、團隊訊息、程式碼託管這類工作型產品)
 - 需要 sidebar + main 持續共存,跨頁切換時 sidebar 不重渲染
-- 需要 right panel(info / inspector / detail pane)跟 main 並存
+- 需要 right panel(info / inspector / detail pane)跟 main 並存 —— 開著時還要操作主區(連續看多筆)用它;看完或改完就關、期間不碰主區用 `Sheet`
 
 ## 何時不用
 
@@ -122,7 +122,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 `primary-header` mode = `primary-sidebar` mode 的所有東西 + **額外一條 global header 在頂**。`header` slot(local toolbar)**仍然存在**,只是上面多了 `globalHeader` slot(跨頁 chrome)—— 兩層 header:上層整個 app 共用(品牌 / 搜尋 / 帳號),下層屬於當前頁(標題 / breadcrumb / 頁面動作)。
 
-**常見誤解:「primary-header = header 取代 local toolbar」** — 錯;global header 是**加在 local toolbar 之上**,不是取代(上列三家全部同時保有兩層)。
+**常見誤解:「primary-header = header 取代 local toolbar」** — 錯;global header 是**加在 local toolbar 之上**,不是取代。
 
 **API**:
 - `header` prop:**永遠** local page header(per page actions / breadcrumb / filter),兩 mode 都 render
@@ -188,26 +188,14 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 **常見誤解:「multi-workspace 就必須 primary-header 派」** — workspace 多寡跟 layout 派別無相關性:workspace 切換放 sidebar 頂或 globalHeader 左都有位置(見「WorkspaceBrand 放置 SSOT」)。選 mode = 表態「Header 是 local 還是 global」,**不是**「workspace 是 single 還是 multi」。
 
-**Sidebar toggle 按鈕位置**(消費既有 `sidebar.spec.md`「SidebarTrigger 位置(兩種 canonical pattern)」段,**不發明新 toggle**):
-
-| Mode | 對應 Sidebar pattern | Toggle 位置 |
-|---|---|---|
-| `primary-sidebar` | `sidebar.spec.md` Pattern A(無 global top bar) | 主內容 header 最左 |
-| `primary-header` | `sidebar.spec.md` Pattern B(有 global top bar) | global top bar 最左 |
-
-**唯一 invariant**(`sidebar.spec.md`「SidebarTrigger 位置」段既有):trigger 必在 sidebar 任何 state(offcanvas / icon / expanded)下都可見 — 收合後 sidebar 不見了,toggle 不可能留在 sidebar 內(會跟著消失)。兩 mode 結論都落在 **Header 最左**,只是該 Header 是 local toolbar(Pattern A)還是 global bar(Pattern B)。Consumer 直接 `<SidebarTrigger />` 塞 Header 最左,AppShell 不 wrap / 不發明。
-
-**層級語意差異**:`primary-sidebar` 的 Header scope = local(當前頁);`primary-header` 的 Header scope = global(整 app)。兩者是不同 product 角色,**不互通**。Consumer 選 mode = 表態 product 是哪派。
+**Sidebar 開關放哪**:兩種版面都在最上層那一列標頭的最左(`primary-sidebar` = 主內容 header、`primary-header` = global bar),見 `sidebar.spec.md`「SidebarTrigger 位置(兩種 canonical pattern)」。
 
 **Workspace switcher 預設位置**:
 - `primary-sidebar`:sidebar 頂部(與 WorkspaceBrand 同處)
 - `primary-header`:header 左側(與 WorkspaceBrand 同處,見「WorkspaceBrand 放置 SSOT」)
 
 **Breadcrumb 預設位置**:
-- `primary-sidebar`:Header 內(當前頁 anchor;這裡的 header 本身就是 local)
-- `primary-header`:Main 頂(globalHeader 是跨頁 chrome,不放單頁路徑)
-
-兩者都消費既有 `breadcrumb.spec.md` 視覺 canonical,只是 placement 不同。
+兩種版面都放 `header`(當前頁的標頭),不放 `globalHeader`(跨頁共用)。長相見 `breadcrumb.spec.md`。
 
 ---
 
@@ -387,8 +375,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 
 ## Dialog / Sheet / Popover 互動(per user Q7 — 不是 AppShell scope)
 
-- 所有 modal overlay(Dialog / Sheet / Popover / HoverCard)消費既有 `overlay-surface.spec.md` SSOT
-- Mask 蓋整個 AppShell(包含 sidebar + header + aside + main)
+- 長相都照 `overlay-surface.spec.md`。Dialog / Sheet 是 modal,遮罩蓋整個 AppShell(包含 sidebar + header + aside + main);Popover / HoverCard 不擋背景、沒有遮罩
 - **並存 modal**(有網址、與 AI agent 並存;`../Dialog/dialog.spec.md`「並存」;2026-11-28)—— 遮罩與本體**分開定位**,兩個範圍出處不同:(1) **遮罩範圍 = 整個宿主**(既有規格推得:`../Dialog/dialog.spec.md`「並存」段「由來」「它對宿主其餘部分仍然是 modal」、同段「遮罩」那條:`fixed inset-0` 的遮罩,在每個常駐節點的位置挖洞;…洞外點下去是「外部點擊」→ 關閉(modal 語意)。「宿主要被遮,只有保留節點挖洞」只在 `../Dialog/dialog.tsx` DialogContent 裡 `DialogPortal` 開頭的程式註解,不是規格原文;宿主 = 整頁,含 AppShell 外的平台 App Bar —— 下游擁有者原話「要蓋過 app bar」是消費者需求證據):遮罩蓋 `coexistence.maskContainer`(並存的宿主;App Bar 在 AppShell 左側時用上方 `coexistence` prop 指定)、只替常駐節點(AI agent 面板 / 浮層遮罩 / 入口鈕)挖洞,點遮罩(含 App Bar)= 外部點擊 → 關。遮罩分兩段畫(2026-11-29 起;`../Dialog/dialog.spec.md`「並存」`maskContainer`):定位框裡那段跟本體同一個疊放脈絡、在本體之下;定位框以外的宿主由宿主那一層的另一段蓋 —— 所以 Menu 浮層容器帶 transform(自成疊放脈絡)時本體仍在遮罩之上,AI agent 浮層、Menu 浮層、Toast、Tooltip 與本體的上下照舊【AI 推導,閘 AS 段「左側 App Bar」量】。(2) **置中範圍 = 並存定位框**【AI 推導:由 v14 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」(`governance/planning/2026-09-06-agent-principles-v14.md`)與 AgentPanel 示範的「舞台 = 宿主區(容器 − 面板)」推出;上線前先給 user 看預覽】:本體傳到 `coexistence.portalContainer` = AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(浮層 / 暫藏 / 關閉 = 全寬);定位框住在水平捲動容器外、釘在看得到的範圍(殼水平捲時不跑)、帶 transform(`fixed` 本體以它為準:在框裡置中、寬高上限以框計)、框本身不接指標;`z-40` = 層級表第 4 列並存 modal(框自成疊放脈絡,本體在並存遮罩 `z-30` 之上、AI agent 浮層的遮罩 `z-[42]` 與面板 `z-[45]` 之下,與傳送到 body 時的先後相同;BL-218,原話見「版面規則」§9「遮罩與關閉」那一條)。示範:展示「並存對話框」兩則;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS 段
 - Z-index:AppShell shell root **不設 z-index**(`app-shell.tsx` root `<div>` 走正常 flow / stacking context,z-* 只有 SkipToMain `focus:z-50` 與上一條的並存定位框 `z-40`);AppShell 自己的浮層(Menu 浮層、AI agent 浮層)上下照「版面規則」§9;其餘 overlay 走既有 **`z-50` Tailwind utility**(`sheet.tsx` SheetOverlay / SheetContent `z-50` SSOT canonical,**不發明 `--z-overlay` token** — repo 內無此 token,Sheet 直接 `z-50`)
 - AppShell **不** export `modalOpen` prop,overlay 自管 open / close state
@@ -401,9 +388,9 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 |---|---|---|
 | **`⌘B`(macOS)/ `Ctrl+B`(Windows)** | Toggle sidebar | `sidebar.spec.md`「持久化與快捷鍵」SSOT(⌘B / Ctrl+B industry-standard,已內建,不該改);`sidebar.tsx` code key `"b"` |
 | **`⌘.`(macOS)/ `Ctrl+.`(Windows)** | Toggle aside | DS 自訂(新加)([來源](https://atlassian.design/components/page-layout/examples)) |
-| **Skip-to-main link** | `Tab` 第一站 focus 「Skip to content」link → `main`。**整頁的**第一站:AppShell 外還有可聚焦的東西排在前面(平台 App Bar 在左側 / 上方)時,產品傳 `skipToMain={false}`、把根出口的 `<SkipToMain />` 放在那些東西之前(2026-12-01,BL-140;GOV.UK Design System Skip link「Usually, you should place the skip link immediately after the opening `<body>` tag.」[來源](https://design-system.service.gov.uk/components/skip-link/);閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS7) | A11y WCAG 2.4.1 bypass blocks;對齊 Atlassian Layout skip-link([來源](https://atlassian.design/components/page-layout/examples)) |
+| **Skip-to-main link** | `Tab` 第一站 focus 「跳到主要內容」連結 → `main`。**整頁的**第一站:AppShell 外還有可聚焦的東西排在前面(平台 App Bar 在左側 / 上方)時,產品傳 `skipToMain={false}`、把根出口的 `<SkipToMain />` 放在那些東西之前(2026-12-01,BL-140;GOV.UK Design System Skip link「Usually, you should place the skip link immediately after the opening `<body>` tag.」[來源](https://design-system.service.gov.uk/components/skip-link/);閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS7) | A11y WCAG 2.4.1 bypass blocks;對齊 Atlassian Layout skip-link([來源](https://atlassian.design/components/page-layout/examples)) |
 
-**`⌘B`** 消費既有 Sidebar SSOT 機制(Sidebar 內建 `useEffect` + `window.addEventListener('keydown')`,AppShell **不重複 register**;住在 AppShell 裡的 `<Sidebar>` 把版面的開關處理登記回 `SidebarProvider`,所以 ⌘B 照「版面規則」§3 走)。**`⌘.`** 為 AppShell **自有** `window` keydown listener(`app-shell.tsx` AppShell 本體的 keydown effect,沿用相同 pattern 形態,但屬**新註冊**、非消費 Sidebar — 對齊上表「新加」標記)。此 AppShell 自有 listener 目前**未含** Sidebar handler 的 IME composition / input-textarea guard(打字時 `⌘.` 仍會觸發 — 已知 gap)。
+**`⌘B`** 消費既有 Sidebar SSOT 機制(Sidebar 內建 `useEffect` + `window.addEventListener('keydown')`,AppShell **不重複 register**;住在 AppShell 裡的 `<Sidebar>` 把版面的開關處理登記回 `SidebarProvider`,所以 ⌘B 照「版面規則」§3 走)。**`⌘.`** 為 AppShell **自有** `window` keydown listener(`app-shell.tsx` AppShell 本體的 keydown effect,沿用相同 pattern 形態,但屬**新註冊**、非消費 Sidebar — 對齊上表「新加」標記)。輸入法組字中不觸發;焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。
 
 ---
 
@@ -451,7 +438,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 | 浮層另一側留白 | `--layout-space-viewport-inset`(`tokens/layoutSpace/layoutSpace.spec.md`)|
 | Header height | `--chrome-header-height`(`tokens/uiSize/uiSize.spec.md`)|
 | Layout spacing | `layoutSpace` 全 family(`--layout-space-{tight,loose,bottom}`)|
-| Z-index | shell root 不設 z-index;overlay 走 Sheet `z-50` Tailwind utility(`sheet.tsx` SheetOverlay / SheetContent,無 `--z-overlay` token)|
+| Z-index | 見「Dialog / Sheet / Popover 互動」Z-index 那條與 `../../tokens/elevation/elevation.spec.md`「疊放順序(z-index 層級表)」 |
 | Menu 浮層承載 | `sheet.spec.md` SSOT |
 | Overlay | `overlay-surface.spec.md` SSOT |
 

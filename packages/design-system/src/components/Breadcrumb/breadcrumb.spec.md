@@ -106,7 +106,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 | Slot | Token | 原因 |
 |---|---|---|
-| 基底字體 | `text-body` (14px) | navigation 尺度的標準 |
+| 基底字體 | sm / md `text-body` (14px);lg `text-body-lg` (16px) | navigation 尺度的標準 |
 | 間距（items 之間，含 separator）| `gap-1` (4px) | 緊湊節奏，符合 breadcrumb 密集流動感（`breadcrumb.tsx` BreadcrumbList `<ol>`）|
 | **`BreadcrumbLink`（可點擊）預設** | `text-fg-secondary` | neutral-8, 提示「可互動但非焦點」 |
 | **`BreadcrumbLink` hover** | **`text-primary-hover`** | 藍字,**瞬間切換不做過渡**(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色),明確回饋「點這個會有動作」 |
@@ -144,18 +144,13 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 **Single-line canonical**:BreadcrumbList 預設 `flex-nowrap`,**不 wrap 到下一行**。路徑過長走中段折疊,非 multi-line wrap；如此保留單一由左至右的 ancestry scan path。
 
-當路徑層級太深(> 4–5 層)且容器寬度有限,world-class 作法是**中段折疊**:
+路徑超過 4 項(`maxItems`)就**折疊中段**:
 
 ```
-首頁 › ⋯ › 成員管理 › 權限設定
+首頁 › ⋯ › 權限設定
 ```
 
-**v1 現況**(consumer 手動):
-- 保留第一個 + 最後 1–2 items;中間用 `<BreadcrumbEllipsis>` 折疊
-- `<BreadcrumbEllipsis>` 消費 `ItemInlineActionButton` primitive(per inline-action.spec.md predicate + M1 SSOT 消費),`overlayTrigger=true` 內建 DropdownMenu open 視覺鎖
-- 包 `<DropdownMenuTrigger asChild>` 提供點 ⋯ 展開互動
-
-**v2 shipped Phase B**(2026-05-10):declarative `items` prop + `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)auto-collapse mode。Collapse 保留 root 與目前位置兩端，中段只透過 ellipsis 展開。
+**自動折疊**:用 `items` 或手寫子項都一樣 —— `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)。折疊保留 root 與目前位置兩端，中段點 ⋯ 展開。要自己控制折哪幾項時才手放 `<BreadcrumbEllipsis>`,外包 `<DropdownMenuTrigger asChild>`。
 
 ```tsx
 <BreadcrumbList
@@ -187,7 +182,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 **為何 flex-shrink hierarchy 不用 fixed max-width**:
 - 容器寬 / items 少 → 各 item 自然寬度,**不浪費剩餘空間**
 - 容器窄 / items 多 → 按 priority 縮(root 先 → middle → current 最後)
-- 都縮到 `min-w-0` 後 CSS `truncate` 開啟 + Tooltip 補完整文字
+- 每項最窄 24px(1.5rem),放不下的字截斷 + Tooltip 補完整文字
 - Root **也會** truncate(shrink:3 縮最積極)— 不是 `shrink-0`
 
 **Truncate-on-overflow + tooltip canonical**(消費 Tooltip「資訊補救」canonical,見 `tooltip.principles.stories.tsx`):

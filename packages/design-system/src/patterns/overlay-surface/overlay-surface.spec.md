@@ -246,7 +246,7 @@ item 沒有底色時只驗第 2 題(content 對齊 header title);沒有底色**�
 |---|---|---|---|
 | 一整排列(選單 / list-as-region) | **列**(列自己帶 `--item-px`) | `px-[var(--item-px,var(--field-px))]` | SelectMenu / Combobox / PeoplePicker / DataTable 篩選選單,共 41 個面板,差 0 |
 | `SurfaceBody`(一般內文) | **body** 的內容左緣 | 不覆寫(預設 `loose`) | Coachmark / Popover / overlay-surface 樣張,共 12 個,差 0 |
-| 日曆格線 | **第一格**的左緣 | 不覆寫(預設 `loose`) | DatePicker 6 個,差 0 |
+| 日曆格線 | **第一格**的左緣 | 覆寫成日曆的左右內距 `px-[var(--item-px,var(--field-px))]`(12) | DatePicker 6 個,差 0 |
 | 只有 `SurfaceHeader` | **標題**的左緣 | 不覆寫(預設 `loose`) | Dialog / Sheet / AgentPanel 決策卡,共 10 個,差 0 |
 | 以上皆無(欄位數字**置中**、欄本身零內距) | **沒有左邊界可對齊** | 由面板自訂,但**必須是既有 layout token**,不得寫死數字 | TimePicker 27 個(見下方例外) |
 
@@ -258,7 +258,7 @@ item 沒有底色時只驗第 2 題(content 對齊 header title);沒有底色**�
 **唯一的例外:TimePicker**(2026-09-18 全庫掃描確認只有這一個)。它的時 / 分 / 秒是**置中的數字欄、欄本身零內距**
 (實測:面板寬 162,欄寬 79.5、貼齊面板邊),沒有任何「內容左邊界」可以對齊;
 它的 footer 因此走 `px-[var(--layout-space-tight)]`,與同一顆 footer 的 `py-tight` 成對,是**面板自己的內距**而不是對齊誰。
-DatePicker **不是**例外 —— 它的日曆格線有左緣,footer 的預設 `loose` 實測就對在第一格上(差 0)。
+DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../../components/DatePicker/date-picker.spec.md`「行為」。
 
 **密度**:所有浮層(Popover 家族 = SelectMenu / Combobox / DatePicker / TimePicker / 篩選面板)都帶
 `data-layout-space="md"` 鎖(`components/Popover/popover.tsx`),所以 `loose` 恆 16、`tight` 恆 12;
