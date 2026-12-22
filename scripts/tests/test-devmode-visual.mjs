@@ -402,6 +402,7 @@ async function runFlowCases() {
       ['畫布版面', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), url, graph])],
       ['沒有備註的畫布', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(PLAIN_FLOW_STORY)])],
       ['備註指錯元素時中止', checkNoteTargets],
+      ['畫布文字的對比', () => checkContrast(server.origin)],
       ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
@@ -454,6 +455,38 @@ async function checkNoteTargets() {
     judge('規格有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec(boxes[0]))), null)
     judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
+  } finally {
+    await browser.close()
+  }
+}
+
+/** 工具列、流程標籤與備註在淺色與深色都要讀得清楚。整站的無障礙掃描只看淺色。 */
+async function checkContrast(origin) {
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
+  try {
+    const wrong = []
+    await Promise.all(['light', 'dark'].map(async (theme) => {
+      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      const shown = await page.evaluate(() => document.documentElement.dataset.theme)
+      if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
+      const zoom = page.getByRole('button', { name: '放大', exact: true })
+      for (const step of ['總覽', '放大']) {
+        // 放大到備註的文字展開，連結與內文才量得到。
+        if (step === '放大') {
+          for (let i = 0; i < 20 && !(await page.locator('.uf-world[data-notes="text"]').count()); i++) await zoom.click()
+          await addonStep('放大後備註的文字沒有展開', page.locator('.uf-card a').first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+        }
+        await page.waitForFunction(() => !document.querySelector('.uf-scroll').dataset.animating)
+        const { violations, passes } = await new AxeBuilder({ page }).include('.uf-app').withRules(['color-contrast']).analyze()
+        const failed = violations.flatMap((rule) => rule.nodes).map((node) => `${node.html.slice(0, 70)} ${node.any[0].data.contrastRatio}`)
+        const measured = passes.flatMap((rule) => rule.nodes).length
+        if (!measured && !failed.length) throw new InstrumentStepError(`${theme} ${step} 沒有量到任何文字`)
+        wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
+      }
+    }))
+    if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
   } finally {
     await browser.close()
   }

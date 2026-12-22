@@ -19,6 +19,9 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
   --uf-rule: var(--border-opaque);
   --uf-ink: var(--foreground);
   --uf-dim: var(--fg-secondary);
+  /* 選中的文字與標籤。深色底上的主色讀起來太暗，另外調亮，線條仍用原色。 */
+  --uf-picked: var(--uf-blue);
+  --uf-lift: 0%;
 
   /* 用頁面間距排列各組。按鈕裡的圖示、文字與內距跟著欄位尺寸。 */
   --uf-gutter: calc(2 * var(--layout-space-tight));
@@ -118,6 +121,14 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   gap: var(--uf-icon-gap);
   align-self: stretch;
 }
+[data-theme='dark'] .uf-app {
+  --uf-picked: color-mix(in srgb, var(--uf-blue), var(--foreground) 40%);
+  --uf-lift: 15%;
+}
+/* 白邊讓線在畫面上分得開。深色底不需要那麼亮，否則線看起來比淺色粗一倍。 */
+[data-theme='dark'] .uf-wires [data-halo] {
+  stroke-opacity: 0.3;
+}
 .uf-toolbar nav button {
   position: relative;
   align-self: stretch;
@@ -129,7 +140,7 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 }
 .uf-toolbar nav button:hover,
 .uf-toolbar nav button[aria-pressed='true'] {
-  color: var(--uf-blue);
+  color: var(--uf-picked);
 }
 .uf-toolbar nav button[aria-pressed='true']:after {
   content: '';
@@ -393,7 +404,7 @@ html:not([data-uf-pointer]) .uf-transition:has(:focus) .uf-dot:before {
 }
 .uf-transition .uf-action,
 .uf-transition .uf-key {
-  color: var(--uf-color);
+  color: color-mix(in srgb, var(--uf-color), var(--foreground) var(--uf-lift));
   background: var(--surface-raised);
   border: 1px solid color-mix(in srgb, currentColor 40%, #fff);
   border-radius: var(--radius-md);
@@ -532,7 +543,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   margin-top: 4px;
 }
 .uf-card a {
-  color: var(--uf-blue);
+  color: var(--uf-picked);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -562,10 +573,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-world[data-overview='true'] .uf-info {
   display: none;
-}
-.uf-bar .uf-notes[aria-pressed='true'] {
-  color: var(--primary-text);
-  background: color-mix(in srgb, var(--uf-blue) 10%, var(--surface));
 }
 
 @container uf (max-width:1090px) {
@@ -833,9 +840,9 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 }
 
 /* Keep the glass and reticle in screen pixels, outside the zoomed plane. */
-.uf-bar .uf-magnify[aria-pressed='true'] {
-  color: var(--uf-blue);
-  background: color-mix(in srgb, var(--uf-blue) 10%, var(--surface));
+.uf-bar :is(.uf-notes, .uf-magnify)[aria-pressed='true'] {
+  color: var(--uf-picked);
+  background: color-mix(in srgb, var(--uf-blue) 8%, transparent);
 }
 .uf-lens {
   position: absolute;
