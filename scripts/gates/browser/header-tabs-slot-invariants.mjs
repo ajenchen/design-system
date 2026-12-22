@@ -6,9 +6,9 @@
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「展開時線一樣是整條」
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「**`leadingRail` 左格 —— 右邊線跟鈕同高,不撐滿頁首**」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「左格高 = 鈕高(md 28 / lg 32)、中線 = 總高 ÷ 2」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「右邊線只有這一段,不碰頁首頂、也不碰底線;左右位置跟側欄收合後的右邊線同一條垂直線,展開與收合都一樣」
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
@@ -50,8 +50,8 @@
 // (W4)尾端插槽 endContent 與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸到它底下、overflowing 與幾何一致、[插槽][⌄](tabs.spec.md「尾端插槽」)。
 // (H)2026-12-17 BL-634:頁首框高 = token 含底線(H3)、框裡控制項中線 = 總高 ÷ 2(H1)、字鈕與圖示鈕的墨水中線差不隨位置變(H2,差分量法);
 //   md / lg 各量;對照組 H(--selftest)注入 header{padding-top:0} = 修前 → H1 每個有底線的框紅、H2 兩種密度各至少一對紅(見 H 段)。
-//   (H4)0.1.0-beta.168:leadingRail 左格撐滿頁首(右邊線從頁首頂接到底線)、收合側欄後那一欄逐像素連續到側欄的右邊線;
-//   對照組 H4 注入「左格只有鈕高」= 修前 → 兩種密度的 H4-左格、H4-連成一線(收合)都紅(見 H 段)。
+//   (H4)leadingRail 左格跟鈕同高、右邊線不碰頁首頂與底線,跟收合後的側欄右邊線同一欄(BL-691);
+//   對照組 H4 注入「左格撐滿頁首」→ 兩種密度的 H4-左格、H4-線段都紅;注入「左格多寬 3px」→ H4-同一欄 紅(見 H 段)。
 // (X)2026-12-19 BL-710 第三輪:右側面板窄的時候 × 仍在面板內、右邊留 loose(最窄 240 / 320 × 操作 0–3 顆);
 //   對照組 X 注入「標題下限固定 160」= 第二輪的寫法 → 窄面板帶操作的四格都紅(見 X 段)。
 // (能力等價)2026-12-11 BL-427:header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」能力表 ↔ Sheet / Dialog / AppShellAside 的型別逐格對
@@ -1017,14 +1017,14 @@ if (!SELFTEST) {
 //        A = 頁面位置歸整數(兩顆鈕各平移 round(頁首頂) − 頁首頂,只消掉範例在頁面上的位置,保留頁首自己的置中結果);
 //        B = 再把鈕平移到下一個整數像素(上緣是 .5 → +0.5;已是整數 → +1)。兩次 d 相差 > 0.25 → 紅
 //        (頁首把鈕放在整數像素時,B 只是整數平移,畫面逐像素相同,d 必相等)。平移用 position:relative + top,不改版面。
-//   (H4)leadingRail 左格(0.1.0-beta.168;header-canonical.spec.md「`leadingRail` 左格」):右邊線是 user 2026-05-21 要的「跟 sidebar 右側的分隔線連成一線」。
-//        H4-左格:左格上緣 = 框頂、下緣 = 底線上緣、右邊線 1px、置中格中線 = token ÷ 2(±0.01;左格是撐滿的一欄,不算 H1 的控制項,
-//        裡面的鈕照樣由 H1 量)。H4-連成一線(只在有側欄的範例):左格右邊線那一欄(DPR 1,一欄 = 一個裝置像素)逐列看 ——
-//        展開時從框頂到底線、收合後(點左格裡的鈕、等側欄寬 = 左格寬)從框頂到底線再往下 40 列(側欄的右邊線),
-//        每一列都要是線:跟往右 3 欄的背景差 ≥ MIN_DIVIDER_CONTRAST,底線那一列(兩邊都是線)直接算線。
+//   (H4)leadingRail 左格(BL-691;header-canonical.spec.md「`leadingRail` 左格」):
+//        H4-左格:左格高 = 裡面最高的鈕、中線 = token ÷ 2(±0.01)、右邊線 1px、上緣離框頂與下緣離底線都 ≥ 1px。
+//        H4-線段(看像素;展開、收合各量一次):左格右邊線那一欄(DPR 1,一欄 = 一個裝置像素)在頁首裡是線的列,
+//        剛好等於左格上緣到下緣那一段。是不是線 = 跟往右 3 欄的背景差 ≥ MIN_DIVIDER_CONTRAST;底線那一列不算在內。
+//        H4-同一欄(點左格裡的鈕、等側欄收合完):同一欄往底線下面 40 列都是線 = 側欄的右邊線。
 //        儀器前提:底線那一列對它上面 2 列的背景差 ≥ MIN_DIVIDER_CONTRAST,不然分不出線與背景 = 儀器失效。
 // 對照組(--selftest):注入 header{padding-top:0} = 修前 → H1 每個有底線的框都紅、H2 兩種密度各至少一對紅;
-//   注入 header > [data-header-rail]{align-self:center;margin-top:0}(左格只有鈕高 = BL-634 時的樣子)→ 兩種密度的 H4-左格、H4-連成一線(收合)都紅。
+//   注入「左格撐滿頁首」→ 兩種密度的 H4-左格、H4-線段(展開與收合)都紅;注入「左格多寬 3px」→ 兩種密度的 H4-同一欄 都紅。
 const HEADER_STORIES = [
   { id: 'design-system-patterns-header-anatomy--single-row', label: '單列' },
   { id: 'design-system-patterns-action-bar--structure', label: '動作列結構(三個頁首,字鈕 + 圖示鈕)', ink: true },
@@ -1033,8 +1033,9 @@ const HEADER_STORIES = [
   { id: 'design-system-patterns-header-anatomy--with-tabs', label: 'tabsSlot 第一列' },
 ]
 const H_CONTROL = { tag: '〔對照 H:拿掉抵回底線的 1px〕', css: 'header{padding-top:0!important}' }
-const H4_CONTROL = { tag: '〔對照 H4:左格只有鈕高〕', css: 'header > [data-header-rail]{align-self:center!important;margin-top:0!important}' }
-/** H4-連成一線:收合後往底線下面看幾列(側欄的右邊線) */
+const H4_CONTROL = { tag: '〔對照 H4:左格撐滿頁首〕', css: 'header > [data-header-rail]{align-self:stretch!important;margin-top:-1px!important;padding-top:1px!important}' }
+const H4_COLUMN_CONTROL = { tag: '〔對照 H4:左格多寬 3px〕', css: 'header > [data-header-rail]{width:calc(var(--sidebar-width-icon) + 3px)!important}' }
+/** H4-同一欄:收合後往底線下面看幾列(側欄的右邊線) */
 const RAIL_BELOW = 40
 /** BL-653:拿掉左格記號 → H4-左格 必須記儀器失效並指名(不得整段跳過) */
 const H4_MARKER_CONTROL_TAG = '〔對照 H4:左格記號拿掉〕'
@@ -1053,14 +1054,14 @@ async function readHeaderFrames() {
       const header = el.tagName === 'HEADER' ? el : (el.parentElement?.tagName === 'HEADER' && el === el.parentElement.firstElementChild ? el.parentElement : null)
       if (!header) continue
       const fr = el.getBoundingClientRect()
-      // leadingRail 左格 = 撐滿頁首的一欄(H4 量),不是控制項;裡面的鈕照樣在下面的 querySelectorAll 裡
+      // leadingRail 左格是裝鈕的容器(H4 量),不是控制項;裡面的鈕照樣在下面的 querySelectorAll 裡
       const railEl = el === header ? header.querySelector(':scope > [data-header-rail]') : null
       let rail = null
       if (railEl) {
         const rr = railEl.getBoundingClientRect(), cs = getComputedStyle(railEl)
-        const padTop = parseFloat(cs.paddingTop) || 0, padBottom = parseFloat(cs.paddingBottom) || 0
+        const heights = [...railEl.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height).filter((h) => h > 0)
         rail = { top: rr.top - fr.top, bottom: rr.bottom - fr.top, borderRight: parseFloat(cs.borderRightWidth) || 0,
-          center: (rr.top + padTop + rr.bottom - padBottom) / 2 - fr.top }
+          center: (rr.top + rr.bottom) / 2 - fr.top, control: heights.length ? Math.max(...heights) : null }
       }
       const seen = new Set()
       const controls = []
@@ -1080,15 +1081,15 @@ async function readHeaderFrames() {
 }
 
 /**
- * H4-連成一線:leadingRail 左格右邊線那一欄(DPR 1)從框頂往下 rows 列,回傳不是線的列(相對框頂)。
- * 線 = 跟往右 3 欄的背景差 ≥ MIN_DIVIDER_CONTRAST;底線那一列兩邊都是線,直接算線。回傳 { error } = 儀器失效。
+ * H4-線段 / H4-同一欄:leadingRail 左格右邊線那一欄(DPR 1)從框頂往下 rows 列,回傳是線的區段(相對框頂,不含底線那一列)。
+ * 線 = 跟往右 3 欄的背景差 ≥ MIN_DIVIDER_CONTRAST。回傳 { error } = 儀器失效。
  */
-async function railLineGaps(below) {
+async function railLineRuns(below) {
   const g = await page.evaluate(() => {
     const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > [data-header-rail]'))
     if (!h) return null
     const hr = h.getBoundingClientRect(), rr = h.querySelector(':scope > [data-header-rail]').getBoundingClientRect()
-    return { x: Math.round(rr.right) - 1, top: Math.round(hr.top), h: Math.round(hr.height) }
+    return { x: Math.round(rr.right) - 1, top: Math.round(hr.top), h: Math.round(hr.height), railTop: Math.round(rr.top - hr.top), railBottom: Math.round(rr.bottom - hr.top) - 1 }
   })
   if (!g) return { error: '找不到 leadingRail 的頁首' }
   const rows = g.h + below
@@ -1097,47 +1098,55 @@ async function railLineGaps(below) {
   if (channelDiff(px(3, borderRow), px(3, borderRow - 2)) < MIN_DIVIDER_CONTRAST) {
     return { error: `底線(${rgb(px(3, borderRow))})對背景(${rgb(px(3, borderRow - 2))})差 < ${MIN_DIVIDER_CONTRAST},分不出線與背景` }
   }
-  const gaps = []
+  const runs = []
   for (let y = 0; y < rows; y++) {
-    const line = y === borderRow || channelDiff(px(0, y), px(3, y)) >= MIN_DIVIDER_CONTRAST
-    if (line) continue
-    const last = gaps[gaps.length - 1]
+    if (y === borderRow || channelDiff(px(0, y), px(3, y)) < MIN_DIVIDER_CONTRAST) continue
+    const last = runs[runs.length - 1]
     if (last && last[1] === y - 1) last[1] = y
-    else gaps.push([y, y])
+    else runs.push([y, y])
   }
-  return { gaps, x: g.x, rows }
+  return { inside: runs.filter(([a]) => a < borderRow), under: runs.filter(([a]) => a > borderRow), x: g.x, borderRow, want: [g.railTop, g.railBottom] }
 }
 
-/** H4-連成一線:展開時量頁首內、點左格裡的鈕收合側欄(等側欄寬 = 左格寬)再量到底線下面 RAIL_BELOW 列 */
+const fmtRuns = (runs) => (runs.length === 0 ? '沒有線' : runs.map(([a, b]) => (a === b ? `y ${a}` : `y ${a}–${b}`)).join('、'))
+const sameRun = (runs, [a, b]) => runs.length === 1 && runs[0][0] === a && runs[0][1] === b
+
+/** H4-線段 量展開;點左格裡的鈕、等側欄收合完再量一次,並量 H4-同一欄(底線下面 RAIL_BELOW 列) */
 async function measureRailLine(label) {
-  const open = await railLineGaps(0)
-  if (open.error) { instrumentFailures.push(`✗ H4-連成一線 | ${label} 展開 | ${open.error}`); return }
-  const fmtGaps = (r) => r.gaps.map(([a, b]) => (a === b ? `y ${a}` : `y ${a}–${b}`)).join('、')
-  record('H4-連成一線', `${label} 展開:左格右邊線(x ${open.x})從框頂到底線 ${open.rows} 列都是線`, open.gaps.length === 0, `斷在 ${fmtGaps(open)}(相對框頂)`)
+  const segment = (state, r) => record('H4-線段', `${label} ${state}:左格右邊線(x ${r.x})在頁首裡只有左格那一段 y ${r.want[0]}–${r.want[1]},離框頂與底線都有空`,
+    sameRun(r.inside, r.want) && r.want[0] >= 1 && r.want[1] <= r.borderRow - 2, `是線的列:${fmtRuns(r.inside)}(相對框頂;底線在 y ${r.borderRow})`)
+  const open = await railLineRuns(0)
+  if (open.error) { instrumentFailures.push(`✗ H4-線段 | ${label} 展開 | ${open.error}`); return }
+  segment('展開', open)
   const clicked = await page.evaluate(() => {
     const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > [data-header-rail]'))
     const b = h?.querySelector(':scope > [data-header-rail] button')
-    if (!b) return false
+    const sb = document.querySelector('[data-app-shell-panel="menu"]')
+    if (!b || !sb) return false
+    window.__railOpenRight = sb.getBoundingClientRect().right
     b.click()
     return true
   })
-  if (!clicked) { instrumentFailures.push(`✗ H4-連成一線 | ${label} | 左格裡沒有鈕可以收合側欄`); return }
-  // 等「側欄收合完成」這個狀態本身(寬度過渡 200ms):側欄右緣 = 左格右緣,而且連兩個影格不再動(M32 第四題:不睡固定時間)
+  if (!clicked) { instrumentFailures.push(`✗ H4-同一欄 | ${label} | 找不到側欄,或左格裡沒有鈕可以收合它`); return }
+  // 等「側欄收合完成」這個狀態本身(寬度過渡 200ms):已經比展開時窄、過渡動畫跑完,而且連兩個影格不再動(M32 第四題:不睡固定時間)。
+  // 不拿「側欄右緣 = 左格右緣」當等待條件 —— 那是 H4-同一欄 要判的事。
   const settled = await page.waitForFunction(() => {
     const sb = document.querySelector('[data-app-shell-panel="menu"]')
-    const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > [data-header-rail]'))
-    if (!sb || !h) return false
-    const right = sb.getBoundingClientRect().right
-    const ok = sb.getAttribute('data-state') === 'collapsed' && Math.abs(right - h.querySelector(':scope > [data-header-rail]').getBoundingClientRect().right) < 0.01
+    if (!sb) return false
     const w = window
-    const same = ok && w.__railLast === right
+    const right = sb.getBoundingClientRect().right
+    // 同一影格可能連判兩次(主執行緒忙時),光看「沒再動」會在過渡中途就放行 —— 另外要求寬度的過渡動畫都跑完了
+    const moving = document.getAnimations().some((m) => m.playState !== 'finished' && /width|left|right|transform/.test(m.transitionProperty ?? ''))
+    const same = sb.getAttribute('data-state') === 'collapsed' && !moving && right < w.__railOpenRight - 1 && w.__railLast === right
     w.__railLast = right
     return same
   }, null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false)
-  if (!settled) { instrumentFailures.push(`✗ H4-連成一線 | ${label} 收合 | 5 秒內側欄沒有收合到左格寬([data-app-shell-panel="menu"] data-state=collapsed、右緣 = 左格右緣)`); return }
-  const closed = await railLineGaps(RAIL_BELOW)
-  if (closed.error) { instrumentFailures.push(`✗ H4-連成一線 | ${label} 收合 | ${closed.error}`); return }
-  record('H4-連成一線', `${label} 收合:左格右邊線(x ${closed.x})從框頂經底線接到側欄右邊線,${closed.rows} 列都是線`, closed.gaps.length === 0, `斷在 ${fmtGaps(closed)}(相對框頂;底線在 y ${closed.rows - RAIL_BELOW - 1})`)
+  if (!settled) { instrumentFailures.push(`✗ H4-同一欄 | ${label} 收合 | 5 秒內側欄沒有收合完([data-app-shell-panel="menu"] data-state=collapsed、寬度不再變)`); return }
+  const closed = await railLineRuns(RAIL_BELOW)
+  if (closed.error) { instrumentFailures.push(`✗ H4-同一欄 | ${label} 收合 | ${closed.error}`); return }
+  segment('收合', closed)
+  const wantUnder = [closed.borderRow + 1, closed.borderRow + RAIL_BELOW]
+  record('H4-同一欄', `${label} 收合:同一欄(x ${closed.x})底線下面 ${RAIL_BELOW} 列都是側欄的右邊線`, sameRun(closed.under, wantUnder), `是線的列:${fmtRuns(closed.under)},應 ${fmtRuns([wantUnder])}`)
 }
 
 /** H2:一個頁首裡的字鈕 / 圖示鈕,在兩種平移下的墨水中線差 */
@@ -1223,9 +1232,10 @@ async function runHeaderRound(tag = '', beforeSettle = null, { stories = HEADER_
           off.map((c) => `${c.name} 高 ${fmt(c.h)} 中線 ${fmt(c.center)}(上緣 ${fmt(c.center - c.h / 2)})`).join(';'))
         if (f.rail) {
           const r = f.rail
-          record('H4-左格', `${where} 左格撐滿:上緣 = 框頂、下緣 = 底線上緣 ${fmt(f.h - f.border)}、右邊線 1px、置中格中線 = ${fmt(f.token / 2)}`,
-            Math.abs(r.top) <= 0.01 && Math.abs(r.bottom - (f.h - f.border)) <= 0.01 && r.borderRight === 1 && Math.abs(r.center - f.token / 2) <= 0.01,
-            `上緣 ${fmt(r.top)}、下緣 ${fmt(r.bottom)}、右邊線 ${fmt(r.borderRight)}px、置中格中線 ${fmt(r.center)}`)
+          if (r.control === null) { instrumentFailures.push(`✗ H4-左格 | ${where} | 左格裡沒有鈕,量不到鈕高`); return }
+          record('H4-左格', `${where} 左格高 = 鈕高 ${fmt(r.control)}、中線 = ${fmt(f.token / 2)}、右邊線 1px、不碰框頂與底線`,
+            Math.abs(r.bottom - r.top - r.control) <= 0.01 && Math.abs(r.center - f.token / 2) <= 0.01 && r.borderRight === 1 && r.top >= 1 && f.h - f.border - r.bottom >= 1,
+            `上緣 ${fmt(r.top)}、下緣 ${fmt(r.bottom)}(底線上緣 ${fmt(f.h - f.border)})、右邊線 ${fmt(r.borderRight)}px、中線 ${fmt(r.center)}`)
         }
       })
       if (story.railLine && railLine) await measureRailLine(label)
@@ -1255,14 +1265,17 @@ if (!SELFTEST) {
   for (const density of ['md', 'lg']) {
     if (!reds.some((f) => f.startsWith('✗ H2 |') && f.includes(`〔${density}〕`))) hControlMisses.push(`H2 | ${H_CONTROL.tag}〔${density}〕(一對都沒紅)`)
   }
-  // H4:只跑有 leadingRail 的範例;H 對照組那一趟不量連成一線(上面 railLine: true 只在這一趟與正常量測)
+  // H4:只跑有 leadingRail 的範例;H 對照組那一趟不量線段(上面 railLine: true 只在這兩趟與正常量測)
   const before4 = failures.length
   await runHeaderRound(H4_CONTROL.tag, (p) => p.addStyleTag({ content: H4_CONTROL.css }), { stories: HEADER_STORIES.filter((x) => x.railLine) })
   const reds4 = failures.slice(before4)
+  const before5 = failures.length
+  await runHeaderRound(H4_COLUMN_CONTROL.tag, (p) => p.addStyleTag({ content: H4_COLUMN_CONTROL.css }), { stories: HEADER_STORIES.filter((x) => x.railLine) })
+  const reds5 = failures.slice(before5)
   for (const density of ['md', 'lg']) {
-    for (const inv of ['H4-左格', 'H4-連成一線']) {
-      const want = inv === 'H4-連成一線' ? `〔${density}〕${H4_CONTROL.tag} 收合` : `〔${density}〕${H4_CONTROL.tag}`
-      if (!reds4.some((f) => f.startsWith(`✗ ${inv} |`) && f.includes(want))) hControlMisses.push(`${inv} | ${H4_CONTROL.tag}〔${density}〕(沒紅)`)
+    const full = `〔${density}〕${H4_CONTROL.tag}`, column = `〔${density}〕${H4_COLUMN_CONTROL.tag}`
+    for (const [reds, inv, want] of [[reds4, 'H4-左格', full], [reds4, 'H4-線段', `${full} 展開`], [reds4, 'H4-線段', `${full} 收合`], [reds5, 'H4-同一欄', `${column} 收合`]]) {
+      if (!reds.some((f) => f.startsWith(`✗ ${inv} |`) && f.includes(want))) hControlMisses.push(`${inv} | ${want}(沒紅)`)
     }
   }
   // 記號拿掉 → 兩種密度都要是「H4-左格 找不到左格」的儀器失效;這一趟的其他紅(左格被當成控制項,H1)不計
@@ -1402,7 +1415,7 @@ if (SELFTEST) {
   missing.push(...xControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格只有鈕高 → H4-左格、H4-連成一線(收合)兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
