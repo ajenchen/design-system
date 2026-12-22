@@ -30,7 +30,8 @@ const FENCE = new RegExp(`^${BLANK}*(?:\`\`\`|~~~)`)
 const NOTE_ATTR = new RegExp(`\\bnote=(?:\\{${BLANK}*)?(["'\`])(.*?)\\1`, 'g')
 const SNAPSHOT_REF = /snapshots\//
 const UNVERIFIED_MARKER = /@benchmark-unverified/
-const FILE_ESCAPE = /@benchmark-citation-allow:/
+// 檔頭那一行以註解記號(// /* * <!-- #)開頭、後面緊接標記才算(BL-289;寫進字串或說明文字的不放行)
+const FILE_ESCAPE = /^[ \t]*(?:\/\/|\{?\/?\*+|<!--|#)?[ \t]*@benchmark-citation-allow:/m
 const COMPONENT_SPEC_FORBIDDEN = /@benchmark-unverified(?:(?![-A-Za-z0-9])|-blanket:)|@benchmark-citation-allow:/
 // 網址 / 路徑在空白、括號、引號、表格線或第一個非 ASCII 字(中文標點)處結束
 const URL_TOKEN = /https?:\/\/[^\s)>\]`"'<|\u0080-\uffff]+/g

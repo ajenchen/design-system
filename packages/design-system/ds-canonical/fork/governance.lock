@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "8a95e9b457361223a3931df5a68528d42bf5ed2832f6cc9470e24552647a0658",
+      "sha256": "239b5bb95d00a3099a5864cab71454552f768698902f49f1d2937be0f5e6d4b8",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "2d8fbf73125aaa71611b85ac9158912c7ad8b1acf5c3ff5d4ca2a06d49054b17",
+      "sha256": "bcb8a2120f7562781b606f4fc63030b1735729a0eb3496cfbb9b01251dea0d40",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1655,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_item_list_gap.sh",
-      "sha256": "ba17dadb4e13c1b6ee94ee2a0176b52bd6f2222592797580eaf7bbe206f26123",
+      "sha256": "c4d097dc56595b1cfaac5dc16d58cc124912cb13853fa6bf2f218cb7f5a4f496",
       "source": "check_item_list_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1679,7 +1679,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "8bbf06e9ea1641a856d39134234285788e81455455f2c039616cb90d30f28e1e",
+      "sha256": "6d59e01cfd09439866f31ea08956550555ace1da790cefcae2edc87dd524f0f6",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1759,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_hook_integrity.sh",
-      "sha256": "5a34ce89232a1caa199999451680898e90e381bb74c398484870b72822b3236d",
+      "sha256": "abc7e153e707809af108f49556c46c0b03723e352b8d963e84e168e68a68bd21",
       "source": "lib/_hook_integrity.sh",
       "classification": "HELPER",
       "destination": null
@@ -1767,7 +1767,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "e21f947a04a8ab58b4da38b4db0a1577023e3f04c7d07d1a7cbf0140f1ab05b3",
+      "sha256": "b0b83a36ab42047762156457c8ede9544bc19f47d524b91519c330aff2f87f23",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null

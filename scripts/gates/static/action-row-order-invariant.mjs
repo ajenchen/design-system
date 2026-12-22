@@ -27,10 +27,10 @@
  *       ButtonGroup 擁有群組內鈕距(components/Button/button-group.tsx 檔頭:「負責群組內的間距(gap 8px)與對齊方式」)。
  *
  * 為什麼有這支(2026-10-20,user 的提問觸發盤查 —— 原話「我們應該也有定義何時primary放右何時放左吧？為何沒注意？為何會漂移？我們有SSOT吧？」,
- *   是提問不是拍板;規則本身是既有的 action-bar.spec.md:105 / :121):
+ *   是提問不是拍板;規則本身是既有的 action-bar.spec.md:105 / :117):
  *   TreeView 展示的步驟引導(f0dbaf5a)把「上一步」放在「下一步」左邊、整列靠左 —— 註解引 coachmark.spec.md「Footer 按鈕順序」,
  *   但那是 Coachmark 浮層 footer(右側 actions)的規則,搬到沒有標題、靠左的表單頁底就正好反了;Steps 設計規格頁從 main 就是同一個錯,
- *   而且是手寫 `flex gap-2`。順序 / 對齊的 SSOT 早就寫在 action-bar.spec.md:105 / :121,卻沒有任何機械面看得到:
+ *   而且是手寫 `flex gap-2`。順序 / 對齊的 SSOT 早就寫在 action-bar.spec.md:105 / :117,卻沒有任何機械面看得到:
  *   2026-10-13 的稽核(XF-01)查到的是 coachmark / dialog 各自的頁腳規則,結論寫成「沒有 owner」,沒有往上走到 patterns/action-bar;
  *   也沒有任何閘。這支就是那個機械面。
  *
@@ -41,8 +41,8 @@
  *     只包一顆按鈕的包裝(`<DialogClose asChild>`、`<TooltipTrigger asChild>`、`<Tooltip>` 根底下只有一個 TooltipTrigger …)看穿到那顆
  *     Button:它本身不算一列,裡面的按鈕算進它所在的那一列(2026-10-20 獨立複核 R1b-T6:原本 Dialog 頁腳的「取消」包在 DialogClose
  *     裡,整列只剩一顆 primary,順序從來沒比過)。
- *     有字的 Button 才排序(iconOnly 是工具層 / 溢出,action-bar.spec.md:121 / 第二節「工具層永遠在業務層右側」不參與全局排序);
- *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(:119)。
+ *     有字的 Button 才排序(排序規則 action-bar.spec.md:117;iconOnly 是工具層 / 溢出,:121「溢出按鈕（···）排除在全局排序之外」/ 第二節「工具層永遠在業務層右側」不參與全局排序);
+ *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(:115)。
  *     子節點帶 `mr-auto` 的那顆把列切成左右兩群(左群靠左、右群靠右且左群就是它的「標題」—— DatePicker footer「此刻 | 確定」)。
  *   · 對齊:SurfaceFooter / DialogFooter / SheetFooter / PopoverFooter = 靠右(owner 已規定,不需標題);ButtonGroup align="end" /
  *     className 有 justify-end / 自己帶 ml-auto / self-end = 靠右;justify-center 或在 Empty 的 action 裡 = 置中(SSOT 沒定順序,不比);
@@ -223,7 +223,7 @@ export const SLOT_OWNERS = {
   'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md「Layout」[title + description] [endContent] [dismiss X]' },
   // 列的尾端操作(名稱在左)
   'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:320 / :430(trailing actions)' },
-  // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:105 / :121 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判
+  // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:105 / :117 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判
   'ProfileCard.actions': { align: 'fill', titled: false, cite: 'components/ProfileCard/profile-card.spec.md「Action 行」等寬均分' },
   // 置中的空狀態(SSOT 沒定順序)
   'Empty.action': { align: 'center', titled: false, cite: 'components/Empty/empty.spec.md:59(Action 居中)' },
@@ -538,7 +538,7 @@ function main() {
       for (const h of hits) console.error(`  ${h.rule} ${h.file}:${h.line}  ${h.message}`)
       process.exit(1)
     }
-    console.log(`✓ action-row-order-invariant:${rows.length} 列按鈕(${files} 檔)的順序與對齊都照 action-bar.spec.md:105 / :121`)
+    console.log(`✓ action-row-order-invariant:${rows.length} 列按鈕(${files} 檔)的順序與對齊都照 action-bar.spec.md:105 / :117`)
   } catch (error) {
     if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL action-row-order-invariant:${error.message}`); process.exit(2) }
     throw error
