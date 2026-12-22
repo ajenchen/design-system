@@ -588,7 +588,7 @@ R14【我的推論,請確認】153 `DataTable.rowHeight-choice` 裡兩句標【A
 workspace 盤點(36 個用 DataTable 的檔):
 - inlineEdit 表 3 張(WorkItemTable、MyWorkPage、ChildWorkItems):自訂格裡 0 個有框控件;cellErrors 只有這 3 張在用。
 - hug 表 15 個檔:沒有 `type: 'string'` 欄;meta.wrap 只有 ActivitySection 兩欄。
-- 固定行高的不可編輯表:自訂格裡只有 Checkbox / Switch / xs 鈕(MNP DetailModal、FieldsTab、RolePermissionTab)。
+- 固定行高的不可編輯表:自訂格裡只有 Checkbox / Switch / xs 鈕(某產品 DetailModal、FieldsTab、RolePermissionTab)。
 - 格子裡放有框 Select 的只有 MembersTab、SyncStatusDialog,兩張都已是 hug。
 
 ━━ 四、要不改壞既有畫面,DS 要先處理的三件事【我提、owner 接受】━━

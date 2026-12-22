@@ -1601,7 +1601,7 @@ REPLY_0147=$(cat <<'REPLY_0147_EOF'
 在這台電腦、同一個專案資料夾開一個新的 Claude Code session(本機開，不要開雲端),第一則訊息貼這段:
 
 ```
-接手 0.1.0-beta.152。讀 tmp/wip-2026-11-25-backup/NEXT-SESSION.md 第 136 行「最終版:下一個 session 從這裡開始」到檔尾,包含其後所有更正,照這個順序做:
+接手 0.1.0-beta.152。讀 tmp/work-2026-11-25-backup/NEXT-SESSION.md 第 136 行「最終版:下一個 session 從這裡開始」到檔尾,包含其後所有更正,照這個順序做:
 1. 先對帳(第 154 行):逐條核對 notes/asked-user-scan-2026-11-28.txt。只回報真的遺漏的,格式照第 155 行;沒有遺漏就只回一句。
 2. A 合回前先修 → B 合回五條線 → C 補做 → D 推送、讀 CI、給我預覽連結與改動清單。
 user 決定的唯一來源是 notes/decisions/decide152-answers.md;待辦在 TRACKER.md。暫存副本如果被清掉,從 bundles/ 還原。
@@ -2058,7 +2058,7 @@ TT 又來問同一件事：它只要兩個待辦編號，拿到就能把暫時�
 ① 自訂格回傳純文字沒有單行截斷 = BL-512;② 字型在表格畫好後才換、釘選區列高不重量 = BL-513。兩條都查證屬實，預計 0.1.0-beta.164 修;完整說明另附。
 ```
 
-完整說明（含 hotfix 和每次發版要驗 http）還在 `tmp/wip-2026-11-25-backup/notes/b163/message-to-tt-2026-12-14.md`，可以接在後面一起貼。
+完整說明（含 hotfix 和每次發版要驗 http）還在 `tmp/work-2026-11-25-backup/notes/b163/message-to-tt-2026-12-14.md`，可以接在後面一起貼。
 BL515_REAL
 )
 # 合成句同句寫了 scope id 與出處:Mechanism 13(該不該問)因此放行,擋下只會來自本判定(錨例原句也寫了標籤:寫了 ≠ 真的是 human-only,M37)。

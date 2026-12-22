@@ -290,8 +290,8 @@ export async function runDebtDecisionTable() {
     ['登記過、數量變少 → 綠 + 提示縮短', [['chat|color-contrast', 18]], true, 0, 1],
     ['登記過、全部修好 → 綠 + 提示縮短', [], true, 0, 1],
     ['登記過、數量變多 → 紅(增量)', [['chat|color-contrast', 24]], false, 1, 0],
-    ['沒登記的規則 → 紅(新增)', [['chat|color-contrast', 21], ['mnp|scrollable-region-focusable', 1]], false, 1, 0],
-    ['同一規則換到沒登記的 app → 紅', [['mnp|color-contrast', 1]], false, 1, 1],
+    ['沒登記的規則 → 紅(新增)', [['chat|color-contrast', 21], ['mail|scrollable-region-focusable', 1]], false, 1, 0],
+    ['同一規則換到沒登記的 app → 紅', [['mail|color-contrast', 1]], false, 1, 1],
   ]
   for (const [label, current, ok, regressions, improved] of table) {
     const verdict = evaluateConsumerA11yDebt({ fingerprints: new Map(current), baseline })
@@ -305,7 +305,7 @@ export async function runDebtDecisionTable() {
     const verdict = evaluateConsumerA11yDebt({ fingerprints: new Map(), baseline, unmeasured: ['chat'] })
     assert.equal(verdict.improved.length, 0, '登記過的 app 量不到 → 不算變少(improved 0)')
     assert.deepEqual(verdict.notMeasured, [{ key: 'chat|color-contrast', recorded: 21 }], '登記過的 app 量不到 → 列在 notMeasured')
-    const other = evaluateConsumerA11yDebt({ fingerprints: new Map(), baseline, unmeasured: ['mnp'] })
+    const other = evaluateConsumerA11yDebt({ fingerprints: new Map(), baseline, unmeasured: ['mail'] })
     assert.equal(other.improved.length, 1, '量不到的是別的 app → 這筆照常判「全部修好」')
   }
 
@@ -336,14 +336,14 @@ export async function runDebtDecisionTable() {
   handGrown.entries[0].nodes = 40
   assert.throws(() => parseA11yDebtBaseline(handGrown), /entriesSha256 does not match/)
   const handAdded = structuredClone(recorded)
-  handAdded.entries.push({ app: 'mnp', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 2 })
+  handAdded.entries.push({ app: 'mail', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 2 })
   assert.throws(() => parseA11yDebtBaseline(handAdded), /does not name a registration/)
 
   // --amend(BL-434):只換那一筆的說明、重算摘要;其餘(登記人 / 時間 / 版本 / 條目)逐欄不動;手改說明仍紅;不存在的登記、空 / 超過上限的說明 → 丟(不寫檔)
   {
     const twoRegistrations = proposeA11yDebtBaseline({
-      mode: 'record', fingerprints: new Map([['chat|color-contrast', 24], ['mnp|scrollable-region-focusable', 2]]), baseline: parseA11yDebtBaseline(recorded),
-      by: 'mnp owner', reason: 'MNP 表格捲動區既有欠債', recordedAt: '2026-12-01T02:00:00.000Z', release: '0.1.0-beta.157',
+      mode: 'record', fingerprints: new Map([['chat|color-contrast', 24], ['mail|scrollable-region-focusable', 2]]), baseline: parseA11yDebtBaseline(recorded),
+      by: 'mail owner', reason: '某產品 表格捲動區既有欠債', recordedAt: '2026-12-01T02:00:00.000Z', release: '0.1.0-beta.157',
     })
     const amended = amendA11yDebtBaseline({ document: twoRegistrations, id: 1, reason: 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值' })
     assert.equal(amended.changed, true)
@@ -384,7 +384,7 @@ export async function runDebtDecisionTable() {
   const root = mkdtempSync(join(tmpdir(), 'consumer-a11y-debt-'))
   try {
     const appsDir = join(root, 'apps')
-    for (const app of ['chat', 'mnp']) {
+    for (const app of ['chat', 'mail']) {
       mkdirSync(join(appsDir, app, 'dist'), { recursive: true })
       writeFileSync(join(appsDir, app, 'index.html'), SOURCE_ENTRY)
       writeFileSync(join(appsDir, app, 'dist', 'index.html'), VALID_PAGE)
@@ -415,9 +415,9 @@ export async function runDebtDecisionTable() {
     assert.doesNotMatch(same.text, /All apps pass/, 'recorded debt is not a compliance claim')
 
     // 新增一筆(另一個 app 的新規則)→ 紅;還原 → 綠
-    const added = await runDebtProbe(appsDir, { ...chat21, mnp: [violation('scrollable-region-focusable', 1)] })
+    const added = await runDebtProbe(appsDir, { ...chat21, mail: [violation('scrollable-region-focusable', 1)] })
     assert.equal(added.status, 1, added.text)
-    assert.match(added.text, /mnp › scrollable-region-focusable:1 node\(s\), not recorded/)
+    assert.match(added.text, /mail › scrollable-region-focusable:1 node\(s\), not recorded/)
     assert.equal((await runDebtProbe(appsDir, chat21)).status, 0, 'restored → green')
 
     // 增量(同一規則節點變多)→ 紅
@@ -436,9 +436,9 @@ export async function runDebtDecisionTable() {
     // 清單變長沒理由(手加一條)→ 紅,而且在量之前就紅;還原 → 綠
     const good = readFileSync(debtFile, 'utf8')
     const tampered = JSON.parse(good)
-    tampered.entries.push({ app: 'mnp', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 1 })
+    tampered.entries.push({ app: 'mail', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 1 })
     writeFileSync(debtFile, `${JSON.stringify(tampered, null, 2)}\n`)
-    const handEdited = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)], mnp: [violation('scrollable-region-focusable', 1)] })
+    const handEdited = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)], mail: [violation('scrollable-region-focusable', 1)] })
     assert.equal(handEdited.status, 1, handEdited.text)
     assert.match(handEdited.text, /invalid a11y debt baseline:[^\n]*entriesSha256 does not match/)
     writeFileSync(debtFile, good)
@@ -463,7 +463,7 @@ export async function runDebtDecisionTable() {
     }
 
     // 掃描不完整 = 儀器失效:清單蓋不掉、不讀成綠;--record / --prune 拒寫
-    const partial = { chat: [violation('color-contrast', 18)], mnp: new Error('fixture: page never rendered') }
+    const partial = { chat: [violation('color-contrast', 18)], mail: new Error('fixture: page never rendered') }
     const incomplete = await runDebtProbe(appsDir, partial)
     assert.equal(incomplete.status, 1, incomplete.text)
     assert.match(incomplete.text, /INSTRUMENT-FAIL/)
@@ -475,7 +475,7 @@ export async function runDebtDecisionTable() {
       assert.equal(readFileSync(debtFile, 'utf8'), good, `--${mode} must not write after an incomplete scan`)
     }
     // 登記過的那個 app 自己量不到:不得印成「18 recorded → 0 now」+ 提示 --prune;改印「沒量到」(BL-107 第 1 項)
-    const ownFail = await runDebtProbe(appsDir, { chat: new Error('fixture: page never rendered'), mnp: [] })
+    const ownFail = await runDebtProbe(appsDir, { chat: new Error('fixture: page never rendered'), mail: [] })
     assert.equal(ownFail.status, 1, ownFail.text)
     assert.match(ownFail.text, /INSTRUMENT-FAIL/)
     assert.doesNotMatch(ownFail.text, /recorded → 0 now|shrink the list/, '量不到的 app 不得被讀成「變少、可以縮短清單」')

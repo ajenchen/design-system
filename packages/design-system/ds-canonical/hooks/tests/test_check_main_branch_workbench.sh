@@ -82,13 +82,13 @@ expect_pass "6. local recovery override passes"
 # 2026-11-04(待辦 3i):gitignore 命中、沒被追蹤的工作區放行;其餘照擋(兩面對照)
 printf 'tmp/\n*.log\n' > "$REPO_MAIN/.gitignore"
 git -C "$REPO_MAIN" add .gitignore && git -C "$REPO_MAIN" commit -qm ignore
-mkdir -p "$REPO_MAIN/tmp/wip" "$REPO_MAIN/src"
+mkdir -p "$REPO_MAIN/tmp/work" "$REPO_MAIN/src"
 printf 'x\n' > "$REPO_MAIN/src/tracked.ts" && git -C "$REPO_MAIN" add src/tracked.ts
 printf 'forced\n' > "$REPO_MAIN/tmp/forced.md" && git -C "$REPO_MAIN" add -f tmp/forced.md
 git -C "$REPO_MAIN" commit -qm tracked
-run_hook "$REPO_MAIN/tmp/wip/notes.md" "$REPO_MAIN" Write
+run_hook "$REPO_MAIN/tmp/work/notes.md" "$REPO_MAIN" Write
 expect_pass "7. main 上寫 gitignore 的 tmp/ 工作檔 → 放行"
-run_hook "tmp/wip/notes.md" "$REPO_MAIN"
+run_hook "tmp/work/notes.md" "$REPO_MAIN"
 expect_pass "8. 相對路徑的 gitignore 工作檔 → 放行"
 run_hook "$REPO_MAIN/src/tracked.ts" "$REPO_MAIN"
 expect_block "9. 對照組:main 上改受追蹤檔 → 仍擋"
@@ -104,7 +104,7 @@ expect_block "13. 對照組:main 上新建沒被 ignore 的檔 → 仍擋"
 NO_PY_BIN="$TMP_ROOT/no-python-bin"
 mkdir -p "$NO_PY_BIN"
 for tool in jq git cat dirname; do ln -s "$(command -v "$tool")" "$NO_PY_BIN/$tool"; done
-payload=$(jq -n --arg fp "$REPO_MAIN/tmp/wip/notes.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
+payload=$(jq -n --arg fp "$REPO_MAIN/tmp/work/notes.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
 stdout_file=$(mktemp); stderr_file=$(mktemp)
 set +e
 printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" PATH="$NO_PY_BIN" /bin/bash "$HOOK" >"$stdout_file" 2>"$stderr_file"

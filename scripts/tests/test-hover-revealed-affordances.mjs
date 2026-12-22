@@ -174,7 +174,7 @@ const REGISTRY = [
  * 鍵盤揭示用 focus-within 的例外(每一筆都要寫得出為什麼、誰要決定)。目前 0 筆:
  * 原本成對的兩筆(PeoplePicker 頭像疊的移除 × `group-focus-within/avatar:opacity-100`、Avatar 自己的挖洞
  * `group-focus-within/avatar:[--avatar-dismiss-on:1]`,待辦總帳 R1b-DT2)已由 FL-dismiss-focus(b836d4b0)與 OV-dismiss-focus(8ce71fcf)
- * 一起改成 `:focus-visible` 系 —— 依據 user 10-14「我們這套ds本來目前就是以desktop web為主去設計」(逐字;tmp wip 帳本 MASTER-TODO 第 59 行。
+ * 一起改成 `:focus-visible` 系 —— 依據 user 10-14「我們這套ds本來目前就是以desktop web為主去設計」(逐字;tmp work 帳本 MASTER-TODO 第 59 行。
  * 2026-11-14 前這裡用引號寫的是另一句、帳本裡查無那一句,已換成逐字),由這句推到「觸控那條理由拿掉」是 AI 的判斷;兩邊同時改,× 與洞的出現條件沒有分家。
  * 例外過期就紅的機制保留:以後要加例外,照上面寫理由、誰要決定、成對的那一筆。
  */

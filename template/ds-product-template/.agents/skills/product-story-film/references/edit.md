@@ -242,7 +242,7 @@ bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、c
 1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
 2. **已完成（2026-12-04）**：故事、鏡頭清單、矩形、`TAKES`、`CUTOUTS`、回顧的影格搬進 `story/example.story.ts`；開場大字、湧入、回顧、片尾寫死的內容改成故事給的參數；「被淹沒」搬到 `story/custom/bury.tsx`。驗證：範例故事 3676 格逐格比對（不開瀏覽器，React 伺服器端算出的畫面結構加上每一個 canvas 繪圖指令）跟分開之前完全相同；對照組：回顧的一格移 1px，312 格被抓到不同。真瀏覽器的逐像素 golden test 由設計系統 repo 的 CI 每個 PR 跑（the installed immutable governance checker，基準是分開之前的引擎）；要在別的地方跑，用上面的指令。
 3. **已完成（2026-12-04）**：`cutCues` 只看故事（`core/cues.ts`）；被排除的 mark、打字的範圍都寫在故事的 `cues`。各個 mark 配什麼音效交給 `sound.sfx`，配樂讀 `sound.music`（sound.md）。驗證：範例故事的總格數、112 個 cue、camlint 報告、4 個原地淡入淡出，跟分開之前逐字相同；配樂與音效重算，WAV 跟分開之前逐位元組相同。
-4. 用一個新情境（另一種類型的產品），只做到風格定格和素材審查表為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿（2026-12 起風格檔也管字型、字卡、轉場和動態，幾個風格方向不必改引擎就能在這些地方不同）。還沒做：等第一支用這個引擎的新片實跑（workspace 的 MNP 片，設計系統發版後讀回）。
+4. 用一個新情境（另一種類型的產品），只做到風格定格和素材審查表為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿（2026-12 起風格檔也管字型、字卡、轉場和動態，幾個風格方向不必改引擎就能在這些地方不同）。還沒做：等第一支用這個引擎的新片實跑（workspace 的 某產品 片，設計系統發版後讀回）。
 
 ## 效能與穩定
 

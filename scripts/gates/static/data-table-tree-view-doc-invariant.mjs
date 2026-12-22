@@ -13,7 +13,7 @@
  *         P6 DataTable 設計規格「無障礙與鍵盤」沒寫格內鍵盤(F2)與編輯器名稱;它指回的 data-table.spec.md「Keyboard 行為」沒有
  *            一般模式 Enter / F2 那一條(頁面寫了、規格段落沒有),或那一條指的 `cellIsTabStop` 已不在 data-table.tsx;
  *         P7 story 名稱有中文字之間的機翻空格(2026-12-11 BL-024 起全 DS 的 story,不只這兩個元件);
- *         P8 進版控的檔案指向不進版控的東西(「交付報告」、`tmp/wip-…`、invention-audit 的 decisions.json、只存在那裡的「待決題 D12」編號、
+ *         P8 進版控的檔案指向不進版控的東西(「交付報告」、`tmp/work-…`、invention-audit 的 decisions.json、只存在那裡的「待決題 D12」編號、
  *            工作資料夾的 `ssot-consolidated/` 與 `user-answers-<日期>.md` 原話檔 —— 不寫 tmp/ 前綴也是同一個死指標,2026-11-03 n4 兩支閘漏網;
  *            只抓「資料夾 /」與「檔名 .md」,不抓不帶 .md 的字串(t5 provenance 測試裡的 `/user-answers-2026-10-21/` 是比對用的正規式,不是指標))。
  *   紅: 任一條命中 → 指名 file:line 與修法,exit 1;`--selftest` 用修前逐字原文做成的合成檔證明七條(P2–P8)各在指定行紅,
@@ -182,7 +182,7 @@ export function storyNameHits(path, text) {
 // ── P8:指向不進版控的東西 ─────────────────────────────────────────────────────────────────────
 // decisions.json 前面不准緊貼字母 / 數字 / 底線 / 連字號:`governance/decisions/user-decisions.json` 是進版控的決策登記簿,不是死指標
 // (與 t5 線同一刀 `(?<![\w-])decisions\.json`,兩線合併取聯集)。invention-audit 那份是 `decisions/decisions.json`,前面是 /,照抓。
-const UNVERSIONED_POINTER = /交付報告|tmp\/wip-|invention-audit\/|(?<![\w-])decisions\.json|待決題 D\d+|ssot-consolidated\/|user-answers-[\d-]+\.md/g
+const UNVERSIONED_POINTER = /交付報告|tmp\/work-|invention-audit\/|(?<![\w-])decisions\.json|待決題 D\d+|ssot-consolidated\/|user-answers-[\d-]+\.md/g
 export function unversionedPointerHits(path, text) {
   const hits = []
   text.split('\n').forEach((line, i) => {
@@ -330,7 +330,7 @@ function selftest() {
     '            代價照實記:滑鼠點過排序區後 ⌄ 會留到焦點離開(r1b DT-06 同族,交付報告)。',
     ' *      清單在 r1b datatable 交付報告;本閘只守這兩個元件(已清零)。',
     ' *  (而且「DS 只做桌機」的前提另有待決題 D12 / D18),本閘不替它決定。',
-    '見 tmp/wip-2026-10-13/invention-audit/decisions/decisions.json',
+    '見 tmp/work-2026-10-13/invention-audit/decisions/decisions.json',
     // 2026-11-03 n4 兩支閘的修前原文(沒寫 tmp/ 前綴,舊的正規式抓不到)
     ' * 規格(user 2026-10-30 第十五〜十七輪,逐字在工作資料夾 ssot-consolidated/user-answers-2026-10-27.md;規範住 data-table.spec.md「Multi-sort header」列):',
     ' * 規格來源:user 2026-10-30 第十五〜十七輪(逐字在工作資料夾 ssot-consolidated/user-answers-2026-10-27.md):',

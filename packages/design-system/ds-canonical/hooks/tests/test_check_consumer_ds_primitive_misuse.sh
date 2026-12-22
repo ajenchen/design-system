@@ -123,7 +123,7 @@ expect_silent "6. clean innocuous consumer tsx → silent"
 # ── Global escape(NEGATIVE)───────────────────────────────────────────────────
 
 # 7. @ds-misuse-allow escape 即使含 anti-pattern → silent
-run_hook "$PROD_TSX" '// @ds-misuse-allow: legacy migration WIP
+run_hook "$PROD_TSX" '// @ds-misuse-allow: legacy migration draft
 <DS.Empty title="無資料" />'
 expect_silent "7. @ds-misuse-allow escape → silent"
 

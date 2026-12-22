@@ -183,7 +183,7 @@
 - Ant Design Calendar 文件:<https://ant.design/components/calendar>;原始碼 <https://github.com/ant-design/ant-design/blob/master/components/calendar/generateCalendar.tsx>
 - Atlassian Calendar:<https://atlassian.design/components/calendar/examples>;datetime-picker 依賴 <https://registry.npmjs.org/@atlaskit/datetime-picker/latest>
 
-**DS(唯讀)**:`date-grid.spec.md`、`date-grid.tsx`、`date-picker.spec.md`、`date-picker.tsx`、`calendar.spec.md`、`calendar-views.spec.md`、`calendar-parts.spec.md`、`calendar.tsx`、`calendar-layout.ts`、`sidebar.spec.md`、`sidebar.css`、`app-shell.spec.md`、`src/index.ts`、`governance/backlog/items.json`(BL-112 / BL-127 / BL-182);前次研究 `tmp/wip-2026-11-25-backup/notes/decisions/research-112-calendar-sources-2026-12-01.md`(第 118、184、227 行:MUI X 側面板、側欄派、T1)。
+**DS(唯讀)**:`date-grid.spec.md`、`date-grid.tsx`、`date-picker.spec.md`、`date-picker.tsx`、`calendar.spec.md`、`calendar-views.spec.md`、`calendar-parts.spec.md`、`calendar.tsx`、`calendar-layout.ts`、`sidebar.spec.md`、`sidebar.css`、`app-shell.spec.md`、`src/index.ts`、`governance/backlog/items.json`(BL-112 / BL-127 / BL-182);前次研究 `tmp/work-2026-11-25-backup/notes/decisions/research-112-calendar-sources-2026-12-01.md`(第 118、184、227 行:MUI X 側面板、側欄派、T1)。
 
 ---
 

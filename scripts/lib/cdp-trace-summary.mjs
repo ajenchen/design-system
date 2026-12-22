@@ -4,7 +4,7 @@
  * 為什麼要它:headless Chromium 的 rAF 被釘在 16.7ms(meta-patterns M32(g)),任何「每幀時間」在本機都是零證據;
  * 而 CI 上擋下 Q2b 的兩支閘量的正是幀節奏(推進幀距、送幀缺口)。CPU 工作量不靠幀節奏:同一支 story、同一段捲動,
  * 每條執行緒忙了多久、合成器畫了幾幀、每幀幾個 render pass / quad,在 headless 本機與 CI 上都量得到。
- * 2026-11-16 本機試驗(`tmp/wip…/a25` 的 trace-*):同建置 A/A 各執行緒 0.92–0.99×;故意給每列加 box-shadow → 光柵 1.29×
+ * 2026-11-16 本機試驗(`tmp/work…/a25` 的 trace-*):同建置 A/A 各執行緒 0.92–0.99×;故意給每列加 box-shadow → 光柵 1.29×
  * (RasterTask 1.43×)被指名,而呈現幀數 64 vs 64 完全看不到 —— 這就是這支 lib 存在的理由。
  *
  * 用法(閘端):`const t = await startTrace(browser)` → 量測 → `const events = await t.stop()` →

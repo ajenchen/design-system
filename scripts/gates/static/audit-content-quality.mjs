@@ -1003,7 +1003,7 @@ for (const file of walk(STORIES_DIR)) {
     } else if (desc !== undefined) {
       // Stub indicators:< 15 chars,純英技術詞,只 component name
       const readableDesc = desc.replace(/[`*_#>-]/g, '').trim();
-      if (readableDesc.length < 15 || /^\s*(TODO|WIP|FIXME)/i.test(readableDesc)) {
+      if (readableDesc.length < 15 || /^\s*(TODO|draft|FIXME)/i.test(readableDesc)) {
         violations.thinDescription.push({
           file: basename(file),
           where: 'component',

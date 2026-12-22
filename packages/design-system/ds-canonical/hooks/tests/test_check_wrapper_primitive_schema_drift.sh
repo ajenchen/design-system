@@ -130,7 +130,7 @@ run_hook "$COMBOBOX_TSX" "Write" "$EXTEND_SCHEMA"
 expect_pass_silent "2. extends another Option (no SelectMenu import) → silent"
 
 # 3. @wrapper-schema-allow escape → silent pass
-ALLOW_ESCAPE='// @wrapper-schema-allow: legacy migration WIP
+ALLOW_ESCAPE='// @wrapper-schema-allow: legacy migration draft
 export interface SelectMenuOption {
   value: string;
   label: string;

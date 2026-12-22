@@ -705,24 +705,24 @@ check('在要 + 紀錄不成立 → 擋,理由帶出處、名稱照實、缺項'
     })
     check('自己的紀錄成立 → 用自己的,不碰紙條', () => {
       calls = 0
-      const verdict = checkCurrentRecord({ root: session, checkOwn: () => ({ ok: true, problems: [], file: 'own' }), verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: () => ({ ok: true, problems: [], file: 'own' }), verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, true)
       assert.equal(verdict.file, 'own')
       assert.equal(calls, 0)
     })
     check('161 那一格:session 專案停在 main、自己的紀錄是上一版的、副本已零未解 → 放行,並寫出驗的是哪一份', () => {
-      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, true)
       assert.ok(verdict.releaseRoot.endsWith('/copy'))
     })
     check('副本自己的紀錄不成立 → 擋,缺項標明是副本的', () => {
-      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: badAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: badAt, branchOf: branches({ session: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, false)
       assert.match(verdict.problems[0].detail, /^\(發版複本 .*copy\)未解 2 項/)
     })
     check('session 專案自己在工作分支上(它就是要發的那一份)→ 紙條不算,照自己的判', () => {
       calls = 0
-      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'wip/me', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'work/me', copy: 'work/x' }) })
       assert.equal(verdict.ok, false)
       assert.equal(calls, 0)
     })
@@ -745,7 +745,7 @@ check('在要 + 紀錄不成立 → 擋,理由帶出處、名稱照實、缺項'
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(base, 'target.json'), JSON.stringify({ root: copy }))
       symlinkSync(join(base, 'target.json'), join(dir, RELEASE_ROOT_POINTER))
-      const verdict = checkCurrentRecord({ root: evil, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ other: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: evil, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ other: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, false)
       assert.ok(verdict.problems.some((problem) => problem.code === 'pointer-invalid'))
     })

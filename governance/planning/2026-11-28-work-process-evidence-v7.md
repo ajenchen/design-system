@@ -6,8 +6,8 @@
 
 ## 1. 「表格一次到位升級」兩度遺失
 
-- user 2026-09-05 交代(原話逐字收在 `governance/backlog/items.json` BL-011 的 `source`),到 11-17 才第一次寫進交接追蹤檔(舊列 `tmp/wip-2026-10-13/batch1-2026-11-10/handoff-2026-11-12/OPEN-ITEMS.md` A101)。
-- 11-25 開新交接資料夾 `tmp/wip-2026-11-25-backup/` 時沒有搬過去;11-28 user 追問才找回。user 原話(逐字,2026-11-28):「Table優化的部分肯定有，之前在其他session就有明確要你列成待辦，而且上一次你也是忘記你有列過，你他媽到底把它放到 repo 哪裡去？是否有一堆東西都是這樣？」(同句也錨在 `governance/memory/feedback_propose_discipline.md` Sub-rule 9)。
+- user 2026-09-05 交代(原話逐字收在 `governance/backlog/items.json` BL-011 的 `source`),到 11-17 才第一次寫進交接追蹤檔(舊列 `tmp/work-2026-10-13/batch1-2026-11-10/handoff-2026-11-12/OPEN-ITEMS.md` A101)。
+- 11-25 開新交接資料夾 `tmp/work-2026-11-25-backup/` 時沒有搬過去;11-28 user 追問才找回。user 原話(逐字,2026-11-28):「Table優化的部分肯定有，之前在其他session就有明確要你列成待辦，而且上一次你也是忘記你有列過，你他媽到底把它放到 repo 哪裡去？是否有一堆東西都是這樣？」(同句也錨在 `governance/memory/feedback_propose_discipline.md` Sub-rule 9)。
 - 根因(協調者查證,AI 推導):repo 沒有「待辦唯一住處」的規定,也沒有任何檢查;每批在 git 不追蹤的 `tmp/` 自開清單,換資料夾時沒有搬遷核對。`work-process.md` v6「適用」只說交接夾放狀態與指向,但 repo 沒有待辦正本可以指向。
 
 ## 2. 收攏前的住處盤點(11 處 + 規格段落)

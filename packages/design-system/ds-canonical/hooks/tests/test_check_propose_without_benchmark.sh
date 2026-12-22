@@ -308,7 +308,7 @@ EOF
 # 另一種框寫法(from=)的回報
 cat >"$FB/report-from.txt" <<'EOF'
 <cross-session-message from="bridge:session_01HSRtrF3AtuG7rRd1cvtHgj" from-name="workspace">
-2. H42 DataTable 表頭 ⌄ 選單在「沒有選項」時仍然出現(151 實測,MNP Send messages 列表,1440 寬)
+2. H42 DataTable 表頭 ⌄ 選單在「沒有選項」時仍然出現(151 實測,某產品 Send messages 列表,1440 寬)
 - 想請 DS:選單沒有任何項目時不畫 ⌄。
 </cross-session-message>
 EOF

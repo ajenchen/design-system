@@ -5,7 +5,7 @@
 // (正好紅 A1 + A2 lg「Avatar 代表身份…」,並印「只比首次標記看不到」),
 // β 首次量完才改(正好紅 A2 md、lg),γ 重判之後內容下推 4px(那一頁每格 A3 紅、正好多 4);channel 換空函式 / 不存在的 story / 假建置 → 儀器失效。
 // baseline 用 --limit=60 收斂:這支驗的是**偵測力**(該紅會不會紅),覆蓋率由 CI 的完整掃描負責(同 test-avatar-anchor-box-invariant.mjs 的理由)。
-// 出處:tmp wip MASTER-TODO A7 ⑤(第四批審查第 13 條)。「兩種密度判定相同」依 layoutSpace.spec.md 規則 3「標題區 → 內容」的固定門檻句;
+// 出處:tmp work MASTER-TODO A7 ⑤(第四批審查第 13 條)。「兩種密度判定相同」依 layoutSpace.spec.md 規則 3「標題區 → 內容」的固定門檻句;
 // 「首次 = 重判」與數法本身是【AI 推導】,不是 user 的決定。
 // 跑法與判準的單一實作住 scripts/lib/gate-selftest-meta.mjs。
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'

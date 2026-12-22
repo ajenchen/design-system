@@ -3249,27 +3249,27 @@ test('consumer output roots (BL-138): nested project output is skipped only when
   }
   const bad = "import x from '@qijenchen/design-system/src/components/Button/button'\n"
   const put = (path) => { mkdirSync(join(repo, dirname(path)), { recursive: true }); writeFileSync(join(repo, path), bad) }
-  put('apps/mnp/nested/dist/built.js')
-  put('apps/mnp/nested/build/built.js')
-  put('apps/mnp/src/dist/source.ts')
-  put('apps/mnp/nested/out/built.js')
+  put('apps/mail/nested/dist/built.js')
+  put('apps/mail/nested/build/built.js')
+  put('apps/mail/src/dist/source.ts')
+  put('apps/mail/nested/out/built.js')
   const files = () => findDsInternalImportViolations(repo).map((v) => v.file).sort()
   // 對照組 0:不是 git repo → 一個巢狀資料夾都不略過(照舊全掃)
-  assert.deepEqual(files(), ['apps/mnp/nested/build/built.js', 'apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  assert.deepEqual(files(), ['apps/mail/nested/build/built.js', 'apps/mail/nested/dist/built.js', 'apps/mail/nested/out/built.js', 'apps/mail/src/dist/source.ts'])
   git('init', '-q')
   writeFileSync(join(repo, '.gitignore'), 'dist/\nbuild/\n')
-  git('add', '-f', 'apps/mnp/src/dist/source.ts')
+  git('add', '-f', 'apps/mail/src/dist/source.ts')
   // 綠:巢狀 dist / build 未追蹤且被忽略 → 不報;追蹤中的 src/dist 照報;未追蹤沒被忽略的 out/ 照報
-  assert.deepEqual(files(), ['apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
-  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(repo)].sort(), [join(repo, 'apps/mnp/nested/build'), join(repo, 'apps/mnp/nested/dist')])
+  assert.deepEqual(files(), ['apps/mail/nested/out/built.js', 'apps/mail/src/dist/source.ts'])
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(repo)].sort(), [join(repo, 'apps/mail/nested/build'), join(repo, 'apps/mail/nested/dist')])
   // 紅:同一個巢狀 dist 改成追蹤中 → 照報
-  git('add', '-f', 'apps/mnp/nested/dist/built.js')
-  assert.deepEqual(files(), ['apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  git('add', '-f', 'apps/mail/nested/dist/built.js')
+  assert.deepEqual(files(), ['apps/mail/nested/dist/built.js', 'apps/mail/nested/out/built.js', 'apps/mail/src/dist/source.ts'])
   // 紅:資料夾裡有一個追蹤中的檔 → git 不列整個資料夾,同資料夾未追蹤的檔也照報
-  put('apps/mnp/nested/dist/extra.js')
-  assert.ok(files().includes('apps/mnp/nested/dist/extra.js'), 'an untracked file beside a tracked one in dist/ is still scanned')
+  put('apps/mail/nested/dist/extra.js')
+  assert.ok(files().includes('apps/mail/nested/dist/extra.js'), 'an untracked file beside a tracked one in dist/ is still scanned')
   // 對照組:外層 repo 的子資料夾不是 git 頂層 → 不略過
-  const inner = join(repo, 'apps/mnp')
+  const inner = join(repo, 'apps/mail')
   assert.deepEqual([...readUntrackedIgnoredOutputDirectories(inner)], [], 'a folder inside an outer repository is not that repository top level')
 })
 

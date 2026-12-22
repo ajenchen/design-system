@@ -1,7 +1,7 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # 對話框以外的元件效能:全掃盤點、長清單修正與對標(BL-481 第二輪,2026-12-13)
 
-> 本檔是 BL-481 第二輪稽核的報告原文(交付物)。量法沿用第一輪 `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`:headless trace、Event Timing 處理時間(processingEnd − processingStart)、同一個建置同一個 origin(M32(h)),**不是每幀時間**(headless rAF 釘在 16.7ms,M32(g))。量測工具與原始輸出存在交接資料夾 `tmp/wip-2026-11-25-backup/notes/b163/component-perf/`(一次性量測,不是閘)。
+> 本檔是 BL-481 第二輪稽核的報告原文(交付物)。量法沿用第一輪 `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`:headless trace、Event Timing 處理時間(processingEnd − processingStart)、同一個建置同一個 origin(M32(h)),**不是每幀時間**(headless rAF 釘在 16.7ms,M32(g))。量測工具與原始輸出存在交接資料夾 `tmp/work-2026-11-25-backup/notes/b163/component-perf/`(一次性量測,不是閘)。
 
 - 範圍:`packages/design-system/src/` 全部元件與 patterns,**除了** DataTable 整個目錄(另一位實作者正在重做捲動結構)與 Dialog(第一輪已做)。
 - 依據:`packages/design-system/ds-canonical/skills/performance-audit/SKILL.md` Phase 0(全掃再判)→ Phase 1–2(render / memo)→ F。Phase 3(bundle)沒做:已有 `npm run check:bundle-size` 閘。
