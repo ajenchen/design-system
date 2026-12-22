@@ -41,6 +41,7 @@
  *       DataTable 工具列欄距改 4px → compressible-action-gap;每格注入前先證明量具量到那一列(計數 > 0)而且不紅。
  *       ④ 真瀏覽器形狀判定表(BL-710 修正輪,SHAPE_TABLE / HEADER_TABLE):同一個距離換幾種寫法(單鈕 / 兩顆並排 / 包一層群組 / 連結),
  *       判定只跟距離走;共用外框、拼成一條、送出自己表單的鈕、一串、不縮的操作群五種量得到的性質各一格綠,一串 / 操作群 / 沒包表單各有同距離的紅格;
+ *       只開搜尋對話框的搜尋框(data-opens-dialog)一格綠、四格紅(太近 / 有字 / 沒標記 / 只寫唯讀);
  *       手刻 <header> 橫排帶底線才量頁首高,頁面裡有框區塊的第一個 <header> 不量(有框沒圓角、不是第一個子項的照量 → 紅)。
  *
  * 用法:node scripts/gates/browser/radius-usage-invariant.mjs [--build=storybook-static] [--concurrency=4] [--limit=N] [--dump=<json>] [--selftest]
@@ -281,10 +282,11 @@ async function realBuildControls(server, contract, entries) {
 //         篩選條件列最後一欄到刪除鈕、頁首標題到按鈕(gap-2、沒補外距);每一格要指名這一列,量到的距離 = 造的距離
 //   綠格:同樣寫法間距 16、共用一個畫出來的外框(對話輸入列)、拼成一條的相連組、頁首標題補了外距、不在 B 家族頁首的標題(不量)
 // 欄位外框照 DS 的 Input:[data-field-mode] 帶框線與 4px 圓角,input 本身無框。
-export const SHAPE_CSS = ':root{--field-height-xs:24px;--field-height-sm:28px;--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
+export const SHAPE_CSS = ':root{--spacing:4px;--field-height-xs:24px;--field-height-sm:28px;--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
   + 'body{font:14px sans-serif;margin:0}.row{display:flex;align-items:center;width:900px;margin:8px 0}'
   + '[data-field-mode]{display:flex;border:1px solid #888;border-radius:4px;height:32px}[data-field-mode] input{border:0;outline:0;width:200px}button{height:32px}header button{height:var(--field-height-sm)}'
 const FIELD = '<div data-field-mode="edit"><input type="search" placeholder="搜尋任務"></div>'
+const OPENER = (attrs) => FIELD.replace('placeholder="搜尋任務"', `placeholder="搜尋文件" aria-haspopup="dialog" ${attrs}`)
 const SERIES_ICON = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2h4v2M5 4l1 10h4l1-10" stroke="currentColor" fill="none"/></svg>'
 const SERIES_ROW = `<div class="row" style="gap:8px;margin:0"><div data-field-mode="edit"><input placeholder="狀態"></div><button aria-label="移除這個條件">${SERIES_ICON}</button></div>`
 const ZOOM_GROUP = (w) => `<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;${w}"><div style="display:flex;align-items:center;gap:8px"><button aria-label="縮小">−</button><div data-field-mode="edit" style="width:72px"><input type="text" value="100%" style="width:60px"></div><button aria-label="放大">+</button></div><button>下載</button></div>`
@@ -314,6 +316,13 @@ export const SHAPE_TABLE = [
   // 不縮、寬度由內容決定的操作群(action-bar.spec.md「操作群」列:外層 shrink-0)裡的縮放組 → 綠;同一組外層給了固定寬 → 紅
   ['V 縮放組在不縮、照內容寬的操作群裡:縮放欄位到「放大」gap 8', `<div class="row" style="gap:16px"><span style="flex:1">報價單-2026Q4.pdf</span>${ZOOM_GROUP('')}</div>`, null, 1],
   ['V2 同一組,操作群外層給了固定寬 240(會被擠),gap 8 → 紅', `<div class="row" style="gap:16px"><span style="flex:1">報價單-2026Q4.pdf</span>${ZOOM_GROUP('width:240px')}</div>`, 8],
+  // 只開搜尋對話框的搜尋框 = 按鈕(action-bar.spec.md 同一列「例外」):認寫的人明講的 data-opens-dialog + 空值,跟按鈕至少 8;
+  // 沒有標記(含只寫唯讀)、或有標記但框裡有字 → 照欄位量 loose
+  ['X 只開搜尋對話框的搜尋框(data-opens-dialog、空值)+「問 AI」,gap 8', `<div class="row" style="gap:8px">${OPENER('data-opens-dialog=""')}<button>問 AI</button></div>`, null],
+  ['X2 同 X,gap 4 → 紅', `<div class="row" style="gap:4px">${OPENER('data-opens-dialog=""')}<button>問 AI</button></div>`, 4],
+  ['X3 同 X,但框裡有字,gap 8 → 紅', `<div class="row" style="gap:8px">${OPENER('data-opens-dialog="" value="發票"')}<button>問 AI</button></div>`, 8],
+  ['X4 同 X,但沒寫 data-opens-dialog,gap 8 → 紅', `<div class="row" style="gap:8px">${OPENER('')}<button>問 AI</button></div>`, 8],
+  ['X5 同 X4,多寫了唯讀,gap 8 → 紅', `<div class="row" style="gap:8px">${OPENER('readonly')}<button>問 AI</button></div>`, 8],
   // 單欄位 + 送出它的鈕:消費端沒包表單、間距 tight 12 → 紅(form-validation.spec.md「需要填的欄位只有一個」寫法 = 表單 + type=submit,見 K2 綠)
   ['W 邀請列沒包表單:email 欄位 +「邀請」(有字),gap 12 → 紅', `<div class="row" style="gap:12px">${FIELD.replace('type="search" placeholder="搜尋任務"', 'type="email" placeholder="name@company.com"')}<button>邀請</button></div>`, 12],
 ]

@@ -440,7 +440,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
       const starts = []
       for (const control of document.querySelectorAll(rule.fieldSelect)) {
         if (chrome(control) || !shown(control)) continue
-        // 只開對話框、打不進字的搜尋框 = 按鈕(規格同一列「例外」):照量,只是最少留的是按鈕間距
+        // 寫的人標明只開對話框、而且沒有字的搜尋框 = 按鈕(規格同一列「例外」):照量,只是最少留的是按鈕間距
         const opener = !!rule.opener && control.matches(rule.opener.select) && !control.value
         starts.push({ kind: 'field', opener, item: control.closest(rule.fieldRootSelect) || control })
       }
