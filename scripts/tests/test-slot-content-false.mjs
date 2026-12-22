@@ -334,6 +334,10 @@ export const ALLOW = [
   { file: 'packages/design-system/src/components/Tabs/tabs.tsx', expr: 'resolveTabsEndContent(endContent, canScroll) !== null', why: '同上(回傳已排掉 boolean)' },
   { file: 'packages/design-system/src/components/DataTable/data-table.tsx', expr: 'cellStartContent(colType, meta, cell.row.original) != null', why: 'cellStartContent(lib/navigate-valued.ts)已把 false 換成 null' },
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', expr: 'product != null', why: 'product 只存 isRenderableNode 過的值(file-upload.tsx productActions.set 前已排掉 boolean / 空字串),由 (A)「FileUpload fileActions 回 false」格守' },
+  { file: 'packages/design-system/src/components/Menu/disabled-parts.tsx', expr: 'part.props.children === undefined', why: '沒有子節點就不往下拆,只換字色;children={false} 走下一行(toArray 是空的 → 照放),畫面相同' },
+  { file: 'packages/design-system/src/components/Field/field-value-display.tsx', expr: 'text === null', why: '內部元件:兩個呼叫端只傳數值字串(Slider)與選中項的字或 null(SegmentedControl,已用 hasSlotContent 排掉 false)' },
+  { file: 'packages/design-system/src/components/Field/field-value-display.tsx', expr: 'text === undefined', why: '同上一格' },
+  { file: 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx', expr: 'found !== null', why: 'selectedItemText 自己的回傳(null = 這一層沒找到選中項),不是產品傳的位置' },
   { file: 'packages/design-system/src/components/Calendar/_calendar-demo.tsx', expr: 'extra == null', why: '範例用的示範資料(不出貨的 demo helper),extraActions 只回 null 或節點' },
 ]
 
