@@ -342,7 +342,9 @@ const RadioGroupItem = React.forwardRef<
     },
     ref
   ) => {
-    const sizeKey = size ?? 'md'
+    // 尺寸走共用解析(field-controls.spec.md「Field context cascade」size 列):自己的 size > Field > 所在區域 > 'md';不接表格尺寸。
+    // 編輯、唯讀、純顯示同一個值 —— 放進 lg 的 Field,選項跟著變大。
+    const sizeKey = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
     const dotPx = dotSize[sizeKey]
 
     // 注意:RadioGroup mode='view' 的純文字渲染由 RadioGroup 本體 walk-children 處理
@@ -380,7 +382,7 @@ const RadioGroupItem = React.forwardRef<
         // 每顆圓於是回到瀏覽器預設可 Tab,違反 radio-group.spec.md「Focus」整組只佔一個 Tab 停留點。
         // 機械閘 scripts/gates/browser/radio-group-tab-stop-invariant.mjs(實按 Tab / Shift+Tab 數停留點)。
         {...(effectiveReadonly ? { tabIndex: -1 } : {})}
-        className={cn(radioItemVariants({ size }), className)}
+        className={cn(radioItemVariants({ size: sizeKey }), className)}
         {...props}
         // 2026-07-05 D4 修:readOnly 鎖互動補 label 繞道 — <label htmlFor> 的 synthetic click
         // 不是 pointer event,cva pointer-events-none 攔不到,點 label 文字仍選中。

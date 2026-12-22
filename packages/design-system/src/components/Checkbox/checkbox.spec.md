@@ -149,7 +149,7 @@ Checkbox 和 Radio 是**表單內的選擇控件**，視覺語言完全一致，
 
 ## 尺寸
 
-三種尺寸（sm/md = 16px、lg = 20px），對齊 icon 系統。sm 和 md 視覺相同，純粹是命名 mapping 讓消費者直接傳同一個 size。
+三種尺寸（sm/md = 16px、lg = 20px），對齊 icon 系統。沒寫 `size` 時跟著 `<Field>`(`../Field/field-controls.spec.md`「Field context cascade」)，選項群組裡的每一個也是。sm 和 md 視覺相同，純粹是命名 mapping 讓消費者直接傳同一個 size。
 
 | Size | 控件尺寸 | 內部 icon | 配對 field |
 |------|---------|----------|-----------|

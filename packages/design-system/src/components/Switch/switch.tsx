@@ -121,7 +121,9 @@ const Switch = React.forwardRef<
     },
     ref
   ) => {
-    const sizeKey = size ?? 'md'
+    // 尺寸走共用解析(field-controls.spec.md「Field context cascade」size 列):自己的 size > Field > 所在區域 > 'md';不接表格尺寸。
+    // 編輯、唯讀、純顯示同一個值 —— 放進 lg 的 Field,勾選框 / 開關跟著變大。
+    const sizeKey = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
 
     // Field context 偵測：在 Field 內時忽略自己的 label/description，避免雙層
     // 2026-05-31 #35:hooks(useFieldContext / useId)必在任何 conditional return 前呼叫(Rules of Hooks)。
@@ -133,9 +135,6 @@ const Switch = React.forwardRef<
     const effectiveReadOnly = resolvedMode === 'readonly'
     // mode='disabled' 直傳(無 Field ctx 的 cell 場景)必須落到真 disabled chrome(同 Checkbox 2026-06-12 修)
     const effectiveDisabled = disabled || resolvedMode === 'disabled'
-    // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> 'md',
-    // 不接表格尺寸;field-context.ts useResolvedFieldSize,順序住 field-controls.spec.md「Field context cascade」表 size 列)
-    const resolvedBoxSize = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
     const insideField = fieldCtx?.hasFieldWrapper === true
     // 「沒有框的值」記號只給直接放在 Field 裡的開關。當 InlineEdit 的檢視委派(renderRead,例:editable={false} 鎖定的布林值)時,
     // 值的位置已由 InlineEdit 的檢視幾何給到框內字線,再掛記號會被 Field 多內縮一次(2026-12-08 BL-355;inline-edit.spec.md「editable 閘」)
@@ -213,7 +212,7 @@ const Switch = React.forwardRef<
           aria-label={viewAriaLabel}
           className={cn('inline-flex', className)}
         >
-          <BooleanValueIcon checked={isChecked} size={resolvedBoxSize} />
+          <BooleanValueIcon checked={isChecked} size={sizeKey} />
         </span>
       )
     }
@@ -223,7 +222,7 @@ const Switch = React.forwardRef<
     // + 勾/叉 icon 值語言;standalone readOnly(settings list)維持原樣鎖互動。詳 checkbox.tsx 同段註解。
     if (effectiveReadOnly && insideField) {
       const isChecked = resolvedChecked
-      const boxSize = resolvedBoxSize
+      const boxSize = sizeKey
       return (
         <div
           {...(restDomProps as React.HTMLAttributes<HTMLDivElement>)}
@@ -251,7 +250,7 @@ const Switch = React.forwardRef<
     const rootEl = (
       <SwitchPrimitives.Root
         id={inputId}
-        className={cn(switchVariants({ size }), className)}
+        className={cn(switchVariants({ size: sizeKey }), className)}
         ref={setRef}
         disabled={effectiveDisabled}
         checked={resolvedChecked}

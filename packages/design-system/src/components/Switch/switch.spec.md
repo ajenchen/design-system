@@ -98,7 +98,7 @@ Track（pill 形，rounded-full）
 | sm / md（預設）| 20 × 40 | 20 | 16 | 12 | field sm / md |
 | lg | 24 × 48 | 24 | 20 | 16 | field lg |
 
-sm 和 md 視覺相同（純粹命名 mapping，讓消費者可直接傳同一個 size 對齊 Field family）。
+sm 和 md 視覺相同（純粹命名 mapping，讓消費者可直接傳同一個 size 對齊 Field family）。沒寫 `size` 時跟著 `<Field>`(`../Field/field-controls.spec.md`「Field context cascade」)。
 
 ### 為什麼不完全對齊 `--field-height-*`
 
