@@ -1293,9 +1293,10 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
 //(圖示中線 − 標題行盒中線 ≤ 0.02px、右距相同),群組高與清單上緣也逐格相同;沒有標題時圖示中線 = 第一列中線(差 ≤ 0.01)。
 //
 // ── 來歷(2026-10-27 更正)──
-// 2026-04-14 `4e53ff99` 改寫進來時把原版的 `right-3 top-3.5` 改成 `right-[loose] top-2`
-//(原版的 3.5 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
-// 不是來源 —— 2026-09-24 到 10-27 這裡與 sidebar.spec.md、hit-area-canonical.md 寫成「原樣帶進來(b7b34721)」是錯的。
+// 2026-04-14 `4e53ff99` 從 shadcn 改寫進來時把 shadcn 的 `right-3 top-3.5`
+//(https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/sidebar.tsx#L463)改成 `right-[loose] top-2`
+//(shadcn 的 3.5 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
+// 不是來源 —— 2026-09-24 到 10-27 這裡與 sidebar.spec.md、hit-area-canonical.md 寫成「shadcn 原樣帶進來(b7b34721)」是錯的。
 //
 // ── 2026-09-24 改為委派 `ItemInlineActionButton`(本顆與下方 SidebarMenuAction)──
 // 先前它們自己寫死 `aspect-square w-5 ... [&>svg]:size-4`,也就是 **16 圖示裝在 20 盒裡** —— 而

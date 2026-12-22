@@ -6,6 +6,8 @@
 #   product-repo-copy: the product the film is about. The engine carries no @qijenchen/design-system version of its own
 #   (a pinned one goes stale with every release): it installs the exact version locked by the product, so tokens and
 #   fonts match the captured UI. Without a product repo, the repo this skill folder sits in is read instead.
+#   Inside the design system's own repo that version is a workspace link and usually not published yet, so the local
+#   package is packed into video/vendor/ and installed from there; nothing is asked of the registry for it.
 set -euo pipefail
 SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$1"
@@ -26,7 +28,8 @@ fi
 cp "$SKILL/scripts/capture.cjs" "$WD/cap/capture.cjs"
 cp "$SKILL/scripts/playwright_launch.cjs" "$WD/cap/playwright_launch.cjs"
 
-# the exact @qijenchen/design-system version a repo has locked (empty when it does not use the design system)
+# the exact @qijenchen/design-system version a repo has locked (empty when it does not use the design system);
+# a second line with the package folder when it is a workspace link
 ds_version() {
   node -e "
     const { dirname, join } = require('path'); const fs = require('fs')
@@ -34,23 +37,42 @@ ds_version() {
       const file = join(dir, 'package-lock.json')
       if (fs.existsSync(file)) {
         const packages = JSON.parse(fs.readFileSync(file, 'utf8')).packages || {}
-        let entry = packages['node_modules/@qijenchen/design-system']
-        if (entry && entry.link) entry = packages[entry.resolved]   // the design system's own repo: a workspace link
-        if (entry && entry.version) { console.log(entry.version); break }
+        let entry = packages['node_modules/@qijenchen/design-system'], local = ''
+        if (entry && entry.link) { local = join(dir, entry.resolved); entry = packages[entry.resolved] }
+        if (entry && entry.version) { console.log(entry.version); if (local) console.log(local); break }
       }
       if (process.argv[2] === 'here' || dir === dirname(dir)) break
     }" "$1" "$2"
 }
-if [ -n "$REPO" ]; then V="$(ds_version "$(cd "$REPO" && pwd)" here)"; else V="$(ds_version "$SKILL" up)"; fi
+if [ -n "$REPO" ]; then FOUND="$(ds_version "$(cd "$REPO" && pwd)" here)"; else FOUND="$(ds_version "$SKILL" up)"; fi
+V="$(printf '%s\n' "$FOUND" | sed -n 1p)"
+LOCAL="$(printf '%s\n' "$FOUND" | sed -n 2p)"
+FROM="${REPO:-the repo this skill is in}"
 cd "$WD/video"
 CUR="$(node -p "require('./package.json').dependencies['@qijenchen/design-system'] || ''")"
-if [ -n "$V" ] && [ "$V" != "$CUR" ]; then
-  npm pkg set "dependencies.@qijenchen/design-system=$V"
-  echo "engine uses @qijenchen/design-system $V (the version locked by ${REPO:-the repo this skill is in})"
+WANT="$V"
+if [ -n "$LOCAL" ]; then
+  TGZ="vendor/qijenchen-design-system-$V.tgz"
+  WANT="file:$TGZ"
+  if [ ! -f "$TGZ" ]; then
+    mkdir -p vendor
+    npm pack "$LOCAL" --pack-destination "$WD/video/vendor" --loglevel=error > /dev/null
+    [ -f "$TGZ" ] || { echo "init_project: npm pack $LOCAL did not write $TGZ" >&2; exit 1; }
+    CUR=""
+  fi
+fi
+if [ -n "$WANT" ] && [ "$WANT" != "$CUR" ]; then
+  npm pkg set "dependencies.@qijenchen/design-system=$WANT"
+  if [ -n "$LOCAL" ]; then
+    echo "engine uses the local @qijenchen/design-system $V, packed from $LOCAL (a workspace package: this version may not be published)"
+    [ -d "$LOCAL/dist" ] || echo "  it has no dist/ yet: tokens and fonts work; to use its components in the film, run npm run build:lib there, delete $WD/video/$TGZ and run this script again"
+  else
+    echo "engine uses @qijenchen/design-system $V (the version locked by $FROM)"
+  fi
   # adds the design system on top of the shipped lock: every other engine package stays at its locked version
   npm install --no-audit --no-fund --loglevel=error
 else
-  [ -n "$V$CUR" ] || echo "no @qijenchen/design-system in ${REPO:-the repo this skill is in}: swap the tokens @import in video/src/styles.css for that product's own (references/edit.md)"
+  [ -n "$WANT$CUR" ] || echo "no @qijenchen/design-system in $FROM: swap the tokens @import in video/src/styles.css for that product's own (references/edit.md)"
   if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --loglevel=error; else npm install --no-audit --no-fund --loglevel=error; fi
 fi
 echo "ready: $WD"

@@ -1391,6 +1391,10 @@
           {
             "glob": "packages/design-system/src/patterns/*/index.ts",
             "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gates/static/gen-component-indexes.mjs 產生)"
+          },
+          {
+            "glob": "packages/design-system/tools/eslint-plugin/tests/*.test.js",
+            "purpose": "ci.yml「ESLint plugin rule tests」以 glob 載入(node --test);不隨套件出貨(package.json files 排除 tests)"
           }
         ]
       },
