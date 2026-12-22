@@ -91,7 +91,7 @@ fi
 
 SELF_PROVIDER="${GOVERNANCE_SELF_PROVIDER:-${GOVERNANCE_PROVIDER:-}}"
 
-if ! printf '%s' "$SELF_PROVIDER" | grep -qE '^[a-z][a-z0-9-]*$'; then
+if ! grep -qE '^[a-z][a-z0-9-]*$' <<<"$SELF_PROVIDER"; then
   governance_hook_integrity_fail 'self-audit registry-resolved self runtime context is missing or invalid'
 fi
 
@@ -293,7 +293,7 @@ if [ -n "$LAST_ASSISTANT" ] \
   && LC_ALL=C grep -qF '「' <<< "$LAST_ASSISTANT" \
   && LC_ALL=C grep -qE "$QUOTE_LIMIT_RE" <<< "$LAST_ASSISTANT" \
   && ! LC_ALL=C grep -qE '原題(:|：)' <<< "$LAST_ASSISTANT" \
-  && CUR_USER="$TURN_USER_TEXT" LC_ALL=C awk -v R="$QUOTE_LIMIT_RE" '
+  && { printf '%s\001' "${TURN_USER_TEXT//$'\001'/}"; printf '%s\n' "$LAST_ASSISTANT"; } | LC_ALL=C awk -v R="$QUOTE_LIMIT_RE" '
     function strip(t,   a, b, out) {
       out = ""
       while ((a = index(t, "「")) > 0) {
@@ -304,7 +304,9 @@ if [ -n "$LAST_ASSISTANT" ] \
       return out t
     }
     function seg(t) { gsub(/。|！|？|!|\?|\n/, "\n", t); return t }
+    # 第一筆 = 本回合 user 原話,之後 = 回覆(走標準輸入:長原話放環境變數起不了 awk,這條就靜靜不判)
     BEGIN { RS = "\001" }
+    NR == 1 { U = $0; next }
     { s = s $0 }
     END {
       pos = 1
@@ -312,7 +314,7 @@ if [ -n "$LAST_ASSISTANT" ] \
         qs = pos + rel - 1; qe = index(substr(s, qs + 3), "」")
         if (qe == 0) exit 1
         qe = qs + qe + 2; st = (qs > 30) ? qs - 30 : 1
-        pre = substr(s, st, qs - st); q = substr(s, qs + 3, qe - qs - 3); U = ENVIRON["CUR_USER"]
+        pre = substr(s, st, qs - st); q = substr(s, qs + 3, qe - qs - 3)
         if (pre ~ /[0-9][0-9]?-[0-9][0-9]?/ && pre ~ /原話|你|user/ && (U == "" || q == "" || index(U, q) == 0)) {
           hs = (qs > 600) ? qs - 600 : 1
           nh = split(seg(strip(substr(s, hs, qs - hs))), h, "\n")
@@ -322,7 +324,7 @@ if [ -n "$LAST_ASSISTANT" ] \
         pos = qe + 3
       }
       exit 1
-    }' <<< "$LAST_ASSISTANT"; then
+    }'; then
   CRITICAL_QUOTE_SCOPE=1
   WARNINGS="${WARNINGS}\n  • 引原話當限制理由(M36a / Sub-rule 8):你拿 user 原話去擋 / 撤回 / 擱置,卻沒寫它回答的那一題。"
 fi
@@ -997,8 +999,10 @@ ${LAST_ASSISTANT}"
           }' <<< "$RSA_SLICE") \
         || governance_hook_integrity_fail 'release self-audit channel extraction failed'
     fi
-    RSA_INPUT=$(jq -nc --arg reply "$RSA_REPLY" --argjson user "$RSA_USER" --argjson channels "$RSA_CHANNELS" \
-      '{reply: $reply, currentUser: $user, delivered: $channels.delivered, options: $channels.options}') \
+    # 三段都走標準輸入:一整回合的回覆或 user 原話放參數會超過單一字串上限 128 KiB
+    RSA_INPUT=$({ printf '%s' "$RSA_REPLY" | jq -Rs .; printf '%s\n%s\n' "$RSA_USER" "$RSA_CHANNELS"; } \
+      | jq -nc 'input as $reply | input as $user | input as $channels
+        | {reply: $reply, currentUser: $user, delivered: $channels.delivered, options: $channels.options}') \
       || governance_hook_integrity_fail 'release self-audit input could not be encoded'
     RSA_OUT=$(node "$RELEASE_SELF_AUDIT_SCRIPT" stop-check <<< "$RSA_INPUT" 2>/dev/null)
     RSA_RC=$?
@@ -1029,10 +1033,10 @@ if [ -n "$LAST_ASSISTANT" ]; then
   ASK_ROUTE_ROOT="$(governance_corpus_root 2>/dev/null)" \
     || governance_hook_integrity_fail 'ask-route SSOT repository root is unavailable'
   # 本回合 user 原話(BL-330):小標題若只是在複述 user 的問題,不算請 user 決定 —— 判法在 lib/ask-route.mjs restatedHeadingLines。
-  ASK_ROUTE_USER_TEXT="$TURN_USER_TEXT"
-  # 經環境變數交進去:Harness 守門不准 node 呼叫後面接任何 < 轉向(分不出是不是從 stdin 讀程式碼),fd 3 的 here-string 會被當成 stdin 程式碼擋下
-  export ASK_ROUTE_USER_TEXT
-  ASK_ROUTE_OUT=$(printf '%s' "$LAST_ASSISTANT" | node -- "$HOOK_DIR/lib/ask-route.mjs" --root "$ASK_ROUTE_ROOT" --user-text-env ASK_ROUTE_USER_TEXT 2>/dev/null)
+  # 跟回覆同一條管線、中間隔一個 NUL(bash 變數裝不了 NUL,不會混到):長原話放環境變數或參數會起不了 node(單一字串上限 128 KiB);
+  # 也不用 fd 3 —— Harness 守門不准 node 呼叫後面接任何 < 轉向
+  ASK_ROUTE_OUT=$({ printf '%s\0' "$LAST_ASSISTANT"; printf '%s' "$TURN_USER_TEXT"; } \
+    | node -- "$HOOK_DIR/lib/ask-route.mjs" --root "$ASK_ROUTE_ROOT" --user-text-stdin 2>/dev/null)
   ASK_ROUTE_RC=$?
   case "$ASK_ROUTE_RC" in
     0) ;;
@@ -1551,7 +1555,7 @@ BASELINE_CALC="$PROJECT_DIR/scripts/tools/calc-self-audit-baseline.mjs"
 if [ "$STATE_WRITES" = "1" ] && [ -f "$STATE_DIR/self-audit-baseline-counts.jsonl" ] \
   && [ -f "$BASELINE_CALC" ] && [ ! -L "$BASELINE_CALC" ]; then
   BASELINE_DYNAMIC=$(GOVERNANCE_STATE_DIR="$STATE_DIR" node "$BASELINE_CALC" --thresholds 2>/dev/null || true)
-  if printf '%s' "$BASELINE_DYNAMIC" | grep -qE '^[0-9]+ [0-9]+ [0-9]+$'; then
+  if grep -qE '^[0-9]+ [0-9]+ [0-9]+$' <<<"$BASELINE_DYNAMIC"; then
     read -r _BASELINE_SAMPLES _DYNAMIC_TRIGGER _DYNAMIC_TOPIC <<< "$BASELINE_DYNAMIC"
     [ "$_DYNAMIC_TRIGGER" -gt "$TRIGGER_THRESHOLD" ] && TRIGGER_THRESHOLD="$_DYNAMIC_TRIGGER"
     [ "$_DYNAMIC_TOPIC" -gt "$TOPIC_THRESHOLD" ] && TOPIC_THRESHOLD="$_DYNAMIC_TOPIC"
@@ -1595,7 +1599,7 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
 
   TOP_TOPIC=$(awk 'NR == 1 { print $2 }' <<< "$TOPIC_KEYWORDS")
   if [ -n "$TOP_COUNT" ] && [ "$TOP_COUNT" -gt "$TOPIC_THRESHOLD" ] && [ "$M3_FRESH_HUMAN" = "1" ] \
-    && tr -s '[:space:]' '\n' <<< "$M3_LATEST_HUMAN" | grep -qixF "$TOP_TOPIC"; then
+    && grep -qixF "$TOP_TOPIC" <<< "$(tr -s '[:space:]' '\n' <<< "$M3_LATEST_HUMAN")"; then
     WARNINGS="${WARNINGS}\n  • Topic「${TOP_TOPIC}」repeated ${TOP_COUNT}x — likely user 第 N 次提示同主題,可能 prior turns 落地不徹底。"
   fi
 

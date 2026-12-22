@@ -81,7 +81,7 @@ expect_pass_silent() {
 
 expect_block() {
   local name="$1"; local needle="$2"
-  if [ "$EXIT" = "2" ] && echo "$STDERR_TEXT" | grep -qF "$needle"; then
+  if [ "$EXIT" = "2" ] && grep -qF "$needle" <<<"$STDERR_TEXT"; then
     echo "  PASS  $name"; PASS=$((PASS+1))
   else
     echo "  FAIL  $name (expected exit 2 with '$needle', got exit $EXIT)"
@@ -96,7 +96,7 @@ expect_warn_exit0() {
   context=$(printf '%s' "$STDOUT_TEXT" | jq -er \
     'select(keys == ["governanceContext"]) | .governanceContext
      | select(.hookEventName == "PreToolUse") | .message' 2>/dev/null || true)
-  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && printf '%s' "$context" | grep -qF "$needle"; then
+  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && grep -qF "$needle" <<<"$context"; then
     echo "  PASS  $name"; PASS=$((PASS+1))
   else
     echo "  FAIL  $name (expected exact governance context with '$needle', got exit $EXIT)"
@@ -267,7 +267,7 @@ run_edit() {
 expect_block_naming() {
   # args: name needle must-not-contain
   local name="$1"; local needle="$2"; local absent="$3"
-  if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF "$needle" && ! printf '%s' "$STDERR_TEXT" | grep -qF "$absent"; then
+  if [ "$EXIT" = "2" ] && grep -qF "$needle" <<<"$STDERR_TEXT" && ! grep -qF "$absent" <<<"$STDERR_TEXT"; then
     echo "  PASS  $name"; PASS=$((PASS+1))
   else
     echo "  FAIL  $name (expected exit 2 naming '$needle' and not '$absent', got exit $EXIT)"

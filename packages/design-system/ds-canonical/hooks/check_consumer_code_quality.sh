@@ -49,7 +49,7 @@ case "$FILE_PATH" in *.js|*.jsx|*.ts|*.tsx|*.cjs|*.cjsx|*.cts|*.ctsx|*.mjs|*.mjs
 quality_path_matches() {
   local path="$1" pattern="$2"
   if [[ "$path" == *$'\n'* ]] || shopt -q nocasematch; then
-    printf '%s' "$path" | grep -Eq "$pattern"
+    grep -Eq "$pattern" <<<"$path"
   else
     [[ "$path" =~ $pattern ]]
   fi

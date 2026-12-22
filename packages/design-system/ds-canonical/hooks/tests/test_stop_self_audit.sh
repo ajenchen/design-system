@@ -433,7 +433,7 @@ run_m3_case() {  # $1 = state 子目錄名;transcript 先寫進 $M3_SRC(不用�
   THRESHOLD_WARNINGS=""
   jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"m3",last_assistant_message:"好,繼續處理。"}' \
     | GOVERNANCE_READ_ONLY=0 GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" \
-      GOVERNANCE_STATE_DIR="$state" bash "$HOOK" >/dev/null 2>&1
+      GOVERNANCE_STATE_DIR="$state" bash "$HOOK" >/dev/null 2>&1 || true  # hook 自己壞掉由 expect_m3 判紅,不中斷整支
   THRESHOLD_WARNINGS=$(cat "$state/self-audit-warnings.jsonl" 2>/dev/null || true)
 }
 expect_m3() {  # $1 名稱、$2 期望(1 有 / 0 沒有)、$3 要找的字
@@ -471,12 +471,24 @@ expect_m3 "Test 27h: 壓縮後的接續摘要不是 user 的新一句 → 不提
 expect_m3 "Test 27i: 排程 / 宿主合成 / 背景通知(只有來源欄位)不是 user 的新一句 → 不提醒" 0 "trigger-phrase 累計"
 { for i in $(seq 1 11); do rec_m3_user "hook 第 $i 次"; rec_m3_reply '好'; done; } > "$M3_SRC"; run_m3_case "m3-topic-human"
 expect_m3 "Test 27g: user 本人 11 次提到 hook、最後一句也提到 → 照舊提醒(對照組的另一面)" 1 "Topic「hook」repeated 11x"
+# user 貼了一大段(5 萬多字、超過 128 KiB = 單一環境變數 / 參數的上限):27j、28b、84e、149f–149g 共用。
+#   長文字一律走檔案或管線進 jq,不進 --arg,不然是夾具自己先起不來。
+LONG_PASTE="$(awk 'BEGIN { for (i = 1; i <= 1650; i++) print "這一列是貼上來的其他內容,跟這次要判的事沒有關係,第 " i " 列" }')"
+# 27j:最後一句第一個字就是主題、後面接 LONG_PASTE(改前 `tr | grep -q` 提早關管線,被讀成這一句沒提到 → 不提醒)
+{ for i in $(seq 1 10); do rec_m3_user "hook 第 $i 次"; rec_m3_reply '好'; done
+  printf 'hook 第 11 次\n%s' "$LONG_PASTE" \
+    | jq -Rsc '{type:"user",message:{role:"user",content:[{type:"text",text:.}]}}'
+  rec_m3_reply '好'; } > "$M3_SRC"; run_m3_case "m3-topic-long"
+expect_m3 "Test 27j: 最後一句先提到 hook、後面還有 5 萬多字 → 照舊提醒" 1 "Topic「hook」repeated 11x"
 
 # Tests 28-32: Mechanism 8b —— 引原話當限制理由卻沒寫原題(M36(a) / Sub-rule 8,2026-11-15)。
 # 28 與 29 只差一行「原題:」= 對照組:紅燈只可能來自 8b。30-32 是三種必須放行的形狀。
 QUOTE_EVENT='我查到你 10-21 的原話：「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」…這次對那頁的改動要撤回'
 T28=$(self_lock_transcript 'ok' "$QUOTE_EVENT")
 run_test "Test 28: 引原話 + 拿它撤回 + 沒寫原題(11-15 事件原文)→ block" 1 "$T28"
+# 28b:同一句回覆,但 user 這一則貼了 5 萬多字(改前 user 原話放環境變數,awk 起不來 → 這條靜靜不判)
+T28B=$(printf '%s' "$LONG_PASTE" | jq -Rsc '{message:{role:"user",content:[{type:"text",text:.}]}}'; self_lock_transcript 'ok' "$QUOTE_EVENT" | tail -n +2)
+run_test "Test 28b: 同 28,user 這一則貼了 5 萬多字 → 照擋" 1 "$T28B" "" "原題"
 T29=$(self_lock_transcript 'ok' "$(printf '%s\n原題:B1 問留言框送出鈕要不要靠左,BulkActionBar 只是對照圖。' "$QUOTE_EVENT")")
 run_test "Test 29: 同段補「原題:」一行 → no block" 0 "$T29"
 T30=$(self_lock_transcript 'ok' '你 10-21 說「照原則就是要靠左啊」,所以留言框送出鈕改成靠左。')
@@ -664,7 +676,7 @@ fi
 # Tests 61-74(反駁 #1):照 session 96d711a5 原始紀錄的「結構」重放,不是只放措辭。
 # 第一版的 Tests 52-53 把交辦字當成可見回覆、把被擋紀錄放在同一 turn —— 跟原始紀錄不一樣,所以全綠也證明不了那次會擋。
 # 每個 rec_* 產生一筆紀錄,欄位照原始紀錄(type / isMeta / toolDenialKind / content 的區塊種類)。
-rec_user() { jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:$t}}'; }
+rec_user() { printf '%s' "$1" | jq -Rsc '{type:"user",message:{role:"user",content:.}}'; }
 # AI 忙時送來的訊息:$1 = origin.kind(human = user 本人;peer = 別的代理)、$2 = 文字(雲端與桌面的真實形狀:文字塊陣列)
 rec_queued() { jq -nc --arg k "$1" --arg t "$2" '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",humanTurn:($k == "human"),origin:{kind:$k},prompt:[{type:"text",text:$t}]}}'; }
 rec_stop_feedback() { jq -nc --arg t "$1" '{type:"user",isMeta:true,message:{role:"user",content:("Stop hook feedback:\n" + $t)}}'; }
@@ -879,6 +891,8 @@ T84=$(rsa_turn '發版' '你說「發版」，我就開始跑發版流程。')
 run_test_locales "Test 84: 本輪 user 剛說「發版」,回覆在受理 → no block" 0 "$T84"
 T84B=$(rsa_turn '大概還要多久？' '你說「發版」，我就開始跑發版流程。')
 run_test_locales "Test 84b: 同一句回覆,本輪 user 沒說發版(對照組:放行只來自受理判斷)→ block" 1 "$T84B" "RELEASE-SELF-AUDIT"
+T84E=$(rsa_turn "$LONG_PASTE" '你說「發版」，我就開始跑發版流程。')
+run_test_locales "Test 84e: 同 84b,user 這一則貼了 5 萬多字 → 照擋(改前組不出檢查的輸入,整支失效)" 1 "$T84E" "RELEASE-SELF-AUDIT"
 # Test 84c-84d(BL-700):同一句「發版」改在回合中途送來(AI 忙時 = queued_command,origin.kind human)→ 也是受理;別的代理傳的 → 照擋
 T84C=$(printf '%s\n' "$(rec_user '大概還要多久？')" "$(rec_text '我看一下。')" "$(rec_queued human '發版')" "$(rec_text '你說「發版」，我就開始跑發版流程。')")
 run_test_locales "Test 84c: 回合中途 user 說「發版」,回覆在受理 → no block" 0 "$T84C"
@@ -1637,6 +1651,12 @@ ask_user_case "Test 149d: 小標題含請求字、不是 user 的題目(為什�
 # 149e 的對照用 149b 的小標題:149a 那句「等你問」自 BL-570(Test 167「等你」後接 問 / 提醒 … 不算請求)起本身就不是請求,
 # 拿它當對照組不論 user 問沒問過都不擋 = 證明不了「放行只來自 user 原話」。
 ask_user_case "Test 149e: 同 149b 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
+# 149f-149g:原話後面還貼了 5 萬多字(改前原話走環境變數,node 起不來 → 整支 exit 70)。149f 要讀得到開頭那一問才放行 = 原話真的整段送到;149g 照擋。
+ask_user_case "Test 149f: 同 149b,user 那一問後面還貼了 5 萬多字 → no block" 0 "$(printf '有變的都會直接給我圖嗎？\n\n%s' "$LONG_PASTE")" "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
+ask_user_case "Test 149g: 同 149c,user 那一問後面還貼了 5 萬多字 → block" 1 "$(printf '%s\n\n%s' "$BL330_USER_Q" "$LONG_PASTE")" "$(printf '%s\n\n%s' '**要不要我把舊檔刪掉？**' '舊檔有三個。')"
+# 149h:說好要一起送原話、卻沒有分隔的 NUL = 量不到,不得當成「user 沒說話」照判
+ask_no_nul() { local rc=0; printf '%s' '做完了。' | node -- "$ASK_ROUTE" --root "$REPO_ROOT" --user-text-stdin >/dev/null 2>&1 || rc=$?; if [ "$rc" = 66 ]; then echo "  PASS  $1"; else echo "  FAIL  $1 (rc=$rc want=66)"; fi; }
+queue_case ask_no_nul "Test 149h: --user-text-stdin 沒有分隔的 NUL → 66(量不到)"
 
 # ── Test 150:stopChecks 登記(BL-330;規劃 2.B 做法 1)──
 # 每一支 Stop hook 的擋下都走 lib/_stop_block.sh 的 governance_stop_block <字面 id>;id 要登記在

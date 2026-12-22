@@ -634,7 +634,7 @@ for _rule in r1_plain_chinese r2_cite_required r3_planning_doc_cite; do
       # 擋下只認共用出口印的(第一行以 [stop:<id>] 開頭);規則自己印 stderr 再 exit 2 = 繞過出口 → 70(BL-330)
       if [ ! -s "$_stdout" ] && [ -s "$_stderr" ] \
         && ! grep -qF 'GOVERNANCE_INTEGRITY:' "$_stderr" \
-        && head -n 1 "$_stderr" | grep -qE '^\[stop:[A-Za-z0-9-]+\] '; then
+        && grep -qE '^\[stop:[A-Za-z0-9-]+\] ' <<<"$(head -n 1 "$_stderr")"; then
         cat "$_stderr" >&2
         exit 2
       fi

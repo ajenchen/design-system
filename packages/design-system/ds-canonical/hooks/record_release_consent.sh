@@ -123,11 +123,13 @@ case "$KIND" in
     set --
     [ -n "$PROMPT_ID" ] && set -- "$@" --prompt-id "$PROMPT_ID"
     [ -n "$SESSION_ID" ] && set -- "$@" --session-id "$SESSION_ID"
-    OUT=$(cd "$REPO_ROOT" && node "$ORCH" withdraw --quote "$PROMPT" "$@" 2>/dev/null || echo "")
+    OUT=$(cd "$REPO_ROOT" && printf '%s' "$PROMPT" | node "$ORCH" withdraw --quote-stdin "$@" 2>/dev/null || echo "")
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_WITHDRAWN; then
       emit "🛑 已撤回發版同意(${REASON});release:auto 會停在預覽階段。(若這則其實是排程 / 代理 / 別的 session 送的,release:auto 對過對話紀錄後會還原你之前的同意)"
-    else
+    elif printf '%s' "$OUT" | grep -q NO_RELEASE_CONSENT; then
       emit "🛑 偵測到「不要發版」但本來就沒有有效同意,無需撤回。"
+    else
+      emit "⚠️ 偵測到「不要發版」,但撤回沒有做成 —— 之前的發版同意**可能還有效**。請先跑 npm run release:status 看有沒有同意,有就再撤一次,不要發版。"
     fi
     ;;
   deferred)
@@ -151,7 +153,7 @@ case "$KIND" in
     [ -n "$SESSION_ID" ] && set -- "$@" --session-id "$SESSION_ID"
     [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ] && set -- "$@" --transcript "$TRANSCRIPT"
     if [ "$BRANCH" = "main" ]; then
-      OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch main --source hook-user-prompt "$@" 2>&1 || echo "")
+      OUT=$(cd "$REPO_ROOT" && printf '%s' "$PROMPT" | node "$ORCH" consent --quote-stdin --branch main --source hook-user-prompt "$@" 2>&1 || echo "")
       if provenance_refused "$OUT"; then exit 0; fi
       if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_CANDIDATE; then
         emit "📝 收到「發版」,先暫存(目前在 main):這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的、說完之後 main 上的產品也沒有再改,就記成待綁定(release:auto 讀到這份工作唯一的 PR 時綁到你說「發版」當下那條預覽顯示的那一版;那時還沒有預覽 → 綁你說話當下 main 的內容),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
@@ -167,7 +169,7 @@ case "$KIND" in
     fi
     # --source hook-user-prompt:這一句是 user 當場打進對話的,不是 agent 事後宣稱的。
     # 兩條路的判準相同,但可信度不同,收據要記得下這個差別(2026-09-21)。
-    OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch "$BRANCH" --source hook-user-prompt "$@" 2>&1 || echo "")
+    OUT=$(cd "$REPO_ROOT" && printf '%s' "$PROMPT" | node "$ORCH" consent --quote-stdin --branch "$BRANCH" --source hook-user-prompt "$@" 2>&1 || echo "")
     if provenance_refused "$OUT"; then exit 0; fi
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_CANDIDATE; then
       emit "📝 收到「發版」,先暫存:這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的、說完之後產品也沒有再改,就正式記下(綁「你看過的預覽內容」,不綁 commit 也不綁分支;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
