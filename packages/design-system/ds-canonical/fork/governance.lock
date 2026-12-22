@@ -1047,7 +1047,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/npm-registry-mirror.mjs",
-      "sha256": "2e973b23403358c42b0556365351369a4b12d03617a00022ecf0c5352002f4a7",
+      "sha256": "51aa68cd07bc627cf24ee718d732c03ad544abc71edd7c69a3c556997fa6c63b",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": null
@@ -1103,7 +1103,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
-      "sha256": "2e973b23403358c42b0556365351369a4b12d03617a00022ecf0c5352002f4a7",
+      "sha256": "51aa68cd07bc627cf24ee718d732c03ad544abc71edd7c69a3c556997fa6c63b",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": "scripts/lib/npm-registry-mirror.mjs"
@@ -1327,7 +1327,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "2c3f3a252c601dd871bfeffbc3660a2935a530f76235820f7cc6e669bf961c8a",
+      "sha256": "3ea3fc8a248e5a24cf2f7fc40e6ae8491246f0eac4b4624b631bd90bd1d5ffca",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"

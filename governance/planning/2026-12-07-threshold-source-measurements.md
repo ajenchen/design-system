@@ -194,9 +194,27 @@ offsetLeft / offsetWidth − 次像素值,最大:0.5px
 - `node-version-ssot` 的 `MAX_SETUP_SCRIPT_COMMANDS`:雲端環境設定貼上的那段,最短可行就是 1 行(交給受管的安裝腳本),所以上限也是它。
 - `check-codex-freshness` 的 `MAX_FUTURE_SKEW_MS`:兩台機器的時鐘誤差照 Kerberos 的慣例允許 5 分鐘(RFC 4120:「allowable clock skew (e.g., 5 minutes)」)。
 
-還留在凍結名單的 19 個(查過 git 歷史、規格與證據檔都沒有根據,也還沒有能定出這個數的實測):
+### 最後 19 個(2026-12-22 量,本機 4 核)
 
-- 等待與重試間隔:`KILL_GRACE_MS`、`STRAGGLER_REAP_MS`、`PROPAGATION_INTERVAL_MS`、`RETRY_BACKOFF_STEP_MS`、`EXTENSION_COOLDOWN_MS`、`NPM_RUNTIME_DOWNLOAD_BACKOFF_MS`、`GATE_META_LANE_CLEANUP_RESERVE_MS`。只影響多等多久;要在 CI 機器上量才定得準。
-- 大小上限:`MAX_RECORD_BYTES`、`MAX_CONFIG_BYTES`、`MAX_USER_NPMRC_BYTES`、`MAX_URL_LENGTH`、`MAX_INPUT_BYTES`。超過就報錯,不會默默放行。
-- 判準:`MAX_EXTRA_ROUNDS`、`MIN_PRESENTED_FRAMES`、`MIN_SCROLL_COVERAGE`、`MIN_USABLE_SAMPLES`。改了會改變判定,要用 CI 的實跑紀錄定。
-- 期限與份數:`PROBE_TTL_MS`、`DEFAULT_LIVE_TOLERANCE_MS`、`A11Y_SHARD_MAX`。選哪個數是取捨,沒有能量的東西。
+18 個補上依據,1 個拿掉,凍結名單清空。
+
+- `run-gate-meta-tests` 的 `KILL_GRACE_MS`:跑到一半送結束訊號,到整棵行程樹(含 Chromium)真的不見,實量 10 次最慢 245 毫秒;等 2000 毫秒才硬砍,約 8 倍(倍數是 AI 推導)。
+- `run-gate-meta-tests` 的 `STRAGGLER_REAP_MS`:領頭行程先死、同群組剩下的行程收到結束訊號後,實量 4 次最慢 10 毫秒就不見;等 100 毫秒才硬砍,是它的 10 倍(倍數是 AI 推導)。
+- `verify-fresh-consumer-from-packed-release` 的 `PROPAGATION_INTERVAL_MS`:npm 對套件頁的回應寫著快取 300 秒(`cache-control: public, max-age=300`,2026-12-22 讀到),更密地問多半拿到同一份;取它的十分之一 = 30000 毫秒,最多晚半分鐘發現(比例是 AI 推導)。
+- `scroll-perception-budget` 的 `RETRY_BACKOFF_STEP_MS`:CI 紀錄裡截圖串流停頓最長 1461 毫秒(2026-09-20);第一次重跑前等 1500 毫秒,剛好讓那麼長的停頓過去(數字讀自程式註解,位置是 AI 推導)。
+- `scroll-perception-budget` 的 `EXTENSION_COOLDOWN_MS`:前一輪五次之間已經等過 1.5 + 3 + 4.5 + 6 = 15 秒還是全作廢,再等同樣久沒有新意;取兩倍 = 30000 毫秒(倍數是 AI 推導,還沒有「冷卻後就好了」的紀錄可以對)。
+- `verified-exact-npm-runtime` 的 `NPM_RUNTIME_DOWNLOAD_BACKOFF_MS`:向 npm 問一次實量 20 次,中位數 52 毫秒、最慢 132 毫秒;第一次重試前等 2000 毫秒,約 15 倍,不會撞在同一個瞬斷裡。npm 自己等 10 秒,這裡取短,兩次重試一共只多 6 秒(位置是 AI 推導)。
+- `gate-meta-test-inventory` 的 `GATE_META_LANE_CLEANUP_RESERVE_MS`:移除一份快照(748 MB、約 45000 個檔)實量 2 次,最慢 6.7 秒;保留 120000 毫秒,約 18 倍(倍數是 AI 推導)。
+- `release-self-audit` 的 `MAX_RECORD_BYTES`:五份清單都塞滿 200 筆、每筆都取最長的樣子,算出來一份 453 KB;上限 1 MiB(1024 × 1024),約 2.3 倍(倍數是 AI 推導)。
+- `npm-registry-mirror` 的 `MAX_CONFIG_BYTES`:每個欄位都填的設定檔是 306 位元組;上限 16 KiB(16 × 1024),放得下很長的網址(倍數是 AI 推導)。
+- `npm-registry-mirror` 的 `MAX_USER_NPMRC_BYTES`:把 npm 每一項設定都寫出來(`npm config ls -l`)是 3888 位元組;上限 256 KiB(256 × 1024),約 67 倍(倍數是 AI 推導)。
+- `waived-self-review` 的 `MAX_INPUT_BYTES`:涵蓋全部 26 個判讀面向與 72 個元件的一份審查檔(每則一句話)是 21 KB;上限 16 MiB(16 × 1024 × 1024),平均每則可以寫到約 170 KB(倍數是 AI 推導)。
+- `fast-scroll-gate-policy` 的 `MAX_EXTRA_ROUNDS`:快的那一群一趟最慢 11 秒,一輪量兩份建置 = 22 秒,整個 job 的加量預算 60 秒放得下 2 輪(數字讀自程式註解的 CI 紀錄,沒有重量)。
+- `fast-scroll-gate-policy` 的 `MIN_PRESENTED_FRAMES`:正常實量 18 趟,最少 17 張(滑鼠滾輪),拖曳 43 張以上;截圖串流停擺的那一趟只有 9 張(CI,2026-09-21);下限 10 張在兩者之間(位置是 AI 推導)。
+- `fast-scroll-gate-policy` 的 `MIN_SCROLL_COVERAGE`:正常實量 18 趟全部捲滿 100%(6000 或 18000px 一格不少),沒捲到是 0;下限取 0.8,容許收尾少幾格(位置是 AI 推導)。
+- `hover-latency-policy` 的 `MIN_USABLE_SAMPLES`:CI 一輪最少取樣 8 次,可用的要過半,中位數才代表這一輪:8 次的過半是 5 次。正常實量每一輪都全部可用(門檻取「過半」是 AI 推導)。
+- `check-codex-freshness` 的 `PROBE_TTL_MS`:檔位由伺服器決定,多半跟著新版一起變;穩定版的發布間隔中位數 43 小時(226 個版本),探測結果過 24 小時就要重測,比一次發布間隔短(位置是 AI 推導)。
+- `hook-fire-observability` 的 `DEFAULT_LIVE_TOLERANCE_MS`:拿提交紀錄當「有沒有在工作」的代表:3700 多個提交裡,超過 7 天的空檔只有 7 次,其餘最長 6.5 天;超過 7 天沒有紀錄就當記錄器停了。真的停工那幾次也會被當成停了,結果只是不提名退場(位置是 AI 推導)。
+- `a11y-gate` 的 `A11Y_SHARD_MAX`:全掃 1077 秒,同一個 job 其餘準備 2–7 分(CI,2026-12-01 前四輪);切到 8 片時每片只掃約 135 秒,已經跟準備一樣短,再切只是重複準備(數字讀自 ci.yml 註解,位置是 AI 推導)。
+
+拿掉的一個:`npm-registry-mirror` 的 `MAX_URL_LENGTH`(2048 字)。網址只來自設定檔,整個檔已經有大小上限,這一道不會多擋到東西。空值、不是字串、帶帳密、帶空白、格式不對照舊擋;把檔撐過大小上限的網址也照舊擋(測試兩面都有)。

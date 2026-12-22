@@ -58,7 +58,9 @@ const SKIP_LINE = /^· 略過:/u
 const MISSING_STORYBOOK_SKIP = /^· 略過:.*缺 storybook-static/u
 const STORYBOOK_HINT = /MISSING-BUILD|STALE-BUILD|storybook-static/u
 const TAIL_BYTES = 64 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「跑到一半送結束訊號,到整棵行程樹(含 Chromium)真的不見,實量 10 次最慢 245 毫秒;等 2000 毫秒才硬砍,約 8 倍(倍數是 AI 推導)」
 const KILL_GRACE_MS = 2_000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「領頭行程先死、同群組剩下的行程收到結束訊號後,實量 4 次最慢 10 毫秒就不見;等 100 毫秒才硬砍,是它的 10 倍(倍數是 AI 推導)」
 const STRAGGLER_REAP_MS = 100
 const STORYBOOK_BUILD_STEPS = Object.freeze([
   ['library prerequisite', ['run', '--silent', 'build:lib']],

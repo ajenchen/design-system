@@ -237,6 +237,7 @@ export const GATE_META_TEST_RUNNER = 'scripts/tools/run-gate-meta-tests.mjs'
 export const GATE_META_LANE_STORYBOOK_MODES = Object.freeze(['absent', 'lane-build'])
 export const GATE_META_LANE_MEMBERSHIPS = Object.freeze(['declared', 'remainder'])
 // runner 內部在 lane 截止前留給「移除快照 + 印摘要」的時間;外層再多留 60 秒(同 suite 的 +60 秒規則)。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「移除一份快照(748 MB、約 45000 個檔)實量 2 次,最慢 6.7 秒;保留 120000 毫秒,約 18 倍(倍數是 AI 推導)」
 export const GATE_META_LANE_CLEANUP_RESERVE_MS = 120_000
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「外層多留 60000 毫秒,跟同一套件的 +60 秒規則同一個值,只要求比 runner 自己的判定晚到(多留多少是 AI 推導)」
 export const GATE_META_LANE_OUTER_RESERVE_MS = 60_000

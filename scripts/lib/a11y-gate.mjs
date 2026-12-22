@@ -11,6 +11,7 @@ function fail(message) {
  * 所以「每一片各自對上基線的那一片」的聯集 = 全掃對上整份基線(多的 / 少的那一則一定落在某一片、那一片紅)。
  * 只准跟 --gate 一起用;--baseline-write 一律全掃(寫基線要整份)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「全掃 1077 秒,同一個 job 其餘準備 2–7 分(CI,2026-12-01 前四輪);切到 8 片時每片只掃約 135 秒,已經跟準備一樣短,再切只是重複準備(數字讀自 ci.yml 註解,位置是 AI 推導)」
 export const A11Y_SHARD_MAX = 8
 export function a11yShardIndex(storyId, n) {
   validateStoryId(storyId)

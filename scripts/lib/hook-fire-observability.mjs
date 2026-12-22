@@ -35,6 +35,7 @@ import { join } from 'node:path'
 // @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:98 「累積滿一個分類窗(6 個月)之後再跑」
 export const DEFAULT_WINDOW_MS = 6 * 30 * 24 * 60 * 60 * 1000
 /** 全部 hook 合起來超過這麼久沒有任何一筆 = 記錄器已經停了,不是大家都沒 fire。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「拿提交紀錄當「有沒有在工作」的代表:3700 多個提交裡,超過 7 天的空檔只有 7 次,其餘最長 6.5 天;超過 7 天沒有紀錄就當記錄器停了。真的停工那幾次也會被當成停了,結果只是不提名退場(位置是 AI 推導)」
 export const DEFAULT_LIVE_TOLERANCE_MS = 7 * 24 * 60 * 60 * 1000
 
 /**

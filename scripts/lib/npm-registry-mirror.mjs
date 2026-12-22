@@ -124,9 +124,10 @@ export const CANONICAL_NPM_REGISTRY = 'https://registry.npmjs.org/'
 export const NPM_REGISTRY_CONFIG_PATH = 'governance/npm-registry.json'
 export const NPM_REGISTRY_CONFIG_SCHEMA_VERSION = 1
 // 讀取上限:設定檔只有幾行;使用者 npmrc 只為了取一行憑證。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「每個欄位都填的設定檔是 306 位元組;上限 16 KiB(16 × 1024),放得下很長的網址(倍數是 AI 推導)」
 const MAX_CONFIG_BYTES = 16 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「把 npm 每一項設定都寫出來(`npm config ls -l`)是 3888 位元組;上限 256 KiB(256 × 1024),約 67 倍(倍數是 AI 推導)」
 const MAX_USER_NPMRC_BYTES = 256 * 1024
-const MAX_URL_LENGTH = 2048
 // 只收大寫的一般環境變數名;npm 自己會讀的 NPM_CONFIG_* / npm_config_* 不可拿來當憑證參照(那一族在子行程一律剝除,
 // 允許它就等於讓 npm 設定經環境進來)。
 const CREDENTIAL_VARIABLE_NAME = /^[A-Z][A-Z0-9_]{0,63}$/
@@ -149,7 +150,7 @@ function exactKeys(value, required, optional, label) {
  * 回傳 `${origin}${pathname}`(主機小寫、預設埠省略)。任何一項不合 → 丟錯,訊息只指名哪一條,不回顯整串網址以外的東西。
  */
 export function normalizeNpmRegistryUrl(value, label = 'npm registry') {
-  if (typeof value !== 'string' || value.length === 0 || value.length > MAX_URL_LENGTH) fail(`${label} must be a non-empty URL string`)
+  if (typeof value !== 'string' || value.length === 0) fail(`${label} must be a non-empty URL string`)
   // 空白與控制字元(U+0000–U+001F、U+007F)逐字元判,不用含控制字元範圍的 regex(免 eslint no-control-regex 豁免)
   if ([...value].some((ch) => /\s/.test(ch) || ch.codePointAt(0) <= 0x1f || ch.codePointAt(0) === 0x7f)) {
     fail(`${label} must not contain whitespace or control characters`)
