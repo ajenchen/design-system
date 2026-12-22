@@ -454,6 +454,8 @@ async function checkComponentNames(page, canvas) {
   if (plain.length) throw new AddonStepError(`產品自己的標籤誤標為 ${plain.map((node) => `${node.tag}=${node.component ?? node.within}`).join('、')}`)
   const inner = nodes.find((node) => node.tag === 'svg' && node.within === 'Button')
   if (!inner) throw new AddonStepError('按鈕裡的圖示沒有標出所屬的 Button')
+  const field = (await spec('form')).find((node) => node.tag === 'input')
+  if (field?.within !== 'Input' || field.component) throw new AddonStepError(`輸入框的內層應標為位於 Input 內，實得 ${JSON.stringify([field?.component, field?.within])}`)
   await pick('list', buttons[0].rect)
   const label = page.locator('.ds-devmode-root .path [data-ds-component]')
   await addonStep('面板沒有顯示元件名稱', label.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
