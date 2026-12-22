@@ -85,14 +85,6 @@
     @apply document-gap-tight;
   }
 }
-/* 標題或說明自己不是容器時(設計規格頁的小標與說明),由它自己在下方留塊距(同 document-gap);是最後一個就不留。
-   不寫成「& + *」:主體是 * 的相鄰選擇器會拿頁面上每一個節點來比,表格捲動時每掛上一批新列,整張表的樣式都要重算
-   (展示「整合範例」慢捲 1500px:重算的節點 9,177 → 73,163)。tutorial-page-invariant 的 R15 守這件事。 */
-@utility document-gap-next {
-  &:not(:last-child) {
-    margin-block-end: calc(var(--spacing) * 3);
-  }
-}
 
 /* ── 行內:連結與程式碼 ── */
 @utility document-code {

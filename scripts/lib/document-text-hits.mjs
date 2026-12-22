@@ -9,7 +9,7 @@ import ts from 'typescript'
 export const DOCUMENT_HELPERS = new Set([
   'TutorialPage', 'TutorialSection', 'TutorialRule', 'TutorialList', 'UsageSection', 'UsageGuidance', 'ExampleStack', 'ExampleSection', 'ExampleGroup', 'ExampleCaption',
   'CaptionedExamples', 'DocText', 'DocTable', 'DocPre', 'DocDetails', 'DocumentLevelProvider', 'SectionTitle', 'SectionDescription', 'StoryLink',
-  'H3', 'Desc', 'Td', 'Th', 'TkVal', 'TokenCell', 'TokenAnnotation', 'PropRow', 'PropGroupTitle', 'SpecLabel', 'BpZone', 'Swatch', 'Fragment', 'React.Fragment',
+  'Td', 'Th', 'TkVal', 'TokenCell', 'TokenAnnotation', 'PropRow', 'PropGroupTitle', 'SpecLabel', 'BpZone', 'Swatch', 'Fragment', 'React.Fragment',
 ])
 /** 樣子由小工具自己給的位置(表格格子、標籤、清單項):裡面的 <p> 不是「頁面自己排一段說明」 */
 const FRAMED = /^(?:border|rounded|shadow|ring|outline)(?:-|$)|^bg-(?!transparent$)/
@@ -20,7 +20,7 @@ const LIST_STYLE = /^list-(?:disc|decimal)$/
 const OWN_SPACING = /^-?m[tby]-(?!0$|auto$)|^max-w-/
 const CLIPPED = /^(?:truncate|text-ellipsis|line-clamp-\d+)$/
 /** 自己帶標題的小工具:上方距離由標題級數決定,上下疊的時候由 ExampleStack 擺 */
-const HEADING_HELPER = /^(?:ExampleSection|TutorialRule|TutorialSection|UsageSection|SectionTitle|H3)$/
+const HEADING_HELPER = /^(?:ExampleSection|TutorialRule|TutorialSection|UsageSection|SectionTitle)$/
 /** 說明與標籤的字色由樣式給(內文 = 主要文字,標籤 = 次要文字);比它更淡的只有圖說用 */
 const OWN_COLOR_HELPER = /^(?:DocText|SpecLabel|TutorialList)$/
 const FAINT_COLOR = /^text-fg-(?:muted|disabled)$/

@@ -936,9 +936,6 @@ export function checkDocumentStyle({ documentCss, docsPageCss, specText, helpers
     if (m[0] === '1px' || /^\s*--document-measure:\s*760px;/.test(lineText)) continue
     r14(DOCUMENT_CSS, lineAtOffset(css, m.index), `寫死 ${m[0]} —— 文件樣式的長度由 DS 的字級 / 間距 token 推出,字面長度只有說明最寬 760px 與格線 1px`)
   }
-  // 塊距寫在兩個樣式名(自己上方 / 自己下方),兩邊要同一個值
-  const gapValue = (name, side) => css.match(new RegExp(`^@utility ${name} \\{[\\s\\S]*?margin-block-${side}: ([^;]+);`, 'm'))?.[1]
-  if (gapValue('document-gap', 'start') !== gapValue('document-gap-next', 'end')) r14(DOCUMENT_CSS, 1, `document-gap 是「${gapValue('document-gap', 'start')}」、document-gap-next 是「${gapValue('document-gap-next', 'end')}」—— 同一個塊距,兩邊要一樣`)
   // 規格的對照表 = 正本的值
   const bodyOf = (name) => css.match(new RegExp(`^@utility ${name} \\{([\\s\\S]*?)^\\}`, 'm'))?.[1] ?? ''
   const specLines = (specText ?? '').split('\n')
@@ -1514,14 +1511,14 @@ export function runSelftest(root = SCRIPT_ROOT) {
   const sheets = styleSheets(now)
   const r15 = (cssFiles, sources = []) => checkEveryNodeSelectors(cssFiles, sources).map((h) => `${h.file.split('/').pop()}:${h.line} ${h.message}`)
   expect(r15(sheets, classSources(root, all)).length === 0, `現況 R15 0 筆(實得 ${JSON.stringify(r15(sheets, classSources(root, all)))})`)
-  const oldGapNext = swap(css, '  &:not(:last-child) {\n    margin-block-end: calc(var(--spacing) * 3);', '  & + * {\n    margin-block-end: calc(var(--spacing) * 3);')
-  const gapLine = oldGapNext.slice(0, oldGapNext.indexOf('  & + * {')).split('\n').length
-  expect(r15([[DOCUMENT_CSS, oldGapNext]]).some((m) => m.startsWith(`document.css:${gapLine} `) && m.includes('.document-gap-next + *')), `document-gap-next 改回「& + *」→ R15 document.css:${gapLine}`)
+  // 真的發生過的那一條(2026-12-22 拿掉:用它的兩個小工具沒有頁面在用)
+  const withOldGap = `${css}\n@utility document-gap-next {\n  & + * {\n    @apply document-gap;\n  }\n}\n`
+  const gapLine = withOldGap.slice(0, withOldGap.indexOf('  & + * {')).split('\n').length
+  expect(r15([[DOCUMENT_CSS, withOldGap]]).some((m) => m.startsWith(`document.css:${gapLine} `) && m.includes('.document-gap-next + *')), `把「& + *」的距離樣式名加回 document.css → R15 document.css:${gapLine}`)
   for (const sel of ['.x + *', '.x ~ *', ':where(.x + *)', '.x + div', '.x + :not(.y)', ':nth-child(2)', '.a, .x + *']) expect(comparesEveryNode(sel), `「${sel}」→ 紅`)
   for (const sel of ['.x', '.x + .y', '.x > *', '.x *', '.x:not(:last-child)', '.flow > * + *', '.flow > :where(* + *)', '.flow > :where(:nth-child(n + 3))', '.x + [data-y]', '.x + p', ':where(.space > :not(:last-child))', '[data-a="b + *"] .x']) expect(!comparesEveryNode(sel), `「${sel}」→ 綠`)
   expect(r15(sheets, [['a.tsx', '<div className="flex [&+*]:mt-2" />']]).some((m) => m.startsWith('a.tsx:1 ')) && r15(sheets, [['a.tsx', '<div className="[&+&]:border-t" />']]).length === 0, 'class 寫 [&+*]: → R15;[&+&]: → 0 筆')
   expect(r15([]).some((m) => m.includes('沒量到')), '一條規則都讀不到 → R15(不讀成通過)')
-  expect(r14({ documentCss: swap(css, 'margin-block-end: calc(var(--spacing) * 3);', 'margin-block-end: calc(var(--spacing) * 4);') }).some((m) => m.includes('同一個塊距')), '兩個塊距樣式名的值不一樣 → R14')
   return { ok, fails }
 }
 

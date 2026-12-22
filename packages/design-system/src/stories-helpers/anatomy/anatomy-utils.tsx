@@ -1,7 +1,6 @@
 // @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 stories-helpers/document.css(複查 2026-12-22)
 import React from 'react'
 import { cn } from '@/lib/utils'
-import { SectionTitle, SectionDescription } from '../examples/section-heading'
 
 export { DocDetails, DocPre, DocText, DocTable, Td, Th } from '../examples/document'
 
@@ -15,18 +14,6 @@ export { DocDetails, DocPre, DocText, DocTable, Td, Th } from '../examples/docum
  *
  * If you must diverge locally, add a comment explaining why.
  */
-
-/**
- * 設計規格頁的小標與說明 = 文件樣式的標題與內文(stories-helpers/document.css,跟 `ExampleSection` 同一份)。
- * 這兩個跟內容是兄弟節點、各頁直接排在內容前面,所以由它們自己給下一個節點文件的塊距。
- */
-export const H3 = ({ children }: { children: React.ReactNode }) => (
-  <SectionTitle data-spec-heading="" className="document-gap-next">{children}</SectionTitle>
-)
-
-export const Desc = ({ children }: { children: React.ReactNode }) => (
-  <SectionDescription data-spec-desc="" className="document-gap-next">{children}</SectionDescription>
-)
 
 /**
  * Token color preview swatch.

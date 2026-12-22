@@ -161,7 +161,7 @@
 //         · 每一層:原生 <table>(包在元件裡的不算)、帶 list-disc / list-decimal 的清單、10px 的標籤、
 //           <p> 用 12px 淡色字(圖說 / 附註),<div> / <span> 用文件字級 + 淡色又自己寫上下距或最大寬;
 //         · 每一層:原生 <pre>(→ DocPre),與直接套文件樣式的 class(document-*)—— 那些 class 只給共用小工具套;
-//         · 每一層:好幾則有標題的區塊(ExampleSection / H3 …)上下疊,距離卻由外層盒子自己寫(flex-col + gap-* / space-y-*)→ ExampleStack;
+//         · 每一層:好幾則有標題的區塊(ExampleSection / TutorialRule …)上下疊,距離卻由外層盒子自己寫(flex-col + gap-* / space-y-*)→ ExampleStack;
 //         · 每一層:說明 / 標籤小工具(DocText、SpecLabel、TutorialList)自己、或它裡面那幾個字,又另外配了 text-fg-muted / text-fg-disabled ——
 //           字色由文件樣式給;比它更淡的只有圖說;
 //         · 每一層:共用小工具的 className / style 自己寫粗細、字體、字級、行高、字距、字色或上下距(說明與標籤裡那幾個字的粗細、字體、字級、
@@ -244,8 +244,8 @@ export const LAYER_BEFORE_FIXTURES = Object.freeze([
     fixture: 'scripts/test-fixtures/story-layer-drift/hover-card.anatomy.a89b6610.tsx.txt',
     blob: 'f2e3badfd6604a21ad5dafecd95928882a2c6bbb',
     expected: [
-      'document-text@27:<div gap-10>', 'div-heading@38:<div text-body font-medium>', 'document-text@51:<table text-caption>', 'document-text@60:<p text-footnote text-fg-muted mt-3>', 'document-text@68:<table text-caption>',
-      'document-text@85:<div gap-8>', 'div-heading@96:<div text-body font-medium>', 'document-text@127:<table text-caption>', 'document-text@147:<h3 text-h5 mb-2>', 'document-text@148:<p>',
+      'div-heading@38:<div text-body font-medium>', 'document-text@51:<table text-caption>', 'document-text@60:<p text-footnote text-fg-muted mt-3>', 'document-text@68:<table text-caption>',
+      'div-heading@96:<div text-body font-medium>', 'document-text@127:<table text-caption>', 'document-text@147:<h3 text-h5 mb-2>', 'document-text@148:<p>',
     ],
   },
 ])
@@ -1995,12 +1995,12 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   const stack = (open, close, second = '<ExampleSection title="尺寸一覽">x</ExampleSection>') => `export const Overview = () => (${open}<ExampleSection title="外觀">x</ExampleSection>${second}${close})\n`
   const stackCases = [
     ['gap-8 疊兩則 ExampleSection', stack('<div className="flex flex-col gap-8">', '</div>'), '1 <ExampleStack>'],
-    ['space-y-10 疊「盒子裡第一個是 H3」', stack('<div className="space-y-10">', '</div>', '<div><H3>Props</H3><DocTable /></div>'), '1 <ExampleStack>'],
+    ['space-y-10 疊「盒子裡第一個是小標」', stack('<div className="space-y-10">', '</div>', '<div><SectionTitle>Props</SectionTitle><DocTable /></div>'), '1 <ExampleStack>'],
     ['條件 / map 裡的標題也算', stack('<div className="flex flex-col gap-8">', '</div>', '{sizes.map((s) => <ExampleSection key={s} title={s}>x</ExampleSection>)}'), '1 <ExampleStack>'],
     ['ExampleStack', stack('<ExampleStack>', '</ExampleStack>'), ''],
     ['左右並排', stack('<div className="flex gap-8">', '</div>'), ''],
     ['一則標題底下疊兩塊範例', stack('<div className="flex flex-col gap-3">', '</div>', '<div><Button>儲存</Button></div>'), ''],
-    ['後面那則的標題在卡片裡', stack('<div className="flex flex-col gap-3">', '</div>', '<div className="rounded-md border border-border"><H3>本月帳單</H3></div>'), ''],
+    ['後面那則的標題在卡片裡', stack('<div className="flex flex-col gap-3">', '</div>', '<div className="rounded-md border border-border"><SectionTitle>本月帳單</SectionTitle></div>'), ''],
   ]
   for (const [why, src, want] of stackCases) expect(docKeys(SYNTHETIC_ANATOMY, src) === want, `(f) ${why} 應「${want}」,實得「${docKeys(SYNTHETIC_ANATOMY, src)}」`)
   // 程式碼區塊與文件樣式的 class(2026-12-22:兩頁直接寫 <pre className="document-pre">、一頁直接寫 document-flow)

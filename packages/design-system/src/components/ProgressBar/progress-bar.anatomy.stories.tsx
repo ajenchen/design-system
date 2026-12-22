@@ -202,7 +202,6 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    // H3 / Desc 自己帶下方距離(anatomy-utils:標題 ↔ 說明 2px、標題區 → 內容 loose),外層不再加 gap(A-S1 同一段距離只由一層給)
     <ExampleSection title="元件檢閱器" description="拖動滑桿調整進度，再切換狀態，觀察填色寬度與顏色。">
       <InspectorInner />
     </ExampleSection>
@@ -217,7 +216,6 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      {/* H3 / Desc 自己帶下方距離,放在沒有 gap 的那一層(A-S1 同一段距離只由一層給) */}
       <ExampleSection title="Status × Token 對照" description="軌道顏色固定，成功和失敗時可在右側顯示同色圖示。">
       <DocTable align="middle">
           <thead>
