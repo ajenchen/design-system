@@ -327,7 +327,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - 獨立 chrome-replacement tabs → tabs lg(W3 已 cover)
 - 中間階梯(md=40)無清楚場景 — 多家世界級 DS(Material / MUI / Primer / Polaris)只有 1 個 default size(無 sm/md/lg 階梯)= sweet spot 只需 2 tier <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
 
-**保留 md**:Tabs `size="md"` 與 `--tab-height-md` 都保留,spec 明寫 future tier。依據:user 2026-11-17 對決策頁 r10 第 6 題②的留言(逐字,貼在「乙 保留」那一列):「我認為要保留，md有可能會用在主內容區內吧？」—— user 決定保留;當時提到的主內容區是問句,2026-12-22 user 定案用 `sm`(「10-019主內容預設用sm」),所以 md 仍沒有定案用途,新 consumer 要用 md 仍先諮詢 DS owner(上方「規則」)。(2026-11-16 以前的保留理由與撤回原因 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+**保留 md**:Tabs `size="md"` 與 `--tab-height-md` 都保留,spec 明寫 future tier。依據:user 2026-11-17 對決策頁 r10 第 6 題②的留言(逐字,貼在「乙 保留」那一列):「我認為要保留，md有可能會用在主內容區內吧？」—— user 決定保留;當時提到的主內容區是問句,主內容區用 `sm`(user 2026-12-22「10-019主內容預設用sm」),所以 md 仍沒有定案用途,新 consumer 要用 md 仍先諮詢 DS owner(上方「規則」)。(2026-11-16 以前的保留理由與撤回原因 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
 ### Rule W6:Default tabs size 為 sm(已 land)
 

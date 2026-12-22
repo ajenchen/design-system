@@ -128,7 +128,7 @@ export const CustomerReviews = {
         <CarouselContent>
           {reviews.map((review) => (
             <CarouselItem key={review.author}>
-              <div className="flex h-full flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)]">
+              <div className="flex h-full flex-col gap-2 rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-bottom)]">
                 <p className="text-body-lg">{review.quote}</p>
                 <p className="text-body text-fg-secondary">{review.author}，{review.role}</p>
               </div>
