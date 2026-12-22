@@ -54,7 +54,7 @@ function TabsScene({ overflow }: { overflow: 'scroll' | 'menu' }) {
     setValue(next.value)
   }
   return (
-    <div id="box" style={{ width: BOX_WIDTH, padding: 16, boxSizing: 'border-box' }}>
+    <div id="box" style={{ width: BOX_WIDTH, padding: 16, /* @layout-space-magic-ok: 夾具:外框寬 = 內容寬 + 固定內距,溢出的界線要算得出來 */ boxSizing: 'border-box' }}>
       <Tabs value={value} onValueChange={setValue}>
         <TabsList overflow={overflow}>
           {items.map((it) => (
@@ -63,7 +63,7 @@ function TabsScene({ overflow }: { overflow: 'scroll' | 'menu' }) {
         </TabsList>
         {items.map((it) => <TabsContent key={it.value} value={it.value}>{it.label}的工作清單</TabsContent>)}
       </Tabs>
-      <div style={{ marginTop: 16 }}><Button id="add" variant="tertiary" onClick={duplicate}>複製目前檢視</Button></div>
+      <div style={{ marginTop: 16 /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ }}><Button id="add" variant="tertiary" onClick={duplicate}>複製目前檢視</Button></div>
     </div>
   )
 }
@@ -80,11 +80,11 @@ function ChipScene({ layout }: { layout: 'scroll' | 'menu' }) {
     setValue([...value, next.value])
   }
   return (
-    <div id="box" style={{ width: BOX_WIDTH, padding: 16, boxSizing: 'border-box' }}>
+    <div id="box" style={{ width: BOX_WIDTH, padding: 16, /* @layout-space-magic-ok: 夾具:外框寬 = 內容寬 + 固定內距,溢出的界線要算得出來 */ boxSizing: 'border-box' }}>
       <ChipGroup type="multiple" layout={layout} value={value} onValueChange={(v) => setValue(v as string[])}>
         {items.map((it) => <Chip key={it.value} value={it.value} style={{ width: CHIP_WIDTH, flexShrink: 0 }}>{it.label}</Chip>)}
       </ChipGroup>
-      <div style={{ marginTop: 16 }}><Button id="add" variant="tertiary" onClick={addTag}>加入篩選標籤</Button></div>
+      <div style={{ marginTop: 16 /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ }}><Button id="add" variant="tertiary" onClick={addTag}>加入篩選標籤</Button></div>
     </div>
   )
 }
@@ -117,7 +117,7 @@ function FilmstripScene() {
     return () => { delete window.__overflowRevealFixture }
   }, [addAfterCurrent])
   return (
-    <div id="box" style={{ padding: 16 }}>
+    <div id="box" style={{ padding: 16 /* @layout-space-magic-ok: 夾具:外框寬 = 內容寬 + 固定內距,溢出的界線要算得出來 */ }}>
       <Button id="open" variant="tertiary" onClick={() => setOpen(true)}>開啟第 {selected0 + 1} 個附件</Button>
       <FileViewer files={files} open={open} onOpenChange={setOpen} index={index} onIndexChange={setIndex} showFilmstrip readOnly />
     </div>

@@ -57,6 +57,32 @@ test('內容相同就沿用，別則 story 改變和它的檔名改變不影響'
   assert.ok(await read())
 })
 
+test('元件說明的列舉順序和中文檔名的雜湊不影響沿用，說明內容改變會重取', async (t) => {
+  const { root, put, move } = await site(t)
+  const docs = (...kinds) =>
+    `shared();A.__docgenInfo={kind:{raw:'${kinds.map((k) => `"${k}"`).join(' | ')} }',value:[` + kinds.map((k) => `{value:'"${k}"'}`).join() + ']}};after()'
+  const entry = (name) => 'import("./order-BBBBBBBB.js");import("./' + name + '")'
+  await put({
+    'assets/shared-DDDDDDDD.js': docs('sent', 'error'),
+    'assets/總覽-CCCCCCCC.js': 'overview()',
+    'assets/iframe-AAAAAAAA.js': entry('總覽-CCCCCCCC.js'),
+  })
+  const folder = join(root, 'cache')
+  const open = async () => shotCache(folder, await openBuild(root), 'tools')
+  await (await open()).write('order--list', 'form', {}, frame)
+  const read = async () => (await open()).read('order--list', 'form', {})
+  await move('assets/總覽-CCCCCCCC.js', 'assets/總覽-FFFFFFFF.js')
+  await put({
+    'assets/shared-DDDDDDDD.js': docs('error', 'sent'),
+    'assets/iframe-AAAAAAAA.js': entry('總覽-FFFFFFFF.js'),
+  })
+  assert.ok(await read())
+  await put({ 'assets/shared-DDDDDDDD.js': docs('error', 'sent').replace('after()', 'later()') })
+  assert.equal(await read(), undefined)
+  await put({ 'assets/shared-DDDDDDDD.js': docs('error', 'paused') })
+  assert.equal(await read(), undefined)
+})
+
 test('載入過的內容、引用對象、流程、工具或靜態檔改變就重新取景', async (t) => {
   for (const files of [
     { 'assets/order-BBBBBBBB.js': 'import "./shared-DDDDDDDD.js";order(2)' },

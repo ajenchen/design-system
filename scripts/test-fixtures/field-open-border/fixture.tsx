@@ -97,7 +97,7 @@ function Fixture() {
   const [filterOperator, setFilterOperator] = React.useState('contains')
   const [nakedCategory, setNakedCategory] = React.useState('')
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '320px 320px', columnGap: 200, rowGap: 96, padding: '64px 80px', minHeight: '100svh', alignContent: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '320px 320px', columnGap: 200, rowGap: 96, padding: '64px 80px', /* @layout-space-magic-ok: 夾具:欄位之間留出打開的下拉要佔的空間 */ minHeight: '100svh', alignContent: 'start' }}>
       {/* 左欄 = (二) 驗證錯誤 × 展示頁沒有的三種欄位;右欄 = (一) 外面包一層浮層(浮層開在欄位右邊,不蓋到別格) */}
       <Cell name="error-select-searchable" title="出貨國家(必填,還沒選)">
         <Select searchable error options={shipCountries} value={country} onChange={setCountry} placeholder="選擇出貨國家…" aria-label="出貨國家" />

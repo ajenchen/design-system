@@ -139,7 +139,7 @@ const SORTABLE_MUTANTS = [
   { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(清單自己又捲 40px)', rows: ['scroll'],
     make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /if \(event\.code\.startsWith\('Arrow'\)\) event\.preventDefault\(\)/, '')) },
   { id: 'no-origin', what: '原位不算一格(按 ↓ 再按 ↑ 會越過原位)', rows: ['list-back'],
-    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /includeOrigin: true/, 'includeOrigin: false')) },
+    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /active: COUNT_ORIGIN_AS_STEP/, 'active: args.active')) },
   { id: 'locked-counts', what: '鎖定的列也當落點', rows: ['locked'],
     make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /\(sortable\?\.index \?\? -1\) >= 0/, 'true')) },
 ]
