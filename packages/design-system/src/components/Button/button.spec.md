@@ -96,7 +96,7 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 - 單行不 wrap
 - Label 兩側隱性 4px 呼吸(icon ↔ label / label ↔ suffix 對稱)
 - 右側 suffix(badge + endIcon)內部 4px
-- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束——深色底按鈕（primary、secondary+danger）floor 為 `high`（`high` / `critical` 可直接用；`low` / `medium` 被迫 bump 是設計錯配訊號），詳見 `badge.spec.md`「各容器的 contrast floor 對照」
+- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束,見 `badge.spec.md`「各容器的 contrast floor 對照」
 
 **間距機制(對齊 button.tsx 實作)**:
 - Has-label → 外層 `gap-1`(sm/md/lg;xs 為 `gap-0`)+ label 兩側隱性 `px-1` **並用**:label 兩側對稱呼吸由 `px-1` 單一規則產生;icon ↔ label 實際視覺間距 = gap + padding = 8px(xs 為 4px)
@@ -288,14 +288,6 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 
 **Idiom**(2026-04-25 重訂為「正方形、零內距」:寬由 `h-field-X` 推出、icon 置中,不靠內距撐出尺寸,跟同尺寸文字鈕同高)([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L276-L279)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L310-L313)):
 
-```tsx
-const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
-```
-
-1. **`aspect-square`** 從 `h-field-X` 推 width=height
-2. **`p-0`** override base `px-3`,完全無 inner padding
-3. **base `flex items-center justify-center`** + **`[&_svg]:shrink-0`** → SVG 自動置中且不被擠
-
 完整 rationale(包含 2026-04-25 從 padding-formula 派切換的 bug origin)+ 4 家世界級對照 → **SSOT 在 `tokens/uiSize/uiSize.spec.md`「Icon-only 元件的 padding canonical」節**。本 spec 不重複,只 pointer。
 
 **icon-only 按鈕內建自動 tooltip：** 當 `iconOnly` 為 true(或任何畫面上沒有字、帶 `aria-label` 的按鈕)且非 `asChild` 時，Button 自動以 `aria-label` 的值渲染 tooltip（`asChild` 因 Radix Slot 單 child 限制不包 Tooltip，consumer 需自包）。開發者不需要額外包 `<Tooltip>`——tooltip 是元件保證的行為，不是開發者「記得要加」的外部組合。
@@ -413,7 +405,7 @@ Button 自動加 **`data-unbounded="true"`** attribute 當 **`variant === 'text'
 → default(md): my=-2px / lg: my=-4px
 → 效果:Button native size 不變(sm 28/32,命中區亦同 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`),**layout 佔位縮到 24**(等效 xs 幾何),header = 24 + 2×tight = 48/56 = `--chrome-header-height` ✓
 
-**詳**:`patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」+ `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」。
+**詳**:`patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」+ `../../patterns/header-canonical/header-canonical.spec.md`「Chrome header 選型 canonical」。
 
 **Consumer 無需手動加**:Button 自動設。若 consumer 自刻非 Button 的 unbounded control(罕見),可手動加 `data-unbounded="true"` 加入 canonical。**反面的記號**(0.1.0-beta.160,BL-082 C2 / C3):`primary` / `secondary` / `tertiary` 自動帶 class `framed-control`(寫在 `buttonVariants` 畫框的那一組 class 裡;`text` / `link` 沒有框、不帶)= 看得見框的控件,沒有樣式 —— 貼內容的小容器那一邊直接碰到它時,容器自己給 `loose`;規則與誰帶記號只住 `../../tokens/layoutSpace/layoutSpace.spec.md`「元件角色」的「看得見框的控件的記號」段。
 

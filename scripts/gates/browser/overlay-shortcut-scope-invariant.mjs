@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「**覆寫為其他 ratio**:consumer 直接包一層 `AspectRatio` primitive;ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定):」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定)」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)

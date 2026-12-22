@@ -33,7 +33,6 @@ PeoplePicker 是**人員選擇器**——專為「從人員清單中選一個或
 
 - **指派人員**：指派 task、assignee、reviewer 選擇
 - **加入成員**：team / channel / project 加人
-- **@提及選擇器**：文章 / 留言 / chat 內插入 @user
 - **多人協作選擇**：訂單協作人員、共同擁有者
 - **需要 avatar 視覺識別**：人員清單視覺辨識高於純文字 label
 
@@ -41,6 +40,7 @@ PeoplePicker 是**人員選擇器**——專為「從人員清單中選一個或
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
+| 在留言 / 文章的文字裡打 @ 叫人 | 目前沒有對應元件 | PeoplePicker 是一個欄位，值留在欄位裡，不會插進文字 |
 | 一般分類選擇（非人員）| `Select` / `Combobox` | PeoplePicker 專為人員設計，有 Avatar prefix |
 | 單選純文字選項（狀態 / 類別）| `Select` | PeoplePicker 開銷較大，靠 Avatar 識別；非人員用 Select |
 | 多選非人員 tag | `Combobox` | Combobox 是通用多選，無 Avatar 假設 |
@@ -101,9 +101,9 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | Prop | 意思 | 指示 | SSOT |
 |---|---|---|---|
 | `loading?: boolean` | **這個值**(指派的人)在讀取 / 驗證 / 儲存 | 觸發點右側、ChevronDown 左邊列圖示尺寸轉圈 + `aria-busy`;選單照常可開 | `../Field/field-controls.spec.md`「Loading state」 |
-| `optionsLoading?: boolean` | **人員名錄**在抓(2026-09-09 改名自 `loading`) | 只在選單內:沒有任何可顯示的人員時一列「載入選項中」訊息列;觸發點不轉圈。本機過濾已載入的人員保留,遠端搜尋抓資料中舊結果不顯示 | `../SelectMenu/select-menu.spec.md`「Loading」 |
+| `optionsLoading?: boolean` | **人員名錄**在抓(2026-09-09 改名自 `loading`) | 只在選單內;觸發點不轉圈 | `../SelectMenu/select-menu.spec.md`「Loading」 |
 
-`filterOption?: boolean` / `onSearchChange?: (value: string) => void`:遠端搜尋名錄(人數多、只能問伺服器)時的開關與回呼,機械轉發 Select / Combobox。`suggestions?: PersonValue[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)(2026-09-09):關鍵字空時列建議人員群組(最近指派 / 同團隊;必有標題,讓使用者知道名錄不只這幾位),抓資料中舊結果不顯示,沒建議也沒在載入時顯示提示列;人員經 `personToSelectOption` 轉成選項後 forward,已選的人回查 `people` + `suggestions`(`directory`)。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
+`filterOption?: boolean` / `onSearchChange?: (value: string) => void`:遠端搜尋名錄(人數多、只能問伺服器)時的開關與回呼,機械轉發 Select / Combobox。`suggestions?: PersonValue[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)(2026-09-09):建議人員 = 最近指派 / 同團隊;人員經 `personToSelectOption` 轉成選項後 forward,已選的人回查 `people` + `suggestions`(`directory`)。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
 
 **為什麼補 `optionsLoading`**:之前 PeoplePicker 沒有這個 prop,consumer 只能在 fetch 完成前傳 `people=[]`——開選單看到的是「沒有人員」,把「還在載入」講成「確定沒有」,語意錯(`../Empty/empty.spec.md`「何時不用」Loading 列)。
 
@@ -113,7 +113,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 | | PeoplePicker | Select | Combobox |
 |---|---|---|---|
-| 資料類型 | **人員**（含 Avatar） | 任意（純文字）| 任意（純文字）|
+| 資料類型 | **人員**（含 Avatar） | 任意（可帶圖示 / 描述）| 任意（可帶圖示 / 描述）|
 | 單選 / 多選 | 兩者皆支援（value 類型決定）| 單選 | 多選 |
 | 視覺 prefix | Avatar（必備） | 可選 startIcon | 無 |
 | 底層實作 | Popover + Command + SelectMenu | 自建 listbox（`role="combobox"` div + cmdk SelectMenu，`select.tsx`）,不分裝置同一條(`../Select/select.spec.md`「單一路徑（不分裝置）」) | 自建 listbox（`role="combobox"` div + cmdk SelectMenu + Tag overlay，`combobox.tsx` CustomCombobox）,不分裝置同一條(2026-09-18 移除原生分支,`../Combobox/combobox.spec.md`「單一路徑（不分裝置）」) |
@@ -123,7 +123,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 | 型態 | 使用情境 | 元件 API |
 |---|---|---|
-| **none** | 短列表 (< 7 選項) / 自然語言 label 可用 native type-ahead | 不傳 `searchable` |
+| **none** | 人少、一眼掃得完(門檻見 `../SelectMenu/select-menu.spec.md`「何時開搜尋」) | 不傳 `searchable` |
 | **inline-trigger**(= 觸發欄位內的搜尋框,`searchIn='trigger'`) | 單選 + 需快速 type-and-pick(選完收起);多選 opt-in 時每選一位清空關鍵字、接著打下一位 | `<Select searchable />` / `<Combobox searchable searchIn='trigger' />` / `<PeoplePicker value={person} />`(single = value 非陣列)/ `<PeoplePicker value={[...]} searchIn='trigger' />`(multi opt-in;無 `multi` prop — 單/多選由 value 是否為陣列決定,見「單選 vs 多選」)|
 | **panel-top**(= 浮層內搜尋框,`searchIn='menu'`) | 多選 + 連續勾同一批結果(選完關鍵字保留、焦點留在搜尋框) | `<Combobox searchable searchIn='menu' />` / `<PeoplePicker value={[...]} />`(multi default menu)|
 
@@ -141,7 +141,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 |---|---|
 | 單人互動邏輯(open/close/keyboard/搜尋)| **繼承 Select**(只多套一層 Avatar 視覺包裝)|
 | 多人互動邏輯(N tag / overflow / inline-search)| **繼承 Combobox**(但 tag 和溢出**換成圓形 avatar 視覺**)|
-| Avatar 在 field 內 padding(12px 固定)| **PeoplePicker 自己**(不繼承 Combobox density-dependent 公式)|
+| Avatar 在 field 內 padding(值見「Avatar 左 inset SSOT」)| **PeoplePicker 自己**(不繼承 Combobox density-dependent 公式)|
 | +N 溢出 chip 形狀(**圓形**;stack mode)| **PeoplePicker 自己**(不繼承 Combobox 矩形 tag) |
 | 多人 tag 視覺(default `multiDisplay='stack'`:**圓形 avatar 往左疊 2px,疊在一起處挖空分開**,畫法 SSOT = `../Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」) | **PeoplePicker 自己**(`multiDisplay='pill'` opt-in 才用 Combobox 矩形 Tag pill,見「多選顯示樣式」)|
 | 多人 length=1 視覺(降階為 avatar+人名,跟單人視覺一致)| **PeoplePicker 自己**(Combobox 無此特殊)|
@@ -154,7 +154,6 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | 選 1 人、closed | avatar + 人名 + 按空間 ellipsis(`person-display.tsx` `PersonDisplay`);滑過 / 聚焦頭像只出名片,**沒有移除 ×**(要清空用 `clearable`)|
 | open + inline-search、未選 | input cursor + placeholder「請選擇人員」(trigger empty placeholder,**不**用「搜尋…」)|
 | open + inline-search、選 1 人 | input cursor + 該人名 overlay(本人名字當記憶提示,按空間 ellipsis;`select.tsx` `triggerEmptyPlaceholder = placeholder \|\| '搜尋…'` + `showSelectedOverlay` span 顯人名,2026-05-15 Bug 2 fix 改 span overlay 取代原 native placeholder)|
-| open + panel-search、選 1 人 | avatar + 人名 + ellipsis(搜尋框在 panel 內,trigger 視覺不變)|
 
 #### C. 多人 length=1 trigger SSOT(降階為單人視覺)
 
@@ -180,7 +179,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 | 共享項 | SSOT owner |
 |---|---|
-| Avatar 左 inset 距 trigger.left = 12px 固定(不隨 size/density 漂移)| 本 spec「Avatar 左 inset SSOT」段 + `people-picker.tsx#PeoplePicker` `!px-[var(--field-px)]` inject(form context)/ 表格格內不 inject(無框款自己的左右內距 = `--table-cell-px` − `--field-border-width`,第一個頭像在格子左緣往內 `--table-cell-px`;`../Field/field-controls.spec.md`「軸二 variant」)|
+| Avatar 左 inset | 本 spec「Avatar 左 inset SSOT」段 |
 | Avatar+人名視覺 | `person-display.tsx` `PersonDisplay`(共享 renderer:單選 `selectedItemRenderer`、多人 1 位 `tagRenderer`、`MultiPersonDisplay` 剩 1 人的回退都畫它)|
 | 互動:滑過 / 聚焦頭像只出名片,**不出移除 ×** | 單人那一份 —— `person-display.tsx` `PersonDisplay` **型別上不收 `onRemove`**(再傳進去 `npm run build:lib` 紅;型別對照組 = `people-picker.stories.tsx` 的 `@ts-expect-error`);瀏覽器閘 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs`(編輯態滑過頭像,單人 vs 多人 1 位:兩格都沒有移除鈕、頭像那一塊逐像素相同;對照組 = 在多人 1 位那格放回 × 必紅)|
 | 人名按空間 ellipsis | `person-display.tsx` `PersonDisplay` 名字那一格 `truncate flex-1 min-w-0` |
@@ -204,7 +203,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 `MultiPersonCell` / `PersonCell`(`cell-registry.tsx` cell-as-input,DataTable)+ form context PeoplePicker **包同一個元件**,所以 §B/§C/§D 規則對兩 surface 都成立。差別只在 padding 機制(共 §E)— 兩 surface 都產出 12px inset,**禁分歧**。
 
-**觸控也沒有例外(2026-12-20 起)**:2026-08-05 定的「觸控多選只在 form surface 換成 pill、table-cell 維持 stack」已由 2026-12-20 user 原話「改成跟桌機一樣」取代(經過與原話見「觸控裝置(native 分支)」段),觸控上兩個 surface 都跟桌機一樣照 §B/§C/§D。cell 觸控編輯開的是與桌機同一套自訂浮層(Combobox 沒有觸控原生路徑,見 `combobox.spec.md`「單一路徑(不分裝置)」),已選成員在浮層裡打勾、可再點取消(2026-09-18 更正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+**觸控也沒有例外(2026-12-20 起)**:觸控上兩個 surface 都跟桌機一樣照 §B/§C/§D(user 原話與經過見「觸控裝置」段)。cell 觸控編輯開的是與桌機同一套自訂浮層(Combobox 沒有觸控原生路徑,見 `combobox.spec.md`「單一路徑(不分裝置)」),已選成員在浮層裡打勾、可再點取消(2026-09-18 更正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 **改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。** Hook `post_edit_contract_dispatcher.sh`(lib `_peoplepicker_ssot_drift.sh`)寫入當下擋:三支檔(people-picker.tsx / person-display.tsx / combobox.tsx)這次新增的行動到這些名稱,而這次寫入沒附本表 §A–§F 的引用、該行或上一行也沒有 → 擋。
 
@@ -225,7 +224,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 - **單人 edit**:avatar + 人名,點欄位開同一套清單(搜尋、頭像都在)
 - **多人 edit → 跟桌機一樣(2026-12-20 改;取代 2026-08-05 的自動降階 pill)**:觸控多選不看裝置,照 consumer 給的 `multiDisplay` —— 預設頭像堆疊 + 圓形 +N,移除 × 照桌機是滑過才出現(觸控上點一下就是滑過,`../../styles/base.css` 的 hover 變體,BL-006);明寫 `multiDisplay='pill'` 時手機與桌機都是 pill。form / table-cell / inline-edit / toolbar 都一樣,沒有觸控分支。**user 原話**(2026-12-20,逐字,協調者 session 9ad80e37;回答協調者的選項題「乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」):「改成跟桌機一樣」。這則**取代**前一個決定:2026-08-05 觸控多選在 form surface 自動降階為既有 `multiDisplay='pill'`、table-cell / inline-edit / toolbar 維持 stack(那次的原話見上段「你能確保完全不動到桌機，然後手機上自動把多選 people picker 改成 combobox的型態？基本上所有樣式互動都是combobox 的SSOT,不要再另外造輪子」;當時的理由是 stack 的移除鈕要滑過才出現、觸控沒有滑過,而讓每個 avatar 恆顯 X 視覺過載 —— 前半句在 2026-12-04 觸控也有滑過之後不成立)。**已知代價**(選項題裡寫明「缺點是在手機上比較容易誤刪」,user 照選):移除 × 平時透明,手指直接點到 × 的位置時 × 現身與移除同時發生,比 pill 容易誤刪。
-- **顯示層 pointer 契約**:renderer 輸出套「抬升 z-10 + pointer-events-none + 按鈕 `[&_button]` 回收」三件套 — pill 上的 X 照常可點(移除成員);新增成員是點欄位開同一套自訂浮層(Combobox 沒有原生路徑,見 `combobox.spec.md`「單一路徑(不分裝置)」;2026-09-18 更正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+- **移除與新增**:pill 上的 X 照常可點(移除成員);新增成員是點欄位開同一套自訂浮層(Combobox 沒有原生路徑,見 `combobox.spec.md`「單一路徑(不分裝置)」;2026-09-18 更正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **選單**:單人與多人在觸控上開的都是與桌機同一套自建浮層,avatar + description 選項照常(本段 2026-10-21 更正的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - 一鍵清空 X(`clearable`):與桌機同一個觸發區,觸控同樣可用
 
@@ -246,6 +245,8 @@ interface PersonData {
   employeeNumber?: string
   fields?: { label: string; value: string }[]
   onViewProfile?: () => void
+  onChat?: () => void       // 名片上的傳訊息鈕
+  onCall?: () => void       // 名片上的語音通話鈕(按下直接撥出)
   disabled?: boolean        // 選單裡這一位不能選(見「邊界案例」停用某一位)
   disabledReason?: string   // 停用的原因
   actionStates?: { chat?, call?, viewMore?: { disabled?, disabledReason? } }  // 名片上個別停用某一顆動作(BL-185,見 profile-card.spec.md「View More」)
@@ -270,9 +271,9 @@ interface PersonData {
 
 - ❌ 用 PeoplePicker 選非人員（部門 / 專案 / 類別）——那些用 Select / Combobox
 - ❌ 在 readonly 模式顯示搜尋或 dropdown——readonly 是純展示
-- ❌ 多選情境強制單選（限制 value.length === 1）——改用 Select（如果真的單選）
+- ❌ 多選情境強制單選（限制 value.length === 1）——真的只選一個就用 PeoplePicker 的單選
 - ❌ 把 PeoplePicker 當 Team Member 展示元件用（不選人、只看名單）——用 `MultiPersonDisplay`(頭像堆疊)或自訂 list
-- ❌ 不搭配 Avatar 視覺（純文字名字）——失去 PeoplePicker 存在的理由，直接用 Select / Combobox
+- ❌ 不搭配 Avatar 視覺（純文字名字）——失去 PeoplePicker 存在的理由，直接用 Select / Combobox（例外：多人 pill 可用 `pillShowAvatar={false}`，選單裡仍有頭像）
 
 ---
 

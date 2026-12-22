@@ -82,7 +82,7 @@ Track（pill 形，rounded-full）
   **機械閘**:`scripts/gates/browser/switch-thumb-ring-invariant.mjs` 量真實像素,斷言「thumb 外圈的顏色 = 同列 track 裸露處的顏色」,
   涵蓋 checked/unchecked × enabled/disabled × rest/hover × light/dark(實測 44 組);
   computed style 檢查對這兩次事故**都是綠的**(border-width 恆 2px、border-color 恆有值),所以必須量像素。
-  **同一支閘另驗尺寸**(2026-09-12 補):上方尺寸表的「白色圓 sm/md = 16 / lg = 20」也由它量渲染出來的
+  **同一支閘另驗尺寸**(2026-09-12 補):本檔「尺寸」表的「白色圓 sm/md = 16 / lg = 20」也由它量渲染出來的
   連續純白寬度來斷言(只在 unchecked + enabled 上量 —— checked 的勾選圖示會切斷白段、disabled 套 opacity 後不是純白)。
   對照組把外圈塗白時,顏色與尺寸兩條會同時紅(外圈變白 → 白圓從 16 脹到 20)。
   另有 `scripts/gates/browser/hover-color-pair-invariant.mjs` 全 DS 掃「靜止時同色的 (父底色, 子邊框) 配對,hover 後必須仍同色」,
@@ -121,16 +121,11 @@ sm 和 md 視覺相同（純粹命名 mapping，讓消費者可直接傳同一�
 
 ### Disabled 用 `opacity`
 
-**不用灰階 swap**——這是 Switch 的**特例**,跟 Checkbox / Button / Slider 的灰階策略不同。
+**不用灰階 swap**——跟 Checkbox / Button / Slider 不同。
 
 **理由**：Switch 的 on/off 視覺差異**最強載體是顏色**（track `bg-primary` vs `bg-border`）——thumb 位置（translate-x）與 thumb 內 check icon 雖有差異,但屬弱輔助線索。若用灰階 swap（把 primary 換成 border），disabled 的 ON 跟 OFF 只剩灰階下低對比的位置/小 icon 差異,辨識度大幅下降,使用者難以一眼分辨當前狀態。
 
-**對照**：
-- Checkbox disabled 可以灰階 swap——checkmark 形狀承載 state，顏色只是裝飾
-- Slider disabled 可以灰階 swap——thumb 位置和 range 長度承載 state
-- Switch disabled **必須保留顏色**——主載體是顏色,灰階後殘餘線索太弱,state 近乎失傳
-
-詳細對照見 `../Slider/slider.spec.md`「Disabled 策略」節。
+判準與其他元件屬哪一派:`../../tokens/color/color.spec.md`「兩種 disabled 策略:何時用哪個」。
 
 ### Readonly vs Disabled(standalone;Field 內 readonly = 灰框 + 勾/叉 icon,見上方狀態表)
 
@@ -146,9 +141,9 @@ sm 和 md 視覺相同（純粹命名 mapping，讓消費者可直接傳同一�
 
 ### `mode` prop(Field mode,正交於 size)
 
-`mode?: 'edit' | 'view' | 'readonly' | 'disabled'`(默認 inherit Field context 或 `'edit'`),對齊 `field-types.ts` FieldMode：
+`mode?: 'edit' | 'view' | 'readonly' | 'disabled'`(默認 inherit Field context 或 `'edit'`),對齊 `field-types.ts` FieldMode;四種 mode 的共同規則與勾 / 叉圖示住 `../Field/field-controls.spec.md`「Mode」,這裡只列 Switch 的樣子：
 - `edit`(預設)— 可切換的 Switch。
-- `view` — **純展示**:渲染 勾/叉 icon(非互動 Switch;true=Check / false=X,中性 foreground 色,SSOT = `../SelectionControl/boolean-value.tsx`),語意由 context(如 DataTable boolean cell 的行/列 header)提供,並與 Input·Select·Textarea view mode 一致。
+- `view` — **純展示**:渲染 勾/叉 icon(非互動),語意由 context(如 DataTable boolean cell 的行/列 header)提供。
 - `readonly` — **Field 內** = 灰框 + 勾/叉 icon(消費 `fieldWrapperStyles` readonly,與 Input readonly 同一視覺語言 —— readonly 下 boolean 是一筆資料值、不是可操作的控件,所以用勾/叉呈現「是 / 否」,不畫成一顆鎖住的開關);**standalone** = 正常色鎖互動(settings list 場景)。
 - `disabled` — 同上表「Readonly vs Disabled」(opacity 弱化);`mode='disabled'` 直傳與 `disabled` prop 等效(effectiveDisabled,2026-06-12)。
 
@@ -182,7 +177,7 @@ Switch 可透過 `label` / `description` props 內部直接渲染一整列設定
 
 自帶標題的設定列視覺上等同於 horizontal `<DescriptionItem>`(label 左 / value 右 `justify-between`)——同一個心智模型:**label 描述、trailing slot 呈現狀態**(value 或 toggle)。
 
-**同一畫面多個 horizontal Switch Field → 必搭配 `FieldGroup labelWidth={...}`**:否則每個 label 會被內容撐到不同寬度,Switch 左邊緣不對齊,整排參差不齊(世界級 UI 通病,Settings 類型畫面特別明顯)。見 `../Field/field-group.spec.md`「FieldGroup labelWidth cascade」。
+**同一畫面多個 horizontal Switch Field → 必搭配 `FieldGroup labelWidth={...}`**:否則每個 label 會被內容撐到不同寬度,Switch 左邊緣不對齊,整排參差不齊(只發生在開關跟其他輸入框混在同一張水平表單時;設定頁的開關用上面的自帶標題寫法,不包 Field)。見 `../Field/field-group.spec.md`「FieldGroup labelWidth cascade」。
 
 ### 對齊情境:Settings list vs Form edit(2026-04-20)
 
@@ -193,7 +188,7 @@ Switch 在 horizontal layout 有**兩種**對齊慣例,由 **context 決定**:
 | **Settings list**(獨立每項 row,一項一個偏好,即時生效,無 submit) | **列尾**(`<Switch label description>`) | trailing value/control 對齊，方便逐列掃描 |
 | **Form edit**(多欄位混合 control,使用者 submit 才生效) | **緊跟 label / 與其他 control 對齊** | 跟同表單其他 field control 共用起始線 |
 
-**判斷法**:這個頁面有 submit button 嗎?
+**判斷法**:先看同一組裡有沒有就地編輯的欄位(例:自動存檔的任務詳情面板)——有 → 開關放 `<Field>` 裡、照上面「閱讀情境」對齊,不放列尾。沒有,再問這個頁面有 submit button 嗎?
 - **有** → form → Switch 本來就不是 canonical(該用 Checkbox 或 Radio,見上「與 Checkbox 的分界」)—— 若硬要用 Switch 代替 submit-flow Checkbox,它跟其他控件同起點(預設即是)。
 - **無** → settings list → **`<Switch label description>`,開關在列尾**
 
@@ -232,7 +227,7 @@ Switch 在 horizontal layout 有**兩種**對齊慣例,由 **context 決定**:
 ## 相關
 
 - `../Checkbox/checkbox.spec.md` — **與 Switch 的分界 SSOT owner**（套用時機、心智模型、情境對照）
-- `../Slider/slider.spec.md` — Disabled 策略對照（為什麼 Switch 用 opacity 而 Slider 用灰階）
+- `../../tokens/color/color.spec.md` — 兩種 disabled 策略（為什麼 Switch 用 opacity 而 Slider 用灰階）
 - `../Field/field.spec.md` — Switch 作為 Field control 的整合（label/description 由 Field 接管）
 - `../Field/field-controls.spec.md` — Field Control 共用規則
 - `../Button/button.spec.md` — `pressed` 狀態的 toggle button（非單純布林，有 label/icon 的情況改用 pressed Button）

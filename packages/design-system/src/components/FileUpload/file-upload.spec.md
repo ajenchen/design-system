@@ -83,7 +83,7 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 | `dropzone`(預設)| 大型 dashed 拖放區(上述 4 狀態)| 「拖放有價值」+ 主要上傳區 | ✓ drag + click |
 | `button` | 緊湊 `<Button variant="tertiary" startIcon={Upload}>` | form 內單欄、空間省、與其他 field 並列 | click-only |
 
-**兩 variant 共用** `onUpload` / `onReject` / `accept` / `maxSize` / `files` 清單渲染;**都可放進 `<Field>` control slot**。對齊 Ant `Upload`(button list)vs `Upload.Dragger`(dropzone)(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/index.en-US.md#L29、#L68)。M21 prop-variant test 過(同上傳行為、不同觸發外觀、value 結構同 `File[]`)。
+**兩 variant 共用** `onUpload` / `onReject` / `accept` / `maxSize` / `files` 清單渲染;**都可放進 `<Field>` control slot**。對齊 Ant `Upload`(button list)vs `Upload.Dragger`(dropzone)(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/index.en-US.md#L29、#L68)。**沒開 `multiple` 時再選一次 = 新檔換掉舊檔**,拖放區 / 按鈕照樣留著(元件只回呼 `onUpload`,換掉由使用端在回呼裡做)。M21 prop-variant test 過(同上傳行為、不同觸發外觀、value 結構同 `File[]`)。
 
 **vs 直接用 `<Button>`**:Button 只有觸發外觀、無上傳邏輯(hidden input / accept / maxSize / onReject);任何檔案上傳一律 FileUpload,空間緊湊才選 `variant="button"`。
 
@@ -104,7 +104,9 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 
 **預設**:直接渲染 `<Empty icon={Upload} title description />`——**重用 Empty 元件擁有的「icon + title + description 垂直居中」SSOT**(`../Empty/empty.spec.md`)。FileUpload 自己不重畫這套 layout,避免字體 / gap / icon 尺寸未來雙邊漂移。
 
-**覆寫**:`variant="dropzone"` 傳 children 時整個替換(不渲染 Empty)。`variant="button"` 固定渲染以 `buttonLabel` 命名的原生 DS Button，忽略 `children`、`title`、`description`。dropzone 典型客製場景:
+**只換文字**(例:加檔案大小提示)→ 傳 `title` / `description`,原本的結構與拖曳狀態都保留。
+
+**覆寫**(要換結構時):`variant="dropzone"` 傳 children 時整個替換(不渲染 Empty)。`variant="button"` 固定渲染以 `buttonLabel` 命名的原生 DS Button，忽略 `children`、`title`、`description`。dropzone 典型客製場景:
 - 加檔案大小提示(「最大 10 MB」)
 - 加範例圖(「拖拉一張 JPG 進來」)
 - 加機構 branding(CompanyLogo + 客製文案)

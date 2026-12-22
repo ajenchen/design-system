@@ -19,10 +19,10 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 
 ### 何時用 opacity vs token swap
 
-停用狀態有兩種視覺策略（詳見 `color.spec.md`「Disabled 狀態」節 / 「兩種 disabled 策略」）：
+停用狀態有兩種視覺策略。**用哪一種的判準與成員,唯一住處是 `../color/color.spec.md`「兩種 disabled 策略:何時用哪個」**;這裡只說兩種各怎麼做：
 
-- **Token swap**（預設）：disabled 時換成專用 token（`fg-disabled`、`bg-disabled`），精確控制每個層的顏色。適用於多層結構的元件（Button、Input）。
-- **Opacity blanket**：對整個元件套 `opacity-disabled`，一次處理所有子元素。適用於結構簡單、子元素多的元件（Avatar、Switch thumb、Rating）。Slider 屬灰階 token-swap 派,**不**用 opacity(`slider.spec.md`「Disabled 策略」反覆確認後的結論)。
+- **Token swap**（預設）：disabled 時換成專用 token（`fg-disabled`、`bg-disabled`），精確控制每個層的顏色。
+- **Opacity blanket**：對整個元件套 `opacity-disabled`，一次處理所有子元素。
 
 不可混用——同一元件要嘛用 token swap，要嘛用 opacity，不兩者同時。
 

@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T07:03:36.986Z"
+    "generatedAt": "2026-12-22T07:40:38.556Z"
   },
   "components": {
     "accordion": {
@@ -409,7 +409,8 @@
           "design-system-components-chart-展示--bar-chart-revenue",
           "design-system-components-chart-展示--line-chart-response-time",
           "design-system-components-chart-展示--donut-chart-traffic-source",
-          "design-system-components-chart-展示--stacked-area-chart-expenses"
+          "design-system-components-chart-展示--stacked-area-chart-expenses",
+          "design-system-components-chart-展示--pie-has-one-tab-stop"
         ],
         "設計規格": [
           "design-system-components-chart-設計規格--overview",
@@ -690,6 +691,7 @@
           "design-system-components-datatable-展示--column-visibility-panel-states",
           "design-system-components-datatable-展示--filter-panel-labels-and-limit",
           "design-system-components-datatable-展示--row-drag-interactive",
+          "design-system-components-datatable-展示--row-drag-handle-instant",
           "design-system-components-datatable-展示--row-drag-in-dialog",
           "design-system-components-datatable-展示--date-cell-disabled-dates",
           "design-system-components-datatable-展示--row-actions-varying-width",
@@ -1033,7 +1035,8 @@
           "design-system-components-fileupload-展示--file-list-remove-focus-contract",
           "design-system-components-fileupload-展示--file-list-keyboard-contract",
           "design-system-components-fileupload-展示--remove-hover-state",
-          "design-system-components-fileupload-展示--button-variant"
+          "design-system-components-fileupload-展示--button-variant",
+          "design-system-components-fileupload-展示--follows-field-contract"
         ],
         "設計規格": [
           "design-system-components-fileupload-設計規格--overview",
@@ -1066,7 +1069,8 @@
           "design-system-components-fileviewer-展示--open-snapshot",
           "design-system-components-fileviewer-展示--coexistence-contract",
           "design-system-components-fileviewer-展示--chosen-zoom-survives-info-panel",
-          "design-system-components-fileviewer-展示--press-content-keeps-open"
+          "design-system-components-fileviewer-展示--press-content-keeps-open",
+          "design-system-components-fileviewer-展示--keyboard-stays-at-last-file"
         ],
         "設計規格": [
           "design-system-components-fileviewer-設計規格--overview",
@@ -1214,7 +1218,8 @@
           "design-system-internal-menu-展示--avatar-block",
           "design-system-internal-menu-展示--with-start-content",
           "design-system-internal-menu-展示--messages",
-          "design-system-internal-menu-展示--full-example"
+          "design-system-internal-menu-展示--full-example",
+          "design-system-internal-menu-展示--disabled-row-dims-once"
         ],
         "設計規格": [
           "design-system-internal-menu-設計規格--overview",
@@ -1336,7 +1341,8 @@
           "design-system-components-peoplepicker-展示--async-directory-load",
           "design-system-components-peoplepicker-展示--loading-first-open",
           "design-system-components-peoplepicker-展示--value-loading",
-          "design-system-components-peoplepicker-展示--remote-search"
+          "design-system-components-peoplepicker-展示--remote-search",
+          "design-system-components-peoplepicker-展示--view-more-only-when-wired"
         ],
         "設計規格": [
           "design-system-components-peoplepicker-設計規格--overview",
@@ -1545,8 +1551,7 @@
           "design-system-components-select-展示--option-prefix",
           "design-system-components-select-展示--option-prefix-across-modes",
           "design-system-components-select-展示--in-data-table",
-          "design-system-components-select-展示--size-alignment",
-          "design-system-components-select-展示--native-unselected"
+          "design-system-components-select-展示--size-alignment"
         ],
         "設計規格": [
           "design-system-components-select-設計規格--overview",
@@ -1559,8 +1564,7 @@
           "design-system-components-select-設計原則--usage-guidance",
           "design-system-components-select-設計原則--display-mode-rule",
           "design-system-components-select-設計原則--immediate-vs-submit-rule",
-          "design-system-components-select-設計原則--searchable-rule",
-          "design-system-components-select-設計原則--native-select-rule"
+          "design-system-components-select-設計原則--searchable-rule"
         ]
       },
       "openSnapshotIds": [
@@ -1576,7 +1580,8 @@
           "design-system-components-selectmenu-展示--multi-select",
           "design-system-components-selectmenu-展示--button-trigger",
           "design-system-components-selectmenu-展示--option-states",
-          "design-system-components-selectmenu-展示--multi-searchable"
+          "design-system-components-selectmenu-展示--multi-searchable",
+          "design-system-components-selectmenu-展示--space-toggles-multiple"
         ],
         "設計規格": [
           "design-system-components-selectmenu-設計規格--overview",
@@ -1751,7 +1756,8 @@
           "design-system-components-sortablelist-展示--project-views",
           "design-system-components-sortablelist-展示--board-columns",
           "design-system-components-sortablelist-展示--with-end-content",
-          "design-system-components-sortablelist-展示--end-content-press-is-not-row-press"
+          "design-system-components-sortablelist-展示--end-content-press-is-not-row-press",
+          "design-system-components-sortablelist-展示--locked-but-clickable"
         ],
         "設計規格": [
           "design-system-components-sortablelist-設計規格--overview",
@@ -1820,7 +1826,8 @@
         "展示": [
           "design-system-components-switch-展示--modes",
           "design-system-components-switch-展示--with-label",
-          "design-system-components-switch-展示--states"
+          "design-system-components-switch-展示--states",
+          "design-system-components-switch-展示--size-follows-field"
         ],
         "設計規格": [
           "design-system-components-switch-設計規格--overview",
@@ -2007,6 +2014,7 @@
           "design-system-components-treeview-展示--row-actions-keyboard-contract",
           "design-system-components-treeview-展示--row-actions",
           "design-system-components-treeview-展示--delete-handoff",
+          "design-system-components-treeview-展示--empty-folder-accepts-items",
           "design-system-components-treeview-展示--drag-and-drop",
           "design-system-components-treeview-展示--move-from-row-menu",
           "design-system-components-treeview-展示--move-from-row-menu-open"
@@ -2070,5 +2078,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1119
+  "totalStories": 1127
 }

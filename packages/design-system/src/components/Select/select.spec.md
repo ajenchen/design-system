@@ -86,7 +86,7 @@ Select **只有一條實作**,觸控裝置看到的跟桌機一樣:同一個觸�
 - **Toolbar / filter 的選擇**：table 上方的 category filter、sort by、狀態篩選
 - **Table cell 的 inline edit**：工單式 task 的 status / priority / assignee（見下文「即時 vs on-submit」）
 - **選項 label 自帶語意**：國家、類別、時區——使用者看 label 就知道要選什麼，不需要額外 description
-- **選項 10+ 且不需搜尋**：時區、國家這類使用者熟悉的清單，靠捲動瀏覽即可定位（非搜尋模式沒有逐字定位，選項偏多時建議直接開 searchable）
+- **選項十來個、照固定順序好掃**：12 個月份、公司部門（要不要開搜尋見下「Searchable 開啟判斷」；時區、國家這種長清單要開）
 
 ## 何時不用
 
@@ -94,7 +94,7 @@ Select **只有一條實作**,觸控裝置看到的跟桌機一樣:同一個觸�
 |------|------|------|
 | 2-5 個選項且選擇是「決策節點」 | `RadioGroup` | 使用者需要看到全部選項比較——見下「與 RadioGroup 的分界」 |
 | 2-5 個緊湊切換（filter / view mode） | `SegmentedControl` | 更 compact，跟 Button / Input 並排不違和。詳見 `segmented-control.spec.md` |
-| 選項需要多行描述或圖文並列 | `RadioGroup` | Select option 是單行純文字，無法承載複雜排版 |
+| 要逐項讀完描述、互相比較才能選 | `RadioGroup` | Select 的選項可以帶描述、頭像、圖示,但收在清單裡要點開才看得到;攤開比較好讀 |
 | 多選 | `Combobox` | Select 永遠單選 |
 | 布林切換（on / off） | `Switch` | 布林不需要「選一個」的心智模型 |
 
@@ -195,7 +195,7 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 - ❌ **不需要 searchable**：label 是流暢自然語言、品類名稱，且選項數量在捲動可輕鬆掃完的範圍
   - `Electronics`、`Furniture`、`Food`
   - `Draft` / `In progress` / `Done`
-  - 國家英文名（清單不長時捲動即可；注意非搜尋模式無逐字定位，國家這類長清單仍建議開 searchable）
+  - 12 個月份（照固定順序,捲動即可；國家、時區這種長清單要開搜尋,非搜尋模式沒有逐字定位）
 
 ### 次要啟發：選項數量
 
@@ -290,12 +290,12 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 | Prop | 意思 | 指示 | SSOT |
 |---|---|---|---|
-| `loading?: boolean` | **這個值**在讀取 / 驗證 / 儲存(與 Input `loading` 同義) | 觸發點右側、ChevronDown 左邊放列圖示尺寸的 `CircularProgress`(`select.tsx` `chevronEl`;native 分支同;`iconSize` sm/md 16 / lg 20)+ 觸發點 `aria-busy`;選單照常可開可選、與選項多寡無關 | `../Field/field-controls.spec.md`「Loading state」 |
-| `optionsLoading?: boolean` | **選項清單**在抓(2026-09-09 改名自 `loading`) | forward 給 SelectMenu:只在選單內,沒有可顯示選項時一列「載入選項中」訊息列 + listbox `aria-busy`;**觸發點不轉圈**。本機過濾已有選項時保留、遠端搜尋抓資料中舊選項不顯示 | `../SelectMenu/select-menu.spec.md`「Loading」 |
+| `loading?: boolean` | **這個值**在讀取 / 驗證 / 儲存(與 Input `loading` 同義) | 觸發點右側、ChevronDown 左邊放列圖示尺寸的 `CircularProgress`(`select.tsx` `chevronEl`;`iconSize` sm/md 16 / lg 20)+ 觸發點 `aria-busy`;選單照常可開可選、與選項多寡無關 | `../Field/field-controls.spec.md`「Loading state」 |
+| `optionsLoading?: boolean` | **選項清單**在抓(2026-09-09 改名自 `loading`) | forward 給 SelectMenu,只在選單內;**觸發點不轉圈** | `../SelectMenu/select-menu.spec.md`「Loading」 |
 
 拆成兩個 prop 的理由:同一時刻兩顆轉圈的病根是同字兩義(見 select-menu.spec.md「Loading」的世界級對照);沿革原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
-**遠端搜尋**:`filterOption?: boolean`(預設 true)與 `onSearchChange?: (value: string) => void`(2026-09-08 user 拍板「併，然後把所有 select menu 相關問題全部追根究底按著我們的結論處理完」,出處見 `../SelectMenu/select-menu.spec.md`「遠端搜尋」):搜尋在觸發點時本機過濾由 SelectMenu 依受控 `search` 做(一條規則:label 含關鍵字、去頭尾空白、不分大小寫;2026-09-30 自本元件與 Combobox 各一份收回,`../SelectMenu/select-menu.spec.md`「遠端搜尋」段首),遠端搜尋傳 `filterOption={false}` 就不過濾、伺服器回什麼列什麼;搜尋字經 `onSearchChange` 回呼(含關閉時清空),並以受控 `search` 交給 SelectMenu。`suggestions?: SelectOption[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)三個 prop 機械 forward(2026-09-09):關鍵字空時列建議群組(必有標題)、抓資料中舊清單不顯示、沒建議也沒在載入時顯示提示列;從建議選到的值 `selectedOpt` 同時回查 `options` 與 `suggestions`。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
+**遠端搜尋**(`filterOption` / `onSearchChange` / `suggestions` / `suggestionsLabel` / `searchHintText`):原樣轉給 SelectMenu,規則與 user 原話住 `../SelectMenu/select-menu.spec.md`「遠端搜尋」「Suggestions」。Select 自己只多一件:從建議選到的值 `selectedOpt` 同時回查 `options` 與 `suggestions`。
 
 ---
 

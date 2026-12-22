@@ -214,11 +214,11 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 這是離散的兩組配對，不存在中間值，不需要公式推導。判斷依據是元件自身的 size prop 對應到哪個 field-height token，與全域 density 設定無關（density 只負責等比放大 field-height 的 px 值）。
 
-**Stroke icon 尺寸的下限是 12px**（出現在 Checkbox 等指示器容器內部）。Filled indicator（如 Radio 的實心圓點）不受此限制——實心形狀在任何尺寸都清晰可辨。
+**Stroke icon 尺寸的下限是 12px**（例外見下表；出現在 Checkbox 等指示器容器內部）。Filled indicator（如 Radio 的實心圓點）不受此限制——實心形狀在任何尺寸都清晰可辨。
 
 ### 跨 regime pointer index(2026-05-18 codify per user audit「確保 SSOT 不偏移」)
 
-本 Icon Size Tier 段是 DS-wide icon size SSOT 的**主索引**。下列 8 個 carve-out 是別律 owner:
+本 Icon Size Tier 段是 DS-wide icon size SSOT 的**主索引**。下列 carve-out 是別律 owner:
 
 | Carve-out owner | File | Rule | Rationale cite |
 |---|---|---|---|
@@ -226,8 +226,9 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | Avatar 內 icon | `components/Avatar/avatar.spec.md`「內部元素比例」 | `round_even(size × 0.6)` formula | Material / Apple HIG |
 | Empty illustration | `components/Empty/empty.tsx`(LucideIcon 分支包 `<Avatar size={48}>`) | Avatar 48 wrap → icon 28(Avatar formula derived)| Empty-state canonical |
 | FileViewer thumb | `components/FileViewer/file-viewer.tsx#Filmstrip`(`THUMB_SIZE` 與 `FileText size={20}`) | thumb 64 → icon 20(file-type indicator hardcode 無公式)| Thumbnail UI 慣例 |
-| CircularProgress | `components/CircularProgress/circular-progress.tsx:85` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
+| CircularProgress | `components/CircularProgress/circular-progress.tsx#strokeWidth` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
 | Steps indicator icon | `components/Steps/steps.tsx#INDICATOR_ICON_SIZE` | `INDICATOR_ICON_SIZE {sm:0, md:16, lg:20}`(sm 因圓圈 8px 太小)| Indicator-internal |
+| 有字按鈕的下拉箭頭 | `components/Button/button.spec.md`「下拉箭頭的尺寸」 | xs / sm / md 10、lg 12 | user 2026-11-28 核准(原話住該段) |
 | Slider thumb/track | `components/Slider/slider.spec.md`「視覺規格(單一組,不隨 size 變)」 | thumb 16 / track 4px 固定不隨 size 變(視覺 single tier)| Material 3 / iOS / Ant / Radix 固定 thumb | <!-- @benchmark-unverified -->
 | Checkbox/Switch check | `components/Checkbox/checkbox-box.tsx#checkIconSize` + `components/Switch/switch.tsx#switchMeta`(`sizes.*.iconSize`) | `{sm:12, md:12, lg:16}` form-control internal + stroke 下限 12 | iOS HIG / Material 3 / Polaris | <!-- @benchmark-unverified -->
 
@@ -239,11 +240,11 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 size 直接對應：
 
-| Field size | Tag size | Tag 高度 | Tag padding (四邊等距;SSOT `Field/field-wrapper.tsx` `fieldTagInsetX/Y`) |
+| Field size | Tag size | Tag 高度 | Tag padding(標準密度 / 寬鬆密度;四邊等距,SSOT `Field/field-wrapper.tsx` `fieldTagInsetX/Y`) |
 |---|---|---|---|
-| sm | sm | 20px(`--tag-height-sm`) | (field-height-sm − 2px − tag-height-sm) / 2 = 3px |
-| md | md | 24px(`--tag-height-md`) | (field-height-md − 2px − tag-height-md) / 2 = 3px |
-| lg | lg | 24px(`--tag-height-lg`) | (field-height-lg − 2px − tag-height-lg) / 2 = 5px |
+| sm | sm | 20px(`--tag-height-sm`) | (field-height-sm − 2px − tag-height-sm) / 2 = 3px / 5px |
+| md | md | 24px(`--tag-height-md`) | (field-height-md − 2px − tag-height-md) / 2 = 3px / 5px |
+| lg | lg | 24px(`--tag-height-lg`) | (field-height-lg − 2px − tag-height-lg) / 2 = 5px / 7px |
 
 公式扣 2px 邊框(2026-09-15 像素實測修正,詳 `components/Tag/tag.spec.md`「圓角與間距」):padding 量在邊框內側,不扣會四邊差 1px。
 
@@ -269,10 +270,10 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 | ❌ 反例 | ✓ canonical |
 |---------|-------------|
-| `<header className="h-16">`(64px 硬寫) | `<header className="h-[var(--chrome-header-height)]">` |
+| `<header className="h-16">`(64px 硬寫) | `<ChromeHeader>`(高度已內建) |
 | Sidebar 48、top bar 56、page header 64(跨元件不一致) | 全部 `--chrome-header-height`(md=48 / lg=56),density 自動聯動 |
 
-**產品可讀(對齊用)、不可覆寫**:DS 沒有「頁首」元件,產品的頁首是自己排的,照上表右欄讀這顆才會跟側欄頂部同高;產品不改它的值。分類表該列 `product: "read"`。來源:本段 2026-04-21 的 canonical 本來就給了產品寫法;2026-11-10 token 決策頁(AI 寫給 user 的題目)第 5 題附註寫明「照本段登記成產品可讀、要改成不給讀說一聲即可」,user 當天的回覆沒有提到標頭高 —— 視為未推翻(AI 推導,不是 user 拍板)。
+**產品可讀(對齊用)、不可覆寫**:產品頁首用 `ChromeHeader`(高度已內建,跟側欄頂部同高;手刻會被檢查擋下);別的東西要跟它對齊時可以讀這顆,不改它的值。分類表該列 `product: "read"`。來源:本段 2026-04-21 的 canonical 本來就給了產品寫法;2026-11-10 token 決策頁(AI 寫給 user 的題目)第 5 題附註寫明「照本段登記成產品可讀、要改成不給讀說一聲即可」,user 當天的回覆沒有提到標頭高 —— 視為未推翻(AI 推導,不是 user 拍板)。
 
 **跟哪一軸切換(照現行程式記錄,不是新規定)**:外框標頭高跟**控制項大小這一軸**走 —— 切換它的是 `data-ui-size`,以及兩軸便捷開關 `data-density`(同一個元素同時帶 `data-ui-size` 時只看 `data-ui-size`);**版面間距那一軸 `data-layout-space` 不切換它**(`uiSize.css` 寬鬆密度段與鎖回標準密度段的選擇器)。lg 分頁高 `--tab-height-lg` 寫成 `var(--chrome-header-height)`(`components/Tabs/tabs.css`「衍生值」段),所以跟著同一軸。浮層標頭(`patterns/overlay-surface` 的 SurfaceHeader)不讀這顆,高度 = 最高的子元素 + 上下各一個 `--layout-space-tight`(`overlay-surface.tsx` 檔頭「Padding-based sizing」),上下內距跟**版面間距那一軸**走 —— 兩軸同檔時兩者相等(48 / 56),兩軸不同檔時不相等。兩種標頭各照各的軸算,住處 = `../density/density.spec.md`「標頭高各跟哪一軸」(稽核 R7-09 第 (2) 點),本段不重述。【AI 推導 2026-11-15:照現行程式行為寫下,user 沒有決定過哪一軸;2026-12-06 與 density.spec.md 對齊,原本這裡寫「還沒有人定過」與該段矛盾,BL-266】
 
@@ -292,106 +293,12 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 **為什麼 48 不 56 / 64**:
 - Material App Bar 56dp(mobile)/ 64dp(desktop);Airbnb 主站 header 80px;Shopify 64px <!-- @benchmark-unverified -->
 - 本 DS 選 **48px @ md / 56px @ lg** 取「密集工具型產品」的下限(Linear / Figma / Notion 主 chrome 40-52px),給主內容區留更多 vertical space
-- 跟 Button-lg + Field-lg 高度(40 / 36)拉出視覺 hierarchy — chrome 高於任何 row control,但不壓迫內容
-
-### Chrome header 選型 canonical(2026-04-22 v5 整合,**DS-wide SSOT entry point**)
-
-**本節是 DS-wide chrome header 設計選型的入口**。任何新 chrome surface(modal / toolbar / sidebar / banner)的 header 實作都從這裡開始判斷。
-
----
-
-#### Decision tree(必走)
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Q: 這個 chrome header 會不會附小標 / 說明?              │
-│    (標題本身單行截斷)                                      │
-└──────────────┬──────────────────────────────────────────────┘
-               │
-      ┌────────┴────────┐
-      │                 │
-      ▼                 ▼
-    不會               會 / 可能有
-      │                 │
-      ▼                 ▼
- 【Fixed-height】     【Padding-based】
-  剛性宣告 chrome    彈性宣告 chrome
-  不會 grow          會隨內容 grow
-      │                 │
-      ▼                 ▼
-  h-[var(--chrome-      overlay family:
-   header-height)]     用 SurfaceHeader(見下)
-  + items-center       非 overlay:
-                       py-[var(--layout-space-tight)]
-                       + data-unbounded slot trick
-```
-
----
-
-#### 2 種 pattern 對照
-
-| Pattern | CSS | 語義宣告 | 適用場景 |
-|---------|-----|---------|---------|
-| **Fixed-height**(剛性)| `h-[var(--chrome-header-height)]` + `items-center` | 「content 永遠單行固定結構,不會 grow」 | Sidebar / FileViewer toolbar / FileViewer InfoPanel / app top bar / page header |
-| **Padding-based**(彈性)| `py-[var(--layout-space-tight)]` + unbounded slot trick | 「content 可以 grow — 小標 / 說明」 | Dialog / Sheet / Popover / Coachmark header + footer |
-
-**兩個 pattern 在單行 content 下視覺等效(Dialog / Sheet 是 48/56;Popover / Coachmark 版面間距鎖 md,是 45,`../density/density.spec.md`「Tier alignment」),但語義不同 — 選錯違反元件設計意圖**。
-
----
-
-#### 世界級對照(8 家 DS 同一 split pattern)
-
-| DS | Fixed-height 實例 | Padding-based 實例 |
-|----|-------------------|-------------------|
-| Material M3 | AppBar 56/64 dp | Dialog min-height + padding | <!-- @benchmark-unverified -->
-| Polaris | TopBar 56px | Modal padding-based |
-| Atlassian | global nav / top bar | Modal padding |
-| Carbon(IBM)| UIShell 48px | Modal |
-| Ant Design | Layout.Header | Modal(支援 subtitle prop)|
-| Apple HIG | NavigationBar(compact)| Alert padding + NavBar large title grow |
-| GitHub Primer | PageHeader | Dialog padding |
-| VS Code / Figma | Activity Bar / toolbar | — |
-
-**結論**:我方 "fixed / padding split" 是 8/8 世界級共通 pattern。
-
----
-
-#### 本 DS 當前分類
-
-- **Fixed-h**:Sidebar header / FileViewer toolbar + InfoPanel header / app top bar(grep verify;Sidebar footer 隨內容,不屬此類)
-- **Padding-based**(via SurfaceHeader/Footer):Dialog / Sheet / Popover / Coachmark header + footer
-- **獨立 banner family**(不屬 chrome canonical):Notice / Alert / Toast(`px-4 py-3` fixed)
-
-**一致性原則**:同元件不切換 pattern(FileViewer toolbar 永遠 fixed / Dialog 永遠 padding-based)。
-
----
-
-#### Overlay family 的 padding-based 實作
-
-Overlay family 套 v5 `data-unbounded` slot trick(Button unbounded → SurfaceHeader 套負 my calc → 視覺 / a11y / 幾何同時對齊 chrome-header-height)。**完整細節**:`patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
-
----
-
-#### 選錯的後果(驗證 decision tree 的重要性)
-
-- **Fixed-height 套到能 grow 的 chrome**(e.g. 把 Dialog 改 fixed-h 48):DialogDescription 被剪切 → 違反 modal 作為完整決策 context 的職責
-- **Padding-based 套到剛性 chrome**(e.g. 把 Sidebar header 改 padding-based):高度會變成內容驅動，違反 sidebar 的固定 chrome contract
-- **overlay 用 xs dismiss(size 而非 layout-slot trick)**:按鈕本身被縮到 24,**與 overlay chrome 的比例不協調**(chrome 的 dismiss 是 `sm` = 28)。**問題在比例,不在 a11y** —— 24 正好等於本檔「元件高度地板」段訂的最小值,沒有低於任何我們採用的門檻(2026-09-24 更正前的舊句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);我們做的是 web component,尺寸以滑鼠指標的精度為前提(user 2026-09-24 裁示,原話(逐字)「此外我們在做的是web component ，你他媽不要一直拿觸控裝置的設計原則來規範吧？滑鼠的指標是可以比手指頭精細很多的欸」,對話紀錄 b1e3fe19 第 195769 行〔UD-J47〕),不以觸控尺寸建議作依據。v5 trick 同時保視覺 + 幾何:layout 只佔 24,視覺與命中仍是 `sm` 的 28
-
----
-
-#### 新元件 chrome 建立 checklist
-
-建新 surface with chrome header 前必過:
-1. ☐ 跑 decision tree:header 會 grow 嗎?(會不會附小標 / 說明?)
-2. ☐ 選 pattern:fixed-h OR padding-based
-3. ☐ 若 fixed-h:用 `h-[var(--chrome-header-height)]` + items-center,不自訂高度
-4. ☐ 若 padding-based + overlay family:直接用 SurfaceHeader / SurfaceFooter primitive(繼承 v5 trick)
-5. ☐ 若 padding-based + 非 overlay(少見):自行 `py-tight`,操作鈕往外溢出一半用底層寫法 `line-bleed-[<子層高>]/[<錨線>]`(能包一層格子就用 `line-slot`;`../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」),不手寫 `my-[calc(...)]`,並在 spec 記錄 rationale
-6. ☐ Dismiss button:overlay 用 `<Button dismiss size="sm" data-dismiss />`(native sm,trick 自動套);notification banner 用 `<Button dismiss size="xs" />`(family 特化)
-
-**SSOT 入口**(本節即入口):`tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」
+- 跟 lg 按鈕與欄位的高度(標準 36 / 寬鬆 40)拉出視覺 hierarchy — chrome 高於任何 row control,但不壓迫內容
 - Density lg 模式下 56px 對齊 Material 桌面 app bar 的舒適呼吸 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
+
+### Chrome header 選型 canonical
+
+標頭固定高還是靠內距撐、怎麼選、檢查清單:`../../patterns/header-canonical/header-canonical.spec.md`「Chrome header 選型 canonical」。本檔只管 `--chrome-header-height` 這顆 token 的值與讀者。
 
 ---
 
@@ -426,7 +333,7 @@ className={cn(
 
 `aspect-square` 鎖 width=height(從 `h-field-X` 來)。`p-0` override base 的 `px-3`。SVG flex-center 自動視覺置中。**0 magic number / 0 公式 / 0 border-deduction** — 任何 size / icon 都自然正方形。
 
-**邊界(非 1:1 viewBox icon / RTL)**:容器寬恆等高、`p-0` 四邊對稱,flex 置中對任意 icon viewBox 比例與 RTL 方向皆不變形,無需特例。
+**邊界(非 1:1 viewBox icon)**:容器寬恆等高、`p-0` 四邊對稱,flex 置中對任意 icon viewBox 比例都不變形,無需特例。
 
 ### 為什麼選 padding-free 派(2026-04-25 從 padding-formula 派切換)
 
@@ -464,9 +371,6 @@ const ICON_ONLY_PX = {
   sm: 'px-[calc((var(--field-height-sm)-16px)/2)]',  // 沒扣 border 2px → SVG 14×16
   md: 'px-[calc((var(--field-height-md)-16px-2px)/2)]', // 即使扣了 still magic number
 }
-
-// ✅ 對:padding-free
-const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 ```
 
 ---
@@ -478,7 +382,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 | ❌ 場景 | 正解 | Owner 段落 |
 |---|---|---|
 | 互動元件高度 < 24px | 重新檢視容器佈局,不縮元件 | 「元件高度地板」 |
-| chrome 區域硬寫高度(`h-16` 等) | `h-[var(--chrome-header-height)]` | 「Canonical 意圖(AR47)」 |
+| chrome 區域硬寫高度(`h-16` 等) | `<ChromeHeader>` | 「Canonical 意圖(AR47)」 |
 | iconOnly 用 padding 公式 | `ICON_ONLY_BASE` padding-free | 「Icon-only 元件的 padding canonical」 |
 | Tabs 高度借用 field-height / table-row | `--tab-height-*`(概念獨立) | 「Tab Height」 |
 | 新 field-height 消費者 default ≠ md | default `md`;偏離必寫 rationale | 「硬規則」+「偏離 rationale 格式」 |

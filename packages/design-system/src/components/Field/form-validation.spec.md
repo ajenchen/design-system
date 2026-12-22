@@ -18,7 +18,7 @@
 
 新建不看填了沒、填對沒,一律 enabled——不讓使用者猜「為什麼按不了」。更新用 disabled 明確表達「沒改就不用存」,有變更才亮起來。
 
-**需要填的欄位只有一個**(2026-11-17,上表第三列):
+**需要填的欄位只有一個**(2026-11-17,上表第三列;例外:AI 決策卡恆可按,見 `../AgentPanel/agent-decision-card.spec.md`「步進」):
 - **判準(兩條都要成立)**:① 需要填的欄位只有一個 —— 任何欄位控件都算(Field 家族,`field-controls.spec.md`);Switch / Slider 永遠有值,不會成為擋住送出的原因,不算;附件鈕、格式工具列不是在填資料,不算。② 唯一擋住送出的原因是它沒有值。判準看性質、不看名稱(留言、回覆、對話輸入盒都只是例子)。
 - **行為**:空白時停用;格式、長度等其他條件一律可按,按下時在欄位下方顯示錯誤(Field `error`,同下方「Submit 驗證」),不用 Toast。送出後欄位變空、送出鈕因此停用的那一刻,焦點照樣留在送出鈕(下方「送出鈕的焦點」)。
 - **寫法**:`useFormValidation({ soleRequiredField: '<那一欄>' })`,送出鈕照常接 `disabled={form.submitDisabled}` —— 停用條件由 hook 算,不在各處手寫 `!value.trim()`(下方「可執行層」)。「沒有值」= null / undefined / 只有空白的字串 / 空陣列(或每一項都沒有值);控件的沒有值若是值域內的某個值(Rating 的 0 = 未評分,`../Rating/rating.spec.md`「邊界案例」),寫 `soleRequiredField: { name: 'rating', emptyValue: 0 }`。只收一個值、不收判斷式 —— 停用條件只限空白,判斷式會讓格式檢查混進來。可與 `intent: 'update'` 並用(沒改或空白都停用)。

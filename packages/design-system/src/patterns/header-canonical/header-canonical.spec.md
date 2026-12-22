@@ -43,9 +43,106 @@ benchmark:
 | Family | 實作 | Consumer | Spec home |
 |---|---|---|---|
 | **A. Padding-based**(overlay)| `py-[var(--layout-space-tight)]` + `data-unbounded` slot trick;高度由內容決定但對齊 `--chrome-header-height` | DialogHeader / SheetHeader / PopoverHeader / 未來 Drawer | `patterns/overlay-surface/overlay-surface.spec.md`(L1 SSOT)+ 本 spec(cross-family canonical) |
-| **B. Fixed-height**(chrome)| `h-[var(--chrome-header-height)]` + `items-center`,剛性高度 | SidebarHeader / FileViewer Toolbar / FileViewer InfoPanel / Page top bar(Calendar 工具列 2026-11-27 移到格子區的框外、改成一列 sm 控件,同表格上方的工具列,不再是這一家;`../../components/Calendar/calendar.spec.md`「外殼」「工具列」) | `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「2 種 pattern 對照」Fixed-height 列 + 本 spec(cross-family canonical) |
+| **B. Fixed-height**(chrome)| `h-[var(--chrome-header-height)]` + `items-center`,剛性高度 | SidebarHeader / FileViewer Toolbar / FileViewer InfoPanel / Page top bar(Calendar 工具列 2026-11-27 移到格子區的框外、改成一列 sm 控件,同表格上方的工具列,不再是這一家;`../../components/Calendar/calendar.spec.md`「外殼」「工具列」) | 本檔「Chrome header 選型 canonical」的「2 種 pattern 對照」Fixed-height 列(cross-family canonical) |
 
-**為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(對齊 `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「Decision tree(必走)」)。
+**為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(判斷見下方「Chrome header 選型 canonical」的「Decision tree(必走)」)。
+
+## Chrome header 選型 canonical(2026-04-22 v5 整合;2026-12-22 自 uiSize.spec.md 搬來)
+
+**這裡是選標頭的唯一入口**。任何新 chrome surface(modal / toolbar / sidebar / banner)的 header 實作都從這裡開始判斷。
+
+---
+
+### Decision tree(必走)
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Q: 這個 chrome header 會不會附小標 / 說明?              │
+│    (標題本身單行截斷)                                      │
+└──────────────┬──────────────────────────────────────────────┘
+               │
+      ┌────────┴────────┐
+      │                 │
+      ▼                 ▼
+    不會               會 / 可能有
+      │                 │
+      ▼                 ▼
+ 【Fixed-height】     【Padding-based】
+  剛性宣告 chrome    彈性宣告 chrome
+  不會 grow          會隨內容 grow
+      │                 │
+      ▼                 ▼
+  h-[var(--chrome-      overlay family:
+   header-height)]     用 SurfaceHeader(見下)
+  + items-center       非 overlay:
+                       py-[var(--layout-space-tight)]
+                       + data-unbounded slot trick
+```
+
+---
+
+### 2 種 pattern 對照
+
+| Pattern | CSS | 語義宣告 | 適用場景 |
+|---------|-----|---------|---------|
+| **Fixed-height**(剛性)| `h-[var(--chrome-header-height)]` + `items-center` | 「content 永遠單行固定結構,不會 grow」 | Sidebar / FileViewer toolbar / FileViewer InfoPanel / app top bar / page header |
+| **Padding-based**(彈性)| `py-[var(--layout-space-tight)]` + unbounded slot trick | 「content 可以 grow — 小標 / 說明」 | Dialog / Sheet / Popover / Coachmark header + footer |
+
+**兩個 pattern 在單行 content 下視覺等效(Dialog / Sheet 是 48/56;Popover / Coachmark 版面間距鎖 md,是 45,`../../tokens/density/density.spec.md`「Tier alignment」),但語義不同 — 選錯違反元件設計意圖**。
+
+---
+
+### 世界級對照(8 家 DS 同一 split pattern)
+
+| DS | Fixed-height 實例 | Padding-based 實例 |
+|----|-------------------|-------------------|
+| Material M3 | AppBar 56/64 dp | Dialog min-height + padding | <!-- @benchmark-unverified -->
+| Polaris | TopBar 56px | Modal padding-based |
+| Atlassian | global nav / top bar | Modal padding |
+| Carbon(IBM)| UIShell 48px | Modal |
+| Ant Design | Layout.Header | Modal(支援 subtitle prop)|
+| Apple HIG | NavigationBar(compact)| Alert padding + NavBar large title grow |
+| GitHub Primer | PageHeader | Dialog padding |
+| VS Code / Figma | Activity Bar / toolbar | — |
+
+**結論**:我方 "fixed / padding split" 是 8 家中 7 家的共通 pattern。
+
+---
+
+### 本 DS 當前分類
+
+- **Fixed-h**:Sidebar header / FileViewer toolbar + InfoPanel header / app top bar(grep verify;Sidebar footer 隨內容,不屬此類)
+- **Padding-based**(via SurfaceHeader/Footer):Dialog / Sheet / Popover / Coachmark header + footer
+- **獨立 banner family**(不屬 chrome canonical):Notice / Alert / Toast(`px-4 py-3` fixed)
+
+**一致性原則**:同元件不切換 pattern(FileViewer toolbar 永遠 fixed / Dialog 永遠 padding-based)。
+
+---
+
+### Overlay family 的 padding-based 實作
+
+Overlay family 套 v5 `data-unbounded` slot trick(Button unbounded → SurfaceHeader 套負 my calc → 視覺 / a11y / 幾何同時對齊 chrome-header-height)。**完整細節**:`../overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
+
+---
+
+### 選錯的後果(驗證 decision tree 的重要性)
+
+- **Fixed-height 套到能 grow 的 chrome**(e.g. 把 Dialog 改 fixed-h 48):DialogDescription 被剪切 → 違反 modal 作為完整決策 context 的職責
+- **Padding-based 套到剛性 chrome**(e.g. 把 Sidebar header 改 padding-based):高度會變成內容驅動，違反 sidebar 的固定 chrome contract
+- **overlay 用 xs dismiss(size 而非 layout-slot trick)**:按鈕縮到 24,跟 overlay chrome 的比例不協調;理由與 user 原話見 `../overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」
+
+---
+
+### 新元件 chrome 建立 checklist
+
+建新 surface with chrome header 前必過:
+1. ☐ 跑 decision tree:header 會 grow 嗎?(會不會附小標 / 說明?)
+2. ☐ 選 pattern:fixed-h OR padding-based
+3. ☐ 若 fixed-h:用 `h-[var(--chrome-header-height)]` + items-center,不自訂高度
+4. ☐ 若 padding-based + overlay family:直接用 SurfaceHeader / SurfaceFooter primitive(繼承 v5 trick)
+5. ☐ 若 padding-based + 非 overlay(少見):自行 `py-tight`,操作鈕往外溢出一半用底層寫法 `line-bleed-[<子層高>]/[<錨線>]`(能包一層格子就用 `line-slot`;`../element-anatomy/element-anatomy.spec.md`「第一行中線」),不手寫 `my-[calc(...)]`,並在 spec 記錄 rationale
+6. ☐ Dismiss button:overlay 用 `<Button dismiss size="sm" data-dismiss />`(native sm,trick 自動套);notification banner 用 `<Button dismiss size="xs" />`(family 特化)
+
 
 ## 可裝任意內容的容器:標頭與底部能力等價(2026-12-11,BL-427)
 

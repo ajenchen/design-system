@@ -113,8 +113,8 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | | |
 |--|--|
 | **允許 variant** | primary、secondary、tertiary、text(`link` 不屬於操作列;`link` 的三種樣子各自用在哪裡見 `../../components/Button/button.spec.md` Variant 表與「連結的三種樣子」)。**啟用態(on/checked)不是 variant** —— 由 `pressed` prop 表達(產生 `data-state=on`) |
-| **Variant 選擇** | 以有框 variant（primary、secondary、tertiary）為主,`text` 用於視覺重量最低的輔助操作。有框操作定義「這是操作區的重心」,text 是補充,不是預設。可切換按鈕維持其 variant + 加 `pressed` toggle(非換成 checked variant) |
-| **全局排序** | 先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左（工具層永遠在業務層右側，見第二節）。正確排序後有框操作自然在前、text 在後，不需要額外的集中規則。切換按鈕（維持 variant + `pressed` toggle）依預設（未啟用）狀態的 variant 決定排序位置 |
+| **Variant 選擇** | 以有框 variant（primary、secondary、tertiary）為主,`text` 用於視覺重量最低的輔助操作。有框操作定義「這是操作區的重心」,text 是補充,不是預設。業務操作帶字預設 `tertiary`;整排都是工具(純圖示,或帶字的也全部無框)→ `text`,見三之一。可切換按鈕維持其 variant + 加 `pressed` toggle(非換成 checked variant) |
+| **全局排序** | 先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左（工具層永遠在業務層右側，見第二節）。靠左時由左到右遞減（有框在前、text 在後），靠右時鏡像（text 在左、有框靠右），不需要額外的集中規則。切換按鈕（維持 variant + `pressed` toggle）依預設（未啟用）狀態的 variant 決定排序位置 |
 | **danger 位置** | `danger` 不影響跨 variant 排序。同 variant 內，danger 排在非 danger 之後（遠離主要焦點）。`primary+danger` 不受此規則影響——在刪除確認等場景中，破壞性操作本身就是主要動作 |
 | **danger 可見性** | 破壞性操作預設收進溢出選單。只有同時滿足**高頻**（使用者每次進入此畫面都可能用到）且**可逆**（有 undo 或垃圾桶機制）時，才值得攤開為可見按鈕。頻率不夠高或不可逆的破壞性操作，攤開只會增加誤觸風險 |
 | **功能性分群** | 排序完成後，依功能關係在適當位置加分隔線形成群組；**不要先定義群組再各自排序**（會導致多個 primary 競爭焦點） |
@@ -173,8 +173,8 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 
 | 脈絡暗示可點？ | 代表場景 | 選 |
 |----------------|----------|-----|
-| ✅ 是 | Toolbar、Table row hover、Card 的 action 區、已標記的 button group、Sidebar 內部操作 | **text** |
-| ❌ 否 | Dialog footer、Empty state、Form 主區塊的次要動作、獨立頁面中孤立出現的 dropdown trigger | **tertiary** |
+| ✅ 是 | Toolbar 的工具類按鈕、Table row hover、Card 的 action 區、已標記的 button group、Sidebar 內部操作 | **text** |
+| ❌ 否 | Dialog footer、Empty state、Form 主區塊的次要動作、獨立頁面中孤立出現的帶字 dropdown trigger | **tertiary** |
 
 **為什麼**：若脈絡已經暗示可點，每顆按鈕再自帶框 = 視覺雜訊重複，搶走主要焦點；若脈絡沒暗示，`text` 按鈕會被當成純文字標籤看不見。
 
@@ -188,7 +188,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | Empty state 的次要 CTA | **tertiary** | 按鈕漂浮在空白中，無脈絡線索 |
 | Dropdown trigger（Sort by ↓）在 Toolbar 內,同一排的帶字鈕都無框 | **text** | 借用 Toolbar 脈絡 |
 | 帶字的 Dropdown trigger 在 Toolbar 內,同一排已有帶框的帶字鈕(行事曆「今天」) | **tertiary**(不帶 `pressed`) | 見下方推論「同一排的帶字鈕不混框」 |
-| Dropdown trigger 獨立出現在 page header | **tertiary** | 沒有 Toolbar 脈絡包覆，需自帶框 |
+| 帶字的 Dropdown trigger 獨立出現在 page header | **tertiary** | 沒有 Toolbar 脈絡包覆，需自帶框（純圖示的照純動作工具 → `text`） |
 | 可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態(純圖示,或同一排的帶字鈕都無框) | **text** | 借用 Toolbar 脈絡 |
 
 ### 推論
@@ -270,7 +270,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 
 **例外**（2026-12-17 user 定案：協調者問「孤立檢查要照這一版的例外條文改嗎?」，user 回「「可以」」）：沒有外框、字的寬度固定的下拉按鈕（例：段落樣式，寬度照最長的選項）。目前的字較短時，字和箭頭中間會空一段，箭頭可能比自己的字更靠近旁邊的按鈕，所以兩側的線都屬理由 2（邊界看不見），可以都留。縮成圖示時，照只有圖示的按鈕判。
 
-**落點歸屬（誰放這條線）**：由 DS 元件自動放，consumer 零自刻。已落地：浮層標題列（SurfaceHeader 右側按鈕位 —— Dialog / Sheet / Popover / DataTable 狀態面板共用，`../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」）、Notice 家族（`notice.tsx`，Alert / Toast 共用同一基座因此行為一致）、ButtonGroup（`ButtonDivider`）。Consumer 自刻是「漏放 / 幾何漂移」的根因。
+**落點歸屬（誰放這條線）**：由 DS 元件自動放，consumer 零自刻。已落地：浮層標題列（SurfaceHeader 右側按鈕位 —— Dialog / Sheet / Popover / DataTable 狀態面板共用，`../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」）、Notice 家族（`notice.tsx`，Alert / Toast 共用同一基座因此行為一致）、ButtonGroup（`ButtonDivider`）、`Toolbar`（第二個 `ToolbarGroup` 起自動一條）。Consumer 自刻是「漏放 / 幾何漂移」的根因。
 
 **切換按鈕**：`text` + `pressed` toggle——依預設（未啟用）狀態決定位置與分隔線；切為啟用（`pressed=true`）時不移動、不調整分隔線（啟用態不是 variant，見三節）。
 
@@ -327,7 +327,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 規則：
 - 溢出附著在所屬群組末端（左側直接接該群組按鈕，無分隔線），只收納該群組的項目
 - 溢出右側必須加分隔線（群組溢出邊界，見第五節）
-- 不與末端溢出混用——避免使用者分不清各個 ··· 的範疇。**收合鈕的圖示表達那一群、讀屏名稱帶群組名,⋯ 只給末端溢出**(例:格式群 ∨「更多格式」、插入群 +「更多插入」= `action-bar.stories.tsx` 範例與 `useOverflowCollapse` 每群的 `trigger: { label, icon }`)。依據:user 152 決策頁第 13 題條件核准,原話(問句):「你確定有仔細研究過 action group 的設計原則？確定有研究過就照建議確保符合ds一致的設計語言」(交接資料夾 `notes/decisions/decide152-db/answers/latest.json` `q14`);查證判讀 = AI:Microsoft Ribbon 每群宣告自己的 `Header` 與 `SmallImageSource`、放不下時整群收成一顆下拉鈕(<https://learn.microsoft.com/en-us/previous-versions/ff701790(v=vs.110)>「When a group is collapsed into a drop-down button, its largest size variation is shown when the drop-down is opened.」);CKEditor 5 分群下拉可設 icon 與 label,沒設才用三點(<https://ckeditor.com/docs/ckeditor5/latest/getting-started/setup/toolbar.html>「If no icon is specified, `'threeVerticalDots'` will be used as a default.」);Adobe Spectrum ActionGroup 一個群組收合時進「more actions menu」,可選取的群組收合時改顯示代表圖示(<https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html>「The icon displayed in the dropdown menu button when a selectable ActionGroup is collapsed.」)—— 只有一個溢出時「更多」不會混淆,同一列多群各自收合時才要分群圖示
+- 不與末端溢出混用——避免使用者分不清各個 ··· 的範疇。**收合鈕的圖示表達那一群、讀屏名稱帶群組名,⋯ 只給末端溢出**,圖示 = `MoreVertical`(直的三點;示意圖的 ⋯ 只是代號,`MoreHorizontal` 只給路徑收合)(例:格式群 ∨「更多格式」、插入群 +「更多插入」= `action-bar.stories.tsx` 範例與 `useOverflowCollapse` 每群的 `trigger: { label, icon }`)。依據:user 152 決策頁第 13 題條件核准,原話(問句):「你確定有仔細研究過 action group 的設計原則？確定有研究過就照建議確保符合ds一致的設計語言」(交接資料夾 `notes/decisions/decide152-db/answers/latest.json` `q14`);查證判讀 = AI:Microsoft Ribbon 每群宣告自己的 `Header` 與 `SmallImageSource`、放不下時整群收成一顆下拉鈕(<https://learn.microsoft.com/en-us/previous-versions/ff701790(v=vs.110)>「When a group is collapsed into a drop-down button, its largest size variation is shown when the drop-down is opened.」);CKEditor 5 分群下拉可設 icon 與 label,沒設才用三點(<https://ckeditor.com/docs/ckeditor5/latest/getting-started/setup/toolbar.html>「If no icon is specified, `'threeVerticalDots'` will be used as a default.」);Adobe Spectrum ActionGroup 一個群組收合時進「more actions menu」,可選取的群組收合時改顯示代表圖示(<https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html>「The icon displayed in the dropdown menu button when a selectable ActionGroup is collapsed.」)—— 只有一個溢出時「更多」不會混淆,同一列多群各自收合時才要分群圖示
 
 ### 共通規則
 
@@ -375,7 +375,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 | 下限 = 越小越好:取「縮到這個寬時顯示出來的內容,在這個情境還能接受」;每個地方可以不同 | 下限**不必由最長的內容推出來**;內容越可控、越短,下限可以越小。搜尋框 = 放大鏡 + 內距 + 能完整顯示提示字(能接受的條件 = 看得到要搜什麼):sm 欄位 chrome 50px + 提示字寬;示範最長提示字「搜尋商品 / SKU」整顆需 146px → 取 Tailwind 刻度 160px(`min-w-40`)。標題:**預設** 160px(`min-w-40`;約議題編號 + 3 個字,與搜尋框下限同值)—— user 2026-12-04 定(候選 120 / 160 / 240 與實量由 AI 擬,協調者建議 160),原話「標題可以照你建議」;**各處可以改**:DS 元件裡的標題列把下限開成參數(行事曆 `titleMinWidth`,預設 128 —— 行事曆的標題可預測、不共用 160,`../../components/Calendar/calendar.spec.md`「工具列」標題條),示範頁的值只在 `stories-helpers/scene/title-row.ts` 一個常數,產品端自己的標題列照本列原則自訂 | 原則出處 = user 2026-12-04 傍晚兩則(逐字;都是問句,協調者整理成原則記在 b160 決策紀錄「D13 原則(user)」,user 未另行反對):「我覺得每個地方的標題下限其實可以不一樣吧？而且應該很有需求吧？像這種月曆的標題都短短吧,且完全可以預測最長會是多寬，不可能共用常數吧？標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」「下限不一定要由最長的內容推出來吧？ 最小寬度通常越小越好 取決於到底該長度所顯示的內容的呈現在該情況是否是可以接受的吧？ 所以當內容越可控且普遍較短，那就可以調小最小寬度吧？」(第二則原文分四行,這裡以空格接)。搜尋框:提示字比下限長就縮短提示字,不放大下限 |
 | 上限 = 320px(2026-11-26 起;原 384px)| 只管搜尋框(標題沒有上限,理由見「操作群」列的反例)。`max-w-xs`(Tailwind 刻度 20rem,本 DS 沒有改寫 `--container-*`);空間夠時搜尋框撐到上限,撐開、下限、空間不夠先讓搜尋框縮都不變 | user 2026-11-26 畫面確認第一批選「甲:上限改 320px(Tailwind max-w-xs)」(選項原文,AI 擬、user 選);起因是產品 canary 的 owner 原話「我覺得 table 上方的搜尋框預設好像有點太寬了」。舊值 384 沒有找得到的理由(最早是 2026-04-28 範例寫的 `flex-1 max-w-sm`,之後沿用)。有固定寬或上限的世界級落在 200–468:Ant Design Pro `ListToolBar` 搜尋 `style={{ width: 200 }}`(<https://github.com/ant-design/pro-components/blob/ba6475b38d361274b885b6bb00b1da30a8779eda/src/table/components/ListToolBar/index.tsx#L185>);MUI X 快速篩選展開後 `width: ownerState.expanded ? 260 : 'var(--trigger-width)'`(<https://github.com/mui/mui-x/blob/64be90b7f5a02ea83e6dd12530161f7113b84438/packages/x-data-grid/src/components/toolbar/GridToolbarQuickFilter.tsx#L102>);Primer CSS 舊工具列搜尋 `.subnav-search-input { width: 320px; }`,另有寬版 `.subnav-search-input-wide { width: 500px; }`(<https://github.com/primer/css/blob/36b09a05b75b46fd39364a52d1ad8995840c411a/src/navigation/subnav.scss#L93-L101>);Atlassian Textfield `widthMap` 的 `large: 320`(<https://unpkg.com/@atlaskit/textfield@11.0.0/dist/es2019/text-field.js>,L43-L50),官網 `width` 說明原文「Sets maximum width of input.」(<https://atlassian.design/components/textfield/code>)—— 範圍:通用文字欄位的最大寬刻度,不是工具列搜尋專屬;Fluent 2 SearchBox 三種尺寸都是 `maxWidth: '468px'`(<https://github.com/microsoft/fluentui/blob/e10773071a08f4f2a24a2fbbc7022e54431498a9/packages/react-components/react-search/library/src/components/SearchBox/useSearchBoxStyles.styles.ts#L21-L38>)。320 與 Primer、Atlassian 同值,且是既有 Tailwind 刻度、不需要新值 |
 | 操作群不可壓縮;按鈕在第幾階只看列寬 | 操作群外層 `shrink-0`;群裡每顆按鈕本身不被擠由 Button 自己保證(`../../components/Button/button.spec.md`「橫排裡不被擠」,這裡不重述);標題列放不下「標題下限 + 間距 + 操作群這一階」才照上方「末端溢出」先依 `priority` 收成只剩圖示、再收進「…」,主按鈕保留字;收的時候標題以下限計(上方「量法」)→ 同寬下短標題、長標題的按鈕一模一樣 | 操作鈕的收合走上方「降級」規則(icon-only / 溢出),不靠被擠。標題列:user 2026-12-04 選「戊(改版)」(選項 AI 擬),原話「確保符合我們一致的設計語言且不違背世界級的設計就照上面做法，確保ssot」;起因原話「我只有覺得標題可以因長度不同讓同一個區塊且同一個寬度的 header 有時候按鈕多有時候按鈕少，似乎滿奇怪的？應該沒有世界級的設計是這樣的吧？此外標題與視覺上的邊界距離還很遠就變成'...'也很怪」。按鈕不靠被擠:Atlassian 頁首按鈕區 `flex-shrink:0`(<https://unpkg.com/@atlaskit/page-header@13.3.5/dist/es2019/PageHeader/actions-wrapper.compiled.css> L2);Primer PageHeader `.Actions { display: flex; min-width: max-content; }`(<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/PageHeader/PageHeader.module.css#L299-L301>)。按鈕預算不看標題:Android Toolbar 先量選單、再量標題(<https://github.com/androidx/androidx/blob/343975634fbc9eb3c8525eccbccfc8cb0bd061e7/appcompat/appcompat/src/main/java/androidx/appcompat/widget/Toolbar.java#L1859-L1860>、<https://github.com/androidx/androidx/blob/343975634fbc9eb3c8525eccbccfc8cb0bd061e7/appcompat/appcompat/src/main/java/androidx/appcompat/widget/Toolbar.java#L1910-L1911>),選單寬上限 `widthPixels / 2` 取自螢幕(<https://github.com/androidx/androidx/blob/343975634fbc9eb3c8525eccbccfc8cb0bd061e7/appcompat/appcompat/src/main/java/androidx/appcompat/view/ActionBarPolicy.java#L79-L80>)。先只剩圖示、再收選單:上方「末端溢出第 3、4 條的量法」的世界級對照。反例不採:Carbon 頁首標題欄 `grid-template-columns: auto minmax(…, 1fr)` 自帶寬、`max-inline-size: 640px`(<https://github.com/carbon-design-system/carbon/blob/86071e15ded0f81d21bb26d59de13da1e663098c/packages/styles/scss/components/page-header/_page-header-next.scss#L222-L227>、<https://github.com/carbon-design-system/carbon/blob/86071e15ded0f81d21bb26d59de13da1e663098c/packages/styles/scss/components/page-header/_page-header-next.scss#L264-L267>),標題越長按鈕越早被擠 = 上面原話說怪的那一種 |
-| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(16px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 | 兩者是並列的元素,吃 `layoutSpace.spec.md` 的主間距;user 2026-09-16:「新增任務按鈕和搜尋框至少要間隔 loose space token」(標題列照搬 = AI 推導)。操作群**內部**鈕與鈕仍是 `gap-2`(第五節「水平間距」)|
+| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(標準 16px / 寬鬆 24px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 | 兩者是並列的元素,吃 `layoutSpace.spec.md` 的主間距;user 2026-09-16:「新增任務按鈕和搜尋框至少要間隔 loose space token」(標題列照搬 = AI 推導)。操作群**內部**鈕與鈕仍是 `gap-2`(第五節「水平間距」)|
 | 空間夠(內容寬 ≥ 下限 + 間距 + 操作群)時列不溢出;最後一顆操作鈕右緣 = 內容右緣 | 列 `min-w-0` | 機械閘 `scripts/gates/browser/action-bar-toolbar-invariant.mjs`:五個寬度 × 四支示範量像素;空間連下限都放不下的格子只驗「下限守住」並印出(見下一列)。上限也在同一支閘:每一格搜尋框都不超過上表「上限」列的值(閘從本檔那一列讀值),空間放得下上限的格子搜尋框要撐到上限。標題列在同一支閘「標題列」段:短 / 長標題同寬、縮放兩向逐 1px,驗兩列同一階、標題 ≥ 下限、標題右緣 = 按鈕左緣 − loose、不溢出、按鈕不被擠 |
 | 空間連下限都放不下 | 標題列:按鈕照「操作群」列收,收完仍放不下時 hook 回 `overflowsAfterCollapse`,再窄怎麼辦由消費端定(同本列 C30)。搜尋框:DS **只做到搜尋框縮到下限**,不收合搜尋框(user 2026-09-16:「然後我們目前先做到「縮到下限」即可」);再窄時的 RWD 由**消費端**自己定義:依自己的各種尺寸決定操作群哪些收進「…」溢出(做法照上方「降級」與「群組溢出的操作列」)。user 2026-11-26 第五輪決策卡 C30 留言(逐字,問句):「應該是消費者自己去定義 rwd吧？反正搜尋框是 flex?然後消費者根據各種尺寸去決定操作群哪些要收進...裡面？」;協調者回覆同意、DS 不另做收合(問句的判讀 = AI)| 消費端自己定義 RWD 時可參考的世界級做法(不是 DS 待辦)是「收成放大鏡、點了展開」:Carbon 表格工具列搜尋預設收合、聚焦展開、展開後 `inline-size: 100%`(<https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/data-table/action/_data-table-action.scss>);Polaris IndexFilters 小螢幕以搜尋鈕切到 Filtering 模式、查詢欄佔整列(<https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/IndexFilters/IndexFilters.tsx>);MUI Data Grid 快速篩選有觸發鈕展開 / 收合(<https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/quickFilter/QuickFilter.tsx>) |
 
@@ -436,8 +436,9 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 ### ❌ Variant 排序錯誤：有框夾在無框之間
 
 ```
-[ text ]  [ tertiary ]  [ text ]   ← ❌ tertiary 重量高於 text，應排在前
-[ tertiary ]  [ text ]  [ text ]   ← ✅
+[ text ]  [ tertiary ]  [ text ]   ← ❌ tertiary 重量高於 text，應排在靠主要焦點那一端
+[ tertiary ]  [ text ]  [ text ]   ← ✅ 靠左
+[ text ]  [ text ]  [ tertiary ]   ← ✅ 靠右（鏡像）
 ```
 
 ### ❌ 操作列被包上邊框

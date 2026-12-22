@@ -29,7 +29,7 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**—
 |------|---------|
 | Combobox 多選 tag 溢出 | `Combobox` 單行模式內部消費 OverflowIndicator |
 | 人員選擇器 +N | `PeoplePicker`（`PersonDisplay`）內部消費 OverflowIndicator |
-| Avatar stack 溢出（「+3 more」）| Avatar.Group（未來）內部消費 |
+| Avatar stack 溢出（「+3 more」）| `MultiPersonDisplay`(頭像堆疊)（未來）內部消費 |
 | Tabs / 水平 chip 列溢出 | 走 `horizontal-overflow` pattern 的 `OverflowMenuTriggerButton`（DropdownMenu affordance），**非** OverflowIndicator（規劃中：未來若需 hover 展開可改消費 OverflowIndicator）|
 | 直接在 JSX 用 `<OverflowIndicator>` | 僅當消費者是自訂 list / custom overflow pattern 時 |
 

@@ -49,7 +49,7 @@ Rating 是**離散 1–5 分評分元件**——使用者對商品、服務、�
 | `value` | `number` | — | 當前評分（controlled，0 ~ `max`）。可以點的評分遇到小數會四捨五入到整顆顯示；唯讀照原值顯示一位小數（見「邊界案例」） |
 | `defaultValue` | `number` | `0` | uncontrolled 預設值 |
 | `onChange` | `(value: number) => void` | — | 評分改變 callback（滑鼠點星或在縫裡確認預覽都給整數；鍵盤從目前值 ±1） |
-| `max` | `number` | `5` | 滿分星數（世界級慣例 = 5，超過 7 會讓使用者無法快速掃視） |
+| `max` | `number` | `5` | 滿分星數（世界級慣例 = 5，上限見「禁止事項」） |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類,住 `../Field/field-controls.spec.md`「Field context cascade」表 size 列(Rating 不傳 fallback:接表格 surface size,也接所在區域給的那一檔(區域清單 → `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」);Switch / Checkbox 自帶 fallback 'md',不接 surface size)。沒有 xs(2026-09-27 退役,見「Size」)。可以點的星與唯讀精簡版的星、字各有一張表 |
 | `readOnly` | `boolean` | `false` | 唯讀：一律顯示精簡版（一顆實心星 + 數值 + 選填 `count`），不響應 hover / click / 鍵盤。`<Field mode="readonly">` 內自動成立 |
 | `count` | `number` | — | 唯讀時接在數值後、括號內的評論數，加千分位（`12843` → `(12,843)`）。可以點的評分不顯示 |
@@ -258,7 +258,7 @@ Star icon 渲染時明確設 `stroke="none"`(Lucide Star 預設 `stroke="current
 - **interactive**：`role="slider"` + `aria-valuenow={value}`(四捨五入後的整數,見「邊界案例」)+ `aria-valuemin={0}` + `aria-valuemax={max}` + `aria-valuetext={`{value} 星,共 {max} 星`}`(讀屏文字中文,2026-09-29 由 `{value} of {max} stars` 改;全庫 SR label 中文 2026-07-04,說法同下方唯讀範例「平均評分 4.7 星，共 5 星」;換語言經 I18nProvider `rating.valueText`,函式 `(value, max) => string`)+ `tabIndex={0}`，鍵盤 Arrow Left/Right/Up/Down ± 1（只有整顆）；Home = 0；End = max（完整 WAI-ARIA slider keyboard pattern）
 - **readOnly**：`role="img"` + accessible name。畫面上的數值與評論數是 `aria-hidden` 的顯示文字，**可存取名稱要自己說出分數**（畫面上有評論數就一起說）。standalone（無 Field）時 `aria-label` 必填，例：`aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"`。無 tabIndex
   - `Field` 內:`aria-labelledby` 同時指向 `FieldLabel` 與數值文字(`rating.tsx` 唯讀分支),名稱念成「滿意度 4.7」(有評論數時連括號一起:「滿意度 4.7 (12,843)」—— 被 `aria-labelledby` 直接指到的節點即使 `aria-hidden` 也納入名稱,accname 演算法)—— 只指欄位標籤會只聽到「滿意度」、聽不到分數(`aria-labelledby` 優先於 `aria-label`)
-- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺規格」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星,共 5 星」;standalone 沒給 `aria-label` 時念「3 星,共 5 星」,有給就照給的念(要自己說出分數)
+- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星,共 5 星」;standalone 沒給 `aria-label` 時念「3 星,共 5 星」,有給就照給的念(要自己說出分數)
 - **說明**：`Field` 內自動 `aria-describedby` 接 `FieldDescription`,四種狀態都接
 - **單顆星** `aria-hidden`：內部點擊目標是 `<span role="presentation" aria-hidden>`（非 interactive element，避免與外層 `role="slider"` 形成 axe nested-interactive 違規，2026-04-25 修正）都不干擾螢幕閱讀器，父層 role 獨自表達語意
 

@@ -16,7 +16,7 @@
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「停用的列顏色不換,整盒 `opacity-disabled` 變淡一次」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Avatar HoverCard 原則(DS-wide canonical,必遵守) 「沒傳就不畫這顆鈕,不會畫一顆按了沒反應的。」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#A11y 預設 「一張圖只有這一個 Tab 停點」
- * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade,同 Carousel) 「用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag(v3 已 ship) 「直到指標座標真的改變才依 hover 重新顯示(瞬間,不淡入)。」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕」
