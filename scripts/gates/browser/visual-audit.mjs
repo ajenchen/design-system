@@ -737,7 +737,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       return createRenderHealthMonitor(page, { mode: scenario.url ? 'document' : 'storybook' })
     }
     const review = REVIEW_STATES
-      ? { roots: staticRoots.roots, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
+      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
       : null
 
     return {

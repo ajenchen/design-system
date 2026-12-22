@@ -99,7 +99,7 @@
       }
     },
     "basis": {
-      "description": "主要設計決策的依據(holistic S9;M36(a)):kind a = ref 帶至少 3 個讀過的一手來源網址;b = DS 既有正本錨點(檔 「逐字句」,不寫新的 檔:行);c = ref 寫「AI 推導」並指到補來源(或寫明為什麼不補)的 BL-### / BL-NEW-n。ref 前可加 a: / b: / c:",
+      "description": "主要設計決策的依據(holistic S9;M36(a)):kind a = ref 帶至少 3 個讀過的一手來源網址;b = DS 既有正本錨點(檔 「逐字句」,不寫新的 檔:行);c = ref 寫「AI 推導」並指到補來源(或寫明為什麼不補)的 BL-### / BL-NEW-n。ref 前可加 a: / b: / c:。kind c 另填 shown:這個推導使用者看得到嗎、給他看過沒有",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -109,7 +109,8 @@
         "properties": {
           "decision": { "type": "string", "minLength": 4 },
           "kind": { "enum": ["a", "b", "c"] },
-          "ref": { "type": "string", "minLength": 4 }
+          "ref": { "type": "string", "minLength": 4 },
+          "shown": { "type": "string", "pattern": "^(看不到|看過|還沒)[:\uFF1A].{4,}", "description": "只有 kind c 填,三種擇一(user 2026-12-22 在頁上發現分隔線變長、是 AI 推的而沒列給他看):「看不到:<為什麼畫面不變>」/「看過:<哪一次、哪張圖>」/「還沒:<畫面上哪裡變了>」。還沒的要放進檢視頁「要你看」" }
         }
       }
     },

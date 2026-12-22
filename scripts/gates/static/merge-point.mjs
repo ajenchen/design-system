@@ -1207,8 +1207,9 @@ const URL_RE = /https:\/\/[^\s「」()\uFF08\uFF09,\uFF0C、]+/g
 /**
  * 草稿 basis 的問題(純函式;空 = 符合)。主要設計決策的依據(holistic S9;M36(a)「AI 推導」要標):
  * a = ref 帶至少 3 個不同的一手來源網址;b = DS 既有正本(錨點,檔 + 逐字句);c = ref 寫「AI 推導」並指到補來源的項(BL-### 或新項)。
+ * needShown(交件時):c 要寫 shown = 使用者看得到嗎、給他看過沒有。合回時不補紅:草稿可能在這一欄出現之前就交了。
  */
-export function basisProblems(basis, { itemIds = new Set(), newIds = new Set(), anchorProblem = null } = {}) {
+export function basisProblems(basis, { itemIds = new Set(), newIds = new Set(), anchorProblem = null, needShown = false } = {}) {
   if (!Array.isArray(basis) || !basis.length) return ['沒有 basis —— 這一包主要設計決策各一列,依據判 a(≥ 3 個讀過的一手來源網址)/ b(DS 既有正本錨點)/ c(AI 推導 + 補來源的項)']
   const problems = []
   basis.forEach((row, i) => {
@@ -1224,6 +1225,7 @@ export function basisProblems(basis, { itemIds = new Set(), newIds = new Set(), 
     } else if (row?.kind === 'c') {
       if (!ref.includes('AI 推導')) problems.push(`${where}:判 c 要寫「AI 推導」(M36(a):推論不得寫成有依據)`)
       const item = (ref.match(/BL-(?:\d{3,}|NEW-\d+)/g) ?? []).find((id) => (id.startsWith('BL-NEW-') ? newIds.has(id) : itemIds.has(id)))
+      if (needShown && !/^(?:看不到|看過|還沒)[:\uFF1A].{4,}/.test(row.shown ?? '')) problems.push(`${where}:判 c 要寫 shown(使用者看得到嗎、給他看過沒有):「看不到:<為什麼畫面不變>」/「看過:<哪一次、哪張圖>」/「還沒:<畫面上哪裡變了>」`)
       if (!item) problems.push(`${where}:判 c 要指到補來源(或寫明為什麼不補)的項:正本的 BL-### 或這份草稿的 BL-NEW-n`)
     } else problems.push(`${where}:kind 只收 a / b / c`)
   })
@@ -1972,7 +1974,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText =
   const newIds = new Set((raw.newItems ?? []).map((item) => item.id))
   const anchorProblem = anchorChecker(repo, { coverageText })
   problems.push(...goalAlignmentProblems(raw.goalAlignment, coverage, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
-  problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem }).map((p) => `${pkg} ${p}`))
+  problems.push(...basisProblems(raw.basis, { itemIds, newIds, anchorProblem, needShown: !apply }).map((p) => `${pkg} ${p}`))
   problems.push(...budgetProblems(raw.budget).map((p) => `${pkg} ${p}`))
   const tracked = new Set(trackedFileReaders(repo).keys())
   const family = familyProblems(raw.newItems, { openItems: itemsDoc.items.filter((item) => OPEN.has(item.status)), others, tracked })
@@ -2880,7 +2882,7 @@ async function selftest() {
   const coverageNow = JSON.parse(inputs.coverageText)
   const activeGoalIds = coverageNow.goals.filter(goalIsActive).map((goal) => goal.id)
   const alignAll = activeGoalIds.map((goal) => ({ goal, verdict: '不適用', ref: 'selftest 合成草稿,不碰任何目標' }))
-  const basisOk = [{ decision: 'selftest 合成草稿的設計決策', kind: 'c', ref: `c:AI 推導(selftest),補來源由 ${engOpen.id} 接` }]
+  const basisOk = [{ decision: 'selftest 合成草稿的設計決策', kind: 'c', ref: `c:AI 推導(selftest),補來源由 ${engOpen.id} 接`, shown: '看不到:只動檢查' }]
   const budgetOk = { agents: 1, tokens: 1000000, wallMinutes: 60, governanceSharePercent: 100 } // 派工預算(G-04;草稿必填)
   const withAlign = (draft) => ({ goalAlignment: alignAll, basis: basisOk, consumerImpact: [], budget: budgetOk, ...draft })
   // 合格草稿:套完沒有新問題、帳本最後一節排版是共用寫回函式的輸出、重跑不再改動
@@ -4035,6 +4037,8 @@ async function selftest() {
     expect(bp([{ decision: '用錨點定位', kind: 'a', ref: 'https://a.example/1 https://b.example/2' }]).some((p) => p.includes('實有 2 個')) && bp([{ decision: '用錨點定位', kind: 'a', ref: 'https://a.example/1 https://b.example/2 https://c.example/3' }]).length === 0, 'basis a:2 個網址 → 紅;3 個 → 綠')
     // @cite-fixture:下一行的 檔:行 是 basis b「只寫 檔:行 → 紅」的夾具,不是真引用
     expect(bp([{ decision: '沿用正本', kind: 'b', ref: 'b:AGENTS.md:102' }]).some((p) => p.includes('不寫新的「檔:行」')) && bp([{ decision: '沿用正本', kind: 'b', ref: 'b:AGENTS.md 「品質是前提」' }], { anchorProblem: () => null }).length === 0, 'basis b:只有 檔:行 → 紅;錨點驗得過 → 綠')
+    const cRow = { decision: '自己想的', kind: 'c', ref: `AI 推導,由 ${engOpen.id} 補` }
+    expect([undefined, '', '看過', '有給他看'].every((shown) => bp([{ ...cRow, shown }], { needShown: true }).some((p) => p.includes('shown'))) && ['看不到:只動檢查', '看過:12-22 決策頁第 3 張圖', '還沒:分隔線變長'].every((shown) => !bp([{ ...cRow, shown }], { needShown: true }).length) && !bp([cRow]).length, 'basis c 沒寫給 user 看過沒有 → 交件紅;三種寫法 → 綠;合回舊草稿不補紅')
     expect(bp([{ decision: '自己想的', kind: 'c', ref: `由 ${engOpen.id} 補` }]).some((p) => p.includes('AI 推導')) && bp([{ decision: '自己想的', kind: 'c', ref: 'AI 推導,之後再說' }]).some((p) => p.includes('補來源')), 'basis c:沒寫「AI 推導」→ 紅;沒指到項 → 紅')
     // consumerImpact:讀 package.json 的 files 欄,不另抄清單
     const filesField = publishedFilesField(ROOT)
