@@ -52,6 +52,7 @@ import {
   gitlabNodeVersion,
   governanceCheckAlreadyVerified,
   installedCandidateProblems,
+  movedLockEntries,
   isolationProbeTargets,
   judgeIsolationProbes,
   leafCertificateExtensions,
@@ -566,6 +567,14 @@ test('governance:check 不重跑(BL-541 第 6 點):setup:all 的收據指的那�
   }
 })
 
+// BL-592:套件附的相依鎖補上設計系統兩筆,其餘已鎖的一筆都不准動
+test('補完鎖檔:多出來的不算,已鎖的少了 / 換版 / 換內容都點名', () => {
+  const before = { '': { name: 'p' }, 'node_modules/clsx': { version: '2.1.1', integrity: 'sha512-A' }, 'node_modules/template-app': { link: true } }
+  assert.deepEqual(movedLockEntries(before, { ...before, '': { name: 'q' }, 'node_modules/@qijenchen/design-system': { version: '1.0.0' } }), [])
+  assert.deepEqual(movedLockEntries(before, { 'node_modules/clsx': { version: '2.1.2', integrity: 'sha512-B' } }), ['node_modules/clsx 2.1.1 → 2.1.2', 'node_modules/template-app (連結) → 沒了'])
+  assert.deepEqual(movedLockEntries(before, { ...before, 'node_modules/clsx': { version: '2.1.1', integrity: 'sha512-B' } }), ['node_modules/clsx 2.1.1 → 2.1.1'])
+})
+
 test('各形狀裝出的套件內容一致(BL-525 第 3 點):npm ci 實際裝的 = 候選的位元組;版號或 integrity 不同、必要的沒裝 → 指名', () => {
   const expected = [
     { name: '@qijenchen/design-system', version: '0.1.0-beta.166', integrity: 'sha512-AAA', source: '候選的位元組', required: true },
@@ -1006,7 +1015,7 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
   assert.deepEqual(ownCriticalRemediations(report({ react: reactFix }), manifest).fixes, [{ name: "react", version: null, targets: [{ location: "", dev: false }] }])
   // 不修、列原因:經由別的套件帶進來 / 設計系統的套件 / 治理認證的 npm / 別名 / 跨大版 / 沒修法 / 節點不只自己
   const cases = {
-    transitive: [{ ...vite, name: "transitive", isDirect: false, nodes: ["node_modules/transitive"] }, /不是產品自己的直接相依/],
+    transitive: [{ ...vite, name: "transitive", isDirect: false, nodes: ["node_modules/transitive"] }, /不是產品自己的相依帶進來的/],
     "@qijenchen/design-system": [{ ...vite, name: "@qijenchen/design-system", nodes: ["node_modules/@qijenchen/design-system"], fixAvailable: { name: "@qijenchen/design-system", version: "0.1.0-beta.168", isSemVerMajor: false } }, /只隨升級交易換/],
     npm: [{ ...vite, name: "npm", nodes: ["node_modules/npm"], fixAvailable: { name: "npm", version: "11.21.4", isSemVerMajor: false } }, /只隨升級交易換/],
     "npm-runtime-tar-patch": [{ ...vite, name: "npm-runtime-tar-patch", nodes: ["node_modules/npm-runtime-tar-patch"], fixAvailable: { name: "npm-runtime-tar-patch", version: "7.5.25", isSemVerMajor: false } }, /不是一般版號範圍/],
@@ -1021,6 +1030,25 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
     assert.match(result.left[0].reason, reason, name)
   }
   assert.ok(UPGRADE_BASE_NOT_REMEDIATED.includes("npm") && UPGRADE_BASE_NOT_REMEDIATED.includes("@qijenchen/storybook-config"))
+  // BL-618 (b):產品角色時,這次驗的候選套件自己被點名、npm 給的修法就是候選版 → 不代修(先升 = 升級回合空轉);不帶候選名單時會修(對照組)
+  const candidate = { ...vite, name: "left", nodes: ["node_modules/left"], fixAvailable: { name: "left", version: "1.0.1", isSemVerMajor: false } }
+  assert.equal(ownCriticalRemediations(report({ left: candidate }), manifest).fixes.length, 1)
+  assert.match(ownCriticalRemediations(report({ left: candidate }), manifest, { candidates: ["left"] }).left[0].reason, /這次驗的候選套件/)
+  // BL-618 (a):間接套件。產品的 vite 帶進 esbuild(樹上的位置照 package-lock.json 往下走)→ 修法在宣告範圍內就照 npm update 修;
+  // 只由設計系統帶進來的不修;修法要動產品自己的直接相依 → 點名是哪一個;跨大版照樣不修、寫明要產品自己改
+  const lock = { packages: {
+    "": {}, "node_modules/vite": { version: "6.4.6", dependencies: { esbuild: "^0.25.0" } }, "node_modules/esbuild": { version: "0.25.0" },
+    "node_modules/@qijenchen/design-system": { version: "0.1.0-beta.167", dependencies: { "ds-only": "^1.0.0", esbuild: "^0.25.0" } }, "node_modules/ds-only": { version: "1.0.0" },
+    "apps/web": {}, "node_modules/web": { resolved: "apps/web", link: true }, "apps/web/node_modules/chart": { version: "1.0.0", dependencies: { deep: "^1.0.0" } }, "apps/web/node_modules/deep": { version: "1.0.0" },
+  } }
+  const app = { ...manifest, "apps/web": { dependencies: { chart: "1.0.0" } } }
+  const indirect = (name, node, fixAvailable) => ({ [name]: { ...vite, name, isDirect: false, nodes: [node], fixAvailable } })
+  assert.deepEqual(ownCriticalRemediations(report(indirect("esbuild", "node_modules/esbuild", true)), app, { lock }), { fixes: [{ name: "esbuild", version: null, targets: [{ location: "", dev: false }] }], left: [] })
+  assert.equal(ownCriticalRemediations(report(indirect("deep", "apps/web/node_modules/deep", true)), app, { lock }).fixes.length, 1, "workspace 自己那層的節點也算產品的")
+  assert.match(ownCriticalRemediations(report(indirect("ds-only", "node_modules/ds-only", true)), app, { lock }).left[0].reason, /經由設計系統或候選套件/)
+  assert.match(ownCriticalRemediations(report(indirect("esbuild", "node_modules/esbuild", { name: "vite", version: "6.4.7", isSemVerMajor: false })), app, { lock }).left[0].reason, /直接相依 vite 的修法一起修\(6\.4\.7\)/)
+  assert.match(ownCriticalRemediations(report(indirect("esbuild", "node_modules/esbuild", { name: "vite", version: "7.0.0", isSemVerMajor: true })), app, { lock }).left[0].reason, /vite.*跨大版,產品得自己改程式/)
+  assert.match(ownCriticalRemediations(report(indirect("esbuild", "node_modules/esbuild", false)), app, { lock }).left[0].reason, /npm 沒給在宣告範圍內的修法/)
   // high / moderate 不在這裡處理(照舊交 setup 的政策判)
   assert.deepEqual(ownCriticalRemediations(report({ vite: { ...vite, severity: "high" } }), manifest), { fixes: [], left: [] })
   // 報告不是 v2(例:advisory 端點掛掉回錯誤物件)= 儀器失效,不當成「沒有要修的」
@@ -1030,8 +1058,8 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
   const runner = readFileSync(join(ROOT, "scripts/lib/registry-install-runner.mjs"), "utf8")
   const round = runner.slice(runner.indexOf("async function upgradeRound("), runner.indexOf("/** 在消費端跑升級交易本身"))
   const at = (needle) => { const index = round.indexOf(needle); assert.ok(index > 0, `upgradeRound 沒有 ${needle}`); return index }
-  assert.ok(at("if (!remediateBaseOwnCritical(cell, envs, state, base)) return") < at("if (!designSystem) {"))
+  assert.ok(at("if (!remediateBaseOwnCritical(cell, envs, state, base, ctx)) return") < at("if (!designSystem) {"))
   assert.ok(at("const base = buildRepo(") < at("remediateBaseOwnCritical("))
   const remediate = runner.slice(runner.indexOf("function remediateBaseOwnCritical("), runner.indexOf("async function upgradeRound("))
-  for (const call of ["ownCriticalRemediations(before, manifests)", "--workspace=${location}", "--include-workspace-root", "base.sha = sha", "還是 critical"]) assert.ok(remediate.includes(call), `remediateBaseOwnCritical 沒有 ${call}`)
+  for (const call of ["ownCriticalRemediations(before, manifests, { candidates: ctx.expected.map((item) => item.name), lock })", "--workspace=${location}", "--include-workspace-root", "base.sha = sha", "還是 critical"]) assert.ok(remediate.includes(call), `remediateBaseOwnCritical 沒有 ${call}`)
 })

@@ -23,7 +23,7 @@ governance_micro_geometry_scan() {
   # JSX 結構解析前的註解遮罩只用 _comment_mask.sh 那一份實作(不在這裡另寫正規式)
   mask_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_comment_mask.sh"
   [ -f "$mask_lib" ] && [ -r "$mask_lib" ] && [ ! -L "$mask_lib" ] || return 1
-  python3 - "$mode" "$registry" "$root" "$mask_lib" 3<<<"$payload" 4<<<"$candidates" <<'PY'
+  python3 -S - "$mode" "$registry" "$root" "$mask_lib" 3<<<"$payload" 4<<<"$candidates" <<'PY'
 import hashlib
 import json
 import os

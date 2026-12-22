@@ -39,8 +39,9 @@ runtime. Native hook absence never counts as certification and protected CI rema
    Without GitHub, the npm package ships the same scaffold:
    `npx --package @qijenchen/design-system@<exact version> qijenchen-ds-init my-product` writes files that are
    byte-identical to this repository at that release (paths, bytes, executable bits) into a new or empty folder.
-   The one exception is `package-lock.json`, which the release generates here; in the npm-created folder run
-   `git init` and `npm install --package-lock-only` before step 2. Adding `--setup` to that command runs
+   The one exception is `package-lock.json`: the npm package ships it without the design system's own two entries;
+   run `git init` and `npm install --package-lock-only` before step 2 to add them. Every other locked version stays
+   the same, so the same release gives the same dependency versions on any day and from either entry point. Adding `--setup` to that command runs
    `git init` (skipped when `.git` exists), `npm install --package-lock-only`, and step 2 for you, in order;
    it stops at the first failing step with a non-zero exit and prints the commands to resume from there.
    Either way, the GitHub remote and its protection are yours to set up. The npm-created folder has no
@@ -188,7 +189,9 @@ container image, and `scripts/cloud-setup.sh` use it, and the design-system repo
 agree before a release ships. Netlify cannot read it (Netlify reads only a `NODE_VERSION` environment
 variable or a `.node-version` / `.nvmrc` in the site's base directory), so set the site environment
 variable `NODE_VERSION` in the Netlify UI to the version in `scripts/.node-version` and update it when
-a release note says that file changed (`netlify.toml` repeats this). `engines.node` is the wider range
+a release note says that file changed. The production build in `netlify.toml` compares the two and stops
+when they differ; previews do not. A product created before that check copies the `[context.production]`
+block from the template. `engines.node` is the wider range
 consumers may run.
 
 - Local macOS/Linux: install the Node.js version in `scripts/.node-version` (nvm, fnm, mise, or the

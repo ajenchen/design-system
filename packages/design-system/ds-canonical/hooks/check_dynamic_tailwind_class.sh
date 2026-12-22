@@ -40,6 +40,9 @@ case "$fp" in
   *) exit 0 ;;
 esac
 [ -z "$content" ] && exit 0
+# 只抓插值的 class 名(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: ${
+case "$content" in *'${'*) ;; *) exit 0 ;; esac
 
 # 抓:backtick 字串內、Tailwind 尺寸/間距 utility 前綴 + 之後含 `${` 讓 class 名不完整。
 #   e.g. `h-table-row-${size}` / `h-${x}` / `min-h-${y}` / `w-col-${i}` / `gap-${g}` / `py-${p}`

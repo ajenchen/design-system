@@ -168,7 +168,9 @@ fi
 
 # TypeScript escape hatch requires a concrete rationale on the same or immediately preceding line.
 # 2026-11-27(上游判定 E16 + E14 (1)):`any` 對遮罩後的行判(行尾 //、{/* … */} 裡的字不算),any-allow 豁免仍對原文判。
-ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
+# 遮罩後沒有 any 這三個字母就一定沒有命中,不開 perl(BL-626;下面 STRUCTURE / OVERLAY / RAW_ROW 同法:先比對該條一定要有的字)。
+ANY_HITS=''
+[[ "$CODE_MASKED" != *any* ]] || ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
   open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
   my @orig = <$fh>; close $fh;
   my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
@@ -220,7 +222,8 @@ if quality_body_contains 'border-divider' && quality_body_contains 'px-[var(--la
     fi
   done
 fi
-OVERLAY=$(printf '%s' "$OVERLAY_BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*border-(?:b|t))(?=[^"]*border-divider)[^"]*"/s') \
+OVERLAY=''
+! quality_body_contains 'border-divider' || OVERLAY=$(printf '%s' "$OVERLAY_BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*border-(?:b|t))(?=[^"]*border-divider)[^"]*"/s') \
   || governance_hook_integrity_fail 'consumer quality overlay parser failed'
 if [ -n "$OVERLAY" ] && ! has_rationale 'overlay-handcraft-allow'; then
   add_violation 'hand-crafted overlay chrome; consume Popover/Dialog/Sheet/Surface header/body/footer primitives(頁面內不可關閉的有框區塊標頭不在此限:直接寫在 rounded-md + border 區塊最上方、不在浮層裡,由你用 typography + token + item anatomy 自組,見 header-canonical.spec.md「何時不用」;真有理由:檔內寫 // @overlay-handcraft-allow: <至少 8 個字的理由>)'
@@ -228,7 +231,8 @@ fi
 
 # 滑過底色認任何 `-hover` 配對 token(2026-09-25;color.spec.md「Hover 換色配對總則」:有自己靜止底色的列換成那個底自己的 -hover,
 # 只認 `hover:bg-neutral-hover` 會漏掉用 --secondary-hover / --surface-strong-hover 等配對 token 的手刻列)
-RAW_ROW=$(printf '%s' "$BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*\bflex\b)(?=[^"]*\bgap-[12]\b)(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*hover:!?bg-(?:\[var\(--)?[a-z0-9-]+-hover\b)(?=[^"]*rounded)[^"]*"/s') \
+RAW_ROW=''
+! quality_body_contains 'px-[var(--layout-space-loose)]' || RAW_ROW=$(printf '%s' "$BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*\bflex\b)(?=[^"]*\bgap-[12]\b)(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*hover:!?bg-(?:\[var\(--)?[a-z0-9-]+-hover\b)(?=[^"]*rounded)[^"]*"/s') \
   || governance_hook_integrity_fail 'consumer quality row parser failed'
 if [ -n "$RAW_ROW" ] && ! has_rationale 'menu-item-handcraft-allow'; then
   add_violation 'hand-crafted MenuItem-like row; consume the DS row/menu primitive(真有理由:檔內寫 // @menu-item-handcraft-allow: <至少 8 個字的理由>)'
@@ -271,7 +275,9 @@ fi
 #     duplicate 語義違規與 primitive 來源無關。
 # 帳號及雙欄共用一次 Python，仍逐檔驗證執行結果。兩者的註解處理不同，不能共用遮罩。
 # Bash 變數不含 NUL，以它分隔兩份原輸入。保留原本 here-string 給第二份的結尾換行。
-STRUCTURE=$(printf '%s\0%s\n' "$BODY" "$CODE_MASKED" | ORIG_PATH="$FILE_PATH" python3 -c '
+STRUCTURE='OK:'
+[[ "$BODY" != *SidebarFooter* && "$CODE_MASKED" != *-1/2* && "$CODE_MASKED" != *grid-cols-* ]] \
+  || STRUCTURE=$(printf '%s\0%s\n' "$BODY" "$CODE_MASKED" | ORIG_PATH="$FILE_PATH" python3 -S -c '
 import bisect, os, re, sys
 content, masked = sys.stdin.read().split("\0")
 account = re.compile(r"[Aa]ccount|[Ll]og\s?-?[Oo]ut|LogOut|[Ss]ign\s?-?[Oo]ut|SignOut|登出|個人資料|帳號")

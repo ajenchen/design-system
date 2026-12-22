@@ -90,6 +90,9 @@ if [ "$IS_CONSUMER" -eq 0 ] && [ "$IS_DS" -eq 0 ]; then exit 0; fi
 
 CONTENT=$HOOK_CONTENT
 [ -z "$CONTENT" ] && exit 0
+# 兩道閘認的每一種豁免標記都含下列其中一個字(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: -allow -ok -skip -rationale benchmark-unverified template-customized anatomy-exempt
+case "$CONTENT" in *'-allow'*|*'-ok'*|*'-skip'*|*'-rationale'*|*'benchmark-unverified'*|*'template-customized'*|*'anatomy-exempt'*) ;; *) exit 0 ;; esac
 
 # Global escape — meta-skip(env override OR explicit comment)
 if [ "${GOVERNANCE_BYPASS_ESCAPE_MARKER_AUDIT:-0}" = "1" ]; then exit 0; fi
@@ -134,7 +137,7 @@ UNSPECIFIC_DONE=0
 # 標記家族與 lib/_micro_geometry.sh 的 marker_re(會計入額度的那一組)逐字相同。
 collect_unspecific_escape_reasons() {
   [ "$UNSPECIFIC_DONE" = 1 ] && return 0
-  UNSPECIFIC=$(printf '%s' "$CONTENT" | python3 -c '
+  UNSPECIFIC=$(printf '%s' "$CONTENT" | python3 -S -c '
 import re, sys
 minimum = int(sys.argv[1])
 text = sys.stdin.buffer.read().decode("utf-8", "replace")

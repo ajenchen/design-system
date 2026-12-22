@@ -209,19 +209,23 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   assert.match(mixed.text, /Skipped \(not web apps[^\n]*: agent, repo-health/, `skipped apps must be listed by name\n${mixed.text}`)
   assert.doesNotMatch(mixed.text, /invalid consumer build/, `a library-only app is not a broken build\n${mixed.text}`)
 
-  // 舊的 Vite 產品可能由部署端附聲明。只提醒，不新增 WCAG 欠債或擋下其他產品。
+  // BL-778:用 vite build 打包 DS 的 app,建出來的 dist 沒有第三方聲明(或外掛寫的那一份對不上已安裝的 DS)→ 一筆 third-party-notices 擋下;
+  // 沒有打包 DS 的 app、產品自製的聲明檔不判內容。登記進欠債清單(部署端另附聲明)後不擋。
   assert.doesNotMatch(mixed.text, /THIRD_PARTY_NOTICES/)
   writeFileSync(join(mixedDir, 'tasks', 'package.json'), JSON.stringify({
     dependencies: { '@qijenchen/design-system': 'latest' }, devDependencies: { vite: '6' }, scripts: { build: 'tsc -b && vite build' },
   }))
   const notices = join(mixedDir, 'tasks', 'dist', 'THIRD_PARTY_NOTICES.txt')
   const absent = await runDiscoveryProbe(mixedDir)
-  assert.equal(absent.status, 0, absent.text)
-  assert.match(absent.text, /tasks\/dist.*THIRD_PARTY_NOTICES/)
+  assert.equal(absent.status, 1, absent.text)
+  assert.match(absent.text, /third-party-notices[^\n]*not recorded/)
+  assert.match(absent.text, /tasks\/dist\/THIRD_PARTY_NOTICES\.txt 不存在或是空的[^\n]*thirdPartyNoticesPlugin/)
   writeFileSync(notices, '  ')
-  assert.match((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+  assert.equal((await runDiscoveryProbe(mixedDir)).status, 1, '空的聲明檔 = 沒有聲明')
   writeFileSync(notices, 'fixture')
-  assert.doesNotMatch((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+  const custom = await runDiscoveryProbe(mixedDir)
+  assert.equal(custom.status, 0, custom.text)
+  assert.doesNotMatch(custom.text, /third-party-notices/)
   const sourceDir = join(mixedDir, 'tasks', 'node_modules', '@qijenchen', 'design-system')
   mkdirSync(sourceDir, { recursive: true })
   writeFileSync(join(sourceDir, 'package.json'), JSON.stringify({ version: '1.0.0' }))
@@ -231,14 +235,17 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   const generated = listed + '@qijenchen/design-system 1.0.0\nCopyright owner\nTerms\n'
   for (const text of [prefix, generated]) {
     writeFileSync(notices, text)
-    assert.doesNotMatch((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+    const matched = await runDiscoveryProbe(mixedDir)
+    assert.equal(matched.status, 0, matched.text)
+    assert.doesNotMatch(matched.text, /third-party-notices/)
   }
   for (const text of [listed, generated.replaceAll('1.0.0', '0.9.0'), generated.slice(0, -4)]) {
     writeFileSync(notices, text)
     const mismatch = await runDiscoveryProbe(mixedDir)
-    assert.equal(mismatch.status, 0, mismatch.text)
+    assert.equal(mismatch.status, 1, mismatch.text)
     assert.match(mismatch.text, /THIRD_PARTY_NOTICES.*DS 1\.0\.0.*全文不符/)
   }
+  writeFileSync(notices, generated)
 
   // (2) 有入口卻沒建出來 = 建置壞了:照舊紅、點名,不得被當成「不是網頁 app」靜默略過(M37)
   const brokenDir = join(fixtureRoot, 'broken-apps')

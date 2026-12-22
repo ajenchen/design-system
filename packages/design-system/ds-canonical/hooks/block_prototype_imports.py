@@ -239,6 +239,9 @@ def should_check(path):
 
 # 逐行豁免(2026-11-27 r72;以前這條沒有任何出口):import 那一行或它上一行寫 `@exploration-import-ok: <理由>`
 # (例:暫時把比稿頁接進產品 demo 給 stakeholder 看)。冒號後要有理由,只寫冒號或只剩註解收尾照擋。
+# 內容預篩宣告(BL-626,格式與檢查同上一支宣告):四個樣式都含 explorations/
+# @replay-content-any: explorations/
+REPLAY_CONTENT_ANY = ("explorations/",)
 EXPLORATION_IMPORT_OK = re.compile(r'@exploration-import-ok:[ \t]*(?!\*/|-->)\S')
 
 
@@ -287,6 +290,8 @@ def main():
                 f"prototype import target could not be read:{rel_path}:{error.__class__.__name__}"
             )
 
+        if not any(word in content for word in REPLAY_CONTENT_ANY):
+            continue
         if contains_exploration_import(content):
             offenders.append(rel_path)
 

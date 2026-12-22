@@ -36,7 +36,7 @@ governance_css_theme_entry() {
 }
 
 governance_css_utility_view() {
-  python3 -c '
+  python3 -S -c '
 import re, sys
 text = sys.stdin.read()
 DECL = re.compile(r"\s*(padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|gap|row-gap|column-gap|grid-gap|font(?:-size)?|border-radius|border-(?:top|bottom)-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius)\s*:", re.I | re.ASCII)

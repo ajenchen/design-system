@@ -268,7 +268,7 @@ rule_anatomy() {
   fi
 
   local violations
-  violations=$(python3 - "$FILE_PATH" "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED" <<'PY'
+  violations=$(python3 -S - "$FILE_PATH" "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED" <<'PY'
 import re
 import sys
 from collections import Counter
@@ -786,7 +786,7 @@ rule_title_canonical() {
   case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
 
   local VIOLATIONS
-  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | python3 -c "$_STORY_LEVEL_NAMES_PY" r4) \
+  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | python3 -S -c "$_STORY_LEVEL_NAMES_PY" r4) \
     || governance_hook_integrity_fail 'R4 story name parser failed'
 
   if [ -n "$VIOLATIONS" ]; then
@@ -848,7 +848,7 @@ rule_name_jargon() {
   fi
 
   local hits rc=0
-  hits=$(python3 -c "$_STORY_LEVEL_NAMES_PY" r5 < "$SCAN_FILE") || rc=$?
+  hits=$(python3 -S -c "$_STORY_LEVEL_NAMES_PY" r5 < "$SCAN_FILE") || rc=$?
   [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"
   [ "$rc" -eq 0 ] || governance_hook_integrity_fail 'R5 story name scan failed'
   [ -z "$hits" ] && return 0
@@ -1325,7 +1325,7 @@ rule_secondary_variant_pair() {
   # 明文 `secondary` + `danger` =「有警示意圖，但點下去還可以反悔——後面還有一層確認」(:228),本來就不是「單獨的觸發鈕」。
   # 照元素判(開始標籤可能跨多行):從 variant="secondary" 往前找到它所在的 `<Tag`,往後找到開始標籤結尾的 `>`
   #(略過 {…} 與引號裡的 >),標籤裡有 `danger` 屬性(不是 danger={false})才排除。其餘照舊擋。
-  hits=$(printf '%s' "$NEW_CONTENT" | python3 -c '
+  hits=$(printf '%s' "$NEW_CONTENT" | python3 -S -c '
 import re, sys
 text = sys.stdin.buffer.read().decode("utf-8", "replace")
 # danger 要是「屬性」本身:先把引號字串與 {…} 運算式的內容拿掉再找(aria-label="danger zone" / foo={danger}

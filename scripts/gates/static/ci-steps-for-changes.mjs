@@ -656,7 +656,7 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
         else facts.awayScripts.add(target)
         continue
       }
-      // `node --test "<glob>"`(Node 21+ 自己展開樣式;BL-433 的 packages/eslint-plugin 測試):照 git 追蹤的檔展開成每一支測試檔,
+      // `node --test "<glob>"`(Node 21+ 自己展開樣式;BL-433 的 packages/design-system/tools/eslint-plugin 測試):照 git 追蹤的檔展開成每一支測試檔,
       // 各支的 import 照常收進閉包;有一個參數展開不到檔 / 不是 repo 路徑 → 照舊對不出(保守)
       const testFiles = !away && args.includes('--test') ? nodeTestGlobFiles(args.slice(j)) : null
       if (testFiles) { testFiles.forEach((f) => facts.files.add(f)); continue }
@@ -727,7 +727,7 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
  */
 const closureCache = new Map()
 /**
- * CommonJS 的 `require('./x')` 不寫副檔名(Node 依序試 x、x.js、x.json、x/index.js;packages/eslint-plugin 全是這種寫法,BL-433)——
+ * CommonJS 的 `require('./x')` 不寫副檔名(Node 依序試 x、x.js、x.json、x/index.js;packages/design-system/tools/eslint-plugin 全是這種寫法,BL-433)——
  * 照原字找不到檔時照同樣順序補,補到才收;都沒有就回原字(閉包照舊停在那裡)
  */
 export function resolveExtensionless(target) {

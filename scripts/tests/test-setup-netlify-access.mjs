@@ -74,6 +74,32 @@ function snapshot(root) {
   return entries
 }
 
+// BL-048:範本 production 建置先比對 node --version 與 scripts/.node-version —— 相同才建,不同就停、點名要改成哪一版;
+// 預覽(沒有 [context.production] 的那條 [build] command)不比對。實跑 netlify.toml 裡的那一行,node / npm 換成假的。
+test('template production build stops when the Netlify Node.js version differs from scripts/.node-version', (t) => {
+  const source = readFileSync(join(TEMPLATE, 'netlify.toml'), 'utf8')
+  const production = source.match(/^\[context\.production\]\n\s+command = '([^'\n]+)'$/m)?.[1]
+  assert.ok(production, 'netlify.toml has no [context.production] command')
+  assert.match(source, /^\[build\]\n\s+command = "npm run build-storybook"$/m, 'previews keep the plain build command')
+  const root = fixture(t)
+  write(join(root, 'scripts/.node-version'), '24.14.0\n')
+  mkdirSync(join(root, 'bin'))
+  const step = join(root, 'production-build.sh')
+  writeFileSync(step, production)
+  const run = (version) => {
+    writeFileSync(join(root, 'bin/node'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
+    writeFileSync(join(root, 'bin/npm'), '#!/bin/sh\necho "npm $*"\n', { mode: 0o755 })
+    return spawnSync('/bin/bash', ['--', step], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: `${join(root, 'bin')}:/usr/bin:/bin` } })
+  }
+  const same = run('v24.14.0')
+  assert.equal(same.status, 0, same.stderr)
+  assert.equal(same.stdout, 'npm run build-storybook\n')
+  const drifted = run('v22.23.5')
+  assert.equal(drifted.status, 1)
+  assert.equal(drifted.stdout, '', 'a drifted Node.js version must not start the build')
+  assert.match(drifted.stderr, /v22\.23\.5.*NODE_VERSION to 24\.14\.0/)
+})
+
 function request(authorization = '') {
   const headers = authorization ? { authorization } : undefined
   return new Request('https://storybook.example.test/', { headers })

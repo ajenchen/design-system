@@ -88,7 +88,6 @@
           "paths": [
             "LICENSE",
             "packages/design-system/LICENSE",
-            "packages/eslint-plugin/LICENSE",
             "packages/governance/LICENSE",
             "packages/storybook-config/LICENSE",
             "template/ds-product-template/LICENSE"

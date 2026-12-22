@@ -51,6 +51,9 @@ CONTENT=$HOOK_CONTENT
 [ -z "$CONTENT" ] && exit 0
 # 豁免標記一律對原文判(CSS 的標記寫在註解裡,下面遮掉註解後就看不到了)
 ORIGINAL_CONTENT="$CONTENT"
+# 要擋的寫法都以 var(-- 開頭(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: var(--
+case "$ORIGINAL_CONTENT" in *'var(--'*) ;; *) exit 0 ;; esac
 
 # ── 範圍要等於「會被 Tailwind 掃到的地方」(BL-318 W1–W5,2026-12-11)──
 # 這支防的是「Tailwind 把檔裡的 var(--X-*) 當成 class 候選、產出無效 CSS」,前提是**該檔會被某個 Tailwind 建置掃到**。

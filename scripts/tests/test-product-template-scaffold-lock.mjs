@@ -31,6 +31,7 @@ import {
   validateProductTemplateScaffoldLock,
   verifyProductTemplateScaffold,
 } from '../product-template-scaffold-lock.mjs'
+import { buildMirrorQuietly, productTemplateDependencyLockText } from '../generators/build-product-template-payload.mjs'
 import { generateProductTemplatePackageLock, assertProductTemplateLockPinsVersion } from '../tools/generate-product-template-package-lock.mjs'
 import {
   assertRuntimeDependencyClosureDirectory,
@@ -138,6 +139,7 @@ test('lock declaration and executable package-lock generator share one exact npm
   const observed = []
   const result = await generateProductTemplatePackageLock({
     prefix,
+    seedLock: false,
     npmRunner: async ({ args, npmVersion }) => {
       observed.push([...args])
       return { status: 'passed', npm: npmVersion }
@@ -153,9 +155,45 @@ test('lock declaration and executable package-lock generator share one exact npm
   assert.equal(result.generator, PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR)
   assert.equal(PRODUCT_TEMPLATE_GENERATED_ENTRIES[0].generator, PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR)
   await assert.rejects(
-    generateProductTemplatePackageLock({ prefix, npmRunner: async () => ({ status: 'failed' }) }),
+    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'failed' }) }),
     /did not report success/,
   )
+})
+
+// BL-592:GitHub 範本 repo 與 npm 入口從同一份相依鎖開始 —— npm 跑之前,鏡像裡的 package-lock.json 必須逐位元等於套件附的那一份。
+test('BL-592: the mirror lock starts from the dependency lock shipped to qijenchen-ds-init', async () => {
+  const work = mkdtempSync(join(tmpdir(), 'template-dependency-lock-'))
+  try {
+    const mirrorRoot = join(work, 'mirror')
+    buildMirrorQuietly(mirrorRoot)
+    let seeded = null
+    await generateProductTemplatePackageLock({
+      prefix: mirrorRoot,
+      npmRunner: async ({ npmVersion }) => { seeded = readFileSync(join(mirrorRoot, 'package-lock.json'), 'utf8'); return { status: 'passed', npm: npmVersion } },
+    })
+    const payload = JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/product-template/manifest.json'), 'utf8'))
+    const shipped = payload.files.find((file) => file.path === 'package-lock.json')
+    assert.equal(seeded, readFileSync(join(REPO_ROOT, 'packages/design-system/product-template/blobs', `${shipped.sha256}.blob`), 'utf8'))
+    const { packages } = JSON.parse(seeded)
+    assert.ok(Object.keys(packages).length > 300 && !Object.keys(packages).some((path) => path.includes('node_modules/@qijenchen/')), '完整相依樹,只缺設計系統自己的套件')
+
+    // 對照組:相依宣告變了鎖沒重解、或鎖裡混進設計系統自己的一筆 → 產生就紅並說怎麼重解
+    const source = JSON.parse(readFileSync(join(REPO_ROOT, 'scripts/data/product-template-dependency-lock.json'), 'utf8'))
+    assert.equal(productTemplateDependencyLockText({ mirrorRoot, source }), seeded)
+    const drifted = structuredClone(source)
+    drifted.inputs['@qijenchen/design-system'].dependencies.clsx = '^0.0.1'
+    assert.throws(() => productTemplateDependencyLockText({ mirrorRoot, source: drifted }), /PAYLOAD-LOCK-001:@qijenchen\/design-system .*--refresh-dependency-lock/)
+    const internal = structuredClone(source)
+    internal.lock.packages['node_modules/@qijenchen/design-system/node_modules/clsx'] = { version: '1.0.0' }
+    assert.throws(() => productTemplateDependencyLockText({ mirrorRoot, source: internal }), /PAYLOAD-LOCK-002/)
+    // 升版不必重解:根宣告跟著範本的版號走
+    const app = JSON.parse(readFileSync(join(mirrorRoot, 'package.json'), 'utf8'))
+    app.dependencies['@qijenchen/design-system'] = '9.9.9'
+    writeFileSync(join(mirrorRoot, 'package.json'), JSON.stringify(app))
+    assert.equal(JSON.parse(productTemplateDependencyLockText({ mirrorRoot, source })).packages[''].dependencies['@qijenchen/design-system'], '9.9.9')
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
 })
 
 // BL-582 規格核對必修 1(0.1.0-beta.167):產生器字串寫的 npm 與實際產鎖檔的 npm 是同一個值(M37)。
@@ -168,6 +206,7 @@ test('BL-582: the scaffold lock names the npm that actually produces package-loc
   const asked = []
   const result = await generateProductTemplatePackageLock({
     prefix,
+    seedLock: false,
     npmRunner: async ({ npmVersion }) => { asked.push(npmVersion); return { status: 'passed', npm: npmVersion } },
   })
   assert.deepEqual(asked, [PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION], 'the runner is told to run the declared npm')
@@ -177,11 +216,11 @@ test('BL-582: the scaffold lock names the npm that actually produces package-loc
   const otherCertifiedNpm = NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.find((npmVersion) => npmVersion !== PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
   assert.ok(otherCertifiedNpm, 'the control needs a second certified npm')
   await assert.rejects(
-    generateProductTemplatePackageLock({ prefix, npmRunner: async () => ({ status: 'passed', npm: otherCertifiedNpm }) }),
+    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'passed', npm: otherCertifiedNpm }) }),
     new RegExp(`was produced by npm ${otherCertifiedNpm.replaceAll('.', '\\.')}, not the npm the scaffold lock declares`),
   )
   await assert.rejects(
-    generateProductTemplatePackageLock({ prefix, npmRunner: async () => ({ status: 'passed' }) }),
+    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'passed' }) }),
     /was produced by npm undefined/,
   )
 })

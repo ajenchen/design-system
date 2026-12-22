@@ -83,7 +83,8 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
-          npm audit signatures
+          # The npm pinned in package.json, not the one bundled with the runner's Node.js.
+          ./node_modules/.bin/npm audit signatures
 
       # sync-all verifies the immutable release, Release BOM, npm provenance and signatures, and only
       # blocks vulnerabilities this upgrade newly introduces. It executes only this repository's

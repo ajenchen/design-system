@@ -165,13 +165,13 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      # BL-433(0.1.0-beta.168):packages/eslint-plugin 五條規則的單元測試(兩面對照:每條的 valid / invalid、escape 註解、
+      # BL-433(0.1.0-beta.168):packages/design-system/tools/eslint-plugin 五條規則的單元測試(兩面對照:每條的 valid / invalid、escape 註解、
       # no-undefined-tailwind-utility 四個回報名字各紅、突變轉紅)以前只在本機跑 —— 規則被改壞成永不回報時 CI 照樣綠
       # (下面 check:react-hooks 對 DS 原始碼跑這條,綠的意思是「DS 沒有錯字」,不是「規則還會紅」)。
       # 不需要建置(判定讀 DS 原始碼的 src/styles/tokens.css 與 Tailwind 編譯器),本機約 5 秒;放在建置之前,壞了一分鐘內就紅。
       - name: ESLint plugin rule tests
         if: matrix.part == 'a'
-        run: node --test "packages/eslint-plugin/tests/*.test.js"
+        run: node --test "packages/design-system/tools/eslint-plugin/tests/*.test.js"
 
       - name: Build publishable libraries and declarations
         run: npm run build:lib

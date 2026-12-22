@@ -37,7 +37,6 @@
     "packages/design-system/package.json",
     "packages/design-system/src/tokens/utility-registry.json",
     "packages/design-system/src/tokens/utility-registry.schema.json",
-    "packages/eslint-plugin/package.json",
     "packages/storybook-config/package.json",
     "template/ds-product-template/.npmrc",
     "template/ds-product-template/README.md",
