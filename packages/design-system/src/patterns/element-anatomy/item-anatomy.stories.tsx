@@ -726,7 +726,7 @@ const InspectorInner = () => {
             {effectiveHasPrefix && (
               <div
                 // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                className="rounded-md px-3 py-2 text-caption flex items-start gap-2"
+                className="rounded-md px-3 py-2 text-caption flex items-baseline gap-2"
                 style={{
                   background: isBlockAlign ? 'rgba(166,208,245,0.18)' : 'rgba(199,178,230,0.18)',
                   border: `1px dashed ${isBlockAlign ? Z.icon.border : Z.label.border}`,
