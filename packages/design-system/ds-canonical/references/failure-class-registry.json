@@ -2067,7 +2067,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態","sha":"ab72a162bf0a","rest":true,"reason":"「外層已經有提示時,裡面的截斷提示不出」由 overlay-header-title-area-invariant 量:六種停用欄位只准出原因、原因是空的那一格照出全文;「統一判,欄位與產品都不必另寫」是實作說明;「外層這一次不會開」列的例外裡,沒內容那一種有量,不同側與鍵盤焦點兩種是照著查的說明;overlay-detached-anchor-invariant 與 storybook-docs-race-invariant 管錨點消失與文件頁載入,判定不用改"},
+  {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態","sha":"8c49cbb93669","rest":true,"reason":"「外層已經有提示時,裡面的截斷提示不出」由 overlay-header-title-area-invariant 量:六種停用欄位只准出原因、原因是空的那一格照出全文;「統一判,欄位與產品都不必另寫」是實作說明;「外層這一次不會開」列的例外裡,沒內容那一種有量,不同側與鍵盤焦點兩種是照著查的說明;「外層沒有 `TooltipProvider`」由 field-label-binding-invariant(沒包也畫得出來)與 overlay-placement-invariant 的 T-provider-missing(看得到全文、切換模式不重掛)量,「外層有就一律用外層的,不另包」由 T-provider-shared 量;「補的那一份只管那一個提示,掃描窗口不共用」與「只認 DS 匯出的 `TooltipProvider`」是說明限制的文字;overlay-detached-anchor-invariant 與 storybook-docs-race-invariant 管錨點消失與文件頁載入,判定不用改"},
   {"ref":"packages/design-system/src/components/Input/input.spec.md#View","sha":"82578d4decfa","rest":true,"reason":"「純顯示、唯讀、停用的值放不下時單行截斷」由 overlay-header-title-area-invariant 量(三種狀態各一格、放得下的對照不出);「密碼例外」兩格(唯讀、停用)也在同一支量;「可編輯時不出提示」同一支量編輯中的長值一格"},
   {"ref":"packages/design-system/src/components/Calendar/calendar.spec.md#外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】","sha":"b9e88e946577","rest":true,"reason":"2026-12-22:只把範例名稱改成 Storybook 現在的「從頁首建立第一筆事件」(拿掉「新增入口在頁首」),規則與各支檢查的判定不變;名稱在不在由 code-pointer-liveness-invariant 第四條查。四周距離仍由 calendar-month-invariant.mjs T1 / T5 / T6 / T7 量"},
   {"ref":"packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md#Phase 1 — Spec 審查(先於 code,spec 是 judgment home)","sha":"19d5134424f8","reason":"只更正事實或指路(範例現名、正本所在的檔與段、舊數字),規則的意思沒變,守這一段的檢查不用跟著改;改了的字:「界級 7 維度」"},
@@ -2458,7 +2458,7 @@
   {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#UI 開發 + Tailwind + Token + Props 命名規則(path-scoped)","sha":"d43630471d11","reason":"載入範圍說明;實際範圍由同檔 frontmatter paths 決定,這句只是給讀者的說明"},
   {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#建立 UI 前必讀","sha":"937712201526","reason":"建 UI 前的閱讀清單與自我檢查(該讀哪些 spec、先找既有 primitive);個別手刻樣式由各自的閘管,這段本身是閱讀順序,沒有確定性條件"},
   {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#Token 命名 4 條硬規則","sha":"2a3d4a4c36dc","reason":"token 命名判斷(籠統 / 孤立 / 自創縮寫 / 語義混色名)要讀名字的語意,沒有確定性條件;「禁 primitive 色名作 utility」住 Tailwind 5 條核心,由 check_naming_and_abstraction.sh 管"},
-  {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#shadcn 元件規範","sha":"7afd6695db3c","reason":"import 寫明適用對象「DS 內部直接指到檔」「使用端只用套件公開匯出」;其餘結構要求沒變,這一段是寫法說明"},
+  {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#shadcn 元件規範","sha":"460c8765523f","reason":"加一句「唯一例外:`Tooltip` 在外層完全沒有 `TooltipProvider` 時就地補」,那一條的檢查掛在 tooltip.spec.md「邊界狀態」;import 寫明適用對象「DS 內部直接指到檔」「使用端只用套件公開匯出」;其餘結構要求沒變,這一段是寫法說明"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#Story 規則(path-scoped)","sha":"e3d385cfa805","reason":"說明適用於新增、修改、刪除故事並連到 story-writing。載入範圍仍由同檔 frontmatter 的 paths 決定。"},
   {"ref":"packages/design-system/ds-canonical/rules/self-verify.md#Self-verify canonical(path-scoped)","sha":"2204997658ee","reason":"載入範圍與這份規則存在的理由,沒有可判定的條件"},
   {"ref":"packages/design-system/ds-canonical/rules/self-verify.md#強制 trigger condition(滿足任一 → 整 4 階段必跑)","sha":"ab595b044176","reason":"什麼改動要走 4 階段自驗的範圍清單;4 階段本身是作者紀律,各階段的機械面列在同檔 Mechanical enforcement(那段有宣告實作)"},
