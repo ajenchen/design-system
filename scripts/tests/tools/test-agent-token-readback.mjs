@@ -18,7 +18,7 @@ import {
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
   fillMergeEntry, requiredFixesOf, requiredFixesProblems,
-  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets } from '../../tools/agent-token-readback.mjs'
+  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured } from '../../tools/agent-token-readback.mjs'
 import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
@@ -1319,6 +1319,20 @@ test('G-04 / G-14 / G-31 草稿帶進來的花費與預算:這台沒有紀錄時
   assert.deepEqual(fillDraftBudgets(next, 'v').filled, [], '補過的不重補')
   assert.deepEqual(fillDraftBudgets(ledger, 'w').filled, [])
   assert.deepEqual(fillDraftBudgets({ ...ledger, merges: ledger.merges.map((m) => ({ ...m, at: '2026-12-21T23:00:00Z' })) }, 'v').filled, [], '更早記的不追補')
+})
+
+test('G-14 花費補不回的理由(兩面):沒讀到實作的收,量到的、沒理由的、不存在的、要改寫舊理由的都不寫', () => {
+  const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }
+  const ledger = { merges: [{ id: 'm1', packages: [{ name: 'none', tokens: null }, { name: 'review', tokens, roles: { implement: 0, review: 1 } }, { name: 'full', tokens, roles: { implement: 1, review: 0 } }] }] }
+  const good = noteUsageUnmeasured(ledger, ['m1/none,m1/review:那台的紀錄已回收'])
+  assert.deepEqual([good.problems, good.noted, good.next.merges[0].packages.map((pkg) => pkg.usageUnmeasured)], [[], ['m1/none', 'm1/review'], ['那台的紀錄已回收', '那台的紀錄已回收', undefined]])
+  assert.deepEqual(good.next.merges[0].packages.map((pkg) => pkg.tokens), [null, tokens, tokens], '數字不動')
+  assert.deepEqual(noteUsageUnmeasured(good.next, ['m1/none:那台的紀錄已回收']).noted, [], '寫過的不重寫')
+  const bad = (ledgerIn, note) => noteUsageUnmeasured(ledgerIn, [note]).problems.join('')
+  assert.match(bad(ledger, 'm1/full:那台的紀錄已回收'), /已經量到/)
+  assert.match(bad(ledger, 'm1/none:短'), /至少 6 個字/)
+  assert.match(bad(ledger, 'm9/none:那台的紀錄已回收'), /帳本沒有/)
+  assert.match(bad(good.next, 'm1/none:換一個別的理由'), /不覆寫/)
 })
 
 test('G-22 被取消的那一輪單獨列(兩面):不算輪數、不算紅、不算量到;範圍還沒收 = pending', () => {

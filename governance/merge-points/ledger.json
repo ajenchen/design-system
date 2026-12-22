@@ -28,6 +28,11 @@
         "freshTokens": 85283310,
         "otherSharePercent": 16.4,
         "reason": "hotfix(BL-544,事故 DS-2026-1215-product-install-verification-misjudged):範圍只有共用安裝驗證對產品角色的兩條斷言(加同根一處)與回歸案例;沿用 0.1.0-beta.164 的總量與「其餘」佔比上限(0.1.0-beta.165 沒寫計畫值),不比上一版多。這一版沒有另訂預算的依據(派工:hotfix session 自己實作與自驗、一次目標覆蓋核對;產品端兩格由 TT 在 workspace 用候選版跑)。"
+      },
+      "0.1.0-beta.168": {
+        "freshTokens": null,
+        "otherSharePercent": 32.2,
+        "reason": "AI 推導,不是使用者定的數,也不是開工計畫值:0.1.0-beta.168 開工時沒寫,2026-12-22 做到一半才補。其餘佔比 32.2% = 沿用預設上限,不放寬。只算量得到的包加協調者(governanceShare 同一套分類與去重),其餘佔比:0.1.0-beta.162 19.0%、0.1.0-beta.167 34.7%、0.1.0-beta.168 到這時 36.9%;164 與 166 是協調者自己做的急修,幾乎全算其餘,不當依據。不往上調:這一版量得到的部分已經超過,調高等於照結果倒填。不往下調到 162 的 19.0%:三版都有包沒量到,撐不起更緊的數。168 的 36.9% 裡 21.5 個百分點是 38 包沒寫待辦編號、照規則算進其餘,不等於那麼多白花;派工寫待辦編號就分得出。總量寫 null:量得到的已經用掉 229,287,568,現在寫任何總量都是倒填(同 0.1.0-beta.165 的處理)。"
       }
     },
     "default": {
@@ -9573,7 +9578,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -11271,7 +11277,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "dl",
@@ -11554,7 +11561,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -12195,7 +12203,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord4",
@@ -12213,7 +12222,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -12777,7 +12787,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "dl2",
@@ -12795,7 +12806,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -13352,7 +13364,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "vite",
@@ -13370,7 +13383,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -14038,7 +14052,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 3
+          "requiredFixes": 3,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord7",
@@ -14056,7 +14071,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -14650,7 +14666,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 3
+          "requiredFixes": 3,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord8",
@@ -14668,7 +14685,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -15254,7 +15272,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 3
+          "requiredFixes": 3,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord9",
@@ -15272,7 +15291,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord10",
@@ -15290,7 +15310,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -15884,7 +15905,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord11",
@@ -15902,7 +15924,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -16498,7 +16521,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord14",
@@ -16516,7 +16540,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -17075,7 +17100,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord15",
@@ -17093,7 +17119,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -17648,7 +17675,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord16",
@@ -17666,7 +17694,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -17987,7 +18016,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 4
+          "requiredFixes": 4,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord17",
@@ -18005,7 +18035,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -18563,7 +18594,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 5
+          "requiredFixes": 5,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord18",
@@ -18581,7 +18613,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -19123,7 +19156,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord20",
@@ -19141,7 +19175,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -19683,7 +19718,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 4
+          "requiredFixes": 4,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord23",
@@ -19701,7 +19737,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord24",
@@ -19719,7 +19756,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -20268,7 +20306,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 5
+          "requiredFixes": 5,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord25",
@@ -20286,7 +20325,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord26",
@@ -20304,7 +20344,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -20869,7 +20910,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord27",
@@ -20887,7 +20929,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -21471,7 +21514,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord28",
@@ -21489,7 +21533,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -22068,7 +22113,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord29",
@@ -22086,7 +22132,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -22643,7 +22690,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord30",
@@ -22661,7 +22709,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -23271,7 +23320,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -23882,7 +23932,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -24450,7 +24501,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -25000,7 +25052,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 3
+          "requiredFixes": 3,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -25550,7 +25603,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord35",
@@ -25568,7 +25622,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -26118,7 +26173,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -26669,7 +26725,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "simbug",
@@ -26687,7 +26744,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "mp37fix",
@@ -27292,7 +27350,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 4
+          "requiredFixes": 4,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -27851,7 +27910,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord39",
@@ -27869,7 +27929,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -28428,7 +28489,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -28785,7 +28847,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -29390,7 +29453,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -29950,7 +30014,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord43",
@@ -29968,7 +30033,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "mp43fix",
@@ -29986,7 +30052,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord43b",
@@ -30004,7 +30071,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -30566,7 +30634,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "btnaschild",
@@ -30629,7 +30698,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord44c",
@@ -30647,7 +30717,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -31248,7 +31319,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -31848,7 +31920,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -32469,7 +32542,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -33048,7 +33122,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -33655,7 +33730,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -34257,7 +34333,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         }
       ],
       "coordinator": {
@@ -36626,7 +36703,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -37282,7 +37360,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coordfin3",
@@ -37300,7 +37379,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "goal-review",
@@ -37363,7 +37443,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "filmfix",
@@ -37426,7 +37507,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -38315,7 +38397,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord-mpalign2",
@@ -38340,7 +38423,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "writers",
@@ -38365,7 +38449,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "premise",
@@ -38390,7 +38475,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "page",
@@ -38415,7 +38501,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "coord-rj",
@@ -38440,7 +38527,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord-close9",
@@ -38465,7 +38553,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -40052,7 +40141,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord-vis1b",
@@ -40077,7 +40167,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -40730,7 +40821,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "記帳讀的那份協調者紀錄裡找不到做這一包的代理;那份紀錄在另一台電腦,現在讀不到,不能重算"
         },
         {
           "name": "row",
@@ -40820,7 +40912,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -41933,7 +42026,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         },
         {
           "name": "coord-nv1b",
@@ -41958,7 +42052,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -42701,7 +42796,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -43534,7 +43630,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 0
+          "requiredFixes": 0,
+          "usageUnmeasured": "協調者自己做的包,沒有另派代理;花費算在同一個合回點的協調者那一格,分不出這一包佔多少"
         }
       ],
       "coordinator": {
@@ -44140,7 +44237,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 4
+          "requiredFixes": 4,
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         }
       ],
       "unmeasured": {
@@ -44646,7 +44744,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)"
+          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)",
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         },
         {
           "name": "governance",
@@ -44665,7 +44764,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)"
+          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)",
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         }
       ],
       "unmeasured": {
@@ -45235,7 +45335,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)"
+          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)",
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         },
         {
           "name": "governance",
@@ -45254,7 +45355,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)"
+          "requiredFixesUnmeasured": "那一輪沒有留下可核實的規格核對必修數(git 與交件紀錄都查不到)",
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         }
       ],
       "unmeasured": {
@@ -45776,7 +45878,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "前一位協調者的核對報告只留摘要,必修數查不到"
+          "requiredFixesUnmeasured": "前一位協調者的核對報告只留摘要,必修數查不到",
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         },
         {
           "name": "split",
@@ -45795,7 +45898,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "前一位協調者的核對報告只留摘要,必修數查不到"
+          "requiredFixesUnmeasured": "前一位協調者的核對報告只留摘要,必修數查不到",
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         },
         {
           "name": "glob",
@@ -45814,7 +45918,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "前一位協調者的核對報告只留摘要,必修數查不到"
+          "requiredFixesUnmeasured": "前一位協調者的核對報告只留摘要,必修數查不到",
+          "usageUnmeasured": "這個合回點整筆沒有對話紀錄,理由寫在同一筆的 unmeasured"
         }
       ],
       "unmeasured": {
@@ -50492,7 +50597,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "併在稽核第三份核對"
+          "requiredFixesUnmeasured": "併在稽核第三份核對",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "table3",
@@ -50511,7 +50617,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "併在表格第三輪核對"
+          "requiredFixesUnmeasured": "併在表格第三輪核對",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "product-found",
@@ -50530,7 +50637,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "併在產品檢查核對"
+          "requiredFixesUnmeasured": "併在產品檢查核對",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "bulkbar",
@@ -50548,7 +50656,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "notice",
@@ -50567,7 +50676,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "併在通知收尾核對"
+          "requiredFixesUnmeasured": "併在通知收尾核對",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "spec1-5",
@@ -50585,7 +50695,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 13
+          "requiredFixes": 13,
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "audit3",
@@ -50603,7 +50714,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "goals",
@@ -50693,7 +50805,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "修紅燈的小包由CI讀回判"
+          "requiredFixesUnmeasured": "修紅燈的小包由CI讀回判",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "devmode-ux2",
@@ -50711,7 +50824,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 6
+          "requiredFixes": 6,
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         }
       ],
       "coordinator": {
@@ -51359,7 +51473,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "CI 紅的修正由下一輪 CI 判,沒有另做規格核對"
+          "requiredFixesUnmeasured": "CI 紅的修正由下一輪 CI 判,沒有另做規格核對",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "devmode-ux",
@@ -51377,7 +51492,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 4
+          "requiredFixes": 4,
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         }
       ],
       "coordinator": {
@@ -51985,7 +52101,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 7
+          "requiredFixes": 7,
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "compare-2",
@@ -52004,7 +52121,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "第二批照協調者派的兩類誤擋做、對照報告與修前紅修後綠在 compare 交件報告,沒有另做規格核對"
+          "requiredFixesUnmeasured": "第二批照協調者派的兩類誤擋做、對照報告與修前紅修後綠在 compare 交件報告,沒有另做規格核對",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "table-speed",
@@ -52051,7 +52169,8 @@
             "budget"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "規格核對進行中,報告回來後補"
+          "requiredFixesUnmeasured": "規格核對進行中,報告回來後補",
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         }
       ],
       "coordinator": {
@@ -52240,7 +52359,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "核對還在進行中沒有數字"
+          "requiredFixesUnmeasured": "核對還在進行中沒有數字",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "rounds",
@@ -52286,7 +52406,8 @@
           "unmeasured": [
             "budget"
           ],
-          "requiredFixes": 5
+          "requiredFixes": 5,
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         },
         {
           "name": "bulkbar",
@@ -52341,7 +52462,8 @@
             "tokens"
           ],
           "unmeasured": [],
-          "requiredFixes": 1
+          "requiredFixes": 1,
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         },
         {
           "name": "ci5",
@@ -52367,7 +52489,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "CI 修正沒有另派核對"
+          "requiredFixesUnmeasured": "CI 修正沒有另派核對",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "audit3",
@@ -52413,7 +52536,8 @@
           "unmeasured": [
             "budget"
           ],
-          "requiredFixes": 7
+          "requiredFixes": 7,
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         },
         {
           "name": "bl757",
@@ -52432,7 +52556,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "併在規格核對裡看"
+          "requiredFixesUnmeasured": "併在規格核對裡看",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         }
       ],
       "coordinator": {
@@ -53047,7 +53172,8 @@
             "tokens"
           ],
           "unmeasured": [],
-          "requiredFixes": 8
+          "requiredFixes": 8,
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         },
         {
           "name": "anatomy-type",
@@ -53113,7 +53239,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "只修檢查程式沒有另派核對代理"
+          "requiredFixesUnmeasured": "只修檢查程式沒有另派核對代理",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "devmode",
@@ -53168,7 +53295,8 @@
             "tokens"
           ],
           "unmeasured": [],
-          "requiredFixes": 3
+          "requiredFixes": 3,
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         },
         {
           "name": "compare-2",
@@ -53216,7 +53344,8 @@
           "unmeasured": [
             "budget"
           ],
-          "requiredFixes": 5
+          "requiredFixes": 5,
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         }
       ],
       "coordinator": {
@@ -54038,7 +54167,8 @@
             "budget"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "獨立核對 13:36Z 才派出,判定下一批寫回"
+          "requiredFixesUnmeasured": "獨立核對 13:36Z 才派出,判定下一批寫回",
+          "usageUnmeasured": "只讀到核對者;實作在另一個工作階段做,交件草稿沒帶實際用量,這裡的花費不是整包的"
         },
         {
           "name": "small5",
@@ -54276,7 +54406,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "使用者逐張看圖定案;規格核對併在下一包的清理裡"
+          "requiredFixesUnmeasured": "使用者逐張看圖定案;規格核對併在下一包的清理裡",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "audit5",
@@ -54295,7 +54426,8 @@
             "transcript"
           ],
           "requiredFixes": null,
-          "requiredFixesUnmeasured": "核對還沒派到這一包"
+          "requiredFixesUnmeasured": "核對還沒派到這一包",
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "focus-ring",
@@ -54313,7 +54445,8 @@
           "unmeasured": [
             "transcript"
           ],
-          "requiredFixes": 2
+          "requiredFixes": 2,
+          "usageUnmeasured": "在另一個工作階段做,協調者的紀錄裡沒有它;交件草稿沒帶實際用量(當時還沒有自動讀用量的指令),草稿若有預算只是估計,不拿來當花費"
         },
         {
           "name": "anatomy-type",
