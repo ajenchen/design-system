@@ -7,6 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 
 const meta: Meta = {
@@ -44,7 +45,7 @@ function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof A
       <div className="inline-flex items-center gap-2 min-w-0">
         {/* 24 per header-canonical.spec.md 4.5 chrome header avatar canonical; sync with --chrome-header-avatar-size */}
         <Avatar size={24} shape="square" color="blue" solid alt="Acme Inc" />
-        <span className="text-body-lg font-medium truncate">Acme Inc</span>
+        <TruncatedText className="text-body-lg font-medium">Acme Inc</TruncatedText>
       </div>
       <div className="flex-1" />
       <AccountMenu

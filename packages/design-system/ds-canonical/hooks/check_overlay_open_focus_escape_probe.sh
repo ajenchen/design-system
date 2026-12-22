@@ -52,6 +52,7 @@ if ! governance_hook_grep_q 'overlay-open scope matcher failed' "$FILE" -qE '\.s
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open content extraction failed'
+CONTENT=$(governance_real_markers "$CONTENT")
 [ -z "$CONTENT" ] && exit 0
 
 # HoverCard documented exception (per codex 2026-05-27)

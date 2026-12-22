@@ -21,6 +21,7 @@ import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-sy
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
 import { syncCommandRows } from "./command-row-roles"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -310,14 +311,7 @@ const Command = React.forwardRef<
 >(({ className, size, gutter, style, children, onKeyDown, onMouseDown, onPointerMoveCapture, onActiveOptionChange, value, onValueChange, ...props }, ref) => {
   // 列上可聚焦東西的鍵盤路(B9,見上方 routeCommandRowKeys 段):根節點要拿來掛 observer
   const rootRef = React.useRef<HTMLDivElement | null>(null)
-  const setRootRef = React.useCallback(
-    (el: HTMLDivElement | null) => {
-      rootRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el
-    },
-    [ref],
-  )
+  const setRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
   const release = useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, hasActiveOption: (root) => getActiveOption(root) !== null })
   // 列上可聚焦東西的 Tab 停靠(B9)+ 游標弄丟時放回第一項 + 反白列 id(見 useCommandRootObserver)
   useCommandRootObserver(rootRef, onActiveOptionChange, release.releasedAtRef)

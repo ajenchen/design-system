@@ -80,6 +80,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startTrace } from '../../lib/cdp-trace-summary.mjs'
 
@@ -551,13 +552,13 @@ try {
     ]
     for (const [label, v, did] of [['勾一列', rowOp?.toggle, true], ['點一格進編輯', rowOp?.edit, rowOp?.editing], ['送出一格編輯(最上層、沒有子列的列)', rowOp?.commit, rowOp?.committed]]) {
       if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象,不適用`); continue }
-      if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— 沒按到(儀器失效),不當成通過`); failed++; continue }
+      if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— ${INSTRUMENT_FAIL_MARKER} 沒按到(儀器失效),不當成通過`); failed++; continue }
       checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`])
     }
     if (r.changedPerStep === 0 && !SELFTEST) { console.log(`✗ ${short}:60px 步進沒有換列,量到的不是換列路徑(儀器對照失敗)`); failed++ }
     // 等不到穩態 = **儀器失效**,不是產品壞了。不得默默放行(那就是「沒量到當成沒發生」),
     // 也不得把它算成 1px 超標去指控產品 —— 指控一個不存在的問題比沉默更貴。
-    if (!r.settled) { console.log(`✗ ${short}:1px 段開始前等不到穩態(120 幀內 getBoundingClientRect 一直有新呼叫)—— 儀器失效,這一趟的 1px 數字無效,不據此判定產品`); failed++ }
+    if (!r.settled) { console.log(`✗ ${short}:1px 段開始前等不到穩態(120 幀內 getBoundingClientRect 一直有新呼叫)—— ${INSTRUMENT_FAIL_MARKER} 儀器失效,這一趟的 1px 數字無效,不據此判定產品`); failed++ }
     if (r.renderedErr) { console.log(`✗ ${short}:fiber 歸因計數器丟例外(${r.renderedErr}),R4/R5 無效`); failed++ }
     for (const [name, v, budget, detail] of checks) {
       const ok = v <= budget

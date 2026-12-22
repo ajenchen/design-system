@@ -84,14 +84,17 @@ const MJS_RE = /(?<![a-z0-9._/-])((?:[a-z0-9._-]+\/)*[a-z0-9][a-z0-9._-]*\.mjs)\
 // scripts/ 依「自己是什麼」分子資料夾(BL-315):裸的 .mjs 檔名照分類樹 + 第一層找(身分 = 檔名),不只看 scripts/<檔名>
 let scriptsByName = null
 let forkShippedNames = null
-function resolvesOnDisk(name) {
+function resolvesOnDisk(rawName) {
+  // 指令範例用環境變數當資料夾(`node "$FLOW/check-flow.mjs"`)會被抓成 `FLOW/check-flow.mjs`:變數段不是路徑,去掉再找。
+  const name = rawName.replace(/^[A-Z][A-Z0-9_]*\//, '')
   if (name.includes('/') && existsSync(join(ROOT, name))) return true
   if (name.endsWith('.mjs') && !name.includes('/') && (scriptsByName ??= scriptPathsByName(ROOT)).has(name)) return true
   const variants = [name]
   const libForm = name.replace(/^(?:check|stop|inject|pre_edit|post_edit|enforce|auto_regen|block)_/, '_')
   if (libForm !== name) variants.push(libForm)
   const dirs = name.endsWith('.mjs')
-    ? ['scripts', 'packages/design-system/ds-canonical/hooks', '.']
+    // ui-flow-tools = 隨 @qijenchen/storybook-config 出貨的流程畫布工具(ui-flow 技能呼叫);ds-canonical = 規則檔裡寫的 `hooks/lib/x.mjs`
+    ? ['scripts', 'packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical', 'packages/storybook-config/ui-flow-tools', '.']
     : ['packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical/hooks/lib', 'packages/design-system/ds-canonical/hooks/tests', 'hooks/scripts',
        // fork-launcher homes:intentionally fork-shipped hooks(非 ds-source),live on disk
        'template/ds-product-template/.claude/hooks', 'packages/design-system/ds-canonical/fork/launchers', '.']

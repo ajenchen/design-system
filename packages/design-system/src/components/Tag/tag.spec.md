@@ -231,7 +231,7 @@ Inline Action 的其他規則（尺寸、hover 背景 pattern）不變。
 ## 圓角與間距
 
 - 圓角：統一 `rounded-md`（4px）
-- Tag 與 Tag 之間：`gap-1`（4px）
+- Tag 與 Tag 之間：`gap-1`（4px）。產品程式寫入當下由 `check_layout_space_magic_numbers.sh` 認得這一種排法（直屬內容全是 Tag 的橫排，`src/tokens/utility-registry.json` 的 `canonical_micro_geometry.tag_row`）；同樣的 class 包別的內容照擋
 - Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。公式單一來源 = `Field/field-wrapper.tsx` `fieldTagInsetX` / `fieldTagInsetY`（Combobox 三條路徑與 Select tag 模式共用）。**必扣邊框**：padding 在邊框內側量，而垂直置中發生在內高裡(2026-09-15 修前的像素實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘：`scripts/gates/browser/tag-field-vertical-inset.mjs` I4（左隙 = 上隙 ±0.5px，含對照組）。
 
 ---
@@ -303,5 +303,6 @@ Tag 用 Canvas `measureText` 判截斷(flex 內 `scrollWidth` 不可靠)。一�
 - `calendar.spec.md`
 - `color.spec.md`
 - `inline-action.spec.md`
+- `layoutSpace.spec.md`
 - `overflow-indicator.spec.md`
 - `uiSize.spec.md`

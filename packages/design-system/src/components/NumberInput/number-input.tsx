@@ -162,7 +162,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           // 否則 axe 把 fg-disabled 的格式化數字當一般文字誤報 color-contrast(4 則 story)。不是轉發 consumer 的 aria-*,是元件自己的狀態
           aria-disabled={resolvedMode === 'disabled' || undefined}
           // 唯讀 = 可 Tab、不可編輯(field-controls.spec.md「Focus 行為」readonly 那段;角色同編輯態的原生 input = textbox)
-          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId })}
+          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
         >
           <span
             className={cn(

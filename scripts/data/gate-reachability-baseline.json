@@ -558,7 +558,7 @@
       "expires": "2027-01-31",
       "why": "規則正文檔(rules 目錄 / rules 檔指過去的正文)還有段落沒有實作也沒列只有文字;逐段判:宣告實作或寫進 textOnlyRules",
       "owner": "BL-311",
-      "units": 6
+      "units": 5
     },
     "coverage:packages/design-system/ds-canonical/rules/README.md": {
       "expires": "2027-01-31",
@@ -834,7 +834,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 37
+      "units": 35
     },
     "coverage:packages/design-system/src/components/Chip/chip.spec.md": {
       "expires": "2027-03-01",
@@ -936,7 +936,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 20
+      "units": 19
     },
     "coverage:packages/design-system/src/components/Field/field-group.spec.md": {
       "expires": "2027-03-01",
@@ -1092,7 +1092,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 32
+      "units": 31
     },
     "coverage:packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": {
       "expires": "2027-03-01",
@@ -1206,7 +1206,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 34
+      "units": 32
     },
     "coverage:packages/design-system/src/patterns/action-bar/action-bar.spec.md": {
       "expires": "2027-03-01",
@@ -1326,7 +1326,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 41
+      "units": 40
     },
     "copied:.github/workflows/ci-instrument-rerun.yml": {
       "expires": "2027-03-01",

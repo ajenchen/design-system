@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -232,11 +233,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
 
     // 階梯量測掛在 nav 自己身上(容器,不是視窗);與 consumer 傳進來的 ref 合流。
     const navRef = React.useRef<HTMLElement | null>(null)
-    const setNavRef = React.useCallback((node: HTMLElement | null) => {
-      navRef.current = node
-      if (typeof ref === 'function') ref(node as HTMLElement)
-      else if (ref) (ref as React.MutableRefObject<HTMLElement | null>).current = node
-    }, [ref])
+    const setNavRef = useComposedRefs<HTMLElement>(navRef, ref)
     const tier = useNarrowTier(navRef)
 
     // 無資料 → 不渲染(空狀態由 Empty / 列表層表達,詳 spec 邊界案例)

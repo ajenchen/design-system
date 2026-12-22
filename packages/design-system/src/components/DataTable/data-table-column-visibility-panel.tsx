@@ -28,6 +28,7 @@ import * as React from 'react'
 import { Eye, EyeOff, Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -248,11 +249,9 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   const headerRef = React.useRef<HTMLDivElement>(null)
   // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
-  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+  const panelRef = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
     setPanelElement(el)
-    if (typeof ref === 'function') ref(el)
-    else if (ref) ref.current = el
-  }, [ref])
+  }, []), ref)
   const bulk = usePanelBulkAction<PanelResetState>({
     value: current,
     isEqual: (a, b) => isPanelResetStateEqual(columnIds, a, b),

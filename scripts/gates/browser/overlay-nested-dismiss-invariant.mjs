@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」 sha:527fb7e9e9af
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」 sha:25033a2cfb1e
  * @implements-reviewed 2026-12-13: 同段延後判那一句的例子改成「例:AgentPanel 歷史列的刪除鈕開刪除對話框」(原本是改名鈕)(現行原始碼只有刪除那一下還有洞,證據在 inner-click-outside-dismiss-invariant.mjs 檔頭 2026-12-13);規則句沒變,本檔判定不用改
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」 sha:aba48c6a383c
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」 sha:e8182ef21b08
  * @implements-reviewed 2026-12-12: 「浮層疊浮層時點外面與 Esc 一樣一層一層關」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔量的「浮層疊浮層一層一層關」沒變,判定不用改
@@ -44,6 +44,7 @@
  *                          畫面上剛好 1 個、而且是欄位乙的(觸發欄位 `aria-controls` 指的那一個)= 一下就打開,不用點兩次。
  *                          DatePicker / TimePicker / DropdownMenu 只驗「前一個關、≤ 1」:那三種不經 SelectMenu,「點下一格一下打開」不是本閘的契約(讀數照記)。
  *   E-popover-<欄位>-esc   開欄位的彈出層 → Esc → 彈出層關、宿主不關 → Esc → 宿主關(對照:keyboard-model-canonical「每按一次少一層」)
+ *   E-<宿主>-<欄位>-esc-at-open  彈出層剛掛上、宿主那一層還沒重繪的那一刻按 Esc(BL-300;同一個工作裡派送,不靠時間)→ 只關彈出層、宿主不關
  *   P-sort-blank / P-sort-next     DataTable 排序面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的方向選單(一下打開、剛好 1 個)
  *   P-filter-blank / P-filter-next DataTable 篩選面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的運算子選單(同上)
  *   K-plusn-card / K-plusn-remove  Popover 裡的 Combobox(窄欄位四個 Tag)選單開著 → 按「+N」浮出清單的卡片本身 / 卡片裡的 × → 選單照開(後者那一項移除)
@@ -272,6 +273,13 @@ const MUTANTS = [
     // 只拿掉登記、照樣轉交鍵盤那一份 ref(= layerRef 原本會轉交的 menuKeyboard.ref),錨點看得到與否、擺放量測照舊
     // (2026-12-08 BL-352 在同一個 callback 加了 attachPlacement,錨點跟著改成現在的寫法)
     apply: (src) => replaceOnce(src, /    layerRef\(node\)\n  \}, \[attachAnchorVisibility, attachPlacement, layerRef\]\)/, '    menuKeyboard.ref(node)\n  }, [attachAnchorVisibility, attachPlacement, menuKeyboard.ref])'),
+  },
+  {
+    id: 'esc-kept-by-lower-layer',
+    what: '上面那一層剛掛上、還沒接手 Esc 時,收到的下層照樣關自己(修前:宿主先關、彈出層跟著沒了)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open'],
+    apply: (src) => replaceOnce(src, /if \(content && !handedUp\.has\(event\) && hasOpenChildLayer\(content\)\) \{/, 'if (false) {'),
   },
   {
     id: 'coexist-any-dialog',
@@ -717,6 +725,33 @@ async function runChecks(page) {
         await finish()
       }
     }
+  }
+
+  // ── 剛打開就按 Esc(BL-300):Radix 的下層要等自己重繪才放掉 Esc,這一段空檔收到的是下層 ──
+  for (const [host, ctl] of [['popover', 'select'], ['dialog', 'select'], ['sheet', 'select'], ['dialog', 'menu']]) {
+    await sceneOf(host, ctl)
+    const opened = await page.evaluate(([sel, byKey, capMs]) => new Promise((done) => {
+      const trigger = document.querySelector(sel)
+      // DOM 一出現彈出層就在同一個工作裡派 Esc(MutationObserver 是 microtask,早於 React 排給下層的重繪)
+      const observer = new MutationObserver(() => {
+        if (window.__openLayers().length !== 1) return
+        observer.disconnect()
+        ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true }))
+        done(true)
+      })
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] })
+      setTimeout(() => { observer.disconnect(); done(false) }, capMs)
+      trigger.focus()
+      if (byKey) trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
+      else trigger.click()
+    }), [triggerOf(ctl), ctl === 'menu', WAIT_CAP_MS])
+    if (!opened) throw new InstrumentError(`${host}:${ctl} 用程式打開之後沒有等到彈出層`)
+    await layersBecome(0)
+    await d.settle()
+    const after = { layers: await layers(), host: await hostOpen() }
+    check(`E-${host}-${ctl}-esc-at-open`, 'contract', `${host} 裡的 ${ctl} 剛打開的那一刻按 Esc → 只關 ${ctl}、${host} 不關`,
+      after.layers.length === 0 && after.host, after)
+    await finish()
   }
 
   // ── DataTable 排序 / 篩選面板(user 回報的那兩個)──

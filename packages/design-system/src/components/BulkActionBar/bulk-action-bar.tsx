@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 
@@ -93,11 +94,9 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     // 判定與執行 = lib/roving-list-keyboard.ts(Toolbar 同一份)。根元素同時交給外面的 ref 與這裡
     const keyboard = useToolbarKeyboard<HTMLDivElement>()
     const keyboardRef = keyboard.ref
-    const setRoot = React.useCallback((el: HTMLDivElement | null) => {
+    const setRoot = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
       keyboardRef(el)
-      if (typeof ref === 'function') ref(el)
-      else if (ref) ref.current = el
-    }, [ref, keyboardRef])
+    }, [keyboardRef]), ref)
     const focusWithinRef = React.useRef(false)
     const returnFocusToRef = React.useRef<HTMLElement | null>(null)
     React.useLayoutEffect(() => {

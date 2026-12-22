@@ -17,6 +17,10 @@
 # @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
 
 set -uo pipefail
 INPUT=$(cat 2>/dev/null) || {
@@ -51,6 +55,7 @@ if ! grep -qE '/(\.storybook|storybook-config)/addons/[^/]+/[a-zA-Z]+\.(ts|tsx)$
 
 CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
+CONTENT=$(governance_real_markers "$CONTENT")
 
 # Escape clause
 if grep -qE '@addon-subdir-skip:' <<<"$CONTENT"; then exit 0; fi
@@ -113,6 +118,7 @@ if ! grep -qE '/addons/[^/]+/preset\.(ts|js|mjs|cjs)$' <<<"$FILE"; then exit 0; 
 
 CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
+CONTENT=$(governance_real_markers "$CONTENT")
 
 # Escape clause
 if grep -qE '@preset-cjs-skip:' <<<"$CONTENT"; then exit 0; fi

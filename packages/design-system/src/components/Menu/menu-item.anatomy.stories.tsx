@@ -189,7 +189,7 @@ export const Overview = {
                 // magenta 沒有 --magenta / --magenta-subtle 語意 token(只有 hover / active),改讀 categorical 色階 —— 跟下方兩張圖的 description 同一組色
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
                   style={s.color === 'magenta'
-                    ? { borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' } // @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色
+                    ? { borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' } // @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色(2026-12-22)
                     : { borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
               ))}
             </div>
@@ -209,7 +209,7 @@ export const Overview = {
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
                     style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>label</span>
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' }}>description</span>{/* @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色 */}
+                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' }}>description</span>{/* @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
               <span className="text-[10px] text-fg-muted font-mono">prefix 容器高度 = 一行文字高度，對齊第一行 label</span>
@@ -223,7 +223,7 @@ export const Overview = {
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
                     style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>label</span>
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' }}>description</span>{/* @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色 */}
+                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' }}>description</span>{/* @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
               <span className="text-[10px] text-fg-muted font-mono">prefix 容器高度 = label行高 + 2px + desc行高，對齊文字塊中心</span>

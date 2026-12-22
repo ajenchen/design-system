@@ -193,7 +193,7 @@ const MEMBERS = [
     prepare: async (p) => {
       await p.locator('button[aria-haspopup="menu"]').first().click()
       await waitQuiet(p)
-      const sub = p.locator('[role="menu"] [role="menuitem"][aria-haspopup="menu"]').first()
+      const sub = p.locator('[role="menu"][data-state="open"] [role="menuitem"][aria-haspopup="menu"]').first()
       await sub.focus()
       await p.keyboard.press('ArrowRight')
     },

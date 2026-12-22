@@ -2,6 +2,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { FieldSurfaceSizeProvider } from '@/design-system/components/Field/field-context'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 外框標頭頭像尺寸(header-canonical.spec.md「4.5 Chrome header avatar SSOT」;BL-028):跟 ChromeHeader 同一個出口對外匯出,產品讀這個名字、不寫字面值 24
@@ -133,12 +134,6 @@ export function HeaderSizeRegion({ children }: { children?: React.ReactNode }): 
   return <FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
 }
 
-/** 把元素交給一個 ref(物件或函式;LinkInput setRef idiom,link-input.tsx#setRef) */
-function assignRef<T>(ref: React.Ref<T> | undefined, el: T | null) {
-  if (typeof ref === 'function') ref(el)
-  else if (ref) (ref as React.MutableRefObject<T | null>).current = el
-}
-
 export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
   (
     { className, tabsSlot, leadingRail, contentRowRef, children, ...props },
@@ -147,10 +142,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // 外層給的預設 role(沒給 = 不寫 role,交給瀏覽器依位置判 banner);寫在 {...props} 前面:consumer 明寫的 role 優先
     const role = React.useContext(ChromeHeaderDefaultRoleContext)
     // 單列模式 header 本身就是 content row:兩個 ref 都指向它(hook 一律呼叫,Rules of Hooks)
-    const singleRowRef = React.useCallback((el: HTMLElement | null) => {
-      assignRef(ref, el)
-      assignRef(contentRowRef, el)
-    }, [ref, contentRowRef])
+    const singleRowRef = useComposedRefs<HTMLElement>(ref, contentRowRef)
     // Column mode(tabsSlot 提供時)— per W2 + W4
     // 2026-05-20:`<div>` → `<header>`(HTML5 sectional content 允許 multiple `<header>`,
     // page-level / sectional 都 a11y safe;統一 element contract 消除「何時用 header / 何時用 div」

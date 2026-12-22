@@ -1,6 +1,7 @@
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from '@/design-system/lib/overlay-coexistence'
 import {
   X as XIcon,
@@ -953,15 +954,10 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
-  const setContentRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
+  const setContentRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
       if (isModal) attachExitFocus(node)
-      if (typeof ref === 'function') ref(node)
-      else if (ref) ref.current = node
-    },
-    [ref, isModal, attachExitFocus],
-  )
+    }, [isModal, attachExitFocus]), ref)
 
   // Index:uncontrolled fallback
   const [internalIndex, setInternalIndex] = React.useState(initialIndex)

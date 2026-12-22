@@ -76,6 +76,7 @@ NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
 ') || governance_hook_integrity_fail 'spec-class edit content could not be decoded'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 # 整檔豁免只認檔頭(第一個 `## ` 標題之前)的標記,而且冒號後要有理由
 #   讀完整份輸入再判(不提早 exit,上游的 printf 才不會收到 SIGPIPE)

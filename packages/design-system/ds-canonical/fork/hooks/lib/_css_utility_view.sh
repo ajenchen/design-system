@@ -5,7 +5,7 @@
 # 把 .css 的宣告換成同義的 utility 寫法,接在同一行後面,交給原本判 .tsx 的同一組判準(layout-space 正規式、
 # r3 Pattern 8、utility-registry 的 block 規則)判 —— 規則改了,.css 跟著改。
 #
-# governance_css_utility_view [--colors] < text
+# governance_css_utility_view [--colors | --owner-class] < text
 #   每一行原樣輸出,後面接兩個空白 + 這一行宣告的 utility 等價(沒有就不接)→ 行號不變、原文不變(豁免標記照舊對原文判)。
 #   先遮註解再呼叫(註解掉的宣告不算)。
 #   @apply 那一行本身就是 utility,原樣交給判準,這裡不動。
@@ -15,6 +15,9 @@
 #   換法(Tailwind v4 的同義寫法):
 #     padding* → p-…;margin* → m-…;gap / row-gap / column-gap / grid-gap → gap-…(每個值各一個)
 #       rem:值 × 4 是整數或 .5 → 間距級數 p-N(Tailwind v4 間距一格 = 0.25rem;p-4 = 1rem);其他單位 → p-[值]
+#     --owner-class 供間距檢查交給同一支結構分類器(_micro_geometry.sh)判:同一塊宣告裡的 display / align-items 與 @apply 一起寫成 class="…",
+#       4px / 8px 的 gap 寫成 gap-1 / gap-2、1px 寫成 -px(Tailwind 的同值寫法)—— 同一個值在 .tsx 與 .css 得到同一個判定
+#       (2026-12-22:膠囊「inline-flex + 對齊 + gap 4」.tsx 放行、.css 擋下;4px 以外的留白兩種檔都照擋)。
 #     --colors 供 r3 Pattern 8 整檔判讀，將明文 hex / rgb(a) 單色轉成對應 utility。
 #     font-size 或 font 簡寫裡的字級 → text-[值];border-radius / border-*-radius → rounded-[值](每個值各一個)
 #
@@ -39,6 +42,8 @@ governance_css_utility_view() {
   python3 -S -c '
 import re, sys
 text = sys.stdin.read()
+OWNER = "--owner-class" in sys.argv
+ALIGN = {"start": "start", "flex-start": "start", "center": "center", "baseline": "baseline"}
 DECL = re.compile(r"\s*(padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|gap|row-gap|column-gap|grid-gap|font(?:-size)?|border-radius|border-(?:top|bottom)-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius)\s*:", re.I | re.ASCII)
 NUM = re.compile(r"^-?(\d*\.?\d+)(px|rem|em|%|vh|vw|pt)?$")
 
@@ -50,6 +55,10 @@ def spacing(prefix, value):
     n, unit = float(m.group(1)), m.group(2) or ""
     if n == 0:
         return None
+    if OWNER and unit == "px" and n == 1 and value[0] != "-":
+        return prefix + "-px"
+    if OWNER and unit == "px" and prefix == "gap" and n in (4, 8):
+        return "gap-%d" % (n / 4)
     if unit == "rem" and (n * 8) == int(n * 8):
         step = n * 4
         return "%s-%s" % (prefix, ("%g" % step))
@@ -104,6 +113,7 @@ def declaration_tokens(text, colors):
     delimiters = re.compile(r"\"(?:[^\"\\]|\\.)*(?:\"|$)|\x27(?:[^\x27\\]|\\.)*(?:\x27|$)|\\.|[()\[\]{};]|\Z", re.S)
     stack = []
     tokens, nested = {}, []
+    blocks, owners = [set()], {}  # 每一塊宣告自己的 display / align-items / @apply;哪一行的值屬於哪幾塊
     start = line = 0
     for match in delimiters.finditer(text):
         mark = match[0]
@@ -122,6 +132,19 @@ def declaration_tokens(text, colors):
                 value = re.sub(r"\s+", "_", d[2].lower())
                 tokens.setdefault(index, []).append("%s-[%s]" % (prefixes[d[1].lower()], value))
             field = DECL.match(text, start, match.start()) if mark != "{" else None
+            if OWNER and mark != "{":
+                put = re.compile(r"\s*(display|align-items)\s*:\s*([a-z-]+)\s*(?:!\s*important\s*)?", re.I | re.ASCII).fullmatch(text, start, match.start())
+                applied = re.compile(r"\s*@apply\s").match(text, start, match.start())
+                if put and put[1].lower() == "display":
+                    blocks[-1].add(put[2].lower())
+                elif put:
+                    blocks[-1].add("items-" + ALIGN.get(put[2].lower(), put[2].lower()))
+                elif applied:
+                    for index, row in enumerate(text[applied.end():match.start()].split("\n"), line + text.count("\n", start, applied.end())):
+                        blocks[-1].update(row.split())
+                        if row.split():
+                            tokens.setdefault(index, []).extend(row.split())
+                            owners.setdefault(index, []).append(blocks[-1])
             if field:
                 # BL-713:跨行宣告與同一宣告的多個值也要判。略過函式內部(含變數 fallback)，
                 # 不讓 var() / calc() 順便略過旁邊的固定值。行號指向值，保留逐行理由和原文。
@@ -150,11 +173,21 @@ def declaration_tokens(text, colors):
                         token = geometry(name, word.lower())
                         if token:
                             tokens.setdefault(index, []).append(token)
+                            owners.setdefault(index, []).append(blocks[-1])
+            if mark == "{":
+                blocks.append(set())
+            elif mark == "}" and len(blocks) > 1:
+                blocks.pop()
             nested.clear()
             line += text.count("\n", start, match.end())
             start = match.end()
         elif not stack:
             nested.append((match.start(), match.end()))
+    if OWNER:
+        # 同一行有好幾塊時,只留每一塊都有的證據(一塊不能借隔壁那一塊的 inline-flex)
+        for index, own in owners.items():
+            shared = {word for word in set.intersection(*own) if word == "inline-flex" or word == "flex" or word.startswith("items-")}
+            tokens[index] = ["class=\"" + " ".join(sorted(shared) + tokens[index]) + "\""]
     return tokens
 
 

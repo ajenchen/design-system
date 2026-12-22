@@ -69,6 +69,7 @@ import {
   evaluateDsDevWarnings,
   loadDsDevWarningRegistry,
   loadAuditStates,
+  unmeasuredPages,
   auditTargets,
   parseA11yDebtBaseline,
   parseConsumerA11yArgs,
@@ -1749,6 +1750,14 @@ async function runUiGeometryDecisionTable() {
     assert.equal(recorded.status, 0, recorded.text)
     const covered = await run({ auditUrl: async () => auditResult([], [], geometryAt(header48(56))) })
     assert.equal(covered.status, 0, covered.text)
+    // BL-734:綠燈也要說清楚沒量到哪裡。有沒有宣告狀態都印;建出來的其他頁點名
+    assert.match(covered.text, /本次只量入口頁，未宣告互動情境[^\n]*沒量到：這個 app 的其他頁面與網址\n/)
+    const pages = join(root, 'pages')
+    mkdirSync(join(pages, 'help'), { recursive: true })
+    for (const page of ['index.html', 'help/index.html', 'delivery.html', 'app.js']) writeFileSync(join(pages, page), '')
+    assert.match(unmeasuredPages(pages, 2), /入口頁與它打得開的 2 個宣告狀態。沒量到：這個 app 的其他頁面與網址，含建出來的 delivery\.html、help\/index\.html$/)
+    for (const page of ['a', 'b', 'c', 'd', 'e']) writeFileSync(join(pages, `${page}.html`), '')
+    assert.match(unmeasuredPages(pages, 0), /未宣告互動情境 \(audit-states\.json\)。.*、delivery\.html 等 7 個$/)
     const issue = (target) => ({ id: 'button-name', description: 'button name', nodes: [{ html: '<button>', target: [target] }] })
     const normal = [issue('#original')]
     const debt = await run({ auditUrl: async () => auditResult(normal), debt: { mode: 'record', by: 'fixture', reason: 'existing' } })

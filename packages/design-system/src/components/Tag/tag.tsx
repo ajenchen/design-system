@@ -8,6 +8,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/design-system/compone
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { ItemInlineActionButton } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { CAT_SUBTLE, CAT_SOLID, CAT_INTERACT } from "@/design-system/tokens/categorical-color"
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
@@ -186,6 +187,7 @@ function TagInner(
     timing: 'layoutEffect',
     recheckAfterPaint: false,
   })
+  const composedRef = useComposedRefs<HTMLDivElement>(ownRef, forwardedRef)
 
   const label = typeof children === 'string' ? children : ''
 
@@ -202,11 +204,7 @@ function TagInner(
 
   const tag = (
     <div
-      ref={(el) => {
-        ownRef.current = el
-        if (typeof forwardedRef === 'function') forwardedRef(el)
-        else if (forwardedRef) (forwardedRef as React.MutableRefObject<HTMLDivElement | null>).current = el
-      }}
+      ref={composedRef}
       data-tag-root=""
       // 截斷時條件性可 focus(2026-07-06 user 拍板:確認世界級有這樣做就做 ——APG Tooltip(來源:https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27)
       // pattern 原文:tooltip 在元素「收到鍵盤焦點」或 hover 時顯示,trigger 可 focus 是

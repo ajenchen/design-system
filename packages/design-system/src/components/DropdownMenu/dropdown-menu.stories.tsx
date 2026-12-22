@@ -15,6 +15,7 @@ import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { demoPersonPhoto, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { STORAGE_BINS } from '@/design-system/stories-helpers/data/storage-bins'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/展示',
@@ -190,6 +191,34 @@ export const NestedSubMenu: StoryObj = {
     },
   },
   render: () => <NestedSubMenuDemo />,
+}
+
+// ── 上千個項目(virtualScroll,BL-505)──
+
+export const ThousandsOfItems: StoryObj = {
+  name: '上千個項目',
+  parameters: { docs: { description: { story: '子選單列出 3000 個貨位，只畫看得到的那幾列。打開「移到貨位」後直接輸入「退貨」，焦點跳到那一區的第一個貨位。' } } },
+  render: () => {
+    const [bin, setBin] = useState('常溫區 10-05-2')
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="tertiary" endIcon={ChevronDown}>{bin}</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem startIcon={Copy} onSelect={fn().mockName('複製貨位編號')}>複製貨位編號</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger startIcon={FolderInput}>移到貨位</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent virtualScroll>
+              {STORAGE_BINS.map((option) => (
+                <DropdownMenuItem key={option.value} onSelect={() => setBin(option.label)}>{option.label}</DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  },
 }
 
 // ── Checkbox Items ──

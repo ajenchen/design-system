@@ -48,6 +48,16 @@ JS
   for key in primary-per-action truncated-label row-icon inline-date overlay-density; do
     grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL missing $key"; exit 1; }
   done
+  # Title rows that have a public component: the same two rules, one row bad and one row right.
+  printf '%s\n' 'import { Button, ChromeHeader, TruncatedText } from "@qijenchen/design-system"' \
+    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium">{name}</h1><div className="flex gap-2"><Button variant="primary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
+  expect 2 title-row
+  for key in primary-per-action truncated-label; do
+    grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL title-row missing $key"; exit 1; }
+  done
+  printf '%s\n' 'import { Button, ChromeHeader, TruncatedText } from "@qijenchen/design-system"' \
+    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{name}</TruncatedText></h1><div className="flex gap-2"><Button variant="tertiary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
+  expect 0 title-row-full-text-one-primary
   cp "$FILE" "$TMP/apps/demo/src/App.stories.tsx"
   FILE="$TMP/apps/demo/src/App.stories.tsx" expect 0 story-excluded
   printf '%s\n' 'import { PopoverContent } from "@qijenchen/design-system"' '<PopoverContent data-ui-size="lg" className="z-20"/>' > "$FILE"

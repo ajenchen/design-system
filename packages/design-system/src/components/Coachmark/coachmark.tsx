@@ -19,6 +19,7 @@ import {
   VIEWPORT_CORNER_OFFSET,
   viewportCornerAvailableHeight,
 } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -291,14 +292,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     )
     const cornerOffset = useViewportCornerOffset()
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
-    const setSurface = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        surfaceRef.current = node
-        if (typeof ref === 'function') ref(node)
-        else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-      },
-      [ref],
-    )
+    const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)
     /** 焦點進卡片之前在哪(熱鍵 / Tab 進來時記;同 sonner 通知清單的 lastFocusedElementRef):關閉時還給它 */
     const openerRef = React.useRef<HTMLElement | null>(null)
 

@@ -19,17 +19,28 @@
  *   node scripts/tools/data-table-benchmark-table.mjs <results.json> <trace 目錄> --mode=pinned|gesture|mouse \
  *     --subject=<受測建置名> --benchmarks=<標竿建置名,逗號分隔> [--assert]
  *
+ *   node scripts/tools/data-table-benchmark-table.mjs --build-ag-demo=<輸出目錄> [--root=<另一棵原始碼樹>]
+ *     建 AG Grid 37.0.0 對照頁(scripts/lib/ag-grid-demo.mjs:`pin500` 純文字、`same-content` 跟我們的範例同一份內容、
+ *     `ds` 同一份內容用我們的 DataTable),印出可以直接接在快速捲動閘 `--builds=` 後面的 `<名>=<目錄>#<網址>`。
+ *
  * 每份建置每一項取各趟的中位數(輸入延遲 = 各追蹤趟中位數的中位數)。解析度用同一輪裡 `<標竿>~aa`(閘自動多量的同一份建置)
  * 與該標竿的差;那一輪沒有 A/A 就退回這一項的最小單位。跨機器、跨輪的數字不能混排(只吃同一份 results.json)。
  * 截圖量測先由正式閘的 classifyRun 逐趟判定。必要組別沒有可用趟時，整張表不得判達標。
  * `--assert`:任何一項未達標或沒量到 → exit 1(預設只出表,exit 0)。
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { classifyRun, DEFAULT_GESTURE_PX } from '../lib/fast-scroll-gate-policy.mjs'
 import { BENCHMARK_METRICS, judgeBenchmarkTarget, median } from '../lib/scroll-benchmark-target.mjs'
 
 const args = process.argv.slice(2)
+const demoDir = args.find((a) => a.startsWith('--build-ag-demo='))?.slice('--build-ag-demo='.length)
+if (demoDir) {
+  const { buildAgGridDemo } = await import('../lib/ag-grid-demo.mjs')
+  const { resolveSourceRoot } = await import('../lib/ds-source-harness.mjs')
+  console.log((await buildAgGridDemo(resolve(demoDir), { root: resolveSourceRoot() })).join(','))
+  process.exit(0)
+}
 const [resultsPath, traceDir] = args.filter((a) => !a.startsWith('--'))
 const opt = (n, d) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const mode = opt('mode', 'pinned')

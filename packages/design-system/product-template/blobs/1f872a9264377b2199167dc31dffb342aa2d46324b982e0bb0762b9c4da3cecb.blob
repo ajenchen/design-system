@@ -91,6 +91,8 @@ const CONTENT_DEBT_COMMAND = 'npm run governance:debt'
 // 產品自有的待辦正本(2026-12-01,BL-066):唯一住處,資料夾裡只准這一個檔;形狀與對 DS 帳本的檢查在下方「DS 待辦與暫時做法」。
 const PRODUCT_BACKLOG_DIRECTORY = 'backlog'
 const PRODUCT_BACKLOG_PATH = `governance/${PRODUCT_BACKLOG_DIRECTORY}/items.json`
+const PRODUCT_AUDIT_DIRECTORY = 'product-ui-audit'
+const PRODUCT_AUDIT_REPORT_NAME = /^[a-z0-9][a-z0-9._-]*\.md$/
 const contentDebtProposalMode = args.includes('--content-debt-proposal') ? valueOf('--content-debt-proposal') : undefined
 const contentDebtRegistrant = valueOf('--by')
 const contentDebtReason = valueOf('--reason')
@@ -1671,6 +1673,8 @@ canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.js
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/ds-dev-warning-claims.txt'))
 // 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
+// 結束前畫面稽核的收據與報告(BL-714 (a)):報告會引用被判有問題的寫法,是資料不是產品原始碼;放得進什麼檔由下方 GOV-EXTENSION-001 驗。
+canonicalReplayExcludedRoots.add(resolve(repo, `governance/${PRODUCT_AUDIT_DIRECTORY}`))
 // 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
 
@@ -3791,6 +3795,21 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
       add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_BACKLOG_DIRECTORY} must be one real directory holding only the regular non-executable ${PRODUCT_BACKLOG_PATH}`)
     }
   }
+  // governance/product-ui-audit/:結束前畫面稽核的收據與報告(BL-714 (a);收據位置由 check_fork_product_quality.sh 指定,寫法見
+  // product-ui-audit 技能「判斷類逐類判」)。只准 receipt.json 與小寫檔名的 .md 報告,都是不可執行的一般檔;其他檔照擋。
+  const productAuditDirectory = join(governanceRoot, PRODUCT_AUDIT_DIRECTORY)
+  if (!allowedGovernanceEntries.has(PRODUCT_AUDIT_DIRECTORY) && pathEntryExists(productAuditDirectory)) {
+    allowedGovernanceEntries.add(PRODUCT_AUDIT_DIRECTORY)
+    const info = lstatSync(productAuditDirectory)
+    const children = !info.isSymbolicLink() && info.isDirectory() ? readdirSync(productAuditDirectory).sort() : null
+    const stray = children?.filter((name) => {
+      const file = join(productAuditDirectory, name)
+      return (name !== 'receipt.json' && !PRODUCT_AUDIT_REPORT_NAME.test(name)) || !isRegularFile(file) || (lstatSync(file).mode & 0o111) !== 0
+    })
+    if (!children || stray.length) {
+      add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_AUDIT_DIRECTORY} must be one real directory holding only non-executable receipt.json and lowercase .md reports${stray?.length ? `:${stray.join(',')}` : ''}`)
+    }
+  }
   const unexpected = readdirSync(governanceRoot).filter((name) => !allowedGovernanceEntries.has(name)).sort()
   if (unexpected.length) add('GOV-EXTENSION-001', 'BLOCKER', `governance contains undeclared executable/policy homes:${unexpected.join(',')}`)
   for (const name of authenticatedManagedGovernanceEntries) {
@@ -4949,6 +4968,18 @@ evidence.contentDebt.blockedByCheck = Object.fromEntries(Object.entries(evidence
 // 若所有特例都要經過 ds拍板決策同意 那ds的事情不是永遠做不完嗎？」,交接資料夾 notes/decisions/morning-151-answers.md)。
 // 只讀、不擋、不進 attestationDigest:產品程式碼裡每個「標記: 理由」形狀的豁免,依標記名計數,讓 DS 定期回看哪些規則常被豁免、
 // 回頭補規格沒想到的情境。evidence.exemptions 有逐筆清單(檔:行 + 理由);文字模式印一行各規則被豁免幾次。
+// 只認註解記號後面緊接的標記(BL-289):正規式與 hook 的放行端逐字相同(ds-canonical/hooks/lib/_hook_integrity.sh GOVERNANCE_REAL_MARKER_RE),
+// 說明文字、字串裡提到的標記兩邊都不算 —— 不會有「放行了卻沒計數」或反過來。
+const REAL_MARKER = new RegExp(String.raw`(?:[^"\x27\x60\\]|\\.|"(?:[^"\\]|\\.)*"|(?!(?<=[A-Za-z])\x27[A-Za-z])\x27(?:[^\x27\\]|\\.)*\x27|\x60(?:[^\x60\\]|\\.)*\x60|(?<=[A-Za-z])\x27(?=[A-Za-z])|"(?![^"]*")|\x27(?![^\x27]*\x27)|\x60(?![^\x60]*\x60)|\\$)*?(?:(?:(?<![^\s{}\[\];,()>0-9])(?:/\*+|//+|<!--|#)|(?<![^\n])[ \t]*\**)[ \t]*((?:@[a-z][a-z0-9-]*[ \t]+)*@[a-z][a-z0-9-]*))`, 'y')
+const realMarkerStarts = (line) => {
+  const starts = new Set()
+  REAL_MARKER.lastIndex = 0
+  for (let match; (match = REAL_MARKER.exec(line)); ) {
+    const at = match.index + match[0].length - match[1].length
+    for (const mark of match[1].matchAll(/@/g)) starts.add(at + mark.index)
+  }
+  return starts
+}
 const EXEMPTION_MARKER_PATTERN = /(?:@((?:[a-z][a-z0-9]*-)+(?:ok|allow|skip))|(?<![\w@-])(any-allow|code-quality-allow|overlay-handcraft-allow|menu-item-handcraft-allow)):/g
 const exemptionEntries = []
 for (const file of sourceFiles) {
@@ -4961,7 +4992,9 @@ for (const file of sourceFiles) {
     continue
   }
   text.split(/\r?\n/).forEach((line, index) => {
+    const real = realMarkerStarts(line)
     for (const match of line.matchAll(EXEMPTION_MARKER_PATTERN)) {
+      if (match[1] && !real.has(match.index)) continue
       const reason = line.slice(match.index + match[0].length).split(/\*\/|-->/)[0].trim().replace(/\}+$/, '').trim()
       exemptionEntries.push({ file: rel, line: index + 1, marker: match[1] || match[2], reason })
     }
@@ -4990,19 +5023,11 @@ const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'w
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
 const DS_BACKLOG_ID = /^BL-\d{3}$/
 const DS_WORKAROUND_SOURCE = /\.(?:[cm]?[jt]sx?|mdx|css|html|sh|py)$/
-// 標記只認註解記號後面緊接的 @ds-workaround(BL-202):// /* {/* # <!-- 或區塊註解續行開頭的 *。記號在行首,或前一個字是
-// 空白 { ; , ) >(程式後面接的註解),而且記號前面同一行的引號都成對(不在字串裡)。註解說明文字提到標記名稱
+// 標記只認註解記號後面緊接的 @ds-workaround(BL-202;判法 = 上面 REAL_MARKER,與豁免標記同一條)。註解說明文字提到標記名稱
 // (「這裡不標 @ds-workaround」)、字串與正則裡的字樣都不是標記;寫成標記形狀但格式不對的照樣是 GOV-DS-WORKAROUND-002。
-const DS_WORKAROUND_CONTINUATION = /^\s*\*+[ \t]*@ds-workaround(?![\w-])(.*)$/
-const DS_WORKAROUND_AFTER_OPENER = /(?:^|[\s{;,)>])(?:\/\/+|\/\*+|<!--|#)[ \t]*@ds-workaround(?![\w-])/g
 const dsWorkaroundMarkerRest = (line) => {
-  const continuation = DS_WORKAROUND_CONTINUATION.exec(line)
-  if (continuation) return continuation[1]
-  for (const opener of line.matchAll(DS_WORKAROUND_AFTER_OPENER)) {
-    const before = line.slice(0, opener.index + 1)
-    // 單引號夾在兩個字母中間是撇號(don't),不是字串的開頭或結尾
-    const unpaired = [/"/g, /`/g, /(?<!\p{L})'|'(?!\p{L})/gu].some((quote) => (before.match(quote) || []).length % 2 === 1)
-    if (!unpaired) return line.slice(opener.index + opener[0].length)
+  for (const start of realMarkerStarts(line)) {
+    if (/^@ds-workaround(?![\w-])/.test(line.slice(start))) return line.slice(start + '@ds-workaround'.length)
   }
   return null
 }

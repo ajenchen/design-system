@@ -17,10 +17,10 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 
 | 能力 | TreeView | DataTable row | DataTable column |
 |---|---|---|---|
-| Drag source | 整列；pointer activation 5px | row handle：最上層的列;`enableSubRowDrag` 開了子列也有(2026-12-04 BL-084);8px | header handle；8px |
+| Drag source | 整列；8px | row handle：最上層的列;`enableSubRowDrag` 開了子列也有(2026-12-04 BL-084);8px | header handle；8px |
 | Position | before / after / inside | before / after;樹狀模式(傳 `onRowMove`)另有 inside(上 25% / 中 50% / 下 25%,不能放進去時上下各半;展開且有子列的目標沒有 after) | before / after |
 | Target scope | 合法 tree node；排除 self/descendant/disabled | 只傳 `onRowReorder`:same-parent sibling;樹狀模式:排除 self / descendant / 原位,其餘問產品的 `canDropRow` | visible、non-system、non-locked column |
-| Collision | dnd-kit rect intersection + component position logic | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】;樹狀模式的段落量那一列自己的框 | pointerWithin → rectIntersection fallback |
+| Collision | 指標底下、看得見的那一列(`elementsFromPoint` 略過拖影);不在任何一列上才用 rectIntersection,而且那一列要看得見(BL-178,同 invariant 5) + 元件算位置 | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】;樹狀模式的段落量那一列自己的框 | pointerWithin → rectIntersection fallback |
 | No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent(只傳 `onRowReorder`)、判斷回呼不允許、自己的子孫、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
 | Keyboard | 列上真焦點(roving tabindex,2026-09-25 起)的自建 Cmd/Ctrl+Shift+方向鍵 reorder | 無鍵盤拖曳(2026-09-06 拆除,見下);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」(2026-12-04 BL-084 + BL-029) | dnd-kit KeyboardSensor(實測可用)|
 | Indicator | row line + inside highlight | row line;樹狀模式 inside = 整列 `dropIndicatorInside` | column pseudo line |
