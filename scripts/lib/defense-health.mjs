@@ -53,10 +53,12 @@
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「觸發:`release:status`「防線健康」列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`)。目標句是 user 的長期目標原話,**不刪**;整理只有三種動作(前兩種由 `scripts/generators/backlog.mjs` goalRowProblems 把關):」
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「整理完仍超過上限才調高 `goalLimit`;調高與拿掉任何一列都會被防線健康點名(`goal-limit-raised` / `goal-removed`),要有未結項寫理由。」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次;這一版不滿 10 次就往前逐版加總到滿 10 次再判,讀數照實印在防線健康)」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「只改說法的比例超過 10%(同一個樣本下限)」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「下列各算一項發現,沒有未結待辦點名 → 與 T3 同一個合併前停點」
@@ -91,6 +93,9 @@ export { parseCandidateRecord } from './consumer-exemptions.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
+/** 排程連續幾次沒綠起,只點名那支 workflow 不夠,要點名「最近一次」紅在哪(scheduleCauses)。 */
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
+export const DEFENSE_CAUSE_NON_GREEN_STREAK = 3
 /** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
 /** 深度稽核多久沒跑就列出(AGENTS.md Tier 3「季度」由技能寫成 90 天;改值改技能那一句,這裡跟著)。 */
@@ -106,6 +111,9 @@ export const SHOULD_FIRE_MIN = DEFENSE_ESCALATE_NON_GREEN_STREAK
 /** 判回覆文字的結束前檢查:樣本至少幾次才判「只改說法過半」(未滿 = 樣本不足,只印不判)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「只改說法的比例過半(樣本至少 10 次;」(那一節:檢查的帳)
 export const STOP_REWORD_SAMPLE_MIN = 10
+/** 判回覆文字的結束前檢查:只改說法超過這個百分比就印「建議改判或降成提醒」(只印,不進合併前停點;過半照舊點名、停)。 */
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「只改說法的比例超過 10%(同一個樣本下限)」
+export const STOP_REWORD_NOTICE_PERCENT = 10
 /** 有出手、連續幾版零真擋就點名(結束前檢查每一支;規格核對整體)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「有出手、連續 2 版零真擋」(那一節:檢查的帳)
 export const ZERO_TRUE_BLOCK_VERSIONS = 2
@@ -179,9 +187,25 @@ export function openItemsNaming(backlogItems, key) {
 }
 
 /**
+ * 排程最近一次紅在哪(純函式;T3)。monitor = readScheduledMonitors 的一筆(failedJobs = 最近一次跑完的那次裡沒成功的 job)。
+ * 回傳鍵尾清單 ['<job 名>/<第一個沒過的步驟>'];有真的紅的 job 時,被連帶取消的不列(同一個紅因會變成一長串)。
+ * M37 三問:(1) 要保證:有人知道並在處理最近這一次的紅。(2) 拿來判:job 名 + 步驟名。(3) 會分開:同一步裡換了另一支檢查紅,鍵一樣 ——
+ * 看不出來(步驟以下要讀 log);所以大包的 job 依分片名分開列,不合成一族。讀不到 job 明細 → ['unreadable'](量不到不當成有人接手);
+ * 沒有任何 job 跑起來 → ['no-job']。不用 run 編號當鍵:每晚都會變,同一個紅因每晚要重點名、合併前永遠追不上。
+ */
+export function scheduleCauses(monitor) {
+  if (!Array.isArray(monitor?.failedJobs)) return ['unreadable']
+  const broken = monitor.failedJobs.filter((job) => ['failure', 'timed_out', 'startup_failure', 'action_required'].includes(lower(job?.conclusion)))
+  const list = broken.length ? broken : monitor.failedJobs
+  if (!list.length) return ['no-job']
+  return [...new Set(list.map((job) => `${job?.name || '?'}/${job?.failedStep || '沒有步驟'}`))].sort()
+}
+
+/**
  * 排程升級(T3):連續沒綠 ≥ 2 次 → 必處理。這裡的 trackedBy(提到 workflow 檔名的未結待辦)只是舊的顯示欄位,
  * readDefenseHealth 最後會改成停點的判法:未結待辦的 evidence 有一條整條等於 `defense-health/schedule/<檔名>` 才算有人在處理
  *(openItemsNaming;只寫檔名、寫在 title 或敘述裡都不算),否則 release:auto 合併前停。
+ * 連續 ≥ 3 次另外列最近一次的紅因(causes);每個紅因各要有未結待辦點名,見 scheduleCauses。
  * monitors = release-orchestrator readScheduledMonitors 的 monitors 值(每支 { file, name, verdict, kind, nonGreenStreak, nonGreenStreakIsLowerBound })。
  * backlogItems = null 代表讀不到待辦 —— 升級照列,這裡不說沒人處理;是否停由 defenseFindings / defenseMergeStop 判(讀不到 = 停,BL-313)。
  */
@@ -193,7 +217,7 @@ export function escalateScheduledMonitors({ monitors, backlogItems, threshold = 
     if (UNMEASURED_MONITOR_KINDS.has(monitor.kind)) { unmeasured.push({ file: monitor.file, reason: monitor.detail || monitor.kind }); continue }
     if (!(Number.isInteger(monitor.nonGreenStreak) && monitor.nonGreenStreak >= threshold)) continue
     const trackedBy = backlogItems ? openItemsMentioning(backlogItems, monitor.file) : null
-    escalated.push({ file: monitor.file, name: monitor.name || monitor.file, streak: monitor.nonGreenStreak, lowerBound: Boolean(monitor.nonGreenStreakIsLowerBound), trackedBy })
+    escalated.push({ file: monitor.file, name: monitor.name || monitor.file, streak: monitor.nonGreenStreak, lowerBound: Boolean(monitor.nonGreenStreakIsLowerBound), causes: monitor.nonGreenStreak >= DEFENSE_CAUSE_NON_GREEN_STREAK ? scheduleCauses(monitor) : [], trackedBy })
   }
   return { escalated, unmeasured, blocking: escalated.filter((item) => Array.isArray(item.trackedBy) && !item.trackedBy.length).map((item) => item.file) }
 }
@@ -955,6 +979,9 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
   }
 }
 
+/** 樣本夠、只改說法超過 STOP_REWORD_NOTICE_PERCENT(剛好等於不算;比原始次數,不比四捨五入後的百分比)、沒過半也沒退場 = 只印的提醒。 */
+export const overNotice = (reading) => Boolean(reading?.enough && !reading.retiredIn && reading.rewordOnly * 100 > reading.blocks * STOP_REWORD_NOTICE_PERCENT && reading.rewordOnly * 2 <= reading.blocks)
+
 /**
  * 判回覆文字的結束前檢查的讀數(純函式;rule-placement.md「檢查的帳」;BL-338,0.1.0-beta.167 holistic-review-167 S13)。versions = 由舊到新、到這一版為止
  *(這一版還沒有合回點紀錄 → 紀錄裡全部);從最新一版往前逐版加總,加到擋下 ≥ STOP_REWORD_SAMPLE_MIN 次為止 —— 單版樣本常年不滿 10 次,
@@ -1083,6 +1110,7 @@ export function defenseFindings(health, backlogItems) {
     if (!schedules) push('unmeasured', U('schedules'), '排程監看沒有讀回')
     else {
       for (const item of schedules.escalated || []) push('schedule-escalated', `${FINDING_KEY_PREFIX}schedule/${item.file}`, `排程 ${item.file} 連續${item.lowerBound ? '至少' : ''} ${item.streak} 次沒綠`, item.file)
+      for (const item of schedules.escalated || []) for (const cause of item.causes || []) push('schedule-cause', `${FINDING_KEY_PREFIX}schedule-cause/${item.file}/${cause}`, `排程 ${item.file} 連續${item.lowerBound ? '至少' : ''} ${item.streak} 次沒綠,最近一次${cause === 'unreadable' ? '紅在哪讀不到' : cause === 'no-job' ? '沒有任何 job 跑起來' : `紅在 ${cause}`}`)
       for (const item of schedules.unmeasured || []) push('unmeasured', U(item.file), `排程 ${item.file}:${item.reason}`)
     }
     for (const item of health.shouldFire || []) {
@@ -1507,7 +1535,8 @@ export function formatCheckLedgerLines(account, health = {}) {
     const verdict = (reading) => (reading.retiredIn ? `已在 ${reading.retiredIn} 退場(不再擋下),不判`
       : reading.unmeasured ? `${reading.unmeasured.version} 的擋下帳量不到(${reading.unmeasured.reason}),加不下去 → 列一項量不到`
       : !reading.enough ? `紀錄全加起來仍不滿 ${STOP_REWORD_SAMPLE_MIN} 次,不判`
-        : reading.rewordOnly * 2 > reading.blocks ? '過半 → 點名' : '沒過半')
+        : reading.rewordOnly * 2 > reading.blocks ? '過半 → 點名'
+          : overNotice(reading) ? `沒過半,但超過 ${STOP_REWORD_NOTICE_PERCENT}% → 建議改判或降成提醒(只印,不擋發版)` : `沒超過 ${STOP_REWORD_NOTICE_PERCENT}%`)
     lines.push(`      判回覆文字的檢查只改說法的比例(樣本不滿 ${STOP_REWORD_SAMPLE_MIN} 次往前逐版加):${pooled.map((reading) => `[${reading.id}] ${reading.unmeasured && !reading.versions.length ? '' : `${reading.span} 擋 ${reading.blocks}、只改說法 ${reading.rewordOnly}${reading.percent === null ? '' : `(${reading.percent}%)`}—— `}${verdict(reading)}`).join(';')}`)
   }
   const reviews = account.reviews
