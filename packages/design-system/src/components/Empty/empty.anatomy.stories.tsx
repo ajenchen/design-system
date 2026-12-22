@@ -16,10 +16,9 @@ import { Empty } from './empty'
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { orderColumns, type OrderRow } from '@/design-system/stories-helpers/data/order-table'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 範例裡的按鈕做它說的那件事(稽核 L020;user 2026-09-08 F-S2 看得到的按鈕都要能動)
 const done = (title: string) => () => toast({ variant: 'success', title })
@@ -82,8 +81,7 @@ export const Overview: Story = {
 
       <div>
         <H3>內容與間距</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Slot</Th><Th>可選</Th><Th>Typography</Th><Th>上方間距</Th></tr></thead>
             <tbody>
               <tr><Td mono>icon</Td><Td>選填</Td><Td>Avatar 48px neutral + icon</Td><Td>—</Td></tr>
@@ -91,15 +89,12 @@ export const Overview: Story = {
               <tr><Td mono>description</Td><Td>必填</Td><Td>預設 14px，lg 列內為 16px。有標題或操作時用 fg-secondary，否則用 fg-muted</Td><Td mono>--item-gap-label-desc-reading-lg(2px,title body-lg)</Td></tr>
               <tr><Td mono>action</Td><Td>選填</Td><Td>CTA Button</Td><Td>固定 24px(mt-6)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -114,9 +109,7 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -203,8 +196,7 @@ export const SlotCombinations: Story = {
       </div>
       <div>
         <H3>內容間距</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>關係</Th>
@@ -217,9 +209,7 @@ export const SlotCombinations: Story = {
               <tr><Td>title → description</Td><Td mono>--item-gap-label-desc-reading-lg</Td><Td>2px(緊密配對,title=body-lg 16 + desc=body 14)</Td></tr>
               <tr><Td>description → action</Td><Td mono>mt-6</Td><Td>固定 24px(展示性元件,不隨密度變)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),

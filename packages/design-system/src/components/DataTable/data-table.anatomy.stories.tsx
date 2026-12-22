@@ -12,10 +12,9 @@ import { createDataTableColumnHelper } from './data-table'
 import { DataTable } from './data-table'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import './column-types'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { productCatalog, type ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/DataTable/設計規格',
@@ -70,8 +69,7 @@ export const Overview: Story = {
 
         <div>
           <H3>各區行為</H3>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead><tr><Th>區域</Th><Th>行為</Th><Th>相關設定</Th></tr></thead>
               <tbody>
                 <tr><Td>表頭</Td><Td>和表身共用捲動區。上下捲動時，表頭固定在頂端。</Td><Td mono>maxHeight</Td></tr>
@@ -79,9 +77,7 @@ export const Overview: Story = {
                 <tr><Td>儲存格</Td><Td>依欄位類型決定格式、對齊方式與編輯器。</Td><Td mono>meta.type / meta.editable</Td></tr>
                 <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時可自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
       </ExampleStack>
     )
@@ -183,8 +179,7 @@ export const ColumnTypes: Story = {
 
         <div>
           <H3>欄位類型與檢視元件</H3>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead><tr><Th>meta.type</Th><Th>檢視元件</Th><Th>預設對齊</Th><Th>用途</Th></tr></thead>
               <tbody>
                 <tr><Td mono>string</Td><Td>Input，換行時用 Textarea</Td><Td>靠左</Td><Td>品名、備註</Td></tr>
@@ -200,9 +195,7 @@ export const ColumnTypes: Story = {
                 <tr><Td mono>multiPerson</Td><Td>PeoplePicker</Td><Td>靠左</Td><Td>多位審核人</Td></tr>
                 <tr><Td mono>url</Td><Td>LinkInput</Td><Td>靠左</Td><Td>供應商網站</Td></tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
       </ExampleStack>
     )
@@ -222,17 +215,14 @@ export const RowHeightMatrix: Story = {
       <div>
         <H3>標準列高</H3>
         <Desc><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變。</Desc>
-        <ScrollArea className="mb-[var(--layout-space-loose)]">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>size</Th><Th>列高 token</Th><Th>標準密度</Th><Th>寬鬆密度</Th><Th>字級</Th><Th>用途</Th></tr></thead>
             <tbody>
               <tr><Td mono>sm</Td><Td mono>--table-row-sm</Td><Td>32px</Td><Td>40px</Td><Td>text-body</Td><Td>快速比對交易紀錄</Td></tr>
               <tr><Td mono>md（預設）</Td><Td mono>--table-row-md</Td><Td>40px</Td><Td>48px</Td><Td>text-body</Td><Td>一般商品清單</Td></tr>
               <tr><Td mono>lg</Td><Td mono>--table-row-lg</Td><Td>48px</Td><Td>56px</Td><Td>text-body-lg</Td><Td>查看詳細資料</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <div key={size}>
@@ -266,17 +256,14 @@ export const AlignmentRule: Story = {
 
         <div>
           <H3>預設對齊方式</H3>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead><tr><Th>資料類型</Th><Th>對齊</Th><Th>理由</Th></tr></thead>
               <tbody>
                 <tr><Td mono>number / currency</Td><Td mono>right</Td><Td>方便比較數字位數</Td></tr>
                 <tr><Td>其他欄位類型，含勾與叉</Td><Td mono>left</Td><Td>每列從相同位置開始閱讀</Td></tr>
                 <tr><Td mono>rowActions</Td><Td>固定在右側</Td><Td>橫向捲動時仍能操作這一列</Td></tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
       </ExampleStack>
     )
@@ -330,8 +317,7 @@ export const ColorMatrix: Story = {
     <ExampleStack>
       <div>
         <H3>表頭</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區域</Th>
@@ -366,16 +352,13 @@ export const ColorMatrix: Story = {
                 <Td>滑過表頭時，右側顯示選單按鈕</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>資料列</H3>
         <Desc>勾選框或單選鈕表示選取狀態。選取後底色不變，滑過時仍會反白。<code>isRowSelectable</code> 回傳 false 時，只有選取功能停用。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -404,16 +387,13 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--divider" display="divider" /></Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>唯讀儲存格</H3>
         <Desc>各欄沿用對應元件的檢視色彩。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>meta.type</Th>
@@ -429,9 +409,7 @@ export const ColorMatrix: Story = {
               <tr><Td mono>title</Td><Td>平時用 <TokenCell token="--foreground" />。可開啟詳情時，滑過改用 <TokenCell token="--primary" />。</Td></tr>
               <tr><Td mono>boolean</Td><Td>勾與叉都用 <TokenCell token="--foreground" />。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),
@@ -493,8 +471,7 @@ export const Accessibility = {
       <div>
         <H3>一般模式</H3>
         <Desc>用 Tab 依序走到可操作的表頭、勾選框和可編輯的格子。表身可以捲動時，也可用 Tab 移入捲動區。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>位置</Th><Th>鍵盤操作</Th></tr></thead>
             <tbody>
               <tr><Td>排序區</Td><Td>按 Enter 或空白鍵排序。按住 Shift 再排序可加入另一欄，按 Tab 到欄位選單可取消排序。</Td></tr>
@@ -505,29 +482,23 @@ export const Accessibility = {
               <tr><Td>勾選框或開關</Td><Td>按 Tab 到控制項，按空白鍵切換。</Td></tr>
               <tr><Td>列尾操作</Td><Td>透過 <code>rowActions</code> 提供三個以上的動作時，建議將較少用的收進「更多」選單，讓鍵盤也能操作。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
       <div>
         <H3>試算表模式</H3>
         <Desc>開啟 <code>spreadsheetMode</code> 後，焦點框會跟著目前操作的格子或控制項移動，同一時間只顯示一個。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>目的</Th><Th>鍵盤操作</Th></tr></thead>
             <tbody>
               <tr><Td>移動與選取</Td><Td>按方向鍵移到相鄰格，按住 Shift 再按方向鍵調整選取範圍。</Td></tr>
               <tr><Td>進入儲存格</Td><Td>按 Enter 或 F2 編輯，或將焦點移至格內的連結、勾選框或開關。Tab 依序移至下一個控制項，游標跟著移動。</Td></tr>
               <tr><Td>回到表格</Td><Td>在格內控制項按 F2 或 Esc 回到格子，再按 Esc 清除游標。若表格放在對話框或側邊面板，繼續按 Esc 才會關閉外層。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
       <div>
         <H3>螢幕報讀器</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>項目</Th><Th>報讀內容</Th></tr></thead>
             <tbody>
               <tr><Td>表格結構</Td><Td>一般模式使用 <code>table</code> 和 <code>cell</code>，試算表模式使用 <code>grid</code> 和 <code>gridcell</code>。兩者都標明列與欄標題。</Td></tr>
@@ -535,9 +506,7 @@ export const Accessibility = {
               <tr><Td>選取</Td><Td>勾選框預設讀作「選取此列」或「全選可見列」。選取狀態由勾選框或單選鈕傳達。</Td></tr>
               <tr><Td>排序與拖曳</Td><Td>排序變更時播報方向與順位。拖曳列或欄時播報移動位置及結果。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),

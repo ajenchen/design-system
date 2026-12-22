@@ -43,7 +43,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>在同層頁面之間切換用 Tabs，單純選值用 SegmentedControl 或 Select。</li>
+          <li>在同一個對象底下的平行內容之間切換用 Tabs，單純選值用 SegmentedControl 或 Select。</li>
           <li>讀者可以自行開合的安裝指南用 Accordion。即使標題有編號，也沒有需要追蹤的目前步驟。</li>
         </TutorialList>
       </UsageSection>

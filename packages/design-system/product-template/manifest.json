@@ -505,22 +505,22 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "47fc15a7e82ca310e503ba009e2c8d74b1779892a94678fa398f0502362b8f25",
+      "sha256": "4d49b03f0260b08da1ad5602584fb496ce2f61716f7f8fef748f001ecaa4a067",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "5d072195c423497005d4dda368de7f8b38a44220b51dbcdb89157615599c3762",
+      "sha256": "fe8428e9b7dc4a4d4f22889af0a167991cef6b2478133ffaf222dd199129dc7c",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "1584c00055a9808c934595cba8e0e69b12a29916912b0e3a97e15d6d03cf838c",
+      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/report-template.md",
-      "sha256": "e91fc723c0b06297db1c255f1f113dfa3782adaae617b1d1edd53eddbc9a4e55",
+      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
       "mode": "644"
     },
     {
@@ -1120,22 +1120,22 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "e224554876892cfec928ed6dac8cdb8affb85c1654e1520f705e724987785f60",
+      "sha256": "7d75d2f38e9ea96d7dae21ceb80d7fcdcea94ce0c5f7905be382bed11b22bc9d",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "5d072195c423497005d4dda368de7f8b38a44220b51dbcdb89157615599c3762",
+      "sha256": "fe8428e9b7dc4a4d4f22889af0a167991cef6b2478133ffaf222dd199129dc7c",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "1584c00055a9808c934595cba8e0e69b12a29916912b0e3a97e15d6d03cf838c",
+      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/report-template.md",
-      "sha256": "e91fc723c0b06297db1c255f1f113dfa3782adaae617b1d1edd53eddbc9a4e55",
+      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "6dcbb45deaabb79734165c917940b52699fb7cadf7d4b94847b278e8cc960240",
+      "sha256": "12b6728b22837bf21fda57c9bb2dd58e5d781947538ce604c9b43f8d60bcf668",
       "mode": "644"
     },
     {
@@ -1735,7 +1735,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "cc1ba0ef96372dde643c1548b530535cc26ea5f6edb7b2e2085554a56cffd66c",
+      "sha256": "c5536a0f5919b5653a563d3b4f57c83b24e8d20154a41e4d8bfa203f6a576b8e",
       "mode": "644"
     },
     {

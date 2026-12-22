@@ -4,8 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { LiveFileUpload } from './_file-upload-demo'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/FileUpload/設計規格',
@@ -47,8 +46,7 @@ export const Overview: Story = {
 
       <div>
         <H3>屬性速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>屬性</Th>
@@ -87,9 +85,7 @@ export const Overview: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -172,8 +168,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>各狀態的顏色</H3>
         <Desc>虛線框在各狀態都會保留。指標移入和拖入檔案共用同一種邊框色，停用時另改底色、文字和圖示。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>State</Th>
@@ -224,9 +219,7 @@ export const ColorMatrix: Story = {
                 <Td>語意 token(非 opacity):bg→<code>--bg-disabled</code>、邊框不變色、文字 + icon glyph → <code>--fg-disabled</code>(icon-circle 維持 muted)+ <code>cursor-not-allowed</code></Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
     </div>
@@ -240,8 +233,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>拖放區尺寸</H3>
         <Desc>外層控制寬度與最小高度，四周內距隨密度改變。圖示、標題和說明沿用 Empty 的尺寸。表單內空間有限時，可用<StoryLink kind="Design System/Components/FileUpload/設計原則" name="使用指引">按鈕模式</StoryLink>。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Token</Th>
@@ -271,9 +263,7 @@ export const SizeMatrix: Story = {
                 <Td>dashed 暗示「暫時可放下」(spec 禁止改 solid)</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -286,8 +276,7 @@ export const StateBehavior: Story = {
       <div>
         <H3>上傳流程事件</H3>
         <Desc>拖放與選檔使用同一套檢查。先回報不合格的檔案，再交出符合條件的檔案。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>事件</Th>
@@ -322,16 +311,13 @@ export const StateBehavior: Story = {
                 <Td>同 drop 的 filter 流程</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>檔案篩選順序</H3>
         <Desc>每個檔案先檢查大小，再檢查格式。兩者都不符合時只回報大小。一次選取若有兩種錯誤，<code>onReject</code> 會分別收到兩批檔案。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀況</Th>
@@ -361,9 +347,7 @@ export const StateBehavior: Story = {
                 <Td>—</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>

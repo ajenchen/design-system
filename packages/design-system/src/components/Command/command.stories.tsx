@@ -121,7 +121,7 @@ export const CommandPalette: Story = {
 /* ═══════════════════════════════════════════════════════════════════════════
    Story 2:嵌在頁面裡的清單(不在 Dialog 內)—— 次要用法,必須自帶邊框容器(spec「禁止事項」)
    ═══════════════════════════════════════════════════════════════════════════ */
-// 選項要多到需要打字找(command.spec.md「與 DropdownMenu 的分界」:超過 10 項或需要搜尋過濾才用 Command)
+// 選項要多到需要打字找(門檻:select-menu.spec.md「何時開搜尋」)
 const CHANNELS: { name: string; members: number }[] = [
   { name: 'general', members: 248 }, { name: 'announcements', members: 248 }, { name: 'design-system', members: 42 },
   { name: 'frontend', members: 37 }, { name: 'backend', members: 29 }, { name: 'mobile-app', members: 18 },

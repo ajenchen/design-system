@@ -5,7 +5,7 @@
  * (tooltip.spec.md「觸發點是停用的控件」)。
  *
  * ── 消費的 SSOT ──
- * - 鈕: `../Button/button.tsx`(size 固定 sm;單日面板 `text`、時間面板與區間 `tertiary` 由呼叫端傳);靠左 = `mr-auto`,與「確定」分在底列兩端
+ * - 鈕: `../Button/button.tsx`(size 固定 sm;三個面板都用 `tertiary`,有外框才看得出是按鈕);靠左 = `mr-auto`,與「確定」分在底列兩端
  * - 原因提示: `../Tooltip/tooltip.tsx`;字由呼叫端照 `lib/i18n` 解好再傳(`now` / `nowDisabledReason`),本檔不寫字面
  *
  * @story-baseline: packages/design-system/src/components/DatePicker/date-picker.stories.tsx#NowUnavailable
@@ -13,12 +13,12 @@
 import { Button } from '@/design-system/components/Button/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
-export function NowButton({ variant, unavailable, label, reason, onNow }: { variant: 'text' | 'tertiary'; unavailable: boolean; label: string; reason: string; onNow: () => void }) {
-  if (!unavailable) return <Button variant={variant} size="sm" onClick={onNow} className="mr-auto">{label}</Button>
+export function NowButton({ unavailable, label, reason, onNow }: { unavailable: boolean; label: string; reason: string; onNow: () => void }) {
+  if (!unavailable) return <Button variant="tertiary" size="sm" onClick={onNow} className="mr-auto">{label}</Button>
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant={variant} size="sm" aria-disabled="true" className="mr-auto">{label}</Button>
+        <Button variant="tertiary" size="sm" aria-disabled="true" className="mr-auto">{label}</Button>
       </TooltipTrigger>
       <TooltipContent>{reason}</TooltipContent>
     </Tooltip>

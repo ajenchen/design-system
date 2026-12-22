@@ -4,8 +4,7 @@ import { useState } from 'react'
 import { useArgs } from 'storybook/preview-api'
 import { Star, Tag as TagIcon } from 'lucide-react'
 import { Chip, ChipGroup } from './chip'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 type InspectorArgs = {
   type: 'single' | 'multiple'
@@ -42,22 +41,18 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
               <tr><Td mono>ChipGroup</Td><Td mono>type: 'single' | 'multiple'(必填,Radix ToggleGroup 要求),value / onValueChange,layout</Td></tr>
               <tr><Td mono>Chip</Td><Td mono>value(必填),startIcon,badge(計數指示器,ReactNode),endIcon(如 ChevronDown),disabled</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>與 SegmentedControl 的差異</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th></Th><Th>Chip</Th><Th>SegmentedControl</Th></tr></thead>
             <tbody>
               <tr><Td>選擇語意</Td><Td>多選為主,可選單選</Td><Td>固定單選(radio)</Td></tr>
@@ -65,9 +60,7 @@ export const Overview: Story = {
               <tr><Td>圓角</Td><Td mono>rounded-full</Td><Td mono>rounded-md</Td></tr>
               <tr><Td>溢出處理</Td><Td>layout="scroll" / "menu"(共用 horizontal-overflow pattern)</Td><Td>不支援 overflow</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -153,8 +146,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>各狀態的色彩</H3>
         <Desc>底色固定為 <code>--surface</code>，圖示跟隨文字變色。停用時即使已選取，也會移除選取色。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>狀態</Th><Th>底色</Th><Th>邊框</Th><Th>文字與圖示</Th></tr></thead>
             <tbody>
               {[
@@ -172,9 +164,7 @@ export const ColorMatrix: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
@@ -245,8 +235,7 @@ export const SizeMatrix: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>高度跟隨 h-field-sm</H3>
-        <ScrollArea className="mb-4">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>項目</Th><Th>值</Th><Th>Token / 對齊</Th></tr></thead>
             <tbody>
               <tr><Td>高度</Td><Td mono>h-field-sm</Td><Td>28px (md) / 32px (lg) — density-aware</Td></tr>
@@ -258,9 +247,7 @@ export const SizeMatrix: Story = {
               <tr><Td>Border radius</Td><Td mono>rounded-full</Td><Td>獨立 pill 外形(非連體,與 SegmentedControl 區隔)</Td></tr>
               <tr><Td>Typography</Td><Td mono>text-body font-medium</Td><Td>14px 500 leading-compact</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <ChipGroup type="single" defaultValue="all">
           <Chip value="all">全部</Chip>
           <Chip value="active">進行中</Chip>

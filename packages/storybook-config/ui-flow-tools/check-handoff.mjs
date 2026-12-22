@@ -1,11 +1,9 @@
-import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
+import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { testInspectorMotion } from './check-inspector-motion.mjs'
 import { checkFlow } from './check-flow.mjs'
 import { localPage, storyUrl, waitForStory } from './local-storybook.mjs'
-const { chromium } = createRequire(resolve('package.json'))('playwright')
 const [, , input, file] = process.argv
 assert(input && file, 'node check-handoff.mjs <local iframe.html URL with story id> <graph.json>')
 const url = storyUrl(input)
@@ -115,7 +113,7 @@ function checkOutlines(image, { key, rect, peer, recorded = false }) {
   if (!hit) throw Error('比較位置未命中實際元件')
   outline(stage, '[data-uf-measures] [data-ds-compare]', projected(hit.getBoundingClientRect()))
 }
-const b = await chromium.launch()
+const b = await launchBrowser()
 const errors = []
 try {
   const p = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)
@@ -461,8 +459,11 @@ try {
       early++
       assert(!last.recorded, '取景後應能檢閱即時圖層')
       assert.equal(first.tag, tag, edge.from + ' 初次命中應與即時圖層一致')
+      // 原型的名稱表在面板出現後才載入，到齊再比。
+      await top.waitForFunction(() => window.inspectEvents.at(-1)?.layers?.names !== 'loading')
+      const named = await top.evaluate(() => window.inspectEvents.at(-1))
       const owner = ({ layers }) => [layers?.path.at(-1)?.component, layers?.path.at(-1)?.within]
-      assert.deepEqual(owner(last), owner(first), edge.from + ' 取景與原型的元件名稱不同')
+      assert.deepEqual(owner(named), owner(first), edge.from + ' 取景與原型的元件名稱不同')
       for (const k of ['width', 'height', 'x', 'y'])
         assert(Math.abs(first.rect[k] - rect[k]) < 1, edge.from + ' 初次選框 ' + k)
       // Count the same neighbors on both sides of the handoff. When

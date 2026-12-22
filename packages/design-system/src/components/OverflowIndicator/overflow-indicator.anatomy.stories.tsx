@@ -23,9 +23,8 @@ const personHover = (name: string, src?: string) => samplePersonCard({ name, ava
 const P = { A: 'Alan Chen', B: 'Betty Wu', C: 'Charlie Lee' } as const
 // 真實人像走照片名冊(stories-helpers/data/people.ts):與 dialog.stories.tsx MEMBERS 同名人物同一張臉
 const P_SRC = { A: demoPersonPhoto(P.A, 48), B: demoPersonPhoto(P.B, 48), C: demoPersonPhoto(P.C, 48) } as const
-import { H3, Desc, Td, Th, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Swatch, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/OverflowIndicator/設計規格',
@@ -99,8 +98,7 @@ export const Overview: Story = {
 
       <div>
         <H3>結構</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>層</Th>
@@ -130,15 +128,12 @@ export const Overview: Story = {
                 <Td mono>flex flex-wrap gap-1 p-2 max-w-[280px]</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -192,9 +187,7 @@ export const Overview: Story = {
                 <Td>浮出清單的 id:讓使用端把這張卡算成同一個欄位的零件(Combobox 按卡裡的 × 不算離開欄位)</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -276,7 +269,7 @@ function OverflowInspector() {
 
         <div>
           <H3>Inspect</H3>
-          <table className="text-caption border-collapse w-full">
+          <DocTable>
             <tbody>
               <tr>
                 <Td mono>height</Td>
@@ -310,7 +303,7 @@ function OverflowInspector() {
                 <Td mono>200ms（MOTION_DELAY_CLOSE_MS）</Td>
               </tr>
             </tbody>
-          </table>
+          </DocTable>
         </div>
       </ExampleStack>
     </div>
@@ -328,8 +321,7 @@ export const ShapeMatrix: Story = {
       <div>
         <H3>形狀與尺寸</H3>
         <Desc>圓形（circle）與頭像堆疊對齊，標籤形（tag）與多選欄位的標籤對齊。兩者都使用 <code>--secondary</code> 底色。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable align="middle">
             <thead>
               <tr>
                 <Th>Shape \ Size</Th>
@@ -352,9 +344,7 @@ export const ShapeMatrix: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -373,8 +363,7 @@ export const SizeMatrix: Story = {
         <Desc>
           中、大尺寸高度相同。相同高度下，標籤形的字比圓形大 2px。
         </Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Size</Th>
@@ -397,9 +386,7 @@ export const SizeMatrix: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <p className="text-footnote text-fg-muted mt-3">
           font-size 依 shape 分流——<code className="font-mono">circle</code> 走元件內建 triggerText map、
           <code className="font-mono">tag</code> 走 <code className="font-mono">tagVariants</code>(對齊 Tag 字級)。
@@ -411,8 +398,7 @@ export const SizeMatrix: Story = {
 
       <div>
         <H3>計數與相鄰項目等高</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable align="middle">
             <thead>
               <tr>
                 <Th>情境</Th>
@@ -470,9 +456,7 @@ export const SizeMatrix: Story = {
                 </Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),

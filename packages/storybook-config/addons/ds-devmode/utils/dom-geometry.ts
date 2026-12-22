@@ -26,6 +26,13 @@ function scrollbarInsets(el: Element, border: Edges): Edges {
   return { top, right: horizontal - left, bottom: vertical - top, left }
 }
 
+type Box = { x: number; y: number; width: number; height: number }
+export const sameBox = (a: Box, b: Box) =>
+  Math.abs(a.x - b.x) <= 1 &&
+  Math.abs(a.y - b.y) <= 1 &&
+  Math.abs(a.width - b.width) < 1 &&
+  Math.abs(a.height - b.height) < 1
+
 // DOMRect includes transforms on the element and its ancestors. Computed
 // padding and borders stay in CSS units for handoff. Only project the drawing
 // and content edges. An outer Storybook iframe already scales both together.

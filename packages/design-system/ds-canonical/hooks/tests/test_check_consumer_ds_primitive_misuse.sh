@@ -988,6 +988,19 @@ expect_silent "84d2. C28 單選的識別值 n/a → 不報"
 run_hook "$PROD_TSX" "import { Input, SelectItem } from '@qijenchen/design-system'
 export const D = () => <><SelectItem value=\"none\">不適用</SelectItem><Input value={owner ?? 'N/A'} /></>"
 expect_block "84e. C28 欄位顯示值寫 'N/A' → BLOCK" '空值自己寫'
+for shown in "<StatItem label=\"Owner\" value={owner ?? '—'} />" "<InfoItem value=\"N/A\" />" "<MetricContent value={owner ?? 'N/A'} />"; do
+  run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+const show = ({ value }) => <span>{value}</span>
+const StatItem = show, InfoItem = show, MetricContent = show
+export const D = () => <><Button>編輯</Button>$shown</>"
+  expect_block "84f. C28 名字像選項的顯示元件 $shown → BLOCK" '空值自己寫'
+done
+run_hook "$PROD_TSX" "import { Input, Select, SelectItem } from '@qijenchen/design-system'
+export const D = () => <><Select value={kind}><SelectItem value=\"N/A\">不適用</SelectItem></Select><Input value={owner ?? 'N/A'} /></>"
+expect_block "84g. C28 同檔有同名選項,欄位顯示值照判 → BLOCK" '空值自己寫'
+run_hook "$PROD_TSX" "import { Tabs, TabsTrigger, TabsContent, SegmentedControl, SegmentedControlItem } from '@qijenchen/design-system'
+export const D = () => <><Tabs value={tab ?? 'n/a'}><TabsTrigger value=\"n/a\">不適用</TabsTrigger><TabsContent value=\"n/a\">x</TabsContent></Tabs><SegmentedControl defaultValue=\"n/a\"><SegmentedControlItem value=\"n/a\">不適用</SegmentedControlItem></SegmentedControl></>"
+expect_silent "84h. C28 分頁、分段的識別值 n/a → 不報"
 # C29 送出鈕手寫 trim 停用條件
 run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
 export const S = () => <Button type=\"submit\" disabled={!title.trim()}>建立</Button>"

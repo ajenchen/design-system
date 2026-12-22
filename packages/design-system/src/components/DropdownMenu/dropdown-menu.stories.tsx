@@ -1,7 +1,7 @@
 // @story-history: isOverlay OpenSnapshot / hasInteractiveStates Disabled 由 anatomy.stories.tsx StateBehavior + Inspector auto-compile owns(2026-05-15 F-migration);showcase 展示真實多選 / 角色切換 / Checkbox 整合情境。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Trash2, Copy, Pencil, ExternalLink, ChevronDown, FileText, FileSpreadsheet, CalendarClock, MessageSquare, ListCollapse, Rows3, RotateCcw, FolderInput, Link, Share2, UserPlus, Eye, Hash, MoveHorizontal, Languages, MoreVertical, Download, Settings, Layers } from 'lucide-react'
+import { Trash2, Copy, Pencil, ExternalLink, ChevronDown, FileText, FileSpreadsheet, CalendarClock, MessageSquare, ListCollapse, Rows3, RotateCcw, FolderInput, Link, Share2, UserPlus, Eye, Hash, MoveHorizontal, Languages, MoreVertical, Download, Paperclip, Settings, Layers } from 'lucide-react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import {
@@ -37,16 +37,24 @@ export const Default: StoryObj = {
         <Button variant="tertiary" endIcon={ChevronDown}>操作</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem startIcon={Copy} shortcut="⌘C" onSelect={fn().mockName('複製檔案')}>
-          複製
-        </DropdownMenuItem>
-        <DropdownMenuItem startIcon={Pencil} endIcon={ExternalLink} onSelect={fn().mockName('在雲端硬碟編輯')}>
-          在雲端硬碟編輯
-        </DropdownMenuItem>
+        {/* 同一組裡右邊放同一種東西:數量、前往別處的箭頭、快捷鍵各一組(menu-item.spec.md「後綴的位置與對齊」) */}
         <DropdownMenuItem startIcon={MessageSquare} badge={<Badge count={3} aria-label="3 則留言" />} onSelect={fn().mockName('開啟留言')}>
           留言
         </DropdownMenuItem>
+        <DropdownMenuItem startIcon={Paperclip} badge={<Badge count={2} aria-label="2 個附件" />} onSelect={fn().mockName('開啟附件')}>
+          附件
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem startIcon={Pencil} endIcon={ExternalLink} onSelect={fn().mockName('在雲端硬碟編輯')}>
+          在雲端硬碟編輯
+        </DropdownMenuItem>
+        <DropdownMenuItem startIcon={Eye} endIcon={ExternalLink} onSelect={fn().mockName('在新分頁預覽')}>
+          在新分頁預覽
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem startIcon={Copy} shortcut="⌘C" onSelect={fn().mockName('複製檔案')}>
+          複製
+        </DropdownMenuItem>
         <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error" onSelect={fn().mockName('刪除檔案')}>
           刪除
         </DropdownMenuItem>

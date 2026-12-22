@@ -569,7 +569,7 @@ const WIRING_MUTANTS = [
   ['不傳 formatter 快取', (p) => p.replace('        getFormatter: getDateTimeFormatter,\n', ''), /\[W5\]/],
   ['回 null 也不退回兩段', (p) => p.replace('if (mergedText !== null) {', 'if (true) {'), /\[W6\]/],
   ['退回兩段不呼叫 formatDateRangeEndpoint', (p) => p.replace('formatRange ? formatDateRangeEndpoint({', 'false ? formatDateRangeEndpoint({'), /\[W7\]/],
-  ['退回兩段的結束端繞過 helper', (p) => p.replace('{endIso ? viewEndpointText(endIso, endDate) : resolvedPlaceholder[1]}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale }) : resolvedPlaceholder[1]}'), /\[W7\]/],
+  ['退回兩段的結束端繞過 helper', (p) => p.replace('{endIso ? viewEndpointText(endIso, endDate) : emptyDisplay}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale }) : emptyDisplay}'), /\[W7\]/],
   ['合併不帶共用選項(自己另寫一份)', (p) => p.replace('            ...rangeTextOptions,\n          })', "            showTime,\n            showSeconds,\n            formatOptions,\n            locale: 'zh-TW',\n          })"), /\[W8\]/],
   ['帶時間的顯示改回接 24 小時 HH:MM(修正前)', (p) => p.replace('resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date)', 'resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date) + timePartsToString({ hours: 0, minutes: 0, seconds: 0 })'), /\[W9\]/],
   ['只有日期的 Intl 預設另寫字面', (p) => p.replace('options.formatOptions ?? DATE_RANGE_DEFAULT_DATE_OPTIONS', "options.formatOptions ?? { year: 'numeric', month: '2-digit', day: '2-digit' }"), /\[W10\]/],
