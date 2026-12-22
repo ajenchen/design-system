@@ -277,6 +277,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       const zero = { hours: 0, minutes: 0, seconds: 0 }
       return toEnabledTime(zero, disabledAt, { minuteStep, secondStep, showSeconds }) ?? zero
     }
+    // 給下方「打開時初始化」讀最新的起點:停用規則在開著時換了,不該把使用者的草稿重設,所以不進依賴
+    const emptyStartRef = React.useRef(emptyStart)
+    emptyStartRef.current = emptyStart
     // draft = panel 開啟期間的暫存:供 eager commit(每次欄選 commitDraft 即 commit)+ disabledTime 重算;OK 按鈕只 setOpen(false) 關 Panel,不做 commit
     const [draft, setDraft] = React.useState<TimeParts>(
       () => currentParts ?? emptyStart(),
@@ -285,10 +288,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     // 每次 popover 開啟時以當前 value 初始化 draft
     React.useEffect(() => {
       if (open) {
-        setDraft(currentParts ?? emptyStart())
+        setDraft(currentParts ?? emptyStartRef.current())
       }
-      // emptyStart 不列:停用規則在開著時換了,不該把使用者的草稿重設
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- 複查 2026-12-22
     }, [open, currentParts])
 
     const disabledForColumns: TimeColumnsDisabled | undefined = React.useMemo(() => {

@@ -1,3 +1,4 @@
+// @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 styles/document.css(複查 2026-12-22)
 import React from 'react'
 import { cn } from '@/lib/utils'
 import { SectionTitle, SectionDescription } from '../examples/section-heading'
@@ -91,7 +92,7 @@ export const SpecLabel = ({ as: Tag = 'span', tone = 'muted', className, ...rest
 
 /** 檢閱器面板裡一組屬性的小標(色彩 / 尺寸 / 文字 …)。 */
 export const PropGroupTitle = ({ children }: { children: React.ReactNode }) => (
-  <div className="py-2 border-b border-divider"><SpecLabel className="font-semibold">{children}</SpecLabel></div>
+  <div className="py-2 border-b border-divider"><SpecLabel className="font-medium">{children}</SpecLabel></div>
 )
 
 /** token 名(主)+ 解析值(次):檢閱器的值欄。 */

@@ -975,7 +975,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": "providers/codex/skills/visual-audit",
       "classification": null,
       "destination": null
@@ -2887,7 +2887,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": "skills/visual-audit/references/audit-architecture.md",
       "classification": null,
       "destination": null
@@ -3871,7 +3871,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": "skills/visual-audit/references/audit-architecture.md",
       "classification": null,
       "destination": null
@@ -4919,7 +4919,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/visual-audit/references/audit-architecture.md",
-      "sha256": "78087d5b932d0fe3990a4dd667c6427393e349298623597cf4f6685b3621bfad",
+      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
       "source": null,
       "classification": null,
       "destination": null

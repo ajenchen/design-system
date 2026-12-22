@@ -13,7 +13,7 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」
 # @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」
-# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(`check_audit_sample_escape.sh` 擋)」
+# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(DS repo 由 `check_audit_sample_escape.sh` 擋;這支不出貨給使用端)」
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 # 同族第三條(2026-12-15,BL-571):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
@@ -425,7 +425,9 @@ fi
 # 2026-12-22:緊貼在前面的否定(「不得 spot check」「never skip remaining」)是在禁止取樣,不是逃生句,不算;只認緊鄰,隔了別的字照擋。
 ESCAPE_NEGATION='(不得|不可以|不可|不准|不要|不能|不做|不用|不|嚴禁|禁止|禁|請勿|請別|\bno|\bnot|\bnever|\bwithout|\b(do|does|must|can|should)n.t)[[:space:]]*(只|做|用|以|\bto|\bbe|\buse|\bdo|\bany|\ba)?[[:space:]]*'
 ESCAPE_WORDS='sample[ -]?based|sample-N|sample-only|sample evidence|sample top [0-9]+|sample[s]?[[:space:]]+(scan|OK|allowed|fine|enough|sufficient|recommended|sub|covering)|covering[[:space:]]+[0-9]+\+?[[:space:]]*sample|covers[[:space:]]+[0-9]+\+?[[:space:]]*sample|cover[[:space:]]+[0-9]+\+?[[:space:]]*(random[[:space:]]+)?sample|pick top [0-9]+|subset|top hot|sampled[[:space:]]*(components|elements|files|Button|button|story|stories)|sample-?based|sampling[[:space:]]+(scan|approach|method)|heavy agent needed|full sweep deferred|defer.*heavy|cite.*heavy agent|exhaustive[[:space:]]+too[[:space:]]+(many|much)|too[[:space:]]+many[[:space:]]+for[[:space:]]+exhaustive|random[[:space:]]+sample|skip[[:space:]]+rest|skip[[:space:]]+remaining|spot[[:space:]]*[-]?[[:space:]]*check(ed|ing)?|spot[[:space:]]*sample|representative[[:space:]]+(sample|subset)|i[[:space:]]+sampled|only[[:space:]]+sampled|sampled[[:space:]]+only|sample[[:space:]]+sized?|sub-agent[[:space:]]+self-judg|self-judgment[[:space:]]+per[[:space:]]+Dim|AI[[:space:]]+judgment[[:space:]]+per[[:space:]]+Dim|sample-based[[:space:]]+AI[[:space:]]+judgment|sampled[[:space:]]+(Button|button|first|few|several)'
-ESCAPE_HITS=$(echo "$PROMPT" | grep -oiE "($ESCAPE_NEGATION)?($ESCAPE_WORDS)" | grep -viE "^$ESCAPE_NEGATION" | sort -u || true)
+# 問句不是禁止句(「能不能 spot check 就好」「why not random sample」):先把問句裡的否定字換成「?」再比,才不會被下面的否定清單放行。
+ESCAPE_TEXT=$(printf '%s\n' "$PROMPT" | sed -E -e 's/(能|可|要|是|該|好|行|會|用|需)不(\1(以)?|用|得)?/\1?/g' -e "s/[Ww][Hh][Yy][[:space:]]+([Nn][Oo][Tt]|([Dd][Oo]|[Dd][Oo][Ee][Ss]|[Cc][Aa]|[Ss][Hh][Oo][Uu][Ll][Dd])[Nn].[Tt])/why?/g")
+ESCAPE_HITS=$(printf '%s\n' "$ESCAPE_TEXT" | grep -oiE "($ESCAPE_NEGATION)?($ESCAPE_WORDS)" | grep -viE "^$ESCAPE_NEGATION" | sort -u || true)
 
 if [ -n "$ESCAPE_HITS" ]; then
   printf '🚨 AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER(audit canonical 2026-05-17 user-mandated):\n' >&2

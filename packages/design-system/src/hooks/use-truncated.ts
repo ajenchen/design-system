@@ -68,7 +68,7 @@ const defaultMeasure = (el: HTMLElement): boolean => el.scrollWidth > el.clientW
 
 /**
  * 偵測 ref 所指元素的文字是否被截斷,回傳 `{ ref, isTruncated }`。
- * `isTruncated` 用來驅動 Tooltip「僅截斷時顯示」(對齊 `tooltip.principles.stories.tsx`「沒被截斷就不該顯示 tooltip」)。
+ * `isTruncated` 用來驅動 Tooltip「僅截斷時顯示」(對齊 `tooltip.principles.stories.tsx`「只有名稱顯示不全時才補全文」)。
  */
 export function useTruncated<E extends HTMLElement = HTMLElement>(
   options: UseTruncatedOptions = {},

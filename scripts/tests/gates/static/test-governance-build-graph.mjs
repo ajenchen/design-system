@@ -110,6 +110,16 @@ assert.deepEqual(graph.stages.map((stage) => stage.id), ['release-version', 'pro
 assert.equal(graph.schemaVersion, 5)
 assert.deepEqual(missingForkTemplateExactSources(graph.stages), [])
 assert.deepEqual(validateForkTemplateRuntimeBoundary(graph.stages), { missing: [], forbidden: [], generated: [] })
+
+// 清單檔逐檔記了雜湊的來源,都要列在 harness-authority-bindings 的 sources:漏列 → 提交前的增量產生不重算,推上去 governance:check 才紅
+// (2026-12-22 改 hooks/lib/review-page-guard.mjs 時踩到,當時漏 14 個)。
+const harnessHashedPaths = (value) => Array.isArray(value) ? value.flatMap(harnessHashedPaths)
+  : value && typeof value === 'object' ? [...(value.path && value.sha256 ? [value.path] : []), ...Object.values(value).flatMap(harnessHashedPaths)] : []
+const undeclaredHarnessSources = (sources) => harnessHashedPaths(JSON.parse(fs.readFileSync(new URL('../../../../infra/governance/providers/harness-source-inventory.json', import.meta.url), 'utf8')))
+  .filter((path) => !sources.some((source) => source === path || (source.endsWith('/') && path.startsWith(source))))
+const harnessSources = graph.stages.find((stage) => stage.id === 'harness-authority-bindings').sources
+assert.deepEqual(undeclaredHarnessSources(harnessSources), [])
+assert.ok(undeclaredHarnessSources(harnessSources.filter((source) => source !== 'packages/design-system/ds-canonical/hooks/lib/')).length > 0, '對照組:拿掉 hooks/lib/ 必須指名漏列的檔')
 for (const path of FORK_TEMPLATE_REQUIRED_EXACT_SOURCES) {
   const poisoned = structuredClone(graph)
   const forkTemplate = poisoned.stages.find(stage => stage.id === 'fork-template')

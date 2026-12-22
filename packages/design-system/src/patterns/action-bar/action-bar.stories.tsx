@@ -521,6 +521,7 @@ const PINNED_APPS = [
   { id: 'archive', label: '封存', icon: Archive },
   { id: 'calendar', label: '行事曆', icon: CalendarDays },
 ]
+// @overlay-open-skip: 直欄的「更多」只在放不下時出現,量的是這一欄收起哪幾個;選單打開的樣子由 dropdown-menu.stories.tsx 負責,預設打開會 portal 蓋住這一欄(同上方 TitleRow)。
 function AppRail({ label, className }: { label: string; className: string }) {
   const [current, setCurrent] = useState('chat')
   const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLDivElement>({ orientation: 'vertical' })

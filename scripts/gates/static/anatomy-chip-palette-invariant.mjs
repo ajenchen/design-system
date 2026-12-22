@@ -50,10 +50,7 @@ const CATEGORICAL_TS = join(SRC, 'tokens/categorical-color.ts')
 const ANATOMY_UTILS = join(SRC, 'stories-helpers/anatomy/anatomy-utils.tsx')
 const MIN_ROWS = 15
 /** 登記在案、還沒修的寫死字色:檔案 → 處數上限(超過就紅;少於上限會提醒把數字改小或刪列) */
-const KNOWN_UNFIXED = {
-  'packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx': 6,
-  'packages/design-system/src/components/Select/select.anatomy.stories.tsx': 7,
-}
+const KNOWN_UNFIXED = {}
 
 function walk(dir, out = [], ext = '.stories.tsx') {
   for (const e of readdirSync(dir)) {

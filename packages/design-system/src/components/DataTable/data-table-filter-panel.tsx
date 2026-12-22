@@ -5,7 +5,6 @@ import type { ColumnDef, RowData } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
-import type { SelectOption } from '@/design-system/components/Select/select'
 import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
@@ -13,6 +12,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
 import { getColumnId, getColumnLabel, getColumnMeta } from './lib/column-meta'
 import {
+  canPickColumn,
   FilterRow,
   GroupBlock,
   getDefaultOperator,
@@ -87,8 +87,6 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
     const type: ColumnType | undefined = meta?.type
     if (!type) continue
     if (meta?.filterable === false) continue
-    // 只有時間的欄還沒有自己的條件,套日期的條件一定 0 筆 → 不進清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項)
-    if (type === 'time') continue
     out.push({
       id,
       label: getColumnLabel(col, id),
@@ -236,10 +234,6 @@ function DataTableFilterPanelInner<TData extends RowData>({
   const showReset = defaultValue !== undefined && !isFilterTreeEqual(value, defaultValue)
   const showClearAll = clearable && value.children.length > 0
   const filterableColumns = React.useMemo(() => extractColumns(columns), [columns])
-  const fieldOptions: SelectOption[] = React.useMemo(
-    () => filterableColumns.map((c) => ({ value: c.id, label: c.label })),
-    [filterableColumns],
-  )
   // 面板的字:labels prop → I18nProvider `data-table-filter-panel.*` → 預設;運算子與相對日期的字一起解析(data-table-filter-labels.ts)
   const { t } = useI18n()
   const labels = React.useMemo(
@@ -260,7 +254,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   React.useEffect(() => {
     if (initialMountDoneRef.current) return
     initialMountDoneRef.current = true
-    if (filterableColumns.length === 0) return
+    if (!filterableColumns.some((c) => canPickColumn(c))) return
     if (value.children.length > 0) return
     if (!canAddCondition) return
     if (value.mode === 'flat') {
@@ -275,7 +269,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   React.useEffect(() => {
     if (!prefilledColumnId) return
     const colInfo = filterableColumns.find((c) => c.id === prefilledColumnId)
-    if (colInfo && canAddCondition) {
+    if (colInfo && canPickColumn(colInfo) && canAddCondition) {
       const cond: FilterCondition = {
         kind: 'cond',
         id: newId(),
@@ -436,7 +430,6 @@ function DataTableFilterPanelInner<TData extends RowData>({
             condition={cond}
             conjunction={flatTree.conjunction}
             filterableColumns={filterableColumns}
-            fieldOptions={fieldOptions}
             onChangeConjunction={setFlatConjunction}
             onChangeField={(v) => {
               const newCol = filterableColumns.find((c) => c.id === v)
@@ -456,7 +449,6 @@ function DataTableFilterPanelInner<TData extends RowData>({
             group={group}
             rootConjunction={nestedTree.conjunction}
             filterableColumns={filterableColumns}
-            fieldOptions={fieldOptions}
             onChangeRootConjunction={setRootConjunction}
             onChangeGroupConjunction={(c) => updateGroup(group.id, { conjunction: c })}
             onChangeCondition={(condId, patch) => updateGroupCondition(group.id, condId, patch)}

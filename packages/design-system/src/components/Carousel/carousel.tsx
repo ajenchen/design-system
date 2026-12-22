@@ -1,6 +1,7 @@
 import * as React from 'react'
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { HIDE_AT_END_UNLESS_KEYBOARD } from '@/design-system/lib/focusable-disabled'
@@ -206,14 +207,6 @@ Carousel.displayName = 'Carousel'
 
 // ── Content / Item ──────────────────────────────────────────────────────────
 
-/** 攤平成一張一個:條件渲染的 `false` / `null` 由 toArray 丟掉、Fragment 展開(同 steps.tsx `flattenSteps`),位置與總數只數真的會畫出來的圖。 */
-function flattenSlides(children: React.ReactNode): React.ReactNode[] {
-  return React.Children.toArray(children).flatMap((child) =>
-    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
-      ? flattenSlides(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
-      : [child])
-}
-
 const CarouselContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -222,7 +215,7 @@ const CarouselContent = React.forwardRef<
   // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張,共 M 張」a11y 位置名
   //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。total 數
   //   children(可靠,不依賴 embla init 後的 scrollSnaps),不數條件渲染的空位。
-  const slides = flattenSlides(children)
+  const slides = flattenChildren(children) // 只數真的會畫出來的圖
   const total = slides.filter((child) => React.isValidElement(child)).length
   let slideIndex = 0
   return (
@@ -475,7 +468,7 @@ const CarouselDots = React.forwardRef<
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
             // Dots 疊在 media(image/video)之上,不是 token color 底——用 --on-emphasis 保持語義
             // 跟其他「於飽和色底上的淺色前景」一致
-            surface === 'media' ? 'bg-on-emphasis/60 hover:bg-on-emphasis/80' : 'bg-foreground/60 hover:bg-foreground/80',
+            surface === 'media' ? 'bg-on-emphasis/60 hover:bg-on-emphasis/80' : 'bg-foreground/60 hover:bg-foreground/80', // @token-registry-ok: 頁面底色上的點跟照片上的點同一組濃度(60 / 80 / 100),carousel.spec.md「視覺規格」;user 2026-12-22「我認為輪播元件可以照你建議」(複查 2026-12-22)
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
             i === selectedIndex && (surface === 'media' ? 'bg-on-emphasis hover:bg-on-emphasis' : 'bg-foreground hover:bg-foreground'),
