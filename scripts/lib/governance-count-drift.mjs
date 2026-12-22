@@ -23,7 +23,7 @@ export function scopeLeftoverScanned(path) {
   if (segments.length < 2 || !SCOPE_LEFTOVER_ROOTS.includes(segments[0])) return false
   if (segments.slice(1).some((segment) => segment.startsWith('.'))) return false
   if (!SCOPE_LEFTOVER_EXT_RE.test(path)) return false
-  if (path.includes('node_modules/') || path.includes('storybook-static/') || path.includes('/dist/') || path.includes('governance/planning/') || path.includes('.claude/scratch/') || path.includes('.claude/tmp/')) return false
+  if (path.includes('node_modules/') || path.includes('storybook-static/') || path.includes('/dist/') || path.includes('governance/planning/') || path.includes('.claude/tmp/')) return false
   if (path === 'scripts/tools/sync-governance-counters.mjs') return false // self-skip drift detector references
   if (path.includes('.claude/logs/')) return false // self-skip log output (contains drift report text)
   return true

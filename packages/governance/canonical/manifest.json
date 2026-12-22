@@ -2039,12 +2039,6 @@
       "required": true
     },
     {
-      "id": "exact-baseline-mirror-sync-entrypoint",
-      "ownerRepo": "design-system",
-      "path": "scripts/generators/sync-governance-baseline-mirrors.mjs",
-      "required": true
-    },
-    {
       "id": "exact-release-version-sync-entrypoint",
       "ownerRepo": "design-system",
       "path": "scripts/generators/sync-version-to-all-manifests.mjs",

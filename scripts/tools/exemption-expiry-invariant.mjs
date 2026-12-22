@@ -114,7 +114,7 @@ const SELF_FILES = new Set(['scripts/tools/exemption-expiry-invariant.mjs', 'scr
 const CONTENT_ROOTS = ['packages/design-system/src', 'apps']          // escape + eslint + ts + cast
 const SCRIPT_ROOTS = ['scripts']                                        // eslint + ts + cast + allowlist
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'tmp', 'coverage', 'storybook-static', 'storybook-static-dev',
-  'storybook-static-baseline', 'snapshots', 'snapshots-baseline', 'snapshots-devmode', 'story-screenshots', 'empty-home',
+  'storybook-static-baseline', 'snapshots', 'snapshots-devmode', 'story-screenshots', 'empty-home',
   '.ringtest', '.tw-probe', '.playwright-mcp', '.gate-bundles', 'test-fixtures', 'ref', 'reference', 'figma-plugin'])
 const CONTENT_EXT = new Set(['.ts', '.tsx', '.md', '.mdx', '.css'])
 const SCRIPT_EXT = new Set(['.mjs', '.cjs', '.js', '.ts', '.tsx'])

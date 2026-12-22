@@ -9,7 +9,6 @@
 /.claude/rules
 /.claude/settings.json
 /.claude/skills
-/.claude/snapshots-baseline
 /.codex/hooks.json
 /CLAUDE.md
 /generated
@@ -24,7 +23,6 @@
 /packages/design-system/product-template
 /packages/design-system/scripts
 /skills
-/snapshots-baseline
 /template/ds-product-template/.agents/skills
 /template/ds-product-template/.claude/agents
 /template/ds-product-template/.claude/commands

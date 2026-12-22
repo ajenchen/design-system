@@ -1822,7 +1822,6 @@
      "test-gate-meta-test-exclusion-inventory.mjs",
      "test-gate-reachability-invariant.mjs",
      "test-global-body-font-invariant.mjs",
-     "test-governance-baseline-mirrors.mjs",
      "test-governance-build-graph-transaction.mjs",
      "test-governance-build-graph.mjs",
      "test-governance-protected-roots.mjs",
@@ -3559,14 +3558,6 @@
     "path": "scripts/lib/defense-health.mjs",
     "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
    }
-  },
-  "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#pickers": {
-   "kind": "record",
-   "why": "Cell Indicator D 路徑實作前的量測擷取(當時的擷取腳本已退場),是一次性的紀錄,不是只准縮的名單"
-  },
-  "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#viewport": {
-   "kind": "record",
-   "why": "同一份量測擷取的視窗設定,紀錄,不是名單"
   },
   "infra/governance/visual-baseline-review-policy.json#human": {
    "kind": "record",

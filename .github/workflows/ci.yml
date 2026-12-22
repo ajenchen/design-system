@@ -475,7 +475,7 @@ jobs:
           # 展示層 story 漂移棘輪(2026-09-30):Rating「送出評分流程」範例同時有「新建情境卻停用送出鈕」「寫死間距」
           #「用 div 當標題」三種漂移,各有 spec 明文卻沒有任何機械面看得到展示層 story(layout-space hook 整個跳過
           # packages/design-system/src/)。四條規則(另含 DS 沒有的字級 class)只准往下,新增一筆就紅並印 file:line;
-          # 既有數字鎖在 scripts/data/story-layer-drift-baseline.json。CI 只跑判定 + selftest,永遠不跑 --write-baseline。
+          # 既有數字鎖在 scripts/data/story-layer-drift-baseline.json。CI 只跑判定 + 配對測試(裡面跑 selftest),永遠不跑 --write-baseline。
           npm run test:story-layer-drift
           # 共用流程資料與本機讀取規則(純 Node)。瀏覽器取景、畫布與 Dev Mode 由 verify-browser-cursor 的 devmode:test 量。
           npm run --workspace @qijenchen/storybook-config test:ui-flow
