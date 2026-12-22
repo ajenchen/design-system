@@ -49,8 +49,8 @@
  *         要防的是「另一邊的改動最後丟了」,每個 merge 自己的 tree 只是代理量(M37):被蓋掉的那幾行(逐塊解有、整份取沒有的行)
  *         在範圍終點(HEAD;--staged = index)該檔逐行都在(同一行出現幾次就要幾次)→ 判「已由後續 commit 補回」、只印不擋
  *         (往前修是共用分支的常規,改寫歷史會讓以舊 merge 為基底的在途包合回時又帶回它);缺任一行 → 紅並指名缺的行;
- *         蓋掉的只有刪除(逐塊解沒有多出任何行)→ 逐行在不在判不了補回,照紅。限制:逐行比對不看位置,
- *         `}` 這類到處都有的行即使沒補回也會被當成在;
+ *         蓋掉的只有刪除(逐塊解沒有多出任何行)→ 逐行在不在判不了補回,照紅。限制:逐行比對不看位置,到處都有的行即使沒補回
+ *         也會被當成在;只有括號或空白的行因此不拿來比(TELLING_LINE_RE),蓋掉的只剩這種行 → 判不了、照紅;
  *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
  *         報告另要一行「記追蹤 N 條」(BL-636):沒寫 = 量不到該記幾條 → 儀器失效(exit 2,--apply 一個檔都不寫);N 跟標記行數不同、寫兩次 → 紅;
  *         合回(--apply)強制:manifest 每份要套的草稿要嘛寫 report(規格核對報告,可多份,逐份跑同一條)、要嘛寫 noReport 理由,都沒有 → 紅並指名那份;
@@ -580,17 +580,24 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
             else it.source[source] = { ...it.source[source], goal }
           }
         }
-        else if (k === 'evidenceReplace' || k === 'sourceRefReplace') {
+        else if (k === 'evidenceReplace' || k === 'sourceRefReplace' || k === 'coverageReasonReplace') {
           const isEvidence = k === 'evidenceReplace'
+          // 覆蓋表只改某一列(含分段)的理由:整張取代(quoteCoverage)會蓋掉同一輪別包改的其他列
+          const reasonRows = k === 'coverageReasonReplace' ? (it.quoteCoverage ?? []).flatMap((row) => [row, ...(row.parts ?? [])]) : null
           for (const { from, to } of v) {
             if (to.includes(from)) { problems.push(`${where}:${k} 的 to 包含 from(重跑會一直疊)`); continue }
-            const texts = isEvidence ? (it.evidence ?? []) : (it.source ?? []).map((s) => s.ref ?? '')
+            const texts = reasonRows ? reasonRows.map((row) => row.reason ?? '') : isEvidence ? (it.evidence ?? []) : (it.source ?? []).map((s) => s.ref ?? '')
             if (!texts.some((t) => t.includes(from))) {
               if (texts.some((t) => t.includes(to))) { logs.push(`${where}:${k}「${from.slice(0, 30)}…」已套過`); continue }
-              problems.push(`${where}:${k} 的 from「${from.slice(0, 60)}」在${isEvidence ? '證據' : ' source[].ref '}裡找不到 —— 先讀正本再寫草稿`)
+              problems.push(`${where}:${k} 的 from「${from.slice(0, 60)}」在${reasonRows ? '覆蓋表理由' : isEvidence ? '證據' : ' source[].ref '}裡找不到 —— 先讀正本再寫草稿`)
               continue
             }
-            if (isEvidence) it.evidence = it.evidence.map((e) => e.split(from).join(to))
+            if (reasonRows) {
+              const before = structuredClone(it.quoteCoverage)
+              for (const row of reasonRows) if (row.reason?.includes(from)) row.reason = row.reason.split(from).join(to)
+              coverageTouched.push({ it, where, rows: it.quoteCoverage.map((row, index) => (isDeepStrictEqual(row, before[index]) ? -1 : index)).filter((index) => index >= 0) })
+            }
+            else if (isEvidence) it.evidence = it.evidence.map((e) => e.split(from).join(to))
             else it.source = it.source.map((s) => (s.ref?.includes(from) ? { ...s, ref: s.ref.split(from).join(to) } : s))
           }
         }
@@ -1381,7 +1388,7 @@ export const OVERREACH_COUNT_RE = /做多\s*[:：]?\s*(\d+)\s*處/
  * 每份報告找一行「做多 N 處」(程式碼框、引號「…」、行內程式碼 `…` 裡的不算,同 reportTrackingCheck):每份恰好一行 → overreach = 各份 N 相加;
  * 有一份沒寫或寫了兩行以上 → overreach null(量不到,不當成 0),reason 指名那一份。沒有報告(noReport)→ overreach null、reason 照 manifest 理由。
  * 不擋:這一欄是新的紀錄,核對者還沒照寫的報告(0.1.0-beta.168 之前)照樣能合回,讀者看到量不到;要不要擋由讀者那一半定。
- * 回 { reports: 份數, overreach, reason? }。
+ * 回 { reports: 份數, overreach, where?(判做多的那幾份報告), reason? }。
  */
 export function overreachRecord({ reports = [], noReport = null } = {}) {
   if (!reports.length) return { reports: 0, overreach: null, reason: typeof noReport === 'string' && noReport.trim() ? `沒有規格核對報告(manifest noReport:${noReport.trim().slice(0, 80)})` : '沒有規格核對報告' }
@@ -1398,7 +1405,8 @@ export function overreachRecord({ reports = [], noReport = null } = {}) {
   })
   const bad = counts.filter((row) => row.n === null)
   if (bad.length) return { reports: reports.length, overreach: null, reason: bad.map((row) => `${row.label}:${row.lines ? `「做多 N 處」寫了 ${row.lines} 行(一份報告只寫一行)` : '沒寫「做多 N 處」'}`).join(';') }
-  return { reports: reports.length, overreach: counts.reduce((sum, row) => sum + row.n, 0) }
+  const where = counts.filter((row) => row.n).map((row) => row.label)
+  return { reports: reports.length, overreach: counts.reduce((sum, row) => sum + row.n, 0), ...(where.length ? { where } : {}) }
 }
 
 // ── 子代理寫的「要 user 決定」轉給 user 前先有 DS 既有立場(BL-753 ⑥ + BL-767,同一套)──────────────────────────
@@ -1993,13 +2001,14 @@ const publishedFilesField = (repo) => JSON.parse(readText(repo, `${PUBLISHED_PAC
 /**
  * 合回點的包 × 目標表(純函式;holistic §5「合回點」第 4 點)。drafts = [{ pkg, raw, waived }];回 { packages: [{ pkg, goals: { G1: verdict… }, items, basis: { a, b, c },
  * consumerImpact: { files(寫了幾檔), unmeasured(收據豁免、量不到改到哪些檔) } }], conflicts: [同一個目標判部分 / 違反、指到不同項的包;只在表上標出、不擋] }。
- * 寫進 governance/merge-points/ledger.json 的 alignments(一版一筆;防線健康讀)。
+ * 寫進 governance/merge-points/ledger.json 的 alignments(一版一筆;防線健康讀)。idMaps(applyDrafts 回傳)把草稿佔號換成取到的號 ——
+ * 佔號只在那份草稿裡有意義,寫進帳本就對不回正本(BL-707;0.1.0-beta.168 有 14 包的列是佔號,已照合回 commit 改正)。
  */
-export function alignmentTable(drafts) {
+export function alignmentTable(drafts, idMaps = new Map()) {
   const packages = drafts.map(({ pkg, raw, waived, stateCompare, review }) => ({
     pkg,
     goals: Object.fromEntries((raw.goalAlignment ?? []).map((row) => [row.goal, row.verdict])),
-    items: Object.fromEntries((raw.goalAlignment ?? []).filter((row) => row.item).map((row) => [row.goal, row.item])),
+    items: Object.fromEntries((raw.goalAlignment ?? []).filter((row) => row.item).map((row) => [row.goal, idMaps.get(pkg)?.get(row.item) ?? row.item])),
     basis: { a: 0, b: 0, c: 0, ...Object.fromEntries(['a', 'b', 'c'].map((kind) => [kind, (raw.basis ?? []).filter((row) => row.kind === kind).length])) },
     consumerImpact: { files: (raw.consumerImpact ?? []).length, unmeasured: Boolean(waived) && !raw.changedRange },
     // 逐狀態對照摘要(BL-708;stateCompareSummary 的結果,呼叫端算好傳進來;沒傳 = 不寫這一欄,讀者記量不到)
@@ -2413,7 +2422,7 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     d.review = overreachRecord({ reports: d.reports, noReport: d.noReport })
     out(`規格核對做多 ${d.pkg}:${d.review.overreach === null ? `量不到(${d.review.reason})` : `${d.review.overreach} 處(${d.review.reports} 份報告)`}`)
   }
-  const table = accumulateAlignment(priorAlignment, alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver), stateCompare: d.stateCompare, review: d.review }))), new Date().toISOString())
+  const table = accumulateAlignment(priorAlignment, alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver), stateCompare: d.stateCompare, review: d.review })), res.idMaps), new Date().toISOString())
   for (const d of drafts) out(`逐狀態對照 ${d.pkg}:${d.stateCompare.required === null ? `要不要交量不到(${d.stateCompare.reason})` : d.stateCompare.required ? (d.stateCompare.submitted ? `交了 ${d.stateCompare.receipts.length} 份,差異 ${d.stateCompare.receipts.map((row) => row.diffs ?? '量不到').join('、')} 處` : '改到預覽看得見的檔卻沒交收據') : (d.stateCompare.submitted ? `沒改到看得見的檔,仍交了 ${d.stateCompare.receipts.length} 份` : '沒改到看得見的檔,不用交')}`)
   if (priorAlignment) out(`包 × 目標表:同一版帳本已有 ${priorAlignment.packages?.length ?? 0} 包的列(${(priorAlignment.packages ?? []).map((x) => x.pkg).join('、') || '無'}),逐包累加(這一次套的包取這一次的列,其餘留著一起判)`)
   for (const line of formatAlignmentTable(table, goalIds)) out(line)
@@ -2884,6 +2893,15 @@ async function selftest() {
       expect(hp(holdAdd({ ...cloud, userHoldAdd: { source: 99, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('source[99] 不存在')), '暫緩:那一則不存在 → 紅')
       expect(hp(holdAdd({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('狀態要同時改成 blocked')), '暫緩:狀態沒改成 blocked / dropped → 紅')
       // 對照組:正本的 BL-573 已經被協調者暫緩(blocked + userHold)時,上面幾格用的複本照樣是還沒暫緩的樣子 → 結果不變
+      // 覆蓋表只改一列的理由(BL-720):別的列一字不動;找不到 / 會越疊越長 → 紅
+      const covItem = base.itemsDoc.items.find((i) => i.quoteCoverage?.length > 1)
+      const covFrom = '夾具理由:排在別項之後'
+      const covDoc = structuredClone(base.itemsDoc)
+      covDoc.items.find((i) => i.id === covItem.id).quoteCoverage[0].reason = covFrom
+      const covReason = (list) => applyDrafts({ ...base, itemsDoc: covDoc, drafts: [{ pkg: 'cov', raw: { backlog: [{ id: covItem.id, coverageReasonReplace: list }] } }] })
+      const covAfter = covReason([{ from: covFrom, to: `夾具理由改了;接手 ${covItem.id}(本項)` }]).doc.items.find((i) => i.id === covItem.id).quoteCoverage
+      expect(covAfter[0].reason === `夾具理由改了;接手 ${covItem.id}(本項)` && isDeepStrictEqual(covAfter.slice(1), covItem.quoteCoverage.slice(1)), '覆蓋表理由:只換那一列,其他列一字不動')
+      expect(covReason([{ from: '這段理由不在表裡', to: `接手 ${covItem.id}(本項)寫清楚` }]).problems.some((p) => p.includes('覆蓋表理由裡找不到')), '覆蓋表理由:from 找不到 → 紅')
       const heldDoc = holdAdd({ ...cloud, userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }).doc
       const onHeld = (raw) => { const again = structuredClone(heldDoc); const x = again.items.find((it) => it.id === 'BL-573'); x.status = 'in-progress'; delete x.userHold; delete x.blockedReason; x.evidence = x.evidence.filter((e) => !String(e).includes('暫緩(userHold)')); return holdOf(raw, again) }
       expect(hp(onHeld({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } })).some((p) => p.includes('狀態要同時改成 blocked')) && hp(holdOf({ id: 'BL-573', userHoldAdd: { source: 2, quote: '開雲端測試的部分先不用' } }, heldDoc)).every((p) => !p.includes('狀態要同時改成 blocked')), '暫緩(必修 8 兩面):正本 BL-573 已暫緩 → 直接讀正本那一格不再出現「狀態要同時改成 blocked」(舊寫法會紅);照複本設回再判 → 照樣出現')
@@ -3037,7 +3055,7 @@ async function selftest() {
   {
     const R = (text, label = 'r.md') => ({ label, text })
     let o = overreachRecord({ reports: [R('## 規格逐項\n做多 2 處:A、B'), R('做多:0 處', 'r2.md')] })
-    expect(o.reports === 2 && o.overreach === 2 && !('reason' in o), `做多紀錄:兩份報告各寫一行「做多 N 處」→ 相加(實得 ${JSON.stringify(o)})`)
+    expect(o.reports === 2 && o.overreach === 2 && o.where.join() === 'r.md' && !('reason' in o), `做多紀錄:兩份報告各寫一行「做多 N 處」→ 相加、只指判做多的那一份(實得 ${JSON.stringify(o)})`)
     o = overreachRecord({ reports: [R('做多 1 處'), R('做多:沒有。', 'bl738-review.md')] })
     expect(o.overreach === null && o.reason.includes('bl738-review.md:沒寫「做多 N 處」'), `做多紀錄:有一份只寫「做多:沒有。」→ 量不到並指名那一份(不當成 0;實得 ${JSON.stringify(o)})`)
     o = overreachRecord({ reports: [R('做多 1 處\n做多 2 處')] })
@@ -3930,6 +3948,8 @@ async function selftest() {
     expect(joined.packages.map((entry) => entry.pkg).join() === 'a,b' && joined.conflicts.length === 1 && joined.conflicts[0].goal === 'G2' && joined.at === T1 && joined.packages[0].at === T1 && joined.packages[1].at === T2, `包 × 目標累加:先合進來的 a 那一列留著(at 不變)、和這一次的 b 一起判 → G2 衝突;整筆 at 留第一次寫的(實得 ${joined.packages.map((entry) => `${entry.pkg}@${entry.at}`).join()} / 衝突 ${joined.conflicts.length} / at ${joined.at})`)
     const firstWrite = accumulateAlignment(null, onlyB, T2)
     expect(onlyB.conflicts.length === 0 && firstWrite.packages.length === 1 && firstWrite.at === T2 && firstWrite.packages[0].at === T2, '對照:同一版還沒有那一筆 → 只有這一次的包、整筆 at = 這一次;不看帳本裡先合進來的列 → 看不到 G2 衝突')
+    const taken = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: 'BL-NEW-1' }] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: 'BL-NEW-1' }] } }], new Map([['a', new Map([['BL-NEW-1', fid(901)]])], ['b', new Map([['BL-NEW-1', fid(902)]])]]))
+    expect(taken.packages[0].items.G2 === fid(901) && taken.conflicts.length === 1, `包 × 目標表:草稿佔號換成取到的號,兩包各自的新項第一號不會被當成同一項(實得 ${JSON.stringify(taken.conflicts)})`)
     const again = accumulateAlignment({ ...priorA, packages: joined.packages }, alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }] } }]), T2)
     expect(again.packages.filter((entry) => entry.pkg === 'a').length === 1 && again.packages.find((entry) => entry.pkg === 'a').at === T2 && again.conflicts.length === 0, '包 × 目標累加:同一包再套一次 → 換掉它自己那一列(at 換新)、不重複(改指同一項後衝突消失)')
     // 59 次套用的實況(0.1.0-beta.168):每次一包,舊寫法帳本只剩最後 1 包;累加後每包一列、列照包名排序(交錯套也一樣)

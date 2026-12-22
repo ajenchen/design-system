@@ -344,6 +344,7 @@
         "userHoldRemove": { "$ref": "#/$defs/userHoldQuote", "description": "解除暫緩:同一種引法,引 user 說開始 / 解除的那一句(不能是暫緩那句、日期不早於暫緩那天);紀錄寫進證據,留下原暫緩那句" },
         "evidenceReplace": { "$ref": "#/$defs/replaceList", "description": "改正既有證據裡的一段字:from 必須在某條證據裡找得到(找不到但 to 已在 = 已套過)" },
         "sourceRefReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 source[].ref;原話 quote 不准用這條改" },
+        "coverageReasonReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 quoteCoverage 某一列(含分段)的 reason(BL-720);只補一列的接手用這條,不必整張取代 quoteCoverage" },
         "unset": {
           "type": "array",
           "minItems": 1,

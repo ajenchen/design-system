@@ -66,6 +66,12 @@ const PLATFORM_STEP = /^(?:Set up job|Complete job|Post .+)$/
 /** 只裝東西、不判對錯的指令(ci.yml run 每一行都是這幾種,那一步才算環境準備)。 */
 const SETUP_LINE = /^(?:npm run --silent setup:dependencies|npx --no-install playwright install\b.*|node scripts\/gates\/static\/ci-install-cjk-font\.mjs|(?:sudo )?(?:DEBIAN_FRONTEND=\S+ )*apt-get\b.*)$/
 
+/**
+ * job 自己的建置前提(BL-490 (2)):每一行都是「建套件 / 建 Storybook / 打包或還原共用建置」的步驟。後面的檢查沒有它就跑不了,
+ * 判它退場沒有意義(判了也永遠留)→ 不列零捕獲候選;擋下 / 跑完次數照算(rows,CI 成本以 job 加總要用)。混了別的指令的步驟不算。
+ */
+const BUILD_PREREQUISITE_LINE = /^(?:npm run build:lib|npm run build-storybook|node scripts\/lib\/browser-build-artifact\.mjs --(?:pack|restore)=\S+)$/
+
 const lower = (value) => String(value ?? '').toLowerCase()
 const commandLines = (run) => String(run ?? '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
 
@@ -176,6 +182,7 @@ export function ciStepUniverse(doc) {
   if (!roles) return null
   const keys = []
   const byRun = new Map()
+  const prerequisites = new Set()
   for (const [jobKey, job] of Object.entries(doc.jobs)) {
     if (roles.skipJobKeys.has(jobKey)) continue
     for (const step of Array.isArray(job?.steps) ? job.steps : []) {
@@ -183,11 +190,13 @@ export function ciStepUniverse(doc) {
       const key = stepKey(jobKey, step.name)
       if (keys.includes(key)) continue
       keys.push(key)
-      const text = commandLines(step.run).join('\n')
+      const lines = commandLines(step.run)
+      if (lines.length && lines.every((line) => BUILD_PREREQUISITE_LINE.test(line))) prerequisites.add(key)
+      const text = lines.join('\n')
       byRun.set(text, [...(byRun.get(text) || []), key])
     }
   }
-  return { keys, byRun, roles }
+  return { keys, byRun, prerequisites, roles }
 }
 
 /** ci.yml(已 parse)→ (job 鍵, 步驟名) → 那一步的 run 內容(去註解、去空行)。純函式。 */
@@ -245,8 +254,9 @@ export function zeroCatchSteps({ runs, jobsByRun, docsBySha, currentDoc, minOppo
   return {
     ok: true,
     caught: rows.filter((row) => row.caught > 0).length,
-    candidates: rows.filter((row) => row.caught === 0 && row.opportunities >= minOpportunities).map((row) => row.key).sort(),
-    unmeasured: rows.filter((row) => row.caught === 0 && row.opportunities < minOpportunities).map((row) => ({ key: row.key, opportunities: row.opportunities })).sort((a, b) => a.key.localeCompare(b.key)),
+    candidates: rows.filter((row) => row.caught === 0 && row.opportunities >= minOpportunities && !universe.prerequisites.has(row.key)).map((row) => row.key).sort(),
+    prerequisites: universe.prerequisites.size,
+    unmeasured: rows.filter((row) => row.caught === 0 && row.opportunities < minOpportunities && !universe.prerequisites.has(row.key)).map((row) => ({ key: row.key, opportunities: row.opportunities })).sort((a, b) => a.key.localeCompare(b.key)),
     universe: rows.length,
     // 每一步的擋下 / 跑完次數(BL-526:CI 各檢查的成本以 job 鍵加總,defense-health.mjs ciJobCost 讀)
     rows: rows.map((row) => ({ ...row })).sort((a, b) => a.key.localeCompare(b.key)),

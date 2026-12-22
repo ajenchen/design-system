@@ -97,18 +97,18 @@
  *       接手不取代:合成一段三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句、補上 → 綠;一句兩個要求只引後半 → 紅且指名前半;
  *       段在 ruleCoveragePending 名單上照樣判;絆線:規則句「由 scripts/x.mjs 產生」x 沒宣告 → 紅、宣告了 → 綠
  *
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:202847d1006e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:a2e73f262aad
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M7 「該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅」 sha:96bfbbbe7815
  * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M7 「機械面 = `scripts/gates/static/gate-reachability-invariant.mjs`」 sha:043f7544a546
  * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:202847d1006e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:a2e73f262aad
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:202847d1006e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:a2e73f262aad
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:202847d1006e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:a2e73f262aad
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「門檻出處:閘的門檻 / 數值讀該領域 spec / token,或在常數旁(同一行或上 3 行)寫 `@value-source: <檔> 「<該句逐字>」`(行號可省;出處是待辦正本這類會長的檔時**必須省**,錨點是「檔 + 那一句恰好一次」;gate-reachability 讀得到的檔裡,owner-claims C6 不掃該行,範圍外的檔 C6 照舊判行號,範圍住 `scripts/lib/value-source-scope.mjs`)(連那一句一起記:機器驗那一句逐字(去空白比)在檔裡恰好一次、句子裡有這個值 —— 規格改了那一句就紅並指名常數,照新那一句改閘或更新出處;行號就算寫了也只供人定位、不比;句子的意思仍由審查讀;名字不像門檻、但寫了出處的常數也照樣驗);範圍 = 名字像閘的 `scripts/*.mjs` + `scripts/lib` 每一支;出處宣告不得借上一個常數那一行的;寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮,每筆記「id=值」(值改了就不是凍結的那一筆,照樣紅)—— 寫不出真出處就不編(M36)」 sha:202847d1006e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「門檻出處:閘的門檻 / 數值讀該領域 spec / token,或在常數旁(同一行或上 3 行)寫 `@value-source: <檔> 「<該句逐字>」`(行號可省;出處是待辦正本這類會長的檔時**必須省**,錨點是「檔 + 那一句恰好一次」;gate-reachability 讀得到的檔裡,owner-claims C6 不掃該行,範圍外的檔 C6 照舊判行號,範圍住 `scripts/lib/value-source-scope.mjs`)(連那一句一起記:機器驗那一句逐字(去空白比)在檔裡恰好一次、句子裡有這個值 —— 規格改了那一句就紅並指名常數,照新那一句改閘或更新出處;行號就算寫了也只供人定位、不比;句子的意思仍由審查讀;名字不像門檻、但寫了出處的常數也照樣驗);範圍 = 名字像閘的 `scripts/*.mjs` + `scripts/lib` 每一支;出處宣告不得借上一個常數那一行的;寫不出出處的既有門檻在 `scripts/data/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮,每筆記「id=值」(值改了就不是凍結的那一筆,照樣紅)—— 寫不出真出處就不編(M36)」 sha:a2e73f262aad
  * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
  *
  * 用法:

@@ -4,8 +4,8 @@ set -uo pipefail
 #
 # Why: knowledge-prune 的 L2(fire log)與 /governance-health 讀這兩份 log 判 dead hook / unused skill(檔頭原寫「Meta-Pattern M18 — governance
 #   must be instrumented」,現行 M18 是 propose-time 自檢,對不上;2026-12-15 BL-311 改指技能那一句)。
-# @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「`GOVERNANCE_TELEMETRY_OPT_IN=1` 讓 hook 開始記錄」 sha:adc225217c6a
-# @implements-reviewed 2026-12-15: D2 段內只有 cites 包重蓋的註解變了(觸發層級那條宣告換成「sha:202847d1006e」、多一行 @implements-reviewed),D2 的規則文字沒變,本支記錄 fire log 的判定不用改
+# @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「`GOVERNANCE_TELEMETRY_OPT_IN=1` 讓 hook 開始記錄」 sha:f7188e703e5c
+# @implements-reviewed 2026-12-22: D2 段內只換了註解裡的宣告出處(「@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句」),D2 的規則文字沒變,本支記錄 fire log 的判定不用改
 #   - Write / Edit / MultiEdit → hook-fires.jsonl(governance file 編輯軌跡):
 #       hot files(edited constantly → candidate for refactor / split)
 #       governance instruction edit cadence(shared/provider entry edited 10x/week → churn signal)

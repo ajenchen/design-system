@@ -1,9 +1,9 @@
 // scripts/lib/defense-health.mjs 的判定表(BL-279 第 5 點「防線健康」)。每一格都是兩面:該紅 / 該列的要指名,該綠的不得出現;
 // 讀不到的一律是「量不到」,不得被讀成 0 或綠(M37 第八種形狀)。readDefenseHealth 用假的 githubBatch / git 驗
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:202847d1006e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:a2e73f262aad
 // @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:202847d1006e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:a2e73f262aad
 // @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:4b340ec1b3f7
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
@@ -1015,6 +1015,21 @@ test('目標句自己整理(2026-12-15):goals 不算凍結名單;超過 goalLimi
   assert.deepEqual(alignKeys(alignmentReadings({ ledger: { merges: [] }, version: '0.1.0-beta.167', backlogItems: backlog })), [], '這一版還沒有合回點 → 沒有要記的')
   assert.deepEqual(alignKeys(alignmentReadings({ ledger: null, version: '0.1.0-beta.167', backlogItems: backlog })), ['defense-health/unmeasured/alignments/0.1.0-beta.167'], '帳本讀不到 → 量不到')
   assert.match(formatDefenseHealthLines({ schedules: null, alignment: r }).join('\n'), /goalLink 判 none 2\/3\(最常見:「集合項」×2\).*basis 判 c 3 個、使用端欄量不到 1 包/)
+
+  // 每包一列(BL-707 / BL-708 / BL-752):讀得到的列出包名,量不到的照列、不當成 0
+  const rows = [
+    { pkg: 'a', at: 'T', goals: { G1: '部分', G2: '滿足' }, items: { G1: 'BL-1' }, stateCompare: { required: true, submitted: false, receipts: [] }, review: { reports: 1, overreach: 2, where: ['a-review.md'] } },
+    { pkg: 'b', at: 'T', goals: { G1: '違反', G2: '部分' }, items: { G1: 'BL-2', G2: 'BL-NEW-1' }, stateCompare: { required: true, submitted: true, receipts: [{ diffs: null, unexplained: null }] }, review: { reports: 1, overreach: null, reason: '沒寫' } },
+    { pkg: 'c', at: 'T', goals: { G1: '滿足' }, items: {}, stateCompare: { required: false, submitted: false, receipts: [] }, review: { reports: 0, overreach: null } },
+    { pkg: 'old', goals: {}, items: {} },
+  ]
+  const read = (backlogItems) => alignmentReadings({ ledger: { merges: [], alignments: [{ version: 'v', packages: rows, conflicts: [] }] }, version: 'v', backlogItems })
+  const lines = formatDefenseHealthLines({ schedules: null, alignment: read([{ id: 'BL-1', status: 'open' }, { id: 'BL-2', status: 'done' }]) }).join('\n')
+  assert.match(lines, /判部分 \/ 違反 3 列,接手項還沒結 1 列\(G1:BL-1\);對不回正本 1 列\(b G2 BL-NEW-1\);沒記時間\(舊列\)1 包\(old\)/)
+  assert.match(lines, /⚠️ 逐狀態對照收據:改到畫面卻沒交 1 包\(a\)、量不到 2 包\(b、old\)/)
+  assert.match(lines, /⚠️ 規格核對判做多:a 2 處\(a-review\.md\)、量不到 2 包\(b、old\)、沒有核對報告 1 包/)
+  assert.match(formatDefenseHealthLines({ schedules: null, alignment: read(null) }).join('\n'), /待辦正本讀不到,接手項結了沒判不了/)
+  assert.deepEqual(alignKeys(read(backlog)), [], '只印,不多一種要點名的發現')
 })
 
 test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/main 還沒有這個檔 → 從 0 算;origin/main 讀不到 → 量不到(BL-341 G2)', () => {

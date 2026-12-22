@@ -45841,7 +45841,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G2": "BL-NEW-1",
+            "G2": "BL-770",
             "G9": "BL-657"
           },
           "basis": {
@@ -46129,8 +46129,8 @@
           "items": {
             "G3": "BL-279",
             "G4": "BL-279",
-            "G7": "BL-NEW-4",
-            "G9": "BL-NEW-3"
+            "G7": "BL-795",
+            "G9": "BL-794"
           },
           "basis": {
             "a": 0,
@@ -46287,7 +46287,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G7": "BL-NEW-1"
+            "G7": "BL-797"
           },
           "basis": {
             "a": 0,
@@ -46681,7 +46681,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G1": "BL-NEW-1"
+            "G1": "BL-773"
           },
           "basis": {
             "a": 0,
@@ -47251,7 +47251,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G5": "BL-NEW-1"
+            "G5": "BL-803"
           },
           "basis": {
             "a": 0,
@@ -47305,7 +47305,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G4": "BL-NEW-1"
+            "G4": "BL-782"
           },
           "basis": {
             "a": 0,
@@ -47463,7 +47463,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G11": "BL-NEW-1"
+            "G11": "BL-753"
           },
           "basis": {
             "a": 0,
@@ -47931,8 +47931,8 @@
             "G18": "不適用"
           },
           "items": {
-            "G11": "BL-NEW-1",
-            "G12": "BL-NEW-1"
+            "G11": "BL-719",
+            "G12": "BL-719"
           },
           "basis": {
             "a": 0,
@@ -48206,7 +48206,7 @@
           },
           "items": {
             "G5": "BL-656",
-            "G12": "BL-NEW-1"
+            "G12": "BL-780"
           },
           "basis": {
             "a": 0,
@@ -48311,7 +48311,7 @@
             "G18": "滿足"
           },
           "items": {
-            "G12": "BL-NEW-1"
+            "G12": "BL-760"
           },
           "basis": {
             "a": 1,
@@ -48364,7 +48364,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G1": "BL-NEW-2"
+            "G1": "BL-767"
           },
           "basis": {
             "a": 0,
@@ -48423,7 +48423,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G9": "BL-NEW-1"
+            "G9": "BL-756"
           },
           "basis": {
             "a": 0,
@@ -48693,7 +48693,7 @@
             "G18": "不適用"
           },
           "items": {
-            "G10": "BL-NEW-1"
+            "G10": "BL-806"
           },
           "basis": {
             "a": 0,
@@ -49076,8 +49076,8 @@
             "G18": "不適用"
           },
           "items": {
-            "G1": "BL-NEW-1",
-            "G7": "BL-NEW-1"
+            "G1": "BL-757",
+            "G7": "BL-757"
           },
           "basis": {
             "a": 0,
@@ -49167,19 +49167,6 @@
       ],
       "conflicts": [
         {
-          "goal": "G2",
-          "packages": [
-            {
-              "pkg": "align",
-              "item": "BL-NEW-1"
-            },
-            {
-              "pkg": "spec2",
-              "item": "BL-770"
-            }
-          ]
-        },
-        {
           "goal": "G9",
           "packages": [
             {
@@ -49188,11 +49175,11 @@
             },
             {
               "pkg": "checks1",
-              "item": "BL-NEW-3"
+              "item": "BL-794"
             },
             {
               "pkg": "page",
-              "item": "BL-NEW-1"
+              "item": "BL-756"
             },
             {
               "pkg": "prod",
@@ -49213,7 +49200,7 @@
             },
             {
               "pkg": "coord-v3b",
-              "item": "BL-NEW-1"
+              "item": "BL-803"
             },
             {
               "pkg": "dsrc",
@@ -49254,11 +49241,11 @@
             },
             {
               "pkg": "checks1",
-              "item": "BL-NEW-4"
+              "item": "BL-795"
             },
             {
               "pkg": "ci5",
-              "item": "BL-NEW-1"
+              "item": "BL-797"
             },
             {
               "pkg": "hook3a",
@@ -49270,7 +49257,7 @@
             },
             {
               "pkg": "wc",
-              "item": "BL-NEW-1"
+              "item": "BL-757"
             }
           ]
         },
@@ -49300,7 +49287,7 @@
             },
             {
               "pkg": "coord-vis1",
-              "item": "BL-NEW-1"
+              "item": "BL-782"
             },
             {
               "pkg": "hook3a",
@@ -49321,11 +49308,11 @@
           "packages": [
             {
               "pkg": "coord-mpalign",
-              "item": "BL-NEW-1"
+              "item": "BL-773"
             },
             {
               "pkg": "menus",
-              "item": "BL-NEW-2"
+              "item": "BL-767"
             },
             {
               "pkg": "prod",
@@ -49337,7 +49324,7 @@
             },
             {
               "pkg": "wc",
-              "item": "BL-NEW-1"
+              "item": "BL-757"
             }
           ]
         },
@@ -49346,11 +49333,11 @@
           "packages": [
             {
               "pkg": "coord-w",
-              "item": "BL-NEW-1"
+              "item": "BL-753"
             },
             {
               "pkg": "goal",
-              "item": "BL-NEW-1"
+              "item": "BL-719"
             },
             {
               "pkg": "writers",
@@ -49367,7 +49354,7 @@
             },
             {
               "pkg": "goal",
-              "item": "BL-NEW-1"
+              "item": "BL-719"
             },
             {
               "pkg": "hook3a",
@@ -49375,11 +49362,11 @@
             },
             {
               "pkg": "lg2",
-              "item": "BL-NEW-1"
+              "item": "BL-780"
             },
             {
               "pkg": "mem",
-              "item": "BL-NEW-1"
+              "item": "BL-760"
             },
             {
               "pkg": "prod",
