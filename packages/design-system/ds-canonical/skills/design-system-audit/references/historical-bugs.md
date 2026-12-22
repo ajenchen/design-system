@@ -356,6 +356,8 @@ Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次�
 2026-10-07 同族全掃(M10):2026-09-29 只改了 `self-verify.md`,另有 11 份 skill / rule 仍寫「`npx tsc -b` 無錯」當型別證明,`stop_self_audit.sh` Mechanism 1 也把裸 `npx tsc` 當驗證證據 —— 一併改成 `npm run build:lib`(fork 投影自動換成產品 repo 的 `npm run build`),裸 `tsc -b` 不再能讓「宣告完成」過關(`test_stop_self_audit.sh` Test 3b)。
 同日複核再補一族:另有 4 份 skill 參考檔寫「`npx tsc --noEmit` 必過 / 無錯」當型別證明 —— 根目錄 tsconfig 是 `files: []`,實測 `npx tsc --noEmit --listFilesOnly` 列出 **0** 個檔,比 `tsc -b` 更糟(永遠綠);而第一輪改寫時把幾份 skill 裡「禁 `--noEmit`」的提醒一起刪了,正本一度沒有任何一處記得這件事。現在全部改成 `npm run build:lib`(story 檔加 `npm run typecheck:stories`),提醒收在 bootstrap 失敗記憶索引 `tsc -b` 那一列與 `self-verify.md` Post-edit 列;`stop_passive_logging.sh` 的 R1(turn 動 .ts 就跑根目錄 `tsc -b --noEmit` 記錯誤數)退役 —— 量錯範圍、macOS 沒有 `timeout` 指令所以從沒真的跑過、記錄檔沒有讀者。
 
+從 `rules/self-verify.md` Post-edit 列搬來(原處只留結論):**任何 tsx/ts 改動的型別證明一律 = `npm run build:lib` exit 0**(失敗記憶索引:`tsc -b` 在本 repo 的 composite 設定下**根本不檢查 DS 原始碼**,「tsc -b 通過」不構成型別正確的證據;2026-09-27 依此改寫,舊句拿 `npx tsc -b` 當第一步已撤)。`npx tsc -b` 只剩「跑得快的煙霧測試」角色,綠了不算證明;根目錄 `npx tsc --noEmit` 連煙霧測試都不是 —— 根目錄 tsconfig 是 `files: []`,實測 `--listFilesOnly` 列出 0 個檔,永遠綠(2026-10-07 複核:4 份 skill 仍拿它當型別證明,已全改);動 export/型別 surface(interface/type/cva variant union/discriminated union/新 export)更是如此 —— `tsc -b`(composite/build mode)**不做 declaration emit**,漏 TS4023「cannot be named」等 declaration-emit 錯;Netlify build.command = `build:lib && build-storybook`(`build:lib` 含 `build:dts` = `tsc -p` emit .d.ts)才會炸。**tsc -b PASS ≠ deploy-safe**(2026-06-05 anchor:Badge discriminated union BadgeDotProps 沒 export → Sidebar SidebarMenuBadge .d.ts TS4023 → Netlify build 連掛 3 commit,tsc -b 全綠騙過)。type-surface deploy-safety 證明 = `build:lib` exit 0,非 tsc -b。
+
 ### hook 測試直跑留 fixture `.git/` 進 corpus
 
 | hook 測試直跑留 fixture `.git/` 進 corpus | `git status` 不顯但 snapshot tree fingerprint 全算 → trio 漂移;測試必經 run-all.sh(自帶隔離),清 debris 用 `find -type f` 對照 `git ls-files`(2026-08-05) |
@@ -2003,3 +2005,25 @@ user 2026-09-07 拍板「A9用甲啊」(全域 `outline`),附條件是「確保�
 查證後那圈框在遷移前就存在且是往外的,我只是把它改成往內;正解是跟家族一樣抑制掉)。
 
 判準已寫進 `focus-canonical.md`「問題一之二:框由誰畫」的 B 類。
+
+## 多包 / 多步工作流程的依據與舊版本列
+
+從 `rules/work-process.md`「依據」「版本紀錄」逐字搬來(原處只留指標與最後一列)。
+
+v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 2 點;重流程 = 每包多道審查、修到沒有必修為止):
+
+- WP-23 同任務盲評:兩位評審都選輕做法;重流程版漏做規格一項、改了範圍外 4 個檔,它的審查仍判通過。輕做法 20 分鐘,重流程數小時。
+- WP-17:輕做法 39 分鐘做完,重流程 6 小時以上 0 commit。
+- 回溯(`rules/work-process.md` v1):代理花費 72.6% 用在流程工具。出處:`governance/planning/2026-11-20-work-process-evidence.md`
+
+v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只有 2 條真紅,CI 同一個 job 也跑。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
+
+v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;本機收據的紅沒有一筆是 CI 抓不到的。出處:`governance/planning/2026-12-15-work-process-evidence-v18.md`(DS repo 專用;使用端沒有這份出處,照「本機檢查」的結論做)
+
+v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現在 27 / 34 輪,有兩面對照的 5 支裡 4 支在包自己的 HEAD 就紅;15 輪帶著已知紅推出。出處:`governance/planning/2026-12-19-work-process-evidence-v23.md`
+
+舊版本列:v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence-v21.md` 第 6 節,v9–v22 → `governance/planning/2026-12-19-work-process-evidence-v23.md` 第 6 節,v23 → `governance/planning/2026-12-22-work-process-evidence-v27.md` 第 5 節,v24–v26 → `governance/planning/2026-12-22-work-process-evidence-v28.md` 第 4 節。
+
+| 版本 | 日期 | 改了什麼 | 證據 |
+|---|---|---|---|
+| v27 | 2026-12-22 | 逐狀態對照:新元件沒有改前可比,不算 | `governance/planning/2026-12-22-work-process-evidence-v27.md` |
