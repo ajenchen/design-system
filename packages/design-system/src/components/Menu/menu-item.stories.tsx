@@ -30,8 +30,8 @@ export default meta
 type Story = StoryObj<typeof MenuItem>
 
 // 靜態預覽只呈現選項的排版。要勾選與鍵盤操作時，交給 SelectMenu。
-const MenuContainer = ({ children, width = 320 }: { children: React.ReactNode; width?: number }) => (
-  <div role="group" aria-label="選項預覽" className="rounded-lg bg-surface-raised border border-border overflow-hidden"
+const MenuContainer = ({ children, width = 320, role = 'group', label = '選項預覽' }: { children: React.ReactNode; width?: number; role?: 'group' | 'listbox'; label?: string }) => (
+  <div role={role} aria-label={label} className="rounded-lg bg-surface-raised border border-border overflow-hidden"
     style={{ boxShadow: 'var(--elevation-200)', width }}>
     {children}
   </div>
@@ -184,23 +184,24 @@ export const FullExample: Story = {
   render: () => <MemberSelection />,
 }
 
-// 停用的列:文字與圖示換停用字色(跟名字同一個灰)、自帶顏色的標籤整塊變淡,都只變淡一次(menu-item.spec.md「狀態」disabled)
+// 停用的列:文字與圖示換停用字色(跟名字同一個灰)、自帶顏色的標籤整塊變淡,都只變淡一次(menu-item.spec.md「狀態」disabled)。
+// 列維持元件自己的 option 角色(外層是 listbox):停用要能被輔助技術讀到,對比檢查才知道這一列不能用。
 export const DisabledRowDimsOnce: Story = {
   name: '停用的操作與選項(回歸鎖)',
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-      <MenuContainer><MenuGroup>
-        <MenuItem role="presentation" startIcon={Copy} endContent={<span className="text-caption text-fg-muted tracking-shortcut">⌘C</span>}>複製</MenuItem>
-        <MenuItem role="presentation" startIcon={ClipboardPaste} disabled endContent={<span data-text className="text-caption text-fg-muted tracking-shortcut">⌘V</span>}>貼上</MenuItem>
+      <MenuContainer /* @composite-role-allow: 只服務自動量測(test-only)的停用列顏色樣本,不給人操作;真正的選單由 SelectMenu / DropdownMenu 管鍵盤(複查 2026-12-22) */ role="listbox" label="合約檔案的操作"><MenuGroup>
+        <MenuItem startIcon={Copy} endContent={<span className="text-caption text-fg-muted tracking-shortcut">⌘C</span>}>複製</MenuItem>
+        <MenuItem startIcon={ClipboardPaste} disabled endContent={<span data-text className="text-caption text-fg-muted tracking-shortcut">⌘V</span>}>貼上</MenuItem>
       </MenuGroup><MenuGroup>
-        <MenuItem role="presentation" startIcon={Pencil} endContent={<ExternalLink size={16} aria-hidden className="text-fg-muted" />}>在雲端硬碟編輯</MenuItem>
-        <MenuItem role="presentation" startIcon={Eye} disabled endContent={<ExternalLink data-text size={16} aria-hidden className="text-fg-muted" />}>在新分頁預覽</MenuItem>
+        <MenuItem startIcon={Pencil} endContent={<ExternalLink size={16} aria-hidden className="text-fg-muted" />}>在雲端硬碟編輯</MenuItem>
+        <MenuItem startIcon={Eye} disabled endContent={<ExternalLink data-text size={16} aria-hidden className="text-fg-muted" />}>在新分頁預覽</MenuItem>
       </MenuGroup></MenuContainer>
-      <MenuContainer><MenuGroup>
-        <MenuItem role="presentation" startIcon={FileText} description="第三季" tag={<Tag color="green">已簽署</Tag>}>採購合約</MenuItem>
-        <MenuItem role="presentation" startIcon={FileText} description="第四季" tag={<Tag color="blue">審核中</Tag>}>保密合約</MenuItem>
-        <MenuItem role="presentation" startIcon={FileText} description="已過期，不能再選" disabled tag={<span data-own-color className="inline-flex"><Tag color="red">已過期</Tag></span>}>租賃合約</MenuItem>
+      <MenuContainer /* @composite-role-allow: 只服務自動量測(test-only)的停用列顏色樣本,不給人操作;真正的選單由 SelectMenu / DropdownMenu 管鍵盤(複查 2026-12-22) */ role="listbox" label="合約"><MenuGroup>
+        <MenuItem startIcon={FileText} description="第三季" tag={<Tag color="green">已簽署</Tag>}>採購合約</MenuItem>
+        <MenuItem startIcon={FileText} description="第四季" tag={<Tag color="blue">審核中</Tag>}>保密合約</MenuItem>
+        <MenuItem startIcon={FileText} description="已過期，不能再選" disabled tag={<span data-own-color className="inline-flex"><Tag color="red">已過期</Tag></span>}>租賃合約</MenuItem>
       </MenuGroup></MenuContainer>
     </div>
   ),

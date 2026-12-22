@@ -69,7 +69,7 @@ import { QUOTE_MIN_CHARS } from './user-prompt-quotes.mjs'
 export const HUMAN_ONLY_SCOPES = Object.freeze(humanOnlyAuthorityScopes())
 
 const SCHEDULE_RE = /(?<!原)排\s*(?:在\s*)?(?:DS\s*)?0\.1\.0-beta\.(\d+)/
-const MARK_RE = /延後理由[(（]([^)）]+)[)）][::]\s*([^\n]+)/
+const MARK_RE = /延後理由[(（]([^)）]+)[)）][:\uFF1A]\s*([^\n]+)/
 
 export function scheduledVersion(item) {
   const m = SCHEDULE_RE.exec(item?.orderReason ?? '')
@@ -154,7 +154,7 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
   const kind = kindKey(reason.kind)
   if (!kinds.includes(kind)) return [`延後理由種類「${reason.kind}」不認得或這裡不收(這裡收:${kinds.join(' / ')})`]
   if (kind === 'user 原話') {
-    const m = /「([^」]{6,})」\s*[(（]出處[::]\s*([^)）]{2,})[)）]/.exec(reason.body)
+    const m = /「([^」]{6,})」\s*[(（]出處[:\uFF1A]\s*([^)）]{2,})[)）]/.exec(reason.body)
     if (!m) problems.push('user 原話格式應為「…」(出處:…)(原話至少 6 字、出處不可空)')
     else if (!quoteIsReal(m[1])) problems.push(`原話「${m[1].slice(0, 30)}」不在正本 source(合回點看套用前;CI 另收這個 PR 新記進 source 的)/ 記憶檔 / 本 session 逐字稿裡(假原話)`)
   } else if (kind === '依賴') {
@@ -167,12 +167,12 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
       else if (!isOpen(dep)) problems.push(`依賴 ${id} 已經是 ${dep.status},不能當作還沒完成的依賴`)
     }
   } else if (kind === 'human-only') {
-    const id = reason.body.split(/[\s,,、;;(（]/)[0]
+    const id = reason.body.split(/[\s,\uFF0C、;\uFF1B(（]/)[0]
     if (!HUMAN_ONLY_SCOPES.includes(id)) problems.push(`scope「${id}」不在 human-only 集合(${HUMAN_ONLY_SCOPES.join('、')})`)
     else if (!isHumanOnlyItem(item, id)) problems.push(`這一項自己不是 human-only 類:要嘛 kind user-decision 且 scope 等於「${id}」、要嘛 askUser true、要嘛 status blocked 並有 blockedReason —— 只寫 scope id 不算`)
   } else if (kind === '外部依賴') {
-    const m = /^(.*?)[;;,,。]?\s*讀回[::]\s*(.*)$/.exec(reason.body)
-    if (!m || squash(m[1]).replace(/[;;,,。:]/g, '').length < 2) problems.push('外部依賴要寫依賴誰(「<依賴誰>;讀回:<怎麼讀回>」)')
+    const m = /^(.*?)[;\uFF1B,\uFF0C。]?\s*讀回[:\uFF1A]\s*(.*)$/.exec(reason.body)
+    if (!m || squash(m[1]).replace(/[;\uFF1B,\uFF0C。:]/g, '').length < 2) problems.push('外部依賴要寫依賴誰(「<依賴誰>;讀回:<怎麼讀回>」)')
     if (!m || squash(m[2]).length < 2) problems.push('外部依賴要寫讀回方式(「讀回:<怎麼確認對方好了>」)')
   } else if (kind === '發布後') {
     const m = VERSION_IN_TEXT_RE.exec(reason.body)
@@ -290,7 +290,7 @@ export function scheduleRequirementProblems({ doc, version, corpusTexts = [], ve
 //   user 叫暫緩(userHold)的項不判(那幾列等 user 開口)。
 const PACKAGE_RE = /pkg\/b(\d+)-[A-Za-z0-9][\w-]*/g
 const ID_LIST = String.raw`BL-\d{3,}(?:\s*[、,,/]\s*BL-\d{3,})*`
-const NAMED_TAKER_RE = new RegExp(`接手\\s*[::]?\\s*${ID_LIST}|${ID_LIST}\\s*接手?`, 'g')
+const NAMED_TAKER_RE = new RegExp(`接手\\s*[:\\uFF1A]?\\s*${ID_LIST}|${ID_LIST}\\s*接手?`, 'g')
 /** 一個覆蓋單位(列或 split 的一段)的接手判定:回 { takers, problems }。item = 所在的項;byId 全部項;current = 這一版數字。 */
 export function coverageTakerProblems(unit, item, { byId, current = null }) {
   const text = [unit.reason ?? '', ...(unit.planned ?? [])].join('\n')

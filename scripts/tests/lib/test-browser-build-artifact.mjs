@@ -154,6 +154,36 @@ refused('還原:舊 artifact(commit A 建的,這一格是 B)', stageFor(A).stage
 }
 refused('還原:沒有 stamp(沒下載到)', join(work, 'no-such-stage'), 'MISSING-BUILD')
 
+// ── 參考 Storybook(像素基準六片共用):commit 是它自己的,不跟 HEAD 比;檔案不完整照樣紅、不放回 ──
+{
+  const REF = 'tmp/ref-storybook'
+  const refStage = () => {
+    const stage = join(work, `ref-stage-${s += 1}`)
+    const builder = checkout(B)
+    for (const name of ['index.json', 'iframe.html']) write(join(builder, REF, name), `${name} @ ${A}`)
+    write(join(builder, REF, 'build-info.json'), JSON.stringify({ commit: A }))
+    return { stage, r: call('packReference', stage, builder) }
+  }
+  const ok = refStage()
+  const consumer = checkout(B)
+  const r = call('restoreReference', ok.stage, consumer)
+  report(ok.r.status === 0 && r.status === 0 && existsSync(join(consumer, REF, 'iframe.html')), '參考:commit A 的參考在 HEAD = B 的工作樹打包 → 還原都過', `${ok.r.out}\n${r.out}`)
+  const again = call('restoreReference', refStage().stage, consumer)
+  report(again.status === 1, '參考:工作樹已經有一份 → exit 1,不混在一起', again.out)
+  const refusedRef = (name, stage, marker) => {
+    const target = checkout(B); const got = call('restoreReference', stage, target)
+    report(got.status === 2 && got.out.includes(marker) && !existsSync(join(target, REF)), name, `exit=${got.status}\n${got.out}`)
+  }
+  const cut = refStage().stage; truncateSync(join(cut, REF, 'iframe.html'), 0)
+  refusedRef('參考:一個檔被截成 0 位元組 → 紅、不放回', cut, 'INSTRUMENT-FAIL')
+  const more = refStage().stage; write(join(more, REF, 'x.js'), 'x')
+  refusedRef('參考:多一個清單外的檔 → 紅、不放回', more, 'INSTRUMENT-FAIL')
+  refusedRef('參考:沒下載到 → 紅', join(work, 'no-ref-stage'), 'MISSING-BUILD')
+  refusedRef('參考:拿到的是候選建置的 artifact → 紅', stageFor(B).stage, 'INSTRUMENT-FAIL')
+  const empty = call('packReference', join(work, 'ref-empty'), checkout(B))
+  report(empty.status === 1, '參考:還沒建就打包 → exit 1', empty.out)
+}
+
 rmSync(work, { recursive: true, force: true })
 console.log(fail ? `\n✗ browser-build-artifact:${fail} 項不符${libArg ? `(lib = ${LIB})` : ''}` : '\n✅ browser-build-artifact PASS(打包只收 HEAD 的建置;還原:對的 artifact 必綠、舊 / 被換 / 截斷 / 多檔 / 少樹 / 沒下載到必紅且不放回工作樹)')
 process.exit(fail ? 1 : 0)

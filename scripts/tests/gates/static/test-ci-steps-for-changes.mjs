@@ -1673,7 +1673,7 @@ for (const [list, bad] of [
   check('真 ci.yml(BL-499):還原共用建置的 job 都等 build-browser-artifact、都是可略過的瀏覽器 job;建置 job 自己沒有 needs / if、不裝瀏覽器', () => {
     assert.ok(consumers.length >= 30, `還原共用建置的 job 只有 ${consumers.length} 個 —— 量具沒拿到資料`)
     for (const key of consumers) {
-      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), [BUILD_JOB], key)
+      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), key === 'verify-browser-datatable-baseline' ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
       assert.ok(selectable.includes(key), `${key} 不是可略過的瀏覽器 job`)
       // 候選自己的建置行(整行就是 npm run build:lib / build-storybook);參考(main)建置在 tmp/ref-src 裡 `(cd … && npm run build:lib …)`,不算
       assert.ok(!(ciDoc.jobs[key].steps ?? []).some((step) => commandLines(step.run).some((line) => /^npm run (build:lib|build-storybook)$/.test(line))), `${key} 還自己建置`)
@@ -1853,10 +1853,12 @@ for (const [list, bad] of [
   })
   check('CI 輸入:非 PR → 全套;正式 PR → 合併前那一輪只跟 main 比;草稿的每個 job 跟它自己上次 success 的狀態比(三份 diff 的聯集);沒有 / commit 不在 / 共同祖先不只一個 → 跟 main 比', () => {
     const H = (c) => c.repeat(40)
+    // 一份 diff = 兩個檔,其中一個檔名有中文與空白(git 的 -z 輸出)
+    const pairFiles = (a, b) => [`${a}..${b}.txt`, `文件/${a.slice(0, 1)} 到 ${b.slice(0, 1)}.md`]
     const fakeGit = ({ parents = [H('m'), H('b'), H('h')], mergeBase = {}, missing = new Set() } = {}) => (...args) => {
       if (args[0] === 'rev-list') return parents.join(' ')
       if (args[0] === 'merge-base') { if (args.slice(2).some((r) => missing.has(r))) throw new Error('bad object'); return mergeBase[`${args[2]}..${args[3]}`] ?? H('a') }
-      if (args[0] === 'diff') { if (args.slice(3).some((r) => missing.has(r))) throw new Error('bad object'); return `${args[3]}..${args[4]}.txt\n` }
+      if (args[0] === 'diff') { if (args.slice(4).some((r) => missing.has(r))) throw new Error('bad object'); assert.equal(args[2], '-z', '檔名一律 NUL 分隔(BL-832)'); return `${pairFiles(args[4], args[5]).join('\0')}\0` }
       throw new Error(args.join(' '))
     }
     const marker = (jobs) => JSON.stringify({ version: 2, jobs })
@@ -1865,15 +1867,15 @@ for (const [list, bad] of [
     const ready = ciScopeInputs({ event: 'pull_request', draft: 'false', markerText: two, gitRun: fakeGit() })
     // BL-578 附加(0.1.0-beta.167):正式 PR = 合併前那一輪,只跟 main 比(不看標記,即使標記裡有 job 的上次狀態)
     assert.deepEqual([ready.full, ready.premerge], [[], true])
-    assert.deepEqual(ready.groups, [{ jobs: null, files: [`${H('b')}..HEAD.txt`], oldRefs: [H('b')], basis: `main 最新 ${H('b').slice(0, 8)}(合併前:這個 PR 在 main 上的全部改動)` }], '正式 PR:只有跟 main 比的那一組')
+    assert.deepEqual(ready.groups, [{ jobs: null, files: pairFiles(H('b'), 'HEAD'), oldRefs: [H('b')], basis: `main 最新 ${H('b').slice(0, 8)}(合併前:這個 PR 在 main 上的全部改動)` }], '正式 PR:只有跟 main 比的那一組')
     assert.deepEqual([ready.verified, Object.keys(ready.prior)], [{ head: H('h'), base: H('b') }, ['x', 'y', 'z']], '正式 PR 也帶前一份標記(合併前那一輪接著記)')
     assert.match(ciScopeInputs({ event: 'pull_request', draft: 'false', gitRun: fakeGit({ parents: [H('m'), H('b')] }) }).full[0], /不是 PR 的合併 commit/, '正式 PR 判不出改了什麼 → 全套(fail closed)')
     assert.match(ciScopeInputs({ event: 'pull_request', draft: 'true', gitRun: fakeGit({ parents: [H('m'), H('b')] }) }).full[0], /不是 PR 的合併 commit/)
     const noMarker = ciScopeInputs({ event: 'pull_request', draft: 'true', gitRun: fakeGit() })
-    assert.deepEqual(noMarker.groups, [{ jobs: null, files: [`${H('b')}..HEAD.txt`], oldRefs: [H('b')], basis: `main 最新 ${H('b').slice(0, 8)}(這個 PR 在 main 上的全部改動)` }])
+    assert.deepEqual(noMarker.groups, [{ jobs: null, files: pairFiles(H('b'), 'HEAD'), oldRefs: [H('b')], basis: `main 最新 ${H('b').slice(0, 8)}(這個 PR 在 main 上的全部改動)` }])
     const grouped = ciScopeInputs({ event: 'pull_request', draft: 'true', markerText: two, gitRun: fakeGit({ mergeBase: { [`${H('2')}..${H('1')}`]: H('3'), [`${H('b')}..${H('h')}`]: H('4') } }) })
     assert.deepEqual(grouped.groups.map((g) => g.jobs), [['x', 'y'], ['z'], null], '同一個狀態的併成一組,其餘一組跟 main 比')
-    assert.deepEqual(grouped.groups[0].files, [`${H('1')}..${H('h')}.txt`, `${H('2')}..${H('b')}.txt`, `${H('3')}..${H('4')}.txt`].sort(), 'PR 端 / main 端 / 共同祖先三份 diff')
+    assert.deepEqual(grouped.groups[0].files, [...pairFiles(H('1'), H('h')), ...pairFiles(H('2'), H('b')), ...pairFiles(H('3'), H('4'))].sort(), 'PR 端 / main 端 / 共同祖先三份 diff')
     assert.deepEqual(grouped.groups[0].oldRefs, [H('1'), H('2')])
     const gone = ciScopeInputs({ event: 'pull_request', draft: 'true', markerText: two, gitRun: fakeGit({ missing: new Set([H('1')]) }) })
     assert.deepEqual(gone.groups.map((g) => g.jobs), [['z'], null], 'force push 之後上次的 head 不在 → 那幾個 job 跟 main 比')
@@ -2067,6 +2069,11 @@ for (const [list, bad] of [
     const panelFp = footprint(new Set([panel]))
     assert.ok(!panelFp.paths.includes('template'), `${panel} 的 footprint 不該有 template`)
     assert.ok(panelFp.paths.includes('packages/design-system/src/components/AgentPanel/agent-panel.tsx'), '對照組:同檔真的路徑字面照收')
+    // 單字當類別名稱用(`end: 'template'`)不是路徑;掃描根清單裡的同一個單字、寫到底下某個檔的,照收(0.1.0-beta.168)
+    const parser = 'scripts/lib/source-comments.mjs'
+    assert.match(readFileSync(join(ROOT, parser), 'utf8'), /end: 'template'/, '證據:原文仍有這一句(拿掉 → 換一個證據)')
+    assert.ok(!footprint(new Set([parser])).paths.includes('template'), `${parser} 的 footprint 不該有 template`)
+    for (const reader of ['scripts/gates/static/categorical-color-invariants.mjs', 'scripts/verify-consumer-css-entry.mjs']) assert.ok(footprintHit('template/ds-product-template/package.json', footprint(new Set([reader]))), `對照組:${reader} 真的掃範本 → 照選`)
   })
   check('參數:--fan-in 不收別的;--scope 不跟 --run;--ci 只跟 --scope、不收 --files / --base / --head', () => {
     assert.equal(argProblems(['--scope', '--files=a']), null)
@@ -2147,7 +2154,9 @@ for (const [list, bad] of [
     assert.deepEqual(ran(pick([`${H}/check_c.sh`], {}, { [`${H}/_log.sh`]: 'echo check_c.sh\nlog() { :; }\n' })), ['test_check_a.sh', 'test_check_c.sh'].sort())
     assert.deepEqual(ran(pick(['scripts/other.mjs'], {}, { [`${H}/check_d.sh`]: 'node "$ROOT/scripts/other.mjs"\n' })), ['test_check_d.sh'])
     assert.equal(codeLines('a.sh', '# x\necho y\n  # z'), 'echo y')
-    assert.equal(codeLines('a.mjs', '// x\nconst y = 1\n/* a\n b */\n/** c */\n * d\nz()'), 'const y = 1\nz()')
+    assert.equal(codeLines('a.mjs', '// x\nconst y = 1\n/* a\n b */\n/** c\n * d */\nz()'), 'const y = 1\nz()')
+    // 樣板字串裡以 // 或 * 開頭的行是程式(BL-817 同族:以前被當註解,那幾行寫到的引用看不到);行尾註解照舊留著(寧可多算引用)
+    assert.equal(codeLines('a.mjs', 'const t = `\n// scripts/x.mjs\n * y\n`\nz() // 說明'), 'const t = `\n// scripts/x.mjs\n * y\n`\nz() // 說明')
   })
   check('對照組:只看直接寫到的(不走閉包)→ 改共用 lib 一支都選不到(證明選到是閉包在起作用)', () => {
     const { suites, refsOf } = io()

@@ -39,7 +39,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 ## `open` 控制而非條件 wrap(canonical)
 
-「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。對齊 `components/Tooltip/tooltip.principles.stories.tsx`「沒被截斷就不該顯示 tooltip」。「靜默」包含不碰別的提示【AI 推導:由本句「tooltip 靜默」與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲(2026-11-29 BL-076 起由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證:`open === false` 且沒傳 `onOpenChange` 才算;機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0「delayed-open・計時器晚到」)。
+「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。對齊 `components/Tooltip/tooltip.principles.stories.tsx`「只有名稱顯示不全時才補全文」。「靜默」包含不碰別的提示【AI 推導:由本句「tooltip 靜默」與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲(2026-11-29 BL-076 起由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證:`open === false` 且沒傳 `onOpenChange` 才算;機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0「delayed-open・計時器晚到」)。
 
 ## 何時用 / 何時不用
 
@@ -57,7 +57,9 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 `<TruncatedText>` props:`children` / `className`(align passthrough)/ `tooltip`(預設 = children;Breadcrumb 傳 `fullText`)/ `display`(`'inline'` 預設 / `'block'` 自己佔一整行寬,Breadcrumb 與浮層標題用)。
 
-**放在哪裡都截得斷、量得到**(2026-12-22 BL-816):`'inline'` 是**行內方塊**(寬 = 字寬、最寬到父層,只裁左右所以基線不變),不是純行內。父層是 flex、一般區塊、或外層自己已經截斷都一樣:放得下時長相與純行內逐像素相同,放不下時由這段字自己出省略號、滑過看全文。修前是純行內,只有父層是 flex 才量得到;單行輸入框的純顯示與唯讀(外層已截斷)滑過永遠沒有全文。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs` 第 (3) 層。
+**放在哪裡都截得斷、量得到**(2026-12-22 BL-816):`'inline'` 是**行內方塊**(寬 = 字寬、最寬到父層,只裁左右所以基線不變),不是純行內。父層是 flex、一般區塊、或外層自己已經截斷都一樣:放得下時長相與純行內逐像素相同,放不下時由這段字自己出省略號、滑過看全文。修前是純行內,只有父層是 flex 才量得到;單行輸入框的純顯示(外層已截斷)滑過永遠沒有全文。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs` 第 (3) 層。
+
+**原生輸入框也算**(2026-12-22 BL-816):單行輸入框有值的唯讀與停用,畫的是 `<input>`(要保留選取、複製),沒有文字節點可以包 `<TruncatedText>` → 用 hook 自組:輸入框自己既是量測元素也是觸發點。可編輯時不出(點進去就能捲著看);密碼不出。
 
 ## A11y 預設
 
@@ -84,6 +86,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - `date-picker.spec.md`
 - `dialog.spec.md`
 - `inline-edit.spec.md`
+- `input.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
 - `steps.spec.md`

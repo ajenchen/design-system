@@ -20,7 +20,7 @@
 //
 // @gate-contract
 //   保證: (A) packages/design-system/src 底下每份 .spec.md 裡寫到的 `<name>.spec.md`(可帶路徑)都指到存在的 spec ——
-//         檔名(basename)存在即算,帶路徑的另接受相對路徑尾段相符;自己引用自己、同行或上一行有 @deadlink-allow: 的不算。
+//         只寫檔名的,檔名存在即算;帶路徑的要從那份 spec 所在資料夾解析得到,或是某份 spec 路徑的尾段(資料夾名打錯就紅);自己引用自己、同行或上一行有 @deadlink-allow: 的不算。
 //         (B) packages/design-system/src、ds-canonical、AGENTS.md 裡「<檔>.md「段名」」與「<檔>.md#段名」指標的段名,在目標檔找得到:
 //         正規化(去反引號 / 粗體 / 空白、全形括號換半形)後是某個 # 標題的一段(含「段名 — 後綴」只引前半、「甲 › 乙」逐段),
 //         或是目標檔內文裡的原句(「」也拿來逐字引一句話)。目標檔解析不到(檔名有歧義 / 不存在)的不判;同行或上一行 @deadlink-allow: 的不算。
@@ -81,9 +81,10 @@ for (const specPath of allSpecPaths) {
       const hasPath = ref.includes('/')
       let ok
       if (hasPath) {
-        // 帶路徑：比對 basename（路徑可能相對寫法不一），basename 命中即視為存在
-        ok = existingBasenames.has(refBase) ||
-          [...existingRelSuffixes].some((s) => s.endsWith(ref.replace(/^\.*\//, '')))
+        // 帶路徑:照讀的人點下去會到的地方判 —— 從這份 spec 所在資料夾解析得到,或(不是 ./ ../ 開頭時)是某份 spec 從資料夾邊界起算的尾段。
+        // 2026-12-22 前只比檔名:`../Tags/tag.spec.md`(資料夾打錯)因為別處有 tag.spec.md 就放行,點過去是 404。
+        ok = existingRelSuffixes.has(relative(ROOT, resolve(dirname(specPath), ref))) ||
+          (!ref.startsWith('.') && [...existingRelSuffixes].some((s) => `/${s}`.endsWith(`/${ref.replace(/^\//, '')}`)))
       } else {
         ok = existingBasenames.has(refBase)
       }

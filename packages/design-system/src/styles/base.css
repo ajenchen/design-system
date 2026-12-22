@@ -208,6 +208,25 @@
   margin-inline-end: 0 !important;
 }
 
+/* 相連的兩格(FieldControlGroup / SegmentedControl)共用一條 1px 的線:被蓋住的那一格把自己那一欄整欄裁掉(框與底一起)。
+ * `seam-yield-left` 讓左欄、`seam-yield-right` 讓右欄,可以同時掛。
+ * `--seam-yield`(tokens/color/semantic.css)只有深色有值;淺色沒有值 → 這條 mask 整條失效(= none),畫面跟沒寫一樣。
+ * 第一層 = 要挖掉的左右兩欄(整格一張漸層、硬切;`round` 讓那張漸層剛好鋪滿對齊像素後的格子 —— 位置或寬有小數時也是整欄,`no-repeat` 會糊掉半欄);
+ * 第二層是全部(no-clip:焦點框、陰影這些畫在格子外的不裁),exclude 相減。不用 clip-path:它的邊不對齊像素,有小數時那一欄只裁掉一部分
+ * (2026-12-22 實量:起點 .4px 時接縫 106,應為 85)。 */
+@utility seam-yield-left {
+  --seam-l: var(--seam-yield);
+  mask:
+    linear-gradient(to right, black var(--seam-l, calc(var(--seam-yield) * 0)), transparent 0 calc(100% - var(--seam-r, calc(var(--seam-yield) * 0))), black 0) 0 0 / 100% 100% round exclude,
+    linear-gradient(black 0 0) no-clip;
+}
+@utility seam-yield-right {
+  --seam-r: var(--seam-yield);
+  mask:
+    linear-gradient(to right, black var(--seam-l, calc(var(--seam-yield) * 0)), transparent 0 calc(100% - var(--seam-r, calc(var(--seam-yield) * 0))), black 0) 0 0 / 100% 100% round exclude,
+    linear-gradient(black 0 0) no-clip;
+}
+
 /* 成組切換:滑過才出現的列尾出現時,同一列的行尾藏起(2026-12-20,BL-370)。
  *
  * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。

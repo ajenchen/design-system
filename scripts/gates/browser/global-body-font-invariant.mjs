@@ -37,6 +37,7 @@ import {
   settleAfterInteraction,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = process.cwd()
 const SELFTEST = process.argv.includes('--selftest')
@@ -58,14 +59,13 @@ const NO_INHERITED = 'B1 一段繼承整頁預設的浮層內文都沒量到 —
 
 // ── 靜態 ────────────────────────────────────────────────────────────────
 
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
-
 /** 最內層的 `selector { declarations }`(巢在 @layer / @media 裡的也取得到;@utility 之類的 at-rule 本身也算一條,selector 欄是 `@utility text-body`)。 */
 function cssRules(css) {
   const out = []
+  const code = maskComments(css, { kind: 'css' })
   const re = /([^{}]+)\{([^{}]*)\}/g
   let m
-  while ((m = re.exec(stripComments(css)))) {
+  while ((m = re.exec(code))) {
     const declarations = {}
     for (const part of m[2].split(';')) {
       const i = part.indexOf(':')

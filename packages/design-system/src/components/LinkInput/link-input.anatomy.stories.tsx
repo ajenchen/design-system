@@ -7,6 +7,7 @@ import { LinkInput } from './link-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/LinkInput/設計規格',
@@ -215,7 +216,7 @@ const InspectorInner = () => {
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          {mode !== 'edit' && <SpecLabel>這個模式只預覽已填的網址。</SpecLabel>}
+          {mode !== 'edit' && <ExampleCaption>這個模式只預覽已填的網址。</ExampleCaption>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SpecLabel className="w-16 shrink-0">尺寸</SpecLabel>
@@ -286,14 +287,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">示意圖依選取的狀態繪製，數值以密度 md 為準。</SpecLabel>
+            <ExampleCaption>示意圖依選取的狀態繪製，數值以密度 md 為準。</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] max-w-full shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">選取的規格</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">選取的規格</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -397,12 +398,12 @@ export const ColorMatrix = {
                           <SpecLabel className="inline-flex items-center gap-1">
                             <Swatch value={c.pencil} size="sm" />
                             <span className="font-mono text-fg-secondary">{c.pencil}</span>
-                            <span className="text-fg-muted">預設</span>
+                            <span>預設</span>
                           </SpecLabel>
                           <SpecLabel className="inline-flex items-center gap-1">
                             <Swatch value={c.pencilHover} size="sm" />
                             <span className="font-mono text-fg-secondary">{c.pencilHover}</span>
-                            <span className="text-fg-muted">移入</span>
+                            <span>移入</span>
                           </SpecLabel>
                         </div>
                       ) : (

@@ -4,8 +4,9 @@ import { useState, type ComponentProps } from 'react'
 import { SAMPLE_PEOPLE as PEOPLE_DIRECTORY, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { PeoplePicker } from './people-picker'
 import type { PersonData } from './person-display'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/PeoplePicker/設計規格',
@@ -29,9 +30,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>人員欄位</H3>
-        <Desc>單選在欄位內搜尋，多選預設在選單內搜尋。已選一人時顯示頭像和姓名，多人時預設堆疊頭像。</Desc>
+      <ExampleSection title="人員欄位" description="單選在欄位內搜尋，多選預設在選單內搜尋。已選一人時顯示頭像和姓名，多人時預設堆疊頭像。">
         <div className="max-w-md border border-border rounded-md p-4">
           <LivePeoplePicker
             people={SAMPLE_PEOPLE}
@@ -39,33 +38,30 @@ export const Overview: Story = {
             aria-label="負責人"
           />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>值與回傳格式</H3>
-        <Desc><code>value</code> 的型別決定單選或多選。<code>onChange</code> 一律回傳陣列，清空後回傳空陣列。</Desc>
+      <ExampleSection title="值與回傳格式" description={<><code>value</code> 的型別決定單選或多選。<code>onChange</code> 一律回傳陣列，清空後回傳空陣列。</>}>
         <div className="flex flex-col gap-3 max-w-md">
-          <div>
-            <div className="text-caption text-fg-muted mb-2">單選負責人（PersonValue | null）</div>
+          <ExampleGroup>
+            <SpecLabel as="p">單選負責人（PersonValue | null）</SpecLabel>
             <LivePeoplePicker
               people={SAMPLE_PEOPLE}
               value={SAMPLE_PEOPLE[0]}
               aria-label="指派對象(單選 assignee 範例)"
             />
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-2">多選協作者（PersonValue[]）</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="p">多選協作者（PersonValue[]）</SpecLabel>
             <LivePeoplePicker
               people={SAMPLE_PEOPLE}
               value={[SAMPLE_PEOPLE[0], SAMPLE_PEOPLE[1]]}
               aria-label="專案協作者(多選 reviewers 範例)"
             />
-          </div>
+          </ExampleGroup>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>常用屬性</H3>
+      <ExampleSection title="常用屬性">
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -100,7 +96,7 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -152,29 +148,21 @@ export const ModeMatrix: Story = {
   name: '模式對照',
   render: () => (
     <ExampleStack className="max-w-md">
-      <div>
-        <H3>編輯（edit，預設）</H3>
-        <Desc>展開選單即可搜尋和改選。</Desc>
+      <ExampleSection title="編輯（edit，預設）" description="展開選單即可搜尋和改選。">
         <LivePeoplePicker people={SAMPLE_PEOPLE} value={SAMPLE_PEOPLE[0]} aria-label="負責人(edit 模式範例)" />
-      </div>
-      <div>
-        <H3>檢視（view）</H3>
-        <Desc>只顯示頭像和姓名，省去欄位外框。</Desc>
+      </ExampleSection>
+      <ExampleSection title="檢視（view）" description="只顯示頭像和姓名，省去欄位外框。">
         <PeoplePicker mode="view" people={SAMPLE_PEOPLE} value={SAMPLE_PEOPLE[0]} />
-      </div>
-      <div>
-        <H3>唯讀（readonly）</H3>
-        <Desc>保留欄位底色，可查看名片，無法改選。</Desc>
+      </ExampleSection>
+      <ExampleSection title="唯讀（readonly）" description="保留欄位底色，可查看名片，無法改選。">
         <PeoplePicker mode="readonly" people={SAMPLE_PEOPLE} value={SAMPLE_PEOPLE[0]} />
-      </div>
-      <div>
-        <H3>停用（disabled）</H3>
+      </ExampleSection>
+      <ExampleSection title="停用（disabled）">
         <PeoplePicker mode="disabled" people={SAMPLE_PEOPLE} value={SAMPLE_PEOPLE[0]} />
-      </div>
-      <div>
-        <H3>唯讀且未指派</H3>
+      </ExampleSection>
+      <ExampleSection title="唯讀且未指派">
         <PeoplePicker mode="readonly" people={SAMPLE_PEOPLE} value={null} />
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -182,42 +170,38 @@ export const ModeMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleStack>
-      <div>
-        <H3>單行高度與頭像尺寸</H3>
-        <Desc>欄位高度依密度 md、lg 排列。頭像與箭頭依尺寸調整。單選頭像和堆疊的第一個頭像距左側 <code>--field-px</code>（12 px）。</Desc>
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>尺寸</Th>
-                <Th>高度變數</Th>
-                <Th>欄高（px）</Th>
-                <Th>頭像（px）</Th>
-                <Th>箭頭（px）</Th>
-                <Th>字級</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><Td mono>sm</Td><Td mono>--field-height-sm</Td><Td>28 / 32</Td><Td>20</Td><Td>16</Td><Td mono>text-body</Td></tr>
-              <tr><Td mono>md（預設）</Td><Td mono>--field-height-md</Td><Td>32 / 36</Td><Td>24</Td><Td>16</Td><Td mono>text-body</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td>36 / 40</Td><Td>24</Td><Td>20</Td><Td mono>text-body-lg</Td></tr>
-            </tbody>
-          </DocTable>
-        <div className="flex flex-col gap-6 max-w-md">
-          {(['sm', 'md', 'lg'] as const).map(size => (
-            <div key={size}>
-              <div className="text-caption text-fg-muted mb-2 font-mono">size="{size}"</div>
-              <LivePeoplePicker
-                size={size}
-                people={SAMPLE_PEOPLE}
-                value={SAMPLE_PEOPLE[0]}
-                aria-label={`負責人（${size} 尺寸）`}
-              />
-            </div>
-          ))}
-        </div>
+    <ExampleSection title="單行高度與頭像尺寸" description={<>欄位高度依密度 md、lg 排列。頭像與箭頭依尺寸調整。單選頭像和堆疊的第一個頭像距左側 <code>--field-px</code>（12 px）。</>}>
+      <DocTable>
+          <thead>
+            <tr>
+              <Th>尺寸</Th>
+              <Th>高度變數</Th>
+              <Th>欄高（px）</Th>
+              <Th>頭像（px）</Th>
+              <Th>箭頭（px）</Th>
+              <Th>字級</Th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><Td mono>sm</Td><Td mono>--field-height-sm</Td><Td>28 / 32</Td><Td>20</Td><Td>16</Td><Td mono>text-body</Td></tr>
+            <tr><Td mono>md（預設）</Td><Td mono>--field-height-md</Td><Td>32 / 36</Td><Td>24</Td><Td>16</Td><Td mono>text-body</Td></tr>
+            <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td>36 / 40</Td><Td>24</Td><Td>20</Td><Td mono>text-body-lg</Td></tr>
+          </tbody>
+        </DocTable>
+      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
+        {(['sm', 'md', 'lg'] as const).map(size => (
+          <ExampleGroup key={size}>
+            <SpecLabel as="p" className="font-mono">size="{size}"</SpecLabel>
+            <LivePeoplePicker
+              size={size}
+              people={SAMPLE_PEOPLE}
+              value={SAMPLE_PEOPLE[0]}
+              aria-label={`負責人（${size} 尺寸）`}
+            />
+          </ExampleGroup>
+        ))}
       </div>
-    </ExampleStack>
+    </ExampleSection>
   ),
 }
 
@@ -225,9 +209,8 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>欄位色彩</H3>
-        <DocTable>
+      <ExampleSection title="欄位色彩">
+        <DocTable aria-label="PeoplePicker 欄位色彩表">
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -275,11 +258,10 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>選單色彩</H3>
-        <DocTable>
+      <ExampleSection title="選單色彩">
+        <DocTable aria-label="PeoplePicker 選單色彩表">
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -296,7 +278,7 @@ export const ColorMatrix: Story = {
               <tr><Td mono>selected + hover</Td><Td><TokenCell token="--neutral-hover" display="neutral-hover" /></Td><Td>—</Td><Td><TokenCell token="--foreground" display="foreground(medium)" /></Td><Td>Check 16px foreground</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -305,31 +287,25 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack className="max-w-md">
-      <div>
-        <H3>指派負責人</H3>
-        <Desc>輸入姓名，按 Enter 選取反白的人員。選單收起，欄位顯示新負責人。</Desc>
+      <ExampleSection title="指派負責人" description="輸入姓名，按 Enter 選取反白的人員。選單收起，欄位顯示新負責人。">
         <LivePeoplePicker
           people={SAMPLE_PEOPLE}
           value={SAMPLE_PEOPLE[0]}
           searchPlaceholder="搜尋指派對象…"
           aria-label="負責人"
         />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>加入審核者</H3>
-        <Desc>一次可勾選多人。欄位放不下所有頭像時，<code>+N</code> 表示其餘人數。</Desc>
+      <ExampleSection title="加入審核者" description={<>一次可勾選多人。欄位放不下所有頭像時，<code>+N</code> 表示其餘人數。</>}>
         <LivePeoplePicker
           people={SAMPLE_PEOPLE}
           value={[SAMPLE_PEOPLE[0], SAMPLE_PEOPLE[1], SAMPLE_PEOPLE[2]]}
           searchPlaceholder="加入 reviewers…"
           aria-label="Reviewers"
         />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>查無結果</H3>
-        <Desc>輸入 zzz。選單會顯示 <code>emptyText</code> 指定的「找不到符合的組員」。</Desc>
+      <ExampleSection title="查無結果" description={<>輸入 zzz。選單會顯示 <code>emptyText</code> 指定的「找不到符合的組員」。</>}>
         <LivePeoplePicker
           people={SAMPLE_PEOPLE}
           value={null}
@@ -337,28 +313,24 @@ export const StateBehavior: Story = {
           emptyText="找不到符合的組員"
           aria-label="團隊成員"
         />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>尚未指派</H3>
-        <Desc>單選的 <code>value</code> 為 <code>null</code> 時，欄位顯示「請選擇人員」。<code>searchPlaceholder</code> 只影響多選的選單內搜尋。</Desc>
+      <ExampleSection title="尚未指派" description={<>單選的 <code>value</code> 為 <code>null</code> 時，欄位顯示「請選擇人員」。<code>searchPlaceholder</code> 只影響多選的選單內搜尋。</>}>
         <LivePeoplePicker
           people={SAMPLE_PEOPLE}
           value={null}
           searchPlaceholder="指派對象…"
           aria-label="負責人"
         />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>已指派且鎖定</H3>
-        <Desc>聚焦頭像可查看名片，焦點框只出現在頭像上。</Desc>
+      <ExampleSection title="已指派且鎖定" description="聚焦頭像可查看名片，焦點框只出現在頭像上。">
         <PeoplePicker
           mode="readonly"
           people={SAMPLE_PEOPLE}
           value={SAMPLE_PEOPLE[0]}
         />
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -366,36 +338,33 @@ export const StateBehavior: Story = {
 export const PersonValueType: Story = {
   name: 'PersonValue 型別',
   render: () => (
-    <ExampleStack>
-      <div>
-        <H3>兩種 PersonValue 格式</H3>
-        <DocTable>
-            <thead><tr><Th>格式</Th><Th>型別</Th><Th>用途</Th></tr></thead>
-            <tbody>
-              <tr><Td>姓名</Td><Td mono>string</Td><Td>只提供姓名時，頭像用姓名縮寫。</Td></tr>
-              <tr><Td>人員資料</Td><Td mono>PersonData</Td><Td>提供姓名、頭像網址和部門等說明。</Td></tr>
-            </tbody>
-          </DocTable>
-        <div className="flex flex-col gap-2 max-w-md mt-4">
-          <div>
-            <div className="text-caption text-fg-muted mb-1">姓名縮寫</div>
-            <LivePeoplePicker
-              people={SAMPLE_PEOPLE.slice(0, 3).map((p) => p.name)}
-              value={SAMPLE_PEOPLE[0].name}
-              aria-label="負責人（字串值）"
-            />
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-1">人員照片</div>
-            <LivePeoplePicker
-              people={SAMPLE_PEOPLE}
-              value={SAMPLE_PEOPLE[0]}
-              aria-label="負責人（物件值）"
-            />
-          </div>
-        </div>
+    <ExampleSection title="兩種 PersonValue 格式">
+      <DocTable>
+          <thead><tr><Th>格式</Th><Th>型別</Th><Th>用途</Th></tr></thead>
+          <tbody>
+            <tr><Td>姓名</Td><Td mono>string</Td><Td>只提供姓名時，頭像用姓名縮寫。</Td></tr>
+            <tr><Td>人員資料</Td><Td mono>PersonData</Td><Td>提供姓名、頭像網址和部門等說明。</Td></tr>
+          </tbody>
+        </DocTable>
+      <div className="flex flex-col gap-2 max-w-md">
+        <ExampleGroup>
+          <SpecLabel as="p">姓名縮寫</SpecLabel>
+          <LivePeoplePicker
+            people={SAMPLE_PEOPLE.slice(0, 3).map((p) => p.name)}
+            value={SAMPLE_PEOPLE[0].name}
+            aria-label="負責人（字串值）"
+          />
+        </ExampleGroup>
+        <ExampleGroup>
+          <SpecLabel as="p">人員照片</SpecLabel>
+          <LivePeoplePicker
+            people={SAMPLE_PEOPLE}
+            value={SAMPLE_PEOPLE[0]}
+            aria-label="負責人（物件值）"
+          />
+        </ExampleGroup>
       </div>
-    </ExampleStack>
+    </ExampleSection>
   ),
 }
 

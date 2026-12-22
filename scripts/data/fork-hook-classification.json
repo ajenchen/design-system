@@ -93,6 +93,7 @@
     },
     {
       "hook": "check_story_invariants.sh",
+      "events": ["PreToolUse"],
       "transform": "override 檔 scripts/fork-hook-overrides/check_story_invariants.sh:只 ship R8(registry antiPatterns simplified-mock 攔截，registry 只讀 runner-authenticated corpus references，禁止 hook-relative/node_modules fallback)+ R9(手刻 overlay/chrome header 簽名 BLOCKER);scope 擴 apps/**/*.tsx + *.stories.tsx;其餘 8 條 DS-author 撰寫紀律 rule 不 ship。",
       "reason": "2026-07-08 WM 戰役 R4 驗證 product instruction 的 consume-before-inventing/nearest-canonical 原則必須有 R8/R9 機械防線；原判 DROP 會造成 instruction-vs-corpus drift。WM detail modal 手刻 header 實證 fork 需要此防線。"
     }

@@ -50,6 +50,11 @@ source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
 set -uo pipefail
 
+# 收尾函式在這支共用檔裡,先載入再把輸出導到暫存檔;載入失敗的原因才印得出來
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
+  exit 70
+}
 _HOOK_CONTEXT_EVENT="PreToolUse"
 _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-pattern-invariants.XXXXXX") || {
   printf 'GOVERNANCE_INTEGRITY: pattern invariants output capture unavailable\n' >&2
@@ -60,10 +65,6 @@ exec >"$_HOOK_OUTPUT_CAPTURE" 2>&1
 
 trap "governance_hook_finalize_context 'pattern invariants'" EXIT
 
-source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
-  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
-  exit 70
-}
 governance_hook_load_input metadata
 TOOL=$HOOK_KEY
 FILE_PATH=$HOOK_FILE

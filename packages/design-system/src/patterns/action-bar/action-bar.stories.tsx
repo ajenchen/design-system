@@ -1,6 +1,7 @@
 // @story-baseline: patterns/header-canonical/header-canonical.stories.tsx#SingleRow — 標題列(ChromeHeader + TruncatedText 標題 text-body-lg font-medium + 右側 sm 按鈕)
 import { createContext, Fragment, useContext, useState, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import {
   Plus, Trash2, Settings, RefreshCw, MoreVertical,
   Save, Maximize2, Upload, Download, Filter,
@@ -28,7 +29,7 @@ import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-h
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { done, DemoToggle as Toggle, DemoMenu, ConfirmTrash } from '@/design-system/stories-helpers/examples/demo-actions'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
@@ -40,7 +41,7 @@ const meta: Meta = {
     docs: { description: { component: '先分清楚哪些按鈕用來完成任務，哪些是常駐工具，再決定排列、分組與空間不足時的收合順序。' } },
   },
   // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層,不當成教學頁裡的一塊
-  //(同 toast.principles.stories.tsx;放在 TutorialPage 裡會佔一格塊距,頁尾多出 loose × 2 的空白)
+  //(同 toast.principles.stories.tsx;放在 TutorialPage 裡會佔一格塊距,頁尾多出一段空白)
   decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
@@ -483,13 +484,13 @@ export const Overflow: Story = {
         note="比較同寬的兩列。按鈕何時收起取決於可用寬度，滑過截短的標題可讀全文。"
       >
         {TITLE_ROW_WIDTHS.map(({ width, caption }) => (
-          <Fragment key={width}>
+          <ExampleGroup key={width}>
             <div className={cn('flex flex-col', width)}>
               <TitleRow {...TITLE_ROW_SHORT} actions={ISSUE_TITLE_ROW_ACTIONS} />
               <TitleRow {...TITLE_ROW_LONG} actions={ISSUE_TITLE_ROW_ACTIONS} />
             </div>
             <ExampleCaption>{caption}</ExampleCaption>
-          </Fragment>
+          </ExampleGroup>
         ))}
       </TutorialRule>
     </TutorialPage>
@@ -521,6 +522,7 @@ const PINNED_APPS = [
   { id: 'archive', label: '封存', icon: Archive },
   { id: 'calendar', label: '行事曆', icon: CalendarDays },
 ]
+// @overlay-open-skip: 直欄的「更多」只在放不下時出現,量的是這一欄收起哪幾個;選單打開的樣子由 dropdown-menu.stories.tsx 負責,預設打開會 portal 蓋住這一欄(同上方 TitleRow)。
 function AppRail({ label, className }: { label: string; className: string }) {
   const [current, setCurrent] = useState('chat')
   const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLDivElement>({ orientation: 'vertical' })
@@ -561,18 +563,37 @@ export const VerticalOverflow: Story = {
         note="目前開著的最後才收，內建 app 與商店永遠看得到。"
       >
         <div className="flex gap-[var(--layout-space-loose)]">
-          <div>
+          <ExampleGroup>
             <AppRail label="高視窗的 app 列" className="h-[384px]" />
             <ExampleCaption>放得下：全部顯示，沒有「更多」。</ExampleCaption>
-          </div>
-          <div>
+          </ExampleGroup>
+          <ExampleGroup>
             <AppRail label="矮視窗的 app 列" className="h-[256px]" />
             <ExampleCaption>放不下：從最後一個收起。</ExampleCaption>
-          </div>
+          </ExampleGroup>
         </div>
       </TutorialRule>
     </TutorialPage>
   ),
+}
+
+/* 開啟狀態(test-only):矮視窗的 app 列收合後打開「更多」,看得到收進去的 app,而且選單開在欄的右側、不蓋住圖示。
+   文件頁照上一則「按了才開」;這一則給截圖、無障礙與互動測試用。 */
+export const VerticalOverflowOpenSnapshot: Story = {
+  name: '直向溢出:開啟狀態',
+  tags: ['test-only'],
+  render: () => <AppRail label="矮視窗的 app 列" className="h-[256px]" />,
+  play: async ({ canvasElement }) => {
+    const rail = within(canvasElement)
+    const more = await rail.findByRole('button', { name: /^更多 app/ })
+    // 收進去的 = 欄上沒有露出來的釘選 app(順序照原本的排列)
+    const collapsed = PINNED_APPS.filter((app) => !rail.queryByRole('button', { name: app.label })).map((app) => app.label)
+    await expect(collapsed.length, '矮視窗放不下,至少要收起一個 app').toBeGreaterThan(0)
+    await userEvent.click(more)
+    const menu = await within(canvasElement.ownerDocument.body).findByRole('menu')
+    await expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(collapsed)
+    await waitFor(() => expect(menu.getBoundingClientRect().left, '選單要開在圖示欄的右側').toBeGreaterThanOrEqual(more.getBoundingClientRect().right))
+  },
 }
 
 export const DismissVsDanger: Story = {

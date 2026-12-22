@@ -27,9 +27,10 @@ import {
   ChartLegendContent,
   type ChartConfig,
 } from './chart'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { AREA_FILL_OPACITY, AREA_STROKE_WIDTH, PIE_ANIMATION_BEGIN } from './_chart-style'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Chart/設計規格',
@@ -79,9 +80,10 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>桌面版與行動版的月訪問量</H3>
-        <Desc>圖表透過 <code>dataKey</code> 找到各系列的數值，提示與圖例則共用 <code>ChartConfig</code> 的名稱和配色。</Desc>
+      <ExampleSection
+        title="桌面版與行動版的月訪問量"
+        description={<>圖表透過 <code>dataKey</code> 找到各系列的數值，提示與圖例則共用 <code>ChartConfig</code> 的名稱和配色。</>}
+      >
         <div className="max-w-2xl">
           <ChartContainer config={visitorConfig}>
             <BarChart accessibilityLayer data={visitorData}>
@@ -95,10 +97,9 @@ export const Overview: Story = {
             </BarChart>
           </ChartContainer>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>API 速查</H3>
+      <ExampleSection title="API 速查">
         <DocTable>
             <thead><tr><Th>Export</Th><Th>角色</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -111,7 +112,7 @@ export const Overview: Story = {
               <tr><Td mono>ChartStyle</Td><Td>系列配色</Td><Td>由 ChartContainer 自動套用</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -158,8 +159,8 @@ export const Inspector: Story = {
   render: (args) => {
     const { type, showLegend, showGrid, tooltipIndicator } = args as InspectorArgs
     return (
-      <div className="max-w-2xl">
-        {type === 'pie' && <Desc>{subscriptionData.map(({ tier, users }) => `${subscriptionConfig[tier].label} ${users} 人`).join('、')}</Desc>}
+      <ExampleGroup className="max-w-2xl">
+        {type === 'pie' && <ExampleCaption>{subscriptionData.map(({ tier, users }) => `${subscriptionConfig[tier].label} ${users} 人`).join('、')}</ExampleCaption>}
         <ChartContainer config={type === 'pie' ? subscriptionConfig : visitorConfig}>
           {type === 'bar' ? (
             <BarChart accessibilityLayer data={visitorData}>
@@ -199,7 +200,7 @@ export const Inspector: Story = {
             </PieChart>
           )}
         </ChartContainer>
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -207,10 +208,8 @@ export const Inspector: Story = {
 export const CategoryTokens: Story = {
   name: '類別配色設計變數',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>五種系列色</H3>
-        <Desc>使用圖表專屬色，避免按鈕等互動元件換色時改變資料系列的意義。</Desc>
+    <ExampleStack>
+      <ExampleSection title="五種系列色" description="使用圖表專屬色，避免按鈕等互動元件換色時改變資料系列的意義。">
         <DocTable>
             <thead><tr><Th>Token</Th><Th>淺色</Th><Th>深色</Th><Th>建議</Th></tr></thead>
             <tbody>
@@ -221,18 +220,16 @@ export const CategoryTokens: Story = {
               <tr><Td><TokenCell token="--chart-5" display="fill-chart-5" /></Td><Td mono>deep-orange-6</Td><Td mono>deep-orange-6</Td><Td>第五類別</Td></tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>座標、提示與圖例</H3>
-        <Desc>長條圖以色帶標示指向的區域，折線圖則顯示一條比網格更深的線。</Desc>
+    <ExampleStack>
+      <ExampleSection title="座標、提示與圖例" description="長條圖以色帶標示指向的區域，折線圖則顯示一條比網格更深的線。">
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>Token / utility</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -250,9 +247,9 @@ export const ColorMatrix: Story = {
               <tr><Td>滑過指示(折線等的線)</Td><Td><TokenCell token="--border" display="stroke-border" /></Td><Td>比網格線高一階,看得出是滑過指示、不是網格</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -261,11 +258,9 @@ export const ColorMatrix: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度) */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>按 Tab 聚焦圖表後，用左右方向鍵逐點查看長條、折線或面積圖。Recharts 3 預設啟用 <code>accessibilityLayer</code>，提示以 <code>role="status"</code> 通知螢幕閱讀器目前的系列與數值。</p>
-      <p>圓餅圖與環圈圖聚焦後也可以用左右方向鍵逐片看。資料多時，在圖旁提供數值摘要或資料表。多系列圖可用<StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">實線與虛線</StoryLink>補足色彩差異。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>按 Tab 聚焦圖表後，用左右方向鍵逐點查看長條、折線或面積圖。Recharts 3 預設啟用 <code>accessibilityLayer</code>，提示以 <code>role="status"</code> 通知螢幕閱讀器目前的系列與數值。</DocText>
+      <DocText>圓餅圖與環圈圖聚焦後也可以用左右方向鍵逐片看。資料多時，在圖旁提供數值摘要或資料表。多系列圖可用<StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">實線與虛線</StoryLink>補足色彩差異。</DocText>
+    </ExampleSection>
   ),
 }

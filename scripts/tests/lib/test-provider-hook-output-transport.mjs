@@ -55,7 +55,7 @@ for (const hook of activeHooks) {
   const executableSource = readFileSync(
     resolve(ROOT, 'packages/design-system/ds-canonical/hooks', hook),
     'utf8',
-  ).replace(/^\s*(?:#|\/\/).*$/gm, '')
+  ).replace(/^\s*#.*$/gm, '')
   assert.doesNotMatch(
     executableSource,
     /\b(?:GOVERNANCE_TOOL_INPUT|CLAUDE_TOOL_INPUT)\b/,

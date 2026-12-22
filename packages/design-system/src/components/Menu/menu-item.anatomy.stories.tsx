@@ -10,6 +10,7 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 // Avatar is now passed as AvatarData (data object), rendered internally by MenuItem
 
@@ -139,7 +140,7 @@ const MenuContainer = ({ children, width = 320 }: { children: React.ReactNode; w
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="選單列結構" description="前綴可放勾選框，再選一種圖示、頭像或自訂內容。中間放名稱和說明，右側放標記或操作。">
         <div className="flex flex-col gap-4">
@@ -161,9 +162,7 @@ export const Overview = {
                     : { borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel>
-              名稱與說明各預設一行。名稱太長時，先截斷名稱，保留旁邊的標記。
-            </SpecLabel>
+            <DocText>名稱與說明各預設一行。名稱太長時，先截斷名稱，保留旁邊的標記。</DocText>
           </div>
 
           {/* Prefix alignment modes */}
@@ -232,7 +231,7 @@ export const Overview = {
           </DocTable>
         <DocText>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</DocText>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -413,14 +412,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} /></div>
               </div>
             </div>
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -565,11 +564,11 @@ export const ColorMatrix = {
         </MenuContainer>
         <div className="flex flex-col gap-0.5">
           <SpecLabel className="inline-flex items-center gap-1">
-            <span className="text-fg-muted w-7 shrink-0">text</span>
+            <span className="w-7 shrink-0">text</span>
             <span className="font-mono text-fg-secondary">--fg-muted + font-medium</span>
           </SpecLabel>
           <SpecLabel className="inline-flex items-center gap-1">
-            <span className="text-fg-muted w-7 shrink-0">互動</span>
+            <span className="w-7 shrink-0">互動</span>
             <span className="font-mono text-fg-secondary">pointer-events-none</span>
           </SpecLabel>
         </div>
@@ -586,7 +585,7 @@ export const ColorMatrix = {
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="尺寸與間距" description="單行列高對應 field-height，隨頁面密度調整。">
       {/* Token comparison table */}
       <DocTable>
@@ -601,7 +600,7 @@ export const SizeMatrix = {
             </tr>
             <tr>
               <Td>padding-y</Td>
-              {SIZES.map((sz) => <Td key={sz} mono><SpecLabel tone="secondary">(field-height − 一行文字高度) / 2</SpecLabel></Td>)}
+              {SIZES.map((sz) => <Td key={sz} mono><SpecLabel>(field-height − 一行文字高度) / 2</SpecLabel></Td>)}
             </tr>
             <tr>
               <Td>padding-x</Td>
@@ -660,7 +659,7 @@ export const SizeMatrix = {
 
       {/* Visual preview per size */}
       <div className="flex flex-col gap-4">
-        <SpecLabel tone="secondary" className="font-medium">預覽</SpecLabel>
+        <SpecLabel className="font-medium">預覽</SpecLabel>
         <div className="flex flex-col gap-6">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
@@ -688,7 +687,7 @@ export const SizeMatrix = {
           ))}
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 

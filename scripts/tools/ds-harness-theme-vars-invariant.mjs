@@ -28,6 +28,7 @@ import path from 'node:path'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild } from '../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, dsSourceDir, dsSourceTexts, mountHarness } from '../lib/ds-source-harness.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const STATIC = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length) ?? null
@@ -40,7 +41,7 @@ const AVATAR_SEL = '[data-avatar-size="40"]'
 export function themeVariables(cssTexts) {
   const out = new Set()
   for (const css of cssTexts) {
-    const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const text = maskComments(css, { kind: 'css' })
     for (const m of text.matchAll(/@theme\b[^{]*\{/g)) {
       let depth = 1
       let i = m.index + m[0].length

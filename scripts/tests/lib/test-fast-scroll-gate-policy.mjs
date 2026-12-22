@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -416,6 +416,31 @@ const presentedMean = (seq) => (seq[seq.length - 1][0] - seq[0][0]) / (seq.lengt
   if (!edge) fail++
   console.log(`${edge ? '✓' : '✗'} 畫面推進|凍住 → ${frozen.advanceGapMean}ms(整窗);沒有簽章 → ${noSig.advanceGapMean}(呼叫端必須明說,不可當 0)`)
 }
+// ── 捲動中最長多久沒有新畫面、只剩骨架底多久(2026-12-22,BL-709;lib stillPictureStats)────────────────────
+// 真實逐幀:CI run 51036597044 釘選欄上捲,受測的第一趟。[相對毫秒, 中央區墨跡, 捲動欄簽章末 4 碼]。
+// 2005 → 3160ms 之間送出 8 張,簽章完全相同(骨架底每一列一樣、捲了列高的整數倍),同一段 DOM 的捲動位置一路在走。
+const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], [275, 0.124, 6889], [384, 0.136, 8218], [434, 0.135, 9456], [565, 0.135, 9456], [588, 0.025, 5757], [604, 0.025, 9261], [632, 0.025, 5757], [839, 0.057, 7409], [1048, 0.135, 9456], [1181, 0.056, 7066], [1249, 0.025, 5757], [1452, 0.09, 4347], [1474, 0.025, 5757], [1759, 0.061, 3604], [1778, 0.025, 9261], [1972, 0.025, 5757], [2005, 0.025, 9261], [2228, 0.025, 9261], [2254, 0.025, 9261], [2484, 0.025, 9261], [2497, 0.025, 9261], [2726, 0.025, 9261], [2742, 0.025, 9261], [2926, 0.025, 9261], [2943, 0.025, 9261], [3160, 0.025, 5757], [3356, 0.132, 4121], [3554, 0.132, 4121], [3697, 0.132, 4121]]
+{
+  const toStill = (seq) => seq.map(([ms, centerInk, scrollSig]) => ({ ts: ms / 1000, centerInk, scrollSig }))
+  const cell = (name, got, want) => {
+    const ok = Object.entries(want).every(([k, v]) => (Number.isNaN(v) ? Number.isNaN(got[k]) : Math.round(got[k]) === v))
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} 沒有新畫面|${name} → 最長 ${Math.round(got.stillMaxMs)}ms 沒有新畫面、只剩骨架底 ${got.skeletonOnlyFrames} 張 ${Math.round(got.skeletonOnlyMaxMs)}ms${ok ? '' : `(應為 ${JSON.stringify(want)})`}`)
+  }
+  const real = toStill(SEQ_SKELETON)
+  cell('真實那一趟:畫面一直在動、只是都是骨架', stillPictureStats(real, 3.735), { stillMaxMs: 285, skeletonOnlyFrames: 17, skeletonOnlyMaxMs: 1578 })
+  // 對照:只看簽章的舊算法把同一段讀成停住 1155ms —— 兩個算法真的不同,不是同一件事換名字
+  const bySig = advanceGapStats(real, 3.735).advanceGapMax
+  if (Math.round(bySig) !== 1155) fail++
+  console.log(`${Math.round(bySig) === 1155 ? '✓' : '✗'} 沒有新畫面|同一段只看簽章 → ${Math.round(bySig)}ms(把「都是骨架」讀成「停住」)`)
+  // 反面:有列內容、畫面真的停住,一毫秒都不能少算;合成器在那段送的補畫幀(簽章沒變、有列)不算新畫面
+  cell('有列、真的停 500ms(中間補畫一張)→ 照算 500ms', stillPictureStats(toStill([[0, 0.13, 1], [100, 0.13, 2], [350, 0.13, 2], [600, 0.13, 3]]), 0.7), { stillMaxMs: 500, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
+  // 反面:只剩骨架底而且一張新的都沒送 → 照算,不因為是骨架就放過
+  cell('只剩骨架底、又停住 800ms → 照算 800ms', stillPictureStats(toStill([[0, 0.13, 1], [100, 0.02, 2], [900, 0.02, 2], [1000, 0.13, 3]]), 1.1), { stillMaxMs: 800, skeletonOnlyFrames: 2, skeletonOnlyMaxMs: 900 })
+  cell('停在骨架底直到觀測窗結束 → 骨架底算到窗尾', stillPictureStats(toStill([[0, 0.13, 1], [100, 0.02, 2]]), 2.1), { stillMaxMs: 100, skeletonOnlyFrames: 1, skeletonOnlyMaxMs: 2000 })
+  cell('捲了卻一張新畫面都沒有 → 整個觀測窗', stillPictureStats(toStill([[0, 0.13, 1], [500, 0.13, 1]]), 3), { stillMaxMs: 3000, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
+  cell('舊紀錄沒有簽章 → 量不到(呼叫端要明說,不可當 0)', stillPictureStats([{ ts: 0, centerInk: 0.13 }, { ts: 0.1, centerInk: 0.13 }]), { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN })
+}
 // ── 長工歸因(2026-10-14 R1d;lib/long-frame-attribution.mjs)──────────────────────────────────────────
 // 閘每次跑都印「長工裡的時間花在哪個檔的哪個進入點」。這裡驗:檔名 key 在兩份建置之間對得起來、一個影格拆成的各格
 // 加總 = 影格長度(不重算、不漏算)、量測樁不混進產品程式碼、並排表取中位數、CPU 取樣只算落在長影格裡的樣本。
@@ -518,10 +543,11 @@ else console.log(`✓ 可達性:閘真的消費 classifyRun(${callSites} 個呼�
   const decisionSites = countCallSites(gateSrc, 'refRatioDecision')
   const confirmSites = countCallSites(gateSrc, 'ratioDecisions')
   const advanceSites = countCallSites(gateSrc, 'advanceGapStats')
-  const picksAdvance = /pick: \(r\) => r\.g\?\.advanceGapMean \?\? NaN/.test(gateSrc)
-  const ok = decisionSites >= 1 && confirmSites >= 1 && advanceSites >= 1 && picksAdvance
+  const stillSites = countCallSites(gateSrc, 'stillPictureStats')
+  const picksAdvance = /pick: \(r\) => r\.g\?\.advanceGapMean \?\? NaN/.test(gateSrc) && /relGate\(RATIO_CHECKS\.stillMax\)/.test(gateSrc)
+  const ok = decisionSites >= 1 && confirmSites >= 1 && advanceSites >= 1 && stillSites >= 1 && /pick: \(r\) => r\.g\?\.stillMaxMs \?\? NaN/.test(gateSrc) && picksAdvance
   if (!ok) fail++
-  console.log(`${ok ? '✓' : '✗'} 可達性:refRatioDecision ${decisionSites} 個、ratioDecisions ${confirmSites} 個、advanceGapStats ${advanceSites} 個呼叫點;幀距取畫面推進 ${picksAdvance ? '是' : '否'}`)
+  console.log(`${ok ? '✓' : '✗'} 可達性:refRatioDecision ${decisionSites} 個、ratioDecisions ${confirmSites} 個、advanceGapStats ${advanceSites} 個、stillPictureStats ${stillSites} 個呼叫點;幀距取畫面推進 ${picksAdvance ? '是' : '否'}`)
   // 灰區加量:閘真的問 nextExtraRound、真的用 extraRoundPlan 估與挑份數、真的讀寫共用帳本(覆核:整段拿掉原本照樣全綠)
   const extraSites = Object.fromEntries(['nextExtraRound', 'extraRoundPlan', 'readExtraLedger', 'chargeExtraLedger'].map((n) => [n, countCallSites(gateSrc, n)]))
   // 帳本在 CI 上真的是整個 job 共用的那一份:預設路徑取 $RUNNER_TEMP(拿掉就退回每次呼叫各算一份,上面的序列對照組就是那個後果)
@@ -649,6 +675,21 @@ const CB = {
     ['幀距 1.69×、秩檢定分得開(a893fa72 那三趟)→ 紅,理由寫「秩檢定分得開」不寫「完全分開」', gapRuns([231.8, 232.7, 223.0], [146.5, 131.0, 137.4]),
       (r) => ran(r) && r.status === 1 && /超過硬上限,而且秩檢定分得開/.test(r.out) && !/兩邊完全分開/.test(r.out), '5 對 5 時 p ≤ 0.05 不代表完全分開'],
   ]
+  // 捲動中最長多久沒有新畫面(2026-12-22,BL-709):平均過、最長一次紅。數字都是 CI 真實三趟(依 lib stillPictureStats 從當時存的逐幀紀錄重算)
+  const maxRun = (build, max, mean) => { const r = gapRun(build, mean); return { ...r, g: { ...r.g, stillMaxMs: max } } }
+  const maxRuns = (branch, main, aa, [mb, mm]) => [...branch.map((ms) => maxRun('branch', ms, mb)), ...main.map((ms) => maxRun(NOGIT_REF, ms, mm)), ...aa.map((ms) => maxRun(`${NOGIT_REF}~aa`, ms, mm))]
+  const meanPassed = (r) => /✓ branch\/mouse:畫面推進的幀距平均中位數/.test(r.out)
+  const maxFailed = (r) => /✗ branch\/mouse:捲動中最長多久沒有新畫面/.test(r.out)
+  gapCases.push(
+    ['最長一次 1.31×、完全分開(run 49777724142 滑鼠滾輪:287 / 304 / 273 對 239 / 217 / 220),平均 0.93× → 平均那條過、最長一次紅', maxRuns([287, 304, 273], [239, 217, 220], [218, 220, 247], [93, 100]),
+      (r) => ran(r) && meanPassed(r) && maxFailed(r) && r.status === 1, '平均看不到「中間停一下」,只有這一條看得到'],
+    ['最長一次 1.67×(run 49907116669 滑鼠滾輪:438 / 404 / 428 對 256 / 344 / 219,同一份參考自己差 1.29×),平均 1.03× → 對兩份參考都分得開才紅,這一輪紅', maxRuns([438, 404, 428], [256, 344, 219], [331, 246, 338], [103, 100]),
+      (r) => ran(r) && meanPassed(r) && maxFailed(r) && r.status === 1, 'A/A 不乾淨但兩份參考都紅時不得放行'],
+    ['最長一次 1.31×、同一份程式碼(b87d5db3:227 / 311 / 351 對 237 / 280 / 232,2026-09-19 誤紅的那三趟)→ 綠,落在跑間雜訊內', maxRuns([227, 311, 351], [237, 280, 232], [235, 240, 238], [100, 100]),
+      (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面[^\n]*落在灰區但分不開/.test(r.out), '當年讓這個統計量退場的誤紅不得回來'],
+    ['最長一次 1.58×,但同一份參考自己就差 1.4×、對另一份參考不紅 → 不指控', maxRuns([345, 360, 390], [222, 218, 217], [310, 305, 330], [100, 100]),
+      (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面[^\n]*A\/A 不乾淨/.test(r.out), 'A/A 不乾淨時要兩份參考都紅才紅'],
+  )
   for (const [name, runs, want, why] of gapCases) {
     const r = runGate(runs, GAP_ARGS)
     if (want(r)) console.log(`✓ 行為:${name}`)
@@ -1267,6 +1308,7 @@ const SC_TABLE = [
   ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|中央區最長連續空白 → 照舊(使用者看得到的白不放寬)', ['blank', 'mouse', [false], [true]], SC_STRICT],
   ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|持續空白 → 照舊', ['checkerboard', 'mouse', [false], [true]], SC_STRICT],
   ['舊結構 → 單一捲動盒|連續手勢|長工合計 → 照舊(user 看過的代價只有滑鼠滾輪快捲)', ['longSum', 'gesture', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|最長多久沒有新畫面 → 照舊(user 看過的讀數沒有這一項)', ['stillMax', 'mouse', [false], [true]], SC_STRICT],
   ['舊結構 → 單一捲動盒|釘選欄上滾輪|推進幀距 → 照舊', ['frameGap', 'pinned', [false], [true]], SC_STRICT],
   ['兩邊都是單一捲動盒(上 main 之後分支對 main)→ 照舊', ['longSum', 'mouse', [true], [true]], SC_STRICT],
   ['兩邊都是舊結構 → 照舊', ['frameGap', 'mouse', [false], [false]], SC_STRICT],

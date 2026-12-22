@@ -11,6 +11,7 @@ import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-to
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-keyboard'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
@@ -93,12 +94,9 @@ export interface SegmentedControlProps
 
 /** 目前選中那一項的字:有文字用文字,只有圖示用它的 aria-label(純顯示 / 唯讀用) */
 function selectedItemText(children: React.ReactNode, selected: string): React.ReactNode {
-  for (const child of React.Children.toArray(children)) {
+  for (const child of flattenChildren(children)) {
     if (!React.isValidElement<{ value?: string; children?: React.ReactNode; 'aria-label'?: string }>(child)) continue
-    if (child.type === React.Fragment) {
-      const found = selectedItemText(child.props.children, selected)
-      if (found !== null) return found
-    } else if (child.props.value === selected) {
+    if (child.props.value === selected) {
       return hasSlotContent(child.props.children) ? child.props.children : child.props['aria-label'] ?? selected
     }
   }
@@ -236,6 +234,10 @@ const itemVariants = cva(
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
+    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由選中 > 滑過 > 右邊那一項畫(聚焦的 z-20 只為了焦點框,框色沒變,不換人畫),
+    //   被蓋住的那一項把自己那 1px 整欄裁掉(框與底一起)。只有深色會裁,理由住 styles/base.css `seam-yield-*`
+    '[&:not(:last-child,:hover,[data-state=on])]:seam-yield-right [&:not([data-state=on]):has(+button[data-state=on])]:seam-yield-right',
+    '[button[data-state=on]+&]:seam-yield-left [button:hover+&:not([data-state=on])]:seam-yield-left',
   ],
   {
     variants: {

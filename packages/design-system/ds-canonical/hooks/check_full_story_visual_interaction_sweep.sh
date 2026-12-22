@@ -48,7 +48,7 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
 case "$FILE" in *.json) ;; *) exit 0 ;; esac
 case "$FILE" in *sweep.json|*audit-report.json) ;; *) exit 0 ;; esac
 
-CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
+CONTENT=$(printf '%s' "$INPUT" | jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" 2>/dev/null) \
   || governance_hook_integrity_fail 'full-story sweep report extraction failed'
 # 寫入後才跑,Edit / MultiEdit 只收到改到的片段(不是合法 JSON)→ 判磁碟上寫完的整份報告。
 EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \

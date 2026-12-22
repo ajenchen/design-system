@@ -60,9 +60,13 @@ import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRo
 import { evaluateDsDevWarnings, loadDsDevWarningRegistry, parseDsDevWarningClaims, validateDsDevWarningRecords } from '../../audit-consumer-a11y.mjs'
 // T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
 import * as rowMove from '../../../packages/design-system/src/components/DataTable/lib/row-move.ts'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '../../..')
+/** 原始碼規則只看程式:註解換成空白(判法住 scripts/lib/source-comments.mjs)、空行拿掉 */
+const dropBlank = (code) => code.split('\n').filter((l) => l.trim()).join('\n')
+const codeLines = (src) => dropBlank(maskComments(src, { kind: 'tsx' }))
 // `--build=<dir>`(預設 storybook-static):量另一份建置。給對照組用 —— 在建置的**複本**上注入違規 / 拔檔,
 // 不必動工作樹裡的 storybook-static(別的閘與 agent 正在讀它)。
 const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--build='))?.slice('--build='.length) ?? 'storybook-static')
@@ -1029,6 +1033,14 @@ const px = (img, x, y) => {
 const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
 
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`, '[data-datatable-panel="center"]')
+// 截圖只拍得到視窗裡的東西:視窗拉到整頁那麼高,兩張表才都整張在裡面(2026-12-22 run 51036597044:範例頁變高,第二張表的下半截落在
+// 視窗外,取樣點讀到 undefined → 色差 NaN,被判成凍結線沒畫)。量完還原
+const prevViewI13 = page.viewportSize()
+const pageHeightI13 = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
+if (pageHeightI13 > prevViewI13.height) {
+  await page.setViewportSize({ width: prevViewI13.width, height: pageHeightI13 })
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
+}
 
 // 幾何:表頭列群組(底線的宿主)、列區外層(邊界線的宿主)、釘選面板寬。
 const geom = await page.evaluate(() => {
@@ -1061,7 +1073,9 @@ const scanLine = (img, ox, oy, pts, refPts) => {
   const off = refPts.map(([x, y]) => px(img, x - ox, y - oy))
   const drift = Math.max(...on.map((p) => dist(p, on[0])))
   const contrast = Math.min(...on.map((p, i) => dist(p, off[i])))
-  return { drift, contrast, n: on.length }
+  // 取樣點落在截圖外 = 沒量到,不是線沒畫(照樣紅,但訊息要說對)
+  const outside = [...on, ...off].filter((p) => p.some((v) => v === undefined)).length
+  return { drift, contrast, n: on.length, outside }
 }
 
 // 「每張表都真的量到表頭底線」本身是一條斷言(2026-11-05 審查 D5 同族,M37 第八形「沒量到 ≠ 沒事」):
@@ -1136,10 +1150,11 @@ for (const g of geom) {
       onPts.push([lineX, y]); offPts.push([lineX + refDx, y])
     }
     const b = scanLine(img2, ox2, oy2, onPts, offPts)
-    record('I13b', `表格 ${g.table} ${side} 凍結邊界線從表頭頂畫到表身捲動盒底(水平捲軸上緣,${b.n} 點)`, b.drift <= 12, `取樣點最大色差 ${b.drift}(>12 = 有一段沒畫出來)`)
+    record('I13b', `表格 ${g.table} ${side} 凍結邊界線從表頭頂畫到表身捲動盒底(水平捲軸上緣,${b.n} 點)`, b.drift <= 12, b.outside ? `${b.outside} 個取樣點落在截圖外 = 沒量到(表格不在視窗裡),不是線沒畫` : `取樣點最大色差 ${b.drift}(>12 = 有一段沒畫出來)`)
     record('I13c', `表格 ${g.table} ${side} 凍結邊界線與相鄰底色可分辨`, b.contrast >= 4, `最小對比 ${b.contrast}`)
   }
 }
+await page.setViewportSize(prevViewI13)
 
 // ── I12:水平捲軸只吃掉 center 的高度,pinned 區必須補等高(2026-09-03,同一根因的縱軸孿生)──
 // center body 自己有 overflow-x:auto,捲軸佔掉它 15px 高;pinned 區沒有捲軸 →
@@ -2801,7 +2816,7 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   // 原始碼(2026-12-17,I53 (f)):表格的 DndContext 把 dnd-kit 的版面位移補償關掉(autoScroll 傳 DND_AUTO_SCROLL、該常數 layoutShiftCompensation: false)。
   // 對照組:拿掉 autoScroll 那一行、把 false 改回 true,規則式都必須不成立。
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const code = (t) => t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+  const code = codeLines
   const holds = (t) => /const DND_AUTO_SCROLL = \{ layoutShiftCompensation: false \} as const/.test(code(t)) && /<DndContext\b[\s\S]{0,4000}?\bautoScroll=\{DND_AUTO_SCROLL\}/.test(code(t))
   record('I53', '原始碼|表格的 DndContext 關掉 dnd-kit 的版面位移補償(被拖的列重新掛上時不把表身拉回去)', holds(src))
   for (const [name, broken] of [
@@ -2822,7 +2837,7 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   // 原始碼:清虛擬捲動尺寸快取只准經 measureKeepingMountedRows(本檔唯一的 .measure() 在它裡面),而且它清完會把仍掛著的列量回真實高度。
   // 對照組:估計值那一處改回直接 measure()、拖曳那一處加回 measure()、輔助函式拿掉量回那一段 —— 三種寫法規則式都必須不成立。
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const code = (t) => t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+  const code = codeLines
   const holds = (t) => /function measureKeepingMountedRows\(v: [^)]*\) \{\s*v\.measure\(\)\s*v\.getVirtualItemForOffset\(0\)\s*for \(const node of v\.elementsCache\.values\(\)\) \{[\s\S]*?v\.resizeItem\(index, v\.options\.measureElement\(node, undefined, v\)\)/.test(t)
     && (code(t).match(/\.measure\(\)/g) ?? []).length === 1
     && /^\s*measureKeepingMountedRows\(virtualizer\)$/m.test(t)
@@ -2847,9 +2862,9 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
 //   ③ 圖形(svg / img / 勾選框 / 開關)不得被切一半(完全看得到或完全看不到),也不得畫到格子外;
 //   ④ 字看得到的部分不得畫進格子左右內距(進了內距 = 省略號層比格子內容盒寬,字貼著格線)。
 // 儀器(不成立 = 儀器失效,紅但不指控產品):格寬真的 ≤ I54_COL_WIDTH + 1;每一種畫法至少量到一格;整輪至少有一段字被截(窄得夠);
-//   字型偏移與此無關(不量中線)。
+//   名字、數量、金額用長值(夾具 longValues):短值放得下,數字與金額欄一段被截的字都沒有,綠了也沒量到東西(BL-816);字型偏移與此無關(不量中線)。
 // 對照組(同一輪):注入 `text-overflow: clip`(拿掉省略號)→ ② 必紅;注入 `white-space: normal`(允許換行)→ ① 或 ② 必紅;
-//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅。
+//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅;省略號只設在外層、字自己的區塊不裁 → ② 必紅。
 // 欄寬 = 使用者拖得到的最窄寬(DataTable 原始碼的 `MIN_COLUMN_WIDTH`,讀原始碼、不抄數字):比它更窄的欄只有產品自己寫 minWidth 才會出現
 const I54_COL_WIDTH = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
 if (!(I54_COL_WIDTH > 0)) { console.error('✗ I54 儀器失效:讀不到 DataTable 原始碼的 MIN_COLUMN_WIDTH(改名或搬家了?)'); process.exit(1) }
@@ -2952,7 +2967,7 @@ const I54_CONFIGS = [
   ['sm 唯讀', { size: 'sm', editable: false }],
 ]
 for (const [label, base] of I54_CONFIGS) {
-  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }
+  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, longValues: true, width: 1400 }
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   const wrapCols = i54WrapCols()
   const m = await measureNarrowCells(I54_COLS, wrapCols)
@@ -2973,7 +2988,7 @@ for (const [label, base] of I54_CONFIGS) {
 }
 // 對照組:同一張表注入四種破法,各自必須量到問題(量不到 = 這支量具抓不到它要抓的那件事)
 {
-  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, longValues: true, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   for (const [name, css] of [['拿掉省略號(text-overflow: clip)', '[data-first-line-fixture] *{text-overflow:clip!important}'], ['允許換行(white-space: normal)', '[data-first-line-fixture] *{white-space:normal!important}'],
     ['格內各層不裁切(overflow: visible;只剩格子本身裁 = 硬裁)', '[data-first-line-fixture] [role="cell"] *{overflow:visible!important}'],
     ['省略號設在外層、字自己的區塊不裁切(BL-816 修前數字與金額欄的樣子)', '[data-first-line-fixture] [role="cell"] .truncate{display:block!important;overflow:visible!important;text-overflow:clip!important}[data-first-line-fixture] [role="cell"] :has(>.truncate){display:block!important;overflow:hidden!important;text-overflow:ellipsis!important}']]) {
@@ -3837,7 +3852,7 @@ const measureSharedInvariant = () => page.evaluate(() => {
   const fontHolds = (t) => {
     // 只看程式、不看註解(註解會寫「修前只聽 fonts.ready」這種沿革)
     // 三區觀察者那個 effect = 依賴 [rowsMayGrow, multiRegion, syncSharedRowHeights] 的那一個;單盒結構(BL-011 B)觀察者帶 entries 只認寬變,不綁觀察者寫法、只取 effect 範圍
-    const effect = (t.match(/React\.useEffect\(\(\) => \{\n\s*if \(!rowsMayGrow \|\| !multiRegion\) return[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '').replace(/\/\/.*$/gm, '')
+    const effect = (maskComments(t, { kind: 'tsx' }).match(/React\.useEffect\(\(\) => \{\n\s*if \(!rowsMayGrow \|\| !multiRegion\) return[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '')
     return /fonts\?\.addEventListener\('loadingdone', onFontsLoaded\)/.test(effect) && /fonts\?\.removeEventListener\('loadingdone', onFontsLoaded\)/.test(effect)
       && !/fonts\??\.ready/.test(effect) && !/requestAnimationFrame|setInterval|setTimeout/.test(effect)
   }
@@ -3845,6 +3860,8 @@ const measureSharedInvariant = () => page.evaluate(() => {
   for (const [name, broken] of [
     ['拿掉 cleanup 的 removeEventListener', src.replace("fonts?.removeEventListener('loadingdone', onFontsLoaded); ", '')],
     ['改回只聽 fonts.ready', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", 'void document.fonts?.ready.then(onFontsLoaded)')],
+    // 註解記號在字串裡、違規在後面(BL-817 同族):以前從 'image/*' 剝到 effect 裡下一個註解結尾,多聽的那一條看不到
+    ['字串裡有註解記號、後面另聽 fonts.ready', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", "fonts?.addEventListener('loadingdone', onFontsLoaded); const accept = 'image/*'; void document.fonts?.ready.then(onFontsLoaded); /* 說明 */")],
     ['改成每幀輪詢', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", "fonts?.addEventListener('loadingdone', onFontsLoaded); const poll = () => { onFontsLoaded(); requestAnimationFrame(poll) }")],
   ]) record('I15', `字型晚到|原始碼對照組|${name}後規則式必須不成立`, broken !== src && !fontHolds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   console.log('\n--- I15 字型晚到(BL-513)---')
@@ -4823,7 +4840,7 @@ for (const [storyName, label, steps] of [
   //   (2) 第一版改用 `ro.observe` 當錨,但**先切窗、後剝註解**,於是被檔案上方那句
   //       「原本 `ro.observe(el)` …」的**註解**騙走錨點,三條斷言一起假紅。
   // 現行:**先剝註解、再找錨點**,而且找不到錨點就當場 FAIL(fail closed)。
-  const code = src.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
+  const code = codeLines(src)
   const roIdx = code.indexOf('ro.observe')
   record('I27a', '找得到 ResizeObserver 的 observe 呼叫(找不到 = 這條閘根本沒驗到東西)',
     roIdx >= 0, roIdx < 0 ? 'person-display.tsx 內找不到 ro.observe' : 'ok')
@@ -7151,7 +7168,7 @@ function i61Measure(scope) {
       const s = t.indexOf('const rowDropCollisionDetection: CollisionDetection = React.useCallback(')
       const e = s >= 0 ? t.indexOf('}, [parentMap])', s) : -1
       if (s < 0 || e < 0) return ''
-      const code = t.slice(s, e).split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n')
+      const code = dropBlank(maskComments(t, { kind: 'tsx' }).slice(s, e))
       const k = code.indexOf('if (!cursor) {'); const close = k >= 0 ? code.indexOf('\n    }\n', k) : -1
       return close > k ? code.slice(close) : ''
     }
@@ -7186,7 +7203,7 @@ function i61Measure(scope) {
     // dnd-kit 拿它的可捲動祖先(釘選面板 overflow hidden)決定自動捲動誰 → 拖到頂邊不往上捲。瀏覽器面由 G2 量(列拖曳 × 虛擬捲動 story
     // 有 DS 自動補的 ⋯ 欄 = 右側釘選區;修前 build 實跑 G2「自動捲動沒捲到頂(scrollTop = 2028)」);這裡守原始碼,對照組 = 加回 useDroppable。
     const mirrorBody = (t) => { const s = t.indexOf('function MirrorRowProvider('); const e = s >= 0 ? t.indexOf('\n}\n', s) : -1; return s >= 0 && e > s ? t.slice(s, e) : '' }
-    const mirrorHolds = (t) => { const b = mirrorBody(t).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n'); return b.length > 0 && !/\buse(Droppable|Draggable|Sortable)\(/.test(b) }
+    const mirrorHolds = (t) => { const b = mirrorBody(maskComments(t, { kind: 'tsx' })); return b.length > 0 && !/\buse(Droppable|Draggable|Sortable)\(/.test(b) }
     record('G', '原始碼|MirrorRowProvider(釘選區的列)不掛 useDroppable / useDraggable / useSortable', mirrorHolds(src), mirrorBody(src) ? '' : '找不到 MirrorRowProvider(儀器失效)')
     const MIRROR_ANCHOR = '  const ctxValue: SortableRowCtxValue = React.useMemo(() => ({\n    setNodeRef: mirrorRowNodeRef,'
     const mirrorBroken = src.replace(MIRROR_ANCHOR, `  const droppable = useDroppable({ id: 'x', data: { type: 'row' } })\n${MIRROR_ANCHOR.replace('mirrorRowNodeRef', 'droppable.setNodeRef')}`)

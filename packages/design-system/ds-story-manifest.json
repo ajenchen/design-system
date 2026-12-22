@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T09:04:40.156Z"
+    "generatedAt": "2026-12-22T12:13:49.857Z"
   },
   "components": {
     "accordion": {
@@ -384,8 +384,10 @@
         "展示": [
           "design-system-components-carousel-展示--homepage-hero-banner",
           "design-system-components-carousel-展示--product-image-gallery",
+          "design-system-components-carousel-展示--bright-photos",
           "design-system-components-carousel-展示--customer-reviews",
-          "design-system-components-carousel-展示--vertical-dots-clear-arrows"
+          "design-system-components-carousel-展示--vertical-dots-clear-arrows",
+          "design-system-components-carousel-展示--theme-covers-whole-carousel"
         ],
         "設計規格": [
           "design-system-components-carousel-設計規格--overview",
@@ -2088,5 +2090,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1136
+  "totalStories": 1138
 }

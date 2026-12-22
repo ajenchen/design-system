@@ -99,6 +99,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 // @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:24 「上次 prune 超過 180 天」
@@ -252,12 +253,9 @@ function commentWindow(lines, i, markerCol) {
   return out.join('\n')
 }
 
-// 程式碼行的「註解部分」:同行 `//` 之後;整行是註解時回整行;找不到回空字串
-function trailingComment(line) {
-  const t = line.trim()
-  if (/^(\/\/|\*|\/\*)/.test(t)) return t
-  const idx = line.indexOf('//')
-  return idx >= 0 ? line.slice(idx) : ''
+// 程式碼行的「註解部分」:這一行最後一段程式之後的字(code = 同一行、註解換成等長空白);沒有註解回空字串
+function trailingComment(line, code) {
+  return line.slice(code.trimEnd().length).trim()
 }
 function precedingComments(lines, i, max = 3) {
   const out = []
@@ -304,6 +302,8 @@ export function scanText(text, rel, { scope = 'content' } = {}) {
   }
 
   const markerRe = scope === 'script' ? SCRIPT_MARKER_RE : CODE_MARKER_RE
+  // 轉型只算程式裡的;註解的判法住 scripts/lib/source-comments.mjs(以前從第一個 // 切斷,網址後面同一行的轉型看不到,BL-817 同族)
+  const code = isTsLike(rel) && text.search(CAST_RE) >= 0 ? maskComments(text, { path: rel }).split('\n') : null
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]
     for (const m of l.matchAll(markerRe)) {
@@ -311,12 +311,9 @@ export function scanText(text, rel, { scope = 'content' } = {}) {
       const family = marker.startsWith('@ts-') ? 'ts' : marker.startsWith('eslint-disable') ? 'eslint' : marker.startsWith('@') ? 'escape' : 'cq'
       push(family, marker, i, commentWindow(lines, i, m.index + m[0].length - marker.length))
     }
-    if (isTsLike(rel)) {
-      const t = l.trim()
-      if (/^(\/\/|\*|\/\*|\{\/\*)/.test(t)) continue
-      const codePart = l.replace(/\/\/.*$/, '')
-      for (const m of codePart.matchAll(CAST_RE)) {
-        const window = [...precedingComments(lines, i), trailingComment(l)].filter(Boolean).join('\n')
+    if (code) {
+      for (const m of code[i].matchAll(CAST_RE)) {
+        const window = [...precedingComments(lines, i), trailingComment(l, code[i])].filter(Boolean).join('\n')
         if (CQ_RE.test(window)) continue          // 已有 any-allow / code-quality-allow 註解 → 那條註解才是豁免記錄,不重複計
         push('cast', m[1], i, window)
       }

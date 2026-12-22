@@ -40,6 +40,7 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 // Issue 3 cleanup(2026-05-10):ScrollArea / ButtonDivider / ItemPrefix / ItemLabel /
 // ItemInlineActionButton / ROW_PADDING_BY_SIZE / cn / DnD / dragSourceStyle imports retired —
 // 全 column visibility row state machine 移到 <DataTableColumnVisibilityPanel> primitive。
@@ -56,6 +57,7 @@ import { InFieldWidthFixture } from './_in-field-width-fixture'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { productCatalog } from '@/design-system/stories-helpers/data/product-catalog'
 import { orderColumns, ORDER_ROWS, type OrderRow } from '@/design-system/stories-helpers/data/order-table'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const SELLERS: PersonData[] = [
   { name: 'Alice Wonderland Wang', avatarUrl: demoPersonPhoto('Alice Wonderland Wang', 128), description: 'Sales｜Tokyo｜EMP-1001', status: 'online', statusMessage: '出差中,週四回。緊急請聯絡 @bob 代理。', id: 'AWW001', employeeNumber: 'EMP-1001', fields: [{ label: '部門', value: 'Sales / APAC' }, { label: '時區', value: 'JST (GMT+9)' }] },
@@ -379,10 +381,10 @@ export const ColumnReorder: Story = {
       })
     }
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-5xl">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup className="max-w-5xl">
+        <ExampleCaption>
           拖曳欄名，等指示線出現在目標欄左側或右側再放開。<strong>SKU 鎖定</strong>在第一欄，無法移動，也不能當作落點。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={lockedCols}
           data={sampleData}
@@ -391,7 +393,7 @@ export const ColumnReorder: Story = {
           enableColumnReorder
           onColumnReorder={handleColumnReorder}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -522,7 +524,7 @@ function CellHoverActionsDemo() {
     <div className="flex max-w-3xl flex-col gap-[var(--layout-space-loose)]">
       {/* 標題會換行:每一列從第一行對齊比較好讀(自訂格不算換行欄,不寫會整列置中) */}
       <DataTable columns={cols} data={TEAM_DOCS} maxHeight="none" verticalAlign="top" getRowId={(r) => r.id} />
-      <output className="text-caption text-fg-secondary">{log.length ? log.join('、') : '還沒有按過鈕'}</output>
+      <output><SpecLabel>{log.length ? log.join('、') : '還沒有按過鈕'}</SpecLabel></output>
     </div>
   )
 }
@@ -698,7 +700,7 @@ export const RowHeightMiddleWrapExpenses: Story = {
 // 2026-12-10 → 12-12 這一支曾不傳 standardRowHeight(BL-397);量測在 test-only 夾具 _first-line-fixture.tsx(data-table-invariants I50–I52),
 // 這一支本身另由 I50「有縮圖的範例」量每一列縮圖到上面那條線(第一列 = 表頭線)與到自己分隔線的距離相等、= 公式值;改 x 要一起改那一條。
 // 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中)。
-// 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「4/3 產品照片」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
+// 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「商品縮圖載入前後」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
 // 每張照片都是已看過內容的 seed(對照出處:../Carousel/_carousel-demo.ts LAPTOP_PHOTOS、../AspectRatio/aspect-ratio.stories.tsx),影片標題配照片內容。
 interface VideoAsset { id: string; title: string; summary: string; photoSeed: string; status: { text: string; color: 'green' | 'blue' | 'neutral' }; views: number; uploadedAt: string }
 const VIDEO_ASSETS: VideoAsset[] = [
@@ -934,14 +936,14 @@ export const ContainerHeight: Story = {
 
         <ExampleSection title="在表格內捲動" description="表身上限為 300px。比較下方兩張表，只有資料超出上限時才出現垂直捲軸。">
           <div className="grid grid-cols-2 gap-[var(--layout-space-loose)]">
-            <div className="bg-muted rounded-md p-[var(--layout-space-loose)]">
-              <p className="text-footnote text-fg-muted mb-[var(--layout-space-tight)]">3 筆資料</p>
+            <ExampleGroup className="bg-muted rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+              <ExampleCaption>3 筆資料</ExampleCaption>
               <DataTable columns={baseColumns} data={sampleData.slice(0, 3)} maxHeight={300} />
-            </div>
-            <div className="bg-muted rounded-md p-[var(--layout-space-loose)]">
-              <p className="text-footnote text-fg-muted mb-[var(--layout-space-tight)]">50 筆資料</p>
+            </ExampleGroup>
+            <ExampleGroup className="bg-muted rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+              <ExampleCaption>50 筆資料</ExampleCaption>
               <DataTable columns={baseColumns} data={manyRows} maxHeight={300} />
-            </div>
+            </ExampleGroup>
           </div>
         </ExampleSection>
       </ExampleStack>
@@ -1247,11 +1249,11 @@ export const InlineEdit: Story = {
       setData((prev) => prev.map((row) => row.sku === rowId ? { ...row, [colId]: value } : row))
     }
     return (
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
+      <ExampleGroup>
+        <ExampleCaption>
           點品名或單價開始修改，按 Enter 儲存，按 Esc 取消。SKU 唯讀。
           點 Available 切換供貨狀態。點 Supplier 會開啟連結，按鉛筆才會修改網址。PRD-004 的網址由採購部維護，只能開啟。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={editableColumns}
           data={data}
@@ -1261,7 +1263,7 @@ export const InlineEdit: Story = {
           getRowId={(row) => row.sku}
           onCellCommit={handleCommit}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -1642,12 +1644,12 @@ export const InlineEditWithSpreadsheetOverlay: Story = {
       setData((prev) => prev.map((row) => row.sku === rowId ? { ...row, [colId]: value } : row))
     }
     return (
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
+      <ExampleGroup>
+        <ExampleCaption>
           點品名選取儲存格，再點一次編輯。用方向鍵移動，按住 Shift 點另一格選取範圍。
           直接點勾選框或連結會立即操作，點格內空白處則先選格。按鉛筆修改網址，PRD-004 的網址唯讀。
           選到連結或勾選框時，按 Enter 或 F2 移入，按 F2 或 Esc 回到儲存格。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={editableColumns}
           data={data}
@@ -1660,7 +1662,7 @@ export const InlineEditWithSpreadsheetOverlay: Story = {
           getRowId={(row) => row.sku}
           onCellCommit={handleCommit}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -1753,7 +1755,7 @@ function CellErrorsDemo({ singleLine = false, children }: { singleLine?: boolean
     })
   }
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
+    <ExampleGroup className="max-w-4xl">
       {children}
       <DataTable
         columns={editableColumns}
@@ -1765,7 +1767,7 @@ function CellErrorsDemo({ singleLine = false, children }: { singleLine?: boolean
         onCellCommit={handleCommit}
         cellErrors={cellErrors}
       />
-    </div>
+    </ExampleGroup>
   )
 }
 
@@ -1773,9 +1775,9 @@ export const CellErrors: Story = {
   name: '欄位錯誤訊息',
   render: () => (
     <CellErrorsDemo>
-      <p className="text-caption text-fg-muted">
+      <ExampleCaption>
         只有出錯的列會加高。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。
-      </p>
+      </ExampleCaption>
     </CellErrorsDemo>
   ),
 }
@@ -1786,10 +1788,10 @@ export const CellErrorsFixedRowOverride: Story = {
   tags: ['test-only'],
   render: () => (
     <CellErrorsDemo singleLine>
-      <p className="text-caption text-fg-muted">
+      <ExampleCaption>
         每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,
         列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
-      </p>
+      </ExampleCaption>
     </CellErrorsDemo>
   ),
 }
@@ -1853,12 +1855,12 @@ export const NestedRows: Story = {
   render: () => {
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({ 'task-1': true, 'task-1-1': true })
     return (
-      <div>
+      <ExampleGroup>
         {/* 實作:forward TanStack getSubRows;縮排共用 --tree-indent-{sm,md,lg} token(跨 TreeView
             設計語言);chevron click stopPropagation 不觸發 row select。 */}
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
+        <ExampleCaption>
           點列首的三角形展開或收合子任務。要選取整列，請勾選左側方框。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={NESTED_COLUMNS}
           data={NESTED_DATA}
@@ -1872,7 +1874,7 @@ export const NestedRows: Story = {
             onExpandedChange: setExpanded as any,
           }}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -1883,10 +1885,10 @@ export const NestedRowsExpanderHoverState: Story = {
   render: () => {
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
     return (
-      <div className="max-w-3xl p-6">
-        <p className="text-caption text-fg-secondary mb-3">
+      <ExampleGroup className="max-w-3xl p-6">
+        <ExampleCaption>
           真實滑鼠停在第一列的展開鈕，驗證弱化圖示只前進一階到次要文字色。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={NESTED_COLUMNS}
           data={NESTED_DATA}
@@ -1899,7 +1901,7 @@ export const NestedRowsExpanderHoverState: Story = {
             onExpandedChange: setExpanded as any,
           }}
         />
-      </div>
+      </ExampleGroup>
     )
   },
   play: ({ canvasElement }) => {
@@ -2573,15 +2575,15 @@ function ProductSelection({ mode }: { mode: 'single' | 'multi' }) {
   const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
   const data = React.useMemo(() => mode === 'single' ? sampleData : generateLargeData(15), [mode])
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
-      <p className="text-caption text-fg-muted">
+    <ExampleGroup className="max-w-4xl">
+      <ExampleCaption>
         {mode === 'single' ? '點另一列的單選鈕，原先的選取會自動取消。' : (
           <>
             勾選第一列，按住 <kbd>Shift</kbd> 勾選第五列，或移到第五列勾選框後按 <kbd>Shift</kbd> 加空白鍵，即可選取前五列。
             按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。
           </>
         )}
-      </p>
+      </ExampleCaption>
       <DataTable
         columns={baseColumns}
         data={data}
@@ -2591,7 +2593,7 @@ function ProductSelection({ mode }: { mode: 'single' | 'multi' }) {
         onSelectionChange={setSelection}
         getRowId={(row) => row.sku}
       />
-    </div>
+    </ExampleGroup>
   )
 }
 
@@ -2633,10 +2635,10 @@ export const SelectionWithoutSelectAll: Story = {
     const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
     const rows = category === 'all' ? APPROVAL_REQUESTS : APPROVAL_REQUESTS.filter((r) => r.category === category)
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup className="max-w-4xl">
+        <ExampleCaption>
           不同類別的單據有不同簽核流程。選「全部」時，可逐列勾選或按住 <kbd>Shift</kbd> 選一段。先選定類別，才能用表頭或快捷鍵全選。
-        </p>
+        </ExampleCaption>
         <SegmentedControl
           size="sm"
           aria-label="單據類別"
@@ -2660,7 +2662,7 @@ export const SelectionWithoutSelectAll: Story = {
           onSelectionChange={setSelection}
           getRowId={(row) => row.id}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -2671,10 +2673,10 @@ export const SelectionDisabledRows: Story = {
   render: () => {
     const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup className="max-w-4xl">
+        <ExampleCaption>
           缺貨商品（Out of stock）的勾選框會停用。試著全選，這些列仍會保留在清單中，但不會被選取。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={baseColumns}
           data={sampleData}
@@ -2685,7 +2687,7 @@ export const SelectionDisabledRows: Story = {
           getRowId={(row) => row.sku}
           isRowSelectable={(row) => row.stock !== 'Out of stock'}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -3182,9 +3184,9 @@ const FilterPanelLabelsAndLimitHarness = () => {
       </ExampleSection>
 
       <ExampleSection data-testid="filter-limit-prefill" title="Prefill at capacity">
-        <p data-testid="prefill-consumed" className="text-caption text-fg-secondary mb-[var(--layout-space-tight)]">
+        <SpecLabel as="p" data-testid="prefill-consumed" className="mb-[var(--layout-space-tight)]">
           Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
-        </p>
+        </SpecLabel>
         <Popover><DataTableFilterPanel
           columns={[...FILTER_COLUMNS_ENGLISH]}
           value={prefillValue}
@@ -3296,10 +3298,10 @@ export const RowDragInteractive: Story = {
       })
     }
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-3xl">
-        <p className="text-caption text-fg-muted">
+      <ExampleGroup className="max-w-3xl">
+        <ExampleCaption>
           拖曳列左側的把手。指示線會橫跨 SKU 到 Updated，標出這一列的新位置。放開後，其他列才會移動。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={columnsWithPrice}
           data={list}
@@ -3310,7 +3312,7 @@ export const RowDragInteractive: Story = {
           enableRowDrag
           onRowReorder={handleReorder}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }
@@ -3539,7 +3541,7 @@ export const ColumnMenuItems: Story = {
               enableColumnResize
               onColumnFilterTrigger={setFilterColumn}
             />
-            <p data-filter-requested={filterColumn ?? ''} className="mt-2 text-body text-fg-secondary">{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</p>
+            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''} className="mt-[var(--layout-space-tight)]">{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
           </div>
         </ExampleSection>
         <ExampleSection title="I18nProvider" description="只包 I18nProvider:字串鍵(升冪 / 降冪 / 隱藏欄位)換掉,其餘照 DS 預設">
@@ -3588,12 +3590,12 @@ export const RowDragWithVirtualization: Story = {
       })
     }
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-3xl">
+      <ExampleGroup className="max-w-3xl">
         {/* 實作:enableRowDrag 自動拉高 overscan ≥ 5;被拖的那一列不量列高、其他列拖曳中照常量(2026-12-02 BL-175 撤掉 v3 的
             「drag 期間 freeze measureElement」);snapToCursorModifier 讓 ghost 對齊游標(不鎖軸)。 */}
-        <p className="text-caption text-fg-muted">
+        <ExampleCaption>
           這裡有 200 筆商品。拖住一列移到表格下緣，等清單捲到目標位置，看到指示線後放開。
-        </p>
+        </ExampleCaption>
         <DataTable
           columns={baseColumns}
           data={list}
@@ -3602,7 +3604,7 @@ export const RowDragWithVirtualization: Story = {
           enableRowDrag
           onRowReorder={handleReorder}
         />
-      </div>
+      </ExampleGroup>
     )
   },
 }

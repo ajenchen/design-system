@@ -11,6 +11,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/設計規格',
@@ -85,7 +86,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy — Trigger -> Content -> Items */}
       <ExampleSection title="按鈕、浮層與選項" description="Trigger 開啟 Content。所有選項沿用浮層的尺寸，選單列由 MenuItem 排版。">
         <div className="flex gap-8 items-start">
@@ -145,7 +146,7 @@ export const Overview = {
           {(Object.keys(ITEM_TYPE_DESC) as ItemTypeKey[]).map((t) => (
             <div key={t} className="flex items-center gap-4">
               <SpecLabel className="w-28 shrink-0 font-mono font-medium">{t}</SpecLabel>
-              <SpecLabel tone="secondary">{ITEM_TYPE_DESC[t]}</SpecLabel>
+              <SpecLabel>{ITEM_TYPE_DESC[t]}</SpecLabel>
             </div>
           ))}
         </div>
@@ -189,7 +190,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -338,16 +339,16 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">
+            <ExampleCaption>
               py = (field-height − 一行文字高度) / 2 — 單行時總高度等於同 size 的 Button / Input
-            </SpecLabel>
+            </ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -483,7 +484,7 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleStack>
         <ExampleSection title="選項的狀態色彩" description="對照各種選項的背景和文字色。切換深色模式時，色塊會一起更新。">
     {/* Item / Checkbox */}
@@ -517,7 +518,7 @@ export const ColorMatrix = {
                     {isCheckboxSelected && (
                       <SpecLabel as="div" className="flex items-center gap-1 mt-1">
                         <span className="w-3 h-3 rounded-md shrink-0 bg-primary border border-black/10" />
-                        <span className="text-fg-muted">checkbox: bg-primary</span>
+                        <span>checkbox: bg-primary</span>
                       </SpecLabel>
                     )}
                   </Td>
@@ -579,7 +580,7 @@ export const ColorMatrix = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -723,7 +724,7 @@ const AnimationFrame = ({
           <div className="px-3 py-1.5 text-error">刪除</div>
         </div>
       </div>
-      <SpecLabel tone="secondary">{desc}</SpecLabel>
+      <SpecLabel>{desc}</SpecLabel>
     </div>
   )
 }
@@ -774,10 +775,9 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <SpecLabel as="div" className="flex flex-col gap-2 max-w-[280px]">
-          <div>打開「檔案操作」，滑過「匯出為」。</div>
-          <div>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</div>
-        </SpecLabel>
+        <ExampleSection paragraph className="max-w-[280px]" description="打開「檔案操作」，滑過「匯出為」。">
+          <DocText>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</DocText>
+        </ExampleSection>
       </div>
     </ExampleSection>
 
@@ -813,9 +813,9 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <SpecLabel as="div" className="flex flex-col gap-2 max-w-[280px]">
-          <div>連續勾選兩項，觀察「欄位」按鈕上的數字。</div>
-        </SpecLabel>
+        <div className="max-w-[280px]">
+          <DocText>連續勾選兩項，觀察「欄位」按鈕上的數字。</DocText>
+        </div>
       </div>
     </ExampleSection>
 

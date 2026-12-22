@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SelectMenu/設計原則',
@@ -22,7 +22,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>若要先組好幾個條件，按「套用」才更新結果，用 Popover 面板保留尚未送出的選擇。拖曳排序或逐列編輯也用面板。</p>
+        <DocText>若要先組好幾個條件，按「套用」才更新結果，用 Popover 面板保留尚未送出的選擇。拖曳排序或逐列編輯也用面板。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

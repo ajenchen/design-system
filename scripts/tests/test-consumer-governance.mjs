@@ -1631,6 +1631,34 @@ suite: try {
     }
     console.log('✅ positive/negative: a class that produces no style cannot be recorded; only the same class in the same file already recorded by the token registry check is not blocked twice; entries from older releases are pruned')
   }
+  {
+    // 檢查的固定說明行改過字(BL-818):上一版登記的舊字照新字比 → 升級不擋,下一次 --prune 寫成新字;
+    // 對照:同一格多一行沒列在清單上的舊字 → 照擋(不是整格放行)。
+    const current = readFileSync(debtBaselinePath)
+    const withLine = (text) => {
+      const baseline = JSON.parse(current.toString('utf8'))
+      const entry = baseline.entries.find((item) => item.file.endsWith('LegacyInvoiceTable.tsx') && item.hook === 'check_consumer_app_invariants.sh')
+      if (!entry) throw new Error('the fixture needs a recorded check_consumer_app_invariants.sh cell')
+      const item = { fingerprint: createHash('sha256').update(text).digest('hex').slice(0, 16), text, registration: entry.items[0].registration }
+      entry.items = [...entry.items, item].sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
+      baseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries })).digest('hex')
+      return JSON.stringify(baseline, null, 2) + '\n'
+    }
+    const previousRelease = withLine('Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)')
+    writeFileSync(debtBaselinePath, previousRelease)
+    const upgraded = runCheck()
+    if (upgraded.status !== 0 || readFileSync(debtBaselinePath, 'utf8') !== previousRelease) {
+      throw new Error(`debt recorded with the previous wording of a check must not block the upgrade:${upgraded.stdout}\n${upgraded.stderr}`)
+    }
+    const rewritten = runDebt('--prune')
+    if (rewritten.status !== 0 || !readFileSync(debtBaselinePath).equals(current)) {
+      throw new Error(`--prune must rewrite the previous wording to the current one:${rewritten.stdout}\n${rewritten.stderr}`)
+    }
+    writeFileSync(debtBaselinePath, withLine('Per-bug fix paths → a line no release reworded'))
+    expectFailure('GOV-CONTENT-DEBT-002')
+    writeFileSync(debtBaselinePath, current)
+    console.log('✅ positive/negative: debt recorded with the previous wording of a check stays recorded after the wording changes; any other line that is gone still blocks')
+  }
 
   rmSync(legacyRefund)
   const staleBlocked = expectFailure('GOV-CONTENT-DEBT-002')

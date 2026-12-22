@@ -169,7 +169,13 @@
       "fieldSelect": "input:not([type]), input[type=\"text\"], input[type=\"search\"], input[type=\"email\"], input[type=\"url\"], input[type=\"tel\"], input[type=\"number\"], [role=\"searchbox\"], [role=\"combobox\"]",
       "fieldRootSelect": "[data-field-mode]",
       "titleSelect": ":is([data-slot=\"chrome-header\"], [data-app-shell-header]) :is(h1, h2, h3, h4, h5, h6, [role=\"heading\"])",
-      "actionSelect": "button, [role=\"button\"], a[href]"
+      "actionSelect": "button, [role=\"button\"], a[href]",
+      "opener": {
+        "select": "input[aria-haspopup=\"dialog\"]:read-only:not([role=\"combobox\"])",
+        "spec": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題",
+        "quote": "跟旁邊的按鈕用 `gap-2`",
+        "units": 2
+      }
     }
   ]
 }

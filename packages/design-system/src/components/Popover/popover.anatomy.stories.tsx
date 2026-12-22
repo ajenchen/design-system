@@ -5,10 +5,9 @@ import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody } f
 import { EDITABLE_TITLE_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Popover/設計規格',
@@ -23,37 +22,30 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>觸發點與面板</H3>
-        <Desc>按鈕決定面板的位置。標題列提供名稱與關閉按鈕，中間放選項，底部放「清除」與「套用」。</Desc>
+    <ExampleStack>
+      <ExampleSection title="觸發點與面板" description="按鈕決定面板的位置。標題列提供名稱與關閉按鈕，中間放選項，底部放「清除」與「套用」。">
         <div className="flex items-center gap-4">
           <StatusFilterPopover />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <Desc>Popover / PopoverTrigger / PopoverContent 沿用 Radix Popover 的同名 prop（定位 / 開關 / modal 等 props 與 Radix 一致），並接上設計系統 token。唯一例外:PopoverContent 覆寫兩處 a11y 行為(<code>onOpenAutoFocus</code> 讓開啟焦點落 body 首個互動元素、自動接線 <code>aria-labelledby</code>),故行為非全等 Radix，詳「A11y 預設」段。Props 依宣告元件分開寫——定位類(align / side / sideOffset / collisionPadding)寫在 {'<PopoverContent>'} 上,開關 / modal 類(open / onOpenChange / defaultOpen / modal)寫在最外層 {'<Popover>'}(Root)上,× 的讀屏名稱(closeAriaLabel)寫在 {'<PopoverHeader>'} 上;寫錯元件不會生效(見「所屬元件」欄)。完整 API 見 <a href="https://www.radix-ui.com/primitives/docs/components/popover" className="text-primary underline hover:text-primary-hover" target="_blank" rel="noreferrer">Radix Popover 官方文件</a>。</Desc>
-        <ScrollArea>
-          {/* @anatomy-exempt-next: Props 速查表為純文件對照(prop/type/default),非元件資料展示;DataTable 過重 */}
-          <DocTable>
-            <thead><tr><Th>Prop</Th><Th>所屬元件</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>align</Td><Td mono>PopoverContent</Td><Td mono>'start' | 'center' | 'end'</Td><Td mono>'center'</Td><Td>相對觸發點的對齊</Td></tr>
-              <tr><Td mono>side</Td><Td mono>PopoverContent</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>面板優先顯示的方向</Td></tr>
-              <tr><Td mono>sideOffset</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>距觸發點的間隔（px）</Td></tr>
-              <tr><Td mono>collisionPadding</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>與視窗邊緣的最小間距（px）</Td></tr>
-              <tr><Td mono>open / onOpenChange</Td><Td mono>Popover(Root)</Td><Td mono>{'boolean / (o) => void'}</Td><Td mono>—</Td><Td>受控的開關狀態與變更回呼</Td></tr>
-              <tr><Td mono>defaultOpen</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td>非受控時的初始開啟狀態</Td></tr>
-              <tr><Td mono>modal</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td><code>true</code> 時鎖定背景捲動與互動，焦點留在面板內</Td></tr>
-              <tr><Td mono>closeAriaLabel</Td><Td mono>PopoverHeader</Td><Td mono>string</Td><Td mono>「關閉」</Td><Td>右上 × 的讀屏名稱。沒傳時先看 <code>I18nProvider</code> 的 <code>popover.close</code>,再沒有才念「關閉」</Td></tr>
-            </tbody>
-          </DocTable>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
-      </div>
-    </div>
+      <ExampleSection title="Props 速查" description={<>Popover / PopoverTrigger / PopoverContent 沿用 Radix Popover 的同名 prop（定位 / 開關 / modal 等 props 與 Radix 一致），並接上設計系統 token。唯一例外:PopoverContent 覆寫兩處 a11y 行為(<code>onOpenAutoFocus</code> 讓開啟焦點落 body 首個互動元素、自動接線 <code>aria-labelledby</code>),故行為非全等 Radix，詳「A11y 預設」段。Props 依宣告元件分開寫——定位類(align / side / sideOffset / collisionPadding)寫在 {'<PopoverContent>'} 上,開關 / modal 類(open / onOpenChange / defaultOpen / modal)寫在最外層 {'<Popover>'}(Root)上,× 的讀屏名稱(closeAriaLabel)寫在 {'<PopoverHeader>'} 上;寫錯元件不會生效(見「所屬元件」欄)。完整 API 見 <a href="https://www.radix-ui.com/primitives/docs/components/popover" target="_blank" rel="noreferrer">Radix Popover 官方文件</a>。</>}>
+        {/* @anatomy-exempt-next: Props 速查表為純文件對照(prop/type/default),非元件資料展示;DataTable 過重 */}
+        <DocTable>
+          <thead><tr><Th>Prop</Th><Th>所屬元件</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            <tr><Td mono>align</Td><Td mono>PopoverContent</Td><Td mono>'start' | 'center' | 'end'</Td><Td mono>'center'</Td><Td>相對觸發點的對齊</Td></tr>
+            <tr><Td mono>side</Td><Td mono>PopoverContent</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>面板優先顯示的方向</Td></tr>
+            <tr><Td mono>sideOffset</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>距觸發點的間隔（px）</Td></tr>
+            <tr><Td mono>collisionPadding</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>與視窗邊緣的最小間距（px）</Td></tr>
+            <tr><Td mono>open / onOpenChange</Td><Td mono>Popover(Root)</Td><Td mono>{'boolean / (o) => void'}</Td><Td mono>—</Td><Td>受控的開關狀態與變更回呼</Td></tr>
+            <tr><Td mono>defaultOpen</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td>非受控時的初始開啟狀態</Td></tr>
+            <tr><Td mono>modal</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td><code>true</code> 時鎖定背景捲動與互動，焦點留在面板內</Td></tr>
+            <tr><Td mono>closeAriaLabel</Td><Td mono>PopoverHeader</Td><Td mono>string</Td><Td mono>「關閉」</Td><Td>右上 × 的讀屏名稱。沒傳時先看 <code>I18nProvider</code> 的 <code>popover.close</code>,再沒有才念「關閉」</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -125,38 +117,32 @@ export const Inspector: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>面板外觀</H3>
-        <Desc>Popover 和 Dialog 共用背景、邊框、圓角與陰影。</Desc>
-        <DocTable>
-            <thead><tr><Th>層</Th><Th>Token</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              <tr><Td>背景</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td><Td>浮層背景(比 surface 高一階)</Td></tr>
-              <tr><Td>邊框</Td><Td><TokenCell token="--border" display="border-border" /></Td><Td>標準邊框</Td></tr>
-              <tr><Td>文字</Td><Td><TokenCell token="--foreground" display="text-foreground" /></Td><Td>主要文字色</Td></tr>
-              <tr><Td>次要文字</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>說明 / 次要資訊</Td></tr>
-              <tr><Td>圓角</Td><Td mono>rounded-lg(8px)</Td><Td>與 Dialog 同圓角</Td></tr>
-              <tr><Td>陰影</Td><Td mono>--elevation-200</Td><Td>參見 <StoryLink kind="Design System/Tokens/Elevation" name="總覽">Elevation 總覽</StoryLink></Td></tr>
-              <tr><Td>Layout-space</Td><Td mono>data-layout-space="md"</Td><Td>版面間距固定，控制項大小跟隨觸發點所在區域</Td></tr>
-              <tr><Td>標題列與底部列內距</Td><Td mono>px-[loose] py-[tight]</Td><Td>中間區域另依內容調整內距</Td></tr>
-              <tr><Td>Portal z-index</Td><Td mono>z-50</Td><Td>Radix Portal 統一層級,避開一般頁面內容</Td></tr>
-            </tbody>
-          </DocTable>
-      </div>
-    </div>
+    <ExampleSection title="面板外觀" description="Popover 和 Dialog 共用背景、邊框、圓角與陰影。">
+      <DocTable>
+          <thead><tr><Th>層</Th><Th>Token</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            <tr><Td>背景</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td><Td>浮層背景(比 surface 高一階)</Td></tr>
+            <tr><Td>邊框</Td><Td><TokenCell token="--border" display="border-border" /></Td><Td>標準邊框</Td></tr>
+            <tr><Td>文字</Td><Td><TokenCell token="--foreground" display="text-foreground" /></Td><Td>主要文字色</Td></tr>
+            <tr><Td>次要文字</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>說明 / 次要資訊</Td></tr>
+            <tr><Td>圓角</Td><Td mono>rounded-lg(8px)</Td><Td>與 Dialog 同圓角</Td></tr>
+            <tr><Td>陰影</Td><Td mono>--elevation-200</Td><Td>參見 <StoryLink kind="Design System/Tokens/Elevation" name="總覽">Elevation 總覽</StoryLink></Td></tr>
+            <tr><Td>Layout-space</Td><Td mono>data-layout-space="md"</Td><Td>版面間距固定，控制項大小跟隨觸發點所在區域</Td></tr>
+            <tr><Td>標題列與底部列內距</Td><Td mono>px-[loose] py-[tight]</Td><Td>中間區域另依內容調整內距</Td></tr>
+            <tr><Td>Portal z-index</Td><Td mono>z-50</Td><Td>Radix Portal 統一層級,避開一般頁面內容</Td></tr>
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>寬度(PopoverContent width)</H3>
+    <ExampleStack>
+      <ExampleSection title="寬度(PopoverContent width)" description={<>寬度走 <code>PopoverContent</code> 的 <code>width</code>(不用 className 改寬)。實際寬度在「元件檢閱器」切 <code>width</code> 看(288 / 320 / 384)。</>}>
         {/* 2026-11-29 前這裡另放兩顆內容不同的篩選浮層(勾選群組自組、className="w-96" 改寬)示範寬度,與檢閱器的 width 切換重複 → 改成對照表;
             值與用途照 popover.spec.md「邊界案例」寬度(width)那一條 */}
-        <Desc>寬度走 <code>PopoverContent</code> 的 <code>width</code>(不用 className 改寬)。實際寬度在「元件檢閱器」切 <code>width</code> 看(288 / 320 / 384)。</Desc>
         <DocTable>
             <thead><tr><Th>width</Th><Th>寬度</Th><Th>用在</Th></tr></thead>
             <tbody>
@@ -165,34 +151,26 @@ export const SizeMatrix: Story = {
               <tr><Td mono>{"'hug'"}</Td><Td mono>跟內容</Td><Td>由排序、進階篩選等內容決定寬度</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>觸發點與視窗邊緣</H3>
-        <Desc>預設與觸發點相距 8px（<code>sideOffset</code>）。空間不足時自動換邊或移位，與視窗邊緣保持至少 8px（<code>collisionPadding</code>）。</Desc>
-      </div>
-    </div>
+      <ExampleSection title="觸發點與視窗邊緣" description={<>預設與觸發點相距 8px（<code>sideOffset</code>）。空間不足時自動換邊或移位，與視窗邊緣保持至少 8px（<code>collisionPadding</code>）。</>} />
+    </ExampleStack>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>開啟與關閉</H3>
-        <Desc>點擊觸發點後，面板從對應方向滑入，搭配 <code>fade-in</code> 和 <code>zoom-in-95</code>。關閉時只淡出與縮小。</Desc>
-        <ul className="text-caption text-fg-muted list-disc pl-5 space-y-1">
+    <ExampleStack>
+      <ExampleSection title="開啟與關閉" description={<>點擊觸發點後，面板從對應方向滑入，搭配 <code>fade-in</code> 和 <code>zoom-in-95</code>。關閉時只淡出與縮小。</>} paragraph>
+        <TutorialList>
           <li>按 Esc 或按右上角的關閉按鈕收起面板。</li>
           <li>預設仍可捲動背景。點到外部或焦點移出面板時，面板自動收起。</li>
           <li>啟用 <code>modal</code> 時，背景無法操作，焦點鎖在面板內。</li>
-        </ul>
-      </div>
-      <div>
-        <H3>停用、載入與錯誤</H3>
-        <Desc>停用操作時設定觸發按鈕的 <code>disabled</code>。載入中、沒有結果及錯誤訊息則放在 <code>PopoverContent</code> 裡。</Desc>
-      </div>
-    </div>
+        </TutorialList>
+      </ExampleSection>
+      <ExampleSection title="停用、載入與錯誤" description={<>停用操作時設定觸發按鈕的 <code>disabled</code>。載入中、沒有結果及錯誤訊息則放在 <code>PopoverContent</code> 裡。</>} />
+    </ExampleStack>
   ),
 }
 
@@ -224,13 +202,9 @@ function TaskQuickViewPopover({ defaultOpen = false, probeCase, closeAriaLabel }
 export const EditableTitleHeader: Story = {
   name: '可編輯標題的標題列',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>標題可以就地修改時</H3>
-        <Desc>用 <code>InlineEdit</code>（sm、font-medium）取代標題，並在 <code>PopoverHeader</code> 套用 <code>EDITABLE_TITLE_HEADER_SLOT</code>，讓關閉按鈕對齊欄位且不與編輯區重疊。把標題傳給面板的 <code>aria-label</code>。</Desc>
-        <TaskQuickViewPopover />
-      </div>
-    </div>
+    <ExampleSection title="標題可以就地修改時" description={<>用 <code>InlineEdit</code>（sm、font-medium）取代標題，並在 <code>PopoverHeader</code> 套用 <code>EDITABLE_TITLE_HEADER_SLOT</code>，讓關閉按鈕對齊欄位且不與編輯區重疊。把標題傳給面板的 <code>aria-label</code>。</>}>
+      <TaskQuickViewPopover />
+    </ExampleSection>
   ),
 }
 
@@ -239,16 +213,15 @@ export const EditableTitleHeader: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <H3>焦點順序</H3>
-      <ul className="list-disc pl-5">
+    <ExampleSection title="焦點順序" paragraph>
+      <TutorialList>
         <li>開啟時先聚焦內文第一個可操作項目，略過右上角的關閉按鈕。內文沒有可操作項目時，改找底部按鈕，再退回面板本身。</li>
         <li>Tab 與 Shift+Tab 在面板內循環，不論是否啟用 <code>modal</code>。選單類浮層則會在 Tab 時收起。</li>
         <li>按 Esc 關閉並立即把焦點還給觸發點。沒有 PopoverTrigger 時，還給開啟面板的元素。點擊外部關閉時不搶回焦點。</li>
         <li>觸發點有 <code>aria-expanded</code> 與 <code>aria-controls</code>。面板的角色是 <code>dialog</code>，預設透過 <code>aria-labelledby</code> 讀取 PopoverTitle。自訂名稱優先，無標題時請提供 <code>aria-label</code>。</li>
         <li>關閉按鈕先讀 <code>closeAriaLabel</code>，再取 <code>I18nProvider</code> 的 <code>popover.close</code>，預設念「關閉」。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }
 

@@ -67,6 +67,7 @@ import {
   launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const REPO = path.resolve(path.dirname(SELF), '../../..')
@@ -362,7 +363,7 @@ export function judgeHug(trips) {
  * 回 null = 成立;回字串 = 哪一條不成立。只看程式行(整行註解拿掉)。
  */
 export function sourceRuleProblem(source) {
-  const code = source.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+  const code = maskComments(source, { kind: 'tsx' }).split('\n').filter((l) => l.trim()).join('\n')
   const mo = code.indexOf('const mo = new MutationObserver((records) => {')
   const moEnd = mo >= 0 ? code.indexOf('setDensityEpoch((n) => n + 1)', mo) : -1
   if (mo < 0 || moEnd < 0) return '找不到密度觀察者(MutationObserver 回呼裡的 setDensityEpoch((n) => n + 1))'
@@ -496,6 +497,7 @@ export function fakeVirtualCore(mode) {
 
 /** --selftest 的原始碼突變:每一個都必須讓規則式不成立 */
 const SOURCE_MUTANTS = [
+  ['字串裡有註解記號、後面才是註解掉的補償旗標(BL-817 同族:剝註解要認得字串)', (s) => s.replace('if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true', "const glob = 'src/*'; // if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true")],
   ['拿掉補發的 scroll 事件', (s) => s.replace("\n    el?.dispatchEvent(new Event('scroll'))", '')],
   ['錨點改回在 effect 裡當場算(不用切密度那一刻記的)', (s) => s.replace('const own = signalled && signalled.epoch === densityEpochRef.current ? signalled : null', 'const own: typeof signalled = null')],
   ['觀察者不用 scroll 事件當下記的錨點(改回 BL-180 一律當場算)', (s) => s.replace('atEvent && compensatedSinceScrollRef.current ? atEvent : readTopAnchor(', 'false ? atEvent : readTopAnchor(')],

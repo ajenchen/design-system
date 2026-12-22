@@ -7,8 +7,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ScrollArea, ScrollBar } from './scroll-area'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { STRIPE_PRODUCTS, PRODUCT_COLUMNS } from '@/design-system/stories-helpers/data/stripe-products'
 
 const meta: Meta = {
@@ -54,11 +54,9 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>捲動區 ScrollArea</H3>
-        <Desc>外層決定可用尺寸，內容在內層捲動。捲軸疊在內容上方，不會改變欄寬。</Desc>
+      <ExampleSection title="捲動區 ScrollArea" description="外層決定可用尺寸，內容在內層捲動。捲軸疊在內容上方，不會改變欄寬。">
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <DocTable>
+        <DocTable aria-label="ScrollArea 屬性表">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -75,12 +73,11 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>捲軸 ScrollBar</H3>
+      <ExampleSection title="捲軸 ScrollBar">
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <DocTable>
+        <DocTable aria-label="ScrollBar 屬性表">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -91,7 +88,7 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -99,9 +96,7 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <div>
-      <H3>捲軸與滑塊</H3>
-      <Desc>將指標移入清單，試著拖曳右側滑塊。滑塊會立刻變深，清單文字維持原位。</Desc>
+    <ExampleSection title="捲軸與滑塊" description="將指標移入清單，試著拖曳右側滑塊。滑塊會立刻變深，清單文字維持原位。">
       <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
         <ScrollArea className="h-[200px] w-[320px] max-w-full border border-border rounded-md bg-surface">
           <PreviewList />
@@ -116,45 +111,38 @@ export const Inspector: Story = {
           </tbody>
         </DocTable>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div>
-      <H3>軌道與滑塊顏色</H3>
-      <Desc>軌道保持透明。只有指標移到滑塊上時，滑塊才會加深。</Desc>
-      <ScrollArea>
-        {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <DocTable>
-          <thead><tr><Th>元素</Th><Th>預設</Th><Th>指標移入</Th></tr></thead>
-          <tbody>
-            <tr>
-              <Td>軌道</Td>
-              <Td><TokenCell token="transparent" display="transparent" /></Td>
-              <Td><TokenCell token="transparent" display="transparent" /></Td>
-            </tr>
-            <tr>
-              <Td>滑塊</Td>
-              <Td><TokenCell token="--scrollbar-thumb" /></Td>
-              <Td><TokenCell token="--scrollbar-thumb-hover" /></Td>
-            </tr>
-          </tbody>
-        </DocTable>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
-    </div>
+    <ExampleSection title="軌道與滑塊顏色" description="軌道保持透明。只有指標移到滑塊上時，滑塊才會加深。">
+      {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
+      <DocTable>
+        <thead><tr><Th>元素</Th><Th>預設</Th><Th>指標移入</Th></tr></thead>
+        <tbody>
+          <tr>
+            <Td>軌道</Td>
+            <Td><TokenCell token="transparent" display="transparent" /></Td>
+            <Td><TokenCell token="transparent" display="transparent" /></Td>
+          </tr>
+          <tr>
+            <Td>滑塊</Td>
+            <Td><TokenCell token="--scrollbar-thumb" /></Td>
+            <Td><TokenCell token="--scrollbar-thumb-hover" /></Td>
+          </tr>
+        </tbody>
+      </DocTable>
+    </ExampleSection>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div>
-      <H3>捲軸尺寸</H3>
-      <Desc>兩個方向的捲軸厚度都固定為 10px，不隨內容字級或頁面密度改變。</Desc>
+    <ExampleSection title="捲軸尺寸" description="兩個方向的捲軸厚度都固定為 10px，不隨內容字級或頁面密度改變。">
       <DocTable>
           <thead><tr><Th>部位</Th><Th>尺寸</Th><Th>樣式</Th></tr></thead>
           <tbody>
@@ -164,7 +152,7 @@ export const SizeMatrix: Story = {
             <tr><Td>滑塊端點</Td><Td>全圓角</Td><Td mono>rounded-full</Td></tr>
           </tbody>
         </DocTable>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -172,17 +160,14 @@ export const OrientationBehavior: Story = {
   name: '方向行為',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>同一個區域內雙向捲動</H3>
-        <Desc>ScrollArea 內建垂直捲軸。加入 <code>&lt;ScrollBar orientation="horizontal" /&gt;</code> 可左右捲動，再限制高度即可上下捲動。</Desc>
+      <ExampleSection title="同一個區域內雙向捲動" description={<>ScrollArea 內建垂直捲軸。加入 <code>&lt;ScrollBar orientation="horizontal" /&gt;</code> 可左右捲動，再限制高度即可上下捲動。</>}>
         <ScrollArea className="h-[220px] w-[460px] border border-border rounded-md bg-surface">
           <WideTable />
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>捲軸顯示時機</H3>
+      <ExampleSection title="捲軸顯示時機">
         <DocTable>
           <thead><tr><Th>type</Th><Th>顯示條件</Th></tr></thead>
           <tbody>
@@ -192,7 +177,7 @@ export const OrientationBehavior: Story = {
             <tr><Td mono>auto</Td><Td>只要內容溢出就顯示。</Td></tr>
           </tbody>
         </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -202,11 +187,9 @@ export const OrientationBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(純文字的內容之間是 tight,A4;原本寫死 mb-2 = 8、不跟密度) */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>任一方向溢出超過 1px 時，可視區預設加入 Tab 順序。聚焦後會出現向內 2px 的焦點框，可用方向鍵、Page Up、Page Down、Home 和 End 捲動。滑塊不另占一個焦點，滑鼠可拖曳滑塊或點選軌道。</p>
-      <p>若內容已有鍵盤導覽，可用 <code>viewportTabIndex=&#123;-1&#125;</code> 略過可視區。由外層複合元件管理焦點時，可用 <code>null</code> 省略此屬性。具名區域應在對應的語意容器提供 <code>aria-label</code>。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>任一方向溢出超過 1px 時，可視區預設加入 Tab 順序。聚焦後會出現向內 2px 的焦點框，可用方向鍵、Page Up、Page Down、Home 和 End 捲動。滑塊不另占一個焦點，滑鼠可拖曳滑塊或點選軌道。</DocText>
+      <DocText>若內容已有鍵盤導覽，可用 <code>viewportTabIndex=&#123;-1&#125;</code> 略過可視區。由外層複合元件管理焦點時，可用 <code>null</code> 省略此屬性。具名區域應在對應的語意容器提供 <code>aria-label</code>。</DocText>
+    </ExampleSection>
   ),
 }

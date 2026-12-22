@@ -13,7 +13,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻與總量上限同」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static --run`,便宜的門檻與總量上限同」
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
@@ -113,9 +113,11 @@ import { fileURLToPath } from 'node:url'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { cheapLineVerdict, cheapStaticSelection, cheapStaticThreshold, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -177,14 +179,21 @@ const PATH_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\
  */
 const TAG_NAME_ARG = /\bcreateElement\(\s*(['"`])[A-Za-z][\w-]*\1/g
 /**
+ * `end: 'template'` / `mode === 'generated'` / `type: 'docs'` 這類:單一個字、當類別名稱用(欄位或變數叫 type / mode / kind / state / phase / end / id / status / value),
+ * 剛好跟頂層資料夾同名,不是路徑 —— 收字面之前先拿掉。錨(0.1.0-beta.168):scripts/lib/source-comments.mjs 的剖析狀態 `end: 'template'` 讓三個瀏覽器 job
+ * 只改範本 package.json 也被選到。只認這幾個欄位名:掃描根清單(陣列)裡的單字是真的要讀的資料夾,照收;
+ * 帶 `/` 的一律照收(寧可多列)。
+ */
+const CATEGORY_WORD = /\b(type|mode|kind|state|phase|end|id|status|value)(\s*(?::|[!=]==?|=(?![=>]))\s*)(['"`])(?:packages|scripts|infra|governance|apps|template|\.github|\.claude|\.agents|\.codex|generated|docs)\3/g
+/**
  * 規則宣告與核對紀錄(`@implements` / `@implements-reviewed` 那一行,連同它縮排的續行):逐字引別份檔的句子、寫給人看的出處,
  * 不是這支腳本會讀的路徑 —— 收路徑字面與整庫掃描之前先拿掉(0.1.0-beta.168:header-tabs-slot-invariants.mjs 的核對紀錄寫了
  * 「原話在 `governance/backlog/items.json` BL-651 的 evidence」,只改待辦也選到兩個瀏覽器 job;同族前例 be077f407 是說明字串)。
  * 續行 = 緊接著、註解記號後至少兩個空白、不是另一個 @ 標記的註解行。註解裡其餘的字照舊收(寧可多列)。
  */
 const ANNOTATION_BLOCK = /^[ \t]*(?:\/\/|\*|#)[ \t]*@implements(?:-reviewed)?\b[^\n]*(?:\n[ \t]*(?:\/\/|\*|#)[ \t]{2,}(?!@)[^\n]*)*/gm
-/** 收路徑字面 / 整庫掃描用的原始碼:拿掉規則宣告與核對紀錄、HTML 標籤名參數(footprint 與 wholeRepoScripts 共用) */
-export const scannableSource = (text) => text.replace(ANNOTATION_BLOCK, '').replace(TAG_NAME_ARG, 'createElement(')
+/** 收路徑字面 / 整庫掃描用的原始碼:拿掉規則宣告與核對紀錄、HTML 標籤名參數、當類別名稱用的單字(footprint 與 wholeRepoScripts 共用) */
+export const scannableSource = (text) => text.replace(ANNOTATION_BLOCK, '').replace(TAG_NAME_ARG, 'createElement(').replace(CATEGORY_WORD, '$1$2null')
 const GLOB_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\.github|\.claude|\.agents|\.codex|generated|docs)\/[^'"`\s$()]*[*?{[][^'"`\s$()]*)['"`]/g
 
 /** glob 樣式 → 錨定的 RegExp(比到資料夾 = 底下全部);寫法不完整(大括號 / 中括號沒收尾)→ 退回萬用字元前的固定前綴(寧可多列) */
@@ -322,10 +331,10 @@ export function changedFiles({ base = null, head = null, files = null } = {}) {
   const to = head ?? 'HEAD'
   const from = base ?? git('merge-base', to, 'origin/main').trim()
   // --no-renames:改名 = 刪舊檔 + 加新檔,兩個路徑都要列(BL-340;預設的改名偵測只印新路徑,讀舊路徑的步驟會漏掉)
-  const committed = git('diff', '--name-only', '--no-renames', `${from}...${to}`).split('\n')
+  const committed = splitNulPaths(git('diff', '--name-only', '-z', '--no-renames', `${from}...${to}`))
   // --head 指定別的 commit(回放過去的一段)時不算工作樹
-  const dirty = head ? [] : git('status', '--porcelain', '--untracked-files=all').split('\n').map((l) => l.slice(3).replace(/^.* -> /, ''))
-  return [...new Set([...committed, ...dirty].map((f) => f.trim()).filter(Boolean))].sort()
+  const dirty = head ? [] : parseStatusPathsZ(git('status', '--porcelain', '-z', '--untracked-files=all'))
+  return [...new Set([...committed, ...dirty])].sort()
 }
 
 /**
@@ -439,7 +448,7 @@ const GIT_WITH_PATHS = new Set(['diff', 'show', 'log', 'status'])
 
 let topLevel = null
 /** repo 頂層的項目(資料夾或檔):判一個字是不是 repo 路徑用 —— 只看第一段,所以已刪掉的檔照樣認得 */
-const topLevelEntries = () => (topLevel ??= new Set(git('ls-files').split('\n').filter(Boolean).map((f) => f.split('/')[0])))
+const topLevelEntries = () => (topLevel ??= new Set(splitNulPaths(git('ls-files', '-z')).map((f) => f.split('/')[0])))
 
 /** 指令裡的一個字 → repo 路徑字面(`$` / 萬用字元之前的固定前綴;`--x=` 與 `$GITHUB_WORKSPACE/` 先拿掉);不是 repo 路徑回 null */
 export function repoPathOfWord(word, top = topLevelEntries()) {
@@ -456,7 +465,7 @@ let trackedFiles = null
  * `node --test` 後面的參數(Node 21+ 把每個參數當樣式自己展開)→ git 追蹤的、符合樣式的 .js / .mjs / .cjs 檔;
  * 任一參數是變數、不是 repo 路徑、或展開不到任何檔 → null(呼叫端照舊判對不出)
  */
-export function nodeTestGlobFiles(words, tracked = (trackedFiles ??= git('ls-files').split('\n').filter(Boolean))) {
+export function nodeTestGlobFiles(words, tracked = (trackedFiles ??= splitNulPaths(git('ls-files', '-z')))) {
   const out = []
   const positional = words.filter((w) => !w.startsWith('-'))
   if (!positional.length) return null
@@ -1016,8 +1025,15 @@ export function selectJobs({ files, doc, self = {}, full = [] }) {
     for (const up of buildUpstreams(doc, job)) {
       if (self.workflowJobs?.has(up)) add(`ci.yml 裡它等的 job ${up} 的定義改了`)
       for (const step of jobs[up]?.steps ?? []) {
+        const functions = shellFunctions(step.run)
         for (const line of commandLines(step.run)) {
-          if (!PREP.some((re) => re.test(line))) continue
+          if (!PREP.some((re) => re.test(line))) {
+            // 不是準備樣式的建置行(build-reference-artifact 的參考建置 / 打包):讀到改到的檔照樣選下游
+            const r = readsOfLine(line, functions)
+            for (const f of files) { const w = footprintHit(f, r.fp); if (w) { classified.add(f); add(`它等的 job ${up} 讀 ${f}(${w})`) } }
+            if (files.length && r.unknown.length) add(`它等的 job ${up} 有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
+            continue
+          }
           const closure = new Set()
           for (const f of scriptsOfCommand(line).files) importClosure(f, closure)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`它等的 job ${up} 的準備步驟的程式改了(${f})`) }
@@ -1115,7 +1131,7 @@ export function ciScopeInputs({ event, draft, markerText = null, gitRun = git })
   const verified = { head, base }
   const prior = parseScopeMarker(markerText)
   const lines = (...a) => gitRun(...a).split('\n').map((x) => x.trim()).filter(Boolean)
-  const diff = (a, b) => lines('diff', '--name-only', '--no-renames', a, b)
+  const diff = (a, b) => splitNulPaths(gitRun('diff', '--name-only', '-z', '--no-renames', a, b))
   // 正式 PR = 合併前 exact head 那一輪(BL-578 附加,0.1.0-beta.167):只跟 main 比(這個 PR 在 main 上的全部改動),不跟上次驗過的狀態比 ——
   // 依改動略過的 job 的等價證據是「main 上那一輪綠」,release:auto 合併前逐個讀回(scripts/lib/ci-full-suite.mjs baseEvidenceVerdict)。
   // CI 設定改了 / 分類不到 / 共用設定 / 選 job 的程式改了 → 全套(selectForGroups premerge)
@@ -1732,15 +1748,11 @@ const REPO_PATH_MENTION = /(?<![A-Za-z0-9_.@-])((?:scripts|infra|packages|govern
  * 行尾註解不拆(# 可能在字串裡;寧可多算引用)。
  */
 export function codeLines(file, text) {
-  const js = /\.(?:mjs|cjs|js)$/.test(file)
-  let block = false
-  return String(text).split('\n').filter((line) => {
-    const t = line.trim()
-    if (!js) return !t.startsWith('#')
-    if (block) { if (t.includes('*/')) block = false; return false }
-    if (t.startsWith('/*')) { block = !t.includes('*/', 2); return false }
-    return !t.startsWith('//') && !t.startsWith('*')
-  }).join('\n')
+  const lines = String(text).split('\n')
+  if (!/\.(?:mjs|cjs|js)$/.test(file)) return lines.filter((line) => !line.trim().startsWith('#')).join('\n')
+  // 哪裡是註解由 scripts/lib/source-comments.mjs 認:樣板字串裡以 // 或 * 開頭的行是程式(以前被當註解,那幾行寫到的引用看不到,BL-817 同族)
+  const code = maskComments(String(text), { path: file }).split('\n')
+  return lines.filter((_line, i) => code[i].trim()).join('\n')
 }
 
 /**
@@ -1807,7 +1819,7 @@ export function selectHookSuites({ files, suites, refsOf, fullReasons = [] }) {
  */
 export function hookSuiteInputs(files, readText, root = ROOT) {
   const exists = (f) => { try { return statSync(join(root, f)).isFile() } catch { return false } }
-  const tree = [...new Set([...git('ls-files', '--', HOOK_TREE).split('\n'), ...files.filter((f) => f.startsWith(`${HOOK_TREE}/`))])].filter((f) => f && exists(f))
+  const tree = [...new Set([...splitNulPaths(git('ls-files', '-z', '--', HOOK_TREE)), ...files.filter((f) => f.startsWith(`${HOOK_TREE}/`))])].filter((f) => f && exists(f))
   const byName = new Map()
   for (const f of tree) { const name = f.split('/').pop(); if (!byName.has(name)) byName.set(name, []); byName.get(name).push(f) }
   const suites = readdirSync(join(root, HOOK_SUITE_DIR)).filter((n) => /^test_.*\.sh$/.test(n) && exists(`${HOOK_SUITE_DIR}/${n}`)).sort()

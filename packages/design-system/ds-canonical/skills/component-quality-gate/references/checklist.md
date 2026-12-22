@@ -19,7 +19,7 @@
 - [ ] 禁止事項(❌)列出常見誤用
 - [ ] 邊界案例覆蓋(disabled / loading / empty / dark mode / density / icon-only 適用時)
 - [ ] 「相關」section 指向近親元件 + SSOT pointer(reciprocal 成立)
-- [ ] 對標世界級 DS 的 7 維度(清單 SSOT = `packages/design-system/ds-canonical/rules/spec-rules.md`「編輯 spec 或建新元件時必對照」那一條,本檔不重列)
+- [ ] 對標世界級 DS 的維度(清單 SSOT = `packages/design-system/ds-canonical/rules/spec-rules.md`「編輯 spec 或建新元件時必對照」那一條,本檔不重列)
 - [ ] Layout Family 宣告(第一段必含——1/2/3/4 或「非 family,自己的結構」)
 
 ---

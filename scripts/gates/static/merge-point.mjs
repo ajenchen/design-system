@@ -451,7 +451,7 @@ export function moveNonTaskPrompts({ drafts, doc, byId, problems, logs, markTouc
 //   ③ 的原話另由 backlog.mjs ownQuoteProblems 擋(allProblems 同一套)。沒寫 → 紅,訊息教預設:改 recordOnly、排下一版。
 //   user 類(協調者登記 user 訊息開的項)不判 —— 那是 user 交代的;已結的(同一包開了就做完)不判。
 // 抓不到(照實寫):依據寫得對不對(① 真的看得到嗎、② 那一輪 CI 真的紅嗎)由規格核對逐項看;正本既有項改排這一版不經這一道。
-export const TRIAGE_BASIS_RE = /([①②③])\s*[::]\s*(\S.{3,})/gu
+export const TRIAGE_BASIS_RE = /([①②③])\s*[:\uFF1A]\s*(\S.{3,})/gu
 export function newItemTriageProblem(item, version) {
   const current = versionNumber(version)
   if (current === null || !OPEN.has(item?.status) || !['engineering', 'consumer-report'].includes(item?.kind)) return null
@@ -1062,7 +1062,7 @@ const ALIGN_VERDICTS = ['滿足', '部分', '違反', '不適用']
 const ALIGN_NEEDS_ITEM = new Set(['部分', '違反'])
 const ITEM_REF_RE = /^BL-(?:\d{3,}|NEW-\d+)$/
 // 「…」前面那一段:分隔字、路徑(不含分隔字)、可有 :行(–行)、可有空白 —— 路徑要含 / 或 .(檔名可以沒有副檔名,例 .husky/pre-commit)
-const ANCHOR_HEAD_RE = /(?:^|[\s「」:,,;;()()、。])([^\s「」:,,;;()()、。]+)((?::\d+(?:[–-]\d+)?)?)\s*$/u
+const ANCHOR_HEAD_RE = /(?:^|[\s「」:,\uFF0C;\uFF1B()\uFF08\uFF09、。])([^\s「」:,\uFF0C;\uFF1B()\uFF08\uFF09、。]+)((?::\d+(?:[–-]\d+)?)?)\s*$/u
 /**
  * 引用字串裡的每一個錨點(cites 的寫法 `<檔>[:行] 「<逐字句>」`;前面可有 a: / b: / c: 前綴,後面可接說明,一列可寫好幾個):
  * 回 [`<檔>[:行] 「<逐字句>」`…]。寫了檔 + 「…」就當錨點驗(不准把錨點寫成理由繞過驗證)。
@@ -1099,7 +1099,7 @@ export function plainLineRefsOf(ref) {
   let at = 0
   for (const span of anchorSpans(text)) { rest += text.slice(at, span.start) + ' '; at = span.end }
   rest += text.slice(at)
-  return [...rest.matchAll(/(?:^|[\s「」,,;;()()、。])([^\s「」:,,;;()()、。]+):(\d+(?:[–-]\d+)?)/gu)]
+  return [...rest.matchAll(/(?:^|[\s「」,\uFF0C;\uFF1B()\uFF08\uFF09、。])([^\s「」:,\uFF0C;\uFF1B()\uFF08\uFF09、。]+):(\d+(?:[–-]\d+)?)/gu)]
     .filter((m) => /[./]/.test(m[1]) && !m[1].startsWith('//') && !/^https?$/i.test(m[1])).map((m) => `${m[1]}:${m[2]}`)
 }
 const anchorsProblem = (ref, anchorProblem) => {
@@ -1189,7 +1189,7 @@ export function consumerImpactProblems(impact, changed, files) {
   return problems
 }
 
-const URL_RE = /https:\/\/[^\s「」()(),,、]+/g
+const URL_RE = /https:\/\/[^\s「」()\uFF08\uFF09,\uFF0C、]+/g
 /**
  * 草稿 basis 的問題(純函式;空 = 符合)。主要設計決策的依據(holistic S9;M36(a)「AI 推導」要標):
  * a = ref 帶至少 3 個不同的一手來源網址;b = DS 既有正本(錨點,檔 + 逐字句);c = ref 寫「AI 推導」並指到補來源的項(BL-### 或新項)。

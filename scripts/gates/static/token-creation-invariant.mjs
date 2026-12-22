@@ -101,7 +101,9 @@ import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup } from '../../lib/token-registry-lookup.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** C10 的相容政策(唯一判斷住 scripts/lib/compat-policy.mjs);讀不到回 error,由 C10 判紅 */
@@ -140,7 +142,7 @@ export function readWorkingFiles() {
 const git = (args, opts = {}) => execFileSync('git', args, { cwd: REPO, maxBuffer: 512 * 1024 * 1024, ...opts })
 /** main 的檔案快照(一次 cat-file --batch);拿不到 ref → 丟例外(呼叫端判紅)。 */
 export function readFilesAt(ref) {
-  const list = git(['ls-tree', '-r', '--name-only', ref, '--', DS_ROOT, 'apps'], { encoding: 'utf8' }).split('\n').filter(isScannable)
+  const list = splitNulPaths(git(['ls-tree', '-r', '-z', '--name-only', ref, '--', DS_ROOT, 'apps'], { encoding: 'utf8' })).filter(isScannable)
   const out = git(['cat-file', '--batch'], { input: list.map((p) => `${ref}:${p}`).join('\n') + '\n' })
   const files = new Map()
   let off = 0, i = 0
@@ -240,7 +242,7 @@ function blockOf(stack) {
 }
 
 function scanCss(text) {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const src = maskComments(text, { kind: 'css' })
   const lineAt = (i) => src.slice(0, i).split('\n').length
   const decls = [], reads = [], utilities = new Map()
   // fallback:`var(--x, 預設)` 這種讀法自帶一份預設值(C3 後備值不分家,2026-11-16)

@@ -36,8 +36,8 @@ const MAIN_MIN_WIDTH = 600
  */
 function NotificationRulesCard({ id, title, defaults }: { id: string; title: string; defaults: { email: string[]; inApp: string[] } }) {
   return (
-    <section aria-labelledby={id} data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      <h2 id={id} className="text-h6 font-semibold text-foreground">{title}</h2>
+    <section aria-labelledby={id} data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+      <h2 id={id} className="text-h6 font-medium text-foreground">{title}</h2>
       <Columns>
         <Field>
           <FieldLabel>Email 通知</FieldLabel>

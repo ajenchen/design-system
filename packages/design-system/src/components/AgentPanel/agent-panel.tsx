@@ -33,6 +33,7 @@
  * 全表:agent-panel.spec.md。
  */
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   createLucideIcon,
@@ -50,7 +51,6 @@ import {
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
@@ -478,7 +478,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 判定全 DS 一支 lib/overlay-escape.ts `useEscapeRegion`(含 Tooltip 特例、輸入法、欄位自己那一層);面板永不進 Radix DismissableLayer(負向鐵律)。
     useEscapeRegion(rootRef, { onEscapeClose: overlayActive ? onClose : undefined })
 
-    // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,AI 推導 WCAG 2.4.3)。
+    // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,出處也在那裡;WCAG 2.4.3)。
     // 「開啟」= 面板從看不到變看得到;已開著、只因版面變窄而變成浮層的不算。
     // 並排另外要求是**從關到開**:頁面載入時就開著、版面讓它重新露出來,都不搶頁面的焦點。
     // 掛上時就開著的也不算 —— 分不出是使用者按的還是換頁帶進來的;開關交給 AgentPanelDock(關著也掛著)就看得到「關」。
@@ -487,8 +487,14 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     React.useEffect(() => {
       const prev = prevOpenRef.current
       prevOpenRef.current = effectiveOpen
-      if (!effectiveOpen) justOpenedRef.current = false
-      else if (!prev) justOpenedRef.current = true
+      if (!effectiveOpen || prev) { justOpenedRef.current = false; return }
+      justOpenedRef.current = true
+      // 打開當下外層是藏著的 → 之後露出來不算「剛打開」。版面最晚下一格才量得到(ResizeObserver),過兩格還看不到就作廢
+      const view = rootRef.current?.ownerDocument.defaultView ?? window
+      let frame = view.requestAnimationFrame(() => {
+        frame = view.requestAnimationFrame(() => { if (!rootRef.current?.clientWidth) justOpenedRef.current = false })
+      })
+      return () => view.cancelAnimationFrame(frame)
     }, [effectiveOpen])
     const wasVisibleRef = React.useRef(false)
     React.useEffect(() => {
@@ -1154,9 +1160,8 @@ export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> 
  * 產品直接放不加 class 的 p / ul / ol / blockquote(markdown 轉出來的樣子),間距、項目符號、引用線由這裡給。
  * ── 消費的 SSOT ──
  * - 連結:text-primary / hover text-primary-hover + 底線(spec「4. AgentMessage」第一條)
- * - 段距:`--layout-space-tight`(tokens/layoutSpace/layoutSpace.css;與文件頁的文字 / 清單同一個值 ——
- *   stories-helpers/examples/tutorial-page.tsx `createTutorialRule`「文字 / 清單 … 彼此照順序以 tight 排」)【AI 推導 2026-11-26】
- * - 清單縮排 20(`ps-5`)、項目之間 4(`mt-1`):DS 清單既有值(stories-helpers/examples/tutorial-page.tsx `TutorialList` 的 `list-disc pl-5 space-y-1`)
+ * - 段距:`--layout-space-tight`(tokens/layoutSpace/layoutSpace.css;layoutSpace.spec.md「親疏 3 級」的 tight)【AI 推導 2026-11-26】
+ * - 清單縮排 20(`ps-5`)、項目之間 4(`mt-1`):DS 清單既有值(與說明頁的清單同值:stories-helpers/document.css `document-list`)
  * - 引用:AgentThinking 內文那條左線(本檔「5. AgentThinking」:`border-l border-divider` + 左縮排 12 + `text-fg-secondary`)
  * 只管直接子節點之間(段距)與不帶 class 的清單 / 引用 —— DS 元件內部的清單都帶 class,不會被套上項目符號。
  * 首尾不留外距:第一個子節點的上外距、最後一個的下外距歸零(三家世界級同做法,spec「世界級對照」);
@@ -1447,7 +1452,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:284「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:285「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1547,7 +1552,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
             // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
             // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:278 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 規格 agent-panel.spec.md:279 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
             // 照同族 `textarea.tsx#textareaVariants`(K10 那一行)的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',

@@ -11,6 +11,7 @@ import {
   captureMotionGaps,
   slowMachineVerdict,
 } from "../../../lib/data-table-content-metrics.mjs";
+import { captureLoss } from "../../../lib/cdp-trace-summary.mjs";
 
 const arg = (key, fallback) =>
   process.argv.find((a) => a.startsWith(`--${key}=`))?.slice(key.length + 3) ??
@@ -389,6 +390,51 @@ assert.equal(
   assert.equal(captureMotionGaps([{ timestampMs: 0, scrollY: 0 }, { timestampMs: 150, scrollY: 1 }], { inputStart: 0, inputEnd: 150, finalY: 1 }).maxMotionGapMs, 150, "位移 1px 也是有位移(不留容許值)")
   assert.equal(captureMotionGaps([], { inputStart: 0, inputEnd: 100, finalY: 0 }).maxMotionGapMs, null, "輸入期間一張幀都沒有 → null(呼叫端照舊判無效)")
 }
+// (1c) 有合成器端的擷取紀錄時,直接判「畫面更新了、擷取漏掉多久」(lib/cdp-trace-summary.mjs captureLoss,2026-12-22)。
+//   放行面:畫面自己停住(中間一次更新都沒有)→ 沒有漏看 → 擷取有效,停多久另外記(maxActiveGapMs,產品數字)。
+//   擋下面:更新了卻沒送到、被擷取器擋掉、停住之前最後一張剛好漏掉 → 無效。沒有擷取紀錄 → 照舊用兩張幀之間的時間。
+{
+  const LIMIT = captureGapLimitMs(1, {});
+  // 一列 = 一次畫面更新:[合成器畫出, 擷取開始, 擷取完成, 送到這邊的時間](ms);後兩個是 null = 沒完成 / 沒送到,第二個是 null = 擷取器沒收
+  const eventsOf = (rows) => rows.flatMap(([draw, begin, end], i) => [
+    { name: "DrawFrame", cat: "disabled-by-default-devtools.timeline.frame", ph: "I", ts: draw * 1000, pid: 1, tid: 1 },
+    ...(begin == null ? [] : [{ name: "Capture", cat: "gpu.capture", ph: "b", ts: begin * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }]),
+    ...(end == null ? [] : [{ name: "Capture", cat: "gpu.capture", ph: "e", ts: end * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }]),
+  ]);
+  const lossOf = (rows, endMs = Math.max(...rows.map((r) => r[0]))) =>
+    captureLoss(eventsOf(rows), { castTsUs: rows.filter((r) => r[3] != null).map((r) => r[3] * 1000), startUs: rows[0][0] * 1000, endUs: endMs * 1000 });
+  const coverageOf = (rows, loss) => {
+    const samples = rows.filter((r) => r[3] != null).map((r, i) => ({ timestampMs: r[3], scrollY: i * 75 })), last = samples.at(-1);
+    return assessContentCoverage(samples, { inputStart: samples[0].timestampMs, inputEnd: last.timestampMs, inputDistance: last.scrollY, finalY: last.scrollY, dpr: 1, captureLoss: loss });
+  };
+  // (甲)本機真實紀錄(2026-12-22,單一捲動盒、4500 連發、機器負載 9,取其中 11 次更新):送到的兩張最長隔 250ms,那段時間畫面一次都沒更新
+  const REAL = [[4034.1, 4035.8, 4067.5, 4067.6], [4070.0, 4070.4, 4089.7, 4090.0], [4092.0, 4094.8, 4117.6, 4118.5], [4284.6, 4285.0, 4310.1, 4310.2], [4319.4, 4319.7, 4342.9, 4343.0], [4349.0, 4349.4, 4374.7, 4387.5], [4611.3, 4611.8, 4637.4, 4637.7], [4770.4, 4770.8, 4796.6, 4796.7], [4818.0, 4818.4, 4845.3, 4845.9], [4940.0, 4941.8, 4962.9, 4963.0], [5026.9, 5027.4, 5049.5, 5049.6]];
+  const real = lossOf(REAL), realCoverage = coverageOf(REAL, real);
+  assert.deepEqual([real.basis, real.updates, real.droppedTs.length, real.maxUnseenMs], ["trace", REAL.length, 0, 0], "(甲)每一次更新都送到 → 沒有漏看");
+  assert.ok(realCoverage.maxActiveGapMs > 2 * LIMIT && realCoverage.gapBasis === "trace", `(甲)畫面停住 ${Math.round(realCoverage.maxActiveGapMs)}ms 照實記下(產品數字)`);
+  assert.equal(realCoverage.valid, true, `(甲)沒有漏看 → 擷取有效(得 ${JSON.stringify(realCoverage.reasons)})`);
+  assert.equal(coverageOf(REAL, null).valid, false, "(甲)對照:沒有擷取紀錄時,同一串照兩張幀之間的時間判 → 無效(舊判準)");
+  assert.equal(coverageOf(REAL, lossOf(REAL.map(([d, , , c]) => [d, null, null, c]))).valid, false, "追蹤裡一筆擷取都沒有 → no-data → 照舊判準,不當成沒有漏");
+  // 每一格 16.7ms 更新一次,共 24 次
+  const V = 1000 / 60, steady = Array.from({ length: 24 }, (_, i) => [i * V, i * V, i * V + 10, i * V + 11]);
+  assert.equal(lossOf(steady).maxUnseenMs, 0, "一次都沒漏 → 0");
+  for (const [name, drop] of [["(乙)擷取完成但沒送到", (r) => [r[0], r[1], r[2], null]], ["(丙)被擷取器擋掉、沒有擷取紀錄", (r) => [r[0], null, null, null]]]) {
+    const rows = steady.map((r, i) => (i >= 8 && i <= 14 ? drop(r) : r)), loss = lossOf(rows);
+    assert.ok(loss.droppedTs.length === 7 && Math.abs(loss.maxUnseenMs - 7 * V) < 0.1, `${name}:漏 7 次、從第一張漏掉的算到下一張送到的 = 117ms(得 ${loss.maxUnseenMs})`);
+    const c = coverageOf(rows, loss);
+    assert.ok(!c.valid && c.reasons.includes("active PNG gap exceeds 100 ms"), `${name} → 無效`);
+    assert.equal(coverageOf(rows.map((r, i) => (i >= 8 && i <= 11 ? steady[i] : r)), lossOf(rows.map((r, i) => (i >= 8 && i <= 11 ? steady[i] : r)))).valid, true, `${name},但只漏 3 次(50ms ≤ 100)→ 有效`);
+  }
+  // (丁)畫面更新一次、剛好漏掉,接著停住 200ms:漏看的是整整 200ms(使用者那段時間看到的就是漏掉的那一張)→ 無效
+  const frozenAfterDrop = [...steady.slice(0, 12), [200, 200, 210, null], ...Array.from({ length: 12 }, (_, i) => [400 + i * V, 400 + i * V, 410 + i * V, 411 + i * V])];
+  assert.ok(Math.abs(lossOf(frozenAfterDrop).maxUnseenMs - 200) < 0.1 && !coverageOf(frozenAfterDrop, lossOf(frozenAfterDrop)).valid, "(丁)停住之前最後一次更新漏掉 → 漏看 200ms → 無效");
+  // (戊)追蹤結束時還沒完成的擷取、結尾一路漏到底 → 算到輸入結束
+  const tailLost = steady.map((r, i) => (i >= 15 ? [r[0], r[1], null, null] : r));
+  assert.ok(Math.abs(lossOf(tailLost).maxUnseenMs - 8 * V) < 0.1, `(戊)結尾漏到輸入結束(得 ${lossOf(tailLost).maxUnseenMs})`);
+  // 畫面自己多久沒有更新(maxStillMs):漏掉的更新也是更新 —— 漏 7 張時兩張送到的幀隔 133ms,畫面其實每 16.7ms 都在動;(丁)真的停住 200ms 照算
+  const dropped7 = lossOf(steady.map((r, i) => (i >= 8 && i <= 14 ? [r[0], r[1], r[2], null] : r)));
+  assert.ok(Math.abs(dropped7.maxStillMs - V) < 0.1 && Math.abs(lossOf(frozenAfterDrop).maxStillMs - 200) < 0.1, `畫面多久沒更新:漏幀不算停住(得 ${dropped7.maxStillMs})、真的停住照算(得 ${lossOf(frozenAfterDrop).maxStillMs})`);
+}
 // (2) 捲動速度:停頓容忍度 = 視窗高 × STALL_FRACTION / 速度(lib stallToleranceMs)。視窗高 467px 取自 CI 那幾輪 summary 的 setup.rect.height。
 // 對照組的速度下,CI 量到的最大停頓(八次整窗跳轉換算)要留 1.5 倍餘裕;3000px/s 時連最大停頓本身都容不下(兩面:把 CONTROL_PEAK_PX_S 改回 3000 這格紅)。
 {
@@ -441,6 +487,23 @@ if (process.argv.includes("--unit-only")) {
   // 先前兩邊各寫一個 `?? 5`,「由子行程的重試次數推導」只存在於註解裡(2026-09-21 稽核抓到)。
   const CONTROL_MAX_ATTEMPTS = MAX_ATTEMPTS;
   const CONTROL_TIMEOUT_MS = controlTimeoutMs();
+
+  // 對照組:手勢正快的時候 400ms 不回報「收到了」→ 瀏覽器停送幀、畫面照樣更新 → 擷取紀錄必須看得出漏了,而且判無效
+  //(同一支閘平常那一面 = 沒有漏;這裡只跑一次量測,不經父程序重試)。
+  {
+    const caseOut = join(out, "dropped-frames");
+    rmSync(join(caseOut, "attempt-1"), { recursive: true, force: true });
+    const run = spawnSync(process.execPath, ["scripts/gates/browser/data-table-scroll-perception.mjs", `--static=${arg("static", process.env.DT_STATIC ?? "storybook-static")}`, `--out=${caseOut}`,
+      `--peak=${CONTROL_PEAK_PX_S}`, "--dpr=1", "--capture-sabotage=hold-ack"], { encoding: "utf8", timeout: CONTROL_TIMEOUT_MS, env: { ...process.env, DT_PERCEPTION_ATTEMPT: "1", DT_PERCEPTION_DEADLINE_EPOCH: "" } });
+    writeFileSync(join(out, "runtime-dropped-frames.log"), `${run.stdout}${run.stderr}`);
+    let summary = null;
+    try { summary = JSON.parse(readFileSync(join(caseOut, "attempt-1", "summary.json"), "utf8")); } catch {}
+    assert.ok(summary, `INSTRUMENT-FAIL:漏送幀的對照組沒有寫出 summary.json(exit ${run.status ?? run.signal}),日誌在 ${join(out, "runtime-dropped-frames.log")}`);
+    const cov = summary.captureCoverage;
+    assert.ok(cov.gapBasis === "trace" && summary.captureLoss.dropped > 0 && cov.judgedGapMs > captureGapLimitMs(1, {}) && cov.valid === false,
+      `故意漏送 400ms,閘必須看得出漏了並判這次擷取無效(得 依據 ${cov.gapBasis}、漏 ${summary.captureLoss?.dropped} 次、最長漏看 ${cov.judgedGapMs}ms、valid ${cov.valid})`);
+    console.log(`✓ 對照組(漏送幀):漏 ${summary.captureLoss.dropped} 次、最長漏看 ${Math.round(cov.judgedGapMs)}ms → 擷取無效`);
+  }
 
   for (const mode of ["on", "ink"]) {
     const caseOut = join(out, mode === "on" ? "delayed" : "hidden-content");

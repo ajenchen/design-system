@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import { enGB } from 'date-fns/locale/en-GB'
 import { DateGrid } from './date-grid'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -46,7 +46,7 @@ export const UsageGuidance: Story = {
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
-          <p>要瀏覽會議用 Calendar，行事曆側欄只負責跳到某天時用 CalendarDateNavigator。</p>
+          <DocText>要瀏覽會議用 Calendar，行事曆側欄只負責跳到某天時用 CalendarDateNavigator。</DocText>
         </UsageSection>
         <UsageSection kind="siblings">
           <TutorialRule title="表單只需顯示一個日期" note="用 DatePicker 讓使用者在修改時才展開月曆。只讀日期可直接顯示文字。">

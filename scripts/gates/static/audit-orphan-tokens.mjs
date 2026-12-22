@@ -46,6 +46,7 @@
 import fs from 'fs'
 import path from 'path'
 import { glob } from 'glob'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(process.cwd())
 const tokenFiles = (await glob('packages/design-system/src/tokens/**/*.css', { cwd: ROOT })).sort()
@@ -84,7 +85,7 @@ const allTokenCss = tokenFiles.map(f => fs.readFileSync(path.join(ROOT, f), 'utf
 //   (A102 讓容器自己算底距,值只在這條規則裡被讀)—— 那是實際的消費,略過它 = 把在用的名字判成孤兒(夜間 orphan-tokens 因此紅)。
 //   規則:拿掉註解後切成一條條宣告,屬性名不是 `--` 開頭(真的 CSS 屬性)的才收它值裡的 var();自訂屬性宣告照舊不算。
 for (const f of tokenFiles) {
-  const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = maskComments(fs.readFileSync(path.join(ROOT, f), 'utf8'), { kind: 'css' })
   for (const decl of css.split(/[;{}]/)) {
     const m = decl.match(/^\s*([a-zA-Z-][\w-]*)\s*:([\s\S]*)$/)
     if (!m || m[1].startsWith('--')) continue
