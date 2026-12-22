@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b36f93995096eb3c689c9ca64b04275ab47a7c8209a9f574088a263daa97edb0",
+      "sha256": "f588ff885f5b6ef94ad22ddeec4152b05a1446e73f067f80ea56048ed001729b",
       "mode": "644"
     },
     {
@@ -1550,7 +1550,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "f672be91754e6235c6e033d54d5d37e172d972503c6e08b72b9aa552807056bd",
+      "sha256": "3e747626706c17f8445ee5f64bb9cd44929d096d523217e041425d087a725990",
       "mode": "755"
     },
     {
@@ -1715,7 +1715,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "bc35b05d934ec50b6c5b1d5268613e6a43306fa639b750dabd41fb224fd3ec8f",
+      "sha256": "cc1ba0ef96372dde643c1548b530535cc26ea5f6edb7b2e2085554a56cffd66c",
       "mode": "644"
     },
     {
@@ -1780,7 +1780,7 @@
     },
     {
       "path": "scripts/verify-consumer-css-entry.mjs",
-      "sha256": "2240229c2fb0ed5d8718adb789d87637f62fa89cfc262bc62c2af3c7cc9c5d8b",
+      "sha256": "78ea9af1e64c3ad228b289d80b9481f660659c5e5c01af24477c3fdbf3a7846c",
       "mode": "644"
     },
     {
