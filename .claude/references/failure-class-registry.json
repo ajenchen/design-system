@@ -1745,7 +1745,6 @@
      "test-avatar-anchor-box-invariant.mjs",
      "test-avatar-presence-dot-position-invariant.mjs",
      "test-benchmark-citation-invariant.mjs",
-     "test-blocker-wording-invariant.mjs",
      "test-board-scroll-edge-invariant.mjs",
      "test-browser-lanes.mjs",
      "test-build-fork-filesystem-safety.mjs",
@@ -2069,7 +2068,6 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/ds-canonical/references/props-naming.md#相容政策(改名 / 移除;2026-11-15,唯一住處)","sha":"1d12542065c2","rest":true,"reason":"新加的「擋人訊息改字要登記舊新對照」那一條,尾句定為「變數只有數字的行,對照寫 `#`;變數是別的內容的行登記不了,盡量不改。」,由 blocker-wording-invariant.mjs 判(to 那一行代進變數印得出來就算)。對照表住 governance-check.mjs,它只讀表換指紋。其餘點名這份檔的都在判別的條或別的段:check_canonical_propagation.sh、_field_controls_contracts.sh、_header_with_tabs_border.sh、check-agents-bootstrap.mjs、compat-policy-invariant.mjs、release-notes-coverage-invariant.mjs、sizing-props-invariant.mjs、token-creation-invariant.mjs、compat-policy.mjs、registry-install-runner.mjs、registry-install-verification.mjs、release-github-release.mjs"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7)","sha":"b4e84a9c9164","rest":true,"reason":"「已定案、只知會、過程紀錄一律不放」改成「只知會、過程紀錄一律不放;已定案、下一版做的只准各一行,不放圖與選項」,跟 props-naming.md「不給 user 看的理由」那一條一致;產生器 user-review-page.mjs 本來就只印一行,判定與頁面不變"},
   {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Viewport-aware scroll chain invariant(2026-05-04 K11 升 SSOT)","sha":"e82799117e83","rest":true,"reason":"這次只把範例寬度由「<div ref={ref} className=\"flex flex-col h-full min-h-0 w-[640px]\">」改成有上限的「<div ref={ref} className=\"flex flex-col h-full min-h-0 w-[min(640px,calc(100vw-2rem))]\">」,捲動鏈的規則句沒動;實作 check_pattern_invariants.sh 的 C.1 判的是 flex flex-col h-full,寬度不影響"},
   {"ref":"packages/design-system/src/components/Field/field.spec.md#Button 作為 control 的判斷標準","sha":"4be43fe37071","reason":"只有文字:本段判準(點了會不會改這一欄的值)靠讀的人判;這次只把範例上傳鈕的「variant=\"secondary\"」改成 tertiary,對齊 button.spec.md 的單獨按鈕用 tertiary,那一條由 check_story_invariants.sh R12 守"},

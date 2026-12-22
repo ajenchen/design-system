@@ -4335,12 +4335,11 @@ if (pathEntryExists(contentDebtBaselineFile)) {
     contentDebtBaselineError = error?.message || String(error)
   }
 }
-// 檢查的固定說明行改過字(from → to;to = null 是整行拿掉,一串 = 拆成幾行)時,登記過的基準照新字比:違規沒變,只是說明換字,
+// 檢查的固定說明行改過字(from → to;to = null 是整行拿掉)時,登記過的基準照新字比:違規沒變,只是說明換字,
 // 不該讓產品升級被「基準裡已不存在」或「基準外的新行」擋住。檔案本身不改,下一次 --prune / --record 寫檔時才換成新字。
 // 字 = 正規化後那一行(數字換成 #)。清單只放「上一個 npm 版還會印舊字」的改動:升級只保證從上一版上來
 //(ds-canonical/references/props-naming.md「相容政策」規則 4),含這次改字的版本發布後,再下一版刪掉那幾列。
 // 0.1.0-beta.168(BL-818):兩行指到作者電腦的暫存檔,別人的電腦沒有那個檔。
-// 0.1.0-beta.168(BL-311):其餘是指到已經挪動的行號、教的寫法跟現行規格不同,或路徑改成產品裡找得到的那一份;漏登記由 blocker-wording-invariant.mjs 擋。
 const CONTENT_DEBT_REWORDED_LINES = [
   {
     hook: 'check_consumer_app_invariants.sh',
@@ -4352,136 +4351,6 @@ const CONTENT_DEBT_REWORDED_LINES = [
     from: 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)',
     to: null,
   },
-  {
-    hook: 'check_layout_space_magic_numbers.sh',
-    from: 'per app-shell.spec.md L#-# + layoutSpace.spec.md SSOT:consumer content 必遵循',
-    to: 'per app-shell.spec.md「Main slot」+ layoutSpace.spec.md SSOT:consumer content 必遵循',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '- <RadioGroupItem> 沒 wrap <SelectionItem control={<RadioGroupItem>}> (per selection-item.spec.md:# SSOT spacing/padding)',
-    to: '- <RadioGroupItem> 沒寫 label → 加 label="…"(點字也能選;不裸用 SelectionItem,selection-item.spec.md「何時用 / 何時不用」)',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '- 手刻 underline 連結字 → Action—Primary canonical = text-primary + hover 換色(text-primary-hover),不用底線(color.spec.md「Action — Primary」);dropzone 連結走 <FileUpload> children slot',
-    to: '- 手刻 underline 連結字 → 句子裡的連結用 <Button variant="link" inline asChild> 包 <a href>(底線與滑過換色由元件給,button.spec.md「連結的三種樣子」);dropzone 連結走 <FileUpload> children slot',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '- 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md:#/#;無標題 toolbar 業務層靠左 :#)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>',
-    to: '- 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md「Search 的角色判斷」;無標題 toolbar 業務層靠左,同檔「二、標準結構」)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: 'per M# codex synthesis SSOT:「Consumer wrap 高風險 DS primitive 必 @story-baseline:',
-    to: ['標記是「寫之前讀過最相近的 DS 範例」的引用(composition-fidelity.md「機制三層」層 #):先讀那個範例、照它的結構寫,', '再把它引在檔裡;標記指到的 story 檔與 export 要在已安裝的 DS 套件裡找得到。不做截圖比對 —— 用對 DS 由層 # 的靜態檢查判'],
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: 'marker,由 CI 對 DS canonical story 做 visual diff」.',
-    to: '(同一支 hook 的 r#、check_layout_space_magic_numbers.sh 等)。',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '完整 mapping → packages/design-system/ds-story-manifest.json(DS package ship)',
-    to: '完整 mapping → node_modules/@qijenchen/design-system/ds-story-manifest.json(DS package ship)',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '- vertical <Separator> 無 mx- = 分隔線黏按鈕 → action region 群組線改用 <ButtonDivider/>(長度自動、間距內建);純版面切分才用 Separator 並自帶 mx-(action-bar.spec.md「分隔線幾何」)。版面切分 divider → @separator-geometry-ok: <rationale>',
-    to: '- vertical <Separator> 旁邊是按鈕(這次寫入的第 # 行)= action region 群組線 → 改用 <ButtonDivider/>(長度與間距內建;寫了 mx- 也不行,action-bar.spec.md「分隔線幾何」)。同一列的內容分組(例:作者 | 更新時間 | 頁數)才用 Separator(separator.spec.md「Consumer 手動放」),間距由父層 gap 給、Separator 不帶 mx(Separator 範例「垂直」);版面切分(欄界、pane 邊界)用 border,不用 Separator。特例 → 在那一個 Separator 前寫 {/* @separator-geometry-ok: <理由> */}(只管緊接的下一個 Separator)',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '(packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。',
-    to: '(node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '(per packages/design-system/ds-canonical/rules/story-rules.md',
-    to: '(per node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md',
-  },
-  {
-    hook: 'check_pattern_invariants.sh',
-    from: '┄┄┄ C.# check_pattern_invariants — 弱化 icon hover 跳階 BLOCK ┄┄┄',
-    to: '┄┄┄ C.# check_pattern_invariants — 弱化 icon hover 跳階 / active 跳階 BLOCK ┄┄┄',
-  },
-  {
-    hook: 'check_pattern_invariants.sh',
-    from: 'rest `text-fg-muted` 的弱化 icon 直接 hover 到 `text-foreground`(跳兩階):',
-    to: 'rest `text-fg-muted` 的弱化 icon 滑過或按住時直接跳到 `text-foreground`(跳兩階):',
-  },
-  {
-    hook: 'check_pattern_invariants.sh',
-    from: '修法:`hover:text-foreground` → `hover:text-fg-secondary`(active 同步);',
-    to: '修法:保留原本的修飾條件，將滑過或按住時的 `text-foreground` 改為 `text-fg-secondary`。',
-  },
-  {
-    hook: 'check_pattern_invariants.sh',
-    from: '偵測自刻 row-layout slot:`<span class="h-[#lh] shrink-# flex items-center...">`',
-    to: '偵測自刻 row-layout slot:`<span class="h-[#lh] shrink-# flex items-center...">` 或 `<span class="line-slot shrink-#">`',
-  },
-  {
-    hook: 'check_pattern_invariants.sh',
-    from: '`<ItemPrefix>` / `<ItemSuffix>` 永遠 `h-[#lh] shrink-# flex items-center`(item-anatomy.spec.md「Prefix 垂直對齊:items-start + h-[#lh] wrapper」)。',
-    to: ['`<ItemPrefix>` / `<ItemSuffix>` 內部就是一行高格子(`line-slot shrink-#`;#.#.#-beta.# 前寫成 `h-[#lh] shrink-# flex items-center`)。', '原則正本 = element-anatomy.spec.md「第一行中線」;清單列做法 = item-anatomy.spec.md「Prefix 垂直對齊:items-start + h-[#lh] wrapper」。'],
-  },
-  {
-    hook: 'check_sidebar_avatar_canonical.sh',
-    from: '- packages/design-system/src/components/Sidebar/sidebar.tsx#SidebarMenuButton(asChild docblock)',
-    to: '- node_modules/@qijenchen/design-system/src/components/Sidebar/sidebar.tsx#SidebarMenuButton(asChild docblock)',
-  },
-  {
-    hook: 'check_sidebar_avatar_canonical.sh',
-    from: '- packages/design-system/src/components/Sidebar/sidebar.stories.tsx UserFooter(canonical;帳號選單觸發行)',
-    to: '- node_modules/@qijenchen/design-system/src/components/Sidebar/sidebar.stories.tsx UserFooter(canonical;帳號選單觸發行)',
-  },
-  {
-    hook: 'check_layout_space_magic_numbers.sh',
-    from: '完整 # 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md',
-    to: '完整 # 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md',
-  },
-  {
-    hook: 'check_dynamic_tailwind_class.sh',
-    from: '正解:改 literal map,class 名寫完整字面 —',
-    to: '正解:class 本身完整、只是緊黏著插值(`bg-canvas${…}`)→ 前面空一格就好;class 名裡有插值 → 改 literal map,寫完整字面 —',
-  },
-  {
-    hook: 'check_opacity_token_usage.sh',
-    from: '⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):',
-    to: null,
-  },
-  {
-    hook: 'check_opacity_token_usage.sh',
-    from: '（另有 soft flag,非 block 原因）:',
-    to: null,
-  },
-  {
-    hook: 'check_opacity_token_usage.sh',
-    from: '<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。',
-    to: null,
-  },
-  {
-    hook: 'check_ds_anchor_preflight.sh',
-    from: '→ 這違反 M# anchor preflight invariant + story-rules.md「Production-grade composition fidelity」。',
-    to: '→ 這違反 M# anchor preflight invariant + story-rules.md「整頁情境」。',
-  },
-  {
-    hook: 'check_ds_anchor_preflight.sh',
-    from: '- `packages/design-system/ds-canonical/rules/meta-patterns.md` M#',
-    to: '- `node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md` M#',
-  },
-  {
-    hook: 'check_ds_anchor_preflight.sh',
-    from: '- `packages/design-system/ds-canonical/rules/self-verify.md` Pre-edit phase',
-    to: '- `node_modules/@qijenchen/design-system/ds-canonical/rules/self-verify.md` Pre-edit phase',
-  },
-  {
-    hook: 'check_ds_anchor_preflight.sh',
-    from: '- `packages/design-system/ds-canonical/references/ssot-index.md` Step #.# high-risk interface owner mapping',
-    to: '- `node_modules/@qijenchen/design-system/ds-canonical/references/ssot-index.md` Step #.# high-risk interface owner mapping',
-  },
 ]
 const rewordContentDebtEntry = (entry) => {
   const reworded = new Map(CONTENT_DEBT_REWORDED_LINES
@@ -4491,7 +4360,7 @@ const rewordContentDebtEntry = (entry) => {
   const items = entry.items.flatMap((item) => {
     if (!reworded.has(item.fingerprint)) return [item]
     const to = reworded.get(item.fingerprint)
-    return to === null ? [] : [to].flat().map((text) => ({ ...item, fingerprint: contentDebtFingerprint(text), text: text.slice(0, 240) }))
+    return to === null ? [] : [{ ...item, fingerprint: contentDebtFingerprint(to), text: to.slice(0, 240) }]
   })
   return { ...entry, items: items.sort(contentDebtByFingerprint) }
 }

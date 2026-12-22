@@ -884,7 +884,6 @@
           "scripts/tests/gates/static/test-audit-story-quality.mjs",
           "scripts/tests/gates/static/test-audit-workflow-security.mjs",
           "scripts/tests/gates/static/test-benchmark-citation-invariant.mjs",
-          "scripts/tests/gates/static/test-blocker-wording-invariant.mjs",
           "scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs",
           "scripts/tests/gates/static/test-calendar-geometry-invariant.mjs",
           "scripts/tests/gates/static/test-calendar-render-contract-invariant.mjs",

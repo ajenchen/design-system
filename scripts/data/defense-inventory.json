@@ -549,7 +549,6 @@
     "gate:scripts/gates/static/proxy-route-parity-probe.mjs": "release-install",
     "gate:scripts/gates/static/public-surface-invariant.mjs": "release-install",
     "gate:scripts/gates/static/release-notes-coverage-invariant.mjs": "release-install",
-    "gate:scripts/gates/static/blocker-wording-invariant.mjs": "release-install",
     "gate:scripts/gates/static/repository-hygiene-invariant.mjs": "gov-ssot",
     "gate:scripts/gates/static/rsync-checksum-invariant.mjs": "release-install",
     "gate:scripts/gates/static/run-nightly-harness-for-changes.mjs": "nightly",
