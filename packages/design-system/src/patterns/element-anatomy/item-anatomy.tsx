@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 import * as React from "react"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import type { LucideIcon } from "lucide-react"
 import { cva } from "class-variance-authority"
 import { cn, lineClampClass } from "@/lib/utils"
@@ -463,6 +464,7 @@ export const ItemLabel = React.forwardRef<
     measure: measureSingleLineClipped,
     deps: [children],
   })
+  const labelRef = useComposedRefs<HTMLSpanElement>(truncationRef, forwardedRef)
   return (
     // 永遠 wrap + `open` 控制(truncated-text.spec.md canonical:條件 wrap 會 remount span、
     // ref 對不上真 DOM)。hover-only:trigger = 不可聚焦 span,不加 tabIndex —— menu row 的
@@ -472,11 +474,7 @@ export const ItemLabel = React.forwardRef<
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
         <span
-          ref={(el) => {
-            truncationRef.current = el
-            if (typeof forwardedRef === "function") forwardedRef(el)
-            else if (forwardedRef) forwardedRef.current = el
-          }}
+          ref={labelRef}
           data-sidebar="menu-label"
           className={cn("min-w-0 flex-1 truncate", className)}
           {...props}
@@ -587,7 +585,7 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   /**
    * **第一行行尾**:名字那一行的最右邊,對那一行;每一列的右緣對成一直線。放使用者會上下比較的東西(時間、狀態、Badge、未讀數、標籤)。
    * 純文字預設弱化色(`text-fg-muted`)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表;`descriptionTextClass`)——
-   * 字級掛在裝字的那一層、不掛那一格:格子的一行高仍是名字那一行;傳入的元素自帶字級 / 顏色時照它自己。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
+   * 字級掛在裝字的那一層、不掛那一格:格子的一行高仍是名字那一行;傳入的元素自帶字級 / 顏色時照它自己,直接傳的圖示不改顏色。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
    * 不撐高那一行),不另放 `<ItemSuffix>`:列尾會落在兩行之間、和行尾不同高(同上規格「一翻兩瞪眼:這樣東西放哪」第 1 題)。
    */
   labelLineEndContent?: React.ReactNode
@@ -633,6 +631,8 @@ export function descriptionTextClass(mode: "reading" | "scanning", size: "md" | 
 
 /** @internal 行尾裝字的那一層的記號(字級掛在這一層、不掛格子):row-suffix-first-line-invariant 的字級段從這一層量 */
 export const LINE_END_TEXT_ATTR = "data-line-end-text"
+/** @internal 第一行行尾直接傳的圖示不改顏色:照名字的正文色,不跟著那一層變弱化色(row-suffix.spec.md「怎麼寫」)。`:where()` 不加權重,圖示自帶顏色時照它自己 */
+export const LINE_END_ICON_COLOR = "[:where(&>svg)]:text-foreground"
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
@@ -763,7 +763,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
               <span data-item-slot="label-line-end" className={LINE_END_BOX} style={lineEndStyle}>
                 {/* 字級 = 這一列說明的字級,掛在裝字的這一層(contents,不成盒):格子的一行高仍是名字那一行、對中線不變;
                     傳入的元素自帶字級時照它自己(row-suffix.spec.md「行尾的純文字」那一條)。第二行行尾在說明那一行裡,本來就是這個字級 */}
-                <span {...{ [LINE_END_TEXT_ATTR]: "" }} className={cn("contents", modeClass)}>
+                <span {...{ [LINE_END_TEXT_ATTR]: "" }} className={cn("contents", LINE_END_ICON_COLOR, modeClass)}>
                   {labelLineEndContent}
                 </span>
               </span>
@@ -1423,11 +1423,7 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
   ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, forwardedRef) => {
     const localRef = React.useRef<HTMLSpanElement | null>(null)
-    const setRef = React.useCallback((el: HTMLSpanElement | null) => {
-      localRef.current = el
-      if (typeof forwardedRef === "function") forwardedRef(el)
-      else if (forwardedRef) forwardedRef.current = el
-    }, [forwardedRef])
+    const setRef = useComposedRefs<HTMLSpanElement>(localRef, forwardedRef)
     // 列尾裡有 > 24px 的東西 → 有說明時對兩行字中間(useRowEndTall 上方說明);格內浮在字上的鈕不是列尾、不量
     const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
     // 成組切換:滑過才出現的列尾(格內浮在字上的鈕除外)出現時標 data-row-end-shown(上方 observeRowEndShown)

@@ -1,14 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」 sha:36c666664cfb
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」 sha:d59e3596024e
- * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field-controls.spec.md#下拉箭頭 規範字沒變,判定不用改;改到的字:「**edit 顯示(可互動)/ readonly 不顯示 / disabled 顯示(灰示)**(2026-06-26 原記 user 拍板〔UD-J04〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;readonly = 純值顯示、不可開下拉 → 箭頭會誤導故不顯;disabled 保留對齊原生 `<select disabled>` 灰示箭頭 + MUI [#19833](https://github.com/mui/material-ui/issues/19833)」「When the Select is disabled the dropdown arrow is not greyed out」「(回報後修成灰示)/ Carbon read-only 指引逐字」「de-emphasize or remove icon signifiers」「([read-only states](https://www.carbondesignsystem.com/building-blocks/core/patterns/read-only-states);講的是唯讀:本 DS 唯讀取 remove、disabled 取 de-emphasize,AI 推導)/ Accordion M24 precedent):」「- **Cell(naked variant)**:**view 態零恆顯 indicator(2026-07-08 原記 user 拍板〔UD-J24〕A 案(查無原話 —— 2026-12-19 改標 AI 推導,BL-269),推翻 2026-05-10 的 indicator = editable affordance)** —— editable affordance 統一 = hover outline(field.spec.md L4)。」
- * @implements-reviewed 2026-12-12: 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-09: 「下拉箭頭」段只把多行那一條的出處由「suffix 永遠 `h-[1lh]` 對齊第一行」改指 item-anatomy「列後面的東西:三個位置」的列尾(沒有說明的列 → 對第一行),
+ * @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」
  *   箭頭鎖第一行 tag 中線、右緣內距 = `--field-px` 都一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段原句不動,只在「Tag 自己的 y」那一條的句尾多一句指向正本與本元件的錨線值:「原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`」「第一行中線」「,欄位內 Tag 的上下內距是它的內距版。」;本檔宣告實作的句子一字未改,判定不用改(是同一條規則的內距版)
- * @implements-reviewed 2026-12-09: field-controls.spec.md「下拉箭頭」這版加了「打開時箭頭換成 Search」(字打在欄位裡的欄位;dptype,user 2026-12-09 選 §11-5 甲);本檔量關著的欄位,右側元素右緣內距那一句沒變,判定不用改
  * Tag 在 Field control 裡的垂直內距不變條件(2026-09-15,user 抓「Combobox sm 的 tag 沒垂直置中」)。
  *
  * 量的是像素,不是 class:

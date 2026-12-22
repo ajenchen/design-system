@@ -6,6 +6,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
 import test from 'node:test'
+import { ranWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 import { providerHookOutputContract } from '../../../scripts/lib/provider-hook-output-transport.mjs'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -881,6 +882,8 @@ test('product runtime terminates its active hook tree and removes the private sn
 })
 
 test('product runtime seals the private corpus, detects same-UID tamper, and still removes it', async (t) => {
+  // 封存 = 權限位元(0444 / 0555);root 會略過權限位元 → 整則改在拿掉那項能力的子行程裡跑(判定同一份,不略過)
+  if (ranWherePermissionBitsBind(import.meta.url, '^product runtime seals the private corpus')) return
   const denied = await productFixture(t)
   await setFixtureEventHooks(denied.root, 'PostToolUse', [{
     file: 'hooks/snapshot-mutation-denied.sh',

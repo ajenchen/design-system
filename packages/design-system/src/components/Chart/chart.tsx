@@ -90,8 +90,10 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
           className={cn(
             // 整體視覺套用本 DS typography + token
             // 預設 aspect-video(16:9)— Recharts ResponsiveContainer 需 parent 有高度。
-            // Consumer 若需其他比例,包 <AspectRatio ratio={n}> 覆寫(AspectRatio 的 padding-bottom 高度會蓋過此 class)。
+            // Consumer 若需其他比例,直接包一層 <AspectRatio ratio={n}>:它的內層是絕對定位的滿版盒,不會自己壓過這裡的 16:9,
+            // 所以在它裡面要讓出比例、改成填滿。只認直接子層(中間再隔一層時高度由那一層決定)。
             'flex aspect-video justify-center text-caption',
+            '[[data-radix-aspect-ratio-wrapper]>*>&]:aspect-auto [[data-radix-aspect-ratio-wrapper]>*>&]:h-full',
             // recharts 內部預設樣式覆寫:grid / axis / tooltip shadow 等
             "[&_.recharts-cartesian-grid_line]:stroke-divider",
             "[&_.recharts-cartesian-axis-tick_text]:fill-fg-muted",
@@ -196,6 +198,14 @@ interface ChartTooltipContentProps extends Omit<React.ComponentProps<'div'>, 'co
   labelKey?: string
 }
 
+/**
+ * 數字的 label 是不是軸上的值(年份、時數,含 0)。圖上沒有軸時 Recharts 給的也是數字,但那是第幾筆,不能當標題 ——
+ * 分法:軸的值在那一筆資料裡找得到(畫成系列的欄位不算)。
+ */
+const isNumericAxisLabel = (label: unknown, payload: RechartsTooltipPayloadItem[]): label is number =>
+  typeof label === 'number' &&
+  Object.entries(payload[0].payload ?? {}).some(([field, v]) => v === label && !payload.some((p) => p.dataKey === field))
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContentProps>(
   (
@@ -224,11 +234,11 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
       const key = `${labelKey || item.dataKey || item.name || 'value'}`
       const itemConfig = getPayloadConfig(config, item, key)
       const value =
-        !labelKey && typeof label === 'string'
-          ? config[label as keyof typeof config]?.label || label
+        !labelKey && (typeof label === 'string' || isNumericAxisLabel(label, payload))
+          ? config[String(label)]?.label || label
           : itemConfig?.label
       if (labelFormatter) return <div className={cn('font-medium', labelClassName)}>{labelFormatter(value, payload)}</div>
-      if (!value) return null
+      if (value == null || value === false || value === '') return null
       return <div className={cn('font-medium', labelClassName)}>{value}</div>
     }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
 

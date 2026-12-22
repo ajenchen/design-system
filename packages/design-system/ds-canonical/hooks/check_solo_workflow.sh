@@ -1,11 +1,8 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M28 「鐵律:1 chat(session)= 1 working branch + 1 PR」 sha:b196eaed9f7b
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」 sha:798549344510
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
-# @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的禁止清單「direct push main / 同 chat 多 branch 或多 PR」一字未改,攔截判定不受影響
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M28 「鐵律:1 chat(session)= 1 working branch + 1 PR」
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」
 set -uo pipefail
 # PreToolUse hook: enforce protected-main solo-work canonical (M28)
 # SSOT: governance/memory/feedback_solo_dev_workflow.md + AGENTS.md # Git / release canonical
@@ -36,7 +33,7 @@ set -uo pipefail
 #       `cd <不存在的目錄>; git checkout -b x`(cd 失敗、git 其實在原目錄跑)會被當成不在本專案。
 #   R2. Any direct push to main. PR is the only merge path.(同一份正規化:`git -C . push origin main` 也算)
 #   R3. 沒查禁用字就用 `gh api` 把文字貼到公開 repo(PR / issue / 留言 / 發布說明的標題或內文)。
-#       @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「PR 標題與內文、留言、發布說明貼出去之前,先存成檔跑 `node scripts/tools/public-push-check.mjs --text=<檔>`;沒查就貼的 `gh api` 由 `check_solo_workflow.sh` R3 擋下」 sha:55fde770b24e
+#       @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「PR 標題與內文、留言、發布說明貼出去之前,先存成檔跑 `node scripts/tools/public-push-check.mjs --text=<檔>`;沒查就貼的 `gh api` 由 `check_solo_workflow.sh` R3 擋下」
 #       同一則指令先跑 public-push-check.mjs --text 就放行;沒有那支程式的 repo(產品端)不管。
 #       看不到的(照實列):指令寫在別的檔裡再執行、從網頁貼。那些由私有 repo 的定時掃描找。
 # Tag/release lifecycle belongs to `release:auto` + protected workflows; the retired

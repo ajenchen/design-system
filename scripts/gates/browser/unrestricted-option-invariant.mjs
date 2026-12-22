@@ -34,9 +34,9 @@
  * 全部「選單沒開」而紅 —— 一般模式把儀器問題報成產品問題,**--selftest 更糟:沒渲染的那幾組被算成「弄壞後有抓到」**,
  * 對照組就這樣假綠。現在等不到一律丟 StoryRenderInstrumentError,點名 story、附同源 404,兩種模式都 exit 1。
  * 刻意不用 exit 2:lib/gate-selftest-meta.mjs 在 2026-09-25 修正前把 exit 2 讀成「起不了環境 → 略過」,用 2 等於讓 meta-test 把沒量到吞掉。
- * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#位置與結構 「`CommandGroup` 包成**清單的第一組**;分隔線由 `CommandGroup` 自己的規則畫在**下一組的頂端**」 sha:3024737146cc
- * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#互斥(三條) 「勾「不限」→ 清掉所有一般選項(值只剩「不限」)」 sha:8733d48f4617
- * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#互斥(三條) 「取消「不限」→ 回到**未選**(不還原上一批)」 sha:8733d48f4617
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#位置與結構 「`CommandGroup` 包成**清單的第一組**;分隔線由 `CommandGroup` 自己的規則畫在**下一組的頂端**」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#互斥(三條) 「勾「不限」→ 清掉所有一般選項(值只剩「不限」)」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#互斥(三條) 「取消「不限」→ 回到**未選**(不還原上一批)」
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -85,7 +85,7 @@ const PANEL = () => {
 }
 
 // 欄位:用 h3 標題定位每一格,量「最裡層那個有字的 span」相對欄位框左緣的位移、顏色、是否在 Tag 裡。
-// Tag 的身分證是 `data-tag-text`(tag.tsx:243),不是 class 字串。
+// Tag 的身分證是 `data-tag-text`(tag.tsx:241),不是 class 字串。
 const FIELDS = () => {
   const headings = [...document.querySelectorAll('h3')]
   // 2026-11-04(fields FL-a4 把這則的區段改成共用 ExampleSection 之後假紅):h3 包在 ExampleSection 的標題區(`[data-example-section]` 第一格,

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「建立應用程式時，`create-app` 會將範本內所有 `*.stories.{tsx,ts,mdx}` 的 `Apps/template/` 換成新名稱。」 sha:a5be2a4f78e9
-// @implements-reviewed 2026-12-20: 「建立應用程式時」沿用範本路徑替換，現有改名邏輯仍適用。
-// @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」(BL-153 r4);create-app 只複製 apps/template → apps/<名>,不複製、不改名 packages/ 底下的共用層,共用層 story 的 title 不會被帶進新 app,patchStoryTitles 判定不用改
+// @takes-over packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「建立應用程式時，`create-app` 會將範本內所有 `*.stories.{tsx,ts,mdx}` 的 `Apps/template/` 換成新名稱。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「建立應用程式時，`create-app` 會將範本內所有 `*.stories.{tsx,ts,mdx}` 的 `Apps/template/` 換成新名稱。」
 // scripts/create-app.mjs — bootstrap a new product app from apps/template/
 //
 // Usage: npm run create-app <kebab-case-name>

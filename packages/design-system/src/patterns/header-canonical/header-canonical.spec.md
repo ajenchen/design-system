@@ -13,7 +13,7 @@ benchmark:
 
 # Header Canonical 設計原則
 
-> **Foundational SSOT rationale**(行數上限以 `check_file_size_budget.sh` 的 case 表為準,本檔走一般 spec 那一檔;2026-05-17 建檔時寫的「cap 800」case 表從沒列過):本 pattern 統一**所有 header 家族**(chrome page header + overlay header)的視覺契約 — border ownership / padding / 高度策略 / tabs 連動 / dismiss canonical。consumer(`SidebarHeader` / `FileViewer Toolbar+InfoPanel` / `AppShell PageHeader+GlobalHeader` / `DialogHeader` / `DialogPaneHeader` / `SheetHeader` / `PopoverHeader` / `CoachmarkHeader` / 未來 Drawer)pointer 指向本 SSOT,**禁各自 hardcode**。
+> **Foundational SSOT rationale**(行數上限以 `check_file_size_budget.sh` 的 case 表為準,本檔走一般 spec 那一檔;2026-05-17 建檔時寫的「cap 800」case 表從沒列過):本 pattern 統一**所有 header 家族**(chrome page header + overlay header)的視覺契約 — border ownership / padding / 高度策略 / tabs 連動 / dismiss canonical。consumer(`SidebarHeader` / `FileViewer Toolbar+InfoPanel` / `AppShell PageHeader+GlobalHeader` / `DialogHeader` / `DialogPaneHeader` / `SheetHeader` / `PopoverHeader`(Coachmark 也用它)/ 未來 Drawer)pointer 指向本 SSOT,**禁各自 hardcode**。
 
 ## 選哪個 header(decision — 做任何 header 前先回答這題)
 
@@ -90,6 +90,7 @@ benchmark:
 
 - **A 家族**:`py-[var(--layout-space-tight)]`(md=12px / lg=16px)+ `data-unbounded` slot trick → 實際高度對齊 `--chrome-header-height`
 - **B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)。不抵回時置中格是奇數(47 / 55),28px 的鈕落在 9.5,瀏覽器把字與圖示往不同方向吸附,帶字的鈕跟圖示鈕差約 1px。
+- **固定高、底線含在高度裡的容器有兩種置中基準,看裡面裝什麼**(0.1.0-beta.168 BL-657):頁首裝控制項、帶字的鈕跟圖示鈕並排 → 含線的整框置中(上一條);表格的列裝一行字加純圖示鈕 → 看得到的區域置中(`../../components/DataTable/data-table.spec.md`「四、行高模式」,實量數字也在那裡)。
 
 ### 4. Dismiss icon button(close X)
 
@@ -171,7 +172,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 **規則**:TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。視覺結果 = tabs 第一個 trigger 從 header 內邊起 = 跟 header content row 對齊。
 
-**實作機制(2026-05-18 v3 — `tabsSlot` prop,分隔線寬度填滿整個 dialog;原記 user 要求,查無原話 —— 2026-12-22 改標 AI 推導,BL-269)**:
+**實作機制(2026-05-18 v3 — `tabsSlot` prop,分隔線寬度填滿整個 dialog;user 要求,原話(逐字)「然後那條分隔線寬度應該要填滿整個dialog吧?」,轉錄在 2ae42d136 的 commit 訊息)**:
 
 ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自動 **column mode**:
 - Row 1:children(title + close X / actions)— 跟 single-row 模式同 padding,但 border-b 撤掉
@@ -242,7 +243,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - 獨立 chrome-replacement tabs → tabs lg(W3 已 cover)
 - 中間階梯(md=40)無清楚場景 — 多家世界級 DS(Material / MUI / Primer / Polaris)只有 1 個 default size(無 sm/md/lg 階梯)= sweet spot 只需 2 tier <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
 
-**保留 md(user 2026-11-17 決定)**:Tabs `size="md"` 與 `--tab-height-md` 都保留,spec 明寫 future tier。依據:user 2026-11-17 對決策頁 r10 第 6 題②的留言(逐字,貼在「乙 保留」那一列):「我認為要保留，md有可能會用在主內容區內吧？」—— user 決定保留;用途 user 提到可能用在主內容區(問句,未定),所以本檔不把「主內容區」寫成 md 的定案用途,新 consumer 要用 md 仍先諮詢 DS owner(上方「規則」)。(2026-11-16 以前的保留理由與撤回原因 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+**保留 md**:Tabs `size="md"` 與 `--tab-height-md` 都保留,spec 明寫 future tier。依據:user 2026-11-17 對決策頁 r10 第 6 題②的留言(逐字,貼在「乙 保留」那一列):「我認為要保留，md有可能會用在主內容區內吧？」—— user 決定保留;用途 user 提到可能用在主內容區(問句,未定),所以本檔不把「主內容區」寫成 md 的定案用途,新 consumer 要用 md 仍先諮詢 DS owner(上方「規則」)。(2026-11-16 以前的保留理由與撤回原因 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
 ### Rule W6:Default tabs size 為 sm(已 land)
 
@@ -356,6 +357,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - `agent-panel.spec.md`
 - `app-shell.spec.md`
 - `calendar.spec.md`
+- `data-table.spec.md`
 - `density.spec.md`
 - `dialog.spec.md`
 - `elevation.spec.md`

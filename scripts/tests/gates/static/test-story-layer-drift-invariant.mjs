@@ -12,7 +12,7 @@
  *       「基準不得比 base 寬」以 HEAD 那棵樹的真資料走:多記一筆 / 替新檔預留 → 紅,反例標記多 → 只列 review;--base 打錯 → 儀器失效;
  *       基準裡出現「還沒輪到的九個資料夾」以外的漂移數字(反例標記 / 逃生口放行除外)→ 紅;任一個 story 標記引用的 `*.spec.md:N` 指到不存在的檔或
  *       超出檔尾、或 2026-10-01 掃除標記最常引用的那幾行(layoutSpace.spec.md :166 :246 :271–:274 :282、tag.spec.md:234、
- *       file-item.spec.md:266、category-templates.md 正反例分工)內容被改掉 → 紅。
+ *       file-item.spec.md:265、category-templates.md 正反例分工)內容被改掉 → 紅。
  *       CLI 接線端到端(2026-10-06 審查:13 個突變只碰純函式,把「有新增就紅」改成 if (false) 沒有任何檢查發現):在臨時 git repo
  *       (閘 + 分類器 + 字級 token + 出處原文 + 三層各一支夾具 story,基準由閘自己寫、提交成 base)裡跑 runCli 與真的 `node 閘`:
  *       乾淨 → 0;三層各注入一筆 → 1(展示層那筆同時驗 gap-x / inline style margin / cn() 參數都被點名);數字一致的手改基準
@@ -246,7 +246,7 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 274, '元件自身刻意固定'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 278, '判準一句話'],
     ['packages/design-system/src/components/Tag/tag.spec.md', 234, 'Tag 與 Tag 之間：`gap-1`'],
-    ['packages/design-system/src/components/FileItem/file-item.spec.md', 266, 'compact form `gap-1`'],
+    ['packages/design-system/src/components/FileItem/file-item.spec.md', 268, 'compact form `gap-1`'],
   ]
   // 範例規則會重新編排。直接核對決定分層和可見性的原句，換行號不影響判定。
   const rule = readFileSync(join(REPO, 'packages/design-system/ds-canonical/rules/story-rules.md'), 'utf8')

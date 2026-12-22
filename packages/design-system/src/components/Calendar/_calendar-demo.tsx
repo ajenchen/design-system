@@ -1,6 +1,6 @@
 // Calendar 三層 story 共用的示範殼(`_` 前綴 = 示範用的私有 helper,不進 index)。
 // 月曆的三個點擊目標各給一個真實的結果,取代瀏覽器原生 alert(原生對話框不是 DS 元件):
-//   點事件方塊 → 內建詳情浮層(`eventDetail`):各欄就地改、改了寫回事件、標題列「⋯」收「刪除」(action-bar.spec.md:123 破壞性動作收進溢出選單);
+//   點事件方塊 → 內建詳情浮層(`eventDetail`):各欄就地改、改了寫回事件、標題列「⋯」收「刪除」(action-bar.spec.md「業務操作」 破壞性動作收進溢出選單);
 //   點日期 / 右上角「新事件」→ Dialog「新增事件」(名稱必填 + 日期),送出成功跳 Toast、事件排進月曆
 //  (送出成功的宣告照 form-validation.spec.md「Submit 成功宣告」;對話框表單的接法同 dialog.stories.tsx 建立專案表單)。
 // 依據:user 2026-10-21 確認頁 D13「d13照你建議」(點事件看名稱與日期、點日期 / 新事件開表單);點事件的內容由 calendar.spec.md【C7、Q5(定)】擴成詳情。
@@ -143,7 +143,7 @@ export function CalendarDemo({
     fields: detailFields,
     renderExtra: renderExtra ? (event: CalendarEvent) => renderExtra(event, (patch) => updateEvent(event, patch)) : undefined,
     categories,
-    // 標題列操作位:「⋯」收「刪除」(破壞性動作預設收進溢出選單,action-bar.spec.md:123;溢出圖示 MoreVertical,ui-development.md Icon canonical)
+    // 標題列操作位:「⋯」收「刪除」(破壞性動作預設收進溢出選單,action-bar.spec.md「業務操作」;溢出圖示 MoreVertical,ui-development.md Icon canonical)
     // 只能看的那一筆(isEditable 回 false)不給「刪除」:能不能刪跟能不能改是同一個權限判斷,由產品決定(calendar.spec.md「API(第一段)」eventDetail 那條「誰決定」)【AI 推導】。
     // 一個操作都沒有時回 null,不回空的 <></>:標題列只看 actions 有沒有值,空 Fragment 也算有,會在 × 前面多畫一條孤立的分隔線(overlay-surface.tsx surfaceHeaderRow)
     actions: (event: CalendarEvent) => {

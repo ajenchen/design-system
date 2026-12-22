@@ -1,13 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「| 40 | **Title 命名 quality** | 依 `story-rules.md`「Title 命名」區分類別。」 sha:1f0a2cde1edf
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。」 sha:e5c3ada96c1b
-// @implements-reviewed 2026-12-20: 「區分類別」由各類 title 格式判定。名稱和佔位範例僅核對可辨認的模式，能否辨認真實任務仍需盲評。
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**」 sha:1f0a2cde1edf
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**」 sha:1f0a2cde1edf
-// @implements-reviewed 2026-12-20: 「依 `story-rules.md`」收回命名分工，檢查仍涵蓋分類、術語和佔位文字。
-// @implements-reviewed 2026-12-12: 段內「禁 spec 內部代號」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-// @implements-reviewed 2026-12-12: 第 40 列的出處行號「L18-22」改指段名「Title 命名」(行號引用解析不到檔;BL-315 搬檔改寫到這一行的腳本路徑後 owner-claims C6(f) 擋新寫的行),規則沒改,判定不用改
-// @implements-reviewed 2026-12-22: 「鍵盤停點由元件依捲不捲得動決定，手寫的只在量到的那個寬度成立。」由 scroll-area-tab-stop-invariant 同一頁量窄 / 寬兩種視窗守;本檔只擋手寫的那一種(BL-780)
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「| 40 | **Title 命名 quality** | 依 `story-rules.md`「Title 命名」區分類別。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**」
 /**
  * audit-story-quality.mjs — Deterministic DS-wide story title + name + jargon scan
  *

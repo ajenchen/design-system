@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { PropRow, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -104,11 +104,11 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  control: { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  icon:    { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  label:   { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  dim:     { text: '#d04040' },
+  control: ZONE_COLORS.blue,
+  icon:    ZONE_COLORS.purple,
+  gap:     ZONE_COLORS.amber,
+  label:   ZONE_COLORS.lime,
+  dim:     ZONE_COLORS.dim,
 }
 
 const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typeof Z.control; label: string; sub?: string }) => (
@@ -136,7 +136,7 @@ export const Overview = {
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               <div className="flex flex-col items-center gap-1">
                 <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>indicator</span>
+                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>indicator</span>
                 <span className="text-[9px] text-fg-muted font-mono">border + bg + check icon</span>
               </div>
             </div>
@@ -147,7 +147,7 @@ export const Overview = {
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               {[{ name: 'control （Checkbox）', color: 'info' }, { name: 'label / content', color: 'success' }].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             <span className="text-[10px] text-fg-muted font-mono">內部 SelectionItem 處理 label 對齊與 padding</span>
@@ -288,7 +288,7 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={spec.controlPx * 2.5} color={Z.control} label={spec.controlSize.split(' ')[0]} sub={`${spec.controlPx}px`} />
                 <BpZone w={40} color={Z.icon} label={`${spec.iconPx}px`} sub="check icon" />
                 {withLabel && (

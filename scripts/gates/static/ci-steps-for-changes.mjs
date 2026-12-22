@@ -1,31 +1,19 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」 sha:fd0b54ecd656
- * @implements-reviewed 2026-12-15: 「本機檢查」v17 第二版拿掉「每支在最後一個 commit 跑一次」與「非瀏覽器全跑、瀏覽器只跑腳本」,改成先判有無 CI、
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」
  *   「有 CI → 交件前本機只跑便宜而且只碰本包的」(--package 照 lib/check-placement.mjs 從實測算)、「無 CI → 本機跑完整檢查」(不帶 --package),
  *   加「量不到 ≠ 通過」(本檔 instrumentFailure / UNMEASURED、AUTO_PREP)與「前置它自己跑」;hook 那一句一字未改(判定不用改)
- * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的四句一字未改,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「前置它自己跑」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排;工具取的號,號主行程不在了就自動清,手寫號只提醒、不清)」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR sha:fd0b54ecd656
- * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「本機檢查」分工那一句加「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」、量不到那一條加「儀器自己宣告」「不是被測物」「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」、重檢查排隊加「號主行程不在了的號自動清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 1、2(0.1.0-beta.168 wp21)「本機檢查」便宜那句改成「便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」、重檢查排隊那句改成「工具取的號,號主行程不在了就自動清,手寫號只提醒、不清」;本檔照改:reapDeadTickets 只清工具取的號(isToolTicket),手寫號只提醒;--package 便宜行改照 check-placement cheapStaticSelection 的總量上限(CLI 整份算好傳 cheapPlacement),引文同步改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」 sha:cb2492b9eccb
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」 sha:cb2492b9eccb
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻與總量上限同」 sha:cb2492b9eccb
- * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:本檔真的在量的幾句補宣告 ——「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的」(instrumentFailure / ENV_PREREQS / AUTO_PREP 建失敗,進收據 unmeasuredSteps)、「前置它自己跑」(AUTO_PREP)、「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還」(--lock-dir 的 acquireLock,只排收據那一把)、「負載超過核心數 2 倍時的逾時記成沒量到」(HIGH_LOAD_FACTOR)、「草稿 PR 依改動選 job」(--scope 的 selectJobs);判定沒改。「**hook 測試**(DS repo 專用)」只在 hook 那一句的欄名後加範圍標記,本檔引的 hook 句一字未改,判定不用改
- * @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」加搬段落例外「例外只有一種」、包 × 目標表「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」,每版覆蓋核對改成「從同檔 goals[] 的全部目標句往下重拆」;都是共用檔草稿與每版核對的事,本檔引的「草稿 PR 依改動選 job」一字未改,--scope 依改動選 job 的判定不用改
- * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「草稿 PR 依改動選 job」那句沒變,判定不用改
- * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔照改:--cheap-static 的選法帶總量上限(cheapStaticSelection 第四個參數 = mergePointBudget saved),引文同步改
- * @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔宣告的草稿 PR 依改動選 job 與合回點本機那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「合回點」只在每版目標覆蓋核對那一句加「用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出」(BL-523 (3));本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「前置它自己跑」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「先拿號,排第一而且拿到鎖才跑,跑完鎖與號都還(收據帶 `--lock-dir`,工具自己排;工具取的號,號主行程不在了就自動清,手寫號只提醒、不清)」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻與總量上限同」
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
@@ -2261,12 +2249,36 @@ export function treeFingerprint(root = ROOT, { exclude = [] } = {}) {
 /** --package 才本機跑的便宜全庫行(plan 的 part 以「全庫行 」起頭):讀整個 repo,紅不一定是這一包弄的 */
 export const isWholeRepoLine = (unit) => String(unit.part ?? '').startsWith('全庫行 ')
 
-/** 這一包的失敗行裡、基底那一趟沒有的(數字當同一個:筆數與行號會跟著別處的改動動;暫存路徑拿掉) */
+/**
+ * 這一包的失敗行裡、基底那一趟沒有的。數字當同一個(筆數與行號會跟著別處的改動動;暫存路徑拿掉),兩個例外:
+ * 待辦編號(BL-700)是身分不是數量,照原號比;同形狀的行比數量(基底一處、這一包兩處 → 多一處)。
+ * 一模一樣的行先配對,留下來的才是真的新的那一行。
+ * 失敗行底下縮排的明細也算:很多閘只有標題帶 ✗,逐筆違規是縮排、不帶記號(owner-claims、code-quality-audit),只比標題就看不到多出的那一筆。
+ */
 export function addedFailureLines(headLog, baseLog) {
-  const lines = (log) => String(log).split('\n').filter(isFailureLine).map((line) => plainLine(line).trim())
-  const shape = (line) => line.replace(/(?:\/[^\s/:]+)+\/(?=(?:scripts|packages|governance|infra|apps|template|\.github)\/)/g, '').replace(/\d+/g, '#')
-  const known = new Set(lines(baseLog).map(shape))
-  return lines(headLog).filter((line) => !known.has(shape(line)))
+  const indent = (line) => line.length - line.trimStart().length
+  const lines = (log) => {
+    const out = []
+    let head = -1
+    for (const raw of String(log).split('\n')) {
+      const line = plainLine(raw)
+      if (isFailureLine(raw)) {
+        if (head < 0 || indent(line) <= head) head = indent(line)
+        out.push(line.trim())
+      } else if (head >= 0 && line.trim() && indent(line) > head) out.push(line.trim())
+      else head = -1
+    }
+    return out
+  }
+  const shape = (line) => line.replace(/(?:\/[^\s/:]+)+\/(?=(?:scripts|packages|governance|infra|apps|template|\.github)\/)/g, '').replace(/(?<!BL-\d*)\d+/g, '#')
+  const unmatched = (head, base, key) => {
+    const left = new Map()
+    for (const line of base) left.set(key(line), [...(left.get(key(line)) ?? []), line])
+    const rest = head.filter((line) => !left.get(key(line))?.pop())
+    return { head: rest, base: [...left.values()].flat() }
+  }
+  const exact = unmatched(lines(headLog), lines(baseLog), (line) => line)
+  return unmatched(exact.head, exact.base, shape).head
 }
 
 /** 基底 worktree 的 node_modules:第三方連回這一份,workspace 自己的套件連到基底那一份(否則量的是這一包改過的套件) */

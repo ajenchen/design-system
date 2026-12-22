@@ -2,8 +2,7 @@
 // Playwright 啟動參數的單一來源
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。」 sha:5f08a2cc1ce9
-// @implements-reviewed 2026-12-20: 「須由 `openStory` 檢查渲染錯誤」保留原本對 play 失敗的偵測。
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。」
 //
 // **為什麼有這個檔**(2026-09-07):
 // 全 repo 有 20 支以上的腳本各自寫 `chromium.launch({ headless: true })`,
@@ -411,8 +410,8 @@ export function requireFreshStorybookBuild(staticDir, sources, { hint = '先跑 
 //     pravatar 的 /S)。用 CDP Fetch、**只攔這幾個主機的 Image 請求**:不關 HTTP 快取、不攔其他請求 —— Playwright 的
 //     page.route 兩件都會做(實測:有 route 時 roadmap 捲動期間每一列新頭像都重新請求一次,361 次;沒有 route 時 0 次)。
 //     自然尺寸與 CI 載到真圖時相同、與任何網路無關 —— 給一切**不跟已提交基準圖比**的閘(幾何、行為、效能、同一跑之內的前後比對);
-//   · 'network':照常向遠端要真圖 —— 給**跟已提交基準圖比、寫基準、或給人看**的截圖(visual-audit、story-screenshots、
-//     peoplepicker-baseline):基準圖裡是真圖,換成合成圖等於改基準(R3:要 user 逐張核准)。連不到就是儀器失效,點名網址。
+//   · 'network':照常向遠端要真圖 —— 給**跟已提交基準圖比、寫基準、或給人看**的截圖(visual-audit、story-screenshots):
+//     基準圖裡是真圖,換成合成圖等於改基準(R3:要 user 逐張核准)。連不到就是儀器失效,點名網址。
 // 本機代換只模仿**真站本來就會給的圖**(網址 → 真站行為的模型 demoImageRoute,2026-10-14 逐一以 curl 實測):
 //   · image  → 真站回這個尺寸的圖 → 'local' 回同尺寸合成圖;
 //   · missing → 真站對這種網址回不出圖(404 / 400 / 不是圖)→ 'local' 就地回 404(不放行到網路),兩種取法都判確定性 ——
@@ -892,7 +891,7 @@ export async function waitForImages(target, options = {}) {
 //
 // **為什麼有這個**(2026-09-25):同一天四支閘各自長出一份「等 story 真的畫完」——
 // focus-geometry-browser-audit(loadStory)、overflow-indicator-containment(settleAndProbe)、
-// field-size-regression-diff(shot 裡的四步等待)、field-view-typography-invariant(gotoStory + waitForFunction)。
+// 舊的欄位尺寸對照工具(shot 裡的四步等待,2026-12-22 由 state-compare.mjs 接手)、field-view-typography-invariant(gotoStory + waitForFunction)。
 // 四份判準各不相同(有的看 render phase、有的看 DOM 靜止幾毫秒、有的看影格、有的只看元素出現),
 // 修一份其他三份不會跟著好 —— 正是 M17 禁止的平行實作。現在收成這一支,四支閘都呼叫它。
 //

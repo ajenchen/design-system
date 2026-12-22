@@ -190,7 +190,7 @@ Icon 和 Text 模式使用 primitive step-1 subtle 背景 + 對應 step-7 前景
 
 **通則**:12 色相一律 `--color-{hue}-6` 全色背景;**neutral 例外**:`--color-neutral-9` 背景 + `--inverse-fg` 前景。前景依底色明暗分桶（見下）。
 
-**Solid 文字色規則（實心底字色原則,2026-11-26 user 決定,原話逐字住 `../../tokens/categorical-color.ts` 檔頭,與 Tag 共用 SSOT）**：白字對比**不低於綠色** → `--on-emphasis`（白）；低於綠色 → `--on-emphasis-dark`（深,= `black-a85`）。綠色是 user 接受的最低白字對比,是原則的基準、不是例外;淺色、深色兩個模式各自和綠色比（淺 2.47 / 深 2.21）。目前 **yellow / amber / lime** 三色用深字,其餘用白（orange、turquoise 白字對比都不低於綠色）。user 原話（2026-11-26,節錄）:「我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」「橘色要一起改啊，2.47以上的都應該過吧？」。三段全文、逐色實測表與沿革 SSOT = `tokens/categorical-color.ts`「實心底字色原則」;`categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻並逐色核對。
+**Solid 文字色規則（實心底字色原則,2026-11-26 user 決定「我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」,全文住 `../../tokens/categorical-color.ts` 檔頭,與 Tag 共用 SSOT）**：白字對比**不低於綠色** → `--on-emphasis`（白）；低於綠色 → `--on-emphasis-dark`（深,= `black-a85`）。綠色是 user 接受的最低白字對比,是原則的基準、不是例外;淺色、深色兩個模式各自和綠色比（淺 2.47 / 深 2.21）。目前 **yellow / amber / lime** 三色用深字,其餘用白（orange、turquoise 白字對比都不低於綠色）。user 原話（2026-11-26,節錄）:「我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」「橘色要一起改啊，2.47以上的都應該過吧？」。三段全文、逐色實測表與沿革 SSOT = `tokens/categorical-color.ts`「實心底字色原則」;`categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻並逐色核對。
 
 Image 模式不顯示背景色（圖片填滿），`solid` prop 無效果。
 

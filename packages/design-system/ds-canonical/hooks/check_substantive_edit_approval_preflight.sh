@@ -17,7 +17,7 @@
 # 對齊:AGENTS.md `# 稽核 canonical` Audit-vs-execute 分權 + M31 Layer A/C + 原 M32(f) ship gate(現住 AGENTS.md `# 稽核 canonical`)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#canonical-decision-authority 「核准 = user 在對話中對 **exact target + choice** 說可」 sha:36610fbebfe3
+# @implements AGENTS.md#canonical-decision-authority 「核准 = user 在對話中對 **exact target + choice** 說可」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -81,8 +81,10 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # 同意句的判定(點名 + 直答、點名待辦、中途送來的訊息)在同一個 lib 的分類器,§18t。
 # BL-764 / BL-796 / BL-229(2026-12-22,§19):受管 = 路徑長相 + 真的在某一份 repo 工作樹裡(暫存資料夾的測試夾具不算);同一條指令
 # 先給字面值的變數代回去再判;迴圈清單的 $( ) 與 find -exec 只跑唯讀指令時不算整批寫入;補上 `>&` / `1<>` / `=>` / `2>` / `&>>` /
-# `--output=` / `-fprint` / `ln` 與「迴圈變數就是目的地」這幾種漏擋。
-# 已知漏擋(照實):目的地是迴圈外由指令替換指派的變數(`f=$(…); … > "$f"`)、執行時才組出來的路徑。
+# `--output=` / `-fprint` / `ln` 與「目的地由迴圈變數決定」(`> "$f"`、`> "./$f"`、`> "$PWD/$f"`、`> <目錄>/$f`)這幾種漏擋。
+# 已知漏擋(照實):目的地整個或目錄那一段是由指令替換指派的變數(`f=$(…); … > "$f"`、`ROOT=$(git rev-parse --show-toplevel); … > "$ROOT/$f"`)、
+# 執行時才組出來的路徑(eval、printf 組字)。判準看的是指令文字,這幾種的值要跑了才知道。
+# 清單由指令產生的迴圈裡,只認重導到迴圈變數;`| tee "$f"`、`cp <檔> "$f"`、`mv "$f.new" "$f"`、變數帶改寫的 `> "${f%.tsx}.tsx"` 仍看不到。
 # 刻意不涵蓋:刪除(rm / git rm / find -delete)—— Edit / Write 工具無法刪檔,擋下就沒有任何授權途徑可走,
 # 屬於另一個政策問題,見 historical-bugs.md「M37 第十二種形狀」(待辦總帳 N47)那一段。
 # N20(裸子字串誤擋純讀)2026-09-29 已修,見下方 bash_cmd_writes;§18f 改為放行期望。

@@ -18,11 +18,9 @@
 # Scope: consumer storybook + DS canonical anatomy/principles stories.
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M15 「任何 stakeholder-facing flow 必含 OpenSnapshot 類 stories(`defaultOpen` / `useState(true)` / `play()`)。禁留「需真人點擊才能看到的 state」未截圖」 sha:553a3ab100ba
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Consumer story 用 Tooltip / Popover / DropdownMenu / HoverCard Trigger 必含 `defaultOpen` OR `open={true}` OR `play()` interaction click」 sha:929f7d403403
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Dialog / Sheet(模態浮層)不在此列:讀者看的 story 按了才開」 sha:929f7d403403
-# @implements-reviewed 2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，浮層的開啟條件和模態例外不變。
-# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M15 「任何 stakeholder-facing flow 必含 OpenSnapshot 類 stories(`defaultOpen` / `useState(true)` / `play()`)。禁留「需真人點擊才能看到的 state」未截圖」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Consumer story 用 Tooltip / Popover / DropdownMenu / HoverCard Trigger 必含 `defaultOpen` OR `open={true}` OR `play()` interaction click」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Dialog / Sheet(模態浮層)不在此列:讀者看的 story 按了才開」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -52,6 +50,7 @@ if ! governance_hook_grep_q 'overlay-open scope matcher failed' "$FILE" -qE '\.s
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open content extraction failed'
+CONTENT=$(governance_real_markers "$CONTENT")
 [ -z "$CONTENT" ] && exit 0
 
 # HoverCard documented exception (per codex 2026-05-27)

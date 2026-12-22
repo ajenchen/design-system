@@ -265,6 +265,143 @@ ESCAPE_PAYLOAD=$(jq -nc \
 expect_integrity 'escape-marker unavailable repository scan root → 70' "$ESCAPE_PAYLOAD" \
   env GOVERNANCE_PROJECT_DIR="$NO_APPS_PROJECT" bash "$HOOK_DIR/check_escape_marker_abuse.sh"
 
+# ── 豁免標記只認註解記號後面緊接的那一個(BL-289)────────────────────────────────
+# 一張判定表給放行端(governance_real_markers)與計數端(_micro_geometry.sh countable_markers)各跑一次,兩面都要對;
+# scripts/governance-check.mjs 的豁免清單用的正規式必須與放行端逐字相同。1 = 算標記,0 = 只是提到。
+REAL_MARKER_CASES=$(cat <<'CASES'
+1|// @x-ok: 理由
+1|  {/* @x-ok: 理由 */}
+1|/* @x-allow: 理由 */
+1| * @x-skip: 理由
+1|@x-ok: 區塊註解續行
+1|<!-- @x-allow: 理由 -->
+1|foo() // @x-ok: 理由
+1|foo()// @x-ok: 理由
+1|}// @x-ok: 理由
+1|const a = 12// @x-ok: 理由
+1|const s = 'it\'s'; // @x-ok: 理由
+1|<p>Don't</p> {/* @x-ok: 理由 */}
+1|`; // @x-ok: 理由
+1|{/* @anatomy-exempt-next  @x-ok: 理由 */}
+1|const u = 'https://a.b/c' // @x-ok: 理由
+1|<A a="b" /> {/* @x-ok: it's "fine" */}
+1|# @x-allow: 理由
+0|// 這裡不標 @x-ok: 理由
+0|const m = '加上 // @x-ok: 理由'
+0|const m = "@x-ok: 理由"
+0|const m = `// @x-ok: 理由`
+0|const re = /@x-ok:/
+0|<p>寫 @x-ok: 理由 就放行</p>
+0| * 請在該行加 `@x-ok: 理由`
+0|說明:`<!-- @x-ok: 理由 -->` 這樣寫
+1|<B /> {/* @x-ok: 甲 */} <C /> {/* @x-ok: 乙 */}
+CASES
+)
+marker_table() { # <名稱> <判定函式:印出還算標記的 @x-* 個數,全部都算才回 0>
+  local name="$1" judge="$2" wrong='' line want text
+  while IFS= read -r line; do
+    want=${line%%|*}; text=${line#*|}
+    if "$judge" "$text"; then [ "$want" = 1 ] || wrong="$wrong
+    不該算:$text"
+    else [ "$want" = 0 ] || wrong="$wrong
+    該算:$text"; fi
+  done <<< "$REAL_MARKER_CASES"
+  if [ -z "$wrong" ]; then printf '  PASS  %s\n' "$name"; PASS=$((PASS + 1))
+  else printf '  FAIL  %s%s\n' "$name" "$wrong"; FAIL=$((FAIL + 1)); fi
+}
+marker_count() { grep -oE '@x-(ok|allow|skip)' <<< "$1" | wc -l; }
+release_side() { [ "$(marker_count "$(source "$HOOK_DIR/lib/_hook_integrity.sh"; governance_real_markers "$1")")" -eq "$(marker_count "$1")" ]; }
+# 計數端認的家族是 `-allow`,把表裡的三種字尾都換成它再數
+count_side() {
+  local text; text=$(sed -E 's/@x-(ok|allow|skip)/@x-allow/g' <<< "$1")
+  [ "$(source "$HOOK_DIR/lib/_provider_paths.sh"; source "$HOOK_DIR/lib/_hook_integrity.sh"; source "$HOOK_DIR/lib/_micro_geometry.sh"
+       governance_countable_escape_markers "$text" | grep -c '^@x-allow$')" -eq "$(marker_count "$text")" ]
+}
+# 不直接呼叫 governance_real_markers 的放行端也過同一張表(2026-12-22):
+#   逐行放行 helper(lib/_added_lines.sh;token / overlay / 程式品質 / 欄位契約 / 全選 / 像素量測 / 選人器各支都走它),
+#   內嵌 python 的 has_marker(datatable / wrapper schema / 掃整個 app 的計數),標記名沒有 @ 的家族(any-allow、overlay-handcraft-allow)。
+drop_side() { # <一行> [標記 ERE]:命中被放行才回 0
+  local file="$TMP_ROOT/marker-line.tsx" left
+  printf '%s\n' "$1" > "$file"
+  left=$(source "$HOOK_DIR/lib/_added_lines.sh"; governance_drop_escaped_hits "1:$1" "$file" "${2:-@x-(ok|allow|skip):[ \t]*[^ \t]}" same) || return 2
+  [ -z "$left" ]
+}
+bare_drop_side() { drop_side "$(sed -E 's/@x-(ok|allow|skip)/x-allow/g' <<< "$1")" 'x-allow:[ \t]*[^ \t]'; }
+python_side() {
+  (source "$HOOK_DIR/lib/_hook_integrity.sh"; printf '%s' "$1" | python3 -c '
+import os, re, sys
+exec(os.environ["GOVERNANCE_REAL_MARKER_PY"])
+line = sys.stdin.read()
+sys.exit(0 if any(has_marker(line, f"@x-{kind}:") for kind in ("ok", "allow", "skip")) else 1)')
+}
+# CI 閘這一側(scripts/lib/real-marker.mjs):正規式直接讀 _hook_integrity.sh 那一條,有 @、沒有 @ 的家族各跑一次
+gate_side() { [ "$(marker_count "$(node "$TMP_ROOT/real-marker-cli.mjs" "$1")")" -eq "$(marker_count "$1")" ]; }
+bare_gate_side() {
+  local text; text=$(sed -E 's/@x-(ok|allow|skip)/x-allow/g' <<< "$1")
+  [ "$(node "$TMP_ROOT/real-marker-cli.mjs" "$text" | grep -o 'x-allow' | wc -l)" -eq "$(grep -o 'x-allow' <<< "$text" | wc -l)" ]
+}
+printf 'import { realMarkers } from "%s"\nconsole.log(realMarkers(process.argv[2]))\n' \
+  "file://$REPO_ROOT/scripts/lib/real-marker.mjs" > "$TMP_ROOT/real-marker-cli.mjs"
+# 對照:原本的放行寫法(整行找得到就算)一定有列會錯 —— 表分得出好壞
+old_side() { [ "$(marker_count "$1")" -gt 0 ]; }
+marker_table '放行端:只認註解記號後面的標記' release_side
+marker_table '計數端:同一張表、同一個答案' count_side
+marker_table '逐行放行 helper:同一張表' drop_side
+marker_table '標記名沒有 @ 的家族:同一張表' bare_drop_side
+marker_table '內嵌 python 的 has_marker:同一張表' python_side
+marker_table 'CI 閘的 realMarkers:同一張表' gate_side
+marker_table 'CI 閘的 realMarkers:標記名沒有 @ 的家族' bare_gate_side
+# 其他字尾也是豁免標記,判法同一張表(加新字尾:marker-read-sites.py 的 MARK 與 _hook_integrity.sh 一起加)
+SUFFIXES=$(sed -n 's/^MARK = .*(?:allow|ok|skip|\(.*\))(?!.*/\1/p' "$SCRIPT_DIR/marker-read-sites.py" | sed 's/exempt(?:-next)?/exempt|exempt-next/' | tr '|' ' ')
+suffix_side() { # <一行>:三種字尾換成 $SUFFIX 之後,真標記留著、提到的不留
+  local text kept; text=$(sed -E "s/@x-(ok|allow|skip)/@x-$SUFFIX/g" <<< "$1")
+  kept=$(source "$HOOK_DIR/lib/_hook_integrity.sh"; governance_real_markers "$text")
+  [ "$(grep -o "@x-$SUFFIX" <<< "$kept" | wc -l)" -eq "$(grep -o "@x-$SUFFIX" <<< "$text" | wc -l)" ]
+}
+[ "$(wc -w <<< "$SUFFIXES")" -ge 4 ] || { printf '  FAIL  讀不到 marker-read-sites.py 的字尾清單(%s)\n' "$SUFFIXES"; FAIL=$((FAIL + 1)); }
+for SUFFIX in $SUFFIXES; do marker_table "放行端:-$SUFFIX 家族同一張表" suffix_side; done
+# 每一個讀取點都要追得到過濾過的文字(BL-289;逐點判,判法見 marker-read-sites.py 檔頭)。
+# 改成逐點之前是「整支檔有沒有用過共用判法」:同一支檔裡重讀原始輸入或磁碟原檔的 8 處都沒抓到。
+# CI 閘與換給產品的那幾支(scripts/)認同一批標記,一起點:只看 hook 時那一側 28 處直接對整行找字都沒人管。
+read_sites() { python3 -I "$SCRIPT_DIR/marker-read-sites.py" "$1" "$2"; }
+SITES=$(read_sites "$HOOK_DIR" "$REPO_ROOT"); SITES_RC=$?
+SITES_BAD=$(sed '$d' <<< "$SITES"); SITES_N=$(tail -1 <<< "$SITES" | tr -dc '0-9')
+if [ "$SITES_RC" -eq 0 ] && [ -z "$SITES_BAD" ] && [ "${SITES_N:-0}" -ge 130 ]; then
+  printf '  PASS  讀豁免標記的 %s 處都經過共用判法\n' "$SITES_N"; PASS=$((PASS + 1))
+else printf '  FAIL  這幾處找標記沒經過共用判法(讀取點 %s,rc %s):\n%s\n' "${SITES_N:-讀不到}" "$SITES_RC" "$SITES_BAD"; FAIL=$((FAIL + 1)); fi
+# 對照:把一處的過濾拿掉(同一支檔裡別處照樣過濾)→ 剛好指名那一處
+BROKEN="$TMP_ROOT/broken-hooks"
+break_site() { # <名稱> <檔> <原文> <換成> <該指名的標記>
+  rm -rf "$BROKEN"; mkdir -p "$BROKEN/lib"; cp "$HOOK_DIR"/*.sh "$BROKEN/"; cp "$HOOK_DIR"/lib/*.sh "$HOOK_DIR"/lib/*.mjs "$BROKEN/lib/"
+  case "$2" in scripts/*) mkdir -p "$BROKEN/$(dirname "$2")"; cp "$REPO_ROOT/$2" "$BROKEN/$2" ;; esac
+  local out; out=$(python3 -I - "$BROKEN/$2" "$3" "$4" <<'PY'
+import sys
+path, old, new = sys.argv[1:]
+text = open(path, encoding="utf-8").read()
+assert text.count(old) == 1, f"原文在 {path} 出現 {text.count(old)} 次"
+open(path, "w", encoding="utf-8").write(text.replace(old, new))
+PY
+) && out=$(read_sites "$BROKEN" "$BROKEN" | sed '$d')
+  if [ "$(grep -c . <<< "$out")" -eq 1 ] && [[ "$out" == "$2:"*"($5)" ]]; then printf '  PASS  對照:%s → 指名 %s\n' "$1" "${out%%:讀*}"; PASS=$((PASS + 1))
+  else printf '  FAIL  對照:%s,印出「%s」\n' "$1" "$out"; FAIL=$((FAIL + 1)); fi
+}
+break_site '重讀原始輸入沒過濾' check_field_family_invariants.sh 'A2_SRC=$(governance_real_markers "$A2_SRC")' ':' '@fcg-wrapper-allow'
+break_site '直接讀磁碟原檔的檔頭' lib/_code_quality.sh '<<<"$(governance_marker_view "$(head -20 "$FILE_PATH")" code-quality-allow)"' '<<<"$(head -20 "$FILE_PATH")"' '@code-quality-allow'
+break_site '檔頭放行換回自己的 awk' check_spec_class_drift.sh 'governance_spec_head_allows "$(cat "$FILE_PATH")" spec-class-drift-allow' "awk '/@spec-class-drift-allow:/ { found = 1 } END { exit(found ? 0 : 1) }' < \"\$FILE_PATH\"" '@spec-class-drift-allow'
+break_site '換給產品的那一支直接讀磁碟檔頭' scripts/fork-hook-overrides/check_story_invariants.sh '"$(governance_real_markers "$DISK_HEAD")"' '"$DISK_HEAD"' '@story-baseline-allow'
+break_site 'CI 閘直接對整行找字' scripts/gates/static/status-color-invariant.mjs 'ESCAPE.test(realMarkers(line))' 'ESCAPE.test(line)' 'status-color-allow'
+CATALOG_HEAD='if [ -f "$FILE" ] && grep -q '"'@consumer-catalog-allow:'"' <<<"$(governance_real_markers "$(cat "$FILE" 2>/dev/null)")"; then exit 0; fi'
+break_site 'case 的樣式直接比磁碟檔' check_consumer_app_invariants.sh "$CATALOG_HEAD" $'case "$(cat "$FILE" 2>/dev/null)" in\n  *"@consumer-catalog-allow:"*) exit 0 ;;\nesac' '@consumer-catalog-allow'
+break_site '用 rg 直接讀磁碟檔' check_consumer_app_invariants.sh "$CATALOG_HEAD" "if rg -q '@consumer-catalog-allow:' \"\$FILE\"; then exit 0; fi" '@consumer-catalog-allow'
+break_site '同一句先用共用判法、再直接讀磁碟檔' check_file_size_budget.sh 'if governance_spec_head_allows "$(cat "$rel")" size-budget-allow; then' "if governance_spec_head_allows \"\$(cat \"\$rel\")\" size-budget-allow || grep -q '@size-budget-allow:' \"\$rel\"; then" '@size-budget-allow、size-budget-allow'
+# 先收完輸出再比:pipefail 下 grep -q 先離開會讓左邊收到 SIGPIPE,偶爾判成沒抓到
+if [[ "$(marker_table '對照' old_side)" == *FAIL* ]]; then printf '  PASS  對照:整行找字的舊寫法過不了這張表\n'; PASS=$((PASS + 1))
+else printf '  FAIL  對照:整行找字的舊寫法也全過,這張表分不出好壞\n'; FAIL=$((FAIL + 1)); fi
+SHELL_MARKER_RE=$(sed -n "s/^GOVERNANCE_REAL_MARKER_RE='\(.*\)'\$/\1/p" "$HOOK_DIR/lib/_hook_integrity.sh")
+if [ -n "$SHELL_MARKER_RE" ] && grep -qF "const REAL_MARKER = new RegExp(String.raw\`${SHELL_MARKER_RE}\`, 'y')" "$REPO_ROOT/scripts/governance-check.mjs"; then
+  printf '  PASS  governance-check 的豁免清單用同一條正規式\n'; PASS=$((PASS + 1))
+else printf '  FAIL  governance-check 的 REAL_MARKER 與 _hook_integrity.sh GOVERNANCE_REAL_MARKER_RE 不同字\n'; FAIL=$((FAIL + 1)); fi
+
 echo
 printf 'Results: %s PASS, %s FAIL\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

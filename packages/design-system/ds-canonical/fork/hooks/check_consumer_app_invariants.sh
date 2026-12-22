@@ -10,31 +10,21 @@
 # 各規則跑在獨立子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:6cf42f97ab27
-# @implements-reviewed 2026-12-19: 「既有 DS 元件 / primitive 優先消費」對照表多一列(一列操作按鈕 → <Toolbar>,BL-633);本 hook 判的是手刻 raw 元素,判定不用改
-# @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
-# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
-# @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改
-# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:4e2247959f3a
-# @implements-reviewed 2026-12-22: action-bar.spec.md 這版把沒有來源的產品先例拿掉(BL-025):「分隔線幾何」不再寫「inset 分隔區塊內相關內容」那句轉述、共用邊那條不再列「Chakra `Group attached`」這些名字;改後的句子「等長於控件的線全屬**控件內部接縫**——線就是控件自己的邊框,與群組分隔線是不同問題」「語意依據:Fluent」「block dividers → strict distinction;inset → imply closer relationships」「工具列的兩個 action 群是同列近親 → 屬 inset 定義域」只講依據;線長、置中、禁止寫法三條規則一字未改,判定不用改
-# @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」 sha:e792911cd32f
-# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品頁的第一層依資料夾區分。」 sha:a5be2a4f78e9
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品的共用層依 `governance/shared-workspaces.json` 登記，名稱取自 `packages/` 下第一層目錄。」 sha:a5be2a4f78e9
-# @implements-reviewed 2026-12-20: r4 由 repository root 取 apps 或已登記 packages 的第一層名稱，核對 Apps/、Packages/ 對應前綴，未變更判準。
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」 sha:a5be2a4f78e9
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 已登記的共用層 `packages/` | `Packages/{name}/{Page Purpose}` |」 sha:a5be2a4f78e9
-# @implements-reviewed 2026-12-20: 「已登記的共用層」和應用程式仍使用各自目錄名稱，檢查範圍相同。
-# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:e1ec3c6ef750
-# @implements-reviewed 2026-12-20: 4 段加一條 sm 由標頭給、不靠每處寫(BL-689):標頭兩個根是區域,沒寫 size 的欄位控件與按鈕自動 sm、明寫的優先;本檔 C24 跟著改判定 —— 只擋明寫了 sm 以外的字面值(沒寫 size、運算式不擋),配對測試 test_check_consumer_ds_primitive_misuse.sh 65 / 65b–65d / 68a / 76 / 76b / 77b / 78 / 80a / 80b 改成新判法
-# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:fcd863ce786f
-# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」 sha:fcd863ce786f
-# @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),item-anatomy.spec.md#Row primitives 必須共用的規格 規範字沒變,判定不用改;改到的字:「- **Row header 計數 suffix**(2026-07-08 WM 戰役 codify,原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)。」「- **可收合 section header 組合 canonical**(2026-07-08 R3-7 原記拍板(查無原話 —— 2026-12-19 改標 AI 推導,BL-269)+ 2026-07-10 codify 進 DS;**組合非元件** — SectionHeader 留產品客製,但 layout 全消費本 canonical):(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群);(2) 可選 description 與 title 間距用 `--item-gap-label-desc-*` token;(3) endSlot(操作鈕)只有 title 一行時垂直置中;(4) 同構標題列 ≥ 2 份必抽共用元件(WM `SectionHeader.tsx` 錨例 — Description / Attachments / Child work items 三份同構收斂)。」
-# @implements-reviewed 2026-12-10: 「Row primitives 必須共用的規格」只改兩處文字(BL-383 漂移包 7):水平 padding 改指 `--item-px` 那一節(不再寫 px-3 / sidebar 字面值)、permanent transparent 改成「底色只在 state 出現,不圓」(列本來就不圓,畫面不變);本檔引用的分組標題 / chevron 兩句一字未改,判定不用改
-# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」 sha:2349b5699fe9
-# @implements-reviewed 2026-12-22: action-bar.spec.md「Search 的角色判斷」只把舉例從「Gmail 陷阱」改成「信箱陷阱」(BL-025:沒有來源的產品名拿掉);改後是「**信箱陷阱**：信箱的核心任務是處理信件，但 header search 點擊結果後跳去那封信——是 wayfinding，是**工具**」;工具 / 業務的判準表沒變,判定不用改
-# @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」 sha:823163ebc07d
-# @implements-reviewed 2026-12-12: 段內「`badge` 傳達該 tab 底下的計數」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」
+# @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」
+# @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」
+# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品頁的第一層依資料夾區分。」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品的共用層依 `governance/shared-workspaces.json` 登記，名稱取自 `packages/` 下第一層目錄。」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 已登記的共用層 `packages/` | `Packages/{name}/{Page Purpose}` |」
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」
+# @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)
@@ -105,7 +95,7 @@ if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 # 但 @consumer-catalog-allow marker 在檔頭(不在每次 edit 的片段裡)→ 編輯有 marker 的 portal 檔
 # 任一非 marker 行就被誤擋。本 hook 是 PostToolUse(檔已落 disk)→ 補查整檔 marker。
 if grep -q '@consumer-catalog-allow:' <<<"$CONTENT"; then exit 0; fi
-if [ -f "$FILE" ] && grep -q '@consumer-catalog-allow:' "$FILE" 2>/dev/null; then exit 0; fi
+if [ -f "$FILE" ] && grep -q '@consumer-catalog-allow:' <<<"$(governance_real_markers "$(cat "$FILE" 2>/dev/null)")"; then exit 0; fi
 
 VIOLATIONS=""
 
@@ -236,7 +226,7 @@ $(echo "$USED" | sed 's/^/    /')
     (b) Escape:\`// @story-baseline-allow: <rationale>\` 顯式 documented exception
         (eg. pure behavior test / per ds-story-manifest.json exception list)
 
-  完整 mapping → packages/design-system/ds-story-manifest.json(DS package ship)
+  完整 mapping → node_modules/@qijenchen/design-system/ds-story-manifest.json(DS package ship)
 EOF
 exit 2
 }
@@ -323,18 +313,17 @@ R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
 # 換成 text-[值] 接在同一行再判(var() 值與自訂屬性不換)。其餘 pattern 都是 JSX 寫法,.css 不適用。
-# Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進 r3 的範圍,入口檔不在內;認法 = lib 的 governance_css_theme_entry)。
+# Tailwind 設定區(@theme / @import / @source)不判,同一份檔的一般規則照判(lib 的 governance_css_theme_mask)。
 if [ "$R3_CSS" = 1 ]; then
   source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view unavailable\n' >&2
     exit 70
   }
-  # 前面已對同一份原文完成註解遮罩，主題判讀和字級色值判讀直接讀這一份。
-  if printf '%s' "$JSX_RULE_MASKED" | governance_css_theme_entry "$TOOL" "$FILE"; then exit 0; fi
+  # 前面已對同一份原文完成註解遮罩，設定區遮罩和字級色值判讀直接讀這一份。
   # 整檔才有完整的註解、字串、豁免與主題上下文。片段留待整檔重播判原生色值。
   R3_CSS_MODE=""
   if [ "$TOOL" = Write ] || [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = runner-v1 ]; then R3_CSS_MODE=--colors; fi
-  R3_CSS_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_css_utility_view "$R3_CSS_MODE") || {
+  R3_CSS_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_css_theme_mask | governance_css_utility_view "$R3_CSS_MODE") || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view failed:%s\n' "$FILE" >&2
     exit 70
   }
@@ -373,6 +362,25 @@ fi
 # 零誤判優先:只抓 hardcoded(`-[var(--...)]` token 用法不匹配)。
 if _r3_has '-[' shadow- && grep -qE "$R3_P8_RE" <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}${R3_P8_MSG}"
+fi
+# 同一條判準的 style={{ … }} 寫法(2026-12-22;考題 q11:color: '#d32f2f' 寫在 style 沒人擋)。值換成同義 utility 再判,列出行號。
+if _r3_has 'style'; then
+  case "$JSX_RULE_MASKED" in
+    *style*=*{*{*)
+      source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
+        printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx style view unavailable\n' >&2
+        exit 70
+      }
+      R3_STYLE_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_jsx_style_view --paint) || {
+        printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx style view failed:%s\n' "$FILE" >&2
+        exit 70
+      }
+      if [ "$R3_STYLE_VIEW" != "$JSX_RULE_MASKED" ]; then
+        R3_STYLE_HITS=$(diff <(printf '%s\n' "$JSX_RULE_MASKED") <(printf '%s\n' "$R3_STYLE_VIEW") | grep -oE '^[0-9,]+c' | tr -d c | tr '\n' ' ')
+        VIOLATIONS="${VIOLATIONS}  - style={{ … }} 寫死色值(第 ${R3_STYLE_HITS% } 行)→ 顏色改 semantic color class(text-error-text / bg-surface)或 var(--token)(per ui-development.md「Tailwind 5 條核心」rule 3)\n"
+      fi
+      ;;
+  esac
 fi
 
 # Pattern 9(2026-06-12,user 抓 fork「四不像」G4 補洞):AppShell slot 餵 raw HTML element。
@@ -487,6 +495,17 @@ if not raw_jsx_table and not serialized_table:
 # (contentEditable 宿主 + 封閉白名單 + 清理器 + 只寫回清理後的值);沒有這些的 app 檔照擋。raw JSX 表格仍直接判違規。
 if raw_jsx_table:
     print("violation")
+    raise SystemExit(0)
+# 文件內容裡寫死的表格(2026-12-22,考題 q37):一個字串裡有頭有尾、表格那一段沒有 ${…},而且只交給 dangerouslySetInnerHTML 顯示
+# = 一段固定的文件 HTML,不是把資料列畫成表格。有插值、字串拆開串接、沒有收尾標籤的照舊走下面的證明(證不了 = 擋)。
+fixed_tables = all(
+    len(re.findall(r"<table\b", value, re.IGNORECASE)) == len(re.findall(r"</table\s*>", value, re.IGNORECASE))
+    and all("${" not in part for part in re.findall(r"<table\b.*?</table\s*>", value, re.IGNORECASE | re.DOTALL))
+    for _quote, value in serialized_literals
+)
+if fixed_tables and "dangerouslySetInnerHTML" in code and "contentEditable" not in code \
+        and not re.search(r"\.(?:map|join|concat|reduce|innerHTML|replace(?:All)?)\b", code):
+    print("clean")
     raise SystemExit(0)
 
 
@@ -681,10 +700,10 @@ if _r3_has underline && grep -qE '<(span|a|button|div)[^>]*className="([^"]* )?u
   VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → Action—Primary canonical = text-primary + hover 換色(text-primary-hover),不用底線(color.spec.md「Action — Primary」);dropzone 連結走 <FileUpload> children slot\n"
 fi
 # C10 業務 search 被推最右:spacer(flex-1 自閉合 / ml-auto)緊接 Search Input。
-# 過濾當前檢視的 search = 業務層,與其他操作同區(action-bar.spec.md:69/76);無標題 toolbar 靠左(:109)。
+# 過濾當前檢視的 search = 業務層,與其他操作同區(action-bar.spec.md「Search 的角色判斷」);無標題 toolbar 靠左(同檔「二、標準結構」)。
 if _r3_has 'placeholder="Search' 'placeholder="搜尋' && grep -qE '(flex-1[^>]*/>|ml-auto)[^<]{0,80}<(DS\.)?Input[^>]{0,200}placeholder="(Search|搜尋)' <<<"$CONTENT" && \
    ! grep -q '@search-right-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md:69/76;無標題 toolbar 業務層靠左 :109)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md:65/76;無標題 toolbar 業務層靠左 :109)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
 fi
 # C11 dialog chrome 雙 X:DialogHeader 之後 250 字窗內手放 startIcon={X} 且窗內無 actions=
 # (DialogHeader 自帶 Close;header 操作走 actions slot — action-bar.spec.md「五、分隔線規則」誤觸保護)。
@@ -1559,7 +1578,7 @@ if [ -n "$SHARED_WORKSPACE" ]; then
 
   Why blocked:
     ${SHARED_PROBLEM}
-    (packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。
+    (node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。
 
   Fix:
     title: '${SHARED_EXPECTED}<Page Purpose>'
@@ -1582,7 +1601,7 @@ if ! grep -qE "title:\s*['\"\`]Apps/${APP_NAME}/" <<<"$TITLE_LINE"; then
 
   Why blocked:
     Consumer apps 內 stories 必用 \`Apps/<app-name>/<page-purpose>\` 開頭 namespace
-    (per packages/design-system/ds-canonical/rules/story-rules.md
+    (per node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md
     「Title 命名」Consumer apps 列)。
     錯 prefix → Storybook glob 撈到後與 template/其他 app 撞 id → build duplicate
     warning + 只顯第一個 → 新 app 在 sidebar 不可見。

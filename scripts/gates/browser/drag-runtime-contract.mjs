@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」 sha:b1a09cc5f017
-// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」 sha:b1a09cc5f017
-// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」 sha:b1a09cc5f017
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。」
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見」
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)」
+// @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#A11y 預設 「| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 按一下移一格(要捲動才到得了的也是;跳過鎖定的列)→ 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |」
 // ═══════════════════════════════════════════════════════════════════════════
 // 拖曳的執行期契約 —— 真滑鼠、真播報
 // ═══════════════════════════════════════════════════════════════════════════
@@ -36,9 +40,21 @@
 //        dnd-kit 預設每按一次只移 25px,欄寬 100–240px → 移一格要按 11 次。
 //        第二條抓的是「說已移動但其實沒動」——受控 columnOrder 漏列某一欄時就會這樣。
 //
+//   (C3b) **小型可排序清單(`SortableList`)同一條:按一下 = 移一格**(sortable-list.spec.md「鍵盤」表)。
+//        量四個面:清單本身(含鎖定的列、按 ↓ 再按 ↑ 回原位、頭尾不動)、會捲動的長清單、Tabs「專案檢視分頁」⌄ 面板、DataTable 欄位顯示面板。
+//        讀的是每按一下之後「被拖那一列的中心落在原本第幾列」,不讀播報字(停在原位時播報不換字)。
+//        不看 storybook-static:DS 原始碼現場打包(scripts/lib/ds-source-harness.mjs)。同一趟帶對照組(SORTABLE_MUTANTS:感測器不給座標函式
+//        = 修前 dnd-kit 一下 25px、捲動時不擋瀏覽器預設、原位不算一格、鎖定的列也當落點)—— 各自必須紅,否則這一段的綠燈是零證據。
+//
 //   (C2b) **拖進另一個資料夾要念那個資料夾**(2026-12-03,BL-184):TreeView 最外層的一項拖進展開的資料夾,
 //        放下句 =「已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
 //        2026-12-06 BL-250 乙起與鍵盤移入 / 移出、DataTable 樹狀搬移同一句 movedToParent,修前念「到『Docs』」)。
+//
+//   (C7) **TreeView 的落點 = 指標底下、看得見的那一列**(BL-178;drag-canonical.md「共同 invariant」第 5 條):
+//        (a) 樹放在會捲動的容器裡,拖到容器下緣外放開 → 沒有落點、順序不變(修前落在被裁掉、看不到的那一列,指示線也畫在容器外);
+//        (b) 由上往下拖到資料夾列的正中 → 放進去(修前只在換列那一刻算一次位置,往下進來永遠停在「之前」);
+//        (c) 拖到展開資料夾最後一項的下半、指標收到最外層 → 落在資料夾之後(指示線、播報與真的落點同一個)。
+//        對照組:同一趟把捲動容器放開(看得到那一列)再拖到同一個位置,必須有落點 —— 否則 (a) 的綠燈可能只是拖曳沒啟動。
 //
 // 為什麼用「播報有沒有出現」當拖曳啟動的證明,而不用 `aria-pressed`:
 // 那個屬性在拖曳結束後就被清掉,拿它做事後斷言會量到 null 而誤判(2026-09-07 踩過)。
@@ -55,11 +71,159 @@
 // 2026-09-25 實測 0 個把手),所以它的 0 個把手是**確定的**,照舊不驗,但會印出理由(不是「沒量到」)。
 //
 // Run: `node scripts/gates/browser/drag-runtime-contract.mjs`
+//      `--sortable-only`:只跑 (C3b),不需要 storybook 建置(本機改 SortableList / lib/drag-sortable-list.ts 時用;CI 跑完整的)
 
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
+
+// ── (C3b) 小型可排序清單:按一下 = 移一格(見檔頭)──
+const SORTABLE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import * as tabsStories from '@/design-system/components/Tabs/tabs.stories'
+import * as tableStories from '@/design-system/components/DataTable/data-table.stories'
+
+const NAMES = ['任務', '負責人', '截止日', '優先順序', '狀態', '標籤']
+function Fields({ names, locked = [], height }) {
+  const [order, setOrder] = React.useState(names)
+  window.__order = order
+  const lockedRow = (name) => <SortableListItem key={name} id={name} locked dragHandleLabel="拖曳重排">{name}</SortableListItem>
+  return (
+    <div style={{ width: 280, height, overflowY: height ? 'auto' : undefined }}>
+      <SortableList items={order} onReorder={(next) => setOrder(next)} getItemName={(id) => id} itemKind="column">
+        {order.map((name, i) => (
+          <React.Fragment key={name}>
+            {i === 2 && locked.map(lockedRow)}
+            <SortableListItem id={name} dragHandleLabel="拖曳重排">{name}</SortableListItem>
+          </React.Fragment>
+        ))}
+      </SortableList>
+    </div>
+  )
+}
+function StoryScene({ story }) { return story.render() }
+const SCENES = {
+  list: () => <Fields names={NAMES} />,
+  locked: () => <Fields names={NAMES} locked={['編號']} />,
+  scroll: () => <Fields names={Array.from({ length: 24 }, (_, i) => '欄位 ' + (i + 1))} height={200} />,
+  tabs: () => <StoryScene story={tabsStories.ProjectViewsOverflow} />,
+  table: () => <StoryScene story={tableStories.WithBulkActions} />,
+}
+function Root() {
+  const [scene, setScene] = React.useState(null)
+  window.__scene = setScene
+  return <main id="ready" style={{ minHeight: 1 }}>{scene ? <div id="stage" key={scene}>{SCENES[scene]()}</div> : null}</main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><Root /></TooltipProvider>)
+`
+/** 每格:場景、先點開什麼、從第幾列(0 起算,只數可拖的列)開始、按哪些鍵、每按一下之後應該落在第幾列 */
+const SORTABLE_ROWS = [
+  { id: 'list-down', scene: 'list', what: 'SortableList ↓×3', from: 0, keys: ['ArrowDown', 'ArrowDown', 'ArrowDown'], want: [1, 2, 3] },
+  { id: 'list-up', scene: 'list', what: 'SortableList 由最後一列 ↑×3', from: 5, keys: ['ArrowUp', 'ArrowUp', 'ArrowUp'], want: [4, 3, 2] },
+  { id: 'list-back', scene: 'list', what: 'SortableList ↓ 再 ↑ 回到原位', from: 2, keys: ['ArrowDown', 'ArrowUp'], want: [3, 2] },
+  { id: 'list-end', scene: 'list', what: 'SortableList 最後一列按 ↓ 不動', from: 5, keys: ['ArrowDown', 'ArrowUp'], want: [5, 4] },
+  { id: 'locked', scene: 'locked', what: '中間有鎖定的列:跳過它、不停在它上面', from: 0, keys: ['ArrowDown', 'ArrowDown', 'ArrowDown'], want: [1, 2, 3] },
+  { id: 'scroll', scene: 'scroll', what: '會捲動的長清單 ↓×9', from: 0, keys: Array(9).fill('ArrowDown'), want: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+  { id: 'tabs-panel', scene: 'tabs', open: '#stage [aria-haspopup]:not([role="tab"])', what: 'Tabs「專案檢視分頁」⌄ 面板 ↓×3', from: 0, keys: ['ArrowDown', 'ArrowDown', 'ArrowDown'], want: [1, 2, 3] },
+  { id: 'table-panel', scene: 'table', open: 'button[aria-label="欄位顯示"]', what: 'DataTable 欄位顯示面板 ↓×3', from: 0, keys: ['ArrowDown', 'ArrowDown', 'ArrowDown'], want: [1, 2, 3] },
+]
+const SORTABLE_LIB = 'lib/drag-sortable-list.ts'
+const SORTABLE_MUTANTS = [
+  { id: 'no-getter', what: '感測器不給座標函式(修前:dnd-kit 一下 25px)', rows: ['list-down', 'list-up', 'tabs-panel', 'table-panel'],
+    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /useSensor\(KeyboardSensor, SORTABLE_KEYBOARD_OPTIONS\)/, 'useSensor(KeyboardSensor)')) },
+  { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(清單自己又捲 40px)', rows: ['scroll'],
+    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /if \(event\.code\.startsWith\('Arrow'\)\) event\.preventDefault\(\)/, '')) },
+  { id: 'no-origin', what: '原位不算一格(按 ↓ 再按 ↑ 會越過原位)', rows: ['list-back'],
+    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /includeOrigin: true/, 'includeOrigin: false')) },
+  { id: 'locked-counts', what: '鎖定的列也當落點', rows: ['locked'],
+    make: () => mutantFor(REPO_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /\(sortable\?\.index \?\? -1\) >= 0/, 'true')) },
+]
+/** 跑指定的格,回 [{ id, what, got, want, pass, dropped }] */
+async function runSortable(page, css, mutate, only) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: SORTABLE_HARNESS, harnessName: 'sortable-keyboard-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  const drive = makeDriver(page)
+  const results = []
+  try {
+    await page.addStyleTag({ content: css })
+    for (const row of SORTABLE_ROWS.filter((r) => !only || only.includes(r.id))) {
+      await page.evaluate(() => window.__scene(null))
+      await page.waitForSelector('#stage', { state: 'detached' })
+      await page.evaluate((scene) => window.__scene(scene), row.scene)
+      await page.waitForSelector('#stage', { timeout: 10_000 })
+      await drive.settle()
+      if (row.open) await drive.click(row.open)
+      // 面板的列在浮層裡;只在浮層裡找(DataTable 的欄頭也是可排序的)
+      const HANDLE = `${row.open ? '[data-radix-popper-content-wrapper]' : '#stage'} [data-sortable-list-handle]:not([aria-disabled="true"])`
+      const handles = page.locator(HANDLE)
+      const count = await handles.count()
+      if (count <= Math.max(row.from, ...row.want)) throw new InstrumentError(`${row.id}:可拖的列只有 ${count} 個`)
+      // 可拖的列原本的中心(捲動容器裡的位置,捲了也比得到);被拖那一列之後的中心跟它比 = 第幾格
+      await page.evaluate(({ sel, from }) => {
+        const rowOf = (handle) => handle.closest('[role="presentation"]')
+        const rows = [...document.querySelectorAll(sel)].map(rowOf)
+        let box = rows[from].parentElement
+        while (box && box !== document.body && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+        const at = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2 + (box?.scrollTop ?? 0) - (box?.getBoundingClientRect().top ?? 0) }
+        window.__slots = rows.map(at)
+        window.__slot = () => { const y = at(rows[from]); return window.__slots.findIndex((slot) => Math.abs(slot - y) <= 2) }
+      }, { sel: HANDLE, from: row.from })
+      await handles.nth(row.from).focus()
+      await drive.press('Space')
+      const got = []
+      for (const key of row.keys) {
+        await drive.press(key)
+        got.push(await page.evaluate(() => window.__slot()))
+      }
+      const dragged = row.scene === 'table' || row.scene === 'tabs' ? null : await page.evaluate((i) => window.__order[i], row.from)
+      await drive.press('Space')
+      // 放下的結果也要是那一格(自己的清單才讀得到順序)
+      const dropped = dragged === null ? row.want.at(-1) : await page.evaluate((name) => window.__order.indexOf(name), dragged)
+      results.push({ ...row, got, dropped, pass: JSON.stringify(got) === JSON.stringify(row.want) && dropped === row.want.at(-1) })
+      await page.keyboard.press('Escape')
+      await drive.settle()
+    }
+  } finally { dispose() }
+  return results
+}
+/** @returns {Promise<{ lines: string[], failed: number, instrument: string|null }>} */
+async function sortableKeyboardChecks(browser) {
+  const lines = []
+  let failed = 0
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' })
+  try {
+    const page = await context.newPage()
+    const css = await compileDsCss({ root: REPO_ROOT, extraSources: [SORTABLE_HARNESS] })
+    for (const r of await runSortable(page, css, undefined)) {
+      if (!r.pass) failed++
+      lines.push(`${r.pass ? '✓' : '✗'} C3b ${r.what}:按一下移一格 | 每按一下落在第 ${JSON.stringify(r.got)} 列(應 ${JSON.stringify(r.want)}),放下後第 ${r.dropped}`)
+    }
+    for (const mutant of SORTABLE_MUTANTS) {
+      const green = (await runSortable(page, css, mutant.make(), mutant.rows)).filter((r) => r.pass).map((r) => r.id)
+      if (green.length) failed++
+      lines.push(`${green.length ? '✗' : '✓'} C3b 對照組「${mutant.what}」→ ${mutant.rows.join(' / ')} 必須紅${green.length ? ` | 還是綠:${green.join(' / ')}` : ''}`)
+    }
+    return { lines, failed, instrument: null }
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    return { lines, failed, instrument: error.message }
+  } finally { await context.close() }
+}
+if (process.argv.includes('--sortable-only')) {
+  const browser = await launchBrowserOrSkip()
+  const { lines, failed, instrument } = await sortableKeyboardChecks(browser)
+  await browser.close()
+  console.log(lines.join('\n'))
+  if (instrument) console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER} C3b:${instrument}`)
+  console.log(failed || instrument ? `\n✗ C3b ${failed} 項未通過` : '\n✓ C3b 全部通過(--sortable-only:其餘各項沒有量)')
+  process.exit(failed || instrument ? 1 : 0)
+}
 const S=join(process.cwd(),'storybook-static')
 // stale-build 守衛:量到舊 DOM = 假綠
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
@@ -68,6 +232,7 @@ requireFreshStorybookBuild(S, ['packages/design-system/src/lib/drag-announcement
                                'packages/design-system/src/lib/drag-sortable-list.ts', // 面板的感測器與把手接線(2026-11-29 收成一份)
                                'packages/design-system/src/components/SortableList/sortable-list.tsx', // 面板的清單本身(0.1.0-beta.160 收成元件,BL-078)
                                'packages/design-system/src/components/DataTable/data-table.tsx',
+                               'packages/design-system/src/components/TreeView/tree-view.tsx',
                                'packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx'])
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server=await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
@@ -82,6 +247,12 @@ const ck=(t,p,d='')=>{out.push(`${p?'✓':'✗'} ${t}${d?' | '+d:''}`); if(!p)fa
 const SETTLE_FRAMES = 10
 let instrumentFailure = null
 try {
+  {
+    const sortable = await sortableKeyboardChecks(br)
+    out.push(...sortable.lines)
+    fail += sortable.failed
+    if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b:${sortable.instrument}`) }
+  }
   const pg=await br.newPage({viewport:{width:1600,height:1000}})
   const live = () => pg.evaluate(()=>[...document.querySelectorAll('[aria-live]')].map(n=>({l:n.getAttribute('aria-live'),t:(n.textContent||'').trim()})).filter(x=>x.t))
   // 開一則 story 並證明它真的渲染完成(見檔頭);waitFor = 接下來要操作的元素本身
@@ -297,6 +468,63 @@ try {
       await pg.mouse.up(); await pg.waitForTimeout(300)
       const end = await live()
       ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
+    }
+  }
+
+  // ── C7:TreeView 的落點 = 指標底下、看得見的那一列(BL-178)──
+  {
+    const treeRows = () => pg.evaluate(() => [...document.querySelectorAll('[data-tree-row]')].map((r) => {
+      const b = r.getBoundingClientRect()
+      return { text: (r.textContent || '').trim(), id: r.dataset.treeRow, level: Number(r.getAttribute('aria-level') ?? 1), left: b.left, x: b.left + b.width / 2, top: b.top, y: b.top + b.height / 2, h: b.height }
+    }))
+    const order = async () => (await treeRows()).map((r) => `${r.level}:${r.text}`).join(' / ')
+    const dragTo = async (from, x, y) => {
+      await pg.mouse.move(from.x, from.y); await pg.mouse.down()
+      for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x + (x - from.x) * f, from.y + (y - from.y) * f, { steps: 4 }); await pg.waitForTimeout(70) }
+      const mid = await live()
+      await pg.mouse.up(); await pg.waitForTimeout(300)
+      return { started: mid.length > 0, end: await live() }
+    }
+    const storyId = 'design-system-components-treeview-展示--drag-and-drop'
+    for (const clipped of [true, false]) {
+      await open(storyId, '[data-tree-row]')
+      const rows = await treeRows()
+      const at = rows.length - 2
+      // 外框只留到倒數第二列之前的高度;overflow: hidden 不會自動捲動,落點位置跟看得見的那一次相同
+      if (clipped) await pg.evaluate((bottom) => { const box = document.querySelector('[data-tree-row]').closest('[role="treegrid"]').parentElement; box.style.boxSizing = 'border-box'; box.style.height = `${bottom - box.getBoundingClientRect().top}px`; box.style.overflow = 'hidden' }, rows[at].top - rows[at].h)
+      const before = await order()
+      if (!clipped) {
+        await pg.mouse.move(rows[0].x, rows[0].y); await pg.mouse.down(); await pg.waitForTimeout(250); const held = await live(); await pg.mouse.up(); await pg.waitForTimeout(150)
+        ck('C7 TreeView 按住不動不算拖曳', held.length === 0, JSON.stringify(held).slice(0, 140))
+      }
+      const { started, end } = await dragTo(rows[0], rows[at].x, rows[at].y)
+      const moved = (await order()) !== before
+      ck(`C7 (a) TreeView 拖到${clipped ? '被裁掉的那一列 → 沒有落點、順序不變' : '同一個位置、那一列看得見 → 有落點(對照組)'}`, started && moved === !clipped, JSON.stringify({ started, moved, end }).slice(0, 160))
+    }
+    await open(storyId, '[data-tree-row]')
+    {
+      const rows = await treeRows()
+      const target = rows.map((r, i) => ({ ...r, i })).filter((r) => r.level === 1 && r.i > 0 && rows[r.i + 1]?.level === 2).at(-1)
+      const source = rows.slice(0, target?.i ?? 0).filter((r, i) => rows[i + 1]?.level <= r.level).at(-1)
+      if (!source || !target) ck('C7 (b) 找得到資料夾與它上面的一項', false, JSON.stringify(rows).slice(0, 160))
+      else {
+        const { end } = await dragTo(source, target.x, target.y)
+        ck('C7 (b) TreeView 由上往下拖到資料夾正中 → 放進去', end.some((x) => x.t.includes(`到『${target.text}』底下`)), JSON.stringify(end).slice(0, 160))
+      }
+    }
+    await open(storyId, '[data-tree-row]')
+    {
+      const rows = await treeRows()
+      const lastChild = rows.findIndex((r, i) => r.level === 2 && (rows[i + 1]?.level ?? 0) === 1)
+      const source = rows.at(-1)
+      if (lastChild < 1 || source.level !== 1) ck('C7 (c) 找得到資料夾最後一項', false, JSON.stringify(rows).slice(0, 160))
+      else {
+        const leaf = rows[lastChild]
+        await dragTo(source, leaf.left + 2, leaf.top + leaf.h * 0.8)
+        const after = await treeRows()
+        const landed = after.findIndex((r) => r.text === source.text)
+        ck('C7 (c) TreeView 指標收到最外層 → 落在資料夾之後,跟指示線同一個', after[landed]?.level === 1 && after[landed - 1]?.text === leaf.text, JSON.stringify(after.map((r) => `${r.level}:${r.text}`)).slice(0, 200))
+      }
     }
   }
 } catch (e) {

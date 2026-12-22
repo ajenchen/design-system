@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/consumer-upgrade-protocol.json#ordinaryUpgrade 「npm run sync-all -- --apply --to <exact-version>」 sha:c6efba460717
+// @implements infra/governance/consumer-upgrade-protocol.json#ordinaryUpgrade 「npm run sync-all -- --apply --to <exact-version>」
 // Explicit, exact consumer upgrade entrypoint.
 //
 // Default behaviour is read-only planning. Workspace mutation requires BOTH an exact

@@ -1,11 +1,10 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「寫 spec / tsx 含「Ant / Material / Polaris / Atlassian / Carbon / shadcn / Radix」等 world-class DS claim,必同段附」 sha:0648b2699f77
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**:`components/**/*.spec.md` 禁止 `@benchmark-unverified` / `@benchmark-unverified-blanket` / `@benchmark-citation-allow`」 sha:0648b2699f77
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M22 「**逐家比對**:段裡每個被提到的名稱都要有自己的來源(2026-11-16)」 sha:e8571a6d0a75
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的「**逐家比對**」那一句跟著搬,宣告改指新住處同一列,判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「任何文件/回覆標「user 拍板」「你最早的決定」「已拍板」,**必須當場引得出 user 的原話**」 sha:85332b8248b2
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「寫 spec / tsx 含「Ant / Material / Polaris / Atlassian / Carbon / shadcn / Radix」等 world-class DS claim,必同段附」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**:`components/**/*.spec.md` 禁止 `@benchmark-unverified` / `@benchmark-unverified-blanket` / `@benchmark-citation-allow`」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M22 「**逐家比對**:段裡每個被提到的名稱都要有自己的來源(2026-11-16)」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「任何文件/回覆標「user 拍板」「你最早的決定」「已拍板」,**必須當場引得出 user 的原話**」
 set -uo pipefail
 # PreToolUse hook:阻止「沒 source citation 的 world-class benchmark claim」(對齊 M22)。
 #
@@ -31,7 +30,7 @@ set -uo pipefail
 #
 # 第二種來源(2026-11-28,GOV154;M36(a)):寫入 *.spec.md 與 packages/design-system/ds-changes.json 時,把決定歸給 user 的句子
 #   (user 定 / 拍板 / 選 / 核准 / 採納 …,帶日期)同一行要有逐字原話或決策紀錄出處;引文只是沉默 / 無意見句照擋。
-#   判定 = 同一支 lib 的 analyzeProvenance(`provenance <file_path>` 模式);全樹沒有 CI 掃描,現況數量記在待辦 BL-057。
+#   判定 = 同一支 lib 的 analyzeProvenance(`provenance <file_path>` 模式);全樹由 CI 的 benchmark-citation-invariant.mjs 掃。
 #
 # 判定的唯一實作 = lib/benchmark-citation.mjs(關鍵字 / 網域 / 來源比對、段落切法、tsx 只看註解與 note=、
 # md 跳過程式碼框、逐家比對、元件規格禁標記)。本 hook 只把「這次寫入的文字」交給它,

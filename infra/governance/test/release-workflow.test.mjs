@@ -148,6 +148,7 @@ import {
   writeProductCandidateReceipt,
 } from '../../../scripts/tools/release-orchestrator.mjs'
 import { MODE_IDS } from '../../../scripts/lib/registry-install-verification.mjs'
+import { ranWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 import { productAwaitingProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -3313,6 +3314,8 @@ test('混合紅(0.1.0-beta.168):一格儀器失效 + 一格逾時 —— 儀器�
 })
 
 test('BL-542 第 1 點:發布之後把 session 專案資料夾同步到發布的 commit(兩樹更新);沒同步 = readback 沒完成,同步不了 = 紅', () => {
+  // ③ 的「平台鎖」靠權限位元造;root 會略過權限位元 → 整則改在拿掉那項能力的子行程裡跑(判定同一份,不略過)
+  if (ranWherePermissionBitsBind(import.meta.url, '^BL-542 第 1 點')) return
   // ① 判定表(純函式)
   const S = { publishedSha: 'p'.repeat(40), head: 'h'.repeat(40), headContainsPublished: false, dirtyLines: 0, publishedPresent: true, localMain: 'm'.repeat(40), localMainIsAncestor: true, changes: [] }
   for (const [label, over, action, reason] of [
@@ -3954,10 +3957,11 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
   // (6b) BL-471:gh-shim pr merge —— commit 數超過 GitHub squash 預設說明的上限(250)才明寫說明;串不齊就不合併(不送 PUT)
   const headSha = 'a'.repeat(40)
-  const mergeFor = (commits, draft = false) => {
+  const mergeFor = (commits, draft = false, setting = undefined) => {
     const sent = []
     const t = (method, path, opts = {}) => {
       sent.push({ method, path, body: opts.body ? JSON.parse(opts.body) : null })
+      if (method === 'GET' && path === 'repos/o/r') return { ok: true, code: 200, text: JSON.stringify({ squash_merge_commit_message: setting }) }
       if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft, node_id: 'PR_x', commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
       if (path === 'graphql') return { ok: true, code: 200, text: JSON.stringify({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } }) }
       return { ok: true, code: 200, text: '{}' }
@@ -3967,7 +3971,13 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const mergeArgs = ['pr', 'merge', '5', '--repo', 'o/r', '--squash', '--match-head-commit', headSha]
   const small = mergeFor(GITHUB_SQUASH_DEFAULT_COMMIT_CAP)
   assert.equal(ghShim(mergeArgs, { transport: small.t, readCommitMessages: () => assert.fail('沒超過上限不該讀本機 git') }).ok, true)
-  assert.deepEqual(small.sent[1].body, { merge_method: 'squash', sha: headSha }, '沒超過上限:照 GitHub 預設,不帶說明欄位')
+  assert.deepEqual(small.sent.at(-1).body, { merge_method: 'squash', sha: headSha }, '沒超過上限:照 GitHub 預設,不帶說明欄位')
+  // BL-476:沒超過上限但 repo 的 squash 說明設定被改掉 → 自己串(只剩標題的話 main 上的勘誤行會不見);設定照舊 → 不帶
+  const kept = mergeFor(2, false, 'COMMIT_MESSAGES')
+  assert.equal(ghShim(mergeArgs, { transport: kept.t, readCommitMessages: () => assert.fail('設定是 COMMIT_MESSAGES 不該讀本機 git') }).ok, true)
+  const changed = mergeFor(2, false, 'BLANK')
+  assert.equal(ghShim(mergeArgs, { transport: changed.t, readCommitMessages: () => ({ ok: true, messages: ['第 1 個', '第 2 個'] }) }).ok, true)
+  assert.equal(changed.sent.at(-1).body.commit_message, '* 第 1 個\n\n* 第 2 個', '設定被改掉:每個 commit 的說明都明寫')
   const total = GITHUB_SQUASH_DEFAULT_COMMIT_CAP + 1
   const messages = Array.from({ length: total }, (_, index) => `第 ${index + 1} 個 commit\n\n夾具 BL-9${index}`)
   const big = mergeFor(total)

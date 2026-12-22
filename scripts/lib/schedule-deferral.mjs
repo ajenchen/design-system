@@ -1,7 +1,7 @@
 // schedule-deferral.mjs —— 「不把該做的往後排」的判定(純函式;BL-555,目標缺口 G5)。
 //
-// @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」 sha:ca7e5f2b251f
-// @implements AGENTS.md#自主執行 canonical 「只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤」 sha:ca7e5f2b251f
+// @implements AGENTS.md#自主執行 canonical 「**反 pattern**(禁):「省工」「下次再做」「下個 session」」
+// @implements AGENTS.md#自主執行 canonical 「只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤」
 //
 // @gate-contract
 //   保證: 待辦正本(governance/backlog/items.json)裡某一項「預定版本」往後移、或從這一版拿掉(改成未排)時,
@@ -60,7 +60,6 @@
 //   沒讀到:PMBOK —— https://www.pmi.org/pmbok-guide-standards/lexicon 與 https://www.pmi.org/pmbok-guide-standards/foundational/pmbok 都回 403;
 //     PRINCE2 官方 —— https://publications.axelos.com/PRINCE2Agile2016/content.aspx?page=pra_89&showNav=true&expandNav=true 與同站 page=pra_91
 //     都解析不到網域(ENOTFOUND);搜尋結果裡的第三方抄本與 PDF 不是一手來源,沒讀。2026-12-15 讀過的 Wikipedia / Scrum.org 頁不是一手來源,不當依據。
-//   待辦:BL-556 繼續追 PMBOK / PRINCE2 官方原文(上面兩項沒讀到)。
 
 // human-only scope id 不在這裡另列:唯一正本 = AGENTS.md#canonical-decision-authority 落成的 approval-evidence.mjs humanOnlyAuthorityScopes()
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。
@@ -113,6 +112,8 @@ export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依
 const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)
 const VERSION_IN_TEXT_RE = /0\.1\.0-beta\.(\d+)/
 
+// @value-source: governance/backlog/README.md 「原話(去空白)少於 8 個字時不拿去比長期目標句」
+const OWN_QUOTE_MIN_CHARS = 8
 const isGoalTagged = (source) => typeof source?.goal === 'string' || Array.isArray(source?.goal)
 /** 同一份正本只建一次接手索引。③ 的來源與「分診不符」必須依同一份原話判斷。 */
 export function ownQuoteCheck(doc, coverage) {

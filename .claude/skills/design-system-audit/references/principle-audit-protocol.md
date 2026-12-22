@@ -76,7 +76,7 @@ D6b / D6c 跑前 inline grep 建 concept matrix(本檔上方 Phase 0 已展開�
 
 | Finding 類型 | 動作 | 判斷依據 |
 |--------------|------|---------|
-| spec 跟 tsx / cva 不同步(tsx 是 source of truth) | **AUTO** 修 spec 對齊 tsx | tsx 是 code canonical,spec 該反映實作 |
+| spec 跟 tsx / cva 不同步 | 先查 owner spec 的出處與 git 歷史:程式偏離已核准的規格 → 修程式;只是鏡像的機械值(尺寸表、props 表)沒跟上 → **AUTO** 對齊 tsx;判不出誰對 → 照 M29 停下 | 規格不一定是錯的那一邊,把程式的偶然行為寫進規格 = 替錯誤背書(`rules/meta-patterns.md` M29) |
 | spec 跟 spec 用詞不一致 **但 substantive meaning 同** | **AUTO** 對齊 wording | 純表達統一,不改 meaning |
 | SSOT pointer 缺 / reciprocal 缺 / dead link | **AUTO** 補 | 架構已定,機械補齊 |
 | 編號 / 格式 / 排序問題(anatomy numbering / heading 順序) | **AUTO** 修 | 無 substantive 改變 |
@@ -222,7 +222,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 - **Benchmark 粒度匹配 predicate 粒度**(2026-04-22 D6e scan 自測發現)— per-variant / per-category predicate 需 per-variant benchmark,不是整體兜底一句
   - 例:Button 5 variant 選擇 predicate 需 per-variant world-class mapping(不只 L74 整體「Material / Polaris 共識」兜底)
   - flag 時區分「predicate 粒度 vs benchmark 粒度」不匹配 = P1 補 pointer
-- **Overlay autoFocus canonical**(2026-04-22 新增)— Portal overlay 元件需檢 autoFocus 行為是否對齊 DS-wide canonical(body first interactive,不是 chrome close X)。詳見下方「Overlay autoFocus canonical」section。
+- **Overlay autoFocus canonical**(2026-04-22 新增)— Portal overlay 元件需檢開啟時的焦點落點:不得落在 chrome close X,落在哪照各元件 spec。詳見下方「Overlay autoFocus canonical」section。
 - **Binary strict rule 震盪 FP**(2026-04-22 新增,canonical M12):visual preference 類 rule 被寫成「必 X」或「禁 Y」時,**先驗 ≥3 世界級 DS 一致**再 flag;找得到 counter-example = variance 不是 canonical,這是 AI 最常陷的 FP。
   - 例:「hover bg 必 flush 容器內邊」— Material / Polaris / Linear list row 多 flush 但非 must,Material Bottom Sheet / Polaris card-in-modal 允許 inset → 不該寫成 strict rule
   - 例:「chrome close X 必 size=sm」— Dialog / Sheet sm,但 Popover 因輕量浮層用 xs 合法 → 必 per-component context 判
@@ -313,15 +313,15 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 ## Overlay autoFocus canonical(2026-04-22)
 
-**所有 Portal overlay**(Dialog / Sheet / Popover / Coachmark / DropdownMenu)開啟時:
-- **必 avoid** focus 到 chrome close X(否則 tooltip leak bug — user-hostile,opening overlay 就彈 tooltip)
-- **必 focus** body 第一個有意義互動元素(primary input / primary button),若無 → content root(overlay container)
+**所有 Portal overlay** 開啟時 **必 avoid** focus 到 chrome close X(否則 tooltip leak bug — user-hostile,opening overlay 就彈 tooltip)。
+
+落在哪由各元件 spec 決定,不是同一個答案:Coachmark 放內容容器(刻意不 focus CTA)、DropdownMenu 滑鼠開啟時落在選單本身、FileViewer 落在外殼;沒寫的才照 Radix 預設。不要把這些已定的落點當成錯。
 
 **違反 → tooltip leak bug**(user-hostile):chrome close X 多半帶 aria-label tooltip,開 overlay 就顯示 tooltip 搶焦點,語意錯位(user 是來跟 overlay body 互動,不是關掉它)。
 
 **D6e scan memory**:跑 D6e predicate coherence check 時,對所有 overlay 元件 spec 額外檢:
 - 有無聲明 autoFocus 行為?
-- 聲明是否對齊此 canonical(body first interactive,不是 chrome X)?
+- 落點是不是 chrome X?(是 = 違反)
 - Storybook 實作是否對齊 spec?
 
 **世界級對照**:
@@ -330,7 +330,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 - Polaris Modal focus 到 title + tab 到 primary action,不預設 close X
 - iOS sheet 開啟不 focus 到 dismiss handle
 
-**實例**(2026-04-22 Coachmark):Coachmark 原預設 autoFocus 到 chrome close X → 開 coachmark 立即彈「關閉」tooltip,打擾 user。修法:改走 body first interactive。此類行為應 DS-wide 強制。
+**實例**(2026-04-22 Coachmark):Coachmark 原預設 autoFocus 到 chrome close X → 開 coachmark 立即彈「關閉」tooltip,打擾 user。修法:避開 chrome X;現行落點見 `coachmark.spec.md`。
 
 ## Portal theme/density subtree escape canonical（M3,2026-05-31 audit-time）
 

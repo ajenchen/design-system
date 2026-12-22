@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T07:21:59.778Z"
+    "generatedAt": "2026-12-22T07:03:36.986Z"
   },
   "components": {
     "accordion": {
@@ -265,6 +265,7 @@
       "tiers": {
         "展示": [
           "design-system-components-bulkactionbar-展示--default",
+          "design-system-components-bulkactionbar-展示--collapses-when-narrow",
           "design-system-components-bulkactionbar-展示--with-extend-dataset-hint",
           "design-system-components-bulkactionbar-展示--focus-returns-after-clear"
         ],
@@ -382,7 +383,8 @@
       "tiers": {
         "展示": [
           "design-system-components-carousel-展示--homepage-hero-banner",
-          "design-system-components-carousel-展示--product-image-gallery"
+          "design-system-components-carousel-展示--product-image-gallery",
+          "design-system-components-carousel-展示--vertical-dots-clear-arrows"
         ],
         "設計規格": [
           "design-system-components-carousel-設計規格--overview",
@@ -878,6 +880,7 @@
           "design-system-components-dropdownmenu-展示--groups",
           "design-system-components-dropdownmenu-展示--sub-menu",
           "design-system-components-dropdownmenu-展示--nested-sub-menu",
+          "design-system-components-dropdownmenu-展示--thousands-of-items",
           "design-system-components-dropdownmenu-展示--checkbox-items",
           "design-system-components-dropdownmenu-展示--switch-items",
           "design-system-components-dropdownmenu-展示--colored-checkbox-items",
@@ -1061,7 +1064,9 @@
           "design-system-components-fileviewer-展示--event-photos-collection",
           "design-system-components-fileviewer-展示--fallback-unknown-type",
           "design-system-components-fileviewer-展示--open-snapshot",
-          "design-system-components-fileviewer-展示--coexistence-contract"
+          "design-system-components-fileviewer-展示--coexistence-contract",
+          "design-system-components-fileviewer-展示--chosen-zoom-survives-info-panel",
+          "design-system-components-fileviewer-展示--press-content-keeps-open"
         ],
         "設計規格": [
           "design-system-components-fileviewer-設計規格--overview",
@@ -1079,7 +1084,8 @@
         ]
       },
       "openSnapshotIds": [
-        "design-system-components-fileviewer-展示--open-snapshot"
+        "design-system-components-fileviewer-展示--open-snapshot",
+        "design-system-components-fileviewer-展示--press-content-keeps-open"
       ],
       "exception": null
     },
@@ -1529,6 +1535,7 @@
           "design-system-components-select-展示--hug-width",
           "design-system-components-select-展示--clearable",
           "design-system-components-select-展示--searchable",
+          "design-system-components-select-展示--thousands-of-options",
           "design-system-components-select-展示--creatable",
           "design-system-components-select-展示--loading-first-open",
           "design-system-components-select-展示--value-loading",
@@ -1538,7 +1545,8 @@
           "design-system-components-select-展示--option-prefix",
           "design-system-components-select-展示--option-prefix-across-modes",
           "design-system-components-select-展示--in-data-table",
-          "design-system-components-select-展示--size-alignment"
+          "design-system-components-select-展示--size-alignment",
+          "design-system-components-select-展示--native-unselected"
         ],
         "設計規格": [
           "design-system-components-select-設計規格--overview",
@@ -1664,7 +1672,9 @@
           "design-system-components-sidebar-展示--mixed-content",
           "design-system-components-sidebar-展示--offcanvas",
           "design-system-components-sidebar-展示--integration-sidebar",
-          "design-system-components-sidebar-展示--in-page-sub-nav"
+          "design-system-components-sidebar-展示--in-page-sub-nav",
+          "design-system-components-sidebar-展示--account-menu-open",
+          "design-system-components-sidebar-展示--favorite-menu-open"
         ],
         "設計規格": [
           "design-system-components-sidebar-設計規格--overview",
@@ -1682,7 +1692,10 @@
           "design-system-components-sidebar-設計原則--settings-scenario"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-sidebar-展示--account-menu-open",
+        "design-system-components-sidebar-展示--favorite-menu-open"
+      ],
       "exception": null
     },
     "skeleton": {
@@ -1737,7 +1750,8 @@
         "展示": [
           "design-system-components-sortablelist-展示--project-views",
           "design-system-components-sortablelist-展示--board-columns",
-          "design-system-components-sortablelist-展示--with-end-content"
+          "design-system-components-sortablelist-展示--with-end-content",
+          "design-system-components-sortablelist-展示--end-content-press-is-not-row-press"
         ],
         "設計規格": [
           "design-system-components-sortablelist-設計規格--overview",
@@ -2056,5 +2070,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1109
+  "totalStories": 1119
 }

@@ -91,7 +91,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 | `Breadcrumb` | 整個 nav 容器 | `<nav aria-label="麵包屑">`(讀屏名稱:`aria-label` prop → I18nProvider `breadcrumb.navigation` → 預設「麵包屑」)|
 | `BreadcrumbList` | items 清單 | `<ol>` flex row |
 | `BreadcrumbItem` | 單一項目容器 | `<li>` |
-| `BreadcrumbLink` | 可點擊路徑項（非當前）| `<a>` 或 Slot（支援 `asChild` 給 router Link）|
+| `BreadcrumbLink` | 可點擊路徑項（非當前）| `<a>` 或 Slot（支援 `asChild` 給 router Link）；沒有 `href` = `<span>`（「邊界案例」）|
 | `BreadcrumbPage` | 當前頁面（非 clickable）| `<span role="link" aria-disabled="true" aria-current="page">` |
 | `BreadcrumbSeparator` | 項目間分隔 | `<li role="presentation">` + `ChevronRight` icon |
 | `BreadcrumbEllipsis` | 省略中間路徑的 `⋯`（可點擊展開折疊路徑）| `<button type="button" aria-label="顯示折疊路徑">` + `MoreHorizontal`（消費 `ItemInlineActionButton` primitive，作為 DropdownMenuTrigger）|
@@ -215,7 +215,12 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 ## 邊界案例
 
 - **空值**:`items={[]}` 渲染空容器、空 label 渲染空節點(元件皆不 guard)— 沒有項目時 consumer 應條件性不渲染
-- **中段項無 `href`**:declarative mode 僅末位自動轉 `BreadcrumbPage`;中段項無 `href` 仍渲染 `BreadcrumbLink`(輸出無 `href` 的 `<a>`,不可 focus / 不可導覽)
+- **組合寫法的 Fragment 與條件渲染**:`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法),也可以條件渲染;DS 攤平後只認 `BreadcrumbItem`,分隔照自己的規則重排(`../../lib/flatten-children.ts`)
+- **中段項無 `href`**:declarative mode 僅末位自動轉 `BreadcrumbPage`;中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`(長相不變,不可 focus / 不可導覽;2026-12-22 起,產品端回報;組合寫法 `<BreadcrumbLink>` 不給 `href` 同)。只給 `onClick` 鍵盤到不了 —— 要能點就給 `href`,或用 `asChild` 放自己的 router Link
+  - 為什麼不輸出沒有 `href` 的 `<a>`:它聚焦不了,DOM 的 `tabIndex` 卻讀到 0。對話框的焦點鎖(Radix FocusScope)用 `tabIndex >= 0` 找第一個與最後一個可 Tab 的元素([react-focus-scope 1.1.7 index.mjs](https://cdn.jsdelivr.net/npm/@radix-ui/react-focus-scope@1.1.7/dist/index.mjs) `getTabbableCandidates`),把它當成第一個 → 走到最後一欄按 Tab 要繞回它、放不上去,焦點停住
+  - 報讀不變:沒有 `href` 的 `<a>` 本來就不是連結(HTML 規格:「If the a element has no href attribute, then the element represents a placeholder for where a link might otherwise have been placed」,<https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element>),報讀只念文字,與 `<span>` 相同;不加 `role="link"`(那是當前頁 `BreadcrumbPage` 的語意)
+  - 世界級:Ant Design 有 `href` 才輸出 `<a>`,否則 `<span>`([useItemRender.js](https://cdn.jsdelivr.net/npm/antd@6.6.6/es/breadcrumb/useItemRender.js));React Aria Components 的 Link 同(`props.href && !props.isDisabled ? 'a' : 'span'`,[Link.tsx](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/src/Link.tsx#L102));Carbon 有 `href` 才用 Link,否則用不可點的 Text([BreadcrumbItem.tsx](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Breadcrumb/BreadcrumbItem.tsx#L96-L106));Fluent UI v8 有 `href` 或 `onClick` 才用 Link,否則 `span`([Breadcrumb.base.js](https://cdn.jsdelivr.net/npm/@fluentui/react@8.125.11/lib/components/Breadcrumb/Breadcrumb.base.js))
+  - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-breadcrumb-no-href
 - **Loading / Error**:本元件無 loading / error state — 純 sync 展示元件;async 路徑載入時 consumer 以 Skeleton 取代整條(對齊 Steps 同類處理),路徑解析失敗的降級由 consumer own
 - **多語言長字串**:truncate 為 CSS 字元級裁切,不分語言(中英同規則),完整文字由 Tooltip 補(見 truncate canonical)
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。separator / hierarchy 不在本檔另立支援決策。

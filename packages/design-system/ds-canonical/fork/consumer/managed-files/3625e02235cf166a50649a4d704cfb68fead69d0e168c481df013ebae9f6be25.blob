@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「並建立受控 peer CLI」 sha:480ed6c4c496
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「並建立受控 peer CLI」
 
 import { createHash, randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'

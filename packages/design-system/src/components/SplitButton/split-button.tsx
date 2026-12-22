@@ -9,7 +9,7 @@
  * 消費:兩半都是 `Button`(主鈕 = 有字或只有圖示的 Button;箭頭 = 只有圖示的 Button,圖示是 DS 下拉箭頭);
  *       箭頭外面包 `DropdownMenuTrigger`,選單是 `DropdownMenuContent`(定位、翻轉、鍵盤、焦點歸還都是它的)。
  * 對應 pattern:Button「Pill Layout」(Family 3)
- * 自建的只有兩件:接縫(交接處的圓角、間隔或共用框、滑過那一半往上疊)與「選單以整組為基準」的位移 / 最小寬。
+ * 自建的只有兩件:接縫(交接處的圓角、間隔或共用框、滑過 / 聚焦 / 開著那一半往上疊)與「選單以整組為基準」的位移 / 最小寬。
  *
  * ── 消費的 SSOT ──
  * - components: [Button, ButtonGroupContext, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent]
@@ -26,6 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design
 import { useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { groupAlignOffset } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg'
@@ -91,15 +92,34 @@ const DISCLOSURE_ARROW: Record<SplitButtonSize, LucideIcon> = {
   xs: makeDisclosureArrow('xs'), sm: makeDisclosureArrow('sm'), md: makeDisclosureArrow('md'), lg: makeDisclosureArrow('lg'),
 }
 
-// 滑過 / 開著的那一半往上疊:共用的框(secondary / tertiary)完整露出,不被另一半蓋住
-// (世界級對照與來源住 split-button.spec.md「四型的組成」滑過往上疊那一條)
-const RAISE_ACTIVE_HALF = 'relative hover:z-10'
-// 焦點框往內畫:另一半緊貼著(淨空 0 < 4px),往外會壓在它上面(focus-canonical.md「問題二」);
-// primary 的底色就是主色,藍線畫在上面看不見 → 用填色元素的白線
-const halfFocusRing = (variant: NonNullable<SplitButtonProps['variant']>) =>
-  variant === 'primary' ? 'focus-visible:focus-ring-inset-emphasis' : 'focus-visible:focus-ring-inset'
+type SplitButtonVariant = NonNullable<SplitButtonProps['variant']>
 
-/** 選單以整組為基準:箭頭鈕離整組起始邊多遠(選單往回移這麼多,`groupAlignOffset`)、整組多寬(選單最窄 = 它)。 */
+/**
+ * 兩半共用的疊放與焦點框(規則、對照與來源住 split-button.spec.md「四型的組成」往上疊、焦點框兩條):
+ * - 往上疊:滑過 z-10 < 聚焦 / 選單開著 z-20 —— 滑過的那一半框四邊完整,而且蓋不到正在操作的那一半。停用的不往上疊(整組一起停用)。
+ * - 焦點框往內畫:另一半緊貼著(淨空 0 < 4px),往外會壓在它上面(focus-canonical.md「問題二」);
+ *   primary 的底色就是主色,藍線畫在上面看不見 → 用填色元素的白線。
+ * - `not-data-pointer-focus`:滑鼠給的焦點不畫框、也不算聚焦(styles/base.css 焦點框那一段)。
+ */
+const halfClassName = (variant: SplitButtonVariant, disabled: boolean | undefined) => cn(
+  'relative data-[state=open]:z-20 focus-visible:not-data-pointer-focus:z-20',
+  !disabled && 'hover:z-10',
+  variant === 'primary'
+    ? 'focus-visible:not-data-pointer-focus:focus-ring-inset-emphasis'
+    : 'focus-visible:not-data-pointer-focus:focus-ring-inset',
+)
+/**
+ * secondary / tertiary 的主鈕:交接處那一條框兩半共用、只畫一次 —— 深色的框是半透明,兩條疊在一起會比外框亮。
+ * 那一條是箭頭鈕的左框,主鈕自己不畫右框;滑過主鈕時,主鈕把自己的框色(`border-inherit`,按住時跟著變)補畫在那一條上面。
+ * 用補畫的線,不用「疊 1px + 滑過才長出右框」:主鈕有最小寬(Button `min-w-*`),短字時多一條框會讓箭頭鈕跳 1px;
+ * 也不用 `clip-path` 裁掉重疊:字寬常是小數,裁切不對齊像素、會漏出一截(2026-12-22 實量:外框 85、接縫 96–111)。
+ */
+const sharedEdgeClassName = (disabled: boolean | undefined) => cn(
+  'border-e-0',
+  !disabled && 'hover:after:absolute hover:after:-inset-y-px hover:after:start-full hover:after:border-s hover:after:border-inherit',
+)
+
+/** 選單以整組為基準:箭頭鈕離整組左緣多遠(選單往回移這麼多,`groupAlignOffset`)、整組多寬(選單最窄 = 它)。 */
 interface GroupGeometry { triggerInset: number; width: number }
 
 function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger: React.RefObject<HTMLButtonElement | null>) {
@@ -112,10 +132,8 @@ function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger
       if (!arrow) return
       const g = root.getBoundingClientRect()
       const a = arrow.getBoundingClientRect()
-      const rtl = getComputedStyle(root).direction === 'rtl'
-      // 起始邊:左到右 = 左緣,右到左 = 右緣。選單(DS 預設 align = start)先貼箭頭鈕的起始邊,再往回移到整組的起始邊。
-      const inset = rtl ? g.right - a.right : a.left - g.left
-      const next = { triggerInset: Math.round(inset), width: Math.round(g.width) }
+      // 選單(DS 預設 align = start)先貼箭頭鈕的左緣,再往回移到整組的左緣
+      const next = { triggerInset: Math.round(a.left - g.left), width: Math.round(g.width) }
       setGeometry((prev) => (prev && prev.triggerInset === next.triggerInset && prev.width === next.width ? prev : next))
     }
     read()
@@ -145,11 +163,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
 
   const groupRef = React.useRef<HTMLDivElement | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
-  const setGroupRef = React.useCallback((node: HTMLDivElement | null) => {
-    groupRef.current = node
-    if (typeof ref === 'function') ref(node)
-    else if (ref) ref.current = node
-  }, [ref])
+  const setGroupRef = useComposedRefs<HTMLDivElement>(groupRef, ref)
   const geometry = useGroupGeometry(groupRef, triggerRef)
 
   // 只有圖示的箭頭鈕:寬 = 箭頭寬、高 = 按鈕高、沒有內距(split-button.spec.md「四型的組成」);
@@ -168,7 +182,8 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
           className={cn(
             // isolate:往上疊的 z-index 只在組內比,不跟頁面其他東西搶
             'isolate items-center',
-            fill ? 'flex w-full' : 'inline-flex',
+            // 寬 = 兩半的寬:放進直向排列的容器也不被撐開(選單最窄跟著整組寬);直排 ButtonGroup 注入撐滿時才撐滿
+            fill ? 'flex w-full' : 'inline-flex w-fit',
             // primary:兩半之間空 1px(露出底色當分隔);其餘三型貼齊
             variant === 'primary' && 'gap-px',
             className,
@@ -185,7 +200,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
               onClick={onClick}
               disabled={disabled}
               disabledReason={disabledReason}
-              className={cn('rounded-e-none', RAISE_ACTIVE_HALF, halfFocusRing(variant))}
+              className={cn('rounded-e-none', halfClassName(variant, disabled))}
             />
           ) : (
             <Button
@@ -195,7 +210,12 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
               onClick={onClick}
               disabled={disabled}
               disabledReason={disabledReason}
-              className={cn('rounded-e-none', RAISE_ACTIVE_HALF, halfFocusRing(variant), fill && 'grow')}
+              className={cn(
+                'rounded-e-none',
+                halfClassName(variant, disabled),
+                variant !== 'primary' && sharedEdgeClassName(disabled),
+                fill && 'grow',
+              )}
             >
               {children}
             </Button>
@@ -211,19 +231,12 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
               disabled={disabled}
               disabledReason={disabledReason}
               style={textArrowStyle}
-              className={cn(
-                'rounded-s-none',
-                RAISE_ACTIVE_HALF,
-                halfFocusRing(variant),
-                'data-[state=open]:z-10',
-                // secondary / tertiary:箭頭往回疊 1px,兩半共用交接處那一條框
-                (variant === 'secondary' || variant === 'tertiary') && '-ms-px',
-              )}
+              className={cn('rounded-s-none', halfClassName(variant, disabled))}
             />
           </DropdownMenuTrigger>
         </div>
       </ButtonGroupContext.Provider>
-      {/* 選單以整組為基準:下方、與整組起始邊對齊(DS 預設 side / align / 間距 8 / 翻轉照 DropdownMenuContent);
+      {/* 選單以整組為基準:下方、與整組左緣對齊(DS 預設 side / align / 間距 8 / 翻轉照 DropdownMenuContent);
           最窄 = max(180, 整組寬),內容長再變寬(dropdown-menu.spec.md 寬度那條,基準換成整組) */}
       <DropdownMenuContent alignOffset={groupAlignOffset(geometry?.triggerInset ?? 0)} minWidth={geometry?.width}>
         {menu}

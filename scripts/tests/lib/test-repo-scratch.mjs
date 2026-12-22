@@ -5,7 +5,7 @@
 // 共用前提檢查(foreignModuleFiles / foreignModulesInMeta)的判定表,與真的打包一次:暫存目錄上層那一份 react 被打包進去 → 指名它。
 // 另守同族:哪些閘要守由原始碼算(凡是開暫存資料夾、又在同一支檔裡打包或解析的閘,見 probeGates),不寫死;每一支要嘛用 repoScratchDir
 // 開暫存、閉包裡有前提檢查,要嘛列在 TMPDIR_OK 並寫理由。新寫的閘用 os.tmpdir() 開探針 → 紅;理由過期(那支已改好或已不打包)→ 也紅。不連網,約 2 秒。
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

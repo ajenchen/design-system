@@ -45,7 +45,7 @@ PeoplePicker 是**人員選擇器**——專為「從人員清單中選一個或
 | 單選純文字選項（狀態 / 類別）| `Select` | PeoplePicker 開銷較大，靠 Avatar 識別；非人員用 Select |
 | 多選非人員 tag | `Combobox` | Combobox 是通用多選，無 Avatar 假設 |
 | 只顯示單一人員（不需選擇）| `ProfileCard` + `Avatar` | PeoplePicker 是選擇器，純展示用 ProfileCard |
-| 顯示整個 team 成員列表 | `Avatar.Group` / 自訂 list | PeoplePicker 是「選人」介面，不是「展示 team」 |
+| 顯示整個 team 成員列表 | `MultiPersonDisplay`(頭像堆疊)/ 自訂 list | PeoplePicker 是「選人」介面，不是「展示 team」 |
 
 ---
 
@@ -215,7 +215,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 - **非人員單選 → Select**
 - **非人員多選 → Combobox**
 
-**常見誤解**:(1)「PeoplePicker 只是 Combobox + avatar 皮」— 它有自己一層 SSOT(avatar 12px 固定 inset / 圓形 +N chip / avatar-presence placeholder 規則),見上方 §A 繼承表;(2)「拿來展示 team 名單」— 它是選擇器,純展示用 `Avatar.Group` / `ProfileCard`(見禁止事項)。
+**常見誤解**:(1)「PeoplePicker 只是 Combobox + avatar 皮」— 它有自己一層 SSOT(avatar 12px 固定 inset / 圓形 +N chip / avatar-presence placeholder 規則),見上方 §A 繼承表;(2)「拿來展示 team 名單」— 它是選擇器,純展示用 `MultiPersonDisplay` / `ProfileCard`(見禁止事項)。
 
 ---
 
@@ -224,7 +224,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 觸控裝置(`(pointer: coarse)`,`use-is-touch-device.ts`)上**單人**(wrapped Select)切至 native 分支(下拉 = 原生 `<select>` picker);**多人**(wrapped Combobox)不分裝置只有自建浮層一條路(2026-09-18 起,`../Combobox/combobox.spec.md`「單一路徑（不分裝置）」)。**Display 層與桌機同 SSOT — 「Trigger display SSOT canonical table」§B-§D 對觸控同樣成立**(2026-08-05 user 回答 AI 選項題的原話「你能確保完全不動到桌機，然後手機上自動把多選 people picker 改成 combobox的型態？基本上所有樣式互動都是combobox 的SSOT,不要再另外造輪子」;單人分支照同一原則延伸 = AI 推導,2026-12-06 knowledge-prune 補原話;先前 native 分支硬編碼純文字/文字 Tag,手機 edit 單人無 avatar、多人掉回矩形 pill = canonical 違反,已修):
 
 - **單人 edit**:avatar + 人名(`selectedItemRenderer` 經 NativeSelect 透明 overlay pattern,見 `select.spec.md`「雙分支同 SSOT」);無 inline search,tap 開原生選單
-- **多人 edit → 跟桌機一樣(2026-12-20 改;取代 2026-08-05 的自動降階 pill)**:觸控多選不看裝置,照 consumer 給的 `multiDisplay` —— 預設頭像堆疊 + 圓形 +N,移除 × 照桌機是滑過才出現(觸控上點一下就是滑過,`../../styles/base.css` 的 hover 變體,BL-006);明寫 `multiDisplay='pill'` 時手機與桌機都是 pill。form / table-cell / inline-edit / toolbar 都一樣,沒有觸控分支。**user 原話**(2026-12-20,逐字,協調者 session 9ad80e37;回答協調者的選項題「乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」):「改成跟桌機一樣」。這則**取代**前一個決定:2026-08-05 觸控多選在 form surface 自動降階為既有 `multiDisplay='pill'`、table-cell / inline-edit / toolbar 維持 stack(那次的原話見上段「你能確保完全不動到桌機，然後手機上自動把多選 people picker 改成 combobox的型態？基本上所有樣式互動都是combobox 的SSOT,不要再另外造輪子」;當時的理由是 stack 的移除鈕要滑過才出現、觸控沒有滑過,而讓每個 avatar 恆顯 X 視覺過載 —— 前半句在 2026-12-04 觸控也有滑過之後不成立)。**已知代價**(user 選的時候選項裡寫明、已接受):移除 × 平時透明,手指直接點到 × 的位置時 × 現身與移除同時發生,比 pill 容易誤刪。
+- **多人 edit → 跟桌機一樣(2026-12-20 改;取代 2026-08-05 的自動降階 pill)**:觸控多選不看裝置,照 consumer 給的 `multiDisplay` —— 預設頭像堆疊 + 圓形 +N,移除 × 照桌機是滑過才出現(觸控上點一下就是滑過,`../../styles/base.css` 的 hover 變體,BL-006);明寫 `multiDisplay='pill'` 時手機與桌機都是 pill。form / table-cell / inline-edit / toolbar 都一樣,沒有觸控分支。**user 原話**(2026-12-20,逐字,協調者 session 9ad80e37;回答協調者的選項題「乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」):「改成跟桌機一樣」。這則**取代**前一個決定:2026-08-05 觸控多選在 form surface 自動降階為既有 `multiDisplay='pill'`、table-cell / inline-edit / toolbar 維持 stack(那次的原話見上段「你能確保完全不動到桌機，然後手機上自動把多選 people picker 改成 combobox的型態？基本上所有樣式互動都是combobox 的SSOT,不要再另外造輪子」;當時的理由是 stack 的移除鈕要滑過才出現、觸控沒有滑過,而讓每個 avatar 恆顯 X 視覺過載 —— 前半句在 2026-12-04 觸控也有滑過之後不成立)。**已知代價**(選項題裡寫明「缺點是在手機上比較容易誤刪」,user 照選):移除 × 平時透明,手指直接點到 × 的位置時 × 現身與移除同時發生,比 pill 容易誤刪。
 - **顯示層 pointer 契約**:renderer 輸出套「抬升 z-10 + pointer-events-none + 按鈕 `[&_button]` 回收」三件套 — pill 上的 X 照常可點(移除成員);新增成員是點欄位開同一套自訂浮層(Combobox 沒有原生路徑,見 `combobox.spec.md`「單一路徑(不分裝置)」;2026-09-18 更正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **選單**:單人觸控走原生 `<select>` picker(Select 的觸控路徑,`../Select/select.spec.md`「實作:裝置自適應雙路徑」);原生選項無法渲 avatar 屬平台限制。多人(Combobox)觸控開的是與桌機同一套自建浮層,avatar + description 選項照常(本段兩處 2026-10-21 更正的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - 一鍵清空 X(`clearable`):單人由基座 native 分支(NativeSelect)自行渲染;多人與桌機同一個 Combobox 觸發區,觸控同樣可用
@@ -271,7 +271,7 @@ interface PersonData {
 - ❌ 用 PeoplePicker 選非人員（部門 / 專案 / 類別）——那些用 Select / Combobox
 - ❌ 在 readonly 模式顯示搜尋或 dropdown——readonly 是純展示
 - ❌ 多選情境強制單選（限制 value.length === 1）——改用 Select（如果真的單選）
-- ❌ 把 PeoplePicker 當 Team Member 展示元件用（不選人、只看名單）——用 Avatar.Group 或自訂 list
+- ❌ 把 PeoplePicker 當 Team Member 展示元件用（不選人、只看名單）——用 `MultiPersonDisplay`(頭像堆疊)或自訂 list
 - ❌ 不搭配 Avatar 視覺（純文字名字）——失去 PeoplePicker 存在的理由，直接用 Select / Combobox
 
 ---
@@ -309,7 +309,9 @@ PeoplePicker 是 **composite 元件**(內部 wrap `<Select>`(single)/ `<Combobox
 - **Loading(async people fetch)**:`optionsLoading`(2026-09-08 補轉發、09-09 改名,見「Loading」段):選單內僅空清單時載入列、觸發點不轉圈。**禁**再用 `people=[]` 假裝 loading(會顯示「沒有人員」,語意錯);`loading` 是值處理中(觸發點轉圈),不是名錄載入。
 - **Empty(no search results)**:`emptyText` 預設「沒有人員」(見「搜尋」段;渲成一列 `MenuItem message`,不用 `Empty`);只在真的沒有任何可選時 —— 遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」;無 creatable mode(人員不可建立)。
 - **Empty(no value selected)**:single mode → trigger 顯 placeholder「請選擇人員」;multi mode `value=[]` → trigger 同 placeholder(無 avatar stack 渲);詳「Trigger display SSOT canonical table」B-D 段。
-- **`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑以人名回查 `people`,查不到降級為純名字 string(initials fallback),不報錯(`people-picker-helpers.ts#findPerson`)。選單選項即時跟隨 props 重渲。
+- **`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到降級為值自己帶的資料或純名字 string(initials fallback),不報錯(`people-picker-helpers.ts#indexPeople`)。選單選項即時跟隨 props 重渲。
+- **同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。閘:`scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 原始碼段。
+- **頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。avatar overlap / inset 不在本檔另立支援決策。
 - **Dark mode / density**:Avatar 12px inset 固定不隨 density 漂移(PeoplePicker own,見「Trigger display SSOT canonical table」§E + Avatar 左 inset SSOT 段);其他走 Field + SelectMenu SSOT。
 

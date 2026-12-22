@@ -1,18 +1,14 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:25159822fd83
-// @implements-reviewed 2026-12-10: 表 size 列照 useResolvedFieldSize 更正成「控件傳的 fallback > Field 預設 md」(BL-381 M-23);本檔的 size 判定只查「有沒有呼叫 resolver / 有沒有直讀 fieldCtx.size」,不判優先序,不用改;mode 列的改動由 Check 3 判定表量(BL-364)
-// @implements-reviewed 2026-12-18: 表 size 列加「所在區域的預設尺寸」一層(PopoverBody / PopoverFooter 給 sm,排在控件的 fallback 之前);本檔 Check 3 加 REGION_SIZE_TABLE 量這一層的順序與邊界、BOUNDARY_SITES 量各浮層真的掛了邊界,判定跟著改了
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔」 sha:25159822fd83
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback」 sha:25159822fd83
-// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「收了也算明確指定、控件跟著」 sha:68b335de9575
-// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」 sha:68b335de9575
-// @implements-reviewed 2026-12-18: 兩份 Field 規格的這次改動只有「所在區域」那一層由上面的引文守(REGION_SIZE_TABLE);同句其餘沒變的部分看過、判定不用改 ——「prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或」「> Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;」「在 FieldGroup 裡、自己沒寫 `size` 的 Field 再把控件偏好登記給範圍(最外層 FieldGroup),整組沒寫 `size` 的列共用範圍的偏好 —— 解析順序是 **Field 自己寫的 → 範圍的同組偏好 → 自己控件的偏好 →」「規則與理由住下方」「閱讀情境」「效果第 3 條;所在區域(2026-12-18:」「)住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`」「沒寫 size 時由區域給」「,不登記給範圍(它是容器給的預設,不是哪一列控件的偏好)。」
-// @implements-reviewed 2026-12-18: 規格核對必修 4 —— field.spec.md「Control 偏好尺寸」同段第一句改成與段末一致(多範圍同組偏好與所在區域兩層、改指向 field-controls.spec.md size 列);所在區域那一層由上面的引文與 REGION_SIZE_TABLE 守,範圍同組偏好與 control 偏好的順序照舊,本檔判定不用改 ——「Field 的 `size` 依序取 **顯式 prop → 範圍的同組偏好 → control 宣告的 `fieldPreferredSize` → 所在區域的預設尺寸 → `md`**(`field.tsx`;control 偏好由 `detectPreferredSize` 讀,範圍與所在區域見本段末;Field 裡外的控件自己怎麼解析 → `field-controls.spec.md`」「Field context cascade」「表 size 列)。」
-// @implements-reviewed 2026-12-20: 三份規格的區域清單(field-controls.spec.md size 列、field.spec.md「Control 偏好尺寸」、overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)改成只住 overlay-chrome-sizing.spec.md 那張表,並加 HoverCard 內容與標頭兩種區域(BL-688 / BL-689),解析順序一字未改;本檔跟著改判定 —— REGION_SIZE_TABLE 加真的 ChromeHeader / SurfaceHeader 九格、BOUNDARY_SITES 拿掉 HoverCard(內容根改成區域)、新增 REGION_SITES 數每一種區域真的掛了,配對測試多兩個突變
-// @implements-reviewed 2026-12-20(BL-684): 「沒寫 size 時由區域給」那句「明寫的 size 永遠優先」後補「寫在控件上的 size 只管那個控件:水平排的 Field 標籤列跟 Field 的尺寸、整欄要 md 就寫在 Field 上」—— 記現行解析順序(field.tsx 的 Field 尺寸不看控件上單獨寫的 size),行為沒變;本支判的區域預設與明寫優先都沒變,判定不動
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」 sha:0f222a81caf9
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」 sha:e1ec3c6ef750
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」 sha:0f222a81caf9
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 的畫法也只看解析結果)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。」
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「收了也算明確指定、控件跟著」
+// @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」
+// @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**放在 `<Field>` 裡**:兩種外觀的觸發元件都帶 Field 的 `id`,讀屏名稱 = 欄位標籤 + 觸發元件自己的字(dropzone 自己給了 `aria-label` 就以它為準),接上說明(`aria-describedby`)與 `aria-invalid`;`<Field disabled>` / `<Field mode="disabled">` 時跟著停用,自己寫的 `disabled` 優先(`../Field/field-context.ts` `useResolvedFieldDisabled`)。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性。」
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):
@@ -41,12 +37,13 @@
 //         有 'view' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b;2026-12-10 前正規式還寫舊名 'display');
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
-//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
+//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput / Checkbox / Switch 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
+//         FileUpload 兩種外觀的停用跟著 Field、觸發元件接上 Field 的 id / 名稱 / 錯誤狀態(MODE_TABLE 的 FileUpload 6 格);
 //         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02);
 //         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
 //         kind="region" 的 FieldSurfaceSizeProvider 裡掛 useResolvedFieldSize 的探針 —— 沒寫 = sm、排在控件 fallback 之前、prop / Field 明寫優先、
 //         表格格子最近一層勝、FieldSurfaceSizeBoundary 擋得住 region 但放行 cell);各浮層內容根真的掛了邊界(BOUNDARY_SITES:
-//         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 2 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>);
+//         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 1 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>);
 //         2026-12-20 標頭區域(REGION_SIZE_TABLE 的 header: 9 格,真的 ChromeHeader 三種排法與 SurfaceHeader 標題欄 / 動作位 / 分頁列裡的探針:
 //         沒寫 = sm、明寫 md 優先、從標頭打開的浮層不繼承)與給區域的地方都在(REGION_SITES:Popover 2 / HoverCard 1 / ChromeHeader 3 / SurfaceHeader 3;
 //         HoverCard 內容根 2026-12-20 起是區域,用 Portal 靜態渲染量不到,像素由 overlay-density-follows-trigger-invariant.mjs 的自組人員卡兩種量)
@@ -55,6 +52,7 @@
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
 //       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm;
 //       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx;
+//       Checkbox 改回「readOnly || 解析結果」(BL-413 前)→ 指名 Checkbox:fieldDisabledReadOnly;Rating 改成只看解析結果 → 指名 Rating:fieldDisabledReadOnly;
 //       HeaderSizeRegion 只回 children → 指名 header:surfaceProbe;HoverCard 內容根不給區域 → 指名 HoverCard/hover-card.tsx
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
@@ -154,6 +152,22 @@ for (const control of ['Input', 'Textarea', 'NumberInput', 'LinkInput']) {
   MODE_TABLE[`${control}:fieldDefaultReadOnly`] = 'readonly'
   MODE_TABLE[`${control}:fieldEditReadOnly`] = 'readonly'
 }
+// 布林控件(BL-413):沒有 data-field-mode 的時候由按鈕自己的 disabled / aria-readonly 讀出;修前「readOnly || 解析結果」讓下面後兩格恆唯讀
+for (const control of ['Checkbox', 'Switch']) {
+  MODE_TABLE[`${control}:fieldDefaultReadOnly`] = 'readonly'
+  MODE_TABLE[`${control}:fieldDisabledReadOnly`] = 'disabled'
+  MODE_TABLE[`${control}:fieldReadOnlyExplicitEdit`] = 'edit'
+}
+// 規格的唯一例外(BL-413):Rating 唯讀 + 停用同時成立仍是唯讀的精簡版、整塊淡化;沒寫 readOnly 的停用照舊畫五顆星
+MODE_TABLE['Rating:fieldDisabledReadOnly'] = 'readonly'
+MODE_TABLE['Rating:fieldDisabled'] = 'disabled'
+
+// FileUpload(兩種樣子):停用跟著 Field、明寫 disabled={false} 優先;`wired` = 觸發元件有 Field 給的 id / 名稱 / 錯誤狀態(說明的 id 掛載後才登記,靜態渲染量不到;file-upload.spec.md「A11y 預設」)
+for (const variant of ['dropzone', 'button']) {
+  MODE_TABLE[`FileUpload:${variant}:fieldDefault`] = 'edit'
+  MODE_TABLE[`FileUpload:${variant}:fieldDisabled`] = 'disabled'
+  MODE_TABLE[`FileUpload:${variant}:fieldDisabledExplicitEnabled`] = 'edit'
+}
 /** 唯讀時保留原生 readonly(可選取 / 複製;field-controls.spec.md「null / undefined 值」readonly native input 兩派統一)的控件 */
 const NATIVE_READONLY_CONTROLS = new Set(['Input', 'Textarea'])
 
@@ -205,7 +219,7 @@ export const BOUNDARY_SITES = {
   'Popover/popover.tsx': 2,            // PopoverContent + PopoverSurface(Coachmark)
   'Dialog/dialog.tsx': 1,
   'Sheet/sheet.tsx': 1,
-  'DropdownMenu/dropdown-menu.tsx': 2, // Content + SubContent
+  'DropdownMenu/dropdown-menu-rows.tsx': 1, // MenuBody:Content 與 SubContent 共用的內容根
   'FileViewer/file-viewer.tsx': 1,
 }
 
@@ -268,6 +282,7 @@ export function judgeModeTable(results) {
     if (r.mode !== want) failures.push(`${key}: 期望 ${want},實際 ${r.mode}`)
     const control = key.split(':')[0]
     if (want === 'readonly' && NATIVE_READONLY_CONTROLS.has(control) && r.nativeReadonly !== true) failures.push(`${key}: 唯讀卻沒有原生 readonly 屬性(打得進字)`)
+    if (control === 'FileUpload' && r.wired !== '') failures.push(`${key}: 觸發元件沒接到 Field 的 ${r.wired}`)
   }
   return failures
 }
@@ -286,6 +301,10 @@ import { NumberInput } from '@/design-system/components/NumberInput/number-input
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Slider } from '@/design-system/components/Slider/slider'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
+import { Rating } from '@/design-system/components/Rating/rating'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 
 function ModeProbe(props: { mode?: 'edit' | 'view' | 'readonly' | 'disabled'; disabled?: boolean; readOnly?: boolean }) {
   return <span data-field-slot="control"><span data-field-mode={useResolvedFieldMode(props)} /></span>
@@ -362,12 +381,51 @@ for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefaultReadOnly'] = field({}, C({ readOnly: true }))
   cases[name + ':fieldEditReadOnly'] = field({ mode: 'edit' }, C({ readOnly: true }))
 }
-const out: Record<string, { mode: string | null; nativeReadonly: boolean; size?: string | null }> = {}
+for (const [name, C] of Object.entries({ Checkbox, Switch })) {
+  cases[name + ':fieldDefaultReadOnly'] = field({}, <C checked readOnly />)
+  cases[name + ':fieldDisabledReadOnly'] = field({ disabled: true }, <C checked readOnly />)
+  cases[name + ':fieldReadOnlyExplicitEdit'] = field({}, <C checked readOnly mode="edit" />)
+}
+cases['Rating:fieldDisabledReadOnly'] = field({ disabled: true }, <Rating value={4} readOnly />)
+cases['Rating:fieldDisabled'] = field({ disabled: true }, <Rating value={4} onChange={() => {}} />)
+// Rating 沒有 data-field-mode:星列(data-rating-stars)= 可以點的那一種畫法,沒有星列的 = 唯讀的精簡版;停用時兩種都淡化並宣告 aria-disabled
+const ratingMode = (html: string) => {
+  const tag = html.match(/<div[^>]*role="(?:img|slider)"[^>]*>/)?.[0]
+  return !tag || !/aria-disabled="true"/.test(tag) || !tag.includes('opacity-disabled') ? null : tag.includes('data-rating-stars') ? 'disabled' : 'readonly'
+}
+// 工單的「附件」:標籤與錯誤狀態由 Field 給
+const attachment = (fieldProps: Record<string, unknown>, props: Record<string, unknown>) => <Field invalid {...fieldProps}><FieldLabel>附件</FieldLabel><FileUpload {...props} /></Field>
+for (const variant of ['dropzone', 'button'] as const) {
+  cases['FileUpload:' + variant + ':fieldDefault'] = attachment({}, { variant })
+  cases['FileUpload:' + variant + ':fieldDisabled'] = attachment({ disabled: true }, { variant })
+  cases['FileUpload:' + variant + ':fieldDisabledExplicitEnabled'] = attachment({ disabled: true }, { variant, disabled: false })
+}
+// FileUpload 的觸發元件(拖放區 div role=button / 按鈕):停用狀態 + 少接了 Field 的哪幾項(空字串 = 都接了)
+const uploadTrigger = (html: string) => {
+  const tag = html.match(/<(?:button|div role="button"|div[^>]*role="button")[^>]*>/)?.[0]
+  if (!tag) return null
+  const attr = (name: string) => tag.match(new RegExp('\\\\s' + name + '="([^"]*)"'))?.[1]
+  const id = attr('id')
+  const names = (attr('aria-labelledby') ?? '').split(' ')
+  const missing = [
+    !(id && html.includes(' for="' + id + '"')) && 'id',
+    !(names.length === 2 && names[1] === id && html.includes(' id="' + names[0] + '"')) && 'aria-labelledby',
+    attr('aria-invalid') !== 'true' && 'aria-invalid',
+  ].filter(Boolean)
+  return { mode: /\\sdisabled=""/.test(tag) || attr('aria-disabled') === 'true' ? 'disabled' : 'edit', wired: missing.join(' / ') }
+}
+// 布林控件的按鈕自己說的狀態
+const toggleMode = (html: string) => {
+  const tag = html.match(/<button[^>]*role="(?:checkbox|switch)"[^>]*>/)?.[0]
+  return !tag ? null : /\\sdisabled=""/.test(tag) ? 'disabled' : /aria-readonly="true"/.test(tag) ? 'readonly' : 'edit'
+}
+const out: Record<string, { mode: string | null; wired?: string; nativeReadonly: boolean; size?: string | null }> = {}
 for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
-  const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? null)
-  out[key] = { mode, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
+  const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? (key.startsWith('Rating:') ? ratingMode(html) : toggleMode(html)))
+  const upload = key.startsWith('FileUpload:') ? uploadTrigger(html) : null
+  out[key] = { mode, ...upload, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
 for (const [key, el] of Object.entries(sizeCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)

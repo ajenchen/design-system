@@ -24,6 +24,12 @@
 // product-ui-ux-decision 轉問 user,user 2026-12-19 原話「這是什麼東西？確定按照工作規範是要問我的？沒有圖？」。只驗列了、指得到
 //(行號在檔內,或段名逐字在檔裡),不驗那一條是不是真的被這一題改到(AI 仍要做)。
 //
+// 其他幾類 scope 同一條(0.1.0-beta.168,BL-764;scopeContentProblem):寫了合法的 scope id ≠ 這件事屬於那一類(M37)。同段拿掉 scope id 與
+// 出處之後,要看得到那一類該有的東西(② 同檔的 humanOnlyScopeContents():帳號本人的動作 / 哪個憑證 / 哪件法律或商業決定 / 哪一筆錢;
+// 發版同意要講到發版),沒有 → 擋並說改走哪裡。錨例:0.1.0-beta.168 協調者把「核准我派一位新的實作者」標成
+// account-holder-platform-action 問 user,user 2026-12-20 原話「確定這個按照工作規範是要問我的嗎？不是的話，root cause是什麼？」。
+// 只驗那一類的字有沒有出現,不驗講的是不是真的那件事(AI 仍要做)。
+//
 // 判定照交接參考實作 askroute.py 的 draft-check(2026-11-20,含兩面對照與 46 則真實回覆盤點)逐條移植;已知漏網句型
 // 記在交接 ASKFIX-MATCH-AID。這是字串比對輔助,不是語意判斷。
 //
@@ -33,7 +39,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { humanOnlyAuthorityScopes } from './approval-evidence.mjs'
+import { humanOnlyAuthorityScopes, humanOnlyScopeContents } from './approval-evidence.mjs'
 import { headExcludes, narrowHeadExcludes } from './request-exclusion.mjs'
 
 const AGENTS_REL = 'AGENTS.md'
@@ -124,6 +130,11 @@ export function readAskRouteSsot(root) {
     aNotAQuestions = strings(consent.aNotAQuestions)
     consentPhrases = strings(consent.consentPhrases)
   }
+  // 每一類都要寫得出「該有的東西」:產品取捨 = DS 查過 + 它改的規格(dsCheckProblem);其餘 = 正本同檔的 humanOnlyScopeContents()。
+  // 新增 scope 沒補這一格 = 儀器失效,不默默放行。
+  const scopeContents = humanOnlyScopeContents()
+  const uncovered = scopes.filter((scope) => !productScopes.includes(scope) && !(scopeContents?.[scope]?.shows instanceof RegExp))
+  if (uncovered.length) throw new AskRouteInstrumentError(`${CLASSIFIER_REL} 的 humanOnlyScopeContents() 沒寫這幾類要指名什麼:${uncovered.join(', ')}`)
   const refLines = new Set()
   for (let line = startLine; line <= endLine; line += 1) refLines.add(line)
   return {
@@ -132,6 +143,7 @@ export function readAskRouteSsot(root) {
     releaseGates,
     allowed: [...new Set([...scopes, ...releaseGates])].sort(),
     productScopes,
+    scopeContents,
     refLines,
     questionMarkers,
     aNotAQuestions,
@@ -163,10 +175,8 @@ function citesSsot(text, ssot) {
 }
 
 // ───────────── 產品取捨題要先查 DS 既有正本 ─────────────
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:a0e3b522f6a1
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述」 sha:be59fe444d87
-// @implements-reviewed 2026-12-22: 「給 user 的決策頁」段落第 4 點加三句 —— 傳檔工具送頁也擋、派代理做頁時派工單直接寫產生器指令、發布後在網址用手機寬度看(BL-725);本檔引的「每題先寫出它改的規格」沒變,判定不用改
-// @implements-reviewed 2026-12-17: 這段只把「機械面」那句指向本檔的路徑寫法從 `hooks/lib/ask-route.mjs` 改成「同目錄 `lib/ask-route.mjs`」(925e8edd7,懸空引用修正;技能會出貨到使用端、不能留 canonical hook 前綴),「DS 查過:<spec 檔>:<行>」的要求與 dsCheckProblem 的判法(列了、檔與行指得到)沒變,判定不用改
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述」
 const DS_CHECK_RE = /DS\s*查過\s*[:：]([^\n]*)/g
 const SPEC_REF_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*(?:[:：]\s*L?|\s+L)(\d+)/g
 const SPEC_SEARCH_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical']
@@ -248,6 +258,29 @@ export function changedSpecProblem(text, root) {
     else if (!body.includes(section)) bad.push(`${ref}「${section}」不在那個檔裡`)
   }
   return bad.length ? `「它改的規格:」列的規格指不到:${bad.join(';')} —— ${AI_SELF_CHECK}` : null
+}
+
+// @implements AGENTS.md#canonical-decision-authority 「**Human-only boundaries**:僅 login/MFA/OAuth/owner/billing、缺 credential reference(只問 vault/Secret Manager 的 reference,禁 secret)、plan 外付費、法律／帳號／組織權限／商業承諾,以及上述產品決策。」
+/** 問的是不是發版:「發版 / 發布 / 要不要發(出去)/ 可以發 / 要不要上線」都算,不限「發版」兩個字(真實回覆寫過「請你決定要不要發」)。
+ *  「上線」只認問句形(要不要 / 能不能 … 上線):「這個元件上線前要不要重構」問的是重構,不是發版。 */
+const RELEASE_SAID_RE = /發版|發布|發行|發出去|(?:要不要|能不能|可不可以|可以)發(?!現|生)|(?:要不要|能不能|可不可以|可以|是否)[^\n。;；,，]{0,4}上線(?!前|後)|\brelease\b|\bpublish\b/i
+/** 同段標的每一個 scope 是否看得到那一類該有的東西(BL-764);成立回 null,不成立回原因(給 why)。產品取捨交 dsCheckProblem。 */
+export function scopeContentProblem(text, scopes, ssot) {
+  // scope id 與出處自己就帶著 account / credential / release 這些字,先拿掉再看
+  const said = [...ssot.allowed].sort((left, right) => right.length - left.length)
+    .reduce((rest, id) => rest.split(id).join(' '), text || '').replace(new RegExp(SSOT_REF_RE.source, 'g'), ' ')
+  for (const scope of scopes) {
+    if (ssot.productScopes.includes(scope)) {
+      const problem = ssot.root ? dsCheckProblem(text, ssot.root) : null
+      if (problem) return problem
+    } else if (ssot.releaseGates.includes(scope)) {
+      if (!RELEASE_SAID_RE.test(said)) return `標了 ${scope},但同句同段沒講到發版 —— 發版同意只收「要不要發版」這一件;不是問發版 → 照那件事自己的類別走,工程的事自己做、不問`
+    } else {
+      const content = ssot.scopeContents[scope]
+      if (!content.shows.test(said)) return `標了 ${scope},但同句同段沒指名${content.needs};${content.otherwise}`
+    }
+  }
+  return null
 }
 
 // ───────────── 寬判定:這段文字是不是把事送到 user 面前 ─────────────
@@ -546,7 +579,7 @@ export function draftProblems(draft, ssot, options = {}) {
       // Structured prompts also ask for a decision when phrased as a short label.
       if (!spans.length && !marks.length && !(implicit && paragraphIndex === paragraphs.length - 1)) continue
       let ok = false
-      let dsWhy = null
+      let contentWhy = null
       const why = []
       for (const unit of [sentence, paragraph]) {
         const { good, bad } = scopeTokens(unit, ssot)
@@ -558,15 +591,13 @@ export function draftProblems(draft, ssot, options = {}) {
           ssot.releaseGates.some((gate) => unit.includes(gate)) || unit.includes('release-workflow.json')
           || [...unit.matchAll(/AGENTS\.md:(\d+)/g)].some((match) => ssot.refLines.has(Number(match[1]))))
         if ((good.length || releaseOk) && citesSsot(unit, ssot)) {
-          if (ssot.root && good.some((scope) => ssot.productScopes.includes(scope))) {
-            dsWhy = dsCheckProblem(unit, ssot.root)
-            if (dsWhy) continue
-          }
+          contentWhy = scopeContentProblem(unit, good, ssot)
+          if (contentWhy) continue
           ok = true
           break
         }
       }
-      if (!ok && dsWhy && !why.length) why.push(dsWhy)
+      if (!ok && contentWhy && !why.length) why.push(contentWhy)
       if (marks.length && !ok && !why.length) {
         why.push(`有 [交user:…] 標記,但同句同段沒有出處(要指到 ${POLICY_ANCHOR} / approval-evidence.mjs / release-workflow.json)`)
       }

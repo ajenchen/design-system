@@ -1,9 +1,8 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M30 「**Wrapper-vs-primitive schema unify invariant — wrapper API option / config schema 必 `extends` primitive SSOT,且 wrapper 內部轉換 mapping 必 forward 全 primitive surface field**」 sha:213a3522d699
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M30 「Hook `check_wrapper_primitive_schema_drift.sh` 機械強制(P0 BLOCKER)」 sha:9cecae34372e
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M30 「**Wrapper-vs-primitive schema unify invariant — wrapper API option / config schema 必 `extends` primitive SSOT,且 wrapper 內部轉換 mapping 必 forward 全 primitive surface field**」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M30 「Hook `check_wrapper_primitive_schema_drift.sh` 機械強制(P0 BLOCKER)」
 set -uo pipefail
 # M30 機械強制:wrapper-vs-primitive schema unify invariant。
 #
@@ -27,6 +26,11 @@ set -uo pipefail
 #   ② 逐行(只管 Check 2):寫完那份檔裡,轉換那一行或上一行有記號 → 只放過那一行。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+# 豁免標記只認註解記號後面緊接的(GOVERNANCE_REAL_MARKER_PY 給下面內嵌的 python,BL-289)
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: wrapper schema drift hook integrity helper unavailable\n' >&2
+  exit 70
+}
 
 set -euo pipefail
 
@@ -68,6 +72,7 @@ esac
 WRAP_SCAN=$(WRAP_FILE="$FILE_PATH" WRAP_STATIC="${GOVERNANCE_STATIC_REPLAY:-0}" WRAP_CHECK2="$WRAP_CHECK2" python3 -c '
 import json, os, re, sys
 from collections import Counter
+exec(os.environ["GOVERNANCE_REAL_MARKER_PY"])
 event = json.loads(sys.stdin.read())
 tool = event.get("tool_name") or ""
 ti = event.get("tool_input") or {}
@@ -118,7 +123,7 @@ def header(text):
             continue
         break
     return out
-if any(MARK in line for line in header(after)):
+if any(has_marker(line, MARK) for line in header(after)):
     print("FILE_EXEMPT")
     raise SystemExit(0)
 print("JUDGE")
@@ -158,7 +163,7 @@ def hits(text):
             continue
         if any("toSelectMenuOption" in x for x in masked[k:k + 4]):
             continue
-        if any(MARK in orig[j] for j in (k, k - 1) if 0 <= j < len(orig)):
+        if any(has_marker(orig[j], MARK) for j in (k, k - 1) if 0 <= j < len(orig)):
             continue
         out.append((k + 1, orig[k].strip()))
     return out

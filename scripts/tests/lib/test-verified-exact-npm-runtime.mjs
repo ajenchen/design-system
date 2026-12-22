@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fresh-install-and-setup 「Installed governance runs from an exact lockfile-bound npm runtime instead of an ambient package copy.」 sha:6210ab1990f1
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fresh-install-and-setup 「Installed governance runs from an exact lockfile-bound npm runtime instead of an ambient package copy.」
 
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -426,6 +426,13 @@ test('canonical downloader rejects noncanonical origins and URL decorations befo
   await assert.rejects(() => downloadCanonicalNpmTarball('https://attacker.invalid/npm.tgz'), /outside the canonical registry contract/)
   await assert.rejects(() => downloadCanonicalNpmTarball(`https://registry.npmjs.org/npm/-/npm-${version}.tgz?redirect=1`), /outside the canonical registry contract/)
   await assert.rejects(() => downloadCanonicalNpmTarball(`http://registry.npmjs.org/npm/-/npm-${version}.tgz`), /outside the canonical registry contract/)
+  // 修補層的下載白名單只收認證過的版本(從版本常數推導,BL-646):下一個修正版、把點換成別的字元都不收
+  const nextPatch = (value) => value.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+  for (const [name, certified] of [['brace-expansion', NPM_RUNTIME_OVERLAY_VERSION], ['tar', NPM_RUNTIME_SECONDARY_OVERLAY_VERSION]]) {
+    for (const uncertified of [nextPatch(certified), certified.replace('.', 'x')]) {
+      await assert.rejects(() => downloadCanonicalNpmSecurityOverlayTarball(`https://registry.npmjs.org/${name}/-/${name}-${uncertified}.tgz`), /outside the canonical registry contract/)
+    }
+  }
 })
 
 test('test-only HTTPS transport serves a deterministic exact lock artifact without a production bypass', async () => {
@@ -766,7 +773,7 @@ test('canonical downloads hand the bundled+system anchors to Node HTTPS', async 
 test('every verified-npm spawn and the Playwright browser download in the setup, sync and candidate chain carry the shared trust flag', () => {
   // 同族全修(M10):鎖定 npm 的每個呼叫點。只剩 probeCli 的 `--version`(不連網)直接帶 cli。
   // 不在此列(交 release.yml 在 GitHub-hosted runner 跑、直接以 shebang 執行 npm):release-npm-publish(含它發布後
-  // 補 beta 標籤用的 dist-tag npm,release-npm-lib.mjs followReleaseChannelTags)/ release-npm-readback / release-npm-finalize-verify。
+  // 補 beta 標籤用的 dist-tag npm,release-npm-lib.mjs followReleaseChannelTags)/ release-npm-readback。
   const callers = [
     'scripts/lib/governance-dependency-bootstrap.mjs',
     'scripts/setup-provider-cli-toolchain.mjs',

@@ -7,7 +7,7 @@
 ```sh
 node scripts/gates/static/check-three-layer-stories.mjs --check
 npm run test:content-quality
-node scripts/gates/static/check-story-linkto-targets.mjs --check
+node scripts/gates/static/audit-linkto-integrity.mjs --check
 npm run story-quality:check
 npm run typecheck:stories
 ```

@@ -30,7 +30,8 @@ const FENCE = new RegExp(`^${BLANK}*(?:\`\`\`|~~~)`)
 const NOTE_ATTR = new RegExp(`\\bnote=(?:\\{${BLANK}*)?(["'\`])(.*?)\\1`, 'g')
 const SNAPSHOT_REF = /snapshots\//
 const UNVERIFIED_MARKER = /@benchmark-unverified/
-const FILE_ESCAPE = /@benchmark-citation-allow:/
+// 檔頭那一行以註解記號(// /* * <!-- #)開頭、後面緊接標記才算(BL-289;寫進字串或說明文字的不放行)
+const FILE_ESCAPE = /^[ \t]*(?:\/\/|\{?\/?\*+|<!--|#)?[ \t]*@benchmark-citation-allow:/m
 const COMPONENT_SPEC_FORBIDDEN = /@benchmark-unverified(?:(?![-A-Za-z0-9])|-blanket:)|@benchmark-citation-allow:/
 // 網址 / 路徑在空白、括號、引號、表格線或第一個非 ASCII 字(中文標點)處結束
 const URL_TOKEN = /https?:\/\/[^\s)>\]`"'<|\u0080-\uffff]+/g
@@ -195,10 +196,12 @@ export function analyzeText(text, { path, onDiskHead = '', judge = compileJudge(
 // 出處 = 同一句(見下方 sentenceAround;標題行另看下一個非空行)有 2 字以上的「…」/『…』/“…” 逐字引文,或指向決策紀錄(notes/decisions/…、*answers*.md、decideNNN、決策總帳 / 決策紀錄、〔UD-…〕);
 //   誠實降級(AI 推導 / AI 建議 / 未表態 / 來源不明 / 查無原話)也放行(M36(a)「引不出來一律標 AI 推導或 AI 建議、user 採納」)。
 // 引文只有沉默 / 無意見句(我沒回應的就是沒有意見 / 沒意見 / 都可以 / 隨便)= 不是決定 → 照擋,提示改寫成「AI 建議;user 未表態」。
-// 本判定只在寫入當下跑(加速器);全樹現況(2026-11-28 量)見 governance/backlog/items.json BL-057。
+// 寫入當下由 hook 跑(加速器);全樹由 CI 的 scripts/gates/static/benchmark-citation-invariant.mjs 掃(規格全部 + 帳本這一版那一節,0 行才綠;BL-057)。
 export const PROVENANCE_SCOPE_RE = /(?:^|\/)packages\/design-system\/(?:src\/.+\.spec\.md|ds-changes\.json)$/
 const PROVENANCE_CLAIM_RE = /(?:user|使用者)\s*(?:20\d\d-\d\d-\d\d(?:\s*\d\d:\d\d)?\s*)?[^\s,，。;；:：()（）「」『』]{0,10}?(?:拍板|核准|採納|定案|決定|選定|選了|選|定了|定|同意|認可)/gi
 const PROVENANCE_NEG_RE = /(?:未|沒有|沒|待|要|請|需要|需|尚未|還沒|不是|非|無|由|讓|給|交|問)\s*$/
+// 宣稱自己帶否定(「未定」「沒決定」)= 沒有宣稱;「釘選 / 勾選 / 框選」是動作名,不是選了哪一案
+const PROVENANCE_SELF_NEG_RE = /[未沒]|[釘勾框]選$/
 const PROVENANCE_DATE_RE = /20\d\d-\d\d-\d\d/
 const PROVENANCE_QUOTE_RE = /「([^」\n]{2,})(?:」|$)|『([^』\n]{2,})(?:』|$)|“([^”\n]{2,})(?:”|$)/g
 const PROVENANCE_SILENCE_RE = /^(?:我)?(?:沒有?回應的?(?:就是|都是)?)?(?:沒有意見|沒意見|無意見|都可以|隨便|沒有?回應)[。.!！~～]*$/
@@ -208,12 +211,14 @@ const PROVENANCE_DISCLOSED_RE = /AI\s*推導|AI\s*建議|未表態|來源不明|
 // 出處要跟宣稱在**同一句**(句號 / 問號 / 驚嘆號 / 分號、帳本條目的欄位邊界 `","` 切開):同一行別處的「…」常是段名或術語,
 // 不是 user 的話 —— 0.1.0-beta.153 那條帳本同一行就引了段名「FieldGroup — 管理多 Field 垂直間距」,以整行判會放行錨例本身。
 const PROVENANCE_SENTENCE_BREAK_RE = /[。！？；;!?]|","/g
+// 分號後面緊接「…原話(逐字)「」= 同一宣稱的出處,不切
+const PROVENANCE_VERBATIM_TAIL_RE = /^\s*[^,，。;；「」]{0,16}原話(?:[(（]逐字[^)）]*[)）])?\s*[:：]?\s*「/
 function sentenceAround(line, start, end) {
   let from = 0
   let to = line.length
   for (const brk of line.matchAll(PROVENANCE_SENTENCE_BREAK_RE)) {
     if (brk.index + brk[0].length <= start) from = brk.index + brk[0].length
-    else if (brk.index >= end) { to = brk.index; break }
+    else if (brk.index >= end && !PROVENANCE_VERBATIM_TAIL_RE.test(line.slice(brk.index + brk[0].length))) { to = brk.index; break }
   }
   return line.slice(from, to)
 }
@@ -221,7 +226,7 @@ function sentenceAround(line, start, end) {
 function provenanceClaims(line) {
   const claims = []
   for (const match of line.matchAll(PROVENANCE_CLAIM_RE)) {
-    if (PROVENANCE_NEG_RE.test(line.slice(Math.max(0, match.index - 8), match.index))) continue
+    if (PROVENANCE_SELF_NEG_RE.test(match[0]) || PROVENANCE_NEG_RE.test(line.slice(Math.max(0, match.index - 8), match.index))) continue
     const around = line.slice(Math.max(0, match.index - 40), match.index + match[0].length + 40)
     if (PROVENANCE_DATE_RE.test(around)) claims.push(match)
   }

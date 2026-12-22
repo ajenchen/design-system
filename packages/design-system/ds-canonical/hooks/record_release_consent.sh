@@ -1,8 +1,11 @@
 #!/bin/bash
 # record_release_consent.sh — UserPromptSubmit:user 在對話說「發版」→ 落地發版同意 receipt
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:798549344510
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「問句／否定不算同意」 sha:798549344510
-# @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的 hook 落地那一句與「問句／否定不算同意」一字未改;本 hook 收不到編號時的拒收訊息本來就指向帶 --session-id 的手動落地,判定不用改
+# @takes-over packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**(細則見 bindingRationale);明確否定 → 撤回。可見集合 `PRODUCT_VISIBLE` 與判定 `consentReviewCoverage` 都在 `release-orchestrator.mjs`。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。歷次修正與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。」
+# @takes-over infra/governance/release-workflow.json#releaseConsent.provenanceRationale 「發版同意要對過來源才算(2026-12-18 起;M37:UserPromptSubmit 的 prompt 不等於 user 打的字 —— 排程 / 代理 / 別的 session 的提示也會觸發 hook):收據記下這一則在對話紀錄裡的編號(prompt_id / session_id),拿對話紀錄裡那一筆的來源欄位判是不是 user 打的(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance;agent 手動落地只帶 session 編號時依原話在那個 session 裡找 user 打的那一則,consentSessionProvenance);只有確定是 user 打的才算,其餘不算(fail closed)。撤回當下生效,確定是排程 / 代理送的才還原。兩個時間值:(1) AI 忙時 user 送來的訊息先排隊,要等手上的工具跑完才被吸收進正在跑的回合,前景指令上限 10 分鐘(Claude Code Bash 工具 timeout 上限 600000 ms),再留 5 分鐘餘裕 —— 排隊訊息對不上回合編號時,依原話找的窗是收據記下前 15 分鐘;(2) 對話紀錄那一筆與收據的寫入順序 / 時鐘有誤差(紀錄可能比 hook 記下收據晚寫幾毫秒到幾秒)—— 紀錄時間最多可以晚於收據記下時間 60 秒。還沒寫進紀錄的同意暫存、還沒結算的撤回紀錄最多等 24 小時(那一則可能被別的 hook 擋下、根本不會寫進紀錄)。」
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**(細則見 bindingRationale);明確否定 → 撤回。可見集合 `PRODUCT_VISIBLE` 與判定 `consentReviewCoverage` 都在 `release-orchestrator.mjs`。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。歷次修正與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。」
+# @implements infra/governance/release-workflow.json#releaseConsent.provenanceRationale 「發版同意要對過來源才算(2026-12-18 起;M37:UserPromptSubmit 的 prompt 不等於 user 打的字 —— 排程 / 代理 / 別的 session 的提示也會觸發 hook):收據記下這一則在對話紀錄裡的編號(prompt_id / session_id),拿對話紀錄裡那一筆的來源欄位判是不是 user 打的(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance;agent 手動落地只帶 session 編號時依原話在那個 session 裡找 user 打的那一則,consentSessionProvenance);只有確定是 user 打的才算,其餘不算(fail closed)。撤回當下生效,確定是排程 / 代理送的才還原。兩個時間值:(1) AI 忙時 user 送來的訊息先排隊,要等手上的工具跑完才被吸收進正在跑的回合,前景指令上限 10 分鐘(Claude Code Bash 工具 timeout 上限 600000 ms),再留 5 分鐘餘裕 —— 排隊訊息對不上回合編號時,依原話找的窗是收據記下前 15 分鐘;(2) 對話紀錄那一筆與收據的寫入順序 / 時鐘有誤差(紀錄可能比 hook 記下收據晚寫幾毫秒到幾秒)—— 紀錄時間最多可以晚於收據記下時間 60 秒。還沒寫進紀錄的同意暫存、還沒結算的撤回紀錄最多等 24 小時(那一則可能被別的 hook 擋下、根本不會寫進紀錄)。」
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「問句／否定不算同意」
 #
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」
@@ -59,7 +62,7 @@
 # 所以本檔只轉交 prompt_id / session_id / 快照路徑給 release-orchestrator.mjs consent;判定只有一份:
 # scripts/lib/user-prompt-quotes.mjs consentPromptProvenance(找那一筆)+ hooks/lib/approval-evidence.mjs promptRecordOrigin(判來源),
 # hook 與 agent 手動落地共用。當下對得到 → 照判定記或拒;對不到(平常)→ 只寫暫存、不碰 current.json / pending.json,
-# release:auto 每一輪開頭才對紀錄:是 user 打的才轉正,不是就丟掉並說原因,對不到就不算數(release:status 唯讀,只判不寫、照樣說出來)。
+# release:auto 每一輪開頭才對紀錄:是 user 打的、說完之後產品內容沒再變才轉正(BL-698;AI 忙時送來的話,輪到本 hook 時產品可能已經又改了),不是就丟掉並說原因,對不到就不算數(release:status 唯讀,只判不寫、照樣說出來)。
 # 沒有 prompt_id / session_id → 不記錄並出聲(量不到就不算 user)。撤回當下生效(保守方向),但同意先搬到撤回紀錄、
 # 帶著這一則的編號與原話等 release:auto 核對 —— 確定是排程 / 代理 / 別的 session 送的就還原(0.1.0-beta.168 包 consentrel ③)。
 set -u
@@ -94,6 +97,10 @@ BRANCH=$(git -C "$ROOT" branch --show-current 2>/dev/null || echo "")
 provenance_refused() {
   if printf '%s' "$1" | grep -q RELEASE_CONSENT_NOT_USER; then
     emit "🚫 這則不是你打的字($(printf '%s' "$1" | grep -o 'RELEASE_CONSENT_NOT_USER:.*' | head -1 | sed 's/^RELEASE_CONSENT_NOT_USER://; s/ —— 其中的發版字眼不記錄為同意$//')),其中的發版字眼**不記錄為同意**(排程、代理、別的 session 的訊息也會觸發這道檢查)。若要發版,請你本人直接說「發版」。"
+    return 0
+  fi
+  if printf '%s' "$1" | grep -q RELEASE_CONSENT_STALE; then
+    emit "⏸ 收到「發版」,但你說完之後產品又改了,那句話沒看過現在這一版 —— **未記錄為同意**($(printf '%s' "$1" | grep -o 'RELEASE_CONSENT_STALE:.*' | head -1 | sed 's/^RELEASE_CONSENT_STALE://; s/ —— 不記錄$//'))。看過新的預覽之後再說「發版」即可。"
     return 0
   fi
   if printf '%s' "$1" | grep -q RELEASE_CONSENT_NO_REFERENCE; then
@@ -147,7 +154,7 @@ case "$KIND" in
       OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch main --source hook-user-prompt "$@" 2>&1 || echo "")
       if provenance_refused "$OUT"; then exit 0; fi
       if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_CANDIDATE; then
-        emit "📝 收到「發版」,先暫存(目前在 main):這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的就記成待綁定(release:auto 讀到這份工作唯一的 PR 時綁到你說「發版」當下那條預覽顯示的那一版;那時還沒有預覽 → 綁你說話當下 main 的內容),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
+        emit "📝 收到「發版」,先暫存(目前在 main):這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的、說完之後 main 上的產品也沒有再改,就記成待綁定(release:auto 讀到這份工作唯一的 PR 時綁到你說「發版」當下那條預覽顯示的那一版;那時還沒有預覽 → 綁你說話當下 main 的內容),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
         exit 0
       fi
       if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_PENDING; then
@@ -163,7 +170,7 @@ case "$KIND" in
     OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch "$BRANCH" --source hook-user-prompt "$@" 2>&1 || echo "")
     if provenance_refused "$OUT"; then exit 0; fi
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_CANDIDATE; then
-      emit "📝 收到「發版」,先暫存:這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的就正式記下(綁「你看過的預覽內容」,不綁 commit 也不綁分支;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
+      emit "📝 收到「發版」,先暫存:這一則還沒寫進對話紀錄,現在確認不了是你本人打的字。release:auto 下一次跑時會先對對話紀錄 —— 是你打的、說完之後產品也沒有再改,就正式記下(綁「你看過的預覽內容」,不綁 commit 也不綁分支;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你),排程、代理、系統送的就丟掉並說原因,對不到就不算數。"
       exit 0
     fi
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_RECORDED; then
@@ -174,5 +181,3 @@ case "$KIND" in
     ;;
 esac
 exit 0
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)

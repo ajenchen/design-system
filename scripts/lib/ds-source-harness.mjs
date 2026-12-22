@@ -180,6 +180,9 @@ export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/templ
  *(BL-277、BL-665 都是使用端先看到);DS 鎖檔 React 18 的正式模式永遠量不到。Storybook 是正式建置,掛了 StrictMode 也不會重放,所以只能在這條車道量。
  * 怎麼跑:任何用 `bundleDsHarness` + `createRoot` 的瀏覽器閘加這個旗標就換過去,閘自己不用改;哪幾支在 CI 也跑這一趟、哪幾支不跑與理由 = scripts/gates/static/ds-range-latest-root.mjs RANGE_LATEST_LANE 的 `strict` 那一格。
  * 有沒有真的換過去由 mountHarness 在頁面上量(React ≥ 19、探針的 ref 掛了 2 次),不成立 = 儀器失效,不會安靜地量回 React 18。
+ * 例外:harness **自己**掛「一般模式 / StrictMode」兩面對照的(overlay-placement 的 T、A 列)不能再包一層 —— 一般模式那一掛也變成 StrictMode,
+ * 對照就沒了(2026-12-22 PR #201:範圍內最新那棵樹本來就是 React 19,包下去「一般模式 1 次」變 2 次、Activity 2 次變 4 次,那兩列對照紅)。
+ * 這種 harness 傳 `ownsReactMode: true`,這個旗標對它不作用;harness 寫到 StrictMode 卻沒宣告 = 儀器失效(不讓對照安靜消失)。
  */
 export const REACT19_STRICT = process.argv.includes('--react19-strict')
 const STRICT_CLIENT = 'ds-harness:react19-strict-client'
@@ -196,7 +199,8 @@ export function createRoot(container, options) {
 `
 
 /**
- * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV, resolveFrom?: { dir: string, packages: string[] } }} options
+ * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV, resolveFrom?: { dir: string, packages: string[] }, ownsReactMode?: boolean }} options
+ *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
  *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
@@ -207,9 +211,10 @@ export function createRoot(container, options) {
  *   包成 InstrumentError,訊息取第一行。2026-11-15 前突變錯在 esbuild 外掛裡被包成一般的 `Build failed`,呼叫端認不出來 →
  *   未捕捉例外、exit 1、沒有標記(審查 A 第 1、2 輪)。
  */
-export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, platform = 'browser', format = 'iife' }) {
+export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, ownsReactMode = false, platform = 'browser', format = 'iife' }) {
   const srcDir = dsSourceDir(root)
-  const strict = REACT19_STRICT && platform === 'browser' && !resolveFrom
+  if (!ownsReactMode && /\bStrictMode\b/.test(harness)) throw new InstrumentError(`${harnessName}:harness 自己寫了 StrictMode 對照卻沒宣告 ownsReactMode —— 加跑 --react19-strict 時一般模式那一掛會被多包一層、對照失效`)
+  const strict = REACT19_STRICT && platform === 'browser' && !resolveFrom && !ownsReactMode
   const envs = [depEnv, strict ? REACT_DEV_ENV : null].filter(Boolean)
   if (strict) {
     if (!harness.includes("'react-dom/client'")) throw new InstrumentError(`${harnessName}:--react19-strict 換不過去 —— harness 沒有 import 'react-dom/client'`)

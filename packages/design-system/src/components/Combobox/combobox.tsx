@@ -18,6 +18,8 @@ import { OverflowTagList, TAG_ROW_CONTAINER_CLASS, TAG_ROW_GAP_PX } from '@/desi
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, removalValueKey, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { applyListboxRelation, type CommandActiveOption } from '@/design-system/components/Command/command'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -107,7 +109,7 @@ function ComboboxTagStack({
     <OverflowTagList items={items} size={tagSize} wrap={wrap}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
       // `max-w-40` cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
-      // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:86-91`),但 generic Combobox tag display
+      // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:87-92`),但 generic Combobox tag display
       // 應走 Tag canonical cap-with-ellipsis(per `data-table.spec.md`「十一、Cell 單行截斷原則」「Tag 文字內部 truncate;
       // multiSelect 動態 +N」+ `data-table.spec.md`「禁止事項」「Tag 不可被外層 overflow-hidden 裁掉邊框」)。
       // Trade-off:長 tag 觸發 +N 提前(160 + gap + overflowW > available 較 quick)— acceptable per user。
@@ -194,6 +196,11 @@ export interface ComboboxProps {
    * 不傳 = 半列原則的預設上限(`../Command/command.spec.md`「清單捲動上限(半列原則)」)。數字 = px,字串照原樣。
    */
   maxHeight?: number | string
+  /**
+   * 只把看得到的選項放進 DOM(原樣轉給 SelectMenu `virtualScroll`,預設 `false`)。選項上千個、清單開得慢時才開 ——
+   * 頁內搜尋(⌘F)找不到沒畫出來的選項;取捨與什麼時候開:`../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列(`virtualScroll`)」。
+   */
+  virtualScroll?: boolean
   /** 選單浮層的最小寬度(px,原樣轉給 SelectMenu `minWidth`,2026-11-26 產品 canary 回報 C1):**只能把下限往上拉** ——
    *  有效下限 = max(觸發欄位寬, 15rem, minWidth),傳得比預設小照預設畫(`../SelectMenu/select-menu.spec.md`「視覺 vs 語意」;
    *  規則住 `ds-canonical/references/props-naming.md`「尺寸參數」第 8 條)。 */
@@ -357,7 +364,7 @@ const getIconSize = (size: string) => ICON_SIZE[size as 'sm' | 'md' | 'lg']
 function ReadonlyMultiSelect({
   mode, variant: variantProp, width, size, options, value, wrap, className, showDisplayEndIcon = false,
   unrestricted = false, unrestrictedLabel, unrestrictedValue = '__unrestricted__',
-  ariaLabel,
+  ariaLabel, id: idProp,
 }: Pick<ComboboxProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue'> & {
   /** 「不限」的字:唯一呼叫端 CustomCombobox 已解析好(prop → I18nProvider `combobox.unrestrictedLabel` → 預設)才傳進來 */
   unrestrictedLabel: string
@@ -365,10 +372,13 @@ function ReadonlyMultiSelect({
   variant?: FieldVariantInternal
   /** consumer 的 aria-label(唯讀 tab stop 的名稱;沒傳時接 Field 標籤) */
   ariaLabel?: string
+  /** consumer 的 id(沒傳時接 Field 的 id,與編輯態的觸發欄位同一個) */
+  id?: string
 }) {
   const resolvedMode = mode ?? 'readonly'
-  // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 回空物件
-  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy: useFieldContext()?.labelId })
+  // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
+  const fieldCtx = useFieldContext()
+  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })
   const emptyDisplay = useFieldEmptyDisplay()
   const variant = variantProp ?? 'default'
   const sz = size ?? 'md'
@@ -481,7 +491,7 @@ const toMenuOption = (opt: ComboboxOption): SelectMenuOption => toSelectMenuOpti
 function CustomCombobox({
   mode, variant: variantProp, width, error: errorProp = false, size = 'md', options, value = [], onChange,
   placeholder: placeholderProp,
-  className, disabled: disabledProp, wrap = false, clearable = false, searchable = false, maxHeight, minWidth, groups, loading, optionsLoading, searchIn = 'menu', filterOption = true, onSearchChange,
+  className, disabled: disabledProp, wrap = false, clearable = false, searchable = false, maxHeight, virtualScroll, minWidth, groups, loading, optionsLoading, searchIn = 'menu', filterOption = true, onSearchChange,
   suggestions, suggestionsLabel, searchHintText,
   // people-picker.spec.md §E(Avatar-presence → placeholder):只把預設字改經 I18nProvider,顯示規則不變
   searchPlaceholder: searchPlaceholderProp,
@@ -554,7 +564,15 @@ function CustomCombobox({
   const overflowCardId = React.useId()
   // a11y:searchIn='trigger' 搜尋框的 aria-activedescendant = 反白列 id(Command 根讀、SelectMenu 轉交,直接寫進 inputRef;
   // 機制詳 select-menu-keyboard.ts useActiveDescendant;必在 early return 前呼叫 — React #310 hook 順序)。
-  const onActiveOptionChange = useActiveDescendant(inputRef)
+  const onInputActiveOptionChange = useActiveDescendant(inputRef)
+  // `searchIn='trigger'` 但沒開搜尋:沒有搜尋框,焦點留在欄位本身 → 同一份關係寫在欄位上(combobox.spec.md「A11y 預設」)。
+  // 清單收起時 aria-controls 還給浮層 id:那是 JSX 寫的固定值,拿掉之後 React 不會補回來。
+  const fieldRef = React.useRef<HTMLDivElement>(null)
+  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, __triggerRef)
+  const onFieldActiveOptionChange = React.useCallback((active: CommandActiveOption | undefined) => {
+    applyListboxRelation(fieldRef.current, active)
+    if (!active) fieldRef.current?.setAttribute('aria-controls', listboxId)
+  }, [listboxId])
   // Backspace 刪掉最後一個值時的讀屏播報(SelectMenu/select-menu-removal-status.tsx;必在 early return 前)。
   // 值又變了 / 焦點離開欄位就退場(同檔 (a)(b);下方 onBlur 呼叫 clearRemoval)
   const { said: removalSaid, announce: announceRemoval, clear: clearRemoval } = useRemovalAnnouncement(removalValueKey(value))
@@ -629,7 +647,7 @@ function CustomCombobox({
   )
 
   if (resolvedMode !== 'edit') {
-    return <ReadonlyMultiSelect mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} />
+    return <ReadonlyMultiSelect mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} id={idProp} />
   }
 
   // 欄位上值的顯示狀態(2026-10-07 待辦總帳 K4,ComboboxTagRenderState):欄位內搜尋框開著時,值裡用文字畫的部分讓位給搜尋框
@@ -659,7 +677,7 @@ function CustomCombobox({
       // 表單接線(見 ComboboxProps 檔頭):consumer 的 data-* 與 name 先 spread,元件自己的屬性 / handler 在後(handler 內先呼叫 consumer 的)
       // 轉型:div 的型別沒有 name,而 form-validation.spec.md 規則 8 以 DOM name 定位可聚焦的觸發欄位(68d7860d 加,2026-10-14 複查)
       {...(({ ...dataAttrs, name }) as unknown as React.HTMLAttributes<HTMLDivElement>)}
-      ref={__triggerRef}
+      ref={setFieldRef}
       id={idProp ?? fieldCtx?.id}
       role="combobox" aria-expanded={open} aria-controls={listboxId} tabIndex={0}
       // 2026-09-25 待辦總帳 B11「多選下拉(有全選)行為不變、只改宣告」:宣告的彈出型別 = 焦點實際去哪。
@@ -826,7 +844,7 @@ function CustomCombobox({
             style={searchCellIdle ? { marginLeft: -tagAreaGap } : undefined}>
             {/* 量尺:與輸入框同一格、同字級(兩者都繼承欄位字型),高 0 不佔列高;justify-self-start = 寬就是字寬(findInlineSearchMirror 找它)。
                 空值、還沒打字時量尺放提示字本身:依內容寬的欄位才放得下整句提示字(field-controls.spec.md「寬度軸」;
-                combobox.spec.md:180「字級、顏色、左緣與上一條的 span 逐像素相同」;修前量尺只有一個插入點寬,提示字被切,r-F3 缺陷 P) */}
+                combobox.spec.md「邊界案例」「字級、顏色、左緣與上一條的 span 逐像素相同」;修前量尺只有一個插入點寬,提示字被切,r-F3 缺陷 P) */}
             <span aria-hidden {...{ [INLINE_SEARCH_MIRROR_ATTR]: '' }} className="invisible col-start-1 row-start-1 justify-self-start h-0 whitespace-pre pointer-events-none">{search || hasTags || isUnrestrictedOnly ? `${search} ` : placeholder}</span>
             {/* 只選「不限」× 欄位內搜尋框(2026-10-07 待辦總帳 K4):照單選欄位的讓位做法(select.tsx `showSelectedOverlay`)——「不限」是純文字、沒有框,
                 不和打的關鍵字並排(2026-10-01 起畫成「不限 fo」,同一個欄位裡值與關鍵字同字級同色、只隔 4px)。
@@ -929,8 +947,8 @@ function CustomCombobox({
       value={value}
       // 欄位內搜尋 × 多選「每挑一項就清空關鍵字」由 SelectMenu 做(經下方 onSearchChange = setSearch;select-menu-keyboard.ts useTriggerSearch)
       onValueChange={onChange as (value: string | string[]) => void}
-      // 只有搜尋框在欄位內時才需要(浮層內搜尋框由 Command 自己寫好);不需要就不接
-      onActiveOptionChange={inlineSearch ? onActiveOptionChange : undefined}
+      // 焦點留在欄位時才需要(搜尋框,沒開搜尋 = 欄位本身);焦點進浮層的由 Command 自己寫好
+      onActiveOptionChange={searchIn !== 'trigger' ? undefined : searchable ? onInputActiveOptionChange : onFieldActiveOptionChange}
       multiple
       creatable={creatable}
       onCreate={onCreate}
@@ -940,6 +958,7 @@ function CustomCombobox({
       searchAriaLabel={searchAriaLabel}
       size={size}
       maxHeight={maxHeight}
+      virtualScroll={virtualScroll}
       open={open}
       onOpenChange={(o) => { setOpen(o); onOpenChange?.(o) }}
       // 2026-05-12 Q3 fix(user 抓到 inline-searchable 開浮層應出現 cursor)— 跟 Select line 550

@@ -347,7 +347,7 @@ export function PlatformAppBar() {
   return (
     <div className="flex-shrink-0" data-demo-app-bar="">
       <ChromeHeader className="bg-surface">
-        <span className="text-body-lg font-medium truncate">Acme 工作平台</span>
+        <TruncatedText display="block" className="text-body-lg font-medium">Acme 工作平台</TruncatedText>
       </ChromeHeader>
     </div>
   )

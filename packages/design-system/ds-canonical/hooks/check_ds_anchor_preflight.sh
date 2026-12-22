@@ -28,10 +28,9 @@
 # 「M29 3-column owner table」。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M29 「**DS Anchor Preflight invariant — 視覺 / 結構 propose 前必 grep `*.spec.md` 找 owner SSOT**」 sha:de8eddb42b44
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M29 「Hook `check_ds_anchor_preflight.sh` P0 BLOCKER」 sha:f2cb2acdfeaf
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements AGENTS.md#每次任務前的 6 條 mindset 「**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**」 sha:bf5d58ccf74c
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M29 「**DS Anchor Preflight invariant — 視覺 / 結構 propose 前必 grep `*.spec.md` 找 owner SSOT**」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M29 「Hook `check_ds_anchor_preflight.sh` P0 BLOCKER」
+# @implements AGENTS.md#每次任務前的 6 條 mindset 「**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -150,18 +149,20 @@ if [ "${GOVERNANCE_STATIC_REPLAY:-0}" = "1" ] || [ -z "$TRANSCRIPT_PATH" ]; then
   # 沒有對話紀錄可看(CI 重播、不給 transcript 的 provider)時,產品程式只要求高風險 primitive 帶標記(2026-12-22,BL-715 (3)):
   # composition-fidelity.md「機制三層」層 1 寫的是「高風險 primitive 必標」,以前這裡對每一個用到 DS 元件的檔都要,產品每個檔都得
   # 多寫一行治理標記。其餘元件:寫入當下有對話紀錄時照看有沒有讀過範例 / 規格,用對 DS 由層 2 的靜態檢查判。DS 自己的原始碼照舊全要。
+  # 訊息照各自的範圍寫(DS 自己的原始碼 = 每個用到 DS 元件的檔;產品 = 只有高風險)
+  SUBJECT='DS primitive'
   case "$FILE_PATH" in
     */packages/design-system/src/*|*/node_modules/@qijenchen/design-system/*) ;;
     *)
+      SUBJECT='High-risk DS primitive'
       source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
         || governance_hook_integrity_fail 'story-baseline high-risk list unavailable'
       governance_hook_grep_q 'high-risk primitive matcher failed' "$NEW_CONTENT" \
         -qE "<(DS\.)?(${GOVERNANCE_STORY_BASELINE_HIGH_RISK})\b" || exit 0
       ;;
   esac
+  printf '🚨 M29 DS Anchor Preflight — deterministic evidence missing\n%s production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no\n' "$SUBJECT" >&2
   cat >&2 <<'EOF_STATIC'
-🚨 M29 DS Anchor Preflight — deterministic evidence missing
-High-risk DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no
 provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.
 有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫
   // @story-baseline-allow: <理由>

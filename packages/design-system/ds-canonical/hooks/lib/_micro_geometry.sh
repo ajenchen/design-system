@@ -23,6 +23,11 @@ governance_micro_geometry_scan() {
   # JSX 結構解析前的註解遮罩只用 _comment_mask.sh 那一份實作(不在這裡另寫正規式)
   mask_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_comment_mask.sh"
   [ -f "$mask_lib" ] && [ -r "$mask_lib" ] && [ ! -L "$mask_lib" ] || return 1
+  # 豁免標記的 python 讀法唯一一份在 _hook_integrity.sh。hook 進來前都載過;直接叫這支分類器的檢查(story-layer-drift 閘)沒有,這裡自己載
+  if [ -z "${GOVERNANCE_REAL_MARKER_PY:-}" ]; then
+    # shellcheck source=/dev/null
+    . "$(dirname "$mask_lib")/_hook_integrity.sh" || return 1
+  fi
   python3 -S - "$mode" "$registry" "$root" "$mask_lib" 3<<<"$payload" 4<<<"$candidates" <<'PY'
 import hashlib
 import json
@@ -61,6 +66,8 @@ expected_keys = {
     "field_group_roles",
     "field_control_elements",
     "assist_chip_row",
+    "tag_row",
+    "inline_label",
     "chain",
     "title_block",
     "rationale",
@@ -136,7 +143,7 @@ for pattern in spec_patterns:
     if not isinstance(pattern["source"], str) or not pattern["source"]:
         raise ValueError("canonical micro-geometry spec pattern source is invalid")
 
-array_keys = expected_keys - {"assist_chip_row", "chain", "title_block", "rationale", "rationale_path", "spec_registered_patterns"}
+array_keys = expected_keys - {"assist_chip_row", "tag_row", "inline_label", "chain", "title_block", "rationale", "rationale_path", "spec_registered_patterns"}
 for key in array_keys:
     value = policy[key]
     if (
@@ -173,6 +180,42 @@ if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", chip_row["item_component"]) or not re.
     r"[a-z][a-z0-9-]*", chip_row["item_variant"]
 ):
     raise ValueError("canonical micro-geometry assist_chip_row item identity is invalid")
+
+# tag.spec.md「圓角與間距」:「Tag 與 Tag 之間：`gap-1`（4px）」(2026-12-22):直屬畫出來的東西全部是 Tag 的一排。
+tag_row = policy["tag_row"]
+TAG_ROW_LISTS = {"gap_utilities", "item_wrappers", "overlay_components", "typing_cells"}
+if not isinstance(tag_row, dict) or set(tag_row) != TAG_ROW_LISTS | {"item_component", "rationale", "rationale_path"}:
+    raise ValueError("canonical micro-geometry tag_row is invalid")
+for key in TAG_ROW_LISTS:
+    value = tag_row[key]
+    if (
+        not isinstance(value, list) or not value or len(value) != len(set(value))
+        or any(not isinstance(item, str) or not item for item in value)
+    ):
+        raise ValueError(f"canonical micro-geometry tag_row list is invalid:{key}")
+if not set(tag_row["gap_utilities"]) <= set(policy["gap_utilities"]):
+    raise ValueError("canonical micro-geometry tag_row gap is outside gap_utilities")
+if not isinstance(tag_row["item_component"], str) or not re.fullmatch(r"[A-Z][A-Za-z0-9]*", tag_row["item_component"]) or any(
+    not isinstance(tag_row[key], str) or not tag_row[key] for key in ("rationale", "rationale_path")
+):
+    raise ValueError("canonical micro-geometry tag_row field is invalid")
+
+# item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(2026-12-22):一行字與它自己的圖示 / 色點(判準見 inline_label.rationale)。
+inline_label = policy["inline_label"]
+INLINE_LABEL_LISTS = {"gap_utilities", "icon_modules", "glyph_components", "dot_size_utilities", "text_elements"}
+if not isinstance(inline_label, dict) or set(inline_label) != INLINE_LABEL_LISTS | {"rationale", "rationale_path"}:
+    raise ValueError("canonical micro-geometry inline_label is invalid")
+for key in INLINE_LABEL_LISTS:
+    value = inline_label[key]
+    if (
+        not isinstance(value, list) or not value or len(value) != len(set(value))
+        or any(not isinstance(item, str) or not item for item in value)
+    ):
+        raise ValueError(f"canonical micro-geometry inline_label list is invalid:{key}")
+if not set(inline_label["gap_utilities"]) <= set(policy["gap_utilities"]) or any(
+    not isinstance(inline_label[key], str) or not inline_label[key] for key in ("rationale", "rationale_path")
+):
+    raise ValueError("canonical micro-geometry inline_label field is invalid")
 
 # layoutSpace.spec.md 總原則 ③ 第 3 條「一串」(2026-12-06,BL-278):判準只住規格,這裡只認寫入檢查拿得出的結構證據(見 chain.rationale)。
 chain = policy["chain"]
@@ -793,7 +836,13 @@ def _within(node, top):
 def alone_in_panel(lines, node):
     """一串單獨是貼著內容的面板(panel_body_components)的主內容(③ 第 3 條:面板裡只有它和加一筆那排 → 縫 tight,不是 8):
     元素本身就是面板 body;或一路往上,每一層除了它只有加一筆那排,直到面板 body。中途碰到別的內容、有框的一層(元件自己的框,
-    例:篩選的群組框)或另一串裡的一筆(map 的回傳)就不是單獨 → False。"""
+    例:篩選的群組框)或另一串裡的一筆(map 的回傳)就不是單獨 → False。
+    同一個檔裡看得到它住在對話框 / 側板(整頁尺度,不是貼著內容的面板)→ False,縫回到預設 8(BL-297)。"""
+    outer = node
+    while outer is not None:
+        if outer["name"] in {"DialogContent", "SheetContent"}:
+            return False
+        outer = outer["parent"]
     panels = set(chain["panel_body_components"])
     if node["name"] in panels:
         return True
@@ -833,9 +882,345 @@ def chain_entry_ids(lines):
     return _chain_memo(lines, "chain_entry_ids", build)
 
 
+# ── 直屬畫出來的東西(2026-12-22;一排 Tag 用)──
+# 從 JSX 子內容或運算式往下看「真正畫出來的是哪些元素」:條件的每一邊、.map( 的回傳、同檔的 const / 函式、陣列(含 push / unshift / splice)。
+# 看不出來(文字、參數、別檔的函式、括號對不上)= None,呼叫端一律當成不符合 = 照擋。
+drawn_steps = [0]
+
+
+def node_starts(lines):
+    """起點位置 → 元素(含屬性裡的 JSX)。"""
+    def build():
+        starts, todo = {}, list(jsx_tree(lines)["children"])
+        while todo:
+            node = todo.pop()
+            starts[node["start_offset"]] = node
+            todo.extend(rendered_kids(node))
+        return starts
+    return _chain_memo(lines, "node_starts", build)
+
+
+def pieces(lines, lo, hi):
+    """text[lo:hi] 最外層的一塊一塊:[(字元, 起, 迄)];元素、字串、成對括號各算一塊。對不上 = None。"""
+    text, starts, out, at = jsx_tree(lines)["text"], node_starts(lines), [], lo
+    while at < hi:
+        ch, end = text[at], at + 1
+        if ch == "<" and at in starts:
+            end = starts[at].get("end_offset")
+        elif ch in "'\"`":
+            while end < hi and text[end] != ch:
+                end += 2 if text[end] == "\\" else 1
+            end += 1
+        elif ch in "([{":
+            end = close_of(lines, at, hi)
+        elif ch in ")]}":
+            return None
+        if end is None or end > hi:
+            return None
+        if not ch.isspace():
+            out.append((ch, at, end))
+        at = end
+    return out
+
+
+def close_of(lines, at, hi):
+    """text[at] 是開括號:回傳對應收尾的下一個位置;對不上 = None。"""
+    text, starts = jsx_tree(lines)["text"], node_starts(lines)
+    want, at = [{"(": ")", "[": "]", "{": "}"}[text[at]]], at + 1
+    while at < hi:
+        ch = text[at]
+        if ch == "<" and at in starts:
+            at = starts[at].get("end_offset") or hi
+            continue
+        if ch in "'\"`":
+            at += 1
+            while at < hi and text[at] != ch:
+                at += 2 if text[at] == "\\" else 1
+        elif ch in "([{":
+            want.append({"(": ")", "[": "]", "{": "}"}[ch])
+        elif ch in ")]}":
+            if ch != want.pop():
+                return None
+            if not want:
+                return at + 1
+        at += 1
+    return None
+
+
+def statement_end(lines, at):
+    """從運算式開頭到它結束:分號、收尾的括號,或換行而且下一行不是接續(? : . & | + , = *)。"""
+    text, starts = jsx_tree(lines)["text"], node_starts(lines)
+    begun = False
+    while at < len(text):
+        ch = text[at]
+        if ch in ";)]}":
+            return at
+        if ch == "\n" and begun and re.match(r"\s*[?:.&|+,=*]", text[at:at + 400]) is None:
+            return at
+        if ch == "<" and at in starts:
+            at = starts[at].get("end_offset") or len(text)
+            begun = True
+            continue
+        if ch in "([{":
+            end = close_of(lines, at, len(text))
+            if end is None:
+                return None
+            at, begun = end, True
+            continue
+        if ch in "'\"`":
+            end = at + 1
+            while end < len(text) and text[end] != ch:
+                end += 2 if text[end] == "\\" else 1
+            at, begun = end + 1, True
+            continue
+        begun = begun or not ch.isspace()
+        at += 1
+    return at
+
+
+def binding(lines, name, use):
+    """use 看得到的最近一個 const / function 宣告的內容範圍;let / var、解構、參數 = None。"""
+    text = jsx_tree(lines)["text"]
+    found = None
+    for m in re.finditer(r"\b(const|let|var|function)\s+" + re.escape(name) + r"(?![\w$])", text[:use]):
+        depth = 0
+        for ch in text[m.end():use]:
+            depth += (ch == "{") - (ch == "}")
+            if depth < 0:
+                break
+        if depth >= 0:
+            found = m
+    if not found or found[1] in ("let", "var"):
+        return None
+    if found[1] == "function":
+        return (found.end(), statement_end_block(lines, found.end()))
+    at = found.end()
+    while at < use:
+        if text[at] in "([{":
+            at = close_of(lines, at, use) or use
+        elif text[at] == "=" and text[at + 1] not in "=>":
+            return (at + 1, statement_end(lines, at + 1))
+        elif text[at] == ";":
+            return None
+        else:
+            at += 1
+    return None
+
+
+def statement_end_block(lines, at):
+    """function 宣告:參數之後第一個 { … } 的結尾。"""
+    text = jsx_tree(lines)["text"]
+    at = close_of(lines, text.index("(", at), len(text)) if "(" in text[at:] else None
+    brace = text.find("{", at) if at else -1
+    return close_of(lines, brace, len(text)) if brace >= 0 else None
+
+
+def returned(lines, lo, hi, depth):
+    """一支函式(箭頭或 function)回傳的東西。"""
+    text = jsx_tree(lines)["text"]
+    parts = pieces(lines, lo, hi) if hi else None
+    if not parts:
+        return None
+    arrow = next((k for k in range(len(parts) - 1) if parts[k][0] == "=" and text[parts[k][1] + 1] == ">"), None)
+    body = parts[arrow + 2:] if arrow is not None else [p for p in parts if p[0] == "{"][-1:]
+    if not body:
+        return None
+    if body[0][0] != "{":
+        return drawn(lines, body[0][1], hi, depth)
+    out, at, end, seen = [], body[0][1] + 1, body[0][2] - 1, False
+    starts = node_starts(lines)
+    while at < end:
+        if text[at] == "<" and at in starts:
+            at = starts[at].get("end_offset") or end
+            continue
+        nested = re.compile(r"=>\s*\{|\bfunction\b[^{]*\{").match(text, at, end)
+        if nested:
+            at = close_of(lines, nested.end() - 1, end) or end
+            continue
+        if text[at] in "'\"`":
+            quote, at = text[at], at + 1
+            while at < end and text[at] != quote:
+                at += 2 if text[at] == "\\" else 1
+        elif text.startswith("return", at) and not re.match(r"[\w$]", text[at + 6:at + 7]) and not re.match(r"[\w$.]", text[at - 1]):
+            stop = statement_end(lines, at + 6)
+            got = drawn(lines, at + 6, min(stop, end), depth) if stop is not None else None
+            if got is None:
+                return None
+            out, seen, at = out + got, True, stop
+            continue
+        at += 1
+    return out if seen else None
+
+
+def drawn(lines, lo, hi, depth=0):
+    """運算式 text[lo:hi] 畫出來的元素:[(元素, 是不是一次畫很多個)];看不出來 = None。"""
+    drawn_steps[0] += 1
+    if depth > 16 or drawn_steps[0] > 400:  # 遞迴的同檔函式不一路展開
+        return None
+    text = jsx_tree(lines)["text"]
+    parts = pieces(lines, lo, hi)
+    if parts is None:
+        return None
+    if not parts:
+        return []
+    first, last = parts[0], parts[-1]
+    word = text[first[1]:last[2]].strip()
+    if word in ("null", "undefined", "false", "true"):
+        return []
+    if len(parts) == 1 and first[0] == "(":
+        return drawn(lines, first[1] + 1, first[2] - 1, depth + 1)
+    if len(parts) == 1 and first[0] == "<":
+        node = node_starts(lines)[first[1]]
+        return drawn_children(lines, node, depth + 1) if node["name"] in FRAGMENT_NAMES else [(node, False)]
+    marks = [(ch, a) for ch, a, _ in parts]
+    pair = lambda k, mark: marks[k][0] == mark[0] and k + 1 < len(marks) and marks[k + 1] == (mark[1], marks[k][1] + 1)
+    if any(pair(k, "=>") for k in range(len(marks))):
+        return None
+    joined = lambda ranges: None if any(r is None for r in ranges) else [item for r in ranges for item in r]
+    asks = [k for k, (ch, a) in enumerate(marks) if ch == "?" and text[a + 1] not in ".?" and text[a - 1] != "?"]
+    if asks:
+        level = 0
+        for ch, a in marks[asks[0] + 1:]:
+            if ch == "?" and text[a + 1] not in ".?" and text[a - 1] != "?":
+                level += 1
+            elif ch == ":" and level:
+                level -= 1
+            elif ch == ":":
+                return joined([drawn(lines, marks[asks[0]][1] + 1, a, depth + 1), drawn(lines, a + 1, hi, depth + 1)])
+        return None
+    for mark in ("||", "??"):
+        for k in range(len(marks)):
+            if pair(k, mark):
+                return joined([drawn(lines, lo, marks[k][1], depth + 1), drawn(lines, marks[k][1] + 2, hi, depth + 1)])
+    ands = [k for k in range(len(marks)) if pair(k, "&&")]
+    if ands:
+        return drawn(lines, marks[ands[-1]][1] + 2, hi, depth + 1)
+    if first[0] == "[" and len(parts) == 1:
+        return joined([drawn(lines, a, b, depth + 1) for a, b in arguments(lines, first)])
+    if last[0] == "(":
+        callee = text[first[1]:last[1]].strip()
+        args = arguments(lines, last)
+        if callee.endswith(".map") and args:
+            lo, hi = args[0]
+            name = text[lo:hi].strip()
+            if re.fullmatch(r"[A-Za-z_$][\w$]*", name):
+                lo, hi = binding(lines, name, lo) or (0, 0)
+            got = returned(lines, lo, hi, depth + 1)
+            return None if got is None else [(node, True) for node, _ in got]
+        if re.fullmatch(r"[A-Za-z_$][\w$]*", callee):
+            found = binding(lines, callee, first[1])
+            return returned(lines, *found, depth + 1) if found else None
+        return None
+    if re.fullmatch(r"[A-Za-z_$][\w$]*", word):
+        found = binding(lines, word, first[1])
+        if not found or not found[1]:
+            return None
+        out = [drawn(lines, *found, depth + 1)]
+        for m in re.finditer(r"(?<![\w$.])" + re.escape(word) + r"\s*(?:\.\s*(push|unshift|splice)\s*\(|\[[^\]]*\]\s*=(?!=))", text[found[1]:first[1]]):
+            at = found[1] + m.end() - 1
+            close = close_of(lines, at, first[1]) if m[1] else None
+            if close is None:
+                return None
+            out += [drawn(lines, a, b, depth + 1) for a, b in arguments(lines, ("(", at, close))[2 if m[1] == "splice" else 0:]]
+        return joined(out)
+    return None
+
+
+def arguments(lines, group):
+    """一對括號裡用逗號分開的每一段範圍。"""
+    inner = pieces(lines, group[1] + 1, group[2] - 1)
+    if not inner:
+        return []
+    cuts = [a for ch, a, _ in inner if ch == ","]
+    spans = list(zip([group[1] + 1] + [a + 1 for a in cuts], cuts + [group[2] - 1]))
+    text = jsx_tree(lines)["text"]
+    return [(a, b) for a, b in spans if text[a:b].strip()]
+
+
+def drawn_children(lines, node, depth=0):
+    """元素開關標籤之間直屬畫出來的元素;有文字或看不出來的運算式 = None。"""
+    if node["self_closing"]:
+        return []
+    if node.get("close_start") is None:
+        return None
+    text, starts, out, at = jsx_tree(lines)["text"], node_starts(lines), [], node["open_end"] + 1
+    while at < node["close_start"]:
+        if text[at].isspace():
+            at += 1
+            continue
+        if text[at] == "<" and at in starts:
+            end, got = starts[at].get("end_offset"), drawn(lines, at, starts[at].get("end_offset") or at, depth + 1)
+        elif text[at] == "{":
+            end = close_of(lines, at, node["close_start"])
+            got = drawn(lines, at + 1, end - 1, depth + 1) if end else None
+        else:
+            return None
+        if end is None or got is None:
+            return None
+        out, at = out + got, end
+    return out
+
+
+def holds_tag(lines, node):
+    """一顆 Tag,或只包一顆 Tag 的 Tooltip(提示內容是浮層,不佔這一排)。"""
+    name = node["name"].removeprefix("DS.")
+    if name == tag_row["item_component"]:
+        return True
+    if name not in tag_row["item_wrappers"]:
+        return False
+    kids = drawn_children(lines, node)
+    held = [kid for kid, _ in kids or [] if kid["name"].removeprefix("DS.") not in tag_row["overlay_components"]]
+    return bool(held) and all(holds_tag(lines, kid) for kid in held)
+
+
+def is_tag_row(lines, node):
+    """一排 Tag(判準與出處見 registry tag_row.rationale)。"""
+    attrs = node["attrs"]
+    if not has_utility(attrs, "flex") or has_utility(attrs, "flex-col"):
+        return False
+    drawn_steps[0] = 0
+    cells = drawn_children(lines, node)
+    if not cells:
+        return False
+    tags = [many for kid, many in cells if holds_tag(lines, kid)]
+    typing = [kid for kid, _ in cells if kid["name"] in tag_row["typing_cells"]
+              and any(n["name"] == "input" for n in [kid, *iter_subtree(kid)])]
+    return len(tags) + len(typing) == len(cells) and (any(tags) or len(tags) >= 2)
+
+
+def is_label_glyph(lines, node):
+    """一顆圖示(icon_modules 匯入的)、狀態點元件,或自己沒有內容的小圓點(rounded-full + 小尺寸)。"""
+    name = node["name"]
+    if name.removeprefix("DS.") in inline_label["glyph_components"] or icon_original(lines, name) is not None:
+        return True
+    return (
+        name in ("span", "i", "div") and has_utility(node["attrs"], "rounded-full")
+        and has_any_utility(node["attrs"], inline_label["dot_size_utilities"])
+        and not node["children"] and not node_inner_text(lines, node).strip()
+    )
+
+
+def is_inline_label(lines, node):
+    """一行字與它自己的圖示 / 色點(判準與出處見 registry inline_label.rationale)。"""
+    attrs = node["attrs"]
+    if not has_utility(attrs, "flex") or has_utility(attrs, "flex-col") or not has_any_utility(attrs, alignments):
+        return False
+    inner = node_inner_text(lines, node)
+    kids = [kid for kid, _ in dom_children(node)]
+    glyphs = [kid for kid in kids if is_label_glyph(lines, kid)]
+    texts = [kid for kid in kids if kid not in glyphs]
+    if len(glyphs) != 1 or ".map(" in inner or any(kid["name"] not in inline_label["text_elements"] for kid in texts):
+        return False
+    if any(sub["name"] not in inline_label["text_elements"] for kid in texts for sub in iter_subtree(kid)):
+        return False
+    # 圖示以外要有字:一個文字元素,或直接寫在裡面的字 / 運算式
+    return bool(texts) or bool(re.search(r"[^\s{}]", inner[:glyphs[0]["start_offset"] - node["open_end"] - 1]
+                                         + inner[glyphs[0]["end_offset"] - node["open_end"] - 1:]))
+
+
 def owner_is_micro(lines, node, tokens):
     """一個帶寫死間距的元素(owner)自己符合哪一條結構(gap-1 / gap-2 那幾條):
-    inline item / 按鈕內部(inline-flex,或 span 自己 flex + 對齊)、role="toolbar" 的控件群、語意清單、assist chip 列、
+    inline item / 按鈕內部(inline-flex,或 span 自己 flex + 對齊)、role="toolbar" 的控件群、語意清單、assist chip 列、一排 Tag、一行字與它的圖示、
     清單的一列(li / role="listitem" 自己 flex + 對齊)、規則 5 同組起迄(gap-2)。只看 owner 自己的開標籤與它的子樹,不看同一行的別的元素。"""
     attrs = node["attrs"]
     if not has_class_attr(node):
@@ -852,6 +1237,10 @@ def owner_is_micro(lines, node, tokens):
     if is_semantic_list(lines, node):
         return True
     if set(tokens) <= chip_row_gaps and is_assist_chip_row(lines, node):
+        return True
+    if set(tokens) <= set(tag_row["gap_utilities"]) and is_tag_row(lines, node):
+        return True
+    if set(tokens) <= set(inline_label["gap_utilities"]) and is_inline_label(lines, node):
         return True
     if aligned and flex and (node["name"] in list_items or has_role(attrs, list_item_roles)):
         return True
@@ -1384,11 +1773,20 @@ def is_canonical_micro_line(lines, index):
     )
 
 
+# real_marker_starts:寫在註解記號後面的才算標記(-ok / -allow / -skip 家族);唯一一份住 _hook_integrity.sh
+exec(os.environ["GOVERNANCE_REAL_MARKER_PY"])
+
+
 def countable_markers(content):
     lines = content.splitlines()
     result = []
     for index, line in enumerate(lines):
-        for marker in marker_re.findall(line):
+        found = list(marker_re.finditer(line))
+        real = real_marker_starts(line) if found else set()
+        for match in found:
+            marker = match.group(0)
+            if re.search(r"-(?:ok|allow|skip)$", marker) and match.start() not in real:
+                continue
             if marker == "@layout-space-magic-ok" and (
                 is_canonical_micro_line(lines, index)
                 or is_canonical_micro_line(lines, index + 1)

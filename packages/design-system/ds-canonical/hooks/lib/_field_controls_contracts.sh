@@ -58,7 +58,7 @@ case "$FILE_PATH" in /*) ABS_PATH="$FILE_PATH" ;; *) ABS_PATH="${GOVERNANCE_PROJ
 [ -f "$ABS_PATH" ] && [ -r "$ABS_PATH" ] \
   || governance_hook_integrity_fail "field-controls after-image is not a readable regular file: $FILE_PATH"
 CONTENT=$(cat "$ABS_PATH") || governance_hook_integrity_fail "field-controls after-image read failed: $FILE_PATH"
-HEAD3=$(printf '%s\n' "$CONTENT" | sed -n '1,3p') || governance_hook_integrity_fail 'field-controls head extraction failed'
+HEAD3=$(governance_real_markers "$(printf '%s\n' "$CONTENT" | sed -n '1,3p')") || governance_hook_integrity_fail 'field-controls head extraction failed'
 
 head_allows() {
   governance_hook_grep_q "field-controls $1 escape matcher failed" "$HEAD3" -qE "//[[:space:]]*@$1:"

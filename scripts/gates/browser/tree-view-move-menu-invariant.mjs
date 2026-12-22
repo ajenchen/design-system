@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#點得到的替代路徑 「開了 `draggable` 且有 `onDragEnd` 時,列的 ⋯ 選單有四個搬移項,**與上表鍵盤重排四個鍵是同一支判斷**」 sha:2426b9be37a2
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#點得到的替代路徑 「開了 `draggable` 且有 `onDragEnd` 時,列的 ⋯ 選單有四個搬移項,**與上表鍵盤重排四個鍵是同一支判斷**」
  * @gate-contract
  *   保證: TreeView 拖曳的點得到的替代路徑(tree-view.spec.md「點得到的替代路徑」;2026-12-04 user 定案乙,原話在該段)——
  *         列的 ⋯ 選單四個搬移項(上移 / 下移 / 移入上一個資料夾 / 移出到上一層)用**指標點選**做出來的結果,跟鍵盤按同一個鍵
@@ -163,10 +163,10 @@ const runOn = async (browser, breakName, only) => {
     const visible = await trigger.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
     if (!visible) return false
     await trigger.click()
-    return page.locator('[role="menu"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
+    return page.locator('[role="menu"][data-state="open"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
   }
   const itemState = (action) => page.evaluate((action) => {
-    const el = document.querySelector(`[role="menu"] [data-tree-move-item="${action}"]`)
+    const el = document.querySelector(`[role="menu"][data-state="open"] [data-tree-move-item="${action}"]`)
     if (!el) return null
     const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
     const reason = ids.map((id) => document.getElementById(id)?.textContent?.trim() || '').filter(Boolean).join(' ')
@@ -209,7 +209,7 @@ const runOn = async (browser, breakName, only) => {
     if (opened) {
       state = await itemState(it.action)
       if (state && !state.disabled) {
-        await page.locator(`[role="menu"] [data-tree-move-item="${it.action}"]`).click()
+        await page.locator(`[role="menu"][data-state="open"] [data-tree-move-item="${it.action}"]`).click()
         await waitChange(DRAG, initial)
         await settle()
       }
@@ -236,7 +236,7 @@ const runOn = async (browser, breakName, only) => {
       const opened = await openMenuByPointer(DRAG, b.row)
       const state = opened ? await itemState(b.action) : null
       if (state?.disabled) {
-        await page.locator(`[role="menu"] [data-tree-move-item="${b.action}"]`).click({ force: true })
+        await page.locator(`[role="menu"][data-state="open"] [data-tree-move-item="${b.action}"]`).click({ force: true })
         await settle()
       }
       const afterClick = await snapshot(DRAG)
@@ -251,7 +251,7 @@ const runOn = async (browser, breakName, only) => {
   }
   // 產品自己的 ⋯ 裡的 TreeItemMoveItems 同一套(選單打開快照:第一頁「上移」「移入」停用、「下移」「移出」可用)
   await open(WIKI_OPEN, 'first-week')
-  const opened = await page.locator('[role="menu"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
+  const opened = await page.locator('[role="menu"][data-state="open"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
   const wikiStates = {}
   for (const a of ['up', 'down', 'inside', 'out']) wikiStates[a] = opened ? await itemState(a) : null
   const wikiOk = opened && wikiStates.up?.disabled && wikiStates.up.reason === '已在最上方' && wikiStates.inside?.disabled && wikiStates.inside.reason !== '' &&
@@ -273,7 +273,7 @@ const runOn = async (browser, breakName, only) => {
       await page.keyboard.press('ArrowRight') // 進這一列的按鈕(⋯)
       const onTrigger = await page.evaluate(() => document.activeElement?.hasAttribute('data-tree-move-menu') ?? false)
       await page.keyboard.press('Enter')
-      const item = page.locator(`[role="menu"] [data-tree-move-item="${c.action}"]`)
+      const item = page.locator(`[role="menu"][data-state="open"] [data-tree-move-item="${c.action}"]`)
       const menuUp = await item.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
       let focusAfter = null
       if (menuUp) {
@@ -312,7 +312,7 @@ const runOn = async (browser, breakName, only) => {
     let said = null
     let after = null
     if (opened) {
-      const item = page.locator('[role="menu"] [data-tree-move-item="down"]')
+      const item = page.locator('[role="menu"][data-state="open"] [data-tree-move-item="down"]')
       const b = await item.boundingBox()
       await page.mouse.move(b.x + 20, b.y + b.height / 2)
       await page.mouse.down()

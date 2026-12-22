@@ -1,14 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」 sha:2791591885b3
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#2026-05-10 cluster cross-link 「31 M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)分 6 cluster」 sha:eef75cc7343f
- * @implements-reviewed 2026-12-20: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)又因 M20 那一列拿掉兩個沿革括號(「2026-05-22 prune codify per Rule-of-3 violation fix」與 Mechanism 11 退場的量測句;開場固定載入 A6 超限,0.1.0-beta.168 合回點 mp-ci5)而變;M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-20: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M20 那一列 Sub-rule M33 的 Rule 句把「WARN + next-turn inject(stop_self_audit.sh Mechanism 11;提醒寫在功能狀態、下一回合注入,不需遙測)」改成「寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做」而變(機器只留 Mechanism 11b;0.1.0-beta.168 hook3b,BL-760);M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-14: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 BL-494 甲把 12 句寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md、原處換成「機械面 → meta-patterns-enforcement.md」指向而變;M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-14: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M10「掃描不得截斷」加「rg 必加 `--no-ignore`(根 `.ignore` 略過的生成輸出也是讀者」而變(BL-495);M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-15: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變而變;M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-08: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M7 加「接手不取代」子規則、M10 / M32 / M37 各加一句而變;M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-07: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)都因 M18 列的後綴清單補「Rich / Variant)」而變;M-rule 條數與 retired 清單沒變,計數不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#2026-05-10 cluster cross-link 「31 M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)分 6 cluster」
  * sync-governance-counters.mjs — Dynamic counter source for governance metrics
  *
  * 2026-05-18 D6 codify(per autonomous batch sub-agent 3 finding + codex P0-3):

@@ -35,36 +35,16 @@
 #    空理由、只在說明文字裡提到標記名也過;C.3 本來就要冒號。理由必填、空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」 sha:33f47755dae5
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M25 「Hook `check_pattern_invariants.sh` C.1」 sha:a8a8e547cf92
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#多個 Inline Action 並排 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」 sha:bf99231e7056
-# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:d4a0f458e59a
-# @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),inline-action.spec.md#Icon 色彩 規範字沒變,判定不用改;改到的字:「**預設（neutral host）**:預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**;2026-07-30 原記 user 拍板〔UD-J08〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)」
-# @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:016c73aa2646
-# @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),color.spec.md#Selected state family 規範字沒變,判定不用改;改到的字:「原用途是」「鍵盤焦點停在選中列 → 底色深一階」「；user 拍板改為**畫框**(原話(逐字)」「A5畫框」「,2026-09-07 對話紀錄 b1e3fe19 第 89040 行,回的是 A5」「選中的列被鍵盤停在上面,用深一階底色還是畫框?」「;同 `patterns/element-anatomy/item-anatomy.spec.md`、`components/Menu/menu-item.spec.md` 的記載)（`focus-ring-inset`），底色通道不再承載第二個意義。」
-# @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:cd66d06d2e37
-# @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#Empty state 規範字沒變,判定不用改;改到的字:「**2026-09-08 AI 建議、user 採納**(user 原話(逐字)」「沒有結果的高度可以跟只有一列選項的時候一樣，我沒意見」「,登記簿 UD-H11,對話紀錄 b1e3fe19 訊息 a1503de4;原話只說到」「沒有結果的高度 = 一列選項」「不是選項的列一律走 MenuItem 列幾何」「的推廣是 AI 推導):選單裡不是選項的列一律走 MenuItem 的列幾何。」「**文案(三態;user 原話(逐字)2026-09-08」「確保消費端可覆寫即可，目前可以一致」「No option」「之類的文案」「〔UD-H13〕、2026-09-09」「總之，只有實際上真的沒有任何選項可以選的時候才會顯示沒有結果的狀態」「〔UD-H14〕,對話紀錄 b1e3fe19;三句字樣由 AI 擬)**:一句到底、consumer 可覆寫。」
-# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊 「或 `<ItemPrefix>`,不手刻 wrapper」 sha:a71968a48bbc
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify) 「| 39 | **Row-layout slot primitive consumption**(M1+M17)| 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`。`line-slot-[…]`(帶錨線的家族預設)與沒有 `shrink-0` 的撐寬格子不算(正本 `element-anatomy.spec.md` 第一行中線)」 sha:0e14111ab0b6
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:f6950f3a4156
-# @implements-reviewed 2026-12-12: 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 規格核對兩條必修 —— framed 的上下改成可伸縮的留白(撐滿區域變矮時仍置中)、右側面板拆成有底部區(置中)/ 沒有底部區(靠上);引文那一句(消費端不寫上下)一字未改,C.8 判的是消費端寫的 class,判定不用改;擋下訊息「右側面板主體 → 不傳 placement」兩種都成立
-# @implements-reviewed 2026-12-12: 同日第三次,判準第 1 條加值「上下各 `--layout-space-bottom`」、區塊卡片那一列改「`<Empty placement="framed">`;卡片只寫左右內距」、`placement="framed"` 加「上下至少各 `--layout-space-bottom`」(user「照你建議」);本檔引用那一句一字未改,C.8 判定不用改(擋的仍是 Empty 與直接外層手寫上下),擋下訊息加區塊卡片那一列
-# @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」、加「視窗邊緣不算邊」(右側面板與沒有底部列的側滑面板改靠上,DS 自動擺);本檔引用的「消費端不寫上下 class」那一句一字未改,C.8 判的寫法不變,只改訊息裡的對照(有框改看上下兩邊、AppShell 兩處列進不傳 placement)
-# @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列;「消費端不寫上下 class」那一句一字未改,C.8 判定不用改(大寫元件 TabsContent 本來就只判置中,訊息裡「沒有外框的分頁內容 → placement="page"」與放回的那一列一致)
-# @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:AppShell 主內容區 / TabsContent / AppShellAside 主體裡唯一的 Empty 不傳 placement,DS 擺);「消費端不寫上下 class」那一句一字未改,C.8 的判定不用改(擋的仍是消費端在 Empty 與直接外層手寫上下 class)
-# @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0」(BL-401),本檔引用那一句的括號補「只有一個例外…見下方」;C.8 管的是 Empty 自己與直接包住它的外層,有框的外層(卡片)本來就不擋、底內距寫 0 也不擋,判定不用改(卡片底的距離由 header-first-gap-invariant.mjs 量)
-# @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變);本檔引用的那一句一字未改,C.8 判定不用改
-# @implements-reviewed 2026-12-09: 「垂直定位」段加判準(有框 / 無框看的是空狀態取代的那一塊的四邊,不是外面的容器)與情境表、卡片那一句由「尚未定」改定案;
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M25 「Hook `check_pattern_invariants.sh` C.1」
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#多個 Inline Action 並排 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」
+# @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」
+# @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊 「或 `<ItemPrefix>`,不手刻 wrapper」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify) 「| 39 | **Row-layout slot primitive consumption**(M1+M17)| 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`。`line-slot-[…]`(帶錨線的家族預設)與沒有 `shrink-0` 的撐寬格子不算(正本 `element-anatomy.spec.md` 第一行中線)」
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」
 #   「消費端不寫上下 class」那幾條一字未改,C.8 的三條判定不用改(上方有別的內容的那一塊 Empty 不是第一個子元素,本來就在看不到的範圍,由量測閘 header-first-gap 的範例目標守);錯誤訊息補一行對照
-# @implements-reviewed 2026-12-12: 「垂直定位」卡片上下那一句(BL-357)加標 AI 推導與出處(BL-454),「消費端不在 Empty 上…」一字未改,判定不用改
-# @implements-reviewed 2026-12-09: 「垂直定位」無框那一列再補「下面那一段也只由 Empty 給」(主體的底內距歸 0,layoutSpace.css「靠上的狀態」;下面留多少由 user 定:「上下各 96（建議）」);「消費端不寫上下 class」那幾條一字未改,C.8 不用改;同日再收說法 —— 兩張表合成一張(原「容器類型」表的做法搬到「每一列怎麼做到」、沿革搬到段尾「來由」)、用詞改白話(「只包著它的那一層」→「直接包住它的那個外層」,本檔引用的那一句跟著改),擋什麼、放行什麼都沒變,C.8 的判定與測試不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -147,6 +127,7 @@ NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
 ' 2>/dev/null) || governance_hook_integrity_fail 'pattern edit payload extraction failed'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 
@@ -550,7 +531,7 @@ ALLOW_C3=0
 FIRST_LINES_NEW=$(printf '%s\n' "$NEW_CONTENT" | sed -n '1,5p')
 grep -qE '//[[:space:]]*@primitive-padding-allow:' <<<"$FIRST_LINES_NEW" && ALLOW_C3=1
 if [ -f "$FILE_PATH" ] && [ "$ALLOW_C3" = "0" ]; then
-  ON_DISK_FIRST=$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)
+  ON_DISK_FIRST=$(governance_real_markers "$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)")
   grep -qE '//[[:space:]]*@primitive-padding-allow:' <<<"$ON_DISK_FIRST" && ALLOW_C3=1
 fi
 if [ "$ALLOW_C3" = "0" ]; then

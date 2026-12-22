@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 204
+    "layout-space-magic-ok": 187
   },
   "files": {
     "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx": {
@@ -31,10 +31,8 @@
     },
     "packages/design-system/src/components/Avatar/avatar.principles.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 4,
+        "count": 2,
         "hits": [
-          "ed0d4093a9b6",
-          "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6"
         ]
@@ -138,15 +136,6 @@
         ]
       }
     },
-    "packages/design-system/src/components/DescriptionList/description-list.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 2,
-        "hits": [
-          "2a92430e3f62",
-          "2a92430e3f62"
-        ]
-      }
-    },
     "packages/design-system/src/components/Dialog/dialog.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
@@ -165,13 +154,12 @@
     },
     "packages/design-system/src/components/HoverCard/hover-card.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 6,
+        "count": 5,
         "hits": [
           "2e050b08ce98",
           "486dd95b484c",
           "636d860773c4",
           "7257f09b0745",
-          "bdc291b6bbce",
           "f1474d938ee1"
         ]
       }
@@ -211,14 +199,6 @@
         ]
       }
     },
-    "packages/design-system/src/components/ProgressBar/progress-bar.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 1,
-        "hits": [
-          "ed0d4093a9b6"
-        ]
-      }
-    },
     "packages/design-system/src/components/Separator/separator.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
@@ -237,9 +217,8 @@
     },
     "packages/design-system/src/components/Skeleton/skeleton.principles.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 4,
+        "count": 3,
         "hits": [
-          "2eb690f8e049",
           "77bd04b76da7",
           "77bd04b76da7",
           "77bd04b76da7"
@@ -248,9 +227,8 @@
     },
     "packages/design-system/src/components/Skeleton/skeleton.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 2,
+        "count": 1,
         "hits": [
-          "1f549f550f4c",
           "ed0d4093a9b6"
         ]
       }
@@ -272,28 +250,6 @@
         "hits": [
           "6f862e2ec1fc",
           "9bce3cb8571d"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Tag/tag.principles.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 6,
-        "hits": [
-          "38747646988d",
-          "f65f7d181a68",
-          "f65f7d181a68",
-          "f65f7d181a68",
-          "f65f7d181a68",
-          "f65f7d181a68"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Tag/tag.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 2,
-        "hits": [
-          "4281fa88afd3",
-          "4281fa88afd3"
         ]
       }
     },
@@ -521,13 +477,12 @@
     },
     "packages/design-system/src/tokens/uiSize/uiSize.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 5,
+        "count": 4,
         "hits": [
           "4d204f27f895",
           "4d204f27f895",
           "b01792b2efe3",
-          "b01792b2efe3",
-          "ed0d4093a9b6"
+          "b01792b2efe3"
         ]
       }
     }

@@ -746,6 +746,10 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 <Button variant="secondary" danger>放棄變更</Button>
 '
 expect_pass_silent "28i. R12 @secondary-pair 豁免 → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.stories.tsx" '
+<Button variant="secondary" title="寫 @secondary-pair: 理由 就放行">儲存草稿</Button>
+'
+expect_block "28i2. R12 標記寫在字串裡(BL-289)→ P0 block" "R12 secondary_variant_pair"
 
 # 28j. R12 Button 自家 stories 是 variant 展示場 → 不檢查
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Button/button.stories.tsx" '
@@ -1151,6 +1155,14 @@ MARKER_PAYLOAD=$(jq -cn \
   }')
 run_raw_trusted "$MARKER_PAYLOAD"
 expect_block "45. removing @anatomy-exempt → R1 blocks immediately" "raw <table>"
+
+# 45b. 磁碟原檔的檔頭只是在字串裡提到標記(BL-289)→ 不算整檔豁免,Edit 片段照判
+printf '%s\n' 'const HOWTO = "檔首寫 // @anatomy-exempt: 理由"' 'export const Rows = {}' > "$MARKER_FP"
+run_hook "PreToolUse" "Edit" "$MARKER_FP" '<table><tr><td>x</td></tr></table>'
+expect_block "45b. disk header mentions @anatomy-exempt in a string → R1 blocks" "raw <table>"
+printf '%s\n' '// @anatomy-exempt: 規格表格用 raw <table>' 'export const Rows = {}' > "$MARKER_FP"
+run_hook "PreToolUse" "Edit" "$MARKER_FP" '<table><tr><td>x</td></tr></table>'
+expect_pass_silent "45c. disk header really has @anatomy-exempt → silent"
 
 printf '%s\n' \
   '// @story-split-rationale: old exception' \

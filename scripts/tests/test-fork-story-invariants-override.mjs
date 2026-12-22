@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」 sha:2392c7369504
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」 sha:2392c7369504
-// @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import {
@@ -347,6 +346,21 @@ try {
     })),
     '>256KiB early allow marker → exact silent pass',
   )
+  // 字串、說明文字裡提到標記不是豁免(BL-289);寫入內容與磁碟檔頭兩個讀取點各一格
+  for (const mention of ["const hint = '// @story-baseline-allow: reason'", '// 需要豁免時檔頭加 @story-baseline-allow: 理由']) {
+    assertBlock(
+      await runHook(eventPayload({ tool: 'Write', content: `${mention}\n${sidebarViolation}\n` })),
+      `mentioned marker in proposed content → block(${mention.slice(0, 5)})`,
+      'R8 story_archetype_registry',
+    )
+    writeFileSync(APP_FILE, `${mention}\nexport const App = () => null\n`)
+    assertBlock(
+      await runHook(eventPayload({ content: sidebarViolation })),
+      `mentioned marker in disk header → block(${mention.slice(0, 5)})`,
+      'R8 story_archetype_registry',
+    )
+  }
+  writeFileSync(APP_FILE, 'export const App = () => null\n')
   assertBlock(
     await runHook(eventPayload({
       content: `${sidebarViolation}\n// ${largeFiller}`,

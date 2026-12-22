@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#尺寸參數 「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;高度同理;上下限叫 minWidth / maxWidth;大小檔位叫 size。」 sha:54ae99176a24
- * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」 sha:11f7f84fe58c
- * @implements-reviewed 2026-12-20: 「元件 Props 命名」段加一條 ReactNode 插槽判有沒有東西用 hasSlotContent(BL-766,由 scripts/tests/test-slot-content-false.mjs 守);本支判的是尺寸類參數的名字,禁同義名那一句沒變,判定不動
- * @implements-reviewed 2026-12-15: 「元件 Props 命名」段在閘名後加了「(DS repo 專用,只量 DS 公開元件;使用端用到已移除的舊名由 `npm run typecheck` 報錯)」與相容政策那一列的使用端升級做法(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);禁同義名的規則沒改,本檔判定不用改
- * @implements-reviewed 2026-12-10: 「尺寸參數」表 standardRowHeight 那一列由「內距、第一行位置、表頭跟著它算」改成「內距、第一行位置跟著它算(表頭不跟」(0.1.0-beta.162);本檔判的是尺寸類參數的名字與型別(standardRowHeight 收數字、舊名不回流),不管表頭,判定不用改
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「**多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。」 sha:09cad0b17486
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」 sha:09cad0b17486
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「靜態檢查(見「機械強制」)把浮層內容那一層本身(`*Content`;它裡面的寫法照常判,BL-630)、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行」 sha:09cad0b17486
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬」 sha:c060d5c8ee0b
- * @implements-reviewed 2026-12-20: props-naming.md「尺寸參數」高怎麼長那一列補「產品自己做的控件在 Field 裡要同一個」那一段(根出口的 hook useFieldFillHeight())(不是參數,0.1.0-beta.168 BL-775);本支驗尺寸參數的名字與值,hook 不是參數,判定不用改
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#尺寸參數 「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;高度同理;上下限叫 minWidth / maxWidth;大小檔位叫 size。」
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「**多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「靜態檢查(見「機械強制」)把浮層內容那一層本身(`*Content`;它裡面的寫法照常判,BL-630)、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬」
  * @gate-contract
  *   保證: 尺寸參數只有一套名字(`ds-canonical/references/props-naming.md`「尺寸參數」,user 2026-11-11「尺寸:甲」)——
  *         撐滿 / 跟內容只叫 `width="fill"` / `width="hug"`,`size` 只當檔位,欄位家族不漏 HTML 原生 width / height,
@@ -63,6 +59,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = process.cwd()
 
@@ -305,7 +302,7 @@ export function widthContainerHits(path, text) {
   const tagOf = (el) => opening(el).tagName.getText(sf)
   const isEl = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
   const escapeAt = (i) => {
-    const at = i >= 0 ? (lines[i] ?? '').indexOf(R7_ESCAPE) : -1
+    const at = i >= 0 ? realMarkers(lines[i] ?? '').indexOf(R7_ESCAPE) : -1
     return at < 0 ? null : (lines[i].slice(at + R7_ESCAPE.length).replace(/\*\/\}?\s*$/, '').trim())
   }
   const hits = []
@@ -353,7 +350,7 @@ export function widthContainerHits(path, text) {
   }
   visit(sf)
   lines.forEach((line, i) => {
-    if (line.includes(R7_ESCAPE) && !usedEscapes.has(i)) {
+    if (realMarkers(line).includes(R7_ESCAPE) && !usedEscapes.has(i)) {
       hits.push({ rule: 'R7', path, line: i + 1, found: `${R7_ESCAPE}(這一行與下一行沒有表單寬度的寫法)`, fix: '例外過期:拿掉這行註解(沒有作用的豁免就是沒人看的洞)' })
     }
   })

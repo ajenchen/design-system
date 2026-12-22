@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "02edabd6ee8ec48506f5422a3c1cd9cfe2f221cc2f7cdaa8a0817a77401fb5ab",
+        "sha256": "d93c1141fc634e1a1be574d2e18ee0a39b939ff748e579b10171bcfc1e24d9fe",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -38,7 +38,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "ebec3756a68a2c89b0504f878038af7a6c0a1f9a17e0f4f6a14bfc40ebbfadab",
+        "sha256": "f8fb99f738ea83ccb68342c0e46230a2a08951d5411546a1272126e11ae58939",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
@@ -54,7 +54,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs",
-        "sha256": "5f7168c7ce9e3cfe818f3e16188cd0fade616b5a4b648be52e5add272fc86372",
+        "sha256": "e5523873972561c0e65344c4b74ec07c9d28a3db01b1311625dd6c91410980ae",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_benchmark_citation.sh"
@@ -77,7 +77,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "626bf6d278df61c3cf2592ba4b60faf1a710c924703ae80f099260cb5f7a394a",
+        "sha256": "8a21ab7c3b9113e96fef67fb4c894be70770ba424f774efd9168326f24e6810c",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -859,6 +859,7 @@
         "members": [
           "scripts/tests/gates/browser/test-audit-a11y.mjs",
           "scripts/tests/gates/browser/test-avatar-presence-dot-position-invariant.mjs",
+          "scripts/tests/gates/browser/test-bulk-action-bar-overflow-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
           "scripts/tests/gates/browser/test-datepicker-range-active-underline-invariant.mjs",
@@ -906,7 +907,6 @@
           "scripts/tests/gates/static/test-check-lockfile-lag.mjs",
           "scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs",
           "scripts/tests/gates/static/test-check-skill-deadref.mjs",
-          "scripts/tests/gates/static/test-check-story-linkto-targets.mjs",
           "scripts/tests/gates/static/test-check-tar-upstream.mjs",
           "scripts/tests/gates/static/test-check-three-layer-stories.mjs",
           "scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs",
@@ -987,13 +987,11 @@
           "scripts/tests/tools/test-import-waived-self-review.mjs",
           "scripts/tests/tools/test-layout-space-story-coherence.mjs",
           "scripts/tests/tools/test-link-input-url-display-invariant.mjs",
-          "scripts/tests/tools/test-mirror-run-artifact-identity.mjs",
           "scripts/tests/tools/test-motion-ssot-invariant.mjs",
           "scripts/tests/tools/test-produce-hook-enforced-evidence.mjs",
           "scripts/tests/tools/test-propose-provider-cli-package-content.mjs",
           "scripts/tests/tools/test-public-push-check.mjs",
           "scripts/tests/tools/test-rating-field-size-invariant.mjs",
-          "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs",
           "scripts/tests/tools/test-release-github-release.mjs",
           "scripts/tests/tools/test-release-self-audit.mjs",
           "scripts/tests/tools/test-run-deterministic-deep-audit.mjs",
@@ -1003,8 +1001,7 @@
           "scripts/tests/tools/test-sync-memory.mjs",
           "scripts/tests/tools/test-token-twin-invariant.mjs",
           "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
-          "scripts/tests/tools/test-verify-mirror-evidence.mjs",
-          "scripts/tests/tools/test-verify-mirror-release.mjs"
+          "scripts/tests/tools/test-verify-mirror-evidence.mjs"
         ]
       }
     ]

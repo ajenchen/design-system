@@ -11,9 +11,11 @@ import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -311,12 +313,10 @@ const DialogContent = React.forwardRef<
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus):直接呼叫 `exitFocus.ref(node)` 是物件方法呼叫,
   // react-hooks/exhaustive-deps 要整個 exitFocus 進相依(check:react-hooks 紅);取出來的函式就是同一個參照,行為不變
   const attachExitFocus = exitFocus.ref
-  const composedRef = React.useCallback((node: HTMLDivElement | null) => {
+  const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     setContentEl(node)
     if (modal) attachExitFocus(node)
-    if (typeof ref === 'function') ref(node)
-    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-  }, [ref, modal, attachExitFocus])
+  }, [modal, attachExitFocus]), ref)
 
   const content = (
     <DialogPrimitive.Content
@@ -349,7 +349,8 @@ const DialogContent = React.forwardRef<
         "outline-none",
         // 進出場 = 從中心淡入 + 輕微縮放,**不位移**(dialog.spec.md「動畫」段;何時播 / 時長 / 曲線 / 收尾 / reduced-motion 由
         // surfaceMotion 消費 --motion-duration-surface / --motion-easing-enter / --motion-easing-exit,這裡只寫幾何)。
-        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:早期抄來的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
+        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
+        // (https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/dialog.tsx#L41)
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。這兩組 class 已拿掉。
@@ -369,8 +370,9 @@ const DialogContent = React.forwardRef<
       {...descriptionPresence.descriptionPresenceProps}
       {...props}
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
-      // 並存不經這裡(沒有這個遮罩,照上方 guardOutside / 使用端的)
-      {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : {})}
+      // 並存與 modal={false} 不經這裡(沒有這個遮罩,照上方 guardOutside / 使用端的);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
+      {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
+        : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? guardOutside.onInteractOutside) })}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;其餘照舊關閉
       onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentEl)}

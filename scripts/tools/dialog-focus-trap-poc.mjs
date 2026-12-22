@@ -78,7 +78,7 @@ const probe = async (id) => {
   await pg.keyboard.press('Enter')
   // 等選單的開啟過渡(Radix Presence 掛載 + 進場動畫);選單一直沒出現就是「開不起來」—— 那正是要記錄的結果
   await pg.waitForTimeout(500)
-  const opened = await pg.evaluate(() => !!document.querySelector('[role="menu"]'))
+  const opened = await pg.evaluate(() => !!document.querySelector('[role="menu"][data-state="open"]'))
   return { ...before, 選單開得起來: opened }
 }
 

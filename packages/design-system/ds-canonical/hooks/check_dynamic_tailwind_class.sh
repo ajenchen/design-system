@@ -14,7 +14,7 @@
 # Scope:production tsx/ts(packages/design-system/src + apps)。CSS var 插值(`var(--x-${y})` / arbitrary
 #   value `[...${...}]`)不在此列(那是值,不是 class 名;且 CSS var 真存在,fail-loud 不同機制)。
 # Escape:`// @dynamic-tailwind-allow: <理由>` per-line.
-# @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#class 名裡有插值 「class 名一律寫成完整字面值」 sha:4ba314874aa7
+# @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#class 名裡有插值 「class 名一律寫成完整字面值」
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
@@ -48,10 +48,13 @@ esac
 # @replay-content-any: ${
 case "$content" in *'${'*) ;; *) exit 0 ;; esac
 
-# 抓:backtick 字串內、Tailwind 尺寸/間距 utility 前綴 + 之後含 `${` 讓 class 名不完整。
+# 抓:backtick 字串內、Tailwind 尺寸/間距/顏色 utility 前綴 + 之後含 `${` 讓 class 名不完整。
 #   e.g. `h-table-row-${size}` / `h-${x}` / `min-h-${y}` / `w-col-${i}` / `gap-${g}` / `py-${p}`
 # 排除:`[` 之後(arbitrary value,如 `h-[var(--x-${y})]`)、`var(` 內。
 DYNAMIC_CLASS='`[^`]*\b(h|w|min-h|max-h|min-w|max-w|size|gap|space-[xy]|p[xytblr]?|m[xytblr]?)-[a-z0-9-]*\$\{'
+# 顏色 / 框 / 圓角 / 陰影(2026-12-22,考題 q14:`bg-${tone}-subtle` 一樣掃不到、沒有顏色):這幾個前綴也常是一般字串(id、檔名)的開頭,
+# 所以只看寫在 className / class= / cn( / cva( / clsx( 那一行的。
+DYNAMIC_CLASS="$DYNAMIC_CLASS"'|(\bclass(Name)?=|\b(cn|cva|clsx|twMerge)\().*`([^`]*[^A-Za-z0-9_`-])?(bg|text|border|ring|outline|fill|stroke|rounded|shadow)-[a-z0-9-]*\$\{'
 governance_hook_grep_capture hits_candidates 'dynamic Tailwind matcher failed' "$content" -nE "$DYNAMIC_CLASS"
 # BL-317:兩種不是 class 的命中不算 —— 註解裡的說明文字(data-table.tsx 寫病史那行),與 CSS 自訂屬性名 `--item-gap-…-${x}`
 # (token 名,不是 utility)。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。

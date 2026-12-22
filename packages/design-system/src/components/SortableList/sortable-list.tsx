@@ -38,17 +38,19 @@ import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
-import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 /**
- * 可點的列裡另有自己動作的零件:看不見的鍵盤按鈕(自己呼叫 `onSelect`)與把手。列的 click 落在它們上面時略過,
+ * 可點的列裡另有自己動作的零件:看不見的鍵盤按鈕(自己呼叫 `onSelect`)、把手,以及 `endContent` 裡的控件
+ * (按鈕 / 連結 / 開關 / 勾選框 / 輸入框;同 FileItem `FILE_ITEM_OWN_CLICK` 的邊界)。列的 click 落在它們上面時略過,
  * 不在零件上 `stopPropagation`(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列;2026-12-04 BL-214:擋了冒泡,
  * 頁面上別的非 modal 浮層「點外面關閉」會失效)。
  */
-const SORTABLE_LIST_ITEM_OWN_CLICK = '[data-row-focus-target], [data-sortable-list-handle]'
+const SORTABLE_LIST_ITEM_OWN_CLICK = '[data-sortable-list-handle], button, a[href], input, textarea, select, label, [role="button"], [role="switch"], [role="checkbox"], [role="combobox"]'
 
 /** 一次拖曳搬了什麼(`onReorder` 第二個參數)。位置都是 `items` 裡的位置(0 起算)。 */
 export interface SortableListMove {
@@ -227,11 +229,9 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
     const sortable = useSortableListItem(id, { disabled: locked })
     // ref callback 只依賴 setNodeRef(dnd-kit 給的穩定函式)與 forwardedRef —— 先解構,依賴才寫得出來(react-hooks/exhaustive-deps)
     const { setNodeRef } = sortable
-    const ref = React.useCallback((el: HTMLDivElement | null) => {
+    const ref = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
       setNodeRef(el)
-      if (typeof forwardedRef === 'function') forwardedRef(el)
-      else if (forwardedRef) forwardedRef.current = el
-    }, [setNodeRef, forwardedRef])
+    }, [setNodeRef]), forwardedRef)
     const selectable = onSelect !== undefined
     return (
       <MenuItem
@@ -240,8 +240,9 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         // 外層不是 listbox:列不宣告 option(MenuItem「ARIA 單一 owner gate」);可點的列由下面那顆按鈕承接鍵盤
         role="presentation"
         selected={selectable ? selected : undefined}
-        // 點鍵盤按鈕(它自己呼叫 onSelect)與把手的那一下冒到列上時略過(SORTABLE_LIST_ITEM_OWN_CLICK;BL-214 起零件不擋冒泡)
-        onClick={selectable ? (event: React.MouseEvent<HTMLElement>) => { if (!pressLandedOnInner(event, SORTABLE_LIST_ITEM_OWN_CLICK)) onSelect() } : undefined}
+        // 點鍵盤按鈕(它自己呼叫 onSelect)、把手、後綴控件的那一下冒到列上時略過(SORTABLE_LIST_ITEM_OWN_CLICK;BL-214 起零件不擋冒泡);
+        // 後綴 ⋯ 選單畫在 body、照元件樹冒上來的點擊也不算點這一列(pressLandedInDom)
+        onClick={selectable ? (event: React.MouseEvent<HTMLElement>) => { if (pressLandedInDom(event) && !pressLandedOnInner(event, SORTABLE_LIST_ITEM_OWN_CLICK)) onSelect() } : undefined}
         // relative:裝住看不見的鍵盤按鈕;焦點在它身上時框畫在列上(內描邊,同 file-item.tsx)
         // group/menu-item:列自帶 hover 群組(同 Sidebar 列 / AgentPanel 列的做法),endContent 裡的列尾 ItemSuffix hoverReveal(預設群組 'menu-item')才找得到宿主、滑過 / 鍵盤聚焦才出現(BL-256)
         className={cn('group/menu-item', selectable && 'relative has-[[data-row-focus-target]:focus-visible]:focus-ring-inset')}

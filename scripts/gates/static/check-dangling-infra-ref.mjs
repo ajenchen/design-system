@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「(governance docs 引用的 hook/script 必存在磁碟 OR 同行 annotate retired/未實作」 sha:46c72be88321
-// @implements-reviewed 2026-12-12: 段內「該用 token(縮放)vs 刻意固定」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「(governance docs 引用的 hook/script 必存在磁碟 OR 同行 annotate retired/未實作」
 // check-dangling-infra-ref.mjs — infra-self integrity lint(2026-05-30 ship per user「讓 deep-audit 真正含所有 infra」)
 //
 // Why: 2026-05-30 session 抓出 13 處 check_token_hygiene.sh 死引用 + env-smoke set-e bug,
@@ -84,14 +83,17 @@ const MJS_RE = /(?<![a-z0-9._/-])((?:[a-z0-9._-]+\/)*[a-z0-9][a-z0-9._-]*\.mjs)\
 // scripts/ 依「自己是什麼」分子資料夾(BL-315):裸的 .mjs 檔名照分類樹 + 第一層找(身分 = 檔名),不只看 scripts/<檔名>
 let scriptsByName = null
 let forkShippedNames = null
-function resolvesOnDisk(name) {
+function resolvesOnDisk(rawName) {
+  // 指令範例用環境變數當資料夾(`node "$FLOW/check-flow.mjs"`)會被抓成 `FLOW/check-flow.mjs`:變數段不是路徑,去掉再找。
+  const name = rawName.replace(/^[A-Z][A-Z0-9_]*\//, '')
   if (name.includes('/') && existsSync(join(ROOT, name))) return true
   if (name.endsWith('.mjs') && !name.includes('/') && (scriptsByName ??= scriptPathsByName(ROOT)).has(name)) return true
   const variants = [name]
   const libForm = name.replace(/^(?:check|stop|inject|pre_edit|post_edit|enforce|auto_regen|block)_/, '_')
   if (libForm !== name) variants.push(libForm)
   const dirs = name.endsWith('.mjs')
-    ? ['scripts', 'packages/design-system/ds-canonical/hooks', '.']
+    // ui-flow-tools = 隨 @qijenchen/storybook-config 出貨的流程畫布工具(ui-flow 技能呼叫);ds-canonical = 規則檔裡寫的 `hooks/lib/x.mjs`
+    ? ['scripts', 'packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical', 'packages/storybook-config/ui-flow-tools', '.']
     : ['packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical/hooks/lib', 'packages/design-system/ds-canonical/hooks/tests', 'hooks/scripts',
        // fork-launcher homes:intentionally fork-shipped hooks(非 ds-source),live on disk
        'template/ds-product-template/.claude/hooks', 'packages/design-system/ds-canonical/fork/launchers', '.']

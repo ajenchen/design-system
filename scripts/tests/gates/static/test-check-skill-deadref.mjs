@@ -11,8 +11,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const REPO = process.cwd()
+const GATE_ARGS = ['scripts/gates/static/check-skill-deadref.mjs', '--check']
 const CHECKER = resolve(REPO, 'scripts/gates/static/check-skill-deadref.mjs')
 const run = (root) => spawnSync(process.execPath, ['--', CHECKER, '--check', '--root', root], {
   cwd: REPO,
@@ -20,10 +22,8 @@ const run = (root) => spawnSync(process.execPath, ['--', CHECKER, '--check', '--
   stdio: 'pipe',
 }).status ?? 1
 
-if (run(REPO) !== 0) {
-  console.error('✗ baseline run 應 PASS 卻 FAIL(repo 有真 dead-ref)')
-  process.exit(1)
-}
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ caller repo baseline PASS')
 
 let ok = true

@@ -1,15 +1,8 @@
 #!/bin/bash
 # check_datatable_invariants.sh — DataTable invariants multi-rule
-# @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**不用 TanStack `size`** — DS 內 `size` 既定為 `'sm'|'md'|'lg'` density(49+ 處),避 namespace 衝突。」 sha:3bfec3ed2242
-# @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
-# @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
-# @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
-# @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**必填 `getRowId`**」 sha:c202619a4aa9
-# @implements-reviewed 2026-12-11: Row drag 段這版(BL-296)在「樹狀搬移」(b) 補了「而且只念最新一趟」與 T12 / T15 閘清單;本檢查守必填 getRowId,與它無關,判定不用改
-# @implements-reviewed 2026-12-14: Row drag 段這版(BL-011 結構照 37.0.0)只把把手「可視帶」改成「表身捲動盒的 client box 扣掉盒裡黏頂的表頭」;本檢查守必填 getRowId,與它無關,判定不用改
-# @implements-reviewed 2026-12-17: Row drag 段這版在「Virtualization 整合」那一條加「**拖曳中表身捲到哪裡就停在哪裡**」(關掉 dnd-kit 的版面位移補償,BL-011);本檢查守必填 getRowId,與它無關,判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「外部 framework prop name(TanStack `size` / Radix `disabled` / dnd-kit attrs 等)跟 DS 既有 prop 同字不同義 → wrap-and-rename」 sha:2392c7369504
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+# @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**不用 TanStack `size`** — DS 內 `size` 既定為 `'sm'|'md'|'lg'` density(49+ 處),避 namespace 衝突。」
+# @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**必填 `getRowId`**」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「外部 framework prop name(TanStack `size` / Radix `disabled` / dnd-kit attrs 等)跟 DS 既有 prop 同字不同義 → wrap-and-rename」
 #
 # 2026-06-11 prune merge:r2 = 原 check_data_table_size_num_to_meta_width.sh
 # (TanStack size:number → meta.width wrap,M23(c) anchor;規則逐字搬入)。
@@ -27,6 +20,11 @@
 #   CI 那一份 = scripts/gates/static/hook-ci-replay-invariant.mjs(failure-class-registry.json hookCiCopies)。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+# 豁免標記只認註解記號後面緊接的(GOVERNANCE_REAL_MARKER_PY 給下面內嵌的 python,BL-289)
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: DATATABLE INVARIANTS FAILURE: hook integrity helper unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 
@@ -105,6 +103,7 @@ fi
 read -r -d '' _DATATABLE_SCAN_PY <<'DATATABLE_SCAN_PY'
 import os, re, sys
 from collections import Counter
+exec(os.environ["GOVERNANCE_REAL_MARKER_PY"])
 scan_dir, tool, static_replay, skip_b1, skip_b2, file_path = sys.argv[1:7]
 def rd(name):
     with open(os.path.join(scan_dir, name), encoding="utf-8", errors="surrogateescape") as fh:
@@ -182,7 +181,7 @@ def size_hits(masked):
 def lines(text):
     return text.split("\n")
 def escaped(orig_lines, ln, marker):
-    return any(marker in orig_lines[j] for j in (ln - 1, ln - 2) if 0 <= j < len(orig_lines))
+    return any(has_marker(orig_lines[j], marker) for j in (ln - 1, ln - 2) if 0 <= j < len(orig_lines))
 def new_hits(after, before, finder, marker):
     al, bl = lines(after), lines(before)
     found = [ln for ln in finder(mask(after)) if not escaped(al, ln, marker)]

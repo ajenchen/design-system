@@ -5,7 +5,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect, type ComponentProps } from 'react'
 import { LinkInput } from './link-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, TokenAnnotation, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, TokenAnnotation, Td, Th, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -104,12 +104,12 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:    { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon:   { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap:    { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  label:  { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  action: { bg: 'rgba(245,183,183,0.6)', border: 'rgba(210,100,100,0.9)', text: '#a03030' },
-  dim:    { text: '#d04040' },
+  pad:    ZONE_COLORS.lime,
+  icon:   ZONE_COLORS.blue,
+  gap:    ZONE_COLORS.amber,
+  label:  ZONE_COLORS.purple,
+  action: ZONE_COLORS.red,
+  dim:    ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -271,7 +271,7 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center overflow-x-auto">
-              <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
                 {showPencil ? (
                   <>

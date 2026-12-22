@@ -21,10 +21,14 @@ import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/ov
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { NowButton } from '@/design-system/components/TimePicker/now-button'
 import {
   TimeColumns,
   isoToTimeParts,
+  isTimeDisabled,
+  nowTimeParts,
   timePartsToString,
+  toEnabledTime,
   type TimeParts,
   type TimeStep,
   type TimeColumnsDisabled,
@@ -115,10 +119,9 @@ function formatTime(
     formatOptions = resolveTimeFormatOptions(options.showSeconds),
     locale = DEFAULT_DATE_LOCALE,
   } = options
-  // 借用 Date 讓 Intl.DateTimeFormat 處理 locale / 12h-24h
-  const d = new Date()
-  d.setHours(parts.hours, parts.minutes, parts.seconds, 0)
-  return getDateTimeFormatter(locale, formatOptions).format(d)
+  // 借用 Date 讓 Intl.DateTimeFormat 處理 locale / 12h-24h。日期固定(同 range-format.ts `timeOfDayDate`)、不借今天:
+  // 今天是日光節約切換日時,那天不存在的時刻(例紐約 02:30)會被往後推一小時
+  return getDateTimeFormatter(locale, formatOptions).format(new Date(2000, 0, 1, parts.hours, parts.minutes, parts.seconds))
 }
 
 // ── Disabled time callback ──────────────────────────────────────────────────
@@ -265,50 +268,49 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const ownTree = useOwnTreeEvents()
 
     const currentParts = React.useMemo(() => isoToTimeParts(value), [value])
+    const disabledAt = React.useCallback((parts: TimeParts): TimeColumnsDisabled => {
+      const res = disabledTime?.(parts)
+      return { hours: res?.disabledHours, minutes: res?.disabledMinutes, seconds: res?.disabledSeconds }
+    }, [disabledTime])
+    // 空值的起點 = 00:00;00:00 被 `disabledTime` 停用時換成第一個可選的 —— 否則先選分會把停用的 0 點一起寫出去
+    const emptyStart = (): TimeParts => {
+      const zero = { hours: 0, minutes: 0, seconds: 0 }
+      return toEnabledTime(zero, disabledAt, { minuteStep, secondStep, showSeconds }) ?? zero
+    }
     // draft = panel 開啟期間的暫存:供 eager commit(每次欄選 commitDraft 即 commit)+ disabledTime 重算;OK 按鈕只 setOpen(false) 關 Panel,不做 commit
     const [draft, setDraft] = React.useState<TimeParts>(
-      () => currentParts ?? { hours: 0, minutes: 0, seconds: 0 },
+      () => currentParts ?? emptyStart(),
     )
 
     // 每次 popover 開啟時以當前 value 初始化 draft
     React.useEffect(() => {
       if (open) {
-        setDraft(currentParts ?? { hours: 0, minutes: 0, seconds: 0 })
+        setDraft(currentParts ?? emptyStart())
       }
+      // emptyStart 不列:停用規則在開著時換了,不該把使用者的草稿重設
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, currentParts])
 
     const disabledForColumns: TimeColumnsDisabled | undefined = React.useMemo(() => {
       if (!disabledTime) return undefined
-      const res = disabledTime(draft)
-      return {
-        hours: res.disabledHours,
-        minutes: res.disabledMinutes,
-        seconds: res.disabledSeconds,
-      }
-    }, [disabledTime, draft])
+      return disabledAt(draft)
+    }, [disabledTime, disabledAt, draft])
 
-    const commitDraft = (next: TimeParts) => {
+    // 停用清單隨時重算,換了時之後原本的分可能變成不可選 → 落到可選的那一格再送,不把停用的時刻寫出去
+    const commitDraft = (picked: TimeParts) => {
+      const next = toEnabledTime(picked, disabledAt, { minuteStep, secondStep, showSeconds })
+      if (!next) return
       setDraft(next)
       onChange?.(timePartsToString(next, showSeconds))
     }
 
+    // 「此刻」= 現在的時刻、對齊步進(time-columns.tsx nowTimeParts,DatePicker 同一支);落在 `disabledTime` 停用的時刻時按不得
+    const nowParts = () => nowTimeParts(new Date(), { minuteStep, secondStep, showSeconds })
+    const nowUnavailable = open && isTimeDisabled(nowParts(), disabledAt, showSeconds)
     const handleNow = () => {
-      const now = new Date()
-      // 按照 minuteStep / secondStep 對齊。
-      // 2026-07-05 邊界修正(deep-audit A.1b):Math.round 進位到 60 時,舊 `Math.min(round, 59)`
-      // 會產生 59 這種「不對齊 step、也不在 column values 內」的值(如 53 分 @ step=15 → 59)
-      // → panel 該欄失去 selected 高亮。改 clamp 到 ≤59 的最大 step 對齊值(= buildRange 產出的
-      // 最後一格,如 45),不跨小時進位 — 保持「此刻 = commit 當前時間(step 對齊)」語意
-      // (time-picker.spec.md「每次欄位選取當下即 commit」段)。
-      const alignToStep = (raw: number, step: number) => {
-        const rounded = Math.round(raw / step) * step
-        return rounded > 59 ? Math.floor(59 / step) * step : rounded
-      }
-      const next: TimeParts = {
-        hours: now.getHours(),
-        minutes: alignToStep(now.getMinutes(), minuteStep),
-        seconds: showSeconds ? alignToStep(now.getSeconds(), secondStep) : 0,
-      }
+      const next = nowParts()
+      // 面板開著時時間會走:按下那一刻再判一次
+      if (isTimeDisabled(next, disabledAt, showSeconds)) return
       commitDraft(next)
       setOpen(false)
     }
@@ -360,7 +362,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段)
-          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId })}
+          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           style={fieldWidthStyle(width, props.style)}
         >
@@ -538,9 +540,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 對這種面板只檢查「內距必須是既有 layout token」。
                 此刻 mr-auto 把確定推右,視覺等同原 justify-between。 */}
             <SurfaceFooter className="px-[var(--layout-space-tight)]">
-              <Button variant="text" size="sm" onClick={handleNow} className="mr-auto">
-                {t('time-picker', 'now', '此刻')}
-              </Button>
+              <NowButton variant="text" unavailable={nowUnavailable} label={t('time-picker', 'now', '此刻')} reason={t('time-picker', 'nowDisabledReason', '現在的時間不可選')} onNow={handleNow} />
               <Button
                 variant="primary"
                 size="sm"

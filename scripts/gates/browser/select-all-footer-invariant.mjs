@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」 sha:c66bf5a6b431
- * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選」「全選」「/ 已全選」「取消全選」「)、**不加 `aria-pressed`** —— W3C 按鈕規範(<https://www.w3.org/WAI/ARIA/apg/patterns/button/>)逐字」「it is critical the label on a toggle does not change when its state changes」「,標籤會變與 `aria-pressed` 兩條路互斥,本 DS 選前者(標籤隨狀態變 = 2026-09-17 user 自己的提案,原話(逐字)」「只是該按鈕只會有兩種狀態，一種是選取全部，一種是取消選取全部，視情況調整該按鈕的狀態」「,對話紀錄 b1e3fe19 第 155469 行;同日 user」「選A」「〔UD-H15〕,前一則 AI 訊息寫的 A 案 = 照 user 的提案」「`SurfaceFooter` + 左側一顆兩態按鈕(全選 / 取消全選)」「不加 `aria-pressed`、兩條路取前者是 AI 推導)。」
- * @implements-reviewed 2026-12-12: 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的全選鈕那一句沒變,判定不用改
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」
  * @gate-contract
  *   保證: 多選選單底部全選按鈕的字跟「是不是已經全選」綁死、是可 Tab 的真 <button>、不帶 aria-pressed、左緣貼齊列前緣;
  *         而且覆蓋清單(scripts/data/select-all-footer-inventory.json,由本閘 --write-inventory 全掃量出)裡每一則 story 這次開到的全選 footer
@@ -75,7 +72,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -207,7 +204,7 @@ async function scanStory(page, s, { urlExtra = '', sabotage = true } = {}) {
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push({ story: s.id, detail: error.detail })
+      instrumentFailures.push({ story: s.id, message: error.message })
       console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
       return found
     }
@@ -288,7 +285,7 @@ async function scanStory(page, s, { urlExtra = '', sabotage = true } = {}) {
     }
   } catch (error) {
     // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-    instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+    instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
     console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
   }
   return found
@@ -419,7 +416,7 @@ for (const b of bad) {
 // 儀器失效優先於任何裁決(三種跑法都一樣):沒量到的 story 不得被讀成「全選都對」,也不得被讀成「對照組抓到了」
 if (instrumentFailures.length) {
   console.error(`\n✗ 儀器失效:${instrumentFailures.length} 支 story 沒量到 —— 這不是產品裁決(元件不一定有問題),但這一趟不能算通過:`)
-  for (const f of instrumentFailures) console.error(`  - ${f.story}:${f.detail}`)
+  for (const f of instrumentFailures) console.error(`  - ${f.message}`)
   if (instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) console.error(`  已達 ${MAX_INSTRUMENT_FAILURES} 支,停止掃描(還有 ${stories.length - scanned} 支沒掃)—— 建置很可能整體壞了`)
   const missing = [...new Set(server.notFound)]
   if (missing.length) console.error(`  同源 404 帳本:${missing.join(', ')}`)

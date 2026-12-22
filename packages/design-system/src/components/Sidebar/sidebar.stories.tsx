@@ -24,6 +24,7 @@ import {
   SidebarMenuButton,
 } from './sidebar'
 import { MAIN_NAV, navLabel } from '@/design-system/stories-helpers/data/sidebar-nav'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { ItemAvatar, ItemLabel, ItemInlineAction, ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -67,7 +68,7 @@ type Story = StoryObj
  */
 // @canonical-pattern: chrome-header-brand
 // Consumer 抄此 pattern 用於 SidebarHeader 內 brand。raw <Avatar size={24}>(chrome header 非 row context)。
-// Per header-canonical.spec.md:81-96 + sidebar.spec.md:242-248。
+// Per header-canonical.spec.md:81-97 + sidebar.spec.md:242-248。
 const WorkspaceBrand = () => (
   // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
   <div className="flex items-center gap-2 min-w-0 group-data-[collapsible=icon]:justify-center">
@@ -98,11 +99,11 @@ const WorkspaceBrand = () => (
 // + data-sidebar="menu-label" min-w-0 flex-1 truncate。不走會被 SidebarMenuButton 隱式 wrap 進
 // ItemLabel 致 Avatar+text 垂直 stack(2026-05-27 user 抓的 bug)。
 // 選單 baseline = dropdown-menu.stories.tsx Groups(DropdownMenuLabel + DropdownMenuGroup 分組)。
-// @overlay-open-skip: 本檔看的是側欄;帳號選單打開的樣子由 account-menu.stories.tsx 的 OpenSnapshot(defaultOpen)負責
-const UserFooter = () => (
+// 打開的樣子看本檔最後兩則 test-only 快照(M15;BL-317)。
+const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
   <SidebarMenu>
     <SidebarMenuItem>
-      <DropdownMenu>
+      <DropdownMenu defaultOpen={menuOpen}>
         <SidebarMenuButton asChild tooltip="Alan Chen">
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label="帳號與設定">
@@ -572,11 +573,10 @@ const treeLabel = (id: string) => PROJECTS_TREE.flatMap((p) => [p, ...(p.childre
 
 /** 收藏列的兩顆動作鈕(寫法同 TreeView 展示的 DocRowActions:⋯ = 真的 DropdownMenu、＋ = 宣告式行內動作):
  *  「更多動作 → 取消收藏」把這一列拿掉;「新增」在這個專案新增一筆議題(Toast 回報,同 UD-B26「送出跳 Toast」)。 */
-// @overlay-open-skip: 列尾 ⋯ 選單打開的樣子由 tree-view.stories.tsx 的 MoveFromRowMenuOpen(同一種列尾選單)負責,提示打開的樣子由 tooltip.anatomy.stories.tsx(defaultOpen)負責
-function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfavorite: () => void }) {
+function FavoriteRowActions({ project, onUnfavorite, menuOpen = false }: { project: string; onUnfavorite: () => void; menuOpen?: boolean }) {
   return (
     <>
-    <DropdownMenu>
+    <DropdownMenu defaultOpen={menuOpen}>
       {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
           (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
       <Tooltip>
@@ -599,7 +599,8 @@ function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfa
 export const MixedContent: Story = {
   name: '混合內容',
   parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。收合側欄後，專案樹會隱藏。' } } },
-  render: () => {
+  // openMenu 只有檔尾兩則 test-only 快照會給;這一則不給 = 選單都關著
+  render: ({ openMenu }: { openMenu?: string }) => {
     // 單一 active state 跨整個 sidebar——SidebarProvider 內建 single-selection,
     // 每個 SidebarMenuButton 只要傳 `id`,點擊自動 setActiveId、isActive 自動算。
     // TreeView 的 selectedIds 需要手動同步(TreeView 有自己的 selection state)。
@@ -612,6 +613,20 @@ export const MixedContent: Story = {
     const [favorites, setFavorites] = React.useState(FAVORITES_SEED)
     const [showArchived, setShowArchived] = React.useState(true)
     const currentFavorite = favorites.find((x) => x.id === activeId)
+    const favoritesRef = React.useRef<HTMLUListElement>(null)
+    const inboxRef = React.useRef<HTMLButtonElement>(null)
+    // 拿掉一列:焦點給下一列 → 上一列 → Inbox;拿掉的正是目前頁面時,頁面也照同一個順序換過去
+    const unfavorite = (id: string) => {
+      const index = favorites.findIndex((x) => x.id === id)
+      const list = favoritesRef.current
+      focusAfterCollectionRemoval(list, {
+        removed: list?.querySelector(`[data-favorite-row="${id}"]`)?.closest('li'),
+        selector: '[data-favorite-row]',
+        fallback: inboxRef.current,
+      })
+      if (id === activeId) setActiveId((favorites[index + 1] ?? favorites[index - 1])?.id ?? 'inbox')
+      setFavorites(favorites.filter((x) => x.id !== id))
+    }
 
     return (
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
@@ -629,6 +644,7 @@ export const MixedContent: Story = {
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         id={item.id}
+                        ref={item.id === 'inbox' ? inboxRef : undefined}
                         startIcon={item.icon}
                         tooltip={item.label}
                       >
@@ -692,14 +708,15 @@ export const MixedContent: Story = {
             <SidebarGroup className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>Favorites</SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenu>
+                <SidebarMenu ref={favoritesRef}>
                   {favorites.map((fav) => (
                     <SidebarMenuItem key={fav.id}>
                       <SidebarMenuButton
                         id={fav.id}
+                        data-favorite-row={fav.id}
                         startIcon={Folder}
                         actionsReveal="hover"
-                        inlineActionsSlot={<FavoriteRowActions project={fav.label} onUnfavorite={() => setFavorites((list) => list.filter((x) => x.id !== fav.id))} />}
+                        inlineActionsSlot={<FavoriteRowActions project={fav.label} menuOpen={openMenu === fav.id} onUnfavorite={() => unfavorite(fav.id)} />}
                       >
                         {fav.label}
                       </SidebarMenuButton>
@@ -725,7 +742,7 @@ export const MixedContent: Story = {
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter>
-            <UserFooter />
+            <UserFooter menuOpen={openMenu === 'account'} />
           </SidebarFooter>
         </Sidebar>
 
@@ -954,4 +971,21 @@ export const InPageSubNav: Story = {
       </SidebarProvider>
     )
   },
+}
+
+// ── 選單打開快照(test-only)───────────────────────────────────────────────
+// 側欄裡兩種選單各拍一則打開的樣子(M15;BL-317):同一時間只能有一個選單開著,所以分兩則。畫面就是「混合內容」那一則,
+// 只服務截圖與自動檢查,不是給讀者看的範例(story-rules「Technical probe visibility」)。
+export const AccountMenuOpen: Story = {
+  name: '混合內容 — 帳號選單打開',
+  tags: ['test-only'],
+  args: { openMenu: 'account' },
+  render: MixedContent.render,
+}
+
+export const FavoriteMenuOpen: Story = {
+  name: '混合內容 — 收藏列選單打開',
+  tags: ['test-only'],
+  args: { openMenu: 'fav-checkout' },
+  render: MixedContent.render,
 }

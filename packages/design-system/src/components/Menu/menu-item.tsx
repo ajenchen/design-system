@@ -8,12 +8,12 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 // 「這個位置有沒有東西要畫」:null / undefined / false 都算沒有(全 DS 一份,lib/slot-content.ts;BL-370 規格核對必修 2 在本檔先立、BL-766 收成共用)
 import { hasSlotContent } from '@/design-system/lib/slot-content'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
-import { Switch } from '@/design-system/components/Switch/switch'
+import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -43,12 +43,6 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemCont
  */
 
 const CHECKBOX_SIZE: Record<string, 'sm' | 'md' | 'lg'> = { sm: 'sm', md: 'md', lg: 'lg' }
-
-// inert 傳法依 React 主版本(peer range >=18):React 18 視 inert 為 unknown attr——boolean true
-// 會被丟棄(non-boolean attribute warning,attr 不落 DOM),必須傳空字串;React 19 起 inert 是
-// 內建 boolean prop——空字串反觸發 runtime warning 且視為 false(a11y 靜默失效)。runtime 判定
-// 一次,兩版皆真正落 inert attr(WM patch-package 吸收 2026-07-30;WM React 19 實證空字串失效)。
-const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: '' }) as object
 
 // 列的水平內距運算式 —— 與下方 cva 的 `px-[var(--item-px,var(--field-px))]` 是同一個(Tailwind 的 class 必須是字面值,
 // 所以這裡另寫一次;兩處改一處要同改)。右端後綴讀它(rowEndSuffixStyle),與內容的最小距離 = 本列右內距。
@@ -156,7 +150,7 @@ export interface MenuItemProps
   /**
    * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
    * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
-   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,沒寫顏色的元素與圖示跟著弱化色(row-suffix.spec.md「怎麼寫」)。
+   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色;沒寫顏色的元素跟著弱化色(row-suffix.spec.md「怎麼寫」)。
    */
   tag?: React.ReactNode
   /**
@@ -279,13 +273,19 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled text-fg-disabled">{node}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
     // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級、顏色 = 弱化色,
-    // 都靠繼承給(不成盒,格子的一行高不變)—— 直接傳的字、沒寫字級 / 顏色的元素與圖示跟著它,自帶字級 / 顏色的照它自己;陣列與合成的行尾
-    //(DropdownMenuItem 的 `<>{tag}{badge}</>`)裡的字一樣弱化。排進 ItemContent 的那一條由 ItemContent 自己包,結果相同(同一份 descriptionTextClass)。
-    // 停用的列不套弱化色:照列的停用字色(M24 停用 > 弱化)
-    const lineEndTextClass = descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md')
-    const lineEndText = (node: React.ReactNode): React.ReactNode => hasSlotContent(node)
-      ? <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn('contents', !disabled && 'text-fg-muted', lineEndTextClass)}>{node}</span>
-      : node
+    // 都靠繼承給 —— 沒寫字級 / 顏色的元素跟著它,自帶的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR)。停用的列照列的停用字色(M24 停用 > 弱化)。
+    // 直接傳的字自己成一個盒(字高 = 自己的行高,對格子置中),元素包 contents 不成盒;字若也不成盒,會改對名字那一級的基線、往下掉 1px。
+    // 排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
+    const lineEndTextClass = cn(!disabled && LINE_END_ICON_COLOR, descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md'))
+    const lineEndText = (node: React.ReactNode): React.ReactNode => {
+      if (!hasSlotContent(node)) return node
+      // 合成的行尾(DropdownMenuItem 把 `tag` 與 `badge` 合成 `<>{tag}{badge}</>`)逐一判:字那一段成盒、元素那一段不成盒
+      if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment) {
+        return React.Children.toArray(node.props.children).map((part, index) => <React.Fragment key={index}>{lineEndText(part)}</React.Fragment>)
+      }
+      const plain = typeof node === 'string' || typeof node === 'number'
+      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(!plain && 'contents', !disabled && 'text-fg-muted', lineEndTextClass)}>{node}</span>
+    }
 
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)
@@ -365,20 +365,10 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 的底色蓋成透明;cmdk 的選項游標原本就由這裡給,`[[cmdk-item]_&]` 保留),後者點了沒反應就不該變色、不該出手指。
     const interactive = !isPresentation || !!props.onClick
 
-    // 開關外觀的狀態指示(2026-11-27 H41):純視覺,理由同下方 prefix 的 checkbox —— checked 由外層 row 單一 owner
-    // 宣告(Radix menuitemcheckbox),Radix Switch 渲染的是可聚焦的 <button role="switch">,巢狀在互動 row 內 = axe nested-interactive;
-    // aria-hidden 移出無障礙樹 + inert 移出焦點順序(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節)。
-    // 停用不傳給 Switch:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
-    const switchNode = (
-      <Switch
-        size={sizeKey}
-        checked={checked === true}
-        tabIndex={-1}
-        aria-hidden
-        {...INERT_SPREAD}
-        className="pointer-events-none"
-      />
-    )
+    // 開關外觀的狀態指示(2026-11-27 H41):純視覺 —— checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox),
+    // 這一格 aria-hidden + inert(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節;長相與真的開關同一份 `Switch/switch-track.tsx`)。
+    // 停用不傳:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
+    const switchNode = <SwitchIndicatorTrack size={sizeKey} checked={checked === true} />
 
     return (
       <div
@@ -415,25 +405,10 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // data-prefix-align:同一列的列尾(下方後綴容器、或直接當列尾的 `<ItemSuffix hoverReveal>`)跟前綴對同一條線
           <div data-prefix-align={isBlockAlign ? 'block' : undefined} className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
             {checkbox && (
-              // 2026-07-14 a11y(axe nested-interactive):此 checkbox 是純視覺 indicator —— checked
-              // ARIA state 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
-              // select-all row role="checkbox",見上方「ARIA 單一 owner gate」)。Radix Checkbox 渲
-              // focusable <button role="checkbox">,巢狀在互動 row 內 = axe nested-interactive
-              // violation;tabIndex=-1 不夠(axe-core no-focusable-content 對 tabindex<0 仍回
-              // violation,僅 messageKey 換 notHidden)。aria-hidden 移出 AT tree(消 SR 內外雙重
-              // checkbox 宣告)+ inert 移除 focusability(axe focusDisabled 認 inert → clean pass)。
-              // inert:React 18/19 傳法不同(18 要空字串、19 要 boolean)→ 消費 module scope
-              // INERT_SPREAD 的 runtime 版本判定,見該處註解。
-              <Checkbox
-                size={CHECKBOX_SIZE[sizeKey]}
-                checked={checked === true ? true : checked === 'indeterminate' ? 'indeterminate' : false}
-                color={checkboxColor}
-                disabled={disabled}
-                tabIndex={-1}
-                aria-hidden
-                {...INERT_SPREAD}
-                className="pointer-events-none"
-              />
+              // 純視覺的狀態指示:checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
+              // select-all row role="checkbox",見上方「ARIA 單一 owner gate」)。aria-hidden 移出無障礙樹、inert 移出焦點順序
+              //(可聚焦的勾選框巢在互動列裡 = axe nested-interactive,tabIndex=-1 不夠);長相與真的勾選框同一份 `Checkbox/checkbox-box.tsx`。
+              <CheckboxIndicatorBox size={CHECKBOX_SIZE[sizeKey]} checked={checked ?? false} color={checkboxColor} disabled={disabled} />
             )}
             {StartIcon && (
               <StartIcon

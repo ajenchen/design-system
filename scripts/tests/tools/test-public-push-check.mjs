@@ -4,8 +4,11 @@
 //   紅: 把任一格的判定改成放行(掃描失敗、連不上、逾時)或改成重複送掃 → assert 丟錯、exit 1
 //   綠: 全部情境判對、exit 0;I/O 全是注入的假物件,不連網,重跑結果相同
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { checkOutgoing, headVerdict, outgoingId, pushedCommits, pushedNames, targetsPublic } from '../../tools/public-push-check.mjs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { checkOutgoing, headVerdict, outgoingBundleArgs, outgoingId, pushedCommits, pushedNames, targetsPublic } from '../../tools/public-push-check.mjs'
 
 const A = 'a'.repeat(40)
 const B = 'b'.repeat(40)
@@ -60,6 +63,30 @@ assert.equal((await check([[]])).ok, false, '等不到結論 → 不放行')
 assert.equal(headVerdict([run()], A).state, 'pass', '合併前只認 head,不管當時用哪個分支名推')
 assert.equal(headVerdict([run()], B).state, 'none')
 assert.equal(headVerdict([run({ conclusion: 'failure' })], A).state, 'fail')
+
+// 真的 git:c1 沒掃就推上 origin 的分支,再推 c2 —— 兩筆都要包進去;只補掃已在 origin 的 c1 也包得出來(修前:空 bundle,git exit 128)
+const repo = mkdtempSync(join(tmpdir(), 'public-push-range-'))
+try {
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  const commit = (message) => { git('commit', '-q', '--no-verify', '--allow-empty', '-m', message); return git('rev-parse', 'HEAD') }
+  git('init', '-q')
+  git('update-ref', 'refs/remotes/origin/main', commit('main'))
+  const c1 = commit('c1')
+  git('update-ref', 'refs/remotes/origin/feature', c1)
+  git('update-ref', 'refs/public-push/one', c1)
+  const c2 = commit('c2')
+  git('update-ref', 'refs/public-push/two', c2)
+  const bundled = (ref) => {
+    git(...outgoingBundleArgs(join(repo, 'out.bundle'), [ref]))
+    git('bundle', 'unbundle', join(repo, 'out.bundle'))
+    const args = outgoingBundleArgs('x', [ref])
+    return git('rev-list', '--reverse', ...args.slice(3)).split('\n')
+  }
+  assert.deepEqual(bundled('refs/public-push/two'), [c1, c2], '沒掃就推上去的 c1 漏掉了,裁決卻蓋到整個 PR')
+  assert.deepEqual(bundled('refs/public-push/one'), [c1], '已在 origin 的 head 補掃不了')
+} finally {
+  rmSync(repo, { recursive: true, force: true })
+}
 
 const hook = readFileSync(new URL('../../../.husky/pre-push', import.meta.url), 'utf8')
 assert.match(hook, /^exec node scripts\/tools\/public-push-check\.mjs --remote="\$1" --url="\$2"$/m, 'git 的推送入口要叫這支')

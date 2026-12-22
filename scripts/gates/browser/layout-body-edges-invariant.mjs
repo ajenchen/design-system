@@ -1,27 +1,16 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:672ef5a91cc5
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Layout 「- **Body 垂直 padding**:由容器自己給,本規格不寫值 —— DialogBody 宣告 `data-layout-body="fill"`(對話框擋住頁面 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 1 列那種容器):上 = `tight`;底依最後一個東西,值只住規則 4 表(本規格不重述;有沒有 footer 都是第 1 列 —— 沒有 footer 的對話框維持 48 = user 2026-11-27 T7 甲,出處在規則 4 表後;有完整外框的表格靠邊緣標記 `data-layout-region="bounded"`,DataTable 已帶;最後是撐滿剩下高度的欄位(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)時底給 `loose`、不收尾,Field 根自己帶記號 `data-field-fill`(0.1.0-beta.168 BL-775);實作 `layoutSpace.css`)。」 sha:be1d07a49312
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「其餘的底照 ③ 不收尾:表格區(有框的表格與它的控件列 —— 整頁尺度、沒有 footer 也 `tight`)、清單、條目串、垂直置中的狀態、撐滿剩下高度的欄位(`loose`,③ 第 2 條),以及貼內容的小容器沒有 footer 的那一邊。」 sha:e486f9a4e260
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「**撐滿剩下高度的欄位**是唯一一格只看底的:它是最後一個時,框(含框下的說明 / 錯誤 / 字數)本身就撐到底,底那一邊跟左右一樣 `loose`(④ 不收尾);頂與欄位間距照舊(它仍是控件,在最前面時頂照第 1 條)。」 sha:e486f9a4e260
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 — 拆兩個 distinct 概念 「撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。」 sha:672ef5a91cc5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative) 「**撐滿剩下高度的欄位的記號**(0.1.0-beta.168 BL-775)【AI 推導,工程落地】:同一個理由(欄位是控件、不是 region)不寫 `data-layout-region`,改由 Field 的根在控件登記撐滿時自己帶 `data-field-fill`(`../../components/Field/field.tsx`;登記入口只有一個 —— 公開的 `useFieldFillHeight`,`../../components/Field/field-context.ts`),登記同時讓 Field 長高與帶記號,不會只做一半。」 sha:39e6606647f7
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#範例 5:Dialog body 最後 field → body 底 「DialogBody 是「擋住頁面」的容器(`data-layout-body="fill"`),最後是一般元素時容器自己給 48 —— 是此規則的實作,非 Dialog 例外;最後換成有框的表格時同一個容器給 `loose`(第 2 列);最後的欄位撐滿剩下高度時(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)也給 `loose`(總原則 ④ 不收尾,BL-775)」 sha:fc1b9824ac53
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:672ef5a91cc5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:672ef5a91cc5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:672ef5a91cc5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:672ef5a91cc5
- * @implements-reviewed 2026-12-21: 「pb-0` 已無(Dialog 展示三則 2026-11-27、Popover 篩選浮層 `stories-helpers/scene/status-filter-popover.tsx` 2026-11-29 起改由容器自判);目前仍手寫的只有:整頁示範把表格外距當底的 `mb-[var(--layout-space-loose)]`(app-shell.stories.tsx:185、agent-panel.stories.tsx#TaskListView、data-table.stories.tsx#WithBulkActions / #RoadmapAllInOne / #RoadmapPerfBudget;是外距、不是容器內距)、示範面板分頁內容的 `pb-[var(--layout-space-tight)]`(header-canonical.stories.tsx:179 / :186 / :194 / :253;右側面板分頁範例的附件清單 app-shell.stories.tsx:368 同理 —— 撐滿的容器最後是一串條目,容器認不出一串,底照 ③ 第 3 條手寫,2026-12-11 BL-427)、Steps 步與步之間(steps.tsx:452,不是容器底)、AgentPanel 規格例外(agent-panel.tsx:1099)。」只將 AgentPanel 的行號換成 TaskListView。核對表格外層仍用 mb 設外距，容器如何依最後一個元素判定底部內距不變。
- * @implements-reviewed 2026-12-20: 「pb-0` 已無(Dialog 展示三則 2026-11-27、Popover 篩選浮層 `stories-helpers/scene/status-filter-popover.tsx` 2026-11-29 起改由容器自判);目前仍手寫的只有:整頁示範把表格外距當底的 `mb-[var(--layout-space-loose)]`(app-shell.stories.tsx:185、agent-panel.stories.tsx:1020、data-table.stories.tsx#WithBulkActions / #RoadmapAllInOne / #RoadmapPerfBudget;是外距、不是容器內距)、示範面板分頁內容的 `pb-[var(--layout-space-tight)]`(header-canonical.stories.tsx:179 / :186 / :194 / :253;右側面板分頁範例的附件清單 app-shell.stories.tsx:368 同理 —— 撐滿的容器最後是一串條目,容器認不出一串,底照 ③ 第 3 條手寫,2026-12-11 BL-427)、Steps 步與步之間(steps.tsx:452,不是容器底)、AgentPanel 規格例外(agent-panel.tsx:1099)。」只有 AgentPanel 例外所指的來源行號更新，底部留白的條件與量測維持原判。
- * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,引用改成「app-shell.stories.tsx:368」(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1096)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`)與這個名字的 DS 內部依據(BL-090);本檔 ROLES 早已含 control-row(2026-11-29 BL-081 / 2026-12-03 BL-082),規格是補寫既有判定,引用的五句一字未改,判定不用改
- * @implements-reviewed 2026-12-11: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1099)」因 BL-429 在 agent-panel.tsx 加一行 import(開發提醒改經 dsDevWarn),那一行原封不動移到 1098,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-11: 同段引用的範例行號因 BL-427 在 app-shell.stories.tsx 的 import 多兩行,從「app-shell.stories.tsx:183」改成「app-shell.stories.tsx:185」,指的仍是同一個範例;規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-20: layoutSpace.spec.md「規則 4」「容器自己判」段補撐滿欄位記號 data-field-fill(不是邊緣標記)、範例 5 補撐滿欄位給 loose(0.1.0-beta.168 BL-775);同 PR 判定跟著加:角色 fill-field(量 Field 根的外框、底 loose、記號不實 = 欄位沒撐到底 → 紅)與 --selftest 判定表 fill-field 四格兩面、沒記號的一般欄位照舊 48、欄位下面還空 30px 紅;引用的五句一字未改
- * @implements-reviewed 2026-12-21: 同一段「AgentPanel 規格例外」引用的 agent-panel.tsx 行號因 vis3 包(dc064b96f)在該檔加一行 import(hasSlotContent),那一行原封不動往下移一行,引用跟著改(owner-claims C6 --fix-moved-cites);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-22: 撐滿的欄位那一句補「在 `<Field>` 裡」的範圍(BL-786);記號仍是 `data-field-fill`,本檔判定不用改
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Layout 「- **Body 垂直 padding**:由容器自己給,本規格不寫值 —— DialogBody 宣告 `data-layout-body="fill"`(對話框擋住頁面 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 1 列那種容器):上 = `tight`;底依最後一個東西,值只住規則 4 表(本規格不重述;有沒有 footer 都是第 1 列 —— 沒有 footer 的對話框維持 48 = user 2026-11-27 T7 甲,出處在規則 4 表後;有完整外框的表格靠邊緣標記 `data-layout-region="bounded"`,DataTable 已帶;最後是撐滿剩下高度的欄位(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)時底給 `loose`、不收尾,Field 根自己帶記號 `data-field-fill`(0.1.0-beta.168 BL-775);實作 `layoutSpace.css`)。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「其餘的底照 ③ 不收尾:表格區(有框的表格與它的控件列 —— 整頁尺度、沒有 footer 也 `tight`)、清單、條目串、垂直置中的狀態、撐滿剩下高度的欄位(`loose`,③ 第 2 條),以及貼內容的小容器沒有 footer 的那一邊。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「**撐滿剩下高度的欄位**是唯一一格只看底的:它是最後一個時,框(含框下的說明 / 錯誤 / 字數)本身就撐到底,底那一邊跟左右一樣 `loose`(④ 不收尾);頂與欄位間距照舊(它仍是控件,在最前面時頂照第 1 條)。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 — 拆兩個 distinct 概念 「撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative) 「**撐滿剩下高度的欄位的記號**(0.1.0-beta.168 BL-775)【AI 推導,工程落地】:同一個理由(欄位是控件、不是 region)不寫 `data-layout-region`,改由 Field 的根在控件登記撐滿時自己帶 `data-field-fill`(`../../components/Field/field.tsx`;登記入口只有一個 —— 公開的 `useFieldFillHeight`,`../../components/Field/field-context.ts`),登記同時讓 Field 長高與帶記號,不會只做一半。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#範例 5:Dialog body 最後 field → body 底 「DialogBody 是「擋住頁面」的容器(`data-layout-body="fill"`),最後是一般元素時容器自己給 48 —— 是此規則的實作,非 Dialog 例外;最後換成有框的表格時同一個容器給 `loose`(第 2 列);最後的欄位撐滿剩下高度時(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)也給 `loose`(總原則 ④ 不收尾,BL-775)」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」
  * @gate-contract
  *   保證: 建置好的 Storybook 裡全部 story 逐則開、不抽樣,下面這些入口看得到的每一個會給上下內距的容器:開頁就看得到的;
  *         story 根節點裡每個 aria-haspopup="dialog" 觸發點點開之後的;每個一般按鈕(button / role=button,同一則裡字一樣的只點第一個,
@@ -151,7 +140,7 @@ import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, StoryRenderInstrumentError,
+  INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
 import { bottomWant, classifyBox, FOLLOW_STEP } from './header-content-sides-invariant.mjs'
@@ -388,7 +377,8 @@ export const discoverContainers = () => {
 /** 每一個看得見的邊緣標記:DOM 特徵、裡面第一 / 最後一列離它上 / 下緣多遠(Node 端判標記實不實)。exSel = 例外登記的選擇器(hits:這一區對到哪幾筆,同 probeContainer)。 */
 export const auditRegions = (exSel = []) => {
   const K = window.__layoutKit
-  const ITEMS = '[role=option], [role^=menuitem], [role=treeitem], [role=listitem], li, a[href], button, [data-sidebar="menu-button"]'
+  // [cmdk-item]:Command 的列上有操作鈕時清單是 grid / row(command-row-roles.ts,BL-790)—— 只認 option 會改量到列裡的鈕,清單的上下內距沒了照樣綠
+  const ITEMS = '[role=option], [cmdk-item], [role^=menuitem], [role=treeitem], [role=listitem], li, a[href], button, [data-sidebar="menu-button"]'
   const out = []
   // 清單在捲(CommandList / SelectMenu 有上限)時,第一列量「捲到頂」、最後一列量「捲到底」—— 看的是清單自己的上下留白,不是此刻看得到的範圍
   const scrollers = (el) => [el, ...el.querySelectorAll('*')].filter((n) => n.scrollHeight - n.clientHeight > 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY))
@@ -1198,6 +1188,21 @@ async function openAt(page, origin, notFound, id, density) {
   await installPageKit(page)
 }
 
+/**
+ * 點開一層之後、量之前:動畫跑完、對話框裡看得到的圖到齊(載入成功或失敗都算到)、版面連續 3 格沒有變動,才量(BL-262)。
+ * 檢視器依圖的原尺寸置中縮放 —— 只等動畫時量在縮放之前,同一份建置兩次 `--dump` 的 top 最多差 88px(底不受影響,所以閘一直是綠的)。
+ */
+const openedImagesArrived = () => [...document.querySelectorAll('[role=dialog] img, [role=alertdialog] img')].every((img) => {
+  const r = img.getBoundingClientRect()
+  return img.complete || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth
+})
+async function settleOpened(page, id, density, trigger) {
+  const fail = (kind, what) => new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind, reason: `點「${trigger}」之後 10 秒內${what}` })
+  try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { throw fail('animation', '動畫沒跑完') }
+  try { await page.waitForFunction(openedImagesArrived, null, { timeout: 10_000 }) } catch { throw fail('images', '圖沒到齊') }
+  if (!(await settleAfterInteraction(page, { frames: 3 })).ok) throw fail('not-stable', '版面沒停下來')
+}
+
 async function measureRound(page, extra, exSel) {
   const found = await page.evaluate(discoverContainers)
   const rows = []
@@ -1270,7 +1275,7 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     if (settled === 'shared') { triggerShared.push({ id, density, trigger: label, with: sibling.label }); continue }
     if (settled !== 'dialog') { triggerMisses.push({ id, density, trigger: label }); continue }
     await page.mouse.move(0, 0)
-    try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'animation', reason: `點「${label}」之後 10 秒內動畫沒跑完` }) }
+    await settleOpened(page, id, density, label)
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via: `trigger#${i}`, trigger: label }, exSel)
@@ -1330,7 +1335,7 @@ export const clickAndSee = async ({ sel, menuItem }) => {
     // 選單:先開選單(Radix 在 pointerdown 開),再點第 menuItem 個項目(子選單觸發點、停用的不算)
     if (!el || !el.isConnected) return { detached: true }
     // 選單還開著(上一個項目點了不關,例:勾選項)就不再按 —— Radix 的觸發點按一下是切換,會把它關掉
-    const openMenu = () => [...document.querySelectorAll('[role=menu]')].find((m) => m.getBoundingClientRect().height > 2)
+    const openMenu = () => [...document.querySelectorAll('[role=menu][data-state=open]')].find((m) => m.getBoundingClientRect().height > 2)
     if (!openMenu()) { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' })); await frames() }
     // 左鍵不開、右鍵才開的選單(AgentPanel 入口鈕:左鍵開面板,右鍵 / Shift+F10 開選單)
     if (!openMenu()) { el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })); await frames() }
@@ -1422,7 +1427,7 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
   }
   const measureOpened = async (via, trigger) => {
     await page.mouse.move(0, 0)
-    try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'animation', reason: `點「${trigger}」之後 10 秒內動畫沒跑完` }) }
+    await settleOpened(page, id, density, trigger)
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via, trigger }, exSel)

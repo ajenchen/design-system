@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「水平溢出那一排「使用者剛動到的那一項」一律**置中**,兩端到底時**夾住**(不留空白)」 sha:aa5ccb00ae97
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。」 sha:aa5ccb00ae97
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀」 sha:aa5ccb00ae97
- * @implements-reviewed 2026-12-17: 遮擋那一句改成箭頭實際寬(BL-632 同族,預留寬可為 CSS 長度、揭露時換成 px);判定本來就從捲動容器實際的遮罩讀遮擋寬(maskObstruction),同一個 PR 改成讀瀏覽器算好的值(元素上的字串含 var() / calc()),判定不用改。同一句後半「項目比」「可視寬 − 兩側遮擋」「還寬時改把開頭對齊左側可讀邊(【AI 推導】邊界保護:置中會兩頭都被切,對齊開頭至少讀得到標籤開頭;DS 內目前沒有這麼寬的項目)」一字未改,DS 內沒有這麼寬的項目、本檔不量
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」 sha:aa5ccb00ae97
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」 sha:aa5ccb00ae97
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「水平溢出那一排「使用者剛動到的那一項」一律**置中**,兩端到底時**夾住**(不留空白)」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
+ * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
  * @gate-contract
+ *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁與時間欄把選到的那格捲到中間都直接到位;
+ *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
  *         (滑鼠點半露的項目、方向鍵、⌄ 選單選取、縮放視窗 / 容器變窄)之後,使用者剛動到的那一項
@@ -74,6 +77,8 @@ import {
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
+import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -905,7 +910,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
           const trigger = page.locator(`button[aria-label^="${strip.menu}"]`).first()
           if (await trigger.count() === 0) throw fail(strip.story, `${strip.label} 找不到 ⌄ 觸發鈕(aria-label 開頭「${strip.menu}」)`)
           await trigger.click()
-          const option = page.locator('[role="menu"] [role^="menuitem"]', { hasText: list[ti].label }).first()
+          const option = page.locator('[role="menu"][data-state="open"] [role^="menuitem"]', { hasText: list[ti].label }).first()
           await option.waitFor({ state: 'visible', timeout: 5000 })
           const menuMark = await sync.markOf('選單選取')
           await before()
@@ -1498,8 +1503,61 @@ async function selftest() {
   return ok
 }
 
+// ── 原始碼段:程式捲動看不看「減少動態」(lib/scroll-behavior.ts;箭頭翻頁與時間欄把選到的那格捲到中間)──
+const MOTION_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+
+const NAMES = ['總覽', '需求單', '排程', '附件', '簽核紀錄', '留言', '相關工單', '變更歷程', '通知設定', '權限', '匯出', '封存']
+function Time() {
+  const [value, setValue] = React.useState({ hours: 3, minutes: 0, seconds: 0 })
+  return <div style={{ height: 163, display: 'flex' }}><TimeColumns value={value} onChange={setValue} /></div>
+}
+const CASES: Record<string, () => React.ReactNode> = {
+  tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
+  time: () => <Time />,
+}
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** 捲動容器 = 從 inner 往上第一個真的捲得動的祖先;掛上記號給 traceMove 用 */
+const markScroller = async (page, inner, axis) => {
+  const found = await page.evaluate(([sel, x]) => {
+    for (let el = document.querySelector(sel); el; el = el.parentElement) {
+      const room = x ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight
+      if (room > 1 && /auto|scroll/.test(getComputedStyle(el)[x ? 'overflowX' : 'overflowY'])) { el.setAttribute('data-traced', ''); return true }
+    }
+    return false
+  }, [inner, axis === 'x'])
+  if (!found) throw new InstrumentError(`找不到 ${inner} 的捲動容器`)
+}
+const MOTION_ROWS = [
+  ...motionRows({ id: 'arrow-motion', group: 'motion', show: 'tabs', what: '分頁的溢出箭頭翻頁', move: async ({ page }) => {
+    await markScroller(page, '[role="tab"]', 'x')
+    return traceMove(page, '[data-traced]', 'scrollLeft', () => page.click('button[aria-label="向右捲動"]'))
+  } }),
+  ...motionRows({ id: 'time-motion', group: 'motion', show: 'time', what: '時間欄選另一個時', move: async ({ page }) => {
+    await markScroller(page, '[role="option"]', 'y')
+    return traceMove(page, '[data-traced]', 'scrollTop', () => page.locator('[role="listbox"]').first().locator('[role="option"]').nth(5).click())
+  } }),
+]
+const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
+const MOTION_MUTANTS = [
+  alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
+  alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
+]
+
 // 比真實路徑(lib/direct-run.mjs):經符號連結叫的時候只比字串會什麼都不跑、exit 0
 if (isDirectRun(import.meta.url)) {
+  // 原始碼段先跑(不需要 storybook 建置);`--source` 只跑這段
+  if (!ARGS.includes('--source')) requireStorybookBuild(path.join(STATIC, 'index.json')) // 缺建置就照舊馬上結束,不先開瀏覽器
+  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: ARGS.includes('--selftest') })
+  if (sourceExit || ARGS.includes('--source')) process.exit(sourceExit)
   try {
     if (ARGS.includes('--selftest')) {
       const ok = await selftest()

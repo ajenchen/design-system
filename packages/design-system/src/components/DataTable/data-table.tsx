@@ -15,6 +15,7 @@
 // M21 retract:filter-value-picker.tsx 1 consumer → 2026-05-03 inline 回 panel(上列 2026-07-14
 //   @internal 拆檔非 M21 迴轉:非 public 抽象,file-size hard cap 驅動,consumer 仍只見 panel)。
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { createPortal, flushSync } from 'react-dom'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -1181,7 +1182,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
  * 載入中(`loading`)、表格高度隨內容又沒分頁時,骨架畫幾列(BL-723;規則住 data-table.spec.md「十三、狀態處理職責邊界」)。
  * 10 = Fluent UI ShimmeredDetailsList `SHIMMER_INITIAL_ITEMS = 10`
  *(https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react/src/components/DetailsList/ShimmeredDetailsList.base.tsx)、
- * AG Grid 37 loading rows 預設 10 列(https://www.ag-grid.com/react-data-grid/loading-rows/)、另一家 v3 預設每頁 10 筆時 10 列
+ * AG Grid 37 loading rows 預設 10 列(https://www.ag-grid.com/react-data-grid/loading-rows/)、`material-react-table` v3 預設每頁 10 筆時 10 列
  *(`Math.min(pageSize, 20)`,https://raw.githubusercontent.com/KevinVandy/material-react-table/v3/packages/material-react-table/src/hooks/useMRT_TableInstance.ts);
  * 有分頁 / 有高度上限時不用這個數(見 renderLaneBody 的 loadingHeight)。
  */
@@ -2746,6 +2747,7 @@ function DataTableInner<TData extends RowData>(
 
   // Refs
   const tableRef = React.useRef<HTMLDivElement | null>(null)
+  const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
   const bodyRef = React.useRef<HTMLDivElement>(null)
   const centerHeaderRef = React.useRef<HTMLDivElement>(null)
   const centerBodyRef = React.useRef<HTMLDivElement>(null)
@@ -2763,10 +2765,13 @@ function DataTableInner<TData extends RowData>(
    * 不用 `scrollbar-gutter: stable`:那會在沒有捲軸時也永久預留 15px,content-fit 看起來像恆有捲軸
    * (舊決策的理由成立);動態量測兩者兼顧。
    *
-   * 世界級對照(2026-09-03 讀 v33.3.2 第一手原始碼,經跨模型獨立取證):
+   * 世界級對照(2026-09-03 讀 AG Grid v33.3.2 第一手原始碼,經跨模型獨立取證;
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyComp.ts#L28-L60、
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/headerRendering/cells/column/headerCellCtrl.ts#L428、
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135):
    * **結構性免疫來自「寬度只算一次」,不是來自「把 header 塞進捲動容器」** —— 這兩件事
    * 是分開的,先前這段註解把它們綁在一起是錯的:
-   * - 對照的那一代(2026-09 時的 v33.3.2,見 data-table.spec.md「對照基準的版本政策」)的 header **就是獨立 viewport**,由 `GridBodyScrollFeature`
+   * - AG Grid v33.3.2(2026-09 時對照的那一代,見 data-table.spec.md「對照基準的版本政策」)的 header **就是獨立 viewport**,由 `GridBodyScrollFeature`
    *   同步 `scrollLeft`(跟我們一樣);而欄寬同時只算一次存進 `AgColumn.actualWidth`
    *   (唯一寫入口 `setActualWidth`,進門先夾 min 再夾 max),`HeaderCellCtrl.setupWidth` 與
    *   `CellPositionFeature.onWidthChanged` 各自訂閱同一個 `widthChanged`、各自讀同一個
@@ -2778,9 +2783,11 @@ function DataTableInner<TData extends RowData>(
    *   兩者都與能不能對齊無關,只改變捲軸的視覺落點。spec.md:139 一直寫對,是這段註解沒同步。
    * 亦即:我們現在的「算一次 + 兩邊寫同一個整數 + spacer 補 header 內容寬」就是 v33 的模型本身,
    * 不需要為了對齊去改捲動容器結構。詳 spec 不變條件 (6)(7)。
-   * 同型做法(隱藏原生捲軸 + header 尾端補等寬):
-   * `GridScrollbarFillerCell`(寬 = `var(--DataGrid-hasScrollY) * var(--DataGrid-scrollbarSize)`)、
-   * `width -= getScrollbarWidth()`。
+   * 另兩家同型前例(隱藏原生捲軸 + header 尾端補等寬):MUI X DataGrid 的 `GridScrollbarFillerCell`
+   * (寬 = `var(--DataGrid-hasScrollY) * var(--DataGrid-scrollbarSize)`,
+   * https://github.com/mui/mui-x/blob/v8.5.0/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L767-L768)、
+   * Handsontable 表頭浮層的 `width -= getScrollbarWidth(rootDocument)`
+   * (https://github.com/handsontable/handsontable/blob/15.3.0/handsontable/src/3rdparty/walkontable/src/overlay/top.js#L195-L197)。
    */
   // 2026-12-13 BL-011 第 2 步:上面說的縱軸補償(`hScrollbarGutter`,釘選區的透明讓位下邊框)已退場 —— 三區在同一個直向捲動盒裡,
   // 可視列高天生相等;水平捲軸改成表身下方一整條原生代理(見 BODY)。代理的厚度 = 這台機器的傳統捲軸厚度(探針量,overlay 捲軸 = 0)。
@@ -2792,8 +2799,9 @@ function DataTableInner<TData extends RowData>(
    * Header 內容尾端要補的 spacer 寬 = center body 垂直捲軸佔掉的寬度。
    * **不是 padding,是內容寬**:欄寬已是絕對值,加寬容器不會改變欄寬,只會延長可捲動內容 ——
    * 這樣 header 與 body 的水平捲動範圍才相等(否則捲到最右端 header 會少 15px 而落後)。
-   * 算式:
-   * `if (relevantWidth === 0 && verticalScrollShowing) totalWidth += getScrollbarWidth()`。
+   * 這就是 AG Grid v33 `CenterWidthFeature` 的 `addSpacer`:
+   * `if (relevantWidth === 0 && scrollVisibleSvc.verticalScrollShowing) totalWidth += scrollVisibleSvc.getScrollbarWidth()`
+   * (https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/centerWidthFeature.ts#L48-L53)。
    */
   const [vScrollbarSpacer, setVScrollbarSpacer] = React.useState(0)
   /** 單盒結構:表頭(在捲動盒裡黏頂)的高 —— 盒高要加上它、直向代理捲軸從它下緣開始(AG `.ag-body-vertical-scroll-start-spacer`)。 */
@@ -2891,8 +2899,9 @@ function DataTableInner<TData extends RowData>(
    * 不一定改到內容盒 —— 表身不限高時水平捲軸只改外框高 —— 所以表身另有一支看外框的),它在一次手勢裡本來就不會變,快取不會失準。
    *
    * 同檔 `measureScrollbarGutters` 那段早就記過同一類病(「原本無依賴 → 每次 render 都讀 clientWidth/offsetHeight(強制 layout)」),
-   * 這裡是把剩下的四個讀取點一起收乾淨:
-   * `onVScroll` 在捲動事件裡把 `scrollTop` 記進 `nextScrollTop`,畫列時讀那個記錄,不回頭問 DOM。
+   * 這裡是把剩下的四個讀取點一起收乾淨。世界級對照:AG Grid 33.3.2 的 `onVScroll` 也是在捲動事件裡把 `scrollTop` 記進
+   * `nextScrollTop`,畫列時讀那個記錄,不回頭問 DOM
+   * (https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L255-L273 / #L396-L400)。
    */
   const scrollGeomRef = React.useRef({ height: 0 })
   // 空表(2026-11-26,產品 canary 回報 C2;data-table.spec.md「空表」):表身只畫中間區那一格、左右釘選面板不畫,
@@ -4179,8 +4188,9 @@ function DataTableInner<TData extends RowData>(
   /**
    * 欄寬:**算一次**,header 與 body 共用同一組整數(見 `distributeColumnWidths` 的說明)。
    * 這個 Map 是欄寬的唯一真相源,兩邊各自「讀」它、
-   * 沒有任何一邊自己重算分配(對照的實作 v33.3.2 是 `HeaderCellCtrl.setupWidth` 與 `CellPositionFeature.onWidthChanged`
-   * 各自訂閱同一個 `widthChanged`;我們是 React 受控渲染讓兩棵 DOM 在同一次 commit 讀同一個 Map,
+   * 沒有任何一邊自己重算分配(AG Grid v33.3.2 是 `HeaderCellCtrl.setupWidth` 與 `CellPositionFeature.onWidthChanged`
+   * 各自訂閱同一個 `widthChanged`,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/headerRendering/cells/column/headerCellCtrl.ts#L428、
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L117-L135;我們是 React 受控渲染讓兩棵 DOM 在同一次 commit 讀同一個 Map,
    * 對 React 而言更強 —— 不可能有一邊漏訂閱)。
    *
    * **三個區都要進來**(2026-09-03 跨模型對照 v33 原始碼後補上釘選區):v33 的
@@ -4385,10 +4395,13 @@ function DataTableInner<TData extends RowData>(
    * 維持原高,同一列在三區錯開。虛擬捲動更糟:`vr.start` 全由 center 的量測推出,pinned 區比 center
    * 高的那幾列會直接壓到下一列的位置。
    *
-   * 這題的模型是「**算一次、廣播給該列的所有 GUI**」:`rowAutoHeightService`
+   * AG Grid v33 對這題的模型是「**算一次、廣播給該列的所有 GUI**」:`rowAutoHeightService`
    * 取該列所有 autoHeight 欄的 max 收斂成一個純量存進 `rowNode.rowHeight`,再由
    * `rowCtrl.onRowHeightChanged()` 推給 `allRowGuis`(同一列最多 4 份 GUI:左釘選 / 中間 / 右釘選 /
-   * full-width)。關鍵是 **max 跨區取**(`visibleColsService` 的 autoHeight 欄集合不分區)。
+   * full-width)。關鍵是 **max 跨區取**(`visibleColsService` 的 autoHeight 欄集合不分區)
+   * (https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/row/rowAutoHeightService.ts#L32-L75、
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/row/rowCtrl.ts#L1551-L1567、
+   * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/columns/visibleColsService.ts#L81)。
    * 這裡照同一個模型。
    *
    * **量測為什麼不會自我激發**:先把上一輪寫上去的 inline height **整批清掉**,強制一次 reflow
@@ -4922,7 +4935,8 @@ function DataTableInner<TData extends RowData>(
       //
       // (2) **四家沒有任何一家讓選取格的空白處變成死區。** AG Grid 聚焦該 cell(原始碼註解逐字
       //     「we need to make sure the cell wrapping that checkbox is focused」)、MUI X 該 cell
-      //     出現 focus outline、rdg 該 cell 變 active、第四家直接選列(整格無命中測試)。
+      //     出現 focus outline、rdg 該 cell 變 active、Glide Data Grid 直接選列(整格無命中測試;
+      //     https://github.com/glideapps/glide-data-grid/blob/v6.0.3/packages/core/src/data-editor/data-editor.tsx#L1737-L1793)。
       //
       // (3) **我把 MUI 那句註解讀反了。** `useGridRowSelection.ts` 的
       //     「click on checkbox should not trigger row selection」住在 `handleRowClick` 裡,
@@ -5262,8 +5276,9 @@ function DataTableInner<TData extends RowData>(
           // v2/v3 取代;2026-09-04 陰影再改 1px 偽元素,見 data-table.css),不佔 layout
           // (per user 轉述:在 cell 內容起始位置不變前提)→ 視覺 4 邊 grid line 由
           // row border + 相鄰 cell 合成 → overlay outline:-1px 壓 cell border line。
-          // Field naked edit border 仍 own(per Field SSOT)— 編輯時 Field 自帶 border 1px,
-          // 跟 cell 4 邊 inset divider 視覺相疊(同 pixel)= 1 line visual,不雙線。
+          // Field naked edit border 仍 own(per Field SSOT)— 編輯時 Field 自帶 border 1px、撐滿整格:
+          // 只有右邊跟本格的右格線是同一個 pixel(線蓋線);左邊緊貼鄰格的右格線、下邊緊貼列分隔線,各差 1px
+          // (2026-12-22 實量:格 117–317、鄰格右線 116–117;格底 123.59、列分隔線 123.59–124.59)。
           inlineEdit && 'dtCellGrid',
           onEditableCellClick && 'cursor-pointer',
           cellShowsEditableHover && nakedCellEditableDisplayHover,  // editable cell view hover affordance(可編輯就出,含有連結的網址格)
@@ -5349,12 +5364,15 @@ function DataTableInner<TData extends RowData>(
   }
 
   // ── L2 Selection helpers ──
-  // 可見列 id 序列的鍵:rows 換身分(重新載入 / 排序 / 編輯回填)但 id 序列沒變時鍵不變,Set 與下面的 filter effect 都只跟著鍵走。
+  // 通過篩選的列 id 的鍵:列模型換身分(重新載入 / 編輯回填)但這組 id 沒變時鍵不變,Set 與下面的 filter effect 都只跟著鍵走。
+  // 讀篩選後、分頁與展開之前的列模型(`flatRows` 含每一層子列),不讀畫面上的列(`rows`):收合的子列、別頁的列都還通過篩選,不能因為此刻看不到就清掉它們的選取
+  // (data-table.spec.md「L5:分頁」:跨頁已選 ids 翻頁不清除;L2 七:只有被篩掉的才清)。
   // Set 必須只依賴鍵、不能依賴 rows:useControllable 的 setter 在 controlled 模式下**無條件**呼叫 onSelectionChange,
   // Set 若跟著 rows 換身分,filter effect 就會在每次 rows 換身分時把同一份 selection 再回報 consumer 一次。
   // 所以 Set 直接從鍵解回來;鍵用 JSON 而不是 join(','):id 含逗號或空字串時 join 會把不同的 id 序列編成同一把鍵。
-  const visibleRowIdsKey = React.useMemo(() => JSON.stringify(rows.map(r => r.id)), [rows])
-  const visibleRowIdsSet = React.useMemo(() => new Set<string>(JSON.parse(visibleRowIdsKey) as string[]), [visibleRowIdsKey])
+  const filteredFlatRows = table.getFilteredRowModel().flatRows
+  const filteredRowIdsKey = React.useMemo(() => JSON.stringify(filteredFlatRows.map(r => r.id)), [filteredFlatRows])
+  const filteredRowIdsSet = React.useMemo(() => new Set<string>(JSON.parse(filteredRowIdsKey) as string[]), [filteredRowIdsKey])
 
   // 對齊 spec L2 七、Filter 套用 → filtered-out selected rows 預設清掉
   React.useEffect(() => {
@@ -5362,10 +5380,10 @@ function DataTableInner<TData extends RowData>(
     setSelection(prev => {
       // all 模式 = 「全部符合當前 filter」→ 不清(excluded 留著,被 filter 掉的 excluded 列無害)
       if (prev.mode === 'all') return prev
-      const filtered = prev.ids.filter(id => visibleRowIdsSet.has(id))
+      const filtered = prev.ids.filter(id => filteredRowIdsSet.has(id))
       return filtered.length === prev.ids.length ? prev : { mode: 'include', ids: filtered }
     })
-  }, [visibleRowIdsKey, enabled, preserveSelectionOnFilter, visibleRowIdsSet, setSelection])
+  }, [filteredRowIdsKey, enabled, preserveSelectionOnFilter, filteredRowIdsSet, setSelection])
 
   // Visible 可選 row IDs(扣除 disabled)
   const selectableVisibleIds = React.useMemo(() => {
@@ -6811,9 +6829,9 @@ function DataTableInner<TData extends RowData>(
   // 擇一留捲動區:它捲得動,而 Cmd/Ctrl+A、Esc 從它冒泡到根節點的 onKeyDown 照樣生效(2026-12-08 實測;Esc 與焦點在勾選框上時同一條:
   // 根節點的 Esc 層是 `self`,放在對話框裡時這一下先關對話框)—— 根節點能做的它都做得到。
   // 世界級同向:一個元件一個容器層停點、停點落在內容上 —— W3C APG grid「Only one of the focusable elements contained by the grid is included
-  // in the page tab sequence」(https://www.w3.org/WAI/ARIA/apg/patterns/grid/);MUI X(https://github.com/mui/mui-x)根節點不可聚焦,捲動盒在 Firefox 還特地設 tabIndex -1
-  // 擋掉瀏覽器自動停點(@mui/x-data-grid 8.5.0 esm/hooks/features/virtualization/useGridVirtualScroller.js `getScrollerProps` 的
-  // `tabIndex: platform.isFirefox ? -1 : undefined`),停點在格上。跳過的做法照 AG Grid 的 tab guard:按 Tab 當下改掉邊界上的停點 / 焦點,
+  // in the page tab sequence」(https://www.w3.org/WAI/ARIA/apg/patterns/grid/);MUI X 根節點不可聚焦,捲動盒在 Firefox 還特地設 tabIndex -1
+  // 擋掉瀏覽器自動停點(8.5.0 `getScrollerProps` 的 `tabIndex: platform.isFirefox ? -1 : undefined`,
+  // https://github.com/mui/mui-x/blob/v8.5.0/packages/x-data-grid/src/hooks/features/virtualization/useGridVirtualScroller.tsx#L721-L723),停點在格上。跳過的做法照 AG Grid 的 tab guard:按 Tab 當下改掉邊界上的停點 / 焦點,
   // 讓瀏覽器預設的 Tab 跳過它(原始碼註解「to avoid the browser tabbing to the tab guard from inside the component」,
   // https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/widgets/tabGuardCtrl.ts#L256-L289;
   // 要把焦點送出容器時先聚焦邊界那一格,同檔 #L312-L331 `forceFocusOutOfContainer`)。
@@ -6875,7 +6893,7 @@ function DataTableInner<TData extends RowData>(
   // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
   const tableContent = (
     <div
-      ref={(el) => { tableRef.current = el; if (typeof ref === 'function') ref(el); else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el }}
+      ref={composedTableRef}
       data-table-size={size}
       data-data-table-outer  // anchor for RowDragHandle Portal getBoundingClientRect (M25 invariant: outer 一定存在)
       // 邊緣標記(2026-11-17 A102):表格外框完整 = bounded region 的邊緣(layoutSpace.spec.md「region 子分類」bounded、規則 4 第 2 列)。

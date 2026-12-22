@@ -16,6 +16,7 @@
 //        a. step 的 `if:` 正好是 `matrix.<鍵> == '<值>'`:只有那個值的格子該跑(要 success),其餘格子本來就不跑那一步;
 //        b. 分片:CI 那一行 = 計畫指令 + ` --shard="$VAR"`、VAR 綁 matrix 的一個鍵、那個鍵的值正好是 0/n … n-1/n,而且那支腳本在 SHARD_PARTITIONS
 //           (分片的聯集 = 不分片的全掃,出處寫在表裡)→ 每一格都要讀回、step 都要 success,少一格 = 沒掃完。
+//        c. CI 只列配對測試、測試第一步用 runGateBaseline 跑同一條指令(同樣的參數):那一步 success = 那條指令對真實原始碼跑過而且綠(withPairedBaselines)。
 //   5. job 清單讀不完整(total_count 對不上)、篩選沒生效(回來的 head_sha 不對)→ 量不到,不接受(M37 第八種形狀)。
 //   6. CI 驗的就是稽核那棵樹(2026-12-07 規格核對 gates 非必修 8:舊版只比 head_sha、不看 event):
 //      push / workflow_dispatch 簽出的就是 head_sha(預設簽出 = GITHUB_SHA);pull_request 簽出的是 refs/pull/N/merge(head 併進「觸發當下」的
@@ -34,6 +35,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { ciSteps } from '../gates/static/ci-steps-for-changes.mjs'
+import { gateBaselineCommands } from './script-placement.mjs'
 
 // shell 續行(行尾 `\` + 換行)先接成一行,再把空白收成一格
 const norm = (value) => String(value ?? '').replace(/\\\r?\n/g, ' ').replace(/\s+/g, ' ').trim()
@@ -89,6 +91,19 @@ function equivalentForms(line, packageScripts) {
   const alias = NPM_RUN.exec(norm(line))
   if (alias && typeof packageScripts?.[alias[1]] === 'string') forms.add(norm(`${packageScripts[alias[1]]}${alias[2] ? ` ${alias[2]}` : ''}`))
   return forms
+}
+
+const PAIRED_TEST = /^node (scripts\/tests\/[A-Za-z0-9_./-]+\.mjs)$/
+/**
+ * 規則 4c:CI 只列配對測試時,測試原始碼裡 runGateBaseline(<字面參數陣列>) 跑的那條指令也算這一步跑過 ——
+ * runGateBaseline 用同一組參數對真實原始碼跑閘本身,結束碼非 0 就讓測試紅(scripts/lib/gate-selftest-meta.mjs)。
+ * 哪些參數算數只認 gateBaselineCommands 讀得出的字面陣列;讀不出 = 不加,那條指令照舊不能由 CI 作證。純函式。
+ */
+export function withPairedBaselines(commands, readTest) {
+  return commands.flatMap((line) => {
+    const paired = PAIRED_TEST.exec(norm(line))
+    return paired ? [line, ...gateBaselineCommands(readTest(paired[1])).map((argv) => `node ${argv.join(' ')}`)] : [line]
+  })
 }
 
 /** matrix 的維度鍵(include / exclude 不是維度)。 */
@@ -325,7 +340,9 @@ export function loadCiAttestationContext(repoRoot) {
   const workflowFile = automation.ciWorkflow.file
   const yaml = createRequire(resolve(repoRoot, 'package.json'))('yaml')
   const doc = yaml.parse(readFileSync(resolve(repoRoot, '.github/workflows', workflowFile), 'utf8'))
-  const steps = ciSteps(doc, { keepPrep: true }).map((step) => ({ ...step, checkout: jobCheckoutKind(doc?.jobs?.[step.job]) }))
+  const readTest = (path) => { try { return readFileSync(resolve(repoRoot, path), 'utf8') } catch { return '' } }
+  const steps = ciSteps(doc, { keepPrep: true }).map((step) => ({
+    ...step, commands: withPairedBaselines(step.commands, readTest), checkout: jobCheckoutKind(doc?.jobs?.[step.job]) }))
   const packageScripts = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8')).scripts ?? {}
   return { steps, packageScripts, workflowFile, repository: automation.repository }
 }

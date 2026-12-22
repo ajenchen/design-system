@@ -2,8 +2,8 @@
 name: consumer-feedback-triage
 description: 收到下游 / 消費者(產品 repo、範本、其他 session)對設計系統的回報時的收件分流 —— 逐字存原文、逐條查證每一句事實、分類(不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI·UX 真取捨)、每條寫根因、去重與同族合併;能從既有規格或 user 已決推得出的自己定、bug 照工作流程直接修,只有產品 / UI / UX 真取捨進批次決策頁。Invoke via /consumer-feedback-triage,或 UserPromptSubmit 注入「下游 / 消費者回報 → 收件分流」時,或 user 說「workspace 回報」「下游的問題」「消費者回饋」「上游清單請查證」。
 ---
-<!-- @implements AGENTS.md#遇不確定時的協議 「**grep 既有**(30 秒)→ **讀近親 spec.md** → **仍有真選擇才停下問** user」 sha:e11a3b349b28 -->
-<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c -->
+<!-- @implements AGENTS.md#遇不確定時的協議 「**grep 既有**(30 秒)→ **讀近親 spec.md** → **仍有真選擇才停下問** user」 -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 -->
 
 # Consumer Feedback Triage — 下游回報收件分流
 
@@ -98,7 +98,7 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
 
 - 內容:每條判定、事實更正(哪句不實、正確的是什麼,附 檔:行)、它現在該做什麼(維持暫時做法 / 新版後拿掉 / 改用某個既有寫法)。不得含 user 尚未核准的產品決定。
 - 時機(workspace 端 2026-11-26 轉達的回報節奏;第 (3) 種 2026-12-11 依 BL-110 加):只在三種時候傳訊 —— (1) 新版上 npm 並讀回一致:確切版號 + 本版修好、會影響它暫時做法的編號;(2) 需要它改程式時(API 改名、規則變嚴);(3) 已對它預告過版本的項目改了排程(Step 6):編號 + 新版號或「不再預告」。查證結果與決策進度不逐條回傳。
-- 傳輸(本段的工具名照登記這兩支 hook 的那個 provider 寫;別的 provider 用它自己列出 / 傳訊的對等工具):本機桌面 session 第一步就走 `ListAgents` → `SendMessage to <列出的名字>`(遠端 session 的傳訊工具在本機桌面一定回 `elevated_session_untrusted_device`,寫入前由 `check_session_message_route.sh` 擋下並指路,2026-12-19 BL-718;判準量 session 本身的入口,不看名字);交接筆記的傳訊管道照這樣寫。雲端 session 先用來訊框裡寫的回覆方式。被拒(例:`elevated_session_untrusted_device`)→ 先 `ListAgents`,再用它列出的名字 `SendMessage`(`to` 照列出的名稱寫,例:`"tt"`);兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳,並在回覆寫明兩條各自的錯誤(工具名 + 錯誤原文)。這是 M36(b') 第 3 問「有沒有已驗證可通的等價傳輸」在傳訊上的答案;前提與實測出處 → `governance/memory/reference_auto_mode_sandbox_boundaries.md` 第六節同一症狀那一列。被拒之後(往回看幾輪 = `stop_self_audit.sh` 的 `PEER_RELAY_WINDOW_TURNS`)還沒依序試過這兩條就請 user 貼 / 轉傳 —— 沒試、只 `ListAgents` 沒重送、順序反了、或之後已經送成功 —— 由 `stop_self_audit.sh` Mechanism 10 擋(2026-12-14 BL-515);寫明兩條各自的錯誤那一半它不判,照本句做。
+- 傳輸(本段的工具名只有一家 provider 有;管傳訊的 hook 別家也登記了,但別家沒有這幾個工具名、不會觸發,用它自己列出 / 傳訊的對等工具):本機桌面 session 第一步就走 `ListAgents` → `SendMessage to <列出的名字>`(遠端 session 的傳訊工具在本機桌面一定回 `elevated_session_untrusted_device`,寫入前由 `check_session_message_route.sh` 擋下並指路,2026-12-19 BL-718;判準量 session 本身的入口,不看名字);交接筆記的傳訊管道照這樣寫。雲端 session 先用來訊框裡寫的回覆方式。被拒(例:`elevated_session_untrusted_device`)→ 先 `ListAgents`,再用它列出的名字 `SendMessage`(`to` 照列出的名稱寫,例:`"tt"`);兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳,並在回覆寫明兩條各自的錯誤(工具名 + 錯誤原文)。這是 M36(b') 第 3 問「有沒有已驗證可通的等價傳輸」在傳訊上的答案;前提與實測出處 → `governance/memory/reference_auto_mode_sandbox_boundaries.md` 第六節同一症狀那一列。被拒之後(往回看幾輪 = `stop_self_audit.sh` 的 `PEER_RELAY_WINDOW_TURNS`)還沒依序試過這兩條就請 user 貼 / 轉傳 —— 沒試、只 `ListAgents` 沒重送、順序反了、或之後已經送成功 —— 由 `stop_self_audit.sh` Mechanism 10 擋(2026-12-14 BL-515);寫明兩條各自的錯誤那一半它不判,照本句做。
 
 ### Step 8 — 紀錄
 

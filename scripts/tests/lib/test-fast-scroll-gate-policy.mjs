@@ -7,13 +7,9 @@
  * 已知會紅的必須紅、已知該綠的必須綠。數字來源是 GitHub Actions 的 job log,逐筆註明 commit。
  *
  *   node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」 sha:30293ad48954
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替」 sha:2c5cb4c1a1a2
- * @implements-reviewed 2026-12-20: 持續空白段的兩面對照表只把那一列標成「2026-12-17 到 2026-12-20 的現行」;單位與判準沒動,本檔不用改
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
- * @implements-reviewed 2026-12-17: 「持續空白」對照組表 AG Grid 那一列補一手出處(「本機用 `ag-grid-react` 37.0.0 建的對照頁」與原始碼網址);本檔引的那一句(只有舊單位 = 儀器失效)沒動,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -1484,7 +1480,7 @@ for (const row of AA_TABLE) {
 {
   // 可達性:閘真的用 lib 的 A/A(呼叫點不含 import)
   const sites = Object.fromEntries(['aaNoise', 'combineWithAA', 'roundOrderOf'].map((n) => [n, countCallSites(gateSrc0, n)]))
-  const addsAA = /BUILDS\.push\(\{ label: AA_LABEL, dir: refBuild\.dir, aa: true \}\)/.test(gateSrc0)
+  const addsAA = /BUILDS\.push\(\{ \.\.\.refBuild, label: AA_LABEL, aa: true \}\)/.test(gateSrc0)
   const ok = Object.values(sites).every((c) => c >= 1) && addsAA
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} 可達性:A/A ${Object.entries(sites).map(([n, c]) => `${n} ${c} 個`).join('、')}呼叫點;有 --ref 時自動加 A/A 那份建置 ${addsAA ? '是' : '否'}`)

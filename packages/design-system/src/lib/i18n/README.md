@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 45 個 componentKey、465 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 46 個 componentKey、469 個鍵(其中 75 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -126,11 +126,12 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadingText` · `removalAnnouncement()` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
 | `sheet` | `close` |
 | `sidebar` | `overlayTitle` · `resizeHandle` · `toggleAriaLabel` · `trigger` |
+| `slider` | `maximum` · `minimum` · `thumb()` |
 | `split-button` | `more` |
 | `steps` | `statusCompleted` · `statusCurrent` · `statusError` · `statusReachable` · `statusUpcoming` · `stepPosition()` |
 | `tabs` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
 | `tag` | `remove()` |
-| `time-picker` | `clear` · `confirm` · `hour` · `minute` · `now` · `panelLabel` · `period` · `second` |
+| `time-picker` | `clear` · `confirm` · `hour` · `minute` · `now` · `nowDisabledReason` · `panelLabel` · `period` · `second` |
 | `toast` | `announcementSeparator` · `containerAriaLabel` |
 | `toolbar` | `more` |
 | `tree-view` | `blocked()` · `collapse` · `expand` · `instructions` · `moreActions` · `moved()` · `movedInside()` · `movedOut()` · `moveDown` · `moveInside` · `moveOut` · `moveUp` · `stepProxyCompleted` · `stepProxyError` |

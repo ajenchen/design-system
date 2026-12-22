@@ -1,11 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「外框只圍**格子區**」 sha:0e4235088f67
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「- **工具列 → 格子區 = `tight`**」 sha:0e4235088f67
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「工具列兩端預設對齊格子區兩緣(第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣」 sha:0e4235088f67
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」 sha:f5efeb21f57f
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」 sha:ba6c438b4186
-// @implements-reviewed 2026-12-11: BL-384 改的是「間距」那條元件內變數的列舉方式(改成以 CALENDAR_GEOMETRY_STYLE 為準、「本處不逐一列舉」),日期框 24 × 24、離格頂 4、離格左 4 與本檔量的像素都沒變,判定不用改
-// @implements-reviewed 2026-12-12: BL-284 在「工具列」標題那條加了「量到的是系統 UI 字型」與「上面的字寬只對量的那個字型成立」兩句(字型註記與雲端 Linux Chromium 量到 en-US 日 158),「一列 `sm` 控件,在格子區的框外」沒變,本檔 T1 量的控件高與位置判定不用改
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「外框只圍**格子區**」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「- **工具列 → 格子區 = `tight`**」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「工具列兩端預設對齊格子區兩緣(第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」
 /**
  * @gate-contract
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):

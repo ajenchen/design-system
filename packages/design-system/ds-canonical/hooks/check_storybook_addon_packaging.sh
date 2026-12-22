@@ -10,13 +10,14 @@
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「addon 主檔(`.storybook/addons/*/` + `packages/storybook-config/addons/*/`)import `./utils/*` 等 relative subdir 但對應 dir 沒一起 ship」 sha:929f7d403403
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Storybook addon preset 必為合法 ESM**」 sha:929f7d403403
-# @implements-reviewed 2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，套件的相對匯入和 ESM 驗證不變。
-# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「addon 主檔(`.storybook/addons/*/` + `packages/storybook-config/addons/*/`)import `./utils/*` 等 relative subdir 但對應 dir 沒一起 ship」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Storybook addon preset 必為合法 ESM**」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
 
 set -uo pipefail
 INPUT=$(cat 2>/dev/null) || {
@@ -51,12 +52,13 @@ if ! grep -qE '/(\.storybook|storybook-config)/addons/[^/]+/[a-zA-Z]+\.(ts|tsx)$
 
 CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
+CONTENT=$(governance_real_markers "$CONTENT")
 
 # Escape clause
 if grep -qE '@addon-subdir-skip:' <<<"$CONTENT"; then exit 0; fi
 
-# Find relative subdir imports `./<dir>/*`
-RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "from[[:space:]]+['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^from[[:space:]]+['\"]\./([^/]+)/.*['\"]\$|\\1|" | sort -u)
+# Find relative subdir imports `./<dir>/*`:`… from './x/y'`、只求副作用的 `import './x/y'`、動態 `import('./x/y')` 三種寫法
+RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "(from[[:space:]]*|import[[:space:]]*\(?[[:space:]]*)['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^[^'\"]*['\"]\./([^/]+)/.*\$|\\1|" | sort -u)
 
 [ -z "$RELATIVE_IMPORTS" ] && exit 0
 
@@ -82,7 +84,7 @@ $(printf '%b' "$MISSING")
     才抓到 ds-devmode 搬家漏帶 utils/ 6 files(燒 6 prior iterations debug)。
 
   修方向:
-    1. Copy 缺漏 dir 過來:`cp -r <source>/<dir> $ADDON_DIR/<dir>`
+    1. Copy 缺漏 dir 過來:\`cp -r <source>/<dir> $ADDON_DIR/<dir>\`
     2. 跑 npm run build-storybook local 過再 commit
     3. 或:改 import 路徑 to existing location
 
@@ -113,6 +115,7 @@ if ! grep -qE '/addons/[^/]+/preset\.(ts|js|mjs|cjs)$' <<<"$FILE"; then exit 0; 
 
 CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
+CONTENT=$(governance_real_markers "$CONTENT")
 
 # Escape clause
 if grep -qE '@preset-cjs-skip:' <<<"$CONTENT"; then exit 0; fi

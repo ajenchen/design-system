@@ -251,6 +251,7 @@ function ProjectSettingsDialog({ initiallyOpen = false }: { initiallyOpen?: bool
 export const WideDialogPage: Story = {
   name: '同一個對話框裡的窄表單與寬表格',
   parameters: {
+    layout: 'centered', // 這一則只有一顆觸發鈕,不是整頁版面(本檔預設 fullscreen 給設定頁)
     docs: { description: { story: '打開「專案設定」，切換「一般」與「成員」。對話框維持同一寬度，表單置中，成員表則使用整個內容區。' } },
   },
   render: () => (
@@ -266,6 +267,7 @@ export const WideDialogPage: Story = {
 export const WideDialogPageOpen: Story = {
   name: '超大對話框裡比較窄的一頁:開啟狀態',
   tags: ['test-only'],
+  parameters: { layout: 'centered' },
   render: () => <ProjectSettingsDialog initiallyOpen />,
 }
 
@@ -274,6 +276,7 @@ export const WideDialogPageOpen: Story = {
 export const SheetBodyOpen: Story = {
   name: '側滑面板主體裡的最大寬:開啟狀態',
   tags: ['test-only'],
+  parameters: { layout: 'centered' },
   render: () => (
     <Sheet defaultOpen>
       <SheetTrigger asChild>
@@ -333,6 +336,7 @@ function QuickIssueForm() {
 export const PopoverBodyOpen: Story = {
   name: '彈出面板主體裡的最大寬:開啟狀態',
   tags: ['test-only'],
+  parameters: { layout: 'centered' },
   render: () => (
     <Popover defaultOpen>
       <PopoverTrigger asChild>

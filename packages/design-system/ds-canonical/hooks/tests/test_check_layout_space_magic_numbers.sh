@@ -220,12 +220,60 @@ run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
 @theme { --spacing-panel: 1rem; }
 .card { padding: var(--space-loose); margin: 0 auto; gap: calc(var(--space-loose) * 2); } /* p-4 in a comment */'
 expect_silent "N6b. theme 入口 / var() / calc() / 0 auto / 註解 → silent"
-# eng32h 修正輪(BL-713「主題入口檔不紅」):入口檔裡的一般規則寫死間距 → 不判;同一行在一般 .css → 照擋
+# 主題入口檔只略過 @theme / @import / @source(2026-12-22;以前整份略過 = 產品的 globals.css 全部不判):一般規則與一般 .css 同一個判定
 run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
   "@import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 .scroll-hover { padding: 8px; }"
-expect_silent "N6c. 主題入口檔裡一般規則 padding: 8px → silent"
+expect_block "N6c. 主題入口檔裡一般規則 padding: 8px → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@source '../src/**/*.{ts,tsx}'; @source inline(\"p-4 gap-3\");
+@theme inline {
+  --spacing-panel: 16px;
+  @keyframes slide { from { padding: 8px; } to { padding: 0; } }
+}
+.order-panel { padding: var(--layout-space-loose); }"
+expect_silent "N6c2. @theme / @source inline / @import 裡的值是設定,不是畫面樣式 → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@theme { --a: 1px; }
+.order-panel { @apply p-4 gap-3; }"
+expect_block "N6c3. 主題入口檔裡的 @apply p-4 → BLOCK"
+case "$STDERR_TEXT" in *"3:.order-panel"*) echo "  PASS  N6c4. 行號照原文"; PASS=$((PASS+1)) ;; *) echo "  FAIL  N6c4. 行號照原文"; FAIL=$((FAIL+1)); FAILED_TESTS="$FAILED_TESTS\n  - N6c4" ;; esac
+
+# style={{ … }} 寫死的間距(2026-12-22):跟 className、樣式表同一條判準
+style_case() { run_hook "Write" "$APP_TSX" "content" "const W = 72; const gap = 20
+export const A = ({ pad }: { pad: number }) => $2"; "expect_$1" "$3"; }
+style_case block '<section style={{ padding: 16, marginTop: 24 }}>x</section>' "ST1. style 數字內距 → BLOCK"
+style_case block "<section style={{ color: 'red', padding: '12px 1rem' }}>x</section>" "ST2. style 字串 px / rem → BLOCK"
+style_case block '<section style={{ marginTop: pad ? 24 : 0 }}>x</section>' "ST3. 三元式其中一邊寫死 → BLOCK"
+style_case block '<Tabs><p style={{ gap: 12 }} className="flex items-center gap-2"><span className="size-2 rounded-full" />x</p></Tabs>' "ST4. 同一行另有合法的微間距也不能帶過 → BLOCK"
+style_case silent '<div style={{ width: `${W}%`, height: 240, padding: pad, margin: "0 auto", gap, transform: "translateX(16px)" }} />' "ST5. 資料算出來的值、尺寸、位移 → silent"
+style_case silent '<div style={{ padding: "var(--layout-space-loose)", marginTop: "calc(100% - 12px)", paddingLeft: 1 }} />' "ST6. token、calc、1px → silent"
+style_case silent '<div style={{ display: "flex", alignItems: "center", gap: 8 }}><Truck />運送中</div>' "ST7. gap 8 在 style 裡看不出是不是微間距 → 不擋"
+style_case silent '<Chart style={{ data: { padding: 16 } }} margin={{ top: 16 }} />' "ST8. 巢狀設定物件、不是 style 的參數 → silent"
+
+# 一行字與它自己的圖示 / 色點、一排按鈕、文字骨架(2026-12-22;registry inline_label / button-row / skeleton-lines)
+micro_case() { run_hook "Write" "$APP_TSX" "content" "import { Truck, Box } from 'lucide-react'
+export const A = ({ label, rows }: P) => $2"; "expect_$1" "$3"; }
+micro_case silent '<p className="flex items-center gap-2 text-body"><Truck size={16} aria-hidden />今日有 6 筆待出貨訂單</p>' "IL1. 圖示 + 字 gap-2 → silent"
+micro_case silent '<div className="flex items-center gap-1">{label}<Truck size={16} /></div>' "IL2. 字 + 圖示 gap-1(字是變數)→ silent"
+micro_case silent '<p className="flex items-center gap-2"><span className="size-2 rounded-full bg-error" aria-hidden /><span>付款<strong>失敗</strong></span></p>' "IL3. 色點 + 文字元素 → silent"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><Button>匯出</Button></div>' "IL4. 圖示 + 按鈕 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><section>x</section></div>' "IL5. 圖示 + 內容塊 → BLOCK"
+micro_case block '<div className="flex items-center gap-3"><Truck size={16} />運送中</div>' "IL6. 12px 不是這一種 → BLOCK"
+micro_case block '<div className="flex flex-col items-center gap-2"><Truck size={16} />運送中</div>' "IL7. 直排 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><Box size={16} /></div>' "IL8. 只有圖示沒有字 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} />{rows.map((r) => <span key={r}>{r}</span>)}</div>' "IL9. 後面是一串 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Avatar size={24} />運送中</div>' "IL10. 不是圖示 → BLOCK"
+micro_case block '<p className="flex items-center gap-2 p-4"><Truck size={16} />運送中</p>' "IL11. 同一個元素混了 p-4 → BLOCK"
+micro_case silent '<div className="flex gap-2"><Button variant="tertiary">存成草稿</Button><Button variant="primary">送出訂單</Button></div>' "BR1. 一排按鈕 gap-2 → silent"
+micro_case block '<div className="flex items-center gap-2"><Input aria-label="搜尋訂單" /><Button>篩選</Button><Button>建立訂單</Button></div>' "BR2. 搜尋框與按鈕同一個 gap-2 → BLOCK"
+micro_case block '<div className="flex gap-4"><Button>存成草稿</Button><Button>送出訂單</Button></div>' "BR3. 按鈕間 16px → BLOCK"
+micro_case silent '<div role="status" className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>' "SK1. 骨架直排 gap-2 → silent"
+micro_case block '<div className="flex flex-col gap-2"><Skeleton className="h-8" /><p>訂單</p></div>' "SK2. 骨架混內容 → BLOCK"
+micro_case block '<div className="flex flex-col gap-2"><section>A</section><section>B</section></div>' "SK3. 一般內容塊 → BLOCK"
 run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
   ".scroll-hover { padding: 8px; }"
 expect_block "N6d. 一般 .css 同一行 padding: 8px → BLOCK"
@@ -1744,6 +1792,11 @@ run_hook "Write" "$APP_TSX" "content" "$KP2"
 expect_block "KP2. 一串本身就是 SurfaceBody 用 gap-2 → BLOCK" '<SurfaceBody className="flex flex-col gap-2">'
 run_hook "Write" "$APP_TSX" "content" "${KP2/flex flex-col gap-2/flex flex-col $TIGHT}"
 expect_silent "KP2b.(對照)同一份縫換 tight token → silent"
+# KP2c.(反向對照,BL-297)同一份內容住在對話框 / 側板裡(整頁尺度)→ 不是貼著內容的面板,縫是預設 8 → gap-2 放行
+run_hook "Write" "$APP_TSX" "content" "${KP2//PopoverContent/DialogContent}"
+expect_silent "KP2c. 對話框裡的 SurfaceBody 用 gap-2 → silent"
+run_hook "Write" "$APP_TSX" "content" "${KP2//PopoverContent/SheetContent}"
+expect_silent "KP2d. 側板裡的 SurfaceBody 用 gap-2 → silent"
 # KP3. 一串本身就是 PopoverContent
 KP3=$(panel_doc "  <PopoverContent className=\"flex flex-col gap-2\">
     $FILE_ROW
@@ -2021,6 +2074,63 @@ run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
   </div>
 );'
 expect_block "BL166-3e. 檔案清單旁邊並排的不是上傳控件 → BLOCK"
+
+# ── 一排 Tag(BL-711 / BL-755 同族;產品端 168 候選實測誤擋):tag.spec.md「圓角與間距」「Tag 與 Tag 之間：gap-1（4px）」──
+tag_row() { run_hook "Write" "$APP_TSX" "content" "$2"; "$1" "$3"; }
+ROW='<div className="flex flex-wrap gap-1">'
+tag_row expect_silent "export const A = () => $ROW<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR1. 直接並排的兩顆 Tag → silent"
+tag_row expect_silent "export const A = () => $ROW{tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>;" "TR2. map 出來的 Tag → silent"
+tag_row expect_silent "export const A = () => $ROW{tags.map((t) => (
+  <Tooltip key={t.id}><TooltipTrigger asChild><Tag>{t.name}</Tag></TooltipTrigger><TooltipContent>{t.note}</TooltipContent></Tooltip>
+))}</div>;" "TR3. 每顆 Tag 外面包 Tooltip → silent"
+# 欄位裡的 Tag 區:內容先存成變數,每顆由同檔函式畫,最後一格是打字的地方(combobox.spec.md「邊界案例」Empty)
+FIELD='export function Recipients() {
+  const plain = (r: Row) => {
+    const onKey = () => { return null }
+    if (!r.tip) return <Tag key={r.id} onKeyDown={onKey}>{r.name}</Tag>
+    const t = <Tag key={r.id}>{r.name}</Tag>
+    return <Tooltip key={r.id}><TooltipTrigger asChild>{t}</TooltipTrigger><TooltipContent>{r.tip}</TooltipContent></Tooltip>
+  }
+  const box = (<span className="flex flex-1"><input aria-label="收件人" /></span>)
+  const cells = rows.map((r) => (r.bad ? BAD(r) : plain(r)))
+  cells.splice(cells.length, 0, box)
+  return <div className={cn(error && "border-error", "flex w-full flex-wrap items-center gap-1 rounded-md border")}>{cells}</div>
+}
+function BAD(r: Row) { return <Button>{r.name}</Button> }'
+tag_row expect_silent "${FIELD//BAD(r)/plain(r)}" "TR4. 欄位的 Tag 區:變數 + 同檔函式 + 打字那一格 → silent"
+tag_row expect_block "$(sed 's/^function BAD.*//; s/^export function/function BAD(r: Row) { return <Button>{r.name}<\/Button> }\nexport function/' <<<"$FIELD")" "TR5. 同一份,其中一種會畫成 Button → BLOCK"
+tag_row expect_block "${FIELD//<input aria-label=\"收件人\" \/>/收件人}" "TR6. 加進去的那一格不是打字的地方 → BLOCK"
+# 同一組 class 包別的內容照擋
+tag_row expect_block "export const A = () => $ROW<Tag>財務</Tag><Button>編輯</Button></div>;" "TR7. Tag 與 Button 混排 → BLOCK"
+tag_row expect_block "export const A = () => $ROW{people.map((p) => <span key={p}>{p}</span>)}</div>;" "TR8. 一般內容 → BLOCK"
+tag_row expect_block "export const A = () => $ROW{children}<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR9. 裡面有看不出畫什麼的內容 → BLOCK"
+tag_row expect_block "export const A = () => $ROW 部門<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR10. 裡面有直接寫的字 → BLOCK"
+tag_row expect_block "export const A = () => <div className=\"flex flex-col gap-1\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR11. 直排 → BLOCK"
+tag_row expect_block "export const A = () => <div className=\"flex flex-wrap gap-2\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR12. 間距不是 4px → BLOCK"
+
+# ── 同一個值在 .tsx 與 .css 同一個判定(BL-713;產品端 168 候選實測:膠囊 .tsx 放行、.css 擋下)──
+# 每一列:名稱 | .tsx 的 class | .css 的宣告 | 兩邊共同的判定
+while IFS='|' read -r name cls css verdict; do
+  run_hook "Write" "$APP_TSX" "content" "export const A = () => <a href=\"/d\" className=\"$cls\">文件</a>;"
+  "expect_$verdict" "CSS=TSX $name(.tsx)→ $verdict"
+  run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" ".doc { $css }"
+  "expect_$verdict" "CSS=TSX $name(.css)→ $verdict"
+done <<'PAIRS'
+膠囊圖示與字 4px|inline-flex items-center gap-1 rounded-md|display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-md)|silent
+同上,8px|inline-flex items-center gap-2|display: inline-flex; align-items: center; gap: .5rem|silent
+左右外距 1px|inline-flex mx-px|display: inline-flex; margin: 0 1px|silent
+膠囊左右留白 6px|inline-flex items-center gap-1 px-1.5|display: inline-flex; align-items: center; gap: 4px; padding: 0 6px|block
+膠囊間距 12px|inline-flex items-center gap-3|display: inline-flex; align-items: center; gap: 12px|block
+沒有對齊|inline-flex gap-1|display: inline-flex; gap: 4px|block
+一般橫排|flex items-center gap-1|display: flex; align-items: center; gap: 4px|block
+PAIRS
+# 一塊宣告不能借隔壁那一塊的 inline-flex;@apply 與宣告同一個判定
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { display: inline-flex; align-items: center; gap: 4px } .b { display: grid; gap: 4px }'
+expect_block "CSS1. 同一行另一塊的 gap 沒有自己的證據 → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { @apply inline-flex items-center gap-1; }'
+expect_silent "CSS2. @apply inline-flex items-center gap-1 → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { @apply grid gap-1; }'
+expect_block "CSS3. @apply grid gap-1 → BLOCK"
 
 echo ""
 echo "=== Summary ==="

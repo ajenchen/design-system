@@ -9,7 +9,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { readJson } from '../lib/common.mjs'
 import { validateProviderRegistry } from '../lib/model-validation.mjs'
-import { codexHookMatcher } from '../../../scripts/lib/codex-hook-matcher.mjs'
+import { projectMatcherForProvider } from '../../../scripts/tools/gen-codex-adapter.mjs'
 import { deriveProviderAdapterFacts, validateProviderCompatibilityJoin } from '../lib/provider-compatibility.mjs'
 import {
   validateManagedRepositoryRoleSurfaces,
@@ -746,8 +746,8 @@ test('canonical, Claude, Codex, and dual tampering cannot make provider parity f
 })
 
 test('Codex matcher projection retains native Bash/Edit/Write names and additive legacy aliases', () => {
-  const writeMatcher = codexHookMatcher('Edit|Write|MultiEdit')
-  const bashMatcher = codexHookMatcher('Bash')
+  const writeMatcher = projectMatcherForProvider('Edit|Write|MultiEdit', 'codex')
+  const bashMatcher = projectMatcherForProvider('Bash', 'codex')
   for (const token of ['Edit', 'Write', 'MultiEdit', 'apply_patch', 'edit_file', 'write_file']) {
     assert.ok(writeMatcher.split('|').includes(token), `missing Codex write matcher:${token}`)
   }

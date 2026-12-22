@@ -3,8 +3,8 @@
 // 不連網、不讀產品 repo:收據是本檔造的 governance:check --json 形狀,標記主人讀暫存資料夾裡的假 fork(另一題讀 repo 真的 fork,確認 13 支出貨 hook 對得到)。
 // 主軸是「沒量到 ≠ 0」:沒收據、重播被跳過、舊版收據沒有 blockedByCheck / timing、分流紀錄沒有 escapedDrift 欄,每一格都要印理由不印 0;
 // 對照組 = 同一份資料補上那一欄,同一格就變成數字。
-// @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 8 — 紀錄 「沒有這一欄 = 沒判,release:status 印」 sha:27c9fe7dca91
-// @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 8 — 紀錄 「算每道出貨檢查在產品端擋了幾次、被豁免幾處(誤擋候選)、漏了幾次、governance:check 耗時」 sha:27c9fe7dca91
+// @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 8 — 紀錄 「沒有這一欄 = 沒判,release:status 印」
+// @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 8 — 紀錄 「算每道出貨檢查在產品端擋了幾次、被豁免幾處(誤擋候選)、漏了幾次、governance:check 耗時」
 
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'

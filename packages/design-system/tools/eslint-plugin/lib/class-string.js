@@ -20,8 +20,10 @@
 function buildEscapeChecker(sourceCode, marker) {
   if (!marker) return () => false;
   const escapeLines = new Set();
+  // 只認註解開頭(或區塊註解某一行開頭)的標記;說明文字裡提到的不算(與寫入檢查的共用判法同義,BL-289)
+  const atStart = new RegExp(`^[ \\t]*(?:\\*[ \\t]*)?(?:@[a-z][a-z0-9-]*[ \\t]+)*${marker}(?![\\w-])`, 'm');
   for (const comment of sourceCode.getAllComments()) {
-    if (comment.value.includes(marker)) {
+    if (atStart.test(comment.value)) {
       // 註解本行 + 註解結束的下一行都視為被豁免(涵蓋同行註解與 disable-next-line 慣例)
       for (let l = comment.loc.start.line; l <= comment.loc.end.line + 1; l++) {
         escapeLines.add(l);

@@ -568,10 +568,10 @@ export const KeyboardMatrix: Story = {
             <tbody>
               <tr><Td mono>→</Td><Td>下一顆;已是最後一顆 → 不動</Td></tr>
               <tr><Td mono>←</Td><Td>上一顆;已是第一顆 → 回到這一列</Td></tr>
-              <tr><Td mono>↑ / ↓</Td><Td>回到上 / 下一列(選單鈕的 ↓ 讓給它自己開選單)</Td></tr>
+              <tr><Td mono>↑ / ↓</Td><Td>回到上 / 下一列(選單鈕也一樣;開選單用 Enter / Space)</Td></tr>
+              <tr><Td mono>Home / End</Td><Td>第一個 / 最後一個可見列</Td></tr>
               <tr><Td mono>Enter / Space</Td><Td>按鈕自己的動作</Td></tr>
-              <tr><Td mono>Tab</Td><Td>一下就離開整棵樹</Td></tr>
-              <tr><Td mono>Shift+Tab</Td><Td>回到這一列</Td></tr>
+              <tr><Td mono>Tab / Shift+Tab</Td><Td>一下就離開整棵樹</Td></tr>
             </tbody>
           </table>
           <ScrollBar orientation="horizontal" />

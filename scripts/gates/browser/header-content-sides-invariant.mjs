@@ -1,42 +1,26 @@
 #!/usr/bin/env node
 /**
- * @implements-reviewed 2026-12-20: 規則 1「讓內容對齊 `loose`，同一側只給一次」改由 WidthContainer 的版面規則單獨定義寬度公式。下方已有該節逐字宣告，置中、窄區塊與浮層左右內距的判定不變。
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「**左右內距由哪一層給，取決於哪一層要貼邊。** 讓內容對齊 `loose`，同一側只給一次。先看上表選擇元件、父層或每列。」 sha:1d908f8e2286
- * @implements-reviewed 2026-12-10: 規則 1 段 Pattern C 那一列的例子改成現況(Command gutter="surface" / SortableList / Calendar 日期導覽 / Sidebar,列吃 `--item-px`、值只住 item-anatomy「Token: `--item-px`」;BL-383 M-08),規則本身與本檔引用那一句一字未改,判定不用改
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:672ef5a91cc5
- * @implements-reviewed 2026-12-21: 規則 4 改引「agent-panel.stories.tsx#TaskListView」。表格外層的底部外距仍為 loose，標頭下方內容三邊的間距與單層給距規則不變。
- * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,「app-shell.stories.tsx:355」改成「app-shell.stories.tsx:368」,指的仍是同一個範例(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1096)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`;DataTable 分頁列早在 data-table.tsx 宣告)與這個名字的 DS 內部依據(BL-090);本檔引用的「同一段距離只由一層給」一字未改、本檔也不判邊緣標記,判定不用改
- * @implements-reviewed 2026-12-11: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1099)」因 BL-429 在 agent-panel.tsx 加一行 import(開發提醒改經 dsDevWarn),那一行原封不動移到 1098,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-11: 同段引用的範例行號因 BL-427 在 app-shell.stories.tsx 的 import 多兩行,從「app-shell.stories.tsx:183」改成「app-shell.stories.tsx:185」,指的仍是同一個範例;規則意思沒變,判定不用改
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「**內容要最大寬時**(表單、設定頁放在主區或右側面板等情境)，用 `WidthContainer` 置中，寬度公式和窄區塊的行為見 `../../components/WidthContainer/width-container.spec.md`「版面規則」。主區或右側面板原本由父層給左右內距時，改由 `WidthContainer` 給（BL-586，user 2026-12-16 採納甲 / A / 一，原話「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」）。」 sha:1d908f8e2286
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「浮層中較窄的一頁若需限寬，`DialogBody`、`SheetBody` 或 `SurfaceBody` 已給左右內距，裡面的 `WidthContainer` 不再加一層（BL-630）。」 sha:1d908f8e2286
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。」 sha:bd12fd1aa928
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「**內容寬 = min(maxWidth, W − 2 × loose)**。」 sha:d6d672810543
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中(左右留白相等,各 (W − maxWidth) / 2,一定 ≥ loose);W < 門檻:內容跟著縮,兩側固定 loose。」 sha:d6d672810543
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「WidthContainer 自己給兩側 `loose`,放進去的那一層(主區、側欄 body)**不再**寫 `px-[var(--layout-space-loose)]` —— 同一段距離只由一層給(規則 4 開頭那句的水平版)。」 sha:d6d672810543
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「公式不變:W = body 寬,內容寬 = min(maxWidth, W − 2 × loose)、門檻 = maxWidth + 2 × loose;窄於門檻兩側 = body 給的那一個 loose,寬於門檻在 body 裡置中。」 sha:d6d672810543
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 有 | 窄於門檻 | 內容 = W − 2 × loose,兩側固定 loose | 同左(面板常見寬度 320–560 多半落在這一格) | 同左;兩側只有 body 給的那一個 loose,WidthContainer 不再多加(視窗把對話框夾窄時落在這一格) |」 sha:36614f96368c
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 沒有(不包) | 不分寬窄 | 現況:填滿,左右由使用端那一層給 loose(規則 1) | 現況:填滿,左右由使用端那一層給 loose(`../AppShell/app-shell.spec.md`「Aside body padding」) | 現況(預設):填滿,左右由 body 給 loose |」 sha:36614f96368c
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「❌ **放進自己寫了 `px-[var(--layout-space-loose)]` 的那一層** —— 窄的時候兩側變 2 × loose;WidthContainer 就是左右內距那一層。」 sha:c060d5c8ee0b
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「所在區塊 = 父層;放在浮層 body 裡(祖先宣告了 `--width-container-px`)= 往上第一個有左右內距的祖先,也就是 body 本身」 sha:1dd9d73d0097
- * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「每次都跑對照組(把置中拿掉、把兩側內距拿掉(連所在區塊的一起)、所在區塊在現有內距上多一層 loose),沒紅 = 儀器失效」 sha:1dd9d73d0097
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**門檻 = 2 × 240 + loose**(標準密度 496、寬鬆 504)。門檻由 token 算出來,不寫死 496。」 sha:758f79223378
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W ≥ 門檻:並排**,兩塊等寬 = (W − loose) / 2(一定 ≥ 240),中間左右空 loose。」 sha:758f79223378
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W < 門檻:上下排**,每塊 = W,中間上下空 loose —— 與並排時同一個值(決策頁留言「gap會維持對嗎？」的答案)。」 sha:758f79223378
- * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**再窄也不水平溢出**:W 比 240 還窄時每塊 = W,不撐出捲動。」 sha:758f79223378
- * @implements packages/design-system/src/components/Columns/columns.spec.md#七個情境 「| — | 490 | 上下排,每塊 490(並排每塊只有 237) |」 sha:743085b326cc
- * @implements packages/design-system/src/components/Columns/columns.spec.md#狀態疊加 「| 任一 | W < 240 | 上下排,每塊 = W,不溢出 | 同左 |」 sha:1f2c6ea4c379
- * @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「每次都跑對照組(寫死兩欄、下限改小、間距拿掉),沒紅 = 儀器失效」 sha:f5dfe7d5fbf8
- * @implements-reviewed 2026-12-19: width-container.spec.md「版面規則」的「沒有下限」那一條補一句指向 columns.spec.md(BL-724:裡面左右兩塊放不下時改上下排改由 DS 定);本檔引的內容寬、置中與兩側 loose 三句一字未改,版心段判定不用改
- * @implements-reviewed 2026-12-16: 規則 1 段加「內容要最大寬時」一段(BL-586,WidthContainer);原本引用的「任何內容左右 padding 最終 = loose」一字未改,本檔另加版心段量新的那一句(上一行宣告),CASES 的左右判定不用改
- * @implements-reviewed 2026-12-20: layoutSpace.spec.md「規則 4」補撐滿欄位記號的指標(0.1.0-beta.168 BL-775);同 PR 在共用的 bottomWant 加 fill-field 一格(角色只由 layout-body-edges 從 data-field-fill 認出,本支自己的格不會判出 fill-field),本支判定不變
- * @implements-reviewed 2026-12-20: overlay-surface.spec.md「SurfaceBody」的 Focus ownership 加焦點框圖層兩句(BL-510,由 scroll-area-tab-stop-invariant.mjs 宣告);SurfaceBody 兩側內距仍在捲動層(使用端的 className 照舊蓋得到),本檔量的左右邊判定不用改
- * @implements-reviewed 2026-12-21: 同一段「AgentPanel 規格例外」引用的 agent-panel.tsx 行號因 vis3 包(dc064b96f)在該檔加一行 import(hasSlotContent),那一行原封不動往下移一行,引用跟著改(owner-claims C6 --fix-moved-cites);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-22: 「Focus ownership」補「多這一層帶來兩件事」與 `hidden`(BL-802);左右內距與版心那幾句沒變
- * @implements-reviewed 2026-12-22: 「user 2026-12-16 採納甲 / A / 一，原話」補上逐字(BL-269),引文跟著換;內距由哪一層給沒變
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「**左右內距由哪一層給，取決於哪一層要貼邊。** 讓內容對齊 `loose`，同一側只給一次。先看上表選擇元件、父層或每列。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「**內容要最大寬時**(表單、設定頁放在主區或右側面板等情境)，用 `WidthContainer` 置中，寬度公式和窄區塊的行為見 `../../components/WidthContainer/width-container.spec.md`「版面規則」。主區或右側面板原本由父層給左右內距時，改由 `WidthContainer` 給（BL-586，user 2026-12-16 採納甲 / A / 一，原話「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」）。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「浮層中較窄的一頁若需限寬，`DialogBody`、`SheetBody` 或 `SurfaceBody` 已給左右內距，裡面的 `WidthContainer` 不再加一層（BL-630）。」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「**內容寬 = min(maxWidth, W − 2 × loose)**。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中(左右留白相等,各 (W − maxWidth) / 2,一定 ≥ loose);W < 門檻:內容跟著縮,兩側固定 loose。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「WidthContainer 自己給兩側 `loose`,放進去的那一層(主區、側欄 body)**不再**寫 `px-[var(--layout-space-loose)]` —— 同一段距離只由一層給(規則 4 開頭那句的水平版)。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「公式不變:W = body 寬,內容寬 = min(maxWidth, W − 2 × loose)、門檻 = maxWidth + 2 × loose;窄於門檻兩側 = body 給的那一個 loose,寬於門檻在 body 裡置中。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 有 | 窄於門檻 | 內容 = W − 2 × loose,兩側固定 loose | 同左(面板常見寬度 320–560 多半落在這一格) | 同左;兩側只有 body 給的那一個 loose,WidthContainer 不再多加(視窗把對話框夾窄時落在這一格) |」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 沒有(不包) | 不分寬窄 | 現況:填滿,左右由使用端那一層給 loose(規則 1) | 現況:填滿,左右由使用端那一層給 loose(`../AppShell/app-shell.spec.md`「Aside body padding」) | 現況(預設):填滿,左右由 body 給 loose |」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「❌ **放進自己寫了 `px-[var(--layout-space-loose)]` 的那一層** —— 窄的時候兩側變 2 × loose;WidthContainer 就是左右內距那一層。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「所在區塊 = 父層;放在浮層 body 裡(祖先宣告了 `--width-container-px`)= 往上第一個有左右內距的祖先,也就是 body 本身」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「每次都跑對照組(把置中拿掉、把兩側內距拿掉(連所在區塊的一起)、所在區塊在現有內距上多一層 loose),沒紅 = 儀器失效」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**門檻 = 2 × 240 + loose**(標準密度 496、寬鬆 504)。門檻由 token 算出來,不寫死 496。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W ≥ 門檻:並排**,兩塊等寬 = (W − loose) / 2(一定 ≥ 240),中間左右空 loose。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W < 門檻:上下排**,每塊 = W,中間上下空 loose —— 與並排時同一個值(決策頁留言「gap會維持對嗎？」的答案)。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**再窄也不水平溢出**:W 比 240 還窄時每塊 = W,不撐出捲動。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#七個情境 「| — | 490 | 上下排,每塊 490(並排每塊只有 237) |」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#狀態疊加 「| 任一 | W < 240 | 上下排,每塊 = W,不溢出 | 同左 |」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「每次都跑對照組(寫死兩欄、下限改小、間距拿掉),沒紅 = 儀器失效」
  * @gate-contract
  *   保證: chrome 標頭底下那塊內容的左 / 右 / 底三邊照 layoutSpace.spec.md(頂邊 = 規則 2,由 header-first-gap-invariant.mjs 管;兩支合起來 = 四邊):
  *         左右(規則 1、6):容器內緣 → 內容外框 = loose(規則 1「任何內容左右 padding 最終 = loose」)。誰給這段內距從 DOM 判 pattern ——

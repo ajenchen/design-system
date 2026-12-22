@@ -1,47 +1,28 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」①②③,③ 附這一項的原話)」 sha:1e1725c6ca6f
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」 sha:cb2492b9eccb
- * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
- * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
- * @implements-reviewed 2026-12-16: 「合回點」共用檔那一句後面加「DS repo 專用;使用端沒有這支工具」與使用端改法(各包直接改待辦正本那一列、合回時逐塊解衝突再跑 governance:check;w3 §3,placement 規格核對必修 3);本檔引的句子一字未改,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」 sha:fd0b54ecd656
- * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」 sha:fd0b54ecd656
- * @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔同一個 PR 改判定:交件沒有收據不紅、印 NO_RECEIPT_NOTICE,合回照舊驗 localChecksWaiver(placement BL-568,selftest 兩面),新宣告「不另交收據」「幾包同一輪 CI 時各包交收據」兩句
- * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「本機檢查」分工那一句加「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」、量不到那一條加「儀器自己宣告」「不是被測物」「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」、重檢查排隊加「號主行程不在了的號自動清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 1、2(0.1.0-beta.168 wp21)「本機檢查」便宜那句改成「便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」、重檢查排隊那句改成「工具取的號,號主行程不在了就自動清,手寫號只提醒、不清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」 sha:a605cdb47e58
- * @implements-reviewed 2026-12-15: 全盤稽核後第 6 點在本檔引的那句後面加「DS repo 專用;使用端記進待辦一列」(使用端沒有本工具);引的那句與 --report 的判定沒變,判定不用改
- * @implements-reviewed 2026-12-15: 「每一包」v19 第 1 點加「交件草稿另填三欄」、第 6 點加「新項要寫排程,並先查同族」(orderReason / familyOf / notFamily,判法指向本檔頭;排程判定接 schedule-deferral.mjs 的 deferralProblems,規格核對 M7);本檔同一個 PR 改了判定(draftAlignmentProblems、新項同族)與配對測試,引的「記追蹤」那句與 --report 的判定沒變
- * @implements-reviewed 2026-12-16: 第 6 點本檔引的那句(報告逐行對草稿)一字未改;--report 只在有人記得帶時才跑(govdocs 草稿 G4 判部分),本檔同一個 PR 補合回點強制點:--apply 的 manifest 每份要套的草稿 report(規格核對報告,可多份)/ noReport(理由)二擇一,都沒寫 → 紅並指名那份,有報告逐份跑同一支 reportTrackingProblems(manifestReportProblems,--apply 與 selftest 同一支;交件時核對報告還不存在,不在 --check-draft 強制)。配對測試 --selftest 兩面
- * @implements-reviewed 2026-12-15: 「合回點」v17 把「合併前 exact head 要有一次全套綠」改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠(CI 設定改了或分類不到就全套;必過的 Full suite 與 release:auto 各把關一次)」(BL-340 / 0.1.0-beta.167 包 relflow,後半是規格核對必修 1 補的);全盤稽核 167 P7 再改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」,同段標「本段 DS repo 專用」並給使用端替代做法;本檔負責的共用檔草稿那一段沒變,判定不用改
- * @implements-reviewed 2026-12-16: 合回 relflow(v17)進 placement(改號 v18):「合回點」第一段換成 relflow 的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」並加「本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)」;本檔引的共用檔那一句(含「派工前查各包手寫檔交集(有就串行派或併包)」)一字未改,判定不用改
- * @implements-reviewed 2026-12-16: 合回 quotes(v19)進已含 placement(v18)的整合分支:「合回點」共用檔那一句兩包的話並存 —— quotes 的搬段落例外接在本檔引的「…(形狀與用法見檔頭)。」之後、placement 的「DS repo 專用」與使用端做法留在句尾;本檔引的那句一字未改,判定不用改
- * @implements-reviewed 2026-12-15: 「合回點」v19 在共用檔那一段後加「本包搬動被引用的段落時,同一個 commit 更新正本裡指向它的落地處」的例外,並加包 × 目標表(規格核對後細節改指向本檔頭,要求沒變);本檔同一個 PR 改了判定(itemsDirectEditProblems 分得出搬段落那一種、--apply-landing 只套搬過的、--apply 印並寫包 × 目標表)與配對測試(--selftest (g) 段兩面)
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「並標明價值閘判定(修或不修、依據哪一條)」 sha:a605cdb47e58
- * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「每一包」段因 quotes 改第 6 點以外的句子而換雜湊,本檔引的「並標明價值閘判定(修或不修、依據哪一條)」逐字仍在(work-process.md:32),判定不用改
- * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:第 6 點改成「以合回草稿交件」後,「並標明價值閘判定(修或不修、依據哪一條)」由本檔 --check-draft 套草稿後跑 validateBacklog 擋(engineering 項缺 valueGate 紅;①②③ = 修與依據哪一條、recordOnly = 不修),補宣告;非必修發現有沒有進草稿本檔看不到(列 textOnlyRules);判定沒改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`」 sha:a605cdb47e58
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`merge-point.mjs --check-draft` 驗」 sha:a605cdb47e58
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」 sha:a605cdb47e58
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據」 sha:a605cdb47e58
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅」 sha:a605cdb47e58
- * @implements-reviewed 2026-12-22: 「每一包」v27 只改第 1 點一處(不算的檔加「新元件」);同一個 commit 加判定 newComponentDirs / onlyServesNewDirs 與 --selftest (i) 段七格兩面;本檔引的其他句一字未改
- * @implements-reviewed 2026-12-16: 「每一包」v21 第 1 點加逐狀態對照收據(BL-509 (2))、第 2 點規格核對逐處判差異原因、第 7 點流程工具例外加 scripts/tools/state-compare.mjs;本檔引的其他句(記追蹤、價值閘、三欄、`merge-point.mjs --check-draft` 驗、新項排程)一字未改。本檔同一個 PR 加判定 stateCompareProblems(只在 --check-draft;觸發 = 改到的 PRODUCT_VISIBLE 檔扣掉範例檔與只改註解的,收據過 state-compare.mjs receiptProblems、起點 / 修後建置的觸發檔 = changedRange.base / head 那一版、改到的元件資料夾要有範例)與 --selftest (i) 段兩面、runCheckDraft 接線一格;另修 --selftest 形狀 3 的夾具(帳本最後一節剛開、全空時兩種寫法逐字相同,對照組量不到 —— 先放一條合成條目)
- * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「每一包」第 1 點把逐狀態對照那一句的範圍移到句首(「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼」,句尾的「(DS repo 專用)」拿掉,BL-676),句末加「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」(BL-744);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」 sha:cb2492b9eccb
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:cb2492b9eccb
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」 sha:cb2492b9eccb
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」 sha:cb2492b9eccb
- * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代,本檔真的在量的補宣告:三欄 = draftAlignmentProblems(goalAlignmentProblems 缺 goalAlignment 就紅、basisProblems 缺 basis 就紅、consumerImpactProblems 碰到會發布的檔沒寫就紅),--check-draft 與 --apply 同一套;新項排程 = scheduleProblems 交 deferralProblems(新的未結項沒排又沒合格理由 → 紅),同族 = familyProblems(沒寫 familyOf / notFamily → 紅);搬段落例外 = itemsDirectEditProblems 逐處過 landingMoveProblems(落地處以外的欄位、新增落地處、舊句還在原檔 → 紅),--apply-landing 只套 at / anchor;包 × 目標表 = --apply 的 alignmentTable 印出並寫進合回點帳本 alignments,alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫。沒宣告的兩處:「各欄怎麼填只寫在」是指向句、「同一個 commit」本檔只按這一包的改動區間判不分 commit,兩處登 textOnlyRules
- * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(G1–G18 是大目標,底下本來就有多個不同缺口;0.1.0-beta.167 合回點 8 個目標 8/8 誤擋)。本檔同一個 PR 改了判定:alignmentConflicts 只在表上標 ⚠、照舊寫進合回點帳本,不再進 problems、不再擋 --apply;新判定 alignmentOpenItemProblems(判部分 / 違反的列指到的項套上草稿後是 done / dropped,佔號取號後也一樣 → 紅),--check-draft 與 --apply 同一套;上一行「alignmentConflicts(同一個目標兩包指到不同項)→ 一個檔都不寫」自本行起不成立。配對測試 --selftest (g) 段兩面
- * @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔守的派工前查交集、搬段落例外、包 × 目標表幾句字沒變,判定不用改
- * @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔宣告的派工前查交集、搬段落例外、包 × 目標表幾句字沒變、意思沒變,判定不用改(本包另加的 coverageFieldRemove 是套目標缺口表草稿的操作,不是這一句的判定)
- * @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「合回點」只在每版目標覆蓋核對那一句加「用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出」(BL-523 (3));本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+ * @takes-over packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項。」
+ * @takes-over governance/backlog/README.md#規則 「**user 類項上的判定逐則點名原話**(`decisions`;`scripts/generators/backlog.mjs --check` 與 `--selftest` 守,BL-502):協調者在 user 類項上下判定 —— 接受偏離標竿、改或留舊行為、結構取捨、自己定或交 user —— 寫成該項 `decisions` 的一筆:`id`(D1、D2…)、日期、誰判、題目、判定,與 `sourceChecks`:本項**每一則** `source` 一列,判「相關」(引那一則的逐字片段 `quote`、寫怎麼守 `how`)、「無關」(寫理由)或「衝突」(兩則以上原話相拉、協調者不選:引片段、寫理由、`to` = 交 user 的未結 `user-decision` 或 `askUser` 項)。判定還靠別項的原話時(例:BL-481 source[2])加一列帶 `item`。user 拍板之後把「衝突」照答覆改判「相關」。工程項上的判定若依據 user 類項的原話,記在那一項(`refs` 寫工程項編號)。evidence 只寫一行指過去:「判定紀錄 D<n>」。`--brief` 把判定紀錄印在逐句覆蓋表後面(AI 的判定,不是規格基準)。」
+ * @takes-over governance/backlog/README.md#規則 「**未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`(檔:行,或指令與輸出)。查不到、已修好、前提已不在的不收進來。`done` 必附 `doneRef`(版號或 commit),`dropped` 必附 `droppedReason`;做完改狀態,不刪項。」
+ * @implements governance/backlog/README.md#規則 「**user 類項上的判定逐則點名原話**(`decisions`;`scripts/generators/backlog.mjs --check` 與 `--selftest` 守,BL-502):協調者在 user 類項上下判定 —— 接受偏離標竿、改或留舊行為、結構取捨、自己定或交 user —— 寫成該項 `decisions` 的一筆:`id`(D1、D2…)、日期、誰判、題目、判定,與 `sourceChecks`:本項**每一則** `source` 一列,判「相關」(引那一則的逐字片段 `quote`、寫怎麼守 `how`)、「無關」(寫理由)或「衝突」(兩則以上原話相拉、協調者不選:引片段、寫理由、`to` = 交 user 的未結 `user-decision` 或 `askUser` 項)。判定還靠別項的原話時(例:BL-481 source[2])加一列帶 `item`。」
+ * @implements governance/backlog/README.md#規則 「`--brief` 把判定紀錄印在逐句覆蓋表後面(AI 的判定,不是規格基準)」
+ * @implements governance/backlog/README.md#規則 「**未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`(檔:行,或指令與輸出)。」
+ * @implements governance/backlog/README.md#規則 「`done` 必附 `doneRef`(版號或 commit),`dropped` 必附 `droppedReason`」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」①②③,③ 附這一項的原話)」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「幾包同一輪 CI 時各包交收據」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「報告標「記追蹤」的每條寫草稿裡的編號(`merge-point.mjs --check-draft --report` 逐行對)」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「並標明價值閘判定(修或不修、依據哪一條)」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`merge-point.mjs --check-draft` 驗」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -1436,7 +1417,7 @@ export function overreachRecord({ reports = [], noReport = null } = {}) {
 }
 
 // ── 子代理寫的「要 user 決定」轉給 user 前先有 DS 既有立場(BL-753 ⑥ + BL-767,同一套)──────────────────────────
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「待決題先 grep DS 既有裁示,立場外的不問、照立場收掉」 sha:2462ec4c026c
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「待決題先 grep DS 既有裁示,立場外的不問、照立場收掉」
 // 錨例:0.1.0-beta.168 menus 包第三棒草稿把 BL-370 標 askUser,證據只寫 B-1 題目、沒引 row-suffix.spec.md 第 3 題例欄與 BL-370 建議
 //(協調者第四棒查回三處 DS 原文、判 B-1 甲);同版協調者把子代理寫的 Rating 尺寸對照基準圖「要 user 點頭」原樣轉問 user(propose-options
 // 技能「給 user 的決策頁」第 5 點:規格頁間距圖由 AI 同機自查)。性質(逐字):子代理交件的待決題,轉成問 user 之前寫得出 DS 既有立場在哪、
@@ -1669,9 +1650,9 @@ export function changedPathsOfDraft(repo, raw, { apply = false } = {}) {
     if (!now.ok || now.out.trim() !== range.head) return { error: `${from}.head ${range.head.slice(0, 8)} 不是這個工作樹的 HEAD(${now.out.trim().slice(0, 8) || '讀不到'})—— 在這一包最後一個 commit 重寫` }
   } else if (!git(repo, ['merge-base', '--is-ancestor', range.head, 'HEAD']).ok) return { error: `${from}.head ${range.head.slice(0, 8)} 還沒合進來 —— 先合這一包再套草稿` }
   if (!git(repo, ['merge-base', '--is-ancestor', range.base, range.head]).ok) return { error: `${from}.base ${range.base.slice(0, 8)} 不是 head ${range.head.slice(0, 8)} 的祖先 —— base 寫這一包最後合進來的整合分支 commit` }
-  const r = git(repo, ['diff', '--name-only', range.base, range.head])
+  const r = git(repo, ['diff', '--name-only', '-z', range.base, range.head])
   if (!r.ok) return { error: `git diff ${range.base.slice(0, 8)} ${range.head.slice(0, 8)} 失敗:${r.err.trim().slice(0, 120)}` }
-  return { paths: r.out.split('\n').filter(Boolean), base: range.base, head: range.head }
+  return { paths: r.out.split('\0').filter(Boolean), base: range.base, head: range.head }
 }
 /**
  * 草稿帳本條目的 paths 對得到改過的檔(純函式;回 { problems, logs },problems 空 = 符合)。判法 = ledger.mjs 的 pathCovers
@@ -3606,9 +3587,10 @@ async function selftest() {
     cg('init', '-q', '-b', 'main')
     cw({ [`${PUBLISHED_PACKAGE_DIR}/package.json`]: JSON.stringify({ files: ['ds-canonical'] }), 'scripts/y.mjs': '1\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'base')
     const rBase = cg('rev-parse', 'HEAD')
-    cw({ [`${PUBLISHED_PACKAGE_DIR}/ds-canonical/x.md`]: '新規則\n', 'scripts/y.mjs': '2\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'pkg')
+    // 會發布的檔用中文檔名:git 預設會加引號跳脫,沒帶 -z 就對不上會發布的路徑、漏要求寫 consumerImpact
+    cw({ [`${PUBLISHED_PACKAGE_DIR}/ds-canonical/規則.md`]: '新規則\n', 'scripts/y.mjs': '2\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'pkg')
     const rHead = cg('rev-parse', 'HEAD')
-    const shipped = `${PUBLISHED_PACKAGE_DIR}/ds-canonical/x.md`
+    const shipped = `${PUBLISHED_PACKAGE_DIR}/ds-canonical/規則.md`
     const ch = changedPathsOfDraft(cdir, { changedRange: { base: rBase, head: rHead } })
     expect(ch.paths?.join('|') === `${shipped}|scripts/y.mjs`, `changedRange:沒有收據也量得到改到的檔(實得 ${ch.error ?? ch.paths?.join('|')})`)
     expect(consumerImpactProblems([], ch.paths ?? [], ['ds-canonical']).some((p) => p.includes(`沒寫 ${shipped}`)), 'changedRange:改到會發布的檔、沒寫 consumerImpact → 紅並指名那支檔')

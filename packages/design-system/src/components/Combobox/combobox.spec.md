@@ -164,13 +164,14 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 
 歷史:2026-05-15 audit B 補 → 2026-07-04 Q3「不清空 stale options」→ 2026-09-08 兩處轉圈 → **2026-09-09 拆成兩個 prop、選項載入指示只在選單內**。
 
-**遠端搜尋**:`filterOption?: boolean`(預設 true)與 `onSearchChange?: (value: string) => void`(2026-09-08 user 拍板「併」,原話逐字見 `../SelectMenu/select-menu.spec.md`):遠端搜尋時 `filterOption={false}` 不在本機二次過濾(trigger / menu 兩種搜尋位置都不過濾),搜尋字經 `onSearchChange` 回呼(含清空:關閉時、欄位內多選挑選後、一鍵清空都會收到 '')。**可搜尋時搜尋字一律由本元件持有**、以受控 `search` 交給 SelectMenu,兩種搜尋框位置都是(`searchIn='trigger'` 自 2026-09-09,順帶讓 trigger 模式的 creatable 建立列真的會出現;`searchIn='menu'` 自 2026-09-30,欄位上的一鍵清空才碰得到浮層內搜尋框的字);清空規則住 SelectMenu、經 `onSearchChange('')` 叫本元件清(`select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」實作條)。`suggestions?: ComboboxOption[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)機械 forward(2026-09-09):關鍵字空時列建議群組(必有標題)、抓資料中舊清單不顯示、沒建議也沒在載入時顯示提示列;已選 tag 的 label 同時回查 `options` 與 `suggestions`(`combobox.tsx` `items`)。遠端模式多選 footer 的全選不渲(部分清單)。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
+**遠端搜尋**:`filterOption?: boolean`(預設 true)與 `onSearchChange?: (value: string) => void`(2026-09-08 user 拍板「併，然後把所有 select menu 相關問題全部追根究底按著我們的結論處理完」,出處見 `../SelectMenu/select-menu.spec.md`「遠端搜尋」):遠端搜尋時 `filterOption={false}` 不在本機二次過濾(trigger / menu 兩種搜尋位置都不過濾),搜尋字經 `onSearchChange` 回呼(含清空:關閉時、欄位內多選挑選後、一鍵清空都會收到 '')。**可搜尋時搜尋字一律由本元件持有**、以受控 `search` 交給 SelectMenu,兩種搜尋框位置都是(`searchIn='trigger'` 自 2026-09-09,順帶讓 trigger 模式的 creatable 建立列真的會出現;`searchIn='menu'` 自 2026-09-30,欄位上的一鍵清空才碰得到浮層內搜尋框的字);清空規則住 SelectMenu、經 `onSearchChange('')` 叫本元件清(`select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」實作條)。`suggestions?: ComboboxOption[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)機械 forward(2026-09-09):關鍵字空時列建議群組(必有標題)、抓資料中舊清單不顯示、沒建議也沒在載入時顯示提示列;已選 tag 的 label 同時回查 `options` 與 `suggestions`(`combobox.tsx` `items`)。遠端模式多選 footer 的全選不渲(部分清單)。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
 
 ---
 
 ## 邊界案例
 
 - **清單的高度上限(`maxHeight`,2026-11-24)**:預設半列原則(最後一列切在半列),傳 `maxHeight`(數字 px 或字串)取代預設、不超出可用高;轉給 SelectMenu(`../SelectMenu/select-menu.spec.md`「清單的高度上限」),理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」。
+- **選項上千個、開得慢(`virtualScroll`,2026-12-22)**:預設關;開了只把看得到的選項放進 DOM,取捨住 `../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列」。
 - **分組(`groups`)與浮層最小寬度(`minWidth`),2026-11-26 產品 canary 回報 C1 / C24**:兩者都原樣轉給 SelectMenu。`groups` 與選項的 `group` 欄位配對(`ComboboxOption` 繼承 `SelectMenuOption`,之前有 `group` 卻沒有 `groups`,填了等於沒用);何時分組、標題與分隔線照 `../SelectMenu/select-menu.spec.md`「分組(group)」。`minWidth` 只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),照 select-menu.spec.md「視覺 vs 語意」。範例:`combobox.stories.tsx`「分組與浮層寬度」。
 - **Disabled**:Field SSOT own(`Field/field-controls.spec.md`)。trigger / tag dismiss / 搜尋 input 全部 disabled,token 走 M24 state precedence(`text-fg-disabled`);已選 Tag 的 dismiss X 自動隱藏(見「readonly / disabled 的 Tag」段)。
 - **Loading**:已 codify(見「Loading」段):`loading` = 值處理中(觸發點轉圈)/ `optionsLoading` = 選項在抓(只在選單內)。
@@ -239,7 +240,7 @@ Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。
 
 **開著時按 Tab + 觸發區宣告的彈出型別**(2026-09-25 待辦總帳 B11「多選下拉(有全選)行為不變、只改宣告」):
 (開啟時焦點落點的全家族規則住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三;下列是本元件的落地。)`searchIn='menu'`(預設,可搜尋與否皆同)時,開啟後 DOM 焦點進到浮層,Tab / Shift+Tab 在面板裡繞圈(浮層內搜尋框(有的話)→ 清單 → 全選鈕),
-觸發區宣告 `aria-haspopup="dialog"`;`searchIn='trigger'` 時焦點留在觸發區(可搜尋時在欄位內的搜尋框;它恆在,空值也一樣)、清單靠該輸入框上的 `aria-activedescendant`,
+觸發區宣告 `aria-haspopup="dialog"`;`searchIn='trigger'` 時焦點留在觸發區(可搜尋時在欄位內的搜尋框;它恆在,空值也一樣)、清單靠該輸入框上的 `aria-activedescendant`(沒開搜尋 = 沒有輸入框,寫在觸發區本身),
 宣告 `aria-haspopup="listbox"`;Tab 照 DOM 順序走 —— 頁面上觸發區後面還有可 Tab 的元素就走到那裡、浮層隨之收起,觸發區已是頁面最後一格時會走進掛在 body 最後的浮層(清單捲動區、全選鈕)並在裡面繞圈(2026-09-30 實測;完整說明與已登記的結構工作見 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 多選 Tab 列)。宣告與 `onOpenAutoFocus` 用同一個條件(`combobox.tsx`)。
 滑鼠點選與 `Enter` 選完,焦點都不離開開啟時的落點(兩種 `searchIn` 皆同)。
 **欄位內搜尋框的名字 = 欄位的名字**(2026-10-21,r1b fields N2):有 Field label 時 `aria-labelledby` 指向它、consumer `aria-label` 優先,兩者都沒有才用 `searchAriaLabel`(預設「搜尋選項」)—— 與 Select 欄位內搜尋框同一條(`../Select/select.spec.md`「ARIA / Pattern」)。焦點在觸發區上打字會把焦點搬進這顆輸入框(K3),名字不同就聽不出還在哪個欄位(修前:「文章標籤」→「搜尋選項」;WCAG 2.4.6 / 4.1.2)。浮層內搜尋框(`searchIn='menu'`)在浮層那一層裡,仍用 `searchAriaLabel`。

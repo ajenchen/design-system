@@ -1,14 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: 只有 A5 用 Range,取最右欄第一列(英文「Electronics」)與最後一列第一欄(英文「In progress」)那一格字的外框,判它整個進到捲動區可見範圍沒有;兩格都是英文、不經中文字型,實測字框 126px 小於欄寬 150px;直向比的也是那一格英文字的上下緣,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」 sha:61001532d1ae
- * @implements-reviewed 2026-12-18: 捲軸段第一句的每列三條 lane 改成面板(新字「表頭與表身的三個面板(left-pinned / center / right-pinned)」;BL-673 釘選改成每側一整塊黏住的面板);同一個捲動盒、scrollLeft 只有一個沒變,本檔在面板建置上實跑全綠,判定不用改
- * @implements-reviewed 2026-12-14: 捲軸段改寫成單盒結構(BL-011,照 AG Grid 37.0.0:表頭與每列三條 lane 在同一個 overflow:auto 捲動盒裡),引文換成新句;本檔判的「每一個畫出來的影格表頭與表身每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭在盒裡時「表頭 scrollLeft」讀盒子的 scrollLeft,量測框從表頭下緣起算、表頭框裁到盒子可視範圍)。對照組兩處改法:A1 表頭中間區另設固定寬讓它真的溢出(表頭在盒裡時寬度跟著欄寬總和、不會自己溢出);H1 在右釘選 lane 蓋住凸出把手時印「對照組不適用」不判;A5 的 block 對照組在表頭在盒裡時另攔盒內方向鍵 / Page / Home / End 的預設動作(原生捲動盒裡任何控件按方向鍵都會捲盒子)
- * @implements-reviewed 2026-12-13: 捲軸段改寫成 BL-011 第 2 步的單一直向捲動盒 + 原生代理水平捲軸,引文換成新句;本檔判的「表頭 scrollLeft = 表身 scrollLeft、每欄左緣 |Δ| ≤ 0.5px」在新結構下仍是同一個性質(表頭與表身捲動盒由 applyScrollX 同一個工作寫入),判定不用改;選擇器由中間面板改成表身捲動盒 [data-datatable-hscroll](面板不再是捲動盒)
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:3bfec3ed2242
- * @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
- * @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
- * @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」
  * @gate-contract
  *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等;表頭沒有可聚焦內容又橫向溢出時 axe scrollable-region-focusable 0、指標 / 觸控在表頭上橫滑表身跟著捲(A1–A3,2026-11-30 BL-102);直向為主的斜向滾輪不被表頭吞(A4,2026-12-04 BL-107);勾選表(多選 / 單選 × 表頭有 / 沒有可聚焦控件)表身限高且兩軸溢出時只用 Tab 與方向鍵捲得到最右欄與最後一列、不改選取,根節點與捲動區不成連續兩站(A5,2026-12-08 BL-360,Safari 語意);同四組正向 Tab 走得到表頭每一個可聚焦控件、反向 Shift+Tab 走得出表格(A5,2026-12-10 BL-366:單選修前 RadioGroup 根包整張表,正向跳過表頭、反向繞圈)
  *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高、或表頭中間區改回 overflow-x: auto / 攔下表頭的 wheel / touchmove、表頭一律吞滾輪、拿掉捲動區的 tabindex、攔下根節點讓位、單選把 RadioGroup 根改回 tabindex=0(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134);436bf038 的建置 A5 紅 4 項(多選無表頭控件、單選兩組、空表);b1be6858 的建置(BL-366 修前)A5 單選兩組「表頭 / 走得出」紅
@@ -681,7 +675,7 @@ function a5State({ firstCol, lastCol }) {
     // 表頭(三區)此刻在 Tab 路上的控件數:BL-366 的「正向走得到表頭每一個控件」拿它當分母
     headerTabbable: [...root.querySelectorAll('[data-datatable-header-panel] *')].filter((el) => el.tabIndex >= 0 && !el.disabled && !el.closest('[inert]') && el.getClientRects().length > 0).length,
     sel: [...fx.querySelectorAll('[role="checkbox"], [role="radio"]')].map((e) => e.getAttribute('aria-checked')).join(','),
-    menu: !!document.querySelector('[role="menu"]'),
+    menu: !!document.querySelector('[role="menu"][data-state="open"]'),
   }
 }
 async function runKeyboardReachLane(page) {

@@ -1,38 +1,26 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:3bfec3ed2242
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」 sha:990884ebc146
-// @implements packages/design-system/src/components/LinkInput/link-input.spec.md#View 模式幾何（不包 wrapper） 「表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。」 sha:18e9bfb25615
-// @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
-// @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
-// @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級」 sha:300cd70e1799
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」 sha:300cd70e1799
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**(同 main 滑鼠點出來的焦點;停點是程式聚焦,掛 `data-pointer-focus`,`lib/pointer-focus-guard.ts`;閘 I32 步驟 7)。」 sha:300cd70e1799
-// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「**Enter 確認後維持原格不下移**(2026-07-05 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;10 家實查:試算表系 7 家下移、AG Grid 預設維持原格 — 採 AG Grid 派,數據 → `.claude/logs/deep-audit-2026-07-03/enter-commit-navigation-benchmark.json`;未來連續輸入需求可重議 opt-in);**edit 退出(commit / Esc)後 selection 還原至該 cell、焦點還給 table root**(editor unmount 後焦點掉到 body 才收回,不搶 user 點擊的新焦點 — 對齊 spreadsheet RFC Contract 11 + AG Grid,2026-07-05 D4 補);**一般模式(非 spreadsheet)編輯結束後焦點回到打開編輯的那個東西**(2026-10-13,待辦總帳 Q3d I):連結格回 Pencil(同 `../LinkInput/link-input.spec.md`」「驗證」「3、4 焦點給鉛筆)、其他格回那一格(可編輯格本來就是 Tab 停靠點);只在結算當下焦點還在編輯器裡(鍵盤 Enter / Esc / F2、在浮層清單裡選值)才接手,失焦結算(點了別處、Tab 走了)不搶 —— 修前焦點掉到 `<body>`(`ds-canonical/references/keyboard-model-canonical.md`」「焦點不可因 DOM unmount 掉到 body」「2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在黏住的左面板,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。」「**格內控件的 Tab 順序同 main**:DOM 是每一側一整塊(2026-12-18 BL-673 起:左面板各列 → 中面板各列 → 右面板各列;2026-12-14 到那之前是每列一個列元素、逐列穿插),停點在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件照 main 的順序找下一站 —— 表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60」「按下 Space 後焦點離開」「那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。」「讀屏的瀏覽順序照 DOM:每一側一整塊(左面板全部的列、中面板、右面板;2026-12-18 BL-673 起,與改成單一捲動盒之前的三容器相同),同一列的三段帶同一個 `aria-rowindex`;AG 37 是逐列,差異登記在」「與標竿的差異」「捲動機制 (5)。」
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「拖曳中照常量新掛上的列(只有被拖的那一列不量;2026-12-02 BL-175 撤掉 v3 的「drag 期 freeze `measureElement`」—— commit 7958dc63 原文「to stop transform vs measurement competition」,防的是當時 `useSortable` 套在每一列的 transform,v10 / v15 起列上沒有那個 transform,留著只讓拖曳中才捲進來的列照估計值排、高的列互相壓;【AI 推導,工程修正】;閘 I53)」 sha:c202619a4aa9
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**拖曳中表身捲到哪裡就停在哪裡**(2026-12-17,【AI 推導,工程修正】:`DndContext` 的 `autoScroll` 只關掉 dnd-kit 的版面位移補償 `layoutShiftCompensation` —— 它每次「被拖的節點出現」都把最近的捲動容器捲回那個節點拖起時的畫面位置,虛擬捲動下被拖的列捲出預掛範圍再回到範圍內就會把整個表身拉回去;拖影是 DragOverlay、來源列留在原位,拖起那一刻本來就沒有位移要補;自動捲動照舊;閘 I53「捲動的位置沒有被拉回去」)」 sha:c202619a4aa9
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「實作問瀏覽器指標底下由上往下是哪些元素(`elementsFromPoint`),略過拖影(`DragOverlay` 的複製品與 dnd-kit 包在外面的定位層),取最上面那個元素所屬、屬於這張表的列(格子裡的表格也開了列拖曳時往上找到外層自己的列)。列界在小數像素時,瀏覽器可能同時命中兩列。先保留最上層的遮擋判斷,只有命中這張表的不同列時,才用兩列當下含 transform 的外框確認指標的縱座標在哪一列(含上緣、不含下緣)。」 sha:c202619a4aa9
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**中央欄的焦點與點擊**：鍵盤移到被釘選欄遮住的控件時，要捲動到看得見該格。滑鼠或觸控按下已露出的部分，從按下到點擊完成都要維持原本的點擊位置，避免控件移開而漏掉點擊。」 sha:300cd70e1799
-// @implements-reviewed 2026-12-17: 上面四條是這一版新宣告 —— I32 步驟 8 量「從表外按 Tab / Shift+Tab 進來的第一站」、步驟 7 量「滑鼠點唯讀格交給捲動區的焦點不畫框」、I53 量拖曳中新掛上的列與「捲動的位置沒有被拉回去」(各附對照組);判定在 4f1ff7c15 同一批加的
-// @implements-reviewed 2026-12-18: A11y 預設 Focus 一條把結構的說法改成 BL-673 的面板(新字「DOM 是每一側一整塊」「勾選欄在黏住的左面板」「讀屏的瀏覽順序照 DOM:每一側一整塊」);「從表外按 Tab / Shift+Tab 進來的第一站也同 main」與「滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫」兩句一字未改,I32 步驟 7、8 在面板建置上實跑全綠,判定不用改
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」 sha:daf63ca81e73
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」 sha:5bde9dd067c2
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:5bde9dd067c2
-// @implements-reviewed 2026-12-20: 「**使用端自訂 cell**:沒設 `meta.type` 的欄,cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示(閘 I60:cell 寫成函式、回傳字串 / 數字的欄在較寬的字型下單行 + 省略號、滑過出完整值,BL-512);回傳 JSX 的,DataTable 不替它截斷(上一節」「bypass」「;回傳 JSX = 使用端自己排版),要截斷就三選一 —— 設 `meta.type`(交給該型別的 view 態元件)、用 root 匯出的 `useTruncated` hook 自組截斷 + 提示,或從 `@qijenchen/design-system` 匯入 `TruncatedText`。」已核對根出口。此次只修訂 TruncatedText 的匯入說明，I60 的純文字與 JSX 分流、截斷和提示判準不變。
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:e40000e154e3
-// @implements-reviewed 2026-12-20: 六之三只改三處說明 —— 色條群組改成「每種對齊一個群組位移」(對齊 data-table.tsx 的 2–4 組)、兩處 AG 數字補「自建的同內容對照頁」與示範頁的套件出處;預算、判準與數字都沒動,本檔判定不用改
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」 sha:6176fe88b1f8
-// @implements-reviewed 2026-12-19: 上面兩條是這一版(BL-731)新宣告 —— S1 讀原始碼(函式體的 transform 只有兩個群組位移、<line> 不帶 transform)並量畫面(一帶一個 <svg>、線的 computed transform 是 none、每根色條的位置與寬對得上欄),守「一帶只能有一個 `<svg>`、線自己不帶 `transform`」;I28 量列區釘選面板的 background-image 是 none、實底上面疊的層數與顏色與表頭相同,守「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
-// @implements-reviewed 2026-12-20: 六之三這版(BL-723 規格核對 N1)只在「做法」骨架帶節點數那句補「有置右 / 置中欄時各多一個群組」;S1 跟著改判定(函式體 transform 三處 = 靠左 / 系統欄 / 置右三個群組、帶裡有 transform 的元素最多三個、每根色條照群組的對齊量)
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)」 sha:2a43e7684e96
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「每一欄的色條照該欄的對齊,與資料到了之後的內容同一側」 sha:2a43e7684e96
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」 sha:2a43e7684e96
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」 sha:2a43e7684e96
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」 sha:2a43e7684e96
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「都沒有:10 列」 value:I61_UNBOUNDED_ROWS sha:2a43e7684e96
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框」 sha:a136b55e2b65
-// @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔 I59 早已量這一句(多選但 showSelectAll={false}:表頭沒有全選勾選框、點表頭選取格不選任何一列;對照組選了類別、全選回來後點得到),只補宣告;同段「**表頭全選格只在有全選時可點(多選、且沒有 `showSelectAll={false}`)**」裡 `single` 模式那一半本檔不量(本次查過 data-table-header-scroll-sync、inner-click-outside-dismiss-invariant 與 scripts 裡讀 selectAllEnabled / isHeaderDisabled 的地方,都沒量;沒做弄壞驗證),「可選的列為 0」那個狀態本檔也不量,由 AI 照做、列 textOnlyRules rest;判定與測試不用改
-// @implements-reviewed 2026-12-20: 合進整合分支 4b5b1e7c6 後重蓋 sha:data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 相對整合分支只多了 BL-269 的出處標示(例:「2026-09-12 原話(逐字)」;其餘改到的字引在 data-table-fast-scroll.mjs 同段 2026-12-19 那行 reviewed),本檔引的字沒變,判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」
+// @implements packages/design-system/src/components/LinkInput/link-input.spec.md#View 模式幾何（不包 wrapper） 「表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**(同 main 滑鼠點出來的焦點;停點是程式聚焦,掛 `data-pointer-focus`,`lib/pointer-focus-guard.ts`;閘 I32 步驟 7)。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「拖曳中照常量新掛上的列(只有被拖的那一列不量;2026-12-02 BL-175 撤掉 v3 的「drag 期 freeze `measureElement`」—— commit 7958dc63 原文「to stop transform vs measurement competition」,防的是當時 `useSortable` 套在每一列的 transform,v10 / v15 起列上沒有那個 transform,留著只讓拖曳中才捲進來的列照估計值排、高的列互相壓;【AI 推導,工程修正】;閘 I53)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**拖曳中表身捲到哪裡就停在哪裡**(2026-12-17,【AI 推導,工程修正】:`DndContext` 的 `autoScroll` 只關掉 dnd-kit 的版面位移補償 `layoutShiftCompensation` —— 它每次「被拖的節點出現」都把最近的捲動容器捲回那個節點拖起時的畫面位置,虛擬捲動下被拖的列捲出預掛範圍再回到範圍內就會把整個表身拉回去;拖影是 DragOverlay、來源列留在原位,拖起那一刻本來就沒有位移要補;自動捲動照舊;閘 I53「捲動的位置沒有被拉回去」)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「實作問瀏覽器指標底下由上往下是哪些元素(`elementsFromPoint`),略過拖影(`DragOverlay` 的複製品與 dnd-kit 包在外面的定位層),取最上面那個元素所屬、屬於這張表的列(格子裡的表格也開了列拖曳時往上找到外層自己的列)。列界在小數像素時,瀏覽器可能同時命中兩列。先保留最上層的遮擋判斷,只有命中這張表的不同列時,才用兩列當下含 transform 的外框確認指標的縱座標在哪一列(含上緣、不含下緣)。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**中央欄的焦點與點擊**：鍵盤移到被釘選欄遮住的控件時，要捲動到看得見該格。滑鼠或觸控按下已露出的部分，從按下到點擊完成都要維持原本的點擊位置，避免控件移開而漏掉點擊。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「每一欄的色條照該欄的對齊,與資料到了之後的內容同一側」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「骨架高度 = 有分頁:每頁筆數那麼多列」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「都沒有:10 列」 value:I61_UNBOUNDED_ROWS
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框」
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -857,7 +845,7 @@ const simulated = await page.evaluate(async (border) => {
   if (!bp || !hp) return null
   // 單盒結構(2026-12-14,照 AG Grid 37.0.0):表頭在捲動盒裡、原生捲軸藏起來,佔版面的直捲軸是盒子右側的直向代理(寬 = 傳統捲軸厚度,
   // 元件用 .dtScrollbarProbe 量);表頭的讓位條 = 代理上面那一格 [data-datatable-vscroll-start]。刺激改成「這台機器的捲軸是 15px 傳統捲軸」
-  // (::-webkit-scrollbar 造 Windows 幾何,同 M32(e))+ 盒子壓矮到直向捲得動(ResizeObserver 因盒子變矮而響、元件重量)。
+  // (::-webkit-scrollbar 造 Windows 幾何,同 M32 儀器錨例 (e))+ 盒子壓矮到直向捲得動(ResizeObserver 因盒子變矮而響、元件重量)。
   const inBox = bp.contains(hp)
   const rowsHost = (inBox ? [...bp.querySelectorAll('[data-datatable-rows] [data-datatable-panel="center"]')].find((l) => l.querySelector('[role="row"]')) : bp.querySelector('[data-datatable-panel="center"]')) ?? bp
   const vProxyW = () => bp.parentElement?.querySelector('[data-datatable-vscroll-proxy]:not([data-overlay])')?.offsetWidth ?? 0
@@ -4476,7 +4464,7 @@ for (const [storyName, label] of [['virtual-scroll', '大量資料'], ['pinned-c
  * 這條路徑在一天內修了三次(fa2541ed → 7a8a2c3a → b38bb5d3),每次都是手動抓到,沒有任何閘。
  * 這裡真的打開欄位選單、點「自動調整寬度」,然後:
  *   (a) 該欄每個 cell 與 header 內任何 `text-overflow: ellipsis` 載體都 `scrollWidth <= clientWidth`
- *       (與 hooks/use-truncated.ts:63 的截斷判準同一條式子)—— 前提守衛:調整前至少一格是真的被截斷;
+ *       (與 hooks/use-truncated.ts:66 的截斷判準同一條式子)—— 前提守衛:調整前至少一格是真的被截斷;
  *   (b) 新欄寬與內容右緣之間的餘裕落在 [0, AUTO_FIT_BUFFER + 6](+6 = view×naked 載體 1px 透明框 + 取整):上限擋「把 hover ⌄ / 開著的選單也算進去」
  *       (7a8a2c3a 那類 +24px),下限擋「還是被裁」;
  *   (c) 新欄寬 ≤ center body 可視寬 + buffer(b38bb5d3 的 pre-wrap 上限);
@@ -4492,7 +4480,7 @@ const measureAutoFitColumn = (colId) => {
   const cells = [...root.querySelectorAll(`:is([role="cell"], [role="gridcell"])[data-column-id="${colId}"]`)]
   if (!head || cells.length === 0) return null
   const centerBody = root.querySelector('[data-datatable-panel="center"]')
-  // 截斷判準 = hooks/use-truncated.ts:63 `el.scrollWidth > el.clientWidth`,套在每個 ellipsis 載體上
+  // 截斷判準 = hooks/use-truncated.ts:66 `el.scrollWidth > el.clientWidth`,套在每個 ellipsis 載體上
   const truncatedIn = (el) => [...el.querySelectorAll('*')].some((e) => {
     const cs = getComputedStyle(e)
     return cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth
@@ -6275,7 +6263,7 @@ for (const [label, r, c, kind] of [
 // 載入完那一格 12 列、超過上限,傳統捲軸機器上會長出直捲軸 —— 欄寬分配的可用寬扣掉捲軸(`resolvedWidths` 取 `centerBodyWidth`)、右釘選區讓出捲軸寬,
 // 這是任何一張表長出捲軸都會有的位移(AG Grid 37 `updatePinnedColumnStickyOffsets` 同),不是載入中造成的,不得混進比較。
 // 前置會驗兩格的直捲軸寬都是 0(注入真的生效),否則比較不公平 → 紅(儀器失效,不是放行)。其餘各條在預設(傳統捲軸)幾何下量。
-// 比對函式 `i61HeaderDiff` 獨立成具名函式;對照組直接抽本段原文跑(把載入中那一格的勾選欄拿掉 = 產品端自畫骨架少了系統欄,必須紅;交接夾 bl723/i61-harness.mjs)。
+// 比對函式 `i61HeaderDiff` 獨立成具名函式;對照組直接抽本段原文跑(把載入中那一格的勾選欄拿掉 = 產品端自畫骨架少了系統欄,必須紅;經過見 BL-723、commit 8e8fa3578)。
 // 骨架色條的對齊(2026-12-20,BL-723 規格核對 N1;data-table.spec.md「十三」「每一欄的色條照該欄的對齊」):也在「捲軸不佔版面」的幾何下量,
 // 載入中每一根資料欄色條對到載入完那一格同一欄格子的內容那一側(靠左欄左緣 = 格左緣 + 格內距、置右欄右緣 = 格右緣 − 格內距、置中欄中心 = 格中心),
 // 差 ≤ 0.5px;這則的金額欄是 currency(置右),靠左與置右都量不到就紅。對照組:改版前的建置(色條一律靠左)必須只紅這一條;
@@ -6711,7 +6699,7 @@ function i61Measure(scope) {
    *   試算表模式(「布林欄:試算表模式」)—— 點控件本身一下就切換;點空白處第一下只選格(值不變)、已選的格再點一下切換;
    *     選取欄點空白處 / 點勾選框都一下就切換這一列的勾選,格游標不動(不搬進選取欄、也不搬到別格)。
    * 儀器對照:(1) 空白落點在控件盒子外面至少 6px、在格裡(證明不是點到控件本身);(2) 每一條先讀「之前」的值,讀不到 = 儀器失效;
-   *   (3) 滑過色等控件自己的過渡跑完再讀(`getAnimations().finished`;M32 (c) 過渡中間值),而且先證明「滑過控件本身」顏色真的會變
+   *   (3) 滑過色等控件自己的過渡跑完再讀(`getAnimations().finished`;M32 儀器錨例 (c) 過渡中間值),而且先證明「滑過控件本身」顏色真的會變
    *   —— 不會變就量不出「空白處同色」,記儀器失效;(4) 試算表選取欄那條先證明格游標在一格資料格上(「不動」才分得出來)。
    * 對照組(test-data-table-invariants.mjs):`[data-bool-stretch]::before{display:none}`(= 修前:只有控件本身能點)→ 一般模式空白處兩條、
    *   滑過那條、試算表「已選再點」必紅,「點控件本身」照綠;`[data-dt-select-first] [data-bool-stretch]::before{display:block}`(= 試算表第一下就切換)
@@ -7504,17 +7492,17 @@ function i61Measure(scope) {
   const tOpenMenu = async (id) => {
     const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
     await btn.hover(); await btn.click()
-    await page.waitForSelector('[role="menu"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
+    await page.waitForSelector('[role="menu"][data-state="open"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
     // 看得到 ≠ 開好了:項目一出現就按 Esc,選單偶爾還沒接上 Esc(探針 2026-12-05:這樣按 6 / 20 沒關、合回點建置 7 / 20;
     // 等影格穩定後再按 0 / 20)。等穩態(影格計,與機器快慢無關),不睡固定時間
     await settleAfterInteraction(page)
   }
-  const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"] [data-row-move-item]')].map((el) => ({
+  const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"][data-state="open"] [data-row-move-item]')].map((el) => ({
     kind: el.getAttribute('data-row-move-item'), text: el.textContent.trim(),
     disabled: el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('data-disabled'),
     reason: (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)?.textContent?.trim()).filter(Boolean).join(' '),
   })))
-  const tClickItem = async (kind) => { await page.click(`[role="menu"] [data-row-move-item="${kind}"]`); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }) }
+  const tClickItem = async (kind) => { await page.click(`[role="menu"][data-state="open"] [data-row-move-item="${kind}"]`); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }) }
   // 對話框「上層」下拉:打開、讀每個選項的第一段字(名字;說明行在後面)
   const tParentOptions = async () => {
     const combo = await page.waitForSelector('[data-row-move-dialog] [role="combobox"]', { state: 'visible', timeout: 5000 })
@@ -8052,7 +8040,7 @@ function i61Measure(scope) {
   const t15Items = async (id) => {
     const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
     await btn.hover(); await btn.click()
-    await page.waitForSelector('[role="menu"]', { state: 'visible', timeout: 5000 })
+    await page.waitForSelector('[role="menu"][data-state="open"]', { state: 'visible', timeout: 5000 })
     await settleAfterInteraction(page)
     const kinds = (await tMenuItems()).map((i) => i.kind)
     await page.keyboard.press('Escape'); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }).catch(() => null)

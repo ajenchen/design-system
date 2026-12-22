@@ -99,8 +99,8 @@ Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https:
 我們用 `ResizeObserver` 而不是 CSS container query,因為第 2 階(改格位數)本來就得在 JS 做,
 用兩套機制守同一條階梯只會讓它們有機會不同步。
 
-**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 這條線是 2026-09-04 user 定的
-(原話(逐字)「pagination rwd確實要保持固定的瀏覽模式」,對話紀錄 b1e3fe19 第 78369 行,回的是「分頁窄容器策略 —— 上面推導出來的混合方案採不採?」);Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範圍文字與 ◀▶([_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、Ant `simple` 把數字換成(rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))
+**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 這條線是 2026-09-04 user 定的(原話(逐字)「pagination rwd確實要保持固定的瀏覽模式」,對話紀錄 b1e3fe19 第 78369 行,回的是「分頁窄容器策略 —— 上面推導出來的混合方案採不採?」);
+Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範圍文字與 ◀▶([_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、Ant `simple` 把數字換成(rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))
 `n / N`,兩者都會在窄寬下切換成本規格「樣式派系」段明文排除的另一種導覽模式,故不採。
 
 | 階 | 砍掉什麼 | 性質 |
@@ -152,6 +152,7 @@ Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https:
 | 情境 | 行為 |
 |------|------|
 | `total <= 0` | 不渲染(回傳 null)——沒有資料可導覽 |
+| 先 0 筆、資料到了才出現 | 照「窄容器階梯」量容器:出現那一刻開始量,之後容器變窄變寬照樣換階,跟一開始就有資料的相同 |
 | 單頁(`total <= pageSize`) | **照常渲染**(單顆當前頁 + disabled 上下頁)——對齊 Ant `hideOnSinglePage` 預設 false([index.en-US.md#L52](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/index.en-US.md#L52))+ MUI(usePagination 沒有單頁隱藏的選項,[usePagination.js#L7-L18](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18));保留版面穩定,避免資料量在 1 頁邊界抖動時整條列出現消失 |
 | `page` 越界(< 1 或 > 總頁數) | 防禦性 clamp 後渲染(顯示層不炸);糾正責任在 consumer / DataTable(接資料變動時同步 clamp) |
 | `pageSize <= 0`(consumer contract violation) | 防禦 clamp 至 1(不渲染垃圾格位、totalPages 不會變 Infinity/NaN) |

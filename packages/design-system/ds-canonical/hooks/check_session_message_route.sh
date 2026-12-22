@@ -1,6 +1,5 @@
 #!/bin/bash
-# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「本機桌面 session 第一步就走 `ListAgents` → `SendMessage to <列出的名字>`」 sha:2685c3807569
-# @implements-reviewed 2026-12-22: BL-522 (2) Step 7「傳輸」只加一句「工具名照登記這兩支 hook 的那個 provider 寫;別的 provider 用自己對等的工具」,先試哪條、兩條都不通才轉傳的要求一字未改;判定不變
+# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「本機桌面 session 第一步就走 `ListAgents` → `SendMessage to <列出的名字>`」
 # check_session_message_route.sh —— PreToolUse(mcp__claude-code-remote__send_message):本機桌面 session 對別的 session 傳訊,
 # 寫入前改走已驗證的管道。
 #

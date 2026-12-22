@@ -226,7 +226,7 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 - `creatable` **需搭配 `searchable`**——搜尋字串非空且無完全同名既有選項時,dropdown 底部出現 create row(`Plus` icon + `createLabel`,預設「直接使用「{query}」」),點擊觸發 `onCreate(query)`。
 - **邏輯 / 顯示 / 互動 SSOT 住在 `SelectMenu`**(與 `Combobox.creatable` 同一底層):Select 的 trigger 內嵌搜尋 input 以**受控 `search`** 驅動 SelectMenu 的 create-row 顯隱(`SelectMenu.search` prop,選配受控;不傳 = 內部 uncontrolled —— DS 受控 / 非受控的一般慣例:值選配,不傳就元件自己管)。
-- `onCreate` 由 consumer 實作(通常:加進 options + 選取新值);create row 選取後 SelectMenu 清 search(受控時回呼 `onSearchChange`;同表「選建立列」那一列,`../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)。
+- `onCreate` 由 consumer 實作(通常:加進 options + 選取新值);create row 選取後跟選既有選項一樣收起,search 隨收起清空(受控時回呼 `onSearchChange`;同表「選建立列」那一列,`../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)。
 - **非 searchable 時無 create 通道**(沒有輸入處);`creatable` 單獨傳無效。
 - 何時用:label 是使用者自訂的自由文字集合(標籤 / 分類 / 專案名),清單非窮舉、允許擴充。何時不用:固定 enum(狀態 / 角色 / 國家)——不該讓使用者新增。
 
@@ -311,7 +311,7 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 拆成兩個 prop 的理由:同一時刻兩顆轉圈的病根是同字兩義(見 select-menu.spec.md「Loading」的世界級對照);沿革原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
-**遠端搜尋**:`filterOption?: boolean`(預設 true)與 `onSearchChange?: (value: string) => void`(2026-09-08 user 拍板「併」,原話逐字見 `../SelectMenu/select-menu.spec.md`):搜尋在觸發點時本機過濾由 SelectMenu 依受控 `search` 做(一條規則:label 含關鍵字、去頭尾空白、不分大小寫;2026-09-30 自本元件與 Combobox 各一份收回,`../SelectMenu/select-menu.spec.md`「遠端搜尋」段首),遠端搜尋傳 `filterOption={false}` 就不過濾、伺服器回什麼列什麼;搜尋字經 `onSearchChange` 回呼(含關閉時清空),並以受控 `search` 交給 SelectMenu。`suggestions?: SelectOption[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)三個 prop 機械 forward(2026-09-09):關鍵字空時列建議群組(必有標題)、抓資料中舊清單不顯示、沒建議也沒在載入時顯示提示列;從建議選到的值 `selectedOpt` 同時回查 `options` 與 `suggestions`。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
+**遠端搜尋**:`filterOption?: boolean`(預設 true)與 `onSearchChange?: (value: string) => void`(2026-09-08 user 拍板「併，然後把所有 select menu 相關問題全部追根究底按著我們的結論處理完」,出處見 `../SelectMenu/select-menu.spec.md`「遠端搜尋」):搜尋在觸發點時本機過濾由 SelectMenu 依受控 `search` 做(一條規則:label 含關鍵字、去頭尾空白、不分大小寫;2026-09-30 自本元件與 Combobox 各一份收回,`../SelectMenu/select-menu.spec.md`「遠端搜尋」段首),遠端搜尋傳 `filterOption={false}` 就不過濾、伺服器回什麼列什麼;搜尋字經 `onSearchChange` 回呼(含關閉時清空),並以受控 `search` 交給 SelectMenu。`suggestions?: SelectOption[]` / `suggestionsLabel?: string`(預設「建議」)/ `searchHintText?: string`(預設「輸入關鍵字搜尋」)三個 prop 機械 forward(2026-09-09):關鍵字空時列建議群組(必有標題)、抓資料中舊清單不顯示、沒建議也沒在載入時顯示提示列;從建議選到的值 `selectedOpt` 同時回查 `options` 與 `suggestions`。SSOT `select-menu.spec.md`「遠端搜尋」「Suggestions」。
 
 ---
 
@@ -319,9 +319,10 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 - **搜尋結果空**:dropdown 顯一列 `MenuItem message` 的 `emptyText`(預設「沒有選項」,可覆寫;與 1 筆結果等高、無最小高度、不用 `Empty`)——只在真的沒有任何可選時;遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」提示列,不是「沒有選項」。SSOT `select-menu.spec.md`「Empty state」「Suggestions」
 - **disabled 選項**:`option.disabled` forward 至 menu item——不可點選,鍵盤導覽自動跳過(cmdk `aria-disabled` 行為)
-- **大量選項**:選單在高度上限內捲動 —— 預設半列原則(最後一列切在半列),`maxHeight`(數字 px 或字串)取代預設、不超出可用高(桌機;手機走原生 `<select>` 不適用;理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」,參數轉給 `../SelectMenu/select-menu.spec.md`「清單的高度上限」),無分頁 / 虛擬捲動——長清單開 `searchable`(見「Searchable 開啟判斷」)
+- **大量選項**:選單在高度上限內捲動 —— 預設半列原則(最後一列切在半列),`maxHeight`(數字 px 或字串)取代預設、不超出可用高(桌機;手機走原生 `<select>` 不適用;理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」,參數轉給 `../SelectMenu/select-menu.spec.md`「清單的高度上限」),長清單開 `searchable`(見「Searchable 開啟判斷」);上千個、開得慢再加 `virtualScroll`(預設關;`../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列」)
 - **浮層最小寬度(`minWidth`,2026-11-26,產品 canary 回報 C1)**:桌機原樣轉給 SelectMenu,只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」;手機走原生 `<select>` 不適用
 - **空值**:無選擇時顯 placeholder(沒傳時 DS 預設「選擇…」,省略號是單一字元,同全 DS;觸控 `display="tag"` 那一處 2026-12-01 前寫成三個英文句點「選擇...」,現在與其他處相同;觸控與桌機每一處都經 I18nProvider `select.placeholder` 換。可搜尋時搜尋框的提示字「搜尋…」與讀屏名稱「搜尋選項」、清除鈕「清除選取」同樣經 `select.searchPlaceholder` / `select.searchAriaLabel` / `select.clear`,0.1.0-beta.158 起);「無選擇是有效狀態」場景開 `clearable`(見「Clearable」)
+- **值不在選項裡**(選項還沒載入、或那一項已經下架):觸控原生選單顯示那個值本身。原生 `<select>` 沒有對應的一列時瀏覽器會把第一項畫成已選,所以空值與這一種都各有自己的一列(停用、選不到)
 
 ---
 

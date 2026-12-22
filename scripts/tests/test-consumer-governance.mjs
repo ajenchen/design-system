@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」 sha:546c6e389690
+// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」
 // Clean-room positive/negative fixtures for scripts/governance-check.mjs.
 
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -8,11 +8,14 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { runNodeWherePermissionBitsBind } from '../lib/permission-bits.mjs'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { compareVersions } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles, shippedDsSourceFilter } from '../lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+// 雲端容器設了 NODE_PATH 指向全域套件(裡面有 typescript),「專案裡沒裝 typescript」那一格就造不出來:夾具只准從自己的 node_modules 解析
+delete process.env.NODE_PATH
 const PROPOSED_REPLAY_SHELL_FIXTURE = join(
   root,
   'scripts/test-fixtures/transitive-execution/consumer-governance-proposed-replay.sh',
@@ -696,7 +699,10 @@ suite: try {
   const claudeAdapter = join(mirror, 'CLAUDE.md')
   const originalClaudeAdapter = readFileSync(claudeAdapter)
   writeFileSync(claudeAdapter, Buffer.concat([originalClaudeAdapter, Buffer.from('\nprovider-specific override\n')]))
-  expectFailure('GOV-ADAPTER-002')
+  const editedAdapter = expectFailure('GOV-ADAPTER-002')
+  if (!editedAdapter.report.diagnostics.some((item) => item.ruleId === 'GOV-ADAPTER-002' && item.message.includes('CLAUDE.md') && item.message.includes('governance/overlay.md'))) {
+    throw new Error(`edited adapter message must name the file and governance/overlay.md:${JSON.stringify(editedAdapter.report.diagnostics)}`)
+  }
   writeFileSync(claudeAdapter, originalClaudeAdapter)
   console.log('✅ negative: Claude-only instruction override blocked; neutral overlay remains separate')
 
@@ -780,15 +786,16 @@ suite: try {
   rmSync(join(mirror, '.claude/.cc-writes'), { recursive: true, force: true })
   console.log('✅ negative: runtime-state skip stays .claude-scoped, exact-name, directory-only, symlink-hostile')
 
-  if (typeof process.getuid !== 'function' || process.getuid() !== 0) {
+  {
     // Permission-denied traversal entries degrade to GOV-SANDBOX-001 WARNING, never a crash (WM F3).
+    // root 會略過權限位元,所以檢查程式一律在「權限位元擋得住」的行程裡跑(一般使用者原樣執行)
     const deniedDir = join(mirror, 'denied-fixture')
     mkdirSync(deniedDir, { recursive: true })
     writeFileSync(join(deniedDir, 'inner.txt'), 'x\n')
     chmodSync(deniedDir, 0o000)
     let denied
     try {
-      denied = spawnSync(process.execPath, ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'], { cwd: root, encoding: 'utf8' })
+      denied = runNodeWherePermissionBitsBind({ command: process.execPath, args: ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'], cwd: root })
     } finally {
       chmodSync(deniedDir, 0o755)
     }
@@ -1502,6 +1509,22 @@ suite: try {
     rmSync(workaroundFile)
     writeFileSync(backlogPath, seededBacklog)
     console.log('✅ negative: an invalid product backlog (GOV-BACKLOG-001) or an extra file in governance/backlog/ (GOV-EXTENSION-001) blocks')
+
+    // 結束前畫面稽核的收據與報告(BL-714 (a)):hook 指定寫在 governance/product-ui-audit/,治理檢查要收得下;多放別種檔 → 照擋
+    const auditDirectory = join(mirror, 'governance/product-ui-audit')
+    mkdirSync(auditDirectory, { recursive: true })
+    writeFileSync(join(auditDirectory, 'receipt.json'), JSON.stringify({ fingerprint: 'sample', report: 'governance/product-ui-audit/2026-12-22-orders.md' }))
+    writeFileSync(join(auditDirectory, '2026-12-22-orders.md'), '# Orders page audit\n')
+    const auditHome = runCheck()
+    if (auditHome.status !== 0) throw new Error(`the stop-time audit receipt and its report must pass:${auditHome.status}\n${JSON.stringify(auditHome.report.diagnostics)}`)
+    const strayAuditFile = join(auditDirectory, 'policy.mjs')
+    writeFileSync(strayAuditFile, 'export default {}\n')
+    const strayAudit = expectFailure('GOV-EXTENSION-001')
+    if (!strayAudit.report.diagnostics.some((d) => d.ruleId === 'GOV-EXTENSION-001' && d.message.includes('policy.mjs'))) {
+      throw new Error(`governance/product-ui-audit/ must hold only the receipt and .md reports:${JSON.stringify(strayAudit.report.diagnostics)}`)
+    }
+    rmSync(auditDirectory, { recursive: true })
+    console.log('✅ positive: governance/product-ui-audit/ holds the stop-time audit receipt and its reports;negative: any other file there (GOV-EXTENSION-001) blocks')
   }
 
   const newPayout = join(mirror, 'apps/template/src/NewPayoutCard.tsx')
@@ -1780,7 +1803,8 @@ suite: try {
   console.log('✅ negative: story determinism blocks in strict replay as GOV-CONTENT-001 BLOCKER')
 
   const missingAnchorPath = join(mirror, 'apps/template/src/MissingAnchor.tsx')
-  writeFileSync(missingAnchorPath, `import { Button } from '@qijenchen/design-system'\nexport const MissingAnchor = () => <Button>Save</Button>\n`)
+  // 要標記的是高風險元件名單(hooks/lib/_story_baseline_target.sh);一般元件(Button)2026-12-22 起不用標
+  writeFileSync(missingAnchorPath, `import { Popover, PopoverTrigger } from '@qijenchen/design-system'\nexport const MissingAnchor = () => <Popover><PopoverTrigger>Save</PopoverTrigger></Popover>\n`)
   expectFailure('GOV-CONTENT-001')
   rmSync(missingAnchorPath)
   console.log('✅ negative: transcript-free CI requires durable @story-baseline evidence')
@@ -1954,6 +1978,8 @@ suite: try {
   const proposedReplay = proposedReplayManifest.ciReplay.find((entry) => (
     entry.event === 'PreToolUse'
     && entry.matcher.split('|').includes('Write')
+    // 有 contentAny 的 hook 只在檔案含那幾個字時才重播;鏡像裡沒有那種檔就一次都不跑,下面的替身等於沒驗到
+    && !entry.contentAny
   ))
   if (!proposedReplay) throw new Error('proposed replay fixture has no PreToolUse write hook')
   const proposedNative = (proposedReplayManifest.hooks[proposedReplay.event] || []).find((entry) => (

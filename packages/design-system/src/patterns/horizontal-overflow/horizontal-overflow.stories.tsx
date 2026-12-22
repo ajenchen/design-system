@@ -110,6 +110,10 @@ export const MenuMode: Story = {
   name: '選單模式',
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      {/* 選單預設展開、往下長:說明放在觸發鈕上方才不被蓋住 */}
+      <p className="max-w-[480px] text-caption text-fg-muted">
+        用選單一次查看所有分頁。要試著切換，請看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">分頁導覽選單</StoryLink>。
+      </p>
       <div>
         <DropdownMenu defaultOpen>
           <DropdownMenuTrigger asChild>
@@ -122,9 +126,6 @@ export const MenuMode: Story = {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <p className="max-w-[480px] text-caption text-fg-muted">
-        用選單一次查看所有分頁。要試著切換，請看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">分頁導覽選單</StoryLink>。
-      </p>
     </div>
   ),
 }

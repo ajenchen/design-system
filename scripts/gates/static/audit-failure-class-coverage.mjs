@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/failure-class-registry.json#_meta.invariant 「status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)」 sha:e8109ba3f448
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「是 user 要的產出,不是防線」 sha:a2e73f262aad
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**觸發必須是機械條件**」 sha:a2e73f262aad
+// @implements packages/design-system/ds-canonical/references/failure-class-registry.json#_meta.invariant 「status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「是 user 要的產出,不是防線」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**觸發必須是機械條件**」
 /**
  * audit-failure-class-coverage.mjs — 「每類病根必有防線」常設閘(deep-audit dim 91)
  *

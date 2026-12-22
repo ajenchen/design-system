@@ -11,7 +11,7 @@
 // 對齊 feedback_ssot_mechanical_p0_not_p1_warn(SSOT canonical = P0 機械強制 with per-line escape)。
 // Run: `node scripts/gates/static/status-color-invariant.mjs`(deterministic audit chain)。fail → exit 1。
 //
-// @implements packages/design-system/src/tokens/color/color.spec.md#Status 「一律使用 status 色系，絕不混入 `--primary`」 sha:d37948a08f88
+// @implements packages/design-system/src/tokens/color/color.spec.md#Status 「一律使用 status 色系，絕不混入 `--primary`」
 // @gate-contract
 //   保證: ProgressBar / CircularProgress / Steps / Calendar 四個檔的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
 //         (bg- / text- / border- / ring-primary、var(--primary…)、--primary-hover / --primary-active);寫了 status-color-allow: 的行除外
@@ -21,6 +21,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -50,7 +51,7 @@ for (const rel of GUARDED) {
   scanned++
   src.split('\n').forEach((line, i) => {
     // 跳過註解行裡單純提到 "primary" 作命名說明(非 token 使用)+ 有逃生註解的行
-    if (ESCAPE.test(line)) return
+    if (ESCAPE.test(realMarkers(line))) return
     // 跳過 JSX variant="primary"(Button 互動入口合法) — 該形式不含 bg-/text-/var(--primary)
     if (PRIMARY_TOKEN.test(line)) {
       // 排除純命名 rationale 註解(如「`primary` 會撞 Button」)— 這類不含 token 形式,上面 regex 也不會中

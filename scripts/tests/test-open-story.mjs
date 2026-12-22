@@ -24,11 +24,8 @@
  *
  * Run: `node scripts/tests/test-open-story.mjs [--static-dir <Storybook 建置>] [--require-storybook-build]`
  *   預設另驗 ./storybook-static(存在時);`--require-storybook-build`(CI 用)= 沒有建置就紅,不准只跑合成頁。
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何 `page.goto` 之後要抓元素的閘,一律等**那個元素本身**(`waitForSelector`)」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。」 sha:5f08a2cc1ce9
- * @implements-reviewed 2026-12-20: 「畫面出現不能證明互動測試通過」仍由渲染錯誤的反例驗證。
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何 `page.goto` 之後要抓元素的閘,一律等**那個元素本身**(`waitForSelector`)」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。」
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -1075,7 +1072,8 @@ try {
     const stripped = writers.map(([name, text]) => [name, text.replace(/demoImages\s*:\s*[^,}\n]+,?\s*/g, '')])
     const controlCaught = stripped.every(([, text]) => callOptions(text).some((call) => !/demoImages\s*:/.test(call)))
     check('寫已提交基準圖的程式(呼叫 prepareVisualBaselineFile)每個 openStory 都明寫 demoImages;拿掉之後的副本會被抓到(對照組)',
-      writers.length >= 2 && implicit.length === 0 && controlCaught,
+      // 查法沒壞的下限 = 查得到現役寫基準的那一支;另一支 peoplepicker-baseline 與它那組截圖 0.1.0-beta.168 一起退場,PeoplePicker 改由 visual-audit 的 curated 兩張守
+      writers.some(([name]) => name === 'visual-audit.mjs') && implicit.length === 0 && controlCaught,
       `寫基準的程式:${writers.map(([name]) => name).join(', ') || '(無 —— 查法壞了)'};沒明寫:${implicit.join(', ') || '無'};對照組抓到=${controlCaught}`)
   }
 

@@ -1,40 +1,26 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements-reviewed 2026-12-20: M36(a)「必須當場引得出 user 的原話」原由 Mechanism 8 實作(只提醒);BL-760 hook3b 依 hooks/README.md 第 5 條退場(重播 2439 則 7 則命中 0 則真升格),改由 propose-options「問句必正面回答」節的「寫的當下自查」;本檔仍宣告的 M36 句子見下(Mechanism 8b / 10)
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「**git / npm / node / sh 指令一律不交給 user 跑**」 sha:85332b8248b2
-# @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c
-# @implements packages/design-system/ds-canonical/rules/self-verify.md#4 階段強制 「Claim-verify table:每「已修」「已驗」對應具體 command」 sha:14c45b3ed998
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」 sha:4b340ec1b3f7
-# @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
-# @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
-# @implements-reviewed 2026-12-15: M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變;本檔宣告實作的那一句沒變,判定不用改
-# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「(2)兩方各自驗證 deterministic gates + applicable runtime/visual evidence，不可只一方 verify」 sha:93d0c754eb00
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「CLI binary 必跑 4-test discovery(which / npx / package.json / auth.json),禁短路「not installed」假警報」 sha:22d15cc2b50a
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
-# @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」 sha:2462ec4c026c
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2
-# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:2685c3807569
-# @implements-reviewed 2026-12-22: BL-522 (2) Step 7「傳輸」只加一句「工具名照登記這兩支 hook 的那個 provider 寫;別的 provider 用自己對等的工具」,先試哪條、兩條都不通才轉傳的要求一字未改;判定不變
-# @implements-reviewed 2026-12-19: Step 7 傳輸那句前面加了「本機桌面 session 第一步就走」(由 check_session_message_route.sh 寫入前守);被拒後依序試兩條、兩條都不通才轉傳那段字沒變,Mechanism 10 判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:92ada94b52ab
-# @implements-reviewed 2026-12-20: M20 Sub-rule M33 的 Rule 句改成「寫的當下自查」+ Mechanism 11b(BL-760 hook3b 讓只提醒的 Mechanism 11 退場);本檔宣告實作的「要「發版」前…自我稽核紀錄」那一句沒變,Mechanism 12 判定不變
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「機器只擋拿額度當砍範圍理由的那一種(stop_self_audit.sh Mechanism 11b)」 sha:92ada94b52ab
-# @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
-# @implements-reviewed 2026-12-20: 「問句必正面回答」那一句原由 Mechanism 9 實作(只提醒);BL-760 hook3b 依 hooks/README.md 第 5 條退場(重播 237 則徵詢句 159 則會提醒、抽讀幾乎都已正面回答),該節加「寫的當下自查(機器不判)」、「一題只答一次」機械面改成「第 1、2 點的答覆開頭不設結束前檢查」;本檔不再宣告實作這一句
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:d30fee61d487
-# @implements-reviewed 2026-12-16: 「一題只答一次」加第 4 點(被擋下只送改過的那幾句、推播後不接重述;0.1.0-beta.168),機械面那一段補 Mechanism 16 與擋下出口的處理補充;本檔宣告實作的前三點字句沒變
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」 sha:d30fee61d487
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「推播一律放在回覆最後:先寫完回覆再推播,推播之後只留一句(不超過一行),不再接一段重述。」 sha:d30fee61d487
-# @implements-reviewed 2026-12-20: 「一題只答一次」機械面那一段把 Mechanism 9 的句子改成「第 1、2 點的答覆開頭不設結束前檢查」(BL-760 hook3b 退場);本檔宣告實作的第 3、4 點與推播那幾句沒變,Mechanism 15 / 16 / 17 判定不變
-# @implements-reviewed 2026-12-16: 第 4 點補「推播一律放在回覆最後…推播之後只留一句」、機械面那一段補 Mechanism 17(BL-602,0.1.0-beta.168);Mechanism 17 量推播 / 擋下之後續跑的長短
-# @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」 sha:f20e8f8df795
-# @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」 sha:0299224ed4c7
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
-# @implements-reviewed 2026-12-08: BL-330 擋下改走 lib/_stop_block.sh 共用出口、帶 [stop:<id>],id 登記在 failure-class-registry.json stopChecks(M37 第十三種形狀;規則句由 rules 包同版寫進 meta-patterns.md,合回後重蓋 sha)
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「**git / npm / node / sh 指令一律不交給 user 跑**」
+# @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」
+# @implements packages/design-system/ds-canonical/rules/self-verify.md#4 階段強制 「Claim-verify table:每「已修」「已驗」對應具體 command」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」
+# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」
+# @implements packages/design-system/ds-canonical/skills/deep-audit-cross-codex/references/phase-a-workflow.md#M31 五步 「(2)兩方各自驗證 deterministic gates + applicable runtime/visual evidence，不可只一方 verify」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「CLI binary 必跑 4-test discovery(which / npx / package.json / auth.json),禁短路「not installed」假警報」
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」
+# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「機器只擋拿額度當砍範圍理由的那一種(stop_self_audit.sh Mechanism 11b)」
+# @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「推播一律放在回覆最後:先寫完回覆再推播,推播之後只留一句(不超過一行),不再接一段重述。」
+# @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」
+# @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」
 set -uo pipefail
 # Stop hook: AI self-audit — detect 3 anti-patterns + inject corrective context.
 #

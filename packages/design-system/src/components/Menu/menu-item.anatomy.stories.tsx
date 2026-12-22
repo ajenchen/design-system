@@ -8,7 +8,7 @@ import { MenuItem, MenuGroup } from './menu-item'
 import { AVATAR_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
@@ -127,12 +127,12 @@ const TokenValue = ({ value }: { value: string }) => (
 
 /* ── Blueprint zone colors ── */
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  prefix:  { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  content: { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  suffix:  { bg: 'rgba(251,191,206,0.6)', border: 'rgba(220,110,140,0.9)', text: '#a33060' },
-  dim:     { text: '#d04040' },
+  pad:     ZONE_COLORS.lime,
+  prefix:  ZONE_COLORS.blue,
+  gap:     ZONE_COLORS.amber,
+  content: ZONE_COLORS.purple,
+  suffix:  ZONE_COLORS.magenta,
+  dim:     ZONE_COLORS.dim,
 }
 
 /** Horizontal zone block */
@@ -189,8 +189,8 @@ export const Overview = {
                 // magenta 沒有 --magenta / --magenta-subtle 語意 token(只有 hover / active),改讀 categorical 色階 —— 跟下方兩張圖的 description 同一組色
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
                   style={s.color === 'magenta'
-                    ? { borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' } // @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色
-                    : { borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                    ? { borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' } // @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22)
+                    : { borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             <span className="text-[10px] text-fg-muted">
@@ -204,12 +204,12 @@ export const Overview = {
               <span className="text-[11px] text-fg-muted font-medium">Inline 對齊（prefix &le; 24px）</span>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
                 <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>icon 16px</span>
+                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>icon 16px</span>
                 <div className="flex flex-col gap-0.5">
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>label</span>
+                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>label</span>
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' }}>description</span>{/* @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色 */}
+                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' }}>description</span>{/* @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
               <span className="text-[10px] text-fg-muted font-mono">prefix 容器高度 = 一行文字高度，對齊第一行 label</span>
@@ -218,12 +218,12 @@ export const Overview = {
               <span className="text-[11px] text-fg-muted font-medium">Block 對齊（avatar &gt; 24px + description）</span>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
                 <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>avatar 32px</span>
+                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>avatar 32px</span>
                 <div className="flex flex-col gap-0.5">
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success)' }}>label</span>
+                    style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>label</span>
                   <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-6)' }}>description</span>{/* @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色 */}
+                    style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' }}>description</span>{/* @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
               <span className="text-[10px] text-fg-muted font-mono">prefix 容器高度 = label行高 + 2px + desc行高，對齊文字塊中心</span>
@@ -404,7 +404,7 @@ const InspectorInner = () => {
 
             {/* Blueprint rows: top padding → content row → bottom padding */}
             <div className="flex items-start gap-0">
-              <div className="flex flex-col rounded-md overflow-hidden" style={{ outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex flex-col rounded-md overflow-hidden" style={{ outline: `2px solid ${Z.dim.outline}` }}>
                 {/* Top padding-y */}
                 <BpZoneV h={20} color={Z.pad} label="padding-y" sub={s.py} />
                 {/* Horizontal content row */}

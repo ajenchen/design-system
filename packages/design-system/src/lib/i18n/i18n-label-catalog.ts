@@ -511,6 +511,11 @@ export interface I18nLabelCatalog {
     toggleAriaLabel: string
     trigger: string
   }
+  slider: {
+    maximum: string
+    minimum: string
+    thumb: (position: number, total: number) => string
+  }
   'split-button': {
     more: string
   }
@@ -536,6 +541,7 @@ export interface I18nLabelCatalog {
     hour: string
     minute: string
     now: string
+    nowDisabledReason: string
     panelLabel: string
     period: string
     second: string

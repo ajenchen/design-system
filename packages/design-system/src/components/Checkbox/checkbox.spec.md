@@ -223,7 +223,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 
 ## 狀態
 
-### Checkbox
+### Checkbox 各狀態的顏色
 
 | 狀態 | 邊框 | 底色 | 指示器 |
 |------|------|------|--------|
@@ -238,7 +238,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 | disabled checked | transparent | bg-disabled | fg-disabled check |
 | disabled indeterminate | transparent | bg-disabled | fg-disabled minus |
 
-(token 名對齊 `checkbox.tsx` cva 真值;表內一律 semantic token,不寫視覺色名。**readonly × hover 列**:`pointer-events-none` 只擋指標直接在框上,指標停在 SelectionItem 的 `<label for>` 時 HTML 讓控件一起進入 `:hover`,所以每個勾選狀態都另以 `data-[readonly=true]:enabled:data-[state=…]:hover:` 釘回自己的靜止值 —— 與 `switch.tsx` 的 disabled hover 守衛同理;`enabled:` 讓 readonly + disabled 同時成立時交給 disabled 列。Radio 同一套。)
+(token 名對齊 `checkbox-box.tsx` cva 真值;表內一律 semantic token,不寫視覺色名。**readonly × hover 列**:`pointer-events-none` 只擋指標直接在框上,指標停在 SelectionItem 的 `<label for>` 時 HTML 讓控件一起進入 `:hover`,所以每個勾選狀態都另以 `data-[readonly=true]:enabled:data-[state=…]:hover:` 釘回自己的靜止值 —— 與 `switch.tsx` 的 disabled hover 守衛同理;`enabled:` 讓 readonly + disabled 同時成立時交給 disabled 列。Radio 同一套。)
 
 ### 類別色
 
@@ -256,7 +256,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 - **勾號 / 半選橫槓的顏色 = 類別色實心底前景那一條(與 Tag 實心款同一張表)**:`categorical-color.ts`「實心底字色原則」—— 白色前景對比不低於綠色基準就白、低於就深(green / orange / turquoise 兩個模式都是白,amber / lime / yellow 深;實測表在該檔)。那條原則管的是 step-6 實心底上的一切前景(字、圖示、勾號 / 半選橫槓、移除 ×),**不另立勾號專用的表、不以 WCAG 1.4.11 的 3:1 為由改色**;原則要改只有 user 主動提(user 2026-12-01 逐字原話與已定案紀錄:`../../tokens/color/color.spec.md`「已定案(禁再問):類別色實心底的前景以綠色為基準」)。機械:`scripts/gates/static/categorical-color-invariants.mjs` I4「勾號接線」格(`--checkbox-accent-fg` = `CAT_SOLID_TOKENS[color].text`)。
 - **框與底對白底**(淺色模式):未勾的框線 step-6 1.49(yellow)– 7.19(red),12 色相全部 ≥ 一般勾選框框線 `--border`(neutral-5 = 黑 15%)的 1.43;已勾的底對白底,淺的五個色相(yellow 1.49 / lime 1.73 / amber 1.98 / green 2.47 / orange 2.51)不到 3:1 —— 勾了沒有由勾號分辨【AI 推導;整顆染色的取捨同下一條世界級】。
 - 世界級:MUI X Event Calendar 來源樹的勾選框不分狀態都染成來源色 `color: 'var(--event-main)'`(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/resources-tree/ResourcesTree.tsx>);Google 日曆在左側清單逐本勾選顯示「uncheck the calendar you want to hide」(<https://support.google.com/calendar/answer/37100?hl=en>)、每一本有自己的顏色「Pick the color for your calendar」(<https://support.google.com/calendar/answer/37095?hl=en>)。
-- 實作:三個元件內變數(`--checkbox-accent` / `--checkbox-accent-fg` / `--checkbox-accent-hover`)掛在勾選框上,class 只寫一份(`checkbox.tsx` `COLORED_CHECKBOX_CLASS`),不為 12 色相各寫一套。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
+- 實作:三個元件內變數(`--checkbox-accent` / `--checkbox-accent-fg` / `--checkbox-accent-hover`)掛在勾選框上,class 只寫一份(`checkbox-box.tsx` `COLORED_CHECKBOX_CLASS`),不為 12 色相各寫一套。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
 
 ### Indeterminate（半選）
 
@@ -399,6 +399,13 @@ Horizontal 需 `gap-4` 因 row 的 py 不擴散到左右。
 ## A11y 預設
 
 **ARIA / Pattern**:繼承 Radix `checkbox` primitive a11y 預設(role / aria-* / 鍵盤導覽)。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/checkbox#accessibility)。
+
+**Field 內**:說明、錯誤、必填自動接(`../Field/field.spec.md`「驗證與 aria 屬性」;閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)):
+
+- 單一 Checkbox:`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required`,唯讀灰框同樣接。
+- CheckboxGroup:群組帶名稱、說明與 `aria-invalid`;`aria-errormessage` 由每個方框各自帶(`role="group"` 不在它的適用角色)。必填不接:`group` 不支援 `aria-required`,每格各帶會變成「每一項都要勾」。
+- 唯讀灰框的半選輸出 `aria-checked="mixed"`。
+- `view` 的名稱 = 欄位標籤 + 是 / 否,例「已同意條款 是」;自帶 `aria-label` 時照自帶的。
 
 **Focus**:單一 toggle 控件,無 focus trap / restoration(那是 Dialog / Sheet 等浮層容器的行為);聚焦中被切 disabled 時由瀏覽器原生 drop focus(native disabled button 行為),不另行管理。焦點指示分兩路,對應兩個真 tab stop:**edit 控件**(Radix `<button role="checkbox">`;`checkbox.tsx` 不寫任何焦點 class)吃 `styles/base.css` 的全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px);**Field 內的 readonly 灰框**(`checkbox.tsx` `effectiveReadOnly && insideField && effectiveLabel == null` 分支的 `<div role="checkbox" tabIndex={0}>`,消費 `fieldWrapperStyles({ mode: 'readonly' })`)走 Field 家族統一的「欄位邊框轉主色 1px」——靜止的 1px 透明邊框**鍵盤**聚焦時轉成主色、**滑鼠點不變**(2026-11-11,`../Field/field-controls.spec.md`「Focus 行為」readonly 段),同一行的 `focus-visible:outline-none` 把全域外描邊壓掉,長相與可編輯欄位一致(長相 user 2026-09-10 拍板,見 `../Field/field-wrapper.tsx` 檔頭 JSDoc)。standalone 的 readOnly 走 `tabIndex={-1}`(`checkbox.tsx` `CheckboxPrimitive.Root` 的 `tabIndex`),不是 tab stop。SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」。
 

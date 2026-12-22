@@ -25,10 +25,12 @@
  * MUI 只靠遮罩擋、只有點在遮罩本身才關(`event.target !== event.currentTarget` 就不關,
  * https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/Modal/useModal.ts#L146-L155),snackbar 層級 1400 在 modal 1300 之上
  *(https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/styles/zIndex.js#L3-L11)。
- * 本 DS 這次只修指標(點得到、滑過暫停、點了不關 modal);React Aria 的前兩件(螢幕閱讀器、鍵盤焦點)不在這次範圍。
+ * 本檔只管指標(點得到、滑過暫停、點了不關 modal);鍵盤焦點那一件(modal 開著時 Alt+T 進得了 Toast)由 `lib/toast-focus.ts` `letKeyboardReachToastOverModal` 做;
+ * 不被 `aria-hidden` 那一件,sonner 的 `<section aria-live>` 本來就被 Radix 用的 `aria-hidden` 套件略過(1.2.6 `dist/es2015/index.js`「we should not hide aria-live elements」)。
  *
  * 使用者:`components/Dialog/dialog.tsx`(DialogOverlay / DialogContent)、`components/Sheet/sheet.tsx`(SheetOverlay / SheetContent)、
  * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
+ * 沒有遮罩的非 modal Dialog / Sheet / FileViewer(並存、`modal={false}`)上「點通知不算點外面」由 `lib/toast-focus.ts` `withToastInteraction` 接。
  * 閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(modal 開著時 Toast 吃得到指標、真指標滑過暫停、點了對話框還開著、
  * 遮罩底下的觸發鈕點不到;`--selftest` 拿掉遮罩標記必紅、遮罩不吃指標必紅)。
  */

@@ -1,20 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」 sha:80bb002cfd1b
- * @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘量的是 align 跟著觸發點位置,判定不用改
- * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成兩件 ——「容器(第 2 條)」= 觸發點所在那一區,「DS 自動判欄位類選單時量的範圍」= 最近一層對話框 / 側板 / 浮層面板【AI 推導】;欄位類選單補出處、標「比欄位窄」也 start 為 AI 推導;本閘量的正是後者(F-md 列、container-is-viewport 突變)與 W 列,判定不用改
- * @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-19: 第 4 條寫死的值表只換列(0.1.0-beta.168 整合分支 2bd587149 的 PR CI 紅:BL-633 新檔 toolbar.tsx 兩處寫死的 align 沒登記、看板工具列的 ⋮ 改經 Toolbar 後 _board-toolbar.tsx 那一列過期) —— 只在第 4 條登記表加 toolbar.tsx 兩列(「;BL-633 之前的範例手排時同值」等)、刪過期一列;第 2、3 條的擺法一字未改,本閘判定不用改
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(`virtualRef` 或元素錨點,元素錨點寫在 `PopoverTrigger` 前面或後面都一樣)時,浮層貼 PopoverAnchor 定位、Trigger 只管開關」 sha:0576a5110e7f
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」 sha:0576a5110e7f
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.4.3/dist/index.mjs> 158–167 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」 sha:0576a5110e7f
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時」 sha:0576a5110e7f
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「DS 的 `PopoverAnchor` 每次接上之後(掛上、React 19 開發模式的 StrictMode 重放、`<Activity>` 由藏到顯)再把元素交給 Radix 一次,所以消費端照範圍裝到哪一版都貼元素錨點、寫的順序不限」 sha:0576a5110e7f
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor virtualRef` 時,React 19 開發模式(StrictMode 掛載重放)與 `<Activity>` 由藏到顯之後也一樣貼 PopoverAnchor,不得停在已卸下的第一顆觸發鈕上(量成 0×0,浮層畫在視窗左上角 `(0, sideOffset)`)」 sha:0576a5110e7f
- * @implements-reviewed 2026-12-18: 合回點 mp43 修正 ——「PopoverAnchor 與 PopoverTrigger 並存」的例外改成照 popper 分:「在 `@radix-ui/react-popper` 1.4.3 與 1.5.0 上」不一致、「popper 1.5.1 起(popover 1.4.1)」貼元素錨點,本閘改判定(C-anchor-order-by-radix 依發行檔性質判,C-anchor-mismatch-exists 改量每個版本都不一致的換節點那一格);③ 的例子加「浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫」= 換節點那一格,同由 A-anchor-mismatch-hidden 量
- * @implements-reviewed 2026-12-18: 「邊界案例」段在合回時只把佔號 BL-NEW-1 / BL-NEW-3 換成正式號 BL-665 / BL-667,其餘一字未改,判定不受影響
- * @implements-reviewed 2026-12-18: 規格核對 vanchor-review-r1 必修 1 ——「PopoverAnchor 與 PopoverTrigger 並存」把「一律貼它定位」收窄成 virtualRef 或元素錨點寫在 Trigger 後面,另寫明元素錨點寫在 Trigger 前面是 BL-667 例外(藏起來、不貼錨點);本閘 A 列量的正是這兩種(A-virtual-anchor-trigger 貼錨點、A-anchor-mismatch-hidden 那一格藏著),判定不用改
- * @implements-reviewed 2026-12-19: BL-667 ——「PopoverAnchor 與 PopoverTrigger 並存」刪掉元素錨點寫在 Trigger 前面的例外(DS 的 PopoverAnchor 每次接上之後再交一次,寫的順序不限);本閘改判定:C-anchor-order-by-radix(依 popper 發行檔分兩種期望的對照列)換成契約列 A-anchor-element-before-trigger(兩種 popper 都要貼錨點),加突變 popover-anchor-no-element-handoff
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(`virtualRef` 或元素錨點,元素錨點寫在 `PopoverTrigger` 前面或後面都一樣)時,浮層貼 PopoverAnchor 定位、Trigger 只管開關」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.4.3/dist/index.mjs> 158–167 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「DS 的 `PopoverAnchor` 每次接上之後(掛上、React 19 開發模式的 StrictMode 重放、`<Activity>` 由藏到顯)再把元素交給 Radix 一次,所以消費端照範圍裝到哪一版都貼元素錨點、寫的順序不限」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor virtualRef` 時,React 19 開發模式(StrictMode 掛載重放)與 `<Activity>` 由藏到顯之後也一樣貼 PopoverAnchor,不得停在已卸下的第一顆觸發鈕上(量成 0×0,浮層畫在視窗左上角 `(0, sideOffset)`)」
  * @gate-contract
  *   保證: 錨定浮層的擺放照 `packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」(BL-352;user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」),
  *         在 DS 原始碼打包進空白頁的夾具上量畫面:
@@ -36,6 +28,7 @@
  *            每次重繪都產生新的 style 物件)→ 沒有例外、觸發點還在、滑過打開提示;T-suppressed-open = 從壓住(`open={false}`、沒有
  *            onOpenChange)直接變 `open={true}`(tooltip.spec.md「受控開關」的受控用法)→ 沒有例外、觸發點還在、提示打開。
  *            T 列在 DS 鎖檔的 React 與產品範本的 React 19 各跑一趟(後者 id 加 `-react19`;2026-12-22 BL-650)。
+ *            突變也要在兩趟都紅;只在 React 18 發生的根因標 `react18Only`,React 19 那一列另有突變(tooltip-suppressed-open-not-live)證明會紅(2026-12-22 PR #201)。
  *            對照列 C-trigger-strict-dev:StrictMode 那一掛的掛載 layout effect 跑 2 次、一般模式 1 次 —— 證明 harness 真的是開發版、
  *            StrictMode 真的有重跑(否則 T-suppressed-open 的綠燈是零證據,M37)。
  *            2026-12-15(0.1.0-beta.165 合回點 CI 讀回:action-bar-toolbar F2 收成只剩圖示、鍵盤焦點在它身上時提示是空的):
@@ -227,9 +220,21 @@ const MUTANTS = [
     what: 'Tooltip 觸發點轉接改回 updater 函式比 prev(BL-481 7f4219c2):StrictMode 重跑的 layout effect 在 passive 階段送出、優先序較低,'
       + '之後的更新每次重繪都從舊 base 重放、updater 每次回傳新物件 → 停不下來',
     file: 'components/Tooltip/tooltip.tsx',
+    // 只有 React 18:低優先序的更新在同步重繪時被跳過、之後重放,才會停不下來。React 19 一次重繪就把 Sync / InputContinuous / Default 三級一起做完
+    //(react-dom 19.3.1 getHighestPriorityLanes 的 `lanes & 42`;18.3.1 同名函式三級各自回傳),沒有「跳過再重放」這一步 —— 2026-12-22 CI 實測照綠。
+    // React 19 那一列由 tooltip-suppressed-open-not-live 證明會紅
+    react18Only: true,
     expectRed: ['T-suppressed-open'],
     apply: (src) => replaceOnce(src, /      const prev = lastRelayed\.current\n      if \(prev && sameRelayed\(prev, attrs, handlerKeys\)\) return\n      const changed = \{ attrs, handlerKeys \}\n      lastRelayed\.current = changed\n      setRelayed\(changed\)\n/,
       '      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))\n'),
+  },
+  {
+    id: 'tooltip-suppressed-open-not-live',
+    what: '壓住過的提示只有改回不受控(open 不傳)才接上 Radix,漏接「直接變 open={true}」:觸發點與內容都沒掛上 → 提示不打開(不分 React 版本)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-suppressed-open'],
+    apply: (src) => replaceOnce(replaceOnce(src, /  if \(!suppressed && !everLive\) setEverLive\(true\)\n/, '  if (openProp === undefined && !everLive) setEverLive(true)\n'),
+      /value=\{everLive \|\| !suppressed\}/, 'value={everLive}'),
   },
   {
     id: 'tooltip-live-at-mount-relayed',
@@ -451,6 +456,8 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
 const treeReactMajor = Number.parseInt(RADIX_TREE.react ?? '0', 10)
 const REACT19_FROM = treeReactMajor >= 19 ? null : REACT19_TEMPLATE
+/** 突變該紅的列:T 列在 React 18 的樹上另有 `-react19` 那一趟,同一個突變兩趟都要紅;`react18Only` 的突變只紅 React 18 那一趟 */
+const wantedRed = (m) => m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
 
 /**
  * A 列的 harness:Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(workspace 回報的寫法),一般模式 / StrictMode / Activity 由藏到顯
@@ -995,10 +1002,11 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
 
 async function runVariant(page, label, mutate, opts) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
-  const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV })
+  // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
+  const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
   // DS 鎖檔是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
-  const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
-  const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
+  const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
+  const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
   let checks
@@ -1056,10 +1064,14 @@ try {
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
     for (const m of MUTANTS) {
+      if (m.react18Only && !REACT19_FROM) {
+        console.log(`\n── 突變 ${m.id}:不跑 —— 這棵樹是 React ${RADIX_TREE.react},這個根因只在 React 18 發生 ──`)
+        continue
+      }
       const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
       report(result)
       const red = redIds(result.checks)
-      const want = m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM ? [id, `${id}-react19`] : [id])).sort()
+      const want = wantedRed(m)
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
@@ -1073,7 +1085,7 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+      console.log(`\n✓ selftest:${MUTANTS.filter((m) => REACT19_FROM || !m.react18Only).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
     }
   }
 } catch (error) {

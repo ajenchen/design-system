@@ -18,7 +18,8 @@
     "_meta": {
       "generatedAt": "2026-12-06",
       "unit": "kB = 1000 bytes(size-limit 的單位;上面 totalKB / entriesKB 是 1024 進位)",
-      "rule": "每項設現值 +10%(含相依套件、壓縮後;react / react-dom 列在 ignore 的不算);與上面的原始 byte budget 同一支 --init 重設、同一個 headroom"
+      "rule": "每項設現值 +10%(含相依套件、壓縮後;react / react-dom 列在 ignore 的不算);與上面的原始 byte budget 同一支 --init 重設、同一個 headroom",
+      "calendarRaise": "2026-12-22 只調 Calendar 這一格(BL-800):現值 192.62 kB × 1.1 = 211.9。修前 190.57,多 2.05 kB 全是修使用者看得到的錯。逐模組(壓縮前 byte):Field/field-end-actions +1128、DatePicker/date-picker +1006、Calendar/calendar-detail-state +858、Command/command-search +367、TimePicker/now-button +347、hooks/use-truncated +332、lib/collection-removal-focus +241、Switch +231、lib/focus-landing +215、TimePicker/time-columns +208、lib/scroll +137、SegmentedControl +111、Command +103、InlineEdit +79、Calendar +70、其餘 +147、減 106。沒有誤打包;其他大塊(react-day-picker、date-fns、Select)拿不掉,延後載入會多一段空白"
     },
     "checks": [
       {
@@ -72,7 +73,7 @@
       {
         "name": "Calendar(date grid + a11y)",
         "path": "packages/design-system/dist/components/Calendar/calendar.js",
-        "limit": "191.5 kB",
+        "limit": "211.9 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -108,7 +109,7 @@
       {
         "name": "Combobox(input + listbox + filter)",
         "path": "packages/design-system/dist/components/Combobox/combobox.js",
-        "limit": "115.5 kB",
+        "limit": "111.2 kB",
         "gzip": true,
         "ignore": [
           "react",

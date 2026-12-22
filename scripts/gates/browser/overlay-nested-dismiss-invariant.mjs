@@ -1,18 +1,13 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」 sha:527fb7e9e9af
- * @implements-reviewed 2026-12-13: 同段延後判那一句的例子改成「例:AgentPanel 歷史列的刪除鈕開刪除對話框」(原本是改名鈕)(現行原始碼只有刪除那一下還有洞,證據在 inner-click-outside-dismiss-invariant.mjs 檔頭 2026-12-13);規則句沒變,本檔判定不用改
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」 sha:aba48c6a383c
- * @implements-reviewed 2026-12-12: 「浮層疊浮層時點外面與 Esc 一樣一層一層關」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔量的「浮層疊浮層一層一層關」沒變,判定不用改
- * @implements-reviewed 2026-12-11: 同段 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔量的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-16: overlay-surface.spec.md「A11y 預設」只在「Esc / 點外面關閉」那一條末尾加一句「modal 另多認一種(2026-12-16,BL-481)」:按在畫在 modal 遮罩上面、不屬於這一層的東西(Toast、使用端疊在遮罩上的元素)不算點外面;本檔量的「浮層疊浮層時點外面與 Esc 一樣一層一層關」沒變(按在遮罩本身照舊關),判定不用改
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**剛打開就按在外面也算**:Radix 掛上後要等一個計時器才開始聽,主執行緒忙時緊接著的那一下沒有人收到 → 不擋背景的浮層(選單、Popover 與用它做的下拉 / 日曆)由 `../../lib/overlay-early-press.ts` 補上、照同一個順序處理;Dialog / Sheet 不補(這麼早的一下是衝著蓋住前的畫面按的)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 的 `*-blank-at-open`。」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
  *        放在**另一個浮層裡**(Popover 面板、Dialog、Sheet;DataTable 的排序面板與篩選面板)時,「點外面關閉」照樣成立 ——
  *        開著時點面板空白處 → 它關、面板不關;開著時點同一個面板裡的另一個欄位 → 它關、**同一下就打開那一個**(SelectMenu 家族:畫面上剛好 1 個,
- *        而且是那個欄位的);`Esc` 一次只關一層(先關彈出層、再關面板)。屬於這個欄位自己的零件(Combobox「+N」浮出清單)不算外面:
+ *        而且是那個欄位的);`Esc` 一次只關一層(先關彈出層、再關面板)。彈出層剛打開的那一刻就按面板空白處,照樣關它、面板不關。屬於這個欄位自己的零件(Combobox「+N」浮出清單)不算外面:
  *        按卡片、按卡片裡的 × 選單照開;**另一個**欄位的「+N」卡是外面。InlineEdit 放在浮層裡時,點浮層空白處 / Tab 到浮層裡的下一格 = 離開 → 回到檢視。
  *        並存對話框(`persistentElements`)portal 進另一個 dialog 裡時,點外層 dialog = 點外面(外層是宿主,不是疊在上面的確認框)。
  *        清單旁的詳情(2026-11-24,N 列):清單浮層點一項 → 產品用那一列當錨點、在清單**元件樹外**開詳情 Popover —— 詳情打開(焦點搬進去)、點詳情、
@@ -44,6 +39,8 @@
  *                          畫面上剛好 1 個、而且是欄位乙的(觸發欄位 `aria-controls` 指的那一個)= 一下就打開,不用點兩次。
  *                          DatePicker / TimePicker / DropdownMenu 只驗「前一個關、≤ 1」:那三種不經 SelectMenu,「點下一格一下打開」不是本閘的契約(讀數照記)。
  *   E-popover-<欄位>-esc   開欄位的彈出層 → Esc → 彈出層關、宿主不關 → Esc → 宿主關(對照:keyboard-model-canonical「每按一次少一層」)
+ *   E-<宿主>-<欄位>-esc-at-open  彈出層剛掛上、宿主那一層還沒重繪的那一刻按 Esc(BL-300;同一個工作裡派送,不靠時間)→ 只關彈出層、宿主不關
+ *   D-<宿主>-<欄位>-blank-at-open  彈出層剛掛上、Radix 還沒開始聽「按在外面」的那一刻按宿主空白處(BL-305;同一個工作裡派送,不靠時間)→ 彈出層關、宿主不關
  *   P-sort-blank / P-sort-next     DataTable 排序面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的方向選單(一下打開、剛好 1 個)
  *   P-filter-blank / P-filter-next DataTable 篩選面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的運算子選單(同上)
  *   K-plusn-card / K-plusn-remove  Popover 裡的 Combobox(窄欄位四個 Tag)選單開著 → 按「+N」浮出清單的卡片本身 / 卡片裡的 × → 選單照開(後者那一項移除)
@@ -154,6 +151,8 @@ const MUTANTS = [
     versionDependent: true,
     expectRed: [
       ...SELECT_MENU_FAMILY.flatMap((c) => [`D-popover-${c}-blank`, `D-popover-${c}-next`]),
+      // 剛打開就按面板空白(BL-300)走的是同一個「是不是外面」判斷,一起紅
+      'D-popover-select-blank-at-open',
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
       ...(RADIX.deferOutside ? ['K-plusn-remove'] : []),
     ],
@@ -184,13 +183,14 @@ const MUTANTS = [
     // 「緊接著的那一下」是按下當下判點外時才成立的形狀:延到 click 才判的 Radix(popover 1.3 起)在 click 冒泡到 document 時才叫 onInteractOutside,
     // 這時掛上的 click 攔截吞到的是**再下一下**(下一個情境打開宿主那一下 → 儀器失效「popover 宿主沒有打開」,CI 47655181678 3/5)。
     // 所以在「按下當下判」的依賴環境裡做(範圍下緣的時點;同環境乾淨基準必須全綠)
+    // DS 自己補的「剛打開就按在外面」那一下一律等 click 過後才判(popover.tsx useDroppedOutsidePress),與依賴環境無關 → 只認還在派送中的按下(eventPhase ≠ 0)
     env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: [
       ...HOSTS.flatMap((h) => SELECT_MENU_FAMILY.map((c) => `D-${h}-${c}-next`)),
       'P-sort-next', 'P-filter-next',
     ],
     apply: (src) => replaceOnce(src, /(\n {10}if \(ownTree\.owns\(e\.detail\.originalEvent\) \|\| isPointerOnTrigger\(e\.detail\.originalEvent, popupKeys\.triggerRef\.current\)\) \{\n {12}e\.preventDefault\(\)\n {10}\})/,
-      "$1 else if (e.detail.originalEvent.type === 'pointerdown') {\n            document.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault() }, { capture: true, once: true })\n          }"),
+      "$1 else if (e.detail.originalEvent.type === 'pointerdown' && e.detail.originalEvent.eventPhase !== 0) {\n            document.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault() }, { capture: true, once: true })\n          }"),
   },
   {
     id: 'inline-edit-pointer-any-overlay',
@@ -227,6 +227,8 @@ const MUTANTS = [
     expectRed: [
       ...[...SELECT_MENU_FAMILY, ...NESTING_SENSITIVE].flatMap((c) => [`D-popover-${c}-blank`, `D-popover-${c}-next`]),
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
+      // 剛打開就按面板空白(BL-300):面板被當成自己的子層 → 補的那一下也不關,同一個判斷一起紅
+      'D-popover-select-blank-at-open', 'D-popover-menu-blank-at-open',
       'N-foreign-later', 'N-list-blank', 'N-reanchored-earlier',
     ],
     apply: (src) => replaceOnce(src, /if \(record === own\) return false\n {4}if \(record\.order <= own\.order\) return false/, 'return record !== own'),
@@ -267,11 +269,26 @@ const MUTANTS = [
     id: 'nesting-dropdown-unregistered',
     what: 'DropdownMenuContent 不登記進浮層疊(詳情標題列「⋯」這種從詳情開出來的選單不被認成清單的子層 —— 一打開就關清單)',
     file: 'components/DropdownMenu/dropdown-menu.tsx',
-    expectRed: ['N-detail-menu'],
+    // 剛打開就按 Esc 時,宿主靠同一份登記(hasOpenChildLayer)知道上面還有選單;沒登記 → 宿主先關,連帶紅
+    expectRed: ['N-detail-menu', 'E-dialog-menu-esc-at-open'],
     // 登記那一步在 visibilityRef 裡(錨點看得到與否 + 登記進浮層疊;BL-233 D5 ebdbdb5d 起,之前是直接把 layerRef 交給 useTriggerRegionDensity):
     // 只拿掉登記、照樣轉交鍵盤那一份 ref(= layerRef 原本會轉交的 menuKeyboard.ref),錨點看得到與否、擺放量測照舊
     // (2026-12-08 BL-352 在同一個 callback 加了 attachPlacement,錨點跟著改成現在的寫法)
     apply: (src) => replaceOnce(src, /    layerRef\(node\)\n  \}, \[attachAnchorVisibility, attachPlacement, layerRef\]\)/, '    menuKeyboard.ref(node)\n  }, [attachAnchorVisibility, attachPlacement, menuKeyboard.ref])'),
+  },
+  {
+    id: 'esc-kept-by-lower-layer',
+    what: '上面那一層剛掛上、還沒接手 Esc 時,收到的下層照樣關自己(修前:宿主先關、彈出層跟著沒了)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open'],
+    apply: (src) => replaceOnce(src, /if \(content && !handedUp\.has\(event\) && hasOpenChildLayer\(content\)\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'early-press-unheard',
+    what: '彈出層剛掛上、Radix 還沒開始聽時按在外面的那一下沒有人補(修前:彈出層留著不關)',
+    file: 'lib/overlay-early-press.ts',
+    expectRed: ['D-popover-select-blank-at-open', 'D-dialog-select-blank-at-open', 'D-popover-menu-blank-at-open', 'D-dialog-menu-blank-at-open'],
+    apply: (src) => replaceOnce(src, /=> deaf\.get\(node\) === true/, '=> false'),
   },
   {
     id: 'coexist-any-dialog',
@@ -717,6 +734,53 @@ async function runChecks(page) {
         await finish()
       }
     }
+  }
+
+  // ── 剛打開就按 Esc(BL-300):Radix 的下層要等自己重繪才放掉 Esc,這一段空檔收到的是下層 ──
+  // ── 剛打開就按在外面(BL-305):Radix 要等一個計時器才開始聽「按在外面」,這一段空檔沒有人收到 ──
+  for (const [act, host, ctl] of [
+    ['esc', 'popover', 'select'], ['esc', 'dialog', 'select'], ['esc', 'sheet', 'select'], ['esc', 'dialog', 'menu'],
+    ['press', 'popover', 'select'], ['press', 'dialog', 'select'], ['press', 'popover', 'menu'], ['press', 'dialog', 'menu'],
+  ]) {
+    await sceneOf(host, ctl)
+    const opened = await page.evaluate(([sel, byKey, capMs, how]) => new Promise((done) => {
+      const trigger = document.querySelector(sel)
+      const deliver = () => {
+        if (how === 'esc') {
+          ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true }))
+          return true
+        }
+        const blank = document.querySelector('[data-blank]')
+        if (!blank) return false
+        const at = blank.getBoundingClientRect()
+        const init = { bubbles: true, cancelable: true, composed: true, button: 0, clientX: at.left + 2, clientY: at.top + 2, pointerId: 1, pointerType: 'mouse', isPrimary: true }
+        blank.dispatchEvent(new PointerEvent('pointerdown', { ...init, buttons: 1 }))
+        blank.dispatchEvent(new MouseEvent('mousedown', { ...init, buttons: 1 }))
+        blank.dispatchEvent(new PointerEvent('pointerup', init))
+        blank.dispatchEvent(new MouseEvent('mouseup', init))
+        blank.dispatchEvent(new MouseEvent('click', init))
+        return true
+      }
+      // DOM 一出現彈出層就在同一個工作裡派送(MutationObserver 是 microtask,早於 React 排給下層的重繪、也早於 Radix 的計時器)
+      const observer = new MutationObserver(() => {
+        if (window.__openLayers().length !== 1) return
+        observer.disconnect()
+        done(deliver())
+      })
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] })
+      setTimeout(() => { observer.disconnect(); done(false) }, capMs)
+      trigger.focus()
+      if (byKey) trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
+      else trigger.click()
+    }), [triggerOf(ctl), ctl === 'menu', WAIT_CAP_MS, act])
+    if (!opened) throw new InstrumentError(`${host}:${ctl} 用程式打開之後沒有等到彈出層(或宿主沒有空白處可按)`)
+    await layersBecome(0)
+    await d.settle()
+    const after = { layers: await layers(), host: await hostOpen() }
+    const [id, key] = act === 'esc' ? [`E-${host}-${ctl}-esc-at-open`, '按 Esc'] : [`D-${host}-${ctl}-blank-at-open`, `按 ${host} 的空白處`]
+    check(id, 'contract', `${host} 裡的 ${ctl} 剛打開的那一刻${key} → 只關 ${ctl}、${host} 不關`,
+      after.layers.length === 0 && after.host, after)
+    await finish()
   }
 
   // ── DataTable 排序 / 篩選面板(user 回報的那兩個)──

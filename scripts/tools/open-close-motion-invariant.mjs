@@ -1,14 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:eb49fb3862dc
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:eb49fb3862dc
- * @implements-reviewed 2026-12-13: 開合動畫段只在「工具類 `animate-overlay-enter` / `animate-overlay-exit`」後面補「在 `motion.css` 以 `@utility` 宣告、不開整頁的 `--animate-*` 變數」(token-creation C9:只有主人讀的值不開全系統名字);規則句沒動,判定不用改
- * @implements-reviewed 2026-12-13: motion.spec.md「開合動畫」這版在「時長 —— 綁 token」後加了一段「進出場只動不透明度與位移,不動 filter」(BL-481:DS 播 motion.css 自己那份「`overlay-enter` / `overlay-exit`」,外掛的 enter / exit「不動、不同名覆寫」);本處實作的「何時播」「怎麼收尾」兩句字沒變、意思沒變。浮層播的 keyframe 換了名字,本閘同一個 PR 改了認動畫的名字(FAMILY / ENTER / EXIT、換寬 W3、selftest 注入的 keyframe 名一律 overlay-enter / overlay-exit),量的終態與觸發不變
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:360fef18adf1
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」 sha:9cb50cb863e6
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」 sha:9cb50cb863e6
- * @implements-reviewed 2026-12-09: motion.spec.md「展開箭頭跟它打開的東西同步」這版加了「Select / Combobox 的箭頭有一種情形不轉」的例外(字打在欄位裡的欄位打開時換成搜尋圖示;dptype);本檔的 Select 成員是「四模式」第一格(不可搜尋),箭頭照轉,判定不用改
- * @implements-reviewed 2026-12-11: motion.spec.md「開合動畫」只在「同一條的鍵盤面」那句的消費者清單補「與 DropdownMenuContent / ContextMenuContent」(BL-415:關閉那一刻還焦點,接同一支 useExitStartFocusReturn);動畫宣告在 motion-safe: 底下、關閉後的樣子由 CSS 保持這兩條沒改,DropdownMenu 仍是本檔成員,判定不用改(本檔在 20152de1 建置實跑 exit 0)
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」
  * @gate-contract
  *   保證: 全 DS 由 data-state 驅動的開合動畫(浮層進出場:Tooltip / Popover / HoverCard / DropdownMenu 含子選單 / Dialog / Sheet / FileViewer
  *         的遮罩與本體;原地展開收合:TreeView / Accordion / AgentPanel 思考塊)—— (E) 收起動畫跑完的那一刻,收起後的樣子由 CSS 撐住:
@@ -46,7 +42,7 @@
  * 「creating a flash of visible content」),17 / 17 次都撐住 —— 所以在本機「看起來」從不閃。user 那邊會閃,代表他的環境裡 JS 收尾落後於
  * CSS 動畫時鐘。要驗的性質是「終態由 CSS 保證、與 JS 時序無關」,所以本閘把頁面上所有 animationend / animationcancel 監聽器延後
  * HANDOFF_DELAY_MS 才執行(= 收尾晚到),再看動畫結束到卸載之間有沒有任何一格內容回來。修前:收合內容整段長回來、浮層回到不透明;
- * 修後:0 格。**這不是量幀時間**(headless 的 rAF 固定 16.7ms,M32 (g)):量的是每一格的狀態與「動畫結束當下」的計算樣式。
+ * 修後:0 格。**這不是量幀時間**(headless 的 rAF 固定 16.7ms,M32 儀器錨例 (g)):量的是每一格的狀態與「動畫結束當下」的計算樣式。
  *
  * 量什麼(每個成員):
  *   E0 前提:收起動畫(overlay-exit / collapsible-up / accordion-up)在目標元素上開始並結束,之後目標被卸載或隱藏(收尾真的跑過)
@@ -193,7 +189,7 @@ const MEMBERS = [
     prepare: async (p) => {
       await p.locator('button[aria-haspopup="menu"]').first().click()
       await waitQuiet(p)
-      const sub = p.locator('[role="menu"] [role="menuitem"][aria-haspopup="menu"]').first()
+      const sub = p.locator('[role="menu"][data-state="open"] [role="menuitem"][aria-haspopup="menu"]').first()
       await sub.focus()
       await p.keyboard.press('ArrowRight')
     },

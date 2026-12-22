@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」 sha:9b2e8a1a6b26
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」
 // (要保證的性質是「上一版的消費端驗證收得下出貨的 materializers」:直接拿這一版出貨的驗證實跑投影結果,不以「欄位名在表上」代替。)
 // 消費端 manifest 的 materializers 投影(BL-533 upcompat 非必修,0.1.0-beta.166;前身 BL-532 只投影 hookViews)。
 // 讀這份 manifest 的是消費端「已安裝的上一版」refresh-fork-launchers.mjs,它對五組每一項都做封閉比對(validateProviderMaterializers);

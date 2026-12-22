@@ -2,20 +2,20 @@
 /**
  * 推上公開 repo 之前的禁用字檢查(`.husky/pre-push` 叫它;沒過 = 這次推送不送出去)。
  *
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「公開 repo 一推上去就算公開,所以在推送之前查,沒過就不送出去」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「結果只看第幾條與位置」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「- **推送**:`.husky/pre-push` 自動叫 `scripts/tools/public-push-check.mjs`,只掃公開 repo 還沒有的 commit(訊息、路徑、內容、新圖片上的字);同一個 head 掃過就沿用。」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「600 秒內沒有結論就當掃不了;掃不了不算過。」 sha:55fde770b24e
- * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「從 fork 來的 PR 由維護者以 `--head=<commit>` 補掃」 sha:55fde770b24e
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「公開 repo 一推上去就算公開,所以在推送之前查,沒過就不送出去」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「結果只看第幾條與位置」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「600 秒內沒有結論就當掃不了;掃不了不算過。」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「從 fork 來的 PR 由維護者以 `--head=<commit>` 補掃」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「- **推送**:`.husky/pre-push` 自動叫 `scripts/tools/public-push-check.mjs`,掃 main 之後到要推的 head 之間的每一個 commit(訊息、路徑、內容、新圖片上的字),已經推上去但沒掃過的也算;同一個 head 掃過就沿用。」
  *
  * 為什麼在推送前:推上去那一刻就已經公開,事後 CI 才紅來不及。禁用字清單是私密的,只放在私有 repo 的 Actions secret,
- * 這裡讀不到也不該讀到;所以把「公開 repo 還沒有的 commit」包成一份 git bundle,推到私有 repo 的暫存分支 `outgoing`
+ * 這裡讀不到也不該讀到;所以把「main 之後到這個 head 的 commit」包成一份 git bundle,推到私有 repo 的暫存分支 `outgoing`
  * (只有這一條,每次蓋掉;掃描認的是 commit 編號,同時有人推也不會掃錯),由那邊的 `Denylist` 流程掃完回結論(只印第幾條與位置,不印字)。
  *
  * 省時間:
  *   - 沒有新 commit(只推既有的)→ 不掃。
  *   - 同一個 head 已經掃過而且過了 → 沿用,不重掃。
- *   - 只掃新的:新 commit 訊息、新路徑、新內容、新圖片上的字(掃描程式在私有 repo 的 apps/repo-health/scripts/public-push-scan.mjs)。
+ *   - 只掃 main 之後的:commit 訊息、新路徑、新內容、新圖片上的字(掃描程式在私有 repo 的 apps/repo-health/scripts/public-push-scan.mjs)。
  *   - 範本、npm、Storybook 都從 main 的同一個 commit 產生,那個 commit 推上來時已經掃過,不另外掃。
  *
  * 誰會被擋:要推進這個公開 repo 的人。沒有私有 repo 權限的協作者推自己的 fork 再開 PR(那個網址不是這個 repo,這支不跑)。
@@ -107,6 +107,12 @@ export async function checkOutgoing({ heads, names, texts }, deps) {
   return { ok: false, message: `掃描 ${WAIT_SECONDS} 秒內沒有結論,這次不推(掃不了不算過)` }
 }
 
+/**
+ * 要掃的 commit 包成 bundle 的 git 參數。從 main 起算,不看 origin 其他分支:已經推上去卻沒掃過的(--no-verify、CI 寫回)也包進來,
+ * 裁決才涵蓋整個 PR;補掃已在 origin 的 head 也不會包出空的。進得了 main 的 commit 合併前都掃過。
+ */
+export const outgoingBundleArgs = (file, refs) => ['bundle', 'create', file, ...refs, '--not', 'refs/remotes/origin/main']
+
 /** 真的 I/O:gh(REST)+ git plumbing(不動工作目錄) */
 export function liveDeps(root) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).trim()
@@ -124,7 +130,7 @@ export function liveDeps(root) {
           const file = join(dir, 'outgoing.bundle')
           const refs = heads.map((sha, i) => { const ref = `refs/public-push/${id}-${i}`; git(['update-ref', ref, sha]); return ref })
           try {
-            git(['bundle', 'create', file, ...refs, '--not', '--remotes=origin'])
+            git(outgoingBundleArgs(file, refs))
           } finally {
             for (const ref of refs) git(['update-ref', '-d', ref])
           }

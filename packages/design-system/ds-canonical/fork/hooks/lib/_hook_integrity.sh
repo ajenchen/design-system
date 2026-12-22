@@ -113,6 +113,64 @@ governance_hook_load_input() {
   if [[ "$HOOK_EVENT" == *$'\n' ]]; then HOOK_EVENT=$(printf '%s' "$HOOK_EVENT"); fi
   if [[ "$HOOK_TRANSCRIPT" == *$'\n' ]]; then HOOK_TRANSCRIPT=$(printf '%s' "$HOOK_TRANSCRIPT"); fi
   if [[ "$HOOK_CONTENT" == *$'\n' ]]; then HOOK_CONTENT=$(printf '%s' "$HOOK_CONTENT"); fi
+  if [[ "$HOOK_CONTENT" =~ @[a-z][a-z0-9-]*-(ok|allow|skip|exempt|rationale|pair) ]]; then HOOK_CONTENT=$(governance_real_markers "$HOOK_CONTENT"); fi
+}
+
+# ── 豁免標記只認註解記號後面緊接的那一個(BL-289;與 BL-202 @ds-workaround 同一個判法)──────────────
+# 放行(「有標記就跳過」)與計數(每檔額度、整個 app 額度、scripts/governance-check.mjs 的豁免清單)讀同一條正規式,兩邊不會不同步:
+#   算標記:// /* {/* <!-- # 後面緊接的 @x-ok: / @x-allow: / @x-skip:、區塊註解續行(行首可有 *),以及同一處連著寫的第二個標記;
+#   不算:說明文字、字串、正則裡提到的標記名稱 —— 以前整句寫進字串或說明就會放行,只提到名稱也會被計進額度。
+# governance_real_markers <text>:原樣印回,只把不算的標記的 @ 換成空白(行號、欄位都不變)→ 各 hook 原本的比對式不用改。
+#   字尾 = 現有會放行的全部家族(-ok / -allow / -skip / -exempt / -exempt-next / -rationale / -pair);加新家族時這裡一起加。
+# 逐行判(寫入時常只有改到的片段,看不到整份檔的註解範圍):多行字串裡以 // 開頭的一行仍會算,寧可多放行、不誤擋。
+# 正規式同一份給 perl(這裡)、python(_micro_geometry.sh 掃整個 app)、scripts/governance-check.mjs(逐字相同由 test_hook_integrity_classification.sh 守)。
+GOVERNANCE_REAL_MARKER_RE='(?:[^"\x27\x60\\]|\\.|"(?:[^"\\]|\\.)*"|(?!(?<=[A-Za-z])\x27[A-Za-z])\x27(?:[^\x27\\]|\\.)*\x27|\x60(?:[^\x60\\]|\\.)*\x60|(?<=[A-Za-z])\x27(?=[A-Za-z])|"(?![^"]*")|\x27(?![^\x27]*\x27)|\x60(?![^\x60]*\x60)|\\$)*?(?:(?:(?<![^\s{}\[\];,()>0-9])(?:/\*+|//+|<!--|#)|(?<![^\n])[ \t]*\**)[ \t]*((?:@[a-z][a-z0-9-]*[ \t]+)*@[a-z][a-z0-9-]*))'
+export GOVERNANCE_REAL_MARKER_RE
+# 上面那條正規式的 python 讀法,唯一一份:hook 內嵌的 python 用 exec(os.environ["GOVERNANCE_REAL_MARKER_PY"]) 取用
+#(自己 import os、re;沒載入本檔 = 量不到,照錯誤退出)。
+#   real_marker_starts(line) → 這一行真標記的 @ 位置集合;has_marker(line, marker) → 這一行有沒有真的寫了 marker(例 "@x-allow:")。
+GOVERNANCE_REAL_MARKER_PY='
+_real_marker_re = re.compile(os.environ["GOVERNANCE_REAL_MARKER_RE"])
+def real_marker_starts(line):
+    starts, at = set(), 0
+    while True:
+        match = _real_marker_re.match(line, at)
+        if not match:
+            return starts
+        starts.update(match.start(1) + mark.start() for mark in re.finditer("@", match.group(1)))
+        at = match.end()
+def has_marker(line, marker):
+    return marker in line and any(line.startswith(marker, at) for at in real_marker_starts(line))
+'
+export GOVERNANCE_REAL_MARKER_PY
+governance_real_markers() {
+  [[ "$1" =~ @[a-z][a-z0-9-]*-(ok|allow|skip|exempt|rationale|pair) ]] || { printf '%s' "$1"; return 0; }
+  printf '%s' "$1" | perl -ne '
+    BEGIN { $real = qr/$ENV{GOVERNANCE_REAL_MARKER_RE}/ }
+    my %keep;
+    while (/\G$real/gc) { my ($at, $marks) = ($-[1], $1); $keep{$at + $-[0]} = 1 while $marks =~ /@/g }
+    s{@(?=(?:[a-z][a-z0-9]*-)+(?:ok|allow|skip|exempt(?:-next)?|rationale|pair)(?![\w-]))}{ $keep{$-[0]} ? "@" : " " }ge;
+    print;
+  ' || governance_hook_integrity_fail 'exemption marker scan failed'
+}
+
+# governance_spec_head_allows <規格全文> <標記名,不含 @>:檔頭(第一個 `## ` 標題之前)有這個真標記、冒號後有理由 → 回 0。
+# 規格的整檔豁免只有這一種寫法,幾支 hook 共用這一份(以前各抄一份 awk,其中兩份讀的是沒過濾的原文)。
+governance_spec_head_allows() {
+  local text
+  text=$(governance_real_markers "$1") || exit 70
+  awk -v re="@$2:[ \t]*[^ \t>*-]" '/^## / { body = 1 } !body && $0 ~ re { found = 1 } END { exit(found ? 0 : 1) }' <<<"$text"
+}
+
+# governance_marker_view <text> [沒有 @ 的標記名…]:同 governance_real_markers;給了名字(`any-allow` 這種沒有 @ 的家族)就先在它前面補 @ 再判,
+# 比對端一律找 `@<名字>:`。只供「這一行有沒有真標記」用,欄位會位移、行號不變。
+governance_marker_view() {
+  local text="$1" name; shift
+  for name in "$@"; do
+    [[ "$text" != *"$name:"* ]] || text=$(printf '%s' "$text" | MARKER_NAME="$name" perl -pe 's/(?<![\w@-])(?=\Q$ENV{MARKER_NAME}\E:)/@/g') \
+      || governance_hook_integrity_fail 'bare exemption marker scan failed'
+  done
+  governance_real_markers "$text"
 }
 
 # 一般路徑的捷徑(BL-626:寫入檢查幾乎每次都是這種路徑,不必為它開一支 python):root 是絕對路徑的真資料夾、

@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:798549344510
- * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」 sha:798549344510
- * @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證(配對測試在 infra/governance/test/release-workflow.test.mjs「BL-545」)、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」、公開入口改成「公開入口只有四支」;本檔引的發版同意兩句一字未改,同意的判定不用改
- * @implements-reviewed 2026-12-18: 公開入口的手動落地改成帶 「--session-id <本 session 對話紀錄檔名>」(來源核對:依原話在那份對話紀錄找 user 打的那一則);本檔引的兩句(缺 receipt 停在預覽、問句／否定不算同意;內容沒變換 commit 換分支都算數)一字未改;手動落地的來源核對另由本檔第 15 段的格子量,這兩句的判定不用改
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」
  * @gate-contract
  *   保證: 發版同意閘真的會擋 —— 沒有有效同意時 merge 停在 awaiting-consent;而**有**同意時
  *         不會因為換了 commit 或換了分支就失效(那正是 user 被迫重講「發版」的原因)
@@ -352,13 +350,22 @@ try {
   for (const text of CLOSING_CONSENT) {
     assert.equal(classifyConsentPrompt(text, FIRST_ENDINGS).verdict, 'mention', `換回第一版句尾條件後「${text}」沒有改判 = 這格量不到收尾符號`)
   }
+  //     「沒說 / 誰叫你 / 你剛剛說」後面的發版(2026-12-22,b168 稽核實測):先前一律判 consent;清單各一條,拿掉就要改判。
+  const saidPrefix = (head) => livePolicy.mentionPrefixes.find((item) => item.startsWith(head)) ?? head
   const PREFIX_ANCHORS = [
     ['(上|下|前|每)一?(次|回)', '上次發版。'],
     ['已經?', '已經發版了'],
     ['曾經?', '曾經發版。'],
     ['未', '尚未發布。'],
     ['沒有?', '還沒發版。'],
+    ...['我沒說發版', '我沒說要發版', '我沒有說發版', '我沒同意發版', '我沒說可以發版', '我從來沒說過發版', '沒人說發版'].map((anchor) => [saidPrefix('沒(?:有)?人?'), anchor]),
+    ...['我哪有說發版', '誰叫你發版', '誰說發版'].map((anchor) => [saidPrefix('(?:誰|哪有)'), anchor]),
+    ...['你剛剛說發版', '他說發版'].map((anchor) => [saidPrefix('(?:你|他|她'), anchor]),
   ]
+  //     另一面:自己說的、轉述之後真的下指示的,照舊是同意。
+  for (const text of ['我說發版', '我早就說過發版', '你剛剛說發版，好，發版', '我說可以發版']) {
+    assert.equal(classifyConsentPrompt(text).verdict, 'consent', `「${text}」是明確同意`)
+  }
   for (const [prefix, anchor] of PREFIX_ANCHORS) {
     assert.ok(livePolicy.mentionPrefixes.includes(prefix), `清單裡沒有「${prefix}」—— 這張對照表跟 release-workflow.json 漂移了`)
     assert.equal(classifyConsentPrompt(anchor).verdict, 'mention', `「${anchor}」現在應判 mention`)
@@ -965,6 +972,7 @@ export const PaidStampProbe: Story = {
       const TABLE = [
         // [格, 改了什麼, 出貨內容指紋該變?, 產品指紋(發版同意)該變?]
         ['只改 DS 的 spec.md(隨 npm 出貨、預覽看不見)', edited('packages/design-system/src/components/Button/button.spec.md'), true, false],
+        ['加一支中文檔名的 story(git 會把檔名加引號跳脫,沒帶 -z 就看不到)', { 'packages/design-system/src/components/Button/按鈕.stories.tsx': "export default { title: 'x' }\nexport const A = {}\n" }, true, true],
         ['只改 ds-canonical 的規則檔', edited('packages/design-system/ds-canonical/rules/work-process.md'), true, false],
         ['只改變更帳本 ds-changes.json', { 'packages/design-system/ds-changes.json': `${git(['show', 'HEAD:packages/design-system/ds-changes.json'])}\n\n` }, true, false],
         ['只改 tools/(codemod / 帳本工具)', { 'packages/design-system/tools/changes/ledger.mjs': `${git(['show', 'HEAD:packages/design-system/tools/changes/ledger.mjs'])}\n// bl224 fixture\n` }, true, false],
@@ -1936,8 +1944,27 @@ export const PaidStampProbe: Story = {
     assert.equal(judge(landed('manual-agent'), '2026-12-01T08:00:00Z'), 'unmeasured', '15m:說話當下這條線上沒有 commit → 量不到,不放行')
     assert.equal(judge(landed('manual-agent'), ''), 'unmeasured', '15m:那一則沒有時間 → 量不到')
     assert.equal(judge({ source: 'manual-agent', mainHeadSha: NEW, recordedAt: '2026-12-01T12:00:00Z' }, '2026-12-01T10:00:00Z'), 'stale', '15m:main 上的待綁定同一條')
-    assert.equal(judge(landed('hook-user-prompt', { recordedAt: '2026-12-01T10:05:00Z' }), '2026-12-01T10:00:00Z'), 'ok', '15m 對照:hook 當場記的(AI 忙時送來、5 分鐘內記下)不套')
-    assert.equal(judge(landed('hook-user-prompt'), '2026-12-01T10:00:00Z'), 'stale', '15m:冒稱 hook 出處、拿兩小時前那句 → 照套(BL-466 同族)')
+    // 規格核對 r2 必修 1:出處標籤與「記下的時間離說話多近」都不得代替比內容。改前 hook 出處 + 15 分鐘內就不比,
+    //     AI 忙時送來的「發版」輪到 hook 記下時產品已經又改了,照樣綁到 user 沒看過的那一版。兩種出處各兩面,記下時間都只差 5 分鐘:
+    for (const source of ['hook-user-prompt', 'manual-agent']) {
+      const soon = landed(source, { recordedAt: '2026-12-01T11:05:00Z' }) // 10:58 說、11:00 產品又改、11:05 記下
+      assert.equal(judge(soon, '2026-12-01T10:58:00Z'), 'stale', `15m(${source}):說完到記下只隔幾分鐘,中間產品又改了 → 拒`)
+      assert.equal(judge(soon, '2026-12-01T10:58:00Z', { digestFor: () => 'same' }), 'ok', `15m 對照(${source}):中間只改了預覽看不見的東西 → 收`)
+      assert.equal(judge(soon, '2026-12-01T10:58:00Z', { digestFor: (at) => (at === OLD ? 'digest-old' : null) }), 'unmeasured', `15m(${source}):要綁的那一版算不出內容指紋 → 不放行`)
+    }
+    // 說話當下的 commit 就是要綁的那個 → 收,不必再算指紋(算不出也不誤擋)
+    assert.equal(judge(landed('hook-user-prompt', { recordedAt: '2026-12-01T11:06:00Z' }), '2026-12-01T11:05:00Z', { digestFor: () => null }), 'ok', '15m 對照:說話當下的 commit 就是要綁的 → 收')
+    // 舊版 hook 的收據(settleConsentCandidates 補上「對過」)同一條:對到 user 打的那一則、但說完之後產品又改了 → 丟掉;量不到 → 留著不算;沒變 → 補上
+    for (const [status, expected] of [['stale', 'dropped'], ['unmeasured', 'waiting'], [null, 'promoted']]) {
+      clean()
+      transcript(said('p-user-0015m0', '發版', 60 * 1000))
+      const legacyReceipt = { ...manual('發版', { promptId: 'p-user-0015m0', sessionId: S15 }), source: 'hook-user-prompt' }
+      delete legacyReceipt.prompt; delete legacyReceipt.promptProvenance
+      writeFileSync(CURRENT, `${JSON.stringify(legacyReceipt, null, 2)}\n`)
+      const settledLegacy = settleConsentCandidates({ contentFor: () => (status ? { status, reason: `測試注入:${status}` } : null) })
+      assert.deepEqual([settledLegacy.promoted.length, settledLegacy.dropped.length, settledLegacy.waiting.length].map((n, i) => (n ? ['promoted', 'dropped', 'waiting'][i] : null)).filter(Boolean), [expected],
+        `15m:舊版 hook 的收據,說完之後的內容判定 ${status ?? '沒變'} → ${expected}`)
+    }
     clean()
     transcript(said('p-user-0015m1', '發版', 10 * 60 * 1000), tool('p-user-0015m1', 60 * 1000))
     const changedAfter = () => ({ status: 'stale', reason: '之後產品內容又變了,要 user 看過新的預覽之後再說「發版」' })
@@ -1981,4 +2008,3 @@ export const PaidStampProbe: Story = {
   // 對照組:本測試跑完,真實收據必須一個位元都沒動。
   assert.equal(snapshotReal(), realBefore, '本測試不得動到真實的發版同意收據')
 }
-// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改

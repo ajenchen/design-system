@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — Breadcrumb 含 BreadcrumbList(主)+ BreadcrumbItem + BreadcrumbEllipsis + items-collapse logic,split 會破壞 collapse/overflow Tooltip subtree
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Slot } from '@radix-ui/react-slot'
 import { ChevronRight, MoreHorizontal, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -150,7 +151,7 @@ export interface BreadcrumbItemSpec {
   asChild?: boolean
   /**
    * 起始 icon(per `ui-development.md`「元件 Props 命名」:slot 只接 icon → `startIcon`)。
-   * 業界慣例:Breadcrumb 首項用 Home icon 強化視覺錨點。
+   * 首項用 Home icon,讓人一眼認出路徑的起點。
    * 內部消費 `BREADCRUMB_ICON_SIZE[size]` SSOT(sm/md=16, lg=20,對齊 uiSize.spec.md Icon Size Tier)。
    * Consumer **不傳** size,DS 統一管。
    */
@@ -279,7 +280,8 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
     // > maxItems 自動 collapse 中段成 ellipsis(對齊 declarative path canonical SSOT)。
     const compositionalContent = React.useMemo(() => {
       if (items) return null
-      const childArr = React.Children.toArray(children)
+      // 用 Fragment 包的項目也算(map 出「項目 + 分隔」成對的 Fragment 是常見寫法);2026-12-22 前整段消失
+      const childArr = flattenChildren(children)
       // 抓 BreadcrumbItem children(skip BreadcrumbSeparator — auto re-interleave)
       // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):type-identity primary path + displayName fallback。
       // 純 `displayName` check 在 HOC / React.memo / consumer alias 場景脆弱(production build / wrap
@@ -335,7 +337,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
                   const innerChildren = (item.props as { children?: React.ReactNode }).children
                   let menuChild: React.ReactNode | undefined  // 接進 menuitem(asChild)的實際 link 元素
                   let label: React.ReactNode = innerChildren   // fallback:無 link 時的純內容
-                  React.Children.forEach(innerChildren, (c) => {
+                  flattenChildren(innerChildren).forEach((c) => {
                     if (!React.isValidElement<{ href?: string; asChild?: boolean; children?: React.ReactNode }>(c)) return
                     if (c.props.asChild && React.isValidElement(c.props.children)) {
                       // BreadcrumbLink asChild → 實際 link = 其 child(RouterLink / <Link to> / <a>),整個保留
@@ -460,6 +462,11 @@ interface BreadcrumbLinkProps extends React.ComponentPropsWithoutRef<'a'> {
 const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
   ({ asChild, className, children, startIcon: StartIcon, ...props }, ref) => {
     const { size } = React.useContext(BreadcrumbContext)
+    // 沒有 href → 輸出 `<span>`,不輸出沒有 href 的 `<a>`(breadcrumb.spec.md「邊界案例」中段項無 href;2026-12-22,產品端回報)。
+    // 沒有 href 的 `<a>` 聚焦不了,`tabIndex` 卻讀到 0:Radix 對話框的焦點鎖以 `tabIndex >= 0` 認可 Tab 的元素(@radix-ui/react-focus-scope
+    // `getTabbableCandidates`),把它當成第一格 → 走到最後一格按 Tab 要繞回它、放不上去,焦點停住。報讀兩者相同(都不是連結,只念文字)。
+    // 對外的 ref / 屬性型別照舊是 `<a>` 的(公開 API 不變)。
+    const LinkElement = (props.href == null ? 'span' : 'a') as 'a'
     // 2026-05-12 fix(user 抓 image 2 Deep story 麵包屑沒符合 single-line + truncate canonical):
     // 純文字 children → auto-wrap TruncatedText(canonical「single-line + ellipsis + tooltip
     // on truncate」per spec.md)。非純文字 children(consumer 自訂 icon+text
@@ -479,7 +486,7 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     // → React.Children.only(array) throws「expected to receive a single React element child」。
     // 分支 render 解 — asChild path 交給 Slot 的只有 consumer 的那一個元素,圖示與截斷層放進它的子節點(BL-671:
     // 修前 asChild 不畫 startIcon,只能把圖示塞進字裡、排成兩行);非 asChild path 維持原 native
-    // <a> + DS-controlled icon + wrapped label。
+    // <a>(沒有 href = <span>)+ DS-controlled icon + wrapped label。
     // 2026-12-18 fix(workspace 回報):asChild 原本把截斷層包在 child 外面再交給 Slot → Slot 把 class 併到截斷層的 span
     //(inline-flex 蓋掉 block、截斷失效硬切),消費者的 <a> 變成 span 的子元素;元素 child 則完全不截斷、溢出壓到下一項。
     // 改為 Slot 合併到消費者的連結元素,截斷層放進它的子節點 → DOM 與非 asChild 相同:
@@ -495,10 +502,10 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
       )
     }
     return (
-      <a ref={ref} className={sharedClassName} {...props}>
+      <LinkElement ref={ref} className={sharedClassName} {...props}>
         {icon}
         {truncateLabel(children)}
-      </a>
+      </LinkElement>
     )
   }
 )

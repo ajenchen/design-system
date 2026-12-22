@@ -1,6 +1,7 @@
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from '@/design-system/lib/overlay-coexistence'
 import {
   X as XIcon,
@@ -56,7 +57,9 @@ import type {
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
@@ -119,12 +122,31 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
       <Empty
         placement="framed"
         className="p-8"
+        data-file-content=""
         icon={FileText}
         title={file.name}
         description={labels.previewUnavailable(file.mimeType || 'unknown')}
       />
     </ScrollArea>
   )
+}
+
+/**
+ * 點的位置是不是落在預覽內容上(file-viewer.spec.md「內容範圍」)。範圍由預覽元件用 `data-file-content` 標,標幾個就取合起來的外框;
+ * 一個都沒標 = 不知道哪裡是空白,整塊都當內容(點錯一下就整個關掉,比少一個關閉捷徑嚴重)。
+ * 用座標、不用 `closest`:縮放套件在圖片上面蓋了一層收拖曳,事件目標永遠不是 <img>。
+ */
+function pressedOnFileContent(stage: Element, x: number, y: number): boolean {
+  const rects = Array.from(stage.querySelectorAll('[data-file-content]'), (el) => {
+    // 撐滿舞台的 Empty(後備畫面):它自己的框 = 整個舞台,範圍取裡面的圖示與文字
+    if (!el.matches('[data-empty]')) return el.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return range.getBoundingClientRect()
+  })
+  if (rects.length === 0) return true
+  return x >= Math.min(...rects.map((r) => r.left)) && x <= Math.max(...rects.map((r) => r.right))
+    && y >= Math.min(...rects.map((r) => r.top)) && y <= Math.max(...rects.map((r) => r.bottom))
 }
 
 const fallbackRenderer: FileRenderer = {
@@ -630,7 +652,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         'relative shrink-0 h-24 bg-surface-raised border-t border-divider',
         // 補 pt-px:置中格 = 96 − 上框線 1 − 1 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不補時置中格 95、上緣 16.5 ——
         // 影像縮圖 Chrome 吸到整數看不出差,非影像縮圖(圖示 + 副檔名)的內容比框高 1px(BL-647 實量)。置中格取偶數同 chrome-header.tsx(BL-634);
-        // 頁首補在框線對面,這裡補在同一邊、縮圖框留在改前畫出來的位置(file-viewer.spec.md「Filmstrip 規則」;以哪一條為置中基準待 BL-657)
+        // 頁首補在框線對面,這裡補在同一邊、縮圖框留在改前畫出來的位置(file-viewer.spec.md「Filmstrip 規則」:以看得到的區域置中、取偶數)
         'pt-px',
         // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
         // 縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(scroll-area.spec.md「捲動區撐到邊界」,BL-632)
@@ -953,15 +975,10 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
-  const setContentRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
+  const setContentRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
       if (isModal) attachExitFocus(node)
-      if (typeof ref === 'function') ref(node)
-      else if (ref) ref.current = node
-    },
-    [ref, isModal, attachExitFocus],
-  )
+    }, [isModal, attachExitFocus]), ref)
 
   // Index:uncontrolled fallback
   const [internalIndex, setInternalIndex] = React.useState(initialIndex)
@@ -1050,6 +1067,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       const insideViewer = !!content && !!target && (content === target || content.contains(target))
       const nothingFocused = !document.activeElement || document.activeElement === document.body
       if (!insideViewer && !nothingFocused) return
+      // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
+      if (e.ctrlKey || e.metaKey || e.altKey) return
 
       if (e.key === 'ArrowLeft' && files.length > 1) {
         e.preventDefault()
@@ -1085,6 +1104,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit])
+
+  // 這一下是不是從預覽內容上按下的(下方 backdrop click-to-close 用)
+  const pressStartedOnContentRef = React.useRef(false)
 
   // Arrows idle auto-hide
   // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)
@@ -1178,8 +1200,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           // (lib/overlay-description.ts;獨立驗證 OV-15)。consumer 自己傳了就照 consumer 的(下方 {...props} 蓋過)
           aria-describedby={undefined}
           {...props}
-          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards
-          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : {})}
+          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards,
+          // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
           tabIndex={-1}
           className={cn(
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)
@@ -1242,23 +1265,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                 className="relative flex-1 min-w-0"
                 onMouseMove={handleViewportMouseMove}
                 onMouseLeave={handleViewportMouseLeave}
-                // Backdrop click-to-close:
-                // 點擊 image 周圍的暗色 backdrop 區關閉,跟 modal mask 同 idiom。
-                //
-                // 為何 geometric check 而非 closest('img')?
-                // react-zoom-pan-pinch 的 TransformComponent 是 wrapper div 蓋在 image 之上(absorb
-                // pan/zoom events),click target 是該 wrapper div 不是 <img>。closest('img') 檢查
-                // ancestor 永遠 false。改 geometric check:看 click 座標是否落在 <img> 視覺 rect 內。
+                // Backdrop click-to-close:點預覽內容以外的暗色處關閉,跟 modal mask 同 idiom。內容在哪由預覽元件標(pressedOnFileContent)。
+                // 按下時在內容上、放開時在外面(拖選文字、拖曳放大的圖)也不關 —— 瀏覽器仍會送 click,所以按下那一刻就記
+                onPointerDownCapture={(e) => { pressStartedOnContentRef.current = pressedOnFileContent(e.currentTarget, e.clientX, e.clientY) }}
                 onClick={(e) => {
-                  const t = e.target as HTMLElement
+                  // 預覽元件自己的浮層(portal)照元件樹冒上來的點擊不算點這裡
+                  if (!pressLandedInDom(e)) return
                   // 互動元素(side arrows / chrome buttons 透過冒泡)→ 不關
-                  if (t.closest('button, [role="button"]')) return
-                  // 點到 image 視覺範圍 → 不關(image 本體 click ≠ close)
-                  const img = e.currentTarget.querySelector('img')
-                  if (img) {
-                    const r = img.getBoundingClientRect()
-                    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return
-                  }
+                  if ((e.target as HTMLElement).closest('button, a[href], [role="button"]')) return
+                  if (pressStartedOnContentRef.current || pressedOnFileContent(e.currentTarget, e.clientX, e.clientY)) return
                   // 否則 = 點到 backdrop(outer 不設 bg,半透明 bg-overlay 透出 — 見 Q1 註解)→ close
                   setOpen(false)
                 }}

@@ -2,6 +2,7 @@ import * as React from 'react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useFieldContext, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
@@ -165,7 +166,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       multiple = false,
       accept,
       maxSize,
-      disabled = false,
+      disabled: disabledProp,
       variant = 'dropzone',
       buttonLabel: buttonLabelProp,
       loading = false,
@@ -181,10 +182,27 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       openRef,
       className,
       onClick,
+      onKeyDown,
+      onDragEnter,
+      onDragLeave,
+      onDragOver,
       ...props
     },
     ref,
   ) => {
+    const disabled = useResolvedFieldDisabled(disabledProp)
+    // 在 <Field> 裡:觸發元件帶 Field 的 id(標籤與錯誤摘要指得到),讀屏名稱 = 欄位標籤 + 觸發元件自己的字。
+    // 不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
+    const fieldCtx = useFieldContext()
+    // 拖放區是 {...props} 落地的元素:使用端自己的 id / aria-label 優先;button 款的 props 落在外層,不影響按鈕。
+    const isButton = variant === 'button'
+    const triggerId = (isButton ? undefined : props.id) ?? fieldCtx?.id
+    const fieldTriggerProps = fieldCtx ? {
+      id: triggerId,
+      'aria-labelledby': !isButton && props['aria-label'] ? undefined : `${fieldCtx.labelId} ${triggerId}`,
+      'aria-describedby': fieldCtx.descriptionId,
+      'aria-invalid': fieldCtx.invalid || undefined,
+    } : undefined
     // 文案:consumer prop → I18nProvider `file-upload.*` → DS 預設中文(F1 甲「預設語言是中文」;lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
     const buttonLabel = buttonLabelProp ?? t('file-upload', 'buttonLabel', '選擇檔案') // i18n-allow: DS 預設文案(中文)
@@ -386,7 +404,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:389
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:405
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
@@ -414,7 +432,15 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         // extends HTMLAttributes<HTMLDivElement>)。Button 觸發開檔會冒泡至此 → 同時觸發 consumer handler。
         // 2026-07-17 修:onClick 於 L128 destructure 後未再 compose,button variant 靜默丟失公開 DOM prop
         // (dropzone variant 經 handleClick 的 onClick?.(e) 正確 compose,button variant 漏接)。
-        <div className={className} onClick={onClick} {...props}>
+        <div
+          className={className}
+          onClick={onClick}
+          onKeyDown={onKeyDown}
+          onDragEnter={onDragEnter}
+          onDragLeave={onDragLeave}
+          onDragOver={onDragOver}
+          {...props}
+        >
           <input
             ref={inputRef}
             type="file"
@@ -430,6 +456,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             }}
           />
           <Button
+            {...fieldTriggerProps}
             data-file-upload-owner
             variant="tertiary"
             startIcon={UploadIcon}
@@ -442,7 +469,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           </Button>
         </div>
       ) : (
+      // 產品傳的事件處理先跑、內建的照跑(同 onClick):蓋掉內建就開不了檔、拖入沒有高亮、放下的檔案會被瀏覽器直接打開
       <div
+        {...fieldTriggerProps}
         data-file-upload-owner
         role="button"
         tabIndex={isBlocked ? -1 : 0}
@@ -451,6 +480,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         data-state={state}
         onClick={handleClick}
         onKeyDown={(e) => {
+          onKeyDown?.(e)
           if (isBlocked) return
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -458,6 +488,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           }
         }}
         onDragEnter={(e) => {
+          onDragEnter?.(e)
           if (isBlocked) return
           e.preventDefault()
           // 2026-07-06 深度計數升級(user 實測抓到「拖入約一秒高亮熄滅」):游標從邊緣飄到中央
@@ -468,12 +499,14 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           setDragOver(true)
         }}
         onDragLeave={(e) => {
+          onDragLeave?.(e)
           if (isBlocked) return
           e.preventDefault()
           dragDepth.current = Math.max(0, dragDepth.current - 1)
           if (dragDepth.current === 0) setDragOver(false)
         }}
         onDragOver={(e) => {
+          onDragOver?.(e)
           // 2026-07-05 D4:blocked 時仍先 preventDefault — dragover 未取消 = 非合法 drop target,
           // 瀏覽器 default 會在當前 tab 直接開啟被丟檔案(整頁導航,app 狀態全失);吞掉操作而非讓瀏覽器接管
           e.preventDefault()

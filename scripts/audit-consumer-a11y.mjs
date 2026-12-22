@@ -1,10 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」 sha:5f32dad6a618
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:929f7d403403
-// @implements-reviewed 2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，消費端的對比度門檻不變。
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「產品端 `npm run verify:consumer` 的 `audit:a11y` 在建置後的頁面靠這幾個記號找到頁首、量總高 = `--chrome-header-height`(上方「3. Vertical rhythm」B 家族;對照表 `packages/design-system/tools/ui-geometry/contract.json` 的 `chrome-header-height` 列)—— 用 `className` 改了高(例 `h-14`)Tailwind 會換掉高度 class,記號不會跟著被換掉,所以量得到」 sha:682e9d2d4184
-// @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-// @implements-reviewed 2026-12-11: SKILL.md Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列 / 別段,觸發與判定不變,判定不用改
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「產品端 `npm run verify:consumer` 的 `audit:a11y` 在建置後的頁面靠這幾個記號找到頁首、量總高 = `--chrome-header-height`(上方「3. Vertical rhythm」B 家族;對照表 `packages/design-system/tools/ui-geometry/contract.json` 的 `chrome-header-height` 列)—— 用 `className` 改了高(例 `h-14`)Tailwind 會換掉高度 class,記號不會跟著被換掉,所以量得到」
 // audit-consumer-a11y.mjs — Phase 5 consumer-side a11y check on built apps
 //
 // 在 consumer repo CI 跑(audit.yml 後 build step):
@@ -197,7 +194,7 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
 // 對不上(版本 / 聲明全文)→ 一筆 third-party-notices,併進同一份欠債清單:聲明由部署端另附這類情況用 --record 寫明是誰、為什麼。
 // 逐套件齊不齊、授權種類可不可以隨產物散布,由外掛在建置當下判(不合就中止建置);產品自製的聲明檔只看在不在,內容由產品負責。
 const NOTICES_RULE = 'third-party-notices'
-function buildNoticesViolations(appPath) {
+export function buildNoticesViolations(appPath) {
   const manifest = resolveA11yStaticFile(appPath, '/package.json')
   if (!manifest) return []
   let pkg
@@ -905,6 +902,15 @@ function entryLayoutPlan(contract, layout) {
   return plan
 }
 
+// 每次、每個 app 都說清楚這次沒量到哪裡(BL-734)。產品沒有一份頁面清單可以逐頁打開:其他網址(例 #/projects)列不出名字,
+// 建出來的其他 html 列得出來就點名。綠燈只代表量到的那些畫面。
+export function unmeasuredPages(distPath, stateCount) {
+  const pages = readdirSync(distPath, { recursive: true }).map((path) => String(path).replaceAll('\\', '/'))
+    .filter((path) => path.endsWith('.html') && path !== 'index.html').sort()
+  return `本次只量入口頁${stateCount ? `與它打得開的 ${stateCount} 個宣告狀態` : '，未宣告互動情境 (audit-states.json)'}。沒量到：這個 app 的其他頁面與網址`
+    + (pages.length ? `，含建出來的 ${pages.slice(0, 5).join('、')}${pages.length > 5 ? ` 等 ${pages.length} 個` : ''}` : '')
+}
+
 function bindEntryLayout(measurements, layout) {
   for (const { width } of UI_GEOMETRY_VIEWPORTS) {
     const measured = measurements.find(m => m.viewport?.width === width)?.result?.measured
@@ -1583,7 +1589,7 @@ export async function runConsumerA11yAudit({
       const geometryVerdict = uiGeometryAxeViolations({ measurements: measured.geometry, geometry: uiGeometry })
       logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
       const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations, ...buildNoticesViolations(join(appsDir, app))])
-      if (!auditStates.length) logger.log('  本次只量入口頁，未宣告互動情境 (audit-states.json)')
+      logger.log(`  ${unmeasuredPages(distPath, auditStates.length)}`)
       const reportReview = (sample, label) => {
         const review = reviewEntries(sample.review, label)
         if (!review.length) return

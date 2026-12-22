@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Avatar/avatar.spec.md#兩種模式 「**外框 = 可見圓（`size` 為 `number` 時的硬契約）**：Avatar 最外層節點的寬高必須等於 `size` 指定的可見尺寸，不得被父容器沿交叉軸拉伸」 sha:2f3c87fed0ba
-// @implements-reviewed 2026-12-10: 「兩種模式」fill 那一列的使用時機由「如 MenuItem 的 prefix slot」改成「列的前綴用 `<ItemAvatar>`」(漂移包 7 M-18);本檔引用的「外框 = 可見圓」那一句一字未改,判定不用改
+// @implements packages/design-system/src/components/Avatar/avatar.spec.md#兩種模式 「**外框 = 可見圓（`size` 為 `number` 時的硬契約）**：Avatar 最外層節點的寬高必須等於 `size` 指定的可見尺寸，不得被父容器沿交叉軸拉伸」
 /**
  * @gate-contract
  *   保證: 每個當 hover card 觸發點的 Avatar,最外層的框等於看得見的那個圓;而且覆蓋清單(scripts/data/avatar-anchor-box-inventory.json,
@@ -34,7 +33,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -180,7 +179,7 @@ try {
         })
       } catch (error) {
         if (!(error instanceof StoryRenderInstrumentError)) throw error
-        instrumentFailures.push({ story: s.id, detail: error.detail })
+        instrumentFailures.push({ story: s.id, message: error.message })
         console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
         continue
       }
@@ -216,7 +215,7 @@ try {
       }
     } catch (error) {
       // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-      instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+      instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
       console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
     }
     if (scanned % 200 === 0) console.error(`… ${scanned}/${stories.length} 支掃完,累計觸發點 ${triggers}`)
@@ -236,7 +235,7 @@ try {
         const broken = (await page.evaluate(PROBE)).length
         coverageControl.push({ story: id, recorded: inv.stories[id], intact, broken })
       } catch (error) {
-        instrumentFailures.push({ story: id, detail: `覆蓋對照組開不起來:${String(error?.message || error).split('\n')[0]}` })
+        instrumentFailures.push({ story: id, message: `${INSTRUMENT_FAIL_MARKER}:${id} 覆蓋對照組開不起來:${String(error?.message || error).split('\n')[0]}` })
       }
     }
   }
@@ -261,7 +260,7 @@ for (const s of fillWrong) {
 // 儀器失效優先於任何裁決(兩種跑法都一樣):沒量到的 story 不得被讀成「外框都對」,也不得被讀成「對照組抓到了」
 if (instrumentFailures.length) {
   console.error(`\n✗ 儀器失效:${instrumentFailures.length} 支 story 沒量到 —— 這不是產品裁決(元件不一定有問題),但這一趟不能算通過:`)
-  for (const f of instrumentFailures) console.error(`  - ${f.story}:${f.detail}`)
+  for (const f of instrumentFailures) console.error(`  - ${f.message}`)
   if (instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) console.error(`  已達 ${MAX_INSTRUMENT_FAILURES} 支,停止掃描(還有 ${stories.length - scanned} 支沒掃)—— 建置很可能整體壞了`)
   const missing = [...new Set(server.notFound)]
   if (missing.length) console.error(`  同源 404 帳本:${missing.join(', ')}`)

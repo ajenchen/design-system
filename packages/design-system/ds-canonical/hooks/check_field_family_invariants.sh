@@ -36,15 +36,12 @@
 #    空理由、只在說明文字裡提到標記名也過;A.2 本來就要理由。理由必填、空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M24 「元件在 disabled state 時,內部所有文字載體(label / value / placeholder / icon)統一切 disabled token(`text-fg-disabled` neutral-6)」 sha:28608ced332a
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M24 「Hook `check_field_family_invariants.sh` A.4」 sha:867dbd8ca617
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M4 「Group 必建自己的 Context 告訴 items「你在 group 裡」」 sha:7bf6f4ac31d9
-# @implements packages/design-system/src/components/Field/field.spec.md#Field state machine 「**自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)」 sha:43ddafa19953
-# @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field.spec.md#Field state machine 規範字沒變,判定不用改;改到的字:「**Canonical**(2026-07-04 Q1 原記拍板修訂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):**focus dominates everything — 除 error**。」「**Error × focus 疊加 canonical(2026-07-05 記為 user 拍板照 Mantine,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:錯誤欄位聚焦時**視覺完全不變**(紅框同色同寬,無加深/加粗/ring/暈)。」「D4 finding」「error+focus 零 focus delta」「據此結案為 intentional(原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)。」
-# @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值 「空值符號 = **半形 hyphen `-`(U+002D)**,**非**全形 em dash `—`(U+2014)」 sha:061d1cd3e147
-# @implements packages/design-system/src/components/Field/field.spec.md#Layer 分配 「host cell `data-row-mode` propagate」 sha:9711c94f0ae9
-# @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔 A.1 早已擋這一句(naked variant 元件內部 wrapper 寫死 items-center 卻沒套 nakedCellRowModeAlign → exit 2),只補宣告;同列「(autoRow→items-start / fixed→items-center)」的對應本身住 field-wrapper.tsx 的 nakedCellRowModeAlign,本檔不量(本次沒有逐支確認別的檢查量不量),由 AI 照做、列 textOnlyRules rest;判定與測試不用改
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M24 「元件在 disabled state 時,內部所有文字載體(label / value / placeholder / icon)統一切 disabled token(`text-fg-disabled` neutral-6)」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M24 「Hook `check_field_family_invariants.sh` A.4」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M4 「Group 必建自己的 Context 告訴 items「你在 group 裡」」
+# @implements packages/design-system/src/components/Field/field.spec.md#Field state machine 「**自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)」
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值 「空值符號 = **半形 hyphen `-`(U+002D)**,**非**全形 em dash `—`(U+2014)」
+# @implements packages/design-system/src/components/Field/field.spec.md#Layer 分配 「host cell `data-row-mode` propagate」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -139,6 +136,8 @@ NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
 ' 2>/dev/null) || governance_hook_integrity_fail 'field family edit payload extraction failed'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
+FILE_CONTENT=$(governance_real_markers "$FILE_CONTENT")
 
 # A.2 / A.4 的觸發只看 NEW_CONTENT(diff-level signal;A.4 的反證另看寫完的整份檔),A.1 / A.3 看 MERGED
 MERGED_CONTENT="${FILE_CONTENT}
@@ -214,6 +213,7 @@ case "$FILE_PATH" in
       elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
       else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end
     ' 2>/dev/null) || governance_hook_integrity_fail 'field family A.2 content extraction failed'
+    A2_SRC=$(governance_real_markers "$A2_SRC")
     if [ "$A2_HEADER_ALLOW" = 0 ] && grep -q '<FieldControlGroup' <<<"$A2_SRC"; then
       SUSPECT=$(printf '%s' "$A2_SRC" | awk -v re="$A2_MARK_AWK" '
         /<FieldControlGroup/ { inFCG=1; prev=$0; next }
@@ -507,7 +507,7 @@ if [ "$A4_MUTED_HIT" = 1 ] || [ "$A4_SPAN_HIT" = 1 ]; then
       A4_AFTER="$MERGED_CONTENT"
     fi
   fi
-  if ! grep -q '@disabled-color-allow:[[:space:]]*[^[:space:]*]' <<<"$A4_AFTER"; then
+  if ! grep -q '@disabled-color-allow:[[:space:]]*[^[:space:]*]' <<<"$(governance_real_markers "$A4_AFTER")"; then
     SUSPECT_DP=""
     if [ "$A4_MUTED_HIT" = 1 ] \
        && ! echo "$A4_AFTER" | grep -E "(disabled:placeholder:text-fg-disabled|group-data-\[field-mode=disabled\].*placeholder:text-fg-disabled|resolvedMode\s*===\s*'disabled'.*text-fg-disabled)" >/dev/null; then

@@ -2,9 +2,7 @@
  * scripts/lib/registry-install-runner.mjs — 共用安裝驗證的執行面:「要發的套件」經各種 npm registry 形狀,在真斷網的環境裡建得起、跑得動、升得上去
  *
  * 0.1.0-beta.164(BL-514 第 1、2 點 + BL-516 第 7–9 點;協調者 2026-12-14 三次補充)。設計系統與產品(例 app-examples)跑**同一支**。
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」 sha:f45a30c88880
- * @implements-reviewed 2026-12-16: 合回點(install 合進 pkg/b166)相容政策段同時有 codemod 包加的「外部套件換大版的宣告」(externalMajors)與 install 加的「`fix` 的修法」兩行;本檔實作的「只保證新出的這一版」那句沒變,判定不用改
- * @implements-reviewed 2026-12-20: 相容政策段只在「發布說明與消費端」第一句前後加段落標記「<!-- release-notes:start -->」「<!-- release-notes:end -->」並在那一句後換行(BL-328 / G-29:讓 release-github-release.mjs 的 @takes-over 只圈那一句),規則文字一字未改,本檔判定不用改
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」
  * 0.1.0-beta.166(BL-541、BL-525):縮成 repo 擁有者要的兩種環境(一般網路 / 只能經 http registry 網址安裝、此外完全斷網),
  *   每種形狀只驗它該驗的(建置類只在斷網那一格跑一次、a11y 在一般網路那一格跑),setup:all 已驗過的治理檢查不重跑。
  * 產品的一行呼叫(入口 scripts/verify-registry-install.mjs 只轉呼叫本檔 run();入口要先登記在 managed-repos.json 才放得進 scripts/ 第一層):
@@ -1248,6 +1246,73 @@ export function remediateBaseOwnCritical(cell, envs, state, base, ctx) {
   return true
 }
 
+const NOTICES_PLUGIN_IMPORT = "import { thirdPartyNoticesPlugin } from '@qijenchen/storybook-config/addons/third-party-notices/preset'"
+/**
+ * 升級說明教產品自己做的那一步(@qijenchen/storybook-config README「一般 Vite 網站要隨建置附上聲明時」):保留原有設定與外掛,只加匯入與呼叫。
+ * 回加好的全文;已經有 → null;找不到 plugins 陣列 → 丟例外(不猜)。
+ */
+export function withNoticesPlugin(source) {
+  if (/\bthirdPartyNoticesPlugin\s*\(/.test(source)) return null
+  const open = /\bplugins\s*:\s*\[/.exec(source)
+  let end = -1
+  for (let index = open ? open.index + open[0].length : source.length, depth = 1; index < source.length; index++) {
+    if ('[({'.includes(source[index])) depth++
+    else if ('])}'.includes(source[index]) && --depth === 0) { end = index; break }
+  }
+  if (end < 0) throw new Error('找不到 plugins 陣列')
+  const plugins = source.slice(0, end).trimEnd()
+  const glue = /[[,]$/.test(plugins) ? (plugins.endsWith(',') ? ' ' : '') : ', '
+  return `${NOTICES_PLUGIN_IMPORT}\n${plugins}${glue}thirdPartyNoticesPlugin()${source.slice(plugins.length)}`
+}
+
+/**
+ * 升級說明教產品自己做的另一步(變更帳本 `title-row-ui-rules`):標題列的標題截斷時要讀得到全文,`truncate` 換成包一層 TruncatedText。
+ * 只改「標題元素、class 是一段字、內容只有一個變數」這一種(上一版範本的寫法);回改好的全文,沒有這種寫法 → null。
+ */
+export function withReadableTitles(source) {
+  let next = source.replace(/<(h[1-6]) className="([^"]*)">(\{\w+\})<\/\1>/g, (whole, tag, className, title) => {
+    const names = className.split(/\s+/)
+    return names.includes('truncate')
+      ? `<${tag} className="${names.filter((name) => name !== 'truncate').join(' ')}"><TruncatedText display="block">${title}</TruncatedText></${tag}>`
+      : whole
+  })
+  if (next === source) return null
+  if (!/^\s*TruncatedText,$/m.test(next)) {
+    const imported = next.replace(/,?\n\} from '@qijenchen\/design-system'/, ",\n  TruncatedText,\n} from '@qijenchen/design-system'")
+    if (imported === next) throw new Error('找不到 @qijenchen/design-system 的匯入')
+    next = imported
+  }
+  return next
+}
+
+/** 產品檔不由 sync-all 代寫,所以升級說明寫了要產品自己改的,升級回合照說明改。 */
+const UPGRADE_NOTES = [
+  // 上一版範本沒有這個外掛,少了它 audit:a11y 會以 third-party-notices 擋下(audit-consumer-a11y.mjs buildNoticesViolations)
+  { what: '補聲明外掛', files: (app) => [`${app}/vite.config.ts`], apply: withNoticesPlugin },
+  // 上一版範本的頁首標題只截斷,lint:imports 以 truncated-label 擋下
+  { what: '讓頁首標題讀得到全文', files: (app) => [`${app}/src/App.tsx`, `${app}/src/PrimaryHeaderApp.tsx`], apply: withReadableTitles },
+]
+
+/** 升級回合代替產品照說明改並提交,再跑它的 CI 步驟:擋下它的那些判定是對的,不放寬。 */
+function applyUpgradeNotes(cell, dir, env) {
+  const done = []
+  for (const { what, files, apply } of UPGRADE_NOTES) {
+    for (const path of listDirs(join(dir, 'apps')).flatMap((name) => files(`apps/${name}`))) {
+      if (!existsSync(join(dir, path))) continue
+      try {
+        const next = apply(readFileSync(join(dir, path), 'utf8'))
+        if (next === null) continue
+        writeFileSync(join(dir, path), next)
+        done.push(`${path}(${what})`)
+      } catch (error) { cell.fail(`(upgrade)照升級說明${what}失敗:${path} ${error.message}`); return false }
+    }
+  }
+  if (!done.length) { cell.note('(upgrade)上一版範本已照升級說明寫,不用改'); return true }
+  if (!gitCommit(cell, dir, env, 'product: apply the upgrade notes')) return false
+  cell.note(`(upgrade)照升級說明改了 ${done.join('、')} 並提交,再跑 CI 步驟`)
+  return true
+}
+
 async function upgradeRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx)
   authLine(cell, envs, state.registry)
@@ -1278,7 +1343,7 @@ async function upgradeRound(cell, ctx, state) {
     cell.item(4, 'upgrade', upgraded, upgraded
       ? `升級交易 ${ctx.previousVersion} → ${ctx.plan.init.version} 整段跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、patch 已套上提交`
       : '升級交易沒有走完(原因見上面的失敗)')
-    if (!upgraded) return
+    if (!upgraded || !applyUpgradeNotes(cell, base.dir, envs.base)) return
   }
   const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
   if (!ci) return

@@ -16,10 +16,13 @@ import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } f
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { useLinkDraftSync } from './use-link-draft-sync'
 import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { FieldError } from '@/design-system/components/Field/field'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
+import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isWithinCompositeField } from '@/design-system/lib/composite-field-focus'
 import { escapeLayerProps, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -416,16 +419,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const [localError, setLocalError] = React.useState(false)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const pencilRef = React.useRef<HTMLButtonElement | null>(null)
-    // 鍵盤結算(Enter 提交 / Esc 取消)後焦點去哪(同 InlineEdit「退出 edit 態(focus 分流)」):結算讓輸入框卸載(切回連結狀態)時,
-    // 焦點本來會掉到 body → 交給鉛筆(編輯入口);輸入框還在(網址無效 / 清空)就留在輸入框。只在焦點真的掉了才接手,焦點已被別處接走不搶。
-    // 2026-10-01 前 Enter 走 blur、Esc 後焦點掉到 body(實測);同日第一版在 keydown 當下同步聚焦鉛筆、沒 preventDefault,
-    // 同一下 Enter 的 keypress 落到鉛筆上又把編輯打開 —— 現改走 Field/field-edit-keys.ts(它會 preventDefault),焦點在 commit 之後才搬。
-    const returnFocusRef = React.useRef(false)
-
-    // Sync external value → local
-    React.useEffect(() => {
-      if (!editing) setLocalValue(value ?? '')
-    }, [value, editing])
+    // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
+    const returnFocusRef = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, editing, setEditing, setLocalValue, localError, setLocalError, inputRef, pencilRef })
 
     // ── 錯誤說明(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)──
     // 自己驗出不合法(紅框那一態)時框下一行字:`errorText` → I18nProvider `link-input.errorText` → 預設 LINK_INPUT_DEFAULT_ERROR_TEXT。
@@ -452,20 +447,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       onInvalidChange?.(ownInvalid, localValue)
     })
 
-    React.useEffect(() => {
-      if (!returnFocusRef.current || editing) return
-      returnFocusRef.current = false
-      const active = document.activeElement
-      if (active && active !== document.body && active.isConnected) return
-      pencilRef.current?.focus()
-    })
-
     // Merge refs
-    const setRef = React.useCallback((el: HTMLInputElement | null) => {
-      inputRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = el
-    }, [ref])
+    const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
 
     // 2026-05-16 audit codex Round 6:capture rAF + cancel on unmount(defensive hygiene)
     const focusRafIdRef = React.useRef<number>(0)
@@ -542,8 +525,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       })
     }
 
-    /** 結算草稿(blur / Enter 共用):空白 = 清值;合法 = 提交;不合法 = 紅框、留在輸入框。回傳是否離開了編輯態。 */
-    const settleDraft = () => {
+    /** 結算草稿(blur / Enter 共用;`next` = 離開時焦點要去的元素):空白 = 清值;合法 = 提交;不合法 = 紅框、留在輸入框。回傳是否離開了編輯態。 */
+    const settleDraft = (next?: EventTarget | null) => {
       const trimmed = localValue.trim()
       if (!trimmed) {
         // Empty is OK — clear value
@@ -556,8 +539,10 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       const webUrl = toWebUrl(trimmed)
       if (webUrl) {
         setLocalError(false)
-        setEditing(false)
+        // 滑鼠 / Tab 去下一欄:輸入框等焦點落定才卸載(lib/focus-landing.ts);原本是空欄、不算編輯中的,也要先撐住
+        setEditing(!!next)
         onChange?.(webUrl)
+        afterFocusLands(next, () => setEditing(false))
         return true
       }
       setLocalError(true)
@@ -571,7 +556,9 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // consumer 的 onBlur 跟結算同一個時點(composite-field-focus.ts「真的離開這個欄位才轉呼叫,一次離開只一次」,Select / DatePicker 同一條):
     // 輸入框 ↔ × 之間移動不轉;從 × 離開時轉一個 currentTarget / target 換成輸入框的事件殼(consumer 的 onBlur 是掛在輸入框上的;殼的做法同該檔 withFieldTarget)。
     const leaveField = (e: React.FocusEvent<HTMLElement>) => {
-      settleDraft()
+      // 自己離開欄位 = 焦點有去處;先前那一下 Enter / Esc 的歸還作廢,不把焦點搶回鉛筆
+      returnFocusRef.current = false
+      settleDraft(e.relatedTarget)
       const input = inputRef.current
       if (!onBlurProp) return
       if (!input || e.currentTarget === input) { onBlurProp(e as React.FocusEvent<HTMLInputElement>); return }
@@ -592,7 +579,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const ownsEscape = editing || localError || localValue !== (value ?? '')
     // Enter / Esc 走全 DS 就地編輯鍵盤結算 SSOT(Field/field-edit-keys.ts:IME guard + preventDefault + Esc 分層);2026-10-01 前這裡自己寫
     const settleKeys = editSettleKeyProps({
-      onCommit: () => { returnFocusRef.current = true; settleDraft() },
+      onCommit: () => { returnFocusRef.current = settleDraft() }, // 網址無效 = 沒離開編輯,沒有焦點要還
       onCancel: () => {
         returnFocusRef.current = true
         setLocalValue(value ?? '')
@@ -620,6 +607,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // readonly:整個外殼開連結(見 renderLinkAnchor;`relative` = 延伸範圍到外殼為止)
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
           style={fieldWidthStyle(width)}
+          // 與編輯態的 input 同一個 id:FieldLabel 的 <label for>、錯誤摘要的 #id 連結換成唯讀 / 停用外殼後照樣指得到(BL-414)
+          id={idProp ?? fieldCtx?.id}
           data-field-mode={resolvedMode}
           // 2026-09-29 a11y(待辦總帳 OE21):disabled 的純展示殼明告 inactive(對齊 FieldLabel 2026-06-10 同修),
           // 否則 axe 把灰化連結文字當一般文字誤報 color-contrast(modes / 色彩對照 / 尺寸對照三則 story)
@@ -653,6 +642,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 2026-09-26 – 11-06 這裡是「外框空白處 = 按 Pencil」(文字游標 + onClick 進編輯)。外框滑過變深是 Field 家族共用外觀,照留(變色的地方點得開)。
           className={cn(fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }), 'relative', className)}
           style={fieldWidthStyle(width)}
+          id={idProp ?? fieldCtx?.id}
           data-field-mode="edit"
           data-error={error ? '' : undefined}
         >

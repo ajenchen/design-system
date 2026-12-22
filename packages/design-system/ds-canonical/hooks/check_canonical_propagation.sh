@@ -22,12 +22,15 @@
 #        Write 看寫入內容的檔頭,Edit / MultiEdit 看磁碟上原檔的檔頭)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#Canonical naming 「`Forbidden*` / `Donts` / `Pitfalls` / `Prohibitions` / `NonGoals` / `VisualDonts` | **`WhenNotToUse`**」 sha:cd848f445ff4
-# @implements-reviewed 2026-12-20: 「既有分篇的命名」簡化對照表，既有別名和 WhenNotToUse 的對應沒有改動。
-# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**app-code 不可直接 import 宿主的接線零件**(`RowSizeProvider` 與 `item-anatomy.tsx` 其他標 `@internal` 的符號,root 入口不匯出;生成的排除清單 = `../../index.ts` 的 `patterns/element-anatomy:` 註解列)」 sha:31b29370cc7b
-# @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。」 sha:bf5d58ccf74c
+# @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#Canonical naming 「`Forbidden*` / `Donts` / `Pitfalls` / `Prohibitions` / `NonGoals` / `VisualDonts` | **`WhenNotToUse`**」
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**app-code 不可直接 import 宿主的接線零件**(`RowSizeProvider` 與 `item-anatomy.tsx` 其他標 `@internal` 的符號,root 入口不匯出;生成的排除清單 = `../../index.ts` 的 `patterns/element-anatomy:` 註解列)」
+# @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
 
 set -uo pipefail
 
@@ -106,6 +109,7 @@ NEW_CONTENT=$(jq -r '
 ' <<<"$INPUT" 2>/dev/null || echo "")
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 # 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
 # 下一行 = E.1(*.principles.stories.tsx)/ E.2(*.ts / *.tsx)/ E.3(*.spec.md)三段範圍的聯集,不改行為
@@ -209,7 +213,7 @@ case "$FILE_PATH" in
         FIRST_LINES_E2=$(printf '%s\n' "$NEW_CONTENT" | sed -n '1,5p')
         grep -qE '//[[:space:]]*@l3-import-allow:' <<<"$FIRST_LINES_E2" && ALLOW_E2=1
         if [ -f "$FILE_PATH" ] && [ "$ALLOW_E2" = "0" ]; then
-          ON_DISK_FIRST=$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)
+          ON_DISK_FIRST=$(governance_real_markers "$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)")
           grep -qE '//[[:space:]]*@l3-import-allow:' <<<"$ON_DISK_FIRST" && ALLOW_E2=1
         fi
         if [ "$ALLOW_E2" = "0" ]; then
@@ -302,18 +306,11 @@ esac
 case "$FILE_PATH" in
   *.spec.md)
     # 豁免只認檔頭(第一個 `## ` 標題之前)、冒號後要有理由
-    spec_impl_header_allows() {
-      awk '
-        /^## / { body = 1 }
-        !body && /@spec-impl-allow:[ \t]*[^ \t>*-]/ { found = 1 }
-        END { exit(found ? 0 : 1) }
-      '
-    }
     ALLOW_E3=0
     if [ "$TOOL" = "Write" ]; then
-      jq -r '.tool_input.content // ""' <<<"$INPUT" | spec_impl_header_allows && ALLOW_E3=1
+      governance_spec_head_allows "$(jq -r '.tool_input.content // ""' <<<"$INPUT")" spec-impl-allow && ALLOW_E3=1
     elif [ -f "$FILE_PATH" ]; then
-      spec_impl_header_allows < "$FILE_PATH" && ALLOW_E3=1
+      governance_spec_head_allows "$(cat "$FILE_PATH")" spec-impl-allow && ALLOW_E3=1
     fi
     if [ "$ALLOW_E3" = "0" ]; then
       DISK_E3="$FILE_PATH"

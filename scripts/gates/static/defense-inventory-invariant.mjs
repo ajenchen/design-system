@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由機器記三個讀數」 sha:510710efeb16
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「讀不到 = 量不到,不當成 0」 sha:510710efeb16
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由機器記三個讀數」
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「讀不到 = 量不到,不當成 0」
  * @gate-contract
  *   保證: 全部既有檢查(scripts/gates/** 每支閘、ci.yml 每個 job、failure-class-registry.json defenses 每一列與 stopChecks 每一支、
  *         出貨 hook、範本 verify:consumer 每一步)都在 scripts/data/defense-inventory.json 登記到一族(一族 = 一條根不變式);

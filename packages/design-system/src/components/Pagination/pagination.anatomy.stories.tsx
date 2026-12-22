@@ -65,13 +65,13 @@ export const ColorMatrix: Story = {
           <tbody>
             <tr>
               <Td>default</Td>
-              <Td><TokenCell token="--fg" display="text-foreground" /></Td>
+              <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
               <Td mono>transparent</Td>
               <Td mono>transparent</Td>
             </tr>
             <tr>
               <Td>hover</Td>
-              <Td><TokenCell token="--fg" display="text-foreground" /></Td>
+              <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
               <Td mono>transparent</Td>
               <Td><TokenCell token="--neutral-hover" display="bg-neutral-hover" /></Td>
             </tr>

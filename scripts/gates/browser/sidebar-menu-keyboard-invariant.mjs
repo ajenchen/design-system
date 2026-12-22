@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「落在上次離開時那一項;沒停過 → 當前頁(`aria-current="page"`)那一項;都沒有 → 第一個可用項」 sha:07c60789baac
- * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「上 / 下一項、第一 / 最後一項;不繞回,跳過 `disabled` 與看不見的列」 sha:07c60789baac
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「落在上次離開時那一項;沒停過 → 當前頁(`aria-current="page"`)那一項;都沒有 → 第一個可用項」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「上 / 下一項、第一 / 最後一項;不繞回,跳過 `disabled` 與看不見的列」
  * @gate-contract
  *   保證: 側欄每一串看得見的 SidebarMenu 在 Tab 路上剛好一站、捲動區與列上的動作鈕不在 Tab 路上,
  *         串內 ↑↓ / Home End / → ← 照 sidebar.spec.md「鍵盤:一串 SidebarMenu = 一個 Tab 停靠點」的按鍵表走。
@@ -294,7 +294,7 @@ export async function runSidebarKeyboardChecks(page, story) {
       if (!settledAfterDown.ok) rec(false, 'S8', `mixed:帳號列上 ↓ 之後版面 ${settledAfterDown.framesWaited} 格內沒有靜止(變動 ${settledAfterDown.lateChanges} 次)—— 儀器失效,不是通過`)
       else rec(menusAfterDown === 0 && d.label === '帳號與設定', 'S8', `mixed:帳號列上 ↓ 不開選單、焦點不動(版面靜止後開著的選單 ${menusAfterDown} 個,焦點「${d.label}」)`)
       await page.keyboard.press('Enter')
-      const opened = await page.waitForSelector('[role="menu"]', { state: 'visible', timeout: 3000 }).then(() => true, () => false)
+      const opened = await page.waitForSelector('[role="menu"][data-state="open"]', { state: 'visible', timeout: 3000 }).then(() => true, () => false)
       rec(opened, 'S8', 'mixed:帳號列上 Enter 開得了選單(同一個觀測器看得到選單)')
       await page.keyboard.press('Escape')
       await page.waitForSelector('[role="menu"]', { state: 'detached', timeout: 3000 }).catch(() => {})

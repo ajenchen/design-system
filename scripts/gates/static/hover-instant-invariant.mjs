@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「不寫任何會把該屬性一起過渡的宣告:`transition-colors`、`transition-opacity`、`transition-all`、不帶後綴的 `transition`、列出該屬性的 `transition-[…]`;ring 另含 `transition-shadow`。」 sha:09542d30132a
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「**唯一的例外(已登記)**:Checkbox、Radio(RadioGroupItem)與 Switch 保留 `transition-colors`」 sha:09542d30132a
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「不寫任何會把該屬性一起過渡的宣告:`transition-colors`、`transition-opacity`、`transition-all`、不帶後綴的 `transition`、列出該屬性的 `transition-[…]`;ring 另含 `transition-shadow`。」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「**唯一的例外(已登記)**:Checkbox、Radio(RadioGroupItem)與 Switch 保留 `transition-colors`」
  * @gate-contract
  *   保證: DS 原始碼(.tsx 與 .ts,不含 story)裡,同一個 class 宣告單位(一個 cn()/cva()/clsx() 呼叫、一個 *className 屬性、
  *         一個 class 值的 const / 物件屬性、或一段單獨的字串)不會同時有「hover 驅動的顏色 / 外框 / 顯隱變化」與
@@ -72,6 +72,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
 /** escape 註解要寫在過渡那一行上方幾行內 */
@@ -265,7 +266,7 @@ const parse = (source, path) => {
   return sf
 }
 
-const isEscaped = (lines, line) => lines.slice(Math.max(0, line - LOOKBACK), line + 1).some((l) => ESCAPE.test(l))
+const isEscaped = (lines, line) => lines.slice(Math.max(0, line - LOOKBACK), line + 1).some((l) => ESCAPE.test(realMarkers(l)))
 
 /**
  * 一個檔裡:

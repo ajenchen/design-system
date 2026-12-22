@@ -190,6 +190,8 @@ registerFileRenderer({
 })
 ```
 
+**內容範圍**:預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框)。點在範圍內、或從範圍內按下拖出去(選文字、拖曳放大的圖)都不關檢視器,點範圍外的暗色處才關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的圖片與後備畫面已標好。
+
 Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(MVP 未實作,預留 interface)。
 
 ---
@@ -201,7 +203,7 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 - **onLoad 自動 fit-to-page**——renderer 計算 `min(cw/iw, ch/ih)` 對應的 zoom %(`image-renderer.tsx` computeFitScale),透過 `onZoomChange` 回報 shell 更新 UI 顯示真實倍率(例:40%)。初始目標是先看見完整內容而非任意 100%。**邊界**:fit scale 受 `MIN_SCALE = 10%` 下限與 `Math.floor` 夾制 —— 所需倍率 < 10% 的超大圖仍溢出(clamp 到 10%),floor 亦刻意留 ~1% under-fill 保對稱置中,故「完整可見」在極端尺寸為近似而非絕對
 - **zoom = 100% 語義 = natural pixel size**(使用者說「放到 100%」預期看到的是原圖每一個像素),不是 CSS-contained 的 fit scale
 - Scroll wheel 縮放;`zoom > 100%` 時可拖曳 pan
-- **Wheel step canonical 為 `0.03`(每 tick ~3% scale delta)**——原 0.1(10%)在連續 wheel input 中跳幅過大。**react-zoom-pan-pinch@4 的 wheel zoom = `scale + delta × step` 加法線性**(`handleCalculateWheelZoom`,`dist/index.esm.js:1265`;**非** multiplicative/log —— 乘算 `scale × exp(delta×step)` 只用於 setup `smooth` 開啟時的按鈕 zoom path)。註:lib 型別**無** `smoothStep` / `smoothScroll` key(僅 setup-level `smooth?: boolean` 走按鈕 exp path、不影響 wheel);trackpad 平滑度目前無對應 wheel prop 可調
+- **滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大);觸控板的小步照捲動量等比變小。套件的 `wheel.step` 會乘上這一下的捲動量(react-zoom-pan-pinch 4.4.0 `handleCalculateWheelZoom`:`smooth ? step * Math.abs(event.deltaY) : step`),一格的捲動量是 100,所以寫 `step: 0.0003`;寫成 `0.03` 一格會從 83% 跳到 383%(2026-12-22 修正)。`smooth` 不關:關了觸控板每個小步都算一整格
 - **Zoom anchor(中心點)canonical**:
   - **Wheel zoom** — anchor 固定在 **cursor pointer 位置**(react-zoom-pan-pinch default)。user 滑鼠指哪,zoom 就以那點為中心,避免正在檢視的內容在縮放時「跑掉」
   - **± button zoom / preset / fit / input 打字**(沒 cursor 位置時)— 走 library canonical `api.centerView(targetScale, 200)`,自動處理 scale + 置中 + animation + bounds。**不自算 `setTransform`**(動畫期間讀 stale positionX 會漂)
@@ -228,7 +230,7 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 - **fit mode(fit-page / fit-width)** → 重算 fit scale 並套用(使用者選的是「放得下」這個意圖,容器變了就照新容器重新算)
 - **manual zoom** → **scale 不變 + 視覺中心點保持**(使用者手動放大是在看某個細節,容器變了也不該把它移走):以「舊容器中心對到的內容點」反推新 position(`setTransform` 同步無動畫),內容不因 InfoPanel 開合而偏移;禁 early-return 什麼都不做(2026-07-08 前的 gap:transform 座標是絕對值,容器變窄內容偏左)
 
-**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之,user wheel/pinch 打破為 manual;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。
+**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己改倍率一律打破為 manual —— wheel / pinch,以及由 shell 改的 ± 按鈕、倍率選單、輸入框打字、`+` `-` `0` 鍵(判法:`zoom` 變成的值不是 renderer 自己回報的那一個);一個 fit 請求只套用一次,換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。
 
 ---
 
@@ -286,7 +288,7 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 
 - **僅在 `showFilmstrip === true && files.length > 1` 顯示**
 - **Thumb 固定 64×64**——小到能塞 10+ 檔在畫面上,大到能辨識內容
-- **縮圖列高 96(`h-24`)含上框線,補 `pt-px`**:置中格 = 96 − 2 = 94(偶數),64 的縮圖上緣落在整數像素(離列頂 17)。不補時置中格 95、縮圖上緣 16.5:影像縮圖瀏覽器把框吸到整數 17、看不出差,非影像縮圖(圖示 + 副檔名)的內容卻比自己的框高 1px(0.1.0-beta.168 BL-647 實量:框 921–984 不變,圖示墨水 944 → 945)。置中格取偶數同頁首(`../../patterns/header-canonical/chrome-header.tsx` `pt-px`,BL-634);不同的是頁首的框線在下、補在框線對面(中線 = 總高 ÷ 2),這裡補在框線同一邊,縮圖框留在改前畫出來的位置(縮圖中線離列頂 49,總高 ÷ 2 = 48)—— 固定高、單邊框線含在高度裡的容器以哪一條為置中基準,待 BL-657 定。anatomy 的兩張示意圖照抄同一組 class
+- **縮圖列高 96(`h-24`)含上框線,補 `pt-px`**:置中格 = 96 − 2 = 94(偶數),64 的縮圖上緣落在整數像素(離列頂 17)。不補時置中格 95、縮圖上緣 16.5:影像縮圖瀏覽器把框吸到整數 17、看不出差,非影像縮圖(圖示 + 副檔名)的內容卻比自己的框高 1px(0.1.0-beta.168 BL-647 實量:框 921–984 不變,圖示墨水 944 → 945)。置中格取偶數同頁首(`../../patterns/header-canonical/chrome-header.tsx` `pt-px`,BL-634);不同的是頁首的框線在下、補在框線對面(中線 = 總高 ÷ 2),這裡補在框線同一邊,縮圖框留在改前畫出來的位置(縮圖中線離列頂 49,總高 ÷ 2 = 48)—— 縮圖列跟表格的列一樣以看得到的區域置中,只多補 1px 讓置中格是偶數;頁首為什麼用含線的整框,見 `../../patterns/header-canonical/header-canonical.spec.md`「3. Vertical rhythm」(BL-657)。anatomy 的兩張示意圖照抄同一組 class
 - **thumb gap `gap-[var(--layout-space-tight)]`**(density-aware token,非寫死 gap-1)——縮圖列是一整條導覽,緊密 gap 讓它讀成一組
 - **當前 thumb**:`ring-2 ring-primary`(明顯 outline);其他 `ring-1 ring-border` + `hover:ring-border-hover`
 - **選到就露出來**:目前那張(`aria-current`)置中 —— 切換檔案(點縮圖、← →、程式改 index)、Tab 鍵焦點移到縮圖、視窗縮放都觸發,兩端到底時夾住;用 `horizontal-overflow` 的 `useRevealSelected`(契約與 user 選 B 的原話見 `horizontal-overflow.spec.md`「選到就露出來」)
@@ -309,6 +311,8 @@ Shell 看到 `pageNumber` capability 時自動在 toolbar 顯示 page navigator(
 | `0` | 重設 zoom 到 100% | `capabilities.zoom === true` |
 | `F` | 符合頁面(fit-page)〔UD-U1021-20〕 | `capabilities.zoom === true` |
 | `I` | 切換 InfoPanel | 永遠 |
+
+**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。
 
 **焦點在 input / textarea / contentEditable 時不觸發**——避免 user 打字時被快捷鍵劫持(寫入 description 打到 `-` 不應 zoom out)。此排除**僅適用 FileViewer 自管的快捷鍵**(← → / +・−・0 / F / I)。**例外 `Esc`**:由 Radix DismissableLayer 以 document capture-phase 監聽,不受此排除影響 —— 在 InfoPanel description textarea 內按 Esc 仍會關閉整個 viewer(未 blur 的 draft 不觸發持久化)。
 
@@ -365,7 +369,7 @@ Radix DialogPrimitive 自動處理:
 - `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器:{file.name}」
 - Focus trap:焦點**進入 Content 後**鎖在 viewer 內(FocusScope)
 - Esc 關閉(Radix DismissableLayer,document capture-phase 監聽)
-- Backdrop click 關閉**非** Radix outside-click:Content 為 `fixed inset-0` 全螢幕覆蓋整個 viewport、Overlay 是其後層 sibling,Radix outside-click 不會 fire。實際靠自寫 geometric onClick handler(判斷 click 座標是否落在 `<img>` rect 外 → 才關)
+- Backdrop click 關閉**非** Radix outside-click:Content 為 `fixed inset-0` 全螢幕覆蓋整個 viewport、Overlay 是其後層 sibling,Radix outside-click 不會 fire。實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)
 
 自加的 a11y:
 - 所有 iconOnly button 皆有 `aria-label`(中文,跟 DS 其他元件風格一致)

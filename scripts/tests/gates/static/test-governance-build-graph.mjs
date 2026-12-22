@@ -585,7 +585,7 @@ for (const providerAdapterSource of providerAdapterSchemaSources) {
     assert.equal(runtimeConsumerStages(policy).includes(product), true, `${policy} must stay in the ${product} runtime closure`)
   }
 }
-assert.deepEqual(ids('scripts/schemas/npm-stage-receipt.schema.json'), ['control-plane', 'fork-template', 'product-template-payload'])
+assert.deepEqual(ids('scripts/schemas/release-bom.schema.json'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.deepEqual(ids('infra/governance/providers/compatibility-matrix.json'), ['control-plane', 'fork-template', 'harness-authority-bindings'])
 assert.deepEqual(ids('infra/governance/providers/certifications.json'), ['control-plane', 'fork-template'])
 assert.deepEqual(ids('infra/governance/providers/harness-registry.json'), ['control-plane', 'harness-authority-bindings'])
@@ -624,18 +624,9 @@ for (const releaseTrustSource of [
   'scripts/tools/release-npm-lib.mjs',
   'scripts/tools/release-npm-publish.mjs',
   'scripts/tools/release-npm-readback.mjs',
-  'scripts/tools/release-npm-approve.mjs',
-  'scripts/tools/release-npm-promote.mjs',
-  'scripts/tools/release-npm-reject.mjs',
-  'scripts/tools/release-npm-stage-recover.mjs',
-  'scripts/tools/release-stage-run-identity.mjs',
-  'scripts/tools/release-npm-finalization-receipt.mjs',
-  'scripts/tools/release-npm-finalize-verify.mjs',
   'scripts/tools/release-github-release.mjs',
   'packages/design-system/tools/changes/ledger.mjs',
   'scripts/tools/release-remote-tag.mjs',
-  'scripts/schemas/npm-stage-receipt.schema.json',
-  'scripts/schemas/npm-finalization-receipt.schema.json',
   'scripts/tests/test-release-bom.mjs',
   'scripts/gates/static/audit-workflow-security.mjs',
   'scripts/tests/test-workflow-security.mjs',

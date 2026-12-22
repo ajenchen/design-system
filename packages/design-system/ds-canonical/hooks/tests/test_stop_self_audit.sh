@@ -2509,7 +2509,7 @@ ask_case "Test 171e: DS 查過列的規格不存在 → block" 1 "這兩種做�
 ask_case "Test 171f: DS 查過的行號超出檔案 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:99999。"
 ask_case "Test 171g: DS 查過寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。" "$ASK_DS_CHECKED")"
 # 171h:對照組 —— 複本拿掉「產品取捨另要 DS 查過」那一行 → 171c 放行
-ASK_DS_MUT=$(bl330_mutant "$TMPDIR/ask-ds" lib/ask-route.mjs '/^            dsWhy = dsCheckProblem(unit, ssot.root)$/d' '            dsWhy = dsCheckProblem(unit, ssot.root)')
+ASK_DS_MUT=$(bl330_mutant "$TMPDIR/ask-ds" lib/ask-route.mjs 's/^      const problem = ssot.root ? dsCheckProblem(text, ssot.root) : null$/      const problem = null/' '      const problem = ssot.root ? dsCheckProblem(text, ssot.root) : null')
 if [ -n "$ASK_DS_MUT" ]; then
   ask_case "Test 171h: 複本拿掉 DS 查過的判定 → 171c 不再擋(對照組)" 0 "這兩種做法要你決定${SCOPE_CITE}。" "$ASK_DS_MUT"
 else
@@ -2543,6 +2543,47 @@ if [ -n "$ASK_SPEC_MUT" ]; then
   ask_case "Test 180h: 複本拿掉它改的規格的判定 → 180b 不再擋(對照組)" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_MUT"
 else
   echo "  FAIL  Test 180h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# ── Tests 181a-181h:Mechanism 13 其他幾類 scope 也要同段看得到那一類該有的東西(2026-12-22,0.1.0-beta.168,BL-764)──
+# 錨例 = 0.1.0-beta.168 協調者 9ad80e37 2026-12-20 把被擋下的派工包成「核准我派一位實作者」問 user、標 account-holder-platform-action;
+# user 2026-12-20 原話「確定這個按照工作規範是要問我的嗎？」。改前只驗 scope id 合法、有出處 → 181a–181e 都放行(紅)。每一類各一個該放行的例子。
+ROUTE_CITE='出處 AGENTS.md#canonical-decision-authority'
+ask_case "Test 181a: 錨例原句(核准我派一位新的實作者,標帳號本人的動作)→ block" 1 "更正最後一句:要核准我派一位新的實作者做 hdr 這四項，並在派工單逐檔寫明是依既有規格的工程修補嗎?(scope:account-holder-platform-action,${ROUTE_CITE})"
+ask_case "Test 181a2: 對照:同一類、指名登入 → no block" 0 "這一步要你本人到 npm 網站登入並過一次 MFA(scope:account-holder-platform-action,${ROUTE_CITE})。"
+ask_case "Test 181a3: 平常說法「重新授權」→ no block" 0 "GitHub 的連線過期了,要你到 GitHub 重新授權一次(scope:account-holder-platform-action,${ROUTE_CITE})。"
+ask_case "Test 181a4: 平常說法「按 Authorize」→ no block" 0 "瀏覽器會跳出一頁,請你按 Authorize(scope:account-holder-platform-action,${ROUTE_CITE})。"
+ask_case "Test 181a5: 平常說法「輸入密碼」→ no block" 0 "終端機停在那一步,請你輸入密碼(scope:account-holder-platform-action,${ROUTE_CITE})。"
+ask_case "Test 181a6: 平常說法「把 App 裝到組織上」→ no block" 0 "請你把 GitHub App 裝到組織上(scope:account-holder-platform-action,${ROUTE_CITE})。"
+ask_case "Test 181a7: 誤用:「重新授權我派工」不是帳號本人的動作 → block" 1 "要請你重新授權我派一位實作者(scope:account-holder-platform-action,${ROUTE_CITE})。"
+# 第 2 類(類別之間都隔一行不寫代號的註解:這裡是逐類測試,不是類別清單;連著寫會被 check-agents-bootstrap.mjs A8a 當成抄漏的清單)
+ask_case "Test 181b: 標缺憑證、沒說是哪個憑證 → block" 1 "發布卡住了,要你決定怎麼繼續(credential-reference-required;${ROUTE_CITE})。"
+ask_case "Test 181b2: 對照:說出缺哪個憑證、只要存放位置 → no block" 0 "發布缺 npm 的 token,請你告訴我它存在 Secret Manager 的哪個位置,不用貼內容(credential-reference-required;${ROUTE_CITE})。"
+# 第 3 類
+ask_case "Test 181c: 標法律 / 商業決定、講的是套件選擇 → block" 1 "這兩個排版套件要你決定用哪一個(legal-account-organization-business-decision;${ROUTE_CITE})。"
+ask_case "Test 181c2: 對照:講的是授權條款 → no block" 0 "這個圖示庫的授權條款要求標示作者,要不要接受要你決定(legal-account-organization-business-decision;${ROUTE_CITE})。"
+ask_case "Test 181c3: 平常說法「用公司名義回覆」→ no block" 0 "這封信要不要用公司名義回覆要你決定(legal-account-organization-business-decision;${ROUTE_CITE})。"
+# 第 4 類
+ask_case "Test 181d: 標方案外付費、沒講到錢 → block" 1 "要不要多派兩位代理要你決定(plan-external-spend;${ROUTE_CITE})。"
+ask_case "Test 181d2: 對照:講的是哪一筆錢 → no block" 0 "雲端執行分鐘超過方案,要不要加購每月 20 美元的額度要你決定(plan-external-spend;${ROUTE_CITE})。"
+ask_case "Test 181d3: 平常說法「購買額外分鐘」→ no block" 0 "雲端執行分鐘快用完,要不要購買額外分鐘要你決定(plan-external-spend;${ROUTE_CITE})。"
+ask_case "Test 181d4: 平常說法「每年 99 鎂要不要買」→ no block" 0 "這個圖示庫每年 99 鎂,要不要買要你決定(plan-external-spend;${ROUTE_CITE})。"
+# 第 5 類
+ask_case "Test 181e: 標發版同意、沒講到發版 → block" 1 "這個重構要你決定要不要做(user-release-consent;${ROUTE_CITE})。"
+ask_case "Test 181e2: 對照:問的就是要不要發版 → no block" 0 "檢查都過了,要不要發版要你決定(user-release-consent;${ROUTE_CITE})。"
+ask_case "Test 181e3: 對照:只寫「要不要發」、附預覽(真實回覆的說法)→ no block" 0 "預覽連結和改動清單都在上面,請你決定要不要發(user-release-consent;${ROUTE_CITE})。"
+ask_case "Test 181e4: 平常說法「要不要上線」→ no block" 0 "檢查都過了,要不要上線要你決定(user-release-consent;${ROUTE_CITE})。"
+ask_case "Test 181e5: 誤用:「上線前要不要重構」問的是重構 → block" 1 "這個元件上線前要不要重構要你決定(user-release-consent;${ROUTE_CITE})。"
+# 181f:擋下的原因說得出改走哪裡
+SCOPE_WHY=$(printf '%s' "要核准我派一位新的實作者嗎?(account-holder-platform-action;${ROUTE_CITE})" | node -- "$ASK_ROUTE" --root "$REPO_ROOT" 2>/dev/null || true)
+if printf '%s' "$SCOPE_WHY" | grep -qF '登入 / MFA' && printf '%s' "$SCOPE_WHY" | grep -qF '自己做、不問'; then echo "  PASS  Test 181f: 擋下的原因寫明這一類要什麼、不是的話自己做"; PASS=$((PASS+1)); else echo "  FAIL  Test 181f: 擋下的原因沒說改走哪裡(${SCOPE_WHY:0:200})"; FAIL=$((FAIL+1)); fi
+# 181g:對照組 —— 複本拿掉這條判定 → 181a 放行;181h:正本少寫一類該有的東西 → 儀器失效,不默默放行
+SCOPE_MUT=$(bl330_mutant "$TMPDIR/ask-scope" lib/ask-route.mjs '/^      if (!content.shows.test(said)) return /d' '      if (!content.shows.test(said)) return ')
+SCOPE_GAP=$(bl330_mutant "$TMPDIR/ask-scope-gap" lib/approval-evidence.mjs "s/^  'plan-external-spend': {\$/  'plan-external-spend-old': {/" "  'plan-external-spend': {")
+if [ -n "$SCOPE_MUT" ] && [ -n "$SCOPE_GAP" ]; then
+  ask_case "Test 181g: 複本拿掉「同段看得到那一類該有的東西」→ 181a 不再擋(對照組)" 0 "要核准我派一位新的實作者做 hdr 這四項嗎?(account-holder-platform-action;${ROUTE_CITE})" "$SCOPE_MUT"
+  ask_instrument_case "Test 181h: 複本的正本少寫一類 → 儀器失效 70" "$SCOPE_GAP"
+else
+  echo "  FAIL  Test 181g-181h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 # ── Tests 172a-172g:Mechanism 11b 額度當砍範圍的理由(2026-12-20,BL-664)──
 # 錨例 = 0.1.0-beta.168 協調者 session 4bd070fa 2026-12-18T02:57:53Z 的回覆(逐字取「省額度的做法」那一段;「讓你決定表格 B」

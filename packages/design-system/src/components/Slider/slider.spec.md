@@ -231,7 +231,7 @@ Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12
 - **Up / Down Arrow**:+ / - `step`(vertical-inverted 時相反)
 - **PageUp / PageDown**:± `step × 10`(Radix 預設)
 - **Home / End**:跳到 `min` / `max`
-- **Tab**:在多個 thumb 間切換焦點(range mode)
+- **Tab**:在多個 thumb 間切換焦點(range mode);停用時 thumb 不佔 Tab 停留點
 
 無需額外實作,Radix Slider primitive 已經全部處理。
 
@@ -283,11 +283,15 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 
 **ARIA / Pattern**:繼承 Radix `slider` primitive a11y 預設(role / aria-* / 鍵盤導覽)。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/slider#accessibility)。
 
-**Accessible name(命名,強制)**:`role="slider"` 的 thumb **必須有 accessible name**,否則螢幕閱讀器只讀出數值、不知這是「什麼」的值。Radix 對**單 thumb 不會自動產生名稱**(只有 2+ thumb 才給 Minimum / Maximum 泛稱)。命名三層(`slider.tsx` 已實作,由高到低優先):
+**Accessible name(命名,強制)**:`role="slider"` 的 thumb **必須有 accessible name**,否則螢幕閱讀器只讀出數值、不知這是「什麼」的值。單 thumb **不會自動產生名稱**,2 顆以上每顆各有自己的泛稱(下面第 3 層)。命名三層(`slider.tsx` 已實作,由高到低優先):
 
 1. **consumer `aria-label`**:standalone(不在 Field 內)的 Slider **必傳** `aria-label`(例:`<Slider aria-label="音量" />`);多 thumb 時自動展開為 `{label} (1)` / `{label} (2)` 區分各 thumb。
-2. **Field 自動接線**:包在 `<Field>` 內且未傳 `aria-label` 時,thumb 自動 `aria-labelledby` 接 `FieldLabel`(元件讀 `fieldCtx.labelId`)——此情境不需另傳 `aria-label`。
-3. **Radix fallback**:兩者皆無時,2+ thumb 由 Radix 提供 Minimum / Maximum 泛稱;單 thumb 則**無名稱**(= 需靠上面兩層補)。
+2. **Field 自動接線**:包在 `<Field>` 內且未傳 `aria-label` 時,thumb 自動 `aria-labelledby` 接 `FieldLabel`(元件讀 `fieldCtx.labelId`),2 顆以上再接上每顆自己的泛稱,念成「價格區間 最小」「價格區間 最大」——此情境不需另傳 `aria-label`。
+3. **泛稱**:兩者皆無時,2 顆 =「最小」「最大」、3 顆以上 =「第 N 個值,共 M 個」(= Radix 內建的 Minimum / Maximum / Value N of M,換語言經 I18nProvider `slider.minimum` / `slider.maximum` / `slider.thumb`);單 thumb 則**無名稱**(= 需靠上面兩層補)。
+
+**說明與錯誤**:在 `<Field>` 內,`aria-describedby`、`aria-invalid`、`aria-errormessage` 自動接在 thumb 上(`../Field/field.spec.md`「驗證與 aria 屬性」);必填不接 —— `slider` 角色不支援 `aria-required`。
+
+閘:`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
 
 **Keyboard 行為**:完整鍵盤對照見上方「鍵盤操作(Radix 原生,免手工)」節,不重複列。
 

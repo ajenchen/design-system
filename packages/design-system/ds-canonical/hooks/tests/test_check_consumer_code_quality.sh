@@ -48,6 +48,16 @@ JS
   for key in primary-per-action truncated-label row-icon inline-date overlay-density; do
     grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL missing $key"; exit 1; }
   done
+  # Title rows that have a public component: the same two rules, one row bad and one row right.
+  printf '%s\n' 'import { Button, ChromeHeader, TruncatedText } from "@qijenchen/design-system"' \
+    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium">{name}</h1><div className="flex gap-2"><Button variant="primary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
+  expect 2 title-row
+  for key in primary-per-action truncated-label; do
+    grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL title-row missing $key"; exit 1; }
+  done
+  printf '%s\n' 'import { Button, ChromeHeader, TruncatedText } from "@qijenchen/design-system"' \
+    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{name}</TruncatedText></h1><div className="flex gap-2"><Button variant="tertiary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
+  expect 0 title-row-full-text-one-primary
   cp "$FILE" "$TMP/apps/demo/src/App.stories.tsx"
   FILE="$TMP/apps/demo/src/App.stories.tsx" expect 0 story-excluded
   printf '%s\n' 'import { PopoverContent } from "@qijenchen/design-system"' '<PopoverContent data-ui-size="lg" className="z-20"/>' > "$FILE"
@@ -65,6 +75,7 @@ printf 'export const n: number = 1 // the API may return: any shape\n' > "$FILE"
 printf 'export const V = () => <div>{/* props: any were removed */}</div>\n' > "$FILE"; expect 0 any-in-jsx-comment
 printf 'export const bad: any = 1 // legacy\n' > "$FILE"; expect 2 any-code-with-trailing-comment
 printf 'export const ok: any = 1 // any-allow: third-party callback payload is untyped upstream\n' > "$FILE"; expect 0 any-allow-same-line
+printf "export const ok: any = parse('any-allow: third-party callback payload')\n" > "$FILE"; expect 2 any-allow-inside-string
 printf '<div className="flex gap-2 px-[var(--layout-space-loose)] hover:bg-neutral-hover rounded-md" />\n' > "$FILE"; expect 2 raw-row
 # 2026-09-25 滑過底色放寬:任何 `-hover` 配對 token 都是手刻列簽名(含 var() 與 ! 寫法);非配對 token 不算(對照組)
 printf '<div className="flex gap-2 px-[var(--layout-space-loose)] hover:bg-secondary-hover rounded-md" />\n' > "$FILE"; expect 2 raw-row-secondary-hover
@@ -121,6 +132,7 @@ set -e
 grep -qF '@overlay-handcraft-allow: <至少 8 個字的理由>' "$TMP/overlay.stderr" \
   || { echo "FAIL overlay-teaches-escape: stderr lacks the escape shape"; exit 1; }
 printf '// @overlay-handcraft-allow: 這是報表匯出預覽,不是可關閉的浮層\n<div className="px-[var(--layout-space-loose)] border-b border-divider" />\n' > "$FILE"; expect 0 overlay-escape-with-reason
+printf 'const hint = "加上 @overlay-handcraft-allow: 這是報表匯出預覽"\n<div className="px-[var(--layout-space-loose)] border-b border-divider" />\n' > "$FILE"; expect 2 overlay-escape-inside-string
 while IFS= read -r ALIAS; do
   printf '<div className="%s" />\n' "$ALIAS" > "$FILE"
   expect 2 "registry-alias-$ALIAS"

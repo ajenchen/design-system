@@ -5,9 +5,8 @@ import { ChevronRight, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
-import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
-import { RowSizeProvider, RowAvatarScope, useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
@@ -15,7 +14,8 @@ import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } fr
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
-import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
+import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
+import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
@@ -238,15 +238,17 @@ interface DropdownMenuContentProps
    * (公式住 `tokens/elevation/overlay-geometry.ts` 的 `capHeight`)。
    */
   maxHeight?: number | string
+  /** 只把看得到的列放進 DOM(預設 `false`;上千列、開得慢時才開,代價見 dropdown-menu.spec.md「長選單只畫看得到的列」)。`DropdownMenuSubContent` 同名 */
+  virtualScroll?: boolean
 }
 
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
->(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, style, ...props }, ref) => {
+>(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, virtualScroll, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, style, ...props }, ref) => {
   // 記下根內容(觸發點是透明錨點時靠它的 id 找開啟者)+ 開著按 Tab(B11)+ Tab 離開時不自動還焦點 + 子選單剛開時收到的 Esc 交給最上層(B10)
   // + 關閉的那一刻就還焦點、淡出中的選單 inert、每次打開換一份新的內容(BL-415)—— 全在 dropdown-menu-keyboard.ts
-  const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside)
+  const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, props.onPointerDownOutside)
   // 登記進浮層疊(lib/overlay-nesting.ts):選單是從觸發鈕開出來的一層 —— 觸發鈕住在另一層浮層裡時(清單旁的詳情標題列的「⋯」),點選單不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("dropdown-menu")
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.Content>>(() => regionSourceNode(anchorRegistry), menuKeyboard.ref)
@@ -307,17 +309,7 @@ const DropdownMenuContent = React.forwardRef<
       onEscapeKeyDown={menuKeyboard.onEscapeKeyDown}
       onInteractOutside={menuKeyboard.onInteractOutside}
     >
-      <RowSizeProvider value={size}>
-        {/* body 恆在 flex-1 ScrollArea 內:超過 clamped 高度即跨-OS 一致捲動(不吃寬度);
-            短選單 flex-1 貼內容不塌(同 HoverCard/Popover/DataTable panel 已驗)。py-2 在內層,整 padded 區可捲。
-            RowAvatarScope:同一份選單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)。
-            FieldSurfaceSizeBoundary:外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往選單裡傳(field-context.ts)。 */}
-        <RowAvatarScope>
-          <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-            <div className="py-2"><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></div>
-          </ScrollArea>
-        </RowAvatarScope>
-      </RowSizeProvider>
+      <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPrimitive.Portal>
   )
@@ -328,8 +320,8 @@ DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   // asChild Omit(BL-705;同 DropdownMenuContent):子固定是 DS 的 provider + ScrollArea,傳了合併到的是內部包裝
-  Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>, 'asChild'>
->(({ className, children, onKeyDown, onEscapeKeyDown, sideOffset = OVERLAY_SIDE_OFFSET, alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, style, ...props }, ref) => {
+  Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>, 'asChild'> & Pick<DropdownMenuContentProps, 'virtualScroll'>
+>(({ className, children, virtualScroll, onKeyDown, onEscapeKeyDown, sideOffset = OVERLAY_SIDE_OFFSET, alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, style, ...props }, ref) => {
   const size = useRowSize()
   // 子選單裡 Tab 收起全部層(B11)、Esc 只關這一層(B10)—— dropdown-menu-keyboard.ts
   const subKeyboard = useSubMenuContentKeyboard(ref, onKeyDown, onEscapeKeyDown)
@@ -376,13 +368,7 @@ const DropdownMenuSubContent = React.forwardRef<
       onKeyDown={subKeyboard.onKeyDown}
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
     >
-      <RowSizeProvider value={size}>
-        <RowAvatarScope>{/* 子選單是另一份清單,頭像大小自己算 */}
-          <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-            <div className="py-2"><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></div>
-          </ScrollArea>
-        </RowAvatarScope>
-      </RowSizeProvider>
+      <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
     </DropdownMenuPrimitive.SubContent>
   )
 })
@@ -461,6 +447,7 @@ const DropdownMenuItem = React.forwardRef<
 >(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag, badge, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
+  const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
   const endContent = buildEndContent(size, endIcon, shortcut)
   // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
@@ -502,6 +489,7 @@ const DropdownMenuItem = React.forwardRef<
         explained && explainedDisabledClass,
         className,
       )}
+      {...rowAttributes}
       {...props}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
@@ -532,6 +520,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubTrigger>,
   DropdownMenuSubTriggerProps
 >(({ className, children, startIcon, startIconClassName, startContent, value, badge, ...props }, ref) => {
+  const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
   const iconPx = ICON_SIZE[size]
   const cursorByKeyboard = useCursorMover() === 'keyboard'
@@ -559,6 +548,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
         'data-[state=open]:bg-neutral-hover',
         className,
       )}
+      {...rowAttributes}
       {...props}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
       onPointerMove={touchAsHoverTwice(props.onPointerMove)}
@@ -614,6 +604,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
 >(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, checked, checkboxColor, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
+  const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const reasonId = React.useId()
@@ -627,6 +618,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       textValue={typeof children === 'string' ? children : undefined}
       onSelect={(e) => e.preventDefault()}
       className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), explained && explainedDisabledClass, className)}
+      {...rowAttributes}
       {...props}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
@@ -683,7 +675,7 @@ const DropdownMenuLabel = React.forwardRef<
     </DropdownMenuPrimitive.Label>
   )
 })
-DropdownMenuLabel.displayName = DropdownMenuPrimitive.Label.displayName
+DropdownMenuLabel.displayName = 'DropdownMenuLabel' // dropdown-menu-rows.tsx 靠這個名字認「不是列」
 
 // ── Separator ──
 const DropdownMenuSeparator = React.forwardRef<
@@ -696,7 +688,7 @@ const DropdownMenuSeparator = React.forwardRef<
     {...props}
   />
 ))
-DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName
+DropdownMenuSeparator.displayName = 'DropdownMenuSeparator' // 同上
 
 // ── RadioItem（單選，排序方式等）──
 // Radix handles checked state;checked 底色套在外層 Radix RadioItem 本身(parent-bg
@@ -719,6 +711,7 @@ const DropdownMenuRadioItem = React.forwardRef<
 >(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, disabled, disabledReason, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
+  const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
@@ -734,6 +727,7 @@ const DropdownMenuRadioItem = React.forwardRef<
       // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
       // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
       className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected', explained && explainedDisabledClass, className)}
+      {...rowAttributes}
       {...props}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}

@@ -113,6 +113,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // <Field mode="readonly"> cascade(2026-06-12 補):Rating 的 readonly 呈現 = 唯讀精簡版「★ 數值」
     // (2026-09-26 起;role=img)——不包灰框,只鎖互動。
     const resolvedMode = useResolvedFieldMode({ mode: undefined, disabled, readOnly: readOnlyProp })
+    // 精簡版不只看解析結果:readOnly 與停用同時成立仍是精簡版、整塊淡化(rating.spec.md「邊界案例」),跟 Checkbox / Switch(只看解析結果)不同
     const readOnly = readOnlyProp || resolvedMode === 'readonly'
     // 尺寸解析(field-context useResolvedFieldSize;順序住 field-controls.spec.md「Field context cascade」表 size 列):
     // prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> Field 預設 md > 表格 surface size > md。
@@ -150,6 +151,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           // Field 內:名稱 = 欄位標籤 + 數值(role=img 的子內容讀屏不念,只指標籤會只聽到「滿意度」聽不到分數);
           // standalone 沒有 labelId → 走 consumer 的 aria-label(規格必填)
           aria-labelledby={fieldCtx?.labelId ? `${fieldCtx.labelId} ${valueTextId}` : undefined}
+          aria-describedby={fieldCtx?.descriptionId}
           aria-disabled={disabled || undefined}
           aria-busy={loading || undefined}
           className={cn(
@@ -196,6 +198,17 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       }
     }
 
+    // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星,共 5 星」。
+    // standalone 有給 aria-label 的照 consumer 的({...props} 在後)
+    const staticId = props.id ?? valueTextId
+    const nameProps = isInteractive
+      ? { 'aria-labelledby': fieldCtx?.labelId }
+      : {
+          id: staticId,
+          'aria-label': valueText(wholeValue, max),
+          'aria-labelledby': fieldCtx?.labelId ? `${fieldCtx.labelId} ${staticId}` : undefined,
+        }
+
     return (
       <div
         ref={ref}
@@ -209,7 +222,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         //   Standalone → 仍需 consumer 傳 aria-label。對齊 TimePicker / DatePicker 同 canonical
         //   (time-picker.tsx#TimePicker / date-picker.tsx#DatePicker:aria-labelledby={fieldCtx?.labelId})。
         //   置於 {...props} 前,consumer 顯式傳的 aria-labelledby 仍可覆寫。
-        aria-labelledby={fieldCtx?.labelId}  // 2026-06-12 修:readonly/disabled(role=img)也需 accessible name,labelledby 對 img 合法
+        {...nameProps}
+        aria-describedby={fieldCtx?.descriptionId}
         aria-valuenow={isInteractive ? wholeValue : undefined}
         aria-valuemin={isInteractive ? 0 : undefined}
         aria-valuemax={isInteractive ? max : undefined}

@@ -175,15 +175,15 @@ export const SizeMatrix: Story = {
               <tr><Th>用途</Th><Th>尺寸（px）</Th><Th>來源或計算方式</Th></tr>
             </thead>
             <tbody>
-              <tr><Td>入口鈕（右下角）</Td><Td mono>40</Td><Td><TokenCell token="--field-height-lg" display="lg 密度 40" /></Td></tr>
-              <tr><Td>入口鈕（貼邊）</Td><Td mono>28</Td><Td><TokenCell token="--field-height-sm" /></Td></tr>
-              <tr><Td>貼邊帶寬</Td><Td mono>36</Td><Td><TokenCell token="--field-height-md" /></Td></tr>
+              <tr><Td>入口鈕（右下角）</Td><Td mono>40</Td><Td mono>--field-height-lg（lg 密度 40）</Td></tr>
+              <tr><Td>入口鈕（貼邊）</Td><Td mono>28</Td><Td mono>--field-height-sm</Td></tr>
+              <tr><Td>貼邊帶寬</Td><Td mono>36</Td><Td mono>--field-height-md</Td></tr>
               <tr><Td>面板寬(預設 / 最小 / 最大)</Td><Td mono>400 / 360 / 640</Td><Td>AGENT_PANEL_WIDTH_DEFAULT / MIN / MAX</Td></tr>
-              <tr><Td>標題列高</Td><Td mono>48 / 56</Td><Td><TokenCell token="--chrome-header-height" display="md / lg density" /></Td></tr>
-              <tr><Td>對話區內距（上、左右）</Td><Td mono>16 / 24</Td><Td><TokenCell token="--layout-space-loose" display="md / lg" /></Td></tr>
+              <tr><Td>標題列高</Td><Td mono>48 / 56</Td><Td mono>--chrome-header-height（md / lg density）</Td></tr>
+              <tr><Td>對話區內距（上、左右）</Td><Td mono>16 / 24</Td><Td mono>--layout-space-loose（md / lg）</Td></tr>
               <tr><Td>訊息間距</Td><Td mono>40</Td><Td>工具列高 24，上下各 8</Td></tr>
               <tr><Td>使用者氣泡</Td><Td mono>8 / 12</Td><Td>上下 / 左右內距，靠右且寬度不超過 85%</Td></tr>
-              <tr><Td>最後一則 → 輸入盒</Td><Td mono>48</Td><Td><TokenCell token="--layout-space-bottom" /></Td></tr>
+              <tr><Td>最後一則 → 輸入盒</Td><Td mono>48</Td><Td mono>--layout-space-bottom</Td></tr>
             </tbody>
           </table>
         </section>

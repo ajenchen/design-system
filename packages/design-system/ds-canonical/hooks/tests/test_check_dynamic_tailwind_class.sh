@@ -99,6 +99,16 @@ run_hook "$SHARED_TSX" 'const cls = `flex gap-${g}`'
 expect_block "9b. 登記過的共用層 gap-\${g} → BLOCK"
 rm -rf "$TMP_DIR/packages" "$TMP_DIR/governance"
 
+# 10.(2026-12-22)顏色 / 框 / 圓角 / 陰影拼接一樣掃不到;一般字串(id、檔名、CSS 變數)不算
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={`text-body bg-${tone}-subtle`}>付款失敗</p>'
+expect_block "10a. className 裡 bg-\${tone}-subtle → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const cls = cn("flex", `rounded-${size}`)'
+expect_block "10b. cn() 裡 rounded-\${size} → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const id = `text-${row.id}`; const file = `border-${n}.svg`'
+expect_silent "10c. 一般字串 text-\${id} → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={`text-body ${TONE[tone]}`} id={`p-x`}>x</p>'
+expect_silent "10d. 整個 class 從對照表取 → silent"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

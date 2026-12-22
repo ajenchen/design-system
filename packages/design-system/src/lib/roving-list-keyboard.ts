@@ -9,7 +9,7 @@
  *   - `components/TreeView/tree-view.tsx`      樹狀表格(真焦點 + 樹的展開 / 收合 / 回上一層 + 鍵盤重排)
  *   - `components/Command/command.tsx`         cmdk 清單(「這一項」= 反白列,焦點停在搜尋框 / 清單 = home)
  *   工具列(2026-12-19 BL-633;一層、← → 換控件)另一張表 `resolveToolbarKey`,宿主 = `patterns/action-bar/toolbar.tsx` Toolbar、
- *   `components/BulkActionBar/bulk-action-bar.tsx`、Calendar 工具列,共用 `lib/toolbar-keyboard.ts` 的 `useToolbarKeyboard`(它用的 DOM 小工具在下方(三))。
+ *   Calendar 工具列(BulkActionBar 的根就是 Toolbar),共用 `lib/toolbar-keyboard.ts` 的 `useToolbarKeyboard`(它用的 DOM 小工具在下方(三))。
  *
  * ── 決定來源 ─────────────────────────────────────────────────────────────────
  * 路線乙:待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` B9,user 逐字(附條件同意,
@@ -373,6 +373,53 @@ export function isRovingControlReachable(el: HTMLElement): boolean {
 /** 某一項裡可以走到的東西,依畫面(文件)順序。 */
 export function listRovingControls(root: Element, selector: string = ROVING_CONTROL_SELECTOR): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(isRovingControlReachable)
+}
+
+/**
+ * 別人的 roving 複合元件(Radix roving focus:RadioGroup / 單選分段 = `radiogroup` 裡的 `radio`,toggle-group 1.1.x 的根是 `group`;Tabs = `tablist` 裡的 `tab`;
+ * 多選分段 = `toolbar` 裡沒有項目角色的按鈕,靠 collection 標記認)的項目與根。項目還沒登記完時**每一項都是 tabindex=-1**、Tab 路上那一站是群組根
+ *(`@radix-ui/react-roving-focus` 項目 `tabIndex: isCurrentTabStop ? 0 : -1`,初始沒有 current),逐項看 tabindex 會把整組當成不在 Tab 路上。
+ */
+const COMPOSITE_ITEM_SELECTOR =
+  '[role="radio"], [role="tab"], [role="option"], [role="menuitemradio"], [role="menuitemcheckbox"], [data-radix-collection-item]'
+const COMPOSITE_ROOT_SELECTOR = '[role="radiogroup"], [role="tablist"], [role="toolbar"], [role="group"]'
+
+/** 複合元件的一項此刻的狀態;`stop` = 它就是此刻的 Tab 停靠點(tabindex="0" = 上次停的那一項) */
+export interface CompositeItemState { stop: boolean; selected: boolean; disabled: boolean; ariaDisabled: boolean; visible: boolean }
+
+/** 判定(不碰 DOM):上次停的 → 選中的 → 第一個可用的。`aria-disabled`(給了原因的停用項,停得到)可以是上次停的,不當選中 / 第一項;整組停用 → null */
+export function pickCompositeTabStop<T>(items: readonly T[], read: (item: T) => CompositeItemState): T | null {
+  const states = new Map(items.map((item) => [item, read(item)] as const))
+  const holds = (item: T) => { const s = states.get(item); return s !== undefined && !s.disabled && s.visible }
+  return pickRovingTabStop(items, {
+    remembered: items.find((item) => states.get(item)?.stop) ?? null,
+    isCurrent: (item) => states.get(item)?.selected === true,
+    isNavigable: (item) => holds(item) && !states.get(item)?.ariaDisabled,
+    canHoldFocus: holds,
+  })
+}
+
+const readCompositeItem = (el: HTMLElement): CompositeItemState => ({
+  stop: el.getAttribute('tabindex') === '0',
+  selected: el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || ['on', 'checked', 'active'].includes(el.getAttribute('data-state') ?? ''),
+  disabled: el.matches(':disabled'),
+  ariaDisabled: el.getAttribute('aria-disabled') === 'true',
+  visible: isRovingControlReachable(el) && getComputedStyle(el).visibility !== 'hidden',
+})
+
+/**
+ * `from` = 複合元件的一項、它的根、或包著它的元素 → 整組在 Tab 路上的那一項(用 Tab 走進群組落的那一項)。
+ * 兩個呼叫端(BL-246 由兩份內嵌合成這一支):浮層開啟落點(`lib/focus-after-trigger.ts`)、工具列換樣子重掛後接力焦點(`hooks/use-overflow-items.ts`)。
+ * 只認帶 tabindex 的項目(= roving 管的;原生 `<input type="radio">` 照瀏覽器的同名規則)。不判根此刻的 tabIndex:兩處都在剛掛上的那一刻跑,
+ * Radix 根的 tabIndex 要等項目登記完下一次 render 才從 -1 變 0。
+ */
+export function compositeTabStopOf(from: HTMLElement): HTMLElement | null {
+  const first = from.matches(COMPOSITE_ITEM_SELECTOR) ? from : from.querySelector<HTMLElement>(COMPOSITE_ITEM_SELECTOR)
+  const root = first?.parentElement?.closest<HTMLElement>(COMPOSITE_ROOT_SELECTOR)
+  if (!root) return null
+  const items = Array.from(root.querySelectorAll<HTMLElement>(COMPOSITE_ITEM_SELECTOR))
+    .filter((item) => item.hasAttribute('tabindex') && item.parentElement?.closest(COMPOSITE_ROOT_SELECTOR) === root)
+  return pickCompositeTabStop(items, readCompositeItem)
 }
 
 /** 只在值不同時才寫:同值 setAttribute 也會產生 mutation record,會讓宿主的 MutationObserver 自我觸發。 */

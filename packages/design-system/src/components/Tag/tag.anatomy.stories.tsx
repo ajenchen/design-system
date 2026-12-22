@@ -16,7 +16,7 @@ import {
   type CategoricalColor,
   type CategoricalHue,
 } from '@/design-system/tokens/categorical-color'
-import { BpZone, PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -123,12 +123,12 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon:    { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  textPx:  { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  label:   { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  dismiss: { bg: 'rgba(245,166,166,0.6)', border: 'rgba(210,80,80,0.9)',  text: '#9f2d2d' },
-  dim:     { text: '#d04040' },
+  pad:     ZONE_COLORS.lime,
+  icon:    ZONE_COLORS.blue,
+  textPx:  ZONE_COLORS.amber,
+  label:   ZONE_COLORS.purple,
+  dismiss: ZONE_COLORS.red,
+  dim:     ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -304,7 +304,7 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={28} color={Z.pad} label="px-1" sub={`${s.tagPxVal}px`} />
                 {withIcon && <BpZone w={40} color={Z.icon} label={`${s.icon}px`} sub="icon" />}
                 <BpZone w={28} color={Z.textPx} label="px-1" sub={`${s.textPxVal}px`} />

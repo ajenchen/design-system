@@ -25,13 +25,13 @@
  *
  * 對照組 `--selftest`:掃描清單裡加一個**合成檔**,內容是一行不帶 `--checksum` 的 `rsync -a`;
  * 必須紅,而且紅的必須是那個合成檔(只看「有沒有紅」會被任何誤判矇混過去)。
- * @implements AGENTS.md#失敗記憶索引 「工具靜默陷阱:`rsync -a` 等長同秒跳過」 sha:acac421518c5
- * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫」 sha:acac421518c5
- * @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處兩句引文字沒變、意思沒變,判定不用改
+ * @implements AGENTS.md#失敗記憶索引 「工具靜默陷阱:`rsync -a` 等長同秒跳過」
+ * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫」
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -85,8 +85,7 @@ for (const file of targets) {
     // Node 寫法的旗標可能在下一行,合併往後看兩行一起判
     const window = [line, lines[i + 1] || '', lines[i + 2] || ''].filter((l) => !isComment(l)).join(' ')
     if (!HAS_ARCHIVE.test(window)) continue
-    const context = [lines[i - 1] || '', line].join(' ')
-    if (ALLOW.test(context)) { allowed.push(`${relative(ROOT, file)}:${i + 1}`); continue }
+    if (ALLOW.test(realMarkers(`${lines[i - 1] || ''}\n${line}`))) { allowed.push(`${relative(ROOT, file)}:${i + 1}`); continue }
     if (!HAS_CHECKSUM.test(window)) violations.push({ file: file === SYNTHETIC ? SYNTHETIC : relative(ROOT, file), line: i + 1, text: line.trim().slice(0, 120) })
   }
 }

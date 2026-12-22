@@ -2598,6 +2598,33 @@ test('consumer documentation describes the release mirror gate without the retir
   assert.doesNotMatch(documentation, /(?:禁止|do not) (?:改用|replace)[^\n]*(?:Writer App|GitHub App)/i)
 })
 
+test('template onboarding docs only tell a product to do what works there', () => {
+  const root = 'template/ds-product-template'
+  const docs = readdirSync(`${root}/docs`).map(name => [`${root}/docs/${name}`, readFileSync(`${root}/docs/${name}`, 'utf8')])
+  const all = [...docs, ...[`${root}/README.md`, `${root}/.github/CODEOWNERS`, 'template/README.md'].map(path => [path, readFileSync(path, 'utf8')])]
+  assert.ok(docs.length >= 5, '範本 docs 沒讀到')
+  const skills = readdirSync(`${root}/.claude/skills`)
+  // agent 技能指令(反引號裡單獨一個 `/名字`)要是範本有出貨的技能
+  const missingSkills = source => [...source.matchAll(/`\/([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g)].map(match => match[1]).filter(name => !skills.includes(name))
+  assert.deepEqual(missingSkills('跑 `/component-quality-gate` 或 `/product-ui-audit`'), ['component-quality-gate'], '對照組:沒出貨的技能要被抓到')
+  for (const [path, source] of all) {
+    assert.deepEqual(missingSkills(source), [], `${path}: 叫人跑範本沒有的技能`)
+    assert.doesNotMatch(source, /sed -i ''/, `${path}: sed -i '' 只有 macOS 能跑,範本的 dev container 是 Linux`)
+    assert.doesNotMatch(source, /receiver, once shipped|之後的版本才出貨|接收升級 workflow 還沒出貨|接收升級 workflow 這一版不出貨|沒有 release-dispatch\/updater workflow/, `${path}: 接收升級的 workflow 已經出貨`)
+    for (const [, target] of source.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)[^)]*\)/g)) assert.ok(existsSync(join(dirname(path), target)), `${path}: 連結指到不存在的 ${target}`)
+  }
+  assert.ok(existsSync(`${root}/.github/workflows/sync-design-system.yml`))
+  const text = Object.fromEntries(docs.map(([path, source]) => [path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('/') + 3), source]))
+  // Dashboard 連線不會留下 .netlify/state.json,deploy-url 在那條路上一定失敗
+  assert.doesNotMatch(text['02'], /執行 `npm run deploy-url` 可隨時/)
+  // README「Governance model」:產品不能自己加 skill
+  assert.doesNotMatch(text['05'], /產品自有 skill 必/)
+  // 產品的 CSS 在 apps/<app>/src/,照抄的 @source 要跟範本實際那一行同一條
+  const source = /@source '[^']+design-system\/src[^']+';/.exec(readFileSync('apps/template/src/globals.css', 'utf8'))?.[0]
+  assert.ok(source, 'apps/template/src/globals.css 的 @source 沒讀到')
+  assert.ok(text['05'].includes(source), `docs/05 的 @source 要是 ${source}`)
+})
+
 test('current product docs bind provider-neutral bootstrap, runtime, five-step release, and delivery authority', () => {
   const currentDocs = [
     'template/ds-product-template/README.md',
@@ -3131,6 +3158,59 @@ test('consumer UI rules use the DS binding for footer variants and local reasons
   assert.deepEqual(findConsumerUiIssues('app.tsx', source.replace(button, '')).map(x => x.rule), ['footer-cancel-exemption'])
 })
 
+test('consumer UI rules catch hand-made controls and leave composed ones alone (2026-12-22)', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import { Button, Dialog, DialogContent, DialogBody, DialogHeader, DialogTitle, DialogFooter, Field, FieldLabel, Input } from '@qijenchen/design-system'\nimport { Truck } from 'lucide-react'\n"
+  const rules = (body, before = head) => findConsumerUiIssues('apps/x/src/App.tsx', before + 'export const A = ({ children, view, rows, open }) => <>' + body + '</>', undefined, { includeAdvisories: false }).map(i => i.rule)
+  for (const [body, rule] of [
+    ['<div className="text-body" onClick={() => setOpen(!open)}>展開{open ? "(開)" : ""}</div>', 'click-without-button'],
+    ['<img src="/a.png" alt="圖" onClick={show} />', 'click-without-button'],
+    ['<span onClick={show}><Truck />{row.name}</span>', 'click-without-button'],
+    ['<DialogContent><DialogBody><p>取消後無法復原。</p></DialogBody></DialogContent>', 'dialog-title'],
+    ['<div className="fixed inset-0 bg-overlay"><div role="dialog" aria-modal="true" aria-label="x">a</div></div>', 'raw-dialog'],
+    ['<label>收件人 <input type="text" /></label>', 'raw-input'],
+    ['<input placeholder="搜尋" className="border" />', 'raw-input'],
+    ['<FieldLabel>收件人 *</FieldLabel>', 'label-required-star'],
+    ['<FieldLabel>收件人<span>＊</span></FieldLabel>', 'label-required-star'],
+    ['<div className="flex gap-2"><Button variant="primary">存</Button><Button variant="primary">送出</Button></div>', 'primary-per-action'],
+  ]) assert.deepEqual(rules(body), [rule], body)
+  for (const body of [
+    '<div onClick={(e) => e.stopPropagation()}>說明</div>',
+    '<div onClick={focus}><Input aria-label="搜尋" /></div>',
+    '<div onClick={edit}>{view}</div>',
+    '<div onClick={edit}>{children}</div>',
+    '<div role="button" tabIndex={0} onKeyDown={k} onClick={show}>展開</div>',
+    '<div className="fixed inset-0" onClick={close} />',
+    '<DialogContent><DialogHeader><DialogTitle>取消訂單</DialogTitle></DialogHeader></DialogContent>',
+    '<DialogContent aria-label="預覽"><DialogBody>a</DialogBody></DialogContent>',
+    '<DialogContent>{children}</DialogContent>',
+    '<DialogContent><OrderForm /></DialogContent>',
+    '<div role="dialog" aria-label="就地面板">a</div>',
+    '<input ref={file} type="file" className="hidden" />',
+    '<input type="checkbox" />',
+    '<input aria-label="收件人" className="flex-1 bg-transparent outline-none" />',
+    '<Field required><FieldLabel>收件人</FieldLabel><Input /></Field>',
+    '<FieldLabel>尺寸 (長 * 寬)</FieldLabel>',
+    '<div className="flex gap-2"><Button variant="tertiary">存</Button><Button variant="primary">送出</Button></div>',
+    '<div>{open ? <Button variant="primary">存</Button> : <Button variant="primary">送出</Button>}</div>',
+  ]) assert.deepEqual(rules(body), [], body)
+})
+
+test('lint:imports runs the CSS entry check that ships with the product (2026-12-22)', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'css-entry-'))
+  temporary.push(repo)
+  mkdirSync(join(repo, 'apps/x/src'), { recursive: true })
+  const css = "@import 'tailwindcss';\n@import '@qijenchen/design-system/styles/tokens';\n"
+  const run = () => spawnSync(process.execPath, ['scripts/lint-ds-internal-imports.mjs', '--repo', repo], { encoding: 'utf8' })
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css)
+  const missing = run()
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /apps\/x\/src\/globals\.css[\s\S]*@source/)
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css + "@source '../../../node_modules/@qijenchen/design-system/src/**/*.{ts,tsx}';\n")
+  const complete = run()
+  assert.equal(complete.status, 0, complete.stderr)
+})
+
 test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {
   const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
   const head = `import { Button as B, DialogFooter, DialogTitle, PopoverContent, SidebarMenuButton, ItemIcon, TruncatedText, InlineEdit, DatePicker, createDataTableColumnHelper } from '@qijenchen/design-system'
@@ -3168,6 +3248,16 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(blocking(unrelated + literal + toggled), menuIssue)
   assert.deepEqual(blocking(unrelated + choice + nested), menuIssue)
   assert.deepEqual(blocking(unrelated + choice + 'function Demo(Toggle){return ' + nested + '}'), [])
+  // 整檔豁免只認註解開頭的標記;字串、說明文字裡提到的照判(BL-289)
+  const inner = "import { DropdownMenuItem as Row, Switch as Toggle } from '@qijenchen/design-system'; "
+  const wrapped = 'const row = <Row><Toggle onCheckedChange={save}/></Row>'
+  assert.deepEqual(blocking(inner + wrapped), menuIssue)
+  assert.deepEqual(blocking(unrelated + inner + wrapped), [])
+  assert.deepEqual(blocking('const hint = "// @ds-misuse-allow: why"\n' + inner + wrapped), menuIssue)
+  assert.deepEqual(blocking('// add @ds-misuse-allow: why to skip\n' + inner + wrapped), menuIssue)
+  for (const allowed of ['/** @ds-misuse-allow: why */', '/**\n * @ds-misuse-allow: why\n */', '/* @ds-misuse-allow: why\n   second line */', '// @any-allow @ds-misuse-allow: why'])
+    assert.deepEqual(blocking(allowed + '\n' + inner + wrapped), [], allowed)
+  assert.deepEqual(blocking('/**\n * add @ds-misuse-allow: why to skip\n */\n' + inner + wrapped), menuIssue)
   assert.deepEqual(blocking(choice + '<Choice>{/* ' + reason + ' */}\n<Toggle/></Choice>'), [])
   assert.deepEqual(blocking(choice + '<Choice>// ' + reason + '\n<Toggle/></Choice>'), menuIssue)
   assert.deepEqual(blocking(choice + '<Choice>/* ' + reason + ' */\n<Toggle/></Choice>'), menuIssue)
@@ -3224,6 +3314,43 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(rules('<B startIcon={<Mark size={16} />} />'), [])
   assert.deepEqual(rules('<InlineEdit renderRead={v => v.toLocaleDateString()} />'), ['inline-date'])
   assert.deepEqual(rules('<InlineEdit renderRead={v => <DatePicker value={v} mode="view" />} />'), [])
+  // BL-733. Title rows with a public component: one main action, and a title that can be read in full.
+  const rows = `import { ChromeHeader, SurfaceHeader, DialogHeader, DialogPaneHeader, SheetHeader, PopoverHeader, SheetTitle, Toolbar, ToolbarGroup, ToolbarItem, ButtonGroup } from '@qijenchen/design-system';`
+  const row = body => blocking(rows + 'const x = ' + body)
+  const longTitle = '<h1 className="flex-1 truncate text-body-lg font-medium">{project.name}</h1>'
+  for (const header of ['ChromeHeader', 'SurfaceHeader', 'DialogHeader', 'DialogPaneHeader', 'SheetHeader', 'PopoverHeader', 'Toolbar']) {
+    const inRow = children => row(`<${header}>${children}</${header}>`)
+    assert.deepEqual(inRow(`<div className="flex gap-2">${primary}${primary}</div>`), ['primary-per-action'], header)
+    assert.deepEqual(inRow(`<div className="flex gap-2"><B variant="tertiary" />${primary}</div>`), [], header)
+    assert.deepEqual(inRow(longTitle), ['truncated-label'], header)
+    assert.deepEqual(inRow('<h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{project.name}</TruncatedText></h1>'), [], header)
+  }
+  // Classes in a template literal count when the literal always writes them.
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium truncate${wide ? " me-2" : ""}`}>{title}</h1></ChromeHeader>'), ['truncated-label'])
+  assert.deepEqual(row('<ChromeHeader><h1 className={`truncate ${size}`}>{title}</h1></ChromeHeader>'), ['truncated-label'])
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium truncate${suffix}`}>{title}</h1></ChromeHeader>'), [], 'a name glued to an unknown part is not that class')
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium${wide ? " truncate" : ""}`}>{title}</h1></ChromeHeader>'), [], 'a conditional class is not always there')
+  assert.deepEqual(row(`<ChromeHeader><h1/><ButtonGroup>${primary}</ButtonGroup>${primary}</ChromeHeader>`), ['primary-per-action'])
+  assert.deepEqual(row(`<SurfaceHeader actions={<>${primary}${primary}</>}>{title}</SurfaceHeader>`), ['primary-per-action'])
+  assert.deepEqual(row(`<Toolbar><ToolbarGroup><ToolbarItem menuItem={${primary}}>${primary}</ToolbarItem></ToolbarGroup><ToolbarItem>{({ itemProps }) => <B {...itemProps} variant="primary" />}</ToolbarItem></Toolbar>`), ['primary-per-action'])
+  assert.deepEqual(row(`<ChromeHeader><Toolbar>${primary}${primary}</Toolbar></ChromeHeader>`), ['primary-per-action'], 'nested row reports once')
+  // One action drawn for two widths, a menu copy, and either branch are not two actions.
+  assert.deepEqual(row('<ChromeHeader><B className="hidden md:inline-flex" variant="primary" /><B className="md:hidden" variant="primary" /></ChromeHeader>'), [])
+  assert.deepEqual(row(`<ChromeHeader><div className="hidden md:flex">${primary}</div><div className="md:hidden">${primary}</div></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><div className={wide}>${primary}</div>${primary}</ChromeHeader>`), [])
+  assert.deepEqual(row(`<Toolbar><ToolbarItem menuItem={${primary}}>${primary}</ToolbarItem></Toolbar>`), [])
+  assert.deepEqual(row(`<ChromeHeader>{editing ? ${primary} : ${primary}}</ChromeHeader>`), [])
+  assert.deepEqual(row('<ChromeHeader><div className="flex"><span className="truncate font-medium"><Mark /> {project.name}</span></div></ChromeHeader>'), ['truncated-label'])
+  // Secondary text, text owned by another component, a measured title and unmarked rows stay out of scope.
+  assert.deepEqual(row('<ChromeHeader><span className="truncate text-body text-fg-secondary">{hint}</span></ChromeHeader>'), [])
+  assert.deepEqual(row(`<SheetHeader><SheetTitle><span className="truncate font-medium">{name}</span></SheetTitle></SheetHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><button><span className="truncate font-medium">{name}</span></button></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><h1 ref={ref} className="truncate">{name}</h1></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader tabsSlot={${longTitle}} />`), [])
+  // 2026-12-22:兩顆直接並排的 primary 就是同一操作區(button.spec.md「禁止事項」),不需要標題列元件當記號;標題截字與沒並排的照舊不判。
+  assert.deepEqual(row(`<header>${longTitle}<div>${primary}${primary}</div></header>`), ['primary-per-action'], 'two sibling primaries are one action area')
+  assert.deepEqual(row(`<header>${longTitle}<div>${primary}</div><p>{a}</p><div>${primary}</div></header>`), [], 'no component marker to decide by')
+  assert.deepEqual(blocking(rows.replace('@qijenchen/design-system', './shell') + `const x = <ChromeHeader>${longTitle}${primary}${primary}</ChromeHeader>`), [])
   const cell = '<span className="truncate">{row.label}</span>'
   assert.deepEqual(rules(`col.display({ cell: row => ${cell} })`), ['truncated-label'])
   assert.deepEqual(rules(`col.display({ cell: row => <TruncatedText>${cell}</TruncatedText> })`), [])

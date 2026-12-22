@@ -156,6 +156,12 @@ expect_silent "N4. calc(100% / 3) division → silent"
 run_hook "Write" "/repo/ok.css" '.media { aspect-ratio: 16/9; }'
 expect_silent "N5. aspect-ratio 16/9 → silent"
 
+# N0. 反例就寫在這支測試裡:自己的測試檔不判;別支的測試檔照判
+run_hook "Write" "/repo/packages/design-system/ds-canonical/hooks/tests/test_check_tailwind_wildcard_in_docs.sh" 'x var(--elevation-*)'
+expect_silent "N0a. 自己的測試檔 → silent"
+run_hook "Write" "/repo/packages/design-system/ds-canonical/hooks/tests/test_other.sh" 'x var(--elevation-*)'
+expect_block "N0b. 別支的測試檔 → BLOCK"
+
 # N6. escape clause present → silent even with real wildcard
 run_hook "Write" "/repo/escaped.md" \
   'token var(--elevation-*) here // @tailwind-wildcard-allow: documenting raw token form'

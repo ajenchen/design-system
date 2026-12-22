@@ -6,7 +6,9 @@ import type { InlineActionConfig } from '@/design-system/patterns/element-anatom
 import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { ItemInlineAction, RowSizeProvider, inlineActionList } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
@@ -150,6 +152,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     // 宣告於 non-edit early return 之前(Rules-of-Hooks,
     // 同 LinkInput 2026-07-04 修法)。
     const [draft, setDraft] = React.useState<string | null>(null)
+    const inputRef = React.useRef<HTMLInputElement | null>(null)
+    const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
 
     // view / readonly / disabled 都顯示格式化值(span 取代 input)
     if (resolvedMode !== 'edit') {
@@ -162,7 +166,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           // 否則 axe 把 fg-disabled 的格式化數字當一般文字誤報 color-contrast(4 則 story)。不是轉發 consumer 的 aria-*,是元件自己的狀態
           aria-disabled={resolvedMode === 'disabled' || undefined}
           // 唯讀 = 可 Tab、不可編輯(field-controls.spec.md「Focus 行為」readonly 那段;角色同編輯態的原生 input = textbox)
-          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId })}
+          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })}
         >
           <span
             className={cn(
@@ -178,17 +182,19 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       )
     }
 
-    // edit 模式:raw 數值輸入(draft 承載中間態;value 面語意不變 — ''/'-' 視為空、NaN 忽略)
+    // edit 模式:raw 數值輸入(draft 承載中間態;value 面語意不變 — 空白 / '-' 視為空、不是有限的數忽略)
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const raw = e.target.value
-      setDraft(raw)
+      setDraft(e.target.value)
       if (!onChange) return
+      // 先去掉前後空白:Number(' ') 是 0,全選按空白會把值改成 0
+      const raw = e.target.value.trim()
       if (raw === '' || raw === '-') {
         onChange(null)
         return
       }
       const parsed = Number(raw)
-      if (!Number.isNaN(parsed)) {
+      // 只收有限的數:Infinity、1e999 不是 NaN,但不是使用者能存的數值
+      if (Number.isFinite(parsed)) {
         onChange(parsed)
       }
     }
@@ -208,7 +214,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         data-error={error ? '' : undefined}
       >
         <input
-          ref={ref}
+          ref={setRef}
           type="text"
           inputMode="decimal"
           id={idProp ?? fieldCtx?.id}
@@ -232,12 +238,9 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         {endSlot ? (
           // endSlot escape hatch:consumer 自控右側 slot(對齊 Input.endSlot canonical;RowSizeProvider 讓 slot 裡的框內小鈕跟欄位尺寸)
           <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
-        ) : (
-          // 一顆或多顆,同一支 ItemInlineAction;多顆的間距 = 外框的 gap-2(inline-action.spec.md「多個 Inline Action 並排」)
-          inlineActionList(endAction).map((action, i) => (
-            <ItemInlineAction key={action.label + i} action={action} size={size ?? 'md'} />
-          ))
-        )}
+        ) : null}
+        {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
+        <FieldEndActions action={endSlot ? undefined : endAction} size={size ?? 'md'} inputRef={inputRef} />
       </div>
     )
   }

@@ -48,6 +48,7 @@ import {
   X as XIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
@@ -122,6 +123,7 @@ import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tok
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDockContext } from './agent-panel-dock-context'
+import { useDecisionCardBounds } from './agent-decision-card-bounds'
 import {
   useAppShellPanel,
   useAppShellPanelOpen,
@@ -327,6 +329,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 讀屏字:I18nProvider `agent-panel.panelLabel` / `agent-panel.resizePanel` → DS 預設(面板的 aria-label 另可由 props 展開覆寫)
     const { t } = useI18n()
     const rootRef = React.useRef<HTMLDivElement | null>(null)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composerRef = React.useRef<HTMLTextAreaElement | null>(null)
     const composerPendingFocus = React.useRef(false)
     const composer = React.useMemo<AgentComposerHandle>(() => ({ input: composerRef, pendingFocus: composerPendingFocus }), [])
@@ -518,15 +521,11 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
-            className="absolute z-[42] animate-overlay-enter fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
+            className="absolute z-[42] animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none"
           />
         )}
         <div
-          ref={(node) => {
-            rootRef.current = node
-            if (typeof ref === 'function') ref(node)
-            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-          }}
+          ref={composedRootRef}
           id={panelId}
           role="complementary"
           aria-label={t('agent-panel', 'panelLabel', '智慧代理')}
@@ -550,7 +549,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 分隔線只有一個 owner:可拖時由 ResizeHandle 的 1px line 擁有(DataTable 欄間同款,hover/拖曳會變色);
             // 不可拖才由容器畫 border-l(app-shell aside 前例)。兩者並存 = 2px 粗線(2026-09-02 user 抓到)。
             !resizable && !isOverlay && 'border-l border-divider',
-            'animate-overlay-enter fade-in-0 slide-in-from-right-4 duration-[var(--motion-duration-surface)] motion-reduce:animate-none',
+            'animate-overlay-enter fade-in-0 slide-in-from-right-4 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none',
             className,
           )}
           // 寬度還沒算出來(單獨使用、宿主還沒量到)的那一格先用初始寬,量到之前不畫浮層
@@ -1182,7 +1181,7 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
               ? [
                   // break-words:長網址 / 長字串在泡泡最寬處斷行,不撐破泡泡(BL-146;同 InlineEdit 多行 view 的 break-words)
                   'max-w-[85%] rounded-md bg-secondary px-3 py-2 break-words',
-                  'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
+                  'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
                 ]
               : ['w-full', AGENT_PROSE_CLASSES],
           )}
@@ -1557,7 +1556,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               startIcon={StopFilled}
               aria-label={t('agent-panel', 'stopGenerating', '停止生成')}
               onClick={() => onStop?.()}
-              className="animate-overlay-enter fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
+              className="animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           ) : (
             <Button
@@ -1568,7 +1567,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               aria-label={t('agent-panel', 'send', '送出')}
               disabled={!canSubmit}
               onClick={submit}
-              className="animate-overlay-enter fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
+              className="animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           )}
         </div>
@@ -1769,7 +1768,7 @@ function decisionError(q: AgentDecisionQuestion, answer: string, other: string):
  * 所以用 DS 既有的「外層具名群組帶動內層」寫法(item-anatomy.tsx 的 `hoverGroup`):卡片掛 `group/agent-option`,
  * 控件把**它自己的** `hover:` 配對原樣接到群組滑過上。下面兩串逐條鏡射 owner,不新增任何顏色:
  *   Radio    ← radio-group.tsx `radioItemVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
- *   Checkbox ← checkbox.tsx `checkboxVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
+ *   Checkbox ← checkbox-box.tsx `checkboxVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
  *              (indeterminate 那行不鏡射:選項卡不會半選)
  * owner 的 hover 配對一改,這裡必須同一次改動跟著改。
  * 不帶 owner 的停用 / 唯讀守衛:決策卡的選項沒有停用或唯讀(AgentDecisionOption 無此欄);日後要加,守衛必一起鏡射。
@@ -1873,6 +1872,8 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // the first radio button in the group.」https://www.w3.org/WAI/ARIA/apg/patterns/radio/ ),複選 = 第一個方框。
     // 【AI 推導】按上一題 = 要改上一題的答案,所以落在答案上。2026-11-11 前第 1 題同一格是「跳過」鈕(React 沿用同一個 DOM 元素,焦點留在原處),拿掉後才需要接手。
     // 第 1 題的控件要等這一次渲染完才在 → 按下時記下目標,版面效果裡聚焦(只 focus、不另外捲動,同 advance)。
+    const rootRef = React.useRef<HTMLDivElement | null>(null)
+    useDecisionCardBounds(rootRef, step) // 先於下面的聚焦:換題捲回頂端,聚焦再把落點捲進來
     const focusAfterBack = React.useRef<string | null>(null)
     React.useLayoutEffect(() => {
       const id = focusAfterBack.current
@@ -1895,7 +1896,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 用版面效果的收尾:React 卸載時先跑它、再把 DOM 拿掉,這一刻卡片還在、還看得到焦點在不在裡面。
     // consumer 送出後不卸載卡片(例如換成讀取中)就不會跑,焦點照舊留在原處。2026-11-11 前送出 / × 之後焦點落在 body(r3 實測)。
     // 輸入框比卡片晚出現(consumer 卡片顯示時不畫輸入框)→ 記下欠一次,輸入框一登記就接手(handOffFocusToComposer;2026-11-15 前這條掉到 body)。
-    const rootRef = React.useRef<HTMLDivElement | null>(null)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composer = React.useContext(AgentComposerContext)
     React.useLayoutEffect(
       () => () => handOffFocusToComposer(rootRef.current, composer),
@@ -2010,11 +2011,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     const cardClass = 'group/agent-option cursor-pointer rounded-md bg-secondary px-3 py-2'
     return (
       <div
-        ref={(node) => {
-          rootRef.current = node
-          if (typeof ref === 'function') ref(node)
-          else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-        }}
+        ref={composedRootRef}
         role="group"
         aria-labelledby={titleId}
         // 卡片本身是一層 Esc(焦點在卡片裡才算;見上方 onCardKeyDown)
@@ -2025,7 +2022,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
           'absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
           'shadow-[var(--elevation-200)]',
-          'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
+          'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
         {...props}

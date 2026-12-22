@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/consumer-upgrade-protocol.json#lockProjection 「protected-base-disposable-reconstruction」 sha:f4cca277e485
+// @implements infra/governance/consumer-upgrade-protocol.json#lockProjection 「protected-base-disposable-reconstruction」
 
 // Protected-base verifier for credential-free consumer upgrades.
 //

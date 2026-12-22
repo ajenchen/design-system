@@ -4,7 +4,7 @@
 
 ## 從產品狀態產生流程
 
-一個功能沿用一則 story。新接入時，依已安裝的 `@qijenchen/storybook-config/README.md`「讓流程跟著產品更新」，用 `defineUiFlow` 重用產品狀態與操作。標記 `ui-flow`，由當次建置用 `sync.mjs --write` 產生取景，驗收時用 `--check`。只修改 JSX 無法推斷新增的任務。監看重建完成後請重新整理。
+一個功能沿用一則 story。新接入時，依已安裝的 `@qijenchen/storybook-config/README.md`「讓流程跟著產品更新」，用 `defineUiFlow` 重用產品狀態與操作。標記 `ui-flow`，由當次建置用 `$FLOW/sync.mjs --write` 產生取景，驗收時用 `--check`。只修改 JSX 無法推斷新增的任務。監看重建完成後請重新整理。
 
 ## 既有 graph 與 steps
 

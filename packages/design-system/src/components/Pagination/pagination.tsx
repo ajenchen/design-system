@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -65,35 +66,34 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
  */
 const NARROW_TIERS = 5 // 0 full / 1 no-sizer / 2 compact-pages / 3 pages-only / 4 no-boundary(砍頭尾)
 
-function useNarrowTier(navRef: React.RefObject<HTMLElement>) {
+/** `nav` 是元素本身(state),不是 ref 物件:0 筆時沒有 nav,資料到了才出現 —— 換了元素,量測器才會重掛 */
+function useNarrowTier(nav: HTMLElement | null) {
   const [tier, setTier] = React.useState(0)
   const needRef = React.useRef<number[]>([])
   const tierRef = React.useRef(tier)
   tierRef.current = tier
 
   const measure = React.useCallback(() => {
-    const el = navRef.current
-    if (!el) return
-    const kids = Array.from(el.children) as HTMLElement[]
+    if (!nav) return
+    const kids = Array.from(nav.children) as HTMLElement[]
     if (kids.length === 0) return
-    const gap = parseFloat(getComputedStyle(el).columnGap || '0') || 0
+    const gap = parseFloat(getComputedStyle(nav).columnGap || '0') || 0
     // 需要的寬與可用寬(clientWidth)同一種單位 = 版面盒;量畫面上的寬在 Dialog 開場縮放時會偏小、降階降少了(lib/layout-box.ts,2026-11-29 BL-040)
     const need = kids.reduce((a, k) => a + layoutBorderBox(k).width, 0) + gap * (kids.length - 1)
-    const avail = el.clientWidth
+    const avail = nav.clientWidth
     const t = tierRef.current
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
     if (need > avail + 0.5 && t < NARROW_TIERS - 1) setTier(t + 1)
     else if (t > 0 && (needRef.current[t - 1] ?? Infinity) <= avail) setTier(t - 1)
-  }, [navRef])
+  }, [nav])
 
   React.useLayoutEffect(() => { measure() })
   React.useEffect(() => {
-    const el = navRef.current
-    if (!el) return
+    if (!nav) return
     const ro = new ResizeObserver(() => measure())
-    ro.observe(el)
+    ro.observe(nav)
     return () => ro.disconnect()
-  }, [navRef, measure])
+  }, [nav, measure])
 
   return tier
 }
@@ -231,13 +231,9 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     })
 
     // 階梯量測掛在 nav 自己身上(容器,不是視窗);與 consumer 傳進來的 ref 合流。
-    const navRef = React.useRef<HTMLElement | null>(null)
-    const setNavRef = React.useCallback((node: HTMLElement | null) => {
-      navRef.current = node
-      if (typeof ref === 'function') ref(node as HTMLElement)
-      else if (ref) (ref as React.MutableRefObject<HTMLElement | null>).current = node
-    }, [ref])
-    const tier = useNarrowTier(navRef)
+    const [nav, setNav] = React.useState<HTMLElement | null>(null)
+    const setNavRef = useComposedRefs<HTMLElement>(setNav, ref)
+    const tier = useNarrowTier(nav)
 
     // 無資料 → 不渲染(空狀態由 Empty / 列表層表達,詳 spec 邊界案例)
     if (total <= 0) return null

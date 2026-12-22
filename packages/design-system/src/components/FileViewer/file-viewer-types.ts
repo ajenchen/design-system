@@ -72,5 +72,9 @@ export interface FileRenderer {
   /** unique id(registry debug 用)。 */
   id: string
   canRender: (file: FileInfo) => boolean
+  /**
+   * 預覽元件。內容最外層標 `data-file-content`(例:文件的紙張)—— 點在裡面不關檢視器、點外面的暗色處才關;
+   * 沒標 = 點預覽區都不關(file-viewer.spec.md「內容範圍」)。
+   */
   component: React.ComponentType<FileRendererProps>
 }

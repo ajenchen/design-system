@@ -1,21 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:84f10accd37a
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:527fb7e9e9af
- * @implements-reviewed 2026-12-12: 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的「延後判的那一下不准弄丟」沒變,判定不用改
- * @implements-reviewed 2026-12-09: 「結構:四個獨立 slot」段只改對齊的說法(四個 slot 的對齊改指「列後面的東西:三個位置」;「suffix 可以塞什麼」表拿掉對齊欄、control 與 prefix 同一條線),
- * @implements-reviewed 2026-12-13: 「延後判的那一下不准弄丟」的例子從改名鈕改成刪除鈕(現行原始碼只有刪除那一下還有洞);本檔同 PR 把突變 popover-dropped-press-unguarded 的預期改成只紅 A-delete,二分證據寫在檔頭 2026-12-13
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。」
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-12: 「結構:四個獨立 slot」只改「互動 control 在 suffix」視覺對齊那句的括號(列尾對兩行字中間的條件加「或大列尾」,BL-449),「列的 click 略過落在它上面的點擊」一字未改,本閘量的點擊判定不用改
- * @implements-reviewed 2026-12-09: 同段「互動 control 在 suffix」的「視覺對齊」一句改成「放哪、對哪裡都照『列後面的東西:三個位置』(一般是列尾)」,
- * @implements-reviewed 2026-12-16: overlay-surface.spec.md「A11y 預設」只在「Esc / 點外面關閉」那一條末尾加一句「modal 另多認一種(2026-12-16,BL-481)」:按在畫在 modal 遮罩上面、不屬於這一層的東西(Toast、使用端疊在遮罩上的元素)不算點外面;本檔負責的「延後判的那一下不准弄丟」沒變(Popover 讀的是自己那一層的 style.pointerEvents,不是 body),判定不用改
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
  *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
- *        DataTable 的勾選框 / 單選鈕 / 選取格空白處 / 表頭全選框 / 巢狀列展開箭頭、AgentPanel 歷史列的改名 / 刪除 —— 那個浮層照「點外面關閉」關掉;
+ *        DataTable 的勾選框 / 單選鈕 / 選取格空白處 / 表頭全選框 / 巢狀列展開箭頭、AgentPanel 歷史列的改名 / 刪除、SortableList 可點的列的列尾後綴 —— 那個浮層照「點外面關閉」關掉;
  *        同時零件與宿主的分工不變:零件自己的動作剛好做一次,宿主不跟著再做一次(欄位不開關選單、整列不開檔、樹不選列、勾選不切兩次、
  *        格子不進編輯 / 不放格游標、歷史列不選那一段對話)。
  *        每一列直接量 Radix 判「外面的點擊有沒有被攔下」的那幾個事件 —— pointerup / mousedown / mouseup / click 都冒泡到 document
@@ -40,10 +33,12 @@
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
- *   T-chevron / T-row              TreeView 展開箭頭 → 展開、不選列;點列 → 選那一列 1 次
+ *   T-chevron / T-row              TreeView 展開箭頭 → 展開(callback 1 次)、不選列;點列 → 選那一列 1 次(--react19-strict 那一趟抓得到「callback 寫在 updater 裡、叫兩次」)
  *   D-check / D-cell / D-header / D-radio   DataTable 勾選框 / 選取格空白處 / 表頭全選框 / 單選鈕 → 選取剛好變一次
  *   D-expander-edit / D-expander-sheet      巢狀列展開箭頭 → 展開;點格即編輯的表不進編輯、試算表不放格游標
  *   A-rename / A-delete            AgentPanel 歷史列的改名 / 刪除 → 開對應對話框、不選那一段對話
+ *   S-sortable-end / S-sortable-hover   SortableList 可點的列:點列尾的鈕(一直在的 / 滑過才出現的)→ 該動作 1 次、不選那一列
+ *   C-sortable-row                 [對照] 點 SortableList 的列名 → 選那一列 1 次
  *   C-file-row / C-agent-row / C-dt-edit-cell   [對照] 點整列開檔 1 次 / 點歷史列選對話 1 次 / 點一般資料格進編輯(修前就對;證明量具看得到「關」與宿主動作)
  *
  * 用法:
@@ -123,10 +118,16 @@ const ROWS = {
     title: 'FileItem:點 actions 裡的刪除鈕 → 刪除 1 次、不開檔', ok: (s) => calls(s, 'del') === 1 && calls(s, 'open') === 0 },
   'C-file-row': { scene: 'file', control: true, target: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' },
     title: 'FileItem:點整列(檔名)→ 開檔 1 次', ok: (s) => calls(s, 'open') === 1 && calls(s, 'download') === 0 && calls(s, 'del') === 0 },
+  'S-sortable-end': { scene: 'sortable', target: { sel: '[data-gate="sortable"] button[aria-label="封存 看板"]' },
+    title: 'SortableList:點列尾的鈕 → 封存 1 次、不選那一列', ok: (s) => calls(s, 'archive') === 1 && calls(s, 'pick') === 0 },
+  'S-sortable-hover': { scene: 'sortable', hover: { text: '時間軸', within: '[data-gate="sortable"]' }, target: { sel: '[data-gate="sortable"] button[aria-label="封存 時間軸"]' },
+    title: 'SortableList:點滑過才出現的列尾鈕 → 封存 1 次、不選那一列', ok: (s) => calls(s, 'archive') === 1 && calls(s, 'pick') === 0 },
+  'C-sortable-row': { scene: 'sortable', control: true, target: { text: '看板', within: '[data-gate="sortable"]' },
+    title: 'SortableList:點列名 → 選那一列 1 次', ok: (s) => calls(s, 'pick') === 1 && last(s, 'pick') === 'board' && calls(s, 'archive') === 0 },
   'U-remove': { scene: 'upload', target: { sel: '[data-gate="upload"] [data-collection-remove]' },
     title: 'FileUpload:點清單的移除 × → onRemove 1 次', ok: (s) => calls(s, 'remove') === 1 },
   'T-chevron': { scene: 'tree', target: { sel: '[data-gate="tree"] [data-tree-chevron]' },
-    title: 'TreeView:點展開箭頭 → 展開、不選列', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeSel') === 0 },
+    title: 'TreeView:點展開箭頭 → 展開(onExpandedChange 1 次)、不選列', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeExp') === 1 && calls(s, 'treeSel') === 0 },
   'T-row': { scene: 'tree', target: { text: '品牌素材', within: '[data-gate="tree"]' },
     title: 'TreeView:點列 → 選那一列 1 次', ok: (s) => calls(s, 'treeSel') === 1 && same(last(s, 'treeSel'), ['brand']) },
   'D-check': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"] [role="checkbox"]' },
@@ -211,6 +212,8 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /onClick: \(\) => onRename\(\),/, 'onClick: (e) => { e?.stopPropagation(); onRename() },'), /onClick: \(\) => onDelete\(\),/, 'onClick: (e) => { e?.stopPropagation(); onDelete() },') },
   { id: 'agent-row-no-skip', what: 'AgentPanel 歷史列選取不略過落在改名 / 刪除上的點擊', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
     apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
+  { id: 'sortable-end-no-skip', what: 'SortableList 可點的列不略過落在列尾後綴上的點擊', file: 'components/SortableList/sortable-list.tsx', expectRed: ['S-sortable-end', 'S-sortable-hover'],
+    apply: (src) => replaceOnce(src, /, \[data-item-slot="row-end"\]'/, "'") },
   { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
     // 只有延到 click 才判點外的 Radix + React 19 分得出來:popover 1.1.15 在按下那一刻就判完、React 18 上 1.3.2 也不丟那一下,同一個突變一列都不紅;
     // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測);
@@ -233,6 +236,8 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -291,6 +296,17 @@ function Upload() {
 const SCENES = {
   fields: () => <Fields />,
   link: () => <div data-gate="link" style={{ width: 320 }}><LinkInput mode="view" aria-label="規格文件" value="https://example.com/spec" viewEditAction={{ onClick: () => log('linkEdit', 1) }} /></div>,
+  sortable: () => {
+    const archive = (name) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={'封存 ' + name} onClick={() => log('archive', name)} />
+    return (
+      <div data-gate="sortable" style={{ width: 320 }}>
+        <SortableList items={['board', 'timeline']} onReorder={() => {}} getItemName={(id) => id}>
+          <SortableListItem id="board" dragHandleLabel="拖曳重排" onSelect={() => log('pick', 'board')} endContent={archive('看板')}>看板</SortableListItem>
+          <SortableListItem id="timeline" dragHandleLabel="拖曳重排" onSelect={() => log('pick', 'timeline')} endContent={<ItemSuffix hoverReveal>{archive('時間軸')}</ItemSuffix>}>時間軸</SortableListItem>
+        </SortableList>
+      </div>
+    )
+  },
   file: () => (
     <div data-gate="file" style={{ width: 420 }}>
       <FileItem name="Q3-財報.pdf" status="completed" onDownload={() => log('download', 1)} onClick={() => log('open', 1)}
@@ -300,7 +316,7 @@ const SCENES = {
   upload: () => <Upload />,
   tree: () => (
     <div data-gate="tree" style={{ width: 320 }}>
-      <TreeView aria-label="專案檔案" onSelectedChange={(s) => log('treeSel', [...s])}>
+      <TreeView aria-label="專案檔案" onSelectedChange={(s) => log('treeSel', [...s])} onExpandedChange={(s) => log('treeExp', [...s])}>
         <TreeItem id="roadmap" label="產品路線圖"><TreeItem id="q3" label="Q3-plan.pdf" /></TreeItem>
         <TreeItem id="brand" label="品牌素材" />
       </TreeView>
@@ -490,6 +506,7 @@ const ALLOWED_STOPS = {
   'components/Calendar/calendar-time-grid.tsx': { n: 4, why: '鍵盤(時間格方向鍵 / Enter):不是 click' },
   'components/Coachmark/coachmark.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
   'components/DataTable/data-table.tsx': { n: 1, why: '鍵盤(編輯中的 Tab,handleEditTab):不是 click' },
+  'lib/toast-focus.ts': { n: 1, why: '焦點事件(focusin / focusout,modal 開著時讓鍵盤進得了通知清單):不是 click' },
 }
 const STOP_LINE = /\bstopPropagation\(\)/
 const isCommentLine = (line) => /^\s*(\/\/|\*|\/\*)/.test(line)

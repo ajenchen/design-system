@@ -8,7 +8,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Mail, Folder, Shield } from 'lucide-react'
-import { SelectionItem } from './selection-item'
 import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
@@ -233,16 +232,9 @@ function SelectionInspector() {
         <div>
           <H3>即時預覽</H3>
           <div className="border border-divider rounded-md p-4 bg-muted">
-            <SelectionItem
+            <Checkbox
               size={size}
-              control={
-                <Checkbox
-                  size={size}
-                  defaultChecked
-                  disabled={disabled}
-                  aria-label="管理成員權限"
-                />
-              }
+              defaultChecked
               icon={prefix === 'icon' ? Shield : undefined}
               avatar={prefix === 'avatar' ? { src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) } : undefined}
               label="管理成員權限"
@@ -397,8 +389,8 @@ export const PrefixAlignment: Story = {
               姓名 · {AVATAR_SIZE.inline.md}px
             </span>
             <div className="border border-divider rounded-md p-4 bg-muted">
-              <SelectionItem
-                control={<Checkbox defaultChecked aria-label="選取 Ada Chen（單行）" />}
+              <Checkbox
+                defaultChecked
                 avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
                 label="Ada Chen"
               />
@@ -409,8 +401,8 @@ export const PrefixAlignment: Story = {
               姓名和職稱 · {blockAvatarSize('reading', 'md')}px
             </span>
             <div className="border border-divider rounded-md p-4 bg-muted">
-              <SelectionItem
-                control={<Checkbox defaultChecked aria-label="選取 Ada Chen（含職稱）" />}
+              <Checkbox
+                defaultChecked
                 avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
                 label="Ada Chen"
                 description="Design Engineer · Frontend team"
@@ -424,15 +416,15 @@ export const PrefixAlignment: Story = {
         <H3>圖示不隨說明移動</H3>
         <div className="grid grid-cols-2 gap-6 max-w-4xl">
           <div className="border border-divider rounded-md p-4 bg-muted">
-            <SelectionItem
-              control={<Checkbox defaultChecked aria-label="存取 Drive 檔案（單行）" />}
+            <Checkbox
+              defaultChecked
               icon={Folder}
               label="存取 Drive 檔案"
             />
           </div>
           <div className="border border-divider rounded-md p-4 bg-muted">
-            <SelectionItem
-              control={<Checkbox defaultChecked aria-label="存取 Drive 檔案（含說明）" />}
+            <Checkbox
+              defaultChecked
               icon={Folder}
               label="存取 Drive 檔案"
               description="讀取並修改你授權的資料夾"
@@ -497,16 +489,15 @@ export const SizeMatrix: Story = {
           {SIZES.map((s) => (
             <div key={s} className="flex flex-col gap-2">
               <span className="text-footnote text-fg-muted font-mono">{s}</span>
-              <div className="border border-divider rounded-md bg-muted flex flex-col">
-                <SelectionItem
+              <div className="border border-divider rounded-md p-4 bg-muted flex flex-col">
+                <Checkbox
                   size={s}
-                  control={<Checkbox size={s} defaultChecked aria-label={`${s} 尺寸產品更新電子報`} />}
+                  defaultChecked
                   icon={Mail}
                   label="產品更新電子報"
                 />
-                <SelectionItem
+                <Checkbox
                   size={s}
-                  control={<Checkbox size={s} aria-label={`${s} 尺寸安全性警告`} />}
                   icon={Shield}
                   label="安全性警告"
                   description="登入裝置變動、密碼變更等重要事件"

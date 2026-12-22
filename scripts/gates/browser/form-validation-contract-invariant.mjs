@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「1. **Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「2. **Blur 時驗證**——使用者離開 field 後才顯示 error」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「4. **Escape 取消**——回復原值，不觸發驗證。」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「5. **開始編輯時立即清除 error**——不論新輸入合法與否,只要欄位被編輯就移除 error 視覺」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「6. **Blur 時重新驗證**——離開欄位後重新判斷,如仍不合法則再次顯示 error」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「7. **Submit 驗證全部**——點擊 submit 時對所有欄位執行驗證(不依賴個別 field 的 blur 狀態)。」 sha:6032ee7b175d
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」 sha:6032ee7b175d
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「1. **Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「2. **Blur 時驗證**——使用者離開 field 後才顯示 error」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「4. **Escape 取消**——回復原值，不觸發驗證。」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「5. **開始編輯時立即清除 error**——不論新輸入合法與否,只要欄位被編輯就移除 error 視覺」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「6. **Blur 時重新驗證**——離開欄位後重新判斷,如仍不合法則再次顯示 error」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「7. **Submit 驗證全部**——點擊 submit 時對所有欄位執行驗證(不依賴個別 field 的 blur 狀態)。」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置」
+ * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
+ * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點);使用端換了 `value` 時也一起消失 —— 紅框說的是舊草稿,框裡已經是新的值。」
  * @gate-contract
  *   保證: useFormValidation(packages/design-system/src/components/Field/use-form-validation.ts)真的照
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
  *        (每一列見下方「判定表」):錯誤會顯示也會清掉、Escape 回原值、送出失敗時焦點只落在被送出那張表的第一個錯誤、
  *        打了不合法的值直接按下方的按鈕時,錯誤長出來不會把這一下 click 推離那顆按鈕;原生拖曳之後「按著」不會卡住。
- *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個 2026-10-01 修掉的根因(二十七個:hook 十二個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
+ *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(三十一個:hook 十三個 + 欄位自己的值與錯誤三個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
  *        「突變」與 MUTANTS),每個突變都必須**剛好**紅它負責的那幾條(多紅少紅都算量具不可信),契約列每一條都要被某個突變弄紅過。
  *   綠: 現行 hook 每條都量到且符合,且對照列(C2 剛掛載就空送出看得到錯誤、C3 第一張表的焦點搬家、
  *        C5 只清被編輯那欄、C6 改成仍不合法再離開錯誤回來、C9 reset 清空、C8b / C8c 那一下送出真的有跑驗證)
@@ -53,6 +57,10 @@
  *   R-return 受控、沒有 DialogTrigger 的 Dialog 用 Esc 關閉 → 焦點回到開啟它的按鈕(不是 body);
  *   R4-dialog 對話框裡改過的欄位按 Esc → 值回復、對話框**不關**;再按一下才關;
  *   R4-one-layer 可打字的 DatePicker 值改過、日曆開著按 Esc → 只關日曆、值不動、對話框不關;再按 → 值回復;再按 → 關;
+ *   R8-stale 送出收到業務錯誤(掛在沒有 validate 的「代號」)→ 只改名稱再送出成功,代號的錯誤不留著(規則 8「每次都先清掉上一次的錯誤」);
+ * 欄位自己的值與錯誤(同一張畫面 field-family;2026-12-22):
+ *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
+ *   L-external LinkInput 打錯變紅後使用端換 value → 紅框與說明消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
  *   R9-busy 忙碌鈕本身(不經 hook 的最小表單,只接 loading;hook 的重入防護與 submitDisabled 會掩蓋 Button 的 loading 路徑)用滑鼠按下 →
  *     忙碌期間焦點仍在它上面、aria-busy、原生 disabled=false;同一張表的欄位裡按 Enter(隱含送出)與再按一次都不送出(submit 事件 1 次、
  *     consumer onClick 1 次)。忙碌多久由量具放行(window.__releaseBusy),不用固定毫秒;
@@ -70,7 +78,7 @@
  *     「專案已建立」T-create 也用,朗讀區留著上一則的字分不出來)。
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源,這裡是人讀版)──
- * errors 以物件身分 memo(RHF 原地改 errors;2026-12-06 起在 rhfFloorEnv = RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡做,同環境不動 hook 的乾淨對照必全綠)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
+ * errors 以物件身分 memo(RHF 原地改 errors;2026-12-06 起在 rhfFloorEnv = RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡做,同環境不動 hook 的乾淨對照必全綠)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7 / R8-stale(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
  * Escape 改回 resetField(本 hook 不 register → 無作用)→ R4a / R4b-value;
  * 焦點改回整頁 getElementsByName 第一個 → R2d-footer / R2d-submit / R2d-touch / R8 / R8b / R8c;
  * getInputProps 不掛歸屬標記(只剩 `<form>` 界定)→ R2d-footer / R8b;沒標記的元素不以 `<form>` 界定 → R8c;
@@ -85,6 +93,7 @@
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
  * ── 為什麼測 hook 本身、不測 story ──
@@ -103,7 +112,8 @@
  *
  * 用法:
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs                 判定(現行原始碼)
- *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(二十七個單一根因突變,各自必須剛好紅該紅的)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(三十一個單一根因突變,各自必須剛好紅該紅的)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --only=<突變 id>[,<id>…]   除錯用:只跑這幾個(不算 selftest 通過)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --hook=<路徑>   只換 hook 原始碼(例:修正前的版本),判定表不變
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --root=<dir>    改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -138,12 +148,14 @@ const SELFTEST = process.argv.includes('--selftest')
 const HOOK_OVERRIDE = process.argv.find((a) => a.startsWith('--hook='))?.slice('--hook='.length)
 /**
  * selftest 同時跑幾個突變(每條 lane 一個瀏覽器、一個分頁,同 escape-and-focus-contract / story-demo-focus:焦點、鍵盤、觸控不跨 lane 共用)。
- * 單一變體要把 37 列整趟走完(約 55 秒,大多在等版面 / 焦點靜止),27 個變體循序要 25 分鐘;判定(非 selftest)只跑一趟,不受影響。
+ * 單一變體要把 37 列整趟走完(約 55 秒,大多在等版面 / 焦點靜止),31 個變體循序要 25 分鐘;判定(非 selftest)只跑一趟,不受影響。
  * `--lanes=1` = 循序(除錯用)。
  */
+/** 除錯用(同 escape-and-focus-contract 的 `--only=`):只跑指名的突變,不檢查覆蓋率,結尾明說這一趟不算 selftest 通過 */
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
 
-// ─── 二十七個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
+// ─── 三十一個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
 // 錨點找不到 = 原始碼改了、突變沒套上 → 儀器失效(不得讓「沒突變」看起來像「突變也綠」)。
 
 /**
@@ -206,7 +218,7 @@ const MUTANTS = [
     id: 'errors-identity-memo',
     what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154;在 RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡 —— 新版每次換身分看不到這個錯,見 rhfFloorEnv)',
     // T-update 的業務錯誤對照(名稱重複 → FieldError)、T-dialog / T-sheet 的空白送出報錯同樣讀 errors,同一個根因連帶紅
-    expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'T-dialog', 'T-sheet', 'T-update'],
+    expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'R8-stale', 'T-dialog', 'T-sheet', 'T-update'],
     apply: (src) => replaceOnce(rhfFloorEnv(src),
       /  const errors: Partial<Record<keyof T, string>> = \{\}\n  for \(const key of Object\.keys\(rhfErrors\)\) \{\n([\s\S]*?)\n  \}\n/,
       '  const errors = React.useMemo(() => {\n    const out: Partial<Record<keyof T, string>> = {}\n'
@@ -355,6 +367,33 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\(intent === 'update' \? !isDirty : false\) \|\| soleEmpty \|\| isSubmitting/, "(intent === 'update' ? !isDirty : false) || isSubmitting"),
   },
   {
+    id: 'submit-keeps-stale-errors',
+    what: '送出時不先清掉上一次的錯誤(業務錯誤掛在沒有 validate 的欄位,改好另一欄再送出成功仍留著;2026-12-22 前)',
+    expectRed: ['R8-stale'],
+    apply: (src) => replaceOnce(src, /\n      if \(stale\.length > 0\) form\.clearErrors\(stale\)\n/, '\n'),
+  },
+  {
+    id: 'number-input-no-trim',
+    what: 'NumberInput 不去掉空白(Number(" ") = 0,全選按空白把值改成 0;2026-12-22 前)',
+    file: 'components/NumberInput/number-input.tsx',
+    expectRed: ['N-blank'],
+    apply: (src) => replaceOnce(src, /const raw = e\.target\.value\.trim\(\)/, 'const raw = e.target.value'),
+  },
+  {
+    id: 'number-input-nan-only',
+    what: 'NumberInput 只擋 NaN(Infinity / 1e999 交出無限大;2026-12-22 前)',
+    file: 'components/NumberInput/number-input.tsx',
+    expectRed: ['N-finite'],
+    apply: (src) => replaceOnce(src, /if \(Number\.isFinite\(parsed\)\)/, 'if (!Number.isNaN(parsed))'),
+  },
+  {
+    id: 'link-input-external-keeps-error',
+    what: 'LinkInput 收到新的 value 時只換字、不清錯誤,也不退出沒人在改的編輯(2026-12-22 前)',
+    file: 'components/LinkInput/use-link-draft-sync.ts',
+    expectRed: ['L-external'],
+    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
+  },
+  {
     id: 'no-rebaseline',
     what: '更新表單送出成功後不重設比對基準(存檔後仍 dirty、Esc 回到存檔前的舊值)',
     // 存檔後仍 dirty → 送出鈕一直可按:R9-saved(不是可聚焦的停用)、R9-leave(Tab 之後也不是原生停用)一起紅;
@@ -436,6 +475,8 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Button } from '@/design-system/components/Button/button'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
 import { WithForm as DialogWithForm } from '@/design-system/components/Dialog/dialog.stories'
@@ -576,7 +617,43 @@ function BusyFixture() {
   )
 }
 
+// ── 欄位自己的值與錯誤(R8-stale / N-* / L-external)──
+// 「代號」沒有 validate:它的錯誤只來自 onSubmit(代號被別的專案用了,換名稱就好 —— 跨欄位的業務錯誤)
+function StaleErrorForm() {
+  const [submits, setSubmits] = React.useState(0)
+  const form = useFormValidation({
+    initialValues: { name: '官網改版', code: 'WEB' },
+    validate: { name: validate.name },
+    onSubmit: (v) => { setSubmits((n) => n + 1); return v.name === '官網改版' ? { code: '同名專案已使用這個代號' } : undefined },
+  })
+  return (
+    <form aria-label="專案代號" data-submits={submits} onSubmit={form.handleSubmit}>
+      <TextField form={form} name="name" label="專案名稱" />
+      <TextField form={form} name="code" label="代號" />
+      <button type="submit">送出</button>
+    </form>
+  )
+}
+function FieldFamily() {
+  const [price, setPrice] = React.useState(2490)
+  const [doc, setDoc] = React.useState('')
+  const [site, setSite] = React.useState('https://acme.com')
+  window.__setDoc = setDoc
+  window.__setSite = setSite
+  return (
+    <>
+      <StaleErrorForm />
+      <NumberInput aria-label="單價" value={price} onChange={(v) => { window.__prices.push(String(v)); setPrice(v) }} />
+      <section aria-label="文件"><LinkInput aria-label="文件連結" value={doc} onChange={setDoc} /></section>
+      <section aria-label="官網"><LinkInput aria-label="官網連結" value={site} onChange={setSite} /></section>
+      <button type="button" data-elsewhere>別處</button>
+    </>
+  )
+}
+window.__prices = []
+
 function App({ mount, view }) {
+  if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
   // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
   if (view === 'story-rating') return <TooltipProvider><main data-mount={mount} data-view={view}>{InField.render()}</main></TooltipProvider>
@@ -989,6 +1066,67 @@ async function runChecks(page) {
   check('C9', 'control', 'reset():空白送出出錯後按重設 → 值與錯誤全部清空',
     c.name.value === '' && c.ownerEmail.value === '' && clean(c.name) && clean(c.ownerEmail), c)
 
+  // ═══ 欄位自己的值與錯誤(2026-12-22)═══
+  await view(page, 'field-family', 'form[aria-label="專案代號"]')
+  const STALE = 'form[aria-label="專案代號"]'
+  const staleSnap = () => page.evaluate((sel) => {
+    const f = document.querySelector(sel)
+    return { submits: Number(f.dataset.submits), code: f.querySelector('[data-error-for="code"]')?.textContent ?? null, invalid: f.querySelector('input[name="code"]').getAttribute('aria-invalid') === 'true' }
+  }, STALE)
+  await click(page, `${STALE} button[type="submit"]`)
+  const staleFirst = await staleSnap()
+  if (staleFirst.submits !== 1 || !staleFirst.code) throw new InstrumentError(`業務錯誤沒有出現,量不到它清不清得掉:${JSON.stringify(staleFirst)}`)
+  await click(page, `${STALE} input[name="name"]`); await type(page, ' v2')
+  await click(page, `${STALE} button[type="submit"]`)
+  const staleSecond = await staleSnap()
+  check('R8-stale', 'contract', '規則 8:業務錯誤掛在代號上 → 只改名稱再送出成功 → 代號的錯誤不留著',
+    staleSecond.submits === 2 && staleSecond.code === null && !staleSecond.invalid, { staleFirst, staleSecond })
+
+  // 每次都從「有值」起手:全選後整段換成 text(insertText = 一次 input 事件),回這一下送出的值
+  const typePrice = async (text) => {
+    await click(page, 'input[aria-label="單價"]')
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.evaluate(() => { window.__prices = [] })
+    await page.keyboard.insertText(text); await settle(page)
+    const typed = await page.evaluate(() => ({ sent: window.__prices, shown: document.querySelector('input[aria-label="單價"]').value }))
+    if (typed.shown !== text) throw new InstrumentError(`單價欄沒有收到「${text}」:${JSON.stringify(typed)}`)
+    return typed
+  }
+  const twelve = await typePrice('12')
+  check('CN', 'control', 'NumberInput 打 12 → onChange(12)', twelve.sent.join() === '12', twelve)
+  const infinite = [await typePrice('Infinity'), await typePrice('1e999')]
+  check('N-finite', 'contract', 'NumberInput 打 Infinity / 1e999 → 不是有限的數,不呼叫 onChange', infinite.every((r) => r.sent.length === 0), infinite)
+  const blank = await typePrice(' ')
+  check('N-blank', 'contract', 'NumberInput 全選按空白 → onChange(null),不是 0', blank.sent.join() === 'null', blank)
+
+  const linkSnap = (label) => page.evaluate((lbl) => {
+    const box = document.querySelector(`section[aria-label="${lbl}"]`)
+    const input = box.querySelector('input')
+    const ae = document.activeElement
+    return { input: input?.value ?? null, invalid: input?.getAttribute('aria-invalid') === 'true', alert: box.querySelector('[role="alert"]')?.textContent ?? null,
+      href: box.querySelector('a')?.getAttribute('href') ?? null, active: ae === document.body ? 'BODY' : (ae?.getAttribute('aria-label') ?? ae?.tagName) }
+  }, label)
+  const mustBeWrong = (s) => { if (!s.invalid || !s.alert) throw new InstrumentError(`LinkInput 打錯後沒有變紅,量不到清不清得掉:${JSON.stringify(s)}`) }
+  const settled = (s, url) => s.href === url && s.input === null && s.alert === null
+  await click(page, 'input[aria-label="文件連結"]'); await type(page, 'foo bar'); await click(page, '[data-elsewhere]')
+  mustBeWrong(await linkSnap('文件'))
+  await page.evaluate(() => window.__setDoc('https://ok.com')); await settle(page)
+  const fromEmpty = await linkSnap('文件')
+  await click(page, 'section[aria-label="官網"] button[aria-label="編輯連結"]'); await focusStable(page)
+  await clearFocused(page); await type(page, 'foo bar'); await click(page, '[data-elsewhere]')
+  mustBeWrong(await linkSnap('官網'))
+  await page.evaluate(() => window.__setSite('https://new.acme.com')); await settle(page)
+  const fromEditing = await linkSnap('官網')
+  await page.evaluate(() => window.__setDoc('')); await settle(page)
+  await click(page, 'input[aria-label="文件連結"]'); await type(page, 'foo bar'); await press(page, 'Enter')
+  mustBeWrong(await linkSnap('文件'))
+  await page.evaluate(() => window.__setDoc('https://ok.com')); await settle(page); await focusStable(page)
+  const whileFocused = await linkSnap('文件')
+  check('L-external', 'contract', 'LinkInput 打錯變紅後使用端換成合法網址 → 紅框與說明消失、回連結狀態(空欄位打錯 / 按鉛筆改錯);焦點還在輸入框時換 → 焦點在鉛筆,不掉到 body',
+    settled(fromEmpty, 'https://ok.com') && settled(fromEditing, 'https://new.acme.com') && settled(whileFocused, 'https://ok.com') && whileFocused.active === '編輯連結',
+    { fromEmpty, fromEditing, whileFocused })
+  await remount(page)
+
   // ═══ 對話框裡的更新表單(2026-10-01 下午)═══
   const DLG = '#form-dialog[data-state="open"]'
   const DSUB = '[data-dialog-submit]'
@@ -1259,10 +1397,12 @@ try {
     }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
+    const RUN = ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS
+    if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 突變彼此獨立:分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依 MUTANTS 的順序回報
-    const results = new Array(MUTANTS.length)
+    const results = new Array(RUN.length)
     const lanePages = [page]
-    for (let i = 1; i < Math.min(LANES, MUTANTS.length); i += 1) {
+    for (let i = 1; i < Math.min(LANES, RUN.length); i += 1) {
       const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
       laneBrowsers.push(b)
       lanePages.push(await (await b.newContext(CONTEXT)).newPage())
@@ -1271,8 +1411,8 @@ try {
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
       // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
-      for (let i = next++; i < MUTANTS.length && !laneFailure; i = next++) {
-        const m = MUTANTS[i]
+      for (let i = next++; i < RUN.length && !laneFailure; i = next++) {
+        const m = RUN[i]
         try {
           results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}`, makeMutate(hookOverride, m))
         } catch (error) {
@@ -1283,7 +1423,7 @@ try {
     }))
     const rejected = settled.find((r) => r.status === 'rejected')
     if (rejected) throw rejected.reason
-    for (const [i, m] of MUTANTS.entries()) {
+    for (const [i, m] of RUN.entries()) {
       const result = results[i]
       report(result)
       const red = redIds(result.checks)
@@ -1295,7 +1435,8 @@ try {
       for (const id of red) covered.add(id)
     }
     const uncovered = contractIds.filter((id) => !covered.has(id))
-    if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
+    if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
+    else if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
       console.log('\n✗ selftest:量具不可信 ——')
       for (const p of problems) console.log(`  - ${p}`)

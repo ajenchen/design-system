@@ -9,6 +9,7 @@ import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types'
 import { CATEGORY_OPTIONS as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
+import { STORAGE_BINS } from '@/design-system/stories-helpers/data/storage-bins'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -152,10 +153,31 @@ export const Searchable: Story = {
   },
 }
 
+/* ── 上千個選項(virtualScroll,BL-505)── */
+export const ThousandsOfOptions: Story = {
+  name: '上千個選項',
+  parameters: { docs: { description: { story: '3000 個貨位只畫看得到的那幾列，打開和打字都不會卡。輸入「冷凍 07」找到貨位，或打開後按 End 直接到最後一個。' } } },
+  render: () => {
+    const [value, setValue] = React.useState<string>('常溫-10-05-2')
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
+        <Select aria-label="上架貨位"
+          options={STORAGE_BINS}
+          value={value}
+          onChange={setValue}
+          searchable
+          virtualScroll
+          placeholder="選擇貨位…"
+        />
+      </div>
+    )
+  },
+}
+
 /* ── Creatable(搜尋 + 建立新選項）── */
 export const Creatable: Story = {
   name: '建立新選項',
-  parameters: { docs: { description: { story: '輸入「Research」，再選清單底部的新增列。新標籤會加入選項並成為目前的值。' } } },
+  parameters: { docs: { description: { story: '輸入「Research」，再選清單底部的新增列。新標籤會加入選項並成為目前的值，清單隨即收起。' } } },
   render: () => {
     const [labels, setLabels] = React.useState([
       { value: 'bug', label: 'Bug' },
@@ -476,4 +498,34 @@ export const SizeAlignment: Story = {
       ))}
     </div>
   ),
+}
+
+// 觸控裝置走原生 <select>:沒傳 placeholder、還沒選時要顯示「選擇…」;值還查不到選項時顯示值本身。原生 <select> 對不到 value 時會自己選第一個選項
+// (看起來已經選了「In stock」,而且點它不會觸發 onChange),所以兩種都量 selectedOptions[0]。
+export const NativeUnselected: Story = {
+  name: '觸控:還沒選時不顯示第一個選項(回歸鎖)',
+  tags: ['test-only'],
+  beforeEach: () => {
+    const original = window.matchMedia
+    window.matchMedia = (query: string) => {
+      const list = original.call(window, query)
+      return query === '(pointer: coarse)' ? new Proxy(list, { get: (target, key) => {
+        if (key === 'matches') return true
+        const value = Reflect.get(target, key, target)
+        return typeof value === 'function' ? value.bind(target) : value
+      } }) : list
+    }
+    return () => { window.matchMedia = original }
+  },
+  render: () => (
+    <div className="flex max-w-xs flex-col gap-[var(--layout-space-loose)]">
+      <Select aria-label="庫存狀態" options={statusOptions} value="" />
+      <Select aria-label="庫存狀態(標籤)" display="tag" options={statusOptions} value="" />
+      <Select aria-label="庫存狀態(選項還沒載入)" options={statusOptions} value="discontinued" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const shown = [...canvasElement.querySelectorAll('select')].map((el) => el.selectedOptions[0]?.text)
+    await expect(shown, '原生選單顯示的字').toEqual(['選擇…', '選擇…', 'discontinued'])
+  },
 }

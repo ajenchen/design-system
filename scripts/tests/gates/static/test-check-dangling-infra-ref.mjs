@@ -14,8 +14,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const REPO = process.cwd()
+const GATE_ARGS = ['scripts/gates/static/check-dangling-infra-ref.mjs', '--check']
 const CHECKER = resolve(REPO, 'scripts/gates/static/check-dangling-infra-ref.mjs')
 const run = (root) => {
   const r = spawnSync(process.execPath, ['--', CHECKER, '--check', '--root', root], {
@@ -26,10 +28,8 @@ const run = (root) => {
   return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
 }
 
-if (run(REPO).code !== 0) {
-  console.error('✗ baseline run 應 PASS 卻 FAIL — repo 有 dangling LIVE infra ref')
-  process.exit(1)
-}
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ caller repo baseline PASS')
 
 let ok = true
@@ -151,6 +151,16 @@ try {
     writeFileSync(target, `# Fixture\n- 出貨的 \`${shippedName}\` 在結束前要收據\n`)
     expectFace(label, fixture, expect)
     rmSync(fork, { recursive: true, force: true })
+  }
+  writeFileSync(target, '# Fixture\n')
+
+  // 指令範例用環境變數當資料夾(`node "$FLOW/x.mjs"`):工具在 → 綠,不在 → 照紅
+  const flowTools = join(fixture, 'packages/storybook-config/ui-flow-tools')
+  for (const [label, present, expect] of [['(v1) 環境變數資料夾:工具在', true, 'green'], ['(v2) 環境變數資料夾:工具不在', false, 'red']]) {
+    if (present) { mkdirSync(flowTools, { recursive: true }); writeFileSync(join(flowTools, 'fixture-flow-probe.mjs'), 'export {}\n') }
+    writeFileSync(target, '# Fixture\n```bash\nnode "$FLOW/fixture-flow-probe.mjs" "$GRAPH"\n```\n')
+    expectFace(label, fixture, expect)
+    rmSync(join(fixture, 'packages/storybook-config'), { recursive: true, force: true })
   }
   writeFileSync(target, '# Fixture\n')
 

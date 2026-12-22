@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「import `@qijenchen/design-system/src/**` 或 `/dist/**`」 sha:480ed6c4c496
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「import `@qijenchen/design-system/src/**` 或 `/dist/**`」
 // scripts/lint-ds-internal-imports.mjs — guard against importing DS internal paths
 //
 // Rule: consumer apps should only import from public DS surface:
@@ -12,6 +12,7 @@
 //
 // Pre-commit guard / CI check. Exits 1 on violation.
 
+import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname, relative, resolve } from 'node:path'
@@ -57,24 +58,40 @@ function workspaceFiles(top, nestedOutputs) {
 // Skip computed props, mutually exclusive branches and components from other libraries.
 const overlays = new Set(['DialogContent', 'SheetContent', 'PopoverContent', 'TooltipContent', 'DropdownMenuContent', 'DropdownMenuSubContent', 'ContextMenuContent'])
 const actions = new Set(['DialogFooter', 'PopoverFooter', 'SheetFooter', 'SurfaceFooter', 'BulkActionBar'])
+// Title rows are recognized by their public component. A hand-written <div> or
+// <header> row carries no such marker, so neither check below decides it.
+const titleRows = new Set(['ChromeHeader', 'SurfaceHeader', 'DialogHeader', 'DialogPaneHeader', 'SheetHeader', 'PopoverHeader', 'Toolbar'])
+const actionWrapper = /^(?:div|span|nav|section|ButtonGroup|Toolbar(?:Group|Item)?)$/
 const dropdownItem = /^DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)$/
 const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
+// Hand-made controls and dialogs (2026-12-22). Cheap text filters only decide whether to parse. The AST below decides.
+const handmade = [
+  /<(?:div|span|p|li|section|article|img|td)\b(?:[^>]|=>)*?\bonClick=/,
+  /<input\b/,
+  /[*＊]\s*(?:<\/span>\s*)?<\/(?:DS\.)?FieldLabel>/,
+  /DialogContent\b(?![\s\S]*(?:DialogTitle|DialogPaneHeader)\b)/,
+  /role=["'{]+(?:alert)?dialog\b/,
+]
+const textInputs = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number', 'date', 'time', 'datetime-local', 'month', 'week'])
 
 // Read real comment tokens only. A string, template, or JSX text is never a permit.
 // Only the matched reasons are reported to consumers.
 function uiExemptions(ts, source) {
   const markers = []
-  if (!source.text.includes('@footer-cancel-variant-ok') && !source.text.includes('@dropdown-item-control-ok')) return markers
+  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow)/.test(source.text)) return markers
   const seen = new Set()
   function read(start, end) {
     if (seen.has(start)) return
     seen.add(start)
     const comment = source.text.slice(start, end).replace(/\*\/$/, '')
+    // 整檔豁免照共用判法逐行判:註解的任一行開頭(可有 *),或緊接在另一個標記後面(同 eslint-plugin 的 class-string.js)
+    if (/^[ \t]*(?:\*[ \t]*)?(?:@[a-z][a-z0-9-]*[ \t]+)*@ds-misuse-allow:/m.test(comment.slice(2))) markers.push({ kind: 'ds-misuse-allow' })
     const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok)\b(.*)$/u.exec(comment.slice(2))
     if (match) markers.push({
       kind: match[1],
       line: source.getLineAndCharacterOfPosition(start).line + 1,
+      colon: match[2].startsWith(':'),
       reason: match[2].startsWith(':') ? match[2].slice(1).trim() : '',
     })
   }
@@ -98,7 +115,6 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   const footerUsage = markerPresent || content.includes('\\') ||
     (content.includes('@qijenchen/design-system') && /DialogFooter|SheetFooter/.test(content) && content.includes('</'))
   const localMenuReasons = content.includes('@dropdown-item-control-ok')
-  const globalMisuse = content.includes('@ds-misuse-allow:')
   const menuChecks = localMenuReasons || ((content.includes('\\') ||
     (content.includes('@qijenchen/design-system') && content.includes('DropdownMenu'))) &&
     (/\bas\b/.test(content) || content.includes('Switch') || content.includes('\\')))
@@ -106,7 +122,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
   const standalone = includeAdvisories && /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
-  if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') &&
+  if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') && !handmade.some(re => re.test(content)) &&
       (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
   const parse = text => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -221,6 +237,10 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     return unwrapValue(a.initializer ?? a)
   }
   const str = n => n && ts.isStringLiteralLike(n) ? n.text : null
+  // Class names a template literal always writes. A `${...}` part is unknown, so a name glued to it does not count,
+  // unless every branch is empty or starts with a space (`truncate${wide ? ' me-2' : ''}`).
+  const spaced = n => ts.isConditionalExpression(n) ? spaced(n.whenTrue) && spaced(n.whenFalse) : ts.isParenthesizedExpression(n) ? spaced(n.expression) : /^(?:\s|$)/.test(str(n) ?? '-')
+  const classText = n => n && ts.isTemplateExpression(n) ? n.templateSpans.reduce((text, span) => text + (spaced(span.expression) ? ' ' : '\u0000') + span.literal.text, n.head.text) : str(n)
   const findings = []
   function add(node, rule, fix, advisory = false) {
     if (advisory && !includeAdvisories) return
@@ -462,19 +482,33 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     if (ts.isReturnStatement(n)) return readDate(n.expression)
     if (!ts.isFunctionLike(n)) return ts.forEachChild(n, returnedDate)
   }
+  // Fragments and plain layout wrappers are transparent. Never merge conditional
+  // branches, or the narrow and wide copies of one action (hidden md:flex).
   function primaryButtons(n) {
-    // Shorthand fragments are transparent. Never merge conditional branches.
-    return n.children.flatMap(child => {
-      const c = unwrapValue(child)
-      if (!c) return []
-      if (ts.isJsxFragment(c)) return primaryButtons(c)
-      return name(c) === 'Button' && str(prop(c, 'variant')) === 'primary' ? [c] : []
+    const c = unwrapValue(n)
+    if (!c) return []
+    if (ts.isJsxFragment(c)) return c.children.flatMap(primaryButtons)
+    if (!opening(c)) return []
+    const tag = name(c) ?? opening(c).tagName.text
+    const cls = attr(c, 'className')
+    if (prop(c, 'hidden') || /(?:^|[\s:])hidden(?:\s|$)/.test(str(prop(c, 'className')) ?? '')) return []
+    if (name(c) === 'Button') return str(prop(c, 'variant')) === 'primary' ? [c] : []
+    if (!ts.isJsxElement(c) || !actionWrapper.test(tag ?? '') || (cls && str(prop(c, 'className')) === null)) return []
+    return c.children.flatMap(child => {
+      const render = tag === 'ToolbarItem' && unwrapValue(child)
+      return primaryButtons(render && ts.isArrowFunction(render) && !ts.isBlock(render.body) ? render.body : child)
     })
   }
+  // A component inside the text may already provide the full text.
+  const plainText = n => !ts.forEachChild(n, function other(c) {
+    const tag = opening(c)?.tagName
+    return Boolean(tag && !/^[a-z]/.test(tag.getText(source)) && name(c) !== '$icon') || ts.forEachChild(c, other)
+  })
   // BL-712. C26 also checks unbound snippets. Here use the actual DS binding,
   // resolve visible labels and guard the default only for ordinary text buttons.
   const exemptions = uiExemptions(ts, source)
   const markers = exemptions.filter(m => m.kind === 'footer-cancel-variant-ok')
+  const globalMisuse = exemptions.some(m => m.kind === 'ds-misuse-allow')
   const cancel = /^(?:Cancel|取消)$/i
   const attr = (n, key) => opening(n).attributes.properties.findLast(p => ts.isJsxSpreadAttribute(p) || p.name.text === key)
   function inline(n) {
@@ -599,12 +633,76 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       return
     }
   }
-  function visit(n, inRow = false, inCell = false) {
+  // Every tag drawn below this element. null = something here cannot be read (a call, {children}, a component of the app).
+  function drawnTags(n) {
+    const tags = []
+    let unknown = false
+    ts.forEachChild(n, function walk(c) {
+      if (ts.isJsxAttribute(c)) return
+      if (ts.isJsxExpression(c) && c.expression) {
+        const x = unwrapValue(c)
+        if (ts.isIdentifier(x) || (ts.isPropertyAccessExpression(x) && /children|content|body|render/i.test(x.name.text)) || (ts.isCallExpression(x) && !/\.map$/.test(x.expression.getText(source)))) unknown = true
+      }
+      if (opening(c)) {
+        const tag = opening(c).tagName
+        if (!name(c) && !/^[a-z]/.test(tag.getText(source))) unknown = true
+        tags.push(name(c) ?? tag.getText(source))
+      }
+      ts.forEachChild(c, walk)
+    })
+    return { tags, unknown }
+  }
+  const spread = n => opening(n).attributes.properties.some(p => ts.isJsxSpreadAttribute(p))
+  const swallowOnly = /^\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*(?:\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*)+\}?$/
+  function checkHandmade(n, tag) {
+    const raw = opening(n).tagName.getText(source)
+    if (tag === 'DialogContent' && ts.isJsxElement(n) && !spread(n) && !attr(n, 'aria-label') && !attr(n, 'aria-labelledby')) {
+      const { tags, unknown } = drawnTags(n)
+      if (!unknown && !tags.some(t => t === 'DialogTitle' || t === 'DialogPaneHeader')) {
+        add(n, 'dialog-title', '對話框要有 <DialogTitle>，讀屏才念得出它是什麼。畫面不顯示標題時用 VisuallyHidden 包住(dialog.spec.md「A11y 預設」)。')
+      }
+    }
+    if (tag === 'FieldLabel' && ts.isJsxElement(n)) {
+      const last = n.children.filter(c => !ts.isJsxText(c) || c.text.trim()).at(-1)
+      const text = last && (ts.isJsxText(last) ? last.text : ts.isJsxElement(last) && opening(last).tagName.getText(source) === 'span' ? captionParts(last) ?? '' : str(unwrapValue(last)) ?? '')
+      if (/[*＊]\s*$/.test(text ?? '')) add(n, 'label-required-star', '必填星號由元件畫。拿掉手打的 *，改寫 <Field required>(field.spec.md「Required 星號」)。')
+    }
+    if (tag || !/^[a-z]/.test(raw)) return
+    // A transparent input is the typing cell of a composed control (a tag field, a document title), not a bare field.
+    if (raw === 'input' && !spread(n) && !attr(n, 'ref') && !/(?:^|\s)bg-transparent(?:\s|$)/.test(attr(n, 'className')?.getText(source).replace(/[`"'{}]/g, ' ') ?? '') && !content.includes('fieldWrapperStyles')) {
+      const type = prop(n, 'type')
+      if (!attr(n, 'type') || textInputs.has(str(type))) add(n, 'raw-input', '文字輸入用 <Input>、<NumberInput> 或 <DatePicker>，有標籤時外面包 <Field>(build-ui-canonicals.md「Input 欄位」列)。')
+    }
+    if (/^(?:alert)?dialog$/.test(str(prop(n, 'role')) ?? '')) {
+      for (let p = n; p; p = p.parent) {
+        const cls = opening(p) ? classText(prop(p, 'className')) ?? '' : ''
+        if (/(?:^|\s)fixed(?:\s|$)/.test(cls) && /(?:^|\s)inset-0(?:\s|$)/.test(cls)) {
+          add(n, 'raw-dialog', '遮罩加對話框用 <Dialog> 與 <DialogContent>，焦點圈、Esc 與返回焦點由元件處理(build-ui-canonicals.md「確認對話框」列)。')
+          break
+        }
+      }
+    }
+    const click = prop(n, 'onClick')
+    if (click && /^(?:div|span|p|li|section|article|img|td)$/.test(raw) && !spread(n) &&
+        !attr(n, 'role') && !attr(n, 'tabIndex') && !attr(n, 'onKeyDown') && !attr(n, 'aria-hidden') &&
+        !swallowOnly.test(click.getText(source).trim())) {
+      // A wrapper around real controls or app components may only widen their hit area. Decide plain text and images only.
+      // `{view}` can hold anything, so a wrapper around it is not decided either.
+      const { tags, unknown } = drawnTags(n)
+      const text = raw === 'img' || (ts.isJsxElement(n) && n.children.some(c => ts.isJsxText(c) ? c.text.trim() : !ts.isJsxExpression(c) || c.expression))
+      if (text && !unknown && tags.every(t => t === '$icon' || /^(?:b|i|em|strong|span|p|img|br|small|h[1-6])$/.test(t))) {
+        add(n, 'click-without-button', '可點的東西要能用鍵盤按到。改用 <Button variant="text">，或整列可點時用 MenuItem 家族(product-ui-audit「Check 6.2」)。')
+      }
+    }
+  }
+  const reportedPrimary = new Set()
+  function visit(n, inRow = false, inCell = false, inTitle = false) {
     // JSX passed as props (e.g. startIcon) has its own contract, not that of the host.
     if (ts.isJsxAttribute(n)) {
       if (!n.initializer || !ts.isJsxExpression(n.initializer)) return
       inRow = false
       inCell = false
+      inTitle = false
     }
     if (cell(n)) inCell = true
     if (opening(n)) {
@@ -624,15 +722,23 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       }
       if (menuChecks) checkMenuControl(n, tag)
       if (menuOnly) return ts.forEachChild(n, child => visit(child))
-      if (ts.isJsxElement(n) && actions.has(tag)) {
-        const primary = primaryButtons(n)
-        if (primary.length > 1) add(primary[1], 'primary-per-action', '同一操作區只保留一個主要動作，其他按鈕使用次要樣式。')
+      checkHandmade(n, tag)
+      // button.spec.md: one primary per action area. Two sibling buttons in one plain row are the same area.
+      if (ts.isJsxElement(n) && !actions.has(tag) && !titleRows.has(tag) && actionWrapper.test(tag ?? opening(n).tagName.getText(source))) {
+        const row = n.children.filter(c => opening(c) && name(c) === 'Button').flatMap(primaryButtons)
+        if (row.length > 1 && !reportedPrimary.has(row[1]) && reportedPrimary.add(row[1])) add(row[1], 'primary-per-action', '同一操作區只保留一個主要動作，其他按鈕使用次要樣式。')
+      }
+      if (ts.isJsxElement(n) && (actions.has(tag) || titleRows.has(tag))) {
+        const slot = titleRows.has(tag) && prop(n, 'actions')
+        const primary = [...n.children, ...(slot ? [slot] : [])].flatMap(primaryButtons)
+        // A Toolbar inside a title row is the same action area. Report it once.
+        if (primary.length > 1 && !reportedPrimary.has(primary[1]) && reportedPrimary.add(primary[1])) add(primary[1], 'primary-per-action', '同一操作區只保留一個主要動作，其他按鈕使用次要樣式。')
       }
       if (overlays.has(tag) && str(prop(n, 'data-density'))) add(n, 'overlay-density', '浮層沿用觸發點密度，必要時只指定一個設計軸。')
       const asChild = prop(n, 'asChild')
       if (controlRows.has(tag)) inRow = Boolean(asChild && (ts.isJsxAttribute(asChild) || asChild.kind === ts.SyntaxKind.TrueKeyword))
       if (tag === 'ItemIcon' || tag === 'Button') inRow = false
-      const cls = str(prop(n, 'className')) ?? ''
+      const cls = classText(prop(n, 'className')) ?? ''
       const style = prop(n, 'style')
       const inline = style && ts.isObjectLiteralExpression(style) ? style.properties : []
       // BL-732. Inventory only. A literal does not imply occlusion or a blocked control.
@@ -651,6 +757,13 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       // A measurement in one cell must not exempt its siblings.
       if (inCell && (tag === 'TruncatedText' || tag === 'Tooltip' || tag === 'TooltipTrigger' ||
           (hasTruncationHook && prop(n, 'ref')))) inCell = false
+      if (titleRows.has(tag)) inTitle = true
+      else if (tag || !/^(?:div|span|section|p|h[1-6])$/.test(opening(n).tagName.text) || (hasTruncationHook && prop(n, 'ref'))) inTitle = false
+      // The title is a heading element or carries a title text style. Other text in the row is out of scope.
+      if (inTitle && /(?:^|\s)truncate(?:\s|$)/.test(cls) && !attr(n, 'ref') && plainText(n) &&
+          (/^h[1-6]$/.test(opening(n).tagName.text) || (/^(?:div|span|p)$/.test(opening(n).tagName.text) && /(?:^|\s)(?:font-medium|text-h[1-6])(?:\s|$)/.test(cls)))) {
+        add(n, 'truncated-label', '標題列的標題截斷時要能讀到全文。用 <TruncatedText display="block"> 包住標題文字(行內版放在區塊標題裡量不到有沒有截斷)。')
+      }
       if (inCell && ['span', 'div', 'p'].includes(opening(n).tagName.text) &&
           /(?:^|\s)truncate(?:\s|$)/.test(cls) && !prop(n, 'ref')) {
         add(n, 'truncated-label', '自訂儲存格截斷時要能讀到全文。純文字直接回傳值，或用 TruncatedText。')
@@ -663,7 +776,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
         }
       }
     }
-    ts.forEachChild(n, child => visit(child, inRow, inCell))
+    ts.forEachChild(n, child => visit(child, inRow, inCell, inTitle))
   }
   visit(source)
   for (const marker of markers) if (!marker.used) findings.push({
@@ -715,6 +828,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SCRIPT_PAT
     process.exit(2)
   }
 
+  // The CSS entry check ships with the product but nothing ran it, so a missing @source passed every gate (2026-12-22).
+  const entryArgs = [join(dirname(SCRIPT_PATH), 'verify-consumer-css-entry.mjs'), '--repo', resolve(parseRepoArgument(process.argv.slice(2)))]
+  const entry = spawnSync(process.execPath, entryArgs, { encoding: 'utf8' })
+  if (entry.status !== 0) console.error((entry.stderr || entry.error?.message || 'CSS entry check did not run').trimEnd())
+
   const review = new Map()
   for (const v of uiIssues.filter(issue => issue.advisory)) {
     const entry = review.get(v.rule) ?? { first: v, count: 0 }
@@ -738,6 +856,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SCRIPT_PAT
     process.exit(1)
   }
 
-  if (uiIssues.some(issue => !issue.advisory)) process.exit(1)
+  if (uiIssues.some(issue => !issue.advisory) || entry.status !== 0) process.exit(1)
   console.log(`✓ 0 DS internal import violations across apps/ + packages/`)
 }

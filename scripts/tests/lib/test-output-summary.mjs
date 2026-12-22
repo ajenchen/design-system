@@ -1,10 +1,6 @@
 // scripts/lib/output-summary.mjs 的判定表與對照組(BL-495)。不連網、不起瀏覽器,約 1 秒。
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「截斷是假陰性」 sha:2791591885b3
-// @implements-reviewed 2026-12-20: 這段又因 M20 那一列拿掉兩個沿革括號(開場固定載入 A6 超限,0.1.0-beta.168 合回點 mp-ci5)而變;「截斷是假陰性」那一句沒變,本測試的判定不用改
-// @implements-reviewed 2026-12-20: 這段因 M20 那一列 Sub-rule M33 的 Rule 句把「WARN + next-turn inject(stop_self_audit.sh Mechanism 11;提醒寫在功能狀態、下一回合注入,不需遙測)」改成「寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做」而變(機器只留 Mechanism 11b;0.1.0-beta.168 hook3b,BL-760);M10「截斷是假陰性」那一句沒變,本測試的判定不用改
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「截斷是假陰性」
 //   摘要不得截掉失敗行:20 筆已知紅的夾具形狀逐筆驗失敗行全保住,對照組「最後 5 行」看不到原因必紅。
-// @implements-reviewed 2026-12-15: 這段在 0.1.0-beta.165 合回 main 時因本分支 BL-494 甲(12 句寫明由哪支擋的句子搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向)而變;M10「截斷是假陰性」那句沒動,本檔判定不用改
-// @implements-reviewed 2026-12-15: M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變;「截斷是假陰性」那一句沒變,本測試的判定不用改
 // 20 筆真實紅輸出的逐筆量測在 governance/planning/2026-12-14-bl495-quiet-output-evidence.md;這裡是夾具版,守住同一組形狀。
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, rmSync } from 'node:fs'

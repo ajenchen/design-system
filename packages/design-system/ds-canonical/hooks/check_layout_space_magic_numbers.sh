@@ -15,11 +15,11 @@
 # 強制改 token OR 加 `// @layout-space-magic-ok: <rationale>` escape comment(per-line)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」 sha:f99b58b39c0a
-# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」 sha:53fd24674818
-# @implements-reviewed 2026-12-12: 「Main slot」的「整頁 404 / 403」補一句「主內容區只放它時 DS 自動擺、不傳 `placement`」(BL-392,empty.spec.md「垂直定位」);留白值不變(仍是無框靠上、上下各 2 × bottom),本檔引用的那一句一字未改,判定不用改
-# @implements packages/design-system/src/components/Chip/chip.spec.md#一排 assist chip(訊息附件以外) 「清單裡有不是 assist 的 Chip,照擋」 sha:adf2ae18953e
-# @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(canonical_micro_geometry.assist_chip_row 結構辨識),只補宣告;判定與測試不用改
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「`.css` 用同一份判定:同一塊宣告的 `display` / `align-items` / `gap` 先換成同義的 class 再判,同一個值不會在 `.tsx` 放行、在 `.css` 擋下。」
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」
+# @implements packages/design-system/src/components/Chip/chip.spec.md#一排 assist chip(訊息附件以外) 「清單裡有不是 assist 的 Chip,照擋」
+# @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Tag 與 Tag 之間：`gap-1`（4px）。產品程式寫入當下由 `check_layout_space_magic_numbers.sh` 認得這一種排法（直屬內容全是 Tag 的橫排，`src/tokens/utility-registry.json` 的 `canonical_micro_geometry.tag_row`）；同樣的 class 包別的內容照擋」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -58,7 +58,7 @@ FILE=$HOOK_FILE
 
 # Only check .tsx / .ts / .css in app code(也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
 # .css(2026-12-19,BL-713):產品樣式表的 @apply 與原生 padding / margin / gap 宣告,經 lib/_css_utility_view.sh 換成同義 utility 後
-# 交給下面同一條正規式判(不另寫 css 版);自訂屬性與 var() 值不換,Tailwind 主題入口檔(@theme / @import tokens)整份不判。
+# 交給下面同一條正規式判(不另寫 css 版);自訂屬性與 var() 值不換,Tailwind 設定區(@theme / @import / @source)不判、同一份檔的一般規則照判。
 # @replay-path-suffixes: .tsx .ts .css
 case "$FILE" in *.tsx|*.ts|*.css) ;; *) exit 0 ;; esac
 # Skip DS source (DS components have their own spacing logic via cva)
@@ -86,15 +86,29 @@ ESCAPE_MARKER='@layout-space-magic-ok:'
 # 豁免標記仍對原文判(下面逐行取 NEW_CONTENT 的原文)。
 MASKED_CONTENT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
   || governance_hook_integrity_fail 'layout-space comment mask failed'
+# 間距與結構判的原文:.tsx / .ts = 遮罩後的原文與原文;.css = 換算成同義 class 的那一份(宣告塊的 display / align-items / gap 一起),
+# 同一個值與 .tsx 同一份判定
+SPACING_VIEW=$MASKED_CONTENT
+GEOMETRY_TEXT=$NEW_CONTENT
 case "$FILE" in
   *.css)
-    # Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進來的範圍,入口檔不在內)
-    if printf '%s' "$MASKED_CONTENT" | governance_css_theme_entry "${TOOL:-}" "$FILE"; then exit 0; fi
-    MASKED_CONTENT=$(printf '%s' "$MASKED_CONTENT" | governance_css_utility_view) \
+    # 主題入口檔只略過 @theme / @import / @source,其餘一般規則照判(lib 的 governance_css_theme_mask)
+    SPACING_VIEW=$(printf '%s' "$MASKED_CONTENT" | governance_css_theme_mask | governance_css_utility_view --owner-class) \
       || governance_hook_integrity_fail 'layout-space css utility view failed'
+    GEOMETRY_TEXT=$SPACING_VIEW
+    ;;
+  *.tsx)
+    # style={{ padding: 16 }} 寫死的間距換成同義 utility 交給同一條判準(lib 的 governance_jsx_style_view);沒有 style 的檔不多開行程
+    case "$MASKED_CONTENT" in
+      *style*=*{*{*)
+        SPACING_VIEW=$(printf '%s' "$MASKED_CONTENT" | governance_jsx_style_view --spacing) \
+          || governance_hook_integrity_fail 'layout-space jsx style view failed'
+        [ "$SPACING_VIEW" = "$MASKED_CONTENT" ] || GEOMETRY_TEXT=$SPACING_VIEW
+        ;;
+    esac
     ;;
 esac
-governance_hook_grep_capture MAGIC_LINES 'layout-space matcher failed' "$MASKED_CONTENT" -nE \
+governance_hook_grep_capture MAGIC_LINES 'layout-space matcher failed' "$SPACING_VIEW" -nE \
   '\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|space-x|space-y|m|mx|my|mt|mb|ml|mr|ms|me)-(0\.5|[1-9][0-9]?(\.[0-9])?)\b|\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|m|mx|my|mt|mb|ml|mr|ms|me)-\[[0-9]+(\.[0-9]+)?px\]|(^|[^A-Za-z0-9_-])w-\[[0-9]+(\.[0-9]+)?px\]|\bgrid-(cols|rows)-\[[^]]*[0-9]+px[^]]*\]'
 
 # ── 幻覺 token 攔截(錨例 2026-07-08 WM 戰役:app 自創 var(--layout-space-distant) → CSS 未定義
@@ -144,7 +158,7 @@ MAGIC_LINES="$MAGIC_LINES_FILTERED"
 # never a window of N lines and never another element on the same line; BL-157 / BL-158). It also
 # requires every magic token on the line to be a registered gap-1/2 (or one registered spec
 # pattern's exact set), so an inline gap cannot hide p-/m-/space-* macro magic.
-MAGIC_LINES_FILTERED=$(governance_filter_canonical_micro_geometry "$NEW_CONTENT" "$MAGIC_LINES") \
+MAGIC_LINES_FILTERED=$(governance_filter_canonical_micro_geometry "$GEOMETRY_TEXT" "$MAGIC_LINES") \
   || governance_hook_integrity_fail 'layout-space canonical micro-geometry classification failed'
 MAGIC_LINES="$MAGIC_LINES_FILTERED"
 

@@ -9,11 +9,11 @@
 #      doc = docs/**/*.md or governance/overlay.md; node_modules / dist excluded; names only from the corpus.
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」 sha:7e3afe9d5fa3
-# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」 sha:d867267bb1f0
-# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」 sha:bfdef1483333
-# @implements packages/design-system/src/components/Columns/columns.spec.md#禁止事項 「**兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下」 sha:fd28be744943
-# @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」 sha:f5dfe7d5fbf8
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」
+# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」
+# @implements packages/design-system/src/components/Columns/columns.spec.md#禁止事項 「**兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下」
+# @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」
 
 set -uo pipefail
 QUALITY_HOOK_DIR=$(dirname "$0") || exit 70
@@ -82,7 +82,8 @@ BODY=$(perl -0777 -pe 's{\{/\*.*?\*/\}}{}gs; s{/\*.*?\*/}{}gs; s{^[ \t]*//.*$}{}
 add_violation() { VIOLATIONS="${VIOLATIONS}\n- $1"; }
 has_rationale() {
   local marker="$1"
-  grep -Eq "${marker}:[[:space:]]*.{8,}" "$FILE_PATH" 2>/dev/null
+  # 只認註解記號後面緊接的標記(BL-289);標記名一律帶 @,跟擋下時教的寫法一樣
+  grep -Eq "@${marker#@}:[[:space:]]*.{8,}" <<<"$MARKED"
 }
 
 # The deny-list stays in the runner-authenticated corpus. The fork builder mechanically rewrites
@@ -129,6 +130,8 @@ SHADCN_ALIASES=$(jq -er --arg owner "$CANONICAL_REGISTRY_OWNER" '
 # 逐行豁免(2026-11-27 r72;以前這條沒有任何出口):用到別名的每一行,同一行或上一行寫
 # `@shadcn-alias-ok: <理由>`(冒號後至少 8 個字,與本檔 has_rationale 同一個門檻)。判定照舊用去註解後的 BODY;
 # 豁免要「每一個用到該別名的程式行」都有標記才算,一行沒有就照擋(只出現在行尾註解、沒有程式行 = 不算豁免,照舊擋)。
+MARKED=$(governance_marker_view "$(cat "$FILE_PATH")" any-allow code-quality-allow overlay-handcraft-allow menu-item-handcraft-allow) \
+  || governance_hook_integrity_fail 'consumer quality exemption marker scan failed'
 CODE_MASKED=$(governance_mask_comments < "$FILE_PATH") \
   || governance_hook_integrity_fail 'consumer quality alias comment mask failed'
 # BL-626:整份名單逐行驗證。grep -F 將換行分隔的字串逐項搜尋,只省去全文沒有任何別名時的逐項掃描。
@@ -141,8 +144,8 @@ fi
 if grep -Fq -- "$SHADCN_ALIASES" <<< "$BODY"; then
   while IFS= read -r ALIAS; do
     if grep -Eq "(^|[^A-Za-z0-9_-])${ALIAS}([^A-Za-z0-9_-]|$)" <<<"$BODY"; then
-      ALIAS_EXEMPT=$(ORIG_PATH="$FILE_PATH" ALIAS_NAME="$ALIAS" perl -e '
-        open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
+      ALIAS_EXEMPT=$(ALIAS_NAME="$ALIAS" perl -e '
+        open(my $fh, "<&=", 5) or exit 3;
         my @orig = <$fh>; close $fh;
         my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
         my $alias = quotemeta $ENV{ALIAS_NAME};
@@ -155,7 +158,7 @@ if grep -Fq -- "$SHADCN_ALIASES" <<< "$BODY"; then
           $all = 0 unless $orig[$i] =~ $ok || ($i > 0 && $orig[$i - 1] =~ $ok);
         }
         print(($seen && $all) ? "exempt" : "");
-      ' <<< "$CODE_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality alias exemption parser failed'
+      ' <<< "$CODE_MASKED" 5<<< "$MARKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality alias exemption parser failed'
       [ "$ALIAS_EXEMPT" = exempt ] \
         || add_violation "shadcn compatibility alias ${ALIAS}; consume the direct design-system semantic token(真有理由:那一行或上一行寫 // @shadcn-alias-ok: <至少 8 個字的理由>)"
     elif [ "$?" -ne 1 ]; then
@@ -173,12 +176,14 @@ ANY_HITS=''
 [[ "$CODE_MASKED" != *any* ]] || ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
   open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
   my @orig = <$fh>; close $fh;
+  open(my $mark_fh, "<&=5") or exit 3;
+  my @marks = <$mark_fh>;
   my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
   my ($prev, $hit_count) = (0, 0);
   for my $i (0 .. $#orig) {
     my $line = $orig[$i];
     my $code = defined $masked[$i] ? $masked[$i] : "";
-    my $allow = $line =~ /any-allow:\s*.{8,}/; next if $line =~ /^\s*(\/\/|\*|\/\*)/;
+    my $allow = ($marks[$i] // "") =~ /\@any-allow:\s*.{8,}/; next if $line =~ /^\s*(\/\/|\*|\/\*)/;
     if (!$prev && !$allow && ($code =~ /(:\s*any\b|\bas\s+any\b|<any>|\bany\[\]|Record<[^,]+,\s*any>)/)) {
       print(($i + 1) . ":$line");
       $hit_count++;
@@ -186,15 +191,15 @@ ANY_HITS=''
     }
     $prev = $allow;
   }
-' <<< "$CODE_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality any parser failed'
+' <<< "$CODE_MASKED" 5<<< "$MARKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality any parser failed'
 [ -n "$ANY_HITS" ] && add_violation "TypeScript any without // any-allow: <specific rationale>: ${ANY_HITS//$'\n'/ | }"
 
 if quality_path_matches "$FILE_PATH" '\.tsx$'; then
   LINES=$(wc -l < "$FILE_PATH" | tr -d ' ') \
     || governance_hook_integrity_fail 'consumer quality line counter failed'
   if [ "${LINES:-0}" -gt 800 ]; then
-    FILE_HEAD=$(sed -n '1,20p' "$FILE_PATH")
-    if ! grep -Eq 'code-quality-allow:[[:space:]]*file-size[[:space:]]+.{8,}' <<<"$FILE_HEAD"; then
+    FILE_HEAD=$(sed -n '1,20p' <<<"$MARKED")
+    if ! grep -Eq '@code-quality-allow:[[:space:]]*file-size[[:space:]]+.{8,}' <<<"$FILE_HEAD"; then
       add_violation "tsx file has ${LINES} lines (>800) without a reasoned file-size exception(真有理由:檔案前 20 行寫 // code-quality-allow: file-size <至少 8 個字的理由>)"
     fi
   fi
@@ -277,7 +282,7 @@ fi
 # Bash 變數不含 NUL，以它分隔兩份原輸入。保留原本 here-string 給第二份的結尾換行。
 STRUCTURE='OK:'
 [[ "$BODY" != *SidebarFooter* && "$CODE_MASKED" != *-1/2* && "$CODE_MASKED" != *grid-cols-* ]] \
-  || STRUCTURE=$(printf '%s\0%s\n' "$BODY" "$CODE_MASKED" | ORIG_PATH="$FILE_PATH" python3 -S -c '
+  || STRUCTURE=$(printf '%s\0%s\n' "$BODY" "$CODE_MASKED" | python3 -S -c '
 import bisect, os, re, sys
 content, masked = sys.stdin.read().split("\0")
 account = re.compile(r"[Aa]ccount|[Ll]og\s?-?[Oo]ut|LogOut|[Ss]ign\s?-?[Oo]ut|SignOut|登出|個人資料|帳號")
@@ -302,7 +307,7 @@ print("DUP:" if header_account and footer_user and not multi_mode else "OK:", en
 #       父子靠開 / 關標籤配對(不跨 .map 回呼推算執行期的筆數:回呼裡只寫一個 w-1/2 元素不判 —— 認不出會有幾筆)。
 # 豁免:那一行或上一行(B 另認父元素那一行與它上一行)寫 `@columns-allow: <至少 8 個字的理由>`。
 # 零誤判界線:DS apps/template/src 實測 0 筆(2026-12-19);錨例 = 下游通知規則卡片(BL-724 evidence[0])兩個 w-1/2 → 擋。
-with open(os.environ["ORIG_PATH"], encoding="utf-8", errors="replace") as fh:
+with os.fdopen(5, encoding="utf-8", errors="replace") as fh:
     original = fh.read()
 half = re.compile(r"(?<![\w:/\[\]!-])!?(?:w|basis)-1/2(?![\w/-])")
 two = re.compile(r"(?<![\w:/\[\]!-])!?grid-cols-(?:2|\[(?:1fr_1fr|repeat\(2,[^\]\s\"\x27`]*\)|minmax\(0,1fr\)_minmax\(0,1fr\))\])(?![\w\[-])")
@@ -384,7 +389,7 @@ for m in two.finditer(masked):
     if allowed([line_of(m.start())]): continue
     hits.append("L%d %s 沒有窄寬退路" % (line_of(m.start()) + 1, m.group(0)))
 print(" | ".join(hits[:5]))
-' 2>/dev/null) \
+' 5<<< "$MARKED" 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality account/columns scanner failed'
 case "$STRUCTURE" in
   DUP:*|OK:*) ACCOUNT_DUP=${STRUCTURE%%:*}; HALVES=${STRUCTURE#*:} ;;

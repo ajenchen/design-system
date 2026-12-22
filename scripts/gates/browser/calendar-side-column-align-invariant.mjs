@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「**左欄的第一列與右邊工具列同一條中線;第一列是小月曆就對齊它的年月列**(兩種密度都成立)」 sha:70d69c8ebda4
-// @implements-reviewed 2026-12-10: 本段只把命名表那一列的「`CalendarNavigation`(‹ 今天 ›)」改成「`CalendarNavigation`(今天 ‹ ›)」(0.1.0-beta.162 預設工具列「今天」移到 ‹ 左邊,user 2026-12-10 要求);本檔判的是左欄第一列與工具列的中線對齊,與按鈕順序無關,判定不變
-// @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把第一行中線原則收成 element-anatomy.spec.md 一份正本;本段原句不動,只在頂部對齊那一格的第一句後多一句指向正本與本元件的錨線值:「同一條原則的正本 = `../../patterns/element-anatomy/element-anatomy.spec.md`」「第一行中線」;本檔宣告實作的句子一字未改,判定不用改(本檔逐字引用的那句未改)
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「**左欄的第一列與右邊工具列同一條中線;第一列是小月曆就對齊它的年月列**(兩種密度都成立)」
 /**
  * @gate-contract
  *   保證: 行事曆頁「左欄小月曆 + 右邊行事曆」並排時(2026-12-04 D15 乙;calendar-parts.spec.md「導覽小月曆」頂部對齊列),兩種密度(md / lg)都量

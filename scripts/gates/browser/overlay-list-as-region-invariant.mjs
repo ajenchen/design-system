@@ -25,15 +25,13 @@
  * domcontentloaded + 等根節點有子元素(等不到還 `.catch` 吞掉)+ 固定睡 140ms —— 那種寫法在 play 還沒把面板點開、
  * 或縮放進場動畫還在跑時就量,「沒看到面板」被讀成「沒有要量的東西」。原本任何一則載入失敗只記進「載入失敗 N 支」、
  * 照樣 exit 0;現在逐則點名、附同源 404 帳本,兩種跑法都 exit 1(不用 exit 2:gate-selftest-meta 在 2026-09-25 修正前把 2 讀成「略過」)。
- * @implements-reviewed 2026-12-11: BL-410 —「List-as-region」段第 1 條改成「列的左右內距在清單容器設一次」(Command `gutter="surface"`,指向 item-anatomy.spec.md
  *   「Token: `--item-px`」),刪掉單列 className 覆寫範例、第 3 條拿掉 rounded-md;本檔引的第 2 條兩句一字未改,量的仍是列前緣 = 標題左緣,判定不用改
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」 sha:bf1eaf9d308b
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」 sha:bf1eaf9d308b
- * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),overlay-surface.spec.md#List-as-region 規範字沒變,判定不用改;改到的字:「預設:浮層的 body 是一份可選清單 → 走選單列(user 拍板;原話(逐字)」「我是覺得若 modal 內的內容本質跟 select menu 一樣都是在做類似的事情的話（選擇某個東西的值），那應該預設是選單吧？至於欄位顯示的部分，我覺得也是選單」「,2026-09-16 22:37 對話紀錄 b1e3fe19 第 150794 行,回的是」「篩選面板要不要換成選單列」「;規格原記 2026-09-17)」「**選取類浮層的 footer 內容順序**(2026-09-17 AI 提的方案 A、user 選定〔UD-H15〕,原話(逐字)」「選A,然後不用計數，因為field control 內可以一目了然數目」「,登記簿 UD-H15,對話紀錄 b1e3fe19 訊息 04099c97):左側依序放**操作選取**的按鈕(全選 / 取消全選、重設),」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -113,7 +111,7 @@ try {
         })
       } catch (error) {
         if (!(error instanceof StoryRenderInstrumentError)) throw error
-        instrumentFailures.push({ story: s.id, detail: error.detail })
+        instrumentFailures.push({ story: s.id, message: error.message })
         console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
         continue
       }
@@ -123,7 +121,7 @@ try {
       for (const f of found?.findings ?? []) bad.push({ ...f, story: s.id, name: s.name })
     } catch (error) {
       // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-      instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+      instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
       console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
     }
     if (scanned % 250 === 0) console.error(`… ${scanned}/${stories.length} 支掃完`)
@@ -142,7 +140,7 @@ console.log(`列前緣沒對齊標題:${bad.length} 筆`)
 // 儀器失效優先於任何裁決(兩種跑法都一樣):沒量到的 story 不得被讀成「列都對齊」,也不得被讀成「對照組抓到了」
 if (instrumentFailures.length) {
   console.error(`\n✗ 儀器失效:${instrumentFailures.length} 支 story 沒量到 —— 這不是產品裁決(元件不一定有問題),但這一趟不能算通過:`)
-  for (const f of instrumentFailures) console.error(`  - ${f.story}:${f.detail}`)
+  for (const f of instrumentFailures) console.error(`  - ${f.message}`)
   if (instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) console.error(`  已達 ${MAX_INSTRUMENT_FAILURES} 支,停止掃描(還有 ${stories.length - scanned} 支沒掃)—— 建置很可能整體壞了`)
   const missing = [...new Set(server.notFound)]
   if (missing.length) console.error(`  同源 404 帳本:${missing.join(', ')}`)

@@ -41,7 +41,7 @@ benchmark:
 只有 **view ↔ edit 二態**(hover / focus-visible 是 view 的子態,非第三態);與 DataTable cell 是同一份「就地編輯 host」語義(`../Field/field-controls.spec.md`「軸二 就地編輯 host」段)。
 
 **退出 edit 態(focus 分流)**:
-- **滑鼠 blur**(點外面)→ `commit`(草稿有變更才觸發 `onCommit`),**焦點刻意不送回**——回到純 view,不搶焦。**宿主卸載時仍在編輯 = 以草稿提交**(2026-11-25,【AI 推導】;來源 `../Calendar/calendar.spec.md`「點外面」(1)「浮層卸載前草稿一定已經提交」):宿主(Popover / Dialog / 詳情面板)在編輯中被拿掉,不論怎麼拿掉 —— 整棵子樹被移走(即時同步把這一筆移走、錨點那一列不在了)、由程式關閉(產品自己的快捷鍵)—— 照「滑鼠 blur」結算:草稿有變更才觸發 `onCommit`、焦點不送回。已按 Esc 取消的不提交;已 Enter / blur / 點外面結算過的不重複提交。被拿掉的輸入框不發 blur、也沒有 pointerdown,所以這一條要由 InlineEdit 自己在卸載時結算。閘:`inline-edit.stories.tsx`「浮層卸載時提交草稿」(test-only,play 斷言 `onCommit` 剛好一次、值 = 草稿;CI 由 `scripts/gates/browser/story-demo-focus-invariant.mjs` 跑每則 play)。
+- **滑鼠 blur**(點外面)→ `commit`(草稿有變更才觸發 `onCommit`),**焦點刻意不送回**——回到純 view,不搶焦;點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)。**宿主卸載時仍在編輯 = 以草稿提交**(2026-11-25,【AI 推導】;來源 `../Calendar/calendar.spec.md`「點外面」(1)「浮層卸載前草稿一定已經提交」):宿主(Popover / Dialog / 詳情面板)在編輯中被拿掉,不論怎麼拿掉 —— 整棵子樹被移走(即時同步把這一筆移走、錨點那一列不在了)、由程式關閉(產品自己的快捷鍵)—— 照「滑鼠 blur」結算:草稿有變更才觸發 `onCommit`、焦點不送回。已按 Esc 取消的不提交;已 Enter / blur / 點外面結算過的不重複提交。被拿掉的輸入框不發 blur、也沒有 pointerdown,所以這一條要由 InlineEdit 自己在卸載時結算。閘:`inline-edit.stories.tsx`「浮層卸載時提交草稿」(test-only,play 斷言 `onCommit` 剛好一次、值 = 草稿;CI 由 `scripts/gates/browser/story-demo-focus-invariant.mjs` 跑每則 play)。
 - **Enter**(鍵盤)→ `commit`,**焦點送回 view 按鈕** + focus-visible 顯藍框(鍵盤焦點不遺失)
 - **Esc**(鍵盤)→ `cancel`(放棄草稿還原 view 態,不 commit),焦點同送回 view 按鈕。**編輯中是焦點所在控件自己的一層**(2026-10-01):放在 Dialog / Sheet / Popover 裡第一下 Esc 只取消編輯、浮層不關,第二下才關(`../Field/field-edit-keys.ts` `editSettleKeyProps` 掛 `data-escape-layer`;規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」)。LinkInput 2026-10-01 起同一支結算 helper(Enter / Esc 後焦點給鉛筆,同本條分流)。**自訂 `renderEdit` 也是這一層**(2026-11-25,【AI 推導】;來源 `../Calendar/calendar.spec.md`「Esc(一次少一層)」):預設的 Input / Textarea 由 `editSettleKeyProps` 宣告;自訂控件(Select / DatePicker / Combobox …)不認得 InlineEdit 的 `cancel`,改由**編輯容器**宣告這一層並收這一下 —— consumer 不用在 `renderEdit` 自接 Esc。一下只少一層:控件自己的彈出層(選單 / 日曆)開著時,這一下只關彈出層、草稿不動、仍在編輯;控件自己還宣告了更內層(可打字 DatePicker 有打了還沒存的字)時先給它;都沒有了才取消編輯。閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` E-inline-edit-custom(Dialog 裡 renderEdit = Select:關選單 → 取消編輯 → 關對話框,三下)、F-inline-edit-enter-focus(不開選單:進編輯焦點在控件上 → 取消編輯 → 關對話框,兩下)、E-inline-edit-custom-date(renderEdit = 可打字 DatePicker,焦點留在輸入框:打了字 → 關日曆 → 還原草稿 → 取消編輯 → 關對話框,四下;沒打字 → 關日曆 → 取消編輯 → 關對話框,三下 —— 編輯容器「就近的那一層才收」「Radix 已用掉的不取消」兩道判斷各守一段;Select 那兩列沒有一下 Esc 要它們擋,拿掉照綠)。
 - 分流理由:鍵盤路徑需焦點連續(a11y);滑鼠 blur = 使用者意圖已在別處,強拉焦點回來是搶焦。`focus-visible` 保證只有鍵盤路徑顯藍框。
@@ -159,7 +159,9 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 
 ## 空值
 
-`value` 為空字串 / null(或空陣列)時,view 態顯示 `placeholder`(若有)+ `text-fg-muted`;無 placeholder 則空白。**傳了 `renderRead` 也一樣**:空值不呼叫 `renderRead`,照這一條畫(2026-12-01,BL-105;修前委派路徑直接 `renderRead(空值)`,委派控件畫自己的空樣子、placeholder 不出 —— 下游只好「有值才傳 renderRead」繞過,現在可以拿掉;閘 `scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs`)。edit 態進入時草稿初值 = 空字串,顯示空 input。（不用唯讀展示語言的半形 `-` dash——InlineEdit 是可編輯欄位,空值 = 「還沒填、點來填」,dash 是唯讀展示語言。）
+`value` 為空字串 / null(或空陣列)時,view 態顯示 `placeholder`(若有)+ `text-fg-muted`;無 placeholder 則空白。**傳了 `renderRead` 也一樣**:空值不呼叫 `renderRead`,照這一條畫(2026-12-01,BL-105;修前委派路徑直接 `renderRead(空值)`,委派控件畫自己的空樣子、placeholder 不出 —— 下游只好「有值才傳 renderRead」繞過,現在可以拿掉;閘 `scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs`)。edit 態進入時草稿初值 = 空字串,顯示空 input。（可以改的時候不用唯讀展示語言的半形 `-` dash——空值 = 「還沒填、點來填」。）
+
+**鎖定(`editable={false}`)的空值是另一種**:點不進去、不能填,所以不顯示 placeholder,照 Field 家族「不可編輯」的空值畫 `-` + `text-foreground`(`../Field/field-controls.spec.md`「null / undefined 值」,同一支 `useFieldEmptyDisplay()`),傳了 `renderRead` 也一樣。
 
 ## 驗證
 
@@ -193,7 +195,7 @@ InlineEdit 是 **composite 編排層**(view 對齊盒 + 隱形 Pressable + 動�
 - ❌ view 態 hover 用邊框——用 `bg-neutral-hover` 背景 tint(本元件檢視態滑過用底色;DataTable 可編輯格用外框,意思同為「可以改值」,見「常見誤解」第 1 條)
 - ❌ edit 態手刻 input chrome——用 Field 控件（預設 `<Input>`)
 - ❌ 用 InlineEdit 包 DataTable 密集可編輯格——用 naked cell
-- ❌ 空值顯示唯讀展示的半形 `-` dash——InlineEdit 是可編輯欄位,空值 = placeholder 或空白
+- ❌ 可以改的時候,空值顯示唯讀展示的半形 `-` dash——空值 = placeholder 或空白;鎖定(`editable={false}`)才是 `-`(見「空值」)
 - ❌ view 態語意標籤用 heading 時把它塞進 button——用隱形 Pressable 疊加,保留文件大綱
 - ❌ 用 disabled / 灰化表達鎖定——就地編輯無 disabled 態,鎖定 = `editable=false` 純 view 無入口、不灰化(見「editable 閘」)
 - ❌ 有就地編輯的區塊裡直接寫 `<Control mode="view">` / `<Field mode="view">` 放不能改的值——一律 `editable=false`(`mode="view"` 只出現在 `renderRead` 裡;見「editable 閘」)

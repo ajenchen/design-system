@@ -1,11 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#2. AgentPanelHeader 「**固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失」 sha:e032a93d2080
-// @implements-reviewed 2026-12-12: 「2. AgentPanelHeader」只更正其餘 ChromeHeader 消費者的列舉:舊版「(Dialog / AppShell)」改成「Dialog 的標頭是 SurfaceHeader,不在這一家」並列 Sidebar / AppShell / FileViewer(BL-382 稽核 L-34);固定 anatomy 那一句一字未改,判定不用改
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「`+`(`onAddAttachment` 必填)恆渲染」 sha:8d6ce4be47d7
-// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-panel.spec.md#7. AgentPromptInput 規範字沒變,判定不用改;改到的字:「分工:輸入中 Tag(可 dismiss)、送出後 Chip assist 視覺(2026-09-01 原記拍板之本家族分工;最接近的是 user 問句」「Bubble 內的附件是chip component你應該有認出來吧？」「(2026-09-01,對話紀錄 b1e3fe19 第 49667 行)與」「prompt input的附件tag都應該要有x吧?」「(2026-09-02,第 55233 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;送出後用 Chip 這一半有 user 2026-09-02 原話」「我就是要用chip在此」「,登記簿 UD-I08)。」
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**禁以「callback 有無」當渲染閘**」 sha:2392c7369504
-// @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「機械=`scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`(必填 + 無閘兩層)」 sha:c47a80dba104
-// @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#2. AgentPanelHeader 「**固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「`+`(`onAddAttachment` 必填)恆渲染」
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**禁以「callback 有無」當渲染閘**」
+// @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「機械=`scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`(必填 + 無閘兩層)」
 // agent-panel-fixed-anatomy-invariant — 防「固定 anatomy 因缺 callback 而消失」復發
 //
 // 不變式(2026-09-02;user 抓「有的面板沒有 +/×/chevron/加附件」根因=以 callback 有無決定渲染):
