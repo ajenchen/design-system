@@ -221,6 +221,38 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 閘:`scripts/gates/browser/layer-order-invariant.mjs` —— S 靜態:全 DS 每一處 z 值(utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、`style.zIndex =`、`setProperty('z-index', …)`、字串與樣板裡的 CSS `z-index:`、沒寫 `zIndex` 的 `<DragOverlay>`)都登記在本表、成員與值都還在用(不過期)、全域列遞增、局部數字 ≤ 20、局部的非數字值只能是閘 D 量過的變數或已知有界的運算式(`CONTAINED_LOCAL`)、拖曳影像 > Tooltip > Toast > 第 3–7 列(表上的值;AI agent 浮層遮罩夾在並存 modal 與 AI agent 浮層之間)、`<DragOverlay>` 只寫在 `lib/drag-overlay-portal.tsx`(S6);R 真建置:A 入口鈕提示、B Dialog 裡的提示蓋在 Toast 上,C Toast 蓋在一般 Dialog 與 AI agent 浮層上,D 每一顆用變數疊放的頭像 / Tag(Combobox 檢視 / 唯讀 / 停用 / 編輯、AgentPanel 附件列、PeoplePicker 頭像堆疊、DataTable 標籤格),所在那一列都自成疊放脈絡,E 並存 modal 的本體(Dialog 與 FileViewer 傳 `persistentElements`)是 `z-40`、一般 FileViewer 是 `z-50`,F 對話框裡拖一列:拖影掛在 `body` 底下,蓋在 Toast 那一層上,也沒被對話框裁掉;`--selftest` 注入未登記的值、未登記的檔、打亂的表(含拖曳影像壓到 Tooltip 之下)、局部列塞沒量過的變數、同一個未登記值換六種非 utility 寫法、未登記的檔放沒寫 `zIndex` 的 `<DragOverlay>`、元件裡直接寫 `<DragOverlay>`(S6)、把 Toast 釘回 sonner 的 `999999999`、把 Toast 壓到 `44`、在頁面上拿掉 Tag / 頭像列的 `isolate`、把並存 FileViewer 的本體改回 `z-50`、把拖影搬回對話框裡(F),各自必紅。
 
+## 產品怎麼寫疊放(2026-12-22)
+
+上面那張表管 DS 自己的程式。這一段給產品用。user 2026-12-22 決定,原話:「第四題可以照你建議，但消費者要有足夠的客製化空間」。他同意的建議是:「同一塊內容裡的小疊放可以自己寫；蓋住整頁的只能用 DS 浮層元件」。
+
+| 你要做的 | 怎麼寫 |
+|---|---|
+| 同一塊內容裡疊幾層:角標、固定表頭、插入線、卡片上的遮罩 | 外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內 |
+| 浮在頁面上、在所有浮層底下:自己的懸浮按鈕、固定工具列 | `fixed` 或 `sticky`,配 20 以內的值 |
+| 蓋住整頁:選單、面板、對話框、教學 | 放進 `Popover`、`Dialog`、`Sheet`、`DropdownMenu`、`HoverCard`、`Coachmark`。裡面的內容和疊放完全自由,只有它在整頁排第幾層由 DS 管 |
+| 拖曳時跟著指標的影像 | dnd-kit 的 `<DragOverlay>`,用它的預設值 `999`(上表第 10 列) |
+| 上面都不合用,真的要自己蓋整頁,例如全頁編輯器 | 照上表挑一個值,在那一行或上一行寫 `@layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>`,檢查就放行 |
+
+```tsx
+// 同一塊裡自由疊:外面有 isolate,99 只在這張卡裡比大小
+<div className="relative isolate">
+  <img … />
+  <span className="absolute right-0 top-0 z-[99]">新</span>
+</div>
+
+// 例外:寫理由就放行
+// @layer-allow: 全頁編輯器要蓋過 AI agent 浮層,又要讓 DS 的選單開在上面
+<div className="fixed inset-0 z-[46] bg-canvas">…</div>
+```
+
+- **`isolate` 為什麼夠用**:它讓裡面的數字只在裡面比大小,再大也蓋不到外面的選單。外層已經是 `fixed`、`sticky` 或有自己的 z 值時,效果相同,不用再加。
+- **經 portal 掛出去的不算在容器裡**:`createPortal` 的內容會離開外層,照「蓋住整頁」那一列。
+- **別改 DS 浮層自己的層級**:`<PopoverContent className="z-[70]">` 會打亂整頁的順序。一定要改就寫 `@layer-allow:` 理由。
+
+世界級做法相近:Atlassian 的 [`no-global-z-index`](https://atlassian.design/components/eslint-plugin-design-system/usage) 不准寫 10 以上,全頁的順序交給浮層元件;MUI 的 [z-index 表](https://mui.com/material-ui/customization/z-index/) 也把整頁的層級集中在一處。本 DS 比 Atlassian 寬:有 `isolate` 就不限數字,寫了理由也放行。
+
+閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C32(寫入當下與 `npm run governance:check` 同一支)。只看寫死的數字;用變數算出來的值不判。
+
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。

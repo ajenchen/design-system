@@ -24,6 +24,8 @@
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」
+# @implements packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放 「外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內」
+# @implements packages/design-system/src/tokens/motion/motion.spec.md#產品怎麼寫動效 「產品可以自己做任何轉場和動畫。只有一條規則:時間用 DS 的值。」
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -310,6 +312,46 @@ VIOLATIONS=""
 # Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,不改字)
 R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0-9]|\bshadow-(sm|md|lg|xl|2xl)\b'
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
+# C32 疊放層級:只擋「自己排到整頁那一層」(2026-12-22,BL-732;user 原話「第四題可以照你建議，但消費者要有足夠的客製化空間」)。
+# C33 動畫時間:只擋「DS 沒有的時長」(同一天、同一則原話;跟 C32 走同一支函式、同一次啟動)。
+# 局部疊放、浮層裡面的疊放、DS 出貨的時長都放行。判法住 lint-ds-internal-imports.mjs 的
+# findLayerMotionIssues(.tsx / .ts / .css 同一支);時長的允許值從已安裝的 DS 現讀。片段看不到外層容器,留給整檔重播判。
+R3_LM_RE='z-\[?(2[1-9]|[3-9][0-9]|[0-9]{3,})|z-?[iI]ndex[^0-9a-zA-Z]{1,6}(2[1-9]|[3-9][0-9]|[0-9]{3,})|duration-\[?[0-9.]|(transition|animat)[^;]*[0-9]m?s'
+_r3_layer_motion() {
+  if [ "$TOOL" != Write ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != runner-v1 ]; then return; fi
+  grep -qE "$R3_LM_RE" <<<"$JSX_RULE_MASKED" || return 0
+  local corpus project result src="" cand kind line detail text page="" own="" motion=""
+  corpus=$(governance_corpus_root) || governance_hook_integrity_fail 'C32 corpus unavailable'
+  project=$(governance_project_root) || governance_hook_integrity_fail 'C32 project unavailable'
+  for cand in "$project/node_modules/@qijenchen/design-system/src" "$project/packages/design-system/src" "$(cd "$(dirname "$0")/../../src" 2>/dev/null && pwd -P)"; do
+    if [ -n "$cand" ] && [ -f "$cand/tokens/motion/motion.css" ]; then src="$cand"; break; fi
+  done
+  if [ -z "$src" ]; then
+    printf '🚨 GOVERNANCE_INTEGRITY: C33 量不到 —— 找不到已安裝的 DS(node_modules/@qijenchen/design-system/src),動畫時長讀不到;先 npm install 再寫:%s\n' "$FILE" >&2
+    exit 70
+  fi
+  result=$(cd "$project" && printf '%s' "$LINE_CONTENT" | R3_DS_SRC="$src" GOVERNANCE_CORPUS_ROOT="$corpus" \
+    node -- "$(cd "$(dirname "$0")" && pwd -P)/lib/tsx-governance-analysis.mjs" consumer-layer-motion "$FILE") ||
+    governance_hook_integrity_fail 'C32 layer and motion classifier failed'
+  [ "$result" = clean ] && return 0
+  while IFS=$'\t' read -r kind line detail text; do
+    case "$kind:$detail" in
+      layer:page) page="${page:+$page;}第 $line 行 $text" ;;
+      layer:own:*) own="${own:+$own;}第 $line 行 <${detail#own:}> 的 $text" ;;
+      motion:*) motion="${motion:+$motion;}第 $line 行 $text(${detail})" ;;
+      *) governance_hook_integrity_fail 'C32 classifier returned an invalid row' ;;
+    esac
+  done <<<"$result"
+  if [ -n "$page" ]; then
+    VIOLATIONS="${VIOLATIONS}  - 這一層會跟整頁比高低($page)→ 三選一:(a) 只在同一塊內容裡疊 → 外層容器加 isolate,裡面幾層、多大的數字都行(或直接用 20 以內);(b) 要蓋住整頁 → 放進 DS 的 Popover / Dialog / Sheet / DropdownMenu / Coachmark,裡面內容自由;(c) 真的要自己蓋整頁 → 在那一行或上一行寫註解 @layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>(elevation.spec.md「產品怎麼寫疊放」)\n"
+  fi
+  if [ -n "$own" ]; then
+    VIOLATIONS="${VIOLATIONS}  - 改了 DS 浮層自己的層級($own)→ 拿掉這個 z,DS 已經排好;一定要改 → 在那一行或上一行寫註解 @layer-allow: <要蓋過什麼、為什麼>(elevation.spec.md「產品怎麼寫疊放」)\n"
+  fi
+  if [ -n "$motion" ]; then
+    VIOLATIONS="${VIOLATIONS}  - 動畫時間不是 DS 的值($motion)→ 改成 duration-[var(--motion-duration-overlay)](小東西出現 / 換樣子)、--motion-duration-disclosure(原地展開收合)或 --motion-duration-surface(大面板);CSS 與 style 直接寫 var(--motion-duration-…)。三個都不合用 → 在那一行或上一行寫註解 @motion-allow: <為什麼要這個時間>(motion.spec.md「產品怎麼寫動效」)\n"
+  fi
+}
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
 # 換成 text-[值] 接在同一行再判(var() 值與自訂屬性不換)。其餘 pattern 都是 JSX 寫法,.css 不適用。
 # Tailwind 設定區(@theme / @import / @source)不判,同一份檔的一般規則照判(lib 的 governance_css_theme_mask)。
@@ -329,6 +371,7 @@ if [ "$R3_CSS" = 1 ]; then
   if grep -qE "$R3_P8_RE" <<<"$R3_CSS_VIEW"; then
     VIOLATIONS="${VIOLATIONS}${R3_P8_MSG}"
   fi
+  _r3_layer_motion
   _r3_emit_and_exit
 fi
 
@@ -1542,6 +1585,7 @@ if echo "$FILE" | grep -qE '\.stories\.tsx$'; then
   done
 fi
 
+_r3_layer_motion
 _r3_emit_and_exit
 exit 0
 }

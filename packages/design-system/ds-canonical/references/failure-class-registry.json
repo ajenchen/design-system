@@ -2067,6 +2067,8 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/tokens/motion/motion.spec.md#產品怎麼寫動效(2026-12-22)","sha":"b7cd5559bf96","rest":true,"reason":"新的一段。「user 2026-12-22 決定,原話:」「他同意的建議是:「動畫時間用 DS 定義的值」。」是出處;「| 情境 | 時間 | 曲線(建議,不檢查) |」的曲線與哪個情境配哪個時間是建議,user 只核准時間要用 DS 的值,不當成錯;「產品可以自己做任何轉場和動畫。」「只有一條規則:時間用 DS 的值。」由 C33 判;減少動態由 lint:imports 的提示提醒"},
+  {"ref":"packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放(2026-12-22)","sha":"ca70b5e66ac0","rest":true,"reason":"新的一段。「上面那張表管 DS 自己的程式。」「這一段給產品用。」是適用範圍,「user 2026-12-22 決定,原話:」是出處,都不是判定;表裡「外層容器加 `isolate`,裡面幾層、多大的數字都行」「沒有 `isolate` 就用 20 以內」「別改 DS 浮層自己的層級」「經 portal 掛出去的不算在容器裡」與 `@layer-allow:` 都由 C32 判,兩面對照在 test-setup-governance.mjs 與 test_check_consumer_ds_primitive_misuse.sh"},
   {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併(formatRange)","sha":"50dde31c3d9b","rest":true,"reason":"「各自截斷、空的那端照 `../Field/field-controls.spec.md`」取代「空的那端顯示 placeholder」與「結束端 placeholder」,由範例 date-picker.stories.tsx RangeOneEndEmpty 的 play 守,弄壞會紅;合併寫法的判定表照舊守得住"},
   {"ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層(2026-10-01;AI 推導,待辦總帳 N68)","sha":"40ff3f7ac609","rest":true,"reason":"文字收斂:改後「`(例:Select 沒有這個參數)時,進編輯由 Inline」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#Size","sha":"fb034f8a0028","reason":"補上 user 定的用法「以及主內容區裡的 tabs」;選哪一檔要看用在哪,靠人判"},
@@ -3423,7 +3425,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#When to invoke","sha":"4df426db102b","reason":"「寫「c. d. e.」 候選清單」只拿掉當時的例子;何時叫由 AI 判"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#/propose-options — 提案前自檢","sha":"83b5f4630079","reason":"標題去掉題數,質問的原話移到「目的」當依據;對話裡的提案沒有事件可掛,靠 AI 在提案當下跑"},
   {"ref":"packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Dim 7 — D6 設計原則自檢(consumer 是否牴觸 DS canonical)","sha":"a9a2a30f3bf8","reason":"加「D6e predicate 自測」;拿範例走一次決策樹要讀內容"},
-  {"ref":"packages/design-system/ds-canonical/skills/ux-audit/SKILL.md#Phase 4 — Animation / interaction canonical","sha":"6f6f99ef8591","reason":"Zoom step 改成「元件 spec 有定的照 spec」,區間只住 visual-checklist;由稽核的人逐項看"},
+  {"ref":"packages/design-system/ds-canonical/skills/ux-audit/SKILL.md#Phase 4 — Animation / interaction canonical","sha":"bee78964444a","reason":"第 1 點「照 `tokens/motion/motion.spec.md`「產品怎麼寫動效」的情境表」的時長由 C33 判;「確認播放時不擋輸入」與這一段其餘各點要在跑起來的畫面上看,稽核時由執行者判,仍只有文字"},
   {"ref":"packages/design-system/ds-canonical/skills/ux-audit/SKILL.md#觸發時機(對齊 shared governance 稽核 canonical)","sha":"dc734239a9fc","reason":"什麼時候跑由 AI 照情境判;產品 demo 前那一列 2026-12-22 補回,產品端只有這裡寫"},
   {"ref":"packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#觸發時機(對齊 shared governance 稽核 canonical)","sha":"0b0718344c63","reason":"什麼時候跑由 AI 照情境判;產品 demo 前那一列 2026-12-22 補回,產品端只有這裡寫"},
   {"ref":"packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 6 — Self quality-gate(exit check)","sha":"3e66a1a7ace7","reason":"加「照下表回對應階段修」的對照表;回哪一階段由 AI 照發現判"},

@@ -322,7 +322,7 @@
     {
       "id": "elevation-layer",
       "dimension": "層級",
-      "invariant": "陰影只用 elevation token、疊放順序只照 z-index 層級表(浮層走 Portal),產品不自訂層級",
+      "invariant": "陰影只用 elevation token;同一塊內容裡自由疊放,蓋住整頁的層級只用 DS 浮層或寫理由",
       "claim": {
         "files": [
           "/tokens/elevation/"
@@ -352,6 +352,14 @@
           ]
         },
         {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C32",
+          "note": "z-50 / z-[…] / zIndex / z-index:沒有 isolate 圈住又超過 20 → 擋,有理由放行(BL-732)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
           "kind": "ds-api",
           "ref": "浮層元件自己走 Portal 與層級表(Dialog / Popover / DropdownMenu / Tooltip)",
           "covers": [
@@ -361,10 +369,10 @@
       ],
       "gaps": [
         {
-          "what": "JSX 中部分固定 z-index 僅提示。產品可用範圍尚待確認，需實測堆疊順序與遮擋。",
-          "item": "BL-732",
-          "defended": "none",
-          "screenProbe": "\\b(?:fixed|absolute|sticky)\\b|\\bz-(?:\\d+|\\[)|\\bz-index\\s*:"
+          "what": "用變數或程式算出來的 z 值看不出多大,不判",
+          "reason": "靜態讀不到執行期的值;真實產品 2026-12-22 掃到 0 處",
+          "defended": "partial",
+          "screenProbe": "\\bz-\\[var\\(|\\bzIndex:\\s*[a-zA-Z]"
         }
       ],
       "screenProbe": "\\bshadow-|\\bz-(?:\\d|\\[)"
@@ -1103,7 +1111,7 @@
     {
       "id": "motion",
       "dimension": "動態",
-      "invariant": "動畫時長與曲線只用 motion token,並尊重 prefers-reduced-motion",
+      "invariant": "動畫時長只用 DS 出貨的值或寫理由,其餘自由;會移動的動畫尊重 prefers-reduced-motion",
       "claim": {
         "files": [
           "/tokens/motion/"
@@ -1117,6 +1125,14 @@
       },
       "defenses": [
         {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C33",
+          "note": "duration-… / animate-[…] / style 與 .css 的 transition、animation 時間不是 DS 的值 → 擋,有理由或 infinite 放行(BL-732)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
           "kind": "ds-api",
           "ref": "元件內建的進出場與過渡用 motion token",
           "covers": [
@@ -1126,10 +1142,10 @@
       ],
       "gaps": [
         {
-          "what": "JSX 中部分動效常值僅提示。產品可用範圍尚待確認，需實測動效結束後可操作及減少動態效果偏好。",
-          "item": "BL-732",
-          "defended": "none",
-          "screenProbe": "\\b(?:duration|ease|delay)-(?:\\d|\\[)|\\banimate-|\\btransition(?:-[a-z]+)?\\b|\\btransition\\s*:"
+          "what": "會移動或縮放的動畫沒寫 motion-safe: 只提示(lint:imports 的 motion-review)",
+          "reason": "要不要停看移動幅度,字面判不出來;淡入淡出照播是對的",
+          "defended": "partial",
+          "screenProbe": "\\btransition-(?:all|transform)\\b|\\banimate-(?!spin|pulse)"
         }
       ],
       "screenProbe": "\\b(?:duration|ease|delay)-(?:\\d|\\[)|\\banimate-|\\btransition\\b"

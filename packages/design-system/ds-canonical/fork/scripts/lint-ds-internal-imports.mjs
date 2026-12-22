@@ -81,7 +81,7 @@ const textInputs = new Set(['text', 'search', 'email', 'tel', 'url', 'password',
 // Only the matched reasons are reported to consumers.
 function uiExemptions(ts, source) {
   const markers = []
-  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow)/.test(source.text)) return markers
+  if (!/@(?:footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow|layer-allow|motion-allow)/.test(source.text)) return markers
   const seen = new Set()
   function read(start, end) {
     if (seen.has(start)) return
@@ -89,7 +89,7 @@ function uiExemptions(ts, source) {
     const comment = source.text.slice(start, end).replace(/\*\/$/, '')
     // 整檔豁免照共用判法逐行判:註解的任一行開頭(可有 *),或緊接在另一個標記後面(同 eslint-plugin 的 class-string.js)
     if (/^[ \t]*(?:\*[ \t]*)?(?:@[a-z][a-z0-9-]*[ \t]+)*@ds-misuse-allow:/m.test(comment.slice(2))) markers.push({ kind: 'ds-misuse-allow' })
-    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok)\b(.*)$/u.exec(comment.slice(2))
+    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok|layer-allow|motion-allow)\b(.*)$/u.exec(comment.slice(2))
     if (match) markers.push({
       kind: match[1],
       line: source.getLineAndCharacterOfPosition(start).line + 1,
@@ -123,7 +123,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   if (!separatorsOnly && menuOnly && !menuChecks && !footerUsage) return []
   // Layer and motion checks also apply to plain JSX. The other rules need a
   // public DS import. Keep escaped module specifiers on the parser path.
-  const standalone = includeAdvisories && /\bz-\d|\bz-\[|zIndex|transition|duration-|animate-|animation/.test(content)
+  const standalone = includeAdvisories && /\btransition-(?:all|transform)|\banimate-/.test(content)
   if (!separatorsOnly && !standalone && !menuChecks && !footerUsage && !content.includes('\\') && !handmade.some(re => re.test(content)) &&
       (!content.includes('@qijenchen/design-system') || !/primary|truncate|data-density|renderRead|asChild/.test(content))) return []
   const ts = loadParser()
@@ -781,16 +781,10 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       if (controlRows.has(tag)) inRow = Boolean(asChild && (ts.isJsxAttribute(asChild) || asChild.kind === ts.SyntaxKind.TrueKeyword))
       if (tag === 'ItemIcon' || tag === 'Button') inRow = false
       const cls = classText(prop(n, 'className')) ?? ''
-      const style = prop(n, 'style')
-      const inline = style && ts.isObjectLiteralExpression(style) ? style.properties : []
-      // BL-732. Inventory only. A literal does not imply occlusion or a blocked control.
-      if (/(?:^|[\s:])-?z-(?:\d+|\[-?\d+\])(?:\s|$)/.test(cls) ||
-          inline.some(p => p.name?.text === 'zIndex' && p.initializer && ts.isNumericLiteral(p.initializer))) {
-        add(n, 'layer-review', '檢視浮層是否遮住需要操作的控制項。', true)
-      }
-      if (/(?:^|[\s:])(?:transition(?:-[^\s]+)?|duration-\[[^\]]+\]|animate-\S+)(?:\s|$)/.test(cls) ||
-          inline.some(p => ['transition', 'animation', 'transitionDuration'].includes(p.name?.text) && str(p.initializer))) {
-        add(n, 'motion-review', '檢視動效結束後能否立即操作，並測試減少動態效果偏好。', true)
+      // Layers and durations are decided by findLayerMotionIssues (BL-732). Only movement without a
+      // reduced-motion variant stays a hint: whether it needs one depends on how far the element moves.
+      if (/(?:^|[\s:])(?:transition-(?:all|transform)|animate-(?!spin|pulse|none)\S+)(?:\s|$)/.test(cls) && !/motion-(?:safe|reduce):/.test(cls)) {
+        add(n, 'motion-review', '會移動或縮放的動效，使用者要求減少動態時不播：過渡加 motion-reduce:transition-none，關鍵影格動畫寫 motion-safe:animate-…。', true)
       }
       const size = prop(n, 'size')
       if (inRow && tag === '$icon' && ((size && (ts.isNumericLiteral(size) || /^\d+$/.test(str(size) ?? ''))) || /(?:^|\s)size-(?:\d+(?:\.\d+)?|\[\d+(?:\.\d+)?(?:px|rem|em)\])(?:\s|$)/.test(cls))) {
@@ -830,6 +824,204 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       fix: '這處 @dropdown-item-control-ok 沒有對應到違規的控制項，請移除或移到該處。' })
   }
   return findings
+}
+
+// BL-732. Products stack freely inside one block and animate freely. Two things belong to the design system:
+// which layer covers the whole page (elevation.spec.md 「產品怎麼寫疊放」) and how long a transition lasts
+// (motion.spec.md 「產品怎麼寫動效」). `durations` = the values shipped in tokens/motion/motion.css, never a copy.
+export const LOCAL_LAYER_MAX = 20 // elevation.spec.md: local rows stay at or below 20, page-wide rows start at 30.
+const overlayContent = /(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|DropdownMenuSub|ContextMenu|Tooltip)Content$/
+const stacks = /^(?:isolate|fixed|sticky|z-.+|transform(?:-gpu)?|-?(?:translate|scale|rotate)-.+|opacity-.+|(?:backdrop-)?(?:blur|filter).*|mix-blend-.+|will-change-.+|contain-(?:layout|paint|strict|content)|\[(?:isolation:isolate|contain:.+|transform:.+)\])$/
+/** `md:hover:[&>*:hover]:!z-50` → `z-50`. Only a colon outside brackets ends a variant. */
+function bare(token) {
+  let depth = 0, cut = 0
+  for (let i = 0; i < token.length; i++) {
+    if (token[i] === '[' || token[i] === '(') depth++
+    else if (token[i] === ']' || token[i] === ')') depth--
+    else if (token[i] === ':' && depth === 0) cut = i + 1
+  }
+  return token.slice(cut).replace(/^[!-]+|!$/g, '')
+}
+const layerOf = token => Number(/^(?:z-\[?(\d+)\]?|\[z-index:(\d+)\])$/.exec(token)?.slice(1).find(Boolean) ?? NaN)
+const ms = (n, unit) => Math.round(Number(n) * (unit === 's' ? 1000 : 1))
+/** First time of every comma item is the duration, the second one is the delay. A loop has no end to measure. */
+function shorthandTimes(value) {
+  if (/(?:^|[\s_])infinite(?![\w-])/.test(value)) return []
+  const items = value.replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '()').split(',')
+  return items.flatMap(item => { const t = /(?:^|[\s_])(\d*\.?\d+)(ms|s)(?![a-zA-Z0-9%-])/.exec(item); return t ? [ms(t[1], t[2])] : [] })
+}
+function classTimes(token) {
+  const plain = /^duration-(?:\[(\d*\.?\d+)(ms|s)\]|(\d+))$/.exec(token)
+  if (plain) return [plain[3] ? Number(plain[3]) : ms(plain[1], plain[2])]
+  const free = /^(?:animate-\[|\[(?:transition|animation)(?:-duration)?:|\[--tw-duration:)(.+)\]$/.exec(token)
+  return free ? shorthandTimes(free[1]) : []
+}
+export function findLayerMotionIssues(file, content, loadParser, { durations }) {
+  const issues = [], seen = new Set()
+  const lines = content.split('\n')
+  // The reason sits on the same line or in the comment right above. Only a real comment with a reason counts.
+  const permits = new Set()
+  const comment = n => /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
+  const allowed = (kind, ...at) => at.some(line => {
+    if (permits.has(`${kind}:${line}`)) return true
+    for (let up = line - 1; comment(up); up--) if (permits.has(`${kind}:${up}`)) return true
+    return false
+  })
+  const report = (kind, line, text, detail, ...near) => {
+    const key = `${kind}:${line}:${text}`
+    if (seen.has(key) || allowed(kind, line, ...near)) return
+    seen.add(key)
+    issues.push({ kind, line, text, detail })
+  }
+  const motion = (times, line, text, ...near) => {
+    for (const time of times) if (time > 0 && !durations.includes(time)) report('motion', line, text, `${time}ms`, ...near)
+  }
+  if (/\.css$/.test(file)) {
+    const code = content.replace(/\/\*[\s\S]*?\*\//g, (c, offset) => {
+      const mark = /^\/\*\s*@(layer|motion)-allow:\s*[^\s*]/.exec(c)
+      if (mark) permits.add(`${mark[1]}:${content.slice(0, offset).split('\n').length}`)
+      return c.replace(/[^\n]/g, ' ')
+    })
+    const lineAt = offset => content.slice(0, offset).split('\n').length
+    const rules = [], stack = []
+    let from = 0
+    for (let i = 0, quote = ''; i < code.length; i++) {
+      if (quote) { if (code[i] === quote && code[i - 1] !== '\\') quote = ''; continue }
+      if (code[i] === '"' || code[i] === "'") quote = code[i]
+      else if (code[i] === '{') {
+        const own = code.slice(from, i).trim().replace(/\s+/g, ' '), parent = stack.at(-1)
+        const base = parent?.path ?? ''
+        const rule = { selector: own, path: own.startsWith('@') ? base : own.includes('&') ? own.replaceAll('&', base) : `${base} ${own}`.trim(), parent, decls: [] }
+        rules.push(rule); stack.push(rule); from = i + 1
+      } else if (code[i] === ';' || code[i] === '}') {
+        const text = code.slice(from, i), colon = text.indexOf(':')
+        const at = from + text.length - text.trimStart().length
+        if (stack.length && text.trim()) stack.at(-1).decls.push(text.trim().startsWith('@apply')
+          ? { apply: text.trim().slice(6).trim().split(/\s+/).map(bare), at } : { name: text.slice(0, colon).trim(), value: text.slice(colon + 1).trim(), at })
+        if (code[i] === '}') stack.pop()
+        from = i + 1
+      }
+    }
+    const isolates = rule => rule.decls.some(d => d.apply?.includes('isolate') || (d.name === 'isolation' && d.value === 'isolate'))
+    const roots = rules.filter(isolates).map(r => r.path)
+    for (const rule of rules) {
+      let up = rule.parent, inside = false, keyframes = /^@(?:-\w+-)?keyframes/.test(rule.selector)
+      for (; up; up = up.parent) { inside ||= isolates(up); keyframes ||= /^@(?:-\w+-)?keyframes/.test(up.selector) }
+      if (keyframes) continue
+      inside ||= rule.path.split(',').every(s => roots.some(root => s.trim() !== root && s.trim().startsWith(root)))
+      const loop = rule.decls.some(d => /^animation(?:-iteration-count)?$/.test(d.name ?? '') && /\binfinite\b/.test(d.value))
+      for (const d of rule.decls) {
+        const layer = d.apply ? Math.max(...d.apply.map(layerOf).filter(n => !Number.isNaN(n)), -1) : d.name === 'z-index' ? Number(d.value.replace(/\s*!important$/, '')) : -1
+        if (layer > LOCAL_LAYER_MAX && !inside) report('layer', lineAt(d.at), d.apply ? `z-${layer}` : `z-index: ${layer}`, 'page')
+        if (d.apply) for (const t of d.apply) motion(classTimes(t), lineAt(d.at), t)
+        else if (/^(?:-\w+-)?(?:transition|animation)(?:-duration)?$/.test(d.name) && !(loop && d.name.includes('animation'))) motion(shorthandTimes(d.value), lineAt(d.at), `${d.name}: ${d.value.replace(/\s+/g, ' ').slice(0, 60)}`)
+      }
+    }
+    return issues.sort((a, b) => a.line - b.line)
+  }
+  const ts = loadParser()
+  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  if (source.parseDiagnostics.length) return [] // compilation reports syntax errors
+  for (const m of uiExemptions(ts, source)) if (m.colon && m.reason) permits.add(`${m.kind.replace('-allow', '')}:${m.line}`)
+  const lineOf = n => source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
+  const consts = new Map(), uses = new Map(), claimed = new Set()
+  const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
+  const tagText = o => o.tagName.getText(source).split('.').at(-1)
+  ;(function index(n) {
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) consts.set(n.name.text, n.initializer)
+    const o = opening(n)
+    if (o && /^[A-Z]/.test(tagText(o))) uses.set(tagText(o), [...(uses.get(tagText(o)) ?? []), n])
+    ts.forEachChild(n, index)
+  })(source)
+  const key = p => p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : ''
+  /** Every string an expression can produce, following constants declared in this file. */
+  function strings(n, out = [], guard = new Set()) {
+    if (!n || guard.has(n)) return out
+    guard.add(n)
+    if (ts.isStringLiteralLike(n) || n.kind === ts.SyntaxKind.TemplateHead || n.kind === ts.SyntaxKind.TemplateMiddle || n.kind === ts.SyntaxKind.TemplateTail) { out.push(n); return out }
+    if (ts.isPropertyAccessExpression(n)) {
+      const holder = ts.isIdentifier(n.expression) && consts.get(n.expression.text)
+      const object = holder && (ts.isAsExpression(holder) ? holder.expression : holder)
+      if (object && ts.isObjectLiteralExpression(object)) strings(object.properties.find(p => key(p) === n.name.text)?.initializer, out, guard)
+      return out
+    }
+    if (ts.isIdentifier(n)) return consts.has(n.text) ? strings(consts.get(n.text), out, guard) : out
+    // A condition decides which class applies. Its own strings are not classes.
+    if (ts.isConditionalExpression(n)) { strings(n.whenTrue, out, guard); return strings(n.whenFalse, out, guard) }
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return strings(n.right, out, guard)
+    if (ts.isBinaryExpression(n) && ![ts.SyntaxKind.PlusToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(n.operatorToken.kind)) return out
+    ts.forEachChild(n, child => { strings(child, out, guard) })
+    return out
+  }
+  const attr = (o, name) => o.attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.getText(source) === name)
+  function styleEntries(n, out = [], guard = new Set()) {
+    if (!n || guard.has(n)) return out
+    guard.add(n)
+    if (ts.isIdentifier(n)) return styleEntries(consts.get(n.text), out, guard)
+    if (ts.isObjectLiteralExpression(n)) for (const p of n.properties) {
+      if (ts.isPropertyAssignment(p)) out.push(p)
+      else if (ts.isSpreadAssignment(p)) styleEntries(p.expression, out, guard)
+    } else ts.forEachChild(n, child => { styleEntries(child, out, guard) })
+    return out
+  }
+  const facts = new Map(), loose = []
+  function read(o) {
+    if (facts.has(o)) return facts.get(o)
+    const words = strings(attr(o, 'className')?.initializer).flatMap(node => { claimed.add(node); return node.text.split(/\s+/).filter(Boolean).map(raw => ({ raw, node })) })
+    const style = styleEntries(attr(o, 'style')?.initializer?.expression)
+    const makes = words.some(w => stacks.test(w.raw)) || style.some(p => { const k = key(p); claimed.add(p)
+      return k === 'isolation' || k === 'zIndex' || k === 'transform' || k === 'filter' || k === 'willChange' || (k === 'position' && /fixed|sticky/.test(p.initializer.getText(source))) })
+    const fact = { words, style, makes: makes || overlayContent.test(tagText(o)) }
+    facts.set(o, fact)
+    return fact
+  }
+  /** Is this element inside a stacking context the page cannot see past? Portals leave their parents. */
+  function contained(n, depth = 0) {
+    let host = null
+    for (let up = n.parent; up; up = up.parent) {
+      if (ts.isCallExpression(up) && /(?:^|\.)createPortal$/.test(up.expression.getText(source))) return false
+      const o = opening(up)
+      if (o && /Portal$/.test(tagText(o))) return false
+      if (o && read(o).makes) return true
+      if (!host && (ts.isFunctionDeclaration(up) || ts.isVariableDeclaration(up)) && /^[A-Z]/.test(up.name?.text ?? '')) host = up.name.text
+    }
+    const used = host && depth < 4 ? uses.get(host) ?? [] : []
+    return used.length > 0 && used.every(u => read(opening(u)).makes || contained(u, depth + 1))
+  }
+  const near = o => { const at = [lineOf(o)]; for (const name of ['className', 'style', 'zIndex']) { const a = attr(o, name); if (a) at.push(lineOf(a)) } return at }
+  ;(function visit(n) {
+    const o = opening(n)
+    if (o) {
+      const { words, style } = read(o), own = overlayContent.test(tagText(o))
+      const levels = [
+        ...words.map(w => [layerOf(bare(w.raw)), w.raw, w.node]),
+        ...style.filter(p => key(p) === 'zIndex' && ts.isNumericLiteral(p.initializer)).map(p => [Number(p.initializer.text), `zIndex: ${p.initializer.text}`, p]),
+      ]
+      const prop = attr(o, 'zIndex')?.initializer?.expression
+      // dnd-kit's drag image already sits on its registered row (elevation.spec.md row 10).
+      if (prop && ts.isNumericLiteral(prop) && !(tagText(o) === 'DragOverlay' && prop.text === '999')) levels.push([Number(prop.text), `zIndex={${prop.text}}`, prop])
+      for (const [level, text, node] of levels) {
+        if (!(level > LOCAL_LAYER_MAX)) continue
+        if (own) report('layer', lineOf(node), text, `own:${tagText(o)}`, ...near(o))
+        else if (!contained(n)) report('layer', lineOf(node), text, 'page', ...near(o))
+      }
+      const loop = words.some(w => /^animate-(?:spin|pulse|bounce|ping)$/.test(bare(w.raw)))
+      if (!loop) for (const w of words) motion(classTimes(bare(w.raw)), lineOf(w.node) + w.node.getText(source).split(w.raw)[0].split('\n').length - 1, w.raw, ...near(o))
+    }
+    // Class lists no element in this file consumes (exported constants). For layers only a full-page signature is certain.
+    if ((ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n)) && !ts.isImportDeclaration(n.parent) && !(ts.isJsxAttribute(n.parent) && !/class/i.test(n.parent.name.getText(source)))) {
+      loose.push(() => {
+        if (claimed.has(n)) return
+        const words = n.text.split(/\s+/)
+        for (const w of words) motion(classTimes(bare(w)), lineOf(n), w)
+        if (words.includes('fixed')) for (const w of words) if (layerOf(bare(w)) > LOCAL_LAYER_MAX) report('layer', lineOf(n), w, 'page')
+      })
+    }
+    if (ts.isPropertyAssignment(n) && /^(?:transition|animation)(?:Duration)?$/.test(key(n)) && ts.isStringLiteralLike(n.initializer)) motion(shorthandTimes(n.initializer.text), lineOf(n), `${key(n)}: ${n.initializer.text.slice(0, 60)}`)
+    ts.forEachChild(n, visit)
+  })(source)
+  for (const check of loose) check()
+  return issues.sort((a, b) => a.line - b.line)
 }
 
 export function findDsInternalImportViolations(repoRoot = DEFAULT_REPO_ROOT, uiIssues) {

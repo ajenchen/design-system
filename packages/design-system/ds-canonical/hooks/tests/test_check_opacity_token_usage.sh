@@ -290,15 +290,14 @@ run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
 .card { @apply shadow-md; }"
 expect_warn ".css 主題入口檔裡 @apply shadow-md → 照舊 block(既有範圍)" "shadow-md"
 
-# 2026-12-22:CSS 變數沒包 var()(Tailwind v4 靜默失效)、層級寫到提示之上(elevation.spec.md 層級表)
+# 2026-12-22:CSS 變數沒包 var()(Tailwind v4 靜默失效)
 run_hook "$FP71" 'const a = <section className="pt-[--layout-space-loose]" />'
 expect_warn "pt-[--token] 沒包 var() → block" "css variable without var()"
 run_hook "$FP71" 'const a = <section className="[--row-gap:4px] pt-[var(--layout-space-loose)]" />'
 expect_pass_silent "定義變數、包了 var() → silent"
-run_hook "$FP71" 'const a = <div className="sticky z-[9999]" />'
-expect_warn "z-[9999] 蓋過提示 → block" "z-index above the tooltip layer"
-run_hook "$FP71" 'const a = <div className="isolate z-10 z-[60]" />'
-expect_pass_silent "提示以下的層級 → silent"
+# 疊放層級改由 check_consumer_app_invariants.sh C32 判(BL-732):isolate 圈住的大數字是合法寫法,這支看不到容器,不判
+run_hook "$FP71" 'const a = <div className="isolate"><i className="absolute z-[9999]" /></div>'
+expect_pass_silent "isolate 裡的 z-[9999] → silent(C32 判)"
 
 run_hook "$FP71" 'const a = <div className="rounded-[inherit]" />'
 expect_pass_silent "registry pattern exclusion: rounded-[inherit] remains allowed"

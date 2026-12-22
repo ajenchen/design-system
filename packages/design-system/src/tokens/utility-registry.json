@@ -192,11 +192,6 @@
         "id": "css-var-shorthand",
         "label": "css variable without var()(silent no-op; write name-[var(--token)])",
         "pattern": "(?<![A-Za-z0-9_-])(?:[a-z][a-z0-9-]*)-\\[--[a-z][a-z0-9-]*\\]"
-      },
-      {
-        "id": "layer-above-tooltip",
-        "label": "z-index above the tooltip layer(elevation.spec.md layer table; use isolate + a local z-10)",
-        "pattern": "(?<![A-Za-z0-9_-])z-\\[(?:7[1-9]|[89][0-9]|[0-9]{3,})\\](?![A-Za-z0-9_-])"
       }
     ],
     "warn": [

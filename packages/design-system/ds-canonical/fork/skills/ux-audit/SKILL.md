@@ -69,7 +69,7 @@ description: UX behavior audit for design-system components and product UI. Chec
 ### Phase 4 — Animation / interaction canonical
 
 查 5 項:
-1. **Animation duration**:< 200ms(micro)或 200-400ms(macro);超過 400ms 主畫面 → 可能 block 輸入
+1. **Animation duration**:照 `tokens/motion/motion.spec.md`「產品怎麼寫動效」的情境表(150 / 200 / 250ms);更長的要有 `@motion-allow` 理由,並確認播放時不擋輸入
 2. **Reduce-motion respect**:`@media (prefers-reduced-motion: reduce)` 下動畫減到 0 或極短
 3. **Zoom step**:元件 spec 有定的照 spec;沒定的照 `visual-audit/references/visual-checklist.md`「10. Zoom / step 幅度」的區間
 4. **Hover delay**:tooltip / hover-card 的 open delay(500ms for tooltip, 700ms for hover-card,per `tokens/motion/motion.spec.md` 三層 tier SSOT)

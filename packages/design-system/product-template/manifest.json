@@ -585,7 +585,7 @@
     },
     {
       "path": ".agents/skills/ux-audit/SKILL.md",
-      "sha256": "33a9e9c4e24b360e3453b8fe79d15cbbc4b29eb82d15943eed033ec827744d8a",
+      "sha256": "f1bf7b4c2ae7f1c157c3c6f4808256f323c8d8e17610a49ceeffd7d2ab276ecc",
       "mode": "644"
     },
     {
@@ -1200,7 +1200,7 @@
     },
     {
       "path": ".claude/skills/ux-audit/SKILL.md",
-      "sha256": "246c80a324c495aa0ef777aa2743341eac58a4e5eb3e3e7a7f5b096fd108bb68",
+      "sha256": "ab8aece264ad150fc9b1075177d7fe9129f51cf99f94150e6017f99edccd21fd",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "12b6728b22837bf21fda57c9bb2dd58e5d781947538ce604c9b43f8d60bcf668",
+      "sha256": "8f5a83d3522a1f01fbd46700fd320341893e52b5e08e97a41e5433b081907722",
       "mode": "644"
     },
     {
@@ -1735,7 +1735,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "c5536a0f5919b5653a563d3b4f57c83b24e8d20154a41e4d8bfa203f6a576b8e",
+      "sha256": "4a23309071c554c438cc801836ea6b6933c0f864b68ce40e5fd18e8585261e1c",
       "mode": "644"
     },
     {
