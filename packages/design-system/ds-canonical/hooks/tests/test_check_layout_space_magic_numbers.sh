@@ -2545,14 +2545,15 @@ code = {
     "known-design-system": ('known = node["name"] in imports or name != node["name"] or name.endswith', "known = name.endswith"),
     "known-field-name": (" or name.endswith(tuple(field_controls))", ""),
     "item-needs-list": ('return [("item", False)] if listed and not', 'return [("item", False)] if not'),
-    "unseen-needs-list": ("if listed and name[:1].isupper() and not known", "if name[:1].isupper() and not known"),
-    "row-direction": ('name in list_cell["row_elements"] and not has_utility(attrs, "flex-col")', 'name in list_cell["row_elements"]'),
+    "unseen-needs-list": ("if listed and own_component else None", "if own_component else None"),
+    "row-direction": ('or own_component) and not has_utility(attrs, "flex-col")', "or own_component)"),
+    "row-component": ('(name in list_cell["row_elements"] or own_component)', 'name in list_cell["row_elements"]'),
     "nested-list": ("if is_list_element(node) and name[:1].islower():", "if False:"),
     "item": ('if name in list_items or has_role(attrs, list_item_roles | {"option"}):', "if False:"),
     "listbox": ('list_container_roles | {"listbox"}', "list_container_roles"),
     "same-file": ("    if inside is not None:\n        return rows_of(", "    if False:\n        return rows_of("),
     "same-file-wrapped": ("wrap = _COMPONENT_WRAP_RE.match(text, lo, hi)", "wrap = None"),
-    "unseen": ("return [(name, False)] if listed and name[:1].isupper() and not known else None", "return None"),
+    "unseen": ("return [(name, False)] if listed and own_component else None", "return None"),
     "screen-reader-only": ('if "sr-only" in (jsx_prop(node, "className")[1] or "").split():', "if False:"),
     "anchor": ('return node["self_closing"] and node["name"] in ("div", "span") and all(', "return False and all("),
     "import-alias": ('name = imports.get(node["name"]) or (', "name = ("),
@@ -2621,6 +2622,7 @@ lc silent "LC3. 選單項目分組(群組自己不帶上下內距)" wrappers "$(
 lc silent "LC4. 子選單:開在旁邊的內容不算這一格" floating_components "$(lc_scroll "$LC_DIV" '<DropdownMenuSub><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent><Input /></DropdownMenuSubContent></DropdownMenuSub>')"
 lc silent "LC5. Item 零件組的列" row_parts "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
 lc silent "LC6. 同上,列的元素" row_elements "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
+lc silent "LC6b. 同上,整列是路由的 Link" row-component "$(lc_scroll "$LC_DIV" '{members.map((m) => <Link key={m.id} to={m.url} className="flex items-start"><ItemAvatar src={m.src} /><ItemContent label={m.name} /></Link>)}')"
 lc silent "LC7. 裡面一份 ul" nested-list "$(lc_scroll "$LC_DIV" "<ul>$LC_LI</ul>")"
 lc silent "LC8. 這一格自己就是 ul" item "$(lc_scroll "$LC_UL" "$LC_LI")"
 lc silent "LC9. role=listbox + role=option(同 TimePicker 的欄)" listbox "$(lc_scroll 'div role="listbox" className="flex flex-col py-2"' '{hours.map((h) => <button key={h} role="option">{h}</button>)}')"

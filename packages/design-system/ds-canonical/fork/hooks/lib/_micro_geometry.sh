@@ -1316,17 +1316,18 @@ def row_kinds(lines, node, listed, depth):
         # 裡面那一份清單自己又帶上下內距 = 兩層疊成 16
         own = _OWN_VERTICAL_RE.search(attrs) is None and is_stacked(node)
         return [("row", False)] if own and holds_only_rows(lines, node, depth) else None
+    # 設計系統的元件,或名字就是輸入元件的(NameInput、FilterField):不在上面的名單就不是一列
+    known = node["name"] in imports or name != node["name"] or name.endswith(tuple(field_controls))
+    own_component = name[:1].isupper() and not known
     kids = [kid for kid, _ in dom_children(node)]
     if (
-        name in list_cell["row_elements"] and not has_utility(attrs, "flex-col")
+        (name in list_cell["row_elements"] or own_component) and not has_utility(attrs, "flex-col")
         and any(kid["name"].removeprefix("DS.") in list_cell["row_parts"] for kid in kids)
     ):
         return [("row", False)]
     if name in list_items or has_role(attrs, list_item_roles | {"option"}):
         return [("item", False)] if listed and not (kids and all(is_field_control(kid) for kid in kids)) else None
-    # 剩下的只有產品自己的元件還可能是一列:設計系統的其他元件、名字就是輸入元件的(NameInput、FilterField)都不是
-    known = node["name"] in imports or name != node["name"] or name.endswith(tuple(field_controls))
-    return [(name, False)] if listed and name[:1].isupper() and not known else None
+    return [(name, False)] if listed and own_component else None
 
 
 def holds_only_rows(lines, node, depth=0):
