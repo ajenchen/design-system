@@ -1686,6 +1686,40 @@ suite: try {
     writeFileSync(debtBaselinePath, current)
     console.log('✅ positive/negative: recorded debt is matched by rule and source line, so a check may reword its guidance; a different line, rule or place still blocks')
   }
+  {
+    // 真的改檔案再重播(2026-12-22 核對找到的四種漏擋):抓到的內容印在「→」後面、括號裡,或那一筆發現沒有記號,都要跟登記的比。
+    // before = 登記時的檔;grown = 多一處或換一處;每個檔只准出現列出的那幾條規則。
+    const header = (...buttons) => `import { ChromeHeader } from '@qijenchen/design-system/patterns/header-canonical'
+import { Button } from '@qijenchen/design-system/components/Button'
+// @story-baseline-allow: 只驗登記比對,不是產品頁首
+export const OrderHeader = () => (
+  <ChromeHeader>
+    ${buttons.join('\n    ')}
+  </ChromeHeader>
+)
+`
+    const samples = [
+      ['印在「→」後面的按鈕多一顆', 'OrderHeader.tsx', header('<Button size="md">存檔</Button>'), header('<Button size="md">存檔</Button>', '<Button size="lg">送出</Button>'), ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記的那一行自己有「→」,後面多一行', 'orderFormat.ts', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\n', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\nexport const total = (row: object) => row as any\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['括號裡換成帶數字的另一段程式', 'orderQueue.ts', 'enqueue(order as any)\n', 'enqueue(orders[0] as any)\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記兩筆、修好一筆', 'spacing-notes.md', '列距用 var(--layout-space-*),列高用 var(--field-height-*)\n', '列距用 var(--layout-space-*)\n', ['GOV-CONTENT-DEBT-002']],
+    ]
+    const current = readFileSync(debtBaselinePath)
+    const pathOf = (file) => join(mirror, 'apps/template/src', file)
+    for (const [, file, before] of samples) writeFileSync(pathOf(file), before)
+    const registered = runDebt('--record', '--by', 'OG', '--reason', '登記後再改檔案,驗證新的那一處照擋')
+    const unchanged = runCheck()
+    if (registered.status !== 0 || unchanged.status !== 0) throw new Error(`the recorded samples must pass while the files are unchanged:${registered.stdout}\n${registered.stderr}\n${JSON.stringify(unchanged.report.diagnostics)}`)
+    for (const [, file, , grown] of samples) writeFileSync(pathOf(file), grown)
+    const changed = runCheck().report.diagnostics.filter((d) => d.severity === 'BLOCKER')
+    for (const [what, file, , , rules] of samples) {
+      const found = [...new Set(changed.filter((d) => `${d.message}\n${d.evidence ?? ''}`.includes(file)).map((d) => d.ruleId))].sort()
+      if (JSON.stringify(found) !== JSON.stringify(rules)) throw new Error(`${what}:expected ${rules.join(' + ')} on ${file}, got ${found.join(' + ') || 'nothing'}:${JSON.stringify(changed, null, 2)}`)
+    }
+    for (const [, file] of samples) rmSync(pathOf(file))
+    writeFileSync(debtBaselinePath, current)
+    console.log('✅ positive/negative: what a check caught is compared wherever the check prints it (after an arrow, inside brackets), and a fixed finding asks for its record to be removed')
+  }
 
   rmSync(legacyRefund)
   const staleBlocked = expectFailure('GOV-CONTENT-DEBT-002')

@@ -217,7 +217,7 @@ cat >&2 << EOF
 🚨 CONSUMER-STORY-BASELINE BLOCKER(P0,2026-05-27 M31 codex synthesis)
 
   Consumer file $FILE 用高風險 DS primitive 但無 \`// @story-baseline:\` marker:
-$(echo "$USED" | sed 's/^/    /')
+$(echo "$USED" | sed 's/^/    • /')
 
   標記是「寫之前讀過最相近的 DS 範例」的引用(composition-fidelity.md「機制三層」層 1):先讀那個範例、照它的結構寫,
   再把它引在檔裡;標記指到的 story 檔與 export 要在已安裝的 DS 套件裡找得到。不做截圖比對 —— 用對 DS 由層 2 的靜態檢查判

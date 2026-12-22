@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "15c7594f0f656573715be65777ae407c034d5f4ecbdf4dbb69e1c0b431cf5232",
+      "sha256": "e9dbe0a4066ec982ad8f5127e624759dcc7ea6390fc8f81bf35e7fe335b6adf9",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1631,7 +1631,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "fdf137492d75a15b6f6cd7a25c1a468ca0d8b4e202edb3901b992f1e4d693a15",
+      "sha256": "8d64a20a1f23105d3661859450d00475b5177f737b1a19d3031d91834ed19bde",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1663,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_escape_marker_abuse.sh",
-      "sha256": "25aca2827b4826f5c6c96af5ecb68ad298484dc14f71d77e3731c98bc86b877b",
+      "sha256": "be14db6d411077f01a7c908a59084a5ee8634b4d133d2164deb358c57de63d89",
       "source": "check_escape_marker_abuse.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1687,7 +1687,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_item_list_gap.sh",
-      "sha256": "d201848a016bf155463233fe0fb169a170f4f141083282e9f2cd02e83b2c4aff",
+      "sha256": "51e5d5bf6e4cc08f502b0c9350bdb68fee4a5dee93e6653f3f335426cadc0895",
       "source": "check_item_list_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1711,7 +1711,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "b13a8aabbfb8e4be99bc0c36dcd32e377e0bf811e237d563c295295a2dd609d1",
+      "sha256": "b0d92f3c83ab5a933c41ab3c327691626bc95d2ef069be2cddf32b94d585a70b",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tailwind_wildcard_in_docs.sh",
-      "sha256": "6de40a4a0b6fc4b9ee9963b6fd0ed0e0d0679c31f6525a0ae4ed43170c7a5660",
+      "sha256": "1aeb943492f7e05666a54856fe645733dee30fe7026a57c22093692afb4878fa",
       "source": "check_tailwind_wildcard_in_docs.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1815,7 +1815,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_story_baseline_target.sh",
-      "sha256": "be5f087faecc20299d1f52572f58d5ef923949ea826797875eab7fd20275bb76",
+      "sha256": "b4e105cce86d701f803f331273a70073edac3d003d94c83ea8cd36b618ee84ae",
       "source": "lib/_story_baseline_target.sh",
       "classification": "HELPER",
       "destination": null

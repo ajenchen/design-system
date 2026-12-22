@@ -196,7 +196,7 @@ if [ "$IS_CONSUMER" -eq 1 ]; then
     豁免標記個數:$TOTAL_COUNT(額度:少於 5 個)
 
   Markers detected:
-$(echo "$MARKERS_FOUND" | sed 's/^/    /')
+$(echo "$MARKERS_FOUND" | sed 's/^/    • /')
 
   理由不夠具體的標記:
 $(echo "$UNSPECIFIC" | sed 's/^/    /')

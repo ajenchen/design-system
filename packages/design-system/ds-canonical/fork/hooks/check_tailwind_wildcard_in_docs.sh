@@ -101,7 +101,7 @@ if [ -n "$ANTI_PATTERNS" ]; then
 
   File: $FILE
   Detected anti-pattern(s):
-$(echo "$ANTI_PATTERNS" | sed 's/^/    /')
+$(echo "$ANTI_PATTERNS" | sed 's/^/    • /')
 
   Why blocked:
     Tailwind v4 vite plugin scans .md/.ts/etc → 把 \`var(--X-*)\` / \`var(--X-A/B/C)\`

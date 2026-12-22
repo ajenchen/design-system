@@ -1095,8 +1095,8 @@ rule_story_archetype_registry() {
           fi
         fi
         echo "⚠️  R8 story_archetype_registry violation(severity: $SEV):" >&2
-        echo "   $FILE_PATH wrap <$COMP> matches anti-pattern:" >&2
-        echo "   regex: $PATTERN" >&2
+        echo "   • $FILE_PATH wrap <$COMP> matches anti-pattern:" >&2
+        echo "   • regex: $PATTERN" >&2
         echo "   per registry: ${CANONICAL_REFERENCE_REL}/story-baseline-registry.json#components.$COMP.antiPatterns" >&2
         echo "" >&2
         echo "   修法:Read baseline story + helpers,抄 production archetype。" >&2
