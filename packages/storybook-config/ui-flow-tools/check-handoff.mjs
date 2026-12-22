@@ -633,10 +633,14 @@ try {
           },
           { i, box: data.notes[node][i] },
         ).catch(() => assert.fail(`${node} 備註 ${i + 1} ${how}後沒有選到它說明的元素`))
-        assert.equal(await panel.locator('[data-on]').count(), notes.length, node + ' 面板應列出這張畫面的全部備註')
-        const read = await panel.locator('[data-on=true]').innerText()
+        // 畫布先知道選了誰，面板晚一步才畫出來。等它顯示這一則再核對。
         const plain = notes[i].text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n')[0].trim()
-        assert(read.includes(plain), `${node} 備註 ${i + 1} 的面板內容不符`)
+        await panel
+          .locator('[data-on=true]')
+          .filter({ hasText: plain })
+          .waitFor()
+          .catch(() => assert.fail(`${node} 備註 ${i + 1} 的面板內容不符`))
+        assert.equal(await panel.locator('[data-on]').count(), notes.length, node + ' 面板應列出這張畫面的全部備註')
         for (const link of await panel.locator('a').all())
           assert.deepEqual(
             [await link.getAttribute('target'), await link.getAttribute('rel')],
