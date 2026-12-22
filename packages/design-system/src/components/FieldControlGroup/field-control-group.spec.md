@@ -116,7 +116,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 ## A11y 預設
 
 - Container 不加 ARIA role(透明 wrapper,不是 semantic group)
-- Children 各自 a11y 標註(每個 Select/Input 自帶 aria-label)
+- Children 各自 a11y 標註(每個 Select/Input 自帶 aria-label);包在 Field 裡沒給的接欄位標籤,Field 的 `id` 只給第一個(`../Field/field.spec.md`「一個 Field 放一組控件」)
 - Tab 鍵在 children 之間正常移動(no focus trap)
 - Disabled 透過 children 各自 disabled prop(不從 Group 層級 cascade)
 

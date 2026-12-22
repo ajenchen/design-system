@@ -98,7 +98,7 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 | 停用 | 同自己的 `disabled`;自己寫了 `disabled` 時以自己的為準 |
 | 唯讀 / 純顯示 | 只留檔案清單:不畫拖放區或按鈕、沒有移除鈕,`fileActions`(下載、預覽)照舊;沒有檔案顯示「-」(`../Field/field-controls.spec.md`「null / undefined 值」)【AI 推導 2026-12-22】 |
 | 出錯 | 拖放區邊框 `border-error`(滑過 / 拖進來 `border-error-hover`);`variant="button"` 的按鈕不變色,靠 `<FieldError>` |
-| 名稱與說明 | 觸發外觀帶 Field 的 `id`;讀屏名稱 = 欄位標籤 + 觸發外觀自己的字(拖放區自己給了 `id` / `aria-label` 就以它為準);說明接 `<FieldDescription>`,出錯時加 `aria-invalid`、再接錯誤訊息。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性 |
+| 名稱與說明 | 觸發外觀帶 Field 的 `id`(同一格前面有別的控件時用自己的,`../Field/field.spec.md`「一個 Field 放一組控件」);讀屏名稱 = 欄位標籤 + 觸發外觀自己的字(拖放區自己給了 `id` / `aria-label` 就以它為準);說明接 `<FieldDescription>`,出錯時加 `aria-invalid`、再接錯誤訊息。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性 |
 
 ## dropzone children 插槽 vs 預設結構
 

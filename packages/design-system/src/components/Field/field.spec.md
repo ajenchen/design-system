@@ -242,7 +242,7 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 
 | 欄位 | 用途 |
 |---|---|
-| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |
+| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id`;一格放一組控件時只給第一個(見「一個 Field 放一組控件」) |
 | `descriptionId` | FieldDescription 的 id，Input 自動 `aria-describedby` |
 | `errorId` | FieldError 的 id，Input 自動 `aria-errormessage` |
 | `mode` | `edit` / `view` / `readonly` / `disabled`，Control 決定自己的視覺形態 |
@@ -254,6 +254,17 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 | `hasFieldWrapper` | Primitive 讀到此旗標時應忽略自己的 label / description prop，由 FieldLabel / FieldDescription 接管 |
 | `registerControlError` | Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(畫法同 `<FieldError>`);使用端的 `<FieldError>` 有字時以使用端為準、只出一行。2026-11-22 起 LinkInput 用(`../LinkInput/link-input.spec.md`「錯誤說明」),2026-12-01 起 Input / Textarea 的「超過上限 N 字」也用(`./field-controls.spec.md`「字數計數」超過上限,BL-139);沒有 control 宣告時 Field 畫面不變。`registerControlCount` / `countId` 同一種做法:Input / Textarea 開 `showCount` 時把字數交給 Field 畫在說明那一行的右端,`countId` = 計數那一格的 id(2026-11-26,`./field-controls.spec.md`「字數計數」) |
 | `registerControlHeight` | 控件宣告撐滿(`'fill'`;2026-12-01 起 Textarea `height="fill"`,`../Textarea/textarea.spec.md`「Rows / 高度控制」,BL-154;2026-12-20 起登記一律經公開的 `useFieldFillHeight`,產品自己做的控件同一份,BL-775 —— 見「產品自己寫的控件怎麼撐滿剩下的高度」):Field 的根在所在的 flex 直欄裡長高(`grow`),控件那一層也長高、改成直欄讓控件撐滿;水平排時右欄撐高、標籤仍靠上。Field 包在 FieldGroup 裡時向那一組登記,那一組(與外層的組)跟著長高。根同時帶 `data-field-fill`:它是容器主體最後一個東西時主體底給 `loose`、不收尾(`../../tokens/layoutSpace/layoutSpace.spec.md` 總原則 ④)。同 `registerControlCount` 的做法;沒有 control 宣告時 Field 畫面不變 |
+
+### 一個 Field 放一組控件
+
+國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間這類「同一個欄位、好幾個控件」(接合成一框 = `../FieldControlGroup/field-control-group.spec.md`)。DS 控件自動處理,規則如下【AI 推導 2026-12-22:依本檔「FieldContext」表的 `id` 列與 `./field-controls.spec.md`「Focus 行為」的「`id` 照帶」】:
+
+- Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。點標籤、錯誤摘要連結都到第一個。第一個卸載時由下一個接手。
+- 使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先。同一格的控件只接欄位標籤會同名(兩個都念「營業時段」)→ 每個給自己的 `aria-label`(「開店時間」「打烊時間」)。
+- 表格放在 Field 裡時,格子裡的控件不算這個 Field 的控件:不拿它的 `id` 與標籤,名稱由表格給。
+- 產品自己寫的控件讀 `useFieldState()` 時拿到的是 Field 的 `id`:它是第一個控件才掛;不是第一個就用自己的 id、`aria-labelledby` 接 `labelId`。
+
+做法:DS 控件一律走 `field-context.ts` `useFieldControlIdentity`。閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`(G- 四列)、`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
 
 ### Control 偏好尺寸（`fieldPreferredSize`）SSOT
 

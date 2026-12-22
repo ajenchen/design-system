@@ -103,14 +103,14 @@ function firstLineDiff(a = '', b = '') {
   return '相同'
 }
 
-/** v2 的像素比法看不出灰階差 26 以內的底色與 1px 的線。只有這一版還收(交件時已經拍好),由這一版的全部範例重看補判;下一版起不收。 */
+/** v2 的像素比法看不出灰階差 26 以內的底色與 1px 的線。只有這一版還收(交件時已經拍好),由這一版的全部範例重看補判(結果與沒量到的狀態寫在 BL-509 evidence);下一版起不收。 */
 export const V2_LAST_RELEASE = '0.1.0-beta.168'
 const currentRelease = () => JSON.parse(readFileSync(join(ROOT, 'packages/design-system/package.json'), 'utf8')).version
 const acceptedV2 = (receipt, release) => receipt?.tool === RECEIPT_TOOL && receipt.version === 2 && release === V2_LAST_RELEASE
 
 /** 收據可以收、但讀的人要知道的事(merge-point.mjs --check-draft 印出來)。 */
 export function receiptNotes(receipt, { release = currentRelease() } = {}) {
-  return acceptedV2(receipt, release) ? ['v2 收據是舊量法(低對比的底色與 1px 的線看不出來),由全範例重看補判'] : []
+  return acceptedV2(receipt, release) ? ['v2 收據是舊量法(低對比的底色與 1px 的線看不出來),由全範例重看補判,結果見 BL-509'] : []
 }
 
 /** 收據的形狀與內容判定(merge-point.mjs --check-draft 也呼叫這一支;純函式,release 不傳才讀這個 repo 的版本)。 */

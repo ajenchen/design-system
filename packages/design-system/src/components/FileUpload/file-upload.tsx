@@ -7,7 +7,7 @@ import { Empty } from '@/design-system/components/Empty/empty'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { FileItem, FILE_ITEM_RING_LAYER_CLASS, fileItemRingCutoutStyle } from '@/design-system/components/FileItem/file-item'
 import { Button } from '@/design-system/components/Button/button'
-import { fieldEmptyColorClass, useFieldContext, useFieldEmptyDisplay, useResolvedFieldDisabled, useResolvedFieldInvalid, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { fieldEmptyColorClass, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useResolvedFieldDisabled, useResolvedFieldInvalid, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / TreeView / Command 共用;見下方檔案清單鍵盤段)
 import {
   ROVING_CONTROL_SELECTOR,
@@ -203,11 +203,14 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     // 觸發元件帶 Field 的 id(標籤與錯誤摘要指得到)。拖放區是 {...props} 落地的元素:使用端自己的 id / aria-label 優先;
     // button 款的 props 落在外層,不影響按鈕。不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
     const isButton = variant === 'button'
-    const triggerId = (isButton ? undefined : props.id) ?? fieldCtx?.id
-    // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息
+    // 同一格先有別的控件(證號 + 附上照片)時用自己的 id(field.spec.md「一個 Field 放一組控件」)
+    const { id: triggerId } = useFieldControlIdentity({ id: isButton ? undefined : props.id }, !displayOnly)
+    // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息。
+    // 「自己的字」指到包著字的那一層、不指觸發元件的 id:那個 id 可能是 Field 的,`aria-labelledby` 指到同一個 id 的別的元素時就念不到按鈕上的字
+    const ownTextId = React.useId()
     const fieldA11y = fieldCtx ? {
       id: triggerId,
-      'aria-labelledby': !isButton && props['aria-label'] ? undefined : `${fieldCtx.labelId} ${triggerId}`,
+      'aria-labelledby': !isButton && props['aria-label'] ? undefined : `${fieldCtx.labelId} ${ownTextId}`,
       'aria-describedby': [fieldCtx.descriptionId, invalid && fieldCtx.errorId].filter(Boolean).join(' ') || undefined,
       'aria-invalid': invalid || undefined,
     } : undefined
@@ -410,7 +413,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:411
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:414
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
@@ -480,7 +483,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             {...fieldA11y}
             onClick={openFileDialog}
           >
-            {buttonLabel}
+            {fieldCtx ? <span id={ownTextId}>{buttonLabel}</span> : buttonLabel}
           </Button>
         </div>
       ) : (
@@ -581,21 +584,24 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             e.target.value = ''
           }}
         />
-        {loading ? (
-          <div role="status" aria-label={loadingTitle} className="flex flex-col items-center text-center">
-            <div className="mb-4"><CircularProgress size={48} /></div>
-            <span aria-hidden className="text-body-lg font-medium text-foreground">{loadingTitle}</span>
-          </div>
-        ) : (
-          children ?? (
-            <Empty
-              icon={UploadIcon}
-              title={title}
-              description={description}
-              disabled={disabled}
-            />
-          )
-        )}
+        {/* contents:只給讀屏名稱一個指得到的層,不參與排版 */}
+        <div id={fieldCtx ? ownTextId : undefined} className="contents">
+          {loading ? (
+            <div role="status" aria-label={loadingTitle} className="flex flex-col items-center text-center">
+              <div className="mb-4"><CircularProgress size={48} /></div>
+              <span aria-hidden className="text-body-lg font-medium text-foreground">{loadingTitle}</span>
+            </div>
+          ) : (
+            children ?? (
+              <Empty
+                icon={UploadIcon}
+                title={title}
+                description={description}
+                disabled={disabled}
+              />
+            )
+          )}
+        </div>
       </div>
       )}
       {fileListNode}
