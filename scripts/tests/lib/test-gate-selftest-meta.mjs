@@ -87,7 +87,7 @@ function runMeta(gatePath, { env = {}, options = null } = {}) {
   const runner = join(work, 'scripts', 'run-meta.mjs')
   writeFileSync(runner, `
 import { runGateSelftestMeta } from ${JSON.stringify(LIB)}
-runGateSelftestMeta(${JSON.stringify(gatePath)}${options ? `, ${JSON.stringify(options)}` : ''})
+${[gatePath].flat().map((gate) => `runGateSelftestMeta(${JSON.stringify(gate)}${options ? `, ${JSON.stringify(options)}` : ''})`).join('\n')}
 `)
   // 子行程環境由測試決定:就算這支測試本身跑在宣告 GOVERNANCE_BROWSER_REQUIRED=1 的 job 裡,判定表也不變
   const childEnv = { ...process.env, ...env }
@@ -209,6 +209,23 @@ CASES.forEach(([name, spec, want, why, run = {}], index) => {
   if (want(r)) console.log(`✓ ${name}`)
   else { console.log(`✗ ${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(0, 12).map((l) => '   ' + l).join('\n')}`); fail += 1 }
 })
+
+// ── 一支測試連跑同一族的幾支閘:任何一支紅 → 整支紅,後面的照跑、綠的蓋不掉前面的紅;前面略過也不會讓後面的不跑 ──
+{
+  const green = { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest' }
+  const FAMILY = [
+    ['第一支對照組沒紅、第二支綠 → 紅,第二支照跑', [{ ...green, selfCode: 1 }, green], 1],
+    ['第一支綠、第二支現況紅 → 紅', [green, { ...green, baseCode: 1, baseOut: '✗ 紅' }], 1],
+    ['第一支缺建置略過、第二支紅 → 紅', [{ ...green, baseCode: 'missing-build' }, { ...green, selfCode: 1 }], 1],
+    ['兩支都綠 → 綠', [green, green], 0],
+  ]
+  FAMILY.forEach(([name, specs, status], index) => {
+    const gates = specs.map((spec, i) => fakeGate(`family-${index}-${i}`, spec))
+    const r = runMeta(gates)
+    if (r.status === status && r.out.includes(gates[1])) console.log(`✓ ${name}`)
+    else { console.log(`✗ ${name}\n   exit=${r.status}\n${r.out}`); fail += 1 }
+  })
+}
 
 // ── printSelftestLine(2026-11-14,A7 ⑤):selftest 成功行含任何會被 classifyGateRun 讀成標記的字樣 → 丟例外、不印;乾淨的照印 ──
 // 字樣清單不另抄:每一格的字樣用真實的標記常數組出來(檔頭靜態 import;換字 → 這裡跟著換)。

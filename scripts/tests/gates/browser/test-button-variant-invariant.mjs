@@ -7,3 +7,6 @@
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
 
 runGateSelftestMeta('scripts/gates/browser/button-variant-invariant.mjs')
+
+// 同一族(按鈕的外觀與接縫):split-button-invariant。它的 --selftest 把修前沒有卡片、單邊縮回、沒量到餵進判定,必紅。
+runGateSelftestMeta('scripts/gates/browser/split-button-invariant.mjs')

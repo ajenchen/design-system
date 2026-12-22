@@ -476,12 +476,14 @@ test('visual-audit 指名行:項數 = 結束碼看的計數;重拍模式只指�
   assert.equal(visualAuditFailureItems([results[5]], { budgetPct: 0.5 }).length, 0)
   assert.equal(visualAuditExitCode({ contrastViolations: 0, geometryViolations: 0, diffBudgetBreached: 0, renderErrors: 0, diffErrors: 0 }), 0)
   assert.equal(visualAuditFailureItems(results.slice(0, 4), { updateBaseline: true, budgetPct: 0.5 }).length, 0, '重拍模式沒有 render error → 0 項(結束碼 0)')
-  // 上限:25 項 → 20 行指名 + 1 行彙總
+  // 上限(GitHub 每步每種只存前 10 則):25 項 → 9 行指名 + 1 行彙總,彙總那一行一定存得進去
   const many = Array.from({ length: 25 }, (_, i) => ({ name: `s${i}`, kind: 'pixel-diff', value: '1% > 0.5%' }))
   const capped = formatVisualAuditAnnotations(many)
-  assert.equal(capped.length, ANNOTATION_LIMIT + 1)
-  assert.match(capped.at(-1), /另有 5 項未逐行列出\(共 25 項/)
-  assert.equal(formatVisualAuditAnnotations(many.slice(0, 20)).length, 20, '剛好 20 項不加彙總行')
+  assert.equal(ANNOTATION_LIMIT, 10)
+  assert.equal(capped.length, ANNOTATION_LIMIT)
+  assert.match(capped.at(-1), /另有 16 項未逐行列出\(共 25 項/)
+  assert.equal(formatVisualAuditAnnotations(many.slice(0, 10)).length, 10)
+  assert.ok(formatVisualAuditAnnotations(many.slice(0, 10)).every((l) => !l.includes('另有')), '剛好 10 項不加彙總行')
   // BL-320:同一個 job 先跑像素比對、再跑矩陣 —— 兩趟的報告檔名必須不同,否則失敗上傳的 artifact 看不到像素差
   assert.equal(visualAuditReportFile(), 'report.json')
   assert.notEqual(visualAuditReportFile('theme-density'), visualAuditReportFile(), '矩陣那一趟不得蓋掉像素比對的報告')

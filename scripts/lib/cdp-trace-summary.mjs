@@ -237,9 +237,11 @@ export function captureGapDiagnosis({ drawFrameTs, mainTasks, gapStartUs, gapEnd
 /** 判「畫面更新了、擷取有沒有漏掉」要收的類別(captureLoss 用;比 TRACE_CATEGORIES 少很多,量測趟一直開著) */
 export const CAPTURE_TRACE_CATEGORIES = ['gpu.capture', 'devtools.timeline', 'disabled-by-default-devtools.timeline.frame']
 /** 擷取完成 → screencast 送到這邊的時間戳:兩個時鐘換算的誤差上限(2026-12-22 本機 68 張實測:時間戳一律不早於擷取完成) */
-export const CAST_CLOCK_TOLERANCE_US = 2000 // @value-role: fixture — 兩個時鐘的換算誤差,不是通過與否的門檻
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「送到的時間戳最多比擷取完成早 2000 µs」
+export const CAST_CLOCK_TOLERANCE_US = 2000
 /** 合成器畫的一張(DrawFrame)↔ 擷取端看到它更新(Capture 開始)的最大時間差:取一幀(16.7ms)以內,2026-12-22 本機 68 張最遠 8ms */
-export const DRAW_TO_CAPTURE_TOLERANCE_US = 12_000 // @value-role: fixture — 兩種事件配對的容差,不是通過與否的門檻
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「合成器畫的一張與擷取端看到更新最多差 12000 µs」
+export const DRAW_TO_CAPTURE_TOLERANCE_US = 12_000
 
 /**
  * 畫面更新了、擷取卻漏掉多久(2026-12-22;data-table-scroll-performance.spec.md「dpr1 擷取缺口判定表」)。

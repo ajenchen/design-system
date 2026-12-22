@@ -283,9 +283,11 @@ const libSource = Object.fromEntries(readdirSync(join(ROOT, 'scripts/lib')).filt
 const GATE_META_RUNNER = 'run-gate-meta-tests.mjs'
 const pairs = discoverGateMetaTestPairs(ROOT)
 // 動態探索的執行者 → 它會跑的檔:探索者本身在某一輪可達,它探索出來的檔就在那一輪可達
-const discoveredBy = new Map([[GATE_META_RUNNER, pairs.map(({ file }) => file)]])
+const discoveredBy = new Map([[GATE_META_RUNNER, [...new Set(pairs.map(({ file }) => file))]]])
 // test-<stem>.mjs → <stem>.mjs:meta-test 跑它的閘(多半經 runGateSelftestMeta helper,不是執行形狀,所以另立一條)
-const pairGateOf = new Map(pairs.map(({ file, stem }) => [file, `${stem}.mjs`]))
+// 一支測試可以跑同一族的幾支閘,所以是「測試 → 閘名清單」
+const pairGatesOf = new Map()
+for (const { file, stem } of pairs) pairGatesOf.set(file, [...(pairGatesOf.get(file) ?? []), `${stem}.mjs`])
 if (SELFTEST) {
   for (const f of SYNTHETICS) { scripts.push(f); source[f] = `// 合成腳本 ${f}:只給對照組用\n` }
   // 探索者 A 的配對測試真的在跑它的閘(執行形狀);B 的配對測試只用 helper 呼叫(只有 test-<stem> 規則搆得到)
@@ -293,8 +295,8 @@ if (SELFTEST) {
   source[SYNTHETIC_EXEC_PAIR_TEST] = `runGateSelftestMeta('scripts/${SYNTHETIC_EXEC_PAIR_GATE}')\n`
   discoveredBy.set(SYNTHETIC_RUNNER_TEXT, [SYNTHETIC_PAIR_TEST])
   discoveredBy.set(SYNTHETIC_RUNNER_EXEC, [SYNTHETIC_EXEC_PAIR_TEST])
-  pairGateOf.set(SYNTHETIC_PAIR_TEST, SYNTHETIC_PAIR_GATE)
-  pairGateOf.set(SYNTHETIC_EXEC_PAIR_TEST, SYNTHETIC_EXEC_PAIR_GATE)
+  pairGatesOf.set(SYNTHETIC_PAIR_TEST, [SYNTHETIC_PAIR_GATE])
+  pairGatesOf.set(SYNTHETIC_EXEC_PAIR_TEST, [SYNTHETIC_EXEC_PAIR_GATE])
   // PR caller:前四行只「提到」(assert 期望值 / 夾具 package.json / 訊息 / 讀原文,形狀照抄真實的
   // test-run-deterministic-deep-audit.mjs:80 與 check-provider-neutral-ssot-residue.mjs#metaRunner),後面才真的跑探索者 B
   source[SYNTHETIC_PR_CALLER] = [
@@ -332,7 +334,7 @@ const reachableFrom = ({ workflows: rootWorkflows, surfaces, sources }) => {
       runnersReached.add(runner)
       for (const f of files) add(f)
     }
-    for (const [test, gate] of pairGateOf) if (reachable.has(test) && strippedSource[test]?.includes(gate)) add(gate)
+    for (const [test, gates] of pairGatesOf) if (reachable.has(test)) for (const gate of gates) if (strippedSource[test]?.includes(gate)) add(gate)
     for (const f of scripts) {
       if (reachable.has(f)) continue
       for (const r of reachable) if (sources[r]?.includes(f)) { add(f); break }

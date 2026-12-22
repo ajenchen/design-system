@@ -76,6 +76,29 @@ try {
   assert.equal(valid.discoverable.length, 1)
   assert.equal(valid.runnable.length, 0)
 
+  // 一支配對測試多跑同一族的閘:沒有同名測試的那幾支也算有配對;同名的優先;只跑現況(runGateBaseline)或只在註解裡提到的不算
+  const family = [
+    "import { runGateBaseline, runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'",
+    "const BASE = ['scripts/gates/static/baseline-only-invariant.mjs', '--check']",
+    "runGateSelftestMeta('scripts/gates/static/host-invariant.mjs')",
+    "runGateSelftestMeta('scripts/gates/static/guest-invariant.mjs')",
+    "runGateSelftestMeta('scripts/gates/static/own-invariant.mjs')",
+    'runGateBaseline(BASE)',
+    "// runGateSelftestMeta('scripts/gates/static/comment-invariant.mjs')",
+    '',
+  ].join('\n')
+  for (const stem of ['host', 'guest', 'own', 'baseline-only', 'comment']) write(fixtureRoot, `scripts/gates/static/${stem}-invariant.mjs`, 'process.exit(0)\n')
+  write(fixtureRoot, 'scripts/tests/gates/static/test-host-invariant.mjs', family)
+  write(fixtureRoot, 'scripts/tests/gates/static/test-own-invariant.mjs', 'process.exit(0)\n')
+  assert.deepEqual(
+    createGateMetaTestInventory({ root: fixtureRoot, exclusionDocument: document }).runnable.map(({ stem, file, gateRel }) => `${stem} ← ${file} ${gateRel}`),
+    [
+      'guest-invariant ← test-host-invariant.mjs scripts/gates/static/guest-invariant.mjs',
+      'host-invariant ← test-host-invariant.mjs scripts/gates/static/host-invariant.mjs',
+      'own-invariant ← test-own-invariant.mjs scripts/gates/static/own-invariant.mjs',
+    ],
+  )
+
   assert.throws(
     () => createGateMetaTestInventory({
       root: fixtureRoot,
