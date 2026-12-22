@@ -321,7 +321,7 @@ count_side() {
 #   逐行放行 helper(lib/_added_lines.sh;token / overlay / 程式品質 / 欄位契約 / 全選 / 像素量測 / 選人器各支都走它),
 #   內嵌 python 的 has_marker(datatable / wrapper schema / 掃整個 app 的計數),標記名沒有 @ 的家族(any-allow、overlay-handcraft-allow)。
 drop_side() { # <一行> [標記 ERE]:命中被放行才回 0
-  local file="$TMP/marker-line.tsx" left
+  local file="$TMP_ROOT/marker-line.tsx" left
   printf '%s\n' "$1" > "$file"
   left=$(source "$HOOK_DIR/lib/_added_lines.sh"; governance_drop_escaped_hits "1:$1" "$file" "${2:-@x-(ok|allow|skip):[ \t]*[^ \t]}" same) || return 2
   [ -z "$left" ]

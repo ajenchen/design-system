@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:f45a30c88880
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:f45a30c88880
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「這一行逐項相同,閘 NC3 比對」 sha:f45a30c88880
-// @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);相容政策由版號決定那兩句沒變,判定不用改
-// @implements-reviewed 2026-12-20: 相容政策段只在「發布說明與消費端」第一句前後加段落標記「<!-- release-notes:start -->」「<!-- release-notes:end -->」並在那一句後換行(BL-328 / G-29:讓 release-github-release.mjs 的 @takes-over 只圈那一句),規則文字一字未改,本檔判定不用改
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「這一行逐項相同,閘 NC3 比對」
 /**
  * @gate-contract
  *   保證: 相容政策(`packages/design-system/ds-canonical/references/props-naming.md`「相容政策」;版本判斷的唯一實作

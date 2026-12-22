@@ -1,14 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」 sha:32b99c05b0a0
- * @implements-reviewed 2026-12-13: 同段延後判那一句的例子改成「例:AgentPanel 歷史列的刪除鈕開刪除對話框」(原本是改名鈕)(現行原始碼只有刪除那一下還有洞,證據在 inner-click-outside-dismiss-invariant.mjs 檔頭 2026-12-13);規則句沒變,本檔判定不用改
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**剛打開就按在外面也算**:Radix 掛上後要等一個計時器才開始聽,主執行緒忙時緊接著的那一下沒有人收到 → 不擋背景的浮層(選單、Popover 與用它做的下拉 / 日曆)由 `../../lib/overlay-early-press.ts` 補上、照同一個順序處理;Dialog / Sheet 不補(這麼早的一下是衝著蓋住前的畫面按的)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 的 `*-blank-at-open`。」 sha:32b99c05b0a0
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」 sha:e8182ef21b08
- * @implements-reviewed 2026-12-12: 「浮層疊浮層時點外面與 Esc 一樣一層一層關」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔量的「浮層疊浮層一層一層關」沒變,判定不用改
- * @implements-reviewed 2026-12-11: 同段 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔量的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-16: overlay-surface.spec.md「A11y 預設」只在「Esc / 點外面關閉」那一條末尾加一句「modal 另多認一種(2026-12-16,BL-481)」:按在畫在 modal 遮罩上面、不屬於這一層的東西(Toast、使用端疊在遮罩上的元素)不算點外面;本檔量的「浮層疊浮層時點外面與 Esc 一樣一層一層關」沒變(按在遮罩本身照舊關),判定不用改
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**剛打開就按在外面也算**:Radix 掛上後要等一個計時器才開始聽,主執行緒忙時緊接著的那一下沒有人收到 → 不擋背景的浮層(選單、Popover 與用它做的下拉 / 日曆)由 `../../lib/overlay-early-press.ts` 補上、照同一個順序處理;Dialog / Sheet 不補(這麼早的一下是衝著蓋住前的畫面按的)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 的 `*-blank-at-open`。」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
  *        放在**另一個浮層裡**(Popover 面板、Dialog、Sheet;DataTable 的排序面板與篩選面板)時,「點外面關閉」照樣成立 ——
@@ -187,13 +181,14 @@ const MUTANTS = [
     // 「緊接著的那一下」是按下當下判點外時才成立的形狀:延到 click 才判的 Radix(popover 1.3 起)在 click 冒泡到 document 時才叫 onInteractOutside,
     // 這時掛上的 click 攔截吞到的是**再下一下**(下一個情境打開宿主那一下 → 儀器失效「popover 宿主沒有打開」,CI 47655181678 3/5)。
     // 所以在「按下當下判」的依賴環境裡做(範圍下緣的時點;同環境乾淨基準必須全綠)
+    // DS 自己補的「剛打開就按在外面」那一下一律等 click 過後才判(popover.tsx useDroppedOutsidePress),與依賴環境無關 → 只認還在派送中的按下(eventPhase ≠ 0)
     env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: [
       ...HOSTS.flatMap((h) => SELECT_MENU_FAMILY.map((c) => `D-${h}-${c}-next`)),
       'P-sort-next', 'P-filter-next',
     ],
     apply: (src) => replaceOnce(src, /(\n {10}if \(ownTree\.owns\(e\.detail\.originalEvent\) \|\| isPointerOnTrigger\(e\.detail\.originalEvent, popupKeys\.triggerRef\.current\)\) \{\n {12}e\.preventDefault\(\)\n {10}\})/,
-      "$1 else if (e.detail.originalEvent.type === 'pointerdown') {\n            document.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault() }, { capture: true, once: true })\n          }"),
+      "$1 else if (e.detail.originalEvent.type === 'pointerdown' && e.detail.originalEvent.eventPhase !== 0) {\n            document.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault() }, { capture: true, once: true })\n          }"),
   },
   {
     id: 'inline-edit-pointer-any-overlay',
@@ -270,7 +265,8 @@ const MUTANTS = [
     id: 'nesting-dropdown-unregistered',
     what: 'DropdownMenuContent 不登記進浮層疊(詳情標題列「⋯」這種從詳情開出來的選單不被認成清單的子層 —— 一打開就關清單)',
     file: 'components/DropdownMenu/dropdown-menu.tsx',
-    expectRed: ['N-detail-menu'],
+    // 剛打開就按 Esc 時,宿主靠同一份登記(hasOpenChildLayer)知道上面還有選單;沒登記 → 宿主先關,連帶紅
+    expectRed: ['N-detail-menu', 'E-dialog-menu-esc-at-open'],
     // 登記那一步在 visibilityRef 裡(錨點看得到與否 + 登記進浮層疊;BL-233 D5 ebdbdb5d 起,之前是直接把 layerRef 交給 useTriggerRegionDensity):
     // 只拿掉登記、照樣轉交鍵盤那一份 ref(= layerRef 原本會轉交的 menuKeyboard.ref),錨點看得到與否、擺放量測照舊
     // (2026-12-08 BL-352 在同一個 callback 加了 attachPlacement,錨點跟著改成現在的寫法)

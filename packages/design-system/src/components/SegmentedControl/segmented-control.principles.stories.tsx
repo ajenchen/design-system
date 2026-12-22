@@ -172,7 +172,7 @@ function FullWidthRuleDemo() {
         </ExampleGroup>
 
         <ExampleGroup>
-          {/* 工具列外框(chrome 內距)+ 控件 / 分隔線之間交給 ButtonGroup(action region 8px 槽距的主人,action-bar.spec.md:292-296),
+          {/* 工具列外框(chrome 內距)+ 控件 / 分隔線之間交給 ButtonGroup(action region 8px 槽距的主人,action-bar.spec.md:281-285),
               不手刻槽距(同 tabs.principles「SegmentedControl 在 toolbar 裡跟 Button / Input 並排」) */}
           <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] border border-border rounded-md">
             <ButtonGroup>

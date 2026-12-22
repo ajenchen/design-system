@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「Shift+點 = 從起點延伸區間(藍框留在起點)」 sha:8fcb53476c50
-// @implements-reviewed 2026-12-17: 這版只改「格裡的控件自己畫焦點框時」那一列最後說明實作位置的一句(新字「實作:圖層根節點上的標記(`data-table-interaction-layer.tsx` `useCellControlFocusMark`,焦點 / 按鍵 / 指標按下後、下一次繪製前重讀)+ `data-table.css` 據此收起 + `data-table.tsx` 根節點 `onFocus`;2026-12-17 起不寫成掛在表格根節點的 `:has()`(格游標在時每插 / 拔一個節點整張表重算樣式,`data-table-scroll-performance.spec.md` 六之三)」):收起規則從掛在表格根節點的 `:has()` 改成圖層根節點上的標記,什麼時候收起、什麼時候回來都沒變(BL-011);本檔引的句子與判定都沒動
-// @implements-reviewed 2026-12-12: 段內「判斷流程」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-// @implements-reviewed 2026-12-22: 「user 2026-09-26 同意三條改法(原話」補上逐字(BL-269);本檔引的句子一字未改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「Shift+點 = 從起點延伸區間(藍框留在起點)」
 /**
  * @gate-contract
  *   保證: DataTable 試算表模式(`spreadsheetMode`)的「點外清除」認的是**這一張表**:滑鼠按在本表以外 —— 頁面空白、同一頁的另一張試算表、

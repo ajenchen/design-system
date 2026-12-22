@@ -1,22 +1,20 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」 sha:7810e88b3326
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」 sha:7810e88b3326
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」 sha:7810e88b3326
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」 sha:7810e88b3326
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「本元件再照第 3 點同一條式子上下各收 (1lh − 盒高)/2 —— 置中在值的第一行、列高等於純文字列,任何直徑 / 星高都收:比一行矮的結果為正、比一行高的為負,都不撐高那一行」 sha:7810e88b3326
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「盒高讀元件自己寫在外框上的值:頭像 `--avatar-size`(直徑;`size` 是任意數字,本元件不列直徑)、星列 `--rating-star-size`(星高)」 sha:7810e88b3326
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#放進一行字裡 「**外框靠行頂(`align-top`)**:外框是沒有字的行內盒(`inline-flex`),照預設的基線放時,盒底坐在字的基線上,那一行底下多出字母下伸那一截」 sha:cf97eff2a8b7
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#放進一行字裡 「固定尺寸模式的外框寫著自己的直徑 `--avatar-size`(= `size`px;`'fill'` 的直徑由父容器決定,不寫),那一行的主人用它算收法,不必列直徑」 sha:cf97eff2a8b7
- * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「比一行字高的星列(md / lg 星 24 放進 21px 的行)要置中、不撐高那一行,由那一行的主人收」 sha:2c0b38376fdb
- * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「星列寫著自己的標記 `data-rating-stars` 與星高 `--rating-star-size`(= 上表的星高),那一行的主人用它算收法;唯讀精簡版不帶」 sha:2c0b38376fdb
- * @implements-reviewed 2026-12-19: 0.1.0-beta.168 BL-642「標籤與值的對齊」做法第 2 點補「頭像直接放」一條、疊加組合表補一列、量測段的格子清單補「直接放的頭像」;本檔前四條宣告引的句子一字未改,判定同時擴:水平也插「直接放的頭像」那一格、對照組 ⑤ 多紅這一格、新增 ⑨ 與直徑對照
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」 sha:e597f676c78e
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」 sha:e597f676c78e
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頂在 2px,值那一格的高 = 它本身的高(Tag、頭像都是 24px),底下不多出照基線放時字母下伸那一截」 sha:e597f676c78e
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「值是 Tag 或頭像的格,dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px」 sha:e597f676c78e
- * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的兩格(人員、多人頭像疊),值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px」 sha:e597f676c78e
- * @implements-reviewed 2026-12-17: 0.1.0-beta.168 BL-599 把「第一行中線」原則收成 element-anatomy.spec.md「第一行中線」一份正本,本段只多一句指向正本與本元件的錨線值;本檔宣告實作的句子一字未改,判定不用改;另把做法第 2 點「以盒底坐在字的基線上」改成「頭像的底坐在字的基線上」並寫出 6.5 = 字母下伸 5 + 頭像溢出格子 1.5(dl2 規格核對非必修①),量的性質與門檻不變
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「本元件再照第 3 點同一條式子上下各收 (1lh − 盒高)/2 —— 置中在值的第一行、列高等於純文字列,任何直徑 / 星高都收:比一行矮的結果為正、比一行高的為負,都不撐高那一行」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#標籤與值的對齊 「盒高讀元件自己寫在外框上的值:頭像 `--avatar-size`(直徑;`size` 是任意數字,本元件不列直徑)、星列 `--rating-star-size`(星高)」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#放進一行字裡 「**外框靠行頂(`align-top`)**:外框是沒有字的行內盒(`inline-flex`),照預設的基線放時,盒底坐在字的基線上,那一行底下多出字母下伸那一截」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#放進一行字裡 「固定尺寸模式的外框寫著自己的直徑 `--avatar-size`(= `size`px;`'fill'` 的直徑由父容器決定,不寫),那一行的主人用它算收法,不必列直徑」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「比一行字高的星列(md / lg 星 24 放進 21px 的行)要置中、不撐高那一行,由那一行的主人收」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「星列寫著自己的標記 `data-rating-stars` 與星高 `--rating-star-size`(= 上表的星高),那一行的主人用它算收法;唯讀精簡版不帶」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「2px 量到值第一行畫出來的東西的頂:字是行框的頂,頭像 / Tag 是它自己的盒頂」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「頂在 2px,值那一格的高 = 它本身的高(Tag、頭像都是 24px),底下不多出照基線放時字母下伸那一截」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「值是 Tag 或頭像的格,dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px」
+ * @implements packages/design-system/src/components/DescriptionList/description-list.spec.md#Vertical orientation 「標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的兩格(人員、多人頭像疊),值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px」
  * @gate-contract
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
  *         頭像中線對標籤第一行中線(差 ≤ 0.5px);值以頭像開頭的列(人員兩格、多人頭像疊)與只有一排 Tag 的列(帶圖示 / 不帶圖示 / 同一排兩個)

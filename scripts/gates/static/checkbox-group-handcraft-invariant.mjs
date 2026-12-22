@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Canonical 鐵律:零外部 gap 「**垂直 CheckboxGroup item 之間沒有外部 gap**」 sha:bbe28f0c6c58
+// @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Canonical 鐵律:零外部 gap 「**垂直 CheckboxGroup item 之間沒有外部 gap**」
 // checkbox-group-handcraft-invariant — 防「手刻容器包多個 option Checkbox」復發
 //
 // @gate-contract

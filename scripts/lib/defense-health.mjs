@@ -49,35 +49,23 @@
 //
 // 規則出處(段落改一字 → 紅,lib/implements-trace.mjs)。值綁句子:有 @value-source 的常數(下方 DEFENSE_ESCALATE_NON_GREEN_STREAK /
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:a2e73f262aad
-// @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:a2e73f262aad
-// @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:4b340ec1b3f7
-// @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
-// @implements-reviewed 2026-12-14: M10「掃描不得截斷」這版加「rg 必加 `--no-ignore`」並把同一子規則的說法縮短(意思不變,開場固定載入不變大;BL-495);本檔宣告實作的那一句沒變,判定不用改
-// @implements-reviewed 2026-12-15: M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變;本檔宣告實作的那一句沒變,判定不用改
+// @takes-over packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「觸發:`release:status`「防線健康」列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`)。目標句是 user 的長期目標原話,**不刪**;整理只有三種動作(前兩種由 `scripts/generators/backlog.mjs` goalRowProblems 把關):」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「整理完仍超過上限才調高 `goalLimit`;調高與拿掉任何一列都會被防線健康點名(`goal-limit-raised` / `goal-removed`),要有未結項寫理由。」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量 「`release:status`「防線健康」每次印這一版的進度,不進發現、不擋合併」 sha:79f035106f43
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次;這一版不滿 10 次就往前逐版加總到滿 10 次再判,讀數照實印在防線健康)」 sha:510710efeb16
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」 sha:510710efeb16
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」 sha:510710efeb16
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「下列各算一項發現,沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:510710efeb16
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「這一版「不是 user 點名的治理」佔比超過 `ledger.json` `caps` 的上限」 sha:510710efeb16
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「舊版的帳不再點名它」 sha:510710efeb16
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「判回覆文字的檢查只改說法的比例過半(樣本至少 10 次;這一版不滿 10 次就往前逐版加總到滿 10 次再判,讀數照實印在防線健康)」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「有出手、連續 2 版零真擋」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「佔比超過 `ledger.json` `caps` 的上限」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「下列各算一項發現,沒有未結待辦點名 → 與 T3 同一個合併前停點」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「這一版「不是 user 點名的治理」佔比超過 `ledger.json` `caps` 的上限」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「舊版的帳不再點名它」
 // BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
-// @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
-// @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」 sha:a605cdb47e58
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」 sha:cb2492b9eccb
-// @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
-// @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」那句沒變;alignmentReadings 讀合回點帳本 alignments 的 conflicts 只印「同目標不同項 N 個」讀數、不出發現,帳本形狀沒變,判定不用改
-// @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔量的目標覆蓋核對紀錄與 reviewerModel 那一句字沒變,判定不用改
-// @implements-reviewed 2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「合回點」第一句括號裡加「推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻同」「本機檢查」,CI 紅那一句收尾改成「只推修正、不夾下一包(新紅才不會被延續的紅淹沒)」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
-// @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
-// @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔拿掉核對模型比對(goal-review/model-<版號>),宣告改指「沒有這一版的紀錄」那一句;核對跑過的證據(帳本有 goal-review 那一包)照舊,配對測試 test-defense-health.mjs「核對跑過的證據」
-// @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔就是那一句的判定(readGoalReviewBase / goalReviewVerdicts / goalGapHandover,鍵見檔頭「每版目標覆蓋核對綁最終 head」,整段點名不能放行),宣告改引新的整句;「核對在最後一包合回後做」量的是基準有沒有包含最後一包(stale-<版號>),量不到核對者真的在最終 head 重拆(檔頭三問 (3)(a))
-// @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「合回點」只在每版目標覆蓋核對那一句加「用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出」(BL-523 (3));本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -88,12 +76,11 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { expectedCiJobNames } from './ci-full-suite.mjs'
-import { debtIdsOf, debtQuota, judgeDue } from './implements-debt.mjs'
 import { registeredHookNames } from './hook-fire-observability.mjs'
 import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt } from './consumer-exemptions.mjs'
-import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
+import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId } from './frozen-list-due.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 import { corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
@@ -228,47 +215,17 @@ export function classifyShouldFire({ file, runs, min = SHOULD_FIRE_MIN }) {
 }
 
 /**
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「鍵只寫是哪一種發現,會漂的讀數放明細(點名不因讀數變動而失效);凍結名單長度、檢查總量例外,讀數留在鍵裡:名單只准縮、總量變多要重判,再變一次就再停一次。」 sha:a2e73f262aad
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「鍵只寫是哪一種發現,會漂的讀數放明細(點名不因讀數變動而失效);凍結名單長度、檢查總量例外,讀數留在鍵裡:名單只准縮、總量變多要重判,再變一次就再停一次。」
  * 鍵的寫法:defense-health/<種類>/<對象>(與 cost 包 FINDING_KEY_PREFIX 同一格式)。鍵只表示「是哪一種發現」,
  * 會隨 CI 讀數漂的數字放 detail(BL-348,2026-12-08:ci-headroom/<job 數> 在 161 收尾 22 → 18 → 19 每變一次就要重點名;
  * zero-catch/<候選數> 同族)。凍結名單變長 list-growth/<名單>/<長度> 的長度刻意留在鍵裡:名單只准縮,已點名的長度再變長是新的違反,要重新點名。
  */
-export const IMPLEMENTS_DUE_KEY_PREFIX = 'defense-health/implements-due/'
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
-
-/**
- * 規則出處欠債過期(BL-311;2026-12-07 規格核對必修 3):scripts/data/gate-reachability-baseline.json 各份帶到期日名單
- * (implementsMissing / gatesWithoutImplements / ruleCoveragePending / copiedValues,id 清單 = implements-debt.mjs debtIdsOf)
- * 過了到期日的每一筆 → 一項發現(defenseFindings 收進 findings),鍵 = defense-health/implements-due/<id>;沒有未結待辦的 evidence 有一條整條等於鍵 → 合併前停。
- * 「點名」只認整條鍵(不認提到檔名),所以拿一項提到 packaging-canary.yml 的舊待辦擋不住。baseline 讀不到 = null → defenseFindings 記成量不到 defense-health/unmeasured/implements-due,照 BL-313 同樣要點名才放行。
- * 純函式;today = YYYY-MM-DD。
- */
-export function implementsDueFindings({ baseline, today, backlogItems }) {
-  if (!baseline || typeof baseline !== 'object') return null
-  const { expired } = judgeDue({ ids: debtIdsOf(baseline), due: baseline.implementsDue ?? {}, today })
-  return expired.map(({ id, expires }) => {
-    const key = `${IMPLEMENTS_DUE_KEY_PREFIX}${id}`
-    return { id, expires, key, trackedBy: backlogItems ? openItemsNaming(backlogItems, key) : null }
-  })
-}
-
-/**
- * 規則出處欠債的每版進度(BL-311 167;規則 = rule-placement.md「規則出處的存量」「每版進度」):剩幾單位、這一版清掉幾個、
- * 參考配額(合併基底那一份每一筆照自己的到期日線性攤到今天,lib/implements-debt.mjs debtQuota)、照這速度還要幾版。
- * 只印、不擋:不進 defenseFindings、不進合併前停點 —— 期限只有到期日一個(上面 implementsDueFindings,過期才是發現);
- * 167 規格核對判「每版配額接合併前停點」做多(BL-311 brief 沒要求、holistic-review-167「不要另開一套配額」)後降成讀數。讀不到 → null,印「量不到」。
- * 純函式;base = origin/main 那一份 baseline、head = 這條分支那一份;since = 上一版發布日;changedFiles = origin/main...HEAD 改到的檔。
- */
-export function implementsDueQuota({ base, head, today, since, changedFiles = null, version = null }) {
-  const result = debtQuota({ base, head, today, since, changedFiles })
-  if (!result) return null
-  return { ...result, version, since }
-}
 
 export const FROZEN_LIST_DUE_KEY_PREFIX = 'defense-health/frozen-list-due/'
 /**
  * 凍結名單到期(G5;BL-279「凍結名單被當成終點」):failure-class-registry.json frozenListDue 裡 shrink-only 的每一份,過了到期日 → 一項發現,
- * 鍵 = defense-health/frozen-list-due/<檔>#<欄位>;沒有未結待辦的 evidence 有一條整條等於鍵 → 合併前停(與規則出處欠債同一個停點)。
+ * 鍵 = defense-health/frozen-list-due/<檔>#<欄位>;沒有未結待辦的 evidence 有一條整條等於鍵 → 合併前停。
  * 這裡是各份名單的通用讀者(宣告與「讀者真的讀」的驗法 = lib/frozen-list-due.mjs + gate-reachability-invariant.mjs)。
  * registry 讀不到 = null → defenseFindings 記成量不到 defense-health/unmeasured/frozen-list-due。
  * 每一份的長度:readText(檔) 讀那個檔、lib/frozen-list-due.mjs locateList 數筆數 → lists[{ id, expires, length }](release:status 逐份印);
@@ -727,7 +684,7 @@ const PRE_TOOL_STOP_FIELDS = Object.freeze(['blocks', 'retried', 'switched', 'ac
  * 次數只是下限(跟 versionStops 同一套判斷;BL-338)。
  * 判法:擋下後全都只回文字或沒回覆 = 'words'(沒有換到動作,判改判或降成提醒);過半是同一件事再送一次 = 'retried'(修好重送或原封重送,帳本分不出 → 逐次讀);其餘 = 'acted'。
  * 誤擋率量不到:帳本只認得下一步做了什麼,不知道那一次該不該擋。沒有擋下紀錄 ≠ 沒擋過;guards(沒有 CI 那一份的動作守門)零紀錄不得當退場理由。
- * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「**寫入前 hook 先讀 `release:status` 防線健康「寫入前 hook 擋下帳」那一行**(DS repo 專用;從合回點紀錄算,不靠遙測):全都只回文字的 → 判改判或降成提醒;過半是同一件事再送的 → 逐次讀是修好重送還是誤擋;沒有擋下紀錄的不等於沒擋過,其中沒有 CI 那一份的動作守門不得據以退場」 sha:d579568842ea
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「**寫入前 hook 先讀 `release:status` 防線健康「寫入前 hook 擋下帳」那一行**(DS repo 專用;從合回點紀錄算,不靠遙測):全都只回文字的 → 判改判或降成提醒;過半是同一件事再送的 → 逐次讀是修好重送還是誤擋;沒有擋下紀錄的不等於沒擋過,其中沒有 CI 那一份的動作守門不得據以退場」
  * registered = PreToolUse 登記的 hook 名(帶 .sh);guards = failure-class-registry hookActionGuards 的鍵。讀不到 → null。
  */
 export function preToolStopReading({ merges, registered, guards }) {
@@ -1109,7 +1066,7 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
 /**
  * 防線健康的每一項發現 → { kind, key, detail, trackedBy }(純函式;BL-313 閉合)。trackedBy = 未結待辦的 evidence 裡有一條整條等於鍵的
  * id 陣列(openItemsNaming;舊的「提到檔名 / job 名就算」已撤,2026-12-07);待辦讀不到 = null。defenseMergeStop 依它判停。
- * 鍵的寫法:defense-health/<種類>/<對象>。零捕獲與 CI 時間餘裕的鍵不帶數字(會隨 CI 讀數漂,放 detail;BL-348,見本檔 IMPLEMENTS_DUE_KEY_PREFIX 上方「鍵的寫法」);
+ * 鍵的寫法:defense-health/<種類>/<對象>。零捕獲與 CI 時間餘裕的鍵不帶數字(會隨 CI 讀數漂,放 detail;BL-348);
  * 凍結名單 /<名單>/<長度>、合回點缺紀錄 /<classifyMergePoints 的 reading> 的讀數留在鍵裡:讀數一變,舊的點名就對不上、再停一次 ——
  * 這就是點名的到期(2026-12-07 規格核對非必修 1)。
  */
@@ -1239,13 +1196,6 @@ export function defenseFindings(health, backlogItems) {
     const merges = health.mergePoints
     if (!merges?.ok) push('unmeasured', U(`merge-points/${merges?.reading || 'unread'}`), merges?.reason || '合回點紀錄沒有讀回')
     for (const item of merges?.findings || []) push(item.kind, item.key, item.detail)
-    // 規則出處欠債過期(BL-311):readDefenseHealth 讀 baseline 算的 implementsDue;baseline 讀不到(null)= 量不到,同樣要點名
-    if (health.implementsDue !== undefined) {
-      if (!Array.isArray(health.implementsDue)) push('unmeasured', U('implements-due'), '規則出處欠債名單(scripts/data/gate-reachability-baseline.json)沒有讀回')
-      else for (const item of health.implementsDue) push('implements-due', item.key, `規則出處欠債 ${item.id} 到期日 ${item.expires} 已過`)
-    }
-    // 每版進度(health.implementsDueQuota)只印、不進 findings:期限只有上面的到期日(rule-placement.md「規則出處的存量」「每版進度」)
-    // 凍結名單到期(G5):registry 讀不到(null)= 量不到,同樣要點名
     if (health.frozenListDue !== undefined) {
       if (!health.frozenListDue) push('unmeasured', U('frozen-list-due'), '凍結名單的到期宣告(failure-class-registry.json frozenListDue)沒有讀回')
       else {
@@ -1256,6 +1206,7 @@ export function defenseFindings(health, backlogItems) {
     // 失效類別 × 儀器(G8):protected 類沒有會紅的防線、或整張表讀不到(鍵 = lib/failure-class-coverage.mjs failureClassFindings)
     if (health.failureClasses !== undefined) for (const item of failureClassFindings(health.failureClasses)) push(item.kind, item.key, item.detail)
     if (health.checkTotal !== undefined) for (const item of checkTotalFindings(health.checkTotal)) push(item.kind, item.key, item.detail)
+    if (health.protections !== undefined) for (const item of protectionFindings(health.protections)) push(item.kind, item.key, item.detail)
     for (const item of governanceCostFindings(health)) push(item.kind, item.key, item.detail)
     const headroom = health.ciHeadroom
     if (headroom !== undefined) {
@@ -1577,6 +1528,25 @@ export function formatCheckLedgerLines(account, health = {}) {
 }
 
 /** 印給人看的幾行(純函式)。 */
+/**
+ * GitHub 端保護設定(ruleset、必過檢查、Actions 權限)跟登記的不同 / 讀不到 → 發現(純函式;讀回 = release-orchestrator readBranchProtections,判定 = check-branch-protection.mjs)。
+ * protections = { repository, ok: true | false | null, failures?, reason? }[];null = 讀不到,不當成沒問題。讀不到的併成一把鍵(同一個憑證 / 同一層代理擋下的是同一件事)。
+ */
+export function protectionFindings(protections) {
+  const rows = Array.isArray(protections) ? protections : []
+  const unread = rows.filter((row) => row.ok === null)
+  return [
+    ...rows.filter((row) => row.ok === false).map((row) => ({ kind: 'protection', key: `${FINDING_KEY_PREFIX}protection/${row.repository}`, detail: `${row.repository} 的 GitHub 端保護設定跟登記的不同:${row.failures.slice(0, 3).join(';')}${row.failures.length > 3 ? `(共 ${row.failures.length} 處)` : ''}` })),
+    ...(unread.length || !rows.length ? [{ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/protection`, detail: `GitHub 端保護設定讀不到:${unread.map((row) => `${row.repository}(${row.reason})`).join('、') || '沒有讀回任何 repo'}` }] : []),
+  ]
+}
+function formatProtectionLines(protections) {
+  if (protections === undefined) return []
+  const found = protectionFindings(protections)
+  if (!found.length) return [`   ⓘ GitHub 端保護設定:${protections.length} 個 repo 都跟登記的相同`]
+  return found.map((item) => `   ${item.kind === 'unmeasured' ? '⚠️ 量不到' : '🔴'} ${item.detail}`)
+}
+
 export function formatDefenseHealthLines(health) {
   const lines = ['   防線健康(規則 = rule-placement.md「觸發層級」;讀不到標「量不到」,不當成 0)']
   const schedule = health?.schedules
@@ -1713,22 +1683,6 @@ export function formatDefenseHealthLines(health) {
     for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
 
-  const debt = health?.implementsDue
-  if (!Array.isArray(debt)) lines.push('   🚫 規則出處欠債到期:量不到(scripts/data/gate-reachability-baseline.json 讀不到;鍵 defense-health/unmeasured/implements-due)')
-  else if (!debt.length) lines.push('   ⓘ 規則出處欠債到期:沒有過期的(名單與到期日 = scripts/data/gate-reachability-baseline.json implementsDue)')
-  for (const item of debt || []) {
-    const tracked = item.trackedBy === null ? '待辦讀不到,證明不了有人在處理 —— release:auto 不合併'
-      : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : `沒有未結待辦的 evidence 有一條整條等於「${item.key}」—— release:auto 不合併;補宣告 / 判完那份規則檔,或在未結待辦的 evidence 寫那一條鍵`
-    lines.push(`   ${item.trackedBy?.length ? '🔴' : '🚫'} 規則出處欠債 ${item.id} 到期日 ${item.expires} 已過:${tracked}`)
-  }
-  const quota = health?.implementsDueQuota
-  if (quota === null) lines.push('   ⚠️ 規則出處欠債每版進度:量不到(origin/main / 這條分支的 scripts/data/gate-reachability-baseline.json 或上一版發布日讀不到;只印不擋)')
-  else if (quota) {
-    const pace = quota.cleared > 0 ? `照這一版的速度還要約 ${Math.ceil(quota.remaining / quota.cleared)} 版` : '這一版沒清,照這速度清不完'
-    lines.push(`   ⓘ 規則出處欠債每版進度(只印不擋;期限是各筆到期日):剩 ${quota.remaining} 個單位(未宣告的防線 / 閘 / 抄值各 1、還沒判的規則段每段 1)${quota.remainingUnknown.length ? `、另 ${quota.remainingUnknown.length} 份檔沒記段數` : ''};這一版(${quota.since} 發布之後 ${quota.elapsed} 天)清掉 ${quota.cleared}、參考配額 ${quota.quota}${quota.met ? '' : '(落後)'};最早到期 ${quota.earliestDue ?? '—'};${pace}`)
-    if (quota.baseUnknown.length) lines.push(`      合併基底沒記段數、這一版不列入配額:${quota.baseUnknown.length} 份規則檔`)
-    if (quota.uncredited.length) lines.push(`      名單少了、程式這一版卻沒改過(不算清掉):${quota.uncredited.join('、')}`)
-  }
   const frozenDue = health?.frozenListDue
   if (frozenDue === null) lines.push('   🚫 凍結名單到期:量不到(failure-class-registry.json frozenListDue 讀不到;鍵 defense-health/unmeasured/frozen-list-due)')
   else if (frozenDue) lines.push(`   ${frozenDue.expired.length ? '🚫' : 'ⓘ'} 凍結名單到期:只准縮的名單 ${frozenDue.total} 份,過期 ${frozenDue.expired.length} 份(宣告 = failure-class-registry.json frozenListDue;過期又沒人點名 → release:auto 不合併)`)
@@ -1736,7 +1690,7 @@ export function formatDefenseHealthLines(health) {
   for (const item of frozenDue?.lists || []) lines.push(`      · ${item.id}:${item.length === null ? '長度量不到' : `${item.length} 筆`},到期 ${item.expires ?? '(沒寫)'}`)
   for (const item of frozenDue?.expired || []) lines.push(`      🚫 ${item.key}:到期日 ${item.expires} 已過${item.trackedBy?.length ? `,處理中:${item.trackedBy.join('、')}` : ''}`)
   // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,readDefenseHealth 在算 findings 之前讀進 health.failureClasses)
-  lines.push(...formatFailureClassCoverageLines(health?.failureClasses))
+  lines.push(...formatFailureClassCoverageLines(health?.failureClasses), ...formatProtectionLines(health?.protections))
   // 出貨檢查在產品端擋了幾次 / 誤擋(豁免)幾次 / 漏了幾次 / 耗時對上限(BL-711;沒收到產品收據印「沒收到」,不印 0)
   lines.push(...formatConsumerLedgerLines(health?.consumerLedger))
   return lines
@@ -1857,7 +1811,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), readProtections = null, ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -2037,14 +1991,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   const headSha = git(['rev-parse', 'HEAD'])
   health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchIntegrations(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })
   if (ciHeadroom !== undefined) health.ciHeadroom = ciHeadroom
-  let debtBaseline = null
-  try { debtBaseline = readImplementsDebt() } catch { debtBaseline = null }
-  health.implementsDue = implementsDueFindings({ baseline: debtBaseline, today: now.toISOString().slice(0, 10), backlogItems })
-  {
-    const { base: debtBase, baseState: debtBaseState } = listPair(FROZEN_LIST_FILES[0])
-    const diff = git(['diff', '--name-only', 'origin/main...HEAD'])
-    health.implementsDueQuota = implementsDueQuota({ base: debtBaseState === 'read' ? debtBase : null, head: debtBaseline, today: now.toISOString().slice(0, 10), since: tagDates?.at(-1)?.date ?? null, changedFiles: diff?.ok ? new Set(diff.stdout.split('\n').map((line) => line.trim()).filter(Boolean)) : null, version })
-  }
+  if (readProtections) { try { health.protections = readProtections() } catch (error) { health.protections = [{ repository: '全部', ok: null, reason: error instanceof Error ? error.message : String(error) }] } }
   let failureRegistry = null
   try { failureRegistry = readFailureRegistry() } catch { failureRegistry = null }
   // BL-501:寫入前 hook 擋下帳(登記名單與動作守門名單讀不到 = 量不到)
@@ -2847,7 +2794,7 @@ export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
  *   overlap   —— 檢查重疊的候選 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
  * 一列 = { kind, key, verdict: keep / merge / retire / move(放錯時機)/ remind(降成提醒), reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
  *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint), at }。
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲、檢查重疊、貴又零捕獲判「留」記進 `governance/defense-verdicts/verdicts.json`,被判的那一段沒變就不再列。」 sha:a2e73f262aad
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲、檢查重疊、貴又零捕獲判「留」記進 `governance/defense-verdicts/verdicts.json`,被判的那一段沒變就不再列。」
  * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<n> --runs=<n>`
  *(commit 與 fingerprint 由程式算,不手填;定義在現在的 ci.yml 找不到 → 不寫)。同一個鍵多列 → 最後一列算。只有 keep 會讓候選不再列:
  * 其他四種判了要做,那一段還在且沒變 = 還沒做,照列。紀錄讀不到或形狀錯、現在的 ci.yml 讀不到 → 一列都不拿掉(讀不到 ≠ 都判過)。

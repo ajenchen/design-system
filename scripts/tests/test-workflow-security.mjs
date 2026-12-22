@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain 「Release BOM, workflow identity and finalization receipts are closed and digest-bound.」 sha:a3af38958cea
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain 「Release BOM and workflow identity are closed and digest-bound.」
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {

@@ -14,7 +14,7 @@
 //
 // Run: `node scripts/gates/static/layout-space-utility-invariant.mjs`(deterministic audit chain)。fail → exit 1。
 //
-// @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#token 存在 ≠ 有同名的 utility 「沒在 `@theme` 註冊的 token,class 一律寫任意值形式」 sha:53de36f45ce0
+// @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#token 存在 ≠ 有同名的 utility 「沒在 `@theme` 註冊的 token,class 一律寫任意值形式」
 // @gate-contract
 //   保證: packages/design-system/src 底下的 .ts / .tsx,在 className / cn( / class: 這類字串上下文裡沒有裸寫 p* / m* / gap / space-x|y
 //         加 -loose / -tight / -cozy / -bottom(Tailwind 沒註冊,產不出 CSS);合法寫法是 [var(--layout-space-*)],註解行不算

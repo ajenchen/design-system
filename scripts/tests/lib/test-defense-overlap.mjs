@@ -1,6 +1,5 @@
-// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選」 sha:86cbd568e6e5
-// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「沒有突變組 = 量不到,不判重疊」 sha:86cbd568e6e5
-// @implements-reviewed 2026-12-22: D1 這版只刪掉範例清單「Example violations(historic — 2026-05-22 prune verify 後均已收斂為 pointer 模式,僅留作教學範例)」,檢查重疊的兩句判法一字沒動,判定表不用改
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「沒有突變組 = 量不到,不判重疊」
 // scripts/lib/defense-overlap.mjs 的判定表(BL-420 檢查重疊,0.1.0-beta.162 規格 (5)):每一格都是兩面 ——
 // 「兩步總是一起紅」→ 候選;「各自單獨紅過」→ 不是候選;「資料空 / 全是環境紅」→ 量不到(不讀成沒重疊,M37 第八個形狀)。
 // 歷史一律經 defense-health.mjs 的 readDefenseHealth(零捕獲那一份讀法,release:status 防線健康同一支)讀假的 GitHub 回應、

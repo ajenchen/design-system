@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點框幾何實測閘 —— 「這個框會不會被裁 / 會不會撞到鄰居」
 // ═══════════════════════════════════════════════════════════════════════════

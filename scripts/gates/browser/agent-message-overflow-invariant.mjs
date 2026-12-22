@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」 sha:3f46191765f4
-// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),agent-panel.spec.md#4. AgentMessage 規範字沒變,判定不用改;改到的字:「(combobox.tsx Tag area gap 預設 4;2026-09-02 user 拍板,原話(逐字)」「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」「(原文兩行),對話紀錄 b1e3fe19 第 54454 行;非 ChipGroup filter 的 gap-2))。」
-// @implements packages/design-system/src/components/Chip/chip.spec.md#長標籤 「標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤」 sha:906b9ab0f6b4
-// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),chip.spec.md#長標籤 規範字沒變,判定不用改;改到的字:「**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(2026-07-06 原記 user 定的選中配色〔UD-J25〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。」
-// @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#iconOnly 是 group-level，不是 item-level 「包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary」 sha:79592dddb051
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」
+// @implements packages/design-system/src/components/Chip/chip.spec.md#長標籤 「標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤」
+// @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#iconOnly 是 group-level，不是 item-level 「包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary」
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentMessage 長網址 / 長字串不撐破泡泡,附件長檔名截斷 + Tooltip;包在 Tooltip 裡的切換項目選中記號不被蓋掉(BL-146,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════

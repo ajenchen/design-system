@@ -10753,10 +10753,10 @@
               "landed": [
                 {
                   "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-                  "anchor": "規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作"
+                  "anchor": "規則一改(那一段多了或少了一句;怎麼算改到只寫在「規則出處的存量」)→ PR CI 紅並列出同一段的所有實作"
                 },
                 {
-                  "at": "scripts/lib/implements-trace.mjs:13",
+                  "at": "scripts/lib/implements-trace.mjs:18",
                   "anchor": "綁的是整段"
                 }
               ],
@@ -10823,11 +10823,11 @@
             },
             {
               "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191",
-              "anchor": "沒寫,或那一項已經結了、欠債還在 → PR CI 紅"
+              "anchor": "沒改到的段不會過時,所以不逐筆訂期限"
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-              "anchor": "防線健康以鍵 `defense-health/implements-due/<id>` 進同一個合併前停點"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191",
+              "anchor": "每次印守住 / 只有文字 / 沒人判過三類各幾句"
             }
           ]
         },
@@ -10854,12 +10854,12 @@
           "reason": "「最佳實務是什麼？」:包 ssot311(0.1.0-beta.167):世界級對照寫進規則出處那一節:ESLint bulk suppressions、SonarQube Clean as You Code、Betterer 三家一手原文與網址 = 新的必過、存量只准縮;三家都沒有的「每版配額」標 AI 推導、兩版實測後重定。",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:194",
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:192",
               "anchor": "While the rule will be enforced for new code, the existing violations will not be reported."
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:194",
-              "anchor": "三家都沒有「每版配額」:配額與攤法是 AI 推導"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:187",
+              "anchor": "做法照業界「新的必過、舊的碰到就判」"
             }
           ]
         },
@@ -10891,8 +10891,8 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193",
-                  "anchor": "先清未宣告的防線與閘(規則改了它們照舊在查,就是「用舊的去檢查」本身)"
+                  "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
+                  "anchor": "每道防線(清單每一列、所有登記的 hook)與每支閘(住 `scripts/gates/` 的、名字像閘的)在註解宣告它實作哪一段規則"
                 },
                 {
                   "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:190",
@@ -10914,8 +10914,8 @@
               "anchor": "在 `ruleCoveragePending` 名單上的檔也不豁免"
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:192",
-              "anchor": "配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191",
+              "anchor": "沒改到的段不會過時,所以不逐筆訂期限"
             }
           ],
           "review": {
@@ -10930,7 +10930,7 @@
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-              "anchor": "規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作"
+              "anchor": "規則一改(那一段多了或少了一句;怎麼算改到只寫在「規則出處的存量」)→ PR CI 紅並列出同一段的所有實作"
             },
             {
               "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:190",
@@ -10945,8 +10945,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:190",
-              "anchor": "`gate-reachability-invariant.mjs` 印守住 / 只有文字 / 看過 / 沒人判過四類各幾句"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191",
+              "anchor": "每次印守住 / 只有文字 / 沒人判過三類各幾句"
             }
           ],
           "reason": "包 ssot311(0.1.0-beta.167):「兩成」改成閘每次印讀數:有宣告的段 519 段 9952 句,守住 249、只有文字 753、看過 7、沒人判過 8953;還沒著落的段 2148(132 份);技能 27 支 SKILL.md 386 段有著落 76 段(20%)。"
@@ -10957,12 +10957,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:192",
-              "anchor": "配額 = 合併基底那一份每一筆照自己的到期日線性攤到今天"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191",
+              "anchor": "沒改到的段不會過時,所以不逐筆訂期限"
             },
             {
-              "at": "scripts/lib/defense-health.mjs:1347",
-              "anchor": "照這一版的速度還要約"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191",
+              "anchor": "只准變少;`gate-reachability-invariant.mjs`"
             }
           ],
           "reason": "「何時才會全部接上？」:包 ssot311(0.1.0-beta.167):到期日寫在每一筆(2027-01-31 / 02-28 / 03-01);參考配額把它攤到每一版,release:status 印剩幾單位、這一版清了多少、照這速度還要幾版(只印、不擋;擋的是到期日)。"
@@ -10977,8 +10977,8 @@
               "anchor": "在 `ruleCoveragePending` 名單上的檔也不豁免"
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-              "anchor": "防線健康以鍵 `defense-health/implements-due/<id>` 進同一個合併前停點"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191",
+              "anchor": "每次印守住 / 只有文字 / 沒人判過三類各幾句"
             }
           ],
           "reason": "「會自動接上還是怎樣？」:包 ssot311(0.1.0-beta.167):不會自動接上;改到那一段就逼同一個 PR 判,其餘每筆有到期日(過期 → 合併前停),每版印剩幾單位、照這速度還要幾版。"
@@ -10989,8 +10989,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193",
-              "anchor": "先清未宣告的防線與閘(規則改了它們照舊在查,就是「用舊的去檢查」本身)"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
+              "anchor": "每道防線(清單每一列、所有登記的 hook)與每支閘(住 `scripts/gates/` 的、名字像閘的)在註解宣告它實作哪一段規則"
             }
           ],
           "reason": "「現在選的那兩成為何優先接上？」:包 ssot311(0.1.0-beta.167):161 先接的是實際在跑的檢查(會擋的 hook 126 → 4、閘 233 → 25),因為規則改了它們照舊在查;往後的順序寫在同節「順序」。"
@@ -11017,7 +11017,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:194",
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:192",
               "anchor": "While the rule will be enforced for new code, the existing violations will not be reported."
             }
           ],
@@ -11029,7 +11029,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:194",
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:192",
               "anchor": "While the rule will be enforced for new code, the existing violations will not be reported."
             },
             {
@@ -11073,7 +11073,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:195",
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193",
               "anchor": "判一段規則只有文字約 1–2 分鐘"
             },
             {
@@ -11089,12 +11089,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:194",
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:192",
               "anchor": "While the rule will be enforced for new code, the existing violations will not be reported."
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:194",
-              "anchor": "三家都沒有「每版配額」:配額與攤法是 AI 推導"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:187",
+              "anchor": "做法照業界「新的必過、舊的碰到就判」"
             }
           ],
           "reason": "「最有效率的最佳實務是什麼？」:包 ssot311(0.1.0-beta.167):同第 6 列:新的必過、改到就判、存量每版收,三家一手原文對照。"
@@ -11105,12 +11105,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:195",
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193",
               "anchor": "判一段規則只有文字約 1–2 分鐘"
             },
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:194",
-              "anchor": "三家都沒有「每版配額」:配額與攤法是 AI 推導"
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:187",
+              "anchor": "做法照業界「新的必過、舊的碰到就判」"
             }
           ],
           "reason": "「你有仔細思考過嗎？」:包 ssot311(0.1.0-beta.167):花費有實測(接一道 hook 約 3 分鐘、一支閘 10–20 分鐘、判一段 1–2 分鐘),配額攤法標明 AI 推導、兩版實測後重定。"

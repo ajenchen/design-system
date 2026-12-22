@@ -1,16 +1,15 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` | 何時選它？」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 2 設計規格 | `*.anatomy.stories.tsx` | 如何復刻？」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 1 展示 | `*.stories.tsx` | 怎麼用？」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority) 「| 11 | **Story 層 coverage — category-aware** | 依 `src/story-governance/category-matrix.json` 的 `requiredStories` 核對各類別。」 sha:936ea98426d1
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority) 「**Component → 三層**(展示/設計規格/設計原則)，內部元件只需提供組合參考。 |」 sha:936ea98426d1
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 1 展示 | `*.stories.tsx`」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 2 設計規格 | `*.anatomy.stories.tsx`」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx`」 sha:056ed8b2f4ab
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「內部元件」 sha:fa386ca790bf
-// @implements packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 5 — 建立 Storybook 文件 「內部元件依 `src/story-governance/category-matrix.json` 提供參考。」 sha:dded8247175a
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「公開元件的展示、設計規格、設計原則與主規格使用相同檔名前綴。」 sha:fa386ca790bf
-// @implements-reviewed 2026-12-20: 「依 `src/story-governance/category-matrix.json`」重申分類，仍按主規格和檔名前綴檢查。「從規格找證據」說明另需操作檢閱，不改檔案判定。
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` | 何時選它？」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 2 設計規格 | `*.anatomy.stories.tsx` | 如何復刻？」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 1 展示 | `*.stories.tsx` | 怎麼用？」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority) 「| 11 | **Story 層 coverage — category-aware** | 依 `src/story-governance/category-matrix.json` 的 `requiredStories` 核對各類別。」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority) 「**Component → 三層**(展示/設計規格/設計原則)，內部元件只需提供組合參考。 |」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 1 展示 | `*.stories.tsx`」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 2 設計規格 | `*.anatomy.stories.tsx`」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx`」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「內部元件」
+// @implements packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 5 — 建立 Storybook 文件 「內部元件依 `src/story-governance/category-matrix.json` 提供參考。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「公開元件的展示、設計規格、設計原則與主規格使用相同檔名前綴。」
 /**
  * check-three-layer-stories.mjs — Deterministic 三層 stories 存在性閘(2026-07-16)。
  *

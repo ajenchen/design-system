@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失」 sha:00d6e91397b9
-// @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),inline-action.spec.md#互動狀態 規範字沒變,判定不用改;改到的字:「| hover | `bg-neutral-hover` | **瞬間**(不寫過渡;owner = `tokens/motion/motion.spec.md`」「hover 回饋不做過渡」「,user 2026-09-10 拍板,原話逐字見該段)|」
+// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的列尾動作,在它自己開的選單開著時不消失(BL-173,2026-12-02)
 // ═══════════════════════════════════════════════════════════════════════════

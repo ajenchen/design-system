@@ -76,7 +76,7 @@ export interface CalendarEventDetail<E = unknown> {
   onEventChange: (event: E, patch: CalendarEventPatch) => void
   /** 這一筆能不能改(預設全部可改);false = 詳情照開、每一欄只能看,空的欄位不列,也不畫「全天」(時間欄已分得出全天;calendar.spec.md ALLDAY-VIEW(定)) */
   isEditable?: (event: E) => boolean
-  /** 標題列右側操作位(〔操作〕〔分隔線〕〔×〕);刪除這類破壞性動作收進「⋯」選單(action-bar.spec.md:123) */
+  /** 標題列右側操作位(〔操作〕〔分隔線〕〔×〕);刪除這類破壞性動作收進「⋯」選單(action-bar.spec.md「業務操作」) */
   actions?: (event: E) => React.ReactNode
   /**
    * 這一筆要顯示哪幾個內建欄位(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」挑欄位):回傳的清單只決定「有哪幾欄」,

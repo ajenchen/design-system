@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#2. SSOT dead link 「治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在那幾行明講它是舊名 / 已併入別支 / 已退役 / 未實作」 sha:cf139b639191
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#2. SSOT dead link 「治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在那幾行明講它是舊名 / 已併入別支 / 已退役 / 未實作」
  * 治理文件提到的 hook 檔名,必須真的存在於 canonical hook 樹。
  *
  * 為什麼要這支:2026-09-19 /knowledge-prune 抓到 hook home 自己的 README 在 Stop 區列了 5 支 hook,

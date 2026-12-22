@@ -1,9 +1,8 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M30 「**Wrapper-vs-primitive schema unify invariant — wrapper API option / config schema 必 `extends` primitive SSOT,且 wrapper 內部轉換 mapping 必 forward 全 primitive surface field**」 sha:213a3522d699
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M30 「Hook `check_wrapper_primitive_schema_drift.sh` 機械強制(P0 BLOCKER)」 sha:9cecae34372e
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M30 「**Wrapper-vs-primitive schema unify invariant — wrapper API option / config schema 必 `extends` primitive SSOT,且 wrapper 內部轉換 mapping 必 forward 全 primitive surface field**」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M30 「Hook `check_wrapper_primitive_schema_drift.sh` 機械強制(P0 BLOCKER)」
 set -uo pipefail
 # M30 機械強制:wrapper-vs-primitive schema unify invariant。
 #

@@ -1,18 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」 sha:618ad35ba375
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「畫面上還有列時一律照常畫」 sha:c17d131ebd5e
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「沒量過重畫時間就不猜、照常畫」 sha:c17d131ebd5e
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「上一個畫面更新之後沒有再收到新位置、而且已經超過這一段捲動裡位置回報最短間隔的 1.5 倍」 sha:c17d131ebd5e
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「虛擬化器自己的停捲回報(最後一筆捲動事件後 150ms)一律交出去」 sha:c17d131ebd5e
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「每一筆位置的時間取這一個畫面更新的時間(`document.timeline.currentTime`)、不取處理當下的時間」 sha:c17d131ebd5e
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「這一次重畫的時間 = 每列重畫時間 × 這一次要畫的列數(可視範圍 + 捲動方向會掛的)」 sha:c17d131ebd5e
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「正在先不畫時列範圍沒變,表格因為別的原因重跑也不改它」 sha:c17d131ebd5e
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位移降到一個可視高度以內、或停止捲動就恢復」 sha:618ad35ba375
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位置沒變的重畫不算一次位移」 sha:618ad35ba375
- * @implements-reviewed 2026-12-20: 規則句的多掛高度改寫成「2026-12-20 起 10 列、與基本緩衝相同」(BL-709 ③);進入 / 退出門檻與兩側掛幾列的判法沒變,本檔判定不用改
- * @implements-reviewed 2026-12-18: 這一段只在已知限制第一條補現況(新字「雲端 CI 讀回這一格是紅的(合回第 45 輪)」與結構換代時上限 1.6 倍的指向);進入 / 退出的判準與掛的列數沒動,本檔判定不用改
- * @implements-reviewed 2026-12-19: 這一段只改「閘」那一句裡瀏覽器閘 A7 的走法說明(快的一面每一步先等表格回報停住再給、另跑一趟慢重畫、多一個對照組;BL-507 A7 雲端紅的根因);進入 / 退出的判準與掛的列數沒動,本檔的判定表不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「畫面上還有列時一律照常畫」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「沒量過重畫時間就不猜、照常畫」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「上一個畫面更新之後沒有再收到新位置、而且已經超過這一段捲動裡位置回報最短間隔的 1.5 倍」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「虛擬化器自己的停捲回報(最後一筆捲動事件後 150ms)一律交出去」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「每一筆位置的時間取這一個畫面更新的時間(`document.timeline.currentTime`)、不取處理當下的時間」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「這一次重畫的時間 = 每列重畫時間 × 這一次要畫的列數(可視範圍 + 捲動方向會掛的)」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#重畫落地時整批在畫面外就先不畫 「正在先不畫時列範圍沒變,表格因為別的原因重跑也不改它」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位移降到一個可視高度以內、或停止捲動就恢復」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位置沒變的重畫不算一次位移」
  * @gate-contract
  *   保證: DataTable「捲得比重畫快」的判定(components/DataTable/lib/scroll-outrun.ts `nextScrollOutrun`)照序列走:
  *        上一次重畫到這一次,視窗移動 ≥ 可視高度 + 捲動方向多掛的高度就進入;進入後位移降到一個可視高度以內、或停捲才退出

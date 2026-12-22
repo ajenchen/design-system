@@ -9,13 +9,16 @@
 //   綠: 三步都照預期時 exit 0;overlay-surface.spec.md 在 finally 寫回原文,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
-const runFull = () => { const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/audit-spec-deadlinks.mjs', '--check'], { stdio: 'pipe', encoding: 'utf8' }); return { code: r.status ?? 1, out: `${r.stdout}${r.stderr}` } }
+const GATE_ARGS = ['scripts/gates/static/audit-spec-deadlinks.mjs', '--check']
+const runFull = () => { const r = spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe', encoding: 'utf8' }); return { code: r.status ?? 1, out: `${r.stdout}${r.stderr}` } }
 const run = () => runFull().code
 let ok = true
 
 // 1) 現況必 PASS(無死連結)
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 
 // 2) 注入死連結 → 必 FAIL → 還原
 //    gate 掃 spec.md 內 `<name>.spec.md` pointer,target 不存在 = 死連結。

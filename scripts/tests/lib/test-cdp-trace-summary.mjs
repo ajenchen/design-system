@@ -9,20 +9,15 @@
  *       把有缺圖的合成幀退回數事件 / 歸幀不看執行緒 / 時間分群不分(2026-12-16,BL-011)—— 每一個突變都必須讓判定表至少一列不符。
  *   綠: 判定表全部相符時綠;輸入是固定的合成 trace、純函式,無時鐘、無隨機、無瀏覽器,重複跑結果恆等(不是抽籤)。
  *
- * 2026-11-16(A25;【AI 推導 2026-11-16】)。為什麼要它:headless 下「每幀時間」無效(M32(g)),捲動效能閘在 CI 上紅的當下,
+ * 2026-11-16(A25;【AI 推導 2026-11-16】)。為什麼要它:headless 下「每幀時間」無效(M32 儀器錨例 (g)),捲動效能閘在 CI 上紅的當下,
  * 唯一說得出「成本在哪條執行緒」的就是這支 lib 的摘要;它算錯 = 歸因整個指錯方向。事件形狀取自 Chromium 147 headless 實測
  * (instant `DrawFrame` 與區間 `DirectRenderer::DrawFrame` 一一對應、`EventLatency` 是 ph b / e 以 id 配對)。
  *
  *   node scripts/tests/lib/test-cdp-trace-summary.mjs [--selftest]
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「看最長缺口那段時間合成器(DrawFrame)與主執行緒在做什麼(`captureGapDiagnosis`)」 sha:f7f8992c4bee
- * @implements-reviewed 2026-12-18: 這一段加了「缺口怎麼算」(送幀缺口改算畫面在捲動卻沒被擷取到的時間,BL-709),並把「連續」邊界取 2.5 個 vsync 的由來搬到證據檔;本檔引的那一句(診斷看最長缺口那段時間合成器與主執行緒在做什麼)字沒變,診斷的判定表不用改 —— 最長缺口改由 data-table-content-metrics 的 captureMotionGaps 給,診斷拿到的仍是一段起訖時間
- * @implements-reviewed 2026-12-19: 這一段的「缺口怎麼算」收緊(不再用位移除以速率換算,兩端位置完全相同才不算、有位移照牆鐘;BL-709 規格核對必修);本檔引的那一句(診斷看最長缺口那段時間合成器與主執行緒在做什麼)字沒變,診斷的判定表不用改
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次」 sha:2c5cb4c1a1a2
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「把 checkerboard 事件照「包住它的 `LayerTreeHostImpl::CalculateRenderPasses` 區間」歸回合成幀(同一條合成執行緒;沒有被任何區間包住的事件照 4ms 分群)」 sha:2c5cb4c1a1a2
- * @implements-reviewed 2026-12-20: 持續空白段的兩面對照表只把那一列標成「2026-12-17 到 2026-12-20 的現行」;單位與判準沒動,本檔不用改
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
- * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-17: 「持續空白」對照組表 AG Grid 那一列補一手出處(「本機用 `ag-grid-react` 37.0.0 建的對照頁」與原始碼網址);本檔引的兩句(事件的意思、歸回合成幀的做法)沒動,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「看最長缺口那段時間合成器(DrawFrame)與主執行緒在做什麼(`captureGapDiagnosis`)」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「把 checkerboard 事件照「包住它的 `LayerTreeHostImpl::CalculateRenderPasses` 區間」歸回合成幀(同一條合成執行緒;沒有被任何區間包住的事件照 4ms 分群)」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'

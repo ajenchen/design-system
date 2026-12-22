@@ -1744,6 +1744,11 @@ run_hook "Write" "$APP_TSX" "content" "$KP2"
 expect_block "KP2. 一串本身就是 SurfaceBody 用 gap-2 → BLOCK" '<SurfaceBody className="flex flex-col gap-2">'
 run_hook "Write" "$APP_TSX" "content" "${KP2/flex flex-col gap-2/flex flex-col $TIGHT}"
 expect_silent "KP2b.(對照)同一份縫換 tight token → silent"
+# KP2c.(反向對照,BL-297)同一份內容住在對話框 / 側板裡(整頁尺度)→ 不是貼著內容的面板,縫是預設 8 → gap-2 放行
+run_hook "Write" "$APP_TSX" "content" "${KP2//PopoverContent/DialogContent}"
+expect_silent "KP2c. 對話框裡的 SurfaceBody 用 gap-2 → silent"
+run_hook "Write" "$APP_TSX" "content" "${KP2//PopoverContent/SheetContent}"
+expect_silent "KP2d. 側板裡的 SurfaceBody 用 gap-2 → silent"
 # KP3. 一串本身就是 PopoverContent
 KP3=$(panel_doc "  <PopoverContent className=\"flex flex-col gap-2\">
     $FILE_ROW

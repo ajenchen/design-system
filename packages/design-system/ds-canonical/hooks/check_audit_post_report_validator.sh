@@ -17,9 +17,8 @@
 # 對應 SKILL.md `/design-system-audit` Phase 4.5 機械化 trigger(2026-05-17 加)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「回執缺席時 final report 必須 fail closed，不得把 recovery trigger 當作已完成」 sha:0242ba68dce7
-# @implements-reviewed 2026-12-22: design-system-audit/SKILL.md「Phase 4.5」的觸發條件少了「`@benchmark-unverified-blanket` count > 0」一條、總數 9 改 8(BL-025:整檔撤回已退場,這個數恆為 0),改後是「Trigger 條件(2026-05-17 加 4 條,共 8 條):registry-declared instruction budget 超標 / MEMORY 索引超過 `governance/memory/contract.json` 的 `maxIndexEntries` / 動 Meta-Pattern / hook-fires 6 月 0 fire / corrections > 10 / **audit-prompts.md coverage < 100%** / **new audit dim added 本次** / **hooks count >= canonical soft threshold**」;本檔同一次拿掉只數這個標記的 Validator D,收據缺席照擋沒變
+# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「回執缺席時 final report 必須 fail closed，不得把 recovery trigger 當作已完成」
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: audit validator hook directory is unavailable\n' >&2

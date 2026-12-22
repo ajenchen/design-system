@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Button/button.spec.md#loading 「**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到」 sha:3e93dde325c3
- * @implements packages/design-system/src/tokens/typography/typography.spec.md#設計原則 「**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題」 sha:3d841e12dfe5
- * @implements packages/design-system/src/components/Steps/steps.spec.md#A11y 預設 「consumer 透過 `<Steps aria-label="註冊流程進度">` 提供(透傳到 `<ol>`),命名此流程」 sha:a33488b637b1
- * @implements packages/design-system/src/tokens/color/color.spec.md#Static Subtle Background — `bg-muted` vs `bg-secondary` 使用原則(SSOT) 「閘 `scripts/gates/static/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅」 sha:e43c23d5d946
+ * @implements packages/design-system/src/components/Button/button.spec.md#loading 「**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到」
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#設計原則 「**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#A11y 預設 「consumer 透過 `<Steps aria-label="註冊流程進度">` 提供(透傳到 `<ol>`),命名此流程」
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Static Subtle Background — `bg-muted` vs `bg-secondary` 使用原則(SSOT) 「閘 `scripts/gates/static/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅」
  * @gate-contract
  *   保證: owner 文件寫的事和程式是同一件事(2026-10-21 r1b others 家族六類「文件與程式分家」,每類一條):
  *     C1 color.spec.md「Static Subtle Background」表的 bg-muted / bg-secondary 兩格是消費者登記簿 —— 以 `檔案#頂層宣告` 登記(不收行號),

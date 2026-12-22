@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「子選單 → 只關這一層、焦點回上一層打開它的那一項(與 `←` 同效果)」 sha:e8182ef21b08
- * @implements-reviewed 2026-12-22: keyboard-model-canonical.md「`Esc` 一次只關最內層」只改機制說明(新字「新的一層剛掛上、下面還沒重繪的空檔,由 `lib/overlay-escape.ts` 把這一下交給新的那一層」,BL-300),由 overlay-nested-dismiss-invariant.mjs 量;本檔量的選單鍵盤沒變,判定不用改
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「**收起全部層(含子選單),焦點從開啟選單的那顆鈕往下 / 往上走一站** —— 效果等於在觸發鈕上按 `Tab` / `Shift+Tab`。」 sha:0f4c3e423fee
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」 sha:0f4c3e423fee
- * @implements-reviewed 2026-12-22: dropdown-menu.spec.md「鍵盤操作」只在打字跳項目那一列補「(`virtualScroll` 時沒畫出來的也找得到)」(BL-505),由 escape-and-focus-contract-invariant.mjs V-virtual-typeahead 量;本檔量的鍵盤沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「子選單 → 只關這一層、焦點回上一層打開它的那一項(與 `←` 同效果)」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「**收起全部層(含子選單),焦點從開啟選單的那顆鈕往下 / 往上走一站** —— 效果等於在觸發鈕上按 `Tab` / `Shift+Tab`。」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」
  * @gate-contract
  *   保證: 選單開著時真按鍵的結果符合待辦總帳 B10 / B11 —— 子選單 Esc 每按一次只少一層、焦點回上一層打開它的那一項;
  *         按 Tab / Shift+Tab 收起全部層、焦點落在「選單關著時在觸發鈕上按同一鍵」的落點;AI 浮鈕選單只有 Esc 把焦點還給浮鈕、點外面不搶;

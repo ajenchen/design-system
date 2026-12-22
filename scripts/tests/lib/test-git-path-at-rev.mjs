@@ -1,5 +1,5 @@
 // scripts/lib/git-path-at-rev.mjs 的兩面測試(M32 對照組:該讀到舊內容的要讀到、該是 null 的要是 null、量不到的要丟錯)。
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」
 // 全部在 mkdtemp 的暫存 git repo 跑,不連網、不寫本 repo(最後一題只唯讀量本 repo HEAD 的檔案大小);重跑結果相同。CI:ci.yml governance-control-plane
 // 「Deterministic checks that used to run only in skills / weekly / hooks(BL-279)」那一步。
 //

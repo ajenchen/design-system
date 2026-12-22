@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/tests/test-close-browsers-at-exit.mjs — 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;CI「Verify static」)
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
 //
 // Playwright 的 browser.close() 跟 30 秒賽跑才強制關(playwright-core lib/server/browserType.js closeOrKill),那個計時器沒有 unref:
 // --single-process 的 Chromium 不理 Browser.close 時,每個瀏覽器讓行程多撐 30 秒。escape-and-focus 每格依序關 4 個,

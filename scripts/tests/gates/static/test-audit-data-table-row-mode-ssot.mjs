@@ -38,16 +38,19 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIR = join(__dirname, '../../../../packages/design-system/src/components/DataTable')
+const GATE_ARGS = ['scripts/gates/static/audit-data-table-row-mode-ssot.mjs']
 const GATE = join(__dirname, '../../../gates/static/audit-data-table-row-mode-ssot.mjs')
 const runFull = () => { const r = spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe', encoding: 'utf8' }); return { status: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` } }
 const run = () => runFull().status
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS(exit 0)')
 
 const CASES = [

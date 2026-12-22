@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/ui-development.md#i18n:出貨元件畫面上的中文 「出貨的 DS 原始碼裡,畫面看得到或讀屏念得到的中文(可見文字、`aria-label`、`title`、`placeholder`)一律是某個 `I18nProvider` 鍵的 DS 預設 —— 寫在 `t('<componentKey>', '<鍵>', 預設)` 的第三個參數,或寫在交給 `resolveI18nLabels` / `useI18nLabels` 的預設字物件裡;給寫程式的人看的字(`console.*`、丟出的錯誤、開發模式區塊)不算。」 sha:da77dee4de90
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#i18n:出貨元件畫面上的中文 「出貨的 DS 原始碼裡,畫面看得到或讀屏念得到的中文(可見文字、`aria-label`、`title`、`placeholder`)一律是某個 `I18nProvider` 鍵的 DS 預設 —— 寫在 `t('<componentKey>', '<鍵>', 預設)` 的第三個參數,或寫在交給 `resolveI18nLabels` / `useI18nLabels` 的預設字物件裡;給寫程式的人看的字(`console.*`、丟出的錯誤、開發模式區塊)不算。」
  * @gate-contract
  *   保證: 出貨的 DS 原始碼(從套件入口經 import 走得到的檔;stories / stories-helpers / `_` 開頭的 demo 與探針 / 只有 stories 引用的量測面板都走不到)
  *         裡,畫面看得到或讀屏念得到的中文(字串、模板片段、JSX 文字 —— aria-label / title / placeholder / 可見文字都在內)一律是某個

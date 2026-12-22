@@ -7,13 +7,18 @@
  *    所以 DropdownMenuGroup 的自動分隔(相鄰兩組之間才有線)照舊成立。
  *  - 打字跳到項目:Radix 只在 DOM 裡現有的項目裡找,沒畫的找不到 → 先把真正的下一個符合者畫出來,再交給 Radix 走原本那一步。
  */
-import { flattenChildren } from '@/design-system/lib/flatten-children'
+// @story-baseline: packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#ThousandsOfItems
+// ── 消費的 SSOT ──
+// - 捲動容器:../ScrollArea/scroll-area.tsx;列的尺寸與頭像大小:patterns/element-anatomy/item-anatomy.tsx
+// - 只畫看得到的列:lib/windowed-rows.tsx;Field 尺寸不往選單裡傳:../Field/field-context.ts
+// - 設計規則:./dropdown-menu.spec.md
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 import { RowAvatarScope, RowSizeProvider, useRowSize, type RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { WindowedRowContext, WindowedRows, widestTextIndex } from '@/design-system/lib/windowed-rows'
 
 // 用 dropdown-menu.tsx 自己寫死的 displayName 認(Radix 2.2.4 起不再給 displayName,不能從它抄),不 import 那一支 —— 它 import 本檔,會成環。

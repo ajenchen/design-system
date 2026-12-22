@@ -58,6 +58,7 @@ import {
   resolveGitHubRuntimeValidationContext,
   runtimeCertificationPaths,
 } from '../lib/runtime-certification.mjs'
+import { withoutServerDefaults } from '../../../scripts/lib/branch-protection-policy.mjs'
 import { GITHUB_API_VERSION } from '../../../scripts/lib/github-mutation-boundary.mjs'
 
 const DEFAULT_INVENTORY = resolve(GOVERNANCE_ROOT, 'inventory/managed-repos.json')
@@ -527,7 +528,7 @@ function sortRules(rules) {
         delete rule.parameters.allowed_merge_methods
       }
     }
-    return rule
+    return withoutServerDefaults(rule)
   }).sort((a, b) => compareUtf8Bytes(`${a.type}:${stableStringify(a, 0)}`, `${b.type}:${stableStringify(b, 0)}`))
 }
 

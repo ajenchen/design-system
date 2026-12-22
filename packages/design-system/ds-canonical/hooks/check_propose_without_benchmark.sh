@@ -1,9 +1,6 @@
 #!/bin/bash
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M26 「**Behavior / visual canonical decision 前必跑 WebFetch + WebSearch 取 ≥ 3 source,不可憑印象 propose**」 sha:7a8fe730c2d1
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。」 sha:d30fee61d487
-# @implements-reviewed 2026-12-16: 「一題只答一次」加第 4 點「被結束前檢查擋下時,只送改過的那幾句,開頭標明是更正」與「被要求推播時只呼叫推播,推播之後不再接一段重述」(0.1.0-beta.168),機械面那一段補 Mechanism 16 與擋下出口的處理補充;本檔只在 user 問句注入前三點,宣告的字句沒變
-# @implements-reviewed 2026-12-20: 「一題只答一次」機械面那一段把 Mechanism 9 的句子改成「第 1、2 點的答覆開頭不設結束前檢查」(BL-760 hook3b 讓只提醒的 Mechanism 9 退場);本檔宣告實作的「要查證才答得出的」那一句沒變,問句注入的判定不變
-# @implements-reviewed 2026-12-16: 第 4 點再補「推播一律放在回覆最後…推播之後只留一句」、機械面那一段補 Mechanism 17(BL-602,0.1.0-beta.168);本檔宣告的第 1 點字句沒變
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M26 「**Behavior / visual canonical decision 前必跑 WebFetch + WebSearch 取 ≥ 3 source,不可憑印象 propose**」
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。」
 # check_propose_without_benchmark.sh — M26 mechanical enforcement(2026-05-26 backfill per
 # user verbatim「該程式化的都沒程式化」)。
 #

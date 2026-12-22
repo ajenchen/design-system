@@ -818,7 +818,13 @@ def _within(node, top):
 def alone_in_panel(lines, node):
     """一串單獨是貼著內容的面板(panel_body_components)的主內容(③ 第 3 條:面板裡只有它和加一筆那排 → 縫 tight,不是 8):
     元素本身就是面板 body;或一路往上,每一層除了它只有加一筆那排,直到面板 body。中途碰到別的內容、有框的一層(元件自己的框,
-    例:篩選的群組框)或另一串裡的一筆(map 的回傳)就不是單獨 → False。"""
+    例:篩選的群組框)或另一串裡的一筆(map 的回傳)就不是單獨 → False。
+    同一個檔裡看得到它住在對話框 / 側板(整頁尺度,不是貼著內容的面板)→ False,縫回到預設 8(BL-297)。"""
+    outer = node
+    while outer is not None:
+        if outer["name"] in {"DialogContent", "SheetContent"}:
+            return False
+        outer = outer["parent"]
     panels = set(chain["panel_body_components"])
     if node["name"] in panels:
         return True

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「**巢狀 instruction 只准補充 scope,不得複製本檔**:Codex 由 repo root→cwd 合併 `AGENTS.md`,**整條鏈必守預設 32KiB**(超過會靜默截斷」 sha:546c6e389690
-// @implements AGENTS.md#Rule Index 「Rule Index(編對應檔案前必先讀)」 sha:9920ec32f630
+// @implements AGENTS.md#本專案 AI 治理核心 「**巢狀 instruction 只准補充 scope,不得複製本檔**:Codex 由 repo root→cwd 合併 `AGENTS.md`,**整條鏈必守預設 32KiB**(超過會靜默截斷」
+// @implements AGENTS.md#Rule Index 「Rule Index(編對應檔案前必先讀)」
 /**
  * @gate-contract
  *   保證: AGENTS.md / CLAUDE.md 的 bootstrap 結構完整 —— A1 root→最深 package scope 的指令鏈 ≤ 32KiB(Codex 靜默截斷上限)、
@@ -246,8 +246,9 @@ try {
 // 搬進正本並由 check_audit_sample_escape.sh 擋沒帶那一行的派工;五句長版 85,137 收成一句加四條指向(出處檔第 5 節)。
 // 2026-12-20 0.1.0-beta.168 合回點 mp-v3b 明改 84,927 → 84,794(−133):上面的 +109 在合回時已不存在 —— 合回點 mp-ci5(2a45d7cb2)已把 meta-patterns.md
 // M20 那一列縮 133 bytes(整合分支實量 84,010);合進 vis3(不碰開場檔)、bl782 之後實量 84,010 + 784 = 84,794,釘回實量(餘 0;出處檔第 5 節)。
-// @value-source: governance/planning/2026-12-20-work-process-evidence-v26.md 「**合回點 mp-v3b 合進整合分支後(0.1.0-beta.168,v26)開場固定載入上限 = 84794 bytes**」
-const OPENING_FILES_MAX_BYTES = 84_794
+// 2026-12-22 0.1.0-beta.168 BL-494 第二次釘回實量 84,794 → 78,463(−6,331):meta-patterns.md 搬出沿革、長錨例與獨立審查五步(出處檔第 3 節)。
+// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md 「**2026-12-22 搬後的開場固定載入上限 = 78463 bytes**」
+const OPENING_FILES_MAX_BYTES = 78_463
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

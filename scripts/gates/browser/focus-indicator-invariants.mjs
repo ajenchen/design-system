@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: Range 取分頁 / 摺疊標題的字左右緣,比的是同一頁同一套字型量出來的距離(字到字、字到 action、底線兩端對字兩端)與左緣;溢出捲動那一格比的是焦點框四邊有沒有被會裁切的祖先切掉,放不放得下都照量,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#一個項目只有一個指示器 「**「指示器」不限於框。** 底色深一階、邊框變色、選取框、外描邊 —— 都算。」 sha:cd8a1aea8bf6
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**判準只有一題:它是不是插入點控件?不是 → 畫框。**」 sha:9e16c5f7d9ca
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#一個項目只有一個指示器 「**「指示器」不限於框。** 底色深一階、邊框變色、選取框、外描邊 —— 都算。」
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**判準只有一題:它是不是插入點控件?不是 → 畫框。**」
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點指示器不變條件(跨元件)
 // ═══════════════════════════════════════════════════════════════════════════

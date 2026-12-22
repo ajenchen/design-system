@@ -5276,8 +5276,9 @@ function DataTableInner<TData extends RowData>(
           // v2/v3 取代;2026-09-04 陰影再改 1px 偽元素,見 data-table.css),不佔 layout
           // (per user 轉述:在 cell 內容起始位置不變前提)→ 視覺 4 邊 grid line 由
           // row border + 相鄰 cell 合成 → overlay outline:-1px 壓 cell border line。
-          // Field naked edit border 仍 own(per Field SSOT)— 編輯時 Field 自帶 border 1px,
-          // 跟 cell 4 邊 inset divider 視覺相疊(同 pixel)= 1 line visual,不雙線。
+          // Field naked edit border 仍 own(per Field SSOT)— 編輯時 Field 自帶 border 1px、撐滿整格:
+          // 只有右邊跟本格的右格線是同一個 pixel(線蓋線);左邊緊貼鄰格的右格線、下邊緊貼列分隔線,各差 1px
+          // (2026-12-22 實量:格 117–317、鄰格右線 116–117;格底 123.59、列分隔線 123.59–124.59)。
           inlineEdit && 'dtCellGrid',
           onEditableCellClick && 'cursor-pointer',
           cellShowsEditableHover && nakedCellEditableDisplayHover,  // editable cell view hover affordance(可編輯就出,含有連結的網址格)
