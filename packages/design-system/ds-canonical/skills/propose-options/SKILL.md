@@ -8,7 +8,7 @@ description: Auto-invoke when listing options / 建議 / 候選方案. Forces an
 
 # /propose-options — 提案前自檢
 
-**目的**:Claude 對 user 提建議 / 列 option list 時,**先跑下面的自檢題**,通過才寫進回覆。Reject 的不列 OR 列出時標 fail 原因。依據:user 不只一次質問「為什麼會給錯誤建議?如果我答應了會直接執行嗎?」—— 平台沒有「回覆送出前」的事件可掛 hook,所以靠本 skill 在提案當下跑。
+**目的**:Claude 對 user 提建議 / 列 option list 時,**先跑下面的自檢題**,通過才寫進回覆。Reject 的不列 OR 列出時標 fail 原因。依據:user 質問「為什麼會給錯誤建議?如果我答應了會直接執行嗎?」—— 平台沒有「回覆送出前」的事件可掛 hook,所以靠本 skill 在提案當下跑。
 
 **對齊**:
 - AGENTS.md mindset #1(不取巧)+ #2(消費既有)+ #5(先證據、再分權)+ #6(meta 抽象)
