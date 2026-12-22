@@ -32,7 +32,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -49,7 +49,7 @@ run_hook() {
   payload=$(jq -n \
     --arg t "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name:$t, tool_input:{file_path:$fp, new_string:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -66,7 +66,7 @@ run_hook_content_field() {
   payload=$(jq -n \
     --arg t "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name:$t, tool_input:{file_path:$fp, content:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -193,6 +193,35 @@ expect_pass_silent "V1. 只有 DialogTrigger、按了才開 → silent(模態浮
 run_hook_content_field "Write" "$STORY" \
   'export const S = () => (<Sheet><SheetTrigger>menu</SheetTrigger><SheetContent>side</SheetContent></Sheet>)'
 expect_pass_silent "V2. 只有 SheetTrigger、按了才開 → silent"
+
+# S1–S5(BL-317):skip 只管它所在的那一則;寫在檔頭才是整檔。改前任何一處寫了,整檔放行 —— S1 / S2 都不會擋。
+SKIPPED_STORY='// @overlay-open-skip: 這一則看的是工具列,選單打開的樣子由另一則負責
+export const Toolbar = () => (<DropdownMenu><DropdownMenuTrigger>更多</DropdownMenuTrigger></DropdownMenu>)'
+run_hook_content_field "Write" "$STORY" "import { x } from 'y'
+
+$SKIPPED_STORY
+
+export const Added = () => (<Popover><PopoverTrigger>篩選</PopoverTrigger></Popover>)"
+expect_block "S1. 別則的 skip 不放行後來新加的浮層" "<PopoverTrigger"
+if printf '%s' "$STDERR_TEXT" | grep -q '<DropdownMenuTrigger'; then EXIT=1; else EXIT=0; fi; STDERR_TEXT=''
+expect_pass_silent "S1b. 有豁免的那一則不列名"
+run_hook_content_field "Write" "$STORY" "const Row = () => {
+  // @overlay-open-skip: 這一格看的是列,不是選單
+  return <DropdownMenu><DropdownMenuTrigger>更多</DropdownMenuTrigger></DropdownMenu>
+}
+export const Added = () => (<Tooltip><TooltipTrigger>說明</TooltipTrigger></Tooltip>)"
+expect_block "S2. 寫在某一則裡面的 skip 也只管那一則" "<TooltipTrigger"
+run_hook_content_field "Write" "$STORY" "import { x } from 'y'
+
+$SKIPPED_STORY"
+expect_pass_silent "S3. 只有被豁免的那一則 → silent(另一面)"
+run_hook_content_field "Write" "$STORY" "// @overlay-open-skip: 本檔是設計原則頁,打開的畫面由展示頁的 OpenSnapshot 負責
+import { x } from 'y'
+
+export const A = () => (<Popover><PopoverTrigger>篩選</PopoverTrigger></Popover>)
+
+export const B = () => (<Tooltip><TooltipTrigger>說明</TooltipTrigger></Tooltip>)"
+expect_pass_silent "S4. 寫在檔頭(第一個宣告之前)→ 整檔放行"
 
 # N10. Empty content payload → silent (hook guards [ -z CONTENT ])
 run_hook "Edit" "$STORY" ''

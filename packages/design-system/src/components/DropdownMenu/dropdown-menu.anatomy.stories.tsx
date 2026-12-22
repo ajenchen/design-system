@@ -610,6 +610,7 @@ export const ColorMatrix = {
 
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 
+// @overlay-open-skip: 規格表頁,各尺寸的選單按了才開;選單打開的樣子由 dropdown-menu.stories.tsx 的 OpenSnapshot(defaultOpen)負責,三個同時打開會互相蓋住也蓋住表
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
@@ -751,6 +752,7 @@ const AnimationFrame = ({
   )
 }
 
+// @overlay-open-skip: 教的是開啟與收起、子選單展開、連續勾選,要從關著開始操作;選單打開的樣子由 dropdown-menu.stories.tsx 的 OpenSnapshot(defaultOpen)負責
 const StateBehaviorInner = () => {
   const [showBudget, setShowBudget] = useState(true)
   const [showSpent, setShowSpent] = useState(false)

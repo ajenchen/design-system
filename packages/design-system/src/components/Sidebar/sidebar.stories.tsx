@@ -98,6 +98,7 @@ const WorkspaceBrand = () => (
 // + data-sidebar="menu-label" min-w-0 flex-1 truncate。不走會被 SidebarMenuButton 隱式 wrap 進
 // ItemLabel 致 Avatar+text 垂直 stack(2026-05-27 user 抓的 bug)。
 // 選單 baseline = dropdown-menu.stories.tsx Groups(DropdownMenuLabel + DropdownMenuGroup 分組)。
+// @overlay-open-skip: 本檔看的是側欄;帳號選單打開的樣子由 account-menu.stories.tsx 的 OpenSnapshot(defaultOpen)負責
 const UserFooter = () => (
   <SidebarMenu>
     <SidebarMenuItem>
@@ -571,6 +572,7 @@ const treeLabel = (id: string) => PROJECTS_TREE.flatMap((p) => [p, ...(p.childre
 
 /** 收藏列的兩顆動作鈕(寫法同 TreeView 展示的 DocRowActions:⋯ = 真的 DropdownMenu、＋ = 宣告式行內動作):
  *  「更多動作 → 取消收藏」把這一列拿掉;「新增」在這個專案新增一筆議題(Toast 回報,同 UD-B26「送出跳 Toast」)。 */
+// @overlay-open-skip: 列尾 ⋯ 選單打開的樣子由 tree-view.stories.tsx 的 MoveFromRowMenuOpen(同一種列尾選單)負責,提示打開的樣子由 tooltip.anatomy.stories.tsx(defaultOpen)負責
 function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfavorite: () => void }) {
   return (
     <>

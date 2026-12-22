@@ -38,6 +38,8 @@ const RowActions = () => (
   </>
 )
 
+// @overlay-open-skip: 兩處整顆開選單的鈕只給人比收合時的樣子(有沒有箭頭);選單打開的樣子由 split-button.stories.tsx 的 OpenSnapshot 與
+// DropdownMenu 的 OpenSnapshot 截到
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (

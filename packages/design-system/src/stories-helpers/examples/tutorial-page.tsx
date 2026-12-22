@@ -100,7 +100,7 @@ export function TutorialSection({ title, children }: TutorialSectionProps) {
   return (
     <section data-tutorial-section="" className={BLOCK_STACK}>
       {/* @layout-space-magic-ok: 段落標題字 ↔ 自己的底線 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7);沿用已發布值(main 各頁 23 個段落標題是 pb-1 / pb-2 兩種,收成一份時取 pb-2) */}
-      <h2 className="text-h3 font-semibold text-foreground pb-2 border-b border-divider">{title}</h2>
+      <h2 /* @token-registry-ok: 教學頁段落標題的定案字重 600(typography.spec.md 字重刻度那句),text-h3 不帶字重 */ className="text-h3 font-semibold text-foreground pb-2 border-b border-divider">{title}</h2>
       <div className={BLOCK_STACK}>{children}</div>
     </section>
   )

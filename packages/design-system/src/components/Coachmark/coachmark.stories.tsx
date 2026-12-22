@@ -31,7 +31,7 @@ export const FeatureDiscovery: Story = {
       <Coachmark
         open={open}
         onOpenChange={setOpen}
-        image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />}
+        image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
         title="試試新的 AI 助理"
         description="選取一段文字，按「AI 助理」就能摘要、翻譯或改寫。"
         onNext={() => setOpen(false)}
@@ -60,14 +60,14 @@ const tourSteps = [
   {
     anchor: '邀請成員',
     icon: Users,
-    media: { from: 'var(--color-yellow-6)', to: 'var(--color-deep-orange-6)', label: '團隊' },
+    media: { from: 'var(--color-yellow-6)', to: 'var(--color-deep-orange-6)', label: '團隊' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '邀請成員加入',
     description: '輸入同事的電子郵件地址，邀請他們加入工作區。',
   },
   {
     anchor: '建立第一個專案',
     icon: Sparkles,
-    media: { from: 'var(--color-green-6)', to: 'var(--color-green-7)', label: '專案' },
+    media: { from: 'var(--color-green-6)', to: 'var(--color-green-7)', label: '專案' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '建立你的第一個專案',
     description: '把同一個專案的任務、文件和討論放在一起。',
   },
@@ -143,21 +143,21 @@ const tipSteps = [
   {
     anchor: '鍵盤導覽',
     icon: Keyboard,
-    media: { from: 'var(--color-purple-6)', to: 'var(--color-indigo-6)', label: 'Cmd + K' },
+    media: { from: 'var(--color-purple-6)', to: 'var(--color-indigo-6)', label: 'Cmd + K' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '用 Cmd + K 叫出全站搜尋',
     description: '輸入檔名、指令或設定名稱。想找「每月銷售報表」時，輸入「銷售」就能縮小範圍，再從搜尋結果開啟檔案。',
   },
   {
     anchor: '快速切換',
     icon: Command,
-    media: { from: 'var(--color-blue-6)', to: 'var(--color-purple-6)', label: 'Cmd + P' },
+    media: { from: 'var(--color-blue-6)', to: 'var(--color-purple-6)', label: 'Cmd + P' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: 'Cmd + P 在最近文件間切換',
     description: '按住 Cmd，再按 P 切換最近開啟的文件。放開 Cmd 就能打開選取的文件。',
   },
   {
     anchor: '右鍵動作',
     icon: MousePointer2,
-    media: { from: 'var(--color-green-6)', to: 'var(--color-blue-6)', label: 'Right-click' },
+    media: { from: 'var(--color-green-6)', to: 'var(--color-blue-6)', label: 'Right-click' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '右鍵選單集中所有情境動作',
     description: '在檔案上按右鍵，就可以分享或重新命名。',
   },
@@ -274,7 +274,7 @@ export const LongContent: Story = {
         open={open}
         onOpenChange={setOpen}
         kind="new-features"
-        image={<MediaGradient from="var(--color-blue-6)" to="var(--color-purple-6)" icon={Sparkles} label="版本更新" />}
+        image={<MediaGradient from="var(--color-blue-6)" to="var(--color-purple-6)" icon={Sparkles} label="版本更新" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
         title="這次更新的重點"
         description="報表可以排程寄送:設定每天、每週或每月的時間,系統會把最新結果寄給你指定的成員。篩選條件與欄位順序會一起保存,下次打開就是上次的樣子。匯出新增 PDF 格式,頁首會自動帶上專案名稱與匯出時間。圖表支援拖曳調整大小,版面會記在每個人的帳號裡,不影響其他成員。權限設定移到專案設定的「成員」分頁,可以一次調整多位成員。行動版也能查看儀表板,手機上點圖表可以看到每個數字的明細。"
         onNext={() => setOpen(false)}

@@ -34,7 +34,7 @@ const OverviewCoachmark = () => {
     <Coachmark
       open={open}
       onOpenChange={setOpen}
-      image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />}
+      image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
       title="試試新的 AI 助理"
       description="在任何文件中按下 AI 按鈕,讓 Claude 幫你摘要、翻譯或改寫內容。"
       step={{ current, total: 3 }}
@@ -137,7 +137,7 @@ export const Inspector: Story = {
             <Coachmark
               open={open}
               onOpenChange={setOpen}
-              image={hasImage ? <MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Sparkles} label="AI 續寫" /> : undefined}
+              image={hasImage ? <MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Sparkles} label="AI 續寫" /> : undefined} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
               title="讓 AI 幫你續寫草稿"
               description="選取一段文字,AI 會依前後文續寫並保留你的語氣;不滿意可以一鍵重新產生。"
               step={hasStep ? { current, total: 3 } : undefined}
@@ -265,7 +265,7 @@ export const StateBehavior: Story = {
             <Coachmark
               open={singleOpen}
               onOpenChange={setSingleOpen}
-              image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />}
+              image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
               title="試試 AI 助理"
               description="選取會議記錄，快速整理決議與待辦事項。"
               isLastStep
@@ -287,7 +287,7 @@ export const StateBehavior: Story = {
             <Coachmark
               open={tourOpen}
               onOpenChange={setTourOpen}
-              image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Users} label={`步驟 ${tourStep + 1}`} />}
+              image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Users} label={`步驟 ${tourStep + 1}`} />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
               title={['建立工作區', '邀請成員', '建立專案'][tourStep]}
               description={['輸入團隊名稱，建立共用工作區。', '輸入同事的電子郵件地址，寄送邀請。', '選擇專案範本，開始安排任務。'][tourStep]}
               step={{ current: tourStep + 1, total: tourTotal }}

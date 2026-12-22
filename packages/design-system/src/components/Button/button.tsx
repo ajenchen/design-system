@@ -130,7 +130,7 @@ const buttonVariants = cva(
     // `aria-disabled:` 跟 custom @utility 不 compose(`aria-disabled:cursor-not-allowed` 標準
     // utility 能 work,custom 不行)。改 arbitrary value `opacity-[var(--opacity-disabled)]`
     // 繞 custom @utility 限制(Tailwind v4 arbitrary value 直接生 `opacity: var(--opacity-disabled)`)。
-    'aria-disabled:opacity-[var(--opacity-disabled)]',
+    'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: aria-disabled 變體不與自訂 @utility opacity-disabled 組合,理由見上面這段註解
     'rounded-md',
     // Defensive:SVG 不被 flex shrink 擠扁(防 inner-area 計算誤差導致 icon 被擠成
     // width<intrinsic 的 asymmetric 顯示)。詳 ICON_ONLY_PX 段 rationale。

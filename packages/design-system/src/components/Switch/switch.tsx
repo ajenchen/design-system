@@ -421,7 +421,7 @@ const Switch = React.forwardRef<
               )}
               // Reading mode description:**最小 14px**(spec 14→14px, 16→14px),lh 預設 1.5。
               // 用 inline style 直接繞過 tailwind-merge 對 text-body / text-fg-* 的潛在衝突。
-              style={{ fontSize: 'var(--font-body-size)' }}
+              style={{ fontSize: 'var(--font-body-size)' }} // @token-registry-ok: 值就是字級 token,理由見上一行註解(tailwind-merge 衝突)
             >
               {effectiveDescription}
             </span>

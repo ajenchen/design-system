@@ -468,7 +468,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
         {showText && (
           <span
             className="font-medium leading-none"
-            style={{ fontSize: isFill ? '50cqi' : fontSizePx }}
+            style={{ fontSize: isFill ? '50cqi' : fontSizePx }} // @token-registry-ok: 縮寫字 = 直徑 × 0.5、撐滿時 50cqi(avatar.spec.md「Text fallback 字體」),隨任意尺寸算,沒有固定字級可用
             aria-hidden
           >
             {getInitial(alt!)}
