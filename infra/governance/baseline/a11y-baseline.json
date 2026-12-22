@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-21T17:02:25.424Z",
-    "stories": 1182,
+    "stories": 1183,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -1140,6 +1140,7 @@
       "design-system-patterns-action-bar--structure",
       "design-system-patterns-action-bar--title-row-breakpoint-measure-contract",
       "design-system-patterns-action-bar--title-row-measure-contract",
+      "design-system-patterns-action-bar--vertical-overflow",
       "design-system-patterns-header-anatomy--overview",
       "design-system-patterns-header-anatomy--single-row",
       "design-system-patterns-header-anatomy--with-tabs",
@@ -1831,6 +1832,7 @@
     "design-system-patterns-action-bar--dividers|color-contrast": 10,
     "design-system-patterns-action-bar--overflow|color-contrast": 10,
     "design-system-patterns-action-bar--structure|color-contrast": 6,
+    "design-system-patterns-action-bar--vertical-overflow|color-contrast": 3,
     "design-system-patterns-header-anatomy--overview|color-contrast": 3,
     "design-system-patterns-header-anatomy--single-row|color-contrast": 1,
     "design-system-patterns-item-anatomy--alignment-threshold|color-contrast": 14,
