@@ -51,6 +51,19 @@ inject('packages/design-system/src/tokens/motion/motion.ts', (s) => s.replace('M
 // R4(2026-12-01,BL-148):隨範本出貨的範本入口寫回死數字 → 必紅
 inject('apps/template/src/main.tsx', (s) => s.replace('<TooltipProvider>', '<TooltipProvider delayDuration={500} skipDelayDuration={300}>'), '範本 main.tsx 的 TooltipProvider 寫回死數字')
 
+// R1(2026-12-22,BL-817 同族):寫死的延遲前面有字串裡的註解記號 → 照抓;只寫在區塊註解中段 → 不抓
+inject('packages/design-system/src/components/Badge/badge.tsx', (s) => `${s}\nconst accept = 'image/*'; const probe = { openDelay: 300 } /* 說明 */\n`, '字串裡有註解記號,寫死的延遲在後面')
+{
+  const target = join(ROOT, 'packages/design-system/src/components/Badge/badge.tsx')
+  const orig = readFileSync(target, 'utf8')
+  try {
+    writeFileSync(target, `${orig}\n/* 說明\n   openDelay = 300 是舊寫法 */\n`)
+    if (run() !== 0) { console.error('✗ 只在註解裡提到寫死的延遲,閘卻紅了'); ok = false } else console.log('✓ 只在註解裡提到不算')
+  } finally {
+    writeFileSync(target, orig)
+  }
+}
+
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
 console.log('✓ 還原後 PASS(exit 0)')

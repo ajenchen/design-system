@@ -37,6 +37,7 @@ import {
   readGeometryInPage,
   storybookGlobalsQuery,
 } from '../../../lib/visual-audit-geometry.mjs'
+import { maskComments } from '../../../lib/source-comments.mjs'
 
 let checks = 0
 const ok = (condition, message) => {
@@ -276,7 +277,7 @@ try {
   const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
   const source = readFileSync(join(REPO, 'scripts/gates/browser/visual-audit.mjs'), 'utf-8')
   const problems = (text) => {
-    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+    const code = maskComments(text, { kind: 'ts' })
     const found = []
     if (/\bwaitForTimeout\s*\(/.test(code)) found.push('有 waitForTimeout(')
     const openCall = code.slice(code.indexOf('await openStory(page, url, {')).split(/\n\s*\}\)\n/)[0]
@@ -288,6 +289,7 @@ try {
   const current = problems(source)
   ok(current.length === 0, `visual-audit 截圖路徑沒有固定睡眠,開完與滑過後都等排隊中的計時器(問題:${current.join('、') || '無'})`)
   const mutants = {
+    '字串裡有註解記號、固定睡眠在後面': `${source}\nconst glob = 'src/*'\nawait page.waitForTimeout(1200)\n/* 說明 */\n`, // BL-817 同族
     '互動類開完固定睡 1200ms': source.replace('beforeSettle: isInteractive ? null :', 'beforeSettle: isInteractive ? (p) => p.waitForTimeout(1200) :'),
     'openStory 拿掉 pendingTimers': source.replace(/\n\s*pendingTimers: true,\n/, '\n'),
     '滑過後不等計時器': source.replace("settle: (p) => waitForImages(p, { ledger: imageLedger, label, pendingTimers: true })", 'settle: (p) => waitForImages(p, { ledger: imageLedger, label })'),
@@ -304,7 +306,7 @@ try {
   const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
   const source = readFileSync(join(REPO, 'scripts/gates/browser/visual-audit.mjs'), 'utf-8')
   const problems = (text) => {
-    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+    const code = maskComments(text, { kind: 'ts' })
     const calls = [...code.matchAll(/(?<!const )reviewStateFile\(([^)]*)\)/g)].map((m) => m[1])
     const found = []
     if (calls.length < 3) found.push(`只找到 ${calls.length} 處 reviewStateFile( 呼叫(滑過 / 聚焦 / 點擊各一處)`)
@@ -316,6 +318,7 @@ try {
   const current = problems(source)
   ok(current.length === 0, `檢視頁狀態圖檔名都寫明種類與鍵、settle 都等計時器(問題:${current.join('、') || '無'})`)
   const mutants = {
+    '字串裡有註解記號、少帶種類的呼叫在後面': `${source}\nconst glob = 'src/*'\nreviewStateFile(scenario.file, row.key)\n/* 說明 */\n`, // BL-817 同族
     '滑過少帶種類': source.replace("reviewStateFile(scenario.file, 'hover', row.key)", 'reviewStateFile(scenario.file, row.key)'),
     '種類打錯': source.replace("reviewStateFile(scenario.file, 'click', c.key)", "reviewStateFile(scenario.file, 'tap', c.key)"),
     '聚焦後不等計時器': source.replace("label: `${label} 聚焦 ${key}`, pendingTimers: true", "label: `${label} 聚焦 ${key}`"),

@@ -40,6 +40,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, playwrightExecutableRelativePaths } from '../../lib/playwright-runtime.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 const libArg = process.argv.find((a) => a.startsWith('--lib='))?.slice('--lib='.length)
@@ -387,7 +388,7 @@ console.log(JSON.stringify({ rows: out }))
 // 修前四支(avatar-anchor-box / overlay-list-as-region / select-all-footer / field-text-left-edge 的結尾清單只印 detail)。
 function silentInstrumentGates(files) {
   return files.filter(({ source }) => {
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((line) => !/^\s*\/\//.test(line) && !/^import /.test(line)).join('\n')
+    const code = maskComments(source, { kind: 'ts' }).split('\n').filter((line) => !/^import /.test(line)).join('\n')
     if (!/StoryRenderInstrumentError/.test(code) || !/\b(error|e|err)\.detail\b(?!\.)/.test(code)) return false
     return !/INSTRUMENT_FAIL_MARKER|INSTRUMENT-FAIL|console\.\w+\([^\n]*\b(error|e|err)\.message/.test(code)
   }).map(({ name }) => name)
@@ -400,6 +401,9 @@ function silentInstrumentGates(files) {
     { name: 'silent.mjs', source: "catch (error) { if (error instanceof StoryRenderInstrumentError) fails.push({ id, detail: error.detail }) }\nfor (const f of fails) console.error(`  - ${f.detail}`)" },
     { name: 'marked.mjs', source: "catch (error) { if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${error.message}`); fails.push({ id, detail: error.detail }) } }" },
   ])
+  // 註解記號在字串裡、漏標記的那段在後面(BL-817 同族:以前從 'src/*' 一路剝到下一個註解結尾,這種閘掃不到)
+  const hidden = silentInstrumentGates([{ name: 'hidden.mjs', source: "const glob = 'src/*'\ncatch (error) { if (error instanceof StoryRenderInstrumentError) fails.push({ id, detail: error.detail }) }\n/* 說明 */" }])
+  report(hidden.join() === 'hidden.mjs', '儀器失效標記掃描的對照組:字串裡有註解記號、漏標記在後面也抓得到', hidden.join('、') || '(沒抓到)')
   report(caught.join() === 'silent.mjs', '儀器失效標記掃描的對照組:只印 detail 的閘被抓到、印 message 的不誤抓', caught.join('、') || '(沒抓到)')
   const silent = silentInstrumentGates(files)
   report(using > 50 && silent.length === 0, `沒量到時每支瀏覽器閘都印得出 INSTRUMENT-FAIL(掃了 ${using} 支會開 story 的閘)`, silent.join('、'))

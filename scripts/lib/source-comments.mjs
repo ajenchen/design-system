@@ -65,6 +65,15 @@ export function lexComments(src, jsx) {
       return p
     }
   }
+  /** 這個右括號關掉的是 if / while / for / with 的條件嗎(是 → 後面的斜線是正規式,不是除號)。只在右括號後面緊接斜線或小於時才往回找。 */
+  const closesCondition = (close) => {
+    let depth = 0
+    for (let p = close; p >= 0; p -= 1) {
+      if (src[p] === ')') depth += 1
+      else if (src[p] === '(' && --depth === 0) return /(?:^|[^\w$.])(?:if|while|for|with)\s*$/.test(src.slice(Math.max(0, p - 12), p))
+    }
+    return false
+  }
   /** at 這個位置接的是運算式開頭(→ 斜線是正規式、小於是 JSX)還是接在一個值後面(→ 除號、小於) */
   const expectsExpression = (at) => {
     const p = previous(at)
@@ -75,7 +84,8 @@ export function lexComments(src, jsx) {
       while (s > 0 && WORD.test(src[s - 1])) s -= 1
       return BEFORE_EXPRESSION.has(src.slice(s, p + 1)) && src[s - 1] !== '.'
     }
-    if (c === ')' || c === ']' || c === '"' || c === "'" || c === '`') return false
+    if (c === ')') return closesCondition(p)
+    if (c === ']' || c === '"' || c === "'" || c === '`') return false
     if ((c === '+' || c === '-') && src[p - 1] === c) return false
     if (c === '!') { const q = previous(p); return q < 0 || !/[\w$)\]]/.test(src[q]) || src[q + 1] !== '!' }
     return true
@@ -95,7 +105,7 @@ export function lexComments(src, jsx) {
       if (!m) return null
       if (m[0] === '`') return m.index + 1
       if (m[0] === '\\') { TEMPLATE_NEXT.lastIndex = m.index + 2; continue }
-      stack.push({ mode: 'js', depth: 0, end: 'template' })
+      stack.push({ mode: 'js', depth: 0, end: 'backtick' }) // 不拿英文的「樣板」當值:ci-steps-for-changes 會把那個字當成同名的資料夾,引用這支的檢查全被選到
       return m.index + 2
     }
   }
@@ -141,7 +151,7 @@ export function lexComments(src, jsx) {
       if (top.depth > 0) { top.depth -= 1; i = at + 1 } else {
         if (top.end === null) return null
         stack.pop()
-        if (top.end === 'template') { const next = template(at + 1); if (next === null) return null; i = next } else i = at + 1
+        if (top.end === 'backtick') { const next = template(at + 1); if (next === null) return null; i = next } else i = at + 1
       }
     } else if (c === '/') {
       if (src[at + 1] === '/' || src[at + 1] === '*') { i = comment(at); continue }

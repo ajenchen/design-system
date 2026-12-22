@@ -136,6 +136,7 @@ import {
 import {
   MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, decisionAskProblems, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../../../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const PKG = 'packages/design-system'
@@ -318,49 +319,14 @@ export function paragraphAt(text, line) {
 }
 export const paragraphs = (text) => String(text).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
-// JSX 字(元素之間的文字)裡的 // 與 /* 是字,不是註解(BL-465 同族;例 `<p>見 https://example.com/docs</p>`):舊的逐字掃描把那一行
-// `//` 之後當註解拿掉,後面的字改了也判成「只改註解」。哪裡是 JSX 字交給 TypeScript 自己的剖析器認(ScriptKind.TSX,與 tsc 同一支),
-// 不自己猜 `<` 是比較還是標籤;只在 .tsx / .jsx 才剖析,剖析器只在用到時載入。
-let typescript = null
-const loadTypescript = () => (typescript ??= createRequire(import.meta.url)('typescript'))
-/** 一份 .tsx / .jsx 原始碼裡每一段 JSX 字的 [起, 迄)(字元位置,與 String 索引一致)。 */
-export function jsxTextRanges(src) {
-  const ts = loadTypescript()
-  const file = ts.createSourceFile('x.tsx', String(src), ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
-  const out = []
-  const visit = (node) => { if (node.kind === ts.SyntaxKind.JsxText) out.push([node.pos, node.end]); ts.forEachChild(node, visit) }
-  visit(file)
-  return out.sort((x, y) => x[0] - y[0])
-}
 /** 這支檔要不要認 JSX 字(stripComments 的 jsx 選項;呼叫端帶路徑判)。 */
 export const hasJsx = (path) => /\.[jt]sx$/.test(String(path))
 /**
- * 拿掉 JS / TS / CSS 註解(字串裡的 // 與 /* 不算;jsx = true 時 JSX 字裡的也不算),空白併成一格。看不懂的寫法兩邊同樣處理,判不準時只會判成「有改」(上頁)。
+ * 拿掉 JS / TS / CSS 註解(判法只住 scripts/lib/source-comments.mjs:字串裡的 // 與 /* 不算;jsx = true 時 JSX 字裡的也不算,BL-465 / BL-817 同族),空白併成一格。
  * keepLines = 保留換行(區塊註解換成它佔的換行數),只把行內空白併成一格 —— 給要逐行比的呼叫端(eventOrStateChanges)。
  */
 export function stripComments(src, { css = false, keepLines = false, jsx = false } = {}) {
-  const s = String(src)
-  const texts = jsx && !css ? jsxTextRanges(s) : []
-  let r = 0
-  let out = ''
-  let i = 0
-  while (i < s.length) {
-    while (r < texts.length && texts[r][1] <= i) r++
-    if (r < texts.length && texts[r][0] <= i) { out += s.slice(i, texts[r][1]); i = texts[r][1]; continue }
-    const c = s[i]
-    const d = s[i + 1]
-    if (c === '/' && d === '*') { const j = s.indexOf('*/', i + 2); const end = j < 0 ? s.length : j + 2; out += keepLines ? '\n'.repeat((s.slice(i, end).match(/\n/g) ?? []).length) || ' ' : ' '; i = end; continue }
-    if (!css && c === '/' && d === '/') { const j = s.indexOf('\n', i); i = j < 0 ? s.length : j; continue }
-    if (c === '"' || c === "'" || (!css && c === '`')) {
-      let j = i + 1
-      while (j < s.length && s[j] !== c && !(s[j] === '\n' && c !== '`')) j += s[j] === '\\' ? 2 : 1
-      out += s.slice(i, j + 1)
-      i = j + 1
-      continue
-    }
-    out += c
-    i++
-  }
+  const out = maskComments(String(src), { kind: css ? 'css' : jsx ? 'tsx' : 'ts' })
   return keepLines ? out.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n') : out.replace(/\s+/g, ' ').trim()
 }
 
@@ -2346,6 +2312,7 @@ function selftest() {
     eq(stripComments(jsxA) === stripComments(jsxB), true, '對照組:不認 JSX 字(舊行為)→ 判成只改註解')
     eq(stripComments('const A = () => <div>{/* 舊 */}<b>x</b></div> // 舊', { jsx: true }), stripComments('const A = () => <div>{/* 新 */}<b>x</b></div> // 新', { jsx: true }), 'JSX 運算式與行尾註解照拿掉')
     eq(stripComments('<p>a /* b */ c</p>', { jsx: true }).includes('/* b */'), true, 'JSX 字裡的 /* 留著')
+    eq(stripComments("const r = /\\/\\//g; const c = 'bg-a'") === stripComments("const r = /\\/\\//g; const c = 'bg-b'"), false, '正規式裡的 // 後面改了 → 有改(BL-817 同族)')
     const run = (b, h) => classify({ candidates: [{ id: `file:${ANAT}`, type: 'file', path: ANAT }], rows: rowsWith({ skip: 'text-only' }, [ANAT]), ctx: ctx({ readBase: () => b, readHead: () => h }) }).candidates[0].verdict
     eq(run(jsxA, jsxB), 'show', 'text-only:JSX 字改了 → 上頁')
     eq(run(jsxA.replace('\n', ' // 舊註解\n'), jsxA.replace('\n', ' // 新註解\n')), 'skip', '對照組:只改行尾註解 → 不上頁')

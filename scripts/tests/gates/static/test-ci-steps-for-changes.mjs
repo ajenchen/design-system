@@ -2147,7 +2147,9 @@ for (const [list, bad] of [
     assert.deepEqual(ran(pick([`${H}/check_c.sh`], {}, { [`${H}/_log.sh`]: 'echo check_c.sh\nlog() { :; }\n' })), ['test_check_a.sh', 'test_check_c.sh'].sort())
     assert.deepEqual(ran(pick(['scripts/other.mjs'], {}, { [`${H}/check_d.sh`]: 'node "$ROOT/scripts/other.mjs"\n' })), ['test_check_d.sh'])
     assert.equal(codeLines('a.sh', '# x\necho y\n  # z'), 'echo y')
-    assert.equal(codeLines('a.mjs', '// x\nconst y = 1\n/* a\n b */\n/** c */\n * d\nz()'), 'const y = 1\nz()')
+    assert.equal(codeLines('a.mjs', '// x\nconst y = 1\n/* a\n b */\n/** c\n * d */\nz()'), 'const y = 1\nz()')
+    // 樣板字串裡以 // 或 * 開頭的行是程式(BL-817 同族:以前被當註解,那幾行寫到的引用看不到);行尾註解照舊留著(寧可多算引用)
+    assert.equal(codeLines('a.mjs', 'const t = `\n// scripts/x.mjs\n * y\n`\nz() // 說明'), 'const t = `\n// scripts/x.mjs\n * y\n`\nz() // 說明')
   })
   check('對照組:只看直接寫到的(不走閉包)→ 改共用 lib 一支都選不到(證明選到是閉包在起作用)', () => {
     const { suites, refsOf } = io()

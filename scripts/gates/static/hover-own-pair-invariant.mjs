@@ -76,6 +76,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(REPO, 'packages/design-system/src')
@@ -88,7 +89,7 @@ const BASELINE = join(REPO, 'scripts/data/hover-own-pair-baseline.json')
 /** 取出 CSS 內所有 `--name: value;` 定義(同名多處時保留第一個 = 淺色 / 預設值) */
 function readDefinitions(css) {
   const out = new Map()
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const stripped = maskComments(css, { kind: 'css' })
   for (const m of stripped.matchAll(/(--[A-Za-z0-9_-]+)\s*:\s*([^;]+);/g)) {
     if (!out.has(m[1])) out.set(m[1], m[2].trim())
   }
@@ -98,7 +99,7 @@ function readDefinitions(css) {
 /** `@theme inline { --color-NAME: var(--TOKEN) }` → utility 色名 NAME → token --TOKEN */
 function readBridge(css) {
   const bridge = new Map()
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const stripped = maskComments(css, { kind: 'css' })
   for (const block of stripped.matchAll(/@theme(?:\s+inline)?\s*\{([^}]*)\}/g)) {
     for (const m of block[1].matchAll(/--color-([A-Za-z0-9_-]+)\s*:\s*([^;]+);/g)) {
       const target = m[2].trim().match(/^var\((--[A-Za-z0-9_-]+)\)$/)
@@ -118,7 +119,7 @@ export const BASE_SURFACES = ['--canvas', '--surface', '--surface-raised']
 /** `@utility NAME { background-image: linear-gradient(var(--T), var(--T)); }` → NAME → { token, level } */
 function readLayers(css) {
   const layers = new Map()
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const stripped = maskComments(css, { kind: 'css' })
   for (const m of stripped.matchAll(/@utility\s+([A-Za-z0-9_-]+)\s*\{([^}]*)\}/g)) {
     const g = m[2].match(/background-image\s*:\s*linear-gradient\(\s*var\((--[A-Za-z0-9_-]+)\)\s*,\s*var\(\1\)\s*\)\s*;?/)
     if (!g) continue
@@ -531,7 +532,7 @@ export function scanSource(source, path, table) {
 
 /** 掃 CSS:`sel:hover { background(-color): var(--T) }` 對照同一個 selector 的靜止底 */
 export function scanCss(css, path, table) {
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const stripped = maskComments(css, { kind: 'css' })
   const rules = []
   for (const m of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const bg = m[2].match(/background(?:-color)?\s*:\s*([^;]+);?/)

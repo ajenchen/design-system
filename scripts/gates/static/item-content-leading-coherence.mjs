@@ -32,21 +32,15 @@ import { globSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
-
-// 剝 JS 行註解 / 區塊註解 / JSX {/* */} 註解 — 只保留可能成為 runtime className 的文字
-function stripComments(src) {
-  return src
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ') // JSX {/* ... */}
-    .replace(/\/\*[\s\S]*?\*\//g, ' ') // /* ... */
-    .replace(/(^|[^:])\/\/[^\n]*/g, '$1') // // ...(避開 http://)
-}
 
 // 核心判定:回傳 violation reason 或 null
 export function checkSource(src, relPath) {
   if (relPath.includes('patterns/element-anatomy/item-anatomy.tsx')) return null // 定義源排除
-  const code = stripComments(src)
+  if (!src.includes('leading-compact')) return null
+  const code = maskComments(src, { path: relPath })
   if (!/<ItemContent\b/.test(code)) return null
   if (!/\bleading-compact\b/.test(code)) return null
   // 有 ItemContent + 真 leading-compact className → 必須顯式 mode="scanning"

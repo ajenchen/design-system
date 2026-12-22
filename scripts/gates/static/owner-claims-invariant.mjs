@@ -50,6 +50,7 @@ import { resolveBase } from './story-layer-drift-invariant.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { valueSourceScannedByReachability } from '../../lib/value-source-scope.mjs'
 import { processRefsInJsonText, runSelftest as runAnchoredRefSelftest } from '../../lib/anchored-ref.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = 'packages/design-system/src'
@@ -95,7 +96,7 @@ export function tokenUsesTs(file, text, re) {
 
 /** 一個 CSS 檔裡命中 re 的自訂屬性宣告(`--x: …`)→ 名字;註解先拿掉(保留行數)。`--color-*` 是 @theme 橋接別名,不算消費者。 */
 export function tokenUsesCss(text, re) {
-  const clean = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const clean = maskComments(text, { kind: 'css' })
   const out = []
   clean.split('\n').forEach((l, i) => {
     if (!re.test(l)) return
@@ -109,7 +110,7 @@ export function tokenUsesCss(text, re) {
 /** 某個登記的宣告的原文(TS:頂層宣告整段;CSS:那一行)。找不到 → null */
 export function declarationText(file, text, name) {
   if (file.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const clean = maskComments(text, { kind: 'css' })
     const line = clean.split('\n').find((l) => new RegExp(`^\\s*${name.replace(/[$-]/g, '\\$&')}\\s*:`).test(l))
     return line ?? null
   }
@@ -567,7 +568,7 @@ export function parseBlamePorcelain(text) {
 export function declaredNames(file, text) {
   const names = new Set()
   if (file.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    const clean = maskComments(text, { kind: 'css' })
     for (const m of clean.matchAll(/(--[\w-]+)\s*:/g)) names.add(m[1])
     for (const m of clean.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) names.add(m[1])
     for (const m of clean.matchAll(/@keyframes\s+([\w-]+)/g)) names.add(m[1])

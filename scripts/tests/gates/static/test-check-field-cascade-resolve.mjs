@@ -21,6 +21,7 @@
 //         (7) 2026-12-20:chrome-header.tsx 的 HeaderSizeRegion 只回 children,閘必須 exit 1 且指名 header:surfaceProbe;
 //         (8) hover-card.tsx 內容根不再給區域,閘必須 exit 1 且指名 HoverCard/hover-card.tsx;
 //         (9) BL-413:checkbox.tsx 的唯讀改回「readOnly || 解析結果」,閘必須 exit 1 且指名 Checkbox:fieldDisabledReadOnly;
+//         (1b) 同一種違規寫在 'image/*' 與網址字串後面,閘也必須 exit 非 0(BL-817 同族);
 //         (10) 2026-12-22:FileUpload 改回只看自己的 disabled / 觸發元件不接 Field,閘必須 exit 1 且指名 FileUpload 那幾格
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
@@ -55,6 +56,15 @@ try {
 
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
+
+// 3a) 註解記號在字串裡、違規寫在後面(BL-817 同族;以前從字串裡的 // 切斷、或從 /* 一路剝到下一個註解結尾,兩種都看不到)→ 必 FAIL
+try {
+  writeFileSync(target, orig + "\nconst _probeAccept = 'image/*'; const _probeUrl = 'https://x.co//a'; const _cascadeResolveMetaTestProbe = fieldCtx.size\n/* 說明 */\n")
+  if (run() === 0) { console.error('✗ 字串裡有註解記號、違規在後面時 gate 未 FAIL'); ok = false }
+  else console.log('✓ 字串裡有註解記號、違規在後面也抓得到')
+} finally {
+  writeFileSync(target, orig)
+}
 
 // 3b) 注入「讀 Field context + 'view' 分支 + 不走 useResolvedFieldMode」→ Check 1b 必指名 Badge → 還原(L-30;函式不被呼叫,探針打包照常)
 try {

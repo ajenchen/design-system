@@ -45,6 +45,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '../../..')
@@ -101,7 +102,10 @@ const centerOk = Math.abs(cx - logoCx) <= 0.01 && Math.abs(cy - logoCy) <= 0.01
 // 殘留掃描:先把註解整段拿掉(註解裡本來就要提 627 說明為什麼不能用),剩下的**任何** 627 都是殘留。
 // 用「扣掉註解再全掃」而不是列舉 translate/rotate/scale 的寫法 —— 列舉會漏掉
 // `rotate(${angle} 627 627)` 這種中心不在括號第一個參數的形式(M10:掃描不得只覆蓋想得到的形狀)。
-const stray = [...LOGO_TSX.replace(/\/\*[\s\S]*?\*\//gu, '').replace(/^\s*\/\/.*$/gmu, '').matchAll(/627/gu)].length
+const strayCenters = (source) => [...maskComments(source, { kind: 'tsx' }).matchAll(/627/gu)].length
+// 對照組(BL-817 同族):註解記號在字串裡、殘留在後面 → 照算;只在註解裡提到 → 不算
+if (strayCenters("const accept = 'image/*'\nrotate(1 627 627)\n/* 說明 */") !== 2 || strayCenters('// 627\n/* 627 */') !== 0) { console.error('INSTRUMENT-FAIL C7 殘留掃描的對照組不成立(剝註解的判法壞了)'); process.exit(1) }
+const stray = strayCenters(LOGO_TSX)
 record('C7', `轉心 = 外輪廓圓心(反解 ${cx.toFixed(3)}, ${cy.toFixed(3)};viewBox 中心殘留 ${stray} 處)`, centerOk && stray === 0, `LOGO_CX/CY ${logoCx}, ${logoCy}`)
 
 const breathS = num(/const\s+BREATH_S\s*=\s*([\d.]+)/u, 'BREATH_S')

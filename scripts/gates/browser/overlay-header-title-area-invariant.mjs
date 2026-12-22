@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只用來判斷一段字放不放得下、滑鼠停在哪一點;「寫了要出提示的那格真的放不下、寫了不出的真的放得下」是前提,字寬讓前提不成立就報儀器失效。判的是省略號有沒有與提示的字是不是全文,不比字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs)
 /**
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500)」

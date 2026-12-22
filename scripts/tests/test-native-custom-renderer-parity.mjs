@@ -10,12 +10,12 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 const FILES = ['Select/select.tsx', 'Combobox/combobox.tsx', 'PeoplePicker/people-picker.tsx']
-const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
 const problemsOf = (source) => {
-  const code = stripComments(source)
+  const code = maskComments(source, { kind: 'tsx' })
   return [
     /useIsTouchDevice|pointer:\s*coarse/.test(code) && '依觸控裝置分流',
     /<select[\s>]/.test(code) && '渲染原生 <select>',
@@ -26,6 +26,7 @@ const problemsOf = (source) => {
 const controls = [
   ['const isTouch = useIsTouchDevice()', 1],
   ['return <select value={v}>', 1],
+  ["const accept = 'image/*'\nconst isTouch = useIsTouchDevice()\n/* 說明 */", 1], // 註解記號在字串裡、違規在後面(BL-817 同族)
   ['// 以前走原生 <select>\n/* useIsTouchDevice */ return <div />', 0],
 ]
 const broken = controls.filter(([source, n]) => problemsOf(source).length !== n)

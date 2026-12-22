@@ -40,6 +40,7 @@
     "scripts/lib/npm-registry-mirror.mjs",
     "scripts/lib/product-workspaces.mjs",
     "scripts/lib/verify-consumer-gate.mjs",
+    "scripts/lib/source-comments.mjs",
     "scripts/lib/tailwind-utility.cjs",
     "scripts/lib/tailwind-utility-worker.cjs",
     "scripts/lib/verified-exact-npm-runtime.mjs",

@@ -17,6 +17,7 @@ import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, 
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
+import { maskComments } from '../../../scripts/lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/gates/static/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
@@ -2530,7 +2531,7 @@ const RETIRED_FONT_WORKAROUNDS = Object.freeze([
 ])
 /** 量字幾何的訊號(只看程式碼行,註解不算):量文字範圍、量字寬、單字字形、處理中文字型 */
 const TEXT_GEOMETRY_SIGNAL = /createRange\(|measureText\(|字寬|glyph|中文字型/i
-const codeOnlyLines = (src) => src.split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).map((line) => line.replace(/\s\/\/.*$/, '')).join('\n')
+const codeOnlyLines = (src) => maskComments(src, { kind: 'ts' })
 // import 指名的檔(相對於閘自己的位置解開)必須就是 scripts/lib/cjk-font-probe.mjs —— 閘住哪個子資料夾都一樣判(BL-315)
 const callsCjkProbe = (src, file) => [...src.matchAll(/(?:from|import\()\s*'(\.{1,2}\/[^']*cjk-font-probe\.mjs)'/g)].some((m) => join(dirname(file), m[1]) === join('scripts', 'lib', 'cjk-font-probe.mjs')) && /\bprobeCjkFont\(/.test(codeOnlyLines(src))
 const declaresFontIndependent = (src) => /@font-independent:\s*\S.{11,}/.test(src)
@@ -2576,6 +2577,12 @@ function browserJobScripts() {
   }
   return out
 }
+
+test('BL-276 中文字型前提:註解記號在字串裡、量字的程式在後面也看得到(BL-817 同族)', () => {
+  const problems = (source) => fontPremiseProblems({ browserGates: new Set(['scripts/gates/browser/probe.mjs']), read: () => source, pinned: [] })
+  assert.equal(problems("const glob = 'src/*'\nconst r = document.createRange()\n/* 說明 */").length, 1)
+  assert.deepEqual(problems('// document.createRange()\n/* 說明\n   measureText( 是舊寫法 */\nconst ok = 1'), [])
+})
 
 test('BL-276 中文字型前提:cjk-font-probe 判定表兩面', () => {
   const ok = (fonts, widthPx, extra = {}) => judgeCjkFont({ fonts, textLength: 11, widthPx, fontSizePx: 14, ...extra })

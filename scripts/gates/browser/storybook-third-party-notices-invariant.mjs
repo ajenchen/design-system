@@ -57,6 +57,7 @@ import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync, inflateSync } from 'node:zlib'
 import { INSTRUMENT_FAIL_MARKER, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** 與 packages/storybook-config/addons/third-party-notices/plugin.ts 同名常數必須同值。 */
@@ -182,7 +183,7 @@ export function classifyModule(id) {
  * @returns {{ spec: string, plugin: boolean }[]}
  */
 export function cssImportsOf(css) {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const text = maskComments(css, { kind: 'css' })
   return [
     ...[...text.matchAll(/@import\s+(?:url\(\s*)?(["'])([^"']+)\1/g)].map((m) => ({ spec: m[2], plugin: false })),
     ...[...text.matchAll(/@plugin\s+(["'])([^"']+)\1/g)].map((m) => ({ spec: m[2], plugin: true })),
@@ -899,6 +900,9 @@ function selftest() {
   expect(JSON.stringify(cssImportsOf('/* @import "ignored"; */@import "tailwindcss" source(none);\n@import url(\'./a.css\');@plugin "@tailwindcss/typography";@plugin "./local.js";'))
     === JSON.stringify([{ spec: 'tailwindcss', plugin: false }, { spec: './a.css', plugin: false }, { spec: '@tailwindcss/typography', plugin: true }, { spec: './local.js', plugin: true }]),
   'cssImportsOf:去掉註解、認得字串與 url() 的 @import 和 @plugin')
+  // 註解記號在字串裡、外掛在後面(BL-817 同族):範本 globals.css 的 @source 就是這個形狀
+  expect(JSON.stringify(cssImportsOf('@source "../src/**/*.tsx";\n@plugin "@tailwindcss/typography";\n/* 說明 */')) === JSON.stringify([{ spec: '@tailwindcss/typography', plugin: true }]),
+    'cssImportsOf:@source 的萬用字元後面的 @plugin 也看得到')
   // 沿 @import 找套件(真的檔案系統):下游的形狀 —— 專案 CSS @import 套件 A(style 欄位),A 再相對 @import、再 @import 套件 B(exports.style)
   // 與 D(exports 簡寫);另 @import "C/sub" 走 exports 的 `./*` 樣式。只認第一層的寫法會漏 B 與 D(實測 779cd6b1 的外掛就是這樣)。
   const fx = mkdtempSync(join(tmpdir(), 'tpn-css-'))

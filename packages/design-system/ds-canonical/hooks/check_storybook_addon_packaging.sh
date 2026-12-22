@@ -18,6 +18,10 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
   exit 70
 }
+source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: storybook addon packaging comment mask unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 INPUT=$(cat 2>/dev/null) || {
@@ -122,10 +126,9 @@ if grep -qE '@preset-cjs-skip:' <<<"$CONTENT"; then exit 0; fi
 
 # 2026-05-30(dim 81 M7/M34 broad-vs-narrow fix + codex Phase B P3 inline-block edge):strip line-level 註解
 # BEFORE keyword grep — 正確的 preset 會在 comment 內「文件化」這些 anti-pattern(教學),raw-content
-# grep 會假 BLOCK 合法 edit(ship 給 fork)。Strip 範圍:(1) 整行 //|/*|*/|* 開頭 (2) 同行 inline /* … */ block
-# (3) 行尾 // 註解。多行 block 的中間行以 * 開頭已被 (1) 覆蓋。極罕見「同行開 /* + keyword 未閉合」→ @preset-cjs-skip: escape。
-# 注意 (3) 只剝「空白後的 //」,不碰字串裡的 `://`(例:'node:url')。
-CONTENT_CODE=$(echo "$CONTENT" | grep -vE '^[[:space:]]*(//|\*|/\*|\*/)' | sed -E 's@/\*.*\*/@@g; s@(^|[[:space:]])//.*@\1@')
+# grep 會假 BLOCK 合法 edit(ship 給 fork)。哪裡是註解由 lib/_comment_mask.sh 認(先跳過字串):以前同一行兩個區塊註解之間、
+# 字串裡 `/*` 之後的程式會一起被剝掉(BL-817 同族)。改動片段從區塊註解中段開始時(整行以 * 開頭)沒有開頭記號可認,照舊跳過。
+CONTENT_CODE=$(printf '%s\n' "$CONTENT" | governance_mask_comments | grep -vE '^[[:space:]]*\*([[:space:]/]|$)')
 ANTIPATTERN=""
 case "$FILE" in
   *.cjs) ANTIPATTERN="${ANTIPATTERN}  - preset.cjs(CommonJS preset;Storybook 10 只以 ESM 載入 preset,官方不再支援 CJS preset)\n" ;;

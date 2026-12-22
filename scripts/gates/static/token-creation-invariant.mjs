@@ -102,6 +102,7 @@ import ts from 'typescript'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup } from '../../lib/token-registry-lookup.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** C10 的相容政策(唯一判斷住 scripts/lib/compat-policy.mjs);讀不到回 error,由 C10 判紅 */
@@ -240,7 +241,7 @@ function blockOf(stack) {
 }
 
 function scanCss(text) {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const src = maskComments(text, { kind: 'css' })
   const lineAt = (i) => src.slice(0, i).split('\n').length
   const decls = [], reads = [], utilities = new Map()
   // fallback:`var(--x, 預設)` 這種讀法自帶一份預設值(C3 後備值不分家,2026-11-16)

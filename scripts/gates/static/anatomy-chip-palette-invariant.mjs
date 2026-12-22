@@ -42,6 +42,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -68,7 +69,7 @@ export function parseTokenThemes(cssSources) {
   const light = new Map()
   const darkOnly = new Map()
   for (const css of cssSources) {
-    for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const m of maskComments(css, { kind: 'css' }).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const selector = m[1].trim()
       if (selector.startsWith('@')) continue
       const target = /\[data-theme="dark"\]/.test(selector) ? darkOnly : /^:root\b/.test(selector) ? light : null
@@ -282,7 +283,7 @@ export function checkTextAndTokens(file, source, tokens) {
 function allTokens(light) {
   const out = new Map()
   for (const f of walk(SRC, [], '.css')) {
-    for (const m of readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;}]+)[;}]/g)) if (!out.has(m[1])) out.set(m[1], m[2].trim())
+    for (const m of maskComments(readFileSync(f, 'utf8'), { kind: 'css' }).matchAll(/(--[\w-]+)\s*:\s*([^;}]+)[;}]/g)) if (!out.has(m[1])) out.set(m[1], m[2].trim())
   }
   return new Map([...out, ...light])
 }

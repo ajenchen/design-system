@@ -46,6 +46,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SEMANTIC = fileURLToPath(new URL('../../../packages/design-system/src/tokens/color/semantic.css', import.meta.url))
 const PRIMITIVES = fileURLToPath(new URL('../../../packages/design-system/src/tokens/color/primitives.css', import.meta.url))
@@ -56,7 +57,7 @@ const STEP_NAMES = ['rest', 'hover', '按壓']
 /** 取出某個選擇器區塊的 `--name: value;`(淺色 = `:root, [data-theme]`,深色 = `[data-theme="dark"]`) */
 function readBlock(css, selector) {
   const out = new Map()
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const stripped = maskComments(css, { kind: 'css' })
   const start = stripped.indexOf(`${selector} {`)
   if (start < 0) return out
   let depth = 0, i = stripped.indexOf('{', start), end = i

@@ -1435,7 +1435,7 @@
     },
     {
       "path": "governance/bin/approval-evidence.mjs",
-      "sha256": "d93c1141fc634e1a1be574d2e18ee0a39b939ff748e579b10171bcfc1e24d9fe",
+      "sha256": "5fbb59284cedcc0ef53cdd1baa78a27751ad36b52ecfce7209c38ac2582b414d",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "8d346125f2e27e46367307098ed75405ecd54335cad0169e899335273e682ccb",
+      "sha256": "58e5ae9b103961952d873d74dade79a2c4120cf3018f724127d48d6db09342b4",
       "mode": "644"
     },
     {
@@ -1600,7 +1600,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "7e6b1002544a011d9c497e146223db04c6af0ca064de91319bf170bac5bdfdd3",
+      "sha256": "169bcceb32c7ef59d6faded2a5fae447efabfa8c07a7f4f8b2363632fd3ce85c",
       "mode": "755"
     },
     {
@@ -1686,6 +1686,11 @@
     {
       "path": "scripts/lib/registry-install-verification.mjs",
       "sha256": "378b3dfe2b2132b99847b860b5dbbd104df145a5e6eb8e0f717faa570e692f10",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/source-comments.mjs",
+      "sha256": "8ba04bf00c73ba1319d5c6a7fa2f50f9c44026145568d3ab4d319d30e069a468",
       "mode": "644"
     },
     {

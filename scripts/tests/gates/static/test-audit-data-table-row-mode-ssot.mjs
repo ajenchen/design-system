@@ -62,6 +62,13 @@ const CASES = [
     expectRed: true,
   },
   {
+    name: '(a2) 註解記號在字串裡、違規在後面(BL-817 同族)',
+    file: 'cell-registry.tsx',
+    needle: /const wrap = meta\?\.wrap === true/,
+    inject: (src, m) => src.replace(m[0], "const accept = 'image/*'; const wrap = autoRowHeight && meta?.wrap === true /* 說明 */"),
+    expectRed: true,
+  },
+  {
     name: '(b) 整表模式布林 autoRowHeight 回流',
     file: 'cell-registry.tsx',
     needle: /const wrap = meta\?\.wrap === true/,

@@ -1246,11 +1246,15 @@ test('GOV-NPM-PUBLISH-001 recognizes the common publish forms and expands npm sc
     'changesets/action publish': `- uses: changesets/action@${PIN}\n  with:\n    publish: npm run release`,
     'npm run release': '- run: npm run release',
     'node spawnSync': '- run: node scripts/release.mjs',
+    'node spawnSync after a string that contains /*': '- run: node scripts/release-glob.mjs',
     'shell file': '- run: bash scripts/release.sh',
   }
   const files = {
     'package.json': JSON.stringify({ scripts: { release: 'npm run build && npm publish dist/app.tgz', build: 'tsc -b', guarded: 'node scripts/verify-registry-install.mjs --candidate=dist/app.tgz && npm publish dist/app.tgz', 'pre-checked': 'npm publish dist/app.tgz', 'prepre-checked': 'node scripts/verify-registry-install.mjs --candidate=dist/app.tgz' } }),
     'scripts/release.mjs': "import { spawnSync } from 'node:child_process'\nconst result = spawnSync('npm', ['publish', process.argv[2]], { stdio: 'inherit' })\nprocess.exit(result.status ?? 1)\n",
+    // 註解記號在字串裡、發布在後面(BL-817 同族):以前從 'dist/*.tgz' 一路剝到下一個註解結尾,整段發布看不到、判成不發布
+    'scripts/release-glob.mjs': "import { spawnSync } from 'node:child_process'\nimport { globSync } from 'node:fs'\nfor (const file of globSync('dist/*.tgz')) {\n  const result = spawnSync('npm', ['publish', file], { stdio: 'inherit' })\n  if (result.status !== 0) process.exit(1)\n}\n/* 全部發完 */\n",
+    'scripts/comment-only.mjs': "// spawnSync('npm', ['publish', file])\n/* spawnSync('npm', ['publish', file]) */\nconsole.log('ok')\n",
     'scripts/release.sh': '#!/bin/sh\nset -e\nnpm publish dist/app.tgz\n',
     'scripts/notice.mjs': "console.log('next: run npm publish yourself')\nconst forbidden = ['publish', 'dist-tag']\nif (!['publish', 'owner'].includes(process.argv[2])) process.exit(0)\n",
   }
@@ -1261,6 +1265,7 @@ test('GOV-NPM-PUBLISH-001 recognizes the common publish forms and expands npm sc
   const notPublishing = {
     'changesets/action without publish': `- uses: changesets/action@${PIN}\n  with:\n    version: npm run version`,
     'message and deny-list only': '- run: node scripts/notice.mjs',
+    'comment only': '- run: node scripts/comment-only.mjs',
     'echo text': '- run: echo "run npm publish later"',
     'heredoc text': "- run: |\n    cat <<'EOF' > notes.md\n    npm publish dist/app.tgz\n    EOF",
     'semantic-release dry run': '- run: npx semantic-release --dry-run',
@@ -1346,10 +1351,18 @@ test('GOV-NPM-PUBLISH-001 mutants: removing any part of the judgment turns these
     },
     {
       id: 'node-script-publish-removed',
-      from: 'events: javascriptPublishesToNpm(text) ?',
+      from: 'events: javascriptPublishesToNpm(text, path) ?',
       to: 'events: false ?',
       files: { '.github/workflows/release.yml': releaseWithoutVerifyNeed(readFileSync('.github/workflows/release.yml', 'utf8')), 'scripts/tools/release-npm-publish.mjs': readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8') },
       expect: (report) => expectUnverified(report, ['Publish through npm Trusted Publishing and verify registry provenance']),
+    },
+    // 剝註解改回一條正規式(BL-817 同族):'dist/*.tgz' 後面的發布整段看不到
+    {
+      id: 'comments-stripped-by-one-regex',
+      from: 'code = maskComments(code, { path })',
+      to: String.raw`code = code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"\`])\/\/[^\n]*/g, '$1')`,
+      files: { '.github/workflows/r.yml': oneJob(['- name: Publish\n  run: node scripts/release-glob.mjs']), 'scripts/release-glob.mjs': "import { spawnSync } from 'node:child_process'\nconst files = 'dist/*.tgz'\nspawnSync('npm', ['publish', files], { stdio: 'inherit' })\n/* 發完 */\n" },
+      expect: (report) => expectUnverified(report, ['Publish']),
     },
     {
       id: 'judgment-removed',
